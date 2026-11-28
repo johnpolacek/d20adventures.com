@@ -8,6 +8,9 @@
 // Checks: the page builds the set, no exceptions, every shader program runnable, and per shot the draw calls and
 // triangles against the Stageview budgets. Writes a full frame per shot and native-pixel crops of each visible cast member
 // (the viewport is 1440x900 CSS at device scale 2, so a frame is 2880x1800 at the ultra tier and crops are 1:1 physical pixels).
+// Each crop is also measured for light: a cast member darker than BRIGHT.cast fails, at night too, since a fight has to
+// read at a glance. Run it with --look=play, as the game shows the set.
+// --stagings=a,b checks several stagings in one run, and --night every staging whose set is graded for moonlight.
 // Env: STAGE_BASE (http://localhost:3057), STAGE_CDP_PORT (9478), STAGE_OUT (test-results/stage-verify).
 
 import { mkdir, writeFile } from "node:fs/promises"
@@ -17,13 +20,25 @@ const BASE = process.env.STAGE_BASE || "http://localhost:3057"
 const PORT = process.env.STAGE_CDP_PORT || "9478"
 const OUT = process.env.STAGE_OUT || "test-results/stage-verify"
 const BUDGET = { calls: 300, triangles: 2_500_000 }
+// The least mean light, 0 to 255, in the box around a cast member. The Valkarr woods at night measured 15 to 20 when the
+// owlbear fight could hardly be seen, and 32 to 40 once their light was raised on 2026-11-28. A day set measures 85 to 126.
+const BRIGHT = { cast: 28 }
 const W = 1440
 const H = 900
 const DPR = 2
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1]
 const tiers = (arg("tiers") ?? "ultra").split(",")
-const staging = arg("staging") ?? "welcome-to-kordavos/the-gates-of-kordavos"
+const nightStagings = async () => {
+  const { SETS, STAGINGS } = await import("../packages/stage/src/sets")
+  const night = new Set<string>()
+  for (const [key, load] of Object.entries(SETS)) if (((await load()) as { atmosphere?: { grade?: string } }).atmosphere?.grade === "neutral") night.add(key)
+  const out: string[] = []
+  for (const [key, load] of Object.entries(STAGINGS)) if (night.has(((await load()) as { set?: string }).set ?? "")) out.push(key)
+  return out
+}
+const chosenStagings = async () =>
+  process.argv.includes("--night") ? nightStagings() : (arg("stagings") ?? arg("staging") ?? "welcome-to-kordavos/the-gates-of-kordavos").split(",")
 const onlyShots = arg("shots")?.split(",")
 const look = arg("look")
 const motion = process.argv.includes("--motion")
@@ -103,7 +118,11 @@ async function main() {
   }
   const pass = (m: string) => console.log(`PASS: ${m}`)
 
+  const stagings = await chosenStagings()
+  const dark: string[] = []
+  for (const staging of stagings)
   for (const tier of tiers) {
+    const name = stagings.length > 1 ? `${staging.split("/").pop()}/${tier}` : tier
     const url = `${BASE}/dev/stage?staging=${staging}&tier=${tier}${look ? `&look=${look}` : ""}${motion ? "" : "&motion=0"}`
     const t0 = Date.now()
     await send("Page.navigate", { url })
@@ -114,7 +133,7 @@ async function main() {
         "window.__stageError ? { ready: false, error: window.__stageError } : window.__stage ? { ready: window.__stage.ready } : null"
       ).catch(() => null)
       if (state?.error) {
-        fail(`${tier}: ${state.error}`)
+        fail(`${name}: ${state.error}`)
         break
       }
       if (state?.ready) {
@@ -123,17 +142,17 @@ async function main() {
       }
     }
     if (!ok) {
-      fail(`${tier}: stage never became ready (${url})`)
+      fail(`${name}: stage never became ready (${url})`)
       continue
     }
     const readyMs = Date.now() - t0
     // Let the atlas upload, shaders warm and the first LOD pass settle.
     await delay(1500)
     const errs = await ev<string[]>("window.__stage.programErrors()")
-    if (errs.length) fail(`${tier}: shader programs failed: ${errs.join(", ")}`)
-    else pass(`${tier}: ready in ${(readyMs / 1000).toFixed(1)} s (dev build); ${await ev<number>("window.__stage.stats().programs")} shader programs, all runnable`)
+    if (errs.length) fail(`${name}: shader programs failed: ${errs.join(", ")}`)
+    else pass(`${name}: ready in ${(readyMs / 1000).toFixed(1)} s (dev build); ${await ev<number>("window.__stage.stats().programs")} shader programs, all runnable`)
     const heap = await ev<number | null>("performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null")
-    if (heap !== null) console.log(`NOTE: ${tier}: JS heap ${heap} MB after load`)
+    if (heap !== null) console.log(`NOTE: ${name}: JS heap ${heap} MB after load`)
     const cast = await ev<{ id: string; height: number }[]>("window.__stage.cast.map(c => ({ id: c.id, height: c.height }))")
     const shots = (await ev<string[]>("Object.keys(window.__stage.shots)")).filter((s) => !onlyShots || onlyShots.includes(s))
     for (const shot of shots) {
@@ -144,15 +163,17 @@ async function main() {
       await delay(1100)
       const s = await ev<{ fps: number; calls: number; triangles: number; cards: number; people: number; dpr: number; paintHeight: number; frame: number; aa: string }>("window.__stage.stats()")
       const frames = s.frame - s0.frame
-      const line = `${tier}/${shot}: ${s.calls} calls, ${(s.triangles / 1e6).toFixed(2)}M tris, ${s.cards}/${s.people} cards, ~${frames} fps (dpr ${s.dpr}, paint ${s.paintHeight}px, aa ${s.aa})`
+      const line = `${name}/${shot}: ${s.calls} calls, ${(s.triangles / 1e6).toFixed(2)}M tris, ${s.cards}/${s.people} cards, ~${frames} fps (dpr ${s.dpr}, paint ${s.paintHeight}px, aa ${s.aa})`
       if (s.calls > BUDGET.calls || s.triangles > BUDGET.triangles) fail(`${line} — over budget (${BUDGET.calls} calls, ${BUDGET.triangles / 1e6}M tris)`)
       else pass(line)
       // Pixels come from the Stage's own canvas (a frame rendered on demand, read in the same task), not from the page
       // compositor: exact physical pixels, no HUD, and no dependence on the window being on screen.
-      await writeFile(path.join(OUT, `${tier}-${shot}.png`), await pull("window.__stage.capture()"))
-      // Native-pixel crops: the screen box around each visible cast member, cut 1:1 from the canvas pixels.
+      await writeFile(path.join(OUT, `${name.replace("/", "-")}-${shot}.png`), await pull("window.__stage.capture()"))
+      // Native-pixel crops: the screen box around each visible cast member, cut 1:1 from the canvas pixels. One frame
+      // serves every crop, since rendering a frame for each was most of a run's time.
+      await ev("(async () => { window.__frame = await createImageBitmap(await window.__stage.capture()) })()")
       for (const c of cast) {
-        const crop = await ev<string | null>(`(async () => {
+        const crop = await ev<number | null>(`(async () => {
           const st = window.__stage, cam = st.camera, cv = st.canvas
           const c = st.cast.find(m => m.id === ${JSON.stringify(c.id)}); if (!c) return null
           const k = cv.width / cv.clientWidth
@@ -164,15 +185,26 @@ async function main() {
           const w = h * .6, x = Math.max(0, Math.round(cx - w / 2)), y = Math.max(0, Math.round(top - h * .05))
           const cw = Math.min(Math.round(w), cv.width - x), ch = Math.min(Math.round(h), cv.height - y)
           if (cw < 40 || ch < 40) return null
-          const bmp = await createImageBitmap(await st.capture(), x, y, cw, ch)
+          const bmp = await createImageBitmap(window.__frame, x, y, cw, ch)
           const o = document.createElement('canvas'); o.width = cw; o.height = ch; o.getContext('2d').drawImage(bmp, 0, 0)
           window.__crop = o
-          return 'crop'
+          // Mean light in the box, 0 to 255, as the eye weighs red, green and blue.
+          const px = o.getContext('2d').getImageData(0, 0, cw, ch).data
+          let sum = 0
+          for (let i = 0; i < px.length; i += 4) sum += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]
+          return sum / (px.length / 4)
         })()`)
-        if (crop) await writeFile(path.join(OUT, `${tier}-${shot}-${c.id}.png`), await pull("new Promise(r => window.__crop.toBlob(r, 'image/png'))"))
+        if (crop === null) continue
+        await writeFile(path.join(OUT, `${name.replace("/", "-")}-${shot}-${c.id}.png`), await pull("new Promise(r => window.__crop.toBlob(r, 'image/png'))"))
+        const light = `${name}/${shot}/${c.id}: light ${crop.toFixed(1)}`
+        if (crop < BRIGHT.cast) {
+          dark.push(light)
+          fail(`${light}, under ${BRIGHT.cast}: too dark to read`)
+        } else pass(light)
       }
     }
   }
+  if (dark.length) console.log(`\nToo dark, under ${BRIGHT.cast}:\n  ${dark.join("\n  ")}`)
   if (cdp.exceptions.length) fail(`page exceptions: ${cdp.exceptions.slice(0, 5).join(" | ")}`)
   const errors = cdp.consoleErrors.filter((e) => !/Download the React DevTools|favicon/i.test(e))
   if (errors.length) console.log(`NOTE: console errors: ${errors.slice(0, 5).join(" | ")}`)
