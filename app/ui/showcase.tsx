@@ -782,14 +782,14 @@ function HoverRingDemo() {
   return (
     <div className="flex flex-col gap-4">
       <p className="max-w-[60ch] font-serif text-sm leading-relaxed text-white/60">
-        A faint indigo 8px ring grows from the edge over 500ms on the steepest ease-in-out. Nothing moves, so nothing shifts. Colour and border changes ride the same duration-500 ease-max.
+        A faint amber 8px ring grows from the edge over 500ms on the steepest ease-in-out. Nothing moves, so nothing shifts. Colour and border changes ride the same duration-500 ease-max.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <a href="#hover-ring" className={cn(card, "border-white/15 bg-[#0d0d13] hover:border-primary-400/60")}>
+        <a href="#hover-ring" className={cn(card, "border-white/15 bg-[#0d0d13] hover:border-accent-300/45")}>
           <span className="font-display text-lg text-white">Card</span>
-          <span className="font-mono text-3xs text-white/50">hover-ring hover:border-primary-400/60</span>
+          <span className="font-mono text-3xs text-white/50">hover-ring hover:border-accent-300/45</span>
         </a>
-        <a href="#hover-ring" className={cn(card, "group border-dashed border-white/20 bg-[radial-gradient(circle_at_50%_35%,rgba(252,211,77,0.06),rgba(13,13,19,0.92))] hover:border-primary-400/60")}>
+        <a href="#hover-ring" className={cn(card, "group border-dashed border-white/20 bg-[radial-gradient(circle_at_50%_35%,rgba(252,211,77,0.06),rgba(13,13,19,0.92))] hover:border-accent-300/45")}>
           <span className="font-display text-lg text-white transition-colors duration-500 ease-max group-hover:text-accent-200">Dashed Card</span>
           <span className="font-mono text-3xs text-white/50">children: duration-500 ease-max</span>
         </a>

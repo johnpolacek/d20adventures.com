@@ -171,13 +171,13 @@
   --ease-max: cubic-bezier(0.87, 0, 0.13, 1);
 }
 
-/* Hover ring: a card that answers the pointer in place. A faint indigo 8px ring grows out from its edge over 500ms, so nothing
+/* Hover ring: a card that answers the pointer in place. A faint amber 8px ring grows out from its edge over 500ms, so nothing
    moves and nothing below it shifts. Pair colour and border changes with `duration-500 ease-max`. Never lift a card
    with a translate on hover. */
 @utility hover-ring {
   /* A spread shadow, not an outline: Chrome rounds outline widths to whole pixels, so an outline steps where this grows.
      It rides Tailwind's ring slot, so a card's own `shadow-*` still shows beside it. */
-  --hover-ring-color: color-mix(in oklab, var(--color-primary-400) 10%, transparent);
+  --hover-ring-color: color-mix(in oklab, var(--color-accent-300) 10%, transparent);
   --tw-ring-shadow: 0 0 0 0 var(--hover-ring-color);
   box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
   transition-property: box-shadow, border-color, background-color, color;
