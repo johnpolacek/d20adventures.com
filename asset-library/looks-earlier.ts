@@ -5,7 +5,7 @@
 // To keep one: before changing a played look, copy its entry here under the day it stood until, with what the round
 // changed.
 
-import type { Look } from "./looks"
+import { LOOKS, type Look } from "./looks"
 
 export interface EarlierLook {
   // The last day it was played.
@@ -174,10 +174,23 @@ const NOTES: Record<string, string> = {
   "realm-of-myr/thalberns-forest-home": "Stones, shingles, boards and flags at a cottage's sizes",
 }
 
+// The woods as dark as they played before. Only the light changed.
+const WOODS = "realm-of-myr/valkarr-forest-trail"
+const BEFORE_NOV_28: Record<string, Look> = {
+  [WOODS]: { ...LOOKS[WOODS], params: { ...LOOKS[WOODS].params, isolight: "1.45,0.1" } },
+}
+const NOTES_NOV_28: Record<string, string> = {
+  [WOODS]: "A brighter night, about twice the light, so a fight reads at a glance",
+}
+
 // Newest first, by set.
-export const EARLIER_LOOKS: Record<string, EarlierLook[]> = Object.fromEntries(
-  Object.entries(BEFORE_NOV_23).map(([set, look]) => [set, [{ made: "2026-11-23", note: NOTES[set], look }]])
-)
+export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
+for (const [made, looks, notes] of [
+  ["2026-11-28", BEFORE_NOV_28, NOTES_NOV_28],
+  ["2026-11-23", BEFORE_NOV_23, NOTES],
+] as const) {
+  for (const [set, look] of Object.entries(looks)) (EARLIER_LOOKS[set] ??= []).push({ made, note: notes[set], look })
+}
 
 // A set's look as it stood on a day, or the current one.
 export const earlierLook = (set: string, day: string | undefined) => (day ? EARLIER_LOOKS[set]?.find((e) => e.made === day)?.look : undefined)

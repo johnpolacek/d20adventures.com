@@ -178,7 +178,8 @@ export const LOOKS: Record<string, Look> = {
       paint: "0",
       isobox: "-14,-18,14,22",
       isowhole: "1",
-      isolight: "1.45,0.1",
+      // Bright enough that a fight reads at a glance, as a game's night does, and still dark under the canopy.
+      isolight: "3,0.35",
       isosky: "7f9cd0",
       isofill: "0.3",
       // Enough of the set's haze that the far wood goes into the dark, and not so much that the near one does.
