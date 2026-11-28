@@ -44,6 +44,7 @@ import { Heading } from "@d20/ui/typography/heading"
 import { Ornament } from "@d20/ui/typography/ornament"
 import { dropCap, textShadow, textShadowSpread } from "@d20/ui/typography/styles"
 import { cn } from "@/lib/utils"
+import { headerImage } from "@/lib/images"
 import { LedgerShell } from "@/components/layout/ledger-page"
 
 // The type the site sets: four families, the heading scale and the shadows that lift text off art.
@@ -1097,7 +1098,7 @@ const tiles: Tile[] = [
   {
     name: "Image Header",
     full: true,
-    demo: <ImageHeader imageUrl="/images/app/backgrounds/black-paper.png" title="Image Header" subtitle="Subtitle" variant="compact" />,
+    demo: <ImageHeader {...headerImage("https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/meeting-at-the-stones.png")} title="Image Header" subtitle="Subtitle" imageAlt="Meeting at the stones" variant="compact" />,
   },
 ]
 
