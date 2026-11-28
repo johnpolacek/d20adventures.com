@@ -765,7 +765,7 @@ function HoverRingDemo() {
   return (
     <div className="flex flex-col gap-4">
       <p className="max-w-[60ch] font-serif text-sm leading-relaxed text-white/60">
-        A 4px outline grows from the edge over 500ms on the steepest ease-in-out. Nothing moves, so nothing shifts. Colour and border changes ride the same duration-500 ease-max.
+        A faint indigo 4px outline grows from the edge over 500ms on the steepest ease-in-out. Nothing moves, so nothing shifts. Colour and border changes ride the same duration-500 ease-max.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <a href="#hover-ring" className={cn(card, "border-white/15 bg-[#0d0d13] hover:border-accent-300/45")}>

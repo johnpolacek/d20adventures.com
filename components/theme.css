@@ -171,11 +171,11 @@
   --ease-max: cubic-bezier(0.87, 0, 0.13, 1);
 }
 
-/* Hover ring: a card that answers the pointer in place. A 4px outline grows out from its edge over 500ms, so nothing
+/* Hover ring: a card that answers the pointer in place. A faint indigo 4px outline grows out from its edge over 500ms, so nothing
    moves and nothing below it shifts. Pair colour and border changes with `duration-500 ease-max`. Never lift a card
    with a translate on hover. */
 @utility hover-ring {
-  outline: 0 solid color-mix(in oklab, var(--color-accent-300) 0%, transparent);
+  outline: 0 solid color-mix(in oklab, var(--color-primary-400) 0%, transparent);
   outline-offset: 0;
   transition-property: outline-width, outline-color, border-color, background-color, color, box-shadow;
   transition-duration: 500ms;
@@ -183,7 +183,7 @@
   &:hover,
   &:focus-visible {
     outline-width: 4px;
-    outline-color: color-mix(in oklab, var(--color-accent-300) 22%, transparent);
+    outline-color: color-mix(in oklab, var(--color-primary-400) 14%, transparent);
   }
 }
 @keyframes motion-fade {
