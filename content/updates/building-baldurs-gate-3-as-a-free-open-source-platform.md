@@ -16,7 +16,7 @@ That’s what [d20adventures.com](https://d20adventures.com) is becoming.
 
 I’m keeping track of how far along each part is [here](/vision).
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/building-baldurs-gate-3-as-a-free-open-source-platform/bg3-and-midnight-summons.webp" alt="An owlbear fight in Baldur’s Gate 3 on the left, and the owlbear in D20 Adventures’ The Midnight Summons on the right. We have a long way to go." data-caption="An owlbear fight in &lt;a href=&quot;https://baldursgate3.game&quot;&gt;Baldur’s Gate 3&lt;/a&gt; by Larian Studios on the left, and the owlbear in D20 Adventures’ The Midnight Summons on the right. We have a long way to go." width="2568" height="720" />
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/building-baldurs-gate-3-as-a-free-open-source-platform/bg3-and-midnight-summons.webp" alt="An owlbear fight in Baldur’s Gate 3 on the left, and Thalbern fighting the owlbear in D20 Adventures’ The Midnight Summons on the right. We have a long way to go." data-caption="An owlbear fight in &lt;a href=&quot;https://baldursgate3.game&quot;&gt;Baldur’s Gate 3&lt;/a&gt; by Larian Studios on the left, and Thalbern fighting the owlbear in D20 Adventures’ The Midnight Summons on the right. We have a long way to go." width="2568" height="720" />
 
 It is a crazy goal. I’ll probably fail.
 
