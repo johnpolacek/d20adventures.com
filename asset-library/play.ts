@@ -15,7 +15,8 @@ import { served } from "@d20/stage/served"
 import { FIGURES } from "@d20/stage/sets"
 import { iso, isoLamps } from "./iso"
 import { LOOKS, type Look } from "./looks"
-import { FIGURE_FILES, type Plays } from "./shipped"
+import { figureFolder } from "@d20/stage/figures/ref"
+import type { Plays } from "./shipped"
 import { markBuiltTrees, standTrees } from "./trees"
 
 const nums = (s: string | undefined) => s?.split(",").map(Number)
@@ -124,7 +125,7 @@ const motionOf = (character: string) => {
   if (!motions.has(character))
     motions.set(
       character,
-      fetch(served(`${FIGURE_FILES}/${character}/figure.json`))
+      fetch(served(`${figureFolder(character)}/figure.json`))
         .then((r) => (r.ok ? (r.json() as Promise<{ motion?: Plays }>) : {}))
         .then((f) => ("motion" in f && f.motion) || {})
         .catch(() => ({}))
@@ -159,7 +160,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
       // A figure's own share of the rim light: a beast's fur turns every way and catches it all over.
       const edge = rim && { ...rim, strength: rim.strength * (look.rim?.[c.id] ?? 1) }
       const tint = look.tint?.[c.id]
-      if (character) c.figure = { model: `${FIGURE_FILES}/${character}/${detail}.glb`, env, ...(edge ? { rim: edge } : {}), ...(tint ? { tint } : {}), ...(await motionOf(character)) }
+      if (character) c.figure = { model: `${figureFolder(character)}/${detail}.glb`, env, ...(edge ? { rim: edge } : {}), ...(tint ? { tint } : {}), ...(await motionOf(character)) }
     })
   )
   const flags: Partial<Flags> = { figures: true, ...(q.paint === "0" ? { brush: 0 } : {}), ...(q.bloom ? { bloom: q.bloom === "on" } : {}) }

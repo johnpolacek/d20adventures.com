@@ -99,7 +99,10 @@ Owner, 2026-11-28: no need to open it to others yet. Build what others would nee
 
 For one publisher:
 
-1. Ids as `owner/name` across figures, packages and the shelf's paths, all ours under `d20adventures`.
+1. Done 2026-11-28. Ids as `owner/name` (`packages/stage/src/figures/ref.ts`). A bare id is ours, so nothing written before had to change: saves, `figures.json`, looks and the bucket all keep their bare ids.
+   - Ours stay at `/asset-library/characters/<name>`. Another owner's figures go under `/shelf/<owner>/figures/<name>`, which stagings now accept.
+   - `play.ts` and `scripts/adventure-packages.ts` find a figure's files through `figureFolder`. `package.json` names its `ref` and keys `credits` by full id.
+   - Paused here, owner 2026-11-28: the pipeline may still change, so steps 2 to 6 wait for it to settle.
 2. The pipeline pulled out of the repo's layout into the CLI: it reads and writes a workspace folder, not `asset-library/`. Ours runs from it.
 3. `d20 publish`: checks the package (as `packages:check`), uploads its files to the shelf and its listing to the catalog, and our server signs it. Only John's account may publish.
 4. The site's listing page for our packages. A player adds one to their library, free.

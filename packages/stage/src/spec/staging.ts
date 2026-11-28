@@ -5,15 +5,15 @@ import { MOVE_KINDS } from "../figures/uses"
 // Staging spec v1 (`d20.stage.staging`), minimal for phase 2: which set, who stands where, and the shots that frame
 // them. Scripts, ambient loops and beats come later (Stageview phases 3–4).
 
-// Art must come from this app (`/stage/...`, or a figure of the asset library at `/asset-library/characters/...`), the project's asset bucket, or a blob URL the page made itself (a hero's
+// Art must come from this app (`/stage/...`, or a figure of the asset library at `/asset-library/characters/...`, or another owner's at `/shelf/<owner>/figures/...`, figures/ref.ts), the project's asset bucket, or a blob URL the page made itself (a hero's
 // art painted on the player's machine); a staging never points players' browsers at an arbitrary host.
 const ASSET_HOSTS = [/^https:\/\/[a-z0-9-]+\.s3\.[a-z0-9-]+\.amazonaws\.com\//, /^https:\/\/[a-z0-9-]+\.s3\.amazonaws\.com\//]
 export const assetUrl = z
   .string()
   .max(1000)
   .refine(
-    (u) => /^\/(stage|asset-library\/characters)\/[A-Za-z0-9/_.-]+$/.test(u) || /^blob:[a-z]+:\/\/[A-Za-z0-9.:-]+\/[a-f0-9-]+$/.test(u) || ASSET_HOSTS.some((re) => re.test(u)),
-    "asset URLs must be /stage/… or /asset-library/characters/… paths, page blobs or the asset bucket"
+    (u) => /^\/(stage|asset-library\/characters|shelf\/[a-z0-9-]+\/figures)\/[A-Za-z0-9/_.-]+$/.test(u) || /^blob:[a-z]+:\/\/[A-Za-z0-9.:-]+\/[a-f0-9-]+$/.test(u) || ASSET_HOSTS.some((re) => re.test(u)),
+    "asset URLs must be /stage/…, /asset-library/characters/… or /shelf/<owner>/figures/… paths, page blobs or the asset bucket"
   )
 
 // Where to look: degrees, another cast member, a mark, or a point.

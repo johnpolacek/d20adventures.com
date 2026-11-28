@@ -26,6 +26,7 @@ import { createHash } from "node:crypto"
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { makePack } from "@d20/gm-core/packs"
+import { figureFolder, HOUSE as HOUSE_OWNER, refOf } from "@d20/stage/figures/ref"
 import { SETS, STAGINGS } from "@d20/stage/sets"
 import { LOOKS } from "@/asset-library/looks"
 import { cityMapFor } from "@/lib/citymap"
@@ -66,7 +67,7 @@ function filesUnder(dir: string): string[] {
 }
 
 // Ours, until a creator's package names its own in adventure.md (`owner`, `license`) or figure.json.
-const HOUSE = { owner: "d20adventures", license: "LicenseRef-D20-Adventures" }
+const HOUSE = { owner: HOUSE_OWNER, license: "LicenseRef-D20-Adventures" }
 
 async function gather(id: string, settingId: string) {
   const missing: string[] = []
@@ -109,7 +110,7 @@ async function gather(id: string, settingId: string) {
   const credits: Record<string, { owner: string; license: string; generator: string }> = {}
   // The files of each figure the app downloads, sized from its figure.json: the models are not in the workspace.
   const figureFiles: Record<string, { bytes: number }> = {}
-  const figurePaths = (f: string) => [`asset-library/characters/${f}/figure.json`, `asset-library/characters/${f}/lod0.glb`, `asset-library/characters/${f}/lod1.glb`]
+  const figurePaths = (f: string) => ["figure.json", "lod0.glb", "lod1.glb"].map((file) => `${figureFolder(f).slice(1)}/${file}`)
   for (const f of [...figureIds].sort()) {
     const file = join(ROOT, "asset-library/characters", f, "figure.json")
     if (!existsSync(file)) {
@@ -119,10 +120,10 @@ async function gather(id: string, settingId: string) {
     const body = readFileSync(file)
     figures[f] = sha(body)
     const figure = JSON.parse(body.toString("utf8")) as { lods?: { file: string; megabytes: number }[]; owner?: string; license?: string; source?: { generator?: string } }
-    credits[f] = { owner: figure.owner ?? HOUSE.owner, license: figure.license ?? HOUSE.license, generator: figure.source?.generator ?? "" }
+    credits[refOf(f)] = { owner: figure.owner ?? HOUSE.owner, license: figure.license ?? HOUSE.license, generator: figure.source?.generator ?? "" }
     const lods = figure.lods ?? []
-    figureFiles[`asset-library/characters/${f}/figure.json`] = { bytes: body.length }
-    for (const l of lods.filter((l) => l.file === "lod0.glb" || l.file === "lod1.glb")) figureFiles[`asset-library/characters/${f}/${l.file}`] = { bytes: Math.round(l.megabytes * 1e6) }
+    figureFiles[`${figureFolder(f).slice(1)}/figure.json`] = { bytes: body.length }
+    for (const l of lods.filter((l) => l.file === "lod0.glb" || l.file === "lod1.glb")) figureFiles[`${figureFolder(f).slice(1)}/${l.file}`] = { bytes: Math.round(l.megabytes * 1e6) }
   }
 
   // Every file named anywhere in it, and the adventure's own art by where it is kept.
@@ -199,6 +200,7 @@ async function gather(id: string, settingId: string) {
     format: "d20.adventure",
     formatVersion: 1,
     id,
+    ref: refOf(`${owner}/${id}`),
     settingId,
     version: sha(JSON.stringify(contents)).slice(0, 16),
     title,

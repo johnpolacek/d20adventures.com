@@ -9,8 +9,6 @@
 // The desktop app bundles every figure an adventure names (apps/desktop/scripts/build-runtime.ts). Node reads the
 // adventures' files through cast.ts.
 
-export const FIGURE_FILES = "/asset-library/characters"
-
 // What the game is told of a character's figure, beside where its model is (packages/stage/src/figures/models.ts).
 // A figure rig.py rigged plays the written clips (packages/stage/src/figures/clips.ts), so its moves alone are named.
 // A figure with clips of its own names every one it plays, and when its blows land.
