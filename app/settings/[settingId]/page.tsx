@@ -8,6 +8,7 @@ import type { Metadata } from "next"
 import { share } from "@/lib/share"
 import { headerImage, shareImage } from "@/lib/images"
 import type { Setting } from "@/types/setting"
+import { PEOPLES } from "@d20/gm-core/character/peoples"
 
 export async function generateMetadata(props: { params: Promise<{ settingId: string }> }): Promise<Metadata> {
   const setting = await getCachedSetting((await props.params).settingId).catch(() => null)
@@ -54,6 +55,21 @@ export default async function SettingHome(props: { params: Promise<{ settingId: 
             <>
               <Heading variant="h3" as="h4" className="mt-6 mb-1">Magic</Heading>
               <p>{setting.magic}</p>
+            </>
+          )}
+          {settingId === "realm-of-myr" && (
+            <>
+              <Heading variant="h3" as="h4" className="mt-6 mb-1">Peoples of Myr</Heading>
+              {/* The peoples a hero can come from, as the hero creator offers them (packages/gm-core/src/character/peoples.ts). */}
+              <dl className="mt-3 grid gap-4 sm:grid-cols-2">
+                {PEOPLES.map((people) => (
+                  <div key={people.id} className="whitespace-normal">
+                    <dt className="font-display text-lg text-accent-200">{people.name}</dt>
+                    <dd className="text-sm opacity-80">{people.species.join(", ")}</dd>
+                    <dd className="mt-1">{people.summary}</dd>
+                  </div>
+                ))}
+              </dl>
             </>
           )}
         </div>

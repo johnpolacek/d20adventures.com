@@ -98,6 +98,13 @@
   "images/settings/realm-of-myr/covert-cargo/npcs/e8e02409-93a9-4936-8b2e-b5a3d083889d.png": [1024, 1024, "04bf7109"],
   "images/settings/realm-of-myr/covert-cargo/pcs/b44179ad-0e8e-4d1e-8b17-8c436dbeb15a.png": [1024, 1024, "efd67e99"],
   "images/settings/realm-of-myr/covert-cargo/pcs/dc23c6a6-6247-4384-bccc-2eeed66a7b0c.png": [1024, 1024, "33b642c2"],
+  "images/settings/realm-of-myr/images/asterian-empire.png": [1672, 941, "2dbeb347"],
+  "images/settings/realm-of-myr/images/evervale.png": [1672, 941, "1e093cf3"],
+  "images/settings/realm-of-myr/images/glimmerhollow.png": [1672, 941, "9bbf05ed"],
+  "images/settings/realm-of-myr/images/grukhar-clans.png": [1672, 941, "837628ed"],
+  "images/settings/realm-of-myr/images/kaldrun-hills.png": [1672, 941, "878406e6"],
+  "images/settings/realm-of-myr/images/mordava-bargefolk.png": [1672, 941, "404c2854"],
+  "images/settings/realm-of-myr/images/northern-wilds.png": [1672, 941, "89b3bbb3"],
   "images/settings/realm-of-myr/images/willowdale.png": [2912, 1632, "6e900331"],
   "images/settings/realm-of-myr/march-of-davos/80383e3f-940a-41a7-89d5-90b605b6c646.png": [2912, 1632, "8e472a19"],
   "images/settings/realm-of-myr/march-of-davos/pcs/branka-stoneveil.png": [1200, 896, "9e876c1f"],
@@ -121,5 +128,6 @@
   "images/settings/realm-of-myr/the-road-to-kordavos/npcs/09000b84-bff7-4c85-bba3-05e48f32f8ca.png": [1024, 1024, "bf59ffc9"],
   "images/settings/realm-of-myr/the-road-to-kordavos/npcs/225e726d-4795-4d1c-8d8d-0f7b8f42e094.png": [1024, 1024, "1d8a4ab9"],
   "images/settings/realm-of-myr/the-road-to-kordavos/npcs/24fbafb0-8cc1-4e2e-97d4-8fb67b9d60a7.png": [1024, 1024, "38572c9f"],
-  "images/settings/realm-of-myr/the-road-to-kordavos/npcs/7a98e364-48a3-4d85-8155-5505fe6c29ca.png": [1024, 1024, "70e96cfd"]
+  "images/settings/realm-of-myr/the-road-to-kordavos/npcs/7a98e364-48a3-4d85-8155-5505fe6c29ca.png": [1024, 1024, "70e96cfd"],
+  "images/updates/asset-library/thalbern-before-after.webp": [1600, 3536, "d43de388"]
 }
