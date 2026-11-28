@@ -361,7 +361,7 @@ export function HeroCreator(props: {
                   <Button variant="outline" disabled={generating} onClick={props.onClose}>
                     Cancel
                   </Button>
-                  <Button variant="primary" size="lg" className="px-6 font-sans font-semibold" disabled={!kit || !pick || generating || !idea.name.trim()} onClick={toRules}>
+                  <Button variant="primary" size="lg" className="px-6" disabled={!kit || !pick || generating || !idea.name.trim()} onClick={toRules}>
                     Choose Rules
                   </Button>
                 </div>
@@ -395,7 +395,7 @@ export function HeroCreator(props: {
                 <Button variant="outline" disabled={props.busy} onClick={() => setChoices(kit.auto(pick))}>
                   Choose For Me
                 </Button>
-                <Button variant="primary" size="lg" className="px-6 font-sans font-semibold" disabled={props.busy || problems.length > 0} onClick={() => void write()}>
+                <Button variant="primary" size="lg" className="px-6" disabled={props.busy || problems.length > 0} onClick={() => void write()}>
                   {props.busy ? "Writing Hero…" : "Write My Hero"}
                 </Button>
               </div>
