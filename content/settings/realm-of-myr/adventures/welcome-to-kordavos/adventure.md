@@ -31,6 +31,8 @@ The March of Davos, a wild frontier in the Realm of Myr, is a land of stark cont
 
 Three rival clans hold Kordavos: the Blackthorns, who took up Asterian customs to gain wealth and power, the Raskovs, smugglers and opportunists, and the Valtors, traditionalists close to the Church of Valkara. A secret order, the Covenant of the Cowl, moves behind events. The trail runs through the Black Market and a Blackthorn masquerade ball to a final reckoning over the Key of Ilmarin, an artifact that can seal or open any door. What the heroes do with the Key decides the future of Kordavos.
 
+Why the elves sell the relics is not learned in this adventure. The Circle, a hidden few of Faelendar, sold the Oath Stone to the Blackthorns, and no one in Kordavos knows why. Faelendar's elders and the druid Wollandora do not know the Circle is selling. Thaddeus thinks it trade among allies, Astrid calls it her brother's business, and Aelindor and the elven crew know nothing of any Circle. Wrenna knows only that relics are leaving the vaults. Asked why, each says what they believe and no more, and no one guesses at a reason aloud.
+
 Each scene's GM notes hold its secrets. Who leads the Covenant, who serves it and who killed whom are told only in the scene whose notes give them. Until then, no one names them, hints at them or guesses them aloud.
 
 ## Premise
