@@ -79,6 +79,7 @@ Owner, 2026-11-28: anyone can run the pipeline we use, on their own machine, the
 - Ids name their owner: `owner/name`, as `d20adventures/thalbern`, pinned by version hash. Ours are `d20adventures`.
 - The pipeline ships first as a CLI the creator installs with Blender, Python and their own fal key (`npx d20 figure`, `npx d20 publish`). The desktop app can wrap the same CLI later.
 - We are creator one: our `asset-library/characters` is our workspace, our public bucket becomes the shelf, and `assets:sync` becomes publishing.
+- We sign a package when it is published, with our key. Creators never manage keys, and the app trusts only what we signed outside creator mode.
 - Packages are data only, never code. A creator's story and text are untrusted input to the player's GM.
 
 ### Done
@@ -86,19 +87,32 @@ Owner, 2026-11-28: anyone can run the pipeline we use, on their own machine, the
 - `package.json` names its `owner` and `license` (from `owner` and `license` in `adventure.md`'s front matter), and `credits`: each figure's owner, license and generator. Left out, they are ours: `d20adventures` and `LicenseRef-D20-Adventures` (`HOUSE` in `scripts/adventure-packages.ts`).
 - `figure.json` may name its own `owner` and `license` (`Figure` in `asset-library/types.ts`).
 
+### A publisher of one
+
+Owner, 2026-11-28: no need to open it to others yet. Build what others would need, with one publisher, John, and our own adventures as the test. Each step works for one publisher in a way that a second one changes nothing but data.
+
+- Built now, for us: every path a creator's package would take, run on ours.
+- Left for later: other accounts publishing, payments, size limits and moderation. Each is a gate added in front of a path that already works.
+- The test that it scales: our adventures reach the app only through publishing, never through the repo or the desktop build.
+
 ### The path, a step at a time
 
-1. Ids as `owner/name` across figures, packages and the shelf's paths, ours moved first.
-2. The pipeline pulled out of the repo's layout into the CLI: it reads and writes a workspace folder, not `asset-library/`.
-3. `d20 publish`: checks the package (as `packages:check`), signs it, uploads its files to the shelf and its listing to the catalog. Needs an account and a size limit.
-4. The site's listing page, free packages first. A player adds one to their library.
-5. The desktop app signs in, lists the player's packages, downloads and checks them, and plays them as it plays bundled ones. Signed packages need no creator mode.
-6. Paid packages: Stripe Connect, our cut, signed links, refunds.
-7. Moderation: reports, takedowns, and a review before a package is listed.
+For one publisher:
 
+1. Ids as `owner/name` across figures, packages and the shelf's paths, all ours under `d20adventures`.
+2. The pipeline pulled out of the repo's layout into the CLI: it reads and writes a workspace folder, not `asset-library/`. Ours runs from it.
+3. `d20 publish`: checks the package (as `packages:check`), uploads its files to the shelf and its listing to the catalog, and our server signs it. Only John's account may publish.
+4. The site's listing page for our packages. A player adds one to their library, free.
+5. The desktop app signs in, lists the player's packages, downloads and checks them, and plays them as it plays bundled ones. It trusts what our key signed.
+6. Bundled adventures shrink to the title screen and the first one. The rest arrive as any creator's would.
+
+For many, later:
+
+7. Accounts that may publish, with size limits and a review before listing.
+8. Paid packages: Stripe Connect, our cut, signed links, refunds.
+9. Moderation: reports and takedowns.
 
 ## Open questions
 
 - Whether a set can be shared across packages, as figures are, or each package carries its own.
 - How the site's own GM, which plays the demo, reads a package: the same loader, or the compiled source until phase 3 lands there too.
-- Signing: whose key signs a package, ours on publish or the creator's own.
