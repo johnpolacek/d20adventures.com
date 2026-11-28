@@ -177,7 +177,7 @@
 @utility hover-ring {
   /* A spread shadow, not an outline: Chrome rounds outline widths to whole pixels, so an outline steps where this grows.
      It rides Tailwind's ring slot, so a card's own `shadow-*` still shows beside it. */
-  --hover-ring-color: color-mix(in oklab, var(--color-accent-300) 10%, transparent);
+  --hover-ring-color: color-mix(in oklab, var(--color-accent-300) 5%, transparent);
   --tw-ring-shadow: 0 0 0 0 var(--hover-ring-color);
   box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
   transition-property: box-shadow, border-color, background-color, color;
