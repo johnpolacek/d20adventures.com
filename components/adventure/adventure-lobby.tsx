@@ -79,7 +79,12 @@ function PartyMedallions(props: {
   pendingCount: number
   isMine: (pc: PC) => boolean
   onOpen: (character: PC | PCTemplate) => void
+  // Smaller seats without names, for the folded banner.
+  compact?: boolean
 }) {
+  const ring = cn("transition-[width,height,box-shadow] duration-500 ease-out", props.compact ? "size-9" : "size-12 sm:size-[3.25rem]")
+  const name = cn("w-full truncate font-sans text-2xs transition-[max-height,opacity] duration-500 ease-out", props.compact ? "max-h-0 opacity-0" : "max-h-5 opacity-100")
+  const seat = cn("group flex flex-col items-center text-center transition-[width,gap,transform] duration-500 ease-out", props.compact ? "w-10 gap-0" : "w-14 gap-1.5")
   const filledCount = props.seated.length + (props.hostHero ? 1 : 0)
   const shownTotal = Math.max(filledCount + props.pendingCount, Math.min(props.totalSeats, 6))
   const openCount = Math.max(0, shownTotal - filledCount - props.pendingCount)
@@ -89,7 +94,7 @@ function PartyMedallions(props: {
       <div className={siteLabel}>
         Party · {props.seated.length} of {props.totalSeats}
       </div>
-      <div className="flex flex-wrap items-start gap-3">
+      <div className={cn("flex flex-wrap items-start transition-[gap] duration-500 ease-out", props.compact ? "gap-2" : "gap-3")}>
         {props.seated.map((pc) => {
           const mine = props.isMine(pc)
           const ai = pc.controlledBy === "ai"
@@ -99,11 +104,12 @@ function PartyMedallions(props: {
               variant="plain"
               type="button"
               onClick={() => props.onOpen(pc)}
-              className="group flex w-14 flex-col items-center gap-1.5 text-center transition-transform duration-150 ease-snap hover:-translate-y-0.5 active:scale-95"
+              className={cn(seat, "hover:-translate-y-0.5 active:scale-95")}
             >
               <span
                 className={cn(
-                  "relative size-12 overflow-hidden rounded-full bg-black/75 ring-2 transition-shadow sm:size-[3.25rem]",
+                  "relative overflow-hidden rounded-full bg-black/75 ring-2",
+                  ring,
                   mine
                     ? "ring-accent-300 shadow-[0_0_18px_rgba(252,211,77,0.3)]"
                     : ai
@@ -121,7 +127,7 @@ function PartyMedallions(props: {
                   />
                 )}
               </span>
-              <span className={cn("w-full truncate font-sans text-2xs font-medium", mine ? "text-accent-200" : "text-white/85")}>
+              <span className={cn(name, "font-medium", mine ? "text-accent-200" : "text-white/85")}>
                 {pc.name.split(" ")[0]}
               </span>
             </Button>
@@ -133,9 +139,9 @@ function PartyMedallions(props: {
             variant="plain"
             type="button"
             onClick={() => props.onOpen(props.hostHero!)}
-            className="group flex w-14 flex-col items-center gap-1.5 text-center transition-transform duration-150 ease-snap hover:-translate-y-0.5 active:scale-95"
+            className={cn(seat, "hover:-translate-y-0.5 active:scale-95")}
           >
-            <span className="relative size-12 overflow-hidden rounded-full bg-black/75 ring-2 ring-accent-300/60 sm:size-[3.25rem]">
+            <span className={cn("relative overflow-hidden rounded-full bg-black/75 ring-2 ring-accent-300/60", ring)}>
               {props.hostHero.image && (
                 <Image
                   src={pictureAt(props.hostHero.image, 96)}
@@ -146,25 +152,25 @@ function PartyMedallions(props: {
                 />
               )}
             </span>
-            <span className="w-full truncate font-sans text-2xs font-medium text-accent-200/85">Host</span>
+            <span className={cn(name, "font-medium text-accent-200/85")}>Host</span>
           </Button>
         )}
 
         {Array.from({ length: props.pendingCount }).map((_, idx) => (
-          <div key={`pending-${idx}`} className="flex w-14 flex-col items-center gap-1.5 text-center">
-            <span className="grid size-12 place-items-center rounded-full border border-dashed border-accent-300/60 bg-accent-300/10 font-display text-sm text-accent-200 sm:size-[3.25rem]">
+          <div key={`pending-${idx}`} className={seat}>
+            <span className={cn("grid place-items-center rounded-full border border-dashed border-accent-300/60 bg-accent-300/10 font-display text-sm text-accent-200", ring)}>
               ◇
             </span>
-            <span className="w-full truncate font-sans text-2xs text-accent-200/80">Pending</span>
+            <span className={cn(name, "text-accent-200/80")}>Pending</span>
           </div>
         ))}
 
         {Array.from({ length: openCount }).map((_, idx) => (
-          <div key={`open-${idx}`} className="flex w-14 flex-col items-center gap-1.5 text-center">
-            <span className="grid size-12 place-items-center rounded-full border border-dashed border-white/25 bg-black/55 font-display text-sm text-white/35 sm:size-[3.25rem]">
+          <div key={`open-${idx}`} className={seat}>
+            <span className={cn("grid place-items-center rounded-full border border-dashed border-white/25 bg-black/55 font-display text-sm text-white/35", ring)}>
               ◇
             </span>
-            <span className="w-full truncate font-sans text-2xs text-white/45">Open</span>
+            <span className={cn(name, "text-white/45")}>Open</span>
           </div>
         ))}
       </div>
@@ -739,6 +745,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
       {adventurePlan ? (
         <LobbyIntro
           plan={adventurePlan}
+          compact={creatingHero && Boolean(creation)}
           bannerRight={
             <PartyMedallions
               seated={seated}
@@ -747,6 +754,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
               pendingCount={pendingCount}
               isMine={mine}
               onOpen={handlePartySlotClick}
+              compact={creatingHero && Boolean(creation)}
             />
           }
         >

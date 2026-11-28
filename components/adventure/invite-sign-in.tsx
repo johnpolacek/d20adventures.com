@@ -8,6 +8,7 @@ import { ModuleCover, playersLine } from "@d20/ui/adventure/module-cover"
 import { Button } from "@d20/ui/button"
 import { siteLabel } from "@d20/ui/site"
 import { Heading } from "@d20/ui/typography/heading"
+import { cn } from "@/lib/utils"
 import type { AdventurePlan } from "@/types/adventure-plan"
 
 // How long the intro waits for the cover painting before it enters without it.
@@ -58,13 +59,15 @@ export function InviteSignIn(props: { plan: AdventurePlan; redirectUrl: string }
 
 // An adventure's lobby shell: a cinematic stage banner with the opening scene art, overlapping module cover,
 // title, first sentence, and optional party medallions on the right — over the hero gallery or lobby body below.
-export function LobbyIntro(props: { plan: AdventurePlan; bannerRight?: ReactNode; children: ReactNode }) {
+// `compact` folds the banner into a slim header, as while a hero is being made below it.
+export function LobbyIntro(props: { plan: AdventurePlan; bannerRight?: ReactNode; compact?: boolean; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   const teaser = /^.*?[.!?](?=\s|$)/.exec(props.plan.teaser)?.[0] ?? props.plan.teaser
   const sceneSrc = props.plan.start ? served(`/stage/art/${props.plan.id}/${props.plan.start}.webp`) : null
   const coverSrc = served(`/stage/covers/${props.plan.id}.jpg`)
   const [sceneFailed, setSceneFailed] = useState(false)
   const bannerBg = sceneSrc && !sceneFailed ? sceneSrc : coverSrc
+  const compact = Boolean(props.compact)
 
   useGSAP(
     () => {
@@ -118,28 +121,60 @@ export function LobbyIntro(props: { plan: AdventurePlan; bannerRight?: ReactNode
           <div className="absolute inset-0 stage-grain opacity-30" />
         </div>
 
-        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 md:px-8">
-          <div className="grid grid-cols-[108px_minmax(0,1fr)] items-center gap-4 sm:grid-cols-[148px_minmax(0,1fr)] sm:gap-7 lg:grid-cols-[164px_minmax(0,1fr)_auto]">
-            <ModuleCover
-              id={props.plan.id}
-              title={props.plan.title}
-              players={props.plan.party}
-              className="border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.06)]"
-            />
+        <div
+          className={cn(
+            "relative z-10 mx-auto w-full max-w-6xl px-4 transition-[padding] duration-500 ease-out sm:px-6 md:px-8",
+            compact ? "py-3 sm:py-3.5" : "py-6 sm:py-8"
+          )}
+        >
+          <div
+            className={cn(
+              "grid grid-cols-[auto_minmax(0,1fr)] items-center transition-[column-gap,row-gap] duration-500 ease-out lg:grid-cols-[auto_minmax(0,1fr)_auto]",
+              compact ? "gap-x-4 gap-y-0 sm:gap-x-5" : "gap-4 sm:gap-7"
+            )}
+          >
+            <div className={cn("transition-[width] duration-500 ease-out", compact ? "w-11 sm:w-12" : "w-[108px] sm:w-[148px] lg:w-[164px]")}>
+              <ModuleCover
+                id={props.plan.id}
+                title={props.plan.title}
+                players={props.plan.party}
+                className={cn(
+                  "border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.06)] [&_figcaption]:transition-opacity [&_figcaption]:duration-300",
+                  compact && "[&_figcaption]:opacity-0"
+                )}
+              />
+            </div>
             <div data-intro="meta" className="min-w-0">
               <div className={siteLabel}>
                 Adventure Lobby · <span className="whitespace-nowrap">{playersLine(props.plan.party)}</span>
               </div>
-              <Heading variant="h1" className="mt-1.5 text-2xl sm:text-3xl lg:text-4xl [text-shadow:0_2px_18px_rgba(0,0,0,0.9)]">
+              <Heading
+                variant="h1"
+                className={cn(
+                  "mt-1.5 transition-[font-size] duration-500 ease-out [text-shadow:0_2px_18px_rgba(0,0,0,0.9)]",
+                  compact ? "truncate text-xl sm:text-2xl" : "text-2xl sm:text-3xl lg:text-4xl"
+                )}
+              >
                 {props.plan.title}
               </Heading>
-              <p className="mt-2 max-w-[54ch] font-serif text-sm leading-relaxed text-zinc-200/85 sm:text-base">
-                {teaser}
-              </p>
+              <div
+                aria-hidden={compact || undefined}
+                className={cn("grid transition-[grid-template-rows,opacity] duration-500 ease-out", compact ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100")}
+              >
+                <p className="min-h-0 overflow-hidden">
+                  <span className="mt-2 block max-w-[54ch] font-serif text-sm leading-relaxed text-zinc-200/85 sm:text-base">{teaser}</span>
+                </p>
+              </div>
             </div>
             {props.bannerRight && (
-              <div data-intro="medallions" className="col-span-2 border-t border-white/10 pt-4 lg:col-span-1 lg:border-t-0 lg:pt-0">
-                {props.bannerRight}
+              <div
+                data-intro="medallions"
+                className={cn(
+                  "col-span-2 grid transition-[grid-template-rows,opacity,padding] duration-500 ease-out lg:col-span-1 lg:grid-rows-[1fr] lg:border-t-0 lg:pt-0 lg:opacity-100",
+                  compact ? "grid-rows-[0fr] border-t-0 pt-0 opacity-0" : "grid-rows-[1fr] border-t border-white/10 pt-4"
+                )}
+              >
+                <div className="min-h-0 overflow-hidden lg:overflow-visible">{props.bannerRight}</div>
               </div>
             )}
           </div>
