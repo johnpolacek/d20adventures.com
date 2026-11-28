@@ -66,7 +66,7 @@ export function NewHero({
   }
 
   // Generates a starting name and background. In a hosted game this runs on the GM Host's AI via gmJobs.
-  const onGenerate = async (input: { race: string; archetype: string; gender?: string; hook?: string }): Promise<HeroConcept | undefined> => {
+  const onGenerate = async (input: { race: string; archetype: string; gender?: string; hook?: string; people?: string }): Promise<HeroConcept | undefined> => {
     generateAbort.current?.abort()
     const controller = new AbortController()
     generateAbort.current = controller

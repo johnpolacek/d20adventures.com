@@ -10,7 +10,7 @@ import type { PCTemplate } from "@/types/character"
 const clip = (value: string | undefined, max: number) => (value ?? "").trim().slice(0, max)
 
 // Generates a starting name and background via the site's budgeted LLM (used outside hosted games).
-export async function generateHeroIdea(input: { planId?: string; race: string; archetype: string; gender?: string; hook?: string }): Promise<{ concept?: HeroConcept; error?: string }> {
+export async function generateHeroIdea(input: { planId?: string; race: string; archetype: string; gender?: string; hook?: string; people?: string }): Promise<{ concept?: HeroConcept; error?: string }> {
   const { userId } = await auth()
   if (!userId) return { error: "Sign in to generate a hero." }
   const race = clip(input.race, 60)
@@ -24,6 +24,7 @@ export async function generateHeroIdea(input: { planId?: string; race: string; a
       gender: clip(input.gender, 40) || undefined,
       adventure: adventure && { title: adventure.title, teaser: adventure.teaser, hooks: adventure.hooks, hookPrompt: adventure.hookPrompt },
       hook: clip(input.hook, 300) || undefined,
+      people: clip(input.people, 40) || undefined,
     })
     return { concept }
   } catch (error) {
@@ -35,7 +36,7 @@ export async function generateHeroIdea(input: { planId?: string; race: string; a
 // Makes a hero from the player's rules choices, for the adventure they are made for: the engine builds the sheet, and
 // one call writes the story to fit it. Nothing is saved. Their arrival is not written here: in a hosted game the
 // host's GM writes it once the hero takes a seat.
-export async function draftHero(input: { planId?: string; name: string; gender?: string; idea?: string; hook?: string; making: unknown }): Promise<{ draft?: PCTemplate; error?: string }> {
+export async function draftHero(input: { planId?: string; name: string; gender?: string; idea?: string; hook?: string; people?: string; making: unknown }): Promise<{ draft?: PCTemplate; error?: string }> {
   const { userId } = await auth()
   if (!userId) return { error: "Sign in to create a hero." }
   const name = clip(input.name, 80)
@@ -49,7 +50,7 @@ export async function draftHero(input: { planId?: string; name: string; gender?:
   try {
     const { hero } = await makeHero(
       createServerLlm(),
-      { name, gender: clip(input.gender, 40), idea: clip(input.idea, 1200) },
+      { name, gender: clip(input.gender, 40), idea: clip(input.idea, 1200), people: clip(input.people, 40) || undefined },
       making.data,
       adventure && { title: adventure.title, teaser: adventure.teaser },
       clip(input.hook, 300)

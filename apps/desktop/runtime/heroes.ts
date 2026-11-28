@@ -38,6 +38,8 @@ export const heroCommandSchema = z.discriminatedUnion("kind", [
     gender: text(40).optional(),
     adventure: text(100).optional(),
     hook: text(300).optional(),
+    // The id of the people of Myr the hero comes from (@d20/gm-core/character/peoples).
+    people: text(40).optional(),
   }),
   z.object({
     kind: z.literal("heroDraft"),
@@ -46,6 +48,7 @@ export const heroCommandSchema = z.discriminatedUnion("kind", [
     name: text(80).min(1),
     gender: text(40).optional(),
     idea: text(1200).optional(),
+    people: text(40).optional(),
     adventure: text(100).optional(),
     // Why the hero came, from the adventure's hooks or the player's own words.
     hook: text(300).optional(),
@@ -100,6 +103,7 @@ export async function heroCommand(
       adventure: pack && heroAdventure(pack),
       hook: command.hook || undefined,
       avoidNames,
+      people: command.people || undefined,
     })
     return { concept }
   }

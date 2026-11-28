@@ -17,11 +17,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
 
   try {
     const { adventureId } = await params
-    const body = (await request.json().catch(() => ({}))) as { race?: unknown; archetype?: unknown; gender?: unknown; hook?: unknown }
+    const body = (await request.json().catch(() => ({}))) as { race?: unknown; archetype?: unknown; gender?: unknown; hook?: unknown; people?: unknown }
     const race = clip(body.race, 60)
     const archetype = clip(body.archetype, 60)
     const gender = clip(body.gender, 40)
     const hook = clip(body.hook, 300)
+    const people = clip(body.people, 40)
     if (!race || !archetype) return NextResponse.json({ error: "Choose a species and class first." }, { status: 400 })
 
     const adventure = await convex.query(api.adventure.getAdventureById, { adventureId: adventureId as Id<"adventures"> }).catch(() => null)
@@ -35,7 +36,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
       secret: serverSecret(),
       adventureId: adventure._id,
       userId,
-      text: JSON.stringify({ race, archetype, ...(gender ? { gender } : {}), ...(hook ? { hook } : {}) }),
+      text: JSON.stringify({ race, archetype, ...(gender ? { gender } : {}), ...(hook ? { hook } : {}), ...(people ? { people } : {}) }),
     })
 
     return NextResponse.json({ jobId, hostOnline })

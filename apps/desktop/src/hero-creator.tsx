@@ -1,5 +1,6 @@
 import { Heading } from "@d20/ui/typography/heading"
 import type { HeroConcept } from "@d20/gm-core/character/hero-draft"
+import { peoplesFor } from "@d20/gm-core/character/peoples"
 import type { CreationChoices, CreationPick } from "@d20/gm-core/sheet/create"
 import { ArrowLeft, Check, Dices } from "lucide-react"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
@@ -20,7 +21,8 @@ import { defaultFigure, type FigureArt, figuresFor } from "./figures"
 // The races and classes an adventure allows, by name.
 type Options = { races: string[]; archetypes: string[] }
 /** What the player says of a new hero beside their rules. */
-export type HeroIdea = { name: string; gender: string; idea: string; hook: string }
+// `people` is the id of the people of Myr they come from, or empty for none.
+export type HeroIdea = { name: string; gender: string; idea: string; hook: string; people: string }
 /** A new hero's rules as the player chose them. The host builds the sheet from these and checks it. */
 export type HeroMaking = { pick: CreationPick; choices: CreationChoices }
 type Edited = HeroDraft & { id?: string; figure: string; painted?: boolean }
@@ -88,7 +90,7 @@ export function HeroCreator(props: {
   onClosed?: () => void
   busy: boolean
   // Auto-generates a starting name and background using the GM Host's AI (leaving race, class, and gender untouched).
-  onGenerate?: (input: { race: string; archetype: string; gender?: string; hook?: string }) => Promise<HeroConcept | undefined>
+  onGenerate?: (input: { race: string; archetype: string; gender?: string; hook?: string; people?: string }) => Promise<HeroConcept | undefined>
   // Builds the hero from the rules choices and writes their story. Nothing is saved yet.
   onDraft: (idea: HeroIdea, making: HeroMaking) => Promise<HeroDraft | undefined>
   // `making` is given for a new hero, whose rules the host builds again and checks.
@@ -96,7 +98,7 @@ export function HeroCreator(props: {
   onClose: () => void
 }) {
   const kit = useHeroRules()
-  const [idea, setIdea] = useState<HeroIdea>({ name: "", gender: "", idea: "", hook: "" })
+  const [idea, setIdea] = useState<HeroIdea>({ name: "", gender: "", idea: "", hook: "", people: "" })
   const [pick, setPick] = useState<CreationPick | null>(null)
   const [choices, setChoices] = useState<CreationChoices | null>(null)
   const [generating, setGenerating] = useState(false)
@@ -126,13 +128,22 @@ export function HeroCreator(props: {
   useEffect(() => {
     if (!menu || pick || !menu.species.length || !menu.classes.length || !menu.backgrounds.length) return
     const classId = pickOne(menu.classes).id as CreationPick["class"]
+    const species = pickOne(menu.species).id
     setPick({
-      species: pickOne(menu.species).id,
+      species,
       class: classId,
       background: backgroundForClass(classId, menu.backgrounds),
     })
-    setIdea((current) => (current.gender ? current : { ...current, gender: pickOne(RANDOM_GENDERS) }))
+    setIdea((current) => ({ ...current, gender: current.gender || pickOne(RANDOM_GENDERS), people: peopleFor(species) }))
   }, [menu, pick])
+  // A people of Myr for a species, at random: each species comes from one, and the player can change it.
+  const peopleFor = (speciesId: string) => {
+    const name = menu?.species.find((s) => s.id === speciesId)?.name
+    const peoples = name ? peoplesFor(name) : []
+    return peoples.length ? pickOne(peoples).id : ""
+  }
+  const speciesName = menu && pick ? menu.species.find((s) => s.id === pick.species)?.name : undefined
+  const peoples = speciesName ? peoplesFor(speciesName) : []
   const built = useMemo(() => (kit && pick && choices ? kit.build(pick, choices) : undefined), [kit, pick, choices])
   const problems = built && "problems" in built ? built.problems : []
   const view = built && "view" in built ? built.view : undefined
@@ -147,17 +158,19 @@ export function HeroCreator(props: {
       ...changed,
       background: changed.class ? backgroundForClass(nextClass, menu.backgrounds) : pick.background,
     })
+    if (changed.species && changed.species !== pick.species) set("people", peopleFor(changed.species))
     setChoices(null)
   }
   const randomize = () => {
     if (!menu || !menu.species.length || !menu.classes.length || !menu.backgrounds.length) return
     const nextClass = pickAnother(menu.classes, menu.classes.find((c) => c.id === pick?.class)).id as CreationPick["class"]
+    const species = pickAnother(menu.species, menu.species.find((s) => s.id === pick?.species)).id
     setPick({
-      species: pickAnother(menu.species, menu.species.find((s) => s.id === pick?.species)).id,
+      species,
       class: nextClass,
       background: backgroundForClass(nextClass, menu.backgrounds),
     })
-    setIdea((current) => ({ ...current, gender: pickOne(RANDOM_GENDERS) }))
+    setIdea((current) => ({ ...current, gender: pickOne(RANDOM_GENDERS), people: peopleFor(species) }))
     setChoices(null)
   }
   const autoGenerate = async () => {
@@ -171,6 +184,7 @@ export function HeroCreator(props: {
         race: speciesName,
         archetype: className,
         gender: idea.gender.trim() || undefined,
+        people: idea.people || undefined,
       })
       if (!concept) return
       setIdea((current) => ({
@@ -297,6 +311,7 @@ export function HeroCreator(props: {
                             <span>Randomize</span>
                           </Button>
                         </div>
+                        <PeopleChoice peoples={peoples} value={idea.people} disabled={generating} onPick={(id) => set("people", id)} />
                         <Choice label="Class" values={menu.classes} value={pick.class} onPick={(id) => repick({ class: id as CreationPick["class"] })} />
                         <GenderChoice value={idea.gender} disabled={generating} onChange={(value) => set("gender", value)} />
                       </>
@@ -558,6 +573,7 @@ export function HeroCreator(props: {
                 ) : (
                   <>
                     <Choice label="Species" values={menu.species} value={pick.species} onPick={(id) => repick({ species: id })} />
+                    <PeopleChoice peoples={peoples} value={idea.people} disabled={generating} onPick={(id) => set("people", id)} />
                     <Choice label="Class" values={menu.classes} value={pick.class} onPick={(id) => repick({ class: id as CreationPick["class"] })} />
                     <GenderChoice value={idea.gender} disabled={generating} onChange={(value) => set("gender", value)} />
                   </>
@@ -775,6 +791,26 @@ function Choice({ label, values, value, onPick }: { label: string; values: { id:
           </Option>
         ))}
       </div>
+    </div>
+  )
+}
+
+// The people of Myr a hero comes from, for their species, with a line on the one chosen. Flavor only: the GM writes
+// their name, home and story in its sound.
+function PeopleChoice(props: { peoples: { id: string; name: string; summary: string }[]; value: string; disabled?: boolean; onPick: (id: string) => void }) {
+  if (!props.peoples.length) return null
+  const chosen = props.peoples.find((p) => p.id === props.value)
+  return (
+    <div>
+      <div className={cn(siteLabel, "mb-2")}>Origin</div>
+      <div role="radiogroup" aria-label="Origin" className="flex flex-wrap gap-2">
+        {props.peoples.map((p) => (
+          <Option key={p.id} role="radio" aria-checked={p.id === props.value} active={p.id === props.value} disabled={props.disabled} onClick={() => props.onPick(p.id)}>
+            {p.name}
+          </Option>
+        ))}
+      </div>
+      {chosen && <p className="mt-2 max-w-[60ch] font-serif text-sm leading-snug text-white/65 italic">{chosen.summary}</p>}
     </div>
   )
 }

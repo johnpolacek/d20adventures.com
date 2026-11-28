@@ -34,7 +34,7 @@ export type MadeHero = HeroStory & HeroBuild["record"] & { name: string; gender?
  */
 export async function makeHero(
   llm: Llm,
-  who: { name: string; gender?: string; idea?: string },
+  who: { name: string; gender?: string; idea?: string; people?: string },
   making: HeroMaking,
   adventure?: HeroAdventure,
   hook?: string
@@ -44,7 +44,7 @@ export async function makeHero(
   const { record, sheet, gear } = built
   const { arrival, ...story } = await draftHeroStory(
     llm,
-    { name: who.name, race: record.race, archetype: record.archetype, gender: who.gender, idea: who.idea },
+    { name: who.name, race: record.race, archetype: record.archetype, gender: who.gender, idea: who.idea, people: who.people },
     heroRules(sheet, gear),
     adventure,
     hook
