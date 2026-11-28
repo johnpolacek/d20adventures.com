@@ -28,6 +28,12 @@ const WORLD = [
   "Name no real gods, places, factions or people beyond those given here. Invent small ones of their own if needed, such as a home village or a mentor.",
   // The owner's word, 2026-11-12: the March of Davos keeps the faith of Valkara, and other faiths may be invented.
   "The faith of the March of Davos, where Kordavos stands, is the Church of Valkara: a devout hero of the March keeps it. One from another land may keep a faith of their own, which you may invent.",
+  // The owner's word, 2026-11-28: generated heroes read as English villagers. Ground them in the March's two peoples.
+  "The March of Davos is a frontier province of the Asterian Empire. Its capital, Kordavos, stands by the Mordava river, ruled by an Asterian governor. Two peoples live there.",
+  "The Valkarans are the native folk of the March, an old people of forests, river villages and walled towns, who kept the land long before the Empire came. Their names sound Eastern European, such as Bogdan, Miroslav, Katarina, Radovan, Yelena, Stefan or Anya, with family names such as Dragomir, Lesnikov, Stavrich or Korvanescu, and their villages have names in the same sound.",
+  "The Asterians are the Empire's people: colonists, soldiers, officials and merchants, proud of their cities, law and learning. Their names sound Latin or Greek, such as Lucian, Livia, Theron, Aurelia, Darius or Octavian, with family names such as Varennus, Calvo or Maxentes.",
+  "Three clans hold Kordavos: the Blackthorns, who took up Asterian ways and grew rich, the Raskovs, smugglers who do well whoever rules, and the Valtors, who keep the old Valkaran ways close to the Church.",
+  "A human hero is Valkaran or Asterian, unless the player says otherwise, and their name, home and upbringing show which. Other species keep names of their own folk: elves of the forest, dwarves of the hills, halflings and gnomes of farm and burrow. Avoid English-sounding place names such as Wetherby or Harrowgate.",
 ].join(" ")
 
 /**
@@ -66,8 +72,32 @@ export const heroConceptSchema = z.object({
 })
 export type HeroConcept = z.infer<typeof heroConceptSchema>
 
+// Left to itself the model gives every human the same people and the same kind of home, so the code chooses them.
+const HOMES: Record<"Valkaran" | "Asterian", string[]> = {
+  Valkaran: ["a river village", "a walled market town", "a hill farm", "a forest hamlet", "a mining camp", "a monastery of the Church", "an old quarter of Kordavos", "a ferry crossing"],
+  Asterian: ["a legion fort", "a city of the Empire across the sea", "a merchant house in Kordavos", "an estate granted to a veteran", "a port town", "a colonists' farm in the March", "an imperial academy", "a governor's household"],
+}
+
+/** For a human, the people and the home this hero comes from. Other species keep the world's guidance alone. */
+function roots(race: string, pick: () => number) {
+  if (race !== "Human") return ""
+  const people = pick() < 0.5 ? "Valkaran" : "Asterian"
+  const homes = HOMES[people]
+  const home = homes[Math.floor(pick() * homes.length)]
+  return `This hero is ${people}, and grew up in ${home}. Invent its name in the sound of their people.`
+}
+
 /** Prompt that invents a fresh name, background, and adventure hook for a chosen species, class, and optional gender. */
-export function heroConceptPrompt(opts: { race: string; archetype: string; gender?: string; adventure?: HeroAdventure; hook?: string; avoidNames?: string[] }) {
+export function heroConceptPrompt(opts: {
+  race: string
+  archetype: string
+  gender?: string
+  adventure?: HeroAdventure
+  hook?: string
+  avoidNames?: string[]
+  /** Returns a number in [0, 1) to choose a human's people and home. Math.random by default. */
+  pick?: () => number
+}) {
   const identity = [opts.gender, opts.race, opts.archetype].filter(Boolean).join(" ")
   const wantsHook = Boolean(opts.adventure?.hooks?.length || opts.adventure?.hookPrompt)
   const hookLabel = opts.adventure?.hookPrompt ?? "Why they came to this adventure"
@@ -79,9 +109,10 @@ export function heroConceptPrompt(opts: { race: string; archetype: string; gende
       : "",
     opts.avoidNames?.length ? `Do not reuse any of these names already at the table: ${opts.avoidNames.join(", ")}.` : "",
     WORLD,
+    roots(opts.race, opts.pick ?? Math.random),
     "Return:",
-    `- name: a grounded, memorable medieval fantasy full name fitting their species${opts.gender ? " and gender" : ""} (no clichés, no titles like 'The Brave').`,
-    "- background: two to four vivid sentences describing who they are, where they come from, and what shaped them. No numbers or game mechanics.",
+    `- name: a grounded, memorable full name fitting their people as described above${opts.gender ? " and their gender" : ""}, with no clichés and no titles like 'The Brave'. Use the examples for their sound only, never as given.`,
+    "- background: two to four vivid sentences describing who they are, where they come from in the Realm of Myr, and what shaped them. Tie it to the March of Davos, its peoples, its clans or the Empire where it fits. No numbers or game mechanics.",
     wantsHook ? `- hook: one concise, vivid sentence answering "${hookLabel}" that fits their background.` : "",
   ]
     .filter(Boolean)
