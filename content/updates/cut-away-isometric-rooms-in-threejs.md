@@ -3,6 +3,7 @@ title: "Three.js Isometric Cutaway for 3D Rooms"
 date: 2026-11-28
 description: "How D20 Adventures slices enclosed rooms open like tabletop dioramas."
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/cut-away-isometric-rooms-in-threejs/cover.webp"
+header: /images/updates/cut-away-isometric-rooms-in-threejs.webp
 ---
 
 Slice the roof off a Three.js room with `renderer.clippingPlanes` and the room goes dark. The invisible roof is still casting shadows.
