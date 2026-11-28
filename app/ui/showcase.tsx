@@ -759,6 +759,28 @@ function IconsDemo() {
   )
 }
 
+// Hover ring: cards answer the pointer in place, never by lifting. See `hover-ring` in components/theme.css.
+function HoverRingDemo() {
+  const card = "hover-ring flex min-h-32 flex-col items-center justify-center gap-2 rounded-xl border p-5 text-center"
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="max-w-[60ch] font-serif text-sm leading-relaxed text-white/60">
+        A 4px outline grows from the edge over 500ms on the steepest ease-in-out. Nothing moves, so nothing shifts. Colour and border changes ride the same duration-500 ease-max.
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <a href="#hover-ring" className={cn(card, "border-white/15 bg-[#0d0d13] hover:border-accent-300/45")}>
+          <span className="font-display text-lg text-white">Card</span>
+          <span className="font-mono text-3xs text-white/50">hover-ring hover:border-accent-300/45</span>
+        </a>
+        <a href="#hover-ring" className={cn(card, "group border-dashed border-white/20 bg-[radial-gradient(circle_at_50%_35%,rgba(252,211,77,0.06),rgba(13,13,19,0.92))] hover:border-accent-300/45")}>
+          <span className="font-display text-lg text-white transition-colors duration-500 ease-max group-hover:text-accent-200">Dashed Card</span>
+          <span className="font-mono text-3xs text-white/50">children: duration-500 ease-max</span>
+        </a>
+      </div>
+    </div>
+  )
+}
+
 // Which tab each tile is under. A popup opens over either look, so it is shared. Everything else is the game's.
 const SHARED = new Set(["Icons", "Faces","Dialog", "Alert Dialog", "Hover Card", "Toast", "Tooltip", "Menu"])
 
@@ -769,6 +791,7 @@ const tiles: Tile[] = [
   { name: "Narration", full: true, demo: <NarrationDemo /> },
   { name: "Colors", full: true, demo: <ColorsDemo /> },
   { name: "Button", full: true, demo: <ButtonDemo /> },
+  { name: "Hover Ring", full: true, demo: <HoverRingDemo /> },
   {
     name: "Badge",
     demo: (

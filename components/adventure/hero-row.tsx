@@ -104,7 +104,7 @@ export function HeroCard(props: {
   return (
     <li
       className={cn(
-        "group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-white/15 bg-[#0d0d13] transition-[transform,border-color,box-shadow] duration-200 ease-snap hover:-translate-y-0.5 hover:border-accent-300/45 hover:shadow-[0_18px_40px_rgba(0,0,0,0.65)]",
+        "group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-white/15 bg-[#0d0d13] hover-ring hover:border-accent-300/45 hover:shadow-[0_18px_40px_rgba(0,0,0,0.65)]",
         props.className
       )}
       style={props.style}
@@ -120,7 +120,7 @@ export function HeroCard(props: {
             src={pictureAt(c.image, 360)}
             alt={c.name}
             fill
-            className="object-cover object-[50%_14%] transition-transform duration-300 ease-snap group-hover:scale-[1.04]"
+            className="object-cover object-[50%_14%] transition-transform duration-500 ease-max group-hover:scale-[1.04]"
             onError={(e) => (e.currentTarget.style.display = "none")}
           />
         )}
@@ -178,13 +178,13 @@ export function HeroCard(props: {
 // Dashed tall gallery card for building a custom character alongside the premade portraits.
 export function CreateHeroCard(props: { href?: string; onClick?: () => void; prominent?: boolean; className?: string; style?: CSSProperties }) {
   const cardClasses =
-    "group flex h-full min-h-[270px] w-full flex-col items-center justify-center gap-3.5 rounded-xl border border-dashed border-white/20 bg-[radial-gradient(circle_at_50%_35%,rgba(252,211,77,0.06),rgba(13,13,19,0.92))] p-6 text-center transition-[transform,border-color,background-color,box-shadow] duration-200 ease-snap hover:-translate-y-0.5 hover:border-accent-300/45 hover:shadow-[0_18px_40px_rgba(0,0,0,0.55)] active:scale-[0.99]"
+    "group flex h-full min-h-[270px] w-full flex-col items-center justify-center gap-3.5 rounded-xl border border-dashed border-white/20 bg-[radial-gradient(circle_at_50%_35%,rgba(252,211,77,0.06),rgba(13,13,19,0.92))] p-6 text-center hover-ring hover:border-accent-300/45 hover:shadow-[0_18px_40px_rgba(0,0,0,0.55)]"
   const inner = (
     <>
-      <span className="grid size-16 place-items-center rounded-full border border-dashed border-accent-300/45 bg-accent-300/[0.06] text-accent-300 transition-colors group-hover:border-accent-200/70 group-hover:bg-accent-300/15 group-hover:text-accent-100">
+      <span className="grid size-16 place-items-center rounded-full border border-dashed border-accent-300/45 bg-accent-300/[0.06] text-accent-300 transition-colors duration-500 ease-max group-hover:border-accent-200/70 group-hover:bg-accent-300/15 group-hover:text-accent-100">
         <Plus aria-hidden="true" className="size-7" />
       </span>
-      <span className="font-display text-lg leading-snug text-white transition-colors group-hover:text-accent-200">
+      <span className="font-display text-lg leading-snug text-white transition-colors duration-500 ease-max group-hover:text-accent-200">
         Create New Character
       </span>
       <span className="max-w-[24ch] font-serif text-xs leading-relaxed text-white/55">
