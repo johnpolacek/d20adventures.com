@@ -26,7 +26,7 @@ export default function RouteError({ error, reset }: { error: Error & { digest?:
         <p className="mt-4 max-w-md text-lg text-white/70 text-balance">This page failed to load. Try again, or head home.</p>
 
         <div className="mt-10 flex gap-4">
-          <Button variant="outline" size="lg" render={<Link href="/" />}>
+          <Button variant="ring" size="lg" render={<Link href="/" />}>
             Return Home
           </Button>
           <Button variant="epic" size="lg" onClick={reset}>

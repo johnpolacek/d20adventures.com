@@ -35,7 +35,7 @@ export default function StoryviewControls({
         ))}
       </div>
       <div className="relative flex items-center gap-3">
-        <Button variant="outline" size="icon" onClick={onPrev} disabled={slideIndex === 0} aria-label="Previous">
+        <Button variant="ring" size="icon" onClick={onPrev} disabled={slideIndex === 0} aria-label="Previous">
           <ChevronLeft className="h-5 w-5" />
         </Button>
         {playing ? (
@@ -47,7 +47,7 @@ export default function StoryviewControls({
             {finished ? <RotateCcw className="h-6 w-6" /> : <Play className="h-6 w-6" />}
           </Button>
         )}
-        <Button variant="outline" size="icon" onClick={onNext} disabled={slideIndex >= slideCount - 1} aria-label="Next">
+        <Button variant="ring" size="icon" onClick={onNext} disabled={slideIndex >= slideCount - 1} aria-label="Next">
           <ChevronRight className="h-5 w-5" />
         </Button>
         <Button variant="ghost" size="sm" className="absolute left-full ml-2 w-14 font-mono text-xs text-white/70 hover:text-white" onClick={onCycleSpeed} aria-label={`Playback speed ${speed}x`}>

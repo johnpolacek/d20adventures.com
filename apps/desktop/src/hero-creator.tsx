@@ -502,7 +502,7 @@ export function HeroCreator(props: {
                   <p className="mr-auto font-sans text-xs text-white/65">Still to fill in: {missing.join(", ")}.</p>
                 </Presence>
                 {!props.editing && (
-                  <Button variant="outline" disabled={props.busy} onClick={() => go("rules")}>
+                  <Button variant="caps" disabled={props.busy} onClick={() => go("rules")}>
                     Back
                   </Button>
                 )}
@@ -626,10 +626,10 @@ export function HeroCreator(props: {
                 <Presence show={props.busy} motion="fade" asChild>
                   <span className="text-sm text-white/70 italic">The GM is writing your hero…</span>
                 </Presence>
-                <Button variant="outline" disabled={props.busy} onClick={() => go("pick")}>
+                <Button variant="caps" disabled={props.busy} onClick={() => go("pick")}>
                   Back
                 </Button>
-                <Button variant="outline" disabled={props.busy} onClick={() => setChoices(kit.auto(pick))}>
+                <Button variant="ring" disabled={props.busy} onClick={() => setChoices(kit.auto(pick))}>
                   Choose For Me
                 </Button>
                 <Button variant="epic" className="text-lg" disabled={props.busy || problems.length > 0} onClick={() => void write()}>
@@ -734,7 +734,7 @@ export function HeroCreator(props: {
                   <p className="mr-auto text-sm text-white/70">Still to fill in: {missing.join(", ")}.</p>
                 </Presence>
                 {!props.editing && (
-                  <Button variant="outline" disabled={props.busy} onClick={() => go("rules")}>
+                  <Button variant="caps" disabled={props.busy} onClick={() => go("rules")}>
                     Back
                   </Button>
                 )}

@@ -34,7 +34,7 @@ export default async function SettingHome(props: { params: Promise<{ settingId: 
         <ImageHeader {...headerImage(setting.image)} title={setting.name} imageAlt={setting.name} />
         {canEdit && (
           <div className="fixed bottom-[4vh] right-[4vh] z-20 space-y-4 flex flex-col items-end">
-            <Link href={`/settings/${settingId}/edit`} className={buttonClassName("primary", undefined)} style={buttonStyle("primary", undefined)}>Edit Setting</Link>
+            <Link href={`/settings/${settingId}/edit`} className={buttonClassName("ring")} style={buttonStyle("ring")}>Edit Setting</Link>
           </div>
         )}
         <div className="max-w-3xl mx-auto -mt-32 relative z-10 whitespace-pre-line">

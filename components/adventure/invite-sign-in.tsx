@@ -44,7 +44,7 @@ export function InviteSignIn(props: { plan: AdventurePlan; redirectUrl: string }
                 </Button>
               </SignInButton>
               <SignUpButton mode="modal">
-                <Button size="default" variant="outline" onClick={rememberRedirect}>
+                <Button variant="ring" onClick={rememberRedirect}>
                   Create Account
                 </Button>
               </SignUpButton>

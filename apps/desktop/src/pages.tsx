@@ -145,7 +145,7 @@ function CardRemove(props: {
               Archive {props.title}?
             </Heading>
             <div className="mt-6 flex items-center gap-4">
-              <Button variant="outline" autoFocus onClick={onCancel} className="px-6 font-display">
+              <Button variant="ring" autoFocus onClick={onCancel}>
                 Cancel
               </Button>
               <Button variant="plain" type="button" disabled={props.disabled} onClick={props.onArchive} className={buttonClassName("epic", undefined, "text-sm")} style={buttonStyle("epic")}>
@@ -422,7 +422,7 @@ export function AdventuresPage(props: {
                     <Details a={a} className="mt-4" />
                     <div className="mt-4 flex justify-center">
                       {a.locked ? (
-                        <span className={buttonClassName("outline", "default")}>Details</span>
+                        <span className={buttonClassName("ring")} style={buttonStyle("ring")}>Details</span>
                       ) : (
                         <span className={buttonClassName("epic", undefined, "text-sm")} style={buttonStyle("epic")}>Play</span>
                       )}
@@ -473,7 +473,7 @@ export function AdventuresPage(props: {
               <Details a={featured} />
               <div className="flex items-center gap-5">
                 {featured.locked ? (
-                  <span className={buttonClassName("outline", "default")}>Details</span>
+                  <span className={buttonClassName("ring")} style={buttonStyle("ring")}>Details</span>
                 ) : (
                   <span className={buttonClassName("epic", undefined, "text-xl")} style={buttonStyle("epic")}>Play</span>
                 )}

@@ -23,7 +23,7 @@ export function SettingFormHeader({ settingId, settingName, isSaving, onDownload
         </Link>
       </div>
       <div className="flex gap-8 items-center">
-        <Button aria-label="Download JSON" variant="outline" size="icon" className="text-white p-0" onClick={onDownload}>
+        <Button aria-label="Download JSON" variant="ring" size="icon" onClick={onDownload}>
           <Download className="w-4 h-4" />
         </Button>
         <Button variant="epic" size="sm" className="text-sm" onClick={onSave} disabled={isSaving}>

@@ -7,15 +7,19 @@ import { cn } from "./utils"
 
 // One button, in a rank of looks. Pick the lowest rank that reads.
 //   epic         the one call of a screen: start, continue, sign in
+//   ring         the second choice beside an epic: the epic's pill and caps, drawn as an empty ring
+//   caps         the third, beside an epic: back, cancel, later, as display caps on a hairline
 //   primary      the main action of a panel or form, and the default
 //   ai           anything the player clicks to have AI make something: generate, suggest, paint. It brings its own
 //                sparkles, which spin into a loader while `loading`.
+// Buttons in a row take the family of the one that leads it: an epic leads ring and caps, a primary leads
+// outline and ghost.
 //   outline      a secondary action, or one choice among several (with `active`)
 //   ghost        a quiet action: back, cancel, later
 //   destructive  delete, leave, ban
 //   emboss       the nav's sign-in and sign-up
 //   plain        no look at all, for a control with one of its own, like a stage card or a map pin
-export type ButtonVariant = "epic" | "primary" | "ai" | "outline" | "ghost" | "destructive" | "emboss" | "plain"
+export type ButtonVariant = "epic" | "ring" | "caps" | "primary" | "ai" | "outline" | "ghost" | "destructive" | "emboss" | "plain"
 export type ButtonSize = "xs" | "sm" | "default" | "lg" | "icon"
 
 export type ButtonProps = Omit<ComponentProps<typeof BaseButton>, "className" | "style" | "children"> & {
@@ -44,6 +48,8 @@ const control = "rounded-md border-2 font-sans font-medium leading-tight not-dis
 const looks: Record<Exclude<ButtonVariant, "plain">, string> = {
   // The epic grows on hover slowly enough to be seen, easing in and out.
   epic: "duration-1000 ease-in-out rounded-full border-[rgba(0,0,0,.66)] bg-action-600 tex-buried font-display font-bold tracking-label text-action-50 brightness-110 saturate-[1.2] scale-105 not-disabled:hover:scale-110 not-disabled:hover:text-white not-disabled:active:scale-100",
+  ring: "rounded-full border-2 border-action-200/35 bg-black/30 font-display font-bold uppercase tracking-label text-action-50 shadow-[0_0_0_3px_rgba(0,0,0,.55)] not-disabled:hover:border-action-200/70 not-disabled:hover:bg-action-950/60 not-disabled:hover:text-white not-disabled:active:scale-[0.97]",
+  caps: "rounded-sm font-display font-bold uppercase tracking-label text-action-100/80 underline decoration-action-200/30 decoration-1 underline-offset-[6px] not-disabled:hover:text-white not-disabled:hover:decoration-accent-300",
   primary: cn(control, "stage-stone"),
   ai: "rounded-md border font-sans font-medium leading-tight not-disabled:active:scale-[0.97] stage-ai",
   outline: cn(control, "border-action-200/20 bg-action-950/70 text-action-50 not-disabled:hover:border-action-200/35 not-disabled:hover:bg-action-950/90 not-disabled:hover:text-white"),
@@ -74,6 +80,23 @@ const epicSizes: Record<ButtonSize, string> = {
   icon: "border-2 size-10 p-0",
 }
 
+// A step below the epic: the ring sits a little shorter, and caps shorter again.
+const ringSizes: Record<ButtonSize, string> = {
+  xs: "px-3.5 py-1 text-[11px]",
+  sm: "px-5 py-1.5 text-xs",
+  default: "px-7 py-3 text-sm",
+  lg: "px-9 py-3.5 text-base",
+  icon: "size-10 p-0",
+}
+
+const capsSizes: Record<ButtonSize, string> = {
+  xs: "px-1.5 py-1 text-[11px]",
+  sm: "px-2 py-1.5 text-xs",
+  default: "px-3 py-2 text-sm",
+  lg: "px-4 py-2.5 text-base",
+  icon: "size-9 p-0 no-underline",
+}
+
 export const epicButtonStyle = {
   ...textShadow,
   boxShadow: "-4px -8px 0px 0px #0006 inset, 4px 4px 0px 0px #FFF7 inset, -4px -8px 36px 0px rgba(0,0,0,.5) inset, -3px -3px 6px 1px rgba(255,255,255,0.5) inset",
@@ -92,7 +115,7 @@ export const epicSmallButtonStyle = {
 /** The class names of a button, for an element that only looks like one. */
 export function buttonClassName(variant: ButtonVariant = "primary", size?: ButtonSize, className?: string, active?: boolean) {
   if (variant === "plain") return cn(size && controlSizes[size], className)
-  const sizes = variant === "epic" ? epicSizes : variant === "emboss" ? undefined : controlSizes
+  const sizes = variant === "epic" ? epicSizes : variant === "ring" ? ringSizes : variant === "caps" ? capsSizes : variant === "emboss" ? undefined : controlSizes
   return cn(base, looks[variant], sizes?.[size ?? "default"], active && chosen[variant], className)
 }
 
@@ -100,6 +123,7 @@ export function buttonClassName(variant: ButtonVariant = "primary", size?: Butto
 export function buttonStyle(variant: ButtonVariant = "primary", size?: ButtonSize): CSSProperties | undefined {
   if (variant === "epic") return size === "xs" || size === "icon" ? epicSmallButtonStyle : size === "sm" ? epicReducedButtonStyle : epicButtonStyle
   if (variant === "emboss") return emboss.style
+  if (variant === "ring" || variant === "caps") return textShadow
   return undefined
 }
 

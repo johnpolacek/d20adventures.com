@@ -319,10 +319,12 @@ type Tile = { name: string; wide?: boolean; full?: boolean; demo: ReactNode }
 // The rank of looks, top to bottom, each at every size, then its disabled state.
 const ranks: { variant: ButtonVariant; use: string }[] = [
   { variant: "epic", use: "the one call of a screen" },
+  { variant: "ring", use: "the second choice beside an epic" },
+  { variant: "caps", use: "the third beside an epic: back, cancel, later" },
   { variant: "primary", use: "a panel's main action, the default" },
   { variant: "ai", use: "anything AI makes: generate, suggest, paint" },
-  { variant: "outline", use: "a secondary action" },
-  { variant: "ghost", use: "back, cancel, later" },
+  { variant: "outline", use: "a secondary action beside a primary" },
+  { variant: "ghost", use: "back, cancel, later, beside a primary" },
   { variant: "destructive", use: "delete, leave, ban" },
 ]
 const sizes: ButtonSize[] = ["xs", "sm", "default", "lg"]
@@ -352,6 +354,21 @@ function ButtonDemo() {
           </div>
         </div>
       ))}
+      <div className="flex flex-col gap-2 border-b border-white/10 pb-4">
+        <span className={siteLabel}>
+          pairings <span className="normal-case tracking-normal text-white/50">a row takes the family of the button that leads it</span>
+        </span>
+        <div className="flex flex-wrap items-center gap-4">
+          <Button variant="caps">Back</Button>
+          <Button variant="ring">Choose For Me</Button>
+          <Button variant="epic">Write My Hero</Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="ghost">Cancel</Button>
+          <Button variant="outline">Preview</Button>
+          <Button variant="primary">Save</Button>
+        </div>
+      </div>
       <div className="flex flex-col gap-2">
         <span className={siteLabel}>
           emboss <span className="normal-case tracking-normal text-white/50">the nav's sign-in</span>

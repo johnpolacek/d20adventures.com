@@ -225,7 +225,7 @@ export default function CharacterSelection({ adventurePlan }: CharacterSelection
                 </Button>
               </SignUpButton>
               <SignInButton mode="modal">
-                <Button variant="outline" size="lg" className="text-lg w-36" onClick={() => setShowSignInPrompt(false)}>
+                <Button variant="ring" onClick={() => setShowSignInPrompt(false)}>
                   Sign In
                 </Button>
               </SignInButton>

@@ -42,7 +42,7 @@ export function TurnLevelUp({ show = true, onLater, className }: { show?: boolea
               </Button>
             ))}
             {onLater && (
-              <Button size="sm" variant="outline" onClick={onLater}>
+              <Button size="sm" variant="caps" onClick={onLater}>
                 Later
               </Button>
             )}

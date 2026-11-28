@@ -139,7 +139,7 @@ export function PracticeAdventureSetup({ settingId, adventurePlanId, adventureTi
               Selected: {selected.length} / {maxParty}
             </div>
             <div className="flex items-center gap-3">
-              <Link href={`/admin/adventure-plans/${settingId}/${adventurePlanId}`} className={buttonClassName("outline", "sm")} style={buttonStyle("outline", "sm")}>
+              <Link href={`/admin/adventure-plans/${settingId}/${adventurePlanId}`} className={buttonClassName("caps", "sm")} style={buttonStyle("caps", "sm")}>
                 Back to Plan
               </Link>
               <Button variant="epic" size="sm" className="px-4 py-1 text-xs tracking-wide border-2" onClick={handleStartPractice} disabled={isStarting || options.length === 0}>

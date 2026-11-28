@@ -452,14 +452,13 @@ export function NewGame(props: {
           <p className="text-sm text-accent-300">{flex ? "Add a guest seat." : "Play a hero, or invite at least two."}</p>
         </Presence>
         {props.onCancel && (
-          <Button variant="ghost" disabled={props.busy} onClick={props.onCancel}>
+          <Button variant="caps" disabled={props.busy} onClick={props.onCancel}>
             Cancel
           </Button>
         )}
         {!hosting && info.id === TUTORIAL && (
           <Button
-            variant="outline"
-            className="text-lg"
+            variant="ring"
             disabled={props.busy || Boolean(queued) || !ready || !props.providers.length}
             onClick={() => {
               tourAgain()
@@ -649,7 +648,7 @@ function LockedAdventure(props: { info: Locked; linked: boolean | "offline"; onL
       <div className="flex flex-wrap items-center gap-4 border-t border-white/10 px-7 py-5">
         <div className="flex-1" />
         {props.onCancel && (
-          <Button variant="ghost" disabled={props.busy} onClick={props.onCancel}>
+          <Button variant="caps" disabled={props.busy} onClick={props.onCancel}>
             Cancel
           </Button>
         )}
