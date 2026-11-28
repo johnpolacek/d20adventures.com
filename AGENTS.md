@@ -19,6 +19,7 @@ Each finishes in under 30 seconds. There is no root lint or typecheck script.
 
 - Encounters, sets, stagings, the camera, the director, `apps/desktop/src/moments.ts`, or a loader for stage files: `packages/stage/AGENTS.md`.
 - A post for `/updates` (`content/updates/*.md`, in John's voice): `docs/writing-voice.md`.
+- Adventure packages, figure and adventure ids (`owner/name`), and publishing or selling them: `plans/adventure-packages.md`.
 - Rules work toward full SRD 5.2.1: `plans/srd-rules.md`. Other open multi-session plans live in `plans/`.
 - Stage UI motion and `enter-*` classes: `plans/stage-motion.md`.
 - Shared components in `packages/ui`: `packages/ui/AGENTS.md`.
