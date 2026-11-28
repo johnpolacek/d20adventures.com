@@ -183,7 +183,7 @@
   &:hover,
   &:focus-visible {
     outline-width: 8px;
-    outline-color: color-mix(in oklab, var(--color-primary-400) 20%, transparent);
+    outline-color: color-mix(in oklab, var(--color-primary-400) 10%, transparent);
   }
 }
 @keyframes motion-fade {
