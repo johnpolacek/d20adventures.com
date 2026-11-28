@@ -416,6 +416,8 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
   const isOwner = user?.id === adventure.ownerId
   // In a hosted game the host invites and starts, from their app.
   const guestOfHost = Boolean(hosted && !isOwner)
+  // The host of a hosted game seats heroes and starts from their app. Here they see the table and the invite link.
+  const hostOfGame = Boolean(hosted && isOwner)
 
   // Generate the invite link for the lobby
   const inviteLink = typeof window !== "undefined" ? `${window.location.origin}/settings/${params.settingId}/${params.adventurePlanId}/${adventure.id}` : ""
@@ -434,7 +436,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
   // Derived guest view: what seat-selection state the signed-in user is in.
   const guestView: GuestView = !isSignedIn
     ? { kind: "signed_out" }
-    : userCharacter && !another && !bringMore
+    : hostOfGame || (userCharacter && !another && !bringMore)
       ? { kind: "seated_only" }
       : invite && availableCharacters.length === 0 && seat.open < 1 && !seat.removed
         ? { kind: "table_full" }
@@ -451,7 +453,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
       : `/player/${user?.username}/characters/new`
   const pendingCount = seat.pending?.length ?? 0
   // When seated without choosing another hero, show the detailed seated roster below the banner (gives owners AI Remove controls too).
-  const showSeatedRosterPanel = Boolean(userCharacter && !joining) || Boolean(isOwner && seated.some((pc) => pc.controlledBy === "ai"))
+  const showSeatedRosterPanel = Boolean(userCharacter && !joining) || hostOfGame || Boolean(isOwner && seated.some((pc) => pc.controlledBy === "ai"))
 
   const body = (
     <div className="flex w-full flex-col gap-6">
@@ -583,8 +585,23 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
       </Presence>
 
       {/* Seated party & session controls */}
-      {Boolean(userCharacter) && (
+      {Boolean(userCharacter || hostOfGame) && (
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+          {/* The host starts a hosted game from their app */}
+          <Presence show={hostOfGame} motion="fade" asChild>
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 font-sans text-xs text-white/85">
+              <span className="inline-flex items-center gap-2.5">
+                <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent-400 shadow-[0_0_0_3px_rgba(251,191,36,0.2)]" />
+                <span>You host this game. Seat heroes and start the adventure from the D20 Adventures app.</span>
+              </span>
+              {seats > 0 && (
+                <span className="shrink-0 font-mono text-3xs tracking-label opacity-70">
+                  {party?.length ?? 0}/{seats} SEATED
+                </span>
+              )}
+            </div>
+          </Presence>
+
           {/* Hosted waiting readiness strip for seated guests */}
           <Presence show={Boolean(isSignedIn && userCharacter && guestOfHost)} motion="fade" asChild>
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 font-sans text-xs text-white/85">
@@ -639,7 +656,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
                           <HeroTag tone="player">{(pc.userId && playerNames[pc.userId]) || "Player"}</HeroTag>
                         )
                       }
-                      action={pc.controlledBy === "ai" && isOwner ? { label: "Remove", onClick: () => handleRemoveAiCompanion(pc.id), disabled: mutationBusy } : undefined}
+                      action={pc.controlledBy === "ai" && isOwner && !hosted ? { label: "Remove", onClick: () => handleRemoveAiCompanion(pc.id), disabled: mutationBusy } : undefined}
                     />
                   ))}
                   {hostSeat?.hero && (
@@ -651,7 +668,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
           )}
 
           {/* Invite link for owners with open slots */}
-          <Presence show={Boolean(isSignedIn && userCharacter && hasEmptySlots && !guestOfHost)} motion="fade">
+          <Presence show={Boolean(isSignedIn && (hostOfGame ? seat.open > 0 : userCharacter && hasEmptySlots && !guestOfHost))} motion="fade">
             <InviteLink inviteLink={inviteLink} />
           </Presence>
 
