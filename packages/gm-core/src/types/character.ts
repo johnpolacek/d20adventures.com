@@ -68,6 +68,8 @@ export const baseCharacterSchema = z.object({
   archetype: z.string(),
   race: z.string(),
   gender: z.string().optional(),
+  // The people of Myr a hero comes from, by id (../character/peoples): "valkaran". Flavor only.
+  people: z.string().optional(),
   appearance: z.string(),
   personality: z.string().optional(),
   background: z.string().optional(),

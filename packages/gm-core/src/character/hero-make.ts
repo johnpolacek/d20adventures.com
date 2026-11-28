@@ -26,7 +26,7 @@ export const allowsHero = (options: { races: string[]; archetypes: string[] } | 
   Boolean(options?.races.includes(hero.race) && options.archetypes.includes(hero.archetype))
 
 /** A hero as made: their rules, the words read off them, and the story written to fit. */
-export type MadeHero = HeroStory & HeroBuild["record"] & { name: string; gender?: string; sheet: Sheet }
+export type MadeHero = HeroStory & HeroBuild["record"] & { name: string; gender?: string; people?: string; sheet: Sheet }
 
 /**
  * Builds a hero from the player's choices and has the game master write their story, and their arrival where the
@@ -49,7 +49,7 @@ export async function makeHero(
     adventure,
     hook
   )
-  return { hero: { ...story, ...record, name: who.name, ...(who.gender ? { gender: who.gender } : {}), sheet }, ...(arrival ? { arrival } : {}) }
+  return { hero: { ...story, ...record, name: who.name, ...(who.gender ? { gender: who.gender } : {}), ...(who.people ? { people: who.people } : {}), sheet }, ...(arrival ? { arrival } : {}) }
 }
 
 const STORY = ["name", "gender", "appearance", "personality", "background", "motivation", "behavior"] as const

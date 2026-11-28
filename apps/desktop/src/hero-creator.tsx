@@ -1,6 +1,6 @@
 import { Heading } from "@d20/ui/typography/heading"
 import type { HeroConcept } from "@d20/gm-core/character/hero-draft"
-import { peoplesFor } from "@d20/gm-core/character/peoples"
+import { peopleOf, peoplesFor } from "@d20/gm-core/character/peoples"
 import type { CreationChoices, CreationPick } from "@d20/gm-core/sheet/create"
 import { ArrowLeft, Check, Dices } from "lucide-react"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
@@ -32,6 +32,8 @@ const figure = (chosen: boolean) =>
     "rounded-md border bg-black/30 p-1 transition-[opacity,border-color,box-shadow,scale] duration-150 ease-snap active:scale-[.98]",
     chosen ? "border-primary-400 ring-2 ring-primary-500" : "border-white/10 opacity-70 hover:opacity-100"
   )
+// A hero's species with the people they come from: "Valkaran Human".
+const kind = (hero: { race: string; people?: string }) => [peopleOf(hero.people, hero.race)?.name, hero.race].filter(Boolean).join(" ")
 const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`)
 const pickOne = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)]
 // Pick a different item when more than one exists, so clicking Randomize always rolls something fresh.
@@ -462,7 +464,7 @@ export function HeroCreator(props: {
                     </div>
                     <div className="rounded-lg border border-white/10 bg-black/40 p-3.5 font-sans text-sm text-white/85">
                       <div className="font-display text-base text-accent-300">
-                        {sheet ? `Level ${sheet.level} ${hero.race} ${sheet.className}${sheet.subclassName ? ` · ${sheet.subclassName}` : ""}` : `${hero.race} ${hero.archetype}`}
+                        {sheet ? `Level ${sheet.level} ${kind(hero)} ${sheet.className}${sheet.subclassName ? ` · ${sheet.subclassName}` : ""}` : `${kind(hero)} ${hero.archetype}`}
                       </div>
                       {sheet && (
                         <>
@@ -699,7 +701,7 @@ export function HeroCreator(props: {
                   {/* The rules of the hero, read off their sheet. Levels change them, not this screen. */}
                   <div className="rounded-md border border-white/10 bg-black/30 p-3 text-sm text-white/85">
                     <div className="font-display text-base text-accent-300">
-                      {sheet ? `Level ${sheet.level} ${hero.race} ${sheet.className}${sheet.subclassName ? ` · ${sheet.subclassName}` : ""}` : `${hero.race} ${hero.archetype}`}
+                      {sheet ? `Level ${sheet.level} ${kind(hero)} ${sheet.className}${sheet.subclassName ? ` · ${sheet.subclassName}` : ""}` : `${kind(hero)} ${hero.archetype}`}
                     </div>
                     {sheet && (
                       <>

@@ -33,9 +33,9 @@ const WORLD = [
   "Everything about them belongs in a medieval fantasy world: no modern objects, words or ideas, and no firearms.",
   "Name no real gods, places, factions or people beyond those given here. Invent small ones of their own if needed, such as a home village or a mentor.",
   // The owner's word, 2026-11-12: the March of Davos keeps the faith of Valkara, and other faiths may be invented.
-  "The faith of the March of Davos, where Kordavos stands, is the Church of Valkara: a devout hero of the March keeps it. One from another land may keep a faith of their own, which you may invent.",
+  "The faith of the March of Davos, where Kordavos stands, is the Church of Valkara, which honors three Immortals: Thalor the Warrior King, Thyra the Wayfinder of the wilds, and Dmitriev the Guardian of the Dead. A devout hero of the March keeps it. One from another land may keep a faith of their own, which you may invent.",
   // The owner's word, 2026-11-28: generated heroes read as English villagers. Ground them in the March and its peoples.
-  "The March of Davos is a frontier province of the Asterian Empire. Its capital, Kordavos, stands by the Mordava river, ruled by an Asterian governor. Its native people are the Valkarans, and the Empire's people are the Asterians.",
+  "The March of Davos is a frontier of the Asterian Empire, ruled by the Asterian noble Margrave Aeron Davos. Its capital, Kordavos, is a port where the Mordava river meets the Jade Sea. Its native people are the Valkarans, and the Empire's people are the Asterians.",
   "Three clans hold Kordavos: the Blackthorns, who took up Asterian ways and grew rich, the Raskovs, smugglers who do well whoever rules, and the Valtors, who keep the old Valkaran ways close to the Church.",
   "Names of people and places sound like those of the hero's own people. Avoid English-sounding place names such as Wetherby or Harrowgate.",
 ].join(" ")
