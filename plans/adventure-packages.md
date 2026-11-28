@@ -58,11 +58,47 @@ One folder, or one archive of it, named by the adventure's id:
    - Tried in a release build: `my-road`, a copy of The Road to Kordavos, listed and its stage loaded with no errors.
    - Encounter ids must be unique across every adventure played: scenes and floor plans are found by encounter id. A copy under a new id shares its original's.
    - There is no switch for a creator mode yet: the folder alone turns it on.
-6. Later: publish a creator's package to the site, and the pipeline running on the player's machine with their own keys.
+6. Open 2026-11-28. Creators make, publish and sell. See Publishing and selling, below.
+
+## Publishing and selling
+
+Owner, 2026-11-28: anyone can run the pipeline we use, on their own machine, then publish an adventure as a package that other players buy or get free, download, and hand to their GM to run.
+
+### Where things live
+
+- **Workspace: the creator's disk.** Briefs, sheets, the generator's raw model and the rig's report. Never uploaded by us.
+  - Their agent can set up their own S3 or R2 bucket as a backup, as `assets:archive` is ours. It is theirs, not the platform's.
+- **Shelf: our bucket.** Each published version's finished files, stored by hash and never changed after. A fix is a new version.
+  - Packages a player bought must not depend on a creator's own bucket staying up, so published files are copied to ours.
+  - Free files can be public. Paid files are private, fetched through a signed link once the player owns the package.
+  - A buyer can still copy what they downloaded. We sell the adventure, not locks on its files.
+- **Catalog: Convex.** Listings, owners, licenses, prices, versions with their hashes, and who owns what.
+
+### Decisions, 2026-11-28
+
+- Ids name their owner: `owner/name`, as `d20adventures/thalbern`, pinned by version hash. Ours are `d20adventures`.
+- The pipeline ships first as a CLI the creator installs with Blender, Python and their own fal key (`npx d20 figure`, `npx d20 publish`). The desktop app can wrap the same CLI later.
+- We are creator one: our `asset-library/characters` is our workspace, our public bucket becomes the shelf, and `assets:sync` becomes publishing.
+- Packages are data only, never code. A creator's story and text are untrusted input to the player's GM.
+
+### Done
+
+- `package.json` names its `owner` and `license` (from `owner` and `license` in `adventure.md`'s front matter), and `credits`: each figure's owner, license and generator. Left out, they are ours: `d20adventures` and `LicenseRef-D20-Adventures` (`HOUSE` in `scripts/adventure-packages.ts`).
+- `figure.json` may name its own `owner` and `license` (`Figure` in `asset-library/types.ts`).
+
+### The path, a step at a time
+
+1. Ids as `owner/name` across figures, packages and the shelf's paths, ours moved first.
+2. The pipeline pulled out of the repo's layout into the CLI: it reads and writes a workspace folder, not `asset-library/`.
+3. `d20 publish`: checks the package (as `packages:check`), signs it, uploads its files to the shelf and its listing to the catalog. Needs an account and a size limit.
+4. The site's listing page, free packages first. A player adds one to their library.
+5. The desktop app signs in, lists the player's packages, downloads and checks them, and plays them as it plays bundled ones. Signed packages need no creator mode.
+6. Paid packages: Stripe Connect, our cut, signed links, refunds.
+7. Moderation: reports, takedowns, and a review before a package is listed.
+
 
 ## Open questions
 
-- Where the shared figure shelf lives for a creator's own figures: their disk only, or uploaded to our bucket. Uploads mean accounts, size limits and moderation.
 - Whether a set can be shared across packages, as figures are, or each package carries its own.
 - How the site's own GM, which plays the demo, reads a package: the same loader, or the compiled source until phase 3 lands there too.
-- Package signing: whether the app trusts only our packages outside creator mode.
+- Signing: whose key signs a package, ours on publish or the creator's own.

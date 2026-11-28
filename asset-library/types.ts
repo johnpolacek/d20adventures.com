@@ -13,6 +13,9 @@ export interface Figure {
   thumb?: string
   // `made` is the day its model was generated, and `built` the day it was last put together from that model.
   source: { generator: string; triangles: number; cost: number; made: string; built?: string }
+  // Who publishes it and on what terms, as an SPDX id. Left out, it is ours (scripts/adventure-packages.ts, HOUSE).
+  owner?: string
+  license?: string
   rig: { bones: number; weights: string }
   clips: string[]
   lods: { file: string; triangles: number; megabytes: number; texture: number }[]

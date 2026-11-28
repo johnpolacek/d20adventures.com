@@ -8,7 +8,7 @@
  *   --stage-only                           writes no files/ and warns of a missing one, for the desktop build
  *
  * A package:
- *   package.json            id, version, title, setting, its encounters, sets and figures, and every file with its hash
+ *   package.json            id, version, title, setting, owner and license, its encounters, sets and figures with their credits, and every file with its hash
  *   story/pack.json         the story pack, as scripts/desktop-packs.ts makes it
  *   story/city-map.json     the city its encounters stand on, if it has one
  *   stage/sets/<setting>/<set>.json, stage/stagings/<encounter>.json, stage/plans/{sets,encounters}/…
@@ -65,6 +65,9 @@ function filesUnder(dir: string): string[] {
   })
 }
 
+// Ours, until a creator's package names its own in adventure.md (`owner`, `license`) or figure.json.
+const HOUSE = { owner: "d20adventures", license: "LicenseRef-D20-Adventures" }
+
 async function gather(id: string, settingId: string) {
   const missing: string[] = []
   const runtime = loadLocalWikiAdventureRuntime(settingId, id)
@@ -102,6 +105,8 @@ async function gather(id: string, settingId: string) {
   const cast = existsSync(castFile) ? (JSON.parse(readFileSync(castFile, "utf8")) as Record<string, string>) : {}
   const figureIds = new Set([...Object.values(cast), ...Object.values(looks).flatMap((l) => Object.values(l.figures ?? {}))])
   const figures: Record<string, string> = {}
+  // Who made each figure and on what terms, carried so a player's app can credit it (plans/adventure-packages.md, phase 6).
+  const credits: Record<string, { owner: string; license: string; generator: string }> = {}
   // The files of each figure the app downloads, sized from its figure.json: the models are not in the workspace.
   const figureFiles: Record<string, { bytes: number }> = {}
   const figurePaths = (f: string) => [`asset-library/characters/${f}/figure.json`, `asset-library/characters/${f}/lod0.glb`, `asset-library/characters/${f}/lod1.glb`]
@@ -113,7 +118,9 @@ async function gather(id: string, settingId: string) {
     }
     const body = readFileSync(file)
     figures[f] = sha(body)
-    const lods = (JSON.parse(body.toString("utf8")) as { lods?: { file: string; megabytes: number }[] }).lods ?? []
+    const figure = JSON.parse(body.toString("utf8")) as { lods?: { file: string; megabytes: number }[]; owner?: string; license?: string; source?: { generator?: string } }
+    credits[f] = { owner: figure.owner ?? HOUSE.owner, license: figure.license ?? HOUSE.license, generator: figure.source?.generator ?? "" }
+    const lods = figure.lods ?? []
     figureFiles[`asset-library/characters/${f}/figure.json`] = { bytes: body.length }
     for (const l of lods.filter((l) => l.file === "lod0.glb" || l.file === "lod1.glb")) figureFiles[`asset-library/characters/${f}/${l.file}`] = { bytes: Math.round(l.megabytes * 1e6) }
   }
@@ -183,8 +190,11 @@ async function gather(id: string, settingId: string) {
   }
   const source = readFileSync(join(ROOT, "content/settings", settingId, "adventures", id, "adventure.md"), "utf8")
   const title = /^title:\s*"?([^"\n]+)"?\s*$/m.exec(source)?.[1] ?? id
+  const front = /^---\n([\s\S]*?)\n---/.exec(source)?.[1] ?? ""
+  const owner = /^owner:\s*"?([^"\n]+)"?\s*$/m.exec(front)?.[1] ?? HOUSE.owner
+  const license = /^license:\s*"?([^"\n]+)"?\s*$/m.exec(front)?.[1] ?? HOUSE.license
   const pronunciations = settingPronunciations(settingId, ROOT)
-  const contents = { story: story.version, scenes, portraits, stagings, sets, looks, plans, cast, figures, files: hashed, cityMap, pronunciations }
+  const contents = { owner, license, credits, story: story.version, scenes, portraits, stagings, sets, looks, plans, cast, figures, files: hashed, cityMap, pronunciations }
   const manifest = {
     format: "d20.adventure",
     formatVersion: 1,
@@ -192,6 +202,9 @@ async function gather(id: string, settingId: string) {
     settingId,
     version: sha(JSON.stringify(contents)).slice(0, 16),
     title,
+    owner,
+    license,
+    credits,
     story: story.version,
     encounters: Object.keys(stagings),
     sets: [...setIds].sort(),
