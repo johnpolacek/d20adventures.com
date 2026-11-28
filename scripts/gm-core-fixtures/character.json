@@ -389,6 +389,9 @@
           "gender": {
             "type": "string"
           },
+          "people": {
+            "type": "string"
+          },
           "appearance": {
             "type": "string"
           },
@@ -555,6 +558,9 @@
             "type": "string"
           },
           "gender": {
+            "type": "string"
+          },
+          "people": {
             "type": "string"
           },
           "appearance": {
