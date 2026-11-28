@@ -190,7 +190,7 @@ export function CreateHeroCard(props: { href?: string; onClick?: () => void; pro
       <span className="max-w-[24ch] font-serif text-xs leading-relaxed text-white/55">
         Craft an original adventurer with your own species, class, and backstory.
       </span>
-      <span className={buttonClassName(props.prominent ? "primary" : "outline", "sm", "mt-1 px-4")}>
+      <span className={buttonClassName(props.prominent ? "primary" : "outline", props.prominent ? "lg" : "sm", cn("mt-1", !props.prominent && "px-4"))}>
         Open Builder
       </span>
     </>
