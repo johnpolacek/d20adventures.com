@@ -26,7 +26,7 @@ const spelled = (count: number) => ["no", "one", "two", "three", "four", "five",
 
 // A group of choices that belong together, on its own plate: its name in display type, and a line on what it is.
 // `index` is the group's place down the page: the groups rise in one after another.
-function Group({
+export function Group({
   title,
   note,
   index,

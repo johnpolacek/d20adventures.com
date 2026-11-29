@@ -5,7 +5,8 @@ import type { CreationChoices, CreationPick } from "@d20/gm-core/sheet/create"
 import { ArrowLeft, Check, Dices } from "lucide-react"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { useSheetView } from "@d20/ui/adventure/use-sheet-view"
-import { HeroRules } from "@d20/ui/heroes/hero-rules"
+import { Group, HeroRules } from "@d20/ui/heroes/hero-rules"
+import { HeroDetails, HeroScores } from "@d20/ui/heroes/hero-sheet"
 import { HeroVitals } from "@d20/ui/heroes/hero-vitals"
 import { useHeroRules } from "@d20/ui/heroes/use-hero-rules"
 import { Button, Option } from "@d20/ui/button"
@@ -35,7 +36,6 @@ const figure = (chosen: boolean) =>
   )
 // A hero's species with the people they come from: "Valkaran Human".
 const kind = (hero: { race: string; people?: string }) => [peopleOf(hero.people, hero.race)?.name, hero.race].filter(Boolean).join(" ")
-const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`)
 const pickOne = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)]
 // Pick a different item when more than one exists, so clicking Randomize always rolls something fresh.
 const pickAnother = <T,>(items: readonly T[], current?: T): T => {
@@ -251,6 +251,98 @@ export function HeroCreator(props: {
     </Button>
   )
 
+  // The review, the same on the lobby's page and in the dialog: who the hero is, the story the GM wrote and how they
+  // come into the adventure, both of which the player may change, and last their sheet read back.
+  const story = [
+    { key: "appearance", label: "Appearance", wide: true },
+    { key: "personality", label: "Personality", wide: false },
+    { key: "behavior", label: "Behavior", wide: false },
+    { key: "background", label: "Past", wide: false },
+    { key: "motivation", label: "Motivation", wide: false },
+  ] as const
+  const review = hero && (
+    <div className="grid gap-4">
+      <div className={cn(inlineWell, "grid gap-5", props.figures !== false && "md:grid-cols-[220px_1fr]")}>
+        <div hidden={props.figures === false}>
+          <div className={cn(siteLabel, "mb-2")}>Figure</div>
+          <div className="grid grid-cols-2 gap-2">
+            {props.painted && (
+              <Button variant="plain" type="button" aria-pressed={Boolean(hero.painted)} aria-label="Painted Figure" onClick={() => setHero({ ...hero, painted: true })} className={figure(Boolean(hero.painted))}>
+                <img src={props.painted.front} alt="" className="block h-56 w-full object-contain" />
+              </Button>
+            )}
+            {figuresFor(hero.race).map((f) => (
+              <Button
+                variant="plain"
+                key={f.id}
+                type="button"
+                aria-pressed={!hero.painted && hero.figure === f.id}
+                aria-label={`Figure ${f.id.endsWith("-a") ? 1 : 2}`}
+                onClick={() => setHero({ ...hero, figure: f.id, painted: false })}
+                className={figure(!hero.painted && hero.figure === f.id)}
+              >
+                <img src={f.art.front} alt="" className="block h-56 w-full object-contain" />
+              </Button>
+            ))}
+          </div>
+        </div>
+        <div className="grid content-start gap-4">
+          <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
+            <Labeled label="Name">
+              <Input className="h-11 font-display text-xl text-accent-300" value={hero.name} maxLength={80} onChange={(e) => setHero({ ...hero, name: e.target.value })} />
+            </Labeled>
+            <Labeled label="Gender">
+              <Input className="h-11" value={hero.gender ?? ""} maxLength={40} onChange={(e) => setHero({ ...hero, gender: e.target.value })} />
+            </Labeled>
+          </div>
+          {/* The rules of the hero, read off their sheet. The Abilities step and levels change them, not this screen. */}
+          {sheet ? (
+            <HeroVitals view={sheet} title={`Level ${sheet.level} ${kind(hero)} ${sheet.className}${sheet.subclassName ? ` · ${sheet.subclassName}` : ""}`} />
+          ) : (
+            <div className="font-display text-lg font-bold tracking-wide text-white">
+              {kind(hero)} {hero.archetype}
+            </div>
+          )}
+        </div>
+      </div>
+      <Group title="Story" note={props.editing ? "Who they are. Change anything." : "The GM wrote this from your choices. Change anything."}>
+        <div className="grid gap-3.5 md:grid-cols-2">
+          {story.map((field) => (
+            <div key={field.key} className={field.wide ? "md:col-span-2" : undefined}>
+              <Labeled label={field.label}>
+                <Textarea className="resize-y leading-relaxed" rows={field.wide ? 2 : 3} value={hero[field.key] ?? ""} onChange={(e) => setHero({ ...hero, [field.key]: e.target.value })} />
+              </Labeled>
+            </div>
+          ))}
+        </div>
+      </Group>
+      {arrival && (
+        <Group title="Entering The Adventure" note="How they arrive, why they came, and what others notice first.">
+          <div className="grid gap-3.5 md:grid-cols-2">
+            <div className="md:col-span-2">
+              <Labeled label="Arrival">
+                <Textarea className="resize-y" rows={2} maxLength={600} value={arrival.intro} onChange={(e) => setArrival("intro", e.target.value)} />
+              </Labeled>
+            </div>
+            <Labeled label={hookLabel}>
+              <Textarea className="resize-y" rows={2} maxLength={400} value={arrival.reason} onChange={(e) => setArrival("reason", e.target.value)} />
+            </Labeled>
+            <Labeled label="What Others Notice">
+              <Textarea className="resize-y" rows={2} maxLength={200} value={arrival.tell} onChange={(e) => setArrival("tell", e.target.value)} />
+            </Labeled>
+          </div>
+        </Group>
+      )}
+      {/* Last, what the Abilities step settled, to read over before saving. */}
+      {sheet && (
+        <Group title="Character Sheet" note={props.editing ? "Their rules as they stand. Levels change them." : "What you chose on the Abilities step. Go back to change it."}>
+          <HeroScores view={sheet} />
+          <HeroDetails view={sheet} gear={hero.equipment?.map((item) => item.name)} className="border-0 bg-transparent p-0 sm:p-0" />
+        </Group>
+      )}
+    </div>
+  )
+
   if (props.inline) {
     return (
       <section
@@ -429,95 +521,7 @@ export function HeroCreator(props: {
 
           {step === "review" && hero && (
             <>
-              <div className="flex flex-col gap-5 p-5 sm:p-7">
-                <div className={cn(inlineWell, "grid gap-5", props.figures !== false && "md:grid-cols-[220px_1fr]")}>
-                  <div hidden={props.figures === false}>
-                    <div className={cn(siteLabel, "mb-2")}>Figure</div>
-                    <div className="grid grid-cols-2 gap-2">
-                      {props.painted && (
-                        <Button
-                          variant="plain"
-                          type="button"
-                          aria-pressed={Boolean(hero.painted)}
-                          aria-label="Painted Figure"
-                          onClick={() => setHero({ ...hero, painted: true })}
-                          className={figure(Boolean(hero.painted))}
-                        >
-                          <img src={props.painted.front} alt="" className="block h-56 w-full object-contain" />
-                        </Button>
-                      )}
-                      {figuresFor(hero.race).map((f) => (
-                        <Button
-                          variant="plain"
-                          key={f.id}
-                          type="button"
-                          aria-pressed={!hero.painted && hero.figure === f.id}
-                          aria-label={`Figure ${f.id.endsWith("-a") ? 1 : 2}`}
-                          onClick={() => setHero({ ...hero, figure: f.id, painted: false })}
-                          className={figure(!hero.painted && hero.figure === f.id)}
-                        >
-                          <img src={f.art.front} alt="" className="block h-56 w-full object-contain" />
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="grid content-start gap-3.5">
-                    <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
-                      <Labeled label="Name">
-                        <Input className="font-display text-lg text-accent-300" value={hero.name} maxLength={80} onChange={(e) => setHero({ ...hero, name: e.target.value })} />
-                      </Labeled>
-                      <Labeled label="Gender">
-                        <Input value={hero.gender ?? ""} maxLength={40} onChange={(e) => setHero({ ...hero, gender: e.target.value })} />
-                      </Labeled>
-                    </div>
-                    <div className="rounded-lg border border-white/10 bg-black/40 p-3.5 font-sans text-sm text-white/85">
-                      <div className="font-display text-base text-accent-300">
-                        {sheet ? `Level ${sheet.level} ${kind(hero)} ${sheet.className}${sheet.subclassName ? ` · ${sheet.subclassName}` : ""}` : `${kind(hero)} ${hero.archetype}`}
-                      </div>
-                      {sheet && (
-                        <>
-                          <div className="mt-1 text-xs text-white/80">
-                            Hit Points {sheet.hitPoints.maximum} · Armor Class {sheet.armorClass} · Speed {sheet.speed} ft. · Initiative {signed(sheet.initiative)}
-                          </div>
-                          <div className="mt-1.5 font-mono text-xs tabular-nums text-primary-200">{sheet.abilities.map((a) => `${a.name.slice(0, 3)} ${a.score}`).join(" · ")}</div>
-                          <div className="mt-1.5 text-xs text-white/75">
-                            {sheet.skills
-                              .filter((s) => s.proficient)
-                              .map((s) => `${s.name} ${signed(s.bonus)}`)
-                              .join(", ")}
-                          </div>
-                          {sheet.spellcasting && <div className="mt-1 text-xs text-accent-200/85">{[...sheet.spellcasting.cantrips, ...sheet.spellcasting.prepared].join(", ")}</div>}
-                        </>
-                      )}
-                      {(hero.equipment?.length ?? 0) > 0 && <div className="mt-1.5 text-xs text-white/60">{hero.equipment?.map((item) => item.name).join(", ")}</div>}
-                    </div>
-                  </div>
-                </div>
-
-                {arrival && (
-                  <div className={cn(inlineWell, "grid gap-3.5 md:grid-cols-2")}>
-                    <div className="md:col-span-2">
-                      <Labeled label="Arrival">
-                        <Textarea className="resize-y" rows={2} maxLength={600} value={arrival.intro} onChange={(e) => setArrival("intro", e.target.value)} />
-                      </Labeled>
-                    </div>
-                    <Labeled label={hookLabel}>
-                      <Textarea className="resize-y" rows={2} maxLength={400} value={arrival.reason} onChange={(e) => setArrival("reason", e.target.value)} />
-                    </Labeled>
-                    <Labeled label="What Others Notice">
-                      <Textarea className="resize-y" rows={2} maxLength={200} value={arrival.tell} onChange={(e) => setArrival("tell", e.target.value)} />
-                    </Labeled>
-                  </div>
-                )}
-
-                <div className={cn(inlineWell, "grid gap-3.5 md:grid-cols-2")}>
-                  {(["appearance", "personality", "background", "motivation", "behavior"] as const).map((key) => (
-                    <Labeled key={key} label={key === "background" ? "Past" : key}>
-                      <Textarea className="resize-y" rows={3} value={hero[key] ?? ""} onChange={(e) => setHero({ ...hero, [key]: e.target.value })} />
-                    </Labeled>
-                  ))}
-                </div>
-              </div>
+              <div className="p-5 sm:p-7">{review}</div>
 
               <div className="flex flex-wrap items-center justify-end gap-3 border-t border-white/10 bg-black/45 px-5 py-4 sm:px-7">
                 <Presence show={!props.busy && missing.length > 0} motion="fade" initial={false} asChild>
@@ -659,92 +663,10 @@ export function HeroCreator(props: {
           )}
           {step === "review" && hero && (
             <>
-              <div className={cn("grid gap-6", props.figures !== false && "md:grid-cols-[220px_1fr]")}>
-                <div hidden={props.figures === false}>
-                  <div className={cn(siteLabel, "mb-2")}>Figure</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {props.painted && (
-                      <Button
-                        variant="plain"
-                        type="button"
-                        aria-pressed={Boolean(hero.painted)}
-                        aria-label="Painted Figure"
-                        onClick={() => setHero({ ...hero, painted: true })}
-                        className={figure(Boolean(hero.painted))}
-                      >
-                        <img src={props.painted.front} alt="" className="block h-56 w-full object-contain" />
-                      </Button>
-                    )}
-                    {figuresFor(hero.race).map((f) => (
-                      <Button
-                        variant="plain"
-                        key={f.id}
-                        type="button"
-                        aria-pressed={!hero.painted && hero.figure === f.id}
-                        aria-label={`Figure ${f.id.endsWith("-a") ? 1 : 2}`}
-                        onClick={() => setHero({ ...hero, figure: f.id, painted: false })}
-                        className={figure(!hero.painted && hero.figure === f.id)}
-                      >
-                        <img src={f.art.front} alt="" className="block h-56 w-full object-contain" />
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-                <div className="grid content-start gap-3">
-                  <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
-                    <Labeled label="Name">
-                      <Input className="font-display text-lg text-accent-300" value={hero.name} maxLength={80} onChange={(e) => setHero({ ...hero, name: e.target.value })} />
-                    </Labeled>
-                    <Labeled label="Gender">
-                      <Input value={hero.gender ?? ""} maxLength={40} onChange={(e) => setHero({ ...hero, gender: e.target.value })} />
-                    </Labeled>
-                  </div>
-                  {/* The rules of the hero, read off their sheet. Levels change them, not this screen. */}
-                  <div className="rounded-md border border-white/10 bg-black/30 p-3 text-sm text-white/85">
-                    <div className="font-display text-base text-accent-300">
-                      {sheet ? `Level ${sheet.level} ${kind(hero)} ${sheet.className}${sheet.subclassName ? ` · ${sheet.subclassName}` : ""}` : `${kind(hero)} ${hero.archetype}`}
-                    </div>
-                    {sheet && (
-                      <>
-                        <div className="mt-1">
-                          Hit Points {sheet.hitPoints.maximum} · Armor Class {sheet.armorClass} · Speed {sheet.speed} ft. · Initiative {signed(sheet.initiative)}
-                        </div>
-                        <div className="mt-1 tabular-nums">{sheet.abilities.map((a) => `${a.name.slice(0, 3)} ${a.score}`).join(" · ")}</div>
-                        <div className="mt-1">
-                          {sheet.skills
-                            .filter((s) => s.proficient)
-                            .map((s) => `${s.name} ${signed(s.bonus)}`)
-                            .join(", ")}
-                        </div>
-                        {sheet.spellcasting && <div className="mt-1">{[...sheet.spellcasting.cantrips, ...sheet.spellcasting.prepared].join(", ")}</div>}
-                      </>
-                    )}
-                    {(hero.equipment?.length ?? 0) > 0 && <div className="mt-1 text-white/70">{hero.equipment?.map((item) => item.name).join(", ")}</div>}
-                  </div>
-                </div>
-              </div>
-              {arrival && (
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="md:col-span-2">
-                    <Labeled label="Arrival">
-                      <Textarea className="resize-y" rows={2} maxLength={600} value={arrival.intro} onChange={(e) => setArrival("intro", e.target.value)} />
-                    </Labeled>
-                  </div>
-                  <Labeled label={hookLabel}>
-                    <Textarea className="resize-y" rows={2} maxLength={400} value={arrival.reason} onChange={(e) => setArrival("reason", e.target.value)} />
-                  </Labeled>
-                  <Labeled label="What Others Notice">
-                    <Textarea className="resize-y" rows={2} maxLength={200} value={arrival.tell} onChange={(e) => setArrival("tell", e.target.value)} />
-                  </Labeled>
-                </div>
-              )}
-              <div className="grid gap-3 md:grid-cols-2">
-                {(["appearance", "personality", "background", "motivation", "behavior"] as const).map((key) => (
-                  <Labeled key={key} label={key === "background" ? "Past" : key}>
-                    <Textarea className="resize-y" rows={3} value={hero[key] ?? ""} onChange={(e) => setHero({ ...hero, [key]: e.target.value })} />
-                  </Labeled>
-                ))}
-              </div>
+              <Heading variant="h2" className="pr-8">
+                {props.editing ? hero.name.trim() || "Edit Hero" : "Review Hero"}
+              </Heading>
+              {review}
               <div className={dialogFooter}>
                 <Presence show={!props.busy && missing.length > 0} motion="fade" initial={false} asChild>
                   <p className="mr-auto text-sm text-white/70">Still to fill in: {missing.join(", ")}.</p>
