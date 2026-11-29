@@ -459,6 +459,7 @@
         ]
       ],
       "width": 0.42,
+      "lift": 0.06,
       "material": "rut"
     },
     {
@@ -499,6 +500,7 @@
         ]
       ],
       "width": 0.42,
+      "lift": 0.06,
       "material": "rut"
     },
     {

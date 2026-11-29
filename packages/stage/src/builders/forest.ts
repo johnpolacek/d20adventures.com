@@ -513,17 +513,19 @@ export const log = defineBuilder(
   }
 )
 
-// A worn trail: a flat strip just above the ground along a polyline. Not solid.
+// A worn trail: a flat strip just above the ground along a polyline. Not solid. A trail laid over another one (ruts down
+// a road) sits higher by `lift`: two strips at one height fight for the same pixels and flicker as the camera moves.
 export const trail = defineBuilder(
   z
     .object({
       points: z.array(vec2).min(2).max(128),
       width: size(20).default(1.6),
       material: matName.default("trail"),
+      lift: size(0.5).default(0.03),
     })
     .strict(),
   (ctx, p) => {
-    const pts = p.points.map(([x, zz]) => V(x, 0.03, zz))
+    const pts = p.points.map(([x, zz]) => V(x, p.lift, zz))
     const pos: number[] = []
     const side = (i: number) => {
       const a = pts[Math.max(0, i - 1)]
