@@ -1,7 +1,4 @@
 import type { Metadata } from "next"
-import Link from "next/link"
-import { buttonClassName, buttonStyle } from "@d20/ui/button"
-import { isDev } from "@/lib/auth-utils"
 import { shareImage } from "@/lib/images"
 import { getCachedSetting } from "@/lib/setting-cache"
 import { share } from "@/lib/share"
@@ -26,18 +23,9 @@ export default async function SettingHome(props: { params: Promise<{ settingId: 
     throw err
   }
 
-  const canEdit = isDev()
-
   return (
     <Ground>
       <Hub setting={setting} settingId={settingId} lands={hangLands(setting, settingId)} />
-      {canEdit && (
-        <div className="fixed bottom-[4vh] right-[4vh] z-20 space-y-4 flex flex-col items-end">
-          <Link href={`/settings/${settingId}/edit`} className={buttonClassName("ring")} style={buttonStyle("ring")}>
-            Edit Setting
-          </Link>
-        </div>
-      )}
     </Ground>
   )
 }
