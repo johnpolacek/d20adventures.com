@@ -69,7 +69,7 @@ export default function TurnCharacterList() {
               <li
                 key={character.id}
                 className={cn(
-                  "enter-rise w-full max-w-[320px] 2xl:max-w-[360px] flex items-center gap-3 p-1.5 sm:p-2 relative rounded-xl transition-[scale,opacity,box-shadow] duration-200 ease-snap bg-gradient-to-tl ring ring-primary-700 cursor-pointer hover:ring-primary-500",
+                  "enter-rise w-full max-w-[320px] 2xl:max-w-[360px] flex items-center gap-3 p-1.5 sm:p-2 relative rounded-xl transition-[scale,opacity,box-shadow] duration-[200ms,200ms,500ms] ease-[var(--ease-snap),var(--ease-snap),var(--ease-max)] bg-gradient-to-tl ring ring-primary-700 cursor-pointer hover:ring-primary-500",
                   isDead ? "ring-zinc-700 from-zinc-800/50 via-zinc-800/50 to-zinc-700/50 opacity-60" : character.isComplete ? "ring-primary-600" : "from-primary-800 via-primary-800 to-primary-700",
                   character.id === currentActorId && !isDead ? "scale-100 shadow-md ring-primary-600 ring-2 from-primary-900" : "scale-90 from-primary-800/70 via-primary-800/70 opacity-90",
                   isDead && "opacity-50 scale-90" // Ensure dead characters are visually distinct
