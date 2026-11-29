@@ -309,7 +309,7 @@ export const LOOKS: Record<string, Look> = {
   // cast standing as figures. `isohaze` 1 keeps all of the set's haze, where a look seen from afar keeps less.
   "realm-of-myr/mordava-river-pier": {
     play: true,
-    params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", figenv: "0.3", bloom: "on" },
+    params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", figenv: "0.3", bloom: "on", isolight: "1.15" },
     // A river wood at night: old oaks and ashes over the banks, a few dead among them. Each crown is a dark shape in
     // the haze with sky between its limbs, where the set's own trees were sheets of leaves.
     trees: PIER_TREES,
@@ -317,7 +317,7 @@ export const LOOKS: Record<string, Look> = {
   },
   "realm-of-myr/mordava-river-pier-empty": {
     play: true,
-    params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", figenv: "0.3", bloom: "on" },
+    params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", figenv: "0.3", bloom: "on", isolight: "1.15" },
     // The same wood as the pier's. Its shots look down the river at more of it, so fewer stand far off.
     trees: { ...PIER_TREES, rings: [6, 16], thin: [20, 0.15], without: [...(PIER_TREES.without ?? []), "oak1", "ash1"] },
     shots: { wide: { iso: "20,25,40,30", isoat: "5,0" } },

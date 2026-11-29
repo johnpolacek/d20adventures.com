@@ -174,13 +174,21 @@ const NOTES: Record<string, string> = {
   "realm-of-myr/thalberns-forest-home": "Stones, shingles, boards and flags at a cottage's sizes",
 }
 
-// The woods as dark as they played before. Only the light changed.
+// The woods and the pier as dark as they played before. Only the light changed.
 const WOODS = "realm-of-myr/valkarr-forest-trail"
 const BEFORE_NOV_28: Record<string, Look> = {
   [WOODS]: { ...LOOKS[WOODS], params: { ...LOOKS[WOODS].params, isolight: "1.45,0.1" } },
+  ...Object.fromEntries(
+    ["realm-of-myr/mordava-river-pier", "realm-of-myr/mordava-river-pier-empty"].map((set) => {
+      const { isolight: _, ...params } = LOOKS[set].params
+      return [set, { ...LOOKS[set], params }]
+    })
+  ),
 }
 const NOTES_NOV_28: Record<string, string> = {
   [WOODS]: "A brighter night, about twice the light, so a fight reads at a glance",
+  "realm-of-myr/mordava-river-pier": "A little more light, so the party reads on the bank",
+  "realm-of-myr/mordava-river-pier-empty": "A little more light, so the party reads on the bank",
 }
 
 // Newest first, by set.

@@ -16,15 +16,16 @@
 
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
+import { LOOKS } from "../asset-library/looks"
 
 const BASE = process.env.STAGE_BASE || "http://localhost:3057"
 const PORT = process.env.STAGE_CDP_PORT || "9478"
 const OUT = process.env.STAGE_OUT || "test-results/stage-verify"
 const BUDGET = { calls: 300, triangles: 2_500_000 }
-// The least light, 0 to 255, of the brighter quarter of the box around a cast member. The Valkarr woods at night measured
-// 21 to 28 when the owlbear fight could hardly be seen, and 42 to 53 once their light was raised on 2026-11-28. A day
-// set measures over 100.
-const BRIGHT = { cast: 35 }
+// The least light, 0 to 255, of the brightest tenth of the box around a cast member. The Valkarr woods at night measured
+// 31 to 38 when the owlbear fight could hardly be seen, and 58 to 67 once their light was raised on 2026-11-28. A day
+// set measures over 100. Only a set the game plays in a look of its own is measured: one without is still to be made.
+const BRIGHT = { cast: 45 }
 const W = 1440
 const H = 900
 const DPR = 2
@@ -36,8 +37,16 @@ const nightStagings = async () => {
   const night = new Set<string>()
   for (const [key, load] of Object.entries(SETS)) if (((await load()) as { atmosphere?: { grade?: string } }).atmosphere?.grade === "neutral") night.add(key)
   const out: string[] = []
-  for (const [key, load] of Object.entries(STAGINGS)) if (night.has(((await load()) as { set?: string }).set ?? "")) out.push(key)
+  for (const [key, load] of Object.entries(STAGINGS)) {
+    const set = ((await load()) as { set?: string }).set ?? ""
+    if (night.has(set) && LOOKS[set]?.play) out.push(key)
+  }
   return out
+}
+const playedSet = async (staging: string) => {
+  const { STAGINGS } = await import("../packages/stage/src/sets")
+  const set = ((await STAGINGS[staging]?.()) as { set?: string } | undefined)?.set ?? ""
+  return !!LOOKS[set]?.play
 }
 const chosenStagings = async () =>
   process.argv.includes("--night") ? nightStagings() : (arg("stagings") ?? arg("staging") ?? "welcome-to-kordavos/the-gates-of-kordavos").split(",")
@@ -158,6 +167,10 @@ async function main() {
     const heap = await ev<number | null>("performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null")
     if (heap !== null) console.log(`NOTE: ${name}: JS heap ${heap} MB after load`)
     const cast = await ev<{ id: string; height: number }[]>("window.__stage.cast.map(c => ({ id: c.id, height: c.height }))")
+    // Light is judged only as the game plays a set with a look of its own.
+    const lit = look === "play" && (await playedSet(staging))
+    if (!lit) console.log(`NOTE: ${name}: no played look${look === "play" ? "" : " asked for"}, light not judged`)
+    if (lightOnly && !lit) continue
     const shots = (await ev<string[]>("Object.keys(window.__stage.shots)")).filter((s) => !onlyShots || onlyShots.includes(s))
     for (const shot of shots) {
       await ev(`window.__stage.shot(${JSON.stringify(shot)}, { instant: true })`)
@@ -194,6 +207,26 @@ async function main() {
           if (cw < 40 || ch < 40) return null
           // Mostly off the frame is not in the shot: clamped, its box would measure the frame's edge instead.
           if (cw * ch < 0.6 * w * h) return null
+          // Hidden behind a wall, a hull or leaves is not dark, and stage:check answers for what hides whom. A ray from
+          // the camera to the head, chest and hips that meets something else first counts as hidden.
+          const ray = new st.ray.constructor()
+          let hidden = 0
+          for (const f of [0.9, 0.65, 0.4]) {
+            const to = cam.position.clone().set(c.x, (c.y ?? 0) + c.height * f, c.z)
+            const dir = to.clone().sub(cam.position), far = dir.length()
+            ray.set(cam.position, dir.normalize()); ray.far = far - 0.4
+            // Some of the scene cannot be hit (a mesh with no positions yet), so each mesh is tried alone.
+            const hits = []
+            st.scene.traverse(o => { if (o.isMesh || o.isInstancedMesh) try { o.raycast(ray, hits) } catch {} })
+            hits.sort((a, b) => a.distance - b.distance)
+            const hit = hits.find(h => {
+              if (!h.object.visible) return false
+              for (let o = h.object; o; o = o.parent) if (o.userData?.castId) return false
+              return true
+            })
+            if (hit) hidden++
+          }
+          if (hidden >= 2) return -1
           const bmp = await createImageBitmap(window.__frame, x, y, cw, ch)
           const o = document.createElement('canvas'); o.width = cw; o.height = ch; o.getContext('2d').drawImage(bmp, 0, 0)
           window.__crop = o
@@ -203,17 +236,22 @@ async function main() {
           const hist = new Uint32Array(256)
           for (let i = 0; i < px.length; i += 4) hist[Math.round(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2])]++
           let seen = 0, v = 255
-          for (const want = (px.length / 4) * 0.25; v > 0 && seen + hist[v] < want; v--) seen += hist[v]
+          for (const want = (px.length / 4) * 0.1; v > 0 && seen + hist[v] < want; v--) seen += hist[v]
           return v
         })()`)
         if (crop === null) continue
-        if (!lightOnly || crop < BRIGHT.cast)
+        if (crop < 0) {
+          console.log(`NOTE: ${name}/${shot}/${c.id}: hidden from the camera, light not measured`)
+          continue
+        }
+        const tooDark = lit && crop < BRIGHT.cast
+        if (!lightOnly || tooDark)
           await writeFile(path.join(OUT, `${name.replace("/", "-")}-${shot}-${c.id}.png`), await pull("new Promise(r => window.__crop.toBlob(r, 'image/png'))"))
         const light = `${name}/${shot}/${c.id}: light ${crop.toFixed(1)}`
-        if (crop < BRIGHT.cast) {
+        if (tooDark) {
           dark.push(light)
           fail(`${light}, under ${BRIGHT.cast}: too dark to read`)
-        } else pass(light)
+        } else if (lit) pass(light)
       }
     }
   }
