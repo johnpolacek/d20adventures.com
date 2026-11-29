@@ -8,12 +8,22 @@ import { PollPace } from "@/apps/desktop/src/poll-pace"
 import { useScenes } from "@/apps/desktop/src/stage-data"
 import { StagePlay } from "@/apps/desktop/src/stage-play"
 import { Presence } from "@d20/ui/presence"
+import { setNarratorDefault, setNarratorEngine } from "@d20/ui/sound/narrator"
+import { browserNarrator } from "@d20/ui/sound/narrator-web"
 import { eyebrow, Pill, panel } from "@d20/ui/stage/hud"
 import type { ChatLine } from "@d20/ui/stage/journal"
 import { RotatePrompt, requestLandscape, usePhonePortrait } from "@d20/ui/stage/rotate-gate"
 import type { Id } from "@/convex/_generated/dataModel"
 import { sendFeedback } from "@/lib/feedback/client"
 import { cn } from "@/lib/utils"
+
+// The narrator runs Kokoro on the guest's graphics card (narrator-web.ts), as the web demo does. Its voice is a large
+// download, so it stays off until the guest picks one in the sound settings.
+if (typeof window !== "undefined") {
+  setNarratorDefault(null)
+  const engine = browserNarrator()
+  if (engine) setNarratorEngine(engine)
+}
 
 type State = Parameters<typeof hostedSave>[0] & { hostOnline: boolean; userId: string; chat: ChatLine[] }
 type HostedMutation = { kind: "idle" } | { kind: "acting" } | { kind: "chatting" }
