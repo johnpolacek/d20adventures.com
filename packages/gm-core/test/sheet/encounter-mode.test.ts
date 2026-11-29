@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
+  activeHotspots,
   type BeatLike,
   canActInTurn,
   closeSpotlightPcs,
@@ -160,4 +161,21 @@ test("npcShouldAct skips unaddressed bystanders in exploration, honors proactive
   assert.equal(npcShouldAct({ npc: reinhard, turn: combatTurn, storySince: general }), true)
   assert.equal(npcShouldAct({ npc: silas, turn: combatTurn, storySince: general }), true)
   assert.equal(npcShouldAct({ npc: vendor, turn: combatTurn, storySince: general }), false)
+})
+
+test("activeHotspots omits hidden clues and disallowed exits while keeping props and allowed exits", () => {
+  const spots = activeHotspots(
+    [
+      { id: "shrine", kind: "prop", label: "Wayside Shrine", prompt: "Inspect the shrine" },
+      { id: "secret", kind: "prop", label: "Loose Stone", prompt: "Pry the stone", hidden: true },
+      { id: "roadAhead", kind: "exit", label: "Road to Kordavos", prompt: "Continue down the road", to: "the-fortune-teller" },
+      { id: "lockedGate", kind: "exit", label: "Locked Gate", prompt: "Open the gate", to: "the-vault" },
+    ],
+    [{ toEncounterId: "the-fortune-teller" }]
+  )
+  assert.deepEqual(
+    spots.map((s) => s.id),
+    ["shrine", "roadAhead"]
+  )
+  assert.equal("hidden" in spots[0], false)
 })

@@ -1,13 +1,13 @@
 import { Heading } from "@d20/ui/typography/heading"
 import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
-import { awaitingRollActor, inCombat, isOpenSpotlight, pendingHumanPcs, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import { awaitingRollActor, inCombat, isOpenSpotlight, pendingHumanPcs, type ReplyTarget, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import type { LevelUpChoices } from "@d20/gm-core/sheet/level-up"
 import { metres } from "@d20/gm-core/sheet/space"
 import type { FeatureBeat, ObjectKind, Ready, RollBeat, StoryBeat } from "@d20/gm-core/story/beats"
 import { nameOf, rollSentence, storyNames, storyParagraphs } from "@d20/gm-core/story/render"
 import { conditionLabel } from "@d20/gm-core/utils/condition-label"
 import { hasFled, isDead, isDown } from "@d20/gm-core/utils/turn-actors"
-import type { SoundCue, Stage } from "@d20/stage"
+import type { PickedTarget, SoundCue, Stage, StageHotspot } from "@d20/stage"
 import { readingSeconds } from "@d20/stage/beats"
 import { planTakes, type Take } from "@d20/stage/director"
 import { served } from "@d20/stage/served"
@@ -26,7 +26,8 @@ import { type ChatLine, Journal, type JournalTurn } from "@d20/ui/stage/journal"
 import { LevelUp } from "@d20/ui/stage/level-up"
 import { Narration } from "@d20/ui/stage/narration"
 import type { UnworkableSpell } from "@d20/gm-core/sheet/creature-gated-spells"
-import { type CardCharacter, type CardMode, type CardRoll, type CardSuggestion, PromptCard } from "@d20/ui/stage/prompt-card"
+import { type CardCharacter, type CardMode, type CardRoll, type CardSuggestion, type CardTarget, PromptCard } from "@d20/ui/stage/prompt-card"
+import { StageHotspots, type StageLabelItem } from "@d20/ui/stage/stage-hotspots"
 import { ReactionCard, useExpired } from "@d20/ui/stage/reaction-card"
 import { heroReactions, type StandingOrders } from "@d20/ui/stage/reaction-view"
 import { prefersReducedMotion } from "@d20/ui/motion"
@@ -187,7 +188,7 @@ export function StagePlay(props: {
   actions?: ReactNode
   trailingActions?: ReactNode
   // Each resolves to whether the action was accepted.
-  onReply: (turnId: string, characterId: string, text: string) => Promise<boolean>
+  onReply: (turnId: string, characterId: string, text: string, target?: ReplyTarget) => Promise<boolean>
   // Ends a hero's turn with no reply. Without it the card has no Skip button.
   onSkip?: (turnId: string, characterId: string) => Promise<boolean>
   // `result` is the first d20, and `second` the other of a roll with Advantage or Disadvantage.
@@ -1019,10 +1020,60 @@ export function StagePlay(props: {
     })
   }, [save?.adventure._id, turn?._id, text, paragraphs, past, heldActorId])
   // A reply being written is kept while a past round is read.
+  const [replyTarget, setReplyTarget] = useState<CardTarget | null>(null)
+  const [hoveredTarget, setHoveredTarget] = useState<PickedTarget | null>(null)
+  const [altHeld, setAltHeld] = useState(false)
+  const [revealPinned, setRevealPinned] = useState(false)
   const liveActor = live ? spotlightActor(live, spotlight)?.id : undefined
   useEffect(() => {
     setDraft("")
+    setReplyTarget(null)
   }, [live?._id, liveActor])
+  // Resolve the turn's authored hotspots against the set's marks so coordinates stay owned by the set.
+  const stageHotspots = useMemo<Array<StageHotspot & { prompt: string }>>(() => {
+    if (!turn?.hotspots?.length || !scene) return []
+    return turn.hotspots.flatMap((h) => {
+      const mark = scene.set.marks[h.id]
+      const at = h.at && h.at.length >= 2 ? ([h.at[0], h.at[1]] as [number, number]) : mark ? ([mark.at[0], mark.at[1]] as [number, number]) : null
+      if (!at) return []
+      return [{ id: h.id, kind: h.kind, label: h.label, prompt: h.prompt, at, ...(h.radius ? { radius: h.radius } : {}), ...(h.height ? { height: h.height } : {}) }]
+    })
+  }, [turn?.hotspots, scene])
+  useEffect(() => {
+    if (!stage) return
+    stage.setHotspots(stageHotspots)
+    return () => {
+      stage.setHotspots([])
+      stage.setHovered(null)
+    }
+  }, [stage, stageHotspots])
+  useEffect(() => {
+    stage?.setHovered(hoveredTarget)
+  }, [stage, hoveredTarget])
+  // Floating labels for hover and Alt/HUD reveal: authored hotspots plus living NPCs on stage.
+  const stageLabels = useMemo<StageLabelItem[]>(() => {
+    if (!stage || !turn) return []
+    const items: StageLabelItem[] = stageHotspots.map((h) => ({
+      key: `hotspot:${h.id}`,
+      id: h.id,
+      kind: h.kind,
+      label: h.label,
+      anchor: () => stage.projectHotspot(h.id),
+    }))
+    for (const c of turn.characters) {
+      if (c.type !== "npc" || isDead(c) || hasFled(c)) continue
+      const sid = castIdFor(stage.cast, c)
+      if (!sid) continue
+      items.push({
+        key: `cast:${sid}`,
+        id: c.id,
+        kind: "npc",
+        label: c.name,
+        anchor: () => stage.project(sid),
+      })
+    }
+    return items
+  }, [stage, turn, stageHotspots])
   const focus = useCallback(
     (id: string) => {
       const characters = turnRef.current?.characters
@@ -1050,26 +1101,93 @@ export function StagePlay(props: {
     },
     [turn, spotlight, props.controls, actor?.id, focus]
   )
+  // Interactive check shared by pointer clicks and revealed hotspot label buttons.
+  const canClickToActRef = useRef(false)
+  const applyStageClick = useCallback(
+    (picked: PickedTarget) => {
+      if (picked.kind === "hotspot") {
+        const spot = stageHotspots.find((h) => h.id === picked.id)
+        if (!spot) return
+        if (canClickToActRef.current) {
+          setReplyTarget({ id: spot.id, kind: spot.kind, label: spot.label })
+          setDraft(spot.prompt)
+        }
+        return
+      }
+      const characters = turnRef.current?.characters
+      const character = characters?.find((c) => c.id === picked.id) ?? characters?.find((c) => stage && castIdFor(stage.cast, c) === picked.id)
+      if (character && character.type === "npc" && !isDead(character) && !hasFled(character) && canClickToActRef.current) {
+        setReplyTarget({ id: character.id, kind: "npc", label: character.name })
+        setDraft(`Speak with ${character.name}`)
+        const sid = stage && castIdFor(stage.cast, character)
+        choreographerRef.current?.focusCharacter(character.id, sid)
+        return
+      }
+      focus(picked.id)
+    },
+    [stage, stageHotspots, focus]
+  )
   useEffect(() => {
     const el = containerRef.current
     if (!stage || !el) return
     let down = [0, 0]
+    let hoverKey = ""
     const pd = (e: PointerEvent) => {
       down = [e.clientX, e.clientY]
     }
+    const pm = (e: PointerEvent) => {
+      if (e.buttons) return
+      const r = el.getBoundingClientRect()
+      const hit = stage.pickTarget(e.clientX - r.left, e.clientY - r.top)
+      const nextKey = hit ? `${hit.kind}:${hit.id}` : ""
+      if (nextKey === hoverKey) return
+      hoverKey = nextKey
+      el.style.cursor = hit ? "pointer" : ""
+      setHoveredTarget(hit)
+    }
+    const pl = () => {
+      if (!hoverKey) return
+      hoverKey = ""
+      el.style.cursor = ""
+      setHoveredTarget(null)
+    }
     const pu = (e: PointerEvent) => {
       if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return
-      const r = el.getBoundingClientRect(),
-        id = stage.pick(e.clientX - r.left, e.clientY - r.top)
-      if (id) focus(id)
+      const r = el.getBoundingClientRect()
+      const hit = stage.pickTarget(e.clientX - r.left, e.clientY - r.top)
+      if (hit) applyStageClick(hit)
     }
     el.addEventListener("pointerdown", pd)
+    el.addEventListener("pointermove", pm)
+    el.addEventListener("pointerleave", pl)
     el.addEventListener("pointerup", pu)
     return () => {
+      el.style.cursor = ""
+      setHoveredTarget(null)
       el.removeEventListener("pointerdown", pd)
+      el.removeEventListener("pointermove", pm)
+      el.removeEventListener("pointerleave", pl)
       el.removeEventListener("pointerup", pu)
     }
-  }, [stage, focus])
+  }, [stage, applyStageClick])
+  // Hold Alt to reveal all clickable stage labels (classic CRPG pattern); blur clears it safely.
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.key === "Alt" && !overlay.current) setAltHeld(true)
+    }
+    const up = (e: KeyboardEvent) => {
+      if (e.key === "Alt") setAltHeld(false)
+    }
+    const blur = () => setAltHeld(false)
+    addEventListener("keydown", down)
+    addEventListener("keyup", up)
+    addEventListener("blur", blur)
+    return () => {
+      removeEventListener("keydown", down)
+      removeEventListener("keyup", up)
+      removeEventListener("blur", blur)
+    }
+  }, [])
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement
@@ -1230,12 +1348,19 @@ export function StagePlay(props: {
   const react = (take: boolean) => {
     if (latest && reaction) void props.onReact?.(latest._id, reaction.offer.to, take)
   }
+  canClickToActRef.current = Boolean(mode?.kind === "hold" && cardActor && !busy && !reading && !past && !ended)
   const reply = async (value: string) => {
     if (!turn || !actor) return
-    if (await props.onReply(turn._id, actor.id, value)) setDraft("")
+    if (await props.onReply(turn._id, actor.id, value, replyTarget ?? undefined)) {
+      setDraft("")
+      setReplyTarget(null)
+    }
   }
   const skip = async () => {
-    if (turn && actor && (await props.onSkip?.(turn._id, actor.id))) setDraft("")
+    if (turn && actor && (await props.onSkip?.(turn._id, actor.id))) {
+      setDraft("")
+      setReplyTarget(null)
+    }
   }
   const makeRoll = async (dice: number[]) => {
     if (!turn || !actor || !cardActor || mode?.kind !== "roll") return
@@ -1315,6 +1440,11 @@ export function StagePlay(props: {
       actions={
         <>
           {props.actions}
+          {stage && stageLabels.length > 0 && (
+            <Pill variant={revealPinned || altHeld ? "primary" : "outline"} onClick={() => setRevealPinned((v) => !v)}>
+              Inspect
+            </Pill>
+          )}
           {city && (
             <Pill data-tour="map" onClick={() => setOpen(open === "map" ? null : "map")}>
               Map
@@ -1352,6 +1482,18 @@ export function StagePlay(props: {
       {scene && (!files.ready || opening) && <SceneLoading progress={files.ready ? null : files.progress} />}
       {save && (
         <>
+          {on && stage && stageLabels.length > 0 && (
+            <StageHotspots
+              items={stageLabels}
+              hoveredKey={hoveredTarget ? `${hoveredTarget.kind}:${hoveredTarget.id}` : null}
+              revealed={altHeld || revealPinned}
+              compact={compact}
+              onSelect={(item) => {
+                setRevealPinned(false)
+                applyStageClick(item.kind === "npc" ? { kind: "cast", id: item.id } : { kind: "hotspot", id: item.id })
+              }}
+            />
+          )}
           {on && stage && speech.length > 0 && (
             <Bubbles
               compact={compact}
@@ -1436,6 +1578,8 @@ export function StagePlay(props: {
                 onTop={onTop}
                 draft={draft}
                 onDraft={setDraft}
+                target={replyTarget}
+                onClearTarget={() => setReplyTarget(null)}
                 forcedRoll={turn && actor ? save.rolls?.[`${turn._id}:${actor.id}`] : undefined}
                 rollPace={cardPace}
                 unworkable={unworkable?.key === `${turn?._id}:${cardActor?.id}` ? unworkable.list : undefined}

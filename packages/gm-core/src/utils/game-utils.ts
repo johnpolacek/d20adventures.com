@@ -10,6 +10,7 @@ export function mapConvexTurnToTurn(raw: unknown): import("../types/adventure").
     characters: import("../types/adventure").TurnCharacter[]
     adventureId: string
     mode?: import("../sheet/encounter-mode").EncounterMode
+    hotspots?: import("../sheet/encounter-mode").ActiveHotspot[]
     isFinalEncounter?: boolean
     reaction?: import("../types/adventure").ReactionOffered & { resume?: unknown }
   }
@@ -23,6 +24,7 @@ export function mapConvexTurnToTurn(raw: unknown): import("../types/adventure").
     characters: t.characters,
     adventureId: t.adventureId,
     ...(t.mode ? { mode: t.mode } : {}),
+    ...(t.hotspots?.length ? { hotspots: t.hotspots } : {}),
     isFinalEncounter: t.isFinalEncounter,
     ...(reaction ? { reaction } : {}),
   }

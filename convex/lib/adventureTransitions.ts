@@ -45,6 +45,18 @@ export const generatedByValidator = v.object({
 
 export const encounterModeValidator = v.union(v.literal("exploration"), v.literal("combat"))
 
+export const hotspotValidator = v.object({
+  id: v.string(),
+  kind: v.union(v.literal("prop"), v.literal("exit"), v.literal("place")),
+  label: v.string(),
+  prompt: v.string(),
+  note: v.optional(v.string()),
+  to: v.optional(v.string()),
+  at: v.optional(v.array(v.number())),
+  radius: v.optional(v.number()),
+  height: v.optional(v.number()),
+})
+
 export const createTurnArgs = {
   adventureId: v.id("adventures"),
   encounterId: v.string(),
@@ -53,6 +65,7 @@ export const createTurnArgs = {
   characters: v.array(v.any()),
   order: v.number(),
   mode: v.optional(encounterModeValidator),
+  hotspots: v.optional(v.array(hotspotValidator)),
   isFinalEncounter: v.optional(v.boolean()),
   adventurePatch: v.optional(v.any()),
   transition: v.optional(v.any()),
@@ -85,6 +98,7 @@ export async function insertTurn(
     characters: Doc<"turns">["characters"]
     order: number
     mode?: Doc<"turns">["mode"]
+    hotspots?: Doc<"turns">["hotspots"]
     isFinalEncounter?: boolean
     adventurePatch?: unknown
     transition?: unknown
@@ -114,6 +128,7 @@ export async function insertTurn(
     characters: args.characters,
     order: args.order,
     ...(args.mode ? { mode: args.mode } : {}),
+    ...(args.hotspots?.length ? { hotspots: args.hotspots } : {}),
     isFinalEncounter: args.isFinalEncounter,
     adventurePatch: args.adventurePatch,
     transition: args.transition,

@@ -165,6 +165,14 @@ export default defineSchema({
     userId: v.string(),
     characterId: v.optional(v.string()),
     text: v.optional(v.string()),
+    // Structured stage hotspot or NPC clicked before sending a reply.
+    target: v.optional(
+      v.object({
+        id: v.string(),
+        kind: v.union(v.literal("npc"), v.literal("prop"), v.literal("exit"), v.literal("place")),
+        label: v.string(),
+      })
+    ),
     result: v.optional(v.number()),
     // The other d20 of a roll with Advantage or Disadvantage.
     second: v.optional(v.number()),
@@ -202,6 +210,22 @@ export default defineSchema({
     title: v.string(),
     // Explicit encounter mode: "exploration" (narrative time, Open Spotlight) or "combat" (strict initiative).
     mode: v.optional(v.union(v.literal("exploration"), v.literal("combat"))),
+    // Active clickable hotspots on this encounter's stage (non-hidden props, places, and allowed exits).
+    hotspots: v.optional(
+      v.array(
+        v.object({
+          id: v.string(),
+          kind: v.union(v.literal("prop"), v.literal("exit"), v.literal("place")),
+          label: v.string(),
+          prompt: v.string(),
+          note: v.optional(v.string()),
+          to: v.optional(v.string()),
+          at: v.optional(v.array(v.number())),
+          radius: v.optional(v.number()),
+          height: v.optional(v.number()),
+        })
+      )
+    ),
     // The turn as labelled beats, in order: narration, actions, spoken lines, rolls and the players' own words.
     story: storyValidator,
     // A reaction offered to a player's hero in the middle of an NPC's turn, while the round waits for the answer. The

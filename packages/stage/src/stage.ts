@@ -114,6 +114,19 @@ async function photographs(staging: StagingSpec) {
   }
 }
 
+export type StageHotspotKind = "prop" | "exit" | "place"
+
+export interface StageHotspot {
+  id: string
+  kind: StageHotspotKind
+  label: string
+  at: [number, number]
+  radius?: number
+  height?: number
+}
+
+export type PickedTarget = { kind: "cast"; id: string } | { kind: "hotspot"; id: string }
+
 export async function createStage(o: StageOptions): Promise<Stage> {
   // Every file three.js loads, a painting, a texture or a model, is fetched from where the stage's files are served.
   THREE.DefaultLoadingManager.setURLModifier(served)
@@ -450,6 +463,7 @@ export class Stage {
     this.world.add(this.standees.group)
     this.models = new Models(this.cast, this.shared, this.standees, renderer)
     this.world.add(this.models.group)
+    this.world.add(this.hotspotGroup)
     this.effects = new Effects({
       hit: (id, color, strength) => {
         this.hit(id, color, strength)
@@ -1888,6 +1902,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     }
   }
   private ray = new THREE.Raycaster()
+  private hotspotGroup = new THREE.Group()
+  private hotspots = new Map<string, { spec: StageHotspot; hit: THREE.Mesh; anchor: THREE.Vector3 }>()
+  private hoverHalo: { mesh: THREE.Mesh; texture: THREE.CanvasTexture; mat: THREE.MeshBasicMaterial } | null = null
   // The cast member under a canvas point (CSS px), if any.
   // The ground point under a canvas point (CSS px), on the y = 0 plane.
   groundAt(x: number, y: number) {
@@ -2059,6 +2076,101 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     }
     return null
   }
+  /** Registers clickable props, places, and exits for raycasting and label projection without drawing anything at idle. */
+  setHotspots(list: readonly StageHotspot[]) {
+    for (const { hit } of this.hotspots.values()) {
+      this.hotspotGroup.remove(hit)
+      hit.geometry.dispose()
+      ;(hit.material as THREE.Material).dispose()
+    }
+    this.hotspots.clear()
+    for (const spec of list) {
+      const r = spec.radius ?? (spec.kind === "exit" ? 1.8 : 1.15)
+      const h = spec.height ?? (spec.kind === "exit" ? 2.0 : 1.6)
+      const mat = new THREE.MeshBasicMaterial({ visible: false })
+      const hit = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 10), mat)
+      hit.position.set(spec.at[0], h * 0.5, spec.at[1])
+      hit.userData.hotspotId = spec.id
+      this.hotspotGroup.add(hit)
+      this.hotspots.set(spec.id, { spec, hit, anchor: new THREE.Vector3(spec.at[0], h * 0.72, spec.at[1]) })
+    }
+  }
+  /** Raycasts cast members first, then registered hotspots, at a canvas CSS-px point. */
+  pickTarget(x: number, y: number): PickedTarget | null {
+    const castId = this.pick(x, y)
+    if (castId) return { kind: "cast", id: castId }
+    if (!this.hotspots.size) return null
+    const ndc = new THREE.Vector2((x / this.canvas.clientWidth) * 2 - 1, -(y / this.canvas.clientHeight) * 2 + 1)
+    this.ray.setFromCamera(ndc, this.camera)
+    for (const hit of this.ray.intersectObjects(this.hotspotGroup.children, false)) {
+      const id = hit.object.userData.hotspotId as string | undefined
+      if (id) return { kind: "hotspot", id }
+    }
+    return null
+  }
+  /** Projects a registered hotspot's anchor into canvas CSS px for hover and Alt-reveal labels. */
+  projectHotspot(id: string) {
+    const entry = this.hotspots.get(id)
+    return entry ? this.projectPoint(entry.anchor) : null
+  }
+  /** Shows a restrained warm ground halo under the currently hovered target, or hides it when idle. */
+  setHovered(target: PickedTarget | null) {
+    if (!target) {
+      if (this.hoverHalo) this.hoverHalo.mesh.visible = false
+      return
+    }
+    if (!this.hoverHalo && typeof document !== "undefined") {
+      const canvas = document.createElement("canvas")
+      canvas.width = 128
+      canvas.height = 128
+      const g = canvas.getContext("2d")
+      if (g) {
+        const ring = g.createRadialGradient(64, 64, 18, 64, 64, 60)
+        ring.addColorStop(0, "rgba(232, 190, 122, 0.08)")
+        ring.addColorStop(0.58, "rgba(232, 190, 122, 0.16)")
+        ring.addColorStop(0.76, "rgba(244, 210, 148, 0.55)")
+        ring.addColorStop(0.88, "rgba(232, 190, 122, 0.18)")
+        ring.addColorStop(1, "rgba(232, 190, 122, 0)")
+        g.fillStyle = ring
+        g.fillRect(0, 0, 128, 128)
+      }
+      const texture = new THREE.CanvasTexture(canvas)
+      const mat = new THREE.MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat)
+      mesh.rotation.x = -Math.PI / 2
+      mesh.renderOrder = 2
+      mesh.visible = false
+      this.world.add(mesh)
+      this.hoverHalo = { mesh, texture, mat }
+    }
+    if (!this.hoverHalo) return
+    if (target.kind === "cast") {
+      const c = this.cast.find((m) => m.id === target.id)
+      if (!c) {
+        this.hoverHalo.mesh.visible = false
+        return
+      }
+      this.hoverHalo.mesh.position.set(c.x, (c.y ?? 0) + 0.03, c.z)
+      this.hoverHalo.mesh.scale.set(1.5, 1.5, 1)
+      this.hoverHalo.mesh.visible = true
+      return
+    }
+    const entry = this.hotspots.get(target.id)
+    if (!entry) {
+      this.hoverHalo.mesh.visible = false
+      return
+    }
+    const diameter = Math.max(1.8, (entry.spec.radius ?? 1.15) * 2.2)
+    this.hoverHalo.mesh.position.set(entry.spec.at[0], 0.03, entry.spec.at[1])
+    this.hoverHalo.mesh.scale.set(diameter, diameter, 1)
+    this.hoverHalo.mesh.visible = true
+  }
   // The current view as a plain 2D canvas, drawn now: what the stage last showed, kept on screen while the next stage
   // is built behind it.
   picture(): HTMLCanvasElement {
@@ -2129,6 +2241,17 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.look?.dispose()
     this.curtain.dispose()
     this.handProps.dispose()
+    for (const { hit } of this.hotspots.values()) {
+      hit.geometry.dispose()
+      ;(hit.material as THREE.Material).dispose()
+    }
+    this.hotspots.clear()
+    if (this.hoverHalo) {
+      this.hoverHalo.mesh.geometry.dispose()
+      this.hoverHalo.mat.dispose()
+      this.hoverHalo.texture.dispose()
+      this.hoverHalo = null
+    }
     this.cam.dispose()
     this.painted?.dispose()
     for (const m of this.statics) m.geometry.dispose()

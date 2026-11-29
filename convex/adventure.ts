@@ -12,6 +12,7 @@ import {
   createTurnArgs,
   encounterModeValidator,
   generatedByValidator,
+  hotspotValidator,
   insertTurn,
 } from "./lib/adventureTransitions"
 import { serverAction, serverMutation, serverQuery } from "./serverSecret"
@@ -238,6 +239,7 @@ export const createAdventureWithFirstTurn = serverMutation({
       characters: v.array(v.any()),
       order: v.number(),
       mode: v.optional(encounterModeValidator),
+      hotspots: v.optional(v.array(hotspotValidator)),
       adventurePatch: v.optional(v.any()),
       transition: v.optional(v.any()),
       generatedBy: v.optional(generatedByValidator),
@@ -455,6 +457,7 @@ export const commitWikiTurnAdvance = serverMutation({
     characters: v.array(v.any()),
     order: v.number(),
     mode: v.optional(encounterModeValidator),
+    hotspots: v.optional(v.array(hotspotValidator)),
     adventurePatch: v.optional(v.any()),
     transition: v.optional(v.any()),
     generatedBy: v.optional(generatedByValidator),
@@ -508,6 +511,7 @@ export const commitWikiTurnAdvance = serverMutation({
       characters: args.characters,
       order: args.order,
       ...(args.mode ? { mode: args.mode } : {}),
+      ...(args.hotspots?.length ? { hotspots: args.hotspots } : {}),
       isFinalEncounter: args.isFinalEncounter,
       adventurePatch: args.adventurePatch,
       transition: args.transition,

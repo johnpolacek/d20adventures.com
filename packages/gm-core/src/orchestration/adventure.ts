@@ -7,7 +7,7 @@ import { createLegendaryActionService } from "../services/legendary-action-servi
 import { createNarrativeGenerationService } from "../services/narrative-generation-service"
 import { createNpcTurnService } from "../services/npc-turn-service"
 import { primaryReadingOf, readingStartsCombat } from "../services/roll-requirement-service"
-import { closeSpotlightPcs, enterCombat, hadCombatBeat, harmedOther, inCombat, isOpenSpotlight, type SpotlightMode } from "../sheet/encounter-mode"
+import { closeSpotlightPcs, enterCombat, hadCombatBeat, harmedOther, inCombat, isOpenSpotlight, type ReplyTarget, type SpotlightMode } from "../sheet/encounter-mode"
 import { rollInitiative } from "../sheet/initiative"
 import type { LevelUpChoices } from "../sheet/level-up"
 import { inFight } from "../sheet/level-owed"
@@ -58,7 +58,19 @@ export function createAdventure(ports: GmPorts) {
   // `story` is the reply as the hero's beats, from writeReply. The player's own words go before it. It may be given
   // still in writing: the game master reads the player's own words for the roll, so the two calls run at once, about
   // 3 seconds sooner a reply. Only a reply with no words of the player's waits for the beats to read.
-  async function processTurnReply({ turnId, characterId, originalPlayerInput, story: writing }: { turnId: string; characterId: string; originalPlayerInput?: string; story: StoryBeat[] | Promise<StoryBeat[]> }) {
+  async function processTurnReply({
+    turnId,
+    characterId,
+    originalPlayerInput,
+    story: writing,
+    target,
+  }: {
+    turnId: string
+    characterId: string
+    originalPlayerInput?: string
+    story: StoryBeat[] | Promise<StoryBeat[]>
+    target?: ReplyTarget
+  }) {
     const userId = await ports.identity()
     if (!userId) {
       console.error("[processTurnReply] Unauthorized access attempt.")
@@ -68,7 +80,7 @@ export function createAdventure(ports: GmPorts) {
     const { turn, adventure } = await assertAdventureAccessByTurn(userId, turnId)
 
     const characterPerformingAction = assertPlayerCharacterControl(userId, turn, characterId)
-    const read = (narrativeAction: string) => readTurnReply({ turn, adventure, characterPerformingAction, narrativeAction, originalPlayerInput })
+    const read = (narrativeAction: string) => readTurnReply({ turn, adventure, characterPerformingAction, narrativeAction, originalPlayerInput, target })
     const [story, reading] = await Promise.all([writing, originalPlayerInput?.trim() ? read(originalPlayerInput) : Promise.resolve(writing).then((beats) => read(storyProse(beats)))])
     const reply: StoryBeat[] = [
       ...(originalPlayerInput ? [{ kind: "reply" as const, by: { step: "reply" as const, character: characterId }, character: characterId, text: originalPlayerInput }] : []),
@@ -147,13 +159,13 @@ export function createAdventure(ports: GmPorts) {
   }
 
   // A player's reply in their own words: written into the story as their hero's beats, then taken as the hero's turn.
-  async function processPlayerReply({ turnId, characterId, playerInput }: { turnId: string; characterId: string; playerInput: string }) {
+  async function processPlayerReply({ turnId, characterId, playerInput, target }: { turnId: string; characterId: string; playerInput: string; target?: ReplyTarget }) {
     const userId = await ports.identity()
     if (!userId) throw new Error("Unauthorized")
     const { turn } = await assertAdventureAccessByTurn(userId, turnId)
     const character = assertPlayerCharacterControl(userId, turn, characterId) as TurnCharacter
-    const story = writeReply({ character, playerInput, turn: { ...turn, characters: turn.characters as TurnCharacter[] } })
-    return processTurnReply({ turnId, characterId, originalPlayerInput: playerInput, story })
+    const story = writeReply({ character, playerInput, turn: { ...turn, characters: turn.characters as TurnCharacter[] }, target })
+    return processTurnReply({ turnId, characterId, originalPlayerInput: playerInput, story, target })
   }
 
   async function createAdventureWithFirstTurn(payload: {

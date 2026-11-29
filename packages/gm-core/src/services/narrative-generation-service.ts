@@ -1,4 +1,5 @@
 import type { GmPorts } from "../ports"
+import type { ReplyTarget } from "../sheet/encounter-mode"
 import { spotWords } from "../sheet/placement"
 import { spellWords } from "../sheet/spells"
 import type { StoryBeat } from "../story/beats"
@@ -11,8 +12,8 @@ export function createNarrativeGenerationService(ports: GmPorts) {
   const generateObject = ports.llm.generateObject.bind(ports.llm)
   // A player's reply for their hero, written into the story as the hero's beats: what they do, and what they say word
   // for word. Nothing is added that the player did not give.
-  async function writeReply(args: { character: TurnCharacter; playerInput: string; turn: { encounterId: string; story: StoryBeat[]; characters: TurnCharacter[] } }): Promise<StoryBeat[]> {
-    const { character, playerInput } = args
+  async function writeReply(args: { character: TurnCharacter; playerInput: string; turn: { encounterId: string; story: StoryBeat[]; characters: TurnCharacter[] }; target?: ReplyTarget }): Promise<StoryBeat[]> {
+    const { character, playerInput, target } = args
     const by = { step: "reply" as const, character: character.id }
     const scene = await sceneFor(ports, args.turn)
     const info = [
@@ -38,7 +39,11 @@ ${info}${where ? `\nWhere they are: ${where}. They are there unless the player's
 Recent story:
 ${context}
 
-The player's words for ${character.name}: """${playerInput.slice(0, 2000)}"""
+The player's words for ${character.name}: """${playerInput.slice(0, 2000)}"""${
+      target
+        ? `\nThe player clicked on stage: ${target.kind} "${target.id}" (${target.label}).${target.kind === "npc" ? ` Use "to": "${target.id}" when ${character.name} addresses or approaches them.` : ""}`
+        : ""
+    }
 
 Rules:
 - Third person, present tense. Every action is "who": "${character.id}", and every spoken word is a line by "${character.id}".

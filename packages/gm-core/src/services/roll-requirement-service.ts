@@ -11,7 +11,7 @@ import { checkFromMenu, checkMenu, checkMenuIds, checkName, combineModes, DIFFIC
 import { type ChoiceRule, choiceRules, classBonusCast, classCastingBar, classCheckBonus, classCheckModes, type Featured, seesRules, shapedCast, withAdvantageBarred } from "../sheet/class-rules"
 import { type ConditionEntry, conditionSpans } from "../sheet/condition-entry"
 import { CONDITION_RULES, cannotAttack, checkModesFrom, conditionWords, isHidden, type ModeSource } from "../sheet/conditions"
-import type { EncounterMode } from "../sheet/encounter-mode"
+import type { ActiveHotspot, EncounterMode, ReplyTarget } from "../sheet/encounter-mode"
 import { bonusActionsOf, bonusDisengages, bonusRuleFor, usable } from "../sheet/features"
 import { found, type Hider, hiddenFrom, searchRoll } from "../sheet/hiding"
 import { chargedFeet, escapeFrom, strengthAndProficiency } from "../sheet/hit-riders"
@@ -252,6 +252,10 @@ export function createRollRequirementService(ports: GmPorts) {
     floor?: EncounterFloor
     // Explicit encounter mode: in "combat" a fight is always on; in "exploration" moves are out-of-fight unless attacking.
     encounterMode?: EncounterMode
+    // Authored clickable features on this encounter's stage, handed to the GM so stage and rulings agree.
+    hotspots?: readonly ActiveHotspot[]
+    // Structured target clicked on the stage before sending, if any.
+    target?: ReplyTarget
   }
   /** The roll a move asks for, where only the roll is wanted: an action that takes none is read as no roll. */
   const getRollRequirementForAction = async (action: string, character: Character, options?: Options): Promise<ChosenRoll | null> => (await readAction(action, character, options)).roll
@@ -689,7 +693,11 @@ ${leapers.length ? `   - ${leapers.join(" and ")} ${leapers.length > 1 ? "telepo
 `
     : ""
 }If NO roll is required and no action of a fight is taken, "check" is "none".
-
+${
+  options?.hotspots?.length
+    ? `\nInteractive scene features: ${options.hotspots.map((h) => `${h.id} (${h.label}${h.note ? `: ${h.note}` : ""}${h.to ? `; exit to ${h.to}` : ""})`).join("; ")}.`
+    : ""
+}${options?.target ? `\nPlayer clicked on stage: ${options.target.kind} "${options.target.id}" (${options.target.label}).` : ""}
 Action: "${action}"
 `
 
@@ -822,7 +830,16 @@ Action: "${action}"
       if (outOfFight) also.fight = false
       // The move, made before the action: to the place or the one named, or away from one. With Dash the whole turn is
       // movement. An attack in melee may close with its target instead, which is settled where the attack is.
-      const ask: MoveAsk = { to: pick.moveTo?.trim() || undefined, away: pick.moveAway?.trim() || undefined, feet: pick.moveFeet, ...(pick.moveSpot ? { spot: pick.moveSpot } : {}) }
+      // When the player clicked a stage hotspot or NPC out of combat and the model left moveTo blank, walk there.
+      const clickedMove =
+        outOfFight &&
+        options?.target &&
+        !pick.moveTo?.trim() &&
+        !pick.moveAway?.trim() &&
+        (floor?.places.some((p) => p.id === options.target!.id) || others.some((o) => o.id === options.target!.id))
+          ? options.target.id
+          : undefined
+      const ask: MoveAsk = { to: pick.moveTo?.trim() || clickedMove || undefined, away: pick.moveAway?.trim() || undefined, feet: pick.moveFeet, ...(pick.moveSpot ? { spot: pick.moveSpot } : {}) }
       // Dash, as the action or with a Bonus Action that moves as one (Cunning Action).
       const usedRule = bonusRuleFor(character, used?.id)
       const dash = pick.check === "dash" || !!usedRule?.dash

@@ -351,8 +351,10 @@ export async function guestHero(adventure: Doc<"adventures">, userId: string, ch
 }
 export type GuestHero = Awaited<ReturnType<typeof guestHero>>
 
+export type HostedReplyTarget = { id: string; kind: "npc" | "prop" | "exit" | "place"; label: string }
+
 export type HostedAction =
-  | { turnId: string; kind: "reply"; characterId: string; text: string }
+  | { turnId: string; kind: "reply"; characterId: string; text: string; target?: HostedReplyTarget }
   // `second` is the other d20 of a roll with Advantage or Disadvantage.
   | { turnId: string; kind: "roll"; characterId: string; result: number; second?: number }
   | { turnId: string; kind: "skip"; characterId: string }
@@ -381,7 +383,17 @@ export async function queueAction(adventure: Doc<"adventures">, userId: string, 
   if (action.kind === "reply") {
     const text = typeof action.text === "string" ? action.text.trim() : ""
     if (!text || text.length > 4000) throw new HostError(400, "Write an action of up to 4000 characters.")
-    return convex.mutation(api.hosting.queueJob, { ...base, kind: "reply", characterId: action.characterId, text })
+    const rawTarget = action.target
+    const target =
+      rawTarget &&
+      typeof rawTarget.id === "string" &&
+      rawTarget.id.trim() &&
+      typeof rawTarget.label === "string" &&
+      rawTarget.label.trim() &&
+      (rawTarget.kind === "npc" || rawTarget.kind === "prop" || rawTarget.kind === "exit" || rawTarget.kind === "place")
+        ? { id: rawTarget.id.trim().slice(0, 100), kind: rawTarget.kind, label: rawTarget.label.trim().slice(0, 100) }
+        : undefined
+    return convex.mutation(api.hosting.queueJob, { ...base, kind: "reply", characterId: action.characterId, text, ...(target ? { target } : {}) })
   }
   const d20 = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 20
   if (!d20(action.result) || (action.second !== undefined && !d20(action.second))) throw new HostError(400, "A roll is a whole number from 1 to 20.")

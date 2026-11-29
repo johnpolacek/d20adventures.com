@@ -195,6 +195,13 @@ export const queueJob = mutation({
     userId: v.string(),
     characterId: v.optional(v.string()),
     text: v.optional(v.string()),
+    target: v.optional(
+      v.object({
+        id: v.string(),
+        kind: v.union(v.literal("npc"), v.literal("prop"), v.literal("exit"), v.literal("place")),
+        label: v.string(),
+      })
+    ),
     result: v.optional(v.number()),
     second: v.optional(v.number()),
     take: v.optional(v.boolean()),

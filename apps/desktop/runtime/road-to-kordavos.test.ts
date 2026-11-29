@@ -1,16 +1,23 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { test } from "node:test"
+import type { Llm } from "@d20/gm-core"
 import { placeCharacters, standingWords } from "@d20/gm-core/sheet/placement"
 import { buildLocalWikiTurnCharacters } from "@d20/gm-core/wiki-adventures/characters"
 import { STOCK_FIGURES } from "../src/figures"
 import { castIdFor, partyScene, portraitFor, sceneFor } from "./scenes-node"
 import { encounterFloor } from "./floor"
-import type { Packs } from "./game"
+import { game, type Packs, transitionsOf } from "./game"
+import { LocalStore } from "./store"
 
 const packs: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
 const pack = packs["the-road-to-kordavos"]
 const who = (id: string, name: string, race: string, archetype: string, gender: string) => ({ id, name, race, archetype, gender, type: "pc" })
+const unused = async (): Promise<never> => {
+  throw new Error("Unexpected model request")
+}
 
 test("every Road to Kordavos encounter has a 3D scene, created heroes take the travellers' places, and the GM gets the road's places", async () => {
   const heroes = [who("hero-aaaa1111", "Arin Vale", "Elf", "Ranger", "Female"), who("hero-bbbb2222", "Tobb Underbough", "Halfling", "Rogue", "Male")]
@@ -63,5 +70,130 @@ test("The Road takes Covert Cargo's heroes beside made ones, four to a party, an
     const characters = [...buildLocalWikiTurnCharacters({ artifacts: pack.artifacts, encounter, players: [] }), ...party]
     const { staging } = partyScene(sceneFor(encounter.id)!, characters)
     for (const hero of party) assert.ok(staging.cast.some((c) => c.id === hero.id), `${encounter.id}: ${hero.name} has no place`)
+  }
+})
+
+test("Road to Kordavos runs exploration Open Spotlight with clickable hotspots, structured targets, reactive NPCs, and combat snap-in", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "d20-road-explore-"))
+  const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+  try {
+    await game(store, packs, { generateText: unused, generateObject: unused })({ kind: "start", provider: "claude", adventure: "the-road-to-kordavos" })
+    const turn = store.current()
+    assert.equal(turn.encounterId, "well-met")
+    assert.equal(turn.mode, "exploration")
+    assert.deepEqual(
+      (turn.hotspots ?? []).map((h) => h.id),
+      ["shrine", "wagon", "milestone", "roadAhead"]
+    )
+
+    // Give Lyra the lowest initiative among the three human PCs; Open Spotlight still lets her claim the beat.
+    const lyraChar = turn.characters.find((c) => c.name === "Lyra Silvanus")!
+    const dmitriChar = turn.characters.find((c) => c.name === "Dmitri Volkov")!
+    for (const c of turn.characters) {
+      if (c.id === lyraChar.id) c.initiative = 2
+      else if (c.type === "pc") c.initiative = 20
+      else c.initiative = 5
+    }
+    store.save()
+
+    const npcTurns: string[] = []
+    const readPrompts: string[] = []
+    const writePrompts: string[] = []
+    const exploreLlm: Llm = {
+      generateText: unused,
+      generateObject: async ({ schema, prompt }) => {
+        const npcMatch = prompt.match(/THE CURRENT NPC IS:\s*\**([^(]+?)\**\s*\(/)
+        if (npcMatch) npcTurns.push(npcMatch[1].trim())
+        const shape = (schema as { shape?: Record<string, unknown> }).shape ?? {}
+        if ("nextEncounterId" in shape) return { object: schema.parse({ nextEncounterId: "well-met", beats: [], knowledge: [], adventurePatch: {} }) }
+        if ("actionType" in shape) return { object: schema.parse({ actionSummary: "Dmitri smiles warmly.", beats: [{ kind: "line", who: dmitriChar.id, to: lyraChar.id, text: "Walk with us, friend." }], actionType: "other" }) }
+        if ("met" in shape) return { object: schema.parse({ met: false }) }
+        if ("check" in shape) {
+          readPrompts.push(prompt)
+          return { object: schema.parse({ check: "none", fight: false }) }
+        }
+        if ("beats" in shape) {
+          writePrompts.push(prompt)
+          return { object: schema.parse({ beats: [{ kind: "line", who: lyraChar.id, to: dmitriChar.id, text: "Tell me about Kordavos, Dmitri." }] }) }
+        }
+        throw new Error("Unexpected model request")
+      },
+    }
+
+    // 1. Clicking Dmitri passes a structured NPC target: readAction & writeReply receive it, Open Spotlight closes other PCs, and ONLY Dmitri responds.
+    await game(store, packs, exploreLlm)({
+      kind: "reply",
+      turnId: turn._id,
+      characterId: lyraChar.id,
+      text: "Tell me about Kordavos, Dmitri.",
+      target: { id: dmitriChar.id, kind: "npc", label: "Dmitri Volkov" },
+    })
+    assert.ok(readPrompts[0]?.includes("Interactive scene features:"), "readAction should receive active hotspots")
+    assert.ok(readPrompts[0]?.includes(`Player clicked on stage: npc "${dmitriChar.id}" (Dmitri Volkov)`), "readAction should receive clicked NPC target")
+    assert.ok(writePrompts[0]?.includes(`"to": "${dmitriChar.id}"`), "writeReply should receive clicked NPC target id")
+    for (const pc of store.current().characters.filter((c) => c.type === "pc")) {
+      assert.equal(pc.isComplete, true, `${pc.name} should close out after Lyra claims the exploration beat`)
+    }
+    await game(store, packs, exploreLlm)({ kind: "continue", turnId: turn._id })
+    await game(store, packs, exploreLlm)({ kind: "continue", turnId: turn._id })
+    assert.deepEqual(npcTurns, ["Dmitri Volkov"])
+    assert.equal(store.current().order, 2)
+    assert.equal(store.current().mode, "exploration")
+
+    // 2. Clicking a prop hotspot ("shrine") passes the prop target and walks the hero toward it, then transitions cleanly to the-fortune-teller.
+    const turn2 = store.current()
+    const propReadPrompts: string[] = []
+    const propLlm: Llm = {
+      generateText: unused,
+      generateObject: async ({ schema, prompt }) => {
+        const shape = (schema as { shape?: Record<string, unknown> }).shape ?? {}
+        if ("nextEncounterId" in shape) return { object: schema.parse({ nextEncounterId: "the-fortune-teller", beats: [{ kind: "narration", text: "You continue down the Marquis Road." }], knowledge: [], adventurePatch: {} }) }
+        if ("actionType" in shape) return { object: schema.parse({ actionSummary: "Mira nods.", beats: [{ kind: "line", who: "npcs-1749870721240", text: "May Valkara guard your steps." }], actionType: "other" }) }
+        if ("met" in shape) return { object: schema.parse({ met: false }) }
+        if ("check" in shape) {
+          propReadPrompts.push(prompt)
+          return { object: schema.parse({ check: "none", fight: false }) }
+        }
+        if ("beats" in shape) return { object: schema.parse({ beats: [{ kind: "action", who: lyraChar.id, text: "Lyra inspects the mossy wayside shrine." }] }) }
+        throw new Error("Unexpected model request")
+      },
+    }
+    await game(store, packs, propLlm)({
+      kind: "reply",
+      turnId: turn2._id,
+      characterId: lyraChar.id,
+      text: "Inspect the wayside shrine and its spring",
+      target: { id: "shrine", kind: "prop", label: "Wayside Shrine" },
+    })
+    assert.ok(propReadPrompts[0]?.includes('Player clicked on stage: prop "shrine" (Wayside Shrine)'), "readAction should receive clicked prop target")
+    await game(store, packs, propLlm)({ kind: "continue", turnId: turn2._id })
+    await game(store, packs, propLlm)({ kind: "continue", turnId: turn2._id })
+    assert.equal(store.current().encounterId, "the-fortune-teller")
+    assert.equal(store.current().mode, "exploration")
+    assert.deepEqual(
+      (store.current().hotspots ?? []).map((h) => h.id),
+      ["table", "giant", "roadAhead"]
+    )
+
+    // 3. Attacking in an exploration scene snaps into combat and preserves the other PCs' Round 1 turns.
+    const turn3 = store.current()
+    const borinaChar = turn3.characters.find((c) => c.name === "Borina Runetongue")!
+    const attackLlm: Llm = {
+      generateText: unused,
+      generateObject: async ({ schema }) => {
+        const shape = (schema as { shape?: Record<string, unknown> }).shape ?? {}
+        if ("check" in shape) return { object: schema.parse({ check: "cast", spell: "ray-of-frost", targets: [borinaChar.id], fight: true }) }
+        if ("beats" in shape) return { object: schema.parse({ beats: [{ kind: "action", who: lyraChar.id, target: borinaChar.id, text: "Lyra looses a ray of frost at Borina." }] }) }
+        throw new Error("Unexpected model request")
+      },
+    }
+    await game(store, packs, attackLlm)({ kind: "reply", turnId: turn3._id, characterId: lyraChar.id, text: "I cast Ray of Frost at Borina!" })
+    assert.equal(store.current().mode, "combat")
+    const otherPcs = store.current().characters.filter((c) => c.type === "pc" && c.id !== lyraChar.id)
+    assert.equal(otherPcs.length, 2)
+    for (const pc of otherPcs) assert.equal(pc.isComplete, false, `${pc.name} keeps Round 1 combat turn`)
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
   }
 })

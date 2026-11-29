@@ -131,7 +131,7 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
           <Pill>Leave</Pill>
         </a>
       }
-      onReply={(turnId, characterId, text) => act({ turnId: turnId as Id<"turns">, kind: "reply", characterId, text })}
+      onReply={(turnId, characterId, text, target) => act({ turnId: turnId as Id<"turns">, kind: "reply", characterId, text, ...(target ? { target } : {}) })}
       onSkip={(turnId, characterId) => act({ turnId: turnId as Id<"turns">, kind: "skip", characterId })}
       onSuggest={suggest}
       onRoll={(turnId, characterId, result, second) => act({ turnId: turnId as Id<"turns">, kind: "roll", characterId, result, second })}

@@ -9,6 +9,26 @@ settingId: "realm-of-myr"
 adventureId: "the-road-to-kordavos"
 landmark: "kordavos/marquis-road"
 roundBudget: 2
+hotspots:
+  - id: "table"
+    kind: "prop"
+    label: "Fortune Table"
+    prompt: "Step up to Borina's table and look at her crystal ball and tarot cards"
+    note: "A small carpeted table laid with a swirling crystal ball and a deck of tarot cards. Readings cost one silver piece."
+    radius: 1.5
+  - id: "giant"
+    kind: "place"
+    label: "Great Tree"
+    prompt: "Step into the shade of the great roadside tree"
+    note: "An ancient roadside tree overarching Borina's table and the busy festival traffic."
+    radius: 2.2
+    height: 3.0
+  - id: "roadAhead"
+    kind: "exit"
+    label: "On to the South Gate"
+    prompt: "Walk on down the Marquis Road toward the gates of Kordavos"
+    to: "the-gates-ahead"
+    radius: 2.4
 npcs:
   - id: "npcs-1749870598631"
     side: "none"

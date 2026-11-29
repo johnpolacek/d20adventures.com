@@ -1,4 +1,5 @@
 import type { z } from "zod"
+import type { EncounterMode } from "../sheet/encounter-mode"
 import type { Loot } from "../sheet/loot"
 import type { Side } from "../sheet/sides"
 import type { npcSchema, pcTemplateSchema } from "../types/character"
@@ -122,6 +123,28 @@ export type RuntimeManifest = {
   validation: Pick<ValidationReport, "mode" | "status"> & ValidationReport["summary"]
 }
 
+export type RuntimeHotspotKind = "prop" | "exit" | "place"
+
+export type RuntimeHotspot = {
+  // Matches a mark/place id on the encounter's 3D set (or a custom id when `at` is given).
+  id: string
+  kind: RuntimeHotspotKind
+  label: string
+  // Editable starter text placed in the reply box when clicked.
+  prompt: string
+  // Short description handed to the GM so narration agrees with what is clickable on stage.
+  note?: string
+  // For exits: the destination encounter id, shown only when a transition to it is allowed.
+  to?: string
+  // Optional world-space [x, z] in metres when not anchored to a set mark of the same id.
+  at?: [number, number]
+  // Optional hit radius and height in metres for 3D raycasting / label height.
+  radius?: number
+  height?: number
+  // Hidden clues stay unclickable and unrevealed until discovered.
+  hidden?: true
+}
+
 export type RuntimeEncounter = {
   id: string
   type: "encounter"
@@ -143,6 +166,10 @@ export type RuntimeEncounter = {
   summary?: string
   typedLinks: RuntimeLink[]
   transitions: RuntimeTransition[]
+  // Explicit starting mode for this encounter ("exploration" or "combat"). When omitted, inferred from active foes.
+  mode?: EncounterMode
+  // Authored clickable hotspots (props, places, exits) on the encounter's stage.
+  hotspots?: RuntimeHotspot[]
   // Rounds the scene should take before the round-end GM is pressed toward a way out. See wiki-adventures/runtime-context.ts.
   roundBudget?: number
   // A rest the party takes as the encounter opens, the first time they come to it.

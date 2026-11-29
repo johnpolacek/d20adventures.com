@@ -5,7 +5,7 @@
 // calls for and how it came out while the GM answers it, the GM writing (with a changing line of what it is up to), and
 // the end of the encounter.
 
-import { ArrowUp } from "lucide-react"
+import { ArrowUp, ArrowUpRight, Compass, Eye, MessageSquare, X } from "lucide-react"
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react"
 import { Button } from "../button"
 import { gsap, prefersReducedMotion } from "../motion"
@@ -53,6 +53,12 @@ export interface CardRoll {
 export interface CardSuggestion {
   label: string
   text: string
+}
+// A stage object, exit, place, or NPC clicked to pre-fill the reply box, kept as a removable chip so the GM gets its id.
+export interface CardTarget {
+  id: string
+  kind: "npc" | "prop" | "exit" | "place"
+  label: string
 }
 // `suggestions` are chips over the reply box that fill it in, blank while they are being written. `suggestion` is
 // the demo's one scripted reply, behind its Suggest button.
@@ -458,6 +464,8 @@ export function PromptCard({
   onTop,
   draft: draftProp,
   onDraft,
+  target,
+  onClearTarget,
   forcedRoll,
   rollPace,
   demo = false,
@@ -483,6 +491,9 @@ export function PromptCard({
   // The reply can be held by the caller (so it survives the card closing while the turn is replayed).
   draft?: string
   onDraft?: (text: string) => void
+  // A stage hotspot or NPC attached by clicking the stage, shown as a removable chip beside the reply box.
+  target?: CardTarget | null
+  onClearTarget?: () => void
   // The player's d20s, fixed: a roll already made and kept, shown again, or a Stageview check's.
   forcedRoll?: number[]
   // How fast the roll on the card plays. In full without it.
@@ -633,12 +644,46 @@ export function PromptCard({
                   ))}
             </div>
           )}
+          {target && (
+            <div className={cn("flex items-center justify-start", compact ? "mb-1" : "mb-2")}>
+              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-accent/45 bg-accent/12 py-0.5 pr-1.5 pl-2.5 font-sans text-2xs tracking-wide text-accent shadow-[0_2px_10px_#0006]">
+                {target.kind === "exit" ? (
+                  <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                ) : target.kind === "npc" ? (
+                  <MessageSquare className="h-3 w-3 shrink-0" aria-hidden="true" />
+                ) : target.kind === "place" ? (
+                  <Compass className="h-3 w-3 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-3 w-3 shrink-0" aria-hidden="true" />
+                )}
+                <span className="truncate">{target.label}</span>
+                {onClearTarget && (
+                  <Button
+                    variant="plain"
+                    type="button"
+                    aria-label={`Remove target ${target.label}`}
+                    onClick={() => {
+                      onClearTarget()
+                      box.current?.focus()
+                    }}
+                    className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-accent/75 transition-colors hover:bg-accent/20 hover:text-accent"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </Button>
+                )}
+              </span>
+            </div>
+          )}
           <div className="relative flex items-end gap-2 rounded-[22px] border border-foreground/15 bg-black/55 p-1.5 pl-4 transition-[border-color,box-shadow] focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/35">
             <Textarea
               plain
               ref={box}
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value
+                setDraft(next)
+                if (!next.trim() && target) onClearTarget?.()
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault()

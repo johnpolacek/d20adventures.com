@@ -9,6 +9,30 @@ settingId: "realm-of-myr"
 adventureId: "the-road-to-kordavos"
 landmark: "kordavos/marquis-road"
 roundBudget: 3
+hotspots:
+  - id: "shrine"
+    kind: "prop"
+    label: "Wayside Shrine"
+    prompt: "Inspect the wayside shrine and its spring"
+    note: "A mossy Valkaran wayside shrine with a clear spring where travellers rest and leave small offerings."
+  - id: "wagon"
+    kind: "prop"
+    label: "Wolf-Crested Wagon"
+    prompt: "Examine the black wolf crest on Dmitri's wagon"
+    note: "Dmitri Volkov's covered caravan wagon, painted with a black wolf's head and stacked with spice chests and bolts of cloth."
+    radius: 2.2
+    height: 2.4
+  - id: "milestone"
+    kind: "prop"
+    label: "Milestone"
+    prompt: "Read the road milestone"
+    note: "A weathered stone beside the Marquis Road marking the last day's walk to Kordavos."
+  - id: "roadAhead"
+    kind: "exit"
+    label: "Road to Kordavos"
+    prompt: "Continue down the Marquis Road toward Kordavos"
+    to: "the-fortune-teller"
+    radius: 2.4
 npcs:
   - id: "npcs-1749870310278"
     side: "none"

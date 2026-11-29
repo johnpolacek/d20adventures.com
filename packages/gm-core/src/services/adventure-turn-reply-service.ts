@@ -3,7 +3,7 @@ import { takeAction } from "../sheet/actions"
 import type { DeathRules } from "../sheet/death"
 import { choiceRule, type Featured } from "../sheet/class-rules"
 import type { ConditionEntry } from "../sheet/condition-entry"
-import { type EncounterMode, modeOf, type ModeCharacter } from "../sheet/encounter-mode"
+import { type ActiveHotspot, activeHotspots, type EncounterMode, type ModeCharacter, modeOf, type ReplyTarget } from "../sheet/encounter-mode"
 import { bonusDisengages } from "../sheet/features"
 import { heard } from "../sheet/hiding"
 import { ordered } from "../sheet/reactions"
@@ -26,7 +26,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
   const { readAction } = createRollRequirementService(ports)
   const isLocalWikiAdventure = ports.content.isWikiAdventure.bind(ports.content)
   const loadWikiAdventureRuntime = ports.content.loadWikiRuntime.bind(ports.content)
-  async function resolveEncounterContent(settingId: string, planId: string, encounterId: string, names: StoryNames): Promise<{ encounterIntro: string; encounterInstructions: string }> {
+  async function resolveEncounterContent(settingId: string, planId: string, encounterId: string, names: StoryNames): Promise<{ encounterIntro: string; encounterInstructions: string; hotspots?: ActiveHotspot[] }> {
     if (isLocalWikiAdventure(settingId, planId)) {
       const { artifacts } = await loadWikiAdventureRuntime(settingId, planId)
       const encounter = artifacts.encounters[encounterId]
@@ -34,9 +34,11 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
         console.error("[processTurnReply] Wiki encounter not found for encounterId:", encounterId)
         throw new Error("Encounter not found")
       }
+      const hotspots = activeHotspots(encounter.hotspots, encounter.transitions)
       return {
         encounterIntro: authoredText(encounter.sections.intro ?? encounter.sections.body ?? "", names),
         encounterInstructions: encounter.sections.gmNotes ?? "",
+        ...(hotspots.length ? { hotspots } : {}),
       }
     }
 
@@ -91,8 +93,9 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     }
     narrativeAction: string
     originalPlayerInput?: string
+    target?: ReplyTarget
   }): Promise<TurnReading> {
-    const { encounterIntro, encounterInstructions } = await resolveEncounterContent(args.adventure.settingId, args.adventure.planId, args.turn.encounterId, storyNames(args.turn.characters ?? []))
+    const { encounterIntro, encounterInstructions, hotspots } = await resolveEncounterContent(args.adventure.settingId, args.adventure.planId, args.turn.encounterId, storyNames(args.turn.characters ?? []))
 
     const allTurns = await ports.store.getTurns({ adventureId: args.turn.adventureId })
     const currentTurnOrder = args.turn.order || 1
@@ -122,6 +125,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       present: args.turn.characters,
       floor: await ports.content.floor?.(args.turn.encounterId),
       encounterMode,
+      ...(hotspots?.length ? { hotspots } : {}),
+      ...(args.target ? { target: args.target } : {}),
     })
   }
 

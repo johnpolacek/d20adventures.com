@@ -1,4 +1,4 @@
-import type { EncounterMode, SpotlightMode } from "../sheet/encounter-mode"
+import type { ActiveHotspot, EncounterMode, SpotlightMode } from "../sheet/encounter-mode"
 import type { PendingReaction } from "../sheet/reactions"
 import type { StoryBeat } from "../story/beats"
 import type { RollRequirement } from "../validations/roll-requirement-schema"
@@ -57,6 +57,7 @@ export interface Turn {
   characters: TurnCharacter[]
   adventureId: string
   mode?: EncounterMode
+  hotspots?: ActiveHotspot[]
   isFinalEncounter?: boolean
   // A reaction offered to a player's hero in the middle of an NPC's turn, while the round waits for the answer. The
   // screens show it without what the engine keeps to play the turn again.

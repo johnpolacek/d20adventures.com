@@ -58,7 +58,18 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
     adventureId: id,
     turnId: id,
     action: z.discriminatedUnion("kind", [
-      z.object({ kind: z.literal("reply"), characterId: id, text: z.string().trim().min(1).max(4000) }),
+      z.object({
+        kind: z.literal("reply"),
+        characterId: id,
+        text: z.string().trim().min(1).max(4000),
+        target: z
+          .object({
+            id: z.string().min(1).max(100),
+            kind: z.enum(["npc", "prop", "exit", "place"]),
+            label: z.string().min(1).max(100),
+          })
+          .optional(),
+      }),
       // `second` is the other d20 of a roll with Advantage or Disadvantage.
       z.object({ kind: z.literal("roll"), characterId: id, result: z.number().int().min(1).max(20), second: z.number().int().min(1).max(20).optional() }),
       z.object({ kind: z.literal("skip"), characterId: id }),

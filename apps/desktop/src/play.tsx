@@ -406,9 +406,9 @@ export function DesktopGame() {
           <Pill onClick={goHome}>Home</Pill>
         </>
       }
-      onReply={async (turnId, characterId, text) => {
-        if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "reply", characterId, text } }))
-        const res = await invoke({ kind: "reply", turnId, characterId, text })
+      onReply={async (turnId, characterId, text, target) => {
+        if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "reply", characterId, text, ...(target ? { target } : {}) } }))
+        const res = await invoke({ kind: "reply", turnId, characterId, text, ...(target ? { target } : {}) })
         return Boolean(res && !res.error)
       }}
       onSkip={async (turnId, characterId) => {

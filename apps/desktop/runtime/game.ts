@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { type Content, createGmCore, type Llm } from "@d20/gm-core"
 import { type CityMap, withCityContext } from "@d20/gm-core/citymap"
 import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
-import { canActInTurn, closeSpotlightPcs, isOpenSpotlight, modeOf, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import { activeHotspots, canActInTurn, closeSpotlightPcs, isOpenSpotlight, modeOf, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { levelUpChoicesSchema } from "@d20/gm-core/sheet/milestone"
 import { placeCharacters } from "@d20/gm-core/sheet/placement"
 import { standingOrdersSchema } from "@d20/gm-core/sheet/turn-effect"
@@ -86,6 +86,13 @@ export const commandSchema = z.discriminatedUnion("kind", [
     turnId: z.string(),
     characterId: z.string(),
     text: z.string().trim().min(1).max(4000),
+    target: z
+      .object({
+        id: z.string().min(1).max(100),
+        kind: z.enum(["npc", "prop", "exit", "place"]),
+        label: z.string().min(1).max(100),
+      })
+      .optional(),
   }),
   // Swaps an archived adventure in as the current save.
   z.object({ kind: z.literal("resume"), archiveId: z.number().int().positive() }),
@@ -289,7 +296,8 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
             adventureId: id,
             encounterId: encounter.id,
             title: encounter.title,
-            mode: modeOf({ characters }),
+            mode: encounter.mode ?? modeOf({ characters }),
+            ...((hotspots => (hotspots.length ? { hotspots } : {}))(activeHotspots(encounter.hotspots, encounter.transitions))),
             ...introTurn(withArrivals(encounter.sections.intro ?? "", party.arrivals), { cast: characters, places: scenePlaces(encounter.id) }),
             characters,
             order: 1,
@@ -349,8 +357,8 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
       const slot = slotOf(actor)
       if (command.kind === "reply") {
         if (slot.phase !== "pending" || actor.hasReplied) throw new Error("This reply is already saved. Resolve the pending roll.")
-        const beats = core.writeReply({ character: actor, playerInput: command.text, turn })
-        await core.processTurnReply({ turnId: turn._id, characterId: actor.id, originalPlayerInput: command.text, story: beats })
+        const beats = core.writeReply({ character: actor, playerInput: command.text, turn, target: command.target })
+        await core.processTurnReply({ turnId: turn._id, characterId: actor.id, originalPlayerInput: command.text, story: beats, target: command.target })
       } else if (command.kind === "skip") {
         if (slot.phase !== "pending" || actor.hasReplied) throw new Error("This reply is already saved. Resolve the pending roll.")
         delete actor.rollRequired

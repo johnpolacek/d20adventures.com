@@ -12,6 +12,34 @@ import { applySlotEvent, slotOf, type TurnSlotFlags } from "./turn-slot"
 
 export type EncounterMode = "exploration" | "combat"
 export type SpotlightMode = "open" | "order"
+export type ReplyTargetKind = "npc" | "prop" | "exit" | "place"
+export type ReplyTarget = { id: string; kind: ReplyTargetKind; label: string }
+
+export type ActiveHotspot = {
+  id: string
+  kind: "prop" | "exit" | "place"
+  label: string
+  prompt: string
+  note?: string
+  to?: string
+  at?: [number, number]
+  radius?: number
+  height?: number
+}
+
+/** Filters an encounter's authored hotspots to those currently clickable: omits hidden clues and disallowed exits. */
+export function activeHotspots(
+  hotspots: readonly (ActiveHotspot & { hidden?: true })[] | undefined,
+  allowedTransitions?: readonly { toEncounterId: string }[]
+): ActiveHotspot[] {
+  if (!hotspots?.length) return []
+  const exits = allowedTransitions ? new Set(allowedTransitions.map((t) => t.toEncounterId)) : null
+  return hotspots.flatMap(({ hidden, ...spot }) => {
+    if (hidden) return []
+    if (spot.kind === "exit" && spot.to && exits && !exits.has(spot.to)) return []
+    return [spot]
+  })
+}
 
 export type ModeCharacter = Sided &
   TurnSlotFlags & {

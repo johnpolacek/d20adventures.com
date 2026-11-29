@@ -1,5 +1,5 @@
 import type { z } from "zod"
-import type { EncounterMode, SpotlightMode } from "./sheet/encounter-mode"
+import type { ActiveHotspot, EncounterMode, SpotlightMode } from "./sheet/encounter-mode"
 import type { EncounterFloor } from "./sheet/placement"
 import type { PendingReaction } from "./sheet/reactions"
 import type { Sheet } from "./sheet/sheet"
@@ -38,6 +38,7 @@ export type TurnRecord = {
   characters: TurnCharacter[]
   order: number
   mode?: EncounterMode
+  hotspots?: ActiveHotspot[]
   isFinalEncounter?: boolean
   // A reaction offered to a player's hero in the middle of an NPC's turn, while the round waits for the answer.
   reaction?: PendingReaction
@@ -67,6 +68,7 @@ export type NewTurn = {
   characters: TurnCharacter[]
   order: number
   mode?: EncounterMode
+  hotspots?: ActiveHotspot[]
   isFinalEncounter?: boolean
 }
 

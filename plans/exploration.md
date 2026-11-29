@@ -35,13 +35,13 @@ Owner decision, 2026-11-28: no real-time free roam. Play stays scene by scene, a
 6. **Exits.** A named door or path shows where it leads when the encounter binds it to a currently allowed transition. Clicking it fills in the move with its target chip; the encounter's transition check still decides whether it is taken. Story-only transitions (no physical door) stay unaffected.
 7. **Free look between beats.** Orbit works today. Check it feels good while the game waits on the player, and that the director picks up cleanly after.
 
-## Order (Pilot: Covert Cargo)
+## Order (Pilot: The Road to Kordavos → Welcome to Kordavos)
 
-Skip Midnight Summons—it does not need this. Pilot everything on **Covert Cargo** (`the-shipment` → `battle-on-the-boat` on `mordava-river-pier`, which has multi-character exploration, an abrupt transition into combat, reusable set geometry, and rich props).
+Skip Midnight Summons, and keep Covert Cargo's tense opening turn-based (`mode: "combat"`). Introduce exploration pacing and the clickable stage in **The Road to Kordavos** (`well-met` + `the-fortune-teller` on `marquis-road` / `marquis-road-fortune`), where players meet friendly travellers with zero combat pressure and learn clicking NPCs, props, and exits right before reaching the city. Then roll out to **Welcome to Kordavos** (`dragonbone-inn` + `kordavos-harvest-square`) to stress-test interior doors and reused sets.
 
-1. **Phase 1 — Exploration pacing & Open Spotlight:** Add explicit `exploration` / `combat` mode, reactive-by-default NPCs out of combat, opening-beat compatibility for existing GM notes, and Open Spotlight with beat-version locking in `packages/gm-core`, desktop runtime, and UI. Verify on Covert Cargo (`the-shipment` into `battle-on-the-boat`).
-2. **Phase 2 — Clickable stage on `mordava-river-pier`:** Give `SetPlan` doors IDs/labels, add encounter hotspot/exit bindings with `hidden` support, add raycast hover/click + subtle warm highlight + `Alt`/HUD reveal in `packages/stage`, add the removable target chip in `@d20/ui`, and wire target IDs into `gm-core`.
-3. **Phase 3 — Free-look polish & 2D floorplan parity:** Verify orbit/director handoff between beats, and wire the same target IDs and click handler into `components/floorplan` on the site before rolling out to other adventures.
+1. **Phase 1 — Exploration pacing & Open Spotlight (done):** Explicit `exploration` / `combat` mode, reactive-by-default NPCs out of combat, Open Spotlight with beat-version locking in `packages/gm-core`, Convex, desktop runtime, and `StagePlay`.
+2. **Phase 2 — Clickable stage & target chip on `the-road-to-kordavos`:** Add encounter `hotspots` (with `kind`, `label`, `prompt`, `note`, `to`, `hidden`) and optional encounter `mode`, add 3D hotspot raycast picking + warm hover highlight + `Alt`/HUD reveal labels in `packages/stage` and `@d20/ui`, add the removable target chip in `PromptCard`, and wire structured target IDs into `gm-core` so clicked targets walk the hero and route to the right NPC/prop/exit.
+3. **Phase 3 — City rollout, free-look polish & 2D floorplan parity:** Author hotspots and named doors on `dragonbone-inn` and `kordavos-harvest-square` in Welcome to Kordavos, verify orbit/director handoff between beats, and share target IDs with `components/floorplan` on the site.
 
 ## Checking It
 

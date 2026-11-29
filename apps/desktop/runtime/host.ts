@@ -2,7 +2,7 @@ import { type AdventureRecord, type Content, createGmCore, type Llm, type Store 
 import { type Arrival, draftHeroConcept, type HeroConcept, writeArrival } from "@d20/gm-core/character/hero-draft"
 import { withCityContext } from "@d20/gm-core/citymap"
 import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
-import { canActInTurn, closeSpotlightPcs, type EncounterMode, isOpenSpotlight, spotlightActor, type SpotlightMode } from "@d20/gm-core/sheet/encounter-mode"
+import { canActInTurn, closeSpotlightPcs, type EncounterMode, isOpenSpotlight, type ReplyTarget, spotlightActor, type SpotlightMode } from "@d20/gm-core/sheet/encounter-mode"
 import { characterScript } from "@d20/gm-core/story/turn"
 import { canAnswerReaction, isReactionWaiting, reactionGuardMessage, reactionPhaseOf } from "@d20/gm-core/sheet/reaction-state"
 import { applySlotEvent, slotOf } from "@d20/gm-core/sheet/turn-slot"
@@ -31,6 +31,8 @@ export type HostJob = {
   characterId?: string
   // A reply's text, or the hook a created hero's player chose for an arrival job.
   text?: string
+  // Structured stage hotspot or NPC clicked before sending a reply.
+  target?: ReplyTarget
   result?: number
   // The other d20 of a roll with Advantage or Disadvantage.
   second?: number
@@ -178,8 +180,8 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
   if (job.kind === "reply") {
     const text = job.text?.trim()
     if (!text) throw new Error("The action is empty.")
-    const beats = core.writeReply({ character: acting, playerInput: text, turn })
-    await core.processTurnReply({ turnId: turn._id, characterId: acting.id, originalPlayerInput: text, story: beats })
+    const beats = core.writeReply({ character: acting, playerInput: text, turn, target: job.target })
+    await core.processTurnReply({ turnId: turn._id, characterId: acting.id, originalPlayerInput: text, story: beats, target: job.target })
     return
   }
   if (slot.phase !== "awaiting_roll") throw new Error("There is no pending roll.")

@@ -70,6 +70,23 @@ const commonFrontmatterSchema = z.object({
     )
     .optional(),
   assets: z.array(z.string()).optional(),
+  mode: z.enum(["exploration", "combat"]).optional(),
+  hotspots: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        kind: z.enum(["prop", "exit", "place"]).default("prop"),
+        label: z.string().min(1).max(80),
+        prompt: z.string().min(1).max(200),
+        note: z.string().max(400).optional(),
+        to: z.string().min(1).optional(),
+        at: z.tuple([z.number(), z.number()]).optional(),
+        radius: z.number().positive().max(20).optional(),
+        height: z.number().positive().max(20).optional(),
+        hidden: z.boolean().optional(),
+      })
+    )
+    .optional(),
   roundBudget: z.number().int().positive().optional(),
   // The party takes this rest as the encounter opens: the night before the ball, an hour at the inn.
   rest: z.enum(["short", "long"]).optional(),
@@ -200,6 +217,15 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       summary: frontmatter.summary ?? file.sections.summary,
       typedLinks: file.typedLinks,
       transitions: extractedTransitions,
+      ...(frontmatter.mode ? { mode: frontmatter.mode } : {}),
+      ...(frontmatter.hotspots?.length
+        ? {
+            hotspots: frontmatter.hotspots.map(({ hidden, ...rest }) => ({
+              ...rest,
+              ...(hidden ? { hidden: true as const } : {}),
+            })),
+          }
+        : {}),
       roundBudget: frontmatter.roundBudget,
       rest: frontmatter.rest,
       ...(frontmatter.revive ? { revive: true as const } : {}),
