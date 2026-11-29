@@ -58,6 +58,8 @@ const commonFrontmatterSchema = z.object({
           silent: z.boolean().optional(),
           // True when this NPC takes a turn only once a hero speaks to it, acts on it or goes to it (services/npc-turn-service.ts).
           waits: z.boolean().optional(),
+          // True when this NPC acts on its own during exploration even when unaddressed (e.g. a sentry or ticking clock).
+          proactive: z.boolean().optional(),
           // Explicit hard limits for this NPC in this encounter, passed directly to prompts.
           limits: z.array(z.string().min(1)).optional(),
           initialInitiative: z.number().optional(),
@@ -185,11 +187,12 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       landmarkId: frontmatter.landmark,
       npcRefs: (frontmatter.npcs ?? []).map((npc) => {
         if (typeof npc === "string") return { id: npc }
-        const { silent, waits, limits, ...rest } = npc
+        const { silent, waits, proactive, limits, ...rest } = npc
         return {
           ...rest,
           ...(silent ? { silent: true as const } : {}),
           ...(waits ? { waits: true as const } : {}),
+          ...(proactive ? { proactive: true as const } : {}),
           ...(limits?.length ? { limits } : {}),
         }
       }),

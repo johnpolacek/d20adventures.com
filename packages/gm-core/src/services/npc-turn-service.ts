@@ -1,7 +1,9 @@
 import type { GmPorts } from "../ports"
 import { conditionWords } from "../sheet/conditions"
 import { afterHarm } from "../sheet/death"
+import { enterCombat, hadCombatBeat, harmedOther, inCombat, isOpenSpotlight, npcShouldAct, waitingOnHuman } from "../sheet/encounter-mode"
 import { hiddenFrom, searchRoll } from "../sheet/hiding"
+import { rollInitiative } from "../sheet/initiative"
 import { legendaryActionsOf, withLegendaryActionsRegained } from "../sheet/legendary-actions"
 import { moveBudget, takeMove } from "../sheet/moves"
 import { standingWords } from "../sheet/placement"
@@ -16,6 +18,7 @@ import { type StoryNames, storyNames, storyText } from "../story/render"
 import { sceneFor } from "../story/turn"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
+import { rollD20 } from "../utils/game-utils"
 import { hasFled, isAiControlledPc, isDead, isDown, isDying, playsForMaster, takesTurn } from "../utils/turn-actors"
 import { gmNotesWithRules, type SafetyRules } from "../wiki-adventures/player-safety"
 import { createAiPcTurnService } from "./ai-pc-turn-service"
@@ -359,6 +362,12 @@ export function createNpcTurnService(ports: GmPorts) {
     const adventure = await ports.store.getAdventure({ adventureId: turn.adventureId })
     if (!adventure) throw new Error(`Adventure not found for ID: ${turn.adventureId.toString()}`)
 
+    // In exploration Open Spotlight, human heroes always get the floor before reactive NPCs act.
+    if (isOpenSpotlight(turn, adventure.spotlight) && waitingOnHuman(turn, adventure.spotlight)) {
+      console.log("[LLM DM] Exploration Open Spotlight waits on a human hero before NPCs act")
+      return
+    }
+
     console.log(
       "[LLM DM] Loaded adventure",
       JSON.stringify(
@@ -542,8 +551,24 @@ export function createNpcTurnService(ports: GmPorts) {
       // Since the NPC's last turn: the rest of the scene's last round, then this one.
       const prev = allTurns.find((t) => t.order === (turn!.order ?? 0) - 1 && t.encounterId === turn!.encounterId)
       const since = prev ? prev.story.slice(prev.story.map((b) => b.by.step === "npc" && b.by.character === npc.id).lastIndexOf(true) + 1) : []
-      if (!resume && waitsUnaddressed(npc, [...since, ...turn.story])) {
-        console.log("[LLM DM] NPC waits to be addressed, skipping:", npc.name)
+      const actingIds = new Set(
+        turn.story
+          .filter((b) => (b.by.step === "reply" || b.by.step === "roll") && b.by.character)
+          .map((b) => b.by.character as string)
+      )
+      const hiddenFromNpc = hiddenFrom(npc, characters)
+      const actingHiddenFromNpc = actingIds.size > 0 && [...actingIds].every((id) => hiddenFromNpc.some((h) => h.id === id))
+      if (
+        !resume &&
+        !npcShouldAct({
+          npc,
+          turn,
+          storySince: [...since, ...turn.story],
+          hadTurn: (id) => npcHadTurn(allTurns, turn!, id),
+          actingHiddenFromNpc,
+        })
+      ) {
+        console.log("[LLM DM] NPC reactive/unaddressed, skipping:", npc.name)
         await ports.store.updateTurn({
           turnId: turn._id,
           patch: { characters: characters.map((c) => (c.id === npc.id ? applySlotEvent(c, { type: "complete" }) : c)), updatedAt: Date.now() },
@@ -635,13 +660,18 @@ export function createNpcTurnService(ports: GmPorts) {
         beatsToAppend: [...result.beatsToAppend, ...legendary.beats],
         updatedCharacters: legendary.characters,
       })
+      const startedCombat =
+        !inCombat(turn) && (hadCombatBeat(result.beatsToAppend) || harmedOther(characters, legendary.characters, npc.id))
+          ? enterCombat(turnPatch.characters, (c) => rollInitiative(c, rollD20(), c.type === "pc" ? rollD20() : undefined))
+          : undefined
+      const patched = startedCombat ? { ...turnPatch, mode: startedCombat.mode, characters: startedCombat.characters } : turnPatch
 
       console.log(
         `[NPC:${npcRequestId}] Updating turn in database`,
         JSON.stringify(
           {
             turnId: turn._id.toString(),
-            beats: turnPatch.story.length,
+            beats: patched.story.length,
             updatedCharacterCount: result.updatedCharacters.length,
           },
           null,
@@ -652,7 +682,7 @@ export function createNpcTurnService(ports: GmPorts) {
       await ports.store.updateTurn({
         turnId: turn._id,
         // The reaction the turn waited on is answered and done.
-        patch: resume ? { ...turnPatch, reaction: null } : turnPatch,
+        patch: resume ? { ...patched, reaction: null } : patched,
       })
 
       processedNpcCount++

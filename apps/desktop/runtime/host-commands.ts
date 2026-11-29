@@ -162,7 +162,7 @@ export async function hostCommand(command: HostCommand, site: string, heroes: ()
         await call(`/api/desktop/host/${command.adventureId}`, { action: "start", ais: command.ais })
         const state = (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState
         // An opening turn that belongs to an NPC or AI hero runs on its own.
-        if (!state.turn || !selfRunning(state.turn.characters)) return { state }
+        if (!state.turn || !selfRunning(state.turn.characters, { mode: state.turn.mode, spotlight: state.adventure.spotlight })) return { state }
         await call(`/api/desktop/host/${command.adventureId}/jobs`, { op: "queue", turnId: state.turn._id, kind: "continue" }).catch(() => {})
         return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
       }

@@ -2,6 +2,7 @@ import { turnEffectsAtEncounterEnd } from "../sheet/actions"
 import { atInitiative } from "../sheet/class-rules"
 import { conditionsAtEncounterEnd } from "../sheet/conditions"
 import { atRoundStart, type DeathRules, revived } from "../sheet/death"
+import { modeOf, nextModeContinuing } from "../sheet/encounter-mode"
 import { inspirationAtEncounterEnd } from "../sheet/features"
 import { withHitPoints, withStartingHitPoints } from "../sheet/hit-points"
 import { rollInitiative } from "../sheet/initiative"
@@ -60,6 +61,7 @@ function buildContinuingEncounterTurn(args: { turn: Turn; adventureId: string; c
     title: args.currentEncounterTitle,
     story: [...args.story, ...roundBeats(turned, storyNames(args.turn.characters))],
     characters: newCharacters,
+    mode: nextModeContinuing(args.turn, newCharacters),
   }
 }
 
@@ -102,7 +104,7 @@ function buildTransitionEncounterTurn(args: { turn: Turn; plan: AdventurePlan; a
     console.log(`[advanceTurn] Setting NPC initiatives to 0 for first turn of encounter with skipInitialNpcTurns: ${nextEncounter.id}`)
   }
 
-  const npcs: TurnCharacter[] = (nextEncounter.npc || []).map((npcRef: { id: string; initialInitiative?: number; behavior?: string; silent?: true; waits?: true; limits?: string[] }) => {
+  const npcs: TurnCharacter[] = (nextEncounter.npc || []).map((npcRef: { id: string; initialInitiative?: number; behavior?: string; silent?: true; waits?: true; proactive?: true; limits?: string[] }) => {
     const npc = args.plan.npcs[npcRef.id]
 
     let npcInitiative: number
@@ -122,6 +124,7 @@ function buildTransitionEncounterTurn(args: { turn: Turn; plan: AdventurePlan; a
       behavior: npcRef.behavior,
       ...(npcRef.silent ? { silent: true as const } : {}),
       ...(npcRef.waits ? { waits: true as const } : {}),
+      ...(npcRef.proactive ? { proactive: true as const } : {}),
       ...(npcRef.limits?.length ? { limits: npcRef.limits } : {}),
     })
   })
@@ -139,6 +142,7 @@ function buildTransitionEncounterTurn(args: { turn: Turn; plan: AdventurePlan; a
     title: nextEncounter.title,
     story: [...args.llmResult.story, ...intro],
     characters: allCharacters,
+    mode: modeOf({ characters: allCharacters }),
   }
 
   return { status: "turn_built", turn, shouldProcessNpcTurns }

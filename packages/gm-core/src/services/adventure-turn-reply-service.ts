@@ -3,6 +3,7 @@ import { takeAction } from "../sheet/actions"
 import type { DeathRules } from "../sheet/death"
 import { choiceRule, type Featured } from "../sheet/class-rules"
 import type { ConditionEntry } from "../sheet/condition-entry"
+import { type EncounterMode, modeOf, type ModeCharacter } from "../sheet/encounter-mode"
 import { bonusDisengages } from "../sheet/features"
 import { heard } from "../sheet/hiding"
 import { ordered } from "../sheet/reactions"
@@ -63,6 +64,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       order?: number
       story: StoryBeat[]
       adventureId: string
+      mode?: EncounterMode
       characters?: readonly {
         id: string
         name: string
@@ -112,12 +114,14 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       recentTurnsCount: allTurns.filter((entry) => entry.order <= currentTurnOrder).length,
     })
 
+    const encounterMode = args.turn.characters ? modeOf({ mode: args.turn.mode, characters: args.turn.characters as readonly ModeCharacter[] }) : args.turn.mode
     return readAction(actionToAnalyze, args.characterPerformingAction as Character, {
       encounterInstructions,
       narrativeContext: recentTurnNarratives || turnScript(args.turn),
       encounterIntro,
       present: args.turn.characters,
       floor: await ports.content.floor?.(args.turn.encounterId),
+      encounterMode,
     })
   }
 

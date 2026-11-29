@@ -167,6 +167,8 @@ export const npcSchema = baseCharacterSchema.extend({
   species: z.string().optional(),
   // True when the encounter has this NPC wait to be addressed before it takes a turn (../services/npc-turn-service).
   waits: z.literal(true).optional(),
+  // True when this NPC acts on its own during exploration even when unaddressed (e.g. a sentry or ticking clock).
+  proactive: z.literal(true).optional(),
   // Explicit hard limits set by the encounter for this NPC, passed directly to prompts (../story/limits).
   limits: z.array(z.string()).optional(),
 })

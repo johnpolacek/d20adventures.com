@@ -1,0 +1,163 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import {
+  type BeatLike,
+  canActInTurn,
+  closeSpotlightPcs,
+  enterCombat,
+  hasActiveFoe,
+  inCombat,
+  type ModeCharacter,
+  modeOf,
+  nextModeContinuing,
+  npcShouldAct,
+  spotlightActor,
+  waitingOnHuman,
+} from "../../src/sheet/encounter-mode"
+
+const pc = (id: string, extra: Partial<ModeCharacter> = {}): ModeCharacter => ({
+  id,
+  name: id,
+  type: "pc",
+  initiative: 10,
+  hitPoints: 20,
+  healthPercent: 100,
+  hasReplied: false,
+  isComplete: false,
+  ...extra,
+})
+
+const npc = (id: string, extra: Partial<ModeCharacter> = {}): ModeCharacter => ({
+  id,
+  name: id,
+  type: "npc",
+  initiative: 10,
+  hitPoints: 15,
+  healthPercent: 100,
+  hasReplied: false,
+  isComplete: false,
+  ...extra,
+})
+
+test("modeOf infers combat when active foes stand, exploration otherwise, and respects explicit mode", () => {
+  const hero = pc("lyra")
+  assert.equal(modeOf({ characters: [hero, npc("goblin")] }), "combat")
+  assert.equal(modeOf({ characters: [hero, npc("silas", { side: "none" }), npc("wollandora", { side: "party" })] }), "exploration")
+  assert.equal(modeOf({ characters: [hero, npc("goblin", { dead: true })] }), "exploration")
+  assert.equal(modeOf({ characters: [hero, npc("goblin", { fled: true })] }), "exploration")
+  assert.equal(modeOf({ characters: [hero, npc("goblin", { hitPoints: 0, healthPercent: 0 })] }), "exploration")
+  assert.equal(modeOf({ mode: "combat", characters: [hero, npc("silas", { side: "none" })] }), "combat")
+  assert.equal(modeOf({ mode: "exploration", characters: [hero, npc("goblin")] }), "exploration")
+  assert.equal(inCombat({ mode: "combat", characters: [hero] }), true)
+  assert.equal(hasActiveFoe([hero, npc("goblin")]), true)
+})
+
+test("Open Spotlight lets any pending human PC act ahead of NPCs, locks during a roll, and respects fixed order and combat", () => {
+  const lyra = pc("lyra", { initiative: 8 })
+  const poppen = pc("poppen", { initiative: 14 })
+  const thalbern = pc("thalbern", { initiative: 12, controlledBy: "ai" })
+  const elara = npc("elara", { side: "none", initiative: 20 })
+  const openTurn = { mode: "exploration" as const, characters: [elara, poppen, thalbern, lyra] }
+
+  // Human PCs go ahead of Elara even though Elara has higher initiative, and either human PC can claim the beat.
+  assert.equal(waitingOnHuman(openTurn, "open"), true)
+  assert.equal(spotlightActor(openTurn, "open")?.id, "poppen")
+  assert.equal(canActInTurn(openTurn, "lyra", "open")?.id, "lyra")
+  assert.equal(canActInTurn(openTurn, "poppen", "open")?.id, "poppen")
+  assert.equal(canActInTurn(openTurn, "thalbern", "open"), undefined)
+
+  // Fixed party order falls back to strict initiative order.
+  assert.equal(spotlightActor(openTurn, "order")?.id, "elara")
+  assert.equal(canActInTurn(openTurn, "lyra", "order"), undefined)
+
+  // While Lyra is mid-roll, Poppen cannot steal the spotlight.
+  const rollingTurn = {
+    mode: "exploration" as const,
+    characters: [elara, poppen, thalbern, { ...lyra, hasReplied: true, rollRequired: { rollType: "Arcana", difficulty: 12, modifier: 4 } }],
+  }
+  assert.equal(spotlightActor(rollingTurn, "open")?.id, "lyra")
+  assert.equal(canActInTurn(rollingTurn, "lyra", "open")?.id, "lyra")
+  assert.equal(canActInTurn(rollingTurn, "poppen", "open"), undefined)
+
+  // In combat, strict initiative applies regardless of spotlight preference.
+  const combatTurn = { mode: "combat" as const, characters: [poppen, lyra, npc("goblin", { initiative: 18 })] }
+  assert.equal(spotlightActor(combatTurn, "open")?.id, "goblin")
+  assert.equal(canActInTurn(combatTurn, "poppen", "open"), undefined)
+})
+
+test("closeSpotlightPcs completes other human PCs while leaving AI companions and NPCs intact", () => {
+  const lyra = pc("lyra", { hasReplied: true, isComplete: true })
+  const poppen = pc("poppen")
+  const thalbern = pc("thalbern", { controlledBy: "ai" })
+  const silas = npc("silas", { side: "none" })
+  const closed = closeSpotlightPcs([lyra, poppen, thalbern, silas], "lyra")
+
+  assert.equal(closed.find((c) => c.id === "lyra")?.isComplete, true)
+  assert.equal(closed.find((c) => c.id === "poppen")?.isComplete, true)
+  assert.equal(closed.find((c) => c.id === "thalbern")?.isComplete, false)
+  assert.equal(closed.find((c) => c.id === "silas")?.isComplete, false)
+})
+
+test("enterCombat rolls fresh initiative and nextModeContinuing drops back to exploration once combat ends", () => {
+  const lyra = pc("lyra", { initiative: 5, hasReplied: true, isComplete: true })
+  const silas = npc("silas", { side: "none", initiative: 0 })
+  const rolls: Record<string, number> = { lyra: 12, silas: 19 }
+  const started = enterCombat([lyra, silas], (c) => rolls[c.id])
+
+  assert.equal(started.mode, "combat")
+  assert.deepEqual(
+    started.characters.map((c) => [c.id, c.initiative]),
+    [
+      ["silas", 19],
+      ["lyra", 12],
+    ]
+  )
+  assert.equal(started.characters.find((c) => c.id === "lyra")?.isComplete, true)
+  assert.equal(started.characters.find((c) => c.id === "silas")?.isComplete, false)
+
+  // Stays in combat while blows landed on a bystander brawl, drops to exploration once a quiet round passes with no foes.
+  const strike: BeatLike = { kind: "roll", by: { step: "roll", character: "lyra" }, attack: { target: "silas" } }
+  assert.equal(nextModeContinuing({ mode: "combat", characters: started.characters, story: [strike] }, started.characters), "combat")
+  assert.equal(nextModeContinuing({ mode: "combat", characters: started.characters, story: [] }, started.characters), "exploration")
+  assert.equal(nextModeContinuing({ mode: "combat", characters: [lyra, npc("goblin")], story: [] }, [lyra, npc("goblin")]), "combat")
+})
+
+test("npcShouldAct skips unaddressed bystanders in exploration, honors proactive and waits, and stays quiet when hero is hidden", () => {
+  const lyra = pc("lyra", { hasReplied: true, isComplete: true })
+  const reinhard = npc("reinhard", { side: "none", initiative: 5 })
+  const silas = npc("silas", { side: "none", initiative: 4 })
+  const aelar = npc("aelar", { side: "none", initiative: 3 })
+  const vendor = npc("vendor", { side: "none", waits: true, initiative: 10 })
+  const sentry = npc("sentry", { side: "none", proactive: true, initiative: 2 })
+
+  // 1. Addressing Silas: only Silas acts among the three boat NPCs; proactive sentry still acts; waits vendor skips.
+  const toSilas: BeatLike[] = [{ kind: "line", by: { step: "reply", character: "lyra" }, to: "silas" }]
+  const addressedTurn = { mode: "exploration" as const, characters: [lyra, reinhard, silas, aelar, vendor, sentry], story: toSilas }
+  assert.equal(npcShouldAct({ npc: reinhard, turn: addressedTurn, storySince: toSilas }), false)
+  assert.equal(npcShouldAct({ npc: silas, turn: addressedTurn, storySince: toSilas }), true)
+  assert.equal(npcShouldAct({ npc: aelar, turn: addressedTurn, storySince: toSilas }), false)
+  assert.equal(npcShouldAct({ npc: vendor, turn: addressedTurn, storySince: toSilas }), false)
+  assert.equal(npcShouldAct({ npc: sentry, turn: addressedTurn, storySince: toSilas }), true)
+
+  // 2. Unaddressed room beat (no proactive NPC): at most one lead non-waits NPC responds, preferring one who hasn't spoken yet.
+  const general: BeatLike[] = [{ kind: "action", by: { step: "reply", character: "lyra" } }]
+  const roomTurn = { mode: "exploration" as const, characters: [lyra, reinhard, silas, aelar, vendor], story: general }
+  const hadTurn = (id: string) => id === "reinhard"
+  assert.equal(npcShouldAct({ npc: reinhard, turn: roomTurn, storySince: general, hadTurn }), false)
+  assert.equal(npcShouldAct({ npc: silas, turn: roomTurn, storySince: general, hadTurn }), true)
+  assert.equal(npcShouldAct({ npc: aelar, turn: roomTurn, storySince: general, hadTurn }), false)
+  assert.equal(npcShouldAct({ npc: vendor, turn: roomTurn, storySince: general, hadTurn }), false)
+
+  // Once Silas has spoken on this turn, nobody else piles on.
+  const afterSilas: BeatLike[] = [...general, { kind: "line", by: { step: "npc", character: "silas" } }]
+  assert.equal(npcShouldAct({ npc: aelar, turn: { ...roomTurn, story: afterSilas }, storySince: afterSilas, hadTurn }), false)
+
+  // 3. Hidden hero acting without addressing anyone: unaddressed non-proactive NPCs stay quiet.
+  assert.equal(npcShouldAct({ npc: silas, turn: roomTurn, storySince: general, hadTurn, actingHiddenFromNpc: true }), false)
+
+  // 4. Combat mode: all non-waits NPCs act.
+  const combatTurn = { mode: "combat" as const, characters: [lyra, reinhard, silas, vendor], story: general }
+  assert.equal(npcShouldAct({ npc: reinhard, turn: combatTurn, storySince: general }), true)
+  assert.equal(npcShouldAct({ npc: silas, turn: combatTurn, storySince: general }), true)
+  assert.equal(npcShouldAct({ npc: vendor, turn: combatTurn, storySince: general }), false)
+})

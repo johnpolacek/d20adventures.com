@@ -2,12 +2,13 @@ import { type AdventureRecord, type Content, createGmCore, type Llm, type Store 
 import { type Arrival, draftHeroConcept, type HeroConcept, writeArrival } from "@d20/gm-core/character/hero-draft"
 import { withCityContext } from "@d20/gm-core/citymap"
 import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
+import { canActInTurn, closeSpotlightPcs, type EncounterMode, isOpenSpotlight, spotlightActor, type SpotlightMode } from "@d20/gm-core/sheet/encounter-mode"
 import { characterScript } from "@d20/gm-core/story/turn"
 import { canAnswerReaction, isReactionWaiting, reactionGuardMessage, reactionPhaseOf } from "@d20/gm-core/sheet/reaction-state"
 import { applySlotEvent, slotOf } from "@d20/gm-core/sheet/turn-slot"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import type { PCTemplate } from "@d20/gm-core/types/character"
-import { findCurrentActor, isDown, isDying } from "@d20/gm-core/utils/turn-actors"
+import { isDown, isDying } from "@d20/gm-core/utils/turn-actors"
 import { buildAdventurePlanViewFromArtifacts } from "@d20/gm-core/wiki-adventures/plan-view"
 import { scenePlaces } from "./scenes-node"
 import { encounterFloor } from "./floor"
@@ -87,8 +88,8 @@ type Actor = TurnCharacter & { controlledBy?: "ai"; userId?: string }
  * What the GM carries on with by itself: the NPC or AI hero whose turn it is, or "round" once everyone has acted.
  * Null while a player's hero is up, or when no player has a hero left who can act or is dying, so a game never plays itself.
  */
-export function selfRunning(characters: Actor[]): string | null {
-  const actor = findCurrentActor(characters)
+export function selfRunning(characters: Actor[], opts?: { mode?: EncounterMode; spotlight?: SpotlightMode }): string | null {
+  const actor = spotlightActor({ mode: opts?.mode, characters }, opts?.spotlight)
   if (actor?.type === "pc" && actor.controlledBy !== "ai") return null
   if (!characters.some((c) => c.type === "pc" && c.controlledBy !== "ai" && (!isDown(c) || isDying(c)))) return null
   return actor?.id ?? "round"
@@ -133,7 +134,8 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
   if (adventure.status === "completed") throw new Error("This adventure is complete.")
   const turn = await store.getTurn({ turnId: job.turnId })
   if (!turn) throw new Error("The turn is missing.")
-  const actor = findCurrentActor(turn.characters) as Actor | undefined
+  const spotlight = adventure.spotlight
+  const actor = spotlightActor(turn, spotlight) as Actor | undefined
   // A player's answer to a reaction: kept, and the NPC's turn that waited on it is played on.
   if (job.kind === "react") {
     if (typeof job.take !== "boolean" || !job.characterId) throw new Error("An answer is to take the reaction or not.")
@@ -150,7 +152,7 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
       const after = await store.getTurn({ turnId: turn._id })
       // A turn that stopped to offer a hero a reaction is not a failure: the round waits on the answer.
       if (after?.reaction) return
-      next = after ? (findCurrentActor(after.characters) as Actor | undefined) : undefined
+      next = after ? (spotlightActor(after, spotlight) as Actor | undefined) : undefined
       if (next?.type === "npc" || next?.controlledBy === "ai") throw inferenceFailure ?? new Error("The GM could not finish this character's turn. Continue to retry.")
     }
     // With everyone done the round ends in the same job. Local play ends it on a Continue of its own, once the last
@@ -158,29 +160,32 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
     if (!next) await core.advanceTurn({ turnId: turn._id, settingId: adventure.settingId, adventurePlanId: adventure.planId })
     return
   }
-  if (!actor || actor.id !== job.characterId || actor.type !== "pc" || actor.controlledBy === "ai" || actor.userId !== job.userId) throw new Error("It is another character's turn.")
-  const slot = slotOf(actor)
-  if (job.kind !== "roll" && (slot.phase !== "pending" || actor.hasReplied)) throw new Error("This reply is already saved. Resolve the pending roll.")
+  const acting = job.characterId ? (canActInTurn(turn, job.characterId, spotlight) as Actor | undefined) : undefined
+  if (!acting || acting.userId !== job.userId) throw new Error("It is another character's turn.")
+  const slot = slotOf(acting)
+  if (job.kind !== "roll" && (slot.phase !== "pending" || acting.hasReplied)) throw new Error("This reply is already saved. Resolve the pending roll.")
   if (job.kind === "suggest") {
     const manifest = packs[adventure.planId]?.artifacts.manifest
-    return suggestActions(llm, actor, characterScript(turn, actor.id), turn.characters, "", manifest?.premise, adventure.knowledge, manifest?.strangers ? { story: turn.story } : undefined)
+    return suggestActions(llm, acting, characterScript(turn, acting.id), turn.characters, "", manifest?.premise, adventure.knowledge, manifest?.strangers ? { story: turn.story } : undefined)
   }
   // A skip ends the hero's turn with nothing written and no AI.
   if (job.kind === "skip") {
-    await store.updateTurn({ turnId: turn._id, patch: { characters: turn.characters.map((c) => (c.id === actor.id ? applySlotEvent(c, { type: "complete" }) : c)), updatedAt: Date.now() } })
+    let nextCharacters = turn.characters.map((c) => (c.id === acting.id ? applySlotEvent(c, { type: "complete" }) : c))
+    if (isOpenSpotlight(turn, spotlight)) nextCharacters = closeSpotlightPcs(nextCharacters, acting.id)
+    await store.updateTurn({ turnId: turn._id, patch: { characters: nextCharacters, updatedAt: Date.now() } })
     return
   }
   if (job.kind === "reply") {
     const text = job.text?.trim()
     if (!text) throw new Error("The action is empty.")
-    const beats = core.writeReply({ character: actor, playerInput: text, turn })
-    await core.processTurnReply({ turnId: turn._id, characterId: actor.id, originalPlayerInput: text, story: beats })
+    const beats = core.writeReply({ character: acting, playerInput: text, turn })
+    await core.processTurnReply({ turnId: turn._id, characterId: acting.id, originalPlayerInput: text, story: beats })
     return
   }
   if (slot.phase !== "awaiting_roll") throw new Error("There is no pending roll.")
   const d20 = (n: number | undefined) => Number.isInteger(n) && n! >= 1 && n! <= 20
   if (!d20(job.result) || (job.second !== undefined && !d20(job.second))) throw new Error("A roll is a whole number from 1 to 20.")
-  await core.resolvePlayerRollResult({ turnId: turn._id, characterId: actor.id, result: job.result!, second: job.second })
+  await core.resolvePlayerRollResult({ turnId: turn._id, characterId: acting.id, result: job.result!, second: job.second })
 }
 
 /** Writes a created hero's arrival in the adventure's opening scene, before the game starts. */
@@ -310,7 +315,7 @@ export async function hostLoop(opts: {
       retryFollowAt = phase === "offered" ? turn!.reaction!.expiresAt : null
       // An answered offer is played on by its own job.
       if (phase === "offered" || phase === "answered") return false
-      const who = turn && selfRunning(turn.characters)
+      const who = turn && selfRunning(turn.characters, { mode: turn.mode, spotlight: adventure.spotlight })
       const key = turn && who && `${turn._id}:${who}${turn.reaction ? `:${turn.reaction.expiresAt}` : ""}`
       if (!turn || !key || followedKey === key) return false
       await opts.post(jobs, { op: "queue", turnId: turn._id, kind: "continue" })

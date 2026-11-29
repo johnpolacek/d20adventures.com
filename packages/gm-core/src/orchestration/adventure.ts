@@ -6,7 +6,9 @@ import { createAdventureTurnReplyService } from "../services/adventure-turn-repl
 import { createLegendaryActionService } from "../services/legendary-action-service"
 import { createNarrativeGenerationService } from "../services/narrative-generation-service"
 import { createNpcTurnService } from "../services/npc-turn-service"
-import { primaryReadingOf } from "../services/roll-requirement-service"
+import { primaryReadingOf, readingStartsCombat } from "../services/roll-requirement-service"
+import { closeSpotlightPcs, enterCombat, hadCombatBeat, harmedOther, inCombat, isOpenSpotlight, type SpotlightMode } from "../sheet/encounter-mode"
+import { rollInitiative } from "../sheet/initiative"
 import type { LevelUpChoices } from "../sheet/level-up"
 import { inFight } from "../sheet/level-owed"
 import { levelOwed, takeLevel } from "../sheet/milestone"
@@ -17,6 +19,7 @@ import { slotOf } from "../sheet/turn-slot"
 import type { StoryBeat } from "../story/beats"
 import { storyProse } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
+import { rollD20 } from "../utils/game-utils"
 import type { RequiredCast, RequiredFeature, RequiredRoll, RollRequirement } from "../validations/roll-requirement-schema"
 
 export function createAdventure(ports: GmPorts) {
@@ -28,6 +31,30 @@ export function createAdventure(ports: GmPorts) {
   const { writeReply } = createNarrativeGenerationService(ports)
   const { afterHeroTurn } = createLegendaryActionService(ports)
   const loadAdventurePlanForRuntime = ports.content.loadPlan.bind(ports.content)
+
+  // Switches an exploration turn into combat and rolls fresh initiative when blades come out.
+  async function startCombatIfNeeded(turnId: string): Promise<boolean> {
+    const latest = await ports.store.getTurn({ turnId })
+    if (!latest || inCombat(latest)) return false
+    const started = enterCombat(latest.characters as TurnCharacter[], (c) => rollInitiative(c, rollD20(), c.type === "pc" ? rollD20() : undefined))
+    await ports.store.updateTurn({
+      turnId,
+      patch: { mode: started.mode, characters: started.characters, updatedAt: Date.now() },
+    })
+    return true
+  }
+
+  // After a hero completes an Open Spotlight exploration beat without starting a fight, close out non-acting PCs so
+  // the beat proceeds directly to reactive NPCs and the next open beat.
+  async function closeExplorationSpotlight(turnId: string, characterId: string, spotlight: SpotlightMode | undefined): Promise<void> {
+    const latest = await ports.store.getTurn({ turnId })
+    if (!latest || !isOpenSpotlight(latest, spotlight)) return
+    const closed = closeSpotlightPcs(latest.characters as TurnCharacter[], characterId)
+    await ports.store.updateTurn({
+      turnId,
+      patch: { characters: closed, updatedAt: Date.now() },
+    })
+  }
   // `story` is the reply as the hero's beats, from writeReply. The player's own words go before it. It may be given
   // still in writing: the game master reads the player's own words for the roll, so the two calls run at once, about
   // 3 seconds sooner a reply. Only a reply with no words of the player's waits for the beats to read.
@@ -50,6 +77,7 @@ export function createAdventure(ports: GmPorts) {
     // With `playerDeath: false` a blow the hero draws as they move leaves them Stable instead of dead.
     const rules = { playerDeath: (await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId))?.playerDeath }
     const primary = primaryReadingOf(reading)
+    const startsCombat = !inCombat(turn) && readingStartsCombat(reading)
 
     switch (primary.kind) {
       case "roll": {
@@ -59,11 +87,15 @@ export function createAdventure(ports: GmPorts) {
           story: reply,
           rollRequirement: primary.roll,
         })
+        if (startsCombat) await startCombatIfNeeded(turnId)
         // A Bonus Action used beside the roll is applied now, before the die is thrown. A hero dropped as they moved
         // throws nothing: their turn is over, and the others play on.
         const { fell } = await applyReading({ turnId, characterId, reading, rules })
         // A fall ends the hero's turn: a Legendary creature may act on it (../sheet/legendary-actions).
-        if (fell) await afterHeroTurn(turnId, characterId)
+        if (fell) {
+          await afterHeroTurn(turnId, characterId)
+          await closeExplorationSpotlight(turnId, characterId, adventure.spotlight)
+        }
         if (fell && ports.npcTurnsPerCall === undefined) await processNpcTurnsAfterCurrent(turnId)
         ports.narration.afterTurn(turnId)
         return { rollRequired: fell ? null : primary.roll }
@@ -77,6 +109,7 @@ export function createAdventure(ports: GmPorts) {
           story: reply,
           rollRequirement: undefined,
         })
+        if (startsCombat) await startCombatIfNeeded(turnId)
         const { fell } = await applyReading({ turnId, characterId, reading, rules })
         // A spell or a feature that asks for no throw is resolved now: the engine rolls it, and the GM tells it.
         if (!fell) await resolveCast({ turnId, characterId, cast: quiet })
@@ -86,6 +119,7 @@ export function createAdventure(ports: GmPorts) {
         const owed = (after?.characters as TurnCharacter[] | undefined)?.find((entry) => entry.id === characterId)?.rollRequired ?? null
         // A cast it resolved has had its Legendary Actions taken with the roll's outcome; a fall while moving has not.
         if (fell) await afterHeroTurn(turnId, characterId)
+        if (!owed) await closeExplorationSpotlight(turnId, characterId, adventure.spotlight)
         if (!owed && ports.npcTurnsPerCall === undefined) await processNpcTurnsAfterCurrent(turnId)
         ports.narration.afterTurn(turnId)
         return { rollRequired: owed }
@@ -100,9 +134,11 @@ export function createAdventure(ports: GmPorts) {
           story: reply,
           rollRequirement: undefined,
         })
+        if (startsCombat) await startCombatIfNeeded(turnId)
         // An action with no roll (Dodge, Help) is the hero's whole turn: what it leaves is written before anyone else acts.
         await applyReading({ turnId, characterId, reading, rules })
         await afterHeroTurn(turnId, characterId)
+        await closeExplorationSpotlight(turnId, characterId, adventure.spotlight)
         if (ports.npcTurnsPerCall === undefined) await processNpcTurnsAfterCurrent(turnId)
         ports.narration.afterTurn(turnId)
         return { rollRequired: null }
@@ -203,6 +239,10 @@ export function createAdventure(ports: GmPorts) {
       strangers: plan.strangers,
     })
     await ports.store.updateTurn({ turnId, patch: { story: resolution.story, characters: resolution.characters, updatedAt: Date.now() } })
+    const newBeats = resolution.story.slice(turn.story.length)
+    if (!inCombat(turn) && (hadCombatBeat(newBeats) || harmedOther(turn.characters as TurnCharacter[], resolution.characters, characterId))) {
+      await startCombatIfNeeded(turnId)
+    }
   }
 
   // `result` is the d20 the player rolled, and `second` the other one of a roll with Advantage or Disadvantage.
@@ -254,6 +294,15 @@ export function createAdventure(ports: GmPorts) {
         updatedAt: Date.now(),
       },
     })
+
+    const newBeats = rollResolution.story.slice(turn.story.length)
+    if (!inCombat(turn) && (hadCombatBeat(newBeats) || harmedOther(turn.characters as TurnCharacter[], rollResolution.characters, characterId))) {
+      await startCombatIfNeeded(turnId)
+    }
+    const afterChar = rollResolution.characters.find((c) => c.id === characterId)
+    if (afterChar && slotOf(afterChar).phase === "complete") {
+      await closeExplorationSpotlight(turnId, characterId, adventure.spotlight)
+    }
 
     // After marking player complete, process NPCs
     if (ports.npcTurnsPerCall === undefined) await processNpcTurnsAfterCurrent(turnId)

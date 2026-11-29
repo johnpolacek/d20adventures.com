@@ -1,11 +1,12 @@
 import { Heading } from "@d20/ui/typography/heading"
 import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
+import { awaitingRollActor, inCombat, isOpenSpotlight, pendingHumanPcs, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import type { LevelUpChoices } from "@d20/gm-core/sheet/level-up"
 import { metres } from "@d20/gm-core/sheet/space"
 import type { FeatureBeat, ObjectKind, Ready, RollBeat, StoryBeat } from "@d20/gm-core/story/beats"
 import { nameOf, rollSentence, storyNames, storyParagraphs } from "@d20/gm-core/story/render"
 import { conditionLabel } from "@d20/gm-core/utils/condition-label"
-import { findCurrentActor, hasFled, isDead, isDown } from "@d20/gm-core/utils/turn-actors"
+import { hasFled, isDead, isDown } from "@d20/gm-core/utils/turn-actors"
 import type { SoundCue, Stage } from "@d20/stage"
 import { readingSeconds } from "@d20/stage/beats"
 import { planTakes, type Take } from "@d20/stage/director"
@@ -367,9 +368,23 @@ export function StagePlay(props: {
   }, [sceneWaits])
   // Silent under the home screen and its pages: the set's ambience starts in play.
   useStageSound(stage, !props.overlay)
-  const actor = turn ? findCurrentActor(turn.characters) : undefined
+  const spotlight = save?.adventure.spotlight
+  const [pickedHeroId, setPickedHeroId] = useState<string | null>(null)
+  const actor = useMemo(() => {
+    if (!turn) return undefined
+    if (!isOpenSpotlight(turn, spotlight)) return spotlightActor(turn, spotlight)
+    const rolling = awaitingRollActor(turn)
+    if (rolling) return rolling
+    const humans = pendingHumanPcs(turn)
+    if (humans.length > 0) {
+      const controllable = humans.filter((c) => props.controls(c))
+      return controllable.find((c) => c.id === pickedHeroId) ?? controllable[0] ?? humans[0]
+    }
+    return spotlightActor(turn, spotlight)
+  }, [turn, spotlight, pickedHeroId, props.controls])
+  const combatMode = shown ? inCombat(shown) : false
   // Who the turn passed over to reach the actor, because they cannot act, and why.
-  const passed = turn ? passedWords(passedOver(turn.characters, actor)) : ""
+  const passed = turn && combatMode ? passedWords(passedOver(turn.characters, actor)) : ""
   // Read again only when the story itself changes, not on every save, such as positions after a walk.
   const told = turn ? JSON.stringify([turn._id, turn.story]) : ""
   const paragraphs = useMemo(() => story(turn), [told])
@@ -1004,7 +1019,7 @@ export function StagePlay(props: {
     })
   }, [save?.adventure._id, turn?._id, text, paragraphs, past, heldActorId])
   // A reply being written is kept while a past round is read.
-  const liveActor = live ? findCurrentActor(live.characters)?.id : undefined
+  const liveActor = live ? spotlightActor(live, spotlight)?.id : undefined
   useEffect(() => {
     setDraft("")
   }, [live?._id, liveActor])
@@ -1018,6 +1033,22 @@ export function StagePlay(props: {
       setCardId(character.id)
     },
     [stage]
+  )
+  // In exploration Open Spotlight, clicking another controlled hero's portrait on the card hands them the spotlight
+  // and frames them; clicking the already-selected hero focuses/opens their sheet as usual.
+  const pickParty = useCallback(
+    (id: string) => {
+      if (turn && isOpenSpotlight(turn, spotlight) && !awaitingRollActor(turn)) {
+        const candidate = pendingHumanPcs(turn).find((c) => c.id === id && props.controls(c))
+        if (candidate && candidate.id !== actor?.id) {
+          setPickedHeroId(candidate.id)
+          focus(id)
+          return
+        }
+      }
+      focus(id)
+    },
+    [turn, spotlight, props.controls, actor?.id, focus]
   )
   useEffect(() => {
     const el = containerRef.current
@@ -1166,7 +1197,7 @@ export function StagePlay(props: {
   const offerExpired = useExpired(reaction?.expiresAt)
   const offerWaits = Boolean(reaction && reaction.answer === undefined && !offerExpired)
   const offerHolds = Boolean(reaction && (reaction.answer !== undefined || !offerExpired))
-  const next = latest ? findCurrentActor(latest.characters) : undefined
+  const next = latest ? spotlightActor(latest, spotlight) : undefined
   const nextAi = next?.type === "pc" && next.controlledBy === "ai"
   const taken = isStorySynced(playback.seen, turn?._id, text)
   const unseen = reading || !taken
@@ -1332,7 +1363,7 @@ export function StagePlay(props: {
           <Presence show={on && !scene && Boolean(voice)} motion="fade" asChild>
             {voice && <Plate compact={compact} line={{ key: paragraph, side: "right", ...voice }} />}
           </Presence>
-          <Presence show={on} motion="drop" asChild>
+          <Presence show={on && combatMode} motion="drop" asChild>
             <TurnOrder
               order={toldCharacters.map((c) => {
                 const standing = standingOf(c, toldSheets[c.id])
@@ -1352,7 +1383,7 @@ export function StagePlay(props: {
             {/* Down while the next scene's stage is built, so the new place is never read over a still of the last. */}
             <Presence show={on && reading && !opening && !sceneWaits} motion="rise" asChild>
               <Narration
-                heading={`Round ${shown?.order} · ${shown?.title}`}
+                heading={combatMode ? `Round ${shown?.order} · ${shown?.title}` : (shown?.title ?? "")}
                 text={text[paragraph]}
                 roll={roll}
                 rollPace={pace}
@@ -1400,7 +1431,7 @@ export function StagePlay(props: {
                 onReply={reply}
                 onSkip={props.onSkip ? skip : undefined}
                 onRoll={(dice) => void makeRoll(dice)}
-                onPick={focus}
+                onPick={pickParty}
                 onContinue={held && !props.busy ? leaveRoll : undefined}
                 onTop={onTop}
                 draft={draft}

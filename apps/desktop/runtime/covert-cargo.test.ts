@@ -516,3 +516,73 @@ test("a fight the heroes win follows its own transition, however hurt they are",
     assert.equal(store.current().encounterId, "the-crate")
   })
 })
+
+test("Covert Cargo starts in exploration Open Spotlight, runs only addressed NPCs, and snaps into combat on an attack", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "d20-cargo-explore-"))
+  const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+  try {
+    await game(store, packs, { generateText: unused, generateObject: unused })({ kind: "start", provider: "claude", adventure: "covert-cargo" })
+    const turn = store.current()
+    assert.equal(turn.encounterId, "the-shipment")
+    assert.equal(turn.mode, "exploration")
+
+    // Give Lyra the lowest initiative among the three human PCs; Open Spotlight still lets her claim the beat.
+    const lyraChar = turn.characters.find((c) => c.name === "Lyra Silvanus")!
+    const silasChar = turn.characters.find((c) => c.name === "Silas")!
+    for (const c of turn.characters) {
+      if (c.id === lyraChar.id) c.initiative = 2
+      else if (c.type === "pc") c.initiative = 20
+      else c.initiative = 5
+    }
+    store.save()
+
+    const npcTurns: string[] = []
+    const exploreLlm: Llm = {
+      generateText: unused,
+      generateObject: async ({ schema, prompt }) => {
+        const npcMatch = prompt.match(/THE CURRENT NPC IS:\s*\**([^(]+?)\**\s*\(/)
+        if (npcMatch) npcTurns.push(npcMatch[1].trim())
+        const shape = (schema as { shape?: Record<string, unknown> }).shape ?? {}
+        if ("nextEncounterId" in shape) return { object: schema.parse({ nextEncounterId: "the-shipment", beats: [], knowledge: [], adventurePatch: {} }) }
+        if ("actionType" in shape) return { object: schema.parse({ actionSummary: "Silas answers coolly.", beats: [{ kind: "line", who: silasChar.id, to: lyraChar.id, text: "Verify the seal, Lyra." }], actionType: "other" }) }
+        if ("met" in shape) return { object: schema.parse({ met: false }) }
+        if ("check" in shape) return { object: schema.parse({ check: "none", fight: false }) }
+        if ("beats" in shape) return { object: schema.parse({ beats: [{ kind: "line", who: lyraChar.id, to: silasChar.id, text: "What is inside the crate, Silas?" }] }) }
+        throw new Error("Unexpected model request")
+      },
+    }
+
+    await game(store, packs, exploreLlm)({ kind: "reply", turnId: turn._id, characterId: lyraChar.id, text: "What is inside the crate, Silas?" })
+    // Open Spotlight closed out Poppen and Thalbern so they don't have to take filler turns.
+    for (const pc of store.current().characters.filter((c) => c.type === "pc")) {
+      assert.equal(pc.isComplete, true, `${pc.name} should close out after Lyra claims the exploration beat`)
+    }
+    // Continue runs ONLY Silas (the addressed NPC) and skips Reinhard and Aelar with zero LLM calls, then advances.
+    await game(store, packs, exploreLlm)({ kind: "continue", turnId: turn._id })
+    await game(store, packs, exploreLlm)({ kind: "continue", turnId: turn._id })
+    assert.deepEqual(npcTurns, ["Silas"])
+    assert.equal(store.current().order, 2)
+    assert.equal(store.current().mode, "exploration")
+
+    // Now blades come out: attacking Silas snaps the turn from exploration into combat and preserves the other PCs' Round 1 turns.
+    const turn2 = store.current()
+    const attackLlm: Llm = {
+      generateText: unused,
+      generateObject: async ({ schema }) => {
+        const shape = (schema as { shape?: Record<string, unknown> }).shape ?? {}
+        if ("check" in shape) return { object: schema.parse({ check: "cast", spell: "ray-of-frost", targets: [silasChar.id], fight: true }) }
+        if ("beats" in shape) return { object: schema.parse({ beats: [{ kind: "action", who: lyraChar.id, target: silasChar.id, text: "Lyra looses a ray of frost at Silas." }] }) }
+        throw new Error("Unexpected model request")
+      },
+    }
+    await game(store, packs, attackLlm)({ kind: "reply", turnId: turn2._id, characterId: lyraChar.id, text: "I cast Ray of Frost at Silas!" })
+    assert.equal(store.current().mode, "combat")
+    // Other PCs were NOT closed out because combat started — they keep their Round 1 turns in initiative order.
+    const otherPcs = store.current().characters.filter((c) => c.type === "pc" && c.id !== lyraChar.id)
+    assert.equal(otherPcs.length, 2)
+    for (const pc of otherPcs) assert.equal(pc.isComplete, false, `${pc.name} keeps Round 1 combat turn`)
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

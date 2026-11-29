@@ -36,6 +36,7 @@ export function createAdvanceTurnFinalizationService(ports: GmPorts) {
       story: args.newTurn.story,
       characters: args.newTurn.characters,
       order: args.currentOrder + 1,
+      ...(args.newTurn.mode ? { mode: args.newTurn.mode } : {}),
       isFinalEncounter: args.isFinalEncounter,
     })
 

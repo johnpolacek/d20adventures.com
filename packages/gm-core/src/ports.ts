@@ -1,4 +1,5 @@
 import type { z } from "zod"
+import type { EncounterMode, SpotlightMode } from "./sheet/encounter-mode"
 import type { EncounterFloor } from "./sheet/placement"
 import type { PendingReaction } from "./sheet/reactions"
 import type { Sheet } from "./sheet/sheet"
@@ -36,6 +37,7 @@ export type TurnRecord = {
   story: StoryBeat[]
   characters: TurnCharacter[]
   order: number
+  mode?: EncounterMode
   isFinalEncounter?: boolean
   // A reaction offered to a player's hero in the middle of an NPC's turn, while the round waits for the answer.
   reaction?: PendingReaction
@@ -49,6 +51,8 @@ export type AdventureRecord = {
   ownerId: string
   playerIds: string[]
   runType?: "campaign" | "practice"
+  // Exploration turn style for hosted multiplayer: "open" (default Open Spotlight) or "order" (fixed party order).
+  spotlight?: SpotlightMode
   // What each character knows: see story/knowledge.ts.
   knowledge?: KnownFact[]
   // The paragraphs that show created heroes in the start encounter's intro, by hero id: see story/authored.ts.
@@ -62,6 +66,7 @@ export type NewTurn = {
   story: StoryBeat[]
   characters: TurnCharacter[]
   order: number
+  mode?: EncounterMode
   isFinalEncounter?: boolean
 }
 
@@ -88,7 +93,7 @@ export interface Store {
   // `story` holds the reply's beats, the player's own words first, to add to the turn's story.
   submitReply(args: { turnId: string; characterId: string; story: StoryBeat[]; rollRequirement?: RollRequirement }): Promise<unknown>
   // `reaction` sets the reaction the round waits on, and null clears it.
-  updateTurn(args: { turnId: string; patch: { story?: StoryBeat[]; characters?: TurnCharacter[]; updatedAt?: number; reaction?: PendingReaction | null } }): Promise<unknown>
+  updateTurn(args: { turnId: string; patch: { story?: StoryBeat[]; characters?: TurnCharacter[]; mode?: EncounterMode; updatedAt?: number; reaction?: PendingReaction | null } }): Promise<unknown>
   patchAdventure(args: {
     adventureId: string
     patch: { currentTurnId?: string; currentEncounterId?: string; endedAt?: number; updatedAt?: number; status?: "waitingForPlayers" | "active" | "completed" }

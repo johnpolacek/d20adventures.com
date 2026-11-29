@@ -292,7 +292,8 @@ test("created heroes and AI companions start, take turns, and carry through an e
     assert.equal(you.type === "pc" && you.controlledBy, undefined)
     assert.equal(ai.name, "Bram Underhill")
 
-    // Bram leads the round. The player cannot act for him, and Continue plays his turn.
+    // Bram leads a combat-ordered round. The player cannot act for him, and Continue plays his turn.
+    turn.mode = "combat"
     turn.characters.forEach((c) => {
       c.isComplete = c.type === "npc"
       c.hasReplied = c.type === "npc"

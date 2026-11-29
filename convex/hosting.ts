@@ -7,6 +7,7 @@ import {
   seatHostAtStart,
   sheetId,
 } from "../packages/gm-core/src/host/seating"
+import { awaitingRollActor, canActInTurn, isOpenSpotlight, type ModeCharacter } from "../packages/gm-core/src/sheet/encounter-mode"
 import type { Doc } from "./_generated/dataModel"
 import { mutation, query } from "./_generated/server"
 import { requireServer } from "./serverSecret"
@@ -217,6 +218,25 @@ export const queueJob = mutation({
     ])
     const active = [...queued, ...running].find((j) => j.turnId === job.turnId && j.kind === job.kind && j.characterId === job.characterId)
     if (active) return active._id
+    // In exploration Open Spotlight, the first player to submit claims the beat. If another player already queued,
+    // is running, or is mid-roll on this turn, reject cleanly so the second player's draft stays intact in their box.
+    if ((job.kind === "reply" || job.kind === "skip") && job.characterId) {
+      const turn = await ctx.db.get(job.turnId)
+      if (turn && isOpenSpotlight({ mode: turn.mode, characters: turn.characters as ModeCharacter[] }, adventure.spotlight)) {
+        const claimed = [...queued, ...running].find((j) => j.turnId === job.turnId && (j.kind === "reply" || j.kind === "skip") && j.characterId && j.characterId !== job.characterId)
+        if (claimed) {
+          const first = turn.characters.find((c) => c.id === claimed.characterId)?.name ?? "Another hero"
+          throw new Error(`${first} acted first — edit or send when ready.`)
+        }
+        const rolling = awaitingRollActor({ mode: turn.mode, characters: turn.characters as ModeCharacter[] })
+        if (rolling && rolling.id !== job.characterId) {
+          throw new Error(`${rolling.name ?? "Another hero"} acted first — edit or send when ready.`)
+        }
+        if (!canActInTurn({ mode: turn.mode, characters: turn.characters as ModeCharacter[] }, job.characterId, adventure.spotlight)) {
+          throw new Error("This beat has already been claimed — edit or send when ready.")
+        }
+      }
+    }
     if (job.kind === "suggest") {
       const done = await ctx.db
         .query("gmJobs")

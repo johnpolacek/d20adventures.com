@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { type Content, createGmCore, type Llm } from "@d20/gm-core"
 import { type CityMap, withCityContext } from "@d20/gm-core/citymap"
 import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
+import { canActInTurn, closeSpotlightPcs, isOpenSpotlight, modeOf, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { levelUpChoicesSchema } from "@d20/gm-core/sheet/milestone"
 import { placeCharacters } from "@d20/gm-core/sheet/placement"
 import { standingOrdersSchema } from "@d20/gm-core/sheet/turn-effect"
@@ -10,7 +11,6 @@ import { withArrivals } from "@d20/gm-core/story/authored"
 import { namesMetBefore } from "@d20/gm-core/story/names"
 import { characterScript, introTurn } from "@d20/gm-core/story/turn"
 import { d20sFor } from "@d20/gm-core/utils/game-utils"
-import { findCurrentActor } from "@d20/gm-core/utils/turn-actors"
 import { buildLocalWikiTurnCharacters } from "@d20/gm-core/wiki-adventures/characters"
 import { buildAdventurePlanViewFromArtifacts } from "@d20/gm-core/wiki-adventures/plan-view"
 import type { RuntimeArtifacts } from "@d20/gm-core/wiki-adventures/types"
@@ -111,8 +111,8 @@ export const suggestCommandSchema = z.object({ kind: z.literal("suggest"), turnI
 export async function suggest(save: Save | null, packs: Packs, llm: Llm, input: z.infer<typeof suggestCommandSchema>): Promise<ActionSuggestion[]> {
   const command = suggestCommandSchema.parse(input)
   const turn = save?.adventure.status === "active" ? save.turns.find((t) => t._id === save.adventure.currentTurnId) : undefined
-  const actor = turn?._id === command.turnId ? findCurrentActor(turn.characters) : undefined
-  if (!turn || actor?.id !== command.characterId || actor.type !== "pc" || actor.controlledBy === "ai" || actor.hasReplied) throw new Error("It is another character's turn.")
+  const actor = turn?._id === command.turnId ? canActInTurn(turn, command.characterId, save?.adventure.spotlight) : undefined
+  if (!turn || !actor || actor.hasReplied) throw new Error("It is another character's turn.")
   // The round as this hero knows it, their own facts, and of the story so far only the chapters this hero lived.
   return suggestActions(
     llm,
@@ -196,9 +196,10 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
       npcTurnsPerCall: 1,
     })
     async function autonomous() {
-      const before = findCurrentActor(store.current().characters)
+      const spotlight = store.state?.adventure.spotlight
+      const before = spotlightActor(store.current(), spotlight)
       await core.processNpcTurnsAfterCurrent(store.current()._id)
-      const actor = findCurrentActor(store.current().characters)
+      const actor = spotlightActor(store.current(), spotlight)
       // A turn that stopped to offer a hero a reaction is not a failure: the round waits on the answer.
       if (store.current().reaction) return
       if (actor && actor.id === before?.id && (actor.type === "npc" || actor.controlledBy === "ai"))
@@ -288,6 +289,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
             adventureId: id,
             encounterId: encounter.id,
             title: encounter.title,
+            mode: modeOf({ characters }),
             ...introTurn(withArrivals(encounter.sections.intro ?? "", party.arrivals), { cast: characters, places: scenePlaces(encounter.id) }),
             characters,
             order: 1,
@@ -315,8 +317,9 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
       await core.setStandingOrders({ turnId: turn._id, characterId: command.characterId, orders: command.orders })
       return store.state
     }
+    const spotlight = store.state?.adventure.spotlight
     if (command.kind === "continue") {
-      const current = findCurrentActor(turn.characters)
+      const current = spotlightActor(turn, spotlight)
       if (current?.type === "pc" && current.controlledBy !== "ai") throw new Error("A player character still needs to act.")
       // The turns that need no player, or the end of the round, never both: the stage keeps a round on screen until
       // its last turns have been read, then shows the next.
@@ -329,7 +332,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
         for (let more = 0; more < 8; more++) {
           const now = store.current()
           if (now._id !== turn._id || now.story.length !== told || now.reaction) break
-          const next = findCurrentActor(now.characters)
+          const next = spotlightActor(now, spotlight)
           if (!next) {
             await core.advanceTurn({ turnId: turn._id, settingId: "realm-of-myr", adventurePlanId: store.state!.adventure.planId })
             break
@@ -341,8 +344,8 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
       // Deliberately let the new encounter's intro be read before the next NPC action.
       else await core.advanceTurn({ turnId: turn._id, settingId: "realm-of-myr", adventurePlanId: store.state!.adventure.planId })
     } else {
-      const actor = findCurrentActor(turn.characters)
-      if (actor?.id !== command.characterId || actor.type !== "pc" || actor.controlledBy === "ai") throw new Error("It is another character's turn.")
+      const actor = canActInTurn(turn, command.characterId, spotlight)
+      if (!actor) throw new Error("It is another character's turn.")
       const slot = slotOf(actor)
       if (command.kind === "reply") {
         if (slot.phase !== "pending" || actor.hasReplied) throw new Error("This reply is already saved. Resolve the pending roll.")
@@ -353,6 +356,9 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
         delete actor.rollRequired
         delete actor.rollResult
         Object.assign(actor, slotFlags({ phase: "complete" }))
+        if (isOpenSpotlight(turn, spotlight)) {
+          turn.characters = closeSpotlightPcs(turn.characters, actor.id)
+        }
         store.save()
       } else {
         if (slot.phase !== "awaiting_roll") throw new Error("There is no pending roll.")

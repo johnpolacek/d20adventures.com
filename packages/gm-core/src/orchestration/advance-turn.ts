@@ -15,6 +15,7 @@ import {
 } from "../services/advance-turn-prompt-service"
 import { afterFight } from "../sheet/ammunition"
 import { atRoundStart } from "../sheet/death"
+import { modeOf, nextModeContinuing } from "../sheet/encounter-mode"
 import { noticeBeats, noticedOnArrival } from "../sheet/hiding"
 import { giveLoot, type LootGiven, lootDue } from "../sheet/loot"
 import { raisedTo } from "../sheet/milestone"
@@ -284,6 +285,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       // A scene left on an NPC's question goes straight to the player's answer.
       const roundEnd = transition.kind === "continue" && waitsOnAnswer(turn.story) ? [] : told
       const story = [...roundEnd, ...(turned ? roundBeats(turned, storyNames(turn.characters)) : []), ...lootBeats("round", leaving), ...gathered, ...rested, ...intro, ...lootBeats("intro", entering), ...noticed]
+      const nextMode = isTransition ? modeOf({ characters }) : nextModeContinuing(turn, characters)
       const commitResult = await ports.store.commitWikiTurnAdvance({
         adventureId: turnData.adventureId,
         expectedCurrentTurnId: turnId,
@@ -296,6 +298,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         story,
         characters,
         order: currentTurnOrder + 1,
+        mode: nextMode,
         adventurePatch,
         transition: adventurePatch.transition,
         generatedBy: { promptVersion: `wiki-${definition.promptSlug}-advance-v1`, contextHash: contentRef.contentHash },
@@ -310,7 +313,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         if (hero.type === "pc" && hero.sheet && !isDead(hero) && (companions.some((companion) => companion.id === hero.id) || heldItems(hero.id)))
           await ports.store.keepHero({ adventureId: turnData.adventureId, characterId: hero.id, sheet: hero.sheet })
       ports.narration.afterTurn(commitResult.turnId)
-      return { status: "turn_advanced", turn: { ...turn, encounterId: nextEncounter.id, title: nextEncounter.title, story, characters, isFinalEncounter } }
+      return { status: "turn_advanced", turn: { ...turn, encounterId: nextEncounter.id, title: nextEncounter.title, story, characters, mode: nextMode, isFinalEncounter } }
     }
 
     // 2. Load the plan from S3

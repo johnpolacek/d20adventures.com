@@ -41,6 +41,8 @@ export default defineSchema({
       )
     ),
     status: v.optional(v.union(v.literal("waitingForPlayers"), v.literal("active"), v.literal("completed"))),
+    // Exploration turn style for hosted multiplayer: "open" (default Open Spotlight) or "order" (fixed party order).
+    spotlight: v.optional(v.union(v.literal("open"), v.literal("order"))),
     startedAt: v.number(),
     endedAt: v.optional(v.number()),
     currentTurnId: v.optional(v.id("turns")),
@@ -198,6 +200,8 @@ export default defineSchema({
     adventureId: v.id("adventures"),
     encounterId: v.string(),
     title: v.string(),
+    // Explicit encounter mode: "exploration" (narrative time, Open Spotlight) or "combat" (strict initiative).
+    mode: v.optional(v.union(v.literal("exploration"), v.literal("combat"))),
     // The turn as labelled beats, in order: narration, actions, spoken lines, rolls and the players' own words.
     story: storyValidator,
     // A reaction offered to a player's hero in the middle of an NPC's turn, while the round waits for the answer. The
@@ -312,6 +316,8 @@ export default defineSchema({
         silent: v.optional(v.literal(true)),
         // Waits to be spoken to or gone to before it takes a turn (a festival vendor).
         waits: v.optional(v.literal(true)),
+        // Acts on its own during exploration even when unaddressed (e.g. a sentry or ticking clock).
+        proactive: v.optional(v.literal(true)),
         // An NPC's SRD species id, where a rule asks it: an elf does not sleep.
         species: v.optional(v.string()),
         limits: v.optional(v.array(v.string())),

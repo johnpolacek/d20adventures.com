@@ -11,6 +11,7 @@ import { checkFromMenu, checkMenu, checkMenuIds, checkName, combineModes, DIFFIC
 import { type ChoiceRule, choiceRules, classBonusCast, classCastingBar, classCheckBonus, classCheckModes, type Featured, seesRules, shapedCast, withAdvantageBarred } from "../sheet/class-rules"
 import { type ConditionEntry, conditionSpans } from "../sheet/condition-entry"
 import { CONDITION_RULES, cannotAttack, checkModesFrom, conditionWords, isHidden, type ModeSource } from "../sheet/conditions"
+import type { EncounterMode } from "../sheet/encounter-mode"
 import { bonusActionsOf, bonusDisengages, bonusRuleFor, usable } from "../sheet/features"
 import { found, type Hider, hiddenFrom, searchRoll } from "../sheet/hiding"
 import { chargedFeet, escapeFrom, strengthAndProficiency } from "../sheet/hit-riders"
@@ -152,6 +153,13 @@ export function primaryReadingOf(reading: TurnReading): PrimaryReading {
   return { kind: "none" }
 }
 
+/** True when a player move read during exploration starts a fight (an attack, a spell attack, or an action read as a fight). */
+export function readingStartsCombat(reading: TurnReading): boolean {
+  const primary = primaryReadingOf(reading)
+  if (primary.kind === "roll" && ("attack" in primary.roll || "cast" in primary.roll)) return true
+  return reading.fight !== false && (primary.kind === "cast" || primary.kind === "roll")
+}
+
 /** What the game master reads a character's move as: a roll the engine asks for, an action that takes none, or neither. */
 export type TurnReading = {
   roll: ChosenRoll | null
@@ -242,6 +250,8 @@ export function createRollRequirementService(ports: GmPorts) {
     present?: readonly Present[]
     // The encounter's floor. With it and a position, the roller moves before they act, and reach and range are measured.
     floor?: EncounterFloor
+    // Explicit encounter mode: in "combat" a fight is always on; in "exploration" moves are out-of-fight unless attacking.
+    encounterMode?: EncounterMode
   }
   /** The roll a move asks for, where only the roll is wanted: an action that takes none is read as no roll. */
   const getRollRequirementForAction = async (action: string, character: Character, options?: Options): Promise<ChosenRoll | null> => (await readAction(action, character, options)).roll
@@ -801,9 +811,15 @@ Action: "${action}"
       if (pick.loud === true && isHidden(character)) also.loud = true
       const called = spellCalled(pick.spellNamed)
       if (called) also.named = called
-      // No fight is on, as the game master reads the scene, so a move draws no Opportunity Attack. The game master says
-      // it, as for a long casting, since a talk runs in rounds as a fight does. An attack is a fight whatever the read says.
-      if (pick.fight === false && pick.check !== "attack") also.fight = false
+      // In combat, a fight is always on so Dash/Dodge rounds keep combat Speed and Opportunity Attacks.
+      // In exploration, no fight is on unless this move attacks or the GM read a fight starting.
+      const outOfFight =
+        options?.encounterMode === "combat"
+          ? false
+          : options?.encounterMode === "exploration"
+            ? pick.fight !== true && pick.check !== "attack"
+            : pick.fight === false && pick.check !== "attack"
+      if (outOfFight) also.fight = false
       // The move, made before the action: to the place or the one named, or away from one. With Dash the whole turn is
       // movement. An attack in melee may close with its target instead, which is settled where the attack is.
       const ask: MoveAsk = { to: pick.moveTo?.trim() || undefined, away: pick.moveAway?.trim() || undefined, feet: pick.moveFeet, ...(pick.moveSpot ? { spot: pick.moveSpot } : {}) }
@@ -814,7 +830,7 @@ Action: "${action}"
       // Out of a fight there are no turns to walk in, as SRD 5.2.1 and BG3 have it: the hero goes where they say in the
       // scene. Thalbern, 39 feet down the bank from a bleeding Lyra after the fight, walked his 30 and was out of reach
       // of the Cure Wounds he came to cast. One who cannot move still cannot.
-      const extra = pick.fight === false && pick.check !== "attack" ? OUT_OF_FIGHT_FEET : usedRule?.moveBonus?.(character)
+      const extra = outOfFight ? OUT_OF_FIGHT_FEET : usedRule?.moveBonus?.(character)
       // A spell of the turn that teleports its caster (../sheet/spell-rules `teleports`): the move is where it takes them,
       // with no walk, as far as the spell goes, and it is their move this turn.
       const castName = pick.check === "cast" ? pick.spell?.trim().toLowerCase() : undefined
@@ -897,7 +913,7 @@ Action: "${action}"
         // is, since every encounter runs in rounds and Initiative, a talk as well as a fight. A Ritual is cast slowly
         // outside a fight only, as the read is told.
         const long = !again && longCasting(spell)
-        if (long && pick.fight === true) {
+        if (long && (options?.encounterMode === "combat" || pick.fight === true)) {
           also.ruling = { name: "Too Long For A Fight", text: `${spell.name} takes ${long} to cast, and cannot be cast while a fight is on. The spell is not cast.` }
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, cast: spell.id, refused: "too long to cast in a fight" })
           return { roll: null, ...also }

@@ -16,6 +16,7 @@ export const updateTurn = serverMutation({
     patch: v.object({
       story: v.optional(storyValidator),
       characters: v.optional(v.array(v.any())),
+      mode: v.optional(v.union(v.literal("exploration"), v.literal("combat"))),
       updatedAt: v.optional(v.number()),
       // The reaction the round waits on, as the engine keeps it. Null clears it.
       reaction: v.optional(v.union(pendingReactionValidator, v.null())),

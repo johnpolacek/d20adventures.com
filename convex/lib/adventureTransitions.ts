@@ -43,6 +43,8 @@ export const generatedByValidator = v.object({
   contextHash: v.optional(v.string()),
 })
 
+export const encounterModeValidator = v.union(v.literal("exploration"), v.literal("combat"))
+
 export const createTurnArgs = {
   adventureId: v.id("adventures"),
   encounterId: v.string(),
@@ -50,6 +52,7 @@ export const createTurnArgs = {
   story: storyValidator,
   characters: v.array(v.any()),
   order: v.number(),
+  mode: v.optional(encounterModeValidator),
   isFinalEncounter: v.optional(v.boolean()),
   adventurePatch: v.optional(v.any()),
   transition: v.optional(v.any()),
@@ -81,6 +84,7 @@ export async function insertTurn(
     story: Doc<"turns">["story"]
     characters: Doc<"turns">["characters"]
     order: number
+    mode?: Doc<"turns">["mode"]
     isFinalEncounter?: boolean
     adventurePatch?: unknown
     transition?: unknown
@@ -109,6 +113,7 @@ export async function insertTurn(
     story: args.story,
     characters: args.characters,
     order: args.order,
+    ...(args.mode ? { mode: args.mode } : {}),
     isFinalEncounter: args.isFinalEncounter,
     adventurePatch: args.adventurePatch,
     transition: args.transition,

@@ -171,6 +171,10 @@ test("suggested replies come from what the players have read, for the hero whose
     assert.match(prompt, /ADVENTURE PREMISE[^\n]*\nThe heroes come to the gates of Kordavos alone/)
     assert.match(prompt, new RegExp(`NAMES ${actor.name.toUpperCase()} HAS NOT HEARD: `))
 
+    // In exploration Open Spotlight another pending hero can also ask for suggestions; combat locks to initiative order.
+    assert.deepEqual(await suggest(store.state, packs, llm, { kind: "suggest", turnId: turn._id, characterId: other.id }), four.slice(0, 3))
+    turn.mode = "combat"
+    store.save()
     await assert.rejects(() => suggest(store.state, packs, llm, { kind: "suggest", turnId: turn._id, characterId: other.id }), /another character/)
     await assert.rejects(() => suggest(store.state, packs, llm, { kind: "suggest", turnId: "stale", characterId: actor.id }), /another character/)
     await assert.rejects(() => suggest(null, packs, llm, { kind: "suggest", turnId: turn._id, characterId: actor.id }), /another character/)
@@ -318,6 +322,8 @@ test("skip ends the hero's turn with nothing written and no AI, and only for the
     const run = game(store, packs, failLlm)
     await run({ kind: "start", provider: "claude" })
     const turn = store.current()
+    // Combat mode enforces strict initiative order on skip.
+    turn.mode = "combat"
     const pcs = turn.characters.filter((c) => c.type === "pc")
     turn.characters.forEach((c) => {
       c.initiative = c.id === pcs[0].id ? 20 : c.id === pcs[1].id ? 10 : 0

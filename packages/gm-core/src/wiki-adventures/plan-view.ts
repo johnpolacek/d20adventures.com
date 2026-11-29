@@ -24,6 +24,7 @@ function toAdventureEncounter(encounter: RuntimeEncounter, locations: RuntimeArt
       behavior: ref.behavior ?? "",
       ...(ref.silent ? { silent: true as const } : {}),
       ...(ref.waits ? { waits: true as const } : {}),
+      ...(ref.proactive ? { proactive: true as const } : {}),
       ...(ref.limits?.length ? { limits: ref.limits } : {}),
       initialInitiative: ref.initialInitiative,
     })),
