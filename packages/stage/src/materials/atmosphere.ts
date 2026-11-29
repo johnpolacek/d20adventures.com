@@ -171,9 +171,26 @@ export function stageMaterial<T extends THREE.Material>(m: T, shared: SharedUnif
   return m
 }
 
+// Hash without Sine (David Hoskins, MIT) and rotated-octave FBM (adapted from gokayfem/glsl-studies, MIT).
 export const NOISE = /* glsl */ `
-float mhash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float mhash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float mnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
  return mix(mix(mhash(i), mhash(i + vec2(1, 0)), f.x), mix(mhash(i + vec2(0, 1)), mhash(i + vec2(1, 1)), f.x), f.y); }
-float mfbm(vec2 p){ float s = 0.0, a = .5; for (int i = 0; i < 4; i++){ s += a * mnoise(p); p = p * 2.07 + vec2(1.7, 9.2); a *= .5; } return s; }
+float mfbm(vec2 p){ float s = 0.0, a = .5; const mat2 rot = mat2(1.6, 1.2, -1.2, 1.6);
+ for (int i = 0; i < 4; i++){ s += a * mnoise(p); p = rot * p + vec2(1.7, 9.2); a *= .5; } return s; }
+`
+
+// Damped-spring gust response: a peaked sin(phase/2)^8 gust expanded into four damped harmonics so foliage and grass
+// lean into passing gusts and recoil on release instead of oscillating symmetrically.
+// Adapted from gokayfem/glsl-studies (common/wind.glsl, MIT).
+export const WIND_GUST = /* glsl */ `
+float wHarm(float ph, float n){
+ float r = n / 3.35, re = 1.0 - r * r, lo = .48 * r;
+ return (re * cos(n * ph) + lo * sin(n * ph)) / (re * re + lo * lo);
+}
+vec2 wGust(float ph){
+ float g = .5 - .5 * cos(ph); g *= g; g *= g;
+ float bend = (35.0 - 56.0 * wHarm(ph, 1.0) + 28.0 * wHarm(ph, 2.0) - 8.0 * wHarm(ph, 3.0) + wHarm(ph, 4.0)) / 128.0;
+ return vec2(bend, g);
+}
 `

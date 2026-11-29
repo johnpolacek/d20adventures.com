@@ -172,6 +172,7 @@ const meadow = z
 const grass = z.object({ type: z.literal("grass"), base: color.optional(), tip: color.optional(), roughness: unit.optional(), backlight: num(0, 1).optional() }).strict()
 // Running water that mirrors the sky. `flow` is the downstream direction [x, z].
 // `mirror` 0..1 blends in a true planar reflection of the set (lit windows, hulls, trees) where the tier draws one.
+// `rain` 0..1 adds expanding raindrop rings across the surface.
 const water = z
   .object({
     type: z.literal("water"),
@@ -180,6 +181,7 @@ const water = z
     ripple: num(0, 5).optional(),
     flow: z.tuple([num(-1, 1), num(-1, 1)]).optional(),
     mirror: unit.optional(),
+    rain: unit.optional(),
   })
   .strict()
 export const materialSpec = z.discriminatedUnion("type", [masonry, wood, painted, card, image, cloth, burlap, foliage, glow, mist, fire, orb, metal, plain, glass, rock, meadow, grass, water])

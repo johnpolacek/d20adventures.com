@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import { NOISE, stageMaterial } from "./atmosphere"
+import { NOISE, stageMaterial, WIND_GUST } from "./atmosphere"
 import type { MaterialContext } from "./surfaces"
 
 // Natural surfaces painted from world position, so they need no uv and never tile: weathered rock with moss and lichen,
@@ -293,10 +293,11 @@ export function grass(ctx: MaterialContext, name: string, o: GrassOptions = {}) 
     Object.assign(s.uniforms, u)
     s.uniforms.uTime = ctx.shared.time
     s.uniforms.uWind = ctx.shared.wind
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform float uTime, uWind; varying vec2 vGUv; varying float vGDist;").replace(
+    s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nuniform float uTime, uWind; varying vec2 vGUv; varying float vGDist;\n${WIND_GUST}`).replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
 vGUv = uv;
+vec3 gWPos;
 { vec4 gp = vec4(position, 1.0);
 #ifdef USE_BATCHING
  gp = batchingMatrix * gp;
@@ -304,12 +305,15 @@ vGUv = uv;
 #ifdef USE_INSTANCING
  gp = instanceMatrix * gp;
 #endif
+ gWPos = (modelMatrix * gp).xyz;
  vGDist = -(modelViewMatrix * gp).z; }
 // Far off, a blade's tip is thinner than a pixel, and its sway makes it flicker in and out. So it sways less there.
 float gSw = uv.y * uv.y * mix(1.0, .25, smoothstep(6.0, 20.0, vGDist));
-float gPh = position.x * .35 + position.z * .27;
-transformed.x += (sin(uTime * 1.3 + gPh) * .6 + sin(uTime * 2.9 + gPh * 2.3) * .25) * gSw * uWind * .08;
-transformed.z += sin(uTime * 1.1 + gPh * 1.7) * gSw * uWind * .05;`
+float gPh = gWPos.x * .32 + gWPos.z * .25;
+vec2 gWave = wGust(uTime * 1.15 - gPh);
+float gFl = sin(uTime * 3.1 + gPh * 2.3) * (.14 + .22 * gWave.y);
+transformed.x += (gWave.x * 1.15 + gFl) * gSw * uWind * .085;
+transformed.z += (gWave.x * .65 + sin(uTime * 1.4 + gPh * 1.7) * .25) * gSw * uWind * .05;`
     )
     if (hasBacklight) s.uniforms.uSun = ctx.shared.sun
     s.fragmentShader = s.fragmentShader
@@ -349,10 +353,13 @@ export interface WaterOptions {
   ripple?: number
   flow?: [number, number]
   mirror?: number
+  rain?: number
 }
 
-// Running water: a near-mirror that reflects the sky (and so the moon), roughened by ripples that drift downstream.
-// `reflect` boosts the sky reflection over the scene's own environment strength. `flow` is the downstream direction.
+// Running water: a near-mirror that reflects the sky (and so the moon), shaped by directional swell and warped
+// capillary ripples drifting downstream, with optional expanding rain rings.
+// Wave trains and rain packets adapted from gokayfem/glsl-studies (liquids/lib/12_deep_water_swell.glsl &
+// 14_rain_rings_on_a_pond.glsl, MIT).
 export function water(ctx: MaterialContext, name: string, o: WaterOptions = {}) {
   const f = o.flow ?? [0, 1]
   const len = Math.hypot(f[0], f[1]) || 1
@@ -361,6 +368,7 @@ export function water(ctx: MaterialContext, name: string, o: WaterOptions = {}) 
     wRipple: { value: o.ripple ?? 1 },
     wFlow: { value: new THREE.Vector2(f[0] / len, f[1] / len) },
     wMirror: { value: o.mirror ?? 0 },
+    ...(o.rain ? { wRain: { value: o.rain } } : {}),
   }
   const m = new THREE.MeshStandardMaterial({ name, color: o.color || "#081218", roughness: 0.07, metalness: 0 })
   m.userData.noShadow = true
@@ -368,9 +376,11 @@ export function water(ctx: MaterialContext, name: string, o: WaterOptions = {}) 
   // The stage draws a planar reflection for water that asks for one (render/mirror.ts).
   if (o.mirror) {
     m.userData.mirror = true
-    m.defines = { WMIRROR: "" }
+    m.defines = { ...m.defines, WMIRROR: "" }
   }
-  return stageMaterial(m, ctx.shared, o.mirror ? "watermirror" : "water", (s) => {
+  if (o.rain) m.defines = { ...m.defines, WRAIN: "" }
+  const key = `water${o.mirror ? "mirror" : ""}${o.rain ? "rain" : ""}`
+  return stageMaterial(m, ctx.shared, key, (s) => {
     Object.assign(s.uniforms, u)
     s.uniforms.uTime = ctx.shared.time
     s.uniforms.tReflect = ctx.shared.reflectMap
@@ -386,20 +396,61 @@ uniform float wReflect, wRipple, uTime; uniform vec2 wFlow;
 #ifdef WMIRROR
 uniform sampler2D tReflect; uniform mat4 uReflectMatrix; uniform float uMirrorOn, wMirror;
 #endif
+#ifdef WRAIN
+uniform float wRain;
+#endif
 ${NOISE}
-float wH(vec2 p){
- vec2 a = vec2(wFlow.y, -wFlow.x);
- vec2 q = vec2(dot(p, a), dot(p, wFlow));
- return mfbm(q * vec2(.9, .35) - vec2(0.0, uTime * .5)) * .6 + mnoise(q * vec2(3.0, 1.2) - vec2(uTime * .1, uTime * 1.1)) * .3 + mnoise(q * vec2(9.0, 4.0) - vec2(0.0, uTime * 2.0)) * .1;
-}`
+vec2 wCoord(vec2 p){ return vec2(dot(p, vec2(wFlow.y, -wFlow.x)), dot(p, wFlow)); }
+float wSwell(vec2 q){
+ float a = .85 * q.y + .32 * q.x - 1.05 * uTime + .35 * sin(.22 * q.y - .26 * q.x);
+ float b = .52 * q.y - .41 * q.x - .82 * uTime;
+ float grp = .82 + .18 * cos(.14 * q.y + .12 * q.x - .24 * uTime);
+ return grp * (.26 * sin(a) - .042 * cos(2.0 * a))
+      + .11 * sin(b)
+      + .055 * sin(1.35 * q.y + .45 * q.x - 1.3 * uTime + .9 * sin(b));
+}
+float wCap(vec2 q){
+ vec2 w = q + vec2(.13 * sin(.91 * q.y + .52 * uTime), .11 * sin(1.23 * q.x));
+ return .55 * mfbm(w * vec2(1.4, .75) - vec2(0.0, uTime * .55))
+      + .25 * mnoise(w * vec2(4.2, 2.6) + vec2(uTime * .18, -uTime * 1.25));
+}
+#ifdef WRAIN
+vec2 wRainSlope(vec2 p, float foot){
+ float fade = exp(-foot * foot * 900.0);
+ if (fade < .01) return vec2(0.0);
+ vec2 sl = vec2(0.0);
+ for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+  vec2 id = floor(p) + vec2(float(i), float(j));
+  float tick = .42 * uTime + mhash(id + 9.7);
+  vec2 ev = id + floor(tick) * 13.37;
+  float t = fract(tick);
+  vec2 d = p - id - .15 - .7 * vec2(mhash(ev + 1.1), mhash(ev + 7.8));
+  float r = length(d), wave = r - 1.1 * t;
+  float u = (wave + .07) / (.075 + .06 * t);
+  float env = exp(-u * u);
+  float life = smoothstep(0.0, .09, t) * (1.0 - smoothstep(.5, .96, t));
+  sl += d / max(r, .002) * (.14 * life * env * cos((46.0 + 10.0 * mhash(ev)) * wave + 18.0 * wave * wave));
+ }
+ return sl * wRain * fade;
+}
+#endif`
       )
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
-{ vec2 p = vNWorld.xz; float e = .06, h0 = wH(p);
- float fade = 1.0 - smoothstep(30.0, 140.0, length(vNWorld - cameraPosition));
- vec2 g = vec2(wH(p + vec2(e, 0.0)) - h0, wH(p + vec2(0.0, e)) - h0) / e * .22 * wRipple * (.25 + .75 * fade);
- vec3 nW = normalize(vec3(-g.x, 1.0, -g.y));
+{ vec2 p = vNWorld.xz; vec2 q = wCoord(p);
+ float dist = length(vNWorld - cameraPosition);
+ float e = max(.04, dist * .002);
+ vec2 ax = vec2(wFlow.y, -wFlow.x);
+ float s0 = wSwell(q), c0 = wCap(q);
+ vec2 gs = vec2(wSwell(q + vec2(e, 0.0)) - s0, wSwell(q + vec2(0.0, e)) - s0) / e;
+ vec2 gc = vec2(wCap(q + vec2(e, 0.0)) - c0, wCap(q + vec2(0.0, e)) - c0) / e * exp(-.025 * dist);
+ vec2 gL = (gs * .16 + gc * .20) * wRipple * (1.0 - .75 * smoothstep(35.0, 145.0, dist));
+ vec2 gW = ax * gL.x + wFlow * gL.y;
+#ifdef WRAIN
+ gW += wRainSlope(p * 1.15, max(length(dFdx(p)), length(dFdy(p))));
+#endif
+ vec3 nW = normalize(vec3(-gW.x, 1.0, -gW.y));
  normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz); }`
       )
       .replace(

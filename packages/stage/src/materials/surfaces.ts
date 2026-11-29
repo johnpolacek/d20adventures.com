@@ -1,7 +1,7 @@
 import * as THREE from "three"
 import { canvasTexture } from "../kit/geometry"
 import type { Rand } from "../kit/rng"
-import { NOISE, type SharedUniforms, stageMaterial } from "./atmosphere"
+import { NOISE, type SharedUniforms, stageMaterial, WIND_GUST } from "./atmosphere"
 
 export interface MaterialContext {
   shared: SharedUniforms
@@ -604,7 +604,7 @@ export function foliage(ctx: MaterialContext, bank: TextureBank, name: string, c
       s.uniforms.uWind = ctx.shared.wind
       s.uniforms.uFoliageSway = { value: sway }
       s.vertexShader = s.vertexShader
-        .replace("#include <common>", "#include <common>\nuniform float uTime, uWind, uFoliageSway;")
+        .replace("#include <common>", `#include <common>\nuniform float uTime, uWind, uFoliageSway;\n${WIND_GUST}`)
         .replace(
           "#include <begin_vertex>",
           `#include <begin_vertex>
@@ -618,10 +618,10 @@ export function foliage(ctx: MaterialContext, bank: TextureBank, name: string, c
  vec3 fWPos = (modelMatrix * fGp).xyz;
  float fDist = length((modelViewMatrix * fGp).xyz);
  float fH = clamp(fWPos.y / 6.0, 0.0, 1.0);
- float fGust = sin(uTime * 1.1 + fWPos.x * 0.09 + fWPos.z * 0.07) * 0.6 + sin(uTime * 2.3 + fWPos.z * 0.17) * 0.25;
- float fBend = fH * fH * fGust * uWind * uFoliageSway * 0.16;
+ vec2 fG = wGust(uTime * 1.15 - fWPos.x * 0.09 - fWPos.z * 0.07);
+ float fBend = fH * fH * (fG.x * 1.1 + sin(uTime * 2.3 + fWPos.z * 0.17) * 0.18) * uWind * uFoliageSway * 0.16;
  float fNear = (1.0 - smoothstep(14.0, 45.0, fDist)) * smoothstep(0.05, 0.4, fWPos.y);
- float fFl = sin(uTime * 5.2 + dot(fWPos, vec3(1.7, 2.3, 1.1))) * 0.035 * uWind * uFoliageSway * fNear;
+ float fFl = sin(uTime * 5.2 + dot(fWPos, vec3(1.7, 2.3, 1.1))) * 0.035 * (0.35 + 0.65 * fG.y) * uWind * uFoliageSway * fNear;
  transformed += vec3(fBend * 0.8 + fFl, fBend * -0.15 + fFl * 0.5, fBend * 0.6 - fFl * 0.7); }`
         )
     }
@@ -757,8 +757,74 @@ export function burlap(ctx: MaterialContext, bank: TextureBank, name: string, co
   const t = bank.burlap()
   return stageMaterial(new THREE.MeshStandardMaterial({ name, color, roughness, metalness: 0, map: t, bumpMap: t, bumpScale: 1.6 }), ctx.shared, "burlap")
 }
+// Procedural forged/brushed metal: world-space triplanar satin grain, tarnish mottling, micro-pitting and subtle relief.
+// Wear scales automatically with base roughness so gold/silver/steel stay clean while wrought iron/lead show age.
+// Techniques adapted from gokayfem/glsl-studies (wear/lib/01_directional_scuff_scratches, 04_pitting_corrosion, 12_rust_spread, MIT).
 export function metal(ctx: MaterialContext, name: string, color: string, roughness = 0.45, metalness = 0.75) {
-  return stageMaterial(new THREE.MeshStandardMaterial({ name, color, roughness, metalness }), ctx.shared, "std")
+  const m = new THREE.MeshStandardMaterial({ name, color, roughness, metalness })
+  return stageMaterial(m, ctx.shared, "metal", (s) => {
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vMetWorld; varying vec3 vMetNormalW;")
+      .replace(
+        "#include <fog_vertex>",
+        `#include <fog_vertex>
+{ vec4 mp = vec4(transformed, 1.0);
+ vec3 mn = objectNormal;
+#ifdef USE_BATCHING
+ mp = batchingMatrix * mp;
+ mn = mat3(batchingMatrix) * mn;
+#endif
+#ifdef USE_INSTANCING
+ mp = instanceMatrix * mp;
+ mn = mat3(instanceMatrix) * mn;
+#endif
+ vMetWorld = (modelMatrix * mp).xyz;
+ vMetNormalW = normalize(mat3(modelMatrix) * mn); }`
+      )
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+varying vec3 vMetWorld; varying vec3 vMetNormalW;
+${NOISE}
+vec3 metW(vec3 n){ vec3 w = n * n; w *= w; return w / max(w.x + w.y + w.z, 1e-4); }
+float metTriF(vec3 p, vec3 w, float s){ return mfbm(p.yz * s) * w.x + mfbm(p.xz * s) * w.y + mfbm(p.xy * s) * w.z; }
+float metTriN(vec3 p, vec3 w, vec2 s){ return mnoise(p.yz * s) * w.x + mnoise(p.xz * s) * w.y + mnoise(p.xy * s) * w.z; }
+vec3 metPerturb(vec3 sp, vec3 n, vec2 dh, float fd){
+ vec3 dx = dFdx(sp), dy = dFdy(sp), r1 = cross(dy, n), r2 = cross(n, dx);
+ float det = dot(dx, r1) * fd;
+ return normalize(abs(det) * n - sign(det) * (dh.x * r1 + dh.y * r2));
+}`
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+vec3 metP = vMetWorld; vec3 metN = normalize(vMetNormalW); vec3 metWt = metW(metN);
+float metFoot = max(length(dFdx(metP)), length(dFdy(metP)));
+float metSharp = 1.0 - smoothstep(.004, .035, metFoot);
+float metAge = smoothstep(.22, .72, roughness);
+float metPatina = metTriF(metP, metWt, 3.2);
+float metGrit = metTriF(metP, metWt, 26.0);
+float metBrush = metTriN(metP, metWt, vec2(4.0, 58.0));
+float metPitRaw = clamp((.42 - metGrit) * 4.2, 0.0, 1.0);
+float metPit = metPitRaw * metPitRaw * metAge;
+float metShade = mix(.88, 1.12, metPatina) * (1.0 + (metBrush - .5) * .12 * metSharp);
+metShade *= 1.0 - .35 * metPit * metSharp;
+metShade *= mix(1.0 - .18 * metAge, 1.0, smoothstep(0.0, .6, metP.y));
+diffuseColor.rgb *= metShade;`
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+roughnessFactor = clamp(roughnessFactor + (metPatina - .48) * (.18 + .18 * metAge) + metPit * .24 - (metBrush - .5) * .06 * metSharp, .12, .98);`
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+{ float metH = (.0035 * metPatina + .002 * metGrit - .0055 * metPit + .001 * metBrush) * metSharp * (.35 + .65 * metAge);
+  normal = metPerturb(-vViewPosition, normal, vec2(dFdx(metH), dFdy(metH)) * 2.5, faceDirection); }`
+      )
+  })
 }
 export function plain(ctx: MaterialContext, name: string, color: string, roughness = 0.85, extra: THREE.MeshStandardMaterialParameters = {}) {
   return stageMaterial(new THREE.MeshStandardMaterial({ name, color, roughness, metalness: 0, ...extra }), ctx.shared, "std")

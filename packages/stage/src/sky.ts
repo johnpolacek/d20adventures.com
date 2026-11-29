@@ -38,7 +38,7 @@ export function skyMaterial(
     vertexShader: "varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }",
     fragmentShader: `varying vec3 vDir; uniform float uTime, uGain, uClouds, uStars, uMoon, uFogDensity; uniform vec3 uHorizon, uZenith, uMid, uSun, uSunTint, uGlow, uFogColor, uGroundMistColor; uniform vec4 uGroundMist;
 ${NOISE}
-float cfbm(vec2 p){ float s = 0.0, a = .5; for (int i = 0; i < 6; i++){ s += a * mnoise(p); p = p * 2.03 + vec2(4.1, 1.3); a *= .5; } return s; }
+float cfbm(vec2 p){ float s = 0.0, a = .5; const mat2 rot = mat2(1.6, 1.2, -1.2, 1.6); for (int i = 0; i < 6; i++){ s += a * mnoise(p); p = rot * p + vec2(4.1, 1.3); a *= .5; } return s; }
 // Heaped cumulus: broad low-frequency masses with billowed, eroded edges.
 float clouds(vec2 p){
  vec2 q = vec2(cfbm(p * .35), cfbm(p * .35 + 5.2));
