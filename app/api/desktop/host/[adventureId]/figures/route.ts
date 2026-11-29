@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { deviceFromRequest } from "@/lib/desktop/server"
-import { assignStockFigure, clearGuestFigure, commitUploadedHeroFigure, heroFigureUploadLinks } from "@/lib/host/figures"
+import { assignStockFigure, clearGuestFigure, commitUploadedHeroFigure, heroFigureUploadLinks, queueFigureBuild } from "@/lib/host/figures"
 import { hostedAdventure, hostErrorResponse } from "@/lib/host/server"
 
 // The host assigns a 3D figure to a guest's hero: a stock shelf figure ($0, instant), a cleared standee fallback,
@@ -22,6 +22,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
       baseId?: unknown
       generator?: unknown
       height?: unknown
+      mode?: unknown
+      maker?: unknown
+      recolor?: unknown
     }
     if (typeof body.userId !== "string" || !body.userId) return NextResponse.json({ error: "Choose a guest." }, { status: 400 })
     const characterId = typeof body.characterId === "string" ? body.characterId : undefined
@@ -32,6 +35,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
     if (body.op === "clear") {
       await clearGuestFigure(adventure, body.userId, characterId)
       return NextResponse.json({ ok: true })
+    }
+    if (body.op === "queue") {
+      const jobId = await queueFigureBuild(adventure, body.userId, characterId, {
+        mode: body.mode,
+        baseId: body.baseId,
+        maker: body.maker,
+        recolor: body.recolor,
+      })
+      return NextResponse.json({ ok: true, jobId })
     }
     if (body.op === "links") {
       const upload = await heroFigureUploadLinks(adventure, body.userId, characterId, body.hash, body.files)

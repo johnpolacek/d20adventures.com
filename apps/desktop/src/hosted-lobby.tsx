@@ -1,4 +1,4 @@
-import { rankStock3DFigures } from "@d20/gm-core/host/figures"
+import { type FigureJobMaker, type FigureJobMode, type HostFigureCapabilities, rankStock3DFigures } from "@d20/gm-core/host/figures"
 import { served } from "@d20/stage/served"
 import { Heading } from "@d20/ui/typography/heading"
 import { useEffect, useRef, useState } from "react"
@@ -10,6 +10,7 @@ import { Presence, Swap } from "@d20/ui/presence"
 import { siteLabel } from "@d20/ui/site"
 import { cn } from "@/lib/utils"
 import type { GuestHero, GuestSeat, HostedSummary } from "../../../lib/host/server"
+import type { HostedJob } from "../runtime/host-commands"
 import type { LocalFigureOption } from "../runtime/local-figures"
 import { type RowMotion, useLeaving } from "@d20/ui/leaving"
 
@@ -230,24 +231,46 @@ export type AssignFigureArgs = {
   localDir?: string
 }
 
+export type QueueFigureArgs = {
+  userId: string
+  characterId: string
+  mode: FigureJobMode
+  baseId?: string
+  maker?: FigureJobMaker
+  recolor?: string
+}
+
+function latestFigureJob(jobs: HostedJob[] | undefined, characterId: string) {
+  return jobs?.find((j) => j.kind === "figure" && j.characterId === characterId)
+}
+
 function FigurePicker({
   userId,
   seats,
+  jobs,
+  capabilities,
   localFigures,
   busy,
   onAssign,
+  onQueue,
 }: {
   userId: string
   seats: GuestSeat[]
+  jobs?: HostedJob[]
+  capabilities?: HostFigureCapabilities | null
   localFigures?: LocalFigureOption[]
   busy: boolean
   onAssign: (args: AssignFigureArgs) => void
+  onQueue?: (args: QueueFigureArgs) => void
 }) {
   return (
     <div className="mt-3 space-y-3 border-t border-white/10 pt-3">
       {seats.map((seat) => {
         const ranked = rankStock3DFigures({ race: seat.race, gender: seat.gender, archetype: seat.archetype })
         const current = seat.figure
+        const job = latestFigureJob(jobs, seat.characterId)
+        const building = job?.status === "queued" || job?.status === "running"
+        const baseId = current?.baseId ?? ranked[0]?.id
         const badge = !current ? "2D standee" : current.kind === "stock" ? `Stock 3D · ${current.label ?? current.baseId}` : current.kind === "variant" ? `Variant · ${current.label ?? "Custom"}` : `Custom 3D · ${current.label ?? "Uploaded"}`
         return (
           <div key={seat.characterId} className="space-y-2.5">
@@ -267,6 +290,75 @@ function FigurePicker({
                 </Button>
               )}
             </div>
+            {building && (
+              <div className="flex items-center gap-2 rounded-lg border border-accent-300/35 bg-accent-300/10 px-2.5 py-1.5 font-sans text-xs text-accent-200">
+                <span aria-hidden="true" className="size-2 shrink-0 animate-pulse rounded-full bg-accent-300" />
+                <span className="truncate">
+                  {job.progress ?? (job.status === "queued" ? `Queued ${job.figureRequest?.mode === "sculpt" ? "3D sculpt" : "$0 variant"}…` : "Building 3D figure…")}
+                </span>
+              </div>
+            )}
+            {job?.status === "failed" && job.error && (
+              <div className="rounded-lg border border-red-400/30 bg-red-500/10 px-2.5 py-1.5 font-sans text-xs text-red-200">{job.error}</div>
+            )}
+            {onQueue && (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="space-y-1.5 rounded-lg border border-white/10 bg-white/[0.025] p-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={siteLabel}>$0 Blender variant</span>
+                    <span className="font-mono text-4xs text-white/50">~30s · $0</span>
+                  </div>
+                  <p className="font-sans text-3xs text-white/60">Recolors the base body and projects a custom face from this hero&apos;s description.</p>
+                  {capabilities?.variant ? (
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      disabled={busy || building}
+                      onClick={() => onQueue({ userId, characterId: seat.characterId, mode: "variant", baseId })}
+                    >
+                      {building && job?.figureRequest?.mode === "variant" ? "Building…" : "Build $0 variant"}
+                    </Button>
+                  ) : (
+                    <div className="font-sans text-3xs text-white/45">Install Blender (see Settings) to unlock.</div>
+                  )}
+                </div>
+                <div className="space-y-1.5 rounded-lg border border-white/10 bg-white/[0.025] p-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={siteLabel}>Sculpt custom 3D</span>
+                    <span className="font-mono text-4xs text-white/50">fal + Blender</span>
+                  </div>
+                  <p className="font-sans text-3xs text-white/60">Generates and rigs a bespoke 3D model using your own fal key.</p>
+                  {capabilities?.sculpt ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        disabled={busy || building}
+                        onClick={() => onQueue({ userId, characterId: seat.characterId, mode: "sculpt", maker: "lowpoly" })}
+                      >
+                        Low Poly (~$0.40)
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        disabled={busy || building}
+                        onClick={() => onQueue({ userId, characterId: seat.characterId, mode: "sculpt", maker: "hi3d" })}
+                      >
+                        Hi3D (~$2.30)
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="font-sans text-3xs text-white/45">
+                      {!capabilities?.blender.available && !capabilities?.fal.configured
+                        ? "Needs Blender and a fal API key in Settings."
+                        : !capabilities?.blender.available
+                          ? "Install Blender (see Settings) to rig sculpts."
+                          : "Add your fal API key in Settings to unlock."}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
             {localFigures && localFigures.length > 0 && (
               <div className="space-y-1.5">
                 <div className={siteLabel}>Your local 3D figures</div>
@@ -337,25 +429,38 @@ function Guest({
   guest,
   busy,
   motion,
+  jobs,
+  capabilities,
   localFigures,
   onSheet,
   onRemove,
   onAssignFigure,
+  onQueueFigure,
 }: {
   guest: { userId: string; name: string; seats?: GuestSeat[] }
   busy: boolean
   motion?: RowMotion
+  jobs?: HostedJob[]
+  capabilities?: HostFigureCapabilities | null
   localFigures?: LocalFigureOption[]
   onSheet: ReadSheet
   onRemove: (note?: string) => void
   onAssignFigure?: (args: AssignFigureArgs) => void
+  onQueueFigure?: (args: QueueFigureArgs) => void
 }) {
   const { root, button, sheet } = useSheet(guest.userId, onSheet)
   const note = useNote("Remove", guest.name, busy, onRemove)
   const [pickingFigure, setPickingFigure] = useState(false)
   const seats = guest.seats ?? []
+  const activeJob = seats.map((s) => latestFigureJob(jobs, s.characterId)).find((j) => j?.status === "queued" || j?.status === "running")
   const singleFigure = seats.length === 1 ? seats[0].figure : undefined
-  const figureLabel = singleFigure ? `3D · ${singleFigure.label ?? "Figure"}` : seats.length > 0 ? "3D Figure" : null
+  const figureLabel = activeJob
+    ? "Building 3D…"
+    : singleFigure
+      ? `3D · ${singleFigure.label ?? "Figure"}`
+      : seats.length > 0
+        ? "3D Figure"
+        : null
   return (
     <Collapsible render={<li {...motion} className={cn(rowClass, motion?.className)} />} {...root}>
       <div className="flex items-center gap-2.5">
@@ -366,7 +471,7 @@ function Guest({
               variant="outline"
               size="xs"
               disabled={busy}
-              className={cn(pickingFigure && "border-accent-300/60 bg-accent-300/15 text-accent-200")}
+              className={cn((pickingFigure || activeJob) && "border-accent-300/60 bg-accent-300/15 text-accent-200")}
               onClick={() => setPickingFigure((v) => !v)}
             >
               {figureLabel}
@@ -381,7 +486,16 @@ function Guest({
       {note.form}
       <Presence show={Boolean(pickingFigure && onAssignFigure && seats.length > 0)} motion="drop" asChild>
         {pickingFigure && onAssignFigure && seats.length > 0 && (
-          <FigurePicker userId={guest.userId} seats={seats} localFigures={localFigures} busy={busy} onAssign={onAssignFigure} />
+          <FigurePicker
+            userId={guest.userId}
+            seats={seats}
+            jobs={jobs}
+            capabilities={capabilities}
+            localFigures={localFigures}
+            busy={busy}
+            onAssign={onAssignFigure}
+            onQueue={onQueueFigure}
+          />
         )}
       </Presence>
       {sheet}
@@ -467,11 +581,14 @@ export function HostedLobby(props: {
   chat?: { from: string; text: string }[]
   onChat: (text: string) => Promise<boolean>
   busy: boolean
+  jobs?: HostedJob[]
+  capabilities?: HostFigureCapabilities | null
   localFigures?: LocalFigureOption[]
   onAnswer: (userId: string, approve: boolean, note?: string, characterId?: string) => void
   onSheet: ReadSheet
   onRemove: (userId: string, note?: string) => void
   onAssignFigure?: (args: AssignFigureArgs) => void
+  onQueueFigure?: (args: QueueFigureArgs) => void
   // Where guests choose first, the heroes nobody chose that go to AI. The rest are the host's.
   onStart: (ais?: string[]) => void
   onHome: () => void
@@ -598,10 +715,13 @@ export function HostedLobby(props: {
                   guest={guest}
                   busy={props.busy}
                   motion={motion}
+                  jobs={props.jobs}
+                  capabilities={props.capabilities}
                   localFigures={props.localFigures}
                   onSheet={props.onSheet}
                   onRemove={(note) => props.onRemove(guest.userId, note)}
                   onAssignFigure={props.onAssignFigure}
+                  onQueueFigure={props.onQueueFigure}
                 />
               ))}
               {tableEmpty && (

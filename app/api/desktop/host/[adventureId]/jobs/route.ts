@@ -23,6 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
       painted?: unknown
       picture?: unknown
       data?: unknown
+      progress?: unknown
     } & Partial<HostedAction>
     if (body.op === "claim") {
       const job = await convex.mutation(api.hosting.claimJob, { secret: serverSecret(), adventureId, userId: device.userId })
@@ -38,6 +39,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
       await hostedAdventure(adventureId, device.userId)
       await savePaintedArt(adventureId, body.jobId, body.picture, body.data)
       return NextResponse.json({ ok: true })
+    }
+    // Long-running background jobs (e.g. 3D figure builds) refresh their heartbeat and optional stage label.
+    if (body.op === "heartbeat" && body.jobId) {
+      await hostedAdventure(adventureId, device.userId)
+      const progress = typeof body.progress === "string" && body.progress.trim() ? body.progress.trim().slice(0, 120) : undefined
+      const outcome = await convex.mutation(api.hosting.heartbeatJob, {
+        secret: serverSecret(),
+        adventureId,
+        jobId: body.jobId as Id<"gmJobs">,
+        userId: device.userId,
+        ...(progress ? { progress } : {}),
+      })
+      return NextResponse.json({ ok: true, alive: outcome.alive })
     }
     if (body.op === "finish" && body.jobId) {
       // A suggest job finishes with its replies, kept short enough for a chip and the reply box.

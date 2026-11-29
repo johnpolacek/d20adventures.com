@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
+import { probeFigureCapabilities } from "./capabilities"
 import { locate } from "./cli.mjs"
 import type { Packs } from "./game"
 import { type HostPost, hostLoop, remoteStore } from "./host"
@@ -13,7 +14,7 @@ import { PAINTERS, type Painter, paint, storeArt } from "./paint"
 // on stdin and stops it by closing stdin or with SIGTERM. Each stdout line is an event for the app.
 console.log = console.warn = console.error = () => {}
 const bundled: Packs = JSON.parse(readFileSync(join(__dirname, "packs.json"), "utf8"))
-type Start = { adventureId: string; provider: string; model?: string; token: string; site: string; data: string }
+type Start = { adventureId: string; provider: string; model?: string; token: string; falKey?: string | null; site: string; data: string }
 const stopController = new AbortController()
 const stop = () => stopController.abort()
 process.on("SIGTERM", stop)
@@ -77,6 +78,20 @@ async function main() {
         if (stopController.signal.aborted) throw new Error("aborted")
         storeArt(start.data, hero.id, art)
         return art
+      },
+      dataDir: start.data,
+      buildFigure: async (job, ctx) => {
+        const caps = probeFigureCapabilities({ falKeyConfigured: Boolean(start.falKey) })
+        const mode = job.figureRequest?.mode ?? "variant"
+        if (mode === "variant") {
+          if (!caps.variant) throw new Error("Install Blender on this host to build $0 3D variants.")
+          await ctx.progress("Checking Blender variant tools…")
+          throw new Error("Blender $0 variant builder arrives in Phase 3.")
+        }
+        if (!caps.blender.available) throw new Error("Install Blender on this host to rig sculpted 3D figures.")
+        if (!caps.fal.configured) throw new Error("Add your fal API key in Settings to sculpt custom 3D figures.")
+        await ctx.progress("Checking fal 3D sculpt tools…")
+        throw new Error("Custom fal + Blender 3D sculpt runner arrives in Phase 4.")
       },
       emit,
       stopped: () => stopController.signal.aborted,

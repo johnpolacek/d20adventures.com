@@ -1,7 +1,8 @@
 import type { AdventureRecord, TurnRecord } from "@d20/gm-core"
-import { HERO_FIGURE_FILE_RULES, type HeroFigureFile, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
+import { type FigureJobRequest, HERO_FIGURE_FILE_RULES, type HeroFigureFile, type HostFigureCapabilities, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
 import { z } from "zod"
 import type { GuestHero, HostedSummary } from "../../../lib/host/server"
+import { probeFigureCapabilities } from "./capabilities"
 import { syncFigureFiles } from "./files"
 import type { Hero } from "./heroes"
 import { selfRunning } from "./host"
@@ -62,8 +63,22 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("hostDelete"), adventureId: id, token }),
   // Lists host-local custom 3D figure folders available to upload and assign to guests.
   z.object({ kind: z.literal("hostLocalFigures"), token }),
+  // Probes which 3D figure modes this host machine can run (stock, Blender variants, fal sculpts).
+  z.object({ kind: z.literal("hostFigureCapabilities"), falKeyConfigured: z.boolean().optional(), token }),
   // Caches assigned hero 3D figure folders under `<data>/files/` for the host's own desktop window.
   z.object({ kind: z.literal("hostSyncFigures"), folders: z.array(z.string().max(300)).max(24), token }),
+  // Queues a background 3D figure build job (`variant` in Blender or `sculpt` via fal + Blender) on the host worker.
+  z.object({
+    kind: z.literal("hostQueueFigure"),
+    adventureId: id,
+    userId: id,
+    characterId: z.string().max(200).optional(),
+    mode: z.enum(["variant", "sculpt"]),
+    baseId: z.string().max(100).optional(),
+    maker: z.enum(["lowpoly", "hi3d"]).optional(),
+    recolor: z.string().trim().max(300).optional(),
+    token,
+  }),
   // Assigns a stock shelf 3D figure, uploads a host-local 3D figure, or clears back to a 2D standee for a guest hero.
   z.object({
     kind: z.literal("hostAssignFigure"),
@@ -110,12 +125,15 @@ export type HostedJob = {
   _id: string
   // None for an arrival job, which is written before the first turn.
   turnId?: string
-  kind: "reply" | "roll" | "continue" | "suggest" | "skip" | "arrival" | "paint" | "react"
+  kind: "reply" | "roll" | "continue" | "suggest" | "skip" | "arrival" | "paint" | "figure" | "react"
   characterId?: string
   status: "queued" | "running" | "done" | "failed"
   error?: string
   // A finished suggest job's replies.
   suggestions?: { label: string; text: string }[]
+  // Live progress stage label and request metadata for a 3D figure build job.
+  progress?: string
+  figureRequest?: FigureJobRequest
   createdAt: number
 }
 // A hosted game as the website keeps it, and who is asking, so the play view knows which heroes are theirs. A
@@ -134,6 +152,7 @@ export type HostResponse = {
   state?: HostedState
   sheet?: GuestHero
   localFigures?: LocalFigureOption[]
+  capabilities?: HostFigureCapabilities
   jobId?: string
   error?: string
 }
@@ -146,6 +165,9 @@ export async function hostCommand(
   opts?: { data?: string }
 ): Promise<HostResponse> {
   if (command.kind === "hostLocalFigures") return { localFigures: listLocalFigures(opts?.data) }
+  if (command.kind === "hostFigureCapabilities") {
+    return { capabilities: probeFigureCapabilities({ falKeyConfigured: command.falKeyConfigured }) }
+  }
   if (command.kind === "hostSyncFigures") {
     if (opts?.data && command.folders.length) await syncFigureFiles(opts.data, command.folders, fetchImpl).catch(() => {})
     return {}
@@ -207,6 +229,18 @@ export async function hostCommand(
       case "hostDelete":
         await call(`/api/desktop/host/${command.adventureId}`, { action: "delete" })
         return { hosted: ((await call("/api/desktop/host")) as { hosted: HostedSummary[] }).hosted }
+      case "hostQueueFigure": {
+        const { jobId } = (await call(`/api/desktop/host/${command.adventureId}/figures`, {
+          op: "queue",
+          userId: command.userId,
+          characterId: command.characterId,
+          mode: command.mode,
+          ...(command.baseId ? { baseId: command.baseId } : {}),
+          ...(command.maker ? { maker: command.maker } : {}),
+          ...(command.recolor ? { recolor: command.recolor } : {}),
+        })) as { jobId?: string }
+        return { jobId, state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
+      }
       case "hostAssignFigure": {
         const path = `/api/desktop/host/${command.adventureId}/figures`
         if (command.mode === "clear") {

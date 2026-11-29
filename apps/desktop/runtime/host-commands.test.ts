@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { partyScene, type Scene } from "../src/scenes"
+import { probeFigureCapabilities } from "./capabilities"
 import { hostCommand } from "./host-commands"
 
 const clip = { kind: "hostVoiceClip" as const, adventureId: "adventure0001", key: "a".repeat(40), data: Buffer.from("RIFFxxxxWAVE").toString("base64"), token: "t" }
@@ -149,4 +150,49 @@ test("partyScene attaches assigned 3D hero figures to created heroes and preserv
   assert.ok(hero)
   assert.equal(hero.height, 1.38)
   assert.equal(hero.figure?.model, "/asset-library/characters/branka/lod0.glb")
+})
+
+test("probeFigureCapabilities and hostQueueFigure report local tool readiness and queue background figure builds", async () => {
+  const none = probeFigureCapabilities({ falKeyConfigured: false, findBlender: () => null, findPainter: () => null })
+  assert.equal(none.stock, true)
+  assert.equal(none.variant, false)
+  assert.equal(none.sculpt, false)
+
+  const blenderOnly = probeFigureCapabilities({ falKeyConfigured: false, findBlender: () => "/usr/bin/blender", findPainter: () => "codex" })
+  assert.equal(blenderOnly.variant, true)
+  assert.equal(blenderOnly.sculpt, false)
+  assert.equal(blenderOnly.painter.provider, "codex")
+
+  const full = probeFigureCapabilities({ falKeyConfigured: true, findBlender: () => "/usr/bin/blender", findPainter: () => "grok" })
+  assert.equal(full.variant, true)
+  assert.equal(full.sculpt, true)
+
+  const queueCall = site((s) =>
+    s.url.endsWith("/figures")
+      ? Response.json({ ok: true, jobId: "job-fig-1" })
+      : Response.json({ adventure: { _id: "adv1" }, turn: null, jobs: [], summary: {}, userId: "host1" })
+  )
+  const queued = await hostCommand(
+    {
+      kind: "hostQueueFigure",
+      adventureId: "adv1",
+      userId: "guest1",
+      characterId: "characters/guest1/hero-1.json",
+      mode: "sculpt",
+      maker: "lowpoly",
+      token: "t",
+    },
+    "https://site.test",
+    () => [],
+    queueCall.fetchImpl
+  )
+  assert.equal(queued.error, undefined)
+  assert.equal(queued.jobId, "job-fig-1")
+  assert.deepEqual(queueCall.sent[0].body, {
+    op: "queue",
+    userId: "guest1",
+    characterId: "characters/guest1/hero-1.json",
+    mode: "sculpt",
+    maker: "lowpoly",
+  })
 })

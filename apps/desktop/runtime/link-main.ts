@@ -1,3 +1,4 @@
+import { dirname } from "node:path"
 import { createInterface } from "node:readline"
 import { hostCommand, hostCommandSchema } from "./host-commands"
 import { LocalStore } from "./store"
@@ -22,7 +23,7 @@ async function main() {
       const command = parsed.data
       let roster: LocalStore | undefined
       try {
-        reply(await hostCommand(command, site, () => (roster ??= new LocalStore(savePath)).heroes()))
+        reply(await hostCommand(command, site, () => (roster ??= new LocalStore(savePath)).heroes(), fetch, { data: dirname(savePath) }))
       } finally {
         roster?.db.close()
       }

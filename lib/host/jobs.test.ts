@@ -4,17 +4,19 @@ import {
   ABANDONED_MS,
   hasAllArtKinds,
   isArtKind,
+  isAssetJob,
   missingArtKinds,
   recordUploadedArt,
   selectNextJob,
   type SchedulableJob,
 } from "@d20/gm-core/host/jobs"
 
-const job = (id: string, kind: SchedulableJob["kind"], createdAt = 1000, startedAt?: number): SchedulableJob => ({
+const job = (id: string, kind: SchedulableJob["kind"], createdAt = 1000, startedAt?: number, heartbeatAt?: number): SchedulableJob => ({
   _id: id,
   kind,
   createdAt,
   ...(startedAt !== undefined ? { startedAt } : {}),
+  ...(heartbeatAt !== undefined ? { heartbeatAt } : {}),
 })
 
 test("selectNextJob enforces 3 priority lanes: actions > suggest > paint", () => {
@@ -85,4 +87,34 @@ test("paint art upload tracking requires front, back, and portrait before comple
   uploaded = recordUploadedArt(uploaded, "portrait")
   assert.deepEqual(missingArtKinds(uploaded), [])
   assert.equal(hasAllArtKinds(uploaded), true)
+})
+
+test("selectNextJob shares the background visual-asset lane between paint and figure jobs and honors heartbeats", () => {
+  assert.equal(isAssetJob("paint"), true)
+  assert.equal(isAssetJob("figure"), true)
+  assert.equal(isAssetJob("reply"), false)
+
+  const start = 10_000
+  const runningFigure = job("f0", "figure", start - 500, start, start + ABANDONED_MS - 1_000)
+  const queuedPaint = job("p1", "paint", start + 100)
+  const queuedFigure = job("f1", "figure", start + 200)
+  const queuedReply = job("r1", "reply", start + 300)
+
+  // Past startedAt + ABANDONED_MS, but heartbeatAt keeps the figure job alive!
+  const aliveNow = start + ABANDONED_MS + 5_000
+  const whileAlive = selectNextJob([runningFigure], [queuedPaint, queuedFigure, queuedReply], aliveNow)
+  assert.deepEqual(whileAlive.abandoned, [])
+  assert.equal(whileAlive.next?._id, "r1")
+
+  // Blocks a second asset job (paint or figure) while a figure job is running.
+  assert.equal(selectNextJob([runningFigure], [queuedPaint, queuedFigure], aliveNow).next, null)
+
+  // Once heartbeatAt itself expires (>= ABANDONED_MS), the figure job is marked abandoned and unblocks the lane.
+  const expiredNow = runningFigure.heartbeatAt! + ABANDONED_MS
+  const afterExpiry = selectNextJob([runningFigure], [queuedPaint, queuedFigure], expiredNow)
+  assert.deepEqual(
+    afterExpiry.abandoned.map((j) => j._id),
+    ["f0"]
+  )
+  assert.equal(afterExpiry.next?._id, "p1")
 })

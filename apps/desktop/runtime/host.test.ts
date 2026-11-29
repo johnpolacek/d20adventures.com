@@ -540,3 +540,109 @@ test("hostLoop runs a heroIdea job through the host's LLM and finishes with hero
     cleanup()
   }
 })
+
+test("hostLoop runs background figure jobs with heartbeats, presigned uploads, and local caching", async () => {
+  const { store, adventureId, cleanup } = await hosted()
+  const { existsSync, mkdtempSync, readFileSync, rmSync } = await import("node:fs")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const dir = mkdtempSync(join(tmpdir(), "d20-host-fig-loop-"))
+  let claimed = false
+  let finished = false
+  const heartbeats: { jobId: string; progress?: string }[] = []
+  const commits: Record<string, unknown>[] = []
+  const uploadedUrls: string[] = []
+  try {
+    const post: HostPost = async (path, body) => {
+      const req = body as Record<string, unknown>
+      if (path.endsWith("/jobs") && req.op === "claim") {
+        if (claimed) return { job: null }
+        claimed = true
+        return {
+          job: {
+            _id: "job-fig-99",
+            adventureId,
+            kind: "figure",
+            userId: "guest-1",
+            characterId: "characters/guest-1/hero-99.json",
+            figureRequest: { mode: "variant", baseId: "branka" },
+            sheet: { id: "hero-99", name: "Bramble", race: "Dwarf", archetype: "Fighter", appearance: "Forest-green cloak" },
+          },
+        }
+      }
+      if (path.endsWith("/jobs") && req.op === "heartbeat") {
+        heartbeats.push({ jobId: String(req.jobId), progress: req.progress as string | undefined })
+        return { ok: true, alive: true }
+      }
+      if (path.endsWith("/figures") && req.op === "links") {
+        const hash = String(req.hash)
+        return {
+          folder: `/hero-figures/guest-1/hero-99/${hash}`,
+          links: {
+            "lod0.glb": "https://bucket.test/fig/lod0.glb",
+            "lod1.glb": "https://bucket.test/fig/lod1.glb",
+            "figure.json": "https://bucket.test/fig/figure.json",
+          },
+        }
+      }
+      if (path.endsWith("/figures") && req.op === "commit") {
+        commits.push(req)
+        return { ok: true }
+      }
+      if (path.endsWith("/jobs") && req.op === "finish") {
+        finished = true
+        assert.equal(req.error, undefined)
+        return { ok: true, finished: true }
+      }
+      return { ok: true }
+    }
+    const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+      assert.equal(init?.method, "PUT")
+      uploadedUrls.push(String(url))
+      return new Response(null, { status: 200 })
+    }) as typeof fetch
+    const emptyStore = Object.assign(Object.create(store), { getAdventure: async () => null })
+    await hostLoop({
+      adventureId,
+      post,
+      store: emptyStore,
+      packs,
+      llm: failLlm,
+      dataDir: dir,
+      heartbeatMs: 15,
+      fetchImpl,
+      buildFigure: async (_job, ctx) => {
+        await ctx.progress("Recoloring in Blender…")
+        await new Promise((r) => setTimeout(r, 35))
+        const lod0 = Buffer.from("glTF-variant-lod0")
+        const lod1 = Buffer.from("glTF-variant-lod1")
+        const meta = Buffer.from(JSON.stringify({ id: "bramble", name: "Bramble", height: 1.38 }))
+        await ctx.upload(
+          {
+            hash: "0123456789abcdef",
+            label: "Bramble",
+            height: 1.38,
+            files: { "lod0.glb": lod0, "lod1.glb": lod1, "figure.json": meta },
+            sizes: { "lod0.glb": lod0.length, "lod1.glb": lod1.length, "figure.json": meta.length },
+          },
+          { kind: "variant", baseId: "branka" }
+        )
+      },
+      emit: () => {},
+      stopped: () => finished,
+      wait: async () => new Promise((r) => setTimeout(r, 10)),
+    })
+    assert.ok(finished)
+    assert.ok(heartbeats.length >= 2, `expected periodic heartbeats, got ${heartbeats.length}`)
+    assert.ok(heartbeats.some((h) => h.progress === "Recoloring in Blender…"))
+    assert.equal(uploadedUrls.length, 3)
+    assert.equal(commits[0]?.kind, "variant")
+    assert.equal(commits[0]?.baseId, "branka")
+    const cached = join(dir, "files", "hero-figures", "guest-1", "hero-99", "0123456789abcdef", "lod0.glb")
+    assert.ok(existsSync(cached))
+    assert.equal(readFileSync(cached, "utf8"), "glTF-variant-lod0")
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+    cleanup()
+  }
+})

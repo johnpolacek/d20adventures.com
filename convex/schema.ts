@@ -175,9 +175,10 @@ export default defineSchema({
     // A suggest job changes nothing in the game. It finishes with replies the player could send for their hero.
     // An arrival job writes a created hero's arrival before the game starts, for their sheet's key, with their hook as text.
     // A paint job paints a guest's hero through the host's image CLI, for their sheet's key. It holds up no other job.
+    // A figure job builds a guest hero's 3D figure on the host (Blender variant or fal sculpt) on the same slow asset lane.
     // A react job is a player's answer to a reaction offered to their hero, `take` or not, and plays the turn on.
     // A heroIdea job asks the host's GM to generate a starting name and background for a new character in the lobby.
-    kind: v.union(v.literal("reply"), v.literal("roll"), v.literal("continue"), v.literal("suggest"), v.literal("skip"), v.literal("arrival"), v.literal("paint"), v.literal("react"), v.literal("heroIdea")),
+    kind: v.union(v.literal("reply"), v.literal("roll"), v.literal("continue"), v.literal("suggest"), v.literal("skip"), v.literal("arrival"), v.literal("paint"), v.literal("figure"), v.literal("react"), v.literal("heroIdea")),
     // Who asked, and for which character. Continue jobs have no character.
     userId: v.string(),
     characterId: v.optional(v.string()),
@@ -198,10 +199,22 @@ export default defineSchema({
     heroConcept: v.optional(v.object({ name: v.string(), gender: v.optional(v.string()), background: v.string(), hook: v.optional(v.string()) })),
     // Which pictures a running paint job has uploaded so far; all three must be present before finishing.
     uploadedKinds: v.optional(v.array(v.union(v.literal("front"), v.literal("back"), v.literal("portrait")))),
+    // Parameters for a host-run 3D figure build job (`variant` in Blender or `sculpt` via fal + Blender).
+    figureRequest: v.optional(
+      v.object({
+        mode: v.union(v.literal("variant"), v.literal("sculpt")),
+        baseId: v.optional(v.string()),
+        maker: v.optional(v.union(v.literal("lowpoly"), v.literal("hi3d"))),
+        recolor: v.optional(v.string()),
+      })
+    ),
+    // Short progress label reported by a long-running background job (e.g. "Recoloring in Blender…").
+    progress: v.optional(v.string()),
     status: v.union(v.literal("queued"), v.literal("running"), v.literal("done"), v.literal("failed")),
     error: v.optional(v.string()),
     createdAt: v.number(),
     startedAt: v.optional(v.number()),
+    heartbeatAt: v.optional(v.number()),
     finishedAt: v.optional(v.number()),
   })
     .index("by_adventure_status", ["adventureId", "status"])

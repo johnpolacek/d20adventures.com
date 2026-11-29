@@ -126,19 +126,17 @@ fn token_file_name(debug: bool, url: &str) -> String {
 fn token_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(data_dir(app)?.join(token_file_name(cfg!(debug_assertions), &site_url())))
 }
-fn read_token(app: &tauri::AppHandle) -> Option<String> {
-    let path = token_path(app).ok()?;
-    let token = std::fs::read_to_string(path).ok()?;
-    let trimmed = token.trim();
+fn read_secret_file(path: PathBuf) -> Option<String> {
+    let raw = std::fs::read_to_string(path).ok()?;
+    let trimmed = raw.trim();
     if trimmed.is_empty() {
         None
     } else {
         Some(trimmed.to_string())
     }
 }
-fn write_token(app: &tauri::AppHandle, token: &str) -> Result<(), String> {
+fn write_secret_file(path: PathBuf, secret: &str) -> Result<(), String> {
     use std::io::Write;
-    let path = token_path(app)?;
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
@@ -158,17 +156,56 @@ fn write_token(app: &tauri::AppHandle, token: &str) -> Result<(), String> {
         use std::os::unix::fs::PermissionsExt;
         let _ = file.set_permissions(std::fs::Permissions::from_mode(0o600));
     }
-    file.write_all(format!("{token}\n").as_bytes())
+    file.write_all(format!("{secret}\n").as_bytes())
         .map_err(|e| e.to_string())?;
     file.sync_all().map_err(|e| e.to_string())?;
     drop(file);
     std::fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
     Ok(())
 }
+fn read_token(app: &tauri::AppHandle) -> Option<String> {
+    read_secret_file(token_path(app).ok()?)
+}
+fn write_token(app: &tauri::AppHandle, token: &str) -> Result<(), String> {
+    write_secret_file(token_path(app)?, token)
+}
 fn clear_token(app: &tauri::AppHandle) {
     if let Ok(path) = token_path(app) {
         let _ = std::fs::remove_file(path);
     }
+}
+// Optional fal API key for host-run bespoke 3D figure generation (Phase 4). Stored locally (0600) on the host's
+// machine, never sent to the website, and never returned to the webview.
+fn fal_key_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    Ok(data_dir(app)?.join(if cfg!(debug_assertions) {
+        "fal-key.dev"
+    } else {
+        "fal-key"
+    }))
+}
+fn read_fal_key(app: &tauri::AppHandle) -> Option<String> {
+    read_secret_file(fal_key_path(app).ok()?)
+}
+#[tauri::command]
+fn fal_key_info(app: tauri::AppHandle) -> Value {
+    serde_json::json!({ "configured": read_fal_key(&app).is_some() })
+}
+#[tauri::command]
+fn set_fal_key(app: tauri::AppHandle, key: String) -> Result<Value, String> {
+    let trimmed = key.trim();
+    if trimmed.is_empty() || trimmed.len() > 256 || trimmed.contains(['\n', '\r']) {
+        return Err("Enter a valid fal API key.".into());
+    }
+    write_secret_file(fal_key_path(&app)?, trimmed)
+        .map_err(|e| format!("Could not save the fal API key: {e}"))?;
+    Ok(serde_json::json!({ "configured": true }))
+}
+#[tauri::command]
+fn clear_fal_key(app: tauri::AppHandle) -> Value {
+    if let Ok(path) = fal_key_path(&app) {
+        let _ = std::fs::remove_file(path);
+    }
+    serde_json::json!({ "configured": false })
 }
 #[tauri::command]
 async fn game_command(
@@ -267,11 +304,22 @@ async fn host_command(
         return Err("Unknown host action.".into());
     }
     // Only reads are sent again when the link stops partway, so an action is never taken twice.
-    let read = matches!(kind, "hostState" | "hostList" | "hostSheet");
+    let read = matches!(
+        kind,
+        "hostState" | "hostList" | "hostSheet" | "hostLocalFigures" | "hostFigureCapabilities"
+    );
+    let is_caps = kind == "hostFigureCapabilities";
     if let Some(fields) = command.as_object_mut() {
         fields.remove("token");
+        fields.remove("falKeyConfigured");
         if let Some(token) = read_token(&app) {
             fields.insert("token".into(), Value::String(token));
+        }
+        if is_caps {
+            fields.insert(
+                "falKeyConfigured".into(),
+                Value::Bool(read_fal_key(&app).is_some()),
+            );
         }
     }
     let mut slot = link.0.lock().await;
@@ -321,6 +369,7 @@ async fn host_start(
         "provider": provider,
         "model": model,
         "token": token,
+        "falKey": read_fal_key(&app),
         "site": site_url(),
         "data": data.to_string_lossy(),
     });
@@ -400,7 +449,7 @@ fn open_site(path: String) -> Result<(), String> {
     Ok(())
 }
 // What the runtime and the CLIs it starts need from the environment. None of it holds credentials.
-const ENV: &[&str] = &["HOME", "PATH", "USER", "LOGNAME", "LANG", "TMPDIR"];
+const ENV: &[&str] = &["HOME", "PATH", "USER", "LOGNAME", "LANG", "TMPDIR", "BLENDER"];
 #[cfg(windows)]
 const PLATFORM_ENV: &[&str] = &[
     "USERPROFILE",
@@ -598,6 +647,9 @@ fn main() {
             host_running,
             narrator_command,
             account_info,
+            fal_key_info,
+            set_fal_key,
+            clear_fal_key,
             open_site,
             toggle_fullscreen,
             is_fullscreen,

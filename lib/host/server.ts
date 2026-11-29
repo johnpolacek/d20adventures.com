@@ -205,9 +205,9 @@ export async function paintedArt(adventureId: string, jobId: string) {
   return { heroId: sheet.id, paths }
 }
 
-/** An arrival or paint job as the host's app runs it: the hero's sheet goes with it, and the adventure is the host's. */
+/** An arrival, paint, or figure job as the host's app runs it: the hero's sheet goes with it, and the adventure is the host's. */
 export async function arrivalJob<T extends { kind: string; characterId?: string }>(job: T) {
-  if ((job.kind !== "arrival" && job.kind !== "paint") || !job.characterId?.startsWith("characters/")) return job
+  if ((job.kind !== "arrival" && job.kind !== "paint" && job.kind !== "figure") || !job.characterId?.startsWith("characters/")) return job
   return { ...job, sheet: toPCTemplate(await readJsonFromS3(job.characterId).catch(() => null)) }
 }
 

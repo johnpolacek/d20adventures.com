@@ -1,3 +1,4 @@
+import type { HostFigureCapabilities } from "@d20/gm-core/host/figures"
 import { Heading } from "@d20/ui/typography/heading"
 import { srdAttribution } from "@d20/srd/attribution"
 import { Trash2, X } from "lucide-react"
@@ -6,6 +7,7 @@ import { ModuleCover } from "@d20/ui/adventure/module-cover"
 import { textShadow, textShadowSpread } from "@d20/ui/typography/styles"
 import { Button, buttonClassName, buttonStyle } from "@d20/ui/button"
 import ImageHeader from "@d20/ui/image-header"
+import { Input } from "@d20/ui/input"
 import { Presence } from "@d20/ui/presence"
 import { Chip, Rule, SectionPlate, siteLabel } from "@d20/ui/site"
 import { cardVariants } from "@d20/ui/card"
@@ -644,7 +646,54 @@ export function CharactersPage(props: {
 }
 
 // Explore opens the setting's page on the website.
-export function SettingsPage(props: { realm: Realm | null; onRealm: () => void }) {
+export function SettingsPage(props: {
+  realm: Realm | null
+  onRealm: () => void
+  capabilities?: HostFigureCapabilities | null
+  onSaveFalKey?: (key: string) => Promise<void>
+  onClearFalKey?: () => Promise<void>
+  onRefreshCapabilities?: () => void
+}) {
+  const [falDraft, setFalDraft] = useState("")
+  const [savingFal, setSavingFal] = useState(false)
+  const [falError, setFalError] = useState<string | null>(null)
+  const caps = props.capabilities
+  const saveKey = async () => {
+    const trimmed = falDraft.trim()
+    if (!trimmed || !props.onSaveFalKey) return
+    setSavingFal(true)
+    setFalError(null)
+    try {
+      await props.onSaveFalKey(trimmed)
+      setFalDraft("")
+    } catch (e) {
+      setFalError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSavingFal(false)
+    }
+  }
+  const clearKey = async () => {
+    if (!props.onClearFalKey) return
+    setSavingFal(true)
+    setFalError(null)
+    try {
+      await props.onClearFalKey()
+    } catch (e) {
+      setFalError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSavingFal(false)
+    }
+  }
+  const badge = (ok: boolean, yes: string, no: string) => (
+    <span
+      className={cn(
+        "shrink-0 rounded-full border px-2.5 py-0.5 font-sans text-3xs font-medium",
+        ok ? "border-roll-success/40 bg-roll-success/15 text-[#d9ebb9]" : "border-white/15 bg-white/5 text-white/55"
+      )}
+    >
+      {ok ? yes : no}
+    </span>
+  )
   return (
     <PageShell title="Settings">
       <Presence show={Boolean(props.realm)} motion="rise" asChild>
@@ -670,6 +719,84 @@ export function SettingsPage(props: { realm: Realm | null; onRealm: () => void }
           </ul>
         )}
       </Presence>
+      {caps && (
+        <section className="mx-auto max-w-3xl">
+          <div className="flex items-center justify-between gap-3">
+            <SectionPlate>3D Figure Tools (Hosting)</SectionPlate>
+            {props.onRefreshCapabilities && (
+              <Button variant="outline" size="xs" type="button" onClick={props.onRefreshCapabilities}>
+                Re-check
+              </Button>
+            )}
+          </div>
+          <div className="mt-5 space-y-2.5 rounded-xl border border-white/10 bg-black/55 p-5">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+              <div className="min-w-0">
+                <div className="font-display text-base text-white">Stock &amp; local 3D figures</div>
+                <div className="font-sans text-xs text-white/60">Assign published shelf models or upload local GLBs to guests ($0, instant).</div>
+              </div>
+              {badge(true, "Ready", "Unavailable")}
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+              <div className="min-w-0">
+                <div className="font-display text-base text-white">Blender ($0 variants &amp; rigging)</div>
+                <div className="truncate font-sans text-xs text-white/60">
+                  {caps.blender.available ? caps.blender.path : "Install Blender to build $0 outfit-recolored & face-projected variants."}
+                </div>
+              </div>
+              {badge(caps.blender.available, "Detected", "Not found")}
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+              <div className="min-w-0">
+                <div className="font-display text-base text-white">Image CLI (faces &amp; pose sheets)</div>
+                <div className="font-sans text-xs text-white/60">
+                  {caps.painter.available ? `Using ${caps.painter.provider} for custom faces and pose sheets.` : "Optional: install Codex or Grok CLI for custom faces."}
+                </div>
+              </div>
+              {badge(caps.painter.available, caps.painter.provider ?? "Ready", "Optional")}
+            </div>
+            <div className="space-y-2.5 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-display text-base text-white">fal API key (custom 3D sculpts)</div>
+                  <div className="font-sans text-xs text-white/60">Stored privately on this device (0600). Never sent to D20 Adventures.</div>
+                </div>
+                {badge(caps.fal.configured, "Saved", "Not set")}
+              </div>
+              {caps.fal.configured ? (
+                <div className="flex items-center justify-end">
+                  <Button variant="outline" size="xs" type="button" disabled={savingFal} onClick={() => void clearKey()}>
+                    Remove key
+                  </Button>
+                </div>
+              ) : (
+                props.onSaveFalKey && (
+                  <form
+                    className="flex items-center gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      void saveKey()
+                    }}
+                  >
+                    <Input
+                      type="password"
+                      value={falDraft}
+                      onChange={(e) => setFalDraft(e.target.value)}
+                      placeholder="Paste your fal.ai API key"
+                      aria-label="fal API key"
+                      className="h-8 flex-1 text-xs"
+                    />
+                    <Button variant="primary" size="xs" type="submit" disabled={savingFal || !falDraft.trim()}>
+                      Save key
+                    </Button>
+                  </form>
+                )
+              )}
+              {falError && <p className="font-sans text-xs text-red-300">{falError}</p>}
+            </div>
+          </div>
+        </section>
+      )}
       <section>
         <SectionPlate>Licenses</SectionPlate>
         <p className="mx-auto mt-6 max-w-3xl text-sm text-zinc-300">{srdAttribution}</p>

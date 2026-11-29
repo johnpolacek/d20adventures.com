@@ -371,6 +371,74 @@ export const setHeroFigure = mutation({
   },
 })
 
+const figureRequestValidator = v.object({
+  mode: v.union(v.literal("variant"), v.literal("sculpt")),
+  baseId: v.optional(v.string()),
+  maker: v.optional(v.union(v.literal("lowpoly"), v.literal("hi3d"))),
+  recolor: v.optional(v.string()),
+})
+
+/** Queues a host-run 3D figure build job (`variant` or `sculpt`) for a guest hero, unless one is already queued or running. */
+export const queueFigure = mutation({
+  args: {
+    secret: v.string(),
+    adventureId: v.id("adventures"),
+    userId: v.string(),
+    characterId: v.string(),
+    figureRequest: figureRequestValidator,
+  },
+  handler: async (ctx, { secret, adventureId, userId, characterId, figureRequest }) => {
+    requireServer(secret)
+    const adventure = await ctx.db.get(adventureId)
+    if (!adventure?.host) throw new Error("This adventure is not hosted")
+    const [queued, running] = await Promise.all([
+      ctx.db
+        .query("gmJobs")
+        .withIndex("by_adventure_status", (q) => q.eq("adventureId", adventureId).eq("status", "queued"))
+        .collect(),
+      ctx.db
+        .query("gmJobs")
+        .withIndex("by_adventure_status", (q) => q.eq("adventureId", adventureId).eq("status", "running"))
+        .collect(),
+    ])
+    const active = [...queued, ...running].find((j) => j.kind === "figure" && j.characterId === characterId)
+    if (active) return active._id
+    return await ctx.db.insert("gmJobs", {
+      adventureId,
+      kind: "figure",
+      userId,
+      characterId,
+      figureRequest,
+      status: "queued",
+      createdAt: Date.now(),
+    })
+  },
+})
+
+/** Refreshes a running job's heartbeat (and optional progress stage label) so long-running figure builds stay alive. */
+export const heartbeatJob = mutation({
+  args: {
+    secret: v.string(),
+    adventureId: v.id("adventures"),
+    jobId: v.id("gmJobs"),
+    userId: v.string(),
+    progress: v.optional(v.string()),
+  },
+  handler: async (ctx, { secret, adventureId, jobId, userId, progress }) => {
+    requireServer(secret)
+    const adventure = await ctx.db.get(adventureId)
+    if (adventure?.host?.userId !== userId) throw new Error("You are not hosting this adventure")
+    const job = await ctx.db.get(jobId)
+    if (!job || job.adventureId !== adventureId || job.status !== "running") return { alive: false as const }
+    const now = Date.now()
+    await ctx.db.patch(jobId, {
+      heartbeatAt: now,
+      ...(progress !== undefined ? { progress } : {}),
+    })
+    return { alive: true as const }
+  },
+})
+
 /** A paint job, for the website to check the art the host's app sends for it. */
 export const getJob = query({
   args: { secret: v.string(), jobId: v.id("gmJobs") },
@@ -472,7 +540,12 @@ export const recentJobs = query({
       .order("desc")
       .take(10)
     return jobs.map(
-      (j): Pick<Doc<"gmJobs">, "_id" | "turnId" | "kind" | "characterId" | "status" | "error" | "suggestions" | "createdAt"> => ({
+      (
+        j
+      ): Pick<
+        Doc<"gmJobs">,
+        "_id" | "turnId" | "kind" | "characterId" | "status" | "error" | "suggestions" | "progress" | "figureRequest" | "createdAt"
+      > => ({
         _id: j._id,
         turnId: j.turnId,
         kind: j.kind,
@@ -480,6 +553,8 @@ export const recentJobs = query({
         status: j.status,
         error: j.error,
         suggestions: j.suggestions,
+        progress: j.progress,
+        figureRequest: j.figureRequest,
         createdAt: j.createdAt,
       })
     )

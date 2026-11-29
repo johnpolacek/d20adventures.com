@@ -4,6 +4,39 @@
 
 export type HeroFigureKind = "stock" | "variant" | "custom"
 
+export const FIGURE_JOB_MODES = ["variant", "sculpt"] as const
+export type FigureJobMode = (typeof FIGURE_JOB_MODES)[number]
+export const isFigureJobMode = (value: unknown): value is FigureJobMode =>
+  typeof value === "string" && (FIGURE_JOB_MODES as readonly string[]).includes(value)
+
+export const FIGURE_JOB_MAKERS = ["lowpoly", "hi3d"] as const
+export type FigureJobMaker = (typeof FIGURE_JOB_MAKERS)[number]
+export const isFigureJobMaker = (value: unknown): value is FigureJobMaker =>
+  typeof value === "string" && (FIGURE_JOB_MAKERS as readonly string[]).includes(value)
+
+/** Host-requested background 3D figure build job parameters. */
+export type FigureJobRequest = {
+  mode: FigureJobMode
+  /** For `variant` mode: base stock 3D figure id to recolor / face-project. */
+  baseId?: string
+  /** For `sculpt` mode: Hyper3D Low Poly (~$0.40) or Hi3D v3.0 (~$2.30). */
+  maker?: FigureJobMaker
+  /** Optional outfit/palette note passed by the host. */
+  recolor?: string
+}
+
+/** Detected local 3D figure tooling on the host's machine. */
+export type HostFigureCapabilities = {
+  stock: true
+  blender: { available: boolean; path?: string }
+  painter: { available: boolean; provider?: "grok" | "codex" }
+  fal: { configured: boolean }
+  /** True when the host can run $0 Blender recolor + face variants. */
+  variant: boolean
+  /** True when the host can run full fal + Blender 3D sculpts. */
+  sculpt: boolean
+}
+
 export type HeroFigureMotion = {
   idle?: string
   walk?: string

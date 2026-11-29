@@ -1,10 +1,13 @@
 import {
+  type FigureJobRequest,
   HERO_FIGURE_FILE_RULES,
   HERO_FIGURE_FILES,
   type HeroFigureFile,
   type HeroFigureKind,
   type HeroFigureRef,
   heroFigureFolder,
+  isFigureJobMaker,
+  isFigureJobMode,
   isHeroFigureFile,
   isHeroFigureKind,
   isSafeFigureHash,
@@ -170,4 +173,33 @@ export async function commitUploadedHeroFigure(
   })
   await persistFigureOnSheet(target.characterId, figure).catch(() => {})
   return figure
+}
+
+/** Queues a background 3D figure build job (`variant` in Blender or `sculpt` via fal + Blender) on the host worker. */
+export async function queueFigureBuild(
+  adventure: Doc<"adventures">,
+  userId: string,
+  characterId: string | undefined,
+  raw: { mode?: unknown; baseId?: unknown; maker?: unknown; recolor?: unknown }
+): Promise<string> {
+  if (!isFigureJobMode(raw.mode)) throw new HostError(400, "Choose variant or sculpt mode.")
+  const target = resolveTableCharacter(adventure, userId, characterId)
+  const baseId = typeof raw.baseId === "string" && raw.baseId in STOCK_3D_BY_ID ? raw.baseId : undefined
+  if (raw.baseId !== undefined && !baseId) throw new HostError(400, "Choose a known base 3D figure.")
+  const maker = raw.maker === undefined ? undefined : isFigureJobMaker(raw.maker) ? raw.maker : null
+  if (maker === null) throw new HostError(400, "Choose lowpoly or hi3d.")
+  const recolor = typeof raw.recolor === "string" && raw.recolor.trim() ? raw.recolor.trim().slice(0, 300) : undefined
+  const figureRequest: FigureJobRequest = {
+    mode: raw.mode,
+    ...(baseId ? { baseId } : {}),
+    ...(maker ? { maker } : {}),
+    ...(recolor ? { recolor } : {}),
+  }
+  return await convex.mutation(api.hosting.queueFigure, {
+    secret: serverSecret(),
+    adventureId: adventure._id,
+    userId: target.ownerId,
+    characterId: target.characterId,
+    figureRequest,
+  })
 }

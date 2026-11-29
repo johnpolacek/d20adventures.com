@@ -28,24 +28,29 @@ export function hasAllArtKinds(uploaded: readonly string[] | null | undefined): 
   return missingArtKinds(uploaded).length === 0
 }
 
-export type GmJobKind = "reply" | "roll" | "continue" | "suggest" | "skip" | "arrival" | "paint" | "react" | "heroIdea"
+export type GmJobKind = "reply" | "roll" | "continue" | "suggest" | "skip" | "arrival" | "paint" | "figure" | "react" | "heroIdea"
+
+/** Visual-asset jobs (`paint` standees and `figure` 3D builds) run on the slow background lane beside gameplay. */
+export const isAssetJob = (kind: GmJobKind): boolean => kind === "paint" || kind === "figure"
 
 export type SchedulableJob = {
   _id: string
   kind: GmJobKind
   createdAt: number
   startedAt?: number
+  /** Updated periodically by long-running jobs (e.g. 3D sculpts) so they are not marked abandoned mid-build. */
+  heartbeatAt?: number
 }
 
 /**
  * Pure 3-lane scheduler for hosted GM jobs:
- * - Any running job older than `ABANDONED_MS` is marked abandoned and freed.
- * - At most 1 non-paint job and 1 paint job may run at once.
- * - While a non-paint job is still active, no new job (including paint) is claimed.
+ * - Any running job whose last heartbeat (or start) is older than `ABANDONED_MS` is marked abandoned and freed.
+ * - At most 1 gameplay job and 1 background visual-asset job (`paint` or `figure`) may run at once.
+ * - While a gameplay job is still active, no new job (including `paint` / `figure`) is claimed.
  * - Priority among queued jobs (assumed ordered oldest-first):
- *   1. Player/GM actions (`reply`, `roll`, `continue`, `skip`, `arrival`, `react`)
+ *   1. Player/GM actions (`reply`, `roll`, `continue`, `skip`, `arrival`, `react`, `heroIdea`)
  *   2. Suggested replies (`suggest`)
- *   3. Hero painting (`paint`), only if no paint job is already running.
+ *   3. Visual-asset jobs (`paint`, `figure`), only if no asset job is already running.
  */
 export function selectNextJob<T extends SchedulableJob>(
   running: readonly T[],
@@ -53,25 +58,26 @@ export function selectNextJob<T extends SchedulableJob>(
   now: number
 ): { abandoned: T[]; next: T | null } {
   const abandoned: T[] = []
-  let paintRunning = false
-  let nonPaintRunning = false
+  let assetRunning = false
+  let gameplayRunning = false
 
   for (const job of running) {
-    if (now - (job.startedAt ?? job.createdAt) >= ABANDONED_MS) {
+    const aliveAt = job.heartbeatAt ?? job.startedAt ?? job.createdAt
+    if (now - aliveAt >= ABANDONED_MS) {
       abandoned.push(job)
-    } else if (job.kind === "paint") {
-      paintRunning = true
+    } else if (isAssetJob(job.kind)) {
+      assetRunning = true
     } else {
-      nonPaintRunning = true
+      gameplayRunning = true
     }
   }
 
-  if (nonPaintRunning) return { abandoned, next: null }
+  if (gameplayRunning) return { abandoned, next: null }
 
   const next =
-    queued.find((j) => j.kind !== "suggest" && j.kind !== "paint") ??
+    queued.find((j) => j.kind !== "suggest" && !isAssetJob(j.kind)) ??
     queued.find((j) => j.kind === "suggest") ??
-    (paintRunning ? undefined : queued.find((j) => j.kind === "paint")) ??
+    (assetRunning ? undefined : queued.find((j) => isAssetJob(j.kind))) ??
     null
 
   return { abandoned, next }

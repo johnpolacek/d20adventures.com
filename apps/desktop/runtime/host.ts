@@ -1,6 +1,7 @@
 import { type AdventureRecord, type Content, createGmCore, type Llm, type Store } from "@d20/gm-core"
 import { type Arrival, draftHeroConcept, type HeroConcept, writeArrival } from "@d20/gm-core/character/hero-draft"
 import { withCityContext } from "@d20/gm-core/citymap"
+import { type FigureJobRequest, HERO_FIGURE_FILE_RULES, type HeroFigureFile } from "@d20/gm-core/host/figures"
 import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
 import { canActInTurn, closeSpotlightPcs, type EncounterMode, isOpenSpotlight, type ReplyTarget, spotlightActor, type SpotlightMode } from "@d20/gm-core/sheet/encounter-mode"
 import { characterScript } from "@d20/gm-core/story/turn"
@@ -14,6 +15,7 @@ import { scenePlaces } from "./scenes-node"
 import { encounterFloor } from "./floor"
 import type { Packs } from "./game"
 import { heroAdventure } from "./heroes"
+import { cacheHeroFigureLocally, type LocalFigureBundle } from "./local-figures"
 import type { Art } from "./paint"
 
 // Host mode: the game lives on the website, and this app runs its GM. Guests' actions and the host's own wait on the
@@ -26,7 +28,7 @@ export type HostJob = {
   adventureId: string
   // None for an arrival job, which is written before the first turn.
   turnId?: string
-  kind: "reply" | "roll" | "continue" | "suggest" | "skip" | "arrival" | "paint" | "react" | "heroIdea"
+  kind: "reply" | "roll" | "continue" | "suggest" | "skip" | "arrival" | "paint" | "figure" | "react" | "heroIdea"
   userId: string
   characterId?: string
   // A reply's text, or the hook a created hero's player chose for an arrival job.
@@ -38,8 +40,18 @@ export type HostJob = {
   second?: number
   // A react job's answer: take the reaction or let it pass.
   take?: boolean
-  // An arrival or paint job's hero, as the website sends it.
+  // An arrival, paint, or figure job's hero, as the website sends it.
   sheet?: PCTemplate | null
+  // Parameters for a host-run 3D figure build job.
+  figureRequest?: FigureJobRequest
+  progress?: string
+}
+
+export type FigureBuildContext = {
+  /** Reports a live progress stage and refreshes the job's heartbeat. */
+  progress: (stage: string) => Promise<void>
+  /** Uploads a built GLB + figure.json bundle directly to S3 via presigned PUT links, commits it, and caches locally. */
+  upload: (bundle: LocalFigureBundle, meta: { kind: "variant" | "custom"; baseId?: string }) => Promise<void>
 }
 // One request to the website's host routes, with the device token added by the caller.
 export type HostPost = (path: string, body: unknown) => Promise<unknown>
@@ -254,6 +266,14 @@ export async function hostLoop(opts: {
   llm: Llm
   // Paints a guest's hero through the host's image CLI. It throws where there is none.
   paint?: (hero: PCTemplate) => Promise<Art>
+  // Builds a guest hero's 3D figure (Blender variant or fal sculpt) on the slow background asset lane.
+  buildFigure?: (job: HostJob, ctx: FigureBuildContext) => Promise<void>
+  // Interval between heartbeats for long-running background figure builds (defaults to 60s).
+  heartbeatMs?: number
+  // Optional fetch implementation for direct presigned S3 PUT uploads during figure builds.
+  fetchImpl?: typeof fetch
+  // Optional local app data dir for caching uploaded hero figures beside `<data>/files/`.
+  dataDir?: string
   emit: (event: HostEvent) => void
   // Optional observer for worker phase transitions (used by tests and diagnostics).
   onPhase?: (phase: HostWorkerPhase) => void
@@ -295,6 +315,66 @@ export async function hostLoop(opts: {
     } catch (error) {
       if (opts.stopped()) return
       await finish(job._id, { error: error instanceof Error ? error.message : "The hero could not be painted." }).catch(() => {})
+    }
+  }
+  // A 3D figure build runs beside gameplay on the slow asset lane, sending periodic heartbeats so long sculpts
+  // (up to ~15 min) are never marked abandoned. Failures leave the hero on their current stock figure or standee.
+  const runFigure = async (job: HostJob) => {
+    let lastStage: string | undefined
+    const sendHeartbeat = async (stage?: string) => {
+      if (opts.stopped()) return
+      if (stage !== undefined) lastStage = stage
+      await opts.post(jobs, { op: "heartbeat", jobId: job._id, ...(lastStage ? { progress: lastStage } : {}) }).catch(() => {})
+    }
+    const timer = setInterval(() => void sendHeartbeat(), opts.heartbeatMs ?? 60_000)
+    try {
+      if (!opts.buildFigure) throw new Error("This host cannot build 3D figures yet.")
+      if (!job.sheet?.name || !job.characterId) throw new Error("The hero's sheet could not be read.")
+      const figuresPath = `/api/desktop/host/${opts.adventureId}/figures`
+      const putFetch = opts.fetchImpl ?? fetch
+      const upload: FigureBuildContext["upload"] = async (bundle, meta) => {
+        if (opts.stopped()) throw new Error("aborted")
+        await sendHeartbeat("Uploading 3D figure…")
+        const { folder, links } = (await opts.post(figuresPath, {
+          op: "links",
+          userId: job.userId,
+          characterId: job.characterId,
+          hash: bundle.hash,
+          files: bundle.sizes,
+        })) as { folder: string; links: Partial<Record<HeroFigureFile, string>> }
+        for (const [name, url] of Object.entries(links) as [HeroFigureFile, string][]) {
+          if (opts.stopped()) throw new Error("aborted")
+          const buf = bundle.files[name]
+          if (!buf) continue
+          const res = await putFetch(url, {
+            method: "PUT",
+            headers: { "Content-Type": HERO_FIGURE_FILE_RULES[name].contentType, "Content-Length": String(buf.length) },
+            body: new Uint8Array(buf),
+            signal: AbortSignal.timeout(120_000),
+          })
+          if (!res.ok) throw new Error(`Could not upload ${name} (${res.status}).`)
+        }
+        await opts.post(figuresPath, {
+          op: "commit",
+          userId: job.userId,
+          characterId: job.characterId,
+          hash: bundle.hash,
+          kind: meta.kind,
+          label: bundle.label,
+          ...(meta.baseId ? { baseId: meta.baseId } : {}),
+          ...(bundle.generator ? { generator: bundle.generator } : {}),
+          ...(bundle.height !== undefined ? { height: bundle.height } : {}),
+        })
+        cacheHeroFigureLocally(opts.dataDir, folder, bundle.files)
+      }
+      await opts.buildFigure(job, { progress: sendHeartbeat, upload })
+      if (opts.stopped()) return
+      await finish(job._id, {})
+    } catch (error) {
+      if (opts.stopped()) return
+      await finish(job._id, { error: error instanceof Error ? error.message : "The 3D figure could not be built." }).catch(() => {})
+    } finally {
+      clearInterval(timer)
     }
   }
   // Turns that need no player run on their own: the worker queues a Continue for them. Each is queued once, so one
@@ -361,6 +441,10 @@ export async function hostLoop(opts: {
     lastWork = Date.now()
     if (job.kind === "paint") {
       void paintHero(job)
+      continue
+    }
+    if (job.kind === "figure") {
+      void runFigure(job)
       continue
     }
     const activeJob = { _id: job._id, kind: job.kind, characterId: job.characterId }

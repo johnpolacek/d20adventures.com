@@ -37,8 +37,12 @@ export const feedback = (command: Omit<FeedbackCommand, "token">) => invoke<Feed
 export const openSite = (path: string) => invoke<void>("open_site", { path })
 // Whether play needs a linked account, and whether a token is stored. Answered by Rust without a network call.
 export const accountInfo = () => invoke<{ required: boolean; linked: boolean }>("account_info")
+// Optional local fal API key for host-run custom 3D figure generation. Stored 0600 on disk; never returned to the webview.
+export const falKeyInfo = () => invoke<{ configured: boolean }>("fal_key_info")
+export const setFalKey = (key: string) => invoke<{ configured: boolean }>("set_fal_key", { key })
+export const clearFalKey = () => invoke<{ configured: boolean }>("clear_fal_key")
 // Hosting a website game. Rust adds the token, and runs the host worker that does the GM's jobs.
-type HostRequest = HostCommand extends infer C ? (C extends { token?: string } ? Omit<C, "token"> : never) : never
+type HostRequest = HostCommand extends infer C ? (C extends { token?: string } ? Omit<C, "token" | "falKeyConfigured"> : never) : never
 export const host = (command: HostRequest) => invoke<HostResponse>("host_command", { command })
 export const hostStart = (adventureId: string, provider: string, model?: string) => invoke<void>("host_start", { adventureId, provider, model })
 export const hostStop = () => invoke<void>("host_stop")

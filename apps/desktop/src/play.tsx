@@ -1,4 +1,5 @@
 import { playableHero } from "@d20/gm-core/character/hero-draft"
+import type { HostFigureCapabilities } from "@d20/gm-core/host/figures"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Presence, Swap } from "@d20/ui/presence"
 import { Pill, panel } from "@d20/ui/stage/hud"
@@ -12,7 +13,22 @@ import type { Save, SaveSummary } from "../runtime/store"
 import { AccountBadge, AccountNotice, FeedbackLink, LinkGate, useAccount } from "./account"
 import { AppHeader } from "./app-header"
 import { autopilot, mark } from "./autopilot"
-import { type GmModel, gmModel, type HostWorkerState, host, hostRunning, hostStart, hostStop, isFullscreen, openSite, send, suggest, toggleFullscreen } from "./bridge"
+import {
+  clearFalKey,
+  type GmModel,
+  gmModel,
+  type HostWorkerState,
+  host,
+  hostRunning,
+  hostStart,
+  hostStop,
+  isFullscreen,
+  openSite,
+  send,
+  setFalKey,
+  suggest,
+  toggleFullscreen,
+} from "./bridge"
 import { partyOf } from "./carry"
 import { sendFeedback } from "./feedback"
 import type { FigureArt } from "./figures"
@@ -285,13 +301,31 @@ export function DesktopGame() {
     void host({ kind: "hostSyncFigures", folders }).catch(() => {})
   }, [guestFigureFolders])
   const [localFigures, setLocalFigures] = useState<LocalFigureOption[]>([])
+  const [capabilities, setCapabilities] = useState<HostFigureCapabilities | null>(null)
+  const refreshCapabilities = useCallback(() => {
+    void host({ kind: "hostFigureCapabilities" })
+      .then((r) => r.capabilities && setCapabilities(r.capabilities))
+      .catch(() => {})
+  }, [])
   const inLobby = Boolean(hosting && hosted && !hosted.turn && screen === null)
   useEffect(() => {
     if (!inLobby) return
     void host({ kind: "hostLocalFigures" })
       .then((r) => r.localFigures && setLocalFigures(r.localFigures))
       .catch(() => {})
-  }, [inLobby])
+    refreshCapabilities()
+  }, [inLobby, refreshCapabilities])
+  useEffect(() => {
+    if (screen === "settings") refreshCapabilities()
+  }, [screen, refreshCapabilities])
+  const saveFalKey = async (key: string) => {
+    await setFalKey(key)
+    refreshCapabilities()
+  }
+  const removeFalKey = async () => {
+    await clearFalKey()
+    refreshCapabilities()
+  }
   const [worker, setWorker] = useState<HostWorkerState | null>(null)
   const [sending, setSending] = useState(false)
   const shownFailure = useRef<string | null>(null)
@@ -484,11 +518,14 @@ export function DesktopGame() {
             chat={hosted.chat}
             onChat={say}
             busy={sending}
+            jobs={hosted.jobs}
+            capabilities={capabilities}
             localFigures={localFigures}
             onAnswer={(userId, approve, note, characterId) => void act(() => host({ kind: "hostAnswer", adventureId: hosting, userId, characterId, approve, note }))}
             onSheet={(userId, characterId) => host({ kind: "hostSheet", adventureId: hosting, userId, characterId }).then((r) => r.sheet ?? null)}
             onRemove={(userId, note) => void act(() => host({ kind: "hostRemove", adventureId: hosting, userId, note }))}
             onAssignFigure={(args) => void act(() => host({ kind: "hostAssignFigure", adventureId: hosting, ...args }))}
+            onQueueFigure={(args) => void act(() => host({ kind: "hostQueueFigure", adventureId: hosting, ...args }))}
             onStart={(ais) => void act(() => host({ kind: "hostStart", adventureId: hosting, ais }))}
             onHome={goHome}
           />
@@ -558,7 +595,16 @@ export function DesktopGame() {
                         onDelete={(hero) => void invoke({ kind: "deleteHero", id: hero.id })}
                       />
                     )}
-                    {screen === "settings" && <SettingsPage realm={realm} onRealm={() => void openSite(`/settings/${realm?.id ?? "realm-of-myr"}`)} />}
+                    {screen === "settings" && (
+                      <SettingsPage
+                        realm={realm}
+                        onRealm={() => void openSite(`/settings/${realm?.id ?? "realm-of-myr"}`)}
+                        capabilities={capabilities}
+                        onSaveFalKey={saveFalKey}
+                        onClearFalKey={removeFalKey}
+                        onRefreshCapabilities={refreshCapabilities}
+                      />
+                    )}
                     {screen === "new" && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 text-center">
                         {!providers.length && <p>Install and sign in to Claude Code, Codex, Grok, or Antigravity.</p>}
