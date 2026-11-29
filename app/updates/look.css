@@ -23,7 +23,7 @@
 /* The dark look keeps the engraving a positive, since its shading reads as a negative when the ink is turned pale. The
    paper is dimmed to a dusk tan with the ink dark on it, and the sky fades up into the page. */
 html[data-update-theme="dark"] .ul-head-art {
-  filter: brightness(0.3) sepia(0.8);
+  filter: brightness(0.4) sepia(0.8);
   mix-blend-mode: normal;
   opacity: 1;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 62%);
@@ -54,6 +54,32 @@ html[data-update-theme="dark"] .ul-head-art {
     0 0 32px var(--up-bg),
     0 0 32px var(--up-bg),
     0 0 48px var(--up-bg);
+}
+/* In the dark look the paper is darker than the dimmed art, so a glow of it reads as a black cloud. The glow goes, and
+   the halo is kept tight to the letters. A post's words run down over its scene, so they keep a faint, wide shade. */
+html[data-update-theme="dark"] .vn-head.ul-head .vn-head-inner::before {
+  background: none;
+}
+html[data-update-theme="dark"] .vn-head.ul-head.is-post .vn-head-inner::before {
+  inset: -70px max(-80px, calc(50% - 640px)) -50px;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    color-mix(in srgb, var(--up-bg) 62%, transparent) 0%,
+    color-mix(in srgb, var(--up-bg) 50%, transparent) 35%,
+    color-mix(in srgb, var(--up-bg) 20%, transparent) 70%,
+    transparent 100%
+  );
+}
+html[data-update-theme="dark"] .vn-head.ul-head:not(.is-plain) .vn-head-inner {
+  text-shadow:
+    1px 1px 0 var(--up-bg),
+    -1px -1px 0 var(--up-bg),
+    1px -1px 0 var(--up-bg),
+    -1px 1px 0 var(--up-bg),
+    0 0 3px var(--up-bg),
+    0 0 3px var(--up-bg),
+    0 0 7px var(--up-bg),
+    0 0 14px color-mix(in srgb, var(--up-bg) 70%, transparent);
 }
 
 .ul-date {
