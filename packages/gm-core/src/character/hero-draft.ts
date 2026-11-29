@@ -35,7 +35,7 @@ const WORLD = [
   // The owner's word, 2026-11-12: the March of Davos keeps the faith of Valkara, and other faiths may be invented.
   "The faith of the March of Davos, where Kordavos stands, is the Church of Valkara, which honors three Immortals: Thalor the Warrior King, Thyra the Wayfinder of the wilds, and Dmitriev the Guardian of the Dead. A devout hero of the March keeps it. One from another land may keep a faith of their own, which you may invent.",
   // The owner's word, 2026-11-28: generated heroes read as English villagers. Ground them in the March and its peoples.
-  "The March of Davos is a frontier of the Asterian Empire, ruled by the Asterian noble Margrave Aeron Davos. Its capital, Kordavos, is a port where the Mordava river meets the Jade Sea. Its native people are the Valkarans, and the Empire's people are the Asterians.",
+  "The March of Davos is a frontier of the Asterian Empire, founded some twenty-five years ago and ruled by the old Asterian noble Margrave Aeron Davos, who holds its northern border. Its capital, Kordavos, is a port where the Mordava river meets the Jade Sea, run by a governor the Emperor sent. The Asterian faith is the Imperial Church, and its Sunfire Order of knights and priests brokered the March's fragile peace. Its native people are the Valkarans, and the Empire's people are the Asterians.",
   "Three clans hold Kordavos: the Blackthorns, who took up Asterian ways and grew rich, the Raskovs, smugglers who do well whoever rules, and the Valtors, who keep the old Valkaran ways close to the Church.",
   "Names of people and places sound like those of the hero's own people. Avoid English-sounding place names such as Wetherby or Harrowgate.",
 ].join(" ")

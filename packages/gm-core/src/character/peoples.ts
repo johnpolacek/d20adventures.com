@@ -34,7 +34,7 @@ export const PEOPLES: People[] = [
     name: "Asterian",
     species: ["Human", "Half-Elf", "Half-Orc"],
     summary: "People of the Empire that rules the March: colonists, soldiers, officials and merchants.",
-    lore: "The Asterians are the people of the Asterian Empire, the great power to the east, whose noble Margrave Aeron Davos rules the March. They are proud of their cities, law, legions, ships and learning, and many came to the March for land, office or trade. The Blackthorn clan of Kordavos took up their ways and grew rich.",
+    lore: "The Asterians are the people of the Asterian Empire, the great power to the east, ruled by Emperor Cassian IV and the Senate of its great houses from the capital of Asteris, a city of intrigue and arena games. Their faith is the Imperial Church, which honors Solaren the Lawgiver, Merova the Victorious and Corvanus the Merchant Prince. They are proud of their cities, law, legions, ships and learning, and many came to the March for land, office or trade. The Blackthorn clan of Kordavos took up their ways and grew rich.",
     names: "Latin or Greek in sound, such as Lucian, Livia, Theron, Aurelia, Darius or Octavian, with family names such as Varennus, Calvo or Maxentes.",
     homes: ["a legion fort", "a city of the Empire in the east", "a merchant house in Kordavos", "an estate granted to a veteran", "a port town on the Jade Sea", "a colonists' farm in the March", "an imperial academy", "a governor's household"],
   },

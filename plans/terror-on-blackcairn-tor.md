@@ -27,6 +27,15 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 - Each land honors its own. The Church of Valkara honors three: Thalor the Warrior King, who defended his land against invaders and rose for it, Thyra the Wayfinder of the wilds, and Dmitriev the Guardian of the Dead, who sees souls safely to the afterlife. The Asterian Empire, Evervale's elves and Hammerdeep's dwarves have their own, not yet named.
 - New for this plan, true across Myr: one way to rise runs through death, the Path of Ending. Every faith fears it, and no Immortal of Ending is known to exist.
 
+## The Margrave and the governor
+
+- Decided 2026-11-28. Margrave Aeron Davos founded the March about twenty-five years ago. He is old, has no named heir, and holds the northern border himself.
+- The Emperor's governor runs Kordavos and watches the Margrave for Asteris. The Margrave did not choose him.
+- The force sent to the tor is the Margrave's own, from the northern border.
+- After the Valkaran Restoration, that force is mustering to retake Kordavos when the orcs turn it north. The heroes may save the army that would end their revolution.
+- After the Imperial Grip, Astrid has the governor's ear. After the Wayfinder's Truce, the governor witnessed the ceasefire.
+- Later: who follows the old Margrave. The Blackthorns, the Valtors and the Emperor each want to name the heir.
+
 ## The Shadow Lord
 
 - Kostrava the Oathbroken, the Unburied Queen. Our own spin on the Shadow Lord of X11, with our own names and history.
