@@ -8,6 +8,7 @@ import { buildSculptFigure, generateAPoseSheet } from "./figure-sculpt"
 import { buildVariantFigure } from "./figure-variant"
 import type { Packs } from "./game"
 import { type HostPost, hostLoop, remoteStore } from "./host"
+import { followQueue } from "./host-watch"
 import { localLlm } from "./llm"
 import { loadPacks } from "./packs"
 import { useCreator } from "./scenes-node"
@@ -44,13 +45,19 @@ async function main() {
     break
   }
   // Closing stdin stops the worker. Any line after the first wakes it to ask for work at once, as after the host's
-  // own action.
+  // own action, and so does a change in its queue. One that comes while it is busy wakes its next wait at once.
   process.stdin.on("end", stop)
   let wake: (() => void) | null = null
-  process.stdin.on("data", () => wake?.())
+  let woken = false
+  const wakeUp = () => {
+    if (wake) wake()
+    else woken = true
+  }
+  process.stdin.on("data", wakeUp)
   if (!start) return
   const scratch = mkdtempSync(join(start.data, "host-"))
   const model = localLlm(start.provider, scratch, undefined, false, start.model)
+  let queue: ReturnType<typeof followQueue> | null = null
   try {
     const post: HostPost = async (path, body) => {
       const res = await fetch(`${start.site}${path}`, {
@@ -65,6 +72,8 @@ async function main() {
     }
     useCreator(start.data)
     const packs = await loadPacks(bundled, start.data)
+    queue = followQueue({ adventureId: start.adventureId, post, onChange: wakeUp, stopped: () => stopController.signal.aborted })
+    const followed = queue
     await hostLoop({
       adventureId: start.adventureId,
       post,
@@ -181,9 +190,11 @@ async function main() {
       },
       emit,
       stopped: () => stopController.signal.aborted,
+      live: followed.live,
       wait: (ms) =>
         new Promise<void>((resolve) => {
-          if (stopController.signal.aborted) {
+          if (stopController.signal.aborted || woken) {
+            woken = false
             resolve()
             return
           }
@@ -200,6 +211,7 @@ async function main() {
     })
   } finally {
     stop()
+    await queue?.close().catch(() => {})
     model.close()
     rmSync(scratch, { recursive: true, force: true })
     clearInterval(parentWatch)

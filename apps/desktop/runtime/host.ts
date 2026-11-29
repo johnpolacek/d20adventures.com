@@ -255,10 +255,14 @@ export type HostWorkerPhase =
   | { phase: "offline"; error: string; retryFollowAt: number | null }
   | { phase: "stopping" }
 
-/** Claims and runs jobs until stopped. Waits between polls while there is no work or the website cannot be reached. */
+/** Claims and runs jobs until stopped. Waits between asks while there is no work or the website cannot be reached. */
 
-// How long the worker waits between asks for work, by how long it has been since the last job.
+// How long the worker waits between asks for work, by how long it has been since the last job, while it cannot follow
+// its queue live.
 const idlePause = (idleMs: number) => (idleMs < 30_000 ? 1500 : idleMs < 180_000 ? 4000 : 8000)
+// While it follows its queue live, a queued job wakes it at once, so it asks only this often. Each ask tells guests the
+// host is online, and the website marks that at most every 30s and shows the host offline after 90s without it.
+const LIVE_PAUSE_MS = 20_000
 
 export async function hostLoop(opts: {
   adventureId: string
@@ -280,7 +284,10 @@ export async function hostLoop(opts: {
   // Optional observer for worker phase transitions (used by tests and diagnostics).
   onPhase?: (phase: HostWorkerPhase) => void
   stopped: () => boolean
+  // Waits, or less once woken: by a queued job while the queue is followed live, or by the host's own action.
   wait: (ms: number) => Promise<void>
+  // Whether the queue is followed live just now (host-main.ts). Without it the worker asks every few seconds.
+  live?: () => boolean
 }) {
   const jobs = `/api/desktop/host/${opts.adventureId}/jobs`
   let worker: HostWorkerPhase = { phase: "starting" }
@@ -456,8 +463,9 @@ export async function hostLoop(opts: {
       return false
     }
   }
-  // Asks for work every 1.5s, every 4s once nothing has come for 30s, and every 8s once nothing has come for 3
-  // minutes, well inside the website's minute before it shows the host offline. The host's own actions wake the loop at once (host-main.ts).
+  // Followed live, the queue wakes the worker when a job is queued, and it asks otherwise every 20s. Without that it asks
+  // every 1.5s, every 4s once nothing has come for 30s, and every 8s once nothing has come for 3 minutes. Either way the
+  // host's own actions wake it at once (host-main.ts), and a reaction offer that runs out is played on when it does.
   let lastWork = Date.now()
   while (!opts.stopped()) {
     let job: HostJob | null
@@ -482,7 +490,8 @@ export async function hostLoop(opts: {
       } else if (worker.phase === "idle" && worker.retryFollowAt !== retryFollowAt) {
         worker = transition({ phase: "idle", retryFollowAt })
       }
-      await opts.wait(idlePause(Date.now() - lastWork))
+      const pause = opts.live?.() ? LIVE_PAUSE_MS : idlePause(Date.now() - lastWork)
+      await opts.wait(retryFollowAt === null ? pause : Math.min(pause, Math.max(1500, retryFollowAt - Date.now())))
       continue
     }
     lastWork = Date.now()

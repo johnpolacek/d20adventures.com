@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto"
 import { heroConceptSchema } from "@d20/gm-core/character/hero-draft"
 import { NextResponse } from "next/server"
 import { api } from "@/convex/_generated/api"
@@ -28,6 +29,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
     if (body.op === "claim") {
       const job = await convex.mutation(api.hosting.claimJob, { secret: serverSecret(), adventureId, userId: device.userId })
       return NextResponse.json({ job: job && (await arrivalJob(job)) })
+    }
+    // A watch ticket, with the Convex address to use it at: the worker follows its queue live (convex/watch.ts
+    // hostQueue) and claims a job as soon as one waits, where it used to ask every few seconds.
+    if (body.op === "watch") {
+      await hostedAdventure(adventureId, device.userId)
+      const watch = randomBytes(32).toString("base64url")
+      await convex.mutation(api.watch.issue, { token: watch, adventureId, userId: device.userId })
+      return NextResponse.json({ watch, convex: process.env.NEXT_PUBLIC_CONVEX_URL })
     }
     // The host plays too. Their actions queue like a guest's, so the worker takes every action in order.
     if (body.op === "queue") {

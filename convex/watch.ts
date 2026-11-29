@@ -86,3 +86,25 @@ export const hostedTable = query({
     }
   },
 })
+
+// The host's app follows its game's queue: the ids of the jobs running and waiting, oldest first. Its worker asks for
+// the next job each time this changes, where it used to ask every few seconds. Running jobs count too, since a queued
+// job can wait on one, and the worker's own claim and finish move them. The ticket must be the host's own.
+export const hostQueue = query({
+  args: { watch: v.string() },
+  handler: async (ctx, { watch }) => {
+    const found = await ticketed(ctx, watch)
+    if (found.status !== "ok") return found
+    if (found.adventure.host?.userId !== found.userId) return { status: "denied" as const }
+    const [running, queued] = await Promise.all(
+      (["running", "queued"] as const).map((status) =>
+        ctx.db
+          .query("gmJobs")
+          .withIndex("by_adventure_status", (q) => q.eq("adventureId", found.adventure._id).eq("status", status))
+          .order("asc")
+          .take(20)
+      )
+    )
+    return { status: "ok" as const, jobs: [...running, ...queued].map((job) => job._id) }
+  },
+})
