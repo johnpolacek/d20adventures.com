@@ -85,7 +85,7 @@ The fallout of the confrontation leads directly into the next chapter of the sag
 
 - **The Resistance**: For parties that sided with the Blackthorns, they must now root out the remaining cells of the Covenant across the March and confront Seraphina Valtor directly.
 - **The Ascendance**: For parties that joined Joran, they are tasked with securing the artifacts mentioned in his father's journal to cement the Covenant's power and prepare for the total expulsion of Asterian influence.
-- **Terror on Blackcairn Tor**: Whoever holds the Key of Ilmarin at the end becomes the target of a necromancer on Blackcairn Tor. He seeks the Darkstave, sealed in the tor's cairn by an oath the First Clans swore on the Oath Stone, behind a ward only the Key opens. He bewitched the Circle of Faelendar to carry both relics out of the elven vaults. The plan is in `plans/terror-on-blackcairn-tor.md`.
+- **The Saga of the Oath**: Long ago the First Clans swore an oath on the Oath Stone to keep the Darkstave sealed, each pressing its seal. Kostrava the Oathbroken, whom the clans cast out, wants every seal broken. Her disciple Ithrandel bewitched the Circle of Faelendar, and the Drakovan seal is already hers. Next come the race for Verodyn's seal and the lost clan's seal beneath Blackcairn Tor. The plan is in `plans/terror-on-blackcairn-tor.md`.
 
 ## Authoring Notes
 
