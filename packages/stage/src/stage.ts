@@ -2126,11 +2126,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       const g = canvas.getContext("2d")
       if (g) {
         const ring = g.createRadialGradient(64, 64, 18, 64, 64, 60)
-        ring.addColorStop(0, "rgba(232, 190, 122, 0.08)")
-        ring.addColorStop(0.58, "rgba(232, 190, 122, 0.16)")
-        ring.addColorStop(0.76, "rgba(244, 210, 148, 0.55)")
-        ring.addColorStop(0.88, "rgba(232, 190, 122, 0.18)")
-        ring.addColorStop(1, "rgba(232, 190, 122, 0)")
+        ring.addColorStop(0, "rgba(212, 180, 124, 0)")
+        ring.addColorStop(0.64, "rgba(212, 180, 124, 0.04)")
+        ring.addColorStop(0.8, "rgba(224, 194, 138, 0.34)")
+        ring.addColorStop(0.9, "rgba(212, 180, 124, 0.08)")
+        ring.addColorStop(1, "rgba(212, 180, 124, 0)")
         g.fillStyle = ring
         g.fillRect(0, 0, 128, 128)
       }
@@ -2138,9 +2138,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       const mat = new THREE.MeshBasicMaterial({
         map: texture,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.32,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
       })
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat)
       mesh.rotation.x = -Math.PI / 2
@@ -2156,8 +2155,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
         this.hoverHalo.mesh.visible = false
         return
       }
-      this.hoverHalo.mesh.position.set(c.x, (c.y ?? 0) + 0.03, c.z)
-      this.hoverHalo.mesh.scale.set(1.5, 1.5, 1)
+      this.hoverHalo.mesh.position.set(c.x, (c.y ?? 0) + 0.025, c.z)
+      this.hoverHalo.mesh.scale.set(1.05, 1.05, 1)
       this.hoverHalo.mesh.visible = true
       return
     }
@@ -2166,8 +2165,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       this.hoverHalo.mesh.visible = false
       return
     }
-    const diameter = Math.max(1.8, (entry.spec.radius ?? 1.15) * 2.2)
-    this.hoverHalo.mesh.position.set(entry.spec.at[0], 0.03, entry.spec.at[1])
+    const diameter = Math.min(2.6, Math.max(1.2, (entry.spec.radius ?? 1.15) * 1.25))
+    this.hoverHalo.mesh.position.set(entry.spec.at[0], 0.025, entry.spec.at[1])
     this.hoverHalo.mesh.scale.set(diameter, diameter, 1)
     this.hoverHalo.mesh.visible = true
   }

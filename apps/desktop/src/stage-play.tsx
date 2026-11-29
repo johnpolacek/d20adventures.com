@@ -1059,6 +1059,7 @@ export function StagePlay(props: {
       id: h.id,
       kind: h.kind,
       label: h.label,
+      prompt: h.prompt,
       anchor: () => stage.projectHotspot(h.id),
     }))
     for (const c of turn.characters) {
@@ -1070,6 +1071,7 @@ export function StagePlay(props: {
         id: c.id,
         kind: "npc",
         label: c.name,
+        prompt: `Speak with ${c.name}`,
         anchor: () => stage.project(sid),
       })
     }

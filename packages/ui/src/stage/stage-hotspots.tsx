@@ -19,6 +19,8 @@ export interface StageLabelItem {
   id: string
   kind: "npc" | "prop" | "exit" | "place"
   label: string
+  /** Preview of the action clicking this target will pre-fill into the reply box. */
+  prompt?: string
   anchor: () => StageLabelAnchor | null
 }
 
@@ -44,6 +46,11 @@ export function StageHotspots({
 }) {
   const active = revealed ? items : hoveredKey ? items.filter((item) => item.key === hoveredKey) : []
   const [coords, setCoords] = useState<Record<string, StageLabelAnchor>>({})
+  const [pillHovered, setPillHovered] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!revealed) setPillHovered(null)
+  }, [revealed])
 
   useEffect(() => {
     if (!active.length) {
@@ -71,32 +78,45 @@ export function StageHotspots({
       {active.map((item) => {
         const pt = coords[item.key]
         if (!pt) return null
-        const isHovered = item.key === hoveredKey
+        const isHovered = item.key === hoveredKey || item.key === pillHovered
+        const showPrompt = Boolean(item.prompt && (!revealed || isHovered))
         const base = cn(
-          "inline-flex items-center gap-1.5 rounded-full border bg-panel/88 font-serif text-foreground shadow-[0_6px_18px_#000b] backdrop-blur-md transition-[border-color,background-color,scale] duration-150",
-          compact ? "px-2.5 py-0.5 text-2xs" : "px-3 py-1 text-xs",
-          isHovered ? "border-accent/70 text-accent" : "border-accent/35 hover:border-accent/75 hover:bg-panel/95 hover:text-accent"
+          "inline-flex flex-col items-start border bg-panel/85 font-serif text-foreground/95 shadow-[0_4px_14px_#0009] backdrop-blur-md transition-[border-color,background-color,scale] duration-150",
+          showPrompt ? "max-w-[240px] gap-0.5 rounded-xl text-left" : "rounded-full",
+          compact ? (showPrompt ? "px-2.5 py-1.5 text-2xs" : "px-2.5 py-0.5 text-2xs") : showPrompt ? "px-3 py-1.5 text-xs" : "px-3 py-1 text-xs",
+          isHovered ? "border-accent/45 bg-panel/92" : "border-accent/25 hover:border-accent/55 hover:bg-panel/92"
         )
         const style = {
           left: `${Math.round(pt.x)}px`,
           top: `${Math.round(pt.y)}px`,
           transform: "translate(-50%, -115%)",
         }
+        const content = (
+          <>
+            <span className="inline-flex items-center gap-1.5">
+              <LabelIcon kind={item.kind} />
+              <span>{item.label}</span>
+            </span>
+            {showPrompt && <span className={cn("whitespace-normal font-sans leading-snug text-muted-foreground", compact ? "text-[10px]" : "text-[11px]")}>{item.prompt}</span>}
+          </>
+        )
         if (!revealed) {
           return (
             <div key={item.key} className="pointer-events-none absolute" style={style}>
-              <span className={base}>
-                <LabelIcon kind={item.kind} />
-                <span>{item.label}</span>
-              </span>
+              <span className={base}>{content}</span>
             </div>
           )
         }
         return (
-          <div key={item.key} className="pointer-events-auto absolute" style={style}>
+          <div
+            key={item.key}
+            className={cn("pointer-events-auto absolute", isHovered && "z-10")}
+            style={style}
+            onPointerEnter={() => setPillHovered(item.key)}
+            onPointerLeave={() => setPillHovered((k) => (k === item.key ? null : k))}
+          >
             <Button variant="plain" type="button" onClick={() => onSelect(item)} className={cn(base, "active:scale-95")}>
-              <LabelIcon kind={item.kind} />
-              <span>{item.label}</span>
+              {content}
             </Button>
           </div>
         )
