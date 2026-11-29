@@ -263,6 +263,7 @@ function FigurePicker({
   onAssign: (args: AssignFigureArgs) => void
   onQueue?: (args: QueueFigureArgs) => void
 }) {
+  const [notes, setNotes] = useState<Record<string, string>>({})
   return (
     <div className="mt-3 space-y-3 border-t border-white/10 pt-3">
       {seats.map((seat) => {
@@ -310,14 +311,32 @@ function FigurePicker({
                   </div>
                   <p className="font-sans text-3xs text-white/60">Recolors the base body and projects a custom face from this hero&apos;s description.</p>
                   {capabilities?.variant ? (
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      disabled={busy || building}
-                      onClick={() => onQueue({ userId, characterId: seat.characterId, mode: "variant", baseId })}
-                    >
-                      {building && job?.figureRequest?.mode === "variant" ? "Building…" : "Build $0 variant"}
-                    </Button>
+                    <div className="space-y-1.5">
+                      <Input
+                        value={notes[seat.characterId] ?? ""}
+                        maxLength={300}
+                        onChange={(e) => setNotes((n) => ({ ...n, [seat.characterId]: e.target.value }))}
+                        placeholder="Optional colors (e.g. forest cloak, dark leather)"
+                        aria-label={`Color preference for ${seat.name}`}
+                        className="h-7 text-xs"
+                      />
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        disabled={busy || building}
+                        onClick={() =>
+                          onQueue({
+                            userId,
+                            characterId: seat.characterId,
+                            mode: "variant",
+                            baseId,
+                            ...(notes[seat.characterId]?.trim() ? { recolor: notes[seat.characterId].trim() } : {}),
+                          })
+                        }
+                      >
+                        {building && job?.figureRequest?.mode === "variant" ? "Building…" : "Build $0 variant"}
+                      </Button>
+                    </div>
                   ) : (
                     <div className="font-sans text-3xs text-white/45">Install Blender (see Settings) to unlock.</div>
                   )}

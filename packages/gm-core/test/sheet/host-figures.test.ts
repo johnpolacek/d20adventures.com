@@ -11,6 +11,7 @@ import {
   STOCK_3D_FIGURES,
   stockFigureRef,
 } from "../../src/host/figures"
+import { defaultHeightForHero, fallbackVariantPlan, planVariantFromHero } from "../../src/host/variant-plan"
 
 test("every stock 3D figure has a unique id, safe shelf folder, and valid ref", () => {
   const ids = new Set<string>()
@@ -71,4 +72,43 @@ test("heroFigureFolder and parseHeroFigureRef validate paths and reject traversa
   })
   assert.equal(parseHeroFigureRef({ kind: "custom", folder: "/bad/path", hash: "abc123" }), null)
   assert.equal(parseHeroFigureRef({ kind: "invalid", folder, hash: "abc123" }), null)
+})
+
+test("planVariantFromHero uses LLM recolor rules with skin/metal/face protection and falls back cleanly on error", async () => {
+  const base = STOCK_3D_BY_ID["lyra-hi3d"]
+  const llm = {
+    generateText: async () => ({ text: "" }),
+    generateObject: async () => ({
+      object: {
+        rules: [{ tint: "#3b593c", strength: 0.72 }],
+        facePrompt: "Young human mage with amber eyes and braided dark hair",
+        height: 1.68,
+      },
+    }),
+  }
+  const planned = await planVariantFromHero(
+    llm,
+    { name: "Mira", race: "Human", gender: "female", archetype: "Druid", appearance: "Moss-green mantle" },
+    base,
+    "forest green robes"
+  )
+  assert.equal(planned.rules.length, 1)
+  assert.equal(planned.rules[0].tint, "#3b593c")
+  assert.equal(planned.rules[0].keepSkin, true)
+  assert.equal(planned.rules[0].keepMetal, true)
+  assert.equal(planned.rules[0].keepFace, true)
+  assert.equal(planned.height, 1.68)
+
+  const brokenLlm = {
+    generateText: async () => {
+      throw new Error("offline")
+    },
+    generateObject: async () => {
+      throw new Error("offline")
+    },
+  }
+  const fallback = await planVariantFromHero(brokenLlm, { name: "Dorn", race: "Dwarf", gender: "male", archetype: "Fighter" }, base)
+  assert.deepEqual(fallback, fallbackVariantPlan({ name: "Dorn", race: "Dwarf", gender: "male", archetype: "Fighter" }, base))
+  assert.equal(defaultHeightForHero({ race: "Dwarf", gender: "male" }), 1.4)
+  assert.equal(defaultHeightForHero({ race: "Halfling", gender: "female" }), 1.04)
 })

@@ -118,6 +118,8 @@ await build({
   format: "cjs",
   define: { "process.env.NODE_ENV": '"production"' },
 })
+// Headless Blender script for host-built $0 3D hero variants (runtime/figure-variant.ts).
+await cp(resolve(app, "runtime/variant.py"), resolve(app, "src-tauri/resources/variant.py"))
 // The website link answers host commands while the app is open (runtime/link-main.ts).
 await build({
   entryPoints: [resolve(app, "runtime/link-main.ts")],

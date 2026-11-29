@@ -3,6 +3,7 @@ import { join } from "node:path"
 import { createInterface } from "node:readline"
 import { probeFigureCapabilities } from "./capabilities"
 import { locate } from "./cli.mjs"
+import { buildVariantFigure } from "./figure-variant"
 import type { Packs } from "./game"
 import { type HostPost, hostLoop, remoteStore } from "./host"
 import { localLlm } from "./llm"
@@ -85,8 +86,27 @@ async function main() {
         const mode = job.figureRequest?.mode ?? "variant"
         if (mode === "variant") {
           if (!caps.variant) throw new Error("Install Blender on this host to build $0 3D variants.")
-          await ctx.progress("Checking Blender variant tools…")
-          throw new Error("Blender $0 variant builder arrives in Phase 3.")
+          if (!job.sheet?.id || !job.sheet.name) throw new Error("The hero's sheet could not be read.")
+          const { baseId, bundle } = await buildVariantFigure({
+            data: start.data,
+            scratch,
+            hero: {
+              id: job.sheet.id,
+              name: job.sheet.name,
+              race: job.sheet.race,
+              gender: job.sheet.gender,
+              archetype: job.sheet.archetype,
+              appearance: job.sheet.appearance,
+            },
+            baseId: job.figureRequest?.baseId,
+            recolor: job.figureRequest?.recolor,
+            llm: model.llm,
+            blenderPath: caps.blender.path,
+            progress: ctx.progress,
+            signal: stopController.signal,
+          })
+          await ctx.upload(bundle, { kind: "variant", baseId })
+          return
         }
         if (!caps.blender.available) throw new Error("Install Blender on this host to rig sculpted 3D figures.")
         if (!caps.fal.configured) throw new Error("Add your fal API key in Settings to sculpt custom 3D figures.")
