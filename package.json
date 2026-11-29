@@ -16,6 +16,7 @@
     "dev:web": "concurrently \"pnpm convex:dev\" \"next dev -p ${PORT:-3000}\" --kill-others --names \"convex,next\" --prefix-colors \"yellow.bold,cyan.bold\"",
     "dev:fresh": "pnpm kill:ports && pnpm dev",
     "dev:app": "D20_SITE_URL=http://localhost:${PORT:-3000} pnpm desktop:dev",
+    "host:doctor": "tsx apps/desktop/scripts/host-doctor.ts",
     "desktop:review": "concurrently \"next dev -p 3058\" \"D20_REQUIRE_ACCOUNT=1 D20_SITE_URL=http://localhost:3058 pnpm --dir apps/desktop tauri dev\" --kill-others --names \"site,app\" --prefix-colors \"cyan.bold,magenta.bold\"",
     "wt:doctor": "sh ./scripts/wt.sh doctor",
     "wt:create": "sh ./scripts/wt.sh create",

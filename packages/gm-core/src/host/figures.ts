@@ -4,7 +4,7 @@
 
 export type HeroFigureKind = "stock" | "variant" | "custom"
 
-export const FIGURE_JOB_MODES = ["variant", "sculpt"] as const
+export const FIGURE_JOB_MODES = ["variant", "sheet", "sculpt"] as const
 export type FigureJobMode = (typeof FIGURE_JOB_MODES)[number]
 export const isFigureJobMode = (value: unknown): value is FigureJobMode =>
   typeof value === "string" && (FIGURE_JOB_MODES as readonly string[]).includes(value)
@@ -13,6 +13,20 @@ export const FIGURE_JOB_MAKERS = ["lowpoly", "hi3d"] as const
 export type FigureJobMaker = (typeof FIGURE_JOB_MAKERS)[number]
 export const isFigureJobMaker = (value: unknown): value is FigureJobMaker =>
   typeof value === "string" && (FIGURE_JOB_MAKERS as readonly string[]).includes(value)
+
+export const FIGURE_SHEET_FILES = ["sheet.png", "front.png", "back.png"] as const
+export type FigureSheetFile = (typeof FIGURE_SHEET_FILES)[number]
+export const FIGURE_SHEET_MAX_BYTES = 10 * 1024 * 1024
+export const isFigureSheetFile = (value: unknown): value is FigureSheetFile =>
+  typeof value === "string" && (FIGURE_SHEET_FILES as readonly string[]).includes(value)
+
+/** An A-pose reference sheet preview uploaded by the host for visual review before spending fal 3D credits. */
+export type FigureSheetPreview = {
+  sheet: string
+  front: string
+  back: string
+  hash: string
+}
 
 /** Host-requested background 3D figure build job parameters. */
 export type FigureJobRequest = {
@@ -23,6 +37,8 @@ export type FigureJobRequest = {
   maker?: FigureJobMaker
   /** Optional outfit/palette note passed by the host. */
   recolor?: string
+  /** Optional approved A-pose sheet hash from a prior `sheet` preview job. */
+  sheetHash?: string
 }
 
 /** Detected local 3D figure tooling on the host's machine. */
@@ -237,4 +253,47 @@ export function rankStock3DFigures(hero: { race?: string; gender?: string; arche
     return score
   }
   return [...STOCK_3D_FIGURES].sort((a, b) => scoreOf(b) - scoreOf(a))
+}
+
+/**
+ * Generates a concise, self-contained setup prompt that a host can paste directly to an AI coding/setup agent
+ * (Claude Code, Codex, Antigravity, Cursor, etc.), tailored to what is already detected vs missing on their machine.
+ */
+export function buildHostSetupPrompt(caps: HostFigureCapabilities, providers: readonly string[] = []): string {
+  const ready: string[] = ["Stock & local 3D figures ($0, instant)"]
+  const missing: string[] = []
+
+  if (providers.length) ready.push(`GM CLI (${providers.join(", ")})`)
+  else missing.push("A signed-in AI GM CLI (install and sign in to Claude Code, Codex, Grok, or Antigravity) — required to host games.")
+
+  if (caps.blender.available) ready.push(`Blender (${caps.blender.path ?? "detected"}) — unlocks $0 3D variants & sculpt rigging`)
+  else {
+    missing.push(
+      "Blender (headless 3D tool, free) — unlocks $0 outfit-recolored & face-projected 3D hero variants and sculpt optimization. Install via `brew install --cask blender` (macOS), `winget install BlenderFoundation.Blender` (Windows), or `sudo apt install blender` / `sudo snap install blender --classic` (Linux)."
+    )
+  }
+
+  if (caps.painter.available) ready.push(`Image CLI (${caps.painter.provider}) — unlocks $0 custom faces & A-pose sheets`)
+  else missing.push("Optional: Codex or Grok CLI (signed in) — paints $0 custom hero portraits and A-pose reference sheets.")
+
+  if (caps.fal.configured) ready.push("fal.ai API key (saved privately on device) — unlocks bespoke Low Poly (~$0.40) and Hi3D (~$2.30) sculpts")
+  else {
+    missing.push(
+      "Optional for bespoke 3D sculpts (~$0.40 Low Poly / ~$2.30 Hi3D): a fal.ai API key. DO NOT ask me to paste the key into chat or save it to git — guide me to paste it directly into D20 Adventures -> Settings -> 3D Figure Tools -> fal API key."
+    )
+  }
+
+  return [
+    "Help me finish setting up D20 Adventures hosting (including 3D character figures for players who join my games) on this computer.",
+    "",
+    "Current status reported by the D20 Adventures desktop app:",
+    ...ready.map((r) => `- READY: ${r}`),
+    ...(missing.length ? missing.map((m) => `- MISSING: ${m}`) : ["- Everything is already installed and configured! Just verify with `blender --version` if needed."]),
+    "",
+    "Setup rules:",
+    "1. Install only the missing tools I want (ask me if I want Tier 2 $0 Blender variants and/or Tier 3 fal.ai custom sculpts before installing).",
+    "2. Never ask me to paste API keys into chat, shell history, or git. If I want fal.ai custom sculpts, have me paste the key inside D20 Adventures -> Settings -> 3D Figure Tools (it stores it privately at 0600 on disk).",
+    "3. After installing Blender, verify `blender --version` succeeds (and if Blender is in a non-standard path, tell me to set the `BLENDER` env var) and have me click Re-check in D20 Adventures Settings.",
+    "4. If this is the D20 Adventures repo checkout, you can verify everything in one command with `pnpm host:doctor --json`.",
+  ].join("\n")
 }

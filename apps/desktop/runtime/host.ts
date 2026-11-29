@@ -1,7 +1,7 @@
 import { type AdventureRecord, type Content, createGmCore, type Llm, type Store } from "@d20/gm-core"
 import { type Arrival, draftHeroConcept, type HeroConcept, writeArrival } from "@d20/gm-core/character/hero-draft"
 import { withCityContext } from "@d20/gm-core/citymap"
-import { type FigureJobRequest, HERO_FIGURE_FILE_RULES, type HeroFigureFile } from "@d20/gm-core/host/figures"
+import { type FigureJobRequest, type FigureSheetFile, HERO_FIGURE_FILE_RULES, type HeroFigureFile } from "@d20/gm-core/host/figures"
 import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
 import { canActInTurn, closeSpotlightPcs, type EncounterMode, isOpenSpotlight, type ReplyTarget, spotlightActor, type SpotlightMode } from "@d20/gm-core/sheet/encounter-mode"
 import { characterScript } from "@d20/gm-core/story/turn"
@@ -52,6 +52,8 @@ export type FigureBuildContext = {
   progress: (stage: string) => Promise<void>
   /** Uploads a built GLB + figure.json bundle directly to S3 via presigned PUT links, commits it, and caches locally. */
   upload: (bundle: LocalFigureBundle, meta: { kind: "variant" | "custom"; baseId?: string }) => Promise<void>
+  /** Uploads an A-pose sheet preview (`sheet.png`, `front.png`, `back.png`) via presigned PUTs, commits it, and caches locally. */
+  uploadSheet: (sheet: { hash: string; sheet: Buffer; front: Buffer; back: Buffer }) => Promise<void>
 }
 // One request to the website's host routes, with the device token added by the caller.
 export type HostPost = (path: string, body: unknown) => Promise<unknown>
@@ -367,7 +369,52 @@ export async function hostLoop(opts: {
         })
         cacheHeroFigureLocally(opts.dataDir, folder, bundle.files)
       }
-      await opts.buildFigure(job, { progress: sendHeartbeat, upload })
+      const uploadSheet: FigureBuildContext["uploadSheet"] = async (sheet) => {
+        if (opts.stopped()) throw new Error("aborted")
+        await sendHeartbeat("Uploading A-pose preview…")
+        const filesMap: Record<FigureSheetFile, Buffer> = {
+          "sheet.png": sheet.sheet,
+          "front.png": sheet.front,
+          "back.png": sheet.back,
+        }
+        const sizes = {
+          "sheet.png": sheet.sheet.length,
+          "front.png": sheet.front.length,
+          "back.png": sheet.back.length,
+        }
+        const { folder, links } = (await opts.post(figuresPath, {
+          op: "sheetLinks",
+          userId: job.userId,
+          characterId: job.characterId,
+          hash: sheet.hash,
+          files: sizes,
+        })) as { folder: string; links: Record<FigureSheetFile, string> }
+        for (const [name, url] of Object.entries(links) as [FigureSheetFile, string][]) {
+          if (opts.stopped()) throw new Error("aborted")
+          const buf = filesMap[name]
+          const res = await putFetch(url, {
+            method: "PUT",
+            headers: { "Content-Type": "image/png", "Content-Length": String(buf.length) },
+            body: new Uint8Array(buf),
+            signal: AbortSignal.timeout(60_000),
+          })
+          if (!res.ok) throw new Error(`Could not upload ${name} (${res.status}).`)
+        }
+        await opts.post(figuresPath, {
+          op: "commitSheet",
+          userId: job.userId,
+          characterId: job.characterId,
+          hash: sheet.hash,
+        })
+        if (opts.dataDir) {
+          const { mkdirSync, writeFileSync } = await import("node:fs")
+          const { join } = await import("node:path")
+          const destDir = join(opts.dataDir, "files", folder.replace(/^\/+/, ""))
+          mkdirSync(destDir, { recursive: true })
+          for (const [name, buf] of Object.entries(filesMap)) writeFileSync(join(destDir, name), buf)
+        }
+      }
+      await opts.buildFigure(job, { progress: sendHeartbeat, upload, uploadSheet })
       if (opts.stopped()) return
       await finish(job._id, {})
     } catch (error) {

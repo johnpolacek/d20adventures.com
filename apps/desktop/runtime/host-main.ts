@@ -1,8 +1,10 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
+import { heroFigureFolder } from "@d20/gm-core/host/figures"
 import { probeFigureCapabilities } from "./capabilities"
 import { locate } from "./cli.mjs"
+import { buildSculptFigure, generateAPoseSheet } from "./figure-sculpt"
 import { buildVariantFigure } from "./figure-variant"
 import type { Packs } from "./game"
 import { type HostPost, hostLoop, remoteStore } from "./host"
@@ -108,10 +110,74 @@ async function main() {
           await ctx.upload(bundle, { kind: "variant", baseId })
           return
         }
-        if (!caps.blender.available) throw new Error("Install Blender on this host to rig sculpted 3D figures.")
-        if (!caps.fal.configured) throw new Error("Add your fal API key in Settings to sculpt custom 3D figures.")
-        await ctx.progress("Checking fal 3D sculpt tools…")
-        throw new Error("Custom fal + Blender 3D sculpt runner arrives in Phase 4.")
+        if (!caps.blender.available) throw new Error("Install Blender on this host to prepare or rig sculpted 3D figures.")
+        if (!job.sheet?.id || !job.sheet.name) throw new Error("The hero's sheet could not be read.")
+        const hero = {
+          id: job.sheet.id,
+          name: job.sheet.name,
+          race: job.sheet.race,
+          gender: job.sheet.gender,
+          archetype: job.sheet.archetype,
+          appearance: job.sheet.appearance,
+        }
+        if (mode === "sheet") {
+          if (!caps.painter.available && !caps.fal.configured) {
+            throw new Error("Add your fal API key in Settings (or install Codex/Grok CLI) to paint an A-pose sheet.")
+          }
+          const sheet = await generateAPoseSheet({
+            hero,
+            scratch,
+            falKey: start.falKey,
+            blenderPath: caps.blender.path,
+            progress: ctx.progress,
+            signal: stopController.signal,
+          })
+          await ctx.uploadSheet(sheet)
+          return
+        }
+        if (!caps.fal.configured || !start.falKey) throw new Error("Add your fal API key in Settings to sculpt custom 3D figures.")
+        let frontPng: Buffer | null = null
+        let backPng: Buffer | null = null
+        const sheetHash = job.figureRequest?.sheetHash
+        if (sheetHash) {
+          const folder = heroFigureFolder(job.userId, hero.id, `sheet-${sheetHash}`)
+          const localDir = join(start.data, "files", folder.replace(/^\/+/, ""))
+          if (existsSync(join(localDir, "front.png")) && existsSync(join(localDir, "back.png"))) {
+            frontPng = readFileSync(join(localDir, "front.png"))
+            backPng = readFileSync(join(localDir, "back.png"))
+          } else {
+            const [fRes, bRes] = await Promise.all([fetch(`${start.site}${folder}/front.png`), fetch(`${start.site}${folder}/back.png`)])
+            if (fRes.ok && bRes.ok) {
+              frontPng = Buffer.from(await fRes.arrayBuffer())
+              backPng = Buffer.from(await bRes.arrayBuffer())
+            }
+          }
+        }
+        if (!frontPng || !backPng) {
+          const fresh = await generateAPoseSheet({
+            hero,
+            scratch,
+            falKey: start.falKey,
+            blenderPath: caps.blender.path,
+            progress: ctx.progress,
+            signal: stopController.signal,
+          })
+          await ctx.uploadSheet(fresh).catch(() => {})
+          frontPng = fresh.front
+          backPng = fresh.back
+        }
+        const bundle = await buildSculptFigure({
+          hero,
+          maker: job.figureRequest?.maker ?? "lowpoly",
+          falKey: start.falKey,
+          scratch,
+          frontPng,
+          backPng,
+          blenderPath: caps.blender.path,
+          progress: ctx.progress,
+          signal: stopController.signal,
+        })
+        await ctx.upload(bundle, { kind: "custom" })
       },
       emit,
       stopped: () => stopController.signal.aborted,

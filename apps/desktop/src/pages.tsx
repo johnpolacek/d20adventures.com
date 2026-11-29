@@ -1,4 +1,4 @@
-import type { HostFigureCapabilities } from "@d20/gm-core/host/figures"
+import { buildHostSetupPrompt, type HostFigureCapabilities } from "@d20/gm-core/host/figures"
 import { Heading } from "@d20/ui/typography/heading"
 import { srdAttribution } from "@d20/srd/attribution"
 import { Trash2, X } from "lucide-react"
@@ -649,6 +649,7 @@ export function CharactersPage(props: {
 export function SettingsPage(props: {
   realm: Realm | null
   onRealm: () => void
+  providers?: string[]
   capabilities?: HostFigureCapabilities | null
   onSaveFalKey?: (key: string) => Promise<void>
   onClearFalKey?: () => Promise<void>
@@ -657,7 +658,16 @@ export function SettingsPage(props: {
   const [falDraft, setFalDraft] = useState("")
   const [savingFal, setSavingFal] = useState(false)
   const [falError, setFalError] = useState<string | null>(null)
+  const [copiedPrompt, setCopiedPrompt] = useState(false)
+  const [showGuide, setShowGuide] = useState(false)
   const caps = props.capabilities
+  const copyAgentPrompt = () => {
+    if (!caps) return
+    void navigator.clipboard.writeText(buildHostSetupPrompt(caps, props.providers)).then(() => {
+      setCopiedPrompt(true)
+      setTimeout(() => setCopiedPrompt(false), 1800)
+    })
+  }
   const saveKey = async () => {
     const trimmed = falDraft.trim()
     if (!trimmed || !props.onSaveFalKey) return
@@ -721,14 +731,49 @@ export function SettingsPage(props: {
       </Presence>
       {caps && (
         <section className="mx-auto max-w-3xl">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <SectionPlate>3D Figure Tools (Hosting)</SectionPlate>
-            {props.onRefreshCapabilities && (
-              <Button variant="outline" size="xs" type="button" onClick={props.onRefreshCapabilities}>
-                Re-check
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="xs"
+                type="button"
+                className={cn(copiedPrompt && "border-roll-success/45 bg-roll-success/20 text-roll-success")}
+                onClick={copyAgentPrompt}
+              >
+                {copiedPrompt ? "Copied agent prompt" : "Copy setup prompt for AI agent"}
               </Button>
-            )}
+              <Button variant="outline" size="xs" type="button" onClick={() => setShowGuide((v) => !v)}>
+                {showGuide ? "Hide guide" : "Setup guide"}
+              </Button>
+              {props.onRefreshCapabilities && (
+                <Button variant="outline" size="xs" type="button" onClick={props.onRefreshCapabilities}>
+                  Re-check
+                </Button>
+              )}
+            </div>
           </div>
+          <Presence show={showGuide} motion="drop" asChild>
+            {showGuide && (
+              <div className="mt-4 space-y-2.5 rounded-xl border border-accent-300/25 bg-black/65 p-4 font-sans text-xs text-white/80">
+                <div className={siteLabel}>How hosting 3D figures works</div>
+                <ol className="list-decimal space-y-1.5 pl-4">
+                  <li>
+                    <strong className="text-white">Tier 1 — Stock &amp; local 3D ($0, instant):</strong> Ready out of the box. Guests who join automatically get a matching 3D figure from the shelf, or you can assign any local GLB in the lobby.
+                  </li>
+                  <li>
+                    <strong className="text-white">Tier 2 — $0 Blender variants:</strong> Install Blender (<code className="text-accent-200">blender.org</code> or <code className="text-accent-200">brew install --cask blender</code>), then click <em>Re-check</em> to unlock automatic outfit recoloring and face projection.
+                  </li>
+                  <li>
+                    <strong className="text-white">Tier 3 — Bespoke 3D sculpts (fal + Blender):</strong> Create a key at <code className="text-accent-200">fal.ai/dashboard/keys</code> and paste it below. In the lobby you can preview the A-pose sheet first before spending credits (~$0.40 Low Poly, ~$2.30 Hi3D).
+                  </li>
+                </ol>
+                <p className="text-white/60">
+                  Using Claude Code, Codex, Antigravity, or another setup agent? Click <em>Copy setup prompt for AI agent</em> above — it lists what&apos;s already detected on your machine and tells the agent never to ask for your API key in chat.
+                </p>
+              </div>
+            )}
+          </Presence>
           <div className="mt-5 space-y-2.5 rounded-xl border border-white/10 bg-black/55 p-5">
             <div className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
               <div className="min-w-0">

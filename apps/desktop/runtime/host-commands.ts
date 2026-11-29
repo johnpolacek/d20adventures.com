@@ -67,16 +67,17 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("hostFigureCapabilities"), falKeyConfigured: z.boolean().optional(), token }),
   // Caches assigned hero 3D figure folders under `<data>/files/` for the host's own desktop window.
   z.object({ kind: z.literal("hostSyncFigures"), folders: z.array(z.string().max(300)).max(24), token }),
-  // Queues a background 3D figure build job (`variant` in Blender or `sculpt` via fal + Blender) on the host worker.
+  // Queues a background 3D figure build job (`variant` in Blender, `sheet` A-pose preview, or `sculpt` via fal + Blender) on the host worker.
   z.object({
     kind: z.literal("hostQueueFigure"),
     adventureId: id,
     userId: id,
     characterId: z.string().max(200).optional(),
-    mode: z.enum(["variant", "sculpt"]),
+    mode: z.enum(["variant", "sheet", "sculpt"]),
     baseId: z.string().max(100).optional(),
     maker: z.enum(["lowpoly", "hi3d"]).optional(),
     recolor: z.string().trim().max(300).optional(),
+    sheetHash: z.string().max(64).optional(),
     token,
   }),
   // Assigns a stock shelf 3D figure, uploads a host-local 3D figure, or clears back to a 2D standee for a guest hero.
@@ -238,6 +239,7 @@ export async function hostCommand(
           ...(command.baseId ? { baseId: command.baseId } : {}),
           ...(command.maker ? { maker: command.maker } : {}),
           ...(command.recolor ? { recolor: command.recolor } : {}),
+          ...(command.sheetHash ? { sheetHash: command.sheetHash } : {}),
         })) as { jobId?: string }
         return { jobId, state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
       }

@@ -1,5 +1,5 @@
 import type { Store } from "@d20/gm-core"
-import type { HeroFigureRef } from "@d20/gm-core/host/figures"
+import type { FigureSheetPreview, HeroFigureRef } from "@d20/gm-core/host/figures"
 import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } from "@d20/gm-core/host/jobs"
 import { canAnswerReaction, reactionGuardMessage } from "@d20/gm-core/sheet/reaction-state"
 import { NextResponse } from "next/server"
@@ -343,6 +343,7 @@ export type GuestSeat = {
   archetype?: string
   gender?: string
   figure?: HeroFigureRef
+  sheetPreview?: FigureSheetPreview
 }
 
 function guestsOf(
@@ -350,6 +351,7 @@ function guestsOf(
   sheets: { name: string; sheet: { id?: string; name?: string; race?: string; archetype?: string; gender?: string } | null }[]
 ) {
   const hostFigures = (adventure.host?.figures ?? {}) as Record<string, HeroFigureRef>
+  const hostSheets = (adventure.host?.figureSheets ?? {}) as Record<string, FigureSheetPreview>
   const guests = new Map<string, { userId: string; name: string; heroes: number; seats: GuestSeat[] }>()
   for (const [i, p] of (adventure.players ?? []).entries()) {
     const entry = sheets[i]
@@ -363,6 +365,7 @@ function guestsOf(
       ...(entry.sheet?.archetype ? { archetype: entry.sheet.archetype } : {}),
       ...(entry.sheet?.gender ? { gender: entry.sheet.gender } : {}),
       ...(hostFigures[heroId] ? { figure: hostFigures[heroId] } : {}),
+      ...(hostSheets[heroId] ? { sheetPreview: hostSheets[heroId] } : {}),
     }
     const guest = guests.get(p.userId)
     guests.set(

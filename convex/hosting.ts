@@ -372,10 +372,37 @@ export const setHeroFigure = mutation({
 })
 
 const figureRequestValidator = v.object({
-  mode: v.union(v.literal("variant"), v.literal("sculpt")),
+  mode: v.union(v.literal("variant"), v.literal("sheet"), v.literal("sculpt")),
   baseId: v.optional(v.string()),
   maker: v.optional(v.union(v.literal("lowpoly"), v.literal("hi3d"))),
   recolor: v.optional(v.string()),
+  sheetHash: v.optional(v.string()),
+})
+
+const figureSheetValidator = v.object({
+  sheet: v.string(),
+  front: v.string(),
+  back: v.string(),
+  hash: v.string(),
+})
+
+/** Stores an A-pose reference sheet preview for a hero so the host can inspect it before spending fal 3D credits. */
+export const setHeroFigureSheet = mutation({
+  args: {
+    secret: v.string(),
+    adventureId: v.id("adventures"),
+    heroId: v.string(),
+    preview: figureSheetValidator,
+  },
+  handler: async (ctx, { secret, adventureId, heroId, preview }) => {
+    requireServer(secret)
+    const adventure = await ctx.db.get(adventureId)
+    if (!adventure?.host) throw new Error("This adventure is not hosted")
+    await ctx.db.patch(adventureId, {
+      host: { ...adventure.host, figureSheets: { ...(adventure.host.figureSheets ?? {}), [heroId]: preview } },
+      updatedAt: Date.now(),
+    })
+  },
 })
 
 /** Queues a host-run 3D figure build job (`variant` or `sculpt`) for a guest hero, unless one is already queued or running. */

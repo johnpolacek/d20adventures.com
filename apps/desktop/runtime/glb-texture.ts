@@ -78,6 +78,8 @@ export type GlbMaterialImages = {
   baseColorIndices: number[]
   /** Map from baseColor image index -> matching material's metallicRoughness image index (if any). */
   metallicRoughnessByBase: Record<number, number>
+  /** All embedded image indices in the GLB (for downscaling/WebP compression on sculpted lod0/lod1). */
+  allImageIndices: number[]
 }
 
 /** Finds every BaseColor image index in a GLB and pairs it with its material's metallicRoughness image (if present). */
@@ -97,7 +99,8 @@ export function inspectGlbBaseColors(glb: Buffer): GlbMaterialImages {
       if (mrIdx !== null) mrMap[baseIdx] = mrIdx
     }
   }
-  return { baseColorIndices: [...baseSet], metallicRoughnessByBase: mrMap }
+  const allImageIndices = (json.images ?? []).map((img, i) => (typeof img.bufferView === "number" ? i : -1)).filter((i) => i >= 0)
+  return { baseColorIndices: [...baseSet], metallicRoughnessByBase: mrMap, allImageIndices }
 }
 
 /** Extracts the raw encoded bytes and mimeType of an image at `imageIndex` inside a GLB. */
@@ -227,4 +230,39 @@ export function replaceGlbImages(
   binHead.writeUInt32LE(CHUNK_BIN, 4)
 
   return Buffer.concat([header, jsonHead, jsonChunk, binHead, binChunk])
+}
+
+/**
+ * Losslessly renames animation clips inside a GLB's JSON chunk (e.g. mapping Hyper3D stock animation IDs to
+ * game clip names like "Idle", "Walk", "Swing", "Shoot") and returns the updated GLB and final clip names.
+ */
+export function renameGlbAnimations(glb: Buffer, stockToRole: Record<string, string>): { glb: Buffer; clips: string[] } {
+  const { json, bin } = parseGlb(glb)
+  const anims = (json.animations as { name?: string }[] | undefined) ?? []
+  const entries = Object.entries(stockToRole)
+  const clips: string[] = []
+  for (const anim of anims) {
+    const cur = anim.name ?? ""
+    const mapped = stockToRole[cur] ?? entries.find(([stock]) => cur.includes(stock))?.[1]
+    if (mapped) anim.name = mapped
+    if (anim.name) clips.push(anim.name)
+  }
+  const rawJson = Buffer.from(JSON.stringify(json), "utf8")
+  const jsonPad = pad4(rawJson.length)
+  const jsonChunk = jsonPad ? Buffer.concat([rawJson, Buffer.alloc(jsonPad, 0x20)]) : rawJson
+  const binPad = pad4(bin.length)
+  const binChunk = binPad ? Buffer.concat([bin, Buffer.alloc(binPad, 0)]) : bin
+
+  const header = Buffer.alloc(12)
+  header.writeUInt32LE(GLB_MAGIC, 0)
+  header.writeUInt32LE(2, 4)
+  header.writeUInt32LE(12 + 8 + jsonChunk.length + (binChunk.length ? 8 + binChunk.length : 0), 8)
+  const jsonHead = Buffer.alloc(8)
+  jsonHead.writeUInt32LE(jsonChunk.length, 0)
+  jsonHead.writeUInt32LE(CHUNK_JSON, 4)
+  if (!binChunk.length) return { glb: Buffer.concat([header, jsonHead, jsonChunk]), clips }
+  const binHead = Buffer.alloc(8)
+  binHead.writeUInt32LE(binChunk.length, 0)
+  binHead.writeUInt32LE(CHUNK_BIN, 4)
+  return { glb: Buffer.concat([header, jsonHead, jsonChunk, binHead, binChunk]), clips }
 }

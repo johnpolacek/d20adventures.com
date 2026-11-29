@@ -599,6 +599,7 @@ export function DesktopGame() {
                       <SettingsPage
                         realm={realm}
                         onRealm={() => void openSite(`/settings/${realm?.id ?? "realm-of-myr"}`)}
+                        providers={providers}
                         capabilities={capabilities}
                         onSaveFalKey={saveFalKey}
                         onClearFalKey={removeFalKey}

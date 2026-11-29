@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
+  buildHostSetupPrompt,
   heroFigureFolder,
   isSafeFigureFolder,
   isSafeFigureHash,
@@ -11,6 +12,7 @@ import {
   STOCK_3D_FIGURES,
   stockFigureRef,
 } from "../../src/host/figures"
+import type { Llm } from "../../src/ports"
 import { defaultHeightForHero, fallbackVariantPlan, planVariantFromHero } from "../../src/host/variant-plan"
 
 test("every stock 3D figure has a unique id, safe shelf folder, and valid ref", () => {
@@ -85,7 +87,7 @@ test("planVariantFromHero uses LLM recolor rules with skin/metal/face protection
         height: 1.68,
       },
     }),
-  }
+  } as unknown as Llm
   const planned = await planVariantFromHero(
     llm,
     { name: "Mira", race: "Human", gender: "female", archetype: "Druid", appearance: "Moss-green mantle" },
@@ -111,4 +113,36 @@ test("planVariantFromHero uses LLM recolor rules with skin/metal/face protection
   assert.deepEqual(fallback, fallbackVariantPlan({ name: "Dorn", race: "Dwarf", gender: "male", archetype: "Fighter" }, base))
   assert.equal(defaultHeightForHero({ race: "Dwarf", gender: "male" }), 1.4)
   assert.equal(defaultHeightForHero({ race: "Halfling", gender: "female" }), 1.04)
+})
+
+test("buildHostSetupPrompt tailors missing tools and includes API key safety rules for AI agents", () => {
+  const prompt = buildHostSetupPrompt(
+    {
+      stock: true,
+      blender: { available: false },
+      painter: { available: false },
+      fal: { configured: false },
+      variant: false,
+      sculpt: false,
+    },
+    ["claude"]
+  )
+  assert.match(prompt, /READY: GM CLI \(claude\)/)
+  assert.match(prompt, /MISSING: Blender/)
+  assert.match(prompt, /brew install --cask blender/)
+  assert.match(prompt, /Never ask me to paste API keys into chat/i)
+  assert.match(prompt, /pnpm host:doctor --json/)
+
+  const readyPrompt = buildHostSetupPrompt(
+    {
+      stock: true,
+      blender: { available: true, path: "/Applications/Blender.app/Contents/MacOS/Blender" },
+      painter: { available: true, provider: "codex" },
+      fal: { configured: true },
+      variant: true,
+      sculpt: true,
+    },
+    ["claude", "codex"]
+  )
+  assert.match(readyPrompt, /Everything is already installed and configured/)
 })

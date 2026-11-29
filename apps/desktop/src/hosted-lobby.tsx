@@ -238,6 +238,7 @@ export type QueueFigureArgs = {
   baseId?: string
   maker?: FigureJobMaker
   recolor?: string
+  sheetHash?: string
 }
 
 function latestFigureJob(jobs: HostedJob[] | undefined, characterId: string) {
@@ -346,14 +347,35 @@ function FigurePicker({
                     <span className={siteLabel}>Sculpt custom 3D</span>
                     <span className="font-mono text-4xs text-white/50">fal + Blender</span>
                   </div>
-                  <p className="font-sans text-3xs text-white/60">Generates and rigs a bespoke 3D model using your own fal key.</p>
+                  <p className="font-sans text-3xs text-white/60">Preview the A-pose sheet first, then sculpt &amp; rig using your own fal key.</p>
+                  {seat.sheetPreview && (
+                    <div className="overflow-hidden rounded border border-white/10 bg-black/50">
+                      <img src={served(seat.sheetPreview.sheet)} alt={`${seat.name} A-pose reference`} className="max-h-28 w-full object-contain" />
+                    </div>
+                  )}
                   {capabilities?.sculpt ? (
                     <div className="flex flex-wrap gap-1.5">
                       <Button
                         variant="outline"
                         size="xs"
                         disabled={busy || building}
-                        onClick={() => onQueue({ userId, characterId: seat.characterId, mode: "sculpt", maker: "lowpoly" })}
+                        onClick={() => onQueue({ userId, characterId: seat.characterId, mode: "sheet" })}
+                      >
+                        {seat.sheetPreview ? "Repaint sheet" : capabilities.painter.available ? "Preview sheet ($0)" : "Preview sheet (~$0.04)"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        disabled={busy || building}
+                        onClick={() =>
+                          onQueue({
+                            userId,
+                            characterId: seat.characterId,
+                            mode: "sculpt",
+                            maker: "lowpoly",
+                            ...(seat.sheetPreview ? { sheetHash: seat.sheetPreview.hash } : {}),
+                          })
+                        }
                       >
                         Low Poly (~$0.40)
                       </Button>
@@ -361,7 +383,15 @@ function FigurePicker({
                         variant="outline"
                         size="xs"
                         disabled={busy || building}
-                        onClick={() => onQueue({ userId, characterId: seat.characterId, mode: "sculpt", maker: "hi3d" })}
+                        onClick={() =>
+                          onQueue({
+                            userId,
+                            characterId: seat.characterId,
+                            mode: "sculpt",
+                            maker: "hi3d",
+                            ...(seat.sheetPreview ? { sheetHash: seat.sheetPreview.hash } : {}),
+                          })
+                        }
                       >
                         Hi3D (~$2.30)
                       </Button>

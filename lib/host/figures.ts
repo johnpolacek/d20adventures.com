@@ -1,5 +1,9 @@
 import {
+  FIGURE_SHEET_FILES,
+  FIGURE_SHEET_MAX_BYTES,
   type FigureJobRequest,
+  type FigureSheetFile,
+  type FigureSheetPreview,
   HERO_FIGURE_FILE_RULES,
   HERO_FIGURE_FILES,
   type HeroFigureFile,
@@ -8,6 +12,7 @@ import {
   heroFigureFolder,
   isFigureJobMaker,
   isFigureJobMode,
+  isFigureSheetFile,
   isHeroFigureFile,
   isHeroFigureKind,
   isSafeFigureHash,
@@ -175,25 +180,28 @@ export async function commitUploadedHeroFigure(
   return figure
 }
 
-/** Queues a background 3D figure build job (`variant` in Blender or `sculpt` via fal + Blender) on the host worker. */
+/** Queues a background 3D figure build job (`variant`, `sheet` preview, or `sculpt`) on the host worker. */
 export async function queueFigureBuild(
   adventure: Doc<"adventures">,
   userId: string,
   characterId: string | undefined,
-  raw: { mode?: unknown; baseId?: unknown; maker?: unknown; recolor?: unknown }
+  raw: { mode?: unknown; baseId?: unknown; maker?: unknown; recolor?: unknown; sheetHash?: unknown }
 ): Promise<string> {
-  if (!isFigureJobMode(raw.mode)) throw new HostError(400, "Choose variant or sculpt mode.")
+  if (!isFigureJobMode(raw.mode)) throw new HostError(400, "Choose variant, sheet, or sculpt mode.")
   const target = resolveTableCharacter(adventure, userId, characterId)
   const baseId = typeof raw.baseId === "string" && raw.baseId in STOCK_3D_BY_ID ? raw.baseId : undefined
   if (raw.baseId !== undefined && !baseId) throw new HostError(400, "Choose a known base 3D figure.")
   const maker = raw.maker === undefined ? undefined : isFigureJobMaker(raw.maker) ? raw.maker : null
   if (maker === null) throw new HostError(400, "Choose lowpoly or hi3d.")
   const recolor = typeof raw.recolor === "string" && raw.recolor.trim() ? raw.recolor.trim().slice(0, 300) : undefined
+  const sheetHash = raw.sheetHash === undefined ? undefined : isSafeFigureHash(raw.sheetHash) ? raw.sheetHash : null
+  if (sheetHash === null) throw new HostError(400, "That sheet hash is not valid.")
   const figureRequest: FigureJobRequest = {
     mode: raw.mode,
     ...(baseId ? { baseId } : {}),
     ...(maker ? { maker } : {}),
     ...(recolor ? { recolor } : {}),
+    ...(sheetHash ? { sheetHash } : {}),
   }
   return await convex.mutation(api.hosting.queueFigure, {
     secret: serverSecret(),
@@ -202,4 +210,60 @@ export async function queueFigureBuild(
     characterId: target.characterId,
     figureRequest,
   })
+}
+
+/** Issues presigned S3 PUT links for an A-pose sheet preview (`sheet.png`, `front.png`, `back.png`). */
+export async function heroFigureSheetLinks(
+  adventure: Doc<"adventures">,
+  userId: string,
+  characterId: string | undefined,
+  hash: unknown,
+  files: unknown
+): Promise<{ folder: string; links: Record<FigureSheetFile, string> }> {
+  if (!isSafeFigureHash(hash)) throw new HostError(400, "The sheet hash is not valid.")
+  if (!files || typeof files !== "object" || Array.isArray(files)) throw new HostError(400, "List each sheet file and its byte size.")
+  const target = resolveTableCharacter(adventure, userId, characterId)
+  const folder = heroFigureFolder(target.ownerId, target.heroId, `sheet-${hash}`)
+  const sizes = files as Record<string, unknown>
+  const links = {} as Record<FigureSheetFile, string>
+  for (const name of FIGURE_SHEET_FILES) {
+    const rawBytes = sizes[name]
+    if (typeof rawBytes !== "number" || !Number.isInteger(rawBytes) || rawBytes < 8 || rawBytes > FIGURE_SHEET_MAX_BYTES) {
+      throw new HostError(400, `${name} is not a usable PNG size.`)
+    }
+    links[name] = await publicUploadLink(`${folder.slice(1)}/${name}`, "image/png", rawBytes, UPLOAD_LINK_SECONDS)
+  }
+  for (const name of Object.keys(sizes)) {
+    if (!isFigureSheetFile(name)) throw new HostError(400, `Unsupported sheet file: ${name}.`)
+  }
+  return { folder, links }
+}
+
+/** Confirms an A-pose sheet preview was uploaded and saves it on the hosted table for host review. */
+export async function commitHeroFigureSheet(
+  adventure: Doc<"adventures">,
+  userId: string,
+  characterId: string | undefined,
+  hash: unknown
+): Promise<FigureSheetPreview> {
+  if (!isSafeFigureHash(hash)) throw new HostError(400, "The sheet hash is not valid.")
+  const target = resolveTableCharacter(adventure, userId, characterId)
+  const folder = heroFigureFolder(target.ownerId, target.heroId, `sheet-${hash}`)
+  const prefix = folder.slice(1)
+  const checks = await Promise.all(FIGURE_SHEET_FILES.map(async (f) => ({ f, ok: await publicFileExists(`${prefix}/${f}`) })))
+  const missing = checks.filter((c) => !c.ok).map((c) => c.f)
+  if (missing.length) throw new HostError(409, `Sheet upload is missing: ${missing.join(", ")}.`)
+  const preview: FigureSheetPreview = {
+    sheet: `${folder}/sheet.png`,
+    front: `${folder}/front.png`,
+    back: `${folder}/back.png`,
+    hash,
+  }
+  await convex.mutation(api.hosting.setHeroFigureSheet, {
+    secret: serverSecret(),
+    adventureId: adventure._id,
+    heroId: target.heroId,
+    preview,
+  })
+  return preview
 }
