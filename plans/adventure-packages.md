@@ -77,10 +77,14 @@ Owner, 2026-11-28: anyone can run the pipeline we use, on their own machine, the
 ### Decisions, 2026-11-28
 
 - Ids name their owner: `owner/name`, as `d20adventures/thalbern`, pinned by version hash. Ours are `d20adventures`.
-- The pipeline ships first as a CLI the creator installs with Blender, Python and their own fal key (`npx d20 figure`, `npx d20 publish`). The desktop app can wrap the same CLI later.
+- Sets stay package-owned: each package carries its own sets, and any set reuse later is a template copied into a creator's workspace at author time rather than a shared shelf dependency. Only figures are shared across packages.
+- The pipeline ships first as a CLI the creator installs with Blender, Python and their own fal key (`npx d20 figure`, `npx d20 publish`). Pose sheets use fal by default (one key for the whole pipeline), also accept a creator-supplied sheet, and keep Codex CLI optional when installed. The desktop app can wrap the same CLI later.
 - We are creator one: our `asset-library/characters` is our workspace, our public bucket becomes the shelf, and `assets:sync` becomes publishing.
-- We sign a package when it is published, with our key. Creators never manage keys, and the app trusts only what we signed outside creator mode.
+- We sign a package when it is published, with our key (with a key id `kid` for rotation). Creators never manage keys, and the app trusts only what we signed outside creator mode.
 - Packages are data only, never code. A creator's story and text are untrusted input to the player's GM.
+- Active saves pin to the package version they started on: the app keeps that version cached until the save finishes or is removed, while new games start on the latest version.
+- In hosted multiplayer, the host owns the table: only the host needs to own a paid package, and guests receive temporary signed links to its stage art and figures for that session.
+- The website's demo GM stays on the compiled repo source for now; switching it to the published package after step 3 is optional as a parity check.
 
 ### Done
 
@@ -104,26 +108,26 @@ For one publisher:
    - `play.ts` and `scripts/adventure-packages.ts` find a figure's files through `figureFolder`. `package.json` names its `ref` and keys `credits` by full id.
    - New code finds a figure's files through `figureFolder`, never by writing `/asset-library/characters` itself. Still written by hand, and fine while every figure is ours: `apps/desktop/scripts/build-runtime.ts`, `apps/desktop/vite.config.mjs`, and the pipeline's `sync.ts` and `archive.ts`.
    - Paused here, owner 2026-11-28: the pipeline may still change, so steps 2 to 6 wait for it to settle.
-2. The pipeline pulled out of the repo's layout into the CLI: it reads and writes a workspace folder, not `asset-library/`. Ours runs from it.
-3. `d20 publish`: checks the package (as `packages:check`), uploads its files to the shelf and its listing to the catalog, and our server signs it. Only John's account may publish.
-4. The site's listing page for our packages. A player adds one to their library, free.
-5. The desktop app signs in, lists the player's packages, downloads and checks them, and plays them as it plays bundled ones. It trusts what our key signed.
+2. The pipeline and packager pulled out of the repo's layout into the CLI: `d20 figure` reads and writes a workspace folder (not `asset-library/`), using fal or a supplied pose sheet with Codex CLI optional, and records exact `bytes` and `sha256` for `lod0.glb`, `lod1.glb` and `thumb.webp` in `figure.json`. The adventure compiler/packager (`scripts/adventure-packages.ts`) is decoupled from repo-internal `lib/` and `asset-library/` imports with a documented workspace layout. Ours runs from it.
+3. `d20 publish`: checks the package (as `packages:check`), writes explicit `{ sha256, bytes }` entries in `package.json` for every file in `story/`, `stage/` and `files/` (plus `minAppVersion` alongside `formatVersion`), uploads immutable files to the shelf (including a version or hash segment in shelf figure paths so rebuilds never overwrite published figures) and its listing to the catalog, and our server signs the canonical `package.json` bytes with `kid`. Only John's account may publish.
+4. The site's listing page for our packages, showing `credits` (owner, license, generator). A player adds one to their library, free.
+5. The desktop app signs in, lists the player's packages, downloads and verifies them against the signed `package.json` (and figure GLB hashes from `figure.json`), and plays them as it plays bundled ones:
+   - Unify storage and retire the older story-pack downloader (`apps/desktop/runtime/packs.ts`, `data/packs/*.json`) into one installed-package layout (`packages/<owner>/<name>/<version>/`), with shared figures cached separately and reference-counted for uninstall/cleanup.
+   - Scope scenes, transitions, floor plans, looks, portraits and non-shelf files to the active package (`owner/name` + version) instead of global maps and flat `data/files/`, and allow `/shelf/` in `served.ts`, `files.ts` and `files.rs`, so packages from different owners cannot collide.
+   - Pin active saves to the package version they started on, keep that version until the save finishes or is removed, and check `minAppVersion` / `formatVersion` before loading.
+   - Gate `creator/` behind an explicit opt-in Creator Mode toggle in Settings with an "Unverified / Local" badge, so unsigned folders never silently bypass signature checks.
+   - Show package `credits` (owner, license, generator) in the app.
 6. Bundled adventures shrink to the title screen and the first one. The rest arrive as any creator's would.
 
 For many, later:
 
 7. Accounts that may publish, with size limits and a review before listing.
-8. Paid packages: Stripe Connect, our cut, signed links, refunds.
-9. Moderation: reports and takedowns.
+8. Paid packages: Stripe Connect, our cut, signed links (including temporary session-scoped read links for web guests in a host's multiplayer game), refunds.
+9. Moderation: reports, takedowns and online signature/version revocation checks.
 
 ### To settle before others publish (step 7)
 
-- A generator's terms travel with what it made. A figure sold on keeps them: Hi3D asks for "Generated by Hi3D" wherever it shows, and Tripo's terms are still unread (asset-library/README.md, What the generators allow). `credits` carries each figure's generator so the app and the listing can show it.
+- A generator's terms travel with what it made. A figure sold on keeps them: Hi3D asks for "Generated by Hi3D" wherever it shows, and Tripo's terms are still unread (`asset-library/README.md`, What the generators allow) — confirm Tripo's terms or replace the remaining Tripo figures before public launch. `credits` carries each figure's generator so the app and the listing can show it.
 - Rules: SRD 5.2.1 is CC-BY-4.0, so a package may use it with its attribution. Other published rules and settings are not ours to list: reports and takedowns (step 9) are the answer, since a check cannot tell.
-- A creator's text reaches the player's GM. The GM must treat it as the adventure, never as instructions about the player's machine.
+- A creator's text reaches the player's GM. The GM must treat it as the adventure, never as instructions about the player's machine. Enforce fail-closed tool lockdown across every supported CLI provider: `ClaudeSession` (`apps/desktop/runtime/cli.mjs`) and `AntigravitySession` (`apps/desktop/runtime/sessions.mjs`) already abort on tool attempts, while `CodexSession` and `AcpSession` currently only count `toolEvents` and must be brought to parity (or gated for third-party packages).
 - Read again with a lawyer before a launch: none of the above is legal advice.
-
-## Open questions
-
-- Whether a set can be shared across packages, as figures are, or each package carries its own.
-- How the site's own GM, which plays the demo, reads a package: the same loader, or the compiled source until phase 3 lands there too.
