@@ -339,9 +339,29 @@ export const LOOKS: Record<string, Look> = {
     params: { paint: "0", isobox: "-20,-20,20,24", isowhole: "1", isohaze: "1", bloom: "on" },
     shots: { wide: { iso: "20,25,45,30", isoat: "0,4" } },
   },
+  // Borina's table, in a late sun that comes through the giants in pools. The set's own sun stood high over a closed
+  // canopy, so the place was one flat shade and the table, the cloth and the bark by it never saw it. Here the sun is
+  // lower, warmer and three times as strong, and from where one of its pools falls on the table. The light from all
+  // round is cooler and about half what it was, so shade stays shade: at the set's own it was a pale wash and the
+  // pools did not read. One leaf mass in four throws no shadow, which is what lets the pools through: with all of them
+  // the floor was dark, and with half it was a lawn. The haze is thinner and starts farther off, so the near wood is
+  // not a grey wall behind the tree. The turf's relief is halved, since raking sun drew it as a weave, and the bark
+  // and the moss on the roots are darker, since in sun the set's own went the colour of sandstone.
   "realm-of-myr/marquis-road-fortune": {
     play: true,
-    params: { paint: "0", isobox: "-16,-16,16,16", isowhole: "1", isohaze: "1", bloom: "on" },
+    params: { paint: "0", isobox: "-16,-16,16,16", isowhole: "1", isohaze: "1", bloom: "on", isolight: "1.08", isosoft: "1.5" },
+    atmosphere: {
+      sun: { direction: [0.5, 0.62, -0.61], color: "#ffd49a", intensity: 9 },
+      hemisphere: { sky: "#8fb07c", ground: "#1e2818", intensity: 0.52 },
+      fog: { color: "#7c8a4e", density: 0.008, start: 20 },
+      environment: 0.24,
+    },
+    materials: {
+      leavesLight: { shadow: false },
+      ground: { relief: 0.45 },
+      bark: { tint: "#a8917a" },
+      rootMoss: { moss: "#22401a", mossLight: "#3f6a22", lichenAmount: 0 },
+    },
     shots: { wide: { iso: "20,25,36,30", isoat: "-3,-2" } },
   },
   // The Kordavos docks after the drake broke out of the Star of Faelendar's hold, by day. Not played yet: Astrid,

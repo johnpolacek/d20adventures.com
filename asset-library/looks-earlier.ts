@@ -191,9 +191,19 @@ const NOTES_NOV_28: Record<string, string> = {
   "realm-of-myr/mordava-river-pier-empty": "A little more light, so the party reads on the bank",
 }
 
+// The road near Kordavos in the flat shade it played in before. Only the light changed.
+const FORTUNE = "realm-of-myr/marquis-road-fortune"
+const BEFORE_NOV_29: Record<string, Look> = {
+  [FORTUNE]: { play: true, params: { paint: "0", isobox: "-16,-16,16,16", isowhole: "1", isohaze: "1", bloom: "on" }, shots: LOOKS[FORTUNE].shots },
+}
+const NOTES_NOV_29: Record<string, string> = {
+  [FORTUNE]: "A lower, warmer sun that comes through the leaves in pools, one of them on Borina's table",
+}
+
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [
+  ["2026-11-29", BEFORE_NOV_29, NOTES_NOV_29],
   ["2026-11-28", BEFORE_NOV_28, NOTES_NOV_28],
   ["2026-11-23", BEFORE_NOV_23, NOTES],
 ] as const) {
