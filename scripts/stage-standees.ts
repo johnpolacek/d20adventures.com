@@ -841,8 +841,9 @@ const FIGURES: Record<string, Figure> = {
   "dmitri-mounted": {
     out: "fixtures/the-road-to-kordavos/dmitri-mounted",
     who: "Dmitri Volkov, Human male merchant, riding his horse at the head of his caravan",
-    look: "A sturdy man of about sixty with neatly combed white hair and a full, neatly combed white beard, a confident, shrewd, smiling face with keen eyes. Fine, practical travelling clothes, clean and well kept: a broad-brimmed brown leather hat, a deep-red riding coat with a cream fur collar over a dark doublet, brown leather gloves, tall riding boots in the stirrups. He sits upright in the saddle of a sturdy chestnut horse with a white blaze down its face and a pale cream mane and tail. Good worn leather bridle, saddle and saddlebags, a rolled blanket behind the saddle.",
-    ref: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-road-to-kordavos/npcs/225e726d-4795-4d1c-8d8d-0f7b8f42e094.png",
+    look: "A sturdy man of about sixty with neatly combed white hair and a full, neatly combed white beard, a confident, shrewd, smiling face with keen eyes. Fine, practical late-medieval travelling clothes, clean and well kept: a low round cap of dark brown felt with a deep band of dark sable fur, a long full deep-red wool kaftan closed at the chest with braided cord frog fastenings, with a cream fur collar and cream fur cuffs, over a dark charcoal wool tunic with a narrow red embroidered band at the neck, a leather cross-strap, brown leather gloves, tall riding boots in the stirrups. No brimmed hat, no lapels, no buttons. He sits upright in the saddle of a sturdy chestnut horse with a white blaze down its face and a pale cream mane and tail. Good worn leather bridle, saddle and saddlebags, a rolled blanket behind the saddle.",
+    // His figure's sheet, for his dress (pnpm assets:fetch dmitri-kaftan if it is not here).
+    ref: "asset-library/characters/dmitri-kaftan/apose-front.png",
     head: 0.1,
     pose: "horse and rider together. The horse stands still on all four hooves, its body turned a three-quarter angle toward the camera, its head toward the camera and a little to one side. The rider sits upright in the saddle, facing the camera, one hand on the reins, the other resting on his thigh. The WHOLE horse and rider are small enough in the frame to leave a wide margin, at least 8% of empty background on every side: no hoof, ear, hat or tail touches the edge. Eye-level view.",
     backNote:
@@ -881,7 +882,9 @@ const FIGURES: Record<string, Figure> = {
   teamster: {
     out: "fixtures/the-road-to-kordavos/teamster",
     who: "A teamster, Human male wagon driver of a merchant caravan",
-    look: "A broad, ruddy man of about fifty, about 1.76 m tall, a grey stubbled jaw and a battered felt hat. A faded saffron work shirt with rolled sleeves, a brown leather apron-vest, a coiled driving whip in one hand, sturdy dusty boots.",
+    look: "A broad, ruddy man of about fifty, about 1.76 m tall, bare-headed with short cropped greying hair and a grey stubbled jaw. A loose ochre woven wool tunic with a round neck laced with a leather thong, sleeves pushed up to the elbow, a heavy worn brown leather apron with a tool belt and pouches, dark grey wool hose, a coiled driving whip in one hand, sturdy dusty boots. No hat, no collar, no buttons.",
+    // His figure's sheet, for his dress (pnpm assets:fetch teamster-tunic if it is not here).
+    ref: "asset-library/characters/teamster-tunic/apose-front.png",
     head: 0.13,
   },
   elaraen: {
