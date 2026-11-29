@@ -33,6 +33,8 @@ Three rival clans hold Kordavos: the Blackthorns, who took up Asterian customs t
 
 Why the elves sell the relics is not learned in this adventure. The Circle, a hidden few of Faelendar, sold the Oath Stone to the Blackthorns, and no one in Kordavos knows why. Faelendar's elders and the druid Wollandora do not know the Circle is selling. Thaddeus thinks it trade among allies, Astrid calls it her brother's business, and Aelindor and the elven crew know nothing of any Circle. Wrenna knows only that relics are leaving the vaults. Asked why, each says what they believe and no more, and no one guesses at a reason aloud.
 
+The Oath Stone stays in Blackthorn hands. After Warehouse 14, House Blackthorn moves it under guard to a strongroom of its own by the river, not to the mansion, whichever way the adventure ends. No hero finds, moves or breaks it again in this adventure. If the story so far says the crate was lost at the pier, no one in Kordavos knows where it is.
+
 Each scene's GM notes hold its secrets. Who leads the Covenant, who serves it and who killed whom are told only in the scene whose notes give them. Until then, no one names them, hints at them or guesses them aloud.
 
 ## Premise
@@ -81,7 +83,7 @@ The fallout of the confrontation leads directly into the next chapter of the sag
 
 - **The Resistance**: For parties that sided with the Blackthorns, they must now root out the remaining cells of the Covenant across the March and confront Seraphina Valtor directly.
 - **The Ascendance**: For parties that joined Joran, they are tasked with securing the artifacts mentioned in his father's journal to cement the Covenant's power and prepare for the total expulsion of Asterian influence.
-- **The Key's Secret**: If the Key was activated, its resonance has awakened something deeper in the Valkarr Forest—a gateway to an ancient Valkaran stronghold that both factions crave.
+- **Terror on Blackcairn Tor**: Whoever holds the Key of Ilmarin at the end becomes the target of a necromancer on Blackcairn Tor. He seeks the Darkstave, sealed in the tor's cairn by an oath the First Clans swore on the Oath Stone, behind a ward only the Key opens. He bewitched the Circle of Faelendar to carry both relics out of the elven vaults. The plan is in `plans/terror-on-blackcairn-tor.md`.
 
 ## Authoring Notes
 
