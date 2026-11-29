@@ -121,17 +121,20 @@ interface StagingLike {
 // no figure is named in `cards`: the game plays on with their card.
 // How a figure moves, from its figure.json. One that cannot be read plays the written clips.
 const motions = new Map<string, Promise<Plays>>()
-const motionOf = (character: string) => {
-  if (!motions.has(character))
+const motionOfFolder = (folder: string) => {
+  if (!motions.has(folder))
     motions.set(
-      character,
-      fetch(served(`${figureFolder(character)}/figure.json`))
+      folder,
+      fetch(served(`${folder}/figure.json`))
         .then((r) => (r.ok ? (r.json() as Promise<{ motion?: Plays }>) : {}))
         .then((f) => ("motion" in f && f.motion) || {})
         .catch(() => ({}))
     )
-  return motions.get(character)!
+  return motions.get(folder)!
 }
+const motionOf = (character: string) => motionOfFolder(figureFolder(character))
+
+const folderFromModel = (model: string) => model.replace(/\/lod[012]\.glb$/, "")
 
 export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Look) {
   const set = structuredClone(setSpec) as LookSet
@@ -147,19 +150,36 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
   const adventure = staging.id?.split("/")[0]
   const shipped = adventure ? await castOf(adventure) : {}
   const figureOf = (id: string) => look.figures?.[id] ?? shipped[id]
+  const presetOf = (c: CastLike) =>
+    c.figure && typeof c.figure === "object" && "model" in c.figure && typeof (c.figure as { model?: unknown }).model === "string"
+      ? (c.figure as Record<string, unknown> & { model: string })
+      : null
   // A few figures stand at their full detail, since the camera goes right up to a face. A crowd of them stands at the
   // middle level: fourteen at full detail cost a third of the frame rate.
-  const detail = cast.filter((c) => figureOf(c.id)).length <= 3 ? "lod0" : "lod1"
+  const detail = cast.filter((c) => presetOf(c) || figureOf(c.id)).length <= 3 ? "lod0" : "lod1"
   const env = q.figenv ? Number(q.figenv) : 0.55
   // &figrim=8fa8c8,0.5: a light of that colour and strength along the figures' edges.
   const [edge, strength] = q.figrim?.split(",") ?? []
   const rim = edge ? { color: `#${edge.replace("#", "")}`, strength: Number(strength) || 0.5 } : null
   await Promise.all(
     cast.map(async (c) => {
-      const character = figureOf(c.id)
       // A figure's own share of the rim light: a beast's fur turns every way and catches it all over.
       const edge = rim && { ...rim, strength: rim.strength * (look.rim?.[c.id] ?? 1) }
       const tint = look.tint?.[c.id]
+      const preset = presetOf(c)
+      if (preset) {
+        const folder = folderFromModel(preset.model)
+        c.figure = {
+          ...(await motionOfFolder(folder)),
+          ...preset,
+          model: `${folder}/${detail}.glb`,
+          env,
+          ...(edge ? { rim: edge } : {}),
+          ...(tint ? { tint } : {}),
+        }
+        return
+      }
+      const character = figureOf(c.id)
       if (character) c.figure = { model: `${figureFolder(character)}/${detail}.glb`, env, ...(edge ? { rim: edge } : {}), ...(tint ? { tint } : {}), ...(await motionOf(character)) }
     })
   )

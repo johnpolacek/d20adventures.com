@@ -1,0 +1,173 @@
+import {
+  HERO_FIGURE_FILE_RULES,
+  HERO_FIGURE_FILES,
+  type HeroFigureFile,
+  type HeroFigureKind,
+  type HeroFigureRef,
+  heroFigureFolder,
+  isHeroFigureFile,
+  isHeroFigureKind,
+  isSafeFigureHash,
+  matchStock3DFigure,
+  parseHeroFigureRef,
+  STOCK_3D_BY_ID,
+  stockFigureRef,
+} from "@d20/gm-core/host/figures"
+import { api } from "@/convex/_generated/api"
+import type { Doc, Id } from "@/convex/_generated/dataModel"
+import { convex } from "@/lib/convex/server"
+import { serverSecret } from "@/lib/convex/server-secret"
+import { sheetId } from "@/lib/host/seats"
+import { publicFileExists, publicUploadLink, readJsonFromS3, readPublicJson, updateJsonOnS3 } from "@/lib/s3-utils"
+import { toPCTemplate } from "@/lib/utils/character-mapping"
+import { HostError } from "./server"
+
+// Server only. Manages 3D hero figures on hosted tables:
+// - Auto-assigning (or reusing a saved) 3D figure when a guest takes a seat
+// - Assigning a shelf/stock 3D figure or clearing back to a 2D standee
+// - Signing direct-to-S3 PUT links for host-built/local 3D figures and committing them once uploaded
+
+const UPLOAD_LINK_SECONDS = 10 * 60
+
+function resolveTableCharacter(adventure: Doc<"adventures">, userId: string, characterId?: string): { characterId: string; heroId: string; ownerId: string } {
+  const players = (adventure.players ?? []).filter((p) => p.userId === userId && p.controlledBy !== "ai" && p.characterId.startsWith("characters/"))
+  const match = characterId ? players.find((p) => p.characterId === characterId || sheetId(p.characterId) === characterId) : players[0]
+  if (!match) throw new HostError(404, "That hero is not seated at this table.")
+  const parts = match.characterId.split("/")
+  const ownerId = parts[1]
+  const heroId = sheetId(match.characterId)
+  if (!ownerId || !heroId) throw new HostError(400, "That hero's sheet key is not valid.")
+  return { characterId: match.characterId, heroId, ownerId }
+}
+
+async function persistFigureOnSheet(characterKey: string, figure: HeroFigureRef | null) {
+  const raw = (await readJsonFromS3(characterKey).catch(() => null)) as Record<string, unknown> | null
+  if (!raw || typeof raw !== "object") return
+  if (figure === null) {
+    if (!("figure3d" in raw)) return
+    const { figure3d: _drop, ...rest } = raw
+    await updateJsonOnS3(characterKey, rest)
+    return
+  }
+  await updateJsonOnS3(characterKey, { ...raw, figure3d: figure })
+}
+
+/**
+ * Ensures a newly seated guest hero has a 3D figure on the table: reuses any `figure3d` saved on their character sheet
+ * from an earlier hosted game, otherwise picks the closest stock 3D figure by species, build, and class.
+ */
+export async function ensureGuestFigure(adventureId: Id<"adventures">, characterId: string): Promise<HeroFigureRef | null> {
+  if (!characterId.startsWith("characters/")) return null
+  const raw = (await readJsonFromS3(characterId).catch(() => null)) as Record<string, unknown> | null
+  const sheet = toPCTemplate(raw)
+  if (!sheet?.id) return null
+  const saved = parseHeroFigureRef(raw?.figure3d)
+  const figure = saved ?? stockFigureRef(matchStock3DFigure({ race: sheet.race, gender: sheet.gender, archetype: sheet.archetype }))
+  await convex.mutation(api.hosting.setHeroFigure, {
+    secret: serverSecret(),
+    adventureId,
+    heroId: sheet.id,
+    figure,
+    onlyIfUnset: true,
+  })
+  return figure
+}
+
+/** Assigns a published stock 3D figure to a seated guest's hero and saves it onto their character sheet. */
+export async function assignStockFigure(adventure: Doc<"adventures">, userId: string, characterId: string | undefined, figureId: unknown): Promise<HeroFigureRef> {
+  if (typeof figureId !== "string" || !(figureId in STOCK_3D_BY_ID)) throw new HostError(400, "Choose a known 3D figure.")
+  const target = resolveTableCharacter(adventure, userId, characterId)
+  const figure = stockFigureRef(STOCK_3D_BY_ID[figureId])
+  await convex.mutation(api.hosting.setHeroFigure, {
+    secret: serverSecret(),
+    adventureId: adventure._id,
+    heroId: target.heroId,
+    figure,
+  })
+  await persistFigureOnSheet(target.characterId, figure).catch(() => {})
+  return figure
+}
+
+/** Removes a hero's 3D figure for this table so they fall back to their 2D painted or stock standee. */
+export async function clearGuestFigure(adventure: Doc<"adventures">, userId: string, characterId: string | undefined): Promise<void> {
+  const target = resolveTableCharacter(adventure, userId, characterId)
+  await convex.mutation(api.hosting.setHeroFigure, {
+    secret: serverSecret(),
+    adventureId: adventure._id,
+    heroId: target.heroId,
+    figure: null,
+  })
+}
+
+/** Issues presigned S3 PUT links for a host-supplied or host-built 3D figure (`lod0.glb`, `lod1.glb`, `figure.json`, optional `thumb.webp`). */
+export async function heroFigureUploadLinks(
+  adventure: Doc<"adventures">,
+  userId: string,
+  characterId: string | undefined,
+  hash: unknown,
+  files: unknown
+): Promise<{ folder: string; links: Partial<Record<HeroFigureFile, string>> }> {
+  if (!isSafeFigureHash(hash)) throw new HostError(400, "The figure hash is not valid.")
+  if (!files || typeof files !== "object" || Array.isArray(files)) throw new HostError(400, "List each file and its byte size.")
+  const target = resolveTableCharacter(adventure, userId, characterId)
+  const folder = heroFigureFolder(target.ownerId, target.heroId, hash)
+  const sizes = files as Record<string, unknown>
+  for (const name of HERO_FIGURE_FILES) {
+    if (HERO_FIGURE_FILE_RULES[name].required && !(name in sizes)) {
+      throw new HostError(400, `Missing required figure file: ${name}.`)
+    }
+  }
+  const links: Partial<Record<HeroFigureFile, string>> = {}
+  for (const [name, rawBytes] of Object.entries(sizes)) {
+    if (!isHeroFigureFile(name)) throw new HostError(400, `Unsupported figure file: ${name}.`)
+    const rule = HERO_FIGURE_FILE_RULES[name]
+    if (typeof rawBytes !== "number" || !Number.isInteger(rawBytes) || rawBytes < 2 || rawBytes > rule.maxBytes) {
+      throw new HostError(400, `${name} is not a usable size.`)
+    }
+    const key = `${folder.slice(1)}/${name}`
+    links[name] = await publicUploadLink(key, rule.contentType, rawBytes, UPLOAD_LINK_SECONDS)
+  }
+  return { folder, links }
+}
+
+/** Confirms required files were uploaded to S3, validates `figure.json`, and binds the 3D figure to the hero. */
+export async function commitUploadedHeroFigure(
+  adventure: Doc<"adventures">,
+  userId: string,
+  characterId: string | undefined,
+  opts: { hash: unknown; kind?: unknown; label?: unknown; baseId?: unknown; generator?: unknown; height?: unknown }
+): Promise<HeroFigureRef> {
+  if (!isSafeFigureHash(opts.hash)) throw new HostError(400, "The figure hash is not valid.")
+  const kind: HeroFigureKind = isHeroFigureKind(opts.kind) ? opts.kind : "custom"
+  const target = resolveTableCharacter(adventure, userId, characterId)
+  const folder = heroFigureFolder(target.ownerId, target.heroId, opts.hash)
+  const prefix = folder.slice(1)
+  const required = HERO_FIGURE_FILES.filter((f) => HERO_FIGURE_FILE_RULES[f].required)
+  const exists = await Promise.all(required.map(async (f) => ({ f, ok: await publicFileExists(`${prefix}/${f}`) })))
+  const missing = exists.filter((e) => !e.ok).map((e) => e.f)
+  if (missing.length) throw new HostError(409, `Figure upload is missing: ${missing.join(", ")}.`)
+  const meta = (await readPublicJson(`${prefix}/figure.json`).catch(() => null)) as {
+    name?: string
+    height?: number
+    source?: { generator?: string }
+  } | null
+  if (!meta || typeof meta !== "object") throw new HostError(400, "figure.json could not be parsed.")
+  const figure = parseHeroFigureRef({
+    kind,
+    folder,
+    hash: opts.hash,
+    label: typeof opts.label === "string" && opts.label.trim() ? opts.label : meta.name,
+    baseId: opts.baseId,
+    generator: typeof opts.generator === "string" && opts.generator.trim() ? opts.generator : meta.source?.generator,
+    height: typeof opts.height === "number" ? opts.height : meta.height,
+  })
+  if (!figure) throw new HostError(400, "The figure metadata is not valid.")
+  await convex.mutation(api.hosting.setHeroFigure, {
+    secret: serverSecret(),
+    adventureId: adventure._id,
+    heroId: target.heroId,
+    figure,
+  })
+  await persistFigureOnSheet(target.characterId, figure).catch(() => {})
+  return figure
+}

@@ -12,8 +12,12 @@ export const assetUrl = z
   .string()
   .max(1000)
   .refine(
-    (u) => /^\/(stage|asset-library\/characters|shelf\/[a-z0-9-]+\/figures)\/[A-Za-z0-9/_.-]+$/.test(u) || /^blob:[a-z]+:\/\/[A-Za-z0-9.:-]+\/[a-f0-9-]+$/.test(u) || ASSET_HOSTS.some((re) => re.test(u)),
-    "asset URLs must be /stage/…, /asset-library/characters/… or /shelf/<owner>/figures/… paths, page blobs or the asset bucket"
+    (u) =>
+      !u.includes("..") &&
+      (/^\/(stage|hero-art|hero-figures|asset-library\/characters|shelf\/[a-z0-9-]+\/figures)\/[A-Za-z0-9/_.-]+$/.test(u) ||
+        /^blob:[a-z]+:\/\/[A-Za-z0-9.:-]+\/[a-f0-9-]+$/.test(u) ||
+        ASSET_HOSTS.some((re) => re.test(u))),
+    "asset URLs must be /stage/…, /hero-art/…, /hero-figures/…, /asset-library/characters/… or /shelf/<owner>/figures/… paths, page blobs or the asset bucket"
   )
 
 // Where to look: degrees, another cast member, a mark, or a point.

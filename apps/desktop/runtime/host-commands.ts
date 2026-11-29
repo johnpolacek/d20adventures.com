@@ -1,8 +1,11 @@
 import type { AdventureRecord, TurnRecord } from "@d20/gm-core"
+import { HERO_FIGURE_FILE_RULES, type HeroFigureFile, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
 import { z } from "zod"
 import type { GuestHero, HostedSummary } from "../../../lib/host/server"
+import { syncFigureFiles } from "./files"
 import type { Hero } from "./heroes"
 import { selfRunning } from "./host"
+import { cacheHeroFigureLocally, listLocalFigures, type LocalFigureOption, readLocalFigureBundle } from "./local-figures"
 
 // Hosting a game on the website. Rust adds the Keychain token to each command, as for account commands.
 const token = z.string().optional()
@@ -57,6 +60,21 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("hostStart"), adventureId: id, ais: z.array(id).max(8).optional(), token }),
   // The host deletes the game, with its turns, chat, and GM jobs.
   z.object({ kind: z.literal("hostDelete"), adventureId: id, token }),
+  // Lists host-local custom 3D figure folders available to upload and assign to guests.
+  z.object({ kind: z.literal("hostLocalFigures"), token }),
+  // Caches assigned hero 3D figure folders under `<data>/files/` for the host's own desktop window.
+  z.object({ kind: z.literal("hostSyncFigures"), folders: z.array(z.string().max(300)).max(24), token }),
+  // Assigns a stock shelf 3D figure, uploads a host-local 3D figure, or clears back to a 2D standee for a guest hero.
+  z.object({
+    kind: z.literal("hostAssignFigure"),
+    adventureId: id,
+    userId: id,
+    characterId: z.string().max(200).optional(),
+    mode: z.enum(["stock", "local", "clear"]),
+    figureId: z.string().max(100).optional(),
+    localDir: z.string().max(500).optional(),
+    token,
+  }),
   z.object({
     kind: z.literal("hostAct"),
     adventureId: id,
@@ -110,9 +128,28 @@ export type HostedState = {
   summary: HostedSummary
   userId: string
 }
-export type HostResponse = { hosted?: HostedSummary[]; created?: HostedSummary; state?: HostedState; sheet?: GuestHero; jobId?: string; error?: string }
+export type HostResponse = {
+  hosted?: HostedSummary[]
+  created?: HostedSummary
+  state?: HostedState
+  sheet?: GuestHero
+  localFigures?: LocalFigureOption[]
+  jobId?: string
+  error?: string
+}
 
-export async function hostCommand(command: HostCommand, site: string, heroes: () => Hero[], fetchImpl: typeof fetch = fetch): Promise<HostResponse> {
+export async function hostCommand(
+  command: HostCommand,
+  site: string,
+  heroes: () => Hero[],
+  fetchImpl: typeof fetch = fetch,
+  opts?: { data?: string }
+): Promise<HostResponse> {
+  if (command.kind === "hostLocalFigures") return { localFigures: listLocalFigures(opts?.data) }
+  if (command.kind === "hostSyncFigures") {
+    if (opts?.data && command.folders.length) await syncFigureFiles(opts.data, command.folders, fetchImpl).catch(() => {})
+    return {}
+  }
   if (!command.token) return { error: "Link this computer to your D20 Adventures account to host a game." }
   const call = async (path: string, body?: unknown) => {
     const res = await fetchImpl(`${site}${path}`, {
@@ -170,6 +207,51 @@ export async function hostCommand(command: HostCommand, site: string, heroes: ()
       case "hostDelete":
         await call(`/api/desktop/host/${command.adventureId}`, { action: "delete" })
         return { hosted: ((await call("/api/desktop/host")) as { hosted: HostedSummary[] }).hosted }
+      case "hostAssignFigure": {
+        const path = `/api/desktop/host/${command.adventureId}/figures`
+        if (command.mode === "clear") {
+          await call(path, { op: "clear", userId: command.userId, characterId: command.characterId })
+          return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
+        }
+        if (command.mode === "stock") {
+          if (!command.figureId || !(command.figureId in STOCK_3D_BY_ID)) throw new Error("Choose a 3D figure.")
+          await call(path, { op: "stock", userId: command.userId, characterId: command.characterId, figureId: command.figureId })
+          if (opts?.data) await syncFigureFiles(opts.data, [STOCK_3D_BY_ID[command.figureId].folder], fetchImpl).catch(() => {})
+          return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
+        }
+        if (!command.localDir) throw new Error("Choose a local 3D figure folder.")
+        const bundle = readLocalFigureBundle(command.localDir, opts?.data)
+        const { folder, links } = (await call(path, {
+          op: "links",
+          userId: command.userId,
+          characterId: command.characterId,
+          hash: bundle.hash,
+          files: bundle.sizes,
+        })) as { folder: string; links: Partial<Record<HeroFigureFile, string>> }
+        for (const [name, url] of Object.entries(links) as [HeroFigureFile, string][]) {
+          const buf = bundle.files[name]
+          if (!buf) continue
+          const put = await fetchImpl(url, {
+            method: "PUT",
+            headers: { "Content-Type": HERO_FIGURE_FILE_RULES[name].contentType, "Content-Length": String(buf.length) },
+            body: new Uint8Array(buf),
+            signal: AbortSignal.timeout(120_000),
+          })
+          if (!put.ok) throw new Error(`Could not upload ${name} (${put.status}).`)
+        }
+        await call(path, {
+          op: "commit",
+          userId: command.userId,
+          characterId: command.characterId,
+          hash: bundle.hash,
+          kind: "custom",
+          label: bundle.label,
+          generator: bundle.generator,
+          height: bundle.height,
+        })
+        cacheHeroFigureLocally(opts?.data, folder, bundle.files)
+        return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
+      }
       case "hostChat":
         await call(`/api/desktop/host/${command.adventureId}`, { action: "chat", text: command.text })
         return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }

@@ -1,3 +1,4 @@
+import type { HeroFigureRef } from "@d20/gm-core/host/figures"
 import { useCallback, useEffect, useRef } from "react"
 import type { HostedJob } from "../runtime/host-commands"
 import type { Save } from "../runtime/store"
@@ -15,9 +16,13 @@ type Hosted = {
 /** Guests' heroes the host's image CLI has painted, by hero id, as paths on the site. */
 export const hostedArt = (state: Pick<Hosted, "adventure">) => (state.adventure.host as { art?: Record<string, FigureArt> } | undefined)?.art ?? {}
 
+/** Heroes' 3D figures assigned for this hosted table, by hero id. */
+export const hostedFigures = (state: Pick<Hosted, "adventure">) => (state.adventure.host as { figures?: Record<string, HeroFigureRef> } | undefined)?.figures ?? {}
+
 export function hostedSave(state: Hosted): Save | null {
   const { adventure, turn } = state
   if (!turn) return null
+  const heroFigures = hostedFigures(state)
   return {
     version: 1,
     provider: "host",
@@ -35,6 +40,7 @@ export function hostedSave(state: Hosted): Save | null {
     turns: [turn],
     rolls: {},
     painted: Object.keys(hostedArt(state)),
+    ...(Object.keys(heroFigures).length ? { heroFigures } : {}),
   }
 }
 

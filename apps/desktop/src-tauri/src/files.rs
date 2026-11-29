@@ -97,7 +97,7 @@ fn respond<R: Runtime>(app: &AppHandle<R>, data: &Option<PathBuf>, stream: TcpSt
     let rel = PathBuf::from(path.trim_start_matches('/'));
     // Only the stage's own folders, and nothing that climbs out of them.
     let allowed = (method == "GET" || method == "HEAD")
-        && (rel.starts_with("stage") || rel.starts_with("asset-library") || rel.starts_with("images"))
+        && (rel.starts_with("stage") || rel.starts_with("asset-library") || rel.starts_with("hero-figures") || rel.starts_with("images"))
         && rel.components().all(|c| matches!(c, Component::Normal(_)));
     let mut found: Option<(String, Vec<u8>)> = None;
     let get = method == "GET" || method == "HEAD";

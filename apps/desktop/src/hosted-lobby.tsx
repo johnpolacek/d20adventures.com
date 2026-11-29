@@ -1,3 +1,5 @@
+import { rankStock3DFigures } from "@d20/gm-core/host/figures"
+import { served } from "@d20/stage/served"
 import { Heading } from "@d20/ui/typography/heading"
 import { useEffect, useRef, useState } from "react"
 import { textShadow } from "@d20/ui/typography/styles"
@@ -7,7 +9,8 @@ import { Input } from "@d20/ui/input"
 import { Presence, Swap } from "@d20/ui/presence"
 import { siteLabel } from "@d20/ui/site"
 import { cn } from "@/lib/utils"
-import type { GuestHero, HostedSummary } from "../../../lib/host/server"
+import type { GuestHero, GuestSeat, HostedSummary } from "../../../lib/host/server"
+import type { LocalFigureOption } from "../runtime/local-figures"
 import { type RowMotion, useLeaving } from "@d20/ui/leaving"
 
 const wellClass = "rounded-xl border border-white/10 bg-black/45 p-4 shadow-[inset_0_2px_8px_rgba(0,0,0,0.5)]"
@@ -219,27 +222,156 @@ function useNote(action: string, who: string, busy: boolean, onSend: (note?: str
   return { open, start: () => setNote(""), form }
 }
 
-// A guest at the table, with their hero's sheet. Remove takes them out before the game starts, with an optional note.
+export type AssignFigureArgs = {
+  userId: string
+  characterId: string
+  mode: "stock" | "local" | "clear"
+  figureId?: string
+  localDir?: string
+}
+
+function FigurePicker({
+  userId,
+  seats,
+  localFigures,
+  busy,
+  onAssign,
+}: {
+  userId: string
+  seats: GuestSeat[]
+  localFigures?: LocalFigureOption[]
+  busy: boolean
+  onAssign: (args: AssignFigureArgs) => void
+}) {
+  return (
+    <div className="mt-3 space-y-3 border-t border-white/10 pt-3">
+      {seats.map((seat) => {
+        const ranked = rankStock3DFigures({ race: seat.race, gender: seat.gender, archetype: seat.archetype })
+        const current = seat.figure
+        const badge = !current ? "2D standee" : current.kind === "stock" ? `Stock 3D · ${current.label ?? current.baseId}` : current.kind === "variant" ? `Variant · ${current.label ?? "Custom"}` : `Custom 3D · ${current.label ?? "Uploaded"}`
+        return (
+          <div key={seat.characterId} className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                {seats.length > 1 && <div className="truncate font-display text-sm text-white">{seat.name}</div>}
+                <div className="truncate font-sans text-2xs text-white/65">{badge}</div>
+              </div>
+              {current && (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  disabled={busy}
+                  onClick={() => onAssign({ userId, characterId: seat.characterId, mode: "clear" })}
+                >
+                  Use 2D standee
+                </Button>
+              )}
+            </div>
+            {localFigures && localFigures.length > 0 && (
+              <div className="space-y-1.5">
+                <div className={siteLabel}>Your local 3D figures</div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {localFigures.map((fig) => {
+                    const active = current?.kind === "custom" && current.label === fig.name
+                    return (
+                      <button
+                        key={fig.dir}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onAssign({ userId, characterId: seat.characterId, mode: "local", localDir: fig.dir })}
+                        className={cn(
+                          "flex items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition-colors disabled:opacity-50",
+                          active
+                            ? "border-accent-300/70 bg-accent-300/15 text-white"
+                            : "border-white/10 bg-white/[0.03] text-white/80 hover:border-white/25 hover:bg-white/[0.07]"
+                        )}
+                      >
+                        {fig.thumb && <img src={fig.thumb} alt="" className="size-8 shrink-0 rounded object-cover" />}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-sans text-xs font-medium">{fig.name}</span>
+                          <span className="block truncate font-sans text-3xs text-white/50">{fig.role ?? "Upload GLB"}</span>
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <div className={siteLabel}>Stock 3D figures</div>
+              <div className="grid max-h-48 grid-cols-3 gap-1.5 overflow-y-auto pr-0.5">
+                {ranked.map((fig) => {
+                  const active = current?.kind === "stock" && current.baseId === fig.id
+                  return (
+                    <button
+                      key={fig.id}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onAssign({ userId, characterId: seat.characterId, mode: "stock", figureId: fig.id })}
+                      className={cn(
+                        "flex items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition-colors disabled:opacity-50",
+                        active
+                          ? "border-accent-300/70 bg-accent-300/15 text-white"
+                          : "border-white/10 bg-white/[0.03] text-white/80 hover:border-white/25 hover:bg-white/[0.07]"
+                      )}
+                    >
+                      <img src={served(fig.thumb)} alt="" className="size-8 shrink-0 rounded bg-black/40 object-cover" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-sans text-xs font-medium">{fig.name}</span>
+                        <span className="block truncate font-sans text-3xs text-white/50">{fig.role}</span>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+// A guest at the table, with their hero's sheet and 3D figure picker. Remove takes them out before the game starts, with an optional note.
 function Guest({
   guest,
   busy,
   motion,
+  localFigures,
   onSheet,
   onRemove,
+  onAssignFigure,
 }: {
-  guest: { userId: string; name: string }
+  guest: { userId: string; name: string; seats?: GuestSeat[] }
   busy: boolean
   motion?: RowMotion
+  localFigures?: LocalFigureOption[]
   onSheet: ReadSheet
   onRemove: (note?: string) => void
+  onAssignFigure?: (args: AssignFigureArgs) => void
 }) {
   const { root, button, sheet } = useSheet(guest.userId, onSheet)
   const note = useNote("Remove", guest.name, busy, onRemove)
+  const [pickingFigure, setPickingFigure] = useState(false)
+  const seats = guest.seats ?? []
+  const singleFigure = seats.length === 1 ? seats[0].figure : undefined
+  const figureLabel = singleFigure ? `3D · ${singleFigure.label ?? "Figure"}` : seats.length > 0 ? "3D Figure" : null
   return (
     <Collapsible render={<li {...motion} className={cn(rowClass, motion?.className)} />} {...root}>
       <div className="flex items-center gap-2.5">
         <span className="min-w-0 flex-1 truncate font-display text-base">{guest.name}</span>
         <Presence show={!note.open} motion="fade" initial={false} className="flex items-center gap-2">
+          {onAssignFigure && figureLabel && (
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={busy}
+              className={cn(pickingFigure && "border-accent-300/60 bg-accent-300/15 text-accent-200")}
+              onClick={() => setPickingFigure((v) => !v)}
+            >
+              {figureLabel}
+            </Button>
+          )}
           {button}
           <Button variant="outline" size="xs" disabled={busy} onClick={note.start}>
             Remove
@@ -247,6 +379,11 @@ function Guest({
         </Presence>
       </div>
       {note.form}
+      <Presence show={Boolean(pickingFigure && onAssignFigure && seats.length > 0)} motion="drop" asChild>
+        {pickingFigure && onAssignFigure && seats.length > 0 && (
+          <FigurePicker userId={guest.userId} seats={seats} localFigures={localFigures} busy={busy} onAssign={onAssignFigure} />
+        )}
+      </Presence>
       {sheet}
     </Collapsible>
   )
@@ -330,9 +467,11 @@ export function HostedLobby(props: {
   chat?: { from: string; text: string }[]
   onChat: (text: string) => Promise<boolean>
   busy: boolean
+  localFigures?: LocalFigureOption[]
   onAnswer: (userId: string, approve: boolean, note?: string, characterId?: string) => void
   onSheet: ReadSheet
   onRemove: (userId: string, note?: string) => void
+  onAssignFigure?: (args: AssignFigureArgs) => void
   // Where guests choose first, the heroes nobody chose that go to AI. The rest are the host's.
   onStart: (ais?: string[]) => void
   onHome: () => void
@@ -454,7 +593,16 @@ export function HostedLobby(props: {
                 </li>
               ))}
               {guestRows.map(({ key, item: guest, motion }) => (
-                <Guest key={key} guest={guest} busy={props.busy} motion={motion} onSheet={props.onSheet} onRemove={(note) => props.onRemove(guest.userId, note)} />
+                <Guest
+                  key={key}
+                  guest={guest}
+                  busy={props.busy}
+                  motion={motion}
+                  localFigures={props.localFigures}
+                  onSheet={props.onSheet}
+                  onRemove={(note) => props.onRemove(guest.userId, note)}
+                  onAssignFigure={props.onAssignFigure}
+                />
               ))}
               {tableEmpty && (
                 <li className="flex items-center gap-2.5 rounded-lg border border-dashed border-white/15 bg-white/[0.015] px-3 py-2.5 font-sans text-xs text-white/45">

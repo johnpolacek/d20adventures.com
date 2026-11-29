@@ -1,0 +1,74 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import {
+  heroFigureFolder,
+  isSafeFigureFolder,
+  isSafeFigureHash,
+  matchStock3DFigure,
+  parseHeroFigureRef,
+  rankStock3DFigures,
+  STOCK_3D_BY_ID,
+  STOCK_3D_FIGURES,
+  stockFigureRef,
+} from "../../src/host/figures"
+
+test("every stock 3D figure has a unique id, safe shelf folder, and valid ref", () => {
+  const ids = new Set<string>()
+  for (const fig of STOCK_3D_FIGURES) {
+    assert.ok(!ids.has(fig.id), `duplicate stock id: ${fig.id}`)
+    ids.add(fig.id)
+    assert.equal(STOCK_3D_BY_ID[fig.id], fig)
+    assert.ok(isSafeFigureFolder(fig.folder), `unsafe folder: ${fig.folder}`)
+    const ref = stockFigureRef(fig)
+    assert.deepEqual(parseHeroFigureRef(ref), ref)
+  }
+})
+
+test("matchStock3DFigure matches species, build/gender, and class", () => {
+  assert.equal(matchStock3DFigure({ race: "Dwarf", gender: "female", archetype: "Fighter" }).id, "branka")
+  assert.equal(matchStock3DFigure({ race: "Dwarf", gender: "female", archetype: "Wizard" }).id, "borina")
+  assert.equal(matchStock3DFigure({ race: "Halfling", gender: "male", archetype: "Rogue" }).id, "poppen-hi3d-bright")
+  assert.equal(matchStock3DFigure({ race: "Gnome", gender: "male", archetype: "Wizard" }).id, "poppen-hi3d-bright")
+  assert.equal(matchStock3DFigure({ race: "Elf", gender: "female", archetype: "Druid" }).id, "wollandora-rodin")
+  assert.equal(matchStock3DFigure({ race: "Elf", gender: "male", archetype: "Fighter" }).id, "elf-fighter")
+  assert.equal(matchStock3DFigure({ race: "Human", gender: "female", archetype: "Wizard" }).id, "lyra-hi3d")
+  assert.equal(matchStock3DFigure({ race: "Asterian", gender: "female", archetype: "Cleric" }).id, "sister-mira")
+  assert.equal(matchStock3DFigure({ race: "Human", gender: "male", archetype: "Ranger" }).id, "thalbern-hi3d")
+  assert.equal(matchStock3DFigure({ race: "Half-Elf", gender: "male", archetype: "Bard" }).id, "elaraen")
+})
+
+test("rankStock3DFigures puts the best-matching figure first and preserves all entries", () => {
+  const ranked = rankStock3DFigures({ race: "Elf", gender: "female", archetype: "Ranger" })
+  assert.equal(ranked.length, STOCK_3D_FIGURES.length)
+  assert.equal(ranked[0].id, "elf-archer")
+})
+
+test("heroFigureFolder and parseHeroFigureRef validate paths and reject traversal", () => {
+  const folder = heroFigureFolder("user_2abc", "hero-1234", "a1b2c3d4e5f60000")
+  assert.equal(folder, "/hero-figures/user_2abc/hero-1234/a1b2c3d4e5f60000")
+  assert.ok(isSafeFigureFolder(folder))
+  assert.ok(isSafeFigureFolder("/asset-library/characters/thalbern-hi3d"))
+  assert.ok(isSafeFigureFolder("/shelf/creator-1/figures/knight"))
+  assert.ok(!isSafeFigureFolder("/hero-figures/user/../escape/abc123"))
+  assert.ok(!isSafeFigureFolder("https://evil.example/model"))
+  assert.ok(!isSafeFigureHash("../bad"))
+
+  const parsed = parseHeroFigureRef({
+    kind: "custom",
+    folder,
+    hash: "a1b2c3d4e5f60000",
+    label: "  Bramble  ",
+    height: 1.42,
+    generator: "Hi3D",
+  })
+  assert.deepEqual(parsed, {
+    kind: "custom",
+    folder,
+    hash: "a1b2c3d4e5f60000",
+    label: "Bramble",
+    height: 1.42,
+    generator: "Hi3D",
+  })
+  assert.equal(parseHeroFigureRef({ kind: "custom", folder: "/bad/path", hash: "abc123" }), null)
+  assert.equal(parseHeroFigureRef({ kind: "invalid", folder, hash: "abc123" }), null)
+})

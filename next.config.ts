@@ -51,6 +51,8 @@ const nextConfig: NextConfig = {
       { source: "/images/:path*", destination: `${cdn}/images/:path*` },
       // Guests' heroes painted by a host's image CLI. Same origin, so the stage can read them as textures.
       { source: "/hero-art/:path*", destination: `${cdn}/hero-art/:path*` },
+      // Heroes' 3D figures supplied or built by a game host (GLBs, figure.json, thumb.webp).
+      { source: "/hero-figures/:path*", destination: `${cdn}/hero-figures/:path*` },
     ]
   },
 }

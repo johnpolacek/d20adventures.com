@@ -339,6 +339,38 @@ export const setHostVoice = mutation({
   },
 })
 
+const figureRefValidator = v.object({
+  kind: v.union(v.literal("stock"), v.literal("variant"), v.literal("custom")),
+  folder: v.string(),
+  label: v.optional(v.string()),
+  baseId: v.optional(v.string()),
+  generator: v.optional(v.string()),
+  height: v.optional(v.number()),
+  hash: v.string(),
+})
+
+/** Assigns or clears a hero's 3D figure on a hosted table. When `onlyIfUnset` is true, an existing figure is kept. */
+export const setHeroFigure = mutation({
+  args: {
+    secret: v.string(),
+    adventureId: v.id("adventures"),
+    heroId: v.string(),
+    figure: v.union(figureRefValidator, v.null()),
+    onlyIfUnset: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { secret, adventureId, heroId, figure, onlyIfUnset }) => {
+    requireServer(secret)
+    const adventure = await ctx.db.get(adventureId)
+    if (!adventure?.host) throw new Error("This adventure is not hosted")
+    const current = adventure.host.figures ?? {}
+    if (onlyIfUnset && current[heroId]) return
+    const next = { ...current }
+    if (figure === null) delete next[heroId]
+    else next[heroId] = figure
+    await ctx.db.patch(adventureId, { host: { ...adventure.host, figures: next }, updatedAt: Date.now() })
+  },
+})
+
 /** A paint job, for the website to check the art the host's app sends for it. */
 export const getJob = query({
   args: { secret: v.string(), jobId: v.id("gmJobs") },

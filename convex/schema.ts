@@ -121,6 +121,21 @@ export default defineSchema({
         arrivals: v.optional(v.record(v.string(), v.object({ reason: v.string(), intro: v.string(), tell: v.string() }))),
         // Guests' heroes painted by the host's image CLI, by hero sheet id, as paths on the site.
         art: v.optional(v.record(v.string(), v.object({ front: v.string(), back: v.string(), portrait: v.string() }))),
+        // Heroes' 3D figures for this table (stock shelf, $0 Blender variant, or host-sculpted), by hero sheet id.
+        figures: v.optional(
+          v.record(
+            v.string(),
+            v.object({
+              kind: v.union(v.literal("stock"), v.literal("variant"), v.literal("custom")),
+              folder: v.string(),
+              label: v.optional(v.string()),
+              baseId: v.optional(v.string()),
+              generator: v.optional(v.string()),
+              height: v.optional(v.number()),
+              hash: v.string(),
+            })
+          )
+        ),
         // The narrator's voice the host chose, which guests hear in clips the host's app sends. Null when it is off.
         voice: v.optional(v.union(v.string(), v.null())),
         // Guests the host removed from the table. They take no held seat, and their next request waits for the host.

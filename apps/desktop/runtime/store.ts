@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { DatabaseSync } from "node:sqlite"
 import type { AdventureRecord, Store, TurnRecord, WikiTurnCommit } from "@d20/gm-core"
+import type { HeroFigureRef } from "@d20/gm-core/host/figures"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { slotFlags, slotOf, transitionTurnSlot } from "@d20/gm-core/sheet/turn-slot"
 import { mergeKnowledge } from "@d20/gm-core/story/knowledge"
@@ -34,6 +35,8 @@ export type Save = {
   characterStates?: CharacterStates
   // Each created hero's stock figure, by character id, and the heroes who stand as their painted art instead.
   figures?: Record<string, string>
+  // Assigned 3D figures for heroes (stock shelf, $0 Blender variant, or host-sculpted custom), by character id.
+  heroFigures?: Record<string, HeroFigureRef>
   painted?: string[]
   // The adventures this playthrough finished before this one, oldest first. See story.ts.
   story?: Chapter[]

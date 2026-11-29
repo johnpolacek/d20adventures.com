@@ -4,6 +4,7 @@ import { convex } from "@/lib/convex/server"
 import { serverSecret } from "@/lib/convex/server-secret"
 import { deviceFromRequest } from "@/lib/desktop/server"
 import { postTableChat, tableChat } from "@/lib/host/chat"
+import { ensureGuestFigure } from "@/lib/host/figures"
 import { thrownMessage } from "@/lib/host/seats"
 import { guestHero, HostError, hostErrorResponse, hostedAdventure, hostedSummary, queueArrival, queuePaint, seatHost, siteOrigin, takesArrivals, withoutSeenAt } from "@/lib/host/server"
 import { startWikiAdventure } from "@/lib/wiki-adventures/start"
@@ -58,6 +59,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
         })
       if (seated && (await takesArrivals(adventure))) await queueArrival(adventure._id, seated.characterId, body.userId, seated.hook).catch((e) => console.warn("No arrival job:", e))
       if (seated) await queuePaint(adventure._id, seated.characterId, body.userId).catch((e) => console.warn("No paint job:", e))
+      if (seated) await ensureGuestFigure(adventure._id, seated.characterId).catch((e) => console.warn("No 3D figure:", e))
       return NextResponse.json({ answered: true })
     }
     if (action === "delete") {

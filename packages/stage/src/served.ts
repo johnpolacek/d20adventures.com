@@ -5,7 +5,7 @@
 // and fetches models and sounds.
 
 // The stage's own folders, and the app's background textures, which sit in the same bucket.
-const ROOTS = /^\/(stage|stage-lab|asset-library|hero-art|images\/app\/backgrounds)\//
+const ROOTS = /^\/(stage|stage-lab|asset-library|hero-art|hero-figures|images\/app\/backgrounds)\//
 let host = ""
 
 export function serveFrom(address: string) {

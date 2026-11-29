@@ -7,6 +7,7 @@ import type { HostedSummary } from "../../../lib/host/server"
 import type { AdventureInfo, CatalogInfo, GameCommand } from "../runtime/game"
 import type { Hero, HeroCommand, PartyChoice } from "../runtime/heroes"
 import type { HostedState } from "../runtime/host-commands"
+import type { LocalFigureOption } from "../runtime/local-figures"
 import type { Save, SaveSummary } from "../runtime/store"
 import { AccountBadge, AccountNotice, FeedbackLink, LinkGate, useAccount } from "./account"
 import { AppHeader } from "./app-header"
@@ -18,7 +19,7 @@ import type { FigureArt } from "./figures"
 import { FullscreenButton } from "./fullscreen"
 import { HeroCreator, type HeroIdea, type HeroMaking } from "./hero-creator"
 import { Home } from "./home"
-import { hostedArt, hostedPending, hostedSave, hostedWork, useHostedSuggest } from "./hosted"
+import { hostedArt, hostedFigures, hostedPending, hostedSave, hostedWork, useHostedSuggest } from "./hosted"
 import { HostedLobby } from "./hosted-lobby"
 import { useHostedVoice } from "./hosted-voice"
 import { type Locked, NewGame } from "./new-game"
@@ -271,6 +272,26 @@ export function DesktopGame() {
     for (const id of ids) askedArt.current.add(id)
     void invoke({ kind: "art", ids: ids.slice(0, 24) }, "quiet")
   }, [working, guestArt, invoke])
+  // Assigned hero 3D figures are cached locally so the desktop host's 127.0.0.1 file server can serve them.
+  const syncedFigures = useRef(new Set<string>())
+  const guestFigureFolders = hosted
+    ? [...new Set(Object.values(hostedFigures(hosted)).map((f) => f.folder))].sort().join("|")
+    : ""
+  useEffect(() => {
+    if (!guestFigureFolders) return
+    const folders = guestFigureFolders.split("|").filter((f) => f && !syncedFigures.current.has(f))
+    if (!folders.length) return
+    for (const f of folders) syncedFigures.current.add(f)
+    void host({ kind: "hostSyncFigures", folders }).catch(() => {})
+  }, [guestFigureFolders])
+  const [localFigures, setLocalFigures] = useState<LocalFigureOption[]>([])
+  const inLobby = Boolean(hosting && hosted && !hosted.turn && screen === null)
+  useEffect(() => {
+    if (!inLobby) return
+    void host({ kind: "hostLocalFigures" })
+      .then((r) => r.localFigures && setLocalFigures(r.localFigures))
+      .catch(() => {})
+  }, [inLobby])
   const [worker, setWorker] = useState<HostWorkerState | null>(null)
   const [sending, setSending] = useState(false)
   const shownFailure = useRef<string | null>(null)
@@ -463,9 +484,11 @@ export function DesktopGame() {
             chat={hosted.chat}
             onChat={say}
             busy={sending}
+            localFigures={localFigures}
             onAnswer={(userId, approve, note, characterId) => void act(() => host({ kind: "hostAnswer", adventureId: hosting, userId, characterId, approve, note }))}
             onSheet={(userId, characterId) => host({ kind: "hostSheet", adventureId: hosting, userId, characterId }).then((r) => r.sheet ?? null)}
             onRemove={(userId, note) => void act(() => host({ kind: "hostRemove", adventureId: hosting, userId, note }))}
+            onAssignFigure={(args) => void act(() => host({ kind: "hostAssignFigure", adventureId: hosting, ...args }))}
             onStart={(ais) => void act(() => host({ kind: "hostStart", adventureId: hosting, ais }))}
             onHome={goHome}
           />

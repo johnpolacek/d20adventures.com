@@ -337,3 +337,49 @@ export async function privateUploadLink(key: string, contentType: string, bytes:
   const command = new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: contentType, ContentLength: bytes })
   return getSignedUrl(client, command, { expiresIn: seconds, signableHeaders: new Set(["content-type", "content-length"]) })
 }
+
+const publicBucket = () => {
+  const bucket = process.env.AWS_BUCKET_PUBLIC
+  if (!bucket) throw new Error("AWS_BUCKET_PUBLIC is not set")
+  if (!isAwsConfigured() || !s3Client) throw new Error("AWS S3 is not configured")
+  return { bucket, client: s3Client }
+}
+
+/** A presigned PUT URL for an immutable public asset (e.g. a host-uploaded hero 3D figure), locked to exact size and type. */
+export async function publicUploadLink(key: string, contentType: string, bytes: number, seconds: number): Promise<string> {
+  const { bucket, client } = publicBucket()
+  const command = new PutObjectCommand({
+    Bucket: bucket,
+    Key: key,
+    ContentType: contentType,
+    ContentLength: bytes,
+    CacheControl: "public, max-age=31536000, immutable",
+  })
+  return getSignedUrl(client, command, { expiresIn: seconds, signableHeaders: new Set(["content-type", "content-length"]) })
+}
+
+/** Whether an object exists in the public asset bucket. */
+export async function publicFileExists(key: string): Promise<boolean> {
+  const { bucket, client } = publicBucket()
+  try {
+    await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }))
+    return true
+  } catch (error) {
+    if ((error as { name?: string }).name === "NotFound") return false
+    throw error
+  }
+}
+
+/** Reads and parses a JSON file from the public asset bucket, or returns null when absent. */
+export async function readPublicJson(key: string): Promise<unknown | null> {
+  const { bucket, client } = publicBucket()
+  try {
+    const response = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }))
+    if (!response.Body) return null
+    const text = await response.Body.transformToString("utf8")
+    return JSON.parse(text) as unknown
+  } catch (error) {
+    if ((error as { name?: string }).name === "NoSuchKey") return null
+    throw error
+  }
+}

@@ -5,6 +5,7 @@
 import { createHash } from "node:crypto"
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
+import { HERO_FIGURE_FILES, isSafeFigureFolder } from "@d20/gm-core/host/figures"
 import { creatorRoot } from "./creator"
 import { stageRoot } from "./scenes-node"
 
@@ -91,6 +92,43 @@ export async function filesFetch(data: string, adventureId: string, paths: strin
   await Promise.all(
     Array.from({ length: 4 }, async () => {
       for (let path = queue.shift(); path; path = queue.shift()) await one(path)
+    })
+  )
+  return { done, failed }
+}
+
+/** Ensures every file of the given hero 3D figure folders is cached under `<data>/files/` so the desktop window's 127.0.0.1 server can serve them. */
+export async function syncFigureFiles(data: string, folders: string[], get: typeof fetch = fetch) {
+  const unique = [...new Set(folders)].filter(isSafeFigureFolder)
+  const paths: string[] = []
+  for (const folder of unique) {
+    const rel = folder.replace(/^\/+/, "")
+    for (const file of HERO_FIGURE_FILES) {
+      const path = `${rel}/${file}`
+      if (bundled().has(path) || existsSync(join(data, "files", path))) continue
+      paths.push(path)
+    }
+  }
+  const done: string[] = []
+  const failed: string[] = []
+  const queue = [...paths]
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      for (let path = queue.shift(); path; path = queue.shift()) {
+        try {
+          const res = await get(`${HOST}/${path}`)
+          if (!res.ok) throw new Error(`${res.status}`)
+          const body = Buffer.from(await res.arrayBuffer())
+          const dest = join(data, "files", path)
+          mkdirSync(dirname(dest), { recursive: true })
+          const tmp = `${dest}.${process.pid}.tmp`
+          writeFileSync(tmp, body)
+          renameSync(tmp, dest)
+          done.push(path)
+        } catch {
+          failed.push(path)
+        }
+      }
     })
   )
   return { done, failed }

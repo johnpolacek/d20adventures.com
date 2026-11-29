@@ -1,5 +1,9 @@
 import assert from "node:assert/strict"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { test } from "node:test"
+import { partyScene, type Scene } from "../src/scenes"
 import { hostCommand } from "./host-commands"
 
 const clip = { kind: "hostVoiceClip" as const, adventureId: "adventure0001", key: "a".repeat(40), data: Buffer.from("RIFFxxxxWAVE").toString("base64"), token: "t" }
@@ -30,4 +34,119 @@ test("the website carries the clip when it signs no link, or the bucket turns th
   const refused = site((s) => (s.method === "PUT" ? new Response(null, { status: 403 }) : Response.json({ link: "https://bucket.test/clip" })))
   assert.deepEqual(await hostCommand(clip, "https://site.test", () => [], refused.fetchImpl), {})
   assert.deepEqual(refused.sent[2].body, { key: clip.key, data: clip.data })
+})
+
+test("hostAssignFigure assigns stock 3D figures, clears back to 2D, and uploads host-local GLBs via presigned PUTs", async () => {
+  const data = mkdtempSync(join(tmpdir(), "d20-host-fig-"))
+  try {
+    // Stock assignment
+    const stockCall = site((s) =>
+      s.url.endsWith("/figures") ? Response.json({ ok: true }) : Response.json({ adventure: { _id: "adv1" }, turn: null, jobs: [], summary: {}, userId: "host1" })
+    )
+    const stockRes = await hostCommand(
+      { kind: "hostAssignFigure", adventureId: "adv1", userId: "guest1", characterId: "characters/guest1/hero-1.json", mode: "stock", figureId: "branka", token: "t" },
+      "https://site.test",
+      () => [],
+      stockCall.fetchImpl
+    )
+    assert.equal(stockRes.error, undefined)
+    assert.deepEqual(stockCall.sent[0].body, { op: "stock", userId: "guest1", characterId: "characters/guest1/hero-1.json", figureId: "branka" })
+
+    // Clear back to 2D standee
+    const clearCall = site((s) =>
+      s.url.endsWith("/figures") ? Response.json({ ok: true }) : Response.json({ adventure: { _id: "adv1" }, turn: null, jobs: [], summary: {}, userId: "host1" })
+    )
+    const clearRes = await hostCommand(
+      { kind: "hostAssignFigure", adventureId: "adv1", userId: "guest1", characterId: "characters/guest1/hero-1.json", mode: "clear", token: "t" },
+      "https://site.test",
+      () => [],
+      clearCall.fetchImpl
+    )
+    assert.equal(clearRes.error, undefined)
+    assert.deepEqual(clearCall.sent[0].body, { op: "clear", userId: "guest1", characterId: "characters/guest1/hero-1.json" })
+
+    // Host-local custom figure discovery + direct S3 upload + local cache
+    const figDir = join(data, "creator", "figures", "my-hero")
+    mkdirSync(figDir, { recursive: true })
+    writeFileSync(join(figDir, "lod0.glb"), Buffer.from("glTF-lod0-bytes"))
+    writeFileSync(join(figDir, "lod1.glb"), Buffer.from("glTF-lod1-bytes"))
+    writeFileSync(join(figDir, "figure.json"), JSON.stringify({ id: "my-hero", name: "Sir Bramble", height: 1.75, source: { generator: "Hi3D" } }))
+    writeFileSync(join(figDir, "thumb.webp"), Buffer.from("RIFFxxxxWEBP"))
+
+    const listed = await hostCommand({ kind: "hostLocalFigures" }, "https://site.test", () => [], fetch, { data })
+    const mine = listed.localFigures?.find((f) => f.id === "my-hero")
+    assert.ok(mine)
+    assert.equal(mine.name, "Sir Bramble")
+    assert.ok(mine.thumb?.startsWith("data:image/webp;base64,"))
+
+    const localCall = site((s) => {
+      if (s.method === "PUT") return new Response(null, { status: 200 })
+      const body = s.body as { op?: string; hash?: string } | undefined
+      if (s.url.endsWith("/figures") && body?.op === "links") {
+        return Response.json({
+          folder: `/hero-figures/guest1/hero-1/${body.hash}`,
+          links: {
+            "lod0.glb": "https://bucket.test/lod0",
+            "lod1.glb": "https://bucket.test/lod1",
+            "figure.json": "https://bucket.test/figure.json",
+            "thumb.webp": "https://bucket.test/thumb.webp",
+          },
+        })
+      }
+      if (s.url.endsWith("/figures") && body?.op === "commit") return Response.json({ ok: true })
+      return Response.json({ adventure: { _id: "adv1" }, turn: null, jobs: [], summary: {}, userId: "host1" })
+    })
+    const uploaded = await hostCommand(
+      { kind: "hostAssignFigure", adventureId: "adv1", userId: "guest1", characterId: "characters/guest1/hero-1.json", mode: "local", localDir: figDir, token: "t" },
+      "https://site.test",
+      () => [],
+      localCall.fetchImpl,
+      { data }
+    )
+    assert.equal(uploaded.error, undefined)
+    const puts = localCall.sent.filter((s) => s.method === "PUT")
+    assert.equal(puts.length, 4)
+    const commit = localCall.sent.find((s) => (s.body as { op?: string } | undefined)?.op === "commit")
+    assert.ok(commit)
+    const hash = (commit.body as { hash: string }).hash
+    const cachedLod0 = join(data, "files", "hero-figures", "guest1", "hero-1", hash, "lod0.glb")
+    assert.ok(existsSync(cachedLod0))
+    assert.equal(readFileSync(cachedLod0, "utf8"), "glTF-lod0-bytes")
+  } finally {
+    rmSync(data, { recursive: true, force: true })
+  }
+})
+
+test("partyScene attaches assigned 3D hero figures to created heroes and preserves height", () => {
+  const base: Scene = {
+    set: { title: "Square", marks: {} },
+    staging: {
+      cast: [
+        { id: "wrenna", name: "Wrenna", role: "Elf", height: 1.76, at: [0, 0], art: { front: "/stage/a.webp" } },
+      ],
+    },
+    location: "Square",
+    where: "Square",
+    party: ["wrenna"],
+  }
+  const built = partyScene(
+    base,
+    [{ id: "hero-abc123", name: "Bramble", type: "pc", race: "Dwarf", archetype: "Fighter", gender: "female" }],
+    {},
+    {},
+    {
+      "hero-abc123": {
+        kind: "stock",
+        folder: "/asset-library/characters/branka",
+        label: "Branka",
+        baseId: "branka",
+        height: 1.38,
+        hash: "branka",
+      },
+    }
+  )
+  const hero = built.staging.cast.find((c) => c.id === "hero-abc123")
+  assert.ok(hero)
+  assert.equal(hero.height, 1.38)
+  assert.equal(hero.figure?.model, "/asset-library/characters/branka/lod0.glb")
 })

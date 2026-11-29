@@ -1,9 +1,19 @@
+import type { HeroFigureRef } from "@d20/gm-core/host/figures"
 import { served } from "@d20/stage/served"
 import { type FigureArt, type FigureOwner, heroFigure, PREMADE_FIGURES } from "./figures"
 import photoreal from "./photoreal.json"
 
 type Who = { id: string; name: string; type?: string; race?: string; archetype?: string; gender?: string }
-type CastMember = { id: string; name: string; role?: string; height?: number; at: string | number[]; facing?: string | number | number[]; art: { front?: string; back?: string; portrait?: string } }
+type CastMember = {
+  id: string
+  name: string
+  role?: string
+  height?: number
+  at: string | number[]
+  facing?: string | number | number[]
+  art: { front?: string; back?: string; portrait?: string }
+  figure?: { model: string; [key: string]: unknown }
+}
 type Shot = { subject?: string; subjects?: string[]; label?: string }
 export interface Scene {
   // `painted`: the set is shown as photographs, unless its staging says `painted: false`.
@@ -83,13 +93,26 @@ export function castIdFor(cast: readonly { id: string }[], c: Who) {
 // The scene with the adventure's actual party in it. A premade keeps its own slot, other heroes take the free slots in
 // order and then the spare spots, and unused slots leave. Shots and the gate queue follow. A created hero never claims a
 // premade's slot by sharing a first name. The authored party gets the authored staging back unchanged.
-export function partyScene(scene: Scene, characters: readonly Who[], chosen: Record<string, string> = {}, painted: Record<string, FigureArt> = {}): Scene {
+export function partyScene(
+  scene: Scene,
+  characters: readonly Who[],
+  chosen: Record<string, string> = {},
+  painted: Record<string, FigureArt> = {},
+  heroFigures: Record<string, HeroFigureRef> = {}
+): Scene {
   const staging = structuredClone(scene.staging)
   const pcs = characters.filter((c) => c.type === "pc")
   const slots = new Map(scene.party.map((id) => [id, staging.cast.find((m) => m.id === id)!]))
   const rest = pcs.filter((pc) => {
-    const own = chosen[pc.id] || painted[pc.id] ? undefined : castIdFor(staging.cast, pc)
+    const exact = staging.cast.some((s) => s.id === pc.id)
+    const own = chosen[pc.id] || painted[pc.id] || (heroFigures[pc.id] && !exact) ? undefined : castIdFor(staging.cast, pc)
     if (!own || !slots.has(own)) return true
+    const member = slots.get(own)
+    const assigned = heroFigures[pc.id]
+    if (member && assigned) {
+      member.figure = figureSpecFor(assigned)
+      if (assigned.height) member.height = assigned.height
+    }
     slots.delete(own)
     return false
   })
@@ -99,7 +122,8 @@ export function partyScene(scene: Scene, characters: readonly Who[], chosen: Rec
     const pc = rest.shift()
     if (pc) {
       const old = member.name
-      Object.assign(member, heroCast(pc, chosen, painted))
+      delete member.figure
+      Object.assign(member, heroCast(pc, chosen, painted, heroFigures))
       renamed.set(slot, { id: pc.id, label: old })
     } else staging.cast = staging.cast.filter((m) => m !== member)
   }
@@ -107,7 +131,7 @@ export function partyScene(scene: Scene, characters: readonly Who[], chosen: Rec
   for (const [i, pc] of rest.entries()) {
     const at = scene.spare?.[i]
     if (!at) throw new Error(`${scene.location} has no place for ${pc.name}.`)
-    staging.cast.push({ ...heroCast(pc, chosen, painted), at, facing: staging.cast.find((m) => scene.party.includes(m.id))?.facing ?? 0 })
+    staging.cast.push({ ...heroCast(pc, chosen, painted, heroFigures), at, facing: staging.cast.find((m) => scene.party.includes(m.id))?.facing ?? 0 })
     added.push(pc.id)
   }
   const to = (id: string) => renamed.get(id)?.id ?? id
@@ -132,9 +156,23 @@ export function partyScene(scene: Scene, characters: readonly Who[], chosen: Rec
   for (const loop of Object.values(staging.loops ?? {})) if (loop.party) loop.party.members = [...loop.party.members.filter((id) => !removed.has(id)).map(to), ...added]
   return { ...scene, staging }
 }
-function heroCast(pc: Who, chosen: Record<string, string>, painted: Record<string, FigureArt>) {
+function figureSpecFor(ref: HeroFigureRef): CastMember["figure"] {
+  return {
+    ...(ref.motion ?? {}),
+    model: `${ref.folder}/lod0.glb`,
+  }
+}
+function heroCast(pc: Who, chosen: Record<string, string>, painted: Record<string, FigureArt>, heroFigures: Record<string, HeroFigureRef>) {
   const figure = heroFigure(pc as FigureOwner, chosen, painted)
-  return { id: pc.id, name: pc.name, role: [pc.race, pc.archetype?.toLowerCase()].filter(Boolean).join(" "), height: figure.height, art: figure.art }
+  const assigned = heroFigures[pc.id]
+  return {
+    id: pc.id,
+    name: pc.name,
+    role: [pc.race, pc.archetype?.toLowerCase()].filter(Boolean).join(" "),
+    height: assigned?.height ?? figure.height,
+    art: figure.art,
+    ...(assigned ? { figure: figureSpecFor(assigned) } : {}),
+  }
 }
 
 // Portraits from the packages (stage/portraits.json). `cards`: for a cast member whose card has none, cropped from their

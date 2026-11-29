@@ -321,12 +321,13 @@ export function StagePlay(props: {
           .sort((a, b) => a.id.localeCompare(b.id)),
         save?.figures ?? {},
         painted,
+        save?.heroFigures ?? {},
       ])
     : ""
   const scene = useMemo(() => {
     if (!authored || !partyKey) return authored
-    const [pcs, figures, paintedArt] = JSON.parse(partyKey)
-    return partyScene(authored, pcs, figures, paintedArt)
+    const [pcs, figures, paintedArt, heroFigures] = JSON.parse(partyKey)
+    return partyScene(authored, pcs, figures, paintedArt, heroFigures)
   }, [authored, partyKey])
   const figures = save?.figures
   const portrait = (c: { id: string; name: string; type?: string; race?: string; gender?: string }) => portraitFor(scene, c, figures, painted)

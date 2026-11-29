@@ -89,7 +89,7 @@ async function main() {
         const site = (process.env.D20_SITE_URL ?? "https://d20adventures.com").replace(/\/$/, "")
         const roster = new LocalStore(savePath)
         try {
-          process.stdout.write(`${JSON.stringify(await hostCommand(hostCommandSchema.parse(input), site, () => roster.heroes()))}\n`)
+          process.stdout.write(`${JSON.stringify(await hostCommand(hostCommandSchema.parse(input), site, () => roster.heroes(), fetch, { data: dirname(savePath) }))}\n`)
         } finally {
           roster.db.close()
         }

@@ -1,4 +1,5 @@
 import type { Store } from "@d20/gm-core"
+import type { HeroFigureRef } from "@d20/gm-core/host/figures"
 import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } from "@d20/gm-core/host/jobs"
 import { canAnswerReaction, reactionGuardMessage } from "@d20/gm-core/sheet/reaction-state"
 import { NextResponse } from "next/server"
@@ -284,12 +285,16 @@ export async function runHostStoreOp(op: HostStoreOp, args: Record<string, unkno
 /** `turn` is the adventure's current turn when the caller has read it already. */
 export async function hostedSummary(adventure: Doc<"adventures">, origin: string, turn?: { order?: number; title?: string; encounterId?: string } | null) {
   if (turn === undefined) turn = adventure.currentTurnId ? await convex.query(api.adventure.getTurnById, { turnId: adventure.currentTurnId }).catch(() => null) : null
-  const names = await Promise.all(
+  const sheets = await Promise.all(
     (adventure.players ?? []).map(async (p) => {
-      const sheet = p.characterId.startsWith("characters/") ? ((await readJsonFromS3Cached(p.characterId).catch(() => null)) as { name?: string } | null) : null
-      return sheet?.name ?? p.characterId.split("/").pop()?.replace(".json", "") ?? ""
+      const sheet = p.characterId.startsWith("characters/")
+        ? ((await readJsonFromS3Cached(p.characterId).catch(() => null)) as { id?: string; name?: string; race?: string; archetype?: string; gender?: string } | null)
+        : null
+      const name = sheet?.name ?? p.characterId.split("/").pop()?.replace(".json", "") ?? ""
+      return { name, sheet }
     })
   )
+  const names = sheets.map((s) => s.name)
   const seating = seatingOf(adventure.host)
   return {
     adventureId: adventure._id,
@@ -301,7 +306,7 @@ export async function hostedSummary(adventure: Doc<"adventures">, origin: string
     encounterId: turn?.encounterId,
     party: names.filter(Boolean),
     // The guests at the table, whose hero sheets the host may open, each once with every hero they play.
-    guests: guestsOf(adventure, names),
+    guests: guestsOf(adventure, sheets),
     players: adventure.playerIds.length,
     invite: inviteUrl(origin, adventure),
     // How many seats the host set aside for guests, held heroes and open ones together, then the held seats nobody
@@ -330,12 +335,40 @@ export async function hostedSummary(adventure: Doc<"adventures">, origin: string
 }
 export type HostedSummary = Awaited<ReturnType<typeof hostedSummary>>
 
-function guestsOf(adventure: Doc<"adventures">, names: string[]) {
-  const guests = new Map<string, { userId: string; name: string; heroes: number }>()
+export type GuestSeat = {
+  heroId: string
+  characterId: string
+  name: string
+  race?: string
+  archetype?: string
+  gender?: string
+  figure?: HeroFigureRef
+}
+
+function guestsOf(
+  adventure: Doc<"adventures">,
+  sheets: { name: string; sheet: { id?: string; name?: string; race?: string; archetype?: string; gender?: string } | null }[]
+) {
+  const hostFigures = (adventure.host?.figures ?? {}) as Record<string, HeroFigureRef>
+  const guests = new Map<string, { userId: string; name: string; heroes: number; seats: GuestSeat[] }>()
   for (const [i, p] of (adventure.players ?? []).entries()) {
-    if (!names[i] || p.userId === adventure.host?.userId) continue
+    const entry = sheets[i]
+    if (!entry?.name || p.userId === adventure.host?.userId) continue
+    const heroId = entry.sheet?.id ?? sheetId(p.characterId)
+    const seat: GuestSeat = {
+      heroId,
+      characterId: p.characterId,
+      name: entry.name,
+      ...(entry.sheet?.race ? { race: entry.sheet.race } : {}),
+      ...(entry.sheet?.archetype ? { archetype: entry.sheet.archetype } : {}),
+      ...(entry.sheet?.gender ? { gender: entry.sheet.gender } : {}),
+      ...(hostFigures[heroId] ? { figure: hostFigures[heroId] } : {}),
+    }
     const guest = guests.get(p.userId)
-    guests.set(p.userId, guest ? { ...guest, name: `${guest.name} & ${names[i]}`, heroes: guest.heroes + 1 } : { userId: p.userId, name: names[i], heroes: 1 })
+    guests.set(
+      p.userId,
+      guest ? { ...guest, name: `${guest.name} & ${entry.name}`, heroes: guest.heroes + 1, seats: [...guest.seats, seat] } : { userId: p.userId, name: entry.name, heroes: 1, seats: [seat] }
+    )
   }
   return [...guests.values()]
 }
