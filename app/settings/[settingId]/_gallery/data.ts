@@ -27,7 +27,6 @@ const GALLERIES: Record<string, Gallery> = {
       "The Valkarr Forest": "Where Adventures Begin",
       "The Kaldrun Hills": "Where Adventures Begin",
       Faelendar: "Where Adventures Begin",
-      Verodyn: "Where Adventures Begin",
       Hammerdeep: "Beyond the March",
       Willowdale: "Beyond the March",
       "The Northern Wilds": "Beyond the March",
