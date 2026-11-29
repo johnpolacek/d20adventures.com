@@ -4,9 +4,7 @@ import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
 import { convex } from "@/lib/convex/server"
 import { serverSecret } from "@/lib/convex/server-secret"
-
-// Host online window matching the hosted play screen (~90s since last claim/heartbeat).
-const HOST_ONLINE_MS = 90_000
+import { hostOnline } from "@/lib/host/server"
 
 const clip = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "")
 
@@ -31,7 +29,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
       return NextResponse.json({ error: "This game has already started." }, { status: 409 })
     }
 
-    const hostOnline = Boolean(adventure.host.seenAt && Date.now() - adventure.host.seenAt < HOST_ONLINE_MS)
     const jobId = await convex.mutation(api.hosting.queueHeroIdea, {
       secret: serverSecret(),
       adventureId: adventure._id,
@@ -39,7 +36,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
       text: JSON.stringify({ race, archetype, ...(gender ? { gender } : {}), ...(hook ? { hook } : {}), ...(people ? { people } : {}) }),
     })
 
-    return NextResponse.json({ jobId, hostOnline })
+    return NextResponse.json({ jobId, hostOnline: hostOnline(adventure) })
   } catch (error) {
     console.error("[hero-idea] Failed to queue hero concept job:", error)
     return NextResponse.json({ error: error instanceof Error ? error.message : "Could not reach the GM Host." }, { status: 500 })

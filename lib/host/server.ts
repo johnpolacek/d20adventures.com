@@ -238,7 +238,12 @@ export async function seatHost(adventure: Doc<"adventures">, ais?: string[]) {
   return (await convex.query(api.adventure.getAdventureById, { adventureId: adventure._id })) ?? adventure
 }
 
-/** The adventure, if this account hosts it. */
+// The host's app asks for GM work every 30s, so it counts as online while it has asked within this long.
+const HOST_ONLINE_MS = 90_000
+
+/** Whether the host's app is open and running the game's GM. */
+export const hostOnline = (adventure: { host?: { seenAt?: number } }) => Boolean(adventure.host?.seenAt && Date.now() - adventure.host.seenAt < HOST_ONLINE_MS)
+
 /** An adventure as a poll returns it, without when the host last asked for work, which moves every 30s. */
 export function withoutSeenAt<A extends { host?: { seenAt?: number } }>(adventure: A): A {
   if (!adventure.host || adventure.host.seenAt === undefined) return adventure

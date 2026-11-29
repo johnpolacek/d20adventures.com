@@ -20,6 +20,7 @@ function AdventureHome({
   floor,
   invite,
   hosted,
+  hostOnline,
   creation,
 }: {
   adventurePlanId: string
@@ -32,6 +33,7 @@ function AdventureHome({
   floor?: FloorView | null
   invite?: LobbyInvite
   hosted?: boolean
+  hostOnline?: boolean
   creation?: HeroCreation
 }) {
   return (
@@ -45,6 +47,7 @@ function AdventureHome({
           floor={floor}
           invite={invite}
           hosted={hosted}
+          hostOnline={hostOnline}
           creation={creation}
         />
       </TurnProvider>

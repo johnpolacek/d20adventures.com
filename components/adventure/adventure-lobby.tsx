@@ -57,6 +57,8 @@ interface AdventureLobbyProps {
   invite?: LobbyInvite
   // The GM runs in the host's app, so only the host starts the game.
   hosted?: boolean
+  // Whether the host's app is open, so a guest knows if the game can start soon.
+  hostOnline?: boolean
   // Adventure races, classes, and hooks for building a custom hero inline on this page.
   creation?: HeroCreation
 }
@@ -179,7 +181,7 @@ function PartyMedallions(props: {
 }
 
 // Waiting room of an existing adventure, before it begins
-export default function AdventureLobby({ adventure: initialAdventure, adventurePlan, invite, hosted, creation }: AdventureLobbyProps) {
+export default function AdventureLobby({ adventure: initialAdventure, adventurePlan, invite, hosted, hostOnline, creation }: AdventureLobbyProps) {
   const { user, isSignedIn, isLoaded } = useUser()
   const params = useParams()
   const [mutation, setMutation] = useState<LobbyMutation>({ kind: "idle" })
@@ -206,6 +208,8 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
     request: invite?.request,
   })
   const [changingHero, setChangingHero] = useState(false)
+  // Whether the host's app is open, kept current by the poll below.
+  const [online, setOnline] = useState(hostOnline)
 
   // Sequential AbortController poller for adventure updates (only when signed in). Every 6s while the lobby changes,
   // slowing to 30s while it waits, and not at all while hidden.
@@ -234,6 +238,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
               const updatedAdventure = JSON.parse(text)
               setAdventure(updatedAdventure)
               if (updatedAdventure.seat) setSeat(updatedAdventure.seat)
+              if (typeof updatedAdventure.hostOnline === "boolean") setOnline(updatedAdventure.hostOnline)
             }
           }
         } catch (error) {
@@ -463,6 +468,16 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
 
   const body = (
     <div className="flex w-full flex-col gap-6">
+      {/* Whether the host's app is open, so a guest knows if play can start soon. */}
+      {guestOfHost && online !== undefined && (
+        <div className="mx-auto inline-flex w-full max-w-2xl items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 font-sans text-xs text-white/80">
+          <span
+            aria-hidden="true"
+            className={cn("size-2 shrink-0 rounded-full", online ? "bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,0.2)]" : "bg-white/35")}
+          />
+          <span>{online ? "Host online. The game can start any time." : "Host offline. You can join now, and play starts once the host is back."}</span>
+        </div>
+      )}
       {/* Hero Portrait Gallery (Choose Your Hero) */}
       <Presence show={joining} motion="fade" asChild>
         {joining && (
@@ -613,7 +628,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 font-sans text-xs text-white/85">
               <span className="inline-flex items-center gap-2.5">
                 <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent-400 shadow-[0_0_0_3px_rgba(251,191,36,0.2)]" />
-                <span>You&apos;re seated at the table. Waiting for the host to start the adventure…</span>
+                <span>You&apos;re seated at the table. {online === false ? "The host is offline. Play starts once they return." : "Waiting for the host to start the adventure…"}</span>
               </span>
               {seats > 0 && (
                 <span className="shrink-0 font-mono text-3xs tracking-label opacity-70">

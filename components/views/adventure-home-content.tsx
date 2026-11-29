@@ -27,6 +27,7 @@ function AdventureHomeContent({
   floor,
   invite,
   hosted,
+  hostOnline,
   creation,
 }: {
   initialImage: string
@@ -37,6 +38,8 @@ function AdventureHomeContent({
   invite?: LobbyInvite
   // A hosted game plays on its own page, with the GM in the host's app.
   hosted?: boolean
+  // Whether the host's app was open when the page loaded.
+  hostOnline?: boolean
   creation?: HeroCreation
 }) {
   const { adventurePlanId, settingId } = useParams()
@@ -97,7 +100,7 @@ function AdventureHomeContent({
   if ((!turn || hosted) && adventurePlan && !isLoaded) return <div className="min-h-screen" />
   if ((!turn || hosted) && adventurePlan)
     return isSignedIn ? (
-      <AdventureLobby adventure={adventure} adventurePlan={adventurePlan} invite={invite} hosted={hosted} creation={creation} />
+      <AdventureLobby adventure={adventure} adventurePlan={adventurePlan} invite={invite} hosted={hosted} hostOnline={hostOnline} creation={creation} />
     ) : (
       <InviteSignIn plan={adventurePlan} redirectUrl={redirectUrl} />
     )
@@ -109,7 +112,7 @@ function AdventureHomeContent({
         <Turn nextAdventure={adventurePlan?.nextAdventure} encounter={currentEncounter} floor={floor} isSolo={(adventurePlan?.party?.[1] ?? 1) === 1} />
       ) : (
         <>
-          <AdventureLobby adventure={adventure} adventurePlan={adventurePlan} invite={invite} hosted={hosted} />
+          <AdventureLobby adventure={adventure} adventurePlan={adventurePlan} invite={invite} hosted={hosted} hostOnline={hostOnline} />
           <Presence show={!isSignedIn && isLoaded} asChild>
             <div className="-mt-12 pb-24 relative z-10">
               <AccountRequired redirectUrl={redirectUrl} />
