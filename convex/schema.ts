@@ -121,6 +121,8 @@ export default defineSchema({
         arrivals: v.optional(v.record(v.string(), v.object({ reason: v.string(), intro: v.string(), tell: v.string() }))),
         // Guests' heroes painted by the host's image CLI, by hero sheet id, as paths on the site.
         art: v.optional(v.record(v.string(), v.object({ front: v.string(), back: v.string(), portrait: v.string() }))),
+        // The narrator's voice the host chose, which guests hear in clips the host's app sends. Null when it is off.
+        voice: v.optional(v.union(v.string(), v.null())),
         // Guests the host removed from the table. They take no held seat, and their next request waits for the host.
         removed: v.optional(v.array(v.string())),
         requests: v.optional(

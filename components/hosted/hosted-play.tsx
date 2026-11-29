@@ -8,8 +8,8 @@ import { PollPace } from "@/apps/desktop/src/poll-pace"
 import { useScenes } from "@/apps/desktop/src/stage-data"
 import { StagePlay } from "@/apps/desktop/src/stage-play"
 import { Presence } from "@d20/ui/presence"
-import { setNarratorDefault, setNarratorEngine } from "@d20/ui/sound/narrator"
-import { browserNarrator } from "@d20/ui/sound/narrator-web"
+import { setHostVoice, setNarratorEngine } from "@d20/ui/sound/narrator"
+import { hostedNarrator } from "@d20/ui/sound/narrator-hosted"
 import { eyebrow, Pill, panel } from "@d20/ui/stage/hud"
 import type { ChatLine } from "@d20/ui/stage/journal"
 import { RotatePrompt, requestLandscape, usePhonePortrait } from "@d20/ui/stage/rotate-gate"
@@ -17,12 +17,18 @@ import type { Id } from "@/convex/_generated/dataModel"
 import { sendFeedback } from "@/lib/feedback/client"
 import { cn } from "@/lib/utils"
 
-// The narrator runs Kokoro on the guest's graphics card (narrator-web.ts), as the web demo does. Its voice is a large
-// download, so it stays off until the guest picks one in the sound settings.
-if (typeof window !== "undefined") {
-  setNarratorDefault(null)
-  const engine = browserNarrator()
-  if (engine) setNarratorEngine(engine)
+// The narrator is the host's: their app says each sentence in the voice they chose and sends it to the website, and
+// the guest plays it (narrator-hosted.ts). The guest only turns it on or off.
+let narratorFor: string | null = null
+function useHostsNarrator(adventureId: string, voice: string | null | undefined) {
+  if (typeof window !== "undefined" && narratorFor !== adventureId) {
+    narratorFor = adventureId
+    setNarratorEngine(hostedNarrator((key) => `/api/hosted/${adventureId}/voice/${key}`))
+  }
+  useEffect(() => {
+    setHostVoice(voice ?? null)
+    return () => setHostVoice(undefined)
+  }, [voice])
 }
 
 type State = Parameters<typeof hostedSave>[0] & { hostOnline: boolean; userId: string; chat: ChatLine[] }
@@ -39,6 +45,7 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
   const paceRef = useRef<PollPace | null>(null)
   if (!paceRef.current) paceRef.current = new PollPace(3000, 15000)
   const portrait = usePhonePortrait()
+  useHostsNarrator(adventureId, (state?.adventure.host as { voice?: string | null } | undefined)?.voice)
   // The scenes come from the repo's stage, loaded before the stage shows.
   const scenes = useScenes("repo")
   // Phones play in landscape. Android locks it from the player's first tap, iOS keeps the rotate prompt.

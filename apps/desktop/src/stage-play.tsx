@@ -15,7 +15,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, us
 import { useSheetView, useSheetViews } from "@d20/ui/adventure/use-sheet-view"
 import { CharacterCard } from "@d20/ui/stage/character-card"
 import { CityMapInset, CityMapPanel } from "@d20/ui/stage/city-map"
-import { NARRATOR_VOICES, narratorAvailable, sentenceOf, setNarratorNames, setNarratorVoice, spokenGender } from "@d20/ui/sound/narrator"
+import { NARRATOR_VOICES, narratorAvailable, sentenceOf, setNarratorNames, setNarratorVoice, spokenGender, voiceIsHosts } from "@d20/ui/sound/narrator"
 import { setSoundOn, soundOn } from "@d20/ui/sound/settings"
 import { withCharacters } from "@d20/ui/sound/pronunciations"
 import { useNarrator, useNarratorVoice } from "@d20/ui/sound/use-narrator"
@@ -1793,7 +1793,13 @@ export function StagePlay(props: {
                     <Pill active={!narratorVoice} onClick={() => setNarratorVoice(null)}>
                       Off
                     </Pill>
-                    {NARRATOR_VOICES.map((v) => (
+                    {/* A guest hears the host's voice, so they only turn it on. */}
+                    {voiceIsHosts() && (
+                      <Pill active={Boolean(narratorVoice)} onClick={() => setNarratorVoice("bf_emma")}>
+                        On
+                      </Pill>
+                    )}
+                    {!voiceIsHosts() && NARRATOR_VOICES.map((v) => (
                       <Pill key={v.id} active={narratorVoice === v.id} onClick={() => setNarratorVoice(v.id)}>
                         {v.label}
                       </Pill>

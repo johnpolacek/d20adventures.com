@@ -49,6 +49,10 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("hostState"), adventureId: id, token }),
   // The host says something in the table chat.
   z.object({ kind: z.literal("hostChat"), adventureId: id, text: z.string().trim().min(1).max(1000), token }),
+  // The narrator's voice the host chose, which guests hear, or null for none.
+  z.object({ kind: z.literal("hostVoice"), adventureId: id, voice: z.string().max(40).nullable(), token }),
+  // A sentence the host's narrator said, as a base64 WAV, by its key (@d20/ui/sound/narrator-hosted.ts).
+  z.object({ kind: z.literal("hostVoiceClip"), adventureId: id, key: z.string().regex(/^[0-9a-f]{40}$/), data: z.string().max(4_400_000), token }),
   // Where guests chose first, the heroes nobody chose that go to AI. The rest are the host's.
   z.object({ kind: z.literal("hostStart"), adventureId: id, ais: z.array(id).max(8).optional(), token }),
   // The host deletes the game, with its turns, chat, and GM jobs.
@@ -169,6 +173,12 @@ export async function hostCommand(command: HostCommand, site: string, heroes: ()
       case "hostChat":
         await call(`/api/desktop/host/${command.adventureId}`, { action: "chat", text: command.text })
         return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
+      case "hostVoice":
+        await call(`/api/desktop/host/${command.adventureId}/voice`, { voice: command.voice })
+        return {}
+      case "hostVoiceClip":
+        await call(`/api/desktop/host/${command.adventureId}/voice`, { key: command.key, data: command.data })
+        return {}
       case "hostStart": {
         await call(`/api/desktop/host/${command.adventureId}`, { action: "start", ais: command.ais })
         const state = (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState

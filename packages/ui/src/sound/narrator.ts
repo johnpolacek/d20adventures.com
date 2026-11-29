@@ -56,8 +56,27 @@ function pieces(text: string, voice: NarratorVoice, speaker: Spoken): { text: st
 const KEY = "d20.narrator"
 const listeners = new Set<() => void>()
 
+// A guest in a hosted game hears the voice the host chose, and only turns it on or off. Undefined everywhere else.
+const GUEST_KEY = "d20.narrator.guest"
+let hostVoice: NarratorVoice | null | undefined
+export function setHostVoice(voice: string | null | undefined) {
+  const next = voice === undefined ? undefined : (NARRATOR_VOICES.find((n) => n.id === voice)?.id ?? null)
+  if (next === hostVoice) return
+  hostVoice = next
+  for (const l of listeners) l()
+}
+// Whether the voice is the host's, so the setting offers on and off and not a choice of voices.
+export const voiceIsHosts = () => hostVoice !== undefined
+
 // The chosen voice, or null when the narrator is off.
 export function narratorVoice(): NarratorVoice | null {
+  if (hostVoice !== undefined) {
+    try {
+      return localStorage.getItem(GUEST_KEY) === "off" ? null : hostVoice
+    } catch {
+      return hostVoice
+    }
+  }
   try {
     const v = localStorage.getItem(KEY)
     if (v === "off") return null
@@ -73,7 +92,8 @@ export function setNarratorDefault(voice: NarratorVoice | null) {
 }
 export function setNarratorVoice(voice: NarratorVoice | null) {
   try {
-    localStorage.setItem(KEY, voice ?? "off")
+    if (hostVoice !== undefined) localStorage.setItem(GUEST_KEY, voice ? "on" : "off")
+    else localStorage.setItem(KEY, voice ?? "off")
   } catch {}
   if (voice) warmNarrator()
   for (const l of listeners) l()
@@ -103,7 +123,8 @@ export function setNarratorEngine(e: NarratorEngine) {
   state = "cold"
 }
 // Whether this player can hear a narrator, for the setting to show.
-export const narratorAvailable = () => engine !== null
+// A guest whose host has no narrator has none either.
+export const narratorAvailable = () => engine !== null && hostVoice !== null
 
 // Starts loading the model, so it is ready when the story is. A failed load tries again next time.
 export function warmNarrator() {
@@ -170,6 +191,12 @@ export function sentenceOf(text: string, phrase: string): number {
   const want = phrase.replace(/\s+/g, " ").trim().toLowerCase().slice(0, 40)
   if (!want) return 0
   return Math.max(0, sentences(text).findIndex((s) => s.toLowerCase().includes(want)))
+}
+
+// A paragraph's pieces as the narrator says them, each with its clip, made once and kept like the rest. The host of a
+// hosted game makes them so its guests hear the same words (hosted-voice.ts in the desktop app).
+export function narrationClips(text: string, voice: NarratorVoice, speaker?: Spoken) {
+  return pieces(text, voice, speaker).map((p) => ({ text: p.text, voice: p.voice, clip: () => say(p.text, p.voice) }))
 }
 
 // Makes a paragraph ahead of time, for the one the player will read next.

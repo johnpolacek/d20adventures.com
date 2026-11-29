@@ -290,3 +290,28 @@ export async function deleteS3Object(key: string): Promise<void> {
   const command = new DeleteObjectCommand({ Bucket: bucket, Key: key })
   await s3Client.send(command)
 }
+
+const dataBucket = () => {
+  const bucket = process.env.bucketData || process.env.AWS_BUCKET_DATA
+  if (!bucket) throw new Error("AWS_BUCKET_DATA is not set")
+  if (!isAwsConfigured() || !s3Client) throw new Error("AWS S3 is not configured")
+  return { bucket, client: s3Client }
+}
+
+/** Keeps a file in the private data bucket. */
+export async function putPrivateFile(key: string, body: Uint8Array, contentType: string): Promise<void> {
+  const { bucket, client } = dataBucket()
+  await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType }))
+}
+
+/** A file from the private data bucket, or null when nothing is stored at that key. */
+export async function readPrivateFile(key: string): Promise<Uint8Array | null> {
+  const { bucket, client } = dataBucket()
+  try {
+    const response = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }))
+    return response.Body ? await response.Body.transformToByteArray() : null
+  } catch (error) {
+    if ((error as { name?: string }).name === "NoSuchKey") return null
+    throw error
+  }
+}

@@ -328,6 +328,17 @@ export const recordPaintArt = mutation({
   },
 })
 
+/** The narrator's voice the host chose, or null for none. The website checks first that the caller hosts the game. */
+export const setHostVoice = mutation({
+  args: { secret: v.string(), adventureId: v.id("adventures"), voice: v.union(v.string(), v.null()) },
+  handler: async (ctx, { secret, adventureId, voice }) => {
+    requireServer(secret)
+    const adventure = await ctx.db.get(adventureId)
+    if (!adventure?.host || adventure.host.voice === voice) return
+    await ctx.db.patch(adventureId, { host: { ...adventure.host, voice } })
+  },
+})
+
 /** A paint job, for the website to check the art the host's app sends for it. */
 export const getJob = query({
   args: { secret: v.string(), jobId: v.id("gmJobs") },

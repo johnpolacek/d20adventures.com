@@ -16,6 +16,7 @@
     "./sound/engine": "./src/sound/engine.ts",
     "./sound/fx": "./src/sound/fx.ts",
     "./sound/narrator": "./src/sound/narrator.ts",
+    "./sound/narrator-hosted": "./src/sound/narrator-hosted.ts",
     "./sound/narrator-web": "./src/sound/narrator-web.ts",
     "./sound/phonemize": "./src/sound/phonemize.ts",
     "./sound/pronunciations": "./src/sound/pronunciations.ts",

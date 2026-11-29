@@ -20,6 +20,7 @@ import { HeroCreator, type HeroIdea, type HeroMaking } from "./hero-creator"
 import { Home } from "./home"
 import { hostedArt, hostedPending, hostedSave, hostedWork, useHostedSuggest } from "./hosted"
 import { HostedLobby } from "./hosted-lobby"
+import { useHostedVoice } from "./hosted-voice"
 import { type Locked, NewGame } from "./new-game"
 import { AdventuresPage, CharactersPage, type Page, SettingsPage } from "./pages"
 import {
@@ -374,6 +375,7 @@ export function DesktopGame() {
     return type === "working" ? "GM working" : type === "offline" ? "GM offline" : type === "stopped" ? "GM stopped" : "GM ready"
   })()
   const hostedView = hosting && hosted ? hostedSave(hosted) : null
+  useHostedVoice(hosting, hostedView?.turns[0])
   // Escape steps back: party setup to Adventures, a page to the title screen, then into play.
   const onEscape = useCallback(() => {
     const next = escapeUserRoute(routeRef.current, Boolean(saveRef.current))
