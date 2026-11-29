@@ -1,10 +1,11 @@
 import { introTurn } from "@d20/gm-core/story/turn"
 import type { Metadata } from "next"
-import { redirect } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import AdventureHome from "@/components/views/adventure-home"
 import AdventurePreview from "@/components/views/adventure-preview"
 import { loadAdventurePlanFromStorage } from "@/lib/adventure-plan-storage"
 import { budgetOpen } from "@/lib/gm-server/budget"
+import { isMissingS3Object } from "@/lib/s3-utils"
 import { getCachedSettingAdventures } from "@/lib/setting-cache"
 import { shareImage } from "@/lib/images"
 import { demoAdventure, getLocalWikiAdventureDefinition, isLocalWikiAdventure, playsOnSite } from "@/lib/wiki-adventures/local-runtime"
@@ -61,6 +62,8 @@ export default async function AdventureHomePage(props: { params: Promise<{ setti
   try {
     adventurePlan = isLocalWikiAdventure(settingId, adventurePlanId) ? await loadWikiAdventurePlanView(settingId, adventurePlanId) : await loadAdventurePlanFromStorage(settingId, adventurePlanId)
   } catch (err) {
+    // An address that names no adventure is a page not found, not a fault.
+    if (isMissingS3Object(err)) notFound()
     console.error("Error fetching JSON from S3:", err)
     throw err
   }

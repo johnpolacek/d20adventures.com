@@ -1,12 +1,12 @@
 import { currentUser } from "@clerk/nextjs/server"
 import { playableHero } from "@d20/gm-core/character/hero-draft"
 import { allowsHero } from "@d20/gm-core/character/hero-make"
-import { redirect } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import CharacterSelection from "@/components/adventure/character-selection"
 import FullPageImage from "@/components/layout/fullpage-image"
 import AccountRequired from "@/components/nav/account-required"
 import ChooseCharacterView from "@/components/views/choose-character-view"
-import { listAndReadJsonFilesInS3Directory, readJsonFromS3 } from "@/lib/s3-utils"
+import { isMissingS3Object, listAndReadJsonFilesInS3Directory, readJsonFromS3 } from "@/lib/s3-utils"
 import { getImageUrl } from "@/lib/utils"
 import { isLocalWikiAdventure, playsOnSite } from "@/lib/wiki-adventures/local-runtime"
 import { loadWikiAdventurePlanView } from "@/lib/wiki-adventures/plan-view"
@@ -30,6 +30,8 @@ export default async function CharacterSelectPage({ params }: PageProps) {
       ? await loadWikiAdventurePlanView(settingId, adventurePlanId)
       : ((await readJsonFromS3(`settings/${settingId}/${adventurePlanId}.json`)) as AdventurePlan)
   } catch (err) {
+    // An address that names no adventure is a page not found, not a fault.
+    if (isMissingS3Object(err)) notFound()
     console.error("[CharacterSelectPage] Error loading adventure:", err)
     throw err
   }

@@ -23,7 +23,8 @@ export default function SiteFooter({ currentYear }: { currentYear: number }) {
           <p>
             © {currentYear} {siteConfig.title}. All rights reserved.
           </p>
-          <nav className="flex gap-4">
+          {/* Six links are wider than a phone, so they wrap to a second centred row there. */}
+          <nav className="flex flex-wrap justify-center gap-x-4 gap-y-2">
             <Link href="/updates" className={link}>
               Updates
             </Link>

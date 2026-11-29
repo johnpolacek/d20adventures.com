@@ -127,6 +127,12 @@ export async function readJsonFromS3(key: string): Promise<unknown> {
   }
 }
 
+/** Whether a read failed because nothing is stored at that key, so a page can answer 404 and not 500.
+    readJsonFromS3 folds S3's error into its message, and S3 names a missing key NoSuchKey. */
+export function isMissingS3Object(error: unknown): boolean {
+  return error instanceof Error && error.message.includes("NoSuchKey")
+}
+
 // Hero sheets that polls read again and again, kept briefly on this server. A save through updateJsonOnS3 here drops
 // its copy, and another server's copy is at most CACHE_MS old.
 const CACHE_MS = 30_000
