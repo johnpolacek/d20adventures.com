@@ -65,13 +65,13 @@ export function CharacterCard({
       style={style}
       onAnimationEnd={onAnimationEnd}
     >
-      {/* Centered in the right gutter, level with the portrait's top edge. */}
+      {/* Centered in the corner, as far from the top as from the right. */}
       <Button
         variant="plain"
         type="button"
         onClick={onClose}
         aria-label="Close card"
-        className="absolute top-4 right-0 z-10 grid size-6 place-items-center text-muted-foreground transition-[color,scale] duration-150 ease-snap hover:text-foreground active:scale-90"
+        className="absolute top-0 right-0 z-10 grid size-6 place-items-center text-muted-foreground transition-[color,scale] duration-150 ease-snap hover:text-foreground active:scale-90"
       >
         <XIcon aria-hidden="true" className="size-4" />
       </Button>
