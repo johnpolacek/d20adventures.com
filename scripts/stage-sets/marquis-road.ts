@@ -192,10 +192,10 @@ function busyRoad() {
     ...giants.map(([x, z, h, girth]) => ({ type: "tree", at: [x, z], kind: "ancient", height: h, girth: girth * 0.85, lean: 3, footMoss: "rootMoss", near: true })),
     // Low, so she sits at it as in the painting, her arms on the carpet.
     { type: "fortuneTable", at: TABLE, yaw: 90, height: 0.56 },
-    // The carpet she sits on, and an iron-bound box of her trinkets with a lantern hung on a pole by her shoulder.
+    // The carpet she sits on, and a crate of her trinkets with a lantern hung on an iron pole by her shoulder.
     { type: "box", at: [TABLE[0] - 0.25, 0.01, TABLE[1]], size: [1.9, 0.02, 1.3], material: "carpet" },
-    { type: "strongbox", at: [TABLE[0] - 0.3, TABLE[1] + 1.2], yaw: 102, width: 0.95, height: 0.6, depth: 0.62, boards: 3, chain: false },
-    { type: "poleLantern", at: [TABLE[0] - 0.9, TABLE[1] + 1.2], yaw: 180, height: 2.2, reach: 0.3 },
+    { type: "plankCrate", at: [TABLE[0] - 0.3, TABLE[1] + 1.1], yaw: 102, width: 0.56, height: 0.52, depth: 0.5 },
+    { type: "poleLantern", at: [TABLE[0] - 0.9, TABLE[1] + 1.2], yaw: 180, height: 2.2, reach: 0.3, materials: { pole: "iron" } },
     { type: "lightShaft", at: [-3.6, -1.8], height: 24, top: 1.0, bottom: 2.8, tilt: 8, material: "sunbeam" },
     { type: "lightShaft", at: [1.2, -12], height: 24, top: 1.2, bottom: 3.2, tilt: -8, material: "sunbeam" },
     { type: "lightShaft", at: [-0.8, 10], height: 22, top: 0.9, bottom: 2.4, tilt: 6, material: "sunbeam" },
@@ -232,12 +232,13 @@ function busyRoad() {
         rootMoss: { type: "rock", a: "#3a3626", b: "#4a4630", moss: "#2c4a1c", mossLight: "#5a8030", lichen: "#8a9070", mossAmount: 0.9, lichenAmount: 0.2, relief: 0.7 },
         // Her things: a weathered box, the carpet's fringe, the ball's brass stand, a copper cup, and amber panes that
         // glow less than the flame behind them.
-        crate: { type: "wood", a: "#5a4834", b: "#6a5640", c: "#463a2c", plank: [0.2, 1.2], relief: 0.045, variance: 0.4, seed: 2.6, grime: 0.7 },
-        carpet: { type: "image", map: "/stage/textures/library-rug.jpg", roughness: 1, tint: "#a07068", double: true },
-        fringe: { type: "plain", color: "#b0935a", roughness: 0.95 },
+        crate: { type: "painted", map: "/stage/textures/hull-planks.jpg", size: [0.6, 0.9], tint: "#b0a088", plank: [0, 40], relief: 0.1, grime: 0.8, variance: 0.5, wear: 1 },
+        carpet: { type: "image", map: "/stage/textures/library-rug.jpg", roughness: 1, tint: "#8e5e56", double: true },
+        cards: { type: "plain", color: "#b9aa88", roughness: 0.8 },
+        fringe: { type: "plain", color: "#6e3c2e", roughness: 1 },
         brass: { type: "metal", color: "#b08c3e", roughness: 0.38, metalness: 0.9 },
         copper: { type: "metal", color: "#a8623a", roughness: 0.42, metalness: 0.9 },
-        lanternGlass: { type: "glass", color: "#c8762a", roughness: 0.2, opacity: 0.42, emissive: "#ff8a2a", emissiveIntensity: 0.6 },
+        lanternGlass: { type: "glass", color: "#c86a1c", roughness: 0.2, opacity: 0.55, emissive: "#ff7a1a", emissiveIntensity: 1.9 },
       },
       // Giant trunks fading into the haze where the scatter ends, ahead and behind (scripts/stage-backdrops.ts).
       backdrops: [

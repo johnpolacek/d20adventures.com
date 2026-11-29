@@ -195,18 +195,21 @@
       "opacity": 0.08
     },
     "crate": {
-      "type": "wood",
-      "a": "#5a4834",
-      "b": "#6a5640",
-      "c": "#463a2c",
-      "plank": [
-        0.2,
-        1.2
+      "type": "painted",
+      "map": "/stage/textures/hull-planks.jpg",
+      "size": [
+        0.6,
+        0.9
       ],
-      "relief": 0.045,
-      "variance": 0.4,
-      "seed": 2.6,
-      "grime": 0.7
+      "tint": "#b0a088",
+      "plank": [
+        0,
+        40
+      ],
+      "relief": 0.1,
+      "grime": 0.8,
+      "variance": 0.5,
+      "wear": 1
     },
     "crateDark": {
       "type": "wood",
@@ -261,11 +264,11 @@
     },
     "lanternGlass": {
       "type": "glass",
-      "color": "#c8762a",
+      "color": "#c86a1c",
       "roughness": 0.2,
-      "opacity": 0.42,
-      "emissive": "#ff8a2a",
-      "emissiveIntensity": 0.6
+      "opacity": 0.55,
+      "emissive": "#ff7a1a",
+      "emissiveIntensity": 1.9
     },
     "pole": {
       "type": "wood",
@@ -377,13 +380,13 @@
       "type": "image",
       "map": "/stage/textures/library-rug.jpg",
       "roughness": 1,
-      "tint": "#a07068",
+      "tint": "#8e5e56",
       "double": true
     },
     "fringe": {
       "type": "plain",
-      "color": "#b0935a",
-      "roughness": 0.95
+      "color": "#6e3c2e",
+      "roughness": 1
     },
     "brass": {
       "type": "metal",
@@ -403,7 +406,7 @@
     },
     "cards": {
       "type": "plain",
-      "color": "#e4d8b8",
+      "color": "#b9aa88",
       "roughness": 0.8
     },
     "cardBack": {
@@ -668,17 +671,15 @@
       "material": "carpet"
     },
     {
-      "type": "strongbox",
+      "type": "plankCrate",
       "at": [
         -5.5,
-        -0.4
+        -0.5
       ],
       "yaw": 102,
-      "width": 0.95,
-      "height": 0.6,
-      "depth": 0.62,
-      "boards": 3,
-      "chain": false
+      "width": 0.56,
+      "height": 0.52,
+      "depth": 0.5
     },
     {
       "type": "poleLantern",
@@ -688,7 +689,10 @@
       ],
       "yaw": 180,
       "height": 2.2,
-      "reach": 0.3
+      "reach": 0.3,
+      "materials": {
+        "pole": "iron"
+      }
     },
     {
       "type": "lightShaft",

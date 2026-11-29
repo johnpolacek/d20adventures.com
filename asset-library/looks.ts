@@ -350,9 +350,9 @@ export const LOOKS: Record<string, Look> = {
   // lantern throws its pool on the bark beside it.
   "realm-of-myr/marquis-road-fortune": {
     play: true,
-    params: { paint: "0", isobox: "-16,-16,16,16", isowhole: "1", isohaze: "1", bloom: "on", isolight: "1.08", isosoft: "1.5", isolamps: "-6.1,1.76,-0.7,6,5" },
+    params: { paint: "0", isobox: "-16,-16,16,16", isowhole: "1", isohaze: "1", bloom: "on", isolight: "1.08", isosoft: "1.5", isolamps: "-6.1,1.76,-0.7,12,5" },
     atmosphere: {
-      sun: { direction: [0.5, 0.62, -0.61], color: "#ffd49a", intensity: 9 },
+      sun: { direction: [0.5, 0.62, -0.61], color: "#ffdcae", intensity: 9 },
       hemisphere: { sky: "#8fb07c", ground: "#1e2818", intensity: 0.52 },
       fog: { color: "#7c8a4e", density: 0.008, start: 20 },
       environment: 0.24,

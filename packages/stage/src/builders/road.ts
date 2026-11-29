@@ -233,15 +233,18 @@ export const fortuneTable = defineBuilder(
     }
     cloth.computeVertexNormals()
     F.geo(M.carpet, cloth, M4(), { uv: "keep" })
-    // Tassels hang close along the hem, a finger long and thin as cord, each a little off plumb: one at every
-    // stitch of the hem and one between.
+    // A frayed fringe along the hem: short threads close together, thin as cord, of uneven length and a little off
+    // plumb, with one missing here and there.
     const tassel = (i: number, j: number) => {
-      for (const t of [0, 0.5]) {
+      for (const t of [0, 0.34, 0.67]) {
+        const pick = Math.abs(Math.sin((i + t) * 78.233) * 43758.5453) % 1
+        if (pick < 0.12) continue
         const x = THREE.MathUtils.lerp(pos.getX(i), pos.getX(j), t)
         const y = THREE.MathUtils.lerp(pos.getY(i), pos.getY(j), t)
         const zz = THREE.MathUtils.lerp(pos.getZ(i), pos.getZ(j), t)
-        const lean = Math.sin((i + t) * 12.9898) * 0.1
-        F.box(M.fringe, x, y - 0.018, zz, 0.004, 0.036, 0.004, i + t, lean * 0.4, lean)
+        const lean = Math.sin((i + t) * 12.9898) * 0.16
+        const len = 0.01 + pick * 0.018
+        F.box(M.fringe, x, y - len / 2, zz, 0.004, len, 0.004, i + t, lean * 0.4, lean)
       }
     }
     for (let ix = 0; ix < nx; ix++) for (const iz of [0, nz]) tassel(iz * (nx + 1) + ix, iz * (nx + 1) + ix + 1)
@@ -274,6 +277,78 @@ export const fortuneTable = defineBuilder(
   { wood: "tableWood", brass: "brass", copper: "copper", fringe: "fringe" }
 )
 
+// A trader's crate, its front toward +z: upright boards on every side with a gap between them, a batten round the
+// foot and another under the lid, a lid of boards that overhangs a little, and an iron strap folded round each corner
+// at the foot and the top, riveted. Each board is its own piece, so no two share a face. Solid.
+export const plankCrate = defineBuilder(
+  z.object({ width: size(3).default(0.55), height: size(3).default(0.5), depth: size(3).default(0.5) }).strict(),
+  (ctx, p) => {
+    const { b, M, rand } = ctx
+    const F = new Frame(b, new THREE.Matrix4())
+    const W = p.width
+    const D = p.depth
+    const t = 0.02
+    const gap = 0.009
+    const lid = 0.03
+    const body = p.height - lid
+    F.box(M.inner, 0, body / 2, 0, W - 2 * t, body - 0.01, D - 2 * t)
+    // The sides: the front and back boards run the whole width, and the ends fit between them.
+    for (const s of [-1, 1]) {
+      for (const [len, front] of [
+        [W, true],
+        [D - 2 * t, false],
+      ] as const) {
+        const n = Math.max(3, Math.round(len / 0.12))
+        for (let i = 0; i < n; i++) {
+          const u = -len / 2 + ((i + 0.5) * len) / n
+          const proud = rand(-0.002, 0.003)
+          const tall = body - rand(0, 0.008)
+          if (front) F.box(M.wood, u, tall / 2, s * (D / 2 - t / 2 + proud), len / n - gap, tall, t)
+          else F.box(M.wood, s * (W / 2 - t / 2 + proud), tall / 2, u, t, tall, len / n - gap)
+        }
+      }
+    }
+    // Battens round the foot and under the lid, proud of the boards.
+    const bt = 0.014
+    const bh = 0.05
+    const rails = [bh / 2 + 0.015, body - bh / 2 - 0.012]
+    for (const y of rails)
+      for (const s of [-1, 1]) {
+        F.box(M.wood, 0, y, s * (D / 2 + bt / 2 + 0.003), W + 2 * bt + 0.006, bh, bt)
+        F.box(M.wood, s * (W / 2 + bt / 2 + 0.003), y, 0, bt, bh, D)
+      }
+    // The lid: boards along the width, a little over the edge all round.
+    const n = Math.max(3, Math.round(D / 0.13))
+    for (let i = 0; i < n; i++) {
+      const w = (D + 0.04) / n
+      F.box(M.wood, rand(-0.003, 0.003), body + lid / 2 + rand(-0.002, 0.002), -D / 2 - 0.02 + (i + 0.5) * w, W + 0.04, lid, w - gap)
+    }
+    // Iron folded round each corner over the battens, two rivets to a face.
+    const it = 0.004
+    const reach = 0.075
+    const out = bt + 0.003 + it / 2
+    const rivet = (x: number, y: number, zz: number) =>
+      F.geo(
+        M.iron,
+        G("crate-rivet", () => new THREE.SphereGeometry(1, 6, 4)),
+        M4(x, y, zz, 0, 0.007, 0.007, 0.007),
+        { uv: "keep" }
+      )
+    for (const y of rails)
+      for (const sx of [-1, 1])
+        for (const sz of [-1, 1]) {
+          F.box(M.iron, sx * (W / 2 + out - reach / 2), y, sz * (D / 2 + out), reach, bh + 0.016, it)
+          F.box(M.iron, sx * (W / 2 + out), y, sz * (D / 2 + out - reach / 2), it, bh + 0.016, reach)
+          for (const k of [0.022, 0.056]) {
+            rivet(sx * (W / 2 + out - k), y, sz * (D / 2 + out + it / 2))
+            rivet(sx * (W / 2 + out + it / 2), y, sz * (D / 2 + out - k))
+          }
+        }
+    ctx.footprint(0, 0, W / 2 + 0.03, D / 2 + 0.03, 0, p.height)
+  },
+  { wood: "crate", inner: "crateDark", iron: "iron" }
+)
+
 // A lantern on a pole, its arm reaching toward +z: a round wooden pole shod and banded in iron, a curled iron bracket
 // at its head, and hanging from that a six-sided lantern with a peaked hood, glazing bars over amber panes and a
 // candle burning inside. `height` is the pole's. Not solid: it is a hand's width.
@@ -287,7 +362,7 @@ export const poleLantern = defineBuilder(
     // The pole, a little thicker at the foot, with an iron shoe, two bands and a cap.
     F.cyl(M.pole, 0, 0, 0, 0.036, 0.028, h, 10)
     F.cyl(M.iron, 0, 0, 0, 0.046, 0.042, 0.14, 10)
-    for (const y of [h * 0.42, h - 0.34]) F.cyl(M.iron, 0, y, 0, 0.037, 0.036, 0.035, 10)
+    for (const y of [h * 0.22, h * 0.42, h * 0.62, h - 0.34]) F.cyl(M.iron, 0, y, 0, 0.039, 0.038, 0.035, 10)
     F.cyl(M.iron, 0, h - 0.03, 0, 0.034, 0.012, 0.05, 10)
     // The bracket: a flat arm out from the pole, a brace curling up under it, and a scroll at its end.
     const ay = h - 0.14
