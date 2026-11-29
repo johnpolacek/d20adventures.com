@@ -88,7 +88,7 @@ export default async function SettingHome(props: { params: Promise<{ settingId: 
 
                   {location.history && (
                     <>
-                      <Heading variant="h4" as="h5" className="mt-4 mb-1">History</Heading>
+                      <Heading variant="h4" as="h5" className="mt-4 mb-1 text-accent-400">History</Heading>
                       <div className="whitespace-pre-line">
                         <p>{location.history}</p>
                       </div>
@@ -97,7 +97,7 @@ export default async function SettingHome(props: { params: Promise<{ settingId: 
 
                   {location.inhabitants && (
                     <>
-                      <Heading variant="h4" as="h5" className="mt-4 mb-1">Inhabitants</Heading>
+                      <Heading variant="h4" as="h5" className="mt-4 mb-1 text-accent-400">Inhabitants</Heading>
                       <div className="whitespace-pre-line">
                         <p>{location.inhabitants}</p>
                       </div>
