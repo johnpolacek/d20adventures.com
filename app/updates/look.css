@@ -55,11 +55,8 @@ html[data-update-theme="dark"] .ul-head-art {
     0 0 32px var(--up-bg),
     0 0 48px var(--up-bg);
 }
-/* In the dark look the paper is darker than the dimmed art, so a glow of it reads as a black cloud. The glow goes, and
-   the halo is kept tight to the letters. A post's words run down over its scene, so they keep a faint, wide shade. */
-html[data-update-theme="dark"] .vn-head.ul-head .vn-head-inner::before {
-  background: none;
-}
+/* The dark look drops the glow and tightens the halo, as /vision does (app/vision/vision.css). A post's words run down
+   over its scene, so they keep a faint, wide shade. */
 html[data-update-theme="dark"] .vn-head.ul-head.is-post .vn-head-inner::before {
   inset: -70px max(-80px, calc(50% - 640px)) -50px;
   background: radial-gradient(
@@ -69,17 +66,6 @@ html[data-update-theme="dark"] .vn-head.ul-head.is-post .vn-head-inner::before {
     color-mix(in srgb, var(--up-bg) 20%, transparent) 70%,
     transparent 100%
   );
-}
-html[data-update-theme="dark"] .vn-head.ul-head:not(.is-plain) .vn-head-inner {
-  text-shadow:
-    1px 1px 0 var(--up-bg),
-    -1px -1px 0 var(--up-bg),
-    1px -1px 0 var(--up-bg),
-    -1px 1px 0 var(--up-bg),
-    0 0 3px var(--up-bg),
-    0 0 3px var(--up-bg),
-    0 0 7px var(--up-bg),
-    0 0 14px color-mix(in srgb, var(--up-bg) 70%, transparent);
 }
 
 .ul-date {
@@ -214,14 +200,6 @@ html[data-update-theme="dark"] .ul-band {
 .ul-band.is-lead .vn-emblem {
   width: 180px;
   height: 180px;
-}
-/* In the dark look an emblem is a positive on a disc of the title art's dusk paper, not pale ink on the band. The disc
-   is the whole picture cut round, since the rings are drawn at different sizes. */
-html[data-update-theme="dark"] .ul-band .vn-emblem {
-  border-radius: 50%;
-  filter: brightness(0.5) sepia(0.8);
-  mix-blend-mode: normal;
-  opacity: 1;
 }
 .ul-band.is-lead .vn-name b {
   font-size: clamp(30px, 3.4vw, 46px);

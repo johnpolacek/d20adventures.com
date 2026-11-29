@@ -31,10 +31,14 @@
   opacity: 0.85;
   pointer-events: none;
 }
+/* The dark look keeps the engraving a positive, since its shading reads as a negative when the ink is turned pale. The
+   paper is dimmed to a dusk tan with the ink dark on it, and the sky fades up into the page. */
 html[data-update-theme="dark"] .vn-head-art {
-  filter: invert(1) hue-rotate(180deg);
-  mix-blend-mode: screen;
-  opacity: 0.6;
+  filter: brightness(0.5) sepia(0.8);
+  mix-blend-mode: normal;
+  opacity: 1;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 62%);
+  mask-image: linear-gradient(to bottom, transparent, #000 62%);
 }
 .vn-head-inner {
   position: relative;
@@ -84,6 +88,22 @@ html[data-update-theme="dark"] .vn-head-art {
   z-index: -1;
   background: radial-gradient(ellipse 50% 55% at 50% 50%, var(--up-bg) 35%, transparent 100%);
   pointer-events: none;
+}
+/* In the dark look the paper is darker than the dimmed art, so a wash of it reads as a black cloud. The wash goes, and
+   the words over art wear a tight halo of the paper instead. */
+html[data-update-theme="dark"] .vn-head .vn-head-inner::before {
+  background: none;
+}
+html[data-update-theme="dark"] .vn-head:not(.is-plain) .vn-head-inner {
+  text-shadow:
+    1px 1px 0 var(--up-bg),
+    -1px -1px 0 var(--up-bg),
+    1px -1px 0 var(--up-bg),
+    -1px 1px 0 var(--up-bg),
+    0 0 3px var(--up-bg),
+    0 0 3px var(--up-bg),
+    0 0 7px var(--up-bg),
+    0 0 14px color-mix(in srgb, var(--up-bg) 70%, transparent);
 }
 /* The column under the header. */
 .vn-wrap {
@@ -293,10 +313,13 @@ html[data-update-theme="dark"] .vn-head-art {
   height: 136px;
   mix-blend-mode: multiply;
 }
+/* In the dark look an emblem is a positive on a disc of the title art's dusk paper, not pale ink on the band. The disc
+   is the whole picture cut round, since the rings are drawn at different sizes. */
 html[data-update-theme="dark"] .vn-emblem {
-  filter: invert(1) hue-rotate(180deg);
-  mix-blend-mode: screen;
-  opacity: 0.8;
+  border-radius: 50%;
+  filter: brightness(0.5) sepia(0.8);
+  mix-blend-mode: normal;
+  opacity: 1;
 }
 .vn-row-trigger {
   padding: 20px 8px;
