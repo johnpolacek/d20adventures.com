@@ -134,7 +134,21 @@ const FOG_FRAGMENT = `#ifdef USE_FOG
 }
 #endif`
 
+// three's PCF filter turns its five taps by a noise tied to the screen pixel, meant for a renderer that averages frames.
+// Ours doesn't, so a shadow's edge is dithered in screen space and crawls when the camera moves. Here it takes a fixed
+// 3×3 grid of hardware-filtered taps instead, the same in every frame.
+const PCF_NOISE = /float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;\s*shadow = \([\s\S]*?\) \* 0\.2;/
+const SHADOW_PARS_FRAGMENT = THREE.ShaderChunk.shadowmap_pars_fragment.replace(
+  PCF_NOISE,
+  `shadow = 0.0;
+				for ( int x = -1; x <= 1; x ++ ) for ( int y = -1; y <= 1; y ++ )
+					shadow += texture( shadowMap, vec3( shadowCoord.xy + vec2( x, y ) * radius, shadowCoord.z ) );
+				shadow /= 9.0;`,
+)
+if (SHADOW_PARS_FRAGMENT === THREE.ShaderChunk.shadowmap_pars_fragment) console.warn("[stage] three's PCF shadow chunk changed: shadows keep their screen noise")
+
 export function patchFog(s: Shader, shared: SharedUniforms) {
+  s.fragmentShader = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADOW_PARS_FRAGMENT)
   s.uniforms.uSunDir = shared.sun
   s.uniforms.uSunTint = shared.sunTint
   s.uniforms.uFogStart = shared.fogStart
