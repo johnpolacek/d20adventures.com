@@ -613,7 +613,7 @@ const bySpellOrder = <T extends { id: string }>(from: readonly T[]) => [...from]
 const SPECIES_LANGUAGE: Record<string, string> = { dragonborn: "draconic", dwarf: "dwarvish", elf: "elvish", gnome: "gnomish", goliath: "giant", halfling: "halfling", orc: "orc" }
 
 /**
- * Choices for a level 1 hero that need no player, for Choose For Me: the class's suggested scores, the background's
+ * Choices for a level 1 hero that need no player, which the creator opens on and Reset To Recommended brings back: the class's suggested scores, the background's
  * increase into the class's main ability (2, then 1 to its next best), the species' first options, the recommended
  * feat and Fighting Style, the skills the hero is best at, the spells the engine resolves first, the class's first
  * gear, and the weapons carried to master.

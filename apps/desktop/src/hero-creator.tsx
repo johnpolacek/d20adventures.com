@@ -407,7 +407,7 @@ export function HeroCreator(props: {
                   Back
                 </Button>
                 <Button variant="outline" disabled={props.busy} onClick={() => setChoices(kit.auto(pick))}>
-                  Choose For Me
+                  Reset To Recommended
                 </Button>
                 <Button variant="primary" size="lg" className="px-6" disabled={props.busy || problems.length > 0} onClick={() => void write()}>
                   {props.busy ? "Writing Hero…" : "Write My Hero"}
@@ -639,7 +639,7 @@ export function HeroCreator(props: {
                   Back
                 </Button>
                 <Button variant="ring" disabled={props.busy} onClick={() => setChoices(kit.auto(pick))}>
-                  Choose For Me
+                  Reset To Recommended
                 </Button>
                 <Button variant="epic" className="text-lg" disabled={props.busy || problems.length > 0} onClick={() => void write()}>
                   Write My Hero
