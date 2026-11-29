@@ -7,40 +7,118 @@
 import type { CreationChoices, CreationOptions, CreationPick, EquipmentOffer } from "@d20/gm-core/sheet/create"
 import type { FeatOffer, Named, PicksOffer } from "@d20/gm-core/sheet/level-up"
 import type { FeaturePick } from "@d20/gm-core/sheet/sheet"
+import { Check, Minus, Plus, Star } from "lucide-react"
 import { useMemo } from "react"
 import { ABILITY_NAMES, type AbilityId, toggled, togglePick, unmet, withBookSpells } from "../stage/level-up-view"
 import { Presence, Swap } from "../presence"
-import { Option } from "../button"
-import { fieldClass } from "../input"
-import { siteLabel } from "../site"
+import { Button, Option } from "../button"
+import { Tip } from "../tooltip"
 import { cn, entrance, type MotionProps, staggered } from "../utils"
 import type { HeroRulesKit } from "./use-hero-rules"
 
 const ABILITIES = ["str", "dex", "con", "int", "wis", "cha"] as const
 type FeatPicks = NonNullable<CreationChoices["backgroundFeatPicks"]>
+type About = HeroRulesKit["about"]
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+const signed = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`)
+const modifierOf = (score: number) => Math.floor((score - 10) / 2)
+const spelled = (count: number) => ["no", "one", "two", "three", "four", "five", "six"][count] ?? String(count)
 
-// `index` is the section's place down the page: the sections rise in one after another. One that a choice brings in
-// later, inside a Presence, has none and comes in at once.
-function Section({ title, count, index, className, style, onAnimationEnd, children }: MotionProps & { title: string; count?: string; index?: number; children: React.ReactNode }) {
+// A group of choices that belong together, on its own plate: its name in display type, and a line on what it is.
+// `index` is the group's place down the page: the groups rise in one after another.
+function Group({
+  title,
+  note,
+  index,
+  className,
+  style,
+  onAnimationEnd,
+  children,
+}: MotionProps & {
+  title: string
+  note?: string
+  index?: number
+  children: React.ReactNode
+}) {
   return (
-    <section className={entrance("enter-rise", className)} style={index === undefined ? style : { ...staggered(index), ...style }} onAnimationEnd={onAnimationEnd}>
-      <h3 className={cn(siteLabel, "mb-2 flex items-baseline justify-between gap-3")}>
-        <span>{title}</span>
-        {count && <span className="tabular-nums text-white/60">{count}</span>}
-      </h3>
-      {children}
+    <section
+      className={entrance("enter-rise", cn("overflow-hidden rounded-xl border border-white/10 bg-black/35", className))}
+      style={index === undefined ? style : { ...staggered(index), ...style }}
+      onAnimationEnd={onAnimationEnd}
+    >
+      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 sm:px-5">
+        <h3 className="font-display text-base font-bold tracking-wide text-accent-300">{title}</h3>
+        {note && <p className="font-sans text-xs text-white/55">{note}</p>}
+      </header>
+      <div className="grid gap-5 p-4 sm:p-5">{children}</div>
     </section>
   )
 }
 
-// A row of options to pick `most` of. With `most` 1 it is a radio group, and a pick there cannot be taken back, only changed.
+// How many of a choice are made: a tick when all are, and what is left to do when not.
+function Tally({ have, of }: { have: number; of: number }) {
+  const done = have === of
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-sans text-xs tabular-nums",
+        done ? "border-roll-success/35 bg-roll-success/10 text-roll-success" : "border-accent-300/45 bg-accent-300/12 text-accent-200",
+      )}
+    >
+      {done && <Check aria-hidden="true" className="size-3" />}
+      {have} of {of}
+    </span>
+  )
+}
+
+// One thing the rules ask: what it is called, where it comes from, what to do, and how far along it is.
+function Ask({
+  title,
+  from,
+  note,
+  have,
+  of,
+  className,
+  style,
+  onAnimationEnd,
+  children,
+}: MotionProps & {
+  title: string
+  from?: string
+  note?: string
+  have?: number
+  of?: number
+  children: React.ReactNode
+}) {
+  return (
+    <div className={className} style={style} onAnimationEnd={onAnimationEnd}>
+      <div className="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <h4 className="font-sans text-sm font-semibold text-white">{title}</h4>
+        {from && <span className="rounded bg-white/8 px-1.5 py-0.5 font-mono text-4xs uppercase tracking-label text-primary-200">{from}</span>}
+        {of !== undefined && (
+          <span className="ml-auto">
+            <Tally have={have ?? 0} of={of} />
+          </span>
+        )}
+        {note && <p className="basis-full font-sans text-xs leading-snug text-white/60">{note}</p>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+// A row of options to pick `most` of. With `most` 1 it is a radio group, and a pick there cannot be taken back, only
+// changed. `fixed` are had already and shown lit. `taken` are had from another choice and cannot be picked here.
+// `tag` is a short mark on the option (a skill's ability) and `note` a line of the rules shown over it.
 function Picks({
   label,
   from,
   picked,
   most,
   fixed,
+  taken,
+  tag,
+  note,
   onPick,
 }: {
   label: string
@@ -48,22 +126,40 @@ function Picks({
   picked: readonly string[]
   most: number
   fixed?: readonly Named[]
+  taken?: ReadonlySet<string>
+  tag?: (id: string) => string | undefined
+  note?: (id: string) => string | undefined
   onPick: (ids: string[]) => void
 }) {
   const one = most === 1
+  const face = (option: Named) => (
+    <>
+      {option.name}
+      {tag?.(option.id) && <span className="ml-1.5 font-mono text-4xs uppercase tracking-label opacity-60">{tag(option.id)}</span>}
+    </>
+  )
   const options = (
     <>
       {fixed?.map((option) => (
         <Option key={`fixed-${option.id}`} active disabled className="opacity-70">
-          {option.name}
+          {face(option)}
         </Option>
       ))}
       {from.map((option) => {
         const on = picked.includes(option.id)
+        const elsewhere = !on && taken?.has(option.id)
         return (
-          <Option key={option.id} {...(one ? { role: "radio", "aria-checked": on } : { "aria-pressed": on })} active={on} onClick={() => onPick(one ? [option.id] : toggled(picked, option.id, most))}>
-            {option.name}
-          </Option>
+          <Tip key={option.id} label={elsewhere ? "Already Trained" : note?.(option.id)}>
+            <Option
+              {...(one ? { role: "radio", "aria-checked": on } : { "aria-pressed": on })}
+              active={on}
+              disabled={elsewhere}
+              className={cn(elsewhere && "opacity-40")}
+              onClick={() => onPick(one ? [option.id] : toggled(picked, option.id, most))}
+            >
+              {face(option)}
+            </Option>
+          </Tip>
         )
       })}
     </>
@@ -82,17 +178,51 @@ function Picks({
   )
 }
 
+const card = (on: boolean) =>
+  cn(
+    "flex items-start gap-2.5 rounded-lg border-2 px-3 py-2.5 text-left transition-[border-color,background-color,scale] duration-150 ease-snap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/70 active:scale-[.99]",
+    on ? "border-primary-400 bg-primary-600/35" : "border-action-200/15 bg-action-950/60 hover:border-action-200/35 hover:bg-action-950/90",
+  )
+
+// A few options told apart by what they do, each on a card with a line of the rules. One is chosen.
+function Cards({ label, from, picked, onPick }: { label: string; from: readonly (Named & { mark?: string; detail?: string })[]; picked?: string; onPick: (id: string) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="grid gap-2 sm:grid-cols-2">
+      {from.map((option) => {
+        const on = option.id === picked
+        return (
+          <Button variant="plain" type="button" key={option.id} role="radio" aria-checked={on} onClick={() => onPick(option.id)} className={card(on)}>
+            <span
+              aria-hidden="true"
+              className={cn(
+                "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border font-mono text-4xs",
+                on ? "border-primary-300 bg-primary-400 text-white" : "border-white/25 text-white/60",
+              )}
+            >
+              {on ? <Check className="size-3" /> : option.mark}
+            </span>
+            <span className="grid gap-0.5">
+              <span className="font-sans text-sm font-medium text-white">{option.name}</span>
+              {option.detail && <span className="font-sans text-xs leading-snug text-white/65">{option.detail}</span>}
+            </span>
+          </Button>
+        )
+      })}
+    </div>
+  )
+}
+
 function Sub({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
     <div className={cn("mt-3", className)}>
-      <div className="mb-1.5 font-mono text-4xs uppercase tracking-wide text-white/50">{label}</div>
+      <div className="mb-1.5 font-mono text-4xs uppercase tracking-label text-white/55">{label}</div>
       {children}
     </div>
   )
 }
 
 // What a feat asks beyond taking it: Magic Initiate's list, ability, cantrips and spell, or Skilled's skills.
-function FeatChoices({ feat, picks, kit, onChange }: { feat: FeatOffer; picks: FeatPicks; kit: HeroRulesKit; onChange: (picks: FeatPicks) => void }) {
+function FeatChoices({ feat, picks, kit, taken, onChange }: { feat: FeatOffer; picks: FeatPicks; kit: HeroRulesKit; taken?: ReadonlySet<string>; onChange: (picks: FeatPicks) => void }) {
   const spells = feat.spellPicks
   const list = spells ? (spells.spellLists.length === 1 ? spells.spellLists[0] : picks.spellList) : undefined
   return (
@@ -104,7 +234,14 @@ function FeatChoices({ feat, picks, kit, onChange }: { feat: FeatOffer; picks: F
             from={spells.spellLists.map((id) => ({ id, name: sentence(id) }))}
             picked={picks.spellList ? [picks.spellList] : []}
             most={1}
-            onPick={([id]) => onChange({ ...picks, spellList: id as FeatPicks["spellList"], cantrips: [], spell: undefined })}
+            onPick={([id]) =>
+              onChange({
+                ...picks,
+                spellList: id as FeatPicks["spellList"],
+                cantrips: [],
+                spell: undefined,
+              })
+            }
           />
         </Sub>
       )}
@@ -112,7 +249,10 @@ function FeatChoices({ feat, picks, kit, onChange }: { feat: FeatOffer; picks: F
         <Sub label="Spellcasting Ability">
           <Picks
             label="Spellcasting Ability"
-            from={spells.spellAbility.map((id) => ({ id, name: ABILITY_NAMES[id as AbilityId] }))}
+            from={spells.spellAbility.map((id) => ({
+              id,
+              name: ABILITY_NAMES[id as AbilityId],
+            }))}
             picked={picks.spellAbility ? [picks.spellAbility] : []}
             most={1}
             onPick={([id]) => onChange({ ...picks, spellAbility: id as AbilityId })}
@@ -123,17 +263,40 @@ function FeatChoices({ feat, picks, kit, onChange }: { feat: FeatOffer; picks: F
         {spells && list && (
           <>
             <Sub label={`Cantrips · ${picks.cantrips?.length ?? 0} of ${spells.cantrips}`}>
-              <Picks label="Cantrips" from={kit.listSpells(list, 0)} picked={picks.cantrips ?? []} most={spells.cantrips} onPick={(ids) => onChange({ ...picks, cantrips: ids })} />
+              <Picks
+                label="Cantrips"
+                from={kit.listSpells(list, 0)}
+                picked={picks.cantrips ?? []}
+                most={spells.cantrips}
+                note={kit.about.spell}
+                onPick={(ids) => onChange({ ...picks, cantrips: ids })}
+              />
             </Sub>
             <Sub label={`Level ${spells.spellLevel} Spell`}>
-              <Picks label="Spell" from={kit.listSpells(list, spells.spellLevel)} picked={picks.spell ? [picks.spell] : []} most={1} onPick={([id]) => onChange({ ...picks, spell: id })} />
+              <Picks
+                label="Spell"
+                from={kit.listSpells(list, spells.spellLevel)}
+                picked={picks.spell ? [picks.spell] : []}
+                most={1}
+                note={kit.about.spell}
+                onPick={([id]) => onChange({ ...picks, spell: id })}
+              />
             </Sub>
           </>
         )}
       </Presence>
       {feat.skillPicks && (
         <Sub label={`Skills · ${picks.skills?.length ?? 0} of ${feat.skillPicks.count}`}>
-          <Picks label="Skills" from={feat.skillPicks.from} picked={picks.skills ?? []} most={feat.skillPicks.count} onPick={(ids) => onChange({ ...picks, skills: ids as FeatPicks["skills"] })} />
+          <Picks
+            label="Skills"
+            from={feat.skillPicks.from}
+            picked={picks.skills ?? []}
+            most={feat.skillPicks.count}
+            taken={taken}
+            tag={(id) => kit.about.skill(id)?.ability}
+            note={(id) => kit.about.skill(id)?.text}
+            onPick={(ids) => onChange({ ...picks, skills: ids as FeatPicks["skills"] })}
+          />
         </Sub>
       )}
     </>
@@ -142,37 +305,51 @@ function FeatChoices({ feat, picks, kit, onChange }: { feat: FeatOffer; picks: F
 
 // A feature's picks of several from its list. An option whose prerequisite is not met shows it and cannot be picked.
 // One that works with a cantrip or gives a feat is picked once for each cantrip or feat taken under it.
-function FeaturePicks({ offer, picked, known, onPick }: { offer: PicksOffer; picked: readonly FeaturePick[]; known: readonly string[]; onPick: (picks: FeaturePick[]) => void }) {
+function FeaturePicks({ offer, picked, known, about, onPick }: { offer: PicksOffer; picked: readonly FeaturePick[]; known: readonly string[]; about: About; onPick: (picks: FeaturePick[]) => void }) {
+  const rows = offer.options.map((option) => {
+    const on = picked.some((pick) => pick.option === option.id)
+    return { option, on, blocked: on ? undefined : unmet(option, picked, 1, known) }
+  })
+  const open = rows.filter((row) => !row.blocked)
+  const locked = rows.filter((row) => row.blocked)
   return (
     <>
       <fieldset className="m-0 flex min-w-0 flex-wrap gap-2 border-0 p-0">
         <legend className="sr-only">{offer.feature.name}</legend>
-        {offer.options.map((option) => {
-          const on = picked.some((pick) => pick.option === option.id)
-          const blocked = on ? undefined : unmet(option, picked, 1, known)
+        {open.map(({ option, on }) => {
           const nested = !!(option.cantrips || option.feats)
           return (
-            <Option
-              key={option.id}
-              aria-pressed={on}
-              active={on}
-              disabled={!!blocked}
-              className={cn(blocked && "opacity-60")}
-              onClick={() => {
-                if (on) onPick(picked.filter((pick) => pick.option !== option.id))
-                else if (!nested) onPick(togglePick(offer, picked, option.id))
-                else {
-                  const first = option.cantrips ? option.cantrips.find((cantrip) => known.includes(cantrip.id)) : option.feats?.[0]
-                  if (first) onPick(togglePick(offer, picked, option.id, first.id))
-                }
-              }}
-            >
-              {option.name}
-              {blocked && <span className="ml-1 text-white/60">· {blocked}</span>}
-            </Option>
+            <Tip key={option.id} label={about.option(offer.feature.id, option.id)}>
+              <Option
+                aria-pressed={on}
+                active={on}
+                onClick={() => {
+                  if (on) onPick(picked.filter((pick) => pick.option !== option.id))
+                  else if (!nested) onPick(togglePick(offer, picked, option.id))
+                  else {
+                    const first = option.cantrips ? option.cantrips.find((cantrip) => known.includes(cantrip.id)) : option.feats?.[0]
+                    if (first) onPick(togglePick(offer, picked, option.id, first.id))
+                  }
+                }}
+              >
+                {option.name}
+              </Option>
+            </Tip>
           )
         })}
       </fieldset>
+      {/* What the hero cannot take yet, set apart and quiet, each with what it waits on. */}
+      {locked.length > 0 && (
+        <Sub label="Locked">
+          <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 font-sans text-xs text-white/45">
+            {locked.map(({ option, blocked }) => (
+              <li key={option.id}>
+                <span className="text-white/65">{option.name}</span> · {blocked}
+              </li>
+            ))}
+          </ul>
+        </Sub>
+      )}
       {offer.options
         .filter((option) => (option.cantrips || option.feats) && picked.some((pick) => pick.option === option.id))
         .map((option) => {
@@ -210,6 +387,7 @@ function FeaturePicks({ offer, picked, known, onPick }: { offer: PicksOffer; pic
                 from={from}
                 picked={mine}
                 most={row.most}
+                note={about.spell}
                 onPick={(ids) => onPick(withBookSpells(picked, option.id, [...chosen.filter((id) => !from.some((spell) => spell.id === id)), ...ids.slice(0, row.most)]))}
               />
             </Sub>
@@ -236,55 +414,85 @@ function Gear({
 }) {
   const chosen = offers.find((offer) => offer.option === option)
   return (
-    <Sub label={label}>
-      <div role="radiogroup" aria-label={label} className="grid gap-2">
-        {offers.map((offer) => (
-          <Option
-            key={offer.option}
-            role="radio"
-            aria-checked={offer.option === option}
-            active={offer.option === option}
-            className="justify-start text-left"
-            onClick={() => onChange(offer.option, {})}
-          >
-            {[...offer.gear, ...(offer.picks ?? []).map((pick) => pick.name)].join(", ")}
-          </Option>
-        ))}
-      </div>
+    <Ask title={label} note={offers.length > 1 ? "Choose one pack." : undefined}>
+      {offers.length === 1 ? (
+        <p className="m-0 rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 font-sans text-sm text-white/85">
+          {[...offers[0].gear, ...(offers[0].picks ?? []).map((pick) => pick.name)].join(", ")}
+        </p>
+      ) : (
+        <Cards
+          label={label}
+          from={offers.map((offer) => ({
+            id: offer.option,
+            name: [...offer.gear, ...(offer.picks ?? []).map((pick) => pick.name)].join(", "),
+            mark: offer.option.toUpperCase(),
+          }))}
+          picked={option}
+          onPick={(id) => onChange(id, {})}
+        />
+      )}
       {chosen?.picks?.map((pick) => (
         <Sub key={pick.id} label={pick.name} className="enter-rise">
           <Picks label={pick.name} from={pick.from} picked={picks[pick.id] ? [picks[pick.id]] : []} most={1} onPick={([id]) => onChange(option, { ...picks, [pick.id]: id })} />
         </Sub>
       ))}
-    </Sub>
+    </Ask>
   )
 }
 
 /** The rules choices for one class, species and background. `choices` starts as the kit's `auto(pick)`. */
 export function HeroRules({ kit, pick, choices, onChange }: { kit: HeroRulesKit; pick: CreationPick; choices: CreationChoices; onChange: (choices: CreationChoices) => void }) {
   const options: CreationOptions = useMemo(() => kit.options(pick), [kit, pick])
+  const about = kit.about
+  const primary = useMemo(() => about.primary(pick.class), [about, pick.class])
   const set = (changed: Partial<CreationChoices>) => onChange({ ...choices, ...changed })
   const scores = options.abilityScores
+  const ladder = [...scores.standardArray].sort((a, b) => a - b)
 
   // A score taken from another ability changes places with it, so the array stays placed once each.
-  const place = (ability: AbilityId, value: number) => {
+  const place = (ability: AbilityId, value: number | undefined) => {
+    if (value === undefined) return
     const other = ABILITIES.find((each) => choices.abilityScores[each] === value)
-    set({ abilityScores: { ...choices.abilityScores, ...(other ? { [other]: choices.abilityScores[ability] } : {}), [ability]: value } })
+    set({
+      abilityScores: {
+        ...choices.abilityScores,
+        ...(other ? { [other]: choices.abilityScores[ability] } : {}),
+        [ability]: value,
+      },
+    })
   }
-  // The background's increase, a point at a time: none, one, two, and round again.
-  const raise = (ability: AbilityId) => {
-    const { [ability]: now = 0, ...others } = choices.abilityIncrease
-    set({ abilityIncrease: now >= 2 ? others : { ...others, [ability]: now + 1 } })
+  // The next score up or down the array from the one an ability holds.
+  const beside = (ability: AbilityId, by: 1 | -1) => ladder[ladder.indexOf(choices.abilityScores[ability]) + by]
+  // The background's increase: the most its rule gives in all, and the most to one ability.
+  const increaseInAll = Math.max(...scores.increase.choices.map((choice) => choice.reduce((sum, amount) => sum + amount, 0)))
+  const increased = Object.values(choices.abilityIncrease).reduce((sum: number, amount) => sum + (amount ?? 0), 0)
+  // Setting one ability's increase keeps the others inside the rule: a second +2 drops to +1, and what no longer fits is dropped.
+  const raise = (ability: AbilityId, amount: number) => {
+    const now = choices.abilityIncrease
+    const next: Partial<Record<AbilityId, number>> = now[ability] === amount ? {} : { [ability]: amount }
+    let left = increaseInAll - (next[ability] ?? 0)
+    for (const other of scores.increase.from) {
+      const had = now[other] ?? 0
+      if (other === ability || !had || left <= 0) continue
+      const keep = Math.min(had, left, amount === 2 && next[ability] ? 1 : 2)
+      next[other] = keep
+      left -= keep
+    }
+    set({ abilityIncrease: next as CreationChoices["abilityIncrease"] })
   }
 
-  // The skills the hero has so far, for Expertise to choose among.
-  const proficient = new Set<string>([
+  // Every skill the hero has so far. Expertise chooses among them, and a skill had from one choice is not offered by another.
+  const held = [
     ...options.skills.background.map((skill) => skill.id),
     ...choices.classSkills,
     ...(choices.speciesSkills ?? []),
     ...(choices.speciesFeatPicks?.skills ?? []),
     ...(choices.backgroundFeatPicks?.skills ?? []),
-  ])
+  ]
+  const proficient = new Set<string>(held)
+  const heldBeside = (mine: readonly string[]) => new Set<string>(held.filter((id) => !mine.includes(id)))
+  const skillTag = (id: string) => about.skill(id)?.ability
+  const skillNote = (id: string) => about.skill(id)?.text
   // Species skills are sent in trait order: each trait's own slice of the list.
   const speciesSkillsOf = (index: number) => {
     const start = (options.speciesSkills ?? []).slice(0, index).reduce((sum, entry) => sum + entry.count, 0)
@@ -305,206 +513,370 @@ export function HeroRules({ kit, pick, choices, onChange }: { kit: HeroRulesKit;
   // A Wizard prepares from the spellbook.
   const preparable = options.spellbook ? (options.spells?.from ?? []).filter((spell) => choices.spellbook?.includes(spell.id)) : (options.spells?.from ?? [])
   const speciesFeat = options.speciesFeat?.feats.find((feat) => feat.id === choices.speciesFeat)
+  const backgroundFeatAsks = Boolean(options.backgroundFeat.spellPicks || options.backgroundFeat.skillPicks)
   const languages = [...options.languages.standardFrom, ...(options.languages.rareFrom ?? [])]
-  // Each section's place down the page, counted as they are drawn.
+  const speciesTrait = `${options.species.name} Trait`
+  const classFeature = `${options.class.name} Feature`
+  const named = (list: readonly Named[]) => list.map((each) => each.name).join(" and ")
+  // Each group's place down the page, counted as they are drawn.
   let nth = 0
 
   return (
     // Another class, species or background brings a new set of choices in the place of the old.
     <Swap id={`${pick.class}:${pick.species}:${pick.background}`} asChild>
-      <div className="grid gap-5">
-        <Section index={nth++} title="Ability Scores">
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+      <div className="grid gap-4">
+        <Group index={nth++} title="Ability Scores" note="Each score is placed once. Raising one trades places with the ability that held it.">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-6">
             {ABILITIES.map((ability) => {
+              const name = ABILITY_NAMES[ability]
               const added = choices.abilityIncrease[ability] ?? 0
-              const raises = scores.increase.from.includes(ability)
+              const total = choices.abilityScores[ability] + added
+              const key = primary.includes(ability)
+              const lower = beside(ability, -1)
+              const higher = beside(ability, 1)
               return (
-                <div key={ability} className="grid gap-1 text-center">
-                  <span className="font-mono text-4xs uppercase tracking-wide text-white/60">{ABILITY_NAMES[ability].slice(0, 3)}</span>
-                  <select
-                    aria-label={ABILITY_NAMES[ability]}
-                    className={cn(fieldClass, "px-1 text-center")}
-                    value={choices.abilityScores[ability]}
-                    onChange={(event) => place(ability, Number(event.target.value))}
-                  >
-                    {scores.standardArray.map((value) => (
-                      <option key={value} value={value}>
-                        {value}
-                      </option>
-                    ))}
-                  </select>
-                  {raises ? (
-                    <Option active={added > 0} aria-label={`${ABILITY_NAMES[ability]} Increase, ${added}`} className="px-1 tabular-nums" onClick={() => raise(ability)}>
-                      +{added}
-                    </Option>
-                  ) : (
-                    <span className="py-1.5 text-sm text-white/55">+0</span>
+                <div
+                  key={ability}
+                  className={cn("grid content-start justify-items-center gap-1.5 rounded-lg border px-1.5 py-3", key ? "border-accent-300/40 bg-accent-300/[0.07]" : "border-white/10 bg-black/30")}
+                >
+                  <span className="flex items-center gap-1 font-mono text-4xs uppercase tracking-label text-white/75">
+                    {key && <Star aria-hidden="true" className="size-3 fill-accent-300 text-accent-300" />}
+                    {name}
+                    {key && <span className="sr-only">, a key ability</span>}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      type="button"
+                      className="size-6 rounded-full border"
+                      aria-label={`Lower ${name}`}
+                      disabled={lower === undefined}
+                      onClick={() => place(ability, lower)}
+                    >
+                      <Minus aria-hidden="true" className="size-3.5" />
+                    </Button>
+                    <span className="min-w-10 text-center font-display text-3xl leading-none font-bold text-accent-300 tabular-nums">
+                      <span className="sr-only">{name} </span>
+                      {total}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      type="button"
+                      className="size-6 rounded-full border"
+                      aria-label={`Raise ${name}`}
+                      disabled={higher === undefined}
+                      onClick={() => place(ability, higher)}
+                    >
+                      <Plus aria-hidden="true" className="size-3.5" />
+                    </Button>
+                  </div>
+                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-sans text-xs font-medium tabular-nums text-white/90">
+                    <span className="sr-only">Modifier </span>
+                    {signed(modifierOf(total))}
+                  </span>
+                  {scores.increase.from.includes(ability) && (
+                    <fieldset className="m-0 mt-1 flex min-w-0 gap-1 border-0 p-0">
+                      <legend className="sr-only">{name} Bonus</legend>
+                      {[1, 2].map((amount) => (
+                        <Option key={amount} size="xs" active={added === amount} aria-pressed={added === amount} className="px-2 tabular-nums" onClick={() => raise(ability, amount)}>
+                          +{amount}
+                        </Option>
+                      ))}
+                    </fieldset>
                   )}
-                  <span className="font-display text-lg text-accent-300 tabular-nums">{choices.abilityScores[ability] + added}</span>
                 </div>
               )
             })}
           </div>
-          <p className="mt-2 text-sm text-white/60">
-            {options.background.name} raises {scores.increase.from.map((ability) => ABILITY_NAMES[ability]).join(", ")}: one by 2 and one by 1, or all three by 1.
-          </p>
-        </Section>
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+            <div className="grid max-w-[62ch] gap-1 font-sans text-xs leading-snug text-white/60">
+              <p>
+                <span className="font-medium text-white/85">{options.background.name} Bonus.</span> Add +2 to one of {scores.increase.from.map((ability) => ABILITY_NAMES[ability]).join(", ")} and +1
+                to another, or +1 to all three.
+              </p>
+              <p>
+                The small number is the modifier, added to every roll with that ability.
+                {primary.length > 0 && (
+                  <>
+                    {" "}
+                    <Star aria-hidden="true" className="inline size-3 -translate-y-px fill-accent-300 text-accent-300" /> marks what a {options.class.name} leans on most.
+                  </>
+                )}
+              </p>
+            </div>
+            <Tally have={increased} of={increaseInAll} />
+          </div>
+        </Group>
 
-        {options.size && (
-          <Section index={nth++} title="Size">
+        <Group index={nth++} title="Skills" note="A trained skill adds your Proficiency Bonus to its checks.">
+          <Ask
+            title={`${options.class.name} Skills`}
+            note={`Choose ${spelled(options.skills.count)}. ${named(options.skills.background)} come with the ${options.background.name} background.`}
+            have={choices.classSkills.length}
+            of={options.skills.count}
+          >
             <Picks
-              label="Size"
-              from={options.size.map((size) => ({ id: size, name: size }))}
-              picked={choices.size ? [choices.size] : []}
-              most={1}
-              onPick={([id]) => set({ size: id as CreationChoices["size"] })}
+              label="Skills"
+              fixed={options.skills.background}
+              from={options.skills.from}
+              picked={choices.classSkills}
+              most={options.skills.count}
+              taken={heldBeside(choices.classSkills)}
+              tag={skillTag}
+              note={skillNote}
+              onPick={(ids) => set({ classSkills: ids as CreationChoices["classSkills"] })}
             />
-          </Section>
+          </Ask>
+          {options.speciesSkills?.map((entry, index) => (
+            <Ask key={entry.trait.id} title={entry.trait.name} from={speciesTrait} note={about.trait(pick.species, entry.trait.name)} have={speciesSkillsOf(index).length} of={entry.count}>
+              <Picks
+                label={entry.trait.name}
+                from={entry.from}
+                picked={speciesSkillsOf(index)}
+                most={entry.count}
+                taken={heldBeside(speciesSkillsOf(index))}
+                tag={skillTag}
+                note={skillNote}
+                onPick={(ids) => setSpeciesSkills(index, ids)}
+              />
+            </Ask>
+          ))}
+          {options.expertise?.map((entry) => (
+            <Ask key={entry.feature.id} title="Expertise" from={classFeature} note="Double your Proficiency Bonus in skills you are trained in." have={choices.expertise?.length ?? 0} of={entry.count}>
+              <Picks
+                label="Expertise"
+                from={entry.from.filter((skill) => proficient.has(skill.id))}
+                picked={choices.expertise ?? []}
+                most={entry.count}
+                tag={skillTag}
+                note={skillNote}
+                onPick={(ids) => set({ expertise: ids as CreationChoices["expertise"] })}
+              />
+            </Ask>
+          ))}
+        </Group>
+
+        {(options.size || options.speciesChoices || options.speciesSpellAbility || options.speciesFeat || backgroundFeatAsks) && (
+          <Group index={nth++} title={`${options.species.name} & ${options.background.name}`} note="What your species and background give you.">
+            {options.size && (
+              <Ask title="Size" from={speciesTrait}>
+                <Picks
+                  label="Size"
+                  from={options.size.map((size) => ({ id: size, name: size }))}
+                  picked={choices.size ? [choices.size] : []}
+                  most={1}
+                  onPick={([id]) => set({ size: id as CreationChoices["size"] })}
+                />
+              </Ask>
+            )}
+            {options.speciesChoices?.map((entry) => (
+              <Ask key={entry.choice} title={entry.trait.name} from={speciesTrait} note={about.trait(pick.species, entry.trait.name)}>
+                <Picks
+                  label={entry.trait.name}
+                  from={entry.options.map((option) => ({
+                    id: option.id,
+                    name: option.cantrips?.length ? `${option.name} · ${option.cantrips.map((spell) => spell.name).join(", ")}` : option.name,
+                  }))}
+                  picked={choices.speciesChoices?.[entry.choice] ? [choices.speciesChoices[entry.choice]] : []}
+                  most={1}
+                  onPick={([id]) =>
+                    set({
+                      speciesChoices: {
+                        ...choices.speciesChoices,
+                        [entry.choice]: id,
+                      },
+                    })
+                  }
+                />
+              </Ask>
+            ))}
+            {options.speciesSpellAbility && (
+              <Ask title="Spellcasting Ability" from={speciesTrait} note={`The ability your ${options.species.name} spells are cast with.`}>
+                <Picks
+                  label="Species Spellcasting Ability"
+                  from={options.speciesSpellAbility.from.map((id) => ({
+                    id,
+                    name: ABILITY_NAMES[id],
+                  }))}
+                  picked={choices.speciesSpellAbility ? [choices.speciesSpellAbility] : []}
+                  most={1}
+                  onPick={([id]) => set({ speciesSpellAbility: id as AbilityId })}
+                />
+              </Ask>
+            )}
+            {options.speciesFeat && (
+              <Ask title={options.speciesFeat.trait.name} from={speciesTrait} note="Choose one feat.">
+                <Cards
+                  label="Feat"
+                  from={options.speciesFeat.feats.map((feat) => ({
+                    id: feat.id,
+                    name: feat.name,
+                    detail: about.feat(feat.id),
+                  }))}
+                  picked={choices.speciesFeat}
+                  onPick={(id) => set({ speciesFeat: id, speciesFeatPicks: undefined })}
+                />
+                <Presence show={Boolean(speciesFeat)} initial={false}>
+                  {speciesFeat && (
+                    <FeatChoices
+                      feat={speciesFeat}
+                      picks={choices.speciesFeatPicks ?? {}}
+                      kit={kit}
+                      taken={heldBeside(choices.speciesFeatPicks?.skills ?? [])}
+                      onChange={(picks) => set({ speciesFeatPicks: picks })}
+                    />
+                  )}
+                </Presence>
+              </Ask>
+            )}
+            {backgroundFeatAsks && (
+              <Ask title={options.backgroundFeat.name} from={`${options.background.name} Feat`} note={about.feat(options.backgroundFeat.id)}>
+                <FeatChoices
+                  feat={options.backgroundFeat}
+                  picks={choices.backgroundFeatPicks ?? {}}
+                  kit={kit}
+                  taken={heldBeside(choices.backgroundFeatPicks?.skills ?? [])}
+                  onChange={(picks) => set({ backgroundFeatPicks: picks })}
+                />
+              </Ask>
+            )}
+          </Group>
         )}
 
-        {options.speciesChoices?.map((entry) => (
-          <Section key={entry.choice} index={nth++} title={entry.trait.name}>
-            <Picks
-              label={entry.trait.name}
-              from={entry.options.map((option) => ({ id: option.id, name: option.cantrips?.length ? `${option.name} · ${option.cantrips.map((spell) => spell.name).join(", ")}` : option.name }))}
-              picked={choices.speciesChoices?.[entry.choice] ? [choices.speciesChoices[entry.choice]] : []}
-              most={1}
-              onPick={([id]) => set({ speciesChoices: { ...choices.speciesChoices, [entry.choice]: id } })}
-            />
-          </Section>
-        ))}
-        {options.speciesSpellAbility && (
-          <Section index={nth++} title={`${options.species.name} Spellcasting Ability`}>
-            <Picks
-              label="Species Spellcasting Ability"
-              from={options.speciesSpellAbility.from.map((id) => ({ id, name: ABILITY_NAMES[id] }))}
-              picked={choices.speciesSpellAbility ? [choices.speciesSpellAbility] : []}
-              most={1}
-              onPick={([id]) => set({ speciesSpellAbility: id as AbilityId })}
-            />
-          </Section>
+        {(options.featureChoices || options.featurePicks || options.weaponMasteries) && (
+          <Group index={nth++} title={`${options.class.name} Features`} note={`What a level 1 ${options.class.name} chooses.`}>
+            {options.featureChoices?.map((entry) => {
+              const picked = choices.featureChoices?.[entry.feature.id]
+              const onPick = (id: string) =>
+                set({
+                  featureChoices: {
+                    ...choices.featureChoices,
+                    [entry.feature.id]: id,
+                  },
+                })
+              return (
+                <Ask key={entry.feature.id} title={entry.feature.name} note={about.feature(entry.feature.id)}>
+                  {entry.options.length <= 6 ? (
+                    <Cards
+                      label={entry.feature.name}
+                      from={entry.options.map((option) => ({
+                        ...option,
+                        detail: about.option(entry.feature.id, option.id),
+                      }))}
+                      picked={picked}
+                      onPick={onPick}
+                    />
+                  ) : (
+                    <Picks label={entry.feature.name} from={entry.options} picked={picked ? [picked] : []} most={1} note={(id) => about.option(entry.feature.id, id)} onPick={([id]) => onPick(id)} />
+                  )}
+                </Ask>
+              )
+            })}
+            {options.featurePicks?.map((offer) => {
+              const picked = choices.featurePicks?.[offer.feature.id] ?? []
+              return (
+                <Ask key={offer.feature.id} title={offer.feature.name} note={about.feature(offer.feature.id)} have={picked.length} of={offer.count}>
+                  <FeaturePicks
+                    offer={offer}
+                    picked={picked}
+                    known={choices.cantrips ?? []}
+                    about={about}
+                    onPick={(ids) =>
+                      set({
+                        featurePicks: {
+                          ...choices.featurePicks,
+                          [offer.feature.id]: ids,
+                        },
+                      })
+                    }
+                  />
+                </Ask>
+              )
+            })}
+            {options.weaponMasteries && (
+              <Ask title="Weapon Mastery" note="A weapon you master gains its mastery property in your hands." have={choices.weaponMasteries?.length ?? 0} of={options.weaponMasteries.count}>
+                <Picks
+                  label="Weapon Mastery"
+                  from={options.weaponMasteries.from}
+                  picked={choices.weaponMasteries ?? []}
+                  most={options.weaponMasteries.count}
+                  note={about.weapon}
+                  onPick={(ids) => set({ weaponMasteries: ids })}
+                />
+              </Ask>
+            )}
+          </Group>
         )}
 
-        <Section index={nth++} title="Skills" count={`${choices.classSkills.length} of ${options.skills.count}`}>
-          <Picks
-            label="Skills"
-            fixed={options.skills.background}
-            from={options.skills.from}
-            picked={choices.classSkills}
-            most={options.skills.count}
-            onPick={(ids) => set({ classSkills: ids as CreationChoices["classSkills"] })}
-          />
-        </Section>
-        {options.speciesSkills?.map((entry, index) => (
-          <Section key={entry.trait.id} index={nth++} title={`${entry.trait.name} Skill`} count={entry.count > 1 ? `${speciesSkillsOf(index).length} of ${entry.count}` : undefined}>
-            <Picks label={entry.trait.name} from={entry.from} picked={speciesSkillsOf(index)} most={entry.count} onPick={(ids) => setSpeciesSkills(index, ids)} />
-          </Section>
-        ))}
-
-        {options.speciesFeat && (
-          <Section index={nth++} title={`${options.speciesFeat.trait.name} Feat`}>
-            <Picks
-              label="Feat"
-              from={options.speciesFeat.feats}
-              picked={choices.speciesFeat ? [choices.speciesFeat] : []}
-              most={1}
-              onPick={([id]) => set({ speciesFeat: id, speciesFeatPicks: undefined })}
-            />
-            <Presence show={Boolean(speciesFeat)} initial={false}>
-              {speciesFeat && <FeatChoices feat={speciesFeat} picks={choices.speciesFeatPicks ?? {}} kit={kit} onChange={(picks) => set({ speciesFeatPicks: picks })} />}
+        {(cantripCount > 0 || options.spellbook || options.spells) && (
+          <Group index={nth++} title="Spells" note="Cantrips are cast at will. Prepared spells spend spell slots.">
+            <Presence show={cantripCount > 0} asChild>
+              <Ask title="Cantrips" have={choices.cantrips?.length ?? 0} of={cantripCount}>
+                <Picks label="Cantrips" from={cantripFrom} picked={choices.cantrips ?? []} most={cantripCount} note={about.spell} onPick={(ids) => set({ cantrips: ids })} />
+              </Ask>
             </Presence>
-          </Section>
-        )}
-        {(options.backgroundFeat.spellPicks || options.backgroundFeat.skillPicks) && (
-          <Section index={nth++} title={`${options.background.name} Feat · ${options.backgroundFeat.name}`}>
-            <FeatChoices feat={options.backgroundFeat} picks={choices.backgroundFeatPicks ?? {}} kit={kit} onChange={(picks) => set({ backgroundFeatPicks: picks })} />
-          </Section>
-        )}
-
-        {options.featureChoices?.map((entry) => (
-          <Section key={entry.feature.id} index={nth++} title={entry.feature.name}>
-            <Picks
-              label={entry.feature.name}
-              from={entry.options}
-              picked={choices.featureChoices?.[entry.feature.id] ? [choices.featureChoices[entry.feature.id]] : []}
-              most={1}
-              onPick={([id]) => set({ featureChoices: { ...choices.featureChoices, [entry.feature.id]: id } })}
-            />
-          </Section>
-        ))}
-        {options.featurePicks?.map((offer) => {
-          const picked = choices.featurePicks?.[offer.feature.id] ?? []
-          return (
-            <Section key={offer.feature.id} index={nth++} title={offer.feature.name} count={`${picked.length} of ${offer.count}`}>
-              <FeaturePicks offer={offer} picked={picked} known={choices.cantrips ?? []} onPick={(ids) => set({ featurePicks: { ...choices.featurePicks, [offer.feature.id]: ids } })} />
-            </Section>
-          )
-        })}
-        {options.expertise?.map((entry) => (
-          <Section key={entry.feature.id} index={nth++} title="Expertise" count={`${choices.expertise?.length ?? 0} of ${entry.count}`}>
-            <Picks
-              label="Expertise"
-              from={entry.from.filter((skill) => proficient.has(skill.id))}
-              picked={choices.expertise ?? []}
-              most={entry.count}
-              onPick={(ids) => set({ expertise: ids as CreationChoices["expertise"] })}
-            />
-          </Section>
-        ))}
-        {options.weaponMasteries && (
-          <Section index={nth++} title="Weapon Mastery" count={`${choices.weaponMasteries?.length ?? 0} of ${options.weaponMasteries.count}`}>
-            <Picks
-              label="Weapon Mastery"
-              from={options.weaponMasteries.from}
-              picked={choices.weaponMasteries ?? []}
-              most={options.weaponMasteries.count}
-              onPick={(ids) => set({ weaponMasteries: ids })}
-            />
-          </Section>
+            {options.spellbook && (
+              <Ask title="Spellbook" note="The spells written in your book. You prepare from these." have={choices.spellbook?.length ?? 0} of={options.spellbook.count}>
+                <Picks
+                  label="Spellbook"
+                  from={options.spellbook.from}
+                  picked={choices.spellbook ?? []}
+                  most={options.spellbook.count}
+                  note={about.spell}
+                  onPick={(ids) =>
+                    set({
+                      spellbook: ids,
+                      spells: (choices.spells ?? []).filter((id) => ids.includes(id)),
+                    })
+                  }
+                />
+              </Ask>
+            )}
+            {options.spells && (
+              <Ask title="Prepared Spells" note="Ready to cast today. You can change them after a Long Rest." have={choices.spells?.length ?? 0} of={options.spells.count}>
+                <Picks label="Prepared Spells" from={preparable} picked={choices.spells ?? []} most={options.spells.count} note={about.spell} onPick={(ids) => set({ spells: ids })} />
+              </Ask>
+            )}
+          </Group>
         )}
 
-        <Presence show={cantripCount > 0} asChild>
-          <Section title="Cantrips" count={`${choices.cantrips?.length ?? 0} of ${cantripCount}`}>
-            <Picks label="Cantrips" from={cantripFrom} picked={choices.cantrips ?? []} most={cantripCount} onPick={(ids) => set({ cantrips: ids })} />
-          </Section>
-        </Presence>
-        {options.spellbook && (
-          <Section index={nth++} title="Spellbook" count={`${choices.spellbook?.length ?? 0} of ${options.spellbook.count}`}>
-            <Picks
-              label="Spellbook"
-              from={options.spellbook.from}
-              picked={choices.spellbook ?? []}
-              most={options.spellbook.count}
-              onPick={(ids) => set({ spellbook: ids, spells: (choices.spells ?? []).filter((id) => ids.includes(id)) })}
-            />
-          </Section>
-        )}
-        {options.spells && (
-          <Section index={nth++} title="Prepared Spells" count={`${choices.spells?.length ?? 0} of ${options.spells.count}`}>
-            <Picks label="Prepared Spells" from={preparable} picked={choices.spells ?? []} most={options.spells.count} onPick={(ids) => set({ spells: ids })} />
-          </Section>
-        )}
-
-        <Section index={nth++} title="Starting Gear">
+        <Group index={nth++} title="Gear & Languages" note="What you carry and speak as the adventure begins.">
           <Gear
-            label={options.class.name}
+            label={`${options.class.name} Gear`}
             offers={options.equipment.class}
             option={choices.equipment.class}
             picks={choices.equipment.classPicks ?? {}}
-            onChange={(option, picks) => set({ equipment: { ...choices.equipment, class: option, classPicks: picks } })}
+            onChange={(option, picks) =>
+              set({
+                equipment: {
+                  ...choices.equipment,
+                  class: option,
+                  classPicks: picks,
+                },
+              })
+            }
           />
           <Gear
-            label={options.background.name}
+            label={`${options.background.name} Gear`}
             offers={options.equipment.background}
             option={choices.equipment.background}
             picks={choices.equipment.backgroundPicks ?? {}}
-            onChange={(option, picks) => set({ equipment: { ...choices.equipment, background: option, backgroundPicks: picks } })}
+            onChange={(option, picks) =>
+              set({
+                equipment: {
+                  ...choices.equipment,
+                  background: option,
+                  backgroundPicks: picks,
+                },
+              })
+            }
           />
-        </Section>
-
-        <Section index={nth++} title="Languages" count={`${choices.languages.length} of ${options.languages.count}`}>
-          <Picks label="Languages" fixed={options.languages.known} from={languages} picked={choices.languages} most={options.languages.count} onPick={(ids) => set({ languages: ids })} />
-        </Section>
+          <Ask title="Languages" note={`You speak ${named(options.languages.known)}. Choose ${spelled(options.languages.count)} more.`} have={choices.languages.length} of={options.languages.count}>
+            <Picks label="Languages" fixed={options.languages.known} from={languages} picked={choices.languages} most={options.languages.count} onPick={(ids) => set({ languages: ids })} />
+          </Ask>
+        </Group>
       </div>
     </Swap>
   )

@@ -5,9 +5,12 @@
 
 import type { CreationChoices, CreationOptions, CreationPick } from "@d20/gm-core/sheet/create"
 import type { Named } from "@d20/gm-core/sheet/level-up"
+import type { AbilityScores } from "@d20/gm-core/sheet/sheet"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import type { SheetView } from "@d20/gm-core/sheet/view"
 import { useEffect, useState } from "react"
+
+type AbilityId = keyof AbilityScores
 
 export type HeroRulesKit = {
   /** The classes, species and backgrounds a hero can be made from. */
@@ -20,6 +23,18 @@ export type HeroRulesKit = {
   build: (pick: CreationPick, choices: CreationChoices) => { sheet: Sheet; gear: string[]; view: SheetView } | { problems: string[] }
   /** A class's spells of one level, for a feat that takes spells from a list. */
   listSpells: (classId: string, level: number) => Named[]
+  /** A line of the rules on a choice, to show beside it. Each answers undefined for what it does not know. */
+  about: {
+    skill: (id: string) => { ability: AbilityId; text: string } | undefined
+    feat: (id: string) => string | undefined
+    spell: (id: string) => string | undefined
+    weapon: (id: string) => string | undefined
+    feature: (id: string) => string | undefined
+    option: (featureId: string, optionId: string) => string | undefined
+    trait: (speciesId: string, traitName: string) => string | undefined
+    /** The abilities a class leans on most. */
+    primary: (classId: string) => AbilityId[]
+  }
 }
 
 /** The rules kit. Null while it loads. */
@@ -27,8 +42,8 @@ export function useHeroRules(): HeroRulesKit | null {
   const [kit, setKit] = useState<HeroRulesKit | null>(null)
   useEffect(() => {
     let live = true
-    Promise.all([import("@d20/gm-core/sheet/create"), import("@d20/gm-core/sheet/level-up"), import("@d20/gm-core/sheet/view")])
-      .then(([create, levels, view]) => {
+    Promise.all([import("@d20/gm-core/sheet/create"), import("@d20/gm-core/sheet/level-up"), import("@d20/gm-core/sheet/view"), import("@d20/gm-core/sheet/about")])
+      .then(([create, levels, view, about]) => {
         if (!live) return
         setKit({
           menu: create.creationMenu(),
@@ -39,6 +54,16 @@ export function useHeroRules(): HeroRulesKit | null {
             return "problems" in made ? made : { ...made, view: view.sheetView(made.sheet) }
           },
           listSpells: (classId, level) => levels.listSpells(classId, level, level).map(levels.spellNamed),
+          about: {
+            skill: about.aboutSkill,
+            feat: about.aboutFeat,
+            spell: about.aboutSpell,
+            weapon: about.aboutWeapon,
+            feature: about.aboutFeature,
+            option: about.aboutOption,
+            trait: about.aboutTrait,
+            primary: about.primaryAbilities,
+          },
         })
       })
       .catch(() => {

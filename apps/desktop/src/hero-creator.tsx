@@ -6,6 +6,7 @@ import { ArrowLeft, Check, Dices } from "lucide-react"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { useSheetView } from "@d20/ui/adventure/use-sheet-view"
 import { HeroRules } from "@d20/ui/heroes/hero-rules"
+import { HeroVitals } from "@d20/ui/heroes/hero-vitals"
 import { useHeroRules } from "@d20/ui/heroes/use-hero-rules"
 import { Button, Option } from "@d20/ui/button"
 import { Dialog, DialogContent } from "@d20/ui/dialog"
@@ -66,13 +67,13 @@ function backgroundForClass(classId: CreationPick["class"], backgrounds: readonl
 
 const STEPS = ["pick", "rules", "review"] as const
 const RANDOM_GENDERS = ["Male", "Female"] as const
-const STEP_LABELS: Record<(typeof STEPS)[number], string> = { pick: "Identity", rules: "Rules", review: "Review" }
+const STEP_LABELS: Record<(typeof STEPS)[number], string> = { pick: "Identity", rules: "Abilities", review: "Review" }
 const dialogFooter = "sticky -bottom-7 z-10 -mx-7 -mb-7 flex flex-wrap items-center justify-end gap-3 border-t border-primary-700 bg-primary-900 px-7 py-4"
 const inlineWell = "rounded-xl border border-white/10 bg-black/40 p-4 shadow-[inset_0_2px_8px_rgba(0,0,0,0.45)] sm:p-5"
 
 // Making a hero in three steps. The player picks a species and a class and describes who the hero is (with optional
 // adventure hooks folded into their background, or Auto Generate via the GM Host's AI). The rules then ask their
-// choices, filled in to begin with. Last, one GM call writes the hero's story to fit those rules, and the player
+// choices, filled in to begin with, on the step the player sees as Abilities. Last, one GM call writes the hero's story to fit those rules, and the player
 // reviews it and picks a figure before saving. Editing a roster hero opens on the review.
 export function HeroCreator(props: {
   options: Options
@@ -229,7 +230,7 @@ export function HeroCreator(props: {
         ...(arrival ? Object.entries(arrival).map(([key, value]) => !String(value).trim() && (arrivalLabels[key] ?? key)) : []),
       ].filter((label): label is string => Boolean(label))
     : []
-  const title = step === "pick" ? "New Hero" : step === "rules" ? "Rules" : "Review Hero"
+  const title = step === "pick" ? "New Hero" : step === "rules" ? "Abilities" : "Review Hero"
   const stepIndex = STEPS.indexOf(step)
   const saveLabel = props.saveLabel ?? "Save Hero"
 
@@ -371,15 +372,15 @@ export function HeroCreator(props: {
                   {generating
                     ? "Asking the GM Host to dream up your hero…"
                     : !idea.name.trim()
-                      ? "Enter a hero name — or use Auto Generate above — to continue."
-                      : "Next: customize ability scores, skills, and gear."}
+                      ? "Enter a name, or use Auto Generate, to continue."
+                      : "Next: ability scores, skills, spells and gear."}
                 </span>
                 <div className="flex items-center gap-3">
                   <Button variant="outline" disabled={generating} onClick={props.onClose}>
                     Cancel
                   </Button>
                   <Button variant="primary" size="lg" className="px-6" disabled={!kit || !pick || generating || !idea.name.trim()} onClick={toRules}>
-                    Choose Rules
+                    Choose Abilities
                   </Button>
                 </div>
               </div>
@@ -389,11 +390,7 @@ export function HeroCreator(props: {
           {step === "rules" && kit && pick && choices && (
             <>
               <div className="flex flex-col gap-5 p-5 sm:p-7">
-                <div className="rounded-xl border border-white/10 bg-black/45 px-4 py-3 font-sans text-sm text-white/85">
-                  {view
-                    ? `Level 1 ${view.speciesName} ${view.className} · Hit Points ${view.hitPoints.maximum} · Armor Class ${view.armorClass} · Speed ${view.speed} ft.`
-                    : "These choices do not make a legal hero yet."}
-                </div>
+                <HeroVitals view={view} />
                 <HeroRules kit={kit} pick={pick} choices={choices} onChange={setChoices} />
               </div>
 
@@ -619,21 +616,15 @@ export function HeroCreator(props: {
                   <span className="mr-auto text-sm text-white/70 italic">Generating hero concept…</span>
                 </Presence>
                 <Button variant="epic" className="text-lg" disabled={!kit || !pick || generating || !idea.name.trim()} onClick={toRules}>
-                  Choose Rules
+                  Choose Abilities
                 </Button>
               </div>
             </>
           )}
           {step === "rules" && kit && pick && choices && (
             <>
-              <div>
-                <Heading variant="h2">{idea.name.trim()}</Heading>
-                <p className="mt-1 text-white/80">
-                  {view
-                    ? `Level 1 ${view.speciesName} ${view.className} · Hit Points ${view.hitPoints.maximum} · Armor Class ${view.armorClass} · Speed ${view.speed} ft.`
-                    : "These choices do not make a legal hero yet."}
-                </p>
-              </div>
+              <Heading variant="h2">{idea.name.trim()}</Heading>
+              <HeroVitals view={view} />
               <HeroRules kit={kit} pick={pick} choices={choices} onChange={setChoices} />
               <div className={dialogFooter}>
                 <Presence show={problems.length > 0} motion="fade" asChild>

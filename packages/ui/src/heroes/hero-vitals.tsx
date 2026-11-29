@@ -1,0 +1,40 @@
+import type { SheetView } from "@d20/gm-core/sheet/view"
+import { cn } from "../utils"
+
+const signed = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`)
+
+// A new hero at a glance while their rules are chosen: who they are, and the numbers the choices move. Without a
+// `view` the choices make no legal hero yet, and it says so.
+export function HeroVitals({ view, className }: { view?: SheetView; className?: string }) {
+  if (!view)
+    return <div className={cn("rounded-xl border border-accent-300/40 bg-accent-300/10 px-4 py-3 font-sans text-sm text-accent-200", className)}>These choices do not make a legal hero yet.</div>
+  const saves = view.abilities.filter((ability) => ability.saveProficient).map((ability) => ability.name)
+  const vitals = [
+    { label: "Hit Points", value: String(view.hitPoints.maximum) },
+    { label: "Armor Class", value: String(view.armorClass) },
+    { label: "Speed", value: `${view.speed} ft.` },
+    { label: "Initiative", value: signed(view.initiative) },
+    { label: "Proficiency", value: signed(view.proficiencyBonus) },
+  ]
+  return (
+    <div className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-white/10 bg-black/45 px-4 py-3 sm:px-5", className)}>
+      <div>
+        <div className="font-display text-lg font-bold tracking-wide text-white">
+          Level {view.level} {view.speciesName} {view.className}
+        </div>
+        <div className="mt-0.5 font-sans text-xs text-white/60">
+          d{view.hitDie} Hit Die
+          {saves.length > 0 && ` · Saving Throws: ${saves.join(", ")}`}
+        </div>
+      </div>
+      <dl className="m-0 flex flex-wrap gap-x-5 gap-y-2">
+        {vitals.map((vital) => (
+          <div key={vital.label} className="flex flex-col-reverse items-center">
+            <dt className="font-mono text-4xs uppercase tracking-label text-white/55">{vital.label}</dt>
+            <dd className="m-0 font-display text-xl leading-tight font-bold text-accent-300 tabular-nums">{vital.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}

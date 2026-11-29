@@ -1,11 +1,12 @@
 // Dev-only: the hero creator with no host behind it, to look at its three steps. The story is canned.
+// `?inline` shows it on the page, as the website's lobby does.
 // Gated to development: notFound() elsewhere.
 
 import { notFound } from "next/navigation"
 import { isDev } from "@/lib/auth-utils"
 import { HeroCreatorLab } from "./hero-creator-lab"
 
-export default function HeroCreatorPage() {
+export default async function HeroCreatorPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (!isDev()) notFound()
-  return <HeroCreatorLab />
+  return <HeroCreatorLab inline={"inline" in (await searchParams)} />
 }

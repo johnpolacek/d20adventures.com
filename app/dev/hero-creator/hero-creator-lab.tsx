@@ -10,14 +10,16 @@ const WELCOME = {
 }
 const HOOKS = ["Bringing an offering to the Church of Valkara.", "Looking for work as a caravan guard.", "Following a debt that fled to the city."]
 
-export function HeroCreatorLab() {
+// `inline` shows it as the website's lobby does, on the page. Without it, it opens as the desktop app's dialog.
+export function HeroCreatorLab({ inline }: { inline?: boolean }) {
   const [busy, setBusy] = useState(false)
   const [said, setSaid] = useState("")
   const [round, setRound] = useState(0)
   return (
-    <div className="relative min-h-screen bg-background text-white">
+    <div className={inline ? "relative mx-auto min-h-screen max-w-5xl bg-background px-4 py-8 text-white" : "relative min-h-screen bg-background text-white"}>
       <HeroCreator
         key={round}
+        inline={inline}
         options={WELCOME}
         adventure={{ id: "welcome-to-kordavos", hooks: HOOKS }}
         figures={false}
