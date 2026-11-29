@@ -90,6 +90,9 @@ export default async function PlaytestPage() {
             <a href={installSource} target="_blank" rel="noopener noreferrer" className="text-white/75 underline decoration-accent-200/40 underline-offset-4 transition-[color,opacity] duration-150 hover:text-accent-200 active:opacity-70">
               View the Install Script
             </a>
+            <Link href="/hosting" className="text-white/75 underline decoration-accent-200/40 underline-offset-4 transition-[color,opacity] duration-150 hover:text-accent-200 active:opacity-70">
+              How Hosting Works
+            </Link>
           </footer>
         </article>
       </div>

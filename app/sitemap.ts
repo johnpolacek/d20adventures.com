@@ -11,7 +11,7 @@ import { hangLands } from "./settings/[settingId]/_gallery/data"
 // Rebuilt at most hourly, as the updates are, so a post dated today is listed within the hour.
 export const revalidate = 3600
 
-const PAGES = ["", "/about", "/playtest", "/updates", "/contact", "/licenses", "/privacy", "/terms"]
+const PAGES = ["", "/about", "/playtest", "/hosting", "/updates", "/contact", "/licenses", "/privacy", "/terms"]
 
 const at = (path: string) => `${SITE_URL}${path}`
 const noon = (date: string) => new Date(`${date}T12:00:00Z`)
