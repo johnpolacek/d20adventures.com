@@ -1,6 +1,6 @@
 # Terror on Blackcairn Tor
 
-The sequel to Welcome to Kordavos, in the March of Davos. The second adventure in a sequence: Welcome to Kordavos (inspired by The Veiled Society), then Terror on Blackcairn Tor (inspired by Horror on the Hill and Rahasia), then perhaps one drawn from X11 Saga of the Shadow Lord. Myr is our own version of Mystara. Names, places and people are our own. Nothing is built yet. The Breadcrumb note m:199 holds the same story, and this file is the one to keep current.
+The sequel to Welcome to Kordavos, in the March of Davos. The second adventure in a sequence: Welcome to Kordavos (inspired by The Veiled Society), then Terror on Blackcairn Tor (inspired by Horror on the Hill and Rahasia), then perhaps one drawn from X11 Saga of the Shadow Lord. An adventure drawn from Night's Dark Terror is wanted somewhere in the sequence, not yet placed. Myr is our own version of Mystara. Names, places and people are our own. Nothing is built yet. The Breadcrumb note m:199 holds the same story, and this file is the one to keep current.
 
 ## Premise
 
@@ -54,6 +54,13 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 - The Circle carried the Key and the Oath Stone out of the vaults and sold them to House Blackthorn, who moved them into the necromancer's reach.
 - The Blackthorns paid with a sealed scrollcase holding the Drakovan oath-seal, their house's mark from the First Clans. Drakovan was House Blackthorn's name before it took up Asterian ways. They traded their own seal away without knowing what it was.
 
+## The seals
+
+- To unmake the oath, every clan that swore it must give up its seal. The Drakovan seal is already gone, traded to the Circle.
+- Some seals are still held by the old houses of Kordavos, such as Valtor, Raskov and Antonov. Which ones is not yet settled.
+- The rest were buried with their clans' founders in old Valkaran tombs, now lost.
+- Kostrava's servants hunt both: bargains and thefts in the city, and tomb robbing in the wilds.
+
 ## Set up in Welcome to Kordavos
 
 - `adventure.md` Summary: why the elves sell is not learned there, what each NPC believes, and that the Oath Stone stays in a Blackthorn strongroom by the river, not at the mansion.
@@ -74,7 +81,6 @@ Whoever holds the Key at the end becomes the necromancer's target.
 ## Still to decide
 
 - Ithrandel's and Kostrava's looks.
-- Which other clans' seals he needs, and where they are. Idea: the houses that swore are today's old families, Drakovan (now Blackthorn), Valtor, Raskov and Antonov.
 - How the black stones are broken, and whether Aelar can be saved.
 - How each Kordavos ending changes the opening.
 - How the Key and the Oath Stone reach the tor.
