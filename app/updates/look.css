@@ -20,11 +20,14 @@
   opacity: 0.85;
   pointer-events: none;
 }
-/* The dark look turns the ink pale and screens it onto the dark paper, as /vision does. */
+/* The dark look keeps the engraving a positive, since its shading reads as a negative when the ink is turned pale. The
+   paper is dimmed to a dusk tan with the ink dark on it, and the sky fades up into the page. */
 html[data-update-theme="dark"] .ul-head-art {
-  filter: invert(1) hue-rotate(180deg);
-  mix-blend-mode: screen;
-  opacity: 0.6;
+  filter: brightness(0.3) sepia(0.8);
+  mix-blend-mode: normal;
+  opacity: 1;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 62%);
+  mask-image: linear-gradient(to bottom, transparent, #000 62%);
 }
 
 /* A soft glow of paper behind the words: as wide as the subtitle and a little past it, fading before the figures. */
