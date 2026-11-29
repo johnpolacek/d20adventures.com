@@ -1,6 +1,13 @@
 # Terror on Blackcairn Tor
 
-The sequel to Welcome to Kordavos, in the March of Davos. The second adventure in a sequence: Welcome to Kordavos (inspired by The Veiled Society), then Terror on Blackcairn Tor (inspired by Horror on the Hill and Rahasia), then perhaps one drawn from X11 Saga of the Shadow Lord. An adventure drawn from Night's Dark Terror is wanted somewhere in the sequence, not yet placed. Myr is our own version of Mystara. Names, places and people are our own. Nothing is built yet. The Breadcrumb note m:199 holds the same story, and this file is the one to keep current.
+The sequel to Welcome to Kordavos, in the March of Davos. The second adventure in a sequence: Welcome to Kordavos (inspired by The Veiled Society), then Terror on Blackcairn Tor (inspired by Horror on the Hill and Rahasia), then perhaps one drawn from X11 Saga of the Shadow Lord. Settled 2026-11-28: an adventure drawn from Night's Dark Terror comes between the two, so the order is Welcome to Kordavos (level 2), the Night's Dark Terror adventure (level 3), then Terror on Blackcairn Tor (level 4).
+
+## The adventure between
+
+- Our own spin on Night's Dark Terror, not yet named: a frontier homestead under siege, a long wilderness trek hunted by slavers, and a lost city in a hidden valley.
+- The lost city is Verodyn, the ruined capital of old Valkara, already in Myr's lore. A founder's tomb beneath it holds one of the clans' seals.
+- Ithrandel's orcs are the raiders, and Kostrava's agents the slavers, racing the heroes for the seal.
+- It is how the heroes learn of Ithrandel and Blackcairn Tor, and it sends them on to the next adventure. Myr is our own version of Mystara. Names, places and people are our own. Nothing is built yet. The Breadcrumb note m:199 holds the same story, and this file is the one to keep current.
 
 ## Premise
 
@@ -84,4 +91,4 @@ Whoever holds the Key at the end becomes the necromancer's target.
 - How the black stones are broken, and whether Aelar can be saved.
 - How each Kordavos ending changes the opening.
 - How the Key and the Oath Stone reach the tor.
-- The sequel's level and premade heroes.
+- The premade heroes. Terror on Blackcairn Tor is level 4.
