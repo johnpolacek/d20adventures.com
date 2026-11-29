@@ -62,6 +62,14 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
   - Valtor. A sacred relic in the Valtor chapel in Kordavos. Kordavos already says the oldest line of stones runs toward that chapel.
   - Raskov. Sold off generations ago by a smuggler heir, its owner now unknown. A hook for the Master.
 
+## The Key of Ilmarin
+
+- Settled 2026-11-28. The Key seals or opens any door, lock or ward its bearer touches it to.
+- The clans warded the tombs where seals lie. Verodyn's tombs and the lost clan's tomb beneath the tor open only to the Key, or to long and costly work.
+- When the last seal breaks, the Darkstave wakes in a hidden vault. That vault opens only to the Key.
+- So whoever holds the Key after Kordavos is hunted in every chapter, by Ithrandel, Kostrava's agents and later the Master.
+- Ithrandel lacks the Key at the tor, so he digs the long way, with the dead. That is why he needs time, and why the army's coming matters.
+
 ## The adventure inspired by Night's Dark Terror
 
 - A frontier homestead under siege, a long wilderness trek hunted by slavers, and a lost city in a hidden valley.
@@ -121,7 +129,6 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 
 ## Still to decide
 
-- What the Key of Ilmarin is for in the saga, now that the stave is not behind a ward on the tor. One idea: it opens the warded tombs where seals lie.
 - Whether Blackcairn Tor comes before or after the Night's Dark Terror adventure, and its level.
 - How the black stones are broken, and whether Aelar can be saved.
 - Who the Master is.
