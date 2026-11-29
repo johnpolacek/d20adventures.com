@@ -7,7 +7,7 @@ The plan for the adventures after Welcome to Kordavos, in the March of Davos. My
 Each adventure gains the heroes two or three levels. An encounter's `level` raises them partway through, and the adventure's end raises them to the next adventure's level (`packages/gm-core/src/sheet/milestone.ts`). Settled 2026-11-28.
 
 1. Welcome to Kordavos, inspired by The Veiled Society. Built. Level 2, ending at 4. The relics leave the elven vaults, and the heroes are caught in the clans' feud over the Key of Ilmarin.
-2. A siege adventure inspired by Night's Dark Terror, name to come. Level 4 to 6. The race to Verodyn for a clan's seal.
+2. The Kingsgrave Siege, inspired by Night's Dark Terror. Level 4 to 6. The race to Verodyn for a clan's seal.
 3. Terror on Blackcairn Tor, inspired by Horror on the Hill and Rahasia. Level 6 to 8. Ithrandel's dark temple, and the lost clan's seal beneath it.
 4. An adventure inspired by Master of the Desert Nomads. Level 8 to 11. The Master's horde comes south.
 5. A chapter inspired by X11 Saga of the Shadow Lord. Level 11 to 14. Kostrava herself, a full lich at last.
@@ -59,7 +59,7 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 - Six clans swore:
   - Drakovan, now House Blackthorn. Kept as an heirloom, then traded to the Circle in Kordavos without knowing what it was. Kostrava has it.
   - The lost Blackcairn clan. Died out in the old war. Its seal lies in its founder's tomb beneath the tor. Terror on Blackcairn Tor.
-  - Thalor's royal clan of Verodyn. Buried with the old kings in Verodyn's tombs. The siege adventure.
+  - Thalor's royal clan of Verodyn. Buried with the old kings in Verodyn's tombs. The Kingsgrave Siege.
   - Antonov, Joran's family. Mikhail Antonov hid it after he learned of the Drakovan crimes. Joran may not know. Mikhail's journal, already in Kordavos, could hold the clue.
   - Valtor. A sacred relic in the Valtor chapel in Kordavos. Kordavos already says the oldest line of stones runs toward that chapel.
   - Raskov. Sold off generations ago by a smuggler heir, its owner now unknown. A hook for the Master.
@@ -72,13 +72,16 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 - So whoever holds the Key after Kordavos is hunted in every chapter, by Ithrandel, Kostrava's agents and later the Master.
 - Ithrandel lacks the Key at the tor, so he digs the long way, with the dead. That is why he needs time, and why the army's coming matters.
 
-## The siege adventure, inspired by Night's Dark Terror
+## The Kingsgrave Siege, inspired by Night's Dark Terror
+
+- Named 2026-11-28. Kingsgrave is the burial valley of Verodyn, where the old kings lie. The adventure opens and closes with a siege.
 
 - The hook: a horse-breeding family keeps the Kalev steading, on the March's wild edge by the Valkarr Forest. The heroes stop there on the road, or carry word to the family. If a hero holds the Key from Kordavos, it is what draws the trouble.
 - Night one, the siege: orcs attack the steading after dark, wave after wave. They do not loot. They drag people off alive. By dawn the family's eldest daughter and two farmhands are gone.
 - The chase: the tracks lead into hills no map shows clearly. The orcs hand their captives to slavers in grey cloaks, the Ashen Chain, Kostrava's agents, who gather living hands to dig. On the trail: river crossings, a burned village, ambushes, and a hermit who knows the old roads.
-- The hidden valley: mist and old wards hide the ruins of Verodyn, old Valkara's lost capital. The Ashen Chain have their captives digging toward the royal tombs, which are warded and open without the Key only to long, killing work.
+- The hidden valley: mist and old wards hide Kingsgrave and the ruins of Verodyn, old Valkara's lost capital. The Ashen Chain have their captives digging toward the royal tombs, which are warded and open without the Key only to long, killing work.
 - The tombs: the heroes free the captives and go down among the old kings. Undead guardians in ancient royal armor, traps from the age of the First Clans, and carvings that tell the true story of the old war and of Kostrava. In the deepest tomb lies the royal clan's seal.
+- The last siege: the Ashen Chain come down on Kingsgrave in force. The heroes hold the tomb doors, with the freed captives, until the seal is theirs or lost.
 - The end: the heroes take the seal, or the Ashen Chain gets it first. Either way, the slavers' orders carry a black-hill sigil signed by Ithrandel, and the freed captives speak of the elf on Blackcairn Tor.
 - Levels: 4 at the start, 5 at the hidden valley, 6 at the end.
 
@@ -140,4 +143,4 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 - How each Kordavos ending changes the opening.
 - The premade heroes.
 - Raising Welcome to Kordavos to end at level 4.
-- Names for the siege adventure, with Siege in it, and the Desert Nomads adventure.
+- A name for the Desert Nomads adventure. One idea, kept from the siege names: Siege of the Shadow March.
