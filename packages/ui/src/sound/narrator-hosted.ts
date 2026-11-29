@@ -51,17 +51,24 @@ export function clipOfWav(bytes: ArrayBuffer): NarratorClip | null {
 const RETRY_MS = 1000
 const WAIT_MS = 60_000
 
-export function hostedNarrator(clipUrl: (key: string) => string, opts: { fetch?: typeof fetch; wait?: (ms: number) => Promise<void>; now?: () => number } = {}): NarratorEngine {
+// The website answers with a link to the clip in its bucket, and the browser fetches it from there. A browser the bucket
+// turns away gets no answer at all, so it asks for the clip relayed through the website, and asks that way from then on.
+export function hostedNarrator(clipUrl: (key: string, relayed?: boolean) => string, opts: { fetch?: typeof fetch; wait?: (ms: number) => Promise<void>; now?: () => number } = {}): NarratorEngine {
   const get = opts.fetch ?? ((url: string) => fetch(url))
   const wait = opts.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
   const now = opts.now ?? Date.now
+  let relayed = false
   return {
     load: async () => {},
     say: async (text: string, voice: NarratorVoice) => {
-      const url = clipUrl(await clipKey(voice, text))
+      const key = await clipKey(voice, text)
       const until = now() + WAIT_MS
       for (;;) {
-        const res = await get(url).catch(() => null)
+        let res = await get(clipUrl(key, relayed)).catch(() => null)
+        if (!res && !relayed) {
+          res = await get(clipUrl(key, true)).catch(() => null)
+          if (res) relayed = true
+        }
         if (res?.ok) {
           const clip = clipOfWav(await res.arrayBuffer())
           if (!clip) throw new Error("The host's clip could not be read.")

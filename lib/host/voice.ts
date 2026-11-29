@@ -3,7 +3,7 @@ import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
 import { convex } from "@/lib/convex/server"
 import { serverSecret } from "@/lib/convex/server-secret"
-import { putPrivateFile, readPrivateFile } from "@/lib/s3-utils"
+import { privateFileLink, putPrivateFile, readPrivateFile } from "@/lib/s3-utils"
 import { HostError } from "./server"
 
 // The narrator in a hosted game: the host's app sends each sentence as a WAV clip, kept in the private data bucket by
@@ -28,4 +28,15 @@ export async function saveVoiceClip(adventureId: string, key: unknown, data: unk
 export async function readVoiceClip(adventureId: string, key: string) {
   if (!isClipKey(key)) return null
   return readPrivateFile(clipPath(adventureId, key))
+}
+
+// A guest's browser keeps the website's answer for LINK_KEPT_SECONDS, and so asks the bucket by the same link, which
+// outlasts it. A clip never changes once sent, so the browser keeps that too.
+export const LINK_KEPT_SECONDS = 5 * 60 * 60
+const LINK_SECONDS = 6 * 60 * 60
+
+/** A link to a sentence the host's app sent, fetched from the bucket itself, or null when it has not yet. */
+export async function voiceClipLink(adventureId: string, key: string) {
+  if (!isClipKey(key)) return null
+  return privateFileLink(clipPath(adventureId, key), LINK_SECONDS, "private, max-age=86400, immutable")
 }

@@ -1,7 +1,8 @@
 // Server only, and not a server action: as one, a browser could read, write or delete any key in the bucket.
 
 import type { Readable } from "node:stream"
-import { CopyObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3"
+import { CopyObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3"
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
 import { getAssetUrl, isAwsConfigured, s3Client } from "./aws"
 
 /**
@@ -314,4 +315,17 @@ export async function readPrivateFile(key: string): Promise<Uint8Array | null> {
     if ((error as { name?: string }).name === "NoSuchKey") return null
     throw error
   }
+}
+
+/** A link a browser can fetch a file in the private data bucket by, good for `seconds`, or null when nothing is stored
+    at that key. The bucket sends the file itself, so none of it passes through the website. */
+export async function privateFileLink(key: string, seconds: number, cacheControl?: string): Promise<string | null> {
+  const { bucket, client } = dataBucket()
+  try {
+    await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }))
+  } catch (error) {
+    if ((error as { name?: string }).name === "NotFound") return null
+    throw error
+  }
+  return getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: key, ResponseCacheControl: cacheControl }), { expiresIn: seconds })
 }

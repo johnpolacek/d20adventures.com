@@ -43,3 +43,19 @@ test("the hosted narrator gives up after a minute, and at once on a refusal", as
   const refused = hostedNarrator(() => "/clip", { fetch: async () => new Response(null, { status: 403 }), wait: async () => assert.fail("no retry") })
   await assert.rejects(refused.say("Well met.", "bf_emma"))
 })
+
+test("a browser the bucket turns away has the website relay the clip, and asks that way from then on", async () => {
+  const wav = wavOf({ audio: new Float32Array([0.1, 0.2]), rate: 24000 })
+  const asked: string[] = []
+  const engine = hostedNarrator((key, relayed) => (relayed ? "/relay" : "/link"), {
+    fetch: async (url) => {
+      asked.push(String(url))
+      if (url === "/link") throw new TypeError("Failed to fetch")
+      return new Response(new Blob([wav as Uint8Array<ArrayBuffer>]))
+    },
+    wait: async () => {},
+  })
+  assert.equal((await engine.say("Well met.", "bf_emma")).audio.length, 2)
+  await engine.say("The road bends north.", "bf_emma")
+  assert.deepEqual(asked, ["/link", "/relay", "/relay"])
+})

@@ -23,7 +23,7 @@ let narratorFor: string | null = null
 function useHostsNarrator(adventureId: string, voice: string | null | undefined) {
   if (typeof window !== "undefined" && narratorFor !== adventureId) {
     narratorFor = adventureId
-    setNarratorEngine(hostedNarrator((key) => `/api/hosted/${adventureId}/voice/${key}`))
+    setNarratorEngine(hostedNarrator((key, relayed) => `/api/hosted/${adventureId}/voice/${key}${relayed ? "?relay=1" : ""}`))
   }
   useEffect(() => {
     setHostVoice(voice ?? null)
