@@ -1,4 +1,7 @@
+import { userCanAccessAdventure } from "./can-access"
 import type { AdventureRecord, GmPorts, TurnRecord } from "./ports"
+
+export { userCanAccessAdventure }
 
 type AdventureDoc = AdventureRecord
 
@@ -21,15 +24,6 @@ function requireUserId(userId: string | null | undefined): string {
     throw new AdventureAccessError(401, "Unauthorized")
   }
   return userId
-}
-
-// Whether a user may see an adventure: its owner, or, outside practice runs, one of its players. Convex's live turn
-// query asks it too (convex/watch.ts), so a guest taken off the table stops seeing turns at once.
-export function userCanAccessAdventure(userId: string, adventure: AdventureDoc): boolean {
-  if ((adventure.runType ?? "campaign") === "practice") {
-    return adventure.ownerId === userId
-  }
-  return adventure.ownerId === userId || (Array.isArray(adventure.playerIds) && adventure.playerIds.includes(userId))
 }
 
 export function assertPlayerCharacterControl(userId: string | null | undefined, turn: TurnDoc, characterId: string): TurnCharacter {

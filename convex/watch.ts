@@ -1,5 +1,5 @@
 import { v } from "convex/values"
-import { userCanAccessAdventure } from "../packages/gm-core/src/access"
+import { userCanAccessAdventure } from "../packages/gm-core/src/can-access"
 import { TABLE_CHAT_LINES, tableChatLine } from "../packages/gm-core/src/host/table"
 import { type QueryCtx, query } from "./_generated/server"
 import { recentJobsOf } from "./hosting"
@@ -56,8 +56,8 @@ export const turn = query({
   },
 })
 
-// A hosted game as its players see it: the adventure, its current turn, the GM's recent work and the table chat, as
-// /api/hosted/[adventureId] gives them. Whether the host is online turns on time passing, which a live result cannot
+// A hosted game as its players see it: the adventure, its current turn, the GM's recent work and the table chat.
+// Whether the host is online turns on time passing, which a live result cannot
 // follow (and a cached one would report wrongly), so it gives when the host's app was last seen and the page judges
 // that by its own clock.
 export const hostedTable = query({
