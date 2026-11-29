@@ -86,8 +86,9 @@ export function HeroCreator(props: {
   figures?: boolean
   // True renders inline inside a lobby page instead of opening a floating modal dialog.
   inline?: boolean
-  // Optional label for the final save CTA (e.g. "Save & Join Table").
+  // The label of the last button, and its short one while it saves: "Join Adventure" and "Joining…".
   saveLabel?: string
+  savingLabel?: string
   // False closes the dialog while it stays mounted, so it is seen to go. `onClosed` runs once it has.
   open?: boolean
   onClosed?: () => void
@@ -233,6 +234,7 @@ export function HeroCreator(props: {
   const title = step === "pick" ? "New Hero" : step === "rules" ? "Abilities" : "Review Hero"
   const stepIndex = STEPS.indexOf(step)
   const saveLabel = props.saveLabel ?? "Save Hero"
+  const savingLabel = props.savingLabel ?? "Saving…"
 
   const autoGenerateButton = props.onGenerate && (
     <Button
@@ -240,11 +242,12 @@ export function HeroCreator(props: {
       size="xs"
       type="button"
       loading={generating}
+      loadingLabel="Generating…"
       disabled={!menu || !pick || generating || props.busy}
       onClick={() => void autoGenerate()}
       className="shrink-0 gap-1.5 px-3"
     >
-      <span>{generating ? "Generating…" : "Auto Generate"}</span>
+      Auto Generate
     </Button>
   )
 
@@ -409,8 +412,16 @@ export function HeroCreator(props: {
                 <Button variant="ring" disabled={props.busy} onClick={() => setChoices(kit.auto(pick))}>
                   Reset To Recommended
                 </Button>
-                <Button variant="epic" size="default" className="scale-100 hover:scale-[1.02]" disabled={props.busy || problems.length > 0} onClick={() => void write()}>
-                  {props.busy ? "Creating Character…" : "Create Character"}
+                <Button
+                  variant="epic"
+                  size="default"
+                  className="scale-100 hover:scale-[1.02]"
+                  loading={props.busy}
+                  loadingLabel="Creating…"
+                  disabled={props.busy || problems.length > 0}
+                  onClick={() => void write()}
+                >
+                  Create Character
                 </Button>
               </div>
             </>
@@ -509,9 +520,6 @@ export function HeroCreator(props: {
               </div>
 
               <div className="flex flex-wrap items-center justify-end gap-3 border-t border-white/10 bg-black/45 px-5 py-4 sm:px-7">
-                <Presence show={props.busy} motion="fade" asChild>
-                  <span className="mr-auto font-sans text-xs text-accent-200 italic">Saving…</span>
-                </Presence>
                 <Presence show={!props.busy && missing.length > 0} motion="fade" initial={false} asChild>
                   <p className="mr-auto font-sans text-xs text-white/65">Still to fill in: {missing.join(", ")}.</p>
                 </Presence>
@@ -524,10 +532,12 @@ export function HeroCreator(props: {
                   variant="epic"
                   size="default"
                   className="scale-100 hover:scale-[1.02]"
+                  loading={props.busy}
+                  loadingLabel={savingLabel}
                   disabled={props.busy || missing.length > 0}
                   onClick={() => void props.onSave(hero, !props.editing && pick && choices ? { pick, choices } : undefined)}
                 >
-                  {props.busy ? "Saving…" : saveLabel}
+                  {saveLabel}
                 </Button>
               </div>
             </>
@@ -641,7 +651,7 @@ export function HeroCreator(props: {
                 <Button variant="ring" disabled={props.busy} onClick={() => setChoices(kit.auto(pick))}>
                   Reset To Recommended
                 </Button>
-                <Button variant="epic" className="text-lg" disabled={props.busy || problems.length > 0} onClick={() => void write()}>
+                <Button variant="epic" className="text-lg" loading={props.busy} loadingLabel="Creating…" disabled={props.busy || problems.length > 0} onClick={() => void write()}>
                   Create Character
                 </Button>
               </div>
@@ -736,9 +746,6 @@ export function HeroCreator(props: {
                 ))}
               </div>
               <div className={dialogFooter}>
-                <Presence show={props.busy} motion="fade" asChild>
-                  <span className="text-sm text-white/70 italic">Saving…</span>
-                </Presence>
                 <Presence show={!props.busy && missing.length > 0} motion="fade" initial={false} asChild>
                   <p className="mr-auto text-sm text-white/70">Still to fill in: {missing.join(", ")}.</p>
                 </Presence>
@@ -750,6 +757,8 @@ export function HeroCreator(props: {
                 <Button
                   variant="epic"
                   className="text-lg"
+                  loading={props.busy}
+                  loadingLabel={savingLabel}
                   disabled={props.busy || missing.length > 0}
                   onClick={() => void props.onSave(hero, !props.editing && pick && choices ? { pick, choices } : undefined)}
                 >

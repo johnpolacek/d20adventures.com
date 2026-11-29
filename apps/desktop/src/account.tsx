@@ -1,7 +1,7 @@
 import { Heading } from "@d20/ui/typography/heading"
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react"
 import { textShadowSpreadLight } from "@d20/ui/typography/styles"
-import { Button, buttonClassName } from "@d20/ui/button"
+import { Button, buttonClassName, Steady } from "@d20/ui/button"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@d20/ui/menu"
 import { Presence, Swap } from "@d20/ui/presence"
 import { Rule } from "@d20/ui/site"
@@ -206,7 +206,9 @@ export function AccountBadge({ account: a }: { account: Account }) {
               <MenuContent align="end" className={cn(cardVariants({ variant: "frame" }), "w-64 p-3")}>
                 <p className="px-1 text-sm text-zinc-300">Could not reach D20 Adventures. This computer is still linked.</p>
                 <MenuItem className={buttonClassName("outline", "sm", "mt-3 w-full justify-center data-highlighted:bg-action-950/90")} disabled={a.busy} onSelect={() => void a.refresh()}>
-                  {a.busy ? "Checking…" : "Retry"}
+                  <Steady busy={a.busy} label="Checking…">
+                    Retry
+                  </Steady>
                 </MenuItem>
                 <MenuItem className={buttonClassName("outline", "sm", "mt-2 w-full justify-center data-highlighted:bg-action-950/90")} disabled={a.busy} onSelect={() => void a.unlink()}>
                   Unlink
@@ -215,7 +217,7 @@ export function AccountBadge({ account: a }: { account: Account }) {
             </Menu>
           ) : (
             <Button variant="emboss" className="my-2 px-4 py-1 font-display text-sm normal-case tracking-normal" disabled={a.busy || Boolean(a.link)} onClick={() => void a.start()}>
-              Link account
+              Link Account
             </Button>
           )}
         </Swap>
@@ -251,15 +253,15 @@ export function FeedbackLink({ account: a }: { account: Account }) {
       ) : offline ? (
         <div className="space-y-4">
           <p className="font-serif text-foreground/80">Could not reach D20 Adventures right now. Check your connection and try again.</p>
-          <Button variant="emboss" className="px-4 py-1 font-display text-sm normal-case tracking-normal" disabled={a.busy} onClick={() => void a.refresh()}>
-            {a.busy ? "Checking…" : "Retry"}
+          <Button loading={a.busy} loadingLabel="Checking…" variant="emboss" className="px-4 py-1 font-display text-sm normal-case tracking-normal" disabled={a.busy} onClick={() => void a.refresh()}>
+            Retry
           </Button>
         </div>
       ) : (
         <div className="space-y-4">
           <p className="font-serif text-foreground/80">Link this computer to your account to send feedback.</p>
-          <Button variant="emboss" className="px-4 py-1 font-display text-sm normal-case tracking-normal" disabled={a.busy} onClick={() => void a.start()}>
-            {a.busy ? "Opening…" : "Link Account"}
+          <Button loading={a.busy} loadingLabel="Opening…" variant="emboss" className="px-4 py-1 font-display text-sm normal-case tracking-normal" disabled={a.busy} onClick={() => void a.start()}>
+            Link Account
           </Button>
           <Presence show={Boolean(a.error)} motion="fade" asChild>
             <p className="text-sm text-red-300">{a.error}</p>
@@ -284,8 +286,8 @@ export function LinkGate({ account: a }: { account: Account }) {
         ) : (
           <div className="space-y-6">
             <p className="text-balance text-lg">Link this computer to your D20 Adventures account to play.</p>
-            <Button variant="epic" disabled={a.busy} onClick={() => void a.start()}>
-              {a.busy ? "Opening…" : "Link account"}
+            <Button loading={a.busy} loadingLabel="Opening…" variant="epic" disabled={a.busy} onClick={() => void a.start()}>
+              Link Account
             </Button>
           </div>
         )}

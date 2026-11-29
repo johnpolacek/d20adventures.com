@@ -68,13 +68,14 @@ export function StartAdventureButton({ canStartAdventure, partyIsFull, isSignedI
         {state !== "waiting" && (
           <div className="flex justify-center sm:justify-end">
             <Button
+              loading={isStarting} loadingLabel="Starting…"
               variant="epic"
               size="lg"
               className="w-full scale-100 hover:scale-[1.02] sm:w-auto"
               onClick={handleStartAdventure}
               disabled={isStarting}
             >
-              {isStarting ? "Starting Adventure..." : "Start Adventure"}
+              Start Adventure
             </Button>
           </div>
         )}

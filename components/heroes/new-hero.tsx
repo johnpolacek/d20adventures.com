@@ -184,7 +184,8 @@ export function NewHero({
       }
       figures={false}
       inline={inline}
-      saveLabel={lobby ? "Save & Join Table" : "Save Hero"}
+      saveLabel={lobby ? "Join Adventure" : "Save Hero"}
+      savingLabel={lobby ? "Joining…" : undefined}
       busy={busy}
       onGenerate={onGenerate}
       onDraft={onDraft}

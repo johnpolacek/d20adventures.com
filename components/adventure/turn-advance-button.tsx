@@ -12,6 +12,7 @@ interface TurnAdvanceButtonProps {
 const TurnAdvanceButton = ({ advancing, onAdvance, navigationMode = false, navigationLabel }: TurnAdvanceButtonProps) => {
   return (
     <Button
+      loading={advancing} loadingLabel={navigationMode ? "Navigating…" : "Advancing…"}
       size="lg"
       variant="epic"
       disabled={advancing}
@@ -19,7 +20,7 @@ const TurnAdvanceButton = ({ advancing, onAdvance, navigationMode = false, navig
         if (!advancing) onAdvance()
       }}
     >
-      {advancing ? (navigationMode ? "Navigating..." : "Advancing...") : navigationLabel || "Go to Next Turn"}
+      {navigationLabel || "Go to Next Turn"}
     </Button>
   )
 }

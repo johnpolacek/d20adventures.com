@@ -215,8 +215,8 @@ export default function TurnNarrative({ nextAdventure }: { nextAdventure?: strin
               <Heading variant="h4">Practice Reports</Heading>
               <p className="text-sm text-white/70">Generate a full diagnostic report for plan edits and code investigations.</p>
             </div>
-            <Button variant="outline" size="sm" onClick={handleGeneratePracticeReport} disabled={isGeneratingPracticeReport}>
-              {isGeneratingPracticeReport ? "Generating Report..." : "Generate Practice Report"}
+            <Button loading={isGeneratingPracticeReport} loadingLabel="Generating…" variant="outline" size="sm" onClick={handleGeneratePracticeReport} disabled={isGeneratingPracticeReport}>
+              Generate Practice Report
             </Button>
           </div>
           <Presence show={Boolean(practiceReportError)} motion="drop" asChild>

@@ -19,6 +19,8 @@ import { cn } from "./utils"
 //   destructive  delete, leave, ban
 //   emboss       the nav's sign-in and sign-up
 //   plain        no look at all, for a control with one of its own, like a stage card or a map pin
+// A button never changes width while its action runs. It takes `loading` and a short `loadingLabel` ("Saving…"),
+// shown centred in the room of its resting label. Its children are not swapped by hand.
 export type ButtonVariant = "epic" | "ring" | "caps" | "primary" | "ai" | "outline" | "ghost" | "destructive" | "emboss" | "plain"
 export type ButtonSize = "xs" | "sm" | "default" | "lg" | "icon"
 
@@ -27,8 +29,10 @@ export type ButtonProps = Omit<ComponentProps<typeof BaseButton>, "className" | 
   size?: ButtonSize
   /** Chosen, for a button that is one choice among several. */
   active?: boolean
-  /** Working, for an `ai` button: its sparkles turn to a spinner and its face shimmers. */
+  /** Working. With a `loadingLabel` the button shows that in place of its label. An `ai` button's sparkles also turn to a spinner and its face shimmers. */
   loading?: boolean
+  /** A short label for while it works: "Saving…". It is centred in the room of the resting label, so the button keeps its width. */
+  loadingLabel?: ReactNode
   className?: string
   style?: CSSProperties
   children?: ReactNode
@@ -133,17 +137,39 @@ function AiMark({ loading, size }: { loading?: boolean; size?: ButtonSize }) {
   return loading ? <Loader2 aria-hidden="true" className={cls} /> : <Sparkles aria-hidden="true" className={cls} />
 }
 
-export function Button({ variant = "primary", size, active, loading, className, style, children, ...props }: ButtonProps) {
+/**
+ * A label and the short one it gives way to while its action runs, laid in one cell: the wider of the two sets the
+ * width, so neither moves what is around it. Only one is seen, and read out, at a time. A button does this itself with
+ * `loadingLabel`. This is for a control that is not one: a menu item, a file input's face.
+ */
+export function Steady({ busy, label, children }: { busy?: boolean; label: ReactNode; children?: ReactNode }) {
+  const cell = "col-start-1 row-start-1 inline-flex items-center justify-center gap-[inherit]"
+  return (
+    <span className="inline-grid place-items-center gap-[inherit]">
+      <span className={cn(cell, busy && "invisible")}>{children}</span>
+      <span className={cn(cell, !busy && "invisible")}>{label}</span>
+    </span>
+  )
+}
+
+export function Button({ variant = "primary", size, active, loading, loadingLabel, className, style, children, ...props }: ButtonProps) {
   const ai = variant === "ai"
   return (
     <BaseButton
+      aria-busy={loading || undefined}
       {...props}
       data-loading={ai && loading ? "true" : undefined}
       className={buttonClassName(variant, size, className, active)}
       style={style ?? buttonStyle(variant, size)}
     >
       {ai && <AiMark loading={loading} size={size} />}
-      {children}
+      {loadingLabel === undefined ? (
+        children
+      ) : (
+        <Steady busy={loading} label={loadingLabel}>
+          {children}
+        </Steady>
+      )}
     </BaseButton>
   )
 }

@@ -64,11 +64,11 @@ interface AdventureLobbyProps {
 const wellClass = "rounded-xl border border-white/10 bg-[#0d0d13]/90 p-4 shadow-[inset_0_2px_8px_rgba(0,0,0,0.45)] sm:p-5"
 
 // First name for a compact CTA ("Join as Thalbern") when it stays short enough for a 4-column card.
-function joinButtonLabel(name: string, busy: boolean, ask?: boolean): string {
-  if (ask) return busy ? "Asking..." : "Ask to Join"
-  if (busy) return "Joining..."
+// `busyLabel` is the short one the button shows, at the same width, while it works.
+function joinButton(name: string, busy: boolean, ask?: boolean): { label: string; busy: boolean; busyLabel: string } {
+  if (ask) return { label: "Ask to Join", busy, busyLabel: "Asking…" }
   const first = name.trim().split(/\s+/)[0] ?? ""
-  return first && first.length <= 10 ? `Join as ${first}` : "Join"
+  return { label: first && first.length <= 10 ? `Join as ${first}` : "Join", busy, busyLabel: "Joining…" }
 }
 
 // Circular party seat medallions shown on the right side of the stage banner.
@@ -412,9 +412,9 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
   const bringMore = Boolean(invite && userCharacter && seat.open > 0 && bringLeft > 0 && !seat.removed)
   const mutationBusy = mutation.kind !== "idle"
   // Join seats a guest's own hero at once. Ask to join waits for the host.
-  const ownHeroLabel = (id: string, name: string) => {
+  const ownHeroButton = (id: string, name: string) => {
     const busy = invite ? mutation.kind === "asking" && mutation.characterId === id : mutation.kind === "joining" && mutation.characterId === id
-    return joinButtonLabel(name, busy, Boolean(invite && seat.approve))
+    return joinButton(name, busy, Boolean(invite && seat.approve))
   }
   const bringOwn = Boolean(invite) && seat.open > 0 && (!namedSeat || seat.removed) && (bringLeft > 0 || changingHero)
   // Their heroes not already at the table, nor a copy of a hero offered beside them.
@@ -551,7 +551,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
                                   badge="Your Hero"
                                   onOpen={() => handlePartySlotClick(char)}
                                   action={{
-                                    label: ownHeroLabel(charJoinId, char.name),
+                                    ...ownHeroButton(charJoinId, char.name),
                                     disabled: mutationBusy,
                                     onClick: () => (invite ? handleAskForSeat(charJoinId, char.name) : handleJoinAdventure(charJoinId)),
                                   }}
@@ -564,7 +564,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
                                 character={char}
                                 onOpen={() => handlePartySlotClick(char)}
                                 action={{
-                                  label: joinButtonLabel(char.name, mutation.kind === "joining" && mutation.characterId === char.id),
+                                  ...joinButton(char.name, mutation.kind === "joining" && mutation.characterId === char.id),
                                   disabled: mutationBusy,
                                   onClick: () => handleJoinAdventure(char.id),
                                 }}
@@ -715,7 +715,9 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
                         character={char}
                         onOpen={() => handlePartySlotClick(char)}
                         action={{
-                          label: mutation.kind === "adding_ai" && mutation.characterId === char.id ? "Adding..." : "Add as AI",
+                          label: "Add as AI",
+                          busy: mutation.kind === "adding_ai" && mutation.characterId === char.id,
+                          busyLabel: "Adding…",
                           disabled: mutationBusy,
                           onClick: () => handleAddAiCompanion(char.id),
                         }}

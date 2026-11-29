@@ -26,8 +26,8 @@ export function SettingFormHeader({ settingId, settingName, isSaving, onDownload
         <Button aria-label="Download JSON" variant="ring" size="icon" onClick={onDownload}>
           <Download className="w-4 h-4" />
         </Button>
-        <Button variant="epic" size="sm" className="text-sm" onClick={onSave} disabled={isSaving}>
-          {isSaving ? "Saving..." : "Save Changes"}
+        <Button loading={isSaving} loadingLabel="Saving…" variant="epic" size="sm" className="text-sm" onClick={onSave} disabled={isSaving}>
+          Save Changes
         </Button>
       </div>
     </div>

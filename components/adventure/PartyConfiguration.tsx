@@ -186,8 +186,8 @@ const PartyConfiguration: React.FC<PartyConfigurationProps> = ({ characterChoice
         {isSignedIn ? (
           <>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Button variant="epic" size="lg" className="text-xl py-6 px-10" onClick={() => startSelectedAdventure(true)} disabled={isCreating || !canStartNow}>
-                {isCreating ? "Creating Adventure..." : "Start Adventure"}
+              <Button loading={isCreating} loadingLabel="Creating…" variant="epic" size="lg" className="text-xl py-6 px-10" onClick={() => startSelectedAdventure(true)} disabled={isCreating || !canStartNow}>
+                Start Adventure
               </Button>
               <Button variant="ring" size="lg" onClick={() => startSelectedAdventure(false)} disabled={isCreating}>
                 Create Lobby &amp; Invite Friends

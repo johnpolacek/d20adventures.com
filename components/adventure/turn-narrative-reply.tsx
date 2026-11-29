@@ -320,8 +320,8 @@ ${priorInput ? `\nPlayer Input: ${priorInput}` : ""}`
               onKeyDown={handleInputKeyDown}
             />
             <div className="flex justify-start -mt-1">
-              <Button variant="ai" size="sm" className="enter-fade text-xs" type="button" loading={isGenerating} onClick={handleGenerate} disabled={isGenerating || isBusy}>
-                {isGenerating ? "Generating…" : "Generate"}
+              <Button variant="ai" size="sm" className="enter-fade text-xs" type="button" loading={isGenerating} loadingLabel="Generating…" onClick={handleGenerate} disabled={isGenerating || isBusy}>
+                Generate
               </Button>
             </div>
             <Presence show={Boolean(error)} motion="drop" asChild>

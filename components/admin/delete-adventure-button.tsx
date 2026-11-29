@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation"
 import { useRef, useState } from "react"
 import { deleteAdventureAdmin } from "@/app/_actions/admin/delete-adventure"
 import { Button } from "@d20/ui/button"
-import { Presence, Swap } from "@d20/ui/presence"
+import { Presence } from "@d20/ui/presence"
 import type { Id } from "@/convex/_generated/dataModel"
 
 export function DeleteAdventureButton({ adventureId, title }: { adventureId: string; title: string }) {
@@ -33,10 +33,8 @@ export function DeleteAdventureButton({ adventureId, title }: { adventureId: str
 
   return (
     <div ref={root} className="flex flex-col items-start gap-1">
-      <Button variant="plain" className="up-btn is-xs is-bad" onClick={handleDelete} disabled={isDeleting}>
-        <Swap id={isDeleting ? "busy" : "idle"} as="span">
-          {isDeleting ? "Deleting..." : "Delete"}
-        </Swap>
+      <Button variant="plain" className="up-btn is-xs is-bad" onClick={handleDelete} disabled={isDeleting} loading={isDeleting} loadingLabel="Deleting…">
+        Delete
       </Button>
       <Presence show={Boolean(error)} motion="drop" asChild>
         {error && <span className="up-small up-bad !text-xs">{error}</span>}

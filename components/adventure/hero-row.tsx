@@ -23,7 +23,8 @@ export function HeroRow(props: {
   character: PC | PCTemplate
   onOpen?: () => void
   tag?: ReactNode
-  action?: { label: string; onClick: () => void; disabled?: boolean; variant?: "primary" | "outline" }
+  // `busyLabel` is the short label shown while `busy`: "Joining…".
+  action?: { label: string; busy?: boolean; busyLabel?: string; onClick: () => void; disabled?: boolean; variant?: "primary" | "outline" }
   mine?: boolean
   className?: string
   style?: CSSProperties
@@ -77,6 +78,8 @@ export function HeroRow(props: {
         <Button
           variant={props.action.variant ?? "outline"}
           size="xs"
+          loading={props.action.busy}
+          loadingLabel={props.action.busyLabel}
           disabled={props.action.disabled}
           onClick={props.action.onClick}
           className="shrink-0 px-3"
@@ -93,7 +96,7 @@ export function HeroCard(props: {
   character: PC | PCTemplate
   onOpen?: () => void
   badge?: string
-  action: { label: string; onClick: () => void; disabled?: boolean }
+  action: { label: string; busy?: boolean; busyLabel?: string; onClick: () => void; disabled?: boolean }
   className?: string
   style?: CSSProperties
 }) {
@@ -163,6 +166,8 @@ export function HeroCard(props: {
           <Button
             variant="primary"
             size="xs"
+            loading={props.action.busy}
+            loadingLabel={props.action.busyLabel}
             disabled={props.action.disabled}
             onClick={props.action.onClick}
             className="shrink-0 px-3.5"

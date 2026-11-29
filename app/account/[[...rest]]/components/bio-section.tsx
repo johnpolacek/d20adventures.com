@@ -31,8 +31,8 @@ export function BioSection() {
     <div className="rounded-lg border p-4">
       <Heading variant="h4" as="h2" className="mb-4">Your Bio</Heading>
       <Textarea placeholder="Tell us about yourself..." value={bio} onChange={(e) => setBio(e.target.value)} className="mb-4" rows={4} />
-      <Button onClick={saveBio} disabled={isSaving}>
-        {isSaving ? "Saving..." : "Save Bio"}
+      <Button loading={isSaving} loadingLabel="Saving…" onClick={saveBio} disabled={isSaving}>
+        Save Bio
       </Button>
     </div>
   )

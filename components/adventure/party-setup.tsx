@@ -188,13 +188,14 @@ export default function PartySetup({ settingId, adventurePlanId, selectedCharact
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-8 mb-6">
           <Button
+            loading={isCreating} loadingLabel="Creating…"
             variant="epic"
             size="lg"
             className="text-lg py-6 px-8 w-full sm:w-auto whitespace-nowrap transition-transform active:scale-[0.96] disabled:opacity-40 disabled:saturate-50"
             onClick={() => submit(true)}
             disabled={isCreating || !canStartNow}
           >
-            {isCreating ? "Creating Adventure..." : "Start Adventure"}
+            Start Adventure
           </Button>
           <Button
             variant="epic"

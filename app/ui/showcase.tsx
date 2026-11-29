@@ -370,6 +370,25 @@ function ButtonDemo() {
           <Button variant="primary">Save</Button>
         </div>
       </div>
+      <div className="flex flex-col gap-2 border-b border-white/10 pb-4">
+        <span className={siteLabel}>
+          loading <span className="normal-case tracking-normal text-white/50">a short label in the room of the resting one, so the width holds</span>
+        </span>
+        <div className="flex flex-wrap items-center gap-4">
+          <Button variant="epic" loadingLabel="Joining…">
+            Join Adventure
+          </Button>
+          <Button variant="epic" loading loadingLabel="Joining…">
+            Join Adventure
+          </Button>
+          <Button variant="primary" loadingLabel="Saving…">
+            Save Changes
+          </Button>
+          <Button variant="primary" loading loadingLabel="Saving…">
+            Save Changes
+          </Button>
+        </div>
+      </div>
       <div className="flex flex-col gap-2">
         <span className={siteLabel}>
           emboss <span className="normal-case tracking-normal text-white/50">the nav's sign-in</span>

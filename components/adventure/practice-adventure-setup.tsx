@@ -142,8 +142,8 @@ export function PracticeAdventureSetup({ settingId, adventurePlanId, adventureTi
               <Link href={`/admin/adventure-plans/${settingId}/${adventurePlanId}`} className={buttonClassName("caps", "sm")} style={buttonStyle("caps", "sm")}>
                 Back to Plan
               </Link>
-              <Button variant="epic" size="sm" className="px-4 py-1 text-xs tracking-wide border-2" onClick={handleStartPractice} disabled={isStarting || options.length === 0}>
-                {isStarting ? "Starting Practice..." : "Start Practice Run"}
+              <Button loading={isStarting} loadingLabel="Starting…" variant="epic" size="sm" className="px-4 py-1 text-xs tracking-wide border-2" onClick={handleStartPractice} disabled={isStarting || options.length === 0}>
+                Start Practice Run
               </Button>
             </div>
           </div>

@@ -3,7 +3,7 @@
 import { ImagePlus, Loader, X } from "lucide-react"
 import { useCallback, useState } from "react"
 import { toast } from "@d20/ui/toast"
-import { Button } from "@d20/ui/button"
+import { Button, Steady } from "@d20/ui/button"
 import { FileInput, FileInputTrigger } from "@d20/ui/file-input"
 import Image from "@d20/ui/native-image"
 import { Swap } from "@d20/ui/presence"
@@ -125,7 +125,11 @@ export function ImageUpload({ id, value, onChange, onRemove, folder = "uploads",
                     <Swap id={isUploading ? "busy" : "idle"} motion="pop" as="span" className="flex">
                       {isUploading ? <Loader className="h-8 w-8 animate-spin" /> : <ImagePlus className="h-8 w-8" />}
                     </Swap>
-                    <span className="text-sm font-mono">{isUploading ? "Uploading..." : "Upload Image"}</span>
+                    <span className="text-sm font-mono">
+                      <Steady busy={isUploading} label="Uploading…">
+                        Upload Image
+                      </Steady>
+                    </span>
                   </span>
                 </FileInputTrigger>
               </FileInput>

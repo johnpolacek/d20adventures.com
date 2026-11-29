@@ -100,8 +100,8 @@ function ChatMessageList({
       <div className="space-y-3">
         <Presence show={hasOlderMessages && !hideLoadOlder} motion="fade" asChild>
           <div className="flex justify-center">
-            <Button variant="outline" size="sm" onClick={handleLoadOlder} disabled={isLoadingOlder || isLoadingHistory}>
-              {isLoadingOlder ? "Loading..." : "Load older"}
+            <Button loading={isLoadingOlder} loadingLabel="Loading…" variant="outline" size="sm" onClick={handleLoadOlder} disabled={isLoadingOlder || isLoadingHistory}>
+              Load Older
             </Button>
           </div>
         </Presence>
@@ -334,8 +334,8 @@ export default function GameChat({ adventureId, characterName, variant = "floati
             }
           }}
         />
-        <Button variant="outline" size={compact ? "sm" : "default"} onClick={() => void handleSend()} disabled={!input.trim() || !effectiveAdventureId || sendState.kind === "sending"}>
-          {sendState.kind === "sending" ? "Sending…" : "Send"}
+        <Button loading={sendState.kind === "sending"} loadingLabel="Sending…" variant="outline" size={compact ? "sm" : "default"} onClick={() => void handleSend()} disabled={!input.trim() || !effectiveAdventureId || sendState.kind === "sending"}>
+          Send
         </Button>
       </div>
     </div>

@@ -270,8 +270,8 @@ export function FeedbackPanel({
               >
                 <FileInputTrigger className={buttonClassName("outline", "xs")}>Add Screenshot</FileInputTrigger>
               </FileInput>
-              <Pill variant="primary" disabled={empty || state === "sending"} onClick={() => void send()}>
-                {state === "sending" ? "Sending…" : "Send"}
+              <Pill loading={state === "sending"} loadingLabel="Sending…" variant="primary" disabled={empty || state === "sending"} onClick={() => void send()}>
+                Send
               </Pill>
             </div>
             <p className="mt-3 text-4xs leading-relaxed tracking-wide text-muted-foreground">Sent with the adventure, encounter and turn you are on.</p>

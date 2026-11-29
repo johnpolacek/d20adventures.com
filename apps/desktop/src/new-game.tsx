@@ -1,6 +1,6 @@
 import { type AnimationEventHandler, type CSSProperties, useEffect, useState } from "react"
 import { ModuleCover, playersLine } from "@d20/ui/adventure/module-cover"
-import { Button, buttonClassName, Option } from "@d20/ui/button"
+import { Button, buttonClassName, Option, Steady } from "@d20/ui/button"
 import { Presence, Swap } from "@d20/ui/presence"
 import { tourAgain } from "@d20/ui/stage/tips"
 import { narratorVoice, warmNarrator } from "@d20/ui/sound/narrator"
@@ -383,10 +383,8 @@ export function NewGame(props: {
                             </Button>
                           )}
                           {props.onPaint && (
-                            <Button variant="ai" size="xs" className="text-3xs" loading={props.painting === p.id} disabled={props.busy} onClick={() => props.onPaint!(p.hero!)} aria-label={`Paint ${p.name}`}>
-                              <span key={props.painting === p.id ? "busy" : "idle"} className="enter-fade">
-                                {props.painting === p.id ? "Painting…" : "Paint"}
-                              </span>
+                            <Button variant="ai" size="xs" className="text-3xs" loading={props.painting === p.id} loadingLabel="Painting…" disabled={props.busy} onClick={() => props.onPaint!(p.hero!)} aria-label={`Paint ${p.name}`}>
+                              Paint
                             </Button>
                           )}
                           <Button
@@ -473,6 +471,7 @@ export function NewGame(props: {
         <Swap id={hosting ? "invite" : "play"} motion="pop" className="flex">
           {hosting ? (
             <Button
+              loading={props.busy} loadingLabel="Inviting…"
               variant="epic"
               className="text-xl"
               disabled={props.busy || !ready || !props.providers.length}
@@ -492,7 +491,7 @@ export function NewGame(props: {
                   : props.onLink?.()
               }
             >
-              {props.busy ? "Inviting…" : "Invite"}
+              Invite
             </Button>
           ) : (
             <Button
@@ -507,7 +506,12 @@ export function NewGame(props: {
               }}
             >
               {props.waiting && <span aria-hidden className="stage-sheen pointer-events-none absolute inset-0" />}
-              <span className="relative">{props.busy || queued ? "Starting…" : "Play"}</span>
+              {/* The label holds its width itself, so the sheen beside it stays seen while it waits. */}
+              <span className="relative">
+                <Steady busy={props.busy || Boolean(queued)} label="Starting…">
+                  Play
+                </Steady>
+              </span>
             </Button>
           )}
         </Swap>
@@ -638,7 +642,7 @@ function LockedAdventure(props: { info: Locked; linked: boolean | "offline"; onL
               <p className="mt-3 text-base text-zinc-300">{status}</p>
               <Presence show={Boolean(!info.owned && !props.linked && props.onLink)} motion="fade" asChild>
                 <Button variant="outline" className="mt-4" onClick={props.onLink}>
-                  Link account
+                  Link Account
                 </Button>
               </Presence>
             </div>

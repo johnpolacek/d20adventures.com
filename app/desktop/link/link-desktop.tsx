@@ -152,8 +152,8 @@ export function LinkDesktop({ initialCode }: { initialCode: string }) {
                   <div className={eyebrow}>Computer</div>
                   <p className="mt-1 font-serif text-lg">{step.deviceName}</p>
                 </div>
-                <Button variant="epic" onClick={approve} disabled={step.approving}>
-                  {step.approving ? "Linking..." : "Link"}
+                <Button loading={step.approving} loadingLabel="Linking…" variant="epic" onClick={approve} disabled={step.approving}>
+                  Link
                 </Button>
               </div>
             ) : (
@@ -177,8 +177,8 @@ export function LinkDesktop({ initialCode }: { initialCode: string }) {
                   spellCheck={false}
                   className="stage-parchment w-full rounded-hud px-4 py-3 text-center font-display text-2xl tracking-label text-background uppercase placeholder:text-background/30 focus:outline-none focus:ring-2 focus:ring-accent"
                 />
-                <Button type="submit" variant="epic" disabled={clean(code).length !== 8 || step.kind === "looking_up"}>
-                  {step.kind === "looking_up" ? "Checking..." : "Continue"}
+                <Button loading={step.kind === "looking_up"} loadingLabel="Checking…" type="submit" variant="epic" disabled={clean(code).length !== 8 || step.kind === "looking_up"}>
+                  Continue
                 </Button>
               </form>
             )}

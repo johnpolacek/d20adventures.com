@@ -11,6 +11,7 @@ Plain React shared by the website and the desktop app. It imports nothing from N
 - Popups use the browser top layer, with no portals. Keep popups outside clickable cards and links, since their clicks bubble.
 - Use our wrappers, not raw `button`, `input`, `textarea` or `label`, and no hand-built pop-ups: `toast`, `tooltip` (`Tip`, not HTML `title`), `menu`, `drawer`, `file-input`.
 - `Button variant="plain"` and `plain` on `Input`, `Textarea` and `Label` drop our default look for controls styled by their callers.
+- A button never changes width while it works. Give it `loading` and a short `loadingLabel` ("Saving…"), and leave its children alone. `Steady` does the same inside a control that is not a `Button`.
 - UI SDK modules already carry `"use client"`. Our wrappers need it only if they hold state or callbacks.
 - Each component has a tile on `/ui`.
 

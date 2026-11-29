@@ -285,12 +285,12 @@ export function AdminWikiAdventureEditor({ initialState }: { initialState: Edito
                   variant="plain"
                   onClick={sendMessage}
                   disabled={busy || !prompt.trim()}
+                  loading={busy}
+                  loadingLabel="Applying…"
                   className="up-btn is-primary is-lg mt-3 w-full"
                 >
                   <Wand2 className="size-4" />
-                  <Swap id={busy ? "busy" : "idle"} as="span">
-                    {busy ? "Applying..." : "Send"}
-                  </Swap>
+                  Send
                 </Button>
               </div>
             </div>

@@ -603,8 +603,8 @@ export function LevelUp({
               Choose For Me
             </Pill>
           </span>
-          <Pill variant="primary" disabled={sending || left.length > 0} onClick={() => void take()}>
-            {sending ? "Taking…" : `Take Level ${options.level}`}
+          <Pill loading={sending} loadingLabel="Taking…" variant="primary" disabled={sending || left.length > 0} onClick={() => void take()}>
+            Take Level {options.level}
           </Pill>
         </div>
       </footer>

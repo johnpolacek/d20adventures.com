@@ -138,8 +138,8 @@ export function SettingEditForm({ setting, settingId }: { setting: Setting; sett
             <SettingLocations settingId={settingId} locations={locations} isSaving={isSaving} onLocationsChange={setLocations} />
 
             <div className="flex flex-col items-end gap-4 mt-8 px-4 pb-8">
-              <Button variant="epic" size="sm" onClick={() => saveSetting()} disabled={isSaving}>
-                {isSaving ? "Saving..." : "Save Changes"}
+              <Button loading={isSaving} loadingLabel="Saving…" variant="epic" size="sm" onClick={() => saveSetting()} disabled={isSaving}>
+                Save Changes
               </Button>
             </div>
           </div>

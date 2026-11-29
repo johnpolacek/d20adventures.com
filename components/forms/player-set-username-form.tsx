@@ -34,8 +34,8 @@ export default function PlayerSetUsernameForm() {
         {error && <div className="text-red-600 text-sm">{error}</div>}
       </Presence>
       <div className="w-full flex justify-center">
-        <Button type="submit" variant="epic" size="sm" className="text-sm" disabled={pending || !username.trim()}>
-          {pending ? "Saving..." : "Set Username"}
+        <Button loading={pending} loadingLabel="Saving…" type="submit" variant="epic" size="sm" className="text-sm" disabled={pending || !username.trim()}>
+          Set Username
         </Button>
       </div>
     </form>
