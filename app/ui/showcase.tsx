@@ -361,8 +361,8 @@ function ButtonDemo() {
         </span>
         <div className="flex flex-wrap items-center gap-4">
           <Button variant="caps">Back</Button>
-          <Button variant="ring">Choose For Me</Button>
-          <Button variant="epic">Write My Hero</Button>
+          <Button variant="ring">Reset To Recommended</Button>
+          <Button variant="epic">Create Character</Button>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="ghost">Cancel</Button>

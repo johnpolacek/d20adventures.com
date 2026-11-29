@@ -403,14 +403,14 @@ export function HeroCreator(props: {
                 <Presence show={props.busy} motion="fade" asChild>
                   <span className="mr-auto font-sans text-xs text-accent-200 italic">The GM is writing your hero…</span>
                 </Presence>
-                <Button variant="outline" disabled={props.busy} onClick={() => go("pick")}>
+                <Button variant="caps" disabled={props.busy} onClick={() => go("pick")}>
                   Back
                 </Button>
-                <Button variant="outline" disabled={props.busy} onClick={() => setChoices(kit.auto(pick))}>
+                <Button variant="ring" disabled={props.busy} onClick={() => setChoices(kit.auto(pick))}>
                   Reset To Recommended
                 </Button>
-                <Button variant="primary" size="lg" className="px-6" disabled={props.busy || problems.length > 0} onClick={() => void write()}>
-                  {props.busy ? "Writing Hero…" : "Write My Hero"}
+                <Button variant="epic" size="default" className="scale-100 hover:scale-[1.02]" disabled={props.busy || problems.length > 0} onClick={() => void write()}>
+                  {props.busy ? "Creating Character…" : "Create Character"}
                 </Button>
               </div>
             </>
@@ -642,7 +642,7 @@ export function HeroCreator(props: {
                   Reset To Recommended
                 </Button>
                 <Button variant="epic" className="text-lg" disabled={props.busy || problems.length > 0} onClick={() => void write()}>
-                  Write My Hero
+                  Create Character
                 </Button>
               </div>
             </>
