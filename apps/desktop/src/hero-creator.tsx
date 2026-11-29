@@ -67,14 +67,15 @@ function backgroundForClass(classId: CreationPick["class"], backgrounds: readonl
 
 const STEPS = ["pick", "rules", "review"] as const
 const RANDOM_GENDERS = ["Male", "Female"] as const
-const STEP_LABELS: Record<(typeof STEPS)[number], string> = { pick: "Identity", rules: "Abilities", review: "Review" }
+const STEP_LABELS: Record<(typeof STEPS)[number], string> = { pick: "Identity", rules: "Abilities", review: "Story" }
 const dialogFooter = "sticky -bottom-7 z-10 -mx-7 -mb-7 flex flex-wrap items-center justify-end gap-3 border-t border-primary-700 bg-primary-900 px-7 py-4"
 const inlineWell = "rounded-xl border border-white/10 bg-black/40 p-4 shadow-[inset_0_2px_8px_rgba(0,0,0,0.45)] sm:p-5"
 
 // Making a hero in three steps. The player picks a species and a class and describes who the hero is (with optional
 // adventure hooks folded into their background, or Auto Generate via the GM Host's AI). The rules then ask their
 // choices, filled in to begin with, on the step the player sees as Abilities. Last, one GM call writes the hero's story to fit those rules, and the player
-// reviews it and picks a figure before saving. Editing a roster hero opens on the review.
+// reads it on the Story step, changes what they like and picks a figure before saving. Editing a roster hero opens
+// on that step, with their sheet read back below.
 export function HeroCreator(props: {
   options: Options
   // The adventure the hero is made for, from its party screen.
@@ -231,7 +232,8 @@ export function HeroCreator(props: {
         ...(arrival ? Object.entries(arrival).map(([key, value]) => !String(value).trim() && (arrivalLabels[key] ?? key)) : []),
       ].filter((label): label is string => Boolean(label))
     : []
-  const title = step === "pick" ? "New Hero" : step === "rules" ? "Abilities" : "Review Hero"
+  // The last step is the story the GM wrote, for a new hero. A hero being edited opens on it with their sheet below.
+  const title = step === "pick" ? "New Hero" : step === "rules" ? "Abilities" : props.editing ? "Edit Hero" : "Story"
   const stepIndex = STEPS.indexOf(step)
   const saveLabel = props.saveLabel ?? "Save Hero"
   const savingLabel = props.savingLabel ?? "Saving…"
@@ -251,8 +253,8 @@ export function HeroCreator(props: {
     </Button>
   )
 
-  // The review, the same on the lobby's page and in the dialog: who the hero is, the story the GM wrote and how they
-  // come into the adventure, both of which the player may change, and last their sheet read back.
+  // The last step, the same on the lobby's page and in the dialog: who the hero is, the story the GM wrote and how
+  // they come into the adventure, both of which the player may change. A hero being edited has their sheet read back last.
   const story = [
     { key: "appearance", label: "Appearance", wide: true },
     { key: "personality", label: "Personality", wide: false },
@@ -333,9 +335,9 @@ export function HeroCreator(props: {
           </div>
         </Group>
       )}
-      {/* Last, what the Abilities step settled, to read over before saving. */}
-      {sheet && (
-        <Group title="Character Sheet" note={props.editing ? "Their rules as they stand. Levels change them." : "What you chose on the Abilities step. Go back to change it."}>
+      {/* A hero being edited has their sheet read back here, the one place to see it. A new hero chose theirs a step ago. */}
+      {sheet && props.editing && (
+        <Group title="Character Sheet" note="Their rules as they stand. Levels change them.">
           <HeroScores view={sheet} />
           <HeroDetails view={sheet} gear={hero.equipment?.map((item) => item.name)} className="border-0 bg-transparent p-0 sm:p-0" />
         </Group>
@@ -362,7 +364,7 @@ export function HeroCreator(props: {
             <div>
               <div className={siteLabel}>Create New Character</div>
               <Heading variant="h3" as="h2" className="mt-0.5 text-xl sm:text-2xl">
-                {step === "rules" && idea.name.trim() ? idea.name.trim() : title}
+                {(step === "rules" && idea.name.trim()) || (step === "review" && hero?.name.trim()) || title}
               </Heading>
             </div>
           </div>
@@ -664,7 +666,7 @@ export function HeroCreator(props: {
           {step === "review" && hero && (
             <>
               <Heading variant="h2" className="pr-8">
-                {props.editing ? hero.name.trim() || "Edit Hero" : "Review Hero"}
+                {hero.name.trim() || title}
               </Heading>
               {review}
               <div className={dialogFooter}>
