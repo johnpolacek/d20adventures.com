@@ -11,9 +11,10 @@ import { spellById, spellLabel } from "./spells"
 
 /**
  * Levelling by milestone. Each adventure is played at a level (its manifest's `level`, 1 where it gives none), and a
- * hero below the level of their adventure is owed the levels up to it: `levelDue` on the hero. The end of an adventure
- * raises what is due to the level of the adventure that follows. An AI companion takes what is due at once, and a
- * player chooses theirs on the level-up screen.
+ * hero below the level of their adventure is owed the levels up to it: `levelDue` on the hero. An encounter may give a
+ * `level` too, raised the first time the party comes to it, so heroes can level partway through an adventure. The end of
+ * an adventure raises what is due to the level of the adventure that follows (../orchestration/advance-turn). An AI
+ * companion takes what is due at once, and a player chooses theirs on the level-up screen.
  */
 
 const raise = z.number().int().min(1).max(2)
