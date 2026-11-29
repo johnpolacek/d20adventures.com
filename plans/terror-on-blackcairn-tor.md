@@ -85,19 +85,25 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 ## The Key of Ilmarin
 
 - Settled 2026-11-28. The Key seals or opens any door, lock or ward its bearer touches it to.
-- The clans warded the tombs where seals lie. Verodyn's tombs and the lost clan's tomb beneath the tor open only to the Key, or to long and costly work.
+- The clans warded the tombs where seals lie. The lost clan's tomb beneath the tor opens only to the Key, or to long and costly work. Verodyn's royal tombs are warded differently: they open for the blood of the kings.
 - When the last seal breaks, the Darkstave wakes in a hidden vault. That vault opens only to the Key.
-- So whoever holds the Key after Kordavos is hunted in every chapter, by Ithrandel, Kostrava's agents and later the Master.
+- The Key stays with whoever holds it after Kordavos. No one hands it to the heroes, and it is not stolen to move the plot. Kostrava's agents come for it in the return to Kordavos, and it matters again at the stave's vault.
 - Ithrandel lacks the Key at the tor, so he digs the long way, with the dead. That is why he needs time, and why the army's coming matters.
 
 ## The Kingsgrave Siege, inspired by Night's Dark Terror
 
 - Named 2026-11-28. Kingsgrave is the burial valley of Verodyn, where the old kings lie. The adventure opens and closes with a siege.
 
-- The hook: a horse-breeding family keeps the Kalev steading, on the March's wild edge by the Valkarr Forest. The heroes stop there on the road, or carry word to the family. If a hero holds the Key from Kordavos, it is what draws the trouble.
-- Night one, the siege: orcs attack the steading after dark, wave after wave. They do not loot. They drag people off alive. By dawn the family's eldest daughter and two farmhands are gone.
+- Why the heroes ride north, settled 2026-11-28: as envoys to the Margrave at his border fort, with the Kalev steading on the road.
+  - After the New Dawn, Joran sends them to talk the Margrave out of marching on the free city.
+  - After Vengeance of the Blackthorn, Astrid sends them to win the old Margrave's favor, his heir still unnamed.
+  - After the Dust Settles, the governor and the Church send the truce terms for the Margrave's seal.
+  - New players start as hired guards on a supply wagon bound for his fort.
+- The hook: a horse-breeding family keeps the Kalev steading, on the March's wild edge between the Valkarr Forest and the Northern Wilds, on the road to the Margrave's fort.
+- Night one, the siege: orcs attack the steading after dark, wave after wave. They do not loot. They drag people off alive. By dawn the family's eldest daughter and two farmhands are gone. The daughter is of the blood of Verodyn's kings and does not know it. That is why she was taken alive: the royal tombs open for that blood. The farmhands are only diggers.
+- The Margrave: his border riders reach the steading after the first night, and the heroes meet the Margrave himself at his fort. How he treats them depends on Kordavos: after the New Dawn they are rebels to him, after Vengeance of the Blackthorn he distrusts Astrid's hired hands, and after the Dust Settles he is wary but fair.
 - The chase: the tracks lead into hills no map shows clearly. The orcs hand their captives to slavers in grey cloaks, the Ashen Chain, Kostrava's agents, who gather living hands to dig. On the trail: river crossings, a burned village, ambushes, and a hermit who knows the old roads.
-- The hidden valley: mist and old wards hide Kingsgrave and the ruins of Verodyn, old Valkara's lost capital. The Ashen Chain have their captives digging toward the royal tombs, which are warded and open without the Key only to long, killing work.
+- The hidden valley: mist and old wards hide Kingsgrave and the ruins of Verodyn, old Valkara's lost capital. The Ashen Chain have their captives digging through the rubble that buries the royal tombs, and mean to open the ward with the daughter's blood.
 - The tombs: the heroes free the captives and go down among the old kings. Undead guardians in ancient royal armor, traps from the age of the First Clans, and carvings that tell the true story of the old war and of Kostrava. In the deepest tomb lies the royal clan's seal.
 - The last siege: the Ashen Chain come down on Kingsgrave in force. The heroes hold the tomb doors, with the freed captives, until the seal is theirs or lost.
 - The end: the heroes take the seal, or the Ashen Chain gets it first. Either way, the slavers' orders carry a black-hill sigil signed by Ithrandel, and the freed captives speak of the elf on Blackcairn Tor.
