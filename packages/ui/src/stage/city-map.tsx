@@ -7,6 +7,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import { type Box, boxAround, type CityMap, centroid, districtBox, frameBox, type MapShape, type Point, placeAt, placeName } from "@d20/gm-core/citymap"
 import { Button } from "../button"
 import { Presence, Swap } from "../presence"
+import { prefersReducedMotion } from "../motion"
 import { cn, entrance, type MotionProps } from "../utils"
 import { eyebrow, Pill, panel } from "./hud"
 
@@ -16,7 +17,9 @@ const INK = "#2b1a10"
 // The pale edge round every label, so it reads over the painting.
 const HALO = "#f4ead2"
 const TRAIL = "#b8862e"
-const HERE = "#a3261f"
+// Where the party is: a desaturated indigo, a colour the map's painting never uses.
+const HERE = "#4e5479"
+const HERE_SHADE = "#2f3350"
 const BELOW = "#6d3fa0"
 const GROUND = { low: "#d9cfb8", middle: "#cfc3a6", high: "#c2b28e" }
 
@@ -236,7 +239,8 @@ export function CityMapView({
         ]
         return (
           <g key={l.id} className="enter-fade">
-            <circle cx={l.x} cy={l.y} r={4.5 * u} fill={l.below ? "#fff" : color} stroke={color} strokeWidth={2 * u} />
+            {/* Where the party stands, the pin takes the dot's place. */}
+            {l.id !== here && <circle cx={l.x} cy={l.y} r={4.5 * u} fill={l.below ? "#fff" : color} stroke={color} strokeWidth={2 * u} />}
             <Presence show={names && (u < CLOSE || l.id === here || !map.districts.length)} motion="fade" initial={false} asChild>
               <text
                 x={l.x + dx * u}
@@ -258,12 +262,7 @@ export function CityMapView({
           </g>
         )
       })}
-      {herePoint && (
-        <circle cx={herePoint[0]} cy={herePoint[1]} r={7 * u} fill="none" stroke={HERE} strokeWidth={2 * u}>
-          <animate attributeName="r" values={`${7 * u};${16 * u}`} dur="1.8s" repeatCount="indefinite" />
-          <animate attributeName="opacity" values="0.9;0" dur="1.8s" repeatCount="indefinite" />
-        </circle>
-      )}
+      {herePoint && <PartyPin at={herePoint} u={u} />}
     </svg>
   )
 }
@@ -377,4 +376,58 @@ function useTween(target: Box, ms = 450) {
     return () => cancelAnimationFrame(frame)
   }, [key])
   return box
+}
+
+// The party's pin, engraved like an old atlas: flat indigo with ink hatching down its shaded side, a faint highlight,
+// a firm ink line that wanders a little, and a cross-hatched shadow. Its point stands on the spot, sharp, and it bobs
+// gently unless motion is reduced. Sizes are screen pixels times u, so it keeps its size at any zoom.
+function PartyPin({ at: [x, y], u }: { at: Point; u: number }) {
+  const id = useId()
+  const [still, setStill] = useState(true)
+  useEffect(() => setStill(prefersReducedMotion()), [])
+  const R = 8 * u
+  const cy = y - 19 * u
+  const pin = `M${x} ${y} C${x - 1.2 * u} ${y - 6 * u} ${x - R} ${y - 11.5 * u} ${x - R} ${cy} A${R} ${R} 0 1 1 ${x + R} ${cy} C${x + R} ${y - 11.5 * u} ${x + 1.2 * u} ${y - 6 * u} ${x} ${y} Z`
+  const hatch = Array.from({ length: 9 }, (_, i) => 0.5 + i * 1.15)
+    .map((t) => `M${x + t * u} ${y - 28 * u} L${x + (t - 4) * u} ${y + u}`)
+    .join(" ")
+  const shadow = Array.from({ length: 4 }, (_, i) => `M${x - 2 * u + i * 2 * u} ${y + 1.6 * u} L${x + i * 2 * u} ${y - 0.4 * u} M${x - u + i * 2 * u} ${y - 0.4 * u} L${x + u + i * 2 * u} ${y + 1.6 * u}`).join(" ")
+  const hr = 5.3 * u
+  const highlight = `M${x - hr * 0.95} ${cy + hr * 0.2} A${hr} ${hr} 0 0 1 ${x - hr * 0.2} ${cy - hr * 0.95}`
+  const sharp = { strokeLinejoin: "miter", strokeMiterlimit: 12 } as const
+  return (
+    <g pointerEvents="none">
+      <defs>
+        <clipPath id={`${id}-clip`}>
+          <path d={pin} />
+        </clipPath>
+        <filter id={`${id}-pen`} x="-30%" y="-30%" width="160%" height="160%">
+          <feTurbulence type="fractalNoise" baseFrequency={0.11 / u} numOctaves={2} seed={5} />
+          <feDisplacementMap in="SourceGraphic" scale={0.6 * u} xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+      <path d={shadow} stroke={INK} strokeWidth={0.55 * u} strokeLinecap="round" opacity={0.65} />
+      <g>
+        {!still && (
+          <animateTransform
+            attributeName="transform"
+            type="translate"
+            values={`0 0;0 ${-1.6 * u};0 0`}
+            dur="1.8s"
+            repeatCount="indefinite"
+            calcMode="spline"
+            keySplines=".45 0 .55 1;.45 0 .55 1"
+          />
+        )}
+        <path d={pin} fill="none" stroke={HALO} strokeWidth={4.5 * u} {...sharp} />
+        <path d={pin} fill={HERE} />
+        <path d={hatch} clipPath={`url(#${id}-clip)`} stroke={HERE_SHADE} strokeWidth={0.85 * u} strokeLinecap="round" />
+        <path d={highlight} fill="none" stroke="#fff" strokeWidth={1.3 * u} strokeLinecap="round" opacity={0.2} />
+        <g filter={`url(#${id}-pen)`}>
+          <path d={pin} fill="none" stroke={INK} strokeWidth={1.4 * u} {...sharp} />
+          <circle cx={x} cy={cy} r={2.6 * u} fill={HALO} stroke={INK} strokeWidth={u} />
+        </g>
+      </g>
+    </g>
+  )
 }
