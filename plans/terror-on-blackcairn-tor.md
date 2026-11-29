@@ -26,7 +26,8 @@ The setting page (`/settings/realm-of-myr`) reads `settings/realm-of-myr/setting
 - Verodyn and Kingsgrave fit in the Northern Wilds. The Kalev steading stands on the March's wild edge between the Valkarr Forest and the Wilds. Blackcairn Tor fits there too, or in the Kaldrun Hills.
 - Nothing on the page lies west of the March yet, so the merchant republic, the desert and the Master's theocracy are free to place there.
 - Faelendar lies in the Valkarr Forest, not in far Evervale.
-- No change to the page until an adventure that goes there is built. The page is public, and new lands would give away the saga.
+- Added to the page 2026-11-28, written for what any traveler to Kordavos would know: Faelendar, Verodyn (as a legend, its road lost), the Ironclad Mountains (with one folk warning of a grey country beyond), the Free Cities of Corvanne (the merchant republic to the west) and the Sarkhan Waste (the desert beyond it).
+- Kept off the page, since they would give the saga away: Kingsgrave, Blackcairn Tor, the Kalev steading, the Mrak and the Master's theocracy.
 
 ## The old war
 
@@ -155,7 +156,7 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 
 ## Still to decide
 
-- Names for the merchant republic, the desert and the Master's theocracy, and the Master himself.
+- Names for the Master's theocracy and the Master himself. The republic is the Free Cities of Corvanne, and the desert the Sarkhan Waste.
 - Ithrandel's and Kostrava's looks.
 - How each Kordavos ending changes the opening.
 - The premade heroes.
