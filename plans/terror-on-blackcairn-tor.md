@@ -1,6 +1,6 @@
 # Terror on Blackcairn Tor
 
-The sequel to Welcome to Kordavos, in the March of Davos. Our own spin on the classic module “Horror on the Hill”, with parts drawn from Rahasia and the Blackstick of X11 Saga of the Shadowlord. Names, places and people are our own. Nothing is built yet. The Breadcrumb note m:199 holds the same story, and this file is the one to keep current.
+The sequel to Welcome to Kordavos, in the March of Davos. The second adventure in a sequence: Welcome to Kordavos (inspired by The Veiled Society), then Terror on Blackcairn Tor (inspired by Horror on the Hill and Rahasia), then perhaps one drawn from X11 Saga of the Shadow Lord. Myr is our own version of Mystara. Names, places and people are our own. Nothing is built yet. The Breadcrumb note m:199 holds the same story, and this file is the one to keep current.
 
 ## Premise
 
@@ -11,16 +11,44 @@ The sequel to Welcome to Kordavos, in the March of Davos. Our own spin on the cl
 - Twist: the necromancer wants the army to come, to fill his graves. The scouts must warn it in time.
 - An earlier idea, from 2026-10-15: a two-sided siege, the Margrave's troops and hired adventurers against orcs under a necromancer's banner, with undead.
 
+## Immortals in Myr
+
+Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the hero creator's prompt (`packages/gm-core/src/character/hero-draft.ts`). This plan builds on that and changes nothing there.
+
+- Immortals guide and meddle with the mortal world across all of Myr. They grant divine magic to clerics and paladins.
+- An Immortal was once a mortal who rose by a great deed.
+- Each land honors its own. The Church of Valkara honors three: Thalor the Warrior King, who defended his land against invaders and rose for it, Thyra the Wayfinder of the wilds, and Dmitriev the Guardian of the Dead, who sees souls safely to the afterlife. The Asterian Empire, Evervale's elves and Hammerdeep's dwarves have their own, not yet named.
+- New for this plan, true across Myr: one way to rise runs through death, the Path of Ending. Every faith fears it, and no Immortal of Ending is known to exist.
+
+## The Shadow Lord
+
+- Kostrava the Oathbroken, the Unburied Queen. Our own spin on the Shadow Lord of X11, with our own names and history.
+- When an orc horde came from the north, she fought beside Thalor at the head of the First Clans. The clans were losing.
+- The clans made the Darkstave together, and she carried it. She raised the clans' own dead to fight. To hold that army she gave her life to the stave, and died and rose again, the first undead the March had seen.
+- The horde broke. Thalor rose to be an Immortal for the victory. On the Oath Stone the clans swore two things: the stave would be sealed forever, and no clan would ever kneel to a foreign crown. They made her the oath's warden, undead until the oath was kept.
+- Then the clans feared a dead queen with a dead army. They sealed the stave in the cairn on Blackcairn Tor without her, drove her north over the mountains, and struck her name from their songs. Where songs remember her, they call her the Oathbroken. The clans broke the oath, not her, and the name hides it.
+- In the north she walked the Path of Ending. She rules the Mrak, a grey land of ghost villages and walking dead beyond the mountains.
+- The clans' heirs knelt to the Asterian Empire. The oath is broken, and her binding has loosened.
+- Her goal: take back the Darkstave and judge the oathbreakers with their own dead. Her endgame: a host great enough to make her the first Immortal of Ending, a rival to Dmitriev. The Margrave's army dying on the tor is one step toward it.
+
+## The necromancer
+
+- Ithrandel, her disciple, is the necromancer on Blackcairn Tor, halfway to undead himself, a lich in the making.
+- An elf of Faelendar who once kept the elven vaults. The elves witnessed the oath and kept its relics. In the vaults he found the true history, came to believe Kostrava was wronged, and was cast out when he went to her.
+- Wollandora knew him well and believes him dead.
+- He made the Circle's black stones and leads the Blackcairn Clan. The cairn holds the horde's dead, the orcs' own ancestors, raised as skeletal orc warriors. The living orcs serve them, and him, hoping to join them.
+- His goal is to free the Darkstave and carry it north to her.
+
 ## The Darkstave
 
-- The necromancer seeks the Darkstave, sealed in the cairn on Blackcairn Tor.
+- The Darkstave commands and raises the dead. Ithrandel seeks it for Kostrava. It lies sealed in the cairn on Blackcairn Tor.
 - The First Clans bound it with an oath sworn on the Oath Stone of the First Clans. Unmaking that oath needs every clan's seal.
 - The cairn's ward opens only to the Key of Ilmarin, which seals or opens any door, lock or ward.
 - The elves kept the Key and the Oath Stone in their vaults, far from the tor. The druids' wards keep the necromancer from reaching them himself.
 
 ## The Circle of Faelendar
 
-- The Circle, a hidden few of Faelendar led in the open by Aelar Moonglimmer, is bewitched. Each wears a smooth black stone from the cairn that holds part of their soul.
+- The Circle, a hidden few of Faelendar led in the open by Aelar Moonglimmer, is bewitched. Each wears a smooth black stone from the cairn that holds a sliver of their soul, like a lich's soul vessel. The bewitched slowly grow cold, pale and quiet.
 - They believe the choice to sell relics is their own. They seem like themselves, so the druid Wollandora and Faelendar's elders see nothing wrong.
 - From Rahasia: soul-holding stones, and bewitched foes the heroes should not kill.
 - The Circle carried the Key and the Oath Stone out of the vaults and sold them to House Blackthorn, who moved them into the necromancer's reach.
@@ -45,10 +73,8 @@ Whoever holds the Key at the end becomes the necromancer's target.
 
 ## Still to decide
 
-- The necromancer's name, history and look.
-- How he leads the Blackcairn orcs.
-- What the Darkstave does.
-- Which other clans' seals he needs, and where they are.
+- Ithrandel's and Kostrava's looks.
+- Which other clans' seals he needs, and where they are. Idea: the houses that swore are today's old families, Drakovan (now Blackthorn), Valtor, Raskov and Antonov.
 - How the black stones are broken, and whether Aelar can be saved.
 - How each Kordavos ending changes the opening.
 - How the Key and the Oath Stone reach the tor.
