@@ -1,6 +1,6 @@
 import * as THREE from "three"
 import { z } from "zod"
-import { beam, G, lathe, M4, type Sink, TAU, V } from "../kit/geometry"
+import { beam, G, M4, type Sink, TAU, V } from "../kit/geometry"
 import { type BuildCtx, defineBuilder, matName, num, size, vec2 } from "./types"
 import { noise3 } from "./wilds"
 
@@ -101,12 +101,286 @@ function limb(b: Sink, mat: THREE.Material, a: THREE.Vector3, c: THREE.Vector3, 
   b.add(unitLimb(), mat, m, { uv: "keep" })
 }
 
+// How many metres one tile of a material's picture covers, across and along, or null when the material lays its own
+// grain (the wood shader) and wants a round piece's wrapped uv.
+function tileOf(mat: THREE.Material): [number, number] | null {
+  if (mat.userData.wood) return null
+  const rep = (mat as THREE.MeshStandardMaterial).map?.repeat
+  return rep ? [1 / rep.x, 1 / rep.y] : [1, 1]
+}
+
+// A tapered bough from a to c whose bark keeps its size: the uv runs in whole tiles round it and in metres along it,
+// where a plain beam stretches one picture over any length.
+function bough(b: Sink, mat: THREE.Material, a: THREE.Vector3, c: THREE.Vector3, r: number, seg: number, r2: number) {
+  const tile = tileOf(mat)
+  if (!tile) return void beam(b, mat, a, c, r, seg, r2)
+  const dir = c.clone().sub(a)
+  const len = dir.length()
+  const g = new THREE.CylinderGeometry(r2, r, 1, seg, 1)
+  const uv = g.attributes.uv
+  const round = Math.max(1, Math.round((TAU * r) / tile[0])) * tile[0]
+  // The caps come after the side in a cylinder's vertices and keep their own uv.
+  for (let i = 0; i < (seg + 1) * 2; i++) uv.setXY(i, uv.getX(i) * round, uv.getY(i) * len)
+  b.add(g, mat, new THREE.Matrix4().compose(a.clone().add(c).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir.normalize()), V(1, len, 1)), { uv: "keep" })
+  g.dispose()
+}
+
+// The bole of a forest giant as one skin, from under the ground to `top`: a lumpy, fluted trunk that swells at the foot
+// into buttress roots, each a fin whose crest sweeps out and down in a curve and dives into the soil, with thinner roots
+// surfacing past the fins and sinking again. Nothing is joined on, so there is no crease where a root leaves the trunk.
+// With `moss`, cushions of it lie on what faces up near the ground. `grain` is how finely it is built. Returns the
+// trunk's middle at a height, for the limbs to leave from, and its radius at the top.
+function giantBole(ctx: BuildCtx, r: number, top: number, grain: "far" | "mid" | "near", moss?: THREE.Material) {
+  const { b, M, rand } = ctx
+  const n3 = noise3(rand)
+  const SEG = { far: 32, mid: 56, near: 104 }[grain]
+  const ROWS = { far: 14, mid: 24, near: 38 }[grain]
+  const sunk = r * 0.3
+  const ss = THREE.MathUtils.smoothstep
+  const count = 6 + Math.floor(rand(0, 3))
+  const fins = Array.from({ length: count }, (_, i) => {
+    const big = rand(0.55, 1)
+    const height = r * rand(2, 3.4) * (0.6 + big * 0.4)
+    return {
+      a: (i / count) * TAU + rand(-0.3, 0.3),
+      height,
+      reach: r * rand(0.8, 1.3) * big,
+      // Past the fin's knee its root runs out along the ground, `knee` high at first, and dives at its end.
+      run: r * rand(0.6, 1.3) * big,
+      knee: r * rand(0.2, 0.34) * big,
+      wide: r * rand(0.34, 0.5),
+      thin: r * rand(0.2, 0.29),
+      // The fin goes on up the trunk as a rib this deep, fading out well above it.
+      rib: r * rand(0.07, 0.15),
+      bend: rand(-0.2, 0.2),
+      wave: rand(0, TAU),
+    }
+  })
+  const ellipse = rand(0, TAU)
+  const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+  // Where a fin's crest is, round the trunk, at a height: it wanders as it nears the ground.
+  const finAt = (f: (typeof fins)[number], y: number) => {
+    const k = 1 - THREE.MathUtils.clamp(y / f.height, 0, 1)
+    return f.a + f.bend * k * k + 0.05 * Math.sin(y / r + f.wave) * k + f.bend * 0.6 * ss(-y, -f.knee, 0)
+  }
+  // How far a fin stands out at a height: nothing at its top, its reach in a hollow curve down to the knee, and from
+  // there the root's run, whose back is a low hump that falls away at the tip.
+  const finOut = (f: (typeof fins)[number], y: number) => {
+    const fin = y >= f.height ? 0 : (1 - Math.max(y, 0) / f.height) ** 2.6
+    const run = y >= f.knee ? 0 : Math.sqrt(1 - Math.max(y, -sunk) / f.knee)
+    return f.reach * fin + f.run * run + f.rib * (1 - ss(y, f.height * 0.5, f.height * 2.4))
+  }
+  const centre = (y: number) => {
+    const k = ss(y, top * 0.08, top * 0.75) * r * 0.9
+    return V((n3(y / (top * 0.42), 3.3, 7.1) - 0.5) * k, y, (n3(8.6, y / (top * 0.42), 1.7) - 0.5) * k)
+  }
+  const radius = (a: number, y: number) => {
+    const up = Math.max(y, 0)
+    const ca = Math.cos(a)
+    const sa = Math.sin(a)
+    let R = r * (1 - 0.45 * THREE.MathUtils.clamp(y / top, 0, 1))
+    R *= 1 + 0.2 * (n3(ca * 1.3 + 5, up / (r * 1.8), sa * 1.3) - 0.5) + 0.05 * Math.cos(2 * (a - ellipse))
+    // Flutes: creases that run up the trunk between swells, and fade.
+    R *= 1 - 0.1 * (1 - Math.abs(n3(ca * 3.2 + 11, up / (r * 5), sa * 3.2) * 2 - 1)) ** 2 * (1 - 0.6 * ss(y, r * 2, top))
+    R *= 1 + 0.3 * Math.exp(-up / (r * 0.7))
+    for (const f of fins) {
+      // A root is as wide in metres wherever its crest is, so it is narrower in angle the farther out it runs.
+      const out = finOut(f, y)
+      const d = (turn(a - finAt(f, y)) * (r * 1.2 + out)) / THREE.MathUtils.lerp(f.thin, f.wide, THREE.MathUtils.clamp(y / f.height, 0, 1) ** 0.6)
+      if (Math.abs(d) < 3) R += out * Math.exp(-d * d) * (1 + 0.2 * (n3(f.wave, y / (r * 0.4), 2.2) - 0.5))
+    }
+    return R
+  }
+  // More of the skin's columns go to the fins, whose tips are narrow, than to the smooth trunk between them.
+  const STEPS = 720
+  const cum = new Float32Array(STEPS + 1)
+  for (let i = 0; i < STEPS; i++) {
+    const a = ((i + 0.5) / STEPS) * TAU
+    let d = 1
+    for (const f of fins) d += 4 * Math.exp(-((turn(a - f.a - f.bend * 1.1) / 0.19) ** 2))
+    cum[i + 1] = cum[i] + d
+  }
+  const angle = (u: number) => {
+    const want = u * cum[STEPS]
+    let i = 0
+    while (i < STEPS - 1 && cum[i + 1] < want) i++
+    return ((i + (want - cum[i]) / (cum[i + 1] - cum[i])) / STEPS) * TAU
+  }
+  // Rows gather near the ground, where the fins curve.
+  const heightAt = (t: number) => -sunk + (top + sunk) * (0.2 * t + 0.8 * t ** 2.6)
+  const tile = tileOf(M.bark)
+  // Bark is laid round the trunk by angle, which would stretch it over a fin, so each column takes more of the
+  // picture where the foot stands farther out: most of what its root needs, since the trunk above it has none.
+  const across = new Float32Array(SEG + 1)
+  for (let i = 1; i <= SEG; i++) {
+    const a0 = angle(1 - (i - 1) / SEG)
+    const a1 = angle(1 - i / SEG)
+    across[i] = across[i - 1] + (a0 - a1) * (1 + 0.8 * Math.max(0, radius((a0 + a1) / 2, r * 0.08) / (r * 1.3) - 1))
+  }
+  // As many tiles round as fit the trunk at head height, so the bark is not squeezed where the camera looks.
+  const round = tile ? Math.max(1, Math.round((TAU * r * 0.95) / tile[0])) * tile[0] : 1
+  // Where moss grows and where the bark is dark: both by the foot, moss on what faces up and in streaks up one side.
+  const shaded = M.bark.vertexColors
+  const mossSide = rand(0, TAU)
+  const skin = () => {
+    const g = new THREE.CylinderGeometry(1, 1, 1, SEG, ROWS, true)
+    const pos = g.attributes.position
+    const uv = g.attributes.uv
+    // A cylinder's side runs row by row from the top, each row once round with its first vertex again at the end.
+    for (let j = 0; j <= ROWS; j++) {
+      const t = 1 - j / ROWS
+      const y = heightAt(t)
+      const c = centre(y)
+      // The top closes in a dome under the crown.
+      const dome = t > 0.94 ? Math.sqrt(Math.max(0, 1 - ((t - 0.94) / 0.06) ** 2)) : 1
+      for (let i = 0; i <= SEG; i++) {
+        // Round the other way from the cylinder this was, which keeps its faces looking out.
+        const a = angle(1 - i / SEG)
+        const R = radius(a, y) * dome
+        pos.setXYZ(j * (SEG + 1) + i, c.x + Math.cos(a) * R, y, c.z + Math.sin(a) * R)
+        if (tile) uv.setX(j * (SEG + 1) + i, (1 - across[i] / across[SEG]) * round)
+      }
+    }
+    // Bark keeps its size down a fin: its uv runs by the distance along the skin, not by height.
+    if (tile)
+      for (let i = 0; i <= SEG; i++) {
+        let along = 0
+        for (let j = 0; j <= ROWS; j++) {
+          const k = j * (SEG + 1) + i
+          if (j > 0) along += Math.hypot(pos.getX(k) - pos.getX(k - SEG - 1), pos.getY(k) - pos.getY(k - SEG - 1), pos.getZ(k) - pos.getZ(k - SEG - 1))
+          uv.setY(k, -along)
+        }
+      }
+    return g
+  }
+  // The seam's two columns share a place, so they share a normal.
+  const weld = (g: THREE.BufferGeometry) => {
+    g.computeVertexNormals()
+    const nor = g.attributes.normal
+    const n = V()
+    for (let j = 0; j <= ROWS; j++) {
+      const k = j * (SEG + 1)
+      n.set(nor.getX(k) + nor.getX(k + SEG), nor.getY(k) + nor.getY(k + SEG), nor.getZ(k) + nor.getZ(k + SEG)).normalize()
+      nor.setXYZ(k, n.x, n.y, n.z)
+      nor.setXYZ(k + SEG, n.x, n.y, n.z)
+    }
+    return g
+  }
+  const body = weld(skin())
+  if (shaded) {
+    const pos = body.attributes.position
+    const nor = body.attributes.normal
+    const col = new Float32Array(pos.count * 3)
+    for (let k = 0; k < pos.count; k++) {
+      const x = pos.getX(k)
+      const y = pos.getY(k)
+      const z = pos.getZ(k)
+      const a = Math.atan2(z, x)
+      const lies = ss(nor.getY(k), 0.05, 0.55) * (1 - ss(y, r * 0.5, r * 1.6))
+      const streak = ss(n3(Math.cos(a) * 5 + 3, y / (r * 2.2), Math.sin(a) * 5) + 0.25 * Math.cos(a - mossSide), 0.62, 0.86) * (1 - ss(y, r * 0.8, r * 3))
+      const patch = n3(x * 0.8 + 13, y * 0.9, z * 0.8)
+      const m = THREE.MathUtils.clamp(Math.max(lies * (0.45 + patch * 1.2), streak * (0.1 + patch * 0.9)), 0, 1)
+      // Dark where the trunk meets the ground and in the bays between the roots.
+      const dark = THREE.MathUtils.lerp(0.42, 1, ss(y, -0.05, r * 0.45)) * THREE.MathUtils.lerp(0.8, 1, ss(y, 0, r * 2.5))
+      // Moss is brighter than the bark it grows on, so it lifts the dark of the foot as it greens it.
+      const lift = THREE.MathUtils.lerp(dark, Math.max(dark, 0.8), m)
+      col[k * 3] = lift * THREE.MathUtils.lerp(1, 0.62, m)
+      col[k * 3 + 1] = lift * THREE.MathUtils.lerp(1, 1.12, m)
+      col[k * 3 + 2] = lift * THREE.MathUtils.lerp(1, 0.3, m)
+    }
+    body.setAttribute("color", new THREE.BufferAttribute(col, 3))
+  }
+  b.add(body, M.bark, null, { uv: "keep" })
+  if (moss) {
+    // Moss in cushions where the roots and the foot of the trunk face up, more of them where the patches gather.
+    const pos = body.attributes.position
+    const nor = body.attributes.normal
+    const up = V(0, 1, 0)
+    const n = V()
+    const q = new THREE.Quaternion()
+    const pads = Math.round(26 * (r / 1.4))
+    for (let i = 0, tries = 0; i < pads && tries < pads * 30; tries++) {
+      const k = Math.floor(rand(0, pos.count))
+      const y = pos.getY(k)
+      n.set(nor.getX(k), nor.getY(k), nor.getZ(k))
+      if (y < 0.03 || y > r * 0.9 || n.y < 0.45) continue
+      if (n3(pos.getX(k) * 0.9 + 13, y * 1.4, pos.getZ(k) * 0.9) * (1.25 - y / (r * 0.9)) < 0.45) continue
+      i++
+      const size = rand(0.06, 0.15) * (r / 1.4) ** 0.5 * (rand() < 0.15 ? 1.6 : 1)
+      q.setFromUnitVectors(up, n)
+      const at = V(pos.getX(k), y, pos.getZ(k)).addScaledVector(n, -size * 0.1)
+      b.add(size < 0.12 ? unitBlobLow() : unitBlob(), moss, new THREE.Matrix4().compose(at, q, V(size * rand(0.8, 1.5), size * rand(0.2, 0.32), size * rand(0.8, 1.5))))
+    }
+  }
+  body.dispose()
+  // Past the tip of a fin its root runs on just under the turf, showing its back and sinking away.
+  if (grain !== "far")
+    for (const f of fins) {
+      if (rand() < 0.2) continue
+      const RING = grain === "near" ? 8 : 5
+      const N = grain === "near" ? 8 : 5
+      let a = finAt(f, 0)
+      // It leaves from inside the fin's root, where that still stands higher and wider than it does.
+      const from = radius(a, 0) - f.run * 0.5
+      const length = f.run * 0.5 + r * rand(0.7, 1.9)
+      const thick = r * rand(0.07, 0.11) * (0.6 + (0.4 * f.run) / (r * 1.3))
+      const pts: THREE.Vector3[] = []
+      const rad: number[] = []
+      let heading = a
+      let at = V(Math.cos(a) * from, 0, Math.sin(a) * from)
+      for (let i = 0; i <= N; i++) {
+        const k = i / N
+        rad.push(thick * (1 - k * 0.4))
+        pts.push(V(at.x, thick * (0.15 + 0.45 * Math.sin(k * 5 + f.wave) * ss(k, 0.3, 0.5) * (1 - k) - 1.5 * k * k), at.z))
+        if (i > 1) heading += rand(-0.7, 0.7)
+        a = heading
+        at = V(at.x + (Math.cos(a) * length) / N, 0, at.z + (Math.sin(a) * length) / N)
+      }
+      const pos: number[] = []
+      const uvs: number[] = []
+      const col: number[] = []
+      const idx: number[] = []
+      let along = 0
+      for (let i = 0; i <= N; i++) {
+        const dir = pts[Math.min(i + 1, N)].clone().sub(pts[Math.max(i - 1, 0)]).normalize()
+        const side = V(-dir.z, 0, dir.x).normalize()
+        const up = dir.clone().cross(side).negate()
+        if (i > 0) along += pts[i].distanceTo(pts[i - 1])
+        for (let j = 0; j <= RING; j++) {
+          // The seam lies underneath, in the soil.
+          const q = (j / RING) * TAU - Math.PI / 2
+          const p = pts[i].clone().addScaledVector(side, Math.cos(q) * rad[i]).addScaledVector(up, Math.sin(q) * rad[i] * 0.8)
+          pos.push(p.x, p.y, p.z)
+          uvs.push(tile ? (j / RING) * TAU * thick : j / RING, tile ? along : i / N)
+          const m = Math.max(0, Math.sin(q)) * 0.7
+          const dark = THREE.MathUtils.lerp(0.42, 1, ss(p.y, -0.05, r * 0.45))
+          const lift = THREE.MathUtils.lerp(dark, Math.max(dark, 0.8), m)
+          col.push(lift * (1 - 0.38 * m), lift * (1 + 0.12 * m), lift * (1 - 0.7 * m))
+          if (i < N && j < RING) {
+            const k = i * (RING + 1) + j
+            idx.push(k, k + RING + 1, k + 1, k + 1, k + RING + 1, k + RING + 2)
+          }
+        }
+      }
+      const g = new THREE.BufferGeometry()
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3))
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2))
+      if (shaded) g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3))
+      g.setIndex(idx)
+      g.computeVertexNormals()
+      b.add(g, M.bark, null, { uv: "keep" })
+      g.dispose()
+    }
+  return { centre, rTop: r * 0.55 }
+}
+
 // A tree. `oak`: a stout trunk forking into limbs under a broad crown of leaf masses. `pine`: a straight trunk under
 // stacked cones. `fir`: a tall straight trunk under tiers of drooping boughs built from leaf masses, narrowing to a
 // spire, for painted conifer woods (with card leaves it thins at a distance, where `pine` reads better). `birch`: a
 // slender pale trunk and a small, high crown. `gnarled`: an old crooked trunk whose twisting limbs split into twigs, with
-// a few sparse leaf clumps. `ancient`: a huge old forest giant, its smooth tapering trunk flaring into buttress roots
-// across the ground and great limbs arching out under a high crown. The trunk is solid; the crown is not.
+// a few sparse leaf clumps. `ancient`: a huge old forest giant, its fluted trunk swelling into buttress roots that
+// sweep out and sink into the ground, and great limbs arching out under a high crown. The trunk is solid; the crown is
+// not.
 export const tree = defineBuilder(
   z
     .object({
@@ -124,6 +398,10 @@ export const tree = defineBuilder(
       // twigs and sky between them rather than sheets of leaves. Off in the painted woods, whose paintings were made
       // over the large cards.
       fine: z.boolean().default(false),
+      // On an `ancient` tree: the material of the moss cushions on its roots and the foot of its trunk.
+      footMoss: matName.optional(),
+      // An `ancient` tree the camera stands beside: its bole and roots are built finer.
+      near: z.boolean().default(false),
     })
     .strict(),
   (ctx, p) => {
@@ -137,50 +415,18 @@ export const tree = defineBuilder(
     const top = (y: number) => V(Math.cos(leanA) * leanT * y, y, Math.sin(leanA) * leanT * y)
     if (p.kind === "ancient") {
       const r = p.girth ?? h * 0.06
-      // The trunk: a smooth taper in kinked segments whose ends meet.
-      let at = V(0, 0, 0)
-      let rr = r
-      const segs = 5
-      for (let i = 1; i <= segs; i++) {
-        const next = V(at.x + rand(-1, 1) * r * 0.35, (h * 0.5 * i) / segs, at.z + rand(-1, 1) * r * 0.35)
-        const r2 = r * (1 - i * 0.09)
-        beam(b, M.bark, at, next, rr, 14, r2)
-        at = next
-        rr = r2
-      }
-      // A buttress flare at the foot, and roots that snake out and sink into the ground.
-      lathe(
-        b,
-        M.bark,
-        0,
-        -0.1,
-        0,
-        [
-          [r * 2.1, 0],
-          [r * 1.45, r * 0.5],
-          [r * 1.1, r * 1.3],
-          [r * 0.98, r * 2.4],
-        ],
-        16
-      )
-      const roots = 6 + Math.floor(rand(0, 3))
-      for (let i = 0; i < roots; i++) {
-        const a = (i / roots) * TAU + rand(-0.25, 0.25)
-        const mid = V(Math.cos(a) * r * rand(1.4, 1.8), r * 0.18, Math.sin(a) * r * rand(1.4, 1.8))
-        beam(b, M.bark, V(Math.cos(a) * r * 0.6, r * 0.8, Math.sin(a) * r * 0.6), mid, r * 0.34, 8, r * 0.22)
-        beam(b, M.bark, mid, V(Math.cos(a + rand(-0.3, 0.3)) * r * rand(2.4, 3.2), -0.12, Math.sin(a + rand(-0.3, 0.3)) * r * rand(2.4, 3.2)), r * 0.22, 8, r * 0.07)
-      }
+      const { centre, rTop: rr } = giantBole(ctx, r, h * 0.5, p.low ? "far" : p.near ? "near" : "mid", p.footMoss ? ctx.mat(p.footMoss) : undefined)
       // Great limbs arch out and up, each splitting into branches that carry leaf masses.
       const limbs = 4 + Math.floor(rand(0, 3))
       for (let i = 0; i < limbs; i++) {
         const a = (i / limbs) * TAU + rand(-0.4, 0.4)
-        const from = V(at.x * rand(0.5, 1), h * rand(0.32, 0.5), at.z * rand(0.5, 1))
+        const from = centre(h * rand(0.32, 0.47))
         const mid = from.clone().add(V(Math.cos(a) * h * rand(0.16, 0.26), h * rand(0.12, 0.22), Math.sin(a) * h * rand(0.16, 0.26)))
-        beam(b, M.bark, from, mid, rr * 0.55, 10, rr * 0.32)
+        bough(b, M.bark, from, mid, rr * 0.55, 10, rr * 0.32)
         for (let k = 0; k < 2; k++) {
           const b2 = a + rand(-0.8, 0.8)
           const tip = mid.clone().add(V(Math.cos(b2) * h * rand(0.08, 0.16), h * rand(0.08, 0.2), Math.sin(b2) * h * rand(0.08, 0.16)))
-          beam(b, M.bark, mid, tip, rr * 0.3, 8, rr * 0.12)
+          bough(b, M.bark, mid, tip, rr * 0.3, 8, rr * 0.12)
           const s = h * rand(0.08, 0.12)
           mass(b, leaves(), M4(tip.x, tip.y + s * 0.3, tip.z, rand(0, TAU), s * 1.3, s * 0.75, s * 1.3), rand, p.low, p.fine)
           if (p.moss > 0 && rand() < p.moss) beards(b, M.moss, rand, tip, 2 + Math.floor(rand() * 3), h * 0.1)

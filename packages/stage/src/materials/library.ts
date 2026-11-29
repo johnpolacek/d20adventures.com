@@ -89,6 +89,7 @@ export function createMaterialLibrary(specs: Record<string, MaterialSpec>, share
           ...(s.normal ? { normalMap: painted.get(s.normal, repeat, true), normalScale: new THREE.Vector2(s.relief ?? 1, s.relief ?? 1) } : {}),
           metalness: s.metalness ?? 0,
           side: s.double ? THREE.DoubleSide : THREE.FrontSide,
+          vertexColors: s.shade === true,
           ...(s.glow ? { emissive: new THREE.Color("#ffffff"), emissiveMap: map, emissiveIntensity: s.glow } : {}),
         })
         if (s.glow) m.userData.noShadow = true

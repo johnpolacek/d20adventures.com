@@ -85,18 +85,28 @@
       "relief": 0.9
     },
     "bark": {
-      "type": "wood",
-      "a": "#4e4232",
-      "b": "#5e5240",
-      "c": "#3c3428",
-      "plank": [
-        0,
-        40
+      "type": "image",
+      "map": "/stage/textures/bark-oak.jpg",
+      "size": [
+        3.2,
+        3.2
       ],
-      "relief": 0.09,
-      "variance": 0.8,
-      "seed": 4.9,
-      "grime": 0.6
+      "tint": "#d8bc9c",
+      "roughness": 0.95,
+      "normal": "/stage/textures/bark-oak-normal.jpg",
+      "relief": 3.4,
+      "shade": true
+    },
+    "rootMoss": {
+      "type": "rock",
+      "a": "#3a3626",
+      "b": "#4a4630",
+      "moss": "#2c4a1c",
+      "mossLight": "#5a8030",
+      "lichen": "#8a9070",
+      "mossAmount": 0.9,
+      "lichenAmount": 0.2,
+      "relief": 0.7
     },
     "leaves": {
       "type": "foliage",
@@ -512,7 +522,9 @@
       "kind": "ancient",
       "height": 24,
       "girth": 1.4449999999999998,
-      "lean": 3
+      "lean": 3,
+      "footMoss": "rootMoss",
+      "near": true
     },
     {
       "type": "tree",
@@ -523,7 +535,9 @@
       "kind": "ancient",
       "height": 26,
       "girth": 1.53,
-      "lean": 3
+      "lean": 3,
+      "footMoss": "rootMoss",
+      "near": true
     },
     {
       "type": "tree",
@@ -534,7 +548,9 @@
       "kind": "ancient",
       "height": 22,
       "girth": 1.275,
-      "lean": 3
+      "lean": 3,
+      "footMoss": "rootMoss",
+      "near": true
     },
     {
       "type": "tree",
@@ -545,7 +561,9 @@
       "kind": "ancient",
       "height": 25,
       "girth": 1.4449999999999998,
-      "lean": 3
+      "lean": 3,
+      "footMoss": "rootMoss",
+      "near": true
     },
     {
       "type": "tree",
@@ -556,7 +574,9 @@
       "kind": "ancient",
       "height": 22,
       "girth": 1.275,
-      "lean": 3
+      "lean": 3,
+      "footMoss": "rootMoss",
+      "near": true
     },
     {
       "type": "tree",
@@ -567,7 +587,9 @@
       "kind": "ancient",
       "height": 23,
       "girth": 1.36,
-      "lean": 3
+      "lean": 3,
+      "footMoss": "rootMoss",
+      "near": true
     },
     {
       "type": "tree",
@@ -578,7 +600,9 @@
       "kind": "ancient",
       "height": 21,
       "girth": 1.19,
-      "lean": 3
+      "lean": 3,
+      "footMoss": "rootMoss",
+      "near": true
     },
     {
       "type": "tree",
@@ -589,7 +613,9 @@
       "kind": "ancient",
       "height": 22,
       "girth": 1.275,
-      "lean": 3
+      "lean": 3,
+      "footMoss": "rootMoss",
+      "near": true
     },
     {
       "type": "fortuneTable",

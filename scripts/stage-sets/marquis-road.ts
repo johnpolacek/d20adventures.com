@@ -189,7 +189,7 @@ function busyRoad() {
     [6.0, -38, 22, 1.5],
   ]
   const objects: Obj[] = [
-    ...giants.map(([x, z, h, girth]) => ({ type: "tree", at: [x, z], kind: "ancient", height: h, girth: girth * 0.85, lean: 3 })),
+    ...giants.map(([x, z, h, girth]) => ({ type: "tree", at: [x, z], kind: "ancient", height: h, girth: girth * 0.85, lean: 3, footMoss: "rootMoss", near: true })),
     // Low, so she sits at it as in the painting, her arms on the carpet.
     { type: "fortuneTable", at: TABLE, yaw: 90, height: 0.56 },
     // The carpet she sits on, and a crate of her trinkets with a lantern hung on a pole by her shoulder.
@@ -226,7 +226,12 @@ function busyRoad() {
         fog: { density: 0.013, color: "#76805c", start: 8 },
         exposure: 1.0,
       },
-      materials: { bark: { type: "wood", a: "#4e4232", b: "#5e5240", c: "#3c3428", plank: [0, 40], relief: 0.09, variance: 0.8, seed: 4.9, grime: 0.6 } },
+      // Oak bark from a photograph, with its furrows: Borina's table stands at the foot of a giant and the camera with it,
+      // where the wood shader's grain read as pleated cloth. Moss lies on the roots.
+      materials: {
+        bark: { type: "image", map: "/stage/textures/bark-oak.jpg", size: [3.2, 3.2], tint: "#d8bc9c", roughness: 0.95, normal: "/stage/textures/bark-oak-normal.jpg", relief: 3.4, shade: true },
+        rootMoss: { type: "rock", a: "#3a3626", b: "#4a4630", moss: "#2c4a1c", mossLight: "#5a8030", lichen: "#8a9070", mossAmount: 0.9, lichenAmount: 0.2, relief: 0.7 },
+      },
       // Giant trunks fading into the haze where the scatter ends, ahead and behind (scripts/stage-backdrops.ts).
       backdrops: [
         { map: "/stage/textures/forest-path-depths.webp", arc: 120, yaw: 180, radius: 90, bottom: -7, top: 43, haze: 0.45 },

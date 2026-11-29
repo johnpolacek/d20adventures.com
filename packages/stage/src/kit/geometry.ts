@@ -143,7 +143,11 @@ export class Batch implements Sink {
     const grain = material.userData.wood ? woodGrain(geo, g, matrix, uv) : null
     if (matrix) g.applyMatrix4(matrix)
     if (uv === "planar" || uv === "radial") surfaceUV(g, uv, r, orig)
-    for (const k of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(k)) g.deleteAttribute(k)
+    // A material shaded by its vertices (`shade` on an image: the mossy foot of a tree) keeps each piece's colours, and
+    // a piece that brings none is white, so every piece of the material has the attribute and they merge.
+    const shaded = material.vertexColors
+    for (const k of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(k) && !(shaded && k === "color")) g.deleteAttribute(k)
+    if (shaded && !g.attributes.color) g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3))
     if (!g.attributes.uv) g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2))
     if (grain) g.setAttribute("grain", new THREE.BufferAttribute(grain, 4))
     if (material.userData.sway) {
