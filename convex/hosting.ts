@@ -8,8 +8,8 @@ import {
   sheetId,
 } from "../packages/gm-core/src/host/seating"
 import { awaitingRollActor, canActInTurn, isOpenSpotlight, type ModeCharacter } from "../packages/gm-core/src/sheet/encounter-mode"
-import type { Doc } from "./_generated/dataModel"
-import { mutation, query } from "./_generated/server"
+import type { Doc, Id } from "./_generated/dataModel"
+import { mutation, type QueryCtx, query } from "./_generated/server"
 import { requireServer } from "./serverSecret"
 
 // Hosted games: the host's desktop app runs the GM, so guests' actions wait here as jobs until it claims them.
@@ -557,33 +557,37 @@ export const finishJob = mutation({
 })
 
 /** The latest jobs for an adventure, so players can see what the host's GM is working on or why it failed. */
+export async function recentJobsOf(ctx: QueryCtx, adventureId: Id<"adventures">) {
+  const jobs = await ctx.db
+    .query("gmJobs")
+    .withIndex("by_adventure", (q) => q.eq("adventureId", adventureId))
+    .order("desc")
+    .take(10)
+  return jobs.map(
+    (
+      j
+    ): Pick<
+      Doc<"gmJobs">,
+      "_id" | "turnId" | "kind" | "characterId" | "status" | "error" | "suggestions" | "progress" | "figureRequest" | "createdAt"
+    > => ({
+      _id: j._id,
+      turnId: j.turnId,
+      kind: j.kind,
+      characterId: j.characterId,
+      status: j.status,
+      error: j.error,
+      suggestions: j.suggestions,
+      progress: j.progress,
+      figureRequest: j.figureRequest,
+      createdAt: j.createdAt,
+    })
+  )
+}
+
 export const recentJobs = query({
   args: { secret: v.string(), adventureId: v.id("adventures") },
   handler: async (ctx, { secret, adventureId }) => {
     requireServer(secret)
-    const jobs = await ctx.db
-      .query("gmJobs")
-      .withIndex("by_adventure", (q) => q.eq("adventureId", adventureId))
-      .order("desc")
-      .take(10)
-    return jobs.map(
-      (
-        j
-      ): Pick<
-        Doc<"gmJobs">,
-        "_id" | "turnId" | "kind" | "characterId" | "status" | "error" | "suggestions" | "progress" | "figureRequest" | "createdAt"
-      > => ({
-        _id: j._id,
-        turnId: j.turnId,
-        kind: j.kind,
-        characterId: j.characterId,
-        status: j.status,
-        error: j.error,
-        suggestions: j.suggestions,
-        progress: j.progress,
-        figureRequest: j.figureRequest,
-        createdAt: j.createdAt,
-      })
-    )
+    return recentJobsOf(ctx, adventureId)
   },
 })

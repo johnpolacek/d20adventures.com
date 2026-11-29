@@ -3,16 +3,16 @@ import { api } from "@/convex/_generated/api"
 import type { Doc } from "@/convex/_generated/dataModel"
 import { convex } from "@/lib/convex/server"
 import { readJsonFromS3 } from "@/lib/s3-utils"
+import { TABLE_CHAT_LINES, type TableChatLine, tableChatLine } from "@d20/gm-core/host/table"
 
 // Server only. A hosted game's table chat, shared by its lobby and its play view.
 
-/** A line of table chat: who said it, and when. */
-export type TableChatLine = { from: string; text: string; at: number }
+export type { TableChatLine }
 
 /** The latest lines, oldest first. */
 export async function tableChat(adventureId: Doc<"adventures">["_id"]): Promise<TableChatLine[]> {
-  const messages = await convex.query(api.chat.getRecent, { adventureId, limit: 50 })
-  return messages.map((m) => ({ from: m.characterName ? `${m.username} · ${m.characterName}` : m.username, text: m.content, at: m.createdAt }))
+  const messages = await convex.query(api.chat.getRecent, { adventureId, limit: TABLE_CHAT_LINES })
+  return messages.map(tableChatLine)
 }
 
 /** Posts a line as this player, under their username and their hero's name if they have one. Returns the chat. */

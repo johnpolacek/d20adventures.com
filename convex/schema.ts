@@ -441,6 +441,17 @@ export default defineSchema({
     .index("by_user_adventure", ["userId", "adventureId"])
     .index("by_stripe_session", ["stripeSessionId"]),
 
+  // Watch tickets: each lets one player's browser follow one game's current turn live (convex/watch.ts).
+  turnWatches: defineTable({
+    token: v.string(),
+    adventureId: v.id("adventures"),
+    userId: v.string(), // Clerk User ID
+    createdAt: v.number(),
+    expiresAt: v.number(),
+  })
+    .index("by_token", ["token"])
+    .index("by_expires", ["expiresAt"]),
+
   // A desktop app waiting to be linked. The player approves the short code on the website,
   // then the app redeems its poll secret for a device token. Secrets are stored as SHA-256 hashes.
   deviceLinks: defineTable({

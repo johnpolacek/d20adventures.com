@@ -1,6 +1,7 @@
 import type { Store } from "@d20/gm-core"
 import type { FigureSheetPreview, HeroFigureRef } from "@d20/gm-core/host/figures"
 import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } from "@d20/gm-core/host/jobs"
+import { hostOnline } from "@d20/gm-core/host/table"
 import { canAnswerReaction, reactionGuardMessage } from "@d20/gm-core/sheet/reaction-state"
 import { NextResponse } from "next/server"
 import { api } from "@/convex/_generated/api"
@@ -239,11 +240,8 @@ export async function seatHost(adventure: Doc<"adventures">, ais?: string[]) {
   return (await convex.query(api.adventure.getAdventureById, { adventureId: adventure._id })) ?? adventure
 }
 
-// The host's app asks for GM work every 30s, so it counts as online while it has asked within this long.
-const HOST_ONLINE_MS = 90_000
-
-/** Whether the host's app is open and running the game's GM. */
-export const hostOnline = (adventure: { host?: { seenAt?: number } }) => Boolean(adventure.host?.seenAt && Date.now() - adventure.host.seenAt < HOST_ONLINE_MS)
+// Whether the host's app is open: shared with the guest's page, which judges it live (packages/gm-core/src/host/table.ts).
+export { hostOnline }
 
 /** An adventure as a poll returns it, without when the host last asked for work, which moves every 30s. */
 export function withoutSeenAt<A extends { host?: { seenAt?: number } }>(adventure: A): A {

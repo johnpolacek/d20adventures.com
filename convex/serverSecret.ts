@@ -4,6 +4,7 @@ import { type ActionCtx, action, type MutationCtx, mutation, type QueryCtx, quer
 
 // Convex has no auth config, so every function is public, and its address is in every visitor's browser. So every
 // function answers only the Next server, which proves the caller and passes this shared secret.
+// The one exception is the live turn query in watch.ts, which takes a watch ticket the Next server issued instead.
 export function requireServer(secret: string) {
   const expected = process.env.STORE_SERVER_SECRET
   if (!expected || secret.length !== expected.length) throw new Error("Forbidden")

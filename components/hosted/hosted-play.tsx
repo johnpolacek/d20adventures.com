@@ -1,10 +1,11 @@
 "use client"
 
 import { Heading } from "@d20/ui/typography/heading"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { hostOnline } from "@d20/gm-core/host/table"
+import { useQuery } from "convex/react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { queueHostedAction, sendHostedChat } from "@/app/_actions/hosted"
-import { hostedArt, hostedPending, hostedSave, hostedWork, useHostedSuggest } from "@/apps/desktop/src/hosted"
-import { PollPace } from "@/apps/desktop/src/poll-pace"
+import { hostedArt, hostedSave, hostedWork, useHostedSuggest } from "@/apps/desktop/src/hosted"
 import { useScenes } from "@/apps/desktop/src/stage-data"
 import { StagePlay } from "@/apps/desktop/src/stage-play"
 import { Presence } from "@d20/ui/presence"
@@ -13,7 +14,9 @@ import { hostedNarrator } from "@d20/ui/sound/narrator-hosted"
 import { eyebrow, Pill, panel } from "@d20/ui/stage/hud"
 import type { ChatLine } from "@d20/ui/stage/journal"
 import { RotatePrompt, requestLandscape, usePhonePortrait } from "@d20/ui/stage/rotate-gate"
+import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
+import { useWatch } from "@/lib/context/use-watch"
 import { sendFeedback } from "@/lib/feedback/client"
 import { cn } from "@/lib/utils"
 
@@ -34,16 +37,36 @@ function useHostsNarrator(adventureId: string, voice: string | null | undefined)
 type State = Parameters<typeof hostedSave>[0] & { hostOnline: boolean; userId: string; chat: ChatLine[] }
 type HostedMutation = { kind: "idle" } | { kind: "acting" } | { kind: "chatting" }
 
-// A guest's view of a hosted game, polled sequentially from the website. Actions queue for the host's app, which runs the GM.
+// Whether the host is online turns on time passing, so the page looks again this often.
+const ONLINE_CHECK_MS = 10_000
+
+/** The time now, moving on every `ms`. */
+function useNow(ms: number) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), ms)
+    return () => clearInterval(timer)
+  }, [ms])
+  return now
+}
+
+// A guest's view of a hosted game, followed live through Convex (convex/watch.ts): the table comes again each time
+// the turn, the GM's work or the chat changes. Actions queue for the host's app, which runs the GM.
 export function HostedPlay({ adventureId }: { adventureId: string }) {
-  const [state, setState] = useState<State | null>(null)
+  const { watch, refused, renew } = useWatch(adventureId, true)
+  const live = useQuery(api.watch.hostedTable, watch ? { watch } : "skip")
+  // A chat line just sent shows at once, until the table comes again with it.
+  const [sentChat, setSentChat] = useState<ChatLine[] | null>(null)
   const [mutation, setMutation] = useState<HostedMutation>({ kind: "idle" })
   const [error, setError] = useState<string | null>(null)
   const shownFailure = useRef<string | null>(null)
-  const mutationSeqRef = useRef(0)
-  // Polls every 3s while the game moves or the GM works, slowing to 15s while it waits, and not at all while hidden.
-  const paceRef = useRef<PollPace | null>(null)
-  if (!paceRef.current) paceRef.current = new PollPace(3000, 15000)
+  const now = useNow(ONLINE_CHECK_MS)
+  const table = live?.status === "ok" ? live : null
+  const online = table ? hostOnline(table.adventure, now) : false
+  const state = useMemo<State | null>(
+    () => (table ? { adventure: table.adventure as State["adventure"], turn: table.turn as State["turn"], jobs: table.jobs as State["jobs"], chat: table.chat, userId: table.userId, hostOnline: online } : null),
+    [table, online]
+  )
   const portrait = usePhonePortrait()
   useHostsNarrator(adventureId, (state?.adventure.host as { voice?: string | null } | undefined)?.voice)
   // The scenes come from the repo's stage, loaded before the stage shows.
@@ -55,39 +78,13 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
     return () => window.removeEventListener("pointerdown", lock)
   }, [])
   useEffect(() => {
-    const controller = new AbortController()
-    const pace = paceRef.current!
-    void (async () => {
-      let last = ""
-      while (!controller.signal.aborted) {
-        const seqAtStart = mutationSeqRef.current
-        let busy = false
-        const res = await fetch(`/api/hosted/${adventureId}`, { cache: "no-store", signal: controller.signal }).catch(() => null)
-        if (controller.signal.aborted) return
-        const text = res ? await res.text().catch(() => "") : ""
-        if (controller.signal.aborted) return
-        const body = (() => {
-          try {
-            return text ? JSON.parse(text) : null
-          } catch {
-            return null
-          }
-        })()
-        if (res && !res.ok) setError(body?.error ?? "Could not load the game.")
-        else if (res && body) {
-          busy = text !== last || hostedPending(body)
-          // Drop poll responses that started before an optimistic local mutation (e.g. sent chat). Only a changed
-          // state is applied, and it counts as seen only once applied.
-          if (text !== last && seqAtStart === mutationSeqRef.current) {
-            last = text
-            setState(body)
-          }
-        }
-        if (!(await pace.after(busy, controller.signal))) return
-      }
-    })()
-    return () => controller.abort()
-  }, [adventureId])
+    if (live?.status === "expired") renew()
+    else if (live?.status === "denied") setError("You are not at this table.")
+  }, [live?.status, renew])
+  useEffect(() => {
+    if (refused) setError(refused === 401 ? "Sign in to join this game." : "Could not load the game.")
+  }, [refused])
+  useEffect(() => setSentChat(null), [table?.chat])
   const work = state ? hostedWork(state) : null
   useEffect(() => {
     if (work?.failed && shownFailure.current !== work.failed.id) {
@@ -96,12 +93,10 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
     }
   }, [work?.failed])
   const act = async (action: Parameters<typeof queueHostedAction>[0]) => {
-    mutationSeqRef.current++
     setMutation({ kind: "acting" })
     setError(null)
     try {
       await queueHostedAction(action)
-      paceRef.current?.wake()
       return true
     } catch (e) {
       setError(e instanceof Error ? e.message : "The action was not sent.")
@@ -110,14 +105,11 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
       setMutation({ kind: "idle" })
     }
   }
-  // A line in the table chat. The answer is the chat with the line in it, shown without waiting for the next poll.
+  // A line in the table chat. The answer is the chat with the line in it, shown without waiting for the table.
   const say = async (text: string) => {
-    mutationSeqRef.current++
     setMutation({ kind: "chatting" })
     try {
-      const chat = await sendHostedChat({ adventureId, text })
-      mutationSeqRef.current++
-      setState((s) => s && { ...s, chat })
+      setSentChat(await sendHostedChat({ adventureId, text }))
       return true
     } catch (e) {
       setError(e instanceof Error ? e.message : "The message was not sent.")
@@ -126,12 +118,8 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
       setMutation({ kind: "idle" })
     }
   }
-  // The replies come with a poll, so it runs once the job is queued rather than at an idle pace.
-  const suggest = useHostedSuggest(state, async (turnId, characterId) => {
-    const jobId = await queueHostedAction({ turnId, kind: "suggest", characterId })
-    paceRef.current?.wake()
-    return jobId
-  })
+  // The replies come with the table, once the host's GM has written them.
+  const suggest = useHostedSuggest(state, (turnId, characterId) => queueHostedAction({ turnId, kind: "suggest", characterId }))
   const onError = useCallback((message: string) => setError(message), [])
   const save = state ? hostedSave(state) : null
   if (!scenes) return null
@@ -154,7 +142,7 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
       onRoll={(turnId, characterId, result, second) => act({ turnId: turnId as Id<"turns">, kind: "roll", characterId, result, second })}
       onContinue={(turnId) => void act({ turnId: turnId as Id<"turns">, kind: "continue" })}
       onReact={(turnId, characterId, take) => act({ turnId: turnId as Id<"turns">, kind: "react", characterId, take })}
-      chat={state?.chat}
+      chat={sentChat ?? state?.chat}
       onChat={say}
       onFeedback={(draft) => sendFeedback({ ...draft, context: { ...draft.context, hosted: "guest", host: state?.adventure.ownerId ?? "" } })}
       onError={onError}

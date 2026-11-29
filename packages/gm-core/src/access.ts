@@ -23,7 +23,9 @@ function requireUserId(userId: string | null | undefined): string {
   return userId
 }
 
-function userCanAccessAdventure(userId: string, adventure: AdventureDoc): boolean {
+// Whether a user may see an adventure: its owner, or, outside practice runs, one of its players. Convex's live turn
+// query asks it too (convex/watch.ts), so a guest taken off the table stops seeing turns at once.
+export function userCanAccessAdventure(userId: string, adventure: AdventureDoc): boolean {
   if ((adventure.runType ?? "campaign") === "practice") {
     return adventure.ownerId === userId
   }

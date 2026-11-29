@@ -3,7 +3,6 @@ import { expect, test } from "@playwright/test"
 const protectedApiEndpoints = [
   "/api/adventure/testadventure123",
   "/api/adventure/chat/testadventure123",
-  "/api/adventure/stream/testadventure123",
   "/api/user-characters?userId=test-user",
   "/api/user/active-adventure",
 ]
@@ -14,6 +13,11 @@ for (const endpoint of protectedApiEndpoints) {
     expect(response.status()).toBe(401)
   })
 }
+
+test("a watch ticket requires authentication", async ({ request }) => {
+  const response = await request.post("/api/adventure/watch/testadventure123")
+  expect(response.status()).toBe(401)
+})
 
 test("token initialization requires authentication", async ({ request }) => {
   const response = await request.post("/api/user/tokens")

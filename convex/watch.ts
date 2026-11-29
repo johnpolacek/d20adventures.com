@@ -1,0 +1,88 @@
+import { v } from "convex/values"
+import { userCanAccessAdventure } from "../packages/gm-core/src/access"
+import { TABLE_CHAT_LINES, tableChatLine } from "../packages/gm-core/src/host/table"
+import { type QueryCtx, query } from "./_generated/server"
+import { recentJobsOf } from "./hosting"
+import { serverMutation } from "./serverSecret"
+
+// A player's browser watches its game live: the current turn of a game the site's GM runs (`turn`), or the whole table
+// of a hosted one (`hostedTable`). The Next server proves who is asking and issues a watch
+// ticket (`issue`), and the browser subscribes with it. Convex pushes a new result only when the adventure
+// or its turn changes, so a table left open between moves costs nothing, where the stream and the poll these replaced
+// asked every few seconds for as long as the page was open.
+//
+// The ticket is stored as issued, not hashed. It reads only what this same database already holds, and only while
+// its user is still at the table, so a copy of the table would gain nothing from it.
+
+// A ticket outlives any sitting. Once it runs out the page asks for another.
+const WATCH_MS = 12 * 60 * 60 * 1000
+
+export const issue = serverMutation({
+  args: { token: v.string(), adventureId: v.id("adventures"), userId: v.string() },
+  handler: async (ctx, args) => {
+    const now = Date.now()
+    // Run-out tickets are cleared a few at a time, as each new one is issued.
+    const stale = await ctx.db
+      .query("turnWatches")
+      .withIndex("by_expires", (q) => q.lt("expiresAt", now))
+      .take(20)
+    for (const row of stale) await ctx.db.delete(row._id)
+    await ctx.db.insert("turnWatches", { ...args, createdAt: now, expiresAt: now + WATCH_MS })
+  },
+})
+
+// The ticket's adventure, or why there is none. Access is asked again each time a result is worked out, so a guest
+// taken off the table stops seeing it at its next change.
+async function ticketed(ctx: QueryCtx, watch: string) {
+  const ticket = await ctx.db
+    .query("turnWatches")
+    .withIndex("by_token", (q) => q.eq("token", watch))
+    .unique()
+  if (!ticket) return { status: "denied" as const }
+  if (ticket.expiresAt < Date.now()) return { status: "expired" as const }
+  const adventure = await ctx.db.get(ticket.adventureId)
+  if (!adventure || !userCanAccessAdventure(ticket.userId, adventure)) return { status: "denied" as const }
+  return { status: "ok" as const, adventure, userId: ticket.userId }
+}
+
+// These two are the only functions a browser calls directly: the ticket is its proof.
+export const turn = query({
+  args: { watch: v.string() },
+  handler: async (ctx, { watch }) => {
+    const found = await ticketed(ctx, watch)
+    if (found.status !== "ok") return found
+    const turn = found.adventure.currentTurnId ? await ctx.db.get(found.adventure.currentTurnId) : null
+    return { status: "ok" as const, turn }
+  },
+})
+
+// A hosted game as its players see it: the adventure, its current turn, the GM's recent work and the table chat, as
+// /api/hosted/[adventureId] gives them. Whether the host is online turns on time passing, which a live result cannot
+// follow (and a cached one would report wrongly), so it gives when the host's app was last seen and the page judges
+// that by its own clock.
+export const hostedTable = query({
+  args: { watch: v.string() },
+  handler: async (ctx, { watch }) => {
+    const found = await ticketed(ctx, watch)
+    if (found.status !== "ok") return found
+    const { adventure, userId } = found
+    if (!adventure.host) return { status: "denied" as const }
+    const [turn, jobs, messages] = await Promise.all([
+      adventure.currentTurnId ? ctx.db.get(adventure.currentTurnId) : null,
+      recentJobsOf(ctx, adventure._id),
+      ctx.db
+        .query("chat_messages")
+        .withIndex("by_adventure_created", (q) => q.eq("adventureId", adventure._id))
+        .order("desc")
+        .take(TABLE_CHAT_LINES),
+    ])
+    return {
+      status: "ok" as const,
+      adventure,
+      turn,
+      jobs,
+      chat: messages.reverse().map(tableChatLine),
+      userId,
+    }
+  },
+})
