@@ -7,6 +7,7 @@
 // player plays shows their standing orders for reactions.
 
 import type { ItemView } from "@d20/gm-core/sheet/items"
+import { XIcon } from "lucide-react"
 import type { SheetSpellcasting } from "@d20/gm-core/sheet/view"
 import { Button } from "../button"
 import { Presence, Swap } from "../presence"
@@ -64,14 +65,15 @@ export function CharacterCard({
       style={style}
       onAnimationEnd={onAnimationEnd}
     >
+      {/* Centered in the right gutter, level with the portrait's top edge. */}
       <Button
         variant="plain"
         type="button"
         onClick={onClose}
         aria-label="Close card"
-        className="absolute top-2.5 right-3 z-10 text-xl leading-none text-muted-foreground transition-[color,scale] duration-150 ease-snap hover:text-foreground active:scale-90"
+        className="absolute top-4 right-0 z-10 grid size-6 place-items-center text-muted-foreground transition-[color,scale] duration-150 ease-snap hover:text-foreground active:scale-90"
       >
-        ×
+        <XIcon aria-hidden="true" className="size-4" />
       </Button>
       {/* Another character's card takes this one's place. */}
       <Swap id={info.id}>
