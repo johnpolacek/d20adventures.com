@@ -32,6 +32,8 @@ Thalbern came here hidden, and the game says whether the Owlbear has noticed him
 
 If it notices or finds him, or he attacks it, calls out, or fails a check, the Owlbear attacks. The fight happens here, in this encounter. If he defeats it or drives it off, say in a sentence how the fight ends. If he falls to 0 hit points, Wollandora appears and drives off the Owlbear.
 
+**Speak with Animals.** Under *Speak with Animals*, the Owlbear hoots and grunts in simple, territorial thoughts: *"My trail. Loud two-legs dragged heavy cold stone past the water and woke the woods. Leave meat or leave my trees."* Tossing rations or promising to pass quietly on a Persuasion check (DC 12) calms it and lets Thalbern walk past without fighting.
+
 ## Transitions
 
 - To [[encounter:meeting-at-the-stones]] when the Owlbear moves on without finding Thalbern, he slips past it with a successful Stealth check, he calms it with a successful Animal Handling check, or he defeats it or drives it off.

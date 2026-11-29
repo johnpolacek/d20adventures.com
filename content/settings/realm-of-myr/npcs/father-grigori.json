@@ -1,0 +1,13 @@
+{
+  "id": "father-grigori",
+  "name": "Father Grigori",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+  "archetype": "Priest",
+  "race": "Human",
+  "species": "human",
+  "gender": "Male",
+  "appearance": "A gaunt, quiet-voiced man in ash-grey robes belted with corded twine, bearing the silver lantern sigil of Dmitriev at his collar.",
+  "behavior": "Gentle, solemn, and unyielding where the dead are concerned. Offers shelter and healing without fee, speaks plainly about the old oaths, and refuses to see graves disturbed.",
+  "statBlock": "priest"
+}

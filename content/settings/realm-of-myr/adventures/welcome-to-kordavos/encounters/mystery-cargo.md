@@ -58,6 +58,8 @@ Once the thugs are dealt with, the players can search the warehouse. Among crate
 
 **Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.
 
+**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *"paid in Blackthorn silver to watch the shed for the Lady"*, *"Silas brought the big stone crate down the river"*, *"hooded freaks watched the dock last night"*, and *"the elf ship is the Star of Faelendar."*
+
 ## Transitions
 
 - To [[encounter:the-beast-escapes]] when the players head outside to investigate the crash, or the round after the crash ends.

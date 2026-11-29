@@ -1,0 +1,13 @@
+{
+  "id": "lord-vorik-valtor",
+  "name": "Lord Vorik Valtor",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+  "archetype": "Noble",
+  "race": "Human",
+  "species": "human",
+  "gender": "Male",
+  "appearance": "Broad-shouldered and iron-grey, dressed in dark Valkaran wool embroidered with silver oak leaves and wearing a heavy iron signet ring on his thumb.",
+  "behavior": "Proud, formal, and fiercely protective of Valkaran custom. Distrusts Imperial flatterers and Blackthorn money, but honors anyone who keeps a sworn word.",
+  "statBlock": "noble"
+}

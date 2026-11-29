@@ -22,6 +22,10 @@ The crate is sealed tight. They can break it open after concerted effort with eq
 
 It is just before dawn, and the light is coming up over the river, not going. Suggest they return to the city, which is about 3 miles away. The stone stays where it is, whatever they plan for it: once any of them sets out for Kordavos, for help, a cart or the Blackthorns, the scene is done.
 
+**Secret.** A hero who examines the crate's iron bands and chains closely (Investigation DC 14) discovers a folded Blackthorn shipping tally wedged beneath the wax seal: *"Warehouse 14, Kordavos Quay — Account of T.B. Do not open."* Examining the carved stone seat itself (History or Arcana DC 15) reveals six shallow circular hollows cut into its base, sized for heavy clan signet seals.
+
+**Speak with Dead.** If Silas or Reinhard lies dead aboard from the fight and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers: Silas names *"Warehouse 14 on Kordavos quay"* and *"House Blackthorn"*; Reinhard confirms *"Silas carried the Lady's orders — no loose ends."*
+
 ## Transitions
 
 - To [[encounter:return-to-the-city]] when If they decide to go back, return, city or Kordavos, or any of them sets out for Kordavos

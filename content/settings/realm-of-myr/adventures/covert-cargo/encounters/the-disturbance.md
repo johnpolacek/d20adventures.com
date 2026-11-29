@@ -23,6 +23,7 @@ npcs:
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749184389465"
+    behavior: "Stays calm beside the crate while ordering his spearman to check the bank. Waits to receive the sealed scrollcase from Silas and draws his blade only if attacked."
     side: "none"
     initialInitiative: 0
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/encounters/the-disturbance/e304a481-79a3-4c8d-a8da-ba9044991495.png?t=1749676178186"

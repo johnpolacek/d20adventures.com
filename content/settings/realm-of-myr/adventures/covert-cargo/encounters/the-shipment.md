@@ -85,6 +85,8 @@ Aelar and his guard are here only to trade the crate. A quarrel inside Silas's c
 
 Silas and Reinhard serve the Blackthorn family of Kordavos, who are buying the relic in secret. Aelar and his guard are of the Circle, a faction of the elven settlement of Faelendar. The scrollcase is the payment.
 
+**Speak with Animals.** If a hero casts *Speak with Animals* and questions the marsh frogs, bank rats, or a roosting river heron by the pier, the creatures report that *"quiet long-ears"* slid the heavy humming box aboard from a mossy upriver landing before moonset — and add that *"another two-legs"* is breathing softly in the brush further along the bank (hinting at the other hidden hero without naming them).
+
 Legacy runtime flag: skipInitialNpcTurns was true.
 
 ## Transitions

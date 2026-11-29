@@ -51,6 +51,8 @@ Thaddeus speaks once, asking for Astrid, and then dies. He speaks no line after 
 
 The Covenant blames Thaddeus, who as head of the house ordered Mikhail's death. Astrid carried it out. The journal in her quarters reveals this, and Joran confronts her with it at the end.
 
+**Speak with Dead.** Thaddeus cannot be saved and speaks no living word after dying at the end of the first round. However, if a hero casts *Speak with Dead* on his corpse (in the quiet chaos before guards clear the floor), the dead mouth offers up to five cold, hollow answers: *"I ordered Mikhail silenced to hide the Valkaran relics"*, *"Astrid kept the ledger in her quarters"*, *"the onyx key opens my desk and the cellar vault"*, and *"the Cowl stole our brother's work."* He reveals nothing beyond what he knew in life.
+
 ## Transitions
 
 - To [[encounter:the-chase]] when Thaddeus is dead and the party goes after the assassin or the guards send them out to the garden, by the end of the second round at the latest.

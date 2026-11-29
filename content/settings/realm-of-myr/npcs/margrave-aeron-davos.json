@@ -1,0 +1,13 @@
+{
+  "id": "margrave-aeron-davos",
+  "name": "Margrave Aeron Davos",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+  "archetype": "Noble",
+  "race": "Human",
+  "species": "human",
+  "gender": "Male",
+  "appearance": "A lean, silver-haired man in his sixties with weathered hands, a clipped beard, and a heavy wool cloak pinned with the iron crest of the March over practical mail.",
+  "behavior": "Wary, measured, and fair. Listens closely before speaking, judges envoys by their deeds rather than their titles, and cares above all for keeping the northern border intact.",
+  "statBlock": "noble"
+}

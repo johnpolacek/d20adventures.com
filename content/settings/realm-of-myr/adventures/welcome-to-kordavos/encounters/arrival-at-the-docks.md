@@ -62,6 +62,8 @@ He points a calloused finger toward an inconspicuous storage shed tucked away be
 
 **Pace.** Once Loric names Warehouse 14, or the second round ends, close the scene at that round's end with the party heading for the shed together.
 
+**Speak with Animals.** Harbor gulls on the pilings or wharf rats beneath the crates tell a hero under *Speak with Animals* that *"dark-hooded tall ones"* crept around Warehouse 14 after moonrise and smelled of *"sour vinegar and burnt iron"* down by the elven ship *Star of Faelendar*.
+
 ## Transitions
 
 - To [[encounter:mystery-cargo]] when the players head for Warehouse 14, or the second round ends.

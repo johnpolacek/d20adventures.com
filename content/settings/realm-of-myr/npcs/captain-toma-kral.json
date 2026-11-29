@@ -1,0 +1,13 @@
+{
+  "id": "captain-toma-kral",
+  "name": "Captain Toma Kral",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+  "archetype": "Watch Captain",
+  "race": "Human",
+  "species": "human",
+  "gender": "Male",
+  "appearance": "Stocky and square-jawed in dented breastplate and a blue-grey watch cloak, with a heavy oak cudgel at one hip and a longsword at the other.",
+  "behavior": "Blunt, tired, and stubbornly impartial. Breaks up street brawls first and asks politics later, respects steady hands, and has no patience for noble bullying.",
+  "statBlock": "guard-captain"
+}

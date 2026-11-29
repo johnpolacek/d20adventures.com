@@ -38,6 +38,8 @@ Wollandora should NOT offer any transportation, boats, or assistance beyond info
 
 If she found Thalbern hurt on the trail, she has already checked his wounds and said so there. She does not say it again here.
 
+**Secret.** If Thalbern searches the mossy base of the central standing stone or the river slope (Investigation or Perception DC 14), he discovers fresh boot-drag furrows leading down to the water and a snapped silver leaf-clasp of Faelendarian make caught in the roots — proof that the relic thieves passed directly beneath the stones before Wollandora arrived. Shown the clasp, Wollandora goes quiet and confirms its crest belongs to an elven envoy house of Faelendar.
+
 ## Transitions
 
 - To [[encounter:preparing-for-the-city]] when Thalbern accepts the mission

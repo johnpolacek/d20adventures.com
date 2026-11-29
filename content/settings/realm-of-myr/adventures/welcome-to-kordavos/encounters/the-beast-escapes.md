@@ -59,6 +59,8 @@ This is a high-action combat encounter. The Forest Drake is confused and aggress
 
 During the fight, characters with a **DC 15 Perception** notice the Drake's cage on the ship was not broken from the inside—the hinges look melted or corroded, suggesting intentional sabotage. The drake carries no enchantment or compulsion, and its chains are plain harbor iron.
 
+**Speak with Animals.** Under *Speak with Animals* (or spoken Draconic), the Forest Drake hisses in furious, panicked bursts: *"Sour fire burned my bars in the dark! A hooded two-legs broke the lock and left me screaming! Clear the quay and I fly home to the green canopy!"* Calling the dockworkers back and meeting its challenge with a Persuasion or Animal Handling check (DC 15) persuades the drake to leap for the roofs and wing north toward the Valkarr Forest without further fighting.
+
 ## Transitions
 
 - To [[encounter:the-aftermath]] once the Forest Drake is subdued or driven off, or the third round ends.

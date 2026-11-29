@@ -34,6 +34,8 @@ A successful Perception roll reveals the threat, but it does not complete the en
 
 If combat ensues and Thalbern falls to 0 hit points, Wollandora appears and drives off the Owlbear.
 
+**Speak with Animals.** If Thalbern casts *Speak with Animals* and listens to the night owls or red squirrels overhead, they chatter that "the big feathered bear" is prowling the fern bend just ahead, rattled since loud two-legs passed down toward the river earlier tonight. This warns him without forcing a Perception roll.
+
 ## Transitions
 
 - To [[encounter:the-owlbear-prowls]] when Thalbern successfully rolls to hide, evade or withdraw before the creature arrives.

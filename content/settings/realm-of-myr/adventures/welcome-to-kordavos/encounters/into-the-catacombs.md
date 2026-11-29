@@ -55,6 +55,10 @@ This is a "Ticking Clock" encounter. The primary goal is to stop the explosion.
 **Failure Scenarios:**
 - If the barrels detonate, characters take 4d6 bludgeoning damage and must succeed on a **DC 15 Dexterity Save** to avoid being buried. The tunnel collapses behind the party and buries several of Astrid's soldiers. The survivors dig through and catch up.
 
+**Alternate Approaches & Speak with Dead.**
+- **Sneak or distract:** A hero who creeps ahead along the shadows (Stealth DC 14) can reach the fuse before the cultists spot them and snuff it in the opening beat. Shouting a Covenant counter-order (Deception DC 15) rattles the nearest cultist for one turn, granting Advantage on the next attempt to snuff the fuse.
+- **Speak with Dead:** Any fallen Covenant saboteur questioned with *Speak with Dead* answers in hollow whispers (up to five terse replies): *"Joran waits beyond the labyrinth in the white marble sanctum"*, *"the powder was set to bury Astrid Blackthorn"*, and *"we broke the surface wards at dusk."*
+
 ## Transitions
 
 - To [[encounter:through-the-labyrinth]] once the threat of the explosion is resolved or the party flees deeper into the network.

@@ -63,12 +63,12 @@ export const visionThemes: VisionTheme[] = [
     features: [
       {
         name: "The Realm of Myr",
-        note: "A mapped city and a mapped wood, 46 named NPCs and four factions.",
+        note: "A mapped city and a mapped wood, 51 named NPCs, written setting lore, and four factions.",
         milestones: [
           yes("Two areas with painted maps of their landmarks", 3),
           yes("Factions with their own look and stake in the story"),
-          no("At least 50 named NPCs with sheets (46 today)", 3),
-          no("Setting lore (history, factions, faith) written in the content", 3),
+          yes("At least 50 named NPCs with sheets (51 today)", 3),
+          yes("Setting lore (history, factions, faith) written in the content", 3),
           no("A lore book the player can open in the game", 3),
           no("Every place in the adventures has its own entry", 3),
           no("At least 3 regions played, like Baldur’s Gate 3’s three acts", 8),
@@ -117,7 +117,7 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Secrets and Hidden Things",
-        note: "Hidden places stay secret until found. About 9 secrets are written, all in one adventure.",
+        note: "Hidden places stay secret until found. Written secrets are in 3 of 4 adventures.",
         milestones: [
           yes("Hidden places on the map stay secret until found"),
           no("At least 1 written secret in every adventure"),
@@ -200,10 +200,10 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Talk to Animals and the Dead",
-        note: "Speak with Animals and Speak with Dead are in the SRD, with no authored beast or corpse voices yet.",
+        note: "Beasts and fallen NPCs have authored Speak with Animals and Speak with Dead lines across The Midnight Summons, Covert Cargo, and Welcome to Kordavos.",
         milestones: [
-          no("Beasts in encounters have authored things to say under Speak with Animals", 3),
-          no("Fallen NPCs answer questions under Speak with Dead", 3),
+          yes("Beasts in encounters have authored things to say under Speak with Animals", 3),
+          yes("Fallen NPCs answer questions under Speak with Dead", 3),
           no("Animals and corpses hold clues across every adventure, like Baldur’s Gate 3", 8),
         ],
       },
@@ -533,7 +533,7 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "NPCs With Their Own Motives",
-        note: "111 of 113 NPCs in encounters have written behavior that drives their turns.",
+        note: "112 of 113 NPCs in encounters have written behavior that drives their turns.",
         milestones: [
           yes("Written behavior drives an NPC’s own turns", 3),
           yes("NPCs remember what they were told, and whose names they know", 3),

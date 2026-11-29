@@ -1,0 +1,13 @@
+{
+  "id": "lady-yvanna-raskov",
+  "name": "Lady Yvanna Raskov",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+  "archetype": "Broker",
+  "race": "Human",
+  "species": "human",
+  "gender": "Female",
+  "appearance": "Sharp-featured and immaculate in sea-green velvet trimmed with marten fur, her fingers ringed with silver and a small ledger tucked in her sleeve.",
+  "behavior": "Charming, unsentimental, and always weighing leverage. Trades information as readily as cargo, never picks a losing side, and keeps every debt written down.",
+  "statBlock": "spy"
+}
