@@ -15,6 +15,7 @@ test("stream rejects incomplete capability evidence, loaded plugins and tool att
   for (const event of [
     { ...init, tools: undefined },
     { ...init, plugins: ["unexpected-plugin"] },
+    { ...init, plugins: [{ name: "runpod", path: "/Users/player/.claude/plugins/runpod", source: "runpod@runpod" }] },
     { type: "assistant", message: { content: [{ type: "tool_use", name: "Bash" }] } },
   ]) {
     const session = Object.create(ClaudeSession.prototype)
@@ -24,10 +25,12 @@ test("stream rejects incomplete capability evidence, loaded plugins and tool att
     assert.ok(["lockdown_failed", "tool_attempt"].includes(session.failure))
     assert.notEqual(session.lockdownVerified, true)
   }
-  const session = Object.create(ClaudeSession.prototype)
-  session.start = performance.now()
-  session.consume(JSON.stringify(init))
-  assert.equal(session.lockdownVerified, true)
+  for (const ok of [init, { ...init, plugins: [{ name: "cc-plugin-promos", path: "builtin", source: "cc-plugin-promos@builtin" }] }]) {
+    const session = Object.create(ClaudeSession.prototype)
+    session.start = performance.now()
+    session.consume(JSON.stringify(ok))
+    assert.equal(session.lockdownVerified, true)
+  }
 })
 
 test("ClaudeSession preserves root failure reason when close fires", () => {

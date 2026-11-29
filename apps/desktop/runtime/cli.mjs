@@ -125,7 +125,16 @@ export const claudeArgs = [
   "",
   "--safe-mode",
   "--settings",
-  JSON.stringify({ enabledPlugins: { "cc-plugin-agents-md@builtin": false, "cc-plugin-telemetry@builtin": false, "cc-plugin-plugin-authoring@builtin": false, "cc-plugin-privacy@builtin": false } }),
+  JSON.stringify({
+    enabledPlugins: {
+      "cc-plugin-agents-md@builtin": false,
+      "cc-plugin-telemetry@builtin": false,
+      "cc-plugin-plugin-authoring@builtin": false,
+      "cc-plugin-privacy@builtin": false,
+      "cc-plugin-promos@builtin": false,
+      "cc-plugin-you-should-know@builtin": false,
+    },
+  }),
   "--setting-sources",
   "",
   "--strict-mcp-config",
@@ -210,7 +219,13 @@ export class ClaudeSession {
       this.model = event.model
       this.capabilities = { tools: event.tools ?? [], skills: event.skills ?? [], plugins: event.plugins ?? [], mcpServers: event.mcp_servers ?? [] }
       this.startupMs ??= Math.round(performance.now() - this.start)
-      if ([event.tools, event.mcp_servers, event.plugins, event.skills].some((list) => !Array.isArray(list) || list.length !== 0)) {
+      // --safe-mode disables user/project plugins, hooks and customizations, but Claude Code leaves its own @builtin
+      // plugins on when new ones ship (e.g. cc-plugin-promos@builtin). Allow only @builtin entries while still
+      // requiring zero tools, MCP servers, skills, and non-builtin plugins.
+      const isBuiltinPlugin = (plugin) => Boolean(plugin && typeof plugin === "object" && plugin.path === "builtin" && typeof plugin.source === "string" && plugin.source.endsWith("@builtin"))
+      const nonEmpty = [event.tools, event.mcp_servers, event.skills].some((list) => !Array.isArray(list) || list.length !== 0)
+      const foreignPlugins = !Array.isArray(event.plugins) || event.plugins.some((plugin) => !isBuiltinPlugin(plugin))
+      if (nonEmpty || foreignPlugins) {
         this.fail("lockdown_failed")
         return
       }
