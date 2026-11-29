@@ -9,6 +9,56 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/dragonbone-inn"
 roundBudget: 2
+mode: "exploration"
+hotspots:
+  - id: "frontDoor"
+    kind: "exit"
+    label: "Front Door — Into Kordavos"
+    prompt: "Head out the front door toward the Old Grand Library or the Silver Serpent Tavern"
+    note: "The oak front door stands ajar in the dawn sun, opening onto Kordavos — choose whether to head first to the Old Grand Library (the-old-grand-library) or the Silver Serpent Tavern by the docks (the-silver-serpent-tavern)."
+    at: [0.6, 5.0]
+    radius: 1.2
+    height: 2.3
+  - id: "bar"
+    kind: "prop"
+    label: "The Bar"
+    prompt: "Step over to the bar where Bram is setting out breakfast"
+    note: "Bram readies mugs and morning bread at the oak bar; he offers free lodging if the party helps Elara find her brother Joran."
+    at: [-0.4, -3.25]
+    radius: 2.0
+    height: 1.5
+  - id: "window"
+    kind: "place"
+    label: "Sunlit Street Windows"
+    prompt: "Look out the street windows at Kordavos waking up"
+    note: "Early morning sunlight pours through the paned windows onto the quiet street outside the Dragonbone Inn."
+    at: [-2.4, 4.9]
+    radius: 1.5
+    height: 2.0
+  - id: "hearth"
+    kind: "prop"
+    label: "Banked Hearth & Skull"
+    prompt: "Look over at the banked morning hearth beneath the dragon skull"
+    note: "The great stone hearth is banked down to warm coals for the morning, the bleached dragon skull quiet above the mantel."
+    at: [-6.1, -0.5]
+    radius: 1.5
+    height: 3.1
+  - id: "backroomDoor"
+    kind: "place"
+    label: "Backroom Doorway"
+    prompt: "Glance into the empty backroom where Beric and Eamon met you last night"
+    note: "The narrow doorway east of the bar opens on an empty, sunlit backroom — Beric and Eamon are long gone."
+    at: [4.1, -5.15]
+    radius: 1.1
+    height: 2.2
+  - id: "stairs"
+    kind: "place"
+    label: "Stairs to the Rooms"
+    prompt: "Glance toward the stairs leading up to the guest rooms"
+    note: "Timber stairs up to the inn's rooms, where Bram offers free lodging while the heroes search for Joran."
+    at: [6.45, 0.4]
+    radius: 1.3
+    height: 2.2
 npcs:
   - id: "elara"
     side: "none"
@@ -61,7 +111,7 @@ She produces a small leather scrollcase. “This was Joran’s. He left these sk
 - **The Research**: Elara mentions Joran spent a lot of time at the **Old Grand Library** researching their father's work before he went to the **Silver Serpent Tavern**.
 - **The Goal**: This provides the second major plot hook. Both the missing shipment (from the previous night) and the missing brother lead toward the docks and the library.
 - **Bram's Incentive**: Bram will offer the party free lodging if they agree to help Elara.
-- **Transition to Investigation**: This encounter is the final scene of the Arrival section. It sets the stakes for the next phase, where players must choose between scholarly research (The Library) or street-level inquiries (The Tavern/Docks).
+- **Transition to Investigation**: This encounter is the final scene of the Arrival section. Stepping out the open front door (`frontDoor`) launches the investigation, where players choose between scholarly research at the Old Grand Library (`the-old-grand-library`) or street-level inquiries at the Silver Serpent Tavern (`the-silver-serpent-tavern`). The backroom (`backroomDoor`) is empty in the morning light.
 
 **Pace.** Two rounds. Elara tells her story on her first turn. Once the heroes name the library or the tavern, close the scene at that round's end with the company setting off together. If the heroes name different places, the player's hero's choice wins. A hero who heads out alone is caught up by the others at the door. If the second round ends with no choice made, close the scene at the Silver Serpent, where both jobs point.
 

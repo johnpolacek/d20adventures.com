@@ -9,12 +9,73 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/dragonbone-inn"
 roundBudget: 3
+mode: "exploration"
+hotspots:
+  - id: "backroomDoor"
+    kind: "place"
+    label: "Backroom Doorway"
+    prompt: "Follow Beric and Eamon through the backroom doorway to talk privately"
+    note: "The narrow oak doorway east of the bar leading to a quiet, dim backroom out of earshot of the common room."
+    at: [4.1, -5.15]
+    radius: 1.1
+    height: 2.2
+  - id: "backroom"
+    kind: "place"
+    label: "Backroom Table"
+    prompt: "Take a seat at the sturdy table in the dim backroom"
+    note: "A lantern-lit oak table with mismatched chairs in the private backroom behind the bar, where Beric and Eamon explain the missing crate."
+    at: [5.0, -7.0]
+    radius: 1.5
+    height: 1.6
+  - id: "bar"
+    kind: "prop"
+    label: "The Bar"
+    prompt: "Glance toward Bram at the bar or fetch another round"
+    note: "Bram tends the bar across the common room; ale is 2 copper, beds 2 silver a head."
+    at: [-0.4, -3.25]
+    radius: 2.0
+    height: 1.5
+  - id: "darkCorner"
+    kind: "place"
+    label: "Dark Corner Booth"
+    prompt: "Check whether the hooded figures in the dark corner are eavesdropping"
+    note: "Two hooded dockside regulars still nursing mugs in the far corner, keeping their heads down and staying out of the talk."
+    at: [-5.4, -4.0]
+    radius: 1.4
+    height: 1.6
+  - id: "hearth"
+    kind: "prop"
+    label: "Hearth & Dragon Skull"
+    prompt: "Look across the common room toward the hearth and dragon skull"
+    note: "The great stone hearth burning low under the mounted dragon skull, throwing long late-evening shadows."
+    at: [-6.1, -0.5]
+    radius: 1.5
+    height: 3.1
+  - id: "stairs"
+    kind: "exit"
+    label: "Upstairs to Bed"
+    prompt: "Wrap up the meeting and head upstairs to the guest rooms for the night"
+    note: "Timber stairs up to the inn's guest rooms; once the party accepts or refuses Beric and Eamon's offer, heading upstairs closes the first night."
+    to: "morning-at-the-dragonbone"
+    at: [6.45, 0.4]
+    radius: 1.3
+    height: 2.2
+  - id: "frontDoor"
+    kind: "place"
+    label: "Front Door"
+    prompt: "Check the front door to see if anyone followed Beric and Eamon in"
+    note: "The heavy oak front door of the inn, shut tight against the quiet late-evening street."
+    at: [0.6, 5.0]
+    radius: 1.2
+    height: 2.3
 npcs:
   - id: "beric"
+    side: "none"
     behavior: "Gruff but respectful, with a no-nonsense attitude. Loyal to his town and friends. Knows only the facts in the scene's notes about the crate, and says so."
     limits:
       - "Never names his employer."
   - id: "eamon"
+    side: "none"
     behavior: "Intelligent and curious, with a calm demeanor. Often lost in thought or poring over ancient texts. Keeps to the crate facts and reward in the scene's notes."
     limits:
       - "Never changes a reward number, and never says what is in the crate or whom he serves."
@@ -33,7 +94,7 @@ Evening at the Dragonbone Inn. Two locals eye the adventurers: Beric, a scarred 
 
 ## GM Notes
 
-**The meeting.** Once the party agrees to talk, Beric and Eamon lead them to a dim backroom with a sturdy table and mismatched chairs. There the two make their offer in these lines, each said once.
+**The meeting.** Once the party agrees to talk — or heads through the backroom doorway (`backroomDoor`) to the backroom table (`backroom`) — Beric and Eamon lead them into the dim backroom with a sturdy table and mismatched chairs. There the two make their offer in these lines, each said once.
 
 Beric, low: "We've got a situation. A crate came down the Mordava on a river tug this morning, at first light. It never reached the warehouse it was bound for. The people I work for ain't pleased."
 

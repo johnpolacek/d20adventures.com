@@ -9,6 +9,64 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/harvest-square"
 roundBudget: 2
+mode: "exploration"
+hotspots:
+  - id: "jewelStall"
+    kind: "prop"
+    label: "Karim's Jewel Tray"
+    prompt: "Inspect the trays of Asterian-cut gems at Karim's stall"
+    note: "Velvet-lined trays of cut stones, including a 40 gold Asterian-cut blue sapphire. Karim watches closely (Sleight of Hand DC 15 to palm a 2 gold garnet chip)."
+    at: [-15.2, 2.5]
+    radius: 2.0
+    height: 2.4
+  - id: "spiceStall"
+    kind: "prop"
+    label: "Liora's Spice Stall"
+    prompt: "Browse the jars of Valkaran firepepper and herbs at Liora's stall"
+    note: "Clay jars and open bowls of fragrant Valkaran spices; Liora offers a taste of old-style ground firepepper."
+    at: [15.2, 4.5]
+    radius: 2.0
+    height: 2.4
+  - id: "fortuneTent"
+    kind: "prop"
+    label: "Fortune-Teller's Tent"
+    prompt: "Step up to Madam Zephyra's tent and peer into her crystal ball"
+    note: "A draped fortune-telling tent with a clouded crystal ball resting on a low round table."
+    at: [-14.2, -9.2]
+    radius: 2.0
+    height: 2.6
+  - id: "fireRing"
+    kind: "place"
+    label: "Fire-Eater's Brazier"
+    prompt: "Join the crowd around Finnian's fire brazier"
+    note: "An iron festival brazier ringed by cheering onlookers where Finnian breathes flame and dares volunteers to hold a torch."
+    at: [11.6, -4.6]
+    radius: 1.6
+    height: 2.0
+  - id: "musicStage"
+    kind: "place"
+    label: "Festival Music Stage"
+    prompt: "Walk up to the music stage and listen to the Valkaran musicians"
+    note: "A raised timber stage hung with banners where Merrick and fellow minstrels play lively Valkaran tunes for dancers."
+    at: [0, -16.8]
+    radius: 2.8
+    height: 2.4
+  - id: "gameStall"
+    kind: "prop"
+    label: "Game of Chance"
+    prompt: "Try your luck at the festival game-of-chance stall and prize wheel"
+    note: "A painted booth and spinning wooden prize wheel (1 copper a spin) offering small carved trinkets and festival ribbons."
+    at: [12.4, 17.8]
+    radius: 2.2
+    height: 2.4
+  - id: "foodStalls"
+    kind: "place"
+    label: "Food & Wine Stalls"
+    prompt: "Stop by the stalls selling roasted meat and spiced wine"
+    note: "Steaming market booths serving skewered roast meat (2 copper) and warm spiced harvest wine (2 copper)."
+    at: [-19.5, 15.8]
+    radius: 2.2
+    height: 2.4
 npcs:
   - id: "karim-the-jewel-merchant"
     side: "none"
@@ -54,6 +112,9 @@ Beyond the gates, the Valkaran Harvest Festival fills the streets with stalls, j
 - **Karim (Jewel Merchant)**: Openly favors the Blackthorns for their 'modern' sensibilities. His best stone is a blue sapphire, new-cut in the Asterian style, for 40 gold. The price is fixed, and no roll lowers it. Asked where his stones come from, he says Asterian mines by way of Blackthorn traders, and no more. He watches his trays. A hero who tries to palm a stone rolls Sleight of Hand, DC 15. A success takes a small chip of garnet worth 2 gold. A failure gets the tray pulled back and a cold warning, and Karim deals no more with that hero. No watch is called.
 - **Liora (Spice Merchant)**: A traditionalist who grumbles about how Asterians are diluting Valkaran culture.
 - **Madam Zephyra**: Gives cryptic hints about "keys to forgotten rooms" or "shadows beneath the mansion" to foreshadow later scenes. Her two riddles are in her behavior. Each is told once.
+- **Finnian (Fire-Eater)** (`fireRing`): Performs beside the iron brazier and dares one volunteer to hold a lit torch steady while he leaps and breathes flame (Dexterity or Performance DC 10 earns cheers from the crowd; a miss singes a sleeve for good-natured laughter, no damage).
+- **Merrick (Musician)** (`musicStage`): Plays lively Valkaran airs from the stage and invites a hero to dance or name a tune.
+- **Game of Chance (`gameStall`) & Food Stalls (`foodStalls`)**: A spin of the wooden prize wheel costs 1 copper (a quick sleight or luck roll wins a painted wooden trinket or festival ribbon, never magic items). Food stalls sell skewered roast meat and spiced wine for 2 copper each; the booth keepers grumble about clan tensions at the square's edge.
 - **The interruption.** At the end of the second round, a furious shout from the edge of the square cuts across the music, and the crowd turns toward it. Tell it in a sentence or two. That ends the scene.
 
 ## Transitions

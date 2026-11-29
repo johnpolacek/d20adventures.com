@@ -9,6 +9,72 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/dragonbone-inn"
 roundBudget: 1
+mode: "exploration"
+hotspots:
+  - id: "hearth"
+    kind: "prop"
+    label: "Hearth & Dragon Skull"
+    prompt: "Inspect the dragon's skull mounted above the great stone hearth"
+    note: "A roaring stone fireplace crowned by a huge, smoke-darkened dragon skull — the inn's namesake trophy from an old Valkaran hunt in the Northern Wilds."
+    at: [-6.1, -0.5]
+    radius: 1.5
+    height: 3.1
+  - id: "bar"
+    kind: "prop"
+    label: "The Bar"
+    prompt: "Step up to the bar for drinks, supper, or tavern gossip"
+    note: "Heavy oak bar counter lined with casks and mugs (ale 2 copper, wine 5 copper, stew 3 copper, beds upstairs 2 silver). Nearby, a scarred dockworker and a spectacled scholar lean by a barrel watching the party."
+    at: [-0.4, -3.25]
+    radius: 2.0
+    height: 1.5
+  - id: "bard"
+    kind: "place"
+    label: "Tavern Bard"
+    prompt: "Listen to the bard playing his lute beside the fire"
+    note: "A local minstrel sitting by the hearth, strumming old Valkaran ballads and festival songs."
+    at: [-5.0, 2.3]
+    radius: 1.2
+    height: 1.9
+  - id: "darkCorner"
+    kind: "place"
+    label: "Dark Corner Booth"
+    prompt: "Study the hooded figures huddled in the dark corner"
+    note: "Two hooded regulars hunched over low mugs — dock smugglers and card sharps whom Bram knows by face, not name, and leaves alone."
+    at: [-5.4, -4.0]
+    radius: 1.4
+    height: 1.6
+  - id: "backroomDoor"
+    kind: "place"
+    label: "Backroom Doorway"
+    prompt: "Glance toward the doorway east of the bar leading into the backroom"
+    note: "A narrow oak doorway east of the bar opening into a dim private backroom with a sturdy table for quiet meetings."
+    at: [4.1, -5.15]
+    radius: 1.1
+    height: 2.2
+  - id: "kitchen"
+    kind: "place"
+    label: "Kitchen Doorway"
+    prompt: "Check the kitchen doorway behind the bar"
+    note: "The darkened staff doorway behind the bar carrying the warm smell of roasting meat and tavern stew."
+    at: [-3.95, -5.15]
+    radius: 1.0
+    height: 2.2
+  - id: "stairs"
+    kind: "place"
+    label: "Stairs to the Rooms"
+    prompt: "Ask Bram about the rooms upstairs for the night"
+    note: "Timber stairs climbing to the upper guest rooms; Bram charges 2 silver a head with supper and breakfast."
+    at: [6.45, 0.4]
+    radius: 1.3
+    height: 2.2
+  - id: "frontDoor"
+    kind: "place"
+    label: "Front Door"
+    prompt: "Check the heavy oak front door facing the evening street"
+    note: "The inn's stout oak front door, closed against the dusk street outside."
+    at: [0.6, 5.0]
+    radius: 1.2
+    height: 2.3
 npcs:
   - id: "bram"
     side: "none"
@@ -39,7 +105,13 @@ The heroes take lodging for the night here. They can talk over the festival and 
 - Ale: 2 copper a mug. Wine: 5 copper a cup. A bowl of stew: 3 copper.
 - The first tray of drinks is on the house, for the company that came through the Festival in one piece.
 
-**Bram** knows the city's gossip but no secrets. He has heard of the clans' quarrel and says the Festival brings out the worst in the Blackthorns and the Valtors. The figures in the dark corners are dock smugglers and card sharps. Bram knows them by face, not name, keeps out of their business, and says so.
+**Bram** knows the city's gossip but no secrets. He has heard of the clans' quarrel and says the Festival brings out the worst in the Blackthorns and the Valtors. The figures in the dark corners (`darkCorner`) are dock smugglers and card sharps. Bram knows them by face, not name, keeps out of their business, and says so.
+
+**The inn's landmarks & doors.**
+- **Hearth & dragon skull (`hearth`):** A smoke-stained drake or young dragon skull hung over the stone mantel; local legend says an old Valkaran hunter slew it in the Northern Wilds generations ago, and Bram tells the tale proudly if asked.
+- **Tavern bard (`bard`):** Plays Valkaran ballads by the fire; cheerful and knows festival rumors, no secrets.
+- **Doors (`frontDoor`, `backroomDoor`, `kitchen`, `stairs`):** The front door opens onto the evening street; the backroom doorway east of the bar leads to a dim private table Bram lets out for quiet talk; the kitchen doorway is staff-only; the stairs lead up to the guest rooms.
+- **Watchers by the bar (`bar`):** If a hero notices or approaches the scarred dockworker and spectacled scholar leaning near the bar early, they raise a mug and wait for a quiet moment to step over (`an-unsolicited-opportunity`).
 
 ## Transitions
 

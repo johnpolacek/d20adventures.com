@@ -9,10 +9,47 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/harvest-square"
 roundBudget: 3
+mode: "exploration"
+hotspots:
+  - id: "barokSide"
+    kind: "place"
+    label: "Blackthorn Sellswords"
+    prompt: "Size up Barok's hired swords with Blackthorn ribbons on their sleeves"
+    note: "Patched, mismatched armor and Blackthorn sleeve ribbons — paid muscle backing Barok over the Asterian parade banner."
+    at: [3.8, 17.7]
+    radius: 1.8
+    height: 1.9
+  - id: "laryaSide"
+    kind: "place"
+    label: "Valtor Elders"
+    prompt: "Look over Larya's Valtor kinsfolk in their traditional festival dress"
+    note: "Heirloom Valkaran festival robes and silver ornaments — traditionalists standing firm behind Larya to keep the harvest altar Valkaran."
+    at: [-1.4, 17.8]
+    radius: 1.8
+    height: 1.9
+  - id: "gateStreet"
+    kind: "place"
+    label: "Gate Street (City Watch)"
+    prompt: "Look down Gate Street or call out for the city watch"
+    note: "The broad street leading back to the south gate; sending word or blowing a whistle brings a city watch squad at the end of the next round."
+    at: [0, 25.5]
+    radius: 2.4
+    height: 2.2
+  - id: "square"
+    kind: "exit"
+    label: "Leave the Square"
+    prompt: "Step away from the quarrel and head across the square toward the Dragonbone Inn"
+    note: "The open festival square behind the onlookers, leading toward the Dragonbone Inn if the heroes choose to stay out of the clans' feud."
+    to: "the-dragonbone-inn"
+    at: [0, 6.0]
+    radius: 2.4
+    height: 2.0
 npcs:
   - id: "barok-redbeard"
+    side: "none"
     behavior: "Hot-headed and prideful, with a strong sense of loyalty to his people. Wants the Asterian banner left over the altar for the parade, and an apology from Larya for calling his crew thugs. Takes a fair offer that lets him save face before his crew."
   - id: "larya-halloway"
+    side: "none"
     behavior: "Sharp-tongued and cunning, with a deep-seated need for respect and order. Wants the Asterian banner off the harvest altar and Barok's crew out of the square before the evening bells. Takes a fair offer that keeps the altar Valkaran."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725127001688"
 ---
@@ -45,7 +82,9 @@ The Valtor Clan, led by Larya, views the Blackthorn Clan member Barok and his fo
 
 Barok and his group have embraced the Asterian way of life and the Blackthorns pay them. They see the Valtor clan as archaic and obstructive. They have gained power and wealth since the Asterians' arrival and plan to keep doing so.
 
-**The two sides.** Barok's crew are Blackthorn hired swords, so they wear patched, mismatched armor. Larya's people are an old Valkaran family, so they wear heirloom festival dress and silver. The traditionalists look richer than the newcomers.
+**The two sides.** Barok's crew (`barokSide`) are Blackthorn hired swords, so they wear patched, mismatched armor. Larya's people (`laryaSide`) are an old Valkaran family, so they wear heirloom festival dress and silver. The traditionalists look richer than the newcomers. Both followers' groups take their cue from their leaders and do not bargain on their own.
+
+**Leaving the square.** If the heroes decide not to meddle and walk back across the square (`square`), dusk settles and they seek lodging at the nearby Dragonbone Inn (`the-dragonbone-inn`).
 
 **What each leader wants.**
 - **Larya:** the Asterian banner off the harvest altar, and Barok's crew out of the square before the evening bells.

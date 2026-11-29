@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
+import { activeHotspots, modeOf } from "@d20/gm-core/sheet/encounter-mode"
 import { buildLocalWikiTurnCharacters, isLocalWikiAdventure, isLocalWikiFinalEncounter, loadLocalWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
 import type { TurnCharacter } from "@/types/adventure"
 
@@ -154,6 +155,39 @@ function main() {
     withSavedCharacter.some((character) => character.id === "1749965201054" && character.name === "Bok"),
     "saved character whose file name differs from its sheet id did not resolve"
   )
+
+  // Exploration Phase 3 (Harvest Square & Dragonbone Inn): every encounter starts in exploration mode,
+  // stays in exploration mode across non-hostile NPCs, and anchors every authored hotspot to a real set place.
+  const explorationSuites: ReadonlyArray<readonly [encounterId: string, setPlanFile: string, expectedHotspots: readonly string[]]> = [
+    ["the-harvest-festival", "realm-of-myr-kordavos-harvest-square.json", ["jewelStall", "spiceStall", "fortuneTent", "fireRing", "musicStage", "gameStall", "foodStalls"]],
+    ["clan-conflict", "realm-of-myr-kordavos-harvest-square-conflict.json", ["barokSide", "laryaSide", "gateStreet", "square"]],
+    ["the-dragonbone-inn", "realm-of-myr-dragonbone-inn.json", ["hearth", "bar", "bard", "darkCorner", "backroomDoor", "kitchen", "stairs", "frontDoor"]],
+    ["an-unsolicited-opportunity", "realm-of-myr-dragonbone-inn.json", ["backroomDoor", "backroom", "bar", "darkCorner", "hearth", "stairs", "frontDoor"]],
+    ["morning-at-the-dragonbone", "realm-of-myr-dragonbone-inn-morning.json", ["frontDoor", "bar", "window", "hearth", "backroomDoor", "stairs"]],
+  ]
+  for (const [encounterId, setPlanFile, expectedIds] of explorationSuites) {
+    const encounter = artifacts.encounters[encounterId]
+    assert.ok(encounter, `missing encounter ${encounterId}`)
+    assert.equal(encounter.mode, "exploration", `${encounterId} should author mode: exploration`)
+    const turnChars = buildLocalWikiTurnCharacters({
+      artifacts,
+      encounter,
+      players: [{ userId: "user_test", characterId: "saved-fighter" }],
+      existingPlayerCharacters: [savedCharacter],
+    })
+    assert.equal(modeOf({ characters: turnChars }), "exploration", `${encounterId} NPCs should not force combat mode on round 2`)
+    const active = activeHotspots(encounter.hotspots, encounter.transitions)
+    assert.deepEqual(
+      active.map((h) => h.id),
+      expectedIds,
+      `${encounterId} active hotspots mismatch`
+    )
+    const setPlan = JSON.parse(readFileSync(`packages/stage/src/plans/sets/${setPlanFile}`, "utf8")) as { places: Array<{ id: string }> }
+    const placeIds = new Set(setPlan.places.map((p) => p.id))
+    for (const h of active) {
+      assert.ok(placeIds.has(h.id), `${encounterId} hotspot "${h.id}" is missing from ${setPlanFile} places`)
+    }
+  }
 
   console.log("Welcome to Kordavos playthrough bridge checks passed")
 }
