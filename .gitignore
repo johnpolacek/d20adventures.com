@@ -58,6 +58,9 @@ llm-convex.txt
 
 # Convex
 .convex/
+
+# Local Adventure Studio review notes
+.d20-review/
 convex/_generated/
 .env.local
 

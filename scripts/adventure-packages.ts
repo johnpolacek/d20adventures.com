@@ -27,16 +27,15 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { dirname, join, resolve } from "node:path"
 import { makePack } from "@d20/gm-core/packs"
 import { figureFolder, HOUSE as HOUSE_OWNER, refOf } from "@d20/stage/figures/ref"
-import { SETS, STAGINGS } from "@d20/stage/sets"
-import { LOOKS } from "@/asset-library/looks"
 import { cityMapFor } from "@/lib/citymap"
 import { CATALOG } from "@/lib/store/catalog"
 import { settingPronunciations } from "@/lib/pronunciations"
+import { discoverLocalWikiAdventures } from "@/lib/wiki-adventures/discovery"
 import { loadLocalWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
+import { discoverAdventureStage } from "@/lib/wiki-adventures/stage-discovery"
 
 const ROOT = process.cwd()
 const PUBLIC = join(ROOT, "public")
-const STAGE = join(ROOT, "packages/stage/src")
 const OUT = join(ROOT, "build/adventures")
 // The paths the stage fetches through served() (packages/stage/src/served.ts).
 const NAMED = /^\/(stage|stage-lab|hero-art|images\/app\/backgrounds)\/[^\s"']+$/
@@ -75,35 +74,32 @@ async function gather(id: string, settingId: string) {
   const story = await makePack(id, runtime)
   const cityMap = cityMapFor(id)
 
-  // Its encounters' stagings, and the sets they and their looks stand on.
-  const stagings: Record<string, unknown> = {}
-  for (const [key, load] of Object.entries(STAGINGS)) if (key.startsWith(`${id}/`)) stagings[key.slice(id.length + 1)] = await load()
-  const scenesFile = join(STAGE, "stagings", id, "scenes.json")
-  const scenes = existsSync(scenesFile) ? (JSON.parse(readFileSync(scenesFile, "utf8")) as Record<string, { set: string; staging: string; party?: string[] }>) : {}
+  // Its encounters' stagings, and the sets they and their looks stand on (v2 `<adventure>/stage/` or legacy `packages/stage/src/`).
+  const resolvedStage = discoverAdventureStage(settingId, id, ROOT)
+  const stagings: Record<string, unknown> = resolvedStage.stagings
+  const scenes = resolvedStage.scenes
   for (const [encounter, scene] of Object.entries(scenes)) if (!stagings[scene.staging]) missing.push(`staging ${id}/${scene.staging} (scene ${encounter})`)
+  const looks = resolvedStage.looks as Record<string, { join?: Array<{ set: string }>; figures?: Record<string, string> }>
   const setIds = new Set([...Object.values(stagings).map((s) => (s as { set?: string }).set), ...Object.values(scenes).map((s) => s.set)].filter((s): s is string => !!s))
-  for (const set of [...setIds]) for (const j of LOOKS[set]?.join ?? []) setIds.add(j.set)
+  for (const set of [...setIds]) for (const j of looks[set]?.join ?? []) setIds.add(j.set)
   const sets: Record<string, unknown> = {}
   for (const set of setIds) {
-    if (SETS[set]) sets[set] = await SETS[set]()
+    const file = resolvedStage.setFiles[set]
+    if (file && existsSync(file)) sets[set] = JSON.parse(readFileSync(file, "utf8"))
     else missing.push(`set ${set}`)
   }
-  const looks = Object.fromEntries([...setIds].filter((s) => LOOKS[s]).map((s) => [s, LOOKS[s]]))
 
   // The floor plans the rules read (packages/stage/AGENTS.md): one a set, one an encounter.
   const plans: Record<string, unknown> = {}
   for (const set of setIds) {
-    const file = join(STAGE, "plans/sets", `${set.replace("/", "-")}.json`)
-    if (existsSync(file)) plans[`sets/${set.replace("/", "-")}.json`] = JSON.parse(readFileSync(file, "utf8"))
+    if (resolvedStage.setPlans[set]) plans[`sets/${set.replace("/", "-")}.json`] = resolvedStage.setPlans[set]
   }
   for (const encounter of new Set([...Object.keys(stagings), ...Object.keys(scenes)])) {
-    const file = join(STAGE, "plans/encounters", `${encounter}.json`)
-    if (existsSync(file)) plans[`encounters/${encounter}.json`] = JSON.parse(readFileSync(file, "utf8"))
+    if (resolvedStage.encounterPlans[encounter]) plans[`encounters/${encounter}.json`] = resolvedStage.encounterPlans[encounter]
   }
 
   // Who stands as which figure: the adventure's own, and any a played look names.
-  const castFile = join(STAGE, "stagings", id, "figures.json")
-  const cast = existsSync(castFile) ? (JSON.parse(readFileSync(castFile, "utf8")) as Record<string, string>) : {}
+  const cast = resolvedStage.figures
   const figureIds = new Set([...Object.values(cast), ...Object.values(looks).flatMap((l) => Object.values(l.figures ?? {}))])
   const figures: Record<string, string> = {}
   // Who made each figure and on what terms, carried so a player's app can credit it (plans/adventure-packages.md, phase 6).
@@ -141,8 +137,7 @@ async function gather(id: string, settingId: string) {
   for (const own of [`stage/fixtures/${id}`, `stage/art/${id}`]) if (existsSync(join(PUBLIC, own))) take(own)
   // Portraits. A cast member's card portrait, for one whose card has none (stagings/<adventure>/portraits.json), and
   // each character's painted one, at stage/portraits/<id>.webp (scripts/stage-encounter-art.ts).
-  const cardsFile = join(STAGE, "stagings", id, "portraits.json")
-  const cards = existsSync(cardsFile) ? (JSON.parse(readFileSync(cardsFile, "utf8")) as Record<string, string>) : {}
+  const cards = resolvedStage.cardPortraits
   const characters = new Set<string>()
   const ids = (v: unknown): void => {
     if (Array.isArray(v)) v.forEach(ids)
@@ -169,9 +164,10 @@ async function gather(id: string, settingId: string) {
   // What each scene needs before it shows: the files its set, staging and looks name, its art, and its cast's
   // portraits and figures. The app downloads these first (apps/desktop/runtime/files.ts).
   const needs: Record<string, string[]> = {}
+  const looksOf = (set: string) => looks[set]
   for (const [encounter, scene] of Object.entries(scenes)) {
     const staging = stagings[scene.staging] as { cast?: { id: string }[] } | undefined
-    const setsOf = [scene.set, ...(LOOKS[scene.set]?.join ?? []).map((j) => j.set)]
+    const setsOf = [scene.set, ...(looksOf(scene.set)?.join ?? []).map((j) => j.set)]
     const named = new Set<string>()
     strings([staging, setsOf.map((s) => sets[s]), setsOf.map((s) => looks[s])], named)
     const want = new Set([...named].map((p) => p.slice(1)))
@@ -225,7 +221,18 @@ function write(dir: string, rel: string, value: unknown) {
 }
 
 async function main() {
-  const entries = named.length ? named.map((id) => CATALOG.find((e) => e.id === id) ?? { id, settingId: "realm-of-myr" }) : CATALOG
+  const discovered = discoverLocalWikiAdventures(ROOT)
+  const catalogEntries = CATALOG.map((e) => ({ id: e.id, settingId: e.settingId }))
+  const extraStaged = discovered
+    .filter((d) => !catalogEntries.some((c) => c.id === d.planId && c.settingId === d.settingId) && existsSync(join(ROOT, d.adventureDir, "stage")))
+    .map((d) => ({ id: d.planId, settingId: d.settingId }))
+  const allEntries = [...catalogEntries, ...extraStaged]
+  const entries = named.length
+    ? named.map((id) => {
+        const match = allEntries.find((e) => e.id === id) ?? discovered.find((d) => d.planId === id)
+        return match ? { id: "planId" in match ? match.planId : match.id, settingId: match.settingId } : { id, settingId: "realm-of-myr" }
+      })
+    : allEntries
   let failed = false
   for (const { id, settingId } of entries) {
     const p = await gather(id, settingId)

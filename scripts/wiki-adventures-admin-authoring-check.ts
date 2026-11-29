@@ -31,30 +31,31 @@ async function main() {
   assert.ok(marchTable?.content.includes('  - id: "garlan-ironfist"'))
   assert.ok(marchTable?.content.includes('behavior: "Diligent and fair'))
 
-  const adminPage = readFileSync("app/admin/page.tsx", "utf8")
-  assert.equal(adminPage.includes("/admin/wiki-adventures"), false)
-  assert.ok(adminPage.includes("/admin/adventure-plans"))
+  const adminSidebar = readFileSync("components/admin/admin-sidebar.tsx", "utf8")
+  assert.equal(adminSidebar.includes("/admin/wiki-adventures"), false)
+  assert.ok(adminSidebar.includes("/admin/adventure-plans"))
 
   const editorPage = readFileSync("app/admin/adventure-plans/[settingId]/[planId]/page.tsx", "utf8")
-  assert.ok(editorPage.includes("AdminWikiAdventureEditor"))
-  assert.ok(editorPage.includes("loadAdminWikiAdventureState"))
+  assert.ok(editorPage.includes("AdventureStudio"))
+  assert.ok(editorPage.includes("loadStudioAdventureModel"))
 
   // Canonical admin route family is /admin/adventure-plans; the others redirect into it.
   const listPage = readFileSync("app/admin/adventure-plans/page.tsx", "utf8")
-  assert.ok(listPage.includes("listAdminWikiAdventures"), "/admin/adventure-plans must be the canonical list page")
-  for (const redirectRoute of ["app/admin/adventures-plans/page.tsx", "app/admin/wiki-adventures/page.tsx"]) {
+  assert.ok(listPage.includes("listStudioAdventures"), "/admin/adventure-plans must be the canonical list page")
+  for (const redirectRoute of ["app/admin/wiki-adventures/page.tsx"]) {
     const source = readFileSync(redirectRoute, "utf8")
     assert.ok(source.includes('redirect("/admin/adventure-plans")'), `${redirectRoute} must redirect to the canonical /admin/adventure-plans`)
   }
-  for (const redirectRoute of ["app/admin/adventures-plans/[settingId]/[planId]/page.tsx", "app/admin/wiki-adventures/[settingId]/[planId]/page.tsx"]) {
+  for (const redirectRoute of ["app/admin/wiki-adventures/[settingId]/[planId]/page.tsx"]) {
     const source = readFileSync(redirectRoute, "utf8")
     assert.ok(source.includes("redirect(") && source.includes("/admin/adventure-plans/"), `${redirectRoute} must redirect to the canonical editor route`)
   }
-  const editorComponent = readFileSync("components/wiki-adventures/admin-wiki-adventure-editor.tsx", "utf8")
-  assert.ok(editorComponent.includes("Module Art"))
-  assert.ok(editorComponent.includes("Encounter NPCs"))
-  assert.ok(editorComponent.includes("Read Aloud"))
-  assert.ok(editorComponent.includes("moduleSections"))
+  const studioComponent = readFileSync("components/wiki-adventures/studio/adventure-studio.tsx", "utf8")
+  assert.ok(studioComponent.includes("Flow Graph"))
+  assert.ok(studioComponent.includes("Scene Inspector"))
+  assert.ok(studioComponent.includes("Locations & Map"))
+  assert.ok(studioComponent.includes("Cast & World State"))
+  assert.ok(studioComponent.includes("Health & Playtest"))
 
   // Pre-write validation gate: valid source compiles and passes the gate.
   const covertDefinition = getLocalWikiAdventureDefinition("realm-of-myr", "covert-cargo")

@@ -4,7 +4,13 @@ import { s3Client } from "@/lib/aws"
 import { streamToString } from "@/lib/s3-utils"
 import { applyAuthoringChangeSet, createSourceFile } from "./change-sets"
 import { compileAdventureSourceTree } from "./compiler"
-import { getLocalWikiAdventureDefinition, type LocalWikiAdventureDefinition, readLocalWikiAdventureSourceFiles, readWikiAdventureSourceFiles } from "./local-runtime"
+import {
+  getAllLocalWikiAdventures,
+  getLocalWikiAdventureDefinition,
+  type LocalWikiAdventureDefinition,
+  readLocalWikiAdventureSourceFiles,
+  readWikiAdventureSourceFiles,
+} from "./local-runtime"
 import { S3WikiAdventureSourceService } from "./source-service"
 import type { AuthoringChangeSet, AuthoringRevision, RuntimeArtifacts, SourceFile, ValidationMode, ValidationReport } from "./types"
 
@@ -96,7 +102,8 @@ export function assertAdminSourcePublishable(files: SourceFile[], definition: Lo
 }
 
 export async function listAdminWikiAdventures(): Promise<AdminWikiAdventureSummary[]> {
-  const states = await Promise.all(["the-midnight-summons", "covert-cargo", "the-road-to-kordavos", "welcome-to-kordavos"].map((planId) => loadAdminWikiAdventureState("realm-of-myr", planId)))
+  const definitions = getAllLocalWikiAdventures()
+  const states = await Promise.all(definitions.map((definition) => loadAdminWikiAdventureState(definition.settingId, definition.planId)))
   return states.map((state) => ({
     settingId: state.definition.settingId,
     planId: state.definition.planId,

@@ -1,8 +1,7 @@
-import { readdirSync, readFileSync, statSync } from "node:fs"
-import { posix } from "node:path"
+import { readFileSync } from "node:fs"
 import { s3Client } from "@/lib/aws"
-import { createSourceFile } from "./change-sets"
 import { compileAdventureSourceTree } from "./compiler"
+import { discoverLocalWikiAdventures, readDiscoveredAdventureSourceFiles } from "./discovery"
 import { S3WikiAdventureSourceService } from "./source-service"
 import type { RuntimeArtifacts, SourceFile } from "./types"
 
@@ -33,89 +32,18 @@ export type LocalWikiContentRef = {
   schemaVersion: "1"
 }
 
-export const LOCAL_WIKI_ADVENTURES = [
-  {
-    settingId: "realm-of-myr",
-    planId: "the-midnight-summons",
-    contentVersion: "2026-05-22T00-00-00Z-midnight-migration",
-    versionId: "local-midnight-migration",
-    assetHosts: ["d20-public.s3.us-east-1.amazonaws.com"],
-    sourceRoots: [
-      "content/settings/realm-of-myr/adventures/the-midnight-summons",
-      "content/settings/realm-of-myr/npcs/owlbear.json",
-      "content/settings/realm-of-myr/npcs/owlbear.md",
-      "content/settings/realm-of-myr/npcs/wolf.json",
-      "content/settings/realm-of-myr/npcs/wolf.md",
-      "content/settings/realm-of-myr/npcs/wollandora.json",
-      "content/settings/realm-of-myr/npcs/wollandora.md",
-    ],
-    promptSlug: "midnight",
-    demo: true,
-  },
-  {
-    settingId: "realm-of-myr",
-    planId: "covert-cargo",
-    contentVersion: "2026-05-23T00-00-00Z-covert-cargo-migration",
-    versionId: "local-covert-cargo-migration",
-    assetHosts: ["d20-public.s3.us-east-1.amazonaws.com", "d1dkwd3w4hheqw.cloudfront.net"],
-    sourceRoots: [
-      "content/settings/realm-of-myr/adventures/covert-cargo",
-      "content/settings/realm-of-myr/npcs/npcs-1749163978757.json",
-      "content/settings/realm-of-myr/npcs/npcs-1749163978757.md",
-      "content/settings/realm-of-myr/npcs/npcs-1749181492795.json",
-      "content/settings/realm-of-myr/npcs/npcs-1749181492795.md",
-      "content/settings/realm-of-myr/npcs/npcs-1749184389465.json",
-      "content/settings/realm-of-myr/npcs/npcs-1749184389465.md",
-      "content/settings/realm-of-myr/npcs/npcs-1749243869357.json",
-      "content/settings/realm-of-myr/npcs/npcs-1749243869357.md",
-    ],
-    promptSlug: "covert-cargo",
-  },
-  {
-    settingId: "realm-of-myr",
-    planId: "the-road-to-kordavos",
-    contentVersion: "2026-05-23T00-00-00Z-road-to-kordavos-migration",
-    versionId: "local-road-to-kordavos-migration",
-    assetHosts: ["d20-public.s3.us-east-1.amazonaws.com", "d1dkwd3w4hheqw.cloudfront.net"],
-    sourceRoots: [
-      "content/settings/realm-of-myr/adventures/the-road-to-kordavos",
-      "content/settings/realm-of-myr/npcs/npcs-1749870310278.json",
-      "content/settings/realm-of-myr/npcs/npcs-1749870310278.md",
-      "content/settings/realm-of-myr/npcs/npcs-1749870598631.json",
-      "content/settings/realm-of-myr/npcs/npcs-1749870598631.md",
-      "content/settings/realm-of-myr/npcs/npcs-1749870658664.json",
-      "content/settings/realm-of-myr/npcs/npcs-1749870658664.md",
-      "content/settings/realm-of-myr/npcs/npcs-1749870721240.json",
-      "content/settings/realm-of-myr/npcs/npcs-1749870721240.md",
-    ],
-    promptSlug: "road-to-kordavos",
-  },
-  {
-    settingId: "realm-of-myr",
-    planId: "welcome-to-kordavos",
-    contentVersion: "2026-07-29T00-00-00Z-welcome-to-kordavos-companions",
-    versionId: "local-welcome-to-kordavos-companions",
-    assetHosts: ["d20-public.s3.us-east-1.amazonaws.com", "d1dkwd3w4hheqw.cloudfront.net", "s3.us-east-1.amazonaws.com"],
-    // The adventure's own files, and the NPCs written for it since the migration. The migration report lists the rest.
-    sourceRoots: [
-      "content/settings/realm-of-myr/adventures/welcome-to-kordavos",
-      "content/settings/realm-of-myr/npcs/ancient-undead-2.json",
-      "content/settings/realm-of-myr/npcs/ancient-undead-2.md",
-      "content/settings/realm-of-myr/npcs/ancient-undead-3.json",
-      "content/settings/realm-of-myr/npcs/ancient-undead-3.md",
-      "content/settings/realm-of-myr/npcs/covenant-cultist-2.json",
-      "content/settings/realm-of-myr/npcs/covenant-cultist-2.md",
-      "content/settings/realm-of-myr/npcs/covenant-rogue-2.json",
-      "content/settings/realm-of-myr/npcs/covenant-rogue-2.md",
-    ],
-    migrationReportPath: "content/settings/realm-of-myr/adventures/welcome-to-kordavos/migration-report.json",
-    promptSlug: "welcome-to-kordavos",
-    featured: true,
-  },
-] as const satisfies LocalWikiAdventureDefinition[]
+/**
+ * Auto-discovered wiki adventures under `content/settings/<setting>/adventures/<id>/adventure.md`.
+ * Zero TypeScript edits are needed to register a new adventure folder.
+ */
+export function getAllLocalWikiAdventures(): LocalWikiAdventureDefinition[] {
+  return discoverLocalWikiAdventures()
+}
+
+export const LOCAL_WIKI_ADVENTURES: LocalWikiAdventureDefinition[] = discoverLocalWikiAdventures()
 
 export function getLocalWikiAdventureDefinition(settingId: string, planId: string): LocalWikiAdventureDefinition | null {
-  return LOCAL_WIKI_ADVENTURES.find((definition) => definition.settingId === settingId && definition.planId === planId) ?? null
+  return getAllLocalWikiAdventures().find((definition) => definition.settingId === settingId && definition.planId === planId) ?? null
 }
 
 /**
@@ -128,7 +56,7 @@ export function playsOnSite(settingId: string, planId: string) {
 
 /** The setting's demo adventure, if it has one. */
 export function demoAdventure(settingId: string): LocalWikiAdventureDefinition | null {
-  return LOCAL_WIKI_ADVENTURES.find((definition: LocalWikiAdventureDefinition) => definition.settingId === settingId && definition.demo) ?? null
+  return getAllLocalWikiAdventures().find((definition: LocalWikiAdventureDefinition) => definition.settingId === settingId && definition.demo) ?? null
 }
 
 export function isLocalWikiAdventure(settingId: string, planId: string) {
@@ -137,11 +65,13 @@ export function isLocalWikiAdventure(settingId: string, planId: string) {
 
 /** Registered wiki adventures for a setting, ordered by planId to match legacy S3 key ordering. */
 export function getLocalWikiAdventuresForSetting(settingId: string): LocalWikiAdventureDefinition[] {
-  return LOCAL_WIKI_ADVENTURES.filter((definition) => definition.settingId === settingId).sort((a, b) => a.planId.localeCompare(b.planId))
+  return getAllLocalWikiAdventures()
+    .filter((definition) => definition.settingId === settingId)
+    .sort((a, b) => a.planId.localeCompare(b.planId))
 }
 
 export function settingHasLocalWikiAdventures(settingId: string): boolean {
-  return LOCAL_WIKI_ADVENTURES.some((definition) => definition.settingId === settingId)
+  return getAllLocalWikiAdventures().some((definition) => definition.settingId === settingId)
 }
 
 export function loadLocalWikiAdventureRuntime(settingId: string, planId: string): { definition: LocalWikiAdventureDefinition; artifacts: RuntimeArtifacts; contentRef: LocalWikiContentRef } {
@@ -195,8 +125,7 @@ export async function readWikiAdventureSourceFiles(definition: LocalWikiAdventur
 }
 
 export function readLocalWikiAdventureSourceFiles(definition: LocalWikiAdventureDefinition) {
-  const sourceRoots = [...definition.sourceRoots, ...readMigrationNpcSourcePaths(definition.migrationReportPath)]
-  return unique(sourceRoots).flatMap(readSourceFiles)
+  return readDiscoveredAdventureSourceFiles(definition)
 }
 
 function compileLocalWikiAdventureRuntime(
@@ -254,11 +183,6 @@ async function readS3WikiAdventureSourceFiles(definition: LocalWikiAdventureDefi
   }
 }
 
-function readSourceFiles(root: string) {
-  const paths = (statSync(root).isDirectory() ? listFiles(root) : [root]).filter((path) => (path.endsWith(".md") || path.endsWith(".json")) && !path.endsWith("/migration-report.json"))
-  return paths.map((path) => createSourceFile(path, readFileSync(path, "utf8")))
-}
-
 function readMigrationNpcSourcePaths(reportPath: string | undefined) {
   if (!reportPath) return []
   const report = JSON.parse(readFileSync(reportPath, "utf8")) as { generatedFiles?: Array<{ path: string }> }
@@ -267,14 +191,6 @@ function readMigrationNpcSourcePaths(reportPath: string | undefined) {
 
 function unique(values: string[]) {
   return Array.from(new Set(values))
-}
-
-// Source paths always use forward slashes, as the compiler matches them, even when the app is built on Windows.
-function listFiles(root: string): string[] {
-  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
-    const path = posix.join(root, entry.name)
-    return entry.isDirectory() ? listFiles(path) : [path]
-  })
 }
 
 export { buildLocalWikiTurnCharacters, isLocalWikiFinalEncounter } from "@d20/gm-core/wiki-adventures/characters"
