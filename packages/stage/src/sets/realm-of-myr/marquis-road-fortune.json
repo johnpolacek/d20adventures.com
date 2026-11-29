@@ -294,8 +294,9 @@
       "mossLight": "#7a9440",
       "lichen": "#a8a690",
       "mossAmount": 0.25,
-      "lichenAmount": 0.4,
-      "relief": 0.3
+      "lichenAmount": 0.2,
+      "relief": 0.4,
+      "scale": 2.2
     },
     "shrineRoof": {
       "type": "masonry",
@@ -314,8 +315,8 @@
     },
     "silver": {
       "type": "metal",
-      "color": "#c8ccd0",
-      "roughness": 0.3,
+      "color": "#a8a49a",
+      "roughness": 0.45,
       "metalness": 0.9
     },
     "candle": {

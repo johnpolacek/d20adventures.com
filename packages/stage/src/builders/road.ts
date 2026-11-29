@@ -1,6 +1,6 @@
 import * as THREE from "three"
 import { z } from "zod"
-import { beam, Frame, G, M4, TAU } from "../kit/geometry"
+import { archOutline, beam, Frame, G, M4, TAU } from "../kit/geometry"
 import { barrel, crate, sack } from "./market"
 import { defineBuilder, size } from "./types"
 
@@ -108,36 +108,54 @@ export const wagon = defineBuilder(
   { wood: "wagonWood", canvas: "wagonCanvas", mark: "wagonMark", iron: "iron" }
 )
 
-// A wayside shrine: a squared stone post with a little gabled niche on top, a silver sun in it, candles and offered
-// flowers on its sill. Solid.
+// A wayside shrine, its niche open toward +z: a stepped plinth, a tapered square shaft and a collar, then a carved stone
+// house with a round-arched niche under a pitched slate roof. In the niche a silver sun in relief, two candles on the
+// floor and offered flowers on the projecting sill. Solid.
 export const shrine = defineBuilder(
   z.object({ height: size(4).default(1.7) }).strict(),
   (ctx, p) => {
     const { b, M } = ctx
     const F = new Frame(b, new THREE.Matrix4())
-    const h = p.height
-    F.box(M.stone, 0, 0.12, 0, 0.7, 0.24, 0.7)
-    F.box(M.stone, 0, h * 0.45, 0, 0.36, h * 0.9 - 0.24, 0.36)
-    // The niche: back, sides and sill, under a small slate roof.
-    const y = h * 0.9
-    F.box(M.stone, 0, y, 0, 0.58, 0.08, 0.46)
-    F.box(M.stone, 0, y + 0.3, -0.19, 0.58, 0.52, 0.08)
-    for (const s of [-1, 1]) F.box(M.stone, s * 0.26, y + 0.3, 0, 0.06, 0.52, 0.46)
-    for (const s of [-1, 1]) F.box(M.roof, s * 0.2, y + 0.66, 0, 0.48, 0.05, 0.6, 0, 0, s * -0.62)
-    F.box(M.stone, 0, y + 0.8, 0, 0.06, 0.06, 0.62)
-    // The sun of Valkara: a disc with rays, in silver.
-    const disc = G("shrine-sun", () => new THREE.CircleGeometry(0.11, 20))
-    F.geo(M.silver, disc, M4(0, y + 0.34, -0.145), { uv: "keep" })
+    const y = p.height * 0.9 - 0.04
+    // Plinth, step and shaft. The shaft is a four-sided frustum turned square to the niche.
+    F.box(M.stone, 0, 0.1, 0, 0.66, 0.2, 0.66)
+    F.box(M.stone, 0, 0.24, 0, 0.5, 0.08, 0.5)
+    const shaftH = y - 0.36
+    const shaft = G("shrine-shaft", () => new THREE.CylinderGeometry(0.2, 0.24, 1, 4))
+    F.geo(M.stone, shaft, M4(0, 0.28 + shaftH / 2, 0, Math.PI / 4, 1, shaftH, 1), { flat: true })
+    F.box(M.stone, 0, y - 0.05, 0, 0.44, 0.06, 0.44)
+    // The house: a block with an arched opening through it, closed by a back slab, and a gable filling under the roof.
+    const W = 0.58
+    const H = 0.5
+    const D = 0.36
+    const opening = archOutline(0.38, 0.4).map(([x, yy]) => [x, yy + 0.06] as [number, number])
+    F.shape(M.stone, [[-W / 2, 0], [W / 2, 0], [W / 2, H], [-W / 2, H]], D, M4(0, y, -0.2), 0, [opening])
+    F.box(M.stone, 0, y + H / 2, -0.23, W, H, 0.06)
+    const pitch = 0.6
+    const rise = (W / 2) * Math.tan(pitch)
+    F.shape(M.stone, [[-W / 2, 0], [W / 2, 0], [0, rise]], D + 0.06, M4(0, y + H, -0.26))
+    F.box(M.stone, 0, y + 0.025, 0.2, W + 0.06, 0.05, 0.1)
+    // Slate roof slabs resting on the block's top edges, overhanging front, back and sides, with a ridge cap.
+    const span = 0.42
+    const slab = span / Math.cos(pitch)
+    const cy = y + H + (W / 2 - span / 2) * Math.tan(pitch) + 0.025 / Math.cos(pitch)
+    for (const s of [-1, 1]) F.box(M.roof, (s * span) / 2, cy, 0.02, slab, 0.05, 0.6, 0, 0, s * -pitch)
+    F.box(M.roof, 0, y + H + rise + 0.065, 0.02, 0.07, 0.05, 0.62)
+    // The sun of Valkara in relief on the back wall: a raised disc and twelve tapered rays, long and short in turn.
+    const sy = y + 0.3
+    F.cyl(M.silver, 0, sy - 0.01, -0.19, 0.06, 0.06, 0.02, 20, Math.PI / 2)
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * TAU
-      F.box(M.silver, Math.cos(a) * 0.15, y + 0.34 + Math.sin(a) * 0.15, -0.146, 0.08, 0.018, 0.005, 0, 0, a)
+      const len = i % 2 ? 0.04 : 0.065
+      const r = 0.07 + len / 2
+      F.geo(M.silver, G("shrine-ray", () => new THREE.CylinderGeometry(0, 0.014, 1, 4)), M4(Math.cos(a) * r, sy + Math.sin(a) * r, -0.195, 0, 1, len, 0.6, 0, a - Math.PI / 2), { uv: "keep", flat: true })
     }
-    for (const x of [-0.16, 0.16]) {
-      F.cyl(M.candle, x, y + 0.04, 0.08, 0.025, 0.025, 0.12, 8)
-      F.sphere(M.candleFlame, x, y + 0.18, 0.08, 0.012, 0.025, 0.012, 6)
+    for (const x of [-0.13, 0.13]) {
+      F.cyl(M.candle, x, y + 0.06, 0.04, 0.022, 0.02, 0.1, 8)
+      F.sphere(M.candleFlame, x, y + 0.18, 0.04, 0.011, 0.024, 0.011, 6)
     }
-    for (let i = 0; i < 5; i++) F.sphere(i % 2 ? M.flowerA : M.flowerB, -0.1 + i * 0.05, y + 0.06, 0.16, 0.03, 0.025, 0.03, 6)
-    ctx.footprint(0, 0, 0.4, 0.4, 0, undefined, y + 0.83)
+    for (let i = 0; i < 5; i++) F.sphere(i % 2 ? M.flowerA : M.flowerB, -0.1 + i * 0.05, y + 0.07, 0.2, 0.026, 0.02, 0.026, 6)
+    ctx.footprint(0, 0, 0.4, 0.4, 0, undefined, y + H + rise + 0.09)
   },
   { stone: "shrineStone", roof: "shrineRoof" }
 )
