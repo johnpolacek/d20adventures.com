@@ -34,22 +34,25 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 - Immortals guide and meddle with the mortal world across all of Myr. They grant divine magic to clerics and paladins.
 - An Immortal was once a mortal who rose by a great deed.
 - Each land honors its own. The Church of Valkara honors three: Thalor the Warrior King, who defended his land against invaders and rose for it, Thyra the Wayfinder of the wilds, and Dmitriev the Guardian of the Dead, who sees souls safely to the afterlife. The Asterian Empire, Evervale's elves and Hammerdeep's dwarves have their own, not yet named.
-- New for this plan, true across Myr: one way to rise runs through death, the Path of Ending. Every faith fears it, and no Immortal of Ending is known to exist.
+- New for this plan, true across Myr, following Mystara's shape. Immortals seldom act openly. They work through mortals.
+- A mortal who would rise needs a sponsor, an Immortal who backs them, and must finish great, testing deeds.
+- One way to rise runs through death, the Path of Ending. Its Immortals are destroyers who want endings. They exist, are feared by every faith, and are seldom named.
 
 ## Kostrava the Oathbroken
 
 - The Unburied Queen. Our own spin on the Shadow Lord of X11.
 - A lich. In the north she walked the Path of Ending, and she rules the Mrak, a grey land of ghost villages and walking dead beyond the mountains.
 - The clans' heirs knelt to the Asterian Empire, which broke the oath's promise and loosened it. Only the seals still hold it.
-- Her goal: take back the Darkstave and judge the oathbreakers with their own dead. Her endgame: a host great enough to make her the first Immortal of Ending, a rival to Dmitriev.
+- Her goal: take back the Darkstave and judge the oathbreakers with their own dead. Her endgame: to rise as an Immortal of Ending. She is a candidate, sponsored by an Immortal of Ending called only the Hollow One, and her great deed is to unmake the oath, take the stave and judge the March with its own dead.
 - She is far beyond low-level heroes. She stays in the north until the last chapter.
 
 ## The Master
 
-- Inspired by Master of the Desert Nomads. Our version is a rival on the Path of Ending, racing Kostrava to become its first Immortal.
-- He unites the nomads of the north into a horde, as the old horde came south before.
-- Three sides: the March, Kostrava and the Master.
-- Not yet settled: who he is, where his desert lies, and how he learns of the stave.
+- Inspired by Master of the Desert Nomads, settled 2026-11-28. A centuries-old priest-king of a theocracy beyond a western desert.
+- He serves a rival Immortal of Ending, who will not let the Hollow One's candidate rise. He wants the Darkstave for his own patron, or to keep it from Kostrava.
+- The desert nomads follow him as a living prophet, and his horde comes east.
+- The map mirrors Mystara's: the March of Davos, a merchant republic to its west that the horde strikes first, a desert beyond it, and the Master's theocracy past the desert. All need our own names.
+- An idea, not settled: Dmitriev, Guardian of the Dead, quietly backs the heroes, which gives the Church of Valkara a real part in the war.
 
 ## The seals
 
@@ -138,7 +141,7 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 
 ## Still to decide
 
-- Who the Master is.
+- Names for the merchant republic, the desert and the Master's theocracy, and the Master himself.
 - Ithrandel's and Kostrava's looks.
 - How each Kordavos ending changes the opening.
 - The premade heroes.
