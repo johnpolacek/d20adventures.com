@@ -13,8 +13,8 @@
  * feature whose groundwork is done still reads as far from the game. A piece of work lives in one feature only, so the
  * totals never count it twice.
  *
- * Audited against the code twice on 2026-11-24, the second time by auditors who saw only the code and this file. Their
- * corrections to marks, sizes, duplicates and missing work are applied here.
+ * Audited against the code twice on 2026-11-24, the second time by auditors who saw only the code and this file.
+ * Re-audited on 2026-11-29 for shipped work, regressions, duplicates and missing Baldur's Gate 3 pillars.
  *
  * Free Open Source leads and, with Create Your Own, is what Baldur's Gate 3 doesn't do.
  */
@@ -24,7 +24,7 @@ export type Milestone = { text: string; done: boolean; size: Size }
 export type VisionFeature = { name: string; note: string; milestones: Milestone[] }
 export type VisionTheme = { id: string; name: string; why: string; features: VisionFeature[] }
 
-export const visionUpdated = "2026-11-25"
+export const visionUpdated = "2026-11-29"
 
 const yes = (text: string, size: Size = 1): Milestone => ({ text, done: true, size })
 const no = (text: string, size: Size = 1): Milestone => ({ text, done: false, size })
@@ -43,7 +43,7 @@ export const visionThemes: VisionTheme[] = [
       {
         name: "Free to Play",
         note: "Every adventure is free.",
-        milestones: [yes("Every adventure costs nothing"), yes("Friends join a hosted game for free, in the browser")],
+        milestones: [yes("Every adventure costs nothing"), yes("Hosting and joining a multiplayer game costs nothing")],
       },
       {
         name: "Open Rules",
@@ -77,9 +77,9 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Written Adventures",
-        note: "Four adventures, 69 encounters, about 46,000 words.",
+        note: "Four adventures, 69 encounters, about 48,000 words.",
         milestones: [
-          yes("4 adventures written: 69 encounters, about 46,000 words", 8),
+          yes("4 adventures written: 69 encounters, about 48,000 words", 8),
           yes("Every encounter has GM notes, or is an ending", 3),
           no("No leftovers from the old adventure format"),
           no("150 encounters in all", 3),
@@ -89,15 +89,30 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Places to Explore",
-        note: "A map of where the party has been, and one hub to wander.",
+        note: "A map of where the party has been, one hub to wander, and clickable scenes starting in The Road to Kordavos.",
         milestones: [
           yes("A map of the places the party has reached", 3),
           yes("A hub with 3 or more rooms to visit in any order"),
+          yes("Exploration mode outside fights, with no turn strip or empty NPC turns", 3),
+          yes("Clickable NPCs, props and exits on the stage, with hover labels", 3),
           no("Travel to any discovered place by picking it on the map", 3),
           no("Optional places off the main path in every adventure", 3),
           no("At least 3 hubs across the campaign", 3),
           no("Doors, chests, levers and books the engine tracks: open, loot, lock, read", 8),
-          no("Large open areas to roam, not one scene at a time", 8),
+          no("Clickable hotspots and named exits in every exploration scene", 8),
+        ],
+      },
+      {
+        name: "Inventory, Gear and Merchants",
+        note: "Encounters can award SRD loot and heroes drink potions as a Bonus Action. No coin, gear swapping or shops yet.",
+        milestones: [
+          yes("Encounters award SRD loot and magic items by rule", 3),
+          yes("Potions drunk as a Bonus Action, with counts tracked"),
+          no("Equip, swap and attune weapons, armor and magic items in the UI", 3),
+          no("Gold and coin tracked on every hero, with a shared party pack", 3),
+          no("Merchants with stock to buy, sell and haggle with", 3),
+          no("Cast spells from scrolls and coat weapons with poisons", 3),
+          no("A deep gear economy with builds around magic items, like Baldur’s Gate 3", 8),
         ],
       },
       {
@@ -163,14 +178,33 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "A Narrator Who Reads the Story",
-        note: "Four voices, in the desktop app. The web demo has no audio.",
+        note: "Four voices in the desktop app, streamed to hosted guests, and Kokoro read-aloud in the web demo.",
         milestones: [
           yes("A narrator voice in the desktop app", 3),
           yes("A choice of 4 voices"),
           yes("Setting names said the same way every time"),
           yes("Stage and camera timed to the narration", 3),
-          no("Narration in the web demo", 3),
+          yes("Narration in the web demo", 3),
           no("Acted delivery: emotion, pace and whisper from a voice that takes direction", 8),
+        ],
+      },
+      {
+        name: "Crime, Stealing and Locks",
+        note: "Not started.",
+        milestones: [
+          no("Pick locks with Thieves’ Tools and Sleight of Hand", 3),
+          no("Pickpocket NPCs from their carried items", 3),
+          no("Witnesses notice theft or trespass and call guards", 3),
+          no("Talk, bribe, pay a fine or break out of jail when caught", 8),
+        ],
+      },
+      {
+        name: "Talk to Animals and the Dead",
+        note: "Speak with Animals and Speak with Dead are in the SRD, with no authored beast or corpse voices yet.",
+        milestones: [
+          no("Beasts in encounters have authored things to say under Speak with Animals", 3),
+          no("Fallen NPCs answer questions under Speak with Dead", 3),
+          no("Animals and corpses hold clues across every adventure, like Baldur’s Gate 3", 8),
         ],
       },
       {
@@ -206,14 +240,16 @@ export const visionThemes: VisionTheme[] = [
     features: [
       {
         name: "Play With Friends",
-        note: "Up to 5 heroes in one game. Friends join from the web.",
+        note: "Up to 5 heroes in one game. Browser guests see the same 3D stage, dice and host narrator, with Open Spotlight outside combat.",
         milestones: [
           yes("4 or more players in one game", 3),
           yes("Friends join from a browser, with nothing to install", 3),
           yes("Text chat at the table"),
+          yes("Open Spotlight lets any player claim the next beat outside combat", 3),
+          yes("Browser guests see the same 3D stage, voices and dice as the host", 8),
           no("Each player’s private scenes show only on their own screen", 3),
+          no("Listen in and vote on another player’s conversation", 3),
           no("A hosted party goes on into the next adventure", 3),
-          no("Browser guests see the same 3D stage, voices and dice as the host", 8),
           no("Players act at the same time outside combat", 8),
         ],
       },
@@ -263,7 +299,7 @@ export const visionThemes: VisionTheme[] = [
           yes("SRD 5.2.1’s spells, monsters, items and classes typed as data", 8),
           yes("The engine resolves every check", 3),
           yes("Every condition has typed rules", 3),
-          no("Tool proficiencies and starting coin on the hero sheet, with tool checks", 3),
+          no("Tool proficiencies on the hero sheet, with tool checks", 3),
           no("90% of spells run fully in the engine (80 of 339 today)", 8),
           no("Every special monster action read by the engine (56 of 146 today)", 8),
           no("Magic items run in the engine (26 of 258 today)", 8),
@@ -290,6 +326,7 @@ export const visionThemes: VisionTheme[] = [
           yes("Bonuses and the number needed shown before the roll"),
           yes("NPC rolls shown too"),
           no("The player chooses when to spend Heroic Inspiration"),
+          no("Teammates add Guidance, Bardic Inspiration or Help right on the roll", 3),
           no("The same die and sound in the web demo", 3),
         ],
       },
@@ -310,9 +347,7 @@ export const visionThemes: VisionTheme[] = [
         milestones: [
           yes("The same level-up screen on the web and the desktop", 3),
           yes("Pick a subclass, feat, spells and options", 3),
-          yes("AI-played heroes level up on their own"),
           yes("Every level-up choice tested"),
-          no("Change a hero’s build after the fact", 3),
         ],
       },
       {
@@ -350,12 +385,13 @@ export const visionThemes: VisionTheme[] = [
           no("Two-Weapon Fighting and the off-hand attack", 3),
           no("Move, attack, then move again in one turn", 3),
           no("Surprise and the Ready action", 3),
+          no("Examine any creature’s armor, resistances and conditions, with hit odds", 3),
           no("Hand-crafted battles with set pieces in every fight, like Baldur’s Gate 3", 8),
         ],
       },
       {
         name: "Reactions",
-        note: "Opportunity Attacks, Shield, Counterspell and more, offered with a timer.",
+        note: "Opportunity Attacks, Shield, Counterspell, 10 of 24 monster reactions and more, offered with a timer.",
         milestones: [
           yes("Opportunity Attacks", 3),
           yes("Class and spell reactions, such as Shield and Uncanny Dodge", 3),
@@ -363,7 +399,7 @@ export const visionThemes: VisionTheme[] = [
           yes("Standing orders for reactions in a solo game"),
           no("Standing orders in hosted games"),
           no("Hellish Rebuke and Feather Fall as reactions"),
-          no("Monster reactions from their stat blocks", 3),
+          no("Every monster reaction from their stat blocks (10 of 24 today)", 3),
         ],
       },
       {
@@ -409,6 +445,7 @@ export const visionThemes: VisionTheme[] = [
           yes("Spell areas on the ground that trigger as creatures enter", 3),
           no("Hazards built into sets: fire, ice, rubble", 3),
           no("Burning and suffocation rules", 3),
+          no("Destructible props: smash doors and chests, detonate barrels, drop braziers", 3),
           no("Surfaces that react, like fire lighting grease", 8),
         ],
       },
@@ -430,6 +467,25 @@ export const visionThemes: VisionTheme[] = [
           no("Hit points, proficiencies and spell slots worked out for a multiclass hero", 3),
           no("Take a new class at level up, with its requirements checked", 3),
           no("A hero sheet with more than one class", 8),
+        ],
+      },
+      {
+        name: "Summons and Familiars",
+        note: "Summon spells place SRD creatures into initiative, run by the engine. No player control or lasting pets yet.",
+        milestones: [
+          yes("Summon spells place creatures with stat blocks into initiative", 3),
+          no("Command your own familiar, summon or animal companion’s turn", 3),
+          no("Familiars and companions travel with the party across scenes", 3),
+        ],
+      },
+      {
+        name: "Saves and Difficulty",
+        note: "Games auto-save every turn. No manual save slots, reload or difficulty modes yet.",
+        milestones: [
+          yes("Games auto-save every turn and resume where you left off"),
+          no("Save before a risky choice and reload an earlier turn", 3),
+          no("Difficulty modes: Story, Balanced and Tactician", 3),
+          no("Honour Mode: one save, tougher fights and boss Legendary Actions", 8),
         ],
       },
     ],
@@ -514,7 +570,8 @@ export const visionThemes: VisionTheme[] = [
           no("Talk with a companion one-on-one", 3),
           no("Recruit an NPC into the party", 8),
           no("A recruited NPC who stays across scenes and adventures", 8),
-          no("A camp where the player swaps companions", 8),
+          no("A party camp to rest, swap companions and store gear", 8),
+          no("Overnight camp scenes and companion talks on a Long Rest", 3),
           no("Companions with personal quests", 8),
         ],
       },
@@ -543,24 +600,25 @@ export const visionThemes: VisionTheme[] = [
     features: [
       {
         name: "3D Environments",
-        note: "41 sets cover 33 places. 7 are in their finished look.",
+        note: "41 sets cover 33 places. 10 are in their finished look.",
         milestones: [
           yes("Every encounter of every adventure has a 3D scene", 8),
           no("A steady 60 frames a second on an M1 or better", 3),
           no("Light that changes with the story: torches, spells, time of day", 3),
-          no("Every set in its finished look (7 of 41)", 8),
+          no("Every set in its finished look (10 of 41)", 8),
         ],
       },
       {
         name: "Animated Characters",
-        note: "A pipeline from painted art to rigged figures. 10 of 137 characters play in 3D.",
+        note: "A pipeline from painted art to rigged figures. 23 of 150 characters play in 3D.",
         milestones: [
           yes("A pipeline from painted art to a rigged, animated figure", 8),
-          yes("Sneak, walk, run and sprint on every person in play", 3),
           yes("Hands that grip swords, bows and staffs", 3),
+          yes("A four-legged figure in play", 3),
+          no("Sneak, walk, run and sprint on every person in play", 3),
           no("A combat move set on every figure in play"),
-          no("A four-legged figure in play", 3),
           no("Feet that follow stairs and slopes", 3),
+          no("Equipped armor, shields and weapons show on 3D characters", 8),
           no("Every character in every adventure plays as a 3D figure", 8),
         ],
       },
@@ -591,7 +649,7 @@ export const visionThemes: VisionTheme[] = [
         note: "9 kinds of effect in 7 elements, chosen by the story.",
         milestones: [
           yes("A library of effects the story triggers", 3),
-          no("A casting animation"),
+          yes("A casting animation"),
           no("Conditions shown on figures: burning, frozen, blessed, poisoned", 3),
           no("Spell areas drawn on the stage at true size, for as long as they last", 8),
           no("A look of its own for each spell", 8),
@@ -630,7 +688,7 @@ export const visionThemes: VisionTheme[] = [
         milestones: [
           yes("Adventures are plain text, with a compiler and validator", 8),
           yes("An authoring editor with an AI assistant, for the owner", 3),
-          no("The released app plays a creator’s adventure"),
+          yes("The released app plays a creator’s adventure"),
           no("A new adventure needs no code edits", 3),
           no("A published guide to writing an adventure", 3),
           no("Playtest any encounter straight from the editor", 3),
@@ -667,7 +725,7 @@ export const visionThemes: VisionTheme[] = [
         milestones: [
           yes("Several AI CLIs supported", 3),
           yes("Pick the game master’s AI when starting a game"),
-          no("Pick a model on every provider"),
+          no("Pick a model on every provider (2 of 4 today)"),
           no("A full playthrough checked on every provider", 3),
           no("Any API key or OpenAI-compatible endpoint, not only CLIs", 3),
           no("A local model, with no account needed", 8),
