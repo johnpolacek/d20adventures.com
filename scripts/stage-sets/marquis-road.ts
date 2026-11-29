@@ -200,6 +200,41 @@ function busyRoad() {
     { type: "lightShaft", at: [1.2, -12], height: 24, top: 1.2, bottom: 3.2, tilt: -8, material: "sunbeam" },
     { type: "lightShaft", at: [-0.8, 10], height: 22, top: 0.9, bottom: 2.4, tilt: 6, material: "sunbeam" },
   ]
+  // The ground by her table: fine short turf, fallen leaves in drifts and against the roots, and ferns at the foot of
+  // the giant. None of it grows through her carpet, and the verge's tall grass keeps out from between the table and the
+  // camera that looks at it.
+  // Her carpet is longer than it is wide, so a row of small circles keeps it clear and the grass comes up to its edge.
+  const RUG = [-0.95, -0.48, -0.02, 0.45].map((dx) => [TABLE[0] + dx, TABLE[1], 0.72])
+  const ground: Obj[] = [
+    {
+      type: "grass",
+      id: "turf",
+      area: [-11.5, -7, -2.4, 4.5],
+      count: 8000,
+      height: [0.04, 0.12],
+      blades: [5, 8],
+      spread: 0.1,
+      lean: [0.2, 0.9],
+      width: 0.012,
+      clump: 0.12,
+      vary: 0.5,
+      feather: 1.2,
+      rim: [0.5, 1.6],
+      clear: RUG,
+      material: "turf",
+    },
+    { type: "leafLitter", id: "litter", area: [-12.5, -12, 4, 9], count: 3500, clear: RUG },
+    ...(
+      [
+        [-6.7, -3.5, 0.7],
+        [-5.9, -4.1, 0.5],
+        [-6.5, 1.9, 0.65],
+        [-7.6, 3.0, 0.8],
+        [-5.6, 2.7, 0.45],
+        [-9.9, -4.2, 0.8],
+      ] as const
+    ).map(([x, z, size]) => ({ type: "fern", at: [x, z], size, fronds: true, arch: 0.5, material: "frond" })),
+  ]
   const mix = { traveler: 3, packer: 2, pilgrim: 1, merchant: 2, woman: 2, porter: 1, child: 1 }
   write(
     `${SETS}/marquis-road-fortune.json`,
@@ -219,6 +254,17 @@ function busyRoad() {
         [2.6, 9, 3],
       ],
       objects,
+      // Thinner blades in clumps that grow taller at a root or a trunk, and ferns with fronds.
+      verge: {
+        blades: [8, 15],
+        width: 0.02,
+        clump: 0.5,
+        vary: 0.7,
+        rim: [0.9, 1.7],
+        clear: [[-3.9, -1.6, 1.5], [-2.6, -1.65, 1.3], ...RUG],
+      },
+      fern: { fronds: true, arch: 0.45, material: "frond" },
+      after: ground,
       // Deeper shade than the old forest path, as in the painting: brown trunks, a thinner haze, less green in the air.
       atmosphere: {
         hemisphere: { sky: "#b4c492", ground: "#2e3420", intensity: 0.95 },
@@ -230,6 +276,12 @@ function busyRoad() {
       materials: {
         bark: { type: "image", map: "/stage/textures/bark-oak.jpg", size: [3.2, 3.2], tint: "#d8bc9c", roughness: 0.95, normal: "/stage/textures/bark-oak-normal.jpg", relief: 3.4, shade: true },
         rootMoss: { type: "rock", a: "#3a3626", b: "#4a4630", moss: "#2c4a1c", mossLight: "#5a8030", lichen: "#8a9070", mossAmount: 0.9, lichenAmount: 0.2, relief: 0.7 },
+        grass: { type: "grass", base: "#263a18", tip: "#6f9638", backlight: 0.35 },
+        turf: { type: "grass", base: "#3a5a22", tip: "#84a846", backlight: 0.3 },
+        frond: { type: "grass", base: "#1a2a12", tip: "#5a8a32", backlight: 0.3 },
+        litterA: { type: "plain", color: "#5a4526", roughness: 1 },
+        litterB: { type: "plain", color: "#74612e", roughness: 1 },
+        litterC: { type: "plain", color: "#463420", roughness: 1 },
         // Her things: a weathered box, the carpet's fringe, the ball's brass stand, a copper cup, and amber panes that
         // glow less than the flame behind them.
         crate: { type: "painted", map: "/stage/textures/hull-planks.jpg", size: [0.6, 0.9], tint: "#b0a088", plank: [0, 40], relief: 0.1, grime: 0.8, variance: 0.5, wear: 1 },

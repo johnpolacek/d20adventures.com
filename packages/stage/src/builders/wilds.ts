@@ -392,6 +392,73 @@ export const grassPatch = defineBuilder(
   }
 )
 
+// Fallen leaves over an area [x0, z0, x1, z1]: small leaves lying on the ground, each two triangles, a little curled
+// and every one turned its own way. They lie in drifts with bare ground between, and thick against whatever is built
+// (a root, a crate, a table's foot), where the wind leaves them. Clear of `clear` circles [x, z, r] and of what
+// stands on the ground. Each material is one leaf colour. Not solid.
+export const leafLitter = defineBuilder(
+  z
+    .object({
+      area: z.tuple([coord, coord, coord, coord]),
+      count: z.number().int().min(1).max(12000),
+      size: z.tuple([size(0.5), size(0.5)]).default([0.04, 0.09]),
+      clear: z
+        .array(z.tuple([coord, coord, size(200)]))
+        .max(256)
+        .default([]),
+      // 0 strews them evenly. Toward 1 they gather in drifts.
+      drift: num(0, 1).default(0.6),
+      // Metres from something built within which they always lie.
+      rim: size(5).default(0.5),
+      materials: z.array(matName).min(1).max(4).default(["litterA", "litterB", "litterC"]),
+    })
+    .strict(),
+  (ctx, p) => {
+    const { b, rand } = ctx
+    const [x0, z0, x1, z1] = p.area
+    const field = noise3(rand)
+    const mats = p.materials.map((m) => ctx.mat(m))
+    const pos = mats.map(() => [] as number[])
+    const sheltered = (x: number, zz: number) => {
+      for (let k = 0; k < 6; k++) if (ctx.blocked(x + Math.cos(k * 1.047) * p.rim, zz + Math.sin(k * 1.047) * p.rim)) return true
+      return false
+    }
+    let placed = 0
+    for (let tries = 0; placed < p.count && tries < p.count * 14; tries++) {
+      const x = rand(x0, x1)
+      const zz = rand(z0, z1)
+      if (p.clear.some(([cx, cz, r]) => (x - cx) ** 2 + (zz - cz) ** 2 < r * r)) continue
+      if (ctx.blocked(x, zz)) continue
+      const d = field(x * 0.5, 2.3, zz * 0.5) * 0.6 + field(x * 1.7 + 5, 6.1, zz * 1.7) * 0.4
+      if (p.drift > 0 && rand() > THREE.MathUtils.lerp(1, THREE.MathUtils.smoothstep(d, 0.46, 0.6), p.drift) && !sheltered(x, zz)) continue
+      placed++
+      const len = rand(p.size[0], p.size[1]) / 2
+      const wid = len * rand(0.45, 0.7)
+      const yaw = rand(0, TAU)
+      const c = Math.cos(yaw)
+      const s = Math.sin(yaw)
+      const lift = rand(0.006, 0.02)
+      // The stem, one edge, the tip and the other edge: the tip and one edge curl up off the ground.
+      const pts = [
+        [-len, 0, lift],
+        [0, wid, lift + rand(0, 0.5) * wid],
+        [len, 0, lift + rand(0, 0.4) * len],
+        [0, -wid, lift + rand(0, 0.25) * wid],
+      ].map(([u, v, y]) => [x + u * c - v * s, y, zz + u * s + v * c])
+      const out = pos[Math.floor(rand(0, mats.length))]
+      for (const i of [0, 1, 2, 0, 2, 3]) out.push(pts[i][0], pts[i][1], pts[i][2])
+    }
+    mats.forEach((mat, i) => {
+      if (!pos[i].length) return
+      const g = new THREE.BufferGeometry()
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos[i], 3))
+      g.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(pos[i].length).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3))
+      b.add(g, mat, null, { uv: "keep" })
+      g.dispose()
+    })
+  }
+)
+
 // A distant mountain: a ridged, noisy cone to stand beyond the trees and fade into the haze. Not solid.
 export const mountain = defineBuilder(
   z

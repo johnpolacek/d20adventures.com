@@ -360,7 +360,7 @@ export const LOOKS: Record<string, Look> = {
     },
     materials: {
       leavesLight: { shadow: false },
-      ground: { relief: 0.45 },
+      ground: { relief: 0.45, grass: "#3f6426", grassDark: "#24401a", dry: "#56602e" },
       bark: { tint: "#a8917a" },
       rootMoss: { moss: "#22401a", mossLight: "#3f6a22", lichenAmount: 0 },
     },

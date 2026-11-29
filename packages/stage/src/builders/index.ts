@@ -16,7 +16,7 @@ import { hangingSign, laundry, tenement, wallLantern } from "./streets"
 import { bar, bench, chair, chandelier, dragonSkull, hearth, stairs, stool, table, wall } from "./tavern"
 import { bore, cave } from "./tunnels"
 import type { BuilderDef } from "./types"
-import { flagstones, grassPatch, mountain, rock, standingStone } from "./wilds"
+import { flagstones, grassPatch, leafLitter, mountain, rock, standingStone } from "./wilds"
 
 // Every object `type` a set spec may use. The spec is data; only these builders run.
 export const BUILDERS: Record<string, BuilderDef> = {
@@ -76,6 +76,7 @@ export const BUILDERS: Record<string, BuilderDef> = {
   lightShaft,
   flagstones,
   grass: grassPatch,
+  leafLitter,
   mountain,
   standingStone,
   // rivers and harbours

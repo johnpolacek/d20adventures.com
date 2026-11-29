@@ -23,6 +23,11 @@ export interface RoadDress {
   // Clearings in the trees and the undergrowth, round cameras, props and places: [x, z, r].
   clear?: [number, number, number][]
   objects?: Obj[]
+  // Changes to the verge's grass, its `clear` circles added to the road's own, and to each fern of the undergrowth.
+  verge?: Obj
+  fern?: Obj
+  // What goes in after the growth, so it keeps off everything built: turf, fallen leaves, plants set by hand.
+  after?: Obj[]
   materials?: Obj
   backdrops?: Obj[]
   // Parts of the woods' atmosphere to replace.
@@ -294,7 +299,13 @@ export function roadSet(d: RoadDress): Obj {
       area: [Math.min(...d.road.map(([x]) => x)) - w / 2 - 5.5, zFar, Math.max(...d.road.map(([x]) => x)) + w / 2 + 5.5, zNear],
       count: 6500,
       height: [0.1, 0.42],
-      clear: [...clearAlong(offset(d.road, -0.75), 0.3), ...clearAlong(offset(d.road, 0.75), 0.3), ...clearAlong(d.road, w / 2 - 1.3, 1.2).filter((_, i) => i % 3 === 0)],
+      ...(d.verge ?? {}),
+      clear: [
+        ...clearAlong(offset(d.road, -0.75), 0.3),
+        ...clearAlong(offset(d.road, 0.75), 0.3),
+        ...clearAlong(d.road, w / 2 - 1.3, 1.2).filter((_, i) => i % 3 === 0),
+        ...((d.verge?.clear as number[][] | undefined) ?? []),
+      ],
     },
     ...(d.woods === "hills" ? hillWoods(d, w) : giantWoods(d, w)),
     {
@@ -305,7 +316,7 @@ export function roadSet(d: RoadDress): Obj {
       avoid: false,
       clear: [...clearAlong(d.road, w / 2 + 0.5), ...clear.map(([x, z, r]) => [x, z, Math.max(0.6, r - 1.6)])],
       items: [
-        { weight: 3, item: { type: "fern" }, vary: { size: [0.6, 1.3] } },
+        { weight: 3, item: { type: "fern", ...(d.fern ?? {}) }, vary: { size: [0.6, 1.3] } },
         { weight: 1, item: { type: "bush" }, vary: { size: [0.7, 1.5] } },
       ],
     },
@@ -317,6 +328,7 @@ export function roadSet(d: RoadDress): Obj {
       clear: [...clearAlong(d.road, w / 2 + 1.2), ...clear],
       items: [{ weight: 1, item: { type: "rock", flat: 0.5 }, vary: { size: [0.5, 1.3] } }],
     },
+    ...(d.after ?? []),
   ]
   return {
     format: "d20.stage.set",
