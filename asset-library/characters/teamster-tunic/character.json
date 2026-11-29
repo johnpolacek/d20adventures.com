@@ -1,0 +1,26 @@
+{
+  "id": "teamster-tunic",
+  "name": "Teamster",
+  "role": "Volkov wagon driver",
+  "cast": [
+    "teamster"
+  ],
+  "height": 1.76,
+  "card": {
+    "front": "/stage/fixtures/the-road-to-kordavos/teamster-front.webp",
+    "back": "/stage/fixtures/the-road-to-kordavos/teamster-back.webp"
+  },
+  "who": "a broad, ruddy human male wagon driver of about fifty, bare-headed with short cropped greying hair and a grey-stubbled jaw, wearing a loose ochre woven wool tunic with a round neck laced with a leather thong and sleeves pushed up to the elbow, a heavy worn brown leather apron with a tool belt and belt pouches, dark grey wool hose, and sturdy dusty brown leather boots",
+  "stow": "He has no whip in his hands: the coiled leather whip hangs flat from his belt or is left out of the picture. Both hands are empty and open.",
+  "arms": 45,
+  "maker": "rodin",
+  "face": "close",
+  "gloss": 0.5,
+  "borrowed": {
+    "Idle": "ual1:Idle_Loop",
+    "Walk": "ual1:Walk_Loop",
+    "Talk": "m2m/idle-talking",
+    "Hit": "ual1:Hit_Chest",
+    "Fall": "ual1:Death01"
+  }
+}
