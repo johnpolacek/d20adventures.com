@@ -31,6 +31,8 @@ const TYPES: Record<string, string> = {
   // A licence notice and a note of sources, kept beside the files they cover.
   ".txt": "text/plain; charset=utf-8",
   ".md": "text/markdown; charset=utf-8",
+  // A Marble splat world, for the lab viewer's &splat= (lab/stage-art/marble.ts).
+  ".spz": "application/octet-stream",
 }
 // Art is sometimes repainted under the same name, so caches stay short.
 const CACHE = "public, max-age=300"
