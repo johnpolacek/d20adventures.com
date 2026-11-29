@@ -341,7 +341,8 @@ export const LOOKS: Record<string, Look> = {
   },
   // Borina's table, in a late sun that comes through the giants in pools. The set's own sun stood high over a closed
   // canopy, so the place was one flat shade and the table, the cloth and the bark by it never saw it. Here the sun is
-  // lower, warmer and three times as strong, and from where one of its pools falls on the table. The light from all
+  // lower, warmer and three times as strong, and from where the edge of one of its pools crosses the table and a
+  // limb's shadow crosses the trunk behind it: with the table whole in the pool the shot read as flat. The light from all
   // round is cooler and about half what it was, so shade stays shade: at the set's own it was a pale wash and the
   // pools did not read. One leaf mass in four throws no shadow, which is what lets the pools through: with all of them
   // the floor was dark, and with half it was a lawn. The haze is thinner and starts farther off, so the near wood is
@@ -352,7 +353,7 @@ export const LOOKS: Record<string, Look> = {
     play: true,
     params: { paint: "0", isobox: "-16,-16,16,16", isowhole: "1", isohaze: "1", bloom: "on", isolight: "1.08", isosoft: "1.5", isolamps: "-6.1,1.76,-0.7,12,5" },
     atmosphere: {
-      sun: { direction: [0.5, 0.62, -0.61], color: "#ffdcae", intensity: 9 },
+      sun: { direction: [0.47, 0.645, -0.6], color: "#ffdcae", intensity: 9 },
       hemisphere: { sky: "#8fb07c", ground: "#1e2818", intensity: 0.52 },
       fog: { color: "#7c8a4e", density: 0.008, start: 20 },
       environment: 0.24,
