@@ -64,7 +64,7 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 
 ## The Master
 
-- Inspired by Master of the Desert Nomads, settled 2026-11-28. A centuries-old priest-king of a theocracy beyond a western desert.
+- Inspired by Master of the Desert Nomads, settled 2026-11-28. A centuries-old priest-king whose temple-city lies deep in the Sarkhan Waste, the desert beyond the Free Cities of Corvanne.
 - He serves a rival Immortal of Ending, who will not let the Hollow One's candidate rise. He wants the Darkstave for his own patron, or to keep it from Kostrava.
 - The desert nomads follow him as a living prophet, and his horde comes east.
 - The map mirrors Mystara's: the March of Davos, a merchant republic to its west that the horde strikes first, a desert beyond it, and the Master's theocracy past the desert. All need our own names.
@@ -157,7 +157,7 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 
 ## Still to decide
 
-- Names for the Master's theocracy and the Master himself. The republic is the Free Cities of Corvanne, and the desert the Sarkhan Waste.
+- A name for the Master himself. His land is the Sarkhan Waste, beyond the Free Cities of Corvanne.
 - Ithrandel's and Kostrava's looks.
 - How each Kordavos ending changes the opening.
 - The premade heroes.
