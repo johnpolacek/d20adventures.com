@@ -1,0 +1,108 @@
+{
+  "ho-summons-cautious": {
+    "adventure": "the-midnight-summons",
+    "hero": "thalbern",
+    "rolls": [13, 16, 11, 14, 9, 17],
+    "lines": {
+      "broken-silence": [
+        "Thalbern freezes beside an oak, studies the tracks in the mud, and listens for what approaches."
+      ],
+      "the-owlbear-prowls": [
+        "Thalbern keeps downwind behind the brambles and circles wide around the owlbear without drawing his bow."
+      ],
+      "owlbear-confrontation": [
+        "Thalbern tosses a strip of dried meat away from the path and slips past the owlbear toward the trees."
+      ],
+      "timely-rescue": [
+        "Thalbern nods to Wollandora in relief and walks beside her to the stones."
+      ],
+      "meeting-at-the-stones": [
+        "“What threatens the wood, Wollandora? Tell me straight.”",
+        "“Then I'll go to Kordavos and bring the relics back.”"
+      ]
+    },
+    "fallback": "Thalbern moves carefully along the forest path toward the Old Standing Stones."
+  },
+  "ho-cargo-bluff": {
+    "adventure": "covert-cargo",
+    "hero": "1749159962941",
+    "party": ["1749159962941", "1749307435667", "thalbern"],
+    "rolls": [16, 11, 14, 7, 19, 12, 15, 8],
+    "lines": {
+      "the-shipment": {
+        "1749159962941": [
+          "Lyra examines the stone closely and tries to stall Silas with questions about its provenance."
+        ],
+        "1749307435667": [
+          "Poppen stays flat in the reeds along the bank and counts how many armed men are on the boat."
+        ],
+        "thalbern": [
+          "Thalbern keeps an arrow nocked in the treeline, watching Silas and Reinhard."
+        ]
+      },
+      "the-transaction": {
+        "1749159962941": [
+          "Lyra tells Silas the enchantment is unstable and demands her coin before the crate is sealed."
+        ],
+        "1749307435667": [
+          "Poppen creeps closer to the gangplank, keeping out of the lantern light."
+        ],
+        "thalbern": [
+          "Thalbern holds his ground in the brush, ready to intervene if blades come out."
+        ]
+      },
+      "battle-on-the-boat": {
+        "1749159962941": [
+          "Lyra casts Fog Cloud across the deck to cover her escape.",
+          "Lyra casts Ray of Frost at Silas."
+        ],
+        "1749307435667": [
+          "Poppen darts up the gangplank and slashes at Reinhard with his dagger.",
+          "Poppen throws a dagger at Silas."
+        ],
+        "thalbern": [
+          "Thalbern looses an arrow at Silas from the bank.",
+          "Thalbern shoots at Reinhard."
+        ]
+      },
+      "overboard": {
+        "1749159962941": [
+          "Lyra hauls herself onto the muddy bank, gasping. “They took the stone upriver toward Kordavos.”"
+        ],
+        "1749307435667": [
+          "Poppen offers Lyra a hand out of the reeds. “Then we track that boat to Kordavos.”"
+        ],
+        "thalbern": [
+          "Thalbern steps from the trees. “That relic belongs to the forest. We follow it together.”"
+        ]
+      },
+      "the-crate": {
+        "1749159962941": [
+          "Lyra inspects the markings on the crate and urges the others to head for Kordavos."
+        ],
+        "1749307435667": [
+          "Poppen checks the crate's latch for traps before prying it open."
+        ],
+        "thalbern": [
+          "Thalbern examines the relic and agrees they must take word to Kordavos."
+        ]
+      },
+      "the-escape": {
+        "1749159962941": [
+          "Lyra strikes out through the trees toward the Kordavos road."
+        ],
+        "1749307435667": [
+          "Poppen keeps pace beside Lyra, watching the river."
+        ],
+        "thalbern": [
+          "Thalbern tracks the boat's wake downriver toward the city."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra keeps her wits about her and watches the smugglers.",
+      "1749307435667": "Poppen stays low and keeps an eye on the deck.",
+      "thalbern": "Thalbern watches quietly from the treeline."
+    }
+  }
+}

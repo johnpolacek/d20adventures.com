@@ -1,0 +1,154 @@
+import { existsSync } from "node:fs"
+import { join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+import { DIFFICULTY_CLASSES } from "@d20/gm-core/sheet/check"
+import { type CheckProbe, prepareProbe } from "./check-probe"
+import { loadArraySuite, loadRecordSuite, parseSuite } from "./eval-suites"
+import { loadPack, readSave } from "./scene-judge"
+
+// Fast deterministic pre-flight check for every check probe, scene probe, and playtest plan
+// (practice and held-out). Catches broken encounter ids, missing characters, bad targets,
+// off-ladder DCs, missing floor plans, and duplicate ids in ~1s with zero model calls.
+//   pnpm --dir apps/desktop eval:check [--suite all|practice|holdout]
+
+const here = fileURLToPath(new URL(".", import.meta.url))
+const desktopDir = resolve(here, "..")
+
+type SceneProbe = {
+  adventure: string
+  encounter: string
+  story?: { save: string; turns: [number, number]; lead?: boolean }
+  rounds: number
+  replies: string[]
+}
+
+type PlaytestPlan = {
+  adventure: string
+  hero: string
+  party?: string[]
+  ai?: string[]
+  rolls: number[]
+  lines: Record<string, string[] | Record<string, string[]>>
+}
+
+const ladder = new Set<number>(Object.values(DIFFICULTY_CLASSES))
+
+export async function validateEvalSuites(suite: "practice" | "holdout" | "all" = "all") {
+  const prevCwd = process.cwd()
+  process.chdir(desktopDir)
+  const errors: string[] = []
+  let checkCount = 0
+  let sceneCount = 0
+  let planCount = 0
+  const packs = new Map<string, ReturnType<typeof loadPack>>()
+  const getPack = (adventure: string) => {
+    let p = packs.get(adventure)
+    if (!p) {
+      p = loadPack(adventure)
+      packs.set(adventure, p)
+    }
+    return p
+  }
+
+  try {
+    // 1. Check probes
+    const checks = loadArraySuite<CheckProbe>("check-probes.json", suite)
+    checkCount = checks.length
+    const seenChecks = new Set<string>()
+    for (const probe of checks) {
+      if (seenChecks.has(probe.id)) errors.push(`check-probe ${probe.id}: duplicate id`)
+      seenChecks.add(probe.id)
+      try {
+        const { floor, everyone } = await prepareProbe(probe)
+        const ids = new Set(everyone.map((c) => c.id))
+        if (!probe.checks.includes("search")) {
+          for (const dc of probe.dcs ?? []) {
+            if (!ladder.has(dc)) errors.push(`check-probe ${probe.id}: dc ${dc} is off the ladder`)
+          }
+        }
+        if (probe.attack?.target && !ids.has(probe.attack.target)) {
+          errors.push(`check-probe ${probe.id}: attack.target "${probe.attack.target}" not in encounter`)
+        }
+        for (const target of probe.cast?.targets ?? []) {
+          if (!ids.has(target)) errors.push(`check-probe ${probe.id}: cast.target "${target}" not in encounter`)
+        }
+        for (const key of Object.keys(probe.at ?? {})) {
+          if (!ids.has(key)) errors.push(`check-probe ${probe.id}: at.${key} not in encounter`)
+        }
+        if (probe.moved?.near && !ids.has(probe.moved.near)) errors.push(`check-probe ${probe.id}: moved.near "${probe.moved.near}" not in encounter`)
+        if (probe.moved?.clearOf && !ids.has(probe.moved.clearOf)) errors.push(`check-probe ${probe.id}: moved.clearOf "${probe.moved.clearOf}" not in encounter`)
+        if (probe.moved?.spotAway && !ids.has(probe.moved.spotAway)) errors.push(`check-probe ${probe.id}: moved.spotAway "${probe.moved.spotAway}" not in encounter`)
+        if (probe.moved?.toward && !floor?.places.some((p) => p.id === probe.moved?.toward)) {
+          errors.push(`check-probe ${probe.id}: moved.toward "${probe.moved.toward}" not on floor`)
+        }
+      } catch (error) {
+        errors.push(`check-probe ${probe.id}: ${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
+
+    // 2. Scene probes
+    const scenes = loadRecordSuite<SceneProbe>("scene-probes.json", suite)
+    sceneCount = Object.keys(scenes).length
+    for (const [id, probe] of Object.entries(scenes)) {
+      try {
+        const pack = getPack(probe.adventure)
+        if (!pack.artifacts.encounters[probe.encounter]) errors.push(`scene-probe ${id}: no encounter "${probe.encounter}" in ${probe.adventure}`)
+        if (probe.story) {
+          const savePath = join(here, probe.story.save)
+          if (!existsSync(savePath)) {
+            errors.push(`scene-probe ${id}: missing story save "${probe.story.save}"`)
+          } else {
+            const save = readSave(savePath)
+            const [first, last] = probe.story.turns
+            const has = save.turns.some((t) => t.order >= first && t.order <= last)
+            if (!has) errors.push(`scene-probe ${id}: story turns ${first}-${last} not found in ${probe.story.save}`)
+          }
+        }
+      } catch (error) {
+        errors.push(`scene-probe ${id}: ${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
+
+    // 3. Playtest plans
+    const plans = loadRecordSuite<PlaytestPlan>("playtest-plans.json", suite)
+    planCount = Object.keys(plans).length
+    for (const [id, plan] of Object.entries(plans)) {
+      try {
+        const pack = getPack(plan.adventure)
+        const charPath = (hero: string) => join(here, `../../../content/settings/realm-of-myr/adventures/${plan.adventure}/characters/${hero}.json`)
+        if (!existsSync(charPath(plan.hero))) errors.push(`playtest-plan ${id}: missing hero "${plan.hero}"`)
+        for (const member of plan.party ?? []) {
+          if (!existsSync(charPath(member))) errors.push(`playtest-plan ${id}: missing party hero "${member}"`)
+        }
+        for (const encId of Object.keys(plan.lines)) {
+          if (!pack.artifacts.encounters[encId]) errors.push(`playtest-plan ${id}: unknown encounter "${encId}" in ${plan.adventure}`)
+        }
+      } catch (error) {
+        errors.push(`playtest-plan ${id}: ${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
+  } finally {
+    process.chdir(prevCwd)
+  }
+
+  return { suite, checkCount, sceneCount, planCount, errors }
+}
+
+async function main() {
+  const argv = process.argv.slice(2)
+  const opt = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined)
+  const suite = parseSuite(opt("--suite") ?? "all")
+  const t0 = Date.now()
+  const res = await validateEvalSuites(suite)
+  const ms = Date.now() - t0
+  console.log(`eval:check (${res.suite}): ${res.checkCount} check probes, ${res.sceneCount} scene probes, ${res.planCount} playtest plans in ${ms}ms`)
+  for (const err of res.errors) console.error(`  FAIL ${err}`)
+  process.exit(res.errors.length ? 1 : 0)
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  void main().catch((error) => {
+    console.error(error)
+    process.exit(1)
+  })
+}

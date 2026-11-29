@@ -9,6 +9,7 @@ import { applyCharacterUpdates } from "../runtime/characters"
 import { type GameCommand, game, type Packs, transitionsOf } from "../runtime/game"
 import { localLlm } from "../runtime/llm"
 import { LocalStore } from "../runtime/store"
+import { loadRecordSuite, parseSuite } from "./eval-suites"
 import { loadPack } from "./scene-judge"
 import { planCosts, usageGate } from "./usage-gate"
 
@@ -45,11 +46,12 @@ type Plan = {
 const here = fileURLToPath(new URL(".", import.meta.url))
 const argv = process.argv.slice(2)
 const opt = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined)
-const valued = new Set(["--jobs", "--out", "--plans", "--provider", "--model"])
+const valued = new Set(["--jobs", "--out", "--plans", "--suite", "--provider", "--model", "--budget", "--max-calls", "--session", "--hypothesis", "--expect"])
 const names = argv.filter((a, i) => !a.startsWith("--") && !valued.has(argv[i - 1] ?? ""))
+const suite = parseSuite(opt("--suite"))
 const provider = (opt("--provider") ?? "claude") as "claude" | "codex" | "grok" | "antigravity"
 const modelName = opt("--model")
-const plans: Record<string, Plan> = JSON.parse(readFileSync(opt("--plans") ? resolve(opt("--plans")!) : join(here, "playtest-plans.json"), "utf8"))
+const plans: Record<string, Plan> = loadRecordSuite<Plan>("playtest-plans.json", suite, opt("--plans"))
 
 // `offer`: the call stopped to offer a hero a reaction, which the player answers, so it is not a dead wait.
 type Call = { kind: string; ms: number; beats: number; error?: string; offer?: boolean }
@@ -267,6 +269,7 @@ async function main() {
   const queue = [...names]
   const extra = [
     ...(opt("--plans") ? ["--plans", resolve(opt("--plans")!)] : []),
+    ...(opt("--suite") ? ["--suite", suite] : []),
     ...(opt("--provider") ? ["--provider", provider] : []),
     ...(modelName ? ["--model", modelName] : []),
   ]

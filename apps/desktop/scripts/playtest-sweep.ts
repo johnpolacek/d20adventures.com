@@ -4,12 +4,14 @@ import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { DatabaseSync } from "node:sqlite"
 import { build } from "esbuild"
+import { type ForecastGrade, formatForecast, gradeForecast, optAll, parseExpectations } from "./eval-forecast"
+import { loadRecordSuite, parseSuite, type Suite } from "./eval-suites"
 import { planCosts, usageGate } from "./usage-gate"
 
 // The playtest scorecard: every plan, played some times each, summed into one table. One run of a plan is noisy, as the
 // path drifts with the GM, so a change is judged on the sum. The code is bundled when the sweep starts, so the source
 // can be edited while it runs, and the next sweep plays the edit.
-//   pnpm --dir apps/desktop playtest:sweep [<plan> ...] [--runs 2] [--jobs 4] [--label name]
+//   pnpm --dir apps/desktop playtest:sweep [<plan> ...] [--runs 2] [--jobs 4] [--label name] [--suite practice|holdout|all] [--plans file] [--hypothesis "..."] [--expect "deadContinues<=3,repeats==0"] [--baseline scorecard.json] [--budget 1m]
 //   pnpm --dir apps/desktop playtest:sweep --score <label>
 //   pnpm --dir apps/desktop playtest:sweep --compare <before scorecard.json> <after scorecard.json>
 // Each sweep writes scorecard.json beside its runs, under .logs/sweeps/<label>.
@@ -19,7 +21,22 @@ import { planCosts, usageGate } from "./usage-gate"
 const here = fileURLToPath(new URL(".", import.meta.url))
 const argv = process.argv.slice(2)
 const opt = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined)
-const valued = new Set(["--jobs", "--runs", "--label", "--compare", "--provider", "--model"])
+const valued = new Set([
+  "--jobs",
+  "--runs",
+  "--label",
+  "--compare",
+  "--provider",
+  "--model",
+  "--suite",
+  "--plans",
+  "--hypothesis",
+  "--expect",
+  "--baseline",
+  "--budget",
+  "--max-calls",
+  "--session",
+])
 const names = argv.filter((a, i) => !a.startsWith("--") && !valued.has(argv[i - 1] ?? ""))
 const provider = opt("--provider")
 const modelName = opt("--model")
@@ -39,6 +56,11 @@ type Summary = {
 type Prompt = { n: number; avgMs: number; maxMs: number; avgOut: number }
 type Card = {
   label: string
+  suite?: Suite
+  hypothesis?: string
+  expectations?: string[]
+  baseline?: string
+  forecast?: ForecastGrade[]
   runs: number
   plans: string[]
   ended: Record<string, number>
@@ -174,6 +196,12 @@ async function main() {
     const files = [opt("--compare")!, ...names]
     const cards = files.map((f) => JSON.parse(readFileSync(resolve(f), "utf8")) as Card)
     table(cards)
+    for (const c of cards) {
+      if (c.hypothesis || c.forecast?.length) {
+        console.log("")
+        for (const line of formatForecast(c.hypothesis, c.forecast ?? [])) console.log(`[${c.label}] ${line}`)
+      }
+    }
     return
   }
   // --score <label>: the scorecard of a sweep already run, again.
@@ -182,22 +210,42 @@ async function main() {
     const out = resolve(here, "../.logs/sweeps", label)
     const old = JSON.parse(readFileSync(join(out, "scorecard.json"), "utf8")) as Card
     const card = score(label, out, old.plans, old.runs)
+    if (old.suite) card.suite = old.suite
+    if (old.hypothesis) card.hypothesis = old.hypothesis
+    if (old.expectations?.length) {
+      card.expectations = old.expectations
+      const baselineCard = old.baseline && existsSync(old.baseline) ? (JSON.parse(readFileSync(old.baseline, "utf8")) as Record<string, unknown>) : undefined
+      card.baseline = old.baseline
+      card.forecast = gradeForecast(card as unknown as Record<string, unknown>, parseExpectations(old.expectations), baselineCard)
+    }
     writeFileSync(join(out, "scorecard.json"), `${JSON.stringify(card, null, 2)}\n`)
     table([card])
+    if (card.hypothesis || card.forecast?.length) {
+      console.log("")
+      for (const line of formatForecast(card.hypothesis, card.forecast ?? [])) console.log(line)
+    }
     return
   }
-  const all = Object.keys(JSON.parse(readFileSync(join(here, "playtest-plans.json"), "utf8")))
+  const suite = parseSuite(opt("--suite"))
+  const plansFile = opt("--plans")
+  const all = Object.keys(loadRecordSuite<unknown>("playtest-plans.json", suite, plansFile))
   const plans = names.length ? names : all
-  for (const p of plans) if (!all.includes(p)) throw new Error(`No plan ${p}. Plans: ${all.join(", ")}`)
+  for (const p of plans) if (!all.includes(p)) throw new Error(`No plan ${p} in ${suite} suite. Plans: ${all.join(", ")}`)
   const runs = Number(opt("--runs") ?? 2)
   const jobs = Math.max(1, Math.min(4, Number(opt("--jobs") ?? 4)))
+  const hypothesis = opt("--hypothesis")
+  const expectRaw = optAll(argv, "--expect")
+  const expectations = parseExpectations(expectRaw)
+  const baselinePath = opt("--baseline") ? resolve(opt("--baseline")!) : undefined
+  const baselineCard = baselinePath ? (JSON.parse(readFileSync(baselinePath, "utf8")) as Record<string, unknown>) : undefined
   const costs = planCosts(plans)
   const known = plans.filter((plan) => costs.get(plan))
   const sum = (key: "calls" | "fresh" | "cached") => runs * known.reduce((total, plan) => total + costs.get(plan)![key], 0)
   await usageGate(
-    `sweep: ${plans.length} plans × ${runs} runs = ${plans.length * runs} playthroughs`,
+    `sweep (${suite}): ${plans.length} plans × ${runs} runs = ${plans.length * runs} playthroughs`,
     known.length ? { calls: sum("calls"), fresh: sum("fresh"), cached: sum("cached") } : undefined,
-    plans.filter((plan) => !costs.get(plan))
+    plans.filter((plan) => !costs.get(plan)),
+    { hypothesis, expectations: expectRaw }
   )
   const label = opt("--label") ?? new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")
   const out = resolve(here, "../.logs/sweeps", label)
@@ -215,8 +263,17 @@ async function main() {
     logLevel: "warning",
   })
   // Written first, so a sweep cut short can be scored with --score.
-  writeFileSync(join(out, "scorecard.json"), `${JSON.stringify({ label, runs, plans }, null, 2)}\n`)
-  console.log(`sweep ${label}: ${plans.length} plans × ${runs} runs, ${jobs} at once, into ${out}`)
+  const meta = {
+    label,
+    suite,
+    ...(hypothesis ? { hypothesis } : {}),
+    ...(expectRaw.length ? { expectations: expectRaw } : {}),
+    ...(baselinePath ? { baseline: baselinePath } : {}),
+    runs,
+    plans,
+  }
+  writeFileSync(join(out, "scorecard.json"), `${JSON.stringify(meta, null, 2)}\n`)
+  console.log(`sweep ${label} (${suite}): ${plans.length} plans × ${runs} runs, ${jobs} at once, into ${out}`)
   const queue = Array.from({ length: runs }, (_, r) => plans.map((plan) => ({ plan, run: r + 1 }))).flat()
   const started = Date.now()
   try {
@@ -226,7 +283,12 @@ async function main() {
           const into = join(out, `run${job.run}`)
           mkdirSync(join(into, job.plan), { recursive: true })
           const engine = createWriteStream(join(into, job.plan, "engine.log"))
-          const extra = [...(provider ? ["--provider", provider] : []), ...(modelName ? ["--model", modelName] : [])]
+          const extra = [
+            ...(plansFile ? ["--plans", resolve(plansFile)] : []),
+            ...(!plansFile && suite !== "practice" ? ["--suite", suite] : []),
+            ...(provider ? ["--provider", provider] : []),
+            ...(modelName ? ["--model", modelName] : []),
+          ]
           const child = spawn(process.execPath, [...process.execArgv, bundle, job.plan, "--single", "--out", into, ...extra], { stdio: ["ignore", "pipe", "pipe"] })
           child.stdout.pipe(engine)
           child.stderr.pipe(engine)
@@ -241,10 +303,21 @@ async function main() {
     rmSync(bundle, { force: true })
   }
   const card = score(label, out, plans, runs)
+  card.suite = suite
+  if (hypothesis) card.hypothesis = hypothesis
+  if (expectRaw.length) {
+    card.expectations = expectRaw
+    if (baselinePath) card.baseline = baselinePath
+    card.forecast = gradeForecast(card as unknown as Record<string, unknown>, expectations, baselineCard)
+  }
   writeFileSync(join(out, "scorecard.json"), `${JSON.stringify(card, null, 2)}\n`)
   detail(card)
   console.log("")
   table([card])
+  if (card.hypothesis || card.forecast?.length) {
+    console.log("")
+    for (const line of formatForecast(card.hypothesis, card.forecast ?? [])) console.log(line)
+  }
   console.log(`\nscorecard: ${join(out, "scorecard.json")}`)
 }
 

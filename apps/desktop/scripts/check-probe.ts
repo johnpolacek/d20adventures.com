@@ -18,6 +18,8 @@ import type { Character } from "@d20/gm-core/types/character"
 import { isAttackRoll, isCastRoll } from "@d20/gm-core/validations/roll-requirement-schema"
 import { encounterFloor } from "../runtime/floor"
 import { localLlm } from "../runtime/llm"
+import { formatForecast, gradeForecast, optAll, parseExpectations } from "./eval-forecast"
+import { loadArraySuite, parseSuite } from "./eval-suites"
 import { loadPack } from "./scene-judge"
 import { PROBE_TRACE, probeCost, usageGate } from "./usage-gate"
 
@@ -26,7 +28,7 @@ import { PROBE_TRACE, probeCost, usageGate } from "./usage-gate"
 // the ladder, and Advantage or Disadvantage. The model is asked once per scene and its pick is graded by those rules,
 // with no second model. A scene may instead have one of the encounter's NPCs act (`actor`), its action being what its
 // turn wrote, read as the NPC's turn reads it. In process, on the current prompt and content.
-// pnpm --dir apps/desktop check:probe [--only id,id] [--out file.json] [--provider antigravity] [--model gemini-4-neon-medium]
+// pnpm --dir apps/desktop check:probe [--only id,id] [--match pattern] [--failed prev.json] [--suite practice|holdout|all] [--probes file] [--blind] [--dry-run] [--out file.json] [--budget 200k] [--hypothesis "..."] [--expect "failed==0"] [--provider antigravity] [--model gemini-4-neon-medium]
 
 type Probe = {
   id: string
@@ -105,25 +107,12 @@ type Probe = {
 type Wanted = { on: string; target: string; kind: string; condition?: string }
 type Graded = { id: string; pass: boolean; faults: string[]; got: unknown; bonus?: string; space?: string }
 
+export type CheckProbe = Probe
+
 const here = fileURLToPath(new URL(".", import.meta.url))
-const argv = process.argv.slice(2)
-const opt = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined)
-const all: Probe[] = JSON.parse(readFileSync(join(here, "check-probes.json"), "utf8"))
-const only = opt("--only")?.split(",")
-const provider = opt("--provider") ?? "claude"
-const modelName = opt("--model")
-const probes = only ? all.filter((probe) => only.includes(probe.id)) : all
 
-// A stake the engine made of a pick, in a scene's words.
-const staked = (stake: Stake) => `${stake.kind === "condition" ? `${stake.ends ? "end " : ""}${stake.condition}` : stake.kind} to ${stake.target} on ${stake.on}`
-
-// A pick's menu id, from the check the engine made of it.
-const menuId = (check: { kind: string; skill?: string; ability?: string }) => {
-  const ability = { str: "strength", dex: "dexterity", con: "constitution", int: "intelligence", wis: "wisdom", cha: "charisma" }[check.ability ?? ""]
-  return check.kind === "skill" ? check.skill : check.kind === "save" ? `${ability}-save` : ability
-}
-
-async function run(probe: Probe): Promise<Graded> {
+// Builds the deterministic scene state for a probe so both `--dry-run` and live runs share the same setup checks.
+export async function prepareProbe(probe: Probe) {
   const pack = loadPack(probe.adventure)
   const bears = <T extends { id: string }>(character: T): T => ({
     ...character,
@@ -139,31 +128,43 @@ async function run(probe: Probe): Promise<Graded> {
   const hero: Character = bears({ ...premade, ...(probe.sheet ? { sheet: { ...premade.sheet, ...probe.sheet } } : {}), ...holds, ...(probe.shape ? { shape: probe.shape } : {}), type: "pc" })
   const encounter = pack.artifacts.encounters[probe.encounter]
   if (!encounter) throw new Error(`${probe.id}: no encounter ${probe.encounter}`)
+  const floor = probe.floor ? await encounterFloor(probe.encounter) : undefined
+  if (probe.floor && !floor) throw new Error(`${probe.id}: ${probe.encounter} has no floor plan`)
+  const stand = <T extends { id: string; name: string }>(characters: T[]): T[] =>
+    (floor ? placeCharacters(characters, floor) : characters).map((character) =>
+      probe.at?.[character.id] ? { ...character, position: { x: probe.at[character.id][0], y: probe.at[character.id][1] } } : character
+    )
+  const everyone = stand([
+    hero,
+    // An ally bears what the scene gives them too: a fallen one is at 0 hit points.
+    ...(probe.allies ?? []).map((ally) =>
+      bears({
+        ...JSON.parse(readFileSync(join(here, `../../../content/settings/realm-of-myr/adventures/${probe.adventure}/characters/${ally}.json`), "utf8")),
+        type: "pc" as const,
+      })
+    ),
+    // Each NPC with the side the encounter marks them with, as the game gives it.
+    ...encounter.npcRefs.map((ref) => bears({ ...pack.artifacts.characterSheets.npcs[ref.id].sheet, type: "npc" as const, ...(ref.side ? { side: ref.side } : {}) })),
+  ])
+  const standing = probe.actor ? everyone.find((character) => character.id === probe.actor) : everyone[0]
+  if (!standing) throw new Error(`${probe.id}: no ${probe.actor} in ${probe.encounter}`)
+  return { pack, hero, encounter, floor, everyone, standing }
+}
+
+// A stake the engine made of a pick, in a scene's words.
+const staked = (stake: Stake) => `${stake.kind === "condition" ? `${stake.ends ? "end " : ""}${stake.condition}` : stake.kind} to ${stake.target} on ${stake.on}`
+
+// A pick's menu id, from the check the engine made of it.
+const menuId = (check: { kind: string; skill?: string; ability?: string }) => {
+  const ability = { str: "strength", dex: "dexterity", con: "constitution", int: "intelligence", wis: "wisdom", cha: "charisma" }[check.ability ?? ""]
+  return check.kind === "skill" ? check.skill : check.kind === "save" ? `${ability}-save` : ability
+}
+
+async function run(probe: Probe, provider: string, modelName?: string): Promise<Graded> {
+  const { hero, encounter, floor, everyone, standing } = await prepareProbe(probe)
   const model = localLlm(provider, mkdtempSync(join(tmpdir(), "check-probe-")), undefined, true, modelName, false)
   try {
     const { readAction } = createRollRequirementService({ llm: model.llm } as GmPorts)
-    // On a floor everyone stands where the encounter stages them, unless the scene says where.
-    const floor = probe.floor ? await encounterFloor(probe.encounter) : undefined
-    if (probe.floor && !floor) throw new Error(`${probe.id}: ${probe.encounter} has no floor plan`)
-    const stand = <T extends { id: string; name: string }>(characters: T[]): T[] =>
-      (floor ? placeCharacters(characters, floor) : characters).map((character) =>
-        probe.at?.[character.id] ? { ...character, position: { x: probe.at[character.id][0], y: probe.at[character.id][1] } } : character
-      )
-    const everyone = stand([
-      hero,
-      // An ally bears what the scene gives them too: a fallen one is at 0 hit points.
-      ...(probe.allies ?? []).map((ally) =>
-        bears({
-          ...JSON.parse(readFileSync(join(here, `../../../content/settings/realm-of-myr/adventures/${probe.adventure}/characters/${ally}.json`), "utf8")),
-          type: "pc" as const,
-        })
-      ),
-      // Each NPC with the side the encounter marks them with, as the game gives it.
-      ...encounter.npcRefs.map((ref) => bears({ ...pack.artifacts.characterSheets.npcs[ref.id].sheet, type: "npc" as const, ...(ref.side ? { side: ref.side } : {}) })),
-    ])
-    // The one who acts: the hero, or the NPC the scene names.
-    const standing = probe.actor ? everyone.find((character) => character.id === probe.actor) : everyone[0]
-    if (!standing) throw new Error(`${probe.id}: no ${probe.actor} in ${probe.encounter}`)
     const reading = await readAction(probe.action, standing, {
       floor,
       encounterIntro: probe.actor ? authoredText(encounter.sections.intro ?? "", storyNames(everyone), probe.actor) : authoredText(encounter.sections.intro ?? "", storyNames([hero])),
@@ -310,47 +311,115 @@ async function run(probe: Probe): Promise<Graded> {
   }
 }
 
-// Each probe is one call. Its tokens are traced, so the next run can project from them.
-const each = probeCost()
-await usageGate(`check probes: ${probes.length} of ${all.length}${only ? "" : ". Pass --only id,id to run the ones a change touches"}`, each ? { calls: probes.length, fresh: each.fresh * probes.length, cached: each.cached * probes.length } : undefined)
-process.env.D20_GM_TRACE ??= PROBE_TRACE
+async function main() {
+  const argv = process.argv.slice(2)
+  const opt = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined)
+  const suite = parseSuite(opt("--suite"))
+  const all: Probe[] = loadArraySuite<Probe>("check-probes.json", suite, opt("--probes"))
+  const only = opt("--only")?.split(",").filter(Boolean)
+  const matchPattern = opt("--match")
+  const failedFile = opt("--failed")
+  const blind = argv.includes("--blind")
+  const dryRun = argv.includes("--dry-run")
+  const hypothesis = opt("--hypothesis")
+  const expectations = parseExpectations(optAll(argv, "--expect"))
+  const provider = opt("--provider") ?? "claude"
+  const modelName = opt("--model")
 
-const log = console.log
-// The core logs every prompt and pick. Only the grades are wanted here, unless PROBE_LOG is set.
-if (!process.env.PROBE_LOG) console.log = () => {}
-const graded: Graded[] = []
-const queue = [...probes]
-await Promise.all(
-  Array.from({ length: 4 }, async () => {
-    for (let probe = queue.shift(); probe; probe = queue.shift()) graded.push(await run(probe))
+  const failedIds = failedFile
+    ? new Set(
+        (JSON.parse(readFileSync(resolve(failedFile), "utf8")) as { id: string; pass: boolean }[])
+          .filter((entry) => !entry.pass)
+          .map((entry) => entry.id)
+      )
+    : undefined
+  const matcher = matchPattern ? new RegExp(matchPattern, "i") : undefined
+  const probes = all.filter((probe) => {
+    if (only && !only.includes(probe.id)) return false
+    if (failedIds && !failedIds.has(probe.id)) return false
+    if (matcher && !matcher.test(`${probe.id} ${probe.adventure} ${probe.encounter}`)) return false
+    return true
   })
-)
-graded.sort((a, b) => all.findIndex((p) => p.id === a.id) - all.findIndex((p) => p.id === b.id))
-for (const g of graded) {
-  const got = g.got as {
-    rollType: string
-    difficulty: number
-    modifier: number
-    mode: string
-    reasons?: string[]
-    attack?: { target: string }
-    stakes?: Stake[]
-    action?: string
-    target?: string
-    skill?: string
-    cast?: { spell: string; targets: string[]; ritual?: boolean; level?: number }
-  } | null
-  const pick = got?.cast
-    ? `cast ${got.cast.spell}${got.cast.ritual ? " as a ritual" : ""}${got.cast.level ? ` with a level ${got.cast.level} slot` : ""} on ${got.cast.targets.join(", ") || "no one"}${got.rollType ? `, spell attack against AC ${got.difficulty}, bonus ${got.modifier}${got.mode === "normal" ? "" : `, ${got.mode} (${got.reasons?.join(", ") ?? "no reason"})`}` : ", no roll"}`
-    : got?.action
-      ? `${got.action}${got.target ? ` for ${got.target}` : ""}${got.skill ? ` with ${got.skill}` : ""}, no roll`
-      : got
-        ? `${got.rollType} ${got.attack ? `on ${got.attack.target}, AC` : "DC"} ${got.difficulty}, bonus ${got.modifier}${got.mode === "normal" ? "" : `, ${got.mode} (${got.reasons?.join(", ") ?? "no reason"})`}${got.stakes?.length ? `, stakes: ${got.stakes.map((stake) => `${"dice" in stake ? `${stake.dice} ` : ""}${staked(stake)}`).join("; ")}` : ""}`
-        : "no roll"
-  log(
-    `${g.pass ? "pass" : "FAIL"}  ${g.id.padEnd(18)} ${pick}${g.bonus && g.bonus !== "none" ? `, bonus action: ${g.bonus}` : ""}${g.space ? `, ${g.space}` : ""}${g.faults.length ? `\n      ${g.faults.join("; ")}` : ""}`
+
+  if (dryRun) {
+    const errors: string[] = []
+    for (const probe of probes) {
+      try {
+        await prepareProbe(probe)
+      } catch (error) {
+        errors.push(error instanceof Error ? error.message : String(error))
+      }
+    }
+    console.log(`dry-run (${suite}): ${probes.length - errors.length} of ${probes.length} check probes ready`)
+    for (const err of errors) console.error(`  ERROR ${err}`)
+    process.exit(errors.length ? 1 : 0)
+  }
+
+  // Each probe is one call. Its tokens are traced, so the next run can project from them.
+  const each = probeCost()
+  const filtered = Boolean(only || failedIds || matcher)
+  await usageGate(
+    `check probes (${suite}): ${probes.length} of ${all.length}${filtered ? "" : ". Pass --only id,id, --match pattern, or --failed file.json to run a subset"}`,
+    each ? { calls: probes.length, fresh: each.fresh * probes.length, cached: each.cached * probes.length } : { calls: probes.length }
   )
+  process.env.D20_GM_TRACE ??= PROBE_TRACE
+
+  const log = console.log
+  // The core logs every prompt and pick. Only the grades are wanted here, unless PROBE_LOG is set.
+  if (!process.env.PROBE_LOG) console.log = () => {}
+  const graded: Graded[] = []
+  const queue = [...probes]
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      for (let probe = queue.shift(); probe; probe = queue.shift()) graded.push(await run(probe, provider, modelName))
+    })
+  )
+  graded.sort((a, b) => all.findIndex((p) => p.id === a.id) - all.findIndex((p) => p.id === b.id))
+  if (!blind) {
+    for (const g of graded) {
+      const got = g.got as {
+        rollType: string
+        difficulty: number
+        modifier: number
+        mode: string
+        reasons?: string[]
+        attack?: { target: string }
+        stakes?: Stake[]
+        action?: string
+        target?: string
+        skill?: string
+        cast?: { spell: string; targets: string[]; ritual?: boolean; level?: number }
+      } | null
+      const pick = got?.cast
+        ? `cast ${got.cast.spell}${got.cast.ritual ? " as a ritual" : ""}${got.cast.level ? ` with a level ${got.cast.level} slot` : ""} on ${got.cast.targets.join(", ") || "no one"}${got.rollType ? `, spell attack against AC ${got.difficulty}, bonus ${got.modifier}${got.mode === "normal" ? "" : `, ${got.mode} (${got.reasons?.join(", ") ?? "no reason"})`}` : ", no roll"}`
+        : got?.action
+          ? `${got.action}${got.target ? ` for ${got.target}` : ""}${got.skill ? ` with ${got.skill}` : ""}, no roll`
+          : got
+            ? `${got.rollType} ${got.attack ? `on ${got.attack.target}, AC` : "DC"} ${got.difficulty}, bonus ${got.modifier}${got.mode === "normal" ? "" : `, ${got.mode} (${got.reasons?.join(", ") ?? "no reason"})`}${got.stakes?.length ? `, stakes: ${got.stakes.map((stake) => `${"dice" in stake ? `${stake.dice} ` : ""}${staked(stake)}`).join("; ")}` : ""}`
+            : "no roll"
+      log(
+        `${g.pass ? "pass" : "FAIL"}  ${g.id.padEnd(18)} ${pick}${g.bonus && g.bonus !== "none" ? `, bonus action: ${g.bonus}` : ""}${g.space ? `, ${g.space}` : ""}${g.faults.length ? `\n      ${g.faults.join("; ")}` : ""}`
+      )
+    }
+  }
+  const passed = graded.filter((g) => g.pass).length
+  const failed = graded.length - passed
+  const passRate = graded.length ? Math.round((passed / graded.length) * 1000) / 1000 : 1
+  log(`\n${passed} of ${graded.length} pass${blind ? ` (${suite}, blind)` : ""}`)
+  if (hypothesis || expectations.length) {
+    const grades = gradeForecast({ passed, failed, total: graded.length, passRate }, expectations)
+    for (const line of formatForecast(hypothesis, grades)) log(line)
+  }
+  if (opt("--out")) {
+    if (blind) writeFileSync(resolve(opt("--out")!), JSON.stringify({ suite, blind: true, passed, failed, total: graded.length, passRate }, null, 2))
+    else writeFileSync(resolve(opt("--out")!), JSON.stringify(graded, null, 2))
+  }
+  process.exit(graded.every((g) => g.pass) ? 0 : 1)
 }
-log(`\n${graded.filter((g) => g.pass).length} of ${graded.length} pass`)
-if (opt("--out")) writeFileSync(resolve(opt("--out")!), JSON.stringify(graded, null, 2))
-process.exit(graded.every((g) => g.pass) ? 0 : 1)
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  void main().catch((error) => {
+    process.stderr.write(`${error instanceof Error ? (error.stack ?? error.message) : error}\n`)
+    process.exit(1)
+  })
+}

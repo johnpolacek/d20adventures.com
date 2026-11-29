@@ -1,0 +1,207 @@
+[
+  {
+    "id": "ho-trail-tracks",
+    "adventure": "the-midnight-summons",
+    "encounter": "broken-silence",
+    "hero": "thalbern",
+    "action": "I crouch by the damp mud at the edge of the path and read the prints to judge the beast's size and heading.",
+    "checks": ["survival", "nature", "investigation"],
+    "dcs": [10, 15],
+    "mode": "normal",
+    "stakes": []
+  },
+  {
+    "id": "ho-owl-speak",
+    "adventure": "the-midnight-summons",
+    "encounter": "the-owlbear-prowls",
+    "hero": "thalbern",
+    "action": "I whisper an incantation and cast Speak with Animals on myself so I can call out to the owlbear.",
+    "checks": ["cast"],
+    "cast": {
+      "spell": "speak-with-animals",
+      "targets": ["thalbern"],
+      "ritual": false
+    }
+  },
+  {
+    "id": "ho-stones-pack",
+    "adventure": "the-midnight-summons",
+    "encounter": "preparing-for-the-city",
+    "hero": "thalbern",
+    "action": "I lash my quiver tight, fold my cloak over my shoulders, and check that my boots are laced for the road.",
+    "checks": ["none"]
+  },
+  {
+    "id": "ho-owlbear-back-off",
+    "adventure": "the-midnight-summons",
+    "encounter": "owlbear-confrontation",
+    "hero": "thalbern",
+    "floor": true,
+    "at": {
+      "thalbern": [0, 0],
+      "owlbear": [15, 0]
+    },
+    "action": "I back away from the owlbear down the trail, keeping my bow up, and loose an arrow at its shoulder.",
+    "checks": ["attack"],
+    "attack": {
+      "weapon": "longbow",
+      "target": "owlbear"
+    },
+    "moved": {
+      "clearOf": "owlbear"
+    }
+  },
+  {
+    "id": "ho-boat-read-silas",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749159962941",
+    "action": "I watch Silas's eyes and hands as he speaks, trying to tell if he means to double-cross me once I appraise the stone.",
+    "checks": ["insight"],
+    "dcs": [10, 15],
+    "mode": "normal",
+    "stakes": []
+  },
+  {
+    "id": "ho-boat-dagger-throw",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749307435667",
+    "narrative": "Steel flashes on the riverboat deck. Silas lunges toward Lyra with a drawn blade.",
+    "action": "I whip a dagger from my belt and hurl it straight at Silas.",
+    "checks": ["attack"],
+    "attack": {
+      "weapon": "dagger",
+      "target": "npcs-1749181492795"
+    },
+    "mode": "normal"
+  },
+  {
+    "id": "ho-boat-fog-cloud",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749159962941",
+    "narrative": "Reinhard and Silas block the companionway with blades out.",
+    "action": "I cast Fog Cloud to blanket the deck between us and the thugs.",
+    "checks": ["cast"],
+    "cast": {
+      "spell": "fog-cloud",
+      "targets": []
+    }
+  },
+  {
+    "id": "ho-boat-empty-slots",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749159962941",
+    "slotsUsed": {
+      "1749159962941": [1, 1]
+    },
+    "narrative": "Reinhard presses in on the deck.",
+    "action": "I unleash Magic Missile at Reinhard.",
+    "checks": ["none"],
+    "ruling": "No Spell Slot"
+  },
+  {
+    "id": "ho-docks-negotiate",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "arrival-at-the-docks",
+    "hero": "ilya-veles",
+    "action": "I flash an easy smile at Tor Marros and try to talk him into letting us inspect the harbor manifest without paying a bribe.",
+    "checks": ["persuasion"],
+    "dcs": [10, 15],
+    "mode": "normal",
+    "stakes": []
+  },
+  {
+    "id": "ho-urchins-spot-hands",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "beset-by-street-urchins",
+    "hero": "yeva-softstep",
+    "action": "I keep my eyes on Mara's fingers as she bumps against my hip, watching for a pickpocket's lift.",
+    "checks": ["perception", "insight"],
+    "dcs": [10, 15],
+    "mode": "normal",
+    "stakes": []
+  },
+  {
+    "id": "ho-tavern-order-ale",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-silver-serpent-tavern",
+    "hero": "branka-stoneveil",
+    "action": "I set a copper coin on the bar, nod to Harron, and ask for a mug of dark ale.",
+    "checks": ["none"]
+  },
+  {
+    "id": "ho-clan-calm-crowd",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "clan-conflict",
+    "hero": "milos-radan",
+    "allies": ["branka-stoneveil"],
+    "action": "I step between Barok and Larya, raise my open palms, and urge both clans to lower their voices and hear each other out.",
+    "checks": ["persuasion"],
+    "dcs": [10, 15],
+    "mode": "normal",
+    "stakes": []
+  },
+  {
+    "id": "ho-ball-guard-bluff",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "entry-to-the-ball",
+    "hero": "ilya-veles",
+    "action": "I tell the door guard smoothly that I am the evening's hired lute player and my patron expects me inside immediately.",
+    "checks": ["deception"],
+    "dcs": [10, 15],
+    "mode": "normal",
+    "stakes": []
+  },
+  {
+    "id": "ho-cleric-guiding-bolt",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "big-empty",
+    "hero": "milos-radan",
+    "allies": ["branka-stoneveil"],
+    "narrative": "The ancient undead lurch out of the dust toward the party.",
+    "action": "I raise my holy symbol and cast Guiding Bolt at the first ancient undead.",
+    "checks": ["cast"],
+    "cast": {
+      "spell": "guiding-bolt",
+      "targets": ["ancient-undead"]
+    },
+    "mode": "normal"
+  },
+  {
+    "id": "ho-cleric-heal-ally",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "big-empty",
+    "hero": "milos-radan",
+    "allies": ["branka-stoneveil"],
+    "hitPointsOn": {
+      "branka-stoneveil": 3
+    },
+    "narrative": "Branka staggers back from a rotting claw, bleeding badly.",
+    "action": "I call out a sharp Healing Word to knit Branka's wounds, then swing my quarterstaff at the nearest undead.",
+    "checks": ["attack"],
+    "attack": {
+      "weapon": "quarterstaff",
+      "target": "ancient-undead"
+    },
+    "bonus": {
+      "feature": "healing-word",
+      "target": "branka-stoneveil"
+    }
+  },
+  {
+    "id": "ho-wizard-ritual-detect",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-wine-cellar",
+    "hero": "cassia-verane",
+    "action": "With no guards watching, I take ten unhurried minutes to cast Detect Magic as a ritual and scan the cellar racks for enchantments.",
+    "checks": ["cast"],
+    "cast": {
+      "spell": "detect-magic",
+      "targets": ["cassia-verane"],
+      "ritual": true
+    }
+  }
+]

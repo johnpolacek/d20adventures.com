@@ -14,6 +14,7 @@ import { createSession } from "../runtime/sessions.mjs"
 import type { Pack } from "../runtime/game"
 import { schemaLlm } from "../runtime/llm"
 import type { Save } from "../runtime/store"
+import { JUDGE_TRACE, judgeCost, probeCost, usageGate } from "./usage-gate"
 
 // Judges each round of a save against the encounter it was played in: whether the GM opened a way out the content
 // does not give, or acted against the notes. Claude judges through its CLI, one fresh session a round.
@@ -241,6 +242,12 @@ async function main() {
     for (const r of rounds) say(`${judgePrompt(authoredScene(artifacts, r.encounterId), r)}\n\n${"=".repeat(80)}`)
     return
   }
+  const each = judgeCost() ?? probeCost()
+  await usageGate(
+    `scene judge: ${rounds.length} rounds of ${save.adventure.title}`,
+    each ? { calls: rounds.length, fresh: each.fresh * rounds.length, cached: each.cached * rounds.length } : { calls: rounds.length }
+  )
+  process.env.D20_GM_TRACE ??= JUDGE_TRACE
   say(`Judging ${rounds.length} rounds of ${save.adventure.title}`)
   const judged = await judgeRounds(artifacts, rounds, Number(opt("--jobs") ?? 4), printJudged)
   const off = judged.filter((j) => "verdict" in j && j.verdict.verdict === "off").length

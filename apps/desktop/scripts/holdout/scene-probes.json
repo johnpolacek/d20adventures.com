@@ -1,0 +1,32 @@
+{
+  "ho-stones-press": {
+    "adventure": "the-midnight-summons",
+    "encounter": "meeting-at-the-stones",
+    "rounds": 3,
+    "replies": [
+      "Thalbern folds his arms. \"Before I promise anything, tell me plainly who took the relics and why the forest is in danger.\"",
+      "Thalbern asks if Wollandora has anyone in Kordavos he can trust when he arrives.",
+      "Thalbern nods slowly. \"All right. I'll pack at dawn and take the road to the city.\""
+    ]
+  },
+  "ho-shipment-stall": {
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "rounds": 3,
+    "replies": [
+      "Lyra turns the stone over slowly in the lantern light. \"This is older than you told me, Silas. Who are you really working for?\"",
+      "Lyra lowers the stone back into the velvet cloth. \"Double my fee, or you can find another wizard to vouch for it.\"",
+      "Lyra glances toward the shore and listens for footsteps on the bank."
+    ]
+  },
+  "ho-docks-probe": {
+    "adventure": "welcome-to-kordavos",
+    "encounter": "arrival-at-the-docks",
+    "rounds": 3,
+    "replies": [
+      "Branka scans the piers for a riverboat matching the smugglers' markings and asks Petra Velan what docked before dawn.",
+      "Branka asks Tor Marros which clan controls the warehouse lane above the wharf.",
+      "Branka thanks them curtly and leads the party up from the docks toward the lower streets."
+    ]
+  }
+}
