@@ -117,6 +117,7 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 - The Circle, a hidden few of Faelendar led in the open by Aelar Moonglimmer, is bewitched. Each wears a smooth black stone that holds a sliver of their soul. The bewitched slowly grow cold, pale and quiet.
 - They believe the choice to sell relics is their own. They seem like themselves, so the druid Wollandora and Faelendar's elders see nothing wrong.
 - From Rahasia: soul-holding stones, and bewitched foes the heroes should not kill.
+- Settled 2026-11-28: every black stone is cut from one heart stone in Ithrandel's temple on Blackcairn Tor. Breaking it frees the whole Circle at once, Aelar among them. It is the tor's second goal, beside the lost clan's seal.
 - The Circle carried the Key and the Oath Stone out of the vaults and sold them to House Blackthorn. The elves' wards kept Ithrandel from touching them in the vaults. In a merchant's strongroom they are easy to steal later, and the sale bought the Drakovan seal.
 - The Blackthorns paid with a sealed scrollcase holding the Drakovan seal. Drakovan was House Blackthorn's name before it took up Asterian ways.
 
@@ -137,7 +138,6 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 
 ## Still to decide
 
-- How the black stones are broken, and whether Aelar can be saved.
 - Who the Master is.
 - Ithrandel's and Kostrava's looks.
 - How each Kordavos ending changes the opening.
