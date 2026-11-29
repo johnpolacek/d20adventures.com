@@ -11,6 +11,7 @@
 // Each crop is also measured for light: a cast member darker than BRIGHT.cast fails, at night too, since a fight has to
 // read at a glance. Run it with --look=play, as the game shows the set.
 // --stagings=a,b checks several stagings in one run, and --night every staging whose set is graded for moonlight.
+// --light checks the light alone, for a quick pass over many stagings.
 // Env: STAGE_BASE (http://localhost:3057), STAGE_CDP_PORT (9478), STAGE_OUT (test-results/stage-verify).
 
 import { mkdir, writeFile } from "node:fs/promises"
@@ -20,9 +21,10 @@ const BASE = process.env.STAGE_BASE || "http://localhost:3057"
 const PORT = process.env.STAGE_CDP_PORT || "9478"
 const OUT = process.env.STAGE_OUT || "test-results/stage-verify"
 const BUDGET = { calls: 300, triangles: 2_500_000 }
-// The least mean light, 0 to 255, in the box around a cast member. The Valkarr woods at night measured 15 to 20 when the
-// owlbear fight could hardly be seen, and 32 to 40 once their light was raised on 2026-11-28. A day set measures 85 to 126.
-const BRIGHT = { cast: 28 }
+// The least light, 0 to 255, of the brighter quarter of the box around a cast member. The Valkarr woods at night measured
+// 21 to 28 when the owlbear fight could hardly be seen, and 42 to 53 once their light was raised on 2026-11-28. A day
+// set measures over 100.
+const BRIGHT = { cast: 35 }
 const W = 1440
 const H = 900
 const DPR = 2
@@ -42,6 +44,8 @@ const chosenStagings = async () =>
 const onlyShots = arg("shots")?.split(",")
 const look = arg("look")
 const motion = process.argv.includes("--motion")
+// Light alone: no frame stats or budgets, and only a dark cast member's crop is written. About four times as quick.
+const lightOnly = process.argv.includes("--light")
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 type Msg = { id?: number; method?: string; params?: any; result?: any; error?: unknown }
@@ -157,18 +161,20 @@ async function main() {
     const shots = (await ev<string[]>("Object.keys(window.__stage.shots)")).filter((s) => !onlyShots || onlyShots.includes(s))
     for (const shot of shots) {
       await ev(`window.__stage.shot(${JSON.stringify(shot)}, { instant: true })`)
-      await delay(motion ? 1600 : 900)
-      // Frame stats over a second of rendering.
-      const s0 = await ev<{ frame: number }>("window.__stage.stats()")
-      await delay(1100)
-      const s = await ev<{ fps: number; calls: number; triangles: number; cards: number; people: number; dpr: number; paintHeight: number; frame: number; aa: string }>("window.__stage.stats()")
-      const frames = s.frame - s0.frame
-      const line = `${name}/${shot}: ${s.calls} calls, ${(s.triangles / 1e6).toFixed(2)}M tris, ${s.cards}/${s.people} cards, ~${frames} fps (dpr ${s.dpr}, paint ${s.paintHeight}px, aa ${s.aa})`
-      if (s.calls > BUDGET.calls || s.triangles > BUDGET.triangles) fail(`${line} — over budget (${BUDGET.calls} calls, ${BUDGET.triangles / 1e6}M tris)`)
-      else pass(line)
-      // Pixels come from the Stage's own canvas (a frame rendered on demand, read in the same task), not from the page
-      // compositor: exact physical pixels, no HUD, and no dependence on the window being on screen.
-      await writeFile(path.join(OUT, `${name.replace("/", "-")}-${shot}.png`), await pull("window.__stage.capture()"))
+      await delay(motion ? 1600 : lightOnly ? 600 : 900)
+      if (!lightOnly) {
+        // Frame stats over a second of rendering.
+        const s0 = await ev<{ frame: number }>("window.__stage.stats()")
+        await delay(1100)
+        const s = await ev<{ fps: number; calls: number; triangles: number; cards: number; people: number; dpr: number; paintHeight: number; frame: number; aa: string }>("window.__stage.stats()")
+        const frames = s.frame - s0.frame
+        const line = `${name}/${shot}: ${s.calls} calls, ${(s.triangles / 1e6).toFixed(2)}M tris, ${s.cards}/${s.people} cards, ~${frames} fps (dpr ${s.dpr}, paint ${s.paintHeight}px, aa ${s.aa})`
+        if (s.calls > BUDGET.calls || s.triangles > BUDGET.triangles) fail(`${line} — over budget (${BUDGET.calls} calls, ${BUDGET.triangles / 1e6}M tris)`)
+        else pass(line)
+        // Pixels come from the Stage's own canvas (a frame rendered on demand, read in the same task), not from the page
+        // compositor: exact physical pixels, no HUD, and no dependence on the window being on screen.
+        await writeFile(path.join(OUT, `${name.replace("/", "-")}-${shot}.png`), await pull("window.__stage.capture()"))
+      }
       // Native-pixel crops: the screen box around each visible cast member, cut 1:1 from the canvas pixels. One frame
       // serves every crop, since rendering a frame for each was most of a run's time.
       await ev("(async () => { window.__frame = await createImageBitmap(await window.__stage.capture()) })()")
@@ -182,20 +188,27 @@ async function main() {
           const sx = v => (v.x * .5 + .5) * cv.width, sy = v => (-v.y * .5 + .5) * cv.height
           const top = sy(pts[1]), bottom = sy(pts[0]), h = (bottom - top) * 1.1, cx = sx(pts[0])
           if (h < 80 * k) return null
-          const w = h * .6, x = Math.max(0, Math.round(cx - w / 2)), y = Math.max(0, Math.round(top - h * .05))
-          const cw = Math.min(Math.round(w), cv.width - x), ch = Math.min(Math.round(h), cv.height - y)
+          const w = h * .6, x0 = cx - w / 2, y0 = top - h * .05
+          const x = Math.max(0, Math.round(x0)), y = Math.max(0, Math.round(y0))
+          const cw = Math.min(Math.round(x0 + w) - x, cv.width - x), ch = Math.min(Math.round(y0 + h) - y, cv.height - y)
           if (cw < 40 || ch < 40) return null
+          // Mostly off the frame is not in the shot: clamped, its box would measure the frame's edge instead.
+          if (cw * ch < 0.6 * w * h) return null
           const bmp = await createImageBitmap(window.__frame, x, y, cw, ch)
           const o = document.createElement('canvas'); o.width = cw; o.height = ch; o.getContext('2d').drawImage(bmp, 0, 0)
           window.__crop = o
-          // Mean light in the box, 0 to 255, as the eye weighs red, green and blue.
+          // The light of the box's brighter quarter, 0 to 255, as the eye weighs red, green and blue. A lit figure
+          // against a dark wall reads, so the wall around it is left out of the measure.
           const px = o.getContext('2d').getImageData(0, 0, cw, ch).data
-          let sum = 0
-          for (let i = 0; i < px.length; i += 4) sum += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]
-          return sum / (px.length / 4)
+          const hist = new Uint32Array(256)
+          for (let i = 0; i < px.length; i += 4) hist[Math.round(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2])]++
+          let seen = 0, v = 255
+          for (const want = (px.length / 4) * 0.25; v > 0 && seen + hist[v] < want; v--) seen += hist[v]
+          return v
         })()`)
         if (crop === null) continue
-        await writeFile(path.join(OUT, `${name.replace("/", "-")}-${shot}-${c.id}.png`), await pull("new Promise(r => window.__crop.toBlob(r, 'image/png'))"))
+        if (!lightOnly || crop < BRIGHT.cast)
+          await writeFile(path.join(OUT, `${name.replace("/", "-")}-${shot}-${c.id}.png`), await pull("new Promise(r => window.__crop.toBlob(r, 'image/png'))"))
         const light = `${name}/${shot}/${c.id}: light ${crop.toFixed(1)}`
         if (crop < BRIGHT.cast) {
           dark.push(light)
