@@ -13,6 +13,7 @@ if (host) serveFrom(host)
 
 export { served }
 
-// The paper and stone textures, as CSS reads them. components/theme.css falls back to the app's own files.
-const TEXTURES = { "--tex-buried": "buried.png", "--tex-black-paper": "black-paper.png", "--tex-paper": "paper-texture.png" }
+// The paper and stone textures, as CSS reads them. components/theme.css falls back to the app's own files, and so
+// does the setting pages' gallery.css for its grain.
+const TEXTURES = { "--tex-buried": "buried.png", "--tex-black-paper": "black-paper.png", "--tex-paper": "paper-texture.png", "--tex-indigo-grain": "indigo-grain.png" }
 export const textures = Object.fromEntries(Object.entries(TEXTURES).map(([name, file]) => [name, `url("${served(`/images/app/backgrounds/${file}`)}")`]))

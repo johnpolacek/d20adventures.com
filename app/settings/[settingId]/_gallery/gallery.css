@@ -1,0 +1,58 @@
+/* The Gallery. A land's picture is set down like a painting: it arrives a touch large and settles. */
+@keyframes gallery-settle {
+  from { opacity: 0; transform: scale(1.06); }
+  to { opacity: 1; transform: scale(1); }
+}
+.gallery-settle {
+  animation: gallery-settle 1.6s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+/* On the wall, the others step back while one is looked at. */
+@media (hover: hover) {
+  .gallery-wall:has(> li:hover) > li:not(:hover) {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery-settle {
+    animation: none;
+  }
+}
+
+/* The ground: a near-black with an indigo cast, and a paper grain over it. The grain is the site's black paper
+   (public/images/app/backgrounds/black-paper.png) with its broad mottle taken out, the fine speckle that is left raised
+   in contrast, and the whole tinted a pale indigo, so the grain lifts toward the ground's own hue and not toward grey.
+   It is the app's own file, unless <html> names another address for it, as the live site does (lib/served.ts). */
+.gallery-ground {
+  --ground: #010104;
+  isolation: isolate;
+  background-color: var(--ground);
+}
+.gallery-ground::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* The tile is 400px square and holds only the paper's finest speckle. Drawn at 200px it is one texel to a screen
+     pixel on a 2x display, as fine as a screen can show. */
+  background: var(--tex-indigo-grain, url("/images/app/backgrounds/indigo-grain.png")) 0 0 / 200px 200px repeat;
+  opacity: 0.115;
+}
+/* The site footer sits on the page's own ground while the gallery is up. */
+:root:has(.gallery-ground) body {
+  background-color: #08080f;
+}
+/* Pictures melt into the ground at the edge where a dark shade would otherwise sit. Each mask is that shade, turned
+   inside out. */
+.gallery-melt-hub {
+  mask-image: linear-gradient(to top, transparent 0%, rgb(0 0 0 / 0.3) 37.5%, #000 75%);
+}
+.gallery-melt-land {
+  mask-image: linear-gradient(to top, transparent 0%, rgb(0 0 0 / 0.55) 27.5%, #000 55%);
+}
+.gallery-melt-org {
+  mask-image: linear-gradient(to top, transparent 0%, rgb(0 0 0 / 0.4) 33%, #000 66%);
+}
+.gallery-melt-next {
+  mask-image: linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.7) 50%, rgb(0 0 0 / 0.2) 100%);
+}
