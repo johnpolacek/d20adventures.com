@@ -329,3 +329,11 @@ export async function privateFileLink(key: string, seconds: number, cacheControl
   }
   return getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: key, ResponseCacheControl: cacheControl }), { expiresIn: seconds })
 }
+
+/** A link a file of exactly `bytes` bytes and that type can be sent to the private data bucket by, good for `seconds`.
+    The bucket takes the file itself, and turns away any other size or type. */
+export async function privateUploadLink(key: string, contentType: string, bytes: number, seconds: number): Promise<string> {
+  const { bucket, client } = dataBucket()
+  const command = new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: contentType, ContentLength: bytes })
+  return getSignedUrl(client, command, { expiresIn: seconds, signableHeaders: new Set(["content-type", "content-length"]) })
+}

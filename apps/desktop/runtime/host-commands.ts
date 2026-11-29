@@ -176,9 +176,16 @@ export async function hostCommand(command: HostCommand, site: string, heroes: ()
       case "hostVoice":
         await call(`/api/desktop/host/${command.adventureId}/voice`, { voice: command.voice })
         return {}
-      case "hostVoiceClip":
-        await call(`/api/desktop/host/${command.adventureId}/voice`, { key: command.key, data: command.data })
+      case "hostVoiceClip": {
+        // The clip goes to the website's bucket by a link the website signs. When that fails, or the website is from
+        // before such links, the website carries the clip itself.
+        const path = `/api/desktop/host/${command.adventureId}/voice`
+        const wav = Buffer.from(command.data, "base64")
+        const { link } = (await call(path, { key: command.key, size: wav.length }).catch(() => ({}))) as { link?: string }
+        const put = link ? await fetchImpl(link, { method: "PUT", headers: { "Content-Type": "audio/wav" }, body: wav, signal: AbortSignal.timeout(20_000) }).catch(() => null) : null
+        if (!put?.ok) await call(path, { key: command.key, data: command.data })
         return {}
+      }
       case "hostStart": {
         await call(`/api/desktop/host/${command.adventureId}`, { action: "start", ais: command.ais })
         const state = (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState

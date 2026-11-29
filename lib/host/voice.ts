@@ -3,7 +3,7 @@ import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
 import { convex } from "@/lib/convex/server"
 import { serverSecret } from "@/lib/convex/server-secret"
-import { privateFileLink, putPrivateFile, readPrivateFile } from "@/lib/s3-utils"
+import { privateFileLink, privateUploadLink, putPrivateFile, readPrivateFile } from "@/lib/s3-utils"
 import { HostError } from "./server"
 
 // The narrator in a hosted game: the host's app sends each sentence as a WAV clip, kept in the private data bucket by
@@ -22,6 +22,16 @@ export async function saveVoiceClip(adventureId: string, key: unknown, data: unk
   if (!isClipKey(key)) throw new HostError(400, "That is not a clip's key.")
   if (typeof data !== "string" || !data.startsWith("UklGR") || data.length > 4_400_000) throw new HostError(400, "That clip is not a WAV of a usable size.")
   await putPrivateFile(clipPath(adventureId, key), Buffer.from(data, "base64"), "audio/wav")
+}
+
+// The longest clip kept: what fits the website's body limit as base64, about a minute of speech.
+const CLIP_BYTES = 3_300_000
+
+/** A link the host's app sends a sentence's WAV to the bucket by, so the audio does not pass through the website. */
+export async function voiceClipUploadLink(adventureId: string, key: unknown, size: unknown) {
+  if (!isClipKey(key)) throw new HostError(400, "That is not a clip's key.")
+  if (typeof size !== "number" || !Number.isInteger(size) || size < 44 || size > CLIP_BYTES) throw new HostError(400, "That clip is not a WAV of a usable size.")
+  return privateUploadLink(clipPath(adventureId, key), "audio/wav", size, 5 * 60)
 }
 
 /** A sentence the host's app sent, or null when it has not yet. */
