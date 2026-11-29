@@ -6,11 +6,11 @@ The plan for the adventures after Welcome to Kordavos, in the March of Davos. My
 
 1. Welcome to Kordavos, level 2, inspired by The Veiled Society. Built. The relics leave the elven vaults, and the heroes are caught in the clans' feud over the Key of Ilmarin.
 2. An adventure inspired by Night's Dark Terror, level 3, not yet named. The race to Verodyn for a clan's seal.
-3. Terror on Blackcairn Tor, inspired by Horror on the Hill and Rahasia. Kept low level. Ithrandel's dark temple, and the lost clan's seal beneath it.
+3. Terror on Blackcairn Tor, level 4 and kept light, inspired by Horror on the Hill and Rahasia. Ithrandel's dark temple, and the lost clan's seal beneath it.
 4. An adventure inspired by Master of the Desert Nomads. The Master's horde comes south.
 5. A chapter inspired by X11 Saga of the Shadow Lord. Kostrava herself.
 
-Whether Blackcairn Tor comes before or after the Night's Dark Terror adventure is still open.
+Settled 2026-11-28: the Night's Dark Terror adventure comes before Blackcairn Tor, at level 3, and Blackcairn Tor is a light level 4.
 
 ## The old war
 
@@ -129,7 +129,6 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 
 ## Still to decide
 
-- Whether Blackcairn Tor comes before or after the Night's Dark Terror adventure, and its level.
 - How the black stones are broken, and whether Aelar can be saved.
 - Who the Master is.
 - Ithrandel's and Kostrava's looks.
