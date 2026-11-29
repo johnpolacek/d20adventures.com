@@ -2,10 +2,10 @@ import * as THREE from "three"
 import { z } from "zod"
 import { archOutline, beam, Frame, G, M4, TAU } from "../kit/geometry"
 import { barrel, crate, sack } from "./market"
-import { defineBuilder, size } from "./types"
+import { defineBuilder, num, size } from "./types"
 
-// The road kit's dressing: a merchant's covered wagon, a wayside shrine, and a
-// fortune teller's table.
+// The road kit's dressing: a merchant's covered wagon, a wayside shrine, a
+// fortune teller's table and the lantern on a pole that stands by it.
 
 // A spoked wheel at (x, y, z) turning about x: a wooden felloe in an iron tyre, twelve spokes and a hub. `side` is the
 // way out from the wagon.
@@ -198,13 +198,58 @@ export const fortuneTable = defineBuilder(
       )
     F.box(M.wood, 0, top - 0.08, 0, w - 0.06, 0.1, d - 0.06)
     F.box(M.wood, 0, top - 0.02, 0, w, 0.04, d)
-    // The carpet: over the top and hanging down the front and the ends.
-    F.box(M.carpet, 0, top + 0.004, 0, w + 0.04, 0.012, d + 0.04)
-    F.box(M.carpet, 0, top - 0.13, d / 2 + 0.02, w + 0.04, 0.27, 0.012)
-    for (const s of [-1, 1]) F.box(M.carpet, s * (w / 2 + 0.02), top - 0.1, 0, 0.012, 0.21, d + 0.04)
+    // The carpet, laid over the table as cloth lies: flat on the top, falling from every edge in folds that deepen
+    // toward an uneven hem, its corners hanging lowest, with a fringe of tassels along the hem. One sheet, so the
+    // pattern runs over the edge and down unbroken.
+    const drop = Math.min(top * 0.55, 0.34)
+    const S = w + 2 * drop
+    const T = d + 2 * drop
+    const cell = 0.025
+    const nx = Math.round(S / cell)
+    const nz = Math.round(T / cell)
+    const cloth = new THREE.PlaneGeometry(S, T, nx, nz).rotateX(-Math.PI / 2)
+    const pos = cloth.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      const s = pos.getX(i)
+      const t = pos.getZ(i)
+      const ex = Math.max(0, Math.abs(s) - w / 2)
+      const ez = Math.max(0, Math.abs(t) - d / 2)
+      const e = Math.hypot(ex, ez)
+      if (e === 0) {
+        pos.setXYZ(i, s, top + 0.008, t)
+        continue
+      }
+      const k = e / drop
+      // Folds: the cloth swings out and in along the hem, more the lower it hangs.
+      const fold = (Math.sin(s * 23 + 1.3) + 0.6 * Math.sin(t * 29 + 0.4) + 0.5 * Math.sin((s + t) * 41)) / 2.1
+      const out = 0.012 + 0.03 * Math.min(k, 1.5) * (0.6 + fold)
+      const cx = THREE.MathUtils.clamp(s, -w / 2, w / 2)
+      const cz = THREE.MathUtils.clamp(t, -d / 2, d / 2)
+      // Over the edge it turns down in a short curve, not at a crease.
+      const turn = Math.min(e / 0.03, 1)
+      const fall = e - 0.03 * turn * 0.36
+      const hem = 0.018 * Math.sin(s * 9 + t * 7 + 2) * k
+      pos.setXYZ(i, cx + (Math.sign(s) * ex * out) / e, top + 0.008 - fall * turn - hem, cz + (Math.sign(t) * ez * out) / e)
+    }
+    cloth.computeVertexNormals()
+    F.geo(M.carpet, cloth, M4(), { uv: "keep" })
+    // Tassels hang close along the hem, a finger long and thin as cord, each a little off plumb: one at every
+    // stitch of the hem and one between.
+    const tassel = (i: number, j: number) => {
+      for (const t of [0, 0.5]) {
+        const x = THREE.MathUtils.lerp(pos.getX(i), pos.getX(j), t)
+        const y = THREE.MathUtils.lerp(pos.getY(i), pos.getY(j), t)
+        const zz = THREE.MathUtils.lerp(pos.getZ(i), pos.getZ(j), t)
+        const lean = Math.sin((i + t) * 12.9898) * 0.1
+        F.box(M.fringe, x, y - 0.018, zz, 0.004, 0.036, 0.004, i + t, lean * 0.4, lean)
+      }
+    }
+    for (let ix = 0; ix < nx; ix++) for (const iz of [0, nz]) tassel(iz * (nx + 1) + ix, iz * (nx + 1) + ix + 1)
+    for (let iz = 0; iz < nz; iz++) for (const ix of [0, nx]) tassel(iz * (nx + 1) + ix, (iz + 1) * (nx + 1) + ix)
+    cloth.dispose()
     // The crystal ball on its stand.
     F.lathe(
-      M.wood,
+      M.brass,
       0,
       top + 0.01,
       0,
@@ -222,9 +267,71 @@ export const fortuneTable = defineBuilder(
     // A spread of five cards toward the sitter's guest, and the deck.
     for (let i = 0; i < 5; i++) F.box(M.cards, -0.3 + i * 0.075 + (i > 2 ? 0.34 : 0), top + 0.013, 0.18 - Math.abs(i - 2) * 0.012 + (i > 2 ? -0.06 : 0), 0.06, 0.004, 0.095, (i - 2) * 0.12)
     F.box(M.cardBack, 0.33, top + 0.02, -0.12, 0.062, 0.03, 0.097, 0.3)
-    // A small horn cup.
-    F.cyl(M.wood, -0.34, top + 0.01, -0.15, 0.035, 0.045, 0.1, 10)
+    // A small copper cup.
+    F.cyl(M.copper, -0.34, top + 0.01, -0.15, 0.035, 0.045, 0.1, 12)
     ctx.footprint(0, 0, w / 2 + 0.1, d / 2 + 0.1, 0, undefined, top)
   },
-  { wood: "tableWood" }
+  { wood: "tableWood", brass: "brass", copper: "copper", fringe: "fringe" }
+)
+
+// A lantern on a pole, its arm reaching toward +z: a round wooden pole shod and banded in iron, a curled iron bracket
+// at its head, and hanging from that a six-sided lantern with a peaked hood, glazing bars over amber panes and a
+// candle burning inside. `height` is the pole's. Not solid: it is a hand's width.
+export const poleLantern = defineBuilder(
+  z.object({ height: size(6).default(2.35), reach: num(0.15, 1).default(0.3) }).strict(),
+  (ctx, p) => {
+    const { b, M } = ctx
+    const F = new Frame(b, new THREE.Matrix4())
+    const h = p.height
+    const r = p.reach
+    // The pole, a little thicker at the foot, with an iron shoe, two bands and a cap.
+    F.cyl(M.pole, 0, 0, 0, 0.036, 0.028, h, 10)
+    F.cyl(M.iron, 0, 0, 0, 0.046, 0.042, 0.14, 10)
+    for (const y of [h * 0.42, h - 0.34]) F.cyl(M.iron, 0, y, 0, 0.037, 0.036, 0.035, 10)
+    F.cyl(M.iron, 0, h - 0.03, 0, 0.034, 0.012, 0.05, 10)
+    // The bracket: a flat arm out from the pole, a brace curling up under it, and a scroll at its end.
+    const ay = h - 0.14
+    F.box(M.iron, 0, ay, r / 2 + 0.01, 0.014, 0.022, r + 0.02)
+    const N = 10
+    for (let i = 0; i < N; i++) {
+      const a0 = (i / N) * Math.PI * 0.5
+      const a1 = ((i + 1) / N) * Math.PI * 0.5
+      const at = (a: number): [number, number, number] => [0, ay - 0.26 + Math.sin(a) * 0.25, 0.03 + (1 - Math.cos(a)) * (r * 0.8)]
+      beam(b, M.iron, at(a0), at(a1), 0.007, 5)
+    }
+    const scroll = new THREE.TorusGeometry(0.03, 0.006, 5, 14, Math.PI * 1.5)
+    F.geo(M.iron, scroll, M4(0, ay + 0.03, r + 0.02, Math.PI / 2), { uv: "keep" })
+    scroll.dispose()
+    // The lantern hangs under the arm's end from a ring and a short link.
+    const z0 = r
+    const ring = new THREE.TorusGeometry(0.016, 0.004, 5, 12)
+    F.geo(M.iron, ring, M4(0, ay - 0.03, z0, Math.PI / 2), { uv: "keep" })
+    ring.dispose()
+    const topY = ay - 0.05
+    F.cyl(M.iron, 0, topY - 0.02, z0, 0.012, 0.008, 0.025, 6)
+    // The hood: a peaked cap over a flared eave.
+    F.cyl(M.iron, 0, topY - 0.115, z0, 0.125, 0.022, 0.1, 6)
+    F.cyl(M.iron, 0, topY - 0.127, z0, 0.13, 0.126, 0.012, 6)
+    // The cage: a top rail, six corner bars, a middle rail, and a tray under it.
+    const cageTop = topY - 0.127
+    const cageH = 0.24
+    F.cyl(M.iron, 0, cageTop - 0.02, z0, 0.098, 0.098, 0.02, 6)
+    F.cyl(M.iron, 0, cageTop - cageH - 0.02, z0, 0.1, 0.104, 0.024, 6)
+    F.cyl(M.iron, 0, cageTop - cageH - 0.045, z0, 0.03, 0.06, 0.025, 6)
+    const band = new THREE.CylinderGeometry(0.095, 0.095, 0.01, 6, 1, true)
+    F.geo(M.iron, band, M4(0, cageTop - cageH * 0.42, z0), { uv: "keep" })
+    band.dispose()
+    for (let i = 0; i < 6; i++) {
+      // A cylinder's first corner is toward +z, so the bars stand at its corners.
+      const a = (i * TAU) / 6
+      F.box(M.iron, Math.sin(a) * 0.092, cageTop - cageH / 2 - 0.01, z0 + Math.cos(a) * 0.092, 0.012, cageH, 0.012, a)
+    }
+    // Amber panes just inside the bars, and the candle and its flame within.
+    const panes = new THREE.CylinderGeometry(0.086, 0.086, cageH - 0.01, 6, 1, true)
+    F.geo(M.glass, panes, M4(0, cageTop - cageH / 2 - 0.01, z0), { uv: "keep", flat: true })
+    panes.dispose()
+    F.cyl(M.candle, 0, cageTop - cageH + 0.005, z0, 0.018, 0.016, 0.09, 8)
+    F.sphere(M.flame, 0, cageTop - cageH + 0.125, z0, 0.014, 0.034, 0.014, 8)
+  },
+  { pole: "pole", iron: "iron", glass: "lanternGlass", flame: "flame", candle: "candle" }
 )

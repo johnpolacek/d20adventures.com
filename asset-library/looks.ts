@@ -346,10 +346,11 @@ export const LOOKS: Record<string, Look> = {
   // pools did not read. One leaf mass in four throws no shadow, which is what lets the pools through: with all of them
   // the floor was dark, and with half it was a lawn. The haze is thinner and starts farther off, so the near wood is
   // not a grey wall behind the tree. The turf's relief is halved, since raking sun drew it as a weave, and the bark
-  // and the moss on the roots are darker, since in sun the set's own went the colour of sandstone.
+  // and the moss on the roots are darker, since in sun the set's own went the colour of sandstone. A lamp at the
+  // lantern throws its pool on the bark beside it.
   "realm-of-myr/marquis-road-fortune": {
     play: true,
-    params: { paint: "0", isobox: "-16,-16,16,16", isowhole: "1", isohaze: "1", bloom: "on", isolight: "1.08", isosoft: "1.5" },
+    params: { paint: "0", isobox: "-16,-16,16,16", isowhole: "1", isohaze: "1", bloom: "on", isolight: "1.08", isosoft: "1.5", isolamps: "-6.1,1.76,-0.7,6,5" },
     atmosphere: {
       sun: { direction: [0.5, 0.62, -0.61], color: "#ffd49a", intensity: 9 },
       hemisphere: { sky: "#8fb07c", ground: "#1e2818", intensity: 0.52 },

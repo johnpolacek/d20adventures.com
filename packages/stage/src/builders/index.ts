@@ -11,7 +11,7 @@ import { barrelProp, basketProp, bunting, crateProp, farTown, goodsPile, gourds,
 import { anchor, serpent, shipWheel } from "./nautical"
 import { beamPrim, boxPrim, conePrim, cylinderPrim, extrudePrim, groundDisc, heightfieldPrim, lathePrim, openingPrim, spherePrim, torusPrim } from "./primitives"
 import { chainLine, hangingRope, pier, riverboat, ship, strongbox } from "./river"
-import { fortuneTable, shrine, wagon } from "./road"
+import { fortuneTable, poleLantern, shrine, wagon } from "./road"
 import { hangingSign, laundry, tenement, wallLantern } from "./streets"
 import { bar, bench, chair, chandelier, dragonSkull, hearth, stairs, stool, table, wall } from "./tavern"
 import { bore, cave } from "./tunnels"
@@ -158,4 +158,5 @@ export const BUILDERS: Record<string, BuilderDef> = {
   wagon,
   shrine,
   fortuneTable,
+  poleLantern,
 }

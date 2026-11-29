@@ -196,16 +196,17 @@
     },
     "crate": {
       "type": "wood",
-      "a": "#8a6a48",
-      "b": "#9c7a52",
-      "c": "#7a6a58",
+      "a": "#5a4834",
+      "b": "#6a5640",
+      "c": "#463a2c",
       "plank": [
         0.2,
         1.2
       ],
       "relief": 0.045,
       "variance": 0.4,
-      "seed": 2.6
+      "seed": 2.6,
+      "grime": 0.7
     },
     "crateDark": {
       "type": "wood",
@@ -257,6 +258,14 @@
       "roughness": 1,
       "emissive": "#ffae55",
       "emissiveIntensity": 5
+    },
+    "lanternGlass": {
+      "type": "glass",
+      "color": "#c8762a",
+      "roughness": 0.2,
+      "opacity": 0.42,
+      "emissive": "#ff8a2a",
+      "emissiveIntensity": 0.6
     },
     "pole": {
       "type": "wood",
@@ -368,7 +377,25 @@
       "type": "image",
       "map": "/stage/textures/library-rug.jpg",
       "roughness": 1,
-      "tint": "#a07068"
+      "tint": "#a07068",
+      "double": true
+    },
+    "fringe": {
+      "type": "plain",
+      "color": "#b0935a",
+      "roughness": 0.95
+    },
+    "brass": {
+      "type": "metal",
+      "color": "#b08c3e",
+      "roughness": 0.38,
+      "metalness": 0.9
+    },
+    "copper": {
+      "type": "metal",
+      "color": "#a8623a",
+      "roughness": 0.42,
+      "metalness": 0.9
     },
     "orb": {
       "type": "orb",
@@ -641,37 +668,27 @@
       "material": "carpet"
     },
     {
-      "type": "crate",
+      "type": "strongbox",
       "at": [
         -5.5,
-        -0.5
+        -0.4
       ],
-      "yaw": 12,
-      "size": 0.5,
-      "solid": true
+      "yaw": 102,
+      "width": 0.95,
+      "height": 0.6,
+      "depth": 0.62,
+      "boards": 3,
+      "chain": false
     },
     {
-      "type": "box",
+      "type": "poleLantern",
       "at": [
-        -6.1000000000000005,
-        0,
-        -0.40000000000000013
+        -6.1,
+        -0.4
       ],
-      "size": [
-        0.06,
-        2.2,
-        0.06
-      ],
-      "material": "tableWood"
-    },
-    {
-      "type": "lantern",
-      "at": [
-        -6.1000000000000005,
-        2,
-        -0.6
-      ],
-      "height": 0
+      "yaw": 180,
+      "height": 2.2,
+      "reach": 0.3
     },
     {
       "type": "lightShaft",
@@ -3267,21 +3284,6 @@
           }
         }
       ]
-    },
-    {
-      "type": "beam",
-      "from": [
-        -6.1,
-        2.15,
-        -0.42
-      ],
-      "to": [
-        -6.1,
-        2.45,
-        -0.6
-      ],
-      "radius": 0.012,
-      "material": "iron"
     }
   ],
   "backdrops": [
