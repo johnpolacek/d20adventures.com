@@ -6,16 +6,14 @@ The plan for the adventures after Welcome to Kordavos, in the March of Davos. My
 
 Each adventure gains the heroes two or three levels. An encounter's `level` raises them partway through, and the adventure's end raises them to the next adventure's level (`packages/gm-core/src/sheet/milestone.ts`). Settled 2026-11-28: eight adventures.
 
-1. Welcome to Kordavos, inspired by The Veiled Society. Built. Levels 2 to 4. The relics leave the elven vaults, and the heroes are caught in the clans' feud over the Key of Ilmarin.
-2. The Kingsgrave Siege, inspired by Night's Dark Terror. Levels 4 to 6. The race to Verodyn for the royal clan's seal.
-3. Terror on Blackcairn Tor, inspired by Horror on the Hill and Rahasia. Levels 6 to 8. Ithrandel's dark temple, the lost clan's seal beneath it, and the heart stone.
-4. A return to Kordavos, our own. Levels 8 to 9. City intrigue after the feud: Kostrava's agents and the Master's spies go after the Valtor and Antonov seals, and Mikhail's journal pays off.
+1. Welcome to Kordavos, inspired by The Veiled Society. Built. Levels 2 to 5: 3 at The Aftermath, 4 at Entry to the Ball, 5 at The Hunt for the Assassin. The relics leave the elven vaults, and the heroes are caught in the clans' feud over the Key of Ilmarin.
+2. The Kingsgrave Siege, inspired by Night's Dark Terror. Levels 5 to 7. The race to Verodyn for the royal clan's seal.
+3. Terror on Blackcairn Tor, inspired by Horror on the Hill and Rahasia. Levels 7 to 9. Ithrandel's dark temple, the lost clan's seal beneath it, and the heart stone.
+4. A return to Kordavos, our own. Level 9. City intrigue after the feud: Kostrava's agents and the Master's spies go after the Valtor and Antonov seals, and Mikhail's journal pays off.
 5. An adventure inspired by Master of the Desert Nomads. Levels 9 to 11. The horde strikes the merchant republic, and the heroes cross the desert to find its source.
 6. An adventure inspired by Temple of Death. Levels 11 to 12. Into the Master's theocracy, where the lost Raskov seal lies, bought by the Master long ago.
 7. An adventure inspired by Red Arrow, Black Shield. Levels 12 to 14. A war across nations, won by diplomacy as much as battle. The heroes unite the March, the merchant republic, the elves and the dwarves, and the oath is sworn again by new clans and peoples.
 8. A chapter inspired by X11 Saga of the Shadow Lord. Levels 14 to 16. Into the Mrak, to face Kostrava at the Darkstave's vault.
-
-Kordavos's own levels are not changed yet. Raising it to end at 4 means a `level` on its later encounters.
 
 ## Myr's map, as the setting page has it
 
@@ -102,7 +100,7 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 - The tombs: the heroes free the captives and go down among the old kings. Undead guardians in ancient royal armor, traps from the age of the First Clans, and carvings that tell the true story of the old war and of Kostrava. In the deepest tomb lies the royal clan's seal.
 - The last siege: the Ashen Chain come down on Kingsgrave in force. The heroes hold the tomb doors, with the freed captives, until the seal is theirs or lost.
 - The end: the heroes take the seal, or the Ashen Chain gets it first. Either way, the slavers' orders carry a black-hill sigil signed by Ithrandel, and the freed captives speak of the elf on Blackcairn Tor.
-- Levels: 4 at the start, 5 at the hidden valley, 6 at the end.
+- Levels: 5 at the start, 6 at the hidden valley, 7 at the end.
 
 ## Terror on Blackcairn Tor
 
@@ -112,7 +110,7 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 - His orcs raid on purpose, to draw out the Margrave's army.
 - The Margrave sends a small force to clear the orcs. The party rides ahead as scouts to Darkwater Post, a small fort at the end of a wilderness merchant route, below the tor. They map the tor, count the orcs and test the rumors before the main force arrives in a few days.
 - Twist: Ithrandel wants the army to come, to fill his graves. The scouts must warn it in time, and stop him before he takes the seal.
-- Level 6 to 8: orcs, skeletons, a wight of the lost clan's founder, and Ithrandel.
+- Level 7 to 9: orcs, skeletons, a wight of the lost clan's founder, and Ithrandel.
 - An earlier idea, from 2026-10-15: a two-sided siege, the Margrave's troops and hired adventurers against orcs under a necromancer's banner, with undead.
 
 ## The Margrave and the governor
@@ -161,5 +159,4 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
 - Ithrandel's and Kostrava's looks.
 - How each Kordavos ending changes the opening.
 - The premade heroes.
-- Raising Welcome to Kordavos to end at level 4.
 - A name for the Desert Nomads adventure. One idea, kept from the siege names: Siege of the Shadow March.
