@@ -4,15 +4,29 @@ The plan for the adventures after Welcome to Kordavos, in the March of Davos. My
 
 ## The saga
 
-Each adventure gains the heroes two or three levels. An encounter's `level` raises them partway through, and the adventure's end raises them to the next adventure's level (`packages/gm-core/src/sheet/milestone.ts`). Settled 2026-11-28.
+Each adventure gains the heroes two or three levels. An encounter's `level` raises them partway through, and the adventure's end raises them to the next adventure's level (`packages/gm-core/src/sheet/milestone.ts`). Settled 2026-11-28: eight adventures.
 
-1. Welcome to Kordavos, inspired by The Veiled Society. Built. Level 2, ending at 4. The relics leave the elven vaults, and the heroes are caught in the clans' feud over the Key of Ilmarin.
-2. The Kingsgrave Siege, inspired by Night's Dark Terror. Level 4 to 6. The race to Verodyn for a clan's seal.
-3. Terror on Blackcairn Tor, inspired by Horror on the Hill and Rahasia. Level 6 to 8. Ithrandel's dark temple, and the lost clan's seal beneath it.
-4. An adventure inspired by Master of the Desert Nomads. Level 8 to 11. The Master's horde comes south.
-5. A chapter inspired by X11 Saga of the Shadow Lord. Level 11 to 14. Kostrava herself, a full lich at last.
+1. Welcome to Kordavos, inspired by The Veiled Society. Built. Levels 2 to 4. The relics leave the elven vaults, and the heroes are caught in the clans' feud over the Key of Ilmarin.
+2. The Kingsgrave Siege, inspired by Night's Dark Terror. Levels 4 to 6. The race to Verodyn for the royal clan's seal.
+3. Terror on Blackcairn Tor, inspired by Horror on the Hill and Rahasia. Levels 6 to 8. Ithrandel's dark temple, the lost clan's seal beneath it, and the heart stone.
+4. A return to Kordavos, our own. Levels 8 to 9. City intrigue after the feud: Kostrava's agents and the Master's spies go after the Valtor and Antonov seals, and Mikhail's journal pays off.
+5. An adventure inspired by Master of the Desert Nomads. Levels 9 to 11. The horde strikes the merchant republic, and the heroes cross the desert to find its source.
+6. An adventure inspired by Temple of Death. Levels 11 to 12. Into the Master's theocracy, where the lost Raskov seal lies, bought by the Master long ago.
+7. An adventure inspired by Red Arrow, Black Shield. Levels 12 to 14. A war across nations, won by diplomacy as much as battle. The heroes unite the March, the merchant republic, the elves and the dwarves, and the oath is sworn again by new clans and peoples.
+8. A chapter inspired by X11 Saga of the Shadow Lord. Levels 14 to 16. Into the Mrak, to face Kostrava at the Darkstave's vault.
 
 Kordavos's own levels are not changed yet. Raising it to end at 4 means a `level` on its later encounters.
+
+## Myr's map, as the setting page has it
+
+The setting page (`/settings/realm-of-myr`) reads `settings/realm-of-myr/setting-data.json` in S3, grouped by `app/settings/[settingId]/_gallery/data.ts`. The saga fits it:
+
+- The March of Davos lies in the south of Thylún, with the Asterian Empire to the east.
+- North of the March lie the Northern Wilds, with ruined Valkaran watchtowers, then the Kaldrun Hills and the Ironclad Mountains, home of Hammerdeep. The Mrak lies beyond the Ironclads.
+- Verodyn and Kingsgrave fit in the Northern Wilds. The Kalev steading stands on the March's wild edge between the Valkarr Forest and the Wilds. Blackcairn Tor fits there too, or in the Kaldrun Hills.
+- Nothing on the page lies west of the March yet, so the merchant republic, the desert and the Master's theocracy are free to place there.
+- Faelendar lies in the Valkarr Forest, not in far Evervale.
+- No change to the page until an adventure that goes there is built. The page is public, and new lands would give away the saga.
 
 ## The old war
 
@@ -63,9 +77,9 @@ Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the
   - Drakovan, now House Blackthorn. Kept as an heirloom, then traded to the Circle in Kordavos without knowing what it was. Kostrava has it.
   - The lost Blackcairn clan. Died out in the old war. Its seal lies in its founder's tomb beneath the tor. Terror on Blackcairn Tor.
   - Thalor's royal clan of Verodyn. Buried with the old kings in Verodyn's tombs. The Kingsgrave Siege.
-  - Antonov, Joran's family. Mikhail Antonov hid it after he learned of the Drakovan crimes. Joran may not know. Mikhail's journal, already in Kordavos, could hold the clue.
-  - Valtor. A sacred relic in the Valtor chapel in Kordavos. Kordavos already says the oldest line of stones runs toward that chapel.
-  - Raskov. Sold off generations ago by a smuggler heir, its owner now unknown. A hook for the Master.
+  - Antonov, Joran's family. Mikhail Antonov hid it after he learned of the Drakovan crimes. Joran may not know. Mikhail's journal, already in Kordavos, could hold the clue. The return to Kordavos.
+  - Valtor. A sacred relic in the Valtor chapel in Kordavos. Kordavos already says the oldest line of stones runs toward that chapel. The return to Kordavos.
+  - Raskov. Sold off generations ago by a smuggler heir. The Master bought it, and it lies in his theocracy. The Temple of Death adventure.
 
 ## The Key of Ilmarin
 
