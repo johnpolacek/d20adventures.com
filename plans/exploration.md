@@ -22,23 +22,29 @@ Owner decision, 2026-11-28: no real-time free roam. Play stays scene by scene, a
 
 ## The Parts
 
-1. Pacing outside a fight. Find where rounds make a talk or exploration scene wait: NPCs who take a turn with nothing to do, a turn order shown when no one is fighting, a hero who can only act on their turn. Then let a scene with no fight play as a back and forth between the player and the GM, and lock into initiative when blades come out, as BG3 does. A hosted party still acts in turn order, so no one is left behind.
-2. Clickable stage. An object, exit or NPC on the stage can be hovered and clicked. The click fills in the reply box (“Inspect the chest”, “Speak with Wollandora”, “Slip behind the crates”), and the player sends or edits it. It never sends on its own. The hero walks there as the action plays, and the director frames it.
-3. What can be clicked. Sets already have `places` and `doors`. A set or an encounter names what else a player may touch: a chest, a bar, a loose stone. It is authored content, read by the stage and handed to the GM as what the scene holds, so the GM's answer and the stage agree. The click is a button with an id, never a guess at the player's words (the rule in `AGENTS.md`).
-4. Exits. A door or path out of a scene shows where it leads, when the scene's transitions allow it. Clicking it fills in the move. The scene's transition still decides whether it is taken.
-5. Free look between beats. Orbit works today. Check it feels good while the game waits on the player, and that the director picks up cleanly after.
+1. **Two modes: `exploration` vs. `combat`.** Replace ad-hoc `inFight()` checks with an explicit mode on the encounter state. An ambush starts in `combat`; social and exploration scenes start in `exploration`. The moment blades come out, a hostile spell is cast, or an ambush springs, the game rolls initiative and switches to `combat` (turn order UI, 6-second turns, movement budget, Opportunity Attacks). When no active foes remain, the scene drops back to `exploration`.
+2. **Exploration pacing and Open Spotlight.** Out of combat, there are no rounds, no initiative tracker, and no empty bystander NPC turns.
+   - *Solo:* Direct back-and-forth—player acts, GM resolves, and any addressed or affected NPC replies in the same beat.
+   - *Hosted multiplayer (Open Spotlight):* The floor is open and whoever submits first claims the beat. While that beat resolves, other players keep their drafts. If two players hit Send at once, the server accepts the first against the current beat version and leaves the second player's draft intact in their input box (*“Lyra acted first — edit or send when ready”*). A host toggle can optionally switch exploration to fixed party order.
+   - *Reactive NPCs by default:* Out of combat, non-hostile NPCs reply only when addressed, provoked, or affected—flipping the current opt-in `waits` flag into the default. Encounters can mark an NPC `proactive` (or keep opening-beat triggers) when an NPC should act on its own (a sentry watching the bank, Silas losing patience, or an opening briefing).
+3. **Clickable stage and target chip.** Hovering and clicking an object, exit, or NPC on the stage attaches a removable target chip beside the reply box (e.g. `[Crate ×]`) and pre-fills editable text (*“Inspect the crate”*, *“Speak with Silas”*). It never sends on its own. Removing the chip or clearing the box drops the attached `targetId`, so editing away never sends a stale target. The GM schema also receives the scene's clickable IDs, so typing *“I check the crate”* without clicking resolves the same way—structured IDs throughout, never regex guessing (the rule in `AGENTS.md`). The hero walks there as the action plays, and the director frames it.
+4. **Authoring split: geometry in the set, meaning in the encounter.** Matches how `packages/stage/src/spec/plan.ts` already splits `SetPlan` and `EncounterPlan` (`joinPlan()`), since sets like `mordava-river-pier` are reused across many encounters.
+   - *In the set (`SetPlan`):* Permanent physical things and their coordinates—`places`, named `doors` (upgrading `[Point, Point]` tuples to carry an `id` and `label`), and permanent fixtures with default labels.
+   - *In the encounter (markdown front matter / `EncounterPlan`):* Scene-specific interactivity—which set doors bind to `## Transitions`, encounter-only props anchored to a place or point, short GM notes on what is there, and an optional `hidden` flag so secrets (like a loose stone) are not clickable or revealed before discovery. NPCs come automatically from the encounter's `cast`.
+5. **Stage look.** Clean idle stage—no permanent outlines, rings, or floating pins. On hover: pointer cursor, a subtle warm rim highlight on the mesh (like candlelight, not a cartoon outline), and a minimal floating label. Holding `Alt` (or tapping a small HUD reveal button for touch/discoverability) shows labels for every active clickable thing at once.
+6. **Exits.** A named door or path shows where it leads when the encounter binds it to a currently allowed transition. Clicking it fills in the move with its target chip; the encounter's transition check still decides whether it is taken. Story-only transitions (no physical door) stay unaffected.
+7. **Free look between beats.** Orbit works today. Check it feels good while the game waits on the player, and that the director picks up cleanly after.
 
-## Order
+## Order (Pilot: Covert Cargo)
 
-Pacing first: it changes how every scene feels and needs no new content. Then the clickable stage on one set, `meeting-at-the-stones` or the Covert Cargo saloon, before it spreads to the rest.
+Skip Midnight Summons—it does not need this. Pilot everything on **Covert Cargo** (`the-shipment` → `battle-on-the-boat` on `mordava-river-pier`, which has multi-character exploration, an abrupt transition into combat, reusable set geometry, and rich props).
 
-## Open Questions
-
-- Is a talk scene with one NPC worth any rounds at all, or only once a second NPC or a foe acts on their own?
-- Where clickable things are authored: in the set, so every scene there has them, or in the encounter, so each scene picks its own.
-- How a hotspot looks on the stage without breaking the scene's look: an outline on hover, a soft glow, or nothing until the cursor finds it.
-- Whether the floorplan (`components/floorplan`) on the site gets the same clicks.
+1. **Phase 1 — Exploration pacing & Open Spotlight:** Add explicit `exploration` / `combat` mode, reactive-by-default NPCs out of combat, opening-beat compatibility for existing GM notes, and Open Spotlight with beat-version locking in `packages/gm-core`, desktop runtime, and UI. Verify on Covert Cargo (`the-shipment` into `battle-on-the-boat`).
+2. **Phase 2 — Clickable stage on `mordava-river-pier`:** Give `SetPlan` doors IDs/labels, add encounter hotspot/exit bindings with `hidden` support, add raycast hover/click + subtle warm highlight + `Alt`/HUD reveal in `packages/stage`, add the removable target chip in `@d20/ui`, and wire target IDs into `gm-core`.
+3. **Phase 3 — Free-look polish & 2D floorplan parity:** Verify orbit/director handoff between beats, and wire the same target IDs and click handler into `components/floorplan` on the site before rolling out to other adventures.
 
 ## Checking It
 
-`pnpm --dir apps/desktop playtest` on a talk scene and a fight, before and after the pacing change: time to each reply and NPC turns with nothing in them. For the stage, `/dev/stage` and a playthrough in the app.
+- `pnpm --dir apps/desktop playtest` on Covert Cargo (`the-shipment` talk/exploration flow and `battle-on-the-boat` combat transition), before and after Phase 1: time to each reply, empty NPC turns eliminated, and clean initiative lock-in when fighting starts.
+- Unit tests in `packages/gm-core` for `exploration` ↔ `combat` transitions, reactive vs. `proactive` NPCs, and Open Spotlight beat-version races.
+- `/dev/stage` and a live playthrough in the desktop app for hover, `Alt`/HUD reveal, target chip editing/clearing, hero walk, and director framing.
