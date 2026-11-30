@@ -14,6 +14,7 @@ import { authoredText } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
 import { type StoryNames, storyNames } from "../story/render"
 import { turnScript } from "../story/turn"
+import { activeVariants, evaluateCondition, type WorldState } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
 import type { Character } from "../types/character"
@@ -26,7 +27,13 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
   const { readAction } = createRollRequirementService(ports)
   const isLocalWikiAdventure = ports.content.isWikiAdventure.bind(ports.content)
   const loadWikiAdventureRuntime = ports.content.loadWikiRuntime.bind(ports.content)
-  async function resolveEncounterContent(settingId: string, planId: string, encounterId: string, names: StoryNames): Promise<{ encounterIntro: string; encounterInstructions: string; hotspots?: ActiveHotspot[] }> {
+  async function resolveEncounterContent(
+    settingId: string,
+    planId: string,
+    encounterId: string,
+    names: StoryNames,
+    worldState?: Partial<WorldState>
+  ): Promise<{ encounterIntro: string; encounterInstructions: string; hotspots?: ActiveHotspot[] }> {
     if (isLocalWikiAdventure(settingId, planId)) {
       const { artifacts } = await loadWikiAdventureRuntime(settingId, planId)
       const encounter = artifacts.encounters[encounterId]
@@ -34,10 +41,14 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
         console.error("[processTurnReply] Wiki encounter not found for encounterId:", encounterId)
         throw new Error("Encounter not found")
       }
-      const hotspots = activeHotspots(encounter.hotspots, encounter.transitions)
+      const legalTransitions = encounter.transitions.filter((t) => evaluateCondition(worldState, t.requires))
+      const hotspots = activeHotspots(encounter.hotspots, legalTransitions, worldState)
+      const variants = activeVariants(worldState, encounter.variants)
+      const baseNotes = encounter.sections.gmNotes ?? ""
+      const encounterInstructions = variants.gmNotes.length ? [baseNotes, ...variants.gmNotes].filter(Boolean).join("\n\n") : baseNotes
       return {
         encounterIntro: authoredText(encounter.sections.intro ?? encounter.sections.body ?? "", names),
-        encounterInstructions: encounter.sections.gmNotes ?? "",
+        encounterInstructions,
         ...(hotspots.length ? { hotspots } : {}),
       }
     }
@@ -86,6 +97,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     adventure: {
       settingId: string
       planId: string
+      worldState?: WorldState
     }
     characterPerformingAction: {
       name: string
@@ -95,7 +107,13 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     originalPlayerInput?: string
     target?: ReplyTarget
   }): Promise<TurnReading> {
-    const { encounterIntro, encounterInstructions, hotspots } = await resolveEncounterContent(args.adventure.settingId, args.adventure.planId, args.turn.encounterId, storyNames(args.turn.characters ?? []))
+    const { encounterIntro, encounterInstructions, hotspots } = await resolveEncounterContent(
+      args.adventure.settingId,
+      args.adventure.planId,
+      args.turn.encounterId,
+      storyNames(args.turn.characters ?? []),
+      args.adventure.worldState
+    )
 
     const allTurns = await ports.store.getTurns({ adventureId: args.turn.adventureId })
     const currentTurnOrder = args.turn.order || 1

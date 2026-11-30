@@ -8,6 +8,9 @@ title: "The Dust Settles"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/old-grand-library"
+onEnter:
+  setFlags:
+    kordavos.ending: "the-dust-settles"
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726275316858"
 ---
 

@@ -18,6 +18,26 @@ premadeCharacters:
 availableCharacterOptions:
   races: ["Human", "Elf", "Dwarf", "Half-Elf", "Halfling", "Gnome", "Half-Orc"]
   archetypes: ["Fighter", "Barbarian", "Rogue", "Wizard", "Sorcerer", "Cleric", "Paladin", "Bard", "Ranger", "Monk", "Druid", "Warlock"]
+worldFlags:
+  oathStone.reachedKordavos:
+    type: "boolean"
+    carryToNext: true
+  kordavos.ending:
+    type: "enum"
+    values: ["the-new-dawn", "vengeance-of-the-blackthorn", "the-dust-settles"]
+    carryToNext: true
+  clanConflict.outcome:
+    type: "enum"
+    values: ["compromise", "backed-blackthorn", "backed-valtor", "watch-intervened", "walked-away"]
+factions:
+  - id: "house-blackthorn"
+    name: "House Blackthorn"
+  - id: "house-valtor"
+    name: "House Valtor"
+  - id: "house-raskov"
+    name: "House Raskov"
+  - id: "city-watch"
+    name: "Kordavos City Watch"
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/march-of-davos/80383e3f-940a-41a7-89d5-90b605b6c646.png?t=1750364631668"
 ---
 

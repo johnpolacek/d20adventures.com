@@ -58,6 +58,27 @@ export const adventurePatchSchema = z.object({
     .optional()
     .catch(undefined),
   resolvedThreadIds: z.array(z.string()).optional().catch(undefined),
+  flagChanges: z.record(z.string(), z.union([z.boolean(), z.string(), z.number()])).optional().catch(undefined),
+  factionDeltas: z
+    .array(
+      z.object({
+        factionId: z.string(),
+        delta: z.number().int().min(-15).max(15),
+        reason: z.string(),
+      })
+    )
+    .optional()
+    .catch(undefined),
+  attitudeChanges: z
+    .array(
+      z.object({
+        npcId: z.string(),
+        shift: z.enum(["up", "down"]),
+        reason: z.string(),
+      })
+    )
+    .optional()
+    .catch(undefined),
   transition: z
     .object({
       fromEncounterId: z.string(),

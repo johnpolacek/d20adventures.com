@@ -74,6 +74,27 @@ export type WorldStatePatchInput = {
 export const flagValueSchema = z.union([z.boolean(), z.string(), z.number()])
 export const npcAttitudeSchema = z.enum(NPC_ATTITUDES)
 
+export const worldFlagDeclSchema = z.object({
+  type: z.enum(["boolean", "enum", "number", "string"]),
+  values: z.array(z.string().min(1)).optional(),
+  carryToNext: z.boolean().optional(),
+})
+
+export const factionDeclSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+})
+
+export const worldStateEffectsSchema = z.object({
+  setFlags: z.record(z.string(), flagValueSchema).optional(),
+  factions: z.record(z.string(), z.number()).optional(),
+  attitudes: z.record(z.string(), npcAttitudeSchema).optional(),
+})
+
+export const encounterLeaveEffectSchema = worldStateEffectsSchema.extend({
+  to: z.string().min(1).optional(),
+})
+
 export const deadNpcRecordSchema = z.object({
   atEncounterId: z.string().min(1),
   round: z.number().int().min(0),
@@ -100,6 +121,12 @@ export const worldConditionSchema: z.ZodType<WorldCondition> = z.lazy(() =>
     z.object({ any: z.array(worldConditionSchema).min(1) }),
   ])
 )
+
+export const encounterVariantSchema = z.object({
+  when: worldConditionSchema,
+  gmNotes: z.string().optional(),
+  skipNpcs: z.array(z.string().min(1)).optional(),
+})
 
 export const emptyWorldState = (): WorldState => ({
   deadNpcs: {},
@@ -443,4 +470,75 @@ export function worldStateNote(
 
   if (lines.length === 0) return ""
   return `WORLD STATE (engine facts — obey strictly):\n${lines.join("\n")}`
+}
+
+/** Collect all flag ids, flag equality checks, faction ids, and NPC ids referenced by a WorldCondition AST. */
+export function worldConditionRefs(condition: WorldCondition): {
+  flags: Array<{ id: string; equals?: FlagValue }>
+  factions: string[]
+  npcs: string[]
+} {
+  const flags: Array<{ id: string; equals?: FlagValue }> = []
+  const factions: string[] = []
+  const npcs: string[] = []
+  const walk = (c: WorldCondition) => {
+    if ("flag" in c) {
+      if (typeof c.flag === "string") flags.push({ id: c.flag })
+      else flags.push({ id: c.flag.id, equals: c.flag.equals })
+    } else if ("notFlag" in c) {
+      flags.push({ id: c.notFlag })
+    } else if ("alive" in c) {
+      npcs.push(c.alive)
+    } else if ("dead" in c) {
+      npcs.push(c.dead)
+    } else if ("factionMin" in c) {
+      factions.push(c.factionMin.id)
+    } else if ("factionMax" in c) {
+      factions.push(c.factionMax.id)
+    } else if ("attitudeMin" in c) {
+      npcs.push(c.attitudeMin.npcId)
+    } else if ("all" in c) {
+      for (const child of c.all) walk(child)
+    } else if ("any" in c) {
+      for (const child of c.any) walk(child)
+    }
+  }
+  walk(condition)
+  return { flags, factions, npcs }
+}
+
+/** Build round-end prompt instructions for structured world-state mutations when an encounter declares them. */
+export function worldStatePatchPromptNote(opts: {
+  worldFlags?: Record<string, WorldFlagDecl>
+  settableFlags?: readonly string[]
+  factions?: readonly FactionDecl[]
+  factionEffects?: readonly string[]
+  presentNpcs?: ReadonlyArray<{ id: string; name: string }>
+}): string {
+  const lines: string[] = []
+  if (opts.settableFlags?.length) {
+    const specs = opts.settableFlags.map((id) => {
+      const decl = opts.worldFlags?.[id]
+      if (decl?.type === "enum" && decl.values?.length) return `"${id}": one of [${decl.values.map((v) => `"${v}"`).join(", ")}]`
+      if (decl?.type === "boolean") return `"${id}": true | false`
+      if (decl?.type === "number") return `"${id}": number`
+      return `"${id}": string`
+    })
+    lines.push(`- "flagChanges": record settled outcomes for this scene only when clearly decided. Allowed keys: ${specs.join("; ")}.`)
+  }
+  if (opts.factionEffects?.length) {
+    const names = new Map((opts.factions ?? []).map((f) => [f.id, f.name]))
+    const specs = opts.factionEffects.map((id) => `"${id}" (${names.get(id) ?? id})`)
+    lines.push(
+      `- "factionDeltas": array of { "factionId", "delta": integer -15..15, "reason" } when the party's choices visibly helped or alienated a faction. Allowed factionId values: ${specs.join(", ")}.`
+    )
+  }
+  if ((opts.settableFlags?.length || opts.factionEffects?.length) && opts.presentNpcs?.length) {
+    const specs = opts.presentNpcs.map((n) => `"${n.id}" (${n.name})`)
+    lines.push(
+      `- "attitudeChanges": optional array of { "npcId", "shift": "up" | "down", "reason" } when a present NPC's attitude meaningfully softened or hardened this round (at most one shift per NPC). Present NPCs: ${specs.join(", ")}.`
+    )
+  }
+  if (lines.length === 0) return ""
+  return `Structured World-State Fields in "adventurePatch" (omit if unchanged):\n${lines.join("\n")}`
 }

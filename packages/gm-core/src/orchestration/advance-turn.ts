@@ -31,7 +31,7 @@ import { heardNames } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
 import { beatsField, roundBeats, sceneFor, storyProse, turnScript, waitsOnAnswer } from "../story/turn"
-import { isWorldStateEmpty, recordDeaths } from "../story/world-state"
+import { activeVariants, applyWorldEffects, applyWorldStatePatch, evaluateCondition, isWorldStateEmpty, recordDeaths } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
 import { mapConvexTurnToTurn, rollD20, rollDie } from "../utils/game-utils"
@@ -186,12 +186,33 @@ export function createAdvanceTurn(ports: GmPorts) {
         ...cleanLearned(llmResult.knowledge, scene, adventure.knowledge),
         ...(artifacts.manifest.strangers ? [...allTurns.filter((row) => row._id !== turnId), turn].flatMap((row) => heardNames(row.story, row.characters as TurnCharacter[])) : []),
       ]
+      const currentEncounter = artifacts.encounters[turn.encounterId]
       const nextEncounter = artifacts.encounters[transition.nextEncounterId]
       if (!nextEncounter) throw new Error(`Next encounter ${transition.nextEncounterId} missing from wiki artifacts`)
       const isTransition = transition.nextEncounterId !== turn.encounterId
-      // Engine-observed NPC deaths from the completed round are recorded before spawning the next encounter so slain
-      // NPCs never respawn two encounters later.
+      // Engine-observed NPC deaths from the completed round are recorded first, then bounded GM patch mutations,
+      // then deterministic onLeave / transition.sets / onEnter effects (so authored guarantees always win).
       let nextWorldState = recordDeaths(adventure.worldState, turn.characters as TurnCharacter[], turn.encounterId, currentTurnOrder)
+      nextWorldState = applyWorldStatePatch(nextWorldState, adventurePatch, {
+        worldFlags: artifacts.manifest.worldFlags,
+        settableFlags: currentEncounter?.settableFlags,
+        factionEffects: currentEncounter?.factionEffects,
+        presentNpcIds: (turn.characters as TurnCharacter[]).filter((c) => c.type === "npc").map((c) => c.id),
+      })
+      if (isTransition) {
+        for (const leave of currentEncounter?.onLeave ?? []) {
+          if (!leave.to || leave.to === nextEncounter.id) {
+            nextWorldState = applyWorldEffects(nextWorldState, leave)
+          }
+        }
+        if (transition.transition?.sets) {
+          nextWorldState = applyWorldEffects(nextWorldState, transition.transition.sets)
+        }
+        if (nextEncounter.onEnter) {
+          nextWorldState = applyWorldEffects(nextWorldState, nextEncounter.onEnter)
+        }
+      }
+      const nextVariants = isTransition ? activeVariants(nextWorldState, nextEncounter.variants) : undefined
       // A new encounter puts everyone where its floor stages them. Within one, each stays where they stand.
       const floor = isTransition ? await ports.content.floor?.(nextEncounter.id) : undefined
       // Whether the next encounter is on the same set: the scene goes on, and one hidden stays hidden.
@@ -209,6 +230,7 @@ export function createAdvanceTurn(ports: GmPorts) {
             existingNpcs: (turn.characters as TurnCharacter[]).filter((character) => character.type === "npc"),
             sameSet,
             worldState: nextWorldState,
+            skipNpcs: nextVariants?.skipNpcs,
           })
         : (turn.characters as TurnCharacter[])
             // One away for now (../utils/turn-actors `isAway`) stays: they come back as their spell ends.
@@ -293,7 +315,8 @@ export function createAdvanceTurn(ports: GmPorts) {
       const roundEnd = transition.kind === "continue" && waitsOnAnswer(turn.story) ? [] : told
       const story = [...roundEnd, ...(turned ? roundBeats(turned, storyNames(turn.characters)) : []), ...lootBeats("round", leaving), ...gathered, ...rested, ...intro, ...lootBeats("intro", entering), ...noticed]
       const nextMode = isTransition ? (nextEncounter.mode ?? modeOf({ characters })) : nextModeContinuing(turn, characters)
-      const nextHotspots = isTransition ? activeHotspots(nextEncounter.hotspots, nextEncounter.transitions) : (turn.hotspots ?? activeHotspots(nextEncounter.hotspots, nextEncounter.transitions))
+      const nextLegalTransitions = nextEncounter.transitions.filter((t) => evaluateCondition(nextWorldState, t.requires))
+      const nextHotspots = activeHotspots(nextEncounter.hotspots, nextLegalTransitions, nextWorldState)
       const commitResult = await ports.store.commitWikiTurnAdvance({
         adventureId: turnData.adventureId,
         expectedCurrentTurnId: turnId,

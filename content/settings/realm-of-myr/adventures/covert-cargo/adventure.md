@@ -12,6 +12,10 @@ premadeCharacters:
   - "thalbern"
 nextAdventure: "the-road-to-kordavos"
 playerDeath: false
+worldFlags:
+  oathStone.reachedKordavos:
+    type: "boolean"
+    carryToNext: true
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/0897705a-12e6-42d8-9d96-d38faa1063ca.png?t=1749244724241"
 ---
 

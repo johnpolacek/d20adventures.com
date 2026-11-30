@@ -9,7 +9,7 @@ import { namesHeard, namesNote } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
 import { turnScript } from "../story/turn"
-import { type WorldState, worldStateNote } from "../story/world-state"
+import { activeVariants, evaluateCondition, type WorldState, worldStateNote, worldStatePatchPromptNote } from "../story/world-state"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import { CONTINUITY_RULE, KNOWLEDGE_RULE } from "../utils/narrative-utils"
 import type { ContentRef } from "./content-ref"
@@ -86,6 +86,8 @@ export type LlmGameplayContextPacket = {
     ledger?: string
     // Engine-owned world state facts (dead NPCs, settled flags, factions, attitudes).
     worldState?: string
+    // Round-end structured world-state mutation contract when the encounter declares settableFlags/factionEffects.
+    worldStateContract?: string
     // When the heroes start as strangers: whose names who here has not heard.
     names?: string
     // The absolute rules in the behavior of the NPCs still in the scene, such as one who says nothing.
@@ -125,10 +127,20 @@ export function assembleGameplayContextPacket(args: {
   const recentTurns = getRecentTurnsForContext(args.session.allTurns, args.session.currentTurnOrder, args.session.adventureInstanceId)
   const turnStatus = getEncounterTurnStatus(args.session.allTurns, currentEncounter.id, args.session.currentTurnOrder)
   // The rescue transition is the core's to take, on health. The model is never offered it.
+  // Any transition whose `requires` predicate is unmet by the current world state is also omitted deterministically.
   const rescueEncounterId = args.artifacts.manifest.rescue?.encounterId
   const legalTransitions = args.artifacts.graph.encounterTransitions.filter(
-    (transition) => transition.fromEncounterId === currentEncounter.id && transition.publishResolved && transition.toEncounterId !== rescueEncounterId
+    (transition) =>
+      transition.fromEncounterId === currentEncounter.id &&
+      transition.publishResolved &&
+      transition.toEncounterId !== rescueEncounterId &&
+      evaluateCondition(args.session.worldState, transition.requires)
   )
+  const matchedVariants = activeVariants(args.session.worldState, currentEncounter.variants)
+  const baseGmNotes = gmNotesWithRules(args.artifacts.manifest, currentEncounter.sections.gmNotes)
+  const effectiveGmNotes = matchedVariants.gmNotes.length
+    ? [baseGmNotes, ...matchedVariants.gmNotes].filter(Boolean).join("\n\n")
+    : baseGmNotes
   const liveCharacters = args.session.currentTurn.characters
   // Names of everyone met so far, so a fact known to someone from an earlier scene names them.
   const names = storyNames([...args.session.allTurns.flatMap((t) => t.characters ?? []), ...liveCharacters])
@@ -163,7 +175,7 @@ export function assembleGameplayContextPacket(args: {
         withArrivals(currentEncounter.sections.intro ?? currentEncounter.sections.body ?? "", currentEncounter.id === args.artifacts.manifest.startEncounterId ? args.session.arrivals : undefined),
         names
       ),
-      gmNotes: gmNotesWithRules(args.artifacts.manifest, currentEncounter.sections.gmNotes),
+      gmNotes: effectiveGmNotes,
       checks: currentEncounter.sections.checks,
       locationId: currentEncounter.locationId,
       npcRefs: currentEncounter.npcRefs,
@@ -204,6 +216,14 @@ export function assembleGameplayContextPacket(args: {
         npcNames,
         relevantNpcIds: Object.keys(npcNames),
         presentNpcIds: liveCharacters.filter((c) => c.type === "npc").map((c) => c.id),
+        factions: args.artifacts.manifest.factions,
+      }),
+      worldStateContract: worldStatePatchPromptNote({
+        worldFlags: args.artifacts.manifest.worldFlags,
+        settableFlags: currentEncounter.settableFlags,
+        factions: args.artifacts.manifest.factions,
+        factionEffects: currentEncounter.factionEffects,
+        presentNpcs: liveCharacters.filter((c) => c.type === "npc").map((c) => ({ id: c.id, name: c.name })),
       }),
       names: args.artifacts.manifest.strangers ? namesNote(namesHeard(args.session.knowledge, args.session.currentTurn), liveCharacters) : "",
       cast: castLimitsNote(liveCharacters),
@@ -370,7 +390,7 @@ Respond in JSON:
   "knowledge": [...],
   "summary": string
 }`
-      : `${scene ? `\n${storyRules(scene)}\n` : ""}
+      : `${packet.session.worldStateContract ? `\n${packet.session.worldStateContract}\n` : ""}${scene ? `\n${storyRules(scene)}\n` : ""}
 Respond in JSON:
 {
   "nextEncounterId": string,

@@ -7,6 +7,7 @@
 //   NPCs respond.
 // - `combat`: strict initiative order, 6-second rounds, and full combat rules until no active foes remain.
 
+import { evaluateCondition, type WorldCondition, type WorldState } from "../story/world-state"
 import { type Sided, sideOf } from "./sides"
 import { applySlotEvent, slotOf, type TurnSlotFlags } from "./turn-slot"
 
@@ -27,15 +28,17 @@ export type ActiveHotspot = {
   height?: number
 }
 
-/** Filters an encounter's authored hotspots to those currently clickable: omits hidden clues and disallowed exits. */
+/** Filters an encounter's authored hotspots to those currently clickable: omits hidden clues, unmet world-state gates, and disallowed exits. */
 export function activeHotspots(
-  hotspots: readonly (ActiveHotspot & { hidden?: true })[] | undefined,
-  allowedTransitions?: readonly { toEncounterId: string }[]
+  hotspots: readonly (ActiveHotspot & { hidden?: true; requires?: WorldCondition })[] | undefined,
+  allowedTransitions?: readonly { toEncounterId: string }[],
+  worldState?: Partial<WorldState>
 ): ActiveHotspot[] {
   if (!hotspots?.length) return []
   const exits = allowedTransitions ? new Set(allowedTransitions.map((t) => t.toEncounterId)) : null
-  return hotspots.flatMap(({ hidden, ...spot }) => {
+  return hotspots.flatMap(({ hidden, requires, ...spot }) => {
     if (hidden) return []
+    if (requires && !evaluateCondition(worldState, requires)) return []
     if (spot.kind === "exit" && spot.to && exits && !exits.has(spot.to)) return []
     return [spot]
   })

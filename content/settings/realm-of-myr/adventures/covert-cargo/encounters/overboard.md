@@ -9,6 +9,9 @@ settingId: "realm-of-myr"
 adventureId: "covert-cargo"
 landmark: "valkarr-woods/forest-pier"
 revive: true
+onEnter:
+  setFlags:
+    oathStone.reachedKordavos: true
 ---
 
 ## Intro

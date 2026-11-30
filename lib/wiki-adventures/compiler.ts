@@ -2,6 +2,18 @@ import { sheetProblems } from "@d20/gm-core/sheet/derive"
 import { lootProblems, lootSchema } from "@d20/gm-core/sheet/loot"
 import { SIDES } from "@d20/gm-core/sheet/sides"
 import { isStatBlock } from "@d20/gm-core/sheet/stat-block"
+import {
+  encounterLeaveEffectSchema,
+  encounterVariantSchema,
+  factionDeclSchema,
+  isValidFlagValue,
+  worldConditionRefs,
+  worldConditionSchema,
+  worldFlagDeclSchema,
+  worldStateEffectsSchema,
+  type WorldCondition,
+  type WorldStateEffects,
+} from "@d20/gm-core/story/world-state"
 import { z } from "zod"
 import { npcSchema, pcTemplateSchema } from "@/types/character"
 import { hashJson } from "./hash"
@@ -34,6 +46,8 @@ const adventureFrontmatterSchema = z.object({
   strangers: z.boolean().optional(),
   heroHookPrompt: z.string().min(1).optional(),
   rescue: z.object({ encounter: z.string().min(1) }).optional(),
+  worldFlags: z.record(z.string().min(1), worldFlagDeclSchema).optional(),
+  factions: z.array(factionDeclSchema).optional(),
 })
 
 const commonFrontmatterSchema = z.object({
@@ -84,6 +98,7 @@ const commonFrontmatterSchema = z.object({
         radius: z.number().positive().max(20).optional(),
         height: z.number().positive().max(20).optional(),
         hidden: z.boolean().optional(),
+        requires: worldConditionSchema.optional(),
       })
     )
     .optional(),
@@ -97,6 +112,21 @@ const commonFrontmatterSchema = z.object({
   // Magic items the encounter gives, each by its SRD id, and when: `on: enter` or `on: leave`, with `to` naming the
   // transition where it is given on leaving by one alone. Each is read and checked below, so a wrong one is a finding.
   loot: z.array(z.unknown()).optional(),
+  // Deterministic world-state mutations, allowlists, condition-gated variants, and per-transition rules.
+  onEnter: worldStateEffectsSchema.optional(),
+  onLeave: z.array(encounterLeaveEffectSchema).optional(),
+  settableFlags: z.array(z.string().min(1)).optional(),
+  factionEffects: z.array(z.string().min(1)).optional(),
+  variants: z.array(encounterVariantSchema).optional(),
+  transitionRules: z
+    .array(
+      z.object({
+        to: z.string().min(1),
+        requires: worldConditionSchema.optional(),
+        sets: worldStateEffectsSchema.optional(),
+      })
+    )
+    .optional(),
 })
 
 export type CompileOptions = {
@@ -187,7 +217,16 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
   const transitions: RuntimeTransition[] = []
   for (const file of encounters) {
     const frontmatter = commonFrontmatterSchema.parse(file.frontmatter)
-    const extractedTransitions = extractTransitions(file, encounterIds, options.mode, findings)
+    const rulesByTarget = new Map((frontmatter.transitionRules ?? []).map((rule) => [rule.to, rule]))
+    const extractedTransitions = extractTransitions(file, encounterIds, options.mode, findings).map((tr) => {
+      const rule = rulesByTarget.get(tr.toEncounterId)
+      if (!rule) return tr
+      return {
+        ...tr,
+        ...(rule.requires ? { requires: rule.requires } : {}),
+        ...(rule.sets ? { sets: rule.sets } : {}),
+      }
+    })
     transitions.push(...extractedTransitions)
     runtimeEncounters[frontmatter.id] = {
       id: frontmatter.id,
@@ -231,9 +270,17 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.revive ? { revive: true as const } : {}),
       ...(frontmatter.level ? { level: frontmatter.level } : {}),
       ...(frontmatter.loot?.length ? { loot: frontmatter.loot.flatMap((entry) => lootSchema.safeParse(entry).data ?? []) } : {}),
+      ...(frontmatter.onEnter ? { onEnter: frontmatter.onEnter } : {}),
+      ...(frontmatter.onLeave?.length ? { onLeave: frontmatter.onLeave } : {}),
+      ...(frontmatter.settableFlags?.length ? { settableFlags: frontmatter.settableFlags } : {}),
+      ...(frontmatter.factionEffects?.length ? { factionEffects: frontmatter.factionEffects } : {}),
+      ...(frontmatter.variants?.length ? { variants: frontmatter.variants } : {}),
       validationStatus: extractedTransitions.every((entry) => entry.publishResolved) ? "valid" : options.mode === "publish" ? "blocked" : "draftOnly",
     }
   }
+
+  // Validate world-state references against adventure-level worldFlags and factions registries.
+  validateWorldStateReferences(adventure, runtimeEncounters, findings)
 
   // A milestone must raise the party above the level the adventure is played at, somewhere the party comes to.
   for (const encounter of Object.values(runtimeEncounters)) {
@@ -318,6 +365,8 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
     playerDeath: adventure?.playerDeath,
     strangers: adventure?.strangers,
     rescue: adventure?.rescue && { encounterId: adventure.rescue.encounter },
+    ...(adventure?.worldFlags ? { worldFlags: adventure.worldFlags } : {}),
+    ...(adventure?.factions?.length ? { factions: adventure.factions } : {}),
     sourcePath: adventureFile?.path ?? "",
     contentHash: hashJson(files.map((file) => ({ path: file.path, hash: file.hash }))),
     validation: {
@@ -551,6 +600,87 @@ function listItems(text: string | undefined): string[] | undefined {
 
 function resolveSiblingPath(path: string, filename: string): string {
   return `${path.split("/").slice(0, -1).join("/")}/${filename}`
+}
+
+function validateWorldStateReferences(
+  adventure: z.infer<typeof adventureFrontmatterSchema> | null,
+  encounters: Record<string, RuntimeEncounter>,
+  findings: ValidationFinding[]
+) {
+  const declaredFlags = adventure?.worldFlags ?? {}
+  const declaredFactions = new Set((adventure?.factions ?? []).map((f) => f.id))
+
+  const pushError = (encounter: RuntimeEncounter, message: string) => {
+    findings.push({
+      code: "worldState.invalid",
+      severity: "error",
+      sourcePath: encounter.sourcePath,
+      sourceId: encounter.id,
+      sourceType: "encounter",
+      message,
+      aiFixable: true,
+    })
+  }
+
+  const checkEffects = (encounter: RuntimeEncounter, effects: WorldStateEffects | undefined, label: string) => {
+    if (!effects) return
+    for (const [flagId, value] of Object.entries(effects.setFlags ?? {})) {
+      const decl = declaredFlags[flagId]
+      if (!decl) {
+        pushError(encounter, `${label} references undeclared world flag "${flagId}". Declare it in adventure.md worldFlags.`)
+      } else if (!isValidFlagValue(value, decl)) {
+        pushError(encounter, `${label} sets flag "${flagId}" to invalid value ${JSON.stringify(value)} (expected ${decl.type}${decl.values ? ` in [${decl.values.join(", ")}]` : ""}).`)
+      }
+    }
+    for (const factionId of Object.keys(effects.factions ?? {})) {
+      if (!declaredFactions.has(factionId)) {
+        pushError(encounter, `${label} references undeclared faction "${factionId}". Declare it in adventure.md factions.`)
+      }
+    }
+  }
+
+  const checkCondition = (encounter: RuntimeEncounter, condition: WorldCondition | undefined, label: string) => {
+    if (!condition) return
+    const refs = worldConditionRefs(condition)
+    for (const flagRef of refs.flags) {
+      const decl = declaredFlags[flagRef.id]
+      if (!decl) {
+        pushError(encounter, `${label} checks undeclared world flag "${flagRef.id}". Declare it in adventure.md worldFlags.`)
+      } else if (flagRef.equals !== undefined && !isValidFlagValue(flagRef.equals, decl)) {
+        pushError(encounter, `${label} compares flag "${flagRef.id}" against invalid value ${JSON.stringify(flagRef.equals)}.`)
+      }
+    }
+    for (const factionId of refs.factions) {
+      if (!declaredFactions.has(factionId)) {
+        pushError(encounter, `${label} checks undeclared faction "${factionId}". Declare it in adventure.md factions.`)
+      }
+    }
+  }
+
+  for (const encounter of Object.values(encounters)) {
+    checkEffects(encounter, encounter.onEnter, "onEnter")
+    for (const leave of encounter.onLeave ?? []) checkEffects(encounter, leave, `onLeave${leave.to ? `(${leave.to})` : ""}`)
+    for (const flagId of encounter.settableFlags ?? []) {
+      if (!declaredFlags[flagId]) {
+        pushError(encounter, `settableFlags references undeclared world flag "${flagId}". Declare it in adventure.md worldFlags.`)
+      }
+    }
+    for (const factionId of encounter.factionEffects ?? []) {
+      if (!declaredFactions.has(factionId)) {
+        pushError(encounter, `factionEffects references undeclared faction "${factionId}". Declare it in adventure.md factions.`)
+      }
+    }
+    for (const variant of encounter.variants ?? []) {
+      checkCondition(encounter, variant.when, "variant.when")
+    }
+    for (const transition of encounter.transitions) {
+      checkCondition(encounter, transition.requires, `transition(${transition.toEncounterId}).requires`)
+      checkEffects(encounter, transition.sets, `transition(${transition.toEncounterId}).sets`)
+    }
+    for (const hotspot of encounter.hotspots ?? []) {
+      checkCondition(encounter, hotspot.requires, `hotspot(${hotspot.id}).requires`)
+    }
+  }
 }
 
 function validateAssetUrl(file: ParsedMarkdownFile, image: string | undefined, options: CompileOptions, findings: ValidationFinding[]) {

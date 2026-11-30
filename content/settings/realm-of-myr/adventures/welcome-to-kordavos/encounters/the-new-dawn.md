@@ -8,6 +8,9 @@ title: "The New Dawn"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/grand-square"
+onEnter:
+  setFlags:
+    kordavos.ending: "the-new-dawn"
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726361535587"
 ---
 

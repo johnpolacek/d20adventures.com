@@ -2,6 +2,7 @@ import type { z } from "zod"
 import type { EncounterMode } from "../sheet/encounter-mode"
 import type { Loot } from "../sheet/loot"
 import type { Side } from "../sheet/sides"
+import type { EncounterLeaveEffect, EncounterVariant, FactionDecl, WorldCondition, WorldFlagDecl, WorldStateEffects } from "../story/world-state"
 import type { npcSchema, pcTemplateSchema } from "../types/character"
 
 export const wikiContentTypes = ["setting", "adventure", "encounter", "npc", "location", "premadeCharacter", "faction", "item", "asset"] as const
@@ -29,6 +30,7 @@ export const validationFindingCodes = [
   "link.target.missing",
   "loot.invalid",
   "level.invalid",
+  "worldState.invalid",
 ] as const
 
 export type ValidationFindingCode = (typeof validationFindingCodes)[number]
@@ -59,6 +61,10 @@ export type RuntimeTransition = {
   condition: string
   sourceText: string
   publishResolved: boolean
+  /** Optional engine-evaluated world-state gate. When unmet, this transition is hidden from the GM and exits. */
+  requires?: WorldCondition
+  /** Optional deterministic world-state mutations applied when this transition is taken. */
+  sets?: WorldStateEffects
 }
 
 export type ValidationFinding = {
@@ -118,6 +124,9 @@ export type RuntimeManifest = {
   strangers?: boolean
   // An encounter the core enters itself when a hero is at 0 hit points and not dead. Entering it brings them back to 1.
   rescue?: { encounterId: string }
+  // Author-declared world-state flags and factions validated by the compiler and enforced by gm-core.
+  worldFlags?: Record<string, WorldFlagDecl>
+  factions?: FactionDecl[]
   sourcePath: string
   contentHash: string
   validation: Pick<ValidationReport, "mode" | "status"> & ValidationReport["summary"]
@@ -143,6 +152,8 @@ export type RuntimeHotspot = {
   height?: number
   // Hidden clues stay unclickable and unrevealed until discovered.
   hidden?: true
+  // Optional engine-evaluated world-state gate for secret props, clues, or faction-locked exits.
+  requires?: WorldCondition
 }
 
 export type RuntimeEncounter = {
@@ -180,6 +191,13 @@ export type RuntimeEncounter = {
   level?: number
   // The magic items the encounter gives, and when: on entering it or on leaving it (../sheet/loot).
   loot?: Loot[]
+  // Deterministic world-state mutations on entering/leaving this encounter, closed allowlists for round-end GM patches,
+  // and condition-gated scene variants (../story/world-state).
+  onEnter?: WorldStateEffects
+  onLeave?: EncounterLeaveEffect[]
+  settableFlags?: string[]
+  factionEffects?: string[]
+  variants?: EncounterVariant[]
   validationStatus: "valid" | "draftOnly" | "blocked"
 }
 

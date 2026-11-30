@@ -3,6 +3,7 @@ import { join, resolve } from "node:path"
 import type { CityMap } from "@d20/gm-core/citymap"
 import { cityMapFor } from "@/lib/citymap"
 import { createSourceFile } from "./change-sets"
+import { worldConditionRefs } from "@d20/gm-core/story/world-state"
 import { compileAdventureSourceTree } from "./compiler"
 import {
   type AdventureLayoutKind,
@@ -1001,38 +1002,53 @@ export function loadStudioAdventureModel(
     }
   })
 
-  // Declared worldFlags & factions (forward-compatible with plans/world-state.md).
-  const declaredFlags: StudioWorldStateView["declaredFlags"] = []
-  if (adventureFrontmatter.worldFlags && typeof adventureFrontmatter.worldFlags === "object" && !Array.isArray(adventureFrontmatter.worldFlags)) {
-    for (const [flagId, spec] of Object.entries(adventureFrontmatter.worldFlags as Record<string, unknown>)) {
-      const rec = spec && typeof spec === "object" ? (spec as Record<string, unknown>) : {}
-      declaredFlags.push({
-        id: flagId,
-        type: typeof rec.type === "string" ? rec.type : "boolean",
-        carryToNext: rec.carryToNext === true ? true : undefined,
-        writers: [],
-        readers: [],
-      })
-    }
+  // Declared worldFlags & factions with real writers/readers collected from compiled encounters.
+  const flagWriters = new Map<string, Set<string>>()
+  const flagReaders = new Map<string, Set<string>>()
+  const addFlagRef = (map: Map<string, Set<string>>, flagId: string, encounterId: string) => {
+    const set = map.get(flagId) ?? new Set<string>()
+    set.add(encounterId)
+    map.set(flagId, set)
   }
-  const declaredFactions: StudioWorldStateView["declaredFactions"] = []
-  if (Array.isArray(adventureFrontmatter.factions)) {
-    for (const entry of adventureFrontmatter.factions) {
-      if (entry && typeof entry === "object") {
-        const rec = entry as Record<string, unknown>
-        if (typeof rec.id === "string") {
-          declaredFactions.push({ id: rec.id, name: typeof rec.name === "string" ? rec.name : rec.id })
-        }
+  for (const enc of Object.values(artifacts.encounters)) {
+    for (const flagId of Object.keys(enc.onEnter?.setFlags ?? {})) addFlagRef(flagWriters, flagId, enc.id)
+    for (const leave of enc.onLeave ?? []) {
+      for (const flagId of Object.keys(leave.setFlags ?? {})) addFlagRef(flagWriters, flagId, enc.id)
+    }
+    for (const flagId of enc.settableFlags ?? []) addFlagRef(flagWriters, flagId, enc.id)
+    for (const tr of enc.transitions) {
+      for (const flagId of Object.keys(tr.sets?.setFlags ?? {})) addFlagRef(flagWriters, flagId, enc.id)
+      if (tr.requires) {
+        for (const ref of worldConditionRefs(tr.requires).flags) addFlagRef(flagReaders, ref.id, enc.id)
+      }
+    }
+    for (const variant of enc.variants ?? []) {
+      for (const ref of worldConditionRefs(variant.when).flags) addFlagRef(flagReaders, ref.id, enc.id)
+    }
+    for (const hotspot of enc.hotspots ?? []) {
+      if (hotspot.requires) {
+        for (const ref of worldConditionRefs(hotspot.requires).flags) addFlagRef(flagReaders, ref.id, enc.id)
       }
     }
   }
+  const declaredFlags: StudioWorldStateView["declaredFlags"] = Object.entries(artifacts.manifest.worldFlags ?? {}).map(([flagId, spec]) => ({
+    id: flagId,
+    type: spec.type === "enum" && spec.values?.length ? `enum (${spec.values.join(" | ")})` : spec.type,
+    carryToNext: spec.carryToNext === true ? true : undefined,
+    writers: Array.from(flagWriters.get(flagId) ?? []),
+    readers: Array.from(flagReaders.get(flagId) ?? []),
+  }))
+  const declaredFactions: StudioWorldStateView["declaredFactions"] = (artifacts.manifest.factions ?? []).map((entry) => ({
+    id: entry.id,
+    name: entry.name,
+  }))
 
   // Map data (cityMapFor or adventure-local map.json).
   const cityMap = cityMapFor(planId) ?? null
   let mapData: StudioAdventureModel["map"] = null
   if (cityMap) {
     const encountersByLandmark: Record<string, Array<{ id: string; title: string }>> = {}
-    for (const enc of Object.values(encounters)) {
+    for (const enc of Object.values(artifacts.encounters)) {
       if (!enc.landmarkId) continue
       const [mapId, placeId] = enc.landmarkId.split("/")
       if (mapId !== cityMap.id || !placeId) continue

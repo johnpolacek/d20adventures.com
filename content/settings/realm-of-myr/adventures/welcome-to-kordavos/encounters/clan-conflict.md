@@ -10,6 +10,8 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/harvest-square"
 roundBudget: 3
 mode: "exploration"
+settableFlags: ["clanConflict.outcome"]
+factionEffects: ["house-blackthorn", "house-valtor", "city-watch"]
 hotspots:
   - id: "barokSide"
     kind: "place"

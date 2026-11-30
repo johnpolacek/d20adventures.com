@@ -1,3 +1,4 @@
+import { parse as parseYaml } from "yaml"
 import type { ParsedMarkdownFile, RuntimeLink, SourceFile } from "./types"
 
 const FRONTMATTER_RE = /^---\n([\s\S]*?)\n---\n?/
@@ -19,11 +20,23 @@ export function parseMarkdownFile(file: SourceFile): ParsedMarkdownFile {
   const body = file.content.slice(match[0].length)
   return {
     ...file,
-    frontmatter: parseSimpleYaml(frontmatterText),
+    frontmatter: parseFrontmatterYaml(frontmatterText),
     body,
     sections: extractMarkdownSections(body),
     typedLinks: extractTypedLinks(body),
   }
+}
+
+function parseFrontmatterYaml(input: string): Record<string, unknown> {
+  try {
+    const parsed = parseYaml(input)
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>
+    }
+  } catch {
+    // Fall back to the legacy line parser if an older file contains an unquoted colon scalar.
+  }
+  return parseSimpleYaml(input)
 }
 
 export function extractTypedLinks(markdown: string): RuntimeLink[] {
