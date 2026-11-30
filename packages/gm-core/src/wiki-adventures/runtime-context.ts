@@ -8,6 +8,7 @@ import { castLimitsNote } from "../story/limits"
 import { namesHeard, namesNote } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
+import { focusNote, focusWays, heldWays } from "../sheet/focus"
 import { turnScript } from "../story/turn"
 import { activeVariants, evaluateCondition, type WorldState, worldStateNote, worldStatePatchPromptNote } from "../story/world-state"
 import type { Turn, TurnCharacter } from "../types/adventure"
@@ -94,11 +95,15 @@ export type LlmGameplayContextPacket = {
     cast?: string
     // How long the scene has run against its round budget, when it has a way out.
     pace?: string
+    // The focus moment drawing the whole party in, when there is one (../sheet/focus).
+    focus?: string
     mostRecentAction?: string
     rollInfo: string
   }
   graph: {
     legalTransitions: RuntimeTransition[]
+    // Ways out that wait for the whole party to be pulled in. The GM is not offered them, and may start the gathering.
+    heldTransitions?: RuntimeTransition[]
     // Each transition target's intro, which players read straight after the GM's narrative on that transition.
     nextEncounterIntros: Record<string, string>
     // The rescue the core takes as this round ends unless the GM transitions (./player-safety `pendingRescue`), with the
@@ -129,13 +134,18 @@ export function assembleGameplayContextPacket(args: {
   // The rescue transition is the core's to take, on health. The model is never offered it.
   // Any transition whose `requires` predicate is unmet by the current world state is also omitted deterministically.
   const rescueEncounterId = args.artifacts.manifest.rescue?.encounterId
-  const legalTransitions = args.artifacts.graph.encounterTransitions.filter(
+  const openTransitions = args.artifacts.graph.encounterTransitions.filter(
     (transition) =>
       transition.fromEncounterId === currentEncounter.id &&
       transition.publishResolved &&
       transition.toEncounterId !== rescueEncounterId &&
       evaluateCondition(args.session.worldState, transition.requires)
   )
+  // A way out waits while a focus moment is still drawing the party in, and one marked `focus` waits for the whole
+  // party to be pulled in (../sheet/focus). The GM is told of each, and not offered it.
+  const held = heldWays(focusWays(openTransitions, currentEncounter), args.session.currentTurn.focus, args.session.currentTurn.characters)
+  const legalTransitions = openTransitions.filter((transition) => !held.has(transition.toEncounterId))
+  const heldTransitions = openTransitions.filter((transition) => held.has(transition.toEncounterId))
   const matchedVariants = activeVariants(args.session.worldState, currentEncounter.variants)
   const baseGmNotes = gmNotesWithRules(args.artifacts.manifest, currentEncounter.sections.gmNotes)
   const effectiveGmNotes = matchedVariants.gmNotes.length
@@ -227,12 +237,14 @@ export function assembleGameplayContextPacket(args: {
       }),
       names: args.artifacts.manifest.strangers ? namesNote(namesHeard(args.session.knowledge, args.session.currentTurn), liveCharacters) : "",
       cast: castLimitsNote(liveCharacters),
-      pace: legalTransitions.length ? scenePace(args.session.allTurns, args.session.currentTurn, args.session.currentTurnOrder, currentEncounter.roundBudget ?? DEFAULT_ROUND_BUDGET) : "",
+      focus: focusNote(args.session.currentTurn.focus, args.session.currentTurn.characters),
+      pace: openTransitions.length ? scenePace(args.session.allTurns, args.session.currentTurn, args.session.currentTurnOrder, currentEncounter.roundBudget ?? DEFAULT_ROUND_BUDGET) : "",
       mostRecentAction: storyText(lastStep(args.session.currentTurn.story), storyNames(args.session.currentTurn.characters)),
       rollInfo: buildRollInfo(args.session.currentTurn),
     },
     graph: {
       legalTransitions,
+      heldTransitions,
       nextEncounterIntros: Object.fromEntries(
         legalTransitions.map((transition) => [transition.toEncounterId, authoredText(args.artifacts.encounters[transition.toEncounterId]?.sections.intro ?? "", names).trim()])
       ),
@@ -328,6 +340,11 @@ export function buildWikiEncounterProgressionPrompt(packet: LlmGameplayContextPa
         })
         .join("\n")
     : "No explicit transitions defined for this encounter."
+  // Ways out that wait for the whole party (../sheet/focus): told, not offered.
+  const held = packet.graph.heldTransitions ?? []
+  const heldText = held.length
+    ? `\nWays Out Waiting on the Whole Party (not yours to take yet):\n${held.map((transition) => `- '${transition.toEncounterId}': ${transition.condition}`).join("\n")}\nEach is taken only once every hero is pulled in. If what has happened meets one's condition, set "focus" to its id: the party gathers, and it is offered once they are all in.\n`
+    : ""
   // The NPCs whose own turn took them out of the encounter for good (`fled`): the only ones the round end may tell gone.
   const gone = packet.characters.live.filter((character) => character.type === "npc" && character.fled).map((character) => character.name)
   // Those hidden by the Hide action, whom only the game's own rolls find (../sheet/hiding).
@@ -371,7 +388,7 @@ ${transitionText}
 
 Allowed nextEncounterId values:
 ${packet.outputContract.allowedNextEncounterIds.join(", ")}
-${packet.graph.rescue ? `\n${rescueNote(packet.graph.rescue, packet.currentEncounter.id)}\n` : ""}${packet.session.pace ? `\n${packet.session.pace}\n` : ""}
+${heldText}${packet.graph.rescue ? `\n${rescueNote(packet.graph.rescue, packet.currentEncounter.id)}\n` : ""}${packet.session.pace ? `\n${packet.session.pace}\n` : ""}${packet.session.focus ? `\n${packet.session.focus}\n` : ""}
 Your Task:
 1. Decide from what has already happened, including everything this round and roll outcomes. A player's action this round counts even when an NPC spoke after it. If events so far satisfy a listed transition condition, transition now rather than extending a situation that is already resolved. Continue the current encounter only when no listed condition is satisfied yet, or when one depends on a player choice that has not been made.
    A condition is met only when every part of it is. One that needs every hero, or each of them, waits until each has done it: a hero who left or was left out has not. A price, password or check an NPC or the GM notes set on the way on holds as well: no length of fight and no push to end the scene waives it.
@@ -405,6 +422,7 @@ ${
    The scene holds only the people and things its intro, GM notes and story have shown. When a player acts toward someone or something not there, the scene does not gain them: they are not found.
 ${quiet ? `7. In "summary", one short sentence for the playthrough record: what happened this round.` : `7. In "adventurePatch", the playthrough record, kept short since players never read it: "summaryDelta", one short sentence of what happened this round. "characterUpdates", what the round changed of each hero's items and effects, or []. "openThreads", each lead, promise, debt or question this round opened that a later scene or adventure could take up, each {id, title, text} with one sentence of text, and "resolvedThreadIds" for one this round settled. The open threads are what the next adventure is told of this one. What was learned goes in "knowledge", not here.`}
 8. In "knowledge", record what characters learned this round that matters later: a secret, a plan, a name, a place, a deadline, who is behind something. A word said aloud to the whole line counts as much as a secret. One sentence each, with "knownBy": the id of every character who saw, heard or was told it. Said or done in the open, it is known to everyone present who could see or hear it. Leave out what anyone can see in the scene now. Private beats are recorded already for those in them. When someone tells a fact listed under WHO KNOWS WHAT to others, give its id with everyone who knows it now.${packet.session.names ? ` A hero's name heard aloud is recorded already. One learned another way, such as read in a book, has the id "name-<the hero's id>".` : ""} At most 4, or [] when nothing new was learned.
+9. Leave out "focus" unless this round brings a major plot point that should pull the whole party in, such as a revelation, a confrontation or the way to the scene's end. Then set it to the id of the present NPC, scene feature or way out it centers on.
 ${
     quiet
       ? `
@@ -412,7 +430,8 @@ Respond in JSON:
 {
   "nextEncounterId": string,
   "knowledge": [...],
-  "summary": string
+  "summary": string,
+  "focus"?: string
 }`
       : `${packet.session.worldStateContract ? `\n${packet.session.worldStateContract}\n` : ""}${scene ? `\n${storyRules(scene)}\n` : ""}
 Respond in JSON:
@@ -420,7 +439,8 @@ Respond in JSON:
   "nextEncounterId": string,
   "beats": [...],
   "knowledge": [...],
-  "adventurePatch": object
+  "adventurePatch": object,
+  "focus"?: string
 }`
   }`
 }

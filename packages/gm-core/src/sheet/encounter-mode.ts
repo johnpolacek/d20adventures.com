@@ -28,15 +28,18 @@ export type ActiveHotspot = {
   height?: number
 }
 
-/** Filters an encounter's authored hotspots to those currently clickable: omits hidden clues, unmet world-state gates, and disallowed exits. */
+/**
+ * Filters an encounter's authored hotspots to those currently clickable: omits hidden clues, unmet world-state gates, and
+ * disallowed exits. Whether one is a focus moment stays with the encounter (../sheet/focus).
+ */
 export function activeHotspots(
-  hotspots: readonly (ActiveHotspot & { hidden?: true; requires?: WorldCondition })[] | undefined,
+  hotspots: readonly (ActiveHotspot & { hidden?: true; requires?: WorldCondition; focus?: true })[] | undefined,
   allowedTransitions?: readonly { toEncounterId: string }[],
   worldState?: Partial<WorldState>
 ): ActiveHotspot[] {
   if (!hotspots?.length) return []
   const exits = allowedTransitions ? new Set(allowedTransitions.map((t) => t.toEncounterId)) : null
-  return hotspots.flatMap(({ hidden, requires, ...spot }) => {
+  return hotspots.flatMap(({ hidden, requires, focus: _focus, ...spot }) => {
     if (hidden) return []
     if (requires && !evaluateCondition(worldState, requires)) return []
     if (spot.kind === "exit" && spot.to && exits && !exits.has(spot.to)) return []
