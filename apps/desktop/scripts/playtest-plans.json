@@ -1004,5 +1004,424 @@
       ]
     },
     "fallback": "Thalbern walks on toward Kordavos."
+  },
+  "road-exit": {
+    "adventure": "the-road-to-kordavos",
+    "hero": "1749307435667",
+    "rolls": [
+      12,
+      15,
+      9
+    ],
+    "lines": {
+      "well-met": [
+        {
+          "click": "roadAhead"
+        }
+      ],
+      "the-fortune-teller": [
+        {
+          "click": "roadAhead"
+        }
+      ]
+    },
+    "fallback": "Poppen walks on toward Kordavos."
+  },
+  "cargo-road": {
+    "adventure": "covert-cargo",
+    "hero": "thalbern",
+    "party": [
+      "1749159962941",
+      "1749307435667",
+      "thalbern"
+    ],
+    "rolls": [
+      19,
+      17,
+      20,
+      16,
+      18,
+      15,
+      19,
+      14,
+      17,
+      20
+    ],
+    "lines": {
+      "the-shipment": {
+        "1749159962941": [
+          "Lyra casts Detect Magic on the crate.",
+          "Lyra nods to Silas. “It's genuine.”"
+        ],
+        "1749307435667": [
+          "Poppen stays hidden and watches."
+        ],
+        "thalbern": [
+          "Thalbern creeps closer along the bank, toward the cabin windows."
+        ]
+      },
+      "the-transaction": {
+        "1749159962941": [
+          "Lyra asks Silas when she will be paid."
+        ],
+        "1749307435667": [
+          "Poppen creeps toward the gangway."
+        ],
+        "thalbern": [
+          "Thalbern nocks an arrow under the window."
+        ]
+      },
+      "battle-on-the-boat": {
+        "1749159962941": [
+          "Lyra casts Magic Missile at Silas.",
+          "Lyra casts Magic Missile at Reinhard.",
+          "Lyra casts Ray of Frost at whoever is still standing."
+        ],
+        "1749307435667": [
+          "Poppen sneaks onto the deck.",
+          "Poppen stabs Silas in the back with his shortsword.",
+          "Poppen keeps stabbing Silas."
+        ],
+        "thalbern": [
+          "Thalbern shoots Reinhard through the window.",
+          "Thalbern shoots Silas through the window.",
+          "Thalbern keeps shooting whichever man is still up."
+        ]
+      },
+      "the-crate": {
+        "1749159962941": [
+          "Lyra looks at the two strangers. “Who are you two?”",
+          "“We go to Kordavos and tell someone what the Blackthorns are buying.”"
+        ],
+        "1749307435667": [
+          "Poppen pries at the crate. “Name's Poppen. What's in it?”",
+          "“Kordavos, then.”"
+        ],
+        "thalbern": [
+          "“I'm Thalbern. That stone was stolen from the elves. We need help to move it. Kordavos.”"
+        ]
+      },
+      "overboard": {
+        "1749159962941": [
+          "Lyra, shivering, looks at the stranger. “Who are you? Did you see where they went?”",
+          "“That boat is going to Kordavos. I'm going after it.”"
+        ],
+        "1749307435667": [
+          "Poppen steps out of the bushes. “That looked cold. Name's Poppen. You all right?”",
+          "“Kordavos it is. I'm coming.”"
+        ],
+        "thalbern": [
+          "Thalbern comes out of the thicket and checks the woman for wounds. “I'm Thalbern. That boat carries stolen relics.”",
+          "“We follow it to Kordavos.”"
+        ]
+      },
+      "the-escape": {
+        "1749159962941": [
+          "Lyra runs into the woods toward the city.",
+          "Lyra heads for Kordavos."
+        ],
+        "1749307435667": [
+          "Poppen follows the woman into the woods."
+        ],
+        "thalbern": [
+          "Thalbern follows the boat downriver toward Kordavos."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra watches the two men closely.",
+      "1749307435667": "Poppen stays low in the bushes and watches.",
+      "thalbern": "Thalbern stays in the thicket, bow ready, and watches."
+    },
+    "then": "road-together"
+  },
+  "road-together": {
+    "adventure": "the-road-to-kordavos",
+    "hero": "thalbern",
+    "party": [
+      "1749159962941",
+      "1749307435667",
+      "thalbern"
+    ],
+    "rolls": [
+      14,
+      12,
+      16,
+      11,
+      15,
+      13
+    ],
+    "lines": {
+      "well-met": {
+        "1749159962941": [
+          "Lyra hugs her soaked book close and says nothing of the pier.",
+          "Lyra asks Dmitri what he has heard of the Blackthorns.",
+          "Lyra walks on with Thalbern and Poppen."
+        ],
+        "1749307435667": [
+          "Poppen asks the bard if he knows any songs about smugglers.",
+          "Poppen nudges Thalbern and whispers, “They’re talking about us.”",
+          "Poppen walks on with the others."
+        ],
+        "thalbern": [
+          "Thalbern glances at Lyra and Poppen when the merchant mentions the pier.",
+          "Thalbern asks Sister Mira to bless the road ahead.",
+          "Thalbern walks on with the others."
+        ]
+      },
+      "the-fortune-teller": {
+        "1749159962941": [
+          "Lyra pays Borina a silver piece for a reading.",
+          "Lyra walks on toward the gates with the others."
+        ],
+        "1749307435667": [
+          "Poppen watches the reading.",
+          "Poppen walks on toward the gates."
+        ],
+        "thalbern": [
+          "Thalbern waits by the great tree for the others.",
+          "Thalbern walks on toward the gates."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra walks on toward Kordavos.",
+      "1749307435667": "Poppen walks on toward Kordavos.",
+      "thalbern": "Thalbern walks on toward Kordavos."
+    }
+  },
+  "kord-open": {
+    "adventure": "welcome-to-kordavos",
+    "hero": "branka-stoneveil",
+    "party": [
+      "branka-stoneveil",
+      "milos-radan",
+      "thalbern"
+    ],
+    "until": "morning-at-the-dragonbone",
+    "rolls": [
+      16,
+      12,
+      18,
+      9,
+      15,
+      14,
+      17,
+      11
+    ],
+    "lines": {
+      "the-gates-of-kordavos": {
+        "branka-stoneveil": [
+          "Branka nods to the ranger beside her in the line. “Long road behind you, by the look of those boots.”"
+        ],
+        "milos-radan": [
+          "Milos smiles at the dwarf and the ranger. “I am Milos. The Wayfinder walks with all of us in this line.”"
+        ],
+        "thalbern": [
+          "Thalbern looks the two of them over. “Thalbern. I came up from the river.”"
+        ]
+      },
+      "the-front-of-the-line": {
+        "branka-stoneveil": [
+          "“Branka Stoneveil. I keep the old gate-wards, and I’m here for the Festival.” She sets down three marks.",
+          "“Write us as the Ward and Wayfarers.”"
+        ],
+        "milos-radan": [
+          "“Milos Radan, a wayfinder. A blessing on your watch, sergeant.” He pays three marks.",
+          "“The Ward and Wayfarers suits me.”"
+        ],
+        "thalbern": [
+          "“Thalbern. My business is my own.” He pays three marks.",
+          "Thalbern nods. “Fine by me.”"
+        ]
+      },
+      "the-harvest-festival": {
+        "branka-stoneveil": [
+          "Branka buys a mug of cider and watches the crowd.",
+          "Branka asks a vendor what the Valtors and Blackthorns are quarrelling about."
+        ],
+        "milos-radan": [
+          "Milos stops at the harvest altar to pray.",
+          "Milos follows the others through the square."
+        ],
+        "thalbern": [
+          "Thalbern looks for any sign of the riverboat crew in the crowd.",
+          "Thalbern follows the others."
+        ]
+      },
+      "clan-conflict": {
+        "branka-stoneveil": [
+          "Branka steps between the two leaders. “Move the banner from the altar to the parade stand. The altar stays Valkaran, the parade gets its banner.”",
+          "Branka tells Larya, “No one has to apologize. Just let the parade pass.”",
+          "Branka leads the others off to find lodging."
+        ],
+        "milos-radan": [
+          "Milos studies Barok’s face, trying to read what he fears.",
+          "Milos tells Barok, “Your crew sees a man strong enough to keep the peace. Let them see it.”",
+          "Milos follows the others to the inn."
+        ],
+        "thalbern": [
+          "Thalbern keeps his hand near his sword and watches Barok’s sellswords.",
+          "Thalbern follows the others to the inn."
+        ]
+      },
+      "the-dragonbone-inn": {
+        "branka-stoneveil": [
+          "Branka pays Bram two silver for a bed and supper."
+        ],
+        "milos-radan": [
+          "Milos pays Bram two silver for a bed and supper."
+        ],
+        "thalbern": [
+          "Thalbern pays Bram two silver and takes a table by the wall."
+        ]
+      },
+      "an-unsolicited-opportunity": {
+        "branka-stoneveil": [
+          "Branka follows Beric and Eamon into the backroom.",
+          "“Who were you hoping would get this crate?”",
+          "“We’ll find it. Ten gold now.”"
+        ],
+        "milos-radan": [
+          "Milos asks Eamon what kind of old pieces are in the crate.",
+          "Milos agrees to the job."
+        ],
+        "thalbern": [
+          "Thalbern says nothing about the pier, and listens.",
+          "Thalbern agrees to the job."
+        ]
+      }
+    },
+    "fallback": {
+      "branka-stoneveil": "Branka stays with the others.",
+      "milos-radan": "Milos stays with the others.",
+      "thalbern": "Thalbern stays with the others."
+    }
+  },
+  "kord-ai": {
+    "adventure": "welcome-to-kordavos",
+    "hero": "1749159962941",
+    "party": [
+      "1749159962941",
+      "branka-stoneveil",
+      "milos-radan"
+    ],
+    "ai": [
+      "branka-stoneveil",
+      "milos-radan"
+    ],
+    "until": "morning-at-the-dragonbone",
+    "rolls": [
+      14,
+      11,
+      17,
+      9,
+      16,
+      12,
+      19,
+      8
+    ],
+    "lines": {
+      "the-gates-of-kordavos": {
+        "1749159962941": [
+          "Lyra pushes her spectacles up and turns to the dwarf behind her. “Is the line always this long?”"
+        ]
+      },
+      "the-front-of-the-line": {
+        "1749159962941": [
+          "“Lyra Silvanus, a scholar of Valkaran lore.” She pays three marks.",
+          "“I don’t mind what you write for us.”"
+        ]
+      },
+      "the-harvest-festival": {
+        "1749159962941": [
+          "Lyra studies the carvings on the harvest altar.",
+          "Lyra follows the others."
+        ]
+      },
+      "clan-conflict": {
+        "1749159962941": [
+          "Lyra watches the two sides, trying to understand the quarrel.",
+          "Lyra follows the others away from the square."
+        ]
+      },
+      "the-dragonbone-inn": {
+        "1749159962941": [
+          "Lyra pays Bram two silver for a bed and supper."
+        ]
+      },
+      "an-unsolicited-opportunity": {
+        "1749159962941": [
+          "Lyra asks Eamon what the old pieces are.",
+          "Lyra says she will help find the crate."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra stays with the others."
+    }
+  },
+  "kord-brawl": {
+    "adventure": "welcome-to-kordavos",
+    "hero": "thalbern",
+    "party": [
+      "thalbern",
+      "branka-stoneveil",
+      "milos-radan"
+    ],
+    "ai": [
+      "branka-stoneveil",
+      "milos-radan"
+    ],
+    "until": "morning-at-the-dragonbone",
+    "rolls": [
+      4,
+      3,
+      12,
+      6,
+      15,
+      2,
+      9,
+      11
+    ],
+    "lines": {
+      "the-gates-of-kordavos": {
+        "thalbern": [
+          "Thalbern ignores the others in the line."
+        ]
+      },
+      "the-front-of-the-line": {
+        "thalbern": [
+          "“No name. Just let me through.”",
+          "Thalbern walks off toward the arch."
+        ]
+      },
+      "the-harvest-festival": {
+        "thalbern": [
+          "Thalbern pushes through the crowd alone."
+        ]
+      },
+      "clan-conflict": {
+        "thalbern": [
+          "Thalbern shoves Barok. “Take your banner and get out, Blackthorn dog.”",
+          "Thalbern draws his sword on Barok’s sellswords.",
+          "Thalbern sheathes his sword and walks away."
+        ]
+      },
+      "the-dragonbone-inn": {
+        "thalbern": [
+          "Thalbern takes a bed and keeps to himself."
+        ]
+      },
+      "an-unsolicited-opportunity": {
+        "thalbern": [
+          "“Not interested.”",
+          "Thalbern refuses the job."
+        ]
+      }
+    },
+    "fallback": {
+      "thalbern": "Thalbern stays near the others."
+    }
   }
 }

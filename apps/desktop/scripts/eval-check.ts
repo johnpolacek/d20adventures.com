@@ -121,6 +121,8 @@ export async function validateEvalSuites(suite: "practice" | "holdout" | "all" =
         for (const member of plan.party ?? []) {
           if (!existsSync(charPath(member))) errors.push(`playtest-plan ${id}: missing party hero "${member}"`)
         }
+        const then = (plan as PlaytestPlan & { then?: string }).then
+        if (then && !plans[then]) errors.push(`playtest-plan ${id}: goes on to unknown plan "${then}"`)
         for (const encId of Object.keys(plan.lines)) {
           const encounter = pack.artifacts.encounters[encId] as { hotspots?: { id: string }[] } | undefined
           if (!encounter) {

@@ -41,6 +41,21 @@ type Plan = {
   fallback: string | Record<string, string>
   // Steps before the run gives up.
   max?: number
+  // Another plan, played next as the story going on: its adventure starts from this one's ending, as a player who
+  // chooses to go on does, with the same party. Its own lines, rolls and fallback are used there.
+  then?: string
+  // An encounter the run stops at once it begins, to play part of a long adventure: Welcome to Kordavos's first day.
+  until?: string
+}
+
+// A plan and the plans it goes on to, in order.
+const chainOf = (plan: Plan): Plan[] => {
+  const out = [plan]
+  for (let next = plan.then; next && out.length < 6; next = plans[next]?.then) {
+    if (!plans[next]) throw new Error(`plan goes on to "${next}", which is not a plan`)
+    out.push(plans[next])
+  }
+  return out
 }
 
 // A line is what the hero says, or a click on the stage: `click` names a live hotspot by id or an NPC by name, and
@@ -152,20 +167,37 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     }
   }
   let ended = "step limit"
+  // The turns of adventures the run went on from.
+  const earlier: TurnRecord[] = []
   try {
     const party = plan.party ?? [plan.hero]
     const ai = new Set(plan.ai ?? [])
     const scripted = (id?: string) => !!id && party.includes(id) && !ai.has(id)
+    const chain = chainOf(plan)
+    let stage = plan
+    let at = 0
     await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), adventure: plan.adventure, party: party.map((id) => ({ id, ai: ai.has(id) })) })
     // Each hero takes a step of their own each round, so a party has more steps to the end.
-    for (let n = 0; n < (plan.max ?? 45 * party.length); n++) {
+    for (let n = 0; n < chain.reduce((sum, p) => sum + (p.max ?? 45 * party.length), 0); n++) {
       print()
       const state = store.state!
       if (state.adventure.status === "completed") {
-        ended = "completed"
-        break
+        if (at + 1 >= chain.length) {
+          ended = "completed"
+          break
+        }
+        // The story goes on: the next adventure starts from this ending.
+        stage = chain[++at]
+        earlier.push(...store.state!.turns)
+        log(`\n##### going on to ${stage.adventure}`)
+        await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), adventure: stage.adventure, party: party.map((id) => ({ id, ai: ai.has(id) })), replace: true, continues: true })
+        continue
       }
       const turn = store.current()
+      if (stage.until && turn.encounterId === stage.until) {
+        ended = `reached ${stage.until}`
+        break
+      }
       const me = turn.characters.find((c) => c.id === plan.hero) as (TurnRecord["characters"][number] & { healthPercent?: number; levelDue?: number }) | undefined
       if (hero.at(-1)?.turn !== turn.order) hero.push({ turn: turn.order ?? 0, encounter: turn.encounterId, health: me?.healthPercent, levelDue: me?.levelDue })
       if (plan.party) log(`   (${party.map((id) => `${id} ${(turn.characters.find((c) => c.id === id) as { healthPercent?: number } | undefined)?.healthPercent ?? "?"}%`).join(", ")})`)
@@ -182,12 +214,12 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
       if (actor && scripted(actor.id) && actor.rollRequired && actor.rollResult === undefined) {
         const rr = actor.rollRequired
         log(`   roll asked of ${actor.id}: ${rr.rollType} DC ${rr.difficulty} ${rr.modifier >= 0 ? "+" : ""}${rr.modifier}${rr.mode && rr.mode !== "normal" ? ` ${rr.mode}${rr.reasons?.length ? ` (${rr.reasons.join(", ")})` : ""}` : ""}`)
-        const next = () => plan.rolls[rolled++ % plan.rolls.length]
+        const next = () => stage.rolls[rolled++ % stage.rolls.length]
         const two = rr.mode === "advantage" || rr.mode === "disadvantage"
         command = { kind: "roll", turnId: turn._id, characterId: actor.id, result: next(), ...(two ? { second: next() } : {}) }
       } else if (actor && scripted(actor.id) && !actor.hasReplied) {
-        const own = plan.lines[turn.encounterId]
-        const fallback = typeof plan.fallback === "string" ? plan.fallback : (plan.fallback[actor.id] ?? "")
+        const own = stage.lines[turn.encounterId]
+        const fallback = typeof stage.fallback === "string" ? stage.fallback : (stage.fallback[actor.id] ?? "")
         const lines = (Array.isArray(own) ? (actor.id === plan.hero ? own : undefined) : own?.[actor.id]) ?? [fallback]
         const k = `${turn.encounterId}:${actor.id}`
         const i = said[k] ?? 0
@@ -219,7 +251,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     store.close()
   }
 
-  const turns = store.state?.turns ?? []
+  const turns = [...earlier, ...(store.state?.turns ?? [])]
   const path: Summary["path"] = []
   for (const t of turns) {
     if (path.at(-1)?.encounter === t.encounterId) path.at(-1)!.rounds++
@@ -259,7 +291,8 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
 // read from the environment on every call.
 async function single(name: string, out: string) {
   const plan = plans[name]
-  const summary = await run(name, plan, { [plan.adventure]: loadPack(plan.adventure) } as Packs, join(out, name)).catch(
+  const packs = Object.fromEntries(chainOf(plan).map((p) => [p.adventure, loadPack(p.adventure)])) as Packs
+  const summary = await run(name, plan, packs, join(out, name)).catch(
     (error) => ({ plan: name, ended: `crashed: ${error instanceof Error ? error.message : error}` }) as Summary
   )
   mkdirSync(join(out, name), { recursive: true })
