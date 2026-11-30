@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
-import { Cinzel_Decorative, Literata, Rethink_Sans, Syne_Mono } from "next/font/google"
+import { Literata, Rethink_Sans, Syne_Mono } from "next/font/google"
+import localFont from "next/font/local"
 import { Toaster } from "@d20/ui/toast"
 import SiteFooter from "@/components/layout/footer"
 import Header from "@/components/layout/header"
@@ -24,8 +25,9 @@ const literata = Literata({
   axes: ["opsz"],
 })
 
-const cinzel = Cinzel_Decorative({
-  subsets: ["latin"],
+// The display face is Cinzel Decorative, re-kerned by scripts/display-font.py. The desktop app loads the same file.
+const cinzel = localFont({
+  src: "../packages/ui/fonts/d20-display.woff2",
   variable: "--font-cinzel",
   display: "swap",
   weight: "400",

@@ -72,6 +72,7 @@
     "stage:plans:check": "tsx scripts/stage-plans.ts --check",
     "map:check": "tsx scripts/city-map-check.ts",
     "stage:sync": "node --env-file=.env.local --import tsx scripts/stage-assets-sync.ts",
+    "font:display": "uv run scripts/display-font.py",
     "images:sync": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/images-sync.ts",
     "stage:verify": "tsx scripts/stage-verify.ts",
     "stage:director": "tsx scripts/stage-director-check.ts",

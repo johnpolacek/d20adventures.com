@@ -203,9 +203,6 @@ importers:
       '@fontsource-variable/literata':
         specifier: ^5.3.0
         version: 5.3.0
-      '@fontsource/cinzel-decorative':
-        specifier: ^5.3.0
-        version: 5.3.0
       '@fontsource/rethink-sans':
         specifier: ^5.3.0
         version: 5.3.0
@@ -843,9 +840,6 @@ packages:
 
   '@fontsource-variable/literata@5.3.0':
     resolution: {integrity: sha512-1Jw7xvOcoGyB83lxB2nG4bfNbqtX2/TTbdh9sHAOmU064SvmSdulDtA5RBu5JYWf64fdaKX7xU+z3GO1T2bCHA==}
-
-  '@fontsource/cinzel-decorative@5.3.0':
-    resolution: {integrity: sha512-9T6Fsv6l+5CUjvKWcTlMtkAYR/C8p2ll0bgT5krOU+DTLJRmaZYpXzcRoxPvENA6+uApa+Yyn0Ft/hdq083iVA==}
 
   '@fontsource/rethink-sans@5.3.0':
     resolution: {integrity: sha512-l1mWg2mBT1NsAVqIOx8aKPWWy98GO8T4s4OdGKT+vBdXTbe8L62Seykiajc9PLQlzo+LrGs4fLR5e5krLAhcqA==}
@@ -2996,8 +2990,6 @@ snapshots:
     optional: true
 
   '@fontsource-variable/literata@5.3.0': {}
-
-  '@fontsource/cinzel-decorative@5.3.0': {}
 
   '@fontsource/rethink-sans@5.3.0': {}
 

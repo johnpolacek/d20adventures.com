@@ -4,8 +4,16 @@
 @import "../../../components/theme.css";
 @source "../../../packages/ui/src";
 @source "./";
+/* The display face is Cinzel Decorative, re-kerned by scripts/display-font.py. The site loads the same file. */
+@font-face {
+  font-family: "D20 Display";
+  src: url("../../../packages/ui/fonts/d20-display.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 @theme {
-  --font-display: "Cinzel Decorative", Georgia, serif;
+  --font-display: "D20 Display", Georgia, serif;
   --font-sans: "Rethink Sans", system-ui, sans-serif;
   --font-mono: "Syne Mono", ui-monospace, monospace;
   --font-serif: "Literata Variable", Georgia, serif;
