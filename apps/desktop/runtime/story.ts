@@ -1,3 +1,4 @@
+import { clonePartyPack, isPartyPackEmpty, type PartyPack } from "@d20/gm-core/sheet/party-pack"
 import { isName } from "@d20/gm-core/story/knowledge"
 import { carryWorldState, isWorldStateEmpty, mergeWorldState, type WorldFlagDecl, type WorldState } from "@d20/gm-core/story/world-state"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
@@ -20,6 +21,8 @@ export type Chapter = {
   known?: { text: string; knownBy: string[] }[]
   // Engine-owned world state carried forward (dead NPCs, carryToNext flags, faction standing, NPC attitudes).
   worldState?: WorldState
+  // Shared party pack carried forward from the end of this chapter.
+  partyPack?: PartyPack
 }
 const SUMMARY = 1200
 const THREADS = 4
@@ -58,6 +61,7 @@ export function chapterOf(save: Save, worldFlags?: Record<string, WorldFlagDecl>
     .filter((f) => f.knownBy.length)
     .slice(-KNOWN)
   const carried = carryWorldState(save.adventure.worldState, worldFlags)
+  const carriedPack = !isPartyPackEmpty(save.adventure.partyPack) ? clonePartyPack(save.adventure.partyPack) : undefined
   return {
     adventureId: save.adventure.planId,
     title: save.adventure.title,
@@ -67,7 +71,18 @@ export function chapterOf(save: Save, worldFlags?: Record<string, WorldFlagDecl>
     open: open.slice(-THREADS).map((t) => clip([t.title, t.text].filter(Boolean).join(": "), THREAD)),
     ...(known.length ? { known } : {}),
     ...(!isWorldStateEmpty(carried) ? { worldState: carried } : {}),
+    ...(carriedPack ? { partyPack: carriedPack } : {}),
   }
+}
+
+/** Take the latest non-empty Party Pack from prior chapters to seed the next adventure in a campaign. */
+export function seedPartyPackFromChapters(story: Chapter[] | undefined): PartyPack | undefined {
+  if (!story?.length) return undefined
+  for (let i = story.length - 1; i >= 0; i--) {
+    const pack = story[i].partyPack
+    if (pack && !isPartyPackEmpty(pack)) return clonePartyPack(pack)
+  }
+  return undefined
 }
 
 /** Merge carried world state from prior chapters oldest-to-newest to seed the next adventure in a campaign. */
@@ -130,9 +145,10 @@ export function storyInto(
   return [...(before.story ?? []), chapterOf(before, worldFlags)]
 }
 
-// A hero who goes on keeps what they held: it joins the new sheet's own gear. Wounds and conditions stay behind,
+// A hero who goes on keeps what they held: narrative equipment, purse (`copper`), and carried backpack (`pack`) carry
+// into the next adventure alongside the shared Party Pack. Wounds, conditions, and dried poison coatings stay behind,
 // since time passes between adventures.
-export function carryGear(characters: TurnCharacter[], before: Save) {
+export function carryGear(characters: TurnCharacter[], before: Save): PartyPack | undefined {
   const turns = [...before.turns].sort((a, b) => a.order - b.order)
   const last = turns.find((t) => t._id === before.adventure.currentTurnId) ?? turns.at(-1)
   const name = (item: { name: string }) => item.name.trim().toLowerCase()
@@ -141,5 +157,14 @@ export function carryGear(characters: TurnCharacter[], before: Save) {
     if (!was) continue
     const held = structuredClone(was.equipment ?? [])
     c.equipment = [...held, ...(c.equipment ?? []).filter((item) => !held.some((h) => name(h) === name(item)))]
+    if (c.sheet && was.sheet) {
+      const nextSheet = { ...c.sheet }
+      if (was.sheet.copper !== undefined) nextSheet.copper = was.sheet.copper
+      if (was.sheet.pack?.length) nextSheet.pack = structuredClone(was.sheet.pack)
+      // Weapon coatings dry out between adventures.
+      delete nextSheet.coated
+      c.sheet = nextSheet
+    }
   }
+  return !isPartyPackEmpty(before.adventure.partyPack) ? clonePartyPack(before.adventure.partyPack) : undefined
 }

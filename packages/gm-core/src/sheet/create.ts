@@ -15,6 +15,7 @@ import { alwaysPrepared, deriveSheet, expertiseSlots, featuresOf, needsFeatureCh
 import { allSpecies, grantedSkills, picksSkills, type SpeciesEntry, speciesById } from "./house-species"
 import { type ChoiceOffer, choiceOffers, type FeatOffer, featOffer, listSpells, masteriesAllowed, type Named, named, type PicksOffer, picksOffer, skillNamed, spellNamed } from "./level-up"
 import { useOf } from "./ammunition"
+import { costToCopper } from "./coins"
 import { autoPicks, spellOrder } from "./milestone"
 import { type AbilityScores, type Advancement, abilityScoresSchema, featurePickSchema, type Sheet } from "./sheet"
 import { spellsOf } from "./spells"
@@ -90,6 +91,8 @@ export type EquipmentOffer = {
   items: GearItem[]
   /** A line that has the player choose one item of a group or kind (a Holy Symbol, a Musical Instrument), by the group's id. */
   picks?: { id: string; name: string; from: Named[] }[]
+  /** Starting coin in canonical integer copper from this option's SRD `money` field. */
+  copper?: number
 }
 
 /** What a class, species and background ask of a level 1 hero, and from what. A key is present only when the trio asks for it. */
@@ -249,7 +252,8 @@ function pickFrom(ids: readonly string[]): Named[] {
 }
 
 function equipmentOffer(option: EquipmentOption): EquipmentOffer {
-  const offer: EquipmentOffer = { option: option.option, weapons: [], gear: [], items: [] }
+  const moneyCp = costToCopper(option.money)
+  const offer: EquipmentOffer = { option: option.option, weapons: [], gear: [], items: [], ...(moneyCp > 0 ? { copper: moneyCp } : {}) }
   for (const line of option.items ?? []) {
     if (line.chooseFrom) {
       const id = line.chooseFrom[0]
@@ -564,6 +568,7 @@ export function createSheet(pick: CreationPick, choices: CreationChoices): { she
   const backgroundGear = take(options.equipment.background, choices.equipment.background, choices.equipment.backgroundPicks, `the ${background.name}'s`)
   const weapons = [...new Set([...(classGear?.weapons ?? []), ...(backgroundGear?.weapons ?? [])].map((weapon) => weapon.id))]
   const armor = classGear?.armor ?? backgroundGear?.armor
+  const copper = (classGear?.copper ?? 0) + (backgroundGear?.copper ?? 0)
 
   // How many of each ammunition and thrown weapon the kit gives, counted here from the SRD's quantities: a Ranger's
   // 20 Arrows, a Barbarian's 4 Handaxes. The count was once read back out of the gear's words (./ammunition).
@@ -598,6 +603,7 @@ export function createSheet(pick: CreationPick, choices: CreationChoices): { she
     ...(choices.weaponMasteries?.length ? { weaponMasteries: [...choices.weaponMasteries] } : {}),
     ...(advancements.length ? { advancements } : {}),
     ...(Object.keys(carried).length ? { stock: { carried } } : {}),
+    ...(copper > 0 ? { copper } : {}),
   }
   const all = [...new Set([...problems, ...sheetProblems(built)])]
   return all.length ? { problems: all } : { sheet: built, gear: mergedGear(gear) }

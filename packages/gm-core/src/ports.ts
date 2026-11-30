@@ -1,6 +1,7 @@
 import type { Focus } from "./sheet/focus"
 import type { z } from "zod"
 import type { ActiveHotspot, EncounterMode, SpotlightMode } from "./sheet/encounter-mode"
+import type { MerchantRuntimeState, PartyPack } from "./sheet/party-pack"
 import type { EncounterFloor } from "./sheet/placement"
 import type { PendingReaction } from "./sheet/reactions"
 import type { Sheet } from "./sheet/sheet"
@@ -63,6 +64,10 @@ export type AdventureRecord = {
   knowledge?: KnownFact[]
   // Engine-owned deterministic world state (dead NPCs, declared flags, factions, NPC attitudes): see story/world-state.ts.
   worldState?: WorldState
+  // Shared party purse, spare gear, and overflow magic items kept per adventure: see sheet/party-pack.ts.
+  partyPack?: PartyPack
+  // Per-adventure merchant stock, buyback, and haggle state keyed by merchant id: see sheet/party-pack.ts.
+  merchants?: Record<string, MerchantRuntimeState>
   // The paragraphs that show created heroes in the start encounter's intro, by hero id: see story/authored.ts.
   arrivals?: Record<string, string>
 }
@@ -93,6 +98,8 @@ export type WikiTurnCommit = Omit<NewTurn, "encounterId"> & {
   knowledge?: KnownFact[]
   // Updated deterministic world state to merge into the adventure's.
   worldState?: WorldState
+  // Updated shared Party Pack (overflow loot & party coin) to store on the adventure.
+  partyPack?: PartyPack
 }
 
 /** Atomic commit and duplicate/stale-write protection belong to the store. */
@@ -111,7 +118,15 @@ export interface Store {
   mergeTurn(args: { turnId: string } & TurnMerge<StoryBeat, TurnCharacter, PendingReaction>): Promise<TurnRecord>
   patchAdventure(args: {
     adventureId: string
-    patch: { currentTurnId?: string; currentEncounterId?: string; endedAt?: number; updatedAt?: number; status?: "waitingForPlayers" | "active" | "completed" }
+    patch: {
+      currentTurnId?: string
+      currentEncounterId?: string
+      endedAt?: number
+      updatedAt?: number
+      status?: "waitingForPlayers" | "active" | "completed"
+      partyPack?: PartyPack
+      merchants?: Record<string, MerchantRuntimeState>
+    }
   }): Promise<unknown>
   // A hero's rules sheet as a level left it, kept as the hero's own so the next adventure starts from it.
   keepHero(args: { adventureId: string; characterId: string; sheet: Sheet }): Promise<unknown>

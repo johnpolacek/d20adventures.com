@@ -19,6 +19,7 @@ import { activeHotspots, modeOf, nextModeContinuing } from "../sheet/encounter-m
 import { focusOn } from "../sheet/focus"
 import { noticeBeats, noticedOnArrival } from "../sheet/hiding"
 import { giveLoot, type LootGiven, lootDue } from "../sheet/loot"
+import { isPartyPackEmpty } from "../sheet/party-pack"
 import { raisedTo } from "../sheet/milestone"
 import { placeCharacters, standingWords } from "../sheet/placement"
 import { partyRest, restName } from "../sheet/rest"
@@ -333,8 +334,9 @@ export function createAdvanceTurn(ports: GmPorts) {
         if (raised.sheet && raised.sheet.level > character.sheet.level) companions.push(raised)
         return raised
       })
-      const leaving = giveLoot(levelled, due?.leaving ?? [])
-      const entering = giveLoot(leaving.characters, due?.entering ?? [])
+      const leaving = giveLoot(levelled, due?.leaving ?? [], adventure.partyPack)
+      const entering = giveLoot(leaving.characters, due?.entering ?? [], leaving.partyPack)
+      const nextPartyPack = entering.partyPack
       // One who hid in the scene before is still hidden on the same set. Whoever the new encounter brings notices them
       // as it opens, where its Passive Perception meets their Stealth total (../sheet/hiding), told after the intro.
       const arrived = isTransition ? noticedOnArrival(entering.characters) : { characters: entering.characters, noticed: [] }
@@ -370,11 +372,16 @@ export function createAdvanceTurn(ports: GmPorts) {
         isFinalEncounter,
         knowledge,
         ...(!isWorldStateEmpty(nextWorldState) ? { worldState: nextWorldState } : {}),
+        ...(!isPartyPackEmpty(nextPartyPack) || adventure.partyPack ? { partyPack: nextPartyPack } : {}),
       })
       // A hero is kept as they stand, for the adventures to come: one the AI took a level for, and every living hero who
-      // holds a magic item or held one in this adventure, so what they gained, drank or spent goes on with them.
+      // holds a magic item, pack gear, or coin, so what they gained, bought, drank or spent goes on with them.
       const heldItems = (id: string) =>
-        [...allTurns.map((row) => row.characters), turn.characters, characters].some((cast) => (cast as TurnCharacter[]).some((each) => each.id === id && !!each.sheet?.items?.length))
+        [...allTurns.map((row) => row.characters), turn.characters, characters].some((cast) =>
+          (cast as TurnCharacter[]).some(
+            (each) => each.id === id && (!!each.sheet?.items?.length || !!each.sheet?.pack?.length || each.sheet?.copper !== undefined)
+          )
+        )
       for (const hero of characters)
         if (hero.type === "pc" && hero.sheet && !isDead(hero) && (companions.some((companion) => companion.id === hero.id) || heldItems(hero.id)))
           await ports.store.keepHero({ adventureId: turnData.adventureId, characterId: hero.id, sheet: hero.sheet })

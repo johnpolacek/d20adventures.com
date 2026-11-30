@@ -1,5 +1,6 @@
 import type { Focus } from "../sheet/focus"
 import type { ActiveHotspot, EncounterMode, SpotlightMode } from "../sheet/encounter-mode"
+import type { MerchantRuntimeState, PartyPack } from "../sheet/party-pack"
 import type { PendingReaction } from "../sheet/reactions"
 import type { StoryBeat } from "../story/beats"
 import type { RollRequirement } from "../validations/roll-requirement-schema"
@@ -25,6 +26,8 @@ export interface Adventure {
   // Auto-narration toggle for initial render; live pause detail arrives via
   // the turn-audio manifest (the adventure doc is not a live subscription).
   storyview?: { autoEnabled: boolean }
+  partyPack?: PartyPack
+  merchants?: Record<string, MerchantRuntimeState>
 }
 
 // A character in play always carries its hit points and their health percent copy (see ../sheet/hit-points).

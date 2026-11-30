@@ -17,7 +17,7 @@ import {
   insertTurn,
 } from "./lib/adventureTransitions"
 import { serverAction, serverMutation, serverQuery } from "./serverSecret"
-import { knowledgeValidator, storyValidator, worldStateValidator } from "./story"
+import { knowledgeValidator, partyPackValidator, storyValidator, worldStateValidator } from "./story"
 
 // Create a new adventure
 export const createAdventure = serverMutation({
@@ -43,6 +43,7 @@ export const createAdventure = serverMutation({
     currentEncounterId: v.optional(v.string()),
     adventureSummaryMarkdown: v.optional(v.string()),
     worldState: v.optional(worldStateValidator),
+    partyPack: v.optional(partyPackValidator),
     title: v.string(),
     startedAt: v.number(),
   },
@@ -51,6 +52,7 @@ export const createAdventure = serverMutation({
     const parent = args.parentAdventureId ? await ctx.db.get(args.parentAdventureId) : null
     const seededWorldState =
       parent?.worldState || args.worldState ? mergeWorldState(parent?.worldState, args.worldState) : undefined
+    const seededPartyPack = args.partyPack ?? parent?.partyPack
     const adventureId = await ctx.db.insert("adventures", {
       planId: args.planId,
       settingId: args.settingId,
@@ -72,6 +74,7 @@ export const createAdventure = serverMutation({
       openThreads: [],
       resolvedThreadIds: [],
       ...(seededWorldState ? { worldState: seededWorldState } : {}),
+      ...(seededPartyPack ? { partyPack: seededPartyPack } : {}),
       title: args.title,
       createdAt: now,
       updatedAt: now,
@@ -255,12 +258,14 @@ export const createAdventureWithFirstTurn = serverMutation({
     currentEncounterId: v.optional(v.string()),
     adventureSummaryMarkdown: v.optional(v.string()),
     worldState: v.optional(worldStateValidator),
+    partyPack: v.optional(partyPackValidator),
   },
   handler: async (ctx, args) => {
     const now = Date.now()
     const parent = args.parentAdventureId ? await ctx.db.get(args.parentAdventureId) : null
     const seededWorldState =
       parent?.worldState || args.worldState ? mergeWorldState(parent?.worldState, args.worldState) : undefined
+    const seededPartyPack = args.partyPack ?? parent?.partyPack
     const adventureId = await ctx.db.insert("adventures", {
       planId: args.planId,
       settingId: args.settingId,
@@ -280,6 +285,7 @@ export const createAdventureWithFirstTurn = serverMutation({
       openThreads: [],
       resolvedThreadIds: [],
       ...(seededWorldState ? { worldState: seededWorldState } : {}),
+      ...(seededPartyPack ? { partyPack: seededPartyPack } : {}),
       createdAt: now,
       updatedAt: now,
     })
@@ -477,6 +483,8 @@ export const commitWikiTurnAdvance = serverMutation({
     knowledge: v.optional(knowledgeValidator),
     // Engine-owned world state updates to merge into the adventure's.
     worldState: v.optional(worldStateValidator),
+    // Shared Party Pack updated with overflow loot / coin.
+    partyPack: v.optional(partyPackValidator),
   },
   handler: async (ctx, args) => {
     const adventure = await ctx.db.get(args.adventureId)
@@ -554,6 +562,7 @@ export const commitWikiTurnAdvance = serverMutation({
       resolvedThreadIds,
       ...(args.knowledge?.length ? { knowledge: mergeKnowledge(adventure.knowledge, args.knowledge) } : {}),
       ...(args.worldState ? { worldState: mergeWorldState(adventure.worldState, args.worldState) } : {}),
+      ...(args.partyPack ? { partyPack: args.partyPack } : {}),
       ...(contentRefRepin ? { contentRef: contentRefRepin } : {}),
       status: args.isFinalEncounter ? "completed" : "active",
       endedAt: args.isFinalEncounter ? now : adventure.endedAt,

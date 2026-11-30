@@ -53,6 +53,7 @@
     "shield": true,
     "weapons": ["quarterstaff"],
     "cantrips": ["sacred-flame", "guidance", "light", "thaumaturgy"],
-    "spells": ["healing-word", "bless", "guiding-bolt", "shield-of-faith"]
+    "spells": ["healing-word", "bless", "guiding-bolt", "shield-of-faith"],
+    "copper": 1500
   }
 }

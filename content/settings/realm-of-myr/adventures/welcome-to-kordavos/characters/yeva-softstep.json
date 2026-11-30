@@ -50,6 +50,7 @@
     "expertise": ["stealth", "sleight-of-hand"],
     "armor": "leather-armor",
     "weapons": ["dagger"],
-    "weaponMasteries": ["dagger"]
+    "weaponMasteries": ["dagger"],
+    "copper": 2400
   }
 }

@@ -389,6 +389,7 @@ export class LocalStore implements Store, Roster {
     a.adventureSummaryMarkdown = [a.adventureSummaryMarkdown, patch.summaryDelta].filter(Boolean).join("\n\n")
     if (args.knowledge?.length) a.knowledge = mergeKnowledge(a.knowledge, args.knowledge)
     if (args.worldState) a.worldState = mergeWorldState(a.worldState, args.worldState)
+    if (args.partyPack) a.partyPack = structuredClone(args.partyPack)
     this.db.prepare("INSERT OR REPLACE INTO save VALUES(1, ?)").run(JSON.stringify(next))
     this.state = next
     return { turnId, adventureId: args.adventureId }

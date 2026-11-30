@@ -50,6 +50,7 @@
     "armor": "breastplate",
     "shield": true,
     "weapons": ["warhammer"],
-    "weaponMasteries": ["warhammer"]
+    "weaponMasteries": ["warhammer"],
+    "copper": 1800
   }
 }

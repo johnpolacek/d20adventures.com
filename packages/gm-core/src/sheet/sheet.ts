@@ -89,6 +89,38 @@ export const stockSchema = z.strictObject({
 })
 export type Stock = z.infer<typeof stockSchema>
 
+/** One carried mundane item, poison, tool, or custom valuable stored in a hero's pack or the Party Pack. */
+export const packEntrySchema = z.strictObject({
+  /** SRD equipment id ("chain-shirt", "longsword", "thieves-tools") or poison id ("basic-poison"). */
+  id: idSchema,
+  kind: z.enum(["equipment", "poison", "custom"]).default("equipment"),
+  /** Count when > 1 (omitted for 1). */
+  count: z.number().int().min(2).optional(),
+  /** Only for kind: "custom" (e.g. a non-SRD festival trinket or Asterian sapphire). */
+  name: z.string().min(1).max(80).optional(),
+  description: z.string().max(240).optional(),
+  valueCp: z.number().int().min(0).optional(),
+})
+export type PackEntry = z.infer<typeof packEntrySchema>
+
+/** Active poison coating on an equipped weapon or bundle of ammunition. */
+export const weaponCoatingSchema = z.strictObject({
+  poisonId: idSchema,
+  /** Remaining coated strikes (1 for standard injury poison; 3 pieces of ammo for Basic Poison). */
+  hitsLeft: z.number().int().min(1),
+  /** Turn order when the 1-minute coating dries out (Basic Poison). */
+  expiresAtOrder: z.number().int().min(1).optional(),
+})
+export type WeaponCoating = z.infer<typeof weaponCoatingSchema>
+
+/** Shared party purse, spare gear, and overflow magic items kept per adventure. */
+export const partyPackSchema = z.strictObject({
+  copper: z.number().int().min(0),
+  gear: z.array(packEntrySchema),
+  items: z.array(ownedItemSchema),
+})
+export type SheetPartyPack = z.infer<typeof partyPackSchema>
+
 /**
  * What a player chooses for a character. Everything else on a character sheet (hit points, Armor Class, saves, skill
  * bonuses) is worked out from this and the SRD data by `deriveSheet`, so no bonus is ever stored.
@@ -155,6 +187,12 @@ export const sheetSchema = z.strictObject({
   items: z.array(ownedItemSchema).optional(),
   /** The ammunition and thrown weapons the hero has used, kept once the first is spent (./ammunition). */
   stock: stockSchema.optional(),
+  /** The hero's purse in integer copper pieces (1 gp = 100 cp, 1 sp = 10 cp). */
+  copper: z.number().int().min(0).optional(),
+  /** Unequipped carried mundane gear, poisons, tools, and custom valuables. */
+  pack: z.array(packEntrySchema).optional(),
+  /** Active poison coatings keyed by weapon or ammunition equipment id. */
+  coated: z.record(idSchema, weaponCoatingSchema).optional(),
 })
 export type Sheet = z.infer<typeof sheetSchema>
 

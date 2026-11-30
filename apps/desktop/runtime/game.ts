@@ -22,7 +22,8 @@ import { encounterFloor } from "./floor"
 import { gmModelSchema, partyFor, writeArrivals } from "./heroes"
 import type { LocalStore, Save } from "./store"
 import { activeVariants, applyWorldEffects, evaluateCondition, isWorldStateEmpty } from "@d20/gm-core/story/world-state"
-import { carryGear, premiseWithStory, seedWorldStateFromChapters, storyInto, withStory } from "./story"
+import { isPartyPackEmpty } from "@d20/gm-core/sheet/party-pack"
+import { carryGear, premiseWithStory, seedPartyPackFromChapters, seedWorldStateFromChapters, storyInto, withStory } from "./story"
 
 // A pack carries the city map its encounters stand on, when there is one, for the GM's sense of place.
 export type Pack = {
@@ -274,7 +275,8 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
         skipNpcs: startVariants.skipNpcs,
       })
       const characters = floor ? placeCharacters(built, floor) : built
-      if (before && story) carryGear(characters, before)
+      const carriedPack = before && story ? carryGear(characters, before) : undefined
+      const initialPartyPack = carriedPack ?? seedPartyPackFromChapters(story)
       // Where the heroes start as strangers, those who come on together from the adventure just finished know each
       // other's names. Heroes of older chapters may never have met.
       const last = story?.at(-1)
@@ -312,6 +314,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
           adventureSummaryMarkdown: "",
           ...(met.length ? { knowledge: met } : {}),
           ...(initialWorldState && !isWorldStateEmpty(initialWorldState) ? { worldState: initialWorldState } : {}),
+          ...(initialPartyPack && !isPartyPackEmpty(initialPartyPack) ? { partyPack: initialPartyPack } : {}),
           ...(Object.keys(party.arrivals).length ? { arrivals: party.arrivals } : {}),
         },
         turns: [

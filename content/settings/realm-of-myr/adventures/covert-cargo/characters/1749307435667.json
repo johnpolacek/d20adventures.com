@@ -64,6 +64,7 @@
     "expertise": ["stealth", "sleight-of-hand"],
     "armor": "leather-armor",
     "weapons": ["dagger", "sling"],
-    "weaponMasteries": ["sling", "dagger"]
+    "weaponMasteries": ["sling", "dagger"],
+    "copper": 2400
   }
 }

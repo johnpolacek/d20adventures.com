@@ -2,10 +2,12 @@ import { equipmentById } from "@d20/srd/equipment"
 import { magicItemById } from "@d20/srd/magic-items"
 import type { MagicItem } from "@d20/srd/schema/magic-items"
 import { z } from "zod"
+import { formatCopper } from "./coins"
 import { casterOf, deriveSheet, trainedWith } from "./derive"
 import { itemTrainsWith } from "./item-effects"
 import { article, countOf } from "./item-use"
 import { bonusesRun, endAttunement, entryProblems, itemName, itemProblems, prerequisiteProblem } from "./items"
+import { normalizePartyPack, type PartyPack } from "./party-pack"
 import type { OwnedItem, Sheet } from "./sheet"
 
 /**
@@ -23,11 +25,13 @@ import type { OwnedItem, Sheet } from "./sheet"
 export const LOOT_MOMENTS = ["enter", "leave"] as const
 
 export const lootSchema = z.strictObject({
-  id: z.string().min(1),
+  id: z.string().min(1).optional(),
   variant: z.string().min(1).optional(),
   base: z.string().min(1).optional(),
   count: z.number().int().min(2).optional(),
-  /** One for each living hero of the party, in place of a count: a potion pressed into every hand. */
+  /** Coin reward in canonical integer copper (1 gp = 100 cp). */
+  copper: z.number().int().min(1).optional(),
+  /** One for each living hero of the party, in place of a count: a potion or coin share pressed into every hand. */
   each: z.literal(true).optional(),
   on: z.enum(LOOT_MOMENTS),
   /** For loot given on leaving: the encounter the transition it is given by leads to. */
@@ -40,11 +44,19 @@ export type Loot = z.infer<typeof lootSchema>
  * an item that is not used up, a moment the engine never comes to, or a transition the encounter does not have.
  */
 export function lootProblems(loot: Loot, encounter: { isStart: boolean; transitions: readonly { toEncounterId: string }[] }): string[] {
-  const problems = entryProblems(loot)
-  const item = magicItemById.get(loot.id)
-  if (item && loot.count && !item.consumable) problems.push(`${item.name} is not used up, so it is given one at a time`)
-  if (item && loot.each && !item.consumable) problems.push(`${item.name} is not used up, so it is not given to each hero`)
-  if (loot.each && loot.count) problems.push("loot is given to each hero or in a count, not both")
+  const problems: string[] = []
+  if (!loot.id && !loot.copper) {
+    problems.push("loot must name a magic item id or a copper amount")
+  }
+  if (loot.id) {
+    problems.push(...entryProblems({ id: loot.id, variant: loot.variant, base: loot.base }))
+    const item = magicItemById.get(loot.id)
+    if (item && loot.count && !item.consumable) problems.push(`${item.name} is not used up, so it is given one at a time`)
+    if (item && loot.each && !item.consumable) problems.push(`${item.name} is not used up, so it is not given to each hero`)
+    if (loot.each && loot.count) problems.push("loot is given to each hero or in a count, not both")
+  } else {
+    if (loot.variant || loot.base || loot.count) problems.push("coin loot cannot specify variant, base, or count")
+  }
   if (loot.on === "enter" && encounter.isStart) problems.push("the adventure opens in its start encounter and never enters it, so its loot is given on leaving it")
   if (loot.on === "enter" && loot.to) problems.push("a transition is named only for loot given on leaving")
   if (loot.on === "leave" && !encounter.transitions.length) problems.push("the encounter has no transition, so it is never left")
@@ -143,18 +155,44 @@ export type LootGiven = { character: string; name: string; text: string }
  * aside, ties going to the one whose class it suits best and then to the first in the party's order. A consumable is
  * given one at a time, each to the one who holds the fewest of it, ties to the first in order. The party's order is
  * the order `characters` lists them in. Each hero's share is told as a story fact: "Branka takes the Longsword +1."
- * An item no one can use is left, and told.
+ * Any item no hero can immediately use is stowed in the shared Party Pack instead of being discarded, and coin rewards
+ * either split to each living hero (`each: true`) or go into the Party Pack's purse.
  */
-export function giveLoot<T extends Hero>(characters: readonly T[], loot: readonly Loot[]): { characters: T[]; given: LootGiven[]; left: string[] } {
+export function giveLoot<T extends Hero>(
+  characters: readonly T[],
+  loot: readonly Loot[],
+  partyPack?: Partial<PartyPack> | null
+): { characters: T[]; given: LootGiven[]; left: string[]; partyPack: PartyPack } {
   let party = [...characters]
+  let pack = normalizePartyPack(partyPack)
   const given: LootGiven[] = []
   const left: string[] = []
   for (const entry of loot) {
-    const { on: _on, to: _to, count, each, ...owned } = entry
+    if (entry.copper && entry.copper > 0) {
+      const living = party.filter((hero) => hero.type === "pc" && hero.sheet && !hero.dead && !hero.fled)
+      if (entry.each && living.length > 0) {
+        const label = formatCopper(entry.copper)
+        party = party.map((hero) =>
+          hero.type === "pc" && hero.sheet && !hero.dead && !hero.fled
+            ? { ...hero, sheet: { ...hero.sheet, copper: (hero.sheet.copper ?? 0) + entry.copper! } }
+            : hero
+        )
+        for (const hero of living) {
+          given.push({ character: hero.id, name: label, text: `${hero.name} receives ${label}.` })
+        }
+      } else {
+        pack = { ...pack, copper: pack.copper + entry.copper }
+        left.push(`The party stows ${formatCopper(entry.copper)} in the Party Pack.`)
+      }
+    }
+    if (!entry.id) continue
+    const { on: _on, to: _to, copper: _copper, count, each, ...rest } = entry
+    const owned: OwnedItem = { ...rest, id: entry.id }
     const name = itemName(owned)
     const shares = new Map<string, number>()
     // One for each living hero is as many as there are, given by the same rule: each to the one who holds the fewest.
     const many = each ? party.filter((hero) => hero.type === "pc" && hero.sheet && !hero.dead && !hero.fled).length : (count ?? 1)
+    let overflow = 0
     for (let one = 0; one < many; one++) {
       const options = party.flatMap((hero, place) => {
         if (hero.type !== "pc" || !hero.sheet || hero.dead || hero.fled) return []
@@ -166,11 +204,20 @@ export function giveLoot<T extends Hero>(characters: readonly T[], loot: readonl
       )
       const taker = ranked[0]
       if (!taker) {
-        left.push(`No one here can use the ${name}, so it is left behind.`)
+        overflow = many - one
         break
       }
       party = party.map((hero) => (hero.id === taker.hero.id ? { ...hero, sheet: taker.after } : hero))
       shares.set(taker.hero.id, (shares.get(taker.hero.id) ?? 0) + 1)
+    }
+    if (overflow > 0) {
+      let nextItems = pack.items as OwnedItem[]
+      for (let i = 0; i < overflow; i++) {
+        nextItems = added(nextItems, owned)
+      }
+      pack = { ...pack, items: nextItems }
+      const what = overflow > 1 ? `${overflow} ${plural(name)}` : consumable(owned) ? `${article(name)} ${name}` : `the ${name}`
+      left.push(`No one here can use ${what} right now, so it is stowed in the Party Pack.`)
     }
     for (const [id, many] of shares) {
       const hero = party.find((each) => each.id === id) as T
@@ -178,7 +225,7 @@ export function giveLoot<T extends Hero>(characters: readonly T[], loot: readonl
       given.push({ character: id, name, text: `${hero.name} takes ${what}.` })
     }
   }
-  return { characters: party, given, left }
+  return { characters: party, given, left, partyPack: pack }
 }
 
 // An item's name for more than one: "Potions of Healing", "Feather Tokens (Anchor)", "Arrows +1".

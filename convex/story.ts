@@ -143,3 +143,47 @@ export const focusValidator = v.object({
   label: v.string(),
   pulled: v.array(v.string()),
 })
+
+// Pack entries, shared Party Pack, and per-adventure merchant state (packages/gm-core/src/sheet/party-pack.ts).
+export const packEntryValidator = v.object({
+  id: v.string(),
+  kind: v.union(v.literal("equipment"), v.literal("poison"), v.literal("custom")),
+  count: v.optional(v.number()),
+  name: v.optional(v.string()),
+  description: v.optional(v.string()),
+  valueCp: v.optional(v.number()),
+})
+
+export const ownedItemValidator = v.object({
+  id: v.string(),
+  variant: v.optional(v.string()),
+  base: v.optional(v.string()),
+  attuned: v.optional(v.literal(true)),
+  damageType: v.optional(v.string()),
+  count: v.optional(v.number()),
+  spent: v.optional(v.number()),
+  used: v.optional(v.record(v.string(), v.number())),
+})
+
+export const partyPackValidator = v.object({
+  copper: v.number(),
+  gear: v.array(packEntryValidator),
+  items: v.array(ownedItemValidator),
+})
+
+export const merchantBuybackEntryValidator = v.union(
+  packEntryValidator,
+  v.object({
+    kind: v.literal("magic"),
+    item: ownedItemValidator,
+    priceCp: v.number(),
+  })
+)
+
+export const merchantRuntimeStateValidator = v.object({
+  stock: v.record(v.string(), v.number()),
+  buyback: v.array(merchantBuybackEntryValidator),
+  hagglePct: v.optional(v.number()),
+})
+
+export const merchantsStateValidator = v.record(v.string(), merchantRuntimeStateValidator)

@@ -52,6 +52,7 @@
     "armor": "leather-armor",
     "weapons": ["longbow", "dagger"],
     "weaponMasteries": ["longbow", "dagger"],
-    "spells": ["cure-wounds", "entangle"]
+    "spells": ["cure-wounds", "entangle"],
+    "copper": 2100
   }
 }

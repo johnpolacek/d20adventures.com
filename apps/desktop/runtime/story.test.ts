@@ -285,6 +285,37 @@ test("WorldState flags and dead NPCs carry from Covert Cargo through The Road to
   })
 })
 
+test("hero copper, backpack gear, and shared Party Pack carry across chained adventures", async () => {
+  await playing(async (store, step) => {
+    await midnight(store, step)
+    // Give Thalbern custom coin, pack gear, and a coating, plus a shared Party Pack on the completed adventure.
+    const t = store.current().characters.find((c) => c.id === THALBERN)!
+    t.sheet = {
+      ...t.sheet!,
+      copper: 3750,
+      pack: [{ id: "basic-poison", kind: "poison", count: 2 }],
+      coated: { shortsword: { poisonId: "basic-poison", hitsLeft: 1, expiresAtOrder: 10 } },
+    }
+    store.state!.adventure.partyPack = {
+      copper: 1200,
+      gear: [{ id: "thieves-tools", kind: "equipment" }],
+      items: [{ id: "ring-of-protection" }],
+    }
+    store.save()
+
+    await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "covert-cargo", replace: true, continues: true })
+    const nextThalbern = store.current().characters.find((c) => c.id === THALBERN)!
+    assert.equal(nextThalbern.sheet?.copper, 3750)
+    assert.deepEqual(nextThalbern.sheet?.pack, [{ id: "basic-poison", kind: "poison", count: 2 }])
+    assert.equal(nextThalbern.sheet?.coated, undefined)
+    assert.deepEqual(store.state!.adventure.partyPack, {
+      copper: 1200,
+      gear: [{ id: "thieves-tools", kind: "equipment" }],
+      items: [{ id: "ring-of-protection" }],
+    })
+  })
+})
+
 // A roster hero the Road and Welcome to Kordavos both accept, with a wizard's rules sheet.
 async function hero(store: LocalStore) {
   store.putHero({

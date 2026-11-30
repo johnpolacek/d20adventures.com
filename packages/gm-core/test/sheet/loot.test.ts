@@ -79,9 +79,29 @@ test("potions go one at a time to whoever holds the fewest, and never to the dea
     apiece.given.map((each) => each.text),
     ["Lyra takes a Potion of Healing.", "Branka takes a Potion of Healing."]
   )
-  // A dead Fighter is never given the sword: no one else can use it, and it is left.
+  // A dead Fighter is never given the sword: no one else can use it, so it overflows into the Party Pack.
   const left = giveLoot([pc("branka", branka, { dead: true }), pc("lyra", lyra)], [longsword])
-  assert.deepEqual([left.given, left.left], [[], ["No one here can use the Longsword +1, so it is left behind."]])
+  assert.deepEqual(left.given, [])
+  assert.deepEqual(left.left, ["No one here can use the Longsword +1 right now, so it is stowed in the Party Pack."])
+  assert.deepEqual(left.partyPack.items, [{ id: "weapon-1-2-or-3", variant: "+1", base: "longsword" }])
+})
+
+test("coin loot stows into the Party Pack or splits to each living hero", () => {
+  const pooled = giveLoot([pc("lyra", lyra), pc("branka", branka)], [{ copper: 1500, on: "leave" }])
+  assert.equal(pooled.partyPack.copper, 1500)
+  assert.deepEqual(pooled.left, ["The party stows 15 gp in the Party Pack."])
+
+  const shared = giveLoot(
+    [pc("lyra", { ...lyra, copper: 100 }), pc("branka", { ...branka, copper: 200 }), pc("thalbern", thalbern, { dead: true })],
+    [{ copper: 500, each: true, on: "leave" }]
+  )
+  assert.equal(shared.characters.find((c) => c.id === "lyra")?.sheet.copper, 600)
+  assert.equal(shared.characters.find((c) => c.id === "branka")?.sheet.copper, 700)
+  assert.equal(shared.characters.find((c) => c.id === "thalbern")?.sheet.copper, thalbern.copper)
+  assert.deepEqual(
+    shared.given.map((g) => g.text),
+    ["Lyra receives 5 gp.", "Branka receives 5 gp."]
+  )
 })
 
 test("an item attuned only by a Spellcaster never goes to the Barbarian", () => {

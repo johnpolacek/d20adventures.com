@@ -54,6 +54,7 @@
     "weapons": ["quarterstaff"],
     "cantrips": ["mage-hand", "light", "ray-of-frost"],
     "spells": ["detect-magic", "fog-cloud", "charm-person", "magic-missile"],
-    "spellbook": ["detect-magic", "identify", "comprehend-languages", "fog-cloud", "charm-person", "magic-missile"]
+    "spellbook": ["detect-magic", "identify", "comprehend-languages", "fog-cloud", "charm-person", "magic-missile"],
+    "copper": 1300
   }
 }
