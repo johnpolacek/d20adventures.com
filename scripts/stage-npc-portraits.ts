@@ -25,10 +25,13 @@ const STYLE = ["bram", "garlan-ironfist"]
 const FIGURE: Record<string, string> = {
   "covenant-cultist": "public/stage/fixtures/welcome-to-kordavos/covenant-cultist-front.webp",
   "covenant-rogue": "public/stage/fixtures/welcome-to-kordavos/covenant-rogue-front.webp",
+  "npcs-1749163978757": "asset-library/characters/reinhard-jerkin/apose-front.png",
 }
 
 // What the sheets leave out, from the encounters they appear in.
 const NOTES: Record<string, string> = {
+  "npcs-1749163978757":
+    "Reinhard, a burly enforcer of the Blackthorn family, forties, short black hair, a heavy brow, a scarred face, a hard scowl. A sleeveless jerkin of dark green-black leather set with small iron studs, closed down the chest by leather straps with iron buckles, over a rust-brown long-sleeved wool tunic with a narrow band of dull gold and red embroidery at the round neck. No coat, no collar flaps, no lapels. A dim dockside warehouse softly behind.",
   "astrid-blackthorn":
     "Lady Astrid Blackthorn, early thirties, heir of the richest noble house in Kordavos and a hunter at heart. A long, weathered face with high cheekbones, grey-green eyes, a thin pale scar through her left eyebrow, wind-burned skin. A noblewoman's bearing in a ranger's fitted dark leather armour with fine tooled details and a dark green cloak clasped with a silver brooch of a black tree twisted into a circle.",
   "thaddeus-blackthorn":
