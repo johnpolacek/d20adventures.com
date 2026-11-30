@@ -2,6 +2,7 @@
 
 import { useUser } from "@clerk/nextjs"
 import { playableHero } from "@d20/gm-core/character/hero-draft"
+import type { LobbyFiguresState } from "@d20/gm-core/host/figures"
 import { ChevronDown, Sparkles } from "lucide-react"
 import { useParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
@@ -26,6 +27,7 @@ import { CreateHeroCard, HeroCard, HeroRow, HeroRows, HeroTag } from "./hero-row
 import { PollPace } from "@/apps/desktop/src/poll-pace"
 import { InviteLink } from "./invite-link"
 import { LobbyIntro } from "./invite-sign-in"
+import { LobbyFigurePicker } from "./lobby-figure-picker"
 import { StartAdventureButton } from "./start-adventure-button"
 
 // A hosted game's seats for guests when the page loaded: the held heroes still open, the seat this guest's link
@@ -59,6 +61,8 @@ interface AdventureLobbyProps {
   hosted?: boolean
   // Whether the host's app is open, so a guest knows if the game can start soon.
   hostOnline?: boolean
+  // Hosted table's 3D figure policy, assigned figures, A-pose previews, and live build jobs.
+  lobbyFigures?: LobbyFiguresState
   // Adventure races, classes, and hooks for building a custom hero inline on this page.
   creation?: HeroCreation
 }
@@ -181,7 +185,7 @@ function PartyMedallions(props: {
 }
 
 // Waiting room of an existing adventure, before it begins
-export default function AdventureLobby({ adventure: initialAdventure, adventurePlan, invite, hosted, hostOnline, creation }: AdventureLobbyProps) {
+export default function AdventureLobby({ adventure: initialAdventure, adventurePlan, invite, hosted, hostOnline, lobbyFigures: initialLobbyFigures, creation }: AdventureLobbyProps) {
   const { user, isSignedIn, isLoaded } = useUser()
   const params = useParams()
   const [mutation, setMutation] = useState<LobbyMutation>({ kind: "idle" })
@@ -210,6 +214,9 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
   const [changingHero, setChangingHero] = useState(false)
   // Whether the host's app is open, kept current by the poll below.
   const [online, setOnline] = useState(hostOnline)
+  const [figuresState, setFiguresState] = useState<LobbyFiguresState | undefined>(initialLobbyFigures)
+  const activeFigureJobRef = useRef(false)
+  activeFigureJobRef.current = Boolean(figuresState?.jobs.some((j) => j.status === "queued" || j.status === "running"))
 
   // Sequential AbortController poller for adventure updates (only when signed in). Every 6s while the lobby changes,
   // slowing to 30s while it waits, and not at all while hidden.
@@ -239,13 +246,14 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
               setAdventure(updatedAdventure)
               if (updatedAdventure.seat) setSeat(updatedAdventure.seat)
               if (typeof updatedAdventure.hostOnline === "boolean") setOnline(updatedAdventure.hostOnline)
+              if (updatedAdventure.lobbyFigures) setFiguresState(updatedAdventure.lobbyFigures)
             }
           }
         } catch (error) {
           if (controller.signal.aborted) return
           console.error("Failed to poll adventure updates:", error)
         }
-        if (!(await pace.after(changed, controller.signal))) return
+        if (!(await pace.after(changed || activeFigureJobRef.current, controller.signal))) return
       }
     })()
 
@@ -686,6 +694,29 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
                 </HeroRows>
               </ul>
             </section>
+          )}
+
+          {/* Player-facing 3D figure picker for hosted games, scoped strictly to what the host's figurePolicy allows */}
+          {hosted && figuresState && (
+            <LobbyFigurePicker
+              adventureId={adventure.id}
+              targets={seated
+                .filter((pc) => mine(pc))
+                .flatMap((pc) => {
+                  const isPremade = Boolean(adventurePlan?.premadePlayerCharacters?.some((p) => p.id === pc.id))
+                  const playerEntry = adventure.players?.find(
+                    (p) => p.userId === user?.id && p.controlledBy !== "ai" && (p.characterId.endsWith(`/${pc.id}.json`) || p.characterId === pc.id)
+                  )
+                  const characterId = playerEntry?.characterId
+                  if (!characterId?.startsWith("characters/")) return []
+                  if (isPremade && !figuresState.figures[pc.id]) return []
+                  return [{ pc, characterId }]
+                })}
+              state={figuresState}
+              isHost={hostOfGame}
+              hostOnline={online}
+              onUpdate={setFiguresState}
+            />
           )}
 
           {/* Invite link for owners with open slots */}

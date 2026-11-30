@@ -4,6 +4,7 @@ import { loadAdventureLobby } from "@/app/_actions/load-adventure"
 import type { Doc, Id } from "@/convex/_generated/dataModel"
 import { AdventureAccessError, assertAdventureAccess } from "@/lib/adventure-access"
 import { guestSeat } from "@/lib/host/seats"
+import { lobbyFiguresState } from "@/lib/host/figures"
 import { hostOnline } from "@/lib/host/server"
 import { readJsonFromS3Cached } from "@/lib/s3-utils"
 import type { Adventure } from "@/types/adventure"
@@ -95,9 +96,15 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       party = partyResults.filter((pc: PC | undefined): pc is PC => !!pc)
     }
 
-    // In a hosted game, the open seats left, this guest's request for one, and whether the host's app is open.
+    // In a hosted game, the open seats left, this guest's request for one, whether the host's app is open,
+    // and the table's 3D figure policy/assignments/build jobs for seated players.
     const raw = adventureData.adventure as Doc<"adventures">
-    return NextResponse.json({ ...adventure, party, ...(raw.host ? { seat: guestSeat(raw, userId), hostOnline: hostOnline(raw) } : {}) })
+    const lobbyFigures = raw.host ? await lobbyFiguresState(raw) : undefined
+    return NextResponse.json({
+      ...adventure,
+      party,
+      ...(raw.host ? { seat: guestSeat(raw, userId), hostOnline: hostOnline(raw), ...(lobbyFigures ? { lobbyFigures } : {}) } : {}),
+    })
   } catch (error) {
     if (error instanceof AdventureAccessError) {
       return NextResponse.json({ error: error.message }, { status: error.status })

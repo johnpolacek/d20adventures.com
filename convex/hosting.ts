@@ -22,6 +22,8 @@ const arrivalValidator = v.object({ reason: v.string(), intro: v.string(), tell:
 // A generated starting concept (name, background, and optional hook) for Step 1 of hero creation in a hosted lobby.
 const heroConceptValidator = v.object({ name: v.string(), gender: v.optional(v.string()), background: v.string(), hook: v.optional(v.string()) })
 
+const figurePolicyValidator = v.union(v.literal("none"), v.literal("stock"), v.literal("variant"), v.literal("lowpoly"), v.literal("hi3d"))
+
 export const setHost = mutation({
   args: {
     secret: v.string(),
@@ -35,9 +37,10 @@ export const setHost = mutation({
     pick: v.optional(v.boolean()),
     each: v.optional(v.number()),
     bring: v.optional(v.number()),
+    figurePolicy: v.optional(figurePolicyValidator),
     arrivals: v.optional(v.record(v.string(), arrivalValidator)),
   },
-  handler: async (ctx, { secret, adventureId, userId, deviceId, seats, open, flex, approve, pick, each, bring, arrivals }) => {
+  handler: async (ctx, { secret, adventureId, userId, deviceId, seats, open, flex, approve, pick, each, bring, figurePolicy, arrivals }) => {
     requireServer(secret)
     const adventure = await ctx.db.get(adventureId)
     if (!adventure) throw new Error("Adventure not found")
@@ -54,6 +57,7 @@ export const setHost = mutation({
         ...(pick && seats?.length ? { pick } : {}),
         ...(pick && seats?.length && each ? { each } : {}),
         ...(open && bring && bring > 1 ? { bring: Math.min(bring, open) } : {}),
+        ...(figurePolicy ? { figurePolicy } : {}),
         ...(arrivals && Object.keys(arrivals).length ? { arrivals } : {}),
       },
       updatedAt: Date.now(),
@@ -405,7 +409,25 @@ export const setHeroFigureSheet = mutation({
   },
 })
 
-/** Queues a host-run 3D figure build job (`variant` or `sculpt`) for a guest hero, unless one is already queued or running. */
+/** Updates what 3D figure options seated players may use or request on this hosted table. */
+export const setFigurePolicy = mutation({
+  args: {
+    secret: v.string(),
+    adventureId: v.id("adventures"),
+    figurePolicy: figurePolicyValidator,
+  },
+  handler: async (ctx, { secret, adventureId, figurePolicy }) => {
+    requireServer(secret)
+    const adventure = await ctx.db.get(adventureId)
+    if (!adventure?.host) throw new Error("This adventure is not hosted")
+    await ctx.db.patch(adventureId, {
+      host: { ...adventure.host, figurePolicy },
+      updatedAt: Date.now(),
+    })
+  },
+})
+
+/** Queues a host-run 3D figure build job (`variant`, `sheet`, or `sculpt`) for a hero, unless one is already queued or running. */
 export const queueFigure = mutation({
   args: {
     secret: v.string(),
@@ -413,8 +435,9 @@ export const queueFigure = mutation({
     userId: v.string(),
     characterId: v.string(),
     figureRequest: figureRequestValidator,
+    maxSculpts: v.optional(v.number()),
   },
-  handler: async (ctx, { secret, adventureId, userId, characterId, figureRequest }) => {
+  handler: async (ctx, { secret, adventureId, userId, characterId, figureRequest, maxSculpts }) => {
     requireServer(secret)
     const adventure = await ctx.db.get(adventureId)
     if (!adventure?.host) throw new Error("This adventure is not hosted")
@@ -430,6 +453,18 @@ export const queueFigure = mutation({
     ])
     const active = [...queued, ...running].find((j) => j.kind === "figure" && j.characterId === characterId)
     if (active) return active._id
+    if (figureRequest.mode === "sculpt" && typeof maxSculpts === "number" && maxSculpts > 0) {
+      const done = await ctx.db
+        .query("gmJobs")
+        .withIndex("by_adventure_status", (q) => q.eq("adventureId", adventureId).eq("status", "done"))
+        .collect()
+      const priorSculpts = done.filter(
+        (j) => j.kind === "figure" && j.characterId === characterId && j.figureRequest?.mode === "sculpt"
+      ).length
+      if (priorSculpts >= maxSculpts) {
+        throw new Error(`This hero has reached the limit of ${maxSculpts} custom 3D sculpts for this game. Ask the host to run another.`)
+      }
+    }
     return await ctx.db.insert("gmJobs", {
       adventureId,
       kind: "figure",

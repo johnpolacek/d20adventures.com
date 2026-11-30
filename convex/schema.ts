@@ -123,6 +123,10 @@ export default defineSchema({
         arrivals: v.optional(v.record(v.string(), v.object({ reason: v.string(), intro: v.string(), tell: v.string() }))),
         // Guests' heroes painted by the host's image CLI, by hero sheet id, as paths on the site.
         art: v.optional(v.record(v.string(), v.object({ front: v.string(), back: v.string(), portrait: v.string() }))),
+        // Host-chosen cap on which 3D figure options seated players may use or request for their hero.
+        figurePolicy: v.optional(
+          v.union(v.literal("none"), v.literal("stock"), v.literal("variant"), v.literal("lowpoly"), v.literal("hi3d"))
+        ),
         // Heroes' 3D figures for this table (stock shelf, $0 Blender variant, or host-sculpted), by hero sheet id.
         figures: v.optional(
           v.record(

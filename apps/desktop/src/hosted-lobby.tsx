@@ -1,4 +1,14 @@
-import { type FigureJobMaker, type FigureJobMode, type HostFigureCapabilities, rankStock3DFigures } from "@d20/gm-core/host/figures"
+import {
+  DEFAULT_FIGURE_POLICY,
+  FIGURE_POLICIES,
+  FIGURE_POLICY_META,
+  type FigureJobMaker,
+  type FigureJobMode,
+  type FigurePolicy,
+  type HostFigureCapabilities,
+  policySupportedBy,
+  rankStock3DFigures,
+} from "@d20/gm-core/host/figures"
 import { served } from "@d20/stage/served"
 import { Heading } from "@d20/ui/typography/heading"
 import { useEffect, useRef, useState } from "react"
@@ -473,6 +483,80 @@ function FigurePicker({
   )
 }
 
+// A host-owned hero (played by the host or AI) at the table, with the same 3D figure picker as guests.
+function HostHeroRow({
+  seat,
+  busy,
+  motion,
+  jobs,
+  capabilities,
+  localFigures,
+  onAssignFigure,
+  onQueueFigure,
+}: {
+  seat: GuestSeat & { userId: string }
+  busy: boolean
+  motion?: RowMotion
+  jobs?: HostedJob[]
+  capabilities?: HostFigureCapabilities | null
+  localFigures?: LocalFigureOption[]
+  onAssignFigure?: (args: AssignFigureArgs) => void
+  onQueueFigure?: (args: QueueFigureArgs) => void
+}) {
+  const [pickingFigure, setPickingFigure] = useState(false)
+  const activeJob = latestFigureJob(jobs, seat.characterId)
+  const jobRunning = activeJob?.status === "queued" || activeJob?.status === "running"
+  const figureLabel = jobRunning
+    ? "Building 3D…"
+    : seat.figure
+      ? `3D · ${seat.figure.label ?? "Figure"}`
+      : "3D Figure"
+  return (
+    <li {...motion} className={cn(rowClass, motion?.className)}>
+      <div className="flex items-center justify-between gap-2.5">
+        <span className="min-w-0 flex-1 truncate font-display text-base">{seat.name}</span>
+        <div className="flex shrink-0 items-center gap-2">
+          {onAssignFigure && (
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={busy}
+              className={cn((pickingFigure || jobRunning) && "border-accent-300/60 bg-accent-300/15 text-accent-200")}
+              onClick={() => setPickingFigure((v) => !v)}
+            >
+              {figureLabel}
+            </Button>
+          )}
+          <span
+            className={cn(
+              "shrink-0 rounded-full border px-2.5 py-0.5 font-sans text-3xs font-medium",
+              seat.ai
+                ? "border-sky-400/30 bg-sky-400/10 text-sky-200"
+                : "border-accent-300/25 bg-accent-300/10 text-accent-200"
+            )}
+          >
+            {seat.ai ? "AI" : "Host"}
+          </span>
+        </div>
+      </div>
+      <Presence show={Boolean(pickingFigure && onAssignFigure)} motion="drop" asChild>
+        {pickingFigure && onAssignFigure && (
+          <FigurePicker
+            userId={seat.userId}
+            seats={[seat]}
+            jobs={jobs}
+            capabilities={capabilities}
+            localFigures={localFigures}
+            busy={busy}
+            onAssign={onAssignFigure}
+            onQueue={onQueueFigure}
+          />
+        )}
+      </Presence>
+    </li>
+  )
+}
+
 // A guest at the table, with their hero's sheet and 3D figure picker. Remove takes them out before the game starts, with an optional note.
 function Guest({
   guest,
@@ -638,6 +722,7 @@ export function HostedLobby(props: {
   onRemove: (userId: string, note?: string) => void
   onAssignFigure?: (args: AssignFigureArgs) => void
   onQueueFigure?: (args: QueueFigureArgs) => void
+  onSetFigurePolicy?: (policy: FigurePolicy) => void
   // Where guests choose first, the heroes nobody chose that go to AI. The rest are the host's.
   onStart: (ais?: string[]) => void
   onHome: () => void
@@ -645,9 +730,13 @@ export function HostedLobby(props: {
   const seats = props.summary.seats ?? []
   const requests = props.summary.requests ?? []
   const guests = props.summary.guests ?? []
+  const hostSeats = props.summary.hostSeats ?? []
+  const figurePolicy: FigurePolicy = props.summary.figurePolicy ?? DEFAULT_FIGURE_POLICY
   // The heroes nobody has chosen, where guests choose first. Guests take all but the last, which is the host's.
   const left = props.summary.left ?? []
-  const hostHeroes = props.summary.party.slice(0, props.summary.party.length - guests.reduce((n, g) => n + (g.heroes ?? 1), 0))
+  const hostHeroes = hostSeats.length
+    ? []
+    : props.summary.party.slice(0, props.summary.party.length - guests.reduce((n, g) => n + (g.heroes ?? 1), 0))
   // Who plays each hero nobody chose, by id, as the host sets it. Unset, the first is the host's and the rest AI.
   const [plays, setPlays] = useState<Record<string, "you" | "ai">>({})
   const unchosen = props.summary.unchosen
@@ -660,8 +749,9 @@ export function HostedLobby(props: {
   const seatRows = useLeaving(seats, (seat) => seat.id)
   const requestRows = useLeaving(requests, (r) => `${r.userId}:${r.characterId ?? r.name}`)
   const unchosenRows = useLeaving(unchosen ?? [], (h) => h.id)
-  const hostRows = useLeaving(hostHeroes, (name) => name, { from: unchosen?.length ?? 0 })
-  const guestRows = useLeaving(guests, (guest) => guest.userId, { from: (unchosen?.length ?? 0) + hostHeroes.length })
+  const hostSeatRows = useLeaving(hostSeats, (s) => s.characterId, { from: unchosen?.length ?? 0 })
+  const hostRows = useLeaving(hostHeroes, (name) => name, { from: (unchosen?.length ?? 0) + hostSeats.length })
+  const guestRows = useLeaving(guests, (guest) => guest.userId, { from: (unchosen?.length ?? 0) + hostSeats.length + hostHeroes.length })
 
   const seatedCount = props.summary.party.length + (unchosen?.length ? unchosen.length : left.length ? 1 : 0)
   const openCount = seats.length + props.summary.open + (unchosen?.length ? 0 : Math.max(0, left.length - 1))
@@ -712,6 +802,43 @@ export function HostedLobby(props: {
             </div>
           )}
 
+          {props.onSetFigurePolicy && (
+            <div className={wellClass}>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <div className={siteLabel}>Player 3D Figures</div>
+                <span className="font-sans text-2xs text-white/55">{FIGURE_POLICY_META[figurePolicy].cost}</span>
+              </div>
+              <fieldset className="flex flex-wrap gap-1.5" aria-label="Allowed 3D figure options for players">
+                {FIGURE_POLICIES.map((p) => {
+                  const meta = FIGURE_POLICY_META[p]
+                  const supported = policySupportedBy(p, props.capabilities)
+                  const active = figurePolicy === p
+                  return (
+                    <Option
+                      key={p}
+                      size="xs"
+                      active={active}
+                      aria-pressed={active}
+                      disabled={props.busy || !supported}
+                      title={
+                        supported
+                          ? `${meta.label} (${meta.cost}) — ${meta.summary}`
+                          : meta.needs === "blender"
+                            ? "Install Blender in Settings → 3D Figure Tools to enable free variants."
+                            : "Add a fal.ai key and Blender in Settings → 3D Figure Tools to enable custom sculpts."
+                      }
+                      className="px-2.5 py-1 font-sans text-2xs"
+                      onClick={() => props.onSetFigurePolicy!(p)}
+                    >
+                      {meta.shortLabel}
+                    </Option>
+                  )
+                })}
+              </fieldset>
+              <p className="mt-2 font-sans text-2xs text-white/55">{FIGURE_POLICY_META[figurePolicy].summary}</p>
+            </div>
+          )}
+
           <div className={wellClass}>
             <div className="mb-2.5 flex items-center justify-between gap-3">
               <div className={siteLabel}>
@@ -752,6 +879,19 @@ export function HostedLobby(props: {
                       {left.length > 1 ? "You play the hero left" : left[0]}
                     </li>
                   )}
+              {hostSeatRows.map(({ key, item: seat, motion }) => (
+                <HostHeroRow
+                  key={key}
+                  seat={seat}
+                  busy={props.busy}
+                  motion={motion}
+                  jobs={props.jobs}
+                  capabilities={props.capabilities}
+                  localFigures={props.localFigures}
+                  onAssignFigure={props.onAssignFigure}
+                  onQueueFigure={props.onQueueFigure}
+                />
+              ))}
               {hostRows.map(({ key, item: name, motion }) => (
                 <li key={key} {...motion} className={cn(rowClass, "flex items-center justify-between gap-2.5", motion.className)}>
                   <span className="min-w-0 truncate font-display text-base">{name}</span>

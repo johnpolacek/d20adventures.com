@@ -1,7 +1,9 @@
 import {
+  DEFAULT_FIGURE_POLICY,
   FIGURE_SHEET_FILES,
   FIGURE_SHEET_MAX_BYTES,
   type FigureJobRequest,
+  type FigurePolicy,
   type FigureSheetFile,
   type FigureSheetPreview,
   HERO_FIGURE_FILE_RULES,
@@ -12,10 +14,12 @@ import {
   heroFigureFolder,
   isFigureJobMaker,
   isFigureJobMode,
+  isFigurePolicy,
   isFigureSheetFile,
   isHeroFigureFile,
   isHeroFigureKind,
   isSafeFigureHash,
+  type LobbyFiguresState,
   matchStock3DFigure,
   parseHeroFigureRef,
   STOCK_3D_BY_ID,
@@ -37,8 +41,53 @@ import { HostError } from "./server"
 
 const UPLOAD_LINK_SECONDS = 10 * 60
 
-function resolveTableCharacter(adventure: Doc<"adventures">, userId: string, characterId?: string): { characterId: string; heroId: string; ownerId: string } {
-  const players = (adventure.players ?? []).filter((p) => p.userId === userId && p.controlledBy !== "ai" && p.characterId.startsWith("characters/"))
+/** Effective 3D figure policy for a hosted adventure (defaults to stock 3D when unset). */
+export function figurePolicyOf(adventure: Pick<Doc<"adventures">, "host">): FigurePolicy {
+  return isFigurePolicy(adventure.host?.figurePolicy) ? adventure.host.figurePolicy : DEFAULT_FIGURE_POLICY
+}
+
+/** Updates what 3D figure options seated players may use or request on a hosted table. */
+export async function setAdventureFigurePolicy(adventure: Doc<"adventures">, policy: unknown): Promise<FigurePolicy> {
+  if (!isFigurePolicy(policy)) throw new HostError(400, "Choose a valid 3D figure policy.")
+  await convex.mutation(api.hosting.setFigurePolicy, {
+    secret: serverSecret(),
+    adventureId: adventure._id,
+    figurePolicy: policy,
+  })
+  return policy
+}
+
+/** Loads the hosted table's 3D policy, assigned figures, sheet previews, and recent figure jobs for the web lobby. */
+export async function lobbyFiguresState(adventure: Doc<"adventures">): Promise<LobbyFiguresState | undefined> {
+  if (!adventure.host) return undefined
+  const recent = await convex.query(api.hosting.recentJobs, { secret: serverSecret(), adventureId: adventure._id }).catch(() => [])
+  return {
+    policy: figurePolicyOf(adventure),
+    figures: (adventure.host.figures ?? {}) as Record<string, HeroFigureRef>,
+    sheets: (adventure.host.figureSheets ?? {}) as Record<string, FigureSheetPreview>,
+    jobs: recent
+      .filter((j) => j.kind === "figure")
+      .map((j) => ({
+        id: j._id,
+        ...(j.characterId ? { characterId: j.characterId } : {}),
+        status: j.status,
+        ...(j.figureRequest?.mode ? { mode: j.figureRequest.mode } : {}),
+        ...(j.figureRequest?.maker ? { maker: j.figureRequest.maker } : {}),
+        ...(j.progress ? { progress: j.progress } : {}),
+        ...(j.error ? { error: j.error } : {}),
+      })),
+  }
+}
+
+function resolveTableCharacter(
+  adventure: Doc<"adventures">,
+  userId: string,
+  characterId?: string,
+  opts?: { includeAi?: boolean }
+): { characterId: string; heroId: string; ownerId: string } {
+  const players = (adventure.players ?? []).filter(
+    (p) => p.userId === userId && (opts?.includeAi || p.controlledBy !== "ai") && p.characterId.startsWith("characters/")
+  )
   const match = characterId ? players.find((p) => p.characterId === characterId || sheetId(p.characterId) === characterId) : players[0]
   if (!match) throw new HostError(404, "That hero is not seated at this table.")
   const parts = match.characterId.split("/")
@@ -61,11 +110,19 @@ async function persistFigureOnSheet(characterKey: string, figure: HeroFigureRef 
 }
 
 /**
- * Ensures a newly seated guest hero has a 3D figure on the table: reuses any `figure3d` saved on their character sheet
- * from an earlier hosted game, otherwise picks the closest stock 3D figure by species, build, and class.
+ * Ensures a newly seated hero has a 3D figure on the table when the host's policy allows 3D: reuses any `figure3d`
+ * saved on their character sheet from an earlier hosted game, otherwise picks the closest stock 3D figure.
  */
-export async function ensureGuestFigure(adventureId: Id<"adventures">, characterId: string): Promise<HeroFigureRef | null> {
+export async function ensureGuestFigure(
+  adventureId: Id<"adventures">,
+  characterId: string,
+  policy?: FigurePolicy
+): Promise<HeroFigureRef | null> {
   if (!characterId.startsWith("characters/")) return null
+  const resolvedPolicy =
+    policy ??
+    figurePolicyOf((await convex.query(api.adventure.getAdventureById, { adventureId }).catch(() => null)) ?? { host: undefined })
+  if (resolvedPolicy === "none") return null
   const raw = (await readJsonFromS3(characterId).catch(() => null)) as Record<string, unknown> | null
   const sheet = toPCTemplate(raw)
   if (!sheet?.id) return null
@@ -81,10 +138,16 @@ export async function ensureGuestFigure(adventureId: Id<"adventures">, character
   return figure
 }
 
-/** Assigns a published stock 3D figure to a seated guest's hero and saves it onto their character sheet. */
-export async function assignStockFigure(adventure: Doc<"adventures">, userId: string, characterId: string | undefined, figureId: unknown): Promise<HeroFigureRef> {
+/** Assigns a published stock 3D figure to a seated hero and saves it onto their character sheet. */
+export async function assignStockFigure(
+  adventure: Doc<"adventures">,
+  userId: string,
+  characterId: string | undefined,
+  figureId: unknown,
+  opts?: { includeAi?: boolean }
+): Promise<HeroFigureRef> {
   if (typeof figureId !== "string" || !(figureId in STOCK_3D_BY_ID)) throw new HostError(400, "Choose a known 3D figure.")
-  const target = resolveTableCharacter(adventure, userId, characterId)
+  const target = resolveTableCharacter(adventure, userId, characterId, opts)
   const figure = stockFigureRef(STOCK_3D_BY_ID[figureId])
   await convex.mutation(api.hosting.setHeroFigure, {
     secret: serverSecret(),
@@ -97,8 +160,13 @@ export async function assignStockFigure(adventure: Doc<"adventures">, userId: st
 }
 
 /** Removes a hero's 3D figure for this table so they fall back to their 2D painted or stock standee. */
-export async function clearGuestFigure(adventure: Doc<"adventures">, userId: string, characterId: string | undefined): Promise<void> {
-  const target = resolveTableCharacter(adventure, userId, characterId)
+export async function clearGuestFigure(
+  adventure: Doc<"adventures">,
+  userId: string,
+  characterId: string | undefined,
+  opts?: { includeAi?: boolean }
+): Promise<void> {
+  const target = resolveTableCharacter(adventure, userId, characterId, opts)
   await convex.mutation(api.hosting.setHeroFigure, {
     secret: serverSecret(),
     adventureId: adventure._id,
@@ -117,7 +185,7 @@ export async function heroFigureUploadLinks(
 ): Promise<{ folder: string; links: Partial<Record<HeroFigureFile, string>> }> {
   if (!isSafeFigureHash(hash)) throw new HostError(400, "The figure hash is not valid.")
   if (!files || typeof files !== "object" || Array.isArray(files)) throw new HostError(400, "List each file and its byte size.")
-  const target = resolveTableCharacter(adventure, userId, characterId)
+  const target = resolveTableCharacter(adventure, userId, characterId, { includeAi: true })
   const folder = heroFigureFolder(target.ownerId, target.heroId, hash)
   const sizes = files as Record<string, unknown>
   for (const name of HERO_FIGURE_FILES) {
@@ -147,7 +215,7 @@ export async function commitUploadedHeroFigure(
 ): Promise<HeroFigureRef> {
   if (!isSafeFigureHash(opts.hash)) throw new HostError(400, "The figure hash is not valid.")
   const kind: HeroFigureKind = isHeroFigureKind(opts.kind) ? opts.kind : "custom"
-  const target = resolveTableCharacter(adventure, userId, characterId)
+  const target = resolveTableCharacter(adventure, userId, characterId, { includeAi: true })
   const folder = heroFigureFolder(target.ownerId, target.heroId, opts.hash)
   const prefix = folder.slice(1)
   const required = HERO_FIGURE_FILES.filter((f) => HERO_FIGURE_FILE_RULES[f].required)
@@ -185,10 +253,11 @@ export async function queueFigureBuild(
   adventure: Doc<"adventures">,
   userId: string,
   characterId: string | undefined,
-  raw: { mode?: unknown; baseId?: unknown; maker?: unknown; recolor?: unknown; sheetHash?: unknown }
+  raw: { mode?: unknown; baseId?: unknown; maker?: unknown; recolor?: unknown; sheetHash?: unknown },
+  opts?: { includeAi?: boolean; maxSculpts?: number }
 ): Promise<string> {
   if (!isFigureJobMode(raw.mode)) throw new HostError(400, "Choose variant, sheet, or sculpt mode.")
-  const target = resolveTableCharacter(adventure, userId, characterId)
+  const target = resolveTableCharacter(adventure, userId, characterId, { includeAi: opts?.includeAi })
   const baseId = typeof raw.baseId === "string" && raw.baseId in STOCK_3D_BY_ID ? raw.baseId : undefined
   if (raw.baseId !== undefined && !baseId) throw new HostError(400, "Choose a known base 3D figure.")
   const maker = raw.maker === undefined ? undefined : isFigureJobMaker(raw.maker) ? raw.maker : null
@@ -209,6 +278,7 @@ export async function queueFigureBuild(
     userId: target.ownerId,
     characterId: target.characterId,
     figureRequest,
+    ...(opts?.maxSculpts ? { maxSculpts: opts.maxSculpts } : {}),
   })
 }
 
@@ -222,7 +292,7 @@ export async function heroFigureSheetLinks(
 ): Promise<{ folder: string; links: Record<FigureSheetFile, string> }> {
   if (!isSafeFigureHash(hash)) throw new HostError(400, "The sheet hash is not valid.")
   if (!files || typeof files !== "object" || Array.isArray(files)) throw new HostError(400, "List each sheet file and its byte size.")
-  const target = resolveTableCharacter(adventure, userId, characterId)
+  const target = resolveTableCharacter(adventure, userId, characterId, { includeAi: true })
   const folder = heroFigureFolder(target.ownerId, target.heroId, `sheet-${hash}`)
   const sizes = files as Record<string, unknown>
   const links = {} as Record<FigureSheetFile, string>
@@ -247,7 +317,7 @@ export async function commitHeroFigureSheet(
   hash: unknown
 ): Promise<FigureSheetPreview> {
   if (!isSafeFigureHash(hash)) throw new HostError(400, "The sheet hash is not valid.")
-  const target = resolveTableCharacter(adventure, userId, characterId)
+  const target = resolveTableCharacter(adventure, userId, characterId, { includeAi: true })
   const folder = heroFigureFolder(target.ownerId, target.heroId, `sheet-${hash}`)
   const prefix = folder.slice(1)
   const checks = await Promise.all(FIGURE_SHEET_FILES.map(async (f) => ({ f, ok: await publicFileExists(`${prefix}/${f}`) })))

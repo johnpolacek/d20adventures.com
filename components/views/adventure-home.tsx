@@ -1,5 +1,6 @@
 "use client"
 
+import type { LobbyFiguresState } from "@d20/gm-core/host/figures"
 import type { LobbyInvite } from "@/components/adventure/adventure-lobby"
 import type { FloorView } from "@/components/floorplan/view"
 import AdventureHomeContent from "@/components/views/adventure-home-content"
@@ -21,6 +22,7 @@ function AdventureHome({
   invite,
   hosted,
   hostOnline,
+  lobbyFigures,
   creation,
 }: {
   adventurePlanId: string
@@ -34,6 +36,7 @@ function AdventureHome({
   invite?: LobbyInvite
   hosted?: boolean
   hostOnline?: boolean
+  lobbyFigures?: LobbyFiguresState
   creation?: HeroCreation
 }) {
   return (
@@ -48,6 +51,7 @@ function AdventureHome({
           invite={invite}
           hosted={hosted}
           hostOnline={hostOnline}
+          lobbyFigures={lobbyFigures}
           creation={creation}
         />
       </TurnProvider>

@@ -1,4 +1,5 @@
 import { type AnimationEventHandler, type CSSProperties, useEffect, useState } from "react"
+import { FIGURE_POLICIES, FIGURE_POLICY_META, type FigurePolicy, type HostFigureCapabilities, isFigurePolicy, policySupportedBy } from "@d20/gm-core/host/figures"
 import { ModuleCover, playersLine } from "@d20/ui/adventure/module-cover"
 import { Button, buttonClassName, Option, Steady } from "@d20/ui/button"
 import { Presence, Swap } from "@d20/ui/presence"
@@ -84,12 +85,24 @@ export function NewGame(props: {
   listPrices: Record<string, number>
   linked: boolean | "offline"
   onLink?: () => void
+  capabilities?: HostFigureCapabilities | null
   // Hosting the adventure on the website for friends instead: the player's heroes, and the heroes held for guests.
   // Needs a linked account, so Invite links first. Without a hero for the player, guests choose first, or with
   // watch the player has no hero at all. open is how many more seats take a guest's own hero, and approve whether
   // the host answers each of those. bring is how many of those seats one guest may fill. With flex, an open seat also
   // takes an invited hero, so guests choose one or bring their own, and invited heroes nobody takes stay home.
-  onHost?: (you: string[], invites: string[], ais: string[], open: number, approve: boolean, watch: boolean, each?: number, bring?: number, flex?: boolean) => void
+  onHost?: (
+    you: string[],
+    invites: string[],
+    ais: string[],
+    open: number,
+    approve: boolean,
+    watch: boolean,
+    each?: number,
+    bring?: number,
+    flex?: boolean,
+    figurePolicy?: FigurePolicy
+  ) => void
 }) {
   const info = props.adventures.find((a) => a.id === props.adventure)
   const lockedInfo = info ? undefined : props.locked.find((a) => a.id === props.adventure)
@@ -112,6 +125,24 @@ export function NewGame(props: {
   const [bring, setBring] = useState(1)
   // An open invite: each open seat takes an invited hero or a guest's own, so invited heroes take no seat themselves.
   const [flex, setFlex] = useState(defaultOpen)
+  // What 3D figure generation options seated players may use or request for their hero in this hosted game.
+  const [pickedPolicy, setPickedPolicy] = useState<FigurePolicy | null>(() => {
+    try {
+      const saved = localStorage.getItem("d20.hostFigurePolicy")
+      return isFigurePolicy(saved) ? saved : null
+    } catch {
+      return null
+    }
+  })
+  const defaultPolicy: FigurePolicy = props.capabilities?.variant ? "variant" : "stock"
+  const rawPolicy = pickedPolicy ?? defaultPolicy
+  const figurePolicy: FigurePolicy = policySupportedBy(rawPolicy, props.capabilities) ? rawPolicy : defaultPolicy
+  const choosePolicy = (policy: FigurePolicy) => {
+    setPickedPolicy(policy)
+    try {
+      localStorage.setItem("d20.hostFigurePolicy", policy)
+    } catch {}
+  }
   // The hero the player last held, so leaving a guest's choice of hero gives it back.
   const [lastYou, setLastYou] = useState<string | null>(null)
   const fits = (h: Hero) => Boolean(info?.options?.races.includes(h.race) && info.options.archetypes.includes(h.archetype))
@@ -440,6 +471,41 @@ export function NewGame(props: {
           </div>
         </div>
       </div>
+      {hosting && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-white/[0.025] px-7 py-3 text-left">
+          <div className="min-w-0">
+            <div className={siteLabel}>Player 3D Figures</div>
+            <p className="mt-0.5 font-sans text-2xs text-white/60">{FIGURE_POLICY_META[figurePolicy].summary}</p>
+          </div>
+          <fieldset className="flex flex-wrap gap-1" aria-label="Player 3D figure options">
+            {FIGURE_POLICIES.map((p) => {
+              const meta = FIGURE_POLICY_META[p]
+              const supported = policySupportedBy(p, props.capabilities)
+              const active = figurePolicy === p
+              return (
+                <Option
+                  key={p}
+                  size="xs"
+                  active={active}
+                  aria-pressed={active}
+                  disabled={!supported}
+                  title={
+                    supported
+                      ? `${meta.label} (${meta.cost}) — ${meta.summary}`
+                      : meta.needs === "blender"
+                        ? "Install Blender (see Settings → 3D Figure Tools) to allow free 3D variants."
+                        : "Add a fal.ai API key and Blender in Settings → 3D Figure Tools to allow custom 3D sculpts."
+                  }
+                  className="px-2 py-1 font-sans text-2xs"
+                  onClick={() => choosePolicy(p)}
+                >
+                  {meta.shortLabel}
+                </Option>
+              )
+            })}
+          </fieldset>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-4 border-t border-white/10 px-7 py-5">
         <GameMaster providers={props.providers} models={props.models} provider={props.provider} pickedModel={props.pickedModel} onProvider={props.onProvider} />
         <div className="flex-1" />
@@ -486,7 +552,8 @@ export function NewGame(props: {
                       watching,
                       guestsChoose ? Math.min(each, held.length - 1) : undefined,
                       open > 1 ? Math.min(bring, open) : undefined,
-                      flex
+                      flex,
+                      figurePolicy
                     )
                   : props.onLink?.()
               }

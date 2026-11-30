@@ -1,6 +1,7 @@
 "use client"
 
 import { useUser } from "@clerk/nextjs"
+import type { LobbyFiguresState } from "@d20/gm-core/host/figures"
 import { useParams, usePathname } from "next/navigation"
 import React, { useEffect, useState } from "react"
 import wait from "waait"
@@ -28,6 +29,7 @@ function AdventureHomeContent({
   invite,
   hosted,
   hostOnline,
+  lobbyFigures,
   creation,
 }: {
   initialImage: string
@@ -40,6 +42,7 @@ function AdventureHomeContent({
   hosted?: boolean
   // Whether the host's app was open when the page loaded.
   hostOnline?: boolean
+  lobbyFigures?: LobbyFiguresState
   creation?: HeroCreation
 }) {
   const { adventurePlanId, settingId } = useParams()
@@ -100,7 +103,7 @@ function AdventureHomeContent({
   if ((!turn || hosted) && adventurePlan && !isLoaded) return <div className="min-h-screen" />
   if ((!turn || hosted) && adventurePlan)
     return isSignedIn ? (
-      <AdventureLobby adventure={adventure} adventurePlan={adventurePlan} invite={invite} hosted={hosted} hostOnline={hostOnline} creation={creation} />
+      <AdventureLobby adventure={adventure} adventurePlan={adventurePlan} invite={invite} hosted={hosted} hostOnline={hostOnline} lobbyFigures={lobbyFigures} creation={creation} />
     ) : (
       <InviteSignIn plan={adventurePlan} redirectUrl={redirectUrl} />
     )
@@ -112,7 +115,7 @@ function AdventureHomeContent({
         <Turn nextAdventure={adventurePlan?.nextAdventure} encounter={currentEncounter} floor={floor} isSolo={(adventurePlan?.party?.[1] ?? 1) === 1} />
       ) : (
         <>
-          <AdventureLobby adventure={adventure} adventurePlan={adventurePlan} invite={invite} hosted={hosted} hostOnline={hostOnline} />
+          <AdventureLobby adventure={adventure} adventurePlan={adventurePlan} invite={invite} hosted={hosted} hostOnline={hostOnline} lobbyFigures={lobbyFigures} />
           <Presence show={!isSignedIn && isLoaded} asChild>
             <div className="-mt-12 pb-24 relative z-10">
               <AccountRequired redirectUrl={redirectUrl} />

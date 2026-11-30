@@ -14,6 +14,65 @@ export type FigureJobMaker = (typeof FIGURE_JOB_MAKERS)[number]
 export const isFigureJobMaker = (value: unknown): value is FigureJobMaker =>
   typeof value === "string" && (FIGURE_JOB_MAKERS as readonly string[]).includes(value)
 
+/** Host-chosen cap on which 3D figure options seated players may use or request for their hero. */
+export const FIGURE_POLICIES = ["none", "stock", "variant", "lowpoly", "hi3d"] as const
+export type FigurePolicy = (typeof FIGURE_POLICIES)[number]
+export const DEFAULT_FIGURE_POLICY: FigurePolicy = "stock"
+/** Per-hero cap on player-initiated paid fal sculpts in one adventure (host can always override). */
+export const MAX_PLAYER_SCULPTS_PER_HERO = 2
+
+export const isFigurePolicy = (value: unknown): value is FigurePolicy =>
+  typeof value === "string" && (FIGURE_POLICIES as readonly string[]).includes(value)
+
+export const figurePolicyRank = (policy: FigurePolicy): number => FIGURE_POLICIES.indexOf(policy)
+export const policyAllowsStock = (policy: FigurePolicy): boolean => figurePolicyRank(policy) >= 1
+export const policyAllowsVariant = (policy: FigurePolicy): boolean => figurePolicyRank(policy) >= 2
+export const policyAllowsSheet = (policy: FigurePolicy): boolean => figurePolicyRank(policy) >= 3
+export const policyAllowsSculpt = (policy: FigurePolicy, maker: FigureJobMaker): boolean =>
+  maker === "lowpoly" ? figurePolicyRank(policy) >= 3 : figurePolicyRank(policy) >= 4
+
+export const FIGURE_POLICY_META: Record<
+  FigurePolicy,
+  { label: string; shortLabel: string; cost: string; summary: string; needs?: "blender" | "fal" }
+> = {
+  none: { label: "2D standees only", shortLabel: "2D only", cost: "$0", summary: "No 3D figures assigned or requested." },
+  stock: { label: "Stock 3D figures", shortLabel: "Stock 3D", cost: "$0", summary: "Players can pick from shelf 3D models." },
+  variant: {
+    label: "Free 3D variants",
+    shortLabel: "Free variants",
+    cost: "$0",
+    summary: "Stock 3D plus Blender outfit recolor & face variants.",
+    needs: "blender",
+  },
+  lowpoly: {
+    label: "Custom 3D — Low Poly",
+    shortLabel: "Low Poly",
+    cost: "~$0.40/hero",
+    summary: "All free options plus A-pose preview & Low Poly sculpts via your fal key.",
+    needs: "fal",
+  },
+  hi3d: {
+    label: "Custom 3D — Hi3D",
+    shortLabel: "Hi3D",
+    cost: "~$2.30/hero",
+    summary: "All options including Hi3D bespoke sculpts via your fal key.",
+    needs: "fal",
+  },
+}
+
+/** Highest 3D policy this host machine can actually execute given its installed tools. */
+export function maxPolicyForCapabilities(caps?: HostFigureCapabilities | null): FigurePolicy {
+  if (caps?.sculpt) return "hi3d"
+  if (caps?.variant) return "variant"
+  return "stock"
+}
+
+export function policySupportedBy(policy: FigurePolicy, caps?: HostFigureCapabilities | null): boolean {
+  if (policy === "none" || policy === "stock") return true
+  if (policy === "variant") return Boolean(caps?.variant)
+  return Boolean(caps?.sculpt)
+}
+
 export const FIGURE_SHEET_FILES = ["sheet.png", "front.png", "back.png"] as const
 export type FigureSheetFile = (typeof FIGURE_SHEET_FILES)[number]
 export const FIGURE_SHEET_MAX_BYTES = 10 * 1024 * 1024
@@ -26,6 +85,25 @@ export type FigureSheetPreview = {
   front: string
   back: string
   hash: string
+}
+
+/** A recent or active figure build job shown to players and hosts in the lobby. */
+export type LobbyFigureJob = {
+  id: string
+  characterId?: string
+  status: "queued" | "running" | "done" | "failed"
+  mode?: FigureJobMode
+  maker?: FigureJobMaker
+  progress?: string
+  error?: string
+}
+
+/** Hosted table 3D figure policy, assigned figures, A-pose previews, and live build jobs for the website lobby. */
+export type LobbyFiguresState = {
+  policy: FigurePolicy
+  figures: Record<string, HeroFigureRef>
+  sheets: Record<string, FigureSheetPreview>
+  jobs: LobbyFigureJob[]
 }
 
 /** Host-requested background 3D figure build job parameters. */

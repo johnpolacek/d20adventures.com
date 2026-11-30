@@ -6,6 +6,7 @@ import type { LobbyInvite } from "@/components/adventure/adventure-lobby"
 import AdventureHome from "@/components/views/adventure-home"
 import type { Doc, Id } from "@/convex/_generated/dataModel"
 import { heroCreation } from "@/lib/heroes/creation"
+import { lobbyFiguresState } from "@/lib/host/figures"
 import { guestSeat, openSeats, seatHero } from "@/lib/host/seats"
 import { hostOnline } from "@/lib/host/server"
 import { readJsonFromS3 } from "@/lib/s3-utils"
@@ -138,6 +139,7 @@ export default async function AdventurePage(props: { params: Promise<{ settingId
   }
 
   const creation = !currentTurn ? await heroCreation(adventurePlanId) : undefined
+  const lobbyFigures = raw?.host && !currentTurn ? await lobbyFiguresState(raw) : undefined
 
   return (
     <AdventureHome
@@ -150,6 +152,7 @@ export default async function AdventurePage(props: { params: Promise<{ settingId
       invite={invite}
       hosted={Boolean(raw?.host)}
       hostOnline={raw?.host ? hostOnline(raw) : undefined}
+      lobbyFigures={lobbyFigures}
       creation={creation}
       // The turn stream answers players only.
       disableSSE={!playing}

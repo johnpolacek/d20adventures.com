@@ -1,5 +1,5 @@
 import type { Store } from "@d20/gm-core"
-import type { FigureSheetPreview, HeroFigureRef } from "@d20/gm-core/host/figures"
+import { type FigurePolicy, type FigureSheetPreview, type HeroFigureRef, isFigurePolicy } from "@d20/gm-core/host/figures"
 import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } from "@d20/gm-core/host/jobs"
 import { hostOnline } from "@d20/gm-core/host/table"
 import { canAnswerReaction, reactionGuardMessage } from "@d20/gm-core/sheet/reaction-state"
@@ -10,6 +10,7 @@ import { assertPlayerCharacterControl } from "@/lib/adventure-access"
 import { convex } from "@/lib/convex/server"
 import { serverSecret } from "@/lib/convex/server-secret"
 import { serverStore } from "@/lib/gm-server/store"
+import { ensureGuestFigure, figurePolicyOf } from "@/lib/host/figures"
 import { hostWaits, hostWatches, openLeft, openSeats, seatingOf, sheetId } from "@/lib/host/seats"
 import { readJsonFromS3, readJsonFromS3Cached, updateJsonOnS3, uploadFileToS3 } from "@/lib/s3-utils"
 import { toPCTemplate } from "@/lib/utils/character-mapping"
@@ -65,6 +66,8 @@ export async function createHostedAdventure(args: {
   each?: number
   // How many open seats one guest may fill with heroes of their own.
   bring?: number
+  // Host-chosen cap on which 3D figure options seated players may use or request.
+  figurePolicy?: FigurePolicy
   // Arrivals the host's app already wrote for its roster heroes, by hero id.
   arrivals?: Record<string, unknown>
 }) {
@@ -116,6 +119,7 @@ export async function createHostedAdventure(args: {
   // Roster heroes keep the arrival the app wrote. The host's GM writes the rest before the game starts.
   const roster = [...mine, ...ais, ...held].filter((h) => !h.premade)
   const arrivals = Object.fromEntries(roster.flatMap((h) => (validArrival(args.arrivals?.[h.id]) ? [[h.id, validArrival(args.arrivals?.[h.id])!]] : [])))
+  const figurePolicy = isFigurePolicy(args.figurePolicy) ? args.figurePolicy : undefined
   await convex.mutation(api.hosting.setHost, {
     secret: serverSecret(),
     adventureId,
@@ -129,8 +133,13 @@ export async function createHostedAdventure(args: {
     arrivals,
     ...(args.each ? { each: args.each } : {}),
     ...(args.bring ? { bring: args.bring } : {}),
+    ...(figurePolicy ? { figurePolicy } : {}),
   })
   if (manifest.heroHooks?.length) for (const h of roster.filter((h) => !arrivals[h.id])) await queueArrival(adventureId, keyOf(h.id), args.userId)
+  // Auto-match (or reuse saved) 3D figures for any custom heroes seated by the host when 3D is allowed.
+  for (const h of [...mine, ...ais].filter((c) => !c.premade)) {
+    await ensureGuestFigure(adventureId, keyOf(h.id), figurePolicy ?? "stock").catch(() => {})
+  }
   return adventureId
 }
 
@@ -303,6 +312,10 @@ export async function hostedSummary(adventure: Doc<"adventures">, origin: string
     turnTitle: turn?.title ?? "",
     encounterId: turn?.encounterId,
     party: names.filter(Boolean),
+    // The host's own seated heroes (human-controlled and AI) with their 3D figure state.
+    hostSeats: hostSeatsOf(adventure, sheets),
+    // Host-chosen cap on which 3D figure options seated players may use or request.
+    figurePolicy: figurePolicyOf(adventure),
     // The guests at the table, whose hero sheets the host may open, each once with every hero they play.
     guests: guestsOf(adventure, sheets),
     players: adventure.playerIds.length,
@@ -340,8 +353,38 @@ export type GuestSeat = {
   race?: string
   archetype?: string
   gender?: string
+  ai?: boolean
   figure?: HeroFigureRef
   sheetPreview?: FigureSheetPreview
+}
+
+function hostSeatsOf(
+  adventure: Doc<"adventures">,
+  sheets: { name: string; sheet: { id?: string; name?: string; race?: string; archetype?: string; gender?: string } | null }[]
+): (GuestSeat & { userId: string })[] {
+  const hostUserId = adventure.host?.userId
+  if (!hostUserId) return []
+  const hostFigures = (adventure.host?.figures ?? {}) as Record<string, HeroFigureRef>
+  const hostSheets = (adventure.host?.figureSheets ?? {}) as Record<string, FigureSheetPreview>
+  const out: (GuestSeat & { userId: string })[] = []
+  for (const [i, p] of (adventure.players ?? []).entries()) {
+    const entry = sheets[i]
+    if (!entry?.name || p.userId !== hostUserId) continue
+    const heroId = entry.sheet?.id ?? sheetId(p.characterId)
+    out.push({
+      userId: p.userId,
+      heroId,
+      characterId: p.characterId,
+      name: entry.name,
+      ...(entry.sheet?.race ? { race: entry.sheet.race } : {}),
+      ...(entry.sheet?.archetype ? { archetype: entry.sheet.archetype } : {}),
+      ...(entry.sheet?.gender ? { gender: entry.sheet.gender } : {}),
+      ...(p.controlledBy === "ai" ? { ai: true } : {}),
+      ...(hostFigures[heroId] ? { figure: hostFigures[heroId] } : {}),
+      ...(hostSheets[heroId] ? { sheetPreview: hostSheets[heroId] } : {}),
+    })
+  }
+  return out
 }
 
 function guestsOf(

@@ -3,10 +3,17 @@ import { test } from "node:test"
 import {
   buildHostSetupPrompt,
   heroFigureFolder,
+  isFigurePolicy,
   isSafeFigureFolder,
   isSafeFigureHash,
   matchStock3DFigure,
+  maxPolicyForCapabilities,
   parseHeroFigureRef,
+  policyAllowsSculpt,
+  policyAllowsSheet,
+  policyAllowsStock,
+  policyAllowsVariant,
+  policySupportedBy,
   rankStock3DFigures,
   STOCK_3D_BY_ID,
   STOCK_3D_FIGURES,
@@ -145,4 +152,33 @@ test("buildHostSetupPrompt tailors missing tools and includes API key safety rul
     ["claude", "codex"]
   )
   assert.match(readyPrompt, /Everything is already installed and configured/)
+})
+
+test("figure policy ladder enforces stock, variant, sheet, sculpt, and capability caps", () => {
+  assert.equal(isFigurePolicy("none"), true)
+  assert.equal(isFigurePolicy("hi3d"), true)
+  assert.equal(isFigurePolicy("ultra"), false)
+
+  assert.equal(policyAllowsStock("none"), false)
+  assert.equal(policyAllowsStock("stock"), true)
+  assert.equal(policyAllowsVariant("stock"), false)
+  assert.equal(policyAllowsVariant("variant"), true)
+  assert.equal(policyAllowsSheet("variant"), false)
+  assert.equal(policyAllowsSheet("lowpoly"), true)
+  assert.equal(policyAllowsSculpt("variant", "lowpoly"), false)
+  assert.equal(policyAllowsSculpt("lowpoly", "lowpoly"), true)
+  assert.equal(policyAllowsSculpt("lowpoly", "hi3d"), false)
+  assert.equal(policyAllowsSculpt("hi3d", "hi3d"), true)
+
+  const stockOnly = { stock: true as const, blender: { available: false }, painter: { available: false }, fal: { configured: false }, variant: false, sculpt: false }
+  const withBlender = { ...stockOnly, blender: { available: true }, variant: true }
+  const full = { ...withBlender, fal: { configured: true }, sculpt: true }
+
+  assert.equal(maxPolicyForCapabilities(stockOnly), "stock")
+  assert.equal(maxPolicyForCapabilities(withBlender), "variant")
+  assert.equal(maxPolicyForCapabilities(full), "hi3d")
+  assert.equal(policySupportedBy("variant", stockOnly), false)
+  assert.equal(policySupportedBy("variant", withBlender), true)
+  assert.equal(policySupportedBy("lowpoly", withBlender), false)
+  assert.equal(policySupportedBy("lowpoly", full), true)
 })

@@ -1,5 +1,5 @@
 import { playableHero } from "@d20/gm-core/character/hero-draft"
-import type { HostFigureCapabilities } from "@d20/gm-core/host/figures"
+import type { FigurePolicy, HostFigureCapabilities } from "@d20/gm-core/host/figures"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Presence, Swap } from "@d20/ui/presence"
 import { Pill, panel } from "@d20/ui/stage/hud"
@@ -316,7 +316,7 @@ export function DesktopGame() {
     refreshCapabilities()
   }, [inLobby, refreshCapabilities])
   useEffect(() => {
-    if (screen === "settings") refreshCapabilities()
+    if (screen === "settings" || screen === "new") refreshCapabilities()
   }, [screen, refreshCapabilities])
   const saveFalKey = async (key: string) => {
     await setFalKey(key)
@@ -367,9 +367,20 @@ export function DesktopGame() {
     setUserRoute({ kind: "hosted", adventureId })
     await hostStart(adventureId, provider, pickedModel).catch((e) => setError(String(e)))
   }
-  const hostGame = async (you: string[], invites: string[], ais: string[], open: number, approve: boolean, watch: boolean, each?: number, bring?: number, flex = false) => {
+  const hostGame = async (
+    you: string[],
+    invites: string[],
+    ais: string[],
+    open: number,
+    approve: boolean,
+    watch: boolean,
+    each?: number,
+    bring?: number,
+    flex = false,
+    figurePolicy?: FigurePolicy
+  ) => {
     setSending(true)
-    const res = await host({ kind: "hostCreate", planId: adventure, characterIds: you, invites, ais, open, flex, approve, watch, each, bring })
+    const res = await host({ kind: "hostCreate", planId: adventure, characterIds: you, invites, ais, open, flex, approve, watch, each, bring, figurePolicy })
     setSending(false)
     if (res.error || !res.created) return setError(res.error ?? "Could not host the game.")
     await openHosted(res.created.adventureId)
@@ -526,6 +537,7 @@ export function DesktopGame() {
             onRemove={(userId, note) => void act(() => host({ kind: "hostRemove", adventureId: hosting, userId, note }))}
             onAssignFigure={(args) => void act(() => host({ kind: "hostAssignFigure", adventureId: hosting, ...args }))}
             onQueueFigure={(args) => void act(() => host({ kind: "hostQueueFigure", adventureId: hosting, ...args }))}
+            onSetFigurePolicy={(policy) => void act(() => host({ kind: "hostSetFigurePolicy", adventureId: hosting, policy }))}
             onStart={(ais) => void act(() => host({ kind: "hostStart", adventureId: hosting, ais }))}
             onHome={goHome}
           />
@@ -637,7 +649,10 @@ export function DesktopGame() {
                             listPrices={listPrices}
                             linked={acct.state?.linked ?? false}
                             onLink={() => void acct.start()}
-                            onHost={(you, invites, ais, open, approve, watch, each, bring, flex) => void hostGame(you, invites, ais, open, approve, watch, each, bring, flex)}
+                            capabilities={capabilities}
+                            onHost={(you, invites, ais, open, approve, watch, each, bring, flex, figurePolicy) =>
+                              void hostGame(you, invites, ais, open, approve, watch, each, bring, flex, figurePolicy)
+                            }
                           />
                         )}
                       </div>
