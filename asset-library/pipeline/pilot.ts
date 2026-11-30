@@ -18,6 +18,9 @@
 // A brief with "maker": "lowpoly" (forest-drake) has its model from Hyper3D Low Poly's pictures to 3D on fal ($0.20),
 // from all of the sheet's views, with no Hi3D before it. "low" gives its faces, 10,000 unless said, its cap.
 //
+// A brief with "maker": "idol" (thalbern-idol) has its model from Idol Max on fal ($0.20, and $0.10 for its roughness
+// and metal), from the sheet's front alone: 30,000 triangles, 2048 colour and normal. Hyper3D rigs it, as any other.
+//
 // A brief with "body": "<id>" (thalbern-rodin-meshy) makes no model: it takes that figure's, and its sheet, and pays
 // for Meshy's rig and clips alone ($1.04). Hyper3D's stock has no bow and no sword, and Meshy's library has both.
 //
@@ -1900,7 +1903,7 @@ interface Brief {
   // A beast, not a person (build.ts asks for its sheet as an animal): its head's skin is given to the head bone.
   creature?: boolean
   // Who makes it: Tripo then Meshy (the default), or Rodin or Hi3D then Hyper3D's rigging.
-  maker?: "rodin" | "hi3d" | "lowpoly"
+  maker?: "rodin" | "hi3d" | "lowpoly" | "idol"
   // "four": a beast on four feet (build.ts). Hi3D is given its two sides as well, and none of a person's mends is made.
   stance?: "four"
   // Hyper3D's skeleton, "human" unless said, and the stock its clips come from, "human" unless said ("lizard", "canine").
@@ -2443,6 +2446,8 @@ const RODIN = { endpoint: "fal-ai/hyper3d/rodin/v2.5", cost: 0.4 }
 // is four times Rodin's, and the copies for a crowd are thinned from it as any figure's are.
 const HI3D = { endpoint: "hitem3d/hi3d/v3.0/multi-view-to-3d", cost: 2.1, faces: 200_000 }
 const LOWMADE = { endpoint: "hyper3d/lowpoly/image-to-3d", cost: 0.2, faces: 10_000 }
+// Idol Max from one picture. Its own rig (SkinTokens, $0.05) is not asked for: the borrowed clips want Hyper3D's.
+const IDOL = { endpoint: "speridlabs/idol/max", cost: 0.3 }
 const HYPER = { endpoint: "hyper3d/rigging", list: "hyper3d/rigging/animations", cost: 0.2 }
 const LOW = { endpoint: "hyper3d/lowpoly/mesh-to-3d", cost: 0.2 }
 // The clips wanted from Hyper3D's stock, by the name the game plays each by: the first stock clip whose name or
@@ -2471,6 +2476,7 @@ const WANT_BEAST: [string, RegExp, boolean][] = [
 type Stock = { animation_id: string; display_name?: string; content_description?: string; loop?: { kind?: string } | null; duration_seconds?: number }
 type HyperAnswer = { model_mesh?: Remote; rigged_character_glb?: Remote; animations?: { action_id?: string; animation_glb?: Remote }[] }
 type RodinAnswer = { model_mesh?: Remote }
+type IdolAnswer = { game_glb?: Remote; model_glb?: Remote; preprocessed_image?: Remote; mesh_stats?: { num_faces?: number } }
 
 // Rodin's model, or Hi3D's, from the sheet's front and back, in an A-pose, rigged by Hyper3D with its stock clips, each
 // renamed to the name the game plays it by. Returns the clips it has.
@@ -2482,15 +2488,18 @@ async function rodinHyper(brief: Brief) {
   const makes = (brief.variantOf || brief.body ? await kept<Brief>(`${from}/character.json`) : brief)?.maker
   const hi3d = makes === "hi3d"
   const lowpoly = makes === "lowpoly"
+  const idol = makes === "idol"
   const maker = hi3d
     ? { name: "Hi3D v3.0 on fal", cost: HI3D.cost }
-    : lowpoly
+    : idol
+      ? { name: "Idol Max on fal", cost: IDOL.cost }
+      : lowpoly
       ? { name: "Hyper3D Low Poly on fal", cost: LOWMADE.cost }
       : { name: "Rodin Gen-2.5 on fal", cost: RODIN.cost }
   // A model Low Poly made is light already: "low" gives its faces, and nothing lays it again.
   const relay = brief.variantOf || lowpoly ? undefined : brief.low
   const four = brief.stance === "four"
-  const views = ["apose-front.png", "apose-back.png", "apose-left.png", "apose-right.png"].filter((f) => existsSync(`${from}/${f}`))
+  const views = (idol ? ["apose-front.png"] : ["apose-front.png", "apose-back.png", "apose-left.png", "apose-right.png"]).filter((f) => existsSync(`${from}/${f}`))
   const view = (name: string) => views.indexOf(`apose-${name}.png`)
   let picks = await kept<Record<string, string>>(`${from}/pilot-picks.json`)
   if (!picks) {
@@ -2529,7 +2538,9 @@ async function rodinHyper(brief: Brief) {
     const images = await Promise.all(views.map(async (f) => dataUri(await sharp(`${from}/${f}`).png().toBuffer())))
     // Low Poly is told which way each picture looks, in the order it is given them.
     const labels: Record<string, string> = { front: "F", back: "B", left: "L", right: "R" }
-    model = lowpoly
+    model = idol
+      ? await idolModel(images[0])
+      : lowpoly
       ? await fal<RodinAnswer>(`pilot model ${id}`, LOWMADE.endpoint, {
           image_urls: images,
           image_labels: views.map((f) => labels[f.replace(/^apose-|\.png$/g, "")] ?? "?"),
@@ -2585,10 +2596,17 @@ async function rodinHyper(brief: Brief) {
   if (low && !low.model_mesh?.url) throw new Error(`No mesh in ${dir}/pilot-low.json`)
   const mesh = low?.model_mesh ?? model.model_mesh
   // Hyper3D's rigging does not turn a model. One that faces another way is not sent, so the rig is not paid for.
+  // Idol Max's model is turned here when it faces another way, and the turned file is what the rigger is sent.
+  let turn: string | null = null
   if (!brief.variantOf) {
     const source = await fetched(mesh, low ? "low" : "model")
-    const at = source ? await facing(source) : null
+    let at = source ? await facing(source) : null
     say("faces", at ? `${at.faces}, widest along ${at.wide}, toes ${at.toes.join(", ")}` : "not known")
+    if (idol && !four && source && at && at.faces !== "+z") {
+      turn = await turned(source, at.faces)
+      at = await facing(turn)
+      say("turned", `${at.faces}, widest along ${at.wide}, toes ${at.toes.join(", ")}: ${turn}`)
+    }
     // A beast's feet say nothing of the way it faces, as a person's toes do: it is looked at, every time.
     if (!rig && !args.includes("--facing=ok") && (four || !(at?.faces === "+z" && at.wide === "x"))) {
       say("rig", `not made: the rigger wants the model facing +z. Look at ${dir}/pilot/model.glb, and run again with --pay --facing=ok if it does`)
@@ -2597,7 +2615,7 @@ async function rodinHyper(brief: Brief) {
   }
   if (!rig) {
     rig = await fal<HyperAnswer>(`pilot rig ${id}`, HYPER.endpoint, {
-      model_url: mesh!.url,
+      model_url: turn ? await uploaded(turn) : mesh!.url,
       bone_template: brief.rig ?? "human",
       image_url: dataUri(await sharp(`${from}/apose-front.png`).png().toBuffer()),
       // "core" gathers a bone's pull about the skeleton, "for precise humanoid joints". "shell" "favors smooth weights
@@ -2727,6 +2745,60 @@ async function rodinHyper(brief: Brief) {
   }
 }
 
+// A model turned about the up axis to face +z, as Hyper3D's rigger wants it: the turn baked into its points, normals
+// and tangents, written beside it. Idol Max's Thalbern faced +x, 2026-11-30.
+async function turned(file: string, faces: "+x" | "-x" | "-z") {
+  const angle = { "+x": -Math.PI / 2, "-x": Math.PI / 2, "-z": Math.PI }[faces]
+  const [c, s] = [Math.cos(angle), Math.sin(angle)]
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+  const doc = await io.read(file)
+  const done = new Set<Accessor>()
+  for (const node of doc.getRoot().listNodes()) {
+    if (node.getMesh() && node.getWorldMatrix().some((v, i) => v !== (i % 5 === 0 ? 1 : 0))) throw new Error(`${file}: a mesh under a transform, not turned`)
+  }
+  for (const mesh of doc.getRoot().listMeshes())
+    for (const prim of mesh.listPrimitives())
+      for (const name of ["POSITION", "NORMAL", "TANGENT"]) {
+        const acc = prim.getAttribute(name)
+        if (!acc || done.has(acc)) continue
+        done.add(acc)
+        const v: number[] = []
+        for (let i = 0; i < acc.getCount(); i++) {
+          acc.getElement(i, v)
+          const [x, z] = [v[0], v[2]]
+          v[0] = x * c + z * s
+          v[2] = -x * s + z * c
+          acc.setElement(i, v)
+        }
+      }
+  const out = file.replace(/\.glb$/, "-turned.glb")
+  await io.write(out, doc)
+  return out
+}
+
+// A local file put in fal's storage, for an endpoint that wants a model by address. Sent inline as a data URI, an
+// 8 MB model came back from Hyper3D's rigging as HTTP 422, every clip id named "not a supported image" (2026-11-30).
+async function uploaded(file: string, type = "model/gltf-binary") {
+  const key = process.env.FAL_KEY
+  if (!key) throw new Error("No FAL_KEY")
+  const start = await fetch("https://rest.alpha.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3", {
+    method: "POST",
+    headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ content_type: type, file_name: file.split("/").pop() }),
+  })
+  if (!start.ok) throw new Error(`upload ${file}: HTTP ${start.status} ${(await start.text()).slice(0, 300).replaceAll(key, "***")}`)
+  const { upload_url, file_url } = (await start.json()) as { upload_url: string; file_url: string }
+  const put = await fetch(upload_url, { method: "PUT", headers: { "Content-Type": type }, body: await readFile(file) })
+  if (!put.ok) throw new Error(`upload ${file}: HTTP ${put.status}`)
+  return file_url
+}
+
+// Idol Max's answer, with its game mesh where the rest of the pilot looks for a model.
+async function idolModel(image: string): Promise<RodinAnswer & IdolAnswer> {
+  const answer = await fal<IdolAnswer>(`pilot model ${id}`, IDOL.endpoint, { image_url: image, image_type: "synthetic", enable_pbr: true })
+  return { ...answer, model_mesh: answer.game_glb }
+}
+
 async function main() {
   if (!id) throw new Error("Name a character: pnpm assets:pilot <id>")
   // `--lods` makes the lighter copies again from the lod0.glb there is, and nothing else.
@@ -2750,7 +2822,7 @@ async function main() {
     : null
   const today = new Date().toISOString().slice(0, 10)
   const motion = (await kept<{ motion?: unknown }>(`${dir}/figure.json`))?.motion
-  const made = brief.maker === "rodin" || brief.maker === "hi3d" || brief.maker === "lowpoly" ? await rodinHyper(brief) : await tripoMeshy(brief)
+  const made = brief.maker === "rodin" || brief.maker === "hi3d" || brief.maker === "lowpoly" || brief.maker === "idol" ? await rodinHyper(brief) : await tripoMeshy(brief)
   if (!made) return
   say("merge", `${dir}/lod0.glb with ${made.clips.join(", ")}`)
   const painted = await face(brief, made.rest)

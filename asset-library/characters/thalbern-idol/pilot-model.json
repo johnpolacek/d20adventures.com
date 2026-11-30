@@ -1,0 +1,50 @@
+{
+  "rigged_character_glb": null,
+  "animations": [],
+  "game_glb": {
+    "url": "https://v3b.fal.media/files/b/0ab49608/9tqvws3T3vjzohgJn9IDd_game.glb",
+    "content_type": "model/gltf-binary",
+    "file_name": "game.glb",
+    "file_size": 8374192
+  },
+  "model_glb": {
+    "url": "https://v3b.fal.media/files/b/0ab49606/ebWN1uUeKl8GxHaEmfo_1_mesh.glb",
+    "content_type": "model/gltf-binary",
+    "file_name": "mesh.glb",
+    "file_size": 30644164
+  },
+  "game_usdz": null,
+  "rig": null,
+  "preprocessed_image": {
+    "url": "https://v3b.fal.media/files/b/0ab49602/Zypvx5F2CCj2Wm2mJBl3u_07157ef7554c40e48c13aa18f397777b.png",
+    "content_type": "image/png",
+    "file_name": "07157ef7554c40e48c13aa18f397777b.png",
+    "file_size": 368319,
+    "width": 1024,
+    "height": 1024
+  },
+  "num_gaussians": 262144,
+  "mesh_stats": {
+    "num_vertices": 589280,
+    "num_faces": 1178564,
+    "watertight": true
+  },
+  "seed": 2139544337,
+  "timings": {
+    "inference": 5.676023734999944,
+    "splat_export": 0.0646487479998541,
+    "mesh_extraction": 20.62537894499974,
+    "game_asset": 3.934013111999775,
+    "retexture": 13.427739668999948,
+    "camera_refit": 0.1334958170000391,
+    "color": 0.4183740860003127,
+    "export": 4.755008810000163,
+    "pbr_materials": 41.28908093900009
+  },
+  "model_mesh": {
+    "url": "https://v3b.fal.media/files/b/0ab49608/9tqvws3T3vjzohgJn9IDd_game.glb",
+    "content_type": "model/gltf-binary",
+    "file_name": "game.glb",
+    "file_size": 8374192
+  }
+}

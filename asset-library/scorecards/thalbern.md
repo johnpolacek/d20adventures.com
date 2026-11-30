@@ -27,6 +27,10 @@ Judges differ by a point (`gates-look.md`). Read every number as give or take on
 | 1: the face painted whole | 1 | 0.5 | 1 | 0.5 | 1 | **4** | 1 |
 | 2: `thalbern-hi3d`, Hi3D's model as it came | 1 | 0.5 | 1 | 0.5 | 1 | **4** | 1 |
 | 3: the same, its gloss halved and the sheet's face painted on | 1.5 | 0.5 | 1 | 1 | 1 | **5** | 1 |
+| 5: `thalbern-hi3d` as shipped, judged again 2026-11-30 | 1.5 | 1.5 | 1 | 1 | 1 | **6** | |
+| 5: `thalbern-idol`, Idol Max from the front alone, $0.50 | 1.5 | 1.5 | 1.5 | 1.5 | 1 | **7** | |
+
+- Round 5, two judges, one set each, neither told what made it. Pictures in `~/Desktop/thalbern-idol-trial/`. A point apart, within what judges differ by: Idol's $0.50 figure stands level with Hi3D's $2.30 one. Idol's worst: the sword cut, "fletching one crumpled, metallic-looking lump floating above the quiver mouth", hair "a faceted, glossy, helmet-like shell". Hi3D's: "quiver fletchings smeared, molten clay", idle hands "stiff, empty half-claws", the sword cut. Both now give the eyes as live: the face painting holds on either model.
 
 - Round 1's judge no longer names the seam down the nose. The face stays at 0.5 for its eyes, "black slits with no iris, white or catchlight", and for patches of another tone on the cheek and a line on the neck in the three-quarter view. A mended fault that leaves the number where it was: the eyes outweigh it.
 - Its three worst: the leather's finish, the eyes, the hair. All three are the model's.
