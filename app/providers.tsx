@@ -4,7 +4,6 @@ import { ClerkProvider } from "@clerk/nextjs"
 import { dark } from "@clerk/themes"
 import { ConvexProvider, ConvexReactClient } from "convex/react"
 import type { PropsWithChildren } from "react"
-import { TokenProvider } from "@/lib/context/TokenContext"
 
 const convex = new ConvexReactClient(process.env.NEXT_PUBLIC_CONVEX_URL!)
 
@@ -37,7 +36,7 @@ export function Providers({ children }: PropsWithChildren) {
       afterSignOutUrl="/"
     >
       <ConvexProvider client={convex}>
-        <TokenProvider>{children}</TokenProvider>
+        {children}
       </ConvexProvider>
     </ClerkProvider>
   )

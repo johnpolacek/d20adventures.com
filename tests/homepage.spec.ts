@@ -32,17 +32,11 @@ test("signed-in welcome loads through the API and disappears after sign-out", as
     if (request.method() === "POST" && new URL(request.url()).pathname === "/") homepagePosts.push(request)
   })
   await page.route("**/api/user/active-adventure", (route) => route.fulfill({ json: { userId: process.env.TEST_USER_ID, activeAdventure } }))
-  const tokenResponse = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/user/tokens")
   await signInAsTestUser(page)
   await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible()
   await expect(page.getByRole("heading", { name: activeAdventure.title })).toBeVisible()
   await expect(page.getByRole("link", { name: "Continue" })).toHaveAttribute("href", "/settings/realm-of-myr/the-midnight-summons/homepage-test-adventure")
   await expect(page.getByRole("link", { name: "Your Player Page" })).toHaveAttribute("href", /^\/player(?:\/[^/]+)?$/)
-  const tokens = await tokenResponse
-  expect(tokens.status()).toBe(200)
-  expect(tokens.request().method()).toBe("POST")
-  expect(tokens.request().headers()["next-action"]).toBeUndefined()
-  await expect(page.locator("#tokenCount")).toBeVisible()
   // Clerk invalidates its router cache on sign-in using a cookie-only Server Action.
   // It needs no auth() or middleware. Application data must use /api instead.
   for (const request of homepagePosts) {
@@ -85,7 +79,6 @@ for (const scenario of ["empty", "failed", "different-user"] as const) {
     const response = page.waitForResponse((result) => new URL(result.url()).pathname === "/api/user/active-adventure")
     await signInAsTestUser(page)
     await response
-    await expect(page.locator("#tokenCount")).toBeVisible()
     await expect(page.getByRole("link", { name: "Become a Playtester" })).toBeVisible()
     await expect(page.locator("#active-adventure-card")).toHaveCount(0)
   })

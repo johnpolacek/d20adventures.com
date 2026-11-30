@@ -4,13 +4,10 @@ import { SignInButton, SignUpButton, UserButton, useUser } from "@clerk/nextjs"
 import { User as UserIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Button } from "@d20/ui/button"
-import { Presence, Swap } from "@d20/ui/presence"
-import { useTokens } from "@/lib/context/TokenContext"
-import TokenCount from "./token-count"
+import { Swap } from "@d20/ui/presence"
 
-/** The header's account corner: Sign In and Sign Up, or the player's tokens and menu. A page in Ledger hides the two buttons. */
+/** The header's account corner: Sign In and Sign Up, or the player's menu. A page in Ledger hides the two buttons. */
 export default function AuthButtons() {
-  const { tokensRemaining } = useTokens()
   const { user, isSignedIn } = useUser()
   const [mounted, setMounted] = useState(false)
 
@@ -35,19 +32,11 @@ export default function AuthButtons() {
     )
   }
 
-  // The count stays up while it refreshes, so it does not blink on every poll.
-  const hasTokens = typeof tokensRemaining === "number"
-
   return (
     <div className="flex items-center overflow-hidden">
       <Swap id={isSignedIn ? "in" : "out"} asChild>
         {isSignedIn ? (
-          <div className="flex items-center gap-1.5 saturate-50">
-            <div className="flex items-center gap-0.5 text-xs sm:text-sm text-white/60">
-              <Presence show={hasTokens} motion="pop">
-                {hasTokens && <TokenCount tokensRemaining={tokensRemaining} />}
-              </Presence>
-            </div>
+          <div className="flex items-center saturate-50">
             <UserButton userProfileUrl="/account">
               <UserButton.MenuItems>
                 <UserButton.Link label="Player Page" href={user?.username ? `/player/${user.username}` : "/player"} labelIcon={<UserIcon className="size-4" />} />

@@ -7,7 +7,6 @@ import { createPortal } from "react-dom"
 import { Button } from "@d20/ui/button"
 import LoadingAnimation from "@d20/ui/loading-animation"
 import { Presence, Swap } from "@d20/ui/presence"
-import { useTokens } from "@/lib/context/TokenContext"
 import { useTurnContext } from "@/lib/context/TurnContext"
 import { cn } from "@/lib/utils"
 import type { TurnCharacter } from "@/types/adventure"
@@ -36,15 +35,11 @@ export default function StoryviewOverlay({
   style?: CSSProperties
   onAnimationEnd?: (event: AnimationEvent<HTMLElement>) => void
 }) {
-  const { refreshTokens } = useTokens()
   const { currentTurn } = useTurnContext()
   const player = useStoryviewPlayer({
     turnId: snapshot.turnId,
     story: snapshot.story,
     open: true,
-    onGenerated: () => {
-      refreshTokens().catch(() => {})
-    },
   })
 
   // The narration stops at once. The overlay itself stays a moment longer to fade out.
