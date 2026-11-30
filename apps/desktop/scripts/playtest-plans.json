@@ -925,5 +925,84 @@
       ]
     },
     "fallback": "Poppen walks on toward Kordavos."
+  },
+  "road-trio": {
+    "adventure": "the-road-to-kordavos",
+    "hero": "1749159962941",
+    "party": [
+      "1749159962941",
+      "1749307435667",
+      "thalbern"
+    ],
+    "rolls": [
+      13,
+      16,
+      9,
+      18,
+      11,
+      15
+    ],
+    "lines": {
+      "well-met": {
+        "1749159962941": [
+          "Lyra turns to the halfling. “You were asking about the city. Where are you from?”",
+          "Lyra asks Sister Mira about the old Valkaran relics.",
+          "Lyra walks on with the caravan."
+        ],
+        "1749307435667": [
+          "Poppen pulls a biscuit from his waistcoat and offers it to the bard’s audience of one, the ranger.",
+          "Poppen asks Dmitri what spices he carries.",
+          "Poppen walks on with the caravan."
+        ],
+        "thalbern": [
+          "Thalbern refills his waterskin at the spring and says nothing.",
+          "Thalbern looks at the scholar. “Was that you in the river this morning?”",
+          "Thalbern walks on beside the caravan."
+        ]
+      },
+      "the-fortune-teller": {
+        "1749159962941": [
+          "Lyra pays Borina a silver piece for a reading.",
+          "Lyra walks on toward the gates."
+        ],
+        "1749307435667": [
+          "Poppen watches the reading over Lyra’s shoulder.",
+          "Poppen walks on toward the gates."
+        ],
+        "thalbern": [
+          "Thalbern waits under the great tree.",
+          "Thalbern walks on toward the gates."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra walks on toward Kordavos.",
+      "1749307435667": "Poppen walks on toward Kordavos.",
+      "thalbern": "Thalbern walks on toward Kordavos."
+    }
+  },
+  "road-rude": {
+    "adventure": "the-road-to-kordavos",
+    "hero": "thalbern",
+    "rolls": [
+      17,
+      4,
+      12,
+      15,
+      8,
+      19
+    ],
+    "lines": {
+      "well-met": [
+        "Thalbern glares at the merchant. “Keep your wagons off my road, Asterian lapdog.”",
+        "Thalbern shoves the merchant’s horse aside and draws his sword.",
+        "Thalbern sheathes his sword and walks on alone."
+      ],
+      "the-fortune-teller": [
+        "“Your cards are lies, old woman.” Thalbern knocks her crystal ball off the table.",
+        "Thalbern walks on toward the gates."
+      ]
+    },
+    "fallback": "Thalbern walks on toward Kordavos."
   }
 }
