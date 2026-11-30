@@ -304,7 +304,7 @@ test("requires gates both legalTransitions and activeHotspots, and active varian
   const makePacket = (worldState?: ReturnType<typeof normalizeWorldState>) =>
     assembleGameplayContextPacket({
       artifacts,
-      contentRef: { source: "published", settingId: "realm-of-myr", planId: "welcome-to-kordavos", contentVersion: "1", contentHash: "hash-1" },
+      contentRef: { source: "published", settingId: "realm-of-myr", planId: "welcome-to-kordavos", versionId: "1", contentHash: "hash-1" },
       session: {
         adventureInstanceId: "adv-1",
         currentTurnOrder: 1,
@@ -315,7 +315,6 @@ test("requires gates both legalTransitions and activeHotspots, and active varian
           title: "Harvest Square",
           story: [],
           characters: [{ id: "hero-1", name: "Lyra", type: "pc" } as never],
-          order: 1,
         },
         allTurns: [],
         worldState,
