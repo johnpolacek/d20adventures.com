@@ -56,6 +56,7 @@ Given the recent narrative, write as beats what the character does next: an acti
 
 Constraints:
 - Read the narrative to identify what the character is expected to do, then describe them actively taking that action.
+- When someone in the recent narrative has just spoken to the character or asked them something, such as their name or where they came from, answer that first, in the character's voice.
 - Move the scene forward. When the narrative offers a way on, such as a door to go through, someone leading the way, a deal to settle, or a question still unanswered, take it. Go no further than the narrative has gone: past a guard, a queue, a locked door or a price only once the story shows it cleared, and never on into the next place. This holds even when a hero played by a person breaks it first: follow them only once the story shows it worked.
 - Open no way out of the scene yourself. Do not search for, propose or lead the party toward a hidden passage, stair, tunnel, trail, fleeing figure or place that the recent narrative has not set before them now. A lead from earlier rounds stays behind unless the narrative brings it back. When a search or chase has found nothing, drop it and turn back to what the scene offers.
 - A hero played by a person leads the party. When they have made a choice for it, such as which side to take, which way to go or what deal to strike, back it. The character may voice a doubt, but does not act against the choice or take the prize for themselves. Backing a side means helping it get what it wants: not staying its blade, not pleading for its rival, and not asking that the prize go to anyone but whom the person named. A choice made in an earlier round stands until that hero changes it, and it outranks the character's own sympathies.
@@ -82,7 +83,7 @@ RIGHT: "He raises his blade and lunges forward with a powerful overhead strike."
 Character:
 ${characterSheet(character)}
 Others present in the scene: ${sceneRoster || "None"}
-${idleSpells ? `${idleSpells}\n` : ""}${bound ? `\nBound by a Spell: ${bound}\n` : ""}${unheard ? `\n${unheard}\n` : ""}${premiseBlock(premise)}${knownBlock(knowledge, character)}${led.length ? `\nWhat the heroes played by a person said and did in earlier rounds, most recent last. Any side they took there is the party's:\n${led.map((m) => `- ${m}`).join("\n")}\n` : ""}${lately.length ? `\nWhat ${character.name} did in earlier rounds, most recent last. Do something different now unless this moment truly calls for the same again:\n${lately.map((m) => `- ${m}`).join("\n")}\n` : ""}
+${idleSpells ? `${idleSpells}\n` : ""}${bound ? `\nBound by a Spell: ${bound}\n` : ""}${unheard ? `\n${unheard}\n` : ""}${premiseBlock(premise)}${knownBlock(knowledge, character)}${led.length ? `\nWhat the heroes played by a person said and did in earlier rounds, most recent last. Any side they took there is the party's:\n${led.map((m) => `- ${m}`).join("\n")}\n` : ""}${lately.length ? `\nWhat ${character.name} did and said in earlier rounds, most recent last. Do something different now unless this moment truly calls for the same again, and ask no question already asked there:\n${lately.map((m) => `- ${m}`).join("\n")}\n` : ""}
 Recent Narrative:
 ${narrative}
 
@@ -210,14 +211,20 @@ export function createAiPcTurnService(ports: GmPorts) {
     return beats
   }
 
-  // The companion's own actions in the last few rounds before this one, so it does not meet every scene with the same
-  // spell: each turn's prompt shows only that turn.
+  // The companion's own actions and lines in the last few rounds before this one, so it does not meet every scene with
+  // the same spell, or ask Dmitri the same news three rounds running: each turn's prompt shows only that turn.
   async function earlierMoves(turn: { adventureId: string; order: number }, characterId: string): Promise<string[]> {
     const earlier = (await ports.store.getTurns({ adventureId: turn.adventureId })).filter((t) => t.order < turn.order && t.order >= turn.order - 4).sort((a, b) => a.order - b.order)
     return earlier
       .flatMap((t) => t.story ?? [])
-      .flatMap((b) => (b.kind === "action" && b.actor === characterId && b.by.step === "reply" ? [b.text] : []))
-      .slice(-4)
+      .flatMap((b) =>
+        b.kind === "action" && b.actor === characterId && b.by.step === "reply"
+          ? [b.text]
+          : b.kind === "line" && b.speaker === characterId && b.by.step === "reply"
+            ? [`said: “${b.text}”`]
+            : []
+      )
+      .slice(-6)
   }
 
   // What the heroes played by a person said and did in the last few rounds before this one, as this character saw it.
