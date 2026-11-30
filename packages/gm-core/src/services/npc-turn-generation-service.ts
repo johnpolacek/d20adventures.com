@@ -22,7 +22,7 @@ import { CONTINUITY_RULE, FAILED_ROLL_RULE, KNOWLEDGE_RULE } from "../utils/narr
 import { hasFled, isDead, isDown } from "../utils/turn-actors"
 
 // What an NPC's turn may be. "search" joins them only while someone hides from it (../sheet/hiding).
-const NPC_ACTIONS = ["attack", "skill", "skip", "pass", "flee", "leave", "die", "other"] as const
+const NPC_ACTIONS = ["attack", "skill", "skip", "pass", "flee", "leave", "yield", "die", "other"] as const
 type NpcAction = Omit<z.infer<typeof npcActionSchema>, "actionType"> & { actionType: (typeof NPC_ACTIONS)[number] | "search" }
 
 const npcActionSchema = z.object({
@@ -255,7 +255,11 @@ The NPC opens no way out of the scene that the Encounter Instructions do not giv
 
 If the NPC is away from the heroes and does nothing they could see or hear this turn, set actionType to "skip" and leave "beats" empty. Do not narrate that it stays where it is: a turn the heroes cannot perceive is not told.
 
-If the NPC runs away and leaves the scene for good, set actionType to "flee" and narrate them going. They are then out of the encounter and take no further turns. Use it only when they actually get away this turn, not for backing off or taking cover.
+${
+  args.npc.yielded
+    ? `${args.npc.name} has yielded and is out of the fight: they attack no one and take up no weapon again. They may speak, answer, plead or do as they are told. They do not run off unless the Encounter Instructions say they slip away.\n\n`
+    : `If the NPC surrenders or yields this turn, and its behavior or the Encounter Instructions say it may, set actionType to "yield" and narrate it giving up: dropping its weapon, raising its hands. It is then out of the fight. It stays in the scene, attacks no one, and is no one's foe.\n\n`
+}If the NPC runs away and leaves the scene for good, set actionType to "flee" and narrate them going. They are then out of the encounter and take no further turns. Use it only when they actually get away this turn, not for backing off or taking cover.
 
 ${
   args.firstTurn
@@ -284,7 +288,7 @@ Respond as JSON. The 'beats' and 'actionSummary' fields must describe the action
 {
   actionSummary: string, // e.g., "Faelar strums a tune on his lute to lighten the mood."
   beats: [...], // e.g., [{"kind": "action", "who": "faelar", "text": "Faelar notices the tension and pulls out his lute."}, {"kind": "line", "who": "faelar", "delivery": "jesting", "text": "A somber crowd for a festival!"}]
-  actionType: "attack" | "skill" | ${hidden ? '"search" | ' : ""}"skip" | "pass" | "flee" | "leave" | "die" | "other",${args.ways ? "\n  moveTo?: string," : ""}
+  actionType: "attack" | "skill" | ${hidden ? '"search" | ' : ""}"skip" | "pass" | "flee" | "leave" | ${args.npc.yielded ? "" : '"yield" | '}"die" | "other",${args.ways ? "\n  moveTo?: string," : ""}
   effects?: [ { targetId: string, equipmentToAdd?: [{name: string, description?: string}] } ]
 }`
 }

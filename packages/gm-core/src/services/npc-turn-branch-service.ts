@@ -52,7 +52,7 @@ export type NpcTurnBranchResult = {
 type NpcActionResult = {
   actionSummary: string
   beats: StoryOutput
-  actionType: "attack" | "skill" | "search" | "skip" | "pass" | "flee" | "leave" | "die" | "other"
+  actionType: "attack" | "skill" | "search" | "skip" | "pass" | "flee" | "leave" | "yield" | "die" | "other"
   // Where it goes, by the id of a place or of someone here (./npc-turn-generation-service `npcWays`).
   moveTo?: string
   effects?: NpcTurnEffect[]
@@ -71,6 +71,8 @@ export function handleSkipPassNpcTurn(args: { turn: Turn; npc: TurnCharacter; ac
       // own turn at 65% health, then sagged to one knee, gasping, in the next roll's outcome.
       const done = applySlotEvent(character, { type: "complete" })
       if (args.actionResult.actionType === "die") return killed(done)
+      // One who yields is out of the fight and stays in the scene: no one's foe (../sheet/sides `sideOf`).
+      if (args.actionResult.actionType === "yield") return { ...done, yielded: true as const }
       return leavesForGood(args.actionResult.actionType) ? { ...done, fled: true as const } : done
     }
     return character

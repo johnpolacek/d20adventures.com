@@ -407,6 +407,7 @@ export default defineSchema({
         heroicInspiration: v.optional(v.literal(true)),
         dead: v.optional(v.literal(true)),
         fled: v.optional(v.literal(true)),
+        yielded: v.optional(v.literal(true)),
         effects: v.optional(
           v.array(
             v.object({

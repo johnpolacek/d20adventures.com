@@ -1,7 +1,8 @@
 /**
  * Who is on which side. The adventure says it, never the engine or the model: an encounter marks an NPC who fights
  * beside the heroes `party` and a bystander `none`, and the mark rides on the NPC in the turn as `side`. An unmarked NPC
- * is a foe. A hero is always of the party. A bystander is in no one's fight: no one's enemy and no one's ally by rule,
+ * is a foe. One way out is the model's: a foe who yields on its turn, where its notes let it, is marked `yielded` and is
+ * a bystander from then on, so it makes no Opportunity Attack and no one's fight goes on for it. A hero is always of the party. A bystander is in no one's fight: no one's enemy and no one's ally by rule,
  * though a hero may still attack one by name and a spell's area still takes one who stands in it.
  *
  * This file imports nothing: the browser may load it.
@@ -15,10 +16,11 @@ export type Side = (typeof SIDES)[number]
  * What the side rules read of a character. A hero is "pc", an NPC "npc". One a spell binds to another acts for them
  * (`master`): a creature summoned stands on its summoner's side, and one dominated on its master's, while the spell lasts.
  */
-export type Sided = { id?: string; type?: string; side?: Side; master?: { id: string; side: "party" | "foe" | "none" } }
+export type Sided = { id?: string; type?: string; side?: Side; yielded?: true; master?: { id: string; side: "party" | "foe" | "none" } }
 
 /** Where one stands: with the party, a foe of it, or with no one. One bound by a spell stands where its master put it. */
-export const sideOf = (character: Sided): "party" | "foe" | "none" => character.master?.side ?? (character.type === "npc" ? (character.side ?? "foe") : "party")
+export const sideOf = (character: Sided): "party" | "foe" | "none" =>
+  character.master?.side ?? (character.type === "npc" ? (character.yielded ? "none" : (character.side ?? "foe")) : "party")
 
 /** Whether two are enemies by rule: one with the party and one a foe of it. A bystander is no one's enemy. */
 export function areEnemies(a: Sided, b: Sided): boolean {

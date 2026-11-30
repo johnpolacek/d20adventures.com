@@ -126,6 +126,8 @@ export const baseCharacterSchema = z.object({
   // Dead, or gone from the encounter for good. Neither is a condition, and only the engine sets them.
   dead: z.literal(true).optional(),
   fled: z.literal(true).optional(),
+  // An NPC who surrendered on its turn, where its notes let it: out of the fight and no one's foe (../sheet/sides).
+  yielded: z.literal(true).optional(),
   equipment: z.array(equipmentItemSchema).optional(),
   skills: z.array(z.string()).optional(),
   spells: z.array(spellSchema).optional(),
@@ -212,6 +214,7 @@ export const baseCharacterGenerationSchema = baseCharacterSchema.omit({
   levelDue: true,
   dead: true,
   fled: true,
+  yielded: true,
 })
 
 export const npcGenerationSchema = baseCharacterGenerationSchema.extend({

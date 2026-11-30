@@ -7,6 +7,7 @@ import { packTacticsModes } from "../../src/sheet/monster-traits"
 import { opportunityAttacks } from "../../src/sheet/reactions"
 import type { Sheet } from "../../src/sheet/sheet"
 import { areEnemies, sameSide, sidesWords } from "../../src/sheet/sides"
+import { hasActiveFoe } from "../../src/sheet/encounter-mode"
 import type { RequiredRoll } from "../../src/validations/roll-requirement-schema"
 
 // Every expected value below was worked out by hand from the SRD 5.2.1 rules and stat blocks, and from where each one
@@ -53,6 +54,18 @@ test("an NPC with the party gives and takes no Opportunity Attack with a hero, a
     opportunityAttacks({ mover: branka, from: { x: 0, y: 0 }, to: { x: -20, y: 0 }, everyone: [branka, foe] }).map(({ attacker, weapon }) => [attacker.id, weapon]),
     [["astrid", "shortsword"]]
   )
+})
+
+test("a foe who yielded makes no Opportunity Attack and keeps no fight going", () => {
+  // Alaric surrenders on his turn in Mystery Cargo and lets his sword fall. Lyra then walks 20 feet away from him,
+  // out of his 5-foot reach: he strikes at her no more, and with no other foe standing the fight is over.
+  const lyra = pc("lyra", at(0))
+  const alaric = npc("alaric", "bandit-captain", { yielded: true, ...at(5) })
+  assert.deepEqual(opportunityAttacks({ mover: lyra, from: { x: 0, y: 0 }, to: { x: -20, y: 0 }, everyone: [lyra, alaric] }), [])
+  assert.equal(areEnemies(lyra, alaric), false)
+  assert.equal(hasActiveFoe([lyra, alaric]), false)
+  // Before he yielded he was a foe, and would have struck.
+  assert.equal(hasActiveFoe([lyra, { ...alaric, yielded: undefined }]), true)
 })
 
 test("a hero's second attack passes over an ally to the foe", () => {

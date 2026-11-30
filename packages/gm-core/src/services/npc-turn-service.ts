@@ -305,8 +305,14 @@ export function createNpcTurnService(ports: GmPorts) {
     const chosen =
       (resume?.action as Awaited<ReturnType<typeof generateNpcAction>> | undefined) ??
       (ruled ? { actionSummary: ruled.ruling.text, beats: [], actionType: "other" as const, effects: [] } : await generateNpcAction(prompt1, npc.id, ways?.ids, hiders.length > 0))
-    // One that goes on its way on its first turn in the scene stays in it: the player gets a turn to answer it.
-    const actionResult = chosen.actionType === "leave" && firstTurn ? { ...chosen, actionType: "pass" as const } : chosen
+    // One that goes on its way on its first turn in the scene stays in it: the player gets a turn to answer it. One that
+    // has yielded attacks no one, whatever the model chose: its turn passes with nothing told.
+    const actionResult =
+      chosen.actionType === "leave" && firstTurn
+        ? { ...chosen, actionType: "pass" as const }
+        : npc.yielded && chosen.actionType === "attack"
+          ? { ...chosen, actionType: "pass" as const, beats: [], effects: [] }
+          : chosen
     // Where its turn takes it, as it named: walked over the floor within its Speed, with the Dash action for one that
     // runs away (../sheet/moves `takeMove`).
     const others = turn.characters.filter((other) => other.id !== npc.id && !isDead(other) && !hasFled(other))
@@ -333,7 +339,7 @@ export function createNpcTurnService(ports: GmPorts) {
 
     // A turn with no roll is not read again: waiting, holding back, leaving for good, or dying. One that goes somewhere
     // walks there first, and those whose reach it leaves may strike as it does. One that leaves and is still up is gone.
-    const still = actionResult.actionType === "skip" || actionResult.actionType === "pass" || leavesForGood(actionResult.actionType)
+    const still = actionResult.actionType === "skip" || actionResult.actionType === "pass" || actionResult.actionType === "yield" || leavesForGood(actionResult.actionType)
     if (still && own) {
       const went = await resolveNpcTurnRollOrDirectBranch({
         turn,
@@ -350,9 +356,12 @@ export function createNpcTurnService(ports: GmPorts) {
         throw error
       })
       const gone = leavesForGood(actionResult.actionType)
+      const gaveUp = actionResult.actionType === "yield"
       return finalizeNpcTurnResponse({
         actionSummary: actionResult.actionSummary,
-        updatedCharacters: went.updatedCharacters.map((character) => (gone && character.id === npc.id && !isDown(character) ? { ...character, fled: true as const } : character)),
+        updatedCharacters: went.updatedCharacters.map((character) =>
+          character.id !== npc.id || isDown(character) ? character : gone ? { ...character, fled: true as const } : gaveUp ? { ...character, yielded: true as const } : character
+        ),
         rollInfo: undefined,
         effects: went.effects,
         beatsToAppend: went.beatsToAppend,
