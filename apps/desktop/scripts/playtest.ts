@@ -425,6 +425,7 @@ async function main() {
     ...(opt("--plans") ? ["--plans", resolve(opt("--plans")!)] : []),
     ...(opt("--suite") ? ["--suite", suite] : []),
     ...(opt("--provider") ? ["--provider", provider] : []),
+    ...(parallel ? ["--parallel"] : []),
     ...(modelName ? ["--model", modelName] : []),
   ]
   await Promise.all(
