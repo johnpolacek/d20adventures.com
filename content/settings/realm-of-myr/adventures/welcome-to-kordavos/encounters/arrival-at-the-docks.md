@@ -9,6 +9,10 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/the-quay"
 roundBudget: 2
+variants:
+  - when:
+      flag: { id: "oathStone.reachedKordavos", equals: false }
+    gmNotes: "**Crate Lost Upriver (active world state):** Loric has seen no river tug come down the Mordava; instead, Blackthorn men have been asking along the docks after a tug that never arrived."
 npcs:
   - id: "loric-windrider"
     side: "none"
@@ -42,7 +46,7 @@ The grizzled veteran is **Loric Windrider**. He is the foreman of this section o
 **Checks:**
 - **DC 10 Insight:** Players notice Loric is glancing nervously toward a smaller, guarded warehouse down the pier.
 - **DC 15 Persuasion:** Loric admits he saw a strange shipment from Faelendar (the elven settlement) being diverted to a private shed rather than the main Blackthorn warehouse.
-- **DC 10 Persuasion, or a few coins:** Loric mentions a river tug that came down the Mordava at first light yesterday, low in the water for a single chained crate. Two Blackthorn men brought it in, a big soldier and a lean, quiet one the others called Silas. That crate went to Warehouse 14 as well. If the story so far says the tug never left the pier or lost its crate there, Loric has seen no such tug, and Blackthorn men have been asking the docks after one that never came.
+- **DC 10 Persuasion, or a few coins:** Loric mentions a river tug that came down the Mordava at first light yesterday, low in the water for a single chained crate. Two Blackthorn men brought it in, a big soldier and a lean, quiet one the others called Silas. That crate went to Warehouse 14 as well.
 
 ### Loric's Tale
 

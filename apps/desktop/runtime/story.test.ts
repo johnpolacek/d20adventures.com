@@ -235,6 +235,56 @@ test("chapters add up along the chain, whoever the heroes are, and only through 
   })
 })
 
+test("WorldState flags and dead NPCs carry from Covert Cargo through The Road to Kordavos into Welcome to Kordavos variants", async () => {
+  await playing(async (store, step) => {
+    await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "covert-cargo" })
+    await step("the-fake")
+    await step("battle-on-the-boat")
+    // Slay Silas during Battle on the Boat.
+    const silas = store.current().characters.find((c) => c.type === "npc" && c.name.toLowerCase().includes("silas"))
+    assert.ok(silas, "expected Silas in battle-on-the-boat")
+    silas.hitPoints = 0
+    silas.healthPercent = 0
+    silas.dead = true
+    store.save()
+
+    // Entering the-crate deterministically sets oathStone.reachedKordavos = false.
+    await step("the-crate")
+    assert.equal(store.state!.adventure.worldState?.flags["oathStone.reachedKordavos"], false)
+    assert.ok(store.state!.adventure.worldState?.deadNpcs[silas.id], "expected Silas recorded dead in worldState")
+
+    await step("return-to-the-city")
+    assert.equal(store.state!.adventure.status, "completed")
+
+    // Continue into The Road to Kordavos -> worldState carries over automatically.
+    const h = await hero(store)
+    await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "the-road-to-kordavos", replace: true, continues: true, party: [{ id: h, ai: false }] })
+    assert.equal(store.state!.adventure.worldState?.flags["oathStone.reachedKordavos"], false)
+    assert.ok(store.state!.adventure.worldState?.deadNpcs[silas.id])
+    await step("the-fortune-teller")
+    await step("the-gates-ahead")
+    assert.equal(store.state!.adventure.status, "completed")
+
+    // Continue into Welcome to Kordavos -> worldState still holds oathStone.reachedKordavos = false across two chapters.
+    await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "welcome-to-kordavos", replace: true, continues: true })
+    assert.equal(store.state!.adventure.worldState?.flags["oathStone.reachedKordavos"], false)
+    assert.ok(store.state!.adventure.worldState?.deadNpcs[silas.id])
+
+    // Step through to an-unsolicited-opportunity and verify the round-end GM prompt gets the deterministic variant.
+    await step("the-front-of-the-line")
+    await step("the-harvest-festival")
+    await step("clan-conflict")
+    await step("the-dragonbone-inn")
+    await step("an-unsolicited-opportunity")
+    const prompts: string[] = []
+    await step("morning-at-the-dragonbone", {}, prompts)
+    assert.ok(
+      prompts.some((p) => p.includes("Crate Lost Upriver (active world state)") && p.includes("oathStone.reachedKordavos=false")),
+      "expected Welcome to Kordavos variant and WORLD STATE block in GM prompt"
+    )
+  })
+})
+
 // A roster hero the Road and Welcome to Kordavos both accept, with a wizard's rules sheet.
 async function hero(store: LocalStore) {
   store.putHero({

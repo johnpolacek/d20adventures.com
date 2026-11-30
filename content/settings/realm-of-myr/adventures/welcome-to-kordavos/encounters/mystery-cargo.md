@@ -9,6 +9,10 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/warehouse-14"
 roundBudget: 4
+variants:
+  - when:
+      flag: { id: "oathStone.reachedKordavos", equals: false }
+    gmNotes: "**Crate Lost Upriver (active world state):** The chained Oath Stone crate is NOT in Warehouse 14. Alaric says the Lady is in a fury over a crate lost upriver rather than Silas bringing it in, and the manifest lists the Oath Stone as due by river and not yet delivered."
 npcs:
   - id: "scarface-alaric"
     behavior: "Cautious and untrusting, fiercely protective of his crew and territory, has a sharp tongue and quick wit."
@@ -37,14 +41,14 @@ This encounter is a combat-focused scene that transitions into a discovery phase
 - **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.
 - **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. 
 
-If Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until "the Lady" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. If the story so far says the crate never came, he says instead that the Lady is in a fury over a crate lost upriver. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.
+If Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until "the Lady" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.
 
 ### The Discovery
 
 Once the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. The chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.
 
 - **The Manifest:** Lists several artifacts from Old Valkara, including the "Key of Ilmarin" and the Oath Stone of the First Clans. However, the Key is missing from the crate.
-- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, "brought by river, proven by an arcanist." If the story so far says the crate never reached Kordavos, it is not here, and the manifest lists the Oath Stone as due by river and not delivered. A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.
+- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, "brought by river, proven by an arcanist." A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.
 - **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.
 - **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.
 

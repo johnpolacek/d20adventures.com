@@ -42,11 +42,15 @@ export const createAdventure = serverMutation({
     contentRef: v.optional(contentRefValidator),
     currentEncounterId: v.optional(v.string()),
     adventureSummaryMarkdown: v.optional(v.string()),
+    worldState: v.optional(worldStateValidator),
     title: v.string(),
     startedAt: v.number(),
   },
   handler: async (ctx, args) => {
     const now = Date.now()
+    const parent = args.parentAdventureId ? await ctx.db.get(args.parentAdventureId) : null
+    const seededWorldState =
+      parent?.worldState || args.worldState ? mergeWorldState(parent?.worldState, args.worldState) : undefined
     const adventureId = await ctx.db.insert("adventures", {
       planId: args.planId,
       settingId: args.settingId,
@@ -67,6 +71,7 @@ export const createAdventure = serverMutation({
       entityUpdates: [],
       openThreads: [],
       resolvedThreadIds: [],
+      ...(seededWorldState ? { worldState: seededWorldState } : {}),
       title: args.title,
       createdAt: now,
       updatedAt: now,
@@ -249,9 +254,13 @@ export const createAdventureWithFirstTurn = serverMutation({
     contentRef: v.optional(contentRefValidator),
     currentEncounterId: v.optional(v.string()),
     adventureSummaryMarkdown: v.optional(v.string()),
+    worldState: v.optional(worldStateValidator),
   },
   handler: async (ctx, args) => {
     const now = Date.now()
+    const parent = args.parentAdventureId ? await ctx.db.get(args.parentAdventureId) : null
+    const seededWorldState =
+      parent?.worldState || args.worldState ? mergeWorldState(parent?.worldState, args.worldState) : undefined
     const adventureId = await ctx.db.insert("adventures", {
       planId: args.planId,
       settingId: args.settingId,
@@ -270,6 +279,7 @@ export const createAdventureWithFirstTurn = serverMutation({
       entityUpdates: [],
       openThreads: [],
       resolvedThreadIds: [],
+      ...(seededWorldState ? { worldState: seededWorldState } : {}),
       createdAt: now,
       updatedAt: now,
     })

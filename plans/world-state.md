@@ -2,6 +2,8 @@
 
 Goal: replace prose-only continuity with typed, engine-enforced world state — dead NPCs stay dead, named flags gate transitions and scene variants, faction standing and 5e NPC attitudes shift mechanically, and settled facts carry across adventures in a campaign. Opened 2026-11-29.
 
+**Status:** Phases 1–4 implemented and verified across `gm-core`, desktop SQLite, Convex, `@d20/ui`, Adventure Studio, and piloted on *Covert Cargo* → *The Road to Kordavos* → *Welcome to Kordavos*.
+
 ## Vision Milestones Addressed
 
 - **Consequences That Carry On** (`lib/vision.ts`):

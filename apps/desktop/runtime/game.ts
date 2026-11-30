@@ -20,7 +20,8 @@ import { applyCharacterUpdates, characterContext, desktopPatchSchema } from "./c
 import { encounterFloor } from "./floor"
 import { gmModelSchema, partyFor, writeArrivals } from "./heroes"
 import type { LocalStore, Save } from "./store"
-import { carryGear, premiseWithStory, storyInto, withStory } from "./story"
+import { activeVariants, applyWorldEffects, evaluateCondition, isWorldStateEmpty } from "@d20/gm-core/story/world-state"
+import { carryGear, premiseWithStory, seedWorldStateFromChapters, storyInto, withStory } from "./story"
 
 // A pack carries the city map its encounters stand on, when there is one, for the GM's sense of place.
 export type Pack = {
@@ -247,12 +248,25 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
         llm
       )
       const party = partyFor(packFor(plan), choices, store.heroes(), store.kept())
+      const before = command.continues ? store.state : null
+      const prevManifest = before ? packs[before.adventure.planId]?.artifacts.manifest : undefined
+      const story = storyInto(plan, before, prevManifest?.nextAdventureId, prevManifest?.worldFlags)
+      let initialWorldState = seedWorldStateFromChapters(story)
+      if (encounter.onEnter) {
+        initialWorldState = applyWorldEffects(initialWorldState, encounter.onEnter)
+      }
+      const startVariants = activeVariants(initialWorldState, encounter.variants)
       // Everyone starts where the encounter's floor stages them.
       const floor = await encounterFloor(encounter.id)
-      const built = buildLocalWikiTurnCharacters({ artifacts, encounter, players: party.players, sheetsByCharacterId: party.sheets })
+      const built = buildLocalWikiTurnCharacters({
+        artifacts,
+        encounter,
+        players: party.players,
+        sheetsByCharacterId: party.sheets,
+        worldState: initialWorldState,
+        skipNpcs: startVariants.skipNpcs,
+      })
       const characters = floor ? placeCharacters(built, floor) : built
-      const before = command.continues ? store.state : null
-      const story = storyInto(plan, before, before ? packs[before.adventure.planId]?.artifacts.manifest.nextAdventureId : undefined)
       if (before && story) carryGear(characters, before)
       // Where the heroes start as strangers, those who come on together from the adventure just finished know each
       // other's names. Heroes of older chapters may never have met.
@@ -264,6 +278,8 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
               characters.filter((c) => c.type === "pc")
             )
           : []
+      const startTransitions = encounter.transitions.filter((t) => evaluateCondition(initialWorldState, t.requires))
+      const startHotspots = activeHotspots(encounter.hotspots, startTransitions, initialWorldState)
       store.replace({
         version: 1,
         provider: command.provider,
@@ -288,6 +304,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
           resolvedThreadIds: [],
           adventureSummaryMarkdown: "",
           ...(met.length ? { knowledge: met } : {}),
+          ...(initialWorldState && !isWorldStateEmpty(initialWorldState) ? { worldState: initialWorldState } : {}),
           ...(Object.keys(party.arrivals).length ? { arrivals: party.arrivals } : {}),
         },
         turns: [
@@ -297,7 +314,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
             encounterId: encounter.id,
             title: encounter.title,
             mode: encounter.mode ?? modeOf({ characters }),
-            ...((hotspots => (hotspots.length ? { hotspots } : {}))(activeHotspots(encounter.hotspots, encounter.transitions))),
+            ...(startHotspots.length ? { hotspots: startHotspots } : {}),
             ...introTurn(withArrivals(encounter.sections.intro ?? "", party.arrivals), { cast: characters, places: scenePlaces(encounter.id) }),
             characters,
             order: 1,

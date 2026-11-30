@@ -1,4 +1,5 @@
 import { isName } from "@d20/gm-core/story/knowledge"
+import { carryWorldState, isWorldStateEmpty, mergeWorldState, type WorldFlagDecl, type WorldState } from "@d20/gm-core/story/world-state"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import type { Pack } from "./game"
 import type { Save } from "./store"
@@ -17,6 +18,8 @@ export type Chapter = {
   open: string[]
   // What its heroes learned, each with the heroes who know it. Saves from before the ledger have none.
   known?: { text: string; knownBy: string[] }[]
+  // Engine-owned world state carried forward (dead NPCs, carryToNext flags, faction standing, NPC attitudes).
+  worldState?: WorldState
 }
 const SUMMARY = 1200
 const THREADS = 4
@@ -42,7 +45,7 @@ function ending(text: string, limit: number) {
 }
 const clip = (text: string, limit: number) => (text.length <= limit ? text : `${text.slice(0, limit).replace(/\s+\S*$/, "")}…`)
 
-export function chapterOf(save: Save): Chapter {
+export function chapterOf(save: Save, worldFlags?: Record<string, WorldFlagDecl>): Chapter {
   const turns = [...save.turns].sort((a, b) => a.order - b.order)
   const last = turns.find((t) => t._id === save.adventure.currentTurnId) ?? turns.at(-1)
   const scenes = turns.map((t) => t.title).filter((title, i, all) => title !== all[i - 1])
@@ -54,6 +57,7 @@ export function chapterOf(save: Save): Chapter {
     .map((f) => ({ text: f.text, knownBy: f.knownBy.filter((k) => heroes.some((h) => h.id === k)) }))
     .filter((f) => f.knownBy.length)
     .slice(-KNOWN)
+  const carried = carryWorldState(save.adventure.worldState, worldFlags)
   return {
     adventureId: save.adventure.planId,
     title: save.adventure.title,
@@ -62,7 +66,19 @@ export function chapterOf(save: Save): Chapter {
     summary: ending(save.adventure.adventureSummaryMarkdown ?? "", SUMMARY),
     open: open.slice(-THREADS).map((t) => clip([t.title, t.text].filter(Boolean).join(": "), THREAD)),
     ...(known.length ? { known } : {}),
+    ...(!isWorldStateEmpty(carried) ? { worldState: carried } : {}),
   }
+}
+
+/** Merge carried world state from prior chapters oldest-to-newest to seed the next adventure in a campaign. */
+export function seedWorldStateFromChapters(story: Chapter[] | undefined): WorldState | undefined {
+  if (!story?.length) return undefined
+  let seeded: WorldState | undefined
+  for (const chapter of story) {
+    if (!chapter.worldState || isWorldStateEmpty(chapter.worldState)) continue
+    seeded = mergeWorldState(seeded, chapter.worldState)
+  }
+  return seeded && !isWorldStateEmpty(seeded) ? seeded : undefined
 }
 
 // What a chapter's heroes learned. With `hero`, only what that hero knows. For the GM, each fact with who knows it.
@@ -104,9 +120,14 @@ export function withStory(pack: Pack, story: Chapter[] | undefined): Pack {
 
 // The chapters a new game opens with: the finished save's own, and one for the adventure it holds. Only a finished
 // adventure hands its story on, and only to the adventure it names as next.
-export function storyInto(plan: string, before: Save | null, next: string | undefined): Chapter[] | undefined {
+export function storyInto(
+  plan: string,
+  before: Save | null,
+  next: string | undefined,
+  worldFlags?: Record<string, WorldFlagDecl>
+): Chapter[] | undefined {
   if (!before || before.adventure.status !== "completed" || next !== plan) return undefined
-  return [...(before.story ?? []), chapterOf(before)]
+  return [...(before.story ?? []), chapterOf(before, worldFlags)]
 }
 
 // A hero who goes on keeps what they held: it joins the new sheet's own gear. Wounds and conditions stay behind,

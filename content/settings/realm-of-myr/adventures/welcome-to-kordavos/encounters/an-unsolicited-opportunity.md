@@ -10,6 +10,10 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/dragonbone-inn"
 roundBudget: 3
 mode: "exploration"
+variants:
+  - when:
+      flag: { id: "oathStone.reachedKordavos", equals: false }
+    gmNotes: "**Crate Lost Upriver (active world state):** The river tug never reached Kordavos. Override the opening offer above: Beric says the tug never came in from upriver and hires the party to learn what became of it. The reward is the same."
 hotspots:
   - id: "backroomDoor"
     kind: "place"
@@ -114,7 +118,6 @@ Eamon: "It holds old pieces, the kind that cause a stir in the wrong hands. Find
 - **Beric Sonacus** works the river pier and knows the rough side of Kordavos. He speaks bluntly.
 - **Eamon Vellis** is a half-elf scholar, refined and calculating.
 - **Secret:** Both work for the Blackthorns, and neither will say so. The Blackthorns hired Eamon to prove the crate's contents genuine a second time once it reached the city, before Lord Thaddeus put it on display. Eamon knows the crate holds a carved stone seat of Old Valkara, and keeps it to himself. No roll makes him say it. A Persuasion or Insight check of DC 15 gets only "old Valkaran pieces, and valuable." Someone inside the house diverted the crate, and they hire outsiders because they do not know whom in the house to trust. Asked outright, they deny any tie to the Blackthorns. Insight DC 15 shows Beric means a noble house when he says "the people I work for."
-- **If the story so far says** the tug never left the pier or lost its crate there, the crate never reached Kordavos. Beric says the tug never came in, and they want to know what became of it upriver. The reward is the same.
 - **A hero who was at the pier.** If the story so far puts a hero at the Mordava pier, that hero knows this crate, and Beric and Eamon do not know it. A hero who tells them what they saw there, the tug, the Blackthorn men and the elves, earns ten gold more on the spot. Told that the arcanist at the pier lived, or meeting her, Eamon goes pale: he was told she was paid and gone. He says nothing more of it.
 
 **Bram's prices** from the common room still stand: a bed 2 silver a head with supper and breakfast, ale 2 copper. He does not haggle, and slides back short coin with the price said again.
