@@ -32,6 +32,8 @@ export type CameraPhase =
   | { phase: "paragraph"; turnId: string | undefined; paragraph: number; sig: string | null }
   | { phase: "actor"; actorId: string }
   | { phase: "manual"; targetId: string | null }
+  // A focus moment drew every player's camera to one shot (plans/parallel-exploration.md).
+  | { phase: "focus"; focusKey: string }
 
 export type ActorChoreographyState =
   | { kind: "idle"; atKey: string | null }
@@ -150,6 +152,9 @@ export type ChoreographySnapshot = {
   readied: string
   inHand: string
   castOf: (characterId: string | undefined) => string | undefined
+  // The focus moment going, as every player's camera frames it: `key` is the turn's and the moment's ids, so it frames
+  // once each, the same on every screen. Unset or null with none.
+  focus?: { key: string; aim: Aim } | null
 }
 
 export type ChoreographerCallbacks = {
@@ -293,6 +298,7 @@ export class StageChoreographer {
   private hasFramedLive = false
   private lastShotSig: string | null = null
   private lastActorFrameKey: string | null = null
+  private lastFocusKey: string | null = null
   private establishAbort: AbortController | null = null
   private unsubShot: () => void
 
@@ -753,6 +759,21 @@ export class StageChoreographer {
   }
 
   private syncCamera(snap: ChoreographySnapshot) {
+    // A focus moment that starts, or turns to a new target, pulls every player's camera to one shot, out of an orbit
+    // of their own and off their hero alike. They may look around again after it.
+    if (snap.focus && snap.focus.key !== this.lastFocusKey) {
+      this.lastFocusKey = snap.focus.key
+      const shot = shotFor(this.stage, snap.focus.aim, snap.heroes)
+      if (shot) {
+        this.cancelEstablishHold()
+        this.stage.shot(shot, { duration: 2600, move: SETTLE })
+        this.cameraPhase = { phase: "focus", focusKey: snap.focus.key }
+        this.lastShotSig = null
+        if (!snap.reading) this.lastActorFrameKey = `${snap.actorId ?? ""}:${snap.reading}:${snap.holding}`
+        return
+      }
+    }
+    if (!snap.focus) this.lastFocusKey = null
     if (!snap.reading) {
       this.cancelEstablishHold()
       this.lastShotSig = null

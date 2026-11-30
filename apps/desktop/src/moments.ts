@@ -50,8 +50,9 @@ export function storyMoments(paragraphs: readonly { beats: StoryBeat[] }[], ctx:
   const opening = openingParagraph(paragraphs)
   const all = paragraphs.flatMap((p) => p.beats)
   const fighting = all.some((b) => (b.kind === "roll" && b.attack) || (b.kind === "action" && b.effect))
-  // The roll that decided a beat: the last one before it in the same step.
-  let lastRoll: RollBeat | undefined
+  // The roll that decided a beat: each roller's last one before it. In parallel exploration heroes' beats interleave,
+  // so one hero's blow is never read with another hero's roll.
+  const lastRollByActor = new Map<string, RollBeat>()
   return paragraphs.map((p, i) => {
     const beats = p.beats
     const first = beats[0]
@@ -77,7 +78,7 @@ export function storyMoments(paragraphs: readonly { beats: StoryBeat[] }[], ctx:
       const fx = ctx.effects(i)[0]
       if (fx) {
         // The roll that decided it, when it was the actor's own: a crit or a fumble shows in the blow.
-        const roll = lastRoll && ctx.castOf(lastRoll.character) === fx.actor ? lastRoll : undefined
+        const roll = lastRollByActor.get(fx.actor)
         const outcome: Outcome = fx.miss ? (roll?.natural === 1 ? "fumble" : "miss") : roll?.attack?.critical ? "crit" : "hit"
         const { actor, target, kind } = fx
         if (target && (kind === "slash" || kind === "impact" || kind === "arrow")) return { kind: "strike", actor, target, outcome, ranged: kind === "arrow" }
@@ -103,7 +104,10 @@ export function storyMoments(paragraphs: readonly { beats: StoryBeat[] }[], ctx:
       if (i === opening && ctx.party.length) return { kind: "establish", party: ctx.party }
       return null
     })()
-    for (const b of beats) if (b.kind === "roll") lastRoll = b
+    for (const b of beats) {
+      const cast = b.kind === "roll" ? ctx.castOf(b.character) : undefined
+      if (b.kind === "roll" && cast) lastRollByActor.set(cast, b)
+    }
     return moment
   })
 }

@@ -35,7 +35,7 @@ import type { FigureArt } from "./figures"
 import { FullscreenButton } from "./fullscreen"
 import { HeroCreator, type HeroIdea, type HeroMaking } from "./hero-creator"
 import { Home } from "./home"
-import { hostedArt, hostedFigures, hostedPending, hostedSave, hostedWork, useHostedSuggest } from "./hosted"
+import { hostedArt, hostedFigures, hostedPending, hostedSave, hostedWork, myHeroIds, useHostedSuggest } from "./hosted"
 import { HostedLobby } from "./hosted-lobby"
 import { useHostedVoice } from "./hosted-voice"
 import { type Locked, NewGame } from "./new-game"
@@ -355,7 +355,8 @@ export function DesktopGame() {
     })
     return () => poller.stop()
   }, [hosting])
-  const work = hosting && hosted ? hostedWork(hosted) : null
+  // In parallel exploration only the host's own heroes' actions hold up their box.
+  const work = hosting && hosted ? hostedWork(hosted, myHeroIds(hosted.turn, hosted.userId)) : null
   useEffect(() => {
     if (work?.failed && shownFailure.current !== work.failed.id) {
       shownFailure.current = work.failed.id
@@ -456,7 +457,13 @@ export function DesktopGame() {
       art={art}
       fallbackEncounter={chosen?.start}
       controls={hosting ? (c) => (c as { userId?: string }).userId === hosted?.userId && (c as { controlledBy?: string }).controlledBy !== "ai" : () => true}
-      status={hosting ? `Hosting · ${hosted?.summary.watching ? "watching" : `${hosted?.summary.players ?? 1} at the table`} · ${gmLabel}` : undefined}
+      status={
+        hosting
+          ? work?.queuedBehind
+            ? `Waiting for ${work.queuedBehind.targetLabel}…`
+            : `Hosting · ${hosted?.summary.watching ? "watching" : `${hosted?.summary.players ?? 1} at the table`} · ${gmLabel}`
+          : undefined
+      }
       overlay={screen !== null || Boolean(hosting && !hostedView)}
       actions={<Pill onClick={goHome}>Home</Pill>}
       chat={hosting ? hosted?.chat : undefined}

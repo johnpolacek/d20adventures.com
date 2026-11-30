@@ -137,6 +137,8 @@ export type HostedJob = {
   turnId?: string
   kind: "reply" | "roll" | "continue" | "suggest" | "skip" | "arrival" | "paint" | "figure" | "react"
   characterId?: string
+  // What a reply was clicked on, so a player sees what their queued action waits on.
+  target?: { id: string; kind: "npc" | "prop" | "exit" | "place"; label: string }
   status: "queued" | "running" | "done" | "failed"
   error?: string
   // A finished suggest job's replies.

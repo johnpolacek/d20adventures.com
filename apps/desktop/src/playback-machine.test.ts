@@ -178,3 +178,17 @@ test("levelling phase opens/closes cleanly, defers per turn, and resets on adven
   assert.equal(s.continuedKey, null)
   assert.equal(s.onScreenTurnId, null)
 })
+
+test("in a per-hero view, another hero's beats arriving while this player acts are seen without reading", () => {
+  let s = initialPlaybackState("adv-1")
+  s = playbackReducer(s, { type: "SYNC_STORY", adventureId: "adv-1", turnId: "t1", paragraphs: [], isPast: false, rollBeatIndex: -1 })
+  assert.equal(s.phase, "interactive")
+  // Hero A's beat with Dmitri arrives while Player B writes: B's card stays up, and the story counts as seen.
+  s = playbackReducer(s, { type: "SYNC_STORY", adventureId: "adv-1", turnId: "t1", paragraphs: ["Branka asks Dmitri."], isPast: false, rollBeatIndex: -1, relevant: [false] })
+  assert.equal(s.phase, "interactive")
+  assert.equal(isStorySynced(s.seen, "t1", ["Branka asks Dmitri."]), true)
+  // B's own beat is read.
+  s = playbackReducer(s, { type: "SYNC_STORY", adventureId: "adv-1", turnId: "t1", paragraphs: ["Branka asks Dmitri.", "Milos asks Mira."], isPast: false, rollBeatIndex: -1, relevant: [false, true] })
+  assert.equal(s.phase, "reading")
+  assert.equal(s.paragraph, 1)
+})
