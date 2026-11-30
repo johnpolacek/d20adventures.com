@@ -1,6 +1,6 @@
 {
   "id": "thalbern-idol",
-  "name": "Thalbern",
+  "name": "Thalbern (Idol Max)",
   "role": "Ranger of the Valkarr Woods",
   "cast": [
     "thalbern"
@@ -84,5 +84,6 @@
       "megabytes": 1.61,
       "texture": 512
     }
-  ]
+  ],
+  "thumb": "thumb.webp"
 }
