@@ -36,7 +36,7 @@ import { toast } from "@d20/ui/toast"
 import LoadingAnimation from "@d20/ui/loading-animation"
 import { Pagination, PaginationEllipsis, PaginationFirst, PaginationItem, PaginationLast, PaginationLink, PaginationList, PaginationNext, PaginationPrevious } from "@d20/ui/pagination"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@d20/ui/select"
-import { Chip, Rule, SectionPlate, siteLabel } from "@d20/ui/site"
+import { Chip, Rule, SectionDivider, SectionPlate, siteLabel } from "@d20/ui/site"
 import { Switch } from "@d20/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@d20/ui/table"
 import { Textarea } from "@d20/ui/textarea"
@@ -1105,6 +1105,11 @@ const tiles: Tile[] = [
         <Rule />
       </div>
     ),
+  },
+  {
+    name: "Section Divider",
+    wide: true,
+    demo: <SectionDivider>Intro Adventures</SectionDivider>,
   },
   {
     name: "Loading",

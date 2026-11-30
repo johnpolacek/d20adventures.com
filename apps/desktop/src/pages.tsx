@@ -9,7 +9,7 @@ import { Button, buttonClassName, buttonStyle } from "@d20/ui/button"
 import ImageHeader from "@d20/ui/image-header"
 import { Input } from "@d20/ui/input"
 import { Presence } from "@d20/ui/presence"
-import { Chip, Rule, SectionPlate, siteLabel } from "@d20/ui/site"
+import { Chip, Rule, SectionDivider, siteLabel } from "@d20/ui/site"
 import { cardVariants } from "@d20/ui/card"
 import { cn } from "@/lib/utils"
 import type { HostedSummary } from "../../../lib/host/server"
@@ -395,7 +395,7 @@ export function AdventuresPage(props: {
       </Presence>
       {intro.length > 0 && (
         <section>
-          <SectionPlate>Intro Adventures</SectionPlate>
+          <SectionDivider>Intro Adventures</SectionDivider>
           {/* A card is its 3:4 cover over about 240px of text, so the row narrows until a whole card fits the window's height. */}
           <ul className="mx-auto grid max-w-[max(600px,calc((100vh_-_10.5rem_-_240px)*2.25_+_4rem))] auto-rows-fr grid-cols-3 gap-6 pt-2 pb-2">
             {intro.map((a, i) => (
@@ -432,7 +432,7 @@ export function AdventuresPage(props: {
       )}
       {featured && (
         <section>
-          <SectionPlate>Featured Adventure</SectionPlate>
+          <SectionDivider>Featured Adventure</SectionDivider>
           <Button
             variant="plain"
             type="button"
@@ -480,7 +480,7 @@ export function AdventuresPage(props: {
         </section>
       )}
       <Presence show={shelvedSaves.length + shelvedHosted.length > 0} as="section" motion="fade" initial={false}>
-        <SectionPlate>Archived</SectionPlate>
+        <SectionDivider>Archived</SectionDivider>
         <ul className="mx-auto mt-2 max-w-4xl divide-y divide-white/10 overflow-hidden rounded-lg border border-white/10 bg-black/60">
           {shelvedRows.map(({ key: rowKey, item: s, motion }) => {
             const key = `archived-${s.archiveId}`
@@ -545,6 +545,35 @@ export function AdventuresPage(props: {
   )
 }
 
+// Three stock heroes, dimmed and fanned, stand around an empty place for the player's own.
+const EMPTY_FAN = ["elf-b", "dwarf-a"]
+
+function NoHeroes(props: { busy: boolean; canCreate: boolean; onCreate: () => void }) {
+  const [left, right] = EMPTY_FAN.map((id) => STOCK_FIGURES[id].art.portrait)
+  const side = "aspect-[4/5] w-36 overflow-hidden rounded-lg border border-white/10 ring-4 ring-black/60 [filter:grayscale(.7)_brightness(.45)]"
+  return (
+    <section className={cn(cardVariants({ variant: "frame" }), "enter-rise mx-auto max-w-2xl items-center gap-6 px-10 pt-10 pb-9 text-center")}>
+      <div aria-hidden="true" className="flex items-end justify-center">
+        <img src={left} alt="" className={cn(side, "translate-x-4 translate-y-3 -rotate-6 object-cover object-[50%_15%]")} />
+        <div className="relative z-10 grid aspect-[4/5] w-40 place-items-center rounded-lg border-2 border-dashed border-accent-400/50 bg-black/80 ring-4 ring-black">
+          <span className="font-display text-6xl leading-none text-accent-400/80">+</span>
+        </div>
+        <img src={right} alt="" className={cn(side, "-translate-x-4 translate-y-3 rotate-6 object-cover object-[50%_15%]")} />
+      </div>
+      <div className="flex flex-col items-center gap-2">
+        <Heading variant="h3" className="text-3xl text-accent-400" style={textShadow}>
+          No Heroes Yet
+        </Heading>
+        <p className="max-w-md text-base text-zinc-300">Make a hero once, then bring them into any adventure that lets you play your own.</p>
+      </div>
+      <Button variant="epic" disabled={props.busy || !props.canCreate} onClick={props.onCreate}>
+        Create New Character
+      </Button>
+      {!props.canCreate && <p className="text-sm text-white/60">Install and sign in to Claude Code, Codex, Grok, or Antigravity.</p>}
+    </section>
+  )
+}
+
 export function CharactersPage(props: {
   heroes: Hero[]
   art: Record<string, FigureArt>
@@ -560,7 +589,8 @@ export function CharactersPage(props: {
   const rows = useLeaving(props.heroes, (h) => h.id)
   return (
     <PageShell title="Characters">
-      {props.onCreate && (
+      {props.heroes.length === 0 && props.onCreate && <NoHeroes busy={props.busy} canCreate={props.canCreate} onCreate={props.onCreate} />}
+      {props.heroes.length > 0 && props.onCreate && (
         <div className="flex flex-col items-center gap-3">
           <Button variant="epic" disabled={props.busy || !props.canCreate} onClick={props.onCreate}>
             Create New Character
@@ -725,8 +755,8 @@ export function SettingsPage(props: {
       </Presence>
       {caps && (
         <section className="mx-auto max-w-3xl">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <SectionPlate>3D Figure Tools (Hosting)</SectionPlate>
+          <SectionDivider>3D Figure Tools (Hosting)</SectionDivider>
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
@@ -837,7 +867,7 @@ export function SettingsPage(props: {
         </section>
       )}
       <section>
-        <SectionPlate>Licenses</SectionPlate>
+        <SectionDivider>Licenses</SectionDivider>
         <p className="mx-auto mt-6 max-w-3xl text-sm text-zinc-300">{srdAttribution}</p>
         <p className="mx-auto mt-3 max-w-3xl text-sm text-zinc-300">3D figures: Generated by Hi3D, hi3d.ai.</p>
       </section>
