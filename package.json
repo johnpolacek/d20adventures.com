@@ -65,6 +65,7 @@
     "packages:build": "tsx scripts/adventure-packages.ts",
     "packages:check": "tsx scripts/adventure-packages.ts --check",
     "packages:creator": "tsx scripts/creator-package.ts",
+    "studio:mcp": "tsx scripts/studio-mcp-server.ts",
     "clean:space": "tsx scripts/clean-space.ts",
     "stage:check": "node scripts/heavy-lock.mjs stage:check -- tsx scripts/stage-check.ts",
     "stage:plans": "tsx scripts/stage-plans.ts",

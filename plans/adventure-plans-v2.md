@@ -301,6 +301,30 @@ Once the Format, Compiler, and Studio are proven on *Welcome to Kordavos* and *C
 
 ---
 
+## Part 5: Adventure Studio MCP Server (`pnpm studio:mcp`)
+
+A local, zero-dependency JSON-RPC 2.0 stdio MCP server (`scripts/studio-mcp-server.ts`, backed by `lib/wiki-adventures/mcp-tools.ts`) so Claude Code, Codex, Antigravity, VS Code, and future creator agents can inspect, validate, edit, and visually check adventures through structured tools instead of grepping raw files.
+
+### Patterns Borrowed From `djkotori/rpgcobo-tool` (and What We Skip)
+
+Reviewed `djkotori/rpgcobo-tool` (`project/plugin/rpgtools/mcp/{MCPServer,MCPServerTools,MCPServerRenderTools}.sk`) on 2026-11-29:
+
+- **Zero-dependency JSON-RPC 2.0 stdio server (`MCPServer.sk`):** Clean stdio transport implementing `initialize`, `notifications/initialized`, `ping`, `tools/list`, and `tools/call` with no heavy SDK dependency.
+- **Scoped change transactions + rollback (`processChange` / `rollbackChange`):** Every mutating tool records a `changeId` holding the prior disk state, validates through `compileAdventureSourceTree()` before writing, and supports one-call rollback (`d20_file_rollback`).
+- **Validate-without-writing (`rpgcobo_project_validate_artifact`):** Dry-run `d20_file_validate` checks proposed markdown/JSON edits against the compiler before anything touches disk.
+- **Strict workspace path guard (`checkProjectPath`):** Rejects `..` and writes outside `content/settings/<setting>/adventures/<planId>/` (or resolved setting NPC paths).
+- **Domain-grouped tool naming & multimodal `type: "image"` responses (`MCPPreview.imageContent`):** Consistent `d20_<domain>_<action>` naming plus `d20_asset_preview` returning both JSON metadata and base64 image content (3D figure `thumb.webp`, NPC portraits, stage scene art) so multimodal agents can inspect assets directly. Future extension: deterministic headless 3D stage/turntable contact sheets mirroring `rpgcobo_preview_render`.
+- **Intentionally skipped:** Arbitrary script execution (`rpgcobo_runtime_execute`, conflicts with our data-only security boundary) and blocking `elicitation/create` prompts on every write (unsupported by several CLI MCP clients; client-side tool approval + pre-write validation + `d20_file_rollback` work universally).
+
+### Tool Surface
+
+- **Adventure & Graph Reads:** `d20_adventure_list`, `d20_adventure_overview`, `d20_adventure_encounter`, `d20_adventure_locations`, `d20_adventure_cast`, `d20_adventure_audit`
+- **Review Notes Loop (`.d20-review/`):** `d20_review_list_notes`, `d20_review_add_note`, `d20_review_resolve_note` (closes the human-in-Studio ↔ agent loop with zero copy-paste)
+- **Validated Authoring & Rollback:** `d20_file_read`, `d20_file_validate`, `d20_file_save`, `d20_file_rollback`, `d20_adventure_scaffold`
+- **SRD 5.2.1 & Assets (Multimodal):** `d20_srd_search` (monsters, spells, equipment, magic-items, poisons), `d20_asset_list_figures`, `d20_asset_list_sets`, `d20_asset_preview`
+
+---
+
 ## Phased Rollout
 
 Land small, independently verified commits on `main`:
