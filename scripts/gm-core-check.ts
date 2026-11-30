@@ -9,6 +9,7 @@ import { handleSkipPassNpcTurn } from "@d20/gm-core/services/npc-turn-branch-ser
 import { npcEarlierTurns, waitsUnaddressed } from "@d20/gm-core/services/npc-turn-service"
 import { createRollRequirementService } from "@d20/gm-core/services/roll-requirement-service"
 import type { StoryBeat } from "@d20/gm-core/story/beats"
+import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import { cleanStory } from "@d20/gm-core/story/clean"
 import { ledgerNote } from "@d20/gm-core/story/knowledge"
 import { castLimitsNote, npcLimits, npcLimitsNote } from "@d20/gm-core/story/limits"
@@ -16,7 +17,7 @@ import { storyRules } from "@d20/gm-core/story/prompt"
 import { waitsOnAnswer } from "@d20/gm-core/story/turn"
 import { buildAdventurePlanViewFromArtifacts } from "@d20/gm-core/wiki-adventures/plan-view"
 import { gmNotesWithRules, premiseNote } from "@d20/gm-core/wiki-adventures/player-safety"
-import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt, paceNote, sceneRound } from "@d20/gm-core/wiki-adventures/runtime-context"
+import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt, paceNote, scenePace, sceneRound } from "@d20/gm-core/wiki-adventures/runtime-context"
 import { build } from "esbuild"
 import ts from "typescript"
 import { z } from "zod"
@@ -636,6 +637,19 @@ function roundBudget() {
   assert.match(paceNote(4, 4), /round 4, the last of 4 budgeted.*nearest listed way out.*stays theirs/)
   assert.match(paceNote(5, 4), /round 5, 1 past the 4 budgeted.*nearest listed way out/)
   assert.match(paceNote(6, 4), /round 6, 2 past the 4 budgeted.*best fits.*stays theirs/)
+  assert.equal(paceNote(5, 12, 3), "Scene Pace: hero turn 5 of 12 budgeted for this scene, 4 rounds for 3 heroes.")
+  assert.match(paceNote(14, 12, 3), /hero turn 14, 2 past the 12 budgeted.*nearest listed way out/)
+  assert.match(paceNote(18, 12, 3), /hero turn 18, 6 past.*best fits/)
+  {
+    const pc = (id: string) => ({ id, type: "pc" }) as TurnCharacter
+    const said = (id: string) => ({ kind: "line", by: { step: "reply", character: id }, text: "" }) as unknown as StoryBeat
+    const party = [pc("a"), pc("b"), pc("c")]
+    const row = (story: StoryBeat[], order: number, encounterId = "a") => ({ encounterId, order, story, characters: party })
+    const current = { encounterId: "a", story: [said("a"), said("a"), said("c")], characters: party }
+    // Two heroes earlier this scene, two now. A turn in another scene before it does not count.
+    assert.match(scenePace([row([said("a"), said("b"), said("c")], 1, "b"), row([said("b"), said("c")], 2), row(current.story, 3)], current, 3, 4), /hero turn 4 of 12/)
+    assert.match(scenePace([], { ...current, characters: [pc("a")] }, 1, 4), /round 1 of 4/)
+  }
 
   const definition = getLocalWikiAdventureDefinition("realm-of-myr", "welcome-to-kordavos")
   assert.ok(definition)

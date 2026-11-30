@@ -227,7 +227,7 @@ export function assembleGameplayContextPacket(args: {
       }),
       names: args.artifacts.manifest.strangers ? namesNote(namesHeard(args.session.knowledge, args.session.currentTurn), liveCharacters) : "",
       cast: castLimitsNote(liveCharacters),
-      pace: legalTransitions.length ? paceNote(sceneRound(args.session.allTurns, currentEncounter.id, args.session.currentTurnOrder), currentEncounter.roundBudget ?? DEFAULT_ROUND_BUDGET) : "",
+      pace: legalTransitions.length ? scenePace(args.session.allTurns, args.session.currentTurn, args.session.currentTurnOrder, currentEncounter.roundBudget ?? DEFAULT_ROUND_BUDGET) : "",
       mostRecentAction: storyText(lastStep(args.session.currentTurn.story), storyNames(args.session.currentTurn.characters)),
       rollInfo: buildRollInfo(args.session.currentTurn),
     },
@@ -259,16 +259,40 @@ export function sceneRound(turns: RuntimeTurnRow[], encounterId: string, current
   return 1 + (away === -1 ? earlier.length : away)
 }
 
+/** Heroes who took a turn of their own in a round: a reply or a roll of theirs is in its story. */
+export function heroTurns(story: readonly StoryBeat[], characters: readonly { id: string; type: string }[] = []): number {
+  const heroes = new Set(characters.filter((c) => c.type === "pc").map((c) => c.id))
+  return new Set(story.flatMap((b) => ((b.by.step === "reply" || b.by.step === "roll") && b.by.character && heroes.has(b.by.character) ? [b.by.character] : []))).size
+}
+
+/**
+ * The scene's pace, counted in hero turns across the whole party. A round of three heroes is three turns, and the
+ * budget is the scene's rounds times its heroes, so a party whose heroes act one at a time is paced as one that acts
+ * in order. A lone hero is counted in rounds, as before.
+ */
+export function scenePace(turns: RuntimeTurnRow[], current: Pick<Turn, "encounterId" | "story" | "characters">, currentTurnOrder: number, roundBudget: number): string {
+  const party = current.characters.filter((c) => c.type === "pc" && !c.dead).length
+  if (party <= 1) return paceNote(sceneRound(turns, current.encounterId, currentTurnOrder), roundBudget)
+  const earlier = turns.filter((turn) => (turn.order ?? 0) < currentTurnOrder).sort((a, b) => (b.order ?? 0) - (a.order ?? 0))
+  const away = earlier.findIndex((turn) => turn.encounterId !== current.encounterId)
+  const scene = away === -1 ? earlier : earlier.slice(0, away)
+  const spent = scene.reduce((sum, turn) => sum + heroTurns(turn.story, turn.characters ?? current.characters), heroTurns(current.story, current.characters))
+  return paceNote(spent, roundBudget * party, party)
+}
+
 /**
  * The round-end GM's pacing line. From the budget's last round it nudges the scene toward a listed way out, and two
  * rounds past it asks for the transition that fits best. It never forces one: the core takes whatever the GM decides.
+ * With `party` above one it counts hero turns, and a round is `party` of them.
  */
-export function paceNote(round: number, budget: number): string {
+export function paceNote(spent: number, budget: number, party = 1): string {
   const choice = "A way out that waits on a choice only the players can make stays theirs: have the scene press them to make it."
-  if (round < budget) return `Scene Pace: round ${round} of ${budget} budgeted for this scene.`
-  const past = round - budget
-  const count = past ? `round ${round}, ${past} past the ${budget} budgeted for this scene` : `round ${round}, the last of ${budget} budgeted for this scene`
-  if (past < 2)
+  const unit = party > 1 ? "hero turn" : "round"
+  const rounds = party > 1 ? `, ${Math.round(budget / party)} rounds for ${party} heroes` : ""
+  if (spent < budget) return `Scene Pace: ${unit} ${spent} of ${budget} budgeted for this scene${rounds}.`
+  const past = spent - budget
+  const count = past ? `${unit} ${spent}, ${past} past the ${budget} budgeted for this scene${rounds}` : `${unit} ${spent}, the last of ${budget} budgeted for this scene${rounds}`
+  if (past < 2 * party)
     return `Scene Pace: ${count}. If a listed condition is met or nearly met, transition now. If not, move the scene toward the nearest listed way out so a condition can be met next round: an NPC acts on what they want, a deadline or interruption arrives, or an obstacle gives way. ${choice}`
   return `Scene Pace: ${count}. It has run long. Take the listed transition that best fits what has happened. ${choice}`
 }

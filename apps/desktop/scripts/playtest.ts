@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { TurnRecord } from "@d20/gm-core"
-import { isOpenSpotlight, pendingHumanPcs, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import { isHumanPc, isOpenSpotlight, pendingHumanPcs, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { applyCharacterUpdates } from "../runtime/characters"
 import { type GameCommand, game, type Packs, transitionsOf } from "../runtime/game"
 import { localLlm } from "../runtime/llm"
@@ -210,11 +210,11 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
       if (plan.party) log(`   (${party.map((id) => `${id} ${(turn.characters.find((c) => c.id === id) as { healthPercent?: number } | undefined)?.healthPercent ?? "?"}%`).join(", ")})`)
       else log(`   (hero ${me?.healthPercent ?? "?"}% health${me?.levelDue ? `, level ${me.levelDue} owed` : ""})`)
       // Whose turn it is as the game judges it: in Open Spotlight a pending hero goes before an NPC of higher initiative.
-      // Open Spotlight gives the beat to whoever sends first and closes it for the rest. Three people at the table take
-      // turns at it, so the scripted hero who has spoken least in this encounter sends: always the first left Lyra and
-      // Thalbern silent while Poppen took every beat.
+      // Open Spotlight lets each hero take a beat in any order, and NPCs answer each one first. Three people at the
+      // table send in no fixed order, so the scripted hero who has spoken least in this encounter sends: always the
+      // first left Lyra and Thalbern silent while Poppen took every beat.
       const first = spotlightActor(turn, state.adventure.spotlight)
-      const waiting = isOpenSpotlight(turn, state.adventure.spotlight) && first && !first.rollRequired ? pendingHumanPcs(turn).filter((c) => scripted(c.id)) : []
+      const waiting = isOpenSpotlight(turn, state.adventure.spotlight) && first && isHumanPc(first) && !first.rollRequired ? pendingHumanPcs(turn).filter((c) => scripted(c.id)) : []
       const spoke = (id: string) => said[`${turn.encounterId}:${id}`] ?? 0
       const actor = waiting.length > 1 ? waiting.reduce((a, b) => (spoke(b.id) < spoke(a.id) ? b : a)) : first
       let command: GameCommand

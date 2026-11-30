@@ -1,7 +1,7 @@
 import type { GmPorts } from "../ports"
 import { conditionWords } from "../sheet/conditions"
 import { afterHarm } from "../sheet/death"
-import { enterCombat, hadCombatBeat, harmedOther, inCombat, isOpenSpotlight, npcShouldAct, waitingOnHuman } from "../sheet/encounter-mode"
+import { enterCombat, hadCombatBeat, harmedOther, inCombat, isHumanPc, isOpenSpotlight, npcShouldAct, waitingOnHuman } from "../sheet/encounter-mode"
 import { hiddenFrom, searchRoll } from "../sheet/hiding"
 import { rollInitiative } from "../sheet/initiative"
 import { legendaryActionsOf, withLegendaryActionsRegained } from "../sheet/legendary-actions"
@@ -64,6 +64,17 @@ export function npcEarlierTurns(turns: { order?: number; encounterId: string; st
     )
     .filter(Boolean)
     .join("\n\n")
+}
+
+// Where the beats still to be answered begin in an Open Spotlight round: after the last turn an NPC or AI companion
+// took in it, or at its start.
+export function answeredUpTo(story: readonly StoryBeat[], characters: readonly TurnCharacter[]): number {
+  const human = new Set(characters.filter(isHumanPc).map((c) => c.id))
+  for (let i = story.length - 1; i >= 0; i--) {
+    const { step, character } = story[i].by
+    if (step === "npc" || ((step === "reply" || step === "roll") && character && !human.has(character))) return i + 1
+  }
+  return 0
 }
 
 // Whether the NPC has had a turn in this scene before: it was in one of the rounds played in a row in this encounter
@@ -478,6 +489,8 @@ export function createNpcTurnService(ports: GmPorts) {
         continue
       }
       if (char.type !== "npc") {
+        // In Open Spotlight a hero still to take their beat this round is passed over: the NPCs answer the beats taken.
+        if (now && isOpenSpotlight(now, adventure.spotlight) && isHumanPc(char) && slotOf(char).phase === "pending") continue
         console.log("[LLM] Stopping at player character:", char.name)
         break // Process NPCs in order, then stop
       }
@@ -553,11 +566,16 @@ export function createNpcTurnService(ports: GmPorts) {
           answers: [...waiting.resume.answers, waitingPhase === "answered" ? (waiting.answer as boolean) : ordered(reactor?.standingOrders, waiting.offer.id, waiting.offer.matters)],
         })
 
-      // Since the NPC's last turn: the rest of the scene's last round, then this one.
+      // Since the NPC's last turn: the rest of the scene's last round, then this one. In Open Spotlight an NPC may answer
+      // several heroes' beats in one round, so a turn of its own this round starts the count again.
       const prev = allTurns.find((t) => t.order === (turn!.order ?? 0) - 1 && t.encounterId === turn!.encounterId)
-      const since = prev ? prev.story.slice(prev.story.map((b) => b.by.step === "npc" && b.by.character === npc.id).lastIndexOf(true) + 1) : []
+      const lastOwn = (story: readonly StoryBeat[]) => story.map((b) => b.by.step === "npc" && b.by.character === npc.id).lastIndexOf(true)
+      const ownHere = lastOwn(turn.story)
+      const since = ownHere >= 0 ? turn.story.slice(ownHere + 1) : [...(prev ? prev.story.slice(lastOwn(prev.story) + 1) : []), ...turn.story]
+      // The beats this answer is for: in Open Spotlight, what heroes did since the NPCs last answered (`reopenNpcs`).
+      const beat = isOpenSpotlight(turn, adventure.spotlight) ? turn.story.slice(answeredUpTo(turn.story, characters)) : turn.story
       const actingIds = new Set(
-        turn.story
+        beat
           .filter((b) => (b.by.step === "reply" || b.by.step === "roll") && b.by.character)
           .map((b) => b.by.character as string)
       )
@@ -567,8 +585,8 @@ export function createNpcTurnService(ports: GmPorts) {
         !resume &&
         !npcShouldAct({
           npc,
-          turn,
-          storySince: [...since, ...turn.story],
+          turn: { ...turn, story: beat },
+          storySince: since,
           hadTurn: (id) => npcHadTurn(allTurns, turn!, id),
           actingHiddenFromNpc,
         })

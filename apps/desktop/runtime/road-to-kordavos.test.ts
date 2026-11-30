@@ -120,7 +120,14 @@ test("Road to Kordavos runs exploration Open Spotlight with clickable hotspots, 
       },
     }
 
-    // 1. Clicking Dmitri passes a structured NPC target: readAction & writeReply receive it, Open Spotlight closes other PCs, and ONLY Dmitri responds.
+    // The heroes who have not acted pass, so the round can end.
+    const passOthers = async (turnId: string) => {
+      for (const pc of store.current().characters.filter((c) => c.type === "pc" && c.id !== lyraChar.id && !c.isComplete)) {
+        await game(store, packs, unused as unknown as Llm)({ kind: "skip", turnId, characterId: pc.id })
+      }
+    }
+
+    // 1. Clicking Dmitri passes a structured NPC target: readAction & writeReply receive it, the other heroes keep their beats, and ONLY Dmitri responds.
     await game(store, packs, exploreLlm)({
       kind: "reply",
       turnId: turn._id,
@@ -131,10 +138,14 @@ test("Road to Kordavos runs exploration Open Spotlight with clickable hotspots, 
     assert.ok(readPrompts[0]?.includes("Interactive scene features:"), "readAction should receive active hotspots")
     assert.ok(readPrompts[0]?.includes(`Player clicked on stage: npc "${dmitriChar.id}" (Dmitri Volkov)`), "readAction should receive clicked NPC target")
     assert.ok(writePrompts[0]?.includes(`"to": "${dmitriChar.id}"`), "writeReply should receive clicked NPC target id")
-    for (const pc of store.current().characters.filter((c) => c.type === "pc")) {
-      assert.equal(pc.isComplete, true, `${pc.name} should close out after Lyra claims the exploration beat`)
+    for (const pc of store.current().characters.filter((c) => c.type === "pc" && c.id !== lyraChar.id)) {
+      assert.equal(pc.isComplete, false, `${pc.name} keeps their own beat after Lyra takes hers`)
     }
+    // Dmitri answers Lyra before the others act.
     await game(store, packs, exploreLlm)({ kind: "continue", turnId: turn._id })
+    assert.deepEqual(npcTurns, ["Dmitri Volkov"])
+    assert.equal(store.current().order, 1)
+    await passOthers(turn._id)
     await game(store, packs, exploreLlm)({ kind: "continue", turnId: turn._id })
     assert.deepEqual(npcTurns, ["Dmitri Volkov"])
     assert.equal(store.current().order, 2)
@@ -167,6 +178,7 @@ test("Road to Kordavos runs exploration Open Spotlight with clickable hotspots, 
     })
     assert.ok(propReadPrompts[0]?.includes('Player clicked on stage: prop "shrine" (Wayside Shrine)'), "readAction should receive clicked prop target")
     await game(store, packs, propLlm)({ kind: "continue", turnId: turn2._id })
+    await passOthers(turn2._id)
     await game(store, packs, propLlm)({ kind: "continue", turnId: turn2._id })
     assert.equal(store.current().encounterId, "the-fortune-teller")
     assert.equal(store.current().mode, "exploration")
