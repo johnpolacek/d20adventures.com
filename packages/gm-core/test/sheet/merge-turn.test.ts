@@ -12,10 +12,14 @@ test("two heroes' merges keep each other's beats and characters", () => {
   assert.deepEqual(afterMilos.story, ["a", "b1", "m1"])
   assert.deepEqual(afterMilos.characters.map((c) => c.hp), [9, 7, 12])
   assert.deepEqual(mergeTurnFields(turn, {}), {})
+  // A character the beat brought in joins the cast.
+  assert.deepEqual(mergeTurnFields(turn, { patchCharacters: [{ id: "wolf", character: { id: "wolf", hp: 5 } }] }).characters?.map((c) => c.id), ["branka", "milos", "dmitri", "wolf"])
 })
 
 test("a merge starts combat but never ends it", () => {
-  assert.equal(mergeTurnFields({ ...turn, mode: "exploration" as const }, { mode: "combat" }).mode, "combat")
+  const started = mergeTurnFields({ ...turn, mode: "exploration" as const }, { mode: "combat", patchCharacters: [{ id: "dmitri", character: { id: "dmitri", hp: 12, initiative: 18 } as C }] })
+  assert.equal(started.mode, "combat")
+  assert.equal(started.characters?.[0].id, "dmitri")
   assert.equal("mode" in mergeTurnFields({ ...turn, mode: "combat" as const }, { mode: "exploration" }), false)
 })
 

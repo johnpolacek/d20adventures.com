@@ -1,4 +1,5 @@
 import type { GmPorts } from "../ports"
+import { diffCharacters } from "../story/merge-turn"
 import { checkBonus } from "../sheet/check"
 import { classConcentrationModes } from "../sheet/class-rules"
 import type { DeathRules } from "../sheet/death"
@@ -73,7 +74,7 @@ export function createLegendaryActionService(ports: GmPorts) {
     const plan = adventure ? await ports.content.loadPlan(adventure.settingId, adventure.planId) : undefined
     const acted = legendaryAfterTurn({ characters, endedId: heroId, floor: await ports.content.floor?.(turn.encounterId), rules: { playerDeath: plan?.playerDeath } })
     if (!acted.beats.length) return
-    await ports.store.updateTurn({ turnId, patch: { characters: acted.characters, story: [...turn.story, ...acted.beats], updatedAt: Date.now() } })
+    await ports.store.mergeTurn({ turnId, appendStory: acted.beats, patchCharacters: diffCharacters(characters, acted.characters), updatedAt: Date.now() })
   }
   return { afterHeroTurn }
 }

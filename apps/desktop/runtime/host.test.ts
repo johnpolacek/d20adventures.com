@@ -8,7 +8,10 @@ import { storyText } from "@d20/gm-core/story/render"
 import { turnScript } from "@d20/gm-core/story/turn"
 import type { z } from "zod"
 import { game, type Packs } from "./game"
-import { type HostEvent, type HostJob, type HostPost, type HostWorkerPhase, hostLoop, remoteStore, selfRunning } from "./host"
+import { jobLane, selectNextJob } from "@d20/gm-core/host/jobs"
+import { isParallelExploration, type ModeCharacter } from "@d20/gm-core/sheet/encounter-mode"
+import { isFocusGathering } from "@d20/gm-core/sheet/focus"
+import { type HostEvent, type HostJob, type HostPost, type HostWorkerPhase, hostLoop, remoteStore, selfRunning, TargetLockTable, turnLocks } from "./host"
 import { LocalStore } from "./store"
 
 // The first of a fake model's answers that the asked-for schema takes.
@@ -64,15 +67,23 @@ async function drain(store: LocalStore, jobs: HostJob[], llm: Llm, follow = fals
   const finished: { jobId: string; error?: string; suggestions?: unknown }[] = []
   const queued: { turnId: string; kind: string }[] = []
   const events: HostEvent[] = []
+  const running = new Set<string>()
   const post: HostPost = async (path, body) => {
     const b = body as { op: string; jobId: string; error?: string; suggestions?: unknown; turnId: string; kind: HostJob["kind"] }
     assert.match(path, /^\/api\/desktop\/host\/[^/]+\/jobs$/)
-    if (b.op === "claim") return { job: jobs.shift() ?? null }
+    // As the website does outside parallel exploration, one job at a time.
+    if (b.op === "claim") {
+      if (running.size) return { job: null }
+      const next = jobs.shift() ?? null
+      if (next) running.add(next._id)
+      return { job: next }
+    }
     if (b.op === "queue") {
       queued.push({ turnId: b.turnId, kind: b.kind })
       if (follow) jobs.push({ _id: `auto-${queued.length}`, adventureId: store.state!.adventure._id, turnId: b.turnId, kind: b.kind, userId: "host" })
       return { jobId: `auto-${queued.length}` }
     }
+    running.delete(b.jobId)
     finished.push({ jobId: b.jobId, error: b.error, ...(b.suggestions ? { suggestions: b.suggestions } : {}) })
     return { ok: true }
   }
@@ -643,6 +654,300 @@ test("hostLoop runs background figure jobs with heartbeats, presigned uploads, a
     assert.equal(readFileSync(cached, "utf8"), "glTF-variant-lod0")
   } finally {
     rmSync(dir, { recursive: true, force: true })
+    cleanup()
+  }
+})
+
+test("the lock table takes all of a beat's keys at once, in order, so crossed targets never deadlock and no waiter starves", async () => {
+  const table = new TargetLockTable()
+  const order: string[] = []
+  // Branka holds Dmitri and reaches for Mira, while Milos holds Mira and reaches for Dmitri: each lets go before asking.
+  let release = await table.acquire(["char:dmitri"])
+  const milos = await table.acquire(["char:mira"])
+  release()
+  const branka = table.acquire(["char:dmitri", "char:mira"]).then((r) => {
+    order.push("branka")
+    return r
+  })
+  milos()
+  const milosAgain = table.acquire(["char:mira", "char:dmitri"]).then((r) => {
+    order.push("milos")
+    return r
+  })
+  ;(await branka)()
+  ;(await milosAgain)()
+  assert.deepEqual(order, ["branka", "milos"])
+  // A waiter on two keys is served before a later one on one of them.
+  release = await table.acquire(["char:dmitri"])
+  const both = table.acquire(["char:dmitri", "char:mira"]).then((r) => (order.push("both"), r))
+  const mira = table.acquire(["char:mira"]).then((r) => (order.push("mira"), r))
+  assert.equal(table.held("char:mira"), false)
+  release()
+  ;(await both)()
+  ;(await mira)()
+  assert.deepEqual(order.slice(2), ["both", "mira"])
+  assert.equal(table.held("char:dmitri") || table.held("char:mira"), false)
+})
+
+test("a turn's commits run one at a time, and a failed one frees the next", async () => {
+  const locks = turnLocks()
+  const seen: string[] = []
+  let open!: () => void
+  const first = locks.commit("t1", () => new Promise<void>((resolve) => (open = () => (seen.push("first"), resolve()))))
+  const failing = locks.commit("t1", async () => {
+    seen.push("second")
+    throw new Error("boom")
+  })
+  const third = locks.commit("t1", async () => void seen.push("third"))
+  const other = locks.commit("t2", async () => void seen.push("other turn"))
+  await other
+  assert.deepEqual(seen, ["other turn"])
+  open()
+  await first
+  await assert.rejects(failing, /boom/)
+  await third
+  assert.deepEqual(seen, ["other turn", "first", "second", "third"])
+})
+
+// Parallel exploration as the website runs it: two players' heroes, two NPCs, and the real lane scheduler.
+async function parallelGame() {
+  const base = await hosted()
+  const { store } = base
+  const turn = store.current()
+  const by = (id: string) => turn.characters.find((c) => c.id === id)!
+  const [thalbern, branka, milos] = [by("thalbern"), by("branka-stoneveil"), by("milos-radan")]
+  Object.assign(thalbern, { userId: "host", isComplete: true, hasReplied: true })
+  Object.assign(branka, { userId: "a", isComplete: false, hasReplied: false, initiative: 15 })
+  Object.assign(milos, { userId: "b", isComplete: false, hasReplied: false, initiative: 12 })
+  const npc = (id: string, name: string, initiative: number) => ({ ...structuredClone(thalbern), id, name, type: "npc", side: "none", userId: undefined, isComplete: false, hasReplied: false, initiative })
+  turn.characters.push(npc("dmitri", "Dmitri", 9) as typeof thalbern, npc("mira", "Sister Mira", 8) as typeof thalbern)
+  turn.mode = "exploration"
+  Object.assign(store.state!.adventure, { playerIds: ["host", "guest", "a", "b"] })
+  store.save()
+  return { ...base, branka, milos }
+}
+
+// A barrier the fake model waits at until `count` calls have reached it, which proves they ran side by side.
+function barrier(count: number, what: string) {
+  let arrived = 0
+  let open!: () => void
+  const all = new Promise<void>((resolve) => (open = resolve))
+  return async () => {
+    if (++arrived >= count) open()
+    const timer = new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`${what} never ran side by side`)), 3000))
+    await Promise.race([all, timer])
+  }
+}
+
+function parallelModel(opts: { readings?: () => Promise<void>; answers?: () => Promise<void>; onReading?: (prompt: string) => void | Promise<void>; exit?: () => Promise<boolean> }): Llm {
+  const heroes: [string, string][] = [
+    ["Dmitri about the road", "branka-stoneveil"],
+    ["Sister Mira about the spring", "milos-radan"],
+    ["Dmitri about his cart", "milos-radan"],
+  ]
+  const npcs: [string, string][] = [
+    ["Name: Dmitri", "dmitri"],
+    ["Name: Sister Mira", "mira"],
+  ]
+  return {
+    generateText: async () => ({ text: "The road is long." }),
+    generateObject: async ({ prompt, schema }) => {
+      const shape = (schema as unknown as { shape?: Record<string, unknown> }).shape ?? {}
+      if ("met" in shape) return { object: schema.parse({ met: (await opts.exit?.()) ?? false }) }
+      if ("check" in shape) {
+        await opts.onReading?.(prompt)
+        await opts.readings?.()
+        return { object: firstFit(schema, { check: "none" }) }
+      }
+      if ("actionSummary" in shape) {
+        await opts.answers?.()
+        const id = npcs.find(([key]) => prompt.includes(key))?.[1] ?? "dmitri"
+        return { object: firstFit(schema, { actionSummary: "answers", actionType: "pass", beats: [{ kind: "line", who: id, text: `${id} answers.` }] }) }
+      }
+      const who = heroes.find(([key]) => prompt.includes(key))?.[1] ?? "branka-stoneveil"
+      return { object: firstFit(schema, { beats: [{ kind: "action", who, text: `${who} asks.` }] }) }
+    },
+  }
+}
+
+// The website's queue with the real lane scheduler. Whole-turn writes while a hero's beat runs are refused.
+async function runParallel(store: LocalStore, jobs: HostJob[], llm: Llm) {
+  const running = new Map<string, HostJob>()
+  const finished: { jobId: string; error?: string }[] = []
+  const order: string[] = []
+  const lane = (j: HostJob) => {
+    const turn = store.current()
+    const chars = turn.characters as (ModeCharacter & { rollRequired?: { target?: { id: string; kind: string } } })[]
+    return jobLane(j, { gathering: isFocusGathering(turn.focus, chars), rollTarget: (id) => chars.find((c) => c.id === id)?.rollRequired?.target })
+  }
+  const guarded = new Proxy(store, {
+    get(target, key) {
+      const value = Reflect.get(target, key)
+      if (key !== "updateTurn" || typeof value !== "function") return typeof value === "function" ? value.bind(target) : value
+      return (...args: unknown[]) => {
+        if ([...running.values()].some((j) => j.kind === "reply" || j.kind === "roll" || j.kind === "skip")) throw new Error("A whole-turn write ran beside a hero's beat.")
+        return value.apply(target, args)
+      }
+    },
+  })
+  const post: HostPost = async (_path, body) => {
+    const b = body as { op: string; jobId: string; error?: string }
+    if (b.op === "claim") {
+      const turn = store.current()
+      const parallel = isParallelExploration(turn, store.state!.adventure.spotlight) ? { lane } : undefined
+      const now = Date.now()
+      const { next } = selectNextJob(
+        [...running.values()].map((j) => ({ ...j, createdAt: now, startedAt: now })),
+        jobs.map((j) => ({ ...j, createdAt: now })),
+        now,
+        parallel as never
+      )
+      if (!next) return { job: null }
+      const claimed = jobs.splice(
+        jobs.findIndex((j) => j._id === next._id),
+        1
+      )[0]
+      running.set(claimed._id, claimed)
+      order.push(`start ${claimed._id}`)
+      return { job: claimed }
+    }
+    if (b.op === "queue") return { jobId: "ignored" }
+    running.delete(b.jobId)
+    order.push(`finish ${b.jobId}`)
+    finished.push({ jobId: b.jobId, error: b.error })
+    return { ok: true }
+  }
+  let stop = false
+  await hostLoop({ adventureId: store.state!.adventure._id, post, store: guarded, packs, llm, emit: () => {}, stopped: () => stop, wait: async () => void (stop = jobs.length === 0) })
+  return { finished, order }
+}
+
+const reply = (turnId: string, adventureId: string, id: string, userId: string, characterId: string, text: string, target?: HostJob["target"]): HostJob => ({
+  _id: id,
+  adventureId,
+  turnId,
+  kind: "reply",
+  userId,
+  characterId,
+  text,
+  ...(target ? { target } : {}),
+})
+
+test("parallel exploration runs two heroes' beats on different targets side by side, each answered by its own NPC", async () => {
+  const { store, turn, adventureId, cleanup } = await parallelGame()
+  try {
+    const llm = parallelModel({ readings: barrier(2, "the heroes' readings"), answers: barrier(2, "the NPCs' answers") })
+    const { finished } = await runParallel(
+      store,
+      [
+        reply(turn._id, adventureId, "a", "a", "branka-stoneveil", "I ask Dmitri about the road.", { id: "dmitri", kind: "npc", label: "Dmitri" }),
+        reply(turn._id, adventureId, "b", "b", "milos-radan", "I ask Sister Mira about the spring.", { id: "mira", kind: "npc", label: "Sister Mira" }),
+      ],
+      llm
+    )
+    assert.deepEqual(
+      finished.map((f) => [f.jobId, f.error]).sort(),
+      [
+        ["a", undefined],
+        ["b", undefined],
+      ]
+    )
+    const story = store.current().story
+    assert.ok(story.some((b) => b.kind === "reply" && b.character === "branka-stoneveil"))
+    assert.ok(story.some((b) => b.kind === "reply" && b.character === "milos-radan"))
+    const answers = story.filter((b) => b.by.step === "npc")
+    assert.deepEqual(answers.map((b) => [b.by.character, b.by.for]).sort(), [
+      ["dmitri", "branka-stoneveil"],
+      ["mira", "milos-radan"],
+    ])
+    const heroes = store.current().characters.filter((c) => c.id === "branka-stoneveil" || c.id === "milos-radan")
+    assert.ok(heroes.every((c) => c.isComplete))
+  } finally {
+    cleanup()
+  }
+})
+
+test("two heroes clicking one NPC queue on it, first come first served", async () => {
+  const { store, turn, adventureId, cleanup } = await parallelGame()
+  try {
+    const { finished, order } = await runParallel(
+      store,
+      [
+        reply(turn._id, adventureId, "a", "a", "branka-stoneveil", "I ask Dmitri about the road.", { id: "dmitri", kind: "npc", label: "Dmitri" }),
+        reply(turn._id, adventureId, "b", "b", "milos-radan", "I ask Dmitri about his cart.", { id: "dmitri", kind: "npc", label: "Dmitri" }),
+      ],
+      parallelModel({})
+    )
+    assert.deepEqual(order, ["start a", "finish a", "start b", "finish b"])
+    assert.ok(finished.every((f) => !f.error))
+    const answers = store.current().story.filter((b) => b.by.step === "npc")
+    assert.deepEqual(
+      answers.map((b) => [b.by.character, b.by.for]),
+      [
+        ["dmitri", "branka-stoneveil"],
+        ["dmitri", "milos-radan"],
+      ]
+    )
+  } finally {
+    cleanup()
+  }
+})
+
+test("a hero's beat is not written once combat breaks out while it is read, and the hero keeps their beat", async () => {
+  const { store, turn, adventureId, cleanup } = await parallelGame()
+  try {
+    const llm = parallelModel({
+      onReading: () => {
+        store.current().mode = "combat"
+        store.save()
+      },
+    })
+    const { finished } = await runParallel(store, [reply(turn._id, adventureId, "b", "b", "milos-radan", "I ask Sister Mira about the spring.", { id: "mira", kind: "npc", label: "Sister Mira" })], llm)
+    assert.deepEqual(finished, [{ jobId: "b", error: "Combat broke out. Your draft is still here." }])
+    assert.ok(!store.current().story.some((b) => b.kind === "reply" && b.character === "milos-radan"))
+    assert.equal(store.current().characters.find((c) => c.id === "milos-radan")!.isComplete, false)
+  } finally {
+    cleanup()
+  }
+})
+
+test("a way out met mid-round is asked holding no commit: the beats running finish, then the round closes", async () => {
+  const { store, turn, adventureId, cleanup } = await parallelGame()
+  try {
+    let exitAsked!: () => void
+    const asked = new Promise<void>((resolve) => (exitAsked = resolve))
+    let milosDone = false
+    let first = true
+    const llm = parallelModel({
+      exit: async () => {
+        if (!first) return true
+        first = false
+        exitAsked()
+        // Milos's beat runs and commits while the way out is being asked.
+        for (let waited = 0; !milosDone; waited += 5) {
+          if (waited > 3000) throw new Error("Milos's beat waited on the way out")
+          await new Promise((resolve) => setTimeout(resolve, 5))
+        }
+        return true
+      },
+      onReading: async (prompt) => {
+        if (prompt.includes("Sister Mira about the spring")) await asked
+      },
+    })
+    const jobs = [
+      reply(turn._id, adventureId, "a", "a", "branka-stoneveil", "I ask Dmitri about the road.", { id: "dmitri", kind: "npc", label: "Dmitri" }),
+      reply(turn._id, adventureId, "b", "b", "milos-radan", "I ask Sister Mira about the spring.", { id: "mira", kind: "npc", label: "Sister Mira" }),
+    ]
+    const result = runParallel(store, jobs, llm)
+    const watch = setInterval(() => {
+      if (store.current().story.some((b) => b.by.step === "npc" && b.by.for === "milos-radan")) milosDone = true
+    }, 2)
+    const { finished } = await result.finally(() => clearInterval(watch))
+    assert.ok(finished.every((f) => !f.error), JSON.stringify(finished))
+    // The way out closed the round once Milos's beat was in: every slot is done, his answer kept.
+    assert.ok(milosDone)
+    assert.ok(store.current().characters.every((c) => c.isComplete))
+  } finally {
     cleanup()
   }
 })

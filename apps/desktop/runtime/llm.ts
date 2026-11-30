@@ -7,6 +7,26 @@ import { desktopPatchSchema } from "./characters"
 const SYSTEM = "You are the Game Master for D20 Adventures. Use only supplied fictional context. Do not use tools or host operations. Follow the requested output format exactly."
 // These CLIs hold one conversation per process. Codex and Grok start a new one on the same process for each call.
 const perProcess = ["claude", "antigravity", "gemini"]
+// How many CLI processes may answer at once when a hosted game runs heroes' beats side by side, so a host with 8 GB is
+// not swamped. A CLI that answers on one shared process (Codex, Grok) takes one call at a time, so two calls never mix
+// their answers on it.
+export const MAX_CLI_PROCESSES = 4
+
+/** Runs at most `max` of the calls given at once, the rest in the order they came. */
+export function limiter(max: number) {
+  let active = 0
+  const waiting: (() => void)[] = []
+  return async <T>(run: () => Promise<T>): Promise<T> => {
+    if (active >= max) await new Promise<void>((resolve) => waiting.push(resolve))
+    active++
+    try {
+      return await run()
+    } finally {
+      active--
+      waiting.shift()?.()
+    }
+  }
+}
 
 // Each GM call runs in a conversation of its own, as the website's calls do. Every prompt carries all it needs, and one
 // shared conversation would send every earlier prompt again with each call, and show a character's prompt what was
@@ -43,7 +63,9 @@ export function localLlm(provider: string, cwd: string, validatePatch?: (patch: 
     open.delete(session)
     if (kept === session) kept = undefined
   }
-  const ask = async (prompt: string) => {
+  const limit = limiter(perProcess.includes(provider) ? MAX_CLI_PROCESSES : 1)
+  const ask = (prompt: string) => limit(() => askOnce(prompt))
+  const askOnce = async (prompt: string) => {
     let result
     // A session that failed stays failed, so it is replaced and the request tried once more.
     for (let attempt = 0; !result; attempt++) {
