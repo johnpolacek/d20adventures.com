@@ -36,6 +36,16 @@ function testRealRepoDiscovery() {
   assert.ok(model.encounters["the-harvest-festival"]?.hotspots.length > 0, "Expected hotspots on the-harvest-festival")
   assert.ok(model.encounters["the-harvest-festival"]?.stage.hasFloorplan, "Expected floorplan on the-harvest-festival")
   assert.ok(model.playtest.checkProbes.length > 0, "Expected check probes linked to Welcome to Kordavos")
+
+  for (const id of ["the-midnight-summons", "covert-cargo", "the-road-to-kordavos", "welcome-to-kordavos"]) {
+    const advModel = loadStudioAdventureModel("realm-of-myr", id)
+    for (const loc of advModel.locations) {
+      for (const place of loc.places) {
+        assert.ok(Number.isFinite(place.x) && Number.isFinite(place.z), `${id}/${loc.id} place ${place.id} has non-finite coords`)
+        assert.ok(!/^\d+$/.test(place.id), `${id}/${loc.id} place id looks like an array index: ${place.id}`)
+      }
+    }
+  }
 }
 
 function testZeroCodeEditV2Fixture() {

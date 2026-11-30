@@ -17,14 +17,39 @@ export type StageStagingEntry = {
   [key: string]: unknown
 }
 
+export type SetPlanPlaceJson = {
+  id: string
+  label?: string
+  x: number
+  z: number
+  obscured?: true
+}
+
 export type SetPlanJson = {
   id: string
   title?: string
   solids?: Array<Record<string, unknown>>
-  places?: Record<string, [number, number]>
+  places?: SetPlanPlaceJson[] | Record<string, [number, number]>
   doors?: Array<unknown>
-  bounds?: [number, number, number, number]
+  water?: Array<Array<{ x: number; z: number }>>
   [key: string]: unknown
+}
+
+export function normalizeSetPlanPlaces(places: SetPlanJson["places"]): SetPlanPlaceJson[] {
+  if (!places) return []
+  if (Array.isArray(places)) {
+    return places.filter(
+      (p): p is SetPlanPlaceJson =>
+        Boolean(p) && typeof p.id === "string" && Number.isFinite(p.x) && Number.isFinite(p.z)
+    )
+  }
+  return Object.entries(places)
+    .map(([id, pt]) => ({
+      id,
+      x: Array.isArray(pt) ? Number(pt[0]) : NaN,
+      z: Array.isArray(pt) ? Number(pt[1]) : NaN,
+    }))
+    .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.z))
 }
 
 export type EncounterPlanJson = {

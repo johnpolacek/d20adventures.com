@@ -610,19 +610,27 @@ function StudioFloorplanSvg({
     )
   }
 
-  const cast = encounterPlan.cast ?? []
+  const cast = (encounterPlan.cast ?? []).filter((c) => Number.isFinite(c.x) && Number.isFinite(c.z))
   const partyIds = new Set((encounterPlan.party ?? []).map((p) => p.id))
-  const places = Object.entries(setPlan.places ?? {}).map(([id, pt]) => ({
-    id,
-    x: Number(pt[0]),
-    z: Number(pt[1]),
-  }))
+  const rawPlaces = setPlan.places
+  const places: Array<{ id: string; label?: string; x: number; z: number }> = Array.isArray(rawPlaces)
+    ? rawPlaces.filter((p) => Boolean(p) && typeof p.id === "string" && Number.isFinite(p.x) && Number.isFinite(p.z))
+    : Object.entries(rawPlaces ?? {})
+        .map(([id, pt]) => ({
+          id,
+          x: Array.isArray(pt) ? Number(pt[0]) : NaN,
+          z: Array.isArray(pt) ? Number(pt[1]) : NaN,
+        }))
+        .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.z))
+
+  const placeById = new Map(places.map((p) => [p.id, p]))
 
   const hotspots = encounter.hotspots
     .map((hs) => {
-      const place = setPlan.places?.[hs.id]
-      const at = hs.at ?? (place ? [Number(place[0]), Number(place[1])] : null)
-      return at ? { ...hs, x: at[0], z: at[1] } : null
+      const place = placeById.get(hs.id)
+      const x = hs.at ? Number(hs.at[0]) : place ? place.x : NaN
+      const z = hs.at ? Number(hs.at[1]) : place ? place.z : NaN
+      return Number.isFinite(x) && Number.isFinite(z) ? { ...hs, x, z } : null
     })
     .filter((h): h is NonNullable<typeof h> => h !== null)
 
@@ -634,33 +642,57 @@ function StudioFloorplanSvg({
   ]
   if (pts.length === 0) pts.push([-10, -10], [10, 10])
 
-  let minX = Math.min(...pts.map((p) => p[0])) - 6
-  let maxX = Math.max(...pts.map((p) => p[0])) + 6
-  let minZ = Math.min(...pts.map((p) => p[1])) - 6
-  let maxZ = Math.max(...pts.map((p) => p[1])) + 6
+  const minX = Math.min(...pts.map((p) => p[0])) - 6
+  const maxX = Math.max(...pts.map((p) => p[0])) + 6
+  const minZ = Math.min(...pts.map((p) => p[1])) - 6
+  const maxZ = Math.max(...pts.map((p) => p[1])) + 6
   const w = Math.max(12, maxX - minX)
   const h = Math.max(12, maxZ - minZ)
   const unit = Math.max(w, h) / 360
+
+  const waterRings = Array.isArray(setPlan.water) ? setPlan.water : []
 
   return (
     <div className="overflow-hidden rounded border border-(--up-line) bg-[#241f18]">
       <svg viewBox={`${minX} ${minZ} ${w} ${h}`} className="block aspect-square w-full">
         <rect x={minX} y={minZ} width={w} height={h} fill="#2c261e" />
 
+        {/* Water */}
+        {waterRings.length > 0 && (
+          <path
+            d={waterRings
+              .map((ring) =>
+                ring
+                  .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.z))
+                  .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.z}`)
+                  .join(" ") + " Z"
+              )
+              .join(" ")}
+            fill="#1f3a4d"
+            fillRule="evenodd"
+            opacity={0.78}
+          />
+        )}
+
         {/* Solids */}
         {(setPlan.solids ?? []).map((s, idx) => {
           const kind = String(s.kind ?? "")
           const x = Number(s.x ?? 0)
           const z = Number(s.z ?? 0)
+          if (!Number.isFinite(x) || !Number.isFinite(z)) return null
           const tall = Number(s.height ?? 0) >= 2.2
           const fill = tall ? "#120f0b" : "#5a4a37"
           const stroke = tall ? "#4a3f30" : "#877052"
           if (kind === "circle") {
-            return <circle key={idx} cx={x} cy={z} r={Number(s.r ?? 0.5)} fill={fill} stroke={stroke} strokeWidth={unit} />
+            const r = Number(s.r ?? 0.5)
+            if (!Number.isFinite(r) || r <= 0) return null
+            return <circle key={idx} cx={x} cy={z} r={r} fill={fill} stroke={stroke} strokeWidth={unit} />
           }
           const hw = Number(s.hw ?? 1)
           const hd = Number(s.hd ?? 1)
-          const deg = ((Number(s.ry ?? 0) * 180) / Math.PI) * -1
+          const ry = Number(s.ry ?? 0)
+          if (!Number.isFinite(hw) || !Number.isFinite(hd) || !Number.isFinite(ry)) return null
+          const deg = ((ry * 180) / Math.PI) * -1
           return (
             <rect
               key={idx}

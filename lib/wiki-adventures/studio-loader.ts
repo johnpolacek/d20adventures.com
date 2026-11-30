@@ -15,6 +15,7 @@ import {
   discoverAdventureStage,
   type EncounterPlanJson,
   figureExistsInLibrary,
+  normalizeSetPlanPlaces,
   paintedPortraitPath,
   type SetPlanJson,
 } from "./stage-discovery"
@@ -786,11 +787,10 @@ export function loadStudioAdventureModel(
     const locKey = enc.locationId ?? setId ?? enc.landmarkId ?? `scene:${encId}`
     let loc = locationsByKey.get(locKey)
     if (!loc) {
-      const placesMap = setPlan?.places ?? {}
-      const places = Object.entries(placesMap).map(([id, pt]) => ({
-        id,
-        x: Array.isArray(pt) ? Number(pt[0]) : 0,
-        z: Array.isArray(pt) ? Number(pt[1]) : 0,
+      const places = normalizeSetPlanPlaces(setPlan?.places).map((p) => ({
+        id: p.id,
+        x: p.x,
+        z: p.z,
       }))
       loc = {
         id: locKey,
