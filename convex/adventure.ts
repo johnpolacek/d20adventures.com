@@ -2,6 +2,7 @@ import { v } from "convex/values"
 import { joinHeldSeat } from "../packages/gm-core/src/host/seating"
 import { slotOf, transitionTurnSlot, withSlot } from "../packages/gm-core/src/sheet/turn-slot"
 import { mergeKnowledge } from "../packages/gm-core/src/story/knowledge"
+import { mergeWorldState } from "../packages/gm-core/src/story/world-state"
 import type { Doc, Id } from "./_generated/dataModel"
 import {
   adventurePatchValidator,
@@ -16,7 +17,7 @@ import {
   insertTurn,
 } from "./lib/adventureTransitions"
 import { serverAction, serverMutation, serverQuery } from "./serverSecret"
-import { knowledgeValidator, storyValidator } from "./story"
+import { knowledgeValidator, storyValidator, worldStateValidator } from "./story"
 
 // Create a new adventure
 export const createAdventure = serverMutation({
@@ -464,6 +465,8 @@ export const commitWikiTurnAdvance = serverMutation({
     isFinalEncounter: v.optional(v.boolean()),
     // What characters learned in the round, merged into the adventure's.
     knowledge: v.optional(knowledgeValidator),
+    // Engine-owned world state updates to merge into the adventure's.
+    worldState: v.optional(worldStateValidator),
   },
   handler: async (ctx, args) => {
     const adventure = await ctx.db.get(args.adventureId)
@@ -540,6 +543,7 @@ export const commitWikiTurnAdvance = serverMutation({
       openThreads,
       resolvedThreadIds,
       ...(args.knowledge?.length ? { knowledge: mergeKnowledge(adventure.knowledge, args.knowledge) } : {}),
+      ...(args.worldState ? { worldState: mergeWorldState(adventure.worldState, args.worldState) } : {}),
       ...(contentRefRepin ? { contentRef: contentRefRepin } : {}),
       status: args.isFinalEncounter ? "completed" : "active",
       endedAt: args.isFinalEncounter ? now : adventure.endedAt,

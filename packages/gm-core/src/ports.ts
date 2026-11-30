@@ -6,6 +6,7 @@ import type { Sheet } from "./sheet/sheet"
 import type { StoryBeat } from "./story/beats"
 import type { StoryPlace } from "./story/clean"
 import type { KnownFact } from "./story/knowledge"
+import type { WorldState } from "./story/world-state"
 import type { TurnCharacter } from "./types/adventure"
 import type { AdventurePlan } from "./types/adventure-plan"
 import type { RollRequirement } from "./validations/roll-requirement-schema"
@@ -56,6 +57,8 @@ export type AdventureRecord = {
   spotlight?: SpotlightMode
   // What each character knows: see story/knowledge.ts.
   knowledge?: KnownFact[]
+  // Engine-owned deterministic world state (dead NPCs, declared flags, factions, NPC attitudes): see story/world-state.ts.
+  worldState?: WorldState
   // The paragraphs that show created heroes in the start encounter's intro, by hero id: see story/authored.ts.
   arrivals?: Record<string, string>
 }
@@ -84,6 +87,8 @@ export type WikiTurnCommit = Omit<NewTurn, "encounterId"> & {
   generatedBy?: { model?: string; promptVersion?: string; contextHash?: string }
   // What characters learned in the round, new facts or more knowers of listed ones, to merge into the adventure's.
   knowledge?: KnownFact[]
+  // Updated deterministic world state to merge into the adventure's.
+  worldState?: WorldState
 }
 
 /** Atomic commit and duplicate/stale-write protection belong to the store. */

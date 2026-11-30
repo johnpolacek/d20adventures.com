@@ -31,6 +31,7 @@ import { heardNames } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
 import { beatsField, roundBeats, sceneFor, storyProse, turnScript, waitsOnAnswer } from "../story/turn"
+import { isWorldStateEmpty, recordDeaths } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
 import { mapConvexTurnToTurn, rollD20, rollDie } from "../utils/game-utils"
@@ -139,6 +140,7 @@ export function createAdvanceTurn(ports: GmPorts) {
             characters: row.characters as TurnCharacter[],
           })),
           knowledge: adventure.knowledge,
+          worldState: adventure.worldState,
           arrivals: adventure.arrivals,
         },
       })
@@ -187,6 +189,9 @@ export function createAdvanceTurn(ports: GmPorts) {
       const nextEncounter = artifacts.encounters[transition.nextEncounterId]
       if (!nextEncounter) throw new Error(`Next encounter ${transition.nextEncounterId} missing from wiki artifacts`)
       const isTransition = transition.nextEncounterId !== turn.encounterId
+      // Engine-observed NPC deaths from the completed round are recorded before spawning the next encounter so slain
+      // NPCs never respawn two encounters later.
+      let nextWorldState = recordDeaths(adventure.worldState, turn.characters as TurnCharacter[], turn.encounterId, currentTurnOrder)
       // A new encounter puts everyone where its floor stages them. Within one, each stays where they stand.
       const floor = isTransition ? await ports.content.floor?.(nextEncounter.id) : undefined
       // Whether the next encounter is on the same set: the scene goes on, and one hidden stays hidden.
@@ -203,6 +208,7 @@ export function createAdvanceTurn(ports: GmPorts) {
             existingPlayerCharacters: (turn.characters as TurnCharacter[]).filter((character) => character.type === "pc"),
             existingNpcs: (turn.characters as TurnCharacter[]).filter((character) => character.type === "npc"),
             sameSet,
+            worldState: nextWorldState,
           })
         : (turn.characters as TurnCharacter[])
             // One away for now (../utils/turn-actors `isAway`) stays: they come back as their spell ends.
@@ -233,6 +239,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       // Within the encounter, as the round ends, lasting spells do what they do at a turn's end or start (Acid Arrow's
       // burn, Spirit Guardians, a repeated save), told after the round's story. One they drop is not carried on.
       const turned = isTransition ? undefined : roundTurns({ characters: beforeRound, d20: rollD20, roll: rollDie, rules: { playerDeath: artifacts.manifest.playerDeath } })
+      if (turned) nextWorldState = recordDeaths(nextWorldState, turned.characters, turn.encounterId, currentTurnOrder)
       const settled = turned ? turned.characters.filter((character) => !isDead(character) && !character.fled) : beforeRound
       const reopened = (rescuing ? rescuedCharacters(settled) : settled).map(atRoundStart)
       // Once no foe stands, each hero picks up what they threw and gathers half the ammunition they spent. Leaving the
@@ -306,6 +313,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         generatedBy: { promptVersion: `wiki-${definition.promptSlug}-advance-v1`, contextHash: contentRef.contentHash },
         isFinalEncounter,
         knowledge,
+        ...(!isWorldStateEmpty(nextWorldState) ? { worldState: nextWorldState } : {}),
       })
       // A hero is kept as they stand, for the adventures to come: one the AI took a level for, and every living hero who
       // holds a magic item or held one in this adventure, so what they gained, drank or spent goes on with them.

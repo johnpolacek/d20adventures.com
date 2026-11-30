@@ -1,6 +1,6 @@
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
-import { knowledgeValidator, pendingReactionValidator, storyValidator } from "./story"
+import { knowledgeValidator, pendingReactionValidator, storyValidator, worldStateValidator } from "./story"
 
 // Define your schema
 export default defineSchema({
@@ -91,6 +91,8 @@ export default defineSchema({
     resolvedThreadIds: v.optional(v.array(v.string())),
     // What each character knows. See packages/gm-core/src/story/knowledge.ts.
     knowledge: v.optional(knowledgeValidator),
+    // Deterministic world state (dead NPCs, declared flags, factions, NPC attitudes). See packages/gm-core/src/story/world-state.ts.
+    worldState: v.optional(worldStateValidator),
     // The paragraphs that show created heroes in the start encounter's intro, by hero id. See story/authored.ts.
     arrivals: v.optional(v.record(v.string(), v.string())),
     // A hosted game: the host's desktop app runs its GM through the host's own CLI, never the server.

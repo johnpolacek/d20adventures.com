@@ -9,6 +9,7 @@ import { namesHeard, namesNote } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
 import { turnScript } from "../story/turn"
+import { type WorldState, worldStateNote } from "../story/world-state"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import { CONTINUITY_RULE, KNOWLEDGE_RULE } from "../utils/narrative-utils"
 import type { ContentRef } from "./content-ref"
@@ -32,6 +33,8 @@ export type RuntimeSessionSnapshot = {
   activeCharacterId?: string
   // What each character knows: see story/knowledge.ts.
   knowledge?: KnownFact[]
+  // Engine-owned deterministic world state: dead NPCs, flags, factions, attitudes.
+  worldState?: WorldState
   // Paragraphs that show created heroes in the start encounter's intro, by hero id.
   arrivals?: Record<string, string>
 }
@@ -81,6 +84,8 @@ export type LlmGameplayContextPacket = {
     currentRound?: string
     // Every fact with its id and who knows it.
     ledger?: string
+    // Engine-owned world state facts (dead NPCs, settled flags, factions, attitudes).
+    worldState?: string
     // When the heroes start as strangers: whose names who here has not heard.
     names?: string
     // The absolute rules in the behavior of the NPCs still in the scene, such as one who says nothing.
@@ -195,6 +200,11 @@ export function assembleGameplayContextPacket(args: {
       narrativeSummary: args.session.narrativeSummary,
       currentRound: turnScript(args.session.currentTurn),
       ledger: ledgerNote(args.session.knowledge, names, true),
+      worldState: worldStateNote(args.session.worldState, {
+        npcNames,
+        relevantNpcIds: Object.keys(npcNames),
+        presentNpcIds: liveCharacters.filter((c) => c.type === "npc").map((c) => c.id),
+      }),
       names: args.artifacts.manifest.strangers ? namesNote(namesHeard(args.session.knowledge, args.session.currentTurn), liveCharacters) : "",
       cast: castLimitsNote(liveCharacters),
       pace: legalTransitions.length ? paceNote(sceneRound(args.session.allTurns, currentEncounter.id, args.session.currentTurnOrder), currentEncounter.roundBudget ?? DEFAULT_ROUND_BUDGET) : "",
@@ -302,7 +312,7 @@ These places and distances are the game's own. Tell nothing that disagrees with 
 `
     : ""
 }${packet.session.recentTurnHistory}
-${packet.session.ledger ? `\n${packet.session.ledger}\n` : ""}${packet.session.names ? `\n${packet.session.names}\n` : ""}
+${packet.session.ledger ? `\n${packet.session.ledger}\n` : ""}${packet.session.worldState ? `\n${packet.session.worldState}\n` : ""}${packet.session.names ? `\n${packet.session.names}\n` : ""}
 This Round So Far:
 ${packet.session.currentRound ?? ""}
 

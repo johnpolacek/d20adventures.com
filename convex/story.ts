@@ -82,6 +82,28 @@ export const storyValidator = v.array(
 // What each character knows: facts, each with every character who knows it (packages/gm-core/src/story/knowledge.ts).
 export const knowledgeValidator = v.array(v.object({ id: v.string(), text: v.string(), knownBy: v.array(v.string()) }))
 
+// Deterministic engine-owned world state (packages/gm-core/src/story/world-state.ts).
+export const npcAttitudeValidator = v.union(
+  v.literal("hostile"),
+  v.literal("unfriendly"),
+  v.literal("indifferent"),
+  v.literal("friendly"),
+  v.literal("helpful")
+)
+export const worldStateValidator = v.object({
+  deadNpcs: v.record(
+    v.string(),
+    v.object({
+      atEncounterId: v.string(),
+      round: v.number(),
+      name: v.optional(v.string()),
+    })
+  ),
+  flags: v.record(v.string(), v.union(v.boolean(), v.string(), v.number())),
+  factions: v.record(v.string(), v.number()),
+  attitudes: v.record(v.string(), npcAttitudeValidator),
+})
+
 // A reaction offered to a player's hero mid-NPC turn (packages/gm-core/src/sheet/reactions.ts).
 // `status` is optional to remain readable for legacy untagged reaction docs already in flight.
 export const pendingReactionValidator = v.object({

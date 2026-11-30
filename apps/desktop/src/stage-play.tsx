@@ -662,6 +662,16 @@ export function StagePlay(props: {
         else if (hasFled(c)) out.set(id, "fled")
         else out.delete(id)
       }
+    // NPCs recorded dead in worldState at or before this turn order never reappear as background staging cast.
+    const deadNpcs = save.adventure.worldState?.deadNpcs
+    if (deadNpcs) {
+      const currentOrder = turn.order ?? 0
+      for (const [npcId, rec] of Object.entries(deadNpcs)) {
+        if (rec.round > currentOrder) continue
+        const id = castIdFor(stage.cast, { id: npcId, name: rec.name ?? npcId })
+        if (id) out.set(id, "dead")
+      }
+    }
     if (shown !== turn)
       for (const c of turn.characters) {
         const id = castIdFor(stage.cast, c)

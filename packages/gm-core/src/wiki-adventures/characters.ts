@@ -6,6 +6,7 @@ import { rollInitiative } from "../sheet/initiative"
 import { raisedTo } from "../sheet/milestone"
 import { spellEffectsAtEncounterEnd } from "../sheet/spell-effects"
 import { slotFlags, withSlot } from "../sheet/turn-slot"
+import { isNpcDead, type WorldState } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
 import type { PCTemplate } from "../types/character"
 import { rollD20, rollDie } from "../utils/game-utils"
@@ -27,6 +28,10 @@ export function buildLocalWikiTurnCharacters(args: {
   existingNpcs?: TurnCharacter[]
   // The encounter just left is on the same set as this one: one hidden there stays hidden (../sheet/conditions).
   sameSet?: boolean
+  // Engine-owned world state: NPCs recorded dead earlier in the adventure or campaign never respawn.
+  worldState?: Partial<WorldState>
+  // Optional NPC ids suppressed by an active encounter variant.
+  skipNpcs?: ReadonlySet<string>
 }): TurnCharacter[] {
   const characters: TurnCharacter[] = []
 
@@ -94,6 +99,8 @@ export function buildLocalWikiTurnCharacters(args: {
   for (const npcRef of args.encounter.npcRefs) {
     const sheet = args.artifacts.characterSheets.npcs[npcRef.id]?.sheet
     if (!sheet) throw new Error(`Missing NPC sheet for ${npcRef.id}`)
+    // An NPC who died anywhere earlier in the adventure or campaign never respawns, nor one skipped by an active variant.
+    if (isNpcDead(args.worldState, sheet.id) || args.skipNpcs?.has(sheet.id) || args.skipNpcs?.has(npcRef.id)) continue
     // An NPC who was in the encounter just left comes as they left it. The dead stay out. The hurt stay hurt, with
     // their lasting conditions, the spells that outlast a minute, and what they have spent, as a hero does.
     const was = args.existingNpcs?.find((npc) => npc.id === sheet.id)

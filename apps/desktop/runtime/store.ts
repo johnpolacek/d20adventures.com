@@ -5,6 +5,7 @@ import type { HeroFigureRef } from "@d20/gm-core/host/figures"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { slotFlags, slotOf, transitionTurnSlot } from "@d20/gm-core/sheet/turn-slot"
 import { mergeKnowledge } from "@d20/gm-core/story/knowledge"
+import { mergeWorldState } from "@d20/gm-core/story/world-state"
 import { withStory } from "@d20/gm-core/story/turn"
 import { type AdventurePatch, validateAdventurePatch } from "@d20/gm-core/wiki-adventures/adventure-patch"
 import { validateRuntimeTransition } from "@d20/gm-core/wiki-adventures/transition-validator"
@@ -373,6 +374,7 @@ export class LocalStore implements Store, Roster {
     a.openThreads = [...new Map([...a.openThreads, ...(patch.openThreads ?? [])].map((t) => [t.id, t])).values()].filter((t) => !a.resolvedThreadIds.includes(t.id))
     a.adventureSummaryMarkdown = [a.adventureSummaryMarkdown, patch.summaryDelta].filter(Boolean).join("\n\n")
     if (args.knowledge?.length) a.knowledge = mergeKnowledge(a.knowledge, args.knowledge)
+    if (args.worldState) a.worldState = mergeWorldState(a.worldState, args.worldState)
     this.db.prepare("INSERT OR REPLACE INTO save VALUES(1, ?)").run(JSON.stringify(next))
     this.state = next
     return { turnId, adventureId: args.adventureId }
