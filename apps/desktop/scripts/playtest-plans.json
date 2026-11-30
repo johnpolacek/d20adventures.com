@@ -2081,6 +2081,7 @@
     },
     "fallback": {
       "1749159962941": "Lyra stays with the others."
-    }
+    },
+    "max": 240
   }
 }
