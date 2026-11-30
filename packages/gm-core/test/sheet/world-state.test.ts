@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { activeHotspots } from "../../src/sheet/encounter-mode"
+import { influenceModesForCheck } from "../../src/services/roll-requirement-service"
 import {
   activeVariants,
   applyWorldEffects,
@@ -372,4 +373,62 @@ test("adventurePatchSchema parses world-state fields and independently drops mal
   assert.deepEqual(partial.flagChanges, { "clanConflict.outcome": "compromise" })
   assert.equal(partial.factionDeltas, undefined)
   assert.equal(partial.attitudeChanges, undefined)
+})
+
+test("influenceModesForCheck applies SRD 5.2.1 Persuasion Advantage/Disadvantage from tracked NPC attitudes", () => {
+  const attitudes = {
+    garlan: "friendly" as const,
+    barok: "unfriendly" as const,
+    larya: "indifferent" as const,
+  }
+  const present = [
+    { id: "garlan", name: "Garlan", type: "npc" },
+    { id: "barok", name: "Barok Redbeard", type: "npc" },
+    { id: "larya", name: "Larya Halloway", type: "npc" },
+  ]
+
+  // Targeted friendly NPC -> Advantage on Persuasion
+  assert.deepEqual(
+    influenceModesForCheck(
+      { kind: "skill", skill: "persuasion" },
+      { attitudes, target: { id: "garlan", kind: "npc", label: "Garlan" }, present }
+    ),
+    [{ mode: "advantage", from: "Garlan (friendly)" }]
+  )
+
+  // Targeted unfriendly NPC via pickTarget -> Disadvantage on Persuasion
+  assert.deepEqual(
+    influenceModesForCheck(
+      { kind: "skill", skill: "persuasion" },
+      { attitudes, pickTarget: "barok", present }
+    ),
+    [{ mode: "disadvantage", from: "Barok Redbeard (unfriendly)" }]
+  )
+
+  // Indifferent NPC -> normal (empty)
+  assert.deepEqual(
+    influenceModesForCheck(
+      { kind: "skill", skill: "persuasion" },
+      { attitudes, target: { id: "larya", kind: "npc", label: "Larya Halloway" }, present }
+    ),
+    []
+  )
+
+  // Non-Persuasion skill check -> unaffected
+  assert.deepEqual(
+    influenceModesForCheck(
+      { kind: "skill", skill: "stealth" },
+      { attitudes, target: { id: "garlan", kind: "npc", label: "Garlan" }, present }
+    ),
+    []
+  )
+
+  // Single living NPC present -> applies even without explicit target click
+  assert.deepEqual(
+    influenceModesForCheck(
+      { kind: "skill", skill: "persuasion" },
+      { attitudes: { garlan: "helpful" }, present: [{ id: "garlan", name: "Garlan", type: "npc" }] }
+    ),
+    [{ mode: "advantage", from: "Garlan (helpful)" }]
+  )
 })

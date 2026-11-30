@@ -8,6 +8,7 @@ import { slotOf } from "../sheet/turn-slot"
 import type { StoryBeat } from "../story/beats"
 import { cleanStory, type StoryScene } from "../story/clean"
 import { type KnownFact, knowledgeNote } from "../story/knowledge"
+import type { WorldState } from "../story/world-state"
 import { type NamesHeard, namesHeard, unheardNote } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { characterStory, scriptLine, storyNames } from "../story/render"
@@ -235,7 +236,7 @@ export function createAiPcTurnService(ports: GmPorts) {
       .slice(-6)
   }
 
-  async function processAiPcTurn(args: { turnId: string; characterId: string; adventure: { _id: string; settingId: string; planId: string; knowledge?: KnownFact[] } }): Promise<void> {
+  async function processAiPcTurn(args: { turnId: string; characterId: string; adventure: { _id: string; settingId: string; planId: string; knowledge?: KnownFact[]; worldState?: WorldState } }): Promise<void> {
     const { turnId, characterId, adventure } = args
 
     let turn = await ports.store.getTurn({ turnId })
@@ -269,7 +270,7 @@ export function createAiPcTurnService(ports: GmPorts) {
 
       const reading = await readTurnReply({
         turn,
-        adventure: { settingId: adventure.settingId, planId: adventure.planId },
+        adventure: { settingId: adventure.settingId, planId: adventure.planId, worldState: adventure.worldState },
         characterPerformingAction: character,
         narrativeAction: intent,
       })

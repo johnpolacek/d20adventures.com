@@ -136,6 +136,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     })
 
     const encounterMode = args.turn.characters ? modeOf({ mode: args.turn.mode, characters: args.turn.characters as readonly ModeCharacter[] }) : args.turn.mode
+    const attitudes = args.adventure.worldState?.attitudes
     return readAction(actionToAnalyze, args.characterPerformingAction as Character, {
       encounterInstructions,
       narrativeContext: recentTurnNarratives || turnScript(args.turn),
@@ -145,6 +146,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       encounterMode,
       ...(hotspots?.length ? { hotspots } : {}),
       ...(args.target ? { target: args.target } : {}),
+      ...(attitudes && Object.keys(attitudes).length ? { attitudes } : {}),
     })
   }
 

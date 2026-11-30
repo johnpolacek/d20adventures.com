@@ -5,6 +5,7 @@ import type { LevelUpChoices } from "@d20/gm-core/sheet/level-up"
 import { metres } from "@d20/gm-core/sheet/space"
 import type { FeatureBeat, ObjectKind, Ready, RollBeat, StoryBeat } from "@d20/gm-core/story/beats"
 import { nameOf, rollSentence, storyNames, storyParagraphs } from "@d20/gm-core/story/render"
+import { factionTier } from "@d20/gm-core/story/world-state"
 import { conditionLabel } from "@d20/gm-core/utils/condition-label"
 import { hasFled, isDead, isDown } from "@d20/gm-core/utils/turn-actors"
 import type { PickedTarget, SoundCue, Stage, StageHotspot } from "@d20/stage"
@@ -22,7 +23,7 @@ import { useNarrator, useNarratorVoice } from "@d20/ui/sound/use-narrator"
 import { useStageSound } from "@d20/ui/sound/use-stage-sound"
 import { EndingRating, FeedbackButton, FeedbackPanel, type FeedbackStart } from "@d20/ui/stage/feedback"
 import { IconButton, Pill, panel, StageHud, useCompact } from "@d20/ui/stage/hud"
-import { type ChatLine, Journal, type JournalTurn } from "@d20/ui/stage/journal"
+import { type ChatLine, Journal, type JournalFaction, type JournalTurn } from "@d20/ui/stage/journal"
 import { LevelUp } from "@d20/ui/stage/level-up"
 import { Narration } from "@d20/ui/stage/narration"
 import type { UnworkableSpell } from "@d20/gm-core/sheet/creature-gated-spells"
@@ -345,7 +346,27 @@ export function StagePlay(props: {
   const cardOrders = latest?.characters.find((c) => c.id === cardCharacter?.id)?.standingOrders
   const ordersFor =
     props.onOrders && cardCharacter?.type === "pc" && cardCharacter.controlledBy !== "ai" && props.controls(cardCharacter) && cardSheet ? heroReactions(cardSheet.reactions, cardOrders) : undefined
-  const card = cardCharacter ? characterInfo(cardCharacter, portrait(cardCharacter), cardSheet, standingOf(cardCharacter, cardSheet), ordersFor) : null
+  const cardAttitude = cardCharacter?.type === "npc" ? save?.adventure.worldState?.attitudes?.[cardCharacter.id] : undefined
+  const card = cardCharacter ? characterInfo(cardCharacter, portrait(cardCharacter), cardSheet, standingOf(cardCharacter, cardSheet), ordersFor, cardAttitude) : null
+  const journalFactions: JournalFaction[] = useMemo(() => {
+    const scores = save?.adventure.worldState?.factions
+    if (!scores) return []
+    const formatId = (id: string) =>
+      id
+        .split("-")
+        .filter(Boolean)
+        .map((part) => part[0].toUpperCase() + part.slice(1))
+        .join(" ")
+    return Object.entries(scores)
+      .filter(([, score]) => typeof score === "number" && score !== 0)
+      .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+      .map(([id, score]) => ({
+        id,
+        name: formatId(id),
+        score,
+        tier: factionTier(score),
+      }))
+  }, [save?.adventure.worldState?.factions])
   // Every hero's sheet, for their hit points and Armor Class in the turn order and the party row.
   const sheets = useSheetViews(shown?.characters ?? [])
   const specs = useMemo(() => (scene && files.ready ? { set: scene.set, staging: scene.staging, tier: "balanced" as const, play: loadPlay } : null), [scene, files.ready])
@@ -1707,6 +1728,7 @@ export function StagePlay(props: {
             <Journal
               turns={journal}
               chat={chat}
+              factions={journalFactions}
               compact={compact}
               onClose={() => setOpen(null)}
               tab={open === "chat" ? "chat" : "story"}

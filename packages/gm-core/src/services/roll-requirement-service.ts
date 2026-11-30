@@ -53,6 +53,7 @@ import { combatStatsOf } from "../sheet/stat-block"
 import { blockActionsOf, blockActionWords } from "../sheet/stat-block-actions"
 import { actionIds } from "../sheet/turn-effect"
 import type { TurnCharacter } from "../types/adventure"
+import { influenceRollMode, type NpcAttitude } from "../story/world-state"
 import type { Character } from "../types/character"
 import { hasFled, isAway, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import type { ChosenRoll, FreedMove, RequiredCast, RequiredFeature } from "../validations/roll-requirement-schema"
@@ -256,6 +257,8 @@ export function createRollRequirementService(ports: GmPorts) {
     hotspots?: readonly ActiveHotspot[]
     // Structured target clicked on the stage before sending, if any.
     target?: ReplyTarget
+    // Engine-tracked 5e 2024 SRD NPC attitudes keyed by NPC id (applied to Persuasion/Influence checks).
+    attitudes?: Record<string, NpcAttitude>
   }
   /** The roll a move asks for, where only the roll is wanted: an action that takes none is read as no roll. */
   const getRollRequirementForAction = async (action: string, character: Character, options?: Options): Promise<ChosenRoll | null> => (await readAction(action, character, options)).roll
@@ -697,6 +700,13 @@ ${
   options?.hotspots?.length
     ? `\nInteractive scene features: ${options.hotspots.map((h) => `${h.id} (${h.label}${h.note ? `: ${h.note}` : ""}${h.to ? `; exit to ${h.to}` : ""})`).join("; ")}.`
     : ""
+}${
+  (() => {
+    const tracked = (options?.present ?? [])
+      .filter((p) => p.type === "npc" && options?.attitudes?.[p.id])
+      .map((p) => `${p.name} (${options!.attitudes![p.id]})`)
+    return tracked.length ? `\nNPC attitudes (SRD Influence): ${tracked.join(", ")}.` : ""
+  })()
 }${options?.target ? `\nPlayer clicked on stage: ${options.target.kind} "${options.target.id}" (${options.target.label}).` : ""}
 Action: "${action}"
 `
@@ -1319,6 +1329,12 @@ Action: "${action}"
         ...checkModesFrom(character, check, options?.present),
         ...(self ? checkModesFromActions({ ...character, id: self }, check, options?.present) : []),
         ...saveModesFor(character, check, against),
+        ...influenceModesForCheck(check, {
+          attitudes: options?.attitudes,
+          target: options?.target,
+          pickTarget: pick.target,
+          present: options?.present,
+        }),
         ...(escaping?.hinders ? [{ mode: "disadvantage" as const, from: `${escaping.holder.name ?? "The grappler"}'s Grip` }] : []),
       ]
       const picked = pick.mode ?? "normal"
@@ -1345,4 +1361,36 @@ Action: "${action}"
     }
   }
   return { getRollRequirementForAction, readAction }
+}
+
+/**
+ * 5e 2024 SRD Influence rule: Persuasion checks targeting an NPC with a tracked attitude gain Advantage when
+ * friendly/helpful and Disadvantage when unfriendly/hostile.
+ */
+export function influenceModesForCheck(
+  check: { kind: string; skill?: string },
+  opts: {
+    attitudes?: Record<string, NpcAttitude>
+    target?: ReplyTarget
+    pickTarget?: string
+    present?: readonly { id: string; name?: string; type?: string; dead?: true; fled?: true; hitPoints?: number; healthPercent?: number }[]
+  }
+): Array<{ mode: "advantage" | "disadvantage"; from: string }> {
+  if (check.kind !== "skill" || check.skill !== "persuasion") return []
+  if (!opts.attitudes || Object.keys(opts.attitudes).length === 0) return []
+  const presentNpcs = (opts.present ?? []).filter((p) => p.type === "npc" && !p.dead && !p.fled && p.hitPoints !== 0 && p.healthPercent !== 0)
+  let targetId: string | undefined
+  if (opts.target?.kind === "npc" && opts.attitudes[opts.target.id]) {
+    targetId = opts.target.id
+  } else if (opts.pickTarget && opts.attitudes[opts.pickTarget]) {
+    targetId = opts.pickTarget
+  } else if (presentNpcs.length === 1 && opts.attitudes[presentNpcs[0].id]) {
+    targetId = presentNpcs[0].id
+  }
+  if (!targetId) return []
+  const attitude = opts.attitudes[targetId]
+  const mode = influenceRollMode(attitude)
+  if (mode === "normal") return []
+  const npcName = presentNpcs.find((p) => p.id === targetId)?.name ?? opts.target?.label ?? targetId
+  return [{ mode, from: `${npcName} (${attitude})` }]
 }

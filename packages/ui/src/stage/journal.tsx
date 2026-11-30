@@ -3,6 +3,7 @@
 // The journal: every word of the story so far, the replies and the rolls, and the table chat. Opened from the top bar,
 // so the stage carries the scene and the text is always one tap away.
 
+import type { FactionTier } from "@d20/gm-core/story/world-state"
 import { Fragment, type RefObject, useEffect, useRef, useState } from "react"
 import { Button } from "../button"
 import { Input } from "../input"
@@ -32,6 +33,12 @@ export interface ChatLine {
   text: string
   // When it was said, where the chat is live.
   at?: number
+}
+export interface JournalFaction {
+  id: string
+  name: string
+  score: number
+  tier: FactionTier
 }
 export type JournalTab = "story" | "chat"
 
@@ -174,8 +181,45 @@ function ChatBox({ onSend }: { onSend: (text: string) => Promise<boolean> }) {
   )
 }
 
+const FACTION_TIER_TONE: Record<FactionTier, string> = {
+  allied: ROLL_SUCCESS,
+  friendly: ROLL_SUCCESS,
+  neutral: "var(--color-muted-foreground)",
+  wary: ROLL_FAILURE,
+  hostile: ROLL_FAILURE,
+}
+
+function FactionsSummary({ factions }: { factions: readonly JournalFaction[] }) {
+  if (!factions.length) return null
+  return (
+    <section className="mb-5 rounded-hud border border-foreground/20 bg-black/30 px-3.5 py-3">
+      <h3 className={cn(eyebrow, "mb-2 text-accent")}>Faction Standings</h3>
+      <ul className="space-y-1.5">
+        {factions.map((f) => {
+          const tone = FACTION_TIER_TONE[f.tier]
+          const signedScore = f.score > 0 ? `+${f.score}` : String(f.score)
+          return (
+            <li key={f.id} className="flex items-center justify-between gap-2 text-xs">
+              <span className="truncate font-serif text-foreground">{f.name}</span>
+              <span className="flex shrink-0 items-center gap-1.5">
+                <span className="font-serif text-2xs tabular-nums text-muted-foreground">{signedScore}</span>
+                <span
+                  className="rounded-hud border px-1.5 py-0.5 font-display text-4xs font-bold tracking-wide uppercase"
+                  style={{ color: tone, borderColor: tone }}
+                >
+                  {f.tier}
+                </span>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
 // The story so far. Its first scenes rise in one after another as it opens, and a scene told while it is open rises in.
-function Story({ turns }: { turns: JournalTurn[] }) {
+function Story({ turns, factions }: { turns: JournalTurn[]; factions?: readonly JournalFaction[] }) {
   const joined = useJoined()
   // Turns in a row under one title are one scene: the title once, then the turns numbered.
   const scenes = turns.reduce<JournalTurn[][]>((all, t) => {
@@ -184,37 +228,42 @@ function Story({ turns }: { turns: JournalTurn[] }) {
     else all.push([t])
     return all
   }, [])
-  return scenes.map((scene, at) => {
-    const late = joined(scene[0].number)
-    return (
-      <section key={scene[0].number} className={cn("mb-6", (late || at < 8) && "enter-rise")} style={late ? undefined : staggered(at)}>
-        <h3 className="text-center font-display text-base text-[#f3d6a6]">{scene[0].title}</h3>
-        <Ornament className="mt-1 mb-3 scale-75" />
-        {scene.map((t, n) => (
-          <article key={t.number}>
-            {scene.length > 1 && <Divider n={n + 1} of={scene.length} />}
-            {t.reply && (
-              <div className="mb-2 border-l border-primary/50 pl-3 font-serif text-xs text-muted-foreground italic">
-                <span className="not-italic text-4xs tracking-label text-accent uppercase">{t.reply.name}</span>
-                <div>{t.reply.text}</div>
-              </div>
-            )}
-            {t.paragraphs.map((p, i) =>
-              typeof p === "string" ? (
-                <p key={i} className={cn("mb-2.5 font-serif text-xs leading-[1.65] text-soft-foreground", n === 0 && i === firstLine(t.paragraphs) && dropCapSmall)}>
-                  {p}
-                </p>
-              ) : "roll" in p ? (
-                <RollLine key={i} roll={p.roll} />
-              ) : (
-                <FeatureEntry key={i} feature={p.feature} compact className="my-3" />
-              )
-            )}
-          </article>
-        ))}
-      </section>
-    )
-  })
+  return (
+    <>
+      {factions && factions.length > 0 && <FactionsSummary factions={factions} />}
+      {scenes.map((scene, at) => {
+        const late = joined(scene[0].number)
+        return (
+          <section key={scene[0].number} className={cn("mb-6", (late || at < 8) && "enter-rise")} style={late ? undefined : staggered(at)}>
+            <h3 className="text-center font-display text-base text-[#f3d6a6]">{scene[0].title}</h3>
+            <Ornament className="mt-1 mb-3 scale-75" />
+            {scene.map((t, n) => (
+              <article key={t.number}>
+                {scene.length > 1 && <Divider n={n + 1} of={scene.length} />}
+                {t.reply && (
+                  <div className="mb-2 border-l border-primary/50 pl-3 font-serif text-xs text-muted-foreground italic">
+                    <span className="not-italic text-4xs tracking-label text-accent uppercase">{t.reply.name}</span>
+                    <div>{t.reply.text}</div>
+                  </div>
+                )}
+                {t.paragraphs.map((p, i) =>
+                  typeof p === "string" ? (
+                    <p key={i} className={cn("mb-2.5 font-serif text-xs leading-[1.65] text-soft-foreground", n === 0 && i === firstLine(t.paragraphs) && dropCapSmall)}>
+                      {p}
+                    </p>
+                  ) : "roll" in p ? (
+                    <RollLine key={i} roll={p.roll} />
+                  ) : (
+                    <FeatureEntry key={i} feature={p.feature} compact className="my-3" />
+                  )
+                )}
+              </article>
+            ))}
+          </section>
+        )
+      })}
+    </>
+  )
 }
 
 // The table chat, kept on its newest line. A line said while it is open rises in.
@@ -235,6 +284,7 @@ function Chat({ chat, scroller }: { chat: ChatLine[]; scroller: RefObject<HTMLDi
 export function Journal({
   turns,
   chat,
+  factions,
   compact = false,
   onClose,
   tab: shown,
@@ -246,6 +296,7 @@ export function Journal({
 }: MotionProps & {
   turns: JournalTurn[]
   chat: ChatLine[]
+  factions?: readonly JournalFaction[]
   compact?: boolean
   onClose: () => void
   tab?: JournalTab
@@ -281,7 +332,7 @@ export function Journal({
         </Button>
       </div>
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-5 py-4 [scrollbar-width:thin]">
-        <Swap id={tab}>{tab === "story" ? <Story turns={turns} /> : <Chat chat={chat} scroller={scroller} />}</Swap>
+        <Swap id={tab}>{tab === "story" ? <Story turns={turns} factions={factions} /> : <Chat chat={chat} scroller={scroller} />}</Swap>
       </div>
       <Presence show={tab === "chat" && Boolean(onChat)} motion="rise">
         {onChat && <ChatBox onSend={onChat} />}

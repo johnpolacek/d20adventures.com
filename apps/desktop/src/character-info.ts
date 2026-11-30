@@ -1,4 +1,5 @@
 import type { SheetView } from "@d20/gm-core/sheet/view"
+import type { NpcAttitude } from "@d20/gm-core/story/world-state"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import { conditionLabel } from "@d20/gm-core/utils/condition-label"
 import type { CardInfo } from "@d20/ui/stage/character-card"
@@ -38,7 +39,14 @@ function sheetDetails(sheet: SheetView, hitDiceUsed = 0): NonNullable<CardInfo["
  * from their sheet, an NPC's wound word. A hero's spellcasting comes from their sheet too. The caller works it out, since this file loads under the desktop's tests.
  * `reactions` are the standing orders of a hero this player plays (components/stage/reaction-view `heroReactions`).
  */
-export function characterInfo(character: TurnCharacter, portrait: string | undefined, sheet: SheetView | null, standing: Standing | undefined, reactions?: OrderRow[]): CardInfo {
+export function characterInfo(
+  character: TurnCharacter,
+  portrait: string | undefined,
+  sheet: SheetView | null,
+  standing: Standing | undefined,
+  reactions?: OrderRow[],
+  attitude?: NpcAttitude
+): CardInfo {
   const conditions = conditionLabel(character)
   return {
     id: character.id,
@@ -47,6 +55,7 @@ export function characterInfo(character: TurnCharacter, portrait: string | undef
     portrait,
     about: character.appearance,
     ...(standing ? { standing } : {}),
+    ...(attitude ? { attitude } : {}),
     ...(conditions ? { conditions } : {}),
     ...(sheet?.spellcasting ? { spellcasting: sheet.spellcasting } : {}),
     ...(sheet?.items.length ? { items: sheet.items } : {}),

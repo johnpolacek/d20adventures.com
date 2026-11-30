@@ -7,8 +7,9 @@
 // player plays shows their standing orders for reactions.
 
 import type { ItemView } from "@d20/gm-core/sheet/items"
-import { XIcon } from "lucide-react"
 import type { SheetSpellcasting } from "@d20/gm-core/sheet/view"
+import type { NpcAttitude } from "@d20/gm-core/story/world-state"
+import { XIcon } from "lucide-react"
 import { Button } from "../button"
 import { Presence, Swap } from "../presence"
 import { cn, entrance, type MotionProps } from "../utils"
@@ -27,6 +28,8 @@ export interface CardInfo {
   about?: string
   // Left out where the game has none, as in the scripted demo, and for a hero whose sheet is not read yet.
   standing?: Standing
+  // Tracked 5e 2024 SRD NPC attitude toward the party (friendly, helpful, unfriendly, hostile, indifferent).
+  attitude?: NpcAttitude
   // In words: "Prone, Poisoned, Dodging, Bless, Concentrating On Bless".
   conditions?: string
   // A hero's, from their sheet. An NPC shows none.
@@ -82,7 +85,8 @@ export function CharacterCard({
         )}
         <div className={eyebrow}>{info.role}</div>
         <h2 className="mt-1.5 mb-2.5 font-display text-xl font-normal leading-tight">{info.name}</h2>
-        {info.standing && <StandingRow standing={info.standing} />}
+        {info.standing && <StandingRow standing={info.standing} attitude={info.attitude} />}
+        {!info.standing && info.attitude && info.attitude !== "indifferent" && <AttitudePill attitude={info.attitude} className="mb-2.5" />}
         <Presence show={Boolean(info.conditions)} motion="fade" initial={false} asChild>
           <p className="mb-2.5 font-serif text-xs text-foreground italic">{info.conditions}</p>
         </Presence>
@@ -178,10 +182,30 @@ function Spellcasting({ casting }: { casting: SheetSpellcasting }) {
   )
 }
 
-function StandingRow({ standing: s }: { standing: Standing }) {
+const ATTITUDE_TONE: Record<NpcAttitude, string> = {
+  helpful: "var(--color-roll-success)",
+  friendly: "var(--color-roll-success)",
+  indifferent: "var(--color-muted-foreground)",
+  unfriendly: "var(--color-roll-failure)",
+  hostile: "var(--color-roll-failure)",
+}
+
+function AttitudePill({ attitude, className }: { attitude: NpcAttitude; className?: string }) {
+  const tone = ATTITUDE_TONE[attitude]
+  return (
+    <span
+      className={cn("inline-flex items-baseline gap-1.5 rounded-hud border bg-black/30 px-2 py-0.5 font-display text-4xs font-bold tracking-wide uppercase", className)}
+      style={{ color: tone, borderColor: tone }}
+    >
+      {attitude}
+    </span>
+  )
+}
+
+function StandingRow({ standing: s, attitude }: { standing: Standing; attitude?: NpcAttitude }) {
   return (
     <div className="mb-2.5 flex flex-wrap items-center gap-2">
-      <span className="sr-only">{standingWords(s)}</span>
+      <span className="sr-only">{standingWords(s)}{attitude && attitude !== "indifferent" ? `, Attitude ${attitude}` : ""}</span>
       <span aria-hidden="true" className="contents">
         {s.kind === "hero" ? (
           <>
@@ -195,12 +219,15 @@ function StandingRow({ standing: s }: { standing: Standing }) {
             ) : null}
           </>
         ) : (
-          <span
-            className="font-display text-xs font-bold tracking-wide uppercase"
-            style={{ color: s.kind === "wound" ? WOUND_TONE[s.word] : s.kind === "stable" ? "var(--color-roll-success)" : WOUND_TONE.Dead }}
-          >
-            {standingWords(s).split(",")[0]}
-          </span>
+          <>
+            <span
+              className="font-display text-xs font-bold tracking-wide uppercase"
+              style={{ color: s.kind === "wound" ? WOUND_TONE[s.word] : s.kind === "stable" ? "var(--color-roll-success)" : WOUND_TONE.Dead }}
+            >
+              {standingWords(s).split(",")[0]}
+            </span>
+            {attitude && attitude !== "indifferent" && <AttitudePill attitude={attitude} />}
+          </>
         )}
         {s.kind === "dying" && <DeathSaveMarks saves={s} compact />}
       </span>
