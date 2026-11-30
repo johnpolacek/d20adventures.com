@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { delimiter, dirname } from "node:path"
 import test from "node:test"
-import { ClaudeSession, efforts, minimalEnv } from "./cli.mjs"
+import { ClaudeSession, claudeArgs, claudeArgsAt, efforts, minimalEnv } from "./cli.mjs"
 import { createSession, parseAntigravityModels } from "./sessions.mjs"
 
 test("CLI environment excludes credential variables and parent agent context", () => {
@@ -75,4 +75,11 @@ test("parseAntigravityModels picks Neon over Flash at medium effort and lists al
 
 test("all desktop CLI providers default to medium effort", () => {
   assert.deepEqual(efforts, { claude: "medium", codex: "medium", antigravity: "medium" })
+})
+
+test("an eval's effort replaces the app's for that session only", () => {
+  const at = claudeArgsAt("low")
+  assert.equal(at[at.indexOf("--effort") + 1], "low")
+  assert.equal(claudeArgs[claudeArgs.indexOf("--effort") + 1], "medium")
+  assert.equal(claudeArgsAt(undefined), claudeArgs)
 })

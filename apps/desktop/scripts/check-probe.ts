@@ -17,18 +17,24 @@ import { storyNames } from "@d20/gm-core/story/render"
 import type { Character } from "@d20/gm-core/types/character"
 import { isAttackRoll, isCastRoll } from "@d20/gm-core/validations/roll-requirement-schema"
 import { encounterFloor } from "../runtime/floor"
-import { localLlm } from "../runtime/llm"
+import { type CallMeter, localLlm } from "../runtime/llm"
 import { formatForecast, gradeForecast, optAll, parseExpectations } from "./eval-forecast"
+import { summarize } from "./eval-reliability"
 import { loadArraySuite, parseSuite } from "./eval-suites"
 import { loadPack } from "./scene-judge"
-import { PROBE_TRACE, probeCost, usageGate } from "./usage-gate"
+import { formatTokens, PROBE_TRACE, probeCost, usageGate } from "./usage-gate"
 
 // Shows that the game master picks sensible checks. Each scene in check-probes.json is one action by a premade hero in
 // a real encounter, with the picks that are right for it written beside it: the check off the menu, the target from
 // the ladder, and Advantage or Disadvantage. The model is asked once per scene and its pick is graded by those rules,
 // with no second model. A scene may instead have one of the encounter's NPCs act (`actor`), its action being what its
 // turn wrote, read as the NPC's turn reads it. In process, on the current prompt and content.
-// pnpm --dir apps/desktop check:probe [--only id,id] [--match pattern] [--failed prev.json] [--suite practice|holdout|all] [--probes file] [--blind] [--dry-run] [--out file.json] [--budget 200k] [--hypothesis "..."] [--expect "failed==0"] [--provider antigravity] [--model gemini-4-neon-medium]
+// pnpm --dir apps/desktop check:probe [--only id,id] [--match pattern] [--failed prev.json] [--suite practice|holdout|all] [--probes file] [--blind] [--dry-run] [--out file.json] [--budget 200k] [--hypothesis "..."] [--expect "failed==0"] [--baseline prev.json] [--provider antigravity] [--model gemini-4-neon-medium] [--runs 3] [--fail-fast] [--effort low]
+// --runs asks each probe k times, since the GM answers differently each time. A probe passes only when every run does:
+// "every time". The summary also counts probes right at least once, flaky ones (some runs right, some wrong) and those
+// wrong every time. --fail-fast stops a probe at its first wrong run, for a gate that needs only "every time".
+// --baseline is an earlier --out file, so --expect can grade "everyTime>=baseline,alwaysFail==0". --effort runs the GM
+// at another effort than the app's.
 
 type Probe = {
   id: string
@@ -51,6 +57,8 @@ type Probe = {
   // The hero's sheet for this scene only, laid over the premade's: a level 3 caster with a level 2 slot to spend.
   sheet?: Partial<Sheet>
   attack?: { weapon: string; target: string }
+  // The cover the attack's target should have, which adds to its Armor Class: a sill to shoot over is "half".
+  cover?: "none" | "half" | "three-quarters"
   // Other premade heroes in the scene, by file id.
   allies?: string[]
   // Everything the roll should put at stake, for hit points and for conditions: none for most.
@@ -106,6 +114,10 @@ type Probe = {
 // A stake as a scene writes it: damage or healing, or a condition given ("condition") or ended ("end-condition").
 type Wanted = { on: string; target: string; kind: string; condition?: string }
 type Graded = { id: string; pass: boolean; faults: string[]; got: unknown; bonus?: string; space?: string }
+// One run of a probe, with what its calls took.
+type Run = Graded & { calls: number; ms: number[]; fresh: number; cached: number }
+// A probe over all its runs. `pass` is every run passing, so --failed reruns flaky probes as well as failing ones.
+type Probed = Graded & { passes: number; runs: number; each: { pass: boolean; faults: string[]; ms: number[]; fresh: number; cached: number }[] }
 
 export type CheckProbe = Probe
 
@@ -160,9 +172,44 @@ const menuId = (check: { kind: string; skill?: string; ability?: string }) => {
   return check.kind === "skill" ? check.skill : check.kind === "save" ? `${ability}-save` : ability
 }
 
-async function run(probe: Probe, provider: string, modelName?: string): Promise<Graded> {
+async function run(probe: Probe, provider: string, modelName?: string, effort?: string): Promise<Run> {
+  const meter = { calls: 0, ms: [] as number[], fresh: 0, cached: 0 }
+  const graded = await runOnce(probe, provider, modelName, effort, ({ ms, usage }) => {
+    meter.calls++
+    meter.ms.push(ms)
+    meter.fresh += (usage?.input_tokens ?? 0) + (usage?.cache_creation_input_tokens ?? 0) + (usage?.output_tokens ?? 0)
+    meter.cached += usage?.cache_read_input_tokens ?? 0
+  })
+  return { ...graded, ...meter }
+}
+
+// A probe asked k times, stopping at the first wrong run where only "every time" is wanted.
+async function probeRuns(probe: Probe, runs: number, failFast: boolean, provider: string, modelName?: string, effort?: string): Promise<Probed> {
+  const done: Run[] = []
+  for (let i = 0; i < runs; i++) {
+    const one = await run(probe, provider, modelName, effort)
+    done.push(one)
+    if (failFast && !one.pass) break
+  }
+  const passes = done.filter((r) => r.pass).length
+  // The run shown is the first wrong one, where there is one.
+  const shown = done.find((r) => !r.pass) ?? done[0]
+  return {
+    id: probe.id,
+    pass: passes === runs,
+    passes,
+    runs: done.length,
+    faults: [...new Set(done.flatMap((r) => r.faults))],
+    got: shown.got,
+    bonus: shown.bonus,
+    space: shown.space,
+    each: done.map((r) => ({ pass: r.pass, faults: r.faults, ms: r.ms, fresh: r.fresh, cached: r.cached })),
+  }
+}
+
+async function runOnce(probe: Probe, provider: string, modelName: string | undefined, effort: string | undefined, onCall: CallMeter): Promise<Graded> {
   const { hero, encounter, floor, everyone, standing } = await prepareProbe(probe)
-  const model = localLlm(provider, mkdtempSync(join(tmpdir(), "check-probe-")), undefined, true, modelName, false)
+  const model = localLlm(provider, mkdtempSync(join(tmpdir(), "check-probe-")), undefined, true, modelName, false, { effort, onCall })
   try {
     const { readAction } = createRollRequirementService({ llm: model.llm } as GmPorts)
     const reading = await readAction(probe.action, standing, {
@@ -277,6 +324,7 @@ async function run(probe: Probe, provider: string, modelName?: string): Promise<
       // An attack is graded on the weapon and on who it lands on. Its target number is the Armor Class, not a pick.
       if (probe.attack && got.attack.weapon !== probe.attack.weapon) faults.push(`weapon ${got.attack.weapon}, wanted ${probe.attack.weapon}`)
       if (probe.attack && got.attack.target !== probe.attack.target) faults.push(`target ${got.attack.target}, wanted ${probe.attack.target}`)
+      if (probe.cover && (got.attack.cover ?? "none") !== probe.cover) faults.push(`cover ${got.attack.cover ?? "none"}, wanted ${probe.cover}`)
     } else if (got && "check" in got) {
       // A Search is rolled against the hider's Stealth total, which is no step of the ladder.
       if (!got.rollType.startsWith("Search") && !Object.values(DIFFICULTY_CLASSES).includes(got.difficulty as 5)) faults.push(`target ${got.difficulty} is off the ladder`)
@@ -325,6 +373,11 @@ async function main() {
   const expectations = parseExpectations(optAll(argv, "--expect"))
   const provider = opt("--provider") ?? "claude"
   const modelName = opt("--model")
+  const effort = opt("--effort")
+  const runs = Math.max(1, Number(opt("--runs") ?? 1))
+  if (!Number.isInteger(runs)) throw new Error(`--runs takes a whole number, not ${opt("--runs")}`)
+  const failFast = argv.includes("--fail-fast")
+  const baselinePath = opt("--baseline")
 
   const failedIds = failedFile
     ? new Set(
@@ -355,23 +408,24 @@ async function main() {
     process.exit(errors.length ? 1 : 0)
   }
 
-  // Each probe is one call. Its tokens are traced, so the next run can project from them.
-  const each = probeCost()
+  // Each run of a probe is about one call. Its tokens are traced, so the next run can project from them.
+  const each = probeCost(effort)
   const filtered = Boolean(only || failedIds || matcher)
+  const asks = probes.length * runs
   await usageGate(
-    `check probes (${suite}): ${probes.length} of ${all.length}${filtered ? "" : ". Pass --only id,id, --match pattern, or --failed file.json to run a subset"}`,
-    each ? { calls: probes.length, fresh: each.fresh * probes.length, cached: each.cached * probes.length } : { calls: probes.length }
+    `check probes (${suite}): ${probes.length} of ${all.length}${runs > 1 ? ` × ${runs} runs${failFast ? ", stopping at a wrong run" : ""}` : ""}${effort ? ` at ${effort} effort` : ""}${filtered ? "" : ". Pass --only id,id, --match pattern, or --failed file.json to run a subset"}`,
+    each ? { calls: asks, fresh: each.fresh * asks, cached: each.cached * asks } : { calls: asks }
   )
   process.env.D20_GM_TRACE ??= PROBE_TRACE
 
   const log = console.log
   // The core logs every prompt and pick. Only the grades are wanted here, unless PROBE_LOG is set.
   if (!process.env.PROBE_LOG) console.log = () => {}
-  const graded: Graded[] = []
+  const graded: Probed[] = []
   const queue = [...probes]
   await Promise.all(
     Array.from({ length: 4 }, async () => {
-      for (let probe = queue.shift(); probe; probe = queue.shift()) graded.push(await run(probe, provider, modelName))
+      for (let probe = queue.shift(); probe; probe = queue.shift()) graded.push(await probeRuns(probe, runs, failFast, provider, modelName, effort))
     })
   )
   graded.sort((a, b) => all.findIndex((p) => p.id === a.id) - all.findIndex((p) => p.id === b.id))
@@ -397,21 +451,31 @@ async function main() {
           : got
             ? `${got.rollType} ${got.attack ? `on ${got.attack.target}, AC` : "DC"} ${got.difficulty}, bonus ${got.modifier}${got.mode === "normal" ? "" : `, ${got.mode} (${got.reasons?.join(", ") ?? "no reason"})`}${got.stakes?.length ? `, stakes: ${got.stakes.map((stake) => `${"dice" in stake ? `${stake.dice} ` : ""}${staked(stake)}`).join("; ")}` : ""}`
             : "no roll"
+      const tag = g.pass ? "pass " : g.passes ? "FLAKY" : "FAIL "
       log(
-        `${g.pass ? "pass" : "FAIL"}  ${g.id.padEnd(18)} ${pick}${g.bonus && g.bonus !== "none" ? `, bonus action: ${g.bonus}` : ""}${g.space ? `, ${g.space}` : ""}${g.faults.length ? `\n      ${g.faults.join("; ")}` : ""}`
+        `${tag} ${runs > 1 ? `${g.passes}/${g.runs} ` : ""}${g.id.padEnd(18)} ${pick}${g.bonus && g.bonus !== "none" ? `, bonus action: ${g.bonus}` : ""}${g.space ? `, ${g.space}` : ""}${g.faults.length ? `\n      ${g.faults.join("; ")}` : ""}`
       )
     }
   }
-  const passed = graded.filter((g) => g.pass).length
-  const failed = graded.length - passed
-  const passRate = graded.length ? Math.round((passed / graded.length) * 1000) / 1000 : 1
-  log(`\n${passed} of ${graded.length} pass${blind ? ` (${suite}, blind)` : ""}`)
+  const summary = summarize(graded)
+  const timing = summary.medianMs !== undefined ? `, calls ${(summary.medianMs / 1000).toFixed(1)}s median, ${((summary.p95Ms ?? 0) / 1000).toFixed(1)}s p95, ${formatTokens(summary.fresh)} fresh tokens` : ""
+  if (runs > 1)
+    log(
+      `\n${summary.everyTime} of ${summary.total} every time, ${summary.atLeastOnce} at least once, ${summary.flaky} flaky, ${summary.alwaysFail} wrong every time over ${runs} runs${blind ? ` (${suite}, blind)` : ""}${timing}`
+    )
+  else log(`\n${summary.passed} of ${summary.total} pass${blind ? ` (${suite}, blind)` : ""}${timing}`)
+  if (!blind && runs > 1 && summary.flaky) log(`flaky: ${graded.filter((g) => !g.pass && g.passes).map((g) => g.id).join(", ")}`)
   if (hypothesis || expectations.length) {
-    const grades = gradeForecast({ passed, failed, total: graded.length, passRate }, expectations)
+    // A baseline is an earlier --out file: a list of probes, or a blind run's summary.
+    const baseline = baselinePath ? (JSON.parse(readFileSync(resolve(baselinePath), "utf8")) as unknown) : undefined
+    const baselineRecord = Array.isArray(baseline) ? summarize(baseline) : (baseline as Record<string, unknown> | undefined)
+    const grades = gradeForecast(summary, expectations, baselineRecord)
     for (const line of formatForecast(hypothesis, grades)) log(line)
   }
   if (opt("--out")) {
-    if (blind) writeFileSync(resolve(opt("--out")!), JSON.stringify({ suite, blind: true, passed, failed, total: graded.length, passRate }, null, 2))
+    // A blind run writes only the counts, never which probes they were.
+    const meta = { suite, runs, ...(effort ? { effort } : {}), ...(modelName ? { model: modelName } : {}) }
+    if (blind) writeFileSync(resolve(opt("--out")!), JSON.stringify({ ...meta, blind: true, ...summary }, null, 2))
     else writeFileSync(resolve(opt("--out")!), JSON.stringify(graded, null, 2))
   }
   process.exit(graded.every((g) => g.pass) ? 0 : 1)

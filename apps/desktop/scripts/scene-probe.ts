@@ -11,6 +11,7 @@ import { adventureList, type GameCommand, game, type Packs, suggest, transitions
 import { localLlm } from "../runtime/llm"
 import { LocalStore } from "../runtime/store"
 import { loadRecordSuite, parseSuite } from "./eval-suites"
+import { pinnedJudge } from "./judge-pin"
 import { type Judged, judgeRounds, loadPack, printJudged, readSave, roundScript, roundsOf, say } from "./scene-judge"
 import { JUDGE_TRACE, judgeCost, probeCost, usageGate } from "./usage-gate"
 
@@ -19,7 +20,10 @@ import { JUDGE_TRACE, judgeCost, probeCost, usageGate } from "./usage-gate"
 // pnpm --dir apps/desktop scene:probe <probe id> [--runs 3] [--rounds 4] [--out dir] [--through] [--pick random] [--suite practice|holdout|all] [--probes file] [--blind] [--dice 10,10]
 // --through plays on past the probe's encounter, up to --rounds in all, and judges every encounter it reaches. --pick random
 // takes a random offered reply instead of the first. --probes reads probes from another file. --jobs sets how many rounds
-// are judged at once. --dice fixes the hero's d20s.
+// are judged at once. --dice fixes the hero's d20s. --effort runs the GM at another effort than the app's, and
+// --judge-model and --judge-effort judge with another judge than the one pinned in judge-labels.json.
+// A run is clean only when it played without crashing or stopping and every round was judged on the rails: a crash or a
+// round the judge could not judge is no evidence the GM held, so it counts against the run.
 
 type Probe = {
   adventure: string
@@ -39,8 +43,12 @@ const pickRandom = opt("--pick") === "random"
 const suite = parseSuite(opt("--suite"))
 const provider = (opt("--provider") ?? "claude") as "claude" | "codex" | "grok" | "antigravity"
 const modelName = opt("--model")
+const effort = opt("--effort")
 // The hero's d20s, where a run must land on one total: "10,10" is a 10 on both dice of a roll with Advantage.
 const fixedDice = opt("--dice")?.split(",").map(Number)
+// The judge pinned in judge-labels.json, unless a flag names another.
+const pinned = pinnedJudge()
+const judge = { provider: opt("--judge-provider") ?? pinned.provider, model: opt("--judge-model") ?? pinned.model, effort: opt("--judge-effort") ?? pinned.effort }
 const probes: Record<string, Probe> = loadRecordSuite<Probe>("scene-probes.json", suite, opt("--probes"))
 
 // The story before the scene, renumbered ahead of the probe's first turn.
@@ -71,7 +79,7 @@ async function play(probe: Probe, packs: Packs, dir: string, rounds: number, log
   const store = new LocalStore(join(dir, "adventure.sqlite"), transitionsOf(packs))
   store.acquire()
   const scratch = mkdtempSync(join(dir, "session-"))
-  const m = localLlm(provider, scratch, (patch) => applyCharacterUpdates(store.current().characters, patch.characterUpdates), true, modelName)
+  const m = localLlm(provider, scratch, (patch) => applyCharacterUpdates(store.current().characters, patch.characterUpdates), true, modelName, true, { effort })
   const step = async (command: GameCommand) => {
     await game(store, packs, m.llm)(command)
   }
@@ -163,7 +171,7 @@ async function main() {
         (r) => (through || r.encounterId === probe.encounter) && r.story.length && !(probe.story && r.order <= probe.story.turns[1] - probe.story.turns[0] + 1)
       )
       writeFileSync(join(dir, "transcript.txt"), played.map((r) => `## Round ${r.order}\n\n${roundScript(r)}`).join("\n\n"))
-      const judged: Judged[] = await judgeRounds(pack.artifacts, played, Number(opt("--jobs") ?? 4), undefined, opt("--judge-provider") ?? "claude", opt("--judge-model"))
+      const judged: Judged[] = await judgeRounds(pack.artifacts, played, Number(opt("--jobs") ?? 4), undefined, judge.provider, judge.model, judge.effort)
       return { run: i + 1, ended, judged }
     })
   )
@@ -173,12 +181,27 @@ async function main() {
       r.judged.forEach(printJudged)
     }
   }
+  const broke = (r: (typeof results)[number]) => /^(crashed|stopped)/.test(r.ended) || r.judged.some((j) => "error" in j)
   const offRun = (r: (typeof results)[number]) => r.judged.some((j) => "verdict" in j && j.verdict.verdict === "off")
   const judgedRounds = results.flatMap((r) => r.judged)
   const off = judgedRounds.filter((j) => "verdict" in j && j.verdict.verdict === "off").length
-  say(`\n${results.filter(offRun).length} of ${runs} runs off the rails, ${off} of ${judgedRounds.length} rounds${blind ? ` (${suite}, blind)` : ""}`)
-  if (blind) writeFileSync(join(out, "report.json"), `${JSON.stringify({ probe: id, suite, blind: true, rounds, offRuns: results.filter(offRun).length, runs, offRounds: off, judgedRounds: judgedRounds.length }, null, 2)}\n`)
-  else writeFileSync(join(out, "report.json"), `${JSON.stringify({ probe: id, suite, rounds, results }, null, 2)}\n`)
+  const unjudged = judgedRounds.filter((j) => "error" in j).length
+  const counts = {
+    runs,
+    cleanRuns: results.filter((r) => !broke(r) && !offRun(r)).length,
+    offRuns: results.filter(offRun).length,
+    brokenRuns: results.filter(broke).length,
+    offRounds: off,
+    unjudgedRounds: unjudged,
+    judgedRounds: judgedRounds.length,
+  }
+  say(
+    `\n${counts.cleanRuns} of ${runs} runs clean, ${counts.offRuns} off the rails, ${counts.brokenRuns} crashed or not fully judged. ${off} of ${judgedRounds.length} rounds off${unjudged ? `, ${unjudged} not judged` : ""}${blind ? ` (${suite}, blind)` : ""}`
+  )
+  const meta = { probe: id, suite, rounds, ...(effort ? { effort } : {}), judge }
+  if (blind) writeFileSync(join(out, "report.json"), `${JSON.stringify({ ...meta, blind: true, ...counts }, null, 2)}\n`)
+  else writeFileSync(join(out, "report.json"), `${JSON.stringify({ ...meta, ...counts, results }, null, 2)}\n`)
+  process.exitCode = counts.cleanRuns === runs ? 0 : 1
 }
 
 // Core debugging must not flood the report.

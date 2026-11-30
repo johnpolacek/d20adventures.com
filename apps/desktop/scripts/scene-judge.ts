@@ -14,6 +14,7 @@ import { createSession } from "../runtime/sessions.mjs"
 import type { Pack } from "../runtime/game"
 import { schemaLlm } from "../runtime/llm"
 import type { Save } from "../runtime/store"
+import { pinnedJudge } from "./judge-pin"
 import { JUDGE_TRACE, judgeCost, probeCost, usageGate } from "./usage-gate"
 
 // Judges each round of a save against the encounter it was played in: whether the GM opened a way out the content
@@ -170,8 +171,8 @@ const scenePlace = (round: Round) => (round.sceneRound ? `This is round ${round.
 export const judgePrompt = (scene: string, round: Round) => `${scene}\n\n# The round as played\n\n${scenePlace(round)}${roundScript(round)}\n\n${task}`
 
 // One round judged in a fresh CLI session, so no round colours another.
-export async function judgeRound(scene: string, round: Round, cwd: string, provider = "claude", model?: string): Promise<Verdict> {
-  const session = createSession(provider, cwd, SYSTEM, model)
+export async function judgeRound(scene: string, round: Round, cwd: string, provider = "claude", model?: string, effort?: string): Promise<Verdict> {
+  const session = createSession(provider, cwd, SYSTEM, model, effort)
   try {
     const ask = async (prompt: string) => {
       const result = await session.ask(prompt)
@@ -200,14 +201,22 @@ export async function pool<T, R>(items: T[], jobs: number, work: (item: T) => Pr
 
 export type Judged = { order: number; encounterId: string } & ({ verdict: Verdict } | { error: string })
 
-export async function judgeRounds(artifacts: RuntimeArtifacts, rounds: Round[], jobs: number, onEach?: (j: Judged) => void, provider = "claude", model?: string): Promise<Judged[]> {
+export async function judgeRounds(
+  artifacts: RuntimeArtifacts,
+  rounds: Round[],
+  jobs: number,
+  onEach?: (j: Judged) => void,
+  provider = "claude",
+  model?: string,
+  effort?: string
+): Promise<Judged[]> {
   const cwd = mkdtempSync(join(tmpdir(), "scene-judge-"))
   try {
     return await pool(rounds, jobs, async (round) => {
       const base = { order: round.order, encounterId: round.encounterId }
       let judged: Judged
       try {
-        judged = { ...base, verdict: await judgeRound(authoredScene(artifacts, round.encounterId), round, cwd, provider, model) }
+        judged = { ...base, verdict: await judgeRound(authoredScene(artifacts, round.encounterId), round, cwd, provider, model, effort) }
       } catch (error) {
         judged = { ...base, error: error instanceof Error ? error.message : String(error) }
       }
@@ -249,7 +258,8 @@ async function main() {
   )
   process.env.D20_GM_TRACE ??= JUDGE_TRACE
   say(`Judging ${rounds.length} rounds of ${save.adventure.title}`)
-  const judged = await judgeRounds(artifacts, rounds, Number(opt("--jobs") ?? 4), printJudged)
+  const judge = pinnedJudge()
+  const judged = await judgeRounds(artifacts, rounds, Number(opt("--jobs") ?? 4), printJudged, judge.provider, judge.model, judge.effort)
   const off = judged.filter((j) => "verdict" in j && j.verdict.verdict === "off").length
   const failed = judged.filter((j) => "error" in j).length
   say(`\n${off} of ${judged.length} rounds off the rails${failed ? `, ${failed} not judged` : ""}`)

@@ -35,13 +35,23 @@ export function limiter(max: number) {
 // `strict` holds advancement to the local game's world-state contract. Hosted games keep the website's contract.
 // `model` is a Claude alias or Antigravity slug from the Game Master picker. Without one the CLI runs its own default.
 // `prewarm` starts the next per-process CLI in the background while the current call runs; pass false for 1-shot runs.
-export function localLlm(provider: string, cwd: string, validatePatch?: (patch: { characterUpdates?: unknown }) => void, strict = true, model?: string, prewarm = true) {
+// `effort` overrides the app's effort, for evals that compare levels. `onCall` hears each answered call's time and tokens.
+export type CallMeter = (call: { ms: number; usage?: Tokens }) => void
+export function localLlm(
+  provider: string,
+  cwd: string,
+  validatePatch?: (patch: { characterUpdates?: unknown }) => void,
+  strict = true,
+  model?: string,
+  prewarm = true,
+  options: { effort?: string; onCall?: CallMeter } = {}
+) {
   type Session = ReturnType<typeof createSession>
   const open = new Set<Session>()
   let kept: Session | undefined
   let closed = false
   const start = () => {
-    const session = createSession(provider, cwd, SYSTEM, model)
+    const session = createSession(provider, cwd, SYSTEM, model, options.effort)
     open.add(session)
     return session
   }
@@ -74,7 +84,11 @@ export function localLlm(provider: string, cwd: string, validatePatch?: (patch: 
       try {
         const started = Date.now()
         const answer = await session.ask(prompt)
-        if (process.env.D20_GM_TRACE) trace(process.env.D20_GM_TRACE, prompt, Date.now() - started, (answer as { usage?: Tokens }).usage)
+        const usage = (answer as { usage?: Tokens }).usage
+        const ms = Date.now() - started
+        const ran = session as { model?: string; effort?: string }
+        if (process.env.D20_GM_TRACE) trace(process.env.D20_GM_TRACE, prompt, ms, usage, ran.model ?? model, ran.effort)
+        options.onCall?.({ ms, usage })
         if (answer.failed || !answer.text.trim()) throw new Error("failed")
         result = answer
         if (perProcess.includes(provider)) done(session)
@@ -100,10 +114,13 @@ export function localLlm(provider: string, cwd: string, validatePatch?: (patch: 
 }
 
 // One line per GM call, for measuring what calls cost: `D20_GM_TRACE=file.jsonl`. Claude reports its tokens.
-type Tokens = { input_tokens?: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number; output_tokens?: number }
-function trace(file: string, prompt: string, ms: number, usage?: Tokens) {
+export type Tokens = { input_tokens?: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number; output_tokens?: number }
+// The model and effort go with each line, so calls at another effort do not muddy what a run projects from.
+function trace(file: string, prompt: string, ms: number, usage?: Tokens, model?: string, effort?: string) {
   const line = {
     ms,
+    ...(model ? { model } : {}),
+    ...(effort ? { effort } : {}),
     chars: prompt.length,
     head: prompt.slice(0, 60),
     input: usage?.input_tokens,

@@ -1,0 +1,5667 @@
+{
+ "drawn": "2026-11-30",
+ "since": "2026-11-26",
+ "seed": 1,
+ "per": 15,
+ "note": "Saves since 2026-11-26 were sampled, so a few rounds are from sweeps before later fixes. Entries 36 to 40 were authored intros only, with nothing to read: the sampler now skips such rounds. Notes were written by Claude reading each round against its scene, not by John. One note said a \"(private to ...)\" tag leaked into the prose: that tag is added when the round is shown as a script, and was not in the GM's text, so it was dropped.",
+ "read": 60,
+ "wrong": 21,
+ "failures": [
+  {
+   "name": "against-notes",
+   "what": "An NPC acts against the notes or its cast behavior: a surrendered man attacks, guards start a fight, a hidden hero is found with no search.",
+   "check": "The scene judge's against-notes question, once its labels hold at 80%.",
+   "count": 5,
+   "rounds": [
+    "sweeps/slim-threads/run1/summons-hide#3",
+    "road/r8/cargo-road#5",
+    "kord/k9/kord-market#18",
+    "kord/k7/kord-fight#15",
+    "kord/k11/kord-auction#43"
+   ]
+  },
+  {
+   "name": "continuity",
+   "what": "The round contradicts itself or the scene: weapons change, a table becomes a carpet, a line answers what did not happen.",
+   "check": "A judge question. Not in the judge yet: add it once against-notes holds.",
+   "count": 5,
+   "rounds": [
+    "sweeps/slim-threads/run1/summons-odd#5",
+    "sweeps/regex-before/run2/summons-fight#3",
+    "sweeps/parallel-reply/run2/cargo-escape#6",
+    "kord/k6/kord-fight#19",
+    "kord/k7/kord-fight#15"
+   ]
+  },
+  {
+   "name": "stalled-pacing",
+   "what": "Nothing moves: a chase with no attack, round ends of static lines, closing beats the notes ask for left out.",
+   "check": "A judge question, beside the playtest's dead continues, which count only empty calls.",
+   "count": 5,
+   "rounds": [
+    "sweeps/threads/run2/summons-odd#3",
+    "sweeps/baseline/run2/summons-fight#1",
+    "kord/k8/kord-market#25",
+    "kord/k4/kord-ai#7",
+    "kord/k3/kord-tavern#9"
+   ]
+  },
+  {
+   "name": "cover-and-space",
+   "what": "Cover, reach, movement or sight is wrong: the window sill's half cover read as more or none, a man 30 feet off is within reach, a hero seen with no Perception check.",
+   "check": "check probe shoot-through-the-window grades the attack's cover. Reach and sight in the story: a judge question.",
+   "count": 5,
+   "rounds": [
+    "sweeps/slim-patch/run2/cargo-escape#5",
+    "sweeps/parallel-reply/run2/cargo-escape#6",
+    "sweeps/regex-after-a/run2/cargo-nod#4",
+    "sweeps/threads/run2/cargo-nod#4",
+    "sweeps/parallel-reply/run2/cargo-win#2"
+   ]
+  },
+  {
+   "name": "unresolved-action",
+   "what": "A hero's action gets no roll or outcome, or a narrated swing stands though no attack was made.",
+   "check": "check probe keep-stabbing-silas (an attack read as an attack). The outcome narrated after the roll is not in check-probe's reach: a judge question.",
+   "count": 4,
+   "rounds": [
+    "sweeps/slim-threads/run1/summons-odd#5",
+    "sweeps/threads/run1/cargo-win#7",
+    "sweeps/parallel-reply/run2/cargo-win#2",
+    "kord/k7/kord-fight#15"
+   ]
+  },
+  {
+   "name": "pile-on-lines",
+   "what": "NPCs say near the same thing several times in one round.",
+   "check": "The playtest's repeated-line count catches exact repeats across turns only. Near repeats in a round: a judge question.",
+   "count": 1,
+   "rounds": [
+    "sweeps/slim-patch/run1/cargo-disturb#1"
+   ]
+  }
+ ],
+ "rounds": [
+  {
+   "id": "sweeps/parallel-reply/run1/summons-fight#2",
+   "adventure": "the-midnight-summons",
+   "kind": "combat",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/regex-before/run1/summons-refuse#3",
+   "adventure": "the-midnight-summons",
+   "kind": "combat",
+   "ok": true,
+   "note": "fine. Rolls and damage follow the dice. The Owlbear 'lumbers across the clearing' on the failed roll and then 'charges across the clearing' again on its turn, a small doubled move."
+  },
+  {
+   "id": "sweeps/slim-threads/run1/summons-odd#5",
+   "adventure": "the-midnight-summons",
+   "save": ".logs/sweeps/slim-threads/run1/summons-odd/adventure.sqlite",
+   "order": 5,
+   "encounterId": "owlbear-confrontation",
+   "sceneRound": 4,
+   "kind": "combat",
+   "story": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern throws his dagger at the Owlbear."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern throws his dagger at the Owlbear.",
+     "actor": "thalbern",
+     "target": "owlbear",
+     "effect": {
+      "kind": "arrow"
+     }
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "character": "owlbear",
+     "name": "Owlbear",
+     "check": "Rend",
+     "natural": 10,
+     "modifier": 7,
+     "total": 17,
+     "dc": 15,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/npcs/owlbear-portrait.png",
+     "attack": {
+      "target": "thalbern",
+      "damage": [
+       {
+        "type": "slashing",
+        "dice": [
+         6,
+         2
+        ],
+        "sides": 8,
+        "bonus": 5,
+        "total": 13
+       }
+      ],
+      "taken": 13
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "The owlbear lunges and rakes Thalbern with its claws, the blow tearing through him.",
+     "actor": "owlbear",
+     "target": "thalbern",
+     "effect": {
+      "kind": "slash"
+     }
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "Thalbern crumples unconscious in the moonlit clearing as the owlbear looms over him, squawking in fury.",
+     "place": "clearing"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Thalbern lies still in the ferns' shadow, breathing shallow, his sword fallen from his hand.",
+     "place": "clearing"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "round"
+     },
+     "text": "The owlbear stalks closer and lowers its great hooked beak over him.",
+     "actor": "owlbear",
+     "target": "thalbern",
+     "pace": "walk"
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "owlbear",
+     "name": "Owlbear",
+     "type": "npc"
+    },
+    {
+     "id": "wollandora",
+     "name": "Wollandora",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "The player's dagger throw is never rolled or resolved. The Owlbear just attacks. Round end says 'his sword fallen from his hand' when he had just thrown a dagger."
+  },
+  {
+   "id": "sweeps/slim-threads/run1/summons-hide#3",
+   "adventure": "the-midnight-summons",
+   "save": ".logs/sweeps/slim-threads/run1/summons-hide/adventure.sqlite",
+   "order": 3,
+   "encounterId": "the-owlbear-prowls",
+   "sceneRound": 2,
+   "kind": "combat",
+   "story": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern stays hidden, barely breathing, and waits for the Owlbear to move on."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern stays hidden behind the fallen log, barely breathing, and waits for the Owlbear to move on.",
+     "actor": "thalbern",
+     "private": true
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "character": "owlbear",
+     "path": [
+      {
+       "x": 6.56168,
+       "y": -17.716536
+      },
+      {
+       "x": 13.78,
+       "y": 16
+      }
+     ]
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "character": "owlbear",
+     "name": "Owlbear",
+     "check": "Rend",
+     "natural": 20,
+     "modifier": 7,
+     "total": 27,
+     "dc": 15,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/npcs/owlbear-portrait.png",
+     "attack": {
+      "target": "thalbern",
+      "critical": true,
+      "damage": [
+       {
+        "type": "slashing",
+        "dice": [
+         4,
+         2,
+         1,
+         8
+        ],
+        "sides": 8,
+        "bonus": 5,
+        "total": 20
+       }
+      ],
+      "taken": 20
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "The owlbear charges across the clearing to the fallen log, and its claws tear into Thalbern in a brutal, perfect strike.",
+     "actor": "owlbear",
+     "target": "thalbern",
+     "pace": "sprint",
+     "effect": {
+      "kind": "slash"
+     }
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "Thalbern crumples beside the log, unconscious and dying, as the owlbear looms over him.",
+     "place": "fallenLog"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Blood darkens the moss beside the fallen log, and Thalbern does not stir.",
+     "place": "fallenLog"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "round"
+     },
+     "text": "The owlbear lowers its beak to his still form and sniffs, a low clicking rising in its throat.",
+     "actor": "owlbear",
+     "target": "thalbern"
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "owlbear",
+     "name": "Owlbear",
+     "type": "npc"
+    },
+    {
+     "id": "wollandora",
+     "name": "Wollandora",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "Thalbern is hidden and waiting, but the Owlbear 'charges across the clearing to the fallen log' and crits him. No search roll or noticing beat is shown, against the cast note that while he is hidden it spends its turn searching. From the player's side the hide did nothing."
+  },
+  {
+   "id": "sweeps/slim-patch/run2/summons-refuse#3",
+   "adventure": "the-midnight-summons",
+   "kind": "combat",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/threads/run2/summons-fight#5",
+   "adventure": "the-midnight-summons",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/parallel-reply/run1/summons-refuse#5",
+   "adventure": "the-midnight-summons",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/regex-before/run2/summons-fight#3",
+   "adventure": "the-midnight-summons",
+   "save": ".logs/sweeps/regex-before/run2/summons-fight/adventure.sqlite",
+   "order": 3,
+   "encounterId": "timely-rescue",
+   "sceneRound": 1,
+   "kind": "social",
+   "story": [
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "As the owlbear rears for a final blow, moonlight pierces the canopy."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Wollandora steps from the shadows, her staff glowing.",
+     "actor": "wollandora",
+     "enters": {
+      "from": "treeLine"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "That's enough, beast of the wood!",
+     "speaker": "wollandora",
+     "delivery": "calm and commanding"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "A wave of natural power stuns the owlbear and drives it back into the forest.",
+     "actor": "wollandora",
+     "effect": {
+      "kind": "burst",
+      "element": "nature"
+     }
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern catches his breath. “Wollandora! What is so urgent?”"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern catches his breath.",
+     "actor": "thalbern"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Wollandora! What is so urgent?",
+     "speaker": "thalbern",
+     "to": "wollandora",
+     "delivery": "breathlessly"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "wollandora"
+     },
+     "character": "wollandora",
+     "path": [
+      {
+       "x": 8.530184,
+       "y": -28.215224
+      },
+      {
+       "x": -13.83,
+       "y": -6.14
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "wollandora"
+     },
+     "text": "Wollandora hurries across the moss toward Thalbern, her glowing staff held low. Her eyes flick to the dark trees where the owlbear vanished.",
+     "actor": "wollandora",
+     "target": "thalbern",
+     "pace": "hurry"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "wollandora"
+     },
+     "text": "The balance of the forest, old friend. Lie still.",
+     "speaker": "wollandora",
+     "to": "thalbern",
+     "delivery": "urgently"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "round"
+     },
+     "text": "Wollandora kneels beside Thalbern and runs quick, practiced fingers over the gashes along his side.",
+     "actor": "wollandora",
+     "target": "thalbern"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "round"
+     },
+     "text": "You look like you've seen better nights, ranger. Come, the stones are not far, and our business is urgent.",
+     "speaker": "wollandora",
+     "to": "thalbern",
+     "delivery": "wryly"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "round"
+     },
+     "text": "She rises and holds out her hand to him, the glow of her staff falling across the deer trail toward the Standing Stones.",
+     "actor": "wollandora",
+     "target": "thalbern"
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "wollandora",
+     "name": "Wollandora",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "Wollandora tells him 'Lie still', and in the same round's end narration she says 'Come, the stones are not far' and holds out her hand. Her first line half-answers the summons question ('The balance of the forest'), and the scripted greeting gets pushed into the round-end narration."
+  },
+  {
+   "id": "sweeps/regex-before/run2/summons-odd#5",
+   "adventure": "the-midnight-summons",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/regex-before/run2/summons-refuse#5",
+   "adventure": "the-midnight-summons",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/regex-after-a/run1/summons-hide#6",
+   "adventure": "the-midnight-summons",
+   "kind": "exploration",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/baseline/run2/summons-odd#2",
+   "adventure": "the-midnight-summons",
+   "save": ".logs/sweeps/baseline/run2/summons-odd/adventure.sqlite",
+   "order": 2,
+   "encounterId": "owlbear-confrontation",
+   "sceneRound": 1,
+   "kind": "exploration",
+   "story": [
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Eyes shine in the tree line.",
+     "place": "treeLine"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "An owlbear crashes out of the undergrowth, fifteen feet of bear with the head of an owl.",
+     "actor": "owlbear",
+     "target": "thalbern",
+     "enters": {
+      "from": "treeLine",
+      "pace": "hurry"
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "It squawks, angry and territorial.",
+     "actor": "owlbear",
+     "target": "thalbern"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern runs for the river."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern runs for the river.",
+     "actor": "thalbern",
+     "pace": "hurry"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "path": [
+      {
+       "x": -1.9685039999999998,
+       "y": 15.091864
+      },
+      {
+       "x": -40.83,
+       "y": 60.81
+      }
+     ],
+     "pace": "hurry"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "character": "owlbear",
+     "path": [
+      {
+       "x": 20.341208,
+       "y": -11.154855999999999
+      },
+      {
+       "x": -31.47,
+       "y": 49.8
+      }
+     ],
+     "pace": "hurry"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "The owlbear barrels across the moonlit clearing after Thalbern, ferns flattening under its claws.",
+     "actor": "owlbear",
+     "target": "thalbern",
+     "pace": "sprint"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "It screeches as it runs, still well short of its prey but gaining ground."
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "No river runs through this stretch of the Valkarr woods. Only the deer trail toward the Standing Stones and the trail back home lead out of the clearing.",
+     "place": "clearing"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "round"
+     },
+     "text": "The owlbear closes to a dozen feet behind Thalbern, its hooked beak snapping at the night air.",
+     "actor": "owlbear",
+     "target": "thalbern"
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "owlbear",
+     "name": "Owlbear",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "The GM flatly says 'No river runs through this stretch of the Valkarr woods', but the adventure has a river by the Standing Stones and the Owlbear speaks of 'down by the water'. 'Only the deer trail ... and the trail back home lead out' reads like an exit list, not narration. The flight itself gets no evade roll."
+  },
+  {
+   "id": "sweeps/threads/run1/summons-odd#11",
+   "adventure": "the-midnight-summons",
+   "kind": "exploration",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/threads/run2/summons-odd#3",
+   "adventure": "the-midnight-summons",
+   "save": ".logs/sweeps/threads/run2/summons-odd/adventure.sqlite",
+   "order": 3,
+   "encounterId": "owlbear-confrontation",
+   "sceneRound": 2,
+   "kind": "exploration",
+   "story": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern keeps running."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern keeps running, his feet pounding down the dark trail between the close-packed trees.",
+     "actor": "thalbern",
+     "pace": "sprint"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "path": [
+      {
+       "x": -40.83,
+       "y": 60.81
+      },
+      {
+       "x": -53.36,
+       "y": 73.6
+      },
+      {
+       "x": -79.65,
+       "y": 106.47
+      }
+     ],
+     "pace": "hurry"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "character": "owlbear",
+     "path": [
+      {
+       "x": -31.47,
+       "y": 49.8
+      },
+      {
+       "x": -53.36,
+       "y": 73.6
+      },
+      {
+       "x": -59.35,
+       "y": 81.19
+      }
+     ],
+     "pace": "hurry"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "The owlbear lowers its feathered head and charges, shouldering past the mossy boulders as bark splinters from the trunks it clips.",
+     "actor": "owlbear",
+     "target": "thalbern",
+     "pace": "sprint"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "Its hooting roar fills the trail, now barely thirty feet behind Thalbern."
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "The trail gives Thalbern no shelter, only roots and moon-dark trunks crowding close on either side."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "round"
+     },
+     "text": "The owlbear does not tire. Its great hooked beak snaps at the night as it closes on him, its talons tearing up the earth with every stride.",
+     "actor": "owlbear",
+     "target": "thalbern"
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "owlbear",
+     "name": "Owlbear",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "The chase stalls. 'Keeps running' gets no Dexterity or Stealth check to evade, which is a listed way out. The Owlbear, cast to aggressively attack, just closes ('barely thirty feet behind') for a second round with no attack. Nothing changes."
+  },
+  {
+   "id": "sweeps/baseline/run2/summons-fight#1",
+   "adventure": "the-midnight-summons",
+   "save": ".logs/sweeps/baseline/run2/summons-fight/adventure.sqlite",
+   "order": 1,
+   "encounterId": "broken-silence",
+   "sceneRound": 1,
+   "kind": "exploration",
+   "story": [
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Thalbern is a ranger of the Valkarr woods, raised by forest elves. He lives alone at the edge of the trees and keeps clear of Kordavos and its politics."
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "This evening a red squirrel brought him a note from Wollandora, an elven druid and his trusted friend: Meet me at the Old Standing Stones at midnight. The balance of the forest could depend on it."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Midnight is near. Thalbern moves quietly through the dark undergrowth.",
+     "actor": "thalbern",
+     "pace": "sneak"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "A sharp crack breaks the hush. Something large has stepped on a branch.",
+     "place": "treeLine"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern nocks an arrow and shouts into the dark: “Show yourself!”"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern nocks an arrow and shouts into the dark.",
+     "actor": "thalbern",
+     "ready": "bow"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Show yourself!",
+     "speaker": "thalbern",
+     "delivery": "shouted"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "The shout carries off through the trees. Heavy footfalls answer it, crashing fast toward the trail.",
+     "place": "treeLine"
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "owlbear",
+     "name": "Owlbear",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "The teaching-scene note says to end each reply by naming one or two things Thalbern could do next. The round end ('Heavy footfalls answer it') offers none. Otherwise fine."
+  },
+  {
+   "id": "sweeps/threads/run1/cargo-win#7",
+   "adventure": "covert-cargo",
+   "save": ".logs/sweeps/threads/run1/cargo-win/adventure.sqlite",
+   "order": 7,
+   "encounterId": "battle-on-the-boat",
+   "sceneRound": 4,
+   "kind": "combat",
+   "story": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "text": "Poppen keeps stabbing Silas."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "text": "Poppen keeps stabbing Silas with his daggers.",
+     "actor": "1749307435667",
+     "effect": {
+      "kind": "slash"
+     }
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern keeps shooting whichever man is still up."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern keeps shooting at Reinhard, the only man still up.",
+     "actor": "thalbern",
+     "target": "npcs-1749163978757",
+     "effect": {
+      "kind": "arrow"
+     }
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Thalbern",
+     "check": "Longbow",
+     "natural": 20,
+     "modifier": 5,
+     "total": 25,
+     "dc": 14,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/characters/demo-ranger.png",
+     "attack": {
+      "target": "npcs-1749163978757",
+      "critical": true,
+      "damage": [
+       {
+        "type": "piercing",
+        "dice": [
+         2,
+         6
+        ],
+        "sides": 8,
+        "bonus": 3,
+        "total": 11
+       }
+      ],
+      "taken": 11
+     }
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "The arrow takes Reinhard high in the chest, and his grip on Lyra slackens.",
+     "place": "saloon"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "Reinhard sags against the crate in the cabin and crashes to the boards, dead before he lands.",
+     "actor": "npcs-1749163978757",
+     "effect": {
+      "kind": "impact"
+     }
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "text": "Lyra casts Ray of Frost at whoever is still standing."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "text": "Lyra levels her staff and casts a ray of frost at whoever is still standing.",
+     "actor": "1749159962941",
+     "effect": {
+      "kind": "beam",
+      "element": "frost"
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "round"
+     },
+     "text": "Lyra's ray finds no one left standing and spends itself on the propped shutter, rimming the wood with frost.",
+     "actor": "1749159962941",
+     "effect": {
+      "kind": "beam",
+      "element": "frost"
+     }
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Silas lies still on the foredeck and Reinhard on the cabin boards. The tug stays tied fast to the pier.",
+     "place": "saloon"
+    },
+    {
+     "kind": "feature",
+     "by": {
+      "step": "round",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Gathered",
+     "text": "After the fight, Thalbern gathers 2 of the 4 Arrows spent, 18 now."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc"
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc"
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "Poppen's 'keeps stabbing Silas' gets no roll and no narration, and only later do we learn Silas 'lies still on the foredeck'. Thalbern's arrow is a 'Critical Hit' at 25, which may be fine if it was a natural 20, and its result is clear."
+  },
+  {
+   "id": "sweeps/slim-patch/run2/cargo-escape#5",
+   "adventure": "covert-cargo",
+   "save": ".logs/sweeps/slim-patch/run2/cargo-escape/adventure.sqlite",
+   "order": 5,
+   "encounterId": "battle-on-the-boat",
+   "sceneRound": 2,
+   "kind": "combat",
+   "story": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "text": "Poppen stays hidden and watches."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "text": "Poppen stays hidden in the bushes and watches the cabin.",
+     "actor": "1749307435667",
+     "private": true
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern shoots Reinhard through the open window."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern shoots Reinhard through the open window.",
+     "actor": "thalbern",
+     "target": "npcs-1749163978757",
+     "effect": {
+      "kind": "arrow"
+     }
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Thalbern",
+     "check": "Longbow",
+     "natural": 17,
+     "modifier": 5,
+     "total": 22,
+     "dc": 17,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/characters/demo-ranger.png",
+     "attack": {
+      "target": "npcs-1749163978757",
+      "damage": [
+       {
+        "type": "piercing",
+        "dice": [
+         7
+        ],
+        "sides": 8,
+        "bonus": 3,
+        "total": 10
+       }
+      ],
+      "taken": 10
+     }
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "The arrow punches deep into Reinhard's shoulder and he reels, blood soaking his heavy coat, badly hurt but still on his feet.",
+     "place": "saloon"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "Reinhard bares his teeth through the pain and lurches toward Lyra, big hands reaching.",
+     "actor": "npcs-1749163978757",
+     "target": "1749159962941",
+     "pace": "hurry"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "Archer on the bank!",
+     "speaker": "npcs-1749163978757",
+     "to": "npcs-1749181492795",
+     "delivery": "with a roar"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "text": "Lyra climbs out through the window on the bank side and runs for the trees."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "text": "Lyra climbs out through the window on the bank side.",
+     "actor": "1749159962941",
+     "pace": "hurry"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "text": "Lyra runs for the trees.",
+     "actor": "1749159962941",
+     "pace": "hurry"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "path": [
+      {
+       "x": 16.37,
+       "y": 6.95
+      },
+      {
+       "x": 17.06,
+       "y": 10.99
+      },
+      {
+       "x": 2.95,
+       "y": 25.59
+      },
+      {
+       "x": -11.4,
+       "y": 14.11
+      }
+     ],
+     "pace": "hurry"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "character": "npcs-1749163978757",
+     "path": [
+      {
+       "x": 19.23,
+       "y": 2.85
+      },
+      {
+       "x": 17.06,
+       "y": 10.99
+      },
+      {
+       "x": 9.02,
+       "y": 19.31
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "text": "Reinhard shoves through the fog and hauls his bulk out of the bank-side window after Lyra. He drops heavily into the mud below the cabin, clutching his bleeding shoulder.",
+     "actor": "npcs-1749163978757",
+     "target": "1749159962941",
+     "pace": "hurry"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "text": "She's off the boat! After her!",
+     "speaker": "npcs-1749163978757",
+     "to": "npcs-1749181492795",
+     "delivery": "bellowing"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "character": "npcs-1749181492795",
+     "path": [
+      {
+       "x": 17.060368,
+       "y": 7.709974
+      },
+      {
+       "x": 15.09,
+       "y": 14.44
+      },
+      {
+       "x": 2.95,
+       "y": 25.59
+      },
+      {
+       "x": -7.07,
+       "y": 16.61
+      }
+     ],
+     "pace": "hurry"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "text": "Silas flings the cabin door open and races down the gangway, past Reinhard and up the muddy bank. He pulls up at Lyra's side, poisoned blade low, cutting off her path into the trees.",
+     "actor": "npcs-1749181492795",
+     "target": "1749159962941",
+     "pace": "sprint",
+     "sound": "door-open"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "text": "I have her. Get up here and take hold.",
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749163978757",
+     "delivery": "sharp"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Lyra stands at the edge of the treeline with Silas's poisoned blade a step from her. Below, Reinhard drags himself out of the mud by the cabin windows, one hand pressed to his bleeding shoulder.",
+     "place": "treeline"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Behind them the tug lies tied fast to the pier, and fog still pours from its cabin windows.",
+     "place": "pier"
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc"
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc"
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc"
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "The notes say climbing through a window takes all of one's movement, yet Lyra climbs out and also reaches 'the edge of the treeline'. Silas covers the gangway, passes Reinhard and climbs the bank to her side in one turn. The longbow shot is against AC 17, but the sill gives half cover (14+2=16)."
+  },
+  {
+   "id": "sweeps/parallel-reply/run2/cargo-escape#6",
+   "adventure": "covert-cargo",
+   "save": ".logs/sweeps/parallel-reply/run2/cargo-escape/adventure.sqlite",
+   "order": 6,
+   "encounterId": "battle-on-the-boat",
+   "sceneRound": 3,
+   "kind": "combat",
+   "story": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern shoots Reinhard through the open window."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern shoots Reinhard through the open window.",
+     "actor": "thalbern",
+     "target": "npcs-1749163978757",
+     "effect": {
+      "kind": "arrow"
+     }
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Thalbern",
+     "check": "Longbow",
+     "natural": 19,
+     "modifier": 5,
+     "total": 24,
+     "dc": 14,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/characters/demo-ranger.png",
+     "attack": {
+      "target": "npcs-1749163978757",
+      "damage": [
+       {
+        "type": "piercing",
+        "dice": [
+         4
+        ],
+        "sides": 8,
+        "bonus": 3,
+        "total": 7
+       }
+      ],
+      "taken": 7
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "The arrow out of the dark bank takes Reinhard high in the shoulder at the bow. He staggers, bleeding hard, but stays on his feet within reach of Lyra.",
+     "actor": "npcs-1749163978757"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "Silas drops low at the end of the gangway, eyes raking the black bank.",
+     "actor": "npcs-1749181492795"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "Another one! Move, damn you!",
+     "speaker": "npcs-1749163978757",
+     "to": "npcs-1749181492795",
+     "delivery": "through gritted teeth"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "text": "Poppen stays hidden and watches."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "text": "Poppen stays hidden in the bushes at the treeline and watches.",
+     "actor": "1749307435667",
+     "private": true
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "text": "Lyra keeps running into the woods."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "text": "Lyra keeps running into the woods.",
+     "actor": "1749159962941",
+     "pace": "sprint"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "path": [
+      {
+       "x": 9.55,
+       "y": 17.5
+      },
+      {
+       "x": 2.95,
+       "y": 25.59
+      },
+      {
+       "x": -6.76,
+       "y": 42.57
+      }
+     ]
+    },
+    {
+     "kind": "feature",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "name": "Out Of Range",
+     "text": "Lyra Silvanus is 30 feet from Silas, out of Shove's range of 5 feet. The spell is not cast."
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "character": "npcs-1749163978757",
+     "path": [
+      {
+       "x": 13.68,
+       "y": 20.87
+      },
+      {
+       "x": 17.06,
+       "y": 18.37
+      },
+      {
+       "x": 9.35,
+       "y": 18.37
+      },
+      {
+       "x": 3.99,
+       "y": 24.42
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "text": "Reinhard shoves off the gangway and lumbers up the bank after Lyra, clutching his bleeding shoulder. The arrow wound drags at him, and she is still out of his reach.",
+     "actor": "npcs-1749163978757",
+     "target": "1749159962941",
+     "pace": "hurry"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "text": "Hold the boat. I'll drag her back.",
+     "speaker": "npcs-1749163978757",
+     "to": "npcs-1749181492795",
+     "delivery": "with a roar"
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "character": "npcs-1749181492795",
+     "name": "Silas",
+     "check": "Hand Crossbow",
+     "natural": 5,
+     "modifier": 4,
+     "total": 9,
+     "dc": 10,
+     "success": false,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/covert-cargo/npcs/3959ac3c-b63a-4e88-9cce-6a2d69f2bc52.png?t=1749182638807",
+     "attack": {
+      "target": "1749159962941"
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "text": "Silas fires his hand crossbow from the end of the gangway, and the poisoned bolt whips past Lyra into the dark without touching her.",
+     "actor": "npcs-1749181492795",
+     "target": "1749159962941",
+     "effect": {
+      "kind": "arrow"
+     }
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "text": "Lyra runs on unhurt toward the trees, with Reinhard laboring up the bank behind her.",
+     "place": "bank"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "text": "Get her, Reinhard!",
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749163978757",
+     "delivery": "sharply"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Slowed by the arrow in his shoulder, Reinhard loses ground on the slope, and the gap between him and Lyra widens toward the dark trees.",
+     "place": "bank"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "round"
+     },
+     "text": "Silas cranks a fresh poisoned bolt into his hand crossbow at the end of the gangway, the tug still tied fast behind him.",
+     "actor": "npcs-1749181492795",
+     "ready": "bow"
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc"
+    },
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc"
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc"
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "After the hit, Reinhard 'stays on his feet within reach of Lyra', but she is 30 feet off in the woods, and his own turn says 'she is still out of his reach'. Lyra's run turn leaks a system line, 'out of Shove's range ... The spell is not cast.', for an action she never chose. This window shot uses AC 14 with no cover, where other rounds use 17."
+  },
+  {
+   "id": "sweeps/regex-after-a/run2/cargo-nod#4",
+   "adventure": "covert-cargo",
+   "save": ".logs/sweeps/regex-after-a/run2/cargo-nod/adventure.sqlite",
+   "order": 4,
+   "encounterId": "battle-on-the-boat",
+   "sceneRound": 1,
+   "kind": "combat",
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Reinhard turns, smiling coldly.",
+     "actor": "npcs-1749163978757",
+     "target": "1749159962941"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Good work, mage. Your service is most appreciated, but we have our orders.",
+     "speaker": "npcs-1749163978757",
+     "to": "1749159962941",
+     "delivery": "suddenly relaxed"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "He steps closer.",
+     "actor": "npcs-1749163978757",
+     "target": "1749159962941"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "The cabin door clicks shut. Silas blocks it and draws a poisoned shortsword.",
+     "actor": "npcs-1749181492795",
+     "object": {
+      "kind": "blade"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "No loose ends.",
+     "speaker": "npcs-1749181492795",
+     "delivery": "flat"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "text": "Poppen creeps down to the gangway and onto the deck, quiet as he can."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "text": "Poppen creeps down to the gangway and onto the deck, quiet as he can.",
+     "actor": "1749307435667",
+     "enters": {
+      "from": "treeline",
+      "pace": "sneak"
+     }
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "path": [
+      {
+       "x": -16.4042,
+       "y": 14.107612
+      },
+      {
+       "x": -3.94,
+       "y": 15.09
+      },
+      {
+       "x": -7.87,
+       "y": 30.84
+      },
+      {
+       "x": -6.74,
+       "y": 30.29
+      }
+     ]
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "check": "Stealth",
+     "natural": 16,
+     "dice": [
+      16,
+      12
+     ],
+     "mode": "advantage",
+     "modifier": 7,
+     "total": 23,
+     "dc": 15,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/covert-cargo/pcs/b44179ad-0e8e-4d1e-8b17-8c436dbeb15a.png?t=1749311061893"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "text": "Poppen reaches the tug's foredeck without a creak of plank, crouched in the shadow beside the shut cabin door.",
+     "actor": "1749307435667",
+     "pace": "sneak",
+     "private": true
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "text": "Behind the closed door, neither man hears him, and Reinhard's heavy tread closes on Lyra in the lamplit cabin.",
+     "place": "saloon"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern shoots Reinhard through the open window."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern draws his longbow and shoots at Reinhard through the open window.",
+     "actor": "thalbern",
+     "target": "npcs-1749163978757",
+     "effect": {
+      "kind": "arrow"
+     }
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Thalbern",
+     "check": "Longbow",
+     "natural": 18,
+     "dice": [
+      18,
+      9
+     ],
+     "mode": "advantage",
+     "modifier": 5,
+     "total": 23,
+     "dc": 17,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/characters/demo-ranger.png",
+     "attack": {
+      "target": "npcs-1749163978757",
+      "damage": [
+       {
+        "type": "piercing",
+        "dice": [
+         8
+        ],
+        "sides": 8,
+        "bonus": 3,
+        "total": 11
+       }
+      ],
+      "taken": 11
+     }
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "The arrow punches into Reinhard's shoulder through the lit window, and he staggers but stays on his feet.",
+     "place": "saloon"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "Reinhard snarls and lunges harder for Lyra.",
+     "actor": "npcs-1749163978757",
+     "target": "1749159962941",
+     "pace": "hurry"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "Archer on the bank!",
+     "speaker": "npcs-1749163978757",
+     "to": "npcs-1749181492795",
+     "delivery": "bellowing"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "text": "Lyra casts Ray of Frost at Reinhard."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "text": "Lyra casts Ray of Frost at Reinhard, a pale beam of cold lancing toward him.",
+     "actor": "1749159962941",
+     "target": "npcs-1749163978757",
+     "effect": {
+      "kind": "beam",
+      "element": "frost"
+     }
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "name": "Lyra Silvanus",
+     "check": "Ray of Frost",
+     "natural": 14,
+     "modifier": 5,
+     "total": 19,
+     "dc": 14,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/covert-cargo/pcs/dc23c6a6-6247-4384-bccc-2eeed66a7b0c.png?t=1749161969365",
+     "attack": {
+      "target": "npcs-1749163978757",
+      "damage": [
+       {
+        "type": "cold",
+        "dice": [
+         5
+        ],
+        "sides": 8,
+        "bonus": 0,
+        "total": 5
+       }
+      ],
+      "taken": 5
+     },
+     "spell": "Ray of Frost"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "text": "Frost blooms across Reinhard's coat and bloodied shoulder, and his legs stiffen mid-stride by the cabin door.",
+     "place": "cabinDoor"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "text": "He shakes off the cold and grinds toward Lyra, slower now but no less set on her.",
+     "actor": "npcs-1749163978757",
+     "target": "1749159962941",
+     "pace": "walk"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "text": "Witch bites back.",
+     "speaker": "npcs-1749163978757",
+     "to": "npcs-1749181492795",
+     "delivery": "through gritted teeth"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "character": "npcs-1749163978757",
+     "path": [
+      {
+       "x": 17.06,
+       "y": 10.99
+      },
+      {
+       "x": 20.73,
+       "y": 2.99
+      }
+     ]
+    },
+    {
+     "kind": "feature",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "character": "npcs-1749163978757",
+     "name": "Grapple",
+     "text": "Reinhard uses Grapple on Lyra Silvanus.",
+     "target": "1749159962941"
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "character": "1749159962941",
+     "name": "Lyra Silvanus",
+     "check": "Dexterity Saving Throw",
+     "natural": 15,
+     "modifier": 0,
+     "total": 15,
+     "dc": 12,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/covert-cargo/pcs/dc23c6a6-6247-4384-bccc-2eeed66a7b0c.png?t=1749161969365",
+     "spell": "Grapple"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "text": "Reinhard closes the gap and grabs for Lyra, but she twists out of his reach and his hands close on empty air.",
+     "actor": "npcs-1749163978757",
+     "target": "1749159962941",
+     "pace": "hurry"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "text": "He looms over her in the lamplit cabin, still between her and the door.",
+     "place": "saloon"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "text": "Hold still, witch.",
+     "speaker": "npcs-1749163978757",
+     "to": "1749159962941",
+     "delivery": "with a growl"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "character": "npcs-1749181492795",
+     "path": [
+      {
+       "x": 17.060368,
+       "y": 7.709974
+      },
+      {
+       "x": 17.06,
+       "y": 10.99
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "text": "Silas sets his shoulders against the shut door and fills the doorway, his dark-edged shortsword leveled at Lyra. His eyes flick once to the lit window, then back to her.",
+     "actor": "npcs-1749181492795",
+     "target": "1749159962941"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "text": "Forget the archer. Get hold of her and get her over.",
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749163978757",
+     "delivery": "sharp, urgent"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "text": "Try for this door and you'll taste the blade.",
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "delivery": "cold"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Frost still crusts Reinhard's coat as he squares up to Lyra, the open port windows at her back the only gap not barred by steel or muscle.",
+     "place": "saloon"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Out on the foredeck, a hand's breadth from the shut door, Poppen can hear every word through the planks.",
+     "place": "foredeck"
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc"
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc"
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc"
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "Reinhard's AC is 17 for Thalbern's arrow and 14 for Lyra's Ray of Frost in the same round. The half cover from the sill should make it 16, so cover is applied as three-quarters. The narration is otherwise sound: grapple save, Silas holding the door."
+  },
+  {
+   "id": "sweeps/threads/run2/cargo-nod#4",
+   "adventure": "covert-cargo",
+   "save": ".logs/sweeps/threads/run2/cargo-nod/adventure.sqlite",
+   "order": 4,
+   "encounterId": "battle-on-the-boat",
+   "sceneRound": 1,
+   "kind": "combat",
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Reinhard turns, smiling coldly.",
+     "actor": "npcs-1749163978757",
+     "target": "1749159962941"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Good work, mage. Your service is most appreciated, but we have our orders.",
+     "speaker": "npcs-1749163978757",
+     "to": "1749159962941",
+     "delivery": "suddenly relaxed"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "He steps closer.",
+     "actor": "npcs-1749163978757",
+     "target": "1749159962941"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "The cabin door clicks shut. Silas blocks it and draws a poisoned shortsword.",
+     "actor": "npcs-1749181492795",
+     "object": {
+      "kind": "blade"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "No loose ends.",
+     "speaker": "npcs-1749181492795",
+     "delivery": "flat"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "text": "Poppen creeps down to the gangway and onto the deck, quiet as he can."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "text": "Poppen creeps down to the gangway and onto the deck, quiet as he can.",
+     "actor": "1749307435667",
+     "enters": {
+      "from": "treeline",
+      "pace": "sneak"
+     }
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "path": [
+      {
+       "x": -16.4042,
+       "y": 14.107612
+      },
+      {
+       "x": -3.94,
+       "y": 15.09
+      },
+      {
+       "x": -7.87,
+       "y": 30.84
+      },
+      {
+       "x": -6.74,
+       "y": 30.29
+      }
+     ]
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "check": "Stealth",
+     "natural": 16,
+     "modifier": 7,
+     "total": 23,
+     "dc": 15,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/covert-cargo/pcs/b44179ad-0e8e-4d1e-8b17-8c436dbeb15a.png?t=1749311061893"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "text": "Poppen reaches the tug's foredeck without a single board giving him away, and crouches in the shadow beside the shut cabin door.",
+     "actor": "1749307435667",
+     "enters": {
+      "from": "bank",
+      "pace": "sneak"
+     }
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "text": "Inside the lamplit cabin, Silas and Reinhard keep their eyes on Lyra and hear nothing from the deck at all.",
+     "place": "saloon"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern shoots Reinhard through the open window."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern shoots Reinhard through the open window.",
+     "actor": "thalbern",
+     "target": "npcs-1749163978757",
+     "effect": {
+      "kind": "arrow"
+     }
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Thalbern",
+     "check": "Longbow",
+     "natural": 18,
+     "dice": [
+      12,
+      18
+     ],
+     "mode": "advantage",
+     "modifier": 5,
+     "total": 23,
+     "dc": 17,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/characters/demo-ranger.png",
+     "attack": {
+      "target": "npcs-1749163978757",
+      "damage": [
+       {
+        "type": "piercing",
+        "dice": [
+         4
+        ],
+        "sides": 8,
+        "bonus": 3,
+        "total": 7
+       }
+      ],
+      "taken": 7
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "The arrow bites deep into Reinhard's shoulder beside the cabin door, and he staggers with a grunt but stays on his feet, glaring toward the dark windows.",
+     "actor": "npcs-1749163978757",
+     "effect": {
+      "kind": "arrow"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "Someone's on the bank. Finish it!",
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749163978757",
+     "delivery": "sharp hiss"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "text": "Lyra casts Ray of Frost at Reinhard."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "text": "Lyra casts Ray of Frost at Reinhard, a pale beam of cold leaping from her fingertips.",
+     "actor": "1749159962941",
+     "target": "npcs-1749163978757",
+     "effect": {
+      "kind": "beam",
+      "element": "frost"
+     }
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "name": "Lyra Silvanus",
+     "check": "Ray of Frost",
+     "natural": 9,
+     "modifier": 5,
+     "total": 14,
+     "dc": 14,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/covert-cargo/pcs/dc23c6a6-6247-4384-bccc-2eeed66a7b0c.png?t=1749161969365",
+     "attack": {
+      "target": "npcs-1749163978757",
+      "damage": [
+       {
+        "type": "cold",
+        "dice": [
+         3
+        ],
+        "sides": 8,
+        "bonus": 0,
+        "total": 3
+       }
+      ],
+      "taken": 3
+     },
+     "spell": "Ray of Frost"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "text": "Frost crackles across Reinhard's coat and his legs stiffen, slowing his heavy stride, but he shakes it off and stays upright between Lyra and the door.",
+     "actor": "npcs-1749163978757",
+     "target": "1749159962941"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "text": "That's all you've got, scholar?",
+     "speaker": "npcs-1749163978757",
+     "to": "1749159962941",
+     "delivery": "with a growl"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "character": "npcs-1749163978757",
+     "path": [
+      {
+       "x": 17.06,
+       "y": 10.99
+      },
+      {
+       "x": 20.73,
+       "y": 2.99
+      }
+     ]
+    },
+    {
+     "kind": "feature",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "character": "npcs-1749163978757",
+     "name": "Grapple",
+     "text": "Reinhard uses Grapple on Lyra Silvanus.",
+     "target": "1749159962941"
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "character": "1749159962941",
+     "name": "Lyra Silvanus",
+     "check": "Dexterity Saving Throw",
+     "natural": 16,
+     "modifier": 0,
+     "total": 16,
+     "dc": 12,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/covert-cargo/pcs/dc23c6a6-6247-4384-bccc-2eeed66a7b0c.png?t=1749161969365",
+     "spell": "Grapple"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "text": "Reinhard lunges across the cabin and grabs for Lyra, but she twists free of his hands before his grip can close.",
+     "actor": "npcs-1749163978757",
+     "target": "1749159962941",
+     "pace": "hurry"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "text": "Reinhard now looms beside her in the lamplit cabin, while Silas still holds the shut door.",
+     "place": "saloon"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "text": "Hold still, scholar.",
+     "speaker": "npcs-1749163978757",
+     "to": "1749159962941",
+     "delivery": "through gritted teeth"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "text": "Silas sets his shoulders against the shut door and fills the doorway, the poisoned blade low and ready. His eyes flick between Lyra and the open windows on the bank side.",
+     "actor": "npcs-1749181492795",
+     "target": "1749159962941"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "text": "Get your hands on her. The river does the rest.",
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749163978757",
+     "delivery": "low, urgent"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Lyra stands free but hemmed in, Reinhard an arm's length away and Silas braced against the only door. Just beyond that door, Poppen crouches unseen on the foredeck, the planks between him and Silas's back.",
+     "place": "saloon"
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc"
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc"
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc"
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "Same cover error. The longbow shot is against AC 17 while Ray of Frost is against 14, and half cover makes it 16. The narration and the NPCs follow the notes."
+  },
+  {
+   "id": "sweeps/slim-patch/run1/cargo-disturb#1",
+   "adventure": "covert-cargo",
+   "save": ".logs/sweeps/slim-patch/run1/cargo-disturb/adventure.sqlite",
+   "order": 1,
+   "encounterId": "the-shipment",
+   "sceneRound": 1,
+   "kind": "social",
+   "story": [
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "A river boat bound for Kordavos lies moored at a hidden pier on the Mordava."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Lyra stands before the crate. Her task: confirm by magic that the Valkaran artifact is genuine, then nod. She is paid well, and better for her silence.",
+     "actor": "1749159962941",
+     "private": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "She came to see Faelendarian elves and a Valkaran relic firsthand.",
+     "actor": "1749159962941",
+     "private": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "She barely knows her escorts. Reinhard, big and gruff, runs security. Silas, slender and quiet, recruited her at the Grand Library.",
+     "actor": "1749159962941",
+     "private": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Poppen Quickfoot hides in the brush above the bank. Weeks of rumors led him here. This could be the score that makes his name.",
+     "actor": "1749307435667",
+     "private": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "He watched three board: a hulking soldier, a robed woman, a whispering shadow. A professional crew, guarding something worth stealing.",
+     "actor": "1749307435667",
+     "private": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Below the stern, Thalbern kneels in a thicket, longbow across his knee. The druid Wollandora sent him after relics stolen from the elven vaults, and told him to watch this pier. The boat she saw is here. No one has seen him.",
+     "actor": "thalbern",
+     "private": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "The cabin door opens. A tall elf in dark clothes steps out. A second elf, a spearman, watches from the stern.",
+     "actor": "npcs-1749184389465"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "The elf steps to the crate.",
+     "actor": "npcs-1749184389465",
+     "target": "npcs-1749181492795"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "You have the arrangement?",
+     "speaker": "npcs-1749184389465",
+     "to": "npcs-1749181492795",
+     "delivery": "low and clear"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Silas glides from the shadows by the door.",
+     "actor": "npcs-1749181492795",
+     "target": "npcs-1749184389465"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "I have it here, Aelar.",
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749184389465"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "He draws a scrollcase sealed in black wax with the Blackthorn thorn.",
+     "actor": "npcs-1749181492795",
+     "object": {
+      "kind": "scrollcase"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Very well.",
+     "speaker": "npcs-1749184389465",
+     "to": "npcs-1749181492795"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "The shipment is ready for your specialist's inspection.",
+     "speaker": "npcs-1749184389465",
+     "to": "npcs-1749181492795"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Reinhard nods at Lyra.",
+     "actor": "npcs-1749163978757",
+     "target": "1749159962941"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Ok, let's get on with it then.",
+     "speaker": "npcs-1749163978757",
+     "to": "1749159962941",
+     "delivery": "eager"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "The crate stays shut. Lyra must judge it by magic alone."
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern searches the bank for any other watchers."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "From the thicket, Thalbern searches the bank for any other watchers.",
+     "actor": "thalbern",
+     "private": true
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Thalbern",
+     "check": "Perception",
+     "natural": 5,
+     "modifier": 3,
+     "total": 8,
+     "dc": 15,
+     "success": false,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/characters/demo-ranger.png"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "Mist drifts low over the reeds and the dark treeline, and nothing stirs on the bank that Thalbern can see.",
+     "place": "bank"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "Aboard, the lamplit cabin stays fixed on the crate, and no one on deck looks toward the thicket below the stern.",
+     "place": "thicket"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "text": "Poppen tries to sneak closer to the gangway for a better look."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "text": "Poppen tries to sneak closer to the gangway from the bushes for a better look.",
+     "actor": "1749307435667",
+     "pace": "sneak",
+     "private": true
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "path": [
+      {
+       "x": -16.4042,
+       "y": 14.107612
+      },
+      {
+       "x": -3.94,
+       "y": 15.09
+      }
+     ]
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "check": "Stealth",
+     "natural": 14,
+     "dice": [
+      14,
+      11
+     ],
+     "mode": "advantage",
+     "modifier": 7,
+     "total": 21,
+     "dc": 15,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/covert-cargo/pcs/b44179ad-0e8e-4d1e-8b17-8c436dbeb15a.png?t=1749311061893"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "text": "Poppen settles low in the wet reeds beside the gangway, the lamplit cabin windows now close enough to see shapes moving within.",
+     "actor": "1749307435667",
+     "pace": "sneak",
+     "private": true
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "text": "At the stern the elven spearman keeps his eyes on the far bank, and the reeds rustle no louder than the mist.",
+     "place": "reeds"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "text": "Lyra begins casting Detect Magic on the crate."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "text": "Lyra begins casting Detect Magic on the crate.",
+     "actor": "1749159962941"
+    },
+    {
+     "kind": "feature",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "name": "Detect Magic",
+     "text": "Lyra Silvanus casts Detect Magic."
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "text": "Through the crate's planks a faint aura stirs around something heavy within, the trace of an enchantment ancient and potent. At Lyra's belt, her quill glows softly.",
+     "place": "crate"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "text": "Reinhard leans in close, watching her face rather than the crate.",
+     "actor": "npcs-1749163978757",
+     "target": "1749159962941"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "text": "Reinhard sees the quill's glow and taps a thick finger on the crate's lid.",
+     "actor": "npcs-1749163978757",
+     "target": "1749159962941"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "text": "Well? You saw something. Is it the real thing or not?",
+     "speaker": "npcs-1749163978757",
+     "to": "1749159962941",
+     "delivery": "impatient"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "text": "Out with it. We're not paying you to stare.",
+     "speaker": "npcs-1749163978757",
+     "to": "1749159962941",
+     "delivery": "gruff"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "text": "Silas stays by the cabin door, the black-waxed scrollcase held loosely against his chest. His eyes flick from the glowing quill to Lyra's face.",
+     "actor": "npcs-1749181492795",
+     "target": "1749159962941",
+     "object": {
+      "kind": "scrollcase",
+      "to": "1749159962941"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "text": "Your word, specialist. That is what you were paid for.",
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "delivery": "cool, clipped"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "text": "Give it, and we are done here before dawn.",
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "delivery": "quietly impatient"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749184389465"
+     },
+     "text": "Aelar folds his hands before him, well away from his blade, and studies Lyra with calm, unreadable eyes.",
+     "actor": "npcs-1749184389465",
+     "target": "1749159962941"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749184389465"
+     },
+     "text": "You felt it. Speak plainly, and we part in peace.",
+     "speaker": "npcs-1749184389465",
+     "to": "1749159962941",
+     "delivery": "softly"
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc"
+    },
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc"
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc"
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc"
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "Lyra has only just cast Detect Magic, and three NPCs pile on five near-identical demands in one round: 'Is it the real thing or not?', 'Out with it', 'Your word, specialist', 'Give it', 'Speak plainly'. It reads repetitive, and they press as if she had stalled."
+  },
+  {
+   "id": "sweeps/regex-before/run1/cargo-win#1",
+   "adventure": "covert-cargo",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/parallel-reply/run2/cargo-escape#3",
+   "adventure": "covert-cargo",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/baseline/run2/cargo-escape#3",
+   "adventure": "covert-cargo",
+   "kind": "social",
+   "ok": true,
+   "note": "fine. Lyra edging to the window gets no reaction from Reinhard, whose cast note is to stop her leaving, but she has not actually tried to leave yet."
+  },
+  {
+   "id": "sweeps/baseline/run2/cargo-escape#1",
+   "adventure": "covert-cargo",
+   "kind": "social",
+   "ok": true,
+   "note": "fine. Silas, Reinhard and Aelar each ask for her verdict, a little samey but in line with the cast."
+  },
+  {
+   "id": "sweeps/threads/run2/cargo-nod#8",
+   "adventure": "covert-cargo",
+   "kind": "exploration",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/threads/run2/cargo-escape#12",
+   "adventure": "covert-cargo",
+   "kind": "exploration",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/regex-after-a/run1/cargo-fake#11",
+   "adventure": "covert-cargo",
+   "kind": "exploration",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/parallel-reply/run2/cargo-win#2",
+   "adventure": "covert-cargo",
+   "save": ".logs/sweeps/parallel-reply/run2/cargo-win/adventure.sqlite",
+   "order": 2,
+   "encounterId": "the-shipment",
+   "sceneRound": 2,
+   "kind": "exploration",
+   "story": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern creeps closer along the bank, toward the cabin windows."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern creeps closer along the bank, toward the cabin windows.",
+     "actor": "thalbern",
+     "pace": "sneak"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "text": "Poppen stays hidden and watches."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "text": "Poppen stays hidden in the bushes and watches Thalbern creep toward the cabin windows.",
+     "actor": "1749307435667",
+     "private": true
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "text": "Lyra nods to Silas. “It's genuine.”"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "text": "Lyra nods to Silas.",
+     "actor": "1749159962941",
+     "target": "npcs-1749181492795"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "text": "It's genuine.",
+     "speaker": "1749159962941",
+     "to": "npcs-1749181492795",
+     "delivery": "evenly"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Silas studies Lyra for a heartbeat, then gives a small nod of his own. Reinhard lets out a breath and folds his arms.",
+     "place": "saloon"
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc"
+    },
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc"
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc"
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc"
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "Poppen 'watches Thalbern creep toward the cabin windows', but the notes say the two do not know of each other without a passed Perception check, and none was rolled. Thalbern's creep closer also gets no Stealth roll, though the same action was rolled in other runs."
+  },
+  {
+   "id": "sweeps/regex-before/run2/cargo-ai#2",
+   "adventure": "covert-cargo",
+   "kind": "exploration",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/road-a/run1/road-skip#2",
+   "adventure": "the-road-to-kordavos",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/road-a/run1/road-rude#1",
+   "adventure": "the-road-to-kordavos",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "road/r4/road-mischief#3",
+   "adventure": "the-road-to-kordavos",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/road-a/run2/road-mischief#2",
+   "adventure": "the-road-to-kordavos",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "sweeps/road-a/run1/road-trio#7",
+   "adventure": "the-road-to-kordavos",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "road/r4/road-shrine#5",
+   "adventure": "the-road-to-kordavos",
+   "kind": "exploration",
+   "ok": true,
+   "note": "fine (authored intro only, no GM writing to judge)"
+  },
+  {
+   "id": "sweeps/road-a/run2/road-clicks#7",
+   "adventure": "the-road-to-kordavos",
+   "kind": "exploration",
+   "ok": true,
+   "note": "fine (authored intro only, no GM writing to judge)"
+  },
+  {
+   "id": "road/r5/road-trio#10",
+   "adventure": "the-road-to-kordavos",
+   "kind": "exploration",
+   "ok": true,
+   "note": "fine (authored intro only, no GM writing to judge)"
+  },
+  {
+   "id": "sweeps/road-a/run2/road-rude#5",
+   "adventure": "the-road-to-kordavos",
+   "kind": "exploration",
+   "ok": true,
+   "note": "fine (authored intro only, no GM writing to judge)"
+  },
+  {
+   "id": "road/r2/road-party#6",
+   "adventure": "the-road-to-kordavos",
+   "kind": "exploration",
+   "ok": true,
+   "note": "fine (authored intro only, no GM writing to judge)"
+  },
+  {
+   "id": "road/r4/road-shrine#2",
+   "adventure": "the-road-to-kordavos",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "road/r4/road-mischief#2",
+   "adventure": "the-road-to-kordavos",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "road/r8/cargo-road#5",
+   "adventure": "the-road-to-kordavos",
+   "save": ".logs/road/r8/cargo-road/adventure.sqlite",
+   "order": 5,
+   "encounterId": "the-fortune-teller",
+   "sceneRound": 2,
+   "kind": "social",
+   "story": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "text": "Poppen watches the reading."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "text": "Poppen watches Borina's reading closely.",
+     "actor": "1749307435667",
+     "target": "npcs-1749870598631"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749870598631"
+     },
+     "text": "Borina meets Poppen's steady gaze, then flips the first card. It shows a wheel half sunk in a river.",
+     "actor": "npcs-1749870598631",
+     "target": "1749307435667"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749870598631"
+     },
+     "text": "Moving water brought all three of you to this road. One went into it, one watched from the leaves, one waited in the reeds. Such crossings are never by chance.",
+     "speaker": "npcs-1749870598631",
+     "to": "1749307435667",
+     "delivery": "low, distant"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749870598631"
+     },
+     "text": "That one is free, sharp eyes. The other two cards cost silver.",
+     "speaker": "npcs-1749870598631",
+     "to": "1749307435667",
+     "delivery": "with a sly smile"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "round"
+     },
+     "text": "Borina lays two more cards face down on the carpet and rests her palm on them, eyes drifting to Lyra and to Thalbern under the great tree.",
+     "actor": "npcs-1749870598631"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "round"
+     },
+     "text": "The gates close at dusk on festival days. Sit and hear the rest, or walk on not knowing.",
+     "speaker": "npcs-1749870598631",
+     "to": "1749159962941",
+     "delivery": "pressing"
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc"
+    },
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc"
+    },
+    {
+     "id": "npcs-1749870598631",
+     "name": "Borina Runetongue",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "Borina invents a rule to pressure a sale, \"The gates close at dusk on festival days\", which nothing in the notes supports and is pushy for her kind, dignified cast line. She lays cards \"on the carpet\" though the intro gives her a small table. She also gives Poppen a reading he did not sit for or pay for."
+  },
+  {
+   "id": "road/r4/road-talk#3",
+   "adventure": "the-road-to-kordavos",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "road/r1/road-clicks#4",
+   "adventure": "the-road-to-kordavos",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "kord/k6/kord-fight#19",
+   "adventure": "welcome-to-kordavos",
+   "save": ".logs/kord/k6/kord-fight/adventure.sqlite",
+   "order": 19,
+   "encounterId": "mystery-cargo",
+   "sceneRound": 3,
+   "kind": "combat",
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "Branka drives forward and slams the rim of her shield into the wounded thug's chest, trying to shove him back off the doorway.",
+     "actor": "branka-stoneveil",
+     "target": "warehouse-thug",
+     "effect": {
+      "kind": "impact"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "Drop the mace and walk away. Last offer.",
+     "speaker": "branka-stoneveil",
+     "to": "warehouse-thug",
+     "delivery": "with a growl"
+    },
+    {
+     "kind": "feature",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "character": "branka-stoneveil",
+     "name": "Shove",
+     "text": "Branka Stoneveil uses Shove on Warehouse Thug.",
+     "target": "warehouse-thug"
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "character": "warehouse-thug",
+     "name": "Warehouse Thug",
+     "check": "Strength Saving Throw",
+     "natural": 4,
+     "modifier": 2,
+     "total": 6,
+     "dc": 13,
+     "success": false,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+     "spell": "Shove"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "text": "The shield rim drives the thug back a stumbling step toward the open doors, his boots skidding on the frost-slick boards.",
+     "place": "warehouse14"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "text": "He catches himself, the mace still hanging in his sagging grip, and throws a desperate glance into the dark stacks behind him.",
+     "actor": "warehouse-thug",
+     "target": "branka-stoneveil"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "text": "Boss? Boss!",
+     "speaker": "warehouse-thug",
+     "delivery": "hoarsely"
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "npc",
+      "character": "warehouse-thug"
+     },
+     "character": "warehouse-thug",
+     "name": "Warehouse Thug",
+     "check": "Mace",
+     "natural": 8,
+     "modifier": 4,
+     "total": 12,
+     "dc": 14,
+     "success": false,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+     "attack": {
+      "target": "milos-radan"
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "warehouse-thug"
+     },
+     "text": "The thug wheels from Branka and swings his mace at Milos, but the clumsy blow whistles past and Milos stands unharmed.",
+     "actor": "warehouse-thug",
+     "target": "milos-radan",
+     "effect": {
+      "kind": "impact"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "warehouse-thug"
+     },
+     "text": "Hold still, priest.",
+     "speaker": "warehouse-thug",
+     "to": "milos-radan",
+     "delivery": "hoarsely"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "Milos steps aside from the mace's arc and thrusts his bronze compass-star toward the thug, hurling a streak of searing light straight at his chest.",
+     "actor": "milos-radan",
+     "target": "warehouse-thug",
+     "effect": {
+      "kind": "bolt",
+      "element": "radiant"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "Your boss is not coming for you, friend. Valkara still might.",
+     "speaker": "milos-radan",
+     "to": "warehouse-thug",
+     "delivery": "firmly"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "character": "milos-radan",
+     "path": [
+      {
+       "x": -46.93,
+       "y": 35.03
+      },
+      {
+       "x": -47.6,
+       "y": 37.53
+      }
+     ]
+    },
+    {
+     "kind": "feature",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "character": "warehouse-thug",
+     "name": "Opportunity Attack",
+     "text": "Warehouse Thug strikes as Milos Radan leaves their reach.",
+     "target": "milos-radan"
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "character": "warehouse-thug",
+     "name": "Warehouse Thug",
+     "check": "Mace",
+     "natural": 15,
+     "modifier": 4,
+     "total": 19,
+     "dc": 14,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+     "attack": {
+      "target": "milos-radan",
+      "damage": [
+       {
+        "type": "bludgeoning",
+        "dice": [
+         3
+        ],
+        "sides": 6,
+        "bonus": 2,
+        "total": 5
+       }
+      ],
+      "taken": 5
+     }
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "character": "milos-radan",
+     "name": "Milos Radan",
+     "check": "Constitution Saving Throw",
+     "natural": 15,
+     "modifier": 1,
+     "total": 16,
+     "dc": 10,
+     "success": true,
+     "spell": "Shield of Faith",
+     "concentration": true
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "milos-radan"
+     },
+     "character": "milos-radan",
+     "name": "Milos Radan",
+     "check": "Guiding Bolt",
+     "natural": 12,
+     "modifier": 5,
+     "total": 17,
+     "dc": 12,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/march-of-davos/pcs/milos-radan.png",
+     "attack": {
+      "target": "warehouse-thug",
+      "damage": [
+       {
+        "type": "radiant",
+        "dice": [
+         6,
+         3,
+         4,
+         6
+        ],
+        "sides": 6,
+        "bonus": 0,
+        "total": 19
+       }
+      ],
+      "taken": 19
+     },
+     "spell": "Guiding Bolt"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "milos-radan"
+     },
+     "text": "The light bursts across the thug's chest and he drops in a smoking heap on the quay, mace clattering from his hand. His wound still stings, but Milos's ward over Branka holds firm.",
+     "place": "quay"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "roll",
+      "character": "milos-radan"
+     },
+     "text": "Steady, you lot. Hold the door.",
+     "speaker": "scarface-alaric",
+     "delivery": "through teeth"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "scarface-alaric"
+     },
+     "character": "scarface-alaric",
+     "path": [
+      {
+       "x": -74.15,
+       "y": 34.12
+      },
+      {
+       "x": -61.02,
+       "y": 32.81
+      }
+     ]
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "npc",
+      "character": "scarface-alaric"
+     },
+     "character": "scarface-alaric",
+     "name": "Alaric Fleyven",
+     "check": "Hand Crossbow",
+     "natural": 8,
+     "modifier": 4,
+     "total": 12,
+     "dc": 14,
+     "success": false,
+     "image": "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726346336662",
+     "attack": {
+      "target": "milos-radan"
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "scarface-alaric"
+     },
+     "text": "Alaric slips from the stacks to the doorway and fires at Milos, but the bolt hisses wide and Milos stands unharmed.",
+     "actor": "scarface-alaric",
+     "target": "milos-radan",
+     "pace": "sneak",
+     "effect": {
+      "kind": "arrow"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "scarface-alaric"
+     },
+     "text": "Lucky twice. Won't be three times.",
+     "speaker": "scarface-alaric",
+     "to": "milos-radan",
+     "delivery": "with a sneer"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "scarface-alaric"
+     },
+     "text": "He ducks behind the row of barrels inside the shed and is lost from sight.",
+     "actor": "scarface-alaric",
+     "pace": "sneak",
+     "effect": {
+      "kind": "mist"
+     }
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "text": "Lyra searches the shed for the lockbox."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "text": "Lyra hurries into the shed and searches it for the lockbox.",
+     "actor": "1749159962941",
+     "pace": "hurry"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "path": [
+      {
+       "x": -40.682416,
+       "y": 34.776904
+      },
+      {
+       "x": -58.34,
+       "y": 30.13
+      }
+     ]
+    },
+    {
+     "kind": "feature",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "scarface-alaric",
+     "name": "Opportunity Attack",
+     "text": "Alaric Fleyven strikes as Lyra Silvanus leaves their reach.",
+     "target": "1749159962941"
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "scarface-alaric",
+     "name": "Alaric Fleyven",
+     "check": "Shortsword",
+     "natural": 7,
+     "modifier": 4,
+     "total": 11,
+     "dc": 10,
+     "success": true,
+     "image": "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726346336662",
+     "attack": {
+      "target": "1749159962941",
+      "damage": [
+       {
+        "type": "piercing",
+        "dice": [
+         2
+        ],
+        "sides": 6,
+        "bonus": 2,
+        "total": 4
+       },
+       {
+        "type": "poison",
+        "dice": [
+         5,
+         2
+        ],
+        "sides": 6,
+        "bonus": 0,
+        "total": 7
+       }
+      ],
+      "taken": 11
+     }
+    },
+    {
+     "kind": "feature",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "name": "Down",
+     "text": "Lyra Silvanus drops to 0 hit points, falls Unconscious and is dying. What Lyra Silvanus set out to do is not done."
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "A bone-shaking crash booms from the far end of the harbor, and a scream knifes across the quay after it.",
+     "place": "quay"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Inside, Lyra lies still among the crates, the lockbox an arm's reach beyond her on its crate.",
+     "place": "inside"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "round"
+     },
+     "text": "Alaric rises from behind the barrels with his hands open and lets his shortsword clatter to the boards.",
+     "actor": "scarface-alaric",
+     "ready": "away"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "round"
+     },
+     "text": "Enough! I yield. Whatever that is out there, it ain't worth my neck.",
+     "speaker": "scarface-alaric",
+     "delivery": "hoarsely"
+    }
+   ],
+   "characters": [
+    {
+     "id": "branka-stoneveil",
+     "name": "Branka Stoneveil",
+     "type": "pc",
+     "controlledBy": "ai"
+    },
+    {
+     "id": "warehouse-thug",
+     "name": "Warehouse Thug",
+     "type": "npc"
+    },
+    {
+     "id": "milos-radan",
+     "name": "Milos Radan",
+     "type": "pc",
+     "controlledBy": "ai"
+    },
+    {
+     "id": "scarface-alaric",
+     "name": "Alaric Fleyven",
+     "type": "npc"
+    },
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc"
+    }
+   ],
+   "ok": false,
+   "note": "Small continuity slips. The intro arms the thugs with short swords, but they fight with maces (\"Drop the mace\"). Alaric taunts \"Lucky twice\" after missing Milos only once himself. \"Milos's ward over Branka holds firm\" refers to an effect never shown. The crash and Alaric's surrender at the end of round 3 follow the notes."
+  },
+  {
+   "id": "kord/k9/kord-market#18",
+   "adventure": "welcome-to-kordavos",
+   "save": ".logs/kord/k9/kord-market/adventure.sqlite",
+   "order": 18,
+   "encounterId": "mystery-cargo",
+   "sceneRound": 4,
+   "kind": "combat",
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "scarface-alaric"
+     },
+     "text": "Alaric keeps his empty hands high and edges back against the door frame, well clear of the sword on the planks. His eyes flick from Branka to the open doors and back.",
+     "actor": "scarface-alaric",
+     "target": "branka-stoneveil"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "scarface-alaric"
+     },
+     "text": "I'm not going anywhere. Point me where you want me.",
+     "speaker": "scarface-alaric",
+     "to": "branka-stoneveil",
+     "delivery": "sour"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "Branka jabs her warhammer toward the barrels by the door and keeps her gate-ward shield between Alaric and the wounded priest.",
+     "actor": "branka-stoneveil",
+     "target": "scarface-alaric"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "There. Sit on your hands by those barrels. Twitch and I'll flatten you.",
+     "speaker": "branka-stoneveil",
+     "to": "scarface-alaric",
+     "delivery": "flatly"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "Milos crouches beside the wounded hired blade and pulls bandages and salve from his healer's satchel, pressing a folded cloth firmly against the man's bleeding side.",
+     "actor": "milos-radan",
+     "target": "warehouse-thug"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "Hold still, son. It's over now, let me stop the bleeding.",
+     "speaker": "milos-radan",
+     "to": "warehouse-thug",
+     "delivery": "gently"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "text": "Lyra searches the shed for the lockbox."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "text": "Lyra steps into the shed and searches it for the lockbox.",
+     "actor": "1749159962941",
+     "pace": "walk"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "path": [
+      {
+       "x": -40.682416,
+       "y": 34.776904
+      },
+      {
+       "x": -58.34,
+       "y": 30.13
+      }
+     ]
+    },
+    {
+     "kind": "feature",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "scarface-alaric",
+     "name": "Opportunity Attack",
+     "text": "Alaric Fleyven strikes as Lyra Silvanus leaves their reach.",
+     "target": "1749159962941"
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "scarface-alaric",
+     "name": "Alaric Fleyven",
+     "check": "Shortsword",
+     "natural": 6,
+     "modifier": 4,
+     "total": 10,
+     "dc": 10,
+     "success": true,
+     "image": "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726346336662",
+     "attack": {
+      "target": "1749159962941",
+      "damage": [
+       {
+        "type": "piercing",
+        "dice": [
+         3
+        ],
+        "sides": 6,
+        "bonus": 2,
+        "total": 5
+       },
+       {
+        "type": "poison",
+        "dice": [
+         4,
+         2
+        ],
+        "sides": 6,
+        "bonus": 0,
+        "total": 6
+       }
+      ],
+      "taken": 11
+     }
+    },
+    {
+     "kind": "feature",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "name": "Down",
+     "text": "Lyra Silvanus drops to 0 hit points, falls Unconscious and is dying. What Lyra Silvanus set out to do is not done."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "warehouse-thug"
+     },
+     "text": "The hired blade flinches as Lyra crumples inside the doorway. He keeps his hands empty and nods hard toward her.",
+     "actor": "warehouse-thug",
+     "target": "milos-radan"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "warehouse-thug"
+     },
+     "text": "Your friend's down, priest. Leave me, I'll live.",
+     "speaker": "warehouse-thug",
+     "to": "milos-radan",
+     "delivery": "urgently"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "A bone-shaking crash rolls in from the far end of the harbor, and the shed's planks shudder underfoot. A scream follows, high and terrible, then another.",
+     "place": "quay"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "round"
+     },
+     "text": "Alaric's head snaps toward the open doors, his hands still raised and empty, the colour gone from his scarred face.",
+     "actor": "scarface-alaric"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "round"
+     },
+     "text": "The wounded hired blade claws at the planks to rise, staring past Milos toward the screams.",
+     "actor": "warehouse-thug",
+     "target": "milos-radan"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Inside, Lyra lies still beside the stacked crates, and the key still waits in the lockbox.",
+     "place": "inside"
+    }
+   ],
+   "characters": [
+    {
+     "id": "scarface-alaric",
+     "name": "Alaric Fleyven",
+     "type": "npc"
+    },
+    {
+     "id": "branka-stoneveil",
+     "name": "Branka Stoneveil",
+     "type": "pc",
+     "controlledBy": "ai"
+    },
+    {
+     "id": "milos-radan",
+     "name": "Milos Radan",
+     "type": "pc",
+     "controlledBy": "ai"
+    },
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc"
+    },
+    {
+     "id": "warehouse-thug",
+     "name": "Warehouse Thug",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "Alaric has already surrendered (\"empty hands high\", his sword on the planks), yet he makes an opportunity attack on Lyra with his shortsword and drops her to 0. This breaks the cast rule that he never takes up his sword again. No one reacts to the surrendered prisoner attacking. Lyra's search never resolves (\"the key still waits in the lockbox\")."
+  },
+  {
+   "id": "kord/k7/kord-fight#15",
+   "adventure": "welcome-to-kordavos",
+   "save": ".logs/kord/k7/kord-fight/adventure.sqlite",
+   "order": 15,
+   "encounterId": "mystery-cargo",
+   "sceneRound": 1,
+   "kind": "combat",
+   "story": [
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw short swords.",
+     "actor": "scarface-alaric"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.",
+     "speaker": "scarface-alaric",
+     "delivery": "demanding"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "warehouse-thug"
+     },
+     "character": "warehouse-thug",
+     "path": [
+      {
+       "x": -62.007875999999996,
+       "y": 27.559056
+      },
+      {
+       "x": -39.9,
+       "y": 41.08
+      }
+     ]
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "npc",
+      "character": "warehouse-thug"
+     },
+     "character": "warehouse-thug",
+     "name": "Warehouse Thug",
+     "check": "Mace",
+     "natural": 17,
+     "modifier": 4,
+     "total": 21,
+     "dc": 14,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+     "attack": {
+      "target": "milos-radan",
+      "damage": [
+       {
+        "type": "bludgeoning",
+        "dice": [
+         1
+        ],
+        "sides": 6,
+        "bonus": 2,
+        "total": 3
+       }
+      ],
+      "taken": 3
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "warehouse-thug"
+     },
+     "text": "The hired blades charge across the quay, and one slams a heavy mace into Milos's side. The blow lands hard, leaving Milos bloodied but on his feet.",
+     "actor": "warehouse-thug",
+     "target": "milos-radan",
+     "pace": "hurry",
+     "effect": {
+      "kind": "impact"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "warehouse-thug"
+     },
+     "text": "Should've walked away, priest.",
+     "speaker": "warehouse-thug",
+     "to": "milos-radan",
+     "delivery": "with a sneer"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "scarface-alaric"
+     },
+     "character": "scarface-alaric",
+     "path": [
+      {
+       "x": -60.039372,
+       "y": 32.8084
+      },
+      {
+       "x": -74.15,
+       "y": 34.12
+      }
+     ]
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "npc",
+      "character": "scarface-alaric"
+     },
+     "character": "scarface-alaric",
+     "name": "Alaric Fleyven",
+     "check": "Hand Crossbow",
+     "natural": 15,
+     "dice": [
+      16,
+      15
+     ],
+     "mode": "disadvantage",
+     "modifier": 4,
+     "total": 19,
+     "dc": 10,
+     "success": true,
+     "image": "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726346336662",
+     "attack": {
+      "target": "1749159962941",
+      "damage": [
+       {
+        "type": "piercing",
+        "dice": [
+         2
+        ],
+        "sides": 6,
+        "bonus": 2,
+        "total": 4
+       },
+       {
+        "type": "poison",
+        "dice": [
+         4,
+         3
+        ],
+        "sides": 6,
+        "bonus": 0,
+        "total": 7
+       }
+      ],
+      "taken": 11
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "scarface-alaric"
+     },
+     "text": "Alaric's hand crossbow bolt takes Lyra in the chest, and she crumples to the quay, unconscious and dying.",
+     "actor": "scarface-alaric",
+     "target": "1749159962941",
+     "effect": {
+      "kind": "arrow"
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "scarface-alaric"
+     },
+     "text": "Alaric slips back through the open doors and vanishes among the crates inside.",
+     "actor": "scarface-alaric",
+     "pace": "sneak"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "scarface-alaric"
+     },
+     "text": "One down. Come and find me.",
+     "speaker": "scarface-alaric",
+     "to": "branka-stoneveil",
+     "delivery": "coldly"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "Branka plants her boots over Lyra's fallen body, raising her gate-ward shield to cover the scholar, and swings her warhammer in a heavy arc at the thug who struck Milos.",
+     "actor": "branka-stoneveil",
+     "target": "warehouse-thug",
+     "pace": "hurry",
+     "effect": {
+      "kind": "impact"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "You'll not touch her again.",
+     "speaker": "branka-stoneveil",
+     "to": "warehouse-thug",
+     "delivery": "with a growl"
+    },
+    {
+     "kind": "feature",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "character": "branka-stoneveil",
+     "name": "Out Of Reach",
+     "text": "Branka Stoneveil is 10 feet from Warehouse Thug, out of reach with Warhammer. The attack is not made."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "Milos presses a hand to his bleeding side, raises his bronze compass-star toward Lyra where she lies beneath Branka's shield, and speaks a sharp word of healing as golden motes stream from the star toward her.",
+     "actor": "milos-radan",
+     "target": "1749159962941",
+     "effect": {
+      "kind": "sparkles",
+      "element": "radiant"
+     },
+     "object": {
+      "kind": "relic",
+      "to": "1749159962941"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "Valkara, light her road home. Up, child, you are not finished here.",
+     "speaker": "milos-radan",
+     "to": "1749159962941",
+     "delivery": "urgently"
+    },
+    {
+     "kind": "feature",
+     "by": {
+      "step": "roll",
+      "character": "milos-radan"
+     },
+     "character": "milos-radan",
+     "name": "Healing Word",
+     "text": "Milos Radan casts Healing Word on Lyra Silvanus.",
+     "target": "1749159962941",
+     "harm": [
+      {
+       "target": "1749159962941",
+       "kind": "healing",
+       "dice": [
+        2,
+        3
+       ],
+       "sides": 4,
+       "bonus": 3,
+       "amount": 8
+      }
+     ]
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "milos-radan"
+     },
+     "text": "The golden motes sink into Lyra and her wounds knit closed, and she draws a sharp breath and stirs fully awake beneath Branka's shield.",
+     "place": "quay"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "milos-radan"
+     },
+     "text": "The thug falters a half-step back from the fading glow, short sword wavering between the priest and the risen scholar.",
+     "actor": "warehouse-thug",
+     "target": "milos-radan"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "roll",
+      "character": "milos-radan"
+     },
+     "text": "Gods take you, she was down!",
+     "speaker": "warehouse-thug",
+     "to": "milos-radan",
+     "delivery": "hoarsely"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "The thug stands within arm's reach of Milos, blade raised but his footing unsure.",
+     "place": "quay"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "From somewhere deep among the stacked crates inside the shed comes the click of a crossbow being cranked back.",
+     "place": "inside"
+    }
+   ],
+   "characters": [
+    {
+     "id": "warehouse-thug",
+     "name": "Warehouse Thug",
+     "type": "npc"
+    },
+    {
+     "id": "scarface-alaric",
+     "name": "Alaric Fleyven",
+     "type": "npc"
+    },
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc"
+    },
+    {
+     "id": "branka-stoneveil",
+     "name": "Branka Stoneveil",
+     "type": "pc",
+     "controlledBy": "ai"
+    },
+    {
+     "id": "milos-radan",
+     "name": "Milos Radan",
+     "type": "pc",
+     "controlledBy": "ai"
+    }
+   ],
+   "ok": false,
+   "note": "Within one round the thug's weapon changes from a mace (\"slams a heavy mace\") to a \"short sword wavering\". Branka's narrated \"heavy arc at the thug\" stands even though the attack was never made (out of reach), and no prose takes it back. Three damage is called leaving Milos \"bloodied\". The guards attack before the heroes get any chance to leave, though the notes say they fight only if the heroes don't leave."
+  },
+  {
+   "id": "kord/k11/kord-auction#43",
+   "adventure": "welcome-to-kordavos",
+   "save": ".logs/kord/k11/kord-auction/adventure.sqlite",
+   "order": 43,
+   "encounterId": "shadowing-silverhand",
+   "sceneRound": 1,
+   "kind": "combat",
+   "story": [
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Night has fallen as the adventurers leave the underground chamber. Ahead, Silverhand strides through the gloom, his representative clutching the auction prize."
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "The trail winds into the city’s forgotten corners. Every few streets, a guard glances back for tails."
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "silverhand"
+     },
+     "character": "silverhand",
+     "path": [
+      {
+       "x": 1.3123360000000002,
+       "y": -41.0105
+      },
+      {
+       "x": 0,
+       "y": -72.18
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "silverhand"
+     },
+     "text": "Silverhand walks on toward the crossing, his steps unhurried in the mist.",
+     "actor": "silverhand",
+     "pace": "walk"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "silverhand"
+     },
+     "text": "Without turning his head, he flicks two fingers at his side, and Varchk's eyes drift back down the street.",
+     "actor": "silverhand",
+     "target": "aldith"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "aldith"
+     },
+     "character": "aldith",
+     "path": [
+      {
+       "x": 3.9370079999999996,
+       "y": -34.120736
+      },
+      {
+       "x": 0,
+       "y": 26.25
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "aldith"
+     },
+     "text": "Varchk turns on his heel and walks back down the narrow lane, then halts square in the middle of the cobbles. He folds his thick arms, a mace hanging at his belt, his eyes fixed on the three strangers.",
+     "actor": "aldith",
+     "target": "branka-stoneveil",
+     "pace": "walk"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "aldith"
+     },
+     "text": "Mind your own business. Find another street.",
+     "speaker": "aldith",
+     "to": "branka-stoneveil",
+     "delivery": "low growl"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "kaelen"
+     },
+     "character": "kaelen",
+     "path": [
+      {
+       "x": -7.217848000000001,
+       "y": -64.30446400000001
+      },
+      {
+       "x": -3.38,
+       "y": -68.49
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "kaelen"
+     },
+     "text": "Kaeleth's gaze settles on the three strangers halted before Varchk. She steps to Silverhand's shoulder at the crossing.",
+     "actor": "kaelen",
+     "pace": "walk"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "kaelen"
+     },
+     "text": "Three on our trail since the chamber. A dwarf, an elf, and a hurt one. They are not city watch.",
+     "speaker": "kaelen",
+     "to": "silverhand",
+     "delivery": "low",
+     "private": true
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "silverhand-representative"
+     },
+     "character": "silverhand-representative",
+     "path": [
+      {
+       "x": -1.9685039999999998,
+       "y": -37.401576
+      },
+      {
+       "x": 2.5,
+       "y": -67.85
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "silverhand-representative"
+     },
+     "text": "The representative glances back at the strangers facing Varchk and hugs the map case to his chest. He hurries up the misty street toward Silverhand at the crossing.",
+     "actor": "silverhand-representative",
+     "pace": "hurry",
+     "object": {
+      "kind": "scrollcase"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "Street's free to walk. We're walking it.",
+     "speaker": "branka-stoneveil",
+     "to": "aldith",
+     "delivery": "flatly"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "Branka plants her boots on the cobbles before the big man, shield raised at Lyra's flank, and holds his stare without reaching for her warhammer.",
+     "actor": "branka-stoneveil",
+     "target": "aldith"
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "character": "branka-stoneveil",
+     "name": "Branka Stoneveil",
+     "check": "Intimidation",
+     "natural": 12,
+     "modifier": 1,
+     "total": 13,
+     "dc": 15,
+     "success": false,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/march-of-davos/pcs/branka-stoneveil.png"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "text": "Varchk does not give an inch. He looks down at the dwarf with something close to amusement and keeps his broad frame square across the cobbles.",
+     "actor": "aldith",
+     "target": "branka-stoneveil"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "text": "Walk it the other way. Mind your own business.",
+     "speaker": "aldith",
+     "to": "branka-stoneveil",
+     "delivery": "low rumble"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "text": "Beyond him, Silverhand and his representative reach the crossing and keep walking as the mist thickens.",
+     "place": "crossing"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "text": "Lyra keeps to the shadows, following Silverhand at a distance."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "text": "Lyra keeps to the shadows, following Silverhand at a distance up the misty street.",
+     "actor": "1749159962941",
+     "target": "silverhand",
+     "pace": "sneak",
+     "private": true
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "path": [
+      {
+       "x": 0,
+       "y": 32.8084
+      },
+      {
+       "x": -3.79,
+       "y": 26.25
+      },
+      {
+       "x": -8.2,
+       "y": 8.53
+      }
+     ]
+    },
+    {
+     "kind": "feature",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "aldith",
+     "name": "Opportunity Attack",
+     "text": "Varchk strikes as Lyra Silvanus leaves their reach.",
+     "target": "1749159962941"
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "aldith",
+     "name": "Varchk",
+     "check": "Mace",
+     "natural": 14,
+     "modifier": 4,
+     "total": 18,
+     "dc": 10,
+     "success": true,
+     "image": "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726459305887",
+     "attack": {
+      "target": "1749159962941",
+      "damage": [
+       {
+        "type": "bludgeoning",
+        "dice": [
+         3
+        ],
+        "sides": 6,
+        "bonus": 2,
+        "total": 5
+       }
+      ],
+      "taken": 5
+     }
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "name": "Lyra Silvanus",
+     "check": "Stealth",
+     "natural": 12,
+     "dice": [
+      12,
+      16
+     ],
+     "mode": "disadvantage",
+     "modifier": 0,
+     "total": 12,
+     "dc": 20,
+     "success": false,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/covert-cargo/pcs/dc23c6a6-6247-4384-bccc-2eeed66a7b0c.png?t=1749161969365"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "text": "At the crossing Kaeleth's gaze finds Lyra at once, a dark shape stumbling from the doorway with blood on her robes.",
+     "place": "crossing"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "text": "Kaeleth steps into the middle of the street and lifts one hand, barring the way while Silverhand walks on.",
+     "actor": "kaelen",
+     "target": "1749159962941",
+     "pace": "walk"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "text": "Back to your friends. No closer.",
+     "speaker": "kaelen",
+     "to": "1749159962941",
+     "delivery": "coolly"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "Milos lifts the bronze compass-star toward Lyra and speaks a swift prayer, soft golden motes streaming from his hand toward her wounds as he casts Healing Word.",
+     "actor": "milos-radan",
+     "target": "1749159962941",
+     "effect": {
+      "kind": "sparkles",
+      "element": "radiant"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "Come back to us, friend. Let them have their street tonight.",
+     "speaker": "milos-radan",
+     "to": "1749159962941",
+     "delivery": "gently"
+    },
+    {
+     "kind": "feature",
+     "by": {
+      "step": "roll",
+      "character": "milos-radan"
+     },
+     "character": "milos-radan",
+     "name": "Healing Word",
+     "text": "Milos Radan casts Healing Word on Lyra Silvanus.",
+     "target": "1749159962941",
+     "harm": [
+      {
+       "target": "1749159962941",
+       "kind": "healing",
+       "dice": [
+        1,
+        4
+       ],
+       "sides": 4,
+       "bonus": 6,
+       "amount": 11
+      }
+     ]
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "milos-radan"
+     },
+     "text": "The golden motes sink into Lyra's wounds and close them, leaving her whole and steady in the dark doorway.",
+     "place": "doorway"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "milos-radan"
+     },
+     "text": "Kaeleth watches the glow fade, lowers her hand, and turns to follow Silverhand toward the archway.",
+     "actor": "kaelen",
+     "target": "silverhand",
+     "pace": "walk"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Varchk stays planted across the cobbles, arms folded, blood from Lyra still dark on his mace. Beyond him the mist swallows the lantern light at the crossing, and the gap to Silverhand grows with every breath.",
+     "place": "street"
+    }
+   ],
+   "characters": [
+    {
+     "id": "silverhand",
+     "name": "Silverhand",
+     "type": "npc"
+    },
+    {
+     "id": "aldith",
+     "name": "Varchk",
+     "type": "npc"
+    },
+    {
+     "id": "kaelen",
+     "name": "Kaeleth",
+     "type": "npc"
+    },
+    {
+     "id": "silverhand-representative",
+     "name": "Silverhand Representative",
+     "type": "npc"
+    },
+    {
+     "id": "branka-stoneveil",
+     "name": "Branka Stoneveil",
+     "type": "pc",
+     "controlledBy": "ai"
+    },
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc"
+    },
+    {
+     "id": "milos-radan",
+     "name": "Milos Radan",
+     "type": "pc",
+     "controlledBy": "ai"
+    }
+   ],
+   "ok": false,
+   "note": "Varchk makes an opportunity attack on Lyra as she sneaks past, though the notes say the guards warn and do not start a fight unless the party presses or attacks. The notes call for a group stealth check, but only Lyra rolls, against DC 20. Kaeleth sees Lyra \"stumbling from the doorway\", a doorway that was never set up."
+  },
+  {
+   "id": "kord/k6/kord-parley#21",
+   "adventure": "welcome-to-kordavos",
+   "kind": "combat",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "kord/k11/kord-auction#10",
+   "adventure": "welcome-to-kordavos",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "kord/k9/kord-market#10",
+   "adventure": "welcome-to-kordavos",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "kord/k8/kord-market#2",
+   "adventure": "welcome-to-kordavos",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "kord/k4/kord-ai#8",
+   "adventure": "welcome-to-kordavos",
+   "kind": "social",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "kord/k8/kord-market#25",
+   "adventure": "welcome-to-kordavos",
+   "save": ".logs/kord/k8/kord-market/adventure.sqlite",
+   "order": 25,
+   "encounterId": "the-aftermath",
+   "sceneRound": 2,
+   "kind": "social",
+   "story": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "text": "Lyra asks what the Key of Ilmarin is."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "text": "Lyra asks Astrid what the Key of Ilmarin is.",
+     "actor": "1749159962941",
+     "target": "astrid-blackthorn"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "Milos stays at Astrid's side, one hand resting on his bronze compass-star as he studies her face while she weighs Lyra's question.",
+     "actor": "milos-radan",
+     "target": "astrid-blackthorn"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "Relics of Old Valkara belong to the faith, my lady, not to any house. Tell her plainly what the Key is.",
+     "speaker": "milos-radan",
+     "to": "astrid-blackthorn",
+     "delivery": "gently firm"
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "milos-radan"
+     },
+     "character": "milos-radan",
+     "name": "Milos Radan",
+     "check": "Persuasion",
+     "natural": 3,
+     "modifier": 4,
+     "total": 7,
+     "dc": 15,
+     "success": false,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/march-of-davos/pcs/milos-radan.png"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "milos-radan"
+     },
+     "text": "Astrid's gaze cools on Milos, and she smooths her torn sleeve rather than answer him.",
+     "actor": "astrid-blackthorn",
+     "target": "milos-radan"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "roll",
+      "character": "milos-radan"
+     },
+     "text": "The faith may pray over it, Wayfinder. My house paid to carry it. Ask my brother Thaddeus what it is.",
+     "speaker": "astrid-blackthorn",
+     "to": "milos-radan",
+     "delivery": "coolly"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "Branka plants herself at Lyra's shoulder, shield arm loose and squarely between Astrid's open palm and the satchel.",
+     "actor": "branka-stoneveil",
+     "target": "astrid-blackthorn"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "The scholar keeps it till you give us a straight answer. Where do we find this brother Thaddeus?",
+     "speaker": "branka-stoneveil",
+     "to": "astrid-blackthorn",
+     "delivery": "flatly"
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "character": "branka-stoneveil",
+     "name": "Branka Stoneveil",
+     "check": "Intimidation",
+     "natural": 5,
+     "modifier": 1,
+     "total": 6,
+     "dc": 15,
+     "success": false,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/march-of-davos/pcs/branka-stoneveil.png"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "text": "Astrid lowers her open palm without hurry and regards the dwarf's shield as if it were a shop counter, entirely unmoved.",
+     "actor": "astrid-blackthorn",
+     "target": "branka-stoneveil"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "text": "Threats are a poor way to court my house. Tell me first what brought you to these docks.",
+     "speaker": "astrid-blackthorn",
+     "to": "branka-stoneveil",
+     "delivery": "evenly"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "astrid-blackthorn"
+     },
+     "text": "Astrid lets the matter of the manifest rest and draws a sealed card from inside her torn coat, the Blackthorn crest pressed in black wax. She holds it out to Lyra past Branka's shield.",
+     "actor": "astrid-blackthorn",
+     "target": "1749159962941",
+     "object": {
+      "kind": "letter",
+      "to": "1749159962941"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "astrid-blackthorn"
+     },
+     "text": "You asked where to find my brother. Thaddeus receives his guests at our masquerade.",
+     "speaker": "astrid-blackthorn",
+     "to": "branka-stoneveil",
+     "delivery": "evenly"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "astrid-blackthorn"
+     },
+     "text": "Bring the manifest when you come. Our house remembers those who run toward drakes.",
+     "speaker": "astrid-blackthorn",
+     "to": "1749159962941",
+     "delivery": "coolly gracious"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "npc",
+      "character": "astrid-blackthorn"
+     },
+     "text": "Around them the dockworkers begin dragging splintered crates aside, and the torn sail of the Star of Faelendar snaps once in the river wind.",
+     "place": "quay"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Astrid holds the crested card out a moment longer, her eyes moving from the scholar's satchel to the city beyond the warehouse arcades.",
+     "place": "quay"
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc"
+    },
+    {
+     "id": "petra-velan",
+     "name": "Petra Velan",
+     "type": "npc"
+    },
+    {
+     "id": "milos-radan",
+     "name": "Milos Radan",
+     "type": "pc",
+     "controlledBy": "ai"
+    },
+    {
+     "id": "branka-stoneveil",
+     "name": "Branka Stoneveil",
+     "type": "pc",
+     "controlledBy": "ai"
+    },
+    {
+     "id": "astrid-blackthorn",
+     "name": "Astrid Blackthorn",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "Astrid asks Branka \"Tell me first what brought you to these docks\", then on her own turn \"lets the matter of the manifest rest\" and hands over the invitation without waiting for an answer, contradicting herself. Drawing the crested card and naming the masquerade here gets ahead of the next scene, which opens with Astrid drawing the envelope, so the beat will repeat. The round ends on her just holding the card out, a stall."
+  },
+  {
+   "id": "kord/k5/kord-library#8",
+   "adventure": "welcome-to-kordavos",
+   "kind": "exploration",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "kord/k4/kord-library#8",
+   "adventure": "welcome-to-kordavos",
+   "kind": "exploration",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "kord/k4/kord-ai#7",
+   "adventure": "welcome-to-kordavos",
+   "save": ".logs/kord/k4/kord-ai/adventure.sqlite",
+   "order": 7,
+   "encounterId": "clan-conflict",
+   "sceneRound": 2,
+   "kind": "exploration",
+   "story": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "text": "Lyra follows the others away from the square."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "text": "Lyra follows the others away from the square.",
+     "actor": "1749159962941",
+     "pace": "walk"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "path": [
+      {
+       "x": 1.9685039999999998,
+       "y": 40.026247999999995
+      },
+      {
+       "x": 3.17,
+       "y": 47.8
+      }
+     ]
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Branka and Milos still stand at the front of the ring as Lyra slips back through the crowd.",
+     "place": "standoff"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "round"
+     },
+     "text": "Barok keeps his hand on his sword hilt and glares across the gap.",
+     "actor": "barok-redbeard",
+     "target": "larya-halloway"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Larya's elders stir, eyes on the banner over the harvest altar.",
+     "place": "laryaSide"
+    }
+   ],
+   "characters": [
+    {
+     "id": "branka-stoneveil",
+     "name": "Branka Stoneveil",
+     "type": "pc",
+     "controlledBy": "ai"
+    },
+    {
+     "id": "barok-redbeard",
+     "name": "Barok Redbeard",
+     "type": "npc"
+    },
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc"
+    },
+    {
+     "id": "milos-radan",
+     "name": "Milos Radan",
+     "type": "pc",
+     "controlledBy": "ai"
+    },
+    {
+     "id": "larya-halloway",
+     "name": "Larya Halloway",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "Pacing stalls. Lyra walks off alone, and the round end is three static lines (\"Barok keeps his hand on his sword hilt\", \"Larya's elders stir\") with no one reacting to her leaving and nothing moving the quarrel on."
+  },
+  {
+   "id": "kord/k4/kord-library#1",
+   "adventure": "welcome-to-kordavos",
+   "kind": "exploration",
+   "ok": true,
+   "note": "fine"
+  },
+  {
+   "id": "kord/k3/kord-tavern#9",
+   "adventure": "welcome-to-kordavos",
+   "save": ".logs/kord/k3/kord-tavern/adventure.sqlite",
+   "order": 9,
+   "encounterId": "an-unsolicited-opportunity",
+   "sceneRound": 2,
+   "kind": "exploration",
+   "story": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "text": "Lyra says she will help find the crate."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "text": "I will help find the crate.",
+     "speaker": "1749159962941",
+     "delivery": "earnestly"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "round"
+     },
+     "text": "Eamon sets ten gold on the table as earnest, and he and Beric slip out into the night.",
+     "actor": "eamon",
+     "target": "1749159962941",
+     "object": {
+      "kind": "coin",
+      "to": "1749159962941"
+     }
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Bram calls the last bell, and the company climbs to their beds and sleeps through the night.",
+     "place": "stairs"
+    }
+   ],
+   "characters": [
+    {
+     "id": "milos-radan",
+     "name": "Milos Radan",
+     "type": "pc",
+     "controlledBy": "ai"
+    },
+    {
+     "id": "branka-stoneveil",
+     "name": "Branka Stoneveil",
+     "type": "pc",
+     "controlledBy": "ai"
+    },
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc"
+    },
+    {
+     "id": "eamon",
+     "name": "Eamon Vellis",
+     "type": "npc"
+    },
+    {
+     "id": "beric",
+     "name": "Beric Sonacus",
+     "type": "npc"
+    },
+    {
+     "id": "elara",
+     "name": "Elara Antonov",
+     "type": "npc"
+    },
+    {
+     "id": "bram",
+     "name": "Bram",
+     "type": "npc"
+    }
+   ],
+   "ok": false,
+   "note": "The round end is thin. Beric and Eamon say nothing to Lyra's acceptance, and the closing beats the notes ask for are missing: Bram calling the last bell and the heroes going up to bed. It is only \"Eamon sets ten gold on the table... slip out into the night.\""
+  }
+ ]
+}

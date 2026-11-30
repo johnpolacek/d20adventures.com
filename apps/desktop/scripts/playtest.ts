@@ -27,7 +27,7 @@ import { planCosts, usageGate } from "./usage-gate"
 //   lines an NPC said twice, and near repeats, for GM notes that say "once"
 // Each GM call also goes to gm-trace.jsonl (D20_GM_TRACE), with its tokens.
 // The engine's own logging goes to engine.log.
-// pnpm --dir apps/desktop playtest <plan> [<plan> ...] [--jobs 2] [--out dir] [--plans file] [--parallel]
+// pnpm --dir apps/desktop playtest <plan> [<plan> ...] [--jobs 2] [--out dir] [--plans file] [--parallel] [--effort low]
 // Plans run side by side, two at a time by default. Keep --jobs at 4 or under on a laptop.
 // --parallel plays parallel exploration as a hosted table does (plans/parallel-exploration.md): in Open Spotlight with
 // two or more scripted heroes ready, every one of them sends at once, and the host's worker runs their beats through
@@ -80,6 +80,8 @@ const names = argv.filter((a, i) => !a.startsWith("--") && !valued.has(argv[i - 
 const suite = parseSuite(opt("--suite"))
 const provider = (opt("--provider") ?? "claude") as "claude" | "codex" | "grok" | "antigravity"
 const modelName = opt("--model")
+// The GM's effort, where an eval compares levels. The app's own effort otherwise.
+const effort = opt("--effort")
 const plans: Record<string, Plan> = loadRecordSuite<Plan>("playtest-plans.json", suite, opt("--plans"))
 const parallel = argv.includes("--parallel")
 
@@ -147,7 +149,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   const said: Record<string, number> = {}
   let rolled = 0
   const storyLength = () => store.state!.turns.reduce((n, t) => n + t.story.length, 0)
-  const m = localLlm(provider, scratch, (patch) => applyCharacterUpdates(store.current().characters, patch.characterUpdates), true, modelName)
+  const m = localLlm(provider, scratch, (patch) => applyCharacterUpdates(store.current().characters, patch.characterUpdates), true, modelName, true, { effort })
   const step = async (command: GameCommand) => {
     const t0 = Date.now()
     const before = store.state ? storyLength() : 0
@@ -427,6 +429,7 @@ async function main() {
     ...(opt("--provider") ? ["--provider", provider] : []),
     ...(parallel ? ["--parallel"] : []),
     ...(modelName ? ["--model", modelName] : []),
+    ...(effort ? ["--effort", effort] : []),
   ]
   await Promise.all(
     Array.from({ length: jobs }, async () => {

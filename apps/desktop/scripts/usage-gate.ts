@@ -22,7 +22,7 @@ export const PROBE_TRACE = join(logs, "check-probe-trace.jsonl")
 export const JUDGE_TRACE = join(logs, "scene-judge-trace.jsonl")
 export const SESSIONS_DIR = join(logs, "eval-sessions")
 
-type Line = { input?: number; written?: number; read?: number; output?: number }
+type Line = { input?: number; written?: number; read?: number; output?: number; effort?: string }
 export type Cost = { calls: number; fresh?: number; cached?: number }
 type FullCost = { calls: number; fresh: number; cached: number }
 const lines = (file: string): Line[] =>
@@ -61,9 +61,11 @@ export function planCosts(plans: readonly string[]): Map<string, FullCost | unde
   return new Map([...seen].map(([plan, costs]) => [plan, mean(costs)]))
 }
 
-/** One probe's call, averaged over the probes traced before. */
-export function probeCost(): FullCost | undefined {
-  const calls = existsSync(PROBE_TRACE) ? lines(PROBE_TRACE) : []
+/** One probe's call, averaged over the probes traced before: at `effort` where some were traced at it. */
+export function probeCost(effort?: string): FullCost | undefined {
+  const traced = existsSync(PROBE_TRACE) ? lines(PROBE_TRACE) : []
+  const at = effort ? traced.filter((c) => c.effort === effort) : []
+  const calls = at.length ? at : traced
   return calls.length ? { calls: 1, fresh: costOf(calls).fresh / calls.length, cached: costOf(calls).cached / calls.length } : undefined
 }
 

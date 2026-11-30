@@ -5,16 +5,20 @@ import { fileURLToPath } from "node:url"
 import { DatabaseSync } from "node:sqlite"
 import { build } from "esbuild"
 import { type ForecastGrade, formatForecast, gradeForecast, optAll, parseExpectations } from "./eval-forecast"
+import { expectedEnd, type PlanEnd, runPassed } from "./eval-reliability"
 import { loadRecordSuite, parseSuite, type Suite } from "./eval-suites"
 import { planCosts, usageGate } from "./usage-gate"
 
 // The playtest scorecard: every plan, played some times each, summed into one table. One run of a plan is noisy, as the
 // path drifts with the GM, so a change is judged on the sum. The code is bundled when the sweep starts, so the source
 // can be edited while it runs, and the next sweep plays the edit.
-//   pnpm --dir apps/desktop playtest:sweep [<plan> ...] [--runs 2] [--jobs 4] [--label name] [--suite practice|holdout|all] [--plans file] [--hypothesis "..."] [--expect "deadContinues<=3,repeats==0"] [--baseline scorecard.json] [--budget 1m]
+//   pnpm --dir apps/desktop playtest:sweep [<plan> ...] [--runs 2] [--jobs 4] [--label name] [--suite practice|holdout|all] [--plans file] [--hypothesis "..."] [--expect "deadContinues<=3,repeats==0"] [--baseline scorecard.json] [--budget 1m] [--effort low]
 //   pnpm --dir apps/desktop playtest:sweep --score <label>
 //   pnpm --dir apps/desktop playtest:sweep --compare <before scorecard.json> <after scorecard.json>
 // Each sweep writes scorecard.json beside its runs, under .logs/sweeps/<label>.
+// A run passes when it ends where its plan should (the encounter of an `until`, or the adventure completed) with no
+// errors and no repeated NPC line. Each plan is then right every time, at least once, or flaky, as check probes count
+// them, and --expect grades "everyTime>=baseline,flaky==0".
 // Read the load row first. Where the pacer's time differs between sweeps, or between runs of one, the machine was busier
 // and every call is slower: compare only the runs whose load agrees.
 
@@ -36,10 +40,12 @@ const valued = new Set([
   "--budget",
   "--max-calls",
   "--session",
+  "--effort",
 ])
 const names = argv.filter((a, i) => !a.startsWith("--") && !valued.has(argv[i - 1] ?? ""))
 const provider = opt("--provider")
 const modelName = opt("--model")
+const effort = opt("--effort")
 
 type Kind = { n: number; avgMs: number; maxMs: number }
 type Summary = {
@@ -78,7 +84,13 @@ type Card = {
   // The machine's load, read off one prompt no change here touches: the pacer's average time in each run of the plans.
   // A sweep on a busy machine is slower in every call, so two sweeps compare only where these agree.
   load: number[]
-  each: { plan: string; run: number; ended: string; minutes?: number; dead?: number; repeats: string[]; errors: string[] }[]
+  // Plans that passed every run, at least one, some but not all, and none.
+  everyTime: number
+  atLeastOnce: number
+  flaky: number
+  alwaysFail: number
+  effort?: string
+  each: { plan: string; run: number; ended: string; pass?: boolean; minutes?: number; dead?: number; repeats: string[]; errors: string[] }[]
 }
 
 const add = (into: Record<string, Kind>, k: string, v: Kind) => {
@@ -130,13 +142,35 @@ function recorded(file: string) {
   }
 }
 
-function score(label: string, out: string, plans: string[], runs: number): Card {
-  const card: Card = { label, runs, plans, ended: {}, calls: {}, deadContinues: 0, repeats: 0, rulings: 0, facts: 0, threads: 0, errors: 0, minutes: 0, prompts: {}, load: [], each: [] }
+function score(label: string, out: string, plans: string[], runs: number, ends: Record<string, PlanEnd>): Card {
+  const card: Card = {
+    label,
+    runs,
+    plans,
+    ended: {},
+    calls: {},
+    deadContinues: 0,
+    repeats: 0,
+    rulings: 0,
+    facts: 0,
+    threads: 0,
+    errors: 0,
+    minutes: 0,
+    prompts: {},
+    load: [],
+    everyTime: 0,
+    atLeastOnce: 0,
+    flaky: 0,
+    alwaysFail: 0,
+    each: [],
+  }
   for (let r = 1; r <= runs; r++) {
     const paced = plans.flatMap((plan) => paceOf(join(out, `run${r}`, plan, "gm-trace.jsonl")))
     card.load.push(paced.length ? Math.round(paced.reduce((a, b) => a + b, 0) / paced.length) : 0)
   }
-  for (const plan of plans)
+  for (const plan of plans) {
+    const expected = expectedEnd(plan, ends)
+    let passes = 0
     for (let r = 1; r <= runs; r++) {
       const dir = join(out, `run${r}`, plan)
       const file = join(dir, "summary.json")
@@ -153,8 +187,15 @@ function score(label: string, out: string, plans: string[], runs: number): Card 
       card.threads += kept.threads
       card.minutes = Math.round((card.minutes + (s.minutes ?? 0)) * 10) / 10
       promptsOf(join(dir, "gm-trace.jsonl"), card.prompts)
-      card.each.push({ plan, run: r, ended: s.ended, minutes: s.minutes, dead: s.deadContinues, repeats: (s.repeats ?? []).map((x) => `${x.speaker}: ${x.text}`), errors: s.errors ?? [] })
+      const pass = runPassed(s, expected)
+      if (pass) passes++
+      card.each.push({ plan, run: r, ended: s.ended, pass, minutes: s.minutes, dead: s.deadContinues, repeats: (s.repeats ?? []).map((x) => `${x.speaker}: ${x.text}`), errors: s.errors ?? [] })
     }
+    if (passes === runs) card.everyTime++
+    if (passes > 0) card.atLeastOnce++
+    if (passes === 0) card.alwaysFail++
+  }
+  card.flaky = card.atLeastOnce - card.everyTime
   return card
 }
 
@@ -163,7 +204,10 @@ const sec = (ms?: number) => (ms === undefined ? "-" : `${(ms / 1000).toFixed(1)
 function table(cards: Card[]) {
   const rows: [string, ...string[]][] = [["", ...cards.map((c) => c.label)]]
   const row = (name: string, f: (c: Card) => string) => rows.push([name, ...cards.map(f)])
-  row("runs", (c) => `${c.plans.length}×${c.runs}`)
+  row("runs", (c) => `${c.plans.length}×${c.runs}${c.effort ? ` at ${c.effort} effort` : ""}`)
+  // Older scorecards have no per-run rule, so they show "-".
+  row("plans right every time", (c) => (c.everyTime === undefined ? "-" : `${c.everyTime} of ${c.plans.length}`))
+  row("plans flaky / always wrong", (c) => (c.everyTime === undefined ? "-" : `${c.flaky} / ${c.alwaysFail}`))
   row("ended", (c) => Object.entries(c.ended).map(([k, v]) => `${k} ${v}`).join(", "))
   row("minutes played", (c) => String(c.minutes))
   row("load: pacer by run", (c) => (c.load?.length ? c.load.map(sec).join(" / ") : "-"))
@@ -185,7 +229,7 @@ function table(cards: Card[]) {
 
 function detail(card: Card) {
   for (const e of card.each) {
-    console.log(`${e.plan} run ${e.run}: ${e.ended}${e.minutes ? ` in ${e.minutes} min` : ""}, ${e.dead ?? "?"} dead`)
+    console.log(`${e.pass === undefined ? "" : e.pass ? "pass " : "FAIL "}${e.plan} run ${e.run}: ${e.ended}${e.minutes ? ` in ${e.minutes} min` : ""}, ${e.dead ?? "?"} dead`)
     for (const r of e.repeats) console.log(`  REPEAT ${r}`)
     for (const x of e.errors) console.log(`  ERROR ${x.slice(0, 160)}`)
   }
@@ -209,7 +253,8 @@ async function main() {
     const label = names[0]
     const out = resolve(here, "../.logs/sweeps", label)
     const old = JSON.parse(readFileSync(join(out, "scorecard.json"), "utf8")) as Card
-    const card = score(label, out, old.plans, old.runs)
+    const card = score(label, out, old.plans, old.runs, loadRecordSuite<PlanEnd>("playtest-plans.json", old.suite ?? "practice", opt("--plans")))
+    if (old.effort) card.effort = old.effort
     if (old.suite) card.suite = old.suite
     if (old.hypothesis) card.hypothesis = old.hypothesis
     if (old.expectations?.length) {
@@ -228,7 +273,8 @@ async function main() {
   }
   const suite = parseSuite(opt("--suite"))
   const plansFile = opt("--plans")
-  const all = Object.keys(loadRecordSuite<unknown>("playtest-plans.json", suite, plansFile))
+  const ends = loadRecordSuite<PlanEnd>("playtest-plans.json", suite, plansFile)
+  const all = Object.keys(ends)
   const plans = names.length ? names : all
   for (const p of plans) if (!all.includes(p)) throw new Error(`No plan ${p} in ${suite} suite. Plans: ${all.join(", ")}`)
   const runs = Number(opt("--runs") ?? 2)
@@ -242,7 +288,7 @@ async function main() {
   const known = plans.filter((plan) => costs.get(plan))
   const sum = (key: "calls" | "fresh" | "cached") => runs * known.reduce((total, plan) => total + costs.get(plan)![key], 0)
   await usageGate(
-    `sweep (${suite}): ${plans.length} plans × ${runs} runs = ${plans.length * runs} playthroughs`,
+    `sweep (${suite}): ${plans.length} plans × ${runs} runs = ${plans.length * runs} playthroughs${effort ? ` at ${effort} effort` : ""}`,
     known.length ? { calls: sum("calls"), fresh: sum("fresh"), cached: sum("cached") } : undefined,
     plans.filter((plan) => !costs.get(plan)),
     { hypothesis, expectations: expectRaw }
@@ -269,6 +315,7 @@ async function main() {
     ...(hypothesis ? { hypothesis } : {}),
     ...(expectRaw.length ? { expectations: expectRaw } : {}),
     ...(baselinePath ? { baseline: baselinePath } : {}),
+    ...(effort ? { effort } : {}),
     runs,
     plans,
   }
@@ -288,6 +335,7 @@ async function main() {
             ...(!plansFile && suite !== "practice" ? ["--suite", suite] : []),
             ...(provider ? ["--provider", provider] : []),
             ...(modelName ? ["--model", modelName] : []),
+            ...(effort ? ["--effort", effort] : []),
           ]
           const child = spawn(process.execPath, [...process.execArgv, bundle, job.plan, "--single", "--out", into, ...extra], { stdio: ["ignore", "pipe", "pipe"] })
           child.stdout.pipe(engine)
@@ -302,8 +350,9 @@ async function main() {
   } finally {
     rmSync(bundle, { force: true })
   }
-  const card = score(label, out, plans, runs)
+  const card = score(label, out, plans, runs, ends)
   card.suite = suite
+  if (effort) card.effort = effort
   if (hypothesis) card.hypothesis = hypothesis
   if (expectRaw.length) {
     card.expectations = expectRaw

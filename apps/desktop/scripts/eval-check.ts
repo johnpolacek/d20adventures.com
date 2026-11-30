@@ -1,9 +1,10 @@
-import { existsSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { DIFFICULTY_CLASSES } from "@d20/gm-core/sheet/check"
 import { type CheckProbe, prepareProbe } from "./check-probe"
 import { loadArraySuite, loadRecordSuite, parseSuite } from "./eval-suites"
+import { LABELS } from "./judge-pin"
 import { loadPack, readSave } from "./scene-judge"
 
 // Fast deterministic pre-flight check for every check probe, scene probe, and playtest plan
@@ -38,6 +39,7 @@ export async function validateEvalSuites(suite: "practice" | "holdout" | "all" =
   const prevCwd = process.cwd()
   process.chdir(desktopDir)
   const errors: string[] = []
+  let labelCount = 0
   let checkCount = 0
   let sceneCount = 0
   let planCount = 0
@@ -141,11 +143,30 @@ export async function validateEvalSuites(suite: "practice" | "holdout" | "all" =
         errors.push(`playtest-plan ${id}: ${error instanceof Error ? error.message : String(error)}`)
       }
     }
+    // The scene judge's labeled rounds: each names a real adventure and encounter, a split, and labels on both questions.
+    if (existsSync(LABELS)) {
+      const labels = JSON.parse(readFileSync(LABELS, "utf8")) as { judge?: { provider?: string; model?: string; effort?: string }; rounds: { id: string; adventure: string; encounterId: string; split: string; story?: unknown[]; label?: Record<string, string> }[] }
+      if (!labels.judge?.provider || !labels.judge.model || !labels.judge.effort) errors.push("judge-labels: the judge is not pinned (provider, model, effort)")
+      const seen = new Set<string>()
+      for (const r of labels.rounds) {
+        if (seen.has(r.id)) errors.push(`judge-labels: duplicate round ${r.id}`)
+        seen.add(r.id)
+        if (!["train", "dev", "test"].includes(r.split)) errors.push(`judge-labels ${r.id}: unknown split "${r.split}"`)
+        if (!r.story?.length) errors.push(`judge-labels ${r.id}: no story`)
+        if (r.label && !["invented-exit", "against-notes"].every((k) => r.label?.[k] === "pass" || r.label?.[k] === "fail")) errors.push(`judge-labels ${r.id}: a label must be pass or fail on both questions`)
+        try {
+          if (!getPack(r.adventure).artifacts.encounters[r.encounterId]) errors.push(`judge-labels ${r.id}: unknown encounter "${r.encounterId}" in ${r.adventure}`)
+        } catch (error) {
+          errors.push(`judge-labels ${r.id}: ${error instanceof Error ? error.message : String(error)}`)
+        }
+      }
+      labelCount = labels.rounds.length
+    }
   } finally {
     process.chdir(prevCwd)
   }
 
-  return { suite, checkCount, sceneCount, planCount, errors }
+  return { suite, checkCount, sceneCount, planCount, labelCount, errors }
 }
 
 async function main() {
@@ -155,7 +176,7 @@ async function main() {
   const t0 = Date.now()
   const res = await validateEvalSuites(suite)
   const ms = Date.now() - t0
-  console.log(`eval:check (${res.suite}): ${res.checkCount} check probes, ${res.sceneCount} scene probes, ${res.planCount} playtest plans in ${ms}ms`)
+  console.log(`eval:check (${res.suite}): ${res.checkCount} check probes, ${res.sceneCount} scene probes, ${res.planCount} playtest plans, ${res.labelCount} judge-labeled rounds in ${ms}ms`)
   for (const err of res.errors) console.error(`  FAIL ${err}`)
   process.exit(res.errors.length ? 1 : 0)
 }

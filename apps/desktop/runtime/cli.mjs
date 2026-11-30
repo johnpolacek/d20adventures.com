@@ -185,15 +185,20 @@ export async function detect(cwd) {
   return results
 }
 
+// The Claude arguments at another effort than the app's: an eval comparing effort levels asks for one.
+export const claudeArgsAt = (effort) => (effort ? claudeArgs.map((arg, i) => (claudeArgs[i - 1] === "--effort" ? effort : arg)) : claudeArgs)
+
 export class ClaudeSession {
-  constructor(cwd, system, model) {
+  // `effort` overrides the app's for this session only. Evals pass it; the app does not.
+  constructor(cwd, system, model, effort) {
     this.start = performance.now()
+    this.effort = effort ?? efforts.claude
     this.requests = 0
     this.closed = false
     // Each GM call is one prompt in a new process, so nothing it writes to the prompt cache is read again, and a cache
     // write costs up to twice plain input. With caching off a call costs about half.
     const env = { ...minimalEnv(), DISABLE_PROMPT_CACHING: "1" }
-    this.child = launch(locate("claude"), [...claudeArgs, ...(model ? ["--model", model] : []), "--system-prompt", system], { cwd, env, stdio: ["pipe", "pipe", "pipe"] })
+    this.child = launch(locate("claude"), [...claudeArgsAt(effort), ...(model ? ["--model", model] : []), "--system-prompt", system], { cwd, env, stdio: ["pipe", "pipe", "pipe"] })
     this.child.stdin.on("error", () => {})
     this.child.stderr.on("data", () => {})
     this.child.on("error", () => this.fail("launch_failed"))

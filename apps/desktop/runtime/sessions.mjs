@@ -5,8 +5,9 @@ import { ClaudeSession, efforts, launch, locate, minimalEnv, runBounded, stop } 
 import { RpcPeer } from "./rpc.mjs"
 
 class CodexSession {
-  constructor(cwd, system) {
+  constructor(cwd, system, effort) {
     this.cwd = cwd
+    this.effort = effort ?? efforts.codex
     this.system = system
     this.requests = 0
     this.toolEvents = 0
@@ -73,7 +74,7 @@ class CodexSession {
     // Attach rejection handling while the start request is outstanding.
     completion.catch(() => {})
     try {
-      await this.peer.request("turn/start", { threadId: this.id, input: [{ type: "text", text }], effort: efforts.codex })
+      await this.peer.request("turn/start", { threadId: this.id, input: [{ type: "text", text }], effort: this.effort })
       return await completion
     } catch (error) {
       this.peer.fail(error.message)
@@ -309,9 +310,10 @@ class AntigravitySession {
 }
 
 // `model` picks a Claude model by the CLI's alias, or an Antigravity model by its slug. Other CLIs run their own default.
-export function createSession(provider, cwd, system, model) {
-  if (provider === "claude") return new ClaudeSession(cwd, system, model)
-  if (provider === "codex") return new CodexSession(cwd, system)
+// `effort` overrides the app's effort for Claude and Codex, for evals. Antigravity's effort is part of its model slug.
+export function createSession(provider, cwd, system, model, effort) {
+  if (provider === "claude") return new ClaudeSession(cwd, system, model, effort)
+  if (provider === "codex") return new CodexSession(cwd, system, effort)
   // The Gemini CLI gave way to Antigravity, so a save started on it goes on there.
   if (["antigravity", "gemini"].includes(provider)) return new AntigravitySession(cwd, system, model)
   if (provider === "grok") return new AcpSession(provider, cwd, system)
