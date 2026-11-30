@@ -4,7 +4,7 @@ import { Box, Coins, Flag, Pin, Search, Shield, Sparkles, Users } from "lucide-r
 import * as React from "react"
 import { Input } from "@d20/ui/input"
 import NativeImage from "@d20/ui/native-image"
-import { Studio3DModal, StudioFigure3DViewer } from "./studio-3d-viewers"
+import { Studio3DModal, StudioFigure3DViewer, StudioFigureMiniPreview } from "./studio-3d-viewers"
 import type { PinNoteTarget, StudioAdventureModel } from "./types"
 
 type SubTab = "cast" | "world" | "economy"
@@ -49,7 +49,7 @@ export function CastWorldView({
           <button
             type="button"
             onClick={() => setSubTab("cast")}
-            className={`up-pill cursor-pointer ${subTab === "cast" ? "is-accent" : ""}`}
+            className={`up-pill !inline-flex cursor-pointer items-center gap-1.5 ${subTab === "cast" ? "is-accent" : ""}`}
           >
             <Users className="size-3.5" />
             Cast Matrix ({model.cast.length})
@@ -57,7 +57,7 @@ export function CastWorldView({
           <button
             type="button"
             onClick={() => setSubTab("world")}
-            className={`up-pill cursor-pointer ${subTab === "world" ? "is-accent" : ""}`}
+            className={`up-pill !inline-flex cursor-pointer items-center gap-1.5 ${subTab === "world" ? "is-accent" : ""}`}
           >
             <Flag className="size-3.5" />
             World State & Milestones
@@ -65,7 +65,7 @@ export function CastWorldView({
           <button
             type="button"
             onClick={() => setSubTab("economy")}
-            className={`up-pill cursor-pointer ${subTab === "economy" ? "is-accent" : ""}`}
+            className={`up-pill !inline-flex cursor-pointer items-center gap-1.5 ${subTab === "economy" ? "is-accent" : ""}`}
           >
             <Coins className="size-3.5" />
             Loot & Merchants ({model.worldState.lootEntries.length})
@@ -102,7 +102,8 @@ export function CastWorldView({
         {subTab === "cast" && (
           <div className="mx-auto grid max-w-6xl gap-3 md:grid-cols-2">
             {filteredCast.map((member) => (
-              <div key={member.id} className="rounded-md border border-(--up-line) bg-(--up-bg) p-4">
+              <div key={member.id} className="flex gap-4 rounded-md border border-(--up-line) bg-(--up-bg) p-4">
+                <div className="min-w-0 flex-1">
                 <div className="flex items-start gap-3">
                   <div className="flex shrink-0 items-start gap-1.5">
                     {member.portraitUrl ? (
@@ -113,25 +114,6 @@ export function CastWorldView({
                       <div className="grid size-14 shrink-0 place-items-center rounded border border-(--up-line) bg-(--up-raise) font-serif text-base font-semibold text-(--up-muted)">
                         {member.name.slice(0, 2).toUpperCase()}
                       </div>
-                    )}
-                    {member.figureThumbUrl && member.figureId && member.figureModelUrl && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setActiveFigure({
-                            name: member.name,
-                            figureId: member.figureId!,
-                            modelUrl: member.figureModelUrl!,
-                          })
-                        }
-                        title={`Inspect 3D figure (${member.figureId})`}
-                        className="group relative size-14 shrink-0 cursor-pointer overflow-hidden rounded border border-(--up-line) bg-[#14110d] hover:border-(--up-accent)"
-                      >
-                        <NativeImage src={member.figureThumbUrl} alt={`${member.name} 3D`} fill className="object-cover transition-transform group-hover:scale-105" />
-                        <span className="absolute bottom-0.5 right-0.5 rounded bg-black/75 px-1 font-mono text-[9px] font-semibold text-[#f2c97a]">
-                          3D
-                        </span>
-                      </button>
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -221,6 +203,22 @@ export function CastWorldView({
                     </div>
                   )}
                 </div>
+                </div>
+                {member.figureId && member.figureModelUrl && (
+                  <StudioFigureMiniPreview
+                    modelUrl={member.figureModelUrl}
+                    posterUrl={member.figureThumbUrl}
+                    name={member.name}
+                    onOpen={() =>
+                      setActiveFigure({
+                        name: member.name,
+                        figureId: member.figureId!,
+                        modelUrl: member.figureModelUrl!,
+                      })
+                    }
+                    className="w-32 shrink-0 self-stretch min-h-44"
+                  />
+                )}
               </div>
             ))}
           </div>

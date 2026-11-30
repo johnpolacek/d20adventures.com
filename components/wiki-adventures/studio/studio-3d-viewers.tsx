@@ -2,6 +2,7 @@
 
 import { Box, Camera, ExternalLink, Layers, Play, RotateCw, X } from "lucide-react"
 import * as React from "react"
+import NativeImage from "@d20/ui/native-image"
 import { type Nav, Scene } from "@/asset-library/ui/scene"
 
 export function StudioScene3DViewer({
@@ -391,5 +392,174 @@ export function Studio3DModal({
         <div className="p-4">{children}</div>
       </div>
     </div>
+  )
+}
+
+/**
+ * A small live render of a figure for cards: idle clip, slow spin, no controls.
+ * It only holds a WebGL context while on screen, since browsers cap live contexts.
+ */
+export function StudioFigureMiniPreview({
+  modelUrl,
+  posterUrl,
+  name,
+  onOpen,
+  className = "",
+}: {
+  modelUrl: string
+  posterUrl?: string
+  name: string
+  onOpen?: () => void
+  className?: string
+}) {
+  const frameRef = React.useRef<HTMLButtonElement>(null)
+  const hostRef = React.useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = React.useState(false)
+  const [ready, setReady] = React.useState(false)
+  const [failed, setFailed] = React.useState(false)
+
+  React.useEffect(() => {
+    const el = frameRef.current
+    if (!el) return
+    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "120px" })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
+  React.useEffect(() => {
+    const el = hostRef.current
+    if (!el || !visible) return
+    let cancelled = false
+    let raf = 0
+    let cleanup: (() => void) | null = null
+    setReady(false)
+
+    void (async () => {
+      try {
+        const [THREE, { RoomEnvironment }, { GLTFLoader }] = await Promise.all([
+          import("three"),
+          import("three/addons/environments/RoomEnvironment.js"),
+          import("three/addons/loaders/GLTFLoader.js"),
+        ])
+        if (cancelled) return
+
+        const width = el.clientWidth || 128
+        const height = el.clientHeight || 176
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+        renderer.setSize(width, height)
+        renderer.toneMapping = THREE.ACESFilmicToneMapping
+        renderer.toneMappingExposure = 1.05
+
+        const scene = new THREE.Scene()
+        const pmrem = new THREE.PMREMGenerator(renderer)
+        const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+        scene.environment = envTex
+        const key = new THREE.DirectionalLight("#fff1dc", 2.2)
+        key.position.set(2.5, 4.5, 3.2)
+        scene.add(key)
+        const rim = new THREE.DirectionalLight("#9ec5ff", 0.9)
+        rim.position.set(-2.5, 3, -3)
+        scene.add(rim)
+
+        const gltf = await new GLTFLoader().loadAsync(modelUrl)
+        if (cancelled) {
+          pmrem.dispose()
+          envTex.dispose()
+          renderer.dispose()
+          return
+        }
+
+        const root = gltf.scene
+        const box = new THREE.Box3().setFromObject(root)
+        const size = box.getSize(new THREE.Vector3())
+        const center = box.getCenter(new THREE.Vector3())
+        root.position.set(-center.x, -box.min.y, -center.z)
+        const pivot = new THREE.Group()
+        pivot.add(root)
+        scene.add(pivot)
+
+        // Frame the whole figure: fit height and width to the tile's aspect.
+        const h = Math.max(size.y, 0.4)
+        const w = Math.max(size.x, size.z, 0.3)
+        const fov = 30
+        const camera = new THREE.PerspectiveCamera(fov, width / height, 0.05, 100)
+        const halfV = THREE.MathUtils.degToRad(fov / 2)
+        const halfH = Math.atan(Math.tan(halfV) * (width / height))
+        const dist = Math.max((h * 0.56) / Math.tan(halfV), (w * 0.62) / Math.tan(halfH)) + w * 0.5
+        camera.position.set(0, h * 0.55, dist)
+        camera.lookAt(0, h * 0.5, 0)
+
+        let mixer: InstanceType<typeof THREE.AnimationMixer> | null = null
+        const clips = gltf.animations ?? []
+        const idle = clips.find((c) => /^idle$/i.test(c.name)) ?? clips.find((c) => /idle/i.test(c.name)) ?? clips[0]
+        if (idle) {
+          mixer = new THREE.AnimationMixer(root)
+          mixer.clipAction(idle).play()
+        }
+
+        el.replaceChildren(renderer.domElement)
+        renderer.domElement.style.width = "100%"
+        renderer.domElement.style.height = "100%"
+        setReady(true)
+
+        const clock = new THREE.Clock()
+        const tick = () => {
+          if (cancelled) return
+          const dt = Math.min(clock.getDelta(), 0.05)
+          mixer?.update(dt)
+          pivot.rotation.y += dt * 0.4
+          renderer.render(scene, camera)
+          raf = requestAnimationFrame(tick)
+        }
+        raf = requestAnimationFrame(tick)
+
+        cleanup = () => {
+          cancelAnimationFrame(raf)
+          mixer?.stopAllAction()
+          envTex.dispose()
+          pmrem.dispose()
+          renderer.dispose()
+          renderer.forceContextLoss()
+          el.replaceChildren()
+        }
+      } catch (err) {
+        console.error(err)
+        if (!cancelled) setFailed(true)
+      }
+    })()
+
+    return () => {
+      cancelled = true
+      cleanup?.()
+      setReady(false)
+    }
+  }, [visible, modelUrl])
+
+  return (
+    <button
+      ref={frameRef}
+      type="button"
+      onClick={onOpen}
+      title={`Inspect ${name} in 3D`}
+      className={`group relative cursor-pointer overflow-hidden rounded border border-(--up-line) bg-[radial-gradient(ellipse_at_50%_85%,#2a2219_0%,#14110d_70%)] hover:border-(--up-accent) ${className}`}
+    >
+      {posterUrl && (
+        <NativeImage
+          src={posterUrl}
+          alt=""
+          fill
+          className={`object-cover transition-opacity duration-300 ${ready ? "opacity-0" : "opacity-100"}`}
+        />
+      )}
+      <div ref={hostRef} className={`absolute inset-0 transition-opacity duration-300 ${ready ? "opacity-100" : "opacity-0"}`} />
+      {failed && !posterUrl && (
+        <span className="absolute inset-0 grid place-items-center text-[10px] text-[#e9dcc3]/70">No preview</span>
+      )}
+      <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 rounded bg-black/75 px-1 font-mono text-[9px] font-semibold text-[#f2c97a]">
+        <Box className="size-2.5" />
+        3D
+      </span>
+    </button>
   )
 }
