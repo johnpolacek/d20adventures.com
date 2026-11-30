@@ -266,7 +266,10 @@ export function discoverLocalWikiAdventures(rootDir = process.cwd()): Discovered
       const override = ADVENTURE_OVERRIDES[key]
       const frontmatter = readAdventureFrontmatter(adventureMdAbs)
       const layout: AdventureLayoutKind =
-        existsSync(join(advAbsDir, "stage")) || existsSync(join(advAbsDir, "locations")) ? "v2" : "v1"
+        existsSync(join(advAbsDir, "stage")) ||
+        (existsSync(join(advAbsDir, "locations")) && !existsSync(join(advAbsDir, "migration-report.json")))
+          ? "v2"
+          : "v1"
 
       const assetHosts =
         override?.assetHosts ??

@@ -2,7 +2,7 @@
 
 import { frameBox } from "@d20/gm-core/citymap"
 import { CityMapView } from "@d20/ui/stage/city-map"
-import { Box, Layers, MapPin, Pin, Search } from "lucide-react"
+import { Box, Layers, MapPin, Maximize2, Pin, Search } from "lucide-react"
 import * as React from "react"
 import { Input } from "@d20/ui/input"
 import NativeImage from "@d20/ui/native-image"
@@ -22,6 +22,7 @@ export function LocationsMapView({
   const [below, setBelow] = React.useState(false)
   const [selectedLandmarkId, setSelectedLandmarkId] = React.useState<string | null>(null)
   const [active3dLocation, setActive3dLocation] = React.useState<StudioLocationRecord | null>(null)
+  const [mapModalOpen, setMapModalOpen] = React.useState(false)
 
   const filteredLocations = React.useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -77,15 +78,25 @@ export function LocationsMapView({
 
         {cityMap ? (
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 space-y-4">
-            <div className="aspect-[16/11] w-full overflow-hidden rounded-md border border-(--up-line) bg-[#d9cfb8]">
+            <button
+              type="button"
+              onClick={() => setMapModalOpen(true)}
+              className="group relative aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-md border border-(--up-line) bg-[#d9cfb8] text-left"
+              title="Click to view full map"
+            >
               <CityMapView
                 map={cityMap}
                 trail={allTrailIds}
                 box={frameBox(cityMap)}
+                fill
                 names
                 below={below}
               />
-            </div>
+              <span className="pointer-events-none absolute bottom-2 right-2 inline-flex h-7 items-center gap-1 rounded border border-white/25 bg-black/70 px-2.5 font-sans text-[11px] font-semibold text-[#f0e6cf] backdrop-blur-xs transition-colors group-hover:border-[#f2c97a]/80 group-hover:text-[#f2c97a]">
+                <Maximize2 className="size-3.5" />
+                View Full Map
+              </span>
+            </button>
 
             {cityMap.summary && (
               <p className="text-xs leading-5 text-(--up-muted)">{cityMap.summary}</p>
@@ -311,6 +322,28 @@ export function LocationsMapView({
             devStageUrl={active3dLocation.devStageUrl}
             className="h-[480px]"
           />
+        </Studio3DModal>
+      )}
+
+      {mapModalOpen && cityMap && (
+        <Studio3DModal
+          title={cityMap.name}
+          subtitle={`${cityMap.landmarks.length} landmarks${below ? " · Below / Tunnels" : ""}`}
+          onClose={() => setMapModalOpen(false)}
+        >
+          <div
+            className="mx-auto max-h-[75vh] w-full overflow-hidden rounded-md border border-(--up-line) bg-[#d9cfb8]"
+            style={{ aspectRatio: `${cityMap.frame.width} / ${cityMap.frame.height}` }}
+          >
+            <CityMapView
+              map={cityMap}
+              trail={allTrailIds}
+              box={frameBox(cityMap)}
+              fill
+              names
+              below={below}
+            />
+          </div>
         </Studio3DModal>
       )}
     </div>
