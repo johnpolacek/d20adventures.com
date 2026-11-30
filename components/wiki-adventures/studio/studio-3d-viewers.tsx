@@ -396,7 +396,7 @@ export function Studio3DModal({
 }
 
 /**
- * A small live render of a figure for cards: idle clip, slow spin, no controls.
+ * A small live render of a figure for cards: random clips in slow motion, no controls.
  * It only holds a WebGL context while on screen, since browsers cap live contexts.
  */
 export function StudioFigureMiniPreview({
@@ -436,10 +436,11 @@ export function StudioFigureMiniPreview({
 
     void (async () => {
       try {
-        const [THREE, { RoomEnvironment }, { GLTFLoader }] = await Promise.all([
+        const [THREE, { RoomEnvironment }, { GLTFLoader }, { figureClips, isRigged }] = await Promise.all([
           import("three"),
           import("three/addons/environments/RoomEnvironment.js"),
           import("three/addons/loaders/GLTFLoader.js"),
+          import("@d20/stage/figures/clips"),
         ])
         if (cancelled) return
 
@@ -475,8 +476,10 @@ export function StudioFigureMiniPreview({
         const size = box.getSize(new THREE.Vector3())
         const center = box.getCenter(new THREE.Vector3())
         root.position.set(-center.x, -box.min.y, -center.z)
+        // A fixed three-quarter turn toward the camera, no spin.
         const pivot = new THREE.Group()
         pivot.add(root)
+        pivot.rotation.y = 0.45
         scene.add(pivot)
 
         // Frame the whole figure: fit height and width to the tile's aspect.
@@ -490,12 +493,25 @@ export function StudioFigureMiniPreview({
         camera.position.set(0, h * 0.55, dist)
         camera.lookAt(0, h * 0.5, 0)
 
-        let mixer: InstanceType<typeof THREE.AnimationMixer> | null = null
-        const clips = gltf.animations ?? []
-        const idle = clips.find((c) => /^idle$/i.test(c.name)) ?? clips.find((c) => /idle/i.test(c.name)) ?? clips[0]
-        if (idle) {
-          mixer = new THREE.AnimationMixer(root)
-          mixer.clipAction(idle).play()
+        // Shared-skeleton figures carry no clips in the file, so build the game's own.
+        const clips = gltf.animations.length ? gltf.animations : isRigged(root) ? figureClips(root, size.y) : []
+        const mixer = clips.length ? new THREE.AnimationMixer(root) : null
+        const SLOW = 0.35
+        let current: InstanceType<typeof THREE.AnimationAction> | null = null
+        let switchAt = 0
+        const playNext = (now: number) => {
+          if (!mixer) return
+          const pool = clips.length > 1 ? clips.filter((c) => c !== current?.getClip()) : clips
+          const clip = pool[Math.floor(Math.random() * pool.length)]
+          const next = mixer.clipAction(clip)
+          next.reset()
+          next.timeScale = SLOW
+          next.setLoop(THREE.LoopRepeat, Infinity)
+          if (current && current !== next) next.crossFadeFrom(current, 0.8, false)
+          next.play()
+          current = next
+          // One slowed pass, at least four seconds, so short moves still read.
+          switchAt = now + Math.max(clip.duration / SLOW, 4)
         }
 
         el.replaceChildren(renderer.domElement)
@@ -503,14 +519,24 @@ export function StudioFigureMiniPreview({
         renderer.domElement.style.height = "100%"
         setReady(true)
 
+        // 30 fps is plenty for slow motion and halves the GPU work per card.
         const clock = new THREE.Clock()
+        let elapsed = 0
+        let since = 0
+        playNext(0)
+        // Start each card at a different point so they don't move in step.
+        mixer?.update(Math.random() * 2)
         const tick = () => {
           if (cancelled) return
-          const dt = Math.min(clock.getDelta(), 0.05)
-          mixer?.update(dt)
-          pivot.rotation.y += dt * 0.4
-          renderer.render(scene, camera)
           raf = requestAnimationFrame(tick)
+          since += clock.getDelta()
+          if (since < 1 / 30) return
+          const dt = Math.min(since, 0.1)
+          since = 0
+          elapsed += dt
+          if (mixer && elapsed >= switchAt) playNext(elapsed)
+          mixer?.update(dt)
+          renderer.render(scene, camera)
         }
         raf = requestAnimationFrame(tick)
 
