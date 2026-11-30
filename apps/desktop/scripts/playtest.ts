@@ -46,6 +46,9 @@ type Plan = {
   then?: string
   // An encounter the run stops at once it begins, to play part of a long adventure: Welcome to Kordavos's first day.
   until?: string
+  // "order" plays exploration in fixed party order, as a host may set it, so every hero acts each round. Open
+  // Spotlight, the default, gives each round's beat to one hero.
+  spotlight?: "open" | "order"
 }
 
 // A plan and the plans it goes on to, in order.
@@ -177,6 +180,10 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     let stage = plan
     let at = 0
     await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), adventure: plan.adventure, party: party.map((id) => ({ id, ai: ai.has(id) })) })
+    if (plan.spotlight && store.state) {
+      store.state.adventure.spotlight = plan.spotlight
+      store.save()
+    }
     // Each hero takes a step of their own each round, so a party has more steps to the end.
     for (let n = 0; n < chain.reduce((sum, p) => sum + (p.max ?? 45 * party.length), 0); n++) {
       print()

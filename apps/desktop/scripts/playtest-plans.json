@@ -1423,5 +1423,288 @@
     "fallback": {
       "thalbern": "Thalbern stays near the others."
     }
+  },
+  "kord-open-order": {
+    "adventure": "welcome-to-kordavos",
+    "hero": "branka-stoneveil",
+    "party": [
+      "branka-stoneveil",
+      "milos-radan",
+      "thalbern"
+    ],
+    "until": "morning-at-the-dragonbone",
+    "rolls": [
+      16,
+      12,
+      18,
+      9,
+      15,
+      14,
+      17,
+      11
+    ],
+    "lines": {
+      "the-gates-of-kordavos": {
+        "branka-stoneveil": [
+          "Branka nods to the ranger beside her in the line. “Long road behind you, by the look of those boots.”"
+        ],
+        "milos-radan": [
+          "Milos smiles at the dwarf and the ranger. “I am Milos. The Wayfinder walks with all of us in this line.”"
+        ],
+        "thalbern": [
+          "Thalbern looks the two of them over. “Thalbern. I came up from the river.”"
+        ]
+      },
+      "the-front-of-the-line": {
+        "branka-stoneveil": [
+          "“Branka Stoneveil. I keep the old gate-wards, and I’m here for the Festival.” She sets down three marks.",
+          "“Write us as the Ward and Wayfarers.”"
+        ],
+        "milos-radan": [
+          "“Milos Radan, a wayfinder. A blessing on your watch, sergeant.” He pays three marks.",
+          "“The Ward and Wayfarers suits me.”"
+        ],
+        "thalbern": [
+          "“Thalbern. My business is my own.” He pays three marks.",
+          "Thalbern nods. “Fine by me.”"
+        ]
+      },
+      "the-harvest-festival": {
+        "branka-stoneveil": [
+          "Branka buys a mug of cider and watches the crowd.",
+          "Branka asks a vendor what the Valtors and Blackthorns are quarrelling about."
+        ],
+        "milos-radan": [
+          "Milos stops at the harvest altar to pray.",
+          "Milos follows the others through the square."
+        ],
+        "thalbern": [
+          "Thalbern looks for any sign of the riverboat crew in the crowd.",
+          "Thalbern follows the others."
+        ]
+      },
+      "clan-conflict": {
+        "branka-stoneveil": [
+          "Branka steps between the two leaders. “Move the banner from the altar to the parade stand. The altar stays Valkaran, the parade gets its banner.”",
+          "Branka tells Larya, “No one has to apologize. Just let the parade pass.”",
+          "Branka leads the others off to find lodging."
+        ],
+        "milos-radan": [
+          "Milos studies Barok’s face, trying to read what he fears.",
+          "Milos tells Barok, “Your crew sees a man strong enough to keep the peace. Let them see it.”",
+          "Milos follows the others to the inn."
+        ],
+        "thalbern": [
+          "Thalbern keeps his hand near his sword and watches Barok’s sellswords.",
+          "Thalbern follows the others to the inn."
+        ]
+      },
+      "the-dragonbone-inn": {
+        "branka-stoneveil": [
+          "Branka pays Bram two silver for a bed and supper."
+        ],
+        "milos-radan": [
+          "Milos pays Bram two silver for a bed and supper."
+        ],
+        "thalbern": [
+          "Thalbern pays Bram two silver and takes a table by the wall."
+        ]
+      },
+      "an-unsolicited-opportunity": {
+        "branka-stoneveil": [
+          "Branka follows Beric and Eamon into the backroom.",
+          "“Who were you hoping would get this crate?”",
+          "“We’ll find it. Ten gold now.”"
+        ],
+        "milos-radan": [
+          "Milos asks Eamon what kind of old pieces are in the crate.",
+          "Milos agrees to the job."
+        ],
+        "thalbern": [
+          "Thalbern says nothing about the pier, and listens.",
+          "Thalbern agrees to the job."
+        ]
+      }
+    },
+    "fallback": {
+      "branka-stoneveil": "Branka stays with the others.",
+      "milos-radan": "Milos stays with the others.",
+      "thalbern": "Thalbern stays with the others."
+    },
+    "spotlight": "order"
+  },
+  "kord-library": {
+    "adventure": "welcome-to-kordavos",
+    "hero": "1749159962941",
+    "party": [
+      "1749159962941",
+      "branka-stoneveil",
+      "milos-radan"
+    ],
+    "ai": [
+      "branka-stoneveil",
+      "milos-radan"
+    ],
+    "until": "mystery-cargo",
+    "rolls": [
+      15,
+      12,
+      17,
+      10,
+      14,
+      16,
+      9,
+      18
+    ],
+    "lines": {
+      "the-gates-of-kordavos": {
+        "1749159962941": [
+          "Lyra pushes her spectacles up and turns to the dwarf behind her. “Is the line always this long?”"
+        ]
+      },
+      "the-front-of-the-line": {
+        "1749159962941": [
+          "“Lyra Silvanus, a scholar of Valkaran lore.” She pays three marks.",
+          "“I don’t mind what you write for us.”"
+        ]
+      },
+      "the-harvest-festival": {
+        "1749159962941": [
+          "Lyra studies the carvings on the harvest altar.",
+          "Lyra follows the others."
+        ]
+      },
+      "clan-conflict": {
+        "1749159962941": [
+          "Lyra watches the two sides, trying to understand the quarrel.",
+          "Lyra follows the others away from the square."
+        ]
+      },
+      "the-dragonbone-inn": {
+        "1749159962941": [
+          "Lyra pays Bram two silver for a bed and supper."
+        ]
+      },
+      "an-unsolicited-opportunity": {
+        "1749159962941": [
+          "Lyra asks Eamon what the old pieces are.",
+          "Lyra says she will help find the crate."
+        ]
+      },
+      "morning-at-the-dragonbone": {
+        "1749159962941": [
+          "Lyra spreads her notes on the breakfast table. “Old pieces mean old records. Let’s try the Old Grand Library first.”"
+        ]
+      },
+      "the-old-grand-library": {
+        "1749159962941": [
+          "Lyra asks the librarian for records of Valkaran relics brought into the city.",
+          "Lyra asks who else has been asking about Valkaran relics lately.",
+          "“The crate came off the river. Let’s go to the docks.”"
+        ]
+      },
+      "the-silver-serpent-tavern": {
+        "1749159962941": [
+          "Lyra asks the barkeep about the crate carted off the river pier.",
+          "Lyra heads for the docks."
+        ]
+      },
+      "arrival-at-the-docks": {
+        "1749159962941": [
+          "Lyra asks the pier hands about the crate unloaded at first light.",
+          "Lyra heads for the warehouse they name."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra stays with the others."
+    }
+  },
+  "kord-tavern": {
+    "adventure": "welcome-to-kordavos",
+    "hero": "1749159962941",
+    "party": [
+      "1749159962941",
+      "branka-stoneveil",
+      "milos-radan"
+    ],
+    "ai": [
+      "branka-stoneveil",
+      "milos-radan"
+    ],
+    "until": "mystery-cargo",
+    "rolls": [
+      15,
+      12,
+      17,
+      10,
+      14,
+      16,
+      9,
+      18
+    ],
+    "lines": {
+      "the-gates-of-kordavos": {
+        "1749159962941": [
+          "Lyra pushes her spectacles up and turns to the dwarf behind her. “Is the line always this long?”"
+        ]
+      },
+      "the-front-of-the-line": {
+        "1749159962941": [
+          "“Lyra Silvanus, a scholar of Valkaran lore.” She pays three marks.",
+          "“I don’t mind what you write for us.”"
+        ]
+      },
+      "the-harvest-festival": {
+        "1749159962941": [
+          "Lyra studies the carvings on the harvest altar.",
+          "Lyra follows the others."
+        ]
+      },
+      "clan-conflict": {
+        "1749159962941": [
+          "Lyra watches the two sides, trying to understand the quarrel.",
+          "Lyra follows the others away from the square."
+        ]
+      },
+      "the-dragonbone-inn": {
+        "1749159962941": [
+          "Lyra pays Bram two silver for a bed and supper."
+        ]
+      },
+      "an-unsolicited-opportunity": {
+        "1749159962941": [
+          "Lyra asks Eamon what the old pieces are.",
+          "Lyra says she will help find the crate."
+        ]
+      },
+      "morning-at-the-dragonbone": {
+        "1749159962941": [
+          "Lyra closes her book. “Beric said the Silver Serpent. Dockhands talk there. Let’s start with them.”"
+        ]
+      },
+      "the-silver-serpent-tavern": {
+        "1749159962941": [
+          "Lyra buys a round for the dockhands and asks about the crate that came off the river tug.",
+          "Lyra asks who carted it off with the right papers.",
+          "Lyra heads for the docks."
+        ]
+      },
+      "the-old-grand-library": {
+        "1749159962941": [
+          "Lyra asks the librarian about Valkaran relics.",
+          "Lyra heads for the docks."
+        ]
+      },
+      "arrival-at-the-docks": {
+        "1749159962941": [
+          "Lyra asks the pier hands about the crate unloaded at first light.",
+          "Lyra heads for the warehouse they name."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra stays with the others."
+    }
   }
 }
