@@ -204,14 +204,20 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
       sleep: async () => {},
       npcTurnsPerCall: 1,
     })
+    // What a call changed: the story told and the turns finished. The one next to act is no measure: an AI hero waiting
+    // on a Death Saving Throw is named next both before and after the NPC ahead of them acts.
+    const progress = () => {
+      const turn = store.current()
+      return `${turn._id}:${turn.story?.length ?? 0}:${turn.characters.filter((character) => character.isComplete).length}`
+    }
     async function autonomous() {
       const spotlight = store.state?.adventure.spotlight
-      const before = spotlightActor(store.current(), spotlight)
+      const before = progress()
       await core.processNpcTurnsAfterCurrent(store.current()._id)
       const actor = spotlightActor(store.current(), spotlight)
       // A turn that stopped to offer a hero a reaction is not a failure: the round waits on the answer.
       if (store.current().reaction) return
-      if (actor && actor.id === before?.id && (actor.type === "npc" || actor.controlledBy === "ai"))
+      if (actor && progress() === before && (actor.type === "npc" || actor.controlledBy === "ai"))
         throw inferenceFailure ?? new Error("The GM could not finish this character's turn. Continue to retry.")
     }
     return { core, autonomous }
