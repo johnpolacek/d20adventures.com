@@ -6,6 +6,7 @@ import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { slotFlags, slotOf, transitionTurnSlot } from "@d20/gm-core/sheet/turn-slot"
 import { mergeKnowledge } from "@d20/gm-core/story/knowledge"
 import { mergeWorldState } from "@d20/gm-core/story/world-state"
+import { mergeTurnFields } from "@d20/gm-core/story/merge-turn"
 import { withStory } from "@d20/gm-core/story/turn"
 import { type AdventurePatch, validateAdventurePatch } from "@d20/gm-core/wiki-adventures/adventure-patch"
 import { validateRuntimeTransition } from "@d20/gm-core/wiki-adventures/transition-validator"
@@ -315,6 +316,16 @@ export class LocalStore implements Store, Roster {
     if (reaction === null) delete turn.reaction
     else if (reaction !== undefined) turn.reaction = reaction
     this.save()
+  }
+  async mergeTurn({ turnId, ...merge }: Parameters<Store["mergeTurn"]>[0]) {
+    const turn = this.turn(turnId)
+    const fields = mergeTurnFields(turn, merge)
+    for (const [key, value] of Object.entries(fields)) {
+      if (value === undefined) delete (turn as Record<string, unknown>)[key]
+      else (turn as Record<string, unknown>)[key] = value
+    }
+    this.save()
+    return structuredClone(turn) as Awaited<ReturnType<Store["mergeTurn"]>>
   }
   async patchAdventure({ adventureId, patch }: Parameters<Store["patchAdventure"]>[0]) {
     if (!this.state || this.state.adventure._id !== adventureId) throw new Error("Adventure not found.")

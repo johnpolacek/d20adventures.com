@@ -1,5 +1,7 @@
 import { v } from "convex/values"
 import { adventurePatchValidator, applyAdventurePatch, createTurnArgs, insertTurn } from "./lib/adventureTransitions"
+import { mergeTurnFields } from "../packages/gm-core/src/story/merge-turn"
+import type { Doc } from "./_generated/dataModel"
 import { serverMutation } from "./serverSecret"
 import { focusValidator, pendingReactionValidator, storyValidator } from "./story"
 
@@ -32,6 +34,27 @@ export const updateTurn = serverMutation({
       ...(focus === undefined ? {} : { focus: focus ?? undefined }),
     })
     return true
+  },
+})
+
+// One beat's changes merged into the turn in one transaction, so parallel heroes never drop each other's writes
+// (packages/gm-core/src/story/merge-turn.ts).
+export const mergeTurn = serverMutation({
+  args: {
+    turnId: v.id("turns"),
+    appendStory: v.optional(storyValidator),
+    patchCharacters: v.optional(v.array(v.object({ id: v.string(), character: v.any() }))),
+    mode: v.optional(v.union(v.literal("exploration"), v.literal("combat"))),
+    focus: v.optional(v.object({ set: v.optional(v.union(focusValidator, v.null())), pullIn: v.optional(v.string()) })),
+    reaction: v.optional(v.union(pendingReactionValidator, v.null())),
+    updatedAt: v.optional(v.number()),
+  },
+  handler: async (ctx, { turnId, ...merge }) => {
+    const turn = await ctx.db.get(turnId)
+    if (!turn) throw new Error("Turn not found")
+    const fields = mergeTurnFields(turn as Parameters<typeof mergeTurnFields>[0], merge)
+    if (Object.keys(fields).length) await ctx.db.patch(turnId, fields as Partial<Doc<"turns">>)
+    return await ctx.db.get(turnId)
   },
 })
 

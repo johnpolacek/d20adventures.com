@@ -27,6 +27,10 @@ export type StoryStep = "intro" | "reply" | "roll" | "npc" | "round"
 export interface StoryBy {
   step: StoryStep
   character?: string
+  /** In parallel exploration, the hero this NPC answer belongs to. */
+  for?: string
+  /** The focus moment this beat belongs to, so every player's camera and narration follow it, even on replay. */
+  focus?: string
 }
 
 // An arrival from a place off stage. Where the character then stands is the engine's to say, never the story's.

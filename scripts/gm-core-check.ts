@@ -23,7 +23,7 @@ import ts from "typescript"
 import { z } from "zod"
 import { commitWikiTurnAdvance, joinAdventure, patchAdventure, submitReply } from "../convex/adventure"
 import { claimTurnAudioGeneration, failTurnAudio, finalizeTurnAudio } from "../convex/turnAudio"
-import { createTurn as createTurnMinimal, patchAdventure as patchAdventureMinimal } from "../convex/turns"
+import { createTurn as createTurnMinimal, mergeTurn, patchAdventure as patchAdventureMinimal } from "../convex/turns"
 import { compileAdventureSourceTree } from "../lib/wiki-adventures/compiler"
 import { getLocalWikiAdventureDefinition, loadLocalWikiAdventureRuntime, readLocalWikiAdventureSourceFiles } from "../lib/wiki-adventures/local-runtime"
 
@@ -105,6 +105,10 @@ function memoryGame() {
     updateTurn: async ({ turnId, patch }) => {
       writes.push("turns:updateTurn")
       return db.patch(turnId, patch)
+    },
+    mergeTurn: async (args) => {
+      writes.push("turns:mergeTurn")
+      return handler(mergeTurn)({ db }, args)
     },
     commitWikiTurnAdvance: async (args) => {
       writes.push("adventure:commitWikiTurnAdvance")

@@ -1,5 +1,6 @@
 import { v } from "convex/values"
-import { recordUploadedArt, selectNextJob } from "../packages/gm-core/src/host/jobs"
+import { jobLane, type LaneTarget, recordUploadedArt, selectNextJob } from "../packages/gm-core/src/host/jobs"
+import { isFocusGathering } from "../packages/gm-core/src/sheet/focus"
 import {
   answerSeatRequest,
   removeGuestFromTable,
@@ -7,7 +8,7 @@ import {
   seatHostAtStart,
   sheetId,
 } from "../packages/gm-core/src/host/seating"
-import { awaitingRollActor, canActInTurn, isOpenSpotlight, type ModeCharacter } from "../packages/gm-core/src/sheet/encounter-mode"
+import { canActInTurn, isOpenSpotlight, isParallelExploration, type ModeCharacter } from "../packages/gm-core/src/sheet/encounter-mode"
 import type { Doc, Id } from "./_generated/dataModel"
 import { mutation, type QueryCtx, query } from "./_generated/server"
 import { requireServer } from "./serverSecret"
@@ -229,23 +230,13 @@ export const queueJob = mutation({
     ])
     const active = [...queued, ...running].find((j) => j.turnId === job.turnId && j.kind === job.kind && j.characterId === job.characterId)
     if (active) return active._id
-    // In exploration Open Spotlight, the first player to submit claims the beat. If another player already queued,
-    // is running, or is mid-roll on this turn, reject cleanly so the second player's draft stays intact in their box.
+    // In exploration Open Spotlight, each hero acts on their own: a second hero's beat is queued beside the first, and
+    // waits only on the same target (packages/gm-core/src/host/jobs.ts). A hero who is done or down cannot claim one.
     if ((job.kind === "reply" || job.kind === "skip") && job.characterId) {
       const turn = await ctx.db.get(job.turnId)
-      if (turn && isOpenSpotlight({ mode: turn.mode, characters: turn.characters as ModeCharacter[] }, adventure.spotlight)) {
-        const claimed = [...queued, ...running].find((j) => j.turnId === job.turnId && (j.kind === "reply" || j.kind === "skip") && j.characterId && j.characterId !== job.characterId)
-        if (claimed) {
-          const first = turn.characters.find((c) => c.id === claimed.characterId)?.name ?? "Another hero"
-          throw new Error(`${first} acted first — edit or send when ready.`)
-        }
-        const rolling = awaitingRollActor({ mode: turn.mode, characters: turn.characters as ModeCharacter[] })
-        if (rolling && rolling.id !== job.characterId) {
-          throw new Error(`${rolling.name ?? "Another hero"} acted first — edit or send when ready.`)
-        }
-        if (!canActInTurn({ mode: turn.mode, characters: turn.characters as ModeCharacter[] }, job.characterId, adventure.spotlight)) {
-          throw new Error("This beat has already been claimed — edit or send when ready.")
-        }
+      const modeTurn = turn && { mode: turn.mode, characters: turn.characters as ModeCharacter[] }
+      if (modeTurn && isOpenSpotlight(modeTurn, adventure.spotlight) && !canActInTurn(modeTurn, job.characterId, adventure.spotlight)) {
+        throw new Error("This beat has already been claimed — edit or send when ready.")
       }
     }
     if (job.kind === "suggest") {
@@ -510,6 +501,16 @@ export const getJob = query({
   },
 })
 
+// The target a hero's pending roll is against: the one its reply was clicked on, the one attacked, or the first a
+// spell is cast on.
+function rollTargetOf(required: unknown): LaneTarget | undefined {
+  if (!required || typeof required !== "object") return undefined
+  const roll = required as { target?: LaneTarget; attack?: { target?: string }; cast?: { targets?: string[] } }
+  if (roll.target) return roll.target
+  const id = roll.attack?.target ?? roll.cast?.targets?.[0]
+  return id ? { id, kind: "npc" } : undefined
+}
+
 /**
  * The next job for the host's app, or null while one is still running. Also marks the host as online. A paint takes
  * minutes, so it runs beside other jobs, one paint at a time, and starts only when nothing else is waiting.
@@ -533,7 +534,17 @@ export const claimJob = mutation({
         .order("asc")
         .take(20),
     ])
-    const { abandoned, next } = selectNextJob(running, queued, now)
+    // In parallel exploration, actions on different targets run side by side, and on the same target queue.
+    const turn = adventure.currentTurnId ? await ctx.db.get(adventure.currentTurnId) : null
+    const characters = (turn?.characters ?? []) as (ModeCharacter & { rollRequired?: unknown })[]
+    const parallel =
+      turn && isParallelExploration({ mode: turn.mode, characters }, adventure.spotlight)
+        ? {
+            lane: (job: Doc<"gmJobs">) =>
+              jobLane(job, { gathering: isFocusGathering(turn.focus, characters), rollTarget: (heroId) => rollTargetOf(characters.find((c) => c.id === heroId)?.rollRequired) }),
+          }
+        : undefined
+    const { abandoned, next } = selectNextJob(running, queued, now, parallel)
     for (const job of abandoned) {
       await ctx.db.patch(job._id, { status: "failed", error: "The host's game stopped before finishing this action.", finishedAt: now })
     }
@@ -603,12 +614,14 @@ export async function recentJobsOf(ctx: QueryCtx, adventureId: Id<"adventures">)
       j
     ): Pick<
       Doc<"gmJobs">,
-      "_id" | "turnId" | "kind" | "characterId" | "status" | "error" | "suggestions" | "progress" | "figureRequest" | "createdAt"
+      "_id" | "turnId" | "kind" | "characterId" | "target" | "status" | "error" | "suggestions" | "progress" | "figureRequest" | "createdAt"
     > => ({
       _id: j._id,
       turnId: j.turnId,
       kind: j.kind,
       characterId: j.characterId,
+      // What a queued action waits on, so its player can see "Waiting for Dmitri…".
+      target: j.target,
       status: j.status,
       error: j.error,
       suggestions: j.suggestions,

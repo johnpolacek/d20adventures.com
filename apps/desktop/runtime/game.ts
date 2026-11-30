@@ -156,7 +156,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
   // Some inherited web services recover failed inference with default prose or no roll.
   // Desktop must preserve a retryable checkpoint instead of committing that fallback.
   // Each command invocation gets its own `inferenceFailure` guard (matching host.ts) so overlapping calls never collide.
-  const writes = new Set(["submitReply", "updateTurn", "patchAdventure", "createTurn", "commitWikiTurnAdvance", "createAdventureWithFirstTurn"])
+  const writes = new Set(["submitReply", "updateTurn", "mergeTurn", "patchAdventure", "createTurn", "commitWikiTurnAdvance", "createAdventureWithFirstTurn"])
   const createInvocation = () => {
     let inferenceFailure: unknown
     const tracked: Llm = {
