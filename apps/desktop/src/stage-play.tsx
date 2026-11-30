@@ -1,6 +1,7 @@
 import { Heading } from "@d20/ui/typography/heading"
 import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
-import { awaitingRollActor, inCombat, isOpenSpotlight, pendingHumanPcs, type ReplyTarget, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import { inCombat, isHumanPc, isOpenSpotlight, pendingHumanPcs, type ReplyTarget, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import type { LevelUpChoices } from "@d20/gm-core/sheet/level-up"
 import { metres } from "@d20/gm-core/sheet/space"
 import type { FeatureBeat, ObjectKind, Ready, RollBeat, StoryBeat } from "@d20/gm-core/story/beats"
@@ -62,6 +63,7 @@ import {
   viewingTurnIdOf,
 } from "./playback-machine"
 import {
+  type Aim,
   entrancePace,
   PACE,
   StageChoreographer,
@@ -70,6 +72,7 @@ import {
   type View,
 } from "./stage-choreographer"
 import { useSceneFiles } from "./files"
+import { isRelevantParagraph, perHeroView } from "./per-hero-view"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
 import { loadPlay, loadPronunciations } from "./stage-data"
 
@@ -392,19 +395,33 @@ export function StagePlay(props: {
   // Silent under the home screen and its pages: the set's ambience starts in play.
   useStageSound(stage, !props.overlay)
   const spotlight = save?.adventure.spotlight
+  // A hosted game's GM answers each hero's beat as it is taken in parallel exploration, so no NPC is owed between them.
+  const scoped = { scoped: save?.provider === "host" }
   const [pickedHeroId, setPickedHeroId] = useState<string | null>(null)
+  // In Open Spotlight the player's own heroes come first: one of theirs mid-roll, then the one they picked or their
+  // first still to act. Another player's hero mid-roll never takes their box.
   const actor = useMemo(() => {
     if (!turn) return undefined
-    if (!isOpenSpotlight(turn, spotlight)) return spotlightActor(turn, spotlight)
-    const rolling = awaitingRollActor(turn)
-    if (rolling) return rolling
+    if (!isOpenSpotlight(turn, spotlight)) return spotlightActor(turn, spotlight, scoped)
+    const mine = turn.characters.filter((c) => isHumanPc(c) && props.controls(c))
+    const myRolling = mine.find((c) => slotOf(c).phase === "awaiting_roll")
+    if (myRolling) return myRolling
     const humans = pendingHumanPcs(turn)
-    if (humans.length > 0) {
-      const controllable = humans.filter((c) => props.controls(c))
-      return controllable.find((c) => c.id === pickedHeroId) ?? controllable[0] ?? humans[0]
-    }
-    return spotlightActor(turn, spotlight)
-  }, [turn, spotlight, pickedHeroId, props.controls])
+    const controllable = humans.filter((c) => props.controls(c))
+    const myPending = controllable.find((c) => c.id === pickedHeroId) ?? controllable[0]
+    if (myPending) return myPending
+    return spotlightActor(turn, spotlight, scoped) ?? humans[0]
+  }, [turn, spotlight, pickedHeroId, props.controls, scoped.scoped])
+  // This player's heroes, and whether their camera and narration follow them alone (./per-hero-view).
+  const myHeroes = useMemo(() => new Set((turn?.characters ?? []).filter((c) => isHumanPc(c) && props.controls(c)).map((c) => c.id)), [turn?.characters, props.controls])
+  const perHero = Boolean(
+    turn &&
+      perHeroView(
+        isOpenSpotlight(turn, spotlight),
+        myHeroes,
+        turn.characters.filter((c) => isHumanPc(c)).map((c) => c.id)
+      )
+  )
   const combatMode = shown ? inCombat(shown) : false
   // Who the turn passed over to reach the actor, because they cannot act, and why.
   const passed = turn && combatMode ? passedWords(passedOver(turn.characters, actor)) : ""
@@ -412,6 +429,8 @@ export function StagePlay(props: {
   const told = turn ? JSON.stringify([turn._id, turn.story]) : ""
   const paragraphs = useMemo(() => story(turn), [told])
   const text = useMemo(() => paragraphs.map((p) => p.text), [paragraphs])
+  // Which paragraphs this player reads: in a per-hero view, another hero's beat elsewhere moves the stage unread.
+  const relevant = useMemo(() => (perHero && turn ? paragraphs.map((p) => isRelevantParagraph(p.beats, myHeroes, inCombat(turn))) : undefined), [perHero, paragraphs, myHeroes, turn?.mode])
   // The rounds that can be read again, in order: each earlier one with a story, then the round in play.
   const rounds = useMemo(() => {
     if (!save || !live) return []
@@ -849,6 +868,20 @@ export function StagePlay(props: {
       if (beat.by.step !== "reply") return { at, miss: false }
       let k = i + 1
       while (k < all.length && same(all[k].beat, beat)) k++
+      // In parallel exploration another hero's beats may come between a reply and its roll: the actor's own next roll
+      // decides it, unless they reply again first.
+      let found = false
+      for (let n = k; n < all.length; n++) {
+        const next = all[n].beat
+        if (next.kind === "reply" && next.character === beat.actor) break
+        if (next.kind === "roll" && next.character === beat.actor) {
+          k = n
+          found = true
+          break
+        }
+      }
+      // A roll the player has still to make decides it later.
+      if (!found && turn?.characters.find((c) => c.id === beat.actor)?.rollRequired) return undefined
       const roll = all[k]?.beat
       if (roll?.kind === "roll" && roll.character === beat.actor) {
         // The outcome shows the attack itself.
@@ -957,6 +990,16 @@ export function StagePlay(props: {
       if (choreographerRef.current === c) choreographerRef.current = null
     }
   }, [stage])
+  // In a per-hero view the camera stays on this player's hero while another hero acts (./per-hero-view).
+  const cameraActor = perHero && actor && !myHeroes.has(actor.id) ? (turn?.characters.find((c) => myHeroes.has(c.id)) ?? actor) : actor
+  // A focus moment frames one shot on every player's screen: its NPC, its hotspot, or the hero who reached the way out.
+  const focusShot = useMemo(() => {
+    const focus = live?.focus
+    if (!focus || !live || turn?._id !== live._id) return null
+    const subject = focus.kind === "npc" ? castOf(focus.id) : focus.kind === "way" ? castOf(focus.pulled[0]) : undefined
+    const aim: Aim | null = subject ? { subject } : focus.kind === "prop" || focus.kind === "exit" || focus.kind === "place" ? { place: focus.id } : null
+    return aim ? { key: `${live._id}:${focus.id}`, aim } : null
+  }, [live?._id, live?.focus?.id, live?.focus?.kind, turn?._id, castOf])
   // Sync all stage choreography (entrances, exits, hero falls, weapons/props/FX, strolls, engine walks, camera) in one pass.
   useEffect(() => {
     if (!stage || stageRef.current !== stage || !choreographerRef.current) return
@@ -970,8 +1013,8 @@ export function StagePlay(props: {
       started,
       heard,
       holding,
-      actorId: actor?.id,
-      actorCastId: actor ? castIdFor(stage.cast, actor) : undefined,
+      actorId: cameraActor?.id,
+      actorCastId: cameraActor ? castIdFor(stage.cast, cameraActor) : undefined,
       ringedCastId: ringed ?? null,
       openingAt,
       heroes: heroCastIds,
@@ -991,8 +1034,11 @@ export function StagePlay(props: {
       readied,
       inHand,
       castOf,
+      focus: focusShot,
     })
   }, [
+    cameraActor,
+    focusShot,
     stage,
     stageRef,
     turn,
@@ -1049,21 +1095,24 @@ export function StagePlay(props: {
       paragraphs: text,
       isPast: Boolean(past),
       rollBeatIndex,
+      relevant,
     })
-  }, [save?.adventure._id, turn?._id, text, paragraphs, past, heldActorId])
+  }, [save?.adventure._id, turn?._id, text, paragraphs, past, heldActorId, relevant])
   // A reply being written is kept while a past round is read.
   const [replyTarget, setReplyTarget] = useState<CardTarget | null>(null)
   const [hoveredTarget, setHoveredTarget] = useState<PickedTarget | null>(null)
   const [altHeld, setAltHeld] = useState(false)
   const [revealPinned, setRevealPinned] = useState(false)
-  const liveActor = live ? spotlightActor(live, spotlight)?.id : undefined
   // A focus moment still drawing the hero in starts their reply aimed at it (@d20/gm-core/sheet/focus).
   const liveFocus = live?.focus
   const focusTarget = liveFocus && liveFocus.kind !== "way" && actor && !liveFocus.pulled.includes(actor.id) ? liveFocus : undefined
+  // A new round or another hero of theirs clears the box. Another player's beat never does: their draft stays.
   useEffect(() => {
     setDraft("")
+  }, [live?._id, actor?.id])
+  useEffect(() => {
     setReplyTarget(focusTarget ? { id: focusTarget.id, kind: focusTarget.kind as CardTarget["kind"], label: focusTarget.label } : null)
-  }, [live?._id, liveActor, actor?.id, focusTarget?.id])
+  }, [live?._id, actor?.id, focusTarget?.id])
   // Resolve the turn's authored hotspots against the set's marks so coordinates stay owned by the set.
   const stageHotspots = useMemo<Array<StageHotspot & { prompt: string }>>(() => {
     if (!turn?.hotspots?.length || !scene) return []
@@ -1126,7 +1175,9 @@ export function StagePlay(props: {
   // and frames them; clicking the already-selected hero focuses/opens their sheet as usual.
   const pickParty = useCallback(
     (id: string) => {
-      if (turn && isOpenSpotlight(turn, spotlight) && !awaitingRollActor(turn)) {
+      // Not while one of this player's heroes is mid-roll. Another player's roll holds no one up.
+      const myRoll = turn?.characters.some((c) => isHumanPc(c) && props.controls(c) && slotOf(c).phase === "awaiting_roll")
+      if (turn && isOpenSpotlight(turn, spotlight) && !myRoll) {
         const candidate = pendingHumanPcs(turn).find((c) => c.id === id && props.controls(c))
         if (candidate && candidate.id !== actor?.id) {
           setPickedHeroId(candidate.id)
@@ -1352,7 +1403,7 @@ export function StagePlay(props: {
   const offerExpired = useExpired(reaction?.expiresAt)
   const offerWaits = Boolean(reaction && reaction.answer === undefined && !offerExpired)
   const offerHolds = Boolean(reaction && (reaction.answer !== undefined || !offerExpired))
-  const next = latest ? spotlightActor(latest, spotlight) : undefined
+  const next = latest ? spotlightActor(latest, spotlight, scoped) : undefined
   const nextAi = next?.type === "pc" && next.controlledBy === "ai"
   const taken = isStorySynced(playback.seen, turn?._id, text)
   const unseen = reading || !taken

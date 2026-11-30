@@ -251,3 +251,29 @@ test("dispose unsubscribes onShotChange and stops late callbacks", () => {
   stage.shot("opening")
   assert.deepEqual(seen, ["opening"])
 })
+
+test("a focus moment pulls the camera to one shot once, out of a player's own orbit, and the player may look around after", () => {
+  const { stage, shotsCalled } = mockStage()
+  const c = new StageChoreographer(stage, { onProwlingChange: () => {}, onHandedOver: () => {}, onActiveShotChange: () => {}, onError: () => {} }, { timers: { establishMs: 20, revealMs: 10, fallMs: 10, fxSettleMs: 10 } })
+  try {
+    c.sync(baseSnapshot({ reading: false }))
+    assert.deepEqual(c.camera, { phase: "actor", actorId: "branka" })
+    c.focusCharacter("branka", "branka")
+    assert.equal(c.camera.phase, "manual")
+    const focus = { key: "t1:owlbear", aim: { subject: "owlbear" } }
+    const before = shotsCalled.length
+    c.sync(baseSnapshot({ reading: false, focus }))
+    assert.deepEqual(c.camera, { phase: "focus", focusKey: "t1:owlbear" })
+    assert.equal(shotsCalled.length, before + 1)
+    assert.deepEqual((shotsCalled.at(-1)?.which as { subject?: string }).subject, "owlbear")
+    // The same moment frames once: the player's own look afterwards is kept.
+    c.focusCharacter("branka", "branka")
+    c.sync(baseSnapshot({ reading: false, focus }))
+    assert.equal((c.camera as { phase: string }).phase, "manual")
+    // A new focus target pulls the camera again.
+    c.sync(baseSnapshot({ reading: false, focus: { key: "t1:clearing", aim: { place: "clearing" } } }))
+    assert.deepEqual(c.camera, { phase: "focus", focusKey: "t1:clearing" })
+  } finally {
+    c.dispose()
+  }
+})

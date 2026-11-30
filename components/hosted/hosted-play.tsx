@@ -5,7 +5,7 @@ import { hostOnline } from "@d20/gm-core/host/table"
 import { useQuery } from "convex/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { queueHostedAction, sendHostedChat } from "@/app/_actions/hosted"
-import { hostedArt, hostedSave, hostedWork, useHostedSuggest } from "@/apps/desktop/src/hosted"
+import { hostedArt, hostedSave, hostedWork, myHeroIds, useHostedSuggest } from "@/apps/desktop/src/hosted"
 import { useScenes } from "@/apps/desktop/src/stage-data"
 import { StagePlay } from "@/apps/desktop/src/stage-play"
 import { Presence } from "@d20/ui/presence"
@@ -85,7 +85,9 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
     if (refused) setError(refused === 401 ? "Sign in to join this game." : "Could not load the game.")
   }, [refused])
   useEffect(() => setSentChat(null), [table?.chat])
-  const work = state ? hostedWork(state) : null
+  // In parallel exploration only this player's own heroes' actions hold up their box.
+  const mine = useMemo(() => myHeroIds(state?.turn, state?.userId), [state?.turn, state?.userId])
+  const work = state ? hostedWork(state, mine) : null
   useEffect(() => {
     if (work?.failed && shownFailure.current !== work.failed.id) {
       shownFailure.current = work.failed.id
@@ -129,7 +131,7 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
       busy={mutation.kind === "acting" || Boolean(work?.busy)}
       art={state ? hostedArt(state) : {}}
       controls={(c) => (c as { userId?: string }).userId === state?.userId && (c as { controlledBy?: string }).controlledBy !== "ai"}
-      status={state ? (state.hostOnline ? "Hosted · GM online" : "Hosted · GM offline") : ""}
+      status={state ? (work?.queuedBehind ? `Waiting for ${work.queuedBehind.targetLabel}…` : state.hostOnline ? "Hosted · GM online" : "Hosted · GM offline") : ""}
       overlay={!save}
       actions={
         <a href="/">

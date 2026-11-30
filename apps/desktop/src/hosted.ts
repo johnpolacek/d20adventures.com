@@ -1,4 +1,5 @@
 import type { HeroFigureRef } from "@d20/gm-core/host/figures"
+import { isParallelExploration, type ModeCharacter, type SpotlightMode } from "@d20/gm-core/sheet/encounter-mode"
 import { useCallback, useEffect, useRef } from "react"
 import type { HostedJob } from "../runtime/host-commands"
 import type { Save } from "../runtime/store"
@@ -10,7 +11,7 @@ import type { FigureArt } from "./figures"
 type Hosted = {
   adventure: Record<string, unknown> & { _id: string; title: string; settingId: string; planId: string; ownerId: string; playerIds: string[]; status?: string }
   turn: (Save["turns"][number] & Record<string, unknown>) | null
-  jobs: Pick<HostedJob, "_id" | "turnId" | "kind" | "status" | "error" | "suggestions">[]
+  jobs: (Pick<HostedJob, "_id" | "turnId" | "kind" | "status" | "error" | "suggestions"> & Partial<Pick<HostedJob, "characterId" | "target">>)[]
 }
 
 /** Guests' heroes the host's image CLI has painted, by hero id, as paths on the site. */
@@ -44,14 +45,38 @@ export function hostedSave(state: Hosted): Save | null {
   }
 }
 
-/** Whether the host's GM has an action to resolve for the current turn, and the latest failure since its last success. Suggested replies do not count. */
-export function hostedWork(state: Hosted) {
+/** The heroes a player plays at a hosted table: theirs, and not AI companions. */
+export function myHeroIds(turn: { characters: readonly unknown[] } | null | undefined, userId: string | undefined): Set<string> {
+  const mine = (c: unknown) => {
+    const hero = c as { id: string; type?: string; userId?: string; controlledBy?: string }
+    return hero.type === "pc" && !!userId && hero.userId === userId && hero.controlledBy !== "ai"
+  }
+  return new Set((turn?.characters ?? []).filter(mine).map((c) => (c as { id: string }).id))
+}
+
+/**
+ * Whether the host's GM has an action to resolve for the current turn, and the latest failure since its last success.
+ * Suggested replies do not count. In parallel exploration with `mine` given, only this player's heroes' jobs and the
+ * round's own (`continue`, `react`) hold them up, and `queuedBehind` names the target their action waits on behind
+ * another hero's.
+ */
+export function hostedWork(state: Hosted, mine?: ReadonlySet<string>) {
   // Arrival jobs are written before the first turn, for no turn.
   const current = state.jobs.filter((j) => state.turn && j.turnId === state.turn._id && j.kind !== "suggest")
-  const busy = current.some((j) => j.status === "queued" || j.status === "running")
+  const parallel =
+    !!mine?.size && !!state.turn && isParallelExploration({ mode: state.turn.mode, characters: state.turn.characters as unknown as ModeCharacter[] }, state.adventure.spotlight as SpotlightMode | undefined)
+  const ours = (j: (typeof current)[number]) => j.kind === "continue" || j.kind === "react" || (!!j.characterId && !!mine?.has(j.characterId))
+  const relevant = parallel ? current.filter(ours) : current
+  const busy = relevant.some((j) => j.status === "queued" || j.status === "running")
   // Jobs come newest first. A failure counts until a later job for the turn succeeds.
-  const latest = current.find((j) => j.status === "done" || j.status === "failed")
-  return { busy, failed: latest?.status === "failed" ? { id: latest._id, error: latest.error ?? "The GM could not finish that action." } : null }
+  const latest = relevant.find((j) => j.status === "done" || j.status === "failed")
+  const waiting = parallel ? current.find((j) => j.status === "queued" && j.characterId && mine?.has(j.characterId) && j.target) : undefined
+  const ahead = waiting && current.find((j) => j !== waiting && (j.status === "running" || j.status === "queued") && j.target?.id === waiting.target?.id && !mine?.has(j.characterId ?? ""))
+  return {
+    busy,
+    failed: latest?.status === "failed" ? { id: latest._id, error: latest.error ?? "The GM could not finish that action." } : null,
+    ...(ahead && waiting?.target ? { queuedBehind: { targetLabel: waiting.target.label } } : {}),
+  }
 }
 
 /** Any GM job queued or under way, suggested replies included, which a poll of the game keeps pace with. */

@@ -81,6 +81,11 @@ export type PlaybackAction =
       isPast: boolean
       /** Index of the last paragraph carrying a RollBeat for the currently held roll's actor, or -1. */
       rollBeatIndex: number
+      /**
+       * In a hosted per-hero view (./per-hero-view), whether each paragraph is this player's to read. Another hero's
+       * beat that arrives while they act is taken as seen, with no reading, cut or narration.
+       */
+      relevant?: readonly boolean[]
     }
   | { type: "RESET_ADVENTURE"; adventureId: string | null }
   | { type: "ADVANCE"; paragraphCount: number }
@@ -238,6 +243,12 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
             resumeParagraph,
           }
         }
+      }
+
+      // Another hero's beats elsewhere, arriving while this player acts: seen, and the card stays up.
+      const fresh = changedAt < 0 ? action.paragraphs.length : changedAt
+      if (sameTurn && base.phase === "interactive" && action.relevant && fresh < action.paragraphs.length && action.relevant.slice(fresh).every((r) => r === false)) {
+        return { ...base, ...nextShared }
       }
 
       // Keep an open level-up modal undisturbed while recording the latest story snapshot.
