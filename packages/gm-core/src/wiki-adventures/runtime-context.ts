@@ -413,6 +413,7 @@ ${
   }6. ${KNOWLEDGE_RULE}
    ${CONTINUITY_RULE}
    The end of the round settles nothing a roll has not settled. No one is killed, captured, bound, disarmed, persuaded or beaten, and no fight, chase or contest is won, unless a roll this round did it. An NPC who tries such a thing begins it here, and it resolves on later turns.
+   An NPC who surrenders in your telling, because the GM notes call for it at this moment, is listed by id in "yields": from then on it is out of the fight and no one's foe. Leave "yields" out otherwise.
    No NPC leaves the scene in your telling: one goes only on its own turn. A condition that needs an NPC gone is met only once its own turn this round took it away.${gone.length ? ` Gone for good this round: ${gone.join(", ")}.` : ""}${
      hidden.length
        ? `\n   Hidden now: ${hidden.join(", ")}. Only the game finds one who hides, by a roll or a notice the story shows. In your telling no one sees, finds, corners or turns straight toward them, and a condition that needs them found is not met.`
@@ -440,7 +441,8 @@ Respond in JSON:
   "beats": [...],
   "knowledge": [...],
   "adventurePatch": object,
-  "focus"?: string
+  "focus"?: string,
+  "yields"?: string[]
 }`
   }`
 }

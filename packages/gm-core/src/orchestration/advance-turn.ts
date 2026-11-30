@@ -52,12 +52,15 @@ const encounterProgressionSchema = z.object({
 // `focus`: the id of a major plot point the round flags, which pulls the whole party in (../sheet/focus).
 const focusField = { focus: z.string().optional().catch(undefined) }
 
+// `yields`: the NPCs the round end tells surrendering, as the GM notes call for at that moment (Alaric at the crash in
+// Mystery Cargo). The engine marks each yielded: out of the fight and no one's foe (../sheet/sides).
 const wikiEncounterProgressionSchema = z.object({
   nextEncounterId: z.string(),
   ...beatsField,
   ...learnedField,
   adventurePatch: z.unknown().optional(),
   ...focusField,
+  yields: z.array(z.string()).optional().catch(undefined),
 })
 
 // The round end that tells nothing: the way on, what was learned, and a line for the record (../wiki-adventures/runtime-context).
@@ -244,6 +247,9 @@ export function createAdvanceTurn(ports: GmPorts) {
       const floor = isTransition ? await ports.content.floor?.(nextEncounter.id) : undefined
       // Whether the next encounter is on the same set: the scene goes on, and one hidden stays hidden.
       const sameSet = !!floor?.set && floorNow?.set === floor.set
+      const yields = new Set("yields" in llmResult ? (llmResult.yields ?? []) : [])
+      const marked = (characters: TurnCharacter[]): TurnCharacter[] =>
+        yields.size ? characters.map((character) => (character.type === "npc" && yields.has(character.id) && !isDead(character) ? { ...character, yielded: true as const } : character)) : characters
       const nextCharacters = isTransition
         ? buildLocalWikiTurnCharacters({
             artifacts,
@@ -254,12 +260,12 @@ export function createAdvanceTurn(ports: GmPorts) {
               .filter((character): character is Extract<TurnCharacter, { type: "pc" }> => character.type === "pc")
               .map((character) => ({ userId: character.userId ?? adventure.ownerId, characterId: character.id, controlledBy: character.controlledBy })),
             existingPlayerCharacters: (turn.characters as TurnCharacter[]).filter((character) => character.type === "pc"),
-            existingNpcs: (turn.characters as TurnCharacter[]).filter((character) => character.type === "npc"),
+            existingNpcs: marked((turn.characters as TurnCharacter[]).filter((character) => character.type === "npc")),
             sameSet,
             worldState: nextWorldState,
             skipNpcs: nextVariants?.skipNpcs,
           })
-        : (turn.characters as TurnCharacter[])
+        : marked(turn.characters as TurnCharacter[])
             // One away for now (../utils/turn-actors `isAway`) stays: they come back as their spell ends.
             .filter((character) => !isDead(character) && !character.fled)
             // Initiative was rolled as the encounter began. Every round keeps that order.
