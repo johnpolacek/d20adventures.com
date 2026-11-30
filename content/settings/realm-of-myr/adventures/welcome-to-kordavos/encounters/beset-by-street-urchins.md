@@ -11,9 +11,16 @@ landmark: "kordavos/lower-districts"
 roundBudget: 2
 npcs:
   - id: "finn-swiftfoot"
+    side: "none"
     behavior: "Cheerful and cunning. Draws eyes with tumbles and jokes while Mara steals, then bolts."
+    limits:
+      - "Never attacks anyone. A child thief runs from a fight."
   - id: "mara-redleaf"
+    side: "none"
     behavior: "Playful and charismatic, with an infectious laugh. Always tries the lift in the first round, then runs."
+    limits:
+      - "Never attacks anyone. A child thief runs from a fight."
+      - "A hero who said they were watching the children sees her hand go for the item, with no roll, and may grab it."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726439333709"
 ---
 
