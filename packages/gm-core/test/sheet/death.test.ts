@@ -128,3 +128,11 @@ test("a strike says who it dropped and how", () => {
   const shot = strike({ attacker: thalbern(), target: owlbear(5), weapon: "longbow", dice: [14], roll: () => 8 })
   assert.match(strikeFacts("Thalbern", "Owlbear", shot), /Owlbear drops to 0 hit points and dies\.$/)
 })
+
+test("a dying hero healed before their Death Saving Throw owes none and takes their turn", () => {
+  // The round began with Thalbern dying, so his turn is the save. Healing Word for 4 brings him to 4 before he throws it.
+  const asked = atRoundStart({ ...dying(1, 1), initiative: 12 })
+  assert.ok(asked.rollRequired && "deathSave" in asked.rollRequired)
+  const healed = withHealing(asked, 4)
+  assert.deepEqual([healed.hitPoints, isDying(healed), healed.rollRequired, healed.isComplete, healed.hasReplied], [4, false, undefined, false, false])
+})

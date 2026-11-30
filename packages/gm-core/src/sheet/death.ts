@@ -140,7 +140,13 @@ export function withHealing<T extends Mortal>(character: T, amount: number): T {
   if (!hitPoints) throw new Error(`${character.name ?? "A character"} has no sheet or stat block, so no hit points`)
   const healing = Math.max(0, Math.round(amount))
   if (isDead(character) || healing === 0) return character
-  return hitPoints.current === 0 ? revived(character, healing) : at(character, hitPoints.current + healing)
+  if (hitPoints.current > 0) return at(character, hitPoints.current + healing)
+  // A dying hero's turn this round was their Death Saving Throw, asked for as it began. Healed before it, they are not
+  // dying and owe no save, and take their turn as anyone does: Milos's Healing Word brought Lyra up in the warehouse,
+  // and the save still asked of her could never be thrown.
+  const up = revived(character, healing) as T & TurnSlotFlags<RollRequirement>
+  const slot = slotOf(up)
+  return (slot.phase === "awaiting_roll" && "deathSave" in slot.required ? withSlot(up, { phase: "pending" }) : up) as T
 }
 
 /**
