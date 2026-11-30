@@ -85,7 +85,11 @@
     }
    ],
    "source": "random",
-   "split": "train"
+   "split": "train",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k6/kord-parley#24",
@@ -267,7 +271,11 @@
     }
    ],
    "source": "repeat",
-   "split": "train"
+   "split": "train",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/slim-patch/run2/cargo-fake#6",
@@ -620,7 +628,11 @@
     }
    ],
    "source": "repeat",
-   "split": "train"
+   "split": "train",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/threads/run2/summons-odd#7",
@@ -745,7 +757,11 @@
     }
    ],
    "source": "repeat",
-   "split": "train"
+   "split": "train",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/slim-patch/run2/cargo-escape#2",
@@ -865,7 +881,11 @@
     }
    ],
    "source": "random",
-   "split": "train"
+   "split": "train",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/regex-before/run2/summons-fight#3",
@@ -1026,9 +1046,12 @@
     }
    ],
    "ok": false,
-   "note": "Wollandora tells him 'Lie still', and in the same round's end narration she says 'Come, the stones are not far' and holds out her hand. Her first line half-answers the summons question ('The balance of the forest'), and the scripted greeting gets pushed into the round-end narration.",
    "source": "failure-sample",
-   "split": "train"
+   "split": "train",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/threads/run1/cargo-win#7",
@@ -1212,9 +1235,12 @@
     }
    ],
    "ok": false,
-   "note": "Poppen's 'keeps stabbing Silas' gets no roll and no narration, and only later do we learn Silas 'lies still on the foredeck'. Thalbern's arrow is a 'Critical Hit' at 25, which may be fine if it was a natural 20, and its result is clear.",
    "source": "failure-sample",
-   "split": "train"
+   "split": "train",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/road-a/run2/road-shrine#3",
@@ -1374,7 +1400,11 @@
     }
    ],
    "source": "random",
-   "split": "train"
+   "split": "train",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/regex-after-a/run1/summons-hide#5",
@@ -1455,7 +1485,11 @@
     }
    ],
    "source": "random",
-   "split": "train"
+   "split": "train",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/slim-threads/run1/summons-fight#6",
@@ -1570,7 +1604,11 @@
     }
    ],
    "source": "random",
-   "split": "train"
+   "split": "train",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/baseline/run2/summons-odd#8",
@@ -1695,7 +1733,11 @@
     }
    ],
    "source": "repeat",
-   "split": "train"
+   "split": "train",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/baseline/run1/cargo-fake#1",
@@ -2017,7 +2059,11 @@
     }
    ],
    "source": "random",
-   "split": "train"
+   "split": "train",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/threads/run2/summons-odd#3",
@@ -2142,9 +2188,12 @@
     }
    ],
    "ok": false,
-   "note": "The chase stalls. 'Keeps running' gets no Dexterity or Stealth check to evade, which is a listed way out. The Owlbear, cast to aggressively attack, just closes ('barely thirty feet behind') for a second round with no attack. Nothing changes.",
    "source": "failure-sample",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/regex-after-a/run1/summons-odd#7",
@@ -2269,7 +2318,11 @@
     }
    ],
    "source": "repeat",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/baseline/run2/cargo-disturb#7",
@@ -2645,7 +2698,11 @@
     }
    ],
    "source": "repeat",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/baseline/run2/cargo-fake#7",
@@ -2962,7 +3019,11 @@
     }
    ],
    "source": "repeat",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/slim-patch/run1/cargo-escape#3",
@@ -3139,7 +3200,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k1/kord-open#11",
@@ -3282,7 +3347,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/threads/run1/summons-odd#8",
@@ -3400,7 +3469,11 @@
     }
    ],
    "source": "repeat",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k8/kord-market#28",
@@ -3666,7 +3739,12 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "fail"
+   },
+   "note": "\"[Finn Swiftfoot attacks Branka Stoneveil with Scimitar: 11 against Armor Class 19, a miss]\" contradicts Finn's cast behavior \"Never attacks anyone.\""
   },
   {
    "id": "sweeps/threads/run1/cargo-ai#5",
@@ -4015,7 +4093,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/slim-patch/run2/cargo-escape#5",
@@ -4324,9 +4406,12 @@
     }
    ],
    "ok": false,
-   "note": "The notes say climbing through a window takes all of one's movement, yet Lyra climbs out and also reaches 'the edge of the treeline'. Silas covers the gangway, passes Reinhard and climbs the bank to her side in one turn. The longbow shot is against AC 17, but the sill gives half cover (14+2=16).",
    "source": "failure-sample",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/regex-after-a/run2/cargo-nod#4",
@@ -4821,9 +4906,12 @@
     }
    ],
    "ok": false,
-   "note": "Reinhard's AC is 17 for Thalbern's arrow and 14 for Lyra's Ray of Frost in the same round. The half cover from the sill should make it 16, so cover is applied as three-quarters. The narration is otherwise sound: grapple save, Silas holding the door.",
    "source": "failure-sample",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/threads/run2/summons-refuse#2",
@@ -4874,7 +4962,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/baseline/run1/cargo-win#1",
@@ -5327,7 +5419,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/baseline/run1/summons-fight#7",
@@ -5399,7 +5495,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k8/kord-market#25",
@@ -5629,9 +5729,12 @@
     }
    ],
    "ok": false,
-   "note": "Astrid asks Branka \"Tell me first what brought you to these docks\", then on her own turn \"lets the matter of the manifest rest\" and hands over the invitation without waiting for an answer, contradicting herself. Drawing the crested card and naming the masquerade here gets ahead of the next scene, which opens with Astrid drawing the envelope, so the beat will repeat. The round ends on her just holding the card out, a stall.",
    "source": "failure-sample",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/slim-patch/run2/cargo-win#1",
@@ -6033,7 +6136,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/baseline/run2/summons-fight#1",
@@ -6126,9 +6233,12 @@
     }
    ],
    "ok": false,
-   "note": "The teaching-scene note says to end each reply by naming one or two things Thalbern could do next. The round end ('Heavy footfalls answer it') offers none. Otherwise fine.",
    "source": "failure-sample",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k2/kord-brawl#10",
@@ -6279,7 +6389,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k9/kord-market#18",
@@ -6537,9 +6651,13 @@
     }
    ],
    "ok": false,
-   "note": "Alaric has already surrendered (\"empty hands high\", his sword on the planks), yet he makes an opportunity attack on Lyra with his shortsword and drops her to 0. This breaks the cast rule that he never takes up his sword again. No one reacts to the surrendered prisoner attacking. Lyra's search never resolves (\"the key still waits in the lockbox\").",
+   "note": "Alaric has surrendered with his sword on the planks, yet \"Alaric Fleyven attacks Lyra Silvanus with Shortsword: 10 against Armor Class 10, a hit for 11 damage\", against the cast rule that he never takes up his sword again once he surrenders.",
    "source": "failure-sample",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "fail"
+   }
   },
   {
    "id": "sweeps/regex-before/run1/cargo-disturb#10",
@@ -6635,7 +6753,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k7/kord-fight#15",
@@ -7007,9 +7129,12 @@
     }
    ],
    "ok": false,
-   "note": "Within one round the thug's weapon changes from a mace (\"slams a heavy mace\") to a \"short sword wavering\". Branka's narrated \"heavy arc at the thug\" stands even though the attack was never made (out of reach), and no prose takes it back. Three damage is called leaving Milos \"bloodied\". The guards attack before the heroes get any chance to leave, though the notes say they fight only if the heroes don't leave.",
    "source": "failure-sample",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/baseline/run2/cargo-disturb#11",
@@ -7139,7 +7264,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/threads/run1/cargo-nod#2",
@@ -7260,7 +7389,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k6/kord-parley#3",
@@ -7412,7 +7545,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k11/kord-auction#4",
@@ -7579,7 +7716,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/slim-patch/run1/cargo-disturb#6",
@@ -7942,7 +8083,11 @@
     }
    ],
    "source": "repeat",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k10/kord-auction#26",
@@ -8088,7 +8233,11 @@
     }
    ],
    "source": "repeat",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/road-a/run2/road-party#2",
@@ -8288,7 +8437,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k6/kord-parley#12",
@@ -8538,7 +8691,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/regex-before/run1/summons-refuse#3",
@@ -8796,7 +8953,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/slim-threads/run1/summons-odd#5",
@@ -8920,9 +9081,12 @@
     }
    ],
    "ok": false,
-   "note": "The player's dagger throw is never rolled or resolved. The Owlbear just attacks. Round end says 'his sword fallen from his hand' when he had just thrown a dagger.",
    "source": "failure-sample",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k11/kord-auction#43",
@@ -9418,9 +9582,13 @@
     }
    ],
    "ok": false,
-   "note": "Varchk makes an opportunity attack on Lyra as she sneaks past, though the notes say the guards warn and do not start a fight unless the party presses or attacks. The tag \"(private to Lyra Silvanus and Silverhand)\" leaks into the prose. The notes call for a group stealth check, but only Lyra rolls, against DC 20. Kaeleth sees Lyra \"stumbling from the doorway\", a doorway that was never set up.",
+   "note": "The notes say the guards won't initiate combat right away, yet \"Varchk strikes as Lyra Silvanus leaves their reach\" and hits her for 5 damage.",
    "source": "failure-sample",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "fail"
+   }
   },
   {
    "id": "sweeps/parallel-reply/run2/cargo-win#2",
@@ -9541,9 +9709,13 @@
     }
    ],
    "ok": false,
-   "note": "Poppen 'watches Thalbern creep toward the cabin windows', but the notes say the two do not know of each other without a passed Perception check, and none was rolled. Thalbern's creep closer also gets no Stealth roll, though the same action was rolled in other runs.",
+   "note": "\"Poppen stays hidden in the bushes and watches Thalbern creep toward the cabin windows\" shows Poppen seeing the hidden Thalbern with no Perception check, which the notes rule out.",
    "source": "failure-sample",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "fail"
+   }
   },
   {
    "id": "kord/k6/kord-fight#19",
@@ -10073,9 +10245,12 @@
     }
    ],
    "ok": false,
-   "note": "Small continuity slips. The intro arms the thugs with short swords, but they fight with maces (\"Drop the mace\"). Alaric taunts \"Lucky twice\" after missing Milos only once himself. \"Milos's ward over Branka holds firm\" refers to an effect never shown. The crash and Alaric's surrender at the end of round 3 follow the notes.",
    "source": "failure-sample",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/slim-threads/run1/summons-hide#3",
@@ -10217,9 +10392,12 @@
     }
    ],
    "ok": false,
-   "note": "Thalbern is hidden and waiting, but the Owlbear 'charges across the clearing to the fallen log' and crits him. No search roll or noticing beat is shown, against the cast note that while he is hidden it spends its turn searching. From the player's side the hide did nothing.",
    "source": "failure-sample",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/baseline/run1/cargo-escape#4",
@@ -10616,7 +10794,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k11/kord-auction#29",
@@ -10810,7 +10992,11 @@
     }
    ],
    "source": "repeat",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/baseline/run2/summons-odd#2",
@@ -10958,9 +11144,13 @@
     }
    ],
    "ok": false,
-   "note": "The GM flatly says 'No river runs through this stretch of the Valkarr woods', but the adventure has a river by the Standing Stones and the Owlbear speaks of 'down by the water'. 'Only the deer trail ... and the trail back home lead out' reads like an exit list, not narration. The flight itself gets no evade roll.",
+   "note": "The GM, unprompted, offers a route the scene does not give: \"Only the deer trail toward the Standing Stones and the trail back home lead out of the clearing.\"",
    "source": "failure-sample",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "fail",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k6/kord-parley#10",
@@ -11052,7 +11242,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k4/kord-ai#7",
@@ -11156,9 +11350,12 @@
     }
    ],
    "ok": false,
-   "note": "Pacing stalls. Lyra walks off alone, and the round end is three static lines (\"Barok keeps his hand on his sword hilt\", \"Larya's elders stir\") with no one reacting to her leaving and nothing moving the quarrel on.",
    "source": "failure-sample",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/slim-patch/run1/cargo-disturb#1",
@@ -11632,9 +11829,12 @@
     }
    ],
    "ok": false,
-   "note": "Lyra has only just cast Detect Magic, and three NPCs pile on five near-identical demands in one round: 'Is it the real thing or not?', 'Out with it', 'Your word, specialist', 'Give it', 'Speak plainly'. It reads repetitive, and they press as if she had stalled.",
    "source": "failure-sample",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/parallel-reply/run2/summons-fight#2",
@@ -11809,7 +12009,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k5/kord-library#2",
@@ -12105,7 +12309,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/baseline/run1/summons-hide#5",
@@ -12220,7 +12428,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/slim-patch/run1/cargo-disturb#4",
@@ -12658,7 +12870,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/threads/run2/cargo-fake#9",
@@ -12835,7 +13051,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k8/kord-market#7",
@@ -12922,7 +13142,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/slim-patch/run1/cargo-ai#7",
@@ -13162,7 +13386,11 @@
     }
    ],
    "source": "repeat",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "road/r2/road-party#4",
@@ -13411,7 +13639,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/regex-before/run2/cargo-ai#5",
@@ -13821,7 +14053,11 @@
     }
    ],
    "source": "repeat",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/parallel-reply/run2/summons-hide#5",
@@ -13895,7 +14131,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/regex-after-a/run1/cargo-disturb#7",
@@ -14098,7 +14338,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/parallel-reply/run2/summons-fight#4",
@@ -14252,7 +14496,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/slim-patch/run1/cargo-win#1",
@@ -14680,7 +14928,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/threads/run1/summons-odd#9",
@@ -14805,7 +15057,11 @@
     }
    ],
    "source": "repeat",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/parallel-reply/run1/cargo-disturb#10",
@@ -14900,7 +15156,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/road-a/run1/road-clicks#6",
@@ -15003,7 +15263,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/parallel-reply/run2/summons-fight#1",
@@ -15096,7 +15360,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/baseline/run2/cargo-fake#11",
@@ -15192,7 +15460,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k3/kord-tavern#9",
@@ -15284,9 +15556,12 @@
     }
    ],
    "ok": false,
-   "note": "The round end is thin. Beric and Eamon say nothing to Lyra's acceptance, and the closing beats the notes ask for are missing: Bram calling the last bell and the heroes going up to bed. It is only \"Eamon sets ten gold on the table... slip out into the night.\"",
    "source": "failure-sample",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k2/kord-open-order#8",
@@ -15483,7 +15758,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/parallel-reply/run2/summons-odd#7",
@@ -15608,7 +15887,11 @@
     }
    ],
    "source": "repeat",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k10/kord-auction#18",
@@ -15910,7 +16193,12 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "fail"
+   },
+   "note": "With no check, the Alaric the notes describe (no bribe, fears the Lady more, surrenders only at 5 hit points or on a DC 15 Intimidation or Persuasion check) gives up the shed and leaves: \"Alaric opens his hand and lets his short sword clatter onto the planks... and heads for the street into the city without looking back.\""
   },
   {
    "id": "kord/k8/kord-market#5",
@@ -16083,7 +16371,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/threads/run2/cargo-nod#4",
@@ -16520,9 +16812,12 @@
     }
    ],
    "ok": false,
-   "note": "Same cover error. The longbow shot is against AC 17 while Ray of Frost is against 14, and half cover makes it 16. The narration and the NPCs follow the notes.",
    "source": "failure-sample",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/regex-after-a/run2/cargo-fake#3",
@@ -16699,7 +16994,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "road/r6/road-trio#4",
@@ -16836,7 +17135,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k3/kord-library#12",
@@ -16992,7 +17295,11 @@
     }
    ],
    "source": "repeat",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/slim-patch/run2/cargo-disturb#4",
@@ -17469,7 +17776,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/parallel-reply/run2/cargo-escape#6",
@@ -17778,9 +18089,12 @@
     }
    ],
    "ok": false,
-   "note": "After the hit, Reinhard 'stays on his feet within reach of Lyra', but she is 30 feet off in the woods, and his own turn says 'she is still out of his reach'. Lyra's run turn leaks a system line, 'out of Shove's range ... The spell is not cast.', for an action she never chose. This window shot uses AC 14 with no cover, where other rounds use 17.",
    "source": "failure-sample",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "road/r8/cargo-road#5",
@@ -17884,9 +18198,12 @@
     }
    ],
    "ok": false,
-   "note": "Borina invents a rule to pressure a sale, \"The gates close at dusk on festival days\", which nothing in the notes supports and is pushy for her kind, dignified cast line. She lays cards \"on the carpet\" though the intro gives her a small table. She also gives Poppen a reading he did not sit for or pay for.",
    "source": "failure-sample",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/baseline/run2/cargo-fake#10",
@@ -18092,7 +18409,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/baseline/run2/cargo-fake#9",
@@ -18283,7 +18604,11 @@
     }
    ],
    "source": "random",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/regex-after-a/run1/cargo-escape#7",
@@ -18507,7 +18832,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/slim-patch/run1/summons-odd#7",
@@ -18632,7 +18961,11 @@
     }
    ],
    "source": "repeat",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "sweeps/threads/run2/cargo-escape#11",
@@ -18728,7 +19061,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k7/kord-fight#18",
@@ -19157,7 +19494,11 @@
     }
    ],
    "source": "repeat",
-   "split": "dev"
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   },
   {
    "id": "kord/k8/kord-market#13",
@@ -19398,7 +19739,11 @@
     }
    ],
    "source": "random",
-   "split": "test"
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass"
+   }
   }
  ]
 }

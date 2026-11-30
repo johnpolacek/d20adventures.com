@@ -1,6 +1,6 @@
 # Eval reliability
 
-Opened 2026-11-30 from Andy Peng's "Evals" post. The tooling is built. What remains needs John's labels or the model's usage, so it waits on him. Delete this file when the three steps below are done.
+Opened 2026-11-30 from Andy Peng's "Evals" post. The tooling is built. What remains spends the model's usage, so it waits on John's go. Delete this file when the three steps below are done.
 
 ## Built
 
@@ -13,7 +13,7 @@ Opened 2026-11-30 from Andy Peng's "Evals" post. The tooling is built. What rema
 
 ## Remaining
 
-1. Label the 90 rounds: `pnpm --dir apps/desktop judge:labels label`, about two hours. Then `judge:labels score --split dev`, tighten the judge where it disagrees, and `--split test` once at the end.
+1. Check the judge. Claude labeled the 90 rounds blind against the judge's rubric: only 6 fail (1 invented exit, 5 against the notes), too few to measure how many bad rounds the judge catches. Add about 40 failing rounds, then `judge:labels score --split dev`, tighten the judge where it disagrees, and `--split test` once at the end.
 2. Run the two new probes and take a baseline: `check:probe --runs 3` over the touched probes, saved with `--out` for later `--baseline`.
 3. Compare two effort levels on 40 to 60 hard probes at `--runs 3`: every-time rate, tokens, and median and p95 call time. Check any winner on a scene probe or playtest slice before changing the app's default.
 

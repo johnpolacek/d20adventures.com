@@ -7,16 +7,20 @@ import { asRound, desktop, roundsIn, type SampledRound, savesSince, shuffle } fr
 import { LABELS, PINNED } from "./judge-pin"
 import { judgeCost, probeCost, usageGate } from "./usage-gate"
 
-// Rounds John labels by hand, to check the scene judge against. A judge that passes everything looks 95% right when 5
-// rounds in 100 are bad, yet catches none, so the judge is measured on two numbers for each of its two questions: of
-// the rounds John passed, how many it passed, and of the rounds John failed, how many it caught.
+// Labeled rounds to check the scene judge against. Claude labels them, reading each round blind against the judge's own
+// written rubric, with no verdict of the judge's in sight. A judge that passes everything looks 95% right when 5 rounds
+// in 100 are bad, yet catches none, so the judge is measured on two numbers for each of its two questions: of the rounds
+// labeled pass, how many it passed, and of the rounds labeled fail, how many it caught.
 //   pnpm --dir apps/desktop judge:labels build [--since 2026-11-26] [--size 90] [--seed 2] [--failures scripts/failure-samples/2026-11-30.json]
 //   pnpm --dir apps/desktop judge:labels label [--port 4318]
+//   pnpm --dir apps/desktop judge:labels import <labels.json> [...]
 //   pnpm --dir apps/desktop judge:labels score [--split dev|test] [--jobs 4] [--yes]
 // build adds candidate rounds without labels and keeps every label already given. Candidates come from places that find
 // failures without the judge: rounds the failure sample read as wrong, rounds with a repeated NPC line, and random
 // recent rounds, so the judge never picks its own test.
-// label serves a page on localhost that shows one unlabeled round at a time, blind: no verdict of the judge's.
+// label serves a page on localhost that shows one unlabeled round at a time, blind: no verdict of the judge's, for a person
+// who wants to label or check some by hand. import takes labels written elsewhere: an array of { id, "invented-exit",
+// "against-notes", why }.
 // score judges the labeled rounds of one split with the judge pinned in the file and prints the two numbers. Tune the
 // judge on dev, and score test once, at the end. Train holds a few clear rounds for examples in the judge's prompt.
 
@@ -139,7 +143,7 @@ function label() {
     if (!packs.has(r.adventure)) packs.set(r.adventure, loadPack(r.adventure))
     return authoredScene(packs.get(r.adventure)!.artifacts, r.encounterId)
   }
-  // The rounds in a fixed shuffled order, so sources and splits are mixed as John reads.
+  // The rounds in a fixed shuffled order, so sources and splits are mixed as they are read.
   const server = createServer((req, res) => {
     const data = readLabels()
     if (req.url === "/next") {
@@ -176,7 +180,7 @@ function label() {
   server.listen(port, "127.0.0.1", () => say(`Label rounds at http://localhost:${port}. Ctrl-C when done; each label is saved as it is given.`))
 }
 
-// Of the rounds John passed, how many the judge passed. Of those he failed, how many it caught.
+// Of the rounds labeled pass, how many the judge passed. Of those labeled fail, how many it caught.
 export function agreement(rounds: Labeled[], judged: (Judged & { id: string })[]) {
   const out: Record<string, { good: number; goodPassed: number; bad: number; badCaught: number; unjudged: number }> = {}
   for (const kind of [...KINDS, "either"] as const) {
@@ -202,6 +206,24 @@ export function agreement(rounds: Labeled[], judged: (Judged & { id: string })[]
   return out
 }
 
+function importLabels(files: string[]) {
+  const data = readLabels()
+  let given = 0
+  for (const file of files)
+    for (const entry of JSON.parse(readFileSync(resolve(file), "utf8")) as ({ id: string; why?: string } & Record<JudgeKind, string>)[]) {
+      const round = data.rounds.find((r) => r.id === entry.id)
+      if (!round) throw new Error(`${file}: no round ${entry.id}`)
+      if (!KINDS.every((k) => entry[k] === "pass" || entry[k] === "fail")) throw new Error(`${file}: ${entry.id} needs pass or fail on both questions`)
+      round.label = { "invented-exit": entry["invented-exit"] as "pass" | "fail", "against-notes": entry["against-notes"] as "pass" | "fail" }
+      if (entry.why?.trim()) round.note = entry.why.trim()
+      else delete round.note
+      given++
+    }
+  writeLabels(data)
+  const fails = (k: JudgeKind) => data.rounds.filter((r) => r.label?.[k] === "fail").length
+  say(`Imported ${given} labels. ${data.rounds.filter((r) => r.label).length} of ${data.rounds.length} labeled: ${fails("invented-exit")} fail invented-exit, ${fails("against-notes")} fail against-notes.`)
+}
+
 async function score() {
   const data = readLabels()
   const split = (opt("--split") ?? "dev") as Split
@@ -221,7 +243,7 @@ async function score() {
   }
   const table = agreement(rounds, judged)
   const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)}%` : "-")
-  say(`\nJudge against John's labels, ${split} split, ${rounds.length} rounds:`)
+  say(`\nJudge against the labels, ${split} split, ${rounds.length} rounds:`)
   for (const [kind, t] of Object.entries(table))
     say(`  ${kind.padEnd(14)} good rounds passed ${t.goodPassed} of ${t.good} (${pct(t.goodPassed, t.good)}), bad rounds caught ${t.badCaught} of ${t.bad} (${pct(t.badCaught, t.bad)})${t.unjudged ? `, ${t.unjudged} not judged` : ""}`)
   const low = Object.entries(table).filter(([, t]) => (t.good && t.goodPassed / t.good < 0.8) || (t.bad && t.badCaught / t.bad < 0.8))
@@ -234,7 +256,7 @@ async function score() {
       if (!j || "error" in j) continue
       for (const kind of KINDS) {
         const judge = j.verdict.findings.some((f) => f.kind === kind) ? "fail" : "pass"
-        if (judge !== r.label![kind]) say(`  ${r.id} ${kind}: John ${r.label![kind]}, judge ${judge}${j.verdict.findings.filter((f) => f.kind === kind).map((f) => ` "${f.quote}" ${f.why}`).join("")}${r.note ? ` (John: ${r.note})` : ""}`)
+        if (judge !== r.label![kind]) say(`  ${r.id} ${kind}: label ${r.label![kind]}, judge ${judge}${j.verdict.findings.filter((f) => f.kind === kind).map((f) => ` "${f.quote}" ${f.why}`).join("")}${r.note ? ` (label: ${r.note})` : ""}`)
       }
     }
   }
@@ -247,9 +269,18 @@ async function score() {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const command = argv[0]
   console.log = console.warn = () => {}
-  const run = command === "build" ? async () => build() : command === "label" ? async () => label() : command === "score" ? score : undefined
+  const run =
+    command === "build"
+      ? async () => build()
+      : command === "label"
+        ? async () => label()
+        : command === "import"
+          ? async () => importLabels(argv.slice(1))
+          : command === "score"
+            ? score
+            : undefined
   if (!run) {
-    say("Usage: judge:labels build | label | score [--split dev|test]")
+    say("Usage: judge:labels build | label | import <labels.json ...> | score [--split dev|test]")
     process.exit(1)
   }
   run().catch((error) => {
