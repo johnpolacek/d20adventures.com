@@ -74,6 +74,9 @@ const commonFrontmatterSchema = z.object({
           waits: z.boolean().optional(),
           // True when this NPC acts on its own during exploration even when unaddressed (e.g. a sentry or ticking clock).
           proactive: z.boolean().optional(),
+          // True when this NPC reads the heroes' pasts and errands, as a fortune teller does: its turns are given each
+          // hero's background and motivation from their sheet (packages/gm-core/src/services/npc-turn-generation-service.ts).
+          readsHeroes: z.boolean().optional(),
           // Explicit hard limits for this NPC in this encounter, passed directly to prompts.
           limits: z.array(z.string().min(1)).optional(),
           initialInitiative: z.number().optional(),
@@ -243,12 +246,13 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       landmarkId: frontmatter.landmark,
       npcRefs: (frontmatter.npcs ?? []).map((npc) => {
         if (typeof npc === "string") return { id: npc }
-        const { silent, waits, proactive, limits, ...rest } = npc
+        const { silent, waits, proactive, readsHeroes, limits, ...rest } = npc
         return {
           ...rest,
           ...(silent ? { silent: true as const } : {}),
           ...(waits ? { waits: true as const } : {}),
           ...(proactive ? { proactive: true as const } : {}),
+          ...(readsHeroes ? { readsHeroes: true as const } : {}),
           ...(limits?.length ? { limits } : {}),
         }
       }),

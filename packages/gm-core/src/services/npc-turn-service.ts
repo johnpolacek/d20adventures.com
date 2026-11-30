@@ -34,7 +34,8 @@ import type { TurnReading } from "./roll-requirement-service"
 
 // The encounter's intro as the GM reads it, private paragraphs marked, and its authored source, which each NPC reads as
 // it knows it.
-type EncounterContext = { intro?: string; introSource?: string; instructions?: string }
+// `readers`: the NPCs the encounter marks `readsHeroes`, by id, who are told each hero's past and errand.
+type EncounterContext = { intro?: string; introSource?: string; instructions?: string; readers?: string[] }
 type DmEncounterContext = {
   encounterContext: EncounterContext
   sectionContext?: { title?: string; summary?: string }
@@ -97,8 +98,12 @@ export function createNpcTurnService(ports: GmPorts) {
       const { artifacts } = await loadWikiAdventureRuntime(settingId, planId)
       const encounter = artifacts.encounters[encounterId]
       const introSource = encounter?.sections.intro ?? encounter?.sections.body ?? ""
+      // An NPC on the turn goes by its sheet's id, which may differ from the id the encounter lists it under.
+      const readers = (encounter?.npcRefs ?? []).filter((ref) => ref.readsHeroes).flatMap((ref) => [ref.id, artifacts.characterSheets.npcs[ref.id]?.sheet.id ?? ref.id])
       return {
-        encounterContext: encounter ? { intro: authoredText(introSource, names), introSource, instructions: gmNotesWithRules(artifacts.manifest, encounter.sections.gmNotes) } : {},
+        encounterContext: encounter
+          ? { intro: authoredText(introSource, names), introSource, instructions: gmNotesWithRules(artifacts.manifest, encounter.sections.gmNotes), ...(readers.length ? { readers } : {}) }
+          : {},
         adventureOverview: artifacts.manifest.summary || undefined,
         rules: artifacts.manifest,
         strangers: artifacts.manifest.strangers,

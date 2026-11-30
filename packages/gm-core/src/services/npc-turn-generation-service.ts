@@ -88,7 +88,7 @@ export function npcWays(npc: TurnCharacter, characters: readonly TurnCharacter[]
 type NpcActionContext = {
   turn: Turn
   npc: TurnCharacter
-  encounterContext?: { intro?: string; introSource?: string; instructions?: string }
+  encounterContext?: { intro?: string; introSource?: string; instructions?: string; readers?: string[] }
   sectionContext?: { title?: string; summary?: string }
   sceneContext?: { title?: string; summary?: string }
   adventureOverview?: string
@@ -121,6 +121,16 @@ export function buildNpcActionContext({ turn, npc, encounterContext, sectionCont
   // Who the encounter puts with the party and who is a bystander, only where it marks someone (../sheet/sides).
   const sides = sidesWords(turn.characters.filter((character) => !isDead(character) && !character.fled))
   const bound = boundWords(npc, turn.characters)
+  // A fortune teller's notes say she reads each hero's past and errand from their sheet. Borina was given no sheet but
+  // her own, and read Lyra the scholar as a singer, from the bard's song a moment before.
+  const reads = encounterContext?.readers?.includes(npc.id)
+    ? alivePlayerCharacters
+        .flatMap((hero) => {
+          const read = [hero.background && `Past: ${hero.background}`, hero.motivation && `Errand: ${hero.motivation}`].filter(Boolean).join(" ")
+          return read ? [`- ${hero.name}: ${read}`] : []
+        })
+        .join("\n")
+    : ""
 
   const contextString = [
     adventureOverview ? `Adventure Overview: ${adventureOverview}` : "",
@@ -132,6 +142,7 @@ export function buildNpcActionContext({ turn, npc, encounterContext, sectionCont
     sides ? `Sides: ${sides}` : "",
     // A creature a spell binds to another: who commands it (../sheet/masters).
     bound ? `Bound by a Spell: ${bound}` : "",
+    reads ? `What ${npc.name} reads in each hero, though no one has told it. It hints at these, never says them outright, and never says a name it has not heard:\n${reads}` : "",
     knowledgeNote(knowledge, npc),
     strangers ? unheardNote(namesHeard(knowledge, turn), npc, turn.characters) : "",
     earlier ? `What ${npc.name} did in earlier rounds of this scene. None of these lines is said again, and an action that failed is not tried again the same way:\n${earlier}` : "",
