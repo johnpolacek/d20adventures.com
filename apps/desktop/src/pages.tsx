@@ -20,7 +20,7 @@ import { type FigureArt, STOCK_FIGURES } from "./figures"
 import { type RowMotion, useLeaving } from "@d20/ui/leaving"
 import { served } from "@d20/stage/served"
 import { portraitFor, sceneFor } from "./scenes"
-import { type Locked, LockIcon, price } from "./new-game"
+import { type Locked, LockIcon } from "./new-game"
 import type { Realm } from "./realm"
 
 // The pages behind the title screen, in the website's look: its image header with the d20 painting, amber section
@@ -36,10 +36,12 @@ const played = (ms?: number) =>
 
 function PageShell(props: { title: string; children: ReactNode }) {
   return (
-    <div className="absolute inset-0 overflow-y-auto bg-black text-white">
+    <div className="absolute inset-0 overflow-y-auto bg-zinc-950 text-white">
+      {/* The stage panels' black paper grain under the page, fixed while it scrolls. */}
+      <div aria-hidden="true" className="stage-grain pointer-events-none fixed inset-0 opacity-50" />
       <div className="relative">
         <ImageHeader variant="compact" imageUrl="/images/app/backgrounds/d20-hero.webp" title={props.title} />
-        <div className="relative z-10 mx-auto -mt-32 max-w-6xl space-y-12 px-8 pb-24">{props.children}</div>
+        <div className="relative z-10 mx-auto -mt-32 max-w-6xl space-y-6 px-8 pb-12">{props.children}</div>
       </div>
     </div>
   )
@@ -84,19 +86,12 @@ function Details({ a, className }: { a: Listed; className?: string }) {
   )
 }
 
-function PriceChip({ a, listPrices }: { a: Listed; listPrices: Record<string, number> }) {
-  if (a.locked && !a.locked.owned)
-    return (
-      <Chip>
-        <LockIcon />
-        {price(a.locked.priceCents)}
-      </Chip>
-    )
-  if (a.locked) return <Chip tone="primary">Owned</Chip>
+// A locked adventure's lock. Prices and free tags stay off the cards.
+function LockChip({ a }: { a: Listed }) {
+  if (!a.locked || a.locked.owned) return null
   return (
-    <Chip tone="amber">
-      {listPrices[a.id] ? <s className="mr-1.5 font-normal opacity-70">{price(listPrices[a.id])}</s> : null}
-      FREE
+    <Chip>
+      <LockIcon />
     </Chip>
   )
 }
@@ -322,8 +317,7 @@ export function AdventuresPage(props: {
   return (
     <PageShell title="Adventures">
       <Presence show={saves.length + hosted.length > 0} as="section" motion="fade" initial={false}>
-        <SectionPlate>Your Adventures</SectionPlate>
-        <ul className="flex flex-col gap-8 py-8">
+        <ul className="flex flex-col gap-6 py-2">
           {savedRows.map(({ key: rowKey, item: s, motion }) => {
             const current = s.archiveId === undefined
             const key = String(s.archiveId ?? "current")
@@ -403,7 +397,7 @@ export function AdventuresPage(props: {
         <section>
           <SectionPlate>Intro Adventures</SectionPlate>
           {/* A card is its 3:4 cover over about 240px of text, so the row narrows until a whole card fits the window's height. */}
-          <ul className="mx-auto grid max-w-[max(600px,calc((100vh_-_10.5rem_-_240px)*2.25_+_4rem))] auto-rows-fr grid-cols-3 gap-8 pt-2 pb-8">
+          <ul className="mx-auto grid max-w-[max(600px,calc((100vh_-_10.5rem_-_240px)*2.25_+_4rem))] auto-rows-fr grid-cols-3 gap-6 pt-2 pb-2">
             {intro.map((a, i) => (
               <li key={a.id} className="enter-rise" style={nth(i)}>
                 <Button
@@ -411,12 +405,12 @@ export function AdventuresPage(props: {
                   type="button"
                   onClick={() => props.onAdventure(a.id)}
                   className={cn(cardVariants({ variant: "pick" }), "flex h-full w-full flex-col text-center disabled:cursor-default")}
-                  aria-label={a.locked ? `${a.title}, ${a.locked.owned ? "owned, not downloaded" : `locked, ${price(a.locked.priceCents)}`}` : `New game of ${a.title}`}
+                  aria-label={a.locked ? `${a.title}, ${a.locked.owned ? "owned, not downloaded" : "locked"}` : `New game of ${a.title}`}
                 >
                   <div className="relative">
                     <ModuleCover id={a.id} title={a.title} players={a.players} className={cn("rounded-none shadow-none", a.locked && "[filter:grayscale(.55)_brightness(.7)]")} />
                     <div className="absolute bottom-3 left-3">
-                      <PriceChip a={a} listPrices={props.listPrices} />
+                      <LockChip a={a} />
                     </div>
                   </div>
                   <div className="flex flex-1 flex-col px-6 pt-4 pb-6">
@@ -445,7 +439,7 @@ export function AdventuresPage(props: {
             onClick={() => props.onAdventure(featured.id)}
             className={cn(
               cardVariants({ variant: "frame" }),
-              "enter-rise group relative mt-8 grid w-full grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center text-left transition-[box-shadow,scale] duration-150 ease-snap hover:ring-8 hover:ring-primary-500 active:scale-[.995] disabled:cursor-default"
+              "enter-rise group relative mt-2 grid w-full grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center text-left transition-[box-shadow,scale] duration-150 ease-snap hover:ring-8 hover:ring-primary-500 active:scale-[.995] disabled:cursor-default"
             )}
             style={nth(intro.length)}
             aria-label={featured.locked ? `${featured.title}, locked` : `New game of ${featured.title}`}
@@ -479,7 +473,7 @@ export function AdventuresPage(props: {
                 ) : (
                   <span className={buttonClassName("epic", undefined, "text-xl")} style={buttonStyle("epic")}>Play</span>
                 )}
-                <PriceChip a={featured} listPrices={props.listPrices} />
+                <LockChip a={featured} />
               </div>
             </div>
           </Button>
@@ -487,7 +481,7 @@ export function AdventuresPage(props: {
       )}
       <Presence show={shelvedSaves.length + shelvedHosted.length > 0} as="section" motion="fade" initial={false}>
         <SectionPlate>Archived</SectionPlate>
-        <ul className="mx-auto mt-4 max-w-4xl divide-y divide-white/10 overflow-hidden rounded-lg border border-white/10 bg-black/60">
+        <ul className="mx-auto mt-2 max-w-4xl divide-y divide-white/10 overflow-hidden rounded-lg border border-white/10 bg-black/60">
           {shelvedRows.map(({ key: rowKey, item: s, motion }) => {
             const key = `archived-${s.archiveId}`
             return (
