@@ -14,9 +14,8 @@ Opened 2026-11-30 from Andy Peng's "Evals" post. The tooling is built. What rema
 ## Remaining
 
 1. Check the judge. Claude labeled the 90 rounds blind against the judge's rubric: only 6 fail (1 invented exit, 5 against the notes), too few to measure how many bad rounds the judge catches. Add about 40 failing rounds, then `judge:labels score --split dev`, tighten the judge where it disagrees, and `--split test` once at the end.
-2. Run the two new probes and take a baseline: `check:probe --runs 3` over the touched probes, saved with `--out` for later `--baseline`.
-3. Compare two effort levels on 40 to 60 hard probes at `--runs 3`: every-time rate, tokens, and median and p95 call time. Check any winner on a scene probe or playtest slice before changing the app's default.
+2. Compare two effort levels on 40 to 60 hard probes at `--runs 3`: every-time rate, tokens, and median and p95 call time. Check any winner on a scene probe or playtest slice before changing the app's default.
 
 ## Found, not fixed
 
-The failure sample found GM faults these steps measure but do not fix. Each is in the failure file with its rounds: the window sill read as more than half cover, a surrendered NPC attacking, a hero's action left with no roll, and closing beats the notes ask for left out.
+The failure sample found GM faults these steps measure but do not fix. Each is in the failure file with its rounds. On 2026-11-30 the boat probes ran 3 times each (`.logs/baselines/boat-runs3.json`): 10 of 11 every time. The window shot now gets half cover (AC 12 + 2) and "keeps stabbing Silas" reads as an attack every time, so those two rounds came from older sweeps. Still open: a surrendered NPC attacking (the engine has no way to mark surrender), `attack-banished` flaky at 2 of 3, and closing beats the notes ask for left out.
