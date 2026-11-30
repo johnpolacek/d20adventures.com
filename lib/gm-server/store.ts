@@ -13,6 +13,13 @@ export const serverStore: Store = {
   getTurnByOrder: ({ adventureId, order }) => convex.query(api.adventure.getTurnByOrder, { adventureId: adventureId as Id<"adventures">, order }) as Promise<TurnRecord | null>,
   submitReply: ({ turnId, ...args }) => convex.mutation(api.adventure.submitReply, { ...args, turnId: turnId as Id<"turns"> }),
   updateTurn: ({ turnId, ...args }) => convex.mutation(api.turns.updateTurn, { ...args, turnId: turnId as Id<"turns"> }),
+  mergeTurn: ({ turnId, patchCharacters, appendStory, ...args }) =>
+    convex.mutation(api.turns.mergeTurn, {
+      ...args,
+      ...(appendStory ? { appendStory: [...appendStory] } : {}),
+      ...(patchCharacters ? { patchCharacters: [...patchCharacters] } : {}),
+      turnId: turnId as Id<"turns">,
+    }) as Promise<TurnRecord>,
   patchAdventure: ({ adventureId, patch }) =>
     convex.mutation(api.turns.patchAdventure, {
       adventureId: adventureId as Id<"adventures">,

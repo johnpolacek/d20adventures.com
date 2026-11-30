@@ -130,7 +130,8 @@ export function createAdventure(ports: GmPorts) {
           turnId,
           characterId,
           story: reply,
-          rollRequirement: primary.roll,
+          // The target the reply was clicked on rides with the roll, so the hosted GM queues the roll on its lane.
+          rollRequirement: target && primary.roll ? { ...primary.roll, target } : primary.roll,
         })
         if (startsCombat) await startCombatIfNeeded(turnId)
         // A Bonus Action used beside the roll is applied now, before the die is thrown. A hero dropped as they moved

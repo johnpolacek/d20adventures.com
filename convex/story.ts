@@ -4,7 +4,13 @@ import { EFFECT_KINDS, ELEMENTS, OBJECT_KINDS, PACES, READIES } from "../package
 const oneOf = <T extends string>(values: readonly [T, ...T[]]) => v.union(...values.map((value) => v.literal(value)))
 
 // A turn's story as labelled beats, as the GM core writes it (packages/gm-core/src/story/beats.ts).
-const by = v.object({ step: v.union(v.literal("intro"), v.literal("reply"), v.literal("roll"), v.literal("npc"), v.literal("round")), character: v.optional(v.string()) })
+// `for` is the hero an NPC answers in parallel exploration, and `focus` the focus moment a beat belongs to.
+const by = v.object({
+  step: v.union(v.literal("intro"), v.literal("reply"), v.literal("roll"), v.literal("npc"), v.literal("round")),
+  character: v.optional(v.string()),
+  for: v.optional(v.string()),
+  focus: v.optional(v.string()),
+})
 const harm = v.array(
   v.object({
     target: v.string(),

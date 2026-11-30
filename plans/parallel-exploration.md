@@ -2,7 +2,7 @@
 
 Goal: in a party of **two or more human heroes** during **exploration Open Spotlight**, actions on **different targets** run in parallel and actions on the **same target** queue. In hosted play, **each player's stage camera follows their own hero**, and **focus moments pull every camera to one shared shot**. Opened 2026-11-30.
 
-**Status:** Building. Slice 1 done (pure rules and lane scheduler: `isParallelExploration`, scoped `owedAnswer`, per-hero `canActInTurn`, `isFocusGathering`, `jobLane`, parallel `selectNextJob`, all opt-in so play is unchanged until Slices 2 and 3 wire them). Next: Slice 2. Steps 1 and 2 are complete (`7c6cc4ef` — every hero keeps their own beat in Open Spotlight; `8f241176` — focus moments in `packages/gm-core/src/sheet/focus.ts` pull the whole party in).
+**Status:** Building. Slice 1 done (pure rules and lane scheduler, opt-in). Slice 2 done (`Store.mergeTurn` with `story/merge-turn.ts`, `StoryBy.{for,focus}`, `rollRequired.target`, Convex `queueJob` accepts a second hero, `claimJob` runs lanes in parallel exploration, `recentJobsOf` carries `target`); needs John to run `! pnpm convex:deploy --yes`. Next: Slice 3. Steps 1 and 2 are complete (`7c6cc4ef` — every hero keeps their own beat in Open Spotlight; `8f241176` — focus moments in `packages/gm-core/src/sheet/focus.ts` pull the whole party in).
 
 ## Scope & Decisions
 

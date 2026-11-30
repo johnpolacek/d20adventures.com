@@ -5,6 +5,7 @@ import type { EncounterFloor } from "./sheet/placement"
 import type { PendingReaction } from "./sheet/reactions"
 import type { Sheet } from "./sheet/sheet"
 import type { StoryBeat } from "./story/beats"
+import type { TurnMerge } from "./story/merge-turn"
 import type { StoryPlace } from "./story/clean"
 import type { KnownFact } from "./story/knowledge"
 import type { WorldState } from "./story/world-state"
@@ -104,6 +105,10 @@ export interface Store {
   submitReply(args: { turnId: string; characterId: string; story: StoryBeat[]; rollRequirement?: RollRequirement }): Promise<unknown>
   // `reaction` sets the reaction the round waits on, and null clears it.
   updateTurn(args: { turnId: string; patch: { story?: StoryBeat[]; characters?: TurnCharacter[]; mode?: EncounterMode; updatedAt?: number; reaction?: PendingReaction | null; focus?: Focus | null } }): Promise<unknown>
+  // Merges one beat's changes into the turn in one step: beats appended, only the characters named replaced, combat
+  // started but never ended, and the focus moment set or a hero pulled in. Parallel exploration writes through this
+  // alone, so two heroes' beats never drop each other's (story/merge-turn.ts). Returns the turn as merged.
+  mergeTurn(args: { turnId: string } & TurnMerge<StoryBeat, TurnCharacter, PendingReaction>): Promise<TurnRecord>
   patchAdventure(args: {
     adventureId: string
     patch: { currentTurnId?: string; currentEncounterId?: string; endedAt?: number; updatedAt?: number; status?: "waitingForPlayers" | "active" | "completed" }

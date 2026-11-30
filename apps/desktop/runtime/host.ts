@@ -69,6 +69,7 @@ export function remoteStore(post: HostPost): Store {
     getTurnByOrder: op("getTurnByOrder") as Store["getTurnByOrder"],
     submitReply: op("submitReply") as Store["submitReply"],
     updateTurn: op("updateTurn") as Store["updateTurn"],
+    mergeTurn: op("mergeTurn") as Store["mergeTurn"],
     patchAdventure: op("patchAdventure") as Store["patchAdventure"],
     commitWikiTurnAdvance: op("commitWikiTurnAdvance") as Store["commitWikiTurnAdvance"],
     keepHero: op("keepHero") as Store["keepHero"],
@@ -133,7 +134,7 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
         throw error
       }),
   }
-  const writes = new Set(["submitReply", "updateTurn", "patchAdventure", "commitWikiTurnAdvance"])
+  const writes = new Set(["submitReply", "updateTurn", "mergeTurn", "patchAdventure", "commitWikiTurnAdvance"])
   const guarded = new Proxy(store, {
     get(target, key) {
       const value = Reflect.get(target, key)
