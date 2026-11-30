@@ -25,6 +25,17 @@ export function SectionPlate({ className, ...rest }: ComponentProps<"h2">) {
   )
 }
 
+/** A section's heading between two amber hairlines that fade out toward the edges. */
+export function SectionDivider({ className, ...rest }: ComponentProps<"h2">) {
+  return (
+    <div className={cn("my-4 flex items-center gap-5", className)}>
+      <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-transparent to-accent-400/50" />
+      <h2 {...rest} className="font-display text-lg font-bold tracking-wide text-accent-400/90" />
+      <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-l from-transparent to-accent-400/50" />
+    </div>
+  )
+}
+
 /** The rough white rule under an image header. */
 export function Rule({ className }: { className?: string }) {
   return <div aria-hidden="true" className={cn("h-px w-full overflow-hidden bg-[url('/images/app/art/texture-line.png')] opacity-50", className)} />
