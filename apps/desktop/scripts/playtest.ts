@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { TurnRecord } from "@d20/gm-core"
-import { findCurrentActor } from "@d20/gm-core/utils/turn-actors"
+import { spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { applyCharacterUpdates } from "../runtime/characters"
 import { type GameCommand, game, type Packs, transitionsOf } from "../runtime/game"
 import { localLlm } from "../runtime/llm"
@@ -37,11 +37,15 @@ type Plan = {
   rolls: number[]
   // What a scripted hero says, by encounter, in order. The last is said again if the GM asks more. A list is the one
   // hero's. With a party, each hero's list goes under their id.
-  lines: Record<string, string[] | Record<string, string[]>>
+  lines: Record<string, Line[] | Record<string, Line[]>>
   fallback: string | Record<string, string>
   // Steps before the run gives up.
   max?: number
 }
+
+// A line is what the hero says, or a click on the stage: `click` names a live hotspot by id or an NPC by name, and
+// sends what the stage sends, its target and its prompt, or `say` in place of the prompt, as a player edits the draft.
+type Line = string | { click: string; say?: string }
 
 const here = fileURLToPath(new URL(".", import.meta.url))
 const argv = process.argv.slice(2)
@@ -166,7 +170,8 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
       if (hero.at(-1)?.turn !== turn.order) hero.push({ turn: turn.order ?? 0, encounter: turn.encounterId, health: me?.healthPercent, levelDue: me?.levelDue })
       if (plan.party) log(`   (${party.map((id) => `${id} ${(turn.characters.find((c) => c.id === id) as { healthPercent?: number } | undefined)?.healthPercent ?? "?"}%`).join(", ")})`)
       else log(`   (hero ${me?.healthPercent ?? "?"}% health${me?.levelDue ? `, level ${me.levelDue} owed` : ""})`)
-      const actor = findCurrentActor(turn.characters)
+      // Whose turn it is as the game judges it: in Open Spotlight a pending hero goes before an NPC of higher initiative.
+      const actor = spotlightActor(turn, state.adventure.spotlight)
       let command: GameCommand
       if (actor && scripted(actor.id) && actor.rollRequired && actor.rollResult === undefined) {
         const rr = actor.rollRequired
@@ -181,7 +186,19 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
         const k = `${turn.encounterId}:${actor.id}`
         const i = said[k] ?? 0
         said[k] = i + 1
-        command = { kind: "reply", turnId: turn._id, characterId: actor.id, text: lines[Math.min(i, lines.length - 1)] }
+        const line = lines[Math.min(i, lines.length - 1)]
+        if (typeof line === "string") command = { kind: "reply", turnId: turn._id, characterId: actor.id, text: line }
+        else {
+          const spot = (turn as { hotspots?: { id: string; kind: "prop" | "exit" | "place"; label: string; prompt: string }[] }).hotspots?.find((h) => h.id === line.click)
+          const npc = spot ? undefined : turn.characters.find((c) => c.type === "npc" && c.name === line.click)
+          const target = spot ? { id: spot.id, kind: spot.kind, label: spot.label } : npc ? { id: npc.id, kind: "npc" as const, label: npc.name } : undefined
+          if (!target) {
+            errors.push(`click on "${line.click}": no such live hotspot or NPC in ${turn.encounterId}`)
+            log(`!! click on "${line.click}": no such live hotspot or NPC`)
+          } else log(`   click ${target.kind} ${target.id} (${target.label})`)
+          const text = line.say ?? spot?.prompt ?? (npc ? `Speak with ${npc.name}` : line.click)
+          command = { kind: "reply", turnId: turn._id, characterId: actor.id, text, ...(target ? { target } : {}) }
+        }
       } else if (turn.reaction && turn.reaction.answer === undefined) command = { kind: "react", turnId: turn._id, characterId: turn.reaction.offer.to, take: false }
       else command = { kind: "continue", turnId: turn._id }
       await step(command)

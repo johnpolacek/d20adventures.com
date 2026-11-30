@@ -28,8 +28,9 @@ type PlaytestPlan = {
   party?: string[]
   ai?: string[]
   rolls: number[]
-  lines: Record<string, string[] | Record<string, string[]>>
+  lines: Record<string, PlanLine[] | Record<string, PlanLine[]>>
 }
+type PlanLine = string | { click: string; say?: string }
 
 const ladder = new Set<number>(Object.values(DIFFICULTY_CLASSES))
 
@@ -121,7 +122,18 @@ export async function validateEvalSuites(suite: "practice" | "holdout" | "all" =
           if (!existsSync(charPath(member))) errors.push(`playtest-plan ${id}: missing party hero "${member}"`)
         }
         for (const encId of Object.keys(plan.lines)) {
-          if (!pack.artifacts.encounters[encId]) errors.push(`playtest-plan ${id}: unknown encounter "${encId}" in ${plan.adventure}`)
+          const encounter = pack.artifacts.encounters[encId] as { hotspots?: { id: string }[] } | undefined
+          if (!encounter) {
+            errors.push(`playtest-plan ${id}: unknown encounter "${encId}" in ${plan.adventure}`)
+            continue
+          }
+          // A click names a hotspot by id or an NPC by name, which only the live turn knows, so only hotspot-looking ids
+          // (no space) are checked here.
+          const own = plan.lines[encId]
+          const all = Array.isArray(own) ? own : Object.values(own).flat()
+          for (const line of all)
+            if (typeof line !== "string" && !line.click.includes(" ") && !encounter.hotspots?.some((h) => h.id === line.click))
+              errors.push(`playtest-plan ${id}: click on unknown hotspot "${line.click}" in ${encId}`)
         }
       } catch (error) {
         errors.push(`playtest-plan ${id}: ${error instanceof Error ? error.message : String(error)}`)

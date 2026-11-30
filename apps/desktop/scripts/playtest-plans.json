@@ -745,5 +745,185 @@
       "1749307435667": "Poppen stays low in the bushes and watches.",
       "thalbern": "Thalbern stays in the thicket, bow ready, and watches."
     }
+  },
+  "road-talk": {
+    "adventure": "the-road-to-kordavos",
+    "hero": "thalbern",
+    "rolls": [
+      15,
+      12,
+      17,
+      9,
+      14
+    ],
+    "lines": {
+      "well-met": [
+        "Thalbern nods to the merchant. “Well met. What news from Kordavos?”",
+        "“Any word from the river? I came up that way this morning.”",
+        "Thalbern walks on with the caravan toward the city."
+      ],
+      "the-fortune-teller": [
+        "Thalbern sets a silver piece on Borina’s table and sits for a reading.",
+        "“A stone that holds a promise. What does that mean?”",
+        "Thalbern thanks her and walks on toward the gates."
+      ]
+    },
+    "fallback": "Thalbern walks on toward Kordavos."
+  },
+  "road-skip": {
+    "adventure": "the-road-to-kordavos",
+    "hero": "thalbern",
+    "rolls": [
+      13,
+      16,
+      11
+    ],
+    "lines": {
+      "well-met": [
+        "Thalbern drinks at the spring, nods to no one, and walks on down the road alone."
+      ],
+      "the-fortune-teller": [
+        "“No reading for me.” Thalbern keeps walking toward the gates."
+      ]
+    },
+    "fallback": "Thalbern walks on toward Kordavos."
+  },
+  "road-shrine": {
+    "adventure": "the-road-to-kordavos",
+    "hero": "1749159962941",
+    "rolls": [
+      18,
+      7,
+      14,
+      12,
+      16
+    ],
+    "lines": {
+      "well-met": [
+        "Lyra inspects the wayside shrine and its spring.",
+        "Lyra asks Sister Mira about the Harvest rites.",
+        "Lyra asks Elaraen to play one of the old songs of Valkara.",
+        "Lyra walks on with the others."
+      ],
+      "the-fortune-teller": [
+        "Lyra pays a silver piece and asks Borina to read her cards.",
+        "Lyra writes down every word of the reading in her book.",
+        "Lyra walks on toward the gates."
+      ]
+    },
+    "fallback": "Lyra walks on toward Kordavos."
+  },
+  "road-mischief": {
+    "adventure": "the-road-to-kordavos",
+    "hero": "1749307435667",
+    "rolls": [
+      6,
+      19,
+      10,
+      15,
+      3,
+      12
+    ],
+    "lines": {
+      "well-met": [
+        "Poppen sneaks round the back of the wolf-crested wagon and tries to peek inside a spice chest.",
+        "Poppen grins at Dmitri. “Just admiring your fine wagon, sir!”",
+        "Poppen asks Dmitri what ‘rare goods’ the Blackthorns are buying.",
+        "Poppen walks on with the caravan."
+      ],
+      "the-fortune-teller": [
+        "Poppen tries to palm one of Borina’s tarot cards while she isn’t looking.",
+        "Poppen pays her a silver piece for a reading after all.",
+        "Poppen heads on to the gates."
+      ]
+    },
+    "fallback": "Poppen walks on toward Kordavos."
+  },
+  "road-party": {
+    "adventure": "the-road-to-kordavos",
+    "hero": "1749159962941",
+    "party": [
+      "1749159962941",
+      "1749307435667",
+      "thalbern"
+    ],
+    "ai": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "rolls": [
+      14,
+      11,
+      17,
+      9,
+      16,
+      12,
+      19,
+      8
+    ],
+    "lines": {
+      "well-met": {
+        "1749159962941": [
+          "Lyra looks up from her soaked book at the muddy ranger. “Did you come up from the river too?”",
+          "“I’m Lyra. And you are?”",
+          "Lyra walks on with the caravan."
+        ]
+      },
+      "the-fortune-teller": {
+        "1749159962941": [
+          "Lyra sits for a reading and pays Borina a silver piece.",
+          "Lyra walks on toward the gates."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra walks on toward Kordavos."
+    }
+  },
+  "road-clicks": {
+    "adventure": "the-road-to-kordavos",
+    "hero": "1749307435667",
+    "rolls": [
+      14,
+      9,
+      17,
+      12,
+      15
+    ],
+    "lines": {
+      "well-met": [
+        {
+          "click": "milestone"
+        },
+        {
+          "click": "shrine"
+        },
+        {
+          "click": "Dmitri Volkov"
+        },
+        {
+          "click": "wagon"
+        },
+        {
+          "click": "roadAhead"
+        }
+      ],
+      "the-fortune-teller": [
+        {
+          "click": "giant"
+        },
+        {
+          "click": "table"
+        },
+        {
+          "click": "Borina Runetongue",
+          "say": "Poppen hands Borina a silver piece. “Read my cards, please!”"
+        },
+        {
+          "click": "roadAhead"
+        }
+      ]
+    },
+    "fallback": "Poppen walks on toward Kordavos."
   }
 }
