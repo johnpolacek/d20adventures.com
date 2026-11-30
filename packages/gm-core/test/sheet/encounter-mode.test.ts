@@ -7,6 +7,7 @@ import {
   enterCombat,
   hasActiveFoe,
   inCombat,
+  isParallelExploration,
   type ModeCharacter,
   modeOf,
   nextModeContinuing,
@@ -72,14 +73,14 @@ test("Open Spotlight lets any pending human PC act ahead of NPCs, locks during a
   assert.equal(spotlightActor(openTurn, "order")?.id, "elara")
   assert.equal(canActInTurn(openTurn, "lyra", "order"), undefined)
 
-  // While Lyra is mid-roll, Poppen cannot steal the spotlight.
+  // While Lyra is mid-roll, she keeps the spotlight, and Poppen may still take a beat of his own.
   const rollingTurn = {
     mode: "exploration" as const,
     characters: [elara, poppen, thalbern, { ...lyra, hasReplied: true, rollRequired: { rollType: "Arcana", difficulty: 12, modifier: 4 } }],
   }
   assert.equal(spotlightActor(rollingTurn, "open")?.id, "lyra")
   assert.equal(canActInTurn(rollingTurn, "lyra", "open")?.id, "lyra")
-  assert.equal(canActInTurn(rollingTurn, "poppen", "open"), undefined)
+  assert.equal(canActInTurn(rollingTurn, "poppen", "open")?.id, "poppen")
 
   // In combat, strict initiative applies regardless of spotlight preference.
   const combatTurn = { mode: "combat" as const, characters: [poppen, lyra, npc("goblin", { initiative: 18 })] }
@@ -196,4 +197,47 @@ test("activeHotspots omits hidden clues and disallowed exits while keeping props
     ["shrine", "roadAhead"]
   )
   assert.equal("hidden" in spots[0], false)
+})
+
+test("parallel exploration needs two able human heroes in Open Spotlight", () => {
+  const two = { mode: "exploration" as const, characters: [pc("branka"), pc("milos"), npc("dmitri", { side: "none" })] }
+  assert.equal(isParallelExploration(two, "open"), true)
+  assert.equal(isParallelExploration(two, "order"), false)
+  assert.equal(isParallelExploration({ ...two, mode: "combat" as const }, "open"), false)
+  assert.equal(isParallelExploration({ mode: "exploration", characters: [pc("branka"), pc("wren", { controlledBy: "ai" })] }, "open"), false)
+  assert.equal(isParallelExploration({ mode: "exploration", characters: [pc("branka"), pc("milos", { hitPoints: 0, healthPercent: 0 })] }, "open"), false)
+})
+
+test("scoped answers in parallel exploration: regular NPCs are never owed, AI companions are, and the round closes once every hero is done", () => {
+  const silas = npc("silas", { side: "none", initiative: 20 })
+  const wren = pc("wren", { controlledBy: "ai", initiative: 5 })
+  const done = { hasReplied: true, isComplete: true }
+  const afterBranka = { mode: "exploration" as const, characters: [silas, wren, pc("branka", done), pc("milos")] }
+  // Unscoped (local play) keeps Step 1: Silas answers Branka's beat.
+  assert.equal(owedAnswer(afterBranka)?.id, "silas")
+  // Scoped: Silas answered inline, so only Wren is owed while Milos is still out.
+  assert.equal(owedAnswer(afterBranka, { scoped: true })?.id, "wren")
+  assert.equal(spotlightActor(afterBranka, "open", { scoped: true })?.id, "wren")
+  const wrenDone = { ...afterBranka, characters: afterBranka.characters.map((c) => (c.id === "wren" ? { ...c, ...done } : c)) }
+  assert.equal(owedAnswer(wrenDone, { scoped: true }), undefined)
+  assert.equal(spotlightActor(wrenDone, "open", { scoped: true })?.id, "milos")
+  // A hero mid-roll is still out.
+  const milosRolling = { ...wrenDone, characters: wrenDone.characters.map((c) => (c.id === "milos" ? { ...c, hasReplied: true, rollRequired: { rollType: "Insight", difficulty: 12, modifier: 2 } } : c)) }
+  assert.equal(owedAnswer(milosRolling, { scoped: true }), undefined)
+  // Every hero done: whoever is left goes, then the round ends.
+  const allDone = { ...wrenDone, characters: wrenDone.characters.map((c) => (c.id === "milos" ? { ...c, ...done } : c)) }
+  assert.equal(owedAnswer(allDone, { scoped: true })?.id, "silas")
+  // In fixed order, scoped changes nothing.
+  assert.equal(owedAnswer(afterBranka, { scoped: true, spotlight: "order" })?.id, "silas")
+})
+
+test("canActInTurn goes by each hero's own slot in Open Spotlight", () => {
+  const rolling = { hasReplied: true, rollRequired: { rollType: "Insight", difficulty: 12, modifier: 2 } }
+  const turn = { mode: "exploration" as const, characters: [pc("branka", rolling), pc("milos"), pc("thalbern", { hasReplied: true, isComplete: true }), pc("wren", { controlledBy: "ai" })] }
+  assert.equal(canActInTurn(turn, "branka", "open")?.id, "branka")
+  assert.equal(canActInTurn(turn, "milos", "open")?.id, "milos")
+  assert.equal(canActInTurn(turn, "thalbern", "open"), undefined)
+  assert.equal(canActInTurn(turn, "wren", "open"), undefined)
+  assert.equal(canActInTurn(turn, "nobody", "open"), undefined)
+  assert.equal(canActInTurn({ mode: "exploration", characters: [pc("milos", { conditions: [{ id: "stunned" }] })] }, "milos", "open"), undefined)
 })

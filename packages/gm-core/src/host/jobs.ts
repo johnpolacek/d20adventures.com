@@ -42,6 +42,38 @@ export type SchedulableJob = {
   heartbeatAt?: number
 }
 
+/** How many gameplay jobs may run at once in parallel exploration, bounding memory and CLI processes on the host. */
+export const MAX_PARALLEL_EXPLORATION = 3
+
+/**
+ * Where a gameplay job runs in parallel exploration. An `exclusive` job runs alone. Otherwise it may run beside others
+ * whose `keys` it does not share: its hero, and the target it was clicked on or is rolling against.
+ */
+export type JobLane = { exclusive: true } | { exclusive: false; keys: string[] }
+
+export type LaneTarget = { id: string; kind: string }
+export type LaneJob = { kind: GmJobKind; characterId?: string; target?: LaneTarget | null }
+
+/**
+ * The lane of a gameplay job in parallel exploration.
+ * - `continue` and `react` play the round on, and an exit can end the encounter: both run alone.
+ * - While a focus moment is still gathering the party (`gathering`), replies and rolls run alone too, in order.
+ * - A reply clicked on an NPC, prop or place locks that target, so two heroes on one target queue. A typed reply with
+ *   no target locks nothing here: what it names is only known once the GM reads it.
+ * - A roll locks the target its hero is rolling against (`rollTarget`).
+ * - A skip writes no story, and a suggest writes nothing, so neither locks a target.
+ * Every job also locks its hero, so one hero's jobs never overlap.
+ */
+export function jobLane(job: LaneJob, ctx: { gathering: boolean; rollTarget?: (characterId: string) => LaneTarget | null | undefined }): JobLane {
+  if (job.kind !== "reply" && job.kind !== "roll" && job.kind !== "skip" && job.kind !== "suggest") return { exclusive: true }
+  if ((job.kind === "reply" || job.kind === "roll") && ctx.gathering) return { exclusive: true }
+  if (job.kind === "reply" && job.target?.kind === "exit") return { exclusive: true }
+  const keys = job.characterId ? [`hero:${job.characterId}`] : []
+  const target = job.kind === "reply" ? job.target : job.kind === "roll" && job.characterId ? ctx.rollTarget?.(job.characterId) : undefined
+  if (target) keys.push(`${target.kind}:${target.id}`)
+  return { exclusive: false, keys }
+}
+
 /**
  * Pure 3-lane scheduler for hosted GM jobs:
  * - Any running job whose last heartbeat (or start) is older than `ABANDONED_MS` is marked abandoned and freed.
@@ -51,15 +83,23 @@ export type SchedulableJob = {
  *   1. Player/GM actions (`reply`, `roll`, `continue`, `skip`, `arrival`, `react`, `heroIdea`)
  *   2. Suggested replies (`suggest`)
  *   3. Visual-asset jobs (`paint`, `figure`), only if no asset job is already running.
+ *
+ * With `parallel` (the current turn is parallel exploration), gameplay jobs run side by side by lane (`jobLane`):
+ * - Up to `MAX_PARALLEL_EXPLORATION` at once, none while an exclusive one runs, and an exclusive one only once all
+ *   others are done. A queued exclusive job holds back every action queued after it, so the round can end.
+ * - A job whose keys meet a running job's, or an earlier queued job's, waits: each target is first come, first served.
+ * - A suggest neither waits on gameplay nor holds it up, one at a time.
  */
 export function selectNextJob<T extends SchedulableJob>(
   running: readonly T[],
   queued: readonly T[],
-  now: number
+  now: number,
+  parallel?: { lane: (job: T) => JobLane; max?: number }
 ): { abandoned: T[]; next: T | null } {
   const abandoned: T[] = []
   let assetRunning = false
   let gameplayRunning = false
+  const live: T[] = []
 
   for (const job of running) {
     const aliveAt = job.heartbeatAt ?? job.startedAt ?? job.createdAt
@@ -69,16 +109,44 @@ export function selectNextJob<T extends SchedulableJob>(
       assetRunning = true
     } else {
       gameplayRunning = true
+      live.push(job)
     }
+  }
+
+  const asset = () => (assetRunning ? undefined : queued.find((j) => isAssetJob(j.kind)))
+
+  if (parallel) {
+    const max = parallel.max ?? MAX_PARALLEL_EXPLORATION
+    const actions = live.filter((j) => j.kind !== "suggest")
+    const lanes = actions.map(parallel.lane)
+    const exclusiveRunning = lanes.some((l) => l.exclusive)
+    const held = new Set(lanes.flatMap((l) => (l.exclusive ? [] : l.keys)))
+    let next: T | undefined
+    if (!exclusiveRunning) {
+      for (const job of queued) {
+        if (job.kind === "suggest" || isAssetJob(job.kind)) continue
+        const lane = parallel.lane(job)
+        if (lane.exclusive) {
+          if (actions.length === 0) next = job
+          break
+        }
+        const free = lane.keys.every((key) => !held.has(key))
+        for (const key of lane.keys) held.add(key)
+        if (free && actions.length < max) {
+          next = job
+          break
+        }
+      }
+    }
+    if (!next && !live.some((j) => j.kind === "suggest")) next = queued.find((j) => j.kind === "suggest")
+    // An asset job waits for the GM to be free, as without parallel lanes.
+    if (!next && !gameplayRunning) next = asset()
+    return { abandoned, next: next ?? null }
   }
 
   if (gameplayRunning) return { abandoned, next: null }
 
-  const next =
-    queued.find((j) => j.kind !== "suggest" && !isAssetJob(j.kind)) ??
-    queued.find((j) => j.kind === "suggest") ??
-    (assetRunning ? undefined : queued.find((j) => isAssetJob(j.kind))) ??
-    null
+  const next = queued.find((j) => j.kind !== "suggest" && !isAssetJob(j.kind)) ?? queued.find((j) => j.kind === "suggest") ?? asset() ?? null
 
   return { abandoned, next }
 }

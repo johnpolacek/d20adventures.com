@@ -29,6 +29,12 @@ export function stillOut<C extends ModeCharacter>(focus: Focus, characters: read
 }
 
 /**
+ * True while a focus moment is still drawing heroes in. Once all are pulled in, the focus stays on the turn for
+ * `heldWays`, but the party's beats can run side by side again.
+ */
+export const isFocusGathering = (focus: Focus | undefined, characters: readonly ModeCharacter[]): boolean => Boolean(focus && stillOut(focus, characters).length > 0)
+
+/**
  * The ways out that cannot fire yet. While a focus moment has heroes still out, none can. A way out marked `focus`
  * waits for a focus moment with every hero pulled in.
  */

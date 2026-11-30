@@ -5,6 +5,10 @@ import {
   hasAllArtKinds,
   isArtKind,
   isAssetJob,
+  type JobLane,
+  jobLane,
+  type LaneJob,
+  MAX_PARALLEL_EXPLORATION,
   missingArtKinds,
   recordUploadedArt,
   selectNextJob,
@@ -117,4 +121,68 @@ test("selectNextJob shares the background visual-asset lane between paint and fi
     ["f0"]
   )
   assert.equal(afterExpiry.next?._id, "p1")
+})
+
+type Job = SchedulableJob & LaneJob
+const act = (id: string, kind: SchedulableJob["kind"], extra: Partial<Job> = {}): Job => ({ _id: id, kind, createdAt: 1000, ...extra })
+const npcTarget = (id: string) => ({ id, kind: "npc", label: id })
+const lanes = (gathering = false, rolls: Record<string, string> = {}) => ({
+  lane: (j: Job): JobLane => jobLane(j, { gathering, rollTarget: (hero) => (rolls[hero] ? { id: rolls[hero], kind: "npc" } : undefined) }),
+})
+
+test("jobLane locks the hero and the clicked or rolled-against target, and runs round-level jobs alone", () => {
+  const ctx = { gathering: false, rollTarget: (hero: string) => (hero === "branka" ? { id: "dmitri", kind: "npc" } : undefined) }
+  assert.deepEqual(jobLane({ kind: "reply", characterId: "branka", target: npcTarget("dmitri") }, ctx), { exclusive: false, keys: ["hero:branka", "npc:dmitri"] })
+  assert.deepEqual(jobLane({ kind: "reply", characterId: "branka" }, ctx), { exclusive: false, keys: ["hero:branka"] })
+  assert.deepEqual(jobLane({ kind: "roll", characterId: "branka" }, ctx), { exclusive: false, keys: ["hero:branka", "npc:dmitri"] })
+  assert.deepEqual(jobLane({ kind: "skip", characterId: "milos" }, ctx), { exclusive: false, keys: ["hero:milos"] })
+  assert.deepEqual(jobLane({ kind: "reply", characterId: "branka", target: { id: "gate", kind: "exit" } }, ctx), { exclusive: true })
+  assert.deepEqual(jobLane({ kind: "continue" }, ctx), { exclusive: true })
+  assert.deepEqual(jobLane({ kind: "react", characterId: "branka" }, ctx), { exclusive: true })
+  // While a focus moment gathers the party, replies and rolls run alone, but a pass still runs beside them.
+  assert.deepEqual(jobLane({ kind: "reply", characterId: "branka", target: npcTarget("barok") }, { gathering: true }), { exclusive: true })
+  assert.deepEqual(jobLane({ kind: "roll", characterId: "branka" }, { gathering: true }), { exclusive: true })
+  assert.deepEqual(jobLane({ kind: "skip", characterId: "milos" }, { gathering: true }), { exclusive: false, keys: ["hero:milos"] })
+})
+
+test("selectNextJob runs different targets side by side and queues the same target first come, first served", () => {
+  const now = 5000
+  const branka = act("b", "reply", { characterId: "branka", target: npcTarget("dmitri"), startedAt: now })
+  const milos = act("m", "reply", { characterId: "milos", target: npcTarget("mira") })
+  const thalbern = act("t", "reply", { characterId: "thalbern", target: npcTarget("dmitri") })
+  const typed = act("y", "reply", { characterId: "wren" })
+  // Without parallel lanes, one gameplay job at a time as before.
+  assert.equal(selectNextJob([branka], [milos], now).next, null)
+  assert.equal(selectNextJob([branka], [milos], now, lanes()).next?._id, "m")
+  // Thalbern waits on Dmitri behind Branka, and a later job on Dmitri waits behind Thalbern.
+  assert.equal(selectNextJob([branka], [thalbern], now, lanes()).next, null)
+  assert.equal(selectNextJob([branka], [thalbern, typed], now, lanes()).next?._id, "y")
+  const later = act("l", "reply", { characterId: "lyra", target: npcTarget("dmitri") })
+  assert.equal(selectNextJob([], [thalbern, later], now, lanes()).next?._id, "t")
+  assert.equal(selectNextJob([{ ...thalbern, startedAt: now }], [later], now, lanes()).next, null)
+  // One hero's jobs never overlap.
+  assert.equal(selectNextJob([branka], [act("b2", "skip", { characterId: "branka" })], now, lanes()).next, null)
+  // A roll waits on the target it is rolling against.
+  assert.equal(selectNextJob([branka], [act("r", "roll", { characterId: "thalbern" })], now, lanes(false, { thalbern: "dmitri" })).next, null)
+  assert.equal(selectNextJob([branka], [act("r", "roll", { characterId: "thalbern" })], now, lanes(false, { thalbern: "mira" })).next?._id, "r")
+})
+
+test("selectNextJob caps parallel lanes, runs exclusive jobs alone, and lets suggest and assets through as before", () => {
+  const now = 5000
+  const running = ["a", "b", "c"].slice(0, MAX_PARALLEL_EXPLORATION).map((hero) => act(hero, "reply", { characterId: hero, target: npcTarget(`n${hero}`), startedAt: now }))
+  assert.equal(selectNextJob(running, [act("d", "reply", { characterId: "d" })], now, lanes()).next, null)
+  assert.equal(selectNextJob(running.slice(0, 1), [act("d", "reply", { characterId: "d" })], now, lanes()).next?._id, "d")
+  // A continue waits for the lanes to drain, and holds back actions queued after it.
+  const cont = act("c1", "continue")
+  assert.equal(selectNextJob(running.slice(0, 1), [cont, act("d", "reply", { characterId: "d" })], now, lanes()).next, null)
+  assert.equal(selectNextJob([], [cont, act("d", "reply", { characterId: "d" })], now, lanes()).next?._id, "c1")
+  assert.equal(selectNextJob([{ ...cont, startedAt: now }], [act("d", "reply", { characterId: "d" })], now, lanes()).next, null)
+  // While a focus moment gathers, replies run one at a time.
+  assert.equal(selectNextJob(running.slice(0, 1), [act("d", "reply", { characterId: "d" })], now, lanes(true)).next, null)
+  // A suggest runs beside gameplay, one at a time. Assets still wait for the GM to be free.
+  const suggest = act("s", "suggest", { characterId: "d" })
+  assert.equal(selectNextJob(running, [suggest], now, lanes()).next?._id, "s")
+  assert.equal(selectNextJob([...running, { ...suggest, _id: "s0", startedAt: now }], [suggest], now, lanes()).next, null)
+  assert.equal(selectNextJob(running.slice(0, 1), [act("p", "paint")], now, lanes()).next, null)
+  assert.equal(selectNextJob([], [act("p", "paint")], now, lanes()).next?._id, "p")
 })
