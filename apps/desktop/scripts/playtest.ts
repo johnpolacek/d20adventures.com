@@ -4,9 +4,13 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { TurnRecord } from "@d20/gm-core"
-import { isHumanPc, isOpenSpotlight, pendingHumanPcs, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import { jobLane, type LaneTarget, selectNextJob } from "@d20/gm-core/host/jobs"
+import { isHumanPc, isOpenSpotlight, isParallelExploration, pendingHumanPcs, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import { isFocusGathering } from "@d20/gm-core/sheet/focus"
+import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import { applyCharacterUpdates } from "../runtime/characters"
 import { type GameCommand, game, type Packs, transitionsOf } from "../runtime/game"
+import { type HostJob, type HostPost, hostLoop } from "../runtime/host"
 import { localLlm } from "../runtime/llm"
 import { LocalStore } from "../runtime/store"
 import { loadRecordSuite, parseSuite } from "./eval-suites"
@@ -23,8 +27,11 @@ import { planCosts, usageGate } from "./usage-gate"
 //   lines an NPC said twice, and near repeats, for GM notes that say "once"
 // Each GM call also goes to gm-trace.jsonl (D20_GM_TRACE), with its tokens.
 // The engine's own logging goes to engine.log.
-// pnpm --dir apps/desktop playtest <plan> [<plan> ...] [--jobs 2] [--out dir] [--plans file]
+// pnpm --dir apps/desktop playtest <plan> [<plan> ...] [--jobs 2] [--out dir] [--plans file] [--parallel]
 // Plans run side by side, two at a time by default. Keep --jobs at 4 or under on a laptop.
+// --parallel plays parallel exploration as a hosted table does (plans/parallel-exploration.md): in Open Spotlight with
+// two or more scripted heroes ready, every one of them sends at once, and the host's worker runs their beats through
+// the website's lane scheduler, side by side on different targets and queued on one.
 
 type Plan = {
   adventure: string
@@ -74,6 +81,7 @@ const suite = parseSuite(opt("--suite"))
 const provider = (opt("--provider") ?? "claude") as "claude" | "codex" | "grok" | "antigravity"
 const modelName = opt("--model")
 const plans: Record<string, Plan> = loadRecordSuite<Plan>("playtest-plans.json", suite, opt("--plans"))
+const parallel = argv.includes("--parallel")
 
 // `offer`: the call stopped to offer a hero a reaction, which the player answers, so it is not a dead wait.
 type Call = { kind: string; ms: number; beats: number; error?: string; offer?: boolean }
@@ -156,6 +164,68 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
       store.reload()
     }
   }
+  // Parallel exploration: the scripted heroes' beats sent at once, run by the host's worker against this save, with the
+  // website's lane scheduler in place of the website. Each beat's time is its own, and the batch's is logged beside.
+  const batch = async (jobs: HostJob[]) => {
+    const t0 = Date.now()
+    const before = storyLength()
+    const queue = [...jobs]
+    const running = new Map<string, { job: HostJob; at: number }>()
+    const lane = (job: HostJob) => {
+      const turn = store.current()
+      const chars = turn.characters as (TurnRecord["characters"][number] & { rollRequired?: { target?: LaneTarget; attack?: { target?: string } } })[]
+      return jobLane(job, {
+        gathering: isFocusGathering(turn.focus, chars),
+        rollTarget: (id) => {
+          const rr = chars.find((c) => c.id === id)?.rollRequired
+          return rr?.target ?? (rr?.attack?.target ? { id: rr.attack.target, kind: "npc" } : undefined)
+        },
+      })
+    }
+    const post: HostPost = async (_path, body) => {
+      const b = body as { op: string; jobId: string; error?: string }
+      if (b.op === "claim") {
+        const turn = store.current()
+        const now = Date.now()
+        const { next } = selectNextJob(
+          [...running.values()].map(({ job, at }) => ({ ...job, createdAt: at, startedAt: at })),
+          queue.map((job) => ({ ...job, createdAt: now })),
+          now,
+          isParallelExploration(turn, store.state!.adventure.spotlight) ? { lane } : undefined
+        )
+        if (!next) return { job: null }
+        const job = queue.splice(
+          queue.findIndex((j) => j._id === next._id),
+          1
+        )[0]
+        running.set(job._id, { job, at: now })
+        log(`   [${((now - t0) / 1000).toFixed(1)}s] start ${job.kind} ${job.characterId}${job.target ? ` on ${job.target.id}` : ""}`)
+        return { job }
+      }
+      if (b.op !== "finish") return { ok: true }
+      const done = running.get(b.jobId)
+      running.delete(b.jobId)
+      if (done) {
+        const ms = Date.now() - done.at
+        calls.push({ kind: done.job.kind, ms, beats: 0, ...(b.error ? { error: b.error } : {}) })
+        if (b.error) errors.push(`${done.job.kind} ${done.job.characterId}: ${b.error}`)
+        log(`>> ${done.job.kind} ${done.job.characterId}${done.job.text ? `: ${done.job.text}` : ""}${done.job.result ? ` d20 ${done.job.result}` : ""} [${(ms / 1000).toFixed(1)}s]${b.error ? ` FAILED ${b.error}` : ""}`)
+      }
+      return { ok: true }
+    }
+    let stop = false
+    await hostLoop({
+      adventureId: store.state!.adventure._id,
+      post,
+      store,
+      packs,
+      llm: m.llm,
+      emit: () => {},
+      stopped: () => stop,
+      wait: async () => void (stop = queue.length === 0 && running.size === 0),
+    })
+    log(`>> parallel batch of ${jobs.length} [${((Date.now() - t0) / 1000).toFixed(1)}s, ${storyLength() - before} beats]`)
+  }
   const print = () => {
     for (const t of store.state!.turns) {
       if (!shown.has(t._id)) log(`\n=== TURN ${t.order} ${t.encounterId}`)
@@ -217,34 +287,27 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
       const waiting = isOpenSpotlight(turn, state.adventure.spotlight) && first && isHumanPc(first) && !first.rollRequired ? pendingHumanPcs(turn).filter((c) => scripted(c.id)) : []
       const spoke = (id: string) => said[`${turn.encounterId}:${id}`] ?? 0
       const actor = waiting.length > 1 ? waiting.reduce((a, b) => (spoke(b.id) < spoke(a.id) ? b : a)) : first
-      let command: GameCommand
-      if (actor && scripted(actor.id) && actor.rollRequired && actor.rollResult === undefined) {
-        const rr = actor.rollRequired
-        log(`   roll asked of ${actor.id}: ${rr.rollType} DC ${rr.difficulty} ${rr.modifier >= 0 ? "+" : ""}${rr.modifier}${rr.mode && rr.mode !== "normal" ? ` ${rr.mode}${rr.reasons?.length ? ` (${rr.reasons.join(", ")})` : ""}` : ""}`)
-        const next = () => stage.rolls[rolled++ % stage.rolls.length]
-        const two = rr.mode === "advantage" || rr.mode === "disadvantage"
-        command = { kind: "roll", turnId: turn._id, characterId: actor.id, result: next(), ...(two ? { second: next() } : {}) }
-      } else if (actor && scripted(actor.id) && !actor.hasReplied) {
-        const own = stage.lines[turn.encounterId]
-        const fallback = typeof stage.fallback === "string" ? stage.fallback : (stage.fallback[actor.id] ?? "")
-        const lines = (Array.isArray(own) ? (actor.id === plan.hero ? own : undefined) : own?.[actor.id]) ?? [fallback]
-        const k = `${turn.encounterId}:${actor.id}`
-        const i = said[k] ?? 0
-        said[k] = i + 1
-        const line = lines[Math.min(i, lines.length - 1)]
-        if (typeof line === "string") command = { kind: "reply", turnId: turn._id, characterId: actor.id, text: line }
-        else {
-          const spot = (turn as { hotspots?: { id: string; kind: "prop" | "exit" | "place"; label: string; prompt: string }[] }).hotspots?.find((h) => h.id === line.click)
-          const npc = spot ? undefined : turn.characters.find((c) => c.type === "npc" && c.name === line.click)
-          const target = spot ? { id: spot.id, kind: spot.kind, label: spot.label } : npc ? { id: npc.id, kind: "npc" as const, label: npc.name } : undefined
-          if (!target) {
-            errors.push(`click on "${line.click}": no such live hotspot or NPC in ${turn.encounterId}`)
-            log(`!! click on "${line.click}": no such live hotspot or NPC`)
-          } else log(`   click ${target.kind} ${target.id} (${target.label})`)
-          const text = line.say ?? spot?.prompt ?? (npc ? `Speak with ${npc.name}` : line.click)
-          command = { kind: "reply", turnId: turn._id, characterId: actor.id, text, ...(target ? { target } : {}) }
+      // Parallel exploration: every scripted hero ready to act or roll sends at once, as players at a hosted table do.
+      if (parallel && isParallelExploration(turn, state.adventure.spotlight) && !turn.reaction) {
+        const ready = turn.characters.filter((c) => scripted(c.id) && isHumanPc(c) && (slotOf(c).phase === "awaiting_roll" || slotOf(c).phase === "pending"))
+        if (ready.length >= 2) {
+          const userId = (c: (typeof ready)[number]) => (c as { userId?: string }).userId ?? "local-player"
+          const jobs = ready.map((c, i): HostJob => {
+            const command = slotOf(c).phase === "awaiting_roll" ? rollFor(stage, c, turn) : replyFor(stage, c, turn)
+            return { _id: `${turn._id}:${n}:${i}`, adventureId: state.adventure._id, userId: userId(c), ...command }
+          })
+          await batch(jobs)
+          if (errors.length >= 3) {
+            ended = "stopped on errors"
+            break
+          }
+          continue
         }
-      } else if (turn.reaction && turn.reaction.answer === undefined) command = { kind: "react", turnId: turn._id, characterId: turn.reaction.offer.to, take: false }
+      }
+      let command: GameCommand
+      if (actor && scripted(actor.id) && actor.rollRequired && actor.rollResult === undefined) command = rollFor(stage, actor, turn)
+      else if (actor && scripted(actor.id) && !actor.hasReplied) command = replyFor(stage, actor, turn)
+      else if (turn.reaction && turn.reaction.answer === undefined) command = { kind: "react", turnId: turn._id, characterId: turn.reaction.offer.to, take: false }
       else command = { kind: "continue", turnId: turn._id }
       await step(command)
       if (errors.length >= 3) {
@@ -256,6 +319,34 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   } finally {
     m.close()
     store.close()
+  }
+  // What a scripted hero says next in this encounter: their next line, or a click on the stage.
+  function replyFor(stage: Plan, actor: TurnRecord["characters"][number], turn: TurnRecord): Extract<GameCommand, { kind: "reply" }> {
+    const own = stage.lines[turn.encounterId]
+    const fallback = typeof stage.fallback === "string" ? stage.fallback : (stage.fallback[actor.id] ?? "")
+    const lines = (Array.isArray(own) ? (actor.id === plan.hero ? own : undefined) : own?.[actor.id]) ?? [fallback]
+    const k = `${turn.encounterId}:${actor.id}`
+    const i = said[k] ?? 0
+    said[k] = i + 1
+    const line = lines[Math.min(i, lines.length - 1)]
+    if (typeof line === "string") return { kind: "reply", turnId: turn._id, characterId: actor.id, text: line }
+    const spot = (turn as { hotspots?: { id: string; kind: "prop" | "exit" | "place"; label: string; prompt: string }[] }).hotspots?.find((h) => h.id === line.click)
+    const npc = spot ? undefined : turn.characters.find((c) => c.type === "npc" && c.name === line.click)
+    const target = spot ? { id: spot.id, kind: spot.kind, label: spot.label } : npc ? { id: npc.id, kind: "npc" as const, label: npc.name } : undefined
+    if (!target) {
+      errors.push(`click on "${line.click}": no such live hotspot or NPC in ${turn.encounterId}`)
+      log(`!! click on "${line.click}": no such live hotspot or NPC`)
+    } else log(`   click ${target.kind} ${target.id} (${target.label})`)
+    const text = line.say ?? spot?.prompt ?? (npc ? `Speak with ${npc.name}` : line.click)
+    return { kind: "reply", turnId: turn._id, characterId: actor.id, text, ...(target ? { target } : {}) }
+  }
+  // A scripted hero's roll: the plan's next d20s.
+  function rollFor(stage: Plan, actor: TurnRecord["characters"][number], turn: TurnRecord): Extract<GameCommand, { kind: "roll" }> {
+    const rr = actor.rollRequired!
+    log(`   roll asked of ${actor.id}: ${rr.rollType} DC ${rr.difficulty} ${rr.modifier >= 0 ? "+" : ""}${rr.modifier}${rr.mode && rr.mode !== "normal" ? ` ${rr.mode}${rr.reasons?.length ? ` (${rr.reasons.join(", ")})` : ""}` : ""}`)
+    const next = () => stage.rolls[rolled++ % stage.rolls.length]
+    const two = rr.mode === "advantage" || rr.mode === "disadvantage"
+    return { kind: "roll", turnId: turn._id, characterId: actor.id, result: next(), ...(two ? { second: next() } : {}) }
   }
 
   const turns = [...earlier, ...(store.state?.turns ?? [])]
