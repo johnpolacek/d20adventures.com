@@ -6,7 +6,7 @@ import { Presence, Swap } from "@d20/ui/presence"
 import { tourAgain } from "@d20/ui/stage/tips"
 import { narratorVoice, warmNarrator } from "@d20/ui/sound/narrator"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@d20/ui/select"
-import { Chip, siteLabel } from "@d20/ui/site"
+import { siteLabel } from "@d20/ui/site"
 import { cardVariants } from "@d20/ui/card"
 import { cn } from "@/lib/utils"
 import type { AdventureInfo, CatalogInfo } from "../runtime/game"
@@ -255,12 +255,6 @@ export function NewGame(props: {
         <div className="grid gap-7 md:grid-cols-[minmax(240px,330px)_1fr]">
           <div className="relative md:sticky md:top-0 md:self-start">
             <ModuleCover id={info.id} title={info.title} players={info.players} className="border border-white/15" />
-            {props.listPrices[info.id] && (
-              <Chip tone="amber" className="absolute bottom-3 left-3">
-                <s className="mr-1.5 font-normal opacity-70">{price(props.listPrices[info.id])}</s>
-                FREE
-              </Chip>
-            )}
           </div>
           <div className="flex min-w-0 flex-col gap-5">
             {info.teaser && (
