@@ -26,7 +26,9 @@ The engine plans, drafts, listens and organizes. John approves and posts every w
 From the 2026 schedule John pasted, starting at the low end:
 
 - X 1 to 2 a day and Reddit 1 a week, Wednesday. Bluesky dropped 2026-11-21: X only, with @mentions of the tools and people a post names.
-- An `/updates` post every 7 to 10 days, written first, feeding the short posts.
+- Two `/updates` posts a day (John, 2026-11-29: “publish an update post with useful stuff every day and then another post that is a daily summary of what was shipped”):
+  - A useful post: a technique, number or fix, planned by `pnpm content:posts` and written by John with an LLM.
+  - A shipped post: `pnpm content:daily` drafts `shipped-<day>.md` from that Chicago day's commits, with its X thread tagged and scheduled for the next day. `--day` picks another day, `--dry` writes nothing.
 - Saturday gets the week’s best visual for #ScreenshotSaturday.
 - Raise X once two weeks of approved drafts are banked.
 
@@ -83,7 +85,7 @@ Owner decisions, 2026-11-25: after each mining run, decide which ideas earn an `
 - The dossier (`scripts/content-dossier.ts`) is `content/queue/dossiers/<slug>/`, out of Git, and the queue sync copies only top-level files, so it stays on this machine. It holds every prompt and reply from the idea's Claude and Codex sessions, scrubbed like the miner's, and every picture in them: pasted, agent screenshots, and image files the agent opened. It keeps the hours around the idea's commits, from 3 hours before each to 30 minutes after.
 - The plan lands in the idea in the shape every post takes (John, 2026-11-25): Title ideas, an Intro, Items (each one thing and what we did, with John's words, numbers, sources, and a dossier picture or the clip to make), Links to d20adventures.com pages for the conclusion, and Questions for John. The idea keeps its own title. Ideas folded into it become shelved with `into` set.
 - The brief on `/admin/content` carries the plan and points at the dossier and the Patterns that work in `docs/writing-voice.md`. After John finishes a post, add what worked there.
-- The weekly run is `pnpm content:mine && pnpm content:posts`.
+- The daily run is `pnpm content:mine --since 1d && pnpm content:posts --max 1`, then `pnpm content:daily`.
 
 ## Gameplay videos
 

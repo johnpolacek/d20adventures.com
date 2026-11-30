@@ -53,4 +53,4 @@ The first one, before and after:
 
 - Social posts go to X and Bluesky, the same thread on each (John, 2026-11-25).
 - A thread for an `/updates` post follows the post, with its pictures. One post per section, in order, each carrying that section’s image, and the last post links the writeup. John, 2026-11-21: “i was expecting the x post to match the content of the update and use the same images.”
-- Drafts don’t add @mentions. The queue page suggests the checked handles in `lib/content-queue/handles.json` for John to click in.
+- Every X draft tags the tools and people it names, once each, in the first post that names them, with the checked handles in `lib/content-queue/handles.json` (John, 2026-11-29: “the x posts should make sure to tag any relevant x users”). A name missing from that list gets its handle from the official site, added there with the source, never guessed.

@@ -36,7 +36,7 @@ function writeVideos(list: Video[]) {
 }
 
 // A time without an offset is Chicago time, where John records.
-function chicago(at: string): string {
+export function chicago(at: string): string {
   if (/[zZ]|[+-]\d\d:?\d\d$/.test(at)) return new Date(at).toISOString()
   const guess = new Date(`${at}Z`)
   const offset = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", timeZoneName: "shortOffset" })
@@ -46,7 +46,7 @@ function chicago(at: string): string {
   return new Date(guess.getTime() - hours * 3_600_000).toISOString()
 }
 
-function commitsBetween(from: string, to: string): string {
+export function commitsBetween(from: string, to: string): string {
   const out = execFileSync("git", ["log", `--since=${from}`, `--until=${to}`, "--no-merges", "--reverse", "--format=%x1e%h %s%x1f%b"], {
     cwd: REPO,
     encoding: "utf8",
@@ -64,7 +64,7 @@ function commitsBetween(from: string, to: string): string {
 }
 
 // The voice sections a short post needs, from the shared guide John edits, then this site's own social rules.
-function voiceGuide(): string {
+export function voiceGuide(): string {
   const doc = sharedVoice()
   const site = fs.readFileSync(path.join(REPO, "docs/writing-voice.md"), "utf8")
   return [section(doc, "Voice in a nutshell"), section(doc, "Social threads"), section(site, "Social posts")].filter(Boolean).join("\n\n")
