@@ -134,3 +134,23 @@ export function cleanStory(output: StoryOutput, scene: StoryScene, by: StoryBy):
   }
   return beats
 }
+
+// Lines a character has already said, word for word, taken out of new beats: a line said again is dropped, and one that
+// begins with a line said before keeps only what follows it. Closing the first night at the Dragonbone, the round's
+// end had Eamon make his whole offer again, though his notes have him say it once and the round's rules forbid it.
+// Only the words are compared, never what they mean.
+export function withoutSaidAgain(beats: StoryBeat[], earlier: readonly StoryBeat[]): StoryBeat[] {
+  const plain = (text: string) => text.split(" ").filter(Boolean).join(" ").trim()
+  const said = new Map<string, string[]>()
+  for (const b of earlier) if (b.kind === "line") said.set(b.speaker, [...(said.get(b.speaker) ?? []), plain(b.text)])
+  return beats.flatMap((b): StoryBeat[] => {
+    if (b.kind !== "line") return [b]
+    let text = plain(b.text)
+    for (const before of said.get(b.speaker) ?? []) {
+      if (!before) continue
+      if (text === before) return []
+      if (text.startsWith(`${before} `)) text = text.slice(before.length).trim()
+    }
+    return text === plain(b.text) ? [b] : text ? [{ ...b, text }] : []
+  })
+}

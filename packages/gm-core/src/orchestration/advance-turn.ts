@@ -25,7 +25,7 @@ import { sideOf } from "../sheet/sides"
 import { roundTurns } from "../sheet/spell-rounds"
 import { authoredStory } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
-import { cleanStory } from "../story/clean"
+import { cleanStory, withoutSaidAgain } from "../story/clean"
 import { cleanLearned, learnedField, privateFacts } from "../story/knowledge"
 import { heardNames } from "../story/names"
 import { storyRules } from "../story/prompt"
@@ -155,7 +155,13 @@ export function createAdvanceTurn(ports: GmPorts) {
         quiet && quiet.nextEncounterId === turn.encounterId
           ? { nextEncounterId: quiet.nextEncounterId, beats: [], knowledge: quiet.knowledge, adventurePatch: quiet.summary ? { summaryDelta: quiet.summary } : {} }
           : (await generateObject({ prompt: buildWikiEncounterProgressionPrompt(packet, scene), schema: wikiEncounterProgressionSchema })).object
-      const told = tellRound(cleanStory(llmResult.beats, scene, { step: "round" }), packet.outputContract.playerCharacterNames)
+      const told = tellRound(
+        withoutSaidAgain(
+          cleanStory(llmResult.beats, scene, { step: "round" }),
+          [...allTurns.filter((row) => row._id !== turnId), turn].flatMap((row) => row.story as StoryBeat[])
+        ),
+        packet.outputContract.playerCharacterNames
+      )
       let transition = validatePacketTransition(packet, llmResult.nextEncounterId)
       if (!transition.allowed) {
         throw new Error(`Wiki transition rejected: ${transition.rejectedReason} (${turn.encounterId} -> ${transition.nextEncounterId})`)
