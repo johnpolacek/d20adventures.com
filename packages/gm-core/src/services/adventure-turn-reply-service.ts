@@ -1,4 +1,5 @@
 import type { GmPorts } from "../ports"
+import { diffCharacters } from "../story/merge-turn"
 import { takeAction } from "../sheet/actions"
 import type { DeathRules } from "../sheet/death"
 import { choiceRule, type Featured } from "../sheet/class-rules"
@@ -203,7 +204,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       characters = went.characters
       leaving.push(...went.beats)
       if (went.stopped) {
-        await ports.store.updateTurn({ turnId: args.turnId, patch: { characters, story: [...turn.story, ...leaving], updatedAt: Date.now() } })
+        await ports.store.mergeTurn({ turnId: args.turnId, appendStory: leaving, patchCharacters: diffCharacters(turn.characters as TurnCharacter[], characters), updatedAt: Date.now() })
         return { fell: true }
       }
     }
@@ -241,7 +242,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     const ruled: StoryBeat[] = ruling ? [{ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: ruling.name, text: ruling.text }] : []
     const feature: StoryBeat[] = used?.beats ?? []
     const told = [...leaving, ...chose, ...feature, ...ruled, ...restBeats]
-    await ports.store.updateTurn({ turnId: args.turnId, patch: { characters, ...(told.length ? { story: [...turn.story, ...told] } : {}), updatedAt: Date.now() } })
+    // Merged, never written whole, so a beat another hero committed meanwhile is kept (../story/merge-turn).
+    await ports.store.mergeTurn({ turnId: args.turnId, appendStory: told, patchCharacters: diffCharacters(turn.characters as TurnCharacter[], characters), updatedAt: Date.now() })
     return {}
   }
   return { readTurnReply, applyReading }

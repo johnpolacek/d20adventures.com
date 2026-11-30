@@ -158,6 +158,20 @@ export interface Narration {
   afterTurn(turnId: string): void
 }
 
+/**
+ * How a host runs heroes' beats side by side in parallel exploration (../plans/parallel-exploration.md). Given, the
+ * core takes each beat in phases: the model is asked holding nothing, the beat's targets are then held while it is
+ * written and answered, and every write is made inside the turn's commit, which never waits on the model.
+ */
+export interface TurnLocks {
+  /** Runs `fn` alone among the turn's commits. `fn` reads and writes the store, and never asks the model. */
+  commit<T>(turnId: string, fn: () => Promise<T>): Promise<T>
+  /** Holds every key at once, once none is held by another, first come first served. Resolves to the release. */
+  acquire(keys: readonly string[]): Promise<() => void>
+  /** Whether another beat holds `key` just now. */
+  held(key: string): boolean
+}
+
 /** Each game runtime owns its ports. There is no process-wide provider state. */
 export interface GmPorts {
   llm: Llm
@@ -170,4 +184,6 @@ export interface GmPorts {
   // reply or roll plays the turns after it. With a number, those turns wait for their own calls, so each can be read
   // as soon as it is written instead of after the whole run.
   npcTurnsPerCall?: number
+  // A host that runs parallel exploration's beats side by side. Unset, every beat plays in one lane as before.
+  locks?: TurnLocks
 }

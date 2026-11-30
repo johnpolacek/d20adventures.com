@@ -1,10 +1,10 @@
-import { type AdventureRecord, type Content, createGmCore, type Llm, type Store } from "@d20/gm-core"
+import { type AdventureRecord, type Content, createGmCore, type GmPorts, type Llm, type Store, type TurnLocks } from "@d20/gm-core"
 import { type Arrival, draftHeroConcept, type HeroConcept, writeArrival } from "@d20/gm-core/character/hero-draft"
 import { withCityContext } from "@d20/gm-core/citymap"
 import { type FigureJobRequest, type FigureSheetFile, HERO_FIGURE_FILE_RULES, type HeroFigureFile } from "@d20/gm-core/host/figures"
 import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
-import { pullIn } from "@d20/gm-core/sheet/focus"
-import { canActInTurn, type EncounterMode, type ReplyTarget, spotlightActor, type SpotlightMode } from "@d20/gm-core/sheet/encounter-mode"
+import { createExitCheck } from "@d20/gm-core/services/exit-check-service"
+import { canActInTurn, type EncounterMode, inCombat, isParallelExploration, type ReplyTarget, spotlightActor, type SpotlightMode } from "@d20/gm-core/sheet/encounter-mode"
 import { characterScript } from "@d20/gm-core/story/turn"
 import { canAnswerReaction, isReactionWaiting, reactionGuardMessage, reactionPhaseOf } from "@d20/gm-core/sheet/reaction-state"
 import { applySlotEvent, slotOf } from "@d20/gm-core/sheet/turn-slot"
@@ -99,6 +99,59 @@ function hostContent(packs: Packs): Content {
   }
 }
 
+/**
+ * The keys parallel exploration's beats hold (../../packages/gm-core/src/ports.ts `TurnLocks`): all of a beat's keys at
+ * once or none, so no beat ever waits holding one, and first come first served, so a beat waiting on two keys is not
+ * passed over for ever by beats that need one of them.
+ */
+export class TargetLockTable {
+  private readonly taken = new Set<string>()
+  private readonly waiting: { keys: string[]; grant: () => void }[] = []
+  private readonly fits = (keys: readonly string[], before: number) =>
+    keys.every((key) => !this.taken.has(key)) && !this.waiting.slice(0, before).some((w) => w.keys.some((key) => keys.includes(key)))
+  acquire(keys: readonly string[]): Promise<() => void> {
+    const sorted = [...new Set(keys)].sort()
+    const release = () => {
+      for (const key of sorted) this.taken.delete(key)
+      this.serve()
+    }
+    if (this.fits(sorted, this.waiting.length)) {
+      for (const key of sorted) this.taken.add(key)
+      return Promise.resolve(release)
+    }
+    return new Promise((resolve) => this.waiting.push({ keys: sorted, grant: () => resolve(release) }))
+  }
+  held(key: string) {
+    return this.taken.has(key)
+  }
+  private serve() {
+    for (let i = 0; i < this.waiting.length; i++) {
+      const next = this.waiting[i]
+      if (!this.fits(next.keys, i)) continue
+      for (const key of next.keys) this.taken.add(key)
+      this.waiting.splice(i--, 1)
+      next.grant()
+    }
+  }
+}
+
+/** A host's locks for its game's turns: the lock table, and one commit at a time per turn. */
+export function turnLocks(): TurnLocks {
+  const table = new TargetLockTable()
+  const tails = new Map<string, Promise<unknown>>()
+  return {
+    acquire: (keys) => table.acquire(keys),
+    held: (key) => table.held(key),
+    commit: (turnId, fn) => {
+      const run = (tails.get(turnId) ?? Promise.resolve()).then(fn, fn)
+      const tail = run.catch(() => {})
+      tails.set(turnId, tail)
+      void tail.then(() => tails.get(turnId) === tail && tails.delete(turnId))
+      return run
+    },
+  }
+}
+
 // Website turns carry who plays each hero, which the core's character type leaves out.
 type Actor = TurnCharacter & { controlledBy?: "ai"; userId?: string }
 
@@ -106,8 +159,8 @@ type Actor = TurnCharacter & { controlledBy?: "ai"; userId?: string }
  * What the GM carries on with by itself: the NPC or AI hero whose turn it is, or "round" once everyone has acted.
  * Null while a player's hero is up, or when no player has a hero left who can act or is dying, so a game never plays itself.
  */
-export function selfRunning(characters: Actor[], opts?: { mode?: EncounterMode; spotlight?: SpotlightMode }): string | null {
-  const actor = spotlightActor({ mode: opts?.mode, characters }, opts?.spotlight)
+export function selfRunning(characters: Actor[], opts?: { mode?: EncounterMode; spotlight?: SpotlightMode; scoped?: boolean }): string | null {
+  const actor = spotlightActor({ mode: opts?.mode, characters }, opts?.spotlight, { scoped: opts?.scoped })
   if (actor?.type === "pc" && actor.controlledBy !== "ai") return null
   if (!characters.some((c) => c.type === "pc" && c.controlledBy !== "ai" && (!isDown(c) || isDying(c)))) return null
   return actor?.id ?? "round"
@@ -117,8 +170,11 @@ export function selfRunning(characters: Actor[], opts?: { mode?: EncounterMode; 
 export const offerWaits = (turn: { reaction?: { answer?: boolean; expiresAt: number; status?: "offered" | "answered" } | null } | null | undefined, now: number) =>
   isReactionWaiting(turn?.reaction, now)
 
-/** Runs one job against the hosted game. Throws with a message players can read when it cannot. A suggest job returns its replies. */
-export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: Llm): Promise<ActionSuggestion[] | undefined> {
+/**
+ * Runs one job against the hosted game. Throws with a message players can read when it cannot. A suggest job returns
+ * its replies. With `locks`, beats in parallel exploration run side by side (../../plans/parallel-exploration.md).
+ */
+export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: Llm, locks?: TurnLocks): Promise<ActionSuggestion[] | undefined> {
   // Some inherited web services recover failed inference with default prose or no roll. A hosted game must keep
   // its last good state instead, so a failed job can simply be retried.
   let inferenceFailure: unknown
@@ -145,7 +201,7 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
       }
     },
   })
-  const core = createGmCore({ llm: tracked, store: guarded, content: hostContent(packs), narration: { afterTurn() {} }, identity: async () => job.userId, sleep: async () => {} })
+  const core = createGmCore({ llm: tracked, store: guarded, content: hostContent(packs), narration: { afterTurn() {} }, identity: async () => job.userId, sleep: async () => {}, locks })
   const adventure = (await store.getAdventure({ adventureId: job.adventureId })) as (AdventureRecord & { currentTurnId?: string; status?: string }) | null
   if (!adventure) throw new Error("The hosted game is missing.")
   if (!job.turnId || adventure.currentTurnId !== job.turnId) throw new Error("This turn has already advanced.")
@@ -153,7 +209,9 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
   const turn = await store.getTurn({ turnId: job.turnId })
   if (!turn) throw new Error("The turn is missing.")
   const spotlight = adventure.spotlight
-  const actor = spotlightActor(turn, spotlight) as Actor | undefined
+  // With locks, each hero's beat was answered as it was taken: only AI companions, and the round's end, are owed.
+  const scoped = { scoped: !!locks }
+  const actor = spotlightActor(turn, spotlight, scoped) as Actor | undefined
   // A player's answer to a reaction: kept, and the NPC's turn that waited on it is played on.
   if (job.kind === "react") {
     if (typeof job.take !== "boolean" || !job.characterId) throw new Error("An answer is to take the reaction or not.")
@@ -170,7 +228,7 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
       const after = await store.getTurn({ turnId: turn._id })
       // A turn that stopped to offer a hero a reaction is not a failure: the round waits on the answer.
       if (after?.reaction) return
-      next = after ? (spotlightActor(after, spotlight) as Actor | undefined) : undefined
+      next = after ? (spotlightActor(after, spotlight, scoped) as Actor | undefined) : undefined
       if (next?.type === "npc" || next?.controlledBy === "ai") throw inferenceFailure ?? new Error("The GM could not finish this character's turn. Continue to retry.")
     }
     // With everyone done the round ends in the same job. Local play ends it on a Continue of its own, once the last
@@ -188,9 +246,15 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
   }
   // A skip ends the hero's turn with nothing written and no AI.
   if (job.kind === "skip") {
-    const nextCharacters = turn.characters.map((c) => (c.id === acting.id ? applySlotEvent(c, { type: "complete" }) : c))
-    // A pass is still a beat taken: a focus moment has pulled the hero in.
-    await store.updateTurn({ turnId: turn._id, patch: { characters: nextCharacters, ...(turn.focus ? { focus: pullIn(turn.focus, acting.id) } : {}), updatedAt: Date.now() } })
+    // A pass is still a beat taken: a focus moment has pulled the hero in. Merged, so another hero's beat committed
+    // meanwhile is kept.
+    const pass = async () => {
+      const latest = (await store.getTurn({ turnId: turn._id })) ?? turn
+      const hero = latest.characters.find((c) => c.id === acting.id) ?? acting
+      if (slotOf(hero).phase !== "pending") throw new Error("This reply is already saved. Resolve the pending roll.")
+      await store.mergeTurn({ turnId: turn._id, patchCharacters: [{ id: hero.id, character: applySlotEvent(hero, { type: "complete" }) }], ...(latest.focus ? { focus: { pullIn: hero.id } } : {}), updatedAt: Date.now() })
+    }
+    await (locks ? locks.commit(turn._id, pass) : pass())
     return
   }
   if (job.kind === "reply") {
@@ -453,7 +517,7 @@ export async function hostLoop(opts: {
       retryFollowAt = phase === "offered" ? turn!.reaction!.expiresAt : null
       // An answered offer is played on by its own job.
       if (phase === "offered" || phase === "answered") return false
-      const who = turn && selfRunning(turn.characters, { mode: turn.mode, spotlight: adventure.spotlight })
+      const who = turn && selfRunning(turn.characters, { mode: turn.mode, spotlight: adventure.spotlight, scoped: true })
       const key = turn && who && `${turn._id}:${who}${turn.reaction ? `:${turn.reaction.expiresAt}` : ""}`
       if (!turn || !key || followedKey === key) return false
       await opts.post(jobs, { op: "queue", turnId: turn._id, kind: "continue" })
@@ -465,11 +529,131 @@ export async function hostLoop(opts: {
       return false
     }
   }
+  // Parallel exploration (../../plans/parallel-exploration.md): the website hands out heroes' beats on different targets
+  // side by side, and each runs here at once, holding its targets (`locks`). Those still running are `inFlight`.
+  const locks = turnLocks()
+  const inFlight = new Map<string, { kind: HostJob["kind"]; done: Promise<void> }>()
+  const gameplayInFlight = () => [...inFlight.values()].filter((j) => j.kind !== "suggest").length
+  const wakers = new Set<() => void>()
+  const wake = () => {
+    for (const resolve of wakers) resolve()
+    wakers.clear()
+  }
+  // Waits for a job in flight to finish, or the loop to be woken.
+  const settle = () =>
+    new Promise<void>((resolve) => {
+      wakers.add(resolve)
+      for (const job of inFlight.values()) void job.done.then(resolve)
+    })
+  // A way out of the scene met in parallel exploration is asked after each beat, one ask at a time and holding no
+  // commit, as the model takes seconds. Met, no new beat is claimed while the beats running finish, and the round is
+  // closed once the turn, as they left it, still meets it. Beats queued for the round are then told it moved on.
+  const exitMet = createExitCheck({ llm: opts.llm, store: opts.store, content: hostContent(opts.packs) } as GmPorts)
+  const asked = new Map<string, number>()
+  const closed = new Set<string>()
+  let exitRunning = false
+  let recheckExit = false
+  let exitPending = false
+  const drained = async () => {
+    while (gameplayInFlight() > 0 && !opts.stopped()) await settle()
+  }
+  const checkExit = async () => {
+    if (exitRunning) {
+      recheckExit = true
+      return
+    }
+    exitRunning = true
+    try {
+      do {
+        recheckExit = false
+        const adventure = (await opts.store.getAdventure({ adventureId: opts.adventureId })) as (AdventureRecord & { currentTurnId?: string; status?: string }) | null
+        if (!adventure?.currentTurnId || adventure.status === "completed") break
+        const snapshot = await opts.store.getTurn({ turnId: adventure.currentTurnId })
+        if (!snapshot || !isParallelExploration(snapshot, adventure.spotlight) || asked.get(snapshot._id) === snapshot.story.length) continue
+        asked.set(snapshot._id, snapshot.story.length)
+        const ask = (turn: typeof snapshot) =>
+          exitMet({ settingId: adventure.settingId, planId: adventure.planId, turn: { encounterId: turn.encounterId, story: turn.story, characters: turn.characters as TurnCharacter[], focus: turn.focus } })
+        if (!(await ask(snapshot))) continue
+        exitPending = true
+        try {
+          await drained()
+          const latest = await opts.store.getTurn({ turnId: snapshot._id })
+          // A beat that finished meanwhile started a fight, or changed the round so it no longer meets the way out.
+          if (!latest || inCombat(latest)) continue
+          if (latest.story.length !== snapshot.story.length) {
+            asked.set(latest._id, latest.story.length)
+            if (!(await ask(latest).catch(() => false))) continue
+          }
+          await locks.commit(latest._id, async () => {
+            const now = await opts.store.getTurn({ turnId: latest._id })
+            if (!now) return
+            const open = now.characters.filter((c) => slotOf(c).phase !== "complete")
+            await opts.store.mergeTurn({
+              turnId: now._id,
+              patchCharacters: open.map((c) => ({ id: c.id, character: applySlotEvent(c, { type: "complete" }) })),
+              ...(now.reaction ? { reaction: null } : {}),
+              updatedAt: Date.now(),
+            })
+          })
+          closed.add(latest._id)
+        } finally {
+          exitPending = false
+        }
+      } while (recheckExit && !opts.stopped())
+    } catch {
+      // The round plays on: the next beat asks again.
+    } finally {
+      exitRunning = false
+      wake()
+    }
+    if (gameplayInFlight() === 0 && !opts.stopped()) await follow()
+  }
+  const parallelNow = async () => {
+    try {
+      const adventure = (await opts.store.getAdventure({ adventureId: opts.adventureId })) as (AdventureRecord & { currentTurnId?: string }) | null
+      const turn = adventure?.currentTurnId ? await opts.store.getTurn({ turnId: adventure.currentTurnId }) : null
+      return !!turn && isParallelExploration(turn, adventure?.spotlight)
+    } catch {
+      return false
+    }
+  }
+  // Runs one gameplay job, beside others in parallel exploration, and reports it.
+  const runGameplay = async (job: HostJob) => {
+    let result: { suggestions?: ActionSuggestion[] } | { error: string }
+    try {
+      if (job.turnId && closed.has(job.turnId) && (job.kind === "reply" || job.kind === "skip" || job.kind === "roll")) {
+        throw new Error("The party moved on from this scene before this action ran.")
+      }
+      const suggestions = await runHostJob(job, opts.store, opts.packs, opts.llm, locks)
+      result = { suggestions }
+    } catch (error) {
+      result = { error: error instanceof Error ? error.message : "The GM could not finish this action." }
+    }
+    // Queued before this job is reported done, so no screen sees the game waiting on a Continue. With other beats still
+    // running, the last of them to finish follows, so the round never ends under one.
+    if (job.kind !== "suggest") {
+      if (gameplayInFlight() <= 1 && !exitRunning && !exitPending) await follow()
+      if (!("error" in result) && (job.kind === "reply" || job.kind === "roll" || job.kind === "skip")) void checkExit()
+    }
+    // The game is already saved, so a missed report never turns a finished action into a failed one.
+    await finish(job._id, result).catch((error) => opts.emit({ type: "offline", error: error instanceof Error ? error.message : String(error) }))
+    opts.emit("error" in result ? { type: "failed", jobId: job._id, error: result.error } : { type: "done", jobId: job._id })
+  }
   // Followed live, the queue wakes the worker when a job is queued, and it asks otherwise every 20s. Without that it asks
   // every 1.5s, every 4s once nothing has come for 30s, and every 8s once nothing has come for 3 minutes. Either way the
   // host's own actions wake it at once (host-main.ts), and a reaction offer that runs out is played on when it does.
   let lastWork = Date.now()
   while (!opts.stopped()) {
+    // A way out met: no new beat is claimed until the beats running have finished and the round is closed.
+    if (exitPending) {
+      await settle()
+      continue
+    }
+    // A second job is asked for only while the turn runs heroes' beats side by side. Otherwise one runs at a time.
+    if (inFlight.size > 0 && !(await parallelNow())) {
+      await settle()
+      continue
+    }
     let job: HostJob | null
     try {
       job = ((await opts.post(jobs, { op: "claim" })) as { job: HostJob | null }).job
@@ -481,6 +665,11 @@ export async function hostLoop(opts: {
       continue
     }
     if (!job) {
+      // Jobs still running: the next to finish frees its lane, so the queue is asked again at once.
+      if (inFlight.size > 0 || exitRunning) {
+        await settle()
+        continue
+      }
       const enteringIdle = worker.phase !== "idle"
       const retryDue = worker.phase === "idle" && worker.retryFollowAt !== null && Date.now() >= worker.retryFollowAt
       // Going idle, in case the game was left on such a turn: the app reopened, or a job stopped partway. And once a
@@ -508,30 +697,26 @@ export async function hostLoop(opts: {
     const activeJob = { _id: job._id, kind: job.kind, characterId: job.characterId }
     worker = transition({ phase: "working", job: activeJob })
     opts.emit({ type: "working", job: activeJob })
-    let result: { suggestions?: ActionSuggestion[]; arrival?: Arrival; heroConcept?: HeroConcept } | { error: string }
-    try {
-      if (job.kind === "arrival") {
-        result = { arrival: await runArrivalJob(job, opts.store, opts.packs, opts.llm) }
-        await finish(job._id, result).catch((error) => opts.emit({ type: "offline", error: error instanceof Error ? error.message : String(error) }))
-        opts.emit({ type: "done", jobId: job._id })
-        continue
+    if (job.kind === "arrival" || job.kind === "heroIdea") {
+      let result: { arrival?: Arrival; heroConcept?: HeroConcept } | { error: string }
+      try {
+        result = job.kind === "arrival" ? { arrival: await runArrivalJob(job, opts.store, opts.packs, opts.llm) } : { heroConcept: await runHeroIdeaJob(job, opts.store, opts.packs, opts.llm) }
+      } catch (error) {
+        result = { error: error instanceof Error ? error.message : "The GM could not finish this action." }
       }
-      if (job.kind === "heroIdea") {
-        result = { heroConcept: await runHeroIdeaJob(job, opts.store, opts.packs, opts.llm) }
-        await finish(job._id, result).catch((error) => opts.emit({ type: "offline", error: error instanceof Error ? error.message : String(error) }))
-        opts.emit({ type: "done", jobId: job._id })
-        continue
-      }
-      const suggestions = await runHostJob(job, opts.store, opts.packs, opts.llm)
-      // Queued before this job is reported done, so no screen sees the game waiting on a Continue.
-      if (job.kind !== "suggest") await follow()
-      result = { suggestions }
-    } catch (error) {
-      result = { error: error instanceof Error ? error.message : "The GM could not finish this action." }
+      await finish(job._id, result).catch((error) => opts.emit({ type: "offline", error: error instanceof Error ? error.message : String(error) }))
+      opts.emit("error" in result ? { type: "failed", jobId: job._id, error: result.error } : { type: "done", jobId: job._id })
+      continue
     }
-    // The game is already saved, so a missed report never turns a finished action into a failed one.
-    await finish(job._id, result).catch((error) => opts.emit({ type: "offline", error: error instanceof Error ? error.message : String(error) }))
-    opts.emit("error" in result ? { type: "failed", jobId: job._id, error: result.error } : { type: "done", jobId: job._id })
+    // Every other job runs in flight: the website hands out a second one only when its lane allows.
+    const id = job._id
+    const done = runGameplay(job).finally(() => {
+      inFlight.delete(id)
+      wake()
+    })
+    inFlight.set(id, { kind: job.kind, done })
   }
+  // Stopping: the jobs still running finish their writes first.
+  await Promise.allSettled([...inFlight.values()].map((j) => j.done))
   worker = transition({ phase: "stopping" })
 }

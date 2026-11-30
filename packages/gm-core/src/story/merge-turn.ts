@@ -10,6 +10,7 @@ import { type Focus, pullIn } from "../sheet/focus"
 
 export type TurnMerge<Beat, Character extends { id: string }, Reaction> = {
   appendStory?: readonly Beat[]
+  // Each replaces the character of its id, or joins the cast when there is none.
   patchCharacters?: readonly { id: string; character: Character }[]
   // One way only: a merge can start combat, never end it.
   mode?: EncounterMode
@@ -37,10 +38,16 @@ export function mergeTurnFields<Beat, Character extends { id: string }, Reaction
   if (merge.appendStory?.length) out.story = [...turn.story, ...merge.appendStory]
   if (merge.patchCharacters?.length) {
     const byId = new Map(merge.patchCharacters.map((p) => [p.id, p.character]))
-    out.characters = turn.characters.map((c) => byId.get(c.id) ?? c)
+    // One the beat brought in, such as a creature a spell summons, joins the cast.
+    const present = new Set(turn.characters.map((c) => c.id))
+    out.characters = [...turn.characters.map((c) => byId.get(c.id) ?? c), ...merge.patchCharacters.filter((p) => !present.has(p.id)).map((p) => p.character)]
   }
-  if (merge.mode === "combat" && turn.mode !== "combat") out.mode = "combat"
-  else if (merge.mode === "exploration" && turn.mode === undefined) out.mode = "exploration"
+  if (merge.mode === "combat" && turn.mode !== "combat") {
+    out.mode = "combat"
+    // Combat goes by initiative, highest first, as `enterCombat` orders the cast.
+    const initiative = (c: Character) => (c as { initiative?: number }).initiative ?? 0
+    out.characters = [...(out.characters ?? turn.characters)].sort((a, b) => initiative(b) - initiative(a))
+  } else if (merge.mode === "exploration" && turn.mode === undefined) out.mode = "exploration"
   if (merge.focus) {
     let focus = turn.focus
     const set = merge.focus.set

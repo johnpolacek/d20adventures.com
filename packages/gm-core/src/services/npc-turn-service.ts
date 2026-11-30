@@ -1,7 +1,19 @@
 import type { GmPorts } from "../ports"
 import { conditionWords } from "../sheet/conditions"
 import { afterHarm } from "../sheet/death"
-import { enterCombat, hadCombatBeat, harmedOther, inCombat, isHumanPc, isOpenSpotlight, npcShouldAct, waitingOnHuman } from "../sheet/encounter-mode"
+import {
+  enterCombat,
+  hadCombatBeat,
+  harmedOther,
+  inCombat,
+  isHumanPc,
+  isOpenSpotlight,
+  isParallelExploration,
+  npcShouldAct,
+  spotlightActor,
+  waitingOnHuman,
+  wasAddressed,
+} from "../sheet/encounter-mode"
 import { hiddenFrom, searchRoll } from "../sheet/hiding"
 import { rollInitiative } from "../sheet/initiative"
 import { legendaryActionsOf, withLegendaryActionsRegained } from "../sheet/legendary-actions"
@@ -13,6 +25,7 @@ import { ruledReading } from "../sheet/ruled-turns"
 import { applySlotEvent, slotOf } from "../sheet/turn-slot"
 import { authoredText } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
+import { diffCharacters } from "../story/merge-turn"
 import type { KnownFact } from "../story/knowledge"
 import { type StoryNames, storyNames, storyText } from "../story/render"
 import { sceneFor } from "../story/turn"
@@ -93,6 +106,59 @@ export function waitsUnaddressed(npc: TurnCharacter, story: readonly StoryBeat[]
   // Addressed is what the story's beats say by id: a line spoken to them, or an action aimed at them. Their first name
   // in the words once counted too, and a vendor named Rose woke when a hero "rose to his feet".
   return !story.some((b) => (b.by.step === "reply" || b.by.step === "roll") && ((b.kind === "line" && b.to === npc.id) || (b.kind === "action" && b.target === npc.id)))
+}
+
+/** The lock key of a character, a hero or an NPC, in parallel exploration (../ports `TurnLocks`). */
+export const characterKey = (id: string) => `char:${id}`
+
+/**
+ * A hero's beat in parallel exploration: their beats from their last reply on, as the NPCs answer it. A roll's beats
+ * belong to the reply that asked for it.
+ */
+export function heroBeat(story: readonly StoryBeat[], heroId: string): StoryBeat[] {
+  const start = story.map((b) => b.kind === "reply" && b.by.character === heroId).lastIndexOf(true)
+  return story.slice(Math.max(0, start)).filter((b) => (b.by.step === "reply" || b.by.step === "roll") && b.by.character === heroId)
+}
+
+/**
+ * The NPCs who answer one hero's beat in parallel exploration, by structured ids only, zero model calls. As in one lane
+ * (`npcShouldAct`), every beat may have its answer:
+ * 1. Every NPC the beat speaks to or acts on, `waits` NPCs included.
+ * 2. A `proactive` NPC that has not acted this round, once a round.
+ * 3. Otherwise, with no one addressed and no `proactive` NPC answering, one lead NPC that is neither `waits` nor
+ *    `silent` and that the hero is not hidden from: one who has not spoken in this scene first, then one who has not
+ *    spoken this round, then one no other beat holds, then the highest initiative.
+ */
+export function selectScopedNpcsForBeat(args: {
+  characters: readonly TurnCharacter[]
+  story: readonly StoryBeat[]
+  beat: readonly StoryBeat[]
+  hadTurn?: (npcId: string) => boolean
+  hiddenFromNpc?: (npc: TurnCharacter) => boolean
+  held?: (npcId: string) => boolean
+  // The NPC the hero clicked before sending, which the beat is addressed to whatever its words say.
+  clicked?: string
+}): string[] {
+  const { characters, story, beat } = args
+  const flag = (npc: TurnCharacter, key: "waits" | "silent" | "proactive") => !!(npc as TurnCharacter & Partial<Record<typeof key, true>>)[key]
+  const active = characters.filter((c) => c.type === "npc" && !isDead(c) && !hasFled(c) && !isDown(c) && takesTurn(c))
+  const spokeThisRound = (id: string) => story.some((b) => b.by.step === "npc" && b.by.character === id)
+  const addressed = active.filter((npc) => npc.id === args.clicked || wasAddressed(npc.id, beat))
+  const proactive = active.filter((npc) => flag(npc, "proactive") && !spokeThisRound(npc.id) && !addressed.includes(npc))
+  const chosen = [...addressed, ...proactive]
+  if (!chosen.length) {
+    const rank = (npc: TurnCharacter) => [args.hadTurn?.(npc.id) ? 1 : 0, spokeThisRound(npc.id) ? 1 : 0, args.held?.(npc.id) ? 1 : 0]
+    const lead = active
+      .filter((npc) => !flag(npc, "waits") && !flag(npc, "silent") && !args.hiddenFromNpc?.(npc))
+      .sort((a, b) => {
+        const ra = rank(a)
+        const rb = rank(b)
+        for (let i = 0; i < ra.length; i++) if (ra[i] !== rb[i]) return ra[i] - rb[i]
+        return (b.initiative ?? 0) - (a.initiative ?? 0)
+      })[0]
+    if (lead) chosen.push(lead)
+  }
+  return chosen.sort((a, b) => (b.initiative ?? 0) - (a.initiative ?? 0)).map((npc) => npc.id)
 }
 
 export function createNpcTurnService(ports: GmPorts) {
@@ -341,6 +407,106 @@ export function createNpcTurnService(ports: GmPorts) {
     })
   }
 
+  // Parallel exploration: the NPCs who answer this hero's beat as the turn now stands, zero model calls.
+  async function scopedNpcsFor(turnId: string, heroId: string, clicked?: string): Promise<string[]> {
+    const turn = await ports.store.getTurn({ turnId })
+    if (!turn) return []
+    const characters = turn.characters as TurnCharacter[]
+    const hero = characters.find((c) => c.id === heroId)
+    const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
+    return selectScopedNpcsForBeat({
+      characters,
+      story: turn.story,
+      beat: heroBeat(turn.story, heroId),
+      hadTurn: (id) => npcHadTurn(allTurns, turn, id),
+      hiddenFromNpc: (npc) => !!hero && hiddenFrom(npc, characters).some((h) => h.id === hero.id),
+      held: (id) => ports.locks?.held(characterKey(id)) ?? false,
+      clicked,
+    })
+  }
+
+  /**
+   * Parallel exploration: the NPCs `npcIds` answer one hero's beat, each asked holding no commit and merged into the
+   * turn in one (../ports `TurnLocks`). The caller holds their keys. An answer is tagged with the hero it is for, and
+   * the focus moment it belongs to. One written while combat broke out elsewhere is dropped: blades are out. An NPC
+   * whose answer starts a fight starts combat.
+   */
+  async function processScopedNpcAnswer({ turnId, heroId, npcIds, focusId }: { turnId: string; heroId: string; npcIds: readonly string[]; focusId?: string }) {
+    if (!npcIds.length) return
+    const locks = ports.locks
+    const commit = <T>(fn: () => Promise<T>) => (locks ? locks.commit(turnId, fn) : fn())
+    const first = await ports.store.getTurn({ turnId })
+    if (!first) return
+    const adventure = await ports.store.getAdventure({ adventureId: first.adventureId })
+    if (!adventure) return
+    const context = await resolveDmContext(adventure.settingId, adventure.planId, first.encounterId, storyNames(first.characters))
+    const allTurns = await ports.store.getTurns({ adventureId: first.adventureId })
+    for (const npcId of npcIds) {
+      const turn = await ports.store.getTurn({ turnId })
+      if (!turn || inCombat(turn)) return
+      const characters = turn.characters as TurnCharacter[]
+      const npc = characters.find((c) => c.id === npcId && c.type === "npc")
+      if (!npc || !takesTurn(npc) || isDead(npc) || hasFled(npc)) continue
+      let result: Awaited<ReturnType<typeof processNpcTurnWithLLM>>
+      try {
+        result = await processNpcTurnWithLLM({
+          turn: { ...turn, id: turn._id, characters: characters.map((c) => (c.id === npc.id ? withLegendaryActionsRegained(c) : c)) },
+          npcId: npc.id,
+          encounterContext: context.encounterContext,
+          sectionContext: context.sectionContext,
+          sceneContext: context.sceneContext,
+          adventureOverview: context.adventureOverview,
+          knowledge: adventure.knowledge,
+          strangers: context.strangers,
+          earlier: npcEarlierTurns(allTurns, turn, npc.id),
+          rules: context.rules,
+          firstTurn: !npcHadTurn(allTurns, turn, npc.id),
+        })
+      } catch (error) {
+        if (error instanceof ReactionPending) {
+          // The answer has written nothing. The round waits on the hero's answer, as in one lane.
+          await commit(() =>
+            ports.store.mergeTurn({
+              turnId,
+              reaction: {
+                status: "offered" as const,
+                offer: error.offer,
+                text: error.text,
+                expiresAt: Date.now() + REACTION_WAIT,
+                npc: npc.id,
+                resume: { action: error.resume.action, reading: error.resume.reading, dice: error.resume.dice, answers: error.resume.answers },
+              },
+              updatedAt: Date.now(),
+            })
+          )
+          return
+        }
+        console.error("[LLM] Scoped NPC answer failed:", npc.name, error)
+        return
+      }
+      const ended = result.updatedCharacters.map(afterHarm)
+      const legendary = ended.some((character) => legendaryActionsOf(character))
+        ? legendaryAfterTurn({ characters: ended, endedId: npc.id, floor: await ports.content.floor?.(turn.encounterId), rules: { playerDeath: context.rules?.playerDeath } })
+        : { characters: ended, beats: [] }
+      const beats = [...result.beatsToAppend, ...legendary.beats].map((b) => ({ ...b, by: { ...b.by, for: heroId, ...(focusId ? { focus: focusId } : {}) } }))
+      const fights = hadCombatBeat(result.beatsToAppend) || harmedOther(characters, legendary.characters, npc.id)
+      const stopped = await commit(async () => {
+        const latest = await ports.store.getTurn({ turnId })
+        const live = await ports.store.getAdventure({ adventureId: turn.adventureId })
+        const current = (live as { currentTurnId?: string } | null)?.currentTurnId
+        if (!latest || (current !== undefined && current !== turnId)) return true
+        // Combat broke out in another beat while this NPC was thinking: its exploration answer is dropped.
+        if (inCombat(latest)) return true
+        const merged = await ports.store.mergeTurn({ turnId, appendStory: beats, patchCharacters: diffCharacters(characters, legendary.characters), updatedAt: Date.now() })
+        if (!fights) return false
+        const started = enterCombat(merged.characters as TurnCharacter[], (c) => rollInitiative(c, rollD20(), c.type === "pc" ? rollD20() : undefined))
+        await ports.store.mergeTurn({ turnId, mode: started.mode, patchCharacters: started.characters.map((c) => ({ id: c.id, character: c })), updatedAt: Date.now() })
+        return true
+      })
+      if (stopped) return
+    }
+  }
+
   async function processNpcTurnsAfterCurrent(turnId: string) {
     const limit = ports.npcTurnsPerCall ?? Number.POSITIVE_INFINITY
     let played = 0
@@ -378,8 +544,13 @@ export function createNpcTurnService(ports: GmPorts) {
     const adventure = await ports.store.getAdventure({ adventureId: turn.adventureId })
     if (!adventure) throw new Error(`Adventure not found for ID: ${turn.adventureId.toString()}`)
 
+    // Parallel exploration on a host that runs it (../ports `TurnLocks`): each hero's beat was answered as it was
+    // taken. Here only AI companions play while a hero is still out, and once all are done, a `proactive` NPC that has
+    // not acted this round, before the round ends.
+    const scoped = !!ports.locks && isParallelExploration(turn, adventure.spotlight)
     // In exploration Open Spotlight, human heroes always get the floor before reactive NPCs act.
-    if (isOpenSpotlight(turn, adventure.spotlight) && waitingOnHuman(turn, adventure.spotlight)) {
+    const up = scoped ? spotlightActor(turn, adventure.spotlight, { scoped }) : undefined
+    if (isOpenSpotlight(turn, adventure.spotlight) && (scoped ? !!up && isHumanPc(up) : waitingOnHuman(turn, adventure.spotlight))) {
       console.log("[LLM DM] Exploration Open Spotlight waits on a human hero before NPCs act")
       return
     }
@@ -493,6 +664,20 @@ export function createNpcTurnService(ports: GmPorts) {
         if (now && isOpenSpotlight(now, adventure.spotlight) && isHumanPc(char) && slotOf(char).phase === "pending") continue
         console.log("[LLM] Stopping at player character:", char.name)
         break // Process NPCs in order, then stop
+      }
+
+      if (scoped && turn.reaction?.npc !== char.id) {
+        const latest = now ?? turn
+        const heroesOut = (latest.characters as TurnCharacter[]).some((c) => isHumanPc(c) && slotOf(c).phase !== "complete" && takesTurn(c))
+        if (heroesOut) continue
+        const proactive = "proactive" in char && !!char.proactive && !latest.story.some((b) => b.by.step === "npc" && b.by.character === char.id)
+        if (!proactive) {
+          await ports.store.updateTurn({
+            turnId,
+            patch: { characters: (latest.characters as TurnCharacter[]).map((c) => (c.id === char.id && slotOf(c).phase !== "complete" ? applySlotEvent(c, { type: "complete" }) : c)), updatedAt: Date.now() },
+          })
+          continue
+        }
       }
 
       console.log(`[LLM] Processing NPC ${processedNpcCount + 1}:`, char.name)
@@ -764,5 +949,5 @@ export function createNpcTurnService(ports: GmPorts) {
       total: initiativeOrder.length,
     })
   }
-  return { processNpcTurnWithLLM, processNpcTurnsAfterCurrent }
+  return { processNpcTurnWithLLM, processNpcTurnsAfterCurrent, processScopedNpcAnswer, scopedNpcsFor }
 }
