@@ -1,3 +1,4 @@
+import type { Focus } from "../sheet/focus"
 import type { ActiveHotspot, EncounterMode, SpotlightMode } from "../sheet/encounter-mode"
 import type { PendingReaction } from "../sheet/reactions"
 import type { StoryBeat } from "../story/beats"
@@ -62,6 +63,8 @@ export interface Turn {
   // A reaction offered to a player's hero in the middle of an NPC's turn, while the round waits for the answer. The
   // screens show it without what the engine keeps to play the turn again.
   reaction?: ReactionOffered
+  // A major plot point drawing the whole party in, and who it has pulled in (../sheet/focus).
+  focus?: Focus
 }
 
 /** A reaction offer as the screens see it (../sheet/reactions `PendingReaction`, without `resume`). */

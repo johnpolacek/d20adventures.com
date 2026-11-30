@@ -128,3 +128,12 @@ export const pendingReactionValidator = v.object({
     answers: v.array(v.boolean()),
   }),
 })
+
+// A focus moment: a major plot point drawing the whole party in, and the heroes it has pulled in
+// (packages/gm-core/src/sheet/focus.ts).
+export const focusValidator = v.object({
+  id: v.string(),
+  kind: v.union(v.literal("npc"), v.literal("prop"), v.literal("exit"), v.literal("place"), v.literal("way")),
+  label: v.string(),
+  pulled: v.array(v.string()),
+})

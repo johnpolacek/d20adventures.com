@@ -13,6 +13,7 @@ export function mapConvexTurnToTurn(raw: unknown): import("../types/adventure").
     hotspots?: import("../sheet/encounter-mode").ActiveHotspot[]
     isFinalEncounter?: boolean
     reaction?: import("../types/adventure").ReactionOffered & { resume?: unknown }
+    focus?: import("../sheet/focus").Focus
   }
   // A reaction offer is carried without what the engine keeps to play the turn again. A cleared one is null.
   const reaction = t.reaction ? (({ resume: _resume, ...offer }) => offer)(t.reaction) : undefined
@@ -27,6 +28,7 @@ export function mapConvexTurnToTurn(raw: unknown): import("../types/adventure").
     ...(t.hotspots?.length ? { hotspots: t.hotspots } : {}),
     isFinalEncounter: t.isFinalEncounter,
     ...(reaction ? { reaction } : {}),
+    ...(t.focus ? { focus: t.focus } : {}),
   }
 }
 

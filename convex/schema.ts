@@ -1,6 +1,6 @@
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
-import { knowledgeValidator, pendingReactionValidator, storyValidator, worldStateValidator } from "./story"
+import { focusValidator, knowledgeValidator, pendingReactionValidator, storyValidator, worldStateValidator } from "./story"
 
 // Define your schema
 export default defineSchema({
@@ -280,6 +280,9 @@ export default defineSchema({
     // A reaction offered to a player's hero in the middle of an NPC's turn, while the round waits for the answer. The
     // engine writes and reads it (packages/gm-core/src/sheet/reactions.ts).
     reaction: v.optional(pendingReactionValidator),
+    // A major plot point drawing the whole party in, and the heroes it has pulled in
+    // (packages/gm-core/src/sheet/focus.ts).
+    focus: v.optional(focusValidator),
     characters: v.array(
       v.object({
         id: v.string(),

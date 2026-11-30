@@ -1,7 +1,7 @@
 import { v } from "convex/values"
 import { adventurePatchValidator, applyAdventurePatch, createTurnArgs, insertTurn } from "./lib/adventureTransitions"
 import { serverMutation } from "./serverSecret"
-import { pendingReactionValidator, storyValidator } from "./story"
+import { focusValidator, pendingReactionValidator, storyValidator } from "./story"
 
 // Minimal mutation: create a new turn (caller patches the adventure separately)
 export const createTurn = serverMutation({
@@ -20,11 +20,17 @@ export const updateTurn = serverMutation({
       updatedAt: v.optional(v.number()),
       // The reaction the round waits on, as the engine keeps it. Null clears it.
       reaction: v.optional(v.union(pendingReactionValidator, v.null())),
+      // The focus moment drawing the whole party in. Null clears it.
+      focus: v.optional(v.union(focusValidator, v.null())),
     }),
   },
   handler: async (ctx, args) => {
-    const { reaction, ...patch } = args.patch
-    await ctx.db.patch(args.turnId, { ...patch, ...(reaction === undefined ? {} : { reaction: reaction ?? undefined }) })
+    const { reaction, focus, ...patch } = args.patch
+    await ctx.db.patch(args.turnId, {
+      ...patch,
+      ...(reaction === undefined ? {} : { reaction: reaction ?? undefined }),
+      ...(focus === undefined ? {} : { focus: focus ?? undefined }),
+    })
     return true
   },
 })

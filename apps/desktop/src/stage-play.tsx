@@ -1057,10 +1057,13 @@ export function StagePlay(props: {
   const [altHeld, setAltHeld] = useState(false)
   const [revealPinned, setRevealPinned] = useState(false)
   const liveActor = live ? spotlightActor(live, spotlight)?.id : undefined
+  // A focus moment still drawing the hero in starts their reply aimed at it (@d20/gm-core/sheet/focus).
+  const liveFocus = live?.focus
+  const focusTarget = liveFocus && liveFocus.kind !== "way" && actor && !liveFocus.pulled.includes(actor.id) ? liveFocus : undefined
   useEffect(() => {
     setDraft("")
-    setReplyTarget(null)
-  }, [live?._id, liveActor])
+    setReplyTarget(focusTarget ? { id: focusTarget.id, kind: focusTarget.kind as CardTarget["kind"], label: focusTarget.label } : null)
+  }, [live?._id, liveActor, actor?.id, focusTarget?.id])
   // Resolve the turn's authored hotspots against the set's marks so coordinates stay owned by the set.
   const stageHotspots = useMemo<Array<StageHotspot & { prompt: string }>>(() => {
     if (!turn?.hotspots?.length || !scene) return []

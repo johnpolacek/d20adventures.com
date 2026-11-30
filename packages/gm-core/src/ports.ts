@@ -1,3 +1,4 @@
+import type { Focus } from "./sheet/focus"
 import type { z } from "zod"
 import type { ActiveHotspot, EncounterMode, SpotlightMode } from "./sheet/encounter-mode"
 import type { EncounterFloor } from "./sheet/placement"
@@ -43,6 +44,8 @@ export type TurnRecord = {
   isFinalEncounter?: boolean
   // A reaction offered to a player's hero in the middle of an NPC's turn, while the round waits for the answer.
   reaction?: PendingReaction
+  // A major plot point drawing the whole party in, and who it has pulled in (../sheet/focus).
+  focus?: Focus
 }
 
 export type AdventureRecord = {
@@ -100,7 +103,7 @@ export interface Store {
   // `story` holds the reply's beats, the player's own words first, to add to the turn's story.
   submitReply(args: { turnId: string; characterId: string; story: StoryBeat[]; rollRequirement?: RollRequirement }): Promise<unknown>
   // `reaction` sets the reaction the round waits on, and null clears it.
-  updateTurn(args: { turnId: string; patch: { story?: StoryBeat[]; characters?: TurnCharacter[]; mode?: EncounterMode; updatedAt?: number; reaction?: PendingReaction | null } }): Promise<unknown>
+  updateTurn(args: { turnId: string; patch: { story?: StoryBeat[]; characters?: TurnCharacter[]; mode?: EncounterMode; updatedAt?: number; reaction?: PendingReaction | null; focus?: Focus | null } }): Promise<unknown>
   patchAdventure(args: {
     adventureId: string
     patch: { currentTurnId?: string; currentEncounterId?: string; endedAt?: number; updatedAt?: number; status?: "waitingForPlayers" | "active" | "completed" }

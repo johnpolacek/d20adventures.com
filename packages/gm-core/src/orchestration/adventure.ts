@@ -15,6 +15,7 @@ import { levelOwed, takeLevel } from "../sheet/milestone"
 import { answerPendingReaction } from "../sheet/reaction-state"
 import { standingOrdersSchema } from "../sheet/reactions"
 import type { StandingOrders } from "../sheet/turn-effect"
+import { type Focus, focusWays, pullIn, startFocus } from "../sheet/focus"
 import { slotOf } from "../sheet/turn-slot"
 import type { StoryBeat } from "../story/beats"
 import { storyProse } from "../story/turn"
@@ -44,15 +45,47 @@ export function createAdventure(ports: GmPorts) {
     return true
   }
 
-  // After a hero completes an Open Spotlight exploration beat without starting a fight, the NPCs are ready to answer
-  // it. The other heroes keep their own beats this round.
-  async function readyNpcs(turnId: string, spotlight: SpotlightMode | undefined): Promise<void> {
+  // After a hero completes a beat: a focus moment has pulled them in, and in an Open Spotlight exploration beat that
+  // started no fight, the NPCs are ready to answer it. The other heroes keep their own beats this round.
+  async function beatDone(turnId: string, characterId: string, spotlight: SpotlightMode | undefined): Promise<void> {
     const latest = await ports.store.getTurn({ turnId })
-    if (!latest || !isOpenSpotlight(latest, spotlight)) return
+    if (!latest) return
+    const open = isOpenSpotlight(latest, spotlight)
+    if (!open && !latest.focus) return
     await ports.store.updateTurn({
       turnId,
-      patch: { characters: reopenNpcs(latest.characters as TurnCharacter[]), updatedAt: Date.now() },
+      patch: {
+        ...(open ? { characters: reopenNpcs(latest.characters as TurnCharacter[]) } : {}),
+        ...(latest.focus ? { focus: pullIn(latest.focus, characterId) } : {}),
+        updatedAt: Date.now(),
+      },
     })
+  }
+
+  // A hero who speaks to or acts on an NPC, a hotspot or a way out the encounter marks `focus` starts a focus moment
+  // that pulls the whole party in (../sheet/focus): one they clicked, or an NPC their beats speak to or act on.
+  async function focusOnTarget(
+    turn: { _id: string; encounterId: string; focus?: Focus; characters: readonly { id: string; type: string; name?: string }[] },
+    adventure: { settingId: string; planId: string },
+    characterId: string,
+    target: ReplyTarget | undefined,
+    story: readonly StoryBeat[]
+  ) {
+    if (!ports.content.isWikiAdventure(adventure.settingId, adventure.planId)) return
+    const { artifacts } = await ports.content.loadWikiRuntime(adventure.settingId, adventure.planId)
+    const encounter = artifacts.encounters[turn.encounterId]
+    if (!encounter) return
+    const spot = target && target.kind !== "npc" ? encounter.hotspots?.find((h) => h.id === target.id) : undefined
+    const spotFocus = !!spot && (!!spot.focus || (spot.kind === "exit" && focusWays(encounter.transitions, encounter).some((way) => way.toEncounterId === spot.to && way.focus)))
+    const focusNpcs = new Set(encounter.npcRefs.filter((ref) => ref.focus).map((ref) => ref.id))
+    const addressed = story.flatMap((beat) => (beat.kind === "line" && beat.to ? [beat.to] : beat.kind === "action" && beat.target ? [beat.target] : []))
+    const npcId = [target?.kind === "npc" ? target.id : undefined, ...addressed].find((id): id is string => !!id && focusNpcs.has(id))
+    const npc = npcId ? turn.characters.find((c) => c.id === npcId && c.type === "npc") : undefined
+    const next = spotFocus && target ? target : npc ? { id: npc.id, kind: "npc" as const, label: npc.name ?? npc.id } : undefined
+    if (!next || turn.focus?.id === next.id) return
+    // Turning from one focus to another, as from Barok to Larya in one confrontation, keeps the party drawn in.
+    const started = startFocus(next, characterId)
+    await ports.store.updateTurn({ turnId: turn._id, patch: { focus: turn.focus ? { ...started, pulled: [...new Set([...turn.focus.pulled, characterId])] } : started, updatedAt: Date.now() } })
   }
   // `story` is the reply as the hero's beats, from writeReply. The player's own words go before it. It may be given
   // still in writing: the game master reads the player's own words for the roll, so the two calls run at once, about
@@ -81,6 +114,7 @@ export function createAdventure(ports: GmPorts) {
     const characterPerformingAction = assertPlayerCharacterControl(userId, turn, characterId)
     const read = (narrativeAction: string) => readTurnReply({ turn, adventure, characterPerformingAction, narrativeAction, originalPlayerInput, target })
     const [story, reading] = await Promise.all([writing, originalPlayerInput?.trim() ? read(originalPlayerInput) : Promise.resolve(writing).then((beats) => read(storyProse(beats)))])
+    await focusOnTarget(turn, adventure, characterId, target, story)
     const reply: StoryBeat[] = [
       ...(originalPlayerInput ? [{ kind: "reply" as const, by: { step: "reply" as const, character: characterId }, character: characterId, text: originalPlayerInput }] : []),
       ...story,
@@ -105,7 +139,7 @@ export function createAdventure(ports: GmPorts) {
         // A fall ends the hero's turn: a Legendary creature may act on it (../sheet/legendary-actions).
         if (fell) {
           await afterHeroTurn(turnId, characterId)
-          await readyNpcs(turnId, adventure.spotlight)
+          await beatDone(turnId, characterId, adventure.spotlight)
         }
         if (fell && ports.npcTurnsPerCall === undefined) await processNpcTurnsAfterCurrent(turnId)
         ports.narration.afterTurn(turnId)
@@ -130,7 +164,7 @@ export function createAdventure(ports: GmPorts) {
         const owed = (after?.characters as TurnCharacter[] | undefined)?.find((entry) => entry.id === characterId)?.rollRequired ?? null
         // A cast it resolved has had its Legendary Actions taken with the roll's outcome; a fall while moving has not.
         if (fell) await afterHeroTurn(turnId, characterId)
-        if (!owed) await readyNpcs(turnId, adventure.spotlight)
+        if (!owed) await beatDone(turnId, characterId, adventure.spotlight)
         if (!owed && ports.npcTurnsPerCall === undefined) await processNpcTurnsAfterCurrent(turnId)
         ports.narration.afterTurn(turnId)
         return { rollRequired: owed }
@@ -149,7 +183,7 @@ export function createAdventure(ports: GmPorts) {
         // An action with no roll (Dodge, Help) is the hero's whole turn: what it leaves is written before anyone else acts.
         await applyReading({ turnId, characterId, reading, rules })
         await afterHeroTurn(turnId, characterId)
-        await readyNpcs(turnId, adventure.spotlight)
+        await beatDone(turnId, characterId, adventure.spotlight)
         if (ports.npcTurnsPerCall === undefined) await processNpcTurnsAfterCurrent(turnId)
         ports.narration.afterTurn(turnId)
         return { rollRequired: null }
@@ -312,7 +346,7 @@ export function createAdventure(ports: GmPorts) {
     }
     const afterChar = rollResolution.characters.find((c) => c.id === characterId)
     if (afterChar && slotOf(afterChar).phase === "complete") {
-      await readyNpcs(turnId, adventure.spotlight)
+      await beatDone(turnId, characterId, adventure.spotlight)
     }
 
     // After marking player complete, process NPCs

@@ -65,6 +65,8 @@ export type RuntimeTransition = {
   requires?: WorldCondition
   /** Optional deterministic world-state mutations applied when this transition is taken. */
   sets?: WorldStateEffects
+  /** A way out that gathers the whole party first: it fires only once every hero is pulled in (../sheet/focus). */
+  focus?: true
 }
 
 export type ValidationFinding = {
@@ -154,6 +156,8 @@ export type RuntimeHotspot = {
   hidden?: true
   // Optional engine-evaluated world-state gate for secret props, clues, or faction-locked exits.
   requires?: WorldCondition
+  // A major plot point: a hero who engages it pulls the whole party in (../sheet/focus).
+  focus?: true
 }
 
 export type RuntimeEncounter = {
@@ -171,8 +175,8 @@ export type RuntimeEncounter = {
   // City map place, "map/place", resolved against content/settings/{settingId}/maps/{map}.json. See scripts/city-map-check.ts.
   landmarkId?: string
   // `side`: the NPC's side in this encounter, "party" or "none" (a bystander). None is a foe (../sheet/sides).
-  // `silent`: never speaks aloud in this encounter (enforced in code). `proactive`: acts during exploration even when unaddressed. `limits`: hard rules passed directly to prompts.
-  npcRefs: Array<{ id: string; behavior?: string; silent?: true; waits?: true; proactive?: true; readsHeroes?: true; limits?: string[]; initialInitiative?: number; side?: Side }>
+  // `focus`: speaking to or acting on it pulls the whole party in (../sheet/focus). `silent`: never speaks aloud in this encounter (enforced in code). `proactive`: acts during exploration even when unaddressed. `limits`: hard rules passed directly to prompts.
+  npcRefs: Array<{ id: string; behavior?: string; silent?: true; waits?: true; proactive?: true; readsHeroes?: true; focus?: true; limits?: string[]; initialInitiative?: number; side?: Side }>
   sections: Record<string, string>
   summary?: string
   typedLinks: RuntimeLink[]

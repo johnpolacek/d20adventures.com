@@ -77,6 +77,8 @@ const commonFrontmatterSchema = z.object({
           // True when this NPC reads the heroes' pasts and errands, as a fortune teller does: its turns are given each
           // hero's background and motivation from their sheet (packages/gm-core/src/services/npc-turn-generation-service.ts).
           readsHeroes: z.boolean().optional(),
+          // True for a major plot point: a hero who speaks to or acts on this NPC pulls the whole party in (packages/gm-core/src/sheet/focus.ts).
+          focus: z.boolean().optional(),
           // Explicit hard limits for this NPC in this encounter, passed directly to prompts.
           limits: z.array(z.string().min(1)).optional(),
           initialInitiative: z.number().optional(),
@@ -102,6 +104,9 @@ const commonFrontmatterSchema = z.object({
         height: z.number().positive().max(20).optional(),
         hidden: z.boolean().optional(),
         requires: worldConditionSchema.optional(),
+        // True for a major plot point: a hero who engages it pulls the whole party in. On an exit, its way out waits
+        // until every hero is pulled in (packages/gm-core/src/sheet/focus.ts).
+        focus: z.boolean().optional(),
       })
     )
     .optional(),
@@ -127,6 +132,8 @@ const commonFrontmatterSchema = z.object({
         to: z.string().min(1),
         requires: worldConditionSchema.optional(),
         sets: worldStateEffectsSchema.optional(),
+        // True for a way out that gathers the whole party first: it fires only once every hero is pulled in.
+        focus: z.boolean().optional(),
       })
     )
     .optional(),
@@ -228,6 +235,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
         ...tr,
         ...(rule.requires ? { requires: rule.requires } : {}),
         ...(rule.sets ? { sets: rule.sets } : {}),
+        ...(rule.focus ? { focus: true as const } : {}),
       }
     })
     transitions.push(...extractedTransitions)
@@ -246,13 +254,14 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       landmarkId: frontmatter.landmark,
       npcRefs: (frontmatter.npcs ?? []).map((npc) => {
         if (typeof npc === "string") return { id: npc }
-        const { silent, waits, proactive, readsHeroes, limits, ...rest } = npc
+        const { silent, waits, proactive, readsHeroes, focus, limits, ...rest } = npc
         return {
           ...rest,
           ...(silent ? { silent: true as const } : {}),
           ...(waits ? { waits: true as const } : {}),
           ...(proactive ? { proactive: true as const } : {}),
           ...(readsHeroes ? { readsHeroes: true as const } : {}),
+          ...(focus ? { focus: true as const } : {}),
           ...(limits?.length ? { limits } : {}),
         }
       }),
@@ -263,9 +272,10 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.mode ? { mode: frontmatter.mode } : {}),
       ...(frontmatter.hotspots?.length
         ? {
-            hotspots: frontmatter.hotspots.map(({ hidden, ...rest }) => ({
+            hotspots: frontmatter.hotspots.map(({ hidden, focus, ...rest }) => ({
               ...rest,
               ...(hidden ? { hidden: true as const } : {}),
+              ...(focus ? { focus: true as const } : {}),
             })),
           }
         : {}),

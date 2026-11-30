@@ -306,8 +306,11 @@ export class LocalStore implements Store, Roster {
   }
   async updateTurn({ turnId, patch }: Parameters<Store["updateTurn"]>[0]) {
     const turn = this.turn(turnId)
-    const { reaction, ...rest } = patch
+    const { reaction, focus, ...rest } = patch
     Object.assign(turn, rest)
+    // The focus moment: set, or cleared with null.
+    if (focus === null) delete turn.focus
+    else if (focus !== undefined) turn.focus = focus
     // The reaction the round waits on: set, or cleared with null.
     if (reaction === null) delete turn.reaction
     else if (reaction !== undefined) turn.reaction = reaction

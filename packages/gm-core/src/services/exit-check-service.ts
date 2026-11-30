@@ -1,6 +1,7 @@
 import { z } from "zod"
 import type { GmPorts } from "../ports"
 import type { StoryBeat } from "../story/beats"
+import { type Focus, focusWays, heldWays } from "../sheet/focus"
 import { turnScript } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 
@@ -20,7 +21,7 @@ export function createExitCheck(ports: GmPorts) {
   return async function exitMet(args: {
     settingId: string
     planId: string
-    turn: { encounterId: string; story: StoryBeat[]; characters: TurnCharacter[] }
+    turn: { encounterId: string; story: StoryBeat[]; characters: TurnCharacter[]; focus?: Focus }
   }): Promise<boolean> {
     const { settingId, planId, turn } = args
     if (!ports.content.isWikiAdventure(settingId, planId)) return false
@@ -29,11 +30,14 @@ export function createExitCheck(ports: GmPorts) {
     const { artifacts } = await ports.content.loadWikiRuntime(settingId, planId)
     // The rescue is the core's to take, on health, and never the model's (../wiki-adventures/runtime-context).
     const rescue = artifacts.manifest.rescue?.encounterId
-    const ways = artifacts.graph.encounterTransitions.filter(
+    const encounter = artifacts.encounters[turn.encounterId]
+    const open = artifacts.graph.encounterTransitions.filter(
       (way) => way.fromEncounterId === turn.encounterId && way.publishResolved && way.toEncounterId !== rescue && way.toEncounterId !== turn.encounterId
     )
+    // A way out still waiting on the whole party cannot end the round (../sheet/focus).
+    const held = heldWays(encounter ? focusWays(open, encounter) : open, turn.focus, turn.characters)
+    const ways = open.filter((way) => !held.has(way.toEncounterId))
     if (!ways.length) return false
-    const encounter = artifacts.encounters[turn.encounterId]
     const prompt = `You keep the pace of a tabletop scene for its game master. The scene is "${encounter?.title ?? turn.encounterId}".
 
 Its ways out, each with the condition that takes it:

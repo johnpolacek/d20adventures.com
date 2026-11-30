@@ -49,9 +49,11 @@ hotspots:
 npcs:
   - id: "barok-redbeard"
     side: "none"
+    focus: true
     behavior: "Hot-headed and prideful, with a strong sense of loyalty to his people. Wants the Asterian banner left over the altar for the parade, and an apology from Larya for calling his crew thugs. Takes a fair offer that lets him save face before his crew."
   - id: "larya-halloway"
     side: "none"
+    focus: true
     behavior: "Sharp-tongued and cunning, with a deep-seated need for respect and order. Wants the Asterian banner off the harvest altar and Barok's crew out of the square before the evening bells. Takes a fair offer that keeps the altar Valkaran."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725127001688"
 ---

@@ -3,6 +3,7 @@ import { type Arrival, draftHeroConcept, type HeroConcept, writeArrival } from "
 import { withCityContext } from "@d20/gm-core/citymap"
 import { type FigureJobRequest, type FigureSheetFile, HERO_FIGURE_FILE_RULES, type HeroFigureFile } from "@d20/gm-core/host/figures"
 import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
+import { pullIn } from "@d20/gm-core/sheet/focus"
 import { canActInTurn, type EncounterMode, type ReplyTarget, spotlightActor, type SpotlightMode } from "@d20/gm-core/sheet/encounter-mode"
 import { characterScript } from "@d20/gm-core/story/turn"
 import { canAnswerReaction, isReactionWaiting, reactionGuardMessage, reactionPhaseOf } from "@d20/gm-core/sheet/reaction-state"
@@ -187,7 +188,8 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
   // A skip ends the hero's turn with nothing written and no AI.
   if (job.kind === "skip") {
     const nextCharacters = turn.characters.map((c) => (c.id === acting.id ? applySlotEvent(c, { type: "complete" }) : c))
-    await store.updateTurn({ turnId: turn._id, patch: { characters: nextCharacters, updatedAt: Date.now() } })
+    // A pass is still a beat taken: a focus moment has pulled the hero in.
+    await store.updateTurn({ turnId: turn._id, patch: { characters: nextCharacters, ...(turn.focus ? { focus: pullIn(turn.focus, acting.id) } : {}), updatedAt: Date.now() } })
     return
   }
   if (job.kind === "reply") {

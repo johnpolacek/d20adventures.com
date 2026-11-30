@@ -16,6 +16,7 @@ import {
 import { afterFight } from "../sheet/ammunition"
 import { atRoundStart } from "../sheet/death"
 import { activeHotspots, modeOf, nextModeContinuing } from "../sheet/encounter-mode"
+import { focusOn } from "../sheet/focus"
 import { noticeBeats, noticedOnArrival } from "../sheet/hiding"
 import { giveLoot, type LootGiven, lootDue } from "../sheet/loot"
 import { raisedTo } from "../sheet/milestone"
@@ -48,11 +49,15 @@ const encounterProgressionSchema = z.object({
   ...beatsField,
 })
 
+// `focus`: the id of a major plot point the round flags, which pulls the whole party in (../sheet/focus).
+const focusField = { focus: z.string().optional().catch(undefined) }
+
 const wikiEncounterProgressionSchema = z.object({
   nextEncounterId: z.string(),
   ...beatsField,
   ...learnedField,
   adventurePatch: z.unknown().optional(),
+  ...focusField,
 })
 
 // The round end that tells nothing: the way on, what was learned, and a line for the record (../wiki-adventures/runtime-context).
@@ -60,6 +65,7 @@ const quietProgressionSchema = z.object({
   nextEncounterId: z.string(),
   ...learnedField,
   summary: z.string().optional().catch(undefined),
+  ...focusField,
 })
 
 // The round's ending as told: the GM's beats without a closing question to the players, which the game asks itself.
@@ -153,7 +159,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       const quiet = quietly ? (await generateObject({ prompt: buildWikiEncounterProgressionPrompt(packet, scene, { quiet: true }), schema: quietProgressionSchema })).object : undefined
       const llmResult =
         quiet && quiet.nextEncounterId === turn.encounterId
-          ? { nextEncounterId: quiet.nextEncounterId, beats: [], knowledge: quiet.knowledge, adventurePatch: quiet.summary ? { summaryDelta: quiet.summary } : {} }
+          ? { nextEncounterId: quiet.nextEncounterId, beats: [], knowledge: quiet.knowledge, adventurePatch: quiet.summary ? { summaryDelta: quiet.summary } : {}, focus: quiet.focus }
           : (await generateObject({ prompt: buildWikiEncounterProgressionPrompt(packet, scene), schema: wikiEncounterProgressionSchema })).object
       const told = tellRound(
         withoutSaidAgain(
@@ -162,7 +168,9 @@ export function createAdvanceTurn(ports: GmPorts) {
         ),
         packet.outputContract.playerCharacterNames
       )
-      let transition = validatePacketTransition(packet, llmResult.nextEncounterId)
+      // A way out still waiting on the party is not taken: the party gathers for it instead (../sheet/focus).
+      const gathering = (packet.graph.heldTransitions ?? []).find((way) => way.toEncounterId === llmResult.nextEncounterId)
+      let transition = validatePacketTransition(packet, gathering ? turn.encounterId : llmResult.nextEncounterId)
       if (!transition.allowed) {
         throw new Error(`Wiki transition rejected: ${transition.rejectedReason} (${turn.encounterId} -> ${transition.nextEncounterId})`)
       }
@@ -196,6 +204,19 @@ export function createAdvanceTurn(ports: GmPorts) {
       const nextEncounter = artifacts.encounters[transition.nextEncounterId]
       if (!nextEncounter) throw new Error(`Next encounter ${transition.nextEncounterId} missing from wiki artifacts`)
       const isTransition = transition.nextEncounterId !== turn.encounterId
+      // The focus moment the next round opens on: the one the GM flags or the party gathers for, or the one still going.
+      // A new encounter starts with none.
+      const flagged = gathering?.toEncounterId ?? llmResult.focus
+      const nextFocus = isTransition
+        ? undefined
+        : (focusOn(flagged, {
+            current: turn.focus,
+            characters: turn.characters as TurnCharacter[],
+            hotspots: turn.hotspots,
+            ways: [...packet.graph.legalTransitions, ...(packet.graph.heldTransitions ?? [])].map((way) => ({ id: way.toEncounterId, label: artifacts.encounters[way.toEncounterId]?.title ?? way.toEncounterId })),
+          }) ?? turn.focus)
+      // A new focus the GM flags keeps whoever the last one had already drawn in.
+      if (nextFocus && turn.focus && nextFocus !== turn.focus) nextFocus.pulled = [...new Set([...turn.focus.pulled, ...nextFocus.pulled])]
       // Engine-observed NPC deaths from the completed round are recorded first, then bounded GM patch mutations,
       // then deterministic onLeave / transition.sets / onEnter effects (so authored guarantees always win).
       let nextWorldState = recordDeaths(adventure.worldState, turn.characters as TurnCharacter[], turn.encounterId, currentTurnOrder)
@@ -351,6 +372,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       for (const hero of characters)
         if (hero.type === "pc" && hero.sheet && !isDead(hero) && (companions.some((companion) => companion.id === hero.id) || heldItems(hero.id)))
           await ports.store.keepHero({ adventureId: turnData.adventureId, characterId: hero.id, sheet: hero.sheet })
+      if (nextFocus) await ports.store.updateTurn({ turnId: commitResult.turnId, patch: { focus: nextFocus } })
       ports.narration.afterTurn(commitResult.turnId)
       return {
         status: "turn_advanced",
