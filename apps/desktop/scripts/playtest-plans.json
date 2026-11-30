@@ -2083,5 +2083,178 @@
       "1749159962941": "Lyra stays with the others."
     },
     "max": 240
+  },
+  "kord-auction": {
+    "adventure": "welcome-to-kordavos",
+    "hero": "1749159962941",
+    "party": [
+      "1749159962941",
+      "branka-stoneveil",
+      "milos-radan"
+    ],
+    "ai": [
+      "branka-stoneveil",
+      "milos-radan"
+    ],
+    "until": "the-hideout",
+    "rolls": [
+      17,
+      12,
+      16,
+      14,
+      9,
+      18,
+      13,
+      15,
+      11,
+      19
+    ],
+    "lines": {
+      "the-gates-of-kordavos": {
+        "1749159962941": [
+          "Lyra pushes her spectacles up and turns to the dwarf behind her. “Is the line always this long?”"
+        ]
+      },
+      "the-front-of-the-line": {
+        "1749159962941": [
+          "“Lyra Silvanus, a scholar of Valkaran lore.” She pays three marks.",
+          "“I don’t mind what you write for us.”"
+        ]
+      },
+      "the-harvest-festival": {
+        "1749159962941": [
+          "Lyra studies the carvings on the harvest altar.",
+          "Lyra follows the others."
+        ]
+      },
+      "clan-conflict": {
+        "1749159962941": [
+          "Lyra watches the two sides, trying to understand the quarrel.",
+          "Lyra follows the others away from the square."
+        ]
+      },
+      "the-dragonbone-inn": {
+        "1749159962941": [
+          "Lyra pays Bram two silver for a bed and supper."
+        ]
+      },
+      "an-unsolicited-opportunity": {
+        "1749159962941": [
+          "Lyra asks Eamon what the old pieces are.",
+          "Lyra says she will help find the crate."
+        ]
+      },
+      "morning-at-the-dragonbone": {
+        "1749159962941": [
+          "Lyra spreads her notes on the breakfast table. “Old pieces mean old records. Let’s try the Old Grand Library first.”"
+        ]
+      },
+      "the-old-grand-library": {
+        "1749159962941": [
+          "Lyra asks the librarian for records of Valkaran relics brought into the city.",
+          "Lyra asks who else has been asking about Valkaran relics lately.",
+          "“The crate came off the river. Let’s go to the docks.”"
+        ]
+      },
+      "the-silver-serpent-tavern": {
+        "1749159962941": [
+          "Lyra asks the barkeep about the crate carted off the river pier.",
+          "Lyra heads for the docks."
+        ]
+      },
+      "arrival-at-the-docks": {
+        "1749159962941": [
+          "Lyra asks the pier hands about the crate unloaded at first light.",
+          "Lyra heads for the warehouse they name."
+        ]
+      },
+      "mystery-cargo": {
+        "1749159962941": [
+          "Lyra raises her empty hands. “Four of you, three of us, and the watch two piers away. Put the swords down and walk out, and no one bleeds.”",
+          "Lyra tells Alaric he can keep his silver if he leaves now.",
+          "Lyra searches the shed for the lockbox.",
+          "Lyra runs outside toward the screams."
+        ]
+      },
+      "the-beast-escapes": {
+        "1749159962941": [
+          "Lyra casts Ray of Frost at the drake.",
+          "Lyra shouts to the crowd to get back from the drake.",
+          "Lyra casts Ray of Frost at the drake again."
+        ]
+      },
+      "the-aftermath": {
+        "1749159962941": [
+          "Lyra tells the noblewoman what they found in the warehouse.",
+          "Lyra asks what the Key of Ilmarin is."
+        ]
+      },
+      "an-invitation": {
+        "1749159962941": [
+          "Lyra accepts the invitation and asks where to start."
+        ]
+      },
+      "welcome-to-the-lower-districts": {
+        "1749159962941": [
+          "Lyra keeps one hand on Joran’s scroll case and asks a vendor where Silverhand’s people trade."
+        ]
+      },
+      "beset-by-street-urchins": {
+        "1749159962941": [
+          "Lyra watches the children weaving through the crowd.",
+          "Lyra chases the red-haired girl into the alley.",
+          "Lyra asks the girl who told her to steal."
+        ]
+      },
+      "finding-the-black-market": {
+        "1749159962941": [
+          "Lyra looks for marks or symbols on the walls.",
+          "Lyra follows the symbols."
+        ]
+      },
+      "the-entrance-to-the-black-market": {
+        "1749159962941": [
+          "Lyra tells the guard they were sent to buy at the auction.",
+          "Lyra offers the guard five silver to let them pass."
+        ]
+      },
+      "labyrinthine-stalls": {
+        "1749159962941": [
+          "Lyra browses a stall of old Valkaran books.",
+          "Lyra asks a vendor when the auction starts.",
+          "Lyra heads for the auction."
+        ]
+      },
+      "the-auction-begins": {
+        "1749159962941": [
+          "Lyra scans the bidders for anyone with a silver hand.",
+          "Lyra watches who bids on the dagger and the horn."
+        ]
+      },
+      "a-relic-of-old-valkara": {
+        "1749159962941": [
+          "Lyra studies the relic as it is brought out.",
+          "Lyra bids twenty gold.",
+          "Lyra lets the bidding go and watches who wins."
+        ]
+      },
+      "the-winning-bid": {
+        "1749159962941": [
+          "Lyra watches Silverhand collect his prize.",
+          "Lyra follows Silverhand and his men out of the auction house."
+        ]
+      },
+      "shadowing-silverhand": {
+        "1749159962941": [
+          "Lyra keeps to the shadows, following Silverhand at a distance.",
+          "Lyra keeps following, careful not to be seen.",
+          "Lyra follows them to wherever they stop."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra stays with the others."
+    },
+    "max": 330
   }
 }
