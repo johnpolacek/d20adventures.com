@@ -43,6 +43,7 @@ npcs:
     behavior: "Builds drama around the map and runs the bidding by the numbers in the scene's notes. Calls going once, going twice when no one challenges the top bid. The map is the last lot of the night."
     limits:
       - "Takes no bid without coin shown."
+      - "Never says sold or lets the gavel fall in this scene. The sale is told as the next scene opens."
       - "Offers nothing after the map lot."
   - id: "silverhand-representative"
     side: "none"
@@ -101,11 +102,11 @@ A murmur ripples through the crowd, but no one dares to speak. The weight of the
 
 **A grab.** The map case is chained to the lectern by a fine silver chain, and only the auctioneer holds the key. Six house guards with crossbows stand along the walls. A hero who seizes the case, by spell or by rushing the stage, holds it but cannot take it. The guards level their crossbows, and the auctioneer says once: "The house keeps its lots until they are paid for." A hero who lets go is escorted back to a seat. One who fights is clubbed senseless by the guards and comes to on the floor at the back of the hall as the gavel falls. Silverhand watches, says nothing, and marks the heroes' faces.
 
-**The close.** Once no one else can top the bid, the auctioneer calls going once, going twice, and sold. Close the scene at the end of the second round at the latest.
+**The close.** Once no one else can top the bid, the auctioneer calls going once and going twice, and stops there with the gavel raised. The gavel falls and he says "Sold" as the next scene opens, so no one says it here. Close the scene at the end of the second round at the latest.
 
 ## Transitions
 
-- To [[encounter:the-winning-bid]] when the gavel falls for Silverhand's representative, at the latest at the end of the second round.
+- To [[encounter:the-winning-bid]] when the auctioneer has called going twice on Silverhand's representative's bid with no rival bid, at the latest at the end of the second round.
 
 ## Migration Context
 
