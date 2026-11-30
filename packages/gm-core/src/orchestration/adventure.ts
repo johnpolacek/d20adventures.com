@@ -7,7 +7,7 @@ import { createLegendaryActionService } from "../services/legendary-action-servi
 import { createNarrativeGenerationService } from "../services/narrative-generation-service"
 import { createNpcTurnService } from "../services/npc-turn-service"
 import { primaryReadingOf, readingStartsCombat } from "../services/roll-requirement-service"
-import { closeSpotlightPcs, enterCombat, hadCombatBeat, harmedOther, inCombat, isOpenSpotlight, type ReplyTarget, type SpotlightMode } from "../sheet/encounter-mode"
+import { enterCombat, hadCombatBeat, harmedOther, inCombat, isOpenSpotlight, type ReplyTarget, reopenNpcs, type SpotlightMode } from "../sheet/encounter-mode"
 import { rollInitiative } from "../sheet/initiative"
 import type { LevelUpChoices } from "../sheet/level-up"
 import { inFight } from "../sheet/level-owed"
@@ -44,15 +44,14 @@ export function createAdventure(ports: GmPorts) {
     return true
   }
 
-  // After a hero completes an Open Spotlight exploration beat without starting a fight, close out non-acting PCs so
-  // the beat proceeds directly to reactive NPCs and the next open beat.
-  async function closeExplorationSpotlight(turnId: string, characterId: string, spotlight: SpotlightMode | undefined): Promise<void> {
+  // After a hero completes an Open Spotlight exploration beat without starting a fight, the NPCs are ready to answer
+  // it. The other heroes keep their own beats this round.
+  async function readyNpcs(turnId: string, spotlight: SpotlightMode | undefined): Promise<void> {
     const latest = await ports.store.getTurn({ turnId })
     if (!latest || !isOpenSpotlight(latest, spotlight)) return
-    const closed = closeSpotlightPcs(latest.characters as TurnCharacter[], characterId)
     await ports.store.updateTurn({
       turnId,
-      patch: { characters: closed, updatedAt: Date.now() },
+      patch: { characters: reopenNpcs(latest.characters as TurnCharacter[]), updatedAt: Date.now() },
     })
   }
   // `story` is the reply as the hero's beats, from writeReply. The player's own words go before it. It may be given
@@ -106,7 +105,7 @@ export function createAdventure(ports: GmPorts) {
         // A fall ends the hero's turn: a Legendary creature may act on it (../sheet/legendary-actions).
         if (fell) {
           await afterHeroTurn(turnId, characterId)
-          await closeExplorationSpotlight(turnId, characterId, adventure.spotlight)
+          await readyNpcs(turnId, adventure.spotlight)
         }
         if (fell && ports.npcTurnsPerCall === undefined) await processNpcTurnsAfterCurrent(turnId)
         ports.narration.afterTurn(turnId)
@@ -131,7 +130,7 @@ export function createAdventure(ports: GmPorts) {
         const owed = (after?.characters as TurnCharacter[] | undefined)?.find((entry) => entry.id === characterId)?.rollRequired ?? null
         // A cast it resolved has had its Legendary Actions taken with the roll's outcome; a fall while moving has not.
         if (fell) await afterHeroTurn(turnId, characterId)
-        if (!owed) await closeExplorationSpotlight(turnId, characterId, adventure.spotlight)
+        if (!owed) await readyNpcs(turnId, adventure.spotlight)
         if (!owed && ports.npcTurnsPerCall === undefined) await processNpcTurnsAfterCurrent(turnId)
         ports.narration.afterTurn(turnId)
         return { rollRequired: owed }
@@ -150,7 +149,7 @@ export function createAdventure(ports: GmPorts) {
         // An action with no roll (Dodge, Help) is the hero's whole turn: what it leaves is written before anyone else acts.
         await applyReading({ turnId, characterId, reading, rules })
         await afterHeroTurn(turnId, characterId)
-        await closeExplorationSpotlight(turnId, characterId, adventure.spotlight)
+        await readyNpcs(turnId, adventure.spotlight)
         if (ports.npcTurnsPerCall === undefined) await processNpcTurnsAfterCurrent(turnId)
         ports.narration.afterTurn(turnId)
         return { rollRequired: null }
@@ -313,7 +312,7 @@ export function createAdventure(ports: GmPorts) {
     }
     const afterChar = rollResolution.characters.find((c) => c.id === characterId)
     if (afterChar && slotOf(afterChar).phase === "complete") {
-      await closeExplorationSpotlight(turnId, characterId, adventure.spotlight)
+      await readyNpcs(turnId, adventure.spotlight)
     }
 
     // After marking player complete, process NPCs

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { type Content, createGmCore, type Llm } from "@d20/gm-core"
 import { type CityMap, withCityContext } from "@d20/gm-core/citymap"
 import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
-import { activeHotspots, canActInTurn, closeSpotlightPcs, isOpenSpotlight, modeOf, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import { activeHotspots, canActInTurn, modeOf, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { levelUpChoicesSchema } from "@d20/gm-core/sheet/milestone"
 import { placeCharacters } from "@d20/gm-core/sheet/placement"
 import { standingOrdersSchema } from "@d20/gm-core/sheet/turn-effect"
@@ -381,9 +381,6 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
         delete actor.rollRequired
         delete actor.rollResult
         Object.assign(actor, slotFlags({ phase: "complete" }))
-        if (isOpenSpotlight(turn, spotlight)) {
-          turn.characters = closeSpotlightPcs(turn.characters, actor.id)
-        }
         store.save()
       } else {
         if (slot.phase !== "awaiting_roll") throw new Error("There is no pending roll.")

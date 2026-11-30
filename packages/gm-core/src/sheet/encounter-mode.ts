@@ -2,9 +2,9 @@
 //
 // Encounters run in one of two modes:
 // - `exploration`: narrative time outside combat. No initiative strip, no 30 ft movement cap, no Opportunity Attacks,
-//   and non-hostile NPCs are reactive by default. With Open Spotlight (`spotlight !== "order"`), any pending human PC
-//   can claim the beat; once that beat resolves, non-acting PCs close out without filler turns and reactive/proactive
-//   NPCs respond.
+//   and non-hostile NPCs are reactive by default. With Open Spotlight (`spotlight !== "order"`), each human PC takes a
+//   beat of their own in any order. NPCs answer each beat as it resolves, and the round ends once every human PC has
+//   acted or passed.
 // - `combat`: strict initiative order, 6-second rounds, and full combat rules until no active foes remain.
 
 import { evaluateCondition, type WorldCondition, type WorldState } from "../story/world-state"
@@ -138,15 +138,28 @@ export function pendingHumanPcs<C extends ModeCharacter>(turn: ModeTurn<C>): C[]
 }
 
 /**
+ * NPCs and AI companions owed an answer in Open Spotlight: a human PC has finished a beat this round, and someone who is
+ * not a human PC is still to act on it. They answer before the next hero's beat is asked for, though a hero may send
+ * one meanwhile.
+ */
+export function owedAnswer<C extends ModeCharacter>(turn: ModeTurn<C>): C | undefined {
+  if (!turn.characters.some((c) => isHumanPc(c) && slotOf(c).phase === "complete")) return undefined
+  return findCurrent(turn.characters.filter((c) => !isHumanPc(c)))
+}
+
+/**
  * The actor whose turn it is right now when strict order applies, or the hero who currently holds the spotlight
  * (awaiting a roll, or the default pending human PC in Open Spotlight).
  *
- * In `exploration` Open Spotlight, human PCs always act before reactive NPCs even if an NPC rolled higher initiative.
+ * In `exploration` Open Spotlight, human PCs act before reactive NPCs even if an NPC rolled higher initiative. Once a
+ * hero's beat resolves, the NPCs and AI companions owed an answer go next (`owedAnswer`).
  */
 export function spotlightActor<C extends ModeCharacter>(turn: ModeTurn<C>, spotlight: SpotlightMode = "open"): C | undefined {
   if (!isOpenSpotlight(turn, spotlight)) return findCurrent(turn.characters)
   const rolling = awaitingRollActor(turn)
   if (rolling) return rolling
+  const owed = owedAnswer(turn)
+  if (owed) return owed
   const humans = pendingHumanPcs(turn)
   if (humans.length > 0) return humans[0]
   return findCurrent(turn.characters)
@@ -176,15 +189,11 @@ export function canActInTurn<C extends ModeCharacter>(turn: ModeTurn<C>, charact
 }
 
 /**
- * Closes out all other human PCs after a hero finishes an Open Spotlight exploration beat, so bystander human players
- * are not forced to pass while AI companions can still take their roleplay beat and reactive NPCs respond.
+ * After a hero's Open Spotlight beat, the NPCs who answered an earlier hero's beat this round are ready to answer this
+ * one. The other heroes keep their own beats: no one is closed out because someone else spoke first.
  */
-export function closeSpotlightPcs<C extends ModeCharacter>(characters: readonly C[], actedId: string): C[] {
-  return characters.map((c) => {
-    if (!isHumanPc(c) || c.id === actedId) return c
-    if (slotOf(c).phase === "complete") return c
-    return applySlotEvent(c, { type: "complete" })
-  })
+export function reopenNpcs<C extends ModeCharacter>(characters: readonly C[]): C[] {
+  return characters.map((c) => (c.type === "npc" && slotOf(c).phase === "complete" && !isDead(c) && !hasFled(c) && takesTurn(c) ? applySlotEvent(c, { type: "reset" }) : c))
 }
 
 /**

@@ -4,7 +4,6 @@ import {
   activeHotspots,
   type BeatLike,
   canActInTurn,
-  closeSpotlightPcs,
   enterCombat,
   hasActiveFoe,
   inCombat,
@@ -12,6 +11,8 @@ import {
   modeOf,
   nextModeContinuing,
   npcShouldAct,
+  owedAnswer,
+  reopenNpcs,
   spotlightActor,
   waitingOnHuman,
 } from "../../src/sheet/encounter-mode"
@@ -86,17 +87,34 @@ test("Open Spotlight lets any pending human PC act ahead of NPCs, locks during a
   assert.equal(canActInTurn(combatTurn, "poppen", "open"), undefined)
 })
 
-test("closeSpotlightPcs completes other human PCs while leaving AI companions and NPCs intact", () => {
-  const lyra = pc("lyra", { hasReplied: true, isComplete: true })
-  const poppen = pc("poppen")
-  const thalbern = pc("thalbern", { controlledBy: "ai" })
-  const silas = npc("silas", { side: "none" })
-  const closed = closeSpotlightPcs([lyra, poppen, thalbern, silas], "lyra")
+test("Open Spotlight keeps every hero's beat: NPCs answer each one, and the round waits on the heroes still to act", () => {
+  const lyra = pc("lyra", { initiative: 8 })
+  const poppen = pc("poppen", { initiative: 14 })
+  const thalbern = pc("thalbern", { initiative: 12, controlledBy: "ai" })
+  const silas = npc("silas", { side: "none", initiative: 20 })
 
-  assert.equal(closed.find((c) => c.id === "lyra")?.isComplete, true)
-  assert.equal(closed.find((c) => c.id === "poppen")?.isComplete, true)
-  assert.equal(closed.find((c) => c.id === "thalbern")?.isComplete, false)
-  assert.equal(closed.find((c) => c.id === "silas")?.isComplete, false)
+  // Lyra has taken her beat. Silas and Thalbern answer it before Poppen is asked, though Poppen may still send.
+  const afterLyra = { mode: "exploration" as const, characters: [silas, poppen, thalbern, pc("lyra", { initiative: 8, hasReplied: true, isComplete: true })] }
+  assert.equal(owedAnswer(afterLyra)?.id, "silas")
+  assert.equal(spotlightActor(afterLyra, "open")?.id, "silas")
+  assert.equal(waitingOnHuman(afterLyra, "open"), false)
+  assert.equal(canActInTurn(afterLyra, "poppen", "open")?.id, "poppen")
+  assert.equal(canActInTurn(afterLyra, "lyra", "open"), undefined)
+
+  // Answered: Poppen holds the spotlight, and no one has been closed out.
+  const answered = afterLyra.characters.map((c) => (c.id === "silas" || c.id === "thalbern" ? { ...c, hasReplied: true, isComplete: true } : c))
+  const waiting = { mode: "exploration" as const, characters: answered }
+  assert.equal(owedAnswer(waiting), undefined)
+  assert.equal(spotlightActor(waiting, "open")?.id, "poppen")
+
+  // Poppen's beat readies Silas to answer it. Thalbern, an AI companion, keeps the one turn a round.
+  const reopened = reopenNpcs(answered.map((c) => (c.id === "poppen" ? { ...c, hasReplied: true, isComplete: true } : c)))
+  assert.equal(reopened.find((c) => c.id === "silas")?.isComplete, false)
+  assert.equal(reopened.find((c) => c.id === "thalbern")?.isComplete, true)
+  assert.equal(spotlightActor({ mode: "exploration", characters: reopened }, "open")?.id, "silas")
+
+  // A dead NPC is not readied.
+  assert.equal(reopenNpcs([npc("rat", { dead: true, isComplete: true, hasReplied: true })])[0].isComplete, true)
 })
 
 test("enterCombat rolls fresh initiative and nextModeContinuing drops back to exploration once combat ends", () => {
