@@ -2,10 +2,12 @@
 
 import { frameBox } from "@d20/gm-core/citymap"
 import { CityMapView } from "@d20/ui/stage/city-map"
-import { Layers, MapPin, Pin, Search } from "lucide-react"
+import { Box, Layers, MapPin, Pin, Search } from "lucide-react"
 import * as React from "react"
 import { Input } from "@d20/ui/input"
-import type { PinNoteTarget, StudioAdventureModel } from "./types"
+import NativeImage from "@d20/ui/native-image"
+import { Studio3DModal, StudioScene3DViewer } from "./studio-3d-viewers"
+import type { PinNoteTarget, StudioAdventureModel, StudioLocationRecord } from "./types"
 
 export function LocationsMapView({
   model,
@@ -19,6 +21,7 @@ export function LocationsMapView({
   const [query, setQuery] = React.useState("")
   const [below, setBelow] = React.useState(false)
   const [selectedLandmarkId, setSelectedLandmarkId] = React.useState<string | null>(null)
+  const [active3dLocation, setActive3dLocation] = React.useState<StudioLocationRecord | null>(null)
 
   const filteredLocations = React.useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -174,83 +177,142 @@ export function LocationsMapView({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-4">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
           {filteredLocations.map((loc) => (
-            <div key={loc.id} className="rounded-md border border-(--up-line) bg-(--up-bg) p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={`up-tag ${
-                        loc.lookStatus === "play"
-                          ? "!text-emerald-700"
-                          : loc.lookStatus === "blockout"
-                            ? "!text-amber-700"
-                            : "!text-red-700"
-                      }`}
-                    >
-                      look: {loc.lookStatus}
-                    </span>
-                    <span className="up-tag">{loc.source}</span>
-                    {loc.hasSetPlan && (
-                      <span className="up-tag">
-                        {loc.placeCount} places · {loc.doorCount} doors
-                      </span>
+            <div key={loc.id} className="overflow-hidden rounded-md border border-(--up-line) bg-(--up-bg)">
+              {loc.imageUrl && (
+                <div className="relative aspect-[21/8] w-full overflow-hidden border-b border-(--up-line) bg-[#14110d]">
+                  <NativeImage src={loc.imageUrl} alt={loc.title} fill className="object-cover" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+                  <div className="absolute bottom-2 left-3 right-3 flex items-end justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="truncate font-serif text-lg font-semibold text-white drop-shadow-xs">{loc.title}</h3>
+                      {loc.setId && <div className="truncate font-mono text-[10px] text-white/75">{loc.setId}</div>}
+                    </div>
+                    {loc.setId && (
+                      <button
+                        type="button"
+                        onClick={() => setActive3dLocation(loc)}
+                        className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded border border-[#f2c97a]/70 bg-black/70 px-2.5 font-sans text-[11px] font-semibold text-[#f2c97a] backdrop-blur-xs hover:bg-black/90"
+                      >
+                        <Box className="size-3.5" />
+                        View 3D
+                      </button>
                     )}
                   </div>
-                  <h3 className="mt-1.5 font-serif text-lg font-semibold text-(--up-strong)">{loc.title}</h3>
-                  {loc.setId && <div className="font-mono text-[11px] text-(--up-faint)">set: {loc.setId}</div>}
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onPinNote({
-                      targetType: "location",
-                      targetId: loc.id,
-                      targetLabel: loc.title,
-                    })
-                  }
-                  className="up-btn is-xs shrink-0"
-                  title="Pin note to this location"
-                >
-                  <Pin className="size-3.5" />
-                </button>
-              </div>
-
-              <div className="mt-3">
-                <div className="mb-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-(--up-muted)">
-                  Encounters at this Location ({loc.encounterIds.length})
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {loc.encounterIds.map((encId) => (
-                    <button
-                      key={encId}
-                      type="button"
-                      onClick={() => onInspectEncounter(encId)}
-                      className="up-pill cursor-pointer hover:border-(--up-accent)"
-                    >
-                      {loc.encounterTitles[encId] ?? encId}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {loc.places.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap gap-1 border-t border-(--up-line) pt-2">
-                  {loc.places.slice(0, 10).map((p) => (
-                    <span key={p.id} className="font-mono text-[10px] text-(--up-faint)">
-                      #{p.id}
-                    </span>
-                  ))}
-                  {loc.places.length > 10 && (
-                    <span className="font-mono text-[10px] text-(--up-faint)">+{loc.places.length - 10} more</span>
-                  )}
                 </div>
               )}
+
+              <div className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`up-tag ${
+                          loc.lookStatus === "play"
+                            ? "!text-emerald-700"
+                            : loc.lookStatus === "blockout"
+                              ? "!text-amber-700"
+                              : "!text-red-700"
+                        }`}
+                      >
+                        look: {loc.lookStatus}
+                      </span>
+                      <span className="up-tag">{loc.source}</span>
+                      {loc.hasSetPlan && (
+                        <span className="up-tag">
+                          {loc.placeCount} places · {loc.doorCount} doors
+                        </span>
+                      )}
+                    </div>
+                    {!loc.imageUrl && (
+                      <>
+                        <h3 className="mt-1.5 font-serif text-lg font-semibold text-(--up-strong)">{loc.title}</h3>
+                        {loc.setId && <div className="font-mono text-[11px] text-(--up-faint)">set: {loc.setId}</div>}
+                      </>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {!loc.imageUrl && loc.setId && (
+                      <button
+                        type="button"
+                        onClick={() => setActive3dLocation(loc)}
+                        className="up-btn is-xs"
+                        title="Open interactive 3D stage"
+                      >
+                        <Box className="size-3.5" />
+                        3D
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onPinNote({
+                          targetType: "location",
+                          targetId: loc.id,
+                          targetLabel: loc.title,
+                        })
+                      }
+                      className="up-btn is-xs"
+                      title="Pin note to this location"
+                    >
+                      <Pin className="size-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-3">
+                  <div className="mb-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-(--up-muted)">
+                    Encounters at this Location ({loc.encounterIds.length})
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {loc.encounterIds.map((encId) => (
+                      <button
+                        key={encId}
+                        type="button"
+                        onClick={() => onInspectEncounter(encId)}
+                        className="up-pill cursor-pointer hover:border-(--up-accent)"
+                      >
+                        {loc.encounterTitles[encId] ?? encId}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {loc.places.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap gap-1 border-t border-(--up-line) pt-2">
+                    {loc.places.slice(0, 10).map((p) => (
+                      <span key={p.id} className="font-mono text-[10px] text-(--up-faint)">
+                        #{p.id}
+                      </span>
+                    ))}
+                    {loc.places.length > 10 && (
+                      <span className="font-mono text-[10px] text-(--up-faint)">+{loc.places.length - 10} more</span>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           ))}
         </div>
       </section>
+
+      {active3dLocation?.setId && (
+        <Studio3DModal
+          title={active3dLocation.title}
+          subtitle={`3D Location · ${active3dLocation.setId}`}
+          onClose={() => setActive3dLocation(null)}
+        >
+          <StudioScene3DViewer
+            setId={active3dLocation.setId}
+            stagingKey={active3dLocation.defaultStagingKey ?? null}
+            figures={model.stageFigures}
+            title={active3dLocation.title}
+            devStageUrl={active3dLocation.devStageUrl}
+            className="h-[480px]"
+          />
+        </Studio3DModal>
+      )}
     </div>
   )
 }

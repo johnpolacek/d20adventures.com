@@ -1,12 +1,14 @@
 "use client"
 
-import { Coins, Flag, Pin, Search, Shield, Sparkles, Users } from "lucide-react"
+import { Box, Coins, Flag, Pin, Search, Shield, Sparkles, Users } from "lucide-react"
 import * as React from "react"
 import { Input } from "@d20/ui/input"
 import NativeImage from "@d20/ui/native-image"
+import { Studio3DModal, StudioFigure3DViewer } from "./studio-3d-viewers"
 import type { PinNoteTarget, StudioAdventureModel } from "./types"
 
 type SubTab = "cast" | "world" | "economy"
+type ActiveFigure3D = { name: string; figureId: string; modelUrl: string }
 
 export function CastWorldView({
   model,
@@ -20,6 +22,7 @@ export function CastWorldView({
   const [subTab, setSubTab] = React.useState<SubTab>("cast")
   const [query, setQuery] = React.useState("")
   const [onlyMissing3d, setOnlyMissing3d] = React.useState(false)
+  const [activeFigure, setActiveFigure] = React.useState<ActiveFigure3D | null>(null)
 
   const filteredCast = React.useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -101,15 +104,36 @@ export function CastWorldView({
             {filteredCast.map((member) => (
               <div key={member.id} className="rounded-md border border-(--up-line) bg-(--up-bg) p-4">
                 <div className="flex items-start gap-3">
-                  {member.portraitUrl ? (
-                    <div className="relative size-14 shrink-0 overflow-hidden rounded border border-(--up-line) bg-(--up-raise)">
-                      <NativeImage src={member.portraitUrl} alt={member.name} fill className="object-cover" />
-                    </div>
-                  ) : (
-                    <div className="grid size-14 shrink-0 place-items-center rounded border border-(--up-line) bg-(--up-raise) font-serif text-base font-semibold text-(--up-muted)">
-                      {member.name.slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
+                  <div className="flex shrink-0 items-start gap-1.5">
+                    {member.portraitUrl ? (
+                      <div className="relative size-14 shrink-0 overflow-hidden rounded border border-(--up-line) bg-(--up-raise)" title="2D Portrait">
+                        <NativeImage src={member.portraitUrl} alt={member.name} fill className="object-cover" />
+                      </div>
+                    ) : (
+                      <div className="grid size-14 shrink-0 place-items-center rounded border border-(--up-line) bg-(--up-raise) font-serif text-base font-semibold text-(--up-muted)">
+                        {member.name.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    {member.figureThumbUrl && member.figureId && member.figureModelUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveFigure({
+                            name: member.name,
+                            figureId: member.figureId!,
+                            modelUrl: member.figureModelUrl!,
+                          })
+                        }
+                        title={`Inspect 3D figure (${member.figureId})`}
+                        className="group relative size-14 shrink-0 cursor-pointer overflow-hidden rounded border border-(--up-line) bg-[#14110d] hover:border-(--up-accent)"
+                      >
+                        <NativeImage src={member.figureThumbUrl} alt={`${member.name} 3D`} fill className="object-cover transition-transform group-hover:scale-105" />
+                        <span className="absolute bottom-0.5 right-0.5 rounded bg-black/75 px-1 font-mono text-[9px] font-semibold text-[#f2c97a]">
+                          3D
+                        </span>
+                      </button>
+                    )}
+                  </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -119,21 +143,40 @@ export function CastWorldView({
                           {member.race || member.archetype ? ` · ${[member.race, member.archetype].filter(Boolean).join(" ")}` : ""}
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onPinNote({
-                            targetType: "npc",
-                            targetId: member.id,
-                            targetLabel: member.name,
-                            sourcePath: member.profilePath ?? member.sheetPath,
-                          })
-                        }
-                        className="up-btn is-xs shrink-0"
-                        title="Pin note to NPC"
-                      >
-                        <Pin className="size-3.5" />
-                      </button>
+                      <div className="flex shrink-0 items-center gap-1">
+                        {member.figureId && member.figureModelUrl && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActiveFigure({
+                                name: member.name,
+                                figureId: member.figureId!,
+                                modelUrl: member.figureModelUrl!,
+                              })
+                            }
+                            className="up-btn is-xs"
+                            title="Inspect 3D figure"
+                          >
+                            <Box className="size-3.5" />
+                            3D
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onPinNote({
+                              targetType: "npc",
+                              targetId: member.id,
+                              targetLabel: member.name,
+                              sourcePath: member.profilePath ?? member.sheetPath,
+                            })
+                          }
+                          className="up-btn is-xs"
+                          title="Pin note to NPC"
+                        >
+                          <Pin className="size-3.5" />
+                        </button>
+                      </div>
                     </div>
 
                     <div className="mt-2 flex flex-wrap gap-1.5">
@@ -193,7 +236,7 @@ export function CastWorldView({
               </h3>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {model.worldState.premadeCharacters.map((hero) => (
-                  <div key={hero.id} className="flex items-center gap-3 rounded border border-(--up-line) bg-(--up-raise) p-3">
+                  <div key={hero.id} className="flex items-center gap-2.5 rounded border border-(--up-line) bg-(--up-raise) p-3">
                     {hero.portraitUrl ? (
                       <div className="relative size-12 shrink-0 overflow-hidden rounded border border-(--up-line)">
                         <NativeImage src={hero.portraitUrl} alt={hero.name} fill className="object-cover" />
@@ -203,13 +246,46 @@ export function CastWorldView({
                         {hero.name.slice(0, 2)}
                       </div>
                     )}
-                    <div className="min-w-0">
+                    {hero.figureThumbUrl && hero.figureId && hero.figureModelUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveFigure({
+                            name: hero.name,
+                            figureId: hero.figureId!,
+                            modelUrl: hero.figureModelUrl!,
+                          })
+                        }
+                        title={`Inspect 3D figure (${hero.figureId})`}
+                        className="relative size-12 shrink-0 cursor-pointer overflow-hidden rounded border border-(--up-line) bg-[#14110d] hover:border-(--up-accent)"
+                      >
+                        <NativeImage src={hero.figureThumbUrl} alt={`${hero.name} 3D`} fill className="object-cover" />
+                        <span className="absolute bottom-0.5 right-0.5 rounded bg-black/75 px-1 font-mono text-[8px] font-semibold text-[#f2c97a]">
+                          3D
+                        </span>
+                      </button>
+                    )}
+                    <div className="min-w-0 flex-1">
                       <div className="truncate font-serif text-base font-semibold text-(--up-strong)">{hero.name}</div>
                       <div className="text-xs text-(--up-muted)">
                         {[hero.race, hero.archetype, hero.level ? `Lvl ${hero.level}` : null].filter(Boolean).join(" · ")}
                       </div>
-                      <div className="mt-1">
-                        {hero.figureId ? (
+                      <div className="mt-1 flex items-center gap-1.5">
+                        {hero.figureId && hero.figureModelUrl ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActiveFigure({
+                                name: hero.name,
+                                figureId: hero.figureId!,
+                                modelUrl: hero.figureModelUrl!,
+                              })
+                            }
+                            className="up-tag cursor-pointer hover:border-(--up-accent) hover:text-(--up-accent)"
+                          >
+                            3D: {hero.figureId}
+                          </button>
+                        ) : hero.figureId ? (
                           <span className="up-tag">3D: {hero.figureId}</span>
                         ) : (
                           <span className="up-tag opacity-70">No 3D figure</span>
@@ -382,6 +458,21 @@ export function CastWorldView({
           </div>
         )}
       </div>
+
+      {activeFigure && (
+        <Studio3DModal
+          title={activeFigure.name}
+          subtitle={`3D Figure · ${activeFigure.figureId}`}
+          onClose={() => setActiveFigure(null)}
+        >
+          <StudioFigure3DViewer
+            figureId={activeFigure.figureId}
+            name={activeFigure.name}
+            modelUrl={activeFigure.modelUrl}
+            settingId={model.meta.settingId}
+          />
+        </Studio3DModal>
+      )}
     </div>
   )
 }

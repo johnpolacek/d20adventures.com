@@ -207,6 +207,26 @@ export function figureExistsInLibrary(figureId: string, rootDir = process.cwd())
   return existsSync(join(rootDir, "asset-library/characters", bare, "figure.json"))
 }
 
+export function figureMediaPaths(
+  figureId: string,
+  rootDir = process.cwd()
+): { thumbUrl?: string; modelUrl?: string } {
+  const bare = figureId.includes("/") ? figureId.split("/").pop() ?? figureId : figureId
+  const dir = join(rootDir, "asset-library/characters", bare)
+  const thumbUrl = existsSync(join(dir, "thumb.webp")) ? `/asset-library/characters/${bare}/thumb.webp` : undefined
+  const modelUrl = existsSync(join(dir, "lod1.glb"))
+    ? `/asset-library/characters/${bare}/lod1.glb`
+    : existsSync(join(dir, "lod0.glb"))
+      ? `/asset-library/characters/${bare}/lod0.glb`
+      : undefined
+  return { thumbUrl, modelUrl }
+}
+
+export function stageArtPath(planId: string, encounterId: string, rootDir = process.cwd()): string | null {
+  const rel = `stage/art/${planId}/${encounterId}.webp`
+  return existsSync(join(rootDir, "public", rel)) ? `/${rel}` : null
+}
+
 export function paintedPortraitPath(characterId: string, rootDir = process.cwd()): string | null {
   const rel = `stage/portraits/${characterId}.webp`
   return existsSync(join(rootDir, "public", rel)) ? `/${rel}` : null

@@ -163,7 +163,7 @@ export function AdventureStudio({ initialModel }: { initialModel: StudioAdventur
   }
 
   return (
-    <div className="up-plan-editor sticky top-[59px] flex h-[calc(100dvh-59px)] flex-col overflow-hidden border-x border-(--up-line) bg-(--up-bg) text-(--up-text)">
+    <div className="up-plan-editor sticky top-[59px] flex h-[calc(100dvh-59px)] w-full max-w-full min-w-0 flex-col overflow-hidden border-x border-(--up-line) bg-(--up-bg) text-(--up-text)">
       {/* Header */}
       <header className="shrink-0 border-b border-(--up-line) bg-(--up-bg) px-5 pt-3.5 pb-2.5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

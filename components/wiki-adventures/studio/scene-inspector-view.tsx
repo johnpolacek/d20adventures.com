@@ -19,7 +19,44 @@ import { Button } from "@d20/ui/button"
 import { Input } from "@d20/ui/input"
 import NativeImage from "@d20/ui/native-image"
 import { Textarea } from "@d20/ui/textarea"
+import { Studio3DModal, StudioFigure3DViewer, StudioScene3DViewer } from "./studio-3d-viewers"
 import type { PinNoteTarget, StudioAdventureModel, StudioEncounterDetail } from "./types"
+
+type ActiveFigure3D = { name: string; figureId: string; modelUrl: string }
+
+const INLINE_CUE_RE = /\{(actor|speaker|place):\s*([^,}]+?)(?:,\s*([^}]+?))?\}\s*/g
+
+function renderIntroWithCues(intro: string, nameById: Map<string, string>) {
+  const paragraphs = intro.split(/\n{2,}/).filter((p) => p.trim().length > 0)
+  return (
+    <div className="space-y-3">
+      {paragraphs.map((para, idx) => {
+        const cues: Array<{ kind: string; label: string; extra?: string }> = []
+        const cleaned = para.replace(INLINE_CUE_RE, (_full, kind: string, rawTarget: string, rawExtra?: string) => {
+          const target = rawTarget.trim()
+          const resolved = nameById.get(target) ?? target
+          cues.push({ kind, label: resolved, extra: rawExtra?.trim() })
+          return ""
+        })
+        return (
+          <div key={idx} className="space-y-1">
+            {cues.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {cues.map((c, ci) => (
+                  <span key={ci} className="up-tag">
+                    {c.kind}: <strong>{c.label}</strong>
+                    {c.extra ? ` · ${c.extra.replace(/private:\s*true/i, "private").replace(/delivery:\s*/i, "")}` : ""}
+                  </span>
+                ))}
+              </div>
+            )}
+            <p className="whitespace-pre-wrap font-serif text-base leading-7 text-(--up-strong)">{cleaned.trim()}</p>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
 
 export function SceneInspectorView({
   model,
@@ -39,6 +76,14 @@ export function SceneInspectorView({
   const [search, setSearch] = React.useState("")
   const [rightMode, setRightMode] = React.useState<"floorplan" | "stage3d" | "source">("floorplan")
   const [activeHotspotId, setActiveHotspotId] = React.useState<string | null>(null)
+  const [activeFigure, setActiveFigure] = React.useState<ActiveFigure3D | null>(null)
+
+  const nameById = React.useMemo(() => {
+    const map = new Map<string, string>()
+    for (const c of model.cast) map.set(c.id, c.name)
+    for (const h of model.worldState.premadeCharacters) map.set(h.id, h.name)
+    return map
+  }, [model.cast, model.worldState.premadeCharacters])
 
   const encounter: StudioEncounterDetail | undefined =
     model.encounters[selectedEncounterId] ?? Object.values(model.encounters)[0]
@@ -72,9 +117,9 @@ export function SceneInspectorView({
   if (!encounter) return null
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_390px]">
+    <div className="grid h-full min-h-0 min-w-0 grid-cols-1 lg:grid-cols-[200px_minmax(0,1fr)_320px] xl:grid-cols-[220px_minmax(0,1fr)_360px]">
       {/* Left Encounter Rail */}
-      <aside className="flex min-h-0 flex-col border-b border-(--up-line) bg-(--up-bg) lg:border-r lg:border-b-0">
+      <aside className="flex min-h-0 min-w-0 flex-col border-b border-(--up-line) bg-(--up-bg) lg:border-r lg:border-b-0">
         <div className="border-b border-(--up-line) p-3">
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-(--up-muted)" />
@@ -137,7 +182,7 @@ export function SceneInspectorView({
       </aside>
 
       {/* Center Encounter Detail */}
-      <section className="min-h-0 overflow-y-auto bg-(--up-raise) p-5">
+      <section className="min-h-0 min-w-0 overflow-y-auto bg-(--up-raise) p-4">
         <div className="mx-auto max-w-3xl space-y-5">
           {/* Header */}
           <div className="rounded-md border border-(--up-line) bg-(--up-bg) p-5">
@@ -198,7 +243,7 @@ export function SceneInspectorView({
 
           {/* Intro & Stage Cues */}
           <div className="rounded-md border border-(--up-line) bg-(--up-bg) p-5">
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-3 flex items-center justify-between">
               <h3 className="font-sans text-2xs font-semibold uppercase tracking-[0.08em] text-(--up-muted)">
                 Read Aloud / Intro
               </h3>
@@ -206,18 +251,10 @@ export function SceneInspectorView({
                 <span className="font-mono text-[11px] text-(--up-faint)">{encounter.introCues.length} director cues</span>
               )}
             </div>
-            <p className="whitespace-pre-wrap font-serif text-base leading-7 text-(--up-strong)">
-              {encounter.intro || "No intro prose."}
-            </p>
-            {encounter.introCues.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-1.5 border-t border-(--up-line) pt-3">
-                {encounter.introCues.map((cue, idx) => (
-                  <span key={`${cue.kind}-${cue.target}-${idx}`} className="up-tag">
-                    {cue.kind}: <strong>{cue.target}</strong>
-                    {cue.delivery ? ` (${cue.delivery})` : ""}
-                  </span>
-                ))}
-              </div>
+            {encounter.intro ? (
+              renderIntroWithCues(encounter.intro, nameById)
+            ) : (
+              <p className="font-serif text-base text-(--up-faint)">No intro prose.</p>
             )}
           </div>
 
@@ -256,33 +293,72 @@ export function SceneInspectorView({
                 {encounter.npcs.map((npc) => (
                   <div key={npc.id} className="rounded border border-(--up-line) bg-(--up-raise) p-3">
                     <div className="flex items-start gap-2.5">
-                      {npc.portraitUrl ? (
-                        <div className="relative size-11 shrink-0 overflow-hidden rounded border border-(--up-line) bg-(--up-bg)">
-                          <NativeImage src={npc.portraitUrl} alt={npc.name} fill className="object-cover" />
-                        </div>
-                      ) : (
-                        <div className="grid size-11 shrink-0 place-items-center rounded border border-(--up-line) bg-(--up-bg) font-serif text-sm font-semibold text-(--up-muted)">
-                          {npc.name.slice(0, 2).toUpperCase()}
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="truncate font-serif text-sm font-semibold text-(--up-strong)">{npc.name}</span>
+                      <div className="flex shrink-0 items-start gap-1">
+                        {npc.portraitUrl ? (
+                          <div className="relative size-11 shrink-0 overflow-hidden rounded border border-(--up-line) bg-(--up-bg)">
+                            <NativeImage src={npc.portraitUrl} alt={npc.name} fill className="object-cover" />
+                          </div>
+                        ) : (
+                          <div className="grid size-11 shrink-0 place-items-center rounded border border-(--up-line) bg-(--up-bg) font-serif text-sm font-semibold text-(--up-muted)">
+                            {npc.name.slice(0, 2).toUpperCase()}
+                          </div>
+                        )}
+                        {npc.figureThumbUrl && npc.figureId && npc.figureModelUrl && (
                           <button
                             type="button"
                             onClick={() =>
-                              onPinNote({
-                                targetType: "npc",
-                                targetId: npc.id,
-                                targetLabel: `${npc.name} (in ${encounter.title})`,
-                                sourcePath: encounter.sourcePath,
+                              setActiveFigure({
+                                name: npc.name,
+                                figureId: npc.figureId!,
+                                modelUrl: npc.figureModelUrl!,
                               })
                             }
-                            className="text-(--up-muted) hover:text-(--up-strong)"
-                            title="Pin note to NPC"
+                            title={`Inspect 3D figure (${npc.figureId})`}
+                            className="relative size-11 shrink-0 cursor-pointer overflow-hidden rounded border border-(--up-line) bg-[#14110d] hover:border-(--up-accent)"
                           >
-                            <Pin className="size-3" />
+                            <NativeImage src={npc.figureThumbUrl} alt={`${npc.name} 3D`} fill className="object-cover" />
+                            <span className="absolute bottom-0.5 right-0.5 rounded bg-black/75 px-1 font-mono text-[8px] font-semibold text-[#f2c97a]">
+                              3D
+                            </span>
                           </button>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="truncate font-serif text-sm font-semibold text-(--up-strong)">{npc.name}</span>
+                          <div className="flex shrink-0 items-center gap-1">
+                            {npc.figureId && npc.figureModelUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setActiveFigure({
+                                    name: npc.name,
+                                    figureId: npc.figureId!,
+                                    modelUrl: npc.figureModelUrl!,
+                                  })
+                                }
+                                className="text-(--up-accent) hover:underline font-mono text-[10px] font-semibold"
+                                title="Inspect 3D figure"
+                              >
+                                3D
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onPinNote({
+                                  targetType: "npc",
+                                  targetId: npc.id,
+                                  targetLabel: `${npc.name} (in ${encounter.title})`,
+                                  sourcePath: encounter.sourcePath,
+                                })
+                              }
+                              className="text-(--up-muted) hover:text-(--up-strong)"
+                              title="Pin note to NPC"
+                            >
+                              <Pin className="size-3" />
+                            </button>
+                          </div>
                         </div>
                         <div className="mt-1 flex flex-wrap gap-1">
                           <span className={`up-tag ${npc.side === "foe" ? "!text-red-700" : npc.side === "party" ? "!text-emerald-700" : ""}`}>
@@ -454,7 +530,7 @@ export function SceneInspectorView({
       </section>
 
       {/* Right Stage / Floorplan / Inline File Editor */}
-      <aside className="flex min-h-0 flex-col border-t border-(--up-line) bg-(--up-bg) lg:border-t-0 lg:border-l">
+      <aside className="flex min-h-0 min-w-0 flex-col border-t border-(--up-line) bg-(--up-bg) lg:border-t-0 lg:border-l">
         <div className="flex shrink-0 items-center justify-between border-b border-(--up-line) bg-(--up-raise) px-3 py-2">
           <div className="flex gap-1">
             <button
@@ -496,8 +572,23 @@ export function SceneInspectorView({
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
           {rightMode === "floorplan" && (
             <div className="space-y-3">
+              {encounter.artUrl && (
+                <div className="relative aspect-[16/9] w-full overflow-hidden rounded border border-(--up-line) bg-[#14110d]">
+                  <NativeImage src={encounter.artUrl} alt={encounter.title} fill className="object-cover" />
+                  {encounter.stage.setId && (
+                    <button
+                      type="button"
+                      onClick={() => setRightMode("stage3d")}
+                      className="absolute bottom-2 right-2 inline-flex h-6 cursor-pointer items-center gap-1 rounded border border-[#f2c97a]/70 bg-black/75 px-2 text-[10px] font-semibold text-[#f2c97a] backdrop-blur-xs hover:bg-black/90"
+                    >
+                      <Box className="size-3" />
+                      Open 3D Stage
+                    </button>
+                  )}
+                </div>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-mono text-[11px] text-(--up-muted)">{encounter.stage.setId ?? "No set assigned"}</span>
+                <span className="truncate font-mono text-[11px] text-(--up-muted)">{encounter.stage.setId ?? "No set assigned"}</span>
                 <span className="up-tag">look: {encounter.stage.lookStatus}</span>
               </div>
               <StudioFloorplanSvg
@@ -534,17 +625,15 @@ export function SceneInspectorView({
 
           {rightMode === "stage3d" && (
             <div className="flex h-full min-h-[420px] flex-col gap-2">
-              {encounter.stage.devStageUrl ? (
-                <>
-                  <iframe
-                    src={encounter.stage.devStageUrl}
-                    title={`3D stage for ${encounter.title}`}
-                    className="h-[460px] w-full rounded border border-(--up-line) bg-black"
-                  />
-                  <div className="text-[11px] text-(--up-muted)">
-                    Live preview from <code>{encounter.stage.devStageUrl}</code>.
-                  </div>
-                </>
+              {encounter.stage.setId ? (
+                <StudioScene3DViewer
+                  setId={encounter.stage.setId}
+                  stagingKey={encounter.stage.stagingKey ?? null}
+                  figures={model.stageFigures}
+                  title={encounter.title}
+                  devStageUrl={encounter.stage.devStageUrl}
+                  className="h-[440px]"
+                />
               ) : (
                 <div className="rounded border border-dashed border-(--up-line) p-6 text-center text-xs text-(--up-muted)">
                   No 3D staging exists for this encounter yet.
@@ -586,6 +675,21 @@ export function SceneInspectorView({
           )}
         </div>
       </aside>
+
+      {activeFigure && (
+        <Studio3DModal
+          title={activeFigure.name}
+          subtitle={`3D Figure · ${activeFigure.figureId}`}
+          onClose={() => setActiveFigure(null)}
+        >
+          <StudioFigure3DViewer
+            figureId={activeFigure.figureId}
+            name={activeFigure.name}
+            modelUrl={activeFigure.modelUrl}
+            settingId={model.meta.settingId}
+          />
+        </Studio3DModal>
+      )}
     </div>
   )
 }

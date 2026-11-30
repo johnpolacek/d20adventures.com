@@ -15,9 +15,11 @@ import {
   discoverAdventureStage,
   type EncounterPlanJson,
   figureExistsInLibrary,
+  figureMediaPaths,
   normalizeSetPlanPlaces,
   paintedPortraitPath,
   type SetPlanJson,
+  stageArtPath,
 } from "./stage-discovery"
 import type { RuntimeHotspot, SourceFile, ValidationReport } from "./types"
 
@@ -95,6 +97,8 @@ export type StudioEncounterNpc = {
   portraitUrl?: string
   figureId?: string
   figureExists?: boolean
+  figureThumbUrl?: string
+  figureModelUrl?: string
   cr?: string
   hp?: number
   ac?: number
@@ -115,6 +119,7 @@ export type StudioEncounterDetail = {
   sourcePath: string
   summary?: string
   image?: string
+  artUrl?: string
   group: string
   sceneTitle: string
   moduleOrder: number
@@ -138,6 +143,7 @@ export type StudioEncounterDetail = {
   stage: {
     setId?: string
     stagingId?: string
+    stagingKey?: string
     locationLabel?: string
     where?: string
     lookStatus: "play" | "blockout" | "none"
@@ -161,6 +167,9 @@ export type StudioLocationRecord = {
   setId?: string
   landmarkId?: string
   mapPlaceId?: string
+  imageUrl?: string
+  defaultStagingKey?: string
+  devStageUrl?: string
   lookStatus: "play" | "blockout" | "none"
   hasSetPlan: boolean
   placeCount: number
@@ -186,6 +195,8 @@ export type StudioCastMember = {
   profilePath?: string
   figureId?: string
   figureExists?: boolean
+  figureThumbUrl?: string
+  figureModelUrl?: string
   hasSpeakWithAnimals: boolean
   hasSpeakWithDead: boolean
   appearances: Array<{
@@ -208,6 +219,8 @@ export type StudioPremadeHero = {
   portraitUrl?: string
   figureId?: string
   figureExists?: boolean
+  figureThumbUrl?: string
+  figureModelUrl?: string
   sheetPath: string
 }
 
@@ -252,6 +265,7 @@ export type StudioAdventureModel = {
     isLocalEditable: boolean
   }
   files: StudioFileRecord[]
+  stageFigures: Record<string, string>
   validation: ValidationReport
   healthFindings: StudioHealthFinding[]
   graph: {
@@ -441,6 +455,18 @@ export function loadStudioAdventureModel(
   const adventureFile = rawFiles.find((f) => f.path.endsWith("/adventure.md"))
   const adventureFrontmatter = adventureFile ? parsedByPath.get(adventureFile.path)?.frontmatter ?? {} : {}
 
+  // Merge adventure-wide figures.json with any per-set played look figure overrides.
+  const allStageFigures: Record<string, string> = { ...stage.figures }
+  for (const look of Object.values(stage.looks)) {
+    const lookFigs = (look as { figures?: Record<string, string> }).figures
+    if (!lookFigs) continue
+    for (const [castId, figId] of Object.entries(lookFigs)) {
+      if (!allStageFigures[castId]) allStageFigures[castId] = figId
+    }
+  }
+  const resolveStageFigure = (id: string): string | undefined =>
+    allStageFigures[id] ?? (id.includes("-") ? allStageFigures[id.split("-")[0]] : undefined)
+
   // Build NPC lookup (profile + sheet + portrait + 3D figure).
   const npcInfoById = new Map<
     string,
@@ -459,6 +485,8 @@ export function loadStudioAdventureModel(
       profilePath?: string
       figureId?: string
       figureExists?: boolean
+      figureThumbUrl?: string
+      figureModelUrl?: string
       hasSpeakWithAnimals: boolean
       hasSpeakWithDead: boolean
     }
@@ -483,8 +511,9 @@ export function loadStudioAdventureModel(
       stage.cardPortraits[npcId] ??
       profileRec?.image ??
       (typeof sheet?.image === "string" ? sheet.image : undefined)
-    const figureId = stage.figures[npcId]
+    const figureId = resolveStageFigure(npcId)
     const figureExists = figureId ? figureExistsInLibrary(figureId, rootDir) : undefined
+    const figureMedia = figureId && figureExists ? figureMediaPaths(figureId, rootDir) : {}
     const profileBlob = [
       profileRec?.summary ?? "",
       ...Object.values(profileRec?.sections ?? {}),
@@ -507,6 +536,8 @@ export function loadStudioAdventureModel(
       profilePath: profileRec?.sourcePath,
       figureId,
       figureExists,
+      figureThumbUrl: figureMedia.thumbUrl,
+      figureModelUrl: figureMedia.modelUrl,
       hasSpeakWithAnimals: profileBlob.includes("speak with animals"),
       hasSpeakWithDead: profileBlob.includes("speak with dead"),
     })
@@ -700,6 +731,8 @@ export function loadStudioAdventureModel(
         portraitUrl: info?.portraitUrl,
         figureId: info?.figureId,
         figureExists: info?.figureExists,
+        figureThumbUrl: info?.figureThumbUrl,
+        figureModelUrl: info?.figureModelUrl,
         cr: info?.cr,
         hp: info?.hp,
         ac: info?.ac,
@@ -783,6 +816,15 @@ export function loadStudioAdventureModel(
       })
     }
 
+    const stagingId = scene?.staging ?? (hasStaging ? encId : undefined)
+    const stagingKey = stagingId ? `${planId}/${stagingId}` : undefined
+    const devStageUrl = stagingKey
+      ? `/dev/stage?staging=${encodeURIComponent(stagingKey)}&look=play`
+      : setId
+        ? `/dev/stage?set=${encodeURIComponent(setId)}&look=play`
+        : undefined
+    const artUrl = stageArtPath(planId, encId, rootDir) ?? enc.image
+
     // Group into Locations (synthesized by setId or landmarkId for v1, or explicit locationId).
     const locKey = enc.locationId ?? setId ?? enc.landmarkId ?? `scene:${encId}`
     let loc = locationsByKey.get(locKey)
@@ -798,6 +840,9 @@ export function loadStudioAdventureModel(
         setId,
         landmarkId: enc.landmarkId,
         mapPlaceId: enc.landmarkId?.includes("/") ? enc.landmarkId.split("/")[1] : undefined,
+        imageUrl: artUrl,
+        defaultStagingKey: stagingKey,
+        devStageUrl,
         lookStatus,
         hasSetPlan: Boolean(setPlan),
         placeCount: places.length,
@@ -811,6 +856,9 @@ export function loadStudioAdventureModel(
     }
     loc.encounterIds.push(encId)
     loc.encounterTitles[encId] = enc.title
+    if (!loc.imageUrl && artUrl) loc.imageUrl = artUrl
+    if (!loc.defaultStagingKey && stagingKey) loc.defaultStagingKey = stagingKey
+    if (!loc.devStageUrl && devStageUrl) loc.devStageUrl = devStageUrl
     if (!loc.landmarkId && enc.landmarkId) {
       loc.landmarkId = enc.landmarkId
       loc.mapPlaceId = enc.landmarkId.includes("/") ? enc.landmarkId.split("/")[1] : undefined
@@ -824,6 +872,7 @@ export function loadStudioAdventureModel(
       sourcePath: enc.sourcePath,
       summary: enc.summary,
       image: enc.image,
+      artUrl,
       group,
       sceneTitle,
       moduleOrder,
@@ -846,7 +895,8 @@ export function loadStudioAdventureModel(
       incoming,
       stage: {
         setId,
-        stagingId: scene?.staging ?? (hasStaging ? encId : undefined),
+        stagingId,
+        stagingKey,
         locationLabel: scene?.location ?? encounterPlan?.location,
         where: scene?.where ?? encounterPlan?.where,
         lookStatus,
@@ -855,7 +905,7 @@ export function loadStudioAdventureModel(
         setPlan,
         encounterPlan,
         castOnStage,
-        devStageUrl: hasStaging ? `/dev/stage?scene=${encodeURIComponent(encId)}` : undefined,
+        devStageUrl,
       },
       probes: {
         checkProbes: encCheckProbes,
@@ -932,7 +982,9 @@ export function loadStudioAdventureModel(
   const premadeCharacters: StudioPremadeHero[] = Object.values(artifacts.characterSheets.premadeCharacters).map((entry) => {
     const sheet = entry.sheet as Record<string, unknown>
     const id = String(sheet.id ?? "")
-    const figureId = stage.figures[id]
+    const figureId = resolveStageFigure(id)
+    const figureExists = figureId ? figureExistsInLibrary(figureId, rootDir) : undefined
+    const figureMedia = figureId && figureExists ? figureMediaPaths(figureId, rootDir) : {}
     const painted = paintedPortraitPath(id, rootDir)
     return {
       id,
@@ -942,7 +994,9 @@ export function loadStudioAdventureModel(
       level: typeof sheet.level === "number" ? sheet.level : undefined,
       portraitUrl: painted ?? (typeof sheet.image === "string" ? sheet.image : undefined),
       figureId,
-      figureExists: figureId ? figureExistsInLibrary(figureId, rootDir) : undefined,
+      figureExists,
+      figureThumbUrl: figureMedia.thumbUrl,
+      figureModelUrl: figureMedia.modelUrl,
       sheetPath: entry.sheetPath,
     }
   })
@@ -1019,6 +1073,7 @@ export function loadStudioAdventureModel(
       isLocalEditable: process.env.NODE_ENV === "development",
     },
     files,
+    stageFigures: allStageFigures,
     validation: artifacts.validationReport,
     healthFindings,
     graph: {
