@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { ModeCharacter } from "../../src/sheet/encounter-mode"
-import { focusNote, focusOn, focusWays, heldWays, pullIn, startFocus, stillOut } from "../../src/sheet/focus"
+import { focusNote, focusOn, focusWays, heldWays, isFocusGathering, pullIn, startFocus, stillOut } from "../../src/sheet/focus"
 
 const pc = (id: string, extra: Partial<ModeCharacter> = {}): ModeCharacter => ({ id, name: id, type: "pc", ...extra })
 const party = [pc("branka"), pc("milos"), pc("thalbern"), pc("wren", { controlledBy: "ai" }), { id: "garlan", name: "Garlan", type: "npc" } as ModeCharacter]
@@ -41,4 +41,14 @@ test("focusOn names a present NPC, an active hotspot or a way out, and keeps the
 test("an exit hotspot marked focus marks the way out it leads to", () => {
   const ways = focusWays([{ toEncounterId: "festival" }, { toEncounterId: "docks" }], { hotspots: [{ kind: "exit", to: "festival", focus: true }, { kind: "exit", to: "docks" }] })
   assert.deepEqual(ways, [{ toEncounterId: "festival", focus: true }, { toEncounterId: "docks" }])
+})
+
+test("a focus moment gathers until every hero is in, then stays on the turn without gathering", () => {
+  assert.equal(isFocusGathering(undefined, party), false)
+  let focus = startFocus({ id: "barok", kind: "npc", label: "Barok" }, "branka")
+  assert.equal(isFocusGathering(focus, party), true)
+  focus = pullIn(pullIn(focus, "milos"), "thalbern")
+  assert.equal(isFocusGathering(focus, party), false)
+  // Gathered, the focus still unlocks its way out.
+  assert.equal(heldWays([{ toEncounterId: "gate", focus: true as const }], focus, party).size, 0)
 })

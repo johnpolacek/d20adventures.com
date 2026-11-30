@@ -130,6 +130,16 @@ export function isOpenSpotlight(turn: ModeTurn, spotlight: SpotlightMode = "open
   return modeOf(turn) === "exploration" && spotlight !== "order"
 }
 
+/**
+ * True when Open Spotlight runs in parallel: two or more human heroes who can act. Their beats on different targets
+ * run at once, and beats on the same target queue. Solo play, one hero with AI companions, fixed order and combat keep
+ * a single lane.
+ */
+export function isParallelExploration(turn: ModeTurn, spotlight: SpotlightMode = "open"): boolean {
+  if (!isOpenSpotlight(turn, spotlight)) return false
+  return turn.characters.filter((c) => isHumanPc(c) && takesTurn(c)).length >= 2
+}
+
 /** A character currently mid-roll on this turn (e.g. a hero who replied and must now roll, or a dying hero's death save). */
 export function awaitingRollActor<C extends ModeCharacter>(turn: ModeTurn<C>): C | undefined {
   return turn.characters.find((c) => slotOf(c).phase === "awaiting_roll" && takesTurn(c))
@@ -144,10 +154,17 @@ export function pendingHumanPcs<C extends ModeCharacter>(turn: ModeTurn<C>): C[]
  * NPCs and AI companions owed an answer in Open Spotlight: a human PC has finished a beat this round, and someone who is
  * not a human PC is still to act on it. They answer before the next hero's beat is asked for, though a hero may send
  * one meanwhile.
+ *
+ * With `scoped` (the hosted GM, which answers each beat with only the NPCs it names) in parallel exploration, regular
+ * NPCs are never owed here. While a hero is still to act or roll, only an AI companion is. Once every hero is done,
+ * whoever is left goes, and the round ends.
  */
-export function owedAnswer<C extends ModeCharacter>(turn: ModeTurn<C>): C | undefined {
+export function owedAnswer<C extends ModeCharacter>(turn: ModeTurn<C>, opts?: { scoped?: boolean; spotlight?: SpotlightMode }): C | undefined {
   if (!turn.characters.some((c) => isHumanPc(c) && slotOf(c).phase === "complete")) return undefined
-  return findCurrent(turn.characters.filter((c) => !isHumanPc(c)))
+  const others = turn.characters.filter((c) => !isHumanPc(c))
+  if (!opts?.scoped || !isParallelExploration(turn, opts.spotlight)) return findCurrent(others)
+  const heroesOut = turn.characters.some((c) => isHumanPc(c) && slotOf(c).phase !== "complete" && takesTurn(c))
+  return findCurrent(heroesOut ? others.filter(isAiPc) : others)
 }
 
 /**
@@ -157,11 +174,11 @@ export function owedAnswer<C extends ModeCharacter>(turn: ModeTurn<C>): C | unde
  * In `exploration` Open Spotlight, human PCs act before reactive NPCs even if an NPC rolled higher initiative. Once a
  * hero's beat resolves, the NPCs and AI companions owed an answer go next (`owedAnswer`).
  */
-export function spotlightActor<C extends ModeCharacter>(turn: ModeTurn<C>, spotlight: SpotlightMode = "open"): C | undefined {
+export function spotlightActor<C extends ModeCharacter>(turn: ModeTurn<C>, spotlight: SpotlightMode = "open", opts?: { scoped?: boolean }): C | undefined {
   if (!isOpenSpotlight(turn, spotlight)) return findCurrent(turn.characters)
   const rolling = awaitingRollActor(turn)
   if (rolling) return rolling
-  const owed = owedAnswer(turn)
+  const owed = owedAnswer(turn, { scoped: opts?.scoped, spotlight })
   if (owed) return owed
   const humans = pendingHumanPcs(turn)
   if (humans.length > 0) return humans[0]
@@ -177,18 +194,19 @@ export function waitingOnHuman(turn: ModeTurn, spotlight: SpotlightMode = "open"
 /**
  * Whether `characterId` is allowed to act right now (`reply`, `roll`, `skip`, `suggest`).
  * - In `combat` (or fixed party order): must be `findCurrentActor`.
- * - In `exploration` Open Spotlight:
- *   - If someone is mid-roll (`awaiting_roll`), only that hero may act.
- *   - Otherwise, any pending, able human PC may claim the beat (for `reply`, `skip`, or `suggest`).
+ * - In `exploration` Open Spotlight, each hero goes by their own slot, so one hero mid-roll never holds up another:
+ *   - A hero who is `awaiting_roll` may act (to roll).
+ *   - A pending, able human PC may claim a beat (for `reply`, `skip`, or `suggest`).
  */
 export function canActInTurn<C extends ModeCharacter>(turn: ModeTurn<C>, characterId: string, spotlight: SpotlightMode = "open"): C | undefined {
   if (!isOpenSpotlight(turn, spotlight)) {
     const actor = findCurrent(turn.characters)
     return actor?.id === characterId && isHumanPc(actor) ? actor : undefined
   }
-  const rolling = awaitingRollActor(turn)
-  if (rolling) return rolling.id === characterId && isHumanPc(rolling) ? rolling : undefined
-  return pendingHumanPcs(turn).find((c) => c.id === characterId)
+  const hero = turn.characters.find((c) => c.id === characterId)
+  if (!hero || !isHumanPc(hero) || !takesTurn(hero)) return undefined
+  const phase = slotOf(hero).phase
+  return phase === "awaiting_roll" || phase === "pending" ? hero : undefined
 }
 
 /**
