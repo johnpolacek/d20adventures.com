@@ -75,6 +75,7 @@ hotspots:
 npcs:
   - id: "beric"
     side: "none"
+    proactive: true
     behavior: "Gruff but respectful, with a no-nonsense attitude. Loyal to his town and friends. Knows only the facts in the scene's notes about the crate, and says so."
     limits:
       - "Never names his employer."
