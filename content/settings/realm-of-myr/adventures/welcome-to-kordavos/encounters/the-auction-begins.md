@@ -9,6 +9,32 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/auction-hall"
 roundBudget: 2
+mode: "exploration"
+hotspots:
+  - id: "lectern"
+    kind: "prop"
+    label: "Auctioneer's Lectern"
+    prompt: "Watch the auctioneer unveil the jeweled dagger and silver hunting horn at the lectern"
+    note: "First lot is a jeweled dagger (50 gp opening); second is a silver-chased hunting horn (40 gp); third is the Old Valkaran relic."
+    at: [0.0, -1.0]
+    radius: 1.5
+    height: 1.6
+  - id: "backRow"
+    kind: "place"
+    label: "Shadowed Back Row"
+    prompt: "Scan the hooded figures seated in the back row for Silverhand"
+    note: "A Perception check spots Silverhand's polished silver gauntlet resting on the arm of his chair in the shadows."
+    at: [-2.0, 6.4]
+    radius: 1.8
+    height: 1.8
+  - id: "frontRow"
+    kind: "place"
+    label: "Masked Bidders"
+    prompt: "Observe the masked nobles and collectors bidding from the velvet front rows"
+    note: "A masked noblewoman with a lacquered fan bids briskly on the jeweled dagger."
+    at: [-1.4, 1.2]
+    radius: 1.8
+    height: 1.6
 npcs:
   - id: "auctioneer"
     side: "none"

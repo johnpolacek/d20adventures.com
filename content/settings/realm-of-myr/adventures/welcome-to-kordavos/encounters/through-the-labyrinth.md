@@ -8,10 +8,39 @@ title: "Through the Labyrinth"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/labyrinth"
+mode: "exploration"
+hotspots:
+  - id: "runes"
+    kind: "prop"
+    label: "Crystal Transmission Runes"
+    prompt: "Investigate the pulsing crystal-set surveillance runes embedded in the labyrinth stone"
+    note: "Investigation DC 15 reveals the Covenant has eavesdropped on Kordavos's council and noble estates for years; the oldest line runs toward the Valtor chapel."
+    at: [3.6, 1.8]
+    radius: 1.6
+    height: 1.8
+  - id: "junction"
+    kind: "place"
+    label: "Shifting Tunnel Fork"
+    prompt: "Test the shifting illusory stone walls to help Eamon stay on the true path"
+    note: "Investigation/Arcana/Perception DC 15 sees through the harmless illusory walls; two successes lead straight to the seamless gateway."
+    at: [0.0, 0.0]
+    radius: 2.0
+    height: 2.2
+  - id: "wall"
+    kind: "exit"
+    label: "Seamless Stone Wall"
+    prompt: "Search the humming seamless stone wall for the hidden gateway seam"
+    note: "Arcana or Investigation DC 15 reveals the hidden seam of the Sealed Door."
+    to: "the-sealed-door"
+    at: [-4.48, -20.24]
+    radius: 2.2
+    height: 2.6
 npcs:
   - id: "astrid-blackthorn"
+    side: "party"
     behavior: "Driven and impatient. Sends her soldiers down the side spurs and presses on with the party."
   - id: "eamon"
+    side: "party"
     behavior: "Reads the crystal runes and tracks the core of the Covenant's power. Needs the party to guard him while he works."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726950403113"
 ---

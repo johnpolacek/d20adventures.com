@@ -9,6 +9,40 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/south-gate"
 roundBudget: 1
+mode: "exploration"
+hotspots:
+  - id: "banner"
+    kind: "prop"
+    label: "Festival Banners"
+    prompt: "Study the Asterian and Valkaran banners hanging above the South Gate"
+    note: "Imperial Asterian standards flying beside traditional Valkaran harvest pennants — a visible reminder of the city's uneasy balance."
+    at: [-3.3, 10.2]
+    radius: 1.6
+    height: 3.0
+  - id: "cart"
+    kind: "place"
+    label: "Blackthorn Wagons"
+    prompt: "Watch the Blackthorn-crested wagons rolling past the waiting line without inspection"
+    note: "Heavy supply carts bearing House Blackthorn colors, waved straight through the gate while ordinary travelers wait."
+    at: [5.0, 13.3]
+    radius: 2.0
+    height: 2.0
+  - id: "ledger"
+    kind: "prop"
+    label: "Gate Table"
+    prompt: "Peer up the line toward the sergeant's gate table beneath the arch"
+    note: "Sergeant Garlan's inspection table is still several travelers ahead; guards keep anyone from cutting out of line."
+    at: [-0.9, 11.6]
+    radius: 1.5
+    height: 1.6
+  - id: "brazier"
+    kind: "place"
+    label: "Waiting Travelers"
+    prompt: "Listen to the spice trader and travelers grumbling beside the gate brazier"
+    note: "Travelers waiting since dawn mutter about festival surety law, the three-mark fee, and Blackthorn favoritism."
+    at: [3.9, 12.4]
+    radius: 1.6
+    height: 1.8
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725044729016"
 ---
 

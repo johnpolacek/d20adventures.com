@@ -9,6 +9,34 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/south-gate"
 roundBudget: 2
+mode: "exploration"
+factionEffects: ["city-watch"]
+hotspots:
+  - id: "ledger"
+    kind: "prop"
+    label: "The Gate Book"
+    prompt: "Step up to Garlan's table and look at the open gate ledger"
+    note: "The thick watch ledger where Festival companies register their names together under surety law."
+    at: [-0.9, 11.6]
+    radius: 1.4
+    height: 1.4
+  - id: "banner"
+    kind: "prop"
+    label: "Gate-Ward Sigil"
+    prompt: "Glance up at the old Valkaran gate-ward sigil carved beside the banners"
+    note: "The weathered Stoneveil gate-ward mark that Garlan respects."
+    at: [-3.3, 10.2]
+    radius: 1.6
+    height: 3.0
+  - id: "gateArch"
+    kind: "exit"
+    label: "Through the South Gate"
+    prompt: "Pass beneath the grand gate arch into the Harvest Festival once Garlan waves us through"
+    note: "Leads into Harvest Square once the whole company is written in the gate book."
+    to: "the-harvest-festival"
+    at: [1.4, 1.0]
+    radius: 2.4
+    height: 3.0
 npcs:
   - id: "garlan-ironfist"
     side: "none"

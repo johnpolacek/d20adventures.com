@@ -29,6 +29,20 @@ worldFlags:
   clanConflict.outcome:
     type: "enum"
     values: ["compromise", "backed-blackthorn", "backed-valtor", "watch-intervened", "walked-away"]
+  library.covenantClue:
+    type: "boolean"
+  drake.astridImpressed:
+    type: "boolean"
+  auction.relicOutcome:
+    type: "enum"
+    values: ["silverhand-won", "party-won", "disrupted"]
+  silverhand.deal:
+    type: "enum"
+    values: ["allied", "hostile", "neutral"]
+  ball.bishopSecret:
+    type: "boolean"
+  mansion.foundJournal:
+    type: "boolean"
 factions:
   - id: "house-blackthorn"
     name: "House Blackthorn"

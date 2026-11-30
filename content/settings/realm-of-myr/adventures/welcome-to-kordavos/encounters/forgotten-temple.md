@@ -8,6 +8,25 @@ title: "Forgotten Temple"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/forgotten-temple"
+mode: "exploration"
+hotspots:
+  - id: "runes"
+    kind: "prop"
+    label: "Silver Runes of Ilmarin"
+    prompt: "Read the silver runes telling of the Key of Ilmarin, gift to the first High King of Valkara"
+    note: "Eamon translates the legend of the Key of Ilmarin carved into the marble."
+    at: [1.6, -15.4]
+    radius: 1.6
+    height: 1.8
+  - id: "altar"
+    kind: "exit"
+    label: "Starlit Altar & Alcove"
+    prompt: "Approach the empty marble altar and call out toward the laughter echoing from the alcove behind it"
+    note: "Steps directly into the Final Confrontation as Joran Antonov emerges holding the Key of Ilmarin."
+    to: "final-confrontation"
+    at: [0.0, -14.2]
+    radius: 2.2
+    height: 2.0
 npcs:
   - id: "astrid-blackthorn"
     side: "party"

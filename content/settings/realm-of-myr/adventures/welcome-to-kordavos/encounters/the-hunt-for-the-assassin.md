@@ -9,10 +9,32 @@ title: "The Hunt for the Assassin"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/drain-grate"
+mode: "exploration"
+factionEffects: ["house-blackthorn"]
+hotspots:
+  - id: "garden"
+    kind: "prop"
+    label: "Poison-Stained Glove"
+    prompt: "Inspect the assassin's discarded glove glowing faintly green along the garden trail"
+    note: "Traces the Covenant assassin's flight straight toward the ivy-choked drainage grate."
+    at: [18.0, 0.0]
+    radius: 2.0
+    height: 1.5
+  - id: "grate"
+    kind: "exit"
+    label: "Unsealed Drainage Grate"
+    prompt: "Descend the hidden stone staircase beneath the unsealed grate into the catacombs"
+    note: "Eamon breaks the arcane ward; Astrid hands out greater Potions of Healing as the hunt descends."
+    to: "into-the-catacombs"
+    at: [22.4, -9.4]
+    radius: 2.0
+    height: 2.0
 npcs:
   - id: "astrid-blackthorn"
+    side: "party"
     behavior: "Cold fury. Leads the hunt and pushes the party on. Offers 500 gold each and a Blackthorn favor if they bargain."
   - id: "eamon"
+    side: "party"
     behavior: "Focused and quiet. Unravels the ward on the grate and warns that the Cowl will feel it break."
 loot:
   - id: "potions-of-healing"

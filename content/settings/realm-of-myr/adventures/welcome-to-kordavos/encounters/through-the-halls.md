@@ -9,6 +9,44 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 2
+mode: "exploration"
+hotspots:
+  - id: "leftStair"
+    kind: "exit"
+    label: "Up to the Family Rooms"
+    prompt: "Climb the left spiral staircase toward Astrid's quarters and the family rooms"
+    note: "Leads up to the Ranger's Quarters while Aelindor's song holds the ballroom's attention."
+    to: "the-rangers-quarters"
+    at: [-3.8, -9.2]
+    radius: 1.8
+    height: 2.4
+  - id: "rightStair"
+    kind: "exit"
+    label: "Up to the Master's Wing"
+    prompt: "Take the upper landing toward the lavish corridor leading to Thaddeus Blackthorn's rooms"
+    note: "Leads to the guarded corridor outside Thaddeus's private study."
+    to: "the-lavish-corridor"
+    at: [3.8, -9.2]
+    radius: 1.8
+    height: 2.4
+  - id: "down"
+    kind: "exit"
+    label: "Down to the Wine Cellar"
+    prompt: "Slip down the narrow stone steps toward the mansion's cellars"
+    note: "Descends into the wine cellar where rumors say the old Drakovan records are hidden."
+    to: "the-wine-cellar"
+    at: [4.0, -0.9]
+    radius: 1.8
+    height: 2.2
+  - id: "hall"
+    kind: "exit"
+    label: "Back to the Ballroom"
+    prompt: "Head back down the dim hallway to slip into the ballroom before Thaddeus speaks"
+    note: "Returns to the grand ballroom as Aelindor's song concludes."
+    to: "the-speech"
+    at: [0.0, -6.0]
+    radius: 2.0
+    height: 2.2
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726623933022"
 ---
 

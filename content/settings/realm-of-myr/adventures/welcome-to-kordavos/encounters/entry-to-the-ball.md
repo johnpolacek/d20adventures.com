@@ -11,10 +11,54 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 2
 rest: long
+mode: "exploration"
+factionEffects: ["house-blackthorn"]
+hotspots:
+  - id: "gates"
+    kind: "place"
+    label: "Mansion Gates"
+    prompt: "Survey the masked noble carriages arriving through the Blackthorn iron gates"
+    note: "Finely dressed guests in masks ascend the grand steps; blending in with a noble party is one way past without an invitation."
+    at: [-6.0, 20.6]
+    radius: 2.2
+    height: 2.4
+  - id: "garden"
+    kind: "place"
+    label: "Side Garden Path"
+    prompt: "Scout the shadowed side garden where servants and musicians slip into the mansion"
+    note: "A quieter side route used by staff and musicians if the party prefers to avoid Barok at the main stairs."
+    at: [18.0, 0.0]
+    radius: 2.2
+    height: 2.0
+  - id: "doors"
+    kind: "exit"
+    label: "Grand Ballroom Doors"
+    prompt: "Present Astrid's black-wax invitation to Barok and ascend the grand staircase into the ball"
+    note: "One invitation covers the whole company; Barok checks the party as one group."
+    to: "inside-the-ball"
+    at: [0.0, -13.2]
+    radius: 2.2
+    height: 2.8
+variants:
+  - when:
+      flag: { id: "clanConflict.outcome", equals: "backed-blackthorn" }
+    gmNotes: "**Backed Blackthorn in Harvest Square (active world state):** Barok remembers the party standing with his crew in the square. He gives a gruff nod of respect, barely glances at their invitation, and waves them up with a quiet tip that Lady Astrid is asking after them."
+  - when:
+      flag: { id: "clanConflict.outcome", equals: "compromise" }
+    gmNotes: "**Fair Compromise in Harvest Square (active world state):** Barok remembers the party saving his face in front of his crew. He treats them with grudging respect and waives extra scrutiny."
+  - when:
+      flag: { id: "clanConflict.outcome", equals: "backed-valtor" }
+    gmNotes: "**Backed Valtor in Harvest Square (active world state):** Barok holds a sharp grudge from Harvest Square. He scrutinizes their masks and invitation coldly, warns them not to cause trouble in Lord Thaddeus's house, and requires Persuasion or Intimidation if they lack an invitation."
+  - when:
+      dead: "barok-redbeard"
+    skipNpcs: ["barok-redbeard"]
+    gmNotes: "**Barok Slain Earlier (active world state):** Barok Redbeard is dead; the silent Blackthorn door guard checks invitations in his place without speaking."
 npcs:
   - id: "barok-redbeard"
+    side: "none"
     behavior: "Gruff but dignified, vigilant, holds grudges from past encounters. Checks the party as one group. One invitation or one good bluff gets them all up the stairs."
   - id: "door-guard"
+    side: "none"
     silent: true
     behavior: "Stands beside Barok at the foot of the stairs, silent and watchful. Answers with a nod, a look or a hand on his hilt. Steps in only if a guest causes trouble."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726597339022"

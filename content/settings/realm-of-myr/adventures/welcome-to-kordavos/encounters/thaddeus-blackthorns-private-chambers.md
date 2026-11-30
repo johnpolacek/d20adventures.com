@@ -9,6 +9,54 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 3
+mode: "exploration"
+settableFlags: ["mansion.foundJournal"]
+hotspots:
+  - id: "desk"
+    kind: "prop"
+    label: "Warded Mahogany Desk"
+    prompt: "Inspect the mahogany desk and its rune-engraved locked drawer"
+    note: "Arcana DC 10 or Detect Magic reveals a lightning ward (Thieves' Tools or Dispel Magic DC 15); inside lies Thaddeus's black-leather ledger detailing deals with the Circle of Faelendar."
+    at: [0.0, -4.2]
+    radius: 1.8
+    height: 1.4
+  - id: "cabinet"
+    kind: "prop"
+    label: "Glass Curio Cabinet"
+    prompt: "Examine the glass cabinet holding gems, ornate daggers, and a carved Valkaran idol"
+    note: "Displays priceless Valkaran relics alongside a +1 enchanted longsword hung on the wall."
+    at: [-3.0, -7.0]
+    radius: 1.5
+    height: 2.0
+  - id: "shelves"
+    kind: "prop"
+    label: "Sealed Letters & Scrolls"
+    prompt: "Check the shelves of scrolls and letters bearing Blackthorn and Asterian crests"
+    note: "Official correspondence between House Blackthorn and imperial contacts in Asteris."
+    at: [-3.5, -4.2]
+    radius: 1.6
+    height: 2.2
+  - id: "tapestry"
+    kind: "place"
+    label: "Heavy Wall Tapestry"
+    prompt: "Pull back the heavy tapestry to check the hidden door behind it"
+    note: "Conceals a small private study holding a narrow cot, washstand, and Asterian law books."
+    at: [3.6, -6.6]
+    radius: 1.6
+    height: 2.4
+  - id: "door"
+    kind: "exit"
+    label: "Out to the Corridor"
+    prompt: "Slip quietly back out into the lavish corridor before the guards notice"
+    note: "Returns to the upper corridor."
+    to: "the-lavish-corridor"
+    at: [-2.6, -0.9]
+    radius: 1.6
+    height: 2.3
+variants:
+  - when:
+      flag: { id: "oathStone.reachedKordavos", equals: false }
+    gmNotes: "**Crate Lost Upriver (active world state):** In Thaddeus's black-leather ledger, the margin beside the Oath Stone entry reads: 'Lost at the pier. Find it.' instead of 'No loose ends. S.'"
 loot:
   - id: "weapon-1-2-or-3"
     variant: "+1"

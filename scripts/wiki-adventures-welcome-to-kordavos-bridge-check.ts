@@ -156,14 +156,43 @@ function main() {
     "saved character whose file name differs from its sheet id did not resolve"
   )
 
-  // Exploration Phase 3 (Harvest Square & Dragonbone Inn): every encounter starts in exploration mode,
-  // stays in exploration mode across non-hostile NPCs, and anchors every authored hotspot to a real set place.
+  // Exploration suites across all major Kordavos hubs: every encounter starts in exploration mode,
+  // stays in exploration mode across non-hostile/allied NPCs, and anchors every authored hotspot to a real set place.
   const explorationSuites: ReadonlyArray<readonly [encounterId: string, setPlanFile: string, expectedHotspots: readonly string[]]> = [
+    ["the-gates-of-kordavos", "realm-of-myr-kordavos-south-gate.json", ["banner", "cart", "ledger", "brazier"]],
+    ["the-front-of-the-line", "realm-of-myr-kordavos-south-gate.json", ["ledger", "banner", "gateArch"]],
     ["the-harvest-festival", "realm-of-myr-kordavos-harvest-square.json", ["jewelStall", "spiceStall", "fortuneTent", "fireRing", "musicStage", "gameStall", "foodStalls"]],
     ["clan-conflict", "realm-of-myr-kordavos-harvest-square-conflict.json", ["barokSide", "laryaSide", "gateStreet", "square"]],
     ["the-dragonbone-inn", "realm-of-myr-dragonbone-inn.json", ["hearth", "bar", "bard", "darkCorner", "backroomDoor", "kitchen", "stairs", "frontDoor"]],
     ["an-unsolicited-opportunity", "realm-of-myr-dragonbone-inn.json", ["backroomDoor", "backroom", "bar", "darkCorner", "hearth", "stairs", "frontDoor"]],
     ["morning-at-the-dragonbone", "realm-of-myr-dragonbone-inn-morning.json", ["frontDoor", "bar", "window", "hearth", "backroomDoor", "stairs"]],
+    ["the-old-grand-library", "realm-of-myr-old-grand-library.json", ["readingTable", "stacks", "archiveDoor", "archiveTable", "cabinet", "globe", "entrance"]],
+    ["the-silver-serpent-tavern", "realm-of-myr-silver-serpent-tavern.json", ["bar", "dockworkers", "seaMap", "quay", "door"]],
+    ["arrival-at-the-docks", "realm-of-myr-kordavos-docks.json", ["quay", "cargo", "gangway", "warehouse14"]],
+    ["the-aftermath", "realm-of-myr-kordavos-docks-wrecked.json", ["deck", "cargo", "gangway"]],
+    ["an-invitation", "realm-of-myr-kordavos-docks-wrecked.json", ["quay", "street"]],
+    ["welcome-to-the-lower-districts", "realm-of-myr-kordavos-lower-districts.json", ["stall", "alleyMouth", "cart"]],
+    ["finding-the-black-market", "realm-of-myr-kordavos-lower-districts.json", ["serpent", "sign", "stall", "archway"]],
+    ["the-entrance-to-the-black-market", "realm-of-myr-kordavos-black-market.json", ["court", "doorway"]],
+    ["labyrinthine-stalls", "realm-of-myr-kordavos-black-market.json", ["grendar", "blades", "curios", "elven", "auction"]],
+    ["the-auction-begins", "realm-of-myr-black-market-auction.json", ["lectern", "backRow", "frontRow"]],
+    ["a-relic-of-old-valkara", "realm-of-myr-black-market-auction-relic.json", ["lectern", "backRow", "frontRow"]],
+    ["the-winning-bid", "realm-of-myr-black-market-auction-sold.json", ["lectern", "sideExit"]],
+    ["face-to-face-with-silverhand", "realm-of-myr-silverhand-hideout.json", ["table", "chairs", "crates", "door"]],
+    ["entry-to-the-ball", "realm-of-myr-blackthorn-grounds.json", ["gates", "garden", "doors"]],
+    ["inside-the-ball", "realm-of-myr-blackthorn-ballroom.json", ["tables", "gems", "floor"]],
+    ["the-blackthorns", "realm-of-myr-blackthorn-ballroom.json", ["floor", "gems", "tables"]],
+    ["the-lady-and-the-bishop", "realm-of-myr-blackthorn-ballroom.json", ["balconyDoor", "musicians"]],
+    ["a-distraction", "realm-of-myr-blackthorn-ballroom.json", ["stage", "cage", "entrance"]],
+    ["through-the-halls", "realm-of-myr-blackthorn-stair-hall.json", ["leftStair", "rightStair", "down", "hall"]],
+    ["the-rangers-quarters", "realm-of-myr-blackthorn-corridor.json", ["astridDoor", "thaddeusDoor", "corridor"]],
+    ["the-lavish-corridor", "realm-of-myr-blackthorn-corridor.json", ["thaddeusDoor", "astridDoor", "corridor"]],
+    ["thaddeus-blackthorns-private-chambers", "realm-of-myr-blackthorn-study.json", ["desk", "cabinet", "shelves", "tapestry", "door"]],
+    ["the-wine-cellar", "realm-of-myr-blackthorn-wine-cellar.json", ["farRack", "eastCasks", "westCasks", "stair"]],
+    ["the-hunt-for-the-assassin", "realm-of-myr-blackthorn-grounds.json", ["garden", "grate"]],
+    ["through-the-labyrinth", "realm-of-myr-catacombs-labyrinth.json", ["runes", "junction", "wall"]],
+    ["the-sealed-door", "realm-of-myr-catacombs-sealed-door.json", ["wall", "runes"]],
+    ["forgotten-temple", "realm-of-myr-forgotten-temple.json", ["runes", "altar"]],
   ]
   for (const [encounterId, setPlanFile, expectedIds] of explorationSuites) {
     const encounter = artifacts.encounters[encounterId]

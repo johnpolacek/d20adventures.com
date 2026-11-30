@@ -9,10 +9,39 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 3
+mode: "exploration"
+settableFlags: ["ball.bishopSecret"]
+factionEffects: ["house-valtor"]
+hotspots:
+  - id: "balconyDoor"
+    kind: "place"
+    label: "Balcony Alcove"
+    prompt: "Step slightly aside near the balcony doors while reading Seraphina and Bishop Nicolai's body language"
+    note: "A strong Insight check notices a quiet, practiced glance passing between Seraphina Valtor and Bishop Nicolai — though neither admits any tie to the Covenant."
+    at: [8.0, -8.0]
+    radius: 1.8
+    height: 2.2
+  - id: "musicians"
+    kind: "place"
+    label: "Musicians' Gallery"
+    prompt: "Glance toward the stage where musicians prepare for Lady Astrid's crystal chime"
+    note: "Aelindor's performance is about to begin, drawing every guest's eyes to the stage."
+    at: [5.4, -19.4]
+    radius: 2.0
+    height: 2.0
+variants:
+  - when:
+      flag: { id: "clanConflict.outcome", equals: "backed-valtor" }
+    gmNotes: "**Backed Valtor in Harvest Square (active world state):** Seraphina Valtor quietly thanks the party for standing with Larya and the Valtor elders at the harvest altar, making her pitch for 'a different way forward' noticeably warmer."
+  - when:
+      flag: { id: "library.covenantClue", equals: true }
+    gmNotes: "**Library Archives Clue (active world state):** Having read the Drakovan records at the Old Grand Library, the party recognizes Bishop Nicolai's Thyra chain and Seraphina's pointed phrasing about 'misplaced Valkaran heritage.'"
 npcs:
   - id: "seraphina-valtor"
+    side: "none"
     behavior: "Courteous and probing. Sounds out the party's loyalties and fishes for anything they know of the Key of Ilmarin without naming it first."
   - id: "bishop-nicolai"
+    side: "none"
     behavior: "Grave and watchful at Seraphina's side. Speaks of Valkaran heritage and steps in when she needs support."
     limits:
       - "Denies any tie to the Covenant and says nothing of what lies beneath the city."

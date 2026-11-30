@@ -9,6 +9,41 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/the-quay"
 roundBudget: 2
+mode: "exploration"
+hotspots:
+  - id: "quay"
+    kind: "place"
+    label: "Harbor Quay"
+    prompt: "Survey the bustling harbor quay and watch who is moving crates"
+    note: "Busy dockside where Loric Windrider oversees cargo unloaded from river tugs and elven vessels."
+    at: [1.0, 8.0]
+    radius: 2.2
+    height: 1.8
+  - id: "cargo"
+    kind: "prop"
+    label: "Elven Cargo Crates"
+    prompt: "Inspect the crates of Faelendar silk and wine stacked along the pier"
+    note: "Imported elven goods bound for the Blackthorn warehouses — a clue to what else came off the ships."
+    at: [12.6, 7.0]
+    radius: 2.0
+    height: 1.8
+  - id: "gangway"
+    kind: "place"
+    label: "Ship Gangway"
+    prompt: "Look up the gangway toward the elven ship moored at the quay"
+    note: "The timber gangway leading aboard the moored ship; wharf rats and gulls gather beneath the pilings."
+    at: [6.0, 0.9]
+    radius: 2.0
+    height: 2.0
+  - id: "warehouse14"
+    kind: "exit"
+    label: "Warehouse 14"
+    prompt: "Head down the shadowed end of the quay toward Warehouse 14"
+    note: "Four too-alert men in dockhand clothes watch the shed door where the diverted shipment was taken."
+    to: "mystery-cargo"
+    at: [-18.6, 10.0]
+    radius: 2.4
+    height: 2.6
 variants:
   - when:
       flag: { id: "oathStone.reachedKordavos", equals: false }
@@ -20,6 +55,7 @@ npcs:
     limits:
       - "Never sends the party away from the docks or toward the Lower Districts."
   - id: "tor-marros"
+    side: "none"
     behavior: "Huge, slow-spoken dock hand. Backs Loric and bristles at anyone who pushes him."
     limits:
       - "Never swings first."

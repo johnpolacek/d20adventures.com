@@ -10,8 +10,37 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/the-quay"
 roundBudget: 2
+mode: "exploration"
+settableFlags: ["drake.astridImpressed"]
+factionEffects: ["house-blackthorn"]
+hotspots:
+  - id: "deck"
+    kind: "prop"
+    label: "Melted Drake Cage"
+    prompt: "Climb aboard the ship's deck to inspect the acid-melted cage bars"
+    note: "Alchemist's acid melted the steel bars from outside — unmistakable sabotage rather than an accident."
+    at: [14.5, -6.2]
+    radius: 2.2
+    height: 2.0
+  - id: "cargo"
+    kind: "prop"
+    label: "Shattered Crates"
+    prompt: "Look through the splintered cargo crates strewn across the quay"
+    note: "Wrecked elven trade crates; if the party still carries the Warehouse 14 lockbox, Astrid notices the Blackthorn seal."
+    at: [12.6, 7.0]
+    radius: 2.0
+    height: 1.6
+  - id: "gangway"
+    kind: "place"
+    label: "Ship Gangway"
+    prompt: "Check the gangway for any sign of who boarded the ship before the drake broke loose"
+    note: "The elven crew spent the night ashore and left the hold barred; no saboteur remains on deck."
+    at: [6.0, 0.9]
+    radius: 2.0
+    height: 1.8
 npcs:
   - id: "astrid-blackthorn"
+    side: "none"
     behavior: "Composed and noble again after the fight. Grateful to the party, quietly furious at the sabotage, and sizing up how useful they could be."
   - id: "petra-velan"
     side: "none"

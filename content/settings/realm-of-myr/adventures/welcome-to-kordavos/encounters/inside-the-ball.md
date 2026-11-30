@@ -9,6 +9,32 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 1
+mode: "exploration"
+hotspots:
+  - id: "tables"
+    kind: "place"
+    label: "Banquet Tables"
+    prompt: "Sample the rare wine and listen to masked nobles murmuring beside the banquet tables"
+    note: "A Perception check catches divided whispers: some guests resent Blackthorn extravagance while others praise their ambition."
+    at: [-5.6, 1.0]
+    radius: 2.0
+    height: 1.5
+  - id: "gems"
+    kind: "prop"
+    label: "Display of Jewels"
+    prompt: "Admire the jeweled Blackthorn display cases lining the marble wall"
+    note: "Lavish jewels and Valkaran antiquities; Detect Magic finds no enchantment."
+    at: [-5.6, -6.6]
+    radius: 1.8
+    height: 1.8
+  - id: "floor"
+    kind: "place"
+    label: "Ballroom Floor"
+    prompt: "Drift across the candlelit ballroom floor to take in the crowd"
+    note: "At the end of the round, a woman in a shimmering gown and golden mask approaches through the crowd."
+    at: [0.0, -4.0]
+    radius: 2.2
+    height: 1.8
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726605687900"
 ---
 

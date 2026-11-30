@@ -9,10 +9,73 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/old-grand-library"
 roundBudget: 3
+mode: "exploration"
+settableFlags: ["library.covenantClue"]
+factionEffects: ["house-valtor"]
+hotspots:
+  - id: "readingTable"
+    kind: "place"
+    label: "Main Reading Table"
+    prompt: "Spread Joran's sketches and notes across the library reading table"
+    note: "A broad candlelit oak table where Sister Danica invites visitors to examine texts and Joran's sketches."
+    at: [-2.0, 5.6]
+    radius: 1.8
+    height: 1.4
+  - id: "stacks"
+    kind: "place"
+    label: "Rare Text Stacks"
+    prompt: "Browse the towering shelves of Old Valkaran histories and clan genealogies"
+    note: "Ceiling-high shelves of parchment scrolls and histories of the March of Davos."
+    at: [-5.6, -3.0]
+    radius: 2.0
+    height: 2.6
+  - id: "archiveDoor"
+    kind: "place"
+    label: "Private Archives Door"
+    prompt: "Inspect the carved oak door of Thyra leading down to the private archives"
+    note: "Adorned with leaves and stars; Sister Danica unlocks it if the party shares their investigation."
+    at: [0.0, -10.9]
+    radius: 1.5
+    height: 2.4
+  - id: "archiveTable"
+    kind: "prop"
+    label: "Drakovan Records"
+    prompt: "Examine the Drakovan and Old Valkaran scrolls laid out on the archive table"
+    note: "Historical records revealing that the ruthless Drakovan line rebranded itself as House Blackthorn before the Asterians arrived."
+    at: [-1.5, -15.5]
+    radius: 1.6
+    height: 1.4
+  - id: "cabinet"
+    kind: "prop"
+    label: "Warded Glass Cabinet"
+    prompt: "Inspect the locked glass reliquary cabinet in the private archives"
+    note: "Holds Church reliquaries under an old Valkaran ward; nothing inside concerns Joran."
+    at: [1.9, -15.6]
+    radius: 1.4
+    height: 2.0
+  - id: "globe"
+    kind: "prop"
+    label: "Celestial Globe"
+    prompt: "Look over the brass celestial globe near the library entrance"
+    note: "An old Wayfinder navigational globe marking Kordavos, the Mordava, and Faelendar."
+    at: [2.0, 7.8]
+    radius: 1.3
+    height: 1.8
+  - id: "entrance"
+    kind: "exit"
+    label: "Leave for the Silver Serpent"
+    prompt: "Thank Sister Danica and head out toward the Silver Serpent Tavern"
+    note: "Exits the Old Grand Library toward the tavern where Joran was headed."
+    to: "the-silver-serpent-tavern"
+    at: [0.0, 8.6]
+    radius: 2.0
+    height: 2.4
 npcs:
   - id: "sister-danica"
+    side: "none"
     behavior: "Calm, serene, commanding, understanding."
   - id: "eldrin-varokich"
+    side: "none"
     behavior: "Keeps to the private archives below, out of sight, until a hero enters them. Then cautious and evasive, warning of dangerous truths."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726275316858"
 ---

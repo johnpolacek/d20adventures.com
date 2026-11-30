@@ -9,10 +9,48 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 3
+mode: "exploration"
+settableFlags: ["mansion.foundJournal"]
+hotspots:
+  - id: "farRack"
+    kind: "prop"
+    label: "Ornate Far Wine Rack"
+    prompt: "Inspect the sturdy ornate wine rack set against the furthest stone wall"
+    note: "Investigation/Perception DC 15 spots scuff marks and a hidden bottle-latch concealing the warded vault door to the Drakovan archives (Thieves' Tools/Dispel Magic DC 15)."
+    at: [0.0, -21.1]
+    radius: 2.0
+    height: 2.2
+  - id: "eastCasks"
+    kind: "place"
+    label: "East Oak Barrels"
+    prompt: "Duck behind the stacked oak casks on the east side before Clive and Mira come down"
+    note: "Deep shadows between dusty casks offering cover to hide or eavesdrop on the sommelier."
+    at: [1.5, -11.0]
+    radius: 1.8
+    height: 1.8
+  - id: "westCasks"
+    kind: "place"
+    label: "West Wine Racks"
+    prompt: "Check the vintage racks on the west wall near the 407 Dronis red"
+    note: "Rows of dusty vintages including the 407 Dronis red Clive is hunting for the ballroom toast."
+    at: [-1.5, -11.0]
+    radius: 1.8
+    height: 1.8
+  - id: "stair"
+    kind: "exit"
+    label: "Stone Staircase Up"
+    prompt: "Climb back up the narrow stone steps to the stairway hall"
+    note: "Returns to the mansion's stairway hall."
+    to: "through-the-halls"
+    at: [0.0, 0.9]
+    radius: 1.8
+    height: 2.3
 npcs:
   - id: "clive-stonebrook"
+    side: "none"
     behavior: "Comes down the stairs with Mira after the party's first moves, hunting the 407 Dronis red for the toast. Fussy and impatient. Leaves once he has it, unless something looks amiss."
   - id: "mira-hearthstone"
+    side: "none"
     behavior: "Flustered young servant trailing Clive with a notepad. Eager to get back upstairs and easily rattled."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726777134645"
 ---

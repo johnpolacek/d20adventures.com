@@ -9,6 +9,34 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/auction-hall"
 roundBudget: 2
+mode: "exploration"
+settableFlags: ["auction.relicOutcome"]
+factionEffects: ["house-raskov"]
+hotspots:
+  - id: "lectern"
+    kind: "prop"
+    label: "Chained Map Case"
+    prompt: "Study the weathered Valkaran map case chained to the auctioneer's lectern"
+    note: "Locked in a case chained to the lectern; six crossbow guards watch anyone who approaches the stage."
+    at: [0.0, -1.0]
+    radius: 1.5
+    height: 1.6
+  - id: "backRow"
+    kind: "place"
+    label: "Silverhand's Seat"
+    prompt: "Watch Silverhand and his representative in the back row as the ten-thousand-gold bid lands"
+    note: "A polished silver gauntlet rests on the arm of his chair; his stare warns off rival bidders."
+    at: [-2.0, 6.4]
+    radius: 1.8
+    height: 1.8
+  - id: "frontRow"
+    kind: "place"
+    label: "Bidders' Benches"
+    prompt: "Gauge the hush across the front benches and see who dares challenge Silverhand"
+    note: "No one in the room dares outbid Silverhand's representative."
+    at: [-1.4, 1.2]
+    radius: 1.8
+    height: 1.6
 npcs:
   - id: "auctioneer"
     side: "none"
@@ -17,10 +45,12 @@ npcs:
       - "Takes no bid without coin shown."
       - "Offers nothing after the map lot."
   - id: "silverhand-representative"
+    side: "none"
     behavior: "Bids ten thousand gold on Silverhand's behalf, calm and final."
     limits:
       - "Tops any rival bid by five thousand gold at once and never backs down."
   - id: "silverhand"
+    side: "none"
     silent: true
     behavior: "Watches from behind his representative and lets him bid. His stare warns off rivals."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726455771790"

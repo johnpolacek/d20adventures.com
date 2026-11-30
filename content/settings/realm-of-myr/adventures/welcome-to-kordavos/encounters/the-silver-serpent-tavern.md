@@ -9,8 +9,54 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/silver-serpent"
 roundBudget: 3
+mode: "exploration"
+factionEffects: ["house-raskov"]
+hotspots:
+  - id: "bar"
+    kind: "place"
+    label: "Harron's Bar"
+    prompt: "Step up to the scarred bar and order a drink from Harron"
+    note: "Harron wipes glasses behind the bar; coin or a firm push gets him talking about Silverhand and the missing key."
+    at: [2.9, -2.8]
+    radius: 1.8
+    height: 1.5
+  - id: "dockworkers"
+    kind: "place"
+    label: "Dockworkers' Table"
+    prompt: "Approach the table of weathered dockworkers hunched over their mugs"
+    note: "Suspicious harbor hands who trade whispers about Silverhand, the Black Market, and cowl-wearers on the quay."
+    at: [-2.0, -2.2]
+    radius: 1.8
+    height: 1.6
+  - id: "seaMap"
+    kind: "prop"
+    label: "Carved Sea Map"
+    prompt: "Inspect the weathered sea map carved into the tavern wall"
+    note: "Shows the Mordava river mouth, Kordavos quay, and smuggling coves along the coast."
+    at: [-1.4, -3.8]
+    radius: 1.5
+    height: 2.0
+  - id: "quay"
+    kind: "exit"
+    label: "Out to the Docks"
+    prompt: "Leave the Silver Serpent through the quay archway and head to the docks to find Loric"
+    note: "Leads straight out to Kordavos Quay where dock foreman Loric Windrider works."
+    to: "arrival-at-the-docks"
+    at: [-0.4, -17.5]
+    radius: 2.2
+    height: 2.4
+  - id: "door"
+    kind: "exit"
+    label: "To the Old Grand Library"
+    prompt: "Step out the street door and head up toward the Old Grand Library"
+    note: "Leads back up into the city toward the Old Grand Library to check Joran's scholarly trail."
+    to: "the-old-grand-library"
+    at: [-1.8, 4.9]
+    radius: 1.6
+    height: 2.3
 npcs:
   - id: "harron"
+    side: "none"
     behavior: "Gruff and closemouthed behind the bar. For coin or a hard push, says Joran was seen meeting Silverhand, who works the Black Market in the Lower Districts. In the same breath, adds the dock talk of a missing relic, a key, and cowl-wearers asking after it."
     limits:
       - "Gives his warning to move along once, never again."

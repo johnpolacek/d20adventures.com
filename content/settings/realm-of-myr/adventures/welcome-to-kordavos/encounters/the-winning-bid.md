@@ -9,16 +9,38 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/auction-hall"
 roundBudget: 2
+mode: "exploration"
+hotspots:
+  - id: "lectern"
+    kind: "prop"
+    label: "Empty Lectern"
+    prompt: "Glance at the auctioneer's empty lectern as the gavel ends the night's lots"
+    note: "The map case is already in the representative's hands; the auctioneer closes the books."
+    at: [0.0, -1.0]
+    radius: 1.5
+    height: 1.6
+  - id: "sideExit"
+    kind: "exit"
+    label: "Side Exit (Follow Silverhand)"
+    prompt: "Slip toward the side exit to keep Silverhand and his guards in sight"
+    note: "Follows Silverhand's entourage out into the winding alleys of the Lower Districts."
+    to: "shadowing-silverhand"
+    at: [7.95, 4.23]
+    radius: 1.8
+    height: 2.3
 npcs:
   - id: "silverhand-representative"
+    side: "none"
     silent: true
     behavior: "Leaves at once with the map case by the side exit, without a word."
   - id: "silverhand"
+    side: "none"
     silent: true
     behavior: "Follows his representative out with his two silent guards, alert for anyone on his trail."
     limits:
       - "Never holds the map case."
   - id: "auctioneer"
+    side: "none"
     behavior: "Closes the sale and ends the night's auction. The map was the last lot. Pays the departing buyers no mind."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726458036467"
 ---

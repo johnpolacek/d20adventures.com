@@ -9,8 +9,29 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/black-market"
 roundBudget: 3
+mode: "exploration"
+factionEffects: ["house-raskov"]
+hotspots:
+  - id: "court"
+    kind: "place"
+    label: "Alley Courtyard"
+    prompt: "Look around the dim alley courtyard for another way past Garrick or signs of backup"
+    note: "Two henchmen wait behind the curtain if anyone tries to shove past without the passphrase, coin, or a check."
+    at: [0.0, 13.0]
+    radius: 2.2
+    height: 2.0
+  - id: "doorway"
+    kind: "exit"
+    label: "Curtained Doorway"
+    prompt: "Give Garrick the passphrase or bargain to pass through the curtained Black Market doorway"
+    note: "Today's passphrase is 'The moon keeps no ledger'; 10 gold or a DC 15 Persuasion, Deception, or Intimidation check also opens the way."
+    to: "labyrinthine-stalls"
+    at: [0.0, 7.5]
+    radius: 1.8
+    height: 2.4
 npcs:
   - id: "garrick"
+    side: "none"
     behavior: "Suspicious and intimidating, but loyal to those he deems worthy."
     limits:
       - "Never waves the party in for nothing, not even to end a fight."

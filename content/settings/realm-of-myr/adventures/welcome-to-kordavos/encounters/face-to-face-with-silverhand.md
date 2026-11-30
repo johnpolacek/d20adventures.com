@@ -9,8 +9,53 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/silverhand-hideout"
 roundBudget: 4
+mode: "exploration"
+settableFlags: ["silverhand.deal"]
+factionEffects: ["house-raskov"]
+hotspots:
+  - id: "table"
+    kind: "prop"
+    label: "Map Case & Whiskey"
+    prompt: "Eye the shut map case and bottle of Hammerdeep whiskey on Silverhand's table"
+    note: "The map shows an old Valkarr Forest cache — unrelated to the Key of Ilmarin; grabbing it brings Varchk and armed guards stepping forward."
+    at: [0.0, -3.2]
+    radius: 1.6
+    height: 1.4
+  - id: "chairs"
+    kind: "place"
+    label: "Empty Chairs"
+    prompt: "Take a seat across from Silverhand and hear him out"
+    note: "Silverhand trades what he knows of 'Lev' and the Cowl if the party meets him squarely."
+    at: [-0.6, -6.0]
+    radius: 1.6
+    height: 1.5
+  - id: "crates"
+    kind: "prop"
+    label: "Smuggled Crates"
+    prompt: "Scan the stacked contraband crates lining the hideout walls"
+    note: "Illicit cargo under Raskov marks; two of Silverhand's men lurk ready behind them."
+    at: [2.2, -3.0]
+    radius: 1.8
+    height: 1.8
+  - id: "door"
+    kind: "exit"
+    label: "Hideout Door"
+    prompt: "Wrap up the meeting and step out into the night lanes"
+    note: "Varchk sees the party out into the dark lanes toward the Dragonbone Inn."
+    to: "the-ambush"
+    at: [-1.4, -0.8]
+    radius: 1.6
+    height: 2.3
+variants:
+  - when:
+      flag: { id: "auction.relicOutcome", equals: "disrupted" }
+    gmNotes: "**Auction Disruption (active world state):** Silverhand remembers the commotion the party caused at the auction hall and opens noticeably colder, warning them they already owe him one."
+  - when:
+      flag: { id: "oathStone.reachedKordavos", equals: false }
+    gmNotes: "**Crate Lost Upriver (active world state):** Silverhand mentions wryly that the Blackthorns' big river crate never even reached Kordavos — which only made stealing the Key off the other shipment easier."
 npcs:
   - id: "silverhand"
+    side: "none"
     behavior: "Cold and in control. Demands to know why the party followed him, trades what he knows of the Covenant only for something useful, and avoids fighting himself. Keeps the map case shut and says only what the scene's notes give about it."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726464286132"
 ---

@@ -9,6 +9,32 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/warehouse-14"
 roundBudget: 4
+hotspots:
+  - id: "lockbox"
+    kind: "prop"
+    label: "Reinforced Lockbox"
+    prompt: "Search the crates inside Warehouse 14 and open the reinforced lockbox"
+    note: "A small reinforced lockbox with its key left in the lock, holding the Blackthorn manifest and harbor map."
+    at: [-24.6, 8.4]
+    radius: 1.5
+    height: 1.4
+  - id: "chainedCrate"
+    kind: "prop"
+    label: "Chained Oak Crate"
+    prompt: "Examine the heavy iron-banded crate chained against the back wall"
+    note: "If delivered by river, holds the carved Oath Stone of the First Clans; if lost upriver, the back wall holds only an empty bay."
+    at: [-27.7, 9.1]
+    radius: 1.8
+    height: 1.8
+  - id: "warehouse14"
+    kind: "exit"
+    label: "Out to the Quay"
+    prompt: "Rush out of Warehouse 14 toward the crash and screams on the docks"
+    note: "Exits the warehouse onto the quay once the drake breaks loose."
+    to: "the-beast-escapes"
+    at: [-18.6, 10.0]
+    radius: 2.2
+    height: 2.6
 variants:
   - when:
       flag: { id: "oathStone.reachedKordavos", equals: false }

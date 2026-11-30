@@ -9,12 +9,51 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 3
+mode: "exploration"
+factionEffects: ["house-blackthorn"]
+hotspots:
+  - id: "floor"
+    kind: "place"
+    label: "Grand Rotunda"
+    prompt: "Step into the center of the rotunda where Lord Thaddeus holds court among masked nobles"
+    note: "Thaddeus wears symbols of both Valkaran heritage and Asterian power; an ornate black-iron key hangs on a braided cord at his belt."
+    at: [0.0, -4.0]
+    radius: 2.2
+    height: 1.8
+  - id: "gems"
+    kind: "prop"
+    label: "Relic Display Case"
+    prompt: "Study the Blackthorn display of gems and Valkaran curiosities along the ballroom wall"
+    note: "Opulent showpieces signaling House Blackthorn's wealth and reach."
+    at: [-5.6, -6.6]
+    radius: 1.8
+    height: 1.8
+  - id: "tables"
+    kind: "place"
+    label: "Banquet Tables"
+    prompt: "Mingle beside the banquet tables and listen to what masked guests whisper about the clans"
+    note: "Guests know Seraphina Valtor as head of the Valtor clan and dismiss talk of a 'Covenant' as tavern rumor."
+    at: [-5.6, 1.0]
+    radius: 2.0
+    height: 1.5
+variants:
+  - when:
+      flag: { id: "drake.astridImpressed", equals: true }
+    gmNotes: "**Impressed Astrid at the Docks (active world state):** Astrid personally vouches for the party's nerve against the Forest Drake, so Thaddeus opens by praising their steel before pitching his alliance."
+  - when:
+      factionMin: { id: "house-blackthorn", min: 15 }
+    gmNotes: "**Blackthorn Favor (active world state):** Word of the party's loyalty in Harvest Square and at the docks has reached Thaddeus. He greets them warmly as proven allies rather than untested mercenaries."
+  - when:
+      factionMax: { id: "house-blackthorn", max: -15 }
+    gmNotes: "**Blackthorn Suspicion (active world state):** Thaddeus has heard the party opposed Blackthorn interests earlier in Kordavos. His smile is colder and his offer carries an unmistakable edge of warning."
 npcs:
   - id: "astrid-blackthorn"
+    side: "none"
     behavior: "Gracious hostess with a calculating eye. Draws the party toward her brother and the Blackthorns' favor."
     limits:
       - "Thaddeus's younger sister, never his daughter."
   - id: "thaddeus-blackthorn"
+    side: "none"
     behavior: "Holds court in the rotunda until Astrid brings the party to him. Smooth and measured. Recruits them for the Blackthorns and scorns those who cling to the old ways."
     limits:
       - "Admits nothing of the Key, the crate, Mikhail Antonov or his house's past, and turns any such question aside with a smile."

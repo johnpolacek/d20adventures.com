@@ -8,10 +8,31 @@ title: "The Sealed Door"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/sealed-door"
+mode: "exploration"
+hotspots:
+  - id: "wall"
+    kind: "exit"
+    label: "Warded Black-Iron Door"
+    prompt: "Assist Eamon in breaking the ley-line seal on the black-iron sanctum door"
+    note: "Skill challenge (DC 15 Arcana, Athletics, or Persuasion/Intimidation; 3 successes before 2 failures) to break the seal cleanly without alerting the undead beyond."
+    to: "big-empty"
+    at: [-4.48, -20.24]
+    radius: 2.2
+    height: 2.8
+  - id: "runes"
+    kind: "prop"
+    label: "Pulsing Ley-Line Sigils"
+    prompt: "Stabilize the pulsing ley-line feedback radiating from the runes beside the door"
+    note: "Arcana DC 15 steadies the arcane feedback while Eamon unravels the ward."
+    at: [3.6, 1.8]
+    radius: 1.6
+    height: 1.8
 npcs:
   - id: "astrid-blackthorn"
+    side: "party"
     behavior: "Grim and ready, sword in hand. Guards the party while the seal is broken."
   - id: "eamon"
+    side: "party"
     behavior: "Strains to break the seal with the party's help, and falters under its weight unless they steady him."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726951147257"
 ---

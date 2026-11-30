@@ -9,6 +9,35 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 3
+mode: "exploration"
+settableFlags: ["mansion.foundJournal"]
+hotspots:
+  - id: "astridDoor"
+    kind: "prop"
+    label: "Carved Forest Door"
+    prompt: "Examine and unlock Astrid's heavy door carved with twisted branches and search her private study"
+    note: "Thieves' Tools or Strength DC 15 opens the door; Investigation/Perception DC 15 inside finds the hidden bookcase compartment holding Mikhail Antonov's journal ('M.A.')."
+    at: [0.0, -29.1]
+    radius: 1.8
+    height: 2.4
+  - id: "thaddeusDoor"
+    kind: "exit"
+    label: "Toward Master's Wing"
+    prompt: "Move down the upper corridor toward the guarded wing of Thaddeus Blackthorn"
+    note: "Leads along the upper floor to the lavish corridor outside Thaddeus's chambers."
+    to: "the-lavish-corridor"
+    at: [1.3, -21.0]
+    radius: 1.8
+    height: 2.4
+  - id: "corridor"
+    kind: "exit"
+    label: "Back to the Stairway Hall"
+    prompt: "Retreat down the portrait-lined corridor to the main stairway hall"
+    note: "Returns to the stairway hall."
+    to: "through-the-halls"
+    at: [0.0, -4.0]
+    radius: 2.0
+    height: 2.2
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726624593921"
 ---
 

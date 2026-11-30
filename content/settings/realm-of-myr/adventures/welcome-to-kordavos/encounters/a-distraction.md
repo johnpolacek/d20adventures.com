@@ -9,8 +9,36 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 2
+mode: "exploration"
+hotspots:
+  - id: "stage"
+    kind: "place"
+    label: "Aelindor's Stage"
+    prompt: "Watch Aelindor of Faelendar perform the Song of the Eldertree on stage"
+    note: "The haunting elven song holds the whole hall's attention — creating a brief window to slip away."
+    at: [0.0, -19.8]
+    radius: 2.2
+    height: 2.0
+  - id: "cage"
+    kind: "prop"
+    label: "Velvet-Draped Curtain"
+    prompt: "Eye the tall velvet curtain guarded by two Blackthorn soldiers at the far side of the stage"
+    note: "A low rumble and scrape of claws echo behind it — Thaddeus's caged Forest Drake, closely watched by guards."
+    at: [-3.4, -20.6]
+    radius: 2.0
+    height: 2.6
+  - id: "entrance"
+    kind: "exit"
+    label: "Slip Into the Halls"
+    prompt: "Use Aelindor's song as cover to slip quietly out into the mansion's private halls"
+    note: "Leads to the dim stairway hall with access to Astrid's quarters, Thaddeus's wing, and the wine cellar."
+    to: "through-the-halls"
+    at: [0.0, 6.6]
+    radius: 2.0
+    height: 2.4
 npcs:
   - id: "astrid-blackthorn"
+    side: "none"
     behavior: "Gracious hostess on display. Introduces Aelindor, then works the room, glancing at the party now and then."
   - id: "aelindor"
     side: "none"

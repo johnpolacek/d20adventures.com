@@ -9,6 +9,41 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/lower-districts"
 roundBudget: 3
+mode: "exploration"
+hotspots:
+  - id: "serpent"
+    kind: "prop"
+    label: "Chalked Serpent Mark"
+    prompt: "Inspect the faint snake-and-crescent-moon symbol scratched into the alley wall"
+    note: "Today's covert Black Market marker — following these signs leads toward the hidden planked doorway."
+    at: [-19.9, -7.2]
+    radius: 1.5
+    height: 2.0
+  - id: "sign"
+    kind: "prop"
+    label: "Crooked Alley Sign"
+    prompt: "Check the weathered wooden beam and crooked dagger sign overhanging the lane"
+    note: "Covert street signs guiding insiders through the Lower Districts maze."
+    at: [-14.4, -7.6]
+    radius: 1.6
+    height: 2.4
+  - id: "stall"
+    kind: "place"
+    label: "Lurking Local"
+    prompt: "Approach a suspicious local lingering by the stall to ask for today's Black Market word"
+    note: "Coin or charm (DC 15) persuades a local to share both the way and today's passphrase: 'The moon keeps no ledger.'"
+    at: [-0.4, -26.0]
+    radius: 2.0
+    height: 1.8
+  - id: "archway"
+    kind: "exit"
+    label: "Toward the Hidden Door"
+    prompt: "Follow the snake-and-moon markers under the archway toward the Black Market entrance"
+    note: "Leads to the curtained planked doorway watched by Garrick."
+    to: "the-entrance-to-the-black-market"
+    at: [-24.6, -7.5]
+    radius: 2.2
+    height: 2.6
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726450092972"
 ---
 

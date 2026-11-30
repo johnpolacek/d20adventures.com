@@ -9,8 +9,29 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/the-quay"
 roundBudget: 1
+mode: "exploration"
+factionEffects: ["house-blackthorn"]
+hotspots:
+  - id: "quay"
+    kind: "place"
+    label: "Blackthorn Crest"
+    prompt: "Examine the black-wax Blackthorn invitation Astrid offers"
+    note: "Grants admission to the Blackthorn Masquerade Ball on the final night of the Harvest Festival."
+    at: [1.0, 8.0]
+    radius: 2.0
+    height: 1.8
+  - id: "street"
+    kind: "exit"
+    label: "Toward the Lower Districts"
+    prompt: "Take Astrid's lead and head off the quay into the Lower Districts"
+    note: "Follows the trail of Silverhand and the whispered Covenant into the Lower Districts."
+    to: "welcome-to-the-lower-districts"
+    at: [10.5, 21.0]
+    radius: 2.4
+    height: 2.2
 npcs:
   - id: "astrid-blackthorn"
+    side: "none"
     behavior: "Gracious but calculating. Gives the invitation and asks the party to learn what the Lower Districts whisper about the Covenant."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726361535587"
 ---

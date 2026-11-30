@@ -9,6 +9,33 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/lower-districts"
 roundBudget: 2
+mode: "exploration"
+factionEffects: ["house-raskov"]
+hotspots:
+  - id: "stall"
+    kind: "place"
+    label: "Alley Vendors"
+    prompt: "Ask the wary street vendors along the lane about Silverhand and the Covenant"
+    note: "Locals grumble about the watch, the Raskovs, and the noble houses; Silverhand's name makes them clams up."
+    at: [-0.4, -26.0]
+    radius: 2.0
+    height: 1.8
+  - id: "alleyMouth"
+    kind: "place"
+    label: "Shadowed Alley Mouth"
+    prompt: "Peer down the narrow shadowed alley branching off the main street"
+    note: "Crooked tenements lean overhead; hooded figures watch passersby from the doorways."
+    at: [-3.6, -7.5]
+    radius: 1.8
+    height: 2.2
+  - id: "cart"
+    kind: "prop"
+    label: "Broken Handcart"
+    prompt: "Check around the overturned handcart crowding the muddy lane"
+    note: "Street urchins and pickpockets use the narrow bottleneck by the cart to size up outsiders."
+    at: [1.0, -5.0]
+    radius: 1.6
+    height: 1.5
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726428910497"
 ---
 

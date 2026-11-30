@@ -9,6 +9,50 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/black-market"
 roundBudget: 3
+mode: "exploration"
+factionEffects: ["house-raskov"]
+hotspots:
+  - id: "grendar"
+    kind: "place"
+    label: "Grendar's Charm Stall"
+    prompt: "Browse Grendar's cluttered table of charms and ask about the night's auction"
+    note: "Grendar sells mundane charms and talks up the auction; he never sells elven goods."
+    at: [0.5, 1.2]
+    radius: 1.6
+    height: 1.6
+  - id: "blades"
+    kind: "place"
+    label: "Vera's Weapon Stall"
+    prompt: "Inspect Vera Azimov's dwarven blades and trade market gossip"
+    note: "Brash dwarven blade merchant proud of her work; knows the big auction starts soon."
+    at: [-0.7, -2.2]
+    radius: 1.6
+    height: 1.6
+  - id: "curios"
+    kind: "place"
+    label: "Mizrith's Curios"
+    prompt: "Look over Mizrith the Cackler's strange trinkets and scrolls"
+    note: "Eccentric dealer hawking flashy curiosities (no real magic) and gossiping about the auction."
+    at: [5.6, -10.9]
+    radius: 1.8
+    height: 1.6
+  - id: "elven"
+    kind: "place"
+    label: "Shadowy Corner Stall"
+    prompt: "Scan the shadowy corner stalls closely for any sign of the stolen elven shipment"
+    note: "Requires a Perception check to spot Vesk the Fence displaying stolen Faelendar silver goblets and glowing silks."
+    at: [-9.2, -21.6]
+    radius: 1.8
+    height: 1.8
+  - id: "auction"
+    kind: "exit"
+    label: "Auction Hall Curtain"
+    prompt: "Follow the murmuring crowd down the main lane toward the heavy auction hall curtain"
+    note: "Leads into the candlelit auction hall where Silverhand never misses a sale."
+    to: "the-auction-begins"
+    at: [0.0, -33.8]
+    radius: 2.2
+    height: 2.5
 npcs:
   - id: "grendel-one-eye"
     side: "none"
@@ -16,6 +60,7 @@ npcs:
     limits:
       - "Never sells elven goods and is never the oily vendor."
   - id: "rae-the-scarred"
+    side: "none"
     behavior: "Confident, bold, and slightly taunting."
   - id: "mizrith-the-cackler"
     side: "none"
@@ -24,6 +69,7 @@ npcs:
     side: "none"
     behavior: "Brash dwarven weapon dealer, proud of her blades. Haggles hard and calls everyone love."
   - id: "vesk-the-fence"
+    side: "none"
     waits: true
     behavior: "The oily vendor of the stolen elven goods, at a shadowy corner stall. Acts only on a turn when a hero who has found his stall speaks to him or approaches him."
     limits:

@@ -8,6 +8,40 @@ title: "Final Confrontation"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/forgotten-temple"
+factionEffects: ["house-blackthorn", "house-valtor"]
+hotspots:
+  - id: "altar"
+    kind: "prop"
+    label: "Valkaran Sanctuary Altar"
+    prompt: "Step toward the ancient Valkaran altar where Joran holds the Key of Ilmarin"
+    note: "If the party swears to place the Key in the Church of Valkara's keeping (with proof of Mikhail's murder), Joran will lay the Key on this altar."
+    at: [0.0, -14.2]
+    radius: 2.0
+    height: 1.8
+  - id: "runes"
+    kind: "prop"
+    label: "Ancient Temple Runes"
+    prompt: "Examine the Old Valkaran runes carved beside the sanctuary altar"
+    note: "Old inscriptions of the First Clans and the Key of Ilmarin — which seals or opens any door, lock, or ward."
+    at: [1.6, -15.4]
+    radius: 1.6
+    height: 1.8
+variants:
+  - when:
+      flag: { id: "mansion.foundJournal", equals: true }
+    gmNotes: "**Blackthorn Secrets Uncovered (active world state):** The party already holds documentary proof from the mansion (Thaddeus's ledger or the Drakovan archives). Joran seizes on it as undeniable proof of House Blackthorn's crimes, while Astrid cannot dismiss it as rumor."
+  - when:
+      factionMin: { id: "house-blackthorn", min: 15 }
+    gmNotes: "**Trusted by House Blackthorn (active world state):** Astrid appeals to the party directly as proven allies of House Blackthorn, promising them high standing in Kordavos if they take the Key from Joran."
+  - when:
+      factionMin: { id: "house-valtor", min: 15 }
+    gmNotes: "**Trusted by House Valtor (active world state):** Joran knows the party stood with the Valtors and the Wayfinders; he appeals to them directly to help break Blackthorn rule and restore the old clans."
+  - when:
+      flag: { id: "ball.bishopSecret", equals: true }
+    gmNotes: "**Bishop Nicolai's Secret Known (active world state):** If the party mentions Bishop Nicolai's quiet link to Seraphina Valtor, Joran confirms the Wayfinders' traditionalist wing stands with the Covenant."
+  - when:
+      flag: { id: "silverhand.deal", equals: "allied" }
+    gmNotes: "**Allied with Silverhand (active world state):** If the party mentions Silverhand's account of 'Lev' stealing the Key off the quay, Joran admits with a wry smile that he played the Raskovs to get the Key back into Valkaran hands."
 npcs:
   - id: "joran-antonov"
     behavior: "Defiant and certain, the Key of Ilmarin in hand. Accuses Astrid of his father's murder and urges the party to join the Covenant. Fights only if attacked, with a roll."

@@ -9,8 +9,38 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 2
+mode: "exploration"
+hotspots:
+  - id: "thaddeusDoor"
+    kind: "exit"
+    label: "Thaddeus's Carved Door"
+    prompt: "Talk, bribe, or slip past the complacent guards to unlock Thaddeus Blackthorn's study door"
+    note: "Persuasion/Deception DC 10 or 5 gp each gets past the guards; Thieves' Tools or Strength DC 15 opens the locked Blackthorn-crested door."
+    to: "thaddeus-blackthorns-private-chambers"
+    at: [1.3, -21.0]
+    radius: 1.8
+    height: 2.4
+  - id: "astridDoor"
+    kind: "exit"
+    label: "To the Family Rooms"
+    prompt: "Head further down the upper hall toward Astrid's quarters"
+    note: "Leads to the Ranger's Quarters."
+    to: "the-rangers-quarters"
+    at: [0.0, -29.1]
+    radius: 1.8
+    height: 2.4
+  - id: "corridor"
+    kind: "exit"
+    label: "Back to Stairway Hall"
+    prompt: "Head back down the corridor to the main stairway hall"
+    note: "Returns to the stairway hall."
+    to: "through-the-halls"
+    at: [0.0, -4.0]
+    radius: 2.0
+    height: 2.2
 npcs:
   - id: "blackthorn-guard"
+    side: "none"
     behavior: "The two complacent guards outside Thaddeus's door, acting as one. Open to flattery, a small bribe or a good story. Raise the alarm if attacked."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726672244509"
 ---
