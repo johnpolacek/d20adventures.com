@@ -579,7 +579,7 @@ export async function hostLoop(opts: {
         if (!snapshot || !isParallelExploration(snapshot, adventure.spotlight) || asked.get(snapshot._id) === snapshot.story.length) continue
         asked.set(snapshot._id, snapshot.story.length)
         const ask = (turn: typeof snapshot) =>
-          exitMet({ settingId: adventure.settingId, planId: adventure.planId, turn: { encounterId: turn.encounterId, story: turn.story, characters: turn.characters as TurnCharacter[], focus: turn.focus } })
+          exitMet({ settingId: adventure.settingId, planId: adventure.planId, turn: { encounterId: turn.encounterId, story: turn.story, characters: turn.characters as TurnCharacter[], focus: turn.focus }, worldState: adventure.worldState })
         if (!(await ask(snapshot))) continue
         exitPending = true
         try {

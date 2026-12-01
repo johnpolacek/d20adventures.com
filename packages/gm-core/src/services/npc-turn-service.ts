@@ -635,7 +635,7 @@ export function createNpcTurnService(ports: GmPorts) {
       const now = await ports.store.getTurn({ turnId })
       if (now && asked.get(turnId) !== now.story.length) {
         asked.set(turnId, now.story.length)
-        if (await exitMet({ settingId: adventure.settingId, planId: adventure.planId, turn: { encounterId: now.encounterId, story: now.story, characters: now.characters as TurnCharacter[], focus: now.focus } })) {
+        if (await exitMet({ settingId: adventure.settingId, planId: adventure.planId, turn: { encounterId: now.encounterId, story: now.story, characters: now.characters as TurnCharacter[], focus: now.focus }, worldState: adventure.worldState })) {
           console.log("[LLM DM] A way out is met: the round ends before", char.name)
           await ports.store.updateTurn({
             turnId: now._id,

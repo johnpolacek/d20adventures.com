@@ -3,6 +3,7 @@ import type { GmPorts } from "../ports"
 import type { StoryBeat } from "../story/beats"
 import { type Focus, focusWays, heldWays } from "../sheet/focus"
 import { turnScript } from "../story/turn"
+import { evaluateCondition, type WorldState } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
 
 const exitSchema = z.object({
@@ -22,6 +23,8 @@ export function createExitCheck(ports: GmPorts) {
     settingId: string
     planId: string
     turn: { encounterId: string; story: StoryBeat[]; characters: TurnCharacter[]; focus?: Focus }
+    // The adventure's world state: a way out it gates (`requires`) is open only while its condition holds.
+    worldState?: Partial<WorldState>
   }): Promise<boolean> {
     const { settingId, planId, turn } = args
     if (!ports.content.isWikiAdventure(settingId, planId)) return false
@@ -32,7 +35,7 @@ export function createExitCheck(ports: GmPorts) {
     const rescue = artifacts.manifest.rescue?.encounterId
     const encounter = artifacts.encounters[turn.encounterId]
     const open = artifacts.graph.encounterTransitions.filter(
-      (way) => way.fromEncounterId === turn.encounterId && way.publishResolved && way.toEncounterId !== rescue && way.toEncounterId !== turn.encounterId
+      (way) => way.fromEncounterId === turn.encounterId && way.publishResolved && way.toEncounterId !== rescue && way.toEncounterId !== turn.encounterId && evaluateCondition(args.worldState, way.requires)
     )
     // A way out still waiting on the whole party cannot end the round (../sheet/focus).
     const held = heldWays(encounter ? focusWays(open, encounter) : open, turn.focus, turn.characters)
