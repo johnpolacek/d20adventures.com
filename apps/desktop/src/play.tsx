@@ -525,6 +525,19 @@ export function DesktopGame() {
         const res = await invoke({ kind: "inventory", turnId, characterId, action }, "quiet")
         return Boolean(res && !res.error)
       }}
+      merchants={
+        (() => {
+          const activeSave = hosting ? hostedView : save
+          const encId = activeSave?.adventure.currentEncounterId
+          const adv = adventures.find((a) => a.id === activeSave?.adventure.planId)
+          return encId ? adv?.merchantsByEncounter?.[encId] : undefined
+        })()
+      }
+      onTrade={async (turnId, characterId, action) => {
+        if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "trade", characterId, action } }))
+        const res = await invoke({ kind: "trade", turnId, characterId, action }, "quiet")
+        return Boolean(res && !res.error)
+      }}
       autoContinue={!hosting}
       onContinue={(turnId) => {
         if (hosting) void act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "continue" } }))

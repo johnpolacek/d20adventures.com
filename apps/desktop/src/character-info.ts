@@ -46,7 +46,7 @@ export function characterInfo(
   standing: Standing | undefined,
   reactions?: OrderRow[],
   attitude?: NpcAttitude,
-  opts?: { inCombat?: boolean; canManageGear?: boolean }
+  opts?: { inCombat?: boolean; canManageGear?: boolean; merchant?: { id: string; name: string } }
 ): CardInfo {
   const conditions = conditionLabel(character)
   return {
@@ -63,6 +63,7 @@ export function characterInfo(
     ...(sheet?.gear ? { gear: sheet.gear } : {}),
     ...(opts?.inCombat !== undefined ? { inCombat: opts.inCombat } : {}),
     ...(opts?.canManageGear !== undefined ? { canManageGear: opts.canManageGear } : {}),
+    ...(opts?.merchant ? { merchant: opts.merchant } : {}),
     ...(reactions?.length ? { reactions } : {}),
     details: [
       ...(sheet ? sheetDetails(sheet, character.hitDiceUsed) : []),

@@ -10,7 +10,7 @@ import type { InventoryAction, SheetGearView } from "@d20/gm-core/sheet/inventor
 import type { ItemView } from "@d20/gm-core/sheet/items"
 import type { SheetSpellcasting } from "@d20/gm-core/sheet/view"
 import type { NpcAttitude } from "@d20/gm-core/story/world-state"
-import { CoinsIcon, PackageIcon, XIcon } from "lucide-react"
+import { CoinsIcon, PackageIcon, StoreIcon, XIcon } from "lucide-react"
 import { Button } from "../button"
 import { Presence, Swap } from "../presence"
 import { cn, entrance, type MotionProps } from "../utils"
@@ -45,6 +45,8 @@ export interface CardInfo {
   inCombat?: boolean
   // True when the current user controls this hero (or is the host managing an AI companion).
   canManageGear?: boolean
+  // Present when this NPC operates a merchant stall in the current encounter.
+  merchant?: { id: string; name: string }
   lines?: string[]
   details?: Array<{ label: string; items: string[] }>
 }
@@ -56,6 +58,7 @@ export function CharacterCard({
   onOrders,
   onInventory,
   onOpenPartyPack,
+  onBrowseMerchant,
   className,
   style,
   onAnimationEnd,
@@ -69,6 +72,8 @@ export function CharacterCard({
   onInventory?: (action: InventoryAction) => Promise<void> | void
   // Opens the shared Party Pack drawer.
   onOpenPartyPack?: () => void
+  // Opens this NPC's merchant sheet in exploration mode.
+  onBrowseMerchant?: (merchantId: string) => void
 }) {
   const canManage = Boolean(info.canManageGear && onInventory)
   return (
@@ -101,6 +106,14 @@ export function CharacterCard({
         <h2 className="mt-1.5 mb-2.5 font-display text-xl font-normal leading-tight">{info.name}</h2>
         {info.standing && <StandingRow standing={info.standing} attitude={info.attitude} coinLabel={info.gear?.coinLabel} />}
         {!info.standing && info.attitude && info.attitude !== "indifferent" && <AttitudePill attitude={info.attitude} className="mb-2.5" />}
+        {info.merchant && onBrowseMerchant && !info.inCombat && (
+          <div className="mb-3">
+            <Pill variant="primary" onClick={() => onBrowseMerchant(info.merchant!.id)}>
+              <StoreIcon aria-hidden="true" className="mr-1.5 size-3.5" />
+              Browse Wares · {info.merchant.name}
+            </Pill>
+          </div>
+        )}
         <Presence show={Boolean(info.conditions)} motion="fade" initial={false} asChild>
           <p className="mb-2.5 font-serif text-xs text-foreground italic">{info.conditions}</p>
         </Presence>

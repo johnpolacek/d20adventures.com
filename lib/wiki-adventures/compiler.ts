@@ -1,5 +1,6 @@
 import { sheetProblems } from "@d20/gm-core/sheet/derive"
 import { lootProblems, lootSchema } from "@d20/gm-core/sheet/loot"
+import { merchantDefSchema, merchantProblems } from "@d20/gm-core/sheet/merchants"
 import { SIDES } from "@d20/gm-core/sheet/sides"
 import { isStatBlock } from "@d20/gm-core/sheet/stat-block"
 import {
@@ -120,6 +121,8 @@ const commonFrontmatterSchema = z.object({
   // Magic items the encounter gives, each by its SRD id, and when: `on: enter` or `on: leave`, with `to` naming the
   // transition where it is given on leaving by one alone. Each is read and checked below, so a wrong one is a finding.
   loot: z.array(z.unknown()).optional(),
+  // Authored merchants present in this encounter, validated against SRD items/prices and encounter NPCs.
+  merchants: z.array(z.unknown()).optional(),
   // Deterministic world-state mutations, allowlists, condition-gated variants, and per-transition rules.
   onEnter: worldStateEffectsSchema.optional(),
   onLeave: z.array(encounterLeaveEffectSchema).optional(),
@@ -284,6 +287,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.revive ? { revive: true as const } : {}),
       ...(frontmatter.level ? { level: frontmatter.level } : {}),
       ...(frontmatter.loot?.length ? { loot: frontmatter.loot.flatMap((entry) => lootSchema.safeParse(entry).data ?? []) } : {}),
+      ...(frontmatter.merchants?.length ? { merchants: frontmatter.merchants.flatMap((entry) => merchantDefSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.onEnter ? { onEnter: frontmatter.onEnter } : {}),
       ...(frontmatter.onLeave?.length ? { onLeave: frontmatter.onLeave } : {}),
       ...(frontmatter.settableFlags?.length ? { settableFlags: frontmatter.settableFlags } : {}),
@@ -334,6 +338,30 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
           sourceId: encounter.id,
           sourceType: "encounter",
           message: `Loot ${typeof (entry as { id?: unknown })?.id === "string" ? `"${(entry as { id: string }).id}"` : "entry"}: ${problem}.`,
+          aiFixable: false,
+        })
+    }
+
+    const authoredMerchants = Array.isArray(file.frontmatter.merchants) ? (file.frontmatter.merchants as unknown[]) : []
+    const npcIds = encounter.npcRefs.map((ref) => ref.id)
+    const seenMerchantIds = new Set<string>()
+    for (const entry of authoredMerchants) {
+      const read = merchantDefSchema.safeParse(entry)
+      const problems = read.success
+        ? [
+            ...(seenMerchantIds.has(read.data.id) ? [`duplicate merchant id "${read.data.id}"`] : []),
+            ...merchantProblems(read.data, npcIds),
+          ]
+        : [read.error.issues.map((issue) => `${issue.path.join(".") || "merchant"} ${issue.message}`).join(", ")]
+      if (read.success) seenMerchantIds.add(read.data.id)
+      for (const problem of problems)
+        findings.push({
+          code: "merchant.invalid",
+          severity: "error",
+          sourcePath: encounter.sourcePath,
+          sourceId: encounter.id,
+          sourceType: "encounter",
+          message: `Merchant ${typeof (entry as { id?: unknown })?.id === "string" ? `"${(entry as { id: string }).id}"` : "entry"}: ${problem}.`,
           aiFixable: false,
         })
     }

@@ -2,6 +2,7 @@ import { Heading } from "@d20/ui/typography/heading"
 import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
 import { inCombat, isHumanPc, isOpenSpotlight, pendingHumanPcs, type ReplyTarget, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import type { InventoryAction } from "@d20/gm-core/sheet/inventory"
+import type { MerchantDef, TradeAction } from "@d20/gm-core/sheet/merchants"
 import { isPartyPackEmpty } from "@d20/gm-core/sheet/party-pack"
 import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import type { LevelUpChoices } from "@d20/gm-core/sheet/level-up"
@@ -18,6 +19,7 @@ import { served } from "@d20/stage/served"
 import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react"
 import { useSheetView, useSheetViews } from "@d20/ui/adventure/use-sheet-view"
 import { CharacterCard } from "@d20/ui/stage/character-card"
+import { MerchantSheet } from "@d20/ui/stage/merchant-sheet"
 import { PartyPackPanel } from "@d20/ui/stage/party-pack"
 import { CityMapInset, CityMapPanel } from "@d20/ui/stage/city-map"
 import { NARRATOR_VOICES, narratorAvailable, sentenceOf, setNarratorNames, setNarratorVoice, spokenGender, voiceIsHosts } from "@d20/ui/sound/narrator"
@@ -213,6 +215,9 @@ export function StagePlay(props: {
   onLevel?: (turnId: string, characterId: string, choices: LevelUpChoices) => Promise<string | undefined>
   // Deterministic inventory mutation (equip/swap/attune/transfer), zero LLM calls.
   onInventory?: (turnId: string, characterId: string, action: InventoryAction) => Promise<boolean>
+  // Authored merchants present in the current encounter, and deterministic trade handler (zero LLM calls).
+  merchants?: readonly MerchantDef[]
+  onTrade?: (turnId: string, characterId: string, action: TradeAction) => Promise<boolean>
   // NPC turns, AI heroes' turns and the end of a round run on their own. An NPC's or AI hero's turn is written while
   // the story before it is read, and the end of a round once the round has been read. One that fails leaves the
   // Continue button, to retry. Without it Continue always waits for a click.
@@ -241,7 +246,8 @@ export function StagePlay(props: {
   const { onError, onEscape, onStage } = props
 
   const [draft, setDraft] = useState("")
-  const [open, setOpen] = useState<"journal" | "chat" | "settings" | "map" | "feedback" | "pack" | null>(null)
+  const [open, setOpen] = useState<"journal" | "chat" | "settings" | "map" | "feedback" | "pack" | "merchant" | null>(null)
+  const [merchantId, setMerchantId] = useState<string | null>(null)
   const [playback, dispatch] = useReducer(playbackReducer, save?.adventure._id ?? null, initialPlaybackState)
   const reading = isReadingOf(playback)
   const paragraph = playback.paragraph
@@ -365,12 +371,33 @@ export function StagePlay(props: {
       !cardCharacter.fled &&
       props.controls(cardCharacter)
   )
+  const cardMerchant =
+    cardCharacter?.type === "npc" && !liveFighting
+      ? props.merchants?.find((m) => m.npcId === cardCharacter.id)
+      : undefined
   const card = cardCharacter
     ? characterInfo(cardCharacter, portrait(cardCharacter), cardSheet, standingOf(cardCharacter, cardSheet), ordersFor, cardAttitude, {
         inCombat: liveFighting,
         canManageGear: cardCanManageGear,
+        ...(cardMerchant ? { merchant: { id: cardMerchant.id, name: cardMerchant.name } } : {}),
       })
     : null
+  const activeMerchant = useMemo(
+    () => (merchantId ? props.merchants?.find((m) => m.id === merchantId) : props.merchants?.[0]),
+    [merchantId, props.merchants]
+  )
+  const tradeHeroes = useMemo(
+    () =>
+      (latest?.characters ?? [])
+        .filter((c) => c.type === "pc" && !c.dead && !c.fled && Boolean(c.sheet))
+        .map((c) => ({
+          id: c.id,
+          name: c.name,
+          sheet: c.sheet,
+          controlled: props.controls(c),
+        })),
+    [latest?.characters, props.controls]
+  )
   const packHeroes = useMemo(
     () =>
       (latest?.characters ?? [])
@@ -1579,6 +1606,21 @@ export function StagePlay(props: {
               Pack
             </Pill>
           )}
+          {props.onTrade && props.merchants && props.merchants.length > 0 && !liveFighting && (
+            <Pill
+              active={open === "merchant"}
+              onClick={() => {
+                if (open === "merchant") {
+                  setOpen(null)
+                } else {
+                  setMerchantId(props.merchants?.[0]?.id ?? null)
+                  setOpen("merchant")
+                }
+              }}
+            >
+              Wares
+            </Pill>
+          )}
           {props.onChat && (
             <Pill variant={unread > 0 ? "primary" : "outline"} onClick={() => setOpen(open === "chat" ? null : "chat")}>
               Chat{unread > 0 ? ` · ${unread}` : ""}
@@ -1847,6 +1889,25 @@ export function StagePlay(props: {
               }
             />
           </Presence>
+          <Presence show={on && open === "merchant" && Boolean(activeMerchant && props.onTrade)} motion="right" asChild>
+            {activeMerchant && (
+              <MerchantSheet
+                merchant={activeMerchant}
+                state={save.adventure.merchants?.[activeMerchant.id]}
+                heroes={tradeHeroes}
+                partyPack={save.adventure.partyPack}
+                initialHeroId={cardCharacter?.type === "pc" ? cardCharacter.id : undefined}
+                inCombat={liveFighting}
+                compact={compact}
+                onClose={() => setOpen(null)}
+                onTrade={
+                  latest && props.onTrade
+                    ? async (characterId, action) => Boolean(await props.onTrade?.(latest._id, characterId, action))
+                    : undefined
+                }
+              />
+            )}
+          </Presence>
           <Presence show={on && Boolean(card)} motion="right" asChild>
             {card && (
               <CharacterCard
@@ -1864,6 +1925,15 @@ export function StagePlay(props: {
                     : undefined
                 }
                 onOpenPartyPack={props.onInventory ? () => setOpen("pack") : undefined}
+                onBrowseMerchant={
+                  props.onTrade
+                    ? (id) => {
+                        setCardId(null)
+                        setMerchantId(id)
+                        setOpen("merchant")
+                      }
+                    : undefined
+                }
               />
             )}
           </Presence>

@@ -16,7 +16,11 @@ import {
   unequipWeapon,
 } from "@d20/gm-core/sheet/inventory"
 import { coatWeapon } from "@d20/gm-core/sheet/poisons"
+import { deriveSheet } from "@d20/gm-core/sheet/derive"
+import { applyHaggleRoll, buyItem, sellItem, type TradeAction, tradeActionSchema } from "@d20/gm-core/sheet/merchants"
 import { canAnswerReaction, reactionGuardMessage } from "@d20/gm-core/sheet/reaction-state"
+import type { StoryBeat } from "@d20/gm-core/story/beats"
+import { influenceRollMode } from "@d20/gm-core/story/world-state"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import { NextResponse } from "next/server"
 import { api } from "@/convex/_generated/api"
@@ -462,12 +466,17 @@ export type HostedAction =
   | { turnId: string; kind: "suggest"; characterId: string }
   // Deterministic inventory mutation (equip/swap/attune/transfer), executed immediately with zero LLM calls.
   | { turnId: string; kind: "inventory"; characterId: string; action: InventoryAction }
+  // Deterministic merchant trade (buy/sell/haggle), executed immediately with zero LLM calls.
+  | { turnId: string; kind: "trade"; characterId: string; action: TradeAction }
 
-/** Queues a player's action for the host's GM, or applies deterministic gear commands atomically in Convex. */
+/** Queues a player's action for the host's GM, or applies deterministic gear/trade commands atomically in Convex. */
 export async function queueAction(adventure: Doc<"adventures">, userId: string, action: HostedAction) {
   if (!adventure.host) throw new HostError(400, "This game is not hosted.")
   if (action.kind === "inventory") {
     return applyHostedInventory(adventure, userId, action)
+  }
+  if (action.kind === "trade") {
+    return applyHostedTrade(adventure, userId, action)
   }
   const turn = await convex.query(api.adventure.getTurnById, { turnId: action.turnId as Id<"turns"> }).catch(() => null)
   if (!turn || turn.adventureId !== adventure._id) throw new HostError(404, "Turn not found.")
@@ -599,4 +608,97 @@ export async function applyHostedInventory(
     await serverStore.keepHero({ adventureId: adventure._id, characterId: hero.id, sheet: hero.sheet })
   }
   return { ok: true, summary, ...(warnings?.length ? { warnings } : {}) }
+}
+
+/**
+ * Executes a deterministic merchant buy/sell/haggle action on a hosted table directly against Convex
+ * (`commitGearAndPack`) and persists the updated hero sheet via `serverStore.keepHero`. Zero LLM calls.
+ */
+export async function applyHostedTrade(
+  adventure: Doc<"adventures">,
+  userId: string,
+  input: { turnId: string; characterId: string; action: TradeAction }
+): Promise<{ ok: true; summary: string; discountPct?: number; rollTotal?: number }> {
+  const turn = await convex.query(api.adventure.getTurnById, { turnId: input.turnId as Id<"turns"> }).catch(() => null)
+  if (!turn || turn.adventureId !== adventure._id) throw new HostError(404, "Turn not found.")
+  const parsed = tradeActionSchema.safeParse(input.action)
+  if (!parsed.success) throw new HostError(400, "Invalid trade action.")
+  const actor = assertGearControl(
+    userId,
+    { ownerId: adventure.ownerId },
+    turn as unknown as Parameters<typeof assertGearControl>[2],
+    input.characterId
+  ) as TurnCharacter
+  if (!actor.sheet) throw new HostError(400, "This hero has no rules sheet.")
+  if (actor.dead || actor.fled) throw new HostError(400, "This hero cannot trade right now.")
+
+  const fighting = inCombat(turn as unknown as Parameters<typeof inCombat>[0])
+  if (fighting) throw new HostError(400, "You cannot trade with a merchant while in combat.")
+
+  const { artifacts } = await loadWikiAdventureRuntime(adventure.settingId, adventure.planId)
+  const encounter = artifacts.encounters[turn.encounterId]
+  const trade = parsed.data
+  const merchant = encounter?.merchants?.find((m) => m.id === trade.merchantId)
+  if (!merchant) throw new HostError(404, "That merchant is not here.")
+
+  const currentMerchants = adventure.merchants ?? {}
+  const currentState = currentMerchants[merchant.id]
+
+  if (trade.kind === "haggle") {
+    const persuasionBonus = deriveSheet(actor.sheet).skills.persuasion.bonus
+    const mode = influenceRollMode(adventure.worldState?.attitudes?.[merchant.npcId])
+    const natural =
+      trade.second !== undefined
+        ? mode === "advantage"
+          ? Math.max(trade.d20, trade.second)
+          : mode === "disadvantage"
+            ? Math.min(trade.d20, trade.second)
+            : trade.d20
+        : trade.d20
+    const rollTotal = natural + persuasionBonus
+    const res = applyHaggleRoll(merchant, currentState, rollTotal, { inCombat: fighting })
+    if (!res.ok) throw new HostError(400, res.reason)
+    const summary = `${actor.name} ${res.summary}`
+    const beat: StoryBeat = {
+      kind: "feature",
+      by: { step: "reply", character: actor.id },
+      character: actor.id,
+      name: "Haggle",
+      text: summary,
+    }
+    await convex.mutation(api.adventure.commitGearAndPack, {
+      adventureId: adventure._id,
+      turnId: turn._id,
+      patchCharacters: [],
+      appendStory: [beat],
+      merchants: { ...currentMerchants, [merchant.id]: res.state },
+    })
+    return { ok: true, summary, discountPct: res.discountPct, rollTotal }
+  }
+
+  const res =
+    trade.kind === "buy"
+      ? buyItem(merchant, currentState, actor.sheet, adventure.partyPack, trade.stockKey, trade.payFrom, { inCombat: fighting })
+      : sellItem(merchant, currentState, actor.sheet, adventure.partyPack, { source: trade.source, index: trade.index }, { inCombat: fighting })
+  if (!res.ok) throw new HostError(400, res.reason)
+
+  const summary = `${actor.name} ${res.summary}`
+  const updatedActor: TurnCharacter = { ...actor, sheet: res.hero }
+  const beat: StoryBeat = {
+    kind: "feature",
+    by: { step: "reply", character: actor.id },
+    character: actor.id,
+    name: merchant.name,
+    text: summary,
+  }
+  await convex.mutation(api.adventure.commitGearAndPack, {
+    adventureId: adventure._id,
+    turnId: turn._id,
+    patchCharacters: [{ id: actor.id, character: updatedActor }],
+    appendStory: [beat],
+    partyPack: res.partyPack,
+    merchants: { ...currentMerchants, [merchant.id]: res.state },
+  })
+  await serverStore.keepHero({ adventureId: adventure._id, characterId: actor.id, sheet: res.hero })
+  return { ok: true, summary }
 }

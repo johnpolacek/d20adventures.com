@@ -1,6 +1,7 @@
 import type { AdventureRecord, TurnRecord } from "@d20/gm-core"
 import { FIGURE_POLICIES, type FigureJobRequest, HERO_FIGURE_FILE_RULES, type HeroFigureFile, type HostFigureCapabilities, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
 import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
+import { tradeActionSchema } from "@d20/gm-core/sheet/merchants"
 import { z } from "zod"
 import type { GuestHero, HostedSummary } from "../../../lib/host/server"
 import { probeFigureCapabilities } from "./capabilities"
@@ -128,6 +129,8 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("suggest"), characterId: id }),
       // Deterministic inventory mutation (equip/swap/attune/transfer), zero LLM calls.
       z.object({ kind: z.literal("inventory"), characterId: id, action: inventoryActionSchema }),
+      // Deterministic merchant trade (buy/sell/haggle), zero LLM calls.
+      z.object({ kind: z.literal("trade"), characterId: id, action: tradeActionSchema }),
     ]),
     token,
   }),

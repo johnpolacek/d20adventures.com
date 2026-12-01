@@ -1,6 +1,7 @@
 import type { z } from "zod"
 import type { EncounterMode } from "../sheet/encounter-mode"
 import type { Loot } from "../sheet/loot"
+import type { MerchantDef } from "../sheet/merchants"
 import type { Side } from "../sheet/sides"
 import type { EncounterLeaveEffect, EncounterVariant, FactionDecl, WorldCondition, WorldFlagDecl, WorldStateEffects } from "../story/world-state"
 import type { npcSchema, pcTemplateSchema } from "../types/character"
@@ -29,6 +30,7 @@ export const validationFindingCodes = [
   "asset.url.unapproved",
   "link.target.missing",
   "loot.invalid",
+  "merchant.invalid",
   "level.invalid",
   "worldState.invalid",
 ] as const
@@ -195,6 +197,8 @@ export type RuntimeEncounter = {
   level?: number
   // The magic items the encounter gives, and when: on entering it or on leaving it (../sheet/loot).
   loot?: Loot[]
+  // Authored merchant stalls/vendors present in this encounter (../sheet/merchants).
+  merchants?: MerchantDef[]
   // Deterministic world-state mutations on entering/leaving this encounter, closed allowlists for round-end GM patches,
   // and condition-gated scene variants (../story/world-state).
   onEnter?: WorldStateEffects

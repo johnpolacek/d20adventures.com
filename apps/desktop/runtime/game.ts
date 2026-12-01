@@ -5,6 +5,7 @@ import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-
 import { activeHotspots, canActInTurn, modeOf, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { pullIn } from "@d20/gm-core/sheet/focus"
 import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
+import { type MerchantDef, tradeActionSchema } from "@d20/gm-core/sheet/merchants"
 import { levelUpChoicesSchema } from "@d20/gm-core/sheet/milestone"
 import { placeCharacters } from "@d20/gm-core/sheet/placement"
 import { standingOrdersSchema } from "@d20/gm-core/sheet/turn-effect"
@@ -62,6 +63,12 @@ export const adventureList = (packs: Packs) =>
       party: suggestedParty(id, m.premadeCharacterIds, m.maxPlayers ?? m.premadeCharacterIds.length),
       // The adventure the story goes on to, which the ending offers.
       next: m.nextAdventureId ?? null,
+      // Authored merchants by encounter id, for the StagePlay MerchantSheet UI.
+      merchantsByEncounter: Object.fromEntries(
+        Object.entries(p.artifacts.encounters)
+          .filter(([, enc]) => Boolean(enc.merchants?.length))
+          .map(([encId, enc]) => [encId, enc.merchants as MerchantDef[]])
+      ),
     }
   })
 export type AdventureInfo = ReturnType<typeof adventureList>[number]
@@ -116,6 +123,8 @@ export const commandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("level"), turnId: z.string(), characterId: z.string(), choices: levelUpChoicesSchema }),
   // Deterministic inventory mutation (equip/swap/attune/transfer), zero LLM calls.
   z.object({ kind: z.literal("inventory"), turnId: z.string(), characterId: z.string(), action: inventoryActionSchema }),
+  // Deterministic merchant trade (buy/sell/haggle), zero LLM calls.
+  z.object({ kind: z.literal("trade"), turnId: z.string(), characterId: z.string(), action: tradeActionSchema }),
 ])
 export type GameCommand = z.infer<typeof commandSchema>
 export const suggestCommandSchema = z.object({ kind: z.literal("suggest"), turnId: z.string(), characterId: z.string() })
@@ -357,6 +366,11 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
     }
     if (command.kind === "inventory") {
       const res = await core.applyInventoryAction({ turnId: turn._id, characterId: command.characterId, action: command.action })
+      if (!res.ok) throw new Error(res.reason)
+      return store.state
+    }
+    if (command.kind === "trade") {
+      const res = await core.applyTradeAction({ turnId: turn._id, characterId: command.characterId, action: command.action })
       if (!res.ok) throw new Error(res.reason)
       return store.state
     }

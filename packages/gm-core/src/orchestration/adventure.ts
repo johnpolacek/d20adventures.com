@@ -21,6 +21,9 @@ import {
   unequipWeapon,
 } from "../sheet/inventory"
 import { coatWeapon } from "../sheet/poisons"
+import { deriveSheet } from "../sheet/derive"
+import { applyHaggleRoll, buyItem, sellItem, type TradeAction, tradeActionSchema } from "../sheet/merchants"
+import { influenceRollMode } from "../story/world-state"
 import type { LevelUpChoices } from "../sheet/level-up"
 import { inFight } from "../sheet/level-owed"
 import { levelOwed, takeLevel } from "../sheet/milestone"
@@ -635,5 +638,110 @@ export function createAdventure(ports: GmPorts) {
     return { ok: true, summary, ...(warnings?.length ? { warnings } : {}) }
   }
 
-  return { processTurnReply, processPlayerReply, createAdventureWithFirstTurn, resolvePlayerRollResult, answerReaction, setStandingOrders, levelUpHero, applyInventoryAction }
+  // Deterministic merchant buy/sell/haggle action. Zero LLM calls.
+  async function applyTradeAction({
+    turnId,
+    characterId,
+    action,
+  }: {
+    turnId: string
+    characterId: string
+    action: TradeAction
+  }): Promise<{ ok: true; summary: string; discountPct?: number; rollTotal?: number } | { ok: false; reason: string }> {
+    const userId = await ports.identity()
+    if (!userId) throw new Error("Unauthorized")
+    const parsed = tradeActionSchema.parse(action)
+    const { adventure, turn } = await assertAdventureAccessByTurn(userId, turnId)
+    const actor = assertGearControl(userId, adventure, turn, characterId) as TurnCharacter
+    if (!actor.sheet) return { ok: false, reason: "This hero has no rules sheet." }
+    if (actor.dead || actor.fled) return { ok: false, reason: "This hero cannot trade right now." }
+
+    const fighting = inCombat(turn)
+    if (fighting) return { ok: false, reason: "You cannot trade with a merchant while in combat." }
+
+    const runtime = await ports.content.loadWikiRuntime(adventure.settingId, adventure.planId)
+    const encounter = runtime.artifacts.encounters[turn.encounterId]
+    const merchant = encounter?.merchants?.find((m) => m.id === parsed.merchantId)
+    if (!merchant) return { ok: false, reason: "That merchant is not here." }
+
+    const currentMerchants = adventure.merchants ?? {}
+    const currentState = currentMerchants[merchant.id]
+    const characters = turn.characters as TurnCharacter[]
+
+    if (parsed.kind === "haggle") {
+      const persuasionBonus = deriveSheet(actor.sheet).skills.persuasion.bonus
+      const mode = influenceRollMode(adventure.worldState?.attitudes?.[merchant.npcId])
+      const natural =
+        parsed.second !== undefined
+          ? mode === "advantage"
+            ? Math.max(parsed.d20, parsed.second)
+            : mode === "disadvantage"
+              ? Math.min(parsed.d20, parsed.second)
+              : parsed.d20
+          : parsed.d20
+      const rollTotal = natural + persuasionBonus
+      const res = applyHaggleRoll(merchant, currentState, rollTotal, { inCombat: fighting })
+      if (!res.ok) return res
+      const summary = `${actor.name} ${res.summary}`
+      const nextMerchants = { ...currentMerchants, [merchant.id]: res.state }
+      const beat: StoryBeat = {
+        kind: "feature",
+        by: { step: "reply", character: actor.id },
+        character: actor.id,
+        name: "Haggle",
+        text: summary,
+      }
+      await commit(turnId, async () => {
+        await ports.store.mergeTurn({ turnId, appendStory: [beat], updatedAt: Date.now() })
+        await ports.store.patchAdventure({
+          adventureId: turn.adventureId,
+          patch: { merchants: nextMerchants, updatedAt: Date.now() },
+        })
+      })
+      return { ok: true, summary, discountPct: res.discountPct, rollTotal }
+    }
+
+    const res =
+      parsed.kind === "buy"
+        ? buyItem(merchant, currentState, actor.sheet, adventure.partyPack, parsed.stockKey, parsed.payFrom, { inCombat: fighting })
+        : sellItem(merchant, currentState, actor.sheet, adventure.partyPack, { source: parsed.source, index: parsed.index }, { inCombat: fighting })
+    if (!res.ok) return res
+
+    const summary = `${actor.name} ${res.summary}`
+    const updatedActor: TurnCharacter = { ...actor, sheet: res.hero }
+    const nextMerchants = { ...currentMerchants, [merchant.id]: res.state }
+    const beat: StoryBeat = {
+      kind: "feature",
+      by: { step: "reply", character: actor.id },
+      character: actor.id,
+      name: merchant.name,
+      text: summary,
+    }
+    await commit(turnId, async () => {
+      await ports.store.mergeTurn({
+        turnId,
+        patchCharacters: [{ id: actor.id, character: updatedActor }],
+        appendStory: [beat],
+        updatedAt: Date.now(),
+      })
+      await ports.store.patchAdventure({
+        adventureId: turn.adventureId,
+        patch: { partyPack: res.partyPack, merchants: nextMerchants, updatedAt: Date.now() },
+      })
+    })
+    await ports.store.keepHero({ adventureId: turn.adventureId, characterId: actor.id, sheet: res.hero })
+    return { ok: true, summary }
+  }
+
+  return {
+    processTurnReply,
+    processPlayerReply,
+    createAdventureWithFirstTurn,
+    resolvePlayerRollResult,
+    answerReaction,
+    setStandingOrders,
+    levelUpHero,
+    applyInventoryAction,
+    applyTradeAction,
+  }
 }
