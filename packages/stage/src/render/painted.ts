@@ -233,8 +233,14 @@ ${slots(slotSurface)}
       t.anisotropy = anisotropy
       return t
     }
-    await Promise.all(
-      this.points.map(async (point) => {
+    const disposeList = (list: Painting[]) => {
+      for (const p of list) {
+        p.map.dispose()
+        p.clear?.dispose()
+      }
+    }
+    const loaded = await allOrFree(
+      this.points.map(async (point): Promise<[string, Painting[]]> => {
         const specs = this.spec.points[point.name].paintings
         const list = await allOrFree(
           specs.map(async (p, i): Promise<Painting> => {
@@ -251,16 +257,15 @@ ${slots(slotSurface)}
             p.clear?.dispose()
           }
         )
-        if (this.disposed || signal?.aborted) {
-          for (const p of list) {
-            p.map.dispose()
-            p.clear?.dispose()
-          }
-          return
-        }
-        this.paintings.set(point.name, list)
-      })
+        return [point.name, list]
+      }),
+      ([, list]) => disposeList(list)
     )
+    if (this.disposed || signal?.aborted) {
+      for (const [, list] of loaded) disposeList(list)
+      return
+    }
+    for (const [name, list] of loaded) this.paintings.set(name, list)
   }
 
   // What each painting's camera saw of the built set. `hidden` is everything that was not in its plate: cast, crowd,
