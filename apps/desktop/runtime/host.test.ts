@@ -771,7 +771,7 @@ function parallelModel(opts: { readings?: () => Promise<void>; answers?: () => P
 }
 
 // The website's queue with the real lane scheduler. Whole-turn writes while a hero's beat runs are refused.
-async function runParallel(store: LocalStore, jobs: HostJob[], llm: Llm) {
+async function runParallel(store: LocalStore, jobs: HostJob[], llm: Llm, waiting?: { wakes: (listener: () => void) => () => void; done: (finished: number) => boolean }) {
   const running = new Map<string, HostJob>()
   const finished: { jobId: string; error?: string }[] = []
   const order: string[] = []
@@ -818,7 +818,17 @@ async function runParallel(store: LocalStore, jobs: HostJob[], llm: Llm) {
     return { ok: true }
   }
   let stop = false
-  await hostLoop({ adventureId: store.state!.adventure._id, post, store: guarded, packs, llm, emit: () => {}, stopped: () => stop, wait: async () => void (stop = jobs.length === 0) })
+  await hostLoop({
+    adventureId: store.state!.adventure._id,
+    post,
+    store: guarded,
+    packs,
+    llm,
+    emit: () => {},
+    stopped: () => stop || (waiting?.done(finished.length) ?? false),
+    wait: async () => void (stop = jobs.length === 0),
+    wakes: waiting?.wakes,
+  })
   return { finished, order }
 }
 
@@ -862,6 +872,44 @@ test("parallel exploration runs two heroes' beats on different targets side by s
     ])
     const heroes = store.current().characters.filter((c) => c.id === "branka-stoneveil" || c.id === "milos-radan")
     assert.ok(heroes.every((c) => c.isComplete))
+  } finally {
+    cleanup()
+  }
+})
+
+test("a beat queued while another runs is claimed at once when the queue wakes the worker", async () => {
+  const { store, turn, adventureId, cleanup } = await parallelGame()
+  try {
+    const jobs = [reply(turn._id, adventureId, "a", "a", "branka-stoneveil", "I ask Dmitri about the road.", { id: "dmitri", kind: "npc", label: "Dmitri" })]
+    // followQueue's onChange, as host-main.ts wires it: it wakes the worker.
+    let woken: (() => void) | null = null
+    let queuedB = false
+    const llm = parallelModel({
+      readings: barrier(2, "the heroes' readings"),
+      answers: barrier(2, "the NPCs' answers"),
+      onReading: () => {
+        if (queuedB) return
+        queuedB = true
+        jobs.push(reply(turn._id, adventureId, "b", "b", "milos-radan", "I ask Sister Mira about the spring.", { id: "mira", kind: "npc", label: "Sister Mira" }))
+        woken?.()
+      },
+    })
+    const { finished } = await runParallel(store, jobs, llm, {
+      wakes: (listener) => {
+        woken = listener
+        return () => {
+          woken = null
+        }
+      },
+      done: (n) => n >= 2,
+    })
+    assert.deepEqual(
+      finished.map((f) => [f.jobId, f.error]).sort(),
+      [
+        ["a", undefined],
+        ["b", undefined],
+      ]
+    )
   } finally {
     cleanup()
   }

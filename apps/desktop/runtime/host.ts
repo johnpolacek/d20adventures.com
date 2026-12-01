@@ -352,6 +352,8 @@ export async function hostLoop(opts: {
   stopped: () => boolean
   // Waits, or less once woken: by a queued job while the queue is followed live, or by the host's own action.
   wait: (ms: number) => Promise<void>
+  // Subscribes to the same outside wakes, for the waits while beats run. Returns the unsubscribe.
+  wakes?: (listener: () => void) => () => void
   // Whether the queue is followed live just now (host-main.ts). Without it the worker asks every few seconds.
   live?: () => boolean
 }) {
@@ -545,6 +547,9 @@ export async function hostLoop(opts: {
       wakers.add(resolve)
       for (const job of inFlight.values()) void job.done.then(resolve)
     })
+  // A wake from outside, as the queue followed live gets a new job, the host acts or the worker is stopped (host-main.ts),
+  // ends a settle too, so another hero's beat is claimed at once beside the ones running.
+  const unwake = opts.wakes?.(wake)
   // A way out of the scene met in parallel exploration is asked after each beat, one ask at a time and holding no
   // commit, as the model takes seconds. Met, no new beat is claimed while the beats running finish, and the round is
   // closed once the turn, as they left it, still meets it. Beats queued for the round are then told it moved on.
@@ -577,6 +582,7 @@ export async function hostLoop(opts: {
         exitPending = true
         try {
           await drained()
+          if (opts.stopped()) break
           const latest = await opts.store.getTurn({ turnId: snapshot._id })
           // A beat that finished meanwhile started a fight, or changed the round so it no longer meets the way out.
           if (!latest || inCombat(latest)) continue
@@ -716,6 +722,7 @@ export async function hostLoop(opts: {
     })
     inFlight.set(id, { kind: job.kind, done })
   }
+  unwake?.()
   // Stopping: the jobs still running finish their writes first.
   await Promise.allSettled([...inFlight.values()].map((j) => j.done))
   worker = transition({ phase: "stopping" })

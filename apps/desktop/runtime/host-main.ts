@@ -49,10 +49,16 @@ async function main() {
   process.stdin.on("end", stop)
   let wake: (() => void) | null = null
   let woken = false
+  // The host loop's waits while beats run listen here too (host.ts, `wakes`).
+  const wakeListeners = new Set<() => void>()
   const wakeUp = () => {
+    for (const l of wakeListeners) l()
     if (wake) wake()
     else woken = true
   }
+  stopController.signal.addEventListener("abort", () => {
+    for (const l of wakeListeners) l()
+  })
   process.stdin.on("data", wakeUp)
   if (!start) return
   const scratch = mkdtempSync(join(start.data, "host-"))
@@ -191,6 +197,10 @@ async function main() {
       emit,
       stopped: () => stopController.signal.aborted,
       live: followed.live,
+      wakes: (listener) => {
+        wakeListeners.add(listener)
+        return () => void wakeListeners.delete(listener)
+      },
       wait: (ms) =>
         new Promise<void>((resolve) => {
           if (stopController.signal.aborted || woken) {
