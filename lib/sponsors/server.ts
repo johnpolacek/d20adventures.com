@@ -70,3 +70,9 @@ export async function completeSponsorship(session: Stripe.Checkout.Session) {
     moderationReason: verdict.approved ? undefined : verdict.reason,
   })
 }
+
+/** Drops the unpaid sponsorship of a checkout that expired or whose payment failed. */
+export async function abandonSponsorship(session: Stripe.Checkout.Session) {
+  if (session.metadata?.kind !== SPONSOR_KIND) return
+  await convex.mutation(api.sponsors.abandon, { secret: serverSecret(), stripeSessionId: session.id })
+}

@@ -1,7 +1,7 @@
 import type Stripe from "stripe"
-import { completeSponsorship, stripe } from "@/lib/sponsors/server"
+import { abandonSponsorship, completeSponsorship, stripe } from "@/lib/sponsors/server"
 
-// Stripe's word that a payment went through. The signature is checked against the raw body, so the body is read as
+// Stripe's word that a payment went through, or that a checkout was abandoned. The signature is checked against the raw body, so the body is read as
 // text and never parsed first. A demo sponsorship is completed idempotently (convex/sponsors.ts `complete`), so a
 // repeated event changes nothing. Public: it carries no Clerk session, and proxy.ts protects no route.
 export async function POST(request: Request) {
@@ -20,6 +20,8 @@ export async function POST(request: Request) {
   try {
     if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
       await completeSponsorship(event.data.object)
+    } else if (event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed") {
+      await abandonSponsorship(event.data.object)
     }
   } catch (error) {
     // A 500 asks Stripe to send it again later.

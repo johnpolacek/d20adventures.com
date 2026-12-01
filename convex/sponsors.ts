@@ -103,6 +103,17 @@ export const complete = serverMutation({
   },
 })
 
+/** A checkout that expired or whose payment failed: its unpaid row goes. A paid row is never touched. */
+export const abandon = serverMutation({
+  args: { stripeSessionId: v.string() },
+  handler: async (ctx, { stripeSessionId }) => {
+    const row = await bySession(ctx, stripeSessionId)
+    if (!row || row.status !== "pending_payment") return { removed: false }
+    await ctx.db.delete(row._id)
+    return { removed: true }
+  },
+})
+
 async function estimate(ctx: QueryCtx) {
   return (await ctx.db.query("aiBudget").first())?.estPlaythroughUsd
 }
