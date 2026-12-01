@@ -19,14 +19,16 @@ interface ImageHeaderProps {
   imageAlt?: string
   variant?: "default" | "semicompact" | "compact"
   topBorder?: boolean
+  /** Classes that change the header's height, given to the picture and the space it holds alike. */
+  sizeClassName?: string
 }
 
-export default function ImageHeader({ imageUrl, srcSet, children, title, subtitle, imageAlt, variant = "default", topBorder }: ImageHeaderProps) {
+export default function ImageHeader({ imageUrl, srcSet, children, title, subtitle, imageAlt, variant = "default", topBorder, sizeClassName }: ImageHeaderProps) {
   const [imageLoaded, setImageLoaded] = useState(false)
 
   return (
     <>
-      <div className={cn("absolute left-0 right-0 w-full aspect-video min-h-[480px]", variant === "semicompact" && "aspect-[2.25]", variant === "compact" && "aspect-[3]")}>
+      <div className={cn("absolute left-0 right-0 w-full aspect-video min-h-[480px]", sizeClassName, variant === "semicompact" && "aspect-[2.25]", variant === "compact" && "aspect-[3]")}>
         {topBorder && (
           <>
             <div className="absolute top-0 left-0 right-0 h-2 bg-black/30 z-10" />
@@ -67,7 +69,7 @@ export default function ImageHeader({ imageUrl, srcSet, children, title, subtitl
         <div className="absolute bottom-6 sm:bottom-12 left-0 right-0 w-full h-32 bg-gradient-to-b from-black/50 to-transparent" />
         <div className="absolute bottom-36 sm:bottom-42 left-0 right-0 w-full h-[1px] bg-blend-lighten -mb-px overflow-hidden opacity-50 bg-[url('/images/app/art/texture-line.png')]" />
       </div>
-      <div className={cn("w-full aspect-video -mb-16 -mb-12 min-h-[480px]", variant === "semicompact" && "aspect-[2.25]", variant === "compact" && "aspect-[3]")} />
+      <div className={cn("w-full aspect-video -mb-12 min-h-[480px]", sizeClassName, variant === "semicompact" && "aspect-[2.25]", variant === "compact" && "aspect-[3]")} />
     </>
   )
 }

@@ -41,7 +41,7 @@ export default function AdventurePreview({
   return (
     <div className="relative flex min-h-screen flex-col">
       <AdventureMotion>
-        <ImageHeader {...headerImage(plan.image)} title={plan.title} imageAlt={plan.title} />
+        <ImageHeader {...headerImage(plan.image)} sizeClassName="max-h-[70vh]" title={plan.title} imageAlt={plan.title} />
         <div data-enter="rest" className="max-w-3xl mx-auto -mt-32 relative z-10 px-6 pb-24">
           <div className="flex flex-wrap justify-center gap-2">
             <span className="bg-white/10 text-white text-3xs font-mono px-2 py-1 rounded">{partyLabel(plan.party)}</span>
