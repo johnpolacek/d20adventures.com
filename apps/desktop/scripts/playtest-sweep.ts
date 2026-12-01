@@ -7,6 +7,7 @@ import { build } from "esbuild"
 import { type ForecastGrade, formatForecast, gradeForecast, optAll, parseExpectations } from "./eval-forecast"
 import { expectedEnd, type PlanEnd, runPassed } from "./eval-reliability"
 import { loadRecordSuite, parseSuite, type Suite } from "./eval-suites"
+import { type Metered, type Stamp, sumMetered } from "./run-stamp"
 import { planCosts, usageGate } from "./usage-gate"
 
 // The playtest scorecard: every plan, played some times each, summed into one table. One run of a plan is noisy, as the
@@ -57,6 +58,8 @@ type Summary = {
   rulings?: unknown[]
   errors?: string[]
   minutes?: number
+  stamp?: Stamp
+  metered?: Metered
 }
 // A GM prompt, told by its opening words, with its calls' time and output tokens.
 type Prompt = { n: number; avgMs: number; maxMs: number; avgOut: number }
@@ -90,6 +93,10 @@ type Card = {
   flaky: number
   alwaysFail: number
   effort?: string
+  // What ran, from the runs' stamps, and what all their calls cost. `mixed` names what differed between runs, which
+  // makes the card unfit to publish.
+  stamp?: Stamp & { mixed?: string[] }
+  metered?: Omit<Metered, "ms">
   each: { plan: string; run: number; ended: string; pass?: boolean; minutes?: number; dead?: number; repeats: string[]; errors: string[] }[]
 }
 
@@ -164,6 +171,8 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
     alwaysFail: 0,
     each: [],
   }
+  const stamps: Stamp[] = []
+  const meters: Metered[] = []
   for (let r = 1; r <= runs; r++) {
     const paced = plans.flatMap((plan) => paceOf(join(out, `run${r}`, plan, "gm-trace.jsonl")))
     card.load.push(paced.length ? Math.round(paced.reduce((a, b) => a + b, 0) / paced.length) : 0)
@@ -186,6 +195,8 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
       card.facts += kept.facts
       card.threads += kept.threads
       card.minutes = Math.round((card.minutes + (s.minutes ?? 0)) * 10) / 10
+      if (s.stamp) stamps.push(s.stamp)
+      if (s.metered) meters.push(s.metered)
       promptsOf(join(dir, "gm-trace.jsonl"), card.prompts)
       const pass = runPassed(s, expected)
       if (pass) passes++
@@ -196,6 +207,20 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
     if (passes === 0) card.alwaysFail++
   }
   card.flaky = card.atLeastOnce - card.everyTime
+  if (meters.length) {
+    const { ms: _ms, ...summed } = sumMetered(meters)
+    card.metered = summed
+  }
+  if (stamps.length) {
+    const differ = (k: keyof Stamp) => new Set(stamps.map((x) => String(x[k]))).size > 1
+    const mixed = (["provider", "askedModel", "cliVersion", "gitSha", "gitDirty", "suite"] as const).filter(differ)
+    card.stamp = {
+      ...stamps[0],
+      resolvedModel: card.metered?.models.join(" + ") || stamps[0].resolvedModel,
+      effort: card.metered?.efforts.join(" + ") || stamps[0].effort,
+      ...(mixed.length ? { mixed } : {}),
+    }
+  }
   return card
 }
 
@@ -211,6 +236,10 @@ function table(cards: Card[]) {
   row("ended", (c) => Object.entries(c.ended).map(([k, v]) => `${k} ${v}`).join(", "))
   row("minutes played", (c) => String(c.minutes))
   row("load: pacer by run", (c) => (c.load?.length ? c.load.map(sec).join(" / ") : "-"))
+  row("ran", (c) => (c.stamp ? `${c.stamp.provider} ${c.stamp.resolvedModel ?? "?"} ${c.stamp.effort ?? ""}${c.stamp.mixed ? ` MIXED ${c.stamp.mixed.join(",")}` : ""}` : "-"))
+  row("tokens in / out", (c) => (c.metered?.tokens ? `${(c.metered.tokens.input / 1000).toFixed(0)}k / ${(c.metered.tokens.output / 1000).toFixed(0)}k${c.metered.reported < c.metered.calls ? ` (${c.metered.reported} of ${c.metered.calls} calls reported)` : ""}` : c.metered ? "not reported" : "-"))
+  row("schema right first try", (c) => (c.metered?.schema.total ? `${c.metered.schema.firstTry} of ${c.metered.schema.total}` : "-"))
+  row("call median / p95", (c) => (c.metered?.medianMs !== undefined ? `${sec(c.metered.medianMs)} / ${sec(c.metered.p95Ms)}` : "-"))
   row("dead continues", (c) => String(c.deadContinues))
   row("REPEAT lines", (c) => String(c.repeats))
   row("rulings", (c) => String(c.rulings))

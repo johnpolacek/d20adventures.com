@@ -1,4 +1,4 @@
-import { appendFileSync } from "node:fs"
+import { appendFileSync, existsSync, readFileSync } from "node:fs"
 import type { Llm } from "@d20/gm-core"
 import { z } from "zod"
 import { createSession } from "./sessions.mjs"
@@ -39,8 +39,43 @@ export function limiter(max: number) {
 // `strict` holds advancement to the local game's world-state contract. Hosted games keep the website's contract.
 // `model` is a Claude alias or Antigravity slug from the Game Master picker. Without one the CLI runs its own default.
 // `prewarm` starts the next per-process CLI in the background while the current call runs; pass false for 1-shot runs.
-// `effort` overrides the app's effort, for evals that compare levels. `onCall` hears each answered call's time and tokens.
-export type CallMeter = (call: { ms: number; usage?: Tokens }) => void
+// `effort` overrides the app's effort, for evals that compare levels. `onCall` hears each answered call's time, tokens,
+// and the model and effort the CLI reports it ran. `onSchema` hears whether each structured answer passed on its first try.
+export type CallMeter = (call: { ms: number; usage?: Tokens; model?: string; effort?: string }) => void
+export type SchemaMeter = (firstTry: boolean) => void
+
+// A run's live cap: `D20_EVAL_CAP` ("tokens=2000000,calls=500") over `D20_EVAL_SPEND`, a file every process of the run
+// adds each call to. A call past the cap is refused before it is sent. A provider that reports no tokens is capped by
+// calls, and a token cap alone refuses to run it.
+type Cap = { tokens?: number; calls?: number }
+function liveCap(): { cap: Cap; file: string } | undefined {
+  const file = process.env.D20_EVAL_SPEND
+  const raw = process.env.D20_EVAL_CAP
+  if (!file || !raw) return undefined
+  const cap = Object.fromEntries(raw.split(",").map((part) => part.split("=")).map(([k, v]) => [k, Number(v)])) as Cap
+  return { cap, file }
+}
+function spent(file: string) {
+  if (!existsSync(file)) return { tokens: 0, calls: 0 }
+  const lines = readFileSync(file, "utf8").split("\n").filter(Boolean)
+  return { tokens: lines.reduce((sum, line) => sum + (Number(line) || 0), 0), calls: lines.length }
+}
+let unmetered = false
+function checkCap() {
+  const live = liveCap()
+  if (!live) return
+  if (unmetered && live.cap.calls === undefined) throw new Error("this provider reports no tokens, so a token cap cannot hold it. Cap it with --max-calls.")
+  const { tokens, calls } = spent(live.file)
+  if (live.cap.calls !== undefined && calls >= live.cap.calls) throw new Error(`eval cap reached: ${calls} of ${live.cap.calls} calls`)
+  if (live.cap.tokens !== undefined && tokens >= live.cap.tokens) throw new Error(`eval cap reached: ${tokens} of ${live.cap.tokens} fresh tokens`)
+}
+function recordSpend(usage?: Tokens) {
+  const live = liveCap()
+  if (!live) return
+  if (!usage) unmetered = true
+  const fresh = usage ? (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.output_tokens ?? 0) : 0
+  appendFileSync(live.file, `${fresh}\n`)
+}
 export function localLlm(
   provider: string,
   cwd: string,
@@ -48,7 +83,7 @@ export function localLlm(
   strict = true,
   model?: string,
   prewarm = true,
-  options: { effort?: string; onCall?: CallMeter } = {}
+  options: { effort?: string; onCall?: CallMeter; onSchema?: SchemaMeter } = {}
 ) {
   type Session = ReturnType<typeof createSession>
   const open = new Set<Session>()
@@ -84,6 +119,7 @@ export function localLlm(
     // A session that failed stays failed, so it is replaced and the request tried once more.
     for (let attempt = 0; !result; attempt++) {
       if (closed) throw new Error("closed")
+      checkCap()
       const session = take()
       try {
         const started = Date.now()
@@ -92,7 +128,8 @@ export function localLlm(
         const ms = Date.now() - started
         const ran = session as { model?: string; effort?: string }
         if (process.env.D20_GM_TRACE) trace(process.env.D20_GM_TRACE, prompt, ms, usage, ran.model ?? model, ran.effort)
-        options.onCall?.({ ms, usage })
+        recordSpend(usage)
+        options.onCall?.({ ms, usage, model: ran.model, effort: ran.effort })
         if (answer.failed || !answer.text.trim()) throw new Error("failed")
         result = answer
         if (perProcess.includes(provider)) done(session)
@@ -107,7 +144,7 @@ export function localLlm(
     return result.text.trim()
   }
   return {
-    llm: schemaLlm(ask, validatePatch, strict),
+    llm: schemaLlm(ask, validatePatch, strict, options.onSchema),
     close: () => {
       closed = true
       for (const session of open) session.close()
@@ -135,7 +172,7 @@ function trace(file: string, prompt: string, ms: number, usage?: Tokens, model?:
   appendFileSync(file, `${JSON.stringify(line)}\n`)
 }
 
-export function schemaLlm(ask: (prompt: string) => Promise<string>, validatePatch?: (patch: { characterUpdates?: unknown }) => void, strict = true): Llm {
+export function schemaLlm(ask: (prompt: string) => Promise<string>, validatePatch?: (patch: { characterUpdates?: unknown }) => void, strict = true, onSchema?: SchemaMeter): Llm {
   return {
     async generateText({ prompt, system }) {
       return { text: await ask(`${system ?? ""}\n${prompt}\nReturn only the requested prose.`) }
@@ -154,8 +191,11 @@ export function schemaLlm(ask: (prompt: string) => Promise<string>, validatePatc
           const value = JSON.parse(text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, ""))
           const parsed = effective.parse(value)
           if (advancement) validatePatch?.(desktopPatchSchema.parse((parsed as { adventurePatch?: unknown }).adventurePatch ?? {}))
-          return { object: schema.parse(parsed) }
+          const object = schema.parse(parsed)
+          onSchema?.(attempt === 0)
+          return { object }
         } catch (error) {
+          if (attempt === 0) onSchema?.(false)
           if (attempt === 1) throw new Error("The GM returned an invalid response twice. Your saved progress is intact. Retry the action.")
           // Each call is a new conversation, so the answer that failed is quoted for the model to correct.
           correction = `\nYour previous response was:\n${text.slice(0, 6000)}\nIt failed validation: ${String(error).slice(0, 1800)}. Correct it.`

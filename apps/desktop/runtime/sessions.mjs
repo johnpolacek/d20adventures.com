@@ -4,9 +4,34 @@ import { createInterface } from "node:readline"
 import { ClaudeSession, efforts, launch, locate, minimalEnv, runBounded, stop } from "./cli.mjs"
 import { RpcPeer } from "./rpc.mjs"
 
+// A call's tokens in the shape Claude reports, from what each CLI reports. Fresh input leaves out what was read from the
+// cache. Undefined where a CLI reports none, so a call that reported nothing is never counted as free.
+export function normalizeUsage(raw) {
+  if (!raw || typeof raw !== "object") return undefined
+  if ("input_tokens" in raw || "output_tokens" in raw) return raw
+  const num = (...keys) => keys.map((k) => raw[k]).find((v) => typeof v === "number")
+  // Codex counts cached input inside inputTokens. ACP and Gemini name theirs apart.
+  const input = num("inputTokens", "promptTokenCount", "input")
+  const read = num("cachedInputTokens", "cachedReadTokens", "cachedContentTokenCount", "cacheReadTokens") ?? 0
+  const written = num("cacheWriteInputTokens", "cachedWriteTokens", "cacheWriteTokens") ?? 0
+  const output = num("outputTokens", "candidatesTokenCount", "output")
+  const thoughts = num("thoughtTokens", "thoughtsTokenCount") ?? 0
+  if (input === undefined && output === undefined) return undefined
+  const inclusive = "cachedInputTokens" in raw || "cachedContentTokenCount" in raw
+  return {
+    input_tokens: Math.max(0, (input ?? 0) - (inclusive ? read : 0)),
+    cache_creation_input_tokens: written,
+    cache_read_input_tokens: read,
+    // Codex counts reasoning inside outputTokens. ACP and Gemini count thoughts apart.
+    output_tokens: (output ?? 0) + ("reasoningOutputTokens" in raw ? 0 : thoughts),
+  }
+}
+
 class CodexSession {
-  constructor(cwd, system, effort) {
+  // `model` is a Codex model id. Without one the CLI runs its own default.
+  constructor(cwd, system, model, effort) {
     this.cwd = cwd
+    this.asked = model
     this.effort = effort ?? efforts.codex
     this.system = system
     this.requests = 0
@@ -24,12 +49,14 @@ class CodexSession {
     this.peer.onNotification = (method, params) => {
       if (method === "item/completed" && params.item?.type === "agentMessage") this.messages.push(params.item)
       if (method === "item/started" && ["commandExecution", "fileChange", "mcpToolCall", "webSearch"].includes(params.item?.type)) this.toolEvents++
+      // Each call is a thread of its own, so the thread's total is the call's.
+      if (method === "thread/tokenUsage/updated" && params.threadId === this.id) this.usage = params.tokenUsage?.total
       if (method === "turn/completed" && this.waiting) {
         const waiting = this.waiting
         this.waiting = null
         clearTimeout(waiting.timer)
         const final = this.messages.filter((m) => m.phase === "final_answer")
-        waiting.resolve({ text: (final.length ? final : this.messages).map((m) => m.text).join("\n"), failed: params.turn.status !== "completed", providerTurns: 1 })
+        waiting.resolve({ text: (final.length ? final : this.messages).map((m) => m.text).join("\n"), failed: params.turn.status !== "completed", providerTurns: 1, usage: normalizeUsage(this.usage) })
       }
     }
     this.peer.onFailure = (reason) => {
@@ -52,6 +79,7 @@ class CodexSession {
     const thread = await this.peer.request("thread/start", {
       cwd: this.cwd,
       ephemeral: true,
+      ...(this.asked ? { model: this.asked } : {}),
       approvalPolicy: "untrusted",
       sandbox: "read-only",
       baseInstructions: this.system,
@@ -68,6 +96,7 @@ class CodexSession {
     else if (this.requests) await this.thread()
     this.requests++
     this.messages = []
+    this.usage = undefined
     const completion = new Promise((resolve, reject) => {
       this.waiting = { resolve, reject, timer: setTimeout(() => this.peer.fail("turn_timeout"), 120000) }
     })
@@ -93,10 +122,13 @@ class CodexSession {
 }
 
 class AcpSession {
-  constructor(provider, cwd, system) {
+  // `model` and `effort` are set on each new session through its config options. Without them the CLI runs its own
+  // defaults, which for Grok is high effort.
+  constructor(provider, cwd, system, model, effort) {
     this.provider = provider
     this.cwd = cwd
     this.system = system
+    this.asked = { model, reasoning_effort: effort }
     this.requests = 0
     this.toolEvents = 0
     const env = minimalEnv()
@@ -108,6 +140,8 @@ class AcpSession {
       if (update.sessionUpdate === "agent_message_chunk" && update.content?.type === "text") this.text += update.content.text
       if (update.sessionUpdate === "tool_call") this.toolEvents++
       if (update.sessionUpdate === "current_model_update") this.model = update.currentModelId
+      if (update.sessionUpdate === "usage_update" && update.usage) this.usage = update.usage
+      if (update.sessionUpdate === "config_option_update") this.configured(update.configOptions)
     }
     this.start = performance.now()
   }
@@ -136,21 +170,39 @@ class AcpSession {
     this.model = session.models?.currentModelId ?? "CLI default (unreported)"
     this.available = session.models?.availableModels ?? []
     this.mode = session.modes?.currentModeId
+    this.configured(session.configOptions)
+    // A model or effort the CLI does not offer is refused here, so a run never goes on at one it was not asked for.
+    for (const [configId, value] of Object.entries(this.asked)) {
+      if (!value || this.config?.[configId] === value) continue
+      const set = await this.peer.request("session/set_config_option", { sessionId: this.id, configId, value }).catch((error) => {
+        throw new Error(`${this.provider} refused ${configId} "${value}" (${error.message})`)
+      })
+      this.configured(set?.configOptions)
+      if (this.config?.[configId] !== value) throw new Error(`${this.provider} did not set ${configId} to "${value}"`)
+    }
     this.startupMs = Math.round(performance.now() - this.start)
+  }
+  // The session's model and effort as the CLI reports them.
+  configured(options) {
+    if (!Array.isArray(options)) return
+    this.config = Object.fromEntries(options.map((o) => [o.id, o.currentValue]))
+    if (this.config.model) this.model = this.config.model
+    if (this.config.reasoning_effort) this.effort = this.config.reasoning_effort
   }
   async ask(text) {
     if (!this.connected) await this.initialize()
     else if (this.requests) await this.conversation()
     this.requests++
     this.text = ""
+    this.usage = undefined
     const result = await this.peer.request("session/prompt", { sessionId: this.id, prompt: [{ type: "text", text: `${this.system}\n\n${text}` }] })
-    return { text: this.text, failed: result.stopReason !== "end_turn", stopReason: result.stopReason, providerTurns: null }
+    return { text: this.text, failed: result.stopReason !== "end_turn", stopReason: result.stopReason, providerTurns: null, usage: normalizeUsage(result.usage ?? result._meta?.usage ?? this.usage) }
   }
   // The session's model, with the name and effort the CLI reports for it. Sends no prompt.
   async describe() {
     if (!this.id) await this.initialize()
     const current = this.available.find((m) => m.modelId === this.model)
-    return { name: current?.name, effort: current?._meta?.reasoningEffort }
+    return { name: current?.name, effort: this.effort ?? current?._meta?.reasoningEffort }
   }
   close() {
     this.peer.close()
@@ -178,7 +230,13 @@ export function parseAntigravityModels(stdout) {
     atEffort[0] ??
     rows[0]
   const options = atEffort.map((m) => ({ value: m.slug, name: m.name }))
-  return { picked, options }
+  return { picked, options, all: rows }
+}
+
+// The app's pick of model at another effort: the same model family the catalog picks, at the effort asked.
+function atEffort(catalog, effort) {
+  const base = catalog?.picked?.slug?.replace(/-(low|medium|high|xhigh)$/, "")
+  return base ? catalog.all.find((m) => m.slug === `${base}-${effort}`) : undefined
 }
 
 // Cached for the process lifetime so Antigravity does not spawn `agy models` before every GM call.
@@ -217,11 +275,18 @@ export function writeGmAgent(cwd, system) {
 // whatever the agent may use, so the lockdown is that agent being the one that runs, and any tool step failing the
 // session.
 class AntigravitySession {
-  // `model` is a slug from `agy models` (picked in the UI or passed to probes).
-  constructor(cwd, system, model) {
+  // `model` is a slug from `agy models` (picked in the UI or passed to probes). Its effort is the slug's last part, so
+  // `effort` picks the same model's slug at that effort, and refuses a slug whose effort says otherwise.
+  constructor(cwd, system, model, effort) {
     this.cwd = cwd
     this.system = system
     this.slug = model?.startsWith("gemini-") ? model : undefined
+    this.askedEffort = effort
+    if (this.slug && effort) {
+      const suffix = this.slug.match(/-(low|medium|high|xhigh)$/)?.[1]
+      if (!suffix) throw new Error(`antigravity model "${this.slug}" names no effort, so --effort ${effort} cannot be set`)
+      this.slug = this.slug.replace(/-(low|medium|high|xhigh)$/, `-${effort}`)
+    }
     this.requests = 0
     this.toolEvents = 0
     this.closed = false
@@ -237,7 +302,10 @@ class AntigravitySession {
   }
   async initialize() {
     if (this.failure || this.closed) throw new Error(this.failure ?? "closed")
-    const picked = this.slug ? { slug: this.slug } : (await antigravityCatalog(this.cwd)).picked
+    const catalog = this.slug || this.askedEffort ? await antigravityCatalog(this.cwd) : undefined
+    const picked = this.slug ? { slug: this.slug } : this.askedEffort ? atEffort(catalog, this.askedEffort) : (await antigravityCatalog(this.cwd)).picked
+    if (catalog?.all?.length && !catalog.all.some((m) => m.slug === picked?.slug)) throw new Error(`antigravity offers no model "${picked?.slug ?? `at ${this.askedEffort} effort`}"`)
+    this.effort = picked?.slug?.match(/-(low|medium|high|xhigh)$/)?.[1]
     if (this.failure || this.closed) throw new Error(this.failure ?? "closed")
     writeGmAgent(this.cwd, this.system)
     const args = ["--agent", "d20-gm", ...(picked ? ["--model", picked.slug] : []), "--input-format", "stream-json", "--output-format", "stream-json", "--disable-slash-commands", "--print="]
@@ -285,7 +353,7 @@ class AntigravitySession {
       const pending = this.pending
       this.pending = null
       clearTimeout(pending.timer)
-      pending.resolve({ text: event.result?.response ?? "", failed: event.result?.status !== "SUCCESS", providerTurns: event.result?.num_turns ?? null, usage: event.result?.usage })
+      pending.resolve({ text: event.result?.response ?? "", failed: event.result?.status !== "SUCCESS", providerTurns: event.result?.num_turns ?? null, usage: normalizeUsage(event.result?.usage) })
     }
   }
   fail(reason) {
@@ -326,14 +394,15 @@ class AntigravitySession {
   }
 }
 
-// `model` picks a Claude model by the CLI's alias, or an Antigravity model by its slug. Other CLIs run their own default.
-// `effort` overrides the app's effort for Claude and Codex, for evals. Antigravity's effort is part of its model slug.
+// `model` picks the model by the id its CLI uses: a Claude alias, a Codex model, an Antigravity slug or a Grok model id.
+// Without one each CLI runs its own default. `effort` overrides the app's effort, for evals. Every CLI honors both or
+// refuses them, so an eval never runs a model or effort it did not ask for.
 export function createSession(provider, cwd, system, model, effort) {
   if (provider === "claude") return new ClaudeSession(cwd, system, model, effort)
-  if (provider === "codex") return new CodexSession(cwd, system, effort)
+  if (provider === "codex") return new CodexSession(cwd, system, model, effort)
   // The Gemini CLI gave way to Antigravity, so a save started on it goes on there.
-  if (["antigravity", "gemini"].includes(provider)) return new AntigravitySession(cwd, system, model)
-  if (provider === "grok") return new AcpSession(provider, cwd, system)
+  if (["antigravity", "gemini"].includes(provider)) return new AntigravitySession(cwd, system, model, effort)
+  if (provider === "grok") return new AcpSession(provider, cwd, system, model, effort)
   throw new Error("Unsupported provider")
 }
 

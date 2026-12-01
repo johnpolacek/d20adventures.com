@@ -21,6 +21,7 @@ import { type CallMeter, localLlm } from "../runtime/llm"
 import { formatForecast, gradeForecast, optAll, parseExpectations } from "./eval-forecast"
 import { summarize } from "./eval-reliability"
 import { loadArraySuite, parseSuite } from "./eval-suites"
+import { meter, stamp } from "./run-stamp"
 import { loadPack } from "./scene-judge"
 import { formatTokens, PROBE_TRACE, probeCost, usageGate } from "./usage-gate"
 
@@ -172,9 +173,17 @@ const menuId = (check: { kind: string; skill?: string; ability?: string }) => {
   return check.kind === "skill" ? check.skill : check.kind === "save" ? `${ability}-save` : ability
 }
 
+// An earlier --out file's probes: a stamped file lists them under `probes`, an older one is the bare list.
+const probesOf = (file: unknown) => (Array.isArray(file) ? file : ((file as { probes?: unknown[] }).probes ?? [])) as { id: string; pass: boolean }[]
+
+// Every call of the whole run, for its stamp: the model and effort the CLI reports, tokens and first-try schema passes.
+const runMeter = meter()
+
 async function run(probe: Probe, provider: string, modelName?: string, effort?: string): Promise<Run> {
   const meter = { calls: 0, ms: [] as number[], fresh: 0, cached: 0 }
-  const graded = await runOnce(probe, provider, modelName, effort, ({ ms, usage }) => {
+  const graded = await runOnce(probe, provider, modelName, effort, (call) => {
+    runMeter.onCall(call)
+    const { ms, usage } = call
     meter.calls++
     meter.ms.push(ms)
     meter.fresh += (usage?.input_tokens ?? 0) + (usage?.cache_creation_input_tokens ?? 0) + (usage?.output_tokens ?? 0)
@@ -209,7 +218,7 @@ async function probeRuns(probe: Probe, runs: number, failFast: boolean, provider
 
 async function runOnce(probe: Probe, provider: string, modelName: string | undefined, effort: string | undefined, onCall: CallMeter): Promise<Graded> {
   const { hero, encounter, floor, everyone, standing } = await prepareProbe(probe)
-  const model = localLlm(provider, mkdtempSync(join(tmpdir(), "check-probe-")), undefined, true, modelName, false, { effort, onCall })
+  const model = localLlm(provider, mkdtempSync(join(tmpdir(), "check-probe-")), undefined, true, modelName, false, { effort, onCall, onSchema: runMeter.onSchema })
   try {
     const { readAction } = createRollRequirementService({ llm: model.llm } as GmPorts)
     const reading = await readAction(probe.action, standing, {
@@ -381,7 +390,7 @@ async function main() {
 
   const failedIds = failedFile
     ? new Set(
-        (JSON.parse(readFileSync(resolve(failedFile), "utf8")) as { id: string; pass: boolean }[])
+        probesOf(JSON.parse(readFileSync(resolve(failedFile), "utf8")) as unknown)
           .filter((entry) => !entry.pass)
           .map((entry) => entry.id)
       )
@@ -468,15 +477,18 @@ async function main() {
   if (hypothesis || expectations.length) {
     // A baseline is an earlier --out file: a list of probes, or a blind run's summary.
     const baseline = baselinePath ? (JSON.parse(readFileSync(resolve(baselinePath), "utf8")) as unknown) : undefined
-    const baselineRecord = Array.isArray(baseline) ? summarize(baseline) : (baseline as Record<string, unknown> | undefined)
+    const listed = Array.isArray(baseline) ? baseline : (baseline as { probes?: Probed[] } | undefined)?.probes
+    const baselineRecord = listed ? summarize(listed) : (baseline as Record<string, unknown> | undefined)
     const grades = gradeForecast(summary, expectations, baselineRecord)
     for (const line of formatForecast(hypothesis, grades)) log(line)
   }
   if (opt("--out")) {
     // A blind run writes only the counts, never which probes they were.
-    const meta = { suite, runs, ...(effort ? { effort } : {}), ...(modelName ? { model: modelName } : {}) }
+    // Stamped with what ran (run-stamp.ts), so a bench or a baseline compares only like with like.
+    const { ms: _ms, ...metered } = runMeter.report()
+    const meta = { suite, runs, ...(effort ? { effort } : {}), ...(modelName ? { model: modelName } : {}), stamp: await stamp({ provider, model: modelName, effort, suite }, runMeter.report()), metered }
     if (blind) writeFileSync(resolve(opt("--out")!), JSON.stringify({ ...meta, blind: true, ...summary }, null, 2))
-    else writeFileSync(resolve(opt("--out")!), JSON.stringify(graded, null, 2))
+    else writeFileSync(resolve(opt("--out")!), JSON.stringify({ ...meta, summary, probes: graded }, null, 2))
   }
   process.exit(graded.every((g) => g.pass) ? 0 : 1)
 }

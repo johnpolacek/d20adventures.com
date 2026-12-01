@@ -14,6 +14,7 @@ import { type HostJob, type HostPost, hostLoop } from "../runtime/host"
 import { localLlm } from "../runtime/llm"
 import { LocalStore } from "../runtime/store"
 import { loadRecordSuite, parseSuite } from "./eval-suites"
+import { type Metered, meter, type Stamp, stamp } from "./run-stamp"
 import { loadPack } from "./scene-judge"
 import { planCosts, usageGate } from "./usage-gate"
 
@@ -75,7 +76,7 @@ type Line = string | { click: string; say?: string }
 const here = fileURLToPath(new URL(".", import.meta.url))
 const argv = process.argv.slice(2)
 const opt = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined)
-const valued = new Set(["--jobs", "--out", "--plans", "--suite", "--provider", "--model", "--budget", "--max-calls", "--session", "--hypothesis", "--expect"])
+const valued = new Set(["--jobs", "--out", "--plans", "--suite", "--provider", "--model", "--effort", "--budget", "--max-calls", "--session", "--hypothesis", "--expect"])
 const names = argv.filter((a, i) => !a.startsWith("--") && !valued.has(argv[i - 1] ?? ""))
 const suite = parseSuite(opt("--suite"))
 const provider = (opt("--provider") ?? "claude") as "claude" | "codex" | "grok" | "antigravity"
@@ -101,6 +102,9 @@ type Summary = {
   rulings: { turn: number; who: string; name: string; text: string }[]
   errors: string[]
   minutes: number
+  // What ran and what its calls cost (run-stamp.ts).
+  stamp?: Stamp
+  metered?: Metered
 }
 
 // Words of a line, for telling a repeat in other words: two lines share most of their longer words.
@@ -149,7 +153,8 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   const said: Record<string, number> = {}
   let rolled = 0
   const storyLength = () => store.state!.turns.reduce((n, t) => n + t.story.length, 0)
-  const m = localLlm(provider, scratch, (patch) => applyCharacterUpdates(store.current().characters, patch.characterUpdates), true, modelName, true, { effort })
+  const metering = meter()
+  const m = localLlm(provider, scratch, (patch) => applyCharacterUpdates(store.current().characters, patch.characterUpdates), true, modelName, true, { effort, onCall: metering.onCall, onSchema: metering.onSchema })
   const step = async (command: GameCommand) => {
     const t0 = Date.now()
     const before = store.state ? storyLength() : 0
@@ -384,6 +389,8 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     ),
     errors,
     minutes: Math.round((Date.now() - started) / 6000) / 10,
+    stamp: await stamp({ provider, model: modelName, effort, suite }, metering.report()),
+    metered: metering.report(),
   }
 }
 

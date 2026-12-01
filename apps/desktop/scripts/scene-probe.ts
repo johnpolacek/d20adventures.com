@@ -9,6 +9,7 @@ import { findCurrentActor } from "@d20/gm-core/utils/turn-actors"
 import { applyCharacterUpdates } from "../runtime/characters"
 import { adventureList, type GameCommand, game, type Packs, suggest, transitionsOf } from "../runtime/game"
 import { localLlm } from "../runtime/llm"
+import { meter, stamp } from "./run-stamp"
 import { LocalStore } from "../runtime/store"
 import { loadRecordSuite, parseSuite } from "./eval-suites"
 import { pinnedJudge } from "./judge-pin"
@@ -44,6 +45,8 @@ const suite = parseSuite(opt("--suite"))
 const provider = (opt("--provider") ?? "claude") as "claude" | "codex" | "grok" | "antigravity"
 const modelName = opt("--model")
 const effort = opt("--effort")
+// The GM's calls over every run, for the report's stamp.
+const gmMeter = meter()
 // The hero's d20s, where a run must land on one total: "10,10" is a 10 on both dice of a roll with Advantage.
 const fixedDice = opt("--dice")?.split(",").map(Number)
 // The judge pinned in judge-labels.json, unless a flag names another.
@@ -79,7 +82,7 @@ async function play(probe: Probe, packs: Packs, dir: string, rounds: number, log
   const store = new LocalStore(join(dir, "adventure.sqlite"), transitionsOf(packs))
   store.acquire()
   const scratch = mkdtempSync(join(dir, "session-"))
-  const m = localLlm(provider, scratch, (patch) => applyCharacterUpdates(store.current().characters, patch.characterUpdates), true, modelName, true, { effort })
+  const m = localLlm(provider, scratch, (patch) => applyCharacterUpdates(store.current().characters, patch.characterUpdates), true, modelName, true, { effort, onCall: gmMeter.onCall, onSchema: gmMeter.onSchema })
   const step = async (command: GameCommand) => {
     await game(store, packs, m.llm)(command)
   }
@@ -198,7 +201,9 @@ async function main() {
   say(
     `\n${counts.cleanRuns} of ${runs} runs clean, ${counts.offRuns} off the rails, ${counts.brokenRuns} crashed or not fully judged. ${off} of ${judgedRounds.length} rounds off${unjudged ? `, ${unjudged} not judged` : ""}${blind ? ` (${suite}, blind)` : ""}`
   )
-  const meta = { probe: id, suite, rounds, ...(effort ? { effort } : {}), judge }
+  // Stamped with what played the GM (run-stamp.ts). The judge's own calls are not metered here.
+  const { ms: _ms, ...metered } = gmMeter.report()
+  const meta = { probe: id, suite, rounds, ...(effort ? { effort } : {}), judge, stamp: await stamp({ provider, model: modelName, effort, suite }, gmMeter.report()), metered }
   if (blind) writeFileSync(join(out, "report.json"), `${JSON.stringify({ ...meta, blind: true, ...counts }, null, 2)}\n`)
   else writeFileSync(join(out, "report.json"), `${JSON.stringify({ ...meta, ...counts, results }, null, 2)}\n`)
   process.exitCode = counts.cleanRuns === runs ? 0 : 1

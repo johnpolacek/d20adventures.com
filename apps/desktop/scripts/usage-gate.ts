@@ -211,6 +211,17 @@ export type GateOptions = {
   overBudget?: boolean
 }
 
+// The budget above checks a projection before the run. This holds the run to it as it goes: every model call of this
+// process and the processes it starts adds its fresh tokens to one spend file, and a call past the cap is refused
+// (runtime/llm.ts). A child process keeps the cap its parent armed.
+function armLiveCap(budgetTokens?: number, maxCalls?: number) {
+  if (process.env.D20_EVAL_SPEND || (budgetTokens === undefined && maxCalls === undefined)) return
+  const dir = join(logs, "eval-spend")
+  mkdirSync(dir, { recursive: true })
+  process.env.D20_EVAL_SPEND = join(dir, `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}.txt`)
+  process.env.D20_EVAL_CAP = [budgetTokens !== undefined ? `tokens=${budgetTokens}` : "", maxCalls !== undefined ? `calls=${maxCalls}` : ""].filter(Boolean).join(",")
+}
+
 /** Prints what the run will spend, checks explicit budgets, and asks to go on. Returns only when the run may start. */
 export async function usageGate(
   what: string,
@@ -256,6 +267,10 @@ export async function usageGate(
   }
 
   const commitSession = () => {
+    // A session's budget spans its runs, so this run may spend only what the session has left.
+    const tokensLeft = budgetTokens ?? ledger?.budgetTokens
+    const callsLeft = maxCalls ?? ledger?.maxCalls
+    armLiveCap(tokensLeft === undefined ? undefined : Math.max(0, tokensLeft - (ledger?.spentFresh ?? 0)), callsLeft === undefined ? undefined : Math.max(0, callsLeft - (ledger?.spentCalls ?? 0)))
     if (session) {
       recordSessionSpend(session, {
         what,
