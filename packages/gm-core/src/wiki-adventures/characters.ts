@@ -86,6 +86,8 @@ export function buildLocalWikiTurnCharacters(args: {
       hitDiceUsed: was?.hitDiceUsed,
       // The player's own orders for the hero's reactions go on with them.
       standingOrders: was?.standingOrders,
+      // One a spell binds to another (Dominate Person) stays bound while the spell holds (`freed` below).
+      master: was?.master,
       dead: was?.dead,
       deathSaves: was?.hitPoints === 0 ? was.deathSaves : undefined,
     }
@@ -121,8 +123,10 @@ export function buildLocalWikiTurnCharacters(args: {
       ...slotFlags({ phase: "pending" }),
       behavior: npcRef.behavior ?? sheet.behavior,
     }
+    // One who yielded is still no one's foe (../sheet/sides), and one a spell binds stays bound while it holds (`freed` below).
+    const bound = { ...(was?.yielded ? { yielded: true as const } : {}), ...(was?.master ? { master: was.master } : {}) }
     if (was?.hitPoints === undefined) {
-      characters.push(withStartingHitPoints(npc))
+      characters.push({ ...withStartingHitPoints(npc), ...bound })
       continue
     }
     const lasting = spellEffectsAtEncounterEnd({ spellEffects: was.spellEffects, concentration: was.concentration })
@@ -134,6 +138,7 @@ export function buildLocalWikiTurnCharacters(args: {
       concentration: lasting.concentration,
       featureUses: was.featureUses,
       tempHitPoints: was.tempHitPoints,
+      ...bound,
     })
   }
 
