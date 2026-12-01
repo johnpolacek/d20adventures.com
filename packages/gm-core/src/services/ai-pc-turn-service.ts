@@ -1,5 +1,5 @@
 import { z } from "zod"
-import type { GmPorts, Llm } from "../ports"
+import type { GmPorts, Llm, TurnRecord } from "../ports"
 import { itemWords } from "../sheet/items"
 import { noOneToWorkOnNote } from "../sheet/creature-gated-spells"
 import { enterCombat, hadCombatBeat, harmedOther, inCombat } from "../sheet/encounter-mode"
@@ -8,6 +8,7 @@ import { boundWords } from "../sheet/masters"
 import { spellWords } from "../sheet/spells"
 import { slotOf } from "../sheet/turn-slot"
 import type { StoryBeat } from "../story/beats"
+import { diffCharacters } from "../story/merge-turn"
 import { cleanStory, type StoryScene } from "../story/clean"
 import { type KnownFact, knowledgeNote } from "../story/knowledge"
 import type { WorldState } from "../story/world-state"
@@ -248,6 +249,9 @@ export function createAiPcTurnService(ports: GmPorts) {
 
   // An exploration turn the companion's move turns into a fight goes to combat, with fresh Initiative, as a player's
   // does (../orchestration/adventure `startCombatIfNeeded`). Merged, never written whole.
+  // Runs `fn` alone among the turn's commits when the host runs beats side by side (../ports `TurnLocks`).
+  const commit = <T>(turnId: string, fn: () => Promise<T>) => (ports.locks ? ports.locks.commit(turnId, fn) : fn())
+
   async function startCombat(turnId: string): Promise<void> {
     const latest = await ports.store.getTurn({ turnId })
     if (!latest || inCombat(latest)) return
@@ -350,19 +354,15 @@ export function createAiPcTurnService(ports: GmPorts) {
         strangers: plan.strangers,
       })
 
-      await ports.store.updateTurn({
-        turnId,
-        patch: {
-          story: rollResolution.story,
-          characters: rollResolution.characters,
-          updatedAt: Date.now(),
-        },
+      // The roll's beats and the characters it changed are merged, never written whole, so a beat another hero commits
+      // meanwhile is kept. A roll that hurt someone else, or was told as a fight, starts one.
+      const before: TurnRecord = turn
+      const newBeats = rollResolution.story.slice(before.story.length)
+      await commit(turnId, async () => {
+        await ports.store.mergeTurn({ turnId, appendStory: newBeats, patchCharacters: diffCharacters(before.characters as TurnCharacter[], rollResolution.characters), updatedAt: Date.now() })
+        if (!inCombat(before) && (hadCombatBeat(newBeats) || harmedOther(before.characters as TurnCharacter[], rollResolution.characters, characterId))) await startCombat(turnId)
       })
-      // A roll that hurt someone else, or was told as a fight, starts one.
-      if (!inCombat(turn) && (hadCombatBeat(rollResolution.story.slice(turn.story.length)) || harmedOther(turn.characters as TurnCharacter[], rollResolution.characters, characterId))) {
-        await startCombat(turnId)
-        turn = (await ports.store.getTurn({ turnId })) ?? { ...turn, story: rollResolution.story, characters: rollResolution.characters }
-      } else turn = { ...turn, story: rollResolution.story, characters: rollResolution.characters }
+      turn = (await ports.store.getTurn({ turnId })) ?? { ...before, story: rollResolution.story, characters: rollResolution.characters }
       character = (turn.characters as TurnCharacter[]).find((c) => c.id === characterId)
     }
   }

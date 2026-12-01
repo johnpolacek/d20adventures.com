@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { createGmCore, type GmPorts, type Store } from "@d20/gm-core"
 import { assertPlayerCharacterControl } from "@d20/gm-core/access"
+import { autoChoices } from "@d20/gm-core/sheet/milestone"
 import { buildNextTurnFromProgression } from "@d20/gm-core/services/advance-turn-builder-service"
 import { createAdvanceTurnFinalizationService } from "@d20/gm-core/services/advance-turn-finalization-service"
 import { handleSkipPassNpcTurn } from "@d20/gm-core/services/npc-turn-branch-service"
@@ -1033,6 +1034,76 @@ async function fleeDrawsAttack() {
   if (struck) assert.ok(bandit.fled || bandit.hitPoints === 0, "the bandit is gone or down")
 }
 
+// A hero's standing orders, a level taken, and an AI companion's roll each merge only the characters they changed. A
+// beat another hero commits meanwhile, as in parallel exploration, is kept.
+async function heroWritesMerge() {
+  const otherBeat = { kind: "narration", by: { step: "reply", character: "lyra" }, text: "Lyra slips past the gate." }
+  const commitElsewhere = (game: ReturnType<typeof memoryGame>, otherId: string) => {
+    const turn = game.records.get("turn-1")
+    turn.story.push(clone(otherBeat))
+    turn.characters.find((c: { id: string }) => c.id === otherId).hitPoints = 1
+  }
+  const kept = (game: ReturnType<typeof memoryGame>, otherId: string, label: string) => {
+    const after = game.records.get("turn-1")
+    assert.ok(
+      after.story.some((b: { text?: string }) => b.text === otherBeat.text),
+      `${label}: another hero's beat is kept`
+    )
+    assert.equal(after.characters.find((c: { id: string }) => c.id === otherId).hitPoints, 1, `${label}: another beat's change to a character is kept`)
+    assert.ok(!game.writes.includes("turns:updateTurn"), `${label}: the turn is never written whole`)
+  }
+  // Another lane commits just after the call first reads the turn.
+  const raceFirstRead = (game: ReturnType<typeof memoryGame>, otherId: string) => {
+    const getTurn = game.ports.store.getTurn
+    let reads = 0
+    game.ports.store.getTurn = async (args) => {
+      const read = await getTurn(args)
+      if (++reads === 1) commitElsewhere(game, otherId)
+      return read
+    }
+  }
+
+  const orders = memoryGame()
+  raceFirstRead(orders, "garlan-ironfist")
+  await createGmCore(orders.ports).setStandingOrders({ turnId: "turn-1", characterId: "mira", orders: { "opportunity-attack": "never" } })
+  assert.deepEqual(orders.records.get("turn-1").characters.find((c: { id: string }) => c.id === "mira").standingOrders, { "opportunity-attack": "never" })
+  kept(orders, "garlan-ironfist", "standing orders")
+
+  const level = memoryGame()
+  const owed = level.records.get("turn-1").characters.find((c: { id: string }) => c.id === "mira")
+  owed.levelDue = 2
+  raceFirstRead(level, "garlan-ironfist")
+  const taken = await createGmCore(level.ports).levelUpHero({ turnId: "turn-1", characterId: "mira", choices: autoChoices(owed.sheet) })
+  assert.ok(!("problems" in taken && taken.problems), "the level is taken")
+  assert.equal(level.records.get("turn-1").characters.find((c: { id: string }) => c.id === "mira").sheet.level, 2)
+  kept(level, "garlan-ironfist", "a level taken")
+
+  // The companion's attack roll is told while another hero's beat commits.
+  const companion = memoryGame()
+  const branka = JSON.parse(readFileSync("content/settings/realm-of-myr/adventures/welcome-to-kordavos/characters/branka-stoneveil.json", "utf8")).sheet
+  const turn = companion.records.get("turn-1")
+  turn.mode = "exploration"
+  turn.characters = [
+    { id: "branka", name: "Branka", type: "pc", userId: "fixture-player", controlledBy: "ai", sheet: branka, hitPoints: 12, initiative: 20, isComplete: false, hasReplied: false },
+    { id: "bandit", name: "Bandit", type: "npc", statBlock: "bandit", hitPoints: 11, initiative: 5, isComplete: true, hasReplied: true },
+    { id: "watcher", name: "Watcher", type: "npc", statBlock: "bandit", hitPoints: 11, initiative: 1, isComplete: true, hasReplied: true },
+  ]
+  let checked = false
+  companion.ports.llm.generateObject = (async (args: { schema: z.ZodTypeAny }) => {
+    const shape = (z.toJSONSchema(args.schema) as { properties?: Record<string, unknown> }).properties ?? {}
+    if ("check" in shape) {
+      checked = true
+      return { object: args.schema.parse({ check: "attack", weapon: "warhammer", target: "bandit" }) }
+    }
+    if (checked) commitElsewhere(companion, "watcher")
+    return { object: args.schema.parse({ beats: [{ kind: "action", who: "branka", text: "Branka swings at the bandit." }] }) }
+  }) as GmPorts["llm"]["generateObject"]
+  await createGmCore(companion.ports).processAiPcTurn({ turnId: "turn-1", characterId: "branka", adventure: companion.records.get("fixture-adventure") })
+  assert.ok(checked, "the companion attacks")
+  kept(companion, "watcher", "an AI companion's roll")
+  assert.equal(companion.records.get("turn-1").characters.find((c: { id: string }) => c.id === "branka").isComplete, true, "the companion's turn is done")
+}
+
 async function phase0Guards() {
   process.env.STORE_SERVER_SECRET ??= "gm-core-check"
   const call = (fn: unknown, ctx: unknown, args: object): Promise<any> =>
@@ -1173,13 +1244,14 @@ async function main() {
     await reactionReadFresh()
     await castKeepsTurn()
     await fleeDrawsAttack()
+    await heroWritesMerge()
     await phase0Guards()
   } finally {
     Math.random = originalRandom
     Object.assign(console, originalConsole)
   }
   console.log(
-    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, the AI companion's world and fight, a reaction read fresh in the NPCs' loop, a cast that keeps the turn until it resolves, a flight that draws Opportunity Attacks, access, AI companion, instance isolation, duplicate/stale/invalid transitions passed."
+    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, the AI companion's world and fight, a reaction read fresh in the NPCs' loop, a cast that keeps the turn until it resolves, a flight that draws Opportunity Attacks, hero writes merged beside another beat, access, AI companion, instance isolation, duplicate/stale/invalid transitions passed."
   )
 }
 main().catch((error) => {

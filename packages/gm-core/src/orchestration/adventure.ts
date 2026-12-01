@@ -509,9 +509,11 @@ export function createAdventure(ports: GmPorts) {
     const { turn } = await assertAdventureAccessByTurn(userId, turnId)
     assertPlayerCharacterControl(userId, turn, characterId)
     const standingOrders = standingOrdersSchema.parse(orders)
-    await ports.store.updateTurn({
-      turnId,
-      patch: { characters: (turn.characters as TurnCharacter[]).map((character) => (character.id === characterId ? { ...character, standingOrders } : character)), updatedAt: Date.now() },
+    // Merged onto the hero as the turn now stands, so a beat another hero commits meanwhile is kept.
+    await commit(turnId, async () => {
+      const latest = (await ports.store.getTurn({ turnId })) ?? turn
+      const hero = (latest.characters as TurnCharacter[]).find((c) => c.id === characterId)
+      if (hero) await ports.store.mergeTurn({ turnId, patchCharacters: [{ id: characterId, character: { ...hero, standingOrders } }], updatedAt: Date.now() })
     })
     return { standingOrders }
   }
@@ -522,19 +524,21 @@ export function createAdventure(ports: GmPorts) {
   async function levelUpHero({ turnId, characterId, choices }: { turnId: string; characterId: string; choices: LevelUpChoices }) {
     const userId = await ports.identity()
     if (!userId) throw new Error("Unauthorized")
-    const { turn } = await assertAdventureAccessByTurn(userId, turnId)
-    const character = assertPlayerCharacterControl(userId, turn, characterId) as TurnCharacter
-    if (!levelOwed(character)) throw new Error("No level is owed to this hero.")
-    if (inFight(turn as Parameters<typeof inFight>[0])) throw new Error("A level is taken once the fight is over.")
-    const taken = takeLevel(character, choices)
-    if ("problems" in taken) return { problems: taken.problems }
-    const levelled = taken.character
-    await ports.store.updateTurn({
-      turnId,
-      patch: { characters: (turn.characters as TurnCharacter[]).map((other) => (other.id === characterId ? levelled : other)), updatedAt: Date.now() },
+    const first = await assertAdventureAccessByTurn(userId, turnId)
+    assertPlayerCharacterControl(userId, first.turn, characterId)
+    // Taken from the hero as the turn now stands, and merged, so a beat another hero commits meanwhile is kept.
+    const taken = await commit(turnId, async () => {
+      const turn = (await ports.store.getTurn({ turnId })) ?? first.turn
+      const character = assertPlayerCharacterControl(userId, turn, characterId) as TurnCharacter
+      if (!levelOwed(character)) throw new Error("No level is owed to this hero.")
+      if (inFight(turn as Parameters<typeof inFight>[0])) throw new Error("A level is taken once the fight is over.")
+      const taken = takeLevel(character, choices)
+      if (!("problems" in taken)) await ports.store.mergeTurn({ turnId, patchCharacters: [{ id: characterId, character: taken.character }], updatedAt: Date.now() })
+      return taken
     })
-    await ports.store.keepHero({ adventureId: turn.adventureId, characterId, sheet: levelled.sheet })
-    return { sheet: levelled.sheet }
+    if ("problems" in taken) return { problems: taken.problems }
+    await ports.store.keepHero({ adventureId: first.turn.adventureId, characterId, sheet: taken.character.sheet })
+    return { sheet: taken.character.sheet }
   }
 
   // Deterministic inventory mutation (equip, swap, attune, unattune, transfer). Zero LLM calls.
