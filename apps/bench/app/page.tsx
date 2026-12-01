@@ -56,13 +56,12 @@ export default function Home() {
       <div className="up-layout">
         <article className="up-main b-wide">
           <header className="up-title-block">
-            {results.sample && (
-              <p className="b-banner" role="note">
-                <strong>Sample Data.</strong> These scores are made up to build the page. No model has run the bench yet.
-              </p>
-            )}
-            <h1>D20 Bench</h1>
-            <p className="up-dek">How well each AI runs D20 Adventures as its game master, scored by the game’s own tests.</p>
+            <h1>
+              Independent Analysis of
+              <br />
+              AI Game Masters
+            </h1>
+            <p className="up-dek">Compare LLMs acting as RPG game masters across GM intelligence, time per task and cost per task.</p>
             <p className="up-meta">
               <span>Suite {results.suite}</span>
               <span>{released}</span>

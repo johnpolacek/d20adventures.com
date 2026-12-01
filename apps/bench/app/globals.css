@@ -47,15 +47,6 @@ html {
 .updates-page .b-wide {
   --up-col: 1120px;
 }
-.b-banner {
-  margin: 0 0 8px;
-  padding: 10px 16px;
-  border: 1px solid var(--up-warn);
-  border-radius: 6px;
-  color: var(--up-warn);
-  font-family: var(--up-ui);
-  font-size: 15px;
-}
 .up-table td .b-sub {
   display: block;
   color: var(--up-faint);
@@ -86,4 +77,35 @@ html {
 }
 .up-table tbody tr:last-child th {
   border-bottom: 0;
+}
+
+/* Cinzel's lowercase are small caps that stand taller than its figures, so "ench" is set down to the height of the 20. */
+.b-small-caps {
+  font-size: 0.82em;
+}
+
+/* The bench's mark is brown, not the game's blue. On paper the die is washed to sepia, keeping its white ground white so
+ * it still multiplies away, and the name is set in brown. By night both are turned to tan. */
+html body:has(.updates-page) [data-site-brand] {
+  filter: none;
+}
+html body:has(.updates-page) [data-site-brand] > img {
+  filter: url(#b-die-ink) grayscale(1) sepia(1) saturate(1.15) hue-rotate(-13deg) brightness(1.04);
+}
+html body:has(.updates-page) [data-site-brand] > div {
+  background: linear-gradient(180deg, #8a5a2e 0%, #5e3b1c 55%, #3f2510 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* A hairline edge keeps the letters' outline against the paper, and a light line under each stroke presses them in. */
+  -webkit-text-stroke: 0.3px rgb(52 28 10 / 0.55);
+  filter: drop-shadow(0 1px 0 rgb(255 246 230 / 0.8));
+}
+html[data-update-theme="dark"] body:has(.updates-page) [data-site-brand] > img {
+  filter: grayscale(1) invert(1) sepia(1) saturate(1.2) hue-rotate(-13deg) brightness(0.8);
+}
+html[data-update-theme="dark"] body:has(.updates-page) [data-site-brand] > div {
+  filter: drop-shadow(0 -1px 0 rgb(0 0 0 / 0.6));
+  -webkit-text-stroke: 0.5px rgb(255 236 200 / 0.35);
+  background-image: linear-gradient(180deg, #e8cf9c 0%, #c9a46a 55%, #a57f4a 100%);
 }

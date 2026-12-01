@@ -10,7 +10,7 @@ import { LedgerThemeToggle } from "./theme-toggle"
  * the light and dark switch. It wears the game site's header attributes, so ledger.css draws it as that header's
  * quiet strip and turns the mark light by night. `children` sit before the switch.
  */
-export function LedgerBar({ name, href = "/", children }: { name: string; href?: string; children?: ReactNode }) {
+export function LedgerBar({ name, href = "/", children }: { name: ReactNode; href?: string; children?: ReactNode }) {
   return (
     <header
       data-site-header

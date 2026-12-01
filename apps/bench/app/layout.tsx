@@ -15,16 +15,34 @@ const syne = Syne_Mono({ subsets: ["latin"], variable: "--font-syne-mono", displ
 const ledgerMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-update-mono", weight: ["400", "500"], display: "swap" })
 
 export const metadata: Metadata = {
-  title: "D20 Bench",
-  description: "How well each AI runs D20 Adventures as its game master, scored by the game’s own tests.",
+  title: "D20 Bench: Independent Analysis of AI Game Masters",
+  description: "Compare LLMs acting as RPG game masters across GM intelligence, time per task and cost per task.",
 }
+
+const TABLE = "0.0 0.02 0.05 0.085 0.123 0.165 0.209 0.255 0.304 0.354 0.406 0.46 0.515 0.571 0.629 0.688 0.748 0.81 0.872 1 1"
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${rethinkSans.variable} ${literata.variable} ${cinzel.variable} ${syne.variable} ${ledgerMono.variable}`} suppressHydrationWarning>
       <body className="min-h-screen font-serif antialiased">
         <script dangerouslySetInnerHTML={{ __html: ledgerThemeScript }} />
-        <LedgerBar name="D20 Bench" />
+        {/* Deepens the die's pale edges: a curve that darkens its light tones, while its near-white ground goes to white so it still multiplies away on paper. */}
+        <svg width="0" height="0" aria-hidden className="absolute">
+          <filter id="b-die-ink" colorInterpolationFilters="sRGB">
+            <feComponentTransfer>
+              <feFuncR type="table" tableValues={TABLE} />
+              <feFuncG type="table" tableValues={TABLE} />
+              <feFuncB type="table" tableValues={TABLE} />
+            </feComponentTransfer>
+          </filter>
+        </svg>
+        <LedgerBar
+          name={
+            <>
+              D20 B<span className="b-small-caps">ench</span>
+            </>
+          }
+        />
         <main id="main">{children}</main>
         <footer className="b-foot">
           <nav>
