@@ -66,7 +66,7 @@ const sections: LegalSection[] = [
     title: "Our Content",
     body: (
       <p>
-        The adventures, art and site are ours. Some game rules come from the SRD 5.2.1 under CC-BY-4.0. See <Link href="/licenses">Licenses</Link>.
+        The platform code is open source under GNU AGPL-3.0. Our original Realm of Myr adventures, lore, art, 3D figures and audio stay ours (All Rights Reserved, free for personal, non-commercial play). Some game rules come from the SRD 5.2.1 under CC-BY-4.0. See <Link href="/licenses">Licenses</Link>.
       </p>
     ),
   },
@@ -110,8 +110,8 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of Use"
-      updated="November 20, 2026"
-      intro={<p>These terms cover the D20 Adventures website and desktop app. By using either, you agree to them.</p>}
+      updated="November 30, 2026"
+      intro={<p>These terms cover the D20 Adventures website and desktop app. By using either, you agree to them. They do not cover self-hosted instances run by other people.</p>}
       sections={sections}
     />
   )

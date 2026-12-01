@@ -34,7 +34,7 @@ const sections: LegalSection[] = [
         <ul>
           <li>To run the game and your account.</li>
           <li>To fix bugs and improve the adventures and the Game Master.</li>
-          <li>To train or tune AI models. This can include what you type and the stories you play.</li>
+          <li>To test and evaluate the Game Master, including using saved game logs to debug issues and improve prompts and rules.</li>
           <li>To send emails you asked for. Every email has an unsubscribe link.</li>
           <li>To keep the service safe and enforce the <Link href="/terms">Terms of Use</Link>.</li>
         </ul>
@@ -47,8 +47,11 @@ const sections: LegalSection[] = [
     body: (
       <ul>
         <li>On the website, what you type and the game state go to AI companies, such as OpenAI and Google, to write the story and make images and voices.</li>
-        <li>In the desktop app, games are saved on your computer and run through the AI tool you sign in to there.</li>
-        <li>Either way, that company’s own terms decide how it keeps or uses the data. We don’t control that.</li>
+        <li>In the desktop app, solo games are saved on your computer and run through the AI tool you sign in to there.</li>
+        <li>
+          In a hosted multiplayer game, your hero, chat and actions are sent to the host’s computer and processed through the host’s chosen AI CLI (such as Claude Code, Codex, Grok or Antigravity), and optionally fal.ai if the host generates 3D figures. The host’s app may also upload narrated audio clips to our file storage so everyone at the table can hear them.
+        </li>
+        <li>Either way, each AI provider’s own terms decide how it keeps or uses data. We don’t control that, and we don’t control third-party self-hosted instances of the open-source code.</li>
       </ul>
     ),
   },
@@ -71,8 +74,8 @@ const sections: LegalSection[] = [
     title: "Keeping and Deleting",
     body: (
       <p>
-        We keep your data while your account is open. To see, fix, download or delete it, {contactUs}. Backups may take a while to clear, and data
-        already used to train an AI model can’t be pulled back out of it. Where you live may give you more rights, and we’ll honor them.
+        We keep your data while your account is open. To see, fix, download or delete it, {contactUs}. Backups may take a while to clear, and
+        hosted game data saved on another player’s computer is controlled by that host. Where you live may give you more rights, and we’ll honor them.
       </p>
     ),
   },
@@ -98,8 +101,8 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="November 20, 2026"
-      intro={<p>This covers the D20 Adventures website and desktop app: what we collect, why, and who sees it.</p>}
+      updated="November 30, 2026"
+      intro={<p>This covers the D20 Adventures website and desktop app: what we collect, why, and who sees it. It does not cover self-hosted instances run by other people.</p>}
       sections={sections}
     />
   )
