@@ -132,8 +132,8 @@ export function setNarratorEngine(e: NarratorEngine | null): NarratorEngine | nu
   spokeOnce = false
   for (const c of clips.values()) if (!c.settled) c.abort.abort()
   clips.clear()
-  if (names && e?.names) e.names(names).catch(() => {})
   if (narratorVoice()) warmNarrator()
+  if (names && e?.names) e.names(names).catch(() => {})
   for (const l of listeners) l()
   return prev
 }
@@ -154,10 +154,12 @@ export function warmNarrator() {
   if (!engine) return
   state = "loading"
   const gen = generation
-  engine.load().then(
+  const current = engine
+  current.load().then(
     () => {
       if (gen !== generation) return
       state = "ready"
+      if (names && current.names) current.names(names).catch(() => {})
       for (const l of listeners) l()
     },
     () => {
@@ -179,14 +181,16 @@ let namesKey = "{}"
 let names: Pronunciations | null = null
 export function setNarratorNames(list: Pronunciations) {
   const key = JSON.stringify(list)
-  if (key === namesKey || !engine?.names) return
+  if (key === namesKey) return
   namesKey = key
   names = list
+  for (const c of clips.values()) if (!c.settled) c.abort.abort()
   clips.clear()
-  engine.names(list).catch(() => {})
+  if (engine?.names) engine.names(list).catch(() => {})
 }
 const KEEP = 80
 function say(text: string, voice: NarratorVoice, signal?: AbortSignal): Promise<NarratorClip> {
+  if (signal?.aborted) return Promise.reject(signal.reason)
   const key = `${voice}|${text}`
   let made = clips.get(key)
   if (!made) {
@@ -514,6 +518,7 @@ export function speak(text: string, voice: NarratorVoice, onSentence?: (index: n
   const c = audio()
   // A context still waking from the first touch, or held while the tab is hidden, plays the words once it runs.
   if (!c || state !== "ready") return null
+  const gen = generation
   return createSpeaking(
     text,
     voice,
@@ -523,11 +528,13 @@ export function speak(text: string, voice: NarratorVoice, onSentence?: (index: n
       duck,
       onSoundOff: (cb) => onSoundSetting((on) => !on && cb()),
       synthesize: say,
-      hasSpokenOnce: () => spokeOnce,
+      hasSpokenOnce: () => gen !== generation || spokeOnce,
       markSpoken: () => {
-        spokeOnce = true
+        if (gen === generation) spokeOnce = true
       },
-      onStalled: failNarrator,
+      onStalled: () => {
+        if (gen === generation) failNarrator()
+      },
     },
     onSentence,
     speaker

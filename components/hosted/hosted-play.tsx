@@ -24,11 +24,11 @@ import { cn } from "@/lib/utils"
 // the guest plays it (narrator-hosted.ts). The guest only turns it on or off. The engine is this game's while the page
 // is up, and the one before comes back when it is left, with whatever it was still fetching aborted.
 function useHostsNarrator(adventureId: string, voice: string | null | undefined) {
-  useEffect(() => holdNarratorEngine(hostedNarrator((key, relayed) => `/api/hosted/${adventureId}/voice/${key}${relayed ? "?relay=1" : ""}`)), [adventureId])
   useEffect(() => {
     setHostVoice(voice ?? null)
     return () => setHostVoice(undefined)
   }, [voice])
+  useEffect(() => holdNarratorEngine(hostedNarrator((key, relayed) => `/api/hosted/${adventureId}/voice/${key}${relayed ? "?relay=1" : ""}`)), [adventureId])
 }
 
 type State = Parameters<typeof hostedSave>[0] & { hostOnline: boolean; userId: string; chat: ChatLine[] }

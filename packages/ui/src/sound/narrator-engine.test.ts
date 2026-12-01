@@ -70,6 +70,7 @@ test("holdNarratorEngine gives back the engine before, unless another took over"
   setNarratorEngine(base)
   const release = holdNarratorEngine(fakeEngine().engine)
   release()
+  assert.equal(setNarratorEngine(base), base)
   const a = fakeEngine().engine
   const releaseA = holdNarratorEngine(a)
   const b = fakeEngine().engine
@@ -77,4 +78,15 @@ test("holdNarratorEngine gives back the engine before, unless another took over"
   releaseA()
   // b stayed: a narrationClips sentence goes to b.
   assert.equal(setNarratorEngine(null), b)
+})
+
+test("an already-aborted signal rejects immediately without invoking engine.say", async () => {
+  const { engine, asked } = fakeEngine()
+  setNarratorEngine(engine)
+  const [piece] = narrationClips("The harbor bell tolls once.", "bf_emma")
+  const controller = new AbortController()
+  controller.abort(new Error("cancelled"))
+  await assert.rejects(piece.clip(controller.signal), /cancelled/)
+  assert.equal(asked.length, 0)
+  setNarratorEngine(null)
 })

@@ -49,6 +49,7 @@ export function useHostedVoice(adventureId: string | null, turn: Turn | null | u
       for (const piece of narrationClips(paragraph.text, voice, paragraph.speaker)) {
         queue.add(signal, async (signal) => {
           const key = await clipKey(piece.voice, piece.text)
+          if (signal.aborted) return
           const id = `${adventureId}:${key}`
           if (sent.has(id)) return
           sent.add(id)
