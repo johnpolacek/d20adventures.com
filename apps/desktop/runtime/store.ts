@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { DatabaseSync } from "node:sqlite"
 import type { AdventureRecord, Store, TurnRecord, WikiTurnCommit } from "@d20/gm-core"
 import type { HeroFigureRef } from "@d20/gm-core/host/figures"
+import { withoutCoatings } from "@d20/gm-core/sheet/poisons"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { slotFlags, slotOf, transitionTurnSlot } from "@d20/gm-core/sheet/turn-slot"
 import { mergeKnowledge } from "@d20/gm-core/story/knowledge"
@@ -266,7 +267,9 @@ export class LocalStore implements Store, Roster {
   kept(): Record<string, KeptHero> {
     return Object.fromEntries((this.db.prepare("SELECT id, json FROM kept").all() as { id: string; json: string }[]).map((r) => [r.id, JSON.parse(r.json)]))
   }
-  async keepHero({ characterId, sheet }: { adventureId: string; characterId: string; sheet: Sheet }) {
+  async keepHero({ characterId, sheet: held }: { adventureId: string; characterId: string; sheet: Sheet }) {
+    // Kept for the adventures to come, when time has passed: poison on a blade has dried or been wiped.
+    const sheet = withoutCoatings(held)
     const hero = this.heroes().find((h) => h.id === characterId)
     if (hero) this.putHero({ ...hero, sheet })
     else this.db.prepare("INSERT INTO kept VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET json=excluded.json").run(characterId, JSON.stringify({ sheet } satisfies KeptHero))

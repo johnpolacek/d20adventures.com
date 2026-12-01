@@ -22,6 +22,7 @@ import { giveLoot, type LootGiven, lootDue } from "../sheet/loot"
 import { isPartyPackEmpty } from "../sheet/party-pack"
 import { raisedTo } from "../sheet/milestone"
 import { placeCharacters, standingWords } from "../sheet/placement"
+import { expireCoatings } from "../sheet/poisons"
 import { partyRest, restName } from "../sheet/rest"
 import { sideOf } from "../sheet/sides"
 import { roundTurns } from "../sheet/spell-rounds"
@@ -297,7 +298,10 @@ export function createAdvanceTurn(ports: GmPorts) {
       const turned = isTransition ? undefined : roundTurns({ characters: beforeRound, d20: rollD20, roll: rollDie, rules: { playerDeath: artifacts.manifest.playerDeath } })
       if (turned) nextWorldState = recordDeaths(nextWorldState, turned.characters, turn.encounterId, currentTurnOrder)
       const settled = turned ? turned.characters.filter((character) => !isDead(character) && !character.fled) : beforeRound
-      const reopened = (rescuing ? rescuedCharacters(settled) : settled).map(atRoundStart)
+      // A poison coating whose minute has run dries as the next round opens (../sheet/poisons).
+      const reopened = (rescuing ? rescuedCharacters(settled) : settled)
+        .map(atRoundStart)
+        .map((character) => (character.sheet?.coated ? { ...character, sheet: expireCoatings(character.sheet, currentTurnOrder + 1) } : character))
       // Once no foe stands, each hero picks up what they threw and gathers half the ammunition they spent. Leaving the
       // encounter while foes still stand loses what lies there (../sheet/ammunition).
       const foesStand = (turn.characters as TurnCharacter[]).some((character) => sideOf(character) === "foe" && !isDead(character) && !character.fled && !isDown(character))

@@ -3,10 +3,11 @@ import { equipmentById } from "@d20/srd/equipment"
 import { poisonById } from "@d20/srd/poisons"
 import type { Poison } from "@d20/srd/schema/equipment"
 import type { ConditionChange } from "./harm"
+import { useOf } from "./ammunition"
 import { checkBonus, type Roller } from "./check"
 import { conditionName, withCondition } from "./conditions"
 import { withDamage } from "./death"
-import { normalizePackEntry, removePackEntryAt } from "./party-pack"
+import { normalizePackEntry, packEntryCount, removePackEntryAt } from "./party-pack"
 import type { PackEntry, Sheet, WeaponCoating } from "./sheet"
 
 /** Canonical SRD equipment id for Basic Poison, plus the shorthand alias used in authored content. */
@@ -58,7 +59,8 @@ export function resolveWeaponPoison(poisonId: string): WeaponPoisonSpec | undefi
     id: poison.id,
     canonicalId: poison.id,
     name: poison.name,
-    activation: "action",
+    // SRD 5.2.1 Poison: "Injury poison can be applied as a Bonus Action to a weapon, a piece of ammunition, or similar object."
+    activation: "bonus-action",
     triggerDamageTypes: ["piercing", "slashing"],
     hitsForWeapon: 1,
     hitsForAmmo: 1,
@@ -75,7 +77,8 @@ export type CoatResult =
 /**
  * Coat an owned slashing/piercing weapon or ammunition bundle with a carried poison from `sheet.pack`.
  * - Basic Poison: Bonus Action in combat, 1 weapon (1 hit) or 3 pieces of ammunition, dries out after 1 minute (10 rounds).
- * - Other SRD injury poisons: Action in combat, 1 weapon or 1 piece of ammunition, lasts until delivered.
+ * - Other SRD injury poisons: Bonus Action in combat, 1 weapon or 1 piece of ammunition, lasts until delivered.
+ * Ammunition must be the hero's own, and no more pieces are coated than they carry (`ammunitionOwned`).
  */
 export function coatWeapon(
   sheet: Sheet,
@@ -107,7 +110,9 @@ export function coatWeapon(
       return { ok: false, reason: `${spec.name} can only coat a weapon that deals Piercing or Slashing damage.` }
     }
   } else if (equip.kind === "ammunition") {
-    hitsLeft = spec.hitsForAmmo
+    const owned = ammunitionOwned(sheet, weaponId)
+    if (owned < 1) return { ok: false, reason: `The hero has no ${equip.name} to coat.` }
+    hitsLeft = Math.min(spec.hitsForAmmo, owned)
   } else {
     return { ok: false, reason: `${equip.name} cannot be coated with poison.` }
   }
@@ -150,6 +155,27 @@ export function coatWeapon(
   }
 }
 
+/**
+ * How many pieces of an ammunition the sheet shows the hero owns: those in their backpack, and those in their quiver or
+ * case. The quiver's count is kept once a piece is spent (`stock.carried`). Before then a weapon equipped that shoots it
+ * comes with one bundle (./ammunition `equippedCount`), and with no such weapon the hero has none at hand.
+ */
+export function ammunitionOwned(sheet: Sheet, ammunitionId: string): number {
+  const packed = (sheet.pack ?? []).reduce((sum, raw) => {
+    const entry = normalizePackEntry(raw)
+    return entry.id === ammunitionId ? sum + packEntryCount(entry) : sum
+  }, 0)
+  const counted = sheet.stock?.carried?.[ammunitionId]
+  if (counted !== undefined) return counted + packed
+  const shoots = (sheet.weapons ?? []).some((id) => {
+    const use = useOf(id)
+    return use?.kind === "ammunition" && use.id === ammunitionId
+  })
+  const item = equipmentById.get(ammunitionId)
+  const bundle = item?.kind === "ammunition" ? (item.bundleSize ?? 20) : 0
+  return (shoots ? bundle : 0) + packed
+}
+
 /** Find an active (non-expired, hitsLeft > 0) poison coating for a weapon or its ammunition. */
 export function activeCoatingFor(
   sheet: Sheet | undefined,
@@ -189,6 +215,24 @@ export function expireCoatings(sheet: Sheet, currentOrder: number): Sheet {
     return rest
   }
   return { ...sheet, coated: kept }
+}
+
+/** A sheet with every coating wiped: the hero kept for adventures to come, when time has passed and poison dried. */
+export function withoutCoatings(sheet: Sheet): Sheet {
+  if (!sheet.coated) return sheet
+  const { coated: _removed, ...rest } = sheet
+  return rest
+}
+
+/**
+ * A sheet after an hour or more passes, as on a rest: a coating that keeps its potency for a time (Basic Poison, 1
+ * minute) dries, and an injury poison, potent until delivered, stays.
+ */
+export function coatingsAfterHours(sheet: Sheet): Sheet {
+  if (!sheet.coated) return sheet
+  const kept = Object.fromEntries(Object.entries(sheet.coated).filter(([, coating]) => coating.expiresAtOrder === undefined))
+  if (Object.keys(kept).length === Object.keys(sheet.coated).length) return sheet
+  return Object.keys(kept).length ? { ...sheet, coated: kept } : withoutCoatings(sheet)
 }
 
 /** Decrement `hitsLeft` on a weapon coating, deleting the coating at 0. */

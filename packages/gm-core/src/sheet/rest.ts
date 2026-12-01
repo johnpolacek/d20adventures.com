@@ -15,6 +15,7 @@ import { hitPointsOf, withHitPoints } from "./hit-points"
 import { itemsRested } from "./item-spend"
 import { attuneOnShortRest } from "./items"
 import type { Sheet } from "./sheet"
+import { coatingsAfterHours } from "./poisons"
 import { longRestInspiration } from "./species-traits"
 import { keptByRest, spellEffectsRested } from "./spell-effects"
 import { spellcastingOf } from "./spells"
@@ -138,11 +139,18 @@ function timePasses<T extends Rester>(character: T, hours: number, asleep: boole
   const { spellEffects: __, conditions: ___, concentration: ____, shape: _____, ...bare } = rest
   return {
     ...bare,
+    ...(bare.sheet ? { sheet: coatingsAfterHours(bare.sheet) } : {}),
     ...(spellEffects.length ? { spellEffects } : {}),
     ...(conditions.length ? { conditions } : {}),
     ...(held ? { concentration: held } : {}),
     ...(shape ? { shape } : {}),
   } as T
+}
+
+// The hours of a rest pass for one who gains nothing from it too: Basic Poison on their blade dries (./poisons).
+function coatingsDried<T extends Rester>(character: T): T {
+  const sheet = character.sheet && coatingsAfterHours(character.sheet)
+  return sheet && sheet !== character.sheet ? { ...character, sheet } : character
 }
 
 // Why a character gains nothing from a rest, if they do not: the dead, and anyone at 0 hit points, who cannot start one.
@@ -167,7 +175,7 @@ function unrested(character: Rester): string | undefined {
  */
 export function shortRest<T extends Rester>(character: T, options: { roll: (sides: number) => number }): RestResult<T> {
   const refused = unrested(character)
-  if (refused) return { character, facts: [refused] }
+  if (refused) return { character: coatingsDried(character), facts: [refused] }
   const name = character.name ?? "The character"
   const facts: string[] = []
   let rested = timePasses(character, 1, false)
@@ -247,7 +255,7 @@ export function shortRest<T extends Rester>(character: T, options: { roll: (side
  */
 export function longRest<T extends Rester>(character: T, options: { roll?: (sides: number) => number } = {}): RestResult<T> {
   const refused = unrested(character)
-  if (refused) return { character, facts: [refused] }
+  if (refused) return { character: coatingsDried(character), facts: [refused] }
   const name = character.name ?? "The character"
   const { tempHitPoints: _, hitDiceUsed: __, featureUses: ___, spellSlots: ____, ...rest } = timePasses(character, 8, true)
   let rested = rest as T

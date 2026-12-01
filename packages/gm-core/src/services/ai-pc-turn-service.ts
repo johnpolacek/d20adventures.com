@@ -324,6 +324,7 @@ export function createAiPcTurnService(ports: GmPorts) {
           story: turn.story,
           characters: turn.characters as TurnCharacter[],
           adventureId: turn.adventureId,
+          order: turn.order,
           isFinalEncounter: turn.isFinalEncounter,
         },
         character: character as TurnCharacter & { rollRequired: RequiredRoll },

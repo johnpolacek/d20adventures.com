@@ -274,7 +274,15 @@ export function unequipWeapon(sheet: Sheet, equipmentId: string): InventoryResul
     const { weapons: _removed, ...rest } = sheet
     return rest
   })()
-  const next = withPack(base, nextPack)
+  // A weapon put away is wiped clean: its poison does not wait in the pack.
+  const wiped: Sheet = (() => {
+    if (!base.coated?.[equipmentId]) return base
+    const { [equipmentId]: _wiped, ...coated } = base.coated
+    if (Object.keys(coated).length) return { ...base, coated }
+    const { coated: _none, ...rest } = base
+    return rest
+  })()
+  const next = withPack(wiped, nextPack)
   return { ok: true, sheet: next, summary: `Stows ${weapon.name} in backpack.` }
 }
 

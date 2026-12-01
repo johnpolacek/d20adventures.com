@@ -198,6 +198,7 @@ Started 2026-11-23. Four substages, each built in its own orb at the same time, 
 - T2. Sight and light. An encounter says how it is lit, and sight tells Darkness from fog: Devil's Sight, One with Shadows, Witch Sight, Darkvision as a spell, See Invisibility, Daylight, Sunlight Sensitivity, and the Darkness spell.
 - T3. Monster blocks the engine does not read yet: the 90 of 146 save, area, Recharge and uses-a-day actions, the 55 of 82 Legendary options that cast or force a save, the Bonus Actions that carry a save, an attack or damage, and the 23 hit riders with words left over. Blocks in the four adventures first.
 - T4. The class pieces left: a smite on an Extra Attack, Wild Companion, Gift of the Protectors, and the swap of a known Wild Shape form on a Long Rest, asked on both hosts' rests.
+- Tracked, 2026-11-30: gear in a fight spends no Action or Bonus Action yet. By the SRD 5.2.1, donning or doffing a Shield takes the Utilize action, Basic Poison and an injury poison are applied as a Bonus Action, and a turn has one of each. The deterministic `toggleShield` and `coatWeapon` commands stay allowed in combat and do not end the hero's turn, because a hero's turn stores no record of the Action and Bonus Action it has used. The fix needs that record on the turn slot, a save field kept optional, read by both commands and by the GM's own rolls.
 
 ## Unknowns
 
