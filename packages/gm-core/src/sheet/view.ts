@@ -13,6 +13,7 @@ import { deriveSheet, grantsFeatByLevel, keptChoiceOf, keptOptions, pickOptions 
 import { featureUseCount } from "./feature-rules"
 import type { HitPoints } from "./hit-points"
 import { speciesById } from "./house-species"
+import { gearViewOf, type SheetGearView } from "./inventory"
 import { type ItemView, itemViews } from "./items"
 import { reactionsOf } from "./reactions"
 import { shapeOf } from "./shape"
@@ -70,6 +71,8 @@ export type SheetView = {
   spellcasting?: SheetSpellcasting
   /** The magic items the hero owns, in the order owned. */
   items: ItemView[]
+  /** Equipped armor/shield/weapons, attunement slots, backpack, and coin. */
+  gear: SheetGearView
   /** The Beast form the hero is in, by name: "Wolf". Left out in their own shape. Armor Class and Speed are then the form's. */
   form?: string
   /** The hero has Heroic Inspiration (./heroic-inspiration). Left out when they do not. */
@@ -217,6 +220,7 @@ export function sheetView(
     features,
     reactions: reactionsOf({ id: "", type: "pc", sheet }),
     items: itemViews(sheet),
+    gear: gearViewOf(sheet),
     ...(spellcasting ? { spellcasting } : {}),
     ...(form ? { form: form.name } : {}),
     ...(heroicInspiration ? { heroicInspiration: true as const } : {}),

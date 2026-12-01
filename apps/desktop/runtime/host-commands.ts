@@ -1,5 +1,6 @@
 import type { AdventureRecord, TurnRecord } from "@d20/gm-core"
 import { FIGURE_POLICIES, type FigureJobRequest, HERO_FIGURE_FILE_RULES, type HeroFigureFile, type HostFigureCapabilities, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
+import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
 import { z } from "zod"
 import type { GuestHero, HostedSummary } from "../../../lib/host/server"
 import { probeFigureCapabilities } from "./capabilities"
@@ -125,6 +126,8 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("react"), characterId: id, take: z.boolean() }),
       // Replies the host's GM offers for the hero's turn. They come back on the job, by the id returned here.
       z.object({ kind: z.literal("suggest"), characterId: id }),
+      // Deterministic inventory mutation (equip/swap/attune/transfer), zero LLM calls.
+      z.object({ kind: z.literal("inventory"), characterId: id, action: inventoryActionSchema }),
     ]),
     token,
   }),

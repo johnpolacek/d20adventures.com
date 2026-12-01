@@ -1,6 +1,8 @@
 import { Heading } from "@d20/ui/typography/heading"
 import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
 import { inCombat, isHumanPc, isOpenSpotlight, pendingHumanPcs, type ReplyTarget, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import type { InventoryAction } from "@d20/gm-core/sheet/inventory"
+import { isPartyPackEmpty } from "@d20/gm-core/sheet/party-pack"
 import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import type { LevelUpChoices } from "@d20/gm-core/sheet/level-up"
 import { metres } from "@d20/gm-core/sheet/space"
@@ -16,6 +18,7 @@ import { served } from "@d20/stage/served"
 import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react"
 import { useSheetView, useSheetViews } from "@d20/ui/adventure/use-sheet-view"
 import { CharacterCard } from "@d20/ui/stage/character-card"
+import { PartyPackPanel } from "@d20/ui/stage/party-pack"
 import { CityMapInset, CityMapPanel } from "@d20/ui/stage/city-map"
 import { NARRATOR_VOICES, narratorAvailable, sentenceOf, setNarratorNames, setNarratorVoice, spokenGender, voiceIsHosts } from "@d20/ui/sound/narrator"
 import { setSoundOn, soundOn } from "@d20/ui/sound/settings"
@@ -208,6 +211,8 @@ export function StagePlay(props: {
   // A player's choices for the level a finished adventure owes their hero. Resolves to what stopped the level, or
   // nothing when it was taken. Without it no level is offered.
   onLevel?: (turnId: string, characterId: string, choices: LevelUpChoices) => Promise<string | undefined>
+  // Deterministic inventory mutation (equip/swap/attune/transfer), zero LLM calls.
+  onInventory?: (turnId: string, characterId: string, action: InventoryAction) => Promise<boolean>
   // NPC turns, AI heroes' turns and the end of a round run on their own. An NPC's or AI hero's turn is written while
   // the story before it is read, and the end of a round once the round has been read. One that fails leaves the
   // Continue button, to retry. Without it Continue always waits for a click.
@@ -236,7 +241,7 @@ export function StagePlay(props: {
   const { onError, onEscape, onStage } = props
 
   const [draft, setDraft] = useState("")
-  const [open, setOpen] = useState<"journal" | "chat" | "settings" | "map" | "feedback" | null>(null)
+  const [open, setOpen] = useState<"journal" | "chat" | "settings" | "map" | "feedback" | "pack" | null>(null)
   const [playback, dispatch] = useReducer(playbackReducer, save?.adventure._id ?? null, initialPlaybackState)
   const reading = isReadingOf(playback)
   const paragraph = playback.paragraph
@@ -350,7 +355,35 @@ export function StagePlay(props: {
   const ordersFor =
     props.onOrders && cardCharacter?.type === "pc" && cardCharacter.controlledBy !== "ai" && props.controls(cardCharacter) && cardSheet ? heroReactions(cardSheet.reactions, cardOrders) : undefined
   const cardAttitude = cardCharacter?.type === "npc" ? save?.adventure.worldState?.attitudes?.[cardCharacter.id] : undefined
-  const card = cardCharacter ? characterInfo(cardCharacter, portrait(cardCharacter), cardSheet, standingOf(cardCharacter, cardSheet), ordersFor, cardAttitude) : null
+  const liveFighting = Boolean(latest && inCombat(latest))
+  const cardCanManageGear = Boolean(
+    props.onInventory &&
+      latest &&
+      !past &&
+      cardCharacter?.type === "pc" &&
+      !cardCharacter.dead &&
+      !cardCharacter.fled &&
+      props.controls(cardCharacter)
+  )
+  const card = cardCharacter
+    ? characterInfo(cardCharacter, portrait(cardCharacter), cardSheet, standingOf(cardCharacter, cardSheet), ordersFor, cardAttitude, {
+        inCombat: liveFighting,
+        canManageGear: cardCanManageGear,
+      })
+    : null
+  const packHeroes = useMemo(
+    () =>
+      (latest?.characters ?? [])
+        .filter((c) => c.type === "pc" && !c.dead && !c.fled && Boolean(c.sheet))
+        .map((c) => ({
+          id: c.id,
+          name: c.name,
+          copper: c.sheet?.copper ?? 0,
+          controlled: props.controls(c),
+        })),
+    [latest?.characters, props.controls]
+  )
+  const packHasContents = !isPartyPackEmpty(save?.adventure.partyPack)
   const journalFactions: JournalFaction[] = useMemo(() => {
     const scores = save?.adventure.worldState?.factions
     if (!scores) return []
@@ -1541,6 +1574,11 @@ export function StagePlay(props: {
           <Pill data-tour="journal" onClick={() => setOpen(open === "journal" ? null : "journal")}>
             Journal
           </Pill>
+          {props.onInventory && (
+            <Pill active={open === "pack"} variant={packHasContents ? "primary" : "outline"} onClick={() => setOpen(open === "pack" ? null : "pack")}>
+              Pack
+            </Pill>
+          )}
           {props.onChat && (
             <Pill variant={unread > 0 ? "primary" : "outline"} onClick={() => setOpen(open === "chat" ? null : "chat")}>
               Chat{unread > 0 ? ` · ${unread}` : ""}
@@ -1793,6 +1831,22 @@ export function StagePlay(props: {
           <Presence show={on && open === "map" && Boolean(city)} motion="pop" asChild>
             {city && <CityMapPanel map={city.map} trail={city.trail} compact={compact} onClose={() => setOpen(null)} />}
           </Presence>
+          <Presence show={on && open === "pack" && Boolean(props.onInventory)} motion="right" asChild>
+            <PartyPackPanel
+              pack={save.adventure.partyPack}
+              heroes={packHeroes}
+              initialHeroId={cardCharacter?.type === "pc" ? cardCharacter.id : undefined}
+              compact={compact}
+              onClose={() => setOpen(null)}
+              onTransfer={
+                latest && props.onInventory
+                  ? async (characterId, op) => {
+                      await props.onInventory?.(latest._id, characterId, { kind: "transfer", op })
+                    }
+                  : undefined
+              }
+            />
+          </Presence>
           <Presence show={on && Boolean(card)} motion="right" asChild>
             {card && (
               <CharacterCard
@@ -1802,6 +1856,14 @@ export function StagePlay(props: {
                 onOrders={(changed) => {
                   if (latest && cardCharacter) void props.onOrders?.(latest._id, cardCharacter.id, { ...cardOrders, ...changed })
                 }}
+                onInventory={
+                  latest && cardCharacter && props.onInventory
+                    ? async (action) => {
+                        await props.onInventory?.(latest._id, cardCharacter.id, action)
+                      }
+                    : undefined
+                }
+                onOpenPartyPack={props.onInventory ? () => setOpen("pack") : undefined}
               />
             )}
           </Presence>

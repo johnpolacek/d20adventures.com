@@ -1,4 +1,4 @@
-import { assertPlayerCharacterControl, createAdventureAccess } from "../access"
+import { assertGearControl, assertPlayerCharacterControl, createAdventureAccess } from "../access"
 import type { GmPorts, TurnLocks } from "../ports"
 import { createAdventureFirstTurnService } from "../services/adventure-first-turn-service"
 import { createAdventureRollResultService, getEncounterInstructionsFromPlan } from "../services/adventure-roll-result-service"
@@ -9,6 +9,17 @@ import { characterKey, createNpcTurnService } from "../services/npc-turn-service
 import { primaryReadingOf, readingStartsCombat } from "../services/roll-requirement-service"
 import { enterCombat, hadCombatBeat, harmedOther, inCombat, isOpenSpotlight, isParallelExploration, type ReplyTarget, reopenNpcs, type SpotlightMode } from "../sheet/encounter-mode"
 import { rollInitiative } from "../sheet/initiative"
+import {
+  attuneItem,
+  equipArmor,
+  equipWeapon,
+  type InventoryAction,
+  inventoryActionSchema,
+  toggleShield,
+  transferBetweenHeroAndPack,
+  unattuneItem,
+  unequipWeapon,
+} from "../sheet/inventory"
 import type { LevelUpChoices } from "../sheet/level-up"
 import { inFight } from "../sheet/level-owed"
 import { levelOwed, takeLevel } from "../sheet/milestone"
@@ -518,5 +529,103 @@ export function createAdventure(ports: GmPorts) {
     return { sheet: levelled.sheet }
   }
 
-  return { processTurnReply, processPlayerReply, createAdventureWithFirstTurn, resolvePlayerRollResult, answerReaction, setStandingOrders, levelUpHero }
+  // Deterministic inventory mutation (equip, swap, attune, unattune, transfer). Zero LLM calls.
+  async function applyInventoryAction({
+    turnId,
+    characterId,
+    action,
+  }: {
+    turnId: string
+    characterId: string
+    action: InventoryAction
+  }): Promise<{ ok: true; summary: string; warnings?: string[] } | { ok: false; reason: string }> {
+    const userId = await ports.identity()
+    if (!userId) throw new Error("Unauthorized")
+    const parsed = inventoryActionSchema.parse(action)
+    const { adventure, turn } = await assertAdventureAccessByTurn(userId, turnId)
+    const actor = assertGearControl(userId, adventure, turn, characterId) as TurnCharacter
+    if (!actor.sheet) return { ok: false, reason: "This hero has no rules sheet." }
+    if (actor.dead || actor.fled) return { ok: false, reason: "This hero cannot manage gear right now." }
+
+    const fighting = inCombat(turn)
+    const characters = turn.characters as TurnCharacter[]
+    let nextCharacters = characters
+    let nextPartyPack = adventure.partyPack
+    let packChanged = false
+    const updatedHeroes: Array<{ id: string; sheet: NonNullable<TurnCharacter["sheet"]> }> = []
+    let summary = ""
+    let warnings: string[] | undefined
+
+    if (parsed.kind === "transfer") {
+      let other: TurnCharacter | undefined
+      if (parsed.op.direction === "toHero") {
+        if (!parsed.op.targetHeroId || parsed.op.targetHeroId === characterId) {
+          return { ok: false, reason: "Choose another hero to transfer to." }
+        }
+        other = characters.find((c) => c.type === "pc" && c.id === parsed.op.targetHeroId && !c.dead && !c.fled)
+        if (!other?.sheet) return { ok: false, reason: "Target hero is not available in this scene." }
+      }
+      const res = transferBetweenHeroAndPack(actor.sheet, adventure.partyPack, parsed.op, other?.sheet)
+      if (!res.ok) return res
+      summary = `${actor.name} ${res.summary.charAt(0).toLowerCase()}${res.summary.slice(1)}`
+      if (parsed.op.direction === "toHero" && other && res.to) {
+        const stem = res.summary.endsWith(".") ? res.summary.slice(0, -1) : res.summary
+        summary = `${actor.name} ${stem.charAt(0).toLowerCase()}${stem.slice(1)} to ${other.name}.`
+      }
+      nextCharacters = characters.map((c) => {
+        if (c.id === actor.id) return { ...c, sheet: res.from }
+        if (other && res.to && c.id === other.id) return { ...c, sheet: res.to }
+        return c
+      })
+      updatedHeroes.push({ id: actor.id, sheet: res.from })
+      if (other && res.to) updatedHeroes.push({ id: other.id, sheet: res.to })
+      if (parsed.op.direction !== "toHero") {
+        nextPartyPack = res.partyPack
+        packChanged = true
+      }
+    } else {
+      const actionAvailable = !fighting || !actor.isComplete
+      const res =
+        parsed.kind === "equipArmor"
+          ? equipArmor(actor.sheet, parsed.equipmentId, { inCombat: fighting })
+          : parsed.kind === "toggleShield"
+            ? toggleShield(actor.sheet, parsed.equip, { inCombat: fighting, actionAvailable })
+            : parsed.kind === "equipWeapon"
+              ? equipWeapon(actor.sheet, parsed.equipmentId)
+              : parsed.kind === "unequipWeapon"
+                ? unequipWeapon(actor.sheet, parsed.equipmentId)
+                : parsed.kind === "attune"
+                  ? attuneItem(actor.sheet, parsed.itemIndex, { inCombat: fighting })
+                  : unattuneItem(actor.sheet, parsed.itemIndex)
+      if (!res.ok) return res
+      summary = `${actor.name} ${res.summary.charAt(0).toLowerCase()}${res.summary.slice(1)}`
+      warnings = res.warnings
+      nextCharacters = characters.map((c) => (c.id === actor.id ? { ...c, sheet: res.sheet } : c))
+      updatedHeroes.push({ id: actor.id, sheet: res.sheet })
+    }
+
+    const patchCharacters = updatedHeroes.map(({ id }) => ({
+      id,
+      character: nextCharacters.find((c) => c.id === id)!,
+    }))
+    await commit(turnId, async () => {
+      await ports.store.mergeTurn({
+        turnId,
+        patchCharacters,
+        updatedAt: Date.now(),
+      })
+      if (packChanged && nextPartyPack) {
+        await ports.store.patchAdventure({
+          adventureId: turn.adventureId,
+          patch: { partyPack: nextPartyPack, updatedAt: Date.now() },
+        })
+      }
+    })
+    for (const hero of updatedHeroes) {
+      await ports.store.keepHero({ adventureId: turn.adventureId, characterId: hero.id, sheet: hero.sheet })
+    }
+    return { ok: true, summary, ...(warnings?.length ? { warnings } : {}) }
+  }
+
+  return { processTurnReply, processPlayerReply, createAdventureWithFirstTurn, resolvePlayerRollResult, answerReaction, setStandingOrders, levelUpHero, applyInventoryAction }
 }

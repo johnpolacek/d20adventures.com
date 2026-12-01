@@ -1,6 +1,7 @@
 "use server"
 
 import { auth } from "@clerk/nextjs/server"
+import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
 import { levelUpChoicesSchema } from "@d20/gm-core/sheet/milestone"
 import { standingOrdersSchema } from "@d20/gm-core/sheet/turn-effect"
 import { api } from "@/convex/_generated/api"
@@ -36,6 +37,11 @@ export async function setStandingOrders(args: { turnId: Id<"turns">; characterId
 // levels here too. What stops the level comes back as `problems`.
 export async function levelUpHero(args: { turnId: Id<"turns">; characterId: string; choices: unknown }) {
   return createServerCore().levelUpHero({ ...args, choices: levelUpChoicesSchema.parse(args.choices) })
+}
+
+// Deterministic equip/swap/attune/transfer action. Zero LLM calls, works on both local-hosted and website tables.
+export async function applyInventoryAction(args: { turnId: Id<"turns">; characterId: string; action: unknown }) {
+  return createServerCore().applyInventoryAction({ ...args, action: inventoryActionSchema.parse(args.action) })
 }
 
 export async function createAdventureWithFirstTurn(

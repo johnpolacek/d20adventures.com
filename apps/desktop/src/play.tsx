@@ -520,6 +520,11 @@ export function DesktopGame() {
               return res ? (res.error ?? undefined) : "The level could not be taken."
             }
       }
+      onInventory={async (turnId, characterId, action) => {
+        if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "inventory", characterId, action } }))
+        const res = await invoke({ kind: "inventory", turnId, characterId, action }, "quiet")
+        return Boolean(res && !res.error)
+      }}
       autoContinue={!hosting}
       onContinue={(turnId) => {
         if (hosting) void act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "continue" } }))

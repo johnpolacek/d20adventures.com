@@ -1,8 +1,22 @@
 import type { Store } from "@d20/gm-core"
+import { assertGearControl } from "@d20/gm-core/access"
 import { type FigurePolicy, type FigureSheetPreview, type HeroFigureRef, isFigurePolicy } from "@d20/gm-core/host/figures"
 import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } from "@d20/gm-core/host/jobs"
 import { hostOnline } from "@d20/gm-core/host/table"
+import { inCombat } from "@d20/gm-core/sheet/encounter-mode"
+import {
+  attuneItem,
+  equipArmor,
+  equipWeapon,
+  type InventoryAction,
+  inventoryActionSchema,
+  toggleShield,
+  transferBetweenHeroAndPack,
+  unattuneItem,
+  unequipWeapon,
+} from "@d20/gm-core/sheet/inventory"
 import { canAnswerReaction, reactionGuardMessage } from "@d20/gm-core/sheet/reaction-state"
+import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import { NextResponse } from "next/server"
 import { api } from "@/convex/_generated/api"
 import type { Doc, Id } from "@/convex/_generated/dataModel"
@@ -445,10 +459,15 @@ export type HostedAction =
   | { turnId: string; kind: "react"; characterId: string; take: boolean }
   // Replies the host's GM offers for the player's hero. It changes nothing in the game.
   | { turnId: string; kind: "suggest"; characterId: string }
+  // Deterministic inventory mutation (equip/swap/attune/transfer), executed immediately with zero LLM calls.
+  | { turnId: string; kind: "inventory"; characterId: string; action: InventoryAction }
 
-/** Queues a player's action for the host's GM, after checking the turn is current and the player controls the character. */
+/** Queues a player's action for the host's GM, or applies deterministic gear commands atomically in Convex. */
 export async function queueAction(adventure: Doc<"adventures">, userId: string, action: HostedAction) {
   if (!adventure.host) throw new HostError(400, "This game is not hosted.")
+  if (action.kind === "inventory") {
+    return applyHostedInventory(adventure, userId, action)
+  }
   const turn = await convex.query(api.adventure.getTurnById, { turnId: action.turnId as Id<"turns"> }).catch(() => null)
   if (!turn || turn.adventureId !== adventure._id) throw new HostError(404, "Turn not found.")
   const base = { secret: serverSecret(), adventureId: adventure._id, turnId: turn._id, userId }
@@ -480,4 +499,96 @@ export async function queueAction(adventure: Doc<"adventures">, userId: string, 
   const d20 = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 20
   if (!d20(action.result) || (action.second !== undefined && !d20(action.second))) throw new HostError(400, "A roll is a whole number from 1 to 20.")
   return convex.mutation(api.hosting.queueJob, { ...base, kind: "roll", characterId: action.characterId, result: action.result, ...(action.second === undefined ? {} : { second: action.second }) })
+}
+
+/**
+ * Executes a deterministic inventory mutation on a hosted table directly against Convex (`commitGearAndPack`)
+ * and persists the updated hero sheet(s) via `serverStore.keepHero`. Zero LLM calls.
+ */
+export async function applyHostedInventory(
+  adventure: Doc<"adventures">,
+  userId: string,
+  input: { turnId: string; characterId: string; action: InventoryAction }
+): Promise<{ ok: true; summary: string; warnings?: string[] }> {
+  const turn = await convex.query(api.adventure.getTurnById, { turnId: input.turnId as Id<"turns"> }).catch(() => null)
+  if (!turn || turn.adventureId !== adventure._id) throw new HostError(404, "Turn not found.")
+  const parsed = inventoryActionSchema.safeParse(input.action)
+  if (!parsed.success) throw new HostError(400, "Invalid inventory action.")
+  const actor = assertGearControl(
+    userId,
+    { ownerId: adventure.ownerId },
+    turn as unknown as Parameters<typeof assertGearControl>[2],
+    input.characterId
+  ) as TurnCharacter
+  if (!actor.sheet) throw new HostError(400, "This hero has no rules sheet.")
+  if (actor.dead || actor.fled) throw new HostError(400, "This hero cannot manage gear right now.")
+
+  const fighting = inCombat(turn as unknown as Parameters<typeof inCombat>[0])
+  const characters = turn.characters as unknown as TurnCharacter[]
+  const updatedHeroes: Array<{ id: string; sheet: NonNullable<TurnCharacter["sheet"]> }> = []
+  let nextPartyPack = adventure.partyPack
+  let packChanged = false
+  let summary = ""
+  let warnings: string[] | undefined
+  let nextCharacters = characters
+  const invAction = parsed.data
+
+  if (invAction.kind === "transfer") {
+    let other: TurnCharacter | undefined
+    if (invAction.op.direction === "toHero") {
+      const targetId = invAction.op.targetHeroId
+      if (!targetId || targetId === input.characterId) {
+        throw new HostError(400, "Choose another hero to transfer to.")
+      }
+      other = characters.find((c) => c.type === "pc" && c.id === targetId && !c.dead && !c.fled)
+      if (!other?.sheet) throw new HostError(400, "Target hero is not available in this scene.")
+    }
+    const res = transferBetweenHeroAndPack(actor.sheet, adventure.partyPack, invAction.op, other?.sheet)
+    if (!res.ok) throw new HostError(400, res.reason)
+    summary = `${actor.name} ${res.summary.charAt(0).toLowerCase()}${res.summary.slice(1)}`
+    nextCharacters = characters.map((c) => {
+      if (c.id === actor.id) return { ...c, sheet: res.from }
+      if (other && res.to && c.id === other.id) return { ...c, sheet: res.to }
+      return c
+    })
+    updatedHeroes.push({ id: actor.id, sheet: res.from })
+    if (other && res.to) updatedHeroes.push({ id: other.id, sheet: res.to })
+    if (invAction.op.direction !== "toHero") {
+      nextPartyPack = res.partyPack
+      packChanged = true
+    }
+  } else {
+    const actionAvailable = !fighting || !actor.isComplete
+    const res =
+      invAction.kind === "equipArmor"
+        ? equipArmor(actor.sheet, invAction.equipmentId, { inCombat: fighting })
+        : invAction.kind === "toggleShield"
+          ? toggleShield(actor.sheet, invAction.equip, { inCombat: fighting, actionAvailable })
+          : invAction.kind === "equipWeapon"
+            ? equipWeapon(actor.sheet, invAction.equipmentId)
+            : invAction.kind === "unequipWeapon"
+              ? unequipWeapon(actor.sheet, invAction.equipmentId)
+              : invAction.kind === "attune"
+                ? attuneItem(actor.sheet, invAction.itemIndex, { inCombat: fighting })
+                : unattuneItem(actor.sheet, invAction.itemIndex)
+    if (!res.ok) throw new HostError(400, res.reason)
+    summary = `${actor.name} ${res.summary.charAt(0).toLowerCase()}${res.summary.slice(1)}`
+    warnings = res.warnings
+    nextCharacters = characters.map((c) => (c.id === actor.id ? { ...c, sheet: res.sheet } : c))
+    updatedHeroes.push({ id: actor.id, sheet: res.sheet })
+  }
+
+  await convex.mutation(api.adventure.commitGearAndPack, {
+    adventureId: adventure._id,
+    turnId: turn._id,
+    patchCharacters: updatedHeroes.map(({ id }) => ({
+      id,
+      character: nextCharacters.find((c) => c.id === id)!,
+    })),
+    ...(packChanged && nextPartyPack ? { partyPack: nextPartyPack } : {}),
+  })
+  for (const hero of updatedHeroes) {
+    await serverStore.keepHero({ adventureId: adventure._id, characterId: hero.id, sheet: hero.sheet })
+  }
+  return { ok: true, summary, ...(warnings?.length ? { warnings } : {}) }
 }

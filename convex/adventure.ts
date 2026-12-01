@@ -2,6 +2,7 @@ import { v } from "convex/values"
 import { joinHeldSeat } from "../packages/gm-core/src/host/seating"
 import { slotOf, transitionTurnSlot, withSlot } from "../packages/gm-core/src/sheet/turn-slot"
 import { mergeKnowledge } from "../packages/gm-core/src/story/knowledge"
+import { mergeTurnFields } from "../packages/gm-core/src/story/merge-turn"
 import { mergeWorldState } from "../packages/gm-core/src/story/world-state"
 import type { Doc, Id } from "./_generated/dataModel"
 import {
@@ -17,7 +18,7 @@ import {
   insertTurn,
 } from "./lib/adventureTransitions"
 import { serverAction, serverMutation, serverQuery } from "./serverSecret"
-import { knowledgeValidator, partyPackValidator, storyValidator, worldStateValidator } from "./story"
+import { knowledgeValidator, merchantsStateValidator, partyPackValidator, storyValidator, worldStateValidator } from "./story"
 
 // Create a new adventure
 export const createAdventure = serverMutation({
@@ -721,5 +722,45 @@ export const getAdventureLobbyData = serverQuery({
       playerIds: adventure.playerIds || [],
       updatedAt: adventure.updatedAt,
     }
+  },
+})
+
+// Atomic deterministic commit for inventory & merchant mutations: updates turn characters (and optional concise engine
+// narration beat) alongside the adventure's shared Party Pack and merchant runtime state in one Convex transaction.
+export const commitGearAndPack = serverMutation({
+  args: {
+    adventureId: v.id("adventures"),
+    turnId: v.id("turns"),
+    patchCharacters: v.array(v.object({ id: v.string(), character: v.any() })),
+    appendStory: v.optional(storyValidator),
+    partyPack: v.optional(partyPackValidator),
+    merchants: v.optional(merchantsStateValidator),
+  },
+  handler: async (ctx, args) => {
+    const adventure = await ctx.db.get(args.adventureId)
+    if (!adventure) throw new Error("Adventure not found")
+    assertAdventureActiveForAdvance(adventure)
+    if (adventure.currentTurnId !== args.turnId) {
+      throw new Error("Stale turn: current turn changed")
+    }
+    const turn = await ctx.db.get(args.turnId)
+    if (!turn || turn.adventureId !== args.adventureId) throw new Error("Turn not found")
+    const now = Date.now()
+    const fields = mergeTurnFields(turn as Parameters<typeof mergeTurnFields>[0], {
+      patchCharacters: args.patchCharacters,
+      ...(args.appendStory?.length ? { appendStory: args.appendStory } : {}),
+      updatedAt: now,
+    })
+    if (Object.keys(fields).length) {
+      await ctx.db.patch(args.turnId, fields as Partial<Doc<"turns">>)
+    }
+    if (args.partyPack !== undefined || args.merchants !== undefined) {
+      await ctx.db.patch(args.adventureId, {
+        ...(args.partyPack !== undefined ? { partyPack: args.partyPack } : {}),
+        ...(args.merchants !== undefined ? { merchants: args.merchants } : {}),
+        updatedAt: now,
+      })
+    }
+    return { ok: true as const }
   },
 })

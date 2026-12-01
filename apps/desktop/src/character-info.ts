@@ -45,7 +45,8 @@ export function characterInfo(
   sheet: SheetView | null,
   standing: Standing | undefined,
   reactions?: OrderRow[],
-  attitude?: NpcAttitude
+  attitude?: NpcAttitude,
+  opts?: { inCombat?: boolean; canManageGear?: boolean }
 ): CardInfo {
   const conditions = conditionLabel(character)
   return {
@@ -59,6 +60,9 @@ export function characterInfo(
     ...(conditions ? { conditions } : {}),
     ...(sheet?.spellcasting ? { spellcasting: sheet.spellcasting } : {}),
     ...(sheet?.items.length ? { items: sheet.items } : {}),
+    ...(sheet?.gear ? { gear: sheet.gear } : {}),
+    ...(opts?.inCombat !== undefined ? { inCombat: opts.inCombat } : {}),
+    ...(opts?.canManageGear !== undefined ? { canManageGear: opts.canManageGear } : {}),
     ...(reactions?.length ? { reactions } : {}),
     details: [
       ...(sheet ? sheetDetails(sheet, character.hitDiceUsed) : []),

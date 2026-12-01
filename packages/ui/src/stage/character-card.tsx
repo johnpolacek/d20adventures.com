@@ -6,14 +6,15 @@
 // spell save DC, spell attack bonus, the slots of each level left as marks, and the spells they can cast. A hero the
 // player plays shows their standing orders for reactions.
 
+import type { InventoryAction, SheetGearView } from "@d20/gm-core/sheet/inventory"
 import type { ItemView } from "@d20/gm-core/sheet/items"
 import type { SheetSpellcasting } from "@d20/gm-core/sheet/view"
 import type { NpcAttitude } from "@d20/gm-core/story/world-state"
-import { XIcon } from "lucide-react"
+import { CoinsIcon, PackageIcon, XIcon } from "lucide-react"
 import { Button } from "../button"
 import { Presence, Swap } from "../presence"
 import { cn, entrance, type MotionProps } from "../utils"
-import { eyebrow, panel } from "./hud"
+import { eyebrow, panel, Pill } from "./hud"
 import { MagicItems } from "./magic-items"
 import { StandingOrders } from "./reaction-card"
 import type { Order, OrderRow, ReactionId } from "./reaction-view"
@@ -38,6 +39,12 @@ export interface CardInfo {
   reactions?: OrderRow[]
   // A hero's magic items, from their sheet.
   items?: readonly ItemView[]
+  // A hero's equipped armor/shield/weapons, attunement slots, backpack, and coin.
+  gear?: SheetGearView
+  // True during combat, which blocks armor donning/doffing and attuning.
+  inCombat?: boolean
+  // True when the current user controls this hero (or is the host managing an AI companion).
+  canManageGear?: boolean
   lines?: string[]
   details?: Array<{ label: string; items: string[] }>
 }
@@ -47,6 +54,8 @@ export function CharacterCard({
   compact = false,
   onClose,
   onOrders,
+  onInventory,
+  onOpenPartyPack,
   className,
   style,
   onAnimationEnd,
@@ -56,7 +65,12 @@ export function CharacterCard({
   onClose: () => void
   // Hears the orders changed on the card, for the caller to save.
   onOrders?: (changed: Partial<Record<ReactionId, Order>>) => void
+  // Deterministic equip/swap/attune/transfer command for this hero.
+  onInventory?: (action: InventoryAction) => Promise<void> | void
+  // Opens the shared Party Pack drawer.
+  onOpenPartyPack?: () => void
 }) {
+  const canManage = Boolean(info.canManageGear && onInventory)
   return (
     <section
       className={cn(
@@ -85,13 +99,35 @@ export function CharacterCard({
         )}
         <div className={eyebrow}>{info.role}</div>
         <h2 className="mt-1.5 mb-2.5 font-display text-xl font-normal leading-tight">{info.name}</h2>
-        {info.standing && <StandingRow standing={info.standing} attitude={info.attitude} />}
+        {info.standing && <StandingRow standing={info.standing} attitude={info.attitude} coinLabel={info.gear?.coinLabel} />}
         {!info.standing && info.attitude && info.attitude !== "indifferent" && <AttitudePill attitude={info.attitude} className="mb-2.5" />}
         <Presence show={Boolean(info.conditions)} motion="fade" initial={false} asChild>
           <p className="mb-2.5 font-serif text-xs text-foreground italic">{info.conditions}</p>
         </Presence>
+        {info.gear && (
+          <GearSection
+            gear={info.gear}
+            canManage={canManage}
+            inCombat={Boolean(info.inCombat)}
+            onInventory={onInventory}
+            onOpenPartyPack={onOpenPartyPack}
+          />
+        )}
         {info.spellcasting && <Spellcasting casting={info.spellcasting} />}
-        {info.items && <MagicItems items={info.items} className="mt-4 mb-2.5" />}
+        {info.items && (
+          <MagicItems
+            items={info.items}
+            attunement={info.gear?.attunement}
+            canManage={canManage}
+            inCombat={Boolean(info.inCombat)}
+            onAttune={onInventory ? (itemIndex) => void onInventory({ kind: "attune", itemIndex }) : undefined}
+            onUnattune={onInventory ? (itemIndex) => void onInventory({ kind: "unattune", itemIndex }) : undefined}
+            onDepositItem={
+              onInventory ? (index) => void onInventory({ kind: "transfer", op: { direction: "toParty", what: "item", index } }) : undefined
+            }
+            className="mt-4 mb-2.5"
+          />
+        )}
         {info.reactions && onOrders && <StandingOrders key={info.id} rows={info.reactions} compact={compact} className="mt-4 mb-2.5" onChange={onOrders} />}
         {info.about && <p className="mb-2 text-2xs leading-[1.7] text-[#e6dac6]">{info.about}</p>}
         {info.details?.map((section) => (
@@ -202,16 +238,144 @@ function AttitudePill({ attitude, className }: { attitude: NpcAttitude; classNam
   )
 }
 
-function StandingRow({ standing: s, attitude }: { standing: Standing; attitude?: NpcAttitude }) {
+function GearSection({
+  gear,
+  canManage,
+  inCombat,
+  onInventory,
+  onOpenPartyPack,
+}: {
+  gear: SheetGearView
+  canManage: boolean
+  inCombat: boolean
+  onInventory?: (action: InventoryAction) => Promise<void> | void
+  onOpenPartyPack?: () => void
+}) {
+  return (
+    <div className="mt-3 mb-2.5">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h3 className={eyebrow}>Gear</h3>
+        {onOpenPartyPack && (
+          <Pill onClick={onOpenPartyPack}>
+            <PackageIcon aria-hidden="true" className="mr-1 size-3" />
+            Party Pack
+          </Pill>
+        )}
+      </div>
+
+      {/* Equipped Armor & Shield */}
+      <div className="space-y-1.5 text-xs">
+        <div className="flex items-center justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
+          <div>
+            <span className={cn(eyebrow, "mr-2 text-muted-foreground")}>Armor</span>
+            <span className="font-serif text-foreground">{gear.armor ? gear.armor.name : "Unarmored"}</span>
+          </div>
+          {canManage && gear.armor && onInventory && (
+            <Pill disabled={inCombat} onClick={() => void onInventory({ kind: "equipArmor", equipmentId: null })}>
+              Doff
+            </Pill>
+          )}
+        </div>
+
+        {gear.shield && (
+          <div className="flex items-center justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
+            <div>
+              <span className={cn(eyebrow, "mr-2 text-muted-foreground")}>Shield</span>
+              <span className="font-serif text-foreground">Shield (+2 AC)</span>
+            </div>
+            {canManage && onInventory && (
+              <Pill onClick={() => void onInventory({ kind: "toggleShield", equip: false })}>Stow</Pill>
+            )}
+          </div>
+        )}
+
+        {/* Equipped Weapons */}
+        {gear.weapons.length > 0 && (
+          <ul className="space-y-1">
+            {gear.weapons.map((weapon) => (
+              <li key={weapon.id} className="flex items-center justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-baseline gap-x-1.5">
+                    <span className="font-serif text-foreground">{weapon.name}</span>
+                    <span className="font-serif text-3xs tabular-nums text-accent">{signed(weapon.bonus)}</span>
+                    {weapon.damage && <span className="text-3xs text-muted-foreground">{weapon.damage}</span>}
+                  </div>
+                  {weapon.coated && (
+                    <div className="text-4xs uppercase tracking-label text-roll-success">
+                      Coated: {weapon.coated.poisonName} ({weapon.coated.hitsLeft})
+                    </div>
+                  )}
+                </div>
+                {canManage && onInventory && (
+                  <Pill onClick={() => void onInventory({ kind: "unequipWeapon", equipmentId: weapon.id })}>Stow</Pill>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* Backpack */}
+      {gear.pack.length > 0 && (
+        <div className="mt-3">
+          <h4 className={cn(eyebrow, "mb-1.5 text-muted-foreground")}>Backpack</h4>
+          <ul className="space-y-1 text-xs">
+            {gear.pack.map((entry) => (
+              <li key={`${entry.index}:${entry.kind}:${entry.id}`} className="flex items-center justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
+                <div className="min-w-0">
+                  <div className="truncate font-serif text-foreground">
+                    {entry.name}
+                    {entry.count > 1 && <span className="text-muted-foreground"> ×{entry.count}</span>}
+                  </div>
+                  {entry.description && <div className="truncate text-3xs text-muted-foreground">{entry.description}</div>}
+                </div>
+                {canManage && onInventory && (
+                  <div className="flex shrink-0 items-center gap-1">
+                    {entry.equippable === "armor" && (
+                      <Pill disabled={inCombat} onClick={() => void onInventory({ kind: "equipArmor", equipmentId: entry.id })}>
+                        Equip
+                      </Pill>
+                    )}
+                    {entry.equippable === "shield" && !gear.shield && (
+                      <Pill onClick={() => void onInventory({ kind: "toggleShield", equip: true })}>Equip</Pill>
+                    )}
+                    {entry.equippable === "weapon" && (
+                      <Pill onClick={() => void onInventory({ kind: "equipWeapon", equipmentId: entry.id })}>Equip</Pill>
+                    )}
+                    <Pill onClick={() => void onInventory({ kind: "transfer", op: { direction: "toParty", what: "pack", index: entry.index, qty: 1 } })}>
+                      To Pack
+                    </Pill>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function StandingRow({ standing: s, attitude, coinLabel }: { standing: Standing; attitude?: NpcAttitude; coinLabel?: string }) {
   return (
     <div className="mb-2.5 flex flex-wrap items-center gap-2">
-      <span className="sr-only">{standingWords(s)}{attitude && attitude !== "indifferent" ? `, Attitude ${attitude}` : ""}</span>
+      <span className="sr-only">
+        {standingWords(s)}
+        {coinLabel ? `, Coin ${coinLabel}` : ""}
+        {attitude && attitude !== "indifferent" ? `, Attitude ${attitude}` : ""}
+      </span>
       <span aria-hidden="true" className="contents">
         {s.kind === "hero" ? (
           <>
             {stat("Hit Points", `${s.hitPoints} / ${s.maximum}`)}
             {s.temporary ? stat("Temporary Hit Points", String(s.temporary)) : null}
             {stat("Armor Class", String(s.armorClass))}
+            {coinLabel ? (
+              <span className="flex items-center gap-1 rounded-hud border border-foreground/25 bg-black/30 px-2 py-1">
+                <CoinsIcon aria-hidden="true" className="size-3 text-accent" />
+                <span className="font-serif text-sm font-semibold tabular-nums text-foreground">{coinLabel}</span>
+              </span>
+            ) : null}
             {s.inspired ? (
               <span className="flex items-baseline rounded-hud border border-foreground/25 bg-black/30 px-2 py-1">
                 <span className={cn(eyebrow, "text-foreground")}>Heroic Inspiration</span>
