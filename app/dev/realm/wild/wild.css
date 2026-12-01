@@ -1,0 +1,33 @@
+/* The Road Through Myr. The picture drifts while it rests, and the next one fades in over it. */
+@keyframes wild-drift {
+  from { transform: scale(1.08) translate3d(1.2%, 0.6%, 0); }
+  to { transform: scale(1) translate3d(0, 0, 0); }
+}
+@keyframes wild-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.wild-drift {
+  animation: wild-drift 22s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+  transform-origin: 60% 45%;
+}
+.wild-reveal {
+  animation: wild-drift 22s cubic-bezier(0.2, 0.6, 0.3, 1) both, wild-reveal 900ms var(--ease-snap) both;
+}
+/* The road between the stops of a region: a dotted track, like a route on a traveller's chart. */
+.wild-road {
+  background-image: linear-gradient(to right, rgba(253, 230, 138, 0.55) 50%, transparent 50%);
+  background-size: 8px 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wild-drift,
+  .wild-reveal {
+    animation: none;
+  }
+}
+/* On a phone the road runs off both edges, so it fades there rather than cutting a medallion in half. */
+@media (max-width: 639px) {
+  .wild-fade {
+    mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  }
+}
