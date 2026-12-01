@@ -121,11 +121,18 @@ export default function VisionPage() {
     <LedgerShell>
       <Header />
       <div className="vn-wrap is-edge">
+        <div className="vn-outro vn-intro">
+          <p>I want to build Baldur’s Gate 3 as a platform.</p>
+          <p>The gameplay. The implementation of 5E rules. The 3D environments and characters. The battles. The stories. Multiplayer.</p>
+          <p>Free. Open source. Write and build your own adventures then play them with your friends.</p>
+          <p>It is a crazy goal. I’ll probably fail.</p>
+          <p>It will be fun to try.</p>
+        </div>
         <FeatureTable />
         <div className="vn-outro">
           <p>This is a work in progress, and the numbers are honest guesses that change as the work goes. It’s a big goal, and help is welcome.</p>
           <p>
-            Everything is open source on <a href="https://github.com/johnpolacek/d20adventures.com">Github</a>.
+            Follow along <a href="/updates">here</a>, help <a href="/playtest">playtest</a> or star us on <a href="https://github.com/johnpolacek/d20adventures.com">Github</a>.
           </p>
           <p>
             Read why in <a href="/updates/building-baldurs-gate-3-as-a-free-open-source-platform">Building Baldur’s Gate 3 as a Free Open Source Platform</a>.

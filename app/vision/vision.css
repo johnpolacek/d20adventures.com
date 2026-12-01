@@ -526,3 +526,9 @@ html[data-update-theme="dark"] .is-edge .vn-row {
   transform: translate(15%, -19%);
   filter: none;
 }
+
+/* The vision itself, set like the outro, above the feature table. */
+.vn-outro.vn-intro {
+  margin: 56px auto 56px;
+  color: var(--up-text);
+}
