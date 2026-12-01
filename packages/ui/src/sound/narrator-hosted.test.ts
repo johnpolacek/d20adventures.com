@@ -59,3 +59,30 @@ test("a browser the bucket turns away has the website relay the clip, and asks t
   await engine.say("The road bends north.", "bf_emma")
   assert.deepEqual(asked, ["/link", "/relay", "/relay"])
 })
+
+test("an aborted say stops asking at once, mid-wait or before the next fetch", async () => {
+  let asks = 0
+  const abort = new AbortController()
+  const engine = hostedNarrator(() => "/clip", {
+    fetch: async () => {
+      asks++
+      return new Response(null, { status: 404 })
+    },
+    // The real wait: aborting must end it rather than let the 1 s retry run out.
+    wait: (ms, signal) =>
+      new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(resolve, ms)
+        signal?.addEventListener("abort", () => {
+          clearTimeout(timer)
+          reject(signal.reason)
+        })
+      }),
+  })
+  const saying = engine.say("Well met.", "bf_emma", abort.signal)
+  await new Promise((r) => setTimeout(r, 20))
+  const started = Date.now()
+  abort.abort()
+  await assert.rejects(saying)
+  assert.ok(Date.now() - started < 200)
+  assert.equal(asks, 1)
+})

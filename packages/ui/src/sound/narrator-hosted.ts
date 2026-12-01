@@ -53,20 +53,42 @@ const WAIT_MS = 60_000
 
 // The website answers with a link to the clip in its bucket, and the browser fetches it from there. A browser the bucket
 // turns away gets no answer at all, so it asks for the clip relayed through the website, and asks that way from then on.
-export function hostedNarrator(clipUrl: (key: string, relayed?: boolean) => string, opts: { fetch?: typeof fetch; wait?: (ms: number) => Promise<void>; now?: () => number } = {}): NarratorEngine {
-  const get = opts.fetch ?? ((url: string) => fetch(url))
-  const wait = opts.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
+// A sentence no one wants any more, as when the paragraph is skipped or the page left, stops being asked for at once.
+function abortableWait(ms: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason)
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort)
+      resolve()
+    }, ms)
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(signal?.reason)
+    }
+    signal?.addEventListener("abort", onAbort, { once: true })
+  })
+}
+
+export function hostedNarrator(
+  clipUrl: (key: string, relayed?: boolean) => string,
+  opts: { fetch?: (url: string, init?: RequestInit) => Promise<Response>; wait?: (ms: number, signal?: AbortSignal) => Promise<void>; now?: () => number } = {}
+): NarratorEngine {
+  const get = opts.fetch ?? ((url: string, init?: RequestInit) => fetch(url, init))
+  const wait = opts.wait ?? abortableWait
   const now = opts.now ?? Date.now
   let relayed = false
   return {
     load: async () => {},
-    say: async (text: string, voice: NarratorVoice) => {
+    say: async (text: string, voice: NarratorVoice, signal?: AbortSignal) => {
       const key = await clipKey(voice, text)
       const until = now() + WAIT_MS
       for (;;) {
-        let res = await get(clipUrl(key, relayed)).catch(() => null)
+        signal?.throwIfAborted()
+        let res = await get(clipUrl(key, relayed), { signal }).catch(() => null)
+        signal?.throwIfAborted()
         if (!res && !relayed) {
-          res = await get(clipUrl(key, true)).catch(() => null)
+          res = await get(clipUrl(key, true), { signal }).catch(() => null)
+          signal?.throwIfAborted()
           if (res) relayed = true
         }
         if (res?.ok) {
@@ -77,7 +99,7 @@ export function hostedNarrator(clipUrl: (key: string, relayed?: boolean) => stri
         // Only a clip not made yet is worth asking for again.
         if (res && res.status !== 404) throw new Error("The host's clip could not be fetched.")
         if (now() >= until) throw new Error("The host's app has not sent this sentence.")
-        await wait(RETRY_MS)
+        await wait(RETRY_MS, signal)
       }
     },
   }

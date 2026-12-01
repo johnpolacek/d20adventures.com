@@ -110,17 +110,39 @@ export function onNarratorChange(listener: () => void) {
 export type NarratorClip = { audio: Float32Array; rate: number }
 export type NarratorEngine = {
   load: () => Promise<void>
-  say: (text: string, voice: NarratorVoice) => Promise<NarratorClip>
+  // Aborted once no one wants the sentence: the paragraph was stopped, or the engine was replaced.
+  say: (text: string, voice: NarratorVoice, signal?: AbortSignal) => Promise<NarratorClip>
   // The adventure's pronunciations (pronunciations.ts), for every sentence said after.
   names?: (list: Pronunciations) => Promise<void>
 }
 
 let engine: NarratorEngine | null = null
 let state: "cold" | "loading" | "ready" | "failed" = "cold"
-// Set before the first narration.
-export function setNarratorEngine(e: NarratorEngine) {
+// Bumped with each engine, so a load the last one started does not mark the new one ready.
+let generation = 0
+// Puts an engine in place and returns the one it replaced. What the last engine made or was making is dropped, its
+// sentences still being made are aborted, and the narrator's trust in it starts over. A voice already chosen warms the
+// new one, as nothing else would.
+export function setNarratorEngine(e: NarratorEngine | null): NarratorEngine | null {
+  const prev = engine
+  if (e === engine) return prev
   engine = e
+  generation++
   state = "cold"
+  spokeOnce = false
+  for (const c of clips.values()) if (!c.settled) c.abort.abort()
+  clips.clear()
+  if (names && e?.names) e.names(names).catch(() => {})
+  if (narratorVoice()) warmNarrator()
+  for (const l of listeners) l()
+  return prev
+}
+// An engine for as long as a screen is up: the release puts back the one before, unless another has taken over since.
+export function holdNarratorEngine(e: NarratorEngine): () => void {
+  const prev = setNarratorEngine(e)
+  return () => {
+    if (engine === e) setNarratorEngine(prev)
+  }
 }
 // Whether this player can hear a narrator, for the setting to show.
 // A guest whose host has no narrator has none either.
@@ -131,12 +153,15 @@ export function warmNarrator() {
   if (state === "loading" || state === "ready") return
   if (!engine) return
   state = "loading"
+  const gen = generation
   engine.load().then(
     () => {
+      if (gen !== generation) return
       state = "ready"
       for (const l of listeners) l()
     },
     () => {
+      if (gen !== generation) return
       state = "failed"
       for (const l of listeners) l()
     }
@@ -144,30 +169,62 @@ export function warmNarrator() {
 }
 export const narratorReady = () => state === "ready"
 
-// Sentences already made, so a replay or a step back is heard at once.
-const clips = new Map<string, Promise<NarratorClip>>()
+// Sentences already made, so a replay or a step back is heard at once. One still being made is shared by everyone who
+// asks for it, and aborted once the last of them lets go. One asked for with no signal is kept to the end.
+type Made = { clip: Promise<NarratorClip>; abort: AbortController; users: number; kept: boolean; settled: boolean }
+const clips = new Map<string, Made>()
 
 // The names the playing adventure says its own way. New ones forget the sentences made with the last.
 let namesKey = "{}"
+let names: Pronunciations | null = null
 export function setNarratorNames(list: Pronunciations) {
   const key = JSON.stringify(list)
   if (key === namesKey || !engine?.names) return
   namesKey = key
+  names = list
   clips.clear()
   engine.names(list).catch(() => {})
 }
 const KEEP = 80
-function say(text: string, voice: NarratorVoice): Promise<NarratorClip> {
+function say(text: string, voice: NarratorVoice, signal?: AbortSignal): Promise<NarratorClip> {
   const key = `${voice}|${text}`
-  let c = clips.get(key)
-  if (!c) {
+  let made = clips.get(key)
+  if (!made) {
     if (!engine) return Promise.reject(new Error("No narrator"))
-    c = engine.say(text, voice)
-    c.catch(() => clips.delete(key))
-    clips.set(key, c)
+    const abort = new AbortController()
+    const m: Made = { clip: engine.say(text, voice, abort.signal), abort, users: 0, kept: false, settled: false }
+    m.clip.then(
+      () => {
+        m.settled = true
+      },
+      () => {
+        m.settled = true
+        if (clips.get(key) === m) clips.delete(key)
+      }
+    )
+    clips.set(key, m)
     if (clips.size > KEEP) clips.delete(clips.keys().next().value!)
+    made = m
   }
-  return c
+  const m = made
+  if (!signal) m.kept = true
+  else if (!signal.aborted) {
+    m.users++
+    signal.addEventListener(
+      "abort",
+      () => {
+        m.users--
+        // Looked at once the current work is done, so a paragraph that takes over the next one's sentence keeps it.
+        queueMicrotask(() => {
+          if (m.users > 0 || m.kept || m.settled) return
+          m.abort.abort()
+          if (clips.get(key) === m) clips.delete(key)
+        })
+      },
+      { once: true }
+    )
+  }
+  return m.clip
 }
 
 // A paragraph in sentences, short ones kept with the next, so the first is heard soon and none runs past the model's
@@ -196,13 +253,13 @@ export function sentenceOf(text: string, phrase: string): number {
 // A paragraph's pieces as the narrator says them, each with its clip, made once and kept like the rest. The host of a
 // hosted game makes them so its guests hear the same words (hosted-voice.ts in the desktop app).
 export function narrationClips(text: string, voice: NarratorVoice, speaker?: Spoken) {
-  return pieces(text, voice, speaker).map((p) => ({ text: p.text, voice: p.voice, clip: () => say(p.text, p.voice) }))
+  return pieces(text, voice, speaker).map((p) => ({ text: p.text, voice: p.voice, clip: (signal?: AbortSignal) => say(p.text, p.voice, signal) }))
 }
 
-// Makes a paragraph ahead of time, for the one the player will read next.
-export function prepareNarration(text: string, voice: NarratorVoice, speaker?: Spoken) {
+// Makes a paragraph ahead of time, for the one the player will read next. `signal` lets it go when that is no longer so.
+export function prepareNarration(text: string, voice: NarratorVoice, speaker?: Spoken, signal?: AbortSignal) {
   if (state !== "ready") return
-  for (const p of pieces(text, voice, speaker)) say(p.text, p.voice).catch(() => {})
+  for (const p of pieces(text, voice, speaker)) say(p.text, p.voice, signal).catch(() => {})
 }
 
 // Narration sits over the other sounds: the voice bus is at the master's level, so the words are lifted above it.
@@ -242,7 +299,7 @@ export interface SpeakRuntime {
   voiceBus: AudioNode
   duck: () => () => void
   onSoundOff: (cb: () => void) => () => void
-  synthesize: (text: string, voice: NarratorVoice) => Promise<NarratorClip>
+  synthesize: (text: string, voice: NarratorVoice, signal?: AbortSignal) => Promise<NarratorClip>
   hasSpokenOnce: () => boolean
   markSpoken: () => void
   onStalled: () => void
@@ -262,7 +319,9 @@ export function createSpeaking(
   const c = runtime.context
   const lateMs = runtime.lateMs ?? LATE_MS
   const stalledMs = runtime.stalledMs ?? STALLED_MS
-  const made = lines.map((p) => runtime.synthesize(p.text, p.voice))
+  // Aborted once the paragraph is stopped, or once a stall being watched settles.
+  const making = new AbortController()
+  const made = lines.map((p) => runtime.synthesize(p.text, p.voice, making.signal))
   for (const m of made) m.catch(() => {})
   const total = lines.reduce((n, p) => n + p.text.length, 0)
   // Each piece's place on the paragraph's own clock, which stands still while paused. `base` is when that clock read
@@ -312,6 +371,7 @@ export function createSpeaking(
   // Lets go of the sound and settles `done`. Stopped or stalling, nothing more is played.
   const release = (next: { kind: "stopped" } | { kind: "stalling" }) => {
     phase = next
+    if (next.kind === "stopped") making.abort()
     clearLate()
     heard.forEach(clearTimeout)
     heard.length = 0
@@ -332,6 +392,7 @@ export function createSpeaking(
       if (phase.kind !== "stalling") return
       clearStalled()
       phase = { kind: "stopped" }
+      making.abort()
       if (stalled) runtime.onStalled()
     }
     stalledTimer = setTimeout(() => {

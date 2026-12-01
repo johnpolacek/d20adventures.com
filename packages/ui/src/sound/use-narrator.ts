@@ -41,6 +41,7 @@ export function useNarrator({ key, text, next, on, speaker, nextSpeaker, paused 
       return
     }
     let live = true
+    const prefetch = new AbortController()
     const speaking = speak(text, voice, (sentence) => live && setHeard({ key, status: "speaking", sentence }), speaker)
     if (!speaking) {
       setHeard({ key, status: "off", sentence: -1 })
@@ -49,11 +50,12 @@ export function useNarrator({ key, text, next, on, speaker, nextSpeaker, paused 
     reading.current = { key, speaking }
     if (pausedRef.current) speaking.pause()
     setHeard({ key, status: "waiting", sentence: -1 })
-    if (nextRef.current.next) prepareNarration(nextRef.current.next, voice, nextRef.current.nextSpeaker)
+    if (nextRef.current.next) prepareNarration(nextRef.current.next, voice, nextRef.current.nextSpeaker, prefetch.signal)
     void speaking.done.then((heard) => live && setHeard({ key, status: heard ? "done" : "off", sentence: -1 }))
     return () => {
       live = false
       speaking.stop()
+      prefetch.abort()
       if (reading.current?.speaking === speaking) reading.current = null
     }
   }, [key, text, on, voice, speaker, ready])

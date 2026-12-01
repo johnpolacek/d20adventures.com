@@ -168,3 +168,17 @@ test("a late first sentence that arrives before the stall leaves the narrator on
   assert.equal(mock.stalledCalls, 0)
   assert.equal(sp.phase?.().kind, "stopped")
 })
+
+test("stopping a paragraph aborts the sentences still being made", async () => {
+  const signals: AbortSignal[] = []
+  const mock = createMockRuntime((_t, _v, signal) => {
+    if (signal) signals.push(signal)
+    return new Promise<NarratorClip>(() => {})
+  })
+  const sp = createSpeaking("First sentence here, long enough to stand alone. Second sentence, also long enough to stand.", "bf_emma", mock.runtime)
+  assert.ok(sp)
+  assert.equal(signals.length, 2)
+  assert.ok(signals.every((s) => !s.aborted))
+  sp.stop()
+  assert.ok(signals.every((s) => s.aborted))
+})
