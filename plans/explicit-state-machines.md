@@ -2,6 +2,8 @@
 
 Goal: replace the codebase's highest-risk implicit state machines (clustered booleans, nullable phase fields, coordinated refs, unguarded string statuses, and overlapping timers/polls) with explicit discriminated unions, pure transition functions, `useReducer` hooks, and `AbortController`-backed controllers.
 
+**Status:** Done 2026-11-30. Every phase below has landed: Phase 0 (`6c47f398`, `e3c6c536`), 1A to 1D (`f87adaf9` to `6ff3488d`), 2A to 2C (`f6fb7776` to `a63b29e9`), 3A to 3C (`4e31a40e` to `e1a3dd24`), 4A to 4C (`b7907157` to `c98d1f21`), 4D (`HandPropCoordinator` in `hand-props.ts`, the bow's `aimed` reset in `hold.ts`, `RoomLightingController` in `room-lighting.ts`), and 5A and 5B (`0d1144b4` to `a6bb817c`). The one thing left open is a sweep for implicit state machines the first audit missed. Do it only against a reproduced bug.
+
 ## Design Principles & Constraints
 
 - **Match existing house style, zero new dependencies.** Use plain TypeScript discriminated unions, exhaustive `switch` statements, pure `transition(state, event)` functions, React `useReducer`, and `AbortController`. Follow existing repo templates (`CardMode`, `Moment`, `TransitionValidationResult`, `AccountState`, `HostEvent`, `Standing`). Do not introduce XState or another state-machine library.
