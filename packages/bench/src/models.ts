@@ -1,0 +1,28 @@
+// The models D20 Bench runs, picked 2026-12-01: each AI's top model and its low-price one, plus Sonnet. `model` is
+// the slug its CLI takes, as each CLI listed it on that day. Every model runs at medium effort.
+
+export type Provider = "claude" | "codex" | "grok" | "antigravity"
+export type Tier = "top" | "mid" | "low"
+
+export type BenchModel = {
+  id: string
+  provider: Provider
+  model: string
+  name: string
+  maker: string
+  tier: Tier
+}
+
+export const benchEffort = "medium"
+
+export const benchModels: BenchModel[] = [
+  { id: "claude-opus", provider: "claude", model: "opus", name: "Claude Opus 5.5", maker: "Anthropic", tier: "top" },
+  { id: "claude-sonnet", provider: "claude", model: "sonnet", name: "Claude Sonnet 5.5", maker: "Anthropic", tier: "mid" },
+  { id: "claude-haiku", provider: "claude", model: "haiku", name: "Claude Haiku 5.5", maker: "Anthropic", tier: "low" },
+  { id: "gpt-sol", provider: "codex", model: "gpt-6.2-sol", name: "GPT-6.2 Sol", maker: "OpenAI", tier: "top" },
+  { id: "gpt-luna", provider: "codex", model: "gpt-6-luna", name: "GPT-6 Luna", maker: "OpenAI", tier: "low" },
+  { id: "grok", provider: "grok", model: "grok-4.7", name: "Grok 4.7", maker: "xAI", tier: "top" },
+  { id: "grok-fast", provider: "grok", model: "grok-4.7-build-fast", name: "Grok 4.7 Build Fast", maker: "xAI", tier: "low" },
+  { id: "gemini-neon", provider: "antigravity", model: "gemini-4-neon-medium", name: "Gemini 4 Neon", maker: "Google", tier: "top" },
+  { id: "gemini-hydrogen", provider: "antigravity", model: "gemini-4-hydrogen-medium", name: "Gemini 4 Hydrogen", maker: "Google", tier: "low" },
+]

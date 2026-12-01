@@ -1,0 +1,181 @@
+/*
+ * D20 Bench wears Ledger, the game site's look for pages that are read (app/updates/updates.css at the repo root):
+ * quiet parchment and warm ink by day, a dark desk by night. The palette is copied here, since the bench builds on its own.
+ */
+:root {
+  --up-bg: #fff7eb;
+  --up-raise: #f8eee0;
+  --up-well: rgb(255 255 255 / 0.35);
+  --up-line: #f1d4b5;
+  --up-line-strong: #dfbb96;
+  --up-text: #4a2800;
+  --up-strong: #2f1000;
+  --up-muted: #7d4b00;
+  --up-accent: #2b4a7e;
+  --up-slot: rgb(43 74 126 / 0.09);
+  --up-good: #2f6b3f;
+  --up-warn: #8a5a12;
+  --up-serif: var(--font-literata), Georgia, serif;
+  --up-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --up-mono: ui-monospace, Menlo, monospace;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --up-bg: #15110d;
+    --up-raise: #1f1a14;
+    --up-well: #1a1611;
+    --up-line: #3a3127;
+    --up-line-strong: #52463a;
+    --up-text: #e3d6be;
+    --up-strong: #f3e8d2;
+    --up-muted: #b8a68a;
+    --up-accent: #a9bde0;
+    --up-slot: rgb(169 189 224 / 0.12);
+    --up-good: #a8d3a4;
+    --up-warn: #e3bf7a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--up-bg);
+  color: var(--up-text);
+  font-family: var(--up-serif);
+  font-size: 18px;
+  line-height: 1.6;
+}
+a {
+  color: var(--up-accent);
+}
+:focus-visible {
+  outline: 2px solid var(--up-accent);
+  outline-offset: 3px;
+}
+
+.b-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+}
+.b-banner {
+  margin: 0 0 32px;
+  padding: 10px 16px;
+  border: 1px solid var(--up-warn);
+  border-radius: 6px;
+  color: var(--up-warn);
+  font-family: var(--up-ui);
+  font-size: 15px;
+}
+.b-head h1 {
+  margin: 0;
+  color: var(--up-strong);
+  font-size: clamp(36px, 6vw, 56px);
+  line-height: 1.1;
+}
+.b-kicker,
+.b-meta {
+  margin: 0;
+  color: var(--up-muted);
+  font-family: var(--up-ui);
+  font-size: 14px;
+}
+.b-kicker {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.b-lede {
+  max-width: 60ch;
+  margin: 12px 0 8px;
+  font-size: 21px;
+}
+.b-meta code {
+  font-family: var(--up-mono);
+}
+
+.b-table-wrap {
+  margin: 40px 0;
+  overflow-x: auto;
+  border: 1px solid var(--up-line);
+  border-radius: 8px;
+  background: var(--up-well);
+}
+.b-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--up-ui);
+  font-size: 15px;
+}
+.b-table th,
+.b-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--up-line);
+  text-align: right;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.b-table thead th {
+  background: var(--up-raise);
+  border-bottom-color: var(--up-line-strong);
+  color: var(--up-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.b-table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+.b-table :is(th, td):nth-child(2) {
+  text-align: left;
+}
+.b-rank {
+  color: var(--up-muted);
+}
+.b-model {
+  font-weight: 400;
+}
+.b-name {
+  display: block;
+  color: var(--up-strong);
+  font-weight: 600;
+}
+.b-score {
+  color: var(--up-strong);
+  font-family: var(--up-mono);
+  font-size: 17px;
+  font-weight: 600;
+}
+.b-num {
+  font-family: var(--up-mono);
+}
+.b-sub {
+  display: block;
+  color: var(--up-muted);
+  font-family: var(--up-ui);
+  font-size: 13px;
+}
+.b-tier-low {
+  color: var(--up-good);
+}
+
+.b-notes {
+  max-width: 68ch;
+}
+.b-notes h2 {
+  color: var(--up-strong);
+  font-size: 24px;
+}
+.b-notes li {
+  margin: 6px 0;
+}
+.b-foot {
+  display: flex;
+  gap: 24px;
+  margin-top: 48px;
+  padding-top: 16px;
+  border-top: 1px solid var(--up-line);
+  font-family: var(--up-ui);
+  font-size: 15px;
+}

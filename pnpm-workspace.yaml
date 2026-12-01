@@ -1,6 +1,7 @@
 packages:
   - packages/*
   - apps/desktop
+  - apps/bench
 
 # Security overrides, from pnpm audit (2026-11-23).
 # @clerk/themes reads only types from @clerk/shared, and 3.x carries a critical middleware advisory.
