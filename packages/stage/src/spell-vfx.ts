@@ -1801,6 +1801,9 @@ export function createShardBurst(
       if (anchor) uniforms.uAnchor.value.copy(anchor)
     },
     dispose() {
+      // position and normal belong to the shared shard base. Detach them first, or the renderer frees their GL buffers.
+      geo.deleteAttribute("position")
+      geo.deleteAttribute("normal")
       geo.dispose()
       mat.dispose()
     },
