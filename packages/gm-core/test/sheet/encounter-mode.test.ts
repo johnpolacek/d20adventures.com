@@ -15,6 +15,7 @@ import {
   owedAnswer,
   reopenNpcs,
   spotlightActor,
+  turnPhase,
   waitingOnHuman,
 } from "../../src/sheet/encounter-mode"
 
@@ -240,4 +241,81 @@ test("canActInTurn goes by each hero's own slot in Open Spotlight", () => {
   assert.equal(canActInTurn(turn, "wren", "open"), undefined)
   assert.equal(canActInTurn(turn, "nobody", "open"), undefined)
   assert.equal(canActInTurn({ mode: "exploration", characters: [pc("milos", { conditions: [{ id: "stunned" }] })] }, "milos", "open"), undefined)
+})
+
+test("turnPhase names whose turn it is: a reaction, a roll, the combat actor, an owed answer, the open beats, or the round's end", () => {
+  const skill = { rollType: "Athletics", difficulty: 12, modifier: 2 }
+  const deathSave = { rollType: "Death Saving Throw", difficulty: 10, modifier: 0, deathSave: true }
+  const goblin = npc("goblin", { initiative: 18 })
+
+  // Combat: a dying hero's Death Saving Throw waits for their place in initiative, behind a faster foe.
+  const dying = pc("lyra", { initiative: 8, hitPoints: 0, healthPercent: 0, hasReplied: true, rollRequired: deathSave })
+  const fight = { mode: "combat" as const, characters: [goblin, dying] }
+  assert.deepEqual(turnPhase(fight), { kind: "combat_actor", actor: goblin })
+  const goblinDone = { mode: "combat" as const, characters: [{ ...goblin, hasReplied: true, isComplete: true }, dying] }
+  assert.deepEqual(turnPhase(goblinDone), { kind: "awaiting_roll", actor: dying })
+
+  // Exploration: an AI companion mid-roll, and a dying hero's save, hold the spotlight before any pending hero.
+  const wren = pc("wren", { controlledBy: "ai", hasReplied: true, rollRequired: skill })
+  const poppen = pc("poppen")
+  assert.deepEqual(turnPhase({ mode: "exploration", characters: [poppen, wren] }), { kind: "awaiting_roll", actor: wren })
+  assert.deepEqual(turnPhase({ mode: "exploration", characters: [poppen, dying] }), { kind: "awaiting_roll", actor: dying })
+
+  // Exploration: the heroes still to act, whether their beats run side by side, and whether a focus moment gathers.
+  const lyra = pc("lyra")
+  const silas = npc("silas", { side: "none", initiative: 20 })
+  const open = { mode: "exploration" as const, characters: [silas, poppen, lyra] }
+  assert.deepEqual(turnPhase(open), { kind: "exploration_open", heroes: [poppen, lyra], parallel: true, gathering: false })
+  const focus = { id: "silas", kind: "npc" as const, label: "Silas", pulled: ["poppen"] }
+  assert.deepEqual(turnPhase({ ...open, focus }), { kind: "exploration_open", heroes: [poppen, lyra], parallel: true, gathering: true })
+
+  // A hero's beat taken: Silas owes it an answer. With all answered, the round is complete.
+  const lyraDone = { ...lyra, hasReplied: true, isComplete: true }
+  assert.deepEqual(turnPhase({ mode: "exploration", characters: [silas, lyraDone] }), { kind: "exploration_owed", actor: silas })
+  assert.deepEqual(turnPhase({ mode: "exploration", characters: [{ ...silas, hasReplied: true, isComplete: true }, lyraDone] }), { kind: "round_complete" })
+})
+
+test("a mid-roll hero keeps their roll when combat breaks out, ahead of a faster foe", () => {
+  const skill = { rollType: "Sleight of Hand", difficulty: 14, modifier: 5 }
+  const thief = pc("lyra", { initiative: 6, hasReplied: true, rollRequired: skill })
+  const guard = npc("guard", { initiative: 19 })
+  const turn = { mode: "combat" as const, characters: [guard, thief] }
+  assert.deepEqual(turnPhase(turn), { kind: "awaiting_roll", actor: thief })
+  assert.equal(spotlightActor(turn)?.id, "lyra")
+  assert.equal(canActInTurn(turn, "lyra")?.id, "lyra")
+  assert.equal(waitingOnHuman(turn), true)
+})
+
+test("enterCombat readies NPCs who answered an exploration beat this round, but not the one who struck", () => {
+  const lyra = pc("lyra", { hasReplied: true, isComplete: true })
+  const silas = npc("silas", { side: "none", hasReplied: true, isComplete: true })
+  const brute = npc("brute", { hasReplied: true, isComplete: true })
+  const rat = npc("rat", { dead: true, hasReplied: true, isComplete: true })
+  const started = enterCombat([lyra, silas, brute, rat], () => 10, "brute")
+  const slot = (id: string) => started.characters.find((c) => c.id === id)?.isComplete
+  assert.equal(slot("silas"), false)
+  assert.equal(slot("brute"), true)
+  assert.equal(slot("lyra"), true)
+  assert.equal(slot("rat"), true)
+})
+
+test("in parallel exploration an answered or expired reaction resumes its NPC's turn though heroes are still to act", () => {
+  const poppen = pc("poppen", { initiative: 14 })
+  const lyra = pc("lyra", { initiative: 8, hasReplied: true, isComplete: true })
+  const mira = pc("mira", { initiative: 6 })
+  const bandit = npc("bandit", { side: "none", initiative: 12 })
+  const offer = { npc: "bandit", offer: { to: "lyra" }, expiresAt: Date.now() + 60_000 }
+  const characters = [poppen, bandit, lyra, mira]
+  for (const [reaction, status] of [
+    [{ ...offer, status: "answered" as const, answer: true }, "answered"],
+    [{ ...offer, expiresAt: Date.now() - 1 }, "expired"],
+    [{ ...offer, status: "offered" as const }, "offered"],
+  ] as const) {
+    const turn = { mode: "exploration" as const, characters, reaction }
+    assert.deepEqual(turnPhase(turn, "open", { scoped: true }), { kind: "awaiting_reaction", npcId: "bandit", status })
+    assert.equal(spotlightActor(turn, "open", { scoped: true })?.id, "bandit")
+  }
+  // A reaction whose NPC's turn is over holds nothing.
+  const over = { mode: "exploration" as const, characters: [poppen, { ...bandit, hasReplied: true, isComplete: true }, lyra, mira], reaction: { ...offer, status: "answered" as const } }
+  assert.equal(turnPhase(over, "open", { scoped: true }).kind, "exploration_open")
 })

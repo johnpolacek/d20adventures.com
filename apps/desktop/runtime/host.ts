@@ -4,7 +4,7 @@ import { withCityContext } from "@d20/gm-core/citymap"
 import { type FigureJobRequest, type FigureSheetFile, HERO_FIGURE_FILE_RULES, type HeroFigureFile } from "@d20/gm-core/host/figures"
 import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
 import { createExitCheck } from "@d20/gm-core/services/exit-check-service"
-import { canActInTurn, type EncounterMode, inCombat, isParallelExploration, type ReplyTarget, spotlightActor, type SpotlightMode } from "@d20/gm-core/sheet/encounter-mode"
+import { canActInTurn, type EncounterMode, inCombat, isParallelExploration, type PhaseTurn, type ReplyTarget, spotlightActor, type SpotlightMode } from "@d20/gm-core/sheet/encounter-mode"
 import { characterScript } from "@d20/gm-core/story/turn"
 import { canAnswerReaction, isReactionWaiting, reactionGuardMessage, reactionPhaseOf } from "@d20/gm-core/sheet/reaction-state"
 import { applySlotEvent, slotOf } from "@d20/gm-core/sheet/turn-slot"
@@ -165,8 +165,8 @@ type Actor = TurnCharacter & { controlledBy?: "ai"; userId?: string }
  * What the GM carries on with by itself: the NPC or AI hero whose turn it is, or "round" once everyone has acted.
  * Null while a player's hero is up, or when no player has a hero left who can act or is dying, so a game never plays itself.
  */
-export function selfRunning(characters: Actor[], opts?: { mode?: EncounterMode; spotlight?: SpotlightMode; scoped?: boolean }): string | null {
-  const actor = spotlightActor({ mode: opts?.mode, characters }, opts?.spotlight, { scoped: opts?.scoped })
+export function selfRunning(characters: Actor[], opts?: { mode?: EncounterMode; spotlight?: SpotlightMode; scoped?: boolean; reaction?: PhaseTurn["reaction"] }): string | null {
+  const actor = spotlightActor({ mode: opts?.mode, characters, reaction: opts?.reaction }, opts?.spotlight, { scoped: opts?.scoped })
   if (actor?.type === "pc" && actor.controlledBy !== "ai") return null
   if (!characters.some((c) => c.type === "pc" && c.controlledBy !== "ai" && (!isDown(c) || isDying(c)))) return null
   return actor?.id ?? "round"
@@ -525,7 +525,7 @@ export async function hostLoop(opts: {
       retryFollowAt = phase === "offered" ? turn!.reaction!.expiresAt : null
       // An answered offer is played on by its own job.
       if (phase === "offered" || phase === "answered") return false
-      const who = turn && selfRunning(turn.characters, { mode: turn.mode, spotlight: adventure.spotlight, scoped: true })
+      const who = turn && selfRunning(turn.characters, { mode: turn.mode, spotlight: adventure.spotlight, scoped: true, reaction: turn.reaction })
       const key = turn && who && `${turn._id}:${who}${turn.reaction ? `:${turn.reaction.expiresAt}` : ""}`
       if (!turn || !key || followedKey === key) return false
       await opts.post(jobs, { op: "queue", turnId: turn._id, kind: "continue" })

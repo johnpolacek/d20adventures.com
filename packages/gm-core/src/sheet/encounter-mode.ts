@@ -8,10 +8,12 @@
 // - `combat`: strict initiative order, 6-second rounds, and full combat rules until no active foes remain.
 
 import { evaluateCondition, type WorldCondition, type WorldState } from "../story/world-state"
+import { type Focus, isFocusGathering } from "./focus"
+import { type ReactionPhase, reactionPhaseOf } from "./reaction-state"
 import { type Sided, sideOf } from "./sides"
 import { applySlotEvent, slotOf, type TurnSlotFlags } from "./turn-slot"
 // Schema-free (types only from the roll schema), so Convex (ES2021) pulls no SRD or sheet schemas through it.
-import { findCurrentActor as findCurrent, hasFled, isAiControlledPc as isAiPc, isDead, isDown, isHumanPc, takesTurn } from "../utils/turn-actors"
+import { findCurrentActor as findCurrent, hasFled, isAiControlledPc as isAiPc, isDead, isDeathSave, isDown, isHumanPc, takesTurn } from "../utils/turn-actors"
 
 export { isHumanPc }
 
@@ -145,40 +147,99 @@ export function owedAnswer<C extends ModeCharacter>(turn: ModeTurn<C>, opts?: { 
   return findCurrent(heroesOut ? others.filter(isAiPc) : others)
 }
 
+/** A turn as its phase reads it: who is in it, and the reaction and focus moment it holds, when it holds them. */
+export type PhaseTurn<C extends ModeCharacter = ModeCharacter> = ModeTurn<C> & {
+  reaction?: { npc?: string; status?: "offered" | "answered"; answer?: boolean; expiresAt: number } | null
+  focus?: Focus
+}
+
 /**
- * The actor whose turn it is right now when strict order applies, or the hero who currently holds the spotlight
- * (awaiting a roll, or the default pending human PC in Open Spotlight).
- *
- * In `exploration` Open Spotlight, human PCs act before reactive NPCs even if an NPC rolled higher initiative. Once a
- * hero's beat resolves, the NPCs and AI companions owed an answer go next (`owedAnswer`).
+ * Whose turn it is, as one explicit state:
+ * - `awaiting_reaction`: an NPC's turn stopped to offer a hero a reaction. Offered, the round waits on the answer.
+ *   Answered or run out, the NPC's turn plays on, even in parallel exploration with heroes still to act.
+ * - `awaiting_roll`: one mid-roll. In combat or fixed order a hero who began a roll before blades came out keeps it
+ *   ahead of a faster foe, while a dying hero's Death Saving Throw waits for their place in initiative.
+ * - `combat_actor`: strict initiative order (combat, or exploration in fixed order).
+ * - `exploration_owed`: Open Spotlight, an NPC or AI companion owed an answer to a hero's beat (`owedAnswer`).
+ * - `exploration_open`: Open Spotlight, the heroes still to take a beat, whether their beats run side by side, and
+ *   whether a focus moment is still gathering the party.
+ * - `round_complete`: everyone has acted.
  */
-export function spotlightActor<C extends ModeCharacter>(turn: ModeTurn<C>, spotlight: SpotlightMode = "open", opts?: { scoped?: boolean }): C | undefined {
-  if (!isOpenSpotlight(turn, spotlight)) return findCurrent(turn.characters)
+export type TurnPhase<C extends ModeCharacter = ModeCharacter> =
+  | { kind: "awaiting_reaction"; npcId: string; status: Exclude<ReactionPhase, "idle"> }
+  | { kind: "awaiting_roll"; actor: C }
+  | { kind: "combat_actor"; actor: C }
+  | { kind: "exploration_owed"; actor: C }
+  | { kind: "exploration_open"; heroes: C[]; parallel: boolean; gathering: boolean }
+  | { kind: "round_complete" }
+
+/** The turn's phase. `scoped` is the hosted GM answering each beat with only the NPCs it names (`owedAnswer`). */
+export function turnPhase<C extends ModeCharacter>(turn: PhaseTurn<C>, spotlight: SpotlightMode = "open", opts?: { scoped?: boolean; now?: number }): TurnPhase<C> {
+  const reaction = turn.reaction
+  if (reaction?.npc) {
+    const status = reactionPhaseOf(reaction, opts?.now ?? Date.now())
+    const holder = turn.characters.find((c) => c.id === reaction.npc)
+    if (status !== "idle" && holder && slotOf(holder).phase !== "complete" && takesTurn(holder)) return { kind: "awaiting_reaction", npcId: holder.id, status }
+  }
+  if (!isOpenSpotlight(turn, spotlight)) {
+    const rolling = findCurrent(turn.characters.filter((c) => slotOf(c).phase === "awaiting_roll" && !isDeathSave(c.rollRequired)))
+    if (rolling) return { kind: "awaiting_roll", actor: rolling }
+    const actor = findCurrent(turn.characters)
+    if (!actor) return { kind: "round_complete" }
+    return slotOf(actor).phase === "awaiting_roll" ? { kind: "awaiting_roll", actor } : { kind: "combat_actor", actor }
+  }
   const rolling = awaitingRollActor(turn)
-  if (rolling) return rolling
+  if (rolling) return { kind: "awaiting_roll", actor: rolling }
   const owed = owedAnswer(turn, { scoped: opts?.scoped, spotlight })
-  if (owed) return owed
-  const humans = pendingHumanPcs(turn)
-  if (humans.length > 0) return humans[0]
-  return findCurrent(turn.characters)
+  if (owed) return { kind: "exploration_owed", actor: owed }
+  const heroes = pendingHumanPcs(turn)
+  if (heroes.length > 0) return { kind: "exploration_open", heroes, parallel: isParallelExploration(turn, spotlight), gathering: isFocusGathering(turn.focus, turn.characters) }
+  // No hero has taken a beat yet and none can: whoever is left goes in initiative order.
+  const rest = findCurrent(turn.characters)
+  return rest ? { kind: "exploration_owed", actor: rest } : { kind: "round_complete" }
+}
+
+/** The one a phase puts up: the NPC a reaction holds, the one mid-roll or owed, or the first hero still to act. */
+export function phaseActor<C extends ModeCharacter>(turn: ModeTurn<C>, phase: TurnPhase<C>): C | undefined {
+  switch (phase.kind) {
+    case "awaiting_reaction":
+      return turn.characters.find((c) => c.id === phase.npcId)
+    case "awaiting_roll":
+    case "combat_actor":
+    case "exploration_owed":
+      return phase.actor
+    case "exploration_open":
+      return phase.heroes[0]
+    case "round_complete":
+      return undefined
+  }
+}
+
+/**
+ * The actor whose turn it is right now (`turnPhase`): in strict order the current actor, and in Open Spotlight the one
+ * mid-roll, then the NPCs and AI companions owed an answer, then the first hero still to act. Human heroes act before
+ * reactive NPCs even if an NPC rolled higher initiative.
+ */
+export function spotlightActor<C extends ModeCharacter>(turn: PhaseTurn<C>, spotlight: SpotlightMode = "open", opts?: { scoped?: boolean }): C | undefined {
+  return phaseActor(turn, turnPhase(turn, spotlight, opts))
 }
 
 /** True when the turn is waiting on a human player to reply or roll (so autonomous NPC/AI turns must wait). */
-export function waitingOnHuman(turn: ModeTurn, spotlight: SpotlightMode = "open"): boolean {
+export function waitingOnHuman(turn: PhaseTurn, spotlight: SpotlightMode = "open"): boolean {
   const actor = spotlightActor(turn, spotlight)
   return Boolean(actor && isHumanPc(actor))
 }
 
 /**
  * Whether `characterId` is allowed to act right now (`reply`, `roll`, `skip`, `suggest`).
- * - In `combat` (or fixed party order): must be `findCurrentActor`.
+ * - In `combat` (or fixed party order): must be the one `turnPhase` puts up, the current actor or one mid-roll.
  * - In `exploration` Open Spotlight, each hero goes by their own slot, so one hero mid-roll never holds up another:
  *   - A hero who is `awaiting_roll` may act (to roll).
  *   - A pending, able human PC may claim a beat (for `reply`, `skip`, or `suggest`).
  */
-export function canActInTurn<C extends ModeCharacter>(turn: ModeTurn<C>, characterId: string, spotlight: SpotlightMode = "open"): C | undefined {
+export function canActInTurn<C extends ModeCharacter>(turn: PhaseTurn<C>, characterId: string, spotlight: SpotlightMode = "open"): C | undefined {
   if (!isOpenSpotlight(turn, spotlight)) {
-    const actor = findCurrent(turn.characters)
+    const actor = spotlightActor(turn, spotlight)
     return actor?.id === characterId && isHumanPc(actor) ? actor : undefined
   }
   const hero = turn.characters.find((c) => c.id === characterId)
@@ -196,13 +257,14 @@ export function reopenNpcs<C extends ModeCharacter>(characters: readonly C[]): C
 }
 
 /**
- * Transitions an encounter into `combat`: rolls fresh initiative for every living character and preserves the
- * instigator's current slot while leaving everyone else ready for Round 1.
+ * Transitions an encounter into `combat`: rolls fresh initiative for every living character. Each hero keeps their
+ * slot, so one mid-roll keeps their roll (`turnPhase`). An NPC who answered a beat earlier in the round is ready again
+ * to take a Round 1 turn, all but the `instigator`, whose turn started the fight.
  */
-export function enterCombat<C extends ModeCharacter>(characters: readonly C[], rollFor: (character: C) => number): { mode: "combat"; characters: C[] } {
-  const rolled = characters.map((c) => ({
-    ...c,
-    initiative: rollFor(c),
+export function enterCombat<C extends ModeCharacter>(characters: readonly C[], rollFor: (character: C) => number, instigator?: string): { mode: "combat"; characters: C[] } {
+  const rolled = reopenNpcs(characters).map((c, i) => ({
+    ...(c.id === instigator ? characters[i] : c),
+    initiative: rollFor(characters[i]),
   }))
   rolled.sort((a, b) => (b.initiative ?? 0) - (a.initiative ?? 0))
   return { mode: "combat", characters: rolled }

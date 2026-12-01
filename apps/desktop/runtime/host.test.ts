@@ -386,6 +386,18 @@ test("nothing is queued while a player is up, or once no player has a living her
   assert.equal(selfRunning([ai, npc]), null)
 })
 
+test("in parallel exploration a reaction that ran out is played on, though heroes are still to act", () => {
+  type Actor = Parameters<typeof selfRunning>[0][number]
+  const a = { id: "a", name: "A", type: "pc", initiative: 14 } as Actor
+  const b = { id: "b", name: "B", type: "pc", initiative: 8, hasReplied: true, isComplete: true } as Actor
+  const c = { id: "c", name: "C", type: "pc", initiative: 6 } as Actor
+  const bandit = { id: "bandit", name: "Bandit", type: "npc", side: "none", initiative: 12 } as Actor
+  const opts = { mode: "exploration" as const, scoped: true }
+  const offer = { npc: "bandit", expiresAt: Date.now() - 1 }
+  assert.equal(selfRunning([a, bandit, b, c], opts), null)
+  assert.equal(selfRunning([a, bandit, b, c], { ...opts, reaction: offer }), "bandit")
+})
+
 test("continue advances a finished round to the next encounter", async () => {
   const { store, turn, adventureId, cleanup } = await hosted()
   try {

@@ -524,7 +524,7 @@ export function createNpcTurnService(ports: GmPorts) {
         if (inCombat(latest)) return true
         const merged = await ports.store.mergeTurn({ turnId, appendStory: beats, patchCharacters: diffCharacters(characters, legendary.characters), updatedAt: Date.now() })
         if (!fights) return false
-        const started = enterCombat(merged.characters as TurnCharacter[], (c) => rollInitiative(c, rollD20(), c.type === "pc" ? rollD20() : undefined))
+        const started = enterCombat(merged.characters as TurnCharacter[], (c) => rollInitiative(c, rollD20(), c.type === "pc" ? rollD20() : undefined), npc.id)
         await ports.store.mergeTurn({ turnId, mode: started.mode, patchCharacters: started.characters.map((c) => ({ id: c.id, character: c })), updatedAt: Date.now() })
         return true
       })
@@ -896,7 +896,7 @@ export function createNpcTurnService(ports: GmPorts) {
       })
       const startedCombat =
         !inCombat(turn) && (hadCombatBeat(result.beatsToAppend) || harmedOther(characters, legendary.characters, npc.id))
-          ? enterCombat(turnPatch.characters, (c) => rollInitiative(c, rollD20(), c.type === "pc" ? rollD20() : undefined))
+          ? enterCombat(turnPatch.characters, (c) => rollInitiative(c, rollD20(), c.type === "pc" ? rollD20() : undefined), npc.id)
           : undefined
       const patched = startedCombat ? { ...turnPatch, mode: startedCombat.mode, characters: startedCombat.characters } : turnPatch
 
