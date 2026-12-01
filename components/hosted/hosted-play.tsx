@@ -9,7 +9,7 @@ import { hostedArt, hostedSave, hostedWork, myHeroIds, useHostedSuggest } from "
 import { useScenes } from "@/apps/desktop/src/stage-data"
 import { StagePlay } from "@/apps/desktop/src/stage-play"
 import { Presence } from "@d20/ui/presence"
-import { setHostVoice, setNarratorEngine } from "@d20/ui/sound/narrator"
+import { holdNarratorEngine, setHostVoice } from "@d20/ui/sound/narrator"
 import { hostedNarrator } from "@d20/ui/sound/narrator-hosted"
 import { eyebrow, Pill, panel } from "@d20/ui/stage/hud"
 import type { ChatLine } from "@d20/ui/stage/journal"
@@ -21,13 +21,10 @@ import { sendFeedback } from "@/lib/feedback/client"
 import { cn } from "@/lib/utils"
 
 // The narrator is the host's: their app says each sentence in the voice they chose and sends it to the website, and
-// the guest plays it (narrator-hosted.ts). The guest only turns it on or off.
-let narratorFor: string | null = null
+// the guest plays it (narrator-hosted.ts). The guest only turns it on or off. The engine is this game's while the page
+// is up, and the one before comes back when it is left, with whatever it was still fetching aborted.
 function useHostsNarrator(adventureId: string, voice: string | null | undefined) {
-  if (typeof window !== "undefined" && narratorFor !== adventureId) {
-    narratorFor = adventureId
-    setNarratorEngine(hostedNarrator((key, relayed) => `/api/hosted/${adventureId}/voice/${key}${relayed ? "?relay=1" : ""}`))
-  }
+  useEffect(() => holdNarratorEngine(hostedNarrator((key, relayed) => `/api/hosted/${adventureId}/voice/${key}${relayed ? "?relay=1" : ""}`)), [adventureId])
   useEffect(() => {
     setHostVoice(voice ?? null)
     return () => setHostVoice(undefined)

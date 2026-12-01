@@ -8,7 +8,7 @@ import { storyParagraphs } from "@d20/gm-core/story/render"
 import type { AmbienceBed } from "@d20/stage"
 import { SCENE_FILES, SETS } from "@d20/stage/sets"
 import { setAmbience } from "@d20/ui/sound/ambience"
-import { narratorAvailable, narratorReady, onNarratorChange, setNarratorDefault, setNarratorEngine, setNarratorNames, setNarratorVoice, spokenGender } from "@d20/ui/sound/narrator"
+import { holdNarratorEngine, narratorAvailable, narratorReady, onNarratorChange, setNarratorDefault, setNarratorNames, setNarratorVoice, spokenGender } from "@d20/ui/sound/narrator"
 import { browserNarrator, onVoiceDownload, voiceDownload } from "@d20/ui/sound/narrator-web"
 import { withCharacters } from "@d20/ui/sound/pronunciations"
 import { onSoundSetting, setSoundOn, soundOn } from "@d20/ui/sound/settings"
@@ -21,12 +21,10 @@ import { getPronunciations } from "@/app/_actions/pronunciations"
 import { useAdventure } from "@/lib/context/AdventureContext"
 import { useTurnContext } from "@/lib/context/TurnContext"
 
-// Set as the page's code loads, before anything renders, so no voice is chosen or fetched until the player asks.
-if (typeof window !== "undefined") {
-  setNarratorDefault(null)
-  const engine = browserNarrator()
-  if (engine) setNarratorEngine(engine)
-}
+// Set as the page's code loads, before anything renders, so no voice is chosen or fetched until the player asks. The
+// engine is made once and held while the game's sound is on screen.
+const browserEngine = typeof window !== "undefined" ? browserNarrator() : null
+if (typeof window !== "undefined") setNarratorDefault(null)
 
 // How many of a turn's read-aloud paragraphs have been heard, kept so a reload does not read them again.
 const heardKey = (turnId: string) => `d20.heard.${turnId}`
@@ -50,6 +48,7 @@ export default function TurnSound() {
   const { currentTurn, disableSSE } = useTurnContext()
   const { settingId, adventurePlanId } = useAdventure()
   const [available, setAvailable] = useState(false)
+  useEffect(() => (browserEngine ? holdNarratorEngine(browserEngine) : undefined), [])
   useEffect(() => setAvailable(narratorAvailable()), [])
   const voice = useNarratorVoice()
   const ready = useSyncExternalStore(onNarratorChange, narratorReady, () => false)
@@ -93,8 +92,10 @@ export default function TurnSound() {
   const turnId = currentTurn?.id
   const story = currentTurn?.story
   const paragraphs = useMemo(() => (story ? storyParagraphs(story).filter((p) => !SKIPPED.has(p.beats[0].kind)) : []), [story])
-  const [at, setAt] = useState(0)
-  useEffect(() => setAt(turnId ? heardOf(turnId) : 0), [turnId])
+  // Where reading is, kept with the turn it is in, so a new turn starts where it was left in the same render, and the
+  // last turn's place never reads, or fetches, a paragraph of the new one.
+  const [place, setPlace] = useState<{ turnId: string | undefined; at: number }>({ turnId: undefined, at: 0 })
+  const at = place.turnId === turnId ? place.at : turnId ? heardOf(turnId) : 0
   const speakerOf = (i: number) => {
     const line = paragraphs[i]?.beats.find((b) => b.kind === "line")
     const c = line?.kind === "line" ? characters.find((c) => c.id === line.speaker) : undefined
@@ -113,7 +114,7 @@ export default function TurnSound() {
   useEffect(() => {
     if (heard.status !== "done" || !turnId) return
     markHeard(turnId, at + 1)
-    setAt(at + 1)
+    setPlace({ turnId, at: at + 1 })
   }, [heard.status, turnId, at])
 
   return (
