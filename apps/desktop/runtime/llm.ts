@@ -17,13 +17,17 @@ export function limiter(max: number) {
   let active = 0
   const waiting: (() => void)[] = []
   return async <T>(run: () => Promise<T>): Promise<T> => {
-    if (active >= max) await new Promise<void>((resolve) => waiting.push(resolve))
-    active++
+    if (active < max) {
+      active++
+    } else {
+      await new Promise<void>((resolve) => waiting.push(resolve))
+    }
     try {
       return await run()
     } finally {
-      active--
-      waiting.shift()?.()
+      const next = waiting.shift()
+      if (next) next()
+      else active--
     }
   }
 }
