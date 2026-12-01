@@ -79,6 +79,7 @@ import {
 } from "./stage-choreographer"
 import { useSceneFiles } from "./files"
 import { isRelevantParagraph, perHeroView } from "./per-hero-view"
+import { forAdventure, livePanel, type PerAdventure, replyKey } from "./stage-play-state"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
 import { loadPlay, loadPronunciations } from "./stage-data"
 
@@ -262,22 +263,25 @@ export function StagePlay(props: {
   const viewing = viewingTurnIdOf(playback)
   const continued = playback.continuedKey
   const [feedbackStart, setFeedbackStart] = useState<FeedbackStart>({ kind: "general" })
-  const [endingSent, setEndingSent] = useState(false)
+  // Kept for the adventure they belong to, so a new one starts with its ending unrated and its chat unread.
+  const adventureId = save?.adventure._id ?? null
+  const [endingSentFor, setEndingSentFor] = useState<PerAdventure<true> | null>(null)
+  const endingSent = forAdventure(endingSentFor, adventureId) ?? false
   const closePanel = useCallback(() => setOpen(null), [])
   // The Chat button counts the lines said since the chat was last open. Lines already there when it loads are read.
   const chat = props.chat ?? []
   const lastChat = chat[chat.length - 1]?.at ?? 0
-  const [chatRead, setChatRead] = useState<number | null>(null)
+  const [chatReadFor, setChatReadFor] = useState<PerAdventure<number> | null>(null)
+  const chatRead = forAdventure(chatReadFor, adventureId)
   const chatLoaded = props.chat !== undefined
   useEffect(() => {
-    if (chatLoaded && (chatRead === null || open === "chat")) setChatRead(lastChat)
-  }, [chatLoaded, chatRead, open, lastChat])
+    if (chatLoaded && (chatRead === null || open === "chat")) setChatReadFor({ adventureId, value: lastChat })
+  }, [chatLoaded, chatRead, open, lastChat, adventureId])
   const unread = chatRead === null ? 0 : chat.filter((m) => (m.at ?? 0) > chatRead).length
   const [cardId, setCardId] = useState<string | null>(null)
   const [hidden, setHidden] = useState(false)
-  // Read by the stage's hotkeys, which stay quiet under a panel or a screen.
+  // Read by the stage's hotkeys, which stay quiet under a panel or a screen. Set once the panels' contents are known.
   const openRef = useRef(open)
-  openRef.current = open
   const overlay = useRef(false)
   overlay.current = props.overlay || Boolean(levelling)
   const [auto, setAuto] = useState(false)
@@ -461,18 +465,21 @@ export function StagePlay(props: {
   const [pickedHeroId, setPickedHeroId] = useState<string | null>(null)
   // In Open Spotlight the player's own heroes come first: one of theirs mid-roll, then the one they picked or their
   // first still to act. Another player's hero mid-roll never takes their box.
-  const actor = useMemo(() => {
-    if (!turn) return undefined
-    if (!isOpenSpotlight(turn, spotlight)) return spotlightActor(turn, spotlight, scoped)
-    const mine = turn.characters.filter((c) => isHumanPc(c) && props.controls(c))
-    const myRolling = mine.find((c) => slotOf(c).phase === "awaiting_roll")
-    if (myRolling) return myRolling
-    const humans = pendingHumanPcs(turn)
-    const controllable = humans.filter((c) => props.controls(c))
-    const myPending = controllable.find((c) => c.id === pickedHeroId) ?? controllable[0]
-    if (myPending) return myPending
-    return spotlightActor(turn, spotlight, scoped) ?? humans[0]
-  }, [turn, spotlight, pickedHeroId, props.controls, scoped.scoped])
+  const actorOf = useCallback(
+    (t: NonNullable<typeof turn>) => {
+      if (!isOpenSpotlight(t, spotlight)) return spotlightActor(t, spotlight, scoped)
+      const mine = t.characters.filter((c) => isHumanPc(c) && props.controls(c))
+      const myRolling = mine.find((c) => slotOf(c).phase === "awaiting_roll")
+      if (myRolling) return myRolling
+      const humans = pendingHumanPcs(t)
+      const controllable = humans.filter((c) => props.controls(c))
+      const myPending = controllable.find((c) => c.id === pickedHeroId) ?? controllable[0]
+      if (myPending) return myPending
+      return spotlightActor(t, spotlight, scoped) ?? humans[0]
+    },
+    [spotlight, pickedHeroId, props.controls, scoped.scoped]
+  )
+  const actor = useMemo(() => (turn ? actorOf(turn) : undefined), [turn, actorOf])
   // This player's heroes, and whether their camera and narration follow them alone (./per-hero-view).
   const myHeroes = useMemo(() => new Set((turn?.characters ?? []).filter((c) => isHumanPc(c) && props.controls(c)).map((c) => c.id)), [turn?.characters, props.controls])
   const perHero = Boolean(
@@ -1168,13 +1175,15 @@ export function StagePlay(props: {
   // A focus moment still drawing the hero in starts their reply aimed at it (@d20/gm-core/sheet/focus).
   const liveFocus = live?.focus
   const focusTarget = liveFocus && liveFocus.kind !== "way" && actor && !liveFocus.pulled.includes(actor.id) ? liveFocus : undefined
-  // A new round or another hero of theirs clears the box. Another player's beat never does: their draft stays.
+  // A new round or another hero of theirs clears the box. Another player's beat never does: their draft stays. Nor does
+  // reading a past round, whose hero is not the one writing (./stage-play-state).
+  const draftKey = replyKey({ live, past }, actorOf)
   useEffect(() => {
     setDraft("")
-  }, [live?._id, actor?.id])
+  }, [draftKey])
   useEffect(() => {
     setReplyTarget(focusTarget ? { id: focusTarget.id, kind: focusTarget.kind as CardTarget["kind"], label: focusTarget.label } : null)
-  }, [live?._id, actor?.id, focusTarget?.id])
+  }, [draftKey, focusTarget?.id])
   // Resolve the turn's authored hotspots against the set's marks so coordinates stay owned by the set.
   const stageHotspots = useMemo<Array<StageHotspot & { prompt: string }>>(() => {
     if (!turn?.hotspots?.length || !scene) return []
@@ -1562,6 +1571,12 @@ export function StagePlay(props: {
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
     .map((t) => t.encounterId)
   const city = useMemo(() => (save ? cityMapTrail(save.adventure.planId, encountersSoFar) : null), [save?.adventure.planId, encountersSoFar.join()])
+  // The wares or the map left open once there is no merchant or map to show closes, and the stage's keys work again.
+  const panel = livePanel(open, { merchant: Boolean(activeMerchant && props.onTrade), map: Boolean(city) })
+  openRef.current = panel
+  useEffect(() => {
+    if (panel !== open) setOpen(panel)
+  }, [panel, open])
   const journal: JournalTurn[] = (save?.turns ?? []).map((t) => ({
     number: t.order,
     title: t.title,
@@ -1957,7 +1972,7 @@ export function StagePlay(props: {
                 compact={compact}
                 gate={props.feedbackGate}
                 onSend={props.onFeedback}
-                onSent={(kind) => kind === "ending" && setEndingSent(true)}
+                onSent={(kind) => kind === "ending" && setEndingSentFor({ adventureId, value: true })}
                 onClose={closePanel}
               />
             )}
