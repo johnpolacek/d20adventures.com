@@ -34,13 +34,24 @@ const nth = (i: number) => ({ "--i": Math.min(i, 8) }) as CSSProperties
 const played = (ms?: number) =>
   ms ? new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric", year: new Date(ms).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }) : ""
 
-function PageShell(props: { title: string; image?: string; children: ReactNode }) {
+// plate sets the title on the header's parchment plate, for a painting too light for shadowed type.
+function PageShell(props: { title: string; image?: string; plate?: boolean; children: ReactNode }) {
   return (
     <div className="absolute inset-0 overflow-y-auto bg-zinc-950 text-white">
       {/* The stage panels' black paper grain under the page, fixed while it scrolls. */}
       <div aria-hidden="true" className="stage-grain pointer-events-none fixed inset-0 opacity-50" />
       <div className="relative">
-        <ImageHeader variant="compact" imageUrl={props.image ?? "/images/app/backgrounds/d20-hero.webp"} title={props.title} />
+        {/* The header's box again, so a fade from its black bottom edge eases into the grain below. */}
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 aspect-[3] min-h-[480px]">
+          <div className="absolute inset-x-0 top-full h-48 bg-gradient-to-b from-black to-transparent" />
+        </div>
+        <ImageHeader
+          variant="compact"
+          imageUrl={props.image ?? "/images/app/backgrounds/d20-hero.webp"}
+          title={props.plate ? undefined : props.title}
+          subtitle={props.plate ? props.title : undefined}
+          imageAlt={props.title}
+        />
         <div className="relative z-10 mx-auto -mt-32 max-w-6xl space-y-6 px-8 pb-12">{props.children}</div>
       </div>
     </div>
@@ -318,8 +329,8 @@ export function AdventuresPage(props: {
   const shelvedRows = useLeaving(shelvedSaves, saveKey, { like: sameRun })
   const shelvedHostedRows = useLeaving(shelvedHosted, hostKey, { from: shelvedSaves.length })
   return (
-    <PageShell title={`${props.realm?.name ?? "Realm of Myr"} Adventures`} image={props.realm?.image ?? "/stage/realm/realm-of-myr/realm.jpg"}>
-      <div className="flex flex-col items-center gap-5 pb-4 text-center">
+    <PageShell title={`${props.realm?.name ?? "Realm of Myr"} Adventures`} image={props.realm?.image ?? "/stage/realm/realm-of-myr/realm.jpg"} plate>
+      <div className="flex flex-col items-center gap-5 pt-4 pb-4 text-center">
         {/* The setting's first sentence, as a line under the heading. */}
         <p className="max-w-[60ch] text-lg text-zinc-300" style={textShadow}>
           {props.realm?.description.split(/(?<=\.)\s/)[0] ?? ""}
