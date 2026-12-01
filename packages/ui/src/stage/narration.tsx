@@ -227,9 +227,17 @@ export function Narration({
         <div className={cn(eyebrow, "flex items-center gap-3 before:h-px before:w-6 before:bg-accent", compact ? "mb-1" : "mb-2")}>
           <span className="min-w-0 truncate">{shownHeading}</span>
           <span className="ml-auto flex shrink-0 items-center gap-2">
-            {paused && <span className="text-muted-foreground">Paused</span>}
+            {held && <span className="text-muted-foreground">Paused</span>}
             {onNow && (
-              <Button variant="plain" type="button" className="text-accent underline-offset-2 hover:underline" onClick={onNow}>
+              <Button
+                variant="plain"
+                type="button"
+                className="text-accent underline-offset-2 hover:underline"
+                onClick={() => {
+                  setStayed(false)
+                  onNow()
+                }}
+              >
                 Return to Now
               </Button>
             )}
@@ -280,9 +288,9 @@ export function Narration({
               "cursor-pointer"
             )}
             onClick={() => {
-              if (paused) {
+              if (held) {
                 setStayed(false)
-                setPaused(false)
+                if (paused) setPaused(false)
               } else {
                 setPaused(true)
               }
@@ -372,13 +380,25 @@ export function Narration({
                 </span>
               </Button>
             ) : (
-              <Control label="Next paragraph" onClick={onNext}>
+              <Control
+                label="Next paragraph"
+                onClick={() => {
+                  setStayed(false)
+                  onNext()
+                }}
+              >
                 <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                   <path d="M4.5 2.5 8 6 4.5 9.5" />
                 </svg>
               </Control>
             )}
-            <Control label="Skip to the End" onClick={onSkip}>
+            <Control
+              label="Skip to the End"
+              onClick={() => {
+                setStayed(false)
+                onSkip()
+              }}
+            >
               <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                 <path d="M2.5 2.5 6 6 2.5 9.5M6.5 2.5 10 6 6.5 9.5" />
               </svg>
