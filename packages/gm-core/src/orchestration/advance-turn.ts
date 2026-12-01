@@ -375,15 +375,18 @@ export function createAdvanceTurn(ports: GmPorts) {
         ...(!isPartyPackEmpty(nextPartyPack) || adventure.partyPack ? { partyPack: nextPartyPack } : {}),
       })
       // A hero is kept as they stand, for the adventures to come: one the AI took a level for, and every living hero who
-      // holds a magic item, pack gear, or coin, so what they gained, bought, drank or spent goes on with them.
-      const heldItems = (id: string) =>
-        [...allTurns.map((row) => row.characters), turn.characters, characters].some((cast) =>
-          (cast as TurnCharacter[]).some(
-            (each) => each.id === id && (!!each.sheet?.items?.length || !!each.sheet?.pack?.length || each.sheet?.copper !== undefined)
-          )
+      // holds a magic item or pack gear, or whose purse changed during the adventure, so what they gained, bought, drank
+      // or spent goes on with them without saving untouched starting sheets.
+      const firstCast = (allTurns[0]?.characters ?? turn.characters) as TurnCharacter[]
+      const heldItems = (id: string, currentCopper: number | undefined) => {
+        const startCopper = firstCast.find((each) => each.id === id)?.sheet?.copper
+        if (currentCopper !== startCopper) return true
+        return [...allTurns.map((row) => row.characters), turn.characters, characters].some((cast) =>
+          (cast as TurnCharacter[]).some((each) => each.id === id && (!!each.sheet?.items?.length || !!each.sheet?.pack?.length))
         )
+      }
       for (const hero of characters)
-        if (hero.type === "pc" && hero.sheet && !isDead(hero) && (companions.some((companion) => companion.id === hero.id) || heldItems(hero.id)))
+        if (hero.type === "pc" && hero.sheet && !isDead(hero) && (companions.some((companion) => companion.id === hero.id) || heldItems(hero.id, hero.sheet.copper)))
           await ports.store.keepHero({ adventureId: turnData.adventureId, characterId: hero.id, sheet: hero.sheet })
       if (nextFocus) await ports.store.updateTurn({ turnId: commitResult.turnId, patch: { focus: nextFocus } })
       ports.narration.afterTurn(commitResult.turnId)

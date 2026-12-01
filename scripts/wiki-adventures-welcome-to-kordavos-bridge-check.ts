@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { activeHotspots, modeOf } from "@d20/gm-core/sheet/encounter-mode"
+import { applyHaggleRoll, basePriceCpOf, buyItem, merchantProblems, merchantView, sellItem } from "@d20/gm-core/sheet/merchants"
+import { emptyPartyPack } from "@d20/gm-core/sheet/party-pack"
 import { buildLocalWikiTurnCharacters, isLocalWikiAdventure, isLocalWikiFinalEncounter, loadLocalWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
 import type { TurnCharacter } from "@/types/adventure"
 
@@ -215,6 +217,73 @@ function main() {
     const placeIds = new Set(setPlan.places.map((p) => p.id))
     for (const h of active) {
       assert.ok(placeIds.has(h.id), `${encounterId} hotspot "${h.id}" is missing from ${setPlanFile} places`)
+    }
+  }
+
+  // Pilot merchants across Kordavos: validate stock, SRD auto-pricing, fixed-price locks, and buy/sell/haggle.
+  const expectedMerchants: ReadonlyArray<{ encounterId: string; merchantId: string; npcId: string; fixedPrice: boolean }> = [
+    { encounterId: "the-dragonbone-inn", merchantId: "bram-taproom", npcId: "bram", fixedPrice: true },
+    { encounterId: "the-harvest-festival", merchantId: "karim-jewels", npcId: "karim-the-jewel-merchant", fixedPrice: true },
+    { encounterId: "the-harvest-festival", merchantId: "liora-spices", npcId: "liora-the-spice-merchant", fixedPrice: false },
+    { encounterId: "labyrinthine-stalls", merchantId: "grendar-charms", npcId: "grendel-one-eye", fixedPrice: false },
+    { encounterId: "labyrinthine-stalls", merchantId: "vera-blades", npcId: "vera-azimov", fixedPrice: false },
+    { encounterId: "labyrinthine-stalls", merchantId: "mizrith-curios", npcId: "mizrith-the-cackler", fixedPrice: false },
+    { encounterId: "labyrinthine-stalls", merchantId: "vesk-fence", npcId: "vesk-the-fence", fixedPrice: false },
+  ]
+  for (const spec of expectedMerchants) {
+    const encounter = artifacts.encounters[spec.encounterId]
+    assert.ok(encounter, `missing merchant encounter ${spec.encounterId}`)
+    const merchant = encounter.merchants?.find((m) => m.id === spec.merchantId)
+    assert.ok(merchant, `missing merchant ${spec.merchantId} in ${spec.encounterId}`)
+    assert.equal(merchant.npcId, spec.npcId)
+    assert.deepEqual(
+      merchantProblems(
+        merchant,
+        encounter.npcRefs.map((ref) => ref.id)
+      ),
+      [],
+      `merchant ${spec.merchantId} failed validation`
+    )
+    for (const entry of merchant.stock) {
+      const price = basePriceCpOf(entry)
+      assert.ok(typeof price === "number" && price > 0, `${spec.merchantId} item "${entry.id}" missing positive price`)
+    }
+    const view = merchantView(merchant, undefined, [{ id: savedCharacter.id, sheet: { ...savedCharacter.sheet!, copper: 10000 } }], emptyPartyPack())
+    assert.equal(view.fixedPrice, spec.fixedPrice, `${spec.merchantId} fixedPrice mismatch`)
+    assert.equal(view.canHaggle, !spec.fixedPrice, `${spec.merchantId} canHaggle mismatch`)
+  }
+
+  // Fixed-price enforcement: Bram and Karim refuse haggling even on a high roll.
+  const bram = artifacts.encounters["the-dragonbone-inn"].merchants!.find((m) => m.id === "bram-taproom")!
+  const karim = artifacts.encounters["the-harvest-festival"].merchants!.find((m) => m.id === "karim-jewels")!
+  assert.equal(applyHaggleRoll(bram, undefined, 30, { inCombat: false }).ok, false)
+  assert.equal(applyHaggleRoll(karim, undefined, 30, { inCombat: false }).ok, false)
+  // Karim's Asterian-cut blue sapphire is 40 gp (4000 cp); Bram's bed is 2 sp (20 cp) and ale is 2 cp.
+  const sapphire = karim.stock.find((s) => s.id === "asterian-blue-sapphire")!
+  assert.equal(basePriceCpOf(sapphire), 4000)
+  assert.equal(basePriceCpOf(bram.stock.find((s) => s.id === "room-for-the-night")!), 20)
+  assert.equal(basePriceCpOf(bram.stock.find((s) => s.id === "mug-of-ale")!), 2)
+
+  // Smoke-test haggle + buy + sell against Vesk the Fence (SRD auto-priced poison, potion, scroll).
+  const vesk = artifacts.encounters["labyrinthine-stalls"].merchants!.find((m) => m.id === "vesk-fence")!
+  const veskHaggle = applyHaggleRoll(vesk, undefined, 20, { inCombat: false })
+  assert.equal(veskHaggle.ok, true)
+  const buyPotion = buyItem(
+    vesk,
+    veskHaggle.ok ? veskHaggle.state : undefined,
+    { ...savedCharacter.sheet!, copper: 10000 },
+    emptyPartyPack(),
+    "magic:potions-of-healing:Potion of Healing",
+    "hero",
+    { inCombat: false }
+  )
+  assert.equal(buyPotion.ok, true)
+  if (buyPotion.ok) {
+    assert.equal(buyPotion.hero.copper, 5750, "15% discount on 50 gp Potion of Healing should cost 4250 cp")
+    const soldBack = sellItem(vesk, buyPotion.state, buyPotion.hero, buyPotion.partyPack, { source: "item", index: 0 }, { inCombat: false })
+    assert.equal(soldBack.ok, true)
+    if (soldBack.ok) {
+      assert.equal(soldBack.hero.copper, 8250, "50% buyback of 50 gp Potion of Healing should credit 2500 cp")
     }
   }
 

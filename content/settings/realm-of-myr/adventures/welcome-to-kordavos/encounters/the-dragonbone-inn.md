@@ -81,6 +81,46 @@ npcs:
     behavior: "Hearty and welcoming, with a knack for making everyone feel at home. A bed is 2 silver a head with supper and breakfast, ale 2 copper a mug."
     limits:
       - "Never changes a price and never haggles."
+merchants:
+  - id: "bram-taproom"
+    npcId: "bram"
+    name: "The Dragonbone Inn"
+    buys: []
+    haggle: false
+    stock:
+      - kind: "custom"
+        id: "room-for-the-night"
+        name: "Room for the Night"
+        description: "A bed upstairs for the night, with supper and breakfast included."
+        priceCp: 20
+        qty: 4
+      - kind: "custom"
+        id: "mug-of-ale"
+        name: "Mug of Ale"
+        description: "A hearty mug of Dragonbone tavern ale."
+        priceCp: 2
+        qty: 20
+      - kind: "custom"
+        id: "cup-of-wine"
+        name: "Cup of Wine"
+        description: "A cup of spiced Asterian red wine."
+        priceCp: 5
+        qty: 10
+      - kind: "custom"
+        id: "bowl-of-stew"
+        name: "Bowl of Tavern Stew"
+        description: "A hot bowl of roasted meat and root-vegetable stew."
+        priceCp: 3
+        qty: 10
+      - kind: "equipment"
+        id: "rations"
+        qty: 10
+      - kind: "equipment"
+        id: "waterskin"
+        qty: 4
+      - kind: "equipment"
+        id: "torch"
+        qty: 10
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725037898828"
 ---
 

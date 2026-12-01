@@ -88,6 +88,59 @@ npcs:
     side: "none"
     waits: true
     behavior: "Charming, soulful, enjoys bringing joy to others through music. Invites one hero to dance or to give a name for a song, once. Acts only on a turn when a hero has spoken to him or come to his stage since his last turn. Otherwise he skips the turn and says nothing. Says each offer once, never repeats a line, and never asks a name he has already heard."
+merchants:
+  - id: "karim-jewels"
+    npcId: "karim-the-jewel-merchant"
+    name: "Karim's Jewel Stall"
+    buys: ["custom", "magic", "equipment"]
+    buyRate: 0.5
+    haggle: false
+    stock:
+      - kind: "custom"
+        id: "asterian-blue-sapphire"
+        name: "Asterian-Cut Blue Sapphire"
+        description: "A brilliant blue sapphire, new-cut in the Asterian style. Fixed festival price."
+        priceCp: 4000
+        qty: 1
+      - kind: "custom"
+        id: "valkaran-garnet-clasp"
+        name: "Garnet Cloak Clasp"
+        description: "A polished bronze cloak clasp set with dark Valkaran garnets."
+        priceCp: 500
+        qty: 2
+      - kind: "custom"
+        id: "silver-signet-ring"
+        name: "Silver Signet Ring"
+        description: "A clean silver signet ring, ready for a house crest."
+        priceCp: 1000
+        qty: 1
+  - id: "liora-spices"
+    npcId: "liora-the-spice-merchant"
+    name: "Liora's Spice & Herb Stall"
+    buys: ["custom", "equipment"]
+    buyRate: 0.5
+    haggle:
+      dc: 12
+      maxDiscountPct: 10
+    stock:
+      - kind: "custom"
+        id: "valkaran-firepepper"
+        name: "Jar of Valkaran Firepepper"
+        description: "A clay jar of pungent firepepper, ground the old Valkaran way."
+        priceCp: 50
+        qty: 4
+      - kind: "equipment"
+        id: "healers-kit"
+        qty: 2
+      - kind: "equipment"
+        id: "antitoxin"
+        qty: 2
+      - kind: "equipment"
+        id: "herbalism-kit"
+        qty: 1
+      - kind: "equipment"
+        id: "rations"
+        qty: 6
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725044853455"
 ---
 

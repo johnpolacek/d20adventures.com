@@ -74,6 +74,132 @@ npcs:
     behavior: "The oily vendor of the stolen elven goods, at a shadowy corner stall. Acts only on a turn when a hero who has found his stall speaks to him or approaches him."
     limits:
       - "Never seen or heard before a hero passes the Perception check that finds the stall."
+merchants:
+  - id: "grendar-charms"
+    npcId: "grendel-one-eye"
+    name: "Grendar's Charm Table"
+    buys: ["custom", "equipment"]
+    buyRate: 0.5
+    haggle:
+      dc: 13
+      maxDiscountPct: 15
+    stock:
+      - kind: "custom"
+        id: "bone-ward-amulet"
+        name: "Bone Ward Amulet"
+        description: "A carved wolf-bone pendant Grendar swears wards off ill fortune (no real magic)."
+        priceCp: 100
+        qty: 3
+      - kind: "custom"
+        id: "lucky-iron-coin"
+        name: "Silver-Washed Lucky Coin"
+        description: "A stamped harbor token rubbed smooth for luck (no real magic)."
+        priceCp: 50
+        qty: 4
+      - kind: "equipment"
+        id: "tinderbox"
+        qty: 3
+      - kind: "equipment"
+        id: "mirror"
+        qty: 2
+      - kind: "equipment"
+        id: "oil"
+        qty: 4
+  - id: "vera-blades"
+    npcId: "vera-azimov"
+    name: "Vera Azimov's Weapon Stall"
+    buys: ["equipment", "custom"]
+    buyRate: 0.5
+    haggle:
+      dc: 14
+      maxDiscountPct: 15
+    stock:
+      - kind: "equipment"
+        id: "dagger"
+        qty: 4
+      - kind: "equipment"
+        id: "shortsword"
+        qty: 2
+      - kind: "equipment"
+        id: "handaxe"
+        qty: 3
+      - kind: "equipment"
+        id: "warhammer"
+        qty: 1
+      - kind: "equipment"
+        id: "rapier"
+        qty: 1
+      - kind: "equipment"
+        id: "studded-leather-armor"
+        qty: 1
+      - kind: "equipment"
+        id: "shield"
+        qty: 2
+      - kind: "equipment"
+        id: "arrows"
+        qty: 3
+  - id: "mizrith-curios"
+    npcId: "mizrith-the-cackler"
+    name: "Mizrith's Curios"
+    buys: ["custom", "equipment"]
+    buyRate: 0.5
+    haggle:
+      dc: 13
+      maxDiscountPct: 20
+    stock:
+      - kind: "custom"
+        id: "clockwork-songbird"
+        name: "Clockwork Songbird"
+        description: "A brass wind-up sparrow that chirps three bars of a Valkaran tune (no real magic)."
+        priceCp: 300
+        qty: 1
+      - kind: "custom"
+        id: "gilded-fate-dice"
+        name: "Gilded Fate Dice"
+        description: "A pair of bone dice inlaid with tarnished brass pips (no real magic)."
+        priceCp: 150
+        qty: 2
+      - kind: "equipment"
+        id: "lantern-hooded"
+        qty: 2
+      - kind: "equipment"
+        id: "caltrops"
+        qty: 3
+      - kind: "equipment"
+        id: "ball-bearings"
+        qty: 3
+      - kind: "equipment"
+        id: "rope"
+        qty: 2
+  - id: "vesk-fence"
+    npcId: "vesk-the-fence"
+    name: "Vesk's Contraband Table"
+    buys: ["equipment", "poison", "magic", "custom"]
+    buyRate: 0.5
+    haggle:
+      dc: 15
+      maxDiscountPct: 15
+    stock:
+      - kind: "equipment"
+        id: "thieves-tools"
+        qty: 2
+      - kind: "equipment"
+        id: "crowbar"
+        qty: 2
+      - kind: "poison"
+        id: "poison-basic"
+        qty: 3
+      - kind: "poison"
+        id: "serpent-venom"
+        qty: 1
+      - kind: "magic"
+        id: "potions-of-healing"
+        variant: "Potion of Healing"
+        qty: 2
+      - kind: "magic"
+        id: "spell-scroll"
+        variant: "magic-missile"
+        qty: 1
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726435567019"
 ---
 

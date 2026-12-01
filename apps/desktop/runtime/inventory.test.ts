@@ -70,3 +70,66 @@ test("desktop inventory command equips, swaps, transfers to Party Pack, and pers
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test("desktop trade command executes buy, fixed-price lock, haggle, and sell against compiled Kordavos merchants with zero LLM calls", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "d20-trade-"))
+  const store = new LocalStore(join(dir, "save.db"), transitionsOf(packs))
+  try {
+    await game(store, packs, noLlm)({ kind: "start", provider: "claude", adventure: "welcome-to-kordavos" })
+    // Move the active encounter to the-harvest-festival (Karim fixed-price + Liora haggleable).
+    const turn = store.current()
+    turn.encounterId = "the-harvest-festival"
+    const branka = turn.characters.find((c) => c.id === "branka-stoneveil")!
+    assert.ok(branka.sheet)
+    assert.ok((branka.sheet.copper ?? 0) > 0, "rebuilt packs.json should seed premade starting copper")
+    branka.sheet.copper = 5000 // 50 gp
+    store.save()
+
+    // Karim enforces haggle: false at runtime.
+    await assert.rejects(
+      () =>
+        game(store, packs, noLlm)({
+          kind: "trade",
+          turnId: turn._id,
+          characterId: "branka-stoneveil",
+          action: { kind: "haggle", merchantId: "karim-jewels", d20: 20 },
+        }),
+      /fixed prices/
+    )
+
+    // Haggle with Liora (DC 12, 10% max discount) on natural 20, then buy a Healer's Kit (5 gp -> 4 gp 5 sp = 450 cp).
+    await game(store, packs, noLlm)({
+      kind: "trade",
+      turnId: turn._id,
+      characterId: "branka-stoneveil",
+      action: { kind: "haggle", merchantId: "liora-spices", d20: 20 },
+    })
+    assert.equal(store.state!.adventure.merchants?.["liora-spices"]?.hagglePct, -10)
+
+    await game(store, packs, noLlm)({
+      kind: "trade",
+      turnId: turn._id,
+      characterId: "branka-stoneveil",
+      action: { kind: "buy", merchantId: "liora-spices", stockKey: "equipment:healers-kit", payFrom: "hero" },
+    })
+    const afterBuy = store.current().characters.find((c) => c.id === "branka-stoneveil")!
+    assert.equal(afterBuy.sheet?.copper, 4550)
+    assert.equal(afterBuy.sheet?.pack?.some((e) => e.id === "healers-kit"), true)
+    assert.equal(store.kept()["branka-stoneveil"]?.sheet.copper, 4550)
+
+    // Sell the Healer's Kit back to Liora at 50% base value (250 cp).
+    const idx = afterBuy.sheet!.pack!.findIndex((e) => e.id === "healers-kit")
+    await game(store, packs, noLlm)({
+      kind: "trade",
+      turnId: turn._id,
+      characterId: "branka-stoneveil",
+      action: { kind: "sell", merchantId: "liora-spices", source: "pack", index: idx },
+    })
+    const afterSell = store.current().characters.find((c) => c.id === "branka-stoneveil")!
+    assert.equal(afterSell.sheet?.copper, 4800)
+    assert.equal(store.state!.adventure.merchants?.["liora-spices"]?.buyback?.length, 1)
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
