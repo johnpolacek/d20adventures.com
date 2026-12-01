@@ -900,6 +900,42 @@ async function roundEndStanding() {
   }
 }
 
+// An AI companion played in the NPCs' loop reads its move against the world as it stands: a variant the world state
+// turns on is in the notes it is read by. One that strikes in exploration starts the fight, as a player's strike does.
+async function companionTurn() {
+  const branka = JSON.parse(readFileSync("content/settings/realm-of-myr/adventures/welcome-to-kordavos/characters/branka-stoneveil.json", "utf8")).sheet
+  const setup = (reading: object) => {
+    const game = memoryGame()
+    const prompts: string[] = []
+    const varied = clone(runtime)
+    varied.artifacts.encounters["the-front-of-the-line"].variants = [{ when: { flag: "gate-shut" }, gmNotes: "The gate is shut tonight." }]
+    game.ports.content.loadWikiRuntime = async () => varied
+    game.records.get("fixture-adventure").worldState = { flags: { "gate-shut": true }, factions: {}, attitudes: {}, deadNpcs: {} }
+    const turn = game.records.get("turn-1")
+    turn.mode = "exploration"
+    turn.characters = [
+      { id: "branka", name: "Branka", type: "pc", userId: "fixture-player", controlledBy: "ai", sheet: branka, hitPoints: 12, initiative: 20, isComplete: false, hasReplied: false },
+      { id: "bandit", name: "Bandit", type: "npc", statBlock: "bandit", hitPoints: 11, initiative: 5, isComplete: true, hasReplied: true },
+    ]
+    game.ports.llm.generateObject = (async (args: { prompt: string; schema: z.ZodTypeAny }) => {
+      prompts.push(args.prompt)
+      const shape = (z.toJSONSchema(args.schema) as { properties?: Record<string, unknown> }).properties ?? {}
+      if ("check" in shape) return { object: args.schema.parse(reading) }
+      return { object: args.schema.parse({ beats: [{ kind: "action", who: "branka", text: "Branka swings at the bandit." }] }) }
+    }) as GmPorts["llm"]["generateObject"]
+    return { game, prompts }
+  }
+  const quiet = setup({ check: "none" })
+  await createGmCore(quiet.game.ports).processNpcTurnsAfterCurrent("turn-1")
+  assert.ok(
+    quiet.prompts.some((prompt) => prompt.includes("The gate is shut tonight.")),
+    "the companion's move is read with the world's variant"
+  )
+  const strike = setup({ check: "attack", weapon: "warhammer", target: "bandit" })
+  await createGmCore(strike.game.ports).processAiPcTurn({ turnId: "turn-1", characterId: "branka", adventure: strike.game.records.get("fixture-adventure") })
+  assert.equal(strike.game.records.get("turn-1").mode, "combat", "the companion's strike starts the fight")
+}
+
 async function phase0Guards() {
   process.env.STORE_SERVER_SECRET ??= "gm-core-check"
   const call = (fn: unknown, ctx: unknown, args: object): Promise<any> =>
@@ -1036,13 +1072,14 @@ async function main() {
     await accessAndInstanceIsolation()
     await extraAttack()
     await roundEndStanding()
+    await companionTurn()
     await phase0Guards()
   } finally {
     Math.random = originalRandom
     Object.assign(console, originalConsole)
   }
   console.log(
-    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, access, AI companion, instance isolation, duplicate/stale/invalid transitions passed."
+    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, the AI companion's world and fight, access, AI companion, instance isolation, duplicate/stale/invalid transitions passed."
   )
 }
 main().catch((error) => {

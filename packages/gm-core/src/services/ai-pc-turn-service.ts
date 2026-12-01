@@ -2,6 +2,8 @@ import { z } from "zod"
 import type { GmPorts, Llm } from "../ports"
 import { itemWords } from "../sheet/items"
 import { noOneToWorkOnNote } from "../sheet/creature-gated-spells"
+import { enterCombat, hadCombatBeat, harmedOther, inCombat } from "../sheet/encounter-mode"
+import { rollInitiative } from "../sheet/initiative"
 import { boundWords } from "../sheet/masters"
 import { spellWords } from "../sheet/spells"
 import { slotOf } from "../sheet/turn-slot"
@@ -18,11 +20,12 @@ import { PLAYER_KNOWLEDGE_RULE } from "../utils/narrative-utils"
 import { standingWords } from "../sheet/placement"
 import { isAiControlledPc, isDown, playsForMaster, takesTurn } from "../utils/turn-actors"
 import type { RequiredRoll } from "../validations/roll-requirement-schema"
+import { rollD20 } from "../utils/game-utils"
 import { premiseNote } from "../wiki-adventures/player-safety"
 import { createAdventureRollResultService, getEncounterInstructionsFromPlan } from "./adventure-roll-result-service"
 import { createAdventureTurnReplyService } from "./adventure-turn-reply-service"
 import { createLegendaryActionService } from "./legendary-action-service"
-import { primaryReadingOf } from "./roll-requirement-service"
+import { primaryReadingOf, readingStartsCombat } from "./roll-requirement-service"
 
 // The character as a player knows them. Each line ends with a newline.
 function characterSheet(character: TurnCharacter): string {
@@ -243,6 +246,15 @@ export function createAiPcTurnService(ports: GmPorts) {
       .slice(-6)
   }
 
+  // An exploration turn the companion's move turns into a fight goes to combat, with fresh Initiative, as a player's
+  // does (../orchestration/adventure `startCombatIfNeeded`). Merged, never written whole.
+  async function startCombat(turnId: string): Promise<void> {
+    const latest = await ports.store.getTurn({ turnId })
+    if (!latest || inCombat(latest)) return
+    const started = enterCombat(latest.characters as TurnCharacter[], (c) => rollInitiative(c, rollD20(), c.type === "pc" ? rollD20() : undefined))
+    await ports.store.mergeTurn({ turnId, mode: started.mode, patchCharacters: started.characters.map((c) => ({ id: c.id, character: c })), updatedAt: Date.now() })
+  }
+
   async function processAiPcTurn(args: { turnId: string; characterId: string; adventure: { _id: string; settingId: string; planId: string; knowledge?: KnownFact[]; worldState?: WorldState } }): Promise<void> {
     const { turnId, characterId, adventure } = args
 
@@ -293,6 +305,8 @@ export function createAiPcTurnService(ports: GmPorts) {
         rollRequirement: rollRequirement ?? undefined,
       })
       // A Bonus Action, and an action with no roll, leave their mark now. With no roll, submitReply marked the character complete.
+      // A strike or a spell at someone starts the fight, before the roll is thrown.
+      if (!inCombat(turn) && readingStartsCombat(reading)) await startCombat(turnId)
       const { fell } = await applyReading({ turnId, characterId, reading, rules: { playerDeath: plan?.playerDeath } })
       // With no roll the companion's turn is over, and a Legendary creature may act on it (../sheet/legendary-actions).
       // So is it for one a blow dropped as they moved: what they meant to roll is lost.
@@ -344,8 +358,12 @@ export function createAiPcTurnService(ports: GmPorts) {
           updatedAt: Date.now(),
         },
       })
-      turn = { ...turn, story: rollResolution.story, characters: rollResolution.characters }
-      character = rollResolution.characters.find((c) => c.id === characterId)
+      // A roll that hurt someone else, or was told as a fight, starts one.
+      if (!inCombat(turn) && (hadCombatBeat(rollResolution.story.slice(turn.story.length)) || harmedOther(turn.characters as TurnCharacter[], rollResolution.characters, characterId))) {
+        await startCombat(turnId)
+        turn = (await ports.store.getTurn({ turnId })) ?? { ...turn, story: rollResolution.story, characters: rollResolution.characters }
+      } else turn = { ...turn, story: rollResolution.story, characters: rollResolution.characters }
+      character = (turn.characters as TurnCharacter[]).find((c) => c.id === characterId)
     }
   }
   return { generateAiPcIntent, processAiPcTurn }
