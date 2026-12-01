@@ -73,13 +73,13 @@ export function SponsorForm({ signedIn, estPlaythroughUsd }: { signedIn: boolean
         <p className="sp-covers" aria-live="polite">
           {amountOk ? (
             <>
-              Covers about <strong>{plays}</strong> demo {plays === 1 ? "playthrough" : "playthroughs"} ({usd(budget)} of AI play).
+              Covers about <strong>{plays}</strong> demo {plays === 1 ? "playthrough" : "playthroughs"}.
             </>
           ) : (
             <>The least is {usd(MIN_CENTS / 100)}.</>
           )}
         </p>
-        <p className="up-small">An estimate. Two thirds of what you pay funds demo AI play, and the rest keeps D20 Adventures running and growing.</p>
+        <p className="up-small">An estimate. Token use can vary depending on user gameplay.</p>
       </fieldset>
 
       <label className="sp-check">
@@ -115,7 +115,7 @@ export function SponsorForm({ signedIn, estPlaythroughUsd }: { signedIn: boolean
         <div className="sp-guest">
           <ReCAPTCHA key={look} sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || ""} theme={look} onChange={(token) => setCaptcha(token ? { look, token } : null)} />
           <SignInButton mode="modal">
-            <button type="button" className="up-btn">
+            <button type="button" className="up-btn sp-signin">
               Sign In Instead
             </button>
           </SignInButton>
@@ -128,7 +128,7 @@ export function SponsorForm({ signedIn, estPlaythroughUsd }: { signedIn: boolean
         </p>
       )}
       <div>
-        <Button type="submit" variant="plain" className="up-btn is-primary is-lg" disabled={going || !amountOk || (!signedIn && !captchaToken)}>
+        <Button type="submit" variant="epic" disabled={going || !amountOk || (!signedIn && !captchaToken)}>
           {going ? "Opening Checkout…" : amountOk ? `Sponsor With ${usd(cents / 100)}` : "Sponsor the Demo"}
         </Button>
       </div>

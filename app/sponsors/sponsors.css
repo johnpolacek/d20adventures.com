@@ -98,3 +98,7 @@
   align-items: center;
   gap: 12px;
 }
+.up-btn.sp-signin {
+  padding: 14px 28px;
+  font-size: 17px;
+}
