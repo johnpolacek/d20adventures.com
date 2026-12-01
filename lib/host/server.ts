@@ -511,6 +511,17 @@ export async function queueAction(adventure: Doc<"adventures">, userId: string, 
   return convex.mutation(api.hosting.queueJob, { ...base, kind: "roll", characterId: action.characterId, result: action.result, ...(action.second === undefined ? {} : { second: action.second }) })
 }
 
+// Commits a gear change with what it was worked out from, so a pack, merchant or hero changed by another table member
+// in between refuses it rather than being overwritten.
+async function commitGear(args: Parameters<typeof convex.mutation<typeof api.adventure.commitGearAndPack>>[1]) {
+  try {
+    await convex.mutation(api.adventure.commitGearAndPack, args)
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("Stale gear commit")) throw new HostError(409, "Something changed while you were busy. Try again.")
+    throw error
+  }
+}
+
 /**
  * Executes a deterministic inventory mutation on a hosted table directly against Convex (`commitGearAndPack`)
  * and persists the updated hero sheet(s) via `serverStore.keepHero`. Zero LLM calls.
@@ -595,7 +606,7 @@ export async function applyHostedInventory(
     updatedHeroes.push({ id: actor.id, sheet: res.sheet })
   }
 
-  await convex.mutation(api.adventure.commitGearAndPack, {
+  await commitGear({
     adventureId: adventure._id,
     turnId: turn._id,
     patchCharacters: updatedHeroes.map(({ id }) => ({
@@ -603,6 +614,10 @@ export async function applyHostedInventory(
       character: nextCharacters.find((c) => c.id === id)!,
     })),
     ...(packChanged && nextPartyPack ? { partyPack: nextPartyPack } : {}),
+    expected: {
+      ...(packChanged ? { partyPack: adventure.partyPack ?? null } : {}),
+      characters: updatedHeroes.map(({ id }) => ({ id, character: characters.find((c) => c.id === id) ?? null })),
+    },
   })
   for (const hero of updatedHeroes) {
     await serverStore.keepHero({ adventureId: adventure._id, characterId: hero.id, sheet: hero.sheet })
@@ -661,12 +676,13 @@ export async function applyHostedTrade(
       name: "Haggle",
       text: summary,
     }
-    await convex.mutation(api.adventure.commitGearAndPack, {
+    await commitGear({
       adventureId: adventure._id,
       turnId: turn._id,
       patchCharacters: [],
       appendStory: [beat],
       merchants: { ...currentMerchants, [merchant.id]: res.state },
+      expected: { merchants: adventure.merchants ?? null },
     })
     return { ok: true, summary, discountPct: res.discountPct, rollTotal }
   }
@@ -686,13 +702,14 @@ export async function applyHostedTrade(
     name: merchant.name,
     text: summary,
   }
-  await convex.mutation(api.adventure.commitGearAndPack, {
+  await commitGear({
     adventureId: adventure._id,
     turnId: turn._id,
     patchCharacters: [{ id: actor.id, character: updatedActor }],
     appendStory: [beat],
     partyPack: res.partyPack,
     merchants: { ...currentMerchants, [merchant.id]: res.state },
+    expected: { partyPack: adventure.partyPack ?? null, merchants: adventure.merchants ?? null, characters: [{ id: actor.id, character: actor }] },
   })
   await serverStore.keepHero({ adventureId: adventure._id, characterId: actor.id, sheet: res.hero })
   return { ok: true, summary }

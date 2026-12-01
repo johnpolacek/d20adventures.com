@@ -7,11 +7,13 @@ import { postTableChat } from "@/lib/host/chat"
 import { type HostedAction, queueAction } from "@/lib/host/server"
 
 // A player's action in a hosted game waits for the host's app, which runs the GM. Players see the result on the turn.
-// Returns the job's id, by which a request for suggested replies finds its answer.
-export async function queueHostedAction(action: HostedAction): Promise<string> {
+// Returns the job's id, by which a request for suggested replies finds its answer. Gear and trade actions are applied
+// at once and queue no job, so they return none.
+export async function queueHostedAction(action: HostedAction): Promise<string | undefined> {
   const { userId } = await auth()
   const { adventure } = await assertAdventureAccessByTurn(userId, action.turnId as Id<"turns">)
-  return queueAction(adventure, userId!, action)
+  const queued = await queueAction(adventure, userId!, action)
+  return typeof queued === "string" ? queued : undefined
 }
 
 // A player says something in a hosted game's table chat. Returns the chat with their line in it.
