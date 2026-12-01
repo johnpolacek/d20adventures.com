@@ -787,12 +787,13 @@ export function StagePlay(props: {
   // The turn, and the scene it is told on: the end of the last round on the old one, then its own.
   const leavingKey = `${turn?._id}:${shown?.encounterId}`
   useEffect(() => {
+    if (!stage) return
     const old = leaving.current
     const now = leavingKey
     const sameTurn = old.turn === now
     const fresh = sameTurn ? [...gone.keys()].filter((id) => !old.out.has(id)) : []
     // A turn that opens on the end of the last round tells there how someone still on the old scene left it.
-    const closingOut = !sameTurn && shown !== turn && closing > 0 && stage ? [...gone.keys()].filter((id) => stage.isOnStage(id)) : []
+    const closingOut = !sameTurn && shown !== turn && closing > 0 ? [...gone.keys()].filter((id) => stage.isOnStage(id)) : []
     setLeftAt((was) => {
       if (sameTurn && !fresh.length) return was
       const next = sameTurn ? { ...was } : {}
