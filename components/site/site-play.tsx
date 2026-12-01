@@ -1,0 +1,137 @@
+"use client"
+
+import { useQuery } from "convex/react"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { answerReaction, applyInventoryAction, applyTradeAction, levelUpHero, processPlayerReply, resolvePlayerRollResult, setStandingOrders } from "@/app/_actions/adventure"
+import { deferOrSkipTurn } from "@/app/_actions/defer-turn"
+import { continueSiteTurn } from "@/app/_actions/site-play"
+import { hostedSave } from "@/apps/desktop/src/hosted"
+import { useScenes } from "@/apps/desktop/src/stage-data"
+import { StagePlay } from "@/apps/desktop/src/stage-play"
+import { holdNarratorEngine, setNarratorDefault } from "@d20/ui/sound/narrator"
+import { browserNarrator } from "@d20/ui/sound/narrator-web"
+import { Presence } from "@d20/ui/presence"
+import { Pill, panel } from "@d20/ui/stage/hud"
+import { RotatePrompt, requestLandscape, usePhonePortrait } from "@d20/ui/stage/rotate-gate"
+import { api } from "@/convex/_generated/api"
+import type { Id } from "@/convex/_generated/dataModel"
+import { useWatch } from "@/lib/context/use-watch"
+import { DEMO_LIMIT_MESSAGE, demoLimitReached } from "@/lib/demo-limit"
+import { sendFeedback } from "@/lib/feedback/client"
+import { cn } from "@/lib/utils"
+
+// The voice is Kokoro on the player's graphics card (narrator-web.ts), a large download, so none is chosen until the
+// player turns it on. The engine is made once and held while the stage is up.
+const browserEngine = typeof window !== "undefined" ? browserNarrator() : null
+if (typeof window !== "undefined") setNarratorDefault(null)
+
+type Save = NonNullable<ReturnType<typeof hostedSave>>
+type Activity = { kind: "idle" } | { kind: "acting" } | { kind: "writing" }
+
+// A game the site's own GM runs, played on the stage as the desktop app plays it. The table is followed live through
+// Convex (convex/watch.ts), and each action runs the GM on the server before it resolves.
+export function SitePlay({ adventureId, leaveHref }: { adventureId: string; leaveHref: string }) {
+  const { watch, refused, renew } = useWatch(adventureId, true)
+  const live = useQuery(api.watch.siteTable, watch ? { watch } : "skip")
+  const [activity, setActivity] = useState<Activity>({ kind: "idle" })
+  const [error, setError] = useState<string | null>(null)
+  const table = live?.status === "ok" ? live : null
+  const userId = table?.userId
+  const save = useMemo<Save | null>(
+    () => (table ? hostedSave({ adventure: table.adventure as unknown as Parameters<typeof hostedSave>[0]["adventure"], turn: table.turn as unknown as Save["turns"][number] | null, jobs: [] }) : null),
+    [table]
+  )
+  const portrait = usePhonePortrait()
+  const scenes = useScenes("repo")
+  useEffect(() => (browserEngine ? holdNarratorEngine(browserEngine) : undefined), [])
+  // Phones play in landscape. Android locks it from the player's first tap, iOS keeps the rotate prompt.
+  useEffect(() => {
+    const lock = () => void requestLandscape()
+    window.addEventListener("pointerdown", lock, { once: true })
+    return () => window.removeEventListener("pointerdown", lock)
+  }, [])
+  useEffect(() => {
+    if (live?.status === "expired") renew()
+    else if (live?.status === "denied") setError("You are not at this table.")
+  }, [live?.status, renew])
+  useEffect(() => {
+    if (refused) setError(refused === 401 ? "Sign in to play this game." : "Could not load the game.")
+  }, [refused])
+
+  // The server hides its own words in production, so a spent day is asked after.
+  const fail = useCallback(async (e: unknown, fallback: string) => {
+    setError((await demoLimitReached()) ? DEMO_LIMIT_MESSAGE : e instanceof Error && e.message ? e.message : fallback)
+  }, [])
+  const run = async (kind: Activity["kind"], work: () => Promise<unknown>, fallback: string) => {
+    setActivity({ kind } as Activity)
+    setError(null)
+    try {
+      await work()
+      return true
+    } catch (e) {
+      await fail(e, fallback)
+      return false
+    } finally {
+      setActivity({ kind: "idle" })
+    }
+  }
+  const act = (work: () => Promise<unknown>) => run("acting", work, "The action was not taken. Try again.")
+  const quiet = async (work: () => Promise<{ ok: boolean; reason?: string }>) => {
+    try {
+      const res = await work()
+      if (!res.ok) setError(res.reason ?? "That could not be done.")
+      return res.ok
+    } catch (e) {
+      await fail(e, "That could not be done.")
+      return false
+    }
+  }
+  const onError = useCallback((message: string) => setError(message), [])
+  const turn = (id: string) => id as Id<"turns">
+
+  if (!scenes) return null
+  return (
+    <StagePlay
+      save={save}
+      busy={activity.kind === "acting"}
+      writing={activity.kind === "writing"}
+      art={{}}
+      controls={(c) => (c as { userId?: string }).userId === userId && (c as { controlledBy?: string }).controlledBy !== "ai"}
+      overlay={!save}
+      actions={
+        <a href={leaveHref}>
+          <Pill>Leave</Pill>
+        </a>
+      }
+      onReply={(turnId, characterId, text) => act(() => processPlayerReply({ turnId: turn(turnId), characterId, playerInput: text }))}
+      onSkip={(turnId, characterId) => act(() => deferOrSkipTurn({ turnId: turn(turnId), characterId, skipEntire: true }))}
+      onRoll={(turnId, characterId, result, second) => act(() => resolvePlayerRollResult({ turnId: turn(turnId), characterId, result, second }))}
+      autoContinue
+      onContinue={(turnId) => void run("writing", () => continueSiteTurn(turn(turnId)), "The story did not go on. Press Continue to try again.")}
+      onReact={(turnId, characterId, take) => act(() => answerReaction({ turnId: turn(turnId), characterId, take }))}
+      onOrders={(turnId, characterId, orders) => quiet(async () => (await setStandingOrders({ turnId: turn(turnId), characterId, orders: orders as Record<string, string> }), { ok: true }))}
+      onLevel={async (turnId, characterId, choices) => {
+        try {
+          const taken = await levelUpHero({ turnId: turn(turnId), characterId, choices })
+          return "problems" in taken && taken.problems ? `${taken.problems.join(". ")}.` : undefined
+        } catch {
+          return "The level could not be taken."
+        }
+      }}
+      onInventory={(turnId, characterId, action) => quiet(() => applyInventoryAction({ turnId: turn(turnId), characterId, action }))}
+      onTrade={(turnId, characterId, action) => quiet(() => applyTradeAction({ turnId: turn(turnId), characterId, action }))}
+      onFeedback={(draft) => sendFeedback({ ...draft, context: { ...draft.context, site: "demo" } })}
+      onError={onError}
+    >
+      <Presence show={Boolean(error)} motion="drop" asChild>
+        <div role="alert" className={cn(panel, "absolute left-1/2 top-28 z-alert w-[min(600px,90vw)] -translate-x-1/2 p-4 text-sm")}>
+          <p>{error}</p>
+          <Pill className="mt-3" onClick={() => setError(null)}>
+            Dismiss
+          </Pill>
+        </div>
+      </Presence>
+      {portrait && <RotatePrompt />}
+    </StagePlay>
+  )
+}

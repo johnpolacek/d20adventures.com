@@ -5,7 +5,7 @@ import { type QueryCtx, query } from "./_generated/server"
 import { recentJobsOf } from "./hosting"
 import { serverMutation } from "./serverSecret"
 
-// A player's browser watches its game live: the current turn of a game the site's GM runs (`turn`), or the whole table
+// A player's browser watches its game live: the current turn of a game the site's GM runs (`turn`, or `siteTable` for its stage), or the whole table
 // of a hosted one (`hostedTable`). The Next server proves who is asking and issues a watch
 // ticket (`issue`), and the browser subscribes with it. Convex pushes a new result only when the adventure
 // or its turn changes, so a table left open between moves costs nothing, where the stream and the poll these replaced
@@ -45,7 +45,7 @@ async function ticketed(ctx: QueryCtx, watch: string) {
   return { status: "ok" as const, adventure, userId: ticket.userId }
 }
 
-// These two are the only functions a browser calls directly: the ticket is its proof.
+// These are the only functions a browser calls directly: the ticket is its proof.
 export const turn = query({
   args: { watch: v.string() },
   handler: async (ctx, { watch }) => {
@@ -53,6 +53,20 @@ export const turn = query({
     if (found.status !== "ok") return found
     const turn = found.adventure.currentTurnId ? await ctx.db.get(found.adventure.currentTurnId) : null
     return { status: "ok" as const, turn }
+  },
+})
+
+// A game the site's GM runs, as its stage reads it: the adventure, which holds the spotlight and what the party
+// learned, and its current turn.
+export const siteTable = query({
+  args: { watch: v.string() },
+  handler: async (ctx, { watch }) => {
+    const found = await ticketed(ctx, watch)
+    if (found.status !== "ok") return found
+    const { adventure, userId } = found
+    if (adventure.host) return { status: "denied" as const }
+    const turn = adventure.currentTurnId ? await ctx.db.get(adventure.currentTurnId) : null
+    return { status: "ok" as const, adventure, turn, userId }
   },
 })
 

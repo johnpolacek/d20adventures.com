@@ -13,7 +13,6 @@ import { readJsonFromS3 } from "@/lib/s3-utils"
 import { mapConvexTurnToTurn, reverseSlugify } from "@/lib/utils"
 import { loadAdventurePlanForRuntime } from "@/lib/wiki-adventures/plan-view"
 import type { Adventure } from "@/types/adventure"
-import type { AdventurePlan } from "@/types/adventure-plan"
 import type { PC, PCTemplate } from "@/types/character"
 
 // Helper to map Convex adventure to frontend Adventure type
@@ -65,20 +64,6 @@ export async function generateMetadata({ params }: { params: Promise<{ settingId
   }
 }
 
-function findEncounter(adventurePlan: AdventurePlan, encounterIdToFind: string | undefined) {
-  if (!encounterIdToFind) return null
-  for (const section of adventurePlan.sections) {
-    for (const scene of section.scenes) {
-      for (const encounter of scene.encounters) {
-        if (encounter.id === encounterIdToFind) {
-          return encounter
-        }
-      }
-    }
-  }
-  return null
-}
-
 export default async function AdventurePage(props: { params: Promise<{ settingId: string; adventurePlanId: string; adventureId: string }>; searchParams: Promise<{ as?: string | string[] }> }) {
   const { adventurePlanId, adventureId, settingId } = await props.params
   const adventurePlan = await loadAdventurePlanForRuntime(settingId, adventurePlanId)
@@ -91,16 +76,8 @@ export default async function AdventurePage(props: { params: Promise<{ settingId
 
   if (!adventure) return notFound()
 
-  // A hosted game plays on its own page once it starts, with the GM in the host's app.
-  if (currentTurn && (adventureData?.adventure as { host?: unknown } | undefined)?.host) redirect(`/play/${adventureId}`)
-
-  // If there's a current turn, redirect to the turn-specific URL
-  if (currentTurn) {
-    const turnOrder = (adventureData?.currentTurn as { order?: number })?.order
-    if (turnOrder) {
-      redirect(`/settings/${settingId}/${adventurePlanId}/${adventureId}/${turnOrder}`)
-    }
-  }
+  // A game plays on the stage once it starts, its GM on the site or in a host's app.
+  if (currentTurn) redirect(`/play/${adventureId}`)
 
   // Server-side: resolve party array
   let party: PC[] = []
@@ -126,8 +103,6 @@ export default async function AdventurePage(props: { params: Promise<{ settingId
     party = partyResults.filter((pc): pc is PC => !!pc)
   }
 
-  const encounter = findEncounter(adventurePlan, currentTurn?.encounterId)
-
   // A hosted game's seats for guests: the held heroes still open, the seat this guest's link names, how many seats
   // take a guest's own hero, and this guest's request for one.
   const raw = adventureData?.adventure as Doc<"adventures"> | undefined
@@ -138,16 +113,16 @@ export default async function AdventurePage(props: { params: Promise<{ settingId
     invite = { seats: heroes.filter((pc): pc is PCTemplate => !!pc), as: typeof as === "string" ? as : undefined, ...guestSeat(raw, (await auth()).userId) }
   }
 
-  const creation = !currentTurn ? await heroCreation(adventurePlanId) : undefined
-  const lobbyFigures = raw?.host && !currentTurn ? await lobbyFiguresState(raw) : undefined
+  const creation = await heroCreation(adventurePlanId)
+  const lobbyFigures = raw?.host ? await lobbyFiguresState(raw) : undefined
 
   return (
     <AdventureHome
       settingId={settingId}
       adventurePlanId={adventurePlanId}
       adventure={{ ...adventure, party }}
-      encounterImage={encounter?.image || adventurePlan.image}
-      currentTurn={currentTurn}
+      encounterImage={adventurePlan.image}
+      currentTurn={null}
       adventurePlan={adventurePlan}
       invite={invite}
       hosted={Boolean(raw?.host)}
