@@ -1,5 +1,5 @@
 import { v } from "convex/values"
-import { EFFECT_KINDS, ELEMENTS, OBJECT_KINDS, PACES, READIES } from "../packages/gm-core/src/story/beats"
+import { EFFECT_KINDS, ELEMENTS, OBJECT_KINDS, PACES, READIES, SOUNDS } from "../packages/gm-core/src/story/beats"
 
 const oneOf = <T extends string>(values: readonly [T, ...T[]]) => v.union(...values.map((value) => v.literal(value)))
 
@@ -24,7 +24,7 @@ const harm = v.array(
 )
 export const storyValidator = v.array(
   v.union(
-    v.object({ kind: v.literal("narration"), by, text: v.string(), place: v.optional(v.string()) }),
+    v.object({ kind: v.literal("narration"), by, text: v.string(), place: v.optional(v.string()), sound: v.optional(oneOf(SOUNDS)) }),
     v.object({
       kind: v.literal("action"),
       by,
@@ -36,6 +36,7 @@ export const storyValidator = v.array(
       effect: v.optional(v.object({ kind: oneOf(EFFECT_KINDS), element: v.optional(oneOf(ELEMENTS)) })),
       object: v.optional(v.object({ kind: oneOf(OBJECT_KINDS), to: v.optional(v.string()) })),
       ready: v.optional(oneOf(READIES)),
+      sound: v.optional(oneOf(SOUNDS)),
       private: v.optional(v.literal(true)),
     }),
     v.object({ kind: v.literal("line"), by, text: v.string(), speaker: v.string(), to: v.optional(v.string()), delivery: v.optional(v.string()), private: v.optional(v.literal(true)) }),
