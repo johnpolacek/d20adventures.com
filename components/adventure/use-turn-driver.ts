@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ensureNpcProcessed } from "@/app/_actions/ensure-npc-processed"
 import type { Id } from "@/convex/_generated/dataModel"
 import { findCurrentActor, hasPendingAutonomousAction } from "@/lib/utils/turn-actors"
@@ -48,9 +48,23 @@ function deriveDriverPhase(turn: Turn | null, disableSSE: boolean, userId: strin
  * Single client driver for autonomous NPC/AI turns and expired reaction-offer nudges.
  * Replaces duplicated `ensureNpcProcessed` effects across `TurnNarrative` and `AdventureHomeContent`.
  */
+const NPC_RETRY_DELAYS_MS = [2000, 4000, 8000] as const
+
 export function useTurnDriver({ turn, disableSSE, userId }: { turn: Turn | null; disableSSE: boolean; userId: string | undefined }) {
   const phase = deriveDriverPhase(turn, disableSSE, userId)
   const triggeredActorRef = useRef<string | null>(null)
+  const mountedRef = useRef(true)
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const retryRef = useRef<{ key: string; count: number }>({ key: "", count: 0 })
+  const [retryTick, setRetryTick] = useState(0)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      clearTimeout(retryTimerRef.current)
+    }
+  }, [])
 
   const phaseKey =
     phase.kind === "processing_npc"
@@ -61,13 +75,19 @@ export function useTurnDriver({ turn, disableSSE, userId }: { turn: Turn | null;
 
   useEffect(() => {
     if (phase.kind === "idle") {
+      clearTimeout(retryTimerRef.current)
       triggeredActorRef.current = null
+      retryRef.current = { key: "", count: 0 }
       return
     }
 
     if (phase.kind === "processing_npc") {
       if (triggeredActorRef.current === phase.actorKey) return
       triggeredActorRef.current = phase.actorKey
+      if (retryRef.current.key !== phase.actorKey) {
+        retryRef.current = { key: phase.actorKey, count: 0 }
+      }
+      const actorKey = phase.actorKey
       console.log("[useTurnDriver] Triggering ensureNpcProcessed:", {
         turnId: phase.turnId,
         actorId: phase.actorId,
@@ -75,11 +95,25 @@ export function useTurnDriver({ turn, disableSSE, userId }: { turn: Turn | null;
       })
       ensureNpcProcessed(phase.turnId as Id<"turns">).catch((error) => {
         console.error("[useTurnDriver] Error calling ensureNpcProcessed:", error)
+        if (triggeredActorRef.current === actorKey) {
+          triggeredActorRef.current = null
+        }
+        if (!mountedRef.current || retryRef.current.key !== actorKey) return
+        const delay = NPC_RETRY_DELAYS_MS[retryRef.current.count]
+        if (delay === undefined) return
+        retryRef.current.count += 1
+        clearTimeout(retryTimerRef.current)
+        retryTimerRef.current = setTimeout(() => {
+          if (mountedRef.current) setRetryTick((n) => n + 1)
+        }, delay)
       })
       return
     }
 
     // phase.kind === "awaiting_reaction": once the offer expires unanswered, nudge the server to play on.
+    clearTimeout(retryTimerRef.current)
+    triggeredActorRef.current = null
+    retryRef.current = { key: "", count: 0 }
     let live = true
     let tries = phase.mine ? 3 : 1
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -97,5 +131,5 @@ export function useTurnDriver({ turn, disableSSE, userId }: { turn: Turn | null;
       clearTimeout(timer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phaseKey])
+  }, [phaseKey, retryTick])
 }
