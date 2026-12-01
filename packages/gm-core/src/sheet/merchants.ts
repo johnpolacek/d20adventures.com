@@ -2,6 +2,7 @@ import { equipmentById } from "@d20/srd/equipment"
 import { magicItemById } from "@d20/srd/magic-items"
 import { poisonById } from "@d20/srd/poisons"
 import { z } from "zod"
+import { influenceRollMode, isNpcDead, type WorldState } from "../story/world-state"
 import { costToCopper, formatCopper } from "./coins"
 import { countOf } from "./item-use"
 import { endAttunement, entryProblems, itemName, itemOf } from "./items"
@@ -88,6 +89,49 @@ const MAGIC_RARITY_CP: Record<string, number> = {
   rare: 400000, // 4,000 gp
   "very-rare": 4000000, // 40,000 gp
   legendary: 20000000, // 200,000 gp
+}
+
+/**
+ * Why a merchant will not trade now, or nothing when they will. Trade needs the merchant's NPC here and alive: one
+ * dead, recorded dead in the world, fled, or not in the scene does not trade. A Hostile merchant does not trade either.
+ */
+export function merchantRefusal(
+  merchant: Pick<MerchantDef, "npcId" | "name">,
+  scene: { characters: readonly { id: string; dead?: true | boolean; fled?: true | boolean }[]; worldState?: Partial<Pick<WorldState, "deadNpcs" | "attitudes">> }
+): string | undefined {
+  const npc = scene.characters.find((character) => character.id === merchant.npcId)
+  if (npc?.dead || isNpcDead(scene.worldState, merchant.npcId)) return `${merchant.name} is dead.`
+  if (!npc || npc.fled) return `${merchant.name} is not here.`
+  if (scene.worldState?.attitudes?.[merchant.npcId] === "hostile") return `${merchant.name} is hostile and will not trade.`
+  return undefined
+}
+
+/**
+ * The d20 a haggle keeps, by the merchant's attitude (`influenceRollMode`): the higher of two with Advantage, the lower
+ * with Disadvantage. A roll at Disadvantage needs both dice. A roll at Advantage given one die keeps it.
+ */
+export function haggleNatural(mode: ReturnType<typeof influenceRollMode>, d20: number, second?: number): { natural: number } | { reason: string } {
+  if (second === undefined) {
+    return mode === "disadvantage" ? { reason: "Haggling with this merchant is at Disadvantage: roll two d20s." } : { natural: d20 }
+  }
+  return { natural: mode === "advantage" ? Math.max(d20, second) : mode === "disadvantage" ? Math.min(d20, second) : d20 }
+}
+
+/**
+ * What buying back a sold item costs: what the merchant paid for it. A magic item keeps that price on its entry. A
+ * pack entry keeps its own value, so it stacks with its twins once back, and its price is worked out again from it.
+ */
+export function buybackPriceCp(merchant: Pick<MerchantDef, "buyRate">, entry: MerchantBuybackEntry): number {
+  if (entry.kind === "magic") return entry.priceCp
+  return Math.floor((basePriceCpOf({ kind: entry.kind, id: entry.id, valueCp: entry.valueCp }) ?? 0) * merchant.buyRate)
+}
+
+// A sold pack entry as it goes back to a hero. Before buyback kept an item's own value, a sold entry carried the price
+// paid as its value. Only a custom item's value is read, so an old equipment or poison entry drops it, and stacks again.
+function boughtBack(entry: PackEntryData): PackEntryData {
+  if (entry.kind === "custom" || entry.valueCp === undefined) return entry
+  const { valueCp: _paid, ...rest } = entry
+  return rest
 }
 
 /** Canonical stock key (`kind:id[:variant[:base]]`) used to track remaining quantity in `MerchantRuntimeState.stock`. */
@@ -285,7 +329,7 @@ export function merchantView(
   state.buyback.forEach((entry, index) => {
     const key = `buyback:${index}`
     const isMagic = entry.kind === "magic"
-    const priceCp = isMagic ? entry.priceCp : (entry.valueCp ?? 0)
+    const priceCp = buybackPriceCp(merchant, entry)
     const name = isMagic ? itemName(entry.item as OwnedItem) : packEntryName(entry)
     const affordableByHero: Record<string, boolean> = {}
     for (const hero of heroes) {
@@ -412,7 +456,7 @@ export function buyItem(
     const idx = Number(stockKey.slice("buyback:".length))
     const entry = Number.isInteger(idx) ? state.buyback[idx] : undefined
     if (!entry) return { ok: false, reason: "That item is no longer available for buyback." }
-    const priceCp = entry.kind === "magic" ? entry.priceCp : (entry.valueCp ?? 0)
+    const priceCp = buybackPriceCp(merchant, entry)
     const available = payFrom === "hero" ? (hero.copper ?? 0) : pack.copper
     if (available < priceCp) {
       return { ok: false, reason: `Not enough coin (${formatCopper(available)} available, needs ${formatCopper(priceCp)}).` }
@@ -421,7 +465,7 @@ export function buyItem(
     const nextPack = payFrom === "party" ? { ...pack, copper: pack.copper - priceCp } : pack
     const nextBuyback = state.buyback.filter((_, i) => i !== idx)
     const itemLabel = entry.kind === "magic" ? itemName(entry.item as OwnedItem) : packEntryName(entry)
-    nextHero = entry.kind === "magic" ? addOwnedToSheet(nextHero, entry.item as OwnedItem) : addPackToSheet(nextHero, entry)
+    nextHero = entry.kind === "magic" ? addOwnedToSheet(nextHero, entry.item as OwnedItem) : addPackToSheet(nextHero, boughtBack(entry))
     return {
       ok: true,
       hero: nextHero,
@@ -517,7 +561,7 @@ export function sellItem(
             const { pack: _removed, ...rest } = hero
             return { ...rest, copper: (rest.copper ?? 0) + sellPriceCp }
           })()
-    const buybackEntry: MerchantBuybackEntry = { ...removed, valueCp: sellPriceCp }
+    const buybackEntry: MerchantBuybackEntry = removed
     return {
       ok: true,
       hero: nextHeroBase,

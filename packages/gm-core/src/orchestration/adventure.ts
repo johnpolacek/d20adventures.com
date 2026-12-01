@@ -22,7 +22,7 @@ import {
 } from "../sheet/inventory"
 import { coatWeapon } from "../sheet/poisons"
 import { deriveSheet } from "../sheet/derive"
-import { applyHaggleRoll, buyItem, sellItem, type TradeAction, tradeActionSchema } from "../sheet/merchants"
+import { applyHaggleRoll, buyItem, haggleNatural, merchantRefusal, sellItem, type TradeAction, tradeActionSchema } from "../sheet/merchants"
 import { influenceRollMode } from "../story/world-state"
 import type { LevelUpChoices } from "../sheet/level-up"
 import { inFight } from "../sheet/level-owed"
@@ -665,23 +665,18 @@ export function createAdventure(ports: GmPorts) {
     const encounter = runtime.artifacts.encounters[turn.encounterId]
     const merchant = encounter?.merchants?.find((m) => m.id === parsed.merchantId)
     if (!merchant) return { ok: false, reason: "That merchant is not here." }
+    const characters = turn.characters as TurnCharacter[]
+    const refused = merchantRefusal(merchant, { characters, worldState: adventure.worldState })
+    if (refused) return { ok: false, reason: refused }
 
     const currentMerchants = adventure.merchants ?? {}
     const currentState = currentMerchants[merchant.id]
-    const characters = turn.characters as TurnCharacter[]
 
     if (parsed.kind === "haggle") {
       const persuasionBonus = deriveSheet(actor.sheet).skills.persuasion.bonus
-      const mode = influenceRollMode(adventure.worldState?.attitudes?.[merchant.npcId])
-      const natural =
-        parsed.second !== undefined
-          ? mode === "advantage"
-            ? Math.max(parsed.d20, parsed.second)
-            : mode === "disadvantage"
-              ? Math.min(parsed.d20, parsed.second)
-              : parsed.d20
-          : parsed.d20
-      const rollTotal = natural + persuasionBonus
+      const kept = haggleNatural(influenceRollMode(adventure.worldState?.attitudes?.[merchant.npcId]), parsed.d20, parsed.second)
+      if ("reason" in kept) return { ok: false, reason: kept.reason }
+      const rollTotal = kept.natural + persuasionBonus
       const res = applyHaggleRoll(merchant, currentState, rollTotal, { inCombat: fighting })
       if (!res.ok) return res
       const summary = `${actor.name} ${res.summary}`

@@ -17,7 +17,7 @@ import {
 } from "@d20/gm-core/sheet/inventory"
 import { coatWeapon } from "@d20/gm-core/sheet/poisons"
 import { deriveSheet } from "@d20/gm-core/sheet/derive"
-import { applyHaggleRoll, buyItem, sellItem, type TradeAction, tradeActionSchema } from "@d20/gm-core/sheet/merchants"
+import { applyHaggleRoll, buyItem, haggleNatural, merchantRefusal, sellItem, type TradeAction, tradeActionSchema } from "@d20/gm-core/sheet/merchants"
 import { canAnswerReaction, reactionGuardMessage } from "@d20/gm-core/sheet/reaction-state"
 import type { StoryBeat } from "@d20/gm-core/story/beats"
 import { influenceRollMode } from "@d20/gm-core/story/world-state"
@@ -640,22 +640,17 @@ export async function applyHostedTrade(
   const trade = parsed.data
   const merchant = encounter?.merchants?.find((m) => m.id === trade.merchantId)
   if (!merchant) throw new HostError(404, "That merchant is not here.")
+  const refused = merchantRefusal(merchant, { characters: turn.characters as unknown as TurnCharacter[], worldState: adventure.worldState })
+  if (refused) throw new HostError(400, refused)
 
   const currentMerchants = adventure.merchants ?? {}
   const currentState = currentMerchants[merchant.id]
 
   if (trade.kind === "haggle") {
     const persuasionBonus = deriveSheet(actor.sheet).skills.persuasion.bonus
-    const mode = influenceRollMode(adventure.worldState?.attitudes?.[merchant.npcId])
-    const natural =
-      trade.second !== undefined
-        ? mode === "advantage"
-          ? Math.max(trade.d20, trade.second)
-          : mode === "disadvantage"
-            ? Math.min(trade.d20, trade.second)
-            : trade.d20
-        : trade.d20
-    const rollTotal = natural + persuasionBonus
+    const kept = haggleNatural(influenceRollMode(adventure.worldState?.attitudes?.[merchant.npcId]), trade.d20, trade.second)
+    if ("reason" in kept) throw new HostError(400, kept.reason)
+    const rollTotal = kept.natural + persuasionBonus
     const res = applyHaggleRoll(merchant, currentState, rollTotal, { inCombat: fighting })
     if (!res.ok) throw new HostError(400, res.reason)
     const summary = `${actor.name} ${res.summary}`

@@ -85,6 +85,23 @@ test("desktop trade command executes buy, fixed-price lock, haggle, and sell aga
     branka.sheet.copper = 5000 // 50 gp
     store.save()
 
+    // A merchant whose NPC is not in the scene does not trade.
+    await assert.rejects(
+      () =>
+        game(store, packs, noLlm)({
+          kind: "trade",
+          turnId: turn._id,
+          characterId: "branka-stoneveil",
+          action: { kind: "buy", merchantId: "liora-spices", stockKey: "equipment:healers-kit", payFrom: "hero" },
+        }),
+      /not here/
+    )
+    turn.characters.push(
+      { id: "karim-the-jewel-merchant", name: "Karim", type: "npc", side: "none" } as never,
+      { id: "liora-the-spice-merchant", name: "Liora", type: "npc", side: "none" } as never
+    )
+    store.save()
+
     // Karim enforces haggle: false at runtime.
     await assert.rejects(
       () =>

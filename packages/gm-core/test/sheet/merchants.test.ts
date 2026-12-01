@@ -4,6 +4,8 @@ import { test } from "node:test"
 import {
   applyHaggleRoll,
   basePriceCpOf,
+  haggleNatural,
+  merchantRefusal,
   buyItem,
   effectivePriceCp,
   type MerchantDef,
@@ -153,7 +155,7 @@ test("buyItem and sellItem conserve coin, block during combat, and preserve buyb
   if (!boughtBack.ok) return
   assert.equal(boughtBack.hero.copper, 7500)
   assert.equal(boughtBack.state.buyback.length, 0)
-  assert.deepEqual(boughtBack.hero.pack, [{ id: "thieves-tools", kind: "equipment", valueCp: 1250 }])
+  assert.deepEqual(boughtBack.hero.pack, [{ id: "thieves-tools", kind: "equipment" }])
 })
 
 test("merchantProblems catches missing NPCs, unknown SRD items, missing custom prices, and duplicate stock", () => {
@@ -181,4 +183,42 @@ test("merchantProblems catches missing NPCs, unknown SRD items, missing custom p
   assert.ok(badStock.some((p) => p.includes("must specify name")))
   assert.ok(badStock.some((p) => p.includes("must specify priceCp")))
   assert.ok(badStock.some((p) => p.includes("duplicate stock item")))
+})
+
+test("a merchant who is dead, gone or hostile does not trade", () => {
+  const liora = { id: "vesk-the-fence", name: "Vesk", type: "npc" }
+  assert.equal(merchantRefusal(vesk, { characters: [liora] }), undefined)
+  assert.match(merchantRefusal(vesk, { characters: [] }) ?? "", /not here/)
+  assert.match(merchantRefusal(vesk, { characters: [{ ...liora, fled: true as const }] }) ?? "", /not here/)
+  assert.match(merchantRefusal(vesk, { characters: [{ ...liora, dead: true as const }] }) ?? "", /dead/)
+  assert.match(merchantRefusal(vesk, { characters: [liora], worldState: { deadNpcs: { "vesk-the-fence": { atEncounterId: "x", round: 1 } } } }) ?? "", /dead/)
+  assert.match(merchantRefusal(vesk, { characters: [liora], worldState: { attitudes: { "vesk-the-fence": "hostile" } } }) ?? "", /hostile|will not trade/)
+  assert.equal(merchantRefusal(vesk, { characters: [liora], worldState: { attitudes: { "vesk-the-fence": "unfriendly" } } }), undefined)
+})
+
+test("a haggle at Disadvantage needs both d20s and keeps the lower, and one at Advantage keeps the higher", () => {
+  assert.deepEqual(haggleNatural("disadvantage", 18), { reason: "Haggling with this merchant is at Disadvantage: roll two d20s." })
+  assert.deepEqual(haggleNatural("disadvantage", 18, 4), { natural: 4 })
+  assert.deepEqual(haggleNatural("advantage", 4, 18), { natural: 18 })
+  assert.deepEqual(haggleNatural("advantage", 4), { natural: 4 })
+  assert.deepEqual(haggleNatural("normal", 9, 18), { natural: 9 })
+})
+
+test("buyback keeps an item's own value, charges what was paid for it, and stacks it with its twins", () => {
+  const gem = { id: "asterian-blue-sapphire", kind: "custom" as const, name: "Asterian-Cut Blue Sapphire", valueCp: 4000 }
+  const hero: Sheet = { ...branka, copper: 0, pack: [{ ...gem, count: 2 }] }
+  const sold = sellItem(karim, undefined, hero, emptyPartyPack(), { source: "pack", index: 0 }, { inCombat: false })
+  assert.equal(sold.ok, true)
+  if (!sold.ok) return
+  assert.equal(sold.hero.copper, 2000)
+  const view = merchantView(karim, sold.state, [{ id: "branka", sheet: sold.hero }])
+  assert.equal(view.stock.find((s) => s.key === "buyback:0")?.priceCp, 2000)
+  const back = buyItem(karim, sold.state, sold.hero, emptyPartyPack(), "buyback:0", "hero", { inCombat: false })
+  assert.equal(back.ok, true)
+  if (!back.ok) return
+  assert.equal(back.hero.copper, 0)
+  // Two sapphires again, in one stack, each still worth 40 gp: sold again, one fetches 20 gp.
+  assert.deepEqual(back.hero.pack, [{ ...gem, count: 2 }])
+  const again = sellItem(karim, back.state, back.hero, emptyPartyPack(), { source: "pack", index: 0 }, { inCombat: false })
+  assert.equal(again.ok && again.hero.copper, 2000)
 })
