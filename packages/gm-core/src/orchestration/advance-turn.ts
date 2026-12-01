@@ -304,7 +304,9 @@ export function createAdvanceTurn(ports: GmPorts) {
         .map((character) => (character.sheet?.coated ? { ...character, sheet: expireCoatings(character.sheet, currentTurnOrder + 1) } : character))
       // Once no foe stands, each hero picks up what they threw and gathers half the ammunition they spent. Leaving the
       // encounter while foes still stand loses what lies there (../sheet/ammunition).
-      const foesStand = (turn.characters as TurnCharacter[]).some((character) => sideOf(character) === "foe" && !isDead(character) && !character.fled && !isDown(character))
+      // Who stands as the round ends: those the GM marked yielded, then what the lasting spells did as it turned.
+      const roundEnded = marked(turn.characters as TurnCharacter[]).map((character) => turned?.characters.find((after) => after.id === character.id) ?? character)
+      const foesStand = roundEnded.some((character) => sideOf(character) === "foe" && !isDead(character) && !character.fled && !isDown(character))
       const fought = reopened.map((character): { character: TurnCharacter; told?: string } => (character.type === "pc" && (!foesStand || isTransition) ? afterFight(character, !foesStand) : { character }))
       const opening = fought.map((entry) => entry.character)
       const gathered: StoryBeat[] = fought.flatMap(({ character, told }) => (told ? [{ kind: "feature" as const, by: { step: "round" as const, character: character.id }, character: character.id, name: "Gathered", text: told }] : []))
@@ -323,7 +325,7 @@ export function createAdvanceTurn(ports: GmPorts) {
           })
         : undefined
       // The story ends at its last encounter, or when every hero is dead: no one is left to take a turn.
-      const heroes = (turn.characters as TurnCharacter[]).filter((character) => character.type === "pc")
+      const heroes = roundEnded.filter((character) => character.type === "pc")
       const isFinalEncounter = isLocalWikiFinalEncounter(artifacts, nextEncounter.id) || (heroes.length > 0 && heroes.every(isDead))
       // A milestone raises the level due to each hero (../sheet/milestone): an encounter's `level`, the first time the
       // party comes to it, and the adventure's end, to the level the adventure that follows is played at. An AI

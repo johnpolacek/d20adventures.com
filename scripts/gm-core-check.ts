@@ -856,6 +856,50 @@ async function quietRoundEnd() {
   }
 }
 
+// The round's end reads who stands once it is over: a foe the GM marks yielded, or one a lasting spell's burn kills as
+// the round turns, is no longer a foe standing, so the heroes gather what they threw. A last hero the burn kills ends
+// the story.
+async function roundEndStanding() {
+  const branka = JSON.parse(readFileSync("content/settings/realm-of-myr/adventures/welcome-to-kordavos/characters/branka-stoneveil.json", "utf8")).sheet
+  const burn = { spell: "acid-arrow", by: "branka", turns: 1, amount: 2 }
+  const cases = [
+    { name: "yielded", foe: { hitPoints: 11 }, hero: {}, yields: ["bandit"], gathers: true, final: false },
+    { name: "burned", foe: { hitPoints: 1, spellEffects: [burn] }, hero: {}, yields: [], gathers: true, final: false },
+    { name: "standing", foe: { hitPoints: 11 }, hero: {}, yields: [], gathers: false, final: false },
+    { name: "last hero", foe: { hitPoints: 11 }, hero: { hitPoints: 0, deathSaves: { successes: 0, failures: 2 }, spellEffects: [burn] }, yields: [], gathers: false, final: true },
+  ]
+  for (const each of cases) {
+    const game = memoryGame()
+    const turn = game.records.get("turn-1")
+    turn.story = [{ kind: "narration", by: { step: "intro" }, text: "The bandit stands in the road." }]
+    turn.characters = [
+      {
+        id: "branka",
+        name: "Branka",
+        type: "pc",
+        userId: "fixture-player",
+        sheet: { ...branka, stock: { carried: {}, loose: [{ id: "dagger" }] } },
+        initiative: 20,
+        isComplete: true,
+        hasReplied: true,
+        ...each.hero,
+      },
+      { id: "bandit", name: "Bandit", type: "npc", statBlock: "bandit", initiative: 5, isComplete: true, hasReplied: true, ...each.foe },
+    ]
+    game.ports.llm.generateObject = (async (args: { schema: z.ZodTypeAny }) => ({
+      object: args.schema.parse({ nextEncounterId: "the-front-of-the-line", beats: [{ kind: "narration", text: "Dust settles." }], knowledge: [], yields: each.yields }),
+    })) as GmPorts["llm"]["generateObject"]
+    await createGmCore(game.ports).advanceTurn({ turnId: "turn-1", settingId: "realm-of-myr", adventurePlanId: "welcome-to-kordavos" })
+    const next = game.records.get("turn-2")
+    assert.equal(
+      next.story.some((beat: StoryBeat) => beat.kind === "feature" && beat.name === "Gathered"),
+      each.gathers,
+      `${each.name}: gathers`
+    )
+    assert.equal(!!next.isFinalEncounter, each.final, `${each.name}: final`)
+  }
+}
+
 async function phase0Guards() {
   process.env.STORE_SERVER_SECRET ??= "gm-core-check"
   const call = (fn: unknown, ctx: unknown, args: object): Promise<any> =>
@@ -991,13 +1035,14 @@ async function main() {
     await characterPrompts()
     await accessAndInstanceIsolation()
     await extraAttack()
+    await roundEndStanding()
     await phase0Guards()
   } finally {
     Math.random = originalRandom
     Object.assign(console, originalConsole)
   }
   console.log(
-    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, access, AI companion, instance isolation, duplicate/stale/invalid transitions passed."
+    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, access, AI companion, instance isolation, duplicate/stale/invalid transitions passed."
   )
 }
 main().catch((error) => {
