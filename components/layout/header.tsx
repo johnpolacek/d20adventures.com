@@ -9,7 +9,7 @@ import { paper } from "@d20/ui/graphics/styles"
 import { Presence } from "@d20/ui/presence"
 import { AdminNavItem } from "../nav/admin-nav-item"
 import AuthButtons from "../nav/auth-buttons"
-import { UpdateThemeToggle } from "../updates/theme-toggle"
+import { LedgerThemeToggle } from "@d20/ui/ledger/theme-toggle"
 
 export default function Header() {
   const path = usePathname()
@@ -63,8 +63,8 @@ export default function Header() {
         </Presence>
       </div>
       <div className="flex flex-1 justify-end items-center scale-90 sm:scale-100 -mt-1 sm:-mt-0 gap-4 sm:gap-8 pl-4">
-        {/* Shown only on a page in Ledger, which also draws this header as a quiet strip (app/updates/updates.css). */}
-        <UpdateThemeToggle />
+        {/* Shown only on a page in Ledger, which also draws this header as a quiet strip (@d20/ui/ledger/ledger.css). */}
+        <LedgerThemeToggle />
         <Link
           data-site-nav
           href="/about"

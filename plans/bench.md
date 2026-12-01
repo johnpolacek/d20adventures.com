@@ -173,7 +173,7 @@ Nine models: each AI's top model and its low-price one, plus Sonnet. Slugs are w
 ## Phases
 
 0. Harness readiness, above. Claude alone can verify it on one plan and a few probes with `--runs 1`, then one call per other provider.
-1. The shell: `apps/bench`, the static export with the results table from one hand-made `results.json` of mock scores for the nine models, shaped by the real results schema and shown under a sample-data banner, in Ledger's palette copied into `apps/bench/app/globals.css`. Deploys to a `*.pages.dev` address. Built 2026-12-01: `pnpm bench:dev` (port 3020), `bench:build`, `bench:deploy`. `@d20/bench` checks each suite's ids against the desktop's plans and probes in its test.
+1. The shell: `apps/bench`, the static export with the results table from one hand-made `results.json` of mock scores for the nine models, shaped by the real results schema and shown under a sample-data banner, in the site's own Ledger: its stylesheet, theme tokens, four fonts, paper textures and light and dark switch, shared through `@d20/ui/ledger`, with `LedgerBar` as the header (the die and "D20 Bench" in the display face). The textures are copied into `apps/bench/public`, so traffic never reaches S3. Next: move `app/updates/updates.css` into `packages/ui/src/ledger/ledger.css`, once no session has edits open in it. Deploys to a `*.pages.dev` address. Built 2026-12-01: `pnpm bench:dev` (port 3020), `bench:build`, `bench:deploy`. `@d20/bench` checks each suite's ids against the desktop's plans and probes in its test.
 2. The results script, from real stamped output, for Haiku 5.5 first, then the other Claude models.
 3. The other three providers, run on `bench-v1`.
 4. The method page and sample replays.

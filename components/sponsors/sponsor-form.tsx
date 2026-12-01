@@ -8,7 +8,7 @@ import { Button } from "@d20/ui/button"
 import { Input } from "@d20/ui/input"
 import { Label } from "@d20/ui/label"
 import { Textarea } from "@d20/ui/textarea"
-import { useUpdateLook } from "@/components/updates/theme-toggle"
+import { useLedgerLook } from "@d20/ui/ledger/theme-toggle"
 import { budgetUsdOf, centsOf, checkProfile, MESSAGE_MAX, MIN_CENTS, NAME_MAX, PRESET_CENTS, playthroughsOf, usd, validAmount } from "@/lib/sponsors/math"
 
 /**
@@ -25,7 +25,7 @@ export function SponsorForm({ signedIn, estPlaythroughUsd }: { signedIn: boolean
   const [error, setError] = useState<string | null>(null)
   const [going, startGoing] = useTransition()
   // reCAPTCHA is drawn in the page's look, and an answer given in one look is dropped when it changes, as on /contact.
-  const look = useUpdateLook() ?? "light"
+  const look = useLedgerLook() ?? "light"
   const [captcha, setCaptcha] = useState<{ look: string; token: string } | null>(null)
   const captchaToken = captcha?.look === look ? captcha.token : null
 

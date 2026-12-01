@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Literata, Rethink_Sans, Syne_Mono } from "next/font/google"
+import { JetBrains_Mono, Literata, Rethink_Sans, Syne_Mono } from "next/font/google"
 import localFont from "next/font/local"
 import { Toaster } from "@d20/ui/toast"
 import SiteFooter from "@/components/layout/footer"
@@ -7,7 +7,7 @@ import Header from "@/components/layout/header"
 import { PageTransition } from "@/components/layout/page-transition"
 import { SITE_URL, siteConfig } from "@/lib/config"
 import { textures } from "@/lib/served"
-import { updateThemeScript } from "@/lib/update-theme"
+import { ledgerThemeScript } from "@d20/ui/ledger/theme"
 import { cn } from "@/lib/utils"
 import "./globals.css"
 import { Providers } from "./providers"
@@ -39,6 +39,9 @@ const syne = Syne_Mono({
   display: "swap",
   weight: "400",
 })
+
+// Ledger sets prompts and figures in a plain mono, not the display mono. Only pages in Ledger use it, so it is not preloaded.
+const ledgerMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-update-mono", weight: ["400", "500"], display: "swap", preload: false })
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -84,9 +87,9 @@ export default function RootLayout({
 
   return (
     // The script below sets the Updates pages' light or dark look on <html> before React takes over, hence the suppression.
-    <html lang="en" className={`${rethinkSans.variable} ${literata.variable} ${cinzel.variable} ${syne.variable}`} style={textures} suppressHydrationWarning>
+    <html lang="en" className={`${rethinkSans.variable} ${literata.variable} ${cinzel.variable} ${syne.variable} ${ledgerMono.variable}`} style={textures} suppressHydrationWarning>
       <body className={cn("min-h-screen bg-black text-white font-serif antialiased")}>
-        <script dangerouslySetInnerHTML={{ __html: updateThemeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: ledgerThemeScript }} />
         <Providers>
           <div className="relative flex min-h-screen flex-col">
             <a

@@ -11,7 +11,7 @@ import { Input } from "@d20/ui/input"
 import { Label } from "@d20/ui/label"
 import { Swap } from "@d20/ui/presence"
 import { Textarea } from "@d20/ui/textarea"
-import { useUpdateLook } from "@/components/updates/theme-toggle"
+import { useLedgerLook } from "@d20/ui/ledger/theme-toggle"
 
 type Draft = { name: string; email: string; message: string }
 
@@ -28,7 +28,7 @@ export function ContactForm({ subject = "Contact Message", requireCaptcha = fals
   const [draft, setDraft] = useState<Draft>({ name: "", email: "", message: "" })
   // The check is drawn by Google in one of two looks, so it follows the page's and is drawn again when that changes.
   // Its answer is kept with the look it was given in, so a new check starts unanswered.
-  const look = useUpdateLook() ?? "light"
+  const look = useLedgerLook() ?? "light"
   const [captcha, setCaptcha] = useState<{ look: string; token: string } | null>(null)
   const captchaToken = captcha?.look === look ? captcha.token : null
   const setCaptchaToken = (token: string | null) => setCaptcha(token ? { look, token } : null)

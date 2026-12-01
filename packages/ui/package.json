@@ -31,6 +31,7 @@
     "./stage/use-stage": "./src/stage/use-stage.ts",
     "./typography/styles": "./src/typography/styles.ts",
     "./utils": "./src/utils.ts",
+    "./ledger/theme": "./src/ledger/theme.ts",
     "./*": "./src/*.tsx"
   },
   "scripts": {
