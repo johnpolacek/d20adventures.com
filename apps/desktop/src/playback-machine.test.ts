@@ -192,3 +192,34 @@ test("in a per-hero view, another hero's beats arriving while this player acts a
   assert.equal(s.phase, "reading")
   assert.equal(s.paragraph, 1)
 })
+
+test("in a per-hero view, a mixed batch starts at this player's paragraph and skips another hero's", () => {
+  let s = initialPlaybackState("adv-1")
+  s = playbackReducer(s, { type: "SYNC_STORY", adventureId: "adv-1", turnId: "t1", paragraphs: [], isPast: false, rollBeatIndex: -1 })
+  // Hero A's beat and Player B's own beat land together: B reads only their own.
+  const paragraphs = ["Branka asks Dmitri.", "Milos asks Mira.", "Branka pays Dmitri."]
+  const relevant = [false, true, false]
+  s = playbackReducer(s, { type: "SYNC_STORY", adventureId: "adv-1", turnId: "t1", paragraphs, isPast: false, rollBeatIndex: -1, relevant })
+  assert.equal(s.phase, "reading")
+  assert.equal(s.paragraph, 1)
+  // Past B's paragraph, A's trailing beat is not read: the card comes back.
+  s = playbackReducer(s, { type: "ADVANCE", paragraphCount: paragraphs.length, relevant })
+  assert.equal(s.phase, "interactive")
+})
+
+test("in a per-hero view, another hero's beats arriving while this player reads are skipped", () => {
+  let s = initialPlaybackState("adv-1")
+  s = playbackReducer(s, { type: "SYNC_STORY", adventureId: "adv-1", turnId: "t1", paragraphs: ["The round opens.", "Milos asks Mira."], isPast: false, rollBeatIndex: -1, relevant: [true, true] })
+  assert.equal(s.phase, "reading")
+  assert.equal(s.paragraph, 0)
+  // A's beat lands while B is still on the round's opening.
+  const paragraphs = ["The round opens.", "Milos asks Mira.", "Branka asks Dmitri.", "Milos thanks Mira."]
+  const relevant = [true, true, false, true]
+  s = playbackReducer(s, { type: "SYNC_STORY", adventureId: "adv-1", turnId: "t1", paragraphs, isPast: false, rollBeatIndex: -1, relevant })
+  s = playbackReducer(s, { type: "ADVANCE", paragraphCount: paragraphs.length, relevant })
+  assert.equal(s.paragraph, 1)
+  s = playbackReducer(s, { type: "ADVANCE", paragraphCount: paragraphs.length, relevant })
+  assert.equal(s.paragraph, 3)
+  s = playbackReducer(s, { type: "ADVANCE", paragraphCount: paragraphs.length, relevant })
+  assert.equal(s.phase, "interactive")
+})

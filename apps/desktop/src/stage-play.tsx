@@ -63,6 +63,7 @@ import {
   isReadingOf,
   isStorySynced,
   levellingHeroIdOf,
+  nextReadable,
   playbackReducer,
   prowlingKeyOf,
   viewingTurnIdOf,
@@ -523,9 +524,9 @@ export function StagePlay(props: {
   }
   // On from the paragraph on screen: the next one, or past the last, the next round read again or the round's end.
   const advance = () => {
-    if (paragraph < text.length - 1) dispatch({ type: "ADVANCE", paragraphCount: text.length })
+    if (nextReadable(relevant, paragraph + 1, text.length) >= 0) dispatch({ type: "ADVANCE", paragraphCount: text.length, relevant })
     else if (past) goTo(roundAfter, "start")
-    else dispatch({ type: "ADVANCE", paragraphCount: text.length })
+    else dispatch({ type: "ADVANCE", paragraphCount: text.length, relevant })
   }
   // The paragraph's dice roll, for the narration to show: the numbers from the roll, the names and how a dying hero
   // stands from the turn, the roller's portrait from the scene. Or the class feature it tells.

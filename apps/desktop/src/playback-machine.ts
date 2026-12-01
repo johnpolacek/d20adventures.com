@@ -88,7 +88,12 @@ export type PlaybackAction =
       relevant?: readonly boolean[]
     }
   | { type: "RESET_ADVENTURE"; adventureId: string | null }
-  | { type: "ADVANCE"; paragraphCount: number }
+  | {
+      type: "ADVANCE"
+      paragraphCount: number
+      /** As in SYNC_STORY: another hero's paragraph in a per-hero view is passed over, unread. */
+      relevant?: readonly boolean[]
+    }
   | { type: "STEP_BACK" }
   | { type: "STEP_NEXT"; paragraphCount: number }
   | { type: "SKIP_READING" }
@@ -178,6 +183,17 @@ function sharedOf(state: PlaybackState): PlaybackShared {
     continuedKey: state.continuedKey,
     levelDeferredTurnId: state.levelDeferredTurnId,
   }
+}
+
+/**
+ * The first paragraph from `from` this player reads, or -1 when none is left. In a per-hero view another hero's beat
+ * elsewhere moves the stage but is not read, so it is passed over.
+ */
+export function nextReadable(relevant: readonly boolean[] | undefined, from: number, count: number): number {
+  for (let i = Math.max(0, from); i < count; i++) {
+    if (!relevant || relevant[i] !== false) return i
+  }
+  return -1
 }
 
 function firstChangedIndex(prev: readonly string[], next: readonly string[]): number {
@@ -274,7 +290,10 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
         }
       }
 
-      const startAt = Math.max(0, Math.min(changedAt < 0 ? 0 : changedAt, action.paragraphs.length - 1))
+      const from = Math.max(0, Math.min(changedAt < 0 ? 0 : changedAt, action.paragraphs.length - 1))
+      // In a per-hero view a batch that mixes another hero's beats with this player's starts at their own.
+      const readable = action.isPast ? from : nextReadable(action.relevant, from, action.paragraphs.length)
+      const startAt = readable < 0 ? from : readable
       return {
         ...nextShared,
         phase: "reading",
@@ -289,8 +308,9 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
 
     case "ADVANCE": {
       if (state.phase !== "reading") return state
-      if (state.paragraph < action.paragraphCount - 1) {
-        return { ...state, paragraph: state.paragraph + 1, prowlingKey: null }
+      const next = nextReadable(action.relevant, state.paragraph + 1, action.paragraphCount)
+      if (next >= 0) {
+        return { ...state, paragraph: next, prowlingKey: null }
       }
       if (state.viewingTurnId) return state
       return {
