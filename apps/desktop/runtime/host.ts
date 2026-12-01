@@ -233,7 +233,7 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
       if (job.kind === "continue") await core.processNpcTurnsAfterCurrent(turn._id)
       const after = await store.getTurn({ turnId: turn._id })
       // A turn that stopped to offer a hero a reaction is not a failure: the round waits on the answer.
-      if (after?.reaction) return
+      if (isReactionWaiting(after?.reaction)) return
       next = after ? (spotlightActor(after, spotlight, scoped) as Actor | undefined) : undefined
       if (next?.type === "npc" || next?.controlledBy === "ai") throw inferenceFailure ?? new Error("The GM could not finish this character's turn. Continue to retry.")
     }
@@ -545,9 +545,14 @@ export async function hostLoop(opts: {
   const assets = new Set<Promise<void>>()
   const gameplayInFlight = () => [...inFlight.values()].filter((j) => j.kind !== "suggest").length
   const wakers = new Set<() => void>()
+  let externalWake = false
   const wake = () => {
     for (const resolve of wakers) resolve()
     wakers.clear()
+  }
+  const wakeExternal = () => {
+    externalWake = true
+    wake()
   }
   // Waits for a job in flight to finish, or the loop to be woken.
   const settle = () =>
@@ -556,8 +561,8 @@ export async function hostLoop(opts: {
       for (const job of inFlight.values()) void job.done.then(resolve)
     })
   // A wake from outside, as the queue followed live gets a new job, the host acts or the worker is stopped (host-main.ts),
-  // ends a settle too, so another hero's beat is claimed at once beside the ones running.
-  const unwake = opts.wakes?.(wake)
+  // ends a settle too, and stays sticky across an in-flight claim so another hero's beat is claimed at once.
+  const unwake = opts.wakes?.(wakeExternal)
   // A way out of the scene met in parallel exploration is asked after each beat, one ask at a time and holding no
   // commit, as the model takes seconds. Met, no new beat is claimed while the beats running finish, and the round is
   // closed once the turn, as they left it, still meets it. Beats queued for the round are then told it moved on.
@@ -668,6 +673,7 @@ export async function hostLoop(opts: {
       await settle()
       continue
     }
+    externalWake = false
     let job: HostJob | null
     try {
       job = ((await opts.post(jobs, { op: "claim" })) as { job: HostJob | null }).job
@@ -681,6 +687,10 @@ export async function hostLoop(opts: {
     if (!job) {
       // Jobs still running: the next to finish frees its lane, so the queue is asked again at once.
       if (inFlight.size > 0 || exitRunning) {
+        if (externalWake) {
+          externalWake = false
+          continue
+        }
         await settle()
         continue
       }
