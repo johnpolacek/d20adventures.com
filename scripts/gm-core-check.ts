@@ -1008,6 +1008,31 @@ async function castKeepsTurn() {
   assert.equal(game.records.get("turn-1").story.filter((beat: StoryBeat) => beat.kind === "feature" && beat.name === "Charm Person").length, 1)
 }
 
+// An NPC who runs for good without naming where leaves the reach of the hero beside it, and draws their Opportunity
+// Attack (SRD 5.2.1), as one that names where it runs does.
+async function fleeDrawsAttack() {
+  const game = memoryGame()
+  const branka = JSON.parse(readFileSync("content/settings/realm-of-myr/adventures/welcome-to-kordavos/characters/branka-stoneveil.json", "utf8")).sheet
+  const turn = game.records.get("turn-1")
+  turn.mode = "combat"
+  turn.characters = [
+    { id: "branka", name: "Branka", type: "pc", userId: "fixture-player", controlledBy: "ai", sheet: branka, hitPoints: 12, initiative: 20, isComplete: true, hasReplied: true, position: { x: 0, y: 0 } },
+    { id: "bandit", name: "Bandit", type: "npc", statBlock: "bandit", hitPoints: 11, initiative: 5, isComplete: false, hasReplied: false, position: { x: 5, y: 0 } },
+  ]
+  game.ports.content.floor = async () => ({ solids: [], doors: [], places: [], cast: [], party: [], spare: [] }) as never
+  game.ports.llm.generateObject = (async (args: { schema: z.ZodTypeAny }) => {
+    const shape = (z.toJSONSchema(args.schema) as { properties?: Record<string, unknown> }).properties ?? {}
+    if ("actionType" in shape) return { object: args.schema.parse({ actionSummary: "The bandit runs.", actionType: "flee", beats: [{ kind: "action", who: "bandit", text: "The bandit bolts." }] }) }
+    return { object: args.schema.parse({ beats: [{ kind: "narration", text: "Dust settles." }] }) }
+  }) as GmPorts["llm"]["generateObject"]
+  await createGmCore(game.ports).processNpcTurnsAfterCurrent("turn-1")
+  const after = game.records.get("turn-1")
+  const struck = after.story.some((beat: StoryBeat) => beat.kind === "feature" && beat.name === "Opportunity Attack" && beat.character === "branka")
+  assert.ok(struck || after.reaction?.offer?.id === "opportunity-attack", "the fleeing bandit draws Branka's Opportunity Attack")
+  const bandit = after.characters.find((c: { id: string }) => c.id === "bandit")
+  if (struck) assert.ok(bandit.fled || bandit.hitPoints === 0, "the bandit is gone or down")
+}
+
 async function phase0Guards() {
   process.env.STORE_SERVER_SECRET ??= "gm-core-check"
   const call = (fn: unknown, ctx: unknown, args: object): Promise<any> =>
@@ -1147,13 +1172,14 @@ async function main() {
     await companionTurn()
     await reactionReadFresh()
     await castKeepsTurn()
+    await fleeDrawsAttack()
     await phase0Guards()
   } finally {
     Math.random = originalRandom
     Object.assign(console, originalConsole)
   }
   console.log(
-    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, the AI companion's world and fight, a reaction read fresh in the NPCs' loop, a cast that keeps the turn until it resolves, access, AI companion, instance isolation, duplicate/stale/invalid transitions passed."
+    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, the AI companion's world and fight, a reaction read fresh in the NPCs' loop, a cast that keeps the turn until it resolves, a flight that draws Opportunity Attacks, access, AI companion, instance isolation, duplicate/stale/invalid transitions passed."
   )
 }
 main().catch((error) => {

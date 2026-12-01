@@ -32,6 +32,8 @@ import { sceneFor } from "../story/turn"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
 import { rollD20 } from "../utils/game-utils"
+import { areEnemies } from "../sheet/sides"
+import { between } from "../sheet/space"
 import { hasFled, isAiControlledPc, isDead, isDown, isDying, playsForMaster, takesTurn } from "../utils/turn-actors"
 import { gmNotesWithRules, type SafetyRules } from "../wiki-adventures/player-safety"
 import { createAiPcTurnService } from "./ai-pc-turn-service"
@@ -320,13 +322,22 @@ export function createNpcTurnService(ports: GmPorts) {
     // Where its turn takes it, as it named: walked over the floor within its Speed, with the Dash action for one that
     // runs away (../sheet/moves `takeMove`).
     const others = turn.characters.filter((other) => other.id !== npc.id && !isDead(other) && !hasFled(other))
+    // One that flees with nowhere named runs straight away from the nearest enemy on its feet, so it leaves the
+    // reach of those beside it and draws their Opportunity Attacks as any move does (SRD 5.2.1).
+    const from = npc.position
+    const awayFrom =
+      !actionResult.moveTo && actionResult.actionType === "flee" && from
+        ? others
+            .filter((other) => other.position && !isDown(other) && areEnemies(npc, other))
+            .sort((a, b) => between(a.position!, from) - between(b.position!, from))[0]?.id
+        : undefined
     const own =
-      floor && npc.position && actionResult.moveTo && !ruled
+      floor && from && (actionResult.moveTo || awayFrom) && !ruled
         ? takeMove({
             floor,
             mover: npc as Parameters<typeof takeMove>[0]["mover"],
             others: others as Parameters<typeof takeMove>[0]["others"],
-            ask: { to: actionResult.moveTo },
+            ask: actionResult.moveTo ? { to: actionResult.moveTo } : { away: awayFrom },
             dash: actionResult.actionType === "flee",
           })
         : undefined

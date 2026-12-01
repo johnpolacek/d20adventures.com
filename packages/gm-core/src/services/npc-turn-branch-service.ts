@@ -61,10 +61,13 @@ type NpcActionResult = {
 /** Whether the turn takes the NPC out of the encounter for good: it runs away, or goes on its way. */
 export const leavesForGood = (actionType: NpcActionResult["actionType"]): boolean => actionType === "flee" || actionType === "leave"
 
-// An NPC turn that needs no roll and touches nobody else: waiting, holding back, running away for good, or dying.
+// An NPC turn that needs no roll and harms nobody: waiting, holding back, yielding, running away for good, or dying.
+// What it hands over as it does (`effects`) still reaches whoever it gives it to.
 export function handleSkipPassNpcTurn(args: { turn: Turn; npc: TurnCharacter; actionResult: NpcActionResult; scene: StoryScene }): NpcTurnBranchResult {
   const beatsToAppend = cleanStory(args.actionResult.beats, args.scene, npcStep(args.npc))
-  const updatedCharacters = args.turn.characters.map((character) => {
+  const effects = args.actionResult.effects?.length ? args.actionResult.effects : undefined
+  const given = applyNpcEffectsToCharacters({ characters: args.turn.characters, npcId: args.npc.id, effects })
+  const updatedCharacters = given.map((character) => {
     if (character.id === args.npc.id) {
       // Skipping or passing changes nothing about the NPC. One who flees or goes on its way is out of the
       // encounter: the next round is built without them. One who dies is dead for good. Thaddeus died of poison on his
@@ -87,7 +90,7 @@ export function handleSkipPassNpcTurn(args: { turn: Turn; npc: TurnCharacter; ac
     updatedCharacters,
     actionSummary: args.actionResult.actionSummary,
     rollInfo: undefined,
-    effects: undefined,
+    effects,
     beatsToAppend,
   }
 }
