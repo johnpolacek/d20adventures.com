@@ -38,6 +38,8 @@ export function useStoryviewPlayer({ turnId, story, open, onGenerated }: UseStor
   const [speed, setSpeed] = useState(loadStoredSpeed)
 
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const speedRef = useRef(speed)
+  speedRef.current = speed
   const onGeneratedRef = useRef(onGenerated)
   onGeneratedRef.current = onGenerated
 
@@ -71,6 +73,8 @@ export function useStoryviewPlayer({ turnId, story, open, onGenerated }: UseStor
   }, [story, segments])
 
   const slideSegmentCounts = useMemo(() => slides.map((s) => (s.type === "paragraph" ? s.segments.length : 0)), [slides])
+  const slideSegmentCountsRef = useRef(slideSegmentCounts)
+  slideSegmentCountsRef.current = slideSegmentCounts
 
   const stopAudio = useCallback(() => {
     if (audioRef.current) {
@@ -207,23 +211,37 @@ export function useStoryviewPlayer({ turnId, story, open, onGenerated }: UseStor
   const playing = state.kind === "ready" && state.playback.kind === "playing"
   const finished = state.kind === "ready" && state.playback.kind === "finished"
   const currentSlide = slides[slideIndex] ?? null
+  const currentSlideType = currentSlide?.type ?? null
+  const currentAudioUrl = currentSlide?.type === "paragraph" ? (currentSlide.segments[segmentIndex]?.audioUrl ?? null) : null
+  const nextSegment =
+    currentSlide?.type === "paragraph"
+      ? (currentSlide.segments[segmentIndex + 1] ?? (slides[slideIndex + 1]?.type === "paragraph" ? (slides[slideIndex + 1] as Extract<StoryviewSlide, { type: "paragraph" }>).segments[0] : undefined))
+      : undefined
+  const nextAudioUrl = nextSegment?.audioUrl ?? null
 
   const advance = useCallback(() => {
-    dispatch({ type: "ADVANCE", slideSegmentCounts })
-  }, [slideSegmentCounts])
+    dispatch({ type: "ADVANCE", slideSegmentCounts: slideSegmentCountsRef.current })
+  }, [])
+
+  // Preload the upcoming segment without restarting the currently playing audio.
+  useEffect(() => {
+    if (!playing || !nextAudioUrl) return
+    const preload = new Audio()
+    preload.preload = "auto"
+    preload.src = nextAudioUrl
+  }, [playing, nextAudioUrl])
 
   // Isolated playback effect (owns ONLY the dice/feature dwell timer + HTMLAudioElement).
   useEffect(() => {
-    if (!playing || !currentSlide) return
+    if (!playing || !currentSlideType) return
 
-    if (currentSlide.type === "diceroll" || currentSlide.type === "feature") {
+    if (currentSlideType === "diceroll" || currentSlideType === "feature") {
       stopAudio()
-      const dwellTimer = setTimeout(advance, DICE_SLIDE_DWELL_MS / speed)
+      const dwellTimer = setTimeout(advance, DICE_SLIDE_DWELL_MS / speedRef.current)
       return () => clearTimeout(dwellTimer)
     }
 
-    const segment = currentSlide.segments[segmentIndex]
-    if (!segment?.audioUrl) {
+    if (!currentAudioUrl) {
       advance()
       return
     }
@@ -232,8 +250,8 @@ export function useStoryviewPlayer({ turnId, story, open, onGenerated }: UseStor
       audioRef.current = new Audio()
     }
     const audio = audioRef.current
-    audio.src = segment.audioUrl
-    audio.playbackRate = speed
+    audio.src = currentAudioUrl
+    audio.playbackRate = speedRef.current
     audio.onended = advance
     audio.onerror = advance
     audio.play().catch(() => {
@@ -241,21 +259,12 @@ export function useStoryviewPlayer({ turnId, story, open, onGenerated }: UseStor
       dispatch({ type: "PAUSE" })
     })
 
-    // Preload the next segment in the background.
-    const nextSegment =
-      currentSlide.segments[segmentIndex + 1] ?? (slides[slideIndex + 1]?.type === "paragraph" ? (slides[slideIndex + 1] as Extract<StoryviewSlide, { type: "paragraph" }>).segments[0] : undefined)
-    if (nextSegment?.audioUrl) {
-      const preload = new Audio()
-      preload.preload = "auto"
-      preload.src = nextSegment.audioUrl
-    }
-
     return () => {
       audio.onended = null
       audio.onerror = null
       audio.pause()
     }
-  }, [playing, currentSlide, segmentIndex, slideIndex, slides, speed, advance, stopAudio])
+  }, [playing, currentSlideType, slideIndex, segmentIndex, currentAudioUrl, advance, stopAudio])
 
   const cycleSpeed = useCallback(() => {
     setSpeed((current) => {
