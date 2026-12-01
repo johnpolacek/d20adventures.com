@@ -35,3 +35,13 @@ test("a silent protocol process times out and is terminated", async () => {
   assert.equal(peer.closed, true)
   assert.equal(peer.pending.size, 0)
 })
+
+test("close() rejects a request in flight at once, rather than after its 120 s timeout", async () => {
+  // A peer that reads requests and never answers.
+  const peer = new RpcPeer(process.execPath, ["-e", "process.stdin.resume()"])
+  const asked = peer.request("initialize", {})
+  const started = Date.now()
+  peer.close()
+  await assert.rejects(asked, /closed/)
+  assert.ok(Date.now() - started < 1000)
+})

@@ -302,9 +302,15 @@ export class ClaudeSession {
       this.child.stdin.write(`${JSON.stringify({ type: "control_request", request_id: "describe", request: { subtype: "initialize" } })}\n`)
     })
   }
+  // Closing rejects the ask in flight, so a caller shutting down is not left waiting out its 120 s timeout.
   close() {
     if (this.closed) return
     this.closed = true
+    if (this.pending) {
+      clearTimeout(this.pending.timer)
+      this.pending.reject(new Error(this.failure ?? "closed"))
+      this.pending = null
+    }
     stop(this.child)
   }
 }

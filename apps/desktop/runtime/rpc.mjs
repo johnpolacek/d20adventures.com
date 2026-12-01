@@ -102,9 +102,11 @@ export class RpcPeer {
     this.onFailure?.(this.failure)
     this.close()
   }
+  // Closing rejects whatever is still asked, so a caller shutting down is not left waiting out the timeout.
   close() {
     if (this.closed) return
     this.closed = true
+    if (!this.failure) this.fail("closed")
     stop(this.child)
     const timer = setTimeout(() => stop(this.child, "SIGKILL"), 1000)
     timer.unref()

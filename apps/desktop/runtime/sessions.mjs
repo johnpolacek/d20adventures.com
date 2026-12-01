@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs"
+import { mkdirSync, renameSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
 import { ClaudeSession, efforts, launch, locate, minimalEnv, runBounded, stop } from "./cli.mjs"
@@ -199,6 +199,19 @@ async function antigravityCatalog(cwd) {
   return cachedAntigravity
 }
 
+// The GM agent file Antigravity runs, written whole under a temporary name and renamed into place, so a session starting
+// in the same folder never reads one half written by another.
+let agentWrites = 0
+export function writeGmAgent(cwd, system) {
+  const agents = join(cwd, ".agents", "agents")
+  mkdirSync(agents, { recursive: true })
+  const file = join(agents, "d20-gm.md")
+  const temp = join(agents, `.d20-gm.${process.pid}.${++agentWrites}.tmp`)
+  writeFileSync(temp, `---\nname: d20-gm\ndescription: The Game Master for D20 Adventures.\ntools: []\nmainAgent: true\nsubagent: false\n---\n\n${system}\n`)
+  renameSync(temp, file)
+  return file
+}
+
 // Antigravity runs in print mode over streamed JSON, as the GM agent written into the session's
 // folder: a custom agent with no tools, whose body is the system prompt. Its init event lists the CLI's tools
 // whatever the agent may use, so the lockdown is that agent being the one that runs, and any tool step failing the
@@ -226,9 +239,7 @@ class AntigravitySession {
     if (this.failure || this.closed) throw new Error(this.failure ?? "closed")
     const picked = this.slug ? { slug: this.slug } : (await antigravityCatalog(this.cwd)).picked
     if (this.failure || this.closed) throw new Error(this.failure ?? "closed")
-    const agents = join(this.cwd, ".agents", "agents")
-    mkdirSync(agents, { recursive: true })
-    writeFileSync(join(agents, "d20-gm.md"), `---\nname: d20-gm\ndescription: The Game Master for D20 Adventures.\ntools: []\nmainAgent: true\nsubagent: false\n---\n\n${this.system}\n`)
+    writeGmAgent(this.cwd, this.system)
     const args = ["--agent", "d20-gm", ...(picked ? ["--model", picked.slug] : []), "--input-format", "stream-json", "--output-format", "stream-json", "--disable-slash-commands", "--print="]
     this.child = launch(locate("antigravity"), args, { cwd: this.cwd, env: minimalEnv(), stdio: ["pipe", "pipe", "pipe"] })
     this.child.stdin.on("error", () => {})
@@ -301,9 +312,15 @@ class AntigravitySession {
     const { picked, options } = await antigravityCatalog(this.cwd)
     return { name: picked?.name, effort: picked?.effort, options }
   }
+  // Closing rejects the ask in flight, so a caller shutting down is not left waiting out its 120 s timeout.
   close() {
     if (this.closed) return
     this.closed = true
+    if (this.pending) {
+      clearTimeout(this.pending.timer)
+      this.pending.reject(new Error(this.failure ?? "closed"))
+      this.pending = null
+    }
     if (!this.child) return
     stop(this.child)
   }

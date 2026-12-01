@@ -83,3 +83,30 @@ test("an eval's effort replaces the app's for that session only", () => {
   assert.equal(claudeArgs[claudeArgs.indexOf("--effort") + 1], "medium")
   assert.equal(claudeArgsAt(undefined), claudeArgs)
 })
+
+test("ClaudeSession.close() rejects the ask in flight at once", async () => {
+  const session = Object.create(ClaudeSession.prototype)
+  session.closed = false
+  session.child = { kill: () => {}, stdin: { write: () => {} }, pid: undefined, exitCode: 0 }
+  session.requests = 0
+  const asked = session.ask("hello")
+  session.close()
+  await assert.rejects(asked, /closed/)
+})
+
+test("concurrent sessions in one folder never read a half-written GM agent file", async () => {
+  const { mkdtempSync, readFileSync, rmSync } = await import("node:fs")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const { writeGmAgent } = await import("./sessions.mjs")
+  const cwd = mkdtempSync(join(tmpdir(), "agy-"))
+  try {
+    const system = "x".repeat(2_000_000)
+    const written = Array.from({ length: 4 }, () => writeGmAgent(cwd, system))
+    const file = join(cwd, ".agents", "agents", "d20-gm.md")
+    assert.equal(written.every((p) => p === file), true)
+    assert.ok(readFileSync(file, "utf8").endsWith(`${system}\n`))
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
