@@ -22,7 +22,8 @@ import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt, pac
 import { build } from "esbuild"
 import ts from "typescript"
 import { z } from "zod"
-import { commitWikiTurnAdvance, joinAdventure, patchAdventure, submitReply } from "../convex/adventure"
+import { commitGearAndPack, commitWikiTurnAdvance, joinAdventure, patchAdventure, submitReply } from "../convex/adventure"
+import { claimJob, queueJob } from "../convex/hosting"
 import { claimTurnAudioGeneration, failTurnAudio, finalizeTurnAudio } from "../convex/turnAudio"
 import { createTurn as createTurnMinimal, mergeTurn, patchAdventure as patchAdventureMinimal } from "../convex/turns"
 import { compileAdventureSourceTree } from "../lib/wiki-adventures/compiler"
@@ -1104,6 +1105,115 @@ async function heroWritesMerge() {
   assert.equal(companion.records.get("turn-1").characters.find((c: { id: string }) => c.id === "branka").isComplete, true, "the companion's turn is done")
 }
 
+// A Convex database of a few tables in memory, enough for the hosted queue's and the turn's guards.
+function tableDb(rows: Record<string, { _table: string } & Record<string, unknown>>) {
+  const records = new Map<string, any>(Object.entries(rows).map(([id, row]) => [id, { _id: id, ...clone(row) }]))
+  let made = 0
+  const db = {
+    get: async (id: string) => clone(records.get(id) ?? null),
+    patch: async (id: string, patch: object) => void Object.assign(records.get(id), clone(patch)),
+    insert: async (table: string, value: object) => {
+      const id = `${table}-${++made}`
+      records.set(id, { _id: id, _table: table, ...clone(value) })
+      return id
+    },
+    query: (table: string) => {
+      const eqs: [string, unknown][] = []
+      let desc = false
+      const rowsOf = () => {
+        const found = [...records.values()].filter((r) => r._table === table && eqs.every(([key, value]) => r[key] === value))
+        return clone(desc ? found.reverse() : found)
+      }
+      const query = {
+        withIndex(_name: string, predicate: (q: any) => unknown) {
+          const builder = { eq: (key: string, value: unknown) => (eqs.push([key, value]), builder) }
+          predicate(builder)
+          return query
+        },
+        order(order: string) {
+          desc = order === "desc"
+          return query
+        },
+        collect: async () => rowsOf(),
+        take: async (n: number) => rowsOf().slice(0, n),
+      }
+      return query
+    },
+  }
+  return { records, db }
+}
+
+// The hosted queue and the turn's writes refuse what can no longer be played: a job on an ended game, a second beat for
+// one hero, a job left from a turn the game has moved on from, a write to a turn that is not the current one, and a
+// gear commit worked out from a pack or merchant that has since changed.
+async function hostedGuards() {
+  process.env.STORE_SERVER_SECRET ??= "gm-core-check"
+  const call = (fn: unknown, ctx: unknown, args: object): Promise<any> =>
+    (fn as { _handler(ctx: unknown, args: unknown): Promise<any> })._handler(ctx, { ...args, secret: process.env.STORE_SERVER_SECRET })
+  const hero = { id: "branka", type: "pc", userId: "u1", hasReplied: false, isComplete: false }
+  const game = () =>
+    tableDb({
+      adv: { _table: "adventures", status: "active", currentTurnId: "t2", host: { userId: "host", deviceId: "d1", seenAt: Date.now() }, ownerId: "host", playerIds: ["u1"] },
+      t1: { _table: "turns", adventureId: "adv", order: 1, story: [], characters: [hero], mode: "combat" },
+      t2: { _table: "turns", adventureId: "adv", order: 2, story: [], characters: [hero], mode: "combat" },
+    })
+  const job = { adventureId: "adv", turnId: "t2", userId: "u1", characterId: "branka" }
+
+  // queueJob: no job on an ended game.
+  const ended = game()
+  Object.assign(ended.records.get("adv"), { status: "completed", endedAt: 1 })
+  await assert.rejects(() => call(queueJob, { db: ended.db }, { ...job, kind: "reply", text: "Hi" }), /ended|complete/)
+
+  // queueJob: a pass behind a reply waiting for the same hero is refused. A roll is not a second beat.
+  const doubled = game()
+  await call(queueJob, { db: doubled.db }, { ...job, kind: "reply", text: "Hi" })
+  await assert.rejects(() => call(queueJob, { db: doubled.db }, { ...job, kind: "skip" }), /on its way/)
+  await call(queueJob, { db: doubled.db }, { ...job, kind: "roll", result: 12 })
+
+  // claimJob: a job queued in the turn the game has left fails, and the current turn's job is claimed.
+  const stale = game()
+  stale.records.set("old", { _id: "old", _table: "gmJobs", ...job, turnId: "t1", kind: "reply", status: "queued", createdAt: 1 })
+  stale.records.set("new", { _id: "new", _table: "gmJobs", ...job, kind: "reply", status: "queued", createdAt: 2 })
+  const claimed = await call(claimJob, { db: stale.db }, { adventureId: "adv", userId: "host" })
+  assert.equal(claimed?._id, "new")
+  assert.equal(stale.records.get("old").status, "failed", "the stale job fails")
+
+  // mergeTurn and submitReply write only the current turn of a game still on.
+  const writes = game()
+  const beat = { kind: "narration", text: "Late." }
+  await assert.rejects(() => call(mergeTurn, { db: writes.db }, { turnId: "t1", appendStory: [beat] }), /current turn/)
+  await assert.rejects(() => call(submitReply, { db: writes.db }, { turnId: "t1", characterId: "branka", story: [beat] }), /current turn/)
+  await call(mergeTurn, { db: writes.db }, { turnId: "t2", appendStory: [beat] })
+  assert.equal(writes.records.get("t2").story.length, 1)
+  // Once the game has ended, its last turn takes a hero's own changes, such as a level, and no more story.
+  Object.assign(writes.records.get("adv"), { status: "completed", endedAt: 1 })
+  await assert.rejects(() => call(mergeTurn, { db: writes.db }, { turnId: "t2", appendStory: [beat] }), /ended/)
+  await assert.rejects(() => call(submitReply, { db: writes.db }, { turnId: "t2", characterId: "branka", story: [beat] }), /ended/)
+  await call(mergeTurn, { db: writes.db }, { turnId: "t2", patchCharacters: [{ id: "branka", character: { ...hero, levelDue: 2 } }] })
+  assert.equal(writes.records.get("t2").characters[0].levelDue, 2)
+
+  // commitGearAndPack: with what the caller read, a commit worked out from a pack that has since changed is refused.
+  const gear = game()
+  const read = { coins: { gp: 5 }, items: [{ id: "rope" }] }
+  gear.records.get("adv").partyPack = clone(read)
+  const trade = { adventureId: "adv", turnId: "t2", patchCharacters: [] }
+  await call(commitGearAndPack, { db: gear.db }, { ...trade, partyPack: { coins: { gp: 3 }, items: [{ id: "rope" }] }, expected: { partyPack: { items: [{ id: "rope" }], coins: { gp: 5 } } } })
+  assert.equal(gear.records.get("adv").partyPack.coins.gp, 3)
+  await assert.rejects(
+    () => call(commitGearAndPack, { db: gear.db }, { ...trade, partyPack: { coins: { gp: 1 }, items: [] }, expected: { partyPack: read } }),
+    /changed/
+  )
+  assert.equal(gear.records.get("adv").partyPack.coins.gp, 3, "the stale commit writes nothing")
+  await assert.rejects(() => call(commitGearAndPack, { db: gear.db }, { ...trade, expected: { merchants: { smith: { sold: 1 } } } }), /changed/)
+  await assert.rejects(
+    () => call(commitGearAndPack, { db: gear.db }, { ...trade, patchCharacters: [{ id: "branka", character: hero }], expected: { characters: [{ id: "branka", character: { ...hero, hitPoints: 3 } }] } }),
+    /changed/
+  )
+  // Without it, the commit lands as before.
+  await call(commitGearAndPack, { db: gear.db }, { ...trade, partyPack: read })
+  assert.equal(gear.records.get("adv").partyPack.coins.gp, 5)
+}
+
 async function phase0Guards() {
   process.env.STORE_SERVER_SECRET ??= "gm-core-check"
   const call = (fn: unknown, ctx: unknown, args: object): Promise<any> =>
@@ -1171,6 +1281,7 @@ async function phase0Guards() {
   // Phase 1A: Convex submitReply rejects overwriting an awaiting_roll or complete character slot.
   const slotTurn = {
     _id: "slot-turn",
+    adventureId: "slot-adventure",
     story: [],
     characters: [
       { id: "c-done", hasReplied: true, isComplete: true },
@@ -1178,7 +1289,7 @@ async function phase0Guards() {
     ],
   }
   const slotDb = {
-    get: async (id: string) => (id === "slot-turn" ? clone(slotTurn) : null),
+    get: async (id: string) => (id === "slot-turn" ? clone(slotTurn) : id === "slot-adventure" ? { _id: id, status: "active", currentTurnId: "slot-turn" } : null),
     patch: async () => {
       throw new Error("submitReply must not patch when slot is not pending")
     },
@@ -1246,12 +1357,13 @@ async function main() {
     await fleeDrawsAttack()
     await heroWritesMerge()
     await phase0Guards()
+    await hostedGuards()
   } finally {
     Math.random = originalRandom
     Object.assign(console, originalConsole)
   }
   console.log(
-    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, the AI companion's world and fight, a reaction read fresh in the NPCs' loop, a cast that keeps the turn until it resolves, a flight that draws Opportunity Attacks, hero writes merged beside another beat, access, AI companion, instance isolation, duplicate/stale/invalid transitions passed."
+    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, the AI companion's world and fight, a reaction read fresh in the NPCs' loop, a cast that keeps the turn until it resolves, a flight that draws Opportunity Attacks, hero writes merged beside another beat, access, AI companion, instance isolation, duplicate/stale/invalid transitions, hosted queue and turn write guards passed."
   )
 }
 main().catch((error) => {

@@ -10,12 +10,14 @@ import {
   applyAdventurePatch,
   assertAdventureActiveForAdvance,
   assertAdventureTransition,
+  assertCurrentTurn,
   contentRefValidator,
   createTurnArgs,
   encounterModeValidator,
   generatedByValidator,
   hotspotValidator,
   insertTurn,
+  sameValue,
 } from "./lib/adventureTransitions"
 import { serverAction, serverMutation, serverQuery } from "./serverSecret"
 import { knowledgeValidator, merchantsStateValidator, partyPackValidator, storyValidator, worldStateValidator } from "./story"
@@ -336,6 +338,7 @@ export const submitReply = serverMutation({
   handler: async (ctx, args) => {
     const turn = await ctx.db.get(args.turnId)
     if (!turn) throw new Error("Turn not found")
+    await assertCurrentTurn(ctx, turn)
     const character = turn.characters.find((c) => c.id === args.characterId)
     if (!character) throw new Error("Character not found")
     if (character.hasReplied) throw new Error("This character already acted or is unavailable.")
@@ -735,6 +738,16 @@ export const commitGearAndPack = serverMutation({
     appendStory: v.optional(storyValidator),
     partyPack: v.optional(partyPackValidator),
     merchants: v.optional(merchantsStateValidator),
+    // What the caller read before working out its change: the Party Pack and merchants as they were (null for none),
+    // and the heroes it changed. Given, the commit is refused when any of it has changed since, so two trades worked
+    // out from one read never both land.
+    expected: v.optional(
+      v.object({
+        partyPack: v.optional(v.any()),
+        merchants: v.optional(v.any()),
+        characters: v.optional(v.array(v.object({ id: v.string(), character: v.any() }))),
+      })
+    ),
   },
   handler: async (ctx, args) => {
     const adventure = await ctx.db.get(args.adventureId)
@@ -745,6 +758,14 @@ export const commitGearAndPack = serverMutation({
     }
     const turn = await ctx.db.get(args.turnId)
     if (!turn || turn.adventureId !== args.adventureId) throw new Error("Turn not found")
+    const { expected } = args
+    if (expected) {
+      const changed =
+        (expected.partyPack !== undefined && !sameValue(adventure.partyPack ?? null, expected.partyPack)) ||
+        (expected.merchants !== undefined && !sameValue(adventure.merchants ?? null, expected.merchants)) ||
+        expected.characters?.some(({ id, character }) => !sameValue(turn.characters.find((c) => c.id === id) ?? null, character))
+      if (changed) throw new Error("Stale gear commit: the pack, a merchant or a hero changed since it was read")
+    }
     const now = Date.now()
     const fields = mergeTurnFields(turn as Parameters<typeof mergeTurnFields>[0], {
       patchCharacters: args.patchCharacters,

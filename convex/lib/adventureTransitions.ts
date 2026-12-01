@@ -20,10 +20,35 @@ export function assertAdventureTransition(current: AdventureStatus | undefined, 
   }
 }
 
+export const hasEnded = (adventure: Pick<Doc<"adventures">, "status" | "endedAt">): boolean => adventure.status === "completed" || adventure.endedAt !== undefined
+
 export function assertAdventureActiveForAdvance(adventure: Pick<Doc<"adventures">, "status" | "endedAt">): void {
-  if (adventure.status === "completed" || adventure.endedAt !== undefined) {
+  if (hasEnded(adventure)) {
     throw new Error("This adventure has already ended")
   }
+}
+
+/**
+ * A turn is written only while it is the adventure's current turn, so a beat that outlived its round never lands in a
+ * turn the game has left. Once the adventure has ended, its last turn takes only heroes' own changes (`sheetsOnly`),
+ * such as the level a finished adventure owes them, and no more story.
+ */
+export async function assertCurrentTurn(ctx: MutationCtx, turn: Pick<Doc<"turns">, "_id" | "adventureId">, opts: { sheetsOnly?: boolean } = {}): Promise<void> {
+  const adventure = await ctx.db.get(turn.adventureId)
+  if (!adventure) throw new Error("Adventure not found")
+  if (adventure.currentTurnId !== turn._id) throw new Error("Stale turn: not the adventure's current turn")
+  if (!opts.sheetsOnly) assertAdventureActiveForAdvance(adventure)
+}
+
+/** Whether two stored values are the same, whatever order their fields come in. A field left undefined is absent. */
+export function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, i) => sameValue(item, b[i]))
+  const fields = (o: object) => Object.entries(o).filter(([, value]) => value !== undefined)
+  const left = fields(a)
+  const right = new Map(fields(b))
+  return left.length === right.size && left.every(([key, value]) => right.has(key) && sameValue(value, right.get(key)))
 }
 
 export const contentRefValidator = v.object({

@@ -1,5 +1,5 @@
 import { v } from "convex/values"
-import { adventurePatchValidator, applyAdventurePatch, createTurnArgs, insertTurn } from "./lib/adventureTransitions"
+import { adventurePatchValidator, applyAdventurePatch, assertCurrentTurn, createTurnArgs, insertTurn } from "./lib/adventureTransitions"
 import { mergeTurnFields } from "../packages/gm-core/src/story/merge-turn"
 import type { Doc } from "./_generated/dataModel"
 import { serverMutation } from "./serverSecret"
@@ -52,6 +52,8 @@ export const mergeTurn = serverMutation({
   handler: async (ctx, { turnId, ...merge }) => {
     const turn = await ctx.db.get(turnId)
     if (!turn) throw new Error("Turn not found")
+    const sheetsOnly = !merge.appendStory?.length && !merge.mode && !merge.focus && merge.reaction === undefined
+    await assertCurrentTurn(ctx, turn, { sheetsOnly })
     const fields = mergeTurnFields(turn as Parameters<typeof mergeTurnFields>[0], merge)
     if (Object.keys(fields).length) await ctx.db.patch(turnId, fields as Partial<Doc<"turns">>)
     return await ctx.db.get(turnId)

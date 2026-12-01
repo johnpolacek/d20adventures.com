@@ -1,5 +1,5 @@
 import { v } from "convex/values"
-import { jobLane, type LaneTarget, recordUploadedArt, selectNextJob } from "../packages/gm-core/src/host/jobs"
+import { beatOnItsWay, jobLane, type LaneTarget, recordUploadedArt, selectNextJob, staleJobs } from "../packages/gm-core/src/host/jobs"
 import { isFocusGathering } from "../packages/gm-core/src/sheet/focus"
 import {
   answerSeatRequest,
@@ -11,6 +11,7 @@ import {
 import { canActInTurn, isOpenSpotlight, isParallelExploration, type ModeCharacter } from "../packages/gm-core/src/sheet/encounter-mode"
 import type { Doc, Id } from "./_generated/dataModel"
 import { mutation, type QueryCtx, query } from "./_generated/server"
+import { assertAdventureActiveForAdvance, hasEnded } from "./lib/adventureTransitions"
 import { requireServer } from "./serverSecret"
 
 // Hosted games: the host's desktop app runs the GM, so guests' actions wait here as jobs until it claims them.
@@ -216,6 +217,7 @@ export const queueJob = mutation({
     const adventure = await ctx.db.get(job.adventureId)
     if (!adventure?.host) throw new Error("This adventure is not hosted")
     if (adventure.currentTurnId !== job.turnId) throw new Error("This turn has already advanced")
+    assertAdventureActiveForAdvance(adventure)
     // One waiting job per character and turn, so a double click is not two actions. Suggested replies are written
     // once per character and turn, so asking again answers with the finished job.
     const [queued, running] = await Promise.all([
@@ -230,6 +232,8 @@ export const queueJob = mutation({
     ])
     const active = [...queued, ...running].find((j) => j.turnId === job.turnId && j.kind === job.kind && j.characterId === job.characterId)
     if (active) return active._id
+    // A reply and a pass each take the hero's one beat: a second, before the first is played, is refused.
+    if (beatOnItsWay([...queued, ...running], job)) throw new Error("This hero's beat is already on its way.")
     // In exploration Open Spotlight, each hero acts on their own: a second hero's beat is queued beside the first, and
     // waits only on the same target (packages/gm-core/src/host/jobs.ts). A hero who is done or down cannot claim one.
     if ((job.kind === "reply" || job.kind === "skip") && job.characterId) {
@@ -534,6 +538,14 @@ export const claimJob = mutation({
         .order("asc")
         .take(20),
     ])
+    // A job asked in a turn the game has left, or in a game that has ended, can no longer be played: it fails here
+    // rather than take a lane from the turn being played.
+    const ended = hasEnded(adventure)
+    const stale = staleJobs(queued, { currentTurnId: adventure.currentTurnId, ended })
+    for (const job of stale) {
+      await ctx.db.patch(job._id, { status: "failed", error: ended ? "This adventure is complete." : "This turn has already advanced.", finishedAt: now })
+    }
+    const playable = queued.filter((job) => !stale.includes(job))
     // In parallel exploration, actions on different targets run side by side, and on the same target queue.
     const turn = adventure.currentTurnId ? await ctx.db.get(adventure.currentTurnId) : null
     const characters = (turn?.characters ?? []) as (ModeCharacter & { rollRequired?: unknown })[]
@@ -544,7 +556,7 @@ export const claimJob = mutation({
               jobLane(job, { gathering: isFocusGathering(turn.focus, characters), rollTarget: (heroId) => rollTargetOf(characters.find((c) => c.id === heroId)?.rollRequired) }),
           }
         : undefined
-    const { abandoned, next } = selectNextJob(running, queued, now, parallel)
+    const { abandoned, next } = selectNextJob(running, playable, now, parallel)
     for (const job of abandoned) {
       await ctx.db.patch(job._id, { status: "failed", error: "The host's game stopped before finishing this action.", finishedAt: now })
     }
