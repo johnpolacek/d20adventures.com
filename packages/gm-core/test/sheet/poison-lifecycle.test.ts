@@ -31,9 +31,11 @@ test("coating ammunition needs ammunition the hero owns, and coats no more piece
   // Bolts: Thalbern carries no crossbow and no bolts.
   const bolts = coatWeapon(poisoned, "bolts", "basic-poison", { inCombat: false, currentOrder: 1 })
   assert.equal(bolts.ok, false)
-  // Bolts in the pack can be coated.
+  // Bolts in the pack are a bundle of 20, so Basic Poison coats all three pieces.
   const packed = coatWeapon({ ...poisoned, pack: [...poisoned.pack!, { id: "bolts", kind: "equipment" }] }, "bolts", "basic-poison", { inCombat: false, currentOrder: 1 })
   assert.equal(packed.ok, true)
+  if (!packed.ok) return
+  assert.equal(packed.sheet.coated?.bolts?.hitsLeft, 3)
   // Arrows for his Longbow, all shot: none left to coat.
   const spent = coatWeapon({ ...poisoned, stock: { carried: { arrows: 0 } } }, "arrows", "basic-poison", { inCombat: false, currentOrder: 1 })
   assert.equal(spent.ok, false)

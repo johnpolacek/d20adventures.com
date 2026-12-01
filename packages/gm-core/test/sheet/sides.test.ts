@@ -6,7 +6,7 @@ import { attackAfter, attackRequirement, followingRoll, type InScene } from "../
 import { packTacticsModes } from "../../src/sheet/monster-traits"
 import { opportunityAttacks } from "../../src/sheet/reactions"
 import type { Sheet } from "../../src/sheet/sheet"
-import { areEnemies, sameSide, sidesWords } from "../../src/sheet/sides"
+import { areEnemies, sameSide, sidesWords, sideWord } from "../../src/sheet/sides"
 import { hasActiveFoe } from "../../src/sheet/encounter-mode"
 import type { RequiredRoll } from "../../src/validations/roll-requirement-schema"
 
@@ -64,6 +64,8 @@ test("a foe who yielded makes no Opportunity Attack and keeps no fight going", (
   assert.deepEqual(opportunityAttacks({ mover: lyra, from: { x: 0, y: 0 }, to: { x: -20, y: 0 }, everyone: [lyra, alaric] }), [])
   assert.equal(areEnemies(lyra, alaric), false)
   assert.equal(hasActiveFoe([lyra, alaric]), false)
+  assert.equal(sideWord(alaric), "a bystander")
+  assert.equal(sidesWords([lyra, alaric]), "alaric is a bystander, in no one's fight.")
   // Before he yielded he was a foe, and would have struck.
   assert.equal(hasActiveFoe([lyra, { ...alaric, yielded: undefined }]), true)
 })

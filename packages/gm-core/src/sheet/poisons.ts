@@ -161,9 +161,11 @@ export function coatWeapon(
  * comes with one bundle (./ammunition `equippedCount`), and with no such weapon the hero has none at hand.
  */
 export function ammunitionOwned(sheet: Sheet, ammunitionId: string): number {
+  const item = equipmentById.get(ammunitionId)
+  const bundle = item?.kind === "ammunition" ? (item.bundleSize ?? 20) : 0
   const packed = (sheet.pack ?? []).reduce((sum, raw) => {
     const entry = normalizePackEntry(raw)
-    return entry.id === ammunitionId ? sum + packEntryCount(entry) : sum
+    return entry.id === ammunitionId ? sum + packEntryCount(entry) * bundle : sum
   }, 0)
   const counted = sheet.stock?.carried?.[ammunitionId]
   if (counted !== undefined) return counted + packed
@@ -171,8 +173,6 @@ export function ammunitionOwned(sheet: Sheet, ammunitionId: string): number {
     const use = useOf(id)
     return use?.kind === "ammunition" && use.id === ammunitionId
   })
-  const item = equipmentById.get(ammunitionId)
-  const bundle = item?.kind === "ammunition" ? (item.bundleSize ?? 20) : 0
   return (shoots ? bundle : 0) + packed
 }
 

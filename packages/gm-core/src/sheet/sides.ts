@@ -42,7 +42,9 @@ export function sameSide(a: Sided, b: Sided): boolean {
  */
 export function sideWord(character: Sided): string | undefined {
   if (character.master) return { party: "with the party", foe: "with the foes", none: "a bystander" }[character.master.side]
-  return character.type !== "npc" ? undefined : character.side === "party" ? "with the party" : character.side === "none" ? "a bystander" : undefined
+  if (character.type !== "npc") return undefined
+  const side = sideOf(character)
+  return side === "party" ? "with the party" : side === "none" ? "a bystander" : undefined
 }
 
 /**
@@ -50,7 +52,7 @@ export function sideWord(character: Sided): string | undefined {
  * party. Marta is a bystander, in no one's fight." An encounter with no mark tells nothing new.
  */
 export function sidesWords(characters: readonly (Sided & { name: string })[]): string | undefined {
-  const named = (side: Side) => characters.filter((character) => character.type === "npc" && !character.master && character.side === side).map((character) => character.name)
+  const named = (side: Side) => characters.filter((character) => character.type === "npc" && !character.master && sideOf(character) === side).map((character) => character.name)
   const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0])
   const party = named("party")
   const none = named("none")
