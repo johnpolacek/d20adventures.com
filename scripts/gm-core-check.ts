@@ -996,7 +996,7 @@ async function castKeepsTurn() {
     return mergeTurn(args)
   }
   const core = createGmCore(game.ports)
-  const story: StoryBeat[] = [{ kind: "action", by: { step: "reply", character: "lyra" }, character: "lyra", text: "Lyra charms the bandit." } as StoryBeat]
+  const story: StoryBeat[] = [{ kind: "action", by: { step: "reply", character: "lyra" }, actor: "lyra", text: "Lyra charms the bandit." }]
   await assert.rejects(core.processTurnReply({ turnId: "turn-1", characterId: "lyra", originalPlayerInput: "I charm the bandit.", story }), /store is down/)
   const failed = game.records.get("turn-1").characters.find((c: { id: string }) => c.id === "lyra")
   assert.equal(failed.isComplete, false, "a cast that failed to resolve leaves the turn unspent")

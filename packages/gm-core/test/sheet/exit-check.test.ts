@@ -31,7 +31,7 @@ function exitPorts() {
 
 const turn = {
   encounterId: "cellar",
-  story: [{ kind: "action", by: { step: "reply", character: "lyra" }, character: "lyra", text: "Lyra climbs the ladder." }] as StoryBeat[],
+  story: [{ kind: "action", by: { step: "reply", character: "lyra" }, actor: "lyra", text: "Lyra climbs the ladder." }] as StoryBeat[],
   characters: [],
 }
 
