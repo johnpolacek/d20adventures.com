@@ -16,6 +16,8 @@ function mockStage() {
   const placed: { id: string; at: unknown }[] = []
   const moved: { id: string; to: [number, number] }[] = []
   const sounds: { cue: string; actor?: string }[] = []
+  const effects: { kind: string; from: string; to?: unknown; element?: string }[] = []
+  let clearedEffects = 0
   const turnRings: (string | null)[] = []
   const weapons: { id: string; weapon: string | null }[] = []
   let activeShot: string | null = null
@@ -43,7 +45,12 @@ function mockStage() {
     shots: { opening: { position: [0, 2, 6], target: [0, 1, 0], fov: 45, label: "Opening" } } as never,
     castAt: (id) => cast.find((c) => c.id === id) as never,
     circleOn: () => {},
-    effect: async () => {},
+    clearEffects: () => {
+      clearedEffects++
+    },
+    effect: async (kind, from, to, element) => {
+      effects.push({ kind, from, to, element })
+    },
     faceCast: () => {},
     isDown: (id) => down.has(id),
     isLow: (id) => low.has(id),
@@ -98,7 +105,7 @@ function mockStage() {
     },
   }
 
-  return { stage, shotsCalled, placed, moved, sounds, turnRings, weapons, onStage, down, listeners }
+  return { stage, shotsCalled, placed, moved, sounds, effects, getClearedEffects: () => clearedEffects, turnRings, weapons, onStage, down, listeners }
 }
 
 function baseSnapshot(overrides: Partial<ChoreographySnapshot> = {}): ChoreographySnapshot {
@@ -326,4 +333,71 @@ test("disposing the stage mid-entrance clears its prowling", async () => {
   await new Promise((r) => setTimeout(r, 15))
   c.dispose()
   assert.deepEqual(prowlEvents.at(-1), ["owlbear:1", false])
+})
+
+test("paragraph changes clear in-flight effects, and step-back / replayTurn re-trigger effects and sounds", async () => {
+  const { stage, effects, sounds, getClearedEffects } = mockStage()
+  const c = new StageChoreographer(
+    stage,
+    { onProwlingChange: () => {}, onHandedOver: () => {}, onActiveShotChange: () => {}, onError: () => {} },
+    { timers: { establishMs: 20, revealMs: 5, fallMs: 10, fxSettleMs: 10 } }
+  )
+  const beat0 = { kind: "action" as const, actor: "branka", target: "owlbear", text: "Branka looses a bolt.", effect: { kind: "bolt" as const, element: "fire" as const }, by: { step: "reply" as const, character: "branka" } }
+  const beat1 = { kind: "action" as const, actor: "owlbear", target: "branka", text: "The owlbear slashes.", effect: { kind: "slash" as const }, by: { step: "npc" as const, character: "owlbear" } }
+  const staged = new Map([
+    [0, [{ key: "t1:0:fx", beat: beat0, effect: true, miss: false, s: 0 }]],
+    [1, [{ key: "t1:1:fx", beat: beat1, effect: true, miss: false, s: 0 }]],
+  ])
+  const sounded = new Map([
+    [0, [{ key: "t1:0:0:sound", cue: "door-open" as const, actor: "branka", s: 0 }]],
+    [1, [{ key: "t1:1:0:sound", cue: "crack" as const, actor: "owlbear", s: 0 }]],
+  ])
+  const flush = () => new Promise((r) => setTimeout(r, 0))
+  try {
+    // First sync on p0: plays p0 effect + sound, does not clearEffects before any paragraph was showing.
+    c.sync(baseSnapshot({ paragraph: 0, staged, sounded }))
+    await flush()
+    assert.equal(getClearedEffects(), 0)
+    assert.equal(effects.length, 1)
+    assert.equal(effects[0].kind, "bolt")
+    assert.deepEqual(sounds.map((s) => s.cue), ["door-open"])
+
+    // Advance to p1: clears in-flight effects from p0, then plays p1 effect + sound.
+    c.sync(baseSnapshot({ paragraph: 1, staged, sounded }))
+    await flush()
+    assert.equal(getClearedEffects(), 1)
+    assert.equal(effects.length, 2)
+    assert.equal(effects[1].kind, "slash")
+    assert.deepEqual(sounds.map((s) => s.cue), ["door-open", "crack"])
+
+    // Step back to p0: clears in-flight effects from p1 and replays p0 effect + sound.
+    c.sync(baseSnapshot({ paragraph: 0, staged, sounded }))
+    await flush()
+    assert.equal(getClearedEffects(), 2)
+    assert.equal(effects.length, 3)
+    assert.equal(effects[2].kind, "bolt")
+    assert.deepEqual(sounds.map((s) => s.cue), ["door-open", "crack", "door-open"])
+
+    // Advance to p1 again: p1 also replays because stepping back to p0 cleared >= 0.
+    c.sync(baseSnapshot({ paragraph: 1, staged, sounded }))
+    await flush()
+    assert.equal(getClearedEffects(), 3)
+    assert.equal(effects.length, 4)
+    assert.equal(effects[3].kind, "slash")
+
+    // replayTurn clears in-flight effects and allows replaying from p0 even after reading ends or from p0 itself.
+    c.replayTurn("t1")
+    assert.equal(getClearedEffects(), 4)
+    c.sync(baseSnapshot({ paragraph: 0, staged, sounded }))
+    await flush()
+    assert.equal(effects.length, 5)
+    assert.equal(effects[4].kind, "bolt")
+    assert.equal(sounds.at(-1)?.cue, "door-open")
+
+    // Leaving reading clears in-flight effects.
+    c.sync(baseSnapshot({ reading: false, staged, sounded }))
+    assert.equal(getClearedEffects(), 5)
+  } finally {
+    c.dispose()
+  }
 })

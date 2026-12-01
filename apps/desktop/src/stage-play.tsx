@@ -293,6 +293,8 @@ export function StagePlay(props: {
   const [activeShot, setActiveShot] = useState<string | null>(null)
   // Bumped only when user clicks tier/motion buttons in Scene Settings.
   const [, bumpStageSettings] = useState(0)
+  // Bumped on Replay so choreography re-runs even when already reading paragraph 0.
+  const [replaySeq, setReplaySeq] = useState(0)
   const choreographerRef = useRef<StageChoreographer | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const compact = useCompact()
@@ -512,6 +514,7 @@ export function StagePlay(props: {
   const roundAfter = at >= 0 && at < rounds.length - 1 ? rounds[at + 1] : undefined
   const goTo = (to: (typeof rounds)[number] | undefined, where: "start" | "end") => {
     if (!to || !live || held) return
+    if (to._id !== live._id) choreographerRef.current?.replayTurn(to._id)
     choreographerRef.current?.requestRoundJump(to._id, where)
     dispatch({
       type: "GO_TO_ROUND",
@@ -521,6 +524,12 @@ export function StagePlay(props: {
       liveTurnId: live._id,
       liveParagraphCount: story(live).length,
     })
+  }
+  const replay = () => {
+    if (!turn) return
+    choreographerRef.current?.replayTurn(turn._id)
+    setReplaySeq((n) => n + 1)
+    dispatch({ type: "REPLAY", turnId: turn._id, paragraphCount: text.length })
   }
   // Back to the round in play, where the reader left it.
   const toNow = () => {
@@ -1140,6 +1149,7 @@ export function StagePlay(props: {
     readied,
     inHand,
     castOf,
+    replaySeq,
   ])
   useEffect(() => {
     if (!auto || !reading || busy || sceneWaits || !text.length || speaking || paused || tour.open || prowling) return
@@ -1726,10 +1736,7 @@ export function StagePlay(props: {
                 progress={voiced.status === "off" || busy ? undefined : voiced.progress}
                 paused={paused || tour.open}
                 onPause={(next) => dispatch({ type: "SET_PAUSED", paused: next })}
-                onReplay={() => {
-                  choreographerRef.current?.clearReplayShot()
-                  if (turn) dispatch({ type: "REPLAY", turnId: turn._id, paragraphCount: text.length })
-                }}
+                onReplay={replay}
                 onBack={() => {
                   const prev = past ? paragraph - 1 : prevReadable(relevant, paragraph - 1)
                   if (prev >= 0) dispatch({ type: "STEP_BACK", relevant })
@@ -1750,10 +1757,7 @@ export function StagePlay(props: {
           </div>
           <div className={`pointer-events-none absolute z-20 ${nook}`}>
             <Presence show={on && !reading && !held && !past} motion="rise" asChild>
-              <Pill
-                className="pointer-events-auto"
-                onClick={() => turn && dispatch({ type: "REPLAY", turnId: turn._id, paragraphCount: text.length })}
-              >
+              <Pill className="pointer-events-auto" onClick={replay}>
                 Read turn
               </Pill>
             </Presence>

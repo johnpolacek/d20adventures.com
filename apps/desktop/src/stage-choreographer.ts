@@ -188,6 +188,7 @@ export type ChoreographerStage = Pick<
   | "shots"
   | "castAt"
   | "circleOn"
+  | "clearEffects"
   | "effect"
   | "faceCast"
   | "isDown"
@@ -320,6 +321,8 @@ export class StageChoreographer {
   private played = new Set<string>()
   private handedOver = new WeakSet<StoryBeat>()
   private showingKey = ""
+  private showingTurnId = ""
+  private showingParagraph = -1
   private fxAbort: AbortController | null = null
 
   private lastReadied: string | null = null
@@ -371,6 +374,20 @@ export class StageChoreographer {
   /** Clears the cached paragraph shot signature so replaying the turn plays its opening take again. */
   clearReplayShot() {
     this.lastShotSig = null
+  }
+
+  /** Resets shot deduplication, in-flight effects, and played effects/sounds for `turnId` so replay runs them again. */
+  replayTurn(turnId: string) {
+    this.lastShotSig = null
+    const prefix = `${turnId}:`
+    for (const key of this.played) if (key.startsWith(prefix)) this.played.delete(key)
+    this.handedOver = new WeakSet<StoryBeat>()
+    this.fxAbort?.abort()
+    this.fxAbort = null
+    if (this.showingKey) this.stage.clearEffects()
+    this.showingKey = ""
+    this.showingTurnId = ""
+    this.showingParagraph = -1
   }
 
   /**
@@ -429,6 +446,9 @@ export class StageChoreographer {
     this.ran.clear()
     this.strolled.clear()
     this.played.clear()
+    this.showingKey = ""
+    this.showingTurnId = ""
+    this.showingParagraph = -1
   }
 
   private atKeyOf(castId: string): string | null {
@@ -922,9 +942,29 @@ export class StageChoreographer {
   private syncEffects(snap: ChoreographySnapshot) {
     const here = snap.reading && snap.turnId ? `${snap.turnId}:${snap.paragraph}` : ""
     if (this.showingKey !== here) {
+      const prevTurn = this.showingTurnId
+      const prevParagraph = this.showingParagraph
+      const had = this.showingKey !== ""
       this.showingKey = here
+      this.showingTurnId = snap.reading && snap.turnId ? snap.turnId : ""
+      this.showingParagraph = snap.reading && snap.turnId ? snap.paragraph : -1
       this.fxAbort?.abort()
       this.fxAbort = here ? new AbortController() : null
+      if (had) this.stage.clearEffects()
+      // Stepping back within a turn clears played effects/sounds from the target paragraph onward so they replay.
+      if (here && snap.turnId === prevTurn && snap.paragraph < prevParagraph) {
+        for (const [at, list] of snap.staged) {
+          if (at < snap.paragraph) continue
+          for (const entry of list) {
+            this.played.delete(entry.key)
+            this.handedOver.delete(entry.beat)
+          }
+        }
+        for (const [at, list] of snap.sounded) {
+          if (at < snap.paragraph) continue
+          for (const entry of list) this.played.delete(entry.key)
+        }
+      }
     }
     if (!here || !snap.turnId || !this.fxAbort) return
     const signal = this.fxAbort.signal

@@ -37,6 +37,7 @@ import { clearView, type ViewCost } from "./spec/view"
 import { doorways, onFootprint, reachOver, routeOver, standingRoom } from "./spec/walk"
 import { Floor } from "./surface"
 import { RoomLightingController } from "./room-lighting"
+import { SimTimers } from "./sim-timers"
 import { StageLifecycleController } from "./stage-lifecycle"
 import { driftIn, fitView, minFov, type Spot, type TripodPoint, tripodView, type View } from "./tripod"
 
@@ -251,9 +252,11 @@ export class Stage {
   private roll = 0
   private waiting: (Impact & { until: number }) | null = null
   private jolts: { shake: number; punch: number; at: number; seed: number }[] = []
-  private joltTimers: ReturnType<typeof setTimeout>[] = []
-  // Windups an effect waits out before it fires: cleared and resolved on dispose, so the effect stops there.
-  private windups = new Map<ReturnType<typeof setTimeout>, () => void>()
+  // Stage-clocked timers: cameraTimers tick with dt (hit-stop never stops the camera), effectTimers tick with held dt
+  // alongside Effects and Models (figure windups and hand-prop waits), and both pause when the stage is suspended.
+  private readonly cameraTimers = new SimTimers()
+  private readonly effectTimers = new SimTimers()
+  private effectGen = 0
   // Seconds left of a blow's hold (HOLD).
   private stop = 0
   // What the current take is, by the director's name for it.
@@ -323,6 +326,10 @@ export class Stage {
       },
       announce: (kind, handed) => this.effects.announce(kind, handed),
       fallbackEffect: (kind, holder, receiver) => this.effects.prop(kind, this.chest(holder), receiver ? this.chest(receiver) : undefined),
+      schedule: (ms, fire, onCancel) => {
+        const handle = this.effectTimers.schedule(ms / 1000, fire, onCancel)
+        return () => handle.cancel()
+      },
     })
     o.container.appendChild(this.canvas)
     const renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: "high-performance" })
@@ -474,7 +481,7 @@ export class Stage {
       event: (e) => {
         // The take's impact comes as the blow lands on someone.
         const w = this.waiting
-        if (w && e.type === "effect" && e.phase === "land" && e.struck && performance.now() < w.until) {
+        if (w && e.type === "effect" && e.phase === "land" && e.struck && this.shared.time.value < w.until) {
           this.waiting = null
           this.jolt(w.shake, w.punch ?? 0)
           this.hold(HOLD.base + HOLD.per * w.shake)
@@ -733,12 +740,12 @@ export class Stage {
       this.camera.updateProjectionMatrix()
     }
     this.cam.takeMove = move && this.motion ? { ...move, start: null, done: 0 } : null
-    for (const t of this.joltTimers) clearTimeout(t)
-    this.joltTimers = []
+    this.cameraTimers.clear()
     this.waiting = null
     if (impact && this.motion) {
-      if (impact.on === "land") this.waiting = { ...impact, until: performance.now() + 12_000 }
-      else this.joltTimers.push(setTimeout(() => this.jolt(impact.shake, impact.punch ?? 0), (impact.delay ?? 0) * 1000))
+      if (impact.on === "land") this.waiting = { ...impact, until: this.shared.time.value + 12 }
+      else if (impact.delay && impact.delay > 0) this.cameraTimers.schedule(impact.delay, () => this.jolt(impact.shake, impact.punch ?? 0))
+      else this.jolt(impact.shake, impact.punch ?? 0)
     }
     this.cam.framed = new Set(on)
     this.cam.planted = planted
@@ -1769,7 +1776,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       this.stop -= dt
       held = dt * HOLD.rate
     }
-    if (this.motion) this.effects.update(held)
+    if (this.motion) {
+      this.cameraTimers.tick(dt)
+      this.effectTimers.tick(held)
+      this.effects.update(held)
+    }
     this.standees.update(held, this.camera)
     this.models.update(held, this.motion, this.camera)
     this.crowd.updateLOD(this.camera)
@@ -1967,20 +1978,15 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     { miss = false, outcome, using }: { miss?: boolean; outcome?: "crit" | "fumble"; using?: string } = {}
   ): Promise<void> {
     if (!this.motion) return
+    const gen = this.effectGen
     const kinds = movesFor(kind, using)
     const move = this.models.moveFor(from, kinds)
     const toward = typeof to === "string" ? (this.cast.some((c) => c.id === to) ? this.castAt(to) : undefined) : to ? this.point(to) : undefined
     const lands = move ? this.models.act(from, move, toward) : null
     if (WEAPON_MOVES.includes(kinds[0])) this.body(from, "strike")
     if (lands) {
-      await new Promise<void>((resolve) => {
-        const timer = setTimeout(() => {
-          this.windups.delete(timer)
-          resolve()
-        }, lands * 1000)
-        this.windups.set(timer, resolve)
-      })
-      if (this.lifecycle.isDisposed) return
+      const ok = await this.effectTimers.wait(lands)
+      if (!ok || this.effectGen !== gen || this.lifecycle.isDisposed) return
     }
     if (miss && typeof to === "string") {
       const dodge = this.models.moveFor(to, "dodge")
@@ -1995,6 +2001,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const shot = move !== null && SLUNG[move] !== undefined ? "stone" : kinds[0] === "throw" ? "knife" : undefined
     await this.fire(kind, from, to, element, miss, shot, move !== null && !WEAPON_MOVES.includes(kinds[0]))
     if (crit) this.reeling.delete(to)
+    if (this.effectGen !== gen || this.lifecycle.isDisposed) return
     const stumble = miss && outcome === "fumble" ? this.models.moveFor(from, "stumble") : null
     if (stumble) this.models.act(from, stumble, toward)
   }
@@ -2063,6 +2070,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (reel && from) this.models.act(id, reel, this.castAt(from))
   }
   clearEffects() {
+    this.effectGen++
+    this.effectTimers.clear()
+    this.reeling.clear()
     this.effects.clear()
   }
   // What the stage's effects do as they play, for a host to sound them. The stage itself makes no sound.
@@ -2228,12 +2238,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.readyResolve?.()
     this.readyResolve = null
     this.shotListeners.clear()
-    for (const t of this.joltTimers) clearTimeout(t)
-    for (const [timer, resolve] of this.windups) {
-      clearTimeout(timer)
-      resolve()
-    }
-    this.windups.clear()
+    this.waiting = null
+    this.cameraTimers.clear()
+    this.effectGen++
+    this.effectTimers.clear()
+    this.reeling.clear()
     if (this.probe) {
       this.probe.seen.depthTexture?.dispose()
       this.probe.seen.dispose()

@@ -30,6 +30,8 @@ export interface HandPropHost {
   cutTo: (id: string, angle: number) => void
   announce: (kind: PropKind, handed: boolean) => void
   fallbackEffect: (kind: PropKind, holder: string, receiver?: string) => Promise<void>
+  /** Optional frame-stepped scheduler (ms -> cancel fn). Defaults to `setTimeout`/`clearTimeout`. */
+  schedule?: (ms: number, fire: () => void, onCancel?: () => void) => () => void
 }
 
 export interface HandPropTimings {
@@ -49,8 +51,7 @@ const DEFAULT_TIMINGS: HandPropTimings = {
 }
 
 interface PendingWait {
-  timer: ReturnType<typeof setTimeout>
-  resolve: (ok: boolean) => void
+  cancel: () => void
   actors: string[]
   token: number
 }
@@ -174,10 +175,7 @@ export class HandPropCoordinator {
   dispose(): void {
     if (this.disposed) return
     this.disposed = true
-    for (const w of this.waits) {
-      clearTimeout(w.timer)
-      w.resolve(false)
-    }
+    for (const w of [...this.waits]) w.cancel()
     this.waits.clear()
     for (const [id, st] of this.states) {
       if (st.kind !== "empty") this.host.letGo(id, false, st.item)
@@ -220,28 +218,40 @@ export class HandPropCoordinator {
   private cancelWaitsFor(actors: string[], replacingToken: number): void {
     for (const w of [...this.waits]) {
       if (w.token === replacingToken) continue
-      if (w.actors.some((id) => actors.includes(id))) {
-        clearTimeout(w.timer)
-        this.waits.delete(w)
-        w.resolve(false)
-      }
+      if (w.actors.some((id) => actors.includes(id))) w.cancel()
     }
   }
 
   private wait(ms: number, actors: string[], token: number): Promise<boolean> {
     if (this.disposed) return Promise.resolve(false)
     return new Promise<boolean>((resolve) => {
+      let settled = false
+      const finish = (ok: boolean) => {
+        if (settled) return
+        settled = true
+        this.waits.delete(entry)
+        resolve(ok)
+      }
       const entry: PendingWait = {
         actors,
         token,
-        resolve,
-        timer: setTimeout(() => {
-          this.waits.delete(entry)
-          const ok = !this.disposed && actors.every((id) => this.owns(id, token))
-          resolve(ok)
-        }, ms),
+        cancel: () => {
+          if (settled) return
+          unschedule()
+          finish(false)
+        },
       }
       this.waits.add(entry)
+      const unschedule = this.host.schedule
+        ? this.host.schedule(
+            ms,
+            () => finish(!this.disposed && actors.every((id) => this.owns(id, token))),
+            () => finish(false)
+          )
+        : (() => {
+            const id = setTimeout(() => finish(!this.disposed && actors.every((id) => this.owns(id, token))), ms)
+            return () => clearTimeout(id)
+          })()
     })
   }
 }

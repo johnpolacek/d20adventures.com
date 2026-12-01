@@ -3,6 +3,7 @@ import test from "node:test"
 import * as THREE from "three"
 import type { PropKind } from "./effects"
 import { disposePropObject, HandPropCoordinator, type HandPropHost } from "./hand-props"
+import { SimTimers } from "./sim-timers"
 
 function createMockHost() {
   const held = new Map<string, { item: THREE.Object3D; out: boolean; instant: boolean }>()
@@ -152,4 +153,54 @@ test("disposePropObject disposes shared materials once without error and detache
   assert.equal(prop.parent, null)
   assert.equal(geoDisposes, 3)
   assert.equal(matDisposes, 1)
+})
+
+test("HandPropCoordinator driven by SimTimers pauses when ticks stop and cancels cleanly on clear()", async () => {
+  const timers = new SimTimers()
+  const { host, held, cuts } = createMockHost()
+  host.schedule = (ms, fire, onCancel) => {
+    const handle = timers.schedule(ms / 1000, fire, onCancel)
+    return () => handle.cancel()
+  }
+  const coord = new HandPropCoordinator(host, {
+    holdWithReceiverMs: 1000,
+    receiverHoldOutMs: 300,
+    receiverAtSideMs: 500,
+    fallbackCutMs: 1600,
+  })
+
+  coord.keepObject("B", "scroll")
+  const p = coord.prop("scroll", "A", "B")
+  assert.deepEqual(cuts, [{ id: "A", angle: 35 }])
+
+  // Only 0.6s ticked: still holding on A, no cut to B yet.
+  timers.tick(0.6)
+  await Promise.resolve()
+  assert.equal(coord.stateOf("A").kind, "handing")
+  assert.equal(cuts.length, 1)
+
+  // Reach 1.0s: transfers to B and cuts to B.
+  timers.tick(0.4)
+  await Promise.resolve()
+  assert.equal(coord.stateOf("A").kind, "empty")
+  assert.deepEqual(cuts, [
+    { id: "A", angle: 35 },
+    { id: "B", angle: -35 },
+  ])
+
+  // Clearing timers mid-hand-off aborts cleanly and applies B's kept object.
+  timers.clear()
+  await p
+  assert.equal(coord.stateOf("B").kind, "holding")
+  assert.equal(held.has("B"), true)
+
+  // Fallback card prop cut also uses SimTimers and cancels on clear().
+  host.hold = () => false
+  const cutsBefore = cuts.length
+  void coord.prop("key", "C", "D")
+  timers.tick(1.0)
+  assert.equal(cuts.length, cutsBefore)
+  timers.clear()
+  timers.tick(2.0)
+  assert.equal(cuts.length, cutsBefore)
 })
