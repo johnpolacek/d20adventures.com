@@ -62,6 +62,13 @@ export interface FigureSpec {
 }
 
 type Mat = THREE.MeshStandardMaterial
+
+// Each figure loads its own copy of its model, so its textures are its own to free along with the material.
+const MAPS = ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap", "aoMap"] as const
+function disposeMaterial(mat: THREE.Material) {
+  for (const key of MAPS) (mat as Mat)[key]?.dispose()
+  mat.dispose()
+}
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 
 interface Given {
@@ -254,10 +261,7 @@ export class Models {
       if (!(o instanceof THREE.Mesh)) return
       o.geometry.dispose()
       const mats = Array.isArray(o.material) ? o.material : [o.material]
-      for (const mat of mats) {
-        ;(mat as Mat).map?.dispose()
-        mat.dispose()
-      }
+      for (const mat of mats) disposeMaterial(mat)
     })
   }
   // The plain lit room a figure reflects, made once for the stage.
@@ -265,7 +269,9 @@ export class Models {
     this.room ??= import("three/addons/environments/RoomEnvironment.js").then(({ RoomEnvironment }) => {
       if (this.disposed) return null
       const pmrem = new THREE.PMREMGenerator(this.renderer as THREE.WebGLRenderer)
-      const made = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+      const room = new RoomEnvironment()
+      const made = pmrem.fromScene(room, 0.04).texture
+      room.dispose()
       pmrem.dispose()
       if (this.disposed) {
         made.dispose()
@@ -753,10 +759,7 @@ export class Models {
       m.armed?.dispose()
       if (m.given?.item) disposePropObject(m.given.item)
       for (const mesh of m.meshes) mesh.geometry.dispose()
-      for (const mat of m.materials) {
-        mat.map?.dispose()
-        mat.dispose()
-      }
+      for (const mat of m.materials) disposeMaterial(mat)
     }
     this.items.clear()
   }
