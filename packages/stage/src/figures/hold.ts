@@ -325,7 +325,11 @@ export function wield(root: THREE.Object3D): Armed {
       const h = need ? hands[need.hand] : null
       if (!weapon || !h || weapon !== shown) return
       grip(h, grips.get(weapon.what) ?? new Map())
-      if (weapon.what === "bow") shoot(weapon, Number.POSITIVE_INFINITY, 0)
+      // A bow kept ready stays shown from the shot into the stance, so show() never clears the shot's aim. Clear it here.
+      if (weapon.what === "bow") {
+        aimed = null
+        shoot(weapon, Number.POSITIVE_INFINITY, 0)
+      }
       // Kept ready, a stone is in the pouch.
       if (weapon.what === "sling") whirl(weapon, true)
     },

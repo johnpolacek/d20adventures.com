@@ -58,3 +58,25 @@ test("wield().show() resets cached bow aimed quaternion so rest() does not inher
 
   armed.dispose()
 })
+
+test("a bow kept ready rests hung after a shot, with no show() between the shot and the rest", () => {
+  const { root, leftHand, rightHand } = makeMixamoRig()
+  const armed = wield(root)
+  const bow = armed.weapons.get("bow")
+  assert.ok(bow)
+  const seatedQuat = bow.group.quaternion.clone()
+
+  // models.ts keeps showing "Shoot" from the move into the ready stance, so show() runs only once.
+  armed.show("Shoot")
+  leftHand.position.set(0.3, 1.45, 0.45)
+  rightHand.position.set(-0.2, 1.45, 0.0)
+  armed.after("Shoot", 0.5, 1)
+  assert.ok(bow.group.quaternion.angleTo(seatedQuat) > 0.1, "expected full draw to rotate bow away from seated pose")
+
+  leftHand.position.set(0.3, 1.0, 0.1)
+  rightHand.position.set(-0.25, 1.0, 0.0)
+  armed.rest("Shoot")
+  assert.ok(bow.group.quaternion.angleTo(seatedQuat) < 1e-4, "expected the ready bow to hang, not keep the shot's aimed pose")
+
+  armed.dispose()
+})
