@@ -8,9 +8,11 @@ Goal: `bench.d20adventures.com`, a static site that compares how well each model
 - Hosted on Cloudflare Pages, apart from the game site.
   - The site is on Vercel Hobby, which pauses a project over its limits. A viral bench must not take the game offline.
   - Pages has no bandwidth charge, so a spike costs nothing.
+  - Cloudflare now steers new projects to Workers with static assets. Pages still serves a pure static export on an outside CNAME, so it stays the pick unless Pages refuses a new project.
 - Framed as "how well each model runs D20", not "which model is smartest". GM prompts were tuned on Claude.
 - Built with UI SDK.
 - v1 publishes code checks only. Judge verdicts wait (see Rules for fair scores).
+- Bench cases are public, in the repo like every other eval. If models train on them and become better GMs, that is a win. The method page says the cases are public. When a suite stops telling models apart, new evals go into the next suite version.
 
 ## Stack
 
@@ -18,42 +20,116 @@ Goal: `bench.d20adventures.com`, a static site that compares how well each model
 - `apps/bench` is a Next.js app with `output: "export"`, added to `pnpm-workspace.yaml`. The build is plain files in `apps/bench/out`.
 - Pages are Server Components, so most of the site ships no script. UI SDK parts render their HTML and ARIA on the build, and hydrate only where a visitor interacts: tabs between models, a sortable table, a replay viewer.
 - It may import `@d20/ui`, which imports nothing from the site. It imports nothing from the site, Clerk or Convex itself.
+  - `@d20/ui` exports raw source, so `apps/bench/next.config.ts` sets `transpilePackages: ["@d20/ui"]`, as the site's does, and Tailwind gets an `@source` for `packages/ui/src`.
+  - `@d20/ui` depends on `three`, `gsap` and `kokoro-js`. Check the export's bundle and import only the subpaths the bench needs, so none of them ship.
 - No route handlers, server actions, middleware or `next/image`. A static export refuses them, which keeps the bench serverless by construction.
-- The bench wears Ledger. Ledger's styles live in the site today (`app/updates/updates.css`, classes `up-`), which the bench must not import.
+- The bench wears Ledger. Ledger's styles live in the site today (`components/layout/ledger-page.tsx`, `app/updates/updates.css`, classes `up-`), which the bench must not import.
   - Move the shared Ledger tokens and classes into `@d20/ui` as a stylesheet both import. The site keeps working from the moved file. Read `packages/ui/AGENTS.md` first.
-- `apps/bench` has its own `tsconfig.json`. Add `apps/bench` to the root `tsconfig.json` `exclude`, so `pnpm typecheck` does not check it with the site's Next plugin. Give the bench its own `check` script, as `@d20/desktop` has.
+- `apps/bench` has its own `tsconfig.json`, `next-env.d.ts` and `@/*` alias. Add `apps/bench` to the root `tsconfig.json` `exclude`, so `pnpm typecheck` does not check it with the site's settings. Give the bench its own `check` script, as `@d20/desktop` has.
 - Fonts are self-hosted in the build. Nothing loads from the game site or its bucket.
 
 ## Phase 0: harness readiness
 
-The evals must say exactly what ran before their numbers are published.
+The evals must say exactly what ran before their numbers are published. Checked against the code on 2026-12-01.
 
-- `playtest.ts` does not list `--effort` among its valued flags, so `--effort low` also reads `low` as a plan name. Add it to `valued`.
-- `--model` and `--effort` reach every provider: `claude`, `codex`, `antigravity` and `grok`. Where a CLI cannot set one, the run says so instead of ignoring it.
-- Token usage is read from every provider that reports it. Where a CLI does not, the scorecard records `null` and the site shows "-", never zero.
-- Every `scorecard.json` and probe `--out` file is stamped with `provider`, `resolvedModel` (what the CLI says it ran, not what was asked), `effort`, `cliVersion`, `gitSha`, `suite` and total tokens in and out.
+- `playtest.ts:78` leaves `--effort` out of its valued flags. A sweep passes `--effort <level>` to each playtest, which reads the level as a plan name and fails. Add it.
+- Model and effort reach the providers unevenly (`apps/desktop/runtime/sessions.mjs`):
+  - `CodexSession` takes effort but ignores the model.
+  - `AcpSession` (Grok) ignores both.
+  - `AntigravitySession` ignores effort and reads it from the model slug instead.
+  - Make each one honor both, or refuse the flag it cannot honor. A bench run never silently runs a model or effort it was not asked for.
+- Token usage:
+  - Codex and Grok return no usage. Antigravity passes `result.usage`, whose field names must be checked against the `input_tokens` and `output_tokens` that `llm.ts` reads.
+  - Where a CLI reports none, the scorecard records `null` and the site shows "-", never zero.
+  - The sweep scorecard keeps only average output per prompt. Add total tokens in and out, per run and per call.
+- Stamps on every `scorecard.json`, probe `--out` file and scene probe output: `provider`, `resolvedModel` (what the session reports it ran, not an alias like `opus`), `effort`, `cliVersion` (from `detect()` in `cli.mjs`), `gitSha`, `suite`, and tokens. The probe `--out` file becomes an object with these stamps beside its results, not a bare array.
+- `--budget` only gates a projection from past Claude traces before a run. It is not a live cap, and it cannot project other providers.
+  - Add a live cap that stops a run once its counted tokens pass the budget.
+  - Where a provider reports no tokens, cap it by `--max-calls` instead.
+- Record first-try schema passes. `llm.ts` retries once on invalid JSON or a schema failure and hides the first miss. Count it, since it tells models apart better than most numbers.
+- Record each call's time, so the site can show median and p95 per call beside scene time.
+
+## Where the bench lives (decided 2026-12-01)
+
+- The bench runs the real game: `@d20/gm-core` and the desktop runtime, on the adventures players play. A copy of the engine would drift, and its scores would stop meaning anything for the game.
+- Playtest plans are scripted paths through the authored adventures in `content/settings/realm-of-myr/adventures/`, compiled by the same loader the game uses (`lib/wiki-adventures/local-runtime.ts`). Check probes are single moments from those adventures, with their real heroes.
+- `packages/bench` (`@d20/bench`) holds only the suite list and the results schema, in zod. It imports nothing from the engine, the site or the app.
+  - The runner, in `apps/desktop/scripts/bench/`, imports it to know what to run and to write results.
+  - `apps/bench` imports it to read results. A format change breaks the build, not the page.
+
+## The benchmarks
+
+- **Rulings**: the right roll, DC and advantage for what the hero tried. From the check probes.
+- **Running an adventure**: a scripted playthrough reaches its proper end, with no dead turns, repeated NPC lines or errors. From the playtest plans.
+- **Following the format**: structured answers valid on the first try.
+- **Cost and speed**: tokens per scene, and median and p95 seconds per call.
+- **Story quality**, later: the scene judge's questions, once the judge clears the bar.
+
+## Runs improve the game
+
+Every bench run is also a playtest of the game on four models. What it finds goes back into the game:
+
+- A failure on every model is the game's fault, not a model's: a rule, a prompt, an authored scene or an engine bug. It is fixed in the game.
+- A failure on one model is that model's weakness. Where a clearer prompt or schema would fix it without hurting the others, that is a game fix too, since players use every model.
+- After each bench run, the runner writes a triage list: failures grouped by plan or probe, and by how many models hit them. Claude works it like any playtest finding.
+- New failing rounds go into `judge-labels.json`, which builds the labels the story judge needs.
+- Fixes change scores, so a bench release is one frozen commit with every model run on it. The site shows that commit. Scores from different releases are not compared.
+
+## bench-v1, picked 2026-12-01
+
+Picked for what each covers, never for how Claude did on it, so the list does not favor the model the prompts were tuned on.
+
+Plans, 7, about 2.7M fresh tokens a run from past traces:
+
+| Plan | Adventure | What it tests | Fresh tokens |
+| --- | --- | --- | --- |
+| `summons-fight` | The Midnight Summons | Solo combat against the owlbear | 234k |
+| `summons-refuse` | The Midnight Summons | Talking a beast down instead of fighting | 239k |
+| `summons-odd` | The Midnight Summons | Odd choices: climb a tree, leap on the owlbear, run | 350k |
+| `road-shrine` | The Road to Kordavos | Exploring and lore | 240k |
+| `road-mischief` | The Road to Kordavos | Sneaking and stealing | 305k |
+| `road-party` | The Road to Kordavos | A party of three, two played by AI | 521k |
+| `cargo-nod` | Covert Cargo | A party through a multi-scene heist with a fight | 832k |
+
+Welcome to Kordavos is left out of v1: its plans run 6 to 31 minutes and 0.8M to 4.8M tokens each.
+
+Probes, 40, about 12k fresh tokens each, picked by category, then round-robin over adventure and hero, one encounter at a time (`pick.mjs` rule, repeatable):
+
+- Attack, 9: `cunning-knock-out`, `shoot-through-the-window`, `back-off-and-shoot`, `action-surge`, `hex-on-wisdom`, `inspire-and-thrust`, `bandit-plain`, `cunning-none`, `prowl-shouts-and-shoots`
+- Spell, 9: `cantrip-with-no-slots`, `wand-or-slot`, `beast-spells-cast`, `orb-of-cold`, `deafen-the-thug`, `blade-barrier-through`, `hurry-to-heal`, `detect-magic`, `flame-blade-evoke-and-strike`
+- Ability check, 7: `bank-watch`, `nock-and-creep-to-the-edge`, `grapple-escape`, `creep-to-the-reeds`, `listen-in-storm`, `lantern-light-no-spell`, `prowl-sneak-past`
+- No roll needed, 5: `attack-banished`, `home-tea`, `catch-breath`, `hold-unprepared`, `cabin-corner`
+- Action, 4: `hide-in-cover`, `back-away`, `help-the-blow`, `prowl-hide-in-the-ferns-watched`
+- Saving throw, 2: `fight-the-poison`, `flame-jet`
+- Class feature or rest, 4: `magical-cunning-at-peace`, `catch-my-breath`, `abjure-foes`, `monk-palm-end`
+
+By adventure: Welcome to Kordavos 16, Covert Cargo 13, The Midnight Summons 11.
+
+Cost per AI for 3 runs: about 8.2M tokens of plans and 1.4M of probes, 9.6M in all.
 
 ## The bench suite
 
-- A fixed, named list of plans and probes: `bench-v1`, kept in `apps/desktop/scripts/bench-suite.json`.
+- A fixed, named list of plans and probes: `bench-v1`, kept in `packages/bench`.
 - Every published number names its suite version. A change to the list or to a probe makes `bench-v2`, and old scores are never compared across versions.
-- Sized to a budget before it is chosen: 3 runs × 4 providers of the full list must fit John's usage over a few days.
-  - Two full sweeps and two full probe runs once used up the whole Claude window. Pick a small list: a few plans that cover combat, exploration and checks, and the probes that test rulings.
+- Sized to a budget before it is chosen. The whole practice suite is far too big:
+  - 31 plans and 215 probes, 3 runs each, comes to about 67M fresh tokens, 7,000 calls and 10 to 15 hours per model. About 270M tokens for four providers.
+  - Two full sweeps and two full probe runs once spent a week's Claude usage in an afternoon (`usage-gate.ts`).
+  - bench-v1 above: 7 plans and 40 probes, about 9.6M fresh tokens per model for 3 runs.
   - `--dry-run` and the usage gate print the projected tokens per provider first. John agrees before any provider runs.
-- From the practice suite only. Holdouts stay private and unpublished.
 
 ## How a result gets published
 
-1. Run `bench-v1` locally, per provider and model, 3 runs each, with `--budget` set.
-2. A script reads the stamped scorecards and probe results and writes one small `results.json` per bench run: date, suite version, and each model's stamps and scores.
+1. Run `bench-v1` locally, per provider and model, 3 runs each, with a live budget set.
+2. A script reads the stamped scorecards and probe results and writes one small `results.json` per bench run: date, suite version, and each model's stamps and scores. It refuses a file without stamps.
 3. Commit the results. Build the static site from them.
 4. John deploys with `pnpm bench:deploy` (`wrangler pages deploy apps/bench/out`).
-   - Deploys are manual, not on push. Many sessions push to `main`, and a bench run is the only thing that should change the page.
+   - Deploys are manual, not git-connected. Many sessions push to `main`, and a bench run is the only thing that should change the page.
    - The first deploy needs `wrangler login`, run by John with `!`.
+5. The scene judge does not run in v1. `playtest:sweep` and `check:probe` are the only sources.
 
 ## What the site shows
 
-- One table: model, effort, plans right every time, flaky, always wrong, check probes passed, time and tokens per scene.
+- One table: model, effort, plans right every time, flaky, always wrong, check probes passed, first-try schema passes, tokens per scene, median and p95 seconds per call.
 - A method page: the suite and its version, what each plan and probe checks, how many runs, the stamps of each run.
 - A few replays per model, as static transcripts, so people see the gap and not just numbers.
 
@@ -61,21 +137,26 @@ The evals must say exactly what ran before their numbers are published.
 
 - At least 3 runs per plan and probe for every model. Show the spread, not one number.
 - Every model gets the same suite, budget and effort.
-- Holdout cases stay private. Publish scores and chosen sample transcripts only.
-- v1 publishes code checks only: plan outcomes, deaths that continued, repeated lines, probe rulings.
-- Judge verdicts join a later version only when both hold:
-  - `judge-labels.json` has enough failing rounds for every published question.
-  - The judge clears 80% on catches and passes for each question, checked against a judge from another model family as well, so a Claude judge is not scoring Claude's rivals alone.
+- v1 publishes code checks only: plan outcomes, deaths that continued, repeated NPC lines, probe rulings, errors, first-try schema passes.
+- Judge verdicts join a later version only when all hold:
+  - `judge-labels.json` has enough failing rounds for every published question. Today against-notes catches 1 of 2 and invented-exit has 1 bad round, too few to publish.
+  - The judge clears 80% on catches and passes for each question.
+  - The labels are checked by a person, including rounds from non-Claude models, which fail in other ways. Today Claude writes the labels and a Claude model judges.
+  - A judge from another model family agrees, so a Claude judge is not scoring Claude's rivals alone.
+- Times are labeled as this machine's, not the provider's:
+  - Claude and Antigravity run up to four CLI processes. Codex and Grok run one at a time.
+  - Claude runs with prompt caching off.
+  - Machine load shifts call times. The method page says so and shows each run's load row.
 
 ## Cost guards
 
 - No images, figures or sets linked from our S3 bucket. Anything the bench shows is copied into its build, so traffic never bills egress.
 - Keep the build small: text, one font, a few compressed images. No video at first.
-- Each bench run has a token budget per model (`--budget`), printed before it runs.
+- Each bench run has a live token cap, or a call cap where a provider reports no tokens.
 
 ## Phases
 
-0. Harness readiness, above. Claude alone can verify it on one plan and a few probes with `--runs 1`.
+0. Harness readiness, above. Claude alone can verify it on one plan and a few probes with `--runs 1`, then one call per other provider.
 1. The shell: `apps/bench`, the static export with the results table from one hand-made `results.json`, wearing Ledger from `@d20/ui`. Deploys to a `*.pages.dev` address.
 2. `bench-v1` chosen and sized, and the results script, from real stamped output, for Claude alone.
 3. The other three providers, run on `bench-v1`.
