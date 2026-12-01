@@ -22,6 +22,9 @@ const sections: LegalSection[] = [
           <strong>Messages:</strong> what you send through the contact form or feedback.
         </li>
         <li>
+          <strong>Sponsorships:</strong> the display name, optional link or message, and payment confirmation if you sponsor the web demo. Card details go straight to our payment processor and aren’t stored by us.
+        </li>
+        <li>
           <strong>Basic tech data:</strong> such as your IP address and browser, kept by the services that host the site.
         </li>
       </ul>
@@ -60,7 +63,8 @@ const sections: LegalSection[] = [
     body: (
       <ul>
         <li>Players in your game see your hero and what you type.</li>
-        <li>Services that help run the site: Clerk for sign-in, Convex for data, Vercel for hosting, Amazon Web Services for files, Resend and SendGrid for email, and Google reCAPTCHA for spam checks.</li>
+        <li>If you sponsor the web demo (and don’t choose to stay anonymous), your chosen display name and any optional link or message appear publicly on the Sponsors page and on the demo landing page while your sponsorship is active.</li>
+        <li>Services that help run the site: Clerk for sign-in, Convex for data, Vercel for hosting, Amazon Web Services for files, Stripe for payments, Resend and SendGrid for email, and Google reCAPTCHA for spam checks.</li>
         <li>Anyone the law requires us to share it with, or when needed to protect people.</li>
         <li>A new owner, if D20 Adventures is ever sold. This policy would still apply.</li>
       </ul>
@@ -101,7 +105,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="November 30, 2026"
+      updated="December 1, 2026"
       intro={<p>This covers the D20 Adventures website and desktop app: what we collect, why, and who sees it. It does not cover self-hosted instances run by other people.</p>}
       sections={sections}
     />

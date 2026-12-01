@@ -74,9 +74,20 @@ const sections: LegalSection[] = [
     title: "Tokens",
     body: (
       <p>
-        Some actions use tokens. Tokens have no cash value and can’t be sold or transferred. If we start charging for anything, we’ll show the price and
+        Some actions, such as the web demo, use tokens. Tokens have no cash value and can’t be sold or transferred. If we start charging for anything, we’ll show the price and
         refund terms before you pay.
       </p>
+    ),
+  },
+  {
+    title: "Demo Sponsorships",
+    body: (
+      <ul>
+        <li>Sponsorships are voluntary payments to help cover the AI costs of free web demo gameplay (plus a markup that supports running and building D20 Adventures). They are not tax-deductible charitable donations.</li>
+        <li>Playthrough counts shown on the sponsorship form are good-faith estimates based on typical demo sessions, not exact guarantees, since games vary and AI model prices can change.</li>
+        <li>Unless you sponsor anonymously, your chosen display name and any optional link or message appear on the Sponsors page and on the demo landing page while your sponsorship is covering demo play.</li>
+        <li>We may decline, edit or remove sponsor names, links or messages that break our Play Fair rules or don’t fit the site. If we decline a listing, we’ll refund the payment. Otherwise, completed sponsorships are non-refundable except where the law requires it.</li>
+      </ul>
     ),
   },
   {
@@ -110,7 +121,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of Use"
-      updated="November 30, 2026"
+      updated="December 1, 2026"
       intro={<p>These terms cover the D20 Adventures website and desktop app. By using either, you agree to them. They do not cover self-hosted instances run by other people.</p>}
       sections={sections}
     />
