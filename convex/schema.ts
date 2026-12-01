@@ -502,11 +502,50 @@ export default defineSchema({
     day: v.string(),
     usd: v.number(),
     calls: v.number(),
+    // What sponsors paid for that day, beside the owner's `usd`. See demoSponsors.
+    sponsoredUsd: v.optional(v.number()),
   }).index("by_day", ["day"]),
   aiBudget: defineTable({
     dailyUsd: v.number(),
+    // About what one demo playthrough costs, to tell sponsors what their money covers.
+    estPlaythroughUsd: v.optional(v.number()),
     updatedAt: v.number(),
   }),
+
+  // People who paid to keep the demo open. One is active and pays for the demo's AI calls ahead of the owner's daily
+  // limit, the rest wait in the order they paid. See convex/sponsors.ts and lib/sponsors.
+  demoSponsors: defineTable({
+    stripeSessionId: v.string(),
+    stripePaymentIntentId: v.optional(v.string()),
+    userId: v.optional(v.string()), // Clerk User ID, when signed in
+    email: v.optional(v.string()),
+    paidCents: v.number(),
+    budgetUsd: v.number(),
+    remainingUsd: v.number(),
+    displayName: v.string(),
+    url: v.optional(v.string()),
+    message: v.optional(v.string()),
+    anonymous: v.boolean(),
+    // Kept off the public pages, without leaving the line.
+    hidden: v.optional(v.boolean()),
+    status: v.union(
+      v.literal("pending_payment"),
+      v.literal("pending_review"),
+      v.literal("queued"),
+      v.literal("active"),
+      v.literal("depleted"),
+      v.literal("refunded")
+    ),
+    moderationReason: v.optional(v.string()),
+    paidAt: v.optional(v.number()),
+    activatedAt: v.optional(v.number()),
+    depletedAt: v.optional(v.number()),
+    refundedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_stripe_session", ["stripeSessionId"])
+    .index("by_status", ["status", "paidAt"]),
 
   userTokenLedger: defineTable({
     userId: v.string(), // Clerk User ID

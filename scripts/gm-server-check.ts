@@ -51,7 +51,7 @@ async function main() {
     delays
   )
   // The real budget, over a stubbed ledger, in production mode so the limit applies.
-  const ledger = { usd: 0, limit: 1 },
+  const ledger = { usd: 0, limit: 1, sponsorRemainingUsd: 0 },
     spends: number[] = []
   const budget = load(
     "lib/gm-server/budget.ts",
@@ -149,7 +149,11 @@ async function main() {
     await assert.rejects(adapter[method](args), (error: any) => error.name === "BudgetError")
     assert.equal(requests.length, before, "a spent budget refuses before the model is called")
   }
-  console.log("GM server: style, sanitation, successful charges, retry delays, cleaned JSON, non-retried billing errors, and the daily budget passed.")
+  // A demo sponsor with money left keeps the demo open past the owner's limit.
+  ledger.sponsorRemainingUsd = 2
+  responses = [{ text: "Sponsored.", object: { text: "Sponsored.", characterId: "pc" }, usage: { totalTokens: 5 } }]
+  assert.equal((await adapter.generateText(args)).text, "Sponsored.")
+  console.log("GM server: style, sanitation, successful charges, retry delays, cleaned JSON, non-retried billing errors, the daily budget and its sponsors passed.")
 }
 main().catch((error) => {
   console.error(error)

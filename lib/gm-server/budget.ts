@@ -1,7 +1,8 @@
 // A daily limit on what the site spends on its own AI calls: the demo's GM, narration and the editor's helpers.
 // Every paid call asks `assertBudget` first and reports its cost after. The day's total and the limit live in Convex
-// (convex/aiBudget.ts). The limit is $1 a day until the owner sets another on the admin page. Hosted games cost the
-// site nothing, since their GM runs on the host's machine. Development is not limited.
+// (convex/aiBudget.ts). The limit is $1 a day until the owner sets another on the admin page. A demo sponsor's money is
+// spent first, and keeps the demo open past the limit while it lasts (convex/sponsors.ts). Hosted games cost the site
+// nothing, since their GM runs on the host's machine. Development is not limited.
 
 import { api } from "@/convex/_generated/api"
 import { convex } from "@/lib/convex/server"
@@ -46,12 +47,15 @@ export async function budgetToday() {
   return { day, ...(await convex.query(api.aiBudget.day, { secret: serverSecret(), day })) }
 }
 
-/** Whether the site may still pay for AI today. If the ledger cannot be read, it may not, so an outage cannot run up a bill. */
+/**
+ * Whether the site may still pay for AI today: while a demo sponsor has money left, or else until the owner's day is
+ * spent. If the ledger cannot be read, it may not, so an outage cannot run up a bill.
+ */
 export async function budgetOpen(): Promise<boolean> {
   if (!limited()) return true
   try {
-    const { usd, limit } = await budgetToday()
-    return usd < limit
+    const { usd, limit, sponsorRemainingUsd } = await budgetToday()
+    return sponsorRemainingUsd > 0 || usd < limit
   } catch (error) {
     console.error("budget: could not read today's spend, so the call is refused:", error)
     return false
@@ -63,7 +67,7 @@ export async function assertBudget() {
   if (!(await budgetOpen())) throw new BudgetError()
 }
 
-/** Adds a call's cost to today. A failure to record never fails the call it follows. */
+/** Adds a call's cost: to the active demo sponsor first, then to today. A failure to record never fails the call it follows. */
 export async function recordSpend(usd: number) {
   if (!(usd > 0)) return
   try {

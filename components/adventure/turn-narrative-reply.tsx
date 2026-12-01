@@ -21,6 +21,7 @@ import type { TurnCharacter } from "@/types/adventure"
 import LoadingAnimation from "@d20/ui/loading-animation"
 import { Presence, Swap } from "@d20/ui/presence"
 import { TipCard, useTip, useTour } from "@d20/ui/stage/tips"
+import { LimitText } from "@/components/sponsors/limit-text"
 import { DEMO_LIMIT_MESSAGE, demoLimitReached } from "@/lib/demo-limit"
 
 type TurnNarrativeReplyProps = {
@@ -325,7 +326,9 @@ ${priorInput ? `\nPlayer Input: ${priorInput}` : ""}`
               </Button>
             </div>
             <Presence show={Boolean(error)} motion="drop" asChild>
-              <p className="text-sm text-red-500 mt-2">{error}</p>
+              <p className="text-sm text-red-500 mt-2">
+                <LimitText text={error} />
+              </p>
             </Presence>
             <div className="flex justify-center md:justify-end mt-2 gap-8">
               {isSignedIn ? (
@@ -413,7 +416,9 @@ ${priorInput ? `\nPlayer Input: ${priorInput}` : ""}`
               inputKey={input}
             />
             <Presence show={Boolean(error)} motion="drop" asChild>
-              <p className="text-sm text-red-500 text-center mt-2">{error}</p>
+              <p className="text-sm text-red-500 text-center mt-2">
+                <LimitText text={error} />
+              </p>
             </Presence>
           </>
         )}

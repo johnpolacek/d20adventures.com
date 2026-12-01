@@ -1,4 +1,6 @@
 import ImageHeader from "@d20/ui/image-header"
+import type { ShownSponsor } from "@/convex/sponsors"
+import { SponsorBanner } from "@/components/sponsors/sponsor-banner"
 import { AdventureDetails } from "@/components/views/adventure-details"
 import { AdventureMotion } from "@/components/views/adventure-motion"
 import { hostPrompt } from "@/lib/host-prompt"
@@ -22,6 +24,7 @@ export default function AdventurePreview({
   video,
   demo,
   spent,
+  sponsor,
 }: {
   plan: AdventurePlan
   settingId: string
@@ -29,6 +32,8 @@ export default function AdventurePreview({
   demo?: { id: string; title: string } | null
   /** The site's AI budget for today is spent, so no new game starts in a browser. */
   spent?: boolean
+  /** Given for the adventure played in a browser: the sponsor paying for it now, or null. */
+  sponsor?: ShownSponsor | null
 }) {
   const hosted = demo !== undefined
   const premade = plan.premadePlayerCharacters.length > 0
@@ -43,6 +48,7 @@ export default function AdventurePreview({
             {premade && <span className="bg-accent-500/90 text-black text-3xs font-mono px-2 py-1 rounded font-semibold">Premade Characters</span>}
             <span className="bg-white/10 text-white text-3xs font-mono px-2 py-1 rounded">{hosted ? "Desktop App" : "Play in Browser"}</span>
           </div>
+          {sponsor !== undefined && <SponsorBanner sponsor={sponsor} />}
           <AdventureDetails
             settingId={settingId}
             planId={plan.id}

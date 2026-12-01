@@ -6,6 +6,7 @@ import { Heading } from "@d20/ui/typography/heading"
 import Link from "next/link"
 import { useId, useRef, useState } from "react"
 import { CopyBlock } from "@/components/copy-block"
+import { LimitText } from "@/components/sponsors/limit-text"
 import { DEMO_LIMIT_MESSAGE } from "@/lib/demo-limit"
 import { cn } from "@/lib/utils"
 
@@ -124,7 +125,7 @@ export function AdventureDetails({
         <div ref={about} inert={view !== "about"} className={cn(view === "about" ? "relative" : AWAY)}>
           {!hosted && spent && (
             <p className="-mt-2 mb-8 text-center text-sm text-zinc-400">
-              {DEMO_LIMIT_MESSAGE}
+              <LimitText text={DEMO_LIMIT_MESSAGE} />
             </p>
           )}
           {hosted && (

@@ -198,7 +198,7 @@ export default async function AdminPage() {
           </Panel>
 
           <Panel id="budget" title="AI Budget Today">
-            <div className="up-panel-body">{budget ? <AiBudget usd={budget.usd} calls={budget.calls} limit={budget.limit} /> : <p className="up-small">Unavailable</p>}</div>
+            <div className="up-panel-body">{budget ? <AiBudget {...budget} /> : <p className="up-small">Unavailable</p>}</div>
           </Panel>
         </div>
 

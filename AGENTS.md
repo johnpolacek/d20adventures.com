@@ -11,7 +11,7 @@ Each finishes in under 30 seconds. There is no root lint script.
 - `pnpm test:gm-core`: game master core and its server adapter, plus `tsc` on `convex/` and the regex check (`scripts/regex-check.ts`).
 - `pnpm --filter @d20/gm-core test` and `check`: the rules tests in `packages/gm-core/test/sheet`, and its typecheck.
 - `pnpm --filter @d20/desktop test` and `check`: the desktop runtime tests, and its typecheck.
-- `pnpm test:store`: store and desktop unit tests.
+- `pnpm test:store`: store, desktop and demo sponsor unit tests.
 - `pnpm test:srd`: SRD rules package.
 - `pnpm stage:plans:check`, `pnpm stage:check` and `pnpm stage:director`: stagings, plans, camera sight lines and the director's takes.
 - `pnpm packages:check`: each adventure gathers into a package with no set, figure or file missing.
@@ -51,7 +51,7 @@ Each finishes in under 30 seconds. There is no root lint script.
 ## Gotchas
 
 - The site's own GM starts new games of the demo adventure only: `demo` in `LOCAL_WIKI_ADVENTURES`, checked by `playsOnSite()`. Every other adventure is hosted from the desktop app. Development runs them all.
-- Every AI call the site pays for runs inside a daily budget (`lib/gm-server/budget.ts`, ledger in `convex/aiBudget.ts`): wrap a new one in `paid()`, or ask `budgetOpen()` first and `recordSpend()` after. The owner sets the limit on `/admin`. A new model needs its price added there.
+- Every AI call the site pays for runs inside a daily budget (`lib/gm-server/budget.ts`, ledger in `convex/aiBudget.ts`): wrap a new one in `paid()`, or ask `budgetOpen()` first and `recordSpend()` after. The owner sets the limit on `/admin`. A new model needs its price added there. A demo sponsor (`/sponsors`, `convex/sponsors.ts`, `lib/sponsors`) pays ahead of the limit and keeps the demo open while their share lasts. Stripe calls back at `app/api/stripe/webhook`.
 - A push to `main` does not deploy the site. `pnpm deploy:site` sends what `origin/main` holds to production, since the Hobby plan allows 100 deploys a day. Convex functions reach production only by `pnpm convex:deploy`. Never edit `convex/_generated`, which `npx convex codegen` writes.
 - Auto mode blocks `pnpm convex:deploy`, `pnpm deploy:site`, `vercel env` and `pnpm assets:sync`. Ask John to run them with `!`. Ask for `! pnpm convex:deploy --yes`: the `!` shell cannot answer Convex's prompt to push to production. It also blocks `pnpm desktop:release`, paid or destructive asset runs (`assets:pilot --pay`, `assets:archive`), `aws s3`, force pushes, and `git checkout` or `git restore` on files you did not change. Ask John instead of trying another way.
 - `proxy.ts` is the Clerk middleware.

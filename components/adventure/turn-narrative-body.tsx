@@ -14,6 +14,7 @@ import { AlertTriangle } from "lucide-react"
 import Link from "next/link"
 import React from "react"
 import TurnAdvanceButton from "@/components/adventure/turn-advance-button"
+import { LimitText } from "@/components/sponsors/limit-text"
 import { RollLine } from "@d20/ui/stage/journal"
 import { FeatureEntry } from "@d20/ui/stage/roll-parts"
 import { featureView, rollView } from "@d20/ui/stage/roll-view"
@@ -74,7 +75,9 @@ export default function TurnNarrativeBody({ variant, showOriginalReplies = false
         <Alert variant="destructive" className="mb-8">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>Action Failed</AlertTitle>
-          <AlertDescription>{tokenError}</AlertDescription>
+          <AlertDescription>
+            <LimitText text={tokenError} />
+          </AlertDescription>
         </Alert>
       </Presence>
       {paragraphs.map(({ beats, text }, idx) => {

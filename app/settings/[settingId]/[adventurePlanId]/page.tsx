@@ -6,6 +6,7 @@ import AdventurePreview from "@/components/views/adventure-preview"
 import { loadAdventurePlanFromStorage } from "@/lib/adventure-plan-storage"
 import { budgetOpen } from "@/lib/gm-server/budget"
 import { isMissingS3Object } from "@/lib/s3-utils"
+import { activeSponsor } from "@/lib/sponsors/active"
 import { getCachedSettingAdventures } from "@/lib/setting-cache"
 import { shareImage } from "@/lib/images"
 import { demoAdventure, getLocalWikiAdventureDefinition, isLocalWikiAdventure, playsOnSite } from "@/lib/wiki-adventures/local-runtime"
@@ -54,7 +55,9 @@ export default async function AdventureHomePage(props: { params: Promise<{ setti
     if (plan) {
       const video = getLocalWikiAdventureDefinition(settingId, adventurePlanId)?.video
       const demo = await browserDemo(settingId, adventurePlanId)
-      return <AdventurePreview plan={plan} settingId={settingId} video={video} demo={demo} spent={demo === undefined && !(await budgetOpen())} />
+      // The adventure played in a browser runs on the site's budget, so it names the sponsor paying for it now.
+      const [open, sponsor] = demo === undefined ? await Promise.all([budgetOpen(), activeSponsor()]) : [true, undefined]
+      return <AdventurePreview plan={plan} settingId={settingId} video={video} demo={demo} spent={!open} sponsor={sponsor} />
     }
   }
 

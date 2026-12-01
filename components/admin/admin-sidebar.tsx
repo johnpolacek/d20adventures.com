@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BoxesIcon, PaletteIcon, ClipboardListIcon, Gamepad2Icon, HomeIcon, InboxIcon, MessageSquareIcon, UsersIcon, type LucideIcon } from "lucide-react"
+import { BoxesIcon, PaletteIcon, ClipboardListIcon, Gamepad2Icon, HandCoinsIcon, HomeIcon, InboxIcon, MessageSquareIcon, UsersIcon, type LucideIcon } from "lucide-react"
 
 type Item = { href: string; label: string; icon: LucideIcon }
 type Group = { label?: string; items: Item[] }
@@ -21,6 +21,7 @@ const groups = (local: boolean): Group[] => [
       { href: "/admin/adventures", label: "Games", icon: Gamepad2Icon },
       { href: "/admin/users", label: "Players", icon: UsersIcon },
       { href: "/admin/feedback", label: "Feedback", icon: MessageSquareIcon },
+      { href: "/admin/sponsors", label: "Sponsors", icon: HandCoinsIcon },
     ],
   },
   {

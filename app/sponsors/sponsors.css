@@ -1,0 +1,100 @@
+/* /sponsors in Ledger (app/updates/updates.css). Its own classes begin `sp-`. */
+.sp-main {
+  display: grid;
+  gap: 40px;
+  max-width: 600px;
+  padding-top: 48px;
+}
+.sp-head {
+  margin: 0 0 10px;
+}
+.sp-current {
+  border-color: var(--up-accent-line);
+}
+.sp-current-name {
+  margin: 4px 0 0;
+  font-family: var(--up-serif);
+  font-size: 26px;
+  color: var(--up-strong);
+}
+.sp-current-name a,
+.sp-name[href] {
+  color: var(--up-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sp-message {
+  font-style: italic;
+  color: var(--up-muted);
+}
+.sp-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--up-line);
+}
+.sp-name {
+  font-weight: 600;
+  color: var(--up-strong);
+}
+.sp-when {
+  margin-left: auto;
+}
+.sp-form-wrap {
+  display: grid;
+  gap: 16px;
+}
+.sp-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sp-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sp-amounts .up-btn {
+  min-width: 76px;
+}
+.sp-other {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 180px;
+}
+.sp-covers {
+  margin: 4px 0 0;
+  color: var(--up-text);
+}
+.sp-covers strong {
+  color: var(--up-accent);
+}
+.sp-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--up-ui);
+  font-size: 14px;
+  cursor: pointer;
+}
+.sp-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--up-accent);
+}
+.sp-guest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
