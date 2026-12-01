@@ -56,6 +56,8 @@ Each finishes in under 30 seconds. There is no root lint script.
 - Auto mode blocks `pnpm convex:deploy`, `pnpm deploy:site`, `vercel env` and `pnpm assets:sync`. Ask John to run them with `!`. Ask for `! pnpm convex:deploy --yes`: the `!` shell cannot answer Convex's prompt to push to production. It also blocks `pnpm desktop:release`, paid or destructive asset runs (`assets:pilot --pay`, `assets:archive`), `aws s3`, force pushes, and `git checkout` or `git restore` on files you did not change. Ask John instead of trying another way.
 - `proxy.ts` is the Clerk middleware.
 - Scratchpad scripts cannot resolve `@d20/*` imports, or any other package such as `playwright` or `three`. Import a `@d20` package's source file by absolute path. For others, put the script in the repo root and delete it after. Import Playwright from `@playwright/test`, since plain `playwright` is not installed.
+- Search the repo with `rg` or `git grep`, not bare `grep -rn` on `apps/` or the repo root, since `apps/desktop/src-tauri/target` and `node_modules` hang recursive `grep`.
+- Quote Next.js `[param]` route paths in `zsh` (for example `'app/api/adventure/[adventureId]/route.ts'`) so `zsh` does not fail with `no matches found`.
 - Pull with `git pull --rebase --autostash`. Plain `--rebase` fails on unstaged changes.
 - Other sessions edit `main` at the same time. Re-read a file after a pull, before editing it.
 - A check that fails in a file you did not change may be another session's edit in progress. Look at `git status` and leave it alone.

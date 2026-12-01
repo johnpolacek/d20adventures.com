@@ -1,0 +1,16 @@
+{
+  "run-command-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/run-command-guard.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
