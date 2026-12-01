@@ -972,6 +972,42 @@ async function reactionReadFresh() {
   assert.equal(after.reaction?.npc, "garlan-ironfist")
 }
 
+// A spell that asks for no throw is resolved as the reply is read. Should its resolution fail, the hero's turn is not
+// spent: they still owe the cast, and resolving it again finishes the turn.
+async function castKeepsTurn() {
+  const game = memoryGame()
+  game.ports.npcTurnsPerCall = 0
+  const lyra = JSON.parse(readFileSync("content/settings/realm-of-myr/adventures/covert-cargo/characters/1749159962941.json", "utf8"))
+  const turn = game.records.get("turn-1")
+  turn.characters = [
+    { ...lyra, id: "lyra", type: "pc", userId: "fixture-player", hitPoints: 6, initiative: 15, isComplete: false, hasReplied: false },
+    { id: "bandit", name: "Bandit", type: "npc", statBlock: "bandit", hitPoints: 11, initiative: 5, isComplete: false, hasReplied: false },
+  ]
+  game.ports.llm.generateObject = (async (args: { schema: z.ZodTypeAny }) => {
+    const shape = (z.toJSONSchema(args.schema) as { properties?: Record<string, unknown> }).properties ?? {}
+    if ("check" in shape) return { object: args.schema.parse({ check: "cast", spell: "charm-person", targets: ["bandit"] }) }
+    return { object: args.schema.parse({ beats: [{ kind: "narration", text: "The bandit's eyes soften." }] }) }
+  }) as GmPorts["llm"]["generateObject"]
+  // The store fails once as the cast's outcome is written.
+  let down = true
+  const mergeTurn = game.ports.store.mergeTurn
+  game.ports.store.mergeTurn = async (args) => {
+    if (down && args.appendStory?.some((beat) => beat.by.step === "roll")) throw new Error("The store is down")
+    return mergeTurn(args)
+  }
+  const core = createGmCore(game.ports)
+  const story: StoryBeat[] = [{ kind: "action", by: { step: "reply", character: "lyra" }, character: "lyra", text: "Lyra charms the bandit." } as StoryBeat]
+  await assert.rejects(core.processTurnReply({ turnId: "turn-1", characterId: "lyra", originalPlayerInput: "I charm the bandit.", story }), /store is down/)
+  const failed = game.records.get("turn-1").characters.find((c: { id: string }) => c.id === "lyra")
+  assert.equal(failed.isComplete, false, "a cast that failed to resolve leaves the turn unspent")
+  assert.equal(failed.rollRequired?.cast?.spell, "charm-person")
+  down = false
+  await core.resolvePlayerRollResult({ turnId: "turn-1", characterId: "lyra", result: 10 })
+  const done = game.records.get("turn-1").characters.find((c: { id: string }) => c.id === "lyra")
+  assert.deepEqual([done.isComplete, done.rollRequired], [true, undefined])
+  assert.equal(game.records.get("turn-1").story.filter((beat: StoryBeat) => beat.kind === "feature" && beat.name === "Charm Person").length, 1)
+}
+
 async function phase0Guards() {
   process.env.STORE_SERVER_SECRET ??= "gm-core-check"
   const call = (fn: unknown, ctx: unknown, args: object): Promise<any> =>
@@ -1110,13 +1146,14 @@ async function main() {
     await roundEndStanding()
     await companionTurn()
     await reactionReadFresh()
+    await castKeepsTurn()
     await phase0Guards()
   } finally {
     Math.random = originalRandom
     Object.assign(console, originalConsole)
   }
   console.log(
-    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, the AI companion's world and fight, a reaction read fresh in the NPCs' loop, access, AI companion, instance isolation, duplicate/stale/invalid transitions passed."
+    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, the AI companion's world and fight, a reaction read fresh in the NPCs' loop, a cast that keeps the turn until it resolves, access, AI companion, instance isolation, duplicate/stale/invalid transitions passed."
   )
 }
 main().catch((error) => {

@@ -233,8 +233,10 @@ export function createAdventure(ports: GmPorts) {
           turnId,
           characterId,
           story: tagged(replyBeats, focusId),
-          // The target the reply was clicked on rides with the roll, so the hosted GM queues the roll on its lane.
-          rollRequirement: primary.kind === "roll" ? (target && primary.roll ? { ...primary.roll, target } : primary.roll) : undefined,
+          // The target the reply was clicked on rides with the roll, so the hosted GM queues the roll on its lane. A
+          // spell or feature with no throw is owed as a roll is, so the hero's turn is not spent until it resolves.
+          rollRequirement:
+            primary.kind === "roll" ? (target && primary.roll ? { ...primary.roll, target } : primary.roll) : primary.kind === "cast" ? primary.cast : primary.kind === "feature" ? primary.feature : undefined,
         })
         if (!inCombat(latest) && readingStartsCombat(reading)) await startCombatIfNeeded(turnId)
         const done = await after({ inFocus })
