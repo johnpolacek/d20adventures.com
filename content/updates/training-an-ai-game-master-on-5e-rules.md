@@ -7,7 +7,9 @@ header: /images/updates/training-an-ai-game-master-on-5e-rules.webp
 draft: true
 ---
 
-[D20 Adventures](https://d20adventures.com) runs D&D with Claude as the game master with a 5E rules engine. We have an adventure plan file, turn-based encounters, and an open system that encourages an open roleplaying style of play. It is an open source work in progress, all [on Github](https://github.com/johnpolacek/d20adventures.com).
+A common complaint about AI game masters is they won’t let you die. The story bends to keep you alive, and the dice don’t really matter.
+
+[D20 Adventures](https://d20adventures.com) runs D&D with Claude as the game master and a 5E rules engine. The rules decide what happens, and Claude tells it. We have an adventure plan file, turn-based encounters, and an open system that encourages an open roleplaying style of play. It is an open source work in progress, all [on Github](https://github.com/johnpolacek/d20adventures.com).
 
 In the [desktop app](https://d20adventures.com/desktop) Claude runs through your own Claude login, and I play on Opus 5.5 at medium effort.
 
@@ -35,6 +37,12 @@ Code reads the structure: who is here, their stat blocks, where they stand. Clau
 <img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/training-an-ai-game-master-on-5e-rules/owlbear.webp" alt="The owlbear stepping out of the trees into the clearing" width="1440" height="900" />
 
 When to move on is still Claude’s call, and it doesn’t always get it right. One talk with Wollandora took seven turns because an exit fired on a question. So the compiler now warns about exits like that.
+
+### The Map
+
+Claude kept making up directions. So each scene now gets a map in words: where it sits, what’s nearby, and where every exit leads. Story secrets stay off it until the party gets there.
+
+Only two places have maps so far, the city of Kordavos and the Valkarr Woods.
 
 ### One Turn
 
@@ -88,6 +96,8 @@ To see how Claude rules, there are 211 [check probes](https://github.com/johnpol
 ```
 
 Claude passes if it picks Stealth, an easy or medium DC, and Advantage from the feeding and the rain. The grade is a plain comparison, with no second model judging.
+
+Whole adventures get played by [Claude Code playtest agents](https://d20adventures.com/updates/keep-an-ai-game-master-honest-with-claude-code-playtest-agents), with a separate judge to catch rounds that go off script.
 
 <img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/training-an-ai-game-master-on-5e-rules/check-card.webp" alt="A check card: Thalbern, Stealth with Advantage because it’s feeding with its back turned and rain drowns sound, two d20s, roll 10 or higher against DC 15" width="1152" height="754" />
 
