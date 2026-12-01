@@ -8,7 +8,7 @@ Result of the 2026-11-30 re-audit and adversarial review. Rather than bundling ~
    - **Machine 1:** Unified actor standing + explicit `TurnPhase` (`packages/gm-core`), verified with unit tests + `eval:check` + one targeted `--parallel` playtest (`--runs 1`).
    - **Machine 2:** Cancellable `NarratorEngine` + working `onStalled` transition + scoped `useHostedVoice` (`packages/ui/src/sound/`, `apps/desktop/src/hosted-voice.ts`).
 
-**Status:** Hotfix `H1` deployed (`516e1605`) and Track `A1` landed (`3eda9c8e` to `1fda8219`: `A1.1` `3eda9c8e`, `A1.2` `530e1def`, `A1.3` `dc558ec4`, `A1.4` `001438f7`, `A1.5` `2bd04157`, `A1.6` `a5b96cd4`, `A1.7` `1fda8219`). Later items (`A2`, `A3`, `Track B`) verify-first.
+**Status:** Hotfix `H1` deployed (`516e1605`) and Track `A1` landed (`3eda9c8e` to `1fda8219`: `A1.1` `3eda9c8e`, `A1.2` `530e1def`, `A1.3` `dc558ec4`, `A1.4` `001438f7`, `A1.5` `2bd04157`, `A1.6` `a5b96cd4`, `A1.7` `1fda8219`). Track `A2` landed, every item verified true (`A2.1` `9dc3b088`, `A2.2` `d66c7ada`, `A2.3` `972442f9`, `A2.4` `21781ffe`, `A2.5` `86d7e5a3`, `A2.6` `8043fa8d`, `A2.7` `cb8482b5`). Track B Machine 2 landed (`onStalled` `df5e008a`, abort and engine reset `289ef729`, engine ownership and `TurnSound` place `9a1f1730`, scoped `useHostedVoice` `f9f73819`). `A3` and Machine 1 verify-first.
 
 ## Design Principles & Constraints
 
