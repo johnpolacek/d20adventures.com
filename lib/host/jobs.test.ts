@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
   ABANDONED_MS,
+  beatOnItsWay,
   hasAllArtKinds,
   isArtKind,
   isAssetJob,
@@ -13,6 +14,7 @@ import {
   recordUploadedArt,
   selectNextJob,
   type SchedulableJob,
+  staleJobs,
 } from "@d20/gm-core/host/jobs"
 
 const job = (id: string, kind: SchedulableJob["kind"], createdAt = 1000, startedAt?: number, heartbeatAt?: number): SchedulableJob => ({
@@ -185,4 +187,46 @@ test("selectNextJob caps parallel lanes, runs exclusive jobs alone, and lets sug
   assert.equal(selectNextJob([...running, { ...suggest, _id: "s0", startedAt: now }], [suggest], now, lanes()).next, null)
   assert.equal(selectNextJob(running.slice(0, 1), [act("p", "paint")], now, lanes()).next, null)
   assert.equal(selectNextJob([], [act("p", "paint")], now, lanes()).next?._id, "p")
+})
+
+test("selectNextJob holds a suggest while an exclusive job plays the round on or gathers the party", () => {
+  const now = 5000
+  const suggest = act("s", "suggest", { characterId: "d" })
+  assert.equal(selectNextJob([act("c1", "continue", { startedAt: now })], [suggest], now, lanes()).next, null)
+  assert.equal(selectNextJob([act("x", "react", { characterId: "b", startedAt: now })], [suggest], now, lanes()).next, null)
+  assert.equal(selectNextJob([act("r", "reply", { characterId: "b", target: npcTarget("n"), startedAt: now })], [suggest], now, lanes(true)).next, null)
+  // Once it is done, the suggest runs.
+  assert.equal(selectNextJob([], [suggest], now, lanes()).next?._id, "s")
+})
+
+test("beatOnItsWay finds a hero's other beat for the turn, a reply or a pass, already waiting or running", () => {
+  const active = [
+    { _id: "r", kind: "reply" as const, turnId: "t1", characterId: "branka" },
+    { _id: "s", kind: "suggest" as const, turnId: "t1", characterId: "milos" },
+    { _id: "old", kind: "skip" as const, turnId: "t0", characterId: "milos" },
+  ]
+  assert.equal(beatOnItsWay(active, { kind: "skip", turnId: "t1", characterId: "branka" })?._id, "r")
+  // Another hero, another turn, or a suggest waiting beside it is no beat of theirs.
+  assert.equal(beatOnItsWay(active, { kind: "skip", turnId: "t1", characterId: "milos" }), undefined)
+  assert.equal(beatOnItsWay(active, { kind: "reply", turnId: "t2", characterId: "branka" }), undefined)
+  // A roll answers the reply's roll, and a suggest or a reaction takes no beat.
+  assert.equal(beatOnItsWay(active, { kind: "roll", turnId: "t1", characterId: "branka" }), undefined)
+  assert.equal(beatOnItsWay(active, { kind: "suggest", turnId: "t1", characterId: "branka" }), undefined)
+  assert.equal(beatOnItsWay(active, { kind: "react", turnId: "t1", characterId: "branka" }), undefined)
+})
+
+test("staleJobs are the queued jobs of a turn the game has left, or of a game that has ended", () => {
+  const queued = [
+    { _id: "now", turnId: "t2" },
+    { _id: "old", turnId: "t1" },
+    { _id: "paint" },
+  ]
+  assert.deepEqual(
+    staleJobs(queued, { currentTurnId: "t2", ended: false }).map((j) => j._id),
+    ["old"]
+  )
+  assert.deepEqual(
+    staleJobs(queued, { currentTurnId: "t2", ended: true }).map((j) => j._id),
+    ["now", "old"]
+  )
 })

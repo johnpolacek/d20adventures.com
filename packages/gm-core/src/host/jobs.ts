@@ -74,6 +74,28 @@ export function jobLane(job: LaneJob, ctx: { gathering: boolean; rollTarget?: (c
   return { exclusive: false, keys }
 }
 
+/** A reply and a pass each take a hero's one beat in a turn. */
+const takesBeat = (kind: GmJobKind): boolean => kind === "reply" || kind === "skip"
+
+type TurnJob = { kind: GmJobKind; turnId?: string; characterId?: string }
+
+/**
+ * The hero's beat for the turn already waiting or running, if `job` would take it a second time: a pass queued behind
+ * a reply, or a reply behind a pass. A roll answers the roll a reply asked for, and a suggest or reaction takes no beat.
+ */
+export function beatOnItsWay<T extends TurnJob>(active: readonly T[], job: TurnJob): T | undefined {
+  if (!takesBeat(job.kind) || !job.characterId) return undefined
+  return active.find((j) => takesBeat(j.kind) && j.turnId === job.turnId && j.characterId === job.characterId)
+}
+
+/**
+ * Queued jobs that can no longer be played: asked in a turn the game has left, or in a game that has ended. Jobs asked
+ * in no turn (an arrival, a paint, a figure, a hero idea) are never stale.
+ */
+export function staleJobs<T extends { turnId?: string }>(queued: readonly T[], game: { currentTurnId?: string; ended: boolean }): T[] {
+  return queued.filter((j) => j.turnId !== undefined && (game.ended || j.turnId !== game.currentTurnId))
+}
+
 /**
  * Pure 3-lane scheduler for hosted GM jobs:
  * - Any running job whose last heartbeat (or start) is older than `ABANDONED_MS` is marked abandoned and freed.
@@ -88,7 +110,8 @@ export function jobLane(job: LaneJob, ctx: { gathering: boolean; rollTarget?: (c
  * - Up to `MAX_PARALLEL_EXPLORATION` at once, none while an exclusive one runs, and an exclusive one only once all
  *   others are done. A queued exclusive job holds back every action queued after it, so the round can end.
  * - A job whose keys meet a running job's, or an earlier queued job's, waits: each target is first come, first served.
- * - A suggest neither waits on gameplay nor holds it up, one at a time.
+ * - A suggest neither waits on gameplay nor holds it up, one at a time. It waits while an exclusive job runs, since that
+ *   job may play the round on and leave the turn it was asked in.
  */
 export function selectNextJob<T extends SchedulableJob>(
   running: readonly T[],
@@ -138,7 +161,7 @@ export function selectNextJob<T extends SchedulableJob>(
         }
       }
     }
-    if (!next && !live.some((j) => j.kind === "suggest")) next = queued.find((j) => j.kind === "suggest")
+    if (!next && !exclusiveRunning && !live.some((j) => j.kind === "suggest")) next = queued.find((j) => j.kind === "suggest")
     // An asset job waits for the GM to be free, as without parallel lanes.
     if (!next && !gameplayRunning) next = asset()
     return { abandoned, next: next ?? null }
