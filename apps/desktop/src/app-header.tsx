@@ -10,7 +10,7 @@ import type { Page } from "./pages"
 const PAGES = [
   ["adventures", "Adventures"],
   ["characters", "Characters"],
-  ["settings", "Settings"],
+  ["hosting", "Hosting"],
 ] as const
 
 // The website's parchment header, on every screen outside play: the logo goes home, then the pages, the account and

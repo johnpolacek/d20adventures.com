@@ -26,7 +26,7 @@ import type { Realm } from "./realm"
 // The pages behind the title screen, in the website's look: its image header with the d20 painting, amber section
 // plates, and black ringed cards in a grid.
 
-export type Page = "adventures" | "characters" | "settings"
+export type Page = "adventures" | "characters" | "hosting"
 
 // A card's place in a row that comes in one after another.
 const nth = (i: number) => ({ "--i": Math.min(i, 8) }) as CSSProperties
@@ -34,13 +34,13 @@ const nth = (i: number) => ({ "--i": Math.min(i, 8) }) as CSSProperties
 const played = (ms?: number) =>
   ms ? new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric", year: new Date(ms).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }) : ""
 
-function PageShell(props: { title: string; children: ReactNode }) {
+function PageShell(props: { title: string; image?: string; children: ReactNode }) {
   return (
     <div className="absolute inset-0 overflow-y-auto bg-zinc-950 text-white">
       {/* The stage panels' black paper grain under the page, fixed while it scrolls. */}
       <div aria-hidden="true" className="stage-grain pointer-events-none fixed inset-0 opacity-50" />
       <div className="relative">
-        <ImageHeader variant="compact" imageUrl="/images/app/backgrounds/d20-hero.webp" title={props.title} />
+        <ImageHeader variant="compact" imageUrl={props.image ?? "/images/app/backgrounds/d20-hero.webp"} title={props.title} />
         <div className="relative z-10 mx-auto -mt-32 max-w-6xl space-y-6 px-8 pb-12">{props.children}</div>
       </div>
     </div>
@@ -273,6 +273,9 @@ export function AdventuresPage(props: {
   hostingNow: string | null
   onOpenHosted: (adventureId: string) => void
   onRemoveHosted: (adventureId: string) => void
+  // The setting these adventures are set in, which heads the page. Explore opens its page on the website.
+  realm: Realm | null
+  onRealm: () => void
 }) {
   const [removing, setRemoving] = useState<string | null>(null)
   // Hosted games live on the website, so which ones the player archived is kept on this machine.
@@ -315,7 +318,16 @@ export function AdventuresPage(props: {
   const shelvedRows = useLeaving(shelvedSaves, saveKey, { like: sameRun })
   const shelvedHostedRows = useLeaving(shelvedHosted, hostKey, { from: shelvedSaves.length })
   return (
-    <PageShell title="Adventures">
+    <PageShell title={`${props.realm?.name ?? "Realm of Myr"} Adventures`} image={props.realm?.image ?? "/stage/realm/realm-of-myr/realm.jpg"}>
+      <div className="flex flex-col items-center gap-5 pb-4 text-center">
+        {/* The setting's first sentence, as a line under the heading. */}
+        <p className="max-w-[60ch] text-lg text-zinc-300" style={textShadow}>
+          {props.realm?.description.split(/(?<=\.)\s/)[0] ?? ""}
+        </p>
+        <Button variant="plain" type="button" onClick={props.onRealm} className={buttonClassName("ring", undefined, "text-sm")} style={buttonStyle("ring")}>
+          Explore Setting
+        </Button>
+      </div>
       <Presence show={saves.length + hosted.length > 0} as="section" motion="fade" initial={false}>
         <ul className="flex flex-col gap-6 py-2">
           {savedRows.map(({ key: rowKey, item: s, motion }) => {
@@ -396,8 +408,7 @@ export function AdventuresPage(props: {
       {intro.length > 0 && (
         <section>
           <SectionDivider>Intro Adventures</SectionDivider>
-          {/* A card is its 3:4 cover over about 240px of text, so the row narrows until a whole card fits the window's height. */}
-          <ul className="mx-auto grid max-w-[max(600px,calc((100vh_-_10.5rem_-_240px)*2.25_+_4rem))] auto-rows-fr grid-cols-3 gap-6 pt-2 pb-2">
+          <ul className="grid auto-rows-fr grid-cols-3 gap-6 pt-2 pb-2">
             {intro.map((a, i) => (
               <li key={a.id} className="enter-rise" style={nth(i)}>
                 <Button
@@ -407,18 +418,20 @@ export function AdventuresPage(props: {
                   className={cn(cardVariants({ variant: "pick" }), "flex h-full w-full flex-col text-center disabled:cursor-default")}
                   aria-label={a.locked ? `${a.title}, ${a.locked.owned ? "owned, not downloaded" : "locked"}` : `New game of ${a.title}`}
                 >
-                  <div className="relative">
-                    <ModuleCover id={a.id} title={a.title} players={a.players} className={cn("rounded-none shadow-none", a.locked && "[filter:grayscale(.55)_brightness(.7)]")} />
+                  {/* The adventure's wide painting, snapshotted by scripts/desktop-wide-covers.ts. */}
+                  <div className="relative aspect-video w-full overflow-hidden bg-black">
+                    <img src={served(`/stage/covers/wide/${a.id}.jpg`)} alt="" className={cn("absolute inset-0 h-full w-full object-cover", a.locked && "[filter:grayscale(.55)_brightness(.7)]")} />
                     <div className="absolute bottom-3 left-3">
                       <LockChip a={a} />
                     </div>
                   </div>
-                  <div className="flex flex-1 flex-col px-6 pt-4 pb-6">
-                    <p className="line-clamp-4 flex-1 text-base text-zinc-300">{a.teaser}</p>
-                    <Details a={a} className="mt-4" />
+                  <div className="flex flex-1 flex-col px-5 pt-4 pb-5">
+                    <Heading variant="h4" className="text-xl">{a.title}</Heading>
+                    <p className="mt-2 line-clamp-2 flex-1 text-sm text-zinc-300">{a.teaser}</p>
+                    <Details a={a} className="mt-3" />
                     <div className="mt-4 flex justify-center">
                       {a.locked ? (
-                        <span className={buttonClassName("ring")} style={buttonStyle("ring")}>Details</span>
+                        <span className={buttonClassName("ring", undefined, "text-sm")} style={buttonStyle("ring")}>Details</span>
                       ) : (
                         <span className={buttonClassName("epic", undefined, "text-sm")} style={buttonStyle("epic")}>Play</span>
                       )}
@@ -670,9 +683,7 @@ export function CharactersPage(props: {
 }
 
 // Explore opens the setting's page on the website.
-export function SettingsPage(props: {
-  realm: Realm | null
-  onRealm: () => void
+export function HostingPage(props: {
   providers?: string[]
   capabilities?: HostFigureCapabilities | null
   onSaveFalKey?: (key: string) => Promise<void>
@@ -729,33 +740,10 @@ export function SettingsPage(props: {
     </span>
   )
   return (
-    <PageShell title="Settings">
-      <Presence show={Boolean(props.realm)} motion="rise" asChild>
-        {props.realm && (
-          <ul className="flex justify-center">
-            <li className="w-[min(34rem,100%)]">
-              <Button variant="plain" type="button" onClick={props.onRealm} className={cn(cardVariants({ variant: "pick" }), "group block w-full text-center")}>
-                <div className="relative aspect-video">
-                  <img src={props.realm.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                  <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black to-transparent" />
-                  <div className="absolute inset-x-0 bottom-2 text-center font-display text-2xl" style={textShadow}>
-                    {props.realm.name}
-                  </div>
-                </div>
-                <div className="px-6 pt-3 pb-6">
-                  <p className="line-clamp-4 text-base text-zinc-300">{props.realm.description.split(/\n\s*\n/)[0]}</p>
-                  <div className="mt-5 flex justify-center">
-                    <span className={buttonClassName("epic", undefined, "text-sm")} style={buttonStyle("epic")}>Explore</span>
-                  </div>
-                </div>
-              </Button>
-            </li>
-          </ul>
-        )}
-      </Presence>
+    <PageShell title="Hosting">
       {caps && (
         <section className="mx-auto max-w-3xl">
-          <SectionDivider>3D Figure Tools (Hosting)</SectionDivider>
+          <SectionDivider>3D Figure Tools</SectionDivider>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <div className="flex items-center gap-2">
               <Button

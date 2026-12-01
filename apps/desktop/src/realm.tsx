@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-// The setting's card, snapshotted from the website by scripts/desktop-realm.ts. Explore opens the website's page.
+// The setting heading the Adventures page, snapshotted from the website by scripts/desktop-realm.ts. Explore opens the website's page.
 export type Realm = { id: string; name: string; description: string; image: string }
 
 export function useRealm(id = "realm-of-myr") {

@@ -487,8 +487,8 @@ export function NewGame(props: {
                     supported
                       ? `${meta.label} (${meta.cost}) — ${meta.summary}`
                       : meta.needs === "blender"
-                        ? "Install Blender (see Settings → 3D Figure Tools) to allow free 3D variants."
-                        : "Add a fal.ai API key and Blender in Settings → 3D Figure Tools to allow custom 3D sculpts."
+                        ? "Install Blender (see Hosting) to allow free 3D variants."
+                        : "Add a fal.ai API key and Blender in Hosting to allow custom 3D sculpts."
                   }
                   className="px-2 py-1 font-sans text-2xs"
                   onClick={() => choosePolicy(p)}

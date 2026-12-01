@@ -39,7 +39,7 @@ import { hostedArt, hostedFigures, hostedPending, hostedSave, hostedWork, myHero
 import { HostedLobby } from "./hosted-lobby"
 import { useHostedVoice } from "./hosted-voice"
 import { type Locked, NewGame } from "./new-game"
-import { AdventuresPage, CharactersPage, type Page, SettingsPage } from "./pages"
+import { AdventuresPage, CharactersPage, type Page, HostingPage } from "./pages"
 import {
   CommandQueue,
   type CommandMode,
@@ -316,7 +316,7 @@ export function DesktopGame() {
     refreshCapabilities()
   }, [inLobby, refreshCapabilities])
   useEffect(() => {
-    if (screen === "settings" || screen === "new") refreshCapabilities()
+    if (screen === "hosting" || screen === "new") refreshCapabilities()
   }, [screen, refreshCapabilities])
   const saveFalKey = async (key: string) => {
     await setFalKey(key)
@@ -617,6 +617,8 @@ export function DesktopGame() {
                         hostingNow={worker?.adventureId ?? null}
                         onOpenHosted={(id) => void openHosted(id)}
                         onRemoveHosted={(id) => void removeHosted(id)}
+                        realm={realm}
+                        onRealm={() => void openSite(`/settings/${realm?.id ?? "realm-of-myr"}`)}
                       />
                     )}
                     {screen === "characters" && (
@@ -632,10 +634,8 @@ export function DesktopGame() {
                         onDelete={(hero) => void invoke({ kind: "deleteHero", id: hero.id })}
                       />
                     )}
-                    {screen === "settings" && (
-                      <SettingsPage
-                        realm={realm}
-                        onRealm={() => void openSite(`/settings/${realm?.id ?? "realm-of-myr"}`)}
+                    {screen === "hosting" && (
+                      <HostingPage
                         providers={providers}
                         capabilities={capabilities}
                         onSaveFalKey={saveFalKey}

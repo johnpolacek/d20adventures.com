@@ -1,5 +1,5 @@
 // Snapshots a setting's card from the website into the desktop app: its name, description and painting, so the
-// Settings page works offline. Explore opens the website's page. Re-run after editing the setting there.
+// Adventures page header works offline. Explore opens the website's page. Re-run after editing the setting there.
 //   node --env-file=.env.local --import tsx scripts/desktop-realm.ts realm-of-myr
 import { mkdir, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"

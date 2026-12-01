@@ -349,7 +349,7 @@ function FigurePicker({
                       </Button>
                     </div>
                   ) : (
-                    <div className="font-sans text-3xs text-white/45">Install Blender (see Settings) to unlock.</div>
+                    <div className="font-sans text-3xs text-white/45">Install Blender (see Hosting) to unlock.</div>
                   )}
                 </div>
                 <div className="space-y-1.5 rounded-lg border border-white/10 bg-white/[0.025] p-2.5">
@@ -409,10 +409,10 @@ function FigurePicker({
                   ) : (
                     <div className="font-sans text-3xs text-white/45">
                       {!capabilities?.blender.available && !capabilities?.fal.configured
-                        ? "Needs Blender and a fal API key in Settings."
+                        ? "Needs Blender and a fal API key in Hosting."
                         : !capabilities?.blender.available
-                          ? "Install Blender (see Settings) to rig sculpts."
-                          : "Add your fal API key in Settings to unlock."}
+                          ? "Install Blender (see Hosting) to rig sculpts."
+                          : "Add your fal API key in Hosting to unlock."}
                     </div>
                   )}
                 </div>
@@ -824,8 +824,8 @@ export function HostedLobby(props: {
                         supported
                           ? `${meta.label} (${meta.cost}) — ${meta.summary}`
                           : meta.needs === "blender"
-                            ? "Install Blender in Settings → 3D Figure Tools to enable free variants."
-                            : "Add a fal.ai key and Blender in Settings → 3D Figure Tools to enable custom sculpts."
+                            ? "Install Blender in Hosting to enable free variants."
+                            : "Add a fal.ai key and Blender in Hosting to enable custom sculpts."
                       }
                       className="px-2.5 py-1 font-sans text-2xs"
                       onClick={() => props.onSetFigurePolicy!(p)}
