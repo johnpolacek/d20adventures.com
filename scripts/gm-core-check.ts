@@ -112,9 +112,12 @@ function memoryGame() {
       writes.push("turns:mergeTurn")
       return handler(mergeTurn)({ db }, args)
     },
-    commitWikiTurnAdvance: async (args) => {
+    // As the website's store (../lib/gm-server/store.ts) does: the mutation takes no focus, set as the turn is written.
+    commitWikiTurnAdvance: async ({ focus, ...args }) => {
       writes.push("adventure:commitWikiTurnAdvance")
-      return handler(commitWikiTurnAdvance)({ db }, args)
+      const committed = await handler(commitWikiTurnAdvance)({ db }, args)
+      if (focus) await db.patch(committed.turnId, { focus })
+      return committed
     },
     keepHero: async () => null,
     createTurn: unavailable,

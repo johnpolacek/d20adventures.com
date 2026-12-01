@@ -82,6 +82,8 @@ export type NewTurn = {
   mode?: EncounterMode
   hotspots?: ActiveHotspot[]
   isFinalEncounter?: boolean
+  // The focus moment the turn opens on (./sheet/focus), written with it.
+  focus?: Focus
 }
 
 export type WikiTurnCommit = Omit<NewTurn, "encounterId"> & {

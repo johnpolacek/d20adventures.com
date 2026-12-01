@@ -10,6 +10,10 @@
 import { evaluateCondition, type WorldCondition, type WorldState } from "../story/world-state"
 import { type Sided, sideOf } from "./sides"
 import { applySlotEvent, slotOf, type TurnSlotFlags } from "./turn-slot"
+// Schema-free (types only from the roll schema), so Convex (ES2021) pulls no SRD or sheet schemas through it.
+import { findCurrentActor as findCurrent, hasFled, isAiControlledPc as isAiPc, isDead, isDown, isHumanPc, takesTurn } from "../utils/turn-actors"
+
+export { isHumanPc }
 
 export type EncounterMode = "exploration" | "combat"
 export type SpotlightMode = "open" | "order"
@@ -66,27 +70,6 @@ export type ModeCharacter = Sided &
     silent?: true
   }
 
-// Keep these predicates self-contained so Convex (ES2021) never pulls SRD/sheet schemas transitively.
-const INCAPACITATING = new Set(["incapacitated", "paralyzed", "petrified", "stunned", "unconscious"])
-const isAiPc = (c: ModeCharacter) => c.type === "pc" && c.controlledBy === "ai"
-const dominatedPc = (c: ModeCharacter) => c.type === "pc" && !!c.master
-const isDead = (c: ModeCharacter) => c.dead === true
-const isAway = (c: ModeCharacter) => !!c.spellEffects?.some((e) => e.away)
-const hasFled = (c: ModeCharacter) => c.fled === true || isAway(c)
-const isDown = (c: ModeCharacter) => isDead(c) || c.hitPoints === 0 || c.healthPercent === 0
-const isDying = (c: ModeCharacter) => c.type === "pc" && isDown(c) && !isDead(c) && !c.deathSaves?.stable
-const isIncapacitated = (c: ModeCharacter) => !!c.conditions?.some((e) => INCAPACITATING.has(e.id))
-const takesTurn = (c: ModeCharacter) => {
-  if (hasFled(c)) return false
-  if (isDying(c)) return !!c.rollRequired && typeof c.rollRequired === "object" && "deathSave" in c.rollRequired
-  return !isDown(c) && !isIncapacitated(c)
-}
-const findCurrent = <C extends ModeCharacter>(characters: readonly C[]): C | undefined =>
-  characters
-    .slice()
-    .sort((a, b) => (b.initiative ?? 0) - (a.initiative ?? 0))
-    .find((c) => slotOf(c).phase !== "complete" && takesTurn(c))
-
 export type ModeTurn<C extends ModeCharacter = ModeCharacter> = {
   mode?: EncounterMode
   characters: readonly C[]
@@ -118,11 +101,6 @@ export function modeOf(turn: ModeTurn): EncounterMode {
 /** True when strict combat initiative is active. */
 export function inCombat(turn: ModeTurn): boolean {
   return modeOf(turn) === "combat"
-}
-
-/** True for a player-controlled hero (not an AI companion and not dominated by a spell). */
-export function isHumanPc(character: ModeCharacter): boolean {
-  return character.type === "pc" && !isAiPc(character) && !dominatedPc(character)
 }
 
 /** True when this turn uses Open Spotlight (exploration mode, not locked to fixed party order). */

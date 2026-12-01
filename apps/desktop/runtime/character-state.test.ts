@@ -339,6 +339,29 @@ test("CLI correction retains every typed operation and rejects invented referenc
   }
 })
 
+test("the next round opens on its focus moment, written with the turn itself", async () => {
+  const t = await setup()
+  try {
+    complete(t.store)
+    const turn = t.store.current()
+    const focus = { id: t.giver.id, kind: "npc" as const, label: "The guard", pulled: [t.pc.id] }
+    const { turnId } = await t.store.commitWikiTurnAdvance({
+      adventureId: turn.adventureId,
+      expectedCurrentTurnId: turn._id,
+      expectedCurrentEncounterId: turn.encounterId,
+      nextEncounterId: turn.encounterId,
+      title: turn.title,
+      story: [],
+      characters: turn.characters,
+      order: turn.order + 1,
+      focus,
+    })
+    assert.deepEqual(t.store.state?.turns.find((row) => row._id === turnId)?.focus, focus)
+  } finally {
+    t.close()
+  }
+})
+
 test("storage validates the whole patch before writing and a duplicate commit cannot replay changes", async () => {
   const t = await setup()
   try {

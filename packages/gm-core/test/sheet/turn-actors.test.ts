@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { spotlightActor } from "../../src/sheet/encounter-mode"
-import { type ActorLike, findCurrentActor, takesTurn } from "../../src/utils/turn-actors"
+import { type ModeCharacter, spotlightActor } from "../../src/sheet/encounter-mode"
+import { findCurrentActor, takesTurn } from "../../src/utils/turn-actors"
 
-type Actor = ActorLike & { id: string }
+type Actor = ModeCharacter
 const at = (id: string, type: "pc" | "npc", initiative: number, extra: Partial<Actor> = {}): Actor => ({ id, type, initiative, hitPoints: 10, healthPercent: 100, ...extra })
 
 // Spells set `fled` mid-round without closing the slot: Divine Word banishes a fiend, Find Steed cast again sends the

@@ -71,7 +71,13 @@ export function remoteStore(post: HostPost): Store {
     updateTurn: op("updateTurn") as Store["updateTurn"],
     mergeTurn: op("mergeTurn") as Store["mergeTurn"],
     patchAdventure: op("patchAdventure") as Store["patchAdventure"],
-    commitWikiTurnAdvance: op("commitWikiTurnAdvance") as Store["commitWikiTurnAdvance"],
+    // The website's mutation takes no focus yet, so a site of any version takes the commit: the focus moment is set the
+    // moment the turn is written.
+    commitWikiTurnAdvance: async ({ focus, ...args }) => {
+      const committed = (await op("commitWikiTurnAdvance")(args)) as Awaited<ReturnType<Store["commitWikiTurnAdvance"]>>
+      if (focus) await op("updateTurn")({ turnId: committed.turnId, patch: { focus } })
+      return committed
+    },
     keepHero: op("keepHero") as Store["keepHero"],
     createTurn: async () => {
       throw new Error("Hosted games play authored adventures only.")

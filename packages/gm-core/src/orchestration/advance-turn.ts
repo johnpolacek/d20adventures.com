@@ -372,6 +372,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         order: currentTurnOrder + 1,
         mode: nextMode,
         ...(nextHotspots.length ? { hotspots: nextHotspots } : {}),
+        ...(nextFocus ? { focus: nextFocus } : {}),
         adventurePatch,
         transition: adventurePatch.transition,
         generatedBy: { promptVersion: `wiki-${definition.promptSlug}-advance-v1`, contextHash: contentRef.contentHash },
@@ -394,7 +395,6 @@ export function createAdvanceTurn(ports: GmPorts) {
       for (const hero of characters)
         if (hero.type === "pc" && hero.sheet && !isDead(hero) && (companions.some((companion) => companion.id === hero.id) || heldItems(hero.id, hero.sheet.copper)))
           await ports.store.keepHero({ adventureId: turnData.adventureId, characterId: hero.id, sheet: hero.sheet })
-      if (nextFocus) await ports.store.updateTurn({ turnId: commitResult.turnId, patch: { focus: nextFocus } })
       ports.narration.afterTurn(commitResult.turnId)
       return {
         status: "turn_advanced",

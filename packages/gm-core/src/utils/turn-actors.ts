@@ -2,9 +2,8 @@
 // autonomous turn loop. Keep these pure (no "use server", no React) so both
 // sides derive the current actor identically.
 
-// Types only: these run in the browser, and the roll schema pulls in the rules data.
+// No rules data, not even its types: these run in the browser and in Convex (ES2021), which type-checks what it imports.
 import { slotOf } from "../sheet/turn-slot"
-import type { RollRequirement } from "../validations/roll-requirement-schema"
 
 export type ActorLike = {
   type: string
@@ -19,7 +18,8 @@ export type ActorLike = {
   conditions?: readonly { id: string }[]
   deathSaves?: { successes?: number; failures?: number; stable?: true }
   initiative?: number
-  rollRequired?: RollRequirement
+  // The roll asked for (../validations/roll-requirement-schema). Only a Death Saving Throw is read here.
+  rollRequired?: unknown
   // Whom a spell binds the character to act for (../types/character `master`).
   master?: { id: string }
 }
@@ -48,6 +48,11 @@ export function isAiControlledPc(character: ActorLike): boolean {
  */
 export function playsForMaster(character: ActorLike): boolean {
   return character.type === "pc" && !!character.master
+}
+
+/** A hero a player plays: not an AI companion, and not one a spell has bound to act for another. */
+export function isHumanPc(character: ActorLike): boolean {
+  return character.type === "pc" && !isAiControlledPc(character) && !playsForMaster(character)
 }
 
 /** Dead. It is not a condition: nothing ends it. */
@@ -94,12 +99,17 @@ export function isIncapacitated(character: Standing): boolean {
  */
 export function takesTurn(character: ActorLike): boolean {
   if (hasFled(character)) return false
-  if (isDying(character)) return !!character.rollRequired && "deathSave" in character.rollRequired
+  if (isDying(character)) return isDeathSave(character.rollRequired)
   return !isDown(character) && !isIncapacitated(character)
 }
 
+/** Whether a roll asked for is a dying hero's Death Saving Throw. */
+export function isDeathSave(required: unknown): boolean {
+  return !!required && typeof required === "object" && "deathSave" in required
+}
+
 // Highest initiative, not complete, and taking a turn: a dying hero stops on their save, and the Stable, the dead and the Incapacitated are skipped.
-export function findCurrentActor<T extends ActorLike>(characters: T[]): T | undefined {
+export function findCurrentActor<T extends ActorLike>(characters: readonly T[]): T | undefined {
   return characters
     .slice()
     .sort((a, b) => (b.initiative ?? 0) - (a.initiative ?? 0))

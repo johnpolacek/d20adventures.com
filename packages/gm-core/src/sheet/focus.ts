@@ -5,7 +5,8 @@
 // way out the encounter marks `focus: true`, or when the round's GM flags one. Every hero is pulled in by taking or
 // passing their next beat, and no way out fires until all of them are.
 
-import { isHumanPc, type ModeCharacter, type ReplyTargetKind } from "./encounter-mode"
+import { hasFled, isDead, isDown, isHumanPc, isIncapacitated } from "../utils/turn-actors"
+import type { ModeCharacter, ReplyTargetKind } from "./encounter-mode"
 
 // "way" is a way out with no hotspot of its own: its id is the encounter it leads to.
 export type FocusKind = ReplyTargetKind | "way"
@@ -21,9 +22,10 @@ export function pullIn(focus: Focus, heroId: string): Focus {
   return focus.pulled.includes(heroId) ? focus : { ...focus, pulled: [...focus.pulled, heroId] }
 }
 
-const standing = (c: ModeCharacter) => !c.dead && !c.fled && c.hitPoints !== 0 && c.healthPercent !== 0
+// One who can take a beat to be pulled in: not dead, down, gone or away, nor Incapacitated.
+const standing = (c: ModeCharacter) => !isDead(c) && !hasFled(c) && !isDown(c) && !isIncapacitated(c)
 
-/** The living human heroes the focus has not pulled in yet. */
+/** The human heroes who can still take a beat and whom the focus has not pulled in yet. */
 export function stillOut<C extends ModeCharacter>(focus: Focus, characters: readonly C[]): C[] {
   return characters.filter((c) => isHumanPc(c) && standing(c) && !focus.pulled.includes(c.id))
 }
@@ -68,7 +70,7 @@ export function focusOn(
 ): Focus | undefined {
   if (!id) return undefined
   if (scene.current?.id === id) return scene.current
-  const npc = scene.characters.find((c) => c.id === id && c.type === "npc" && !c.dead && !c.fled)
+  const npc = scene.characters.find((c) => c.id === id && c.type === "npc" && !isDead(c) && !hasFled(c))
   if (npc) return startFocus({ id, kind: "npc", label: npc.name ?? id })
   const spot = scene.hotspots?.find((h) => h.id === id)
   if (spot) return startFocus(spot)

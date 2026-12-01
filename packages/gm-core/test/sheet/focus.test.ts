@@ -52,3 +52,16 @@ test("a focus moment gathers until every hero is in, then stays on the turn with
   // Gathered, the focus still unlocks its way out.
   assert.equal(heldWays([{ toEncounterId: "gate", focus: true as const }], focus, party).size, 0)
 })
+
+test("a focus moment waits on no hero who cannot take a beat: one away on a spell, or one Incapacitated", () => {
+  const ways = [{ toEncounterId: "festival" }]
+  const focus = startFocus({ id: "garlan", kind: "npc", label: "Garlan" }, "branka")
+  const cast = party.map((c) =>
+    c.id === "milos" ? { ...c, spellEffects: [{ spell: "banishment", away: true as const }] } : c.id === "thalbern" ? { ...c, conditions: [{ id: "stunned" }] } : c
+  )
+  assert.deepEqual(stillOut(focus, cast), [])
+  assert.equal(isFocusGathering(focus, cast), false)
+  assert.equal(heldWays(ways, focus, cast).size, 0)
+  // An NPC away on a spell is not one a focus moment can start on.
+  assert.equal(focusOn("garlan", { characters: party.map((c) => (c.id === "garlan" ? { ...c, spellEffects: [{ spell: "maze", away: true as const }] } : c)) }), undefined)
+})

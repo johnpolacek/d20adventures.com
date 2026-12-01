@@ -377,6 +377,7 @@ export class LocalStore implements Store, Roster {
       order: args.order,
       ...(args.mode ? { mode: args.mode } : {}),
       ...(args.hotspots?.length ? { hotspots: args.hotspots } : {}),
+      ...(args.focus ? { focus: args.focus } : {}),
       isFinalEncounter: args.isFinalEncounter,
       adventurePatch: patch,
     })
