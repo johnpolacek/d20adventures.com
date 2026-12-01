@@ -20,6 +20,8 @@ export const PROWL = 0.5
 export const REVEAL_BEAT = 1400
 export const FALL_DELAY = 1500
 export const ESTABLISH_HOLD = 4000
+/** How long a focus moment's shot keeps the camera before the paragraph may frame again: the length of its move. */
+export const FOCUS_HOLD = 2600
 const SETTLE = { push: 0.07, rise: 0.12, seconds: 9 }
 
 export type Aim = { pair: [string, string] } | { place: string } | { subject: string }
@@ -33,7 +35,8 @@ export type CameraPhase =
   | { phase: "actor"; actorId: string }
   | { phase: "manual"; targetId: string | null }
   // A focus moment drew every player's camera to one shot (plans/parallel-exploration.md).
-  | { phase: "focus"; focusKey: string }
+  // It holds the paragraph it started on `until` its move ends, so the narrator's progress does not cut it short.
+  | { phase: "focus"; focusKey: string; at: string; until: number }
 
 export type ActorChoreographyState =
   | { kind: "idle"; atKey: string | null }
@@ -307,6 +310,8 @@ export class StageChoreographer {
   private ran = new Set<string>()
   private strolled = new Set<string>()
   private heroFalls = new Map<string, AbortController>()
+  // Entrances that hold the story while their figure prowls in. Each is told ended once, however it ends.
+  private prowling = new Set<string>()
 
   private encounterKey: string | null = null
   private pendingJump: { turnId: string; where: "start" | "end" } | null = null
@@ -322,18 +327,19 @@ export class StageChoreographer {
   private lastTurnRing: string | null | undefined = undefined
 
   private latest: ChoreographySnapshot | null = null
-  private timers: { establishMs: number; revealMs: number; fallMs: number; fxSettleMs: number }
+  private timers: { establishMs: number; revealMs: number; fallMs: number; fxSettleMs: number; focusMs: number }
 
   constructor(
     private readonly stage: ChoreographerStage,
     private readonly callbacks: ChoreographerCallbacks,
-    opts?: { initialTurnId?: string; timers?: Partial<{ establishMs: number; revealMs: number; fallMs: number; fxSettleMs: number }> }
+    opts?: { initialTurnId?: string; timers?: Partial<{ establishMs: number; revealMs: number; fallMs: number; fxSettleMs: number; focusMs: number }> }
   ) {
     this.timers = {
       establishMs: opts?.timers?.establishMs ?? ESTABLISH_HOLD,
       revealMs: opts?.timers?.revealMs ?? REVEAL_BEAT,
       fallMs: opts?.timers?.fallMs ?? FALL_DELAY,
       fxSettleMs: opts?.timers?.fxSettleMs ?? 2600,
+      focusMs: opts?.timers?.focusMs ?? FOCUS_HOLD,
     }
     for (const loop of stage.loops.values()) loop.paused = true
     callbacks.logShot?.(opts?.initialTurnId, -1, `new stage, opening ${stage.staging?.shot ?? "none"}`, true)
@@ -444,6 +450,10 @@ export class StageChoreographer {
     this.actors.set(castId, { kind: "idle", atKey })
   }
 
+  private endProwl(key: string) {
+    if (this.prowling.delete(key)) this.callbacks.onProwlingChange(key, false)
+  }
+
   private cancelEstablishHold() {
     this.establishAbort?.abort()
     this.establishAbort = null
@@ -491,7 +501,7 @@ export class StageChoreographer {
         this.entered.delete(key)
         const cur = this.actors.get(e.cast)
         if (cur?.kind === "entering" && cur.key === key) this.abortActor(e.cast)
-        this.callbacks.onProwlingChange(key, false)
+        this.endProwl(key)
         this.stage.placeCast(e.cast, from, e.here ? home.facing : undefined)
         this.stage.setOnStage(e.cast, e.here)
       } else if (this.reached(snap, e.at, e.s) && !this.entered.has(key)) {
@@ -502,28 +512,31 @@ export class StageChoreographer {
         this.stage.setOnStage(e.cast, true)
         const prowl = e.speed <= PROWL
         if (prowl) {
+          this.prowling.add(key)
           this.callbacks.onProwlingChange(key, true)
+          // Cut off however it is, by a step back, a fall, a walk or the stage going, the story moves on again.
+          abort.signal.addEventListener("abort", () => this.endProwl(key), { once: true })
           const seconds = Math.hypot(to[0] - from[0], to[1] - from[1]) / e.speed + this.timers.revealMs / 1000 + 3
           void waitAbortable(seconds * 1000, abort.signal).then((ok) => {
-            if (ok && !this.disposed) this.callbacks.onProwlingChange(key, false)
+            if (ok && !this.disposed) this.endProwl(key)
           })
         }
         void (async () => {
           if (e.shot || prowl) {
             const ok = await waitAbortable(this.timers.revealMs, abort.signal)
             if (!ok || this.disposed) {
-              this.callbacks.onProwlingChange(key, false)
+              this.endProwl(key)
               return
             }
           }
           if (abort.signal.aborted || this.disposed || !this.entered.has(key)) {
-            this.callbacks.onProwlingChange(key, false)
+            this.endProwl(key)
             return
           }
           await this.stage.moveCast(e.cast, to, { speed: e.speed, pace: e.sneak ? "sneak" : undefined })
           if (abort.signal.aborted || this.disposed) return
           this.stage.faceCast(e.cast, home.facing)
-          this.callbacks.onProwlingChange(key, false)
+          this.endProwl(key)
           if (this.actors.get(e.cast)?.kind === "entering") {
             this.actors.set(e.cast, { kind: "idle", atKey: this.atKeyOf(e.cast) })
           }
@@ -766,14 +779,18 @@ export class StageChoreographer {
       const shot = shotFor(this.stage, snap.focus.aim, snap.heroes)
       if (shot) {
         this.cancelEstablishHold()
-        this.stage.shot(shot, { duration: 2600, move: SETTLE })
-        this.cameraPhase = { phase: "focus", focusKey: snap.focus.key }
+        this.stage.shot(shot, { duration: FOCUS_HOLD, move: SETTLE })
+        this.cameraPhase = { phase: "focus", focusKey: snap.focus.key, at: `${snap.turnId}:${snap.paragraph}`, until: Date.now() + this.timers.focusMs }
         this.lastShotSig = null
         if (!snap.reading) this.lastActorFrameKey = `${snap.actorId ?? ""}:${snap.reading}:${snap.holding}`
         return
       }
     }
     if (!snap.focus) this.lastFocusKey = null
+    // A sync on the same paragraph while the focus shot is still moving, such as the narrator reaching its next
+    // sentence, leaves it be. A new paragraph, or reading's end, frames as usual.
+    const phase = this.cameraPhase
+    if (phase.phase === "focus" && snap.reading && phase.at === `${snap.turnId}:${snap.paragraph}` && phase.until > Date.now()) return
     if (!snap.reading) {
       this.cancelEstablishHold()
       this.lastShotSig = null

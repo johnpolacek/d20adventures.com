@@ -263,7 +263,7 @@ test("a focus moment pulls the camera to one shot once, out of a player's own or
     const focus = { key: "t1:owlbear", aim: { subject: "owlbear" } }
     const before = shotsCalled.length
     c.sync(baseSnapshot({ reading: false, focus }))
-    assert.deepEqual(c.camera, { phase: "focus", focusKey: "t1:owlbear" })
+    assert.deepEqual([(c.camera as { phase: string }).phase, (c.camera as { focusKey?: string }).focusKey], ["focus", "t1:owlbear"])
     assert.equal(shotsCalled.length, before + 1)
     assert.deepEqual((shotsCalled.at(-1)?.which as { subject?: string }).subject, "owlbear")
     // The same moment frames once: the player's own look afterwards is kept.
@@ -272,8 +272,58 @@ test("a focus moment pulls the camera to one shot once, out of a player's own or
     assert.equal((c.camera as { phase: string }).phase, "manual")
     // A new focus target pulls the camera again.
     c.sync(baseSnapshot({ reading: false, focus: { key: "t1:clearing", aim: { place: "clearing" } } }))
-    assert.deepEqual(c.camera, { phase: "focus", focusKey: "t1:clearing" })
+    assert.deepEqual([(c.camera as { phase: string }).phase, (c.camera as { focusKey?: string }).focusKey], ["focus", "t1:clearing"])
   } finally {
     c.dispose()
   }
+})
+
+test("a focus moment's shot is held while the narrator's progress syncs the same paragraph", async () => {
+  const { stage, shotsCalled } = mockStage()
+  const c = new StageChoreographer(stage, { onProwlingChange: () => {}, onHandedOver: () => {}, onActiveShotChange: () => {}, onError: () => {} }, { timers: { establishMs: 20, revealMs: 10, fallMs: 10, fxSettleMs: 10, focusMs: 30 } })
+  try {
+    const focus = { key: "t1:owlbear", aim: { subject: "owlbear" } }
+    c.sync(baseSnapshot({ heard: 0 }))
+    c.sync(baseSnapshot({ heard: 0, focus }))
+    assert.equal(c.camera.phase, "focus")
+    const before = shotsCalled.length
+    // The narrator reaches the next sentence: the focus shot keeps its move.
+    c.sync(baseSnapshot({ heard: 1, focus }))
+    assert.equal(c.camera.phase, "focus")
+    assert.equal(shotsCalled.length, before)
+    // Once the hold has passed, the paragraph frames again.
+    await new Promise((r) => setTimeout(r, 40))
+    c.sync(baseSnapshot({ heard: 2, focus }))
+    assert.equal(c.camera.phase, "paragraph")
+  } finally {
+    c.dispose()
+  }
+})
+
+test("an entrance cut off mid-walk clears its prowling", async () => {
+  const { stage } = mockStage()
+  stage.moveCast = () => new Promise(() => {})
+  const prowlEvents: [string, boolean][] = []
+  const c = new StageChoreographer(stage, { onProwlingChange: (k, v) => prowlEvents.push([k, v]), onHandedOver: () => {}, onActiveShotChange: () => {}, onError: () => {} }, { timers: { establishMs: 20, revealMs: 5, fallMs: 10, fxSettleMs: 10 } })
+  const prowlCue = { cast: "owlbear", from: "trees" as const, when: "", speed: 0.5, sneak: false, here: false, at: 1, s: 0 }
+  c.sync(baseSnapshot({ paragraph: 1, cues: [prowlCue] }))
+  assert.deepEqual(prowlEvents, [["owlbear:1", true]])
+  // The reveal passes and the walk starts, then the owlbear falls before it arrives.
+  await new Promise((r) => setTimeout(r, 15))
+  c.sync(baseSnapshot({ paragraph: 1, cues: [prowlCue], exits: new Map([["owlbear", { run: false, speed: 2.4, at: 1, s: 0 }]]) }))
+  assert.equal(c.actorState("owlbear").kind, "falling")
+  assert.deepEqual(prowlEvents.at(-1), ["owlbear:1", false])
+  c.dispose()
+})
+
+test("disposing the stage mid-entrance clears its prowling", async () => {
+  const { stage } = mockStage()
+  stage.moveCast = () => new Promise(() => {})
+  const prowlEvents: [string, boolean][] = []
+  const c = new StageChoreographer(stage, { onProwlingChange: (k, v) => prowlEvents.push([k, v]), onHandedOver: () => {}, onActiveShotChange: () => {}, onError: () => {} }, { timers: { establishMs: 20, revealMs: 5, fallMs: 10, fxSettleMs: 10 } })
+  const prowlCue = { cast: "owlbear", from: "trees" as const, when: "", speed: 0.5, sneak: false, here: false, at: 1, s: 0 }
+  c.sync(baseSnapshot({ paragraph: 1, cues: [prowlCue] }))
+  await new Promise((r) => setTimeout(r, 15))
+  c.dispose()
+  assert.deepEqual(prowlEvents.at(-1), ["owlbear:1", false])
 })
