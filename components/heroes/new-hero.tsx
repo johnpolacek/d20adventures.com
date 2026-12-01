@@ -155,8 +155,11 @@ export function NewHero({
       }
       if (lobby.hosted) {
         const { seated, error } = await requestSeat({ adventureId: lobby.adventureId, characterId: saved.characterId, hook: hook.current || undefined })
-        if (error) toast.error(`${hero.name} is saved, but ${error.charAt(0).toLowerCase()}${error.slice(1)}`)
-        if (inline && !seated && !error && onPendingSeat) {
+        if (error) {
+          toast.error(`${hero.name} is saved, but ${error.charAt(0).toLowerCase()}${error.slice(1)}`)
+          return false
+        }
+        if (inline && !seated && onPendingSeat) {
           onPendingSeat(hero.name)
           return true
         }

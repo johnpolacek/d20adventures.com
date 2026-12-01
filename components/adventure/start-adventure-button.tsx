@@ -2,6 +2,7 @@ import { useState } from "react"
 import { startAdventure } from "@/app/_actions/start-adventure"
 import { Button } from "@d20/ui/button"
 import { Swap } from "@d20/ui/presence"
+import { toast } from "@d20/ui/toast"
 import { cn } from "@/lib/utils"
 import type { Adventure } from "@/types/adventure"
 
@@ -23,12 +24,19 @@ export function StartAdventureButton({ canStartAdventure, partyIsFull, isSignedI
   const handleStartAdventure = async () => {
     if (isStarting) return
     setIsStarting(true)
-    await startAdventure({
-      settingId,
-      adventurePlanId,
-      adventureId: adventure.id,
-    })
-    // The redirect happens in the server action
+    try {
+      await startAdventure({
+        settingId,
+        adventurePlanId,
+        adventureId: adventure.id,
+      })
+      // The redirect happens in the server action
+    } catch (error) {
+      const isRedirectError = error && typeof error === "object" && "digest" in error && String((error as { digest?: string }).digest).includes("NEXT_REDIRECT")
+      if (isRedirectError) return
+      toast.error(error instanceof Error ? error.message : "Could not start the adventure.")
+      setIsStarting(false)
+    }
   }
 
   if (!isSignedIn) return null
