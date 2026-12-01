@@ -223,3 +223,35 @@ test("in a per-hero view, another hero's beats arriving while this player reads 
   s = playbackReducer(s, { type: "ADVANCE", paragraphCount: paragraphs.length, relevant })
   assert.equal(s.phase, "interactive")
 })
+
+test("in a per-hero view, a fresh turn with only another hero's beats opens interactive and step back/next skip irrelevant paragraphs", () => {
+  let s = initialPlaybackState("adv-1")
+  s = playbackReducer(s, {
+    type: "SYNC_STORY",
+    adventureId: "adv-1",
+    turnId: "t1",
+    paragraphs: ["Other hero opens the round."],
+    isPast: false,
+    rollBeatIndex: -1,
+    relevant: [false],
+  })
+  assert.equal(s.phase, "interactive")
+
+  const paragraphs = ["Mine 0.", "Other 1.", "Mine 2."]
+  const relevant = [true, false, true]
+  s = playbackReducer(s, {
+    type: "SYNC_STORY",
+    adventureId: "adv-1",
+    turnId: "t2",
+    paragraphs,
+    isPast: false,
+    rollBeatIndex: -1,
+    relevant,
+  })
+  assert.equal(s.phase, "reading")
+  assert.equal(s.paragraph, 0)
+  s = playbackReducer(s, { type: "STEP_NEXT", paragraphCount: paragraphs.length, relevant })
+  assert.equal(s.paragraph, 2)
+  s = playbackReducer(s, { type: "STEP_BACK", relevant })
+  assert.equal(s.paragraph, 0)
+})

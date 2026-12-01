@@ -65,6 +65,7 @@ import {
   levellingHeroIdOf,
   nextReadable,
   playbackReducer,
+  prevReadable,
   prowlingKeyOf,
   viewingTurnIdOf,
 } from "./playback-machine"
@@ -556,7 +557,8 @@ export function StagePlay(props: {
   useEffect(() => {
     if (plan) void loadPronunciations(plan).then((list) => setNarratorNames(withCharacters(list, characterNames.split("|"))))
   }, [plan, characterNames])
-  const nextWords = paragraphs[paragraph + 1]?.roll || paragraphs[paragraph + 1]?.feature ? undefined : text[paragraph + 1]
+  const nextParagraph = nextReadable(relevant, paragraph + 1, text.length)
+  const nextWords = nextParagraph < 0 || paragraphs[nextParagraph]?.roll || paragraphs[nextParagraph]?.feature ? undefined : text[nextParagraph]
   // Whoever is quoted in a paragraph, whose words a narrator of the other gender hands to a voice of theirs.
   const speakerOf = (at: number) => {
     const line = paragraphs[at]?.beats.find((b) => b.kind === "line")
@@ -568,7 +570,7 @@ export function StagePlay(props: {
     text: rolled || used ? undefined : text[paragraph],
     next: nextWords,
     speaker: speakerOf(paragraph),
-    nextSpeaker: speakerOf(paragraph + 1),
+    nextSpeaker: nextParagraph < 0 ? undefined : speakerOf(nextParagraph),
     on: reading && !hidden && !props.overlay && !sceneWaits,
     paused: paused || tour.open,
   })
@@ -1174,7 +1176,8 @@ export function StagePlay(props: {
   const [revealPinned, setRevealPinned] = useState(false)
   // A focus moment still drawing the hero in starts their reply aimed at it (@d20/gm-core/sheet/focus).
   const liveFocus = live?.focus
-  const focusTarget = liveFocus && liveFocus.kind !== "way" && actor && !liveFocus.pulled.includes(actor.id) ? liveFocus : undefined
+  const liveActor = live ? actorOf(live) : undefined
+  const focusTarget = liveFocus && liveFocus.kind !== "way" && liveActor && !liveFocus.pulled.includes(liveActor.id) ? liveFocus : undefined
   // A new round or another hero of theirs clears the box. Another player's beat never does: their draft stays. Nor does
   // reading a past round, whose hero is not the one writing (./stage-play-state).
   const draftKey = replyKey({ live, past }, actorOf)
@@ -1572,11 +1575,11 @@ export function StagePlay(props: {
     .map((t) => t.encounterId)
   const city = useMemo(() => (save ? cityMapTrail(save.adventure.planId, encountersSoFar) : null), [save?.adventure.planId, encountersSoFar.join()])
   // The wares or the map left open once there is no merchant or map to show closes, and the stage's keys work again.
-  const panel = livePanel(open, { merchant: Boolean(activeMerchant && props.onTrade), map: Boolean(city) })
-  openRef.current = panel
+  const activePanel = livePanel(open, { merchant: Boolean(activeMerchant && props.onTrade), map: Boolean(city) })
+  openRef.current = activePanel
   useEffect(() => {
-    if (panel !== open) setOpen(panel)
-  }, [panel, open])
+    if (activePanel !== open) setOpen(activePanel)
+  }, [activePanel, open])
   const journal: JournalTurn[] = (save?.turns ?? []).map((t) => ({
     number: t.order,
     title: t.title,
@@ -1727,8 +1730,16 @@ export function StagePlay(props: {
                   choreographerRef.current?.clearReplayShot()
                   if (turn) dispatch({ type: "REPLAY", turnId: turn._id, paragraphCount: text.length })
                 }}
-                onBack={() => (paragraph > 0 ? dispatch({ type: "STEP_BACK" }) : goTo(roundBefore, "end"))}
-                onNext={() => (paragraph < text.length - 1 ? dispatch({ type: "STEP_NEXT", paragraphCount: text.length }) : goTo(roundAfter, "start"))}
+                onBack={() => {
+                  const prev = past ? paragraph - 1 : prevReadable(relevant, paragraph - 1)
+                  if (prev >= 0) dispatch({ type: "STEP_BACK", relevant })
+                  else goTo(roundBefore, "end")
+                }}
+                onNext={() => {
+                  const next = past ? (paragraph < text.length - 1 ? paragraph + 1 : -1) : nextReadable(relevant, paragraph + 1, text.length)
+                  if (next >= 0) dispatch({ type: "STEP_NEXT", paragraphCount: text.length, relevant })
+                  else goTo(roundAfter, "start")
+                }}
                 onSkip={() => (past ? toNow() : dispatch({ type: "SKIP_READING" }))}
                 onContinue={advance}
                 canBack={Boolean(roundBefore)}

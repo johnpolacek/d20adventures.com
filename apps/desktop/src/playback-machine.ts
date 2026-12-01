@@ -94,8 +94,8 @@ export type PlaybackAction =
       /** As in SYNC_STORY: another hero's paragraph in a per-hero view is passed over, unread. */
       relevant?: readonly boolean[]
     }
-  | { type: "STEP_BACK" }
-  | { type: "STEP_NEXT"; paragraphCount: number }
+  | { type: "STEP_BACK"; relevant?: readonly boolean[] }
+  | { type: "STEP_NEXT"; paragraphCount: number; relevant?: readonly boolean[] }
   | { type: "SKIP_READING" }
   | { type: "REPLAY"; turnId: string; paragraphCount: number }
   | { type: "SET_PAUSED"; paused: boolean }
@@ -196,6 +196,14 @@ export function nextReadable(relevant: readonly boolean[] | undefined, from: num
   return -1
 }
 
+/** The last paragraph at or before `from` this player reads, or -1 when none precedes it. */
+export function prevReadable(relevant: readonly boolean[] | undefined, from: number): number {
+  for (let i = from; i >= 0; i--) {
+    if (!relevant || relevant[i] !== false) return i
+  }
+  return -1
+}
+
 function firstChangedIndex(prev: readonly string[], next: readonly string[]): number {
   for (let i = 0; i < next.length; i++) {
     if (next[i] !== prev[i]) return i
@@ -291,8 +299,17 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
       }
 
       const from = Math.max(0, Math.min(changedAt < 0 ? 0 : changedAt, action.paragraphs.length - 1))
-      // In a per-hero view a batch that mixes another hero's beats with this player's starts at their own.
+      // In a per-hero view a batch that mixes another hero's beats with this player's starts at their own,
+      // and a batch with only another hero's beats goes straight to interactive without reading.
       const readable = action.isPast ? from : nextReadable(action.relevant, from, action.paragraphs.length)
+      if (!action.isPast && readable < 0) {
+        return {
+          ...nextShared,
+          phase: "interactive",
+          turnId: action.turnId,
+          paragraph: from,
+        }
+      }
       const startAt = readable < 0 ? from : readable
       return {
         ...nextShared,
@@ -323,12 +340,16 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
 
     case "STEP_BACK": {
       if (state.phase !== "reading" || state.paragraph <= 0) return state
-      return { ...state, paragraph: state.paragraph - 1, prowlingKey: null }
+      const prev = state.viewingTurnId ? state.paragraph - 1 : prevReadable(action.relevant, state.paragraph - 1)
+      if (prev < 0) return state
+      return { ...state, paragraph: prev, prowlingKey: null }
     }
 
     case "STEP_NEXT": {
       if (state.phase !== "reading" || state.paragraph >= action.paragraphCount - 1) return state
-      return { ...state, paragraph: state.paragraph + 1, prowlingKey: null }
+      const next = state.viewingTurnId ? state.paragraph + 1 : nextReadable(action.relevant, state.paragraph + 1, action.paragraphCount)
+      if (next < 0) return state
+      return { ...state, paragraph: next, prowlingKey: null }
     }
 
     case "SKIP_READING": {
