@@ -105,7 +105,23 @@ Probes, 40, about 12k fresh tokens each, picked by category, then round-robin ov
 
 By adventure: Welcome to Kordavos 16, Covert Cargo 13, The Midnight Summons 11.
 
-Cost per AI for 3 runs: about 8.2M tokens of plans and 1.4M of probes, 9.6M in all.
+Cost per AI for 3 runs: about 8.2M tokens of plans and 1.4M of probes, 9.6M in all. John kept this list, tentatively, on 2026-12-01.
+
+## Models, picked 2026-12-01
+
+Nine models: each AI's top model and its low-price one, plus Sonnet. Slugs are what each CLI listed on 2026-12-01.
+
+| AI | Top | Low price |
+| --- | --- | --- |
+| Claude | `opus` (Opus 5.5) | `haiku` (Haiku 5.5), and `sonnet` (Sonnet 5.5) between |
+| Codex | `gpt-6.2-sol`, its default, missing from its own `model/list` | `gpt-6-luna` |
+| Grok | `grok-4.7` | `grok-4.7-build-fast` |
+| Gemini | `gemini-4-neon` | `gemini-4-hydrogen` |
+
+- About 86M tokens for all nine at 3 runs each, on John's own subscriptions.
+- Haiku 5.5 goes first, as the cheapest, for phase 2's first real runs.
+- Every model runs at the same effort, medium. Grok defaults to high, so its runs pass `--effort medium`.
+- The site shows a price column: measured tokens times each model's public price, as cost per scene. Prices are copied into the results with the date they were read.
 
 ## The bench suite
 
@@ -157,8 +173,8 @@ Cost per AI for 3 runs: about 8.2M tokens of plans and 1.4M of probes, 9.6M in a
 ## Phases
 
 0. Harness readiness, above. Claude alone can verify it on one plan and a few probes with `--runs 1`, then one call per other provider.
-1. The shell: `apps/bench`, the static export with the results table from one hand-made `results.json`, wearing Ledger from `@d20/ui`. Deploys to a `*.pages.dev` address.
-2. `bench-v1` chosen and sized, and the results script, from real stamped output, for Claude alone.
+1. The shell: `apps/bench`, the static export with the results table from one hand-made `results.json` of mock scores for the nine models, shaped by the real results schema and shown under a sample-data banner, wearing Ledger from `@d20/ui`. Deploys to a `*.pages.dev` address.
+2. The results script, from real stamped output, for Haiku 5.5 first, then the other Claude models.
 3. The other three providers, run on `bench-v1`.
 4. The method page and sample replays.
 5. DNS cutover and launch.
