@@ -535,6 +535,8 @@ export async function hostLoop(opts: {
   // side by side, and each runs here at once, holding its targets (`locks`). Those still running are `inFlight`.
   const locks = turnLocks()
   const inFlight = new Map<string, { kind: HostJob["kind"]; done: Promise<void> }>()
+  // Paints and figure builds on the slow lane, kept so stopping can wait for them.
+  const assets = new Set<Promise<void>>()
   const gameplayInFlight = () => [...inFlight.values()].filter((j) => j.kind !== "suggest").length
   const wakers = new Set<() => void>()
   const wake = () => {
@@ -692,12 +694,9 @@ export async function hostLoop(opts: {
       continue
     }
     lastWork = Date.now()
-    if (job.kind === "paint") {
-      void paintHero(job)
-      continue
-    }
-    if (job.kind === "figure") {
-      void runFigure(job)
+    if (job.kind === "paint" || job.kind === "figure") {
+      const task = (job.kind === "paint" ? paintHero(job) : runFigure(job)).finally(() => assets.delete(task))
+      assets.add(task)
       continue
     }
     const activeJob = { _id: job._id, kind: job.kind, characterId: job.characterId }
@@ -723,7 +722,9 @@ export async function hostLoop(opts: {
     inFlight.set(id, { kind: job.kind, done })
   }
   unwake?.()
-  // Stopping: the jobs still running finish their writes first.
+  // Stopping: the jobs still running finish their writes first, and a paint or figure build, told to stop by the same
+  // signal, winds down before the caller removes the scratch folder it works in.
   await Promise.allSettled([...inFlight.values()].map((j) => j.done))
+  await Promise.allSettled([...assets])
   worker = transition({ phase: "stopping" })
 }

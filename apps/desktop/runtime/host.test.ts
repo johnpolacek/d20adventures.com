@@ -267,6 +267,39 @@ test("a paint job runs beside the GM's work, sends its pictures, and a failure s
   }
 })
 
+test("a stopped worker returns only once its paint has wound down, so its scratch folder is not removed under it", async () => {
+  const { store, adventureId, cleanup } = await hosted()
+  try {
+    const sheet = { id: "mira", name: "Mira", appearance: "Tall." } as HostJob["sheet"]
+    const queue: HostJob[] = [{ _id: "painting", adventureId, kind: "paint", userId: "guest", characterId: "characters/guest/mira.json", sheet }]
+    const order: string[] = []
+    let stop = false
+    await hostLoop({
+      adventureId,
+      post: async (_path, body) => ((body as { op: string }).op === "claim" ? { job: queue.shift() ?? null } : { ok: true }),
+      store,
+      packs,
+      llm: failLlm,
+      emit: () => {},
+      stopped: () => stop,
+      // As host-main's paint does once stopController aborts: it stops its CLI, then throws a moment later.
+      paint: async () => {
+        while (!stop) await new Promise((r) => setTimeout(r, 5))
+        await new Promise((r) => setTimeout(r, 30))
+        order.push("paint wound down")
+        throw new Error("aborted")
+      },
+      wait: async () => {
+        stop = true
+      },
+    })
+    order.push("worker returned")
+    assert.deepEqual(order, ["paint wound down", "worker returned"])
+  } finally {
+    cleanup()
+  }
+})
+
 test("a suggest job finishes with replies for the guest's own hero and changes nothing", async () => {
   const { store, turn, pc, adventureId, cleanup } = await hosted()
   try {
