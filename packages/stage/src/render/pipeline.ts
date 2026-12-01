@@ -82,6 +82,9 @@ export class Pipeline {
   paint: PaintPass
   mask: CharacterMask
   focus: FocusPass
+  output = new OutputPass()
+  // GTAO wants a depth texture before the first frame hands it the scene's.
+  stubDepth = new THREE.DepthTexture(1, 1)
   aa: AAMode = "off"
   aoStrength = 0.55
   private sceneRender: RenderPass["render"]
@@ -132,11 +135,11 @@ export class Pipeline {
     this.composer.addPass(this.focus)
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.18, 0.5, 1.1)
     this.composer.addPass(this.bloom)
-    this.composer.addPass(new OutputPass())
+    this.composer.addPass(this.output)
     this.fxaa = new FXAAPass()
     this.fxaa.enabled = false
     this.composer.addPass(this.fxaa)
-    this.gtao.setGBuffer(new THREE.DepthTexture(1, 1))
+    this.gtao.setGBuffer(this.stubDepth)
     this.gtao.needsSwap = false
     this.gtao.updateGtaoMaterial({ radius: 0.4, distanceExponent: 1.4, thickness: 0.9, scale: 1, samples: 10, distanceFallOff: 1 })
     this.composer.addPass(this.gtao)
@@ -172,5 +175,8 @@ export class Pipeline {
     this.paint.dispose()
     this.mask.dispose()
     this.focus.dispose()
+    // The composer frees only its own targets and copy pass, and the GTAO pass does not own the depth it is given.
+    this.output.dispose()
+    this.stubDepth.dispose()
   }
 }
