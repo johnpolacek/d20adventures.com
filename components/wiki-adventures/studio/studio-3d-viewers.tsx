@@ -168,7 +168,9 @@ export function StudioFigure3DViewer({
         scene.background = new THREE.Color("#14110d")
 
         const pmrem = new THREE.PMREMGenerator(renderer)
-        const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+        const room = new RoomEnvironment()
+        const envTex = pmrem.fromScene(room, 0.04).texture
+        room.dispose()
         scene.environment = envTex
 
         const key = new THREE.DirectionalLight("#fff1dc", 2.2)
@@ -194,13 +196,22 @@ export function StudioFigure3DViewer({
         controls.target.set(0, 0.95, 0)
         controls.update()
 
+        // Freed on unmount, and also when the model fails to load, so a bad model does not keep a WebGL context alive.
+        let released = false
+        const release = () => {
+          if (released) return
+          released = true
+          controls.dispose()
+          envTex.dispose()
+          pmrem.dispose()
+          renderer.dispose()
+          el.replaceChildren()
+        }
+        cleanup = release
+
         const loader = new GLTFLoader()
         const gltf = await loader.loadAsync(modelUrl)
-        if (cancelled) {
-          renderer.dispose()
-          pmrem.dispose()
-          return
-        }
+        if (cancelled) return
 
         const root = gltf.scene
         const box = new THREE.Box3().setFromObject(root)
@@ -270,15 +281,13 @@ export function StudioFigure3DViewer({
         cleanup = () => {
           cancelAnimationFrame(raf)
           ro.disconnect()
-          controls.dispose()
-          envTex.dispose()
-          pmrem.dispose()
-          renderer.dispose()
           playClipRef.current = null
-          el.replaceChildren()
+          release()
         }
       } catch (err) {
         console.error(err)
+        cleanup?.()
+        cleanup = null
         if (!cancelled) setStatus("Could not load 3D figure.")
       }
     })()
@@ -454,7 +463,9 @@ export function StudioFigureMiniPreview({
 
         const scene = new THREE.Scene()
         const pmrem = new THREE.PMREMGenerator(renderer)
-        const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+        const room = new RoomEnvironment()
+        const envTex = pmrem.fromScene(room, 0.04).texture
+        room.dispose()
         scene.environment = envTex
         const key = new THREE.DirectionalLight("#fff1dc", 2.2)
         key.position.set(2.5, 4.5, 3.2)
@@ -463,13 +474,21 @@ export function StudioFigureMiniPreview({
         rim.position.set(-2.5, 3, -3)
         scene.add(rim)
 
-        const gltf = await new GLTFLoader().loadAsync(modelUrl)
-        if (cancelled) {
-          pmrem.dispose()
+        // Freed on unmount, and also when the model fails to load, so a bad model does not keep a WebGL context alive.
+        let released = false
+        const release = () => {
+          if (released) return
+          released = true
           envTex.dispose()
+          pmrem.dispose()
           renderer.dispose()
-          return
+          renderer.forceContextLoss()
+          el.replaceChildren()
         }
+        cleanup = release
+
+        const gltf = await new GLTFLoader().loadAsync(modelUrl)
+        if (cancelled) return
 
         const root = gltf.scene
         const box = new THREE.Box3().setFromObject(root)
@@ -543,14 +562,12 @@ export function StudioFigureMiniPreview({
         cleanup = () => {
           cancelAnimationFrame(raf)
           mixer?.stopAllAction()
-          envTex.dispose()
-          pmrem.dispose()
-          renderer.dispose()
-          renderer.forceContextLoss()
-          el.replaceChildren()
+          release()
         }
       } catch (err) {
         console.error(err)
+        cleanup?.()
+        cleanup = null
         if (!cancelled) setFailed(true)
       }
     })()
