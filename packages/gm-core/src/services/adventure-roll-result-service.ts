@@ -30,6 +30,7 @@ import { answeredSave, auraOnSave, saveStakesOf, withSaveAnswered } from "../she
 import { checkAdds, saveBonusFor, settleConcentration } from "../sheet/spell-effects"
 import { areasForced } from "../sheet/spell-rounds"
 import { type CastCost, castAgain, castCost, castSpell, isEngineSpell, spellById, withCastPaid } from "../sheet/spells"
+import { resolveScrollCheck } from "../sheet/scrolls"
 import { withSlot } from "../sheet/turn-slot"
 import type { StoryBeat } from "../story/beats"
 import { cleanStory, type StoryScene } from "../story/clean"
@@ -161,6 +162,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
       story: StoryBeat[]
       characters: TurnCharacter[]
       adventureId: string
+      order?: number
       isFinalEncounter?: boolean
     }
     character: TurnCharacter & { rollRequired: RequiredRoll }
@@ -280,39 +282,55 @@ export function createAdventureRollResultService(ports: GmPorts) {
         spellCast = { name: spell.name, facts: [...answered.facts, ...paidFacts] }
         numbers = { natural: 0, bonus: 0, total: 0, against: 0, success: false }
       } else {
-        const how = {
-          characters: turnCharacters,
-          casterId: args.characterId,
-          targets: required.cast.targets,
-          ...(spell.attack ? { attackDice: d20sFor(mode, args.dice) } : {}),
-          mode,
-          d20: rollD20,
-          roll: rollDie,
-          rules,
-          damageType: required.cast.damageType,
-          skill: required.cast.skill,
-          choice: required.cast.choice,
-          cover: required.cast.cover,
-          measured: required.cast.measured,
-          at: required.cast.at,
-          to: required.cast.to,
-          floor,
-          ...(required.cast.item ? { item: true } : {}),
-          // A casting that spends no slot though the spell has a level: a feature's, a Ritual, an invocation's at will.
-          ...(cost && "cost" in cost && cost.cost.kind !== "slot" && cost.cost.kind !== "item" ? { noSlot: true } : {}),
+        // Higher-level Spell Scroll (above caster's highest slot): requires a spellcasting ability check DC = 10 + spellLevel.
+        // On failure, per SRD 5.2.1, the scroll disintegrates with no effect.
+        const scrollCheck =
+          cost && "cost" in cost && cost.cost.kind === "item" && cost.cost.scroll && cost.known.item?.scrollCheckDc && args.character.sheet
+            ? resolveScrollCheck(args.character.sheet, cost.cost.index, rollD20())
+            : undefined
+        if (scrollCheck && !("problem" in scrollCheck) && !scrollCheck.passed) {
+          turnCharacters = turnCharacters.map((character) =>
+            character.id === args.characterId ? { ...character, sheet: scrollCheck.sheet } : character
+          )
+          rolls = reacted
+          spellCast = { name: spell.name, facts: [...(answered?.facts ?? []), scrollCheck.fact] }
+          numbers = { natural: scrollCheck.natural, bonus: scrollCheck.modifier, total: scrollCheck.total, against: scrollCheck.dc, success: false }
+        } else {
+          const scrollFacts = scrollCheck && !("problem" in scrollCheck) ? [scrollCheck.fact] : []
+          const how = {
+            characters: turnCharacters,
+            casterId: args.characterId,
+            targets: required.cast.targets,
+            ...(spell.attack ? { attackDice: d20sFor(mode, args.dice) } : {}),
+            mode,
+            d20: rollD20,
+            roll: rollDie,
+            rules,
+            damageType: required.cast.damageType,
+            skill: required.cast.skill,
+            choice: required.cast.choice,
+            cover: required.cast.cover,
+            measured: required.cast.measured,
+            at: required.cast.at,
+            to: required.cast.to,
+            floor,
+            ...(required.cast.item ? { item: true } : {}),
+            // A casting that spends no slot though the spell has a level: a feature's, a Ritual, an invocation's at will.
+            ...(cost && "cost" in cost && cost.cost.kind !== "slot" && cost.cost.kind !== "item" ? { noSlot: true } : {}),
+          }
+          // A cast with the choices that ride it (Metamagic), each wrapped around the engine's own resolution.
+          const cast = again
+            ? castAgain({ ...how, spellId: spell.id })
+            : resolveChosenCast({ choices: chosen, input: { ...how, spell, level: required.cast.level }, slot, resolve: (input) => castSpell(input) })
+          turnCharacters = cast.characters.map((character) => (character.id === args.characterId && cost ? pay(character, cost.cost) : character))
+          rolls = [...reacted, ...castBeats(by, args.character, spell, cast, names)]
+          spellCast = { name: spell.name, facts: [...(answered?.facts ?? []), ...scrollFacts, ...cast.facts, ...paidFacts], ...(isEngineSpell(spell) ? {} : { text: spell.description }) }
+          struckIds = required.cast.targets
+          const thrown = cast.attack?.roll
+          numbers = thrown
+            ? { natural: thrown.natural, bonus: thrown.bonus, total: thrown.total, against: thrown.armorClass, success: thrown.hit }
+            : { natural: 0, bonus: 0, total: 0, against: 0, success: true }
         }
-        // A cast with the choices that ride it (Metamagic), each wrapped around the engine's own resolution.
-        const cast = again
-          ? castAgain({ ...how, spellId: spell.id })
-          : resolveChosenCast({ choices: chosen, input: { ...how, spell, level: required.cast.level }, slot, resolve: (input) => castSpell(input) })
-        turnCharacters = cast.characters.map((character) => (character.id === args.characterId && cost ? pay(character, cost.cost) : character))
-        rolls = [...reacted, ...castBeats(by, args.character, spell, cast, names)]
-        spellCast = { name: spell.name, facts: [...(answered?.facts ?? []), ...cast.facts, ...paidFacts], ...(isEngineSpell(spell) ? {} : { text: spell.description }) }
-        struckIds = required.cast.targets
-        const thrown = cast.attack?.roll
-        numbers = thrown
-          ? { natural: thrown.natural, bonus: thrown.bonus, total: thrown.total, against: thrown.armorClass, success: thrown.hit }
-          : { natural: 0, bonus: 0, total: 0, against: 0, success: true }
       }
     } else if (isAttackRoll(required)) {
       // An attack: the engine rolls to hit against the target's Armor Class and, on a hit, the damage. The target's
@@ -336,6 +354,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
         cover: required.attack.cover,
         choices: required.attack.choices,
         charge: required.attack.charge,
+        currentOrder: args.turn.order,
         ask: (offer) => ordered(standing.find((character) => character.id === offer.to)?.standingOrders, offer.id, offer.matters),
       })
       blow = made.blow

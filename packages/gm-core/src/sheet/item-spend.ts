@@ -160,10 +160,11 @@ export function itemsRested(sheet: Sheet, kind: "short" | "long", roll?: (sides:
   return { sheet: after, facts }
 }
 
-/** The sheet with a casting from an item paid for: its charges spent, with the last charge's roll where `roll` is given, or its use. */
+/** The sheet with a casting from an item paid for: its charges spent, with the last charge's roll where `roll` is given, its use, or a consumed Spell Scroll. */
 export function withItemCastSpent(sheet: Sheet, cost: ItemCost, roll?: (sides: number) => number): { sheet: Sheet; facts: string[] } {
   const owned = sheet.items?.[cost.index]
   if (!owned) return { sheet, facts: [] }
+  if (cost.scroll) return { sheet: withOneUsed(sheet, cost.index), facts: [`The ${itemName(owned)} disintegrates as the spell is cast.`] }
   if (cost.use) return { sheet: withEntry(sheet, cost.index, withField(owned, "used", { ...owned.used, [cost.use]: (owned.used?.[cost.use] ?? 0) + 1 })), facts: [] }
   if (cost.charges < 1) return { sheet, facts: [] }
   return withChargesSpent(sheet, cost.index, cost.charges, roll)

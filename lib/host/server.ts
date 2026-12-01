@@ -15,6 +15,7 @@ import {
   unattuneItem,
   unequipWeapon,
 } from "@d20/gm-core/sheet/inventory"
+import { coatWeapon } from "@d20/gm-core/sheet/poisons"
 import { canAnswerReaction, reactionGuardMessage } from "@d20/gm-core/sheet/reaction-state"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import { NextResponse } from "next/server"
@@ -570,10 +571,17 @@ export async function applyHostedInventory(
               ? unequipWeapon(actor.sheet, invAction.equipmentId)
               : invAction.kind === "attune"
                 ? attuneItem(actor.sheet, invAction.itemIndex, { inCombat: fighting })
-                : unattuneItem(actor.sheet, invAction.itemIndex)
+                : invAction.kind === "unattune"
+                  ? unattuneItem(actor.sheet, invAction.itemIndex)
+                  : coatWeapon(actor.sheet, invAction.weaponId, invAction.poisonId, {
+                      inCombat: fighting,
+                      currentOrder: turn.order,
+                      actionAvailable,
+                      bonusActionAvailable: actionAvailable,
+                    })
     if (!res.ok) throw new HostError(400, res.reason)
     summary = `${actor.name} ${res.summary.charAt(0).toLowerCase()}${res.summary.slice(1)}`
-    warnings = res.warnings
+    warnings = "warnings" in res ? res.warnings : undefined
     nextCharacters = characters.map((c) => (c.id === actor.id ? { ...c, sheet: res.sheet } : c))
     updatedHeroes.push({ id: actor.id, sheet: res.sheet })
   }

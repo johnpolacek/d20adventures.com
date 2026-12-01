@@ -401,6 +401,8 @@ export function attackWithReactions<T extends InPlay>(args: {
   choices?: Record<string, string>
   /** Feet the attacker moved straight toward the target immediately before this attack, for a stat block's charge. */
   charge?: number
+  /** Current turn order, used to check 1-minute Basic Poison coating expiry. */
+  currentOrder?: number
   ask: Ask
 }): { characters: T[]; blow: Strike; target: T; reactions: ReactionTaken[] } {
   let characters = [...args.characters]
@@ -479,8 +481,15 @@ export function attackWithReactions<T extends InPlay>(args: {
     }
     return undefined
   }
-  const { target: struck, ...blow } = landBlow({ attacker, target, roll: args.roll, rules: args.rules, present: characters, turnOf, choices: args.choices, reduce, charged: args.charge }, rolled)
+  const { target: struck, ...blow } = landBlow(
+    { attacker, target, roll: args.roll, rules: args.rules, present: characters, turnOf, choices: args.choices, reduce, charged: args.charge, currentOrder: args.currentOrder },
+    rolled
+  )
   put(blow.reduced ? withReaction(struck) : struck)
+  if (blow.attackerSheet) {
+    const currentAttacker = characters.find((character) => character.id === args.attackerId)
+    if (currentAttacker) put({ ...currentAttacker, sheet: blow.attackerSheet })
+  }
   if (answer && blow.reduced) {
     const answered = answer({ characters: characters as unknown as Featured[], melee: rolled.attack.kind !== "ranged", roll: args.roll })
     characters = answered.characters as unknown as T[]

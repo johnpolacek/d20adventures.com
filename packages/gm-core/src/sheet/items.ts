@@ -5,6 +5,7 @@ import { magicItemRules } from "@d20/srd/magic-item-rules"
 import { magicItemById } from "@d20/srd/magic-items"
 import type { Bonus, MagicItem, MagicItemVariant } from "@d20/srd/schema/magic-items"
 import { skillById } from "@d20/srd/skills"
+import { spellById } from "@d20/srd/spells"
 import { hasFeature } from "./feature-rules"
 import { damageTypeProblem, effectWords, itemArmorClass, readItem, toldText } from "./item-effects"
 import { chargesOf, itemUseProblems, itemUseWords, usedParts } from "./item-use"
@@ -41,17 +42,26 @@ export const attunementLimitOf = (sheet: Sheet): number =>
 export function itemOf(owned: OwnedItem): { item: MagicItem; variant?: MagicItemVariant } | undefined {
   const item = magicItemById.get(owned.id)
   if (!item) return undefined
-  return { item, variant: item.variants?.find((variant) => variant.name === owned.variant) }
+  let variant = item.variants?.find((v) => v.name === owned.variant)
+  if (!variant && owned.id === "spell-scroll" && owned.variant) {
+    const spell = spellById.get(owned.variant)
+    if (spell) variant = item.variants?.find((v) => v.spellLevel === spell.level)
+  }
+  return { item, variant }
 }
 
 /**
  * An owned item's name: "Longsword +1", "Shield +2", "Wand of the War Mage +1", "Flame Tongue (Longsword)",
- * "Potion of Healing (greater)", "Feather Token (Anchor)".
+ * "Potion of Healing (greater)", "Feather Token (Anchor)", "Spell Scroll (Fireball)".
  */
 export function itemName(owned: OwnedItem): string {
   const found = itemOf(owned)
   if (!found) return owned.id
   const { item } = found
+  if (owned.id === "spell-scroll" && owned.variant) {
+    const spell = spellById.get(owned.variant)
+    if (spell) return `${item.name} (${spell.name})`
+  }
   const base = owned.base ? equipmentById.get(owned.base)?.name : undefined
   if (owned.variant && /^\+\d$/.test(owned.variant)) {
     const stem = item.name.replace(/, \+1, \+2, or \+3$/, "")
@@ -228,7 +238,8 @@ export function entryProblems(owned: Pick<OwnedItem, "id" | "variant" | "base">)
   const item = magicItemById.get(owned.id)
   if (!item) return [`"${owned.id}" is not a magic item`]
   const problems: string[] = []
-  if (item.variants && !item.variants.some((variant) => variant.name === owned.variant))
+  const validScrollSpell = owned.id === "spell-scroll" && Boolean(owned.variant && spellById.has(owned.variant))
+  if (item.variants && !validScrollSpell && !item.variants.some((variant) => variant.name === owned.variant))
     problems.push(`${item.name} comes as ${item.variants.map((variant) => variant.name).join(", ")}, and the sheet names ${owned.variant ? `"${owned.variant}"` : "none"}`)
   if (!item.variants && owned.variant) problems.push(`${item.name} comes in one version only`)
   if (item.base && !owned.base) problems.push(`${item.name} needs the item it is, such as a Longsword or Plate Armor`)

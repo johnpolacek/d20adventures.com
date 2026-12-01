@@ -17,6 +17,7 @@ import {
   type PartyPack,
   removePackEntryAt,
 } from "./party-pack"
+import { resolveWeaponPoison } from "./poisons"
 import type { OwnedItem, PackEntry, Sheet } from "./sheet"
 
 export type InventoryOk = { ok: true; sheet: Sheet; summary: string; warnings?: string[] }
@@ -62,6 +63,7 @@ export const inventoryActionSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("attune"), itemIndex: z.number().int().min(0) }),
   z.strictObject({ kind: z.literal("unattune"), itemIndex: z.number().int().min(0) }),
   z.strictObject({ kind: z.literal("transfer"), op: transferOpSchema }),
+  z.strictObject({ kind: z.literal("coatWeapon"), weaponId: idSchema, poisonId: idSchema }),
 ])
 export type InventoryAction = z.infer<typeof inventoryActionSchema>
 
@@ -129,6 +131,8 @@ function removeOwnedItemAt(items: readonly OwnedItem[], index: number): { next: 
 /** Display name for any PackEntry (SRD equipment, SRD poison, or custom item). */
 export function packEntryName(entry: PackEntryData): string {
   if (entry.name) return entry.name
+  const weaponPoison = resolveWeaponPoison(entry.id)
+  if (weaponPoison) return weaponPoison.name
   if (entry.kind === "poison") return poisonById.get(entry.id)?.name ?? entry.id
   return equipmentById.get(entry.id)?.name ?? entry.id
 }
@@ -432,7 +436,14 @@ export type SheetGearView = {
   coinLabel: string
   armor?: { id: string; name: string; category: string }
   shield: boolean
-  weapons: Array<{ id: string; name: string; bonus: number; damage: string; coated?: { poisonId: string; poisonName: string; hitsLeft: number } }>
+  weapons: Array<{
+    id: string
+    name: string
+    bonus: number
+    damage: string
+    coatable?: boolean
+    coated?: { poisonId: string; poisonName: string; hitsLeft: number }
+  }>
   attunement: { used: number; limit: number }
   pack: Array<{
     index: number
@@ -443,6 +454,7 @@ export type SheetGearView = {
     description?: string
     valueCp?: number
     equippable?: "armor" | "shield" | "weapon"
+    coatablePoison?: boolean
   }>
 }
 
@@ -458,16 +470,18 @@ export function gearViewOf(sheet: Sheet): SheetGearView {
       ? attack.damage.map((d) => `${d.dice ?? String(d.amount ?? 0)} ${d.type}`).join(" + ")
       : ""
     const coating = sheet.coated?.[id]
+    const coatable = entry?.kind === "weapon" && (entry.damage.type === "piercing" || entry.damage.type === "slashing")
     return {
       id,
       name: attack?.name ?? entry?.name ?? id,
       bonus: attack?.bonus ?? 0,
       damage,
+      ...(coatable ? { coatable: true } : {}),
       ...(coating
         ? {
             coated: {
               poisonId: coating.poisonId,
-              poisonName: poisonById.get(coating.poisonId)?.name ?? coating.poisonId,
+              poisonName: resolveWeaponPoison(coating.poisonId)?.name ?? poisonById.get(coating.poisonId)?.name ?? coating.poisonId,
               hitsLeft: coating.hitsLeft,
             },
           }
@@ -486,6 +500,7 @@ export function gearViewOf(sheet: Sheet): SheetGearView {
             ? "shield"
             : "armor"
           : undefined
+    const coatablePoison = (entry.kind === "poison" || entry.kind === "equipment") && Boolean(resolveWeaponPoison(entry.id))
     return {
       index,
       id: entry.id,
@@ -495,6 +510,7 @@ export function gearViewOf(sheet: Sheet): SheetGearView {
       ...(entry.description ? { description: entry.description } : {}),
       ...(entry.valueCp !== undefined ? { valueCp: entry.valueCp } : {}),
       ...(equippable ? { equippable } : {}),
+      ...(coatablePoison ? { coatablePoison: true } : {}),
     }
   })
 

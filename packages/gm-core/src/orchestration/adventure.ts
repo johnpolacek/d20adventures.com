@@ -20,6 +20,7 @@ import {
   unattuneItem,
   unequipWeapon,
 } from "../sheet/inventory"
+import { coatWeapon } from "../sheet/poisons"
 import type { LevelUpChoices } from "../sheet/level-up"
 import { inFight } from "../sheet/level-owed"
 import { levelOwed, takeLevel } from "../sheet/milestone"
@@ -596,10 +597,17 @@ export function createAdventure(ports: GmPorts) {
                 ? unequipWeapon(actor.sheet, parsed.equipmentId)
                 : parsed.kind === "attune"
                   ? attuneItem(actor.sheet, parsed.itemIndex, { inCombat: fighting })
-                  : unattuneItem(actor.sheet, parsed.itemIndex)
+                  : parsed.kind === "unattune"
+                    ? unattuneItem(actor.sheet, parsed.itemIndex)
+                    : coatWeapon(actor.sheet, parsed.weaponId, parsed.poisonId, {
+                        inCombat: fighting,
+                        currentOrder: turn.order,
+                        actionAvailable,
+                        bonusActionAvailable: actionAvailable,
+                      })
       if (!res.ok) return res
       summary = `${actor.name} ${res.summary.charAt(0).toLowerCase()}${res.summary.slice(1)}`
-      warnings = res.warnings
+      warnings = "warnings" in res ? res.warnings : undefined
       nextCharacters = characters.map((c) => (c.id === actor.id ? { ...c, sheet: res.sheet } : c))
       updatedHeroes.push({ id: actor.id, sheet: res.sheet })
     }

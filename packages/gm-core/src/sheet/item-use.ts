@@ -1,10 +1,11 @@
-import type { DamageTypeId } from "@d20/srd"
+import type { AbilityId, DamageTypeId } from "@d20/srd"
 import { magicItemById } from "@d20/srd/magic-items"
 import type { ItemSpell, MagicItem } from "@d20/srd/schema/magic-items"
 import type { Spell } from "@d20/srd/schema/spells"
 import { spellById } from "@d20/srd/spells"
 import type { BonusAction } from "./class-rules"
 import { isActive, itemName, itemOf } from "./items"
+import { canCastScroll, isSpellScroll } from "./scrolls"
 import type { OwnedItem, Sheet } from "./sheet"
 import { spellLabel } from "./spell-labels"
 
@@ -163,7 +164,7 @@ export type ItemCasting = {
   index: number
   item: string
   spell: string
-  cost: "charges" | "upcast" | "per-level" | "use" | "at-will"
+  cost: "charges" | "upcast" | "per-level" | "use" | "at-will" | "scroll"
   /** The charges a cast at `level` takes. */
   charges: number
   maxCharges?: number
@@ -176,6 +177,9 @@ export type ItemCasting = {
   attackBonus?: number
   /** It may be cast on the caster alone. */
   selfOnly?: true
+  /** For a Spell Scroll above the caster's highest slot level: the spellcasting ability check DC (10 + spellLevel). */
+  scrollCheckDc?: number
+  scrollAbility?: AbilityId
 }
 
 /**
@@ -183,11 +187,29 @@ export type ItemCasting = {
  * works now gives any: worn, and attuned where it needs Attunement. A spell is left out where the data says the item
  * casts it only under a condition the engine cannot know (`appliesWhen`, an Air spell of a Ring of Elemental Command), or
  * marks the item's spells as not fully typed. One whose number of charges is rolled when found gives none that cost
- * charges.
+ * charges. Castable Spell Scrolls (./scrolls) are included with `cost: "scroll"`.
  */
 export function itemSpellsOf(sheet: Sheet | undefined): ItemCasting[] {
   if (!sheet) return []
   return (sheet.items ?? []).flatMap((owned, index): ItemCasting[] => {
+    if (isSpellScroll(owned)) {
+      const check = canCastScroll(sheet, owned)
+      if (!check.ok) return []
+      return [
+        {
+          index,
+          item: itemName(owned),
+          spell: check.spell.id,
+          cost: "scroll",
+          charges: 0,
+          level: check.spell.level,
+          left: countOf(owned),
+          saveDc: check.saveDc,
+          attackBonus: check.attackBonus,
+          ...(check.checkDc !== undefined ? { scrollCheckDc: check.checkDc, scrollAbility: check.ability } : {}),
+        },
+      ]
+    }
     const found = itemOf(owned)
     // A consumable's spell comes with using it up (a Potion of Animal Friendship's), so it is not cast from the entry.
     if (!found || !isActive(sheet, owned) || found.item.consumable || found.item.untyped?.includes("spells")) return []
@@ -221,8 +243,8 @@ export function itemSpellsOf(sheet: Sheet | undefined): ItemCasting[] {
   })
 }
 
-/** What casting a spell from an item spends: so many of its charges, or one of its uses, and the level it is cast at. */
-export type ItemCost = { kind: "item"; index: number; charges: number; use?: string; level: number }
+/** What casting a spell from an item spends: so many of its charges, one of its uses, or consuming a Spell Scroll. */
+export type ItemCost = { kind: "item"; index: number; charges: number; use?: string; scroll?: true; level: number }
 
 /**
  * What a casting from an item costs at the level asked for (`level`), or why it cannot be made. A level above what the
@@ -230,6 +252,10 @@ export type ItemCost = { kind: "item"; index: number; charges: number; use?: str
  * refuses the cast.
  */
 export function itemCastCost(casting: ItemCasting, spell: Spell, level?: number): ItemCost | { problem: string } {
+  if (casting.cost === "scroll") {
+    if ((casting.left ?? 0) < 1) return { problem: `No ${casting.item} remains.` }
+    return { kind: "item", index: casting.index, charges: 0, scroll: true, level: spell.level }
+  }
   const at = (wanted: number, least: number, most: number) => Math.min(most, Math.max(least, wanted))
   let charges = casting.charges
   let castAt = casting.level
@@ -252,6 +278,11 @@ export function itemCastCost(casting: ItemCasting, spell: Spell, level?: number)
 
 /** How a casting from an item is paid for, in words for the read's spell list: "from the Wand of Magic Missiles, 1 charge a level up to level 3, 7 charges left". */
 export function itemCastingWords(casting: ItemCasting): string {
+  if (casting.cost === "scroll") {
+    const check = casting.scrollCheckDc ? `, DC ${casting.scrollCheckDc} spellcasting check` : ""
+    const count = (casting.left ?? 1) > 1 ? `, ${casting.left} scrolls left` : ""
+    return `from ${casting.item}, no slot, consumed${check}${count}`
+  }
   const left = casting.left === undefined ? "" : `, ${casting.left} ${casting.cost === "use" ? (casting.left === 1 ? "use" : "uses") : casting.left === 1 ? "charge" : "charges"} left`
   const how =
     casting.cost === "at-will"

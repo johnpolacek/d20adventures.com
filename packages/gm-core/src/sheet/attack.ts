@@ -31,6 +31,7 @@ import { type BlockRider, blockRidersOnHit, blockRiderWords, chargeOf, noLargerT
 import { itemTrainsWith, itemWeaponDamage } from "./item-effects"
 import { magicWeaponOf } from "./items"
 import { typesTaken } from "./monster-traits"
+import { applyPoisonOnHit, type PoisonHitResult } from "./poisons"
 import type { Rescued } from "./save-rules"
 import { shapeOf } from "./shape"
 import type { Sheet } from "./sheet"
@@ -467,6 +468,10 @@ export type Strike = {
   deflected?: true
   /** Rescues of the target's saves against what rode on the hit that another answered (Countercharm), for the caller to spend on them. */
   rescues?: Rescued[]
+  /** Weapon poison coating triggered on hit (./poisons). */
+  poison?: PoisonHitResult
+  /** Updated attacker sheet when a weapon poison coating hit was consumed or expired. */
+  attackerSheet?: Sheet
 }
 
 /** Whom an attack is made at: one who stands somewhere, with hit points to lose. */
@@ -504,6 +509,8 @@ export type StrikeArgs<T extends Target> = {
   reduce?: (taken: number, types: readonly DamageTypeId[]) => { id: string; taken: number } | undefined
   /** Feet the attacker moved straight toward the target immediately before this attack, for a stat block's charge (./hit-riders). */
   charged?: number
+  /** Current turn order, used to check 1-minute Basic Poison coating expiry. */
+  currentOrder?: number
 }
 
 /** An attack rolled and not yet landed: everything decided before the damage, where a reaction to the hit may fall. */
@@ -582,7 +589,7 @@ export function againstArmorClass(rolled: RolledAttack, armorClass: number): Rol
  * comes back as the blow left them.
  */
 export function landBlow<T extends Target>(
-  args: Pick<StrikeArgs<T>, "attacker" | "target" | "roll" | "rules" | "present" | "turnOf" | "choices" | "reduce" | "charged">,
+  args: Pick<StrikeArgs<T>, "attacker" | "target" | "roll" | "rules" | "present" | "turnOf" | "choices" | "reduce" | "charged" | "currentOrder">,
   rolled: RolledAttack
 ): Strike & { target: T } {
   const { attack, roll } = rolled
@@ -663,12 +670,34 @@ export function landBlow<T extends Target>(
   struck = { ...struck, character: block.target }
   riders.push(...block.riders)
   conditions.push(...block.conditions)
+  // Weapon poison coating triggered on Piercing/Slashing hit (./poisons).
+  let poison: PoisonHitResult | undefined
+  let attackerSheet: Sheet | undefined
+  if (args.attacker.sheet?.coated && taken > 0) {
+    const coatedHit = applyPoisonOnHit({
+      attackerSheet: args.attacker.sheet,
+      target: struck.character,
+      weaponId: attack.id,
+      dealtDamageTypes: [...new Set(damage.parts.map((part) => part.type))],
+      roll: args.roll,
+      damageAfterDefenses: (amount, type) => damageTaken({ parts: [{ type, dice: [], bonus: amount, total: amount }], total: amount }, defenses),
+      rollDice: (dice) => rollDamage([{ dice, type: "poison" }], args.roll).total,
+      currentOrder: args.currentOrder,
+    })
+    if (coatedHit) {
+      struck = { ...struck, character: coatedHit.target as typeof struck.character }
+      attackerSheet = coatedHit.attackerSheet
+      poison = coatedHit.result
+      conditions.push(...coatedHit.result.conditions)
+    }
+  }
+  const totalTaken = taken + (poison?.damageTaken ?? 0)
   return {
     attack,
     ...(names.length ? { features: names } : {}),
     roll,
     damage,
-    taken,
+    taken: totalTaken,
     hitPoints: { before, after: struck.character.hitPoints ?? 0, maximum: stats.hitPointMaximum },
     ...(struck.fate ? { fate: struck.fate } : {}),
     ...(struck.fate === "endures" ? { endured: enduringTraitOf(struck.character)?.name ?? "endurance" } : {}),
@@ -680,6 +709,8 @@ export function landBlow<T extends Target>(
     ...(riders.length ? { riders } : {}),
     ...(conditions.length ? { conditions } : {}),
     ...(block.spent.length ? { rescues: block.spent } : {}),
+    ...(poison ? { poison } : {}),
+    ...(attackerSheet ? { attackerSheet } : {}),
     target: struck.character,
   }
 }
@@ -727,5 +758,6 @@ export function strikeFacts(attacker: string, target: string, blow: Strike): str
         : `${target} has ${hitPoints.after} of ${hitPoints.maximum} hit points left${hitPoints.after * 2 <= hitPoints.maximum ? " and is Bloodied" : ""}.`
   const halved = blow.reduced ? (reactionRule(blow.reduced.id)?.damageWords?.(target) ?? "") : ""
   const trip = (blow.riders ?? []).map((rider) => (rider.id === STAT_BLOCK_RIDER ? blockRiderWords(attacker, target, rider) : (hitRule(rider.id)?.words?.(attacker, target, rider) ?? ""))).join("")
-  return `${attacker}'s ${attack.name} attack on ${target} ${roll.critical ? "is a CRITICAL HIT" : "HITS"}${blow.features?.length ? ` with a ${blow.features.join(" and ")}` : ""} (${roll.total} against Armor Class ${roll.armorClass}) for ${blow.taken} ${types} damage.${halved} ${stands}${trip}`
+  const poisonNote = blow.poison?.fact ?? ""
+  return `${attacker}'s ${attack.name} attack on ${target} ${roll.critical ? "is a CRITICAL HIT" : "HITS"}${blow.features?.length ? ` with a ${blow.features.join(" and ")}` : ""} (${roll.total} against Armor Class ${roll.armorClass}) for ${blow.taken} ${types} damage.${halved}${poisonNote} ${stands}${trip}`
 }

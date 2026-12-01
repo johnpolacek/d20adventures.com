@@ -251,6 +251,7 @@ function GearSection({
   onInventory?: (action: InventoryAction) => Promise<void> | void
   onOpenPartyPack?: () => void
 }) {
+  const coatableWeapon = gear.weapons.find((w) => w.coatable)
   return (
     <div className="mt-3 mb-2.5">
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -341,6 +342,11 @@ function GearSection({
                     )}
                     {entry.equippable === "weapon" && (
                       <Pill onClick={() => void onInventory({ kind: "equipWeapon", equipmentId: entry.id })}>Equip</Pill>
+                    )}
+                    {entry.coatablePoison && coatableWeapon && (
+                      <Pill onClick={() => void onInventory({ kind: "coatWeapon", weaponId: coatableWeapon.id, poisonId: entry.id })}>
+                        Coat {coatableWeapon.name}
+                      </Pill>
                     )}
                     <Pill onClick={() => void onInventory({ kind: "transfer", op: { direction: "toParty", what: "pack", index: entry.index, qty: 1 } })}>
                       To Pack
