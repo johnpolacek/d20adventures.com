@@ -44,7 +44,7 @@ export default async function SponsorsPage({ searchParams }: { searchParams: Pro
 
   return (
     <LedgerShell>
-      <TitlePage>
+      <TitlePage art="/images/updates/sponsors.webp">
         <p className="up-label">Keep the Lanterns Lit</p>
         <h1>Sponsor the Demo</h1>
         <p className="vn-head-as">The browser demo is free to play. Its game master runs on AI the site pays for, and a sponsor keeps it open for everyone.</p>
