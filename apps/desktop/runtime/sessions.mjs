@@ -1,4 +1,5 @@
 import { mkdirSync, renameSync, writeFileSync } from "node:fs"
+import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
 import { ClaudeSession, efforts, launch, locate, minimalEnv, runBounded, stop } from "./cli.mjs"
@@ -121,6 +122,22 @@ class CodexSession {
   }
 }
 
+// Grok reads Claude's and Cursor's MCP servers, plugins, CLAUDE.md, rules, skills and hooks from the home folder, and
+// would start the player's MCP servers in the GM's session. The GM runs with an empty home of its own and Grok's own
+// folder named directly, so its sign-in holds and nothing else is read, as Claude's session runs with
+// --strict-mcp-config and no setting sources. The switches below cover what an empty home might not.
+function grokLockdown() {
+  const home = join(tmpdir(), "d20-grok-home")
+  mkdirSync(home, { recursive: true })
+  const off = ["CLAUDE_AGENTS", "CLAUDE_HOOKS", "CLAUDE_MCPS", "CLAUDE_RULES", "CLAUDE_SKILLS", "CURSOR_AGENTS", "CURSOR_HOOKS", "CURSOR_MCPS", "CURSOR_RULES", "CURSOR_SKILLS", "MANAGED_MCPS"]
+  return {
+    GROK_HOME: process.env.GROK_HOME ?? join(homedir(), ".grok"),
+    HOME: home,
+    ...(process.platform === "win32" ? { USERPROFILE: home } : {}),
+    ...Object.fromEntries(off.map((name) => [`GROK_${name}_ENABLED`, "0"])),
+  }
+}
+
 class AcpSession {
   // `model` and `effort` are set on each new session through its config options. Without them the CLI runs its own
   // defaults, which for Grok is high effort.
@@ -133,6 +150,7 @@ class AcpSession {
     this.toolEvents = 0
     const env = minimalEnv()
     env.GROK_DISABLE_AUTOUPDATER = "1"
+    if (provider === "grok") Object.assign(env, grokLockdown())
     this.peer = new RpcPeer(locate(provider), ["agent", "stdio"], cwd, env)
     this.peer.onNotification = (method, params) => {
       if (method !== "session/update") return
