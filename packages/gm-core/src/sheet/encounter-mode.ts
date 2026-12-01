@@ -77,7 +77,7 @@ const isDown = (c: ModeCharacter) => isDead(c) || c.hitPoints === 0 || c.healthP
 const isDying = (c: ModeCharacter) => c.type === "pc" && isDown(c) && !isDead(c) && !c.deathSaves?.stable
 const isIncapacitated = (c: ModeCharacter) => !!c.conditions?.some((e) => INCAPACITATING.has(e.id))
 const takesTurn = (c: ModeCharacter) => {
-  if (isAway(c)) return false
+  if (hasFled(c)) return false
   if (isDying(c)) return !!c.rollRequired && typeof c.rollRequired === "object" && "deathSave" in c.rollRequired
   return !isDown(c) && !isIncapacitated(c)
 }

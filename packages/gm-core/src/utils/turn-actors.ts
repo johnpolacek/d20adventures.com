@@ -90,9 +90,10 @@ export function isIncapacitated(character: Standing): boolean {
 /**
  * Takes a turn this round: anyone up and able to act, and a dying hero whose Death Saving Throw is asked for. A hero who
  * drops mid-round makes theirs next round. One away takes none: what their spell lets them do there, the engine does.
+ * Nor does one who left the fight mid-round with their turn still open (a banished fiend, a steed sent away).
  */
 export function takesTurn(character: ActorLike): boolean {
-  if (isAway(character)) return false
+  if (hasFled(character)) return false
   if (isDying(character)) return !!character.rollRequired && "deathSave" in character.rollRequired
   return !isDown(character) && !isIncapacitated(character)
 }

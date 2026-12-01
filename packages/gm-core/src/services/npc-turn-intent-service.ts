@@ -52,7 +52,8 @@ export function buildNpcInitiativeOrder(characters: TurnCharacter[]): TurnCharac
   return characters
     .filter((character) => {
       const slot = slotOf(character)
-      if (slot.phase === "complete") return false
+      // One who left the fight mid-round, their turn still open, takes none: the round's end lets them go.
+      if (slot.phase === "complete" || character.fled) return false
       if (slot.phase === "pending") return !character.hasReplied
       return isAiControlledPc(character) || playsForMaster(character) || (isDying(character) && takesTurn(character))
     })

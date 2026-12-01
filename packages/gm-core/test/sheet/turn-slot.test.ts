@@ -112,3 +112,14 @@ test("buildNpcInitiativeOrder includes dominated heroes awaiting a roll and excl
     ["dominated", "ai", "dying", "npc"]
   )
 })
+
+test("buildNpcInitiativeOrder leaves out an NPC who left the fight mid-round with their turn still open", () => {
+  const steed = { id: "old-steed", name: "Otherworldly Steed", type: "npc", hitPoints: 20, healthPercent: 100, initiative: 12 } as TurnCharacter
+  // Find Steed cast again: the old steed is gone (fled) before its own turn came round.
+  const gone = applySlotEvent({ ...steed, fled: true } as TurnCharacter, { type: "reset" })
+  const goblin = applySlotEvent({ ...steed, id: "goblin", name: "Goblin", initiative: 8 } as TurnCharacter, { type: "reset" })
+  assert.deepEqual(
+    buildNpcInitiativeOrder([gone, goblin]).map((c) => c.id),
+    ["goblin"]
+  )
+})
