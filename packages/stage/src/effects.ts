@@ -139,6 +139,7 @@ export class Effects {
   readonly light = new THREE.PointLight("#ffffff", 0, 9, 1.6)
   private live: Live[] = []
   private soft: THREE.Texture | null = null
+  private disposed = false
   private lightOwner: Live | null = null
   private tier: TierName = "high"
   private viewportH = 900
@@ -179,6 +180,10 @@ export class Effects {
   }
 
   private add(duration: number, objects: THREE.Object3D[], update: Live["update"], cleanup?: () => void): Promise<EffectOutcome> {
+    // Nothing updates a disposed set of effects, so one started late is freed and cancelled rather than left hanging.
+    if (this.disposed) {
+      return new Promise((resolve) => this.finish({ t: 0, duration, update, objects, done: resolve, cleanup }, "cancelled"))
+    }
     for (const o of objects) this.group.add(o)
     return new Promise((resolve) => {
       const live: Live = { t: 0, duration, update, objects, done: resolve, cleanup }
@@ -221,15 +226,18 @@ export class Effects {
     for (const l of [...this.live]) this.finish(l, "cancelled")
   }
   dispose() {
+    this.disposed = true
     this.clear()
     this.group.remove(this.warmup.group)
     this.warmup.dispose()
     this.soft?.dispose()
+    this.soft = null
   }
 
   // ── Effects ──
   // `shot`: what an arrow's flight carries instead, a stone from a sling or a thrown knife (stage.ts).
   async play(kind: EffectKind, from: EffectEnd, to: EffectEnd | undefined, element?: Element, shot?: Shot): Promise<void> {
+    if (this.disposed) return
     const target = to ?? from
     const flies = kind === "arrow" ? shot : undefined
     this.host.event?.({ type: "effect", kind, element, phase: "start", struck: !!target.id, ...(flies ? { shot: flies } : {}) })

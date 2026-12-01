@@ -252,6 +252,8 @@ export class Stage {
   private waiting: (Impact & { until: number }) | null = null
   private jolts: { shake: number; punch: number; at: number; seed: number }[] = []
   private joltTimers: ReturnType<typeof setTimeout>[] = []
+  // Windups an effect waits out before it fires: cleared and resolved on dispose, so the effect stops there.
+  private windups = new Map<ReturnType<typeof setTimeout>, () => void>()
   // Seconds left of a blow's hold (HOLD).
   private stop = 0
   // What the current take is, by the director's name for it.
@@ -1970,7 +1972,16 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const toward = typeof to === "string" ? (this.cast.some((c) => c.id === to) ? this.castAt(to) : undefined) : to ? this.point(to) : undefined
     const lands = move ? this.models.act(from, move, toward) : null
     if (WEAPON_MOVES.includes(kinds[0])) this.body(from, "strike")
-    if (lands) await new Promise((r) => setTimeout(r, lands * 1000))
+    if (lands) {
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(() => {
+          this.windups.delete(timer)
+          resolve()
+        }, lands * 1000)
+        this.windups.set(timer, resolve)
+      })
+      if (this.lifecycle.isDisposed) return
+    }
     if (miss && typeof to === "string") {
       const dodge = this.models.moveFor(to, "dodge")
       if (dodge) {
@@ -2218,6 +2229,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.readyResolve = null
     this.shotListeners.clear()
     for (const t of this.joltTimers) clearTimeout(t)
+    for (const [timer, resolve] of this.windups) {
+      clearTimeout(timer)
+      resolve()
+    }
+    this.windups.clear()
     if (this.probe) {
       this.probe.seen.depthTexture?.dispose()
       this.probe.seen.dispose()

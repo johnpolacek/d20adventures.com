@@ -65,3 +65,20 @@ test("Effects.clear() and dispose() cancel a missile flight without emitting lan
     restore()
   }
 })
+
+test("Effects.play() after dispose() resolves at once and adds nothing to the scene", async () => {
+  const restore = installCanvasStub()
+  try {
+    const fx = new Effects({ camera: new THREE.PerspectiveCamera(), hit: () => {}, event: () => {} })
+    fx.dispose()
+    const settled = await Promise.race([
+      fx.play("bolt", { at: new THREE.Vector3(0, 1, 0) }, { at: new THREE.Vector3(10, 1, 0), id: "target-1" }, "fire").then(() => "done"),
+      new Promise((r) => setTimeout(() => r("hung"), 50)),
+    ])
+    assert.equal(settled, "done")
+    assert.equal(fx.group.children.length, 1)
+    assert.equal(fx.group.children[0], fx.light)
+  } finally {
+    restore()
+  }
+})
