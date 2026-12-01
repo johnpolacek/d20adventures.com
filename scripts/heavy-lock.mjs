@@ -77,7 +77,10 @@ function cappedEnv(held) {
   if (held) env.D20_HEAVY_LOCK_HELD = "1"
   if (!env.VIPS_CONCURRENCY) env.VIPS_CONCURRENCY = "2"
   const opts = env.NODE_OPTIONS ?? ""
-  if (!opts.includes("--max-old-space-size")) env.NODE_OPTIONS = `${opts} --max-old-space-size=2048`.trim()
+  // 2 GB keeps sessions sharing this 8 GB Mac alive. Vercel's build machine has 8 GB to itself, and the build's type
+  // check needs more than 2 GB, so it gets 6 GB there.
+  const heap = env.VERCEL ? 6144 : 2048
+  if (!opts.includes("--max-old-space-size")) env.NODE_OPTIONS = `${opts} --max-old-space-size=${heap}`.trim()
   return env
 }
 
