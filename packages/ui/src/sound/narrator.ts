@@ -226,10 +226,13 @@ function failNarrator() {
 // it was heard. `pause` holds the words where they are and `resume` goes on from there. `progress` is how much of the
 // paragraph has been heard, 0 to 1, each piece weighed by its length, so it moves steadily while later ones are still
 // being made.
+// `stalling` is a first sentence that came late before the narrator has ever spoken: the paragraph is given up and
+// `done` has settled, but the sentence is still watched, and the narrator is turned off if it fails or never comes.
 export type SpeakPhase =
   | { kind: "buffering" }
   | { kind: "playing" }
   | { kind: "paused"; heldAt: number }
+  | { kind: "stalling" }
   | { kind: "stopped" }
 
 export type Speaking = { done: Promise<boolean>; stop: () => void; pause: () => void; resume: () => void; progress: () => number; phase?: () => SpeakPhase }
@@ -268,7 +271,8 @@ export function createSpeaking(
   const placed: Piece[] = []
   let base = c.currentTime + 0.05
   let phase: SpeakPhase = { kind: "buffering" }
-  const isStopped = () => phase.kind === "stopped"
+  // Stalling is over as far as the paragraph goes: nothing more is played, paused or resumed.
+  const isStopped = () => phase.kind === "stopped" || phase.kind === "stalling"
   const isPaused = () => phase.kind === "paused"
   const now = () => (phase.kind === "paused" ? phase.heldAt : c.currentTime - base)
   let skipped = 0
@@ -305,11 +309,10 @@ export function createSpeaking(
     p.src.stop()
     p.src = undefined
   }
-  const stop = () => {
-    if (phase.kind === "stopped") return
-    phase = { kind: "stopped" }
+  // Lets go of the sound and settles `done`. Stopped or stalling, nothing more is played.
+  const release = (next: { kind: "stopped" } | { kind: "stalling" }) => {
+    phase = next
     clearLate()
-    clearStalled()
     heard.forEach(clearTimeout)
     heard.length = 0
     placed.forEach(silence)
@@ -318,13 +321,35 @@ export function createSpeaking(
     unduck = null
     finish()
   }
+  // A stall being watched is the narrator's to judge, not the paragraph's, so stopping the paragraph leaves it running.
+  const stop = () => {
+    if (phase.kind === "stopped" || phase.kind === "stalling") return
+    release({ kind: "stopped" })
+  }
+  const watchStall = (m: Promise<NarratorClip>) => {
+    release({ kind: "stalling" })
+    const settle = (stalled: boolean) => {
+      if (phase.kind !== "stalling") return
+      clearStalled()
+      phase = { kind: "stopped" }
+      if (stalled) runtime.onStalled()
+    }
+    stalledTimer = setTimeout(() => {
+      stalledTimer = null
+      settle(true)
+    }, stalledMs)
+    m.then(
+      () => settle(false),
+      () => settle(true)
+    )
+  }
   // The last piece has ended once they are all made and none is left to play.
   const ended = () => {
-    if (phase.kind === "stopped" || phase.kind === "paused") return
+    if (isStopped() || phase.kind === "paused") return
     if (all && placed.every((p) => !p.src) && now() >= (placed.at(-1)?.start ?? 0) + (placed.at(-1)?.buffer.duration ?? 0) - 0.01) stop()
   }
   const play = (p: Piece) => {
-    if (phase.kind === "stopped" || phase.kind === "paused") return
+    if (isStopped() || phase.kind === "paused") return
     const offset = Math.max(0, now() - p.start)
     if (offset >= p.buffer.duration) return
     const src = c.createBufferSource()
@@ -371,19 +396,7 @@ export function createSpeaking(
         cancelLate = null
         if (isStopped() || clip === "stopped") return
         if (clip === "late") {
-          if (!runtime.hasSpokenOnce()) {
-            stalledTimer = setTimeout(() => {
-              stalledTimer = null
-              if (!isStopped()) runtime.onStalled()
-            }, stalledMs)
-            m.then(
-              () => clearStalled(),
-              () => {
-                clearStalled()
-                if (!isStopped()) runtime.onStalled()
-              }
-            )
-          }
+          if (!heardAny && !runtime.hasSpokenOnce()) return watchStall(m)
           break
         }
         if (!clip) {
@@ -408,7 +421,7 @@ export function createSpeaking(
     })()
   })
   const pause = () => {
-    if (phase.kind === "stopped" || phase.kind === "paused") return
+    if (isStopped() || phase.kind === "paused") return
     phase = { kind: "paused", heldAt: Math.max(0, now()) }
     heard.forEach(clearTimeout)
     heard.length = 0
@@ -424,7 +437,7 @@ export function createSpeaking(
     ended()
   }
   const progress = () => {
-    if (phase.kind === "stopped") return heardAny ? 1 : 0
+    if (isStopped()) return heardAny ? 1 : 0
     const t = now()
     let got = skipped
     for (const p of placed) if (p) got += p.weight * Math.min(1, Math.max(0, (t - p.start) / p.buffer.duration))

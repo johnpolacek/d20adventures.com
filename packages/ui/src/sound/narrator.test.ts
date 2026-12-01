@@ -112,19 +112,59 @@ test("createSpeaking transitions buffering -> playing -> paused -> playing -> st
   assert.equal(await sp.done, true)
 })
 
-test("createSpeaking clears stalled timeout when stop() is called after a late clip", async () => {
-  // Never resolves — triggers `late` after 20ms, which schedules `stalledTimer` for 40ms
+test("a first sentence that comes late gives up the paragraph, then turns the narrator off once it stalls", async () => {
+  // Never resolves: `late` fires after 20 ms, and the stall after 40 ms more.
   const mock = createMockRuntime(() => new Promise<NarratorClip>(() => {}), { lateMs: 20, stalledMs: 40 })
 
   const sp = createSpeaking("Still waiting for the voice model to wake.", "bf_emma", mock.runtime)
   assert.ok(sp)
 
-  // Wait for `late` to fire -> `done` settles with false and calls `stop()`, which clears `stalledTimer`
-  const heard = await sp.done
-  assert.equal(heard, false)
-  assert.equal(sp.phase?.().kind, "stopped")
-
-  // Wait past stalledMs to prove the cleared stalledTimer never triggers onStalled
-  await new Promise((r) => setTimeout(r, 70))
+  // The story does not wait: `done` settles unheard as soon as the sentence is late.
+  assert.equal(await sp.done, false)
+  assert.equal(sp.phase?.().kind, "stalling")
   assert.equal(mock.stalledCalls, 0)
+
+  // Stopping the paragraph, as a skip or an unmount does, leaves the stall watch running.
+  sp.stop()
+  assert.equal(sp.phase?.().kind, "stalling")
+
+  await new Promise((r) => setTimeout(r, 70))
+  assert.equal(mock.stalledCalls, 1)
+  assert.equal(sp.phase?.().kind, "stopped")
+})
+
+test("a late first sentence that then fails turns the narrator off at once", async () => {
+  let reject!: (e: Error) => void
+  const mock = createMockRuntime(
+    () =>
+      new Promise<NarratorClip>((_, r) => {
+        reject = r
+      }),
+    { lateMs: 20, stalledMs: 10_000 }
+  )
+  const sp = createSpeaking("The model failed to load.", "bf_emma", mock.runtime)
+  assert.ok(sp)
+  assert.equal(await sp.done, false)
+  reject(new Error("model failed"))
+  await new Promise((r) => setTimeout(r, 5))
+  assert.equal(mock.stalledCalls, 1)
+  assert.equal(sp.phase?.().kind, "stopped")
+})
+
+test("a late first sentence that arrives before the stall leaves the narrator on", async () => {
+  let resolve!: (c: NarratorClip) => void
+  const mock = createMockRuntime(
+    () =>
+      new Promise<NarratorClip>((r) => {
+        resolve = r
+      }),
+    { lateMs: 20, stalledMs: 60 }
+  )
+  const sp = createSpeaking("Only slow, as a new game starts.", "bf_emma", mock.runtime)
+  assert.ok(sp)
+  assert.equal(await sp.done, false)
+  resolve({ audio: new Float32Array(2400), rate: 24000 })
+  await new Promise((r) => setTimeout(r, 90))
+  assert.equal(mock.stalledCalls, 0)
+  assert.equal(sp.phase?.().kind, "stopped")
 })
