@@ -10,8 +10,8 @@ import {
   isOpenSpotlight,
   isParallelExploration,
   npcShouldAct,
-  spotlightActor,
-  waitingOnHuman,
+  phaseActor,
+  turnPhase,
   wasAddressed,
 } from "../sheet/encounter-mode"
 import { hiddenFrom, searchRoll } from "../sheet/hiding"
@@ -490,9 +490,13 @@ export function createNpcTurnService(ports: GmPorts) {
       } catch (error) {
         if (error instanceof ReactionPending) {
           // The answer has written nothing. The round waits on the hero's answer, as in one lane.
+          // If this NPC already answered an earlier hero this round, reopen its slot so turnPhase and
+          // processNpcTurnsAfterCurrent resume it instead of treating the reaction as an orphan.
+          const reopen = slotOf(npc).phase === "complete" ? [{ id: npc.id, character: applySlotEvent(npc, { type: "reset" }) }] : undefined
           await commit(() =>
             ports.store.mergeTurn({
               turnId,
+              ...(reopen ? { patchCharacters: reopen } : {}),
               reaction: {
                 status: "offered" as const,
                 offer: error.offer,
@@ -572,11 +576,12 @@ export function createNpcTurnService(ports: GmPorts) {
     // Parallel exploration on a host that runs it (../ports `TurnLocks`): each hero's beat was answered as it was
     // taken. Here only AI companions play while a hero is still out, and once all are done, a `proactive` NPC that has
     // not acted this round, before the round ends.
-    const scoped = !!ports.locks && isParallelExploration(turn, adventure.spotlight)
-    // In exploration Open Spotlight, human heroes always get the floor before reactive NPCs act.
-    const up = scoped ? spotlightActor(turn, adventure.spotlight, { scoped }) : undefined
-    if (isOpenSpotlight(turn, adventure.spotlight) && (scoped ? !!up && isHumanPc(up) : waitingOnHuman(turn, adventure.spotlight))) {
-      console.log("[LLM DM] Exploration Open Spotlight waits on a human hero before NPCs act")
+    let scoped = !!ports.locks && isParallelExploration(turn, adventure.spotlight)
+    // Stop before NPCs whenever a human hero currently owns the turn — in Open Spotlight, or in combat when a hero's
+    // initiating attack is awaiting its roll ahead of faster foes (`turnPhase`).
+    const up = phaseActor(turn, turnPhase(turn, adventure.spotlight, { scoped }))
+    if (up && isHumanPc(up)) {
+      console.log("[LLM DM] Turn waits on a human hero before NPCs act:", up.name)
       return
     }
 
@@ -621,13 +626,21 @@ export function createNpcTurnService(ports: GmPorts) {
 
     const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
     let characters = turn.characters as TurnCharacter[]
-    // Take a snapshot of the current initiative order
-    const initiativeOrder = buildNpcInitiativeOrder(characters)
+    const buildOrder = (chars: TurnCharacter[], reactionNpcId?: string) => {
+      const ordered = buildNpcInitiativeOrder(chars)
+      if (!reactionNpcId) return ordered
+      const idx = ordered.findIndex((c) => c.id === reactionNpcId)
+      return idx > 0 ? [ordered[idx], ...ordered.slice(0, idx), ...ordered.slice(idx + 1)] : ordered
+    }
+    // Take a snapshot of the current initiative order, hoisting any active reaction holder first so a dying or pending
+    // hero higher in initiative cannot deadlock resuming the reaction.
+    let queue = buildOrder(characters, turn.reaction?.npc)
+    const initialOrderCount = queue.length
 
     console.log(`[NPC:${npcRequestId}] Initiative order analysis:`, {
       totalCharacters: characters.length,
-      incompleteCharacters: initiativeOrder.length,
-      initiativeOrder: initiativeOrder.map((c) => ({
+      incompleteCharacters: queue.length,
+      initiativeOrder: queue.map((c) => ({
         id: c.id,
         name: c.name,
         type: c.type,
@@ -640,10 +653,12 @@ export function createNpcTurnService(ports: GmPorts) {
     })
 
     let processedNpcCount = 0
-    for (const char of initiativeOrder) {
+    while (queue.length > 0) {
+      const char = queue.shift()!
       // A way out of the encounter met by what has been done this round ends the round here: those still to act do not,
       // and the round's end takes the way out (./exit-check-service). Asked again only once the story has grown.
       const now = await ports.store.getTurn({ turnId })
+      if (now) scoped = !!ports.locks && isParallelExploration(now, adventure.spotlight)
       if (now && asked.get(turnId) !== now.story.length) {
         asked.set(turnId, now.story.length)
         if (await exitMet({ settingId: adventure.settingId, planId: adventure.planId, turn: { encounterId: now.encounterId, story: now.story, characters: now.characters as TurnCharacter[], focus: now.focus }, worldState: adventure.worldState })) {
@@ -671,6 +686,7 @@ export function createNpcTurnService(ports: GmPorts) {
         // initiative order. On failure leave them pending so the client-side
         // ensureNpcProcessed safety net can retry instead of wedging the turn.
         console.log("[LLM] Processing AI companion turn:", char.name)
+        const wasCombat = inCombat(now ?? turn)
         try {
           await processAiPcTurn({
             turnId,
@@ -680,6 +696,13 @@ export function createNpcTurnService(ports: GmPorts) {
         } catch (error) {
           console.error("[LLM] AI companion turn failed, stopping loop for retry:", char.name, error)
           break
+        }
+        if (!wasCombat) {
+          const afterAi = await ports.store.getTurn({ turnId })
+          if (afterAi && inCombat(afterAi)) {
+            scoped = false
+            queue = buildOrder(afterAi.characters as TurnCharacter[], afterAi.reaction?.npc)
+          }
         }
         if (++played >= limit) break
         continue
@@ -739,7 +762,7 @@ export function createNpcTurnService(ports: GmPorts) {
         )
       )
 
-      const npc = characters.find((c) => c.id === char.id && c.type === "npc" && slotOf(c).phase === "pending" && !c.hasReplied)
+      const npc = characters.find((c) => c.id === char.id && c.type === "npc" && slotOf(c).phase === "pending" && !c.hasReplied && takesTurn(c) && !hasFled(c))
       if (!npc) {
         if (turn.reaction?.npc === char.id) {
           await ports.store.updateTurn({ turnId: turn._id, patch: { reaction: null, updatedAt: Date.now() } })
@@ -919,6 +942,11 @@ export function createNpcTurnService(ports: GmPorts) {
         patch: resume ? { ...patched, reaction: null } : patched,
       })
 
+      if (startedCombat) {
+        scoped = false
+        queue = buildOrder(startedCombat.characters)
+      }
+
       processedNpcCount++
       console.log(
         `[LLM DM] Completed processing NPC ${processedNpcCount}`,
@@ -927,7 +955,7 @@ export function createNpcTurnService(ports: GmPorts) {
             npcName: npc.name,
             npcId: npc.id,
             processedNpcCount,
-            totalNpcsInOrder: initiativeOrder.filter((c) => c.type === "npc").length,
+            remainingInQueue: queue.filter((c) => c.type === "npc").length,
           },
           null,
           2
@@ -972,7 +1000,7 @@ export function createNpcTurnService(ports: GmPorts) {
 
     console.log(`[NPC:${npcRequestId}] NPC turns processing completed:`, {
       processed: processedNpcCount,
-      total: initiativeOrder.length,
+      total: initialOrderCount,
     })
   }
   return { processNpcTurnWithLLM, processNpcTurnsAfterCurrent, processScopedNpcAnswer, scopedNpcsFor }

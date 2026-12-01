@@ -1,7 +1,7 @@
 import { slotOf } from "../sheet/turn-slot"
 import type { TurnCharacter } from "../types/adventure"
 import type { AdventureEncounter, AdventurePlan } from "../types/adventure-plan"
-import { isAiControlledPc, isDying, playsForMaster, takesTurn } from "../utils/turn-actors"
+import { hasFled, isAiControlledPc, isDying, playsForMaster, takesTurn } from "../utils/turn-actors"
 
 export function findEncounterInPlan(plan: AdventurePlan, encounterId: string): AdventureEncounter | null {
   return (
@@ -52,8 +52,8 @@ export function buildNpcInitiativeOrder(characters: TurnCharacter[]): TurnCharac
   return characters
     .filter((character) => {
       const slot = slotOf(character)
-      // One who left the fight mid-round, their turn still open, takes none: the round's end lets them go.
-      if (slot.phase === "complete" || character.fled) return false
+      // One who left the fight mid-round or is away (Banishment/Maze), their turn still open, takes none.
+      if (slot.phase === "complete" || hasFled(character)) return false
       if (slot.phase === "pending") return !character.hasReplied
       return isAiControlledPc(character) || playsForMaster(character) || (isDying(character) && takesTurn(character))
     })

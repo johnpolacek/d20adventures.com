@@ -1,12 +1,13 @@
 "use server"
 
+import { spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { auth } from "@clerk/nextjs/server"
 import { after } from "next/server"
 import type { Id } from "@/convex/_generated/dataModel"
 import { assertAdventureAccessByTurn } from "@/lib/adventure-access"
 import { processNpcTurnsAfterCurrent } from "@/lib/services/npc-turn-service"
 import { maybeTriggerStoryviewAutoGeneration } from "@/lib/services/turn-audio-service"
-import { findCurrentActor, hasPendingAutonomousAction } from "@/lib/utils/turn-actors"
+import { hasPendingAutonomousAction } from "@/lib/utils/turn-actors"
 
 export async function ensureNpcProcessed(turnId: Id<"turns">): Promise<{ status: string }> {
   const { userId } = await auth()
@@ -21,7 +22,7 @@ export async function ensureNpcProcessed(turnId: Id<"turns">): Promise<{ status:
   if (adventure.host) return { status: "hosted" }
 
   const characters = turn.characters || []
-  const currentActor = findCurrentActor(characters)
+  const currentActor = spotlightActor(turn, adventure.spotlight)
 
   console.log(`[ensureNpcProcessed] Turn analysis:`, {
     turnId: turn._id.toString(),

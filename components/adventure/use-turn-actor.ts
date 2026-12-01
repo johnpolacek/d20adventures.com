@@ -4,9 +4,10 @@
 // Pure derivation from TurnContext — no effects, so consumers can't accidentally
 // double-trigger NPC processing.
 
+import { spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { useUser } from "@clerk/nextjs"
 import { useTurnContext } from "@/lib/context/TurnContext"
-import { findCurrentActor, hasPendingAutonomousAction, isAiControlledPc, isDead, takesTurn } from "@/lib/utils/turn-actors"
+import { hasPendingAutonomousAction, isAiControlledPc, isDead, takesTurn } from "@/lib/utils/turn-actors"
 import type { TurnCharacter } from "@/types/adventure"
 
 export function useTurnActor() {
@@ -18,8 +19,8 @@ export function useTurnActor() {
   // Sort characters by initiative (highest first) and find the current actor
   const charactersByInitiative = (currentTurn?.characters || []).slice().sort((a, b) => (b.initiative ?? 0) - (a.initiative ?? 0))
 
-  // Find the current actor: highest initiative, not complete, and not dead
-  const currentCharacter = findCurrentActor(currentTurn?.characters || [])
+  // Find the current actor via TurnPhase (prioritizing a mid-roll hero even after combat starts)
+  const currentCharacter = currentTurn ? spotlightActor(currentTurn) : undefined
 
   // Waiting on the server to play an autonomous actor (an NPC or an
   // AI-controlled companion). Name kept for the many existing consumers.

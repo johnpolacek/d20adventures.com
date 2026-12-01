@@ -118,8 +118,9 @@ test("buildNpcInitiativeOrder leaves out an NPC who left the fight mid-round wit
   // Find Steed cast again: the old steed is gone (fled) before its own turn came round.
   const gone = applySlotEvent({ ...steed, fled: true } as TurnCharacter, { type: "reset" })
   const goblin = applySlotEvent({ ...steed, id: "goblin", name: "Goblin", initiative: 8 } as TurnCharacter, { type: "reset" })
+  const banished = applySlotEvent({ ...steed, id: "mage", name: "Mage", initiative: 18, spellEffects: [{ spell: "Banishment", away: true }] } as TurnCharacter, { type: "reset" })
   assert.deepEqual(
-    buildNpcInitiativeOrder([gone, goblin]).map((c) => c.id),
+    buildNpcInitiativeOrder([gone, banished, goblin]).map((c) => c.id),
     ["goblin"]
   )
 })

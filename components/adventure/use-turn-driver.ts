@@ -1,9 +1,10 @@
 "use client"
 
+import { spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { useEffect, useRef, useState } from "react"
 import { ensureNpcProcessed } from "@/app/_actions/ensure-npc-processed"
 import type { Id } from "@/convex/_generated/dataModel"
-import { findCurrentActor, hasPendingAutonomousAction } from "@/lib/utils/turn-actors"
+import { hasPendingAutonomousAction } from "@/lib/utils/turn-actors"
 import type { Turn } from "@/types/adventure"
 import { controlsHero } from "./turn-reaction"
 
@@ -31,7 +32,7 @@ function deriveDriverPhase(turn: Turn | null, disableSSE: boolean, userId: strin
     }
     return { kind: "idle" }
   }
-  const actor = findCurrentActor(turn.characters ?? [])
+  const actor = spotlightActor(turn)
   if (actor && hasPendingAutonomousAction(actor)) {
     return {
       kind: "processing_npc",

@@ -318,4 +318,6 @@ test("in parallel exploration an answered or expired reaction resumes its NPC's 
   // A reaction whose NPC's turn is over holds nothing.
   const over = { mode: "exploration" as const, characters: [poppen, { ...bandit, hasReplied: true, isComplete: true }, lyra, mira], reaction: { ...offer, status: "answered" as const } }
   assert.equal(turnPhase(over, "open", { scoped: true }).kind, "exploration_open")
+  // While a reaction holds the turn, no hero can start a new beat in Open Spotlight either.
+  assert.equal(canActInTurn({ mode: "exploration", characters, reaction: { ...offer, status: "offered" } }, "poppen", "open"), undefined)
 })

@@ -238,14 +238,16 @@ export function waitingOnHuman(turn: PhaseTurn, spotlight: SpotlightMode = "open
  *   - A pending, able human PC may claim a beat (for `reply`, `skip`, or `suggest`).
  */
 export function canActInTurn<C extends ModeCharacter>(turn: PhaseTurn<C>, characterId: string, spotlight: SpotlightMode = "open"): C | undefined {
+  const phase = turnPhase(turn, spotlight)
+  if (phase.kind === "awaiting_reaction") return undefined
   if (!isOpenSpotlight(turn, spotlight)) {
-    const actor = spotlightActor(turn, spotlight)
+    const actor = phaseActor(turn, phase)
     return actor?.id === characterId && isHumanPc(actor) ? actor : undefined
   }
   const hero = turn.characters.find((c) => c.id === characterId)
   if (!hero || !isHumanPc(hero) || !takesTurn(hero)) return undefined
-  const phase = slotOf(hero).phase
-  return phase === "awaiting_roll" || phase === "pending" ? hero : undefined
+  const slot = slotOf(hero).phase
+  return slot === "awaiting_roll" || slot === "pending" ? hero : undefined
 }
 
 /**
