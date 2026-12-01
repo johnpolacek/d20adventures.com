@@ -74,6 +74,18 @@ pnpm dev:fresh    # Kill ports first, then dev
 
 Copy `.env.example` to `.env.local` and fill in the required keys: Convex, Clerk, a shared store secret and Gemini.
 
+## Self-Hosting
+
+You can run your own instance of the website and desktop host completely outside `d20adventures.com` (under `AGPL-3.0`; see [License](#license)):
+
+1. **Deploy Convex** (`npx convex deploy`) and set `STORE_SERVER_SECRET` in both Convex (`npx convex env set STORE_SERVER_SECRET <value>`) and your web host environment.
+2. **Set up Clerk** for authentication (`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`) and set `NEXT_PUBLIC_APP_URL` to your site's URL.
+3. **Configure S3 storage** (`AWS_KEY`, `AWS_SECRET`, `AWS_REGION`, `AWS_BUCKET_DATA`, `AWS_BUCKET_PUBLIC`) for hosted narrator audio clips, character uploads, and stage assets (`pnpm stage:sync`). Set `GOOGLE_GENERATIVE_AI_API_KEY` if you also want the site's built-in solo web demo enabled.
+4. **Deploy the Next.js site** (Vercel or any Node host running `pnpm build && pnpm start`).
+5. **Point the desktop app at your instance** by launching it with `D20_SITE_URL=https://your-domain.example` so account linking, hosted lobbies, and turn jobs connect to your server instead of `d20adventures.com`.
+
+Note: heavy 3D figure `.glb` files and stage art live in object storage rather than git, so a self-hosted instance can either use your own authored adventures and assets or build packages from the repo's markdown and stage definitions.
+
 ## Checks
 
 ```sh

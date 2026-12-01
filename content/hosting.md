@@ -44,3 +44,5 @@ Once the app is open and linked, pick an adventure and set each hero to You, AI 
 You can play a hero too, or just watch. Friends pick from the premade heroes, bring their own, or either. The Hosting screen has an invite link for each open seat. When a friend brings a new hero, the GM writes how they arrive in the opening scene, and you can choose to approve each one before they sit down. Once everyone is at the table, click Start.
 
 It’s still in alpha, so expect some rough edges. Use Give Us Feedback in the game or the [contact page](/contact) to tell me what broke. Ready to run a table? [Become a playtester](/playtest).
+
+Want to run your own server outside d20adventures.com? The platform is open source under AGPL-3.0 [on Github](https://github.com/johnpolacek/d20adventures.com#self-hosting).
