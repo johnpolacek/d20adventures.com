@@ -4,7 +4,9 @@ Commit and push to `main` when the work is done and nothing about it is in quest
 
 ## Checks
 
-Each finishes in under 30 seconds. There is no root lint or typecheck script.
+Each finishes in under 30 seconds. There is no root lint script.
+
+- `pnpm typecheck`: root `tsc`, after deleting stale `.next/types`. Use it rather than `npx tsc` at the root.
 
 - `pnpm test:gm-core`: game master core and its server adapter, plus `tsc` on `convex/` and the regex check (`scripts/regex-check.ts`).
 - `pnpm --filter @d20/gm-core test` and `check`: the rules tests in `packages/gm-core/test/sheet`, and its typecheck.
@@ -54,7 +56,6 @@ Each finishes in under 30 seconds. There is no root lint or typecheck script.
 - Auto mode blocks `pnpm convex:deploy`, `pnpm deploy:site`, `vercel env` and `pnpm assets:sync`. Ask John to run them with `!`. Ask for `! pnpm convex:deploy --yes`: the `!` shell cannot answer Convex's prompt to push to production. It also blocks `pnpm desktop:release`, paid or destructive asset runs (`assets:pilot --pay`, `assets:archive`), `aws s3`, force pushes, and `git checkout` or `git restore` on files you did not change. Ask John instead of trying another way.
 - `proxy.ts` is the Clerk middleware.
 - Scratchpad scripts cannot resolve `@d20/*` imports, or any other package such as `playwright` or `three`. Import a `@d20` package's source file by absolute path. For others, put the script in the repo root and delete it after. Import Playwright from `@playwright/test`, since plain `playwright` is not installed.
-- When root `tsc` reports errors in `.next/types`, they name pages that no longer exist. Delete `.next/types` and run it again.
 - Pull with `git pull --rebase --autostash`. Plain `--rebase` fails on unstaged changes.
 - Other sessions edit `main` at the same time. Re-read a file after a pull, before editing it.
 - A check that fails in a file you did not change may be another session's edit in progress. Look at `git status` and leave it alone.
