@@ -360,6 +360,23 @@ html[data-update-theme="dark"] .ul-band {
   padding-top: 48px;
 }
 
+/* Balance and center subtitles on title pages so longer lines stay inside the open middle of the engraving. */
+.vn-head.ul-head:not(.is-post) .vn-head-as {
+  max-width: 28em;
+  margin: 10px auto 0;
+  text-wrap: balance;
+}
+
+/* Give markdown pages with a title engraving breathing room before the opening paragraph. */
+.ul-head + .up-layout .up-main > .up-prose:first-child {
+  padding-top: 48px;
+}
+@media (max-width: 640px) {
+  .ul-head + .up-layout .up-main > .up-prose:first-child {
+    padding-top: 32px;
+  }
+}
+
 /* A title page with no art: the ornaments and words alone on the paper, with no room kept below for a scene. */
 .vn-head.ul-head.is-plain {
   padding: 40px 20px 36px;

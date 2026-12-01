@@ -1,6 +1,6 @@
 ---
 title: How Hosting Works
-description: Run a D20 Adventures game on your computer with your own AI as the Game Master, and your friends join from their browser.
+description: Host a game on your computer with your own AI as the Game Master, and your friends join from their browser.
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/hosting/how-a-turn-works.webp"
 ---
 
