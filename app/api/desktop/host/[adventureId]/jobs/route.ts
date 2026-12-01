@@ -41,7 +41,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
     // The host plays too. Their actions queue like a guest's, so the worker takes every action in order.
     if (body.op === "queue") {
       const adventure = await hostedAdventure(adventureId, device.userId)
-      return NextResponse.json({ jobId: await queueAction(adventure, device.userId, body as HostedAction) })
+      const outcome = await queueAction(adventure, device.userId, body as HostedAction)
+      return NextResponse.json({ jobId: typeof outcome === "string" ? outcome : undefined })
     }
     // A paint job sends its pictures one at a time, then finishes with painted.
     if (body.op === "art" && body.jobId) {

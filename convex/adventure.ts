@@ -1,4 +1,4 @@
-import { v } from "convex/values"
+import { ConvexError, v } from "convex/values"
 import { joinHeldSeat } from "../packages/gm-core/src/host/seating"
 import { slotOf, transitionTurnSlot, withSlot } from "../packages/gm-core/src/sheet/turn-slot"
 import { mergeKnowledge } from "../packages/gm-core/src/story/knowledge"
@@ -20,7 +20,7 @@ import {
   sameValue,
 } from "./lib/adventureTransitions"
 import { serverAction, serverMutation, serverQuery } from "./serverSecret"
-import { knowledgeValidator, merchantsStateValidator, partyPackValidator, storyValidator, worldStateValidator } from "./story"
+import { focusValidator, knowledgeValidator, merchantsStateValidator, partyPackValidator, storyValidator, worldStateValidator } from "./story"
 
 // Create a new adventure
 export const createAdventure = serverMutation({
@@ -483,6 +483,8 @@ export const commitWikiTurnAdvance = serverMutation({
     transition: v.optional(v.any()),
     generatedBy: v.optional(generatedByValidator),
     isFinalEncounter: v.optional(v.boolean()),
+    // Focus moment opening the new turn (written atomically on insert).
+    focus: v.optional(focusValidator),
     // What characters learned in the round, merged into the adventure's.
     knowledge: v.optional(knowledgeValidator),
     // Engine-owned world state updates to merge into the adventure's.
@@ -537,6 +539,7 @@ export const commitWikiTurnAdvance = serverMutation({
       order: args.order,
       ...(args.mode ? { mode: args.mode } : {}),
       ...(args.hotspots?.length ? { hotspots: args.hotspots } : {}),
+      ...(args.focus ? { focus: args.focus } : {}),
       isFinalEncounter: args.isFinalEncounter,
       adventurePatch: args.adventurePatch,
       transition: args.transition,
@@ -764,7 +767,12 @@ export const commitGearAndPack = serverMutation({
         (expected.partyPack !== undefined && !sameValue(adventure.partyPack ?? null, expected.partyPack)) ||
         (expected.merchants !== undefined && !sameValue(adventure.merchants ?? null, expected.merchants)) ||
         expected.characters?.some(({ id, character }) => !sameValue(turn.characters.find((c) => c.id === id) ?? null, character))
-      if (changed) throw new Error("Stale gear commit: the pack, a merchant or a hero changed since it was read")
+      if (changed) {
+        throw new ConvexError({
+          code: "stale_gear_commit",
+          message: "Stale gear commit: the pack, a merchant or a hero changed since it was read",
+        })
+      }
     }
     const now = Date.now()
     const fields = mergeTurnFields(turn as Parameters<typeof mergeTurnFields>[0], {

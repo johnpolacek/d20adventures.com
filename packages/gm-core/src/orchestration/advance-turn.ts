@@ -398,7 +398,17 @@ export function createAdvanceTurn(ports: GmPorts) {
       ports.narration.afterTurn(commitResult.turnId)
       return {
         status: "turn_advanced",
-        turn: { ...turn, encounterId: nextEncounter.id, title: nextEncounter.title, story, characters, mode: nextMode, ...(nextHotspots.length ? { hotspots: nextHotspots } : {}), isFinalEncounter },
+        turn: {
+          ...turn,
+          encounterId: nextEncounter.id,
+          title: nextEncounter.title,
+          story,
+          characters,
+          mode: nextMode,
+          ...(nextHotspots.length ? { hotspots: nextHotspots } : {}),
+          focus: nextFocus,
+          isFinalEncounter,
+        },
       }
     }
 

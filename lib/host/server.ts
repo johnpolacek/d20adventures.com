@@ -22,6 +22,7 @@ import { canAnswerReaction, reactionGuardMessage } from "@d20/gm-core/sheet/reac
 import type { StoryBeat } from "@d20/gm-core/story/beats"
 import { influenceRollMode } from "@d20/gm-core/story/world-state"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
+import { ConvexError } from "convex/values"
 import { NextResponse } from "next/server"
 import { api } from "@/convex/_generated/api"
 import type { Doc, Id } from "@/convex/_generated/dataModel"
@@ -517,7 +518,11 @@ async function commitGear(args: Parameters<typeof convex.mutation<typeof api.adv
   try {
     await convex.mutation(api.adventure.commitGearAndPack, args)
   } catch (error) {
-    if (error instanceof Error && error.message.includes("Stale gear commit")) throw new HostError(409, "Something changed while you were busy. Try again.")
+    const staleConvexError =
+      error instanceof ConvexError && typeof error.data === "object" && error.data !== null && (error.data as { code?: unknown }).code === "stale_gear_commit"
+    if (staleConvexError || (error instanceof Error && error.message.includes("Stale gear commit"))) {
+      throw new HostError(409, "Something changed while you were busy. Try again.")
+    }
     throw error
   }
 }

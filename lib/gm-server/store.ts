@@ -36,16 +36,11 @@ export const serverStore: Store = {
     await updateJsonOnS3(key, { ...hero, sheet: withoutCoatings(sheet) })
   },
   createTurn: ({ adventureId, focus: _focus, ...args }) => convex.mutation(api.turns.createTurn, { ...args, adventureId: adventureId as Id<"adventures"> }),
-  // The deployed mutation takes no focus yet: the turn's focus moment is set the moment it is written, before anything
-  // else the round's end does.
-  commitWikiTurnAdvance: async ({ adventureId, expectedCurrentTurnId, focus, ...args }) => {
-    const committed = await convex.mutation(api.adventure.commitWikiTurnAdvance, {
+  commitWikiTurnAdvance: ({ adventureId, expectedCurrentTurnId, ...args }) =>
+    convex.mutation(api.adventure.commitWikiTurnAdvance, {
       ...args,
       adventureId: adventureId as Id<"adventures">,
       expectedCurrentTurnId: expectedCurrentTurnId as Id<"turns">,
-    })
-    if (focus) await convex.mutation(api.turns.updateTurn, { turnId: committed.turnId as Id<"turns">, patch: { focus } })
-    return committed
-  },
+    }),
   createAdventureWithFirstTurn: (args) => convex.mutation(api.adventure.createAdventureWithFirstTurn, args),
 }
