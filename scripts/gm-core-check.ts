@@ -936,6 +936,42 @@ async function companionTurn() {
   assert.equal(strike.game.records.get("turn-1").mode, "combat", "the companion's strike starts the fight")
 }
 
+// Parallel exploration: another beat's NPC answer may offer a hero a reaction while the NPCs' loop is under way. The loop
+// reads the reaction from the turn as it now stands, so the NPC waiting on it is not passed over and marked done.
+async function reactionReadFresh() {
+  const game = memoryGame()
+  game.ports.locks = { commit: (_turnId, fn) => fn(), acquire: async () => () => {}, held: () => false }
+  const turn = game.records.get("turn-1")
+  turn.mode = "exploration"
+  const mira = turn.characters.find((c: { id: string }) => c.id === "mira")
+  turn.characters = [
+    { ...mira, isComplete: true, hasReplied: true },
+    { ...mira, id: "lyra", name: "Lyra", isComplete: true, hasReplied: true },
+    { ...turn.characters.find((c: { id: string }) => c.id === "garlan-ironfist"), isComplete: false, hasReplied: false },
+  ]
+  const offered = {
+    status: "offered",
+    offer: { id: "opportunity-attack", to: "mira", from: "garlan-ironfist", matters: true },
+    text: "Garlan is leaving Mira's reach.",
+    expiresAt: Date.now() + 60_000,
+    npc: "garlan-ironfist",
+    resume: { action: {}, reading: {}, dice: [], answers: [] },
+  }
+  const getTurn = game.ports.store.getTurn
+  let reads = 0
+  game.ports.store.getTurn = async (args) => {
+    const read = await getTurn(args)
+    // Another lane offers the reaction just after the loop first reads the turn.
+    if (++reads === 1) game.records.get("turn-1").reaction = clone(offered)
+    return read
+  }
+  await createGmCore(game.ports).processNpcTurnsAfterCurrent("turn-1")
+  const after = game.records.get("turn-1")
+  const garlan = after.characters.find((c: { id: string }) => c.id === "garlan-ironfist")
+  assert.equal(garlan.isComplete, false, "the NPC waiting on a reaction is not passed over")
+  assert.equal(after.reaction?.npc, "garlan-ironfist")
+}
+
 async function phase0Guards() {
   process.env.STORE_SERVER_SECRET ??= "gm-core-check"
   const call = (fn: unknown, ctx: unknown, args: object): Promise<any> =>
@@ -1073,13 +1109,14 @@ async function main() {
     await extraAttack()
     await roundEndStanding()
     await companionTurn()
+    await reactionReadFresh()
     await phase0Guards()
   } finally {
     Math.random = originalRandom
     Object.assign(console, originalConsole)
   }
   console.log(
-    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, the AI companion's world and fight, access, AI companion, instance isolation, duplicate/stale/invalid transitions passed."
+    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, the AI companion's world and fight, a reaction read fresh in the NPCs' loop, access, AI companion, instance isolation, duplicate/stale/invalid transitions passed."
   )
 }
 main().catch((error) => {

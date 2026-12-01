@@ -680,7 +680,8 @@ export function createNpcTurnService(ports: GmPorts) {
         break // Process NPCs in order, then stop
       }
 
-      if (scoped && turn.reaction?.npc !== char.id) {
+      // Read from the turn as it now stands: another beat's answer may have offered a reaction since the loop began.
+      if (scoped && (now ?? turn).reaction?.npc !== char.id) {
         const latest = now ?? turn
         const heroesOut = (latest.characters as TurnCharacter[]).some((c) => isHumanPc(c) && slotOf(c).phase !== "complete" && takesTurn(c))
         if (heroesOut) continue
