@@ -532,3 +532,18 @@ html[data-update-theme="dark"] .is-edge .vn-row {
   margin: 56px auto 56px;
   color: var(--up-text);
 }
+.vn-outro p {
+  text-wrap: balance;
+}
+/* The first row gets the same fading rule on top, under the intro. */
+.vn-row:first-child::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -160px;
+  left: -160px;
+  border-top: 1px solid var(--up-line-strong);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  pointer-events: none;
+}
