@@ -8,7 +8,7 @@ Opened 2026-11-30 from Andy Peng's "Evals" post. The tooling is built. What rema
 - `scene:probe` counts a crashed run or an unjudged round against the run, not as clean.
 - `playtest:sweep` passes a run that ends where its plan should with no errors and no repeated line, and counts plans right every time, flaky and always wrong.
 - `--effort` reaches the GM in probes, scenes and playtests. Each GM trace line records its model and effort.
-- `failure:sample` drew 60 rounds. Claude read them: 21 wrong, in six named failures (`apps/desktop/scripts/failure-samples/2026-11-30.json`). Two new check probes come from it: `keep-stabbing-silas` and `shoot-through-the-window`, which grades an attack's cover.
+- `failure:sample` drew 60 rounds. Claude read them: 20 wrong after a recheck, in six named failures (`apps/desktop/scripts/failure-samples/2026-11-30.json`). Two new check probes come from it: `keep-stabbing-silas` and `shoot-through-the-window`, which grades an attack's cover.
 - `judge:labels`: 90 candidate rounds in `judge-labels.json` (12 train, 39 dev, 39 test), a blind labeling page, and a score of the judge against the labels. The judge is pinned to `claude-opus-5-5` at medium effort, and scene probes and the scene judge now run as it.
 
 ## Remaining
@@ -18,4 +18,4 @@ Opened 2026-11-30 from Andy Peng's "Evals" post. The tooling is built. What rema
 
 ## Found, not fixed
 
-The failure sample found GM faults these steps measure but do not fix. Each is in the failure file with its rounds. On 2026-11-30 the boat probes ran 3 times each (`.logs/baselines/boat-runs3.json`): 10 of 11 every time. The window shot now gets half cover (AC 12 + 2) and "keeps stabbing Silas" reads as an attack every time, so those two rounds came from older sweeps. `attack-banished` was flaky at 2 of 3 and is fixed (5 of 5). A foe can now yield on its own turn or in a round end the notes call for, which takes it out of the fight. Still open: closing beats the notes ask for are left out.
+The failure sample found GM faults these steps measure but do not fix. Each is in the failure file with its rounds. On 2026-11-30 the boat probes ran 3 times each (`.logs/baselines/boat-runs3.json`): 10 of 11 every time. The window shot now gets half cover (AC 12 + 2) and "keeps stabbing Silas" reads as an attack every time, so those two rounds came from older sweeps. `attack-banished` was flaky at 2 of 3 and is fixed (5 of 5). A foe can now yield on its own turn or in a round end the notes call for, which takes it out of the fight. The "closing beats left out" round (kord-tavern#9) was misread: its round end tells the last bell and bed. The other stalled-pacing rounds are static round ends with no note that asks for more, a question of taste the scene judge would need a question for.

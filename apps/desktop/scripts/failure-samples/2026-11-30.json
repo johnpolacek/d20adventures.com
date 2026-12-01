@@ -3,9 +3,9 @@
  "since": "2026-11-26",
  "seed": 1,
  "per": 15,
- "note": "Saves since 2026-11-26 were sampled, so a few rounds are from sweeps before later fixes. Entries 36 to 40 were authored intros only, with nothing to read: the sampler now skips such rounds. Notes were written by Claude reading each round against its scene, not by John. One note said a \"(private to ...)\" tag leaked into the prose: that tag is added when the round is shown as a script, and was not in the GM's text, so it was dropped.",
+ "note": "Saves since 2026-11-26 were sampled, so a few rounds are from sweeps before later fixes. Entries 36 to 40 were authored intros only, with nothing to read: the sampler now skips such rounds. Notes were written by Claude reading each round against its scene, not by John. One note said a \"(private to ...)\" tag leaked into the prose: that tag is added when the round is shown as a script, and was not in the GM's text, so it was dropped. Rechecked 2026-11-30: kord-tavern#9 does tell the last bell and bed, so it is fine.",
  "read": 60,
- "wrong": 21,
+ "wrong": 20,
  "failures": [
   {
    "name": "against-notes",
@@ -37,13 +37,12 @@
    "name": "stalled-pacing",
    "what": "Nothing moves: a chase with no attack, round ends of static lines, closing beats the notes ask for left out.",
    "check": "A judge question, beside the playtest's dead continues, which count only empty calls.",
-   "count": 5,
+   "count": 4,
    "rounds": [
     "sweeps/threads/run2/summons-odd#3",
     "sweeps/baseline/run2/summons-fight#1",
     "kord/k8/kord-market#25",
-    "kord/k4/kord-ai#7",
-    "kord/k3/kord-tavern#9"
+    "kord/k4/kord-ai#7"
    ]
   },
   {
@@ -5660,8 +5659,8 @@
      "type": "npc"
     }
    ],
-   "ok": false,
-   "note": "The round end is thin. Beric and Eamon say nothing to Lyra's acceptance, and the closing beats the notes ask for are missing: Bram calling the last bell and the heroes going up to bed. It is only \"Eamon sets ten gold on the table... slip out into the night.\""
+   "ok": true,
+   "note": "fine. An earlier note said the last bell and bed were missing, but the round end has them: \"Bram calls the last bell, and the company climbs to their beds.\""
   }
  ]
 }
