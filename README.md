@@ -87,6 +87,7 @@ Run `pnpm stage:plans` after changing a set or a staging.
 
 ## License
 
-Code is MIT. See `LICENSE`.
+- **Code:** Licensed under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). You are free to run, self-host, modify, and contribute; if you operate a modified version over a network, you must make the modified source available under AGPL-3.0.
+- **Realm of Myr content & assets:** The original Realm of Myr setting, adventures, characters, artwork, 3D figures, stage sets, and audio (`LicenseRef-D20-Adventures`) are Copyright John Polacek / D20 Adventures, All Rights Reserved. See [content/settings/realm-of-myr/LICENSE](content/settings/realm-of-myr/LICENSE). Free for personal, non-commercial play on d20adventures.com and in private self-hosted games with friends.
 
 This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.

@@ -13,6 +13,17 @@ export default function LicensesPage() {
     <LedgerPage title="Licenses">
       <div className="up-prose">
         <p>
+          Platform code:{" "}
+          <a href="https://github.com/johnpolacek/d20adventures.com/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">
+            GNU Affero General Public License v3.0
+          </a>{" "}
+          (AGPL-3.0). Realm of Myr setting, adventures, art, 3D figures, and audio:{" "}
+          <a href="https://github.com/johnpolacek/d20adventures.com/blob/main/content/settings/realm-of-myr/LICENSE" target="_blank" rel="noopener noreferrer">
+            All Rights Reserved
+          </a>{" "}
+          (free for personal, non-commercial play).
+        </p>
+        <p>
           {parts.map((part, i) =>
             i % 2 ? (
               <a key={part} href={part} target="_blank" rel="noopener noreferrer">

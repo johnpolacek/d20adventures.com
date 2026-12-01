@@ -1,0 +1,42 @@
+D20 Adventures Content License (LicenseRef-D20-Adventures)
+
+Copyright (c) 2025-2026 John Polacek / D20 Adventures. All rights reserved.
+
+This license applies to all original Realm of Myr setting material and creative
+assets in this repository and its associated asset buckets — including stories,
+adventures, encounters, lore, NPCs, premade characters, dialogue, illustrations,
+portraits, maps, 3D figures, stage sets, stagings, and audio — located under:
+
+- content/settings/realm-of-myr/
+- asset-library/ (original character/environment briefs, art, models, and renders)
+- packages/stage/src/sets/realm-of-myr/
+- packages/stage/src/stagings/
+- public/images/ and public/stage/
+
+These creative works are NOT covered by the repository's GNU AGPL-3.0 code
+license.
+
+What you may do:
+- Play these adventures on d20adventures.com or in personal, non-commercial
+  self-hosted games with friends.
+- Stream, record, or share gameplay clips, screenshots, and reviews with
+  attribution to D20 Adventures (d20adventures.com).
+- Inspect the adventure files as reference when authoring your own original
+  settings and adventures for the platform.
+
+What you may not do without written permission:
+- Redistribute, repackage, or sell the Realm of Myr setting, adventures, art,
+  3D figures, or audio as a standalone product or as part of another platform
+  or commercial service.
+- Publish commercial derivative works based on the Realm of Myr setting,
+  characters, or stories.
+
+Exceptions:
+- System Reference Document 5.2.1 ("SRD 5.2.1") rules text and mechanical data
+  by Wizards of the Coast LLC remain licensed under the Creative Commons
+  Attribution 4.0 International License (CC BY 4.0):
+  https://creativecommons.org/licenses/by/4.0/legalcode
+- Third-party open-source or CC0 shaders, animations, and assets retain their
+  own licenses, credited at https://d20adventures.com/licenses.
+
+For licensing inquiries, contact https://d20adventures.com/contact.
