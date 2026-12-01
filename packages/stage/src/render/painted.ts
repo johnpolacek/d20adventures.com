@@ -4,6 +4,15 @@ import type { SharedUniforms } from "../materials/atmosphere"
 import { PAINTINGS_PER_POINT, type SetSpec } from "../spec/set"
 import { type TripodPoint, tripodPoints } from "../tripod"
 
+// Waits for every job, as Promise.all does, but when one fails it frees what the others loaded before rejecting.
+export async function allOrFree<T>(jobs: Promise<T>[], free: (done: T) => void): Promise<T[]> {
+  const settled = await Promise.allSettled(jobs)
+  const failed = settled.find((s) => s.status === "rejected")
+  if (!failed) return settled.map((s) => (s as PromiseFulfilledResult<T>).value)
+  for (const s of settled) if (s.status === "fulfilled") free(s.value)
+  throw failed.reason
+}
+
 // A painted set: paintings projected onto the built set from the points they were painted at.
 // The set stays real geometry, so figures stand in it, cast shadows on it and are hidden by it, and
 // near things slide against far ones as the camera sways. Its colour comes from the paintings.
@@ -227,16 +236,20 @@ ${slots(slotSurface)}
     await Promise.all(
       this.points.map(async (point) => {
         const specs = this.spec.points[point.name].paintings
-        const list = await Promise.all(
+        const list = await allOrFree(
           specs.map(async (p, i): Promise<Painting> => {
-            const [map, clear] = await Promise.all([texture(p.map), p.clear ? texture(p.clear) : null])
+            const [map, clear] = await allOrFree([texture(p.map), p.clear ? texture(p.clear) : Promise.resolve(null)], (t) => t?.dispose())
             const camera = new THREE.PerspectiveCamera(p.fov, p.aspect, 0.2, FAR)
             camera.position.copy(point.position)
             camera.quaternion.copy(point.frames[i].quaternion)
             camera.updateMatrixWorld(true)
             camera.updateProjectionMatrix()
-            return { map, clear, depth: null, camera, viewProjection: new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), lens: 1 / point.frames[i].tanY }
-          })
+            return { map: map as THREE.Texture, clear, depth: null, camera, viewProjection: new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), lens: 1 / point.frames[i].tanY }
+          }),
+          (p) => {
+            p.map.dispose()
+            p.clear?.dispose()
+          }
         )
         if (this.disposed || signal?.aborted) {
           for (const p of list) {
