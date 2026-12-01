@@ -122,11 +122,11 @@ export default function VisionPage() {
       <Header />
       <div className="vn-wrap is-edge">
         <div className="vn-outro vn-intro">
-          <p>I want to build Baldur’s Gate 3 as a platform.</p>
+          <p>I’m trying to build Baldur’s Gate 3 as a platform.</p>
           <p>The gameplay. The implementation of 5E rules. The 3D environments and characters. The battles. The stories. Multiplayer.</p>
           <p>Free. Open source. Write and build your own adventures then play them with your friends.</p>
           <p>It is a crazy goal. I’ll probably fail.</p>
-          <p>It will be fun to try.</p>
+          <p>It is fun to try.</p>
         </div>
         <FeatureTable />
         <div className="vn-outro">
