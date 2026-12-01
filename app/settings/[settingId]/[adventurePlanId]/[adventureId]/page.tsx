@@ -121,8 +121,6 @@ export default async function AdventurePage(props: { params: Promise<{ settingId
       settingId={settingId}
       adventurePlanId={adventurePlanId}
       adventure={{ ...adventure, party }}
-      encounterImage={adventurePlan.image}
-      currentTurn={null}
       adventurePlan={adventurePlan}
       invite={invite}
       hosted={Boolean(raw?.host)}

@@ -4,7 +4,7 @@ import { useQuery } from "convex/react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { answerReaction, applyInventoryAction, applyTradeAction, levelUpHero, processPlayerReply, resolvePlayerRollResult, setStandingOrders } from "@/app/_actions/adventure"
 import { deferOrSkipTurn } from "@/app/_actions/defer-turn"
-import { continueSiteTurn } from "@/app/_actions/site-play"
+import { continueSiteTurn, suggestSiteReplies } from "@/app/_actions/site-play"
 import { hostedSave } from "@/apps/desktop/src/hosted"
 import { useScenes } from "@/apps/desktop/src/stage-data"
 import { StagePlay } from "@/apps/desktop/src/stage-play"
@@ -105,6 +105,14 @@ export function SitePlay({ adventureId, leaveHref }: { adventureId: string; leav
       }
       onReply={(turnId, characterId, text) => act(() => processPlayerReply({ turnId: turn(turnId), characterId, playerInput: text }))}
       onSkip={(turnId, characterId) => act(() => deferOrSkipTurn({ turnId: turn(turnId), characterId, skipEntire: true }))}
+      onSuggest={async (turnId, characterId) => {
+        try {
+          return await suggestSiteReplies(turn(turnId), characterId)
+        } catch (e) {
+          await fail(e, "No replies could be suggested.")
+          return []
+        }
+      }}
       onRoll={(turnId, characterId, result, second) => act(() => resolvePlayerRollResult({ turnId: turn(turnId), characterId, result, second }))}
       autoContinue
       onContinue={(turnId) => void run("writing", () => continueSiteTurn(turn(turnId)), "The story did not go on. Press Continue to try again.")}
