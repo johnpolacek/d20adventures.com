@@ -927,8 +927,20 @@ async function companionTurn() {
     }) as GmPorts["llm"]["generateObject"]
     return { game, prompts }
   }
+  // In exploration, an unaddressed AI companion stays quietly in the back seat (zero LLM calls).
+  const unaddressed = setup({ check: "none" })
+  await createGmCore(unaddressed.game.ports).processNpcTurnsAfterCurrent("turn-1")
+  assert.equal(unaddressed.prompts.length, 0, "an unaddressed AI companion stays quiet in exploration")
+  assert.equal(unaddressed.game.records.get("turn-1").characters.find((c: { id: string }) => c.id === "branka")?.isComplete, true)
+
+  // When addressed in exploration, the AI companion responds with a back-seat prompt and reads its move against the world's variant.
   const quiet = setup({ check: "none" })
+  quiet.game.records.get("turn-1").story.push({ kind: "line", by: { step: "npc", character: "bandit" }, speaker: "bandit", to: "branka", text: "What business have you at this gate, dwarf?" })
   await createGmCore(quiet.game.ports).processNpcTurnsAfterCurrent("turn-1")
+  assert.ok(
+    quiet.prompts.some((prompt) => prompt.includes("Take a back seat")),
+    "an AI companion in exploration is prompted to take a back seat"
+  )
   assert.ok(
     quiet.prompts.some((prompt) => prompt.includes("The gate is shut tonight.")),
     "the companion's move is read with the world's variant"

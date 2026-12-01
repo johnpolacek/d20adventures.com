@@ -67,10 +67,18 @@ async function playing(adventure: string, party: { id: string; ai: boolean }[], 
 // The character `id` plays its turn with everyone else done. The prompt it was played from.
 async function turnOf(store: LocalStore, id: string): Promise<string> {
   const turn = store.current()
+  const prevMode = turn.mode
+  // Force the target AI companion / NPC to take a turn to inspect its prompt without mutating story beats.
+  turn.mode = "combat"
   for (const c of turn.characters) Object.assign(c, { hasReplied: c.id !== id, isComplete: c.id !== id })
   store.save()
   const prompts: string[] = []
-  await game(store, packs, table(prompts, turn.encounterId))({ kind: "continue", turnId: turn._id })
+  try {
+    await game(store, packs, table(prompts, turn.encounterId))({ kind: "continue", turnId: turn._id })
+  } finally {
+    store.current().mode = prevMode
+    store.save()
+  }
   const played = prompts.filter((p) => p.includes("You are the PLAYER (not the GM)") || p.includes("THE CURRENT NPC IS"))
   assert.equal(played.length, 1, `${id} played once`)
   return played[0]

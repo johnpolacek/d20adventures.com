@@ -332,6 +332,8 @@ test("the worker continues on its own with an AI hero's turn and the round's end
   try {
     const friend = store.current().characters.find((c) => c.type === "pc" && c.id !== pc.id)!
     Object.assign(friend, { controlledBy: "ai", isComplete: false, hasReplied: false, initiative: 10 })
+    // Address the AI companion so it acts in exploration instead of staying quietly in the back seat.
+    store.current().story.push({ kind: "line", by: { step: "reply", character: pc.id }, speaker: pc.id, to: friend.id, text: "Keep an eye on the gate." })
     store.save()
     const skip = [job({ adventureId, turnId: turn._id, kind: "skip", userId: "guest", characterId: pc.id }, "skip")]
     // The AI hero's turn fails: it was queued once and is not queued again.
@@ -351,6 +353,7 @@ test("the worker continues on its own with an AI hero's turn and the round's end
       generateObject: async ({ schema }) => {
         // The roll check, the AI hero's move, then the round's end: the first each schema takes.
         const answers = [
+          { met: false },
           { check: "none" },
           { beats: [{ kind: "action", who: friend.id, text: `${friend.name} keeps an eye on the gate.` }] },
           { nextEncounterId: "the-front-of-the-line", beats: [{ kind: "narration", text: "The line moves up to the sergeant's table." }], adventurePatch: { summaryDelta: "Waited in the line." } },
@@ -369,6 +372,38 @@ test("the worker continues on its own with an AI hero's turn and the round's end
     assert.match(storyText(store.state!.turns.find((t) => t._id === turn._id)!.story), /keeps an eye on the gate/)
     // In the new round it stops at a player's hero, or at a turn the GM could not finish.
     assert.ok(resumed.finished[resumed.finished.length - 1].error || selfRunning(store.current().characters) === null)
+  } finally {
+    cleanup()
+  }
+})
+
+test("in exploration, an unaddressed AI companion stays quietly in the back seat without model calls", async () => {
+  const { store, turn, pc, adventureId, cleanup } = await hosted()
+  try {
+    const friend = store.current().characters.find((c) => c.type === "pc" && c.id !== pc.id)!
+    Object.assign(friend, { controlledBy: "ai", isComplete: false, hasReplied: false, initiative: 10 })
+    store.save()
+    const prompts: string[] = []
+    const model: Llm = {
+      generateText: async () => {
+        throw new Error("unused")
+      },
+      generateObject: async ({ schema, prompt }) => {
+        prompts.push(prompt)
+        const parsed = schema.safeParse({ nextEncounterId: "the-front-of-the-line", beats: [{ kind: "narration", text: "The line moves up." }], adventurePatch: { summaryDelta: "Moved up." } })
+        if (parsed.success) return { object: parsed.data }
+        throw new Error("unexpected prompt")
+      },
+    }
+    const skip = [job({ adventureId, turnId: turn._id, kind: "skip", userId: "guest", characterId: pc.id }, "skip")]
+    const ran = await drain(store, skip, model, true)
+    assert.equal(ran.finished.every((f) => !f.error), true)
+    assert.equal(
+      prompts.some((p) => p.includes("You are the PLAYER (not the GM)")),
+      false,
+      "unaddressed AI companion made no intent call"
+    )
+    assert.equal(store.current().encounterId, "the-front-of-the-line")
   } finally {
     cleanup()
   }

@@ -358,6 +358,7 @@ test("an AI hero last in the round is read before the round ends, on a Continue 
     ]
     await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "the-road-to-kordavos", party })
     const turn = store.current()
+    turn.story.push({ kind: "line", by: { step: "reply", character: rosa.id }, speaker: rosa.id, to: bram.id, text: "Watch our backs, Bram." })
     turn.characters.forEach((c) => {
       c.isComplete = c.hasReplied = c.id !== bram.id
       c.initiative = c.id === bram.id ? 1 : 10
@@ -368,6 +369,7 @@ test("an AI hero last in the round is read before the round ends, on a Continue 
       generateText: unused,
       generateObject: async ({ schema }) => {
         for (const answer of [
+          { met: false },
           { check: "none" },
           { beats: [{ kind: "action", who: bram.id, text: "Bram falls in at the back." }] },
           { nextEncounterId: next, beats: [{ kind: "narration", text: "The road goes on." }], adventurePatch: {} },

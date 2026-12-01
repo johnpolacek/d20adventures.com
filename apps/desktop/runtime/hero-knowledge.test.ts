@@ -62,10 +62,17 @@ async function toTheTable(store: LocalStore) {
 // The AI hero `id` plays its move with everyone else done. The prompt it was written from.
 async function aiMove(store: LocalStore, id: string): Promise<string> {
   const turn = store.current()
+  const prevMode = turn.mode
+  turn.mode = "combat"
   for (const c of turn.characters) Object.assign(c, { hasReplied: c.id !== id, isComplete: c.id !== id })
   store.save()
   const moves: string[] = []
-  await game(store, packs, heroModel(id, moves))({ kind: "continue", turnId: turn._id })
+  try {
+    await game(store, packs, heroModel(id, moves))({ kind: "continue", turnId: turn._id })
+  } finally {
+    store.current().mode = prevMode
+    store.save()
+  }
   assert.equal(moves.length, 1)
   return moves[0]
 }

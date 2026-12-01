@@ -2,6 +2,7 @@ import type { GmPorts } from "../ports"
 import { conditionWords } from "../sheet/conditions"
 import { afterHarm } from "../sheet/death"
 import {
+  aiCompanionShouldAct,
   enterCombat,
   hadCombatBeat,
   harmedOther,
@@ -682,11 +683,28 @@ export function createNpcTurnService(ports: GmPorts) {
       }
       // A hero a spell has bound to another (Dominate Person) is played as a companion is, for their master (./ai-pc-turn-service).
       if (isAiControlledPc(char) || playsForMaster(char)) {
+        const latest = now ?? turn
+        const ai = (latest.characters as TurnCharacter[]).find((c) => c.id === char.id) ?? char
+        if (isAiControlledPc(ai) && !playsForMaster(ai)) {
+          const prev = allTurns.find((t) => t.order === (latest.order ?? 0) - 1 && t.encounterId === latest.encounterId)
+          const lastOwn = (story: readonly StoryBeat[]) => story.map((b) => (b.by.step === "reply" || b.by.step === "roll") && b.by.character === ai.id).lastIndexOf(true)
+          const ownHere = lastOwn(latest.story)
+          const since = ownHere >= 0 ? latest.story.slice(ownHere + 1) : [...(prev ? prev.story.slice(lastOwn(prev.story) + 1) : []), ...latest.story]
+          if (!aiCompanionShouldAct({ companion: ai, turn: latest, storySince: since })) {
+            console.log("[LLM] AI companion unaddressed in exploration, staying quiet:", ai.name)
+            await ports.store.mergeTurn({
+              turnId,
+              patchCharacters: [{ id: ai.id, character: applySlotEvent(ai, { type: "complete" }) }],
+              updatedAt: Date.now(),
+            })
+            continue
+          }
+        }
         // AI companion: play their turn automatically, then keep walking the
         // initiative order. On failure leave them pending so the client-side
         // ensureNpcProcessed safety net can retry instead of wedging the turn.
         console.log("[LLM] Processing AI companion turn:", char.name)
-        const wasCombat = inCombat(now ?? turn)
+        const wasCombat = inCombat(latest)
         try {
           await processAiPcTurn({
             turnId,

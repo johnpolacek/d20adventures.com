@@ -135,6 +135,7 @@ test("continuing carries the story and a hero's gear into the next adventure, an
 
     // An AI hero's own move carries only what that hero lived.
     const turn = store.current()
+    turn.story.push({ kind: "line", by: { step: "reply", character: THALBERN }, speaker: THALBERN, to: LYRA, text: "What do you make of it?" })
     for (const c of turn.characters) Object.assign(c, { hasReplied: c.id !== LYRA, isComplete: c.id !== LYRA })
     store.save()
     const moves: string[] = []
@@ -142,7 +143,7 @@ test("continuing carries the story and a hero's gear into the next adventure, an
       generateText: unused,
       generateObject: async ({ schema, prompt }) => {
         if (prompt.includes("You are the PLAYER (not the GM) roleplaying")) moves.push(prompt)
-        for (const answer of [{ beats: [{ kind: "action", who: LYRA, text: "Waits." }] }, { check: "none" }]) {
+        for (const answer of [{ met: false }, { beats: [{ kind: "action", who: LYRA, text: "Waits." }] }, { check: "none" }]) {
           const parsed = schema.safeParse(answer)
           if (parsed.success) return { object: parsed.data }
         }

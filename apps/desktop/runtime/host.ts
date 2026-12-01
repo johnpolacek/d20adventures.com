@@ -159,8 +159,8 @@ type Actor = TurnCharacter & { controlledBy?: "ai"; userId?: string }
  * What the GM carries on with by itself: the NPC or AI hero whose turn it is, or "round" once everyone has acted.
  * Null while a player's hero is up, or when no player has a hero left who can act or is dying, so a game never plays itself.
  */
-export function selfRunning(characters: Actor[], opts?: { mode?: EncounterMode; spotlight?: SpotlightMode; scoped?: boolean; reaction?: PhaseTurn["reaction"] }): string | null {
-  const actor = spotlightActor({ mode: opts?.mode, characters, reaction: opts?.reaction }, opts?.spotlight, { scoped: opts?.scoped })
+export function selfRunning(characters: Actor[], opts?: { mode?: EncounterMode; spotlight?: SpotlightMode; scoped?: boolean; reaction?: PhaseTurn["reaction"]; story?: PhaseTurn["story"] }): string | null {
+  const actor = spotlightActor({ mode: opts?.mode, characters, reaction: opts?.reaction, story: opts?.story }, opts?.spotlight, { scoped: opts?.scoped })
   if (actor?.type === "pc" && actor.controlledBy !== "ai") return null
   if (!characters.some((c) => c.type === "pc" && c.controlledBy !== "ai" && (!isDown(c) || isDying(c)))) return null
   return actor?.id ?? "round"
@@ -506,7 +506,7 @@ export async function hostLoop(opts: {
   // follow check should be retried.
   let followedKey: string | null = null
   let retryFollowAt: number | null = null
-  const follow = async () => {
+  const follow = async (recordOnly = false) => {
     const previousRetryAt = retryFollowAt
     try {
       const adventure = (await opts.store.getAdventure({ adventureId: opts.adventureId })) as (AdventureRecord & { currentTurnId?: string; status?: string }) | null
@@ -519,9 +519,13 @@ export async function hostLoop(opts: {
       retryFollowAt = phase === "offered" ? turn!.reaction!.expiresAt : null
       // An answered offer is played on by its own job.
       if (phase === "offered" || phase === "answered") return false
-      const who = turn && selfRunning(turn.characters, { mode: turn.mode, spotlight: adventure.spotlight, scoped: true, reaction: turn.reaction })
+      const who = turn && selfRunning(turn.characters, { mode: turn.mode, spotlight: adventure.spotlight, scoped: true, reaction: turn.reaction, story: turn.story })
       const key = turn && who && `${turn._id}:${who}${turn.reaction ? `:${turn.reaction.expiresAt}` : ""}`
       if (!turn || !key || followedKey === key) return false
+      if (recordOnly) {
+        followedKey = key
+        return false
+      }
       await opts.post(jobs, { op: "queue", turnId: turn._id, kind: "continue" })
       followedKey = key
       return true
@@ -645,7 +649,11 @@ export async function hostLoop(opts: {
     // Queued before this job is reported done, so no screen sees the game waiting on a Continue. With other beats still
     // running, the last of them to finish follows, so the round never ends under one.
     if (job.kind !== "suggest") {
-      if (gameplayInFlight() <= 1 && !exitRunning && !exitPending) await follow()
+      if (gameplayInFlight() <= 1 && !exitRunning && !exitPending) {
+        // A failed continue may have skipped a quiet NPC/AI companion before failing; record the new follow key without
+        // re-queueing so a failed continue waits for a player's retry instead of looping.
+        await follow(job.kind === "continue" && "error" in result)
+      }
       if (!("error" in result) && (job.kind === "reply" || job.kind === "roll" || job.kind === "skip")) void checkExit()
     }
     // The game is already saved, so a missed report never turns a finished action into a failed one.

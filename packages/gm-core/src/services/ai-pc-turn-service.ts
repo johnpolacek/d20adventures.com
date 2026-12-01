@@ -52,8 +52,12 @@ function buildAiPcIntentPrompt(
   unheard = "",
   led: string[] = [],
   bound?: string,
-  idleSpells = ""
+  idleSpells = "",
+  exploration = false
 ): string {
+  const paceRule = exploration
+    ? "- This is an exploration scene outside combat, and a human player leads the party. Take a back seat: respond briefly and directly to whoever spoke to or called on you, assist with what they asked, and stay concise (one brief action or one short line). Do not take over the conversation, interrogate NPCs on your own, poke at unrelated objects, or push the scene forward ahead of the human players."
+    : "- Move the scene forward. When the narrative offers a way on, such as a door to go through, someone leading the way, a deal to settle, or a question still unanswered, take it. Go no further than the narrative has gone: past a guard, a queue, a locked door or a price only once the story shows it cleared, and never on into the next place. This holds even when a hero played by a person breaks it first: follow them only once the story shows it worked."
   return `You are the PLAYER (not the GM) roleplaying as the character below. Players describe their character's intent and attempt only. The GM determines all outcomes, results, and perceptions.
 
 Given the recent narrative, write as beats what the character does next: an action by "${character.id}" and, only when natural, one brief line in the character's voice. Write actions in third person. Be creative, stay in character, and keep the reply concise, 1-2 short sentences total.
@@ -61,7 +65,7 @@ Given the recent narrative, write as beats what the character does next: an acti
 Constraints:
 - Read the narrative to identify what the character is expected to do, then describe them actively taking that action.
 - When someone in the recent narrative has just spoken to the character or asked them something, such as their name or where they came from, answer that first, in the character's voice.
-- Move the scene forward. When the narrative offers a way on, such as a door to go through, someone leading the way, a deal to settle, or a question still unanswered, take it. Go no further than the narrative has gone: past a guard, a queue, a locked door or a price only once the story shows it cleared, and never on into the next place. This holds even when a hero played by a person breaks it first: follow them only once the story shows it worked.
+${paceRule}
 - Open no way out of the scene yourself. Do not search for, propose or lead the party toward a hidden passage, stair, tunnel, trail, fleeing figure or place that the recent narrative has not set before them now. A lead from earlier rounds stays behind unless the narrative brings it back. When a search or chase has found nothing, drop it and turn back to what the scene offers.
 - A hero played by a person leads the party. When they have made a choice for it, such as which side to take, which way to go or what deal to strike, back it. The character may voice a doubt, but does not act against the choice or take the prize for themselves. Backing a side means helping it get what it wants: not staying its blade, not pleading for its rival, and not asking that the prize go to anyone but whom the person named. A choice made in an earlier round stands until that hero changes it, and it outranks the character's own sympathies.
 - When the moment calls for a magical or special ability, describe the character casting the spell or invoking the power with visible effects. Do not repeat a spell, trick or question the character has already used in the recent narrative unless something has changed.
@@ -202,13 +206,15 @@ export function createAiPcTurnService(ports: GmPorts) {
     led?: string[]
     // Where the companion and those it can see stand, in the engine's words (standingWords).
     standing?: string
+    // Outside combat, the AI companion takes a back seat to the human players.
+    exploration?: boolean
   }): Promise<StoryBeat[]> {
     const roster = buildSceneRoster(args.allCharacters, args.character.id, args.heard)
     const unheard = unheardNote(args.heard, args.character, args.allCharacters)
     // A hero a spell binds to another does their bidding (../sheet/masters).
     const bound = boundWords(args.character, args.allCharacters)
     const idle = noOneToWorkOnNote(args.character, args.allCharacters)
-    const prompt = `${buildAiPcIntentPrompt(args.character, args.narrative, roster, args.scene, args.premise, args.lately, args.knowledge, unheard, args.led, bound, idle)}${args.standing ? `\n\n${args.standing}\nWhat ${args.character.name} does fits where they stand: a target out of sight cannot be shot, and one farther than they can walk this turn cannot be reached in melee.` : ""}`
+    const prompt = `${buildAiPcIntentPrompt(args.character, args.narrative, roster, args.scene, args.premise, args.lately, args.knowledge, unheard, args.led, bound, idle, args.exploration)}${args.standing ? `\n\n${args.standing}\nWhat ${args.character.name} does fits where they stand: a target out of sight cannot be shot, and one farther than they can walk this turn cannot be reached in melee.` : ""}`
     const { object } = await generateObject({ prompt, schema: storyOutputObject, viewer: args.character.id })
     const beats = cleanStory(object.beats, args.scene, { step: "reply", character: args.character.id })
     if (!beats.length) throw new Error(`Empty intent generated for AI companion ${args.character.name}`)
@@ -287,6 +293,7 @@ export function createAiPcTurnService(ports: GmPorts) {
         heard: plan?.strangers ? namesHeard(adventure.knowledge, turn) : undefined,
         led: await leadsEarlier(turn as typeof turn & { characters: TurnCharacter[] }, characterId),
         standing: await companionStanding(turn.characters as TurnCharacter[], character, turn.encounterId),
+        exploration: !inCombat(turn) && !playsForMaster(character),
       })
       const intent = storyProse(beats)
       console.log("[AI PC] Intent for", character.name, ":", intent)

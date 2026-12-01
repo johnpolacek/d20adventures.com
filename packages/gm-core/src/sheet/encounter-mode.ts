@@ -82,7 +82,9 @@ export type BeatLike = {
   by: { step: string; character?: string }
   to?: string
   target?: string
-  attack?: unknown
+  attack?: { target?: string } | unknown
+  harm?: readonly { target: string }[]
+  conditions?: readonly { target: string }[]
   effect?: unknown
 }
 
@@ -136,21 +138,24 @@ export function pendingHumanPcs<C extends ModeCharacter>(turn: ModeTurn<C>): C[]
  * one meanwhile.
  *
  * With `scoped` (the hosted GM, which answers each beat with only the NPCs it names) in parallel exploration, regular
- * NPCs are never owed here. While a hero is still to act or roll, only an AI companion is. Once every hero is done,
- * whoever is left goes, and the round ends.
+ * NPCs are never owed here. While a hero is still to act or roll, AI companions stay in the back seat and are owed only
+ * when directly addressed or affected (`wasCompanionAddressed`). Once every hero is done, whoever is left closes the
+ * round.
  */
-export function owedAnswer<C extends ModeCharacter>(turn: ModeTurn<C>, opts?: { scoped?: boolean; spotlight?: SpotlightMode }): C | undefined {
+export function owedAnswer<C extends ModeCharacter>(turn: ModeTurn<C> & { story?: readonly BeatLike[] }, opts?: { scoped?: boolean; spotlight?: SpotlightMode }): C | undefined {
   if (!turn.characters.some((c) => isHumanPc(c) && slotOf(c).phase === "complete")) return undefined
   const others = turn.characters.filter((c) => !isHumanPc(c))
   if (!opts?.scoped || !isParallelExploration(turn, opts.spotlight)) return findCurrent(others)
   const heroesOut = turn.characters.some((c) => isHumanPc(c) && slotOf(c).phase !== "complete" && takesTurn(c))
-  return findCurrent(heroesOut ? others.filter(isAiPc) : others)
+  if (!heroesOut) return findCurrent(others)
+  return findCurrent(others.filter((c) => isAiPc(c) && (turn.story ? wasCompanionAddressed(c.id, turn.story) : false)))
 }
 
-/** A turn as its phase reads it: who is in it, and the reaction and focus moment it holds, when it holds them. */
+/** A turn as its phase reads it: who is in it, and the reaction, focus moment and story it holds, when it holds them. */
 export type PhaseTurn<C extends ModeCharacter = ModeCharacter> = ModeTurn<C> & {
   reaction?: { npc?: string; status?: "offered" | "answered"; answer?: boolean; expiresAt: number } | null
   focus?: Focus
+  story?: readonly BeatLike[]
 }
 
 /**
@@ -302,6 +307,42 @@ export function nextModeContinuing(turn: ModeTurn & { story?: readonly BeatLike[
 /** True when a player reply or roll beat spoke directly to or targeted `npcId`. */
 export function wasAddressed(npcId: string, story: readonly BeatLike[]): boolean {
   return story.some((b) => (b.by.step === "reply" || b.by.step === "roll") && ((b.kind === "line" && b.to === npcId) || (b.kind === "action" && b.target === npcId)))
+}
+
+/**
+ * True when another character (a human hero, an NPC, or a round beat) spoke directly to, targeted, or affected an AI
+ * companion (`companionId`). Used in exploration so AI companions stay in the back seat until called on.
+ */
+export function wasCompanionAddressed(companionId: string, story: readonly BeatLike[]): boolean {
+  return story.some((b) => {
+    if (b.by.character === companionId) return false
+    if (b.kind === "line") return b.to === companionId
+    if (b.kind === "action") return b.target === companionId
+    if (b.kind === "feature") return b.target === companionId || Boolean(b.harm?.some((h) => h.target === companionId))
+    if (b.kind === "roll") {
+      const attackTarget = typeof b.attack === "object" && b.attack !== null && "target" in b.attack ? (b.attack as { target?: string }).target : undefined
+      return attackTarget === companionId || Boolean(b.harm?.some((h) => h.target === companionId)) || Boolean(b.conditions?.some((c) => c.target === companionId))
+    }
+    return false
+  })
+}
+
+/**
+ * Whether an AI companion should take a turn in this beat.
+ * - In `combat`, while dominated (`master`), or while mid-roll (e.g. Death Saving Throw): always acts.
+ * - In `exploration`: reactive by default — takes a back seat to human players and acts only when directly spoken to,
+ *   targeted, or affected (`wasCompanionAddressed`).
+ */
+export function aiCompanionShouldAct<C extends ModeCharacter>(args: {
+  companion: C
+  turn: ModeTurn<C>
+  storySince: readonly BeatLike[]
+}): boolean {
+  const { companion, turn, storySince } = args
+  if (inCombat(turn)) return true
+  if (companion.master) return true
+  if (slotOf(companion).phase === "awaiting_roll") return true
+  return wasCompanionAddressed(companion.id, storySince)
 }
 
 /**

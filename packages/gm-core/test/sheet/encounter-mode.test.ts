@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
   activeHotspots,
+  aiCompanionShouldAct,
   type BeatLike,
   canActInTurn,
   enterCombat,
@@ -17,6 +18,7 @@ import {
   spotlightActor,
   turnPhase,
   waitingOnHuman,
+  wasCompanionAddressed,
 } from "../../src/sheet/encounter-mode"
 
 const pc = (id: string, extra: Partial<ModeCharacter> = {}): ModeCharacter => ({
@@ -209,27 +211,73 @@ test("parallel exploration needs two able human heroes in Open Spotlight", () =>
   assert.equal(isParallelExploration({ mode: "exploration", characters: [pc("branka"), pc("milos", { hitPoints: 0, healthPercent: 0 })] }, "open"), false)
 })
 
-test("scoped answers in parallel exploration: regular NPCs are never owed, AI companions are, and the round closes once every hero is done", () => {
+test("scoped answers in parallel exploration: regular NPCs and unaddressed AI companions stay out of the way until called on or round end", () => {
   const silas = npc("silas", { side: "none", initiative: 20 })
   const wren = pc("wren", { controlledBy: "ai", initiative: 5 })
   const done = { hasReplied: true, isComplete: true }
-  const afterBranka = { mode: "exploration" as const, characters: [silas, wren, pc("branka", done), pc("milos")] }
+  const afterBranka = { mode: "exploration" as const, characters: [silas, wren, pc("branka", done), pc("milos")], story: [] as BeatLike[] }
   // Unscoped (local play) keeps Step 1: Silas answers Branka's beat.
   assert.equal(owedAnswer(afterBranka)?.id, "silas")
-  // Scoped: Silas answered inline, so only Wren is owed while Milos is still out.
-  assert.equal(owedAnswer(afterBranka, { scoped: true })?.id, "wren")
-  assert.equal(spotlightActor(afterBranka, "open", { scoped: true })?.id, "wren")
-  const wrenDone = { ...afterBranka, characters: afterBranka.characters.map((c) => (c.id === "wren" ? { ...c, ...done } : c)) }
+  // Scoped: Silas answered inline, and Wren was not addressed, so Milos keeps the floor without interruption.
+  assert.equal(owedAnswer(afterBranka, { scoped: true }), undefined)
+  assert.equal(spotlightActor(afterBranka, "open", { scoped: true })?.id, "milos")
+  // When Branka directly addresses Wren, Wren IS owed an answer.
+  const askedWren = { ...afterBranka, story: [{ kind: "line", by: { step: "reply", character: "branka" }, to: "wren" }] }
+  assert.equal(owedAnswer(askedWren, { scoped: true })?.id, "wren")
+  assert.equal(spotlightActor(askedWren, "open", { scoped: true })?.id, "wren")
+  const wrenDone = { ...askedWren, characters: askedWren.characters.map((c) => (c.id === "wren" ? { ...c, ...done } : c)) }
   assert.equal(owedAnswer(wrenDone, { scoped: true }), undefined)
   assert.equal(spotlightActor(wrenDone, "open", { scoped: true })?.id, "milos")
   // A hero mid-roll is still out.
   const milosRolling = { ...wrenDone, characters: wrenDone.characters.map((c) => (c.id === "milos" ? { ...c, hasReplied: true, rollRequired: { rollType: "Insight", difficulty: 12, modifier: 2 } } : c)) }
   assert.equal(owedAnswer(milosRolling, { scoped: true }), undefined)
-  // Every hero done: whoever is left goes, then the round ends.
+  // Every hero done: whoever is left closes the round.
   const allDone = { ...wrenDone, characters: wrenDone.characters.map((c) => (c.id === "milos" ? { ...c, ...done } : c)) }
   assert.equal(owedAnswer(allDone, { scoped: true })?.id, "silas")
   // In fixed order, scoped changes nothing.
   assert.equal(owedAnswer(afterBranka, { scoped: true, spotlight: "order" })?.id, "silas")
+})
+
+test("aiCompanionShouldAct keeps AI companions in the back seat during exploration unless addressed, while always acting in combat", () => {
+  const lyra = pc("lyra", { hasReplied: true, isComplete: true })
+  const wren = pc("wren", { controlledBy: "ai" })
+  const garlan = npc("garlan", { side: "none" })
+  const explore = { mode: "exploration" as const, characters: [lyra, wren, garlan] }
+
+  // Unaddressed exploration beat (Lyra talks to Garlan, or inspects the room): Wren stays quiet.
+  const toGarlan: BeatLike[] = [
+    { kind: "line", by: { step: "reply", character: "lyra" }, to: "garlan" },
+    { kind: "line", by: { step: "npc", character: "garlan" }, to: "lyra" },
+  ]
+  assert.equal(wasCompanionAddressed("wren", toGarlan), false)
+  assert.equal(aiCompanionShouldAct({ companion: wren, turn: explore, storySince: toGarlan }), false)
+
+  // Wren's own earlier beat does not self-trigger.
+  const ownBeat: BeatLike[] = [{ kind: "action", by: { step: "reply", character: "wren" }, target: "wren" }]
+  assert.equal(wasCompanionAddressed("wren", ownBeat), false)
+
+  // Addressed by a human hero (spoken line or targeted action) -> acts.
+  const humanAsked: BeatLike[] = [{ kind: "line", by: { step: "reply", character: "lyra" }, to: "wren" }]
+  assert.equal(aiCompanionShouldAct({ companion: wren, turn: explore, storySince: humanAsked }), true)
+  const humanTargeted: BeatLike[] = [{ kind: "action", by: { step: "reply", character: "lyra" }, target: "wren" }]
+  assert.equal(aiCompanionShouldAct({ companion: wren, turn: explore, storySince: humanTargeted }), true)
+
+  // Addressed by an NPC -> acts.
+  const npcAsked: BeatLike[] = [{ kind: "line", by: { step: "npc", character: "garlan" }, to: "wren" }]
+  assert.equal(aiCompanionShouldAct({ companion: wren, turn: explore, storySince: npcAsked }), true)
+
+  // Harmed or affected by a feature or roll -> acts.
+  const healed: BeatLike[] = [{ kind: "feature", by: { step: "reply", character: "lyra" }, harm: [{ target: "wren" }] }]
+  assert.equal(aiCompanionShouldAct({ companion: wren, turn: explore, storySince: healed }), true)
+  const struck: BeatLike[] = [{ kind: "roll", by: { step: "npc", character: "garlan" }, attack: { target: "wren" } }]
+  assert.equal(aiCompanionShouldAct({ companion: wren, turn: explore, storySince: struck }), true)
+
+  // Mid-roll (e.g. Death Saving Throw), dominated, or combat -> always acts even unaddressed.
+  const dyingWren = pc("wren", { controlledBy: "ai", hitPoints: 0, healthPercent: 0, hasReplied: true, rollRequired: { rollType: "Death Saving Throw", difficulty: 10, modifier: 0, deathSave: true } })
+  assert.equal(aiCompanionShouldAct({ companion: dyingWren, turn: explore, storySince: [] }), true)
+  const dominatedWren = pc("wren", { controlledBy: "ai", master: { id: "garlan", side: "foe" } })
+  assert.equal(aiCompanionShouldAct({ companion: dominatedWren, turn: explore, storySince: [] }), true)
+  assert.equal(aiCompanionShouldAct({ companion: wren, turn: { ...explore, mode: "combat" }, storySince: [] }), true)
 })
 
 test("canActInTurn goes by each hero's own slot in Open Spotlight", () => {
