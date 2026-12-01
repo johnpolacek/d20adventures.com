@@ -5,6 +5,7 @@ import { useNarratorVoice } from "@d20/ui/sound/use-narrator"
 import { useEffect } from "react"
 import type { Save } from "../runtime/store"
 import { host } from "./bridge"
+import { voiceQueue } from "./voice-queue"
 
 // The narrator for a hosted game's guests. The host's choice of voice is theirs too, and each turn's story is said here,
 // sentence by sentence in order, and sent to the website as it lands, so guests hear what the host hears without
@@ -14,7 +15,7 @@ type Turn = Save["turns"][number]
 
 // Clips sent, by game and key, so a poll that brings the same turn sends nothing again.
 const sent = new Set<string>()
-let queue: Promise<void> = Promise.resolve()
+const queue = voiceQueue()
 
 function base64(bytes: Uint8Array) {
   let s = ""
@@ -40,17 +41,20 @@ export function useHostedVoice(adventureId: string | null, turn: Turn | null | u
   useEffect(() => {
     if (adventureId) void host({ kind: "hostVoice", adventureId, voice: on ? voice : null }).catch(() => {})
   }, [adventureId, voice, on])
+  const turnId = turn?._id
   useEffect(() => {
-    if (!adventureId || !turn || !voice || !on) return
+    const signal = queue.enter(adventureId && turnId && voice && on ? `${adventureId}|${turnId}|${voice}` : null)
+    if (!signal || !adventureId || !turn || !voice) return
     for (const paragraph of readAloud(turn)) {
       for (const piece of narrationClips(paragraph.text, voice, paragraph.speaker)) {
-        queue = queue.then(async () => {
+        queue.add(signal, async (signal) => {
           const key = await clipKey(piece.voice, piece.text)
           const id = `${adventureId}:${key}`
           if (sent.has(id)) return
           sent.add(id)
           try {
-            const data = base64(wavOf(await piece.clip()))
+            const data = base64(wavOf(await piece.clip(signal)))
+            signal.throwIfAborted()
             const res = await host({ kind: "hostVoiceClip", adventureId, key, data })
             if (res.error) sent.delete(id)
           } catch {
@@ -59,5 +63,7 @@ export function useHostedVoice(adventureId: string | null, turn: Turn | null | u
         })
       }
     }
-  }, [adventureId, turn?._id, turn?.story, voice, on])
+  }, [adventureId, turnId, turn?.story, voice, on])
+  // Leaving the game drops whatever it still had queued.
+  useEffect(() => () => void queue.enter(null), [])
 }
