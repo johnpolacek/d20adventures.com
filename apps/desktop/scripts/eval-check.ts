@@ -153,7 +153,8 @@ export async function validateEvalSuites(suite: "practice" | "holdout" | "all" =
         seen.add(r.id)
         if (!["train", "dev", "test"].includes(r.split)) errors.push(`judge-labels ${r.id}: unknown split "${r.split}"`)
         if (!r.story?.length) errors.push(`judge-labels ${r.id}: no story`)
-        if (r.label && !["invented-exit", "against-notes"].every((k) => r.label?.[k] === "pass" || r.label?.[k] === "fail")) errors.push(`judge-labels ${r.id}: a label must be pass or fail on both questions`)
+        if (r.label && !Object.values(r.label).every((v) => v === "pass" || v === "fail")) errors.push(`judge-labels ${r.id}: a label is pass or fail`)
+        if (r.label && !["invented-exit", "against-notes", "continuity", "stalled"].every((k) => r.label?.[k])) errors.push(`judge-labels ${r.id}: labeled on some of the judge's questions, not all`)
         try {
           if (!getPack(r.adventure).artifacts.encounters[r.encounterId]) errors.push(`judge-labels ${r.id}: unknown encounter "${r.encounterId}" in ${r.adventure}`)
         } catch (error) {

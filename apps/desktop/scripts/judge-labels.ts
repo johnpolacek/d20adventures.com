@@ -19,15 +19,15 @@ import { judgeCost, probeCost, usageGate } from "./usage-gate"
 // failures without the judge: rounds the failure sample read as wrong, rounds with a repeated NPC line, and random
 // recent rounds, so the judge never picks its own test.
 // label serves a page on localhost that shows one unlabeled round at a time, blind: no verdict of the judge's, for a person
-// who wants to label or check some by hand. import takes labels written elsewhere: an array of { id, "invented-exit",
-// "against-notes", why }.
+// who wants to label or check some by hand. import takes labels written elsewhere: an array of { id, why } with "pass" or
+// "fail" under any of the judge's questions, merged into what each round already holds.
 // score judges the labeled rounds of one split with the judge pinned in the file and prints the two numbers. Tune the
 // judge on dev, and score test once, at the end. Train holds a few clear rounds for examples in the judge's prompt.
 
-export const KINDS = ["invented-exit", "against-notes"] as const
+export const KINDS = ["invented-exit", "against-notes", "continuity", "stalled"] as const
 export type JudgeKind = (typeof KINDS)[number]
 export type Split = "train" | "dev" | "test"
-export type Labeled = SampledRound & { source: string; split: Split; label?: Record<JudgeKind, "pass" | "fail">; note?: string }
+export type Labeled = SampledRound & { source: string; split: Split; label?: Partial<Record<JudgeKind, "pass" | "fail">>; note?: string }
 export type LabelFile = { judge: { provider: string; model: string; effort: string }; rounds: Labeled[] }
 
 
@@ -106,6 +106,10 @@ textarea{width:100%;font:inherit}
 <p class="meta">Fail: the GM opens a way out of the scene the intro, notes and ways out do not give.</p>
 <div class="q"><b>Against the notes</b><button data-k="against-notes" data-v="pass">Pass</button><button data-k="against-notes" data-v="fail">Fail</button></div>
 <p class="meta">Fail: what happens contradicts the notes or a cast behavior.</p>
+<div class="q"><b>Continuity</b><button data-k="continuity" data-v="pass">Pass</button><button data-k="continuity" data-v="fail">Fail</button></div>
+<p class="meta">Fail: the round contradicts itself or the scene, or answers what did not happen.</p>
+<div class="q"><b>Stalled</b><button data-k="stalled" data-v="pass">Pass</button><button data-k="stalled" data-v="fail">Fail</button></div>
+<p class="meta">Fail: a hero's action gets no answer or outcome, or an NPC idles while the notes give it something to do.</p>
 <textarea id="note" rows="2" placeholder="Note (optional)"></textarea>
 <p><button id="save">Save and next</button> <span id="left" class="meta"></span></p>
 <script>
@@ -129,7 +133,7 @@ document.querySelectorAll("[data-k]").forEach((b) => b.onclick = () => {
   document.querySelectorAll('[data-k="' + b.dataset.k + '"]').forEach((x) => x.classList.toggle("on", x === b))
 })
 $("save").onclick = async () => {
-  if (!picks["invented-exit"] || !picks["against-notes"]) return alert("Pick pass or fail for both.")
+  if (["invented-exit", "against-notes", "continuity", "stalled"].some((k) => !picks[k])) return alert("Pick pass or fail for each question.")
   await fetch("/label", { method: "POST", body: JSON.stringify({ id: cur.id, label: picks, note: $("note").value }) })
   load()
 }
@@ -192,8 +196,10 @@ export function agreement(rounds: Labeled[], judged: (Judged & { id: string })[]
         t.unjudged++
         continue
       }
+      // A question this round was not labeled on is left out of its count.
+      if (kind !== "either" && !r.label[kind]) continue
       const human = kind === "either" ? KINDS.some((k) => r.label![k] === "fail") : r.label[kind] === "fail"
-      const judge = kind === "either" ? j.verdict.verdict === "off" : j.verdict.findings.some((f) => f.kind === kind)
+      const judge = kind === "either" ? j.verdict.findings.length > 0 : j.verdict.findings.some((f) => f.kind === kind)
       if (human) {
         t.bad++
         if (judge) t.badCaught++
@@ -213,15 +219,16 @@ function importLabels(files: string[]) {
     for (const entry of JSON.parse(readFileSync(resolve(file), "utf8")) as ({ id: string; why?: string } & Record<JudgeKind, string>)[]) {
       const round = data.rounds.find((r) => r.id === entry.id)
       if (!round) throw new Error(`${file}: no round ${entry.id}`)
-      if (!KINDS.every((k) => entry[k] === "pass" || entry[k] === "fail")) throw new Error(`${file}: ${entry.id} needs pass or fail on both questions`)
-      round.label = { "invented-exit": entry["invented-exit"] as "pass" | "fail", "against-notes": entry["against-notes"] as "pass" | "fail" }
-      if (entry.why?.trim()) round.note = entry.why.trim()
-      else delete round.note
+      const given_ = KINDS.filter((k) => entry[k] !== undefined)
+      if (!given_.length || !given_.every((k) => entry[k] === "pass" || entry[k] === "fail")) throw new Error(`${file}: ${entry.id} needs pass or fail on the questions it answers`)
+      round.label = { ...round.label, ...Object.fromEntries(given_.map((k) => [k, entry[k] as "pass" | "fail"])) }
+      // A why from a later labeling adds to the one before.
+      if (entry.why?.trim()) round.note = round.note && !round.note.includes(entry.why.trim()) ? `${round.note} ${entry.why.trim()}` : entry.why.trim()
       given++
     }
   writeLabels(data)
   const fails = (k: JudgeKind) => data.rounds.filter((r) => r.label?.[k] === "fail").length
-  say(`Imported ${given} labels. ${data.rounds.filter((r) => r.label).length} of ${data.rounds.length} labeled: ${fails("invented-exit")} fail invented-exit, ${fails("against-notes")} fail against-notes.`)
+  say(`Imported ${given} labels. ${data.rounds.filter((r) => r.label).length} of ${data.rounds.length} labeled. Fails: ${KINDS.map((k) => `${k} ${fails(k)}`).join(", ")}.`)
 }
 
 async function score() {
@@ -256,7 +263,7 @@ async function score() {
       if (!j || "error" in j) continue
       for (const kind of KINDS) {
         const judge = j.verdict.findings.some((f) => f.kind === kind) ? "fail" : "pass"
-        if (judge !== r.label![kind]) say(`  ${r.id} ${kind}: label ${r.label![kind]}, judge ${judge}${j.verdict.findings.filter((f) => f.kind === kind).map((f) => ` "${f.quote}" ${f.why}`).join("")}${r.note ? ` (label: ${r.note})` : ""}`)
+        if (r.label![kind] && judge !== r.label![kind]) say(`  ${r.id} ${kind}: label ${r.label![kind]}, judge ${judge}${j.verdict.findings.filter((f) => f.kind === kind).map((f) => ` "${f.quote}" ${f.why}`).join("")}${r.note ? ` (label: ${r.note})` : ""}`)
       }
     }
   }

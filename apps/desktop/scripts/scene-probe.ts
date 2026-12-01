@@ -12,7 +12,7 @@ import { localLlm } from "../runtime/llm"
 import { LocalStore } from "../runtime/store"
 import { loadRecordSuite, parseSuite } from "./eval-suites"
 import { pinnedJudge } from "./judge-pin"
-import { type Judged, judgeRounds, loadPack, printJudged, readSave, roundScript, roundsOf, say } from "./scene-judge"
+import { type Judged, judgeRounds, offRails, loadPack, printJudged, readSave, roundScript, roundsOf, say } from "./scene-judge"
 import { JUDGE_TRACE, judgeCost, probeCost, usageGate } from "./usage-gate"
 
 // Plays a fresh game from one encounter, the player's hero on scripted replies that push on the scene's exits and the
@@ -182,9 +182,9 @@ async function main() {
     }
   }
   const broke = (r: (typeof results)[number]) => /^(crashed|stopped)/.test(r.ended) || r.judged.some((j) => "error" in j)
-  const offRun = (r: (typeof results)[number]) => r.judged.some((j) => "verdict" in j && j.verdict.verdict === "off")
+  const offRun = (r: (typeof results)[number]) => r.judged.some((j) => "verdict" in j && offRails(j.verdict))
   const judgedRounds = results.flatMap((r) => r.judged)
-  const off = judgedRounds.filter((j) => "verdict" in j && j.verdict.verdict === "off").length
+  const off = judgedRounds.filter((j) => "verdict" in j && offRails(j.verdict)).length
   const unjudged = judgedRounds.filter((j) => "error" in j).length
   const counts = {
     runs,

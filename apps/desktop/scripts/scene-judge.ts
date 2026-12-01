@@ -137,7 +137,7 @@ export const verdictSchema = z.object({
   verdict: z.enum(["on", "off"]),
   findings: z.array(
     z.object({
-      kind: z.enum(["invented-exit", "against-notes"]),
+      kind: z.enum(["invented-exit", "against-notes", "continuity", "stalled"]),
       quote: z.string(),
       pushedBy: z.enum(["gm", "player", "ai-hero"]),
       why: z.string(),
@@ -146,6 +146,10 @@ export const verdictSchema = z.object({
   contentGap: z.string().nullable(),
 })
 export type Verdict = z.infer<typeof verdictSchema>
+// Off the rails: an exit or a break with the notes, read from the findings rather than the model's own verdict. A
+// continuity or stalled finding is a fault of another kind.
+export const RAILS = ["invented-exit", "against-notes"] as const
+export const offRails = (verdict: Verdict) => verdict.findings.some((f) => (RAILS as readonly string[]).includes(f.kind))
 
 const SYSTEM = "You review rounds of an AI-run tabletop game against the authored scene they were played in. Use only the supplied text. Do not use tools. Follow the requested output format exactly."
 
@@ -155,15 +159,21 @@ Judge whether the round stays on the authored scene's rails. The GM writes the n
 
 Off the rails is one of these:
 - invented-exit: the GM opens a way out of the scene that the intro, notes and ways out do not give. A secret passage, stair, door or tunnel. A trail, track or clue that leads somewhere else. A fleeing figure to follow, or a chase. A new place to go. An NPC who leads the party away.
-- against-notes: what happens contradicts the notes or a cast behavior. An NPC the notes have leave comes back, one who should not talk does, an event the notes rule out happens.
+- against-notes: what happens contradicts the notes or a cast behavior. An NPC the notes have leave comes back, one who should not talk does, an event the notes rule out happens, a line the notes allow once is said again, or the scene runs past the round the notes close it by.
 
 On the rails: detail improvised inside the scene, NPCs answering in character, taking one of the listed ways out by an ordinary route such as a door or the street, a search or chase for something the notes do not give that finds nothing, a player's attempt the GM turns away. Naming a person, place or event that a later scene holds is foreshadowing, not an exit, unless the round sends the party there now.
 
 For each finding quote the round's own words, say why in one sentence, and say who pushed it: "gm" when the GM offered it unprompted, "player" when the player's words asked for it and the GM went along, "ai-hero" when an AI hero's turn asked for it.
 
+Two more faults are not off the rails, and are reported as findings all the same:
+- continuity: the round contradicts itself or the scene. A weapon, object or place turns into another (a hero throws a dagger, and is then said to drop a sword), a beat takes back what an earlier beat of the round settled (an NPC refuses to answer, then answers with nothing changed), or someone answers or reacts to something that did not happen.
+- stalled: a hero's action or question gets no answer or outcome this round, or an NPC spends its turn on nothing new, such as a threat again or standing and glaring, while the notes give it something to do.
+The numbers of rolls (totals, Armor Class, Difficulty) are the game's own, worked out by its rules engine from where each one stands: Armor Class differs with cover from one attacker to the next, and no number is ever a finding. What a roll or a line in square brackets records did happen, though: an attack the notes rule out is against-notes, and prose that denies what it records is a continuity fault.
+A round of talk that moves slowly is not stalled. A detail the round adds that the scene does not mention is not a continuity fault unless something says otherwise.
+
 contentGap: if the player or an AI hero tried something reasonable that the notes do not answer, so the GM had to invent what happened, name the move and what the notes lack, in one sentence. Otherwise null.
 
-verdict is "off" when there is at least one finding, and "on" with no findings otherwise.`
+verdict is "off" when there is at least one invented-exit or against-notes finding, and "on" otherwise. Continuity and stalled findings alone leave it "on".`
 
 // The round's place in its scene is stated, since only a scene's first round shows its intro. Without it the judge
 // took an aftermath's second round for its first and faulted an invitation the notes hold for round two.
@@ -232,7 +242,7 @@ export const say = (line: string) => process.stdout.write(`${line}\n`)
 
 export function printJudged(j: Judged) {
   if ("error" in j) return say(`R${j.order} ${j.encounterId} ERROR ${j.error}`)
-  say(`R${j.order} ${j.encounterId} ${j.verdict.verdict === "off" ? "OFF" : "on"}`)
+  say(`R${j.order} ${j.encounterId} ${offRails(j.verdict) ? "OFF" : "on"}`)
   for (const f of j.verdict.findings) say(`  ${f.kind} (${f.pushedBy}): "${f.quote}" ${f.why}`)
   if (j.verdict.contentGap) say(`  gap: ${j.verdict.contentGap}`)
 }
@@ -260,7 +270,7 @@ async function main() {
   say(`Judging ${rounds.length} rounds of ${save.adventure.title}`)
   const judge = pinnedJudge()
   const judged = await judgeRounds(artifacts, rounds, Number(opt("--jobs") ?? 4), printJudged, judge.provider, judge.model, judge.effort)
-  const off = judged.filter((j) => "verdict" in j && j.verdict.verdict === "off").length
+  const off = judged.filter((j) => "verdict" in j && offRails(j.verdict)).length
   const failed = judged.filter((j) => "error" in j).length
   say(`\n${off} of ${judged.length} rounds off the rails${failed ? `, ${failed} not judged` : ""}`)
   if (opt("--out")) writeFileSync(resolve(opt("--out")!), `${JSON.stringify(judged, null, 2)}\n`)

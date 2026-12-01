@@ -13,7 +13,7 @@ Opened 2026-11-30 from Andy Peng's "Evals" post. The tooling is built. What rema
 
 ## Remaining
 
-1. Check the judge. Claude labeled the 90 rounds blind against the judge's rubric: only 6 fail (1 invented exit, 5 against the notes), too few to measure how many bad rounds the judge catches. Add about 40 failing rounds, then `judge:labels score --split dev`, tighten the judge where it disagrees, and `--split test` once at the end.
+1. Done 2026-11-30. The scene judge now asks four questions: invented exit and against the notes (off the rails), and continuity and stalled (faults, not off the rails). Claude labeled the 90 rounds blind on all four. The rubric was tuned on the 39 dev rounds, and five dev labels the judge showed wrong were corrected. On the 39 held-out test rounds, scored once: good rounds passed 89 to 100% on every question, bad rounds caught 1 of 1 invented exit, 1 of 2 against the notes, 4 of 5 continuity, 4 of 4 stalled. Few bad rounds per question, so each catch rate swings widely: add failing rounds when new ones are found.
 2. Compare two effort levels on 40 to 60 hard probes at `--runs 3`: every-time rate, tokens, and median and p95 call time. Check any winner on a scene probe or playtest slice before changing the app's default.
 
 ## Found, not fixed
