@@ -31,6 +31,18 @@ function LabelIcon({ kind }: { kind: StageLabelItem["kind"] }) {
   return <Eye className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />
 }
 
+function sameCoords(prev: Record<string, StageLabelAnchor>, next: Record<string, StageLabelAnchor>): boolean {
+  const prevKeys = Object.keys(prev)
+  const nextKeys = Object.keys(next)
+  if (prevKeys.length !== nextKeys.length) return false
+  for (const key of nextKeys) {
+    const a = prev[key]
+    const b = next[key]
+    if (!a || a.x !== b.x || a.y !== b.y) return false
+  }
+  return true
+}
+
 export function StageHotspots({
   items,
   hoveredKey,
@@ -49,12 +61,16 @@ export function StageHotspots({
   const [pillHovered, setPillHovered] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!revealed) setPillHovered(null)
-  }, [revealed])
+    if (!revealed) {
+      setPillHovered(null)
+      return
+    }
+    setPillHovered((prev) => (prev && items.some((item) => item.key === prev) ? prev : null))
+  }, [revealed, items])
 
   useEffect(() => {
     if (!active.length) {
-      setCoords({})
+      setCoords((prev) => (Object.keys(prev).length ? {} : prev))
       return
     }
     let frame = 0
@@ -62,9 +78,11 @@ export function StageHotspots({
       const next: Record<string, StageLabelAnchor> = {}
       for (const item of active) {
         const pt = item.anchor()
-        if (pt && pt.visible) next[item.key] = pt
+        if (pt && pt.visible) {
+          next[item.key] = { x: Math.round(pt.x), y: Math.round(pt.y), visible: true }
+        }
       }
-      setCoords(next)
+      setCoords((prev) => (sameCoords(prev, next) ? prev : next))
       frame = requestAnimationFrame(tick)
     }
     tick()
