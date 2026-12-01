@@ -212,6 +212,7 @@ export function createNpcTurnService(ports: GmPorts) {
     rules,
     resume,
     firstTurn,
+    answering,
   }: {
     turn: Turn
     npcId: string
@@ -231,6 +232,8 @@ export function createNpcTurnService(ports: GmPorts) {
     resume?: PendingReaction["resume"]
     // It has had no turn in this scene before (`npcHadTurn`): it does not go on its way on this one.
     firstTurn?: boolean
+    // Parallel exploration: the hero whose beat it answers (`processScopedNpcAnswer`).
+    answering?: string
   }): Promise<{
     updatedCharacters: TurnCharacter[]
     beatsToAppend: StoryBeat[]
@@ -262,6 +265,7 @@ export function createNpcTurnService(ports: GmPorts) {
       knowledge,
       strangers,
       earlier,
+      answering,
       standing: floor
         ? standingWords(
             turn.characters.filter((character) => !hiders.includes(character)),
@@ -470,6 +474,7 @@ export function createNpcTurnService(ports: GmPorts) {
           earlier: npcEarlierTurns(allTurns, turn, npc.id),
           rules: context.rules,
           firstTurn: !npcHadTurn(allTurns, turn, npc.id),
+          answering: heroId,
         })
       } catch (error) {
         if (error instanceof ReactionPending) {

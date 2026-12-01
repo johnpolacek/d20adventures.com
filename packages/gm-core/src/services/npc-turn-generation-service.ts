@@ -15,7 +15,7 @@ import { type KnownFact, knowledgeNote } from "../story/knowledge"
 import { npcLimitsNote } from "../story/limits"
 import { namesHeard, unheardNote } from "../story/names"
 import { storyRules } from "../story/prompt"
-import { storyNames } from "../story/render"
+import { storyNames, storyText } from "../story/render"
 import { beatsField, characterScript } from "../story/turn"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import { CONTINUITY_RULE, FAILED_ROLL_RULE, KNOWLEDGE_RULE } from "../utils/narrative-utils"
@@ -99,11 +99,30 @@ type NpcActionContext = {
   earlier?: string
   // Where everyone stands, in the engine's words (standingWords). None when the encounter has no floor.
   standing?: string
+  // Parallel exploration: the hero whose beat this turn answers, while the others act at the same time.
+  answering?: string
+}
+
+/**
+ * Parallel exploration: one NPC answers each hero's beat in turn, and the heroes often do the same thing. Bram was paid
+ * for three beds and answered each "That's a bed upstairs, friend, with supper tonight and breakfast at dawn." The NPC
+ * is told whose beat it answers and all it has said this round, so the second and third heroes get a short nod.
+ */
+export function answeringNote(turn: Pick<Turn, "story" | "characters">, npc: TurnCharacter, heroId: string): string {
+  const hero = turn.characters.find((c) => c.id === heroId)
+  if (!hero) return ""
+  const said = storyText(
+    turn.story.filter((b) => b.by.step === "npc" && b.by.character === npc.id),
+    storyNames(turn.characters)
+  )
+  const lead = `${npc.name} is answering ${hero.name}'s latest beat. The other heroes act at the same time, each answered on their own.`
+  if (!said) return `${lead} ${npc.name} answers ${hero.name} alone.`
+  return `${lead} What ${npc.name} has already said and done this round, to any of them:\n${said}\n${npc.name} answers ${hero.name} alone and says none of that again, in any words: no offer, price, welcome, warning or question it has already given. When ${hero.name} does what another hero already did, ${npc.name} gives a short nod to it in new words, and speaks only to what is new about ${hero.name}.`
 }
 
 // What an NPC's turn reads. The round and the intro are as the NPC knows them: without the private beats and
 // paragraphs it is not in, or the players' own words. The GM's notes stay whole, since they direct the GM.
-export function buildNpcActionContext({ turn, npc, encounterContext, sectionContext, sceneContext, adventureOverview, knowledge, strangers, earlier, standing }: NpcActionContext): {
+export function buildNpcActionContext({ turn, npc, encounterContext, sectionContext, sceneContext, adventureOverview, knowledge, strangers, earlier, standing, answering }: NpcActionContext): {
   contextString: string
   npcDetails: string
   // The absolute rules the GM notes set for this NPC, lifted out to sit beside the rule that the notes bind.
@@ -147,6 +166,7 @@ export function buildNpcActionContext({ turn, npc, encounterContext, sectionCont
     strangers ? unheardNote(namesHeard(knowledge, turn), npc, turn.characters) : "",
     earlier ? `What ${npc.name} did in earlier rounds of this scene. None of these lines is said again, and an action that failed is not tried again the same way:\n${earlier}` : "",
     narrativeContext ? `Recent Narrative:\n${narrativeContext}` : "",
+    answering ? answeringNote(turn, npc, answering) : "",
     standing
       ? `Where Everyone Stands:\n${standing}\nThese places and distances are the game's own. ${npc.name} can move ${moveBudget(npc, turn.characters)} feet on this turn before acting, and reaches 5 feet in melee unless a weapon says more. Plan what ${npc.name} can do from where they stand, and tell nothing that disagrees with these distances.`
       : "",

@@ -2,7 +2,7 @@
 
 Goal: in a party of **two or more human heroes** during **exploration Open Spotlight**, actions on **different targets** run in parallel and actions on the **same target** queue. In hosted play, **each player's stage camera follows their own hero**, and **focus moments pull every camera to one shared shot**. Opened 2026-11-30.
 
-**Status:** Built and live-tested 2026-11-30 (Slices 1 to 5, `1294d9e3` to `277b1e78`). Convex deployed. Playtests with `--parallel`: `road-trio` 2.1 min against 4.0 one at a time, same path, no errors; `kord-open` reached its stop with focus gathering serializing then reopening lanes at `clan-conflict`; `cargo-nod` completed through combat; `kord-open-order` stayed one at a time. Open: per-hero answers from one NPC can read alike (Bram offers each hero a bed, Garlan asks each their name). The host does the hero-beat writes through `ports.locks`; local play and the site GM keep one lane.
+**Status:** Built and live-tested 2026-11-30 (Slices 1 to 5, `1294d9e3` to `277b1e78`). Convex deployed. Playtests with `--parallel`: `road-trio` 2.1 min against 4.0 one at a time, same path, no errors; `kord-open` reached its stop with focus gathering serializing then reopening lanes at `clan-conflict`; `cargo-nod` completed through combat; `kord-open-order` stayed one at a time. Per-hero answers from one NPC no longer read alike: the NPC is told whose beat it answers and all it has said this round (`answeringNote`). In `kord-open --parallel`, Bram nods to the second and third beds and gives Milos his room, and Garlan stops asking each hero the same question. The host does the hero-beat writes through `ports.locks`; local play and the site GM keep one lane.
 
 ## Scope & Decisions
 
