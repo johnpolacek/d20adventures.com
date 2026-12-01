@@ -40,7 +40,7 @@ export default function AdventurePreview({
       <AdventureMotion>
         <ImageHeader {...headerImage(plan.image)} sizeClassName="max-h-[70vh]" title={plan.title} imageAlt={plan.title} />
         <div data-enter="rest" className="max-w-3xl mx-auto -mt-32 relative z-10 px-6 pb-24">
-          {sponsor !== undefined && <SponsorBanner sponsor={sponsor} />}
+          {sponsor !== undefined && <SponsorBanner sponsor={sponsor} spent={spent} />}
           <AdventureDetails
             settingId={settingId}
             planId={plan.id}

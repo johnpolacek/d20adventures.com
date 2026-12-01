@@ -6,8 +6,6 @@ import { Heading } from "@d20/ui/typography/heading"
 import Link from "next/link"
 import { useId, useRef, useState } from "react"
 import { CopyBlock } from "@/components/copy-block"
-import { LimitText } from "@/components/sponsors/limit-text"
-import { DEMO_LIMIT_MESSAGE } from "@/lib/demo-limit"
 import { cn } from "@/lib/utils"
 
 // The body of an adventure's page, in two views that share one place: what the adventure is, and how to host it. The
@@ -116,18 +114,13 @@ export function AdventureDetails({
         )}
         <span ref={hostButton} data-enter="action">
           <Button variant="epic" className="bg-violet-700 text-white" aria-expanded={view === "host"} aria-controls={hostId} onClick={swap}>
-            Host
+            {!hosted && spent ? "Host Your Own Game" : "Host"}
           </Button>
         </span>
       </div>
 
       <div ref={frame} className="relative">
         <div ref={about} inert={view !== "about"} className={cn(view === "about" ? "relative" : AWAY)}>
-          {!hosted && spent && (
-            <p className="-mt-2 mb-8 text-center text-sm text-zinc-400">
-              <LimitText text={DEMO_LIMIT_MESSAGE} />
-            </p>
-          )}
           {hosted && (
             <p className="-mt-2 mb-8 text-center text-sm text-zinc-400">
               One player hosts this adventure in the desktop app, and friends join in a browser.
