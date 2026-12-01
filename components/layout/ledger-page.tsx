@@ -1,4 +1,4 @@
-import "@/app/updates/updates.css"
+import "@d20/ui/ledger/ledger.css"
 
 // Ledger, the look of the site's reading and working pages, lives in @d20/ui so D20 Bench wears it too
 // (packages/ui/src/ledger). Its mono face is loaded in app/layout.tsx.

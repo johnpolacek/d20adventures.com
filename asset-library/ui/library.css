@@ -1,5 +1,5 @@
 /*
- * The asset library in Ledger (app/updates/updates.css). The page wears the desk's classes for its bar, tabs, chips
+ * The asset library in Ledger (packages/ui/src/ledger/ledger.css). The page wears the desk's classes for its bar, tabs, chips
  * and cards. These are the few things only the library has: the bar that stays under the site's header, the panels
  * laid over a figure or a place, the small toggles in them, and the tags on a card's picture. All of it is in the
  * paper's own tones, so it follows the header's Light and Dark. A figure's room and a live place keep their own dark

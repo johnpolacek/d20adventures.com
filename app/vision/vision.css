@@ -1,7 +1,7 @@
 /*
  * /vision: what players love most about Baldur's Gate 3, and how far D20 Adventures has come on each. A title page
  * across the full width, then each theme as an accordion of its features. Everything reads Ledger's own tokens
- * (app/updates/updates.css), so it follows the light and dark looks. Each theme's row is led by an engraved emblem.
+ * (packages/ui/src/ledger/ledger.css), so it follows the light and dark looks. Each theme's row is led by an engraved emblem.
  */
 
 /* The page's header: a title page across the full width, over line art drawn in ink on white. The art multiplies

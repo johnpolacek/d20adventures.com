@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Showcase } from "./showcase"
 // Ledger, the look of the pages that are read, shown in its own box on the Ledger tile.
-import "../updates/updates.css"
+import "@d20/ui/ledger/ledger.css"
 
 export const metadata: Metadata = {
   title: "UI | D20 Adventures",

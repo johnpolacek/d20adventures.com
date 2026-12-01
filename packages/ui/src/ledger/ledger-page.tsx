@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
  * Ledger is the look for pages that are read, not played: quiet parchment in place of the dark stage, in a light and a
  * dark look. The game site's Updates, About, Terms and Admin wear it, and so does D20 Bench.
  *
- * This puts a page in Ledger. Its styles are ledger.css beside this, which the app imports once. The header follows
+ * This puts a page in Ledger. Its styles are ledger.css beside this (`@d20/ui/ledger/ledger.css`), which the app imports. The header follows
  * whatever page wears it (the `body:has(.updates-page)` rules there, where its classes begin `up-`). Prompts and
  * figures are set in the face named by `--font-update-mono`, which the app loads.
  */

@@ -3,7 +3,7 @@
 /* D20 Bench wears Ledger from the game site: its theme tokens, @d20/ui's parts, and Ledger's stylesheet. */
 @import "tailwindcss";
 @import "../../../components/theme.css";
-@import "../../../app/updates/updates.css";
+@import "../../../packages/ui/src/ledger/ledger.css";
 @source "../../../packages/ui/src";
 @source "./";
 

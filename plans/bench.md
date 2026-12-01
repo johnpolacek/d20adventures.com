@@ -23,7 +23,7 @@ Goal: `bench.d20adventures.com`, a static site that compares how well each model
   - `@d20/ui` exports raw source, so `apps/bench/next.config.ts` sets `transpilePackages: ["@d20/ui"]`, as the site's does, and Tailwind gets an `@source` for `packages/ui/src`.
   - `@d20/ui` depends on `three`, `gsap` and `kokoro-js`. Check the export's bundle and import only the subpaths the bench needs, so none of them ship.
 - No route handlers, server actions, middleware or `next/image`. A static export refuses them, which keeps the bench serverless by construction.
-- The bench wears Ledger. Ledger's styles live in the site today (`components/layout/ledger-page.tsx`, `app/updates/updates.css`, classes `up-`), which the bench must not import.
+- The bench wears Ledger, shared with the site through `packages/ui/src/ledger` (styles in `ledger.css`, classes `up-`).
   - Move the shared Ledger tokens and classes into `@d20/ui` as a stylesheet both import. The site keeps working from the moved file. Read `packages/ui/AGENTS.md` first.
 - `apps/bench` has its own `tsconfig.json`, `next-env.d.ts` and `@/*` alias. Add `apps/bench` to the root `tsconfig.json` `exclude`, so `pnpm typecheck` does not check it with the site's settings. Give the bench its own `check` script, as `@d20/desktop` has.
 - Fonts are self-hosted in the build. Nothing loads from the game site or its bucket.
@@ -173,7 +173,7 @@ Nine models: each AI's top model and its low-price one, plus Sonnet. Slugs are w
 ## Phases
 
 0. Harness readiness, above. Claude alone can verify it on one plan and a few probes with `--runs 1`, then one call per other provider.
-1. The shell: `apps/bench`, the static export with the results table from one hand-made `results.json` of mock scores for the nine models, shaped by the real results schema and shown under a sample-data banner, in the site's own Ledger: its stylesheet, theme tokens, four fonts, paper textures and light and dark switch, shared through `@d20/ui/ledger`, with `LedgerBar` as the header (the die and "D20 Bench" in the display face). The textures are copied into `apps/bench/public`, so traffic never reaches S3. Next: move `app/updates/updates.css` into `packages/ui/src/ledger/ledger.css`, once no session has edits open in it. Deploys to a `*.pages.dev` address. Built 2026-12-01: `pnpm bench:dev` (port 3020), `bench:build`, `bench:deploy`. `@d20/bench` checks each suite's ids against the desktop's plans and probes in its test.
+1. The shell: `apps/bench`, the static export with the results table from one hand-made `results.json` of mock scores for the nine models, shaped by the real results schema and shown under a sample-data banner, in the site's own Ledger: its stylesheet, theme tokens, four fonts, paper textures and light and dark switch, shared through `@d20/ui/ledger`, with `LedgerBar` as the header (the die and "D20 Bench" in the display face). The textures are copied into `apps/bench/public`, so traffic never reaches S3. Deploys to a `*.pages.dev` address. Built 2026-12-01: `pnpm bench:dev` (port 3020), `bench:build`, `bench:deploy`. `@d20/bench` checks each suite's ids against the desktop's plans and probes in its test.
 2. The results script, from real stamped output, for Haiku 5.5 first, then the other Claude models.
 3. The other three providers, run on `bench-v1`.
 4. The method page and sample replays.

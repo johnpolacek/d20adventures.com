@@ -9,7 +9,7 @@ import { Heading } from "@d20/ui/typography/heading"
 import { isDev } from "@/lib/auth-utils"
 import { served } from "@/lib/served"
 import { REALM_ART } from "@/app/playtest/realm-art"
-import "@/app/updates/updates.css"
+import "@d20/ui/ledger/ledger.css"
 import "./frames.css"
 
 const gold = "bg-[linear-gradient(180deg,#fff7d6_0%,#fcd34d_38%,#b7791f_55%,#fde68a_72%,#a16207_100%)] bg-clip-text text-transparent drop-shadow-[0_2px_6px_#f59e0b55]"

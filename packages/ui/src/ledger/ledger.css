@@ -2,7 +2,7 @@
  * Ledger: the look of the pages that are read, not played. They leave the site's dark stage for quiet parchment: a
  * pale page with a faint grain, warm ink, and the header as a washed strip of its own parchment. It began on the
  * Updates pages, which is why its classes begin `up-`. It comes in a light and a dark look, set by `data-update-theme`
- * on <html> (lib/update-theme.ts) and switched in the header. A page wears it through components/layout/ledger-page.tsx.
+ * on <html> (theme.ts beside this) and switched by LedgerThemeToggle. A page wears it through ledger-page.tsx beside this.
  *
  * Everything here applies only while a page in Ledger is up: the page's own rules sit under `.updates-page`, and the
  * rules for the shared header, footer and body under `body:has(.updates-page)`. `.up-surface` carries the same look
@@ -963,7 +963,7 @@ html[data-update-theme="dark"] .up-sent-die {
 /*
  * The desk: Ledger at work, for pages that are used rather than read, as Admin and the Asset Library are. A column of
  * sections down the side, a wide main column, and in it a page head, figures, panels, lists, pills, tabs, chips and
- * cards, all in the paper's own tones. components/layout/ledger-page.tsx puts a page on it.
+ * cards, all in the paper's own tones. LedgerDesk (ledger-page.tsx) puts a page on it.
  */
 .up-desk {
   display: grid;

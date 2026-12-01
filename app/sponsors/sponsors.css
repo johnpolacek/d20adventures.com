@@ -1,4 +1,4 @@
-/* /sponsors in Ledger (app/updates/updates.css). Its own classes begin `sp-`. */
+/* /sponsors in Ledger (packages/ui/src/ledger/ledger.css). Its own classes begin `sp-`. */
 .sp-main {
   display: grid;
   gap: 40px;

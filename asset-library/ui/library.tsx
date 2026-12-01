@@ -1,7 +1,7 @@
 "use client"
 
 // The asset library's page, at /settings/<setting>/assets in the workspace and on the site. It wears Ledger, the look of
-// the pages that are read (app/updates/updates.css), with its own few classes in library.css. One bar stays under the
+// the pages that are read (packages/ui/src/ledger/ledger.css), with its own few classes in library.css. One bar stays under the
 // site's header wherever the visitor is: the library's name, its tabs and a search, then the filters of a grid or
 // the way back from an asset. It opens on the places, each under the adventure it belongs to, and the characters
 // open on the party. A grid is narrowed by a search or a filter. A card opens the asset itself, in the frame below the bar:
