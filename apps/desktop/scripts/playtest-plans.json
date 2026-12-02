@@ -1133,11 +1133,6 @@
       "1749307435667": "Poppen stays low in the bushes and watches.",
       "thalbern": "Thalbern stays in the thicket, bow ready, and watches."
     },
-    "expectWorld": {
-      "flags": {
-        "oathStone.reachedKordavos": false
-      }
-    },
     "then": "road-together"
   },
   "road-together": {

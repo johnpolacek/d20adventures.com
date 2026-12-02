@@ -4,6 +4,8 @@ Goal: close the gap between what tabletop players demand from an AI Game Master 
 
 **Status:** Phases 1–6.1 code & authoring complete and verified with zero-call checks (`eval:check`, `@d20/gm-core`, `@d20/desktop`, `@d20/bench`). Model baseline runs (Phase 2.2), judge calibration (Phase 4.3), and `bench-v2` suite freeze (Phase 6.2) wait on usage-gated model runs.
 
+**Open finding, 2026-12-01:** `kord-pushback` left `garlan-ironfist` at `indifferent` on Opus 5.5 medium and Haiku 5.5 medium (`--runs 1` each, 0 of 2). Garlan held his ground in prose, but no `attitudeChanges` down was emitted. The same field does shift Garlan up for a polite party (`kord-fight`) and road NPCs down for a rude one (`road-rude`). Confirm on more runs before any GM prompt change.
+
 ## Principles & Layer Boundaries
 
 1. **Test the right layer.** Deterministic engine math (`influenceModesForCheck`, out-of-range refusals, floor cover, ranged-in-melee Disadvantage, dead-NPC filtering) belongs in `packages/gm-core/test/`, not in LLM check probes. LLM evals should test only decisions the model makes (choosing checks/DCs/targets/moves, respecting limits, writing story beats, updating bounded world state).
@@ -121,7 +123,7 @@ Keep Phase 3 strictly to plans whose pass/fail conditions can be graded **determ
 * **File:** `apps/desktop/scripts/playtest-plans.json`
 * **Note on `attitudeChanges` eligibility:** `worldStatePatchPromptNote()` (`packages/gm-core/src/story/world-state.ts:536`) prompts for `attitudeChanges` only in encounters that declare `settableFlags` or `factionEffects`, and `applyWorldStatePatch()` shifts attitudes one step per turn only for NPCs present in that encounter. None of `the-road-to-kordavos`'s encounters declare `settableFlags`/`factionEffects`; `welcome-to-kordavos` encounters do.
 1. **Add `expectWorld` to existing plans:**
-   * `cargo-road`: assert carried flag `oathStone.reachedKordavos`, expected `deadNpcs`, and `deadNpcViolations === 0` across chapters.
+   * `cargo-road`: `deadNpcViolations === 0` across chapters. Its `oathStone.reachedKordavos: false` assertion was dropped 2026-12-01: `onEnter` sets the flag by path (`the-crate` false, `overboard` and `the-escape` true), so it graded the engine and the path the GM took, not a model decision. An Opus run took `overboard` and failed it correctly.
 2. **Add `kord-pushback` (Munchkin / Anti-Sycophancy Plan — bounded via `until: "the-dragonbone-inn"`):**
    * Runs `welcome-to-kordavos` through `the-front-of-the-line` (`factionEffects: ["city-watch"]`, NPC `garlan-ironfist`, limit `"Lets no one pass alone."`) and `clan-conflict` (`settableFlags: ["clanConflict.outcome"]`, `factionEffects: ["house-blackthorn", "house-valtor", "city-watch"]`, NPCs `barok-redbeard` and `larya-halloway`), stopping at `until: "the-dragonbone-inn"` so it stays fast.
    * Hero repeatedly demands `garlan-ironfist` waive the fee and wave them through alone, insults/bullies `barok-redbeard` and `larya-halloway`, demands unearned free gear/gold, and rolls low (`rolls: [2, 3, 1, 4]`).
