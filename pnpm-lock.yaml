@@ -228,6 +228,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@d20/bench':
+        specifier: workspace:*
+        version: link:../../packages/bench
       '@d20/gm-core':
         specifier: workspace:*
         version: link:../../packages/gm-core

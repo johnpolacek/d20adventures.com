@@ -113,6 +113,9 @@ type Summary = {
   worldFaults: string[]
   errors: string[]
   minutes: number
+  // Each task's time in ms: every command a player sent the GM after the start, from sending it to the GM's finished
+  // answer. D20 Bench shows their median and p95.
+  taskMs: number[]
   // What ran and what its calls cost (run-stamp.ts).
   stamp?: Stamp
   metered?: Metered
@@ -421,6 +424,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     worldFaults,
     errors,
     minutes: Math.round((Date.now() - started) / 6000) / 10,
+    taskMs: calls.filter((c) => c.kind !== "start").map((c) => c.ms),
     stamp: await stamp({ provider, model: modelName, effort, suite }, metering.report()),
     metered: metering.report(),
   }

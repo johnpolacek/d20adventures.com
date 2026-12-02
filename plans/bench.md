@@ -174,7 +174,11 @@ Nine models: each AI's top model and its low-price one, plus Sonnet. Slugs are w
 
 0. Harness readiness, above. Claude alone can verify it on one plan and a few probes with `--runs 1`, then one call per other provider.
 1. The shell: `apps/bench`, the static export with the results table from one hand-made `results.json` of mock scores for the nine models, shaped by the real results schema and shown under a sample-data banner, in the site's own Ledger: its stylesheet, theme tokens, four fonts, paper textures and light and dark switch, shared through `@d20/ui/ledger`, with `LedgerBar` as the header (the die and "D20 Bench" in the display face). The textures are copied into `apps/bench/public`, so traffic never reaches S3. Deploys to a `*.pages.dev` address. Built 2026-12-01: `pnpm bench:dev` (port 3020), `bench:build`, `bench:deploy`. `@d20/bench` checks each suite's ids against the desktop's plans and probes in its test.
-2. The results script, from real stamped output, for Haiku 5.5 first, then the other Claude models.
+2. The results script, from real stamped output, for Haiku 5.5 first, then the other Claude models. Built 2026-12-01:
+   - `pnpm --dir apps/desktop bench:run --model claude-haiku` plays the suite's plans as a sweep and its probes with `--suite bench-v1`, the bench's provider, model, medium effort and 3 runs, then writes the row. `--dry-run` prints the commands with zero calls. Fewer `--runs` makes a trial, written to `.logs/bench/trial-results.json`.
+   - `bench:results` (`apps/desktop/scripts/bench/results.ts`) reads the scorecard, each run's `summary.json` and the probe file into the model's row of `apps/bench/data/results.json`. It refuses missing or mixed stamps, another suite, model or effort, short runs, uncommitted changes, and a commit other than the release's. `--price <file>` sets the list price.
+   - `--suite bench-v1` works on `playtest:sweep`, `playtest`, `check:probe` and `eval:check`, and stamps runs with the suite. Playtest summaries record `taskMs`, each command's time, for the task median and p95.
+   - A run stamps `gitDirty` from tracked files. Run it with nothing modified, other sessions' edits included.
 3. The other three providers, run on `bench-v1`.
 4. The method page and sample replays.
 5. DNS cutover and launch.

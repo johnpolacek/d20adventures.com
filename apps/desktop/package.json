@@ -8,7 +8,9 @@
     "dev": "pnpm prepare:runtime && vite --host 127.0.0.1 --port 1422 --strictPort",
     "build": "node ../../packages/ui/scripts/check-imports.mjs && pnpm prepare:runtime && vite build",
     "check": "tsc -p tsconfig.json",
-    "test": "tsx --test runtime/*.test.ts runtime/*.test.mjs src/*.test.ts",
+    "test": "tsx --test runtime/*.test.ts runtime/*.test.mjs src/*.test.ts scripts/bench/*.test.ts",
+    "bench:run": "tsx scripts/bench/run.ts",
+    "bench:results": "tsx scripts/bench/results.ts",
     "scene:judge": "tsx scripts/scene-judge.ts",
     "scene:probe": "tsx scripts/scene-probe.ts",
     "check:probe": "tsx scripts/check-probe.ts",
@@ -22,6 +24,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@d20/bench": "workspace:*",
     "@d20/gm-core": "workspace:*",
     "@d20/srd": "workspace:*",
     "@d20/stage": "workspace:*",

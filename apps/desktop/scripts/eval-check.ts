@@ -5,7 +5,7 @@ import { DIFFICULTY_CLASSES } from "@d20/gm-core/sheet/check"
 import { isValidFlagValue, NPC_ATTITUDES, worldStateSchema, type WorldState } from "@d20/gm-core/story/world-state"
 import { type CheckProbe, prepareProbe } from "./check-probe"
 import type { ExpectWorld } from "./eval-reliability"
-import { loadArraySuite, loadRecordSuite, parseSuite } from "./eval-suites"
+import { loadArraySuite, loadRecordSuite, parseSuite, type Suite } from "./eval-suites"
 import { LABELS } from "./judge-pin"
 import { loadPack, readSave } from "./scene-judge"
 
@@ -39,7 +39,7 @@ type PlanLine = string | { click: string; say?: string }
 
 const ladder = new Set<number>(Object.values(DIFFICULTY_CLASSES))
 
-export async function validateEvalSuites(suite: "practice" | "holdout" | "all" = "all") {
+export async function validateEvalSuites(suite: Suite = "all") {
   const prevCwd = process.cwd()
   process.chdir(desktopDir)
   const errors: string[] = []

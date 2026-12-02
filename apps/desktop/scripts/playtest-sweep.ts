@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite"
 import { build } from "esbuild"
 import { type ForecastGrade, formatForecast, gradeForecast, optAll, parseExpectations } from "./eval-forecast"
 import { expectedEnd, type PlanEnd, runPassed } from "./eval-reliability"
-import { loadRecordSuite, parseSuite, type Suite } from "./eval-suites"
+import { benchSuiteOf, loadRecordSuite, parseSuite, type Suite } from "./eval-suites"
 import { type Metered, type Stamp, sumMetered } from "./run-stamp"
 import { planCosts, usageGate } from "./usage-gate"
 
@@ -352,7 +352,8 @@ async function main() {
   const plansFile = opt("--plans")
   const ends = loadRecordSuite<PlanEnd>("playtest-plans.json", suite, plansFile)
   const all = Object.keys(ends)
-  const plans = names.length ? names : all
+  // A bench suite plays its own plans, not the plans they go on to, which their runs play anyway.
+  const plans = names.length ? names : (benchSuiteOf(suite)?.plans ?? all)
   for (const p of plans) if (!all.includes(p)) throw new Error(`No plan ${p} in ${suite} suite. Plans: ${all.join(", ")}`)
   const runs = Number(opt("--runs") ?? 2)
   const jobs = Math.max(1, Math.min(4, Number(opt("--jobs") ?? 4)))
