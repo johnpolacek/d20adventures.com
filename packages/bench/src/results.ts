@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { benchModels } from "./models"
-import { probeIds, suites } from "./suite"
+import { probeIds, suites, type Suite } from "./suite"
 
 // One bench release's results: what the site builds from. The results script writes it from stamped scorecards and
 // probe files (apps/desktop/scripts/run-stamp.ts), and refuses a run without stamps. Phase 1 builds from a sample file
@@ -99,6 +99,14 @@ export type ModelResult = z.infer<typeof modelResultSchema>
 export type Results = z.infer<typeof resultsSchema>
 
 const rate = (t: Tally) => (t.total ? t.everyTime / t.total : 0)
+
+/** A category's share of cases right on every run, 0 to 100: its plans, or the sum of its probe groups. */
+export function categoryScore(m: ModelResult, category: Suite["categories"][number]) {
+  const tallies = category.plans ? [m.plans] : (category.groups ?? []).map((g) => m.probeGroups[g]).filter(Boolean)
+  const total = tallies.reduce((n, t) => n + t.total, 0)
+  const right = tallies.reduce((n, t) => n + t.everyTime, 0)
+  return total ? Math.round((right / total) * 1000) / 10 : 0
+}
 
 /** The headline score, 0 to 100: plans and probes weigh half each, counting only cases right on every run. */
 export const score = (m: ModelResult) => Math.round(((rate(m.plans) + rate(m.probes)) / 2) * 1000) / 10

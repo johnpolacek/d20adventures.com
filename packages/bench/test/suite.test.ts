@@ -15,6 +15,11 @@ for (const suite of Object.values(suites)) {
     assert.equal(new Set(suite.plans).size, suite.plans.length)
     assert.equal(new Set(probeIds(suite)).size, probeIds(suite).length)
   })
+
+  test(`${suite.id} puts each probe group in exactly one category`, () => {
+    const placed = suite.categories.flatMap((c) => c.groups ?? []).sort()
+    assert.deepEqual(placed, Object.keys(suite.probes).sort())
+  })
 }
 
 test("bench models have unique ids", () => {

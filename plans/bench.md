@@ -145,7 +145,7 @@ Nine models: each AI's top model and its low-price one, plus Sonnet. Slugs are w
 
 ## What the site shows
 
-- One table: model, effort, plans right every time, flaky, always wrong, check probes passed, first-try schema passes, tokens per task, median and p95 seconds per task. The site shows three charts: GM Intelligence (the score), Time per Task and Cost per Task.
+- One table: model, effort, plans right every time, flaky, always wrong, check probes passed, first-try schema passes, tokens per task, median and p95 seconds per task. The site shows three charts: GM Intelligence (the score), Time per Task and Cost per Task. Under them, the score by category, as the suite's `categories` sort it: Storytelling (plans reaching their ending), Combat, Spellcasting and 5E Rules (probe groups).
 - A method page: the suite and its version, what each plan and probe checks, how many runs, the stamps of each run.
 - A few replays per model, as static transcripts, so people see the gap and not just numbers.
 

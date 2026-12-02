@@ -1,8 +1,9 @@
-import { benchV1, probeIds } from "@d20/bench"
+import { benchV1, categoryScore, probeIds } from "@d20/bench"
 import { LedgerShell } from "@d20/ui/ledger/ledger-page"
 import { results, rows, type Row } from "@/lib/results"
 import { BarChart } from "./bar-chart"
-import { CoinMark, DieMark, HourglassMark } from "./icons"
+import { Leaderboard } from "./leaderboard"
+import { BookMark, CoinMark, DieMark, HourglassMark, ScalesMark, SwordsMark, WandMark } from "./icons"
 import { TradeChart } from "./trade-chart"
 
 const cents = (n: number) => (n < 10 ? n.toFixed(1) : String(Math.round(n)))
@@ -30,24 +31,35 @@ const bars = (value: (row: Row) => number | null, label: (n: number) => string) 
 const hundred = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
 const whole = (n: number) => String(Math.round(n))
 
+const categoryIcons: Record<string, React.ReactNode> = {
+  Storytelling: <BookMark />,
+  Combat: <SwordsMark />,
+  Spellcasting: <WandMark />,
+  "5E Rules": <ScalesMark />,
+}
+
+const count = (groups: string[]) => groups.reduce((n, g) => n + (benchV1.probes[g]?.length ?? 0), 0)
+const groupsOf = (name: string) => benchV1.categories.find((c) => c.name === name)?.groups ?? []
+const categoryNotes: Record<string, string> = {
+  Storytelling: `Percent of ${benchV1.plans.length} adventures run to their ending every time`,
+  Combat: `Percent of ${count(groupsOf("Combat"))} attacks, actions and saving throws ruled right every time`,
+  Spellcasting: `Percent of ${count(groupsOf("Spellcasting"))} spells, slots and cantrips ruled right every time`,
+  "5E Rules": `Percent of ${count(groupsOf("5E Rules"))} checks, class features, rests and no-roll calls ruled right every time`,
+}
+
 export default function Home() {
   const released = new Date(results.release.at).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
   return (
     <LedgerShell>
       <div className="up-layout">
         <article className="up-main b-wide">
-          <header className="up-title-block">
+          <header className="up-title-block b-title">
             <h1>
               Independent Analysis of
               <br />
               AI Game Masters
             </h1>
-            <p className="up-dek">Compare LLMs acting as RPG game masters across GM intelligence, time per task and cost per task.</p>
-            <p className="up-meta">
-              <span>Suite {results.suite}</span>
-              <span>{released}</span>
-              <span>Commit {results.release.gitSha.slice(0, 8)}</span>
-            </p>
+            <p className="up-dek">Compare LLMs acting as RPG game masters across storytelling, combat, spellcasting and 5E rules.</p>
           </header>
 
           <div className="b-charts">
@@ -89,6 +101,19 @@ export default function Home() {
             }))}
           />
 
+          <h2 className="b-section">By Category</h2>
+          <div className="b-boards">
+            {benchV1.categories.map((c) => (
+              <Leaderboard
+                key={c.name}
+                title={c.name}
+                icon={categoryIcons[c.name]}
+                note={categoryNotes[c.name]}
+                entries={rows.map((r) => ({ id: r.id, name: r.model.name, color: colors[r.id], value: categoryScore(r, c) }))}
+              />
+            ))}
+          </div>
+
           <section className="up-prose">
             <h2>How It’s Scored</h2>
             <ul>
@@ -108,6 +133,12 @@ export default function Home() {
               <li>Every model runs at medium effort, on the same commit and the same machine.</li>
             </ul>
           </section>
+
+          <p className="up-meta b-release">
+            <span>Suite {results.suite}</span>
+            <span>{released}</span>
+            <span>Commit {results.release.gitSha.slice(0, 8)}</span>
+          </p>
         </article>
       </div>
     </LedgerShell>

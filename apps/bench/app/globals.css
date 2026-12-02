@@ -122,6 +122,116 @@ html {
   fill: var(--up-strong);
 }
 
+/* The categories, as ranked lists two across, under their own heading. */
+.b-section {
+  margin: 8px 0 16px;
+  color: var(--up-strong);
+  font-family: var(--up-serif);
+  font-size: 28px;
+  font-weight: 600;
+}
+.b-boards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+  gap: 28px 40px;
+  margin: 0 0 40px;
+}
+.b-board header {
+  margin-bottom: 6px;
+}
+.b-board h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--up-strong);
+  font-family: var(--up-serif);
+  font-size: 22px;
+  font-weight: 600;
+}
+.b-board header p {
+  margin: 4px 0 0;
+  color: var(--up-muted);
+  font-family: var(--up-ui);
+  font-size: 14px;
+}
+.b-board ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.b-board li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 11rem) 1fr 40px;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--up-line);
+  color: var(--up-muted);
+  font-family: var(--up-ui);
+  font-size: 15px;
+}
+.b-board li:last-child {
+  border-bottom: 0;
+}
+.b-rank,
+.b-num {
+  font-family: var(--font-update-mono), ui-monospace, monospace;
+  font-size: 17px;
+  font-weight: 500;
+}
+.b-num {
+  text-align: right;
+}
+.b-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.b-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.b-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--up-line);
+}
+.b-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--up-faint);
+  opacity: 0.55;
+}
+.b-board .b-top {
+  color: var(--up-strong);
+  font-weight: 600;
+}
+.b-board .b-top .b-fill {
+  opacity: 0.85;
+}
+.b-board .b-lead .b-rank {
+  color: #b7832c;
+}
+.b-board .b-lead .b-fill {
+  background: #c9932f;
+  opacity: 1;
+}
+/* The title block keeps its space but drops its rule, and the release line closes the page. */
+.updates-page .b-title {
+  border-bottom: 0;
+  padding-bottom: 8px;
+}
+.b-release {
+  margin: 40px 0 8px;
+}
+
 /* Intelligence against cost or time, full width under the bars. */
 .b-trade {
   margin: 0 0 40px;

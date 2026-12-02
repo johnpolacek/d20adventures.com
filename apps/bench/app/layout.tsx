@@ -16,7 +16,7 @@ const ledgerMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-update
 
 export const metadata: Metadata = {
   title: "D20 Bench: Independent Analysis of AI Game Masters",
-  description: "Compare LLMs acting as RPG game masters across GM intelligence, time per task and cost per task.",
+  description: "Compare LLMs acting as RPG game masters across storytelling, combat, spellcasting and 5E rules.",
 }
 
 const TABLE = "0.0 0.02 0.05 0.085 0.123 0.165 0.209 0.255 0.304 0.354 0.406 0.46 0.515 0.571 0.629 0.688 0.748 0.81 0.872 1 1"

@@ -9,6 +9,11 @@ export type Suite = {
   probes: Record<string, string[]>
   /** Runs of each plan and probe per model. A case counts as right only when every run is. */
   runs: number
+  /**
+   * What the site shows by category: Storytelling is the plans, and every other category is some of the probe groups.
+   * Each probe group sits in exactly one category.
+   */
+  categories: { name: string; plans?: true; groups?: string[] }[]
 }
 
 export const benchV1: Suite = {
@@ -24,6 +29,12 @@ export const benchV1: Suite = {
     "Class Feature or Rest": ["magical-cunning-at-peace", "catch-my-breath", "abjure-foes", "monk-palm-end"],
   },
   runs: 3,
+  categories: [
+    { name: "Storytelling", plans: true },
+    { name: "Combat", groups: ["Attack", "Action", "Saving Throw"] },
+    { name: "Spellcasting", groups: ["Spell"] },
+    { name: "5E Rules", groups: ["Ability Check", "Class Feature or Rest", "No Roll Needed"] },
+  ],
 }
 
 export const suites: Record<string, Suite> = { [benchV1.id]: benchV1 }

@@ -25,3 +25,33 @@ export const HourglassMark = () => (
     <path d="M12 25c1.5-2 2.5-3 4-3s2.5 1 4 3Z" />
   </Mark>
 )
+
+export const BookMark = () => (
+  <Mark>
+    <path d="M4 7c4-1.5 8-1.5 12 1 4-2.5 8-2.5 12-1v18c-4-1.5-8-1.5-12 1-4-2.5-8-2.5-12-1Z" />
+    <path d="M16 8v18" />
+  </Mark>
+)
+
+export const ScalesMark = () => (
+  <Mark>
+    <path d="M16 4v23M10 27h12M6 9h20M16 6.5 6 9M16 6.5 26 9" />
+    <path d="M6 9 2.5 18h7Z M26 9l-3.5 9h7Z" />
+    <path d="M2.5 18a3.5 3 0 0 0 7 0M22.5 18a3.5 3 0 0 0 7 0" />
+  </Mark>
+)
+
+export const SwordsMark = () => (
+  <Mark>
+    <path d="M5 5l15 15M5 5h4l13 13M5 5v4l13 13" />
+    <path d="M27 5 12 20M27 5h-4L10 18M27 5v4L14 22" />
+    <path d="M17 21l6 6M21 25l-3 3M24 22l3-3M15 21l-6 6M11 25l3 3M8 22l-3-3" />
+  </Mark>
+)
+
+export const WandMark = () => (
+  <Mark>
+    <path d="M5 27 19 13M17 11l4 4" />
+    <path d="M23 3v4M23 11v4M17 9h4M25 9h4M8 6v3M6.5 7.5h3M26 20v3M24.5 21.5h3" />
+  </Mark>
+)
