@@ -36,22 +36,36 @@ html {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 24px;
-  max-width: 1200px;
+  max-width: 1440px;
   margin: 0 auto;
 }
 .b-foot a:hover {
   color: var(--up-strong);
 }
 
-/* The bench's page: a wider column than a post, for the charts. */
+/* The charts' panels: a veil of white on paper, of black by night. The solid tone matches it, for the halo around
+ * a label or a dot. */
+html {
+  --b-panel: rgb(255 255 255 / 0.3);
+  --b-panel-solid: #fbf5ec;
+}
+html[data-update-theme="dark"] {
+  --b-panel: rgb(0 0 0 / 0.5);
+  --b-panel-solid: #0b0907;
+}
+
+/* The bench's page: a far wider column than a post, for the charts, out to 1400px on a wide window. */
+.updates-page .up-layout:has(.b-wide) {
+  max-width: 1440px;
+}
 .updates-page .b-wide {
-  --up-col: 1180px;
+  --up-col: 1400px;
 }
 
 /* The charts, three across on a wide screen, each in a ruled frame like a page of the rulebook. */
 .b-charts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 20px;
   margin: 8px 0 40px;
 }
@@ -62,7 +76,7 @@ html {
   border-radius: 3px;
   outline: 1px solid var(--up-line);
   outline-offset: -6px;
-  background: var(--up-raise);
+  background: var(--b-panel);
 }
 .b-chart h2 {
   display: flex;
@@ -132,12 +146,29 @@ html {
 }
 .b-boards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 28px 40px;
   margin: 0 0 40px;
 }
+@media (min-width: 800px) {
+  .b-boards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1560px) {
+  .b-boards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 .b-board header {
   margin-bottom: 6px;
+}
+@media (min-width: 1560px) {
+  /* Four across, the descriptions wrap unevenly, so each takes two lines and the rows line up. */
+  .b-board header p {
+    min-height: 3em;
+    line-height: 1.5;
+  }
 }
 .b-board h3 {
   display: flex;
@@ -233,6 +264,9 @@ html {
 }
 
 /* Intelligence against cost or time, full width under the bars. */
+.b-trade svg {
+  max-height: 640px;
+}
 .b-trade {
   margin: 0 0 40px;
   padding: 20px 20px 12px;
@@ -261,14 +295,14 @@ html {
   stroke-opacity: 0.6;
 }
 .b-trade-dot {
-  stroke: var(--up-raise);
+  stroke: var(--b-panel-solid);
   stroke-width: 2.5;
 }
 .b-trade-label {
   font-size: 15px;
   font-weight: 600;
   paint-order: stroke;
-  stroke: var(--up-raise);
+  stroke: var(--b-panel-solid);
   stroke-width: 5px;
   stroke-linejoin: round;
 }
