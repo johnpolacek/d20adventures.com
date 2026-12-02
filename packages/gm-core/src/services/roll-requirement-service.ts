@@ -87,7 +87,13 @@ const rollPickSchema = z.object({
   damageType: z.string().max(20).optional().describe('For "cast": the damage type chosen, for a spell that offers several'),
   weapon: z.string().max(80).optional().describe("For an attack: the id of one of the character's own attacks"),
   thrown: z.boolean().optional().describe('For an attack with a weapon marked "melee or thrown": true when the player\'s words throw it at the target, false when they strike with it in hand'),
-  target: z.string().max(80).optional().describe('For an attack: the id of who is attacked, from Who Is Here. For "help": the id of the ally helped, or of the enemy an ally will attack'),
+  target: z
+    .string()
+    .max(80)
+    .optional()
+    .describe(
+      'For an attack: the id of who is attacked, from Who Is Here. For "help": the id of the ally helped, or of the enemy an ally will attack. For "persuasion": the id of the NPC addressed, from Who Is Here'
+    ),
   helps: z.string().max(40).optional().describe('For "help" given to an ally\'s check, or a spell cast for one skill such as Guidance: the id of the skill it is for'),
   bonus: z.string().max(40).optional().describe("The id of one of the character's own Bonus Actions they also use this turn, from Their Bonus Actions"),
   bonusTarget: z.string().max(80).optional().describe("For a Bonus Action given to someone else: their id"),
@@ -652,13 +658,14 @@ ${
 8) Set "difficulty" by name. It is the task's own difficulty, the same for anyone who tries it. The character's talent is already in the bonus the game adds, so never lower or raise it for who is trying.
    - very-easy (target 5), easy (10), medium (15), hard (20), very-hard (25), nearly-impossible (30).
    - Most checks are easy or medium. Hard is a task that tests an expert. Very-hard and nearly-impossible are rare.
+   - Physically impossible non-magical feats (such as leaping 80 feet or lifting a building), demands ruled out by an NPC's limits (such as haggling a fixed price), and spending coin or using items the character does not own take no roll ("check": "none").
    - Encounter instructions that set a difficulty come first. A DC they give is its rung (DC 15 is medium). "Low" is easy, "medium" or "moderate" is medium, "high" is hard.
 
 9) Set "mode" for the circumstances of this moment. Circumstances never change the difficulty.
    - "advantage" when something in the scene clearly helps: the target is distracted or unaware, darkness or noise covers a sneak, an ally is helping, the right tool is at hand.
    - "disadvantage" when something in the scene clearly hinders: a storm drowns what they listen for, they are hurt or held, they act blind or in a rush.
    - "normal" otherwise, which is most rolls. Say what helps or hinders in "reason", in a few words.
-   - Not for what the character is good or bad at, and not for their armor or anyone's conditions: the game already counts those.
+   - Not for what the character is good or bad at, and not for their armor, anyone's conditions, or an NPC's tracked attitude: the game already counts those.
 
 10) Set what the roll puts at stake for hit points, in "harm". Most rolls put none, so leave it empty. Use it only when this roll's own outcome would wound or heal someone:
    - An act that hurts someone when it works: on "success", target them, kind "damage".
@@ -704,8 +711,8 @@ ${
   (() => {
     const tracked = (options?.present ?? [])
       .filter((p) => p.type === "npc" && options?.attitudes?.[p.id])
-      .map((p) => `${p.name} (${options!.attitudes![p.id]})`)
-    return tracked.length ? `\nNPC attitudes (SRD Influence): ${tracked.join(", ")}.` : ""
+      .map((p) => `${p.id} (${p.name}, ${options!.attitudes![p.id]})`)
+    return tracked.length ? `\nNPC attitudes (SRD Influence): ${tracked.join(", ")}. For "persuasion" aimed at one of them, set "target" to their id so the game applies their attitude.` : ""
   })()
 }${options?.target ? `\nPlayer clicked on stage: ${options.target.kind} "${options.target.id}" (${options.target.label}).` : ""}
 Action: "${action}"

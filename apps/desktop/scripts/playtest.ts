@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process"
-import { appendFileSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { appendFileSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -153,6 +153,8 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   writeFileSync(logFile, "")
   const log = (line: string) => appendFileSync(logFile, `${line}\n`)
   process.env.D20_GM_TRACE = join(dir, "gm-trace.jsonl")
+  // Remove any stale save when --out reuses a directory from an earlier run.
+  for (const suffix of ["", "-wal", "-shm"]) rmSync(join(dir, `adventure.sqlite${suffix}`), { force: true })
   const store = new LocalStore(join(dir, "adventure.sqlite"), transitionsOf(packs))
   store.acquire()
   const scratch = mkdtempSync(join(dir, "session-"))
