@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { benchModels, benchV1, priceSchema, probeIds } from "@d20/bench"
-import { merge, modelResult } from "./results"
+import { agree, merge, modelDetails, modelResult } from "./results"
 
 const sha = "0123456789abcdef0123456789abcdef01234567"
 const game = "0123456789ab"
@@ -30,14 +30,23 @@ function fixture(card: Record<string, unknown> = {}, probes: Record<string, unkn
   for (let r = 1; r <= 3; r++)
     for (const plan of benchV1.plans) {
       mkdirSync(join(dir, `run${r}`, plan), { recursive: true })
-      writeFileSync(join(dir, `run${r}`, plan, "summary.json"), JSON.stringify({ plan, ended: "completed", taskMs: [1000 * r, 2000 * r] }))
+      writeFileSync(join(dir, `run${r}`, plan, "summary.json"), JSON.stringify({ plan, ended: "completed", taskMs: [1000 * r, 2000 * r], deadContinues: 1, path: [{ encounter: "broken-silence", rounds: 1 }] }))
+      writeFileSync(join(dir, `run${r}`, plan, "log.txt"), ">> start [0.0s, 1 beats]\n\n=== TURN 1 broken-silence\n[narration:intro] A sharp crack breaks the hush. @treeLine\n   (hero 100% health)\n>> continue [3.3s, 0 beats]\n")
     }
+  // The first plan fails its first run, as the scorecard's tallies say.
+  const each = benchV1.plans.flatMap((plan, i) => [1, 2, 3].map((run) => ({ plan, run, ended: "completed", pass: !(i === 0 && run === 1), minutes: 2, deadNpcViolations: [] })))
   writeFileSync(
     join(dir, "scorecard.json"),
-    JSON.stringify({ label: "t", suite: "bench-v1", runs: 3, plans: benchV1.plans, everyTime: 6, flaky: 1, alwaysFail: 0, deadContinues: 1, repeats: 0, errors: 0, pcLineHijacks: 2, deadNpcViolations: 0, stageDrops: 3, stamp: stamp(), metered, ...card })
+    JSON.stringify({ label: "t", suite: "bench-v1", runs: 3, plans: benchV1.plans, everyTime: 6, flaky: 1, alwaysFail: 0, deadContinues: 1, repeats: 0, errors: 0, pcLineHijacks: 2, deadNpcViolations: 0, stageDrops: 3, stamp: stamp(), metered, each, ...card })
   )
   const ids = probeIds(benchV1)
-  const list = ids.map((id, i) => ({ id, passes: i === 0 ? 2 : 3, runs: 3, each: [{ ms: [500, 500] }, { ms: [1500] }, { ms: [2000] }] }))
+  // The first probe is wrong on its second run, and each run keeps its own ruling.
+  const list = ids.map((id, i) => ({
+    id,
+    passes: i === 0 ? 2 : 3,
+    runs: 3,
+    each: [{ ms: [500, 500] }, { ms: [1500] }, { ms: [2000] }].map((e, r) => ({ ...e, pass: !(i === 0 && r === 1), faults: i === 0 && r === 1 ? ["check none, wanted perception"] : [], ruling: i === 0 && r === 1 ? "no roll" : "Perception DC 10, bonus 3" })),
+  }))
   writeFileSync(join(dir, "probes.json"), JSON.stringify({ suite: "bench-v1", runs: 3, stamp: stamp(), metered, probes: list, ...probes }))
   return { card: join(dir, "scorecard.json"), probes: join(dir, "probes.json") }
 }
@@ -59,6 +68,40 @@ test("a model's row tallies plans, probes by group, tasks and tokens", () => {
   assert.equal(results.sample, false)
   assert.equal(results.release.gitSha, sha)
   assert.equal(results.release.gameVersion, game)
+})
+
+test("a model's details keep every run's ruling and transcript, and tally to its row", () => {
+  const f = fixture()
+  const { row } = modelResult("claude-haiku", f.card, f.probes)
+  const details = modelDetails("claude-haiku", f.card, f.probes)
+  const first = probeIds(benchV1)[0]
+  assert.deepEqual(details.probes[first].map((r) => [r.pass, r.ruling]), [[true, "Perception DC 10, bonus 3"], [false, "no roll"], [true, "Perception DC 10, bonus 3"]])
+  assert.deepEqual(details.probes[first][1].faults, ["check none, wanted perception"])
+  assert.equal(details.probes[first][0].ms, 1000)
+  const run = details.plans[benchV1.plans[0]][0]
+  assert.equal(run.pass, false)
+  assert.equal(run.deadContinues, 1)
+  assert.deepEqual(run.transcript.map((e) => e.t), ["command", "turn", "beat", "health", "command"])
+  assert.doesNotThrow(() => agree(row, details))
+  // Runs that tally otherwise than the row are not its proof.
+  assert.throws(() => agree({ ...row, probes: { ...row.probes, everyTime: 40, flaky: 0 } }, details))
+})
+
+test("a probe file from before each run kept its ruling shows the one it has", () => {
+  const ids = probeIds(benchV1)
+  const old = ids.map((id, i) => ({
+    id,
+    passes: i === 0 ? 2 : 3,
+    runs: 3,
+    got: i === 0 ? null : { rollType: "Perception", difficulty: 10, modifier: 3, mode: "normal" },
+    bonus: "none",
+    each: [{ ms: [500] }, { ms: [1500] }, { ms: [2000] }].map((e, r) => ({ ...e, pass: !(i === 0 && r === 1), faults: [] })),
+  }))
+  const f = fixture({}, { probes: old })
+  const details = modelDetails("claude-haiku", f.card, f.probes)
+  // The ruling kept is the first wrong run's, or the first run's where none was wrong.
+  assert.deepEqual(details.probes[ids[0]].map((r) => r.ruling), [null, "no roll", null])
+  assert.deepEqual(details.probes[ids[1]].map((r) => r.ruling), ["Perception DC 10, bonus 3", null, null])
 })
 
 test("refuses what it cannot publish", () => {

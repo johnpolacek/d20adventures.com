@@ -1,0 +1,990 @@
+/*
+ * The proof behind the leaderboard: the tests by models matrix on the front page, and the pages behind it for a
+ * model, a test, a playthrough and a run. Those wear the leaderboard's Quest Board (quest-board.css) with its name
+ * small at the head, and add what a page of proof needs: marks for runs and a transcript.
+ */
+.updates-page.b-quest {
+  /* A link in the page's ink, ruled under so it reads as one without the accent's blue. */
+  .b-link,
+  .b-fine a,
+  .b-list th a,
+  .b-matrix-test a {
+    color: var(--up-strong);
+    text-decoration: underline;
+    text-decoration-color: var(--up-line-strong);
+    text-underline-offset: 3px;
+  }
+  .b-link:hover,
+  .b-fine a:hover,
+  .b-list th a:hover,
+  .b-matrix-test a:hover {
+    text-decoration-color: var(--q-crimson);
+  }
+
+  /* A model's name with its color beside it, as a shield. */
+  .b-model {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  a.b-model:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* A run's mark: a seal for a run that was right, a struck ring for one that was wrong. */
+  .b-pips {
+    display: inline-flex;
+    gap: 5px;
+    vertical-align: middle;
+  }
+  .b-pips i {
+    position: relative;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+  }
+  .b-pips .is-pass {
+    background: radial-gradient(circle at 36% 30%, #6fa77a, var(--up-good) 70%);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.22);
+  }
+  .b-pips .is-fail {
+    box-shadow: inset 0 0 0 1.6px var(--up-bad);
+  }
+  .b-pips .is-fail::after {
+    content: "";
+    position: absolute;
+    inset: 5.6px 1.5px;
+    background: var(--up-bad);
+    rotate: -45deg;
+  }
+
+  .b-verdict {
+    font-family: var(--up-ui);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .b-verdict.is-pass {
+    color: var(--up-good);
+  }
+  .b-verdict.is-flaky {
+    color: var(--up-warn);
+  }
+  .b-verdict.is-fail {
+    color: var(--up-bad);
+  }
+
+  .b-fine {
+    margin: 14px 0 0;
+    color: var(--up-muted);
+    font-family: var(--up-ui);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* The way from the leaderboard to its proof, under the charts. */
+  .b-proof {
+    display: flex;
+    justify-content: center;
+    margin: -8px 0 36px;
+  }
+  .b-proof a {
+    padding: 9px 22px;
+    border: 1px solid var(--b-gold-lo);
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--q-crimson-hi), var(--q-crimson));
+    color: var(--q-cream);
+    font-family: var(--up-ui);
+    font-size: 16px;
+    font-weight: 600;
+    box-shadow: 0 2px 5px rgb(70 35 0 / 0.25);
+  }
+  .b-proof a:hover {
+    filter: brightness(1.08);
+  }
+  .b-who a:hover,
+  a .b-label:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.updates-page.b-quest {
+  /* The matrix: tests down, models across, three marks a cell. */
+  .b-key {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 26px;
+    margin: 0 0 18px;
+    color: var(--up-muted);
+    font-family: var(--up-ui);
+    font-size: 14px;
+  }
+  .b-key .b-pips {
+    margin-right: 6px;
+  }
+  .b-none {
+    font-style: normal;
+    font-weight: 700;
+  }
+  .b-scroll {
+    overflow-x: auto;
+    border: 1px solid transparent;
+    border-image: var(--b-frame) 24 fill / 24px;
+    filter: drop-shadow(0 3px 7px rgb(70 35 0 / 0.2));
+    padding: 10px 14px 14px;
+  }
+  .b-matrix {
+    width: 100%;
+    min-width: 1080px;
+    border-collapse: collapse;
+    font-family: var(--up-ui);
+    font-size: 15px;
+  }
+  .b-matrix th,
+  .b-matrix td {
+    padding: 0;
+    border-bottom: 1px solid var(--up-line);
+    text-align: center;
+  }
+  .b-matrix .b-matrix-test {
+    width: 25%;
+    padding: 8px 12px 8px 10px;
+    color: var(--up-text);
+    font-weight: 400;
+    text-align: left;
+  }
+  .b-matrix thead th {
+    padding: 8px 6px 12px;
+    border-bottom: 2px solid var(--up-line-strong);
+    color: var(--up-strong);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.25;
+    vertical-align: bottom;
+  }
+  .b-matrix thead a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .b-matrix thead a:hover span:last-child {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .b-matrix thead .is-none {
+    color: var(--up-muted);
+    font-weight: 400;
+  }
+  .b-matrix thead .b-matrix-test {
+    color: var(--up-muted);
+    font-weight: 600;
+    vertical-align: bottom;
+  }
+  .b-matrix td a {
+    display: grid;
+    place-items: center;
+    min-height: 38px;
+  }
+  .b-matrix td a:hover {
+    background: rgb(183 131 44 / 0.16);
+  }
+  .b-matrix td.is-flaky {
+    background: rgb(183 131 44 / 0.1);
+  }
+  .b-matrix td.is-fail {
+    background: rgb(154 51 36 / 0.09);
+  }
+  .b-matrix td.is-none {
+    color: var(--up-line-strong);
+    font-weight: 700;
+  }
+  .b-matrix tbody tr:hover > .b-matrix-test {
+    background: rgb(183 131 44 / 0.1);
+  }
+  .b-matrix-cat th,
+  .b-matrix-cat td {
+    padding-top: 22px;
+    border-bottom: 2px solid var(--up-line-strong);
+    color: var(--up-strong);
+  }
+  .b-matrix .b-matrix-cat .b-matrix-test {
+    padding-bottom: 6px;
+    color: var(--q-crimson);
+    font-family: var(--font-display), var(--up-serif);
+    font-size: 22px;
+    letter-spacing: 0.015em;
+  }
+  .b-matrix-cat td {
+    padding-bottom: 6px;
+    font-family: var(--up-mono);
+    font-size: 17px;
+    font-weight: 500;
+    vertical-align: bottom;
+  }
+  .b-matrix-group th {
+    padding: 14px 10px 4px;
+    border-bottom: 0;
+    color: var(--up-muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  /* On a narrow window the matrix scrolls sideways under the tests' names, which stay put at its left. */
+  @media (max-width: 900px) {
+    .b-matrix {
+      min-width: 960px;
+    }
+    .b-matrix .b-matrix-test {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      width: 158px;
+      min-width: 158px;
+      padding-right: 8px;
+      background: var(--b-panel-solid);
+      box-shadow: 1px 0 0 var(--up-line-strong);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+    .b-matrix .b-matrix-cat .b-matrix-test {
+      font-size: 18px;
+    }
+    .b-scroll {
+      padding-left: 0;
+    }
+    .b-matrix .b-matrix-test {
+      padding-left: 12px;
+    }
+    .b-matrix-group th {
+      padding-left: 0;
+    }
+    .b-matrix-group span {
+      position: sticky;
+      left: 12px;
+      display: inline-block;
+    }
+  }
+
+  /* The matrix's own heading on the front page, what it holds, and how the scores are made under it. */
+  #tests {
+    margin-bottom: 12px;
+    scroll-margin-top: 24px;
+  }
+  .b-section-dek {
+    margin: 0 auto 26px;
+    max-width: 48rem;
+    color: var(--up-muted);
+    font-family: var(--up-serif);
+    font-size: 19px;
+    line-height: 1.5;
+    text-align: center;
+  }
+  .b-scoring {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 8px 34px;
+    margin: 22px 10px 0;
+    color: var(--up-muted);
+    font-family: var(--up-ui);
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  .b-scoring p {
+    margin: 0;
+  }
+  .b-scoring strong {
+    color: var(--up-strong);
+  }
+}
+html[data-update-theme="dark"] .updates-page.b-quest {
+  .b-scroll {
+    filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.6));
+  }
+  .b-matrix .b-matrix-cat .b-matrix-test {
+    color: var(--b-gold-hi);
+  }
+}
+
+.updates-page.b-quest.b-detail {
+  /* The name, small: the page's title is the test or the model. */
+  .b-masthead {
+    padding-top: 22px;
+  }
+  /* Clear of the light and dark switch, which holds the corner. */
+  @media (max-width: 640px) {
+    .b-masthead {
+      padding-top: 58px;
+    }
+  }
+  .b-lockup {
+    margin: 0 0 10px;
+    gap: clamp(6px, 1vw, 12px);
+    font-size: clamp(17px, 2.2vw, 26px);
+  }
+  .b-die {
+    width: clamp(40px, 5vw, 60px);
+  }
+
+  .b-crumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--up-muted);
+    font-family: var(--up-ui);
+    font-size: 14px;
+  }
+  .b-crumbs li + li::before {
+    content: "›";
+    margin: 0 9px;
+    color: var(--up-faint);
+  }
+  .b-crumbs a:hover {
+    color: var(--up-strong);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .b-head {
+    margin: 22px auto 30px;
+    max-width: 62rem;
+    text-align: center;
+  }
+  .b-kicker {
+    display: flex;
+    justify-content: center;
+    margin: 0 0 8px;
+    color: var(--b-gold-lo);
+    font-family: var(--up-ui);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .b-head h1 {
+    margin: 0;
+    background: linear-gradient(180deg, #8a5a2e 0%, #5e3b1c 55%, #3f2510 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-family: var(--font-display), var(--up-serif);
+    font-size: clamp(26px, 3.6vw, 42px);
+    font-weight: 400;
+    line-height: 1.16;
+    letter-spacing: 0.015em;
+    -webkit-text-stroke: 0.5px rgb(52 28 10 / 0.6);
+  }
+  .b-head h1 .b-model {
+    gap: 14px;
+  }
+  .b-head h1 .b-dot {
+    width: 0.52em;
+    height: 0.6em;
+  }
+  .b-head .up-dek {
+    margin: 12px auto 0;
+    max-width: 46rem;
+  }
+
+  /* A plaque with its name on a ribbon, as the leaderboard's lists have. */
+  .b-plaque {
+    margin: 0 0 30px;
+    padding: 22px 26px 20px;
+    border: 1px solid transparent;
+    border-image: var(--b-frame) 24 fill / 24px;
+    filter: drop-shadow(0 3px 7px rgb(70 35 0 / 0.2));
+    color: var(--up-text);
+    font-family: var(--up-serif);
+    font-size: 17px;
+    line-height: 1.6;
+    /* A plaque opened by its address clears the window's top. */
+    scroll-margin-top: 20px;
+  }
+  .b-plaque:target {
+    filter: drop-shadow(0 0 0 var(--b-gold)) drop-shadow(0 3px 9px rgb(120 70 0 / 0.45));
+  }
+  .b-plaque > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 12px;
+  }
+  .b-plaque h2 {
+    display: inline-flex;
+    margin: 0 0 0 -38px;
+    padding: 7px 34px 7px 22px;
+    background: linear-gradient(180deg, var(--q-crimson-hi), var(--q-crimson) 70%);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
+    color: var(--q-cream);
+    font-family: var(--font-display), var(--up-serif);
+    font-size: 20px;
+    font-weight: 400;
+    letter-spacing: 0.015em;
+    line-height: 1.3;
+  }
+  /* A model's color on the ribbon's crimson, lit at its edge so the dark inks still show. */
+  .b-plaque h2 .b-dot {
+    filter: drop-shadow(0 0 1px var(--q-cream)) drop-shadow(0 0 1px var(--q-cream));
+  }
+  .b-plaque-aside {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .b-plaque h3 {
+    margin: 20px 0 6px;
+    color: var(--up-strong);
+    font-family: var(--up-ui);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .b-plaque p {
+    margin: 0 0 0.7em;
+  }
+  .b-plaque ul {
+    margin: 0;
+    padding-left: 1.2em;
+    list-style: none;
+  }
+  .b-plaque ul > li {
+    position: relative;
+    margin: 0.3em 0;
+  }
+  .b-plaque ul > li::before {
+    content: "";
+    position: absolute;
+    left: -1.05em;
+    top: 0.7em;
+    width: 6px;
+    height: 6px;
+    background: var(--q-crimson);
+    rotate: 45deg;
+  }
+
+  /* A case: what it sets on the left, what is asked and what is right on the right. */
+  .b-case {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 34px;
+    align-items: start;
+  }
+  @media (min-width: 1000px) {
+    .b-case {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    }
+  }
+  .b-now {
+    font-style: italic;
+  }
+  .b-action {
+    margin: 0;
+    padding: 2px 0 2px 16px;
+    border-left: 3px solid var(--b-gold);
+    color: var(--up-strong);
+    font-size: 20px;
+    line-height: 1.45;
+  }
+  .b-notes {
+    margin-top: 18px;
+    border-top: 1px solid var(--up-line);
+    padding-top: 12px;
+    font-size: 15px;
+  }
+  .b-notes summary {
+    color: var(--up-muted);
+    font-family: var(--up-ui);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .b-notes p {
+    margin-top: 0.7em;
+    white-space: pre-wrap;
+  }
+  .b-dice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .b-dice span {
+    display: grid;
+    place-items: center;
+    min-width: 34px;
+    height: 34px;
+    border: 1px solid var(--up-line-strong);
+    border-radius: 6px;
+    background: var(--b-panel);
+    color: var(--up-strong);
+    font-family: var(--up-mono);
+    font-size: 15px;
+  }
+  .b-script {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Each model's runs of the case, one model to a plaque. */
+  .b-models {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 600px), 1fr));
+    gap: 0 34px;
+    align-items: start;
+  }
+  .b-runs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .b-runs > li {
+    display: grid;
+    grid-template-columns: 4.2rem 4.6rem minmax(0, 1fr) auto;
+    gap: 4px 16px;
+    align-items: baseline;
+    padding: 12px 0;
+    border-top: 1px solid var(--up-line);
+  }
+  .b-run-n,
+  .b-run-mark,
+  .b-run-time,
+  .b-run-tally {
+    font-family: var(--up-ui);
+    font-size: 14px;
+  }
+  .b-run-n {
+    color: var(--up-muted);
+  }
+  .b-run-mark {
+    font-weight: 700;
+  }
+  .is-pass > .b-run-mark {
+    color: var(--up-good);
+  }
+  .is-fail > .b-run-mark {
+    color: var(--up-bad);
+  }
+  .b-run-time {
+    color: var(--up-muted);
+    font-family: var(--up-mono);
+  }
+  .b-runs p {
+    margin: 0;
+  }
+  .b-ruling {
+    color: var(--up-strong);
+  }
+  .b-unkept,
+  .b-run-tally {
+    color: var(--up-muted);
+  }
+  .b-unkept {
+    font-size: 15px;
+    font-style: italic;
+  }
+  .b-runs .b-faults {
+    margin-top: 4px;
+    color: var(--up-bad);
+    font-family: var(--up-ui);
+    font-size: 15px;
+  }
+  .b-runs .b-faults > li::before {
+    background: var(--up-bad);
+  }
+  .b-run-link {
+    padding: 5px 14px;
+    border: 1px solid var(--up-line-strong);
+    border-radius: 999px;
+    background: var(--b-panel);
+    color: var(--up-strong);
+    font-family: var(--up-ui);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .b-run-link:hover {
+    border-color: var(--b-gold-lo);
+  }
+  @media (max-width: 640px) {
+    .b-runs > li {
+      grid-template-columns: auto 1fr;
+    }
+    .b-run-body,
+    .b-run-link,
+    .b-run-time {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+  }
+  .b-waiting {
+    margin: 0 0 30px;
+    text-align: center;
+  }
+
+  /* A model's figures, six across. */
+  .b-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 0;
+    margin: 0 0 34px;
+    border: 1px solid transparent;
+    border-image: var(--b-frame) 24 fill / 24px;
+    filter: drop-shadow(0 3px 7px rgb(70 35 0 / 0.2));
+    padding: 16px 12px;
+  }
+  .b-figures > div {
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .b-figures dt {
+    color: var(--up-muted);
+    font-family: var(--up-ui);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+  .b-figures dd {
+    margin: 4px 0 0;
+  }
+  .b-figures b {
+    display: block;
+    color: var(--up-strong);
+    font-family: var(--up-mono);
+    font-size: 25px;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .b-figures span {
+    display: block;
+    color: var(--up-muted);
+    font-family: var(--up-ui);
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .b-cat-score {
+    color: var(--up-strong);
+    font-family: var(--up-mono);
+    font-size: 24px;
+    font-weight: 500;
+  }
+
+  /* A model's tests, a row each: its name and what went wrong, how its runs went, and the runs. */
+  .b-list {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .b-list th,
+  .b-list td {
+    padding: 10px 0;
+    border-top: 1px solid var(--up-line);
+    vertical-align: baseline;
+  }
+  .b-list th {
+    font-weight: 400;
+    text-align: left;
+  }
+  .b-list th a {
+    color: var(--up-strong);
+    font-weight: 600;
+  }
+  .b-list th span {
+    display: block;
+    color: var(--up-muted);
+    font-family: var(--up-ui);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .b-list td {
+    padding-left: 18px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .b-list-runs a {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 3px 11px;
+    border: 1px solid;
+    border-radius: 999px;
+    font-family: var(--up-ui);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .b-list-runs .is-pass {
+    color: var(--up-good);
+  }
+  .b-list-runs .is-fail {
+    color: var(--up-bad);
+  }
+  .b-list-runs a:hover {
+    background: var(--b-panel);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* On a narrow window a test's runs go under its name. */
+  @media (max-width: 640px) {
+    .b-list tr {
+      display: block;
+      padding: 10px 0;
+      border-top: 1px solid var(--up-line);
+    }
+    .b-list th,
+    .b-list td {
+      display: block;
+      padding: 0;
+      border: 0;
+      text-align: left;
+    }
+    .b-list td {
+      margin-top: 6px;
+    }
+    .b-list td:nth-child(2) {
+      display: none;
+    }
+    .b-list-runs a {
+      margin: 0 6px 0 0;
+    }
+  }
+
+  .b-stamps,
+  .b-fault-list {
+    margin: 0;
+    font-family: var(--up-ui);
+    font-size: 15px;
+  }
+  .b-stamps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px 24px;
+  }
+  .b-stamps dt,
+  .b-fault-list dt {
+    color: var(--up-muted);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .b-stamps dd {
+    margin: 2px 0 0;
+    color: var(--up-strong);
+    font-family: var(--up-mono);
+    font-size: 14.5px;
+  }
+  .b-fault-list > div {
+    padding: 9px 0;
+    border-top: 1px solid var(--up-line);
+  }
+  .b-fault-list > div:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .b-fault-list dd {
+    margin: 2px 0 0;
+    line-height: 1.45;
+  }
+  .b-fault-list .is-bad dt {
+    color: var(--up-bad);
+  }
+  .b-fault-list .is-warn dt {
+    color: var(--up-warn);
+  }
+  .b-path {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: path;
+    font-family: var(--up-ui);
+    font-size: 15px;
+  }
+  .b-path li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-top: 1px solid var(--up-line);
+    counter-increment: path;
+  }
+  .b-path li:first-child {
+    border-top: 0;
+  }
+  .b-path li::before {
+    content: counter(path) ".";
+    flex: none;
+    width: 1.4em;
+    color: var(--up-muted);
+  }
+  .b-path span {
+    margin-left: auto;
+    color: var(--up-muted);
+    white-space: nowrap;
+  }
+
+  /* A run's siblings: the three runs of one model on one playthrough. */
+  .b-run-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: -8px 0 26px;
+  }
+  .b-run-tabs a {
+    padding: 5px 16px;
+    border: 1px solid var(--up-line-strong);
+    border-radius: 999px;
+    font-family: var(--up-ui);
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+  .b-run-tabs .is-pass {
+    color: var(--up-good);
+  }
+  .b-run-tabs .is-fail {
+    color: var(--up-bad);
+  }
+  .b-run-tabs a[aria-current="page"] {
+    border-color: var(--b-gold-lo);
+    background: linear-gradient(180deg, var(--q-crimson-hi), var(--q-crimson));
+    color: var(--q-cream);
+  }
+
+  /* The transcript: the story in the reading face, and what the table did around it in the interface's. */
+  .b-transcript {
+    margin-top: 14px;
+  }
+  .b-transcript p {
+    margin: 0 0 0.55em;
+  }
+  .b-transcript .t-turn,
+  .b-transcript .t-chapter {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 30px 0 12px;
+    border-bottom: 1px solid var(--up-line-strong);
+    padding-bottom: 6px;
+    color: var(--up-strong);
+    font-family: var(--font-display), var(--up-serif);
+    font-size: 21px;
+    font-weight: 400;
+    letter-spacing: 0.015em;
+    text-transform: none;
+    scroll-margin-top: 16px;
+  }
+  .t-turn span {
+    color: var(--b-gold-lo);
+    font-family: var(--up-ui);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .t-narration,
+  .t-action {
+    color: var(--up-text);
+  }
+  .t-line b,
+  .t-player b {
+    margin-right: 6px;
+    color: var(--up-strong);
+    font-family: var(--up-ui);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .t-line.is-repeat {
+    margin-left: -10px;
+    border-left: 3px solid var(--up-bad);
+    padding-left: 7px;
+    background: rgb(154 51 36 / 0.08);
+  }
+  .t-line em {
+    margin-left: 8px;
+    color: var(--up-bad);
+    font-family: var(--up-ui);
+    font-size: 13px;
+    font-style: normal;
+    font-weight: 700;
+  }
+  /* What a player sent: set off as the table's other voice. */
+  .b-transcript .t-player {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    margin: 16px 0 10px;
+    border-left: 3px solid var(--b-gold);
+    padding: 7px 12px;
+    background: rgb(183 131 44 / 0.1);
+    color: var(--up-strong);
+  }
+  .t-player > span:first-of-type {
+    flex: 1 1 20ch;
+  }
+  .t-took {
+    margin-left: auto;
+    color: var(--up-muted);
+    font-family: var(--up-mono);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .t-step,
+  .t-health,
+  .t-ask,
+  .t-roll {
+    font-family: var(--up-ui);
+    font-size: 14.5px;
+  }
+  .t-step,
+  .t-health {
+    display: flex;
+    gap: 8px;
+    color: var(--up-muted);
+  }
+  .t-step.is-warn {
+    color: var(--up-warn);
+    font-weight: 600;
+  }
+  .t-step.is-bad {
+    color: var(--up-bad);
+    font-weight: 600;
+  }
+  .t-ask {
+    color: var(--up-accent-strong);
+  }
+  .t-roll {
+    color: var(--up-strong);
+    font-family: var(--up-mono);
+    font-size: 14px;
+  }
+}
+
+html[data-update-theme="dark"] .updates-page.b-quest.b-detail {
+  .b-head h1 {
+    background-image: linear-gradient(180deg, #f3dfa8 0%, #d2ac62 50%, #9c7634 100%);
+    -webkit-text-stroke: 0.5px rgb(255 236 200 / 0.3);
+  }
+  .b-kicker,
+  .t-turn span {
+    color: var(--b-gold);
+  }
+  .b-plaque,
+  .b-figures {
+    filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.6));
+  }
+}

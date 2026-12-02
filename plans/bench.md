@@ -137,7 +137,7 @@ Nine models: each AI's top model and its low-price one, plus Sonnet. Slugs are w
 ## How a result gets published
 
 1. Run `bench-v1` locally, per provider and model, 3 runs each, with a live budget set.
-2. A script reads the stamped scorecards and probe results and writes one small `results.json` per bench run: date, suite version, and each model's stamps and scores. It refuses a file without stamps.
+2. A script reads the stamped scorecards and probe results and writes one small `results.json` per bench run: date, suite version, and each model's stamps and scores. It refuses a file without stamps. Beside each row it writes the model's details, the runs behind the row (see Detail views).
 3. Commit the results. Build the static site from them.
 4. John deploys with `pnpm bench:deploy` (`wrangler pages deploy apps/bench/out`).
    - Deploys are manual, not git-connected. Many sessions push to `main`, and a bench run is the only thing that should change the page.
@@ -148,7 +148,44 @@ Nine models: each AI's top model and its low-price one, plus Sonnet. Slugs are w
 
 - One table: model, effort, plans right every time, flaky, always wrong, check probes passed, first-try schema passes, tokens per task, median and p95 seconds per task. The site shows three charts: GM Intelligence (the score), Time per Task and Cost per Task. Under them, the score by category, as the suite's `categories` sort it: Storytelling (plans reaching their ending), Combat, Spellcasting and 5E Rules (probe groups).
 - A method page: the suite and its version, what each plan and probe checks, how many runs, the stamps of each run.
-- A few replays per model, as static transcripts, so people see the gap and not just numbers.
+- The proof behind every score, a click away (see Detail views). This replaces "a few replays per model": every playthrough run has its transcript.
+
+## Detail views (decided 2026-12-02)
+
+A visitor can click from a score to its proof. John's decisions:
+
+- Entry is both ways, cross-linked: a page per model, and a tests by models matrix.
+- The matrix is on the home page, in place of How It's Scored, under the heading Every Test by Model. There is no `/tests` page. What that section said of scoring is three short lines under the matrix.
+- A page per test: its scene, the player's action and the right ruling, then every model's 3 runs.
+- A page per playthrough plan: what it scripts, then each model's runs, endings and faults.
+- A transcript page for every playthrough run, not a curated few. That is 21 per model.
+- Each probe run keeps its own ruling, so a flaky test shows what its wrong run ruled.
+- Test details are shown in full: cases, expected rulings, GM notes and faults.
+
+Built 2026-12-02:
+
+- Pages, all static: the matrix on `/` (at `/#tests`, `apps/bench/app/matrix.tsx`), `/tests/<probe>`, `/playthroughs/<plan>`, `/playthroughs/<plan>/<model>/<run>` (the transcript) and `/models/<model>`. The home page's bars and lists link each model to its page.
+  - 80 pages with one model run. Nine models make 248: 189 of them transcripts.
+  - Every page is laid out for nine models. A model with no runs shows as "Not run yet", and its matrix cells as a dot.
+- `.logs` is not in git and the site is a static export, so whatever a page shows is copied into `apps/bench/data` by a script:
+  - `cases.json`: the suite's tests in words, from `pnpm --dir apps/desktop bench:cases` (`scripts/bench/cases.ts`). Each probe's scene as the GM is given it, its setup, action, expected ruling and GM notes. Each plan's party, dice and script. Zero model calls. Run it again when the suite, a probe, a plan or an adventure it plays changes.
+  - `details/<model id>.json`: one model's runs, written by `bench:results` beside its row. Each probe run's ruling, faults and time. Each plan run's grade, faults, path and transcript, read from its `log.txt` by `scripts/bench/transcript.ts`. About 310 KB a model.
+  - Both are zod schemas in `packages/bench/src/details.ts`. The site's build fails when a row has no details, when details have no row, or when a model's runs do not tally to its row (`apps/bench/lib/details.ts`). `bench:results` refuses the same mismatch.
+- The harness fix: `check-probe.ts` keeps `ruling`, `got`, `bonus` and `space` on each entry of a probe's `each`. The ruling's wording lives in `scripts/probe-ruling.ts`.
+- What the site calls each playthrough, and its one-line note, is in `apps/bench/lib/copy.ts`. A ruling test is named from its id.
+- `bench:results --details-only` writes details for a row already published and leaves the row alone. It checks the files are the row's own runs: same stamp times, same suite, same tallies.
+
+Haiku's first run, as shown:
+
+- Its details were filled from its raw logs with `--details-only`. All 21 transcripts are complete.
+- Its probes ran before the harness fix, so each probe has one ruling kept, not three: the first wrong run's, or the first run's where none was wrong. The other runs show their faults and "Ruling not kept". A fresh run fills them all.
+
+Game version, found 2026-12-02:
+
+- `check-probe.ts` is in the game's fingerprint, so the harness fix made a new game version. It did not split Haiku's row, because the row was already alone: the game changed three times between Haiku's run and the fix (`e8aac422`, `c58e32f9`, `f774a012`).
+- Haiku's row is on game `8ed07bfdc8d9`. No other model can join that release. Before the next model runs, either Haiku runs again on the game of the day (about 9.6M tokens: 8.2M plans, 1.4M probes), or the release starts over without it. Ask John first.
+- Freeze the game before a release's first model runs, and run all nine before the next game change lands. Otherwise each change strands the rows already run.
+- A change to `dataPaths` or `entries` in `game-version.ts` gives every past commit a new fingerprint. `49316d2e` dropped `scene-probes.json`, so Haiku's commits now compute `9f82d2686f58`, not the `8ed07bfdc8d9` its row records. Its row cannot be rebuilt from its raw files, which is why `--details-only` exists. A stamp that already carries `gameVersion` keeps it. Change that list only between releases.
 
 ## Rules for fair scores
 
@@ -181,7 +218,7 @@ Nine models: each AI's top model and its low-price one, plus Sonnet. Slugs are w
    - `--suite bench-v1` works on `playtest:sweep`, `playtest`, `check:probe` and `eval:check`, and stamps runs with the suite. Playtest summaries record `taskMs`, each command's time, for the task median and p95.
    - A run stamps `gameVersion` and `gameDirty`, from the game's tracked files. Edits elsewhere, such as another session's post, leave a run clean. Runs stamped before game versions get theirs from their commit.
 3. The other three providers, run on `bench-v1`.
-4. The method page and sample replays.
+4. The detail views, built 2026-12-02 (see Detail views), and the method page.
 5. DNS cutover and launch.
 
 ## DNS

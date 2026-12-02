@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
-export type Bar = { id: string; name: string; value: number; label: string; color: string }
+/** `href` is the model's own page, where its runs are. */
+export type Bar = { id: string; name: string; value: number; label: string; color: string; href?: string }
 
 // The plot's box in SVG units. Names hang below it on a slant, so the box leaves them room.
 const W = 360
@@ -94,9 +95,14 @@ export function BarChart({
               >
                 {b.label}
               </text>
-              <text className="b-label" transform={`translate(${x + width / 2 + 3} ${bottom + 10}) rotate(-42)`} textAnchor="end">
-                {b.name}
-              </text>
+              {(() => {
+                const name = (
+                  <text className="b-label" transform={`translate(${x + width / 2 + 3} ${bottom + 10}) rotate(-42)`} textAnchor="end">
+                    {b.name}
+                  </text>
+                )
+                return b.href ? <a href={b.href}>{name}</a> : name
+              })()}
             </g>
           )
         })}

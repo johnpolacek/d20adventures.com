@@ -1,0 +1,37 @@
+import type { Stake } from "@d20/gm-core/sheet/stakes"
+
+// A check probe's ruling in words. check-probe.ts prints it for each probe and keeps it for each run, and D20 Bench's
+// results script reads it for the page that shows what every run of a test ruled.
+
+/** A stake the engine made of a pick, in a scene's words. */
+export const staked = (stake: Stake) => `${stake.kind === "condition" ? `${stake.ends ? "end " : ""}${stake.condition}` : stake.kind} to ${stake.target} on ${stake.on}`
+
+/**
+ * The check, attack, cast or action the GM picked, with its target number, Advantage, stakes, Bonus Action and move.
+ * `error` is a read that threw, which ruled nothing.
+ */
+export function rulingOf(g: { got: unknown; bonus?: string; space?: string; error?: true }): string {
+  if (g.error) return "no answer"
+  const got = g.got as {
+    rollType: string
+    difficulty: number
+    modifier: number
+    mode: string
+    reasons?: string[]
+    attack?: { target: string }
+    stakes?: Stake[]
+    action?: string
+    target?: string
+    skill?: string
+    cast?: { spell: string; targets: string[]; ritual?: boolean; level?: number }
+  } | null
+  const how = (g: NonNullable<typeof got>) => (g.mode === "normal" ? "" : `, ${g.mode} (${g.reasons?.join(", ") ?? "no reason"})`)
+  const pick = got?.cast
+    ? `cast ${got.cast.spell}${got.cast.ritual ? " as a ritual" : ""}${got.cast.level ? ` with a level ${got.cast.level} slot` : ""} on ${got.cast.targets.join(", ") || "no one"}${got.rollType ? `, spell attack against AC ${got.difficulty}, bonus ${got.modifier}${how(got)}` : ", no roll"}`
+    : got?.action
+      ? `${got.action}${got.target ? ` for ${got.target}` : ""}${got.skill ? ` with ${got.skill}` : ""}, no roll`
+      : got
+        ? `${got.rollType} ${got.attack ? `on ${got.attack.target}, AC` : "DC"} ${got.difficulty}, bonus ${got.modifier}${how(got)}${got.stakes?.length ? `, stakes: ${got.stakes.map((stake) => `${"dice" in stake ? `${stake.dice} ` : ""}${staked(stake)}`).join("; ")}` : ""}`
+        : "no roll"
+  return `${pick}${g.bonus && g.bonus !== "none" ? `, bonus action: ${g.bonus}` : ""}${g.space ? `, ${g.space}` : ""}`
+}

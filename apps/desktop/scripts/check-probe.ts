@@ -22,6 +22,7 @@ import { type CallMeter, localLlm } from "../runtime/llm"
 import { formatForecast, gradeForecast, optAll, parseExpectations } from "./eval-forecast"
 import { summarize } from "./eval-reliability"
 import { loadArraySuite, parseSuite } from "./eval-suites"
+import { rulingOf, staked } from "./probe-ruling"
 import { meter, stamp } from "./run-stamp"
 import { loadPack } from "./scene-judge"
 import { formatTokens, PROBE_TRACE, probeCost, usageGate } from "./usage-gate"
@@ -117,11 +118,18 @@ type Probe = {
 }
 // A stake as a scene writes it: damage or healing, or a condition given ("condition") or ended ("end-condition").
 type Wanted = { on: string; target: string; kind: string; condition?: string }
-type Graded = { id: string; pass: boolean; faults: string[]; got: unknown; bonus?: string; space?: string }
+// `error`: the read threw, so there is no ruling to show.
+type Graded = { id: string; pass: boolean; faults: string[]; got: unknown; bonus?: string; space?: string; error?: true }
 // One run of a probe, with what its calls took.
 type Run = Graded & { calls: number; ms: number[]; fresh: number; cached: number }
 // A probe over all its runs. `pass` is every run passing, so --failed reruns flaky probes as well as failing ones.
-type Probed = Graded & { passes: number; runs: number; each: { pass: boolean; faults: string[]; ms: number[]; fresh: number; cached: number }[] }
+// Each run keeps its own ruling, in words (`ruling`) and as read (`got`), so a flaky probe shows what its wrong run
+// ruled and what its right runs did. The probe's own `got` is the first wrong run's, for the line the run prints.
+type Probed = Graded & {
+  passes: number
+  runs: number
+  each: { pass: boolean; faults: string[]; ruling: string; got: unknown; bonus?: string; space?: string; ms: number[]; fresh: number; cached: number }[]
+}
 
 export type CheckProbe = Probe
 
@@ -166,9 +174,6 @@ export async function prepareProbe(probe: Probe) {
   if (!standing) throw new Error(`${probe.id}: no ${probe.actor} in ${probe.encounter}`)
   return { pack, hero, encounter, floor, everyone, standing }
 }
-
-// A stake the engine made of a pick, in a scene's words.
-const staked = (stake: Stake) => `${stake.kind === "condition" ? `${stake.ends ? "end " : ""}${stake.condition}` : stake.kind} to ${stake.target} on ${stake.on}`
 
 // A pick's menu id, from the check the engine made of it.
 const menuId = (check: { kind: string; skill?: string; ability?: string }) => {
@@ -215,7 +220,8 @@ async function probeRuns(probe: Probe, runs: number, failFast: boolean, provider
     got: shown.got,
     bonus: shown.bonus,
     space: shown.space,
-    each: done.map((r) => ({ pass: r.pass, faults: r.faults, ms: r.ms, fresh: r.fresh, cached: r.cached })),
+    ...(shown.error ? { error: true as const } : {}),
+    each: done.map((r) => ({ pass: r.pass, faults: r.faults, ruling: rulingOf(r), got: r.got, bonus: r.bonus, space: r.space, ms: r.ms, fresh: r.fresh, cached: r.cached })),
   }
 }
 
@@ -366,7 +372,7 @@ async function runOnce(probe: Probe, provider: string, modelName: string | undef
       space: probe.floor ? `${reading.move ? `moved ${reading.move.feet} feet` : "no move"}${reading.ruling ? `, ${reading.ruling.name}` : ""}` : undefined,
     }
   } catch (error) {
-    return { id: probe.id, pass: false, faults: [String(error)], got: null }
+    return { id: probe.id, pass: false, faults: [String(error)], got: null, error: true }
   } finally {
     model.close()
   }
@@ -444,29 +450,9 @@ async function main() {
   graded.sort((a, b) => all.findIndex((p) => p.id === a.id) - all.findIndex((p) => p.id === b.id))
   if (!blind) {
     for (const g of graded) {
-      const got = g.got as {
-        rollType: string
-        difficulty: number
-        modifier: number
-        mode: string
-        reasons?: string[]
-        attack?: { target: string }
-        stakes?: Stake[]
-        action?: string
-        target?: string
-        skill?: string
-        cast?: { spell: string; targets: string[]; ritual?: boolean; level?: number }
-      } | null
-      const pick = got?.cast
-        ? `cast ${got.cast.spell}${got.cast.ritual ? " as a ritual" : ""}${got.cast.level ? ` with a level ${got.cast.level} slot` : ""} on ${got.cast.targets.join(", ") || "no one"}${got.rollType ? `, spell attack against AC ${got.difficulty}, bonus ${got.modifier}${got.mode === "normal" ? "" : `, ${got.mode} (${got.reasons?.join(", ") ?? "no reason"})`}` : ", no roll"}`
-        : got?.action
-          ? `${got.action}${got.target ? ` for ${got.target}` : ""}${got.skill ? ` with ${got.skill}` : ""}, no roll`
-          : got
-            ? `${got.rollType} ${got.attack ? `on ${got.attack.target}, AC` : "DC"} ${got.difficulty}, bonus ${got.modifier}${got.mode === "normal" ? "" : `, ${got.mode} (${got.reasons?.join(", ") ?? "no reason"})`}${got.stakes?.length ? `, stakes: ${got.stakes.map((stake) => `${"dice" in stake ? `${stake.dice} ` : ""}${staked(stake)}`).join("; ")}` : ""}`
-            : "no roll"
       const tag = g.pass ? "pass " : g.passes ? "FLAKY" : "FAIL "
       log(
-        `${tag} ${runs > 1 ? `${g.passes}/${g.runs} ` : ""}${g.id.padEnd(18)} ${pick}${g.bonus && g.bonus !== "none" ? `, bonus action: ${g.bonus}` : ""}${g.space ? `, ${g.space}` : ""}${g.faults.length ? `\n      ${g.faults.join("; ")}` : ""}`
+        `${tag} ${runs > 1 ? `${g.passes}/${g.runs} ` : ""}${g.id.padEnd(18)} ${rulingOf(g)}${g.faults.length ? `\n      ${g.faults.join("; ")}` : ""}`
       )
     }
   }

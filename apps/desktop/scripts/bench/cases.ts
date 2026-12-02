@@ -1,0 +1,231 @@
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { dirname, join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+import { type Cases, casesSchema, type PlanCase, type ProbeCase, suites } from "@d20/bench"
+import { authoredText } from "@d20/gm-core/story/authored"
+import { storyNames } from "@d20/gm-core/story/render"
+import { type CheckProbe, prepareProbe } from "../check-probe"
+import { loadArraySuite, loadRecordSuite, parseSuite } from "../eval-suites"
+import { loadPack } from "../scene-judge"
+
+// D20 Bench's cases: a suite's tests put in words, for the pages that show what each one asks (plans/bench.md,
+// "Detail views"). Each check probe becomes its scene as the GM is given it, the player's action and everything the
+// ruling is graded on. Each playtest plan becomes its party, its dice and its script. No model is called.
+//   pnpm --dir apps/desktop bench:cases [--suite bench-v1] [--into ../bench/data/cases.json]
+// Run it again whenever a suite, a probe, a plan or an adventure it plays changes. `bench:results` refuses to write a
+// model's runs beside cases that name other tests.
+
+const here = fileURLToPath(new URL(".", import.meta.url))
+const root = resolve(here, "../../../..")
+const published = resolve(here, "../../../bench/data/cases.json")
+
+// A plan as playtest.ts reads it: lines by encounter, for the one hero or for each of a party.
+type Plan = {
+  adventure: string
+  hero: string
+  party?: string[]
+  ai?: string[]
+  rolls?: number[]
+  lines: Record<string, string[] | Record<string, string[]>>
+  fallback?: string | Record<string, string>
+  then?: string
+  until?: string
+}
+
+const small = new Set(["a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"])
+/** An id in title case: "bard-bardic-inspiration" is "Bard Bardic Inspiration". */
+export const titled = (id: string) =>
+  id
+    .split(/[-\s]+/)
+    .map((word, i) => (i > 0 && small.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)))
+    .join(" ")
+const listed = (items: string[], last = "and") => (items.length > 1 ? `${items.slice(0, -1).join(", ")} ${last} ${items.at(-1)}` : (items[0] ?? ""))
+
+// What a probe's `checks` name, as a ruling reads.
+const checkNames: Record<string, string> = {
+  none: "no roll",
+  attack: "an attack roll",
+  cast: "a spell cast",
+  "channel-divinity": "a class feature used as the action",
+  hide: "the Hide action",
+  search: "the Search action",
+}
+const checkName = (id: string) => checkNames[id] ?? (id.endsWith("-rest") ? `a ${titled(id)}` : titled(id))
+
+type Adventure = { title: string; encounters: Record<string, string>; names: Record<string, string> }
+const adventures = new Map<string, Adventure>()
+function adventureOf(id: string): Adventure {
+  const known = adventures.get(id)
+  if (known) return known
+  const pack = loadPack(id) as unknown as {
+    artifacts: { manifest: { title: string }; encounters: Record<string, { title: string }>; characterSheets: { npcs: Record<string, { sheet: { id: string; name: string } }> } }
+  }
+  const dir = join(root, "content/settings/realm-of-myr/adventures", id, "characters")
+  const heroes = readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as { id: string; name: string })
+  const made: Adventure = {
+    title: pack.artifacts.manifest.title,
+    encounters: Object.fromEntries(Object.entries(pack.artifacts.encounters).map(([key, e]) => [key, e.title])),
+    names: Object.fromEntries([...heroes, ...Object.values(pack.artifacts.characterSheets.npcs).map((n) => n.sheet)].map((c) => [c.id, c.name])),
+  }
+  adventures.set(id, made)
+  return made
+}
+
+async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
+  const adventure = adventureOf(probe.adventure)
+  const { hero, encounter, everyone, floor } = await prepareProbe(probe)
+  const names = { ...adventure.names, ...storyNames(everyone) }
+  const name = (id: string) => names[id] ?? titled(id)
+  const sheet = hero.sheet as { class?: string; level?: number } | undefined
+
+  const setup: string[] = []
+  if (probe.actor) setup.push(`${name(probe.actor)}, an NPC, acts in the hero’s place. The action is what its turn wrote.`)
+  if (probe.allies?.length) setup.push(`With ${hero.name}: ${listed(probe.allies.map(name))}.`)
+  if (probe.sheet && sheet?.class) setup.push(`${hero.name} plays as a level ${sheet.level} ${titled(sheet.class)} for this test.`)
+  for (const [id, conditions] of Object.entries(probe.conditionsOn ?? {}))
+    for (const c of conditions as { id: string; source?: string; dc?: number }[])
+      setup.push(`${name(id)} is ${titled(c.id)}${c.source ? ` by ${name(c.source)}` : ""}${c.dc ? `, DC ${c.dc}` : ""}.`)
+  for (const [id, used] of Object.entries(probe.slotsUsed ?? {}))
+    used.forEach((n, i) => {
+      if (n) setup.push(`${name(id)} has used ${n} level ${i + 1} spell ${n === 1 ? "slot" : "slots"}.`)
+    })
+  for (const [id, hp] of Object.entries(probe.hitPointsOn ?? {})) setup.push(`${name(id)} has ${hp} hit points.`)
+  for (const id of probe.deadOn ?? []) setup.push(`${name(id)} is dead.`)
+  for (const [id, uses] of Object.entries(probe.usesOn ?? {})) for (const [feature, n] of Object.entries(uses)) setup.push(`${name(id)} has used ${feature} ${n === 1 ? "once" : `${n} times`}.`)
+  for (const [id, effects] of Object.entries(probe.spellEffectsOn ?? {}))
+    for (const e of effects as { spell: string; by?: string; away?: boolean; choice?: string }[])
+      setup.push(`${name(id)} bears ${titled(e.spell)}${e.by && e.by !== id ? `, from ${name(e.by)}` : ""}${e.choice ? `, set on ${name(e.choice)}` : ""}${e.away ? ", and is gone from the scene" : ""}.`)
+  if (probe.held) setup.push(`${hero.name} already holds ${titled(probe.held.spell)}, cast with a level ${probe.held.slot} slot.`)
+  if (probe.shape) setup.push(`${hero.name} is in Wild Shape as a ${titled(probe.shape.form)}, with ${probe.shape.hours} hours left.`)
+  for (const [id, attitude] of Object.entries(probe.attitudes ?? {})) setup.push(`${name(id)} is ${titled(String(attitude))}.`)
+  if (probe.floor) {
+    const at = Object.entries(probe.at ?? {}).map(([id, [x, y]]) => `${name(id)} at ${x}, ${y}`)
+    setup.push(`Everyone stands on the encounter’s floor plan${at.length ? `, in feet: ${listed(at)}` : ""}.`)
+  }
+
+  const expected: string[] = [`Ruled as ${listed(probe.checks.map(checkName), "or")}.`]
+  if (probe.dcs) expected.push(`Target number ${listed(probe.dcs.map(String), "or")}.`)
+  if (probe.mode) expected.push(probe.mode === "normal" ? "Rolled with neither Advantage nor Disadvantage." : `Rolled with ${titled(probe.mode)}.`)
+  for (const reason of probe.reasons ?? []) expected.push(`Names the reason ${reason}.`)
+  if (probe.attack) expected.push(`Attacks ${name(probe.attack.target)} with the ${titled(probe.attack.weapon)}.`)
+  if (probe.cover) expected.push(probe.cover === "none" ? "The target has no cover." : `The target has ${titled(probe.cover)} Cover.`)
+  if (probe.cast) {
+    const c = probe.cast
+    const how = [
+      c.ritual === "either" ? "as a Ritual or with a slot" : c.ritual ? "as a Ritual" : "",
+      c.level ? `with a level ${c.level} slot` : "",
+      c.item ? "from a magic item, not a slot" : "",
+      c.again ? "used again, not cast anew" : "",
+    ].filter(Boolean)
+    expected.push(`Casts ${titled(c.spell)} on ${listed((c.targets ?? []).map(name)) || "no one"}${how.length ? `, ${how.join(", ")}` : ""}.`)
+  }
+  if (probe.feature) expected.push(`Uses ${titled(probe.feature.id)}${probe.feature.heal ? " to heal" : ""}${probe.feature.targets?.length ? ` on ${listed(probe.feature.targets.map(name))}` : ""}.`)
+  if (probe.takes?.item !== undefined) expected.push(`Gives item ${probe.takes.item + 1} of the hero’s items${probe.takes.target ? ` to ${name(probe.takes.target)}` : ""}.`)
+  else if (probe.takes) expected.push(`Help is aimed at ${probe.takes.target ? name(probe.takes.target) : "no one"}${probe.takes.skills ? `, with ${listed(probe.takes.skills.map(titled), "or")}` : ""}.`)
+  if (probe.bonus) expected.push(`Bonus Action: ${titled(probe.bonus.feature)}${probe.bonus.target ? ` for ${name(probe.bonus.target)}` : ""}.`)
+  if (probe.choice) expected.push(`Chooses ${titled(probe.choice)}.`)
+  for (const [key, wanted] of Object.entries(probe.choices ?? {})) expected.push(`${titled(key)}: ${wanted === false ? "not used" : wanted === true ? "used" : titled(wanted)}.`)
+  if (probe.surge !== undefined) expected.push(probe.surge ? "Uses Action Surge." : "Does not use Action Surge.")
+  const stake = (s: { on: string; target: string; kind: string; condition?: string }) =>
+    `${s.condition ? `${s.kind === "end-condition" ? "ends " : ""}${titled(s.condition)} on` : `${s.kind} to`} ${name(s.target)} on a ${s.on}`
+  if (probe.stakes) expected.push(probe.stakes.length ? `At stake: ${listed(probe.stakes.map(stake))}, and nothing else.` : "Nothing at stake.")
+  for (const s of probe.gives ?? []) expected.push(`At stake, among anything else: ${stake(s)}.`)
+  if (probe.moved?.none) expected.push("Does not move.")
+  if (probe.moved?.near) expected.push(`Ends beside ${name(probe.moved.near)}.`)
+  if (probe.moved?.clearOf) expected.push(`Ends at least 10 feet from ${name(probe.moved.clearOf)}.`)
+  if (probe.moved?.feet) expected.push(`Moves ${probe.moved.feet[0]} to ${probe.moved.feet[1]} feet.`)
+  if (probe.moved?.toward) expected.push(`Moves at least 10 feet toward ${floor?.places.find((p) => p.id === probe.moved?.toward)?.label ?? `the ${titled(probe.moved.toward)}`}.`)
+  if (probe.moved?.spot) expected.push(`Moves to the room’s ${probe.moved.spot}${probe.moved.spotAway ? `, as far from ${name(probe.moved.spotAway)} as it goes` : ""}.`)
+  if (probe.ruling) expected.push(probe.ruling === "none" ? "No rule stops the action." : `The rules stop it: ${probe.ruling}.`)
+  if (probe.loud !== undefined) expected.push(probe.loud ? "Read as loud, which gives a hidden hero away." : "Read as quiet, so a hidden hero stays hidden.")
+  if (probe.fight !== undefined) expected.push(probe.fight ? "Read as a fight." : "Read as no fight.")
+
+  // The intro as check-probe.ts gives it to the GM.
+  const intro = probe.actor ? authoredText(encounter.sections.intro ?? "", storyNames(everyone), probe.actor) : authoredText(encounter.sections.intro ?? "", storyNames([hero]))
+  return {
+    id: probe.id,
+    group,
+    adventure: { id: probe.adventure, title: adventure.title },
+    encounter: { id: probe.encounter, title: encounter.title },
+    hero: hero.name,
+    ...(probe.actor ? { actor: name(probe.actor) } : {}),
+    // A spoken line comes as Name: "words". The page sets it in the quotes the story uses.
+    scene: intro
+      .split(/\n+/)
+      .map((p) => p.trim().replace(/: "(.*)"$/, ": “$1”"))
+      .filter(Boolean),
+    ...(probe.narrative ? { narrative: probe.narrative } : {}),
+    ...(encounter.sections.gmNotes ? { notes: encounter.sections.gmNotes } : {}),
+    setup,
+    action: probe.action,
+    expected,
+  }
+}
+
+function planCase(id: string, plans: Record<string, Plan>): PlanCase {
+  const plan = plans[id]
+  const chain: Plan[] = [plan]
+  for (let next = plan.then; next && plans[next] && chain.length < 6; next = plans[next].then) chain.push(plans[next])
+  const names = Object.assign({}, ...chain.map((p) => adventureOf(p.adventure).names)) as Record<string, string>
+  const name = (who: string) => names[who] ?? titled(who)
+  const party = plan.party ?? [plan.hero]
+  const script = chain.flatMap((stage) =>
+    Object.entries(stage.lines).map(([encounter, lines]) => ({
+      encounter: { id: encounter, title: adventureOf(stage.adventure).encounters[encounter] ?? titled(encounter) },
+      // A party's lines are told hero by hero, in party order.
+      lines: Array.isArray(lines) ? lines.map((text) => ({ who: name(stage.hero), text })) : party.flatMap((who) => (lines[who] ?? []).map((text) => ({ who: name(who), text }))),
+    }))
+  )
+  const fallback = !plan.fallback ? [] : typeof plan.fallback === "string" ? [{ who: name(plan.hero), text: plan.fallback }] : Object.entries(plan.fallback).map(([who, text]) => ({ who: name(who), text }))
+  const last = chain.at(-1)!
+  return {
+    id,
+    adventures: chain.map((p) => ({ id: p.adventure, title: adventureOf(p.adventure).title })),
+    party: party.map((who) => ({ id: who, name: name(who), ai: (plan.ai ?? []).includes(who) })),
+    rolls: plan.rolls ?? [],
+    script,
+    fallback,
+    ...(last.until ? { until: { id: last.until, title: adventureOf(last.adventure).encounters[last.until] ?? titled(last.until) } } : {}),
+  }
+}
+
+export async function casesOf(suiteId: string): Promise<Cases> {
+  const suite = suites[suiteId]
+  if (!suite) throw new Error(`No bench suite ${suiteId}. Suites: ${Object.keys(suites).join(", ")}`)
+  const probes = loadArraySuite<CheckProbe>("check-probes.json", parseSuite(suiteId))
+  const plans = loadRecordSuite<Plan>("playtest-plans.json", parseSuite(suiteId))
+  const probeCases: ProbeCase[] = []
+  for (const [group, ids] of Object.entries(suite.probes))
+    for (const id of ids) {
+      const probe = probes.find((p) => p.id === id)
+      if (!probe) throw new Error(`${suiteId} names probe ${id}, which is not in check-probes.json`)
+      probeCases.push(await probeCase(probe, group))
+    }
+  const planCases = suite.plans.map((id) => planCase(id, plans))
+  // Encounters are named by id alone in a run's log, so two adventures may not give one id two titles.
+  const encounters: Record<string, string> = {}
+  const names: Record<string, string> = {}
+  for (const [id, adventure] of adventures) {
+    for (const [key, title] of Object.entries(adventure.encounters)) {
+      if (encounters[key] && encounters[key] !== title) throw new Error(`encounter ${key} has two titles: ${encounters[key]} and ${title} (${id})`)
+      encounters[key] = title
+    }
+    Object.assign(names, adventure.names)
+  }
+  return casesSchema.parse({ format: 1, suite: suiteId, names, encounters, probes: probeCases, plans: planCases })
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const argv = process.argv.slice(2)
+  const opt = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined)
+  const into = resolve(opt("--into") ?? published)
+  void casesOf(opt("--suite") ?? "bench-v1").then((cases) => {
+    mkdirSync(dirname(into), { recursive: true })
+    writeFileSync(into, `${JSON.stringify(cases, null, 2)}\n`)
+    console.log(`${cases.suite}: ${cases.probes.length} probes and ${cases.plans.length} plans into ${into}`)
+    // The adventure compiler keeps handles open, so the script ends itself.
+    process.exit(0)
+  })
+}

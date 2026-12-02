@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
-import { benchModels, probeIds, resultsSchema, suites } from "../src/index"
+import { benchModels, casesSchema, detailsSchema, probeIds, resultsSchema, suites, tallyOfRuns } from "../src/index"
 
 // Each suite names only plans and probes that exist, each once, so a renamed case fails here rather than on a run.
 const read = (file: string) => JSON.parse(readFileSync(new URL(`../../../apps/desktop/scripts/${file}`, import.meta.url), "utf8"))
@@ -33,5 +33,19 @@ test("sample results.json parses with fault telemetry fields", () => {
     assert.equal(typeof m.faults.pcLineHijacks, "number")
     assert.equal(typeof m.faults.deadNpcViolations, "number")
     assert.equal(typeof m.faults.stageDrops, "number")
+  }
+})
+
+test("the site's cases and each model's details parse, and details tally to their rows", () => {
+  const data = new URL("../../../apps/bench/data/", import.meta.url)
+  const results = resultsSchema.parse(JSON.parse(readFileSync(new URL("results.json", data), "utf8")))
+  const cases = casesSchema.parse(JSON.parse(readFileSync(new URL("cases.json", data), "utf8")))
+  assert.equal(cases.suite, results.suite)
+  if (results.sample) return
+  for (const row of results.models) {
+    const details = detailsSchema.parse(JSON.parse(readFileSync(new URL(`details/${row.id}.json`, data), "utf8")))
+    assert.equal(details.model, row.id)
+    assert.deepEqual(tallyOfRuns(Object.values(details.plans)), row.plans)
+    assert.deepEqual(tallyOfRuns(Object.values(details.probes)), row.probes)
   }
 })

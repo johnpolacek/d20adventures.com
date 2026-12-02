@@ -11,6 +11,7 @@
     "test": "tsx --test runtime/*.test.ts runtime/*.test.mjs src/*.test.ts scripts/bench/*.test.ts",
     "bench:run": "tsx scripts/bench/run.ts",
     "bench:results": "tsx scripts/bench/results.ts",
+    "bench:cases": "tsx scripts/bench/cases.ts",
     "scene:judge": "tsx scripts/scene-judge.ts",
     "scene:probe": "tsx scripts/scene-probe.ts",
     "check:probe": "tsx scripts/check-probe.ts",

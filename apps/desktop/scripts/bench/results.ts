@@ -1,20 +1,26 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { benchEffort, benchModels, type ModelResult, probeIds, type Results, resultsSchema, type Stamp, suites, type Tally } from "@d20/bench"
+import { benchEffort, benchModels, casesSchema, type Details, detailsSchema, type ModelResult, type PlanRun, probeIds, type Results, resultsSchema, type Stamp, suites, type Tally, tallyOfRuns } from "@d20/bench"
 import { gameVersion } from "../game-version"
+import { rulingOf } from "../probe-ruling"
 import { type Metered, quantile } from "../run-stamp"
+import { parseLog } from "./transcript"
 
 // D20 Bench's results script: one model's stamped sweep scorecard and check probe file, read into its row of a
 // results.json, beside the other models' rows of the same release (plans/bench.md, "How a result gets published").
 //   pnpm --dir apps/desktop bench:results --model claude-haiku --sweep <label or scorecard.json> --probes <probes.json>
-//     [--into ../bench/data/results.json] [--price price.json] [--trial]
+//     [--into ../bench/data/results.json] [--price price.json] [--trial] [--details-only]
 // It refuses what it cannot publish: a file without stamps, stamps that differ, another suite, model or effort, fewer
 // runs than the suite's, a run with uncommitted changes to the game, or another game version than the release it joins.
 // Commits may differ where the game does not: game-version.ts fingerprints the files that decide how an eval plays.
 // --trial lets short or dirty runs through to see the numbers, and never writes into apps/bench/data.
 // --price names a JSON file of the model's list price ({ inputPerMTok, outputPerMTok, cacheReadPerMTok?, readAt, source }).
 // Without it the row keeps the price it had, or none.
+// Beside the row it writes the model's details, details/<model id>.json: every run of every probe with its ruling and
+// faults, and every run of every plan with its faults and transcript. The site's pages for a model, a test and a run
+// are built from them, since .logs is not in git. --details-only writes them for a row already published, and leaves
+// the row as it is.
 
 const here = fileURLToPath(new URL(".", import.meta.url))
 const published = resolve(here, "../../../bench/data/results.json")
@@ -38,14 +44,31 @@ type Card = {
   stageDrops?: number
   stamp?: Stamp & { mixed?: string[] }
   metered?: Omit<Metered, "ms">
+  each?: { plan: string; run: number; ended: string; pass: boolean; minutes: number; deadNpcViolations?: string[] }[]
 }
+// A probe's runs. A file written before check-probe.ts kept each run's ruling has one `got` for the probe: the first
+// wrong run's, or the first run's where none was wrong.
+type ProbeRunFile = { pass?: boolean; faults?: string[]; ruling?: string; ms: number[] }
 type ProbeFile = {
   suite?: string
   runs: number
   blind?: boolean
   stamp?: Stamp
   metered?: Omit<Metered, "ms">
-  probes?: { id: string; passes: number; runs: number; each: { ms: number[] }[] }[]
+  probes?: { id: string; passes: number; runs: number; got?: unknown; bonus?: string; space?: string; each: ProbeRunFile[] }[]
+}
+// A plan run's summary.json, as playtest.ts writes it.
+type Summary = {
+  ended: string
+  path?: { encounter: string; rounds: number }[]
+  deadContinues?: number
+  repeats?: { speaker: string; text: string; turns: number[] }[]
+  rulings?: { turn: number; who: string; name: string; text: string }[]
+  pcLineHijacks?: number
+  stageDrops?: number
+  worldFaults?: string[]
+  errors?: string[]
+  taskMs?: number[]
 }
 
 class Refused extends Error {}
@@ -160,6 +183,68 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
   }
 }
 
+/**
+ * A model's runs, for the pages behind its row: each probe run's ruling and faults, and each plan run's faults and
+ * transcript. Read from the files `modelResult` took the row from, so call that first to refuse what cannot be shown.
+ */
+export function modelDetails(modelId: string, scorecardPath: string, probesPath: string, plansPath = resolve(here, "../playtest-plans.json")): Details {
+  const card = read<Card>(scorecardPath)
+  const probes = read<ProbeFile>(probesPath)
+  const heroes = read<Record<string, { hero: string }>>(plansPath)
+  const out = dirname(scorecardPath)
+  const graded = new Map((card.each ?? []).map((e) => [`${e.plan}:${e.run}`, e]))
+
+  const plans: Details["plans"] = {}
+  for (const plan of card.plans) {
+    plans[plan] = []
+    for (let r = 1; r <= card.runs; r++) {
+      const at = join(out, `run${r}`, plan)
+      const grade = graded.get(`${plan}:${r}`) ?? refuse(`the scorecard does not grade ${plan} run ${r}. Score it again with playtest:sweep --score`)
+      const s = read<Summary>(join(at, "summary.json"))
+      const log = join(at, "log.txt")
+      const run: PlanRun = {
+        pass: grade.pass,
+        ended: s.ended,
+        minutes: grade.minutes,
+        path: s.path ?? [],
+        deadContinues: s.deadContinues ?? 0,
+        repeats: s.repeats ?? [],
+        errors: s.errors ?? [],
+        deadNpcViolations: grade.deadNpcViolations ?? [],
+        worldFaults: s.worldFaults ?? [],
+        pcLineHijacks: s.pcLineHijacks ?? 0,
+        stageDrops: s.stageDrops ?? 0,
+        rulings: s.rulings ?? [],
+        transcript: existsSync(log) ? parseLog(readFileSync(log, "utf8"), heroes[plan]?.hero ?? "hero") : refuse(`no log for ${plan} run ${r} at ${log}`),
+      }
+      plans[plan].push(run)
+    }
+  }
+
+  const probed: Details["probes"] = {}
+  for (const p of probes.probes ?? []) {
+    const kept = p.each.findIndex((e) => e.pass === false)
+    probed[p.id] = p.each.map((e, i) => ({
+      // Runs before each kept its own pass are in order, wrong ones counted by `passes`.
+      pass: e.pass ?? i < p.passes,
+      faults: e.faults ?? [],
+      ruling: e.ruling ?? (i === Math.max(kept, 0) && "got" in p ? rulingOf({ got: p.got, bonus: p.bonus, space: p.space }) : null),
+      ms: e.ms.reduce((a, b) => a + b, 0),
+    }))
+  }
+  return detailsSchema.parse({ format: 1, suite: card.suite, model: modelId, probes: probed, plans })
+}
+
+/** Refuses details whose tallies are not the row's, so a score and its proof cannot part. */
+export function agree(row: Pick<ModelResult, "id" | "plans" | "probes">, details: Details) {
+  const same = (a: Tally, b: Tally) => a.total === b.total && a.everyTime === b.everyTime && a.flaky === b.flaky && a.alwaysWrong === b.alwaysWrong
+  const say = (t: Tally) => `${t.everyTime} every time, ${t.flaky} flaky, ${t.alwaysWrong} always wrong`
+  const plans = tallyOfRuns(Object.values(details.plans))
+  const probes = tallyOfRuns(Object.values(details.probes))
+  if (!same(plans, row.plans)) refuse(`${row.id}'s plan runs tally ${say(plans)}, its row ${say(row.plans)}`)
+  if (!same(probes, row.probes)) refuse(`${row.id}'s probe runs tally ${say(probes)}, its row ${say(row.probes)}`)
+}
+
 /** The results file with this model's row in place: a new release when the file was sample data or empty. */
 export function merge(existing: Results | undefined, suite: string, ran: { game: string; sha: string }, row: ModelResult, newRelease: boolean): Results {
   const fresh = !existing || existing.sample || newRelease
@@ -179,8 +264,37 @@ function main() {
   const into = resolve(opt("--into") ?? (trial ? resolve(here, "../../.logs/bench/trial-results.json") : published))
   if (trial && into === published) refuse("a --trial row never goes into apps/bench/data")
 
-  const { row, game, sha } = modelResult(modelId, scorecard, probesFile)
   const existing = existsSync(into) ? resultsSchema.parse(JSON.parse(readFileSync(into, "utf8"))) : undefined
+
+  // The details go beside the results file, and name the tests the site's cases do.
+  const detailsFile = join(dirname(into), "details", `${modelId}.json`)
+  const casesFile = join(dirname(into), "cases.json")
+  const writeDetails = (details: Details) => {
+    if (!trial) {
+      const cases = existsSync(casesFile) ? casesSchema.parse(JSON.parse(readFileSync(casesFile, "utf8"))) : refuse(`no cases at ${casesFile}. Run bench:cases first`)
+      if (cases.suite !== details.suite) refuse(`the cases are ${cases.suite}'s and this run ${details.suite}'s. Run bench:cases --suite ${details.suite}`)
+    }
+    mkdirSync(dirname(detailsFile), { recursive: true })
+    writeFileSync(detailsFile, `${JSON.stringify(details)}\n`)
+    console.log(`  details: ${Object.keys(details.probes).length} probes and ${Object.keys(details.plans).length} plans, ${Object.values(details.plans).flat().length} transcripts, into ${detailsFile}`)
+  }
+  if (argv.includes("--details-only")) {
+    // The row stands as published, so its own stamps are not judged again. The files must be the runs it was made
+    // from: stamped at the same moments, for the same suite, with the same tallies.
+    const published = existing?.models.find((m) => m.id === modelId) ?? refuse(`${into} has no row for ${modelId} to give details to`)
+    const details = modelDetails(modelId, scorecard, probesFile)
+    if (existing!.suite !== details.suite) refuse(`the row is ${existing!.suite}'s and this run ${details.suite}'s`)
+    const ran = [read<Card>(scorecard).stamp?.at, read<ProbeFile>(probesFile).stamp?.at]
+    if (!sameSet(ran.map(String), published.stamps.map((s) => s.at))) refuse(`the row's runs are stamped ${published.stamps.map((s) => s.at).join(" and ")}, these files ${ran.join(" and ")}`)
+    agree(published, details)
+    console.log(`${modelId}: details only, the row in ${into} left as it is`)
+    writeDetails(details)
+    return
+  }
+
+  const { row, game, sha } = modelResult(modelId, scorecard, probesFile)
+  const details = modelDetails(modelId, scorecard, probesFile)
+  agree(row, details)
   const kept = existing && !existing.sample ? existing.models.find((m) => m.id === modelId)?.price : undefined
   const price = opt("--price") ? read<ModelResult["price"]>(resolve(opt("--price")!)) : (kept ?? null)
   const results = merge(existing, suites[row.stamps[0].suite!]!.id, { game, sha }, { ...row, price }, argv.includes("--new-release"))
@@ -195,6 +309,7 @@ function main() {
   console.log(`  task median ${(row.taskMedianMs / 1000).toFixed(1)}s, p95 ${(row.taskP95Ms / 1000).toFixed(1)}s, tokens ${row.tokens ? `${row.tokens.input} in / ${row.tokens.output} out` : "not reported"}`)
   console.log(`  price: ${price ? `$${price.inputPerMTok} / $${price.outputPerMTok} per MTok, read ${price.readAt}` : "none. Pass --price"}`)
   console.log(`  release game ${results.release.gameVersion}, from commit ${results.release.gitSha.slice(0, 8)}: ${results.models.map((m) => m.id).join(", ")}`)
+  writeDetails(details)
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

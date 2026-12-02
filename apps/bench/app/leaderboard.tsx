@@ -1,6 +1,8 @@
+import Link from "next/link"
 import type { ReactNode } from "react"
 
-export type Entry = { id: string; name: string; color: string; value: number }
+/** `href` is the model's own page, where its runs are. */
+export type Entry = { id: string; name: string; color: string; value: number; href?: string }
 
 /**
  * One measure as a ranked list: rank, model, a bar against the full scale and the score. The leader's bar is gold and
@@ -40,7 +42,7 @@ export function Leaderboard({
             <span className="b-rank">{rank}</span>
             <span className="b-who">
               <span className="b-dot" style={{ background: e.color }} aria-hidden />
-              {e.name}
+              {e.href ? <Link href={e.href}>{e.name}</Link> : e.name}
             </span>
             <span className="b-track" aria-hidden>
               <span className="b-fill" style={{ width: `${(e.value / max) * 100}%` }} />

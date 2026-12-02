@@ -1,34 +1,22 @@
 import { benchV1, categoryScore, probeIds } from "@d20/bench"
 import { LedgerShell } from "@d20/ui/ledger/ledger-page"
 import { LedgerThemeToggle } from "@d20/ui/ledger/theme-toggle"
+import { colors, href } from "@/lib/models"
 import { results, rows, type Row } from "@/lib/results"
 import { BarChart } from "./bar-chart"
 import { Leaderboard } from "./leaderboard"
+import { Matrix } from "./matrix"
 import { Divider, Lockup } from "./ornaments"
 import { BookMark, CoinMark, DieMark, HourglassMark, ScalesMark, SwordsMark, WandMark } from "./icons"
 import { TradeChart } from "./trade-chart"
-import "./quest-board.css"
+import { Foot } from "./sheet"
 
 const cents = (n: number) => (n < 10 ? n.toFixed(1) : String(Math.round(n)))
-
-// Each model's color, the same in every chart: one muted ink for each maker, darkest for its top model, so a maker's
-// models read as a family in the bars and share a line in the chart below them.
-const colors: Record<string, string> = {
-  "claude-opus": "#7a2a2e",
-  "claude-sonnet": "#a8483f",
-  "claude-haiku": "#c98572",
-  "gpt-sol": "#8f6420",
-  "gpt-luna": "#c49a52",
-  grok: "#2c625d",
-  "grok-fast": "#6b9f97",
-  "gemini-neon": "#2e4a70",
-  "gemini-hydrogen": "#7189b2",
-}
 
 const bars = (value: (row: Row) => number | null, label: (n: number) => string) =>
   rows.flatMap((row) => {
     const v = value(row)
-    return v == null ? [] : [{ id: row.id, name: row.model.name, value: v, label: label(v), color: colors[row.id] }]
+    return v == null ? [] : [{ id: row.id, name: row.model.name, value: v, label: label(v), color: colors[row.id], href: href.model(row.id) }]
   })
 
 const hundred = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
@@ -51,8 +39,8 @@ const categoryNotes: Record<string, string> = {
 }
 
 /**
- * The bench's one page, dressed as a quest board: the name over the title in place of a header strip, the charts and
- * lists on plaques, and a ruled die between the sections. The dress is quest-board.css.
+ * The bench's front page, dressed as a quest board: the name over the title in place of a header strip, the charts and
+ * lists on plaques, then every test by every model, with a ruled die between the sections. The dress is quest-board.css.
  */
 export default function Home() {
   const released = new Date(results.release.at).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
@@ -114,6 +102,10 @@ export default function Home() {
             }))}
           />
 
+          <p className="b-proof">
+            <a href="#tests">See Every Test and Run</a>
+          </p>
+
           <Divider />
           <h2 className="b-section">By Category</h2>
           <div className="b-boards">
@@ -123,31 +115,31 @@ export default function Home() {
                 title={c.name}
                 icon={categoryIcons[c.name]}
                 note={categoryNotes[c.name]}
-                entries={rows.map((r) => ({ id: r.id, name: r.model.name, color: colors[r.id], value: categoryScore(r, c) }))}
+                entries={rows.map((r) => ({ id: r.id, name: r.model.name, color: colors[r.id], value: categoryScore(r, c), href: href.model(r.id) }))}
               />
             ))}
           </div>
 
           <Divider />
-          <section className="up-prose">
-            <h2>How It’s Scored</h2>
-            <ul>
-              <li>
-                <strong>GM Intelligence:</strong> {benchV1.plans.length} scripted playthroughs of the game’s real adventures, which must reach their
-                ending, and {probeIds(benchV1).length} player actions the GM must rule on: attacks, spells, checks and when no roll is needed. Each half
-                counts the same.
-              </li>
-              <li>Each one runs {benchV1.runs} times. It counts only when every run is right.</li>
-              <li>
-                <strong>Task:</strong> one player action the GM resolves, such as “I attack the goblin.” Time runs from the action to the GM’s finished
-                answer.
-              </li>
-              <li>
-                <strong>Cost:</strong> tokens used times each model’s public price.
-              </li>
-              <li>Every model runs at medium effort, on the same commit and the same machine.</li>
-            </ul>
-          </section>
+          <h2 className="b-section" id="tests">
+            Every Test by Model
+          </h2>
+          <p className="b-section-dek">
+            {benchV1.plans.length} scripted playthroughs of the game’s real adventures and {probeIds(benchV1).length} player actions the GM must rule on, each run{" "}
+            {benchV1.runs} times on each model. A test counts only when every run is right. Open any cell for the runs behind it.
+          </p>
+          <Matrix />
+          <div className="b-scoring">
+            <p>
+              <strong>GM Intelligence</strong> weighs playthroughs and rulings half each. The number beside a category is the percent of its tests right on
+              every run.
+            </p>
+            <p>
+              <strong>A task</strong> is one player action the GM resolves, such as “I attack the goblin.” Time runs from the action to the GM’s finished
+              answer. Cost is tokens used times each model’s public price.
+            </p>
+            <p>Every model runs at medium effort, on the same version of the game and the same machine.</p>
+          </div>
 
           <p className="up-meta b-release">
             <span>Suite {results.suite}</span>
@@ -157,12 +149,7 @@ export default function Home() {
         </article>
       </div>
       {/* Inside the page, so it lies on the page's paper and under its burnt edges. */}
-      <footer className="b-foot">
-        <nav>
-          <a href="https://d20adventures.com">Play D20 Adventures</a>
-          <a href="https://github.com/johnpolacek/d20adventures.com">The Tests Are Public</a>
-        </nav>
-      </footer>
+      <Foot />
     </LedgerShell>
   )
 }

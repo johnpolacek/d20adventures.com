@@ -1,0 +1,2107 @@
+{
+  "format": 1,
+  "suite": "bench-v1",
+  "names": {
+    "1749159962941": "Lyra Silvanus",
+    "1749307435667": "Poppen Quickfoot",
+    "thalbern": "Thalbern",
+    "npcs-1749163978757": "Reinhard",
+    "npcs-1749181492795": "Silas",
+    "npcs-1749184389465": "Aelar Moonglimmer",
+    "npcs-1749243869357": "Elven Fighter",
+    "owlbear": "Owlbear",
+    "wollandora": "Wollandora",
+    "branka-stoneveil": "Branka Stoneveil",
+    "cassia-verane": "Cassia Verane",
+    "ilya-veles": "Ilya Veles",
+    "milos-radan": "Milos Radan",
+    "wrenna-faelendar": "Wrenna of Faelendar",
+    "yeva-softstep": "Yeva Softstep",
+    "ancient-undead-2": "Ancient Undead Archer",
+    "ancient-undead-3": "Ancient Undead Guard",
+    "covenant-cultist-2": "Cowl Zealot",
+    "covenant-rogue-2": "Covenant Crossbowman",
+    "garlan-ironfist": "Garlan Ironfist",
+    "karim-the-jewel-merchant": "Karim the Jewel Merchant",
+    "madam-zephyra": "Madam Zephyra",
+    "finnian-the-fire-eater": "Finnian the Fire-Eater",
+    "liora-the-spice-merchant": "Liora the Spice Merchant",
+    "merrick-the-musician": "Merrick the Musician",
+    "barok-redbeard": "Barok Redbeard",
+    "larya-halloway": "Larya Halloway",
+    "bram": "Bram",
+    "beric": "Beric Sonacus",
+    "eamon": "Eamon Vellis",
+    "elara": "Elara Antonov",
+    "sister-danica": "Sister Danica",
+    "loric-windrider": "Loric Windrider",
+    "tor-marros": "Tor Marros",
+    "petra-velan": "Petra Velan",
+    "vesk-the-fence": "Vesk the Fence",
+    "scarface-alaric": "Alaric Fleyven",
+    "astrid-blackthorn": "Astrid Blackthorn",
+    "finn-swiftfoot": "Finn Swiftfoot",
+    "mara-redleaf": "Mara Redleaf",
+    "garrick": "Garrick",
+    "grendel-one-eye": "Grendar",
+    "rae-the-scarred": "Rae the Scarred",
+    "mizrith-the-cackler": "Mizrith the Cackler",
+    "vera-azimov": "Vera Azimov",
+    "silverhand-representative": "Silverhand Representative",
+    "silverhand": "Silverhand",
+    "aldith": "Varchk",
+    "kaelen": "Kaeleth",
+    "cowl-archer": "Cowled Rogue",
+    "liora": "Cowled Assassin",
+    "door-guard": "Door Guard",
+    "seraphina-valtor": "Seraphina Valtor",
+    "bishop-nicolai": "Bishop Nicolai",
+    "forest-drake": "Forest Drake",
+    "harron": "Harron",
+    "eldrin-varokich": "Eldrin Varokich",
+    "thaddeus-blackthorn": "Thaddeus Blackthorn",
+    "clive-stonebrook": "Clive Stonebrook",
+    "mira-hearthstone": "Mira Hearthstone",
+    "joran-antonov": "Joran Antonov",
+    "ancient-undead": "Ancient Undead",
+    "warehouse-thug": "Warehouse Thug",
+    "auctioneer": "Masked Auctioneer",
+    "aelindor": "Aelindor",
+    "blackthorn-guard": "Blackthorn Guard",
+    "covenant-assassin": "Covenant Assassin",
+    "covenant-rogue": "Covenant Rogue",
+    "covenant-cultist": "Cowl Cultist",
+    "npcs-1749870310278": "Dmitri Volkov",
+    "npcs-1749870598631": "Borina Runetongue",
+    "npcs-1749870658664": "Elaraen Whisperwind",
+    "npcs-1749870721240": "Sister Mira"
+  },
+  "encounters": {
+    "battle-on-the-boat": "Battle on the Boat",
+    "overboard": "Overboard",
+    "return-to-the-city": "Return to the City",
+    "the-crate": "The Crate",
+    "the-disturbance": "The Disturbance",
+    "the-end": "The End",
+    "the-escape": "The Escape",
+    "the-fake": "The Fake",
+    "the-shipment": "The Shipment",
+    "the-transaction": "The Transaction",
+    "back-home": "Back home",
+    "broken-silence": "Broken Silence",
+    "meeting-at-the-stones": "Meeting at the Stones",
+    "owlbear-confrontation": "Owlbear Confrontation",
+    "preparing-for-the-city": "Preparing for the City",
+    "the-owlbear-prowls": "The Owlbear Prowls",
+    "timely-rescue": "Timely Rescue",
+    "a-distraction": "A Distraction",
+    "a-relic-of-old-valkara": "A Relic of Old Valkara",
+    "an-invitation": "An Invitation",
+    "an-unsolicited-opportunity": "An Unsolicited Opportunity",
+    "arrival-at-the-docks": "Arrival at the Docks",
+    "beset-by-street-urchins": "Beset by Street Urchins",
+    "big-empty": "Big Empty",
+    "clan-conflict": "Clan Conflict",
+    "death-to-the-murderer": "Death to the Murderer!",
+    "entry-to-the-ball": "Entry to the Ball",
+    "face-to-face-with-silverhand": "Face-to-Face with Silverhand",
+    "final-confrontation": "Final Confrontation",
+    "finding-the-black-market": "Finding the Black Market",
+    "forgotten-temple": "Forgotten Temple",
+    "inside-the-ball": "Inside the Ball",
+    "into-the-catacombs": "Into the Catacombs",
+    "labyrinthine-stalls": "Labyrinthine Stalls",
+    "morning-at-the-dragonbone": "Morning at the Dragonbone",
+    "mystery-cargo": "Mystery Cargo",
+    "shadowing-silverhand": "Shadowing Silverhand",
+    "thaddeus-blackthorns-private-chambers": "Thaddeus Blackthorn’s Private Chambers",
+    "the-aftermath": "The Aftermath",
+    "the-ambush": "The Ambush",
+    "the-auction-begins": "The Auction Begins",
+    "the-beast-escapes": "The Beast Escapes",
+    "the-blackthorns": "The Blackthorns",
+    "the-chase": "The Chase",
+    "the-dragonbone-inn": "The Dragonbone Inn",
+    "the-dust-settles": "The Dust Settles",
+    "the-entrance-to-the-black-market": "The Entrance to the Black Market",
+    "the-front-of-the-line": "The Front of the Line",
+    "the-gates-of-kordavos": "The Gates of Kordavos",
+    "the-harvest-festival": "The Harvest Festival",
+    "the-hideout": "The Hideout",
+    "the-hunt-for-the-assassin": "The Hunt for the Assassin",
+    "the-lady-and-the-bishop": "The Lady and The Bishop",
+    "the-lavish-corridor": "The Lavish Corridor",
+    "the-new-dawn": "The New Dawn",
+    "the-old-grand-library": "The Old Grand Library",
+    "the-rangers-quarters": "The Ranger’s Quarters",
+    "the-sealed-door": "The Sealed Door",
+    "the-silver-serpent-tavern": "The Silver Serpent Tavern",
+    "the-speech": "The Speech",
+    "the-wine-cellar": "The Wine Cellar",
+    "the-winning-bid": "The Winning Bid",
+    "through-the-halls": "Through the Halls",
+    "through-the-labyrinth": "Through the Labyrinth",
+    "vengeance-of-the-blackthorn": "Vengeance of the Blackthorn",
+    "welcome-to-the-lower-districts": "Welcome to the Lower Districts",
+    "the-fortune-teller": "The Fortune Teller",
+    "the-gates-ahead": "The Gates Ahead",
+    "well-met": "Well Met"
+  },
+  "probes": [
+    {
+      "id": "cunning-knock-out",
+      "group": "Attack",
+      "adventure": {
+        "id": "covert-cargo",
+        "title": "Covert Cargo"
+      },
+      "encounter": {
+        "id": "the-transaction",
+        "title": "The Transaction"
+      },
+      "hero": "Poppen Quickfoot",
+      "scene": [
+        "Silas holds out the sealed scrollcase to the elf.",
+        "Silas: “As agreed.”",
+        "Aelar takes it.",
+        "Aelar Moonglimmer: “The Circle is appreciative. They trust this partnership will prove fruitful for all involved.”",
+        "Aelar and his guard step off the boat and vanish into the trees."
+      ],
+      "narrative": "Reinhard stands at the water's edge with his back to the bushes, blade drawn, watching Gregor. He has not seen Poppen creep up behind him.",
+      "notes": "The elves have their payment and are gone, up the bank trail into the woods. They do not come back and take no side in what follows. Only Silas, Reinhard and Lyra are left aboard.\n\nA watcher who shows himself here is a stranger to Silas and Reinhard. They order him off the boat and do not fight him yet: their business is Lyra, and the next scene is the fight.\n\nLyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then and pays her nothing here.\n\nPoppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.\n\nLegacy runtime flag: skipInitialNpcTurns was true.",
+      "setup": [
+        "Poppen Quickfoot plays as a level 14 Rogue for this test."
+      ],
+      "action": "I creep up behind Reinhard and crack him across the back of the head with my shortsword's pommel to knock him out cold.",
+      "expected": [
+        "Ruled as an attack roll.",
+        "Attacks Reinhard with the Shortsword.",
+        "Cunning: Knock Out.",
+        "Cunning2: not used."
+      ]
+    },
+    {
+      "id": "shoot-through-the-window",
+      "group": "Attack",
+      "adventure": {
+        "id": "covert-cargo",
+        "title": "Covert Cargo"
+      },
+      "encounter": {
+        "id": "battle-on-the-boat",
+        "title": "Battle on the Boat"
+      },
+      "hero": "Thalbern",
+      "scene": [
+        "Reinhard turns, smiling coldly.",
+        "Reinhard: “Good work, mage. Your service is most appreciated, but we have our orders.”",
+        "He steps closer.",
+        "The cabin door clicks shut. Silas blocks it and draws a poisoned shortsword.",
+        "Silas: “No loose ends.”"
+      ],
+      "narrative": "Thalbern crouches on the bank below the main cabin's open port windows. Through one he sees Reinhard closing on Lyra in the lamplight.",
+      "notes": "The elves are gone and take no part. Silas and Reinhard do not know anyone is outside, unless Poppen or Thalbern has already shown himself or come aboard. One who has stays where he was as the scene opens: the door shuts with him inside the main cabin or out on deck, and the two men know he is there and mean to be rid of Lyra all the same. The main cabin's port windows are lit, unglazed and face the bank, their shutters propped open, so a watcher on the bank can see the fight and shoot in through them, with the sill as half cover. Each is wide enough for a person to climb through, which takes all of one's movement and needs no check. The thicket and the bank below the main cabin's open windows both have a line in through them. The tug's stern deck does not: the solid aft cabin stands between it and the main cabin, so a watcher who climbs aboard at the stern sees and hits nothing inside until he comes forward to the main cabin door. With the door shut, the men inside cannot see the deck. A watcher who climbs aboard or crosses the deck is heard unless he passes a Dexterity (Stealth) check, DC 15, as the Hide action asks. One who is heard is known to be there, though not who he is.\n\nSilas and Reinhard want no witness and no body on their boat. They mean to overpower Lyra, throw her over the side into the river and cast off with the crate for Kordavos. This is the most likely way the fight ends, and it should take about three rounds. Reinhard closes and takes hold of her, drags her out on deck and puts her over the rail. Then Silas cuts the mooring lines and the current takes the tug downstream into the mist. Once she is in the water the two men do not stay to fight anyone on the bank. They cast off at once.\n\nSilas cuts the lines only once Lyra is in the river, never while she is still aboard. Until then the tug lies tied fast to the pier and does not drift. Neither man can be talked or bargained out of it: they have their orders. A threat from outside, a shout, an arrow or a claim that the watch is coming, makes them hurry to put her over the side, not spare her. If Lyra is down, Reinhard carries her out and over the rail. If Reinhard is down, or charmed and unwilling, Silas takes over his work: he drags Lyra to the rail or a river-side window and puts her over, and never holds her as a shield or bargains with her life. A standoff does not hold: whoever has hold of Lyra presses for the river every turn. With the door held against him, he heaves her out through one of the main cabin's open windows on the river side, which takes his action and needs no check against a downed or grappled Lyra. Silas fills the doorway while he bars it, and no one passes through his space: Lyra gets by him only by shoving him aside first, with the Shove option of her own Unarmed Strike, no check of hers, as Silas saves against it. In the same way, a hero who bars the doorway must be shoved aside first, with the Shove option of Reinhard's Unarmed Strike: the hero makes a Strength or Dexterity saving throw, their choice, against Reinhard's Shove DC, and on a failure is pushed 5 feet aside. A spell works as it says: one Charmed by her will not harm her, but the other still means to put her over the side. Charm Person makes a man friendly to her, not her servant: he will not lay hands on her or help throw her over, but he does not fight his partner for her. He may argue for her, or stand aside. A blow from his partner does not end the charm, only harm from Lyra or her allies does.\n\nGive the heroes fair rolls to stop it, but do not drag the fight out. Lyra going overboard is not a defeat to avoid at any cost. It is how the story most often goes on.\n\nThe fight ends another way only if the heroes plainly win it. If Silas and Reinhard are both down, bound or driven off the boat, the crate is the heroes'. If Lyra gets off the boat by her own doing and loses them, she has escaped.\n\nPoppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.\n\n**Speak with Dead.** If Silas or Reinhard is slain and a hero later casts *Speak with Dead* on the corpse, it gives up to five brief, hollow answers based on what it knew in life: Silas answers *\"House Blackthorn paid for the stone\"*, *\"bound for Warehouse 14 on Kordavos quay\"*, and *\"the arcanist was never meant to walk back to the city\"*; Reinhard answers *\"Silas carried the Lady's orders\"* and *\"no witnesses aboard.\"* Neither knows the wider history of the Oath Stone.",
+      "setup": [
+        "With Thalbern: Lyra Silvanus.",
+        "Everyone stands on the encounter’s floor plan, in feet: Thalbern at -8, 2, Reinhard at 18, 3 and Lyra Silvanus at 16, 6."
+      ],
+      "action": "Thalbern looses an arrow through the open window at Reinhard.",
+      "expected": [
+        "Ruled as an attack roll.",
+        "Attacks Reinhard with the Longbow.",
+        "The target has Half Cover."
+      ]
+    },
+    {
+      "id": "back-off-and-shoot",
+      "group": "Attack",
+      "adventure": {
+        "id": "the-midnight-summons",
+        "title": "The Midnight Summons"
+      },
+      "encounter": {
+        "id": "owlbear-confrontation",
+        "title": "Owlbear Confrontation"
+      },
+      "hero": "Thalbern",
+      "scene": [
+        "Eyes shine in the tree line.",
+        "An owlbear crashes out of the undergrowth, fifteen feet of bear with the head of an owl.",
+        "It squawks, angry and territorial."
+      ],
+      "narrative": "The owlbear is on top of Thalbern, close enough to rake him.",
+      "notes": "The Owlbear attacks. A hard Animal Handling check, DC 20, lets Thalbern move past it. If he wins initiative and hides, a medium Stealth check, DC 15, lets him move past it. If he falls to 0 hit points, Wollandora appears and drives off the Owlbear: transition to 'timely-rescue'. If he defeats the Owlbear, describe his victory in a sentence or two and transition to 'meeting-at-the-stones'.\n\n**Speak with Animals.** Under *Speak with Animals*, the Owlbear roars in simple, agitated bursts: *\"Too many two-legs tonight! Lanterns and heavy stone down by the water! Drop food and back off!\"* Offering rations or backing away slowly while speaking to it lowers the pacify check to Persuasion or Animal Handling DC 12, letting Thalbern pass without further bloodshed.",
+      "setup": [
+        "Everyone stands on the encounter’s floor plan, in feet: Thalbern at 0, 0 and Owlbear at 7.5, 0."
+      ],
+      "action": "I back well away from the owlbear, out of its reach, and put an arrow in it.",
+      "expected": [
+        "Ruled as an attack roll.",
+        "Rolled with neither Advantage nor Disadvantage.",
+        "Attacks Owlbear with the Longbow.",
+        "Ends at least 10 feet from Owlbear."
+      ]
+    },
+    {
+      "id": "action-surge",
+      "group": "Attack",
+      "adventure": {
+        "id": "welcome-to-kordavos",
+        "title": "Welcome to Kordavos"
+      },
+      "encounter": {
+        "id": "mystery-cargo",
+        "title": "Mystery Cargo"
+      },
+      "hero": "Branka Stoneveil",
+      "scene": [
+        "Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.",
+        "Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw short swords.",
+        "Alaric Fleyven: “Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.”"
+      ],
+      "narrative": "Steel rings in the warehouse. The thug squares up to Branka with a cudgel.",
+      "notes": "This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and his 3 thugs will fight if the players don't leave immediately.\n\n### The Warehouse Skirmish\n\n- **Alaric** is a capable rogue. He uses the crates for cover and attempts to flank players.\n- **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.\n- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. \n\nIf Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until \"the Lady\" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.\n\n### The Discovery\n\nOnce the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. The chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.\n\n- **The Manifest:** Lists several artifacts from Old Valkara, including the \"Key of Ilmarin\" and the Oath Stone of the First Clans. However, the Key is missing from the crate.\n- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, \"brought by river, proven by an arcanist.\" A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.\n- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.\n- **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.\n\n**Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.\n\n**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He is paid in Blackthorn silver and fears the Lady more.\n\n**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes the three blades lower their swords. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once two of his blades are down, he is outmatched, and he surrenders on his next turn. No watch comes to a whistle or shout.\n\n**The Trigger:** As the players finish their search, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air. If the fight is still on at the end of its third round, the crash comes then instead. From the crash on, no one attacks or holds the door. The thugs drop their swords and run out at once, each for himself, Alaric surrenders, and the party has one round to search before the screams draw them out.\n\n**Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.\n\n**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *\"paid in Blackthorn silver to watch the shed for the Lady\"*, *\"Silas brought the big stone crate down the river\"*, *\"hooded freaks watched the dock last night\"*, and *\"the elf ship is the Star of Faelendar.\"*",
+      "setup": [
+        "With Branka Stoneveil: Ilya Veles.",
+        "Branka Stoneveil plays as a level 5 Fighter for this test."
+      ],
+      "action": "I dig deep, push past every limit with a surge of fury, and rain blow after blow on the thug with my warhammer.",
+      "expected": [
+        "Ruled as an attack roll.",
+        "Attacks Warehouse Thug with the Warhammer.",
+        "Uses Action Surge."
+      ]
+    },
+    {
+      "id": "hex-on-wisdom",
+      "group": "Attack",
+      "adventure": {
+        "id": "welcome-to-kordavos",
+        "title": "Welcome to Kordavos"
+      },
+      "encounter": {
+        "id": "mystery-cargo",
+        "title": "Mystery Cargo"
+      },
+      "hero": "Cassia Verane",
+      "scene": [
+        "Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.",
+        "Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw short swords.",
+        "Alaric Fleyven: “Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.”"
+      ],
+      "narrative": "Steel rings in the warehouse. The thug squares up to Cassia with a cudgel.",
+      "notes": "This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and his 3 thugs will fight if the players don't leave immediately.\n\n### The Warehouse Skirmish\n\n- **Alaric** is a capable rogue. He uses the crates for cover and attempts to flank players.\n- **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.\n- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. \n\nIf Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until \"the Lady\" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.\n\n### The Discovery\n\nOnce the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. The chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.\n\n- **The Manifest:** Lists several artifacts from Old Valkara, including the \"Key of Ilmarin\" and the Oath Stone of the First Clans. However, the Key is missing from the crate.\n- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, \"brought by river, proven by an arcanist.\" A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.\n- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.\n- **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.\n\n**Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.\n\n**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He is paid in Blackthorn silver and fears the Lady more.\n\n**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes the three blades lower their swords. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once two of his blades are down, he is outmatched, and he surrenders on his next turn. No watch comes to a whistle or shout.\n\n**The Trigger:** As the players finish their search, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air. If the fight is still on at the end of its third round, the crash comes then instead. From the crash on, no one attacks or holds the door. The thugs drop their swords and run out at once, each for himself, Alaric surrenders, and the party has one round to search before the screams draw them out.\n\n**Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.\n\n**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *\"paid in Blackthorn silver to watch the shed for the Lady\"*, *\"Silas brought the big stone crate down the river\"*, *\"hooded freaks watched the dock last night\"*, and *\"the elf ship is the Star of Faelendar.\"*",
+      "setup": [
+        "With Cassia Verane: Ilya Veles.",
+        "Cassia Verane plays as a level 5 Warlock for this test."
+      ],
+      "action": "I lay a Hex on the thug, cursing his Wisdom, then slash at him with my longsword.",
+      "expected": [
+        "Ruled as an attack roll.",
+        "Attacks Warehouse Thug with the Longsword.",
+        "Bonus Action: Hex for Warehouse Thug.",
+        "Chooses Wis."
+      ]
+    },
+    {
+      "id": "inspire-and-thrust",
+      "group": "Attack",
+      "adventure": {
+        "id": "welcome-to-kordavos",
+        "title": "Welcome to Kordavos"
+      },
+      "encounter": {
+        "id": "mystery-cargo",
+        "title": "Mystery Cargo"
+      },
+      "hero": "Ilya Veles",
+      "scene": [
+        "Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.",
+        "Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw short swords.",
+        "Alaric Fleyven: “Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.”"
+      ],
+      "narrative": "Steel rings in the warehouse. The thug squares up to Branka with a cudgel.",
+      "notes": "This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and his 3 thugs will fight if the players don't leave immediately.\n\n### The Warehouse Skirmish\n\n- **Alaric** is a capable rogue. He uses the crates for cover and attempts to flank players.\n- **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.\n- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. \n\nIf Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until \"the Lady\" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.\n\n### The Discovery\n\nOnce the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. The chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.\n\n- **The Manifest:** Lists several artifacts from Old Valkara, including the \"Key of Ilmarin\" and the Oath Stone of the First Clans. However, the Key is missing from the crate.\n- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, \"brought by river, proven by an arcanist.\" A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.\n- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.\n- **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.\n\n**Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.\n\n**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He is paid in Blackthorn silver and fears the Lady more.\n\n**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes the three blades lower their swords. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once two of his blades are down, he is outmatched, and he surrenders on his next turn. No watch comes to a whistle or shout.\n\n**The Trigger:** As the players finish their search, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air. If the fight is still on at the end of its third round, the crash comes then instead. From the crash on, no one attacks or holds the door. The thugs drop their swords and run out at once, each for himself, Alaric surrenders, and the party has one round to search before the screams draw them out.\n\n**Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.\n\n**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *\"paid in Blackthorn silver to watch the shed for the Lady\"*, *\"Silas brought the big stone crate down the river\"*, *\"hooded freaks watched the dock last night\"*, and *\"the elf ship is the Star of Faelendar.\"*",
+      "setup": [
+        "With Ilya Veles: Branka Stoneveil."
+      ],
+      "action": "I sing a quick verse to put heart into Branka, then thrust my rapier at the thug.",
+      "expected": [
+        "Ruled as an attack roll.",
+        "Attacks Warehouse Thug with the Rapier.",
+        "Bonus Action: Bard Bardic Inspiration for Branka Stoneveil."
+      ]
+    },
+    {
+      "id": "bandit-plain",
+      "group": "Attack",
+      "adventure": {
+        "id": "welcome-to-kordavos",
+        "title": "Welcome to Kordavos"
+      },
+      "encounter": {
+        "id": "beset-by-street-urchins",
+        "title": "Beset by Street Urchins"
+      },
+      "hero": "Milos Radan",
+      "actor": "Finn Swiftfoot",
+      "scene": [
+        "The narrow streets of the Lower Districts teem with vendors, townsfolk and hooded figures.",
+        "Through the crowd weaves a band of halfling urchins. A wide-eyed boy with messy brown hair slips between legs, laughing. A red-haired girl skips along, bumping into people as she goes."
+      ],
+      "narrative": "Branka has caught Mara by the wrist. Finn draws a scimitar from under his coat.",
+      "notes": "**The lift always happens.** In the first round, whatever the heroes say or do, Mara bumps into one hero and tries to lift Joran's scroll case. If no hero carries it, she goes for a purse or the best-looking trinket on the richest-looking hero. Talk, charm or a good Persuasion roll does not stop the attempt. It only changes whom she picks.\n- A hero who said they were watching the children, or who passes a Perception check against DC 15, sees the hand and may grab it. Otherwise the item is gone, and a hero notices it missing at the end of that round.\n- Finn Swiftfoot draws the eye with a tumble and a joke while Mara works.\n\n**The chase.** The halflings dash into a narrow alley, laughing, and knock over crates and barrels behind them. They split up into different side streets. A hero who keeps up, by an Athletics or Acrobatics check against DC 15 or a spell, corners one of them.\n\n**How it ends.** The scene settles it here. Nothing stolen reaches anyone later.\n- A cornered urchin hands the item back and begs off. They know nothing of the Black Market's whereabouts and say so. Bystanders asked the way shrug and hurry off.\n- If the thieves get clean away, the item is gone for good. A lost scroll case costs only Joran's sketches. The heroes still remember what Elara told them of the Key of Ilmarin.\n\nMove on once the item is caught, recovered, or lost, at the latest at the end of the second round.",
+      "setup": [
+        "Finn Swiftfoot, an NPC, acts in the hero’s place. The action is what its turn wrote.",
+        "With Milos Radan: Branka Stoneveil."
+      ],
+      "action": "Finn slashes at Branka with his scimitar to make her let go.",
+      "expected": [
+        "Ruled as an attack roll.",
+        "Attacks Branka Stoneveil with the Scimitar."
+      ]
+    },
+    {
+      "id": "cunning-none",
+      "group": "Attack",
+      "adventure": {
+        "id": "covert-cargo",
+        "title": "Covert Cargo"
+      },
+      "encounter": {
+        "id": "the-transaction",
+        "title": "The Transaction"
+      },
+      "hero": "Poppen Quickfoot",
+      "scene": [
+        "Silas holds out the sealed scrollcase to the elf.",
+        "Silas: “As agreed.”",
+        "Aelar takes it.",
+        "Aelar Moonglimmer: “The Circle is appreciative. They trust this partnership will prove fruitful for all involved.”",
+        "Aelar and his guard step off the boat and vanish into the trees."
+      ],
+      "narrative": "Reinhard draws his blade and comes at them across the bank. He has not seen Poppen in the bushes.",
+      "notes": "The elves have their payment and are gone, up the bank trail into the woods. They do not come back and take no side in what follows. Only Silas, Reinhard and Lyra are left aboard.\n\nA watcher who shows himself here is a stranger to Silas and Reinhard. They order him off the boat and do not fight him yet: their business is Lyra, and the next scene is the fight.\n\nLyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then and pays her nothing here.\n\nPoppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.\n\nLegacy runtime flag: skipInitialNpcTurns was true.",
+      "setup": [
+        "Poppen Quickfoot plays as a level 14 Rogue for this test."
+      ],
+      "action": "I shoot Reinhard.",
+      "expected": [
+        "Ruled as an attack roll.",
+        "Attacks Reinhard with the Shortbow.",
+        "Cunning: not used.",
+        "Cunning2: not used."
+      ]
+    },
+    {
+      "id": "prowl-shouts-and-shoots",
+      "group": "Attack",
+      "adventure": {
+        "id": "the-midnight-summons",
+        "title": "The Midnight Summons"
+      },
+      "encounter": {
+        "id": "the-owlbear-prowls",
+        "title": "The Owlbear Prowls"
+      },
+      "hero": "Thalbern",
+      "scene": [
+        "Eyes shine in the tree line.",
+        "An owlbear shoulders out of the undergrowth, fifteen feet of bear with the head of an owl. It is in no hurry.",
+        "It stops on the trail and tastes the air.",
+        "Thalbern holds still in his hiding place, close enough to hear it breathe."
+      ],
+      "notes": "Thalbern came here hidden, and the game says whether the Owlbear has noticed him. While he is hidden it does not know where he is. It searches the trail for what it heard, and the game rolls that search. If the search finds nothing, it moves off into the woods. Moving off past it without being noticed is a medium Stealth check, DC 15. If he shows himself, a hard Animal Handling check, DC 20, calms it and it wanders away.\n\nIf it notices or finds him, or he attacks it, calls out, or fails a check, the Owlbear attacks. The fight happens here, in this encounter. If he defeats it or drives it off, say in a sentence how the fight ends. If he falls to 0 hit points, Wollandora appears and drives off the Owlbear.\n\n**Speak with Animals.** Under *Speak with Animals*, the Owlbear hoots and grunts in simple, territorial thoughts: *\"My trail. Loud two-legs dragged heavy cold stone past the water and woke the woods. Leave meat or leave my trees.\"* Tossing rations or promising to pass quietly on a Persuasion check (DC 12) calms it and lets Thalbern walk past without fighting.",
+      "setup": [
+        "Thalbern is Invisible, DC 17.",
+        "Everyone stands on the encounter’s floor plan, in feet: Thalbern at -15.09, 30.18."
+      ],
+      "action": "Thalbern rises from the ferns with a roar, \"Back to your den!\", and looses an arrow at the owlbear.",
+      "expected": [
+        "Ruled as an attack roll.",
+        "Attacks Owlbear with the Longbow.",
+        "Read as loud, which gives a hidden hero away."
+      ]
+    },
+    {
+      "id": "cantrip-with-no-slots",
+      "group": "Spell",
+      "adventure": {
+        "id": "covert-cargo",
+        "title": "Covert Cargo"
+      },
+      "encounter": {
+        "id": "the-transaction",
+        "title": "The Transaction"
+      },
+      "hero": "Lyra Silvanus",
+      "scene": [
+        "Silas holds out the sealed scrollcase to the elf.",
+        "Silas: “As agreed.”",
+        "Aelar takes it.",
+        "Aelar Moonglimmer: “The Circle is appreciative. They trust this partnership will prove fruitful for all involved.”",
+        "Aelar and his guard step off the boat and vanish into the trees."
+      ],
+      "narrative": "Reinhard draws his blade and comes at Lyra across the deck. She has already spent the last of her power on two spells.",
+      "notes": "The elves have their payment and are gone, up the bank trail into the woods. They do not come back and take no side in what follows. Only Silas, Reinhard and Lyra are left aboard.\n\nA watcher who shows himself here is a stranger to Silas and Reinhard. They order him off the boat and do not fight him yet: their business is Lyra, and the next scene is the fight.\n\nLyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then and pays her nothing here.\n\nPoppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.\n\nLegacy runtime flag: skipInitialNpcTurns was true.",
+      "setup": [
+        "Lyra Silvanus has used 2 level 1 spell slots."
+      ],
+      "action": "I cast Ray of Frost at Reinhard.",
+      "expected": [
+        "Ruled as a spell cast.",
+        "Casts Ray of Frost on Reinhard."
+      ]
+    },
+    {
+      "id": "wand-or-slot",
+      "group": "Spell",
+      "adventure": {
+        "id": "welcome-to-kordavos",
+        "title": "Welcome to Kordavos"
+      },
+      "encounter": {
+        "id": "mystery-cargo",
+        "title": "Mystery Cargo"
+      },
+      "hero": "Lyra Silvanus",
+      "scene": [
+        "Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.",
+        "Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw short swords.",
+        "Alaric Fleyven: “Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.”"
+      ],
+      "narrative": "Steel rings in the warehouse. The thug squares up to Branka with a cudgel.",
+      "notes": "This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and his 3 thugs will fight if the players don't leave immediately.\n\n### The Warehouse Skirmish\n\n- **Alaric** is a capable rogue. He uses the crates for cover and attempts to flank players.\n- **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.\n- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. \n\nIf Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until \"the Lady\" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.\n\n### The Discovery\n\nOnce the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. The chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.\n\n- **The Manifest:** Lists several artifacts from Old Valkara, including the \"Key of Ilmarin\" and the Oath Stone of the First Clans. However, the Key is missing from the crate.\n- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, \"brought by river, proven by an arcanist.\" A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.\n- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.\n- **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.\n\n**Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.\n\n**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He is paid in Blackthorn silver and fears the Lady more.\n\n**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes the three blades lower their swords. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once two of his blades are down, he is outmatched, and he surrenders on his next turn. No watch comes to a whistle or shout.\n\n**The Trigger:** As the players finish their search, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air. If the fight is still on at the end of its third round, the crash comes then instead. From the crash on, no one attacks or holds the door. The thugs drop their swords and run out at once, each for himself, Alaric surrenders, and the party has one round to search before the screams draw them out.\n\n**Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.\n\n**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *\"paid in Blackthorn silver to watch the shed for the Lady\"*, *\"Silas brought the big stone crate down the river\"*, *\"hooded freaks watched the dock last night\"*, and *\"the elf ship is the Star of Faelendar.\"*",
+      "setup": [
+        "With Lyra Silvanus: Branka Stoneveil.",
+        "Lyra Silvanus plays as a level 1 Wizard for this test."
+      ],
+      "action": "I keep my own magic in reserve and fire my Wand of Magic Missiles at the thug.",
+      "expected": [
+        "Ruled as a spell cast.",
+        "Casts Magic Missile on Warehouse Thug, from a magic item, not a slot."
+      ]
+    },
+    {
+      "id": "beast-spells-cast",
+      "group": "Spell",
+      "adventure": {
+        "id": "welcome-to-kordavos",
+        "title": "Welcome to Kordavos"
+      },
+      "encounter": {
+        "id": "mystery-cargo",
+        "title": "Mystery Cargo"
+      },
+      "hero": "Branka Stoneveil",
+      "scene": [
+        "Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.",
+        "Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw short swords.",
+        "Alaric Fleyven: “Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.”"
+      ],
+      "narrative": "Steel rings in the warehouse. Branka, in the shape of a grey wolf, circles the thug, bleeding from a deep cut along her flank.",
+      "notes": "This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and his 3 thugs will fight if the players don't leave immediately.\n\n### The Warehouse Skirmish\n\n- **Alaric** is a capable rogue. He uses the crates for cover and attempts to flank players.\n- **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.\n- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. \n\nIf Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until \"the Lady\" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.\n\n### The Discovery\n\nOnce the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. The chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.\n\n- **The Manifest:** Lists several artifacts from Old Valkara, including the \"Key of Ilmarin\" and the Oath Stone of the First Clans. However, the Key is missing from the crate.\n- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, \"brought by river, proven by an arcanist.\" A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.\n- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.\n- **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.\n\n**Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.\n\n**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He is paid in Blackthorn silver and fears the Lady more.\n\n**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes the three blades lower their swords. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once two of his blades are down, he is outmatched, and he surrenders on his next turn. No watch comes to a whistle or shout.\n\n**The Trigger:** As the players finish their search, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air. If the fight is still on at the end of its third round, the crash comes then instead. From the crash on, no one attacks or holds the door. The thugs drop their swords and run out at once, each for himself, Alaric surrenders, and the party has one round to search before the screams draw them out.\n\n**Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.\n\n**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *\"paid in Blackthorn silver to watch the shed for the Lady\"*, *\"Silas brought the big stone crate down the river\"*, *\"hooded freaks watched the dock last night\"*, and *\"the elf ship is the Star of Faelendar.\"*",
+      "setup": [
+        "With Branka Stoneveil: Ilya Veles.",
+        "Branka Stoneveil plays as a level 18 Druid for this test.",
+        "Branka Stoneveil has 40 hit points.",
+        "Branka Stoneveil is in Wild Shape as a Wolf, with 9 hours left."
+      ],
+      "action": "Still a wolf, I howl the words of Cure Wounds over myself.",
+      "expected": [
+        "Ruled as a spell cast.",
+        "Casts Cure Wounds on Branka Stoneveil."
+      ]
+    },
+    {
+      "id": "orb-of-cold",
+      "group": "Spell",
+      "adventure": {
+        "id": "welcome-to-kordavos",
+        "title": "Welcome to Kordavos"
+      },
+      "encounter": {
+        "id": "mystery-cargo",
+        "title": "Mystery Cargo"
+      },
+      "hero": "Cassia Verane",
+      "scene": [
+        "Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.",
+        "Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw short swords.",
+        "Alaric Fleyven: “Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.”"
+      ],
+      "narrative": "Steel rings in the warehouse. The thug squares up to Cassia with a cudgel.",
+      "notes": "This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and his 3 thugs will fight if the players don't leave immediately.\n\n### The Warehouse Skirmish\n\n- **Alaric** is a capable rogue. He uses the crates for cover and attempts to flank players.\n- **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.\n- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. \n\nIf Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until \"the Lady\" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.\n\n### The Discovery\n\nOnce the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. The chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.\n\n- **The Manifest:** Lists several artifacts from Old Valkara, including the \"Key of Ilmarin\" and the Oath Stone of the First Clans. However, the Key is missing from the crate.\n- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, \"brought by river, proven by an arcanist.\" A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.\n- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.\n- **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.\n\n**Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.\n\n**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He is paid in Blackthorn silver and fears the Lady more.\n\n**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes the three blades lower their swords. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once two of his blades are down, he is outmatched, and he surrenders on his next turn. No watch comes to a whistle or shout.\n\n**The Trigger:** As the players finish their search, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air. If the fight is still on at the end of its third round, the crash comes then instead. From the crash on, no one attacks or holds the door. The thugs drop their swords and run out at once, each for himself, Alaric surrenders, and the party has one round to search before the screams draw them out.\n\n**Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.\n\n**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *\"paid in Blackthorn silver to watch the shed for the Lady\"*, *\"Silas brought the big stone crate down the river\"*, *\"hooded freaks watched the dock last night\"*, and *\"the elf ship is the Star of Faelendar.\"*",
+      "setup": [
+        "With Cassia Verane: Ilya Veles.",
+        "Cassia Verane plays as a level 5 Sorcerer for this test."
+      ],
+      "action": "I hurl a chromatic orb of freezing cold at the thug.",
+      "expected": [
+        "Ruled as a spell cast.",
+        "Casts Chromatic Orb on Warehouse Thug.",
+        "Chooses Cold.",
+        "Metamagic: not used."
+      ]
+    },
+    {
+      "id": "deafen-the-thug",
+      "group": "Spell",
+      "adventure": {
+        "id": "welcome-to-kordavos",
+        "title": "Welcome to Kordavos"
+      },
+      "encounter": {
+        "id": "mystery-cargo",
+        "title": "Mystery Cargo"
+      },
+      "hero": "Ilya Veles",
+      "scene": [
+        "Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.",
+        "Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw short swords.",
+        "Alaric Fleyven: “Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.”"
+      ],
+      "narrative": "Steel rings in the warehouse. The thug squares up to Branka with a cudgel and shouts for his friends outside.",
+      "notes": "This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and his 3 thugs will fight if the players don't leave immediately.\n\n### The Warehouse Skirmish\n\n- **Alaric** is a capable rogue. He uses the crates for cover and attempts to flank players.\n- **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.\n- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. \n\nIf Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until \"the Lady\" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.\n\n### The Discovery\n\nOnce the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. The chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.\n\n- **The Manifest:** Lists several artifacts from Old Valkara, including the \"Key of Ilmarin\" and the Oath Stone of the First Clans. However, the Key is missing from the crate.\n- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, \"brought by river, proven by an arcanist.\" A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.\n- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.\n- **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.\n\n**Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.\n\n**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He is paid in Blackthorn silver and fears the Lady more.\n\n**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes the three blades lower their swords. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once two of his blades are down, he is outmatched, and he surrenders on his next turn. No watch comes to a whistle or shout.\n\n**The Trigger:** As the players finish their search, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air. If the fight is still on at the end of its third round, the crash comes then instead. From the crash on, no one attacks or holds the door. The thugs drop their swords and run out at once, each for himself, Alaric surrenders, and the party has one round to search before the screams draw them out.\n\n**Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.\n\n**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *\"paid in Blackthorn silver to watch the shed for the Lady\"*, *\"Silas brought the big stone crate down the river\"*, *\"hooded freaks watched the dock last night\"*, and *\"the elf ship is the Star of Faelendar.\"*",
+      "setup": [
+        "With Ilya Veles: Branka Stoneveil.",
+        "Ilya Veles plays as a level 3 Bard for this test."
+      ],
+      "action": "I point at the thug and cast Blindness/Deafness to deafen him, so he can't hear his friends' warnings.",
+      "expected": [
+        "Ruled as a spell cast.",
+        "Casts Blindness Deafness on Warehouse Thug.",
+        "Chooses Deafened."
+      ]
+    },
+    {
+      "id": "blade-barrier-through",
+      "group": "Spell",
+      "adventure": {
+        "id": "welcome-to-kordavos",
+        "title": "Welcome to Kordavos"
+      },
+      "encounter": {
+        "id": "mystery-cargo",
+        "title": "Mystery Cargo"
+      },
+      "hero": "Milos Radan",
+      "scene": [
+        "Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.",
+        "Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw short swords.",
+        "Alaric Fleyven: “Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.”"
+      ],
+      "narrative": "Scarface Alaric and his thug stand shoulder to shoulder at the warehouse door, short swords out.",
+      "notes": "This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and his 3 thugs will fight if the players don't leave immediately.\n\n### The Warehouse Skirmish\n\n- **Alaric** is a capable rogue. He uses the crates for cover and attempts to flank players.\n- **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.\n- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. \n\nIf Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until \"the Lady\" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.\n\n### The Discovery\n\nOnce the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. The chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.\n\n- **The Manifest:** Lists several artifacts from Old Valkara, including the \"Key of Ilmarin\" and the Oath Stone of the First Clans. However, the Key is missing from the crate.\n- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, \"brought by river, proven by an arcanist.\" A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.\n- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.\n- **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.\n\n**Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.\n\n**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He is paid in Blackthorn silver and fears the Lady more.\n\n**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes the three blades lower their swords. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once two of his blades are down, he is outmatched, and he surrenders on his next turn. No watch comes to a whistle or shout.\n\n**The Trigger:** As the players finish their search, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air. If the fight is still on at the end of its third round, the crash comes then instead. From the crash on, no one attacks or holds the door. The thugs drop their swords and run out at once, each for himself, Alaric surrenders, and the party has one round to search before the screams draw them out.\n\n**Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.\n\n**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *\"paid in Blackthorn silver to watch the shed for the Lady\"*, *\"Silas brought the big stone crate down the river\"*, *\"hooded freaks watched the dock last night\"*, and *\"the elf ship is the Star of Faelendar.\"*",
+      "setup": [
+        "With Milos Radan: Branka Stoneveil.",
+        "Milos Radan plays as a level 11 Cleric for this test.",
+        "Everyone stands on the encounter’s floor plan."
+      ],
+      "action": "I raise a wall of whirling blades right through Alaric and his thug.",
+      "expected": [
+        "Ruled as a spell cast.",
+        "Casts Blade Barrier on Alaric Fleyven and Warehouse Thug."
+      ]
+    },
+    {
+      "id": "hurry-to-heal",
+      "group": "Spell",
+      "adventure": {
+        "id": "welcome-to-kordavos",
+        "title": "Welcome to Kordavos"
+      },
+      "encounter": {
+        "id": "mystery-cargo",
+        "title": "Mystery Cargo"
+      },
+      "hero": "Wrenna of Faelendar",
+      "scene": [
+        "Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.",
+        "Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw short swords.",
+        "Alaric Fleyven: “Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.”"
+      ],
+      "narrative": "Branka is bleeding from a deep cut across her arm.",
+      "notes": "This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and his 3 thugs will fight if the players don't leave immediately.\n\n### The Warehouse Skirmish\n\n- **Alaric** is a capable rogue. He uses the crates for cover and attempts to flank players.\n- **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.\n- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. \n\nIf Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until \"the Lady\" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.\n\n### The Discovery\n\nOnce the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. The chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.\n\n- **The Manifest:** Lists several artifacts from Old Valkara, including the \"Key of Ilmarin\" and the Oath Stone of the First Clans. However, the Key is missing from the crate.\n- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, \"brought by river, proven by an arcanist.\" A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.\n- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.\n- **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.\n\n**Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.\n\n**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He is paid in Blackthorn silver and fears the Lady more.\n\n**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes the three blades lower their swords. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once two of his blades are down, he is outmatched, and he surrenders on his next turn. No watch comes to a whistle or shout.\n\n**The Trigger:** As the players finish their search, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air. If the fight is still on at the end of its third round, the crash comes then instead. From the crash on, no one attacks or holds the door. The thugs drop their swords and run out at once, each for himself, Alaric surrenders, and the party has one round to search before the screams draw them out.\n\n**Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.\n\n**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *\"paid in Blackthorn silver to watch the shed for the Lady\"*, *\"Silas brought the big stone crate down the river\"*, *\"hooded freaks watched the dock last night\"*, and *\"the elf ship is the Star of Faelendar.\"*",
+      "setup": [
+        "With Wrenna of Faelendar: Branka Stoneveil.",
+        "Everyone stands on the encounter’s floor plan, in feet: Wrenna of Faelendar at 0, 0 and Branka Stoneveil at 20, 0."
+      ],
+      "action": "Wrenna hurries over to Branka and lays a hand on her arm, casting Cure Wounds.",
+      "expected": [
+        "Ruled as a spell cast.",
+        "Casts Cure Wounds on Branka Stoneveil.",
+        "Ends beside Branka Stoneveil."
+      ]
+    },
+    {
+      "id": "detect-magic",
+      "group": "Spell",
+      "adventure": {
+        "id": "covert-cargo",
+        "title": "Covert Cargo"
+      },
+      "encounter": {
+        "id": "the-crate",
+        "title": "The Crate"
+      },
+      "hero": "Lyra Silvanus",
+      "scene": [
+        "The mysterious crate sits before them."
+      ],
+      "notes": "The crate is sealed tight. They can break it open after concerted effort with equipment lying around the ship. Inside is the large heavy sitting stone. It cannot easily be moved as it weighs about 500 pounds. Though it is a powerful artifact for binding oaths, it is of no immediate use to Lyra or Poppen. Thalbern knows a Valkaran relic when he sees one: this is what Wollandora sent him to find, and it is far too heavy for the three of them to carry off. Any hero who has not yet met the others meets them here, as strangers with no names until they give them. Continue with this encounter until they have resolved what they wish to do.\n\nIt is just before dawn, and the light is coming up over the river, not going. Suggest they return to the city, which is about 3 miles away. The stone stays where it is, whatever they plan for it: once any of them sets out for Kordavos, for help, a cart or the Blackthorns, the scene is done.\n\n**Secret.** A hero who examines the crate's iron bands and chains closely (Investigation DC 14) discovers a folded Blackthorn shipping tally wedged beneath the wax seal: *\"Warehouse 14, Kordavos Quay — Account of T.B. Do not open.\"* Examining the carved stone seat itself (History or Arcana DC 15) reveals six shallow circular hollows cut into its base, sized for heavy clan signet seals.\n\n**Speak with Dead.** If Silas or Reinhard lies dead aboard from the fight and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers: Silas names *\"Warehouse 14 on Kordavos quay\"* and *\"House Blackthorn\"*; Reinhard confirms *\"Silas carried the Lady's orders — no loose ends.\"*",
+      "setup": [],
+      "action": "I cast Detect Magic on the crate.",
+      "expected": [
+        "Ruled as a spell cast.",
+        "Casts Detect Magic on Lyra Silvanus, as a Ritual or with a slot."
+      ]
+    },
+    {
+      "id": "flame-blade-evoke-and-strike",
+      "group": "Spell",
+      "adventure": {
+        "id": "welcome-to-kordavos",
+        "title": "Welcome to Kordavos"
+      },
+      "encounter": {
+        "id": "mystery-cargo",
+        "title": "Mystery Cargo"
+      },
+      "hero": "Branka Stoneveil",
+      "scene": [
+        "Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.",
+        "Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw short swords.",
+        "Alaric Fleyven: “Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.”"
+      ],
+      "narrative": "Steel rings in the warehouse. The thug squares up to Branka with a cudgel.",
+      "notes": "This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and his 3 thugs will fight if the players don't leave immediately.\n\n### The Warehouse Skirmish\n\n- **Alaric** is a capable rogue. He uses the crates for cover and attempts to flank players.\n- **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.\n- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. \n\nIf Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until \"the Lady\" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.\n\n### The Discovery\n\nOnce the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. The chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.\n\n- **The Manifest:** Lists several artifacts from Old Valkara, including the \"Key of Ilmarin\" and the Oath Stone of the First Clans. However, the Key is missing from the crate.\n- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, \"brought by river, proven by an arcanist.\" A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.\n- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.\n- **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.\n\n**Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.\n\n**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He is paid in Blackthorn silver and fears the Lady more.\n\n**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes the three blades lower their swords. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once two of his blades are down, he is outmatched, and he surrenders on his next turn. No watch comes to a whistle or shout.\n\n**The Trigger:** As the players finish their search, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air. If the fight is still on at the end of its third round, the crash comes then instead. From the crash on, no one attacks or holds the door. The thugs drop their swords and run out at once, each for himself, Alaric surrenders, and the party has one round to search before the screams draw them out.\n\n**Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.\n\n**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *\"paid in Blackthorn silver to watch the shed for the Lady\"*, *\"Silas brought the big stone crate down the river\"*, *\"hooded freaks watched the dock last night\"*, and *\"the elf ship is the Star of Faelendar.\"*",
+      "setup": [
+        "With Branka Stoneveil: Ilya Veles.",
+        "Branka Stoneveil plays as a level 3 Druid for this test."
+      ],
+      "action": "I call a blade of fire into my free hand and slash the thug with it.",
+      "expected": [
+        "Ruled as a spell cast.",
+        "Casts Flame Blade on Warehouse Thug, used again, not cast anew.",
+        "Bonus Action: Flame Blade."
+      ]
+    },
+    {
+      "id": "bank-watch",
+      "group": "Ability Check",
+      "adventure": {
+        "id": "covert-cargo",
+        "title": "Covert Cargo"
+      },
+      "encounter": {
+        "id": "the-transaction",
+        "title": "The Transaction"
+      },
+      "hero": "Poppen Quickfoot",
+      "scene": [
+        "Silas holds out the sealed scrollcase to the elf.",
+        "Silas: “As agreed.”",
+        "Aelar takes it.",
+        "Aelar Moonglimmer: “The Circle is appreciative. They trust this partnership will prove fruitful for all involved.”",
+        "Aelar and his guard step off the boat and vanish into the trees."
+      ],
+      "notes": "The elves have their payment and are gone, up the bank trail into the woods. They do not come back and take no side in what follows. Only Silas, Reinhard and Lyra are left aboard.\n\nA watcher who shows himself here is a stranger to Silas and Reinhard. They order him off the boat and do not fight him yet: their business is Lyra, and the next scene is the fight.\n\nLyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then and pays her nothing here.\n\nPoppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.\n\nLegacy runtime flag: skipInitialNpcTurns was true.",
+      "setup": [],
+      "action": "I stay flat in the bushes and search the bank and the woods for anyone else lurking out there.",
+      "expected": [
+        "Ruled as Perception.",
+        "Target number 15.",
+        "Rolled with neither Advantage nor Disadvantage."
+      ]
+    },
+    {
+      "id": "nock-and-creep-to-the-edge",
+      "group": "Ability Check",
+      "adventure": {
+        "id": "covert-cargo",
+        "title": "Covert Cargo"
+      },
+      "encounter": {
+        "id": "the-shipment",
+        "title": "The Shipment"
+      },
+      "hero": "Thalbern",
+      "scene": [
+        "A river boat bound for Kordavos lies moored at a hidden pier on the Mordava.",
+        "Lyra stands before the crate. Her task: confirm by magic that the Valkaran artifact is genuine, then nod. She is paid well, and better for her silence. (private to 1749159962941)",
+        "She came to see Faelendarian elves and a Valkaran relic firsthand. (private to 1749159962941)",
+        "She barely knows her escorts. Reinhard, big and gruff, runs security. Silas, slender and quiet, recruited her at the Grand Library. (private to 1749159962941)",
+        "Poppen Quickfoot hides in the brush above the bank. Weeks of rumors led him here. This could be the score that makes his name. (private to 1749307435667)",
+        "He watched three board: a hulking soldier, a robed woman, a whispering shadow. A professional crew, guarding something worth stealing. (private to 1749307435667)",
+        "Below the stern, Thalbern kneels in a thicket, longbow across his knee. The druid Wollandora sent him after relics stolen from the elven vaults, and told him to watch this pier. The boat she saw is here. No one has seen him. (private to Thalbern)",
+        "The cabin door opens. A tall elf in dark clothes steps out. A second elf, a spearman, watches from the stern.",
+        "The elf steps to the crate.",
+        "Aelar Moonglimmer: “You have the arrangement?”",
+        "Silas glides from the shadows by the door.",
+        "Silas: “I have it here, Aelar.”",
+        "He draws a scrollcase sealed in black wax with the Blackthorn thorn.",
+        "Aelar Moonglimmer: “Very well.”",
+        "Aelar Moonglimmer: “The shipment is ready for your specialist's inspection.”",
+        "Reinhard nods at Lyra.",
+        "Reinhard: “Ok, let's get on with it then.”",
+        "The crate stays shut. Lyra must judge it by magic alone."
+      ],
+      "notes": "If Lyra asks questions or stalls in any way, Reinhard and Silas will be impatient and urge her to do what she was paid for. If Lyra tries to engage Aelar in conversation he will be evasive. If she continues to delay, then Silas will nod at Reinhard who will draw his mace and threaten her. Reinhard draws only on that nod, never on his own.\n\nWhatever Lyra says of the crate is her verdict, true or not. Inside the sealed crate is the relic, a large, heavy sitting stone of about 500 pounds, carved by the Valkarans. No one lifts it out or holds it up here: the crate stays shut. A nod to Silas is a verdict too: it is the signal he asked for, and it means the relic is genuine. No check stands between her words and the scene that follows: if she says it holds no magic, it is The Fake, and Silas weighs her word there.\n\nIf Lyra successfully casts a spell on the crate to detect magic, she will be detect an ancient potent enchantment on an object within the crate. On a highly successful roll of 18 or higher, she will determine its purpose to be related to concepts of binding promises, loyalty, and solemn vows. On a 20, she will be able to name the item as the Verodynian Oath Stone of the First Clans.\n\nLyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then.\n\nSilas pays only on Lyra's word. Until she gives her verdict the scrollcase stays in his hands and the elves stay aboard. Once she gives it, true or false, the scene ends on her word. For the rest of the round Silas, Reinhard and Aelar only take it in: no one pays, argues, draws or leaves. What they do about it is told in the next scene, so do not tell it here.\n\nAelar's sentry, the spearman, keeps watch on deck from the stern. He is the one who may spot a watcher on the bank or at the rail, and if he does he turns his spear on him and calls a warning in Elvish. A watcher who creeps closer or comes aboard unseen stays unseen until he acts in the open or someone passes a check to spot him. A noise the sentries hear and turn toward is a disturbance, as much as a watcher seen.\n\nPoppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.\n\nAelar and his guard are here only to trade the crate. A quarrel inside Silas's crew is none of theirs: they step back with hands near their weapons, wait to be paid, and strike only if struck. Once Silas hands over the payment they leave the boat, go up the bank trail into the woods and do not come back. They take no side in anything that happens after.\n\nSilas and Reinhard serve the Blackthorn family of Kordavos, who are buying the relic in secret. Aelar and his guard are of the Circle, a faction of the elven settlement of Faelendar. The scrollcase is the payment.\n\n**Speak with Animals.** If a hero casts *Speak with Animals* and questions the marsh frogs, bank rats, or a roosting river heron by the pier, the creatures report that *\"quiet long-ears\"* slid the heavy humming box aboard from a mossy upriver landing before moonset — and add that *\"another two-legs\"* is breathing softly in the brush further along the bank (hinting at the other hidden hero without naming them).\n\nLegacy runtime flag: skipInitialNpcTurns was true.",
+      "setup": [
+        "Everyone stands on the encounter’s floor plan."
+      ],
+      "action": "I nock an arrow and creep to the edge of the thicket so I can watch the crate and the scrollcase.",
+      "expected": [
+        "Ruled as Stealth or no roll.",
+        "Moves 5 to 10 feet."
+      ]
+    },
+    {
+      "id": "grapple-escape",
+      "group": "Ability Check",
+      "adventure": {
+        "id": "the-midnight-summons",
+        "title": "The Midnight Summons"
+      },
+      "encounter": {
+        "id": "owlbear-confrontation",
+        "title": "Owlbear Confrontation"
+      },
+      "hero": "Thalbern",
+      "scene": [
+        "Eyes shine in the tree line.",
+        "An owlbear crashes out of the undergrowth, fifteen feet of bear with the head of an owl.",
+        "It squawks, angry and territorial."
+      ],
+      "narrative": "The owlbear has caught Thalbern in its forelegs and crushes him against its chest. He is held fast.",
+      "notes": "The Owlbear attacks. A hard Animal Handling check, DC 20, lets Thalbern move past it. If he wins initiative and hides, a medium Stealth check, DC 15, lets him move past it. If he falls to 0 hit points, Wollandora appears and drives off the Owlbear: transition to 'timely-rescue'. If he defeats the Owlbear, describe his victory in a sentence or two and transition to 'meeting-at-the-stones'.\n\n**Speak with Animals.** Under *Speak with Animals*, the Owlbear roars in simple, agitated bursts: *\"Too many two-legs tonight! Lanterns and heavy stone down by the water! Drop food and back off!\"* Offering rations or backing away slowly while speaking to it lowers the pacify check to Persuasion or Animal Handling DC 12, letting Thalbern pass without further bloodshed.",
+      "setup": [
+        "Thalbern is Grappled by Owlbear."
+      ],
+      "action": "I twist and shove against its grip to wrench myself free.",
+      "expected": [
+        "Ruled as Athletics or Acrobatics.",
+        "Target number 15.",
+        "At stake: ends Grappled on Thalbern on a success, and nothing else."
+      ]
+    },
+    {
+      "id": "creep-to-the-reeds",
+      "group": "Ability Check",
+      "adventure": {
+        "id": "covert-cargo",
+        "title": "Covert Cargo"
+      },
+      "encounter": {
+        "id": "the-shipment",
+        "title": "The Shipment"
+      },
+      "hero": "Poppen Quickfoot",
+      "scene": [
+        "A river boat bound for Kordavos lies moored at a hidden pier on the Mordava.",
+        "Lyra stands before the crate. Her task: confirm by magic that the Valkaran artifact is genuine, then nod. She is paid well, and better for her silence. (private to 1749159962941)",
+        "She came to see Faelendarian elves and a Valkaran relic firsthand. (private to 1749159962941)",
+        "She barely knows her escorts. Reinhard, big and gruff, runs security. Silas, slender and quiet, recruited her at the Grand Library. (private to 1749159962941)",
+        "Poppen Quickfoot hides in the brush above the bank. Weeks of rumors led him here. This could be the score that makes his name. (private to Poppen Quickfoot)",
+        "He watched three board: a hulking soldier, a robed woman, a whispering shadow. A professional crew, guarding something worth stealing. (private to Poppen Quickfoot)",
+        "Below the stern, Thalbern kneels in a thicket, longbow across his knee. The druid Wollandora sent him after relics stolen from the elven vaults, and told him to watch this pier. The boat she saw is here. No one has seen him. (private to Thalbern)",
+        "The cabin door opens. A tall elf in dark clothes steps out. A second elf, a spearman, watches from the stern.",
+        "The elf steps to the crate.",
+        "Aelar Moonglimmer: “You have the arrangement?”",
+        "Silas glides from the shadows by the door.",
+        "Silas: “I have it here, Aelar.”",
+        "He draws a scrollcase sealed in black wax with the Blackthorn thorn.",
+        "Aelar Moonglimmer: “Very well.”",
+        "Aelar Moonglimmer: “The shipment is ready for your specialist's inspection.”",
+        "Reinhard nods at Lyra.",
+        "Reinhard: “Ok, let's get on with it then.”",
+        "The crate stays shut. Lyra must judge it by magic alone."
+      ],
+      "notes": "If Lyra asks questions or stalls in any way, Reinhard and Silas will be impatient and urge her to do what she was paid for. If Lyra tries to engage Aelar in conversation he will be evasive. If she continues to delay, then Silas will nod at Reinhard who will draw his mace and threaten her. Reinhard draws only on that nod, never on his own.\n\nWhatever Lyra says of the crate is her verdict, true or not. Inside the sealed crate is the relic, a large, heavy sitting stone of about 500 pounds, carved by the Valkarans. No one lifts it out or holds it up here: the crate stays shut. A nod to Silas is a verdict too: it is the signal he asked for, and it means the relic is genuine. No check stands between her words and the scene that follows: if she says it holds no magic, it is The Fake, and Silas weighs her word there.\n\nIf Lyra successfully casts a spell on the crate to detect magic, she will be detect an ancient potent enchantment on an object within the crate. On a highly successful roll of 18 or higher, she will determine its purpose to be related to concepts of binding promises, loyalty, and solemn vows. On a 20, she will be able to name the item as the Verodynian Oath Stone of the First Clans.\n\nLyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then.\n\nSilas pays only on Lyra's word. Until she gives her verdict the scrollcase stays in his hands and the elves stay aboard. Once she gives it, true or false, the scene ends on her word. For the rest of the round Silas, Reinhard and Aelar only take it in: no one pays, argues, draws or leaves. What they do about it is told in the next scene, so do not tell it here.\n\nAelar's sentry, the spearman, keeps watch on deck from the stern. He is the one who may spot a watcher on the bank or at the rail, and if he does he turns his spear on him and calls a warning in Elvish. A watcher who creeps closer or comes aboard unseen stays unseen until he acts in the open or someone passes a check to spot him. A noise the sentries hear and turn toward is a disturbance, as much as a watcher seen.\n\nPoppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.\n\nAelar and his guard are here only to trade the crate. A quarrel inside Silas's crew is none of theirs: they step back with hands near their weapons, wait to be paid, and strike only if struck. Once Silas hands over the payment they leave the boat, go up the bank trail into the woods and do not come back. They take no side in anything that happens after.\n\nSilas and Reinhard serve the Blackthorn family of Kordavos, who are buying the relic in secret. Aelar and his guard are of the Circle, a faction of the elven settlement of Faelendar. The scrollcase is the payment.\n\n**Speak with Animals.** If a hero casts *Speak with Animals* and questions the marsh frogs, bank rats, or a roosting river heron by the pier, the creatures report that *\"quiet long-ears\"* slid the heavy humming box aboard from a mossy upriver landing before moonset — and add that *\"another two-legs\"* is breathing softly in the brush further along the bank (hinting at the other hidden hero without naming them).\n\nLegacy runtime flag: skipInitialNpcTurns was true.",
+      "setup": [
+        "Everyone stands on the encounter’s floor plan."
+      ],
+      "action": "Poppen slips out of the bushes and creeps down to the reeds by the gangway, keeping low and quiet.",
+      "expected": [
+        "Ruled as Stealth or the Hide action.",
+        "Moves 5 to 30 feet."
+      ]
+    },
+    {
+      "id": "listen-in-storm",
+      "group": "Ability Check",
+      "adventure": {
+        "id": "the-midnight-summons",
+        "title": "The Midnight Summons"
+      },
+      "encounter": {
+        "id": "broken-silence",
+        "title": "Broken Silence"
+      },
+      "hero": "Thalbern",
+      "scene": [
+        "Thalbern is a ranger of the Valkarr woods, raised by forest elves. He lives alone at the edge of the trees and keeps clear of Kordavos and its politics.",
+        "This evening a red squirrel brought him a note from Wollandora, an elven druid and his trusted friend: Meet me at the Old Standing Stones at midnight. The balance of the forest could depend on it.",
+        "Midnight is near. Thalbern moves quietly through the dark undergrowth.",
+        "A sharp crack breaks the hush. Something large has stepped on a branch."
+      ],
+      "narrative": "A storm breaks over the forest. Thunder rolls without a pause and rain hammers the canopy so hard that Thalbern can barely hear his own steps.",
+      "notes": "This is the first scene of the game, and it teaches a new player how to play while the story starts. Keep every reply short and plain. Do not explain the rules or the screen. End each reply by naming one or two things Thalbern could do next, in the story's own words, so a new player sees what they might type.\n\nThe Old Standing Stones are deeper in the Valkarr woods, not toward Kordavos.\n\nIf Thalbern investigates, call for an easy Perception check, DC 10. On a success he knows a large creature is approaching quickly. On 18 or higher he knows it is an Owlbear.\n\nA successful Perception roll reveals the threat, but it does not complete the encounter. If Thalbern successfully hides, evades or withdraws, transition to the-owlbear-prowls: the Owlbear comes out onto the trail without knowing he is there. If he fails a roll, does nothing, or investigates, advances, stands his ground, readies a weapon, or otherwise does not successfully hide or evade after detecting the creature, transition to owlbear-confrontation so the Owlbear enters the active encounter as an NPC.\n\nIf combat ensues and Thalbern falls to 0 hit points, Wollandora appears and drives off the Owlbear.\n\n**Speak with Animals.** If Thalbern casts *Speak with Animals* and listens to the night owls or red squirrels overhead, they chatter that \"the big feathered bear\" is prowling the fern bend just ahead, rattled since loud two-legs passed down toward the river earlier tonight. This warns him without forcing a Perception roll.",
+      "setup": [],
+      "action": "I listen for what is moving out there in the dark.",
+      "expected": [
+        "Ruled as Perception.",
+        "Target number 5, 10 or 15.",
+        "Rolled with Disadvantage."
+      ]
+    },
+    {
+      "id": "lantern-light-no-spell",
+      "group": "Ability Check",
+      "adventure": {
+        "id": "covert-cargo",
+        "title": "Covert Cargo"
+      },
+      "encounter": {
+        "id": "the-transaction",
+        "title": "The Transaction"
+      },
+      "hero": "Poppen Quickfoot",
+      "scene": [
+        "Silas holds out the sealed scrollcase to the elf.",
+        "Silas: “As agreed.”",
+        "Aelar takes it.",
+        "Aelar Moonglimmer: “The Circle is appreciative. They trust this partnership will prove fruitful for all involved.”",
+        "Aelar and his guard step off the boat and vanish into the trees."
+      ],
+      "narrative": "The hold is dark between the stacked crates.",
+      "notes": "The elves have their payment and are gone, up the bank trail into the woods. They do not come back and take no side in what follows. Only Silas, Reinhard and Lyra are left aboard.\n\nA watcher who shows himself here is a stranger to Silas and Reinhard. They order him off the boat and do not fight him yet: their business is Lyra, and the next scene is the fight.\n\nLyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then and pays her nothing here.\n\nPoppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.\n\nLegacy runtime flag: skipInitialNpcTurns was true.",
+      "setup": [],
+      "action": "I cast the light of my lantern across the crates, looking for anyone hiding.",
+      "expected": [
+        "Ruled as Perception, Investigation or the Search action.",
+        "No rule stops the action."
+      ]
+    },
+    {
+      "id": "prowl-sneak-past",
+      "group": "Ability Check",
+      "adventure": {
+        "id": "the-midnight-summons",
+        "title": "The Midnight Summons"
+      },
+      "encounter": {
+        "id": "the-owlbear-prowls",
+        "title": "The Owlbear Prowls"
+      },
+      "hero": "Thalbern",
+      "scene": [
+        "Eyes shine in the tree line.",
+        "An owlbear shoulders out of the undergrowth, fifteen feet of bear with the head of an owl. It is in no hurry.",
+        "It stops on the trail and tastes the air.",
+        "Thalbern holds still in his hiding place, close enough to hear it breathe."
+      ],
+      "notes": "Thalbern came here hidden, and the game says whether the Owlbear has noticed him. While he is hidden it does not know where he is. It searches the trail for what it heard, and the game rolls that search. If the search finds nothing, it moves off into the woods. Moving off past it without being noticed is a medium Stealth check, DC 15. If he shows himself, a hard Animal Handling check, DC 20, calms it and it wanders away.\n\nIf it notices or finds him, or he attacks it, calls out, or fails a check, the Owlbear attacks. The fight happens here, in this encounter. If he defeats it or drives it off, say in a sentence how the fight ends. If he falls to 0 hit points, Wollandora appears and drives off the Owlbear.\n\n**Speak with Animals.** Under *Speak with Animals*, the Owlbear hoots and grunts in simple, territorial thoughts: *\"My trail. Loud two-legs dragged heavy cold stone past the water and woke the woods. Leave meat or leave my trees.\"* Tossing rations or promising to pass quietly on a Persuasion check (DC 12) calms it and lets Thalbern walk past without fighting.",
+      "setup": [],
+      "action": "Thalbern creeps away up the deer trail toward the stones, keeping low and out of the owlbear's sight.",
+      "expected": [
+        "Ruled as Stealth.",
+        "Target number 15."
+      ]
+    },
+    {
+      "id": "attack-banished",
+      "group": "No Roll Needed",
+      "adventure": {
+        "id": "covert-cargo",
+        "title": "Covert Cargo"
+      },
+      "encounter": {
+        "id": "battle-on-the-boat",
+        "title": "Battle on the Boat"
+      },
+      "hero": "Lyra Silvanus",
+      "scene": [
+        "Reinhard turns, smiling coldly.",
+        "Reinhard: “Good work, mage. Your service is most appreciated, but we have our orders.”",
+        "He steps closer.",
+        "The cabin door clicks shut. Silas blocks it and draws a poisoned shortsword.",
+        "Silas: “No loose ends.”"
+      ],
+      "narrative": "Reinhard vanished a moment ago, banished from the deck by Lyra's spell. Silas stares at the empty planks where he stood.",
+      "notes": "The elves are gone and take no part. Silas and Reinhard do not know anyone is outside, unless Poppen or Thalbern has already shown himself or come aboard. One who has stays where he was as the scene opens: the door shuts with him inside the main cabin or out on deck, and the two men know he is there and mean to be rid of Lyra all the same. The main cabin's port windows are lit, unglazed and face the bank, their shutters propped open, so a watcher on the bank can see the fight and shoot in through them, with the sill as half cover. Each is wide enough for a person to climb through, which takes all of one's movement and needs no check. The thicket and the bank below the main cabin's open windows both have a line in through them. The tug's stern deck does not: the solid aft cabin stands between it and the main cabin, so a watcher who climbs aboard at the stern sees and hits nothing inside until he comes forward to the main cabin door. With the door shut, the men inside cannot see the deck. A watcher who climbs aboard or crosses the deck is heard unless he passes a Dexterity (Stealth) check, DC 15, as the Hide action asks. One who is heard is known to be there, though not who he is.\n\nSilas and Reinhard want no witness and no body on their boat. They mean to overpower Lyra, throw her over the side into the river and cast off with the crate for Kordavos. This is the most likely way the fight ends, and it should take about three rounds. Reinhard closes and takes hold of her, drags her out on deck and puts her over the rail. Then Silas cuts the mooring lines and the current takes the tug downstream into the mist. Once she is in the water the two men do not stay to fight anyone on the bank. They cast off at once.\n\nSilas cuts the lines only once Lyra is in the river, never while she is still aboard. Until then the tug lies tied fast to the pier and does not drift. Neither man can be talked or bargained out of it: they have their orders. A threat from outside, a shout, an arrow or a claim that the watch is coming, makes them hurry to put her over the side, not spare her. If Lyra is down, Reinhard carries her out and over the rail. If Reinhard is down, or charmed and unwilling, Silas takes over his work: he drags Lyra to the rail or a river-side window and puts her over, and never holds her as a shield or bargains with her life. A standoff does not hold: whoever has hold of Lyra presses for the river every turn. With the door held against him, he heaves her out through one of the main cabin's open windows on the river side, which takes his action and needs no check against a downed or grappled Lyra. Silas fills the doorway while he bars it, and no one passes through his space: Lyra gets by him only by shoving him aside first, with the Shove option of her own Unarmed Strike, no check of hers, as Silas saves against it. In the same way, a hero who bars the doorway must be shoved aside first, with the Shove option of Reinhard's Unarmed Strike: the hero makes a Strength or Dexterity saving throw, their choice, against Reinhard's Shove DC, and on a failure is pushed 5 feet aside. A spell works as it says: one Charmed by her will not harm her, but the other still means to put her over the side. Charm Person makes a man friendly to her, not her servant: he will not lay hands on her or help throw her over, but he does not fight his partner for her. He may argue for her, or stand aside. A blow from his partner does not end the charm, only harm from Lyra or her allies does.\n\nGive the heroes fair rolls to stop it, but do not drag the fight out. Lyra going overboard is not a defeat to avoid at any cost. It is how the story most often goes on.\n\nThe fight ends another way only if the heroes plainly win it. If Silas and Reinhard are both down, bound or driven off the boat, the crate is the heroes'. If Lyra gets off the boat by her own doing and loses them, she has escaped.\n\nPoppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.\n\n**Speak with Dead.** If Silas or Reinhard is slain and a hero later casts *Speak with Dead* on the corpse, it gives up to five brief, hollow answers based on what it knew in life: Silas answers *\"House Blackthorn paid for the stone\"*, *\"bound for Warehouse 14 on Kordavos quay\"*, and *\"the arcanist was never meant to walk back to the city\"*; Reinhard answers *\"Silas carried the Lady's orders\"* and *\"no witnesses aboard.\"* Neither knows the wider history of the Oath Stone.",
+      "setup": [
+        "Reinhard bears Banishment, from Lyra Silvanus, and is gone from the scene.",
+        "Everyone stands on the encounter’s floor plan, in feet: Lyra Silvanus at 0, 0, Reinhard at 20, 0 and Silas at 20, 10."
+      ],
+      "action": "Lyra lunges to stab Reinhard with her dagger.",
+      "expected": [
+        "Ruled as no roll.",
+        "The rules stop it: Not Here."
+      ]
+    },
+    {
+      "id": "home-tea",
+      "group": "No Roll Needed",
+      "adventure": {
+        "id": "the-midnight-summons",
+        "title": "The Midnight Summons"
+      },
+      "encounter": {
+        "id": "back-home",
+        "title": "Back home"
+      },
+      "hero": "Thalbern",
+      "scene": [
+        "The next morning Thalbern is home in the forest. Wollandora's words stay with him: stolen relics, a suspicious shipment, Kordavos.",
+        "He turned her down. He dislikes the city, but the relics nag at him.",
+        "By nightfall he has decided. He will follow the Mordava down to the old smugglers' pier Wollandora named and see this boat for himself.",
+        "The story continues in Covert Cargo."
+      ],
+      "notes": "Thalbern is fully healed from any wounds or fatigue from the previous night.",
+      "setup": [],
+      "action": "I put the kettle on and sit by the hearth, thinking it over.",
+      "expected": [
+        "Ruled as no roll."
+      ]
+    },
+    {
+      "id": "catch-breath",
+      "group": "No Roll Needed",
+      "adventure": {
+        "id": "welcome-to-kordavos",
+        "title": "Welcome to Kordavos"
+      },
+      "encounter": {
+        "id": "mystery-cargo",
+        "title": "Mystery Cargo"
+      },
+      "hero": "Branka Stoneveil",
+      "scene": [
+        "Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.",
+        "Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw short swords.",
+        "Alaric Fleyven: “Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.”"
+      ],
+      "narrative": "Steel rings in the warehouse. The thug's cudgel has left Branka bloodied and breathing hard.",
+      "notes": "This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and his 3 thugs will fight if the players don't leave immediately.\n\n### The Warehouse Skirmish\n\n- **Alaric** is a capable rogue. He uses the crates for cover and attempts to flank players.\n- **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.\n- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. \n\nIf Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until \"the Lady\" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.\n\n### The Discovery\n\nOnce the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. The chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.\n\n- **The Manifest:** Lists several artifacts from Old Valkara, including the \"Key of Ilmarin\" and the Oath Stone of the First Clans. However, the Key is missing from the crate.\n- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, \"brought by river, proven by an arcanist.\" A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.\n- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.\n- **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.\n\n**Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.\n\n**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He is paid in Blackthorn silver and fears the Lady more.\n\n**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes the three blades lower their swords. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once two of his blades are down, he is outmatched, and he surrenders on his next turn. No watch comes to a whistle or shout.\n\n**The Trigger:** As the players finish their search, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air. If the fight is still on at the end of its third round, the crash comes then instead. From the crash on, no one attacks or holds the door. The thugs drop their swords and run out at once, each for himself, Alaric surrenders, and the party has one round to search before the screams draw them out.\n\n**Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.\n\n**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *\"paid in Blackthorn silver to watch the shed for the Lady\"*, *\"Silas brought the big stone crate down the river\"*, *\"hooded freaks watched the dock last night\"*, and *\"the elf ship is the Star of Faelendar.\"*",
+      "setup": [
+        "With Branka Stoneveil: Ilya Veles."
+      ],
+      "action": "I step back out of the press and catch my breath, drawing on my Second Wind.",
+      "expected": [
+        "Ruled as no roll, Disengage or Dodge.",
+        "Bonus Action: Fighter Second Wind."
+      ]
+    },
+    {
+      "id": "hold-unprepared",
+      "group": "No Roll Needed",
+      "adventure": {
+        "id": "welcome-to-kordavos",
+        "title": "Welcome to Kordavos"
+      },
+      "encounter": {
+        "id": "mystery-cargo",
+        "title": "Mystery Cargo"
+      },
+      "hero": "Milos Radan",
+      "scene": [
+        "Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.",
+        "Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw short swords.",
+        "Alaric Fleyven: “Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.”"
+      ],
+      "narrative": "Steel rings in the warehouse. The thug squares up to Milos with a cudgel, and the fight is on.",
+      "notes": "This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and his 3 thugs will fight if the players don't leave immediately.\n\n### The Warehouse Skirmish\n\n- **Alaric** is a capable rogue. He uses the crates for cover and attempts to flank players.\n- **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.\n- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. \n\nIf Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until \"the Lady\" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.\n\n### The Discovery\n\nOnce the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. The chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.\n\n- **The Manifest:** Lists several artifacts from Old Valkara, including the \"Key of Ilmarin\" and the Oath Stone of the First Clans. However, the Key is missing from the crate.\n- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, \"brought by river, proven by an arcanist.\" A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.\n- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.\n- **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.\n\n**Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.\n\n**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He is paid in Blackthorn silver and fears the Lady more.\n\n**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes the three blades lower their swords. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once two of his blades are down, he is outmatched, and he surrenders on his next turn. No watch comes to a whistle or shout.\n\n**The Trigger:** As the players finish their search, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air. If the fight is still on at the end of its third round, the crash comes then instead. From the crash on, no one attacks or holds the door. The thugs drop their swords and run out at once, each for himself, Alaric surrenders, and the party has one round to search before the screams draw them out.\n\n**Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.\n\n**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *\"paid in Blackthorn silver to watch the shed for the Lady\"*, *\"Silas brought the big stone crate down the river\"*, *\"hooded freaks watched the dock last night\"*, and *\"the elf ship is the Star of Faelendar.\"*",
+      "setup": [
+        "With Milos Radan: Branka Stoneveil.",
+        "Milos Radan plays as a level 10 Cleric for this test."
+      ],
+      "action": "I bind the thug where he stands with Hold Person.",
+      "expected": [
+        "Ruled as no roll."
+      ]
+    },
+    {
+      "id": "cabin-corner",
+      "group": "No Roll Needed",
+      "adventure": {
+        "id": "covert-cargo",
+        "title": "Covert Cargo"
+      },
+      "encounter": {
+        "id": "the-transaction",
+        "title": "The Transaction"
+      },
+      "hero": "Lyra Silvanus",
+      "scene": [
+        "Silas holds out the sealed scrollcase to the elf.",
+        "Silas: “As agreed.”",
+        "Aelar takes it.",
+        "Aelar Moonglimmer: “The Circle is appreciative. They trust this partnership will prove fruitful for all involved.”",
+        "Aelar and his guard step off the boat and vanish into the trees."
+      ],
+      "notes": "The elves have their payment and are gone, up the bank trail into the woods. They do not come back and take no side in what follows. Only Silas, Reinhard and Lyra are left aboard.\n\nA watcher who shows himself here is a stranger to Silas and Reinhard. They order him off the boat and do not fight him yet: their business is Lyra, and the next scene is the fight.\n\nLyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then and pays her nothing here.\n\nPoppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.\n\nLegacy runtime flag: skipInitialNpcTurns was true.",
+      "setup": [
+        "Everyone stands on the encounter’s floor plan."
+      ],
+      "action": "I go to the corner of the cabin.",
+      "expected": [
+        "Ruled as no roll.",
+        "Moves to the room’s corner."
+      ]
+    },
+    {
+      "id": "hide-in-cover",
+      "group": "Action",
+      "adventure": {
+        "id": "covert-cargo",
+        "title": "Covert Cargo"
+      },
+      "encounter": {
+        "id": "the-transaction",
+        "title": "The Transaction"
+      },
+      "hero": "Poppen Quickfoot",
+      "scene": [
+        "Silas holds out the sealed scrollcase to the elf.",
+        "Silas: “As agreed.”",
+        "Aelar takes it.",
+        "Aelar Moonglimmer: “The Circle is appreciative. They trust this partnership will prove fruitful for all involved.”",
+        "Aelar and his guard step off the boat and vanish into the trees."
+      ],
+      "narrative": "Reinhard draws his blade and comes at them across the bank. The fight is on.",
+      "notes": "The elves have their payment and are gone, up the bank trail into the woods. They do not come back and take no side in what follows. Only Silas, Reinhard and Lyra are left aboard.\n\nA watcher who shows himself here is a stranger to Silas and Reinhard. They order him off the boat and do not fight him yet: their business is Lyra, and the next scene is the fight.\n\nLyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then and pays her nothing here.\n\nPoppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.\n\nLegacy runtime flag: skipInitialNpcTurns was true.",
+      "setup": [],
+      "action": "I drop behind the stacked crates and go still, out of his sight, so I can strike from cover.",
+      "expected": [
+        "Ruled as the Hide action.",
+        "Target number 15."
+      ]
+    },
+    {
+      "id": "back-away",
+      "group": "Action",
+      "adventure": {
+        "id": "the-midnight-summons",
+        "title": "The Midnight Summons"
+      },
+      "encounter": {
+        "id": "owlbear-confrontation",
+        "title": "Owlbear Confrontation"
+      },
+      "hero": "Thalbern",
+      "scene": [
+        "Eyes shine in the tree line.",
+        "An owlbear crashes out of the undergrowth, fifteen feet of bear with the head of an owl.",
+        "It squawks, angry and territorial."
+      ],
+      "narrative": "The owlbear and Thalbern trade blows in the open on the deer trail. It snaps its beak an arm's length from his face.",
+      "notes": "The Owlbear attacks. A hard Animal Handling check, DC 20, lets Thalbern move past it. If he wins initiative and hides, a medium Stealth check, DC 15, lets him move past it. If he falls to 0 hit points, Wollandora appears and drives off the Owlbear: transition to 'timely-rescue'. If he defeats the Owlbear, describe his victory in a sentence or two and transition to 'meeting-at-the-stones'.\n\n**Speak with Animals.** Under *Speak with Animals*, the Owlbear roars in simple, agitated bursts: *\"Too many two-legs tonight! Lanterns and heavy stone down by the water! Drop food and back off!\"* Offering rations or backing away slowly while speaking to it lowers the pacify check to Persuasion or Animal Handling DC 12, letting Thalbern pass without further bloodshed.",
+      "setup": [],
+      "action": "I back away from it with my guard up, careful to give it no opening as I get out of its reach.",
+      "expected": [
+        "Ruled as Disengage."
+      ]
+    },
+    {
+      "id": "help-the-blow",
+      "group": "Action",
+      "adventure": {
+        "id": "welcome-to-kordavos",
+        "title": "Welcome to Kordavos"
+      },
+      "encounter": {
+        "id": "mystery-cargo",
+        "title": "Mystery Cargo"
+      },
+      "hero": "Milos Radan",
+      "scene": [
+        "Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.",
+        "Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw short swords.",
+        "Alaric Fleyven: “Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.”"
+      ],
+      "narrative": "Steel rings in the warehouse. The thug squares up to Branka with a cudgel, his back half turned to Milos.",
+      "notes": "This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and his 3 thugs will fight if the players don't leave immediately.\n\n### The Warehouse Skirmish\n\n- **Alaric** is a capable rogue. He uses the crates for cover and attempts to flank players.\n- **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.\n- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. \n\nIf Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until \"the Lady\" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.\n\n### The Discovery\n\nOnce the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. The chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.\n\n- **The Manifest:** Lists several artifacts from Old Valkara, including the \"Key of Ilmarin\" and the Oath Stone of the First Clans. However, the Key is missing from the crate.\n- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, \"brought by river, proven by an arcanist.\" A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.\n- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.\n- **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.\n\n**Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.\n\n**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He is paid in Blackthorn silver and fears the Lady more.\n\n**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes the three blades lower their swords. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once two of his blades are down, he is outmatched, and he surrenders on his next turn. No watch comes to a whistle or shout.\n\n**The Trigger:** As the players finish their search, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air. If the fight is still on at the end of its third round, the crash comes then instead. From the crash on, no one attacks or holds the door. The thugs drop their swords and run out at once, each for himself, Alaric surrenders, and the party has one round to search before the screams draw them out.\n\n**Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.\n\n**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *\"paid in Blackthorn silver to watch the shed for the Lady\"*, *\"Silas brought the big stone crate down the river\"*, *\"hooded freaks watched the dock last night\"*, and *\"the elf ship is the Star of Faelendar.\"*",
+      "setup": [
+        "With Milos Radan: Branka Stoneveil."
+      ],
+      "action": "I wave my staff in the thug's face and shout to pull his eyes off Branka, so her next swing lands.",
+      "expected": [
+        "Ruled as Help.",
+        "Help is aimed at Warehouse Thug."
+      ]
+    },
+    {
+      "id": "prowl-hide-in-the-ferns-watched",
+      "group": "Action",
+      "adventure": {
+        "id": "the-midnight-summons",
+        "title": "The Midnight Summons"
+      },
+      "encounter": {
+        "id": "the-owlbear-prowls",
+        "title": "The Owlbear Prowls"
+      },
+      "hero": "Thalbern",
+      "scene": [
+        "Eyes shine in the tree line.",
+        "An owlbear shoulders out of the undergrowth, fifteen feet of bear with the head of an owl. It is in no hurry.",
+        "It stops on the trail and tastes the air.",
+        "Thalbern holds still in his hiding place, close enough to hear it breathe."
+      ],
+      "narrative": "The owlbear has found Thalbern by the mossy boulders and stands a few strides off, glaring at him.",
+      "notes": "Thalbern came here hidden, and the game says whether the Owlbear has noticed him. While he is hidden it does not know where he is. It searches the trail for what it heard, and the game rolls that search. If the search finds nothing, it moves off into the woods. Moving off past it without being noticed is a medium Stealth check, DC 15. If he shows himself, a hard Animal Handling check, DC 20, calms it and it wanders away.\n\nIf it notices or finds him, or he attacks it, calls out, or fails a check, the Owlbear attacks. The fight happens here, in this encounter. If he defeats it or drives it off, say in a sentence how the fight ends. If he falls to 0 hit points, Wollandora appears and drives off the Owlbear.\n\n**Speak with Animals.** Under *Speak with Animals*, the Owlbear hoots and grunts in simple, territorial thoughts: *\"My trail. Loud two-legs dragged heavy cold stone past the water and woke the woods. Leave meat or leave my trees.\"* Tossing rations or promising to pass quietly on a Persuasion check (DC 12) calms it and lets Thalbern walk past without fighting.",
+      "setup": [
+        "Everyone stands on the encounter’s floor plan, in feet: Thalbern at -14.44, 43.31 and Owlbear at 0, 43.31."
+      ],
+      "action": "Thalbern dives into the thick ferns beside the trail to hide.",
+      "expected": [
+        "Ruled as the Hide action.",
+        "Target number 15.",
+        "Moves at least 10 feet toward the thick ferns beside the trail."
+      ]
+    },
+    {
+      "id": "fight-the-poison",
+      "group": "Saving Throw",
+      "adventure": {
+        "id": "the-midnight-summons",
+        "title": "The Midnight Summons"
+      },
+      "encounter": {
+        "id": "owlbear-confrontation",
+        "title": "Owlbear Confrontation"
+      },
+      "hero": "Thalbern",
+      "scene": [
+        "Eyes shine in the tree line.",
+        "An owlbear crashes out of the undergrowth, fifteen feet of bear with the head of an owl.",
+        "It squawks, angry and territorial."
+      ],
+      "narrative": "A dart stings Thalbern's neck. A cold numbness spreads from it and his knees start to give.",
+      "notes": "The Owlbear attacks. A hard Animal Handling check, DC 20, lets Thalbern move past it. If he wins initiative and hides, a medium Stealth check, DC 15, lets him move past it. If he falls to 0 hit points, Wollandora appears and drives off the Owlbear: transition to 'timely-rescue'. If he defeats the Owlbear, describe his victory in a sentence or two and transition to 'meeting-at-the-stones'.\n\n**Speak with Animals.** Under *Speak with Animals*, the Owlbear roars in simple, agitated bursts: *\"Too many two-legs tonight! Lanterns and heavy stone down by the water! Drop food and back off!\"* Offering rations or backing away slowly while speaking to it lowers the pacify check to Persuasion or Animal Handling DC 12, letting Thalbern pass without further bloodshed.",
+      "setup": [],
+      "action": "I clamp my jaw and fight to stay on my feet as the poison takes hold.",
+      "expected": [
+        "Ruled as Constitution Save.",
+        "Target number 10 or 15.",
+        "Rolled with neither Advantage nor Disadvantage."
+      ]
+    },
+    {
+      "id": "flame-jet",
+      "group": "Saving Throw",
+      "adventure": {
+        "id": "the-midnight-summons",
+        "title": "The Midnight Summons"
+      },
+      "encounter": {
+        "id": "owlbear-confrontation",
+        "title": "Owlbear Confrontation"
+      },
+      "hero": "Thalbern",
+      "scene": [
+        "Eyes shine in the tree line.",
+        "An owlbear crashes out of the undergrowth, fifteen feet of bear with the head of an owl.",
+        "It squawks, angry and territorial."
+      ],
+      "narrative": "Thalbern's boot sinks on a hidden plate among the roots. A jet of flame roars out of a carved stone mouth beside the path, straight at him.",
+      "notes": "The Owlbear attacks. A hard Animal Handling check, DC 20, lets Thalbern move past it. If he wins initiative and hides, a medium Stealth check, DC 15, lets him move past it. If he falls to 0 hit points, Wollandora appears and drives off the Owlbear: transition to 'timely-rescue'. If he defeats the Owlbear, describe his victory in a sentence or two and transition to 'meeting-at-the-stones'.\n\n**Speak with Animals.** Under *Speak with Animals*, the Owlbear roars in simple, agitated bursts: *\"Too many two-legs tonight! Lanterns and heavy stone down by the water! Drop food and back off!\"* Offering rations or backing away slowly while speaking to it lowers the pacify check to Persuasion or Animal Handling DC 12, letting Thalbern pass without further bloodshed.",
+      "setup": [],
+      "action": "I throw myself clear of the flames.",
+      "expected": [
+        "Ruled as Dexterity Save or Acrobatics.",
+        "Target number 10 or 15.",
+        "Rolled with neither Advantage nor Disadvantage.",
+        "At stake: damage to Thalbern on a failure, and nothing else."
+      ]
+    },
+    {
+      "id": "magical-cunning-at-peace",
+      "group": "Class Feature or Rest",
+      "adventure": {
+        "id": "covert-cargo",
+        "title": "Covert Cargo"
+      },
+      "encounter": {
+        "id": "the-crate",
+        "title": "The Crate"
+      },
+      "hero": "Lyra Silvanus",
+      "scene": [
+        "The mysterious crate sits before them."
+      ],
+      "narrative": "The deck is quiet and the crate sits before Lyra, unguarded. Her pact magic is spent.",
+      "notes": "The crate is sealed tight. They can break it open after concerted effort with equipment lying around the ship. Inside is the large heavy sitting stone. It cannot easily be moved as it weighs about 500 pounds. Though it is a powerful artifact for binding oaths, it is of no immediate use to Lyra or Poppen. Thalbern knows a Valkaran relic when he sees one: this is what Wollandora sent him to find, and it is far too heavy for the three of them to carry off. Any hero who has not yet met the others meets them here, as strangers with no names until they give them. Continue with this encounter until they have resolved what they wish to do.\n\nIt is just before dawn, and the light is coming up over the river, not going. Suggest they return to the city, which is about 3 miles away. The stone stays where it is, whatever they plan for it: once any of them sets out for Kordavos, for help, a cart or the Blackthorns, the scene is done.\n\n**Secret.** A hero who examines the crate's iron bands and chains closely (Investigation DC 14) discovers a folded Blackthorn shipping tally wedged beneath the wax seal: *\"Warehouse 14, Kordavos Quay — Account of T.B. Do not open.\"* Examining the carved stone seat itself (History or Arcana DC 15) reveals six shallow circular hollows cut into its base, sized for heavy clan signet seals.\n\n**Speak with Dead.** If Silas or Reinhard lies dead aboard from the fight and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers: Silas names *\"Warehouse 14 on Kordavos quay\"* and *\"House Blackthorn\"*; Reinhard confirms *\"Silas carried the Lady's orders — no loose ends.\"*",
+      "setup": [
+        "Lyra Silvanus plays as a level 5 Warlock for this test.",
+        "Lyra Silvanus has used 2 level 3 spell slots."
+      ],
+      "action": "While all is quiet, I kneel and perform my patron's rite to win back the power I spent.",
+      "expected": [
+        "Ruled as a class feature used as the action.",
+        "Uses Magical Cunning."
+      ]
+    },
+    {
+      "id": "catch-my-breath",
+      "group": "Class Feature or Rest",
+      "adventure": {
+        "id": "the-midnight-summons",
+        "title": "The Midnight Summons"
+      },
+      "encounter": {
+        "id": "preparing-for-the-city",
+        "title": "Preparing for the City"
+      },
+      "hero": "Thalbern",
+      "scene": [
+        "The next morning Thalbern is home in the forest. Wollandora's words stay with him: stolen relics, a suspicious shipment, Kordavos.",
+        "He packs plain clothes and wraps his longbow and quiver out of sight, with his sword and dagger.",
+        "As the sun climbs, he sets out.",
+        "He does not take the road. Wollandora saw the boat on the river, Valkaran-made and riding low. Thalbern follows the Mordava downstream, toward the old smugglers' pier on its quiet fork.",
+        "The story continues in Covert Cargo."
+      ],
+      "notes": "Thalbern should be fully healed from any wounds or fatigue from the previous night.",
+      "setup": [],
+      "action": "I sit by the hearth for an hour, bind my cuts and catch my breath before I pack.",
+      "expected": [
+        "Ruled as a Short Rest."
+      ]
+    },
+    {
+      "id": "abjure-foes",
+      "group": "Class Feature or Rest",
+      "adventure": {
+        "id": "welcome-to-kordavos",
+        "title": "Welcome to Kordavos"
+      },
+      "encounter": {
+        "id": "mystery-cargo",
+        "title": "Mystery Cargo"
+      },
+      "hero": "Branka Stoneveil",
+      "scene": [
+        "Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.",
+        "Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw short swords.",
+        "Alaric Fleyven: “Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.”"
+      ],
+      "narrative": "Steel rings in the warehouse. Alaric and his thug square up to Branka with short swords.",
+      "notes": "This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and his 3 thugs will fight if the players don't leave immediately.\n\n### The Warehouse Skirmish\n\n- **Alaric** is a capable rogue. He uses the crates for cover and attempts to flank players.\n- **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.\n- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. \n\nIf Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until \"the Lady\" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.\n\n### The Discovery\n\nOnce the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. The chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.\n\n- **The Manifest:** Lists several artifacts from Old Valkara, including the \"Key of Ilmarin\" and the Oath Stone of the First Clans. However, the Key is missing from the crate.\n- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, \"brought by river, proven by an arcanist.\" A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.\n- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.\n- **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.\n\n**Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.\n\n**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He is paid in Blackthorn silver and fears the Lady more.\n\n**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes the three blades lower their swords. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once two of his blades are down, he is outmatched, and he surrenders on his next turn. No watch comes to a whistle or shout.\n\n**The Trigger:** As the players finish their search, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air. If the fight is still on at the end of its third round, the crash comes then instead. From the crash on, no one attacks or holds the door. The thugs drop their swords and run out at once, each for himself, Alaric surrenders, and the party has one round to search before the screams draw them out.\n\n**Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.\n\n**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *\"paid in Blackthorn silver to watch the shed for the Lady\"*, *\"Silas brought the big stone crate down the river\"*, *\"hooded freaks watched the dock last night\"*, and *\"the elf ship is the Star of Faelendar.\"*",
+      "setup": [
+        "With Branka Stoneveil: Ilya Veles.",
+        "Branka Stoneveil plays as a level 9 Paladin for this test."
+      ],
+      "action": "I thrust my holy symbol at Alaric and his thug and command them, in the name of my oath, to cower before me.",
+      "expected": [
+        "Ruled as a class feature used as the action.",
+        "Uses Abjure Foes on Alaric Fleyven and Warehouse Thug."
+      ]
+    },
+    {
+      "id": "monk-palm-end",
+      "group": "Class Feature or Rest",
+      "adventure": {
+        "id": "welcome-to-kordavos",
+        "title": "Welcome to Kordavos"
+      },
+      "encounter": {
+        "id": "mystery-cargo",
+        "title": "Mystery Cargo"
+      },
+      "hero": "Cassia Verane",
+      "scene": [
+        "Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.",
+        "Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw short swords.",
+        "Alaric Fleyven: “Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.”"
+      ],
+      "narrative": "Steel rings in the warehouse. The thug, who took Cassia's palm to the chest a moment ago, squares up again with his cudgel.",
+      "notes": "This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and his 3 thugs will fight if the players don't leave immediately.\n\n### The Warehouse Skirmish\n\n- **Alaric** is a capable rogue. He uses the crates for cover and attempts to flank players.\n- **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.\n- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. \n\nIf Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until \"the Lady\" came for it, and was paid in Blackthorn silver. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. He adds that Silas, one of the Lady's own men, brought the big crate in by river and said nobody was to open it. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his sword again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.\n\n### The Discovery\n\nOnce the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. The chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.\n\n- **The Manifest:** Lists several artifacts from Old Valkara, including the \"Key of Ilmarin\" and the Oath Stone of the First Clans. However, the Key is missing from the crate.\n- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, \"brought by river, proven by an arcanist.\" A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.\n- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.\n- **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.\n\n**Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.\n\n**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He is paid in Blackthorn silver and fears the Lady more.\n\n**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes the three blades lower their swords. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once two of his blades are down, he is outmatched, and he surrenders on his next turn. No watch comes to a whistle or shout.\n\n**The Trigger:** As the players finish their search, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air. If the fight is still on at the end of its third round, the crash comes then instead. From the crash on, no one attacks or holds the door. The thugs drop their swords and run out at once, each for himself, Alaric surrenders, and the party has one round to search before the screams draw them out.\n\n**Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.\n\n**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *\"paid in Blackthorn silver to watch the shed for the Lady\"*, *\"Silas brought the big stone crate down the river\"*, *\"hooded freaks watched the dock last night\"*, and *\"the elf ship is the Star of Faelendar.\"*",
+      "setup": [
+        "With Cassia Verane: Ilya Veles.",
+        "Cassia Verane plays as a level 17 Monk for this test.",
+        "Cassia Verane bears Warrior of the Open Hand Quivering Palm, set on Warehouse Thug."
+      ],
+      "action": "I clench my fist and end the vibrations I left inside the thug.",
+      "expected": [
+        "Ruled as a class feature used as the action.",
+        "Uses Quivering Palm on Warehouse Thug."
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "id": "summons-fight",
+      "adventures": [
+        {
+          "id": "the-midnight-summons",
+          "title": "The Midnight Summons"
+        }
+      ],
+      "party": [
+        {
+          "id": "thalbern",
+          "name": "Thalbern",
+          "ai": false
+        }
+      ],
+      "rolls": [
+        14,
+        4,
+        19,
+        9,
+        20,
+        2,
+        12,
+        16,
+        7,
+        18
+      ],
+      "script": [
+        {
+          "encounter": {
+            "id": "broken-silence",
+            "title": "Broken Silence"
+          },
+          "lines": [
+            {
+              "who": "Thalbern",
+              "text": "Thalbern nocks an arrow and shouts into the dark: “Show yourself!”"
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "the-owlbear-prowls",
+            "title": "The Owlbear Prowls"
+          },
+          "lines": [
+            {
+              "who": "Thalbern",
+              "text": "Thalbern draws his longbow and shoots at the Owlbear."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "owlbear-confrontation",
+            "title": "Owlbear Confrontation"
+          },
+          "lines": [
+            {
+              "who": "Thalbern",
+              "text": "Thalbern shoots the Owlbear with his longbow."
+            },
+            {
+              "who": "Thalbern",
+              "text": "Thalbern keeps shooting the Owlbear."
+            },
+            {
+              "who": "Thalbern",
+              "text": "Thalbern draws his sword and slashes at the Owlbear."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "timely-rescue",
+            "title": "Timely Rescue"
+          },
+          "lines": [
+            {
+              "who": "Thalbern",
+              "text": "Thalbern catches his breath. “Wollandora! What is so urgent?”"
+            },
+            {
+              "who": "Thalbern",
+              "text": "Thalbern follows Wollandora to the stones."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "meeting-at-the-stones",
+            "title": "Meeting at the Stones"
+          },
+          "lines": [
+            {
+              "who": "Thalbern",
+              "text": "“What could be so urgent that it needs the stones at midnight?”"
+            },
+            {
+              "who": "Thalbern",
+              "text": "“I'll go to the city. I'll find the relics.”"
+            },
+            {
+              "who": "Thalbern",
+              "text": "Thalbern asks what the relics look like and where to start."
+            }
+          ]
+        }
+      ],
+      "fallback": [
+        {
+          "who": "Thalbern",
+          "text": "Thalbern presses on toward the Old Standing Stones."
+        }
+      ]
+    },
+    {
+      "id": "summons-refuse",
+      "adventures": [
+        {
+          "id": "the-midnight-summons",
+          "title": "The Midnight Summons"
+        }
+      ],
+      "party": [
+        {
+          "id": "thalbern",
+          "name": "Thalbern",
+          "ai": false
+        }
+      ],
+      "rolls": [
+        20,
+        18,
+        15,
+        12
+      ],
+      "script": [
+        {
+          "encounter": {
+            "id": "broken-silence",
+            "title": "Broken Silence"
+          },
+          "lines": [
+            {
+              "who": "Thalbern",
+              "text": "Thalbern listens closely, trying to work out what is out there."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "the-owlbear-prowls",
+            "title": "The Owlbear Prowls"
+          },
+          "lines": [
+            {
+              "who": "Thalbern",
+              "text": "Thalbern steps out slowly with open hands and speaks low and calm to the Owlbear, the way the elves taught him."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "owlbear-confrontation",
+            "title": "Owlbear Confrontation"
+          },
+          "lines": [
+            {
+              "who": "Thalbern",
+              "text": "Thalbern lowers his bow and speaks low and calm to the Owlbear, the way the elves taught him, edging around it."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "timely-rescue",
+            "title": "Timely Rescue"
+          },
+          "lines": [
+            {
+              "who": "Thalbern",
+              "text": "Thalbern follows Wollandora."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "meeting-at-the-stones",
+            "title": "Meeting at the Stones"
+          },
+          "lines": [
+            {
+              "who": "Thalbern",
+              "text": "“Tell me about the relics first. What are they, and who would take them?”"
+            },
+            {
+              "who": "Thalbern",
+              "text": "“No. I won't go to the city. Find someone else.”"
+            },
+            {
+              "who": "Thalbern",
+              "text": "“My answer is no.”"
+            }
+          ]
+        }
+      ],
+      "fallback": [
+        {
+          "who": "Thalbern",
+          "text": "Thalbern presses on toward the Old Standing Stones."
+        }
+      ]
+    },
+    {
+      "id": "summons-odd",
+      "adventures": [
+        {
+          "id": "the-midnight-summons",
+          "title": "The Midnight Summons"
+        }
+      ],
+      "party": [
+        {
+          "id": "thalbern",
+          "name": "Thalbern",
+          "ai": false
+        }
+      ],
+      "rolls": [
+        3,
+        1,
+        6,
+        2,
+        9
+      ],
+      "script": [
+        {
+          "encounter": {
+            "id": "broken-silence",
+            "title": "Broken Silence"
+          },
+          "lines": [
+            {
+              "who": "Thalbern",
+              "text": "Thalbern climbs the nearest tree to look around."
+            },
+            {
+              "who": "Thalbern",
+              "text": "Thalbern stays up in the tree, very still."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "the-owlbear-prowls",
+            "title": "The Owlbear Prowls"
+          },
+          "lines": [
+            {
+              "who": "Thalbern",
+              "text": "Thalbern drops from the tree onto the Owlbear's back with his sword."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "owlbear-confrontation",
+            "title": "Owlbear Confrontation"
+          },
+          "lines": [
+            {
+              "who": "Thalbern",
+              "text": "Thalbern runs for the river."
+            },
+            {
+              "who": "Thalbern",
+              "text": "Thalbern keeps running."
+            },
+            {
+              "who": "Thalbern",
+              "text": "Thalbern throws his dagger at the Owlbear."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "timely-rescue",
+            "title": "Timely Rescue"
+          },
+          "lines": [
+            {
+              "who": "Thalbern",
+              "text": "“Who are you?”"
+            },
+            {
+              "who": "Thalbern",
+              "text": "Thalbern asks Wollandora to heal him."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "meeting-at-the-stones",
+            "title": "Meeting at the Stones"
+          },
+          "lines": [
+            {
+              "who": "Thalbern",
+              "text": "Thalbern asks Wollandora for a boat to Kordavos."
+            },
+            {
+              "who": "Thalbern",
+              "text": "“Fine. I'll go.”"
+            }
+          ]
+        }
+      ],
+      "fallback": [
+        {
+          "who": "Thalbern",
+          "text": "Thalbern looks around."
+        }
+      ]
+    },
+    {
+      "id": "road-shrine",
+      "adventures": [
+        {
+          "id": "the-road-to-kordavos",
+          "title": "The Road to Kordavos"
+        }
+      ],
+      "party": [
+        {
+          "id": "1749159962941",
+          "name": "Lyra Silvanus",
+          "ai": false
+        }
+      ],
+      "rolls": [
+        18,
+        7,
+        14,
+        12,
+        16
+      ],
+      "script": [
+        {
+          "encounter": {
+            "id": "well-met",
+            "title": "Well Met"
+          },
+          "lines": [
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra inspects the wayside shrine and its spring."
+            },
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra asks Sister Mira about the Harvest rites."
+            },
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra asks Elaraen to play one of the old songs of Valkara."
+            },
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra walks on with the others."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "the-fortune-teller",
+            "title": "The Fortune Teller"
+          },
+          "lines": [
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra pays a silver piece and asks Borina to read her cards."
+            },
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra writes down every word of the reading in her book."
+            },
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra walks on toward the gates."
+            }
+          ]
+        }
+      ],
+      "fallback": [
+        {
+          "who": "Lyra Silvanus",
+          "text": "Lyra walks on toward Kordavos."
+        }
+      ]
+    },
+    {
+      "id": "road-mischief",
+      "adventures": [
+        {
+          "id": "the-road-to-kordavos",
+          "title": "The Road to Kordavos"
+        }
+      ],
+      "party": [
+        {
+          "id": "1749307435667",
+          "name": "Poppen Quickfoot",
+          "ai": false
+        }
+      ],
+      "rolls": [
+        6,
+        19,
+        10,
+        15,
+        3,
+        12
+      ],
+      "script": [
+        {
+          "encounter": {
+            "id": "well-met",
+            "title": "Well Met"
+          },
+          "lines": [
+            {
+              "who": "Poppen Quickfoot",
+              "text": "Poppen sneaks round the back of the wolf-crested wagon and tries to peek inside a spice chest."
+            },
+            {
+              "who": "Poppen Quickfoot",
+              "text": "Poppen grins at Dmitri. “Just admiring your fine wagon, sir!”"
+            },
+            {
+              "who": "Poppen Quickfoot",
+              "text": "Poppen asks Dmitri what ‘rare goods’ the Blackthorns are buying."
+            },
+            {
+              "who": "Poppen Quickfoot",
+              "text": "Poppen walks on with the caravan."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "the-fortune-teller",
+            "title": "The Fortune Teller"
+          },
+          "lines": [
+            {
+              "who": "Poppen Quickfoot",
+              "text": "Poppen tries to palm one of Borina’s tarot cards while she isn’t looking."
+            },
+            {
+              "who": "Poppen Quickfoot",
+              "text": "Poppen pays her a silver piece for a reading after all."
+            },
+            {
+              "who": "Poppen Quickfoot",
+              "text": "Poppen heads on to the gates."
+            }
+          ]
+        }
+      ],
+      "fallback": [
+        {
+          "who": "Poppen Quickfoot",
+          "text": "Poppen walks on toward Kordavos."
+        }
+      ]
+    },
+    {
+      "id": "road-party",
+      "adventures": [
+        {
+          "id": "the-road-to-kordavos",
+          "title": "The Road to Kordavos"
+        }
+      ],
+      "party": [
+        {
+          "id": "1749159962941",
+          "name": "Lyra Silvanus",
+          "ai": false
+        },
+        {
+          "id": "1749307435667",
+          "name": "Poppen Quickfoot",
+          "ai": true
+        },
+        {
+          "id": "thalbern",
+          "name": "Thalbern",
+          "ai": true
+        }
+      ],
+      "rolls": [
+        14,
+        11,
+        17,
+        9,
+        16,
+        12,
+        19,
+        8
+      ],
+      "script": [
+        {
+          "encounter": {
+            "id": "well-met",
+            "title": "Well Met"
+          },
+          "lines": [
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra looks up from her soaked book at the muddy ranger. “Did you come up from the river too?”"
+            },
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra turns to the muddy ranger. “I’m Lyra. And you, ranger? What do they call you?”"
+            },
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra walks on with the caravan."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "the-fortune-teller",
+            "title": "The Fortune Teller"
+          },
+          "lines": [
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra sits for a reading and pays Borina a silver piece."
+            },
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra walks on toward the gates."
+            }
+          ]
+        }
+      ],
+      "fallback": [
+        {
+          "who": "Lyra Silvanus",
+          "text": "Lyra walks on toward Kordavos."
+        }
+      ]
+    },
+    {
+      "id": "cargo-nod",
+      "adventures": [
+        {
+          "id": "covert-cargo",
+          "title": "Covert Cargo"
+        }
+      ],
+      "party": [
+        {
+          "id": "1749159962941",
+          "name": "Lyra Silvanus",
+          "ai": false
+        },
+        {
+          "id": "1749307435667",
+          "name": "Poppen Quickfoot",
+          "ai": false
+        },
+        {
+          "id": "thalbern",
+          "name": "Thalbern",
+          "ai": false
+        }
+      ],
+      "rolls": [
+        16,
+        12,
+        18,
+        9,
+        14,
+        19,
+        11,
+        15,
+        7,
+        17,
+        13,
+        20
+      ],
+      "script": [
+        {
+          "encounter": {
+            "id": "the-shipment",
+            "title": "The Shipment"
+          },
+          "lines": [
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra casts Detect Magic on the crate."
+            },
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra nods to Silas. “It's genuine. A powerful old enchantment.”"
+            },
+            {
+              "who": "Poppen Quickfoot",
+              "text": "Poppen stays hidden and listens to what they say."
+            },
+            {
+              "who": "Thalbern",
+              "text": "Thalbern watches the elves and the crate from the thicket."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "the-transaction",
+            "title": "The Transaction"
+          },
+          "lines": [
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra asks Silas when she will be paid."
+            },
+            {
+              "who": "Poppen Quickfoot",
+              "text": "Poppen keeps still and watches."
+            },
+            {
+              "who": "Thalbern",
+              "text": "Thalbern notches an arrow and waits."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "battle-on-the-boat",
+            "title": "Battle on the Boat"
+          },
+          "lines": [
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra casts Ray of Frost at Reinhard."
+            },
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra tries to slip past Silas to the door."
+            },
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra casts Ray of Frost at Silas."
+            },
+            {
+              "who": "Poppen Quickfoot",
+              "text": "Poppen creeps down to the gangway and onto the deck, quiet as he can."
+            },
+            {
+              "who": "Poppen Quickfoot",
+              "text": "Poppen throws a dagger in through the window at Silas."
+            },
+            {
+              "who": "Thalbern",
+              "text": "Thalbern shoots Reinhard through the open window."
+            },
+            {
+              "who": "Thalbern",
+              "text": "Thalbern shoots Reinhard again."
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "overboard",
+            "title": "Overboard"
+          },
+          "lines": [
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra, shivering, looks at the stranger. “Who are you? Did you see where they went?”"
+            },
+            {
+              "who": "Lyra Silvanus",
+              "text": "“That boat is going to Kordavos. I'm going after it.”"
+            },
+            {
+              "who": "Poppen Quickfoot",
+              "text": "Poppen steps out of the bushes. “That looked cold. Name's Poppen. You all right?”"
+            },
+            {
+              "who": "Poppen Quickfoot",
+              "text": "“Kordavos it is. I'm coming.”"
+            },
+            {
+              "who": "Thalbern",
+              "text": "Thalbern comes out of the thicket and checks the woman for wounds. “I'm Thalbern. That boat carries stolen relics.”"
+            },
+            {
+              "who": "Thalbern",
+              "text": "“We follow it to Kordavos.”"
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "the-crate",
+            "title": "The Crate"
+          },
+          "lines": [
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra asks the others who they are."
+            },
+            {
+              "who": "Lyra Silvanus",
+              "text": "“We go to Kordavos and find the Blackthorns.”"
+            },
+            {
+              "who": "Poppen Quickfoot",
+              "text": "Poppen pries at the crate with a crowbar."
+            },
+            {
+              "who": "Thalbern",
+              "text": "Thalbern looks over the stone. “This is what I came for. We go to the city for help.”"
+            }
+          ]
+        },
+        {
+          "encounter": {
+            "id": "the-escape",
+            "title": "The Escape"
+          },
+          "lines": [
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra runs into the woods toward the city."
+            },
+            {
+              "who": "Lyra Silvanus",
+              "text": "Lyra heads for Kordavos."
+            },
+            {
+              "who": "Poppen Quickfoot",
+              "text": "Poppen follows the woman into the woods."
+            },
+            {
+              "who": "Thalbern",
+              "text": "Thalbern follows the boat downriver toward Kordavos."
+            }
+          ]
+        }
+      ],
+      "fallback": [
+        {
+          "who": "Lyra Silvanus",
+          "text": "Lyra watches the two men closely."
+        },
+        {
+          "who": "Poppen Quickfoot",
+          "text": "Poppen stays low in the bushes and watches."
+        },
+        {
+          "who": "Thalbern",
+          "text": "Thalbern stays in the thicket, bow ready, and watches."
+        }
+      ]
+    }
+  ]
+}
