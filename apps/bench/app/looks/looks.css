@@ -1111,7 +1111,7 @@ body:has(.b-nobar) [data-site-header] {
   }
 }
 html[data-update-theme="dark"] .updates-page.b-look-4.b-nobar {
-  .b-lockup span {
+  .b-lockup > span {
     background-image: linear-gradient(180deg, #f3dfa8 0%, #d2ac62 50%, #9c7634 100%);
     -webkit-text-stroke: 0.5px rgb(255 236 200 / 0.3);
     filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.7));

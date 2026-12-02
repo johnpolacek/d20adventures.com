@@ -25,5 +25,5 @@ export default async function LookPage({ params }: { params: Promise<{ look: str
   const { look } = await params
   const page = pages.find((p) => p.param === look)
   if (!page) notFound()
-  return <Bench look={page.look} ground={page.ground} mark={page.mark} rule={page.rule} />
+  return <Bench look={page.look} ground={page.ground} mark={page.mark} rule={page.rule} explore />
 }

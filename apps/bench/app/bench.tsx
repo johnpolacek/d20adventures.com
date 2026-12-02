@@ -53,9 +53,10 @@ const categoryNotes: Record<string, string> = {
  * The bench's one page. `look` dresses it in one of the design explorations under /looks, each a step further into
  * the game's fantasy than the last, and `ground` lays a texture under the fourth. `mark` drops the header strip and
  * sets the name over the title, with the die in that treatment, and `rule` swaps the look's flourish for a plainer,
- * wider rule. Without them the page is the plain Ledger the site ships.
+ * wider rule. Without them the page is plain Ledger. `explore` adds the switcher between explorations, which the home
+ * page leaves off.
  */
-export function Bench({ look, ground, mark, rule }: { look?: Look; ground?: Ground; mark?: Mark; rule?: Rule }) {
+export function Bench({ look, ground, mark, rule, explore }: { look?: Look; ground?: Ground; mark?: Mark; rule?: Rule; explore?: boolean }) {
   const parting = rule ? <Divider rule={rule} /> : look ? <Flourish look={look} /> : null
   const released = new Date(results.release.at).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
   return (
@@ -163,7 +164,7 @@ export function Bench({ look, ground, mark, rule }: { look?: Look; ground?: Grou
           </p>
         </article>
       </div>
-      {look && <LookNav look={look} ground={ground} mark={mark} rule={rule} />}
+      {look && explore && <LookNav look={look} ground={ground} mark={mark} rule={rule} />}
     </LedgerShell>
   )
 }
