@@ -1,4 +1,3 @@
-import { LedgerBar } from "@d20/ui/ledger/ledger-bar"
 import { ledgerThemeScript } from "@d20/ui/ledger/theme"
 import type { Metadata } from "next"
 import { JetBrains_Mono, Literata, Rethink_Sans, Syne_Mono } from "next/font/google"
@@ -36,13 +35,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </feComponentTransfer>
           </filter>
         </svg>
-        <LedgerBar
-          name={
-            <>
-              D20 B<span className="b-small-caps">ench</span>
-            </>
-          }
-        />
         <main id="main">{children}</main>
         <footer className="b-foot">
           <nav>

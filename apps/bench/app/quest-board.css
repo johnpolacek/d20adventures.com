@@ -1,0 +1,436 @@
+/*
+ * Quest Board: the bench's dress, over the Ledger page in globals.css. A plaque's frame is an SVG laid as a border
+ * image, drawn wider than its 1px border so a panel keeps its size, with one frame for paper and one for night.
+ */
+.updates-page.b-quest {
+  /* Ledger pads its page for a header strip, and the bench has none: its name stands over the title. */
+  padding-top: 0;
+  --b-gold: #b7832c;
+  --b-gold-hi: #e9c56c;
+  --b-gold-lo: #a3761f;
+  --q-crimson: #7a1f1c;
+  --q-crimson-hi: #b3443b;
+  --q-cream: #fbe9c8;
+  --b-panel-solid: #fdf7ea;
+  --b-frame: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><linearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='24' x2='0' y2='48'><stop stop-color='%23fff' stop-opacity='.7'/><stop offset='1' stop-color='%23fbf1de' stop-opacity='.9'/></linearGradient><path fill='url(%23g)' stroke='%23a87a26' stroke-width='1.2' d='M10 .6H62A10 10 0 0 0 71.4 10V62A10 10 0 0 0 62 71.4H10A10 10 0 0 0 .6 62V10A10 10 0 0 0 10 .6Z'/><path fill='none' stroke='%23d9b983' d='M13.3 4.5H58.7A14 14 0 0 0 67.5 13.3V58.7A14 14 0 0 0 58.7 67.5H13.3A14 14 0 0 0 4.5 58.7V13.3A14 14 0 0 0 13.3 4.5Z'/><g fill='%23b7832c' stroke='%23805a17' stroke-width='.6'><circle cx='3.6' cy='3.6' r='2.3'/><circle cx='68.4' cy='3.6' r='2.3'/><circle cx='3.6' cy='68.4' r='2.3'/><circle cx='68.4' cy='68.4' r='2.3'/></g></svg>");
+
+  .b-chart h2,
+  .b-board h3,
+  .b-section,
+  .up-prose h2 {
+    font-family: var(--font-display), var(--up-serif);
+    font-weight: 400;
+    letter-spacing: 0.015em;
+    -webkit-text-stroke: 0.45px currentColor;
+  }
+  .b-trade-title {
+    font-family: var(--font-display), var(--up-serif) !important;
+    font-weight: 400;
+    letter-spacing: 0.015em;
+  }
+
+  /* The page's edges burn darker, as an old sheet's do. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, rgb(120 66 12 / 0.24), rgb(120 66 12 / 0) 13%, rgb(120 66 12 / 0) 87%, rgb(120 66 12 / 0.24)),
+      radial-gradient(ellipse 60% 420px at 50% 150px, rgb(255 250 235 / 0.7), rgb(255 250 235 / 0));
+  }
+
+  .b-title {
+    margin-bottom: 28px;
+    padding: 43px 0 8px;
+    text-align: center;
+  }
+  .b-title h1 {
+    margin-top: 0;
+    background: linear-gradient(180deg, #8a5a2e 0%, #5e3b1c 55%, #3f2510 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-size: clamp(24px, 3.4vw, 38px);
+    line-height: 1.16;
+    -webkit-text-stroke: 0.5px rgb(52 28 10 / 0.6);
+    filter: drop-shadow(0 1px 0 rgb(255 246 230 / 0.9));
+  }
+  .b-title .up-dek {
+    margin-bottom: 26px;
+  }
+
+  /* The plaque: scooped corners, a double line and a rivet at each corner. It runs from a veil of white at its top
+   * to its own fill at its foot, so the ground shows through the head of it. The frame draws that fill itself,
+   * under its lines. */
+  .b-chart,
+  .b-board,
+  .up-prose {
+    border: 1px solid transparent;
+    border-image: var(--b-frame) 24 fill / 24px;
+    border-radius: 0;
+    outline: 0;
+    background: none;
+    filter: drop-shadow(0 3px 7px rgb(70 35 0 / 0.2));
+  }
+  .b-chart {
+    padding: 24px 22px 10px;
+  }
+  .b-chart figcaption {
+    text-align: center;
+  }
+  .b-chart h2 {
+    justify-content: center;
+  }
+  .b-chart-icon {
+    color: var(--b-gold-lo);
+  }
+  .b-chart svg rect {
+    stroke: rgb(40 16 0 / 0.55);
+    stroke-width: 0.7;
+  }
+  .b-charts {
+    gap: 26px;
+  }
+  .b-section {
+    margin: 0 0 30px;
+    font-size: 34px;
+    text-align: center;
+  }
+
+  /* The map: dotted roads between a maker's models, gold-ringed marks, and a compass where the chart is empty. */
+  .b-trade {
+    position: relative;
+  }
+  .b-trade::before {
+    content: "";
+    position: absolute;
+    left: 9%;
+    bottom: 27%;
+    width: 9%;
+    aspect-ratio: 1;
+    background: var(--b-gold);
+    opacity: 0.4;
+    mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 0 57 43 100 50 57 57 50 100 43 57 0 50 43 43Z'/><path d='M50 50 72 28 60 50 72 72ZM50 50 28 72 40 50 28 28Z' transform='rotate(90 50 50)' opacity='.75'/><path d='M50 50 72 28 60 50 72 72ZM50 50 28 72 40 50 28 28Z' opacity='.75'/><circle cx='50' cy='50' r='33' fill='none' stroke='black' stroke-width='2'/><circle cx='50' cy='50' r='38' fill='none' stroke='black'/></svg>") center / contain no-repeat;
+    pointer-events: none;
+  }
+  .b-trade-line {
+    stroke-width: 3.5;
+    stroke-opacity: 0.8;
+    stroke-dasharray: 0.1 9;
+    stroke-linecap: round;
+  }
+  .b-trade-dot {
+    stroke: var(--b-gold);
+    stroke-width: 2;
+    paint-order: stroke;
+  }
+  .b-tabs button[aria-pressed="true"] {
+    border-color: var(--b-gold-lo);
+    background: linear-gradient(180deg, var(--q-crimson-hi), var(--q-crimson));
+    color: var(--q-cream);
+  }
+
+  /* The lists: a ribbon for the name, wax for the rank, a shield for the model, a groove for the bar. */
+  .b-boards {
+    gap: 34px 36px;
+    margin-bottom: 48px;
+  }
+  .b-board {
+    padding: 22px 24px 12px;
+  }
+  .b-board h3 {
+    display: inline-flex;
+    margin: 0 0 4px -36px;
+    padding: 7px 34px 7px 20px;
+    background: linear-gradient(180deg, var(--q-crimson-hi), var(--q-crimson) 70%);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
+    color: var(--q-cream);
+    font-size: 21px;
+  }
+  .b-board h3 .b-chart-icon {
+    width: 26px;
+    height: 26px;
+    color: var(--b-gold-hi);
+  }
+  .b-board li {
+    grid-template-columns: 30px minmax(0, 11rem) 1fr 40px;
+    padding: 7px 0;
+  }
+  .b-rank {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px var(--up-line-strong);
+    font-family: var(--up-serif);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .b-board .b-top .b-rank {
+    background: radial-gradient(circle at 36% 30%, var(--q-crimson-hi), var(--q-crimson) 68%);
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.4),
+      inset 0 0 0 3px rgb(0 0 0 / 0.14),
+      inset 0 1px 0 4px rgb(255 255 255 / 0.1);
+    color: var(--q-cream);
+  }
+  .b-board .b-lead .b-rank {
+    background: radial-gradient(circle at 36% 30%, #f8e6b0, var(--b-gold) 70%);
+    color: #3a1c00;
+  }
+  .b-dot {
+    width: 12px;
+    height: 14px;
+    border-radius: 0;
+    clip-path: polygon(0 0, 100% 0, 100% 58%, 50% 100%, 0 58%);
+  }
+  .b-track {
+    height: 8px;
+    border-radius: 4px;
+    background: rgb(60 30 0 / 0.13);
+    box-shadow: inset 0 1px 2px rgb(40 20 0 / 0.4);
+  }
+  .b-fill,
+  .b-board .b-top .b-fill {
+    border-radius: 4px;
+    background: linear-gradient(180deg, #c7a06a, #8a6230);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+    opacity: 1;
+  }
+  .b-board li:not(.b-top) .b-fill {
+    opacity: 0.6;
+  }
+  .b-board .b-lead .b-fill {
+    background: linear-gradient(180deg, #f5dc92, #c9932f);
+  }
+
+  /* The rules, on a plaque of their own. */
+  .up-prose {
+    padding: 4px 34px 22px;
+  }
+  .up-prose h2 {
+    margin-top: 1.2em;
+    text-align: center;
+  }
+  .up-prose ul {
+    list-style: none;
+    padding-left: 1.3em;
+  }
+  .up-prose li {
+    position: relative;
+  }
+  .up-prose li::before {
+    content: "";
+    position: absolute;
+    left: -1.1em;
+    top: 0.72em;
+    width: 6px;
+    height: 6px;
+    background: var(--q-crimson);
+    rotate: 45deg;
+  }
+  .b-release {
+    justify-content: center;
+  }
+}
+html[data-update-theme="dark"] .updates-page.b-quest {
+  --b-gold: #c9a15a;
+  --b-gold-hi: #ecd08c;
+  --b-gold-lo: #94702c;
+  --q-crimson: #7d211d;
+  --q-crimson-hi: #b84a40;
+  --b-panel-solid: #17110b;
+  --b-frame: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><linearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='24' x2='0' y2='48'><stop stop-color='%234a3822' stop-opacity='.5'/><stop offset='1' stop-color='%230f0b08' stop-opacity='.86'/></linearGradient><path fill='url(%23g)' stroke='%2394702c' stroke-width='1.2' d='M10 .6H62A10 10 0 0 0 71.4 10V62A10 10 0 0 0 62 71.4H10A10 10 0 0 0 .6 62V10A10 10 0 0 0 10 .6Z'/><path fill='none' stroke='%234a3a22' d='M13.3 4.5H58.7A14 14 0 0 0 67.5 13.3V58.7A14 14 0 0 0 58.7 67.5H13.3A14 14 0 0 0 4.5 58.7V13.3A14 14 0 0 0 13.3 4.5Z'/><g fill='%23c9a15a' stroke='%23000' stroke-width='.6'><circle cx='3.6' cy='3.6' r='2.3'/><circle cx='68.4' cy='3.6' r='2.3'/><circle cx='3.6' cy='68.4' r='2.3'/><circle cx='68.4' cy='68.4' r='2.3'/></g></svg>");
+
+  &::after {
+    background:
+      linear-gradient(90deg, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 15%, rgb(0 0 0 / 0) 85%, rgb(0 0 0 / 0.55)),
+      radial-gradient(ellipse 55% 460px at 50% 170px, rgb(255 176 84 / 0.13), rgb(255 176 84 / 0));
+  }
+  .b-title h1 {
+    background-image: linear-gradient(180deg, #f3dfa8 0%, #d2ac62 50%, #9c7634 100%);
+    -webkit-text-stroke: 0.5px rgb(255 236 200 / 0.3);
+    filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.7));
+  }
+  .b-chart,
+  .b-board,
+  .up-prose {
+    filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.6));
+  }
+  .b-chart-icon {
+    color: var(--b-gold);
+  }
+  .b-chart svg rect {
+    stroke: rgb(0 0 0 / 0.7);
+  }
+  .b-track {
+    background: rgb(0 0 0 / 0.5);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.8);
+  }
+  .b-fill,
+  .b-board .b-top .b-fill {
+    background: linear-gradient(180deg, #b08c54, #6f5126);
+  }
+}
+
+/* ── The ground: one sheet between the page's grain and its burnt edges. A second, coarser pass of the page's own
+ *    grain under a light fall of specks, and over them the faint lines of a paper mould at half strength. The specks
+ *    and fibers are drawn by an SVG filter, not a picture: one flat ink whose strength follows the noise. ── */
+.updates-page.b-quest {
+  --g-speck: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='1' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .36 0 0 0 0 .2 0 0 0 0 .04 .8 0 0 0 -.38'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --g-fiber: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.012 .5' numOctaves='3' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .4 0 0 0 0 .24 0 0 0 0 .06 .6 0 0 0 -.27'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --g-laid:
+    var(--g-speck) 0 0 / 300px 300px, var(--g-fiber) 0 0 / 600px 600px, repeating-linear-gradient(0deg, rgb(120 70 20 / 0.07) 0 1px, #0000 1px 4px),
+    repeating-linear-gradient(90deg, rgb(120 70 20 / 0.09) 0 1px, #0000 1px 112px);
+
+  .b-ground {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--g-speck) 0 0 / 300px 300px;
+    mix-blend-mode: multiply;
+  }
+  /* The grain is grey, which dulls the page at any strength, so it is warmed to the paper's own brown. */
+  .b-ground::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--tex-paper, url("/images/app/backgrounds/paper-texture.png")) 0 0 / 760px 760px;
+    filter: sepia(0.85);
+    opacity: 0.32;
+  }
+  .b-ground::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--g-laid);
+    opacity: 0.5;
+  }
+}
+html[data-update-theme="dark"] .updates-page.b-quest {
+  --g-speck: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='1' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .95 0 0 0 0 .8 0 0 0 0 .55 .8 0 0 0 -.36'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --g-fiber: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.012 .5' numOctaves='3' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .9 0 0 0 0 .72 0 0 0 0 .45 .7 0 0 0 -.31'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --g-laid:
+    var(--g-speck) 0 0 / 300px 300px, var(--g-fiber) 0 0 / 600px 600px, repeating-linear-gradient(0deg, rgb(255 220 160 / 0.035) 0 1px, #0000 1px 4px),
+    repeating-linear-gradient(90deg, rgb(255 220 160 / 0.05) 0 1px, #0000 1px 112px);
+
+  /* Light specks lift a dark page far more than brown ones dull a pale one, so the whole sheet is halved by
+   * night, and the grain and the laid paper inside it are doubled to land where they do on paper. */
+  .b-ground {
+    opacity: 0.5;
+    mix-blend-mode: screen;
+  }
+  .b-ground::before {
+    opacity: 0.14;
+  }
+  .b-ground::after {
+    opacity: 1;
+  }
+}
+
+/* ── The name: D20 and Bench to either side of the game's painted die, over the title. ── */
+.updates-page.b-quest {
+  /* The light and dark switch, in the page's corner. */
+  .b-theme {
+    position: absolute;
+    top: 16px;
+    right: 20px;
+    z-index: 1;
+  }
+
+  /* Three columns, the outer two equal, so the die is at the middle of the page whatever the words weigh. */
+  .b-lockup {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(10px, 2.2vw, 30px);
+    margin: 0 0 39px;
+    font-family: var(--font-display), var(--up-serif);
+    font-size: clamp(21px, 5vw, 60px);
+    line-height: 1;
+    letter-spacing: 0.06em;
+  }
+  .b-lockup > span {
+    background: linear-gradient(180deg, #8a5a2e 0%, #5e3b1c 55%, #3f2510 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-stroke: 0.6px rgb(52 28 10 / 0.6);
+    filter: drop-shadow(0 1px 0 rgb(255 246 230 / 0.9));
+  }
+  /* D20 ends in open space, the 0's own and the spacing after it, so it is drawn in toward the die until the gap
+   * to its left looks like the one to its right. The die itself stays at the page's middle. */
+  .b-lockup > span:first-child {
+    margin-right: -0.17em;
+    text-align: right;
+  }
+  .b-lockup > span:last-child {
+    text-align: left;
+  }
+  /* "ench" in the face's small capitals, set down until they stand as tall as the 20 across the die. */
+  .b-lockup-low {
+    font-size: 0.86em;
+  }
+  /* The die sits a touch high, where the eye puts the middle of a line of capitals. It is washed to sepia by a tone
+   * curve (#b-die-ink, in the layout) that keeps its white ground white, so the ground multiplies away on paper, and
+   * a soft round mask takes the far spatter with it. */
+  .b-die {
+    display: block;
+    width: clamp(72px, 11.2vw, 144px);
+    height: auto;
+    overflow: visible;
+    translate: 0 -2.8%;
+    mask: radial-gradient(circle, #000 60%, #0000 71%);
+    mix-blend-mode: multiply;
+    filter: url(#b-die-ink) grayscale(1) sepia(1) saturate(1.15) hue-rotate(-13deg) brightness(1.04);
+  }
+}
+html[data-update-theme="dark"] .updates-page.b-quest {
+  /* The gold belongs to D20 and Bench only. On the small capitals inside Bench it would paint a block, with no
+   * text to clip to. */
+  .b-lockup > span {
+    background-image: linear-gradient(180deg, #f3dfa8 0%, #d2ac62 50%, #9c7634 100%);
+    -webkit-text-stroke: 0.5px rgb(255 236 200 / 0.3);
+    filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.7));
+  }
+  /* By night there is no paper for the die's white ground to multiply into, and turning it light on black turns its
+   * shading inside out. So it is cut to its own six sides and keeps its light as painted. */
+  .b-die {
+    clip-path: polygon(49.8% 4.7%, 86.6% 27.2%, 86.1% 71.4%, 49.6% 94.4%, 13.2% 70.2%, 12.7% 28.4%);
+    mask: none;
+    mix-blend-mode: normal;
+    filter: grayscale(1) sepia(1) saturate(1.2) hue-rotate(-13deg) brightness(0.95) contrast(1.1) drop-shadow(0 4px 8px rgb(0 0 0 / 0.6));
+  }
+}
+
+/* ── The rule: a hairline out to both edges of the column, fading at its ends, with the die drawn small at its
+ *    middle. It closes the title and parts one section from the next. ── */
+.updates-page.b-quest {
+  .b-rule {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    margin: 0 auto;
+    color: var(--b-gold);
+  }
+  .b-wide > .b-rule {
+    margin: 12px auto 26px;
+  }
+  .b-rule i {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, #0000, currentColor 22%);
+  }
+  .b-rule i:last-child {
+    scale: -1 1;
+  }
+  .b-rule svg {
+    flex: none;
+    overflow: visible;
+  }
+}
