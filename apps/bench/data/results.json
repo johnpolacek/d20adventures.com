@@ -120,7 +120,13 @@
       },
       "taskMedianMs": 5327,
       "taskP95Ms": 14088,
-      "price": null
+      "price": {
+        "inputPerMTok": 0.1,
+        "outputPerMTok": 0.5,
+        "cacheReadPerMTok": 0.01,
+        "readAt": "2026-12-02",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing"
+      }
     }
   ]
 }

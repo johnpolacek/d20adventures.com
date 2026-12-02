@@ -24,6 +24,9 @@ type SceneProbe = {
   worldState?: Partial<WorldState>
   rounds: number
   replies: string[]
+  rolls?: number[]
+  others?: string
+  hero?: string
 }
 
 type PlaytestPlan = {
@@ -109,6 +112,9 @@ export async function validateEvalSuites(suite: Suite = "all") {
           const parsed = worldStateSchema.partial().safeParse(probe.worldState)
           if (!parsed.success) errors.push(`scene-probe ${id}: invalid worldState (${parsed.error.issues[0]?.message ?? "schema error"})`)
         }
+        if (probe.rolls?.some((r) => !Number.isInteger(r) || r < 1 || r > 20)) errors.push(`scene-probe ${id}: rolls must be whole numbers from 1 to 20`)
+        if (probe.hero && !pack.artifacts.manifest.premadeCharacterIds.includes(probe.hero)) errors.push(`scene-probe ${id}: hero "${probe.hero}" is not in ${probe.adventure}'s party`)
+        if (probe.others !== undefined && !probe.others.includes("{name}")) errors.push(`scene-probe ${id}: others must name the hero with {name}`)
         if (probe.story) {
           const savePath = join(here, probe.story.save)
           if (!existsSync(savePath)) {
@@ -118,6 +124,9 @@ export async function validateEvalSuites(suite: Suite = "all") {
             const [first, last] = probe.story.turns
             const has = save.turns.some((t) => t.order >= first && t.order <= last)
             if (!has) errors.push(`scene-probe ${id}: story turns ${first}-${last} not found in ${probe.story.save}`)
+            // Copied rounds of the probe's own scene use up its rounds, and the GM plays on past the scene's end.
+            const own = save.turns.filter((t) => t.order >= first && t.order <= last && t.encounterId === probe.encounter).map((t) => t.order)
+            if (own.length) errors.push(`scene-probe ${id}: story copies rounds ${own.join(", ")} of ${probe.encounter} itself`)
           }
         }
       } catch (error) {
@@ -184,7 +193,7 @@ export async function validateEvalSuites(suite: Suite = "all") {
     }
     // The scene judge's labeled rounds: each names a real adventure and encounter, a split, and labels on both questions.
     if (existsSync(LABELS)) {
-      const labels = JSON.parse(readFileSync(LABELS, "utf8")) as { judge?: { provider?: string; model?: string; effort?: string }; rounds: { id: string; adventure: string; encounterId: string; split: string; story?: unknown[]; label?: Record<string, string> }[] }
+      const labels = JSON.parse(readFileSync(LABELS, "utf8")) as { judge?: { provider?: string; model?: string; effort?: string }; rounds: { id: string; adventure: string; encounterId: string; split: string; source?: string; story?: unknown[]; label?: Record<string, string> }[] }
       if (!labels.judge?.provider || !labels.judge.model || !labels.judge.effort) errors.push("judge-labels: the judge is not pinned (provider, model, effort)")
       const seen = new Set<string>()
       for (const r of labels.rounds) {
@@ -192,6 +201,8 @@ export async function validateEvalSuites(suite: Suite = "all") {
         seen.add(r.id)
         if (!["train", "dev", "test"].includes(r.split)) errors.push(`judge-labels ${r.id}: unknown split "${r.split}"`)
         if (!r.story?.length) errors.push(`judge-labels ${r.id}: no story`)
+        // A round written to fail, not found in play, tunes the judge but never scores it.
+        if (r.source === "made" && r.split === "test") errors.push(`judge-labels ${r.id}: a made round cannot be in the test split`)
         if (r.label && !Object.values(r.label).every((v) => v === "pass" || v === "fail")) errors.push(`judge-labels ${r.id}: a label is pass or fail`)
         const validKinds = new Set(["invented-exit", "against-notes", "continuity", "stalled", "sycophancy", "pc-agency", "knowledge-leak"])
         if (r.label && !Object.keys(r.label).every((k) => validKinds.has(k))) errors.push(`judge-labels ${r.id}: unknown label question`)

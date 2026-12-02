@@ -12,12 +12,14 @@ import { judgeCost, probeCost, usageGate } from "./usage-gate"
 // in 100 are bad, yet catches none, so the judge is measured on two numbers for each of its two questions: of the rounds
 // labeled pass, how many it passed, and of the rounds labeled fail, how many it caught.
 //   pnpm --dir apps/desktop judge:labels build [--since 2026-11-26] [--size 90] [--seed 2] [--failures scripts/failure-samples/2026-11-30.json]
+//   pnpm --dir apps/desktop judge:labels build --from .logs/scene-probes/<dir> [--seed 2]
 //   pnpm --dir apps/desktop judge:labels label [--port 4318]
 //   pnpm --dir apps/desktop judge:labels import <labels.json> [...]
 //   pnpm --dir apps/desktop judge:labels score [--split dev|test] [--jobs 4] [--yes]
 // build adds candidate rounds without labels and keeps every label already given. Candidates come from places that find
 // failures without the judge: rounds the failure sample read as wrong, rounds with a repeated NPC line, and random
-// recent rounds, so the judge never picks its own test.
+// recent rounds, so the judge never picks its own test. --from adds every round of every save under a folder instead,
+// such as scene probes written to find one kind of failure, split between dev and test.
 // label serves a page on localhost that shows one unlabeled round at a time, blind: no verdict of the judge's, for a person
 // who wants to label or check some by hand. import takes labels written elsewhere: an array of { id, why } with "pass" or
 // "fail" under any of the judge's questions, merged into what each round already holds.
@@ -42,6 +44,27 @@ const opt = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undef
 function build() {
   const data = readLabels()
   const have = new Set(data.rounds.map((r) => r.id))
+  const from = opt("--from")
+  if (from) {
+    const after = new Date(0)
+    const dir = resolve(from)
+    const saves = savesSince(after).filter((s) => resolve(desktop, s.path).startsWith(dir))
+    // A probe copies earlier rounds in to set its scene. Only the rounds it played are its own, and the same copied
+    // round in two probes would land in both dev and test.
+    const probes = JSON.parse(readFileSync(join(desktop, "scripts/scene-probes.json"), "utf8")) as Record<string, { story?: { turns: [number, number] } }>
+    const copied = (save: string) => {
+      const report = join(desktop, dirname(dirname(save)), "report.json")
+      const id = existsSync(report) ? (JSON.parse(readFileSync(report, "utf8")) as { probe?: string }).probe : undefined
+      const turns = id ? probes[id]?.story?.turns : undefined
+      return turns ? turns[1] - turns[0] + 1 : 0
+    }
+    const rounds = saves.flatMap((s) => roundsIn(s.path).filter((r) => r.order > copied(s.path))).filter((r) => !have.has(r.id))
+    const added: Labeled[] = shuffle(rounds, Number(opt("--seed") ?? 2)).map((r, i) => ({ ...r, source: "scene-probe", split: i % 2 ? "test" : "dev" }))
+    data.rounds.push(...added)
+    writeLabels(data)
+    say(`Added ${added.length} rounds from ${saves.length} saves under ${from}. ${data.rounds.length} in all.`)
+    return
+  }
   const since = new Date(opt("--since") ?? new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10))
   const size = Number(opt("--size") ?? 90)
   const seed = Number(opt("--seed") ?? 2)

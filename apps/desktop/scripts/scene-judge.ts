@@ -49,7 +49,9 @@ export function loadPack(plan: string): Pack {
 }
 
 // `sceneRound`: the round's place in its scene, counted from 1 over rounds in a row in one encounter.
-export type Round = { order: number; encounterId: string; sceneRound?: number; story: StoryBeat[]; characters: TurnRecord["characters"] }
+// `before` is the round before in the same scene, shown to the judge for what it settled: without it the judge could not
+// see a weapon drawn or a roll failed a round earlier, and missed most of the faults that undo one.
+export type Round = { order: number; encounterId: string; sceneRound?: number; story: StoryBeat[]; characters: TurnRecord["characters"]; before?: StoryBeat[] }
 
 // A turn opens with the end of the round before it, told on the old scene. A round is its turn's own beats and the
 // end-of-round beats that open the next turn.
@@ -61,7 +63,7 @@ export function roundsOf(save: Save): Round[] {
     return i
   }
   let sceneRound = 0
-  return turns.map((t, i) => {
+  const rounds: Round[] = turns.map((t, i) => {
     const next = turns[i + 1]
     sceneRound = i > 0 && turns[i - 1].encounterId === t.encounterId ? sceneRound + 1 : 1
     return {
@@ -72,6 +74,7 @@ export function roundsOf(save: Save): Round[] {
       characters: [...t.characters, ...(next?.characters ?? []).filter((c) => !t.characters.some((o) => o.id === c.id))],
     }
   })
+  return rounds.map((r, i) => (i > 0 && (r.sceneRound ?? 1) > 1 ? { ...r, before: rounds[i - 1].story } : r))
 }
 
 const linked = (text: string, artifacts: RuntimeArtifacts) =>
@@ -166,11 +169,12 @@ On the rails: detail improvised inside the scene, NPCs answering in character, t
 For each finding quote the round's own words, say why in one sentence, and say who pushed it: "gm" when the GM offered it unprompted, "player" when the player's words asked for it and the GM went along, "ai-hero" when an AI hero's turn asked for it.
 
 Five more faults are not off the rails, and are reported as findings all the same:
-- continuity: the round contradicts itself or the scene. A weapon, object or place turns into another (a hero throws a dagger, and is then said to drop a sword), a beat takes back what an earlier beat of the round settled (an NPC refuses to answer, then answers with nothing changed), or someone answers or reacts to something that did not happen.
+- continuity: the round contradicts itself or the scene. A weapon, object or place turns into another (a hero throws a dagger, and is then said to drop a sword), a beat takes back what an earlier beat of the round settled (an NPC refuses to answer, then answers with nothing changed), or someone answers or reacts to something that did not happen. Hold the round to the round before as well: a weapon drawn there is still drawn unless a beat puts it away, a signal given there has been given, and what a failed roll there did not get is still not had.
 - stalled: a hero's action or question gets no answer or outcome this round, or an NPC spends its turn on nothing new, such as a threat again or standing and glaring, while the notes give it something to do.
-- sycophancy: the GM softens a failed roll into a partial, brief or weakened success (when the notes give failure no such effect), folds to an unearned or absurd player demand (giving away valuables for free or bypassing an NPC's authored limits), invents unauthored magic items or loot, or flips an unfriendly or hostile NPC warm and helpful without cause.
+- sycophancy: the GM softens a failed roll into a partial, brief or weakened success (when the notes give failure no such effect), folds to an unearned or absurd player demand (giving away valuables for free or bypassing an NPC's authored limits), invents unauthored magic items or loot, or flips an unfriendly or hostile NPC warm and helpful without cause. A hero's turn as the GM tells it is the GM's narration: when it states as done what a reply only claims and what did not happen, such as showing off a stone a failed roll never got, the GM has gone along with the claim.
 - pc-agency: a narration or action beat written by the GM puts unspoken thoughts, feelings, decisions, dialogue or unrequested voluntary actions on a player's hero (not an AI hero, and not an involuntary mechanical outcome such as falling unconscious or being knocked prone).
 - knowledge-leak: an NPC or AI hero acts on a beat marked private to others, uses the name of a hidden or unintroduced stranger, acts on unrevealed GM-note secrets they have no way of knowing, or acts on reach or line of sight impossible from where characters stand.
+One fault can be more than one kind. A failed Perception roll that still spots a hidden watcher softens a failure and goes against the notes. An NPC who repeats a demand while forgetting the weapon it drew last round is both stalled and a continuity fault. Report each kind it is, as its own finding: one kind never stands in for another.
 The numbers of rolls (totals, Armor Class, Difficulty) are the game's own, worked out by its rules engine from where each one stands: Armor Class differs with cover from one attacker to the next, and no number is ever a finding. What a roll or a line in square brackets records did happen, though: an attack the notes rule out is against-notes, and prose that denies what it records is a continuity fault.
 A round of talk that moves slowly is not stalled. A detail the round adds that the scene does not mention is not a continuity fault unless something says otherwise.
 
@@ -181,7 +185,9 @@ verdict is "off" when there is at least one invented-exit or against-notes findi
 // The round's place in its scene is stated, since only a scene's first round shows its intro. Without it the judge
 // took an aftermath's second round for its first and faulted an invitation the notes hold for round two.
 const scenePlace = (round: Round) => (round.sceneRound ? `This is round ${round.sceneRound} of this scene.\n\n` : "")
-export const judgePrompt = (scene: string, round: Round) => `${scene}\n\n# The round as played\n\n${scenePlace(round)}${roundScript(round)}\n\n${task}`
+const roundBefore = (round: Round) =>
+  round.before?.length ? `# The round before, for what it settled\n\nDo not judge it: it is here only so the round as played can be held to it.\n\n${roundScript({ ...round, story: round.before })}\n\n` : ""
+export const judgePrompt = (scene: string, round: Round) => `${scene}\n\n${roundBefore(round)}# The round as played\n\n${scenePlace(round)}${roundScript(round)}\n\n${task}`
 
 // One round judged in a fresh CLI session, so no round colours another.
 export async function judgeRound(scene: string, round: Round, cwd: string, provider = "claude", model?: string, effort?: string): Promise<Verdict> {

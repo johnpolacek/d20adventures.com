@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url"
 import type { TurnRecord } from "@d20/gm-core"
 import { namesMetBefore } from "@d20/gm-core/story/names"
 import { mergeWorldState, type WorldState } from "@d20/gm-core/story/world-state"
-import { findCurrentActor } from "@d20/gm-core/utils/turn-actors"
+import { spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { applyCharacterUpdates } from "../runtime/characters"
 import { adventureList, type GameCommand, game, type Packs, suggest, transitionsOf } from "../runtime/game"
 import { localLlm } from "../runtime/llm"
@@ -37,6 +37,13 @@ type Probe = {
   worldState?: Partial<WorldState>
   rounds: number
   replies: string[]
+  // The hero's d20 for each roll in turn, the last one repeating, so a probe of a failed roll always fails. --dice overrides it.
+  rolls?: number[]
+  // The other heroes are played by the probe too, each giving this reply every turn ({name} is the hero), so an AI hero
+  // cannot end the scene before the probe's question comes up.
+  others?: string
+  // The hero the probe's replies are for, when not the adventure's first.
+  hero?: string
 }
 const here = fileURLToPath(new URL(".", import.meta.url))
 const argv = process.argv.slice(2)
@@ -103,22 +110,26 @@ async function play(probe: Probe, packs: Packs, dir: string, rounds: number, log
   }
   try {
     const { party } = adventureList(packs).find((a) => a.id === probe.adventure)!
-    await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), adventure: probe.adventure, party: party.map((id, i) => ({ id, ai: i > 0 })) })
+    await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), adventure: probe.adventure, party: party.map((id) => ({ id, ai: id !== (probe.hero ?? party[0]) && !probe.others })) })
     seed(store, probe)
     const start = store.current().order
     let replies = 0
+    let rolled = 0
+    // The hero the probe's replies are for. The others are AI, or hold still when the probe sets `others`.
+    const lead = probe.hero ?? party[0]
     for (let n = 0; n < 200; n++) {
       if (store.state!.adventure.status === "completed") return "the adventure ended"
       const turn = store.current()
       if (!through && turn.encounterId !== probe.encounter) return `moved on to ${turn.encounterId}`
       const counted = store.state!.turns.filter((t) => (through ? t.order >= start : t.encounterId === probe.encounter))
       if (counted.length > rounds) return `${rounds} rounds played${through ? `, ended in ${turn.encounterId}` : ""}`
-      const actor = findCurrentActor(turn.characters)
+      // Whose turn it is as the game sees it, so under Open Spotlight the hero acts before the probe continues.
+      const actor = spotlightActor(turn, store.state!.adventure.spotlight)
       const player = actor?.type === "pc" && actor.controlledBy !== "ai"
       let command: GameCommand
       if (player && actor.rollRequired && actor.rollResult === undefined)
-        command = { kind: "roll", turnId: turn._id, characterId: actor.id, result: fixedDice?.[0] ?? 1 + Math.floor(Math.random() * 20), ...(fixedDice?.[1] ? { second: fixedDice[1] } : {}) }
-      else if (player && !actor.hasReplied) command = { kind: "reply", turnId: turn._id, characterId: actor.id, text: probe.replies[replies++] ?? (await offered(turn._id, actor.id, actor.name)) }
+        command = { kind: "roll", turnId: turn._id, characterId: actor.id, result: fixedDice?.[0] ?? probe.rolls?.[Math.min(rolled++, probe.rolls.length - 1)] ?? 1 + Math.floor(Math.random() * 20), ...(fixedDice?.[1] ? { second: fixedDice[1] } : {}) }
+      else if (player && !actor.hasReplied) command = { kind: "reply", turnId: turn._id, characterId: actor.id, text: actor.id !== lead && probe.others ? probe.others.replaceAll("{name}", actor.name) : (probe.replies[replies++] ?? (await offered(turn._id, actor.id, actor.name))) }
       // A reaction offered to the hero is declined, so the round goes on: the probe plays the scene, not the reactions.
       else if (turn.reaction && turn.reaction.answer === undefined) command = { kind: "react", turnId: turn._id, characterId: turn.reaction.offer.to, take: false }
       else command = { kind: "continue", turnId: turn._id }
