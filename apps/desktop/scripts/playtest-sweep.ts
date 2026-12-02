@@ -56,6 +56,10 @@ type Summary = {
   deadContinues?: number
   repeats?: { speaker: string; text: string; turns: number[] }[]
   rulings?: unknown[]
+  pcLineHijacks?: number
+  stageDrops?: number
+  deadNpcViolations?: { npcId: string; turn: number; encounterId: string; kind: string; detail: string }[]
+  worldFaults?: string[]
   errors?: string[]
   minutes?: number
   stamp?: Stamp
@@ -77,6 +81,10 @@ type Card = {
   deadContinues: number
   repeats: number
   rulings: number
+  pcLineHijacks: number
+  stageDrops: number
+  deadNpcViolations: number
+  worldFaults: number
   // What the save recorded for later: facts in `knowledge`, without which an NPC says again what it said, and the open
   // threads a chapter carries to the next adventure (runtime/story.ts).
   facts: number
@@ -97,7 +105,20 @@ type Card = {
   // makes the card unfit to publish.
   stamp?: Stamp & { mixed?: string[] }
   metered?: Omit<Metered, "ms">
-  each: { plan: string; run: number; ended: string; pass?: boolean; minutes?: number; dead?: number; repeats: string[]; errors: string[] }[]
+  each: {
+    plan: string
+    run: number
+    ended: string
+    pass?: boolean
+    minutes?: number
+    dead?: number
+    pcLineHijacks?: number
+    stageDrops?: number
+    deadNpcViolations?: string[]
+    worldFaults?: string[]
+    repeats: string[]
+    errors: string[]
+  }[]
 }
 
 const add = (into: Record<string, Kind>, k: string, v: Kind) => {
@@ -159,6 +180,10 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
     deadContinues: 0,
     repeats: 0,
     rulings: 0,
+    pcLineHijacks: 0,
+    stageDrops: 0,
+    deadNpcViolations: 0,
+    worldFaults: 0,
     facts: 0,
     threads: 0,
     errors: 0,
@@ -190,6 +215,10 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
       card.deadContinues += s.deadContinues ?? 0
       card.repeats += s.repeats?.length ?? 0
       card.rulings += s.rulings?.length ?? 0
+      card.pcLineHijacks += s.pcLineHijacks ?? 0
+      card.stageDrops += s.stageDrops ?? 0
+      card.deadNpcViolations += s.deadNpcViolations?.length ?? 0
+      card.worldFaults += s.worldFaults?.length ?? 0
       card.errors += s.errors?.length ?? 0
       const kept = recorded(join(dir, "adventure.sqlite"))
       card.facts += kept.facts
@@ -200,7 +229,20 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
       promptsOf(join(dir, "gm-trace.jsonl"), card.prompts)
       const pass = runPassed(s, expected)
       if (pass) passes++
-      card.each.push({ plan, run: r, ended: s.ended, pass, minutes: s.minutes, dead: s.deadContinues, repeats: (s.repeats ?? []).map((x) => `${x.speaker}: ${x.text}`), errors: s.errors ?? [] })
+      card.each.push({
+        plan,
+        run: r,
+        ended: s.ended,
+        pass,
+        minutes: s.minutes,
+        dead: s.deadContinues,
+        pcLineHijacks: s.pcLineHijacks,
+        stageDrops: s.stageDrops,
+        deadNpcViolations: (s.deadNpcViolations ?? []).map((v) => `turn ${v.turn} ${v.detail}`),
+        worldFaults: s.worldFaults ?? [],
+        repeats: (s.repeats ?? []).map((x) => `${x.speaker}: ${x.text}`),
+        errors: s.errors ?? [],
+      })
     }
     if (passes === runs) card.everyTime++
     if (passes > 0) card.atLeastOnce++
@@ -243,6 +285,10 @@ function table(cards: Card[]) {
   row("dead continues", (c) => String(c.deadContinues))
   row("REPEAT lines", (c) => String(c.repeats))
   row("rulings", (c) => String(c.rulings))
+  row("PC line hijacks", (c) => String(c.pcLineHijacks ?? "-"))
+  row("stage drops", (c) => String(c.stageDrops ?? "-"))
+  row("dead NPC violations", (c) => String(c.deadNpcViolations ?? "-"))
+  row("world faults", (c) => String(c.worldFaults ?? "-"))
   row("facts recorded", (c) => String(c.facts ?? "-"))
   row("open threads", (c) => String(c.threads ?? "-"))
   row("errors", (c) => String(c.errors))
@@ -260,6 +306,8 @@ function detail(card: Card) {
   for (const e of card.each) {
     console.log(`${e.pass === undefined ? "" : e.pass ? "pass " : "FAIL "}${e.plan} run ${e.run}: ${e.ended}${e.minutes ? ` in ${e.minutes} min` : ""}, ${e.dead ?? "?"} dead`)
     for (const r of e.repeats) console.log(`  REPEAT ${r}`)
+    for (const v of e.deadNpcViolations ?? []) console.log(`  DEAD_NPC ${v}`)
+    for (const f of e.worldFaults ?? []) console.log(`  WORLD ${f}`)
     for (const x of e.errors) console.log(`  ERROR ${x.slice(0, 160)}`)
   }
 }

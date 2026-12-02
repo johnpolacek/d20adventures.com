@@ -3,7 +3,7 @@ import type { ReplyTarget } from "../sheet/encounter-mode"
 import { spotWords } from "../sheet/placement"
 import { spellWords } from "../sheet/spells"
 import type { StoryBeat } from "../story/beats"
-import { cleanStory } from "../story/clean"
+import { cleanStory, cleanStoryMetered } from "../story/clean"
 import { storyRules } from "../story/prompt"
 import { characterScript, sceneFor, storyOutputObject } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
@@ -63,7 +63,7 @@ ${storyRules(scene)}
 
 Respond as JSON: { "beats": [...] }`
     try {
-      const beats = cleanStory((await generateObject({ prompt, schema: storyOutputObject, viewer: character.id })).object.beats, scene, by)
+      const beats = cleanStoryMetered((await generateObject({ prompt, schema: storyOutputObject, viewer: character.id })).object.beats, scene, by, ports.meter)
       if (beats.length) return beats
     } catch (error) {
       console.error("[writeReply] Falling back to the player's words:", error)

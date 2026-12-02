@@ -19,7 +19,7 @@ import { areasForced } from "../sheet/spell-rounds"
 import { castAgain, castCost, castSpell, isEngineSpell, spellById, withCastSpent } from "../sheet/spells"
 import { applySlotEvent } from "../sheet/turn-slot"
 import { moveBeats, type StoryBeat, type StoryBy, type StoryOutput } from "../story/beats"
-import { cleanStory, type StoryScene } from "../story/clean"
+import { cleanStoryMetered, type StoryScene } from "../story/clean"
 import { storyNames } from "../story/render"
 import { attackBeat, castAnswerBeats, castBeats, concentrationBeat, rollBeat, turnScript } from "../story/turn"
 import type { Turn, TurnCharacter } from "../types/adventure"
@@ -63,8 +63,8 @@ export const leavesForGood = (actionType: NpcActionResult["actionType"]): boolea
 
 // An NPC turn that needs no roll and harms nobody: waiting, holding back, yielding, running away for good, or dying.
 // What it hands over as it does (`effects`) still reaches whoever it gives it to.
-export function handleSkipPassNpcTurn(args: { turn: Turn; npc: TurnCharacter; actionResult: NpcActionResult; scene: StoryScene }): NpcTurnBranchResult {
-  const beatsToAppend = cleanStory(args.actionResult.beats, args.scene, npcStep(args.npc))
+export function handleSkipPassNpcTurn(args: { turn: Turn; npc: TurnCharacter; actionResult: NpcActionResult; scene: StoryScene; meter?: GmPorts["meter"] }): NpcTurnBranchResult {
+  const beatsToAppend = cleanStoryMetered(args.actionResult.beats, args.scene, npcStep(args.npc), args.meter)
   const effects = args.actionResult.effects?.length ? args.actionResult.effects : undefined
   const given = applyNpcEffectsToCharacters({ characters: args.turn.characters, npcId: args.npc.id, effects })
   const updatedCharacters = given.map((character) => {
@@ -335,7 +335,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         ...forced.told.map((fact): StoryBeat => ({ kind: "feature", by: npcStep(args.npc), character: fact.character, name: fact.spell, text: fact.text })),
         ...kept.saves.map((save) => concentrationBeat(npcStep(args.npc), save, names)),
         ...then.beats,
-        ...cleanStory(outcomeResult.beats, args.scene, npcStep(args.npc)),
+        ...cleanStoryMetered(outcomeResult.beats, args.scene, npcStep(args.npc), ports.meter),
       ]
       effects = outcomeResult.effects
       updatedCharacters = applyNpcEffectsToCharacters({ characters: updatedCharacters, npcId: args.npc.id, effects })
@@ -411,7 +411,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         ...rolls,
         ...kept.saves.map((save) => concentrationBeat(npcStep(args.npc), save, storyNames(args.turn.characters))),
         ...then.beats,
-        ...cleanStory(outcomeResult.beats, args.scene, npcStep(args.npc)),
+        ...cleanStoryMetered(outcomeResult.beats, args.scene, npcStep(args.npc), ports.meter),
       ]
       // The harm is the engine's. The outcome may still hand over an item.
       effects = outcomeResult.effects
@@ -508,7 +508,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         ...noticeBeats(npcStep(args.npc), settled.noticed, updatedCharacters),
         ...stayed.saves.map((save) => concentrationBeat(npcStep(args.npc), save, storyNames(args.turn.characters))),
         ...then.beats,
-        ...cleanStory(outcomeResult.beats, args.scene, npcStep(args.npc)),
+        ...cleanStoryMetered(outcomeResult.beats, args.scene, npcStep(args.npc), ports.meter),
       ]
       effects = outcomeResult.effects
       updatedCharacters = applyNpcEffectsToCharacters({ characters: updatedCharacters, npcId: args.npc.id, effects })
@@ -558,7 +558,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         ...castBeats(npcStep(args.npc), args.npc, { name: used.name }, used, names, "uses"),
         ...kept.saves.map((save) => concentrationBeat(npcStep(args.npc), save, names)),
         ...then.beats,
-        ...cleanStory(outcomeResult.beats, args.scene, npcStep(args.npc)),
+        ...cleanStoryMetered(outcomeResult.beats, args.scene, npcStep(args.npc), ports.meter),
       ]
       effects = outcomeResult.effects
       updatedCharacters = applyNpcEffectsToCharacters({ characters: updatedCharacters, npcId: args.npc.id, effects })
@@ -585,7 +585,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
             args.npc.id
           ).catch(() => undefined)
         : undefined
-      beatsToAppend = [...cleanStory(retold?.beats ?? args.actionResult.beats, args.scene, npcStep(args.npc)), ...ruled]
+      beatsToAppend = [...cleanStoryMetered(retold?.beats ?? args.actionResult.beats, args.scene, npcStep(args.npc), ports.meter), ...ruled]
       effects = retold ? retold.effects : args.actionResult.effects
       // An action with no roll (Dodge, Help) is the NPC's whole turn, and leaves its mark.
       if (reading.action) updatedCharacters = takeAction(updatedCharacters, args.npc.id, reading.action).characters

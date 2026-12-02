@@ -153,7 +153,7 @@ Nine models: each AI's top model and its low-price one, plus Sonnet. Slugs are w
 
 - At least 3 runs per plan and probe for every model. Show the spread, not one number.
 - Every model gets the same suite, budget and effort.
-- v1 publishes code checks only: plan outcomes, deaths that continued, repeated NPC lines, probe rulings, errors, first-try schema passes.
+- v1 publishes code checks only: plan outcomes, deaths that continued, repeated NPC lines, dead-NPC resurrections (`deadNpcViolations`), `expectWorld` assertions (where a plan declares them — none of `bench-v1`'s 7 plans do, so only `deadNpcViolations` can change `bench-v1` pass scores), probe rulings, errors, first-try schema passes, plus non-gating fault telemetry (`pcLineHijacks` and `stageDrops`, recorded on v1 without failing a plan until `bench-v2`). Land `deadNpcViolations` and `worldFaults` in `runPassed()` before Phase 2's first real run so every `bench-v1` model is graded on the exact same pass rule (see `plans/gm-evals-v2.md`).
 - Judge verdicts join a later version only when all hold:
   - `judge-labels.json` has enough failing rounds for every published question. Today against-notes catches 1 of 2 and invented-exit has 1 bad round, too few to publish.
   - The judge clears 80% on catches and passes for each question.

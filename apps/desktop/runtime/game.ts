@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { type Content, createGmCore, type Llm } from "@d20/gm-core"
+import { type Content, createGmCore, type GmMeter, type Llm } from "@d20/gm-core"
 import { type CityMap, withCityContext } from "@d20/gm-core/citymap"
 import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
 import { activeHotspots, canActInTurn, modeOf, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
@@ -147,7 +147,7 @@ export async function suggest(save: Save | null, packs: Packs, llm: Llm, input: 
     packs[save!.adventure.planId]?.artifacts.manifest.strangers ? { story: turn.story } : undefined
   )
 }
-export function game(store: LocalStore, packs: Packs, llm: Llm) {
+export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?: GmMeter }) {
   const packFor = (plan: string) => {
     const pack = packs[plan]
     if (!pack) throw new Error("This adventure is not installed.")
@@ -216,6 +216,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm) {
       identity: async () => "local-player",
       sleep: async () => {},
       npcTurnsPerCall: 1,
+      ...(opts?.meter ? { meter: opts.meter } : {}),
     })
     // What a call changed: the story told and the turns finished. The one next to act is no measure: an AI hero waiting
     // on a Death Saving Throw is named next both before and after the NPC ahead of them acts.

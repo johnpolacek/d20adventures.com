@@ -1,4 +1,4 @@
-import { type AdventureRecord, type Content, createGmCore, type GmPorts, type Llm, type Store, type TurnLocks } from "@d20/gm-core"
+import { type AdventureRecord, type Content, createGmCore, type GmMeter, type GmPorts, type Llm, type Store, type TurnLocks } from "@d20/gm-core"
 import { type Arrival, draftHeroConcept, type HeroConcept, writeArrival } from "@d20/gm-core/character/hero-draft"
 import { withCityContext } from "@d20/gm-core/citymap"
 import { type FigureJobRequest, type FigureSheetFile, HERO_FIGURE_FILE_RULES, type HeroFigureFile } from "@d20/gm-core/host/figures"
@@ -174,7 +174,7 @@ export const offerWaits = (turn: { reaction?: { answer?: boolean; expiresAt: num
  * Runs one job against the hosted game. Throws with a message players can read when it cannot. A suggest job returns
  * its replies. With `locks`, beats in parallel exploration run side by side (../../plans/parallel-exploration.md).
  */
-export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: Llm, locks?: TurnLocks): Promise<ActionSuggestion[] | undefined> {
+export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: Llm, locks?: TurnLocks, meter?: GmMeter): Promise<ActionSuggestion[] | undefined> {
   // Some inherited web services recover failed inference with default prose or no roll. A hosted game must keep
   // its last good state instead, so a failed job can simply be retried.
   let inferenceFailure: unknown
@@ -201,7 +201,7 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
       }
     },
   })
-  const core = createGmCore({ llm: tracked, store: guarded, content: hostContent(packs), narration: { afterTurn() {} }, identity: async () => job.userId, sleep: async () => {}, locks })
+  const core = createGmCore({ llm: tracked, store: guarded, content: hostContent(packs), narration: { afterTurn() {} }, identity: async () => job.userId, sleep: async () => {}, locks, ...(meter ? { meter } : {}) })
   const adventure = (await store.getAdventure({ adventureId: job.adventureId })) as (AdventureRecord & { currentTurnId?: string; status?: string }) | null
   if (!adventure) throw new Error("The hosted game is missing.")
   if (!job.turnId || adventure.currentTurnId !== job.turnId) throw new Error("This turn has already advanced.")
@@ -356,6 +356,8 @@ export async function hostLoop(opts: {
   wakes?: (listener: () => void) => () => void
   // Whether the queue is followed live just now (host-main.ts). Without it the worker asks every few seconds.
   live?: () => boolean
+  // Optional eval/runtime telemetry passed to each job's GmPorts.
+  meter?: GmMeter
 }) {
   const jobs = `/api/desktop/host/${opts.adventureId}/jobs`
   let worker: HostWorkerPhase = { phase: "starting" }
@@ -641,7 +643,7 @@ export async function hostLoop(opts: {
       if (job.turnId && closed.has(job.turnId) && (job.kind === "reply" || job.kind === "skip" || job.kind === "roll")) {
         throw new Error("The party moved on from this scene before this action ran.")
       }
-      const suggestions = await runHostJob(job, opts.store, opts.packs, opts.llm, locks)
+      const suggestions = await runHostJob(job, opts.store, opts.packs, opts.llm, locks, opts.meter)
       result = { suggestions }
     } catch (error) {
       result = { error: error instanceof Error ? error.message : "The GM could not finish this action." }

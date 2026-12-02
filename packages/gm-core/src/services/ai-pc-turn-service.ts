@@ -9,7 +9,7 @@ import { spellWords } from "../sheet/spells"
 import { slotOf } from "../sheet/turn-slot"
 import type { StoryBeat } from "../story/beats"
 import { diffCharacters } from "../story/merge-turn"
-import { cleanStory, type StoryScene } from "../story/clean"
+import { cleanStoryMetered, type StoryScene } from "../story/clean"
 import { type KnownFact, knowledgeNote } from "../story/knowledge"
 import type { WorldState } from "../story/world-state"
 import { type NamesHeard, namesHeard, unheardNote } from "../story/names"
@@ -216,7 +216,7 @@ export function createAiPcTurnService(ports: GmPorts) {
     const idle = noOneToWorkOnNote(args.character, args.allCharacters)
     const prompt = `${buildAiPcIntentPrompt(args.character, args.narrative, roster, args.scene, args.premise, args.lately, args.knowledge, unheard, args.led, bound, idle, args.exploration)}${args.standing ? `\n\n${args.standing}\nWhat ${args.character.name} does fits where they stand: a target out of sight cannot be shot, and one farther than they can walk this turn cannot be reached in melee.` : ""}`
     const { object } = await generateObject({ prompt, schema: storyOutputObject, viewer: args.character.id })
-    const beats = cleanStory(object.beats, args.scene, { step: "reply", character: args.character.id })
+    const beats = cleanStoryMetered(object.beats, args.scene, { step: "reply", character: args.character.id }, ports.meter)
     if (!beats.length) throw new Error(`Empty intent generated for AI companion ${args.character.name}`)
     return beats
   }

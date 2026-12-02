@@ -5,6 +5,7 @@ import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { TurnRecord } from "@d20/gm-core"
 import { namesMetBefore } from "@d20/gm-core/story/names"
+import { mergeWorldState, type WorldState } from "@d20/gm-core/story/world-state"
 import { findCurrentActor } from "@d20/gm-core/utils/turn-actors"
 import { applyCharacterUpdates } from "../runtime/characters"
 import { adventureList, type GameCommand, game, type Packs, suggest, transitionsOf } from "../runtime/game"
@@ -32,6 +33,8 @@ type Probe = {
   // Turns to copy from a playtest save, first and last order, as the GM reads only the last five. `lead` opens the scene
   // on the real round end that led into it.
   story?: { save: string; turns: [number, number]; lead?: boolean }
+  // Optional seeded world state (dead NPCs, flags, factions, NPC attitudes) merged into the save before the first turn.
+  worldState?: Partial<WorldState>
   rounds: number
   replies: string[]
 }
@@ -70,6 +73,9 @@ function seed(store: LocalStore, probe: Probe) {
     }
     start.order = copied.length + 1
     save.turns = [...(copied as TurnRecord[]), start]
+  }
+  if (probe.worldState) {
+    save.adventure.worldState = mergeWorldState(save.adventure.worldState, probe.worldState)
   }
   // The party has been together since the gate, unless the probe starts there and the heroes are still strangers.
   if (!probe.story) return store.save()

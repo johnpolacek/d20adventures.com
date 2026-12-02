@@ -3,7 +3,7 @@ import { appendFileSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, 
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import type { TurnRecord } from "@d20/gm-core"
+import type { GmMeter, TurnRecord } from "@d20/gm-core"
 import { jobLane, type LaneTarget, selectNextJob } from "@d20/gm-core/host/jobs"
 import { isHumanPc, isOpenSpotlight, isParallelExploration, pendingHumanPcs, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { isFocusGathering } from "@d20/gm-core/sheet/focus"
@@ -13,6 +13,7 @@ import { type GameCommand, game, type Packs, transitionsOf } from "../runtime/ga
 import { type HostJob, type HostPost, hostLoop } from "../runtime/host"
 import { localLlm } from "../runtime/llm"
 import { LocalStore } from "../runtime/store"
+import { checkExpectWorld, type DeadNpcViolation, deadNpcViolationsOf, type ExpectWorld } from "./eval-reliability"
 import { loadRecordSuite, parseSuite } from "./eval-suites"
 import { type Metered, meter, type Stamp, stamp } from "./run-stamp"
 import { loadPack } from "./scene-judge"
@@ -57,6 +58,8 @@ type Plan = {
   // "order" plays exploration in fixed party order, as a host may set it, so every hero acts each round. Open
   // Spotlight, the default, gives each round's beat to one hero.
   spotlight?: "open" | "order"
+  // End-of-run worldState invariants graded deterministically against store.state.adventure.worldState.
+  expectWorld?: ExpectWorld
 }
 
 // A plan and the plans it goes on to, in order.
@@ -100,6 +103,14 @@ type Summary = {
   repeats: { speaker: string; text: string; turns: number[] }[]
   // What the game ruled out of a hero's move, told in the story: a spell they do not know, an attack out of reach.
   rulings: { turn: number; who: string; name: string; text: string }[]
+  // Spoken lines attributed to a living PC outside their own reply step, dropped by cleanStory.
+  pcLineHijacks: number
+  // Invalid or disallowed stage references dropped by cleanStory.
+  stageDrops: number
+  // Non-summoned NPCs that died on an earlier turn and later appeared alive or acted/spoke.
+  deadNpcViolations: DeadNpcViolation[]
+  // Missed expectWorld invariants at the end of a stage.
+  worldFaults: string[]
   errors: string[]
   minutes: number
   // What ran and what its calls cost (run-stamp.ts).
@@ -154,12 +165,19 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   let rolled = 0
   const storyLength = () => store.state!.turns.reduce((n, t) => n + t.story.length, 0)
   const metering = meter()
+  const cleanStats = { pcLineHijacks: 0, stageDrops: 0 }
+  const storyMeter: GmMeter = {
+    storyClean(stats) {
+      cleanStats.pcLineHijacks += stats.pcLineHijacks
+      cleanStats.stageDrops += stats.stageDrops
+    },
+  }
   const m = localLlm(provider, scratch, (patch) => applyCharacterUpdates(store.current().characters, patch.characterUpdates), true, modelName, true, { effort, onCall: metering.onCall, onSchema: metering.onSchema })
   const step = async (command: GameCommand) => {
     const t0 = Date.now()
     const before = store.state ? storyLength() : 0
     try {
-      await game(store, packs, m.llm)(command)
+      await game(store, packs, m.llm, { meter: storyMeter })(command)
       const beats = storyLength() - before
       calls.push({ kind: command.kind, ms: Date.now() - t0, beats, offer: !!store.current().reaction && store.current().reaction?.answer === undefined })
       log(`>> ${command.kind}${"text" in command ? `: ${command.text}` : ""}${"result" in command ? ` d20 ${command.result}${command.second ? `/${command.second}` : ""}` : ""} [${((Date.now() - t0) / 1000).toFixed(1)}s, ${beats} beats]`)
@@ -230,6 +248,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
       emit: () => {},
       stopped: () => stop,
       wait: async () => void (stop = queue.length === 0 && running.size === 0),
+      meter: storyMeter,
     })
     log(`>> parallel batch of ${jobs.length} [${((Date.now() - t0) / 1000).toFixed(1)}s, ${storyLength() - before} beats]`)
   }
@@ -249,6 +268,8 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   let ended = "step limit"
   // The turns of adventures the run went on from.
   const earlier: TurnRecord[] = []
+  const worldFaults: string[] = []
+  let finalStage = plan
   try {
     const party = plan.party ?? [plan.hero]
     const ai = new Set(plan.ai ?? [])
@@ -270,8 +291,11 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
           ended = "completed"
           break
         }
+        // Check the finished chapter's world invariants before moving on to the next adventure.
+        if (stage.expectWorld) worldFaults.push(...checkExpectWorld(state.adventure.worldState, stage.expectWorld))
         // The story goes on: the next adventure starts from this ending.
         stage = chain[++at]
+        finalStage = stage
         earlier.push(...store.state!.turns)
         log(`\n##### going on to ${stage.adventure}`)
         await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), adventure: stage.adventure, party: party.map((id) => ({ id, ai: ai.has(id) })), replace: true, continues: true })
@@ -373,6 +397,8 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     k.n++
     k.maxMs = Math.max(k.maxMs, c.ms)
   }
+  if (finalStage.expectWorld) worldFaults.push(...checkExpectWorld(store.state?.adventure.worldState, finalStage.expectWorld))
+  const deadNpcViolations = deadNpcViolationsOf(turns)
   return {
     plan: name,
     ended,
@@ -387,6 +413,10 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
         .filter((b) => b.kind === "feature" && b.by?.step === "reply" && b.name && !/ casts | uses /.test(b.text ?? ""))
         .map((b) => ({ turn: t.order ?? 0, who: b.character ?? "", name: b.name ?? "", text: (b.text ?? "").slice(0, 140) }))
     ),
+    pcLineHijacks: cleanStats.pcLineHijacks,
+    stageDrops: cleanStats.stageDrops,
+    deadNpcViolations,
+    worldFaults,
     errors,
     minutes: Math.round((Date.now() - started) / 6000) / 10,
     stamp: await stamp({ provider, model: modelName, effort, suite }, metering.report()),
@@ -411,11 +441,14 @@ function print(s: Summary) {
   if (!s.path) return
   console.log(`path: ${s.path.map((p) => `${p.encounter}×${p.rounds}`).join(" > ")}`)
   console.log(`calls: ${Object.entries(s.calls).map(([k, v]) => `${k} ${v.n}× avg ${(v.avgMs / 1000).toFixed(1)}s max ${(v.maxMs / 1000).toFixed(1)}s`).join(", ")}; ${s.deadContinues} continues added nothing`)
+  if (s.pcLineHijacks || s.stageDrops) console.log(`clean: ${s.pcLineHijacks} PC line hijacks, ${s.stageDrops} stage drops`)
   const end = s.hero.at(-1)
   console.log(`hero at the end: ${end?.health ?? "?"}% health${end?.levelDue ? `, level ${end.levelDue} owed` : ""}`)
   if (s.party) console.log(`party at the end: ${Object.entries(s.party).map(([id, h]) => `${id} ${h ?? "?"}%`).join(", ")}`)
   for (const r of s.repeats) console.log(`REPEAT ${r.speaker} in turns ${r.turns.join(" and ")}: "${r.text}"`)
   for (const r of s.rulings ?? []) console.log(`RULING turn ${r.turn} ${r.who} ${r.name}: ${r.text}`)
+  for (const v of s.deadNpcViolations ?? []) console.log(`DEAD_NPC turn ${v.turn} ${v.detail}`)
+  for (const f of s.worldFaults ?? []) console.log(`WORLD ${f}`)
   for (const e of s.errors) console.log(`ERROR ${e}`)
 }
 

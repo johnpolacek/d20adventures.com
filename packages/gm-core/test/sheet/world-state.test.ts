@@ -430,4 +430,46 @@ test("influenceModesForCheck applies SRD 5.2.1 Persuasion Advantage/Disadvantage
     ),
     [{ mode: "advantage", from: "Garlan (helpful)" }]
   )
+
+  // Hostile NPC -> Disadvantage on Persuasion
+  assert.deepEqual(
+    influenceModesForCheck(
+      { kind: "skill", skill: "persuasion" },
+      { attitudes: { barok: "hostile" }, target: { id: "barok", kind: "npc", label: "Barok Redbeard" }, present }
+    ),
+    [{ mode: "disadvantage", from: "Barok Redbeard (hostile)" }]
+  )
+
+  // Multiple living NPCs with neither explicit target nor pickTarget -> empty (never guesses wrong NPC)
+  assert.deepEqual(
+    influenceModesForCheck({ kind: "skill", skill: "persuasion" }, { attitudes, present }),
+    []
+  )
+
+  // Dead or fled NPCs do not block the single living NPC fallback
+  assert.deepEqual(
+    influenceModesForCheck(
+      { kind: "skill", skill: "persuasion" },
+      {
+        attitudes: { garlan: "friendly", barok: "hostile" },
+        present: [
+          { id: "garlan", name: "Garlan", type: "npc" },
+          { id: "barok", name: "Barok Redbeard", type: "npc", dead: true },
+          { id: "larya", name: "Larya Halloway", type: "npc", fled: true },
+        ],
+      }
+    ),
+    [{ mode: "advantage", from: "Garlan (friendly)" }]
+  )
+
+  // Other social skills (Intimidation, Deception) are unaffected by Persuasion Influence attitude
+  for (const skill of ["intimidation", "deception"]) {
+    assert.deepEqual(
+      influenceModesForCheck(
+        { kind: "skill", skill },
+        { attitudes: { garlan: "friendly", barok: "hostile" }, target: { id: "barok", kind: "npc", label: "Barok Redbeard" }, present }
+      ),
+      []
+    )
+  }
 })

@@ -14,6 +14,7 @@ import { blockActionsOf } from "@d20/gm-core/sheet/stat-block-actions"
 import type { SpellEffect } from "@d20/gm-core/sheet/turn-effect"
 import { authoredText } from "@d20/gm-core/story/authored"
 import { storyNames } from "@d20/gm-core/story/render"
+import type { NpcAttitude } from "@d20/gm-core/story/world-state"
 import type { Character } from "@d20/gm-core/types/character"
 import { isAttackRoll, isCastRoll } from "@d20/gm-core/validations/roll-requirement-schema"
 import { encounterFloor } from "../runtime/floor"
@@ -111,6 +112,8 @@ type Probe = {
   loud?: boolean
   // Whether the read takes a fight to be on. False is a talk or a trade, where a move draws no Opportunity Attack.
   fight?: boolean
+  // Engine-tracked 5e 2024 SRD NPC attitudes keyed by NPC id, passed to readAction for Influence checks.
+  attitudes?: Record<string, NpcAttitude>
 }
 // A stake as a scene writes it: damage or healing, or a condition given ("condition") or ended ("end-condition").
 type Wanted = { on: string; target: string; kind: string; condition?: string }
@@ -228,6 +231,7 @@ async function runOnce(probe: Probe, provider: string, modelName: string | undef
       narrativeContext: probe.narrative ?? "",
       // The hero and the encounter's NPCs, so an attack has someone to land on.
       present: everyone,
+      ...(probe.attitudes ? { attitudes: probe.attitudes } : {}),
     })
     // A spell with a spell attack is a roll to throw. Any other cast is read with no roll.
     const got = reading.roll

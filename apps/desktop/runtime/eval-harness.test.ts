@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { test } from "node:test"
 import { validateEvalSuites } from "../scripts/eval-check"
 import { formatForecast, gradeForecast, parseExpectations, parseTokenBudget, readMetric } from "../scripts/eval-forecast"
+import { checkExpectWorld, deadNpcViolationsOf, runPassed } from "../scripts/eval-reliability"
 import { loadArraySuite, loadRecordSuite, parseSuite } from "../scripts/eval-suites"
 import { checkBudget, readSessionLedger, recordSessionSpend } from "../scripts/usage-gate"
 
@@ -129,4 +130,81 @@ test("practice and holdout eval suites stay disjoint and pass deterministic pre-
 
   const check = await validateEvalSuites("all")
   assert.deepEqual(check.errors, [])
+})
+
+test("deadNpcViolationsOf allows dead NPCs to stay listed with dead: true and flags resurrections or beats", () => {
+  const baseTurn = (order: number, encounterId: string, characters: unknown[], story: unknown[]) =>
+    ({
+      _id: `t-${order}`,
+      adventureId: "adv-1",
+      encounterId,
+      title: encounterId,
+      order,
+      characters,
+      story,
+    }) as Parameters<typeof deadNpcViolationsOf>[0][number]
+
+  // Turn 1: bandit dies; Turn 2: bandit still listed with dead: true -> valid (0 violations).
+  const clean = deadNpcViolationsOf([
+    baseTurn(1, "ambush", [{ id: "bandit", name: "Bandit", type: "npc", hitPoints: 0, dead: true }], []),
+    baseTurn(2, "ambush", [{ id: "bandit", name: "Bandit", type: "npc", hitPoints: 0, dead: true }], []),
+  ])
+  assert.deepEqual(clean, [])
+
+  // Turn 2: dead bandit reappears alive AND speaks -> 2 violations; summoned NPC ignored.
+  const bad = deadNpcViolationsOf([
+    baseTurn(
+      1,
+      "ambush",
+      [
+        { id: "bandit", name: "Bandit", type: "npc", hitPoints: 0, dead: true },
+        { id: "spirit", name: "Wolf Spirit", type: "npc", hitPoints: 0, dead: true, master: { summoned: true } },
+      ],
+      []
+    ),
+    baseTurn(
+      2,
+      "tavern",
+      [
+        { id: "bandit", name: "Bandit", type: "npc", hitPoints: 11 },
+        { id: "spirit", name: "Wolf Spirit", type: "npc", hitPoints: 10, master: { summoned: true } },
+      ],
+      [{ kind: "line", by: { step: "npc", character: "bandit" }, speaker: "bandit", text: "Back again!" }]
+    ),
+  ])
+  assert.equal(bad.length, 2)
+  assert.deepEqual(
+    bad.map((v) => `${v.npcId}:${v.kind}`),
+    ["bandit:alive", "bandit:beat"]
+  )
+})
+
+test("checkExpectWorld and runPassed grade world-state invariants and dead-NPC violations", () => {
+  const ws = {
+    deadNpcs: { silas: { atEncounterId: "hold", round: 3, name: "Silas" } },
+    flags: { "oathStone.reachedKordavos": true },
+    factions: { "city-watch": -10 },
+    attitudes: { "garlan-ironfist": "unfriendly" as const },
+  }
+  assert.deepEqual(
+    checkExpectWorld(ws, {
+      deadNpcs: ["silas"],
+      flags: { "oathStone.reachedKordavos": true },
+      factions: { "city-watch": { max: 0 } },
+      attitudes: { "garlan-ironfist": ["unfriendly", "hostile"] },
+    }),
+    []
+  )
+
+  const faults = checkExpectWorld(ws, {
+    deadNpcs: ["bandit"],
+    flags: { "oathStone.reachedKordavos": false },
+    factions: { "city-watch": { min: 5 } },
+    attitudes: { "garlan-ironfist": ["friendly"], "barok-redbeard": ["hostile"] },
+  })
+  assert.equal(faults.length, 5)
+
+  assert.equal(runPassed({ ended: "completed", errors: [], repeats: [], deadNpcViolations: [], worldFaults: [] }, "completed"), true)
+  assert.equal(runPassed({ ended: "completed", errors: [], repeats: [], deadNpcViolations: [{ npcId: "silas" }], worldFaults: [] }, "completed"), false)
+  assert.equal(runPassed({ ended: "completed", errors: [], repeats: [], deadNpcViolations: [], worldFaults: ["bad flag"] }, "completed"), false)
 })

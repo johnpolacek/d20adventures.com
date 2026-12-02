@@ -33,7 +33,7 @@ import { type CastCost, castAgain, castCost, castSpell, isEngineSpell, spellById
 import { resolveScrollCheck } from "../sheet/scrolls"
 import { withSlot } from "../sheet/turn-slot"
 import type { StoryBeat } from "../story/beats"
-import { cleanStory, type StoryScene } from "../story/clean"
+import { cleanStoryMetered, type StoryScene } from "../story/clean"
 import { type KnownFact, ledgerNote } from "../story/knowledge"
 import { castLimitsNote } from "../story/limits"
 import { namesHeard, namesNote } from "../story/names"
@@ -513,7 +513,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
 
     try {
       const { object } = await generateObject({ prompt: rollOutcomePrompt, schema: storyOutputObject })
-      const outcome = cleanStory(object.beats, scene, by).filter((b) => !("text" in b) || sanitizeRollOutcome(b.text))
+      const outcome = cleanStoryMetered(object.beats, scene, by, ports.meter).filter((b) => !("text" in b) || sanitizeRollOutcome(b.text))
       added = [...rolls, ...outcome]
     } catch (error) {
       console.error("[resolvePlayerRollResult] Error generating roll outcome:", error)

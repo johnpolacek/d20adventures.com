@@ -5,9 +5,9 @@ import type { MerchantRuntimeState, PartyPack } from "./sheet/party-pack"
 import type { EncounterFloor } from "./sheet/placement"
 import type { PendingReaction } from "./sheet/reactions"
 import type { Sheet } from "./sheet/sheet"
-import type { StoryBeat } from "./story/beats"
+import type { StoryBeat, StoryBy } from "./story/beats"
 import type { TurnMerge } from "./story/merge-turn"
-import type { StoryPlace } from "./story/clean"
+import type { StoryCleanStats, StoryPlace } from "./story/clean"
 import type { KnownFact } from "./story/knowledge"
 import type { WorldState } from "./story/world-state"
 import type { TurnCharacter } from "./types/adventure"
@@ -189,6 +189,10 @@ export interface TurnLocks {
   held(key: string): boolean
 }
 
+export interface GmMeter {
+  storyClean?(stats: StoryCleanStats, by: StoryBy): void
+}
+
 /** Each game runtime owns its ports. There is no process-wide provider state. */
 export interface GmPorts {
   llm: Llm
@@ -203,4 +207,6 @@ export interface GmPorts {
   npcTurnsPerCall?: number
   // A host that runs parallel exploration's beats side by side. Unset, every beat plays in one lane as before.
   locks?: TurnLocks
+  // Optional eval/runtime telemetry. Existing adapters omit it.
+  meter?: GmMeter
 }

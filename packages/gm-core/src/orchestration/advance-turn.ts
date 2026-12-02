@@ -28,7 +28,7 @@ import { sideOf } from "../sheet/sides"
 import { roundTurns } from "../sheet/spell-rounds"
 import { authoredStory } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
-import { cleanStory, withoutSaidAgain } from "../story/clean"
+import { cleanStory, cleanStoryMetered, withoutSaidAgain } from "../story/clean"
 import { cleanLearned, learnedField, privateFacts } from "../story/knowledge"
 import { heardNames } from "../story/names"
 import { storyRules } from "../story/prompt"
@@ -168,7 +168,7 @@ export function createAdvanceTurn(ports: GmPorts) {
           : (await generateObject({ prompt: buildWikiEncounterProgressionPrompt(packet, scene), schema: wikiEncounterProgressionSchema })).object
       const told = tellRound(
         withoutSaidAgain(
-          cleanStory(llmResult.beats, scene, { step: "round" }),
+          cleanStoryMetered(llmResult.beats, scene, { step: "round" }, ports.meter),
           [...allTurns.filter((row) => row._id !== turnId), turn].flatMap((row) => row.story as StoryBeat[])
         ),
         packet.outputContract.playerCharacterNames
@@ -515,7 +515,7 @@ export function createAdvanceTurn(ports: GmPorts) {
     // Log the LLM's raw response with request ID
     console.log(`[advanceTurn:${requestId}] LLM result:`, JSON.stringify(llmResult, null, 2))
     const told = tellRound(
-      cleanStory(llmResult.beats, legacyScene, { step: "round" }),
+      cleanStoryMetered(llmResult.beats, legacyScene, { step: "round" }, ports.meter),
       playerCharacters.map((c) => c.name)
     )
 

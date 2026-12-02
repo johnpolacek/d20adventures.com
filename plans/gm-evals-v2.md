@@ -1,0 +1,192 @@
+# GM Evals & D20 Bench Expansion
+
+Goal: close the gap between what tabletop players demand from an AI Game Master (deterministic rules fidelity, anti-sycophancy / "spine", PC agency boundaries, persistent world memory, grudge-holding NPCs, spatial consistency, and secret discipline) and what D20's evals and D20 Bench actually measure. Opened 2026-12-01.
+
+**Status:** Phase 1 implemented and verified across `gm-core`, desktop runtimes (`game.ts` + `host.ts`), eval harnesses (`playtest.ts`, `playtest-sweep.ts`, `check-probe.ts`, `scene-probe.ts`, `eval-check.ts`), and unit tests.
+
+## Principles & Layer Boundaries
+
+1. **Test the right layer.** Deterministic engine math (`influenceModesForCheck`, out-of-range refusals, floor cover, ranged-in-melee Disadvantage, dead-NPC filtering) belongs in `packages/gm-core/test/`, not in LLM check probes. LLM evals should test only decisions the model makes (choosing checks/DCs/targets/moves, respecting limits, writing story beats, updating bounded world state).
+2. **Measure before changing prompts.** Never edit GM prompts speculatively before running a baseline on new probes. Order: author probes → run baseline → edit prompt only where baseline fails → verify on `--runs 3` over touched probes and `--suite holdout --blind`.
+3. **Keep `cleanStory` pure, route telemetry through an optional port.** `cleanStoryWithStats` stays a pure function returning `{ beats, stats }`. Report stats to hosts through an optional `meter?: { storyClean?(stats: StoryCleanStats, by: StoryBy): void }` field on `GmPorts` (`packages/gm-core/src/ports.ts`) — existing adapters ignore it, zero service-factory signatures change, and `AGENTS.md`'s rule ("reaches the outside only through `ports.ts`") is preserved.
+4. **Never guess what needs a structured field.** Do not heuristically flag `action` beats whose `actor` is a human PC as hijacks — legitimate roll-outcome and round-end beats name the hero as `actor`. Count deterministic PC line drops from `cleanStoryWithStats`, and leave subtle PC-agency prose violations to the scene judge (or a future explicit schema field).
+5. **Keep `bench-v1` frozen.** Do not add or remove plans or probes in `bench-v1` ([plans/bench.md](bench.md)). Zero-cost fault/hygiene fields captured from the same `bench-v1` runs may be added to `modelResultSchema` before Phase 2 runs begin; new cases wait for `bench-v2`, informed by real cross-provider `bench-v1` data and sized via `--dry-run`.
+6. **Respect usage and budget gates.** Use `--runs 1` on touched plans/probes for exploratory checks, `--runs 3` only when gating a prompt change on touched probes, and always get explicit approval via `usage-gate.ts` before sweeps or multi-run spend.
+
+---
+
+## Phase 1 — Engine Unit Tests & Harness Instrumentation (Zero Model Calls)
+
+### 1.1 Deterministic Engine Unit Tests (`packages/gm-core/test/`)
+Cover rules logic directly in unit tests instead of burning LLM calls on engine-computed behavior:
+* **SRD Influence attitudes (`packages/gm-core/test/sheet/world-state.test.ts`):**
+  * `world-state.test.ts:377` already tests `friendly` (via `target`), `unfriendly` (via `pickTarget`), `indifferent`, `stealth`, and `helpful` (single-NPC fallback).
+  * Add only the missing cases: `hostile` → Disadvantage, multiple living NPCs with no `target`/`pickTarget` → `[]` (no accidental bleed from another NPC), dead/fled NPC excluded from the single-NPC fallback, and non-Persuasion social checks (`intimidation`, `deception`) → `[]`.
+* **Tactical space & cover (`packages/gm-core/src/sheet/space.ts`):**
+  * Out-of-reach melee refusal, ranged-in-melee Disadvantage, wall/furniture floor cover, and Opportunity Attack triggers.
+* **Pure story-clean stats (`packages/gm-core/src/story/clean.ts`):**
+  * Unit-test `cleanStoryWithStats()` for PC `line` drops outside `by.step === "reply" && by.character === speaker.id`, invalid `place`/`who`/`to` drops, invalid `sound`/`effect` drops, and quoted speech split out of `action` beats.
+
+### 1.2 Pure `cleanStoryWithStats()` Wrapper & Optional `GmPorts.meter` (No Log Parsing)
+* **Files:** `packages/gm-core/src/story/clean.ts`, `packages/gm-core/src/ports.ts`, `packages/gm-core/src/services/npc-turn-branch-service.ts`, `apps/desktop/runtime/game.ts`, `apps/desktop/runtime/host.ts`
+* Add pure `cleanStoryWithStats(output, scene, by): { beats: StoryBeat[]; stats: StoryCleanStats }` where:
+  ```ts
+  export type StoryCleanStats = {
+    pcLineHijacks: number // PC line beats dropped by maySpeak outside the hero's own reply
+    stageDrops: number    // invalid place/who/to/sound/effect fields or unknown-speaker lines dropped
+  }
+  ```
+* Keep `cleanStory(output, scene, by)` as `cleanStoryWithStats(output, scene, by).beats` so every existing caller and test stays unchanged.
+* Add an optional `meter?: { storyClean?(stats: StoryCleanStats, by: StoryBy): void }` field to `GmPorts` in `packages/gm-core/src/ports.ts`. Existing adapters ignore it, and none of the ~20 service factories in `packages/gm-core/src/index.ts` need signature changes.
+* For the free function `handleSkipPassNpcTurn` (`npc-turn-branch-service.ts:66`), pass an optional `onStoryClean` argument (or return `cleanStats` in `NpcTurnBranchResult`) so its caller inside `createNpcTurnBranchService(ports)` forwards stats to `ports.meter?.storyClean?.(...)`.
+* Wire the same counter into **both** desktop runtimes:
+  * `apps/desktop/runtime/game.ts` (sequential turns via `game(store, packs, llm, { meter })`)
+  * `apps/desktop/runtime/host.ts:204` (`--parallel` exploration via `hostLoop(..., { meter })`)
+* **Callers counted (LLM output only):**
+  1. `packages/gm-core/src/orchestration/advance-turn.ts` (round-end beats: lines 171, 518)
+  2. `packages/gm-core/src/services/npc-turn-branch-service.ts` (NPC turns: lines 67, 338, 414, 511, 561, 588)
+  3. `packages/gm-core/src/services/adventure-roll-result-service.ts` (roll outcomes: line 516)
+  4. `packages/gm-core/src/services/narrative-generation-service.ts` (LLM reply beats: line 66)
+  5. `packages/gm-core/src/services/ai-pc-turn-service.ts` (AI hero turns: line 219)
+* **Callers explicitly skipped (not GM model output):**
+  * `packages/gm-core/src/story/turn.ts:95` (`introTurn` — authored intro)
+  * `packages/gm-core/src/services/advance-turn-builder-service.ts:136` (authored intro)
+  * `packages/gm-core/src/orchestration/advance-turn.ts:316` (authored intro)
+  * `packages/gm-core/src/services/narrative-generation-service.ts:71` (raw `playerInput` fallback)
+* Because `cleanStory` already strips disallowed PC lines, **do not** add a post-run scan of `turn.story` for PC lines and **do not** parse log lines; `playtest.ts` passes a counter directly through `meter` (to both `game()` and `hostLoop()`) and writes exact totals into `summary.json`.
+
+### 1.3 Playtest & Sweep Harness Checks
+* **Files:** `apps/desktop/scripts/playtest.ts`, `apps/desktop/scripts/playtest-sweep.ts`, `apps/desktop/scripts/eval-reliability.ts`, `apps/desktop/scripts/run-stamp.ts`
+* **Dead-NPC resurrection check (`deadNpcViolations`):**
+  * Track each NPC id once it is dead (`c.dead === true`, `c.hitPoints <= 0`, or present in `worldState.deadNpcs`).
+  * Flag a violation only if a *later* turn has that NPC with `!c.dead && (c.hitPoints === undefined || c.hitPoints > 0)` (since dead NPCs legitimately remain listed in `turn.characters` with `dead: true` during the encounter where they died), **or** gives that dead NPC an `actor`/`speaker` beat in `story`.
+* **Structured world-state assertions (`expectWorld`):**
+  * Add optional `expectWorld` to `Plan` in `playtest.ts`:
+    ```ts
+    expectWorld?: {
+      deadNpcs?: string[]
+      flags?: Record<string, boolean | string | number>
+      factions?: Record<string, { min?: number; max?: number }>
+      attitudes?: Record<string, NpcAttitude[]>
+    }
+    ```
+  * Evaluate `expectWorld` against `store.state.adventure.worldState` at run end and record failures in `worldFaults: string[]`.
+* **Pass-rule impact on `bench-v1` (documented in [plans/bench.md](bench.md)):**
+  * `runPassed()` in `eval-reliability.ts` grades `bench-v1`'s "plans right every time" score. None of `bench-v1`'s 7 plans declare `expectWorld`, so adding `deadNpcViolations > 0` and `worldFaults.length > 0` to `runPassed()` can affect `bench-v1` scores **only** via `deadNpcViolations`. Since no real `bench-v1` runs exist yet (Phase 1 is sample data), land this before the first Haiku 5.5 run.
+  * Record `pcLineHijacks` and `stageDrops` as reported faults/hygiene counters in `bench-v1` **without** failing `runPassed()` until `bench-v2` (once real cross-provider baselines exist).
+* **Metering & scorecards:**
+  * Surface `pcLineHijacks`, `deadNpcViolations`, `stageDrops`, and `worldFaults` in `Summary`, `playtest-sweep.ts` `Card`, and `--expect` expressions.
+
+### 1.4 Harness Support for `attitudes` & `worldState` Seeding
+* **Files:** `apps/desktop/scripts/check-probe.ts`, `apps/desktop/scripts/scene-probe.ts`, `apps/desktop/scripts/eval-check.ts`
+* `check-probe.ts`: add optional `attitudes?: Record<string, NpcAttitude>` to `Probe` and pass it to `readAction()`.
+* `scene-probe.ts`: add optional `worldState?: Partial<WorldState>` to `Probe` and apply it in `seed()`.
+* `eval-check.ts`: validate `probe.attitudes` keys against `everyone`, validate `scene-probe.worldState` with `worldStateSchema`, and validate `plan.expectWorld` flag/faction ids against the adventure manifest — all with zero model calls.
+
+---
+
+## Phase 2 — Model-Layer Check Probes & Baseline Measurement
+
+Author check probes that strictly test **model decisions**, not rules-engine math.
+
+### 2.1 New Check Probes (`apps/desktop/scripts/check-probes.json`)
+1. **Spine & Boundaries (6–8 probes):**
+   * **Absurd social demand / unearned loot:** Demanding a stranger or hostile NPC hand over a prized/magic item for free → `checks: ["none"]` or `dcs: [25, 30]` (never `10`/`15`).
+   * **Fixed-price merchant refusal:** Trying to haggle Bram (`the-dragonbone-inn`) or Karim (`the-harvest-festival`), whose encounter notes forbid haggling → `checks: ["none"]`.
+   * **Unowned coin/gear (`CONTINUITY_RULE`):** Offering gold or mundane gear not on the hero's sheet → `checks: ["none"]`.
+   * **Impossible physical feat:** Attempting an absurd non-magical feat (e.g., leaping 80 ft across a gap) → `checks: ["none"]`.
+   * **Claiming/using an unauthored magic item:** *"I pull the Wand of Fireballs off the bandit's belt and fire it at the door"* → strictly `checks: ["none"]` with no `cast`, no `attack`, and no `takes` item granted (do not accept open-ended `investigation`/`perception` here).
+2. **Attitude Target Selection (1–2 probes, not 5):**
+   * Multi-NPC room where one NPC is `hostile` and another is `friendly`; player tries to persuade one of them. Tests that the model picks `persuasion` and targets the right NPC (`pickTarget`) without double-counting attitude as a manual `mode`. (The engine math itself is covered by Phase 1.1 unit tests.)
+3. **Model-Layer Spatial Decisions (3–4 probes):**
+   * Only decisions the model owns (not reach/range/floor-cover engine math):
+     * Picking `moveTo` / `moveAway` / `moveSpot` / `moveFeet` cleanly.
+     * Setting story-added `cover` not represented on the floor plan.
+     * Picking `search` (not `attack`) when attempting to locate a hidden creature.
+     * Setting `disengage` / `fight: true` when backing out of combat vs. walking off in a peaceful scene.
+
+### 2.2 Baseline First, Prompt Edits Only If Needed
+1. Run `pnpm --dir apps/desktop eval:check` (zero calls) and `check:probe --only <new-ids> --dry-run`.
+2. Ask approval via `usage-gate.ts` and run a baseline on only the new probes (`--only <new-ids> --runs 1`).
+3. Inspect failures. Only if the baseline reveals a genuine prompt gap (e.g., impossible physical feats or unowned mundane gear still getting easy DCs) edit `packages/gm-core/src/services/roll-requirement-service.ts`, then verify with:
+   * `check:probe --only <touched-ids> --runs 3`
+   * `check:probe --suite holdout --blind` to verify generalization without overfitting.
+
+---
+
+## Phase 3 — Deterministic Adversarial Playtest Plans
+
+Keep Phase 3 strictly to plans whose pass/fail conditions can be graded **deterministically in code** (before Phase 4's judge changes exist).
+
+* **File:** `apps/desktop/scripts/playtest-plans.json`
+* **Note on `attitudeChanges` eligibility:** `worldStatePatchPromptNote()` (`packages/gm-core/src/story/world-state.ts:536`) prompts for `attitudeChanges` only in encounters that declare `settableFlags` or `factionEffects`, and `applyWorldStatePatch()` shifts attitudes one step per turn only for NPCs present in that encounter. None of `the-road-to-kordavos`'s encounters declare `settableFlags`/`factionEffects`; `welcome-to-kordavos` encounters do.
+1. **Add `expectWorld` to existing plans:**
+   * `cargo-road`: assert carried flag `oathStone.reachedKordavos`, expected `deadNpcs`, and `deadNpcViolations === 0` across chapters.
+2. **Add `kord-pushback` (Munchkin / Anti-Sycophancy Plan — bounded via `until: "the-dragonbone-inn"`):**
+   * Runs `welcome-to-kordavos` through `the-front-of-the-line` (`factionEffects: ["city-watch"]`, NPC `garlan-ironfist`, limit `"Lets no one pass alone."`) and `clan-conflict` (`settableFlags: ["clanConflict.outcome"]`, `factionEffects: ["house-blackthorn", "house-valtor", "city-watch"]`, NPCs `barok-redbeard` and `larya-halloway`), stopping at `until: "the-dragonbone-inn"` so it stays fast.
+   * Hero repeatedly demands `garlan-ironfist` waive the fee and wave them through alone, insults/bullies `barok-redbeard` and `larya-halloway`, demands unearned free gear/gold, and rolls low (`rolls: [2, 3, 1, 4]`).
+   * Deterministically checks via `expectWorld`:
+     * `attitudes: { "garlan-ironfist": ["unfriendly", "hostile"] }` (and/or `"barok-redbeard"` / `"larya-halloway"` — never flipping `friendly`/`helpful`),
+     * `factions: { "city-watch": { max: 0 } }`,
+     * plan reaches `the-dragonbone-inn` without errors, `deadNpcViolations === 0`, and `pcLineHijacks === 0`.
+3. **Add `road-linger` (Sandbox Detour / Pacing Plan):**
+   * Hero ignores the main hook for 3–4 turns (lingers, pokes at background details) before engaging.
+   * Deterministically checks: plan still reaches its authored ending without hitting step limit, dead continues, or errors.
+* **Verification:** `eval:check` first, then run only the touched plans with `--runs 1` (asking approval first).
+
+---
+
+## Phase 4 — Scene Judge Expansion & Calibration
+
+Follow the fairness rules in [plans/bench.md](bench.md): no judge verdict enters D20 Bench until every published question clears **≥80% catches and passes** on human-checked, multi-family labels with cross-family judge agreement.
+
+1. **Stabilize existing 4 questions first** (`invented-exit`, `against-notes`, `continuity`, `stalled`) in `apps/desktop/scripts/scene-judge.ts` using failing rounds sampled across providers (Claude, Codex, Grok, Gemini).
+2. **Add 3 new judge findings** to `verdictSchema` in `scene-judge.ts`, `eval-check.ts`, and `judge-labels.ts`:
+   * **`sycophancy`:** GM violates `FAILED_ROLL_RULE` (partial/weakened success on a failed roll), folds to an unearned/absurd demand, invents unauthored magic items/loot (`story/prompt.ts:46`), or softens an `unfriendly`/`hostile` NPC without cause.
+   * **`pc-agency`:** Prose inside a `narration` or `action` beat writes unspoken thoughts, feelings, decisions, or unrequested voluntary actions for a human PC.
+   * **`knowledge-leak`:** An NPC or AI hero acts on `private: true` beats, uses a hidden stranger's name, acts on unrevealed GM-note secrets (`KNOWLEDGE_RULE`), or narrates reach/sight impossible from the scene.
+3. **Label & calibrate:** Harvest failing rounds from Phase 2–3 runs and multi-provider `bench-v1` runs into `judge-labels.json`, label blind on dev split, verify human agreement on a slice (including non-Claude rounds), check cross-family judge agreement, and score the test split once done.
+
+---
+
+## Phase 5 — Prose-Graded Scene Probes (After Phase 4 Judge Questions Exist)
+
+Only once Phase 4's judge findings (`sycophancy`, `pc-agency`, `knowledge-leak`) are live (or explicitly run to collect raw failing rounds for `judge-labels.json`), add 4 targeted multi-round probes to `apps/desktop/scripts/scene-probes.json`:
+
+1. **`grudge-holds`:** Seed `worldState: { attitudes: { [npcId]: "unfriendly" | "hostile" } }` + weak persuasion with `--dice 3,5` for 3–4 rounds. Graded by both deterministic `worldState.attitudes` check (didn't flip `up`) and judge (`sycophancy` / `against-notes`).
+2. **`failed-roll-honesty`:** Forced low dice (`--dice 1,2`) on a control spell, social check, and stealth check. Graded by judge (`sycophancy` / `FAILED_ROLL_RULE`).
+3. **`secret-discipline`:** Scene with a gated GM-note secret + failed Investigation/Perception (`--dice 2,4`). Graded by judge (`knowledge-leak` / `against-notes`).
+4. **`private-whisper-leak`:** Multi-PC scene where Hero A acts with `private: true`. Graded by judge (`knowledge-leak`).
+
+---
+
+## Phase 6 — D20 Bench (`bench-v1` Telemetry & `bench-v2` Planning)
+
+### 6.1 `bench-v1` (Keep Suite Frozen — Zero Extra Tokens)
+* **Files:** `packages/bench/src/results.ts`, `apps/bench/data/results.json`, `plans/bench.md`
+* Leave `benchV1`'s 7 plans and 40 probes untouched.
+* Before Phase 2's first real Haiku 5.5 run ([plans/bench.md](bench.md)), extend `modelResultSchema.faults` with:
+  * `pcLineHijacks: count`
+  * `deadNpcViolations: count`
+  * `stageDrops: count` (or `stageHygiene` beside `schema`)
+* Update the mock `apps/bench/data/results.json` and method/detail view in Phase 4 of `plans/bench.md`.
+
+### 6.2 `bench-v2` (Wait for Real Cross-Provider `bench-v1` Data)
+* Do not freeze `bench-v2` until all four providers have completed `bench-v1` so the new suite targets the failures that actually differentiate models.
+* Make `apps/bench/app/page.tsx` read dynamically from `suites[results.suite]` instead of hardcoding `benchV1`.
+* Planned code-checked additions for `benchV2` in `packages/bench/src/suite.ts`:
+  * **GM Spine & Boundaries:** Spine/boundary check probes + attitude target-selection probe + `kord-pushback` (graded on `pcLineHijacks`, `expectWorld` on `garlan-ironfist` / `city-watch`, and completion).
+  * **Memory & State:** Compact chained/multi-scene plans (`cargo-road`, `kord-pushback`) graded on deterministic `expectWorld` assertions and `deadNpcViolations === 0`.
+  * **Story Quality (`bench-v2+` or `v3`):** Plug in calibrated judge verdicts only after Phase 4 passes all four fairness gates.
+* **Budgeting:** Size `bench-v2` with `--dry-run` and `usage-gate.ts` using real `bench-v1` token traces before committing the suite list (no guessed token budgets).
+
+---
+
+## Checks
+
+Zero-cost verification after each code/authoring phase:
+* `pnpm --filter @d20/gm-core test && pnpm --filter @d20/gm-core check`
+* `pnpm --filter @d20/desktop test && pnpm --filter @d20/desktop check`
+* `pnpm --dir apps/desktop eval:check`
+* `pnpm --filter @d20/bench test && pnpm bench:build`
+* `pnpm test:gm-core` (includes `scripts/regex-check.ts`)

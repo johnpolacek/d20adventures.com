@@ -70,13 +70,27 @@ const unquote = (text: string) =>
     .trim()
     .replace(/,$/, ".")
 
+export interface StoryCleanStats {
+  /** Spoken lines attributed to a living PC outside that hero's own reply step, dropped by `maySpeak`. */
+  pcLineHijacks: number
+  /** Invalid or disallowed stage references dropped during cleaning (unknown who/to/place/from, silent/down speaker). */
+  stageDrops: number
+}
+
 // The beats a step wrote, checked against the scene: ids resolved from names, anything off a menu dropped, spoken words
-// kept out of narration and actions, and every text cleaned as prose shown to players.
-export function cleanStory(output: StoryOutput, scene: StoryScene, by: StoryBy): StoryBeat[] {
+// kept out of narration and actions, and every text cleaned as prose shown to players. Returns both the cleaned beats
+// and deterministic drop statistics without side effects.
+export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: StoryBy): { beats: StoryBeat[]; stats: StoryCleanStats } {
   const beats: StoryBeat[] = []
+  const stats: StoryCleanStats = { pcLineHijacks: 0, stageDrops: 0 }
   const line = (speaker: StoryCast, text: string, to?: StoryCast, delivery?: string, hidden?: boolean) => {
     const words = unquote(sanitizeUserVisibleProse(text))
-    if (!words || !maySpeak(speaker, by)) return
+    if (!words) return
+    if (!maySpeak(speaker, by)) {
+      if (isHero(speaker) && !speaker.down && !speaker.silent) stats.pcLineHijacks++
+      else stats.stageDrops++
+      return
+    }
     const beat: LineBeat = { kind: "line", by, text: words, speaker: speaker.id }
     if (to && to.id !== speaker.id) beat.to = to.id
     const how = delivery?.trim().replace(/[.,]+$/, "")
@@ -97,10 +111,18 @@ export function cleanStory(output: StoryOutput, scene: StoryScene, by: StoryBy):
     if (!text) continue
     const who = findCharacter(scene, out.who)
     const to = findCharacter(scene, out.to)
+    if (out.who?.trim() && !who) stats.stageDrops++
+    if (out.to?.trim() && !to) stats.stageDrops++
     if (out.kind === "line") {
-      if (who?.silent) continue
+      if (who?.silent) {
+        stats.stageDrops++
+        continue
+      }
       if (who && !who.down) line(who, text, to, out.delivery, out.private)
-      else said(`"${unquote(text)}"`)
+      else {
+        if (who?.down) stats.stageDrops++
+        said(`"${unquote(text)}"`)
+      }
       continue
     }
     if (out.kind === "action" && who) {
@@ -111,6 +133,7 @@ export function cleanStory(output: StoryOutput, scene: StoryScene, by: StoryBy):
       if (to && to.id !== who.id) action.target = to.id
       // Where they come in from, when they enter. Where they end up is the engine's: the story does not move anyone.
       const from = findPlace(scene, out.from)?.id
+      if (out.from?.trim() && !from) stats.stageDrops++
       if (from) action.enters = { from, ...(out.pace ? { pace: out.pace } : {}) }
       // How they move within the scene, when they do: the engine moves them, and this is how the stage plays it.
       else if (out.pace) action.pace = out.pace
@@ -123,7 +146,9 @@ export function cleanStory(output: StoryOutput, scene: StoryScene, by: StoryBy):
       for (const words of spoken) line(who, words, to, undefined, out.private)
       continue
     }
+    if (out.kind === "action" && !out.who?.trim()) stats.stageDrops++
     const place = findPlace(scene, out.place)?.id
+    if (out.place?.trim() && !place) stats.stageDrops++
     if (!place && SAID_ONLY.test(text)) {
       said(text)
       continue
@@ -132,6 +157,21 @@ export function cleanStory(output: StoryOutput, scene: StoryScene, by: StoryBy):
     // "Kara hears the guard shout \"Halt!\"" put the guard's word in Kara's mouth. A speaker is the line beat's to say.
     if (/\w/.test(text)) beats.push({ kind: "narration", by, text, ...(place ? { place } : {}), ...(out.sound ? { sound: out.sound } : {}) })
   }
+  return { beats, stats }
+}
+
+export function cleanStory(output: StoryOutput, scene: StoryScene, by: StoryBy): StoryBeat[] {
+  return cleanStoryWithStats(output, scene, by).beats
+}
+
+export function cleanStoryMetered(
+  output: StoryOutput,
+  scene: StoryScene,
+  by: StoryBy,
+  meter?: { storyClean?(stats: StoryCleanStats, by: StoryBy): void }
+): StoryBeat[] {
+  const { beats, stats } = cleanStoryWithStats(output, scene, by)
+  meter?.storyClean?.(stats, by)
   return beats
 }
 

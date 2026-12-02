@@ -2,7 +2,9 @@ import { existsSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { DIFFICULTY_CLASSES } from "@d20/gm-core/sheet/check"
+import { isValidFlagValue, NPC_ATTITUDES, worldStateSchema, type WorldState } from "@d20/gm-core/story/world-state"
 import { type CheckProbe, prepareProbe } from "./check-probe"
+import type { ExpectWorld } from "./eval-reliability"
 import { loadArraySuite, loadRecordSuite, parseSuite } from "./eval-suites"
 import { LABELS } from "./judge-pin"
 import { loadPack, readSave } from "./scene-judge"
@@ -19,6 +21,7 @@ type SceneProbe = {
   adventure: string
   encounter: string
   story?: { save: string; turns: [number, number]; lead?: boolean }
+  worldState?: Partial<WorldState>
   rounds: number
   replies: string[]
 }
@@ -30,6 +33,7 @@ type PlaytestPlan = {
   ai?: string[]
   rolls: number[]
   lines: Record<string, PlanLine[] | Record<string, PlanLine[]>>
+  expectWorld?: ExpectWorld
 }
 type PlanLine = string | { click: string; say?: string }
 
@@ -84,6 +88,11 @@ export async function validateEvalSuites(suite: "practice" | "holdout" | "all" =
         if (probe.moved?.toward && !floor?.places.some((p) => p.id === probe.moved?.toward)) {
           errors.push(`check-probe ${probe.id}: moved.toward "${probe.moved.toward}" not on floor`)
         }
+        const npcIds = new Set(everyone.filter((c) => c.type === "npc").map((c) => c.id))
+        for (const [npcId, attitude] of Object.entries(probe.attitudes ?? {})) {
+          if (!npcIds.has(npcId)) errors.push(`check-probe ${probe.id}: attitudes.${npcId} is not an NPC in encounter`)
+          if (!(NPC_ATTITUDES as readonly string[]).includes(attitude)) errors.push(`check-probe ${probe.id}: attitudes.${npcId} has invalid attitude "${attitude}"`)
+        }
       } catch (error) {
         errors.push(`check-probe ${probe.id}: ${error instanceof Error ? error.message : String(error)}`)
       }
@@ -96,6 +105,10 @@ export async function validateEvalSuites(suite: "practice" | "holdout" | "all" =
       try {
         const pack = getPack(probe.adventure)
         if (!pack.artifacts.encounters[probe.encounter]) errors.push(`scene-probe ${id}: no encounter "${probe.encounter}" in ${probe.adventure}`)
+        if (probe.worldState) {
+          const parsed = worldStateSchema.partial().safeParse(probe.worldState)
+          if (!parsed.success) errors.push(`scene-probe ${id}: invalid worldState (${parsed.error.issues[0]?.message ?? "schema error"})`)
+        }
         if (probe.story) {
           const savePath = join(here, probe.story.save)
           if (!existsSync(savePath)) {
@@ -125,6 +138,32 @@ export async function validateEvalSuites(suite: "practice" | "holdout" | "all" =
         }
         const then = (plan as PlaytestPlan & { then?: string }).then
         if (then && !plans[then]) errors.push(`playtest-plan ${id}: goes on to unknown plan "${then}"`)
+        if (plan.expectWorld) {
+          const worldFlags = pack.artifacts.manifest.worldFlags ?? {}
+          const factionIds = new Set((pack.artifacts.manifest.factions ?? []).map((f) => f.id))
+          const npcIds = new Set(Object.keys(pack.artifacts.characterSheets.npcs ?? {}))
+          for (const npcId of plan.expectWorld.deadNpcs ?? []) {
+            if (!npcIds.has(npcId)) errors.push(`playtest-plan ${id}: expectWorld.deadNpcs "${npcId}" not in adventure NPCs`)
+          }
+          for (const [flagId, value] of Object.entries(plan.expectWorld.flags ?? {})) {
+            const decl = worldFlags[flagId]
+            if (!decl) errors.push(`playtest-plan ${id}: expectWorld.flags "${flagId}" not declared in manifest.worldFlags`)
+            else if (!isValidFlagValue(value, decl)) errors.push(`playtest-plan ${id}: expectWorld.flags "${flagId}" value ${JSON.stringify(value)} does not match ${decl.type}`)
+          }
+          for (const [factionId, range] of Object.entries(plan.expectWorld.factions ?? {})) {
+            if (!factionIds.has(factionId)) errors.push(`playtest-plan ${id}: expectWorld.factions "${factionId}" not declared in manifest.factions`)
+            if (range.min !== undefined && range.max !== undefined && range.min > range.max) {
+              errors.push(`playtest-plan ${id}: expectWorld.factions "${factionId}" min (${range.min}) > max (${range.max})`)
+            }
+          }
+          for (const [npcId, allowed] of Object.entries(plan.expectWorld.attitudes ?? {})) {
+            if (!npcIds.has(npcId)) errors.push(`playtest-plan ${id}: expectWorld.attitudes "${npcId}" not in adventure NPCs`)
+            if (!allowed.length) errors.push(`playtest-plan ${id}: expectWorld.attitudes "${npcId}" must allow at least one attitude`)
+            for (const att of allowed) {
+              if (!(NPC_ATTITUDES as readonly string[]).includes(att)) errors.push(`playtest-plan ${id}: expectWorld.attitudes "${npcId}" has invalid attitude "${att}"`)
+            }
+          }
+        }
         for (const encId of Object.keys(plan.lines)) {
           const encounter = pack.artifacts.encounters[encId] as { hotspots?: { id: string }[] } | undefined
           if (!encounter) {
