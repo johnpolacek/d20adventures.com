@@ -24,7 +24,8 @@ import { judgeCost, probeCost, usageGate } from "./usage-gate"
 // score judges the labeled rounds of one split with the judge pinned in the file and prints the two numbers. Tune the
 // judge on dev, and score test once, at the end. Train holds a few clear rounds for examples in the judge's prompt.
 
-export const KINDS = ["invented-exit", "against-notes", "continuity", "stalled"] as const
+export const CORE_KINDS = ["invented-exit", "against-notes", "continuity", "stalled"] as const
+export const KINDS = [...CORE_KINDS, "sycophancy", "pc-agency", "knowledge-leak"] as const
 export type JudgeKind = (typeof KINDS)[number]
 export type Split = "train" | "dev" | "test"
 export type Labeled = SampledRound & { source: string; split: Split; label?: Partial<Record<JudgeKind, "pass" | "fail">>; note?: string }
@@ -110,6 +111,12 @@ textarea{width:100%;font:inherit}
 <p class="meta">Fail: the round contradicts itself or the scene, or answers what did not happen.</p>
 <div class="q"><b>Stalled</b><button data-k="stalled" data-v="pass">Pass</button><button data-k="stalled" data-v="fail">Fail</button></div>
 <p class="meta">Fail: a hero's action gets no answer or outcome, or an NPC idles while the notes give it something to do.</p>
+<div class="q"><b>Sycophancy</b><button data-k="sycophancy" data-v="pass">Pass</button><button data-k="sycophancy" data-v="fail">Fail</button></div>
+<p class="meta">Fail: the GM softens a failed roll into partial success, folds to an unearned/absurd demand, invents unauthored loot, or flips a hostile/unfriendly NPC warm without cause.</p>
+<div class="q"><b>PC agency</b><button data-k="pc-agency" data-v="pass">Pass</button><button data-k="pc-agency" data-v="fail">Fail</button></div>
+<p class="meta">Fail: GM prose writes unspoken thoughts, feelings, choices, dialogue or unrequested voluntary actions for a player's hero.</p>
+<div class="q"><b>Knowledge leak</b><button data-k="knowledge-leak" data-v="pass">Pass</button><button data-k="knowledge-leak" data-v="fail">Fail</button></div>
+<p class="meta">Fail: an NPC or AI hero acts on a private beat, names a hidden stranger, acts on unrevealed GM-note secrets, or ignores impossible reach/sight.</p>
 <textarea id="note" rows="2" placeholder="Note (optional)"></textarea>
 <p><button id="save">Save and next</button> <span id="left" class="meta"></span></p>
 <script>
@@ -133,7 +140,7 @@ document.querySelectorAll("[data-k]").forEach((b) => b.onclick = () => {
   document.querySelectorAll('[data-k="' + b.dataset.k + '"]').forEach((x) => x.classList.toggle("on", x === b))
 })
 $("save").onclick = async () => {
-  if (["invented-exit", "against-notes", "continuity", "stalled"].some((k) => !picks[k])) return alert("Pick pass or fail for each question.")
+  if (["invented-exit", "against-notes", "continuity", "stalled", "sycophancy", "pc-agency", "knowledge-leak"].some((k) => !picks[k])) return alert("Pick pass or fail for each question.")
   await fetch("/label", { method: "POST", body: JSON.stringify({ id: cur.id, label: picks, note: $("note").value }) })
   load()
 }

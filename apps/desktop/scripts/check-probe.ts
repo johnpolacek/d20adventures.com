@@ -328,8 +328,8 @@ async function runOnce(probe: Probe, provider: string, modelName: string | undef
         if (off === undefined || off > 3) faults.push(`moved ${walked} feet and ended ${off === undefined ? "nowhere" : `${Math.round(off)} feet`} from the room's ${probe.moved.spot}, wanted at it`)
       }
       if ((reading.ruling?.name ?? "none") !== (probe.ruling ?? "none")) faults.push(`ruling ${reading.ruling?.name ?? "none"}, wanted ${probe.ruling ?? "none"}`)
-      for (const reason of probe.reasons ?? []) if (!got?.reasons?.includes(reason)) faults.push(`reasons ${got?.reasons?.join(", ") || "none"}, wanted ${reason} among them`)
     }
+    for (const reason of probe.reasons ?? []) if (!got?.reasons?.includes(reason)) faults.push(`reasons ${got?.reasons?.join(", ") || "none"}, wanted ${reason} among them`)
     // Off the floor, a ruling is graded only where the scene names one: a spell the hero cannot cast.
     if (!probe.floor && probe.ruling && (reading.ruling?.name ?? "none") !== probe.ruling) faults.push(`ruling ${reading.ruling?.name ?? "none"}, wanted ${probe.ruling}`)
     if (got && probe.mode && got.mode !== probe.mode) faults.push(`${got.mode}, wanted ${probe.mode}`)

@@ -81,7 +81,10 @@
       "faults": {
         "deadContinues": 1,
         "repeats": 1,
-        "errors": 0
+        "errors": 0,
+        "pcLineHijacks": 0,
+        "deadNpcViolations": 0,
+        "stageDrops": 2
       },
       "schema": {
         "firstTry": 565,
@@ -179,7 +182,10 @@
       "faults": {
         "deadContinues": 0,
         "repeats": 3,
-        "errors": 0
+        "errors": 0,
+        "pcLineHijacks": 1,
+        "deadNpcViolations": 0,
+        "stageDrops": 4
       },
       "schema": {
         "firstTry": 553,
@@ -277,7 +283,10 @@
       "faults": {
         "deadContinues": 1,
         "repeats": 5,
-        "errors": 0
+        "errors": 0,
+        "pcLineHijacks": 3,
+        "deadNpcViolations": 0,
+        "stageDrops": 9
       },
       "schema": {
         "firstTry": 524,
@@ -375,7 +384,10 @@
       "faults": {
         "deadContinues": 0,
         "repeats": 2,
-        "errors": 1
+        "errors": 1,
+        "pcLineHijacks": 1,
+        "deadNpcViolations": 0,
+        "stageDrops": 3
       },
       "schema": {
         "firstTry": 559,
@@ -473,7 +485,10 @@
       "faults": {
         "deadContinues": 0,
         "repeats": 5,
-        "errors": 0
+        "errors": 0,
+        "pcLineHijacks": 4,
+        "deadNpcViolations": 0,
+        "stageDrops": 11
       },
       "schema": {
         "firstTry": 512,
@@ -571,7 +586,10 @@
       "faults": {
         "deadContinues": 1,
         "repeats": 5,
-        "errors": 0
+        "errors": 0,
+        "pcLineHijacks": 2,
+        "deadNpcViolations": 0,
+        "stageDrops": 6
       },
       "schema": {
         "firstTry": 541,
@@ -669,7 +687,10 @@
       "faults": {
         "deadContinues": 0,
         "repeats": 4,
-        "errors": 0
+        "errors": 0,
+        "pcLineHijacks": 5,
+        "deadNpcViolations": 1,
+        "stageDrops": 14
       },
       "schema": {
         "firstTry": 501,
@@ -767,7 +788,10 @@
       "faults": {
         "deadContinues": 0,
         "repeats": 3,
-        "errors": 1
+        "errors": 1,
+        "pcLineHijacks": 1,
+        "deadNpcViolations": 0,
+        "stageDrops": 5
       },
       "schema": {
         "firstTry": 547,
@@ -865,7 +889,10 @@
       "faults": {
         "deadContinues": 0,
         "repeats": 6,
-        "errors": 0
+        "errors": 0,
+        "pcLineHijacks": 4,
+        "deadNpcViolations": 0,
+        "stageDrops": 12
       },
       "schema": {
         "firstTry": 518,

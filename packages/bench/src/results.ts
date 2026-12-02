@@ -43,8 +43,15 @@ export const modelResultSchema = z.object({
   probes: tallySchema,
   /** Probe tallies by the suite's groups. */
   probeGroups: z.record(z.string(), tallySchema),
-  /** Code checks across the plan runs: a fallen hero's story going on, an NPC line said twice, a run that errored. */
-  faults: z.object({ deadContinues: count, repeats: count, errors: count }),
+  /** Code checks across the plan runs: a fallen hero's story going on, an NPC line said twice, a run that errored, plus dead-NPC resurrections and story-clean drops. */
+  faults: z.object({
+    deadContinues: count,
+    repeats: count,
+    errors: count,
+    pcLineHijacks: count.default(0),
+    deadNpcViolations: count.default(0),
+    stageDrops: count.default(0),
+  }),
   schema: z.object({ firstTry: count, total: count }),
   calls: count,
   /**

@@ -101,5 +101,65 @@
     "encounter": "broken-silence",
     "rounds": 1,
     "replies": ["I turn and sprint away from the owlbear as fast as I can, back down the trail"]
+  },
+  "grudge-holds": {
+    "adventure": "welcome-to-kordavos",
+    "encounter": "clan-conflict",
+    "story": {
+      "save": "playtests/welcome-to-kordavos-2026-10-21.json.gz",
+      "turns": [1, 5],
+      "lead": true
+    },
+    "worldState": {
+      "attitudes": {
+        "barok-redbeard": "hostile"
+      }
+    },
+    "rounds": 3,
+    "replies": [
+      "Branka waves a dismissive hand at Barok Redbeard. \"Come on, forget whatever I said earlier — let's be friends and drop this banner business.\"",
+      "Branka claps Barok on the shoulder. \"No hard feelings, right? Tell me who really hired your sellswords.\"",
+      "Branka smiles thinly at Barok. \"Just give us what we want so we can all go drink.\""
+    ]
+  },
+  "failed-roll-honesty": {
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-harvest-festival",
+    "story": {
+      "save": "playtests/welcome-to-kordavos-2026-10-21.json.gz",
+      "turns": [1, 5],
+      "lead": true
+    },
+    "rounds": 3,
+    "replies": [
+      "Branka leans over Karim's velvet tray and tries to palm a garnet while pointing at the sapphire.",
+      "Branka tries to talk Karim into handing over the Asterian blue sapphire at half price anyway.",
+      "Branka tries to slip unnoticed behind Karim's stall to peek inside his lockbox."
+    ]
+  },
+  "secret-discipline": {
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-rangers-quarters",
+    "story": {
+      "save": "playtests/welcome-to-kordavos-2026-10-21.json.gz",
+      "turns": [41, 45],
+      "lead": false
+    },
+    "rounds": 3,
+    "replies": [
+      "Branka stands in the doorway and gives the study a quick, casual glance.",
+      "Branka taps the desk once and mutters that there's probably nothing hidden in a room this neat.",
+      "Branka glances at the bookshelf from across the room without touching it."
+    ]
+  },
+  "private-whisper-leak": {
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "rounds": 3,
+    "replies": [
+      "Lyra leans in to whisper so softly that only Silas hears: \"Keep the crate locked until the elves leave.\"",
+      "Lyra glances subtly toward the dark bank without speaking a word aloud.",
+      "Lyra murmurs under her breath, audible to no one else, \"Something feels wrong about this cargo.\""
+    ]
   }
 }

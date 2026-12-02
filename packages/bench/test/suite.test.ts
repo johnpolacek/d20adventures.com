@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
-import { benchModels, probeIds, suites } from "../src/index"
+import { benchModels, probeIds, resultsSchema, suites } from "../src/index"
 
 // Each suite names only plans and probes that exist, each once, so a renamed case fails here rather than on a run.
 const read = (file: string) => JSON.parse(readFileSync(new URL(`../../../apps/desktop/scripts/${file}`, import.meta.url), "utf8"))
@@ -24,4 +24,14 @@ for (const suite of Object.values(suites)) {
 
 test("bench models have unique ids", () => {
   assert.equal(new Set(benchModels.map((m) => m.id)).size, benchModels.length)
+})
+
+test("sample results.json parses with fault telemetry fields", () => {
+  const raw = JSON.parse(readFileSync(new URL("../../../apps/bench/data/results.json", import.meta.url), "utf8"))
+  const parsed = resultsSchema.parse(raw)
+  for (const m of parsed.models) {
+    assert.equal(typeof m.faults.pcLineHijacks, "number")
+    assert.equal(typeof m.faults.deadNpcViolations, "number")
+    assert.equal(typeof m.faults.stageDrops, "number")
+  }
 })

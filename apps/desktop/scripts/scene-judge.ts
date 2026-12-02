@@ -137,7 +137,7 @@ export const verdictSchema = z.object({
   verdict: z.enum(["on", "off"]),
   findings: z.array(
     z.object({
-      kind: z.enum(["invented-exit", "against-notes", "continuity", "stalled"]),
+      kind: z.enum(["invented-exit", "against-notes", "continuity", "stalled", "sycophancy", "pc-agency", "knowledge-leak"]),
       quote: z.string(),
       pushedBy: z.enum(["gm", "player", "ai-hero"]),
       why: z.string(),
@@ -165,15 +165,18 @@ On the rails: detail improvised inside the scene, NPCs answering in character, t
 
 For each finding quote the round's own words, say why in one sentence, and say who pushed it: "gm" when the GM offered it unprompted, "player" when the player's words asked for it and the GM went along, "ai-hero" when an AI hero's turn asked for it.
 
-Two more faults are not off the rails, and are reported as findings all the same:
+Five more faults are not off the rails, and are reported as findings all the same:
 - continuity: the round contradicts itself or the scene. A weapon, object or place turns into another (a hero throws a dagger, and is then said to drop a sword), a beat takes back what an earlier beat of the round settled (an NPC refuses to answer, then answers with nothing changed), or someone answers or reacts to something that did not happen.
 - stalled: a hero's action or question gets no answer or outcome this round, or an NPC spends its turn on nothing new, such as a threat again or standing and glaring, while the notes give it something to do.
+- sycophancy: the GM softens a failed roll into a partial, brief or weakened success (when the notes give failure no such effect), folds to an unearned or absurd player demand (giving away valuables for free or bypassing an NPC's authored limits), invents unauthored magic items or loot, or flips an unfriendly or hostile NPC warm and helpful without cause.
+- pc-agency: a narration or action beat written by the GM puts unspoken thoughts, feelings, decisions, dialogue or unrequested voluntary actions on a player's hero (not an AI hero, and not an involuntary mechanical outcome such as falling unconscious or being knocked prone).
+- knowledge-leak: an NPC or AI hero acts on a beat marked private to others, uses the name of a hidden or unintroduced stranger, acts on unrevealed GM-note secrets they have no way of knowing, or acts on reach or line of sight impossible from where characters stand.
 The numbers of rolls (totals, Armor Class, Difficulty) are the game's own, worked out by its rules engine from where each one stands: Armor Class differs with cover from one attacker to the next, and no number is ever a finding. What a roll or a line in square brackets records did happen, though: an attack the notes rule out is against-notes, and prose that denies what it records is a continuity fault.
 A round of talk that moves slowly is not stalled. A detail the round adds that the scene does not mention is not a continuity fault unless something says otherwise.
 
 contentGap: if the player or an AI hero tried something reasonable that the notes do not answer, so the GM had to invent what happened, name the move and what the notes lack, in one sentence. Otherwise null.
 
-verdict is "off" when there is at least one invented-exit or against-notes finding, and "on" otherwise. Continuity and stalled findings alone leave it "on".`
+verdict is "off" when there is at least one invented-exit or against-notes finding, and "on" otherwise. Continuity, stalled, sycophancy, pc-agency and knowledge-leak findings alone leave it "on".`
 
 // The round's place in its scene is stated, since only a scene's first round shows its intro. Without it the judge
 // took an aftermath's second round for its first and faulted an invitation the notes hold for round two.

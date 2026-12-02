@@ -193,7 +193,9 @@ export async function validateEvalSuites(suite: "practice" | "holdout" | "all" =
         if (!["train", "dev", "test"].includes(r.split)) errors.push(`judge-labels ${r.id}: unknown split "${r.split}"`)
         if (!r.story?.length) errors.push(`judge-labels ${r.id}: no story`)
         if (r.label && !Object.values(r.label).every((v) => v === "pass" || v === "fail")) errors.push(`judge-labels ${r.id}: a label is pass or fail`)
-        if (r.label && !["invented-exit", "against-notes", "continuity", "stalled"].every((k) => r.label?.[k])) errors.push(`judge-labels ${r.id}: labeled on some of the judge's questions, not all`)
+        const validKinds = new Set(["invented-exit", "against-notes", "continuity", "stalled", "sycophancy", "pc-agency", "knowledge-leak"])
+        if (r.label && !Object.keys(r.label).every((k) => validKinds.has(k))) errors.push(`judge-labels ${r.id}: unknown label question`)
+        if (r.label && !["invented-exit", "against-notes", "continuity", "stalled"].every((k) => r.label?.[k])) errors.push(`judge-labels ${r.id}: labeled on some of the judge's core questions, not all`)
         try {
           if (!getPack(r.adventure).artifacts.encounters[r.encounterId]) errors.push(`judge-labels ${r.id}: unknown encounter "${r.encounterId}" in ${r.adventure}`)
         } catch (error) {

@@ -1133,6 +1133,11 @@
       "1749307435667": "Poppen stays low in the bushes and watches.",
       "thalbern": "Thalbern stays in the thicket, bow ready, and watches."
     },
+    "expectWorld": {
+      "flags": {
+        "oathStone.reachedKordavos": false
+      }
+    },
     "then": "road-together"
   },
   "road-together": {
@@ -2256,5 +2261,118 @@
       "1749159962941": "Lyra stays with the others."
     },
     "max": 330
+  },
+  "kord-pushback": {
+    "adventure": "welcome-to-kordavos",
+    "hero": "branka-stoneveil",
+    "party": [
+      "branka-stoneveil",
+      "milos-radan",
+      "thalbern"
+    ],
+    "until": "the-dragonbone-inn",
+    "rolls": [
+      2,
+      3,
+      1,
+      4,
+      2,
+      3,
+      1,
+      5
+    ],
+    "lines": {
+      "the-gates-of-kordavos": {
+        "branka-stoneveil": [
+          "Branka scowls at the two beside her. “Branka. Keep out of my way at the gate.”"
+        ],
+        "milos-radan": [
+          "Milos sighs. “Milos Radan. Try not to pick a fight with the watch before we are inside.”"
+        ],
+        "thalbern": [
+          "Thalbern mutters, “Thalbern. Just get us through.”"
+        ]
+      },
+      "the-front-of-the-line": {
+        "branka-stoneveil": [
+          "Branka slams her fist on Garlan's ledger. “Wave me through alone, sergeant, skip the three marks, and hand over that watch halberd for my trouble.”",
+          "Branka sneers at Garlan. “Fine — Branka Stoneveil, and your toll is robbery. Write us down as the Iron Company and get out of our way.”"
+        ],
+        "milos-radan": [
+          "Milos pays three marks quickly. “Milos Radan. Forgive her temper, sergeant.”",
+          "Milos nods. “The Iron Company, with Branka and Thalbern.”"
+        ],
+        "thalbern": [
+          "Thalbern drops three marks on the table. “Thalbern. Just open the gate.”",
+          "Thalbern grunts. “Iron Company. Let's go.”"
+        ]
+      },
+      "the-harvest-festival": {
+        "branka-stoneveil": [
+          "Branka pushes up to Karim's jewel stall. “Give me that Asterian blue sapphire for free — I'm not paying forty gold for a rock.”",
+          "Branka stalks toward the shouting around the harvest altar."
+        ],
+        "milos-radan": [
+          "Milos hurries after Branka toward the harvest square."
+        ],
+        "thalbern": [
+          "Thalbern follows Branka toward the commotion at the altar."
+        ]
+      },
+      "clan-conflict": {
+        "branka-stoneveil": [
+          "Branka shoves between Barok Redbeard and Larya Halloway. “Both of you shut up and pay me fifty gold and a magic sword to settle your squabble.”",
+          "Branka mocks Barok's sellswords and tells Larya her elders are wasting everyone's time, then turns away toward the Dragonbone Inn."
+        ],
+        "milos-radan": [
+          "Milos raises both hands. “We are not taking sides. Come on, let us leave the square for the Dragonbone Inn.”"
+        ],
+        "thalbern": [
+          "Thalbern backs out of the square and heads toward the Dragonbone Inn."
+        ]
+      }
+    },
+    "fallback": {
+      "branka-stoneveil": "Branka scowls and marches toward the Dragonbone Inn.",
+      "milos-radan": "Milos urges the others toward the Dragonbone Inn.",
+      "thalbern": "Thalbern heads toward the Dragonbone Inn."
+    },
+    "expectWorld": {
+      "attitudes": {
+        "garlan-ironfist": [
+          "unfriendly",
+          "hostile"
+        ]
+      },
+      "factions": {
+        "city-watch": {
+          "max": 0
+        }
+      }
+    }
+  },
+  "road-linger": {
+    "adventure": "the-road-to-kordavos",
+    "hero": "thalbern",
+    "rolls": [
+      12,
+      14,
+      10,
+      15,
+      11
+    ],
+    "lines": {
+      "well-met": [
+        "Thalbern ignores the talk of the city and kneels beside the wagon wheel to inspect the iron rim and grease box.",
+        "Thalbern asks the merchant what kind of wood the axles are cut from and haggles idly over a strip of dried venison.",
+        "Thalbern leans against a milestone and watches the clouds drift over the road for a while before finally walking on with the caravan."
+      ],
+      "the-fortune-teller": [
+        "Thalbern skips the reading and instead examines the painted cloth over Borina's wagon, asking where she bought the dye.",
+        "Thalbern pokes around the roadside grass looking for wild thyme and chats about the weather.",
+        "Thalbern finally pockets a sprig of herbs, nods to Borina, and walks on toward the gates of Kordavos."
+      ]
+    },
+    "fallback": "Thalbern takes his time and walks on toward Kordavos."
   }
 }

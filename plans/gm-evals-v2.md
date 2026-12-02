@@ -2,7 +2,7 @@
 
 Goal: close the gap between what tabletop players demand from an AI Game Master (deterministic rules fidelity, anti-sycophancy / "spine", PC agency boundaries, persistent world memory, grudge-holding NPCs, spatial consistency, and secret discipline) and what D20's evals and D20 Bench actually measure. Opened 2026-12-01.
 
-**Status:** Phase 1 implemented and verified across `gm-core`, desktop runtimes (`game.ts` + `host.ts`), eval harnesses (`playtest.ts`, `playtest-sweep.ts`, `check-probe.ts`, `scene-probe.ts`, `eval-check.ts`), and unit tests.
+**Status:** Phases 1–6.1 code & authoring complete and verified with zero-call checks (`eval:check`, `@d20/gm-core`, `@d20/desktop`, `@d20/bench`). Model baseline runs (Phase 2.2), judge calibration (Phase 4.3), and `bench-v2` suite freeze (Phase 6.2) wait on usage-gated model runs.
 
 ## Principles & Layer Boundaries
 
