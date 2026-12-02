@@ -330,15 +330,6 @@ export function AdventuresPage(props: {
   const shelvedHostedRows = useLeaving(shelvedHosted, hostKey, { from: shelvedSaves.length })
   return (
     <PageShell title={`${props.realm?.name ?? "Realm of Myr"} Adventures`} image={props.realm?.image ?? "/stage/realm/realm-of-myr/realm.jpg"} plate>
-      <div className="flex flex-col items-center gap-5 pt-4 pb-4 text-center">
-        {/* The setting's first sentence, as a line under the heading. */}
-        <p className="max-w-[60ch] text-lg text-zinc-300" style={textShadow}>
-          {props.realm?.description.split(/(?<=\.)\s/)[0] ?? ""}
-        </p>
-        <Button variant="plain" type="button" onClick={props.onRealm} className={buttonClassName("ring", undefined, "text-sm")} style={buttonStyle("ring")}>
-          Explore Setting
-        </Button>
-      </div>
       <Presence show={saves.length + hosted.length > 0} as="section" motion="fade" initial={false}>
         <ul className="flex flex-col gap-6 py-2">
           {savedRows.map(({ key: rowKey, item: s, motion }) => {
@@ -503,6 +494,15 @@ export function AdventuresPage(props: {
           </Button>
         </section>
       )}
+      {/* The setting, after its adventures: its first sentence, and Explore to open its page on the website. */}
+      <section className="flex flex-col items-center gap-8 pt-12 pb-32 text-center">
+        <p className="max-w-[60ch] text-xl text-zinc-300" style={textShadow}>
+          {props.realm?.description.split(/(?<=\.)\s/)[0] ?? ""}
+        </p>
+        <Button variant="plain" type="button" onClick={props.onRealm} className={buttonClassName("epic", undefined, "text-xl")} style={buttonStyle("epic")}>
+          Explore Setting
+        </Button>
+      </section>
       <Presence show={shelvedSaves.length + shelvedHosted.length > 0} as="section" motion="fade" initial={false}>
         <SectionDivider>Archived</SectionDivider>
         <ul className="mx-auto mt-2 max-w-4xl divide-y divide-white/10 overflow-hidden rounded-lg border border-white/10 bg-black/60">
