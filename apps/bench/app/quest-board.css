@@ -3,8 +3,9 @@
  * image, drawn wider than its 1px border so a panel keeps its size, with one frame for paper and one for night.
  */
 .updates-page.b-quest {
-  /* Ledger pads its page for a header strip, and the bench has none: its name stands over the title. */
-  padding-top: 0;
+  /* Ledger pads its page for a header strip above and a footer below. The bench has no strip, since its name stands
+   * over the title, and its footer is inside the page. */
+  padding: 0;
   --b-gold: #b7832c;
   --b-gold-hi: #e9c56c;
   --b-gold-lo: #a3761f;
@@ -29,7 +30,8 @@
     letter-spacing: 0.015em;
   }
 
-  /* The page's edges burn darker, as an old sheet's do. */
+  /* The page's edges burn darker, as an old sheet's do: the two sides, and the head and foot as deep as the sides
+   * are wide. */
   &::after {
     content: "";
     position: absolute;
@@ -38,6 +40,8 @@
     pointer-events: none;
     background:
       linear-gradient(90deg, rgb(120 66 12 / 0.24), rgb(120 66 12 / 0) 13%, rgb(120 66 12 / 0) 87%, rgb(120 66 12 / 0.24)),
+      linear-gradient(180deg, rgb(120 66 12 / 0.24), rgb(120 66 12 / 0) 13vw),
+      linear-gradient(0deg, rgb(120 66 12 / 0.24), rgb(120 66 12 / 0) 13vw),
       radial-gradient(ellipse 60% 420px at 50% 150px, rgb(255 250 235 / 0.7), rgb(255 250 235 / 0));
   }
 
@@ -248,6 +252,8 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   &::after {
     background:
       linear-gradient(90deg, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 15%, rgb(0 0 0 / 0) 85%, rgb(0 0 0 / 0.55)),
+      linear-gradient(180deg, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 15vw),
+      linear-gradient(0deg, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 15vw),
       radial-gradient(ellipse 55% 460px at 50% 170px, rgb(255 176 84 / 0.13), rgb(255 176 84 / 0));
   }
   .b-title h1 {

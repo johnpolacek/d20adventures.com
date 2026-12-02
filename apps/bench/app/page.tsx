@@ -156,6 +156,13 @@ export default function Home() {
           </p>
         </article>
       </div>
+      {/* Inside the page, so it lies on the page's paper and under its burnt edges. */}
+      <footer className="b-foot">
+        <nav>
+          <a href="https://d20adventures.com">Play D20 Adventures</a>
+          <a href="https://github.com/johnpolacek/d20adventures.com">The Tests Are Public</a>
+        </nav>
+      </footer>
     </LedgerShell>
   )
 }

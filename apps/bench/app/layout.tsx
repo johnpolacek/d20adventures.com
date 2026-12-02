@@ -36,12 +36,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </filter>
         </svg>
         <main id="main">{children}</main>
-        <footer className="b-foot">
-          <nav>
-            <a href="https://d20adventures.com">Play D20 Adventures</a>
-            <a href="https://github.com/johnpolacek/d20adventures.com">The Tests Are Public</a>
-          </nav>
-        </footer>
       </body>
     </html>
   )

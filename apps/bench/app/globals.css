@@ -26,10 +26,13 @@ html {
   }
 }
 
-/* The site's footer, as Ledger draws it under a page (`main + footer` there). */
+/* The page's footer, in the page's ink. It closes the page from inside it, so it lies on the same paper. */
 .b-foot {
-  border-top: 1px solid;
+  margin-top: 80px;
+  border-top: 1px solid var(--up-line);
   padding: 24px 20px;
+  color: var(--up-muted);
+  font-family: var(--up-ui);
   font-size: 15px;
 }
 .b-foot nav {
