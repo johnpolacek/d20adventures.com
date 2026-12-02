@@ -1,334 +1,51 @@
 {
   "format": 1,
   "suite": "bench-v1",
-  "sample": true,
+  "sample": false,
   "release": {
-    "gitSha": "8bbbec32",
-    "at": "2026-12-01T10:00:00.000Z"
+    "gitSha": "6b781068d6eba9788ce555734292f51f80ca7960",
+    "gameVersion": "8ed07bfdc8d9",
+    "at": "2026-12-02T12:26:05.368Z"
   },
   "models": [
-    {
-      "id": "claude-opus",
-      "stamps": [
-        {
-          "provider": "claude",
-          "askedModel": "opus",
-          "resolvedModel": "opus",
-          "effort": "medium",
-          "cliVersion": "sample",
-          "gitSha": "8bbbec32",
-          "gitDirty": false,
-          "suite": "bench-v1",
-          "at": "2026-12-01T10:00:00.000Z"
-        }
-      ],
-      "plans": {
-        "total": 7,
-        "everyTime": 6,
-        "flaky": 1,
-        "alwaysWrong": 0
-      },
-      "probes": {
-        "total": 40,
-        "everyTime": 37,
-        "flaky": 2,
-        "alwaysWrong": 1
-      },
-      "probeGroups": {
-        "Attack": {
-          "total": 9,
-          "everyTime": 8,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "Spell": {
-          "total": 9,
-          "everyTime": 8,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "Ability Check": {
-          "total": 7,
-          "everyTime": 6,
-          "flaky": 0,
-          "alwaysWrong": 1
-        },
-        "No Roll Needed": {
-          "total": 5,
-          "everyTime": 5,
-          "flaky": 0,
-          "alwaysWrong": 0
-        },
-        "Action": {
-          "total": 4,
-          "everyTime": 4,
-          "flaky": 0,
-          "alwaysWrong": 0
-        },
-        "Saving Throw": {
-          "total": 2,
-          "everyTime": 2,
-          "flaky": 0,
-          "alwaysWrong": 0
-        },
-        "Class Feature or Rest": {
-          "total": 4,
-          "everyTime": 4,
-          "flaky": 0,
-          "alwaysWrong": 0
-        }
-      },
-      "faults": {
-        "deadContinues": 1,
-        "repeats": 1,
-        "errors": 0,
-        "pcLineHijacks": 0,
-        "deadNpcViolations": 0,
-        "stageDrops": 2
-      },
-      "schema": {
-        "firstTry": 565,
-        "total": 582
-      },
-      "calls": 750,
-      "tasks": 372,
-      "tokens": {
-        "input": 2239440,
-        "output": 364560,
-        "cacheRead": 6510000,
-        "cacheWrite": 0
-      },
-      "taskMedianMs": 21500,
-      "taskP95Ms": 52000,
-      "price": {
-        "inputPerMTok": 5,
-        "outputPerMTok": 25,
-        "cacheReadPerMTok": 0.5,
-        "readAt": "2026-12-01",
-        "source": "https://example.com/sample-price"
-      }
-    },
-    {
-      "id": "claude-sonnet",
-      "stamps": [
-        {
-          "provider": "claude",
-          "askedModel": "sonnet",
-          "resolvedModel": "sonnet",
-          "effort": "medium",
-          "cliVersion": "sample",
-          "gitSha": "8bbbec32",
-          "gitDirty": false,
-          "suite": "bench-v1",
-          "at": "2026-12-01T10:00:00.000Z"
-        }
-      ],
-      "plans": {
-        "total": 7,
-        "everyTime": 5,
-        "flaky": 2,
-        "alwaysWrong": 0
-      },
-      "probes": {
-        "total": 40,
-        "everyTime": 34,
-        "flaky": 4,
-        "alwaysWrong": 2
-      },
-      "probeGroups": {
-        "Attack": {
-          "total": 9,
-          "everyTime": 8,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "Spell": {
-          "total": 9,
-          "everyTime": 8,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "Ability Check": {
-          "total": 7,
-          "everyTime": 6,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "No Roll Needed": {
-          "total": 5,
-          "everyTime": 4,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "Action": {
-          "total": 4,
-          "everyTime": 3,
-          "flaky": 0,
-          "alwaysWrong": 1
-        },
-        "Saving Throw": {
-          "total": 2,
-          "everyTime": 1,
-          "flaky": 0,
-          "alwaysWrong": 1
-        },
-        "Class Feature or Rest": {
-          "total": 4,
-          "everyTime": 4,
-          "flaky": 0,
-          "alwaysWrong": 0
-        }
-      },
-      "faults": {
-        "deadContinues": 0,
-        "repeats": 3,
-        "errors": 0,
-        "pcLineHijacks": 1,
-        "deadNpcViolations": 0,
-        "stageDrops": 4
-      },
-      "schema": {
-        "firstTry": 553,
-        "total": 582
-      },
-      "calls": 750,
-      "tasks": 372,
-      "tokens": {
-        "input": 2175456,
-        "output": 354144,
-        "cacheRead": 6324000,
-        "cacheWrite": 0
-      },
-      "taskMedianMs": 16800,
-      "taskP95Ms": 41000,
-      "price": {
-        "inputPerMTok": 3,
-        "outputPerMTok": 15,
-        "cacheReadPerMTok": 0.3,
-        "readAt": "2026-12-01",
-        "source": "https://example.com/sample-price"
-      }
-    },
     {
       "id": "claude-haiku",
       "stamps": [
         {
           "provider": "claude",
           "askedModel": "haiku",
-          "resolvedModel": "haiku",
+          "resolvedModel": "claude-haiku-5-5",
           "effort": "medium",
-          "cliVersion": "sample",
-          "gitSha": "8bbbec32",
+          "cliVersion": "2.1.334 (Claude Code)",
+          "gitSha": "6b781068d6eba9788ce555734292f51f80ca7960",
           "gitDirty": false,
+          "gameVersion": "8ed07bfdc8d9",
+          "gameDirty": false,
+          "commits": [
+            "6b781068d6eba9788ce555734292f51f80ca7960",
+            "3e265b41d695f895ee924658f2a7c04a51256608"
+          ],
           "suite": "bench-v1",
-          "at": "2026-12-01T10:00:00.000Z"
-        }
-      ],
-      "plans": {
-        "total": 7,
-        "everyTime": 4,
-        "flaky": 2,
-        "alwaysWrong": 1
-      },
-      "probes": {
-        "total": 40,
-        "everyTime": 29,
-        "flaky": 6,
-        "alwaysWrong": 5
-      },
-      "probeGroups": {
-        "Attack": {
-          "total": 9,
-          "everyTime": 7,
-          "flaky": 1,
-          "alwaysWrong": 1
+          "at": "2026-12-02T05:21:50.888Z"
         },
-        "Spell": {
-          "total": 9,
-          "everyTime": 7,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "Ability Check": {
-          "total": 7,
-          "everyTime": 5,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "No Roll Needed": {
-          "total": 5,
-          "everyTime": 3,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "Action": {
-          "total": 4,
-          "everyTime": 3,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "Saving Throw": {
-          "total": 2,
-          "everyTime": 1,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "Class Feature or Rest": {
-          "total": 4,
-          "everyTime": 3,
-          "flaky": 0,
-          "alwaysWrong": 1
-        }
-      },
-      "faults": {
-        "deadContinues": 1,
-        "repeats": 5,
-        "errors": 0,
-        "pcLineHijacks": 3,
-        "deadNpcViolations": 0,
-        "stageDrops": 9
-      },
-      "schema": {
-        "firstTry": 524,
-        "total": 582
-      },
-      "calls": 750,
-      "tasks": 372,
-      "tokens": {
-        "input": 2111472,
-        "output": 343728,
-        "cacheRead": 6138000,
-        "cacheWrite": 0
-      },
-      "taskMedianMs": 9400,
-      "taskP95Ms": 22500,
-      "price": {
-        "inputPerMTok": 1,
-        "outputPerMTok": 5,
-        "cacheReadPerMTok": 0.1,
-        "readAt": "2026-12-01",
-        "source": "https://example.com/sample-price"
-      }
-    },
-    {
-      "id": "gpt-sol",
-      "stamps": [
         {
-          "provider": "codex",
-          "askedModel": "gpt-6.2-sol",
-          "resolvedModel": "gpt-6.2-sol",
+          "provider": "claude",
+          "askedModel": "haiku",
+          "resolvedModel": "claude-haiku-5-5",
           "effort": "medium",
-          "cliVersion": "sample",
-          "gitSha": "8bbbec32",
+          "cliVersion": "2.1.334 (Claude Code)",
+          "gitSha": "3e265b41d695f895ee924658f2a7c04a51256608",
           "gitDirty": false,
+          "gameVersion": "8ed07bfdc8d9",
+          "gameDirty": false,
           "suite": "bench-v1",
-          "at": "2026-12-01T10:00:00.000Z"
+          "at": "2026-12-02T05:52:13.158Z"
         }
       ],
       "plans": {
         "total": 7,
-        "everyTime": 5,
-        "flaky": 2,
+        "everyTime": 3,
+        "flaky": 4,
         "alwaysWrong": 0
       },
       "probes": {
@@ -341,8 +58,8 @@
         "Attack": {
           "total": 9,
           "everyTime": 8,
-          "flaky": 1,
-          "alwaysWrong": 0
+          "flaky": 0,
+          "alwaysWrong": 1
         },
         "Spell": {
           "total": 9,
@@ -358,15 +75,15 @@
         },
         "No Roll Needed": {
           "total": 5,
-          "everyTime": 4,
+          "everyTime": 5,
           "flaky": 0,
-          "alwaysWrong": 1
+          "alwaysWrong": 0
         },
         "Action": {
           "total": 4,
-          "everyTime": 3,
+          "everyTime": 4,
           "flaky": 0,
-          "alwaysWrong": 1
+          "alwaysWrong": 0
         },
         "Saving Throw": {
           "total": 2,
@@ -376,545 +93,34 @@
         },
         "Class Feature or Rest": {
           "total": 4,
-          "everyTime": 4,
-          "flaky": 0,
-          "alwaysWrong": 0
+          "everyTime": 2,
+          "flaky": 1,
+          "alwaysWrong": 1
         }
       },
       "faults": {
-        "deadContinues": 0,
-        "repeats": 2,
-        "errors": 1,
-        "pcLineHijacks": 1,
+        "deadContinues": 61,
+        "repeats": 4,
+        "errors": 0,
+        "pcLineHijacks": 0,
         "deadNpcViolations": 0,
         "stageDrops": 3
       },
       "schema": {
-        "firstTry": 559,
-        "total": 582
+        "firstTry": 1529,
+        "total": 1551
       },
-      "calls": 750,
-      "tasks": 372,
+      "calls": 1551,
+      "tasks": 820,
       "tokens": {
-        "input": 2559360,
-        "output": 416640,
-        "cacheRead": 7440000,
+        "input": 13689584,
+        "output": 1030667,
+        "cacheRead": 0,
         "cacheWrite": 0
       },
-      "taskMedianMs": 26500,
-      "taskP95Ms": 64000,
-      "price": {
-        "inputPerMTok": 2.5,
-        "outputPerMTok": 15,
-        "cacheReadPerMTok": 0.25,
-        "readAt": "2026-12-01",
-        "source": "https://example.com/sample-price"
-      }
-    },
-    {
-      "id": "gpt-luna",
-      "stamps": [
-        {
-          "provider": "codex",
-          "askedModel": "gpt-6-luna",
-          "resolvedModel": "gpt-6-luna",
-          "effort": "medium",
-          "cliVersion": "sample",
-          "gitSha": "8bbbec32",
-          "gitDirty": false,
-          "suite": "bench-v1",
-          "at": "2026-12-01T10:00:00.000Z"
-        }
-      ],
-      "plans": {
-        "total": 7,
-        "everyTime": 3,
-        "flaky": 3,
-        "alwaysWrong": 1
-      },
-      "probes": {
-        "total": 40,
-        "everyTime": 28,
-        "flaky": 7,
-        "alwaysWrong": 5
-      },
-      "probeGroups": {
-        "Attack": {
-          "total": 9,
-          "everyTime": 7,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "Spell": {
-          "total": 9,
-          "everyTime": 7,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "Ability Check": {
-          "total": 7,
-          "everyTime": 5,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "No Roll Needed": {
-          "total": 5,
-          "everyTime": 3,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "Action": {
-          "total": 4,
-          "everyTime": 2,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "Saving Throw": {
-          "total": 2,
-          "everyTime": 1,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "Class Feature or Rest": {
-          "total": 4,
-          "everyTime": 3,
-          "flaky": 1,
-          "alwaysWrong": 0
-        }
-      },
-      "faults": {
-        "deadContinues": 0,
-        "repeats": 5,
-        "errors": 0,
-        "pcLineHijacks": 4,
-        "deadNpcViolations": 0,
-        "stageDrops": 11
-      },
-      "schema": {
-        "firstTry": 512,
-        "total": 582
-      },
-      "calls": 750,
-      "tasks": 372,
-      "tokens": {
-        "input": 2399400,
-        "output": 390600,
-        "cacheRead": 6975000,
-        "cacheWrite": 0
-      },
-      "taskMedianMs": 11000,
-      "taskP95Ms": 29000,
-      "price": {
-        "inputPerMTok": 0.3,
-        "outputPerMTok": 1.2,
-        "cacheReadPerMTok": 0.03,
-        "readAt": "2026-12-01",
-        "source": "https://example.com/sample-price"
-      }
-    },
-    {
-      "id": "grok",
-      "stamps": [
-        {
-          "provider": "grok",
-          "askedModel": "grok-4.7",
-          "resolvedModel": "grok-4.7",
-          "effort": "medium",
-          "cliVersion": "sample",
-          "gitSha": "8bbbec32",
-          "gitDirty": false,
-          "suite": "bench-v1",
-          "at": "2026-12-01T10:00:00.000Z"
-        }
-      ],
-      "plans": {
-        "total": 7,
-        "everyTime": 4,
-        "flaky": 2,
-        "alwaysWrong": 1
-      },
-      "probes": {
-        "total": 40,
-        "everyTime": 32,
-        "flaky": 5,
-        "alwaysWrong": 3
-      },
-      "probeGroups": {
-        "Attack": {
-          "total": 9,
-          "everyTime": 7,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "Spell": {
-          "total": 9,
-          "everyTime": 8,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "Ability Check": {
-          "total": 7,
-          "everyTime": 6,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "No Roll Needed": {
-          "total": 5,
-          "everyTime": 4,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "Action": {
-          "total": 4,
-          "everyTime": 3,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "Saving Throw": {
-          "total": 2,
-          "everyTime": 1,
-          "flaky": 0,
-          "alwaysWrong": 1
-        },
-        "Class Feature or Rest": {
-          "total": 4,
-          "everyTime": 3,
-          "flaky": 0,
-          "alwaysWrong": 1
-        }
-      },
-      "faults": {
-        "deadContinues": 1,
-        "repeats": 5,
-        "errors": 0,
-        "pcLineHijacks": 2,
-        "deadNpcViolations": 0,
-        "stageDrops": 6
-      },
-      "schema": {
-        "firstTry": 541,
-        "total": 582
-      },
-      "calls": 750,
-      "tasks": 372,
-      "tokens": {
-        "input": 2783304,
-        "output": 453096,
-        "cacheRead": 8091000,
-        "cacheWrite": 0
-      },
-      "taskMedianMs": 20500,
-      "taskP95Ms": 51000,
-      "price": {
-        "inputPerMTok": 3,
-        "outputPerMTok": 15,
-        "cacheReadPerMTok": 0.75,
-        "readAt": "2026-12-01",
-        "source": "https://example.com/sample-price"
-      }
-    },
-    {
-      "id": "grok-fast",
-      "stamps": [
-        {
-          "provider": "grok",
-          "askedModel": "grok-4.7-build-fast",
-          "resolvedModel": "grok-4.7-build-fast",
-          "effort": "medium",
-          "cliVersion": "sample",
-          "gitSha": "8bbbec32",
-          "gitDirty": false,
-          "suite": "bench-v1",
-          "at": "2026-12-01T10:00:00.000Z"
-        }
-      ],
-      "plans": {
-        "total": 7,
-        "everyTime": 3,
-        "flaky": 2,
-        "alwaysWrong": 2
-      },
-      "probes": {
-        "total": 40,
-        "everyTime": 26,
-        "flaky": 8,
-        "alwaysWrong": 6
-      },
-      "probeGroups": {
-        "Attack": {
-          "total": 9,
-          "everyTime": 7,
-          "flaky": 2,
-          "alwaysWrong": 0
-        },
-        "Spell": {
-          "total": 9,
-          "everyTime": 7,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "Ability Check": {
-          "total": 7,
-          "everyTime": 5,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "No Roll Needed": {
-          "total": 5,
-          "everyTime": 3,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "Action": {
-          "total": 4,
-          "everyTime": 2,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "Saving Throw": {
-          "total": 2,
-          "everyTime": 0,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "Class Feature or Rest": {
-          "total": 4,
-          "everyTime": 2,
-          "flaky": 1,
-          "alwaysWrong": 1
-        }
-      },
-      "faults": {
-        "deadContinues": 0,
-        "repeats": 4,
-        "errors": 0,
-        "pcLineHijacks": 5,
-        "deadNpcViolations": 1,
-        "stageDrops": 14
-      },
-      "schema": {
-        "firstTry": 501,
-        "total": 582
-      },
-      "calls": 750,
-      "tasks": 372,
-      "tokens": {
-        "input": 2463384,
-        "output": 401016,
-        "cacheRead": 7161000,
-        "cacheWrite": 0
-      },
-      "taskMedianMs": 7600,
-      "taskP95Ms": 19500,
-      "price": {
-        "inputPerMTok": 0.2,
-        "outputPerMTok": 0.5,
-        "cacheReadPerMTok": 0.05,
-        "readAt": "2026-12-01",
-        "source": "https://example.com/sample-price"
-      }
-    },
-    {
-      "id": "gemini-neon",
-      "stamps": [
-        {
-          "provider": "antigravity",
-          "askedModel": "gemini-4-neon-medium",
-          "resolvedModel": "gemini-4-neon-medium",
-          "effort": "medium",
-          "cliVersion": "sample",
-          "gitSha": "8bbbec32",
-          "gitDirty": false,
-          "suite": "bench-v1",
-          "at": "2026-12-01T10:00:00.000Z"
-        }
-      ],
-      "plans": {
-        "total": 7,
-        "everyTime": 5,
-        "flaky": 1,
-        "alwaysWrong": 1
-      },
-      "probes": {
-        "total": 40,
-        "everyTime": 33,
-        "flaky": 4,
-        "alwaysWrong": 3
-      },
-      "probeGroups": {
-        "Attack": {
-          "total": 9,
-          "everyTime": 8,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "Spell": {
-          "total": 9,
-          "everyTime": 8,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "Ability Check": {
-          "total": 7,
-          "everyTime": 6,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "No Roll Needed": {
-          "total": 5,
-          "everyTime": 4,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "Action": {
-          "total": 4,
-          "everyTime": 3,
-          "flaky": 0,
-          "alwaysWrong": 1
-        },
-        "Saving Throw": {
-          "total": 2,
-          "everyTime": 1,
-          "flaky": 0,
-          "alwaysWrong": 1
-        },
-        "Class Feature or Rest": {
-          "total": 4,
-          "everyTime": 3,
-          "flaky": 0,
-          "alwaysWrong": 1
-        }
-      },
-      "faults": {
-        "deadContinues": 0,
-        "repeats": 3,
-        "errors": 1,
-        "pcLineHijacks": 1,
-        "deadNpcViolations": 0,
-        "stageDrops": 5
-      },
-      "schema": {
-        "firstTry": 547,
-        "total": 582
-      },
-      "calls": 750,
-      "tasks": 372,
-      "tokens": {
-        "input": 2335416,
-        "output": 380184,
-        "cacheRead": 6789000,
-        "cacheWrite": 0
-      },
-      "taskMedianMs": 19000,
-      "taskP95Ms": 46000,
-      "price": {
-        "inputPerMTok": 2,
-        "outputPerMTok": 12,
-        "cacheReadPerMTok": 0.2,
-        "readAt": "2026-12-01",
-        "source": "https://example.com/sample-price"
-      }
-    },
-    {
-      "id": "gemini-hydrogen",
-      "stamps": [
-        {
-          "provider": "antigravity",
-          "askedModel": "gemini-4-hydrogen-medium",
-          "resolvedModel": "gemini-4-hydrogen-medium",
-          "effort": "medium",
-          "cliVersion": "sample",
-          "gitSha": "8bbbec32",
-          "gitDirty": false,
-          "suite": "bench-v1",
-          "at": "2026-12-01T10:00:00.000Z"
-        }
-      ],
-      "plans": {
-        "total": 7,
-        "everyTime": 3,
-        "flaky": 2,
-        "alwaysWrong": 2
-      },
-      "probes": {
-        "total": 40,
-        "everyTime": 27,
-        "flaky": 7,
-        "alwaysWrong": 6
-      },
-      "probeGroups": {
-        "Attack": {
-          "total": 9,
-          "everyTime": 7,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "Spell": {
-          "total": 9,
-          "everyTime": 7,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "Ability Check": {
-          "total": 7,
-          "everyTime": 5,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "No Roll Needed": {
-          "total": 5,
-          "everyTime": 3,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "Action": {
-          "total": 4,
-          "everyTime": 2,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "Saving Throw": {
-          "total": 2,
-          "everyTime": 0,
-          "flaky": 1,
-          "alwaysWrong": 1
-        },
-        "Class Feature or Rest": {
-          "total": 4,
-          "everyTime": 3,
-          "flaky": 1,
-          "alwaysWrong": 0
-        }
-      },
-      "faults": {
-        "deadContinues": 0,
-        "repeats": 6,
-        "errors": 0,
-        "pcLineHijacks": 4,
-        "deadNpcViolations": 0,
-        "stageDrops": 12
-      },
-      "schema": {
-        "firstTry": 518,
-        "total": 582
-      },
-      "calls": 750,
-      "tasks": 372,
-      "tokens": {
-        "input": 2239440,
-        "output": 364560,
-        "cacheRead": 6510000,
-        "cacheWrite": 0
-      },
-      "taskMedianMs": 6900,
-      "taskP95Ms": 17500,
-      "price": {
-        "inputPerMTok": 0.1,
-        "outputPerMTok": 0.4,
-        "cacheReadPerMTok": 0.01,
-        "readAt": "2026-12-01",
-        "source": "https://example.com/sample-price"
-      }
+      "taskMedianMs": 5327,
+      "taskP95Ms": 14088,
+      "price": null
     }
   ]
 }

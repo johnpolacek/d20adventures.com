@@ -17,6 +17,12 @@ export const stampSchema = z.object({
   cliVersion: z.string().optional(),
   gitSha: z.string().regex(/^[0-9a-f]{7,40}$/),
   gitDirty: z.boolean(),
+  /** The game's fingerprint: runs on different commits with one game version played the same game. */
+  gameVersion: z.string().regex(/^[0-9a-f]{12}$/).optional(),
+  /** Whether the game's own files had uncommitted changes. */
+  gameDirty: z.boolean().optional(),
+  /** Every commit a sweep's runs were on, when more than one. */
+  commits: z.array(z.string()).optional(),
   suite: z.string().optional(),
   at: z.iso.datetime({ offset: true }),
 })
@@ -72,7 +78,8 @@ export const resultsSchema = z
     suite: z.string(),
     /** Made-up scores for building the site. Never published as results. */
     sample: z.boolean(),
-    release: z.object({ gitSha: z.string(), at: z.iso.datetime({ offset: true }) }),
+    /** gitSha: the commit the release began on. gameVersion: the game every row played, which real results must name. */
+    release: z.object({ gitSha: z.string(), gameVersion: z.string().optional(), at: z.iso.datetime({ offset: true }) }),
     models: z.array(modelResultSchema).min(1),
   })
   .superRefine((r, ctx) => {
@@ -92,10 +99,12 @@ export const resultsSchema = z
       if (m.schema.firstTry > m.schema.total) ctx.addIssue({ code: "custom", path: at("schema"), message: "firstTry exceeds total" })
       m.stamps.forEach((s, j) => {
         if (s.suite !== r.suite) ctx.addIssue({ code: "custom", path: at("stamps", j, "suite"), message: `stamp is for ${s.suite ?? "no suite"}` })
-        // Real results are one frozen commit: every run on it, none with uncommitted changes.
+        // Real results are one frozen game: every run on its version, none with uncommitted changes to it.
+        // Commits may differ, when they changed only files outside the game (an update post, the bench site).
         if (r.sample) return
-        if (s.gitDirty) ctx.addIssue({ code: "custom", path: at("stamps", j, "gitDirty"), message: "ran with uncommitted changes" })
-        if (s.gitSha !== r.release.gitSha) ctx.addIssue({ code: "custom", path: at("stamps", j, "gitSha"), message: "ran on another commit than the release" })
+        if (s.gameDirty ?? s.gitDirty) ctx.addIssue({ code: "custom", path: at("stamps", j, "gameDirty"), message: "ran with uncommitted changes to the game" })
+        if (!r.release.gameVersion) ctx.addIssue({ code: "custom", path: ["release", "gameVersion"], message: "real results name their game version" })
+        else if (s.gameVersion !== r.release.gameVersion) ctx.addIssue({ code: "custom", path: at("stamps", j, "gameVersion"), message: "played another game version than the release" })
       })
     })
   })

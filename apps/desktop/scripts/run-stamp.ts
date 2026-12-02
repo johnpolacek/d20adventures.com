@@ -1,4 +1,6 @@
 import { execFileSync } from "node:child_process"
+import { dirname } from "node:path"
+import { fileURLToPath } from "node:url"
 import type { CallMeter, SchemaMeter } from "../runtime/llm"
 import { locate, runBounded } from "../runtime/cli.mjs"
 
@@ -13,6 +15,12 @@ export type Stamp = {
   cliVersion?: string
   gitSha: string
   gitDirty: boolean
+  // The game's fingerprint (game-version.ts) and whether its files had uncommitted changes. Runs on different commits
+  // with one game version played the same game.
+  gameVersion?: string
+  gameDirty?: boolean
+  // Every commit the runs were on, when a sweep's runs were on more than one.
+  commits?: string[]
   suite?: string
   at: string
 }
@@ -86,6 +94,16 @@ export function sumMetered(all: (Metered | undefined)[]): Metered {
 
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim()
 
+// Run as its own process, since this file is bundled into the sweep's playtest and esbuild cannot be bundled.
+function game(): { gameVersion?: string; gameDirty?: boolean } {
+  try {
+    const script = fileURLToPath(new URL("./game-version.ts", import.meta.url))
+    return JSON.parse(execFileSync("pnpm", ["exec", "tsx", script, "--json"], { cwd: dirname(dirname(script)), encoding: "utf8" }).trim().split("\n").pop()!)
+  } catch {
+    return {}
+  }
+}
+
 /** The stamp for a run, with the model and effort the meter saw the CLI report. More than one of either is named. */
 export async function stamp(asked: { provider: string; model?: string; effort?: string; suite?: string }, ran?: Metered): Promise<Stamp> {
   let cliVersion: string | undefined
@@ -103,6 +121,7 @@ export async function stamp(asked: { provider: string; model?: string; effort?: 
     cliVersion,
     gitSha: git("rev-parse", "HEAD"),
     gitDirty: git("status", "--porcelain", "--untracked-files=no").length > 0,
+    ...game(),
     ...(asked.suite ? { suite: asked.suite } : {}),
     at: new Date().toISOString(),
   }

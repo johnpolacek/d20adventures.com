@@ -8,6 +8,7 @@ import { type ForecastGrade, formatForecast, gradeForecast, optAll, parseExpecta
 import { expectedEnd, type PlanEnd, runPassed } from "./eval-reliability"
 import { benchSuiteOf, loadRecordSuite, parseSuite, type Suite } from "./eval-suites"
 import { type Metered, type Stamp, sumMetered } from "./run-stamp"
+import { gameVersion } from "./game-version"
 import { planCosts, usageGate } from "./usage-gate"
 
 // The playtest scorecard: every plan, played some times each, summed into one table. One run of a plan is noisy, as the
@@ -224,7 +225,7 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
       card.facts += kept.facts
       card.threads += kept.threads
       card.minutes = Math.round((card.minutes + (s.minutes ?? 0)) * 10) / 10
-      if (s.stamp) stamps.push(s.stamp)
+      if (s.stamp) stamps.push(withGame(s.stamp))
       if (s.metered) meters.push(s.metered)
       promptsOf(join(dir, "gm-trace.jsonl"), card.prompts)
       const pass = runPassed(s, expected)
@@ -255,9 +256,13 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
   }
   if (stamps.length) {
     const differ = (k: keyof Stamp) => new Set(stamps.map((x) => String(x[k]))).size > 1
-    const mixed = (["provider", "askedModel", "cliVersion", "gitSha", "gitDirty", "suite"] as const).filter(differ)
+    // Commits may differ when the game did not: a run's game version is what must match (game-version.ts).
+    const mixed = (["provider", "askedModel", "cliVersion", "gameVersion", "gameDirty", "suite"] as const).filter(differ)
+    const commits = [...new Set(stamps.map((x) => x.gitSha))]
     card.stamp = {
       ...stamps[0],
+      gitDirty: stamps.some((x) => x.gitDirty),
+      ...(commits.length > 1 ? { commits } : {}),
       resolvedModel: card.metered?.models.join(" + ") || stamps[0].resolvedModel,
       effort: card.metered?.efforts.join(" + ") || stamps[0].effort,
       ...(mixed.length ? { mixed } : {}),
@@ -265,6 +270,9 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
   }
   return card
 }
+
+// Runs stamped before game versions get theirs from their commit. A clean tree means clean game files.
+const withGame = (s: Stamp): Stamp => (s.gameVersion ? s : { ...s, gameVersion: gameVersion(s.gitSha), gameDirty: s.gitDirty })
 
 const sec = (ms?: number) => (ms === undefined ? "-" : `${(ms / 1000).toFixed(1)}s`)
 

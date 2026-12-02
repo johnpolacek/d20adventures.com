@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { benchEffort, benchModels, type ModelResult, probeIds, type Results, resultsSchema, type Stamp, suites, type Tally } from "@d20/bench"
+import { gameVersion } from "../game-version"
 import { type Metered, quantile } from "../run-stamp"
 
 // D20 Bench's results script: one model's stamped sweep scorecard and check probe file, read into its row of a
@@ -9,7 +10,8 @@ import { type Metered, quantile } from "../run-stamp"
 //   pnpm --dir apps/desktop bench:results --model claude-haiku --sweep <label or scorecard.json> --probes <probes.json>
 //     [--into ../bench/data/results.json] [--price price.json] [--trial]
 // It refuses what it cannot publish: a file without stamps, stamps that differ, another suite, model or effort, fewer
-// runs than the suite's, a run with uncommitted changes, or a release on another commit than the file it joins.
+// runs than the suite's, a run with uncommitted changes to the game, or another game version than the release it joins.
+// Commits may differ where the game does not: game-version.ts fingerprints the files that decide how an eval plays.
 // --trial lets short or dirty runs through to see the numbers, and never writes into apps/bench/data.
 // --price names a JSON file of the model's list price ({ inputPerMTok, outputPerMTok, cacheReadPerMTok?, readAt, source }).
 // Without it the row keeps the price it had, or none.
@@ -65,7 +67,10 @@ function tallyOf(passes: number[], runs: number): Tally {
 // A provider as the stamp names it. The runtime takes "gemini" for Antigravity too.
 const providerOf = (p: string) => (p === "gemini" ? "antigravity" : p)
 
-export function modelResult(modelId: string, scorecardPath: string, probesPath: string): { row: Omit<ModelResult, "price">; sha: string } {
+// Stamps written before game versions get theirs from their commit. A clean tree means clean game files.
+const withGame = (s: Stamp): Stamp => (s.gameVersion ? s : { ...s, gameVersion: gameVersion(s.gitSha), gameDirty: s.gitDirty })
+
+export function modelResult(modelId: string, scorecardPath: string, probesPath: string): { row: Omit<ModelResult, "price">; game: string; sha: string } {
   const model = benchModels.find((m) => m.id === modelId) ?? refuse(`no bench model ${modelId}. Models: ${benchModels.map((m) => m.id).join(", ")}`)
   const card = read<Card>(scorecardPath)
   const probes = read<ProbeFile>(probesPath)
@@ -77,8 +82,8 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
 
   // What ran: stamped, the same throughout, and the model and effort the bench names.
   const stamps: [string, Stamp | undefined][] = [
-    ["sweep", card.stamp],
-    ["probes", probes.stamp],
+    ["sweep", card.stamp && withGame(card.stamp)],
+    ["probes", probes.stamp && withGame(probes.stamp)],
   ]
   for (const [what, s] of stamps) {
     if (!s) return refuse(`the ${what} file has no stamp`)
@@ -87,11 +92,11 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
     if (providerOf(s.provider) !== model.provider) refuse(`the ${what} ran on ${s.provider}, not ${model.provider}`)
     if (s.askedModel !== model.model) refuse(`the ${what} asked for model ${s.askedModel ?? "the default"}, not ${model.model}`)
     if (s.effort !== benchEffort) refuse(`the ${what} ran at ${s.effort ?? "the default"} effort, not ${benchEffort}`)
-    if (s.gitDirty && !trial) refuse(`the ${what} ran with uncommitted changes`)
+    if ((s.gameDirty ?? s.gitDirty) && !trial) refuse(`the ${what} ran with uncommitted changes to the game`)
   }
-  const sweepStamp = card.stamp!
-  const probeStamp = probes.stamp!
-  if (sweepStamp.gitSha !== probeStamp.gitSha) refuse(`the sweep ran on ${sweepStamp.gitSha.slice(0, 8)}, the probes on ${probeStamp.gitSha.slice(0, 8)}`)
+  const sweepStamp = stamps[0][1]!
+  const probeStamp = stamps[1][1]!
+  if (sweepStamp.gameVersion !== probeStamp.gameVersion) refuse(`the sweep played game ${sweepStamp.gameVersion}, the probes game ${probeStamp.gameVersion}`)
   if (!trial && (card.runs !== suite.runs || probes.runs !== suite.runs)) refuse(`${suite.id} runs each case ${suite.runs} times: the sweep ran ${card.runs}, the probes ${probes.runs}`)
   if (!sameSet(card.plans, suite.plans)) refuse(`the sweep played ${card.plans.join(", ")}, not ${suite.id}'s plans`)
   const ids = probeIds(suite)
@@ -126,6 +131,7 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
 
   const strip = ({ mixed: _mixed, ...s }: Stamp & { mixed?: string[] }): Stamp => s
   return {
+    game: sweepStamp.gameVersion!,
     sha: sweepStamp.gitSha,
     row: {
       id: model.id,
@@ -155,12 +161,12 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
 }
 
 /** The results file with this model's row in place: a new release when the file was sample data or empty. */
-export function merge(existing: Results | undefined, suite: string, sha: string, row: ModelResult, newRelease: boolean): Results {
+export function merge(existing: Results | undefined, suite: string, ran: { game: string; sha: string }, row: ModelResult, newRelease: boolean): Results {
   const fresh = !existing || existing.sample || newRelease
   if (!fresh && existing.suite !== suite) refuse(`${existing.suite} results cannot take a ${suite} row. Pass --new-release to start over`)
-  if (!fresh && existing.release.gitSha !== sha)
-    refuse(`the release is commit ${existing.release.gitSha.slice(0, 8)} and this model ran on ${sha.slice(0, 8)}. Every model of a release runs on one commit. Pass --new-release to start over`)
-  const base: Results = fresh ? { format: 1, suite, sample: false, release: { gitSha: sha, at: new Date().toISOString() }, models: [] } : existing
+  if (!fresh && existing.release.gameVersion !== ran.game)
+    refuse(`the release is game ${existing.release.gameVersion ?? "unversioned"} and this model played game ${ran.game}. Every model of a release plays one game. Pass --new-release to start over`)
+  const base: Results = fresh ? { format: 1, suite, sample: false, release: { gitSha: ran.sha, gameVersion: ran.game, at: new Date().toISOString() }, models: [] } : existing
   const models = [...base.models.filter((m) => m.id !== row.id), row].sort((a, b) => benchModels.findIndex((m) => m.id === a.id) - benchModels.findIndex((m) => m.id === b.id))
   return resultsSchema.parse({ ...base, models })
 }
@@ -173,11 +179,11 @@ function main() {
   const into = resolve(opt("--into") ?? (trial ? resolve(here, "../../.logs/bench/trial-results.json") : published))
   if (trial && into === published) refuse("a --trial row never goes into apps/bench/data")
 
-  const { row, sha } = modelResult(modelId, scorecard, probesFile)
+  const { row, game, sha } = modelResult(modelId, scorecard, probesFile)
   const existing = existsSync(into) ? resultsSchema.parse(JSON.parse(readFileSync(into, "utf8"))) : undefined
   const kept = existing && !existing.sample ? existing.models.find((m) => m.id === modelId)?.price : undefined
   const price = opt("--price") ? read<ModelResult["price"]>(resolve(opt("--price")!)) : (kept ?? null)
-  const results = merge(existing, suites[row.stamps[0].suite!]!.id, sha, { ...row, price }, argv.includes("--new-release"))
+  const results = merge(existing, suites[row.stamps[0].suite!]!.id, { game, sha }, { ...row, price }, argv.includes("--new-release"))
   mkdirSync(dirname(into), { recursive: true })
   writeFileSync(into, `${JSON.stringify(results, null, 2)}\n`)
 
@@ -188,7 +194,7 @@ function main() {
   console.log(`  schema first try: ${row.schema.firstTry} of ${row.schema.total}, ${row.calls} calls, ${row.tasks} tasks`)
   console.log(`  task median ${(row.taskMedianMs / 1000).toFixed(1)}s, p95 ${(row.taskP95Ms / 1000).toFixed(1)}s, tokens ${row.tokens ? `${row.tokens.input} in / ${row.tokens.output} out` : "not reported"}`)
   console.log(`  price: ${price ? `$${price.inputPerMTok} / $${price.outputPerMTok} per MTok, read ${price.readAt}` : "none. Pass --price"}`)
-  console.log(`  release ${results.release.gitSha.slice(0, 8)}: ${results.models.map((m) => m.id).join(", ")}`)
+  console.log(`  release game ${results.release.gameVersion}, from commit ${results.release.gitSha.slice(0, 8)}: ${results.models.map((m) => m.id).join(", ")}`)
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

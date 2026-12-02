@@ -73,7 +73,8 @@ Every bench run is also a playtest of the game on four models. What it finds goe
 - A failure on one model is that model's weakness. Where a clearer prompt or schema would fix it without hurting the others, that is a game fix too, since players use every model.
 - After each bench run, the runner writes a triage list: failures grouped by plan or probe, and by how many models hit them. Claude works it like any playtest finding.
 - New failing rounds go into `judge-labels.json`, which builds the labels the story judge needs.
-- Fixes change scores, so a bench release is one frozen commit with every model run on it. The site shows that commit. Scores from different releases are not compared.
+- Fixes change scores, so a bench release is one frozen game version with every model run on it. Scores from different releases are not compared.
+- Game version: `apps/desktop/scripts/game-version.ts` fingerprints the files that decide how an eval plays. These are every source file the playtest and check-probe scripts bundle (esbuild finds them, so a new import is covered), the adventure compiler, `content/settings`, and the plan and probe files. Commits that change only other files, such as an update post or the bench site, keep the version, so their runs share a release. `tsx scripts/game-version.ts [rev...]` prints it. A file the evals read at run time that is not on that list must be added to `dataPaths` there.
 
 ## bench-v1, picked 2026-12-01
 
@@ -176,9 +177,9 @@ Nine models: each AI's top model and its low-price one, plus Sonnet. Slugs are w
 1. The shell: `apps/bench`, the static export with the results table from one hand-made `results.json` of mock scores for the nine models, shaped by the real results schema and shown under a sample-data banner, in the site's own Ledger: its stylesheet, theme tokens, four fonts, paper textures and light and dark switch, shared through `@d20/ui/ledger`, with `LedgerBar` as the header (the die and "D20 Bench" in the display face). The textures are copied into `apps/bench/public`, so traffic never reaches S3. Deploys to a `*.pages.dev` address. Built 2026-12-01: `pnpm bench:dev` (port 3020), `bench:build`, `bench:deploy`. `@d20/bench` checks each suite's ids against the desktop's plans and probes in its test.
 2. The results script, from real stamped output, for Haiku 5.5 first, then the other Claude models. Built 2026-12-01:
    - `pnpm --dir apps/desktop bench:run --model claude-haiku` plays the suite's plans as a sweep and its probes with `--suite bench-v1`, the bench's provider, model, medium effort and 3 runs, then writes the row. `--dry-run` prints the commands with zero calls. Fewer `--runs` makes a trial, written to `.logs/bench/trial-results.json`.
-   - `bench:results` (`apps/desktop/scripts/bench/results.ts`) reads the scorecard, each run's `summary.json` and the probe file into the model's row of `apps/bench/data/results.json`. It refuses missing or mixed stamps, another suite, model or effort, short runs, uncommitted changes, and a commit other than the release's. `--price <file>` sets the list price.
+   - `bench:results` (`apps/desktop/scripts/bench/results.ts`) reads the scorecard, each run's `summary.json` and the probe file into the model's row of `apps/bench/data/results.json`. It refuses missing or mixed stamps, another suite, model or effort, short runs, uncommitted changes to the game, and a game version other than the release's. `--price <file>` sets the list price.
    - `--suite bench-v1` works on `playtest:sweep`, `playtest`, `check:probe` and `eval:check`, and stamps runs with the suite. Playtest summaries record `taskMs`, each command's time, for the task median and p95.
-   - A run stamps `gitDirty` from tracked files. Run it with nothing modified, other sessions' edits included.
+   - A run stamps `gameVersion` and `gameDirty`, from the game's tracked files. Edits elsewhere, such as another session's post, leave a run clean. Runs stamped before game versions get theirs from their commit.
 3. The other three providers, run on `bench-v1`.
 4. The method page and sample replays.
 5. DNS cutover and launch.

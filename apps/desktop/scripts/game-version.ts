@@ -1,0 +1,53 @@
+import { createHash } from "node:crypto"
+import { execFileSync } from "node:child_process"
+import { relative, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+import { buildSync } from "esbuild"
+
+// The game's version: a fingerprint of the files that decide how an eval plays, so two runs on commits that differ
+// only elsewhere (an update post, the bench site) count as the same game (plans/bench.md, "Game version").
+// The files are every source file the playtest and check-probe scripts bundle, found by esbuild, so a new import is
+// covered without a list to keep, plus the data they read at run time: the adventures and the plan and probe files.
+// The fingerprint hashes git's blob ids for those files at a commit, so it can be worked out for any past commit.
+//   pnpm --dir apps/desktop exec tsx scripts/game-version.ts [rev...]
+
+const here = fileURLToPath(new URL(".", import.meta.url))
+const root = resolve(here, "../../..")
+const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).trim()
+
+// Read at run time, not imported, so esbuild cannot see them.
+const dataPaths = ["content/settings", "apps/desktop/scripts/playtest-plans.json", "apps/desktop/scripts/check-probes.json", "apps/desktop/scripts/scene-probes.json"]
+// scene-judge.ts loads the adventure compiler through createRequire, which esbuild does not follow, so it is an entry too.
+const entries = [resolve(here, "playtest.ts"), resolve(here, "check-probe.ts"), resolve(root, "lib/wiki-adventures/local-runtime.ts")]
+
+let cached: string[] | undefined
+/** The repo paths that make up the game, sorted. */
+export function gamePaths(): string[] {
+  if (cached) return cached
+  const { metafile } = buildSync({ entryPoints: entries, bundle: true, write: false, outdir: "out", platform: "node", format: "esm", metafile: true, logLevel: "silent" })
+  const sources = Object.keys(metafile!.inputs)
+    .map((p) => relative(root, resolve(process.cwd(), p.replace(/^[a-z-]+:/, ""))))
+    .filter((p) => !p.startsWith("..") && !p.includes("node_modules/"))
+  cached = [...new Set([...sources, ...dataPaths])].sort()
+  return cached
+}
+
+/** The game's fingerprint at a commit: 12 hex characters. */
+export function gameVersion(rev = "HEAD"): string {
+  const tree = git("ls-tree", "-r", rev, "--", ...gamePaths())
+  return createHash("sha256").update(tree).digest("hex").slice(0, 12)
+}
+
+/** Whether any game file has uncommitted changes. Edits elsewhere in the repo leave a run clean. */
+export const gameDirty = () => git("status", "--porcelain", "--untracked-files=no", "--", ...gamePaths()).length > 0
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const revs = process.argv.slice(2).filter((a) => a !== "--json")
+  // run-stamp.ts reads this, since a bundled eval script cannot run esbuild itself.
+  if (process.argv.includes("--json")) {
+    console.log(JSON.stringify({ gameVersion: gameVersion(), gameDirty: gameDirty() }))
+    process.exit(0)
+  }
+  console.log(`${gamePaths().length} game files${gameDirty() ? ", some with uncommitted changes" : ""}`)
+  for (const rev of revs.length ? revs : ["HEAD"]) console.log(`${rev}: game ${gameVersion(rev)}`)
+}
