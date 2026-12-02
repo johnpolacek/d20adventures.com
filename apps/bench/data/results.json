@@ -88,15 +88,15 @@
         "total": 582
       },
       "calls": 750,
-      "scenes": 78,
+      "tasks": 372,
       "tokens": {
-        "input": 1408680,
-        "output": 229320,
-        "cacheRead": 4095000,
+        "input": 2239440,
+        "output": 364560,
+        "cacheRead": 6510000,
         "cacheWrite": 0
       },
-      "medianMs": 9800,
-      "p95Ms": 24000,
+      "taskMedianMs": 21500,
+      "taskP95Ms": 52000,
       "price": {
         "inputPerMTok": 5,
         "outputPerMTok": 25,
@@ -186,15 +186,15 @@
         "total": 582
       },
       "calls": 750,
-      "scenes": 78,
+      "tasks": 372,
       "tokens": {
-        "input": 1375140,
-        "output": 223860,
-        "cacheRead": 3997500,
+        "input": 2175456,
+        "output": 354144,
+        "cacheRead": 6324000,
         "cacheWrite": 0
       },
-      "medianMs": 7200,
-      "p95Ms": 18500,
+      "taskMedianMs": 16800,
+      "taskP95Ms": 41000,
       "price": {
         "inputPerMTok": 3,
         "outputPerMTok": 15,
@@ -284,15 +284,15 @@
         "total": 582
       },
       "calls": 750,
-      "scenes": 78,
+      "tasks": 372,
       "tokens": {
-        "input": 1328184,
-        "output": 216216,
-        "cacheRead": 3861000,
+        "input": 2111472,
+        "output": 343728,
+        "cacheRead": 6138000,
         "cacheWrite": 0
       },
-      "medianMs": 3900,
-      "p95Ms": 9600,
+      "taskMedianMs": 9400,
+      "taskP95Ms": 22500,
       "price": {
         "inputPerMTok": 1,
         "outputPerMTok": 5,
@@ -382,15 +382,15 @@
         "total": 582
       },
       "calls": 750,
-      "scenes": 78,
+      "tasks": 372,
       "tokens": {
-        "input": 1609920,
-        "output": 262080,
-        "cacheRead": 4680000,
+        "input": 2559360,
+        "output": 416640,
+        "cacheRead": 7440000,
         "cacheWrite": 0
       },
-      "medianMs": 11200,
-      "p95Ms": 29000,
+      "taskMedianMs": 26500,
+      "taskP95Ms": 64000,
       "price": {
         "inputPerMTok": 2.5,
         "outputPerMTok": 15,
@@ -480,15 +480,15 @@
         "total": 582
       },
       "calls": 750,
-      "scenes": 78,
+      "tasks": 372,
       "tokens": {
-        "input": 1509300,
-        "output": 245700,
-        "cacheRead": 4387500,
+        "input": 2399400,
+        "output": 390600,
+        "cacheRead": 6975000,
         "cacheWrite": 0
       },
-      "medianMs": 4600,
-      "p95Ms": 12800,
+      "taskMedianMs": 11000,
+      "taskP95Ms": 29000,
       "price": {
         "inputPerMTok": 0.3,
         "outputPerMTok": 1.2,
@@ -578,15 +578,15 @@
         "total": 582
       },
       "calls": 750,
-      "scenes": 78,
+      "tasks": 372,
       "tokens": {
-        "input": 1744080,
-        "output": 283920,
-        "cacheRead": 5070000,
+        "input": 2783304,
+        "output": 453096,
+        "cacheRead": 8091000,
         "cacheWrite": 0
       },
-      "medianMs": 8900,
-      "p95Ms": 23500,
+      "taskMedianMs": 20500,
+      "taskP95Ms": 51000,
       "price": {
         "inputPerMTok": 3,
         "outputPerMTok": 15,
@@ -676,15 +676,15 @@
         "total": 582
       },
       "calls": 750,
-      "scenes": 78,
+      "tasks": 372,
       "tokens": {
-        "input": 1542840,
-        "output": 251160,
-        "cacheRead": 4485000,
+        "input": 2463384,
+        "output": 401016,
+        "cacheRead": 7161000,
         "cacheWrite": 0
       },
-      "medianMs": 3100,
-      "p95Ms": 8700,
+      "taskMedianMs": 7600,
+      "taskP95Ms": 19500,
       "price": {
         "inputPerMTok": 0.2,
         "outputPerMTok": 0.5,
@@ -774,15 +774,15 @@
         "total": 582
       },
       "calls": 750,
-      "scenes": 78,
+      "tasks": 372,
       "tokens": {
-        "input": 1475760,
-        "output": 240240,
-        "cacheRead": 4290000,
+        "input": 2335416,
+        "output": 380184,
+        "cacheRead": 6789000,
         "cacheWrite": 0
       },
-      "medianMs": 8100,
-      "p95Ms": 21000,
+      "taskMedianMs": 19000,
+      "taskP95Ms": 46000,
       "price": {
         "inputPerMTok": 2,
         "outputPerMTok": 12,
@@ -872,15 +872,15 @@
         "total": 582
       },
       "calls": 750,
-      "scenes": 78,
+      "tasks": 372,
       "tokens": {
-        "input": 1408680,
-        "output": 229320,
-        "cacheRead": 4095000,
+        "input": 2239440,
+        "output": 364560,
+        "cacheRead": 6510000,
         "cacheWrite": 0
       },
-      "medianMs": 2800,
-      "p95Ms": 7900,
+      "taskMedianMs": 6900,
+      "taskP95Ms": 17500,
       "price": {
         "inputPerMTok": 0.1,
         "outputPerMTok": 0.4,

@@ -43,40 +43,153 @@ html {
   color: var(--up-strong);
 }
 
-/* The bench's page: a wider column than a post, for the table. */
+/* The bench's page: a wider column than a post, for the charts. */
 .updates-page .b-wide {
-  --up-col: 1120px;
+  --up-col: 1180px;
 }
-.up-table td .b-sub {
-  display: block;
-  color: var(--up-faint);
-  font-family: var(--up-ui);
-  font-size: 12px;
+
+/* The charts, three across on a wide screen, each in a ruled frame like a page of the rulebook. */
+.b-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 20px;
+  margin: 8px 0 40px;
 }
-.up-table th[scope="row"] {
-  font-weight: 400;
-  white-space: nowrap;
+.b-chart {
+  margin: 0;
+  padding: 18px 16px 4px;
+  border: 1px solid var(--up-line-strong);
+  border-radius: 3px;
+  outline: 1px solid var(--up-line);
+  outline-offset: -6px;
+  background: var(--up-raise);
 }
-.b-name {
-  display: block;
+.b-chart h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
   color: var(--up-strong);
+  font-family: var(--up-serif);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.b-chart-icon {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  color: var(--up-muted);
+}
+.b-chart figcaption p {
+  min-height: 2.8em;
+  margin: 6px 0 4px;
+  color: var(--up-muted);
+  font-family: var(--up-ui);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.b-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.b-chart text {
+  font-family: var(--up-ui);
+}
+.b-grid {
+  stroke: var(--up-line);
+  stroke-dasharray: 2 3;
+}
+.b-axis {
+  stroke: var(--up-line-strong);
+}
+.b-tick {
+  fill: var(--up-muted);
+  font-size: 10px;
+}
+.b-label {
+  fill: var(--up-text);
+  font-size: 11px;
+}
+.b-value {
+  fill: #fff7eb;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.b-value-out {
+  fill: var(--up-strong);
+}
+
+/* Intelligence against cost or time, full width under the bars. */
+.b-trade {
+  margin: 0 0 40px;
+  padding: 20px 20px 12px;
+}
+.b-trade-title {
+  fill: var(--up-strong);
+  font-family: var(--up-serif) !important;
+  font-size: 22px;
   font-weight: 600;
 }
-.b-maker {
-  display: block;
-  color: var(--up-faint);
+.b-trade-axis {
+  fill: var(--up-muted);
+  font-size: 16px;
+}
+.b-trade .b-tick {
   font-size: 13px;
 }
-.b-tier-low {
-  color: var(--up-good);
+.b-trade-line {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-opacity: 0.5;
+  stroke-linejoin: round;
 }
-.up-table td.b-score {
+.b-trade-leader {
+  stroke-width: 1;
+  stroke-opacity: 0.6;
+}
+.b-trade-dot {
+  stroke: var(--up-raise);
+  stroke-width: 2.5;
+}
+.b-trade-label {
+  font-size: 15px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--up-raise);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+html[data-update-theme="dark"] .b-trade-label,
+html[data-update-theme="dark"] .b-trade-dot {
+  filter: brightness(1.45) saturate(0.85);
+}
+.b-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.b-tabs button {
+  padding: 5px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--up-muted);
+  font-family: var(--up-ui);
+  font-size: 15px;
+  cursor: pointer;
+}
+.b-tabs button[aria-pressed="true"] {
+  border-color: var(--up-line-strong);
+  background: var(--up-bar);
   color: var(--up-strong);
-  font-size: 16px;
-  font-weight: 500;
 }
-.up-table tbody tr:last-child th {
-  border-bottom: 0;
+.b-trade figcaption p {
+  min-height: 0;
+  margin: 0;
+  text-align: center;
 }
 
 /* Cinzel's lowercase are small caps that stand taller than its figures, so "ench" is set down to the height of the 20. */

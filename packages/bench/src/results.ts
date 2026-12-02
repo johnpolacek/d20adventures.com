@@ -47,12 +47,15 @@ export const modelResultSchema = z.object({
   faults: z.object({ deadContinues: count, repeats: count, errors: count }),
   schema: z.object({ firstTry: count, total: count }),
   calls: count,
-  /** Scenes played across every plan run, to put tokens and cost per scene. */
-  scenes: count,
+  /**
+   * Tasks: each player action the GM resolved, in plan runs and probes alike. Tokens, cost and time are put per task.
+   */
+  tasks: count,
   /** Null where the CLI reported no tokens. */
   tokens: z.object({ input: count, output: count, cacheRead: count, cacheWrite: count }).nullable(),
-  medianMs: z.number().nonnegative(),
-  p95Ms: z.number().nonnegative(),
+  /** Seconds from a player's action to the GM's finished answer, in milliseconds: the median task and the 95th percentile. */
+  taskMedianMs: z.number().nonnegative(),
+  taskP95Ms: z.number().nonnegative(),
   price: priceSchema.nullable(),
 })
 
@@ -100,14 +103,14 @@ const rate = (t: Tally) => (t.total ? t.everyTime / t.total : 0)
 /** The headline score, 0 to 100: plans and probes weigh half each, counting only cases right on every run. */
 export const score = (m: ModelResult) => Math.round(((rate(m.plans) + rate(m.probes)) / 2) * 1000) / 10
 
-/** Fresh tokens a scene, input and output, leaving out cache reads. */
-export const tokensPerScene = (m: ModelResult) => (m.tokens && m.scenes ? Math.round((m.tokens.input + m.tokens.output + m.tokens.cacheWrite) / m.scenes) : null)
+/** Fresh tokens a task, input and output, leaving out cache reads. */
+export const tokensPerTask = (m: ModelResult) => (m.tokens && m.tasks ? Math.round((m.tokens.input + m.tokens.output + m.tokens.cacheWrite) / m.tasks) : null)
 
-/** What a scene costs at list price, in US dollars. */
-export function costPerScene(m: ModelResult) {
-  if (!m.tokens || !m.scenes || !m.price) return null
+/** What a task costs at list price, in US dollars. */
+export function costPerTask(m: ModelResult) {
+  if (!m.tokens || !m.tasks || !m.price) return null
   const { input, output, cacheRead, cacheWrite } = m.tokens
   const p = m.price
   const dollars = ((input + cacheWrite) * p.inputPerMTok + output * p.outputPerMTok + cacheRead * (p.cacheReadPerMTok ?? p.inputPerMTok)) / 1e6
-  return dollars / m.scenes
+  return dollars / m.tasks
 }

@@ -1,0 +1,150 @@
+"use client"
+
+import { useState } from "react"
+
+export type Point = {
+  id: string
+  name: string
+  maker: string
+  color: string
+  score: number
+  /** Cents per task, or null where the CLI reported no tokens. */
+  cents: number | null
+  seconds: number
+}
+
+const measures = {
+  cost: { tab: "Cost", axis: "Cost per task", tick: (n: number) => `${n}¢`, value: (p: Point) => p.cents },
+  time: { tab: "Time", axis: "Seconds per task", tick: (n: number) => `${n}s`, value: (p: Point) => p.seconds },
+} as const
+type Measure = keyof typeof measures
+
+const W = 1100
+const H = 560
+const left = 64
+const right = 24
+const top = 48
+const bottom = 480
+
+/** Round steps for an axis from `lo` to past `hi`. */
+function ticks(lo: number, hi: number, count = 6) {
+  const raw = (hi - lo) / count || 1
+  const power = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => s >= raw)!
+  const out: number[] = []
+  for (let t = Math.floor(lo / step) * step; t < hi + step * 0.999; t += step) out.push(Math.round(t * 1e6) / 1e6)
+  return out
+}
+
+/**
+ * GM Intelligence against what it costs, as each model's point, with each maker's models joined by a line from
+ * cheapest to dearest. The axis runs from dear on the left to cheap on the right, so the best buys sit up and right.
+ */
+export function TradeChart({ points }: { points: Point[] }) {
+  const [measure, setMeasure] = useState<Measure>("cost")
+  const m = measures[measure]
+  const shown = points.flatMap((p) => {
+    const v = m.value(p)
+    return v == null ? [] : [{ ...p, v }]
+  })
+  const xs = ticks(0, Math.max(...shown.map((p) => p.v)))
+  const ys = ticks(Math.min(...shown.map((p) => p.score)) - 5, Math.min(100, Math.max(...shown.map((p) => p.score)) + 3), 6).filter((t) => t <= 100)
+  const xMax = xs[xs.length - 1]
+  const [yMin, yMax] = [ys[0], ys[ys.length - 1]]
+  const x = (v: number) => left + (1 - v / xMax) * (W - left - right)
+  const y = (s: number) => bottom - ((s - yMin) / (yMax - yMin)) * (bottom - top)
+
+  const makers = [...new Set(shown.map((p) => p.maker))]
+  // Labels go above a point, or below, right or left of it where that would cover another label or point.
+  const placed: { x0: number; y0: number; x1: number; y1: number }[] = shown.map((p) => ({ x0: x(p.v) - 6, y0: y(p.score) - 6, x1: x(p.v) + 6, y1: y(p.score) + 6 }))
+  const labels = shown.map((p) => {
+    const px = x(p.v)
+    const py = y(p.score)
+    const w = p.name.length * 8.4
+    const tries: { lx: number; ly: number; anchor: "middle" | "start" | "end"; box: number[] }[] = [
+      { lx: px, ly: py - 14, anchor: "middle" as const, box: [px - w / 2, py - 30, px + w / 2, py - 10] },
+      { lx: px, ly: py + 26, anchor: "middle" as const, box: [px - w / 2, py + 10, px + w / 2, py + 30] },
+      { lx: px + 12, ly: py + 5, anchor: "start" as const, box: [px + 10, py - 10, px + 12 + w, py + 10] },
+      { lx: px - 12, ly: py + 5, anchor: "end" as const, box: [px - 12 - w, py - 10, px - 10, py + 10] },
+      { lx: px, ly: py - 34, anchor: "middle" as const, box: [px - w / 2, py - 50, px + w / 2, py - 30] },
+      { lx: px, ly: py + 46, anchor: "middle" as const, box: [px - w / 2, py + 30, px + w / 2, py + 50] },
+      { lx: px - 12, ly: py - 14, anchor: "end" as const, box: [px - 12 - w, py - 30, px - 10, py - 10] },
+      { lx: px - 12, ly: py + 26, anchor: "end" as const, box: [px - 12 - w, py + 10, px - 10, py + 30] },
+    ]
+    for (const d of [56, 78]) {
+      tries.push({ lx: px, ly: py - d + 2, anchor: "middle" as const, box: [px - w / 2, py - d - 14, px + w / 2, py - d + 6] })
+      tries.push({ lx: px - 12, ly: py + d - 2, anchor: "end" as const, box: [px - 12 - w, py + d - 18, px - 10, py + d + 2] })
+    }
+    // A label inside the plot that covers the least of the others: none, where any spot is free.
+    const overlap = (b: number[]) =>
+      placed.reduce((sum, o) => sum + Math.max(0, Math.min(b[2], o.x1) - Math.max(b[0], o.x0)) * Math.max(0, Math.min(b[3], o.y1) - Math.max(b[1], o.y0)), 0)
+    const inside = tries.filter((t) => t.box[0] >= left && t.box[2] <= W && t.box[1] >= top - 20)
+    const pick = inside.reduce((best, t) => (overlap(t.box) < overlap(best.box) ? t : best), inside[0] ?? tries[0])
+    placed.push({ x0: pick.box[0], y0: pick.box[1], x1: pick.box[2], y1: pick.box[3] })
+    // A label set away from its point gets a thin line back to it.
+    const far = Math.abs(pick.ly - py) > 30
+    const reach = { x: Math.min(Math.max(px, pick.box[0]), pick.box[2]), y: pick.ly < py ? pick.box[3] : pick.box[1] }
+    return { ...p, ...pick, px, py, far, reach }
+  })
+
+  return (
+    <figure className="b-chart b-trade">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`GM Intelligence against ${m.axis.toLowerCase()}: ${shown.map((p) => `${p.name} ${p.score} at ${m.tick(Math.round(p.v * 10) / 10)}`).join(", ")}`}>
+        <text className="b-trade-title" x={left - 10} y={top - 22}>
+          GM Intelligence
+        </text>
+        {ys.map((t) => (
+          <g key={`y${t}`}>
+            <line className={t === yMin ? "b-axis" : "b-grid"} x1={left} x2={W - right} y1={y(t)} y2={y(t)} />
+            <text className="b-tick" x={left - 10} y={y(t)} dy="0.32em" textAnchor="end">
+              {t}
+            </text>
+          </g>
+        ))}
+        {xs.map((t) => (
+          <g key={`x${t}`}>
+            <line className="b-grid" x1={x(t)} x2={x(t)} y1={top} y2={bottom} />
+            <text className="b-tick" x={x(t)} y={bottom + 22} textAnchor="middle">
+              {m.tick(t)}
+            </text>
+          </g>
+        ))}
+        <text className="b-trade-axis" x={(left + W - right) / 2} y={bottom + 58} textAnchor="middle">
+          {m.axis}
+        </text>
+        {makers.map((maker) => {
+          const line = shown.filter((p) => p.maker === maker).sort((a, b) => b.v - a.v)
+          return (
+            <polyline
+              key={maker}
+              className="b-trade-line"
+              points={line.map((p) => `${x(p.v)},${y(p.score)}`).join(" ")}
+              stroke={line[0].color}
+            />
+          )
+        })}
+        {shown.map((p) => (
+          <circle key={p.id} className="b-trade-dot" cx={x(p.v)} cy={y(p.score)} r="7" fill={p.color} />
+        ))}
+        {labels.map((l) =>
+          l.far ? <line key={`to${l.id}`} className="b-trade-leader" x1={l.px} y1={l.py} x2={l.reach.x} y2={l.reach.y} stroke={l.color} /> : null,
+        )}
+        {labels.map((l) => (
+          <text key={l.id} className="b-trade-label" x={l.lx} y={l.ly} textAnchor={l.anchor} fill={l.color}>
+            {l.name}
+          </text>
+        ))}
+      </svg>
+      <div className="b-tabs" role="group" aria-label="Measure across">
+        {(Object.keys(measures) as Measure[]).map((k) => (
+          <button key={k} type="button" aria-pressed={measure === k} onClick={() => setMeasure(k)}>
+            {measures[k].tab}
+          </button>
+        ))}
+      </div>
+      <figcaption>
+        <p>Each line joins one maker’s models. Up and to the right is smarter for less.</p>
+      </figcaption>
+    </figure>
+  )
+}

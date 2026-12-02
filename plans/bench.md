@@ -47,7 +47,7 @@ The evals must say exactly what ran before their numbers are published. Checked 
   - Add a live cap that stops a run once its counted tokens pass the budget.
   - Where a provider reports no tokens, cap it by `--max-calls` instead.
 - Record first-try schema passes. `llm.ts` retries once on invalid JSON or a schema failure and hides the first miss. Count it, since it tells models apart better than most numbers.
-- Record each call's time, so the site can show median and p95 per call beside scene time.
+- Record each task's time, from a player's action to the GM's finished answer, so the site can show the median and p95 per task. A task is one player action the GM resolves, in a plan run or a probe.
 
 ## Where the bench lives (decided 2026-12-01)
 
@@ -62,7 +62,7 @@ The evals must say exactly what ran before their numbers are published. Checked 
 - **Rulings**: the right roll, DC and advantage for what the hero tried. From the check probes.
 - **Running an adventure**: a scripted playthrough reaches its proper end, with no dead turns, repeated NPC lines or errors. From the playtest plans.
 - **Following the format**: structured answers valid on the first try.
-- **Cost and speed**: tokens per scene, and median and p95 seconds per call.
+- **Cost and speed**: cost per task, and median and p95 seconds per task.
 - **Story quality**, later: the scene judge's questions, once the judge clears the bar.
 
 ## Runs improve the game
@@ -121,7 +121,7 @@ Nine models: each AI's top model and its low-price one, plus Sonnet. Slugs are w
 - About 86M tokens for all nine at 3 runs each, on John's own subscriptions.
 - Haiku 5.5 goes first, as the cheapest, for phase 2's first real runs.
 - Every model runs at the same effort, medium. Grok defaults to high, so its runs pass `--effort medium`.
-- The site shows a price column: measured tokens times each model's public price, as cost per scene. Prices are copied into the results with the date they were read.
+- The site shows a price column: measured tokens times each model's public price, as cost per task. Prices are copied into the results with the date they were read.
 
 ## The bench suite
 
@@ -145,7 +145,7 @@ Nine models: each AI's top model and its low-price one, plus Sonnet. Slugs are w
 
 ## What the site shows
 
-- One table: model, effort, plans right every time, flaky, always wrong, check probes passed, first-try schema passes, tokens per scene, median and p95 seconds per call.
+- One table: model, effort, plans right every time, flaky, always wrong, check probes passed, first-try schema passes, tokens per task, median and p95 seconds per task. The site shows three charts: GM Intelligence (the score), Time per Task and Cost per Task.
 - A method page: the suite and its version, what each plan and probe checks, how many runs, the stamps of each run.
 - A few replays per model, as static transcripts, so people see the gap and not just numbers.
 
