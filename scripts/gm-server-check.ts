@@ -153,7 +153,55 @@ async function main() {
   ledger.sponsorRemainingUsd = 2
   responses = [{ text: "Sponsored.", object: { text: "Sponsored.", characterId: "pc" }, usage: { totalTokens: 5 } }]
   assert.equal((await adapter.generateText(args)).text, "Sponsored.")
-  console.log("GM server: style, sanitation, successful charges, retry delays, cleaned JSON, non-retried billing errors, the daily budget and its sponsors passed.")
+
+  // Site decision model adapter: priced at $0.10/M input ($0 output), respects daily budget and charges tokens.
+  assert.equal(budget.costOf("gemini-decision-1", { inputTokens: 1_000_000, outputTokens: 0, totalTokens: 1_000_000 }), 0.1)
+  const deciderCalls: any[] = []
+  const loadDecider = (apiKey?: string) =>
+    load(
+      "lib/gm-server/decider.ts",
+      {
+        "@clerk/nextjs/server": { auth: async () => ({ userId: "test-user" }) },
+        "./billing": billing,
+        "./budget": budget,
+      },
+      delays,
+      {
+        process: { env: apiKey ? { GOOGLE_GENERATIVE_AI_API_KEY: apiKey } : {} },
+        AbortSignal: { timeout: () => undefined },
+        fetch: async (url: string, init: any) => {
+          deciderCalls.push({ url, init })
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              answers: { ok: { type: "noul", noul: 0.92, confidence: 0.92 } },
+              usage: { total_input_tokens: 1000, total_output_tokens: 0 },
+            }),
+          }
+        },
+      }
+    ).createServerDecider()
+  assert.equal(loadDecider(undefined), undefined, "decider is disabled when no Google API key is present")
+  const decider = loadDecider("test-key")
+  const chargesBeforeDecider = charges.length
+  const spendsBeforeDecider = spends.length
+  const decided = await decider.decide({ input: "test", questions: { ok: { type: "noul", instructions: "ok?" } } })
+  assert.equal(decided.answers.ok.noul, 0.92)
+  assert.equal(deciderCalls.length, 1)
+  assert.equal(charges.length, chargesBeforeDecider + 1)
+  assert.equal(charges.at(-1).tokensUsed, 1000)
+  assert.equal(spends.length, spendsBeforeDecider + 1)
+  assert.equal(spends.at(-1), 0.0001)
+  ledger.sponsorRemainingUsd = 0
+  ledger.usd = ledger.limit
+  await assert.rejects(
+    () => decider.decide({ input: "test", questions: { ok: { type: "noul", instructions: "ok?" } } }),
+    (error: any) => error.name === "BudgetError"
+  )
+  assert.equal(deciderCalls.length, 1, "decider refuses before fetch when daily budget is spent")
+
+  console.log("GM server: style, sanitation, successful charges, retry delays, cleaned JSON, non-retried billing errors, the daily budget, sponsors and decider passed.")
 }
 main().catch((error) => {
   console.error(error)

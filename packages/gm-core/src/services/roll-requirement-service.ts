@@ -57,6 +57,7 @@ import { influenceRollMode, type NpcAttitude } from "../story/world-state"
 import type { Character } from "../types/character"
 import { hasFled, isAway, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import type { ChosenRoll, FreedMove, RequiredCast, RequiredFeature } from "../validations/roll-requirement-schema"
+import { tryDecideRollPick } from "./roll-requirement-decider"
 
 // An NPC whose action the notes fix rolls nothing. Mara's lift "always happens" unless a hero spots it, yet she rolled
 // Sleight of Hand, failed, and the theft the scene turns on never happened.
@@ -783,7 +784,15 @@ Action: "${action}"
       })
       // Where there is no floor to move on, the game master is not asked where anyone goes.
       const asked = (mover && floor ? schema : schema.omit({ moveTo: true, moveAway: true, moveSpot: true, moveFeet: true, cover: true })) as unknown as typeof rollPickSchema
-      const { object: read } = await generateObject({ schema: asked, prompt })
+      const decided = ports.decider
+        ? await tryDecideRollPick({
+            decider: ports.decider,
+            prompt,
+            schema: asked,
+            present: options?.present ?? [character],
+          })
+        : undefined
+      const read = decided ?? (await generateObject({ schema: asked, prompt })).object
       // What the menus built for this read add to the pick.
       const pick = read as typeof read & { check: string } & Record<string, unknown>
       // A choice of the class's, as picked: one of its values, or true. One the game master makes up is dropped.

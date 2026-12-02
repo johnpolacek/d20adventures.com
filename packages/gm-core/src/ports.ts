@@ -28,6 +28,24 @@ export interface Llm {
   generateText(args: Prompt): Promise<{ text: string; usage?: Usage }>
 }
 
+export type DecisionQuestion =
+  | { type: "noul"; instructions: string }
+  | { type: "choice"; instructions: string; criteria: Record<string, string> }
+  | { type: "score"; instructions: string; criteria: string[] }
+
+export type DecisionAnswer =
+  | { type: "noul"; noul: number; confidence: number }
+  | { type: "choice"; choice: string; probabilities: Record<string, number>; confidence: number }
+  | { type: "score"; score: number; probabilities?: number[]; confidence: number }
+
+/** Fast single-forward-pass decision model for closed-set choices and yes/no checks (zero output tokens). */
+export interface Decider {
+  decide<Q extends Record<string, DecisionQuestion>>(args: {
+    input: string
+    questions: Q
+  }): Promise<{ answers: { [K in keyof Q]: DecisionAnswer }; usage?: Usage }>
+}
+
 export interface Billing {
   chargeUsage(totalTokens: number, transactionType: "usage_generate_object" | "usage_generate_text", context: string): Promise<void>
 }
@@ -209,4 +227,6 @@ export interface GmPorts {
   locks?: TurnLocks
   // Optional eval/runtime telemetry. Existing adapters omit it.
   meter?: GmMeter
+  // Optional fast single-pass decision model (`exitMet`, routine `readAction` fast-path). Omitted, every call uses `llm`.
+  decider?: Decider
 }

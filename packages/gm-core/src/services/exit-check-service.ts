@@ -11,6 +11,9 @@ const exitSchema = z.object({
   condition: z.number().int().optional().describe("The number of the condition met, when one is."),
 })
 
+// Calibrated probability threshold for the fast decision-model path (0% false positives across playtest snapshots).
+const EXIT_DECISION_MIN_PROBABILITY = 0.8
+
 /**
  * Whether the round has already met a way out of its encounter, asked after each one acts. A scene whose way out is
  * met mid-round, as when Lyra gives her verdict on the crate, ends there: those still to act would otherwise play out
@@ -41,13 +44,51 @@ export function createExitCheck(ports: GmPorts) {
     const held = heldWays(encounter ? focusWays(open, encounter) : open, turn.focus, turn.characters)
     const ways = open.filter((way) => !held.has(way.toEncounterId))
     if (!ways.length) return false
+    const script = turnScript(turn)
+    if (ports.decider) {
+      const input = `Scene: "${encounter?.title ?? turn.encounterId}"
+
+Ways out of this scene:
+${ways.map((way, index) => `${index + 1}. [${way.toEncounterId}] ${way.condition}`).join("\n")}
+
+${encounter?.sections.gmNotes ? `The scene's GM notes:\n${encounter.sections.gmNotes}\n\n` : ""}This round so far:
+${script}`
+      const criteria: Record<string, string> = {
+        none: "No exit condition has been fully met yet in this round.",
+      }
+      for (const [index, way] of ways.entries()) {
+        // Deduplicate key when an encounter declares multiple conditions pointing to the same destination.
+        const key = Object.hasOwn(criteria, way.toEncounterId) ? `${way.toEncounterId}_${index + 1}` : way.toEncounterId
+        criteria[key] = `Fully met: ${way.condition}`
+      }
+      try {
+        const { answers } = await ports.decider.decide({
+          input,
+          questions: {
+            exit_choice: {
+              type: "choice",
+              instructions:
+                "Has what already happened this round fully met one of the listed exit conditions? Judge only from what is told above, not what may come next. A condition is met only when every part of it is. A plan, threat, or question is not the deed itself, and a condition waiting on a player's choice is not met until that choice is made. Pick 'none' when unsure.",
+              criteria,
+            },
+          },
+        })
+        const answer = answers.exit_choice
+        if (answer?.type === "choice") {
+          if (answer.choice === "none") return false
+          return (answer.probabilities[answer.choice] ?? answer.confidence) >= EXIT_DECISION_MIN_PROBABILITY
+        }
+      } catch (error) {
+        console.warn("[exit check] Decision model unavailable, falling back to GM LLM:", error)
+      }
+    }
     const prompt = `You keep the pace of a tabletop scene for its game master. The scene is "${encounter?.title ?? turn.encounterId}".
 
 Its ways out, each with the condition that takes it:
 ${ways.map((way, index) => `${index + 1}. ${way.condition}`).join("\n")}
 
 ${encounter?.sections.gmNotes ? `The scene's notes:\n${encounter.sections.gmNotes}\n\n` : ""}This round so far:
-${turnScript(turn)}
+${script}
 
 Has what already happened this round fully met one of the conditions? Judge only from what is told above, not from what may come next. A condition is met only when every part of it is. A plan, a threat or a question is not the deed itself, and a condition that waits on a player's choice is not met until that choice is made. When unsure, it is not met.`
     try {

@@ -4,12 +4,14 @@ import { after } from "next/server"
 import type { Id } from "@/convex/_generated/dataModel"
 import { maybeTriggerStoryviewAutoGeneration } from "@/lib/services/turn-audio-service"
 import { serverContent } from "./content"
+import { createServerDecider } from "./decider"
 import { createServerLlm } from "./llm"
 import { serverStore } from "./store"
 
 export function createServerCore() {
   return createGmCore({
     llm: createServerLlm(),
+    decider: createServerDecider(),
     store: serverStore,
     content: serverContent,
     identity: async () => (await auth()).userId,

@@ -8,10 +8,11 @@ import { api } from "@/convex/_generated/api"
 import { convex } from "@/lib/convex/server"
 import { serverSecret } from "@/lib/convex/server-secret"
 
-// US dollars per million tokens, from Google's price list on 2026-11-21. Output includes thinking tokens.
+// US dollars per million tokens, from Google's price list on 2026-12-02. Output includes thinking tokens.
 const PRICES: Record<string, { input: number; output: number }> = {
   "gemini-3.5-flash-lite": { input: 0.3, output: 2.5 },
   "gemini-3.1-flash-tts-preview": { input: 1, output: 20 },
+  "gemini-decision-1": { input: 0.1, output: 0 },
 }
 // A model not listed is costed as the dearest that is, so a new model cannot slip under the limit.
 const DEAREST = { input: 1, output: 20 }
