@@ -15,8 +15,8 @@ const here = fileURLToPath(new URL(".", import.meta.url))
 const root = resolve(here, "../../..")
 const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).trim()
 
-// Read at run time, not imported, so esbuild cannot see them.
-const dataPaths = ["content/settings", "apps/desktop/scripts/playtest-plans.json", "apps/desktop/scripts/check-probes.json", "apps/desktop/scripts/scene-probes.json"]
+// Read at run time, not imported, so esbuild cannot see them. scene-probes.json is omitted: bench suites never read it.
+const dataPaths = ["content/settings", "apps/desktop/scripts/playtest-plans.json", "apps/desktop/scripts/check-probes.json"]
 // scene-judge.ts loads the adventure compiler through createRequire, which esbuild does not follow, so it is an entry too.
 const entries = [resolve(here, "playtest.ts"), resolve(here, "check-probe.ts"), resolve(root, "lib/wiki-adventures/local-runtime.ts")]
 

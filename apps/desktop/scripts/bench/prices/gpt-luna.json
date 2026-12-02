@@ -1,0 +1,7 @@
+{
+  "inputPerMTok": 0.1,
+  "outputPerMTok": 0.5,
+  "cacheReadPerMTok": 0.01,
+  "readAt": "2026-12-02",
+  "source": "https://openai.com/api/pricing/"
+}

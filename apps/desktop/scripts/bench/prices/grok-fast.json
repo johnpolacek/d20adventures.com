@@ -1,0 +1,7 @@
+{
+  "inputPerMTok": 4,
+  "outputPerMTok": 12,
+  "cacheReadPerMTok": 1,
+  "readAt": "2026-12-02",
+  "source": "https://docs.x.ai/docs/models"
+}

@@ -1,0 +1,7 @@
+{
+  "inputPerMTok": 1.5,
+  "outputPerMTok": 7.5,
+  "cacheReadPerMTok": 0.075,
+  "readAt": "2026-12-02",
+  "source": "https://ai.google.dev/gemini-api/docs/pricing"
+}

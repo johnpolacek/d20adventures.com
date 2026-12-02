@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
-import { benchV1, probeIds } from "@d20/bench"
+import { benchModels, benchV1, priceSchema, probeIds } from "@d20/bench"
 import { merge, modelResult } from "./results"
 
 const sha = "0123456789abcdef0123456789abcdef01234567"
@@ -97,4 +97,11 @@ test("a release takes rows from one game version, on any commit", () => {
   // Uncommitted changes outside the game leave a run clean.
   const elsewhere = { ...row, stamps: row.stamps.map((s) => ({ ...s, gitDirty: true, gameDirty: false })), price: null }
   assert.doesNotThrow(() => merge(undefined, "bench-v1", { game, sha }, elsewhere, false))
+})
+
+test("every bench model has a valid price file", () => {
+  for (const model of benchModels) {
+    const raw = JSON.parse(readFileSync(new URL(`./prices/${model.id}.json`, import.meta.url), "utf8"))
+    priceSchema.parse(raw)
+  }
 })

@@ -1,0 +1,7 @@
+{
+  "inputPerMTok": 4,
+  "outputPerMTok": 20,
+  "cacheReadPerMTok": 0.2,
+  "readAt": "2026-12-02",
+  "source": "https://platform.claude.com/docs/en/about-claude/pricing"
+}
