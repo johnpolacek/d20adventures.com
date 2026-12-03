@@ -68,7 +68,7 @@ function scrollToCodex(always: boolean) {
   const top = document.querySelector<HTMLElement>("[data-site-header]")?.offsetHeight ?? 0
   if (!hero) return
   const y = hero.getBoundingClientRect().bottom + window.scrollY - top
-  if (always || window.scrollY > y || window.matchMedia("(max-width: 1023px)").matches) window.scrollTo({ top: y })
+  if (always || window.scrollY > y || window.matchMedia("(max-width: 1023px)").matches) window.scrollTo({ top: y, behavior: "instant" })
 }
 /** An entrance class, or none when the part was already on screen. */
 const enter = (fresh: boolean, cls: string) => (fresh ? cls : "")

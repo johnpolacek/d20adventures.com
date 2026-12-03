@@ -87,7 +87,7 @@ export default function RootLayout({
 
   return (
     // The script below sets the Updates pages' light or dark look on <html> before React takes over, hence the suppression.
-    <html lang="en" className={`${rethinkSans.variable} ${literata.variable} ${cinzel.variable} ${syne.variable} ${ledgerMono.variable}`} style={textures} suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" className={`${rethinkSans.variable} ${literata.variable} ${cinzel.variable} ${syne.variable} ${ledgerMono.variable}`} style={textures} suppressHydrationWarning>
       <body className={cn("min-h-screen bg-black text-white font-serif antialiased")}>
         <script dangerouslySetInnerHTML={{ __html: ledgerThemeScript }} />
         <Providers>
