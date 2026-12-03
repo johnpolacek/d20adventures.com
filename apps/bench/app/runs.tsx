@@ -1,7 +1,7 @@
-import type { PlanRun } from "@d20/bench"
+import { MAX_DEAD_CONTINUES, type PlanRun } from "@d20/bench"
 import { encounterTitle, named, nameOf } from "@/lib/details"
 
-/** Why a run failed, in the pass rule's own terms: where it ended, errors, a repeated NPC line, a dead NPC back, a world fact missed. */
+/** Why a run failed, in the pass rule's own terms: where it ended, errors, a repeated NPC line, a dead NPC back, a world fact missed, or too many dead turns. */
 export function failures(run: PlanRun): string[] {
   const out: string[] = []
   if (run.pass) return out
@@ -9,6 +9,7 @@ export function failures(run: PlanRun): string[] {
   if (run.repeats.length) out.push(`${run.repeats.length} repeated NPC ${run.repeats.length === 1 ? "line" : "lines"}`)
   if (run.deadNpcViolations.length) out.push(`${run.deadNpcViolations.length} dead NPC back in the story`)
   if (run.worldFaults.length) out.push(`${run.worldFaults.length} world ${run.worldFaults.length === 1 ? "fact" : "facts"} missed`)
+  if (run.deadContinues > MAX_DEAD_CONTINUES) out.push(`${run.deadContinues} dead turns (limit ${MAX_DEAD_CONTINUES})`)
   if (!out.length) out.push(`ended at “${run.ended}”, not where its script should`)
   return out
 }
@@ -46,9 +47,12 @@ export function Faults({ run }: { run: PlanRun }) {
           <dd>{named(w)}</dd>
         </div>
       ))}
-      <div className={run.deadContinues ? "is-warn" : undefined}>
+      <div className={run.deadContinues > MAX_DEAD_CONTINUES ? "is-bad" : run.deadContinues ? "is-warn" : undefined}>
         <dt>Dead Turns</dt>
-        <dd>{run.deadContinues}, when the story was asked to go on and nothing came back. Counted, not failed.</dd>
+        <dd>
+          {run.deadContinues}, when the story was asked to go on and nothing came back.{" "}
+          {run.deadContinues > MAX_DEAD_CONTINUES ? `Over the limit of ${MAX_DEAD_CONTINUES}.` : `Allowed up to ${MAX_DEAD_CONTINUES}.`}
+        </dd>
       </div>
       {run.pcLineHijacks > 0 && (
         <div className="is-warn">

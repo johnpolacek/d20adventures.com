@@ -204,7 +204,8 @@ test("checkExpectWorld and runPassed grade world-state invariants and dead-NPC v
   })
   assert.equal(faults.length, 5)
 
-  assert.equal(runPassed({ ended: "completed", errors: [], repeats: [], deadNpcViolations: [], worldFaults: [] }, "completed"), true)
+  assert.equal(runPassed({ ended: "completed", errors: [], repeats: [], deadNpcViolations: [], worldFaults: [], deadContinues: 5 }, "completed"), true)
+  assert.equal(runPassed({ ended: "completed", errors: [], repeats: [], deadNpcViolations: [], worldFaults: [], deadContinues: 6 }, "completed"), false)
   assert.equal(runPassed({ ended: "completed", errors: [], repeats: [], deadNpcViolations: [{ npcId: "silas" }], worldFaults: [] }, "completed"), false)
   assert.equal(runPassed({ ended: "completed", errors: [], repeats: [], deadNpcViolations: [], worldFaults: ["bad flag"] }, "completed"), false)
 })

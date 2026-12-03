@@ -1,4 +1,4 @@
-import type { PlanRun, TranscriptEntry } from "@d20/bench"
+import { benchModels, type PlanRun, type TranscriptEntry } from "@d20/bench"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -11,8 +11,11 @@ import { ModelName, Plaque, Sheet } from "../../../../sheet"
 type Props = { params: Promise<{ plan: string; model: string; run: string }> }
 
 export const dynamicParams = false
-export const generateStaticParams = () =>
-  ran.flatMap((m) => cases.plans.flatMap((p) => (detailsOf(m.id)?.plans[p.id] ?? []).map((_, i) => ({ plan: p.id, model: m.id, run: String(i + 1) }))))
+export const generateStaticParams = () => {
+  const params = ran.flatMap((m) => cases.plans.flatMap((p) => (detailsOf(m.id)?.plans[p.id] ?? []).map((_, i) => ({ plan: p.id, model: m.id, run: String(i + 1) }))))
+  // Static export requires at least one param even before the first model run lands.
+  return params.length ? params : [{ plan: cases.plans[0].id, model: benchModels[0].id, run: "1" }]
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { plan, model, run } = await params
@@ -92,7 +95,20 @@ export default async function Run({ params }: Props) {
   const c = planCase(plan)
   const runs = detailsOf(model)?.plans[plan]
   const run = runs?.[Number(n) - 1]
-  if (!m || !c || !run || !runs) notFound()
+  if (!m || !c) notFound()
+  if (!run || !runs)
+    return (
+      <Sheet
+        crumbs={[{ label: "Every Test and Run", href: href.tests }, { label: planTitle(plan), href: href.plan(plan) }, { label: `${m.name}, Run ${n}` }]}
+        kicker={<ModelName id={m.id} name={m.name} />}
+        title={`${planTitle(plan)}, Run ${n}`}
+        dek="Not run yet. The transcript will appear here once this model has played."
+      >
+        <p className="b-fine b-waiting">
+          See <Link href={href.plan(plan)}>the script</Link> it will meet.
+        </p>
+      </Sheet>
+    )
   let turn = 0
   return (
     <Sheet

@@ -84,7 +84,8 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && new Set([
 function tallyOf(passes: number[], runs: number): Tally {
   const everyTime = passes.filter((p) => p === runs).length
   const alwaysWrong = passes.filter((p) => p === 0).length
-  return { total: passes.length, everyTime, flaky: passes.length - everyTime - alwaysWrong, alwaysWrong }
+  const passedRuns = passes.reduce((a, b) => a + b, 0)
+  return { total: passes.length, everyTime, flaky: passes.length - everyTime - alwaysWrong, alwaysWrong, passedRuns, totalRuns: passes.length * runs }
 }
 
 // A provider as the stamp names it. The runtime takes "gemini" for Antigravity too.
@@ -153,13 +154,18 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
     : null
 
   const strip = ({ mixed: _mixed, ...s }: Stamp & { mixed?: string[] }): Stamp => s
+  const planPasses = card.plans.map((plan) => (card.each ?? []).filter((e) => e.plan === plan && e.pass).length)
+  const plansTally: Tally =
+    card.each?.length === card.plans.length * card.runs
+      ? tallyOf(planPasses, card.runs)
+      : { total: card.plans.length, everyTime: card.everyTime!, flaky: card.flaky!, alwaysWrong: card.alwaysFail! }
   return {
     game: sweepStamp.gameVersion!,
     sha: sweepStamp.gitSha,
     row: {
       id: model.id,
       stamps: [strip(sweepStamp), probeStamp],
-      plans: { total: card.plans.length, everyTime: card.everyTime!, flaky: card.flaky!, alwaysWrong: card.alwaysFail! },
+      plans: plansTally,
       probes: tallyOf(ids.map((id) => byId.get(id)!.passes), probes.runs),
       probeGroups,
       faults: {
@@ -237,8 +243,14 @@ export function modelDetails(modelId: string, scorecardPath: string, probesPath:
 
 /** Refuses details whose tallies are not the row's, so a score and its proof cannot part. */
 export function agree(row: Pick<ModelResult, "id" | "plans" | "probes">, details: Details) {
-  const same = (a: Tally, b: Tally) => a.total === b.total && a.everyTime === b.everyTime && a.flaky === b.flaky && a.alwaysWrong === b.alwaysWrong
-  const say = (t: Tally) => `${t.everyTime} every time, ${t.flaky} flaky, ${t.alwaysWrong} always wrong`
+  const same = (a: Tally, b: Tally) =>
+    a.total === b.total &&
+    a.everyTime === b.everyTime &&
+    a.flaky === b.flaky &&
+    a.alwaysWrong === b.alwaysWrong &&
+    (b.passedRuns === undefined || (a.passedRuns === b.passedRuns && a.totalRuns === b.totalRuns))
+  const say = (t: Tally) =>
+    `${t.everyTime} every time, ${t.flaky} flaky, ${t.alwaysWrong} always wrong${t.totalRuns !== undefined ? ` (${t.passedRuns}/${t.totalRuns} runs)` : ""}`
   const plans = tallyOfRuns(Object.values(details.plans))
   const probes = tallyOfRuns(Object.values(details.probes))
   if (!same(plans, row.plans)) refuse(`${row.id}'s plan runs tally ${say(plans)}, its row ${say(row.plans)}`)

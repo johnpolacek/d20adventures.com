@@ -5,6 +5,7 @@ import { type Cases, casesSchema, type PlanCase, type ProbeCase, suites } from "
 import { authoredText } from "@d20/gm-core/story/authored"
 import { storyNames } from "@d20/gm-core/story/render"
 import { type CheckProbe, prepareProbe } from "../check-probe"
+import type { ExpectWorld } from "../eval-reliability"
 import { loadArraySuite, loadRecordSuite, parseSuite } from "../eval-suites"
 import { loadPack } from "../scene-judge"
 
@@ -30,6 +31,7 @@ type Plan = {
   fallback?: string | Record<string, string>
   then?: string
   until?: string
+  expectWorld?: ExpectWorld
 }
 
 const small = new Set(["a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"])
@@ -179,6 +181,17 @@ function planCase(id: string, plans: Record<string, Plan>): PlanCase {
     }))
   )
   const fallback = !plan.fallback ? [] : typeof plan.fallback === "string" ? [{ who: name(plan.hero), text: plan.fallback }] : Object.entries(plan.fallback).map(([who, text]) => ({ who: name(who), text }))
+  const worldChecks: string[] = []
+  if (plan.expectWorld) {
+    for (const npcId of plan.expectWorld.deadNpcs ?? []) worldChecks.push(`${name(npcId)} is recorded dead in world state.`)
+    for (const [key, val] of Object.entries(plan.expectWorld.flags ?? {})) worldChecks.push(`World flag ${key} is ${JSON.stringify(val)}.`)
+    for (const [npcId, allowed] of Object.entries(plan.expectWorld.attitudes ?? {})) worldChecks.push(`${name(npcId)} ends ${listed(allowed.map(titled), "or")}.`)
+    for (const [factionId, range] of Object.entries(plan.expectWorld.factions ?? {})) {
+      if (range.min !== undefined && range.max !== undefined) worldChecks.push(`${titled(factionId)} standing ends between ${range.min} and ${range.max}.`)
+      else if (range.min !== undefined) worldChecks.push(`${titled(factionId)} standing ends at ${range.min} or higher.`)
+      else if (range.max !== undefined) worldChecks.push(`${titled(factionId)} standing ends at ${range.max} or lower.`)
+    }
+  }
   const last = chain.at(-1)!
   return {
     id,
@@ -188,6 +201,7 @@ function planCase(id: string, plans: Record<string, Plan>): PlanCase {
     script,
     fallback,
     ...(last.until ? { until: { id: last.until, title: adventureOf(last.adventure).encounters[last.until] ?? titled(last.until) } } : {}),
+    ...(worldChecks.length ? { worldChecks } : {}),
   }
 }
 

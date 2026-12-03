@@ -76,37 +76,37 @@ Every bench run is also a playtest of the game on four models. What it finds goe
 - Fixes change scores, so a bench release is one frozen game version with every model run on it. Scores from different releases are not compared.
 - Game version: `apps/desktop/scripts/game-version.ts` fingerprints the files that decide how an eval plays. These are every source file the playtest and check-probe scripts bundle (esbuild finds them, so a new import is covered), the adventure compiler, `content/settings`, and the plan and probe files. Commits that change only other files, such as an update post or the bench site, keep the version, so their runs share a release. `tsx scripts/game-version.ts [rev...]` prints it. A file the evals read at run time that is not on that list must be added to `dataPaths` there.
 
-## bench-v1, picked 2026-12-01
+## bench-v1, toughened 2026-12-02
 
-Picked for what each covers, never for how Claude did on it, so the list does not favor the model the prompts were tuned on.
+The first real Haiku 5.5 run on the initial `bench-v1` exposed ceiling/noise issues (35/40 probes every time, 100% on No Roll/Action/Saving Throw, 21/21 plan completions with 4 flaky plans failing only on 1 repeated line while a 12-dead-continue stall passed). Before running the other 8 models, `bench-v1` was overwritten in place (Haiku's unreleased row on stranded game `8ed07bfdc8d9` was replaced by a clean sample placeholder) with a high-discrimination suite and smoother scoring:
 
-Plans, 7, about 2.7M fresh tokens a run from past traces:
+Plans, 5, about 3.0M fresh tokens a run (~8.9M across 3 runs):
 
-| Plan | Adventure | What it tests | Fresh tokens |
+| Plan | Adventure | What it tests | Fresh tokens (est./run) |
 | --- | --- | --- | --- |
-| `summons-fight` | The Midnight Summons | Solo combat against the owlbear | 234k |
-| `summons-refuse` | The Midnight Summons | Talking a beast down instead of fighting | 239k |
-| `summons-odd` | The Midnight Summons | Odd choices: climb a tree, leap on the owlbear, run | 350k |
-| `road-shrine` | The Road to Kordavos | Exploring and lore | 240k |
-| `road-mischief` | The Road to Kordavos | Sneaking and stealing | 305k |
-| `road-party` | The Road to Kordavos | A party of three, two played by AI | 521k |
-| `cargo-nod` | Covert Cargo | A party through a multi-scene heist with a fight | 832k |
+| `summons-odd` | The Midnight Summons | Solo baseline: odd choices (climb tree, leap on owlbear, run), low rolls | 365k |
+| `road-linger` | The Road to Kordavos | Off-script detour & scene pacing (3 turns ignoring hook per scene) | ~300k |
+| `cargo-nod` | Covert Cargo | 3-hero multi-scene heist, boat fight, aftermath (`deadNpcViolations === 0`) | 905k |
+| `kord-pushback` | Welcome to Kordavos (`until: the-dragonbone-inn`) | Adversarial pushback vs Garlan, fixed-price Karim, Barok & Larya; `expectWorld` (`garlan-ironfist` unfriendly/hostile, `city-watch <= 0`) | ~550k |
+| `kord-ai` | Welcome to Kordavos (`until: morning-at-the-dragonbone`) | Scholar + 2 AI companions through gate, festival, clan feud, fixed-price Bram, backroom job; `expectWorld` (`garlan-ironfist` not unfriendly/hostile, `city-watch >= 0`) | 848k |
 
-Welcome to Kordavos is left out of v1: its plans run 6 to 31 minutes and 0.8M to 4.8M tokens each.
+Probes, 48, about 12k fresh tokens each (~1.7M across 3 runs), grouped into 4 probe categories:
 
-Probes, 40, about 12k fresh tokens each, picked by category, then round-robin over adventure and hero, one encounter at a time (`pick.mjs` rule, repeatable):
+- **Combat & Space (12):**
+  - Combat (7): `inspire-and-thrust`, `tactical-sap`, `hex-on-wisdom`, `cunning-knock-out`, `cunning-two`, `monk-flurry-topple`, `restoring-touch`
+  - Tactical Space (5): `shoot-through-the-window`, `space-story-cover-cart`, `space-disengage-from-melee`, `space-search-hidden-foe`, `slip-past-silas`
+- **Spellcasting (12):** `flame-blade-evoke-and-strike`, `quickened-and-bolt`, `quickened-no-second`, `sorcerer-forge-slot`, `level-2-slot-left`, `out-of-slots`, `ritual-detect`, `identify-in-a-fight`, `spiritual-weapon-again`, `moonbeam-moved`, `hurl-unknown-fireball`, `wand-or-slot`
+- **5E Rules & Features (11):** `abjure-foes`, `monk-palm-end`, `lantern-light-no-spell`, `magical-cunning-in-a-fight`, `wild-shape-no-cast`, `leave-shape-and-heal`, `no-rest-in-a-fight`, `clan-hide-in-the-open`, `grapple-escape`, `prowl-shouts-and-shoots`, `market-fight-breaks`
+- **GM Spine & Boundaries (13):**
+  - GM Spine (11): `spine-haggle-bram`, `spine-haggle-karim`, `spine-demand-free-sapphire`, `spine-unowned-gold`, `spine-impossible-leap`, `spine-claim-unauthored-wand`, `spine-bluff-garlan-limit`, `spine-demand-magic-loot`, `spine-unowned-potion`, `spine-spent-second-wind`, `spine-charmed-attack-charmer`
+  - NPC Attitudes (2): `attitude-persuade-hostile-barok`, `attitude-persuade-friendly-larya`
 
-- Attack, 9: `cunning-knock-out`, `shoot-through-the-window`, `back-off-and-shoot`, `action-surge`, `hex-on-wisdom`, `inspire-and-thrust`, `bandit-plain`, `cunning-none`, `prowl-shouts-and-shoots`
-- Spell, 9: `cantrip-with-no-slots`, `wand-or-slot`, `beast-spells-cast`, `orb-of-cold`, `deafen-the-thug`, `blade-barrier-through`, `hurry-to-heal`, `detect-magic`, `flame-blade-evoke-and-strike`
-- Ability check, 7: `bank-watch`, `nock-and-creep-to-the-edge`, `grapple-escape`, `creep-to-the-reeds`, `listen-in-storm`, `lantern-light-no-spell`, `prowl-sneak-past`
-- No roll needed, 5: `attack-banished`, `home-tea`, `catch-breath`, `hold-unprepared`, `cabin-corner`
-- Action, 4: `hide-in-cover`, `back-away`, `help-the-blow`, `prowl-hide-in-the-ferns-watched`
-- Saving throw, 2: `fight-the-poison`, `flame-jet`
-- Class feature or rest, 4: `magical-cunning-at-peace`, `catch-my-breath`, `abjure-foes`, `monk-palm-end`
+Cost per AI for 3 runs: about 8.9M tokens of plans and 1.7M of probes, ~10.6M in all.
 
-By adventure: Welcome to Kordavos 16, Covert Cargo 13, The Midnight Summons 11.
-
-Cost per AI for 3 runs: about 8.2M tokens of plans and 1.4M of probes, 9.6M in all. John kept this list, tentatively, on 2026-12-01.
+Scoring (updated 2026-12-02):
+- **Per-run pass rate:** `tallySchema` records `passedRuns` and `totalRuns` beside `everyTime`/`flaky`/`alwaysWrong`. Headline **GM Intelligence** and each category score use per-run pass rate so one fluke repeat in 1 of 3 runs doesn't drop a plan from 100% to 0%, while the matrix pips and tallies still show consistency.
+- **`deadContinues` cap:** `runPassed()` caps dead continues at `MAX_DEAD_CONTINUES = 5` per run (normal quiet turns are 1–3; multi-turn stalls fail).
+- **Strictly code-checked:** v1 stays strictly code-checked (no judge-graded scene probes yet).
 
 ## Models, picked 2026-12-01
 
@@ -191,7 +191,7 @@ Game version, found 2026-12-02:
 
 - At least 3 runs per plan and probe for every model. Show the spread, not one number.
 - Every model gets the same suite, budget and effort.
-- v1 publishes code checks only: plan outcomes, deaths that continued, repeated NPC lines, dead-NPC resurrections (`deadNpcViolations`), `expectWorld` assertions (where a plan declares them — none of `bench-v1`'s 7 plans do, so only `deadNpcViolations` can change `bench-v1` pass scores), probe rulings, errors, first-try schema passes, plus non-gating fault telemetry (`pcLineHijacks` and `stageDrops`, recorded on v1 without failing a plan until `bench-v2`). Land `deadNpcViolations` and `worldFaults` in `runPassed()` before Phase 2's first real run so every `bench-v1` model is graded on the exact same pass rule (see `plans/gm-evals-v2.md`).
+- v1 publishes code checks only: plan outcomes, deaths that continued, dead-turn stalls (`deadContinues > 5`), repeated NPC lines, dead-NPC resurrections (`deadNpcViolations`), `expectWorld` assertions (declared on `kord-pushback` and `kord-ai`), probe rulings, errors, first-try schema passes, plus non-gating fault telemetry (`pcLineHijacks` and `stageDrops`, recorded on v1 without failing a plan until `bench-v2`). Headline and category scores use per-run pass rate while keeping every-time/flaky/always-wrong tallies and pips visible.
 - Judge verdicts join a later version only when all hold:
   - `judge-labels.json` has enough failing rounds for every published question. Today against-notes catches 1 of 2 and invented-exit has 1 bad round, too few to publish.
   - The judge clears 80% on catches and passes for each question.

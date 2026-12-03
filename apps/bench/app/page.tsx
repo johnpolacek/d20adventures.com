@@ -1,4 +1,4 @@
-import { benchV1, categoryScore, probeIds } from "@d20/bench"
+import { categoryScore, probeIds, suites } from "@d20/bench"
 import { LedgerShell } from "@d20/ui/ledger/ledger-page"
 import { LedgerThemeToggle } from "@d20/ui/ledger/theme-toggle"
 import { colors, href } from "@/lib/models"
@@ -7,7 +7,7 @@ import { BarChart } from "./bar-chart"
 import { Leaderboard } from "./leaderboard"
 import { Matrix } from "./matrix"
 import { Divider, Lockup } from "./ornaments"
-import { BookMark, CoinMark, DieMark, HourglassMark, ScalesMark, SwordsMark, WandMark } from "./icons"
+import { BookMark, CoinMark, DieMark, HourglassMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "./icons"
 import { TradeChart } from "./trade-chart"
 import { Foot } from "./sheet"
 
@@ -22,20 +22,31 @@ const bars = (value: (row: Row) => number | null, label: (n: number) => string) 
 const hundred = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
 const whole = (n: number) => String(Math.round(n))
 
+const suite = suites[results.suite]
+
 const categoryIcons: Record<string, React.ReactNode> = {
   Storytelling: <BookMark />,
   Combat: <SwordsMark />,
+  "Combat & Space": <SwordsMark />,
   Spellcasting: <WandMark />,
   "5E Rules": <ScalesMark />,
+  "5E Rules & Features": <ScalesMark />,
+  "GM Spine & Boundaries": <ShieldMark />,
 }
 
-const count = (groups: string[]) => groups.reduce((n, g) => n + (benchV1.probes[g]?.length ?? 0), 0)
-const groupsOf = (name: string) => benchV1.categories.find((c) => c.name === name)?.groups ?? []
-const categoryNotes: Record<string, string> = {
-  Storytelling: `Percent of ${benchV1.plans.length} adventures run to their ending every time`,
-  Combat: `Percent of ${count(groupsOf("Combat"))} attacks, actions and saving throws ruled right every time`,
-  Spellcasting: `Percent of ${count(groupsOf("Spellcasting"))} spells, slots and cantrips ruled right every time`,
-  "5E Rules": `Percent of ${count(groupsOf("5E Rules"))} checks, class features, rests and no-roll calls ruled right every time`,
+const count = (groups: string[]) => groups.reduce((n, g) => n + (suite.probes[g]?.length ?? 0), 0)
+const categoryNote = (c: (typeof suite.categories)[number]) => {
+  if (c.plans) return `Share of runs across ${suite.plans.length} adventures that reach their ending cleanly`
+  const n = count(c.groups ?? [])
+  const notes: Record<string, string> = {
+    Combat: `Share of runs across ${n} attacks, actions and saving throws ruled right`,
+    "Combat & Space": `Share of runs across ${n} compound combat turns, cover and tactical space calls ruled right`,
+    Spellcasting: `Share of runs across ${n} spells, slots, rituals and metamagic calls ruled right`,
+    "5E Rules": `Share of runs across ${n} checks, class features, rests and no-roll calls ruled right`,
+    "5E Rules & Features": `Share of runs across ${n} class features, conditions, rests and traps ruled right`,
+    "GM Spine & Boundaries": `Share of runs across ${n} fixed-price limits, unowned gear, impossible feats and NPC attitudes held firm`,
+  }
+  return notes[c.name] ?? `Share of runs across ${n} rulings right`
 }
 
 /**
@@ -59,7 +70,7 @@ export default function Home() {
               <br />
               AI Game Masters
             </h1>
-            <p className="up-dek">Compare LLMs acting as RPG game masters across storytelling, combat, spellcasting and 5E rules.</p>
+            <p className="up-dek">Compare LLMs acting as RPG game masters across storytelling, combat, spellcasting, 5E rules and GM spine.</p>
             <Divider />
           </header>
 
@@ -67,7 +78,7 @@ export default function Home() {
             <BarChart
               title="GM Intelligence"
               icon={<DieMark />}
-              note="Adventures finished and rulings right, every run"
+              note="Share of adventure runs finished cleanly and rulings right"
               better="higher"
               ticks={hundred}
               bars={bars((r) => r.score, whole)}
@@ -109,12 +120,12 @@ export default function Home() {
           <Divider />
           <h2 className="b-section">By Category</h2>
           <div className="b-boards">
-            {benchV1.categories.map((c) => (
+            {suite.categories.map((c) => (
               <Leaderboard
                 key={c.name}
                 title={c.name}
                 icon={categoryIcons[c.name]}
-                note={categoryNotes[c.name]}
+                note={categoryNote(c)}
                 entries={rows.map((r) => ({ id: r.id, name: r.model.name, color: colors[r.id], value: categoryScore(r, c), href: href.model(r.id) }))}
               />
             ))}
@@ -125,14 +136,13 @@ export default function Home() {
             Every Test by Model
           </h2>
           <p className="b-section-dek">
-            {benchV1.plans.length} scripted playthroughs of the game’s real adventures and {probeIds(benchV1).length} player actions the GM must rule on, each run{" "}
-            {benchV1.runs} times on each model. A test counts only when every run is right. Open any cell for the runs behind it.
+            {suite.plans.length} scripted playthroughs of the game’s real adventures and {probeIds(suite).length} player actions the GM must rule on, each run{" "}
+            {suite.runs} times on each model. Headline and category scores measure per-run pass rate; every cell shows all {suite.runs} runs. Open any cell for the proof behind it.
           </p>
           <Matrix />
           <div className="b-scoring">
             <p>
-              <strong>GM Intelligence</strong> weighs playthroughs and rulings half each. The number beside a category is the percent of its tests right on
-              every run.
+              <strong>GM Intelligence</strong> weighs playthroughs and rulings half each, scored by per-run pass rate across all {suite.runs} runs. Consistency across runs shows in the pips and tallies.
             </p>
             <p>
               <strong>A task</strong> is one player action the GM resolves, such as “I attack the goblin.” Time runs from the action to the GM’s finished

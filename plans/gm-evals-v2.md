@@ -4,7 +4,7 @@ Goal: close the gap between what tabletop players demand from an AI Game Master 
 
 **Status:** Phases 1–6.1 code & authoring complete and verified with zero-call checks (`eval:check`, `@d20/gm-core`, `@d20/desktop`, `@d20/bench`). Model baseline runs (Phase 2.2), judge calibration (Phase 4.3), and `bench-v2` suite freeze (Phase 6.2) wait on usage-gated model runs.
 
-**Open finding, 2026-12-01:** `kord-pushback` left `garlan-ironfist` at `indifferent` on Opus 5.5 medium and Haiku 5.5 medium (`--runs 1` each, 0 of 2). Garlan held his ground in prose, but no `attitudeChanges` down was emitted. The same field does shift Garlan up for a polite party (`kord-fight`) and road NPCs down for a rude one (`road-rude`). Confirm on more runs before any GM prompt change.
+**Fixed 2026-12-02:** `kord-pushback` left `garlan-ironfist` at `indifferent` because `quietProgressionSchema` (`packages/gm-core/src/orchestration/advance-turn.ts`) and `buildWikiEncounterProgressionPrompt(..., { quiet: true })` omitted `worldStateContract` and `adventurePatch` whenever a round ended on an NPC question (`waitsOnAnswer(turn.story)`), silently dropping Round 1 `attitudeChanges`/`factionDeltas`. Both now carry bounded `adventurePatch` when `worldStateContract` is present, and `worldStatePatchPromptNote()` now prompts for `attitudeChanges` whenever present NPCs exist.
 
 ## Principles & Layer Boundaries
 

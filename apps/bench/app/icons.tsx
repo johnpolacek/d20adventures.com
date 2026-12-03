@@ -55,3 +55,10 @@ export const WandMark = () => (
     <path d="M23 3v4M23 11v4M17 9h4M25 9h4M8 6v3M6.5 7.5h3M26 20v3M24.5 21.5h3" />
   </Mark>
 )
+
+export const ShieldMark = () => (
+  <Mark>
+    <path d="M16 4 6 8v8c0 6.5 4.3 10.6 10 12.5 5.7-1.9 10-6 10-12.5V8Z" />
+    <path d="M16 9v14M11 14h10" />
+  </Mark>
+)

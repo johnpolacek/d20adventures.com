@@ -36,7 +36,19 @@ const gates = [...pass("--budget"), ...pass("--max-calls"), ...(argv.includes("-
 const steps: [string, string[]][] = []
 if (only !== "probes") steps.push(["sweep", ["tsx", "scripts/playtest-sweep.ts", ...common, "--label", label, ...pass("--jobs"), ...gates]])
 if (only !== "plans") steps.push(["probes", ["tsx", "scripts/check-probe.ts", ...common, "--out", probesOut, ...(dry ? ["--dry-run"] : gates)]])
-const resultsArgs = ["tsx", "scripts/bench/results.ts", "--model", model.id, "--sweep", label, "--probes", probesOut, ...(trial ? ["--trial"] : [])]
+const priceFile = resolve(here, "prices", `${model.id}.json`)
+const resultsArgs = [
+  "tsx",
+  "scripts/bench/results.ts",
+  "--model",
+  model.id,
+  "--sweep",
+  label,
+  "--probes",
+  probesOut,
+  ...(existsSync(priceFile) ? ["--price", priceFile] : []),
+  ...(trial ? ["--trial"] : []),
+]
 
 const started = Date.now()
 console.log(`bench: ${model.name} (${model.provider} ${model.model}, ${benchEffort} effort) on ${suite.id} at ${sha}, ${runs} runs${trial ? ", a trial" : ""}`)

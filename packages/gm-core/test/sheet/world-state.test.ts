@@ -343,10 +343,16 @@ test("requires gates both legalTransitions and activeHotspots, and active varian
     ["hallDoor", "innDoor", "secretNote"]
   )
 
-  // Round-end prompt includes bounded worldStateContract when settableFlags/factionEffects are declared.
+  // Round-end prompt includes bounded worldStateContract when settableFlags/factionEffects are declared — in quiet mode too.
   const prompt = buildWikiEncounterProgressionPrompt(unlocked)
   assert.match(prompt, /clanConflict\.outcome/)
   assert.match(prompt, /House Blackthorn/)
+  const quietPrompt = buildWikiEncounterProgressionPrompt(unlocked, undefined, { quiet: true })
+  assert.match(quietPrompt, /clanConflict\.outcome/)
+  assert.match(quietPrompt, /House Blackthorn/)
+  assert.match(quietPrompt, /"adventurePatch"\?: object/)
+  // Present NPCs prompt for attitudeChanges even without settableFlags or factionEffects.
+  assert.match(worldStatePatchPromptNote({ presentNpcs: [{ id: "garlan-ironfist", name: "Garlan Ironfist" }] }), /attitudeChanges[\s\S]*garlan-ironfist/)
   assert.equal(worldStatePatchPromptNote({}), "")
 })
 

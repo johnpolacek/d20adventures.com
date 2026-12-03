@@ -44,9 +44,17 @@ export default async function Model({ params }: Props) {
   const tokens = tokensPerTask(row)
   const stamp = row.stamps[0]
   const figures: [string, string, string][] = [
-    ["GM Intelligence", String(Math.round(score(row))), "of 100"],
-    ["Playthroughs", `${row.plans.everyTime} of ${row.plans.total}`, `right every run, ${row.plans.flaky} on some, ${row.plans.alwaysWrong} never`],
-    ["Rulings", `${row.probes.everyTime} of ${row.probes.total}`, `right every run, ${row.probes.flaky} on some, ${row.probes.alwaysWrong} never`],
+    ["GM Intelligence", String(Math.round(score(row))), "of 100 (per-run pass rate)"],
+    [
+      "Playthroughs",
+      row.plans.totalRuns !== undefined ? `${row.plans.passedRuns} of ${row.plans.totalRuns}` : `${row.plans.everyTime} of ${row.plans.total}`,
+      `${row.plans.everyTime} every run, ${row.plans.flaky} on some, ${row.plans.alwaysWrong} never`,
+    ],
+    [
+      "Rulings",
+      row.probes.totalRuns !== undefined ? `${row.probes.passedRuns} of ${row.probes.totalRuns}` : `${row.probes.everyTime} of ${row.probes.total}`,
+      `${row.probes.everyTime} every run, ${row.probes.flaky} on some, ${row.probes.alwaysWrong} never`,
+    ],
     ["Time per Task", `${(row.taskMedianMs / 1000).toFixed(1)}s`, `median, ${(row.taskP95Ms / 1000).toFixed(1)}s at the 95th percentile`],
     ["Cost per Task", cost == null ? "–" : `${(cost * 100).toFixed(1)}¢`, tokens == null ? "tokens not reported" : `${tokens.toLocaleString("en-US")} tokens a task`],
     ["Valid on the First Try", `${row.schema.firstTry} of ${row.schema.total}`, "structured answers"],

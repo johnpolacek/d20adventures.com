@@ -158,16 +158,16 @@ html[data-update-theme="dark"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (min-width: 1560px) {
+@media (min-width: 1180px) {
   .b-boards {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 .b-board header {
   margin-bottom: 6px;
 }
-@media (min-width: 1560px) {
-  /* Four across, the descriptions wrap unevenly, so each takes two lines and the rows line up. */
+@media (min-width: 1180px) {
+  /* Three across, the descriptions wrap unevenly, so each takes two lines and the rows line up. */
   .b-board header p {
     min-height: 3em;
     line-height: 1.5;

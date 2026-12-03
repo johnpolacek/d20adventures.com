@@ -1,5 +1,8 @@
+import { MAX_DEAD_CONTINUES } from "@d20/bench/suite"
 import type { TurnRecord } from "@d20/gm-core"
 import { normalizeWorldState, type NpcAttitude, type WorldState } from "@d20/gm-core/story/world-state"
+
+export { MAX_DEAD_CONTINUES }
 
 // How often an eval case holds over repeated runs. The GM answers differently each time, so one run's pass can be luck:
 // a case is right every time, at least once, flaky (some runs right, some wrong), or wrong every time.
@@ -38,11 +41,25 @@ export function expectedEnd(plan: string, plans: Record<string, PlanEnd>): strin
   return "completed"
 }
 
-// A run is right when it ended where its plan should, with no errors, repeated lines, resurrected dead NPCs, or world-state faults.
+// A run is right when it ended where its plan should, with no errors, repeated lines, resurrected dead NPCs,
+// world-state faults, or excessive dead continues (> MAX_DEAD_CONTINUES).
 export const runPassed = (
-  s: { ended: string; errors?: string[]; repeats?: unknown[]; deadNpcViolations?: unknown[]; worldFaults?: string[] },
+  s: {
+    ended: string
+    errors?: string[]
+    repeats?: unknown[]
+    deadNpcViolations?: unknown[]
+    worldFaults?: string[]
+    deadContinues?: number
+  },
   expected: string
-) => s.ended === expected && !s.errors?.length && !s.repeats?.length && !s.deadNpcViolations?.length && !s.worldFaults?.length
+) =>
+  s.ended === expected &&
+  !s.errors?.length &&
+  !s.repeats?.length &&
+  !s.deadNpcViolations?.length &&
+  !s.worldFaults?.length &&
+  (s.deadContinues ?? 0) <= MAX_DEAD_CONTINUES
 
 export type ExpectWorld = {
   deadNpcs?: string[]

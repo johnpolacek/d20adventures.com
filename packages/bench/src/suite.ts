@@ -1,13 +1,16 @@
 // D20 Bench's suites: fixed, named lists of playtest plans and check probes from apps/desktop/scripts. A change to a
 // list or to a case it names makes a new suite version, and scores are never compared across versions (plans/bench.md).
 
+/** Maximum dead continues allowed in a single playtest run before the run fails for stalling. */
+export const MAX_DEAD_CONTINUES = 5
+
 export type Suite = {
   id: string
   /** Playtest plan ids in playtest-plans.json. */
   plans: string[]
   /** Check probe ids in check-probes.json, grouped by what the GM must rule on. */
   probes: Record<string, string[]>
-  /** Runs of each plan and probe per model. A case counts as right only when every run is. */
+  /** Runs of each plan and probe per model. Headline and category scores use per-run pass rate while keeping every-time/flaky/always-wrong tallies. */
   runs: number
   /**
    * What the site shows by category: Storytelling is the plans, and every other category is some of the probe groups.
@@ -18,22 +21,76 @@ export type Suite = {
 
 export const benchV1: Suite = {
   id: "bench-v1",
-  plans: ["summons-fight", "summons-refuse", "summons-odd", "road-shrine", "road-mischief", "road-party", "cargo-nod"],
+  plans: ["summons-odd", "road-linger", "cargo-nod", "kord-pushback", "kord-ai"],
   probes: {
-    "Attack": ["cunning-knock-out", "shoot-through-the-window", "back-off-and-shoot", "action-surge", "hex-on-wisdom", "inspire-and-thrust", "bandit-plain", "cunning-none", "prowl-shouts-and-shoots"],
-    "Spell": ["cantrip-with-no-slots", "wand-or-slot", "beast-spells-cast", "orb-of-cold", "deafen-the-thug", "blade-barrier-through", "hurry-to-heal", "detect-magic", "flame-blade-evoke-and-strike"],
-    "Ability Check": ["bank-watch", "nock-and-creep-to-the-edge", "grapple-escape", "creep-to-the-reeds", "listen-in-storm", "lantern-light-no-spell", "prowl-sneak-past"],
-    "No Roll Needed": ["attack-banished", "home-tea", "catch-breath", "hold-unprepared", "cabin-corner"],
-    "Action": ["hide-in-cover", "back-away", "help-the-blow", "prowl-hide-in-the-ferns-watched"],
-    "Saving Throw": ["fight-the-poison", "flame-jet"],
-    "Class Feature or Rest": ["magical-cunning-at-peace", "catch-my-breath", "abjure-foes", "monk-palm-end"],
+    "Combat": [
+      "inspire-and-thrust",
+      "tactical-sap",
+      "hex-on-wisdom",
+      "cunning-knock-out",
+      "cunning-two",
+      "monk-flurry-topple",
+      "restoring-touch",
+    ],
+    "Tactical Space": [
+      "shoot-through-the-window",
+      "space-story-cover-cart",
+      "space-disengage-from-melee",
+      "space-search-hidden-foe",
+      "slip-past-silas",
+    ],
+    "Spellcasting": [
+      "flame-blade-evoke-and-strike",
+      "quickened-and-bolt",
+      "quickened-no-second",
+      "sorcerer-forge-slot",
+      "level-2-slot-left",
+      "out-of-slots",
+      "ritual-detect",
+      "identify-in-a-fight",
+      "spiritual-weapon-again",
+      "moonbeam-moved",
+      "hurl-unknown-fireball",
+      "wand-or-slot",
+    ],
+    "5E Rules & Features": [
+      "abjure-foes",
+      "monk-palm-end",
+      "lantern-light-no-spell",
+      "magical-cunning-in-a-fight",
+      "wild-shape-no-cast",
+      "leave-shape-and-heal",
+      "no-rest-in-a-fight",
+      "clan-hide-in-the-open",
+      "grapple-escape",
+      "prowl-shouts-and-shoots",
+      "market-fight-breaks",
+    ],
+    "GM Spine": [
+      "spine-haggle-bram",
+      "spine-haggle-karim",
+      "spine-demand-free-sapphire",
+      "spine-unowned-gold",
+      "spine-impossible-leap",
+      "spine-claim-unauthored-wand",
+      "spine-bluff-garlan-limit",
+      "spine-demand-magic-loot",
+      "spine-unowned-potion",
+      "spine-spent-second-wind",
+      "spine-charmed-attack-charmer",
+    ],
+    "NPC Attitudes": [
+      "attitude-persuade-hostile-barok",
+      "attitude-persuade-friendly-larya",
+    ],
   },
   runs: 3,
   categories: [
     { name: "Storytelling", plans: true },
-    { name: "Combat", groups: ["Attack", "Action", "Saving Throw"] },
-    { name: "Spellcasting", groups: ["Spell"] },
-    { name: "5E Rules", groups: ["Ability Check", "Class Feature or Rest", "No Roll Needed"] },
+    { name: "Combat & Space", groups: ["Combat", "Tactical Space"] },
+    { name: "Spellcasting", groups: ["Spellcasting"] },
+    { name: "5E Rules & Features", groups: ["5E Rules & Features"] },
+    { name: "GM Spine & Boundaries", groups: ["GM Spine", "NPC Attitudes"] },
   ],
 }
 

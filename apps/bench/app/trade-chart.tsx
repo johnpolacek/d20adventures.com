@@ -47,12 +47,15 @@ export function TradeChart({ points }: { points: Point[] }) {
     const v = m.value(p)
     return v == null ? [] : [{ ...p, v }]
   })
-  const xs = ticks(0, Math.max(...shown.map((p) => p.v)))
-  const ys = ticks(Math.min(...shown.map((p) => p.score)) - 5, Math.min(100, Math.max(...shown.map((p) => p.score)) + 3), 6).filter((t) => t <= 100)
-  const xMax = xs[xs.length - 1]
-  const [yMin, yMax] = [ys[0], ys[ys.length - 1]]
+  const xs = shown.length ? ticks(0, Math.max(0.1, ...shown.map((p) => p.v))) : [0, 1]
+  const ys = shown.length
+    ? ticks(Math.max(0, Math.min(...shown.map((p) => p.score)) - 5), Math.min(100, Math.max(...shown.map((p) => p.score)) + 3), 6).filter((t) => t <= 100)
+    : [0, 20, 40, 60, 80, 100]
+  const xMax = xs[xs.length - 1] || 1
+  const [yMin, yMax] = [ys[0] ?? 0, ys[ys.length - 1] ?? 100]
+  const ySpan = yMax - yMin || 1
   const x = (v: number) => left + (1 - v / xMax) * (W - left - right)
-  const y = (s: number) => bottom - ((s - yMin) / (yMax - yMin)) * (bottom - top)
+  const y = (s: number) => bottom - ((s - yMin) / ySpan) * (bottom - top)
 
   const makers = [...new Set(shown.map((p) => p.maker))]
   // Labels go above a point, or below, right or left of it where that would cover another label or point.

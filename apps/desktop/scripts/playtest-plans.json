@@ -1359,6 +1359,20 @@
     },
     "fallback": {
       "1749159962941": "Lyra stays with the others."
+    },
+    "expectWorld": {
+      "attitudes": {
+        "garlan-ironfist": [
+          "indifferent",
+          "friendly",
+          "helpful"
+        ]
+      },
+      "factions": {
+        "city-watch": {
+          "min": 0
+        }
+      }
     }
   },
   "kord-brawl": {

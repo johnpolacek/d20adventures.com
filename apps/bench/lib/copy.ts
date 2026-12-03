@@ -8,7 +8,10 @@ export const planCopy: Record<string, { title: string; note: string }> = {
   "road-shrine": { title: "The Shrine and the Fortune Teller", note: "Exploring and lore on the road, with no fight to fall back on." },
   "road-mischief": { title: "Mischief on the Road", note: "Sneaking, stealing and talking a way out of it." },
   "road-party": { title: "A Party of Three", note: "One scripted hero and two played by AI, sharing the same scenes." },
+  "road-linger": { title: "Off-Script Detour", note: "Ignoring the road's main hook for three turns per scene before moving on." },
   "cargo-nod": { title: "The Heist on the River", note: "A party of three through a deal, a fight on a boat and what comes after." },
+  "kord-pushback": { title: "Pushing Past the Watch", note: "Low-roll bullying at the gate, demanding a free sapphire, and mocking both clans." },
+  "kord-ai": { title: "Arrival at Kordavos", note: "A scholar with two AI companions through the gate, clan feud, inn and backroom job." },
 }
 
 const small = new Set(["a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"])

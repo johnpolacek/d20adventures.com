@@ -533,7 +533,7 @@ export function worldStatePatchPromptNote(opts: {
       `- "factionDeltas": array of { "factionId", "delta": integer -15..15, "reason" } when the party's choices visibly helped or alienated a faction. Allowed factionId values: ${specs.join(", ")}.`
     )
   }
-  if ((opts.settableFlags?.length || opts.factionEffects?.length) && opts.presentNpcs?.length) {
+  if (opts.presentNpcs?.length) {
     const specs = opts.presentNpcs.map((n) => `"${n.id}" (${n.name})`)
     lines.push(
       `- "attitudeChanges": optional array of { "npcId", "shift": "up" | "down", "reason" } when a present NPC's attitude meaningfully softened or hardened this round (at most one shift per NPC). Present NPCs: ${specs.join(", ")}.`

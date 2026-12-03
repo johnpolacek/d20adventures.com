@@ -1,11 +1,10 @@
 {
   "format": 1,
   "suite": "bench-v1",
-  "sample": false,
+  "sample": true,
   "release": {
-    "gitSha": "6b781068d6eba9788ce555734292f51f80ca7960",
-    "gameVersion": "8ed07bfdc8d9",
-    "at": "2026-12-02T12:26:05.368Z"
+    "gitSha": "1daae6f9f46ad6da816d4e5902745b606524f306",
+    "at": "2026-12-02T20:00:00.000Z"
   },
   "models": [
     {
@@ -16,117 +15,51 @@
           "askedModel": "haiku",
           "resolvedModel": "claude-haiku-5-5",
           "effort": "medium",
-          "cliVersion": "2.1.334 (Claude Code)",
-          "gitSha": "6b781068d6eba9788ce555734292f51f80ca7960",
+          "gitSha": "1daae6f9f46ad6da816d4e5902745b606524f306",
           "gitDirty": false,
-          "gameVersion": "8ed07bfdc8d9",
-          "gameDirty": false,
-          "commits": [
-            "6b781068d6eba9788ce555734292f51f80ca7960",
-            "3e265b41d695f895ee924658f2a7c04a51256608"
-          ],
           "suite": "bench-v1",
-          "at": "2026-12-02T05:21:50.888Z"
-        },
-        {
-          "provider": "claude",
-          "askedModel": "haiku",
-          "resolvedModel": "claude-haiku-5-5",
-          "effort": "medium",
-          "cliVersion": "2.1.334 (Claude Code)",
-          "gitSha": "3e265b41d695f895ee924658f2a7c04a51256608",
-          "gitDirty": false,
-          "gameVersion": "8ed07bfdc8d9",
-          "gameDirty": false,
-          "suite": "bench-v1",
-          "at": "2026-12-02T05:52:13.158Z"
+          "at": "2026-12-02T20:00:00.000Z"
         }
       ],
       "plans": {
-        "total": 7,
-        "everyTime": 3,
-        "flaky": 4,
-        "alwaysWrong": 0
+        "total": 5,
+        "everyTime": 0,
+        "flaky": 0,
+        "alwaysWrong": 5,
+        "passedRuns": 0,
+        "totalRuns": 15
       },
       "probes": {
-        "total": 40,
-        "everyTime": 35,
-        "flaky": 3,
-        "alwaysWrong": 2
+        "total": 48,
+        "everyTime": 0,
+        "flaky": 0,
+        "alwaysWrong": 48,
+        "passedRuns": 0,
+        "totalRuns": 144
       },
       "probeGroups": {
-        "Attack": {
-          "total": 9,
-          "everyTime": 8,
-          "flaky": 0,
-          "alwaysWrong": 1
-        },
-        "Spell": {
-          "total": 9,
-          "everyTime": 8,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "Ability Check": {
-          "total": 7,
-          "everyTime": 6,
-          "flaky": 1,
-          "alwaysWrong": 0
-        },
-        "No Roll Needed": {
-          "total": 5,
-          "everyTime": 5,
-          "flaky": 0,
-          "alwaysWrong": 0
-        },
-        "Action": {
-          "total": 4,
-          "everyTime": 4,
-          "flaky": 0,
-          "alwaysWrong": 0
-        },
-        "Saving Throw": {
-          "total": 2,
-          "everyTime": 2,
-          "flaky": 0,
-          "alwaysWrong": 0
-        },
-        "Class Feature or Rest": {
-          "total": 4,
-          "everyTime": 2,
-          "flaky": 1,
-          "alwaysWrong": 1
-        }
+        "Combat": { "total": 7, "everyTime": 0, "flaky": 0, "alwaysWrong": 7, "passedRuns": 0, "totalRuns": 21 },
+        "Tactical Space": { "total": 5, "everyTime": 0, "flaky": 0, "alwaysWrong": 5, "passedRuns": 0, "totalRuns": 15 },
+        "Spellcasting": { "total": 12, "everyTime": 0, "flaky": 0, "alwaysWrong": 12, "passedRuns": 0, "totalRuns": 36 },
+        "5E Rules & Features": { "total": 11, "everyTime": 0, "flaky": 0, "alwaysWrong": 11, "passedRuns": 0, "totalRuns": 33 },
+        "GM Spine": { "total": 11, "everyTime": 0, "flaky": 0, "alwaysWrong": 11, "passedRuns": 0, "totalRuns": 33 },
+        "NPC Attitudes": { "total": 2, "everyTime": 0, "flaky": 0, "alwaysWrong": 2, "passedRuns": 0, "totalRuns": 6 }
       },
       "faults": {
-        "deadContinues": 61,
-        "repeats": 4,
+        "deadContinues": 0,
+        "repeats": 0,
         "errors": 0,
         "pcLineHijacks": 0,
         "deadNpcViolations": 0,
-        "stageDrops": 3
+        "stageDrops": 0
       },
-      "schema": {
-        "firstTry": 1529,
-        "total": 1551
-      },
-      "calls": 1551,
-      "tasks": 820,
-      "tokens": {
-        "input": 13689584,
-        "output": 1030667,
-        "cacheRead": 0,
-        "cacheWrite": 0
-      },
-      "taskMedianMs": 5327,
-      "taskP95Ms": 14088,
-      "price": {
-        "inputPerMTok": 0.1,
-        "outputPerMTok": 0.5,
-        "cacheReadPerMTok": 0.01,
-        "readAt": "2026-12-02",
-        "source": "https://platform.claude.com/docs/en/about-claude/pricing"
-      }
+      "schema": { "firstTry": 0, "total": 0 },
+      "calls": 0,
+      "tasks": 0,
+      "tokens": null,
+      "taskMedianMs": 0,
+      "taskP95Ms": 0,
+      "price": null
     }
   ]
 }

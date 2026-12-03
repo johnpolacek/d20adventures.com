@@ -50,6 +50,8 @@ export const planCaseSchema = z.object({
   fallback: z.array(spoken),
   /** The encounter the run stops at, where it does not play to the adventure's end. */
   until: named.optional(),
+  /** End-of-run world-state checks declared by the plan (NPC attitudes, faction standings, flags, recorded deaths). */
+  worldChecks: z.array(z.string()).optional(),
 })
 
 export const casesSchema = z
@@ -158,5 +160,7 @@ export type Details = z.infer<typeof detailsSchema>
 export function tallyOfRuns(cases: { pass: boolean }[][]): Tally {
   const everyTime = cases.filter((runs) => runs.every((r) => r.pass)).length
   const alwaysWrong = cases.filter((runs) => runs.every((r) => !r.pass)).length
-  return { total: cases.length, everyTime, flaky: cases.length - everyTime - alwaysWrong, alwaysWrong }
+  const totalRuns = cases.reduce((n, runs) => n + runs.length, 0)
+  const passedRuns = cases.reduce((n, runs) => n + runs.filter((r) => r.pass).length, 0)
+  return { total: cases.length, everyTime, flaky: cases.length - everyTime - alwaysWrong, alwaysWrong, passedRuns, totalRuns }
 }

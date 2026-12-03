@@ -27,10 +27,21 @@ export const stampSchema = z.object({
   at: z.iso.datetime({ offset: true }),
 })
 
-/** Cases split by how their runs went: right every run, right on some, or wrong on all. */
+/** Cases split by how their runs went: right every run, right on some, or wrong on all, plus per-run pass counts. */
 export const tallySchema = z
-  .object({ total: count, everyTime: count, flaky: count, alwaysWrong: count })
+  .object({
+    total: count,
+    everyTime: count,
+    flaky: count,
+    alwaysWrong: count,
+    /** Individual runs passed across all cases in this tally (for per-run pass rate). */
+    passedRuns: count.optional(),
+    /** Total individual runs across all cases in this tally (total * suite.runs). */
+    totalRuns: count.optional(),
+  })
   .refine((t) => t.everyTime + t.flaky + t.alwaysWrong === t.total, "everyTime, flaky and alwaysWrong must sum to total")
+  .refine((t) => (t.passedRuns === undefined) === (t.totalRuns === undefined), "passedRuns and totalRuns must appear together")
+  .refine((t) => t.passedRuns === undefined || t.passedRuns <= (t.totalRuns ?? 0), "passedRuns cannot exceed totalRuns")
 
 /** A model's public list price, in US dollars per million tokens, as read on `readAt` from `source`. */
 export const priceSchema = z.object({
@@ -114,17 +125,22 @@ export type Tally = z.infer<typeof tallySchema>
 export type ModelResult = z.infer<typeof modelResultSchema>
 export type Results = z.infer<typeof resultsSchema>
 
-const rate = (t: Tally) => (t.total ? t.everyTime / t.total : 0)
+const rate = (t: Tally) => (t.totalRuns ? (t.passedRuns ?? 0) / t.totalRuns : t.total ? t.everyTime / t.total : 0)
 
-/** A category's share of cases right on every run, 0 to 100: its plans, or the sum of its probe groups. */
+/** A category's per-run pass rate, 0 to 100 (falling back to every-time rate when per-run counts are absent). */
 export function categoryScore(m: ModelResult, category: Suite["categories"][number]) {
   const tallies = category.plans ? [m.plans] : (category.groups ?? []).map((g) => m.probeGroups[g]).filter(Boolean)
+  if (tallies.length > 0 && tallies.every((t) => t.totalRuns !== undefined)) {
+    const totalRuns = tallies.reduce((n, t) => n + (t.totalRuns ?? 0), 0)
+    const passedRuns = tallies.reduce((n, t) => n + (t.passedRuns ?? 0), 0)
+    return totalRuns ? Math.round((passedRuns / totalRuns) * 1000) / 10 : 0
+  }
   const total = tallies.reduce((n, t) => n + t.total, 0)
   const right = tallies.reduce((n, t) => n + t.everyTime, 0)
   return total ? Math.round((right / total) * 1000) / 10 : 0
 }
 
-/** The headline score, 0 to 100: plans and probes weigh half each, counting only cases right on every run. */
+/** The headline score, 0 to 100: plans and probes weigh half each, scored by per-run pass rate. */
 export const score = (m: ModelResult) => Math.round(((rate(m.plans) + rate(m.probes)) / 2) * 1000) / 10
 
 /** Fresh tokens a task, input and output, leaving out cache reads. */

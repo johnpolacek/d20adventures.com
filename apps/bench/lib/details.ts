@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { benchModels, casesSchema, type Details, detailsSchema, suites, type Tally, tallyOfRuns } from "@d20/bench"
 import casesRaw from "../data/cases.json"
@@ -14,16 +14,23 @@ export const suite = suites[results.suite]
 const dir = join(process.cwd(), "data/details")
 const read = (file: string) => detailsSchema.parse(JSON.parse(readFileSync(join(dir, file), "utf8")))
 const byModel = new Map<string, Details>(
-  readdirSync(dir)
-    .filter((file) => file.endsWith(".json"))
-    .map((file) => {
-      const d = read(file)
-      if (file !== `${d.model}.json`) throw new Error(`data/details/${file} holds ${d.model}'s runs`)
-      return [d.model, d]
-    })
+  !results.sample && existsSync(dir)
+    ? readdirSync(dir)
+        .filter((file) => file.endsWith(".json"))
+        .map((file) => {
+          const d = read(file)
+          if (file !== `${d.model}.json`) throw new Error(`data/details/${file} holds ${d.model}'s runs`)
+          return [d.model, d]
+        })
+    : []
 )
 
-const same = (a: Tally, b: Tally) => a.total === b.total && a.everyTime === b.everyTime && a.flaky === b.flaky && a.alwaysWrong === b.alwaysWrong
+const same = (a: Tally, b: Tally) =>
+  a.total === b.total &&
+  a.everyTime === b.everyTime &&
+  a.flaky === b.flaky &&
+  a.alwaysWrong === b.alwaysWrong &&
+  (b.passedRuns === undefined || (a.passedRuns === b.passedRuns && a.totalRuns === b.totalRuns))
 if (cases.suite !== results.suite) throw new Error(`data/cases.json is ${cases.suite}'s and the results ${results.suite}'s. Run bench:cases`)
 for (const row of results.models) {
   // Sample scores are made up, so there are no runs behind them.

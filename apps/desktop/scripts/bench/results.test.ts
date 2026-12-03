@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
-import { benchModels, benchV1, priceSchema, probeIds } from "@d20/bench"
+import { benchModels, benchV1, categoryScore, priceSchema, probeIds, score } from "@d20/bench"
 import { agree, merge, modelDetails, modelResult } from "./results"
 
 const sha = "0123456789abcdef0123456789abcdef01234567"
@@ -34,10 +34,11 @@ function fixture(card: Record<string, unknown> = {}, probes: Record<string, unkn
       writeFileSync(join(dir, `run${r}`, plan, "log.txt"), ">> start [0.0s, 1 beats]\n\n=== TURN 1 broken-silence\n[narration:intro] A sharp crack breaks the hush. @treeLine\n   (hero 100% health)\n>> continue [3.3s, 0 beats]\n")
     }
   // The first plan fails its first run, as the scorecard's tallies say.
+  const planCount = benchV1.plans.length
   const each = benchV1.plans.flatMap((plan, i) => [1, 2, 3].map((run) => ({ plan, run, ended: "completed", pass: !(i === 0 && run === 1), minutes: 2, deadNpcViolations: [] })))
   writeFileSync(
     join(dir, "scorecard.json"),
-    JSON.stringify({ label: "t", suite: "bench-v1", runs: 3, plans: benchV1.plans, everyTime: 6, flaky: 1, alwaysFail: 0, deadContinues: 1, repeats: 0, errors: 0, pcLineHijacks: 2, deadNpcViolations: 0, stageDrops: 3, stamp: stamp(), metered, each, ...card })
+    JSON.stringify({ label: "t", suite: "bench-v1", runs: 3, plans: benchV1.plans, everyTime: planCount - 1, flaky: 1, alwaysFail: 0, deadContinues: 1, repeats: 0, errors: 0, pcLineHijacks: 2, deadNpcViolations: 0, stageDrops: 3, stamp: stamp(), metered, each, ...card })
   )
   const ids = probeIds(benchV1)
   // The first probe is wrong on its second run, and each run keeps its own ruling.
@@ -55,16 +56,26 @@ test("a model's row tallies plans, probes by group, tasks and tokens", () => {
   const f = fixture()
   const ran = modelResult("claude-haiku", f.card, f.probes)
   const { row } = ran
+  const planCount = benchV1.plans.length
+  const probeCount = probeIds(benchV1).length
+  const firstGroup = Object.keys(benchV1.probes)[0]
+  const firstGroupCount = benchV1.probes[firstGroup].length
   assert.equal(ran.sha, sha)
   assert.equal(ran.game, game)
-  assert.deepEqual(row.plans, { total: 7, everyTime: 6, flaky: 1, alwaysWrong: 0 })
-  assert.deepEqual(row.probes, { total: 40, everyTime: 39, flaky: 1, alwaysWrong: 0 })
-  assert.deepEqual(row.probeGroups.Attack, { total: 9, everyTime: 8, flaky: 1, alwaysWrong: 0 })
-  assert.equal(row.tasks, 7 * 3 * 2 + 40 * 3)
+  assert.deepEqual(row.plans, { total: planCount, everyTime: planCount - 1, flaky: 1, alwaysWrong: 0, passedRuns: planCount * 3 - 1, totalRuns: planCount * 3 })
+  assert.deepEqual(row.probes, { total: probeCount, everyTime: probeCount - 1, flaky: 1, alwaysWrong: 0, passedRuns: probeCount * 3 - 1, totalRuns: probeCount * 3 })
+  assert.deepEqual(row.probeGroups[firstGroup], { total: firstGroupCount, everyTime: firstGroupCount - 1, flaky: 1, alwaysWrong: 0, passedRuns: firstGroupCount * 3 - 1, totalRuns: firstGroupCount * 3 })
+  assert.equal(row.tasks, planCount * 3 * 2 + probeCount * 3)
   assert.deepEqual(row.tokens, { input: 2000, output: 400, cacheRead: 0, cacheWrite: 0 })
   assert.deepEqual(row.schema, { firstTry: 18, total: 20 })
   assert.equal(row.faults.stageDrops, 3)
-  const results = merge(undefined, "bench-v1", ran, { ...row, price: null }, false)
+  const fullRow = { ...row, price: null }
+  // Per-run pass rate: (14/15 + 143/144) / 2 instead of all-or-nothing (4/5 + 47/48) / 2.
+  const wantPlanRate = (planCount * 3 - 1) / (planCount * 3)
+  const wantProbeRate = (probeCount * 3 - 1) / (probeCount * 3)
+  assert.equal(score(fullRow), Math.round(((wantPlanRate + wantProbeRate) / 2) * 1000) / 10)
+  assert.equal(categoryScore(fullRow, benchV1.categories[0]), Math.round(wantPlanRate * 1000) / 10)
+  const results = merge(undefined, "bench-v1", ran, fullRow, false)
   assert.equal(results.sample, false)
   assert.equal(results.release.gitSha, sha)
   assert.equal(results.release.gameVersion, game)
@@ -84,7 +95,7 @@ test("a model's details keep every run's ruling and transcript, and tally to its
   assert.deepEqual(run.transcript.map((e) => e.t), ["command", "turn", "beat", "health", "command"])
   assert.doesNotThrow(() => agree(row, details))
   // Runs that tally otherwise than the row are not its proof.
-  assert.throws(() => agree({ ...row, probes: { ...row.probes, everyTime: 40, flaky: 0 } }, details))
+  assert.throws(() => agree({ ...row, probes: { ...row.probes, everyTime: row.probes.total, flaky: 0, passedRuns: row.probes.totalRuns } }, details))
 })
 
 test("a probe file from before each run kept its ruling shows the one it has", () => {

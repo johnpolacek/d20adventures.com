@@ -426,12 +426,12 @@ ${quiet ? `7. In "summary", one short sentence for the playthrough record: what 
 9. Leave out "focus" unless this round brings a major plot point that should pull the whole party in, such as a revelation, a confrontation or the way to the scene's end. Then set it to the id of the present NPC, scene feature or way out it centers on.
 ${
     quiet
-      ? `
+      ? `${packet.session.worldStateContract ? `\n${packet.session.worldStateContract}\n` : ""}
 Respond in JSON:
 {
   "nextEncounterId": string,
   "knowledge": [...],
-  "summary": string,
+  "summary": string,${packet.session.worldStateContract ? `\n  "adventurePatch"?: object,` : ""}
   "focus"?: string
 }`
       : `${packet.session.worldStateContract ? `\n${packet.session.worldStateContract}\n` : ""}${scene ? `\n${storyRules(scene)}\n` : ""}

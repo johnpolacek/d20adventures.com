@@ -65,11 +65,13 @@ const wikiEncounterProgressionSchema = z.object({
   yields: z.array(z.string()).optional().catch(undefined),
 })
 
-// The round end that tells nothing: the way on, what was learned, and a line for the record (../wiki-adventures/runtime-context).
+// The round end that tells nothing: the way on, what was learned, a line for the record, and any bounded world-state
+// changes from the round (../wiki-adventures/runtime-context).
 const quietProgressionSchema = z.object({
   nextEncounterId: z.string(),
   ...learnedField,
   summary: z.string().optional().catch(undefined),
+  adventurePatch: z.unknown().optional(),
   ...focusField,
 })
 
@@ -162,9 +164,15 @@ export function createAdvanceTurn(ports: GmPorts) {
       // it take a way out, or a hero be down and the rescue wait, the round is told after all, and the GM asked in full.
       const quietly = waitsOnAnswer(turn.story) && !packet.graph.rescue
       const quiet = quietly ? (await generateObject({ prompt: buildWikiEncounterProgressionPrompt(packet, scene, { quiet: true }), schema: quietProgressionSchema })).object : undefined
+      const quietPatch =
+        quiet?.adventurePatch && typeof quiet.adventurePatch === "object" && !Array.isArray(quiet.adventurePatch)
+          ? { ...(quiet.adventurePatch as Record<string, unknown>), ...(quiet.summary ? { summaryDelta: quiet.summary } : {}) }
+          : quiet?.summary
+            ? { summaryDelta: quiet.summary }
+            : {}
       const llmResult =
         quiet && quiet.nextEncounterId === turn.encounterId
-          ? { nextEncounterId: quiet.nextEncounterId, beats: [], knowledge: quiet.knowledge, adventurePatch: quiet.summary ? { summaryDelta: quiet.summary } : {}, focus: quiet.focus }
+          ? { nextEncounterId: quiet.nextEncounterId, beats: [], knowledge: quiet.knowledge, adventurePatch: quietPatch, focus: quiet.focus }
           : (await generateObject({ prompt: buildWikiEncounterProgressionPrompt(packet, scene), schema: wikiEncounterProgressionSchema })).object
       const told = tellRound(
         withoutSaidAgain(
