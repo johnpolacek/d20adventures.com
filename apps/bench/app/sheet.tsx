@@ -26,8 +26,13 @@ export function Foot() {
 // The adventures with a header engraving drawn, in public/images/headers.
 const drawn = new Set(["the-midnight-summons"])
 
+const art = (name: string) => (drawn.has(name) ? `/images/headers/${name}.webp` : undefined)
+
+/** The engravings that head every test page and every model page, once drawn. */
+export const headerArt = { tests: art("tests"), models: art("models") }
+
 /** A plan's header engraving: its first adventure's, where one is drawn. */
-export const adventureArt = (adventures: { id: string }[]) => (drawn.has(adventures[0].id) ? `/images/headers/${adventures[0].id}.webp` : undefined)
+export const adventureArt = (adventures: { id: string }[]) => art(adventures[0].id)
 
 /**
  * A page behind the leaderboard, in the same Quest Board dress: the name at the head as the leaderboard wears it, and

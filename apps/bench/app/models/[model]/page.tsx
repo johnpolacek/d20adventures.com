@@ -7,7 +7,7 @@ import { detailsOf, named, statusOf, suite } from "@/lib/details"
 import { href, modelOf } from "@/lib/models"
 import { results } from "@/lib/results"
 import { failures } from "../../runs"
-import { ModelName, Pips, Plaque, Sheet, Verdict } from "../../sheet"
+import { headerArt, ModelName, Pips, Plaque, Sheet, Verdict } from "../../sheet"
 
 type Props = { params: Promise<{ model: string }> }
 
@@ -33,7 +33,7 @@ export default async function Model({ params }: Props) {
   const kicker = `${m.maker} · Its ${tiers[m.tier]}`
   if (!row || !d)
     return (
-      <Sheet kicker={kicker} title={<ModelName id={m.id} name={m.name} link={false} />} dek={`Not run yet. D20 Bench has not played ${m.name} on ${results.suite}.`}>
+      <Sheet art={headerArt.models} kicker={kicker} title={<ModelName id={m.id} name={m.name} link={false} />} dek={`Not run yet. D20 Bench has not played ${m.name} on ${results.suite}.`}>
         <p className="b-fine b-waiting">
           Its runs will appear here once it has played. See <Link href={href.tests}>every test</Link> it will meet.
         </p>
@@ -60,6 +60,7 @@ export default async function Model({ params }: Props) {
   ]
   return (
     <Sheet
+      art={headerArt.models}
       kicker={kicker}
       title={<ModelName id={m.id} name={m.name} link={false} />}
       dek={`Every test ${m.name} met as game master, with each of its ${suite.runs} runs. Open a test for what it ruled, or a run for its transcript.`}
