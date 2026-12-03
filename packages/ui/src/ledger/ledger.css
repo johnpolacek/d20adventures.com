@@ -163,6 +163,58 @@ html[data-update-theme="dark"] .updates-page {
   opacity: var(--up-grain);
   mix-blend-mode: var(--up-grain-blend);
 }
+/* The paper travels with the words: the page's grain and the sheet over it are as long as the page and scroll with
+ * it, as one sheet of paper. D20 Bench lays its own ground, which keeps to the window, so it is left out here and
+ * below. */
+.updates-page:not(.b-quest)::after {
+  position: absolute;
+  inset: 0;
+}
+/* A laid sheet at the two sides of the window: specks, long fibers and the fine laid lines of a paper mould, drawn as
+ * D20 Bench draws its own sheet, but for the mould's upright lines, which read here as rules down the page. The bench sets its words on plaques and so keeps the sheet across the window. Here the words
+ * lie on the page itself, so the sheet thins quickly from the window's edge and is gone behind the reading column,
+ * which keeps the plain pale page. `--up-sheet` is its strength at the window's edge and `--up-sheet-clear` half the
+ * width of the clean middle. A window with no room beside that middle has no sheet. */
+@media (min-width: 720px) {
+  .updates-page:not(.b-quest)::after {
+    --up-sheet: 0.9;
+    /* The paper itself darkens toward its edges, as an old sheet does: a wash of brown under the grain. */
+    --up-sheet-burn: rgb(120 66 12 / 0.18);
+    --up-sheet-clear: 400px;
+    --up-sheet-side: calc(50% - var(--up-sheet-clear));
+    --up-sheet-speck: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='1' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .36 0 0 0 0 .2 0 0 0 0 .04 .8 0 0 0 -.38'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    --up-sheet-fiber: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.012 .5' numOctaves='3' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .4 0 0 0 0 .24 0 0 0 0 .06 .6 0 0 0 -.27'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    --up-sheet-laid: rgb(120 70 20 / 0.07);
+    content: "";
+    z-index: -1;
+    pointer-events: none;
+    background:
+      var(--up-sheet-speck) 0 0 / 300px 300px,
+      var(--up-sheet-fiber) 0 0 / 600px 600px,
+      repeating-linear-gradient(0deg, var(--up-sheet-laid) 0 1px, #0000 1px 4px),
+      linear-gradient(var(--up-sheet-burn), var(--up-sheet-burn));
+    opacity: var(--up-sheet);
+    mix-blend-mode: var(--up-grain-blend);
+    mask-image: linear-gradient(
+      90deg,
+      #000,
+      rgb(0 0 0 / 0.4) calc(var(--up-sheet-side) * 0.5),
+      #0000 var(--up-sheet-side),
+      #0000 calc(100% - var(--up-sheet-side)),
+      rgb(0 0 0 / 0.4) calc(100% - var(--up-sheet-side) * 0.5),
+      #000
+    );
+  }
+  /* By night the sheet is light specks, and far quieter. */
+  html[data-update-theme="dark"] .updates-page:not(.b-quest)::after {
+    --up-sheet: 0.22;
+    --up-sheet-speck: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='1' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .95 0 0 0 0 .8 0 0 0 0 .55 .8 0 0 0 -.36'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    --up-sheet-fiber: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.012 .5' numOctaves='3' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .9 0 0 0 0 .72 0 0 0 0 .45 .7 0 0 0 -.31'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    --up-sheet-laid: rgb(255 220 160 / 0.035);
+    /* A dark page already falls into shadow, and a light wash would lift its edges. */
+    --up-sheet-burn: #0000;
+  }
+}
 .updates-page :focus-visible,
 .up-surface :focus-visible {
   outline: 2px solid var(--up-accent);

@@ -383,13 +383,24 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     var(--g-speck) 0 0 / 300px 300px, var(--g-fiber) 0 0 / 600px 600px, repeating-linear-gradient(0deg, rgb(120 70 20 / 0.07) 0 1px, #0000 1px 4px),
     repeating-linear-gradient(90deg, rgb(120 70 20 / 0.09) 0 1px, #0000 1px 112px);
 
+  /* The paper lies still: the page's grain and the sheet over it keep to the window, and what the page holds slides
+   * across them. The burnt edges and the light behind the title are washes of colour with no grain, so they stay
+   * with the page, where the title is. */
+  &::before,
   .b-ground {
-    position: absolute;
-    inset: 0;
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100vh;
+    height: 100lvh;
+  }
+  /* The sheet thins toward the middle of the window, so the paper is a little lighter under the words than at its
+   * sides. */
+  .b-ground {
     z-index: -1;
     pointer-events: none;
     background: var(--g-speck) 0 0 / 300px 300px;
     mix-blend-mode: multiply;
+    mask-image: linear-gradient(90deg, #000, rgb(0 0 0 / 0.6) 38%, rgb(0 0 0 / 0.6) 62%, #000);
   }
   /* The grain is grey, which dulls the page at any strength, so it is warmed to the paper's own brown. */
   .b-ground::before {
@@ -417,9 +428,11 @@ html[data-update-theme="dark"] .updates-page.b-quest {
 
   /* Light specks lift a dark page far more than brown ones dull a pale one, so the sheet and paper grain are kept
    * quiet by night to preserve a deep dark ground. */
+  /* By night the sheet is light, so thinning it would darken the middle: it is left whole. */
   .b-ground {
     opacity: 0.26;
     mix-blend-mode: screen;
+    mask-image: none;
   }
   .b-ground::before {
     opacity: 0.08;
@@ -445,16 +458,6 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr auto;
 
-  /* The paper lies still with the map: the page's grain and the sheet over it keep to the window, and what the
-   * page holds slides across them. The burnt edges and the light behind the title are washes of colour with no
-   * grain, so they stay with the page, where the title is. */
-  &::before,
-  .b-ground {
-    position: fixed;
-    inset: 0 0 auto;
-    height: 100vh;
-    height: 100lvh;
-  }
   .b-map,
   .up-layout {
     grid-area: 1 / 1;
