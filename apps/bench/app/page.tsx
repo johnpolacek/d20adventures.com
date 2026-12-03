@@ -2,13 +2,13 @@ import { categoryScore, probeIds, suites } from "@d20/bench"
 import { LedgerShell } from "@d20/ui/ledger/ledger-page"
 import { LedgerThemeToggle } from "@d20/ui/ledger/theme-toggle"
 import Link from "next/link"
-import { colors, href } from "@/lib/models"
+import { colors, href, REPO, repoCommit } from "@/lib/models"
 import { results, rows, type Row } from "@/lib/results"
 import { BarChart } from "./bar-chart"
 import { Leaderboard } from "./leaderboard"
 import { Matrix } from "./matrix"
 import { Divider, Lockup } from "./ornaments"
-import { BookMark, CoinMark, DieMark, HourglassMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "./icons"
+import { BookMark, CoinMark, DieMark, GitHubMark, HourglassMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "./icons"
 import { TradeChart } from "./trade-chart"
 import { Foot } from "./sheet"
 
@@ -128,6 +128,10 @@ export default function Home() {
             <Link href={href.method} className="b-proof-ghost">
               How It Works
             </Link>
+            <a href={REPO} className="b-proof-ghost" target="_blank" rel="noopener noreferrer">
+              <GitHubMark />
+              GitHub
+            </a>
           </p>
 
           <Divider />
@@ -183,7 +187,12 @@ export default function Home() {
           <p className="up-meta b-release">
             <span>Suite {results.suite}</span>
             <span>{released}</span>
-            <span>Commit {results.release.gitSha.slice(0, 8)}</span>
+            <span>
+              Commit{" "}
+              <a className="b-link" href={repoCommit(results.release.gitSha)} target="_blank" rel="noopener noreferrer">
+                {results.release.gitSha.slice(0, 8)}
+              </a>
+            </span>
           </p>
         </article>
       </div>

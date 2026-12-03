@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { planCopy, planTitle } from "@/lib/copy"
 import { cases, suite } from "@/lib/details"
-import { href } from "@/lib/models"
+import { href, repoFile } from "@/lib/models"
 import { results } from "@/lib/results"
 import { Matrix } from "../matrix"
 import { Divider } from "../ornaments"
@@ -72,6 +72,13 @@ export default function Playthroughs() {
         Open any adventure for its script and dice, or any model’s pips for its full run transcripts.
       </p>
       <Matrix filter="plans" />
+      <p className="b-fine">
+        Every playthrough plan is public in{" "}
+        <a href={repoFile("apps/desktop/scripts/playtest-plans.json")} target="_blank" rel="noopener noreferrer">
+          playtest-plans.json
+        </a>{" "}
+        on GitHub.
+      </p>
     </Sheet>
   )
 }

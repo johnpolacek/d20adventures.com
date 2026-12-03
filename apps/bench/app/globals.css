@@ -62,6 +62,11 @@ html[data-update-theme="dark"] .b-foot {
   max-width: 1440px;
   margin: 0 auto;
 }
+.b-foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .b-foot a:hover {
   color: var(--up-strong);
 }

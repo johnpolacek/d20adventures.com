@@ -4,13 +4,12 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { planCopy, planTitle, testTitle } from "@/lib/copy"
 import { cases, detailsOf, suite } from "@/lib/details"
-import { href } from "@/lib/models"
+import { href, REPO, repoCommit, repoFile } from "@/lib/models"
 import { results } from "@/lib/results"
 import { BookMark, DieMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "../icons"
 import { Divider } from "../ornaments"
 import { ModelName, Pips, Plaque, Sheet } from "../sheet"
 
-const REPO = "https://github.com/johnpolacek/d20adventures.com/blob/main"
 const day = (at: string) => new Date(at).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
 
 export const metadata: Metadata = {
@@ -125,7 +124,7 @@ export default function Method() {
           </p>
           <p>
             All the cases are public{" "}
-            <a className="b-link" href="https://github.com/johnpolacek/d20adventures.com">
+            <a className="b-link" href={REPO} target="_blank" rel="noopener noreferrer">
               on Github
             </a>
             . If labs train on them and models get better at running 5E, great. I keep a separate <code>holdout/</code> folder unread while tuning prompts, just
@@ -305,7 +304,7 @@ export default function Method() {
             , not which model is smartest overall. Fair warning: I originally tuned the GM prompts on Claude.
           </p>
           <p>
-            <a className="b-link" href={`${REPO}/apps/desktop/scripts/game-version.ts`}>
+            <a className="b-link" href={repoFile("apps/desktop/scripts/game-version.ts")} target="_blank" rel="noopener noreferrer">
               <code>game-version.ts</code>
             </a>{" "}
             hashes all 297 engine, prompt, adventure, and eval files, and every run stamps that hash along with its provider, model, CLI version, reasoning
@@ -331,7 +330,11 @@ export default function Method() {
           </div>
           <div>
             <dt>Commit</dt>
-            <dd>{results.release.gitSha.slice(0, 8)}</dd>
+            <dd>
+              <a className="b-link" href={repoCommit(results.release.gitSha)} target="_blank" rel="noopener noreferrer">
+                {results.release.gitSha.slice(0, 8)}
+              </a>
+            </dd>
           </div>
           <div>
             <dt>Reasoning Effort</dt>
@@ -366,31 +369,31 @@ export default function Method() {
             <h3>Source Files on Github</h3>
             <ul className="b-method-links">
               <li>
-                <a className="b-link" href={`${REPO}/packages/bench/src/suite.ts`}>
+                <a className="b-link" href={repoFile("packages/bench/src/suite.ts")} target="_blank" rel="noopener noreferrer">
                   <code>packages/bench/src/suite.ts</code>
                 </a>{" "}
                 the frozen suite list
               </li>
               <li>
-                <a className="b-link" href={`${REPO}/apps/desktop/scripts/check-probes.json`}>
+                <a className="b-link" href={repoFile("apps/desktop/scripts/check-probes.json")} target="_blank" rel="noopener noreferrer">
                   <code>apps/desktop/scripts/check-probes.json</code>
                 </a>{" "}
                 the ruling probes
               </li>
               <li>
-                <a className="b-link" href={`${REPO}/apps/desktop/scripts/playtest-plans.json`}>
+                <a className="b-link" href={repoFile("apps/desktop/scripts/playtest-plans.json")} target="_blank" rel="noopener noreferrer">
                   <code>apps/desktop/scripts/playtest-plans.json</code>
                 </a>{" "}
                 the scripted playthroughs
               </li>
               <li>
-                <a className="b-link" href={`${REPO}/apps/desktop/scripts/eval-reliability.ts`}>
+                <a className="b-link" href={repoFile("apps/desktop/scripts/eval-reliability.ts")} target="_blank" rel="noopener noreferrer">
                   <code>apps/desktop/scripts/eval-reliability.ts</code>
                 </a>{" "}
                 the playthrough pass rule
               </li>
               <li>
-                <a className="b-link" href={`${REPO}/packages/gm-core`}>
+                <a className="b-link" href={`${REPO}/tree/main/packages/gm-core`} target="_blank" rel="noopener noreferrer">
                   <code>packages/gm-core</code>
                 </a>{" "}
                 the 5E rules engine and GM core

@@ -16,6 +16,10 @@ export const colors: Record<string, string> = {
 
 export const modelOf = (id: string) => benchModels.find((m) => m.id === id)
 
+export const REPO = "https://github.com/johnpolacek/d20adventures.com"
+export const repoFile = (path: string) => `${REPO}/blob/main/${path}`
+export const repoCommit = (sha: string) => `${REPO}/commit/${sha}`
+
 export const categorySlugs: Record<string, string> = {
   Storytelling: "storytelling",
   "Combat & Space": "combat",

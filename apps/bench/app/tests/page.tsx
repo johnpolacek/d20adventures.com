@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { suite } from "@/lib/details"
-import { categorySlugs } from "@/lib/models"
+import { categorySlugs, repoFile } from "@/lib/models"
 import { results } from "@/lib/results"
 import { DieMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "../icons"
 import { Matrix } from "../matrix"
@@ -79,6 +79,13 @@ export default function Tests() {
         Every cell shows all {suite.runs} runs on that model. Open any test or cell to inspect the scene, the right ruling, and what each model answered.
       </p>
       <Matrix filter="probes" />
+      <p className="b-fine">
+        Every ruling test is public in{" "}
+        <a href={repoFile("apps/desktop/scripts/check-probes.json")} target="_blank" rel="noopener noreferrer">
+          check-probes.json
+        </a>{" "}
+        on GitHub.
+      </p>
     </Sheet>
   )
 }

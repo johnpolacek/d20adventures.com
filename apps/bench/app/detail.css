@@ -98,6 +98,9 @@
     margin: -8px 0 36px;
   }
   .b-proof a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     padding: 9px 22px;
     border: 1px solid var(--b-gold-lo);
     border-radius: 999px;

@@ -2,9 +2,10 @@ import { LedgerShell } from "@d20/ui/ledger/ledger-page"
 import { LedgerThemeToggle } from "@d20/ui/ledger/theme-toggle"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { colors, href } from "@/lib/models"
+import { colors, href, REPO } from "@/lib/models"
 import type { Status } from "@/lib/details"
 import headers from "@/lib/headers.json"
+import { GitHubMark } from "./icons"
 import { Lockup } from "./ornaments"
 import "./quest-board.css"
 import "./detail.css"
@@ -20,7 +21,10 @@ export function Foot() {
         <Link href={href.tests}>Ruling Tests</Link>
         <Link href={href.method}>How It Works</Link>
         <a href="https://d20adventures.com">Play D20 Adventures</a>
-        <a href="https://github.com/johnpolacek/d20adventures.com">The Tests Are Public</a>
+        <a href={REPO} target="_blank" rel="noopener noreferrer">
+          <GitHubMark />
+          GitHub
+        </a>
       </nav>
     </footer>
   )
