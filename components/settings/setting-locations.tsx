@@ -1,7 +1,7 @@
 "use client"
 
 import { Heading } from "@d20/ui/typography/heading"
-import { ChevronDown, ChevronRight, Plus, Trash2 } from "lucide-react"
+import { ChevronDown, ChevronRight, Plus, Trash2 } from "@d20/ui/pen-icons"
 import * as React from "react"
 import { Button } from "@d20/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@d20/ui/card"

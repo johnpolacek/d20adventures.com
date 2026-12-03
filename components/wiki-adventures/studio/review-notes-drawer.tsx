@@ -1,6 +1,6 @@
 "use client"
 
-import { Check, CheckCircle2, ClipboardCopy, Pin, Plus, Trash2, X } from "lucide-react"
+import { Check, CheckCircle2, ClipboardCopy, Pin, Plus, Trash2, X } from "@d20/ui/pen-icons"
 import * as React from "react"
 import { Button } from "@d20/ui/button"
 import { Textarea } from "@d20/ui/textarea"

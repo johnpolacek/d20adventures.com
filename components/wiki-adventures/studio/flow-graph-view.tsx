@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRight, Compass, Flag, Maximize2, Pin, Search, ShieldAlert, Swords, ZoomIn, ZoomOut } from "lucide-react"
+import { ArrowRight, Compass, Flag, Maximize2, Pin, Search, ShieldAlert, Swords, ZoomIn, ZoomOut } from "@d20/ui/pen-icons"
 import * as React from "react"
 import { Button } from "@d20/ui/button"
 import { Input } from "@d20/ui/input"

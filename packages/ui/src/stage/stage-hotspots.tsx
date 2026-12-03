@@ -3,7 +3,7 @@
 // Minimal floating labels for hovered or revealed (`Alt` / HUD toggle) clickable things on the 3D stage.
 // Completely hidden when idle so the stage art breathes untouched.
 
-import { ArrowUpRight, Compass, Eye, MessageSquare } from "lucide-react"
+import { ArrowUpRight, Compass, Eye, MessageSquare } from "../pen-icons"
 import { useEffect, useState } from "react"
 import { Button } from "../button"
 import { cn } from "../utils"

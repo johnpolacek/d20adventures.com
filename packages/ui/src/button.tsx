@@ -1,5 +1,5 @@
 import { Button as BaseButton } from "@ui-sdk/react/button"
-import { Loader2, Sparkles } from "lucide-react"
+import { Loader2, Sparkles } from "./pen-icons"
 import type { ComponentProps, CSSProperties, ReactNode } from "react"
 import { emboss } from "./graphics/styles"
 import { textShadow } from "./typography/styles"

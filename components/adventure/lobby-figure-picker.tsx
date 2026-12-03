@@ -16,7 +16,7 @@ import {
 import { Button } from "@d20/ui/button"
 import { Input } from "@d20/ui/input"
 import { siteLabel } from "@d20/ui/site"
-import { Box, ChevronDown, Sparkles } from "lucide-react"
+import { Box, ChevronDown, Sparkles } from "@d20/ui/pen-icons"
 import { useState } from "react"
 import { served } from "@/lib/served"
 import { cn } from "@/lib/utils"

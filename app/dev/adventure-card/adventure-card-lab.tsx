@@ -1,6 +1,6 @@
 "use client"
 
-import { X } from "lucide-react"
+import { X } from "@d20/ui/pen-icons"
 import type { ReactNode } from "react"
 import { buttonClassName, buttonStyle } from "@d20/ui/button"
 import { Chip, SectionPlate, siteLabel } from "@d20/ui/site"

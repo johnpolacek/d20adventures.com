@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle, XCircle } from "lucide-react"
+import { AlertCircle, CheckCircle, XCircle } from "@d20/ui/pen-icons"
 
 interface ConfigItem {
   key: string

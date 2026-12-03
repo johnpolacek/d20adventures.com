@@ -1,7 +1,7 @@
 "use client"
 
 import { Toast, ToastClose, ToastDescription, ToastRegion, ToastTitle, toast } from "@ui-sdk/react/toast"
-import { XIcon } from "lucide-react"
+import { XIcon } from "./pen-icons"
 import { popupSurface } from "./dialog"
 import { cn } from "./utils"
 

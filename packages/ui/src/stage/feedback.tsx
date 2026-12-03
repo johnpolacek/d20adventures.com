@@ -3,7 +3,7 @@
 // Feedback from inside the game: a brass button in the top bar, the panel it opens, and the rating row on an
 // adventure's closing panel.
 
-import { Star, X } from "lucide-react"
+import { Star, X } from "../pen-icons"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { Button, buttonClassName } from "../button"
 import { type FeedbackDraft, MAX_SCREENSHOTS, SCREENSHOT_TYPES, screenshotProblem } from "../feedback-rules"

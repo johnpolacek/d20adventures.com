@@ -1,7 +1,7 @@
 import { share } from "@/lib/share"
 import { Heading } from "@d20/ui/typography/heading"
 import { auth } from "@clerk/nextjs/server"
-import { Github } from "lucide-react"
+import { Github } from "@d20/ui/pen-icons"
 import Link from "next/link"
 import { Button } from "@d20/ui/button"
 import Image from "@d20/ui/native-image"

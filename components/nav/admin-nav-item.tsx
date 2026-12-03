@@ -1,7 +1,7 @@
 "use client"
 
 import { useUser } from "@clerk/nextjs"
-import { ShieldCheckIcon } from "lucide-react"
+import { ShieldCheckIcon } from "@d20/ui/pen-icons"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"

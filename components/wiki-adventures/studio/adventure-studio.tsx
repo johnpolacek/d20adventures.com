@@ -10,7 +10,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Users,
-} from "lucide-react"
+} from "@d20/ui/pen-icons"
 import Link from "next/link"
 import * as React from "react"
 import { toast } from "@d20/ui/toast"

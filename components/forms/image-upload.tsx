@@ -1,6 +1,6 @@
 "use client"
 
-import { ImagePlus, Loader, X } from "lucide-react"
+import { ImagePlus, Loader, X } from "@d20/ui/pen-icons"
 import { useCallback, useState } from "react"
 import { toast } from "@d20/ui/toast"
 import { Button, Steady } from "@d20/ui/button"

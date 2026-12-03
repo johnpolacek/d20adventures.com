@@ -1,6 +1,6 @@
 "use client"
 
-import { ClipboardList, Clock3, ImageIcon, Menu, MessageSquare, PanelLeftClose, RotateCcw, Search, ShieldCheck, Wand2 } from "lucide-react"
+import { ClipboardList, Clock3, ImageIcon, Menu, MessageSquare, PanelLeftClose, RotateCcw, Search, ShieldCheck, Wand2 } from "@d20/ui/pen-icons"
 import Link from "next/link"
 import * as React from "react"
 import { toast } from "@d20/ui/toast"

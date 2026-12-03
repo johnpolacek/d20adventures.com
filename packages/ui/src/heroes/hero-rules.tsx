@@ -7,7 +7,7 @@
 import type { CreationChoices, CreationOptions, CreationPick, EquipmentOffer } from "@d20/gm-core/sheet/create"
 import type { FeatOffer, Named, PicksOffer } from "@d20/gm-core/sheet/level-up"
 import type { FeaturePick } from "@d20/gm-core/sheet/sheet"
-import { Check, Minus, Plus, Star } from "lucide-react"
+import { Check, Minus, Plus, Star } from "../pen-icons"
 import { useMemo } from "react"
 import { ABILITY_NAMES, type AbilityId, toggled, togglePick, unmet, withBookSpells } from "../stage/level-up-view"
 import { Presence, Swap } from "../presence"

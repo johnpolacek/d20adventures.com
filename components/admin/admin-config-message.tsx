@@ -1,7 +1,7 @@
 "use client"
 
 import { useUser } from "@clerk/nextjs"
-import { Copy, ShieldUser } from "lucide-react"
+import { Copy, ShieldUser } from "@d20/ui/pen-icons"
 import { toast } from "@d20/ui/toast"
 import { Button } from "@d20/ui/button"
 import { Swap } from "@d20/ui/presence"

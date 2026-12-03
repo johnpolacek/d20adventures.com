@@ -1,6 +1,6 @@
 "use client"
 
-import { Box, Camera, ExternalLink, Layers, Play, RotateCw, X } from "lucide-react"
+import { Box, Camera, ExternalLink, Layers, Play, RotateCw, X } from "@d20/ui/pen-icons"
 import * as React from "react"
 import NativeImage from "@d20/ui/native-image"
 import { type Nav, Scene } from "@/asset-library/ui/scene"

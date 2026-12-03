@@ -103,6 +103,7 @@
     "test:srd": "pnpm --filter @d20/srd check && pnpm --filter @d20/srd verify",
     "typecheck": "rm -rf .next/types && tsx scripts/icons-check.ts && tsc --noEmit -p tsconfig.json",
     "icons:check": "tsx scripts/icons-check.ts",
+    "icons:draw": "tsx scripts/icons-draw.ts",
     "test:gm-core": "tsx scripts/regex-check.ts && tsx scripts/gm-core-check.ts && tsx scripts/gm-server-check.ts && tsc -p convex/tsconfig.json --noEmit",
     "desktop:dev": "pnpm --filter @d20/desktop tauri dev",
     "desktop:build": "pnpm --filter @d20/desktop tauri build",

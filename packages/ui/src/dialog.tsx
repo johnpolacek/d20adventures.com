@@ -7,7 +7,7 @@ import {
   DialogTitle as BaseDialogTitle,
   DialogTrigger as BaseDialogTrigger,
 } from "@ui-sdk/react/dialog"
-import { XIcon } from "lucide-react"
+import { XIcon } from "./pen-icons"
 import type { ComponentProps, ReactNode } from "react"
 import { cn } from "./utils"
 

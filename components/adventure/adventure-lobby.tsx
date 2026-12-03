@@ -3,7 +3,7 @@
 import { useUser } from "@clerk/nextjs"
 import { playableHero } from "@d20/gm-core/character/hero-draft"
 import type { LobbyFiguresState } from "@d20/gm-core/host/figures"
-import { ChevronDown, Sparkles } from "lucide-react"
+import { ChevronDown, Sparkles } from "@d20/ui/pen-icons"
 import { useParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import slugify from "slugify"

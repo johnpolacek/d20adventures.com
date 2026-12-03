@@ -2,7 +2,7 @@
 
 import { Heading } from "@d20/ui/typography/heading"
 import { SignInButton, SignUpButton, useUser } from "@clerk/nextjs"
-import { Eye } from "lucide-react"
+import { Eye } from "@d20/ui/pen-icons"
 import Link from "next/link"
 import React, { useState } from "react"
 import { textShadow, textShadowSpreadLight } from "@d20/ui/typography/styles"

@@ -10,7 +10,7 @@ import type { InventoryAction, SheetGearView } from "@d20/gm-core/sheet/inventor
 import type { ItemView } from "@d20/gm-core/sheet/items"
 import type { SheetSpellcasting } from "@d20/gm-core/sheet/view"
 import type { NpcAttitude } from "@d20/gm-core/story/world-state"
-import { CoinsIcon, PackageIcon, StoreIcon, XIcon } from "lucide-react"
+import { CoinsIcon, PackageIcon, StoreIcon, XIcon } from "../pen-icons"
 import { Button } from "../button"
 import { Presence, Swap } from "../presence"
 import { cn, entrance, type MotionProps } from "../utils"

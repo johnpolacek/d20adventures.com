@@ -2,9 +2,10 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BoxesIcon, PaletteIcon, ClipboardListIcon, Gamepad2Icon, HandCoinsIcon, HomeIcon, InboxIcon, MessageSquareIcon, UsersIcon, type LucideIcon } from "lucide-react"
+import { BoxesIcon, PaletteIcon, ClipboardListIcon, Gamepad2Icon, HandCoinsIcon, HomeIcon, InboxIcon, MessageSquareIcon, UsersIcon } from "@d20/ui/pen-icons"
+import type { PenIcon } from "@d20/ui/pen-icon"
 
-type Item = { href: string; label: string; icon: LucideIcon }
+type Item = { href: string; label: string; icon: PenIcon }
 type Group = { label?: string; items: Item[] }
 
 // The content queue is files on this machine, so its link shows only in development.

@@ -2,7 +2,7 @@
 
 import { frameBox } from "@d20/gm-core/citymap"
 import { CityMapView } from "@d20/ui/stage/city-map"
-import { Box, Layers, MapPin, Maximize2, Pin, Search } from "lucide-react"
+import { Box, Layers, MapPin, Maximize2, Pin, Search } from "@d20/ui/pen-icons"
 import * as React from "react"
 import { Input } from "@d20/ui/input"
 import NativeImage from "@d20/ui/native-image"

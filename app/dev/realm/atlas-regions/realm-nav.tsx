@@ -3,7 +3,7 @@
 // The realm's bar, held right under the site header from the first screen on. It says where the reader is as a trail
 // (realm, region, land), shows the land's region beside it, steps to the land before and after, and opens every land
 // by region in a sheet that marks "You Are Here" and what is next door. A region of twenty lands still fits the sheet.
-import { ChevronLeft, ChevronRight, Map as MapIcon } from "lucide-react"
+import { ChevronLeft, ChevronRight, Map as MapIcon } from "@d20/ui/pen-icons"
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger } from "@d20/ui/drawer"

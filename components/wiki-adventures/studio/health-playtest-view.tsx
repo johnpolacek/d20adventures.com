@@ -1,6 +1,6 @@
 "use client"
 
-import { AlertCircle, AlertTriangle, CheckCircle2, ClipboardCopy, Info, Pin, Terminal } from "lucide-react"
+import { AlertCircle, AlertTriangle, CheckCircle2, ClipboardCopy, Info, Pin, Terminal } from "@d20/ui/pen-icons"
 import * as React from "react"
 import { toast } from "@d20/ui/toast"
 import type { PinNoteTarget, StudioAdventureModel, StudioHealthFinding } from "./types"

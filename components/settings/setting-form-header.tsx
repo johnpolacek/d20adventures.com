@@ -1,7 +1,7 @@
 "use client"
 
 import { Heading } from "@d20/ui/typography/heading"
-import { Download } from "lucide-react"
+import { Download } from "@d20/ui/pen-icons"
 import Link from "next/link"
 import { Button } from "@d20/ui/button"
 

@@ -1,4 +1,4 @@
-import { UserRoundX } from "lucide-react"
+import { UserRoundX } from "@d20/ui/pen-icons"
 import Link from "next/link"
 import { Button, buttonClassName, buttonStyle } from "@d20/ui/button"
 import { Card } from "@d20/ui/card"

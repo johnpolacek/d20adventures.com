@@ -11,7 +11,7 @@
 
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
-import { ChevronLeft, ChevronRight, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, X } from "@d20/ui/pen-icons"
 import { Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger } from "@d20/ui/drawer"
 import { cn } from "@d20/ui/utils"
 import type { NavModel, NavPlace } from "./data"

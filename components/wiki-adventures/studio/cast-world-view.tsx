@@ -1,6 +1,6 @@
 "use client"
 
-import { Box, Coins, Flag, Pin, Search, Shield, Sparkles, Users } from "lucide-react"
+import { Box, Coins, Flag, Pin, Search, Shield, Sparkles, Users } from "@d20/ui/pen-icons"
 import * as React from "react"
 import { Input } from "@d20/ui/input"
 import NativeImage from "@d20/ui/native-image"

@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react"
+import { ChevronRight } from "@d20/ui/pen-icons"
 import Link from "next/link"
 
 export interface BreadcrumbItem {

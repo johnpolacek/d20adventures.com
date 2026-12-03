@@ -1,5 +1,5 @@
 import { isTauri } from "@tauri-apps/api/core"
-import { Expand, Shrink } from "lucide-react"
+import { Expand, Shrink } from "@d20/ui/pen-icons"
 import { useEffect, useState } from "react"
 import { Button } from "@d20/ui/button"
 import { Swap } from "@d20/ui/presence"

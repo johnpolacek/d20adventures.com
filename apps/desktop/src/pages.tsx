@@ -1,7 +1,7 @@
 import { buildHostSetupPrompt, type HostFigureCapabilities } from "@d20/gm-core/host/figures"
 import { Heading } from "@d20/ui/typography/heading"
 import { srdAttribution } from "@d20/srd/attribution"
-import { Trash2, X } from "lucide-react"
+import { Trash2, X } from "@d20/ui/pen-icons"
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react"
 import { ModuleCover } from "@d20/ui/adventure/module-cover"
 import { textShadow, textShadowSpread } from "@d20/ui/typography/styles"

@@ -8,7 +8,7 @@ import {
   SelectTrigger as BaseSelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select"
-import { CheckIcon, ChevronDownIcon } from "lucide-react"
+import { CheckIcon, ChevronDownIcon } from "./pen-icons"
 import type { ComponentProps, ReactNode } from "react"
 import { popupMotionClass, popupSurface } from "./dialog"
 import { fieldClass } from "./input"

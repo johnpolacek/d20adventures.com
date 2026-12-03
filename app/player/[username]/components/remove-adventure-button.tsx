@@ -1,6 +1,6 @@
 "use client"
 
-import { Trash2 } from "lucide-react"
+import { Trash2 } from "@d20/ui/pen-icons"
 import { useRouter } from "next/navigation"
 import { useRef, useTransition } from "react"
 import { removeOwnAdventure } from "@/app/_actions/adventure"

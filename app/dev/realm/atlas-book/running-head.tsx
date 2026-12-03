@@ -4,7 +4,7 @@
 // the chapter), keeps the contents one press away in a drawer, and turns to the previous or next chapter.
 import Link from "next/link"
 import { useEffect, useState } from "react"
-import { ChevronLeft, ChevronRight, List, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, List, X } from "@d20/ui/pen-icons"
 import { Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger } from "@d20/ui/drawer"
 import { cn } from "@d20/ui/utils"
 import { BOOK_BASE, type Toc } from "./book"

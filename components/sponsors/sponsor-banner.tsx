@@ -3,7 +3,7 @@
 import { Button } from "@d20/ui/button"
 import { Card } from "@d20/ui/card"
 import { Tip } from "@d20/ui/tooltip"
-import { CircleHelp } from "lucide-react"
+import { CircleHelp } from "@d20/ui/pen-icons"
 import Link from "next/link"
 import type { ShownSponsor } from "@/convex/sponsors"
 import { SponsorName } from "@/components/sponsors/sponsor-name"

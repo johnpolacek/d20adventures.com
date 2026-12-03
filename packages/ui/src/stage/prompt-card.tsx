@@ -5,7 +5,7 @@
 // calls for and how it came out while the GM answers it, the GM writing (with a changing line of what it is up to), and
 // the end of the encounter.
 
-import { ArrowUp, ArrowUpRight, Compass, Eye, MessageSquare, X } from "lucide-react"
+import { ArrowUp, ArrowUpRight, Compass, Eye, MessageSquare, X } from "../pen-icons"
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react"
 import { Button } from "../button"
 import { gsap, prefersReducedMotion } from "../motion"

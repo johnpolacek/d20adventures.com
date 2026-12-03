@@ -4,15 +4,20 @@
 export type Point = [number, number]
 export type Drawing = { bold: string; faint?: string }
 
-/** A pen that draws from a seed, so the server and the browser make the same strokes. */
-export function pen(seed: number) {
+/** Numbers from 0 to 1 that look random, and come out the same each time from the same seed. */
+export function seeded(seed: number) {
   let a = seed
-  const random = () => {
+  return () => {
     a = (a + 0x6d2b79f5) | 0
     let t = Math.imul(a ^ (a >>> 15), 1 | a)
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
+}
+
+/** A pen that draws from a seed, so the server and the browser make the same strokes. */
+export function pen(seed: number) {
+  const random = seeded(seed)
   const jitter = (n: number) => (random() * 2 - 1) * n
   const f = (n: number) => n.toFixed(2)
   /** A smooth stroke through the points, each nudged by up to `n`. */

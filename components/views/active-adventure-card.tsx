@@ -1,5 +1,5 @@
 import { Heading } from "@d20/ui/typography/heading"
-import { ChevronsRight } from "lucide-react"
+import { ChevronsRight } from "@d20/ui/pen-icons"
 import Link from "next/link"
 import { Button } from "@d20/ui/button"
 import { Card, CardContent } from "@d20/ui/card"

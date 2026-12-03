@@ -1,7 +1,7 @@
 "use client"
 
 import { SignInButton, SignUpButton, UserButton, useUser } from "@clerk/nextjs"
-import { User as UserIcon } from "lucide-react"
+import { User as UserIcon } from "@d20/ui/pen-icons"
 import { useEffect, useState } from "react"
 import { Button } from "@d20/ui/button"
 import { Swap } from "@d20/ui/presence"

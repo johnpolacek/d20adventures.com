@@ -1,7 +1,7 @@
 "use client"
 
 import { UserProfile, useUser } from "@clerk/nextjs"
-import { BookText } from "lucide-react"
+import { BookText } from "@d20/ui/pen-icons"
 import { BioSection } from "./bio-section"
 
 export function AccountProfile() {

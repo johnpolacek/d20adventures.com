@@ -1,4 +1,4 @@
-import { Plus, ScrollText } from "lucide-react"
+import { Plus, ScrollText } from "@d20/ui/pen-icons"
 import Link from "next/link"
 import { Children, cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { CSSProperties, ReactElement, ReactNode } from "react"

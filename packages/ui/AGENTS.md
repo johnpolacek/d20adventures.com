@@ -15,6 +15,13 @@ Plain React shared by the website and the desktop app. It imports nothing from N
 - UI SDK modules already carry `"use client"`. Our wrappers need it only if they hold state or callbacks.
 - Each component has a tile on `/ui`.
 
+## Icons
+
+- Import icons from `@d20/ui/pen-icons` (`./pen-icons` inside this package), never from `lucide-react`. Any Lucide name works.
+- `pen-icons.tsx` is written by `pnpm icons:draw` (`scripts/icons-draw.ts`), which redraws each Lucide shape with Ledger's pen. Run it after importing a new name, then list the icon on `/ui`. Do not edit the file by hand.
+- To change how the pen draws (wobble, overrun, corners), change the script and run it again.
+- Ledger's marks and its sun and moon (`ledger/marks.tsx`, `ledger/ink.tsx`) are drawn one at a time with `ledger/pen.tsx`.
+
 ## Exports
 
 The package exports `.tsx` files by wildcard and each `.ts` file by name. Tailwind in both apps picks up classes from `packages/ui/src`.

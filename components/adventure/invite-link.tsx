@@ -1,6 +1,6 @@
 "use client"
 
-import { Check, Copy } from "lucide-react"
+import { Check, Copy } from "@d20/ui/pen-icons"
 import { useState } from "react"
 import { Button } from "@d20/ui/button"
 import { Input } from "@d20/ui/input"

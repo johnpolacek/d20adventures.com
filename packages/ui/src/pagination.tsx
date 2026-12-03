@@ -9,7 +9,7 @@ import {
   PaginationNext as BasePaginationNext,
   PaginationPrevious as BasePaginationPrevious,
 } from "@ui-sdk/react/pagination"
-import { ChevronFirstIcon, ChevronLastIcon, ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
+import { ChevronFirstIcon, ChevronLastIcon, ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "./pen-icons"
 import type { ComponentProps, ReactNode } from "react"
 import { cn } from "./utils"
 

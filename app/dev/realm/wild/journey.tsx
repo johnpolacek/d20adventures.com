@@ -4,7 +4,7 @@
 // place along the bottom. A player travels it with the road, the signposts, the arrow keys or a swipe, and opens the
 // Journal for every word of a place. Each place and order has its own address. Look Up finds any of them by name.
 import Link from "next/link"
-import { ArrowLeft, ArrowRight, BookOpen, Search, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, BookOpen, Search, X } from "@d20/ui/pen-icons"
 import { type CSSProperties, type MouseEvent, type ReactNode, type TouchEvent, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Button, buttonClassName, buttonStyle } from "@d20/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@d20/ui/dialog"

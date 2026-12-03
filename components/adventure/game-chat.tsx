@@ -2,7 +2,7 @@
 
 import { Heading } from "@d20/ui/typography/heading"
 import { useUser } from "@clerk/nextjs"
-import { Maximize2, MessageSquare } from "lucide-react"
+import { Maximize2, MessageSquare } from "@d20/ui/pen-icons"
 import { useParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { fetchMessagesBefore, fetchRecentMessages, sendChatMessage } from "@/app/_actions/chat"

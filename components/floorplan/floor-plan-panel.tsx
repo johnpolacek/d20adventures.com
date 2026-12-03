@@ -4,7 +4,7 @@ import { Heading } from "@d20/ui/typography/heading"
 // The floor plan's two entry points on the turn page, in the grid map panel's chrome: FloorPlanButton is the floating
 // "Map" button below xl, FloorPlanRailPanel the card docked in the right rail. Both expand to the same fullscreen view.
 
-import { Maximize2 } from "lucide-react"
+import { Maximize2 } from "@d20/ui/pen-icons"
 import { type AnimationEvent, type CSSProperties, useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import Parchment from "@d20/ui/graphics/parchment"
