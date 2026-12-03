@@ -31,6 +31,9 @@ const art = (name: string) => (drawn.has(name) ? `/images/headers/${name}.webp` 
 /** The engravings that head every test page and every model page, once drawn. */
 export const headerArt = { tests: art("tests"), models: art("models") }
 
+/** A test page's own engraving of its moment, where one is drawn, or the one all tests share. */
+export const testArt = (id: string) => art(id) ?? headerArt.tests
+
 /** A plan's header engraving: its first adventure's, where one is drawn. */
 export const adventureArt = (adventures: { id: string }[]) => art(adventures[0].id)
 
