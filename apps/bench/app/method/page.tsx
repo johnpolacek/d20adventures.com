@@ -137,35 +137,34 @@ export default function Method() {
       <Divider />
       <h2 className="b-section">From Playtests to Evals</h2>
       <p className="b-section-dek">
-        These tests aren’t synthetic trivia. Every case started as something that actually broke while playing or running{" "}
+        Every case here came from something that actually broke while playing or running{" "}
         <a className="b-link" href="https://d20adventures.com/updates/keep-an-ai-game-master-honest-with-claude-code-playtest-agents">
           playtest agents
         </a>{" "}
         on D20Adventures.com.
       </p>
       <div className="b-cards is-four">
-        <Card title="1. Play &amp; Push" note="real sessions &amp; playtest agents">
+        <Card title="Play and Push" note="real sessions and playtest agents">
           <p className="b-card-note">
-            Players and autonomous playtest agents run through real adventures and push on the edges — haggling fixed prices, claiming gear they don’t own,
-            casting rituals mid-fight, or going off-script.
+            Players and playtest agents run through real adventures and push on the edges: haggling fixed prices, claiming gear they don’t own, casting rituals
+            mid-fight, or going off-script.
           </p>
         </Card>
-        <Card title="2. Read Failures" note="spot what broke in play">
+        <Card title="Read Failures" note="see what broke in play">
           <p className="b-card-note">
-            Sampled rounds get read by hand before anything is automated. That’s where real GM failures turn up: dead NPCs speaking again, silent NPCs chiming
-            in, or a GM accepting a made-up fact from a player.
+            I sample rounds and read them by hand before writing checks. That’s where real bugs show up, like dead NPCs talking again, silent NPCs chiming in,
+            or a GM buying a made-up fact.
           </p>
         </Card>
-        <Card title="3. Lock In a Test" note="engine unit test or GM eval">
+        <Card title="Write a Test" note="engine unit test or GM eval">
           <p className="b-card-note">
-            Deterministic bugs (math, cover, silent or dead NPC filtering) get fixed in <code>@d20/gm-core</code> with unit tests so no model can hit them
-            again. Judgment failures become ruling probes, playthrough checks, or holdout cases.
+            Rules bugs like math, cover, or silent NPC filtering get fixed in <code>@d20/gm-core</code> with unit tests so no model can hit them again. Judgment
+            calls become ruling probes, playthrough checks, or holdout cases.
           </p>
         </Card>
-        <Card title="4. Freeze a Suite" note="versioned for fair scores">
+        <Card title="Freeze the Suite" note="locked for fair runs">
           <p className="b-card-note">
-            <code>{results.suite}</code> stays locked so every model runs the exact same game. As ongoing playtests uncover new failure modes, they graduate
-            into the next suite version instead of moving the goalposts mid-run.
+            <code>{results.suite}</code> stays locked so every model runs the same game. New bugs from playtesting go into the next suite version.
           </p>
         </Card>
       </div>
@@ -263,11 +262,11 @@ export default function Method() {
       <div className="b-cards is-prose">
         <Plaque title="Scoring">
           <p>
-            Every test runs {suite.runs} times. <strong>GM Intelligence</strong> weighs playthroughs and rulings half each, using per-run pass rate so one fluke
-            repeat doesn’t drop a whole playthrough from 100% to 0%.
+            Every test runs {suite.runs} times. GM Intelligence splits the score half and half between playthroughs and rulings, counting each run so one fluke
+            doesn’t drop a whole playthrough from 100% to 0%.
           </p>
           <p>
-            Consistency still shows in the{" "}
+            You can still see how steady a model is in the{" "}
             <Link className="b-link" href={href.matrix}>
               matrix
             </Link>{" "}
@@ -277,42 +276,41 @@ export default function Method() {
             <Pips runs={[{ pass: false }, { pass: false }, { pass: false }]} label="Wrong every run" /> always wrong).
           </p>
           <p>
-            First-try schema counts JSON valid before the runtime’s retry. A task is one player action from send to finished answer, timed on this machine and
-            priced at public list rates.
+            Valid on the first try counts answers that came back in the right JSON shape without a retry. A task is one player action from send to finished
+            answer, timed on this machine and priced at public list rates.
           </p>
         </Plaque>
 
         <Plaque id="grading" title="Graded in Code, No LLM Judge">
           <p>
-            Many AI benchmarks ask another model to read the transcript and hand out a subjective score, which adds noise and favors models from the same
-            family. Everything in <code>{results.suite}</code> is graded by plain code instead — deterministic checks on the structured ruling (skill, spell,
-            DC, advantage, or no roll) and on the finished playthrough (errors, repeated NPC lines, resurrected NPCs, stalled turns, and world-state facts).
+            Everything in <code>{results.suite}</code> is graded by code. No AI grades another AI’s answers here, so there’s no subjective scoring or model bias
+            creeping in.
           </p>
           <p>
-            The tradeoff is that code cannot judge prose or storytelling flair. I have a 7-question LLM scene judge in the repo for that, and I’m still
-            calibrating it. Judge scores wait until every question clears 80% on both good and bad rounds, human-checked across model families, with a second
-            model family agreeing.
+            Code checks the ruling fields and the game state directly. It can’t judge how good the writing is, though. I have a 7-question LLM scene judge in
+            the repo for story quality, and I’m still calibrating it. I won’t publish judge scores until every question clears 80% on both good and bad rounds,
+            human-checked across model families, with a second model agreeing.
           </p>
           <p className="b-fine">
-            Lines put in a hero’s mouth and bad stage directions are logged for inspection, without failing a run yet.
+            Lines put in a hero’s mouth and bad stage directions are counted on each run, without failing it yet.
           </p>
         </Plaque>
 
         <Plaque title="Fairness">
           <p>
-            This measures how well each model runs{" "}
+            This shows how well each model runs{" "}
             <a className="b-link" href="https://d20adventures.com">
               D20 Adventures
             </a>
-            , not which model is smartest. The GM prompts were originally tuned on Claude.
+            , not which model is smartest overall. Fair warning: I originally tuned the GM prompts on Claude.
           </p>
           <p>
             <a className="b-link" href={`${REPO}/apps/desktop/scripts/game-version.ts`}>
               <code>game-version.ts</code>
             </a>{" "}
-            hashes all 297 engine, prompt, adventure, and eval files. Every run stamps its hash, provider, resolved model, CLI version, reasoning effort (
-            <code>{benchEffort}</code>), and git SHA. The results script rejects mismatches or dirty game files. Claude and Antigravity run up to 4 CLI processes
-            at once (Claude with caching off). Codex and Grok run one at a time.
+            hashes all 297 engine, prompt, adventure, and eval files, and every run stamps that hash along with its provider, model, CLI version, reasoning
+            effort (<code>{benchEffort}</code>), and commit. Any mismatch or dirty game file gets rejected. Claude and Antigravity run up to 4 CLI processes at
+            once (Claude with caching off), and Codex and Grok run one at a time.
           </p>
         </Plaque>
       </div>

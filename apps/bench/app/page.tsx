@@ -164,7 +164,7 @@ export default function Home() {
               <a className="b-link" href="https://d20adventures.com">
                 D20Adventures.com
               </a>{" "}
-              runs against its 5E engine before shipping changes. No second AI scores the transcripts — code checks every ruling, DC, and game-state change
+              runs against its 5E engine before shipping changes. No second AI scores the transcripts. Code checks every ruling, DC, and game-state change
               directly.
             </p>
             <p>
