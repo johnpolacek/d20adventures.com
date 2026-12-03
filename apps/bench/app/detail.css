@@ -389,6 +389,25 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
+  /* A soft glow of paper behind the words, as the Updates pages have: as wide as the title and a little past it,
+   * fading before the figures. */
+  .b-top.has-art .b-head {
+    position: relative;
+    isolation: isolate;
+  }
+  .b-top.has-art .b-head::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -32px max(0px, calc(50% - 460px));
+    background: radial-gradient(
+      ellipse 50% 50% at 50% 50%,
+      var(--b-glow, var(--up-bg)) 40%,
+      color-mix(in srgb, var(--b-glow, var(--up-bg)) 70%, transparent) 65%,
+      transparent 100%
+    );
+    pointer-events: none;
+  }
   .b-head h1 {
     margin: 0;
     background: linear-gradient(180deg, #8a5a2e 0%, #5e3b1c 55%, #3f2510 100%);
@@ -1318,6 +1337,7 @@ html[data-update-theme="dark"] .updates-page.b-quest.b-detail {
       #f6ecda;
   }
   .b-top.has-art {
+    --b-glow: #e9dbc1;
     --up-text: #4a2800;
     --up-strong: #2f1000;
     --up-muted: #7d4b00;
