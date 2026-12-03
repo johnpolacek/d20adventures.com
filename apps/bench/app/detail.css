@@ -314,46 +314,15 @@ html[data-update-theme="dark"] .updates-page.b-quest {
 }
 
 .updates-page.b-quest.b-detail {
-  /* The name, small: the page's title is the test or the model. */
+  /* The name at the head, as the leaderboard wears it. */
   .b-masthead {
-    padding-top: 22px;
+    padding-top: 43px;
   }
   /* Clear of the light and dark switch, which holds the corner. */
   @media (max-width: 640px) {
     .b-masthead {
       padding-top: 58px;
     }
-  }
-  .b-lockup {
-    margin: 0 0 10px;
-    gap: clamp(6px, 1vw, 12px);
-    font-size: clamp(17px, 2.2vw, 26px);
-  }
-  .b-die {
-    width: clamp(40px, 5vw, 60px);
-  }
-
-  .b-crumbs ol {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 4px 0;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    color: var(--up-muted);
-    font-family: var(--up-ui);
-    font-size: 14px;
-  }
-  .b-crumbs li + li::before {
-    content: "›";
-    margin: 0 9px;
-    color: var(--up-faint);
-  }
-  .b-crumbs a:hover {
-    color: var(--up-strong);
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
 
   .b-head {

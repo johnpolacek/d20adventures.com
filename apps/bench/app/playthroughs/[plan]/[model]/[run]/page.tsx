@@ -99,7 +99,6 @@ export default async function Run({ params }: Props) {
   if (!run || !runs)
     return (
       <Sheet
-        crumbs={[{ label: "Every Test and Run", href: href.tests }, { label: planTitle(plan), href: href.plan(plan) }, { label: `${m.name}, Run ${n}` }]}
         kicker={<ModelName id={m.id} name={m.name} />}
         title={`${planTitle(plan)}, Run ${n}`}
         dek="Not run yet. The transcript will appear here once this model has played."
@@ -112,7 +111,6 @@ export default async function Run({ params }: Props) {
   let turn = 0
   return (
     <Sheet
-      crumbs={[{ label: "Every Test and Run", href: href.tests }, { label: planTitle(plan), href: href.plan(plan, model) }, { label: `${m.name}, Run ${n}` }]}
       kicker={<ModelName id={m.id} name={m.name} />}
       title={`${planTitle(plan)}, Run ${n}`}
       dek={`${c.adventures.map((a) => a.title).join(", then ")}. ${run.pass ? "Passed" : `Failed on ${failures(run).join(" and ")}`}. ${endedWords(run.ended)} in ${run.minutes.toFixed(1)} minutes.`}

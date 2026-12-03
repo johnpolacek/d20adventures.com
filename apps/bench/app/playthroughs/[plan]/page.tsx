@@ -31,7 +31,6 @@ export default async function Playthrough({ params }: Props) {
   const ai = c.party.filter((p) => p.ai)
   return (
     <Sheet
-      crumbs={[{ label: "Every Test and Run", href: href.tests }, { label: planTitle(c.id) }]}
       kicker={`Storytelling · ${c.adventures.map((a) => a.title).join(", then ")}`}
       title={planTitle(c.id)}
       dek={planCopy[c.id]?.note}

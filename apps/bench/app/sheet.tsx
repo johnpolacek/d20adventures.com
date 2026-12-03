@@ -22,13 +22,11 @@ export function Foot() {
   )
 }
 
-export type Crumb = { label: string; href?: string }
-
 /**
- * A page behind the leaderboard, in the same Quest Board dress: the name small at the head, the way back, then the
- * page's title and what it holds.
+ * A page behind the leaderboard, in the same Quest Board dress: the name at the head as the leaderboard wears it, and
+ * a link back to it, then the page's title and what it holds.
  */
-export function Sheet({ crumbs, kicker, title, dek, children }: { crumbs: Crumb[]; kicker?: ReactNode; title: ReactNode; dek?: ReactNode; children: ReactNode }) {
+export function Sheet({ kicker, title, dek, children }: { kicker?: ReactNode; title: ReactNode; dek?: ReactNode; children: ReactNode }) {
   return (
     <LedgerShell className="b-quest b-detail">
       <div className="b-ground" aria-hidden />
@@ -40,16 +38,6 @@ export function Sheet({ crumbs, kicker, title, dek, children }: { crumbs: Crumb[
           <header className="b-masthead">
             <Lockup />
           </header>
-          <nav className="b-crumbs" aria-label="Breadcrumb">
-            <ol>
-              <li>
-                <Link href="/">Leaderboard</Link>
-              </li>
-              {crumbs.map((c) => (
-                <li key={c.label}>{c.href ? <Link href={c.href}>{c.label}</Link> : <span aria-current="page">{c.label}</span>}</li>
-              ))}
-            </ol>
-          </nav>
           <header className="b-head">
             {kicker && <p className="b-kicker">{kicker}</p>}
             <h1>{title}</h1>

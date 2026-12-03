@@ -3,7 +3,6 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { sentence, testTitle } from "@/lib/copy"
 import { cases, detailsOf, named, probeCase, statusOf, suite } from "@/lib/details"
-import { href } from "@/lib/models"
 import { ModelName, Pips, Plaque, Sheet, Verdict } from "../../sheet"
 
 type Props = { params: Promise<{ test: string }> }
@@ -26,7 +25,6 @@ export default async function Test({ params }: Props) {
   const waiting = benchModels.filter((m) => !detailsOf(m.id))
   return (
     <Sheet
-      crumbs={[{ label: "Every Test and Run", href: href.tests }, { label: testTitle(c.id) }]}
       kicker={`${category?.name ?? "Ruling"} · ${c.group}`}
       title={testTitle(c.id)}
       dek={`${c.adventure.title}, ${c.encounter.title}. ${c.actor ?? c.hero} acts. The GM is asked once and its ruling is graded by code.`}
