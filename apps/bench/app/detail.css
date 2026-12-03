@@ -388,6 +388,31 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+    align-items: center;
+    gap: 14px;
+  }
+  /* The steps to the test before and after, small at either side of the kicker. */
+  .b-step {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    color: inherit;
+    opacity: 0.75;
+    transition: opacity 0.15s, transform 0.15s;
+  }
+  a.b-step:hover,
+  a.b-step:focus-visible {
+    opacity: 1;
+  }
+  a.b-step[rel="prev"]:hover {
+    transform: translateX(-2px);
+  }
+  a.b-step[rel="next"]:hover {
+    transform: translateX(2px);
   }
   /* A soft glow of paper behind the words, as the Updates pages have: as wide as the title and a little past it,
    * fading before the figures. */

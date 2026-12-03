@@ -42,7 +42,45 @@ export const adventureArt = (adventures: { id: string }[]) => art(adventures[0].
  * A page behind the leaderboard, in the same Quest Board dress: the name at the head as the leaderboard wears it, and
  * a link back to it, then the page's title and what it holds.
  */
-export function Sheet({ art, kicker, title, dek, children }: { art?: string; kicker?: ReactNode; title: ReactNode; dek?: ReactNode; children: ReactNode }) {
+type Step = { href: string; title: string }
+
+/** A double chevron, pointing back or on. */
+function Chevrons({ back }: { back?: boolean }) {
+  return (
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={back ? "M8.5 3.5 4 8l4.5 4.5M13 3.5 8.5 8l4.5 4.5" : "M3 3.5 7.5 8 3 12.5M7.5 3.5 12 8l-4.5 4.5"} />
+    </svg>
+  )
+}
+
+/** A step to the page before or after, beside the kicker, or a blank of the same width so the kicker stays centered. */
+function StepLink({ step, back }: { step?: Step; back?: boolean }) {
+  if (!step) return <span className="b-step" aria-hidden />
+  return (
+    <Link className="b-step" href={step.href} rel={back ? "prev" : "next"} title={step.title} aria-label={`${back ? "Previous" : "Next"}: ${step.title}`}>
+      <Chevrons back={back} />
+    </Link>
+  )
+}
+
+export function Sheet({
+  art,
+  kicker,
+  title,
+  dek,
+  prev,
+  next,
+  children,
+}: {
+  art?: string
+  kicker?: ReactNode
+  title: ReactNode
+  dek?: ReactNode
+  prev?: Step
+  next?: Step
+  children: ReactNode
+}) {
+  const steps = prev || next
   return (
     <LedgerShell className="b-quest b-detail">
       <div className="b-ground" aria-hidden />
@@ -62,7 +100,13 @@ export function Sheet({ art, kicker, title, dek, children }: { art?: string; kic
               <Lockup />
             </header>
             <header className="b-head">
-              {kicker && <p className="b-kicker">{kicker}</p>}
+              {kicker && (
+                <p className="b-kicker">
+                  {steps && <StepLink step={prev} back />}
+                  <span>{kicker}</span>
+                  {steps && <StepLink step={next} />}
+                </p>
+              )}
               <h1>{title}</h1>
               {dek && <p className="up-dek">{dek}</p>}
             </header>
