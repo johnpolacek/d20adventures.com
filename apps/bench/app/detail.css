@@ -314,6 +314,27 @@ html[data-update-theme="dark"] .updates-page.b-quest {
 }
 
 .updates-page.b-quest.b-detail {
+  /* The header engraving: across the page's head from its top edge, inked into the paper, fading out below the
+   * title. Its open sky sits behind the name and the title. */
+  .b-art {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    width: 100%;
+    height: auto;
+    mix-blend-mode: multiply;
+    opacity: 0.85;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+    mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  }
+  /* Under an engraving, the head of the page stands as tall as the art, so the plaques begin below it and the whole
+   * scene shows. The art is 3:1 across the page. */
+  .b-top.has-art {
+    min-height: calc(100vw / 3 - 24px);
+  }
+
   /* The name at the head, as the leaderboard wears it. */
   .b-masthead {
     padding-top: 43px;

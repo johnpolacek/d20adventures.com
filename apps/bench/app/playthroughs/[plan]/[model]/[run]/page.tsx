@@ -6,7 +6,7 @@ import { planTitle } from "@/lib/copy"
 import { cases, detailsOf, encounterTitle, named, nameOf, planCase, ran } from "@/lib/details"
 import { href, modelOf } from "@/lib/models"
 import { endedWords, failures, Faults } from "../../../../runs"
-import { ModelName, Plaque, Sheet } from "../../../../sheet"
+import { adventureArt, ModelName, Plaque, Sheet } from "../../../../sheet"
 
 type Props = { params: Promise<{ plan: string; model: string; run: string }> }
 
@@ -99,6 +99,7 @@ export default async function Run({ params }: Props) {
   if (!run || !runs)
     return (
       <Sheet
+        art={adventureArt(c.adventures)}
         kicker={<ModelName id={m.id} name={m.name} />}
         title={`${planTitle(plan)}, Run ${n}`}
         dek="Not run yet. The transcript will appear here once this model has played."
@@ -111,6 +112,7 @@ export default async function Run({ params }: Props) {
   let turn = 0
   return (
     <Sheet
+      art={adventureArt(c.adventures)}
       kicker={<ModelName id={m.id} name={m.name} />}
       title={`${planTitle(plan)}, Run ${n}`}
       dek={`${c.adventures.map((a) => a.title).join(", then ")}. ${run.pass ? "Passed" : `Failed on ${failures(run).join(" and ")}`}. ${endedWords(run.ended)} in ${run.minutes.toFixed(1)} minutes.`}

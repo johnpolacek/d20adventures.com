@@ -6,7 +6,7 @@ import { planCopy, planTitle } from "@/lib/copy"
 import { cases, detailsOf, planCase, statusOf } from "@/lib/details"
 import { href } from "@/lib/models"
 import { endedWords, failures } from "../../runs"
-import { ModelName, Pips, Plaque, Sheet, Verdict } from "../../sheet"
+import { adventureArt, ModelName, Pips, Plaque, Sheet, Verdict } from "../../sheet"
 
 type Props = { params: Promise<{ plan: string }> }
 
@@ -31,6 +31,7 @@ export default async function Playthrough({ params }: Props) {
   const ai = c.party.filter((p) => p.ai)
   return (
     <Sheet
+      art={adventureArt(c.adventures)}
       kicker={`Storytelling · ${c.adventures.map((a) => a.title).join(", then ")}`}
       title={planTitle(c.id)}
       dek={planCopy[c.id]?.note}

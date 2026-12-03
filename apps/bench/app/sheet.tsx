@@ -22,27 +22,37 @@ export function Foot() {
   )
 }
 
+// The adventures with a header engraving drawn, in public/images/headers.
+const drawn = new Set(["the-midnight-summons"])
+
+/** A plan's header engraving: its first adventure's, where one is drawn. */
+export const adventureArt = (adventures: { id: string }[]) => (drawn.has(adventures[0].id) ? `/images/headers/${adventures[0].id}.webp` : undefined)
+
 /**
  * A page behind the leaderboard, in the same Quest Board dress: the name at the head as the leaderboard wears it, and
  * a link back to it, then the page's title and what it holds.
  */
-export function Sheet({ kicker, title, dek, children }: { kicker?: ReactNode; title: ReactNode; dek?: ReactNode; children: ReactNode }) {
+export function Sheet({ art, kicker, title, dek, children }: { art?: string; kicker?: ReactNode; title: ReactNode; dek?: ReactNode; children: ReactNode }) {
   return (
     <LedgerShell className="b-quest b-detail">
       <div className="b-ground" aria-hidden />
+      {/* A pen and ink engraving across the head of the page, behind the name and the title. */}
+      {art && <img className="b-art" src={art} alt="" width={2172} height={724} />}
       <div className="b-theme">
         <LedgerThemeToggle />
       </div>
       <div className="up-layout">
         <article className="up-main b-wide">
-          <header className="b-masthead">
-            <Lockup />
-          </header>
-          <header className="b-head">
-            {kicker && <p className="b-kicker">{kicker}</p>}
-            <h1>{title}</h1>
-            {dek && <p className="up-dek">{dek}</p>}
-          </header>
+          <div className={art ? "b-top has-art" : "b-top"}>
+            <header className="b-masthead">
+              <Lockup />
+            </header>
+            <header className="b-head">
+              {kicker && <p className="b-kicker">{kicker}</p>}
+              <h1>{title}</h1>
+              {dek && <p className="up-dek">{dek}</p>}
+            </header>
+          </div>
           {children}
         </article>
       </div>
