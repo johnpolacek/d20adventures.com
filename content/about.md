@@ -1,6 +1,6 @@
 ---
 title: About
-description: The story of D20 Adventures, an open source 5E RPG with an AI Game Master, and how to play, host or create your own adventures.
+description: The story of D20 Adventures, a free open source platform for creating and playing custom 5E adventures with an AI Game Master.
 image: /stage/realm/realm-of-myr/realm.jpg
 ---
 

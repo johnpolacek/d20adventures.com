@@ -16,10 +16,18 @@ html[data-update-theme="dark"] .ab-t img {
   filter: invert(1) hue-rotate(180deg) sepia(0.75) saturate(0.85) brightness(0.95);
   mix-blend-mode: screen;
 }
-.ul-head:has(.ab-t) .vn-head-as {
+/* The words stand close: less paper over the label, the line set tight under the lettering, and the rule near it. */
+.vn-head.ul-head:has(.ab-t) {
+  padding-top: 28px;
+}
+.vn-head.ul-head:not(.is-post):has(.ab-t) .vn-head-as {
   max-width: 34em;
-  margin: 4px auto 0;
+  margin: 0 auto;
+  line-height: 1.4;
   text-wrap: balance;
+}
+.ul-head:has(.ab-t) .vn-rule {
+  margin-top: 12px;
 }
 .ul-head:has(.ab-t) + .up-layout .up-prose {
   padding-top: 48px;
@@ -37,11 +45,18 @@ html[data-update-theme="dark"] .ab-t img {
     font-size: 20px;
   }
 }
+/* On a phone the art's open sky tucks up under the rule. */
+@media (max-width: 760px) {
+  .ul-head:has(.ab-t) .ul-head-art {
+    margin-top: -40px;
+  }
+}
 /* The lettering stands taller than a line of type, so the art keeps its own shape along the header's bottom, under the
-   words rather than cropped behind them, and fades in at its top edge where the paper takes over. */
+   words rather than cropped behind them, and fades in at its top edge where the paper takes over. Its sky is open, so
+   the words sit down in it and the rule stops just over the far mountains. */
 @media (min-width: 761px) {
   .vn-head.ul-head:has(.ab-t) {
-    padding-bottom: max(200px, calc(33vw - 170px));
+    padding-bottom: max(215px, calc(16.7vw + 16px));
   }
   .ul-head:has(.ab-t) .ul-head-art {
     top: auto;
@@ -49,5 +64,10 @@ html[data-update-theme="dark"] .ab-t img {
     height: auto;
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 25%);
     mask-image: linear-gradient(to bottom, transparent, #000 25%);
+  }
+  /* The dark look's dusk paper comes in lower and slower, so the lettering and its line stay on the dark page. */
+  html[data-update-theme="dark"] .ul-head:has(.ab-t) .ul-head-art {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 12%, #000 56%);
+    mask-image: linear-gradient(to bottom, transparent 12%, #000 56%);
   }
 }
