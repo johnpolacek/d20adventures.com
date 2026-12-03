@@ -47,7 +47,15 @@ export default function Method() {
     <Sheet
       kicker={`Suite ${results.suite}`}
       title="How It Works"
-      dek="The evals D20 Adventures actually uses to build its AI Game Master, run across models and graded in code."
+      dek={
+        <>
+          The evals{" "}
+          <a className="b-link" href="https://d20adventures.com">
+            D20 Adventures
+          </a>{" "}
+          actually uses to build its AI Game Master, run across models and graded in code.
+        </>
+      }
     >
       <dl className="b-figures">
         {figures.map(([label, value, note]) => (
@@ -205,7 +213,11 @@ export default function Method() {
 
       <Plaque title="Fairness &amp; Source">
         <p>
-          This measures how well each model runs D20 Adventures, not which model is smartest. The GM prompts were originally tuned on Claude.
+          This measures how well each model runs{" "}
+          <a className="b-link" href="https://d20adventures.com">
+            D20 Adventures
+          </a>
+          , not which model is smartest. The GM prompts were originally tuned on Claude.
         </p>
         <p>
           <a className="b-link" href={`${REPO}/apps/desktop/scripts/game-version.ts`}>

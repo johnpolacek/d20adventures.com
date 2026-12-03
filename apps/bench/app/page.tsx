@@ -146,8 +146,12 @@ export default function Home() {
             Every Test by Model
           </h2>
           <p className="b-section-dek">
-            {suite.plans.length} scripted playthroughs and {probeIds(suite).length} single-turn ruling probes from D20 Adventures’ own eval suite, each run{" "}
-            {suite.runs} times on each model. Scores use per-run pass rate, and every cell shows all {suite.runs} runs. Open any cell for the proof behind it.
+            {suite.plans.length} scripted playthroughs and {probeIds(suite).length} single-turn ruling probes from the{" "}
+            <a className="b-link" href="https://d20adventures.com">
+              D20 Adventures
+            </a>{" "}
+            eval suite, each run {suite.runs} times on each model. Scores use per-run pass rate, and every cell shows all {suite.runs} runs. Open any cell
+            for the proof behind it.
           </p>
           <Matrix />
           <div className="b-scoring">
