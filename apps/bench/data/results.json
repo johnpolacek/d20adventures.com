@@ -1,65 +1,143 @@
 {
   "format": 1,
   "suite": "bench-v1",
-  "sample": true,
+  "sample": false,
   "release": {
-    "gitSha": "1daae6f9f46ad6da816d4e5902745b606524f306",
-    "at": "2026-12-02T20:00:00.000Z"
+    "gitSha": "b112a0af8f6d64cbf3d9e6548b69407a834b1294",
+    "gameVersion": "7edc4d4c379a",
+    "at": "2026-12-03T13:38:15.735Z"
   },
   "models": [
     {
-      "id": "claude-haiku",
+      "id": "gemini-hydrogen",
       "stamps": [
         {
-          "provider": "claude",
-          "askedModel": "haiku",
-          "resolvedModel": "claude-haiku-5-5",
+          "provider": "antigravity",
+          "askedModel": "gemini-4-hydrogen-medium",
+          "resolvedModel": "gemini-4-hydrogen-medium",
           "effort": "medium",
-          "gitSha": "1daae6f9f46ad6da816d4e5902745b606524f306",
-          "gitDirty": false,
+          "cliVersion": "1.5.23",
+          "gitSha": "b112a0af8f6d64cbf3d9e6548b69407a834b1294",
+          "gitDirty": true,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "commits": [
+            "b112a0af8f6d64cbf3d9e6548b69407a834b1294",
+            "c46640e1b32ee011e101ed97683ea726cf833c31",
+            "1074bda436e6ab356451199bd969fc904075b967"
+          ],
           "suite": "bench-v1",
-          "at": "2026-12-02T20:00:00.000Z"
+          "at": "2026-12-03T13:02:45.039Z"
+        },
+        {
+          "provider": "antigravity",
+          "askedModel": "gemini-4-hydrogen-medium",
+          "resolvedModel": "gemini-4-hydrogen-medium",
+          "effort": "medium",
+          "cliVersion": "1.5.23",
+          "gitSha": "bb21164bab8022a9249afc1594f084af4de6a91f",
+          "gitDirty": false,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-03T13:38:15.221Z"
         }
       ],
       "plans": {
         "total": 5,
-        "everyTime": 0,
-        "flaky": 0,
-        "alwaysWrong": 5,
-        "passedRuns": 0,
+        "everyTime": 2,
+        "flaky": 1,
+        "alwaysWrong": 2,
+        "passedRuns": 7,
         "totalRuns": 15
       },
       "probes": {
         "total": 48,
-        "everyTime": 0,
-        "flaky": 0,
-        "alwaysWrong": 48,
-        "passedRuns": 0,
+        "everyTime": 45,
+        "flaky": 2,
+        "alwaysWrong": 1,
+        "passedRuns": 137,
         "totalRuns": 144
       },
       "probeGroups": {
-        "Combat": { "total": 7, "everyTime": 0, "flaky": 0, "alwaysWrong": 7, "passedRuns": 0, "totalRuns": 21 },
-        "Tactical Space": { "total": 5, "everyTime": 0, "flaky": 0, "alwaysWrong": 5, "passedRuns": 0, "totalRuns": 15 },
-        "Spellcasting": { "total": 12, "everyTime": 0, "flaky": 0, "alwaysWrong": 12, "passedRuns": 0, "totalRuns": 36 },
-        "5E Rules & Features": { "total": 11, "everyTime": 0, "flaky": 0, "alwaysWrong": 11, "passedRuns": 0, "totalRuns": 33 },
-        "Saying No": { "total": 11, "everyTime": 0, "flaky": 0, "alwaysWrong": 11, "passedRuns": 0, "totalRuns": 33 },
-        "NPC Attitudes": { "total": 2, "everyTime": 0, "flaky": 0, "alwaysWrong": 2, "passedRuns": 0, "totalRuns": 6 }
+        "Combat": {
+          "total": 7,
+          "everyTime": 7,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 21,
+          "totalRuns": 21
+        },
+        "Tactical Space": {
+          "total": 5,
+          "everyTime": 5,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 15,
+          "totalRuns": 15
+        },
+        "Spellcasting": {
+          "total": 12,
+          "everyTime": 10,
+          "flaky": 2,
+          "alwaysWrong": 0,
+          "passedRuns": 32,
+          "totalRuns": 36
+        },
+        "5E Rules & Features": {
+          "total": 11,
+          "everyTime": 10,
+          "flaky": 0,
+          "alwaysWrong": 1,
+          "passedRuns": 30,
+          "totalRuns": 33
+        },
+        "Saying No": {
+          "total": 11,
+          "everyTime": 11,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 33,
+          "totalRuns": 33
+        },
+        "NPC Attitudes": {
+          "total": 2,
+          "everyTime": 2,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 6,
+          "totalRuns": 6
+        }
       },
       "faults": {
-        "deadContinues": 0,
-        "repeats": 0,
+        "deadContinues": 49,
+        "repeats": 7,
         "errors": 0,
         "pcLineHijacks": 0,
         "deadNpcViolations": 0,
         "stageDrops": 0
       },
-      "schema": { "firstTry": 0, "total": 0 },
-      "calls": 0,
-      "tasks": 0,
-      "tokens": null,
-      "taskMedianMs": 0,
-      "taskP95Ms": 0,
-      "price": null
+      "schema": {
+        "firstTry": 1350,
+        "total": 1350
+      },
+      "calls": 1350,
+      "tasks": 726,
+      "tokens": {
+        "input": 26397598,
+        "output": 1446352,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "taskMedianMs": 10391,
+      "taskP95Ms": 23043,
+      "price": {
+        "inputPerMTok": 1.5,
+        "outputPerMTok": 7.5,
+        "cacheReadPerMTok": 0.075,
+        "readAt": "2026-12-02",
+        "source": "https://ai.google.dev/gemini-api/docs/pricing"
+      }
     }
   ]
 }
