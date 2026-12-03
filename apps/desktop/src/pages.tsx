@@ -20,7 +20,8 @@ import { type FigureArt, STOCK_FIGURES } from "./figures"
 import { type RowMotion, useLeaving } from "@d20/ui/leaving"
 import { served } from "@d20/stage/served"
 import { portraitFor, sceneFor } from "./scenes"
-import { type Locked, LockIcon } from "./new-game"
+import { type Locked } from "./new-game"
+import { LockIcon } from "@d20/ui/icons"
 import type { Realm } from "./realm"
 
 // The pages behind the title screen, in the website's look: its image header with the d20 painting, amber section

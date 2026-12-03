@@ -140,6 +140,7 @@ import { LedgerDivider, LedgerPips, LedgerPlaque, LedgerSeal, LedgerSplit, Ledge
 import { LedgerLeaderboard } from "@d20/ui/ledger/leaderboard"
 import { BookMark, CoinMark, DieMark, GitHubMark, HourglassMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
 import { MoonInk, SunInk } from "@d20/ui/ledger/ink"
+import { LockIcon } from "@d20/ui/icons"
 import { LedgerTradeChart } from "@d20/ui/ledger/trade-chart"
 import { cn } from "@/lib/utils"
 import { headerImage } from "@/lib/images"
@@ -1130,7 +1131,7 @@ function IconsDemo() {
 }
 
 // Every icon a page draws, on the site, in the desktop app or on D20 Bench, and where each is used. Shared means
-// packages/ui, which both the site and the app render. Add an icon here when a page starts using one.
+// packages/ui, which both the site and the app render. `pnpm icons:check` fails when this falls behind the code.
 type Where = "Site" | "App" | "Shared" | "Bench" | "Dev"
 const lucideIcons: { name: string; Icon: LucideIcon; where: Where[] }[] = [
   { name: "Activity", Icon: LucideActivity, where: ["Site"] },
@@ -1223,19 +1224,21 @@ const lucideIcons: { name: string; Icon: LucideIcon; where: Where[] }[] = [
   { name: "ZoomOut", Icon: LucideZoomOut, where: ["Site"] },
 ]
 
-// Drawn here rather than taken from a set: Ledger's line marks and pen ink, GitHub's mark, and the one Heroicon left.
+// Drawn here rather than taken from a set: Ledger's line marks and pen ink, GitHub's mark, the game's padlock, and the
+// one Heroicon left.
 const drawnIcons: { name: string; note: string; where: Where[]; icon: ReactNode }[] = [
-  { name: "DieMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <DieMark /> },
+  { name: "DieMark", note: "Ledger mark", where: ["Bench"], icon: <DieMark /> },
   { name: "CoinMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <CoinMark /> },
   { name: "HourglassMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <HourglassMark /> },
   { name: "BookMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <BookMark /> },
-  { name: "ScalesMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <ScalesMark /> },
+  { name: "ScalesMark", note: "Ledger mark", where: ["Bench"], icon: <ScalesMark /> },
   { name: "SwordsMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <SwordsMark /> },
   { name: "WandMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <WandMark /> },
   { name: "ShieldMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <ShieldMark /> },
-  { name: "SunInk", note: "Ledger ink · theme switch", where: ["Site", "Bench"], icon: <SunInk /> },
-  { name: "MoonInk", note: "Ledger ink · theme switch", where: ["Site", "Bench"], icon: <MoonInk /> },
+  { name: "SunInk", note: "Ledger ink · theme switch", where: ["Shared"], icon: <SunInk /> },
+  { name: "MoonInk", note: "Ledger ink · theme switch", where: ["Shared"], icon: <MoonInk /> },
   { name: "GitHubMark", note: "Ledger mark", where: ["Bench"], icon: <GitHubMark size={24} /> },
+  { name: "LockIcon", note: "Locked adventure", where: ["App"], icon: <LockIcon className="" /> },
   { name: "ChevronDoubleLeft", note: "Heroicons", where: ["Site"], icon: <ChevronDoubleLeftIcon /> },
 ]
 

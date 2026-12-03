@@ -6,7 +6,7 @@ Commit and push to `main` when the work is done and nothing about it is in quest
 
 Each finishes in under 30 seconds. There is no root lint script.
 
-- `pnpm typecheck`: root `tsc`, after deleting stale `.next/types`. Use it rather than `npx tsc` at the root.
+- `pnpm typecheck`: root `tsc`, after deleting stale `.next/types`, and `icons:check`, which fails when /ui's Icon Set misses an icon a page draws. Use it rather than `npx tsc` at the root.
 
 - `pnpm test:gm-core`: game master core and its server adapter, plus `tsc` on `convex/` and the regex check (`scripts/regex-check.ts`).
 - `pnpm --filter @d20/gm-core test` and `check`: the rules tests in `packages/gm-core/test/sheet`, and its typecheck.

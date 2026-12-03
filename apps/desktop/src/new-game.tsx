@@ -33,14 +33,6 @@ const WHO = [
 
 export const price = (cents: number) => `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`
 
-export function LockIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" className="-mt-0.5 mr-1.5 inline h-3 w-3 fill-current">
-      <path d="M4 7V5a4 4 0 1 1 8 0v2h.5A1.5 1.5 0 0 1 14 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 13.5v-5A1.5 1.5 0 0 1 3.5 7H4Zm2 0h4V5a2 2 0 1 0-4 0v2Z" />
-    </svg>
-  )
-}
-
 // The adventure that teaches the game. Its party screen also offers Play with Tour, which shows the first-look tour
 // again on a device that has seen it.
 const TUTORIAL = "the-midnight-summons"
