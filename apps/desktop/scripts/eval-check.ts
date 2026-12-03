@@ -79,8 +79,10 @@ export async function validateEvalSuites(suite: Suite = "all") {
         if (probe.attack?.target && !ids.has(probe.attack.target)) {
           errors.push(`check-probe ${probe.id}: attack.target "${probe.attack.target}" not in encounter`)
         }
-        for (const target of probe.cast?.targets ?? []) {
-          if (!ids.has(target)) errors.push(`check-probe ${probe.id}: cast.target "${target}" not in encounter`)
+        for (const spec of [...(probe.cast ? [probe.cast] : []), ...(probe.casts ?? [])]) {
+          for (const target of spec.targets ?? []) {
+            if (!ids.has(target)) errors.push(`check-probe ${probe.id}: cast.target "${target}" not in encounter`)
+          }
         }
         for (const key of Object.keys(probe.at ?? {})) {
           if (!ids.has(key)) errors.push(`check-probe ${probe.id}: at.${key} not in encounter`)

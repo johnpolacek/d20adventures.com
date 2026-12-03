@@ -90,7 +90,9 @@ const plans: Record<string, Plan> = loadRecordSuite<Plan>("playtest-plans.json",
 const parallel = argv.includes("--parallel")
 
 // `offer`: the call stopped to offer a hero a reaction, which the player answers, so it is not a dead wait.
-type Call = { kind: string; ms: number; beats: number; error?: string; offer?: boolean }
+// `roundEnded`: the call ended a round and opened a new turn. A mid-round `continue` with 0 beats is an NPC
+// choosing not to interrupt a quiet hero move in Open Spotlight, not a stalled round.
+type Call = { kind: string; ms: number; beats: number; error?: string; offer?: boolean; roundEnded?: boolean }
 type Summary = {
   plan: string
   ended: string
@@ -181,10 +183,12 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   const step = async (command: GameCommand) => {
     const t0 = Date.now()
     const before = store.state ? storyLength() : 0
+    const beforeTurn = store.state ? store.current()._id : undefined
     try {
       await game(store, packs, m.llm, { meter: storyMeter })(command)
       const beats = storyLength() - before
-      calls.push({ kind: command.kind, ms: Date.now() - t0, beats, offer: !!store.current().reaction && store.current().reaction?.answer === undefined })
+      const roundEnded = beforeTurn !== undefined && store.state?.turns.at(-1)?._id !== beforeTurn
+      calls.push({ kind: command.kind, ms: Date.now() - t0, beats, offer: !!store.current().reaction && store.current().reaction?.answer === undefined, roundEnded })
       log(`>> ${command.kind}${"text" in command ? `: ${command.text}` : ""}${"result" in command ? ` d20 ${command.result}${command.second ? `/${command.second}` : ""}` : ""} [${((Date.now() - t0) / 1000).toFixed(1)}s, ${beats} beats]`)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
@@ -409,7 +413,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     ended,
     path,
     calls: byKind,
-    deadContinues: calls.filter((c) => c.kind === "continue" && !c.error && c.beats === 0 && !c.offer).length,
+    deadContinues: calls.filter((c) => c.kind === "continue" && !c.error && c.beats === 0 && !c.offer && c.roundEnded).length,
     hero,
     party: partyEnd,
     repeats: repeatsOf(turns),

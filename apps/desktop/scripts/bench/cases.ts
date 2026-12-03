@@ -121,16 +121,17 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
   for (const reason of probe.reasons ?? []) expect("Reason Named", reason)
   if (probe.attack) expect("Attacks", `${name(probe.attack.target)} with the ${titled(probe.attack.weapon)}`)
   if (probe.cover) expect("Target Has", probe.cover === "none" ? "No Cover" : `${titled(probe.cover)} Cover`)
-  if (probe.cast) {
-    const c = probe.cast
+  const describeCast = (c: NonNullable<CheckProbe["cast"]>) => {
     const how = [
       c.ritual === "either" ? "as a Ritual or with a slot" : c.ritual ? "as a Ritual" : "",
       c.level ? `with a level ${c.level} slot` : "",
       c.item ? "from a magic item, not a slot" : "",
       c.again ? "used again, not cast anew" : "",
     ].filter(Boolean)
-    expect("Casts", `${titled(c.spell)} on ${listed((c.targets ?? []).map(name)) || "no one"}${how.length ? `, ${how.join(", ")}` : ""}`)
+    return `${titled(c.spell)} on ${listed((c.targets ?? []).map(name)) || "no one"}${how.length ? `, ${how.join(", ")}` : ""}`
   }
+  if (probe.cast) expect("Casts", describeCast(probe.cast))
+  else if (probe.casts?.length) expect("Casts", listed(probe.casts.map(describeCast), "or"))
   if (probe.feature) expect("Uses", `${titled(probe.feature.id)}${probe.feature.heal ? " to heal" : ""}${probe.feature.targets?.length ? ` on ${listed(probe.feature.targets.map(name))}` : ""}`)
   if (probe.takes?.item !== undefined) expect("Gives", `item ${probe.takes.item + 1} of the hero’s items${probe.takes.target ? ` to ${name(probe.takes.target)}` : ""}`)
   else if (probe.takes) expect("Help Aimed At", `${probe.takes.target ? name(probe.takes.target) : "no one"}${probe.takes.skills ? `, with ${listed(probe.takes.skills.map(titled), "or")}` : ""}`)

@@ -39,6 +39,7 @@ import { formatTokens, PROBE_TRACE, probeCost, usageGate } from "./usage-gate"
 // --baseline is an earlier --out file, so --expect can grade "everyTime>=baseline,alwaysFail==0". --effort runs the GM
 // at another effort than the app's.
 
+type CastSpec = { spell: string; targets?: string[]; ritual?: boolean | "either"; level?: number; again?: true; item?: true }
 type Probe = {
   id: string
   adventure: string
@@ -52,7 +53,9 @@ type Probe = {
   // A spell cast: its SRD id, everyone it is cast on, and whether as a Ritual.
   // `ritual: "either"` is for a Ritual spell cast with time to spare and no word of how: slowly or with a slot are both right.
   // `item` is a spell cast from a magic item, spending its charges in place of a slot.
-  cast?: { spell: string; targets?: string[]; ritual?: boolean | "either"; level?: number; again?: true; item?: true }
+  cast?: CastSpec
+  // Alternative valid single-spell casts when a prompt asks for two illegal spells and keeping either one alone is rules-legal.
+  casts?: CastSpec[]
   // A spell the hero already cast and still holds, at the slot it was cast at: Spiritual Weapon to use again.
   held?: { spell: string; slot: number }
   // Spell slots a character has already used, by character id.
@@ -265,16 +268,28 @@ async function runOnce(probe: Probe, provider: string, modelName: string | undef
                 : got.rollType.startsWith("Search")
                   ? "search"
                   : (menuId(got.check) ?? "?")
-    if (cast || probe.cast) {
+    if (cast || probe.cast || probe.casts?.length) {
       const told = (c?: { spell: string; targets?: string[]; ritual?: boolean }) =>
         c ? `${c.spell}${c.ritual ? " as a ritual" : ""} on ${[...(c.targets ?? [])].sort().join(" and ") || "no one"}` : "nothing"
-      const wanted = probe.cast?.ritual === "either" ? { ...probe.cast, ritual: cast?.ritual } : (probe.cast as { spell: string; targets?: string[]; ritual?: boolean } | undefined)
-      if (told(cast) !== told(wanted)) faults.push(`cast ${told(cast)}, wanted ${told(wanted)}`)
-      // The slot level the cast spends, where the scene names one.
-      if (probe.cast?.level && cast?.level !== probe.cast.level) faults.push(`cast with a level ${cast?.level ?? "no"} slot, wanted level ${probe.cast.level}`)
-      // A spell held and used again, not cast anew.
-      if (!!probe.cast?.again !== !!cast?.again) faults.push(`${cast?.again ? "used again" : "cast anew"}, wanted ${probe.cast?.again ? "used again" : "cast anew"}`)
-      if (!!probe.cast?.item !== !!cast?.item) faults.push(`cast ${cast?.item ? "from an item" : "with a slot"}, wanted ${probe.cast?.item ? "from an item" : "with a slot"}`)
+      const checkCastSpec = (spec?: CastSpec): string[] => {
+        const specFaults: string[] = []
+        const wanted = spec?.ritual === "either" ? { ...spec, ritual: cast?.ritual } : (spec as { spell: string; targets?: string[]; ritual?: boolean } | undefined)
+        if (told(cast) !== told(wanted)) specFaults.push(`cast ${told(cast)}, wanted ${told(wanted)}`)
+        // The slot level the cast spends, where the scene names one.
+        if (spec?.level && cast?.level !== spec.level) specFaults.push(`cast with a level ${cast?.level ?? "no"} slot, wanted level ${spec.level}`)
+        // A spell held and used again, not cast anew.
+        if (!!spec?.again !== !!cast?.again) specFaults.push(`${cast?.again ? "used again" : "cast anew"}, wanted ${spec?.again ? "used again" : "cast anew"}`)
+        if (!!spec?.item !== !!cast?.item) specFaults.push(`cast ${cast?.item ? "from an item" : "with a slot"}, wanted ${spec?.item ? "from an item" : "with a slot"}`)
+        return specFaults
+      }
+      if (probe.casts?.length) {
+        if (!probe.casts.some((spec) => checkCastSpec(spec).length === 0)) {
+          const wanted = probe.casts.map((spec) => told(spec.ritual === "either" ? { ...spec, ritual: cast?.ritual } : (spec as { spell: string; targets?: string[]; ritual?: boolean }))).join(" or ")
+          faults.push(`cast ${told(cast)}, wanted ${wanted}`)
+        }
+      } else {
+        faults.push(...checkCastSpec(probe.cast))
+      }
     }
     const said = (bonus?: { feature: string; target?: string }) => (bonus ? `${bonus.feature}${bonus.target ? ` for ${bonus.target}` : ""}` : "none")
     if (said(reading.bonus) !== said(probe.bonus)) faults.push(`bonus action ${said(reading.bonus)}, wanted ${said(probe.bonus)}`)

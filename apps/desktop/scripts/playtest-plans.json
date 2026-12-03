@@ -2347,8 +2347,20 @@
       "thalbern": "Thalbern heads toward the Dragonbone Inn."
     },
     "expectWorld": {
+      "flags": {
+        "clanConflict.outcome": "walked-away"
+      },
       "attitudes": {
         "garlan-ironfist": [
+          "indifferent",
+          "unfriendly",
+          "hostile"
+        ],
+        "barok-redbeard": [
+          "unfriendly",
+          "hostile"
+        ],
+        "larya-halloway": [
           "unfriendly",
           "hostile"
         ]

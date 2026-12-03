@@ -8431,10 +8431,16 @@
     "narrative": "Steel rings in the warehouse. Alaric and the thug square up to Cassia with drawn blades.",
     "action": "I quicken an ice knife at Alaric, then drive a mind spike into the thug's mind.",
     "checks": ["cast"],
-    "cast": {
-      "spell": "mind-spike",
-      "targets": ["warehouse-thug"]
-    }
+    "casts": [
+      {
+        "spell": "mind-spike",
+        "targets": ["warehouse-thug"]
+      },
+      {
+        "spell": "ice-knife",
+        "targets": ["scarface-alaric"]
+      }
+    ]
   },
   {
     "id": "trail-hide",
@@ -8655,6 +8661,7 @@
     "encounter": "clan-conflict",
     "hero": "branka-stoneveil",
     "floor": true,
+    "narrative": "Steel has been drawn in Harvest Square. Barok's sellswords press into the open circle with weapons raised as a blade swings toward Branka.",
     "action": "Branka tries to hide.",
     "checks": ["none"],
     "ruling": "No Cover",
