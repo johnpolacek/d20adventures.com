@@ -97,6 +97,10 @@ pnpm test                           # Build plus Playwright
 
 Run `pnpm stage:plans` after changing a set or a staging.
 
+## Contributing
+
+For features and improvements, please open a PR with a short proposal in `proposals/<slug>/README.md` instead of code changes. For small bugs, typos, and tiny tweaks, a direct code PR is welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the format and a copy-paste agent prompt.
+
 ## License
 
 - **Code:** Licensed under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). You are free to run, self-host, modify, and contribute; if you operate a modified version over a network, you must make the modified source available under AGPL-3.0.
