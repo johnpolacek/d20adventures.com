@@ -45,7 +45,7 @@ export default function Method() {
 
   return (
     <Sheet
-      kicker={`Suite ${results.suite} · ${benchEffort} effort`}
+      kicker={`Suite ${results.suite}`}
       title="How It Works"
       dek="The evals D20 Adventures actually uses to build its AI Game Master, run across models and graded in code."
     >
@@ -211,7 +211,7 @@ export default function Method() {
           <a className="b-link" href={`${REPO}/apps/desktop/scripts/game-version.ts`}>
             <code>game-version.ts</code>
           </a>{" "}
-          hashes all 297 engine, prompt, adventure, and eval files. Every run stamps its hash, provider, resolved model, CLI version, effort (
+          hashes all 297 engine, prompt, adventure, and eval files. Every run stamps its hash, provider, resolved model, CLI version, reasoning effort (
           <code>{benchEffort}</code>), and git SHA. The results script rejects mismatches or dirty game files. Claude and Antigravity run up to 4 CLI processes
           at once (Claude with caching off). Codex and Grok run one at a time.
         </p>
@@ -235,7 +235,7 @@ export default function Method() {
             <dd>{results.release.gitSha.slice(0, 8)}</dd>
           </div>
           <div>
-            <dt>Effort</dt>
+            <dt>Reasoning Effort</dt>
             <dd>{benchEffort}</dd>
           </div>
           <div>

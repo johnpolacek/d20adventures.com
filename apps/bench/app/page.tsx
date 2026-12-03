@@ -71,7 +71,13 @@ export default function Home() {
               <br />
               AI Game Masters
             </h1>
-            <p className="up-dek">Compare LLMs acting as RPG game masters across storytelling, combat, spellcasting, 5E rules and GM spine.</p>
+            <p className="up-dek">
+              Compare LLMs running{" "}
+              <a className="b-link" href="https://d20adventures.com">
+                D20 Adventures’
+              </a>{" "}
+              real 5E engine and adventures across storytelling, combat, spellcasting, 5E rules, and GM spine. Graded in code, no LLM judge.
+            </p>
             <Divider />
           </header>
 
@@ -117,7 +123,7 @@ export default function Home() {
           <p className="b-proof">
             <a href="#tests">See Every Test and Run</a>
             <Link href={href.method} className="b-proof-ghost">
-              How the Tests Work
+              How It Works
             </Link>
           </p>
 
@@ -140,22 +146,27 @@ export default function Home() {
             Every Test by Model
           </h2>
           <p className="b-section-dek">
-            {suite.plans.length} scripted playthroughs of the game’s real adventures and {probeIds(suite).length} player actions the GM must rule on, each run{" "}
-            {suite.runs} times on each model. Headline and category scores measure per-run pass rate; every cell shows all {suite.runs} runs. Open any cell for the proof behind it.
+            {suite.plans.length} scripted playthroughs and {probeIds(suite).length} single-turn ruling probes from D20 Adventures’ own eval suite, each run{" "}
+            {suite.runs} times on each model. Scores use per-run pass rate, and every cell shows all {suite.runs} runs. Open any cell for the proof behind it.
           </p>
           <Matrix />
           <div className="b-scoring">
             <p>
-              <strong>GM Intelligence</strong> weighs playthroughs and rulings half each, scored by per-run pass rate across all {suite.runs} runs. Consistency across runs shows in the pips and tallies.
+              <strong>Real game, code-only grading.</strong> These are the same evals{" "}
+              <a className="b-link" href="https://d20adventures.com">
+                d20adventures.com
+              </a>{" "}
+              runs against its 5E engine before shipping changes. Every pass or fail is checked in code, with no LLM judge.
             </p>
             <p>
-              <strong>A task</strong> is one player action the GM resolves, such as “I attack the goblin.” Time runs from the action to the GM’s finished
-              answer. Cost is tokens used times each model’s public price.
+              <strong>GM Intelligence</strong> weighs playthroughs and rulings half each by per-run pass rate across {suite.runs} runs. Consistency shows in
+              the pips and tallies.
             </p>
             <p>
-              Every model runs at medium effort, on the same version of the game and the same machine.{" "}
+              <strong>A task</strong> is one player action from send to finished answer, priced at public list rates. Every model runs at medium reasoning
+              effort on the same frozen game version.{" "}
               <Link href={href.method} className="b-link">
-                Read how the tests are sourced and graded →
+                How It Works →
               </Link>
             </p>
           </div>
