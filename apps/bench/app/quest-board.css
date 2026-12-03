@@ -511,3 +511,14 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     overflow: visible;
   }
 }
+html[data-update-theme="dark"] .updates-page.b-quest {
+  .b-rule {
+    color: var(--b-gold-lo);
+  }
+  .b-rule i {
+    opacity: 0.5;
+  }
+  .b-rule svg {
+    opacity: 0.65;
+  }
+}
