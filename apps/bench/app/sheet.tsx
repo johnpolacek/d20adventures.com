@@ -24,7 +24,12 @@ export function Foot() {
 }
 
 // The adventures with a header engraving drawn, in public/images/headers.
-const drawn = new Set(["the-midnight-summons", "the-road-to-kordavos", "welcome-to-kordavos", "covert-cargo", "tests", "models"])
+const drawn = new Set([
+  ...["the-midnight-summons", "the-road-to-kordavos", "welcome-to-kordavos", "covert-cargo", "tests", "models"],
+  // Combat & Space tests, each drawn at its own moment.
+  ...["inspire-and-thrust", "tactical-sap", "hex-on-wisdom", "monk-flurry-topple", "restoring-touch", "cunning-knock-out"],
+  ...["cunning-two", "shoot-through-the-window"],
+])
 
 const art = (name: string) => (drawn.has(name) ? `/images/headers/${name}.webp` : undefined)
 
