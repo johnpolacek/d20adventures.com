@@ -4,6 +4,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { colors, href } from "@/lib/models"
 import type { Status } from "@/lib/details"
+import headers from "@/lib/headers.json"
 import { Lockup } from "./ornaments"
 import "./quest-board.css"
 import "./detail.css"
@@ -23,14 +24,8 @@ export function Foot() {
   )
 }
 
-// The adventures with a header engraving drawn, in public/images/headers.
-const drawn = new Set([
-  ...["the-midnight-summons", "the-road-to-kordavos", "welcome-to-kordavos", "covert-cargo", "tests", "models"],
-  // Combat & Space tests, each drawn at its own moment.
-  ...["inspire-and-thrust", "tactical-sap", "hex-on-wisdom", "monk-flurry-topple", "restoring-touch", "cunning-knock-out"],
-  ...["cunning-two", "shoot-through-the-window", "space-disengage-from-melee", "space-search-hidden-foe"],
-  ...["slip-past-silas", "space-story-cover-cart"],
-])
+// The pages with a header engraving drawn, each at public/images/headers/<name>.webp.
+const drawn = new Set<string>(headers)
 
 const art = (name: string) => (drawn.has(name) ? `/images/headers/${name}.webp` : undefined)
 
