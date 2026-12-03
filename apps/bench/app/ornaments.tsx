@@ -3,7 +3,10 @@ export function Lockup() {
   return (
     <a className="b-lockup" href="/" aria-label="D20 Bench">
       <span aria-hidden>D20</span>
-      <img className="b-die" src="/images/d20.jpg" width={833} height={833} alt="" />
+      <i className="b-die" aria-hidden>
+        <img className="b-die-aura" src="/images/d20.jpg" width={833} height={833} alt="" />
+        <img className="b-die-face" src="/images/d20.jpg" width={833} height={833} alt="" />
+      </i>
       {/* The display face's lowercase are small capitals, set down in quest-board.css to stand as tall as the 20. */}
       <span aria-hidden>
         B<span className="b-lockup-low">ench</span>

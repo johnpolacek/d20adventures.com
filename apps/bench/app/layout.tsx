@@ -36,19 +36,33 @@ export const metadata: Metadata = {
 }
 
 const TABLE = "0.0 0.02 0.05 0.085 0.123 0.165 0.209 0.255 0.304 0.354 0.406 0.46 0.515 0.571 0.629 0.688 0.748 0.81 0.872 1 1"
+// Lifts the die's outer watercolor wash from its white ground (alpha = 1 - luminance) while keeping white at zero.
+const AURA = "0 0.06 0.18 0.31 0.44 0.56 0.67 0.76 0.84 0.9 0.94 0.97 0.99 1 1 1 1 1 1 1 1"
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${rethinkSans.variable} ${literata.variable} ${cinzel.variable} ${syne.variable} ${ledgerMono.variable}`} suppressHydrationWarning>
       <body className="min-h-screen font-serif antialiased">
         <script dangerouslySetInnerHTML={{ __html: ledgerThemeScript }} />
-        {/* Deepens the die's pale edges: a curve that darkens its light tones, while its near-white ground goes to white so it still multiplies away on paper. */}
+        {/* Deepens the die's pale edges on paper (#b-die-ink), and lifts the watercolor spatter around it off its white ground by night (#b-die-aura, and #b-die-aura-paper over a day-paper engraving). */}
         <svg width="0" height="0" aria-hidden className="absolute">
           <filter id="b-die-ink" colorInterpolationFilters="sRGB">
             <feComponentTransfer>
               <feFuncR type="table" tableValues={TABLE} />
               <feFuncG type="table" tableValues={TABLE} />
               <feFuncB type="table" tableValues={TABLE} />
+            </feComponentTransfer>
+          </filter>
+          <filter id="b-die-aura" colorInterpolationFilters="sRGB">
+            <feColorMatrix type="matrix" values="0 0 0 0 0.86  0 0 0 0 0.64  0 0 0 0 0.3  -0.2126 -0.7152 -0.0722 0 1" />
+            <feComponentTransfer>
+              <feFuncA type="table" tableValues={AURA} />
+            </feComponentTransfer>
+          </filter>
+          <filter id="b-die-aura-paper" colorInterpolationFilters="sRGB">
+            <feColorMatrix type="matrix" values="0 0 0 0 0.64  0 0 0 0 0.4  0 0 0 0 0.14  -0.2126 -0.7152 -0.0722 0 1" />
+            <feComponentTransfer>
+              <feFuncA type="table" tableValues={AURA} />
             </feComponentTransfer>
           </filter>
         </svg>

@@ -430,17 +430,27 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   .b-lockup-low {
     font-size: 0.86em;
   }
-  /* The die sits a touch high, where the eye puts the middle of a line of capitals. It is washed to sepia by a tone
-   * curve (#b-die-ink, in the layout) that keeps its white ground white, so the ground multiplies away on paper, and
-   * a soft round mask takes the far spatter with it. */
+  /* The die sits a touch high, where the eye puts the middle of a line of capitals. By day its single image is washed
+   * to sepia by a tone curve (#b-die-ink, in the layout) that keeps its white ground white, so the ground multiplies
+   * away on paper, and a soft round mask takes the far spatter with it. */
   .b-die {
-    display: block;
+    display: grid;
     width: clamp(72px, 11.2vw, 144px);
-    height: auto;
     overflow: visible;
     translate: 0 -2.8%;
-    mask: radial-gradient(circle, #000 60%, #0000 71%);
     mix-blend-mode: multiply;
+  }
+  .b-die > img {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: auto;
+  }
+  .b-die > .b-die-aura {
+    display: none;
+  }
+  .b-die > .b-die-face {
+    display: block;
+    mask: radial-gradient(circle, #000 60%, #0000 71%);
     filter: url(#b-die-ink) grayscale(1) sepia(1) saturate(1.15) hue-rotate(-13deg) brightness(1.04);
   }
 }
@@ -453,12 +463,21 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.7));
   }
   /* By night there is no paper for the die's white ground to multiply into, and turning it light on black turns its
-   * shading inside out. So it is cut to its own six sides and keeps its light as painted. */
+   * shading inside out. So the die itself is cut to its six sides while a second pass behind it (#b-die-aura) lifts
+   * the watercolor spatter off white into warm gold with real transparency. */
   .b-die {
-    clip-path: polygon(49.8% 4.7%, 86.6% 27.2%, 86.1% 71.4%, 49.6% 94.4%, 13.2% 70.2%, 12.7% 28.4%);
-    mask: none;
     mix-blend-mode: normal;
-    filter: grayscale(1) sepia(1) saturate(1.2) hue-rotate(-13deg) brightness(0.95) contrast(1.1) drop-shadow(0 4px 8px rgb(0 0 0 / 0.6));
+  }
+  .b-die > .b-die-aura {
+    display: block;
+    mask: radial-gradient(circle, #000 60%, #0000 71%);
+    filter: url(#b-die-aura);
+    opacity: 0.85;
+  }
+  .b-die > .b-die-face {
+    clip-path: polygon(49.8% 4.0%, 87.2% 26.6%, 87.2% 70.8%, 49.7% 95.2%, 12.3% 70.7%, 12.4% 27.4%);
+    mask: none;
+    filter: grayscale(1) sepia(1) saturate(1.2) hue-rotate(-13deg) brightness(0.95) contrast(1.1);
   }
 }
 
