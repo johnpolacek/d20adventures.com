@@ -12,6 +12,9 @@
   --q-crimson: #7a1f1c;
   --q-crimson-hi: #b3443b;
   --q-cream: #fbe9c8;
+  /* The display face has one weight. A stroke this wide in the letters' own ink sets it semibold, and the name and
+   * the home page's title go heavier still for bold. */
+  --q-semibold: 0.018em;
   /* The ribbons' cloth, laid over their crimson: a fine weave crossed both ways under a mottle of grain. */
   --q-cloth:
     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0 0 0 -.3'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>") 0 0 / 160px 160px,
@@ -27,12 +30,14 @@
     font-family: var(--font-display), var(--up-serif);
     font-weight: 400;
     letter-spacing: 0.015em;
-    -webkit-text-stroke: 0.45px currentColor;
+    -webkit-text-stroke: var(--q-semibold) currentColor;
   }
   .b-trade-title {
     font-family: var(--font-display), var(--up-serif) !important;
     font-weight: 400;
     letter-spacing: 0.015em;
+    stroke: var(--up-strong);
+    stroke-width: var(--q-semibold);
   }
 
   /* The page's edges burn darker, as an old sheet's do: the two sides, and the head and foot as deep as the sides
@@ -143,10 +148,9 @@
     clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
     color: var(--q-cream);
     font-size: 21px;
-    /* An outline in black, laid deep and spread a little, since one 1px blur barely shows on the crimson. The headings' cream
-     * stroke would paint over it, so the ribbons go without. */
-    -webkit-text-stroke: 0;
-    text-shadow: 0 0 1px #000, 0 0 1px #000, 0 1px 2px #000, 0 0 3px rgb(0 0 0 / 0.7);
+    /* A black hairline round the letters, so the cream stands off the crimson. */
+    -webkit-text-stroke: var(--q-semibold) var(--q-cream);
+    text-shadow: 0 0 1px #000, 0 0 2px rgb(0 0 0 / 0.6);
   }
   .b-board h3 .b-chart-icon {
     width: 26px;

@@ -217,6 +217,7 @@
     font-family: var(--font-display), var(--up-serif);
     font-size: 22px;
     letter-spacing: 0.015em;
+    -webkit-text-stroke: var(--q-semibold) currentColor;
   }
   .b-matrix-cat td {
     padding-bottom: 6px;
@@ -382,7 +383,7 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     font-weight: 400;
     line-height: 1.16;
     letter-spacing: 0.015em;
-    -webkit-text-stroke: 0.5px rgb(52 28 10 / 0.6);
+    -webkit-text-stroke: var(--q-semibold) #4a2c12;
   }
   .b-head h1 .b-model {
     gap: 14px;
@@ -428,10 +429,9 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     background: var(--q-cloth), linear-gradient(180deg, var(--q-crimson-hi), var(--q-crimson) 70%);
     clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
     color: var(--q-cream);
-    /* An outline in black, laid deep and spread a little, since one 1px blur barely shows on the crimson. The headings' cream
-     * stroke would paint over it, so the ribbons go without. */
-    -webkit-text-stroke: 0;
-    text-shadow: 0 0 1px #000, 0 0 1px #000, 0 1px 2px #000, 0 0 3px rgb(0 0 0 / 0.7);
+    /* A black hairline round the letters, so the cream stands off the crimson. */
+    -webkit-text-stroke: var(--q-semibold) var(--q-cream);
+    text-shadow: 0 0 1px #000, 0 0 2px rgb(0 0 0 / 0.6);
     font-family: var(--font-display), var(--up-serif);
     font-size: 20px;
     font-weight: 400;
@@ -886,6 +886,7 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     font-size: 21px;
     font-weight: 400;
     letter-spacing: 0.015em;
+    -webkit-text-stroke: var(--q-semibold) currentColor;
     text-transform: none;
     scroll-margin-top: 16px;
   }
