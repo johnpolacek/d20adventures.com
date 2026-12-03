@@ -143,7 +143,10 @@
     clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
     color: var(--q-cream);
     font-size: 21px;
-    text-shadow: 0 0 1px #000;
+    /* An outline in black, laid deep and spread a little, since one 1px blur barely shows on the crimson. The headings' cream
+     * stroke would paint over it, so the ribbons go without. */
+    -webkit-text-stroke: 0;
+    text-shadow: 0 0 1px #000, 0 0 1px #000, 0 1px 2px #000, 0 0 3px rgb(0 0 0 / 0.7);
   }
   .b-board h3 .b-chart-icon {
     width: 26px;
