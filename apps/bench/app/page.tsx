@@ -72,11 +72,11 @@ export default function Home() {
               AI Game Masters
             </h1>
             <p className="up-dek">
-              Compare LLMs running{" "}
+              Compare LLMs running the real{" "}
               <a className="b-link" href="https://d20adventures.com">
-                D20 Adventures’
+                D20 Adventures
               </a>{" "}
-              real 5E engine and adventures across storytelling, combat, spellcasting, 5E rules, and GM spine. Graded in code, no LLM judge.
+              5E engine and adventures across storytelling, combat, spellcasting, 5E rules, and GM spine. Graded in code, no LLM judge.
             </p>
             <Divider />
           </header>

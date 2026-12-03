@@ -4,21 +4,27 @@
  * small at the head, and add what a page of proof needs: marks for runs and a transcript.
  */
 .updates-page.b-quest {
-  /* A link in the page's ink, ruled under so it reads as one without the accent's blue. */
+  --b-link: #2e4a70;
+  --b-link-rule: rgb(46 74 112 / 0.36);
+
+  /* Inline links in Gemini Neon blue, lifted in dark mode below. */
   .b-link,
   .b-fine a,
   .b-list th a,
   .b-matrix-test a {
-    color: var(--up-strong);
+    color: var(--b-link);
     text-decoration: underline;
-    text-decoration-color: var(--up-line-strong);
+    text-decoration-color: var(--b-link-rule);
     text-underline-offset: 3px;
   }
   .b-link:hover,
   .b-fine a:hover,
   .b-list th a:hover,
   .b-matrix-test a:hover {
-    text-decoration-color: var(--q-crimson);
+    text-decoration-color: var(--b-link);
+  }
+  .b-plaque a.b-link code {
+    color: var(--b-link);
   }
 
   /* A model's name with its color beside it, as a shield. */
@@ -1044,6 +1050,11 @@ html[data-update-theme="dark"] .updates-page.b-quest {
 /* By night the engraving keeps its paper: a band of the day's sheet under it, fading into the dark below, and the name
  * and title over it in their day inks, so the drawing reads as it does by day. The die keeps its night cut, since the
  * page's words sit a layer above the band and it has no paper to multiply into. */
+html[data-update-theme="dark"] .updates-page.b-quest {
+  --b-link: #7fa2d1;
+  --b-link-rule: rgb(127 162 209 / 0.42);
+}
+
 html[data-update-theme="dark"] .updates-page.b-quest.b-detail {
   /* Above the night's burnt edges, which would dim the band, and under the page's words and plaques. */
   .b-art {
@@ -1085,6 +1096,11 @@ html[data-update-theme="dark"] .updates-page.b-quest.b-detail {
     -webkit-text-stroke: var(--q-semibold) #4a2c12;
   }
 }
+html[data-update-theme="dark"] .updates-page.b-quest {
+  --b-link: #7fa2d1;
+  --b-link-rule: rgb(127 162 209 / 0.42);
+}
+
 html[data-update-theme="dark"] .updates-page.b-quest.b-detail {
   .b-head h1 {
     background-image: linear-gradient(180deg, #f3dfa8 0%, #d2ac62 50%, #9c7634 100%);

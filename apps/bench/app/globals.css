@@ -35,14 +35,18 @@ html {
   }
 }
 
-/* The page's footer, in the page's ink. It closes the page from inside it, so it lies on the same paper. */
+/* The page's footer, in the page's ink over a slightly darker band on both day and night paper. */
 .b-foot {
   margin-top: 80px;
   border-top: 1px solid var(--up-line);
   padding: 24px 20px;
+  background: rgb(58 34 12 / 0.08);
   color: var(--up-muted);
   font-family: var(--up-ui);
   font-size: 15px;
+}
+html[data-update-theme="dark"] .b-foot {
+  background: rgb(0 0 0 / 0.42);
 }
 .b-foot nav {
   display: flex;
