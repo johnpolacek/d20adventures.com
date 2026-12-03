@@ -1,32 +1,22 @@
 import type { ReactNode } from "react"
+import { LedgerDivider } from "@d20/ui/ledger/board"
 import type { RenderedPost } from "@/lib/updates"
 import "@/app/vision/vision.css"
 import "@/app/updates/look.css"
 
-/** The /vision ornament: a rule each side of a small diamond. */
-export function Orn() {
-  return (
-    <div className="vn-orn" aria-hidden>
-      <span />
-      <i />
-      <span />
-    </div>
-  )
-}
-
 /**
  * A title page across the full width, over a pen and ink engraving, dressed as /vision is (app/updates/look.css). The
- * art fills the header from its top edge, and the dark look dims its paper to dusk. `post` sets it for a post's title. With
- * no art, it is the ornaments and words alone on the paper.
+ * art fills the header from its top edge, and the dark look dims its paper to dusk. `post` sets it for a post's title. The
+ * words start at the top with nothing over them, and Ledger's die rule closes them. With no art, it is the words and the
+ * rule alone on the paper.
  */
 export function TitlePage({ art, post, children }: { art?: string; post?: boolean; children: ReactNode }) {
   return (
     <header className={`vn-head ul-head${post ? " is-post" : ""}${art ? "" : " is-plain"}`}>
       {art && <img className="ul-head-art" src={art} alt="" width={2172} height={724} />}
       <div className="vn-head-inner">
-        <Orn />
         {children}
-        <Orn />
+        <LedgerDivider className="vn-rule" />
       </div>
     </header>
   )

@@ -58,26 +58,10 @@ html[data-update-theme="dark"] .vn-head-art {
   font-style: italic;
   color: var(--up-muted);
 }
-.vn-orn {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+/* Ledger's die rule closes the words, held to the width of a short title. Nothing stands over them. */
+.vn-head .vn-rule {
   max-width: 420px;
-  margin: 0 auto 18px;
-}
-.vn-head-as + .vn-orn {
   margin: 18px auto 0;
-}
-.vn-orn span {
-  flex: 1;
-  height: 1px;
-  background: var(--up-line-strong);
-}
-.vn-orn i {
-  width: 8px;
-  height: 8px;
-  border: 1.25px solid var(--up-muted);
-  transform: rotate(45deg);
 }
 
 /* A soft wash of paper behind the words, so the title reads over the busiest art. */

@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "@d20/ui/accordion"
+import { LedgerDivider } from "@d20/ui/ledger/board"
 import { LedgerShell } from "@/components/layout/ledger-page"
 import { share } from "@/lib/share"
 import { featureProgress, themeProgress, visionThemes, type VisionFeature, type VisionTheme } from "@/lib/vision"
@@ -98,19 +99,10 @@ function Header() {
     <header className="vn-head">
       <img className="vn-head-art" src="/images/vision/road-to-the-gate.webp" alt="" width={2172} height={724} />
       <div className="vn-head-inner">
-        <div className="vn-orn" aria-hidden>
-          <span />
-          <i />
-          <span />
-        </div>
         <p className="up-label">The Road to</p>
         <h1>Baldur’s Gate 3</h1>
         <p className="vn-head-as">as a Free, Open Source Platform</p>
-        <div className="vn-orn" aria-hidden>
-          <span />
-          <i />
-          <span />
-        </div>
+        <LedgerDivider className="vn-rule" />
       </div>
     </header>
   )

@@ -350,9 +350,6 @@ html[data-update-theme="dark"] .ul-band {
 .updates-page .ul-head.is-post h1 {
   font-size: clamp(32px, 3.8vw, 50px);
 }
-.ul-byline + .vn-orn {
-  margin: 18px auto 0;
-}
 
 /* The Contact page: the form sits in a narrow column under the title page. */
 .ul-contact {
