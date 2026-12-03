@@ -13,7 +13,7 @@ export const generateStaticParams = () => cases.probes.map((p) => ({ test: p.id 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { test } = await params
   const c = probeCase(test)
-  return c ? { title: `${testTitle(c.id)} · D20 Bench`, description: `A D20 Bench ruling test: ${c.action}` } : {}
+  return c ? { title: testTitle(c.id), description: `A D20 Bench ruling test: ${c.action}` } : {}
 }
 
 /** One ruling test: the scene the GM is given, the player's action, the ruling that is right, then every model's runs. */

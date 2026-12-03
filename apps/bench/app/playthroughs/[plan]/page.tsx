@@ -18,7 +18,7 @@ export const generateStaticParams = () => cases.plans.map((p) => ({ plan: p.id }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { plan } = await params
   const c = planCase(plan)
-  return c ? { title: `${planTitle(c.id)} · D20 Bench`, description: `A D20 Bench playthrough of ${c.adventures[0].title}. ${planCopy[c.id]?.note ?? ""}` } : {}
+  return c ? { title: planTitle(c.id), description: `A D20 Bench playthrough of ${c.adventures[0].title}. ${planCopy[c.id]?.note ?? ""}` } : {}
 }
 
 /** One playthrough: who plays, the dice, the script, then every model's runs with how each ended and a way to its transcript. */

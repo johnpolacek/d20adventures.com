@@ -17,7 +17,7 @@ export const generateStaticParams = () => benchModels.map((m) => ({ model: m.id 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { model } = await params
   const m = modelOf(model)
-  return m ? { title: `${m.name} · D20 Bench`, description: `How ${m.name} runs D20 Adventures as game master: every test, every run.` } : {}
+  return m ? { title: m.name, description: `How ${m.name} runs D20 Adventures as game master: every test, every run.` } : {}
 }
 
 const tiers = { top: "top model", mid: "middle model", low: "low-price model" }

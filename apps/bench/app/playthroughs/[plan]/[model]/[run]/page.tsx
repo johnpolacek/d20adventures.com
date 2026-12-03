@@ -20,7 +20,7 @@ export const generateStaticParams = () => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { plan, model, run } = await params
   const m = modelOf(model)
-  return m ? { title: `${m.name}, ${planTitle(plan)}, Run ${run} · D20 Bench`, description: `The full transcript of ${m.name} running ${planTitle(plan)} as game master.` } : {}
+  return m ? { title: `${m.name}, ${planTitle(plan)}, Run ${run}`, description: `The full transcript of ${m.name} running ${planTitle(plan)} as game master.` } : {}
 }
 
 const first = (id: string) => nameOf(id).split(" ")[0]

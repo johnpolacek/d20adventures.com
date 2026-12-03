@@ -11,7 +11,7 @@ const REPO = "https://github.com/johnpolacek/d20adventures.com/blob/main"
 const day = (at: string) => new Date(at).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
 
 export const metadata: Metadata = {
-  title: "How It Works · D20 Bench",
+  title: "How It Works",
   description: "How D20 Adventures sources, runs, and grades its AI Game Master tests on the real 5E rules engine.",
 }
 

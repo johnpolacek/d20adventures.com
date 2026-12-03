@@ -13,14 +13,14 @@ const cinzel = localFont({ src: "../../../packages/ui/fonts/d20-display.woff2", 
 const syne = Syne_Mono({ subsets: ["latin"], variable: "--font-syne-mono", display: "swap", weight: "400" })
 const ledgerMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-update-mono", weight: ["400", "500"], display: "swap" })
 
-const title = "D20 Bench: Independent Analysis of AI Game Masters"
-const description = "Compare LLMs acting as RPG game masters across storytelling, combat, spellcasting and 5E rules."
+const title = "D20 Bench · Independent Analysis of AI Game Masters"
+const description = "Compare LLMs running the real D20 Adventures 5E engine and adventures across storytelling, combat, spellcasting, 5E rules, and GM spine."
 // The share card is the home page's title on its paper, drawn once to a still picture.
-const card = { url: "/images/share.jpg", width: 1200, height: 630, alt: "D20 Bench: Independent Analysis of AI Game Masters" }
+const card = { url: "/images/share.jpg", width: 1200, height: 630, alt: "D20 Bench · Independent Analysis of AI Game Masters" }
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://d20bench.com"),
-  title,
+  title: { default: title, template: "D20 Bench · %s" },
   description,
   icons: {
     // The game's die washed to sepia, like the one in the lockup. Apple's keeps the paper behind it, since iOS fills
