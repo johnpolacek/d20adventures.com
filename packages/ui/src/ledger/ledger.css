@@ -153,7 +153,8 @@ html[data-update-theme="dark"] .updates-page {
   background: var(--up-bg);
 }
 .updates-page::before,
-.up-surface::before {
+.up-surface::before,
+body:has(.updates-page) main + footer::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -165,8 +166,9 @@ html[data-update-theme="dark"] .updates-page {
 }
 /* The paper travels with the words: the page's grain and the sheet over it are as long as the page and scroll with
  * it, as one sheet of paper. D20 Bench lays its own ground, which keeps to the window, so it is left out here and
- * below. */
-.updates-page:not(.b-quest)::after {
+ * below. The site footer lies outside the page, so it wears the same grain and sheet for itself. */
+.updates-page:not(.b-quest)::after,
+body:has(.updates-page) main + footer::after {
   position: absolute;
   inset: 0;
 }
@@ -176,7 +178,8 @@ html[data-update-theme="dark"] .updates-page {
  * which keeps the plain pale page. `--up-sheet` is its strength at the window's edge and `--up-sheet-clear` half the
  * width of the clean middle. A window with no room beside that middle has no sheet. */
 @media (min-width: 720px) {
-  .updates-page:not(.b-quest)::after {
+  .updates-page:not(.b-quest)::after,
+  body:has(.updates-page) main + footer::after {
     --up-sheet: 0.9;
     /* The paper itself darkens toward its edges, as an old sheet does: a wash of brown under the grain. */
     --up-sheet-burn: rgb(120 66 12 / 0.18);
@@ -206,7 +209,8 @@ html[data-update-theme="dark"] .updates-page {
     );
   }
   /* By night the sheet is light specks, and far quieter. */
-  html[data-update-theme="dark"] .updates-page:not(.b-quest)::after {
+  html[data-update-theme="dark"] .updates-page:not(.b-quest)::after,
+  html[data-update-theme="dark"] body:has(.updates-page) main + footer::after {
     --up-sheet: 0.22;
     --up-sheet-speck: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='1' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .95 0 0 0 0 .8 0 0 0 0 .55 .8 0 0 0 -.36'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
     --up-sheet-fiber: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.012 .5' numOctaves='3' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .9 0 0 0 0 .72 0 0 0 0 .45 .7 0 0 0 -.31'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
@@ -396,12 +400,21 @@ html.up-look-change::view-transition-new(up-theme-switch) {
   }
 }
 
-/* The site footer, in the page's ink. */
+/* The site footer, in the page's ink, on the page's paper a shade darker: its own colour under the grain and sheet
+ * it wears above, which blend into that colour and nothing behind it. */
 body:has(.updates-page) main + footer {
-  background: transparent;
+  /* A wash of amber, which darkens the paper and warms it. */
+  --up-foot-shade: rgb(176 106 16 / 0.14);
+  isolation: isolate;
+  background:
+    linear-gradient(var(--up-foot-shade), var(--up-foot-shade)),
+    var(--up-bg);
   border-top-color: var(--up-line);
   color: var(--up-muted);
   font-family: var(--up-ui);
+}
+html[data-update-theme="dark"] body:has(.updates-page) main + footer {
+  --up-foot-shade: rgb(22 12 0 / 0.4);
 }
 
 /* Layout: one reading column, with the contents beside it on a wide window. */
