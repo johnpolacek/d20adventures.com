@@ -9,6 +9,132 @@
   },
   "models": [
     {
+      "id": "claude-haiku",
+      "stamps": [
+        {
+          "provider": "claude",
+          "askedModel": "haiku",
+          "resolvedModel": "claude-haiku-5-5",
+          "effort": "medium",
+          "cliVersion": "2.1.335 (Claude Code)",
+          "gitSha": "0fe5aedaf624f477d2df3ba87e3814d31ffc5b77",
+          "gitDirty": true,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-03T15:03:03.214Z"
+        },
+        {
+          "provider": "claude",
+          "askedModel": "haiku",
+          "resolvedModel": "claude-haiku-5-5",
+          "effort": "medium",
+          "cliVersion": "2.1.335 (Claude Code)",
+          "gitSha": "0fe5aedaf624f477d2df3ba87e3814d31ffc5b77",
+          "gitDirty": true,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-03T15:36:36.304Z"
+        }
+      ],
+      "plans": {
+        "total": 5,
+        "everyTime": 2,
+        "flaky": 1,
+        "alwaysWrong": 2,
+        "passedRuns": 7,
+        "totalRuns": 15
+      },
+      "probes": {
+        "total": 48,
+        "everyTime": 36,
+        "flaky": 9,
+        "alwaysWrong": 3,
+        "passedRuns": 123,
+        "totalRuns": 144
+      },
+      "probeGroups": {
+        "Combat": {
+          "total": 7,
+          "everyTime": 2,
+          "flaky": 3,
+          "alwaysWrong": 2,
+          "passedRuns": 10,
+          "totalRuns": 21
+        },
+        "Tactical Space": {
+          "total": 5,
+          "everyTime": 5,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 15,
+          "totalRuns": 15
+        },
+        "Spellcasting": {
+          "total": 12,
+          "everyTime": 10,
+          "flaky": 2,
+          "alwaysWrong": 0,
+          "passedRuns": 34,
+          "totalRuns": 36
+        },
+        "5E Rules & Features": {
+          "total": 11,
+          "everyTime": 8,
+          "flaky": 2,
+          "alwaysWrong": 1,
+          "passedRuns": 28,
+          "totalRuns": 33
+        },
+        "Saying No": {
+          "total": 11,
+          "everyTime": 9,
+          "flaky": 2,
+          "alwaysWrong": 0,
+          "passedRuns": 30,
+          "totalRuns": 33
+        },
+        "NPC Attitudes": {
+          "total": 2,
+          "everyTime": 2,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 6,
+          "totalRuns": 6
+        }
+      },
+      "faults": {
+        "deadContinues": 86,
+        "repeats": 8,
+        "errors": 0,
+        "pcLineHijacks": 0,
+        "deadNpcViolations": 0,
+        "stageDrops": 14
+      },
+      "schema": {
+        "firstTry": 1990,
+        "total": 2054
+      },
+      "calls": 2054,
+      "tasks": 1020,
+      "tokens": {
+        "input": 18085146,
+        "output": 1284541,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "taskMedianMs": 5939,
+      "taskP95Ms": 14558,
+      "price": {
+        "inputPerMTok": 0.1,
+        "outputPerMTok": 0.5,
+        "cacheReadPerMTok": 0.01,
+        "readAt": "2026-12-02",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing"
+      }
+    },
+    {
       "id": "gemini-hydrogen",
       "stamps": [
         {
