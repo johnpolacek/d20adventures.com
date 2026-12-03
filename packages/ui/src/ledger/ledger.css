@@ -35,6 +35,28 @@ body:has(.updates-page),
   --up-good: #2f6b3f;
   --up-warn: #8a5a12;
   --up-bad: #9a3324;
+  --up-gold: #b7832c;
+  --up-gold-hi: #e9c56c;
+  --up-gold-lo: #a3761f;
+  --up-crimson: #7a1f1c;
+  --up-crimson-hi: #b3443b;
+  --up-cream: #fbe9c8;
+  --up-semibold: 0.018em;
+  --up-panel-veil: rgb(255 255 255 / 0.3);
+  --up-panel-solid: #fdf7ea;
+  --up-cloth:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0 0 0 -.3'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>") 0 0 / 160px 160px,
+    repeating-linear-gradient(45deg, rgb(0 0 0 / 0.1) 0 1px, #0000 1px 3px),
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.06) 0 1px, #0000 1px 3px);
+  --up-frame: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><linearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='24' x2='0' y2='48'><stop stop-color='%23fff' stop-opacity='.7'/><stop offset='1' stop-color='%23fbf1de' stop-opacity='.9'/></linearGradient><path fill='url(%23g)' stroke='%23a87a26' stroke-width='1.2' d='M10 .6H62A10 10 0 0 0 71.4 10V62A10 10 0 0 0 62 71.4H10A10 10 0 0 0 .6 62V10A10 10 0 0 0 10 .6Z'/><path fill='none' stroke='%23d9b983' d='M13.3 4.5H58.7A14 14 0 0 0 67.5 13.3V58.7A14 14 0 0 0 58.7 67.5H13.3A14 14 0 0 0 4.5 58.7V13.3A14 14 0 0 0 13.3 4.5Z'/><g fill='%23b7832c' stroke='%23805a17' stroke-width='.6'><circle cx='3.6' cy='3.6' r='2.3'/><circle cx='68.4' cy='3.6' r='2.3'/><circle cx='3.6' cy='68.4' r='2.3'/><circle cx='68.4' cy='68.4' r='2.3'/></g></svg>");
+  --up-plaque-shadow: drop-shadow(0 3px 7px rgb(70 35 0 / 0.2));
+  --up-brass: linear-gradient(180deg, #8a5a2e 0%, #5e3b1c 55%, #3f2510 100%);
+  --up-brass-stroke: #4a2c12;
+  --up-chart-rect-stroke: rgb(40 16 0 / 0.55);
+  --up-board-track: rgb(60 30 0 / 0.13);
+  --up-board-track-shadow: inset 0 1px 2px rgb(40 20 0 / 0.4);
+  --up-board-fill: linear-gradient(180deg, #c7a06a, #8a6230);
+  --up-trade-filter: none;
   --up-grain: 0.5;
   --up-grain-blend: multiply;
   --up-glow: none;
@@ -73,6 +95,22 @@ html[data-update-theme="dark"] body:has(.updates-page),
   --up-good: #a8d3a4;
   --up-warn: #e3bf7a;
   --up-bad: #e79a8a;
+  --up-gold: #c9a15a;
+  --up-gold-hi: #ecd08c;
+  --up-gold-lo: #94702c;
+  --up-crimson: #7d211d;
+  --up-crimson-hi: #b84a40;
+  --up-panel-veil: rgb(0 0 0 / 0.5);
+  --up-panel-solid: #17110b;
+  --up-frame: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><linearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='24' x2='0' y2='48'><stop stop-color='%234a3822' stop-opacity='.5'/><stop offset='1' stop-color='%230f0b08' stop-opacity='.86'/></linearGradient><path fill='url(%23g)' stroke='%236b5226' stroke-width='1.2' d='M10 .6H62A10 10 0 0 0 71.4 10V62A10 10 0 0 0 62 71.4H10A10 10 0 0 0 .6 62V10A10 10 0 0 0 10 .6Z'/><path fill='none' stroke='%234a3a22' d='M13.3 4.5H58.7A14 14 0 0 0 67.5 13.3V58.7A14 14 0 0 0 58.7 67.5H13.3A14 14 0 0 0 4.5 58.7V13.3A14 14 0 0 0 13.3 4.5Z'/><g fill='%23c9a15a' stroke='%23000' stroke-width='.6'><circle cx='3.6' cy='3.6' r='2.3'/><circle cx='68.4' cy='3.6' r='2.3'/><circle cx='3.6' cy='68.4' r='2.3'/><circle cx='68.4' cy='68.4' r='2.3'/></g></svg>");
+  --up-plaque-shadow: drop-shadow(0 4px 10px rgb(0 0 0 / 0.6));
+  --up-brass: linear-gradient(180deg, #f3dfa8 0%, #d2ac62 50%, #9c7634 100%);
+  --up-brass-stroke: rgb(255 236 200 / 0.3);
+  --up-chart-rect-stroke: rgb(0 0 0 / 0.7);
+  --up-board-track: rgb(0 0 0 / 0.5);
+  --up-board-track-shadow: inset 0 1px 2px rgb(0 0 0 / 0.8);
+  --up-board-fill: linear-gradient(180deg, #b08c54, #6f5126);
+  --up-trade-filter: brightness(1.45) saturate(0.85);
   --up-grain: 0.1;
   --up-grain-blend: screen;
   --up-glow: radial-gradient(ellipse 70% 520px at 50% 0, rgb(255 184 104 / 0.06), rgb(255 184 104 / 0) 70%);
@@ -1386,4 +1424,864 @@ button.up-card:hover {
   margin: 2px 0 0;
   font-size: 12.5px;
   color: var(--up-faint);
+}
+
+/*
+ * The board: Ledger's quest-board dress, born on D20 Bench. Plaques framed by a scooped double-line SVG border with
+ * corner rivets, crimson cloth ribbons, wax seals, pass/fail pips, RPG line marks, ranked leaderboards, bar charts,
+ * and interactive trade-off plots. Every piece reads the Ledger tokens above, so it follows both day and night looks.
+ */
+
+/* A hairline out to both edges, fading at its ends, with a line-drawn d20 at the middle. */
+.up-rule {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 12px auto 26px;
+  color: var(--up-gold);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.up-rule i {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, #0000, currentColor 22%);
+}
+.up-rule i:last-child {
+  scale: -1 1;
+}
+.up-rule svg {
+  flex: none;
+  overflow: visible;
+}
+
+/* A centered display section heading with optional balanced deck under it. */
+.up-section {
+  margin: 0 0 24px;
+  color: var(--up-strong);
+  font-family: var(--font-display), var(--up-serif);
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.015em;
+  text-align: center;
+  -webkit-text-stroke: var(--up-semibold) currentColor;
+  text-wrap: balance;
+}
+.up-section:has(+ .up-section-dek) {
+  margin-bottom: 10px;
+}
+.up-section-dek {
+  margin: 0 auto 26px;
+  max-width: 48rem;
+  color: var(--up-muted);
+  font-family: var(--up-serif);
+  font-size: 18px;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Line marks: 32x32 RPG line icons drawn in currentColor. */
+.up-mark-icon {
+  display: inline-flex;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--up-gold-lo);
+}
+html[data-update-theme="dark"] .up-mark-icon,
+.up-surface[data-up-theme="dark"] .up-mark-icon {
+  color: var(--up-gold);
+}
+.up-mark-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* A shield-shaped swatch beside an item's name. */
+.up-shield {
+  flex: none;
+  display: inline-block;
+  width: 12px;
+  height: 14px;
+  clip-path: polygon(0 0, 100% 0, 100% 58%, 50% 100%, 0 58%);
+}
+
+/* A wax seal: crimson by default, gold for a leader or count, or parchment for a seam badge. */
+.up-seal {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, var(--up-crimson-hi), var(--up-crimson) 68%);
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.45),
+    inset 0 0 0 3px rgb(0 0 0 / 0.14),
+    inset 0 1px 0 4px rgb(255 255 255 / 0.1);
+  color: var(--up-cream);
+  font-family: var(--font-display), var(--up-serif);
+  font-size: 20px;
+  line-height: 1;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.up-seal.is-sm {
+  width: 32px;
+  height: 32px;
+  font-size: 15px;
+}
+.up-seal.is-lg {
+  width: 54px;
+  height: 54px;
+  font-size: 25px;
+}
+.up-seal.is-gold {
+  background: radial-gradient(circle at 36% 30%, #f8e6b0, var(--up-gold) 70%);
+  color: #3a1c00;
+  font-family: var(--up-serif);
+  font-size: 17px;
+  font-weight: 600;
+}
+.up-seal.is-gold.is-sm {
+  font-size: 14px;
+}
+.up-seal.is-paper {
+  background:
+    radial-gradient(circle at 36% 30%, rgb(255 248 230 / 0.7), rgb(255 248 230 / 0) 62%),
+    linear-gradient(rgb(160 110 50 / 0.22), rgb(160 110 50 / 0.22)),
+    var(--tex-paper, url("/images/app/backgrounds/paper-texture.png")) 0 0 / 160px 160px,
+    #ecd9b4;
+  box-shadow:
+    0 1px 3px rgb(60 30 0 / 0.4),
+    0 0 0 2px var(--up-gold),
+    inset 0 0 0 3px rgb(120 70 10 / 0.18),
+    inset 0 -4px 8px rgb(120 70 10 / 0.18);
+  color: var(--up-crimson);
+  -webkit-text-stroke: 0.7px var(--up-crimson);
+}
+
+/* Pass/fail run pips: a filled green seal for a pass, a crimson struck ring for a fail. */
+.up-pips {
+  display: inline-flex;
+  gap: 5px;
+  vertical-align: middle;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.up-pips i {
+  position: relative;
+  display: block;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+.up-pips .is-pass {
+  background: radial-gradient(circle at 36% 30%, #6fa77a, var(--up-good) 70%);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.22);
+}
+.up-pips .is-fail {
+  box-shadow: inset 0 0 0 1.6px var(--up-bad);
+}
+.up-pips .is-fail::after {
+  content: "";
+  position: absolute;
+  inset: 5.6px 1.5px;
+  background: var(--up-bad);
+  rotate: -45deg;
+}
+
+.up-verdict {
+  font-family: var(--up-ui);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.up-verdict.is-pass {
+  color: var(--up-good);
+}
+.up-verdict.is-flaky {
+  color: var(--up-warn);
+}
+.up-verdict.is-fail {
+  color: var(--up-bad);
+}
+
+/* Step chevrons beside a kicker, easing toward the page they lead to on hover. */
+.up-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 0 0 8px;
+  color: var(--up-gold-lo);
+  font-family: var(--up-ui);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+html[data-update-theme="dark"] .up-kicker,
+.up-surface[data-up-theme="dark"] .up-kicker {
+  color: var(--up-gold);
+}
+.up-step {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: inherit;
+  opacity: 0.8;
+  transition:
+    opacity 0.2s ease-out,
+    color 0.2s ease-out,
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.up-step svg {
+  width: 20px;
+  height: 20px;
+}
+a.up-step:hover,
+button.up-step:hover,
+a.up-step:focus-visible,
+button.up-step:focus-visible {
+  opacity: 1;
+  color: var(--up-strong);
+}
+:is(a, button).up-step[data-dir="prev"]:hover,
+:is(a, button).up-step[data-dir="prev"]:focus-visible {
+  transform: translateX(-5px);
+}
+:is(a, button).up-step[data-dir="next"]:hover,
+:is(a, button).up-step[data-dir="next"]:focus-visible {
+  transform: translateX(5px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .up-step:hover,
+  .up-step:focus-visible {
+    transform: none;
+  }
+}
+
+/* Board CTA pills and pill tab toggles in crimson cloth and parchment. */
+.up-board-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.up-board-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 22px;
+  border: 1px solid var(--up-gold-lo);
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--up-crimson-hi), var(--up-crimson));
+  color: var(--up-cream);
+  font-family: var(--up-ui);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  box-shadow: 0 2px 5px rgb(70 35 0 / 0.25);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    filter 140ms,
+    border-color 140ms;
+}
+.up-board-btn:hover {
+  filter: brightness(1.08);
+  color: var(--up-cream);
+}
+.up-board-btn.is-ghost {
+  border-color: var(--up-line-strong);
+  background: var(--up-panel-veil);
+  color: var(--up-strong);
+  box-shadow: none;
+}
+.up-board-btn.is-ghost:hover {
+  border-color: var(--up-gold-lo);
+  filter: none;
+  color: var(--up-strong);
+}
+
+.up-pill-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.up-pill-tabs :is(button, a) {
+  padding: 5px 15px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--up-muted);
+  font-family: var(--up-ui);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    color 120ms,
+    border-color 120ms,
+    background-color 120ms;
+}
+.up-pill-tabs :is(button, a):hover {
+  color: var(--up-strong);
+}
+.up-pill-tabs :is(button, a)[aria-pressed="true"],
+.up-pill-tabs :is(button, a)[aria-current="page"] {
+  border-color: var(--up-gold-lo);
+  background: linear-gradient(180deg, var(--up-crimson-hi), var(--up-crimson));
+  color: var(--up-cream);
+  font-weight: 600;
+}
+
+/* Framed stat tiles: icon, uppercase label, brass display number and subline. */
+.up-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0 0 28px;
+}
+@media (min-width: 900px) {
+  .up-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+.up-tiles > div {
+  padding: 20px 14px 18px;
+  border: 1px solid transparent;
+  border-image: var(--up-frame) 24 fill / 24px;
+  filter: var(--up-plaque-shadow);
+  text-align: center;
+}
+.up-tiles .up-mark-icon {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 6px;
+}
+.up-tiles dt {
+  color: var(--up-muted);
+  font-family: var(--up-ui);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.up-tiles dd {
+  margin: 2px 0 0;
+}
+.up-tiles b {
+  display: block;
+  background: var(--up-brass);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-family: var(--font-display), var(--up-serif);
+  font-size: clamp(24px, 3vw, 40px);
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+  -webkit-text-stroke: 0.7px var(--up-brass-stroke);
+}
+.up-tiles dd span {
+  display: block;
+  color: var(--up-muted);
+  font-family: var(--up-ui);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* A plaque: scooped double-bordered card with rivets and a crimson cloth ribbon title. */
+.up-plaque {
+  padding: 28px 34px 26px;
+  border: 1px solid transparent;
+  border-image: var(--up-frame) 24 fill / 24px;
+  filter: var(--up-plaque-shadow);
+  color: var(--up-text);
+  font-family: var(--up-serif);
+  font-size: 16.5px;
+  line-height: 1.6;
+}
+.up-plaque > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+.up-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 0 -46px;
+  padding: 7px 34px 7px 24px;
+  background: var(--up-cloth), linear-gradient(180deg, var(--up-crimson-hi), var(--up-crimson) 70%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
+  color: var(--up-cream);
+  font-family: var(--font-display), var(--up-serif);
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: 0.015em;
+  line-height: 1.3;
+  -webkit-text-stroke: var(--up-semibold) var(--up-cream);
+  text-shadow:
+    0 0 1px #000,
+    0 0 2px rgb(0 0 0 / 0.6);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.up-ribbon a {
+  color: inherit;
+  text-decoration: none;
+}
+.up-ribbon a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.up-ribbon .up-mark-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--up-gold-hi);
+}
+.up-ribbon .up-shield {
+  filter: drop-shadow(0 0 1px var(--up-cream)) drop-shadow(0 0 1px var(--up-cream));
+}
+.up-plaque-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.up-plaque-note {
+  width: 100%;
+  margin: 4px 0 0;
+  color: var(--up-muted);
+  font-family: var(--up-ui);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.up-plaque h3 {
+  margin: 18px 0 6px;
+  color: var(--up-strong);
+  font-family: var(--up-ui);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.up-plaque p {
+  margin: 0 0 0.7em;
+}
+.up-plaque p:last-child {
+  margin-bottom: 0;
+}
+.up-plaque ul {
+  margin: 0;
+  padding-left: 1.2em;
+  list-style: none;
+}
+.up-plaque ul > li {
+  position: relative;
+  margin: 0.3em 0;
+}
+.up-plaque ul > li::before {
+  content: "";
+  position: absolute;
+  left: -1.05em;
+  top: 0.68em;
+  width: 6px;
+  height: 6px;
+  background: var(--up-crimson);
+  rotate: 45deg;
+}
+.up-plaque code {
+  padding: 1px 5px;
+  border: 1px solid var(--up-line);
+  border-radius: 4px;
+  background: var(--up-panel-veil);
+  color: var(--up-strong);
+  font-family: var(--up-mono);
+  font-size: 0.86em;
+}
+@media (max-width: 640px) {
+  .up-plaque {
+    padding: 22px 24px 20px;
+  }
+  .up-ribbon {
+    margin-left: -36px;
+    padding-left: 18px;
+  }
+}
+
+/* Two equal-height plaques side by side, optionally joined by a seam seal. */
+.up-split {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  align-items: stretch;
+}
+@media (min-width: 900px) {
+  .up-split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.up-split-seam {
+  display: none;
+}
+@media (min-width: 900px) {
+  .up-split-seam {
+    display: inline-grid;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    translate: -50% -50%;
+  }
+}
+
+/* Supporting details inside a plaque: pull-quote action, fixed dice chips, metadata stamps, collapsible notes. */
+.up-action-quote {
+  margin: 0;
+  padding: 2px 0 2px 16px;
+  border-left: 3px solid var(--up-gold);
+  color: var(--up-strong);
+  font-size: 19px;
+  line-height: 1.45;
+}
+.up-dice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.up-dice span {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  border: 1px solid var(--up-line-strong);
+  border-radius: 6px;
+  background: var(--up-panel-veil);
+  color: var(--up-strong);
+  font-family: var(--up-mono);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.up-stamps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px 20px;
+  margin: 0;
+  font-family: var(--up-ui);
+}
+.up-stamps dt {
+  color: var(--up-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.up-stamps dd {
+  margin: 2px 0 0;
+  color: var(--up-strong);
+  font-family: var(--up-mono);
+  font-size: 14px;
+}
+.up-note-fold {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--up-line);
+  font-size: 15px;
+}
+.up-note-fold summary {
+  color: var(--up-muted);
+  font-family: var(--up-ui);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.up-note-fold p {
+  margin-top: 0.6em;
+}
+
+/* Ranked leaderboard plaque: ribbon heading, wax-seal ranks, shield swatches, recessed bars and mono scores. */
+.up-boards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+@media (min-width: 820px) {
+  .up-boards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.up-board {
+  padding: 22px 24px 12px;
+  border: 1px solid transparent;
+  border-image: var(--up-frame) 24 fill / 24px;
+  filter: var(--up-plaque-shadow);
+}
+.up-board > header {
+  margin-bottom: 6px;
+}
+.up-board .up-ribbon {
+  margin: 0 0 4px -36px;
+  padding: 7px 34px 7px 20px;
+  font-size: 20px;
+}
+.up-board > header p {
+  margin: 4px 0 0;
+  color: var(--up-muted);
+  font-family: var(--up-ui);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.up-board ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.up-board li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 11rem) 1fr 40px;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--up-line);
+  color: var(--up-muted);
+  font-family: var(--up-ui);
+  font-size: 15px;
+}
+.up-board li:last-child {
+  border-bottom: 0;
+}
+.up-board-rank {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--up-line-strong);
+  font-family: var(--up-serif);
+  font-size: 14px;
+  font-weight: 600;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.up-board .is-top {
+  color: var(--up-strong);
+  font-weight: 600;
+}
+.up-board .is-top .up-board-rank {
+  background: radial-gradient(circle at 36% 30%, var(--up-crimson-hi), var(--up-crimson) 68%);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.4),
+    inset 0 0 0 3px rgb(0 0 0 / 0.14),
+    inset 0 1px 0 4px rgb(255 255 255 / 0.1);
+  color: var(--up-cream);
+}
+.up-board .is-lead .up-board-rank {
+  background: radial-gradient(circle at 36% 30%, #f8e6b0, var(--up-gold) 70%);
+  color: #3a1c00;
+}
+.up-board-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.up-board-who a {
+  color: inherit;
+  text-decoration: none;
+}
+.up-board-who a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.up-board-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--up-board-track);
+  box-shadow: var(--up-board-track-shadow);
+  overflow: hidden;
+}
+.up-board-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--up-board-fill);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+  opacity: 0.6;
+}
+.up-board .is-top .up-board-fill {
+  opacity: 1;
+}
+.up-board .is-lead .up-board-fill {
+  background: linear-gradient(180deg, #f5dc92, #c9932f);
+}
+.up-board-num {
+  font-family: var(--up-mono);
+  font-size: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Framed SVG charts: vertical bar charts and scatter trade-off plots. */
+.up-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 24px;
+}
+.up-chart {
+  margin: 0;
+  padding: 24px 22px 10px;
+  border: 1px solid transparent;
+  border-image: var(--up-frame) 24 fill / 24px;
+  filter: var(--up-plaque-shadow);
+}
+.up-chart figcaption {
+  text-align: center;
+}
+.up-chart h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--up-strong);
+  font-family: var(--font-display), var(--up-serif);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.015em;
+  -webkit-text-stroke: var(--up-semibold) currentColor;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.up-chart figcaption p {
+  min-height: 2.6em;
+  margin: 6px 0 6px;
+  color: var(--up-muted);
+  font-family: var(--up-ui);
+  font-size: 14px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.up-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.up-chart text {
+  font-family: var(--up-ui);
+}
+.up-chart svg rect {
+  stroke: var(--up-chart-rect-stroke);
+  stroke-width: 0.7;
+}
+.up-chart-grid {
+  stroke: var(--up-line);
+  stroke-dasharray: 2 3;
+}
+.up-chart-axis {
+  stroke: var(--up-line-strong);
+}
+.up-chart-tick {
+  fill: var(--up-muted);
+  font-size: 10px;
+}
+.up-chart-label {
+  fill: var(--up-text);
+  font-size: 11px;
+}
+.up-chart-value {
+  fill: #fff7eb;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.up-chart-value.is-out {
+  fill: var(--up-strong);
+}
+
+/* Trade-off scatter chart: dotted paths joining a group's points and gold-ringed marks. */
+.up-trade {
+  padding: 20px 20px 14px;
+}
+.up-trade svg {
+  max-height: 540px;
+}
+.up-trade-title {
+  fill: var(--up-strong);
+  font-family: var(--font-display), var(--up-serif) !important;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0.015em;
+  stroke: var(--up-strong);
+  stroke-width: var(--up-semibold);
+}
+.up-trade-axis {
+  fill: var(--up-muted);
+  font-size: 15px;
+}
+.up-trade .up-chart-tick {
+  font-size: 13px;
+}
+.up-trade-line {
+  fill: none;
+  stroke-width: 3.5;
+  stroke-opacity: 0.8;
+  stroke-dasharray: 0.1 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.up-trade-leader {
+  stroke-width: 1;
+  stroke-opacity: 0.6;
+}
+.up-trade-dot {
+  stroke: var(--up-gold);
+  stroke-width: 2;
+  paint-order: stroke;
+  filter: var(--up-trade-filter);
+}
+.up-trade-label {
+  font-size: 15px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--up-panel-solid);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  filter: var(--up-trade-filter);
+}
+.up-trade .up-pill-tabs {
+  margin: 4px 0 8px;
+}
+.up-trade figcaption p {
+  min-height: 0;
+  margin: 0;
 }

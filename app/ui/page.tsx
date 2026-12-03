@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default function UIPage() {
-  return <Showcase />
+export default async function UIPage({ searchParams }: { searchParams: Promise<{ look?: string }> }) {
+  const { look } = await searchParams
+  const initialLook = look === "ledger" || look === "shared" ? look : "game"
+  return <Showcase initialLook={initialLook} />
 }

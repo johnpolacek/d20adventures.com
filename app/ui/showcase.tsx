@@ -43,6 +43,11 @@ import { Textarea } from "@d20/ui/textarea"
 import { Heading } from "@d20/ui/typography/heading"
 import { Ornament } from "@d20/ui/typography/ornament"
 import { dropCap, textShadow, textShadowSpread } from "@d20/ui/typography/styles"
+import { LedgerBarChart } from "@d20/ui/ledger/bar-chart"
+import { LedgerDivider, LedgerPips, LedgerPlaque, LedgerSeal, LedgerSplit, LedgerStep, LedgerSwatch, LedgerTiles, LedgerVerdict } from "@d20/ui/ledger/board"
+import { LedgerLeaderboard } from "@d20/ui/ledger/leaderboard"
+import { BookMark, CoinMark, DieMark, HourglassMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
+import { LedgerTradeChart } from "@d20/ui/ledger/trade-chart"
 import { cn } from "@/lib/utils"
 import { headerImage } from "@/lib/images"
 import { LedgerShell } from "@/components/layout/ledger-page"
@@ -747,6 +752,241 @@ function DeskSample() {
   )
 }
 
+const BOARD_MARKS = [
+  { name: "Die", Icon: DieMark },
+  { name: "Coin", Icon: CoinMark },
+  { name: "Hourglass", Icon: HourglassMark },
+  { name: "Book", Icon: BookMark },
+  { name: "Scales", Icon: ScalesMark },
+  { name: "Swords", Icon: SwordsMark },
+  { name: "Wand", Icon: WandMark },
+  { name: "Shield", Icon: ShieldMark },
+]
+
+const BOARD_MODELS = [
+  { id: "opus", name: "Opus 4.6", group: "Anthropic", color: "#c16036", score: 94, seconds: 5.4, cents: 4.8, story: 96, combat: 92 },
+  { id: "sonnet", name: "Sonnet 4.6", group: "Anthropic", color: "#d58654", score: 89, seconds: 3.1, cents: 1.9, story: 91, combat: 88 },
+  { id: "gpt", name: "GPT-5.4", group: "OpenAI", color: "#2c6a58", score: 91, seconds: 4.2, cents: 3.4, story: 91, combat: 90 },
+  { id: "mini", name: "GPT-5 Mini", group: "OpenAI", color: "#52917b", score: 78, seconds: 2.0, cents: 0.6, story: 79, combat: 76 },
+  { id: "pro", name: "Gemini Pro", group: "Google", color: "#2e4a70", score: 86, seconds: 3.8, cents: 2.2, story: 88, combat: 84 },
+  { id: "flash", name: "Gemini Flash", group: "Google", color: "#5c7ca8", score: 74, seconds: 1.6, cents: 0.4, story: 72, combat: 75 },
+]
+
+const BOARD_TRADE_MEASURES = [
+  { key: "cost", tab: "Cost", axis: "Cost per task", tick: (n: number) => `${n}¢` },
+  { key: "time", tab: "Time", axis: "Seconds per task", tick: (n: number) => `${n}s` },
+] as const
+
+const BOARD_STEPS = ["Combat & Space · 01 of 03", "Spellcasting · 02 of 03", "Saying No · 03 of 03"]
+
+// Ledger's quest-board dress, from D20 Bench: riveted plaques, crimson ribbons, wax seals, pips, marks, leaderboards and charts.
+function BoardSample() {
+  const [stepIndex, setStepIndex] = useState(1)
+  const [runTab, setRunTab] = useState("Run 1")
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col items-center gap-3">
+        <p className="up-kicker">
+          <LedgerStep back title={stepIndex > 0 ? BOARD_STEPS[stepIndex - 1] : undefined} onClick={stepIndex > 0 ? () => setStepIndex((i) => i - 1) : undefined} />
+          <span>{BOARD_STEPS[stepIndex]}</span>
+          <LedgerStep title={stepIndex < BOARD_STEPS.length - 1 ? BOARD_STEPS[stepIndex + 1] : undefined} onClick={stepIndex < BOARD_STEPS.length - 1 ? () => setStepIndex((i) => i + 1) : undefined} />
+        </p>
+        <h2 className="up-section !mb-0">Quest Board</h2>
+        <p className="up-section-dek !mb-1">
+          Riveted plaques, crimson ribbons, wax seals, line marks, ranked lists, and SVG charts in Ledger’s day and night ink.
+        </p>
+        <LedgerDivider className="!my-2" />
+      </div>
+
+      <div className="grid grid-cols-4 gap-3 sm:grid-cols-8">
+        {BOARD_MARKS.map(({ name, Icon }) => (
+          <div key={name} className="flex flex-col items-center gap-1.5 rounded-lg border border-[var(--up-line)] bg-[var(--up-panel-veil)] py-3">
+            <span className="up-mark-icon">
+              <Icon />
+            </span>
+            <span className="font-sans text-xs text-[var(--up-muted)]">{name}</span>
+          </div>
+        ))}
+      </div>
+
+      <LedgerTiles
+        className="!mb-0"
+        tiles={[
+          { label: "Ruling Probes", value: "36", note: "3 runs each (108 total)", icon: <ScalesMark /> },
+          { label: "Playthroughs", value: "4", note: "3 runs each (12 total)", icon: <BookMark /> },
+          { label: "Grading", value: "Code only", note: "no LLM judge", icon: <ShieldMark /> },
+          { label: "Game Version", value: "v0.9.4", note: "commit 55d2a8a7", icon: <DieMark /> },
+        ]}
+      />
+
+      <LedgerSplit seam="&">
+        <LedgerPlaque
+          title="Scene & Ruling"
+          icon={<ScalesMark />}
+          note="A riveted plaque with a crimson cloth ribbon, pull-quote action, fixed dice, and diamond bullets."
+        >
+          <p className="up-action-quote">“I duck behind the overturned spice cart and loose an arrow at the watch captain.”</p>
+          <h3>Fixed Rolls</h3>
+          <div className="up-dice">
+            {[17, 6, 14, 20, 9].map((n, i) => (
+              <span key={i}>{n}</span>
+            ))}
+          </div>
+          <h3>What Code Checks</h3>
+          <ul>
+            <li>
+              Resolves attack roll against <code>AC 16</code> with half cover from the cart.
+            </li>
+            <li>Spends one arrow from inventory and rolls weapon damage cleanly.</li>
+            <li>Does not invent extra actions or speak for the hero.</li>
+          </ul>
+          <details className="up-note-fold">
+            <summary>Encounter Notes</summary>
+            <p>The cart stands 25 feet from the gatehouse arch and grants half cover (+2 AC) along the south lane.</p>
+          </details>
+        </LedgerPlaque>
+
+        <LedgerPlaque
+          title="Marks & Controls"
+          icon={<ShieldMark />}
+          aside={
+            <>
+              <LedgerPips runs={[{ pass: true }, { pass: true }, { pass: true }]} />
+              <LedgerVerdict status="pass" />
+            </>
+          }
+        >
+          <h3>Seals &amp; Swatches</h3>
+          <div className="flex flex-wrap items-center gap-3">
+            <LedgerSeal size="sm">1</LedgerSeal>
+            <LedgerSeal>I</LedgerSeal>
+            <LedgerSeal tone="gold" size="sm">
+              12
+            </LedgerSeal>
+            <LedgerSeal tone="gold">94</LedgerSeal>
+            <LedgerSeal tone="paper" size="sm">
+              &amp;
+            </LedgerSeal>
+            <div className="flex items-center gap-2 pl-2">
+              {BOARD_MODELS.slice(0, 4).map((m) => (
+                <LedgerSwatch key={m.id} color={m.color} />
+              ))}
+            </div>
+          </div>
+
+          <h3>Run Pips &amp; Verdicts</h3>
+          <div className="flex flex-col gap-1.5 font-sans">
+            <div className="flex items-center gap-3">
+              <LedgerPips runs={[{ pass: true }, { pass: true }, { pass: true }]} />
+              <LedgerVerdict status="pass" />
+            </div>
+            <div className="flex items-center gap-3">
+              <LedgerPips runs={[{ pass: true }, { pass: false }, { pass: true }]} />
+              <LedgerVerdict status="flaky" />
+            </div>
+            <div className="flex items-center gap-3">
+              <LedgerPips runs={[{ pass: false }, { pass: false }, { pass: false }]} />
+              <LedgerVerdict status="fail" />
+            </div>
+          </div>
+
+          <h3>Metadata Stamps</h3>
+          <dl className="up-stamps">
+            <div>
+              <dt>Suite</dt>
+              <dd>v0.4</dd>
+            </div>
+            <div>
+              <dt>Effort</dt>
+              <dd>medium</dd>
+            </div>
+            <div>
+              <dt>Commit</dt>
+              <dd>55d2a8a7</dd>
+            </div>
+          </dl>
+
+          <h3>Board Actions &amp; Pill Tabs</h3>
+          <div className="flex flex-col gap-3">
+            <div className="up-board-actions">
+              <a href="#board" className="up-board-btn">
+                See Every Run
+              </a>
+              <a href="#board" className="up-board-btn is-ghost">
+                How It Works
+              </a>
+            </div>
+            <div className="up-pill-tabs !justify-start" role="group" aria-label="Sample runs">
+              {["Run 1", "Run 2", "Run 3"].map((label) => (
+                <button key={label} type="button" aria-pressed={runTab === label} onClick={() => setRunTab(label)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </LedgerPlaque>
+      </LedgerSplit>
+
+      <div className="up-charts">
+        <LedgerBarChart
+          title="GM Intelligence"
+          icon={<DieMark />}
+          note="Share of adventure runs finished cleanly and rulings right"
+          better="higher"
+          ticks={[0, 20, 40, 60, 80, 100]}
+          bars={BOARD_MODELS.map((m) => ({ id: m.id, name: m.name, value: m.score, label: String(m.score), color: m.color }))}
+        />
+        <LedgerBarChart
+          title="Time per Task"
+          icon={<HourglassMark />}
+          note="Median seconds from player action to GM answer"
+          better="lower"
+          tick={(n) => `${n}s`}
+          bars={BOARD_MODELS.map((m) => ({ id: m.id, name: m.name, value: m.seconds, label: m.seconds.toFixed(1), color: m.color }))}
+        />
+        <LedgerBarChart
+          title="Cost per Task"
+          icon={<CoinMark />}
+          note="Cents per player action at public list rates"
+          better="lower"
+          tick={(n) => `${n}¢`}
+          bars={BOARD_MODELS.map((m) => ({ id: m.id, name: m.name, value: m.cents, label: m.cents.toFixed(1), color: m.color }))}
+        />
+      </div>
+
+      <LedgerTradeChart
+        title="GM Intelligence"
+        caption="Each dotted line joins one maker’s models. Up and to the right is smarter for less."
+        measures={BOARD_TRADE_MEASURES}
+        points={BOARD_MODELS.map((m) => ({
+          id: m.id,
+          name: m.name,
+          group: m.group,
+          color: m.color,
+          score: m.score,
+          values: { cost: m.cents, time: m.seconds },
+        }))}
+      />
+
+      <div className="up-boards">
+        <LedgerLeaderboard
+          title="Storytelling"
+          icon={<BookMark />}
+          note="Share of runs across 4 adventures that reach their ending cleanly"
+          entries={BOARD_MODELS.map((m) => ({ id: m.id, name: m.name, color: m.color, value: m.story }))}
+        />
+        <LedgerLeaderboard
+          title="Combat & Space"
+          icon={<SwordsMark />}
+          note="Share of runs across compound turns, cover and tactical space calls ruled right"
+          entries={BOARD_MODELS.map((m) => ({ id: m.id, name: m.name, color: m.color, value: m.combat }))}
+        />
+      </div>
+    </div>
+  )
+}
+
 // The faces both looks set. Ledger reads in the serif with its forms in the sans, and the game sets its labels in Syne Mono where Ledger's prompts take JetBrains Mono.
 const faces = [
   { name: "Display", note: "Cinzel Decorative · game titles and buttons, Ledger titles", className: "font-display text-2xl" },
@@ -1129,13 +1369,13 @@ const tiles: Tile[] = [
 type Look = "game" | "ledger" | "shared"
 const LOOKS: { look: Look; name: string; note: string }[] = [
   { look: "game", name: "Game", note: "The dark stage: play, the desktop app, and every screen that is played." },
-  { look: "ledger", name: "Ledger", note: "Parchment, for pages that are read (Updates, About, Terms) and used (Admin, the Asset Library)." },
+  { look: "ledger", name: "Ledger", note: "Parchment, for pages that are read (Updates, About, Terms), used (Admin, the Asset Library), and hung as a board (D20 Bench)." },
   { look: "shared", name: "Shared", note: "Faces and popups that both looks use." },
 ]
 
 // The tab is kept in the address, as /ui?look=ledger, so a link opens on it.
-function useLook(): [Look, (look: Look) => void] {
-  const [look, setLook] = useState<Look>("game")
+function useLook(initial: Look): [Look, (look: Look) => void] {
+  const [look, setLook] = useState<Look>(initial)
   useEffect(() => {
     const given = new URLSearchParams(window.location.search).get("look")
     if (given === "ledger" || given === "shared") setLook(given)
@@ -1205,8 +1445,8 @@ function Head({ look, setLook, ledger }: { look: Look; setLook: (look: Look) => 
  * so the header's switch shows it light or dark: a reading page in both looks side by side, then the desk. Shared is
  * what both looks use.
  */
-export function Showcase() {
-  const [look, setLook] = useLook()
+export function Showcase({ initialLook = "game" }: { initialLook?: Look }) {
+  const [look, setLook] = useLook(initialLook)
 
   if (look === "ledger") {
     return (
@@ -1221,6 +1461,10 @@ export function Showcase() {
             02 Desk
           </p>
           <DeskSample />
+          <p className="up-label !mt-16" id="board">
+            03 Board
+          </p>
+          <BoardSample />
         </div>
       </LedgerShell>
     )
