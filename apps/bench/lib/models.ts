@@ -16,11 +16,23 @@ export const colors: Record<string, string> = {
 
 export const modelOf = (id: string) => benchModels.find((m) => m.id === id)
 
-// Where each page lives. Runs count from 1. The tests by models matrix is on the home page.
+export const categorySlugs: Record<string, string> = {
+  Storytelling: "storytelling",
+  "Combat & Space": "combat",
+  Spellcasting: "spellcasting",
+  "5E Rules & Features": "rules",
+  "Saying No & Boundaries": "boundaries",
+}
+
+// Where each page lives. Runs count from 1. The full tests by models matrix also sits on the home page.
 export const href = {
   method: "/method",
+  models: "/models",
   model: (id: string) => `/models/${id}`,
-  tests: "/#tests",
+  playthroughs: "/playthroughs",
+  tests: "/tests",
+  matrix: "/#tests",
+  category: (name: string) => (name === "Storytelling" ? "/playthroughs" : `/tests#${categorySlugs[name] ?? ""}`),
   test: (id: string, model?: string) => `/tests/${id}${model ? `#${model}` : ""}`,
   plan: (id: string, model?: string) => `/playthroughs/${id}${model ? `#${model}` : ""}`,
   run: (plan: string, model: string, run: number) => `/playthroughs/${plan}/${model}/${run}`,

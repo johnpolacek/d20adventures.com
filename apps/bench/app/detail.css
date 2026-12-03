@@ -518,7 +518,8 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     line-height: 1.3;
   }
   /* A model's color on the ribbon's crimson, lit at its edge so the dark inks still show. */
-  .b-plaque h2 .b-dot {
+  .b-plaque h2 .b-dot,
+  .b-board h3 .b-dot {
     filter: drop-shadow(0 0 1px var(--q-cream)) drop-shadow(0 0 1px var(--q-cream));
   }
   .b-plaque-aside {
@@ -1303,6 +1304,16 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   .b-card-count .b-seal {
     width: 40px;
     height: 40px;
+  }
+  .b-board h3 a {
+    color: inherit;
+  }
+  .b-board h3 a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .b-matrix tbody[id] {
+    scroll-margin-top: 24px;
   }
   .b-card-note {
     margin: 8px 0 12px;

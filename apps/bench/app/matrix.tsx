@@ -2,7 +2,7 @@ import { benchModels, categoryScore } from "@d20/bench"
 import Link from "next/link"
 import { planCopy, planTitle, testTitle } from "@/lib/copy"
 import { detailsOf, statusOf, suite } from "@/lib/details"
-import { colors, href } from "@/lib/models"
+import { categorySlugs, colors, href } from "@/lib/models"
 import { results } from "@/lib/results"
 import { Pips } from "./sheet"
 
@@ -12,8 +12,9 @@ type Row = { id: string; title: string; note?: string; to: (model?: string) => s
  * The tests by models matrix: a row a test, a column a model, a cell that test's runs on that model. Each cell opens
  * the runs behind it, each test its own page and each model its own.
  */
-export function Matrix() {
-  const sections = suite.categories.map((category) => ({
+export function Matrix({ filter = "all" }: { filter?: "all" | "plans" | "probes" } = {}) {
+  const categories = suite.categories.filter((category) => (filter === "plans" ? !!category.plans : filter === "probes" ? !category.plans : true))
+  const sections = categories.map((category) => ({
     category,
     groups: category.plans
       ? [
@@ -65,7 +66,7 @@ export function Matrix() {
             </tr>
           </thead>
           {sections.map(({ category, groups }) => (
-            <tbody key={category.name}>
+            <tbody key={category.name} id={filter === "probes" ? categorySlugs[category.name] : undefined}>
               <tr className="b-matrix-cat">
                 <th scope="colgroup" className="b-matrix-test">
                   {category.name}

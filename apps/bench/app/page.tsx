@@ -137,6 +137,7 @@ export default function Home() {
               <Leaderboard
                 key={c.name}
                 title={c.name}
+                href={href.category(c.name)}
                 icon={categoryIcons[c.name]}
                 note={categoryNote(c)}
                 entries={rows.map((r) => ({ id: r.id, name: r.model.name, color: colors[r.id], value: categoryScore(r, c), href: href.model(r.id) }))}

@@ -174,7 +174,7 @@ export default function Method() {
           const count = (c.groups ?? []).reduce((n, g) => n + (suite.probes[g]?.length ?? 0), 0)
           const examples = (categoryExamples[c.name] ?? []).filter((id) => probeIds(suite).includes(id))
           return (
-            <Card key={c.name} title={c.name} icon={categoryIcons[c.name] ?? <DieMark />} note={categoryBlurbs[c.name]}>
+            <Card key={c.name} title={<Link href={href.category(c.name)}>{c.name}</Link>} icon={categoryIcons[c.name] ?? <DieMark />} note={categoryBlurbs[c.name]}>
               <p className="b-card-count">
                 <span className="b-seal is-gold">{count}</span> probes × {suite.runs} runs
               </p>
@@ -232,7 +232,7 @@ export default function Method() {
           </p>
           <p>
             Consistency still shows in the{" "}
-            <Link className="b-link" href={href.tests}>
+            <Link className="b-link" href={href.matrix}>
               matrix
             </Link>{" "}
             (

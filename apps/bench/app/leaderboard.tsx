@@ -13,12 +13,14 @@ export function Leaderboard({
   icon,
   note,
   entries,
+  href,
   max = 100,
 }: {
   title: string
   icon: ReactNode
   note: string
   entries: Entry[]
+  href?: string
   max?: number
 }) {
   const ranked = [...entries].sort((a, b) => b.value - a.value)
@@ -29,7 +31,7 @@ export function Leaderboard({
           <span className="b-chart-icon" aria-hidden>
             {icon}
           </span>
-          {title}
+          {href ? <Link href={href}>{title}</Link> : title}
         </h3>
         <p>{note}</p>
       </header>
