@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -19,6 +19,7 @@ import type { Character } from "@d20/gm-core/types/character"
 import { isAttackRoll, isCastRoll } from "@d20/gm-core/validations/roll-requirement-schema"
 import { encounterFloor } from "../runtime/floor"
 import { type CallMeter, localLlm } from "../runtime/llm"
+import { flushSessionCleanup } from "../runtime/sessions.mjs"
 import { formatForecast, gradeForecast, optAll, parseExpectations } from "./eval-forecast"
 import { summarize } from "./eval-reliability"
 import { loadArraySuite, parseSuite } from "./eval-suites"
@@ -230,7 +231,8 @@ async function probeRuns(probe: Probe, runs: number, failFast: boolean, provider
 
 async function runOnce(probe: Probe, provider: string, modelName: string | undefined, effort: string | undefined, onCall: CallMeter): Promise<Graded> {
   const { hero, encounter, floor, everyone, standing } = await prepareProbe(probe)
-  const model = localLlm(provider, mkdtempSync(join(tmpdir(), "check-probe-")), undefined, true, modelName, false, { effort, onCall, onSchema: runMeter.onSchema })
+  const scratch = mkdtempSync(join(tmpdir(), "check-probe-"))
+  const model = localLlm(provider, scratch, undefined, true, modelName, false, { effort, onCall, onSchema: runMeter.onSchema })
   try {
     const { readAction } = createRollRequirementService({ llm: model.llm } as GmPorts)
     const reading = await readAction(probe.action, standing, {
@@ -390,6 +392,7 @@ async function runOnce(probe: Probe, provider: string, modelName: string | undef
     return { id: probe.id, pass: false, faults: [String(error)], got: null, error: true }
   } finally {
     model.close()
+    rmSync(scratch, { recursive: true, force: true })
   }
 }
 
@@ -495,6 +498,7 @@ async function main() {
     if (blind) writeFileSync(resolve(opt("--out")!), JSON.stringify({ ...meta, blind: true, ...summary }, null, 2))
     else writeFileSync(resolve(opt("--out")!), JSON.stringify({ ...meta, summary, probes: graded }, null, 2))
   }
+  await flushSessionCleanup()
   process.exit(graded.every((g) => g.pass) ? 0 : 1)
 }
 

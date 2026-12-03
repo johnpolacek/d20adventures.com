@@ -11,6 +11,7 @@ import { type HostPost, hostLoop, remoteStore } from "./host"
 import { followQueue } from "./host-watch"
 import { localLlm } from "./llm"
 import { loadPacks } from "./packs"
+import { flushSessionCleanup } from "./sessions.mjs"
 import { useCreator } from "./scenes-node"
 import { PAINTERS, type Painter, paint, storeArt } from "./paint"
 
@@ -223,6 +224,7 @@ async function main() {
     stop()
     await queue?.close().catch(() => {})
     model.close()
+    await flushSessionCleanup(5_000)
     rmSync(scratch, { recursive: true, force: true })
     clearInterval(parentWatch)
   }

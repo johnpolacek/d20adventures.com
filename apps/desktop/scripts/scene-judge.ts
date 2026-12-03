@@ -10,7 +10,7 @@ import { hasText, type StoryBeat } from "@d20/gm-core/story/beats"
 import { nameOf, type StoryNames, scriptLine } from "@d20/gm-core/story/render"
 import type { RuntimeArtifacts } from "@d20/gm-core/wiki-adventures/types"
 import { z } from "zod"
-import { createSession } from "../runtime/sessions.mjs"
+import { createSession, flushSessionCleanup } from "../runtime/sessions.mjs"
 import type { Pack } from "../runtime/game"
 import { schemaLlm } from "../runtime/llm"
 import type { Save } from "../runtime/store"
@@ -243,6 +243,7 @@ export async function judgeRounds(
       return judged
     })
   } finally {
+    await flushSessionCleanup()
     rmSync(cwd, { recursive: true, force: true })
   }
 }

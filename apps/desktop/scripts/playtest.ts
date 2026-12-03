@@ -12,6 +12,7 @@ import { applyCharacterUpdates } from "../runtime/characters"
 import { type GameCommand, game, type Packs, transitionsOf } from "../runtime/game"
 import { type HostJob, type HostPost, hostLoop } from "../runtime/host"
 import { localLlm } from "../runtime/llm"
+import { flushSessionCleanup } from "../runtime/sessions.mjs"
 import { LocalStore } from "../runtime/store"
 import { checkExpectWorld, type DeadNpcViolation, deadNpcViolationsOf, type ExpectWorld } from "./eval-reliability"
 import { loadRecordSuite, parseSuite } from "./eval-suites"
@@ -162,7 +163,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   for (const suffix of ["", "-wal", "-shm"]) rmSync(join(dir, `adventure.sqlite${suffix}`), { force: true })
   const store = new LocalStore(join(dir, "adventure.sqlite"), transitionsOf(packs))
   store.acquire()
-  const scratch = mkdtempSync(join(dir, "session-"))
+  const scratch = mkdtempSync(join(tmpdir(), "d20-session-"))
   const started = Date.now()
   const calls: Call[] = []
   const errors: string[] = []
@@ -359,6 +360,8 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   } finally {
     m.close()
     store.close()
+    await flushSessionCleanup()
+    rmSync(scratch, { recursive: true, force: true })
   }
   // What a scripted hero says next in this encounter: their next line, or a click on the stage.
   function replyFor(stage: Plan, actor: TurnRecord["characters"][number], turn: TurnRecord): Extract<GameCommand, { kind: "reply" }> {

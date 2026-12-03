@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { delimiter, dirname } from "node:path"
 import test from "node:test"
 import { ClaudeSession, claudeArgs, claudeArgsAt, efforts, minimalEnv } from "./cli.mjs"
-import { createSession, parseAntigravityModels } from "./sessions.mjs"
+import { createSession, flushSessionCleanup, parseAntigravityModels, setAntigravityCleaner } from "./sessions.mjs"
 
 test("CLI environment excludes credential variables and parent agent context", () => {
   assert.deepEqual(
@@ -108,5 +108,48 @@ test("concurrent sessions in one folder never read a half-written GM agent file"
     assert.ok(readFileSync(file, "utf8").endsWith(`${system}\n`))
   } finally {
     rmSync(cwd, { recursive: true, force: true })
+  }
+})
+
+test("AntigravitySession cleans its conversation_id after child exit and flushes cleanly", async () => {
+  const { EventEmitter } = await import("node:events")
+  const batches = []
+  let active = 0
+  let maxActive = 0
+  setAntigravityCleaner(async (ids) => {
+    active++
+    maxActive = Math.max(maxActive, active)
+    batches.push(ids)
+    await new Promise((r) => setTimeout(r, 15))
+    active--
+  })
+  try {
+    const fakeSession = (id) => {
+      const session = createSession("antigravity", process.cwd(), "system", "gemini-4-hydrogen-medium")
+      const child = new EventEmitter()
+      session.child = child
+      session.childClosed = new Promise((resolve) => {
+        child.on("close", () => {
+          session.childExited = true
+          session.cleanConversation()
+          resolve()
+        })
+      })
+      session.consume(JSON.stringify({ event: "init", conversation_id: id, init: { agent: "d20-gm", model: "gemini-4-hydrogen-medium" } }))
+      session.consume(JSON.stringify({ event: "result", result: { conversation_id: id, status: "SUCCESS", response: "ok" } }))
+      return { session, child }
+    }
+    const a = fakeSession("conv-aaa")
+    const b = fakeSession("conv-bbb")
+    a.session.close()
+    b.session.close()
+    // Simulate child processes exiting asynchronously after SIGTERM.
+    setTimeout(() => a.child.emit("close", 0), 5)
+    setTimeout(() => b.child.emit("close", 0), 10)
+    await flushSessionCleanup(2000)
+    assert.equal(maxActive, 1)
+    assert.deepEqual(batches.flat().sort(), ["conv-aaa", "conv-bbb"])
+  } finally {
+    setAntigravityCleaner(null)
   }
 })

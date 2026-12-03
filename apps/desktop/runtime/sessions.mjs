@@ -288,6 +288,58 @@ export function writeGmAgent(cwd, system) {
   return file
 }
 
+// Antigravity has no --no-session-persistence flag: every GM call writes a saved conversation to disk and adds it to
+// `/resume`. Each closed session queues its conversation_id here so one non-overlapping `agy conversations clean`
+// removes them once their child process has exited.
+const pendingAntigravityClean = new Set()
+const closingAntigravityChildren = new Set()
+let antigravityCleanRun = null
+const defaultAntigravityCleaner = (ids) =>
+  runBounded(locate("antigravity"), ["conversations", "clean", "--yes", ...ids], { cwd: tmpdir(), timeout: 15_000 })
+let antigravityCleaner = defaultAntigravityCleaner
+
+export function setAntigravityCleaner(fn) {
+  antigravityCleaner = fn ?? defaultAntigravityCleaner
+}
+
+function drainAntigravityClean() {
+  if (antigravityCleanRun || pendingAntigravityClean.size === 0) return antigravityCleanRun
+  const ids = [...pendingAntigravityClean]
+  pendingAntigravityClean.clear()
+  antigravityCleanRun = Promise.resolve()
+    .then(() => antigravityCleaner(ids))
+    .catch(() => {})
+    .finally(() => {
+      antigravityCleanRun = null
+      if (pendingAntigravityClean.size > 0) drainAntigravityClean()
+    })
+  return antigravityCleanRun
+}
+
+function queueAntigravityClean(id) {
+  if (!id) return
+  pendingAntigravityClean.add(id)
+  drainAntigravityClean()
+}
+
+// Wait for recently closed Antigravity children to exit and finish removing their ephemeral conversations.
+// Call before process.exit() in scripts that stop right after closing a session.
+export async function flushSessionCleanup(timeoutMs = 15_000) {
+  const deadline = Date.now() + timeoutMs
+  while (closingAntigravityChildren.size > 0) {
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) return
+    await Promise.race([Promise.allSettled([...closingAntigravityChildren]), new Promise((r) => setTimeout(r, remaining))])
+  }
+  while (antigravityCleanRun || pendingAntigravityClean.size > 0) {
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) return
+    const run = drainAntigravityClean()
+    if (!run) break
+    await Promise.race([run, new Promise((r) => setTimeout(r, remaining))])
+  }
+}
+
 // Antigravity runs in print mode over streamed JSON, as the GM agent written into the session's
 // folder: a custom agent with no tools, whose body is the system prompt. Its init event lists the CLI's tools
 // whatever the agent may use, so the lockdown is that agent being the one that runs, and any tool step failing the
@@ -308,6 +360,8 @@ class AntigravitySession {
     this.requests = 0
     this.toolEvents = 0
     this.closed = false
+    this.childExited = false
+    this.cleaned = false
     this.initPromise = null
     this.start = performance.now()
   }
@@ -317,6 +371,11 @@ class AntigravitySession {
     this.initPromise = this.initialize().catch((error) => {
       if (!this.closed) this.fail(error instanceof Error ? error.message : "launch_failed")
     })
+  }
+  cleanConversation() {
+    if (!this.conversationId || this.cleaned) return
+    this.cleaned = true
+    queueAntigravityClean(this.conversationId)
   }
   async initialize() {
     if (this.failure || this.closed) throw new Error(this.failure ?? "closed")
@@ -331,8 +390,13 @@ class AntigravitySession {
     this.child.stdin.on("error", () => {})
     this.child.stderr.on("data", () => {})
     this.child.on("error", () => this.fail("launch_failed"))
-    this.child.on("close", () => {
-      if (!this.closed) this.fail("process_exited")
+    this.childClosed = new Promise((resolve) => {
+      this.child.on("close", () => {
+        this.childExited = true
+        this.cleanConversation()
+        resolve()
+        if (!this.closed) this.fail("process_exited")
+      })
     })
     this.bytes = 0
     this.child.stdout.on("data", (chunk) => {
@@ -348,6 +412,11 @@ class AntigravitySession {
     } catch {
       this.fail("invalid_stream")
       return
+    }
+    const conversationId = event.conversation_id ?? event.init?.conversation_id ?? event.result?.conversation_id
+    if (typeof conversationId === "string" && conversationId) {
+      this.conversationId = conversationId
+      if (this.childExited) this.cleanConversation()
     }
     if (event.event === "init") {
       this.model = event.init?.model
@@ -408,6 +477,10 @@ class AntigravitySession {
       this.pending = null
     }
     if (!this.child) return
+    if (this.childClosed && !this.childExited) {
+      const tracked = this.childClosed.finally(() => closingAntigravityChildren.delete(tracked))
+      closingAntigravityChildren.add(tracked)
+    }
     stop(this.child)
   }
 }

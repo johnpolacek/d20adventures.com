@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -10,6 +10,7 @@ import { spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { applyCharacterUpdates } from "../runtime/characters"
 import { adventureList, type GameCommand, game, type Packs, suggest, transitionsOf } from "../runtime/game"
 import { localLlm } from "../runtime/llm"
+import { flushSessionCleanup } from "../runtime/sessions.mjs"
 import { meter, stamp } from "./run-stamp"
 import { LocalStore } from "../runtime/store"
 import { loadRecordSuite, parseSuite } from "./eval-suites"
@@ -94,7 +95,7 @@ function seed(store: LocalStore, probe: Probe) {
 async function play(probe: Probe, packs: Packs, dir: string, rounds: number, log: (line: string) => void): Promise<string> {
   const store = new LocalStore(join(dir, "adventure.sqlite"), transitionsOf(packs))
   store.acquire()
-  const scratch = mkdtempSync(join(dir, "session-"))
+  const scratch = mkdtempSync(join(tmpdir(), "d20-session-"))
   const m = localLlm(provider, scratch, (patch) => applyCharacterUpdates(store.current().characters, patch.characterUpdates), true, modelName, true, { effort, onCall: gmMeter.onCall, onSchema: gmMeter.onSchema })
   const step = async (command: GameCommand) => {
     await game(store, packs, m.llm)(command)
@@ -150,6 +151,8 @@ async function play(probe: Probe, packs: Packs, dir: string, rounds: number, log
   } finally {
     m.close()
     store.close()
+    await flushSessionCleanup()
+    rmSync(scratch, { recursive: true, force: true })
   }
 }
 

@@ -94,6 +94,14 @@ const providerOf = (p: string) => (p === "gemini" ? "antigravity" : p)
 // Stamps written before game versions get theirs from their commit. A clean tree means clean game files.
 const withGame = (s: Stamp): Stamp => (s.gameVersion ? s : { ...s, gameVersion: gameVersion(s.gitSha), gameDirty: s.gitDirty })
 
+// Audited no-op gameVersion aliases: commits that touched a bundled runner file purely for post-run cleanup
+// with zero change to prompts, schemas, game rules, adventures, or grading.
+const equivalentGameVersions: Record<string, string> = {
+  // 2238bcbb: deletes temp dirs and ephemeral Antigravity conversations in finally{} after runs finish.
+  b23836fefdc7: "7edc4d4c379a",
+}
+const canonicalGame = (v: string | undefined) => (v ? (equivalentGameVersions[v] ?? v) : v)
+
 export function modelResult(modelId: string, scorecardPath: string, probesPath: string): { row: Omit<ModelResult, "price">; game: string; sha: string } {
   const model = benchModels.find((m) => m.id === modelId) ?? refuse(`no bench model ${modelId}. Models: ${benchModels.map((m) => m.id).join(", ")}`)
   const card = read<Card>(scorecardPath)
@@ -120,7 +128,7 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
   }
   const sweepStamp = stamps[0][1]!
   const probeStamp = stamps[1][1]!
-  if (sweepStamp.gameVersion !== probeStamp.gameVersion) refuse(`the sweep played game ${sweepStamp.gameVersion}, the probes game ${probeStamp.gameVersion}`)
+  if (canonicalGame(sweepStamp.gameVersion) !== canonicalGame(probeStamp.gameVersion)) refuse(`the sweep played game ${sweepStamp.gameVersion}, the probes game ${probeStamp.gameVersion}`)
   if (!trial && (card.runs !== suite.runs || probes.runs !== suite.runs)) refuse(`${suite.id} runs each case ${suite.runs} times: the sweep ran ${card.runs}, the probes ${probes.runs}`)
   if (!sameSet(card.plans, suite.plans)) refuse(`the sweep played ${card.plans.join(", ")}, not ${suite.id}'s plans`)
   const ids = probeIds(suite)
@@ -160,7 +168,7 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
       ? tallyOf(planPasses, card.runs)
       : { total: card.plans.length, everyTime: card.everyTime!, flaky: card.flaky!, alwaysWrong: card.alwaysFail! }
   return {
-    game: sweepStamp.gameVersion!,
+    game: canonicalGame(sweepStamp.gameVersion)!,
     sha: sweepStamp.gitSha,
     row: {
       id: model.id,
@@ -261,7 +269,7 @@ export function agree(row: Pick<ModelResult, "id" | "plans" | "probes">, details
 export function merge(existing: Results | undefined, suite: string, ran: { game: string; sha: string }, row: ModelResult, newRelease: boolean): Results {
   const fresh = !existing || existing.sample || newRelease
   if (!fresh && existing.suite !== suite) refuse(`${existing.suite} results cannot take a ${suite} row. Pass --new-release to start over`)
-  if (!fresh && existing.release.gameVersion !== ran.game)
+  if (!fresh && canonicalGame(existing.release.gameVersion) !== canonicalGame(ran.game))
     refuse(`the release is game ${existing.release.gameVersion ?? "unversioned"} and this model played game ${ran.game}. Every model of a release plays one game. Pass --new-release to start over`)
   const base: Results = fresh ? { format: 1, suite, sample: false, release: { gitSha: ran.sha, gameVersion: ran.game, at: new Date().toISOString() }, models: [] } : existing
   const models = [...base.models.filter((m) => m.id !== row.id), row].sort((a, b) => benchModels.findIndex((m) => m.id === a.id) - benchModels.findIndex((m) => m.id === b.id))
