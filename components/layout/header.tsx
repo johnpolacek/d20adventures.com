@@ -40,12 +40,13 @@ export default function Header() {
             src="/images/d20.jpg"
           />
           <div className="flex flex-col">
-            <div className={cn(!isBig && "scale-[.8] sm:scale-[.6] -ml-5 sm:-ml-12 font-semibold")}>
+            {/* The display face has one weight (400), so a stroke in currentColor sets it bold cleanly across sizes and themes. */}
+            <div className={cn("font-normal", !isBig && "scale-[.8] sm:scale-[.6] -ml-5 sm:-ml-12")}>
               <span className="sr-only">D20 Adventures</span>
               <span aria-hidden="true">
-                <span className={cn("text-2xl sm:text-4xl text-primary-600 mr-1", !isBig && "text-2xl")}>D20</span>
-                <span className={cn("text-xl sm:text-3xl text-primary-500 relative -top-px", !isBig && "text-xl")}>A</span>
-                <span className={cn("text-lg sm:text-2xl text-primary-500 relative -top-[3px]", !isBig && "text-sm")}>dventures</span>
+                <span className={cn("text-2xl sm:text-4xl text-primary-600 mr-1 [-webkit-text-stroke:0.04em_currentColor]", !isBig && "text-2xl")}>D20</span>
+                <span className={cn("text-xl sm:text-3xl text-primary-500 relative -top-px [-webkit-text-stroke:0.04em_currentColor]", !isBig && "text-xl")}>A</span>
+                <span className={cn("text-lg sm:text-2xl text-primary-500 relative -top-[3px] [-webkit-text-stroke:0.04em_currentColor]", !isBig && "text-sm")}>dventures</span>
               </span>
             </div>
           </div>
@@ -69,7 +70,7 @@ export default function Header() {
           data-site-nav
           href="/about"
           className={cn(
-            "text-xs sm:text-sm font-bold font-display tracking-wide transition-[color,opacity] duration-150 hover:text-accent-950 active:opacity-70",
+            "text-xs sm:text-sm font-normal font-display tracking-wide [-webkit-text-stroke:0.05em_currentColor] transition-[color,opacity] duration-150 hover:text-accent-950 active:opacity-70",
             path === "/about" ? "text-accent-950" : "text-accent-950/70"
           )}
         >
