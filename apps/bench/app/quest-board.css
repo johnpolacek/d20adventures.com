@@ -154,9 +154,14 @@
       radial-gradient(circle at 100% 0, #0000 10.4px, #000 11px);
     mask-composite: intersect;
   }
+  /* The table's plaque is a scroller, so its grain keeps inside it: overhanging the plaque by the frame's 1px, it
+   * gave the plaque scroll bars it has no use for. Both rules name the div, to outweigh the list above. */
+  div.b-scroll::before {
+    inset: 0;
+  }
   /* A table too wide for a narrow window scrolls sideways inside its plaque, and the grain would slide with it. */
   @media (max-width: 1159px) {
-    .b-scroll::before {
+    div.b-scroll::before {
       content: none;
     }
   }
@@ -430,61 +435,106 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   }
 }
 
-/* ── The map table (the leaderboard only): an engraved map lies still under the page while the page scrolls over it.
- *    It shows across the head of the page, down both margins beside the column, and in a band above the footer. The
- *    map shares the column's row of a two-row grid, so it ends where the footer begins. Its mask scrolls with the
- *    page, and the picture inside it keeps to the window. ── */
+/* ── The map margins (the leaderboard only): an engraved map lies still under the page, a coast down its left
+ *    and an island sea down its right, seen in the margins beside the column and, at the very head, reaching in toward the name from both sides. A low shore runs
+ *    along the foot of the page, standing on the footer. The margins share the column's row of a two-row grid, so
+ *    they end where the footer begins. Their mask scrolls with the page, and the pictures inside it keep to the
+ *    window. ── */
 .updates-page.b-quest.b-home {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr auto;
 
+  /* The paper lies still with the map: the page's grain and the sheet over it keep to the window, and what the
+   * page holds slides across them. The burnt edges and the light behind the title are washes of colour with no
+   * grain, so they stay with the page, where the title is. */
+  &::before,
+  .b-ground {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100vh;
+    height: 100lvh;
+  }
   .b-map,
   .up-layout {
     grid-area: 1 / 1;
   }
-  /* Room under the last words for the map's band. */
+  /* Room under the last words for the shore. */
   .up-layout {
     width: 100%;
-    padding-bottom: max(24vw, 200px);
+    padding-bottom: max(16vw, 190px);
   }
   .b-foot {
+    position: relative;
     grid-row: 2;
     margin-top: 0;
+  }
+  .b-map,
+  .b-foot::before {
+    z-index: -1;
+    pointer-events: none;
+    /* The plates' paper is white, so multiplied onto the page only their ink shows. */
+    mix-blend-mode: multiply;
+    opacity: 0.85;
   }
   .b-map {
     /* The margin beside the column: half of what the page has over the column's 1400px, or the layout's own 20px. */
     --margin: max(20px, calc(50% - 700px));
     position: relative;
-    z-index: -1;
-    pointer-events: none;
-    /* The plate's paper is white, so multiplied onto the page only its ink shows. */
-    mix-blend-mode: multiply;
-    opacity: 0.85;
+    /* Three windows onto the plates, all shut before the shore: the margins beside the column, fading out before
+     * it, and two at the head. Beside the name the plates show almost to it, the name being wider to its right
+     * than to its left. Beside the title and the 900px line under it they keep to the corners. The last four
+     * layers make those two: how far in the first reaches, cut to how far down it runs or to the second, which
+     * is its own reach cut to its own depth. */
     mask-image:
-      linear-gradient(to bottom, #000 265px, #0000 485px),
-      linear-gradient(to right, #000 calc(var(--margin) - 40px), #0000 calc(var(--margin) + 4px), #0000 calc(100% - var(--margin) - 4px), #000 calc(100% - var(--margin) + 40px)),
-      linear-gradient(to top, #000 max(15vw, 130px), #0000 max(26vw, 210px));
+      linear-gradient(to top, #0000 max(12vw, 150px), #000 max(22vw, 260px)),
+      linear-gradient(to right, #000 calc(var(--margin) - 46px), #0000 calc(var(--margin) - 2px), #0000 calc(100% - var(--margin) + 2px), #000 calc(100% - var(--margin) + 46px)),
+      linear-gradient(to right, #000 calc(50% - 330px), #0000 calc(50% - 250px), #0000 calc(50% + 325px), #000 calc(50% + 405px)),
+      linear-gradient(to bottom, #000 190px, #0000 270px),
+      linear-gradient(to right, #000 calc(50% - 620px), #0000 calc(50% - 470px), #0000 calc(50% + 470px), #000 calc(50% + 620px)),
+      linear-gradient(to bottom, #000 270px, #0000 420px);
+    mask-composite: intersect, add, intersect, add, intersect, add;
   }
+  /* Each plate is a third as wide as it is tall, drawn from its outer edge across three fifths of its width at its
+   * natural spread, and across all of it at its head, so the page crops the map and nothing is drawn to fit a strip. It is sized by the window's width, so its small things
+   * stay one size on a short window. The window shows the plate from its head, as far down as it reaches. */
   .b-map::before {
+    --plate: clamp(400px, 29vw, 500px);
     content: "";
     display: block;
     position: sticky;
     top: 0;
     height: 100vh;
     height: 100lvh;
-    background: url("/images/map-table.avif") center / cover no-repeat;
+    background:
+      url("/images/map-coast-left.avif") left top / auto max(100%, calc(3 * var(--plate))) no-repeat,
+      url("/images/map-coast-right.avif") right top / auto max(100%, calc(3 * var(--plate))) no-repeat;
+  }
+  /* The shore is three times as wide as it is tall and drawn along its foot. On a narrow window it keeps a width
+   * its small things can be read at, and shows its middle. */
+  .b-foot::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: max(33.34vw, 150px);
+    background: url("/images/map-shore.avif") center bottom / max(100%, 760px) auto no-repeat;
   }
 }
-/* By night the map is drawn in gold ink on its own clear ground, over the page's dark edges and under the column. */
+/* By night the plates are drawn in gold ink on their own clear ground, over the page's dark edges and under the column. */
 html[data-update-theme="dark"] .updates-page.b-quest.b-home {
-  .b-map {
+  .b-map,
+  .b-foot::before {
     z-index: 0;
     mix-blend-mode: normal;
     opacity: 0.42;
   }
   .b-map::before {
-    background-image: url("/images/map-table-night.avif");
+    background-image: url("/images/map-coast-left-night.avif"), url("/images/map-coast-right-night.avif");
+  }
+  .b-foot::before {
+    background-image: url("/images/map-shore-night.avif");
   }
   .up-layout {
     z-index: 1;

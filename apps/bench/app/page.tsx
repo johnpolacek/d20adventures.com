@@ -59,7 +59,7 @@ export default function Home() {
   return (
     <LedgerShell className="b-quest b-home">
       <div className="b-ground" aria-hidden />
-      {/* The map table: an engraved map that lies still under the page, seen at its head, margins and foot. */}
+      {/* The map margins: slender engraved margins that stand still at the sides of the window, with corners at the head. */}
       <div className="b-map" aria-hidden />
       <div className="b-theme">
         <LedgerThemeToggle />
