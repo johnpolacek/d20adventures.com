@@ -13,9 +13,26 @@ const cinzel = localFont({ src: "../../../packages/ui/fonts/d20-display.woff2", 
 const syne = Syne_Mono({ subsets: ["latin"], variable: "--font-syne-mono", display: "swap", weight: "400" })
 const ledgerMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-update-mono", weight: ["400", "500"], display: "swap" })
 
+const title = "D20 Bench: Independent Analysis of AI Game Masters"
+const description = "Compare LLMs acting as RPG game masters across storytelling, combat, spellcasting and 5E rules."
+// The share card is the home page's title on its paper, drawn once to a still picture.
+const card = { url: "/images/share.jpg", width: 1200, height: 630, alt: "D20 Bench: Independent Analysis of AI Game Masters" }
+
 export const metadata: Metadata = {
-  title: "D20 Bench: Independent Analysis of AI Game Masters",
-  description: "Compare LLMs acting as RPG game masters across storytelling, combat, spellcasting and 5E rules.",
+  metadataBase: new URL("https://d20bench.com"),
+  title,
+  description,
+  icons: {
+    // The game's die washed to sepia, like the one in the lockup. Apple's keeps the paper behind it, since iOS fills
+    // transparency with black.
+    icon: [
+      { url: "/images/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/images/favicon.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/images/apple-touch-icon.png",
+  },
+  openGraph: { title, description, siteName: "D20 Bench", type: "website", images: [card] },
+  twitter: { card: "summary_large_image", title, description, images: [card.url] },
 }
 
 const TABLE = "0.0 0.02 0.05 0.085 0.123 0.165 0.209 0.255 0.304 0.354 0.406 0.46 0.515 0.571 0.629 0.688 0.748 0.81 0.872 1 1"
