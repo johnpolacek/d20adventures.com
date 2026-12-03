@@ -1181,9 +1181,8 @@ html[data-update-theme="dark"] .updates-page.b-quest {
         inset 0 0 0 3px rgb(120 70 10 / 0.18),
         inset 0 -4px 8px rgb(120 70 10 / 0.18);
       color: var(--q-crimson);
-      font-size: 28px;
-      font-weight: 700;
-      -webkit-text-stroke: 0.6px var(--q-crimson);
+      font-size: 27px;
+      -webkit-text-stroke: 0.7px var(--q-crimson);
     }
   }
   .b-cards {
