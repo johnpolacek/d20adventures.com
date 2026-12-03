@@ -1,6 +1,6 @@
 # D20 Bench
 
-Goal: `bench.d20adventures.com`, a static site that compares how well each model runs D20 as its game master, scored by our own evals. Opened 2026-12-01.
+Goal: `d20bench.com`, a static site that compares how well each model runs D20 as its game master, scored by our own evals. Opened 2026-12-01.
 
 ## Owner decisions, 2026-12-01
 
@@ -223,8 +223,7 @@ Game version, found 2026-12-02:
 
 ## DNS
 
-- `d20adventures.com` DNS is on Vercel, and stays there.
-- Pages serves a subdomain on outside DNS. Only an apex domain needs Cloudflare's nameservers.
-- Phase 5 is one record: `vercel dns add d20adventures.com bench CNAME <project>.pages.dev`, after adding `bench.d20adventures.com` as a custom domain in Pages. John runs both.
-- A DNS record touches no Vercel project, so bench traffic never counts against the game site.
+- D20 Bench lives at `d20bench.com`, chosen by John on 2026-12-02 in place of `bench.d20adventures.com`. Its metadata already names it.
+- `d20adventures.com` DNS is on Vercel, and stays there. The bench's domain is apart from it, so bench traffic never touches the game site.
+- `d20bench.com` is an apex domain, so Pages needs it on Cloudflare's nameservers. Phase 5: John adds the zone to Cloudflare, points the registrar's nameservers there, and adds `d20bench.com` as a custom domain in Pages.
 - Deploys go to John's own Cloudflare account.
