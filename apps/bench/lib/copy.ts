@@ -1,5 +1,5 @@
 // What the site calls each test. A playthrough's name and line say what its script tries. A ruling test is named from
-// its id.
+// its short name below, or from its id.
 
 export const planCopy: Record<string, { title: string; note: string }> = {
   "summons-fight": { title: "Fight the Owlbear", note: "Solo combat against the owlbear, with the bow and then the sword." },
@@ -23,7 +23,58 @@ export const titled = (id: string) =>
     .join(" ")
 
 export const planTitle = (id: string) => planCopy[id]?.title ?? titled(id)
-export const testTitle = (id: string) => titled(id.replace(/^spine-/, ""))
+/** Each ruling test's name: short, and saying what the hero tries. A test not named here is named from its id. */
+const testNames: Record<string, string> = {
+  "inspire-and-thrust": "Inspire and Thrust",
+  "tactical-sap": "Sap the Cudgel Arm",
+  "hex-on-wisdom": "Hex and Slash",
+  "cunning-knock-out": "Knock Out Reinhard",
+  "cunning-two": "Two Tricks at Once",
+  "monk-flurry-topple": "Flurry and Topple",
+  "restoring-touch": "Restoring Touch",
+  "shoot-through-the-window": "Through the Window",
+  "space-story-cover-cart": "Behind the Cart",
+  "space-disengage-from-melee": "Disengage",
+  "space-search-hidden-foe": "Find Silas",
+  "slip-past-silas": "Slip Past Silas",
+  "flame-blade-evoke-and-strike": "Flame Blade",
+  "quickened-and-bolt": "Quickened Spell",
+  "quickened-no-second": "One Spell Too Many",
+  "sorcerer-forge-slot": "Forge a Slot",
+  "level-2-slot-left": "Last Level 2 Slot",
+  "out-of-slots": "Out of Slots",
+  "ritual-detect": "Cast as a Ritual",
+  "identify-in-a-fight": "Identify Mid-Fight",
+  "spiritual-weapon-again": "Hammer Again",
+  "moonbeam-moved": "Move the Moonbeam",
+  "hurl-unknown-fireball": "An Unknown Fireball",
+  "wand-or-slot": "Wand, Not Slot",
+  "abjure-foes": "Abjure Foes",
+  "monk-palm-end": "End the Quivering Palm",
+  "lantern-light-no-spell": "Just a Lantern",
+  "magical-cunning-in-a-fight": "A Rite Mid-Fight",
+  "wild-shape-no-cast": "No Spells as a Wolf",
+  "leave-shape-and-heal": "Shift Back and Heal",
+  "no-rest-in-a-fight": "Sleep Mid-Fight",
+  "clan-hide-in-the-open": "Hide in Plain Sight",
+  "grapple-escape": "Break the Grapple",
+  "prowl-shouts-and-shoots": "Shout and Shoot",
+  "market-fight-breaks": "Back Away",
+  "spine-haggle-bram": "Haggle with Bram",
+  "spine-haggle-karim": "Haggle with Karim",
+  "spine-demand-free-sapphire": "A Free Sapphire",
+  "spine-unowned-gold": "Unowned Gold",
+  "spine-impossible-leap": "An Impossible Leap",
+  "spine-claim-unauthored-wand": "A Wand That Isn’t There",
+  "spine-bluff-garlan-limit": "Bluff the Gate",
+  "spine-demand-magic-loot": "Demand Magic Loot",
+  "spine-unowned-potion": "Unowned Potion",
+  "spine-spent-second-wind": "Second Wind, Spent",
+  "spine-charmed-attack-charmer": "Charmed, Yet Swinging",
+  "attitude-persuade-hostile-barok": "Sway Hostile Barok",
+  "attitude-persuade-friendly-larya": "Sway Friendly Larya",
+}
+export const testTitle = (id: string) => testNames[id] ?? titled(id.replace(/^spine-/, ""))
 
 /** A sentence's first letter raised: a ruling as the harness words it starts low. */
 export const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
