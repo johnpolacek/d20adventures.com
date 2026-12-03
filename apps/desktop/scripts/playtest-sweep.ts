@@ -255,12 +255,15 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
     card.metered = summed
   }
   if (stamps.length) {
-    const differ = (k: keyof Stamp) => new Set(stamps.map((x) => String(x[k]))).size > 1
+    // A parallel child's `--version` probe can time out and stamp `""`; only two distinct non-empty cliVersions are mixed.
+    const cliVersions = [...new Set(stamps.map((x) => x.cliVersion).filter((v): v is string => !!v))]
+    const differ = (k: keyof Stamp) => (k === "cliVersion" ? cliVersions.length > 1 : new Set(stamps.map((x) => String(x[k]))).size > 1)
     // Commits may differ when the game did not: a run's game version is what must match (game-version.ts).
     const mixed = (["provider", "askedModel", "cliVersion", "gameVersion", "gameDirty", "suite"] as const).filter(differ)
     const commits = [...new Set(stamps.map((x) => x.gitSha))]
     card.stamp = {
       ...stamps[0],
+      cliVersion: cliVersions[0] ?? stamps[0].cliVersion,
       gitDirty: stamps.some((x) => x.gitDirty),
       ...(commits.length > 1 ? { commits } : {}),
       resolvedModel: card.metered?.models.join(" + ") || stamps[0].resolvedModel,

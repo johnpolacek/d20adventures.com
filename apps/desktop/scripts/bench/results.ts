@@ -161,7 +161,7 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
       )
     : null
 
-  const strip = ({ mixed: _mixed, ...s }: Stamp & { mixed?: string[] }): Stamp => s
+  const strip = ({ mixed: _mixed, ...s }: Stamp & { mixed?: string[] }): Stamp => ({ ...s, ...(s.gameVersion ? { gameVersion: canonicalGame(s.gameVersion) } : {}) })
   const planPasses = card.plans.map((plan) => (card.each ?? []).filter((e) => e.plan === plan && e.pass).length)
   const plansTally: Tally =
     card.each?.length === card.plans.length * card.runs
@@ -172,7 +172,7 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
     sha: sweepStamp.gitSha,
     row: {
       id: model.id,
-      stamps: [strip(sweepStamp), probeStamp],
+      stamps: [strip(sweepStamp), strip(probeStamp)],
       plans: plansTally,
       probes: tallyOf(ids.map((id) => byId.get(id)!.passes), probes.runs),
       probeGroups,

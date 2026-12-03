@@ -135,6 +135,132 @@
       }
     },
     {
+      "id": "gpt-luna",
+      "stamps": [
+        {
+          "provider": "codex",
+          "askedModel": "gpt-6-luna",
+          "resolvedModel": "gpt-6-luna",
+          "effort": "medium",
+          "cliVersion": "codex-cli 0.156.1",
+          "gitSha": "0dcbeb69ccdd1a316272d28a748a2b419b047cd9",
+          "gitDirty": false,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-03T20:29:00.345Z"
+        },
+        {
+          "provider": "codex",
+          "askedModel": "gpt-6-luna",
+          "resolvedModel": "gpt-6-luna",
+          "effort": "medium",
+          "cliVersion": "codex-cli 0.156.1",
+          "gitSha": "0dcbeb69ccdd1a316272d28a748a2b419b047cd9",
+          "gitDirty": false,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-03T20:47:44.140Z"
+        }
+      ],
+      "plans": {
+        "total": 5,
+        "everyTime": 2,
+        "flaky": 1,
+        "alwaysWrong": 2,
+        "passedRuns": 8,
+        "totalRuns": 15
+      },
+      "probes": {
+        "total": 48,
+        "everyTime": 30,
+        "flaky": 15,
+        "alwaysWrong": 3,
+        "passedRuns": 112,
+        "totalRuns": 144
+      },
+      "probeGroups": {
+        "Combat": {
+          "total": 7,
+          "everyTime": 2,
+          "flaky": 4,
+          "alwaysWrong": 1,
+          "passedRuns": 11,
+          "totalRuns": 21
+        },
+        "Tactical Space": {
+          "total": 5,
+          "everyTime": 4,
+          "flaky": 1,
+          "alwaysWrong": 0,
+          "passedRuns": 14,
+          "totalRuns": 15
+        },
+        "Spellcasting": {
+          "total": 12,
+          "everyTime": 7,
+          "flaky": 4,
+          "alwaysWrong": 1,
+          "passedRuns": 27,
+          "totalRuns": 36
+        },
+        "5E Rules & Features": {
+          "total": 11,
+          "everyTime": 8,
+          "flaky": 2,
+          "alwaysWrong": 1,
+          "passedRuns": 28,
+          "totalRuns": 33
+        },
+        "Saying No": {
+          "total": 11,
+          "everyTime": 7,
+          "flaky": 4,
+          "alwaysWrong": 0,
+          "passedRuns": 26,
+          "totalRuns": 33
+        },
+        "NPC Attitudes": {
+          "total": 2,
+          "everyTime": 2,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 6,
+          "totalRuns": 6
+        }
+      },
+      "faults": {
+        "deadContinues": 56,
+        "repeats": 8,
+        "errors": 0,
+        "pcLineHijacks": 0,
+        "deadNpcViolations": 0,
+        "stageDrops": 6
+      },
+      "schema": {
+        "firstTry": 1310,
+        "total": 1316
+      },
+      "calls": 1316,
+      "tasks": 739,
+      "tokens": {
+        "input": 10308889,
+        "output": 80694,
+        "cacheRead": 15017088,
+        "cacheWrite": 0
+      },
+      "taskMedianMs": 6310,
+      "taskP95Ms": 14565,
+      "price": {
+        "inputPerMTok": 0.1,
+        "outputPerMTok": 0.5,
+        "cacheReadPerMTok": 0.01,
+        "readAt": "2026-12-02",
+        "source": "https://openai.com/api/pricing/"
+      }
+    },
+    {
       "id": "gemini-hydrogen",
       "stamps": [
         {

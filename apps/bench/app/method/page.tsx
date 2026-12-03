@@ -187,11 +187,17 @@ export default function Method() {
           &amp;
         </span>
         <Plaque title="What the Model Handles">
-          <p>D20 Bench only tests the calls the LLM actually makes at the table:</p>
+          <p>
+            Players type whatever they want against open-ended adventure notes, not menu options or fixed fields. Code enforces the sheet after a call is
+            made, so D20 Bench tests the unstructured judgment in front of it:
+          </p>
           <ul>
             <li>Picking the right skill, save, attack, spell, or feature, and setting the DC (5 to 30).</li>
             <li>Reading compound turns like Action + Bonus Action, Weapon Mastery, Cunning Strike, and Metamagic.</li>
-            <li>Saying no to haggling fixed prices, unowned gold or items, impossible leaps, and broken NPC limits.</li>
+            <li>
+              Saying no to sheet limits like empty slots or unowned gear before the engine has to reject them, and to story limits like fixed prices,
+              impossible leaps, and NPC boundaries.
+            </li>
             <li>Running multi-scene play without stalling, repeating NPC lines, resurrecting dead NPCs, or breaking JSON.</li>
           </ul>
         </Plaque>
