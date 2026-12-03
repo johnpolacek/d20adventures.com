@@ -134,6 +134,18 @@ export async function getActiveAdventureForUser() {
   }
 }
 
+// The owner takes a game off their player page, with its turns, chat and reports. Only the owner may, since the
+// game is everyone's at the table. A game the desktop app hosts is left to the app, which ends it there.
+export async function removeOwnAdventure(adventureId: Id<"adventures">) {
+  const { userId } = await auth()
+  if (!userId) throw new Error("Sign in to remove an adventure.")
+  const adventure = await convex.query(api.adventure.getAdventureById, { adventureId })
+  if (!adventure) return
+  if (adventure.ownerId !== userId) throw new Error("Only the adventure’s owner can remove it.")
+  if (adventure.host) throw new Error("This adventure is hosted from the desktop app. End it there.")
+  await convex.mutation(api.adventure.deleteAdventureCascade, { adventureId })
+}
+
 export async function getAdventuresForUser() {
   const { userId } = await auth()
   if (!userId) return []
