@@ -12,6 +12,11 @@
   --q-crimson: #7a1f1c;
   --q-crimson-hi: #b3443b;
   --q-cream: #fbe9c8;
+  /* The ribbons' cloth, laid over their crimson: a fine weave crossed both ways under a mottle of grain. */
+  --q-cloth:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0 0 0 -.3'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>") 0 0 / 160px 160px,
+    repeating-linear-gradient(45deg, rgb(0 0 0 / 0.1) 0 1px, #0000 1px 3px),
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.06) 0 1px, #0000 1px 3px);
   --b-panel-solid: #fdf7ea;
   --b-frame: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><linearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='24' x2='0' y2='48'><stop stop-color='%23fff' stop-opacity='.7'/><stop offset='1' stop-color='%23fbf1de' stop-opacity='.9'/></linearGradient><path fill='url(%23g)' stroke='%23a87a26' stroke-width='1.2' d='M10 .6H62A10 10 0 0 0 71.4 10V62A10 10 0 0 0 62 71.4H10A10 10 0 0 0 .6 62V10A10 10 0 0 0 10 .6Z'/><path fill='none' stroke='%23d9b983' d='M13.3 4.5H58.7A14 14 0 0 0 67.5 13.3V58.7A14 14 0 0 0 58.7 67.5H13.3A14 14 0 0 0 4.5 58.7V13.3A14 14 0 0 0 13.3 4.5Z'/><g fill='%23b7832c' stroke='%23805a17' stroke-width='.6'><circle cx='3.6' cy='3.6' r='2.3'/><circle cx='68.4' cy='3.6' r='2.3'/><circle cx='3.6' cy='68.4' r='2.3'/><circle cx='68.4' cy='68.4' r='2.3'/></g></svg>");
 
@@ -134,10 +139,11 @@
     display: inline-flex;
     margin: 0 0 4px -36px;
     padding: 7px 34px 7px 20px;
-    background: linear-gradient(180deg, var(--q-crimson-hi), var(--q-crimson) 70%);
+    background: var(--q-cloth), linear-gradient(180deg, var(--q-crimson-hi), var(--q-crimson) 70%);
     clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
     color: var(--q-cream);
     font-size: 21px;
+    text-shadow: 0 0 1px #000;
   }
   .b-board h3 .b-chart-icon {
     width: 26px;

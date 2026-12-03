@@ -425,9 +425,10 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     display: inline-flex;
     margin: 0 0 0 -38px;
     padding: 7px 34px 7px 22px;
-    background: linear-gradient(180deg, var(--q-crimson-hi), var(--q-crimson) 70%);
+    background: var(--q-cloth), linear-gradient(180deg, var(--q-crimson-hi), var(--q-crimson) 70%);
     clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
     color: var(--q-cream);
+    text-shadow: 0 0 1px #000;
     font-family: var(--font-display), var(--up-serif);
     font-size: 20px;
     font-weight: 400;
