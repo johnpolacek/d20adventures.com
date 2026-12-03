@@ -24,6 +24,15 @@ html {
   p {
     text-wrap: pretty;
   }
+  /* Headings and the short lines under them balance their lines, so none ends on a lone word. */
+  :is(h1, h2, h3, h4),
+  .up-dek,
+  .b-kicker,
+  .b-section-dek,
+  figcaption p,
+  .b-board header p {
+    text-wrap: balance;
+  }
 }
 
 /* The page's footer, in the page's ink. It closes the page from inside it, so it lies on the same paper. */
