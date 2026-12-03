@@ -110,6 +110,8 @@ A step whose file is already there is left alone. The model is the one step that
 
 ## At a glance
 
+This is the first route, Tripo's, and what `pnpm assets <id> --pay` still runs. A figure made today follows the next section instead: Hi3D and Hyper3D through `pnpm assets:pilot`, $2.30. `/pipeline` on the site tells the public the same.
+
 | Step | Tool | Time | Cost | Makes |
 |---|---|---|---|---|
 | 0. Brief | by hand | 2 min | free | `character.json` |
@@ -361,7 +363,7 @@ What looks wrong on it, said plainly:
 - One ear tuft came out shorter than the other.
 - `relaxHands` treats its claws as fingers and curls them. Nothing looks torn from two metres. Nobody has looked closer.
 
-Still untried: a beast on four legs, wings, a tail. The skeleton has no bones for any of them.
+A beast on four legs has a route of its own since 2026-11-24: `"stance": "four"`, `"maker": "lowpoly"` and `"rig": "quadruped"` with Hyper3D's stock clips, $0.40 (the Forest Drake, `plans/four-legged-beasts.md`). Still untried: wings that open.
 
 ## Clips
 
@@ -414,7 +416,7 @@ http://localhost:3057/dev/stage-lab?staging=welcome-to-kordavos/the-gates-of-kor
 
 ### A look for a place
 
-A set with a room gets an Isometric view for nothing. A set out of doors gets one when it has a look: an entry in `asset-library/looks.ts` under the set's key. Five sets have one so far: the Gates, the Dragonbone Inn, and the three places of The Midnight Summons. The Gates' entry is the one to copy for a town by day, and the Valkarr trail's for a wood at night.
+A set with a room gets an Isometric view for nothing. A set out of doors gets one when it has a look: an entry in `asset-library/looks.ts` under the set's key. Twelve sets have one so far. Ten are marked `play`: the Gates, the three places of The Midnight Summons, the four of Covert Cargo and the two of the Marquis Road. The Dragonbone Inn and the wrecked docks have looks that are not played. The Gates' entry is the one to copy for a town by day, and the Valkarr trail's for a wood at night.
 
 | Field | What it is |
 |---|---|
@@ -706,11 +708,11 @@ The owner, 2026-11-16, of the rod-hand Thalbern drawing a bow: "now his hand loo
 - Detail levels swapped by distance in the stage.
 - Blind scoring of looks and movement (`workflow-score-to-target`).
 - A home for shipped figures. About 5 MB a character is too heavy for git at 120 characters.
-- Props, and monsters that do not stand as a person does. An upright beast goes through as it is (A beast). A beast on four legs has no way through yet.
+- Props, and monsters that do not stand as a person does. An upright beast goes through as it is (A beast), and a beast on four legs through Hyper3D Low Poly and its quadruped rig (the Forest Drake).
 - A heavy walk for a beast. Its Claw and Roar are written, but it still walks as a person does.
 - Looks for the other outdoor places. 23 of the 41 sets have neither a room nor a look, so they have no Isometric view.
 - The three places of The Midnight Summons joined into one wood, as the Gates join the festival square. Not done, on purpose: see below.
-- Any place but The Midnight Summons and Covert Cargo in the game. The Gates and the inn have looks, not marked `play`.
+- Any place but the Gates, The Midnight Summons, Covert Cargo and the Marquis Road in the game. The inn and the wrecked docks have looks, not marked `play`.
 - Overboard over the triangle budget: three figures at full detail on the river set, 2.85M triangles for 2.5M.
 - The owlbear's Roar played by the story on its own.
 - Running a step from the page itself.

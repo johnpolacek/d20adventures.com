@@ -1,6 +1,6 @@
 # Four-Legged Beasts
 
-Owner decision, 2026-11-23: give the pipeline a way to make a beast that walks on four legs, borrowing from AnyMachine's quadruped (`github.com/apekshik/anymachine`, `quadruped/`, MIT). Today every figure stands on rig.py's person skeleton, and `asset-library/README.md` (A beast) says a beast on four legs "has no way through yet".
+Owner decision, 2026-11-23: give the pipeline a way to make a beast that walks on four legs, borrowing from AnyMachine's quadruped (`github.com/apekshik/anymachine`, `quadruped/`, MIT). Until then every figure stood on rig.py's person skeleton, and `asset-library/README.md` (A beast) said a beast on four legs "has no way through yet".
 
 The first is the Forest Drake of Welcome to Kordavos (owner, 2026-11-23), in The Beast Escapes on the wrecked docks: four legs, a long tail and wings. Wings wait (see Later). Its set, `kordavos-docks-wrecked`, gets a look of its own at the same time, so the drake has somewhere to stand.
 
@@ -24,7 +24,7 @@ Its quadruped is a robot of rigid parts on 13 bones, with no skin. What carries 
 
 ## The Drake
 
-1. A brief, `asset-library/characters/forest-drake`, with `"stance": "four"`, `"rig": "dragon"` and `"stock": "lizard"`. The sheet paints it on all four feet, wings folded tight along its back, tail out straight behind, mouth shut.
+1. A brief, `asset-library/characters/forest-drake`, with `"stance": "four"`, `"rig": "quadruped"` and `"stock": "lizard"`. The sheet paints it on all four feet, wings folded tight along its back, tail out straight behind, mouth shut.
 2. A second sheet of its two sides, since a beast is read side on. Hi3D takes left and right views beside the front and the back.
 3. Hyper3D Low Poly's pictures to 3D (`"maker": "lowpoly"`, $0.20), from all four views at 10,000 triangles, its cap. The owner's choice on 2026-11-23, a trial: it skips Hi3D ($2.10), and the whole drake is $0.40 against $2.50 for Hi3D laid again by Low Poly. Then Hyper3D with the beast's skeleton and its stock clips, named as the game plays them: Idle, Walk, Rend (the front-leg hit), Tail, Hit, Stunned for a net, Fall.
 4. The person's mends in `pilot.ts` (upright chest, shoulder plates, the face painted on, hands relaxed) left off a beast that stands on four feet.
@@ -43,7 +43,7 @@ Its quadruped is a robot of rigid parts on 13 bones, with no skin. What carries 
 
 ## Open
 
-- Which of Hyper3D's skeletons the lizard clips play on: `dragon`, `quadruped`, or `auto`.
+- Answered 2026-11-24: the lizard clips play on Hyper3D's `quadruped` skeleton, which the drake's brief names.
 
 - Whether the horn spikes, the claws and the wing edges survive Low Poly's 10,000 triangles, made straight from the pictures. No figure has been made this way yet. If they do not, the drake goes to Hi3D laid again by Low Poly (`"maker": "hi3d"` with `"low"`, $2.30 more).
 - Whether Hi3D gives four separate legs. AnyMachine's generators fused them, and gave a spider six legs when it was asked for eight.

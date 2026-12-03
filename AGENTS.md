@@ -25,6 +25,7 @@ Each finishes in under 30 seconds. There is no root lint script.
 - Rules work toward full SRD 5.2.1: `plans/srd-rules.md`. Other open multi-session plans live in `plans/`.
 - Stage UI motion and `enter-*` classes: `plans/stage-motion.md`.
 - Shared components in `packages/ui`: `packages/ui/AGENTS.md`.
+- A change to how figures or sets are made (a new maker, step, check, budget or cost): `/pipeline` (`app/pipeline/page.tsx`) tells the public how, so change it too.
 
 ## Where to Look
 

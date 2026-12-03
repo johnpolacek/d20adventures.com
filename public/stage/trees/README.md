@@ -1,6 +1,6 @@
 # Trees
 
-Modelled trees for the asset library's looks (`asset-library/trees.ts`): twenty shapes of six kinds, each in three weights, `<shape>-lod0.glb` the heaviest. They stand where a set's own trees are built, in a look that asks for them. The game itself does not use them.
+Modelled trees for the asset library's looks (`asset-library/trees.ts`): twenty shapes of six kinds, each in three weights, `<shape>-lod0.glb` the heaviest. They stand where a set's own trees are built, in a look that asks for them. The game stands them too, in a place whose look is marked `play` (`asset-library/play.ts`).
 
 `trees.json` lists every shape: its kind, whose bark and leaves it wears, its files, its triangles and its proportions. The files hold geometry alone, a `bark` mesh and a `leaves` mesh. The pictures are in `textures/`, one set to a species, so sixty files share five barks and four leaf cards.
 
