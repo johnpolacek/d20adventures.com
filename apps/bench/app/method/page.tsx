@@ -135,6 +135,42 @@ export default function Method() {
       </Plaque>
 
       <Divider />
+      <h2 className="b-section">From Playtests to Evals</h2>
+      <p className="b-section-dek">
+        These tests aren’t synthetic trivia. Every case started as something that actually broke while playing or running{" "}
+        <a className="b-link" href="https://d20adventures.com/updates/keep-an-ai-game-master-honest-with-claude-code-playtest-agents">
+          playtest agents
+        </a>{" "}
+        on D20Adventures.com.
+      </p>
+      <div className="b-cards is-four">
+        <Card title="1. Play &amp; Push" note="real sessions &amp; playtest agents">
+          <p className="b-card-note">
+            Players and autonomous playtest agents run through real adventures and push on the edges — haggling fixed prices, claiming gear they don’t own,
+            casting rituals mid-fight, or going off-script.
+          </p>
+        </Card>
+        <Card title="2. Read Failures" note="spot what broke in play">
+          <p className="b-card-note">
+            Sampled rounds get read by hand before anything is automated. That’s where real GM failures turn up: dead NPCs speaking again, silent NPCs chiming
+            in, or a GM accepting a made-up fact from a player.
+          </p>
+        </Card>
+        <Card title="3. Lock In a Test" note="engine unit test or GM eval">
+          <p className="b-card-note">
+            Deterministic bugs (math, cover, silent or dead NPC filtering) get fixed in <code>@d20/gm-core</code> with unit tests so no model can hit them
+            again. Judgment failures become ruling probes, playthrough checks, or holdout cases.
+          </p>
+        </Card>
+        <Card title="4. Freeze a Suite" note="versioned for fair scores">
+          <p className="b-card-note">
+            <code>{results.suite}</code> stays locked so every model runs the exact same game. As ongoing playtests uncover new failure modes, they graduate
+            into the next suite version instead of moving the goalposts mid-run.
+          </p>
+        </Card>
+      </div>
+
+      <Divider />
       <h2 className="b-section">Who Handles What</h2>
       <p className="b-section-dek">Code rolls the dice and keeps the books. The model makes the calls a game master makes at the table.</p>
       <div className="b-split b-versus">
