@@ -86,7 +86,9 @@
   /* The way from the leaderboard to its proof, under the charts. */
   .b-proof {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
+    gap: 12px;
     margin: -8px 0 36px;
   }
   .b-proof a {
@@ -102,6 +104,16 @@
   }
   .b-proof a:hover {
     filter: brightness(1.08);
+  }
+  .b-proof a.b-proof-ghost {
+    border-color: var(--up-line-strong);
+    background: var(--b-panel);
+    color: var(--up-strong);
+    box-shadow: none;
+  }
+  .b-proof a.b-proof-ghost:hover {
+    border-color: var(--b-gold-lo);
+    filter: none;
   }
   .b-who a:hover,
   a .b-label:hover {
@@ -389,8 +401,8 @@ html[data-update-theme="dark"] .updates-page.b-quest {
 
   /* A plaque with its name on a ribbon, as the leaderboard's lists have. */
   .b-plaque {
-    margin: 0 0 30px;
-    padding: 22px 26px 20px;
+    margin: 0 0 34px;
+    padding: 32px 42px 30px;
     border: 1px solid transparent;
     border-image: var(--b-frame) 24 fill / 24px;
     filter: drop-shadow(0 3px 7px rgb(70 35 0 / 0.2));
@@ -410,12 +422,12 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     align-items: center;
     justify-content: space-between;
     gap: 8px 16px;
-    margin-bottom: 12px;
+    margin-bottom: 18px;
   }
   .b-plaque h2 {
     display: inline-flex;
-    margin: 0 0 0 -38px;
-    padding: 7px 34px 7px 22px;
+    margin: 0 0 0 -54px;
+    padding: 7px 34px 7px 26px;
     background: var(--q-cloth), linear-gradient(180deg, var(--q-crimson-hi), var(--q-crimson) 70%);
     clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
     color: var(--q-cream);
@@ -536,8 +548,12 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   .b-models {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 600px), 1fr));
-    gap: 0 34px;
-    align-items: start;
+    gap: 34px;
+    margin-bottom: 34px;
+    align-items: stretch;
+  }
+  .b-models > .b-plaque {
+    margin-bottom: 0;
   }
   .b-runs {
     margin: 0;
@@ -637,7 +653,7 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     border: 1px solid transparent;
     border-image: var(--b-frame) 24 fill / 24px;
     filter: drop-shadow(0 3px 7px rgb(70 35 0 / 0.2));
-    padding: 16px 12px;
+    padding: 24px 26px;
   }
   .b-figures > div {
     padding: 8px 10px;
@@ -966,6 +982,43 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     color: var(--up-strong);
     font-family: var(--up-mono);
     font-size: 14px;
+  }
+  /* Method page: two equal-height plaques side by side and inline code pills. */
+  .b-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+    margin-bottom: 34px;
+    align-items: stretch;
+  }
+  .b-split > .b-plaque {
+    margin-bottom: 0;
+  }
+  @media (min-width: 960px) {
+    .b-split {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .b-plaque {
+      padding: 24px 28px 22px;
+    }
+    .b-plaque h2 {
+      margin-left: -40px;
+      padding-left: 20px;
+    }
+  }
+  .b-plaque code {
+    padding: 1px 5px;
+    border: 1px solid var(--up-line);
+    border-radius: 4px;
+    background: var(--b-panel);
+    color: var(--up-strong);
+    font-family: var(--up-mono);
+    font-size: 0.86em;
+  }
+  .b-method-links li {
+    margin-bottom: 6px;
   }
 }
 

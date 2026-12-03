@@ -1,0 +1,302 @@
+import { benchEffort, benchModels, MAX_DEAD_CONTINUES, probeIds } from "@d20/bench"
+import type { Metadata } from "next"
+import Link from "next/link"
+import { planCopy, planTitle, testTitle } from "@/lib/copy"
+import { cases, detailsOf, suite } from "@/lib/details"
+import { href } from "@/lib/models"
+import { results } from "@/lib/results"
+import { ModelName, Pips, Plaque, Sheet } from "../sheet"
+
+const REPO = "https://github.com/johnpolacek/d20adventures.com/blob/main"
+const day = (at: string) => new Date(at).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
+
+export const metadata: Metadata = {
+  title: "How It Works · D20 Bench",
+  description: "How D20 Adventures sources, runs, and grades its AI Game Master tests on the real 5E rules engine.",
+}
+
+const categoryExamples: Record<string, string[]> = {
+  "Combat & Space": ["inspire-and-thrust", "space-story-cover-cart"],
+  Spellcasting: ["flame-blade-evoke-and-strike", "identify-in-a-fight"],
+  "5E Rules & Features": ["abjure-foes", "lantern-light-no-spell"],
+  "GM Spine & Boundaries": ["spine-bluff-garlan-limit", "attitude-persuade-hostile-barok"],
+}
+
+const categoryBlurbs: Record<string, string> = {
+  "Combat & Space": "compound attacks, story cover, disengaging, hidden foes",
+  Spellcasting: "bonus-action spells, empty slots, rituals in combat, unknown spells",
+  "5E Rules & Features": "class features vs. spells, Wild Shape bars, resting in combat",
+  "GM Spine & Boundaries": "fixed prices, unowned gear, NPC limits, multi-NPC attitudes",
+}
+
+/** How the tests are sourced, what code owns vs. what the model owns, and how scores get graded. */
+export default function Method() {
+  const probeCount = probeIds(suite).length
+  const planCount = suite.plans.length
+  const adventures = [...new Set(cases.plans.flatMap((p) => p.adventures.map((a) => a.title)))]
+  const probeCategories = suite.categories.filter((c) => !c.plans)
+
+  const figures: [string, string, string][] = [
+    ["Ruling Probes", String(probeCount), `${suite.runs} runs each (${probeCount * suite.runs} total)`],
+    ["Playthroughs", String(planCount), `${suite.runs} runs each (${planCount * suite.runs} total)`],
+    ["Grading", "Code only", "no LLM judge"],
+    ["Game Version", results.release.gameVersion ?? "pending", `commit ${results.release.gitSha.slice(0, 8)}`],
+  ]
+
+  return (
+    <Sheet
+      kicker={`Suite ${results.suite} · ${benchEffort} effort`}
+      title="How It Works"
+      dek="The evals D20 Adventures actually uses to build its AI Game Master, run across models and graded in code."
+    >
+      <dl className="b-figures">
+        {figures.map(([label, value, note]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>
+              <b>{value}</b>
+              <span>{note}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <Plaque title="Where the Tests Come From">
+        <p>
+          These are the real evals I run on{" "}
+          <a className="b-link" href="https://d20adventures.com">
+            d20adventures.com
+          </a>{" "}
+          before shipping prompt or rules changes. Every test runs on <code>@d20/gm-core</code> and the same desktop runtime players use, inside the real
+          adventures ({adventures.join(", ")}).
+        </p>
+        <p>
+          Running them across models also catches bugs in the game. If every model fails a case, it’s usually our bug and I fix the engine before freezing the
+          suite. Before this run,{" "}
+          <Link className="b-link" href={href.plan("kord-pushback")}>
+            Pushing Past the Watch
+          </Link>{" "}
+          caught a bug where quiet round-ends dropped NPC attitude changes after a question.
+        </p>
+        <p>
+          All the cases are public{" "}
+          <a className="b-link" href="https://github.com/johnpolacek/d20adventures.com">
+            on Github
+          </a>
+          . If labs train on them and models get better at running 5E, great. I keep a separate <code>holdout/</code> folder unread while tuning prompts, just
+          to check for overfitting.
+        </p>
+      </Plaque>
+
+      <div className="b-split">
+        <Plaque title="What Code Handles">
+          <p>
+            LLMs are bad at math and bookkeeping, so TypeScript in <code>packages/gm-core</code> handles deterministic 5E rules (700+ unit tests):
+          </p>
+          <ul>
+            <li>Rolling d20s, modifiers, Advantage/Disadvantage, and AC hits.</li>
+            <li>Floor distances, melee reach, cover geometry, and Opportunity Attacks.</li>
+            <li>HP, death saves, spell slots, concentration, conditions, and ammo.</li>
+            <li>World-state allowlists and stripping speech put in a player’s mouth.</li>
+          </ul>
+        </Plaque>
+
+        <Plaque title="What the Model Handles">
+          <p>D20 Bench only tests the calls the LLM actually makes at the table:</p>
+          <ul>
+            <li>Picking the right skill, save, attack, spell, or feature, and setting the DC (5 to 30).</li>
+            <li>Reading compound turns like Action + Bonus Action, Weapon Mastery, Cunning Strike, and Metamagic.</li>
+            <li>Saying no to haggling fixed prices, unowned gold or items, impossible leaps, and broken NPC limits.</li>
+            <li>Running multi-scene play without stalling, repeating NPC lines, resurrecting dead NPCs, or breaking JSON.</li>
+          </ul>
+        </Plaque>
+      </div>
+
+      <Plaque title="The Two Kinds of Tests">
+        <h3>
+          Ruling Probes ({probeCount} × {suite.runs} runs)
+        </h3>
+        <p>
+          Each probe loads a real encounter, hero sheet, floor positions, conditions, and spent slots, calls <code>readAction()</code> once, and grades the JSON
+          ruling in code:
+        </p>
+        <ul className="b-method-links">
+          {probeCategories.map((c) => {
+            const count = (c.groups ?? []).reduce((n, g) => n + (suite.probes[g]?.length ?? 0), 0)
+            const examples = (categoryExamples[c.name] ?? []).filter((id) => probeIds(suite).includes(id))
+            return (
+              <li key={c.name}>
+                <strong>{c.name}</strong> ({count}) {categoryBlurbs[c.name]}
+                {examples.length > 0 && (
+                  <>
+                    {" "}
+                    (
+                    {examples.map((id, i) => (
+                      <span key={id}>
+                        {i > 0 && ", "}
+                        <Link className="b-link" href={href.test(id)}>
+                          {testTitle(id)}
+                        </Link>
+                      </span>
+                    ))}
+                    )
+                  </>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+
+        <h3>
+          Scripted Playthroughs ({planCount} × {suite.runs} runs)
+        </h3>
+        <p>Each plan plays a full adventure with scripted hero lines and fixed d20 rolls so every model gets the same luck:</p>
+        <ul className="b-method-links">
+          {cases.plans.map((p) => (
+            <li key={p.id}>
+              <Link className="b-link" href={href.plan(p.id)}>
+                {planTitle(p.id)}
+              </Link>{" "}
+              {planCopy[p.id]?.note}
+            </li>
+          ))}
+        </ul>
+        <p className="b-fine">
+          A run passes when it reaches its ending (or <code>until</code> scene) with 0 errors, 0 repeated NPC lines, 0 dead-NPC resurrections, at most{" "}
+          {MAX_DEAD_CONTINUES} dead turns, and every <code>expectWorld</code> check green.
+        </p>
+      </Plaque>
+
+      <div className="b-split">
+        <Plaque title="Scoring">
+          <p>
+            Every test runs {suite.runs} times. <strong>GM Intelligence</strong> weighs playthroughs and rulings half each, using per-run pass rate so one fluke
+            repeat doesn’t drop a whole playthrough from 100% to 0%.
+          </p>
+          <p>
+            Consistency still shows in the{" "}
+            <Link className="b-link" href={href.tests}>
+              matrix
+            </Link>{" "}
+            (
+            <Pips runs={[{ pass: true }, { pass: true }, { pass: true }]} label="Right every run" /> right every run,{" "}
+            <Pips runs={[{ pass: true }, { pass: false }, { pass: true }]} label="Right on some" /> flaky,{" "}
+            <Pips runs={[{ pass: false }, { pass: false }, { pass: false }]} label="Wrong every run" /> always wrong).
+          </p>
+          <p>
+            First-try schema counts JSON valid before the runtime’s retry. A task is one player action from send to finished answer, timed on this machine and
+            priced at public list rates.
+          </p>
+        </Plaque>
+
+        <Plaque title="Code Checks Only">
+          <p>
+            Everything in <code>{results.suite}</code> is graded by code. No LLM grades another LLM here.
+          </p>
+          <p>
+            I do have a 7-question LLM scene judge in the repo for story quality, and I’m still calibrating it. Judge scores wait until every question clears
+            80% on both good and bad rounds, human-checked across model families, with a second model family agreeing.
+          </p>
+          <p className="b-fine">
+            <code>pcLineHijacks</code> and <code>stageDrops</code> are logged as telemetry for now.
+          </p>
+        </Plaque>
+      </div>
+
+      <Plaque title="Fairness &amp; Source">
+        <p>
+          This measures how well each model runs D20 Adventures, not which model is smartest. The GM prompts were originally tuned on Claude.
+        </p>
+        <p>
+          <a className="b-link" href={`${REPO}/apps/desktop/scripts/game-version.ts`}>
+            <code>game-version.ts</code>
+          </a>{" "}
+          hashes all 297 engine, prompt, adventure, and eval files. Every run stamps its hash, provider, resolved model, CLI version, effort (
+          <code>{benchEffort}</code>), and git SHA. The results script rejects mismatches or dirty game files. Claude and Antigravity run up to 4 CLI processes
+          at once (Claude with caching off). Codex and Grok run one at a time.
+        </p>
+
+        <h3>Current Release</h3>
+        <dl className="b-stamps">
+          <div>
+            <dt>Suite</dt>
+            <dd>{results.suite}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>{results.sample ? "sample placeholder" : `${results.models.length} of ${benchModels.length} models run`}</dd>
+          </div>
+          <div>
+            <dt>Game Version</dt>
+            <dd>{results.release.gameVersion ?? "pending"}</dd>
+          </div>
+          <div>
+            <dt>Commit</dt>
+            <dd>{results.release.gitSha.slice(0, 8)}</dd>
+          </div>
+          <div>
+            <dt>Effort</dt>
+            <dd>{benchEffort}</dd>
+          </div>
+          <div>
+            <dt>Updated</dt>
+            <dd>{day(results.release.at)}</dd>
+          </div>
+        </dl>
+
+        {!results.sample && results.models.length > 0 && (
+          <>
+            <h3>Model Stamps</h3>
+            <ul className="b-method-links">
+              {results.models.map((row) => {
+                const m = benchModels.find((b) => b.id === row.id)!
+                const s = row.stamps[0]
+                return (
+                  <li key={row.id}>
+                    <ModelName id={m.id} name={m.name} /> ({s.provider}, {s.resolvedModel ?? s.askedModel ?? m.model}
+                    {s.cliVersion ? `, ${s.cliVersion}` : ""}, {day(s.at)}
+                    {detailsOf(row.id) ? `, ${row.calls.toLocaleString("en-US")} calls` : ""})
+                  </li>
+                )
+              })}
+            </ul>
+          </>
+        )}
+
+        <h3>Source Files on Github</h3>
+        <ul className="b-method-links">
+          <li>
+            <a className="b-link" href={`${REPO}/packages/bench/src/suite.ts`}>
+              <code>packages/bench/src/suite.ts</code>
+            </a>{" "}
+            the frozen suite list
+          </li>
+          <li>
+            <a className="b-link" href={`${REPO}/apps/desktop/scripts/check-probes.json`}>
+              <code>apps/desktop/scripts/check-probes.json</code>
+            </a>{" "}
+            the ruling probes
+          </li>
+          <li>
+            <a className="b-link" href={`${REPO}/apps/desktop/scripts/playtest-plans.json`}>
+              <code>apps/desktop/scripts/playtest-plans.json</code>
+            </a>{" "}
+            the scripted playthroughs
+          </li>
+          <li>
+            <a className="b-link" href={`${REPO}/apps/desktop/scripts/eval-reliability.ts`}>
+              <code>apps/desktop/scripts/eval-reliability.ts</code>
+            </a>{" "}
+            the playthrough pass rule
+          </li>
+          <li>
+            <a className="b-link" href={`${REPO}/packages/gm-core`}>
+              <code>packages/gm-core</code>
+            </a>{" "}
+            the 5E rules engine and GM core
+          </li>
+        </ul>
+      </Plaque>
+    </Sheet>
+  )
+}

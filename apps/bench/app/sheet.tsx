@@ -15,6 +15,7 @@ export function Foot() {
       <nav>
         <Link href="/">Leaderboard</Link>
         <Link href={href.tests}>Every Test and Run</Link>
+        <Link href={href.method}>How It Works</Link>
         <a href="https://d20adventures.com">Play D20 Adventures</a>
         <a href="https://github.com/johnpolacek/d20adventures.com">The Tests Are Public</a>
       </nav>

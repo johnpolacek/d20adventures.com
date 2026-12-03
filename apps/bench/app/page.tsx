@@ -1,6 +1,7 @@
 import { categoryScore, probeIds, suites } from "@d20/bench"
 import { LedgerShell } from "@d20/ui/ledger/ledger-page"
 import { LedgerThemeToggle } from "@d20/ui/ledger/theme-toggle"
+import Link from "next/link"
 import { colors, href } from "@/lib/models"
 import { results, rows, type Row } from "@/lib/results"
 import { BarChart } from "./bar-chart"
@@ -115,6 +116,9 @@ export default function Home() {
 
           <p className="b-proof">
             <a href="#tests">See Every Test and Run</a>
+            <Link href={href.method} className="b-proof-ghost">
+              How the Tests Work
+            </Link>
           </p>
 
           <Divider />
@@ -148,7 +152,12 @@ export default function Home() {
               <strong>A task</strong> is one player action the GM resolves, such as “I attack the goblin.” Time runs from the action to the GM’s finished
               answer. Cost is tokens used times each model’s public price.
             </p>
-            <p>Every model runs at medium effort, on the same version of the game and the same machine.</p>
+            <p>
+              Every model runs at medium effort, on the same version of the game and the same machine.{" "}
+              <Link href={href.method} className="b-link">
+                Read how the tests are sourced and graded →
+              </Link>
+            </p>
           </div>
 
           <p className="up-meta b-release">

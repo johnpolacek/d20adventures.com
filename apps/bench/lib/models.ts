@@ -18,6 +18,7 @@ export const modelOf = (id: string) => benchModels.find((m) => m.id === id)
 
 // Where each page lives. Runs count from 1. The tests by models matrix is on the home page.
 export const href = {
+  method: "/method",
   model: (id: string) => `/models/${id}`,
   tests: "/#tests",
   test: (id: string, model?: string) => `/tests/${id}${model ? `#${model}` : ""}`,
