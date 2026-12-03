@@ -57,8 +57,10 @@ const categoryNote = (c: (typeof suite.categories)[number]) => {
 export default function Home() {
   const released = new Date(results.release.at).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
   return (
-    <LedgerShell className="b-quest">
+    <LedgerShell className="b-quest b-home">
       <div className="b-ground" aria-hidden />
+      {/* The map table: an engraved map that lies still under the page, seen at its head, margins and foot. */}
+      <div className="b-map" aria-hidden />
       <div className="b-theme">
         <LedgerThemeToggle />
       </div>

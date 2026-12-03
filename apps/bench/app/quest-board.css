@@ -70,7 +70,7 @@
     repeating-linear-gradient(45deg, rgb(0 0 0 / 0.1) 0 1px, #0000 1px 3px),
     repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.06) 0 1px, #0000 1px 3px);
   --b-panel-solid: #fdf7ea;
-  --b-frame: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><linearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='24' x2='0' y2='48'><stop stop-color='%23fff' stop-opacity='.7'/><stop offset='1' stop-color='%23fbf1de' stop-opacity='.9'/></linearGradient><path fill='url(%23g)' stroke='%23a87a26' stroke-width='1.2' d='M10 .6H62A10 10 0 0 0 71.4 10V62A10 10 0 0 0 62 71.4H10A10 10 0 0 0 .6 62V10A10 10 0 0 0 10 .6Z'/><path fill='none' stroke='%23d9b983' d='M13.3 4.5H58.7A14 14 0 0 0 67.5 13.3V58.7A14 14 0 0 0 58.7 67.5H13.3A14 14 0 0 0 4.5 58.7V13.3A14 14 0 0 0 13.3 4.5Z'/><g fill='%23b7832c' stroke='%23805a17' stroke-width='.6'><circle cx='3.6' cy='3.6' r='2.3'/><circle cx='68.4' cy='3.6' r='2.3'/><circle cx='3.6' cy='68.4' r='2.3'/><circle cx='68.4' cy='68.4' r='2.3'/></g></svg>");
+  --b-frame: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><linearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='24' x2='0' y2='48'><stop stop-color='%23fffdf7'/><stop offset='1' stop-color='%23f7ecd9'/></linearGradient><path fill='url(%23g)' stroke='%23a87a26' stroke-width='1.2' d='M10 .6H62A10 10 0 0 0 71.4 10V62A10 10 0 0 0 62 71.4H10A10 10 0 0 0 .6 62V10A10 10 0 0 0 10 .6Z'/><path fill='none' stroke='%23d9b983' d='M13.3 4.5H58.7A14 14 0 0 0 67.5 13.3V58.7A14 14 0 0 0 58.7 67.5H13.3A14 14 0 0 0 4.5 58.7V13.3A14 14 0 0 0 13.3 4.5Z'/><g fill='%23b7832c' stroke='%23805a17' stroke-width='.6'><circle cx='3.6' cy='3.6' r='2.3'/><circle cx='68.4' cy='3.6' r='2.3'/><circle cx='3.6' cy='68.4' r='2.3'/><circle cx='68.4' cy='68.4' r='2.3'/></g></svg>");
 
   .b-chart h2,
   .b-board h3,
@@ -125,9 +125,44 @@
     margin-bottom: 26px;
   }
 
-  /* The plaque: scooped corners, a double line and a rivet at each corner. It runs from a veil of white at its top
-   * to its own fill at its foot, so the ground shows through the head of it. The frame draws that fill itself,
-   * under its lines. */
+  /* Paper grain on the head of every plaque, gone by its foot. It lies over the frame's fill and under what the
+   * plaque holds, and keeps clear of the two scooped corners at the head. */
+  .b-chart,
+  .b-board,
+  .up-prose,
+  .b-plaque,
+  .b-scroll,
+  .b-figures,
+  .b-tiles > div {
+    position: relative;
+  }
+  :is(.b-chart, .b-board, .up-prose, .b-plaque, .b-scroll, .b-figures, .b-tiles > div)::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      var(--g-speck) 0 0 / 300px 300px,
+      var(--g-fiber) 0 0 / 600px 600px,
+      var(--tex-paper, url("/images/app/backgrounds/paper-texture.png")) 0 0 / 620px 620px;
+    filter: sepia(0.85);
+    mix-blend-mode: multiply;
+    opacity: 0.5;
+    mask-image:
+      linear-gradient(to bottom, #000, #0000 min(88%, 520px)), radial-gradient(circle at 0 0, #0000 10.4px, #000 11px),
+      radial-gradient(circle at 100% 0, #0000 10.4px, #000 11px);
+    mask-composite: intersect;
+  }
+  /* A table too wide for a narrow window scrolls sideways inside its plaque, and the grain would slide with it. */
+  @media (max-width: 1159px) {
+    .b-scroll::before {
+      content: none;
+    }
+  }
+
+  /* The plaque: scooped corners, a double line and a rivet at each corner. It is solid, lit at its head and warmer
+   * at its foot. The frame draws that fill itself, under its lines. */
   .b-chart,
   .b-board,
   .up-prose {
@@ -298,7 +333,7 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   --q-crimson: #7d211d;
   --q-crimson-hi: #b84a40;
   --b-panel-solid: #17110b;
-  --b-frame: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><path fill='%2317110b' fill-opacity='.88' stroke='%236b5226' stroke-width='1.2' d='M10 .6H62A10 10 0 0 0 71.4 10V62A10 10 0 0 0 62 71.4H10A10 10 0 0 0 .6 62V10A10 10 0 0 0 10 .6Z'/><path fill='none' stroke='%234a3a22' d='M13.3 4.5H58.7A14 14 0 0 0 67.5 13.3V58.7A14 14 0 0 0 58.7 67.5H13.3A14 14 0 0 0 4.5 58.7V13.3A14 14 0 0 0 13.3 4.5Z'/><g fill='%23c9a15a' stroke='%23000' stroke-width='.6'><circle cx='3.6' cy='3.6' r='2.3'/><circle cx='68.4' cy='3.6' r='2.3'/><circle cx='3.6' cy='68.4' r='2.3'/><circle cx='68.4' cy='68.4' r='2.3'/></g></svg>");
+  --b-frame: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><path fill='%2317110b' stroke='%236b5226' stroke-width='1.2' d='M10 .6H62A10 10 0 0 0 71.4 10V62A10 10 0 0 0 62 71.4H10A10 10 0 0 0 .6 62V10A10 10 0 0 0 10 .6Z'/><path fill='none' stroke='%234a3a22' d='M13.3 4.5H58.7A14 14 0 0 0 67.5 13.3V58.7A14 14 0 0 0 58.7 67.5H13.3A14 14 0 0 0 4.5 58.7V13.3A14 14 0 0 0 13.3 4.5Z'/><g fill='%23c9a15a' stroke='%23000' stroke-width='.6'><circle cx='3.6' cy='3.6' r='2.3'/><circle cx='68.4' cy='3.6' r='2.3'/><circle cx='3.6' cy='68.4' r='2.3'/><circle cx='68.4' cy='68.4' r='2.3'/></g></svg>");
 
   &::after {
     background:
@@ -386,6 +421,76 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   }
   .b-ground::after {
     opacity: 1;
+  }
+  /* The plaques' grain is light specks by night, and far quieter. */
+  :is(.b-chart, .b-board, .up-prose, .b-plaque, .b-scroll, .b-figures, .b-tiles > div)::before {
+    filter: none;
+    mix-blend-mode: screen;
+    opacity: 0.2;
+  }
+}
+
+/* ── The map table (the leaderboard only): an engraved map lies still under the page while the page scrolls over it.
+ *    It shows across the head of the page, down both margins beside the column, and in a band above the footer. The
+ *    map shares the column's row of a two-row grid, so it ends where the footer begins. Its mask scrolls with the
+ *    page, and the picture inside it keeps to the window. ── */
+.updates-page.b-quest.b-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+
+  .b-map,
+  .up-layout {
+    grid-area: 1 / 1;
+  }
+  /* Room under the last words for the map's band. */
+  .up-layout {
+    width: 100%;
+    padding-bottom: max(24vw, 200px);
+  }
+  .b-foot {
+    grid-row: 2;
+    margin-top: 0;
+  }
+  .b-map {
+    /* The margin beside the column: half of what the page has over the column's 1400px, or the layout's own 20px. */
+    --margin: max(20px, calc(50% - 700px));
+    position: relative;
+    z-index: -1;
+    pointer-events: none;
+    /* The plate's paper is white, so multiplied onto the page only its ink shows. */
+    mix-blend-mode: multiply;
+    opacity: 0.85;
+    mask-image:
+      linear-gradient(to bottom, #000 265px, #0000 485px),
+      linear-gradient(to right, #000 calc(var(--margin) - 40px), #0000 calc(var(--margin) + 4px), #0000 calc(100% - var(--margin) - 4px), #000 calc(100% - var(--margin) + 40px)),
+      linear-gradient(to top, #000 max(15vw, 130px), #0000 max(26vw, 210px));
+  }
+  .b-map::before {
+    content: "";
+    display: block;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100lvh;
+    background: url("/images/map-table.avif") center / cover no-repeat;
+  }
+}
+/* By night the map is drawn in gold ink on its own clear ground, over the page's dark edges and under the column. */
+html[data-update-theme="dark"] .updates-page.b-quest.b-home {
+  .b-map {
+    z-index: 0;
+    mix-blend-mode: normal;
+    opacity: 0.42;
+  }
+  .b-map::before {
+    background-image: url("/images/map-table-night.avif");
+  }
+  .up-layout {
+    z-index: 1;
+  }
+  .b-theme {
+    z-index: 2;
   }
 }
 
