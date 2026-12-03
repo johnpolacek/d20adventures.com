@@ -23,7 +23,7 @@ export const titled = (id: string) =>
     .join(" ")
 
 export const planTitle = (id: string) => planCopy[id]?.title ?? titled(id)
-export const testTitle = titled
+export const testTitle = (id: string) => titled(id.replace(/^spine-/, ""))
 
 /** A sentence's first letter raised: a ruling as the harness words it starts low. */
 export const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)

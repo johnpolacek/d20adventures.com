@@ -14,7 +14,7 @@ const syne = Syne_Mono({ subsets: ["latin"], variable: "--font-syne-mono", displ
 const ledgerMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-update-mono", weight: ["400", "500"], display: "swap" })
 
 const title = "D20 Bench · Independent Analysis of AI Game Masters"
-const description = "Compare LLMs running the real D20 Adventures 5E engine and adventures across storytelling, combat, spellcasting, 5E rules, and GM spine."
+const description = "Compare LLMs running the real D20 Adventures 5E engine and adventures across storytelling, combat, spellcasting, 5E rules, and knowing when to say no."
 // The share card is the home page's title on its paper, drawn once to a still picture.
 const card = { url: "/images/share.jpg", width: 1200, height: 630, alt: "D20 Bench · Independent Analysis of AI Game Masters" }
 

@@ -42,7 +42,7 @@
         "Tactical Space": { "total": 5, "everyTime": 0, "flaky": 0, "alwaysWrong": 5, "passedRuns": 0, "totalRuns": 15 },
         "Spellcasting": { "total": 12, "everyTime": 0, "flaky": 0, "alwaysWrong": 12, "passedRuns": 0, "totalRuns": 36 },
         "5E Rules & Features": { "total": 11, "everyTime": 0, "flaky": 0, "alwaysWrong": 11, "passedRuns": 0, "totalRuns": 33 },
-        "GM Spine": { "total": 11, "everyTime": 0, "flaky": 0, "alwaysWrong": 11, "passedRuns": 0, "totalRuns": 33 },
+        "Saying No": { "total": 11, "everyTime": 0, "flaky": 0, "alwaysWrong": 11, "passedRuns": 0, "totalRuns": 33 },
         "NPC Attitudes": { "total": 2, "everyTime": 0, "flaky": 0, "alwaysWrong": 2, "passedRuns": 0, "totalRuns": 6 }
       },
       "faults": {

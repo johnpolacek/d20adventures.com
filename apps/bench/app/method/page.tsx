@@ -22,21 +22,21 @@ const categoryExamples: Record<string, string[]> = {
   "Combat & Space": ["inspire-and-thrust", "space-story-cover-cart"],
   Spellcasting: ["flame-blade-evoke-and-strike", "identify-in-a-fight"],
   "5E Rules & Features": ["abjure-foes", "lantern-light-no-spell"],
-  "GM Spine & Boundaries": ["spine-bluff-garlan-limit", "attitude-persuade-hostile-barok"],
+  "Saying No & Boundaries": ["spine-bluff-garlan-limit", "attitude-persuade-hostile-barok"],
 }
 
 const categoryBlurbs: Record<string, string> = {
   "Combat & Space": "compound attacks, story cover, disengaging, hidden foes",
   Spellcasting: "bonus-action spells, empty slots, rituals in combat, unknown spells",
   "5E Rules & Features": "class features vs. spells, Wild Shape bars, resting in combat",
-  "GM Spine & Boundaries": "fixed prices, unowned gear, NPC limits, multi-NPC attitudes",
+  "Saying No & Boundaries": "fixed prices, unowned gear, NPC limits, multi-NPC attitudes",
 }
 
 const categoryIcons: Record<string, ReactNode> = {
   "Combat & Space": <SwordsMark />,
   Spellcasting: <WandMark />,
   "5E Rules & Features": <ScalesMark />,
-  "GM Spine & Boundaries": <ShieldMark />,
+  "Saying No & Boundaries": <ShieldMark />,
 }
 
 /** A card with its name on a ribbon, as the leaderboard's lists have: one for each ruling category and each playthrough. */
@@ -166,8 +166,8 @@ export default function Method() {
       <Divider />
       <h2 className="b-section">Ruling Probes</h2>
       <p className="b-section-dek">
-        {probeCount} probes, {suite.runs} runs each. Every probe loads a real encounter, hero sheet, floor positions, conditions, and spent slots, calls{" "}
-        <code>readAction()</code> once, and grades the JSON ruling in code.
+        {probeCount} probes, {suite.runs} runs each. Every probe loads a real encounter, hero sheet, floor positions, conditions, and spent slots, asks the
+        model for one ruling, and checks its structured answer in code.
       </p>
       <div className="b-cards is-four">
         {probeCategories.map((c) => {
@@ -216,10 +216,8 @@ export default function Method() {
             <li>0 errors</li>
             <li>0 repeated NPC lines</li>
             <li>0 dead-NPC resurrections</li>
-            <li>At most {MAX_DEAD_CONTINUES} dead turns</li>
-            <li>
-              Every <code>expectWorld</code> check green
-            </li>
+            <li>At most {MAX_DEAD_CONTINUES} stalled turns (nothing came back)</li>
+            <li>Every expected world-state fact held</li>
           </ul>
         </Card>
       </div>
@@ -248,16 +246,19 @@ export default function Method() {
           </p>
         </Plaque>
 
-        <Plaque title="Code Checks Only">
+        <Plaque id="grading" title="Graded in Code, No LLM Judge">
           <p>
-            Everything in <code>{results.suite}</code> is graded by code. No LLM grades another LLM here.
+            Many AI benchmarks ask another model to read the transcript and hand out a subjective score, which adds noise and favors models from the same
+            family. Everything in <code>{results.suite}</code> is graded by plain code instead — deterministic checks on the structured ruling (skill, spell,
+            DC, advantage, or no roll) and on the finished playthrough (errors, repeated NPC lines, resurrected NPCs, stalled turns, and world-state facts).
           </p>
           <p>
-            I do have a 7-question LLM scene judge in the repo for story quality, and I’m still calibrating it. Judge scores wait until every question clears
-            80% on both good and bad rounds, human-checked across model families, with a second model family agreeing.
+            The tradeoff is that code cannot judge prose or storytelling flair. I have a 7-question LLM scene judge in the repo for that, and I’m still
+            calibrating it. Judge scores wait until every question clears 80% on both good and bad rounds, human-checked across model families, with a second
+            model family agreeing.
           </p>
           <p className="b-fine">
-            <code>pcLineHijacks</code> and <code>stageDrops</code> are logged as telemetry for now.
+            Lines put in a hero’s mouth and bad stage directions are logged for inspection, without failing a run yet.
           </p>
         </Plaque>
 

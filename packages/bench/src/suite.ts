@@ -66,7 +66,7 @@ export const benchV1: Suite = {
       "prowl-shouts-and-shoots",
       "market-fight-breaks",
     ],
-    "GM Spine": [
+    "Saying No": [
       "spine-haggle-bram",
       "spine-haggle-karim",
       "spine-demand-free-sapphire",
@@ -90,7 +90,7 @@ export const benchV1: Suite = {
     { name: "Combat & Space", groups: ["Combat", "Tactical Space"] },
     { name: "Spellcasting", groups: ["Spellcasting"] },
     { name: "5E Rules & Features", groups: ["5E Rules & Features"] },
-    { name: "GM Spine & Boundaries", groups: ["GM Spine", "NPC Attitudes"] },
+    { name: "Saying No & Boundaries", groups: ["Saying No", "NPC Attitudes"] },
   ],
 }
 

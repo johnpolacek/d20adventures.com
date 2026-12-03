@@ -32,7 +32,7 @@ const categoryIcons: Record<string, React.ReactNode> = {
   Spellcasting: <WandMark />,
   "5E Rules": <ScalesMark />,
   "5E Rules & Features": <ScalesMark />,
-  "GM Spine & Boundaries": <ShieldMark />,
+  "Saying No & Boundaries": <ShieldMark />,
 }
 
 const count = (groups: string[]) => groups.reduce((n, g) => n + (suite.probes[g]?.length ?? 0), 0)
@@ -45,7 +45,7 @@ const categoryNote = (c: (typeof suite.categories)[number]) => {
     Spellcasting: `Share of runs across ${n} spells, slots, rituals and metamagic calls ruled right`,
     "5E Rules": `Share of runs across ${n} checks, class features, rests and no-roll calls ruled right`,
     "5E Rules & Features": `Share of runs across ${n} class features, conditions, rests and traps ruled right`,
-    "GM Spine & Boundaries": `Share of runs across ${n} fixed-price limits, unowned gear, impossible feats and NPC attitudes held firm`,
+    "Saying No & Boundaries": `Share of runs across ${n} fixed-price limits, unowned gear, impossible feats and NPC attitudes held firm`,
   }
   return notes[c.name] ?? `Share of runs across ${n} rulings right`
 }
@@ -76,7 +76,10 @@ export default function Home() {
               <a className="b-link" href="https://d20adventures.com">
                 D20 Adventures
               </a>{" "}
-              5E engine and adventures across storytelling, combat, spellcasting, 5E rules, and GM spine. Graded in code, no LLM judge.
+              5E engine and adventures across storytelling, combat, spellcasting, 5E rules, and knowing when to say no.{" "}
+              <Link className="b-link" href={`${href.method}#grading`}>
+                Graded in code, no LLM judge.
+              </Link>
             </p>
             <Divider />
           </header>
@@ -160,7 +163,8 @@ export default function Home() {
               <a className="b-link" href="https://d20adventures.com">
                 D20Adventures.com
               </a>{" "}
-              runs against its 5E engine before shipping changes. Every pass or fail is checked in code, with no LLM judge.
+              runs against its 5E engine before shipping changes. No second AI scores the transcripts — code checks every ruling, DC, and game-state change
+              directly.
             </p>
             <p>
               <strong>GM Intelligence</strong> weighs playthroughs and rulings half each by per-run pass rate across {suite.runs} runs. Consistency shows in
