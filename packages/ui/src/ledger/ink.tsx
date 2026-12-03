@@ -1,59 +1,6 @@
-// Ledger's hand-drawn icons: pen strokes that wobble and run past where they began. They take the colour of the words
-// around them, and ledger.css (`.up-ink`) gives them their stroke.
+// Ledger's hand-drawn sun and moon, for its light and dark switch. The pen that draws them is pen.tsx beside this.
+import { type Drawing, Ink, pen } from "./pen"
 
-type Point = [number, number]
-type Drawing = { bold: string; faint?: string }
-
-/** A pen that draws from a seed, so the server and the browser make the same strokes. */
-function pen(seed: number) {
-  let a = seed
-  const random = () => {
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-  const jitter = (n: number) => (random() * 2 - 1) * n
-  const f = (n: number) => n.toFixed(2)
-  /** A smooth stroke through the points, each nudged by up to `n`. */
-  const through = (points: Point[], n = 0.3) => {
-    const p = points.map(([x, y]): Point => [x + jitter(n), y + jitter(n)])
-    let d = `M${f(p[0][0])} ${f(p[0][1])}`
-    for (let i = 0; i < p.length - 1; i++) {
-      const p0 = p[Math.max(i - 1, 0)]
-      const p1 = p[i]
-      const p2 = p[i + 1]
-      const p3 = p[Math.min(i + 2, p.length - 1)]
-      d += `C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`
-    }
-    return d
-  }
-  const line = (x1: number, y1: number, x2: number, y2: number, n = 0.3) =>
-    through(
-      [
-        [x1, y1],
-        [(x1 + x2) / 2, (y1 + y2) / 2],
-        [x2, y2],
-      ],
-      n
-    )
-  /** Part of an ellipse, in degrees, clockwise from three o'clock. */
-  const arc = (cx: number, cy: number, rx: number, ry: number, from: number, to: number, n = 0.3) => {
-    const steps = Math.max(3, Math.ceil(Math.abs(to - from) / 40))
-    return through(
-      Array.from({ length: steps + 1 }, (_, i): Point => {
-        const t = ((from + ((to - from) * i) / steps) * Math.PI) / 180
-        return [cx + rx * Math.cos(t), cy + ry * Math.sin(t)]
-      }),
-      n
-    )
-  }
-  /** A whole ellipse whose end runs past its start, as a pen does. */
-  const loop = (cx: number, cy: number, rx: number, ry: number, n = 0.3, start = -100) => arc(cx, cy, rx, ry, start, start + 400, n)
-  return { through, line, arc, loop }
-}
-
-// The drawings, on a 24 grid.
 const SUN: Drawing = (() => {
   const p = pen(11)
   const rays = Array.from({ length: 8 }, (_, k) => {
@@ -72,13 +19,6 @@ const MOON: Drawing = (() => {
     faint: [p.line(5.6, 11.6, 8.2, 17.2, 0.25), p.line(7.7, 10.3, 10.6, 18.3, 0.25), p.line(9.9, 9.7, 12.8, 18.5, 0.25)].join(""),
   }
 })()
-
-const Ink = ({ drawing, className }: { drawing: Drawing; className?: string }) => (
-  <svg className={className ? `up-ink ${className}` : "up-ink"} viewBox="0 0 24 24" aria-hidden>
-    <path d={drawing.bold} />
-    {drawing.faint && <path className="up-ink-faint" d={drawing.faint} />}
-  </svg>
-)
 
 export const SunInk = ({ className }: { className?: string }) => <Ink drawing={SUN} className={className} />
 export const MoonInk = ({ className }: { className?: string }) => <Ink drawing={MOON} className={className} />

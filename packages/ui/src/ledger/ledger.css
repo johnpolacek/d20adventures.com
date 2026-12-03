@@ -342,7 +342,7 @@ html[data-update-theme="dark"] .up-theme-switch::before {
   width: 17px;
   height: 17px;
 }
-/* A hand-drawn icon (ink.tsx beside this), in the colour of the words around it. Its hatching is drawn lighter. */
+/* A hand-drawn icon (pen.tsx beside this), in the colour of the words around it. Its hatching is drawn lighter. */
 .up-ink {
   flex: none;
   overflow: visible;
@@ -1507,7 +1507,7 @@ button.up-card:hover {
 
 /*
  * The board: Ledger's quest-board dress, born on D20 Bench. Plaques framed by a scooped double-line SVG border with
- * corner rivets, crimson cloth ribbons, wax seals, pass/fail pips, RPG line marks, ranked leaderboards, bar charts,
+ * corner rivets, crimson cloth ribbons, wax seals, pass/fail pips, hand-drawn RPG marks, ranked leaderboards, bar charts,
  * and interactive trade-off plots. Every piece reads the Ledger tokens above, so it follows both day and night looks.
  */
 
@@ -1562,7 +1562,7 @@ button.up-card:hover {
   text-wrap: balance;
 }
 
-/* Line marks: 32x32 RPG line icons drawn in currentColor. */
+/* Marks: hand-drawn RPG icons (marks.tsx), sized by their holder and drawn in its gold. */
 .up-mark-icon {
   display: inline-flex;
   flex: none;

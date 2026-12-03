@@ -888,7 +888,7 @@ function BoardSample() {
         </p>
         <h2 className="up-section !mb-0">Quest Board</h2>
         <p className="up-section-dek !mb-1">
-          Riveted plaques, crimson ribbons, wax seals, line marks, ranked lists, and SVG charts in Ledger’s day and night ink.
+          Riveted plaques, crimson ribbons, wax seals, hand-drawn marks, ranked lists, and SVG charts in Ledger’s day and night ink.
         </p>
         <LedgerDivider className="!my-2" />
       </div>
@@ -1224,20 +1224,20 @@ const lucideIcons: { name: string; Icon: LucideIcon; where: Where[] }[] = [
   { name: "ZoomOut", Icon: LucideZoomOut, where: ["Site"] },
 ]
 
-// Drawn here rather than taken from a set: Ledger's line marks and pen ink, GitHub's mark, the game's padlock, and the
-// one Heroicon left.
+// Drawn here rather than taken from a set: Ledger's marks and its sun and moon, all in pen ink, GitHub's mark, the
+// game's padlock, and the one Heroicon left.
 const drawnIcons: { name: string; note: string; where: Where[]; icon: ReactNode }[] = [
-  { name: "DieMark", note: "Ledger mark", where: ["Bench"], icon: <DieMark /> },
-  { name: "CoinMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <CoinMark /> },
-  { name: "HourglassMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <HourglassMark /> },
-  { name: "BookMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <BookMark /> },
-  { name: "ScalesMark", note: "Ledger mark", where: ["Bench"], icon: <ScalesMark /> },
-  { name: "SwordsMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <SwordsMark /> },
-  { name: "WandMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <WandMark /> },
-  { name: "ShieldMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <ShieldMark /> },
+  { name: "DieMark", note: "Ledger ink", where: ["Bench"], icon: <DieMark /> },
+  { name: "CoinMark", note: "Ledger ink", where: ["Site", "Bench"], icon: <CoinMark /> },
+  { name: "HourglassMark", note: "Ledger ink", where: ["Site", "Bench"], icon: <HourglassMark /> },
+  { name: "BookMark", note: "Ledger ink", where: ["Site", "Bench"], icon: <BookMark /> },
+  { name: "ScalesMark", note: "Ledger ink", where: ["Bench"], icon: <ScalesMark /> },
+  { name: "SwordsMark", note: "Ledger ink", where: ["Site", "Bench"], icon: <SwordsMark /> },
+  { name: "WandMark", note: "Ledger ink", where: ["Site", "Bench"], icon: <WandMark /> },
+  { name: "ShieldMark", note: "Ledger ink", where: ["Site", "Bench"], icon: <ShieldMark /> },
   { name: "SunInk", note: "Ledger ink · theme switch", where: ["Shared"], icon: <SunInk /> },
   { name: "MoonInk", note: "Ledger ink · theme switch", where: ["Shared"], icon: <MoonInk /> },
-  { name: "GitHubMark", note: "Ledger mark", where: ["Bench"], icon: <GitHubMark size={24} /> },
+  { name: "GitHubMark", note: "GitHub’s own", where: ["Bench"], icon: <GitHubMark size={24} /> },
   { name: "LockIcon", note: "Locked adventure", where: ["App"], icon: <LockIcon className="" /> },
   { name: "ChevronDoubleLeft", note: "Heroicons", where: ["Site"], icon: <ChevronDoubleLeftIcon /> },
 ]
