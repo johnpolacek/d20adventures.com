@@ -35,7 +35,7 @@ export default async function Test({ params }: Props) {
       art={testArt(c.id)}
       prev={step(at - 1)}
       next={step(at + 1)}
-      kicker={`${category?.name ?? "Ruling"} · ${c.group}`}
+      kicker={category?.name === c.group ? c.group : `${category?.name ?? "Ruling"} · ${c.group}`}
       title={testTitle(c.id)}
       dek={`${c.adventure.title}, ${c.encounter.title}. ${c.actor ?? c.hero} acts. The GM is asked once and its ruling is graded by code.`}
     >

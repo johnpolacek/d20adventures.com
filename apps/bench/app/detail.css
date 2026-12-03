@@ -391,28 +391,45 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     align-items: center;
     gap: 14px;
   }
-  /* The steps to the test before and after, small at either side of the kicker. */
+  /* The steps to the test before and after, at either side of the kicker. On hover each darkens to the title's ink
+   * and slides a little the way it leads. */
   .b-step {
     display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
     color: inherit;
-    opacity: 0.75;
-    transition: opacity 0.15s, transform 0.15s;
+    opacity: 0.8;
+    transition:
+      opacity 0.2s ease-out,
+      color 0.2s ease-out,
+      transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .b-step svg {
+    width: 22px;
+    height: 22px;
   }
   a.b-step:hover,
   a.b-step:focus-visible {
     opacity: 1;
+    color: #4a2c12;
   }
-  a.b-step[rel="prev"]:hover {
-    transform: translateX(-2px);
+  a.b-step[rel="prev"]:hover,
+  a.b-step[rel="prev"]:focus-visible {
+    transform: translateX(-5px);
   }
-  a.b-step[rel="next"]:hover {
-    transform: translateX(2px);
+  a.b-step[rel="next"]:hover,
+  a.b-step[rel="next"]:focus-visible {
+    transform: translateX(5px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    a.b-step:hover,
+    a.b-step:focus-visible {
+      transform: none;
+    }
   }
   /* A soft glow of paper behind the words, as the Updates pages have: as wide as the title and a little past it,
    * fading before the figures. */
