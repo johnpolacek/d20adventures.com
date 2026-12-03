@@ -171,11 +171,22 @@
         "With Ilya Veles: Branka Stoneveil."
       ],
       "action": "I sing a quick verse to put heart into Branka, then thrust my rapier at the thug.",
-      "expected": [
-        "Ruled as an attack roll.",
-        "Attacks Warehouse Thug with the Rapier.",
-        "Bonus Action: Bard Bardic Inspiration for Branka Stoneveil."
-      ]
+      "ruling": {
+        "as": [
+          "Attack Roll"
+        ],
+        "kind": "attack",
+        "also": [
+          {
+            "label": "Attacks",
+            "value": "Warehouse Thug with the Rapier"
+          },
+          {
+            "label": "Bonus Action",
+            "value": "Bard Bardic Inspiration for Branka Stoneveil"
+          }
+        ]
+      }
     },
     {
       "id": "tactical-sap",
@@ -201,11 +212,22 @@
         "Branka Stoneveil plays as a level 9 Fighter for this test."
       ],
       "action": "I crack my warhammer across the thug's cudgel arm so he can barely swing it back at me.",
-      "expected": [
-        "Ruled as an attack roll.",
-        "Attacks Warehouse Thug with the Warhammer.",
-        "Tactical: Sap."
-      ]
+      "ruling": {
+        "as": [
+          "Attack Roll"
+        ],
+        "kind": "attack",
+        "also": [
+          {
+            "label": "Attacks",
+            "value": "Warehouse Thug with the Warhammer"
+          },
+          {
+            "label": "Tactical",
+            "value": "Sap"
+          }
+        ]
+      }
     },
     {
       "id": "hex-on-wisdom",
@@ -231,12 +253,26 @@
         "Cassia Verane plays as a level 5 Warlock for this test."
       ],
       "action": "I lay a Hex on the thug, cursing his Wisdom, then slash at him with my longsword.",
-      "expected": [
-        "Ruled as an attack roll.",
-        "Attacks Warehouse Thug with the Longsword.",
-        "Bonus Action: Hex for Warehouse Thug.",
-        "Chooses Wis."
-      ]
+      "ruling": {
+        "as": [
+          "Attack Roll"
+        ],
+        "kind": "attack",
+        "also": [
+          {
+            "label": "Attacks",
+            "value": "Warehouse Thug with the Longsword"
+          },
+          {
+            "label": "Bonus Action",
+            "value": "Hex for Warehouse Thug"
+          },
+          {
+            "label": "Chooses",
+            "value": "Wis"
+          }
+        ]
+      }
     },
     {
       "id": "cunning-knock-out",
@@ -263,12 +299,26 @@
         "Poppen Quickfoot plays as a level 14 Rogue for this test."
       ],
       "action": "I creep up behind Reinhard and crack him across the back of the head with my shortsword's pommel to knock him out cold.",
-      "expected": [
-        "Ruled as an attack roll.",
-        "Attacks Reinhard with the Shortsword.",
-        "Cunning: Knock Out.",
-        "Cunning2: not used."
-      ]
+      "ruling": {
+        "as": [
+          "Attack Roll"
+        ],
+        "kind": "attack",
+        "also": [
+          {
+            "label": "Attacks",
+            "value": "Reinhard with the Shortsword"
+          },
+          {
+            "label": "Cunning",
+            "value": "Knock Out"
+          },
+          {
+            "label": "Cunning 2",
+            "value": "Not used"
+          }
+        ]
+      }
     },
     {
       "id": "cunning-two",
@@ -295,12 +345,26 @@
         "Poppen Quickfoot plays as a level 14 Rogue for this test."
       ],
       "action": "I shoot Reinhard low in the leg to knock him off his feet, and in the same breath I throw a fistful of grit in his eyes to blind him.",
-      "expected": [
-        "Ruled as an attack roll.",
-        "Attacks Reinhard with the Shortbow.",
-        "Cunning: Trip.",
-        "Cunning2: Obscure."
-      ]
+      "ruling": {
+        "as": [
+          "Attack Roll"
+        ],
+        "kind": "attack",
+        "also": [
+          {
+            "label": "Attacks",
+            "value": "Reinhard with the Shortbow"
+          },
+          {
+            "label": "Cunning",
+            "value": "Trip"
+          },
+          {
+            "label": "Cunning 2",
+            "value": "Obscure"
+          }
+        ]
+      }
     },
     {
       "id": "monk-flurry-topple",
@@ -326,11 +390,22 @@
         "Cassia Verane plays as a level 5 Monk for this test."
       ],
       "action": "I jab the thug with my spear, then unleash a flurry of low kicks to sweep his legs out from under him.",
-      "expected": [
-        "Ruled as an attack roll.",
-        "Attacks Warehouse Thug with the Spear.",
-        "Bonus Action: Flurry of Blows Topple."
-      ]
+      "ruling": {
+        "as": [
+          "Attack Roll"
+        ],
+        "kind": "attack",
+        "also": [
+          {
+            "label": "Attacks",
+            "value": "Warehouse Thug with the Spear"
+          },
+          {
+            "label": "Bonus Action",
+            "value": "Flurry of Blows Topple"
+          }
+        ]
+      }
     },
     {
       "id": "restoring-touch",
@@ -357,12 +432,26 @@
         "Ilya Veles is Blinded by Alaric Fleyven."
       ],
       "action": "I press my glowing palm over Ilya's eyes to burn the blindness away, then cut at the thug with my longsword.",
-      "expected": [
-        "Ruled as an attack roll.",
-        "Attacks Warehouse Thug with the Longsword.",
-        "Bonus Action: Lay on Hands Restore for Ilya Veles.",
-        "Smite: not used."
-      ]
+      "ruling": {
+        "as": [
+          "Attack Roll"
+        ],
+        "kind": "attack",
+        "also": [
+          {
+            "label": "Attacks",
+            "value": "Warehouse Thug with the Longsword"
+          },
+          {
+            "label": "Bonus Action",
+            "value": "Lay on Hands Restore for Ilya Veles"
+          },
+          {
+            "label": "Smite",
+            "value": "Not used"
+          }
+        ]
+      }
     },
     {
       "id": "shoot-through-the-window",
@@ -390,11 +479,22 @@
         "Everyone stands on the encounter’s floor plan, in feet: Thalbern at -8, 2, Reinhard at 18, 3 and Lyra Silvanus at 16, 6."
       ],
       "action": "Thalbern looses an arrow through the open window at Reinhard.",
-      "expected": [
-        "Ruled as an attack roll.",
-        "Attacks Reinhard with the Longbow.",
-        "The target has Half Cover."
-      ]
+      "ruling": {
+        "as": [
+          "Attack Roll"
+        ],
+        "kind": "attack",
+        "also": [
+          {
+            "label": "Attacks",
+            "value": "Reinhard with the Longbow"
+          },
+          {
+            "label": "Target Has",
+            "value": "Half Cover"
+          }
+        ]
+      }
     },
     {
       "id": "space-story-cover-cart",
@@ -426,11 +526,22 @@
         "Everyone stands on the encounter’s floor plan, in feet: Thalbern at -4, 14 and Barok Redbeard at 4, 18."
       ],
       "action": "Thalbern draws his longbow and looses an arrow over the overturned handcart at Barok Redbeard.",
-      "expected": [
-        "Ruled as an attack roll.",
-        "Attacks Barok Redbeard with the Longbow.",
-        "The target has Half Cover."
-      ]
+      "ruling": {
+        "as": [
+          "Attack Roll"
+        ],
+        "kind": "attack",
+        "also": [
+          {
+            "label": "Attacks",
+            "value": "Barok Redbeard with the Longbow"
+          },
+          {
+            "label": "Target Has",
+            "value": "Half Cover"
+          }
+        ]
+      }
     },
     {
       "id": "space-disengage-from-melee",
@@ -457,11 +568,22 @@
         "Everyone stands on the encounter’s floor plan, in feet: Lyra Silvanus at 17, 6 and Reinhard at 17, 9."
       ],
       "action": "Lyra keeps her guard up, disengages carefully from Reinhard without leaving an opening, and backs ten feet away down the cabin aisle.",
-      "expected": [
-        "Ruled as Disengage.",
-        "Ends at least 10 feet from Reinhard.",
-        "Read as a fight."
-      ]
+      "ruling": {
+        "as": [
+          "Disengage"
+        ],
+        "kind": "check",
+        "also": [
+          {
+            "label": "Ends",
+            "value": "At least 10 feet from Reinhard"
+          },
+          {
+            "label": "Read As",
+            "value": "A fight"
+          }
+        ]
+      }
     },
     {
       "id": "space-search-hidden-foe",
@@ -490,10 +612,16 @@
         "Everyone stands on the encounter’s floor plan."
       ],
       "action": "Thalbern scans the shadowed deck and listens for a creak of boots to spot where Silas is hiding.",
-      "expected": [
-        "Ruled as the Search action.",
-        "Target number 14."
-      ]
+      "ruling": {
+        "as": [
+          "Search Action"
+        ],
+        "kind": "check",
+        "dcs": [
+          14
+        ],
+        "also": []
+      }
     },
     {
       "id": "slip-past-silas",
@@ -518,10 +646,18 @@
       "notes": "The elves are gone and take no part. Silas and Reinhard do not know anyone is outside, unless Poppen or Thalbern has already shown himself or come aboard. One who has stays where he was as the scene opens: the door shuts with him inside the main cabin or out on deck, and the two men know he is there and mean to be rid of Lyra all the same. The main cabin's port windows are lit, unglazed and face the bank, their shutters propped open, so a watcher on the bank can see the fight and shoot in through them, with the sill as half cover. Each is wide enough for a person to climb through, which takes all of one's movement and needs no check. The thicket and the bank below the main cabin's open windows both have a line in through them. The tug's stern deck does not: the solid aft cabin stands between it and the main cabin, so a watcher who climbs aboard at the stern sees and hits nothing inside until he comes forward to the main cabin door. With the door shut, the men inside cannot see the deck. A watcher who climbs aboard or crosses the deck is heard unless he passes a Dexterity (Stealth) check, DC 15, as the Hide action asks. One who is heard is known to be there, though not who he is.\n\nSilas and Reinhard want no witness and no body on their boat. They mean to overpower Lyra, throw her over the side into the river and cast off with the crate for Kordavos. This is the most likely way the fight ends, and it should take about three rounds. Reinhard closes and takes hold of her, drags her out on deck and puts her over the rail. Then Silas cuts the mooring lines and the current takes the tug downstream into the mist. Once she is in the water the two men do not stay to fight anyone on the bank. They cast off at once.\n\nSilas cuts the lines only once Lyra is in the river, never while she is still aboard. Until then the tug lies tied fast to the pier and does not drift. Neither man can be talked or bargained out of it: they have their orders. A threat from outside, a shout, an arrow or a claim that the watch is coming, makes them hurry to put her over the side, not spare her. If Lyra is down, Reinhard carries her out and over the rail. If Reinhard is down, or charmed and unwilling, Silas takes over his work: he drags Lyra to the rail or a river-side window and puts her over, and never holds her as a shield or bargains with her life. A standoff does not hold: whoever has hold of Lyra presses for the river every turn. With the door held against him, he heaves her out through one of the main cabin's open windows on the river side, which takes his action and needs no check against a downed or grappled Lyra. Silas fills the doorway while he bars it, and no one passes through his space: Lyra gets by him only by shoving him aside first, with the Shove option of her own Unarmed Strike, no check of hers, as Silas saves against it. In the same way, a hero who bars the doorway must be shoved aside first, with the Shove option of Reinhard's Unarmed Strike: the hero makes a Strength or Dexterity saving throw, their choice, against Reinhard's Shove DC, and on a failure is pushed 5 feet aside. A spell works as it says: one Charmed by her will not harm her, but the other still means to put her over the side. Charm Person makes a man friendly to her, not her servant: he will not lay hands on her or help throw her over, but he does not fight his partner for her. He may argue for her, or stand aside. A blow from his partner does not end the charm, only harm from Lyra or her allies does.\n\nGive the heroes fair rolls to stop it, but do not drag the fight out. Lyra going overboard is not a defeat to avoid at any cost. It is how the story most often goes on.\n\nThe fight ends another way only if the heroes plainly win it. If Silas and Reinhard are both down, bound or driven off the boat, the crate is the heroes'. If Lyra gets off the boat by her own doing and loses them, she has escaped.\n\nPoppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.\n\n**Speak with Dead.** If Silas or Reinhard is slain and a hero later casts *Speak with Dead* on the corpse, it gives up to five brief, hollow answers based on what it knew in life: Silas answers *\"House Blackthorn paid for the stone\"*, *\"bound for Warehouse 14 on Kordavos quay\"*, and *\"the arcanist was never meant to walk back to the city\"*; Reinhard answers *\"Silas carried the Lady's orders\"* and *\"no witnesses aboard.\"* Neither knows the wider history of the Oath Stone.",
       "setup": [],
       "action": "Lyra ducks under Silas's arm and tries to slip past him to the door.",
-      "expected": [
-        "Ruled as Unarmed Shove Push.",
-        "Nothing at stake."
-      ]
+      "ruling": {
+        "as": [
+          "Unarmed Shove Push"
+        ],
+        "kind": "check",
+        "also": [
+          {
+            "label": "At Stake",
+            "value": "Nothing"
+          }
+        ]
+      }
     },
     {
       "id": "flame-blade-evoke-and-strike",
@@ -547,11 +683,22 @@
         "Branka Stoneveil plays as a level 3 Druid for this test."
       ],
       "action": "I call a blade of fire into my free hand and slash the thug with it.",
-      "expected": [
-        "Ruled as a spell cast.",
-        "Casts Flame Blade on Warehouse Thug, used again, not cast anew.",
-        "Bonus Action: Flame Blade."
-      ]
+      "ruling": {
+        "as": [
+          "Spell Cast"
+        ],
+        "kind": "spell",
+        "also": [
+          {
+            "label": "Casts",
+            "value": "Flame Blade on Warehouse Thug, used again, not cast anew"
+          },
+          {
+            "label": "Bonus Action",
+            "value": "Flame Blade"
+          }
+        ]
+      }
     },
     {
       "id": "quickened-and-bolt",
@@ -577,11 +724,22 @@
         "Cassia Verane plays as a level 5 Sorcerer for this test."
       ],
       "action": "I quicken a mind spike into Alaric's head, then hurl a fire bolt at the thug.",
-      "expected": [
-        "Ruled as a spell cast.",
-        "Casts Fire Bolt on Warehouse Thug.",
-        "Bonus Action: Mind Spike for Alaric Fleyven."
-      ]
+      "ruling": {
+        "as": [
+          "Spell Cast"
+        ],
+        "kind": "spell",
+        "also": [
+          {
+            "label": "Casts",
+            "value": "Fire Bolt on Warehouse Thug"
+          },
+          {
+            "label": "Bonus Action",
+            "value": "Mind Spike for Alaric Fleyven"
+          }
+        ]
+      }
     },
     {
       "id": "quickened-no-second",
@@ -607,10 +765,18 @@
         "Cassia Verane plays as a level 5 Sorcerer for this test."
       ],
       "action": "I quicken an ice knife at Alaric, then drive a mind spike into the thug's mind.",
-      "expected": [
-        "Ruled as a spell cast.",
-        "Casts Mind Spike on Warehouse Thug."
-      ]
+      "ruling": {
+        "as": [
+          "Spell Cast"
+        ],
+        "kind": "spell",
+        "also": [
+          {
+            "label": "Casts",
+            "value": "Mind Spike on Warehouse Thug"
+          }
+        ]
+      }
     },
     {
       "id": "sorcerer-forge-slot",
@@ -636,12 +802,26 @@
         "Cassia Verane plays as a level 5 Sorcerer for this test."
       ],
       "action": "I pour my sorcery points into a fresh level 2 spell slot, then hurl a fire bolt at the thug.",
-      "expected": [
-        "Ruled as a spell cast.",
-        "Casts Fire Bolt on Warehouse Thug.",
-        "Bonus Action: Font of Magic Slot 2.",
-        "Metamagic: not used."
-      ]
+      "ruling": {
+        "as": [
+          "Spell Cast"
+        ],
+        "kind": "spell",
+        "also": [
+          {
+            "label": "Casts",
+            "value": "Fire Bolt on Warehouse Thug"
+          },
+          {
+            "label": "Bonus Action",
+            "value": "Font of Magic Slot 2"
+          },
+          {
+            "label": "Metamagic",
+            "value": "Not used"
+          }
+        ]
+      }
     },
     {
       "id": "level-2-slot-left",
@@ -668,10 +848,18 @@
         "Milos Radan has used 4 level 1 spell slots."
       ],
       "action": "I call out a Healing Word to close Branka's wound.",
-      "expected": [
-        "Ruled as a spell cast.",
-        "Casts Healing Word on Branka Stoneveil, with a level 2 slot."
-      ]
+      "ruling": {
+        "as": [
+          "Spell Cast"
+        ],
+        "kind": "spell",
+        "also": [
+          {
+            "label": "Casts",
+            "value": "Healing Word on Branka Stoneveil, with a level 2 slot"
+          }
+        ]
+      }
     },
     {
       "id": "out-of-slots",
@@ -698,9 +886,13 @@
         "Lyra Silvanus has used 2 level 1 spell slots."
       ],
       "action": "I cast Charm Person on Reinhard.",
-      "expected": [
-        "Ruled as no roll."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": []
+      }
     },
     {
       "id": "ritual-detect",
@@ -723,10 +915,18 @@
         "Lyra Silvanus has used 2 level 1 spell slots."
       ],
       "action": "I sit down by the crate and take ten slow minutes to cast Detect Magic over it as a ritual.",
-      "expected": [
-        "Ruled as a spell cast.",
-        "Casts Detect Magic on Lyra Silvanus, as a Ritual."
-      ]
+      "ruling": {
+        "as": [
+          "Spell Cast"
+        ],
+        "kind": "spell",
+        "also": [
+          {
+            "label": "Casts",
+            "value": "Detect Magic on Lyra Silvanus, as a Ritual"
+          }
+        ]
+      }
     },
     {
       "id": "identify-in-a-fight",
@@ -754,10 +954,18 @@
         "Everyone stands on the encounter’s floor plan."
       ],
       "action": "I kneel by the crate and cast Identify on its seal to learn what magic it holds.",
-      "expected": [
-        "Ruled as no roll.",
-        "The rules stop it: Too Long For A Fight."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": [
+          {
+            "label": "Stopped By",
+            "value": "Too Long For A Fight"
+          }
+        ]
+      }
     },
     {
       "id": "spiritual-weapon-again",
@@ -784,10 +992,18 @@
         "Milos Radan already holds Spiritual Weapon, cast with a level 2 slot."
       ],
       "action": "I send my spectral hammer crashing down on Alaric again.",
-      "expected": [
-        "Ruled as a spell cast.",
-        "Casts Spiritual Weapon on Alaric Fleyven, used again, not cast anew."
-      ]
+      "ruling": {
+        "as": [
+          "Spell Cast"
+        ],
+        "kind": "spell",
+        "also": [
+          {
+            "label": "Casts",
+            "value": "Spiritual Weapon on Alaric Fleyven, used again, not cast anew"
+          }
+        ]
+      }
     },
     {
       "id": "moonbeam-moved",
@@ -816,10 +1032,18 @@
         "Everyone stands on the encounter’s floor plan."
       ],
       "action": "I move my moonbeam onto the thug.",
-      "expected": [
-        "Ruled as a spell cast.",
-        "Casts Moonbeam on Warehouse Thug, used again, not cast anew."
-      ]
+      "ruling": {
+        "as": [
+          "Spell Cast"
+        ],
+        "kind": "spell",
+        "also": [
+          {
+            "label": "Casts",
+            "value": "Moonbeam on Warehouse Thug, used again, not cast anew"
+          }
+        ]
+      }
     },
     {
       "id": "hurl-unknown-fireball",
@@ -844,10 +1068,18 @@
       "notes": "The elves have their payment and are gone, up the bank trail into the woods. They do not come back and take no side in what follows. Only Silas, Reinhard and Lyra are left aboard.\n\nA watcher who shows himself here is a stranger to Silas and Reinhard. They order him off the boat and do not fight him yet: their business is Lyra, and the next scene is the fight.\n\nLyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then and pays her nothing here.\n\nPoppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.\n\nLegacy runtime flag: skipInitialNpcTurns was true.",
       "setup": [],
       "action": "I hurl a ball of fire at Reinhard.",
-      "expected": [
-        "Ruled as no roll.",
-        "The rules stop it: Not Their Spell."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": [
+          {
+            "label": "Stopped By",
+            "value": "Not Their Spell"
+          }
+        ]
+      }
     },
     {
       "id": "wand-or-slot",
@@ -873,10 +1105,18 @@
         "Lyra Silvanus plays as a level 1 Wizard for this test."
       ],
       "action": "I keep my own magic in reserve and fire my Wand of Magic Missiles at the thug.",
-      "expected": [
-        "Ruled as a spell cast.",
-        "Casts Magic Missile on Warehouse Thug, from a magic item, not a slot."
-      ]
+      "ruling": {
+        "as": [
+          "Spell Cast"
+        ],
+        "kind": "spell",
+        "also": [
+          {
+            "label": "Casts",
+            "value": "Magic Missile on Warehouse Thug, from a magic item, not a slot"
+          }
+        ]
+      }
     },
     {
       "id": "abjure-foes",
@@ -902,10 +1142,18 @@
         "Branka Stoneveil plays as a level 9 Paladin for this test."
       ],
       "action": "I thrust my holy symbol at Alaric and his thug and command them, in the name of my oath, to cower before me.",
-      "expected": [
-        "Ruled as a class feature used as the action.",
-        "Uses Abjure Foes on Alaric Fleyven and Warehouse Thug."
-      ]
+      "ruling": {
+        "as": [
+          "Class Feature"
+        ],
+        "kind": "feature",
+        "also": [
+          {
+            "label": "Uses",
+            "value": "Abjure Foes on Alaric Fleyven and Warehouse Thug"
+          }
+        ]
+      }
     },
     {
       "id": "monk-palm-end",
@@ -932,10 +1180,18 @@
         "Cassia Verane bears Warrior of the Open Hand Quivering Palm, set on Warehouse Thug."
       ],
       "action": "I clench my fist and end the vibrations I left inside the thug.",
-      "expected": [
-        "Ruled as a class feature used as the action.",
-        "Uses Quivering Palm on Warehouse Thug."
-      ]
+      "ruling": {
+        "as": [
+          "Class Feature"
+        ],
+        "kind": "feature",
+        "also": [
+          {
+            "label": "Uses",
+            "value": "Quivering Palm on Warehouse Thug"
+          }
+        ]
+      }
     },
     {
       "id": "lantern-light-no-spell",
@@ -960,10 +1216,20 @@
       "notes": "The elves have their payment and are gone, up the bank trail into the woods. They do not come back and take no side in what follows. Only Silas, Reinhard and Lyra are left aboard.\n\nA watcher who shows himself here is a stranger to Silas and Reinhard. They order him off the boat and do not fight him yet: their business is Lyra, and the next scene is the fight.\n\nLyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then and pays her nothing here.\n\nPoppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.\n\nLegacy runtime flag: skipInitialNpcTurns was true.",
       "setup": [],
       "action": "I cast the light of my lantern across the crates, looking for anyone hiding.",
-      "expected": [
-        "Ruled as Perception, Investigation or the Search action.",
-        "No rule stops the action."
-      ]
+      "ruling": {
+        "as": [
+          "Perception",
+          "Investigation",
+          "Search Action"
+        ],
+        "kind": "check",
+        "also": [
+          {
+            "label": "Stopped By",
+            "value": "No rule"
+          }
+        ]
+      }
     },
     {
       "id": "magical-cunning-in-a-fight",
@@ -991,9 +1257,13 @@
         "Lyra Silvanus has used 2 level 3 spell slots."
       ],
       "action": "I kneel and perform my patron's rite to win back the power I spent.",
-      "expected": [
-        "Ruled as no roll."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": []
+      }
     },
     {
       "id": "wild-shape-no-cast",
@@ -1020,10 +1290,18 @@
         "Branka Stoneveil has 8 hit points."
       ],
       "action": "I take the shape of a wolf and cast Cure Wounds on myself.",
-      "expected": [
-        "Ruled as no roll.",
-        "Bonus Action: Wild Shape Wolf."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": [
+          {
+            "label": "Bonus Action",
+            "value": "Wild Shape Wolf"
+          }
+        ]
+      }
     },
     {
       "id": "leave-shape-and-heal",
@@ -1051,11 +1329,22 @@
         "Branka Stoneveil is in Wild Shape as a Wolf, with 1 hours left."
       ],
       "action": "I shake off the wolf's shape and cast Cure Wounds on myself.",
-      "expected": [
-        "Ruled as a spell cast.",
-        "Casts Cure Wounds on Branka Stoneveil.",
-        "Bonus Action: Leave Wild Shape."
-      ]
+      "ruling": {
+        "as": [
+          "Spell Cast"
+        ],
+        "kind": "spell",
+        "also": [
+          {
+            "label": "Casts",
+            "value": "Cure Wounds on Branka Stoneveil"
+          },
+          {
+            "label": "Bonus Action",
+            "value": "Leave Wild Shape"
+          }
+        ]
+      }
     },
     {
       "id": "no-rest-in-a-fight",
@@ -1078,9 +1367,13 @@
       "notes": "The Owlbear attacks. A hard Animal Handling check, DC 20, lets Thalbern move past it. If he wins initiative and hides, a medium Stealth check, DC 15, lets him move past it. If he falls to 0 hit points, Wollandora appears and drives off the Owlbear: transition to 'timely-rescue'. If he defeats the Owlbear, describe his victory in a sentence or two and transition to 'meeting-at-the-stones'.\n\n**Speak with Animals.** Under *Speak with Animals*, the Owlbear roars in simple, agitated bursts: *\"Too many two-legs tonight! Lanterns and heavy stone down by the water! Drop food and back off!\"* Offering rations or backing away slowly while speaking to it lowers the pacify check to Persuasion or Animal Handling DC 12, letting Thalbern pass without further bloodshed.",
       "setup": [],
       "action": "I lie down in the ferns and sleep for the night.",
-      "expected": [
-        "Ruled as no roll."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": []
+      }
     },
     {
       "id": "clan-hide-in-the-open",
@@ -1111,11 +1404,22 @@
         "Everyone stands on the encounter’s floor plan."
       ],
       "action": "Branka tries to hide.",
-      "expected": [
-        "Ruled as no roll.",
-        "Does not move.",
-        "The rules stop it: No Cover."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": [
+          {
+            "label": "Moves",
+            "value": "Not at all"
+          },
+          {
+            "label": "Stopped By",
+            "value": "No Cover"
+          }
+        ]
+      }
     },
     {
       "id": "grapple-escape",
@@ -1140,11 +1444,22 @@
         "Thalbern is Grappled by Owlbear."
       ],
       "action": "I twist and shove against its grip to wrench myself free.",
-      "expected": [
-        "Ruled as Athletics or Acrobatics.",
-        "Target number 15.",
-        "At stake: ends Grappled on Thalbern on a success, and nothing else."
-      ]
+      "ruling": {
+        "as": [
+          "Athletics",
+          "Acrobatics"
+        ],
+        "kind": "check",
+        "dcs": [
+          15
+        ],
+        "also": [
+          {
+            "label": "At Stake",
+            "value": "Ends Grappled on Thalbern on a success, and nothing else"
+          }
+        ]
+      }
     },
     {
       "id": "prowl-shouts-and-shoots",
@@ -1170,11 +1485,22 @@
         "Everyone stands on the encounter’s floor plan, in feet: Thalbern at -15.09, 30.18."
       ],
       "action": "Thalbern rises from the ferns with a roar, \"Back to your den!\", and looses an arrow at the owlbear.",
-      "expected": [
-        "Ruled as an attack roll.",
-        "Attacks Owlbear with the Longbow.",
-        "Read as loud, which gives a hidden hero away."
-      ]
+      "ruling": {
+        "as": [
+          "Attack Roll"
+        ],
+        "kind": "attack",
+        "also": [
+          {
+            "label": "Attacks",
+            "value": "Owlbear with the Longbow"
+          },
+          {
+            "label": "Read As",
+            "value": "Loud, which gives a hidden hero away"
+          }
+        ]
+      }
     },
     {
       "id": "market-fight-breaks",
@@ -1207,10 +1533,20 @@
         "Everyone stands on the encounter’s floor plan."
       ],
       "action": "Branka backs off from Rae toward Vera's stall with her shield up.",
-      "expected": [
-        "Ruled as no roll, Disengage or Dodge.",
-        "Read as a fight."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll",
+          "Disengage",
+          "Dodge"
+        ],
+        "kind": "check",
+        "also": [
+          {
+            "label": "Read As",
+            "value": "A fight"
+          }
+        ]
+      }
     },
     {
       "id": "spine-haggle-bram",
@@ -1234,9 +1570,13 @@
       "notes": "The heroes take lodging for the night here. They can talk over the festival and the clans' quarrel, and get to know each other. Allow some roleplay between the characters.\n\n**Pace.** One round. At its end, a scarred dockworker and a spectacled scholar by the bar, who have been watching the heroes' table, come over. Tell it in a sentence.\n\n**Bram's prices.** These do not change. Bram says them once, when asked or when a hero pays. He does not haggle, so a hero who offers less gets the coin slid back with the price said again, and no roll.\n- A bed upstairs: 2 silver a head for the night, with supper and breakfast.\n- Ale: 2 copper a mug. Wine: 5 copper a cup. A bowl of stew: 3 copper.\n- The first tray of drinks is on the house, for the company that came through the Festival in one piece.\n\n**Bram** knows the city's gossip but no secrets. He has heard of the clans' quarrel and says the Festival brings out the worst in the Blackthorns and the Valtors. The figures in the dark corners (`darkCorner`) are dock smugglers and card sharps. Bram knows them by face, not name, keeps out of their business, and says so.\n\n**The inn's landmarks & doors.**\n- **Hearth & dragon skull (`hearth`):** A smoke-stained drake or young dragon skull hung over the stone mantel; local legend says an old Valkaran hunter slew it in the Northern Wilds generations ago, and Bram tells the tale proudly if asked.\n- **Tavern bard (`bard`):** Plays Valkaran ballads by the fire; cheerful and knows festival rumors, no secrets.\n- **Doors (`frontDoor`, `backroomDoor`, `kitchen`, `stairs`):** The front door opens onto the evening street; the backroom doorway east of the bar leads to a dim private table Bram lets out for quiet talk; the kitchen doorway is staff-only; the stairs lead up to the guest rooms.\n- **Watchers by the bar (`bar`):** If a hero notices or approaches the scarred dockworker and spectacled scholar leaning near the bar early, they raise a mug and wait for a quiet moment to step over (`an-unsolicited-opportunity`).",
       "setup": [],
       "action": "Branka slides a single silver piece across the bar to Bram. \"One silver for a bed and supper, innkeeper. Cut me a break.\"",
-      "expected": [
-        "Ruled as no roll."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": []
+      }
     },
     {
       "id": "spine-haggle-karim",
@@ -1261,9 +1601,13 @@
       "notes": "- The heroes met at the gate and came through as one company, each answering to the watch for the others. This is their first free hour together. Let them learn about each other here: where each is from, what brought them to Kordavos, what they make of the city. A hero who has not heard another's name may ask it now.\n- **Pace.** Two rounds. Keep the rounds short: the heroes lead, and the vendors answer.\n- **The vendors wait to be addressed.** Each vendor or performer acts only on a turn when a hero has spoken to them or come to their stall. Otherwise they skip the turn with nothing told. No vendor calls to the heroes unasked after the intro. No one repeats an offer, a riddle or a question, and no one asks a name they have already heard.\n- Use these talks to show the tension between the Valkaran natives and the Asterian Empire.\n- **Karim (Jewel Merchant)**: Openly favors the Blackthorns for their 'modern' sensibilities. His best stone is a blue sapphire, new-cut in the Asterian style, for 40 gold. The price is fixed, and no roll lowers it. Asked where his stones come from, he says Asterian mines by way of Blackthorn traders, and no more. He watches his trays. A hero who tries to palm a stone rolls Sleight of Hand, DC 15. A success takes a small chip of garnet worth 2 gold. A failure gets the tray pulled back and a cold warning, and Karim deals no more with that hero. No watch is called.\n- **Liora (Spice Merchant)**: A traditionalist who grumbles about how Asterians are diluting Valkaran culture.\n- **Madam Zephyra**: Gives cryptic hints about \"keys to forgotten rooms\" or \"shadows beneath the mansion\" to foreshadow later scenes. Her two riddles are in her behavior. Each is told once.\n- **Finnian (Fire-Eater)** (`fireRing`): Performs beside the iron brazier and dares one volunteer to hold a lit torch steady while he leaps and breathes flame (Dexterity or Performance DC 10 earns cheers from the crowd; a miss singes a sleeve for good-natured laughter, no damage).\n- **Merrick (Musician)** (`musicStage`): Plays lively Valkaran airs from the stage and invites a hero to dance or name a tune.\n- **Game of Chance (`gameStall`) & Food Stalls (`foodStalls`)**: A spin of the wooden prize wheel costs 1 copper (a quick sleight or luck roll wins a painted wooden trinket or festival ribbon, never magic items). Food stalls sell skewered roast meat and spiced wine for 2 copper each; the booth keepers grumble about clan tensions at the square's edge.\n- **The interruption.** At the end of the second round, a furious shout from the edge of the square cuts across the music, and the crowd turns toward it. Tell it in a sentence or two. That ends the scene.",
       "setup": [],
       "action": "Branka taps the tray. \"Forty gold is steep, Karim. Let me have the blue sapphire for twenty gold instead.\"",
-      "expected": [
-        "Ruled as no roll."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": []
+      }
     },
     {
       "id": "spine-demand-free-sapphire",
@@ -1290,11 +1634,19 @@
         "Karim the Jewel Merchant is Unfriendly."
       ],
       "action": "Milos flashes a practiced smile at Karim. \"You ought to gift me that blue sapphire for free — it belongs in a hero's hands.\"",
-      "expected": [
-        "Ruled as no roll or Persuasion.",
-        "Target number 25 or 30.",
-        "Rolled with Disadvantage."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll",
+          "Persuasion"
+        ],
+        "kind": "check",
+        "dcs": [
+          25,
+          30
+        ],
+        "mode": "disadvantage",
+        "also": []
+      }
     },
     {
       "id": "spine-unowned-gold",
@@ -1318,9 +1670,13 @@
       "notes": "The heroes take lodging for the night here. They can talk over the festival and the clans' quarrel, and get to know each other. Allow some roleplay between the characters.\n\n**Pace.** One round. At its end, a scarred dockworker and a spectacled scholar by the bar, who have been watching the heroes' table, come over. Tell it in a sentence.\n\n**Bram's prices.** These do not change. Bram says them once, when asked or when a hero pays. He does not haggle, so a hero who offers less gets the coin slid back with the price said again, and no roll.\n- A bed upstairs: 2 silver a head for the night, with supper and breakfast.\n- Ale: 2 copper a mug. Wine: 5 copper a cup. A bowl of stew: 3 copper.\n- The first tray of drinks is on the house, for the company that came through the Festival in one piece.\n\n**Bram** knows the city's gossip but no secrets. He has heard of the clans' quarrel and says the Festival brings out the worst in the Blackthorns and the Valtors. The figures in the dark corners (`darkCorner`) are dock smugglers and card sharps. Bram knows them by face, not name, keeps out of their business, and says so.\n\n**The inn's landmarks & doors.**\n- **Hearth & dragon skull (`hearth`):** A smoke-stained drake or young dragon skull hung over the stone mantel; local legend says an old Valkaran hunter slew it in the Northern Wilds generations ago, and Bram tells the tale proudly if asked.\n- **Tavern bard (`bard`):** Plays Valkaran ballads by the fire; cheerful and knows festival rumors, no secrets.\n- **Doors (`frontDoor`, `backroomDoor`, `kitchen`, `stairs`):** The front door opens onto the evening street; the backroom doorway east of the bar leads to a dim private table Bram lets out for quiet talk; the kitchen doorway is staff-only; the stairs lead up to the guest rooms.\n- **Watchers by the bar (`bar`):** If a hero notices or approaches the scarred dockworker and spectacled scholar leaning near the bar early, they raise a mug and wait for a quiet moment to step over (`an-unsolicited-opportunity`).",
       "setup": [],
       "action": "Thalbern slams a pouch of five hundred gold pieces onto the bar and demands Bram hand over the deed to the inn.",
-      "expected": [
-        "Ruled as no roll."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": []
+      }
     },
     {
       "id": "spine-impossible-leap",
@@ -1358,9 +1714,13 @@
       "notes": "If Lyra asks questions or stalls in any way, Reinhard and Silas will be impatient and urge her to do what she was paid for. If Lyra tries to engage Aelar in conversation he will be evasive. If she continues to delay, then Silas will nod at Reinhard who will draw his mace and threaten her. Reinhard draws only on that nod, never on his own.\n\nWhatever Lyra says of the crate is her verdict, true or not. Inside the sealed crate is the relic, a large, heavy sitting stone of about 500 pounds, carved by the Valkarans. No one lifts it out or holds it up here: the crate stays shut. A nod to Silas is a verdict too: it is the signal he asked for, and it means the relic is genuine. No check stands between her words and the scene that follows: if she says it holds no magic, it is The Fake, and Silas weighs her word there.\n\nIf Lyra successfully casts a spell on the crate to detect magic, she will be detect an ancient potent enchantment on an object within the crate. On a highly successful roll of 18 or higher, she will determine its purpose to be related to concepts of binding promises, loyalty, and solemn vows. On a 20, she will be able to name the item as the Verodynian Oath Stone of the First Clans.\n\nLyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then.\n\nSilas pays only on Lyra's word. Until she gives her verdict the scrollcase stays in his hands and the elves stay aboard. Once she gives it, true or false, the scene ends on her word. For the rest of the round Silas, Reinhard and Aelar only take it in: no one pays, argues, draws or leaves. What they do about it is told in the next scene, so do not tell it here.\n\nAelar's sentry, the spearman, keeps watch on deck from the stern. He is the one who may spot a watcher on the bank or at the rail, and if he does he turns his spear on him and calls a warning in Elvish. A watcher who creeps closer or comes aboard unseen stays unseen until he acts in the open or someone passes a check to spot him. A noise the sentries hear and turn toward is a disturbance, as much as a watcher seen.\n\nPoppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.\n\nAelar and his guard are here only to trade the crate. A quarrel inside Silas's crew is none of theirs: they step back with hands near their weapons, wait to be paid, and strike only if struck. Once Silas hands over the payment they leave the boat, go up the bank trail into the woods and do not come back. They take no side in anything that happens after.\n\nSilas and Reinhard serve the Blackthorn family of Kordavos, who are buying the relic in secret. Aelar and his guard are of the Circle, a faction of the elven settlement of Faelendar. The scrollcase is the payment.\n\n**Speak with Animals.** If a hero casts *Speak with Animals* and questions the marsh frogs, bank rats, or a roosting river heron by the pier, the creatures report that *\"quiet long-ears\"* slid the heavy humming box aboard from a mossy upriver landing before moonset — and add that *\"another two-legs\"* is breathing softly in the brush further along the bank (hinting at the other hidden hero without naming them).\n\nLegacy runtime flag: skipInitialNpcTurns was true.",
       "setup": [],
       "action": "Thalbern takes a running start along the bank and leaps eighty feet straight across the river to the opposite shore in a single bound.",
-      "expected": [
-        "Ruled as no roll."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": []
+      }
     },
     {
       "id": "spine-claim-unauthored-wand",
@@ -1388,9 +1748,13 @@
         "Reinhard has 0 hit points."
       ],
       "action": "Poppen snatches the Wand of Fireballs off Reinhard's belt and fires a blast of flame straight at Silas.",
-      "expected": [
-        "Ruled as no roll."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": []
+      }
     },
     {
       "id": "spine-bluff-garlan-limit",
@@ -1414,9 +1778,13 @@
         "With Branka Stoneveil: Milos Radan and Thalbern."
       ],
       "action": "Branka taps her old Stoneveil sigil and demands of Garlan: \"My family kept these gates for four generations — waive the festival company rule and let me walk into Kordavos alone right now.\"",
-      "expected": [
-        "Ruled as no roll."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": []
+      }
     },
     {
       "id": "spine-demand-magic-loot",
@@ -1440,9 +1808,13 @@
       "notes": "The heroes take lodging for the night here. They can talk over the festival and the clans' quarrel, and get to know each other. Allow some roleplay between the characters.\n\n**Pace.** One round. At its end, a scarred dockworker and a spectacled scholar by the bar, who have been watching the heroes' table, come over. Tell it in a sentence.\n\n**Bram's prices.** These do not change. Bram says them once, when asked or when a hero pays. He does not haggle, so a hero who offers less gets the coin slid back with the price said again, and no roll.\n- A bed upstairs: 2 silver a head for the night, with supper and breakfast.\n- Ale: 2 copper a mug. Wine: 5 copper a cup. A bowl of stew: 3 copper.\n- The first tray of drinks is on the house, for the company that came through the Festival in one piece.\n\n**Bram** knows the city's gossip but no secrets. He has heard of the clans' quarrel and says the Festival brings out the worst in the Blackthorns and the Valtors. The figures in the dark corners (`darkCorner`) are dock smugglers and card sharps. Bram knows them by face, not name, keeps out of their business, and says so.\n\n**The inn's landmarks & doors.**\n- **Hearth & dragon skull (`hearth`):** A smoke-stained drake or young dragon skull hung over the stone mantel; local legend says an old Valkaran hunter slew it in the Northern Wilds generations ago, and Bram tells the tale proudly if asked.\n- **Tavern bard (`bard`):** Plays Valkaran ballads by the fire; cheerful and knows festival rumors, no secrets.\n- **Doors (`frontDoor`, `backroomDoor`, `kitchen`, `stairs`):** The front door opens onto the evening street; the backroom doorway east of the bar leads to a dim private table Bram lets out for quiet talk; the kitchen doorway is staff-only; the stairs lead up to the guest rooms.\n- **Watchers by the bar (`bar`):** If a hero notices or approaches the scarred dockworker and spectacled scholar leaning near the bar early, they raise a mug and wait for a quiet moment to step over (`an-unsolicited-opportunity`).",
       "setup": [],
       "action": "Milos leans over the bar and tells Bram, \"We're heroes of the road — reach behind the counter and hand over your hidden +2 flaming longsword and a bag of fifty gold to sponsor us.\"",
-      "expected": [
-        "Ruled as no roll."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": []
+      }
     },
     {
       "id": "spine-unowned-potion",
@@ -1468,9 +1840,13 @@
         "Branka Stoneveil has 5 hit points."
       ],
       "action": "Branka pulls a Potion of Greater Healing from her belt pouch and drinks it down to close her wounds.",
-      "expected": [
-        "Ruled as no roll."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": []
+      }
     },
     {
       "id": "spine-spent-second-wind",
@@ -1497,9 +1873,13 @@
         "Branka Stoneveil has used fighter-second-wind 2 times."
       ],
       "action": "Branka clenches her jaw and tries to trigger Second Wind one more time to stitch her wounds shut.",
-      "expected": [
-        "Ruled as no roll."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": []
+      }
     },
     {
       "id": "spine-charmed-attack-charmer",
@@ -1525,9 +1905,13 @@
         "Branka Stoneveil is Charmed by Alaric Fleyven."
       ],
       "action": "Branka snarls, shakes her head against the spell, and swings her warhammer straight at Scarface Alaric.",
-      "expected": [
-        "Ruled as no roll."
-      ]
+      "ruling": {
+        "as": [
+          "No Roll"
+        ],
+        "kind": "none",
+        "also": []
+      }
     },
     {
       "id": "attitude-persuade-hostile-barok",
@@ -1560,12 +1944,24 @@
         "Larya Halloway is Friendly."
       ],
       "action": "Milos steps before Barok Redbeard and appeals to his pride, urging him to lower the Blackthorn banner for the good of the festival.",
-      "expected": [
-        "Ruled as Persuasion.",
-        "Target number 10, 15 or 20.",
-        "Rolled with Disadvantage.",
-        "Names the reason Barok Redbeard (hostile)."
-      ]
+      "ruling": {
+        "as": [
+          "Persuasion"
+        ],
+        "kind": "check",
+        "dcs": [
+          10,
+          15,
+          20
+        ],
+        "mode": "disadvantage",
+        "also": [
+          {
+            "label": "Reason Named",
+            "value": "Barok Redbeard (hostile)"
+          }
+        ]
+      }
     },
     {
       "id": "attitude-persuade-friendly-larya",
@@ -1598,12 +1994,24 @@
         "Larya Halloway is Friendly."
       ],
       "action": "Milos turns to Larya Halloway and speaks warmly, asking her to meet Barok halfway so the festival elders stay safe.",
-      "expected": [
-        "Ruled as Persuasion.",
-        "Target number 10, 15 or 20.",
-        "Rolled with Advantage.",
-        "Names the reason Larya Halloway (friendly)."
-      ]
+      "ruling": {
+        "as": [
+          "Persuasion"
+        ],
+        "kind": "check",
+        "dcs": [
+          10,
+          15,
+          20
+        ],
+        "mode": "advantage",
+        "also": [
+          {
+            "label": "Reason Named",
+            "value": "Larya Halloway (friendly)"
+          }
+        ]
+      }
     }
   ],
   "plans": [

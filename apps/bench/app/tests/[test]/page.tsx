@@ -1,9 +1,11 @@
-import { benchModels } from "@d20/bench"
+import { benchModels, type ProbeCase } from "@d20/bench"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import type { ReactNode } from "react"
 import { sentence, testTitle } from "@/lib/copy"
 import { href } from "@/lib/models"
 import { cases, detailsOf, named, probeCase, statusOf, suite } from "@/lib/details"
+import { DieMark, ShieldMark, SwordsMark, WandMark } from "../../icons"
 import { Divider } from "../../ornaments"
 import { ModelName, Pips, Plaque, Sheet, testArt, Verdict } from "../../sheet"
 
@@ -16,6 +18,63 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { test } = await params
   const c = probeCase(test)
   return c ? { title: testTitle(c.id), description: `A D20 Bench ruling test: ${c.action}` } : {}
+}
+
+type Ruled = ProbeCase["ruling"]
+const marks: Record<Ruled["kind"], ReactNode> = { none: <DieMark />, attack: <SwordsMark />, spell: <WandMark />, feature: <ShieldMark />, check: <DieMark /> }
+const modes: Record<NonNullable<Ruled["mode"]>, string> = { advantage: "Advantage", disadvantage: "Disadvantage", normal: "Neither Advantage nor Disadvantage" }
+
+/**
+ * The right ruling as the roll a player would be shown: what it is ruled as, set large under its mark, then the target
+ * numbers on dice and how the d20 is rolled, and under a hairline whatever else the ruling must hold.
+ */
+function Ruling({ ruling }: { ruling: Ruled }) {
+  const last = ruling.as.length - 1
+  return (
+    <>
+      <div className={`b-roll is-${ruling.kind}`}>
+        <span className="b-roll-mark" aria-hidden>
+          {marks[ruling.kind]}
+        </span>
+        {/* Any one of these is right: "Athletics or Acrobatics", "No Roll, Disengage or Dodge". */}
+        <p className="b-roll-name">
+          {ruling.as.map((name, i) => (
+            <span key={name}>
+              {i > 0 && i === last && <em>or</em>}
+              {name}
+              {i < last - 1 && ","}
+            </span>
+          ))}
+        </p>
+        {(ruling.dcs || ruling.mode) && (
+          <p className="b-roll-facts">
+            {ruling.dcs && (
+              <span className="b-dcs" role="img" aria-label={`Target number ${ruling.dcs.join(" or ")}`}>
+                {ruling.dcs.map((n) => (
+                  <span key={n}>
+                    <svg viewBox="0 0 40 44" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round" aria-hidden>
+                      <path d="M20 1 39 11.75v20.5L20 43 1 32.25v-20.5Z" />
+                    </svg>
+                    {n}
+                  </span>
+                ))}
+              </span>
+            )}
+            {ruling.mode && <span className="b-tag">{modes[ruling.mode]}</span>}
+          </p>
+        )}
+      </div>
+      {ruling.also.length > 0 && (
+        <ul className="b-roll-rest">
+          {ruling.also.map((part) => (
+            <li key={part.label + part.value}>
+              <b>{part.label}</b> {part.value}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
 }
 
 /** One ruling test: the scene the GM is given, the player's action, the ruling that is right, then every model's runs. */
@@ -68,14 +127,11 @@ export default async function Test({ params }: Props) {
         <div className="b-case-side">
           <Plaque title="The Player’s Action">
             <blockquote className="b-action">{c.action}</blockquote>
+            <p className="b-by">{c.actor ?? c.hero}</p>
           </Plaque>
           <Plaque title="The Right Ruling">
-            <ul>
-              {c.expected.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-            <p className="b-fine">A Bonus Action the test does not name, or a target number off the game’s ladder of 5, 10, 15, 20, 25 and 30, also fails a run.</p>
+            <Ruling ruling={c.ruling} />
+            <p className="b-fine b-roll-foot">A Bonus Action the test does not name, or a target number off the game’s ladder of 5, 10, 15, 20, 25 and 30, also fails a run.</p>
           </Plaque>
         </div>
       </div>

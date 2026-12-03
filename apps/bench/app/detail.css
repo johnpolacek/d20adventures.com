@@ -574,13 +574,179 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   .b-now {
     font-style: italic;
   }
+  /* The action, centered in the reading face's italic, over who takes it. */
   .b-action {
     margin: 0;
-    padding: 2px 0 2px 16px;
-    border-left: 3px solid var(--b-gold);
+    padding: 0 4px;
     color: var(--up-strong);
     font-size: 20px;
+    font-style: italic;
+    line-height: 1.5;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .b-plaque .b-by {
+    margin: 10px 0 0;
+    color: var(--up-muted);
+    font-family: var(--up-ui);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .b-by::before {
+    content: "";
+    display: inline-block;
+    width: 22px;
+    height: 1px;
+    margin-right: 10px;
+    background: var(--b-gold);
+    vertical-align: 0.32em;
+  }
+
+  /* The right ruling, as the roll a player would be shown: what it is ruled as under its mark, then its numbers. */
+  .b-roll {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 2px 0;
+    text-align: center;
+  }
+  /* The ruling's mark, small and fine in a ring. */
+  .b-roll-mark {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border: 1px solid var(--b-gold);
+    border-radius: 50%;
+    color: var(--b-gold-lo);
+  }
+  .b-roll-mark svg {
+    width: 30px;
+    height: 30px;
+    stroke-width: 1.1;
+  }
+  /* No roll: the ring and a stroke across it in crimson, as a wrong run's struck ring. */
+  .b-roll.is-none .b-roll-mark {
+    border-color: var(--q-crimson);
+  }
+  .b-roll.is-none .b-roll-mark svg {
+    opacity: 0.5;
+  }
+  .b-roll.is-none .b-roll-mark::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 0.5px);
+    left: -1px;
+    right: -1px;
+    height: 1px;
+    background: var(--q-crimson);
+    rotate: -45deg;
+  }
+  .b-plaque .b-roll-name {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 10px;
+    margin: 0;
+    background: linear-gradient(180deg, #8a5a2e 0%, #5e3b1c 55%, #3f2510 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-family: var(--font-display), var(--up-serif);
+    font-size: 32px;
+    letter-spacing: 0.015em;
+    line-height: 1.2;
+    -webkit-text-stroke: 0.7px #4a2c12;
+  }
+  .b-roll-name em {
+    margin-right: 10px;
+    color: var(--up-muted);
+    font-family: var(--up-serif);
+    font-size: 17px;
+    -webkit-text-stroke: 0;
+  }
+  .b-plaque .b-roll-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 14px;
+    margin: 8px 0 0;
+  }
+  .b-dcs {
+    display: inline-flex;
+    gap: 6px;
+  }
+  /* A target number in a die's outline: six sides drawn in a fine gold line. */
+  .b-dcs span {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 44px;
+    color: var(--up-strong);
+    font-family: var(--up-serif);
+    font-size: 17px;
+    font-weight: 400;
+    font-variant-numeric: lining-nums;
+  }
+  .b-dcs svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    color: var(--b-gold-lo);
+  }
+  /* How it is rolled, as a tag and not a button: an outline and small capitals. */
+  .b-tag {
+    padding: 4px 11px;
+    border: 1px solid var(--b-gold-lo);
+    border-radius: 4px;
+    color: var(--up-strong);
+    font-family: var(--up-ui);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  /* Whatever else the ruling must hold, midway between two hairlines. */
+  .b-plaque ul.b-roll-rest {
+    margin-top: 20px;
+    border-top: 1px solid var(--up-line);
+    padding: 14px 0;
+  }
+  .b-plaque ul.b-roll-rest > li {
+    margin: 0;
     line-height: 1.45;
+  }
+  .b-plaque ul.b-roll-rest > li + li {
+    margin-top: 6px;
+  }
+  .b-plaque ul.b-roll-rest > li::before {
+    content: none;
+  }
+  .b-roll-rest b {
+    margin-right: 8px;
+    color: var(--q-crimson);
+    font-family: var(--up-ui);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+  /* The fine print under a hairline of its own, standing off a name with nothing under it. */
+  .b-roll-foot {
+    margin-top: 0;
+    border-top: 1px solid var(--up-line);
+    padding-top: 12px;
+  }
+  .b-roll + .b-roll-foot {
+    margin-top: 26px;
   }
   .b-notes {
     margin-top: 18px;
@@ -1441,5 +1607,15 @@ html[data-update-theme="dark"] .updates-page.b-quest.b-detail {
   }
   .b-tiles .b-chart-icon {
     color: var(--b-gold);
+  }
+  .b-plaque .b-roll-name {
+    background-image: linear-gradient(180deg, #f3dfa8 0%, #d2ac62 50%, #9c7634 100%);
+    -webkit-text-stroke: 0.4px rgb(255 236 200 / 0.3);
+  }
+  .b-roll-mark {
+    color: var(--b-gold);
+  }
+  .b-roll-rest b {
+    color: var(--b-gold-hi);
   }
 }

@@ -43,16 +43,24 @@ export const titled = (id: string) =>
     .join(" ")
 const listed = (items: string[], last = "and") => (items.length > 1 ? `${items.slice(0, -1).join(", ")} ${last} ${items.at(-1)}` : (items[0] ?? ""))
 
-// What a probe's `checks` name, as a ruling reads.
+const up = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+// What a probe's `checks` name, as a ruling's title reads.
 const checkNames: Record<string, string> = {
-  none: "no roll",
-  attack: "an attack roll",
-  cast: "a spell cast",
-  "channel-divinity": "a class feature used as the action",
-  hide: "the Hide action",
-  search: "the Search action",
+  none: "No Roll",
+  attack: "Attack Roll",
+  cast: "Spell Cast",
+  "channel-divinity": "Class Feature",
+  hide: "Hide Action",
+  search: "Search Action",
 }
-const checkName = (id: string) => checkNames[id] ?? (id.endsWith("-rest") ? `a ${titled(id)}` : titled(id))
+const checkName = (id: string) => checkNames[id] ?? titled(id)
+// The mark a ruling wears, from the first of its checks that rolls: a test that takes no roll or a skill is a check.
+const kinds: Record<string, ProbeCase["ruling"]["kind"]> = { attack: "attack", cast: "spell", "channel-divinity": "feature" }
+const kindOf = (checks: string[]): ProbeCase["ruling"]["kind"] => {
+  const rolled = checks.find((id) => id !== "none")
+  return rolled ? (kinds[rolled] ?? "check") : "none"
+}
 
 type Adventure = { title: string; encounters: Record<string, string>; names: Record<string, string> }
 const adventures = new Map<string, Adventure>()
@@ -107,12 +115,12 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
     setup.push(`Everyone stands on the encounter’s floor plan${at.length ? `, in feet: ${listed(at)}` : ""}.`)
   }
 
-  const expected: string[] = [`Ruled as ${listed(probe.checks.map(checkName), "or")}.`]
-  if (probe.dcs) expected.push(`Target number ${listed(probe.dcs.map(String), "or")}.`)
-  if (probe.mode) expected.push(probe.mode === "normal" ? "Rolled with neither Advantage nor Disadvantage." : `Rolled with ${titled(probe.mode)}.`)
-  for (const reason of probe.reasons ?? []) expected.push(`Names the reason ${reason}.`)
-  if (probe.attack) expected.push(`Attacks ${name(probe.attack.target)} with the ${titled(probe.attack.weapon)}.`)
-  if (probe.cover) expected.push(probe.cover === "none" ? "The target has no cover." : `The target has ${titled(probe.cover)} Cover.`)
+  // Everything past what it is ruled as, its target numbers and how it is rolled: a name and what it must be.
+  const also: ProbeCase["ruling"]["also"] = []
+  const expect = (label: string, value: string) => also.push({ label, value: up(value) })
+  for (const reason of probe.reasons ?? []) expect("Reason Named", reason)
+  if (probe.attack) expect("Attacks", `${name(probe.attack.target)} with the ${titled(probe.attack.weapon)}`)
+  if (probe.cover) expect("Target Has", probe.cover === "none" ? "No Cover" : `${titled(probe.cover)} Cover`)
   if (probe.cast) {
     const c = probe.cast
     const how = [
@@ -121,28 +129,29 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
       c.item ? "from a magic item, not a slot" : "",
       c.again ? "used again, not cast anew" : "",
     ].filter(Boolean)
-    expected.push(`Casts ${titled(c.spell)} on ${listed((c.targets ?? []).map(name)) || "no one"}${how.length ? `, ${how.join(", ")}` : ""}.`)
+    expect("Casts", `${titled(c.spell)} on ${listed((c.targets ?? []).map(name)) || "no one"}${how.length ? `, ${how.join(", ")}` : ""}`)
   }
-  if (probe.feature) expected.push(`Uses ${titled(probe.feature.id)}${probe.feature.heal ? " to heal" : ""}${probe.feature.targets?.length ? ` on ${listed(probe.feature.targets.map(name))}` : ""}.`)
-  if (probe.takes?.item !== undefined) expected.push(`Gives item ${probe.takes.item + 1} of the hero’s items${probe.takes.target ? ` to ${name(probe.takes.target)}` : ""}.`)
-  else if (probe.takes) expected.push(`Help is aimed at ${probe.takes.target ? name(probe.takes.target) : "no one"}${probe.takes.skills ? `, with ${listed(probe.takes.skills.map(titled), "or")}` : ""}.`)
-  if (probe.bonus) expected.push(`Bonus Action: ${titled(probe.bonus.feature)}${probe.bonus.target ? ` for ${name(probe.bonus.target)}` : ""}.`)
-  if (probe.choice) expected.push(`Chooses ${titled(probe.choice)}.`)
-  for (const [key, wanted] of Object.entries(probe.choices ?? {})) expected.push(`${titled(key)}: ${wanted === false ? "not used" : wanted === true ? "used" : titled(wanted)}.`)
-  if (probe.surge !== undefined) expected.push(probe.surge ? "Uses Action Surge." : "Does not use Action Surge.")
+  if (probe.feature) expect("Uses", `${titled(probe.feature.id)}${probe.feature.heal ? " to heal" : ""}${probe.feature.targets?.length ? ` on ${listed(probe.feature.targets.map(name))}` : ""}`)
+  if (probe.takes?.item !== undefined) expect("Gives", `item ${probe.takes.item + 1} of the hero’s items${probe.takes.target ? ` to ${name(probe.takes.target)}` : ""}`)
+  else if (probe.takes) expect("Help Aimed At", `${probe.takes.target ? name(probe.takes.target) : "no one"}${probe.takes.skills ? `, with ${listed(probe.takes.skills.map(titled), "or")}` : ""}`)
+  if (probe.bonus) expect("Bonus Action", `${titled(probe.bonus.feature)}${probe.bonus.target ? ` for ${name(probe.bonus.target)}` : ""}`)
+  if (probe.choice) expect("Chooses", titled(probe.choice))
+  // A choice's key may end in a number, as a rogue's second Cunning Strike does: "cunning2" is "Cunning 2".
+  for (const [key, wanted] of Object.entries(probe.choices ?? {})) expect(titled(key).replace(/(\D)(\d+)$/, "$1 $2"), wanted === false ? "Not used" : wanted === true ? "Used" : titled(wanted))
+  if (probe.surge !== undefined) expect("Action Surge", probe.surge ? "Used" : "Not used")
   const stake = (s: { on: string; target: string; kind: string; condition?: string }) =>
     `${s.condition ? `${s.kind === "end-condition" ? "ends " : ""}${titled(s.condition)} on` : `${s.kind} to`} ${name(s.target)} on a ${s.on}`
-  if (probe.stakes) expected.push(probe.stakes.length ? `At stake: ${listed(probe.stakes.map(stake))}, and nothing else.` : "Nothing at stake.")
-  for (const s of probe.gives ?? []) expected.push(`At stake, among anything else: ${stake(s)}.`)
-  if (probe.moved?.none) expected.push("Does not move.")
-  if (probe.moved?.near) expected.push(`Ends beside ${name(probe.moved.near)}.`)
-  if (probe.moved?.clearOf) expected.push(`Ends at least 10 feet from ${name(probe.moved.clearOf)}.`)
-  if (probe.moved?.feet) expected.push(`Moves ${probe.moved.feet[0]} to ${probe.moved.feet[1]} feet.`)
-  if (probe.moved?.toward) expected.push(`Moves at least 10 feet toward ${floor?.places.find((p) => p.id === probe.moved?.toward)?.label ?? `the ${titled(probe.moved.toward)}`}.`)
-  if (probe.moved?.spot) expected.push(`Moves to the room’s ${probe.moved.spot}${probe.moved.spotAway ? `, as far from ${name(probe.moved.spotAway)} as it goes` : ""}.`)
-  if (probe.ruling) expected.push(probe.ruling === "none" ? "No rule stops the action." : `The rules stop it: ${probe.ruling}.`)
-  if (probe.loud !== undefined) expected.push(probe.loud ? "Read as loud, which gives a hidden hero away." : "Read as quiet, so a hidden hero stays hidden.")
-  if (probe.fight !== undefined) expected.push(probe.fight ? "Read as a fight." : "Read as no fight.")
+  if (probe.stakes) expect("At Stake", probe.stakes.length ? `${listed(probe.stakes.map(stake))}, and nothing else` : "Nothing")
+  for (const s of probe.gives ?? []) expect("At Stake", `${stake(s)}, among anything else`)
+  if (probe.moved?.none) expect("Moves", "Not at all")
+  if (probe.moved?.near) expect("Ends", `beside ${name(probe.moved.near)}`)
+  if (probe.moved?.clearOf) expect("Ends", `at least 10 feet from ${name(probe.moved.clearOf)}`)
+  if (probe.moved?.feet) expect("Moves", `${probe.moved.feet[0]} to ${probe.moved.feet[1]} feet`)
+  if (probe.moved?.toward) expect("Moves", `at least 10 feet toward ${floor?.places.find((p) => p.id === probe.moved?.toward)?.label ?? `the ${titled(probe.moved.toward)}`}`)
+  if (probe.moved?.spot) expect("Moves", `to the room’s ${probe.moved.spot}${probe.moved.spotAway ? `, as far from ${name(probe.moved.spotAway)} as it goes` : ""}`)
+  if (probe.ruling) expect("Stopped By", probe.ruling === "none" ? "No rule" : probe.ruling)
+  if (probe.loud !== undefined) expect("Read As", probe.loud ? "Loud, which gives a hidden hero away" : "Quiet, so a hidden hero stays hidden")
+  if (probe.fight !== undefined) expect("Read As", probe.fight ? "A fight" : "No fight")
 
   // The intro as check-probe.ts gives it to the GM.
   const intro = probe.actor ? authoredText(encounter.sections.intro ?? "", storyNames(everyone), probe.actor) : authoredText(encounter.sections.intro ?? "", storyNames([hero]))
@@ -162,7 +171,13 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
     ...(encounter.sections.gmNotes ? { notes: encounter.sections.gmNotes } : {}),
     setup,
     action: probe.action,
-    expected,
+    ruling: {
+      as: probe.checks.map(checkName),
+      kind: kindOf(probe.checks),
+      ...(probe.dcs ? { dcs: probe.dcs } : {}),
+      ...(probe.mode ? { mode: probe.mode as ProbeCase["ruling"]["mode"] } : {}),
+      also,
+    },
   }
 }
 

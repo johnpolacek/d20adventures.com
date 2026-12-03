@@ -31,8 +31,19 @@ export const probeCaseSchema = z.object({
   /** What the test sets before the action: allies, conditions, spent slots, where people stand. */
   setup: z.array(z.string()),
   action: z.string(),
-  /** Everything the ruling is graded on. */
-  expected: z.array(z.string()),
+  /** Everything the ruling is graded on, in parts a page can set apart. */
+  ruling: z.object({
+    /** What the action may be ruled as, each a name: "Persuasion", "No Roll". A run is right on any one of them. */
+    as: z.array(z.string()).min(1),
+    /** The mark the ruling wears: no roll at all, an attack, a spell, a class feature, or a check. */
+    kind: z.enum(["none", "attack", "spell", "feature", "check"]),
+    /** The target numbers the test takes. */
+    dcs: z.array(z.number()).optional(),
+    /** How the d20 is rolled, where the test says. */
+    mode: z.enum(["advantage", "disadvantage", "normal"]).optional(),
+    /** Everything else the ruling must hold, each a name and what it must be. */
+    also: z.array(z.object({ label: z.string(), value: z.string() })),
+  }),
 })
 
 const spoken = z.object({ who: z.string(), text: z.string() })
