@@ -103,22 +103,7 @@
     text-align: center;
   }
 
-  /* The map: dotted roads between a maker's models, gold-ringed marks, and a compass where the chart is empty. */
-  .b-trade {
-    position: relative;
-  }
-  .b-trade::before {
-    content: "";
-    position: absolute;
-    left: 9%;
-    bottom: 27%;
-    width: 9%;
-    aspect-ratio: 1;
-    background: var(--b-gold);
-    opacity: 0.4;
-    mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 0 57 43 100 50 57 57 50 100 43 57 0 50 43 43Z'/><path d='M50 50 72 28 60 50 72 72ZM50 50 28 72 40 50 28 28Z' transform='rotate(90 50 50)' opacity='.75'/><path d='M50 50 72 28 60 50 72 72ZM50 50 28 72 40 50 28 28Z' opacity='.75'/><circle cx='50' cy='50' r='33' fill='none' stroke='black' stroke-width='2'/><circle cx='50' cy='50' r='38' fill='none' stroke='black'/></svg>") center / contain no-repeat;
-    pointer-events: none;
-  }
+  /* The map: dotted roads between a maker's models, and gold-ringed marks. */
   .b-trade-line {
     stroke-width: 3.5;
     stroke-opacity: 0.8;
