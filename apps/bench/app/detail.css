@@ -653,7 +653,7 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     border: 1px solid transparent;
     border-image: var(--b-frame) 24 fill / 24px;
     filter: drop-shadow(0 3px 7px rgb(70 35 0 / 0.2));
-    padding: 24px 26px;
+    padding: 16px 12px;
   }
   .b-figures > div {
     padding: 8px 10px;
@@ -1007,6 +1007,15 @@ html[data-update-theme="dark"] .updates-page.b-quest {
       margin-left: -40px;
       padding-left: 20px;
     }
+  }
+  /* The generous padding is for reading. A plaque of figures, a table or a list of runs keeps the closer padding it
+   * had, so its data has the width, and its ribbon steps back to match. */
+  .b-plaque:has(> .b-list, > .b-runs, > .b-stamps) {
+    padding: 22px 26px 20px;
+  }
+  .b-plaque:has(> .b-list, > .b-runs, > .b-stamps) h2 {
+    margin-left: -38px;
+    padding-left: 22px;
   }
   .b-plaque code {
     padding: 1px 5px;
