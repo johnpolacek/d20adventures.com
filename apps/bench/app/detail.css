@@ -358,8 +358,12 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     }
   }
 
+  .b-masthead .b-lockup {
+    margin-bottom: 10px;
+  }
+  /* The kicker sits close under the name, the title a size up, and the subhead a size down in two balanced lines. */
   .b-head {
-    margin: 22px auto 30px;
+    margin: 0 auto 30px;
     max-width: 62rem;
     text-align: center;
   }
@@ -381,7 +385,7 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     background-clip: text;
     color: transparent;
     font-family: var(--font-display), var(--up-serif);
-    font-size: clamp(26px, 3.6vw, 42px);
+    font-size: clamp(28px, 4vw, 48px);
     font-weight: 400;
     line-height: 1.16;
     letter-spacing: 0.015em;
@@ -396,7 +400,8 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   }
   .b-head .up-dek {
     margin: 12px auto 0;
-    max-width: 46rem;
+    max-width: 26rem;
+    font-size: 18px;
   }
 
   /* A plaque with its name on a ribbon, as the leaderboard's lists have. */
