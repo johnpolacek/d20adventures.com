@@ -65,7 +65,7 @@ export default function Method() {
         <p>
           These are the real evals I run on{" "}
           <a className="b-link" href="https://d20adventures.com">
-            d20adventures.com
+            D20Adventures.com
           </a>{" "}
           before shipping prompt or rules changes. Every test runs on <code>@d20/gm-core</code> and the same desktop runtime players use, inside the real
           adventures ({adventures.join(", ")}).

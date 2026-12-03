@@ -154,7 +154,7 @@ export default function Home() {
             <p>
               <strong>Real game, code-only grading.</strong> These are the same evals{" "}
               <a className="b-link" href="https://d20adventures.com">
-                d20adventures.com
+                D20Adventures.com
               </a>{" "}
               runs against its 5E engine before shipping changes. Every pass or fail is checked in code, with no LLM judge.
             </p>
