@@ -80,7 +80,7 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
 ## Step 6: Save X and Bluesky Thread Drafts in Buffer
 
 - Draft a concise 3–4 post thread in John's voice (`voice.md` Social threads + `docs/writing-voice.md`):
-  - Lead with the commit count and biggest 1–2 concrete ships.
+  - Lead with the commit count and biggest 1–2 concrete ships, keeping the timeframe unspecified (never say "today" or "yesterday").
   - Attach the S3 screenshot URLs (`https://d20-public.s3.us-east-1.amazonaws.com/images/updates/...`) to posts 1–3 with descriptive `altText`.
   - Final post links directly to `https://d20adventures.com/updates/update-MM-DD-YYYY`.
   - On X, tag every named tool once using checked handles from `lib/content-queue/handles.json`. On Bluesky, use plain tool names instead of X `@handles`.
