@@ -24,10 +24,10 @@ export function Foot() {
   )
 }
 
-// The pages with a header engraving drawn, each at public/images/headers/<name>.webp.
+// The pages with a header engraving drawn, each at public/images/headers/<name>.avif, AVIF for the fine linework at half the weight of WebP.
 const drawn = new Set<string>(headers)
 
-const art = (name: string) => (drawn.has(name) ? `/images/headers/${name}.webp` : undefined)
+const art = (name: string) => (drawn.has(name) ? `/images/headers/${name}.avif` : undefined)
 
 /** The engravings that head every test page and every model page, once drawn. */
 export const headerArt = { tests: art("tests"), models: art("models") }
