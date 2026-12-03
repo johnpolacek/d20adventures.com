@@ -5,7 +5,7 @@ import type { ReactNode } from "react"
 import { sentence, testTitle } from "@/lib/copy"
 import { href } from "@/lib/models"
 import { cases, detailsOf, named, probeCase, statusOf, suite } from "@/lib/details"
-import { DieMark, ShieldMark, SwordsMark, WandMark } from "../../icons"
+import { DieMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
 import { Divider } from "../../ornaments"
 import { ModelName, Pips, Plaque, Sheet, testArt, Verdict } from "../../sheet"
 

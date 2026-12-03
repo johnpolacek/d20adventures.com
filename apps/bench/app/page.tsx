@@ -8,7 +8,7 @@ import { BarChart } from "./bar-chart"
 import { Leaderboard } from "./leaderboard"
 import { Matrix } from "./matrix"
 import { Divider, Lockup } from "./ornaments"
-import { BookMark, CoinMark, DieMark, GitHubMark, HourglassMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "./icons"
+import { BookMark, CoinMark, DieMark, GitHubMark, HourglassMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
 import { TradeChart } from "./trade-chart"
 import { Foot } from "./sheet"
 

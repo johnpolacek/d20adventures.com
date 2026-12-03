@@ -6,7 +6,7 @@ import { planCopy, planTitle, testTitle } from "@/lib/copy"
 import { cases, detailsOf, suite } from "@/lib/details"
 import { href, REPO, repoCommit, repoFile } from "@/lib/models"
 import { results } from "@/lib/results"
-import { BookMark, DieMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "../icons"
+import { BookMark, DieMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
 import { Divider } from "../ornaments"
 import { ModelName, Pips, Plaque, Sheet } from "../sheet"
 

@@ -19,6 +19,98 @@ import { Badge } from "@d20/ui/badge"
 import { Button, buttonClassName, type ButtonSize, type ButtonVariant, Option } from "@d20/ui/button"
 import { Pill } from "@d20/ui/stage/hud"
 import { Gamepad2Icon, HomeIcon, UsersIcon, XIcon } from "lucide-react"
+import {
+  Activity as LucideActivity,
+  AlertCircle as LucideAlertCircle,
+  AlertTriangle as LucideAlertTriangle,
+  ArrowLeft as LucideArrowLeft,
+  ArrowRight as LucideArrowRight,
+  ArrowUp as LucideArrowUp,
+  ArrowUpRight as LucideArrowUpRight,
+  BookOpen as LucideBookOpen,
+  BookText as LucideBookText,
+  Box as LucideBox,
+  Boxes as LucideBoxes,
+  Camera as LucideCamera,
+  Check as LucideCheck,
+  CheckCircle as LucideCheckCircle,
+  CheckCircle2 as LucideCheckCircle2,
+  ChevronDown as LucideChevronDown,
+  ChevronFirst as LucideChevronFirst,
+  ChevronLast as LucideChevronLast,
+  ChevronLeft as LucideChevronLeft,
+  ChevronRight as LucideChevronRight,
+  ChevronsRight as LucideChevronsRight,
+  CircleHelp as LucideCircleHelp,
+  ClipboardCopy as LucideClipboardCopy,
+  ClipboardList as LucideClipboardList,
+  Clock3 as LucideClock3,
+  Coins as LucideCoins,
+  Compass as LucideCompass,
+  Copy as LucideCopy,
+  Dices as LucideDices,
+  Download as LucideDownload,
+  Expand as LucideExpand,
+  ExternalLink as LucideExternalLink,
+  Eye as LucideEye,
+  FileCode2 as LucideFileCode2,
+  Flag as LucideFlag,
+  Gamepad2 as LucideGamepad2,
+  GitBranch as LucideGitBranch,
+  Github as LucideGithub,
+  Hammer as LucideHammer,
+  HandCoins as LucideHandCoins,
+  Home as LucideHome,
+  Image as LucideImage,
+  ImagePlus as LucideImagePlus,
+  Inbox as LucideInbox,
+  Info as LucideInfo,
+  Layers as LucideLayers,
+  List as LucideList,
+  Loader as LucideLoader,
+  Loader2 as LucideLoader2,
+  Lock as LucideLock,
+  Map as LucideMap,
+  MapPin as LucideMapPin,
+  Maximize2 as LucideMaximize2,
+  Menu as LucideMenu,
+  MessageSquare as LucideMessageSquare,
+  Minus as LucideMinus,
+  MoreHorizontal as LucideMoreHorizontal,
+  Package as LucidePackage,
+  Palette as LucidePalette,
+  PanelLeftClose as LucidePanelLeftClose,
+  Pin as LucidePin,
+  Play as LucidePlay,
+  Plus as LucidePlus,
+  RefreshCw as LucideRefreshCw,
+  RotateCcw as LucideRotateCcw,
+  RotateCw as LucideRotateCw,
+  Save as LucideSave,
+  ScrollText as LucideScrollText,
+  Search as LucideSearch,
+  Shield as LucideShield,
+  ShieldAlert as LucideShieldAlert,
+  ShieldCheck as LucideShieldCheck,
+  ShieldUser as LucideShieldUser,
+  Shrink as LucideShrink,
+  Sparkles as LucideSparkles,
+  Star as LucideStar,
+  Store as LucideStore,
+  Swords as LucideSwords,
+  Terminal as LucideTerminal,
+  Trash2 as LucideTrash2,
+  User as LucideUser,
+  UserRoundX as LucideUserRoundX,
+  Users as LucideUsers,
+  Wand2 as LucideWand2,
+  X as LucideX,
+  XCircle as LucideXCircle,
+  ZoomIn as LucideZoomIn,
+  ZoomOut as LucideZoomOut,
+} from "lucide-react"
+import type { LucideIcon } from "lucide-react"
+import { ChevronDoubleLeftIcon } from "@heroicons/react/24/outline"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, cardVariants } from "@d20/ui/card"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@d20/ui/collapsible"
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "@d20/ui/accordion"
@@ -46,7 +138,8 @@ import { dropCap, textShadow, textShadowSpread } from "@d20/ui/typography/styles
 import { LedgerBarChart } from "@d20/ui/ledger/bar-chart"
 import { LedgerDivider, LedgerPips, LedgerPlaque, LedgerSeal, LedgerSplit, LedgerStep, LedgerSwatch, LedgerTiles, LedgerVerdict } from "@d20/ui/ledger/board"
 import { LedgerLeaderboard } from "@d20/ui/ledger/leaderboard"
-import { BookMark, CoinMark, DieMark, HourglassMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
+import { BookMark, CoinMark, DieMark, GitHubMark, HourglassMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
+import { MoonInk, SunInk } from "@d20/ui/ledger/ink"
 import { LedgerTradeChart } from "@d20/ui/ledger/trade-chart"
 import { cn } from "@/lib/utils"
 import { headerImage } from "@/lib/images"
@@ -1036,6 +1129,167 @@ function IconsDemo() {
   )
 }
 
+// Every icon a page draws, on the site, in the desktop app or on D20 Bench, and where each is used. Shared means
+// packages/ui, which both the site and the app render. Add an icon here when a page starts using one.
+type Where = "Site" | "App" | "Shared" | "Bench" | "Dev"
+const lucideIcons: { name: string; Icon: LucideIcon; where: Where[] }[] = [
+  { name: "Activity", Icon: LucideActivity, where: ["Site"] },
+  { name: "AlertCircle", Icon: LucideAlertCircle, where: ["Site"] },
+  { name: "AlertTriangle", Icon: LucideAlertTriangle, where: ["Site"] },
+  { name: "ArrowLeft", Icon: LucideArrowLeft, where: ["App", "Dev"] },
+  { name: "ArrowRight", Icon: LucideArrowRight, where: ["Site", "Dev"] },
+  { name: "ArrowUp", Icon: LucideArrowUp, where: ["Shared"] },
+  { name: "ArrowUpRight", Icon: LucideArrowUpRight, where: ["Shared"] },
+  { name: "BookOpen", Icon: LucideBookOpen, where: ["Dev"] },
+  { name: "BookText", Icon: LucideBookText, where: ["Site"] },
+  { name: "Box", Icon: LucideBox, where: ["Site"] },
+  { name: "Boxes", Icon: LucideBoxes, where: ["Site"] },
+  { name: "Camera", Icon: LucideCamera, where: ["Site"] },
+  { name: "Check", Icon: LucideCheck, where: ["Site", "App", "Shared"] },
+  { name: "CheckCircle", Icon: LucideCheckCircle, where: ["Site"] },
+  { name: "CheckCircle2", Icon: LucideCheckCircle2, where: ["Site"] },
+  { name: "ChevronDown", Icon: LucideChevronDown, where: ["Site", "Shared"] },
+  { name: "ChevronFirst", Icon: LucideChevronFirst, where: ["Shared"] },
+  { name: "ChevronLast", Icon: LucideChevronLast, where: ["Shared"] },
+  { name: "ChevronLeft", Icon: LucideChevronLeft, where: ["Shared", "Dev"] },
+  { name: "ChevronRight", Icon: LucideChevronRight, where: ["Site", "Shared", "Dev"] },
+  { name: "ChevronsRight", Icon: LucideChevronsRight, where: ["Site"] },
+  { name: "CircleHelp", Icon: LucideCircleHelp, where: ["Site"] },
+  { name: "ClipboardCopy", Icon: LucideClipboardCopy, where: ["Site"] },
+  { name: "ClipboardList", Icon: LucideClipboardList, where: ["Site"] },
+  { name: "Clock3", Icon: LucideClock3, where: ["Site"] },
+  { name: "Coins", Icon: LucideCoins, where: ["Site", "Shared"] },
+  { name: "Compass", Icon: LucideCompass, where: ["Site", "Shared"] },
+  { name: "Copy", Icon: LucideCopy, where: ["Site"] },
+  { name: "Dices", Icon: LucideDices, where: ["App"] },
+  { name: "Download", Icon: LucideDownload, where: ["Site"] },
+  { name: "Expand", Icon: LucideExpand, where: ["App"] },
+  { name: "ExternalLink", Icon: LucideExternalLink, where: ["Site"] },
+  { name: "Eye", Icon: LucideEye, where: ["Site", "Shared"] },
+  { name: "FileCode2", Icon: LucideFileCode2, where: ["Site"] },
+  { name: "Flag", Icon: LucideFlag, where: ["Site"] },
+  { name: "Gamepad2", Icon: LucideGamepad2, where: ["Site"] },
+  { name: "GitBranch", Icon: LucideGitBranch, where: ["Site"] },
+  { name: "Github", Icon: LucideGithub, where: ["Site"] },
+  { name: "Hammer", Icon: LucideHammer, where: ["Dev"] },
+  { name: "HandCoins", Icon: LucideHandCoins, where: ["Site"] },
+  { name: "Home", Icon: LucideHome, where: ["Site"] },
+  { name: "Image", Icon: LucideImage, where: ["Site"] },
+  { name: "ImagePlus", Icon: LucideImagePlus, where: ["Site"] },
+  { name: "Inbox", Icon: LucideInbox, where: ["Site"] },
+  { name: "Info", Icon: LucideInfo, where: ["Site"] },
+  { name: "Layers", Icon: LucideLayers, where: ["Site"] },
+  { name: "List", Icon: LucideList, where: ["Dev"] },
+  { name: "Loader", Icon: LucideLoader, where: ["Site"] },
+  { name: "Loader2", Icon: LucideLoader2, where: ["Shared"] },
+  { name: "Lock", Icon: LucideLock, where: ["Shared"] },
+  { name: "Map", Icon: LucideMap, where: ["Site", "Dev"] },
+  { name: "MapPin", Icon: LucideMapPin, where: ["Site"] },
+  { name: "Maximize2", Icon: LucideMaximize2, where: ["Site"] },
+  { name: "Menu", Icon: LucideMenu, where: ["Site"] },
+  { name: "MessageSquare", Icon: LucideMessageSquare, where: ["Site", "Shared"] },
+  { name: "Minus", Icon: LucideMinus, where: ["Shared"] },
+  { name: "MoreHorizontal", Icon: LucideMoreHorizontal, where: ["Shared"] },
+  { name: "Package", Icon: LucidePackage, where: ["Shared"] },
+  { name: "Palette", Icon: LucidePalette, where: ["Site"] },
+  { name: "PanelLeftClose", Icon: LucidePanelLeftClose, where: ["Site"] },
+  { name: "Pin", Icon: LucidePin, where: ["Site"] },
+  { name: "Play", Icon: LucidePlay, where: ["Site"] },
+  { name: "Plus", Icon: LucidePlus, where: ["Site", "Shared"] },
+  { name: "RefreshCw", Icon: LucideRefreshCw, where: ["Site"] },
+  { name: "RotateCcw", Icon: LucideRotateCcw, where: ["Site"] },
+  { name: "RotateCw", Icon: LucideRotateCw, where: ["Site"] },
+  { name: "Save", Icon: LucideSave, where: ["Site"] },
+  { name: "ScrollText", Icon: LucideScrollText, where: ["Site"] },
+  { name: "Search", Icon: LucideSearch, where: ["Site", "Dev"] },
+  { name: "Shield", Icon: LucideShield, where: ["Site", "Dev"] },
+  { name: "ShieldAlert", Icon: LucideShieldAlert, where: ["Site"] },
+  { name: "ShieldCheck", Icon: LucideShieldCheck, where: ["Site"] },
+  { name: "ShieldUser", Icon: LucideShieldUser, where: ["Site"] },
+  { name: "Shrink", Icon: LucideShrink, where: ["App"] },
+  { name: "Sparkles", Icon: LucideSparkles, where: ["Site", "Shared", "Dev"] },
+  { name: "Star", Icon: LucideStar, where: ["Shared"] },
+  { name: "Store", Icon: LucideStore, where: ["Shared"] },
+  { name: "Swords", Icon: LucideSwords, where: ["Site"] },
+  { name: "Terminal", Icon: LucideTerminal, where: ["Site"] },
+  { name: "Trash2", Icon: LucideTrash2, where: ["Site", "App"] },
+  { name: "User", Icon: LucideUser, where: ["Site"] },
+  { name: "UserRoundX", Icon: LucideUserRoundX, where: ["Site"] },
+  { name: "Users", Icon: LucideUsers, where: ["Site", "Dev"] },
+  { name: "Wand2", Icon: LucideWand2, where: ["Site"] },
+  { name: "X", Icon: LucideX, where: ["Site", "App", "Shared", "Dev"] },
+  { name: "XCircle", Icon: LucideXCircle, where: ["Site"] },
+  { name: "ZoomIn", Icon: LucideZoomIn, where: ["Site"] },
+  { name: "ZoomOut", Icon: LucideZoomOut, where: ["Site"] },
+]
+
+// Drawn here rather than taken from a set: Ledger's line marks and pen ink, GitHub's mark, and the one Heroicon left.
+const drawnIcons: { name: string; note: string; where: Where[]; icon: ReactNode }[] = [
+  { name: "DieMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <DieMark /> },
+  { name: "CoinMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <CoinMark /> },
+  { name: "HourglassMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <HourglassMark /> },
+  { name: "BookMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <BookMark /> },
+  { name: "ScalesMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <ScalesMark /> },
+  { name: "SwordsMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <SwordsMark /> },
+  { name: "WandMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <WandMark /> },
+  { name: "ShieldMark", note: "Ledger mark", where: ["Site", "Bench"], icon: <ShieldMark /> },
+  { name: "SunInk", note: "Ledger ink · theme switch", where: ["Site", "Bench"], icon: <SunInk /> },
+  { name: "MoonInk", note: "Ledger ink · theme switch", where: ["Site", "Bench"], icon: <MoonInk /> },
+  { name: "GitHubMark", note: "Ledger mark", where: ["Bench"], icon: <GitHubMark size={24} /> },
+  { name: "ChevronDoubleLeft", note: "Heroicons", where: ["Site"], icon: <ChevronDoubleLeftIcon /> },
+]
+
+function IconCell({ name, note, where, children }: { name: string; note?: string; where: Where[]; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col items-center gap-2 rounded-lg border border-white/10 p-3 text-center">
+      <span className="flex size-8 items-center justify-center text-white/85 [&_svg]:size-6">{children}</span>
+      <span className="w-full truncate font-mono text-3xs text-white/80" title={name}>
+        {name}
+      </span>
+      {note && <span className="text-4xs text-white/45">{note}</span>}
+      <span className="flex flex-wrap justify-center gap-1">
+        {where.map((w) => (
+          <span key={w} className="rounded bg-white/8 px-1 font-mono text-4xs text-white/55">
+            {w}
+          </span>
+        ))}
+      </span>
+    </div>
+  )
+}
+
+function IconSetDemo() {
+  const grid = "grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8"
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
+        <span className={siteLabel}>
+          Lucide <span className="normal-case tracking-normal text-white/50">{lucideIcons.length} icons from lucide-react</span>
+        </span>
+        <div className={grid}>
+          {lucideIcons.map(({ name, Icon, where }) => (
+            <IconCell key={name} name={name} where={where}>
+              <Icon />
+            </IconCell>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-3">
+        <span className={siteLabel}>
+          Drawn <span className="normal-case tracking-normal text-white/50">our own marks, and one Heroicon</span>
+        </span>
+        <div className={grid}>
+          {drawnIcons.map(({ name, note, where, icon }) => (
+            <IconCell key={name} name={name} note={note} where={where}>
+              {icon}
+            </IconCell>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // Hover ring: cards answer the pointer in place, never by lifting. See `hover-ring` in components/theme.css.
 function HoverRingDemo() {
   const card = "hover-ring flex min-h-32 flex-col items-center justify-center gap-2 rounded-xl border p-5 text-center"
@@ -1059,10 +1313,11 @@ function HoverRingDemo() {
 }
 
 // Which tab each tile is under. A popup opens over either look, so it is shared. Everything else is the game's.
-const SHARED = new Set(["Icons", "Faces","Dialog", "Alert Dialog", "Hover Card", "Toast", "Tooltip", "Menu"])
+const SHARED = new Set(["Icons", "Icon Set", "Faces","Dialog", "Alert Dialog", "Hover Card", "Toast", "Tooltip", "Menu"])
 
 const tiles: Tile[] = [
   { name: "Icons", full: true, demo: <IconsDemo /> },
+  { name: "Icon Set", full: true, demo: <IconSetDemo /> },
   { name: "Faces", full: true, demo: <FacesDemo /> },
   { name: "Typography", full: true, demo: <TypographyDemo /> },
   { name: "Narration", full: true, demo: <NarrationDemo /> },
