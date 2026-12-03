@@ -1045,6 +1045,241 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   .b-method-links li {
     margin-bottom: 6px;
   }
+
+  /* A wax seal, as a rank on the leaderboard wears: crimson, or gold for a count. */
+  .b-seal {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 36% 30%, var(--q-crimson-hi), var(--q-crimson) 68%);
+    box-shadow:
+      0 1px 3px rgb(0 0 0 / 0.45),
+      inset 0 0 0 3px rgb(0 0 0 / 0.14),
+      inset 0 1px 0 4px rgb(255 255 255 / 0.1);
+    color: var(--q-cream);
+    font-family: var(--font-display), var(--up-serif);
+    font-size: 20px;
+    line-height: 1;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .b-seal.is-gold {
+    background: radial-gradient(circle at 36% 30%, #f8e6b0, var(--b-gold) 70%);
+    color: #3a1c00;
+    font-family: var(--up-serif);
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  /* The method page, hung as the front page is: tiles of figures, a section's name over what it holds, and a card
+   * for every ruling category and playthrough. */
+  .b-section:has(+ .b-section-dek) {
+    margin-bottom: 10px;
+  }
+  .b-section-dek code,
+  .b-card code {
+    padding: 1px 5px;
+    border: 1px solid var(--up-line);
+    border-radius: 4px;
+    background: var(--b-panel);
+    color: var(--up-strong);
+    font-family: var(--up-mono);
+    font-size: 0.86em;
+  }
+  .b-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin: 0 0 34px;
+  }
+  @media (min-width: 900px) {
+    .b-tiles {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 30px;
+    }
+  }
+  .b-tiles > div {
+    border: 1px solid transparent;
+    border-image: var(--b-frame) 24 fill / 24px;
+    filter: drop-shadow(0 3px 7px rgb(70 35 0 / 0.2));
+    padding: 22px 14px 20px;
+    text-align: center;
+  }
+  .b-tiles .b-chart-icon {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 6px;
+    color: var(--b-gold-lo);
+  }
+  .b-tiles dt {
+    color: var(--up-muted);
+    font-family: var(--up-ui);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+  .b-tiles dd {
+    margin: 2px 0 0;
+  }
+  /* A tile's figure in the title's own ink. */
+  .b-tiles b {
+    display: block;
+    background: linear-gradient(180deg, #8a5a2e 0%, #5e3b1c 55%, #3f2510 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-family: var(--font-display), var(--up-serif);
+    font-size: clamp(26px, 3.2vw, 44px);
+    font-weight: 400;
+    line-height: 1.2;
+    white-space: nowrap;
+    -webkit-text-stroke: 0.8px #4a2c12;
+  }
+  .b-tiles dd span {
+    display: block;
+    color: var(--up-muted);
+    font-family: var(--up-ui);
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .b-columns {
+    columns: 2 24rem;
+    column-gap: 48px;
+  }
+  .b-columns p {
+    break-inside: avoid;
+  }
+  /* What code handles and what the model handles, with a seal on the seam between them. */
+  .b-versus {
+    position: relative;
+  }
+  .b-versus > .b-seal {
+    display: none;
+  }
+  @media (min-width: 960px) {
+    .b-versus > .b-seal {
+      display: grid;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      z-index: 1;
+      width: 54px;
+      height: 54px;
+      translate: -50% -50%;
+      font-size: 26px;
+    }
+  }
+  .b-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px 36px;
+    margin: 0 0 40px;
+  }
+  @media (min-width: 800px) {
+    .b-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1180px) {
+    .b-cards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    /* Four across, a ribbon has less room, so its name is set smaller and kept to one line. */
+    .b-cards.is-four {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 34px 30px;
+    }
+    .b-cards.is-four h3 {
+      gap: 8px;
+      padding-right: 28px;
+      font-size: 16px;
+      white-space: nowrap;
+    }
+    .b-cards.is-four h3 .b-chart-icon {
+      width: 22px;
+      height: 22px;
+    }
+  }
+  .b-cards.is-prose {
+    margin-bottom: 34px;
+  }
+  .b-cards.is-prose > .b-plaque {
+    margin: 0;
+  }
+  .b-card {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 14px;
+  }
+  .b-cards:not(.is-four) .b-card header p {
+    min-height: 0;
+  }
+  .b-card-count {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0 12px;
+    color: var(--up-muted);
+    font-family: var(--up-ui);
+    font-size: 15px;
+  }
+  .b-card-count .b-seal {
+    width: 40px;
+    height: 40px;
+  }
+  .b-card-note {
+    margin: 8px 0 12px;
+    color: var(--up-text);
+    font-family: var(--up-serif);
+    font-size: 16.5px;
+    line-height: 1.5;
+  }
+  /* A card's links sit at its foot, so a row of cards lines them up. */
+  .b-card-links {
+    margin: auto 0 0;
+    padding: 6px 0 0;
+    border-top: 1px solid var(--up-line);
+    list-style: none;
+  }
+  .b-card-links li {
+    display: block;
+    padding: 5px 0;
+    border-bottom: 0;
+    color: var(--up-text);
+    font-family: var(--up-ui);
+    font-size: 15px;
+  }
+  .b-card-links.is-rule {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .b-card-links.is-rule li {
+    position: relative;
+    padding: 7px 0 7px 1.2em;
+    border-bottom: 1px solid var(--up-line);
+  }
+  .b-card-links.is-rule li:last-child {
+    border-bottom: 0;
+  }
+  .b-card-links.is-rule li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 1.05em;
+    width: 6px;
+    height: 6px;
+    background: var(--q-crimson);
+    rotate: 45deg;
+  }
+  .b-release-lists {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: 0 48px;
+  }
 }
 
 /* By night the engraving keeps its paper: a band of the day's sheet under it, fading into the dark below, and the name
@@ -1111,7 +1346,15 @@ html[data-update-theme="dark"] .updates-page.b-quest.b-detail {
     color: var(--b-gold);
   }
   .b-plaque,
-  .b-figures {
+  .b-figures,
+  .b-tiles > div {
     filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.6));
+  }
+  .b-tiles b {
+    background-image: linear-gradient(180deg, #f3dfa8 0%, #d2ac62 50%, #9c7634 100%);
+    -webkit-text-stroke: 0.4px rgb(255 236 200 / 0.3);
+  }
+  .b-tiles .b-chart-icon {
+    color: var(--b-gold);
   }
 }

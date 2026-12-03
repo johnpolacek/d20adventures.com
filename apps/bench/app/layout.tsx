@@ -39,7 +39,7 @@ const TABLE = "0.0 0.02 0.05 0.085 0.123 0.165 0.209 0.255 0.304 0.354 0.406 0.4
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${rethinkSans.variable} ${literata.variable} ${cinzel.variable} ${syne.variable} ${ledgerMono.variable}`} suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" className={`${rethinkSans.variable} ${literata.variable} ${cinzel.variable} ${syne.variable} ${ledgerMono.variable}`} suppressHydrationWarning>
       <body className="min-h-screen font-serif antialiased">
         <script dangerouslySetInnerHTML={{ __html: ledgerThemeScript }} />
         {/* Deepens the die's pale edges: a curve that darkens its light tones, while its near-white ground goes to white so it still multiplies away on paper. */}

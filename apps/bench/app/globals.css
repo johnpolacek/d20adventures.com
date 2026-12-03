@@ -18,6 +18,13 @@
 html {
   font-size: 18px;
 }
+/* A jump within a page glides, for a reader who has not asked for less motion. A move to another page stays
+ * instant: data-scroll-behavior on <html> has Next set the glide aside while it changes pages. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
 
 @layer base {
   div,

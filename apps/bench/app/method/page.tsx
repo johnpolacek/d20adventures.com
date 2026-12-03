@@ -1,10 +1,13 @@
 import { benchEffort, benchModels, MAX_DEAD_CONTINUES, probeIds } from "@d20/bench"
 import type { Metadata } from "next"
 import Link from "next/link"
+import type { ReactNode } from "react"
 import { planCopy, planTitle, testTitle } from "@/lib/copy"
 import { cases, detailsOf, suite } from "@/lib/details"
 import { href } from "@/lib/models"
 import { results } from "@/lib/results"
+import { BookMark, DieMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "../icons"
+import { Divider } from "../ornaments"
 import { ModelName, Pips, Plaque, Sheet } from "../sheet"
 
 const REPO = "https://github.com/johnpolacek/d20adventures.com/blob/main"
@@ -29,18 +32,48 @@ const categoryBlurbs: Record<string, string> = {
   "GM Spine & Boundaries": "fixed prices, unowned gear, NPC limits, multi-NPC attitudes",
 }
 
-/** How the tests are sourced, what code owns vs. what the model owns, and how scores get graded. */
+const categoryIcons: Record<string, ReactNode> = {
+  "Combat & Space": <SwordsMark />,
+  Spellcasting: <WandMark />,
+  "5E Rules & Features": <ScalesMark />,
+  "GM Spine & Boundaries": <ShieldMark />,
+}
+
+/** A card with its name on a ribbon, as the leaderboard's lists have: one for each ruling category and each playthrough. */
+function Card({ title, icon, note, children }: { title: ReactNode; icon?: ReactNode; note?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="b-board b-card">
+      <header>
+        <h3>
+          {icon && (
+            <span className="b-chart-icon" aria-hidden>
+              {icon}
+            </span>
+          )}
+          {title}
+        </h3>
+        {note && <p>{note}</p>}
+      </header>
+      {children}
+    </section>
+  )
+}
+
+/**
+ * How the tests are sourced, what code owns vs. what the model owns, and how scores get graded. Laid out as the front
+ * page is: tiles to scan, a ruled die between sections, and a card for every ruling category and playthrough.
+ */
 export default function Method() {
   const probeCount = probeIds(suite).length
   const planCount = suite.plans.length
   const adventures = [...new Set(cases.plans.flatMap((p) => p.adventures.map((a) => a.title)))]
   const probeCategories = suite.categories.filter((c) => !c.plans)
 
-  const figures: [string, string, string][] = [
-    ["Ruling Probes", String(probeCount), `${suite.runs} runs each (${probeCount * suite.runs} total)`],
-    ["Playthroughs", String(planCount), `${suite.runs} runs each (${planCount * suite.runs} total)`],
-    ["Grading", "Code only", "no LLM judge"],
-    ["Game Version", results.release.gameVersion ?? "pending", `commit ${results.release.gitSha.slice(0, 8)}`],
+  const figures: [string, string, string, ReactNode][] = [
+    ["Ruling Probes", String(probeCount), `${suite.runs} runs each (${probeCount * suite.runs} total)`, <ScalesMark key="i" />],
+    ["Playthroughs", String(planCount), `${suite.runs} runs each (${planCount * suite.runs} total)`, <BookMark key="i" />],
+    ["Grading", "Code only", "no LLM judge", <ShieldMark key="i" />],
+    ["Game Version", results.release.gameVersion ?? "pending", `commit ${results.release.gitSha.slice(0, 8)}`, <DieMark key="i" />],
   ]
 
   return (
@@ -57,9 +90,12 @@ export default function Method() {
         </>
       }
     >
-      <dl className="b-figures">
-        {figures.map(([label, value, note]) => (
+      <dl className="b-tiles">
+        {figures.map(([label, value, note, icon]) => (
           <div key={label}>
+            <span className="b-chart-icon" aria-hidden>
+              {icon}
+            </span>
             <dt>{label}</dt>
             <dd>
               <b>{value}</b>
@@ -70,33 +106,38 @@ export default function Method() {
       </dl>
 
       <Plaque title="Where the Tests Come From">
-        <p>
-          These are the real evals I run on{" "}
-          <a className="b-link" href="https://d20adventures.com">
-            D20Adventures.com
-          </a>{" "}
-          before shipping prompt or rules changes. Every test runs on <code>@d20/gm-core</code> and the same desktop runtime players use, inside the real
-          adventures ({adventures.join(", ")}).
-        </p>
-        <p>
-          Running them across models also catches bugs in the game. If every model fails a case, it’s usually our bug and I fix the engine before freezing the
-          suite. Before this run,{" "}
-          <Link className="b-link" href={href.plan("kord-pushback")}>
-            Pushing Past the Watch
-          </Link>{" "}
-          caught a bug where quiet round-ends dropped NPC attitude changes after a question.
-        </p>
-        <p>
-          All the cases are public{" "}
-          <a className="b-link" href="https://github.com/johnpolacek/d20adventures.com">
-            on Github
-          </a>
-          . If labs train on them and models get better at running 5E, great. I keep a separate <code>holdout/</code> folder unread while tuning prompts, just
-          to check for overfitting.
-        </p>
+        <div className="b-columns">
+          <p>
+            These are the real evals I run on{" "}
+            <a className="b-link" href="https://d20adventures.com">
+              D20Adventures.com
+            </a>{" "}
+            before shipping prompt or rules changes. Every test runs on <code>@d20/gm-core</code> and the same desktop runtime players use, inside the real
+            adventures ({adventures.join(", ")}).
+          </p>
+          <p>
+            Running them across models also catches bugs in the game. If every model fails a case, it’s usually our bug and I fix the engine before freezing the
+            suite. Before this run,{" "}
+            <Link className="b-link" href={href.plan("kord-pushback")}>
+              Pushing Past the Watch
+            </Link>{" "}
+            caught a bug where quiet round-ends dropped NPC attitude changes after a question.
+          </p>
+          <p>
+            All the cases are public{" "}
+            <a className="b-link" href="https://github.com/johnpolacek/d20adventures.com">
+              on Github
+            </a>
+            . If labs train on them and models get better at running 5E, great. I keep a separate <code>holdout/</code> folder unread while tuning prompts, just
+            to check for overfitting.
+          </p>
+        </div>
       </Plaque>
 
-      <div className="b-split">
+      <Divider />
+      <h2 className="b-section">Who Handles What</h2>
+      <p className="b-section-dek">Code rolls the dice and keeps the books. The model makes the calls a game master makes at the table.</p>
+      <div className="b-split b-versus">
         <Plaque title="What Code Handles">
           <p>
             LLMs are bad at math and bookkeeping, so TypeScript in <code>packages/gm-core</code> handles deterministic 5E rules (700+ unit tests):
@@ -108,7 +149,9 @@ export default function Method() {
             <li>World-state allowlists and stripping speech put in a player’s mouth.</li>
           </ul>
         </Plaque>
-
+        <span className="b-seal" aria-hidden>
+          &amp;
+        </span>
         <Plaque title="What the Model Handles">
           <p>D20 Bench only tests the calls the LLM actually makes at the table:</p>
           <ul>
@@ -120,62 +163,70 @@ export default function Method() {
         </Plaque>
       </div>
 
-      <Plaque title="The Two Kinds of Tests">
-        <h3>
-          Ruling Probes ({probeCount} × {suite.runs} runs)
-        </h3>
-        <p>
-          Each probe loads a real encounter, hero sheet, floor positions, conditions, and spent slots, calls <code>readAction()</code> once, and grades the JSON
-          ruling in code:
-        </p>
-        <ul className="b-method-links">
-          {probeCategories.map((c) => {
-            const count = (c.groups ?? []).reduce((n, g) => n + (suite.probes[g]?.length ?? 0), 0)
-            const examples = (categoryExamples[c.name] ?? []).filter((id) => probeIds(suite).includes(id))
-            return (
-              <li key={c.name}>
-                <strong>{c.name}</strong> ({count}) {categoryBlurbs[c.name]}
-                {examples.length > 0 && (
-                  <>
-                    {" "}
-                    (
-                    {examples.map((id, i) => (
-                      <span key={id}>
-                        {i > 0 && ", "}
-                        <Link className="b-link" href={href.test(id)}>
-                          {testTitle(id)}
-                        </Link>
-                      </span>
-                    ))}
-                    )
-                  </>
-                )}
+      <Divider />
+      <h2 className="b-section">Ruling Probes</h2>
+      <p className="b-section-dek">
+        {probeCount} probes, {suite.runs} runs each. Every probe loads a real encounter, hero sheet, floor positions, conditions, and spent slots, calls{" "}
+        <code>readAction()</code> once, and grades the JSON ruling in code.
+      </p>
+      <div className="b-cards is-four">
+        {probeCategories.map((c) => {
+          const count = (c.groups ?? []).reduce((n, g) => n + (suite.probes[g]?.length ?? 0), 0)
+          const examples = (categoryExamples[c.name] ?? []).filter((id) => probeIds(suite).includes(id))
+          return (
+            <Card key={c.name} title={c.name} icon={categoryIcons[c.name] ?? <DieMark />} note={categoryBlurbs[c.name]}>
+              <p className="b-card-count">
+                <span className="b-seal is-gold">{count}</span> probes × {suite.runs} runs
+              </p>
+              <ul className="b-card-links">
+                {examples.map((id) => (
+                  <li key={id}>
+                    <Link className="b-link" href={href.test(id)}>
+                      {testTitle(id)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )
+        })}
+      </div>
+
+      <Divider />
+      <h2 className="b-section">Scripted Playthroughs</h2>
+      <p className="b-section-dek">
+        {planCount} plans, {suite.runs} runs each. Every plan plays a full adventure with scripted hero lines and fixed d20 rolls, so every model gets the same
+        luck.
+      </p>
+      <div className="b-cards">
+        {cases.plans.map((p) => (
+          <Card key={p.id} title={planTitle(p.id)} note={p.adventures[0]?.title}>
+            <p className="b-card-note">{planCopy[p.id]?.note}</p>
+            <ul className="b-card-links">
+              <li>
+                <Link className="b-link" href={href.plan(p.id)}>
+                  See Every Run
+                </Link>
               </li>
-            )
-          })}
-        </ul>
-
-        <h3>
-          Scripted Playthroughs ({planCount} × {suite.runs} runs)
-        </h3>
-        <p>Each plan plays a full adventure with scripted hero lines and fixed d20 rolls so every model gets the same luck:</p>
-        <ul className="b-method-links">
-          {cases.plans.map((p) => (
-            <li key={p.id}>
-              <Link className="b-link" href={href.plan(p.id)}>
-                {planTitle(p.id)}
-              </Link>{" "}
-              {planCopy[p.id]?.note}
+            </ul>
+          </Card>
+        ))}
+        <Card title="What Counts as a Pass" note="A run reaches its ending with">
+          <ul className="b-card-links is-rule">
+            <li>0 errors</li>
+            <li>0 repeated NPC lines</li>
+            <li>0 dead-NPC resurrections</li>
+            <li>At most {MAX_DEAD_CONTINUES} dead turns</li>
+            <li>
+              Every <code>expectWorld</code> check green
             </li>
-          ))}
-        </ul>
-        <p className="b-fine">
-          A run passes when it reaches its ending (or <code>until</code> scene) with 0 errors, 0 repeated NPC lines, 0 dead-NPC resurrections, at most{" "}
-          {MAX_DEAD_CONTINUES} dead turns, and every <code>expectWorld</code> check green.
-        </p>
-      </Plaque>
+          </ul>
+        </Card>
+      </div>
 
-      <div className="b-split">
+      <Divider />
+      <h2 className="b-section">Scoring &amp; Fairness</h2>
+      <div className="b-cards is-prose">
         <Plaque title="Scoring">
           <p>
             Every test runs {suite.runs} times. <strong>GM Intelligence</strong> weighs playthroughs and rulings half each, using per-run pass rate so one fluke
@@ -209,26 +260,27 @@ export default function Method() {
             <code>pcLineHijacks</code> and <code>stageDrops</code> are logged as telemetry for now.
           </p>
         </Plaque>
+
+        <Plaque title="Fairness">
+          <p>
+            This measures how well each model runs{" "}
+            <a className="b-link" href="https://d20adventures.com">
+              D20 Adventures
+            </a>
+            , not which model is smartest. The GM prompts were originally tuned on Claude.
+          </p>
+          <p>
+            <a className="b-link" href={`${REPO}/apps/desktop/scripts/game-version.ts`}>
+              <code>game-version.ts</code>
+            </a>{" "}
+            hashes all 297 engine, prompt, adventure, and eval files. Every run stamps its hash, provider, resolved model, CLI version, reasoning effort (
+            <code>{benchEffort}</code>), and git SHA. The results script rejects mismatches or dirty game files. Claude and Antigravity run up to 4 CLI processes
+            at once (Claude with caching off). Codex and Grok run one at a time.
+          </p>
+        </Plaque>
       </div>
 
-      <Plaque title="Fairness &amp; Source">
-        <p>
-          This measures how well each model runs{" "}
-          <a className="b-link" href="https://d20adventures.com">
-            D20 Adventures
-          </a>
-          , not which model is smartest. The GM prompts were originally tuned on Claude.
-        </p>
-        <p>
-          <a className="b-link" href={`${REPO}/apps/desktop/scripts/game-version.ts`}>
-            <code>game-version.ts</code>
-          </a>{" "}
-          hashes all 297 engine, prompt, adventure, and eval files. Every run stamps its hash, provider, resolved model, CLI version, reasoning effort (
-          <code>{benchEffort}</code>), and git SHA. The results script rejects mismatches or dirty game files. Claude and Antigravity run up to 4 CLI processes
-          at once (Claude with caching off). Codex and Grok run one at a time.
-        </p>
-
-        <h3>Current Release</h3>
+      <Plaque title="Current Release">
         <dl className="b-stamps">
           <div>
             <dt>Suite</dt>
@@ -256,58 +308,61 @@ export default function Method() {
           </div>
         </dl>
 
-        {!results.sample && results.models.length > 0 && (
-          <>
-            <h3>Model Stamps</h3>
+        <div className="b-release-lists">
+          {!results.sample && results.models.length > 0 && (
+            <div>
+              <h3>Model Stamps</h3>
+              <ul className="b-method-links">
+                {results.models.map((row) => {
+                  const m = benchModels.find((b) => b.id === row.id)!
+                  const s = row.stamps[0]
+                  return (
+                    <li key={row.id}>
+                      <ModelName id={m.id} name={m.name} /> ({s.provider}, {s.resolvedModel ?? s.askedModel ?? m.model}
+                      {s.cliVersion ? `, ${s.cliVersion}` : ""}, {day(s.at)}
+                      {detailsOf(row.id) ? `, ${row.calls.toLocaleString("en-US")} calls` : ""})
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
+          <div>
+            <h3>Source Files on Github</h3>
             <ul className="b-method-links">
-              {results.models.map((row) => {
-                const m = benchModels.find((b) => b.id === row.id)!
-                const s = row.stamps[0]
-                return (
-                  <li key={row.id}>
-                    <ModelName id={m.id} name={m.name} /> ({s.provider}, {s.resolvedModel ?? s.askedModel ?? m.model}
-                    {s.cliVersion ? `, ${s.cliVersion}` : ""}, {day(s.at)}
-                    {detailsOf(row.id) ? `, ${row.calls.toLocaleString("en-US")} calls` : ""})
-                  </li>
-                )
-              })}
+              <li>
+                <a className="b-link" href={`${REPO}/packages/bench/src/suite.ts`}>
+                  <code>packages/bench/src/suite.ts</code>
+                </a>{" "}
+                the frozen suite list
+              </li>
+              <li>
+                <a className="b-link" href={`${REPO}/apps/desktop/scripts/check-probes.json`}>
+                  <code>apps/desktop/scripts/check-probes.json</code>
+                </a>{" "}
+                the ruling probes
+              </li>
+              <li>
+                <a className="b-link" href={`${REPO}/apps/desktop/scripts/playtest-plans.json`}>
+                  <code>apps/desktop/scripts/playtest-plans.json</code>
+                </a>{" "}
+                the scripted playthroughs
+              </li>
+              <li>
+                <a className="b-link" href={`${REPO}/apps/desktop/scripts/eval-reliability.ts`}>
+                  <code>apps/desktop/scripts/eval-reliability.ts</code>
+                </a>{" "}
+                the playthrough pass rule
+              </li>
+              <li>
+                <a className="b-link" href={`${REPO}/packages/gm-core`}>
+                  <code>packages/gm-core</code>
+                </a>{" "}
+                the 5E rules engine and GM core
+              </li>
             </ul>
-          </>
-        )}
-
-        <h3>Source Files on Github</h3>
-        <ul className="b-method-links">
-          <li>
-            <a className="b-link" href={`${REPO}/packages/bench/src/suite.ts`}>
-              <code>packages/bench/src/suite.ts</code>
-            </a>{" "}
-            the frozen suite list
-          </li>
-          <li>
-            <a className="b-link" href={`${REPO}/apps/desktop/scripts/check-probes.json`}>
-              <code>apps/desktop/scripts/check-probes.json</code>
-            </a>{" "}
-            the ruling probes
-          </li>
-          <li>
-            <a className="b-link" href={`${REPO}/apps/desktop/scripts/playtest-plans.json`}>
-              <code>apps/desktop/scripts/playtest-plans.json</code>
-            </a>{" "}
-            the scripted playthroughs
-          </li>
-          <li>
-            <a className="b-link" href={`${REPO}/apps/desktop/scripts/eval-reliability.ts`}>
-              <code>apps/desktop/scripts/eval-reliability.ts</code>
-            </a>{" "}
-            the playthrough pass rule
-          </li>
-          <li>
-            <a className="b-link" href={`${REPO}/packages/gm-core`}>
-              <code>packages/gm-core</code>
-            </a>{" "}
-            the 5E rules engine and GM core
-          </li>
-        </ul>
+          </div>
+        </div>
       </Plaque>
     </Sheet>
   )
