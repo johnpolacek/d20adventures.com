@@ -505,7 +505,7 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     display: inline-flex;
     margin: 0 0 0 -54px;
     padding: 7px 34px 7px 26px;
-    background: var(--q-cloth), linear-gradient(180deg, var(--q-crimson-hi), var(--q-crimson) 70%);
+    background: var(--q-cloth), linear-gradient(180deg, var(--q-rib-hi), var(--q-rib-lo) 70%);
     clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
     color: var(--q-cream);
     /* A black hairline round the letters, so the cream stands off the crimson. */
@@ -1473,13 +1473,6 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   .b-card-count .b-seal {
     width: 40px;
     height: 40px;
-  }
-  .b-board h3 a {
-    color: inherit;
-  }
-  .b-board h3 a:hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
   }
   .b-matrix tbody[id] {
     scroll-margin-top: 24px;

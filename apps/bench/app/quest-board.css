@@ -2,6 +2,55 @@
  * Quest Board: the bench's dress, over the Ledger page in globals.css. A plaque's frame is an SVG laid as a border
  * image, drawn wider than its 1px border so a panel keeps its size, with one frame for paper and one for night.
  */
+
+/* A ribbon's two crimsons, registered as colors so its gradient can ease from one pair to another. */
+@property --q-rib-hi {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b3443b;
+}
+@property --q-rib-lo {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #7a1f1c;
+}
+.updates-page.b-quest {
+  .b-board h3,
+  .b-plaque h2 {
+    --q-rib-hi: var(--q-crimson-hi);
+    --q-rib-lo: var(--q-crimson);
+    transition:
+      --q-rib-hi 0.3s ease-out,
+      --q-rib-lo 0.3s ease-out;
+  }
+  /* A ribbon that leads somewhere: all of it is the link, and under the pointer its cloth warms. Its name is never
+   * underlined. */
+  .b-board h3:has(a),
+  .b-plaque h2:has(a) {
+    position: relative;
+  }
+  .b-board h3 a,
+  .b-plaque h2 a {
+    color: inherit;
+  }
+  .b-board h3 a::after,
+  .b-plaque h2 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .b-board h3 a:hover,
+  .b-plaque h2 a:hover {
+    text-decoration: none;
+  }
+  .b-board h3:has(a:hover),
+  .b-board h3:has(a:focus-visible),
+  .b-plaque h2:has(a:hover),
+  .b-plaque h2:has(a:focus-visible) {
+    --q-rib-hi: color-mix(in srgb, var(--q-crimson-hi), #ffc49a 36%);
+    --q-rib-lo: color-mix(in srgb, var(--q-crimson), #e2603f 32%);
+  }
+}
 .updates-page.b-quest {
   /* Ledger pads its page for a header strip above and a footer below. The bench has no strip, since its name stands
    * over the title, and its footer is inside the page. */
@@ -144,7 +193,7 @@
     display: inline-flex;
     margin: 0 0 4px -36px;
     padding: 7px 34px 7px 20px;
-    background: var(--q-cloth), linear-gradient(180deg, var(--q-crimson-hi), var(--q-crimson) 70%);
+    background: var(--q-cloth), linear-gradient(180deg, var(--q-rib-hi), var(--q-rib-lo) 70%);
     clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
     color: var(--q-cream);
     font-size: 21px;
