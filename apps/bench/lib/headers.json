@@ -1,4 +1,5 @@
 [
+  "abjure-foes",
   "attitude-persuade-friendly-larya",
   "attitude-persuade-hostile-barok",
   "covert-cargo",
@@ -11,6 +12,7 @@
   "inspire-and-thrust",
   "lantern-light-no-spell",
   "level-2-slot-left",
+  "magical-cunning-in-a-fight",
   "models",
   "monk-flurry-topple",
   "monk-palm-end",
@@ -43,5 +45,6 @@
   "the-midnight-summons",
   "the-road-to-kordavos",
   "wand-or-slot",
-  "welcome-to-kordavos"
+  "welcome-to-kordavos",
+  "wild-shape-no-cast"
 ]
