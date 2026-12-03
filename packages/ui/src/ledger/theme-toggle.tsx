@@ -1,15 +1,15 @@
 "use client"
 
-import { Moon, Sun } from "lucide-react"
 import { useSyncExternalStore } from "react"
 import { Button } from "../button"
+import { MoonInk, SunInk } from "./ink"
 import { LEDGER_THEME_KEY } from "./theme"
 
 type Look = "light" | "dark"
 
 const LOOKS = [
-  { look: "light", name: "Light", Icon: Sun },
-  { look: "dark", name: "Dark", Icon: Moon },
+  { look: "light", name: "Light", Icon: SunInk },
+  { look: "dark", name: "Dark", Icon: MoonInk },
 ] as const
 
 // The look lives on <html>, where ledgerThemeScript (theme.ts) sets it before the page draws.
@@ -26,7 +26,8 @@ export function useLedgerLook(): Look | undefined {
 }
 
 /**
- * Ledger's light and dark switch: both looks side by side, with a raised thumb under the current one.
+ * Ledger's light and dark switch: both looks side by side, each under a hand-drawn icon (ink.tsx), with a raised thumb
+ * under the current one.
  * The stylesheet places the thumb from the look on <html>, so it is right before React wakes.
  */
 export function LedgerThemeToggle() {
@@ -55,7 +56,7 @@ export function LedgerThemeToggle() {
     <div className="up-theme-switch" role="radiogroup" aria-label="Look">
       {LOOKS.map(({ look, name, Icon }) => (
         <Button key={look} variant="plain" role="radio" aria-checked={current === look} data-look={look} onClick={() => choose(look)}>
-          <Icon aria-hidden="true" />
+          <Icon />
           <span>{name}</span>
         </Button>
       ))}
