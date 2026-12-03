@@ -24,7 +24,7 @@ export function Foot() {
 }
 
 // The adventures with a header engraving drawn, in public/images/headers.
-const drawn = new Set(["the-midnight-summons", "the-road-to-kordavos", "welcome-to-kordavos", "tests", "models"])
+const drawn = new Set(["the-midnight-summons", "the-road-to-kordavos", "welcome-to-kordavos", "covert-cargo", "tests", "models"])
 
 const art = (name: string) => (drawn.has(name) ? `/images/headers/${name}.webp` : undefined)
 
