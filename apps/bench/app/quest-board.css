@@ -289,6 +289,8 @@
   }
 }
 html[data-update-theme="dark"] .updates-page.b-quest {
+  --up-bg: #0c0907;
+  --up-grain: 0.04;
   --up-glow: none;
   --b-gold: #c9a15a;
   --b-gold-hi: #ecd08c;
@@ -296,14 +298,14 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   --q-crimson: #7d211d;
   --q-crimson-hi: #b84a40;
   --b-panel-solid: #17110b;
-  --b-frame: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><linearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='24' x2='0' y2='48'><stop stop-color='%234a3822' stop-opacity='.5'/><stop offset='1' stop-color='%230f0b08' stop-opacity='.86'/></linearGradient><path fill='url(%23g)' stroke='%236b5226' stroke-width='1.2' d='M10 .6H62A10 10 0 0 0 71.4 10V62A10 10 0 0 0 62 71.4H10A10 10 0 0 0 .6 62V10A10 10 0 0 0 10 .6Z'/><path fill='none' stroke='%234a3a22' d='M13.3 4.5H58.7A14 14 0 0 0 67.5 13.3V58.7A14 14 0 0 0 58.7 67.5H13.3A14 14 0 0 0 4.5 58.7V13.3A14 14 0 0 0 13.3 4.5Z'/><g fill='%23c9a15a' stroke='%23000' stroke-width='.6'><circle cx='3.6' cy='3.6' r='2.3'/><circle cx='68.4' cy='3.6' r='2.3'/><circle cx='3.6' cy='68.4' r='2.3'/><circle cx='68.4' cy='68.4' r='2.3'/></g></svg>");
+  --b-frame: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><path fill='%2317110b' fill-opacity='.88' stroke='%236b5226' stroke-width='1.2' d='M10 .6H62A10 10 0 0 0 71.4 10V62A10 10 0 0 0 62 71.4H10A10 10 0 0 0 .6 62V10A10 10 0 0 0 10 .6Z'/><path fill='none' stroke='%234a3a22' d='M13.3 4.5H58.7A14 14 0 0 0 67.5 13.3V58.7A14 14 0 0 0 58.7 67.5H13.3A14 14 0 0 0 4.5 58.7V13.3A14 14 0 0 0 13.3 4.5Z'/><g fill='%23c9a15a' stroke='%23000' stroke-width='.6'><circle cx='3.6' cy='3.6' r='2.3'/><circle cx='68.4' cy='3.6' r='2.3'/><circle cx='3.6' cy='68.4' r='2.3'/><circle cx='68.4' cy='68.4' r='2.3'/></g></svg>");
 
   &::after {
     background:
       linear-gradient(90deg, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 15%, rgb(0 0 0 / 0) 85%, rgb(0 0 0 / 0.55)),
       linear-gradient(180deg, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 15vw),
       linear-gradient(0deg, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 15vw),
-      radial-gradient(ellipse 55% 460px at 50% 170px, rgb(255 176 84 / 0.05), rgb(255 176 84 / 0));
+      radial-gradient(ellipse 55% 460px at 50% 170px, rgb(255 176 84 / 0.03), rgb(255 176 84 / 0));
   }
   .b-title h1 {
     background-image: linear-gradient(180deg, #f3dfa8 0%, #d2ac62 50%, #9c7634 100%);
@@ -373,14 +375,14 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     var(--g-speck) 0 0 / 300px 300px, var(--g-fiber) 0 0 / 600px 600px, repeating-linear-gradient(0deg, rgb(255 220 160 / 0.035) 0 1px, #0000 1px 4px),
     repeating-linear-gradient(90deg, rgb(255 220 160 / 0.05) 0 1px, #0000 1px 112px);
 
-  /* Light specks lift a dark page far more than brown ones dull a pale one, so the whole sheet is halved by
-   * night, and the grain and the laid paper inside it are doubled to land where they do on paper. */
+  /* Light specks lift a dark page far more than brown ones dull a pale one, so the sheet and paper grain are kept
+   * quiet by night to preserve a deep dark ground. */
   .b-ground {
-    opacity: 0.5;
+    opacity: 0.26;
     mix-blend-mode: screen;
   }
   .b-ground::before {
-    opacity: 0.14;
+    opacity: 0.08;
   }
   .b-ground::after {
     opacity: 1;
