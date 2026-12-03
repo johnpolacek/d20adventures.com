@@ -366,7 +366,7 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     color: transparent;
     /* The display face has one weight, so a heavier stroke in the gradient's deepest ink sets it bold. */
     -webkit-text-stroke: 1.8px #4a2c12;
-    filter: drop-shadow(0 0 1.5px #fbe9c8) drop-shadow(0 0 1.5px #fbe9c8) drop-shadow(0 0 1px #fbe9c8) drop-shadow(0 0 1px #fbe9c8) drop-shadow(0 1px 0 rgb(255 246 230 / 0.9));
+    filter: drop-shadow(0 -1px 0 #fff8ec) drop-shadow(0 1px 0 rgb(255 246 230 / 0.9));
   }
   /* D20 ends in open space, the 0's own and the spacing after it, so it is drawn in toward the die until the gap
    * to its left looks like the one to its right. The die itself stays at the page's middle. */
