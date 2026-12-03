@@ -347,3 +347,34 @@ html[data-update-theme="dark"] .b-trade-dot {
   margin: 0;
   text-align: center;
 }
+
+/* What is drawn rather than read: the name, the rules between sections, the charts, the ribbons and their headings,
+ * the controls, and the small labels and marks beside each run. They cannot be selected, so a drag across the page
+ * picks up only its prose, rulings and transcripts, the text worth copying. */
+.b-lockup,
+.b-rule,
+.b-theme,
+.b-crumbs,
+.b-section,
+.b-chart figcaption h2,
+.b-chart svg,
+.b-tabs,
+.b-proof,
+.b-board h3,
+.b-plaque h2,
+.b-rank,
+.b-track,
+.b-num,
+.b-pips,
+.b-key,
+.b-matrix-cat,
+.b-matrix-group,
+.b-run-tabs,
+.b-run-n,
+.b-run-mark,
+.b-run-time,
+.t-took,
+button {
+  -webkit-user-select: none;
+  user-select: none;
+}
