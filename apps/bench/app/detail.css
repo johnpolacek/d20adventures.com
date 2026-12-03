@@ -1170,6 +1170,17 @@ html[data-update-theme="dark"] .updates-page.b-quest {
       width: 54px;
       height: 54px;
       translate: -50% -50%;
+      background:
+        radial-gradient(circle at 36% 30%, rgb(255 248 230 / 0.7), rgb(255 248 230 / 0) 62%),
+        linear-gradient(rgb(160 110 50 / 0.22), rgb(160 110 50 / 0.22)),
+        var(--tex-paper, url("/images/app/backgrounds/paper-texture.png")) 0 0 / 160px 160px,
+        #ecd9b4;
+      box-shadow:
+        0 1px 3px rgb(60 30 0 / 0.4),
+        0 0 0 2px var(--b-gold),
+        inset 0 0 0 3px rgb(120 70 10 / 0.18),
+        inset 0 -4px 8px rgb(120 70 10 / 0.18);
+      color: var(--q-crimson);
       font-size: 26px;
     }
   }
