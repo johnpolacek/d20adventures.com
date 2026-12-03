@@ -38,7 +38,11 @@ export function Sheet({ art, kicker, title, dek, children }: { art?: string; kic
     <LedgerShell className="b-quest b-detail">
       <div className="b-ground" aria-hidden />
       {/* A pen and ink engraving across the head of the page, behind the name and the title. */}
-      {art && <img className="b-art" src={art} alt="" width={2172} height={724} />}
+      {art && (
+        <div className="b-art" aria-hidden>
+          <img src={art} alt="" width={2172} height={724} />
+        </div>
+      )}
       <div className="b-theme">
         <LedgerThemeToggle />
       </div>
