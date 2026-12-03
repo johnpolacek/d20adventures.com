@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { sentence, testTitle } from "@/lib/copy"
 import { href } from "@/lib/models"
 import { cases, detailsOf, named, probeCase, statusOf, suite } from "@/lib/details"
+import { Divider } from "../../ornaments"
 import { ModelName, Pips, Plaque, Sheet, testArt, Verdict } from "../../sheet"
 
 type Props = { params: Promise<{ test: string }> }
@@ -79,6 +80,7 @@ export default async function Test({ params }: Props) {
         </div>
       </div>
 
+      <Divider />
       <h2 className="b-section">How Each Model Ruled</h2>
       <div className="b-models">
         {benchModels.map((m) => {
