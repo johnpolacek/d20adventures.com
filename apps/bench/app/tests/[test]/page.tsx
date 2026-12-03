@@ -65,13 +65,14 @@ function Ruling({ ruling }: { ruling: Ruled }) {
         )}
       </div>
       {ruling.also.length > 0 && (
-        <ul className="b-roll-rest">
+        <dl className="b-roll-rest">
           {ruling.also.map((part) => (
-            <li key={part.label + part.value}>
-              <b>{part.label}</b> {part.value}
-            </li>
+            <div key={part.label + part.value}>
+              <dt>{part.label}</dt>
+              <dd>{part.value}</dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       )}
     </>
   )

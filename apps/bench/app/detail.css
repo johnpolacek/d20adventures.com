@@ -715,23 +715,26 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     text-transform: uppercase;
   }
   /* Whatever else the ruling must hold, midway between two hairlines. */
-  .b-plaque ul.b-roll-rest {
-    margin-top: 20px;
+  /* Two columns: the names as wide as the longest of them, and each value beside its name, wrapping under itself. */
+  .b-roll-rest {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 16px;
+    margin: 20px 0 0;
     border-top: 1px solid var(--up-line);
     padding: 14px 0;
-  }
-  .b-plaque ul.b-roll-rest > li {
-    margin: 0;
     line-height: 1.45;
   }
-  .b-plaque ul.b-roll-rest > li + li {
-    margin-top: 6px;
+  .b-roll-rest > div {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
   }
-  .b-plaque ul.b-roll-rest > li::before {
-    content: none;
+  .b-roll-rest dd {
+    margin: 0;
   }
-  .b-roll-rest b {
-    margin-right: 8px;
+  .b-roll-rest dt {
     color: var(--q-crimson);
     font-family: var(--up-ui);
     font-size: 12.5px;
@@ -1615,7 +1618,7 @@ html[data-update-theme="dark"] .updates-page.b-quest.b-detail {
   .b-roll-mark {
     color: var(--b-gold);
   }
-  .b-roll-rest b {
+  .b-roll-rest dt {
     color: var(--b-gold-hi);
   }
 }
