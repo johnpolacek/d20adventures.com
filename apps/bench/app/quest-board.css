@@ -23,7 +23,7 @@
       --q-rib-hi 0.3s ease-out,
       --q-rib-lo 0.3s ease-out;
   }
-  /* A ribbon that leads somewhere: all of it is the link, and under the pointer its cloth warms. Its name is never
+  /* A ribbon that leads somewhere: all of it is the link, and under the pointer its cloth deepens. Its name is never
    * underlined. */
   .b-board h3:has(a),
   .b-plaque h2:has(a) {
@@ -47,8 +47,8 @@
   .b-board h3:has(a:focus-visible),
   .b-plaque h2:has(a:hover),
   .b-plaque h2:has(a:focus-visible) {
-    --q-rib-hi: color-mix(in srgb, var(--q-crimson-hi), #ffc49a 36%);
-    --q-rib-lo: color-mix(in srgb, var(--q-crimson), #e2603f 32%);
+    --q-rib-hi: color-mix(in srgb, var(--q-crimson-hi), #240403 26%);
+    --q-rib-lo: color-mix(in srgb, var(--q-crimson), #240403 26%);
   }
 }
 .updates-page.b-quest {
