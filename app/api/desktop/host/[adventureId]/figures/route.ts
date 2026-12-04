@@ -9,10 +9,11 @@ import {
   heroFigureUploadLinks,
   queueFigureBuild,
   setAdventureFigurePolicy,
+  setAdventurePortraitPolicy,
 } from "@/lib/host/figures"
 import { hostedAdventure, hostErrorResponse } from "@/lib/host/server"
 
-// The host configures the table's 3D figure policy or assigns/builds a 3D figure for any seated hero:
+// The host configures the table's portrait and 3D figure policies or assigns/builds a 3D figure for any seated hero:
 // a stock shelf figure ($0, instant), a cleared standee fallback, a background Blender/fal job,
 // or a host-local/host-built figure uploaded directly to S3 via presigned PUT links.
 export async function POST(request: Request, { params }: { params: Promise<{ adventureId: string }> }) {
@@ -40,6 +41,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
     }
     if (body.op === "policy") {
       const policy = await setAdventureFigurePolicy(adventure, body.policy)
+      return NextResponse.json({ ok: true, policy })
+    }
+    if (body.op === "portrait") {
+      const policy = await setAdventurePortraitPolicy(adventure, body.policy)
       return NextResponse.json({ ok: true, policy })
     }
     if (typeof body.userId !== "string" || !body.userId) return NextResponse.json({ error: "Choose a seated player." }, { status: 400 })

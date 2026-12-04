@@ -1,4 +1,4 @@
-import { isFigurePolicy } from "@d20/gm-core/host/figures"
+import { isFigurePolicy, isPortraitPolicy } from "@d20/gm-core/host/figures"
 import { NextResponse } from "next/server"
 import { api } from "@/convex/_generated/api"
 import { convex } from "@/lib/convex/server"
@@ -35,6 +35,7 @@ export async function POST(request: Request) {
       each?: unknown
       bring?: unknown
       figurePolicy?: unknown
+      portraitPolicy?: unknown
       arrivals?: unknown
     }
     const invites = Array.isArray(body.invites) ? (body.invites.slice(0, 24) as HostCharacter[]) : []
@@ -56,6 +57,7 @@ export async function POST(request: Request) {
       each: typeof body.each === "number" && Number.isInteger(body.each) && body.each > 0 ? body.each : undefined,
       bring: typeof body.bring === "number" && Number.isInteger(body.bring) && body.bring > 0 ? body.bring : undefined,
       figurePolicy: isFigurePolicy(body.figurePolicy) ? body.figurePolicy : undefined,
+      portraitPolicy: isPortraitPolicy(body.portraitPolicy) ? body.portraitPolicy : undefined,
       arrivals: body.arrivals && typeof body.arrivals === "object" ? (body.arrivals as Record<string, unknown>) : undefined,
     })
     const adventure = await convex.query(api.adventure.getAdventureById, { adventureId })

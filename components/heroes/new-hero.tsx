@@ -12,10 +12,12 @@ import type { HeroDraft } from "@/apps/desktop/runtime/heroes"
 import { heroFigure } from "@/apps/desktop/src/figures"
 import { HeroCreator, type HeroIdea, type HeroMaking } from "@/apps/desktop/src/hero-creator"
 import type { HeroCreation } from "@/lib/heroes/creation"
+import { type FigurePolicy, type PortraitPolicy, playerArtNote } from "@d20/gm-core/host/figures"
 import type { PCTemplate } from "@/types/character"
 
 // The lobby a hero is made from: it joins that game once saved, then the player goes back to the lobby's link.
-export type HeroLobby = { href: string; settingId: string; planId: string; adventureId: string; hosted: boolean }
+// A hosted lobby carries its host's art settings, so the player is told what art their hero gets.
+export type HeroLobby = { href: string; settingId: string; planId: string; adventureId: string; hosted: boolean; art?: { portrait: PortraitPolicy; figure: FigurePolicy } }
 
 const POLL_INTERVAL_MS = 900
 const HOST_GENERATE_TIMEOUT_MS = 60_000
@@ -186,6 +188,7 @@ export function NewHero({
           : undefined
       }
       figures={false}
+      artNote={lobby?.hosted && lobby.art ? playerArtNote(lobby.art.portrait, lobby.art.figure) : undefined}
       inline={inline}
       saveLabel={lobby ? "Join Adventure" : "Save Hero"}
       savingLabel={lobby ? "Joining…" : undefined}

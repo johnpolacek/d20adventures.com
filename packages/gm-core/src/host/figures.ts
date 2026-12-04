@@ -60,6 +60,38 @@ export const FIGURE_POLICY_META: Record<
   },
 }
 
+/** Host-chosen portrait for guests' heroes: their stock figure's, or one the host's image CLI paints once they join. */
+export const PORTRAIT_POLICIES = ["stock", "paint"] as const
+export type PortraitPolicy = (typeof PORTRAIT_POLICIES)[number]
+// Unset, guests' heroes are painted, as every hosted table did before hosts could choose.
+export const DEFAULT_PORTRAIT_POLICY: PortraitPolicy = "paint"
+export const isPortraitPolicy = (value: unknown): value is PortraitPolicy =>
+  typeof value === "string" && (PORTRAIT_POLICIES as readonly string[]).includes(value)
+
+export const PORTRAIT_POLICY_META: Record<PortraitPolicy, { shortLabel: string; summary: string }> = {
+  stock: { shortLabel: "Stock", summary: "Heroes wear the portrait of the stock figure they stand as." },
+  paint: { shortLabel: "Painted", summary: "Your Grok or Codex paints each guest's hero after they join." },
+}
+
+export const portraitSupportedBy = (policy: PortraitPolicy, caps?: HostFigureCapabilities | null): boolean =>
+  policy === "stock" || Boolean(caps?.painter.available)
+
+/** What a player making a hero for a hosted table is told about the art their hero will get. */
+export function playerArtNote(portrait: PortraitPolicy, figure: FigurePolicy): string[] {
+  return [
+    portrait === "paint"
+      ? "The host paints your portrait after you join. It takes a few minutes, and you stand as a stock figure until then."
+      : "Your hero takes the portrait of the stock figure closest to them.",
+    figure === "none"
+      ? "This table plays with 2D standees."
+      : figure === "stock"
+        ? "You stand as the closest stock 3D figure, and can pick another after you join."
+        : figure === "variant"
+          ? "You stand as a stock 3D figure, and can build a variant in your colors after you join."
+          : "You stand as a stock 3D figure, and can ask for a custom sculpt after you join.",
+  ]
+}
+
 /** Highest 3D policy this host machine can actually execute given its installed tools. */
 export function maxPolicyForCapabilities(caps?: HostFigureCapabilities | null): FigurePolicy {
   if (caps?.sculpt) return "hi3d"
@@ -101,6 +133,7 @@ export type LobbyFigureJob = {
 /** Hosted table 3D figure policy, assigned figures, A-pose previews, and live build jobs for the website lobby. */
 export type LobbyFiguresState = {
   policy: FigurePolicy
+  portrait: PortraitPolicy
   figures: Record<string, HeroFigureRef>
   sheets: Record<string, FigureSheetPreview>
   jobs: LobbyFigureJob[]

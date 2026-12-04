@@ -25,6 +25,7 @@ const arrivalValidator = v.object({ reason: v.string(), intro: v.string(), tell:
 const heroConceptValidator = v.object({ name: v.string(), gender: v.optional(v.string()), background: v.string(), hook: v.optional(v.string()) })
 
 const figurePolicyValidator = v.union(v.literal("none"), v.literal("stock"), v.literal("variant"), v.literal("lowpoly"), v.literal("hi3d"))
+const portraitPolicyValidator = v.union(v.literal("stock"), v.literal("paint"))
 
 export const setHost = mutation({
   args: {
@@ -40,9 +41,10 @@ export const setHost = mutation({
     each: v.optional(v.number()),
     bring: v.optional(v.number()),
     figurePolicy: v.optional(figurePolicyValidator),
+    portraitPolicy: v.optional(portraitPolicyValidator),
     arrivals: v.optional(v.record(v.string(), arrivalValidator)),
   },
-  handler: async (ctx, { secret, adventureId, userId, deviceId, seats, open, flex, approve, pick, each, bring, figurePolicy, arrivals }) => {
+  handler: async (ctx, { secret, adventureId, userId, deviceId, seats, open, flex, approve, pick, each, bring, figurePolicy, portraitPolicy, arrivals }) => {
     requireServer(secret)
     const adventure = await ctx.db.get(adventureId)
     if (!adventure) throw new Error("Adventure not found")
@@ -60,6 +62,7 @@ export const setHost = mutation({
         ...(pick && seats?.length && each ? { each } : {}),
         ...(open && bring && bring > 1 ? { bring: Math.min(bring, open) } : {}),
         ...(figurePolicy ? { figurePolicy } : {}),
+        ...(portraitPolicy ? { portraitPolicy } : {}),
         ...(arrivals && Object.keys(arrivals).length ? { arrivals } : {}),
       },
       updatedAt: Date.now(),
@@ -417,6 +420,24 @@ export const setFigurePolicy = mutation({
     if (!adventure?.host) throw new Error("This adventure is not hosted")
     await ctx.db.patch(adventureId, {
       host: { ...adventure.host, figurePolicy },
+      updatedAt: Date.now(),
+    })
+  },
+})
+
+/** Updates whether guests' heroes on this hosted table are painted or keep their stock figure's portrait. */
+export const setPortraitPolicy = mutation({
+  args: {
+    secret: v.string(),
+    adventureId: v.id("adventures"),
+    portraitPolicy: portraitPolicyValidator,
+  },
+  handler: async (ctx, { secret, adventureId, portraitPolicy }) => {
+    requireServer(secret)
+    const adventure = await ctx.db.get(adventureId)
+    if (!adventure?.host) throw new Error("This adventure is not hosted")
+    await ctx.db.patch(adventureId, {
+      host: { ...adventure.host, portraitPolicy },
       updatedAt: Date.now(),
     })
   },

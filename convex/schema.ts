@@ -127,6 +127,8 @@ export default defineSchema({
         arrivals: v.optional(v.record(v.string(), v.object({ reason: v.string(), intro: v.string(), tell: v.string() }))),
         // Guests' heroes painted by the host's image CLI, by hero sheet id, as paths on the site.
         art: v.optional(v.record(v.string(), v.object({ front: v.string(), back: v.string(), portrait: v.string() }))),
+        // Host-chosen portrait for guests' heroes: their stock figure's, or painted by the host's image CLI. Unset, painted.
+        portraitPolicy: v.optional(v.union(v.literal("stock"), v.literal("paint"))),
         // Host-chosen cap on which 3D figure options seated players may use or request for their hero.
         figurePolicy: v.optional(
           v.union(v.literal("none"), v.literal("stock"), v.literal("variant"), v.literal("lowpoly"), v.literal("hi3d"))

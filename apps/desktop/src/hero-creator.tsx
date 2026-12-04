@@ -87,6 +87,8 @@ export function HeroCreator(props: {
   figures?: boolean
   // True renders inline inside a lobby page instead of opening a floating modal dialog.
   inline?: boolean
+  // What art the hero gets at the hosted table they join, as its host set it, read on the last step.
+  artNote?: string[]
   // The label of the last button, and its short one while it saves: "Join Adventure" and "Joining…".
   saveLabel?: string
   savingLabel?: string
@@ -335,6 +337,15 @@ export function HeroCreator(props: {
           </div>
         </Group>
       )}
+      {props.artNote?.length ? (
+        <Group title="Player Character Art">
+          <ul className="grid gap-1.5 font-sans text-sm text-white/75">
+            {props.artNote.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </Group>
+      ) : null}
       {/* A hero being edited has their sheet read back here, the one place to see it. A new hero chose theirs a step ago. */}
       {sheet && props.editing && (
         <Group title="Character Sheet" note="Their rules as they stand. Levels change them.">

@@ -1,6 +1,6 @@
 import type { Store } from "@d20/gm-core"
 import { assertGearControl } from "@d20/gm-core/access"
-import { type FigurePolicy, type FigureSheetPreview, type HeroFigureRef, isFigurePolicy } from "@d20/gm-core/host/figures"
+import { type FigurePolicy, type FigureSheetPreview, type HeroFigureRef, isFigurePolicy, isPortraitPolicy, type PortraitPolicy } from "@d20/gm-core/host/figures"
 import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } from "@d20/gm-core/host/jobs"
 import { hostOnline } from "@d20/gm-core/host/table"
 import { inCombat } from "@d20/gm-core/sheet/encounter-mode"
@@ -30,7 +30,7 @@ import { assertPlayerCharacterControl } from "@/lib/adventure-access"
 import { convex } from "@/lib/convex/server"
 import { serverSecret } from "@/lib/convex/server-secret"
 import { serverStore } from "@/lib/gm-server/store"
-import { ensureGuestFigure, figurePolicyOf } from "@/lib/host/figures"
+import { ensureGuestFigure, figurePolicyOf, portraitPolicyOf } from "@/lib/host/figures"
 import { hostWaits, hostWatches, openLeft, openSeats, seatingOf, sheetId } from "@/lib/host/seats"
 import { readJsonFromS3, readJsonFromS3Cached, updateJsonOnS3, uploadFileToS3 } from "@/lib/s3-utils"
 import { toPCTemplate } from "@/lib/utils/character-mapping"
@@ -88,6 +88,8 @@ export async function createHostedAdventure(args: {
   bring?: number
   // Host-chosen cap on which 3D figure options seated players may use or request.
   figurePolicy?: FigurePolicy
+  // Whether guests' heroes are painted by the host's image CLI or keep their stock figure's portrait.
+  portraitPolicy?: PortraitPolicy
   // Arrivals the host's app already wrote for its roster heroes, by hero id.
   arrivals?: Record<string, unknown>
 }) {
@@ -154,6 +156,7 @@ export async function createHostedAdventure(args: {
     ...(args.each ? { each: args.each } : {}),
     ...(args.bring ? { bring: args.bring } : {}),
     ...(figurePolicy ? { figurePolicy } : {}),
+    ...(isPortraitPolicy(args.portraitPolicy) ? { portraitPolicy: args.portraitPolicy } : {}),
   })
   if (manifest.heroHooks?.length) for (const h of roster.filter((h) => !arrivals[h.id])) await queueArrival(adventureId, keyOf(h.id), args.userId)
   // Auto-match (or reuse saved) 3D figures for any custom heroes seated by the host when 3D is allowed.
@@ -190,13 +193,16 @@ const artPaths = (characterId: string) => Object.fromEntries(ART_KINDS.map((k) =
 
 /**
  * Asks the host's image CLI to paint a guest's hero as they take a seat. A hero stands as their stock figure until it
- * is done. A hero with art of their own is left alone, and one painted in an earlier game keeps that art.
+ * is done. A hero with art of their own is left alone, and one painted in an earlier game keeps that art. A host who
+ * chose stock portraits has no hero newly painted.
  */
 export async function queuePaint(adventureId: Id<"adventures">, characterId: string, userId: string) {
   const sheet = toPCTemplate(await readJsonFromS3(characterId).catch(() => null))
   if (!sheet?.id) return
   const painted = sheet.image === artPath(characterId, "portrait")
   if (sheet.image && !painted && !sheet.image.startsWith("/stage/")) return
+  const adventure = painted ? null : await convex.query(api.adventure.getAdventureById, { adventureId }).catch(() => null)
+  if (adventure && portraitPolicyOf(adventure) === "stock") return
   await convex.mutation(api.hosting.queuePaint, { secret: serverSecret(), adventureId, userId, characterId, heroId: sheet.id, ...(painted ? { art: artPaths(characterId) } : {}) })
 }
 
@@ -336,6 +342,8 @@ export async function hostedSummary(adventure: Doc<"adventures">, origin: string
     hostSeats: hostSeatsOf(adventure, sheets),
     // Host-chosen cap on which 3D figure options seated players may use or request.
     figurePolicy: figurePolicyOf(adventure),
+    // Whether guests' heroes are painted or keep their stock figure's portrait.
+    portraitPolicy: portraitPolicyOf(adventure),
     // The guests at the table, whose hero sheets the host may open, each once with every hero they play.
     guests: guestsOf(adventure, sheets),
     players: adventure.playerIds.length,

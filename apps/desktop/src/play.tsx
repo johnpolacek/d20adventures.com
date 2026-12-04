@@ -1,5 +1,5 @@
 import { playableHero } from "@d20/gm-core/character/hero-draft"
-import type { FigurePolicy, HostFigureCapabilities } from "@d20/gm-core/host/figures"
+import type { FigurePolicy, HostFigureCapabilities, PortraitPolicy } from "@d20/gm-core/host/figures"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Presence, Swap } from "@d20/ui/presence"
 import { Pill, panel } from "@d20/ui/stage/hud"
@@ -378,10 +378,11 @@ export function DesktopGame() {
     each?: number,
     bring?: number,
     flex = false,
-    figurePolicy?: FigurePolicy
+    figurePolicy?: FigurePolicy,
+    portraitPolicy?: PortraitPolicy
   ) => {
     setSending(true)
-    const res = await host({ kind: "hostCreate", planId: adventure, characterIds: you, invites, ais, open, flex, approve, watch, each, bring, figurePolicy })
+    const res = await host({ kind: "hostCreate", planId: adventure, characterIds: you, invites, ais, open, flex, approve, watch, each, bring, figurePolicy, portraitPolicy })
     setSending(false)
     if (res.error || !res.created) return setError(res.error ?? "Could not host the game.")
     await openHosted(res.created.adventureId)
@@ -564,6 +565,7 @@ export function DesktopGame() {
             onAssignFigure={(args) => void act(() => host({ kind: "hostAssignFigure", adventureId: hosting, ...args }))}
             onQueueFigure={(args) => void act(() => host({ kind: "hostQueueFigure", adventureId: hosting, ...args }))}
             onSetFigurePolicy={(policy) => void act(() => host({ kind: "hostSetFigurePolicy", adventureId: hosting, policy }))}
+            onSetPortraitPolicy={(policy) => void act(() => host({ kind: "hostSetPortraitPolicy", adventureId: hosting, policy }))}
             onStart={(ais) => void act(() => host({ kind: "hostStart", adventureId: hosting, ais }))}
             onHome={goHome}
           />
@@ -676,8 +678,8 @@ export function DesktopGame() {
                             linked={acct.state?.linked ?? false}
                             onLink={() => void acct.start()}
                             capabilities={capabilities}
-                            onHost={(you, invites, ais, open, approve, watch, each, bring, flex, figurePolicy) =>
-                              void hostGame(you, invites, ais, open, approve, watch, each, bring, flex, figurePolicy)
+                            onHost={(you, invites, ais, open, approve, watch, each, bring, flex, figurePolicy, portraitPolicy) =>
+                              void hostGame(you, invites, ais, open, approve, watch, each, bring, flex, figurePolicy, portraitPolicy)
                             }
                           />
                         )}

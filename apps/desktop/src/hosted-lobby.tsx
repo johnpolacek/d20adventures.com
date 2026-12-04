@@ -1,12 +1,11 @@
 import {
   DEFAULT_FIGURE_POLICY,
-  FIGURE_POLICIES,
-  FIGURE_POLICY_META,
+  DEFAULT_PORTRAIT_POLICY,
   type FigureJobMaker,
   type FigureJobMode,
   type FigurePolicy,
   type HostFigureCapabilities,
-  policySupportedBy,
+  type PortraitPolicy,
   rankStock3DFigures,
 } from "@d20/gm-core/host/figures"
 import { served } from "@d20/stage/served"
@@ -22,6 +21,7 @@ import { cn } from "@/lib/utils"
 import type { GuestHero, GuestSeat, HostedSummary } from "../../../lib/host/server"
 import type { HostedJob } from "../runtime/host-commands"
 import type { LocalFigureOption } from "../runtime/local-figures"
+import { CharacterArtPicker } from "./character-art"
 import { type RowMotion, useLeaving } from "@d20/ui/leaving"
 
 const wellClass = "rounded-xl border border-white/10 bg-black/45 p-4 shadow-[inset_0_2px_8px_rgba(0,0,0,0.5)]"
@@ -723,6 +723,7 @@ export function HostedLobby(props: {
   onAssignFigure?: (args: AssignFigureArgs) => void
   onQueueFigure?: (args: QueueFigureArgs) => void
   onSetFigurePolicy?: (policy: FigurePolicy) => void
+  onSetPortraitPolicy?: (policy: PortraitPolicy) => void
   // Where guests choose first, the heroes nobody chose that go to AI. The rest are the host's.
   onStart: (ais?: string[]) => void
   onHome: () => void
@@ -732,6 +733,7 @@ export function HostedLobby(props: {
   const guests = props.summary.guests ?? []
   const hostSeats = props.summary.hostSeats ?? []
   const figurePolicy: FigurePolicy = props.summary.figurePolicy ?? DEFAULT_FIGURE_POLICY
+  const portraitPolicy: PortraitPolicy = props.summary.portraitPolicy ?? DEFAULT_PORTRAIT_POLICY
   // The heroes nobody has chosen, where guests choose first. Guests take all but the last, which is the host's.
   const left = props.summary.left ?? []
   const hostHeroes = hostSeats.length
@@ -804,38 +806,15 @@ export function HostedLobby(props: {
 
           {props.onSetFigurePolicy && (
             <div className={wellClass}>
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <div className={siteLabel}>Player 3D Figures</div>
-                <span className="font-sans text-2xs text-white/55">{FIGURE_POLICY_META[figurePolicy].cost}</span>
-              </div>
-              <fieldset className="flex flex-wrap gap-1.5" aria-label="Allowed 3D figure options for players">
-                {FIGURE_POLICIES.map((p) => {
-                  const meta = FIGURE_POLICY_META[p]
-                  const supported = policySupportedBy(p, props.capabilities)
-                  const active = figurePolicy === p
-                  return (
-                    <Option
-                      key={p}
-                      size="xs"
-                      active={active}
-                      aria-pressed={active}
-                      disabled={props.busy || !supported}
-                      title={
-                        supported
-                          ? `${meta.label} (${meta.cost}) — ${meta.summary}`
-                          : meta.needs === "blender"
-                            ? "Install Blender in Hosting to enable free variants."
-                            : "Add a fal.ai key and Blender in Hosting to enable custom sculpts."
-                      }
-                      className="px-2.5 py-1 font-sans text-2xs"
-                      onClick={() => props.onSetFigurePolicy!(p)}
-                    >
-                      {meta.shortLabel}
-                    </Option>
-                  )
-                })}
-              </fieldset>
-              <p className="mt-2 font-sans text-2xs text-white/55">{FIGURE_POLICY_META[figurePolicy].summary}</p>
+              <div className={cn(siteLabel, "mb-3")}>Player Character Art</div>
+              <CharacterArtPicker
+                portrait={portraitPolicy}
+                figure={figurePolicy}
+                capabilities={props.capabilities}
+                disabled={props.busy}
+                onPortrait={(policy) => props.onSetPortraitPolicy?.(policy)}
+                onFigure={props.onSetFigurePolicy}
+              />
             </div>
           )}
 

@@ -1,5 +1,6 @@
 import {
   DEFAULT_FIGURE_POLICY,
+  DEFAULT_PORTRAIT_POLICY,
   FIGURE_SHEET_FILES,
   FIGURE_SHEET_MAX_BYTES,
   type FigureJobRequest,
@@ -16,10 +17,12 @@ import {
   isFigureJobMode,
   isFigurePolicy,
   isFigureSheetFile,
+  isPortraitPolicy,
   isHeroFigureFile,
   isHeroFigureKind,
   isSafeFigureHash,
   type LobbyFiguresState,
+  type PortraitPolicy,
   matchStock3DFigure,
   parseHeroFigureRef,
   STOCK_3D_BY_ID,
@@ -57,12 +60,29 @@ export async function setAdventureFigurePolicy(adventure: Doc<"adventures">, pol
   return policy
 }
 
+/** Whether guests' heroes are painted or keep their stock figure's portrait (painted when unset). */
+export function portraitPolicyOf(adventure: Pick<Doc<"adventures">, "host">): PortraitPolicy {
+  return isPortraitPolicy(adventure.host?.portraitPolicy) ? adventure.host.portraitPolicy : DEFAULT_PORTRAIT_POLICY
+}
+
+/** Updates whether guests' heroes on a hosted table are painted. */
+export async function setAdventurePortraitPolicy(adventure: Doc<"adventures">, policy: unknown): Promise<PortraitPolicy> {
+  if (!isPortraitPolicy(policy)) throw new HostError(400, "Choose a valid portrait setting.")
+  await convex.mutation(api.hosting.setPortraitPolicy, {
+    secret: serverSecret(),
+    adventureId: adventure._id,
+    portraitPolicy: policy,
+  })
+  return policy
+}
+
 /** Loads the hosted table's 3D policy, assigned figures, sheet previews, and recent figure jobs for the web lobby. */
 export async function lobbyFiguresState(adventure: Doc<"adventures">): Promise<LobbyFiguresState | undefined> {
   if (!adventure.host) return undefined
   const recent = await convex.query(api.hosting.recentJobs, { secret: serverSecret(), adventureId: adventure._id }).catch(() => [])
   return {
     policy: figurePolicyOf(adventure),
+    portrait: portraitPolicyOf(adventure),
     figures: (adventure.host.figures ?? {}) as Record<string, HeroFigureRef>,
     sheets: (adventure.host.figureSheets ?? {}) as Record<string, FigureSheetPreview>,
     jobs: recent

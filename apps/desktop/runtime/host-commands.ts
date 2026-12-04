@@ -1,5 +1,5 @@
 import type { AdventureRecord, TurnRecord } from "@d20/gm-core"
-import { FIGURE_POLICIES, type FigureJobRequest, HERO_FIGURE_FILE_RULES, type HeroFigureFile, type HostFigureCapabilities, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
+import { FIGURE_POLICIES, PORTRAIT_POLICIES, type FigureJobRequest, HERO_FIGURE_FILE_RULES, type HeroFigureFile, type HostFigureCapabilities, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
 import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
 import { tradeActionSchema } from "@d20/gm-core/sheet/merchants"
 import { z } from "zod"
@@ -38,6 +38,8 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
     bring: z.number().int().min(1).max(8).optional(),
     // Host-chosen cap on which 3D figure options seated players may use or request.
     figurePolicy: z.enum(FIGURE_POLICIES).optional(),
+    // Whether guests' heroes are painted by this app's image CLI or keep their stock figure's portrait.
+    portraitPolicy: z.enum(PORTRAIT_POLICIES).optional(),
     token,
   }),
   // The host removes a seated guest before the game starts, with an optional note for them.
@@ -78,6 +80,8 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
     policy: z.enum(FIGURE_POLICIES),
     token,
   }),
+  // Updates whether guests' heroes on this hosted table are painted or keep their stock figure's portrait.
+  z.object({ kind: z.literal("hostSetPortraitPolicy"), adventureId: id, policy: z.enum(PORTRAIT_POLICIES), token }),
   // Queues a background 3D figure build job (`variant` in Blender, `sheet` A-pose preview, or `sculpt` via fal + Blender) on the host worker.
   z.object({
     kind: z.literal("hostQueueFigure"),
@@ -228,6 +232,7 @@ export async function hostCommand(
           each: command.each,
           bring: command.bring,
           ...(command.figurePolicy ? { figurePolicy: command.figurePolicy } : {}),
+          ...(command.portraitPolicy ? { portraitPolicy: command.portraitPolicy } : {}),
           // Arrivals this app wrote for its roster heroes. The host's GM writes the rest before the game starts.
           arrivals: Object.fromEntries(
             roster.flatMap((h) => (h.arrivals?.[command.planId] && [...command.characterIds, ...command.invites, ...command.ais].includes(h.id) ? [[h.id, h.arrivals[command.planId]]] : []))
@@ -250,6 +255,10 @@ export async function hostCommand(
         return { hosted: ((await call("/api/desktop/host")) as { hosted: HostedSummary[] }).hosted }
       case "hostSetFigurePolicy": {
         await call(`/api/desktop/host/${command.adventureId}/figures`, { op: "policy", policy: command.policy })
+        return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
+      }
+      case "hostSetPortraitPolicy": {
+        await call(`/api/desktop/host/${command.adventureId}/figures`, { op: "portrait", policy: command.policy })
         return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
       }
       case "hostQueueFigure": {

@@ -541,6 +541,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
                           planId: params.adventurePlanId as string,
                           adventureId: adventure.id,
                           hosted: Boolean(hosted),
+                          ...(figuresState ? { art: { portrait: figuresState.portrait, figure: figuresState.policy } } : {}),
                         }}
                         onClose={() => setCreatingHero(false)}
                         onPendingSeat={(name) => {

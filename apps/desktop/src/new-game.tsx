@@ -1,5 +1,5 @@
 import { type AnimationEventHandler, type CSSProperties, useEffect, useState } from "react"
-import { FIGURE_POLICIES, FIGURE_POLICY_META, type FigurePolicy, type HostFigureCapabilities, isFigurePolicy, policySupportedBy } from "@d20/gm-core/host/figures"
+import { type FigurePolicy, type HostFigureCapabilities, isFigurePolicy, isPortraitPolicy, type PortraitPolicy, policySupportedBy, portraitSupportedBy } from "@d20/gm-core/host/figures"
 import { ModuleCover, playersLine } from "@d20/ui/adventure/module-cover"
 import { Button, buttonClassName, Option, Steady } from "@d20/ui/button"
 import { Presence, Swap } from "@d20/ui/presence"
@@ -13,6 +13,7 @@ import type { AdventureInfo, CatalogInfo } from "../runtime/game"
 import type { Hero, PartyChoice } from "../runtime/heroes"
 import type { GmModel } from "./bridge"
 import { joinAs, openingParty, type Seat, seatCreated } from "./carry"
+import { CharacterArtPicker } from "./character-art"
 import { type FigureArt, STOCK_FIGURES } from "./figures"
 import { useLeaving } from "@d20/ui/leaving"
 import { portraitFor } from "./scenes"
@@ -93,7 +94,8 @@ export function NewGame(props: {
     each?: number,
     bring?: number,
     flex?: boolean,
-    figurePolicy?: FigurePolicy
+    figurePolicy?: FigurePolicy,
+    portraitPolicy?: PortraitPolicy
   ) => void
 }) {
   const info = props.adventures.find((a) => a.id === props.adventure)
@@ -133,6 +135,23 @@ export function NewGame(props: {
     setPickedPolicy(policy)
     try {
       localStorage.setItem("d20.hostFigurePolicy", policy)
+    } catch {}
+  }
+  // Whether guests' heroes are painted by this app's image CLI, where it has one, or keep their stock figure's portrait.
+  const [pickedPortrait, setPickedPortrait] = useState<PortraitPolicy | null>(() => {
+    try {
+      const saved = localStorage.getItem("d20.hostPortraitPolicy")
+      return isPortraitPolicy(saved) ? saved : null
+    } catch {
+      return null
+    }
+  })
+  const defaultPortrait: PortraitPolicy = portraitSupportedBy("paint", props.capabilities) ? "paint" : "stock"
+  const portraitPolicy: PortraitPolicy = pickedPortrait && portraitSupportedBy(pickedPortrait, props.capabilities) ? pickedPortrait : defaultPortrait
+  const choosePortrait = (policy: PortraitPolicy) => {
+    setPickedPortrait(policy)
+    try {
+      localStorage.setItem("d20.hostPortraitPolicy", policy)
     } catch {}
   }
   // The hero the player last held, so leaving a guest's choice of hero gives it back.
@@ -458,38 +477,15 @@ export function NewGame(props: {
         </div>
       </div>
       {hosting && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-white/[0.025] px-7 py-3 text-left">
-          <div className="min-w-0">
-            <div className={siteLabel}>Player 3D Figures</div>
-            <p className="mt-0.5 font-sans text-2xs text-white/60">{FIGURE_POLICY_META[figurePolicy].summary}</p>
-          </div>
-          <fieldset className="flex flex-wrap gap-1" aria-label="Player 3D figure options">
-            {FIGURE_POLICIES.map((p) => {
-              const meta = FIGURE_POLICY_META[p]
-              const supported = policySupportedBy(p, props.capabilities)
-              const active = figurePolicy === p
-              return (
-                <Option
-                  key={p}
-                  size="xs"
-                  active={active}
-                  aria-pressed={active}
-                  disabled={!supported}
-                  title={
-                    supported
-                      ? `${meta.label} (${meta.cost}) — ${meta.summary}`
-                      : meta.needs === "blender"
-                        ? "Install Blender (see Hosting) to allow free 3D variants."
-                        : "Add a fal.ai API key and Blender in Hosting to allow custom 3D sculpts."
-                  }
-                  className="px-2 py-1 font-sans text-2xs"
-                  onClick={() => choosePolicy(p)}
-                >
-                  {meta.shortLabel}
-                </Option>
-              )
-            })}
-          </fieldset>
+        <div className="border-t border-white/10 bg-white/[0.025] px-7 py-4 text-left">
+          <div className={cn(siteLabel, "mb-3")}>Player Character Art</div>
+          <CharacterArtPicker
+            portrait={portraitPolicy}
+            figure={figurePolicy}
+            capabilities={props.capabilities}
+            onPortrait={choosePortrait}
+            onFigure={choosePolicy}
+          />
         </div>
       )}
       <div className="flex flex-wrap items-center gap-4 border-t border-white/10 px-7 py-5">
@@ -539,7 +535,8 @@ export function NewGame(props: {
                       guestsChoose ? Math.min(each, held.length - 1) : undefined,
                       open > 1 ? Math.min(bring, open) : undefined,
                       flex,
-                      figurePolicy
+                      figurePolicy,
+                      portraitPolicy
                     )
                   : props.onLink?.()
               }
