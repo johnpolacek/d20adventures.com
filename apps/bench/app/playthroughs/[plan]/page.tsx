@@ -1,4 +1,4 @@
-import { benchModels, MAX_DEAD_CONTINUES } from "@d20/bench"
+import { benchModels, DEAD_CONTINUES_PER_ENCOUNTER, MAX_DEAD_CONTINUES } from "@d20/bench"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -84,7 +84,7 @@ export default async function Playthrough({ params }: Props) {
               <li>No call errors.</li>
               <li>No NPC says the same line twice.</li>
               <li>No dead NPC comes back.</li>
-              <li>At most {MAX_DEAD_CONTINUES} dead turns.</li>
+              <li>At most {DEAD_CONTINUES_PER_ENCOUNTER} dead turns per encounter (minimum {MAX_DEAD_CONTINUES}).</li>
               {(c.worldChecks ?? []).map((rule) => (
                 <li key={rule}>{rule}</li>
               ))}

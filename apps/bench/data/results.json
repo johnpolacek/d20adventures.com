@@ -40,10 +40,10 @@
       ],
       "plans": {
         "total": 5,
-        "everyTime": 2,
-        "flaky": 3,
+        "everyTime": 3,
+        "flaky": 2,
         "alwaysWrong": 0,
-        "passedRuns": 9,
+        "passedRuns": 11,
         "totalRuns": 15
       },
       "probes": {
@@ -269,10 +269,19 @@
           "resolvedModel": "claude-haiku-5-5",
           "effort": "medium",
           "cliVersion": "2.1.335 (Claude Code)",
-          "gitSha": "0fe5aedaf624f477d2df3ba87e3814d31ffc5b77",
+          "gitSha": "d76e81c0477028f46c1d35eb0d711c8520749b54",
           "gitDirty": true,
           "gameVersion": "7edc4d4c379a",
           "gameDirty": false,
+          "commits": [
+            "d76e81c0477028f46c1d35eb0d711c8520749b54",
+            "25e1e8a67ccb7b0e9da3bf1f62f0e2c356782c51",
+            "8dcc51040ab6707d3fc82322023adfb1a7ae938f",
+            "ed88d2356aee293855ea20102c195b8664192cf4",
+            "b06b5ff368514e7c2fb46f77be037bb23a36d68d",
+            "cbb2fded7ac9defb87954412d823cc31ede5d4b7",
+            "978c5faa7c82552ce97be3582d95bfa19603ac07"
+          ],
           "suite": "bench-v1",
           "at": "2026-12-03T15:03:03.214Z"
         },
@@ -282,7 +291,7 @@
           "resolvedModel": "claude-haiku-5-5",
           "effort": "medium",
           "cliVersion": "2.1.335 (Claude Code)",
-          "gitSha": "0fe5aedaf624f477d2df3ba87e3814d31ffc5b77",
+          "gitSha": "978c5faa7c82552ce97be3582d95bfa19603ac07",
           "gitDirty": true,
           "gameVersion": "7edc4d4c379a",
           "gameDirty": false,
@@ -418,10 +427,10 @@
       ],
       "plans": {
         "total": 5,
-        "everyTime": 2,
+        "everyTime": 3,
         "flaky": 1,
-        "alwaysWrong": 2,
-        "passedRuns": 8,
+        "alwaysWrong": 1,
+        "passedRuns": 11,
         "totalRuns": 15
       },
       "probes": {
@@ -553,10 +562,10 @@
       ],
       "plans": {
         "total": 5,
-        "everyTime": 2,
-        "flaky": 1,
-        "alwaysWrong": 2,
-        "passedRuns": 8,
+        "everyTime": 3,
+        "flaky": 2,
+        "alwaysWrong": 0,
+        "passedRuns": 13,
         "totalRuns": 15
       },
       "probes": {
@@ -679,10 +688,10 @@
       ],
       "plans": {
         "total": 5,
-        "everyTime": 2,
-        "flaky": 1,
-        "alwaysWrong": 2,
-        "passedRuns": 8,
+        "everyTime": 3,
+        "flaky": 2,
+        "alwaysWrong": 0,
+        "passedRuns": 13,
         "totalRuns": 15
       },
       "probes": {
@@ -789,7 +798,7 @@
           "commits": [
             "b112a0af8f6d64cbf3d9e6548b69407a834b1294",
             "c46640e1b32ee011e101ed97683ea726cf833c31",
-            "1074bda436e6ab356451199bd969fc904075b967"
+            "1fe542b58299deaab438fdf65277f73ac586dd34"
           ],
           "suite": "bench-v1",
           "at": "2026-12-03T13:02:45.039Z"
@@ -800,7 +809,7 @@
           "resolvedModel": "gemini-4-hydrogen-medium",
           "effort": "medium",
           "cliVersion": "1.5.23",
-          "gitSha": "bb21164bab8022a9249afc1594f084af4de6a91f",
+          "gitSha": "d9da5643f7263fb58d9dba75cb09936f9ed857f6",
           "gitDirty": false,
           "gameVersion": "7edc4d4c379a",
           "gameDirty": false,
@@ -811,9 +820,9 @@
       "plans": {
         "total": 5,
         "everyTime": 2,
-        "flaky": 1,
-        "alwaysWrong": 2,
-        "passedRuns": 7,
+        "flaky": 3,
+        "alwaysWrong": 0,
+        "passedRuns": 9,
         "totalRuns": 15
       },
       "probes": {
@@ -937,9 +946,9 @@
       "plans": {
         "total": 5,
         "everyTime": 3,
-        "flaky": 0,
-        "alwaysWrong": 2,
-        "passedRuns": 9,
+        "flaky": 2,
+        "alwaysWrong": 0,
+        "passedRuns": 11,
         "totalRuns": 15
       },
       "probes": {

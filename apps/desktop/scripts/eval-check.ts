@@ -159,7 +159,12 @@ export async function validateEvalSuites(suite: Suite = "all") {
           for (const [flagId, value] of Object.entries(plan.expectWorld.flags ?? {})) {
             const decl = worldFlags[flagId]
             if (!decl) errors.push(`playtest-plan ${id}: expectWorld.flags "${flagId}" not declared in manifest.worldFlags`)
-            else if (!isValidFlagValue(value, decl)) errors.push(`playtest-plan ${id}: expectWorld.flags "${flagId}" value ${JSON.stringify(value)} does not match ${decl.type}`)
+            else if (Array.isArray(value)) {
+              if (!value.length) errors.push(`playtest-plan ${id}: expectWorld.flags "${flagId}" must allow at least one value`)
+              for (const v of value) {
+                if (!isValidFlagValue(v, decl)) errors.push(`playtest-plan ${id}: expectWorld.flags "${flagId}" value ${JSON.stringify(v)} does not match ${decl.type}`)
+              }
+            } else if (!isValidFlagValue(value, decl)) errors.push(`playtest-plan ${id}: expectWorld.flags "${flagId}" value ${JSON.stringify(value)} does not match ${decl.type}`)
           }
           for (const [factionId, range] of Object.entries(plan.expectWorld.factions ?? {})) {
             if (!factionIds.has(factionId)) errors.push(`playtest-plan ${id}: expectWorld.factions "${factionId}" not declared in manifest.factions`)

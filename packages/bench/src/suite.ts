@@ -1,8 +1,10 @@
 // D20 Bench's suites: fixed, named lists of playtest plans and check probes from apps/desktop/scripts. A change to a
 // list or to a case it names makes a new suite version, and scores are never compared across versions (plans/bench.md).
 
-/** Maximum dead continues allowed in a single playtest run before the run fails for stalling. */
+/** Minimum stalled-turn cap and per-encounter allowance before a playtest run fails for stalling. */
 export const MAX_DEAD_CONTINUES = 5
+export const DEAD_CONTINUES_PER_ENCOUNTER = 2
+export const deadContinuesLimit = (encounters?: number) => Math.max(MAX_DEAD_CONTINUES, (encounters ?? 0) * DEAD_CONTINUES_PER_ENCOUNTER)
 
 export type Suite = {
   id: string

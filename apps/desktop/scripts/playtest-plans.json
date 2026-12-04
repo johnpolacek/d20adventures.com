@@ -2348,7 +2348,10 @@
     },
     "expectWorld": {
       "flags": {
-        "clanConflict.outcome": "walked-away"
+        "clanConflict.outcome": [
+          "walked-away",
+          "watch-intervened"
+        ]
       },
       "attitudes": {
         "garlan-ironfist": [

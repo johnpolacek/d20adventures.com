@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url"
 import { DatabaseSync } from "node:sqlite"
 import { build } from "esbuild"
 import { type ForecastGrade, formatForecast, gradeForecast, optAll, parseExpectations } from "./eval-forecast"
-import { expectedEnd, type PlanEnd, runPassed } from "./eval-reliability"
+import { checkExpectWorld, expectedEnd, type ExpectWorld, type PlanEnd, runPassed } from "./eval-reliability"
 import { benchSuiteOf, loadRecordSuite, parseSuite, type Suite } from "./eval-suites"
 import { type Metered, type Stamp, sumMetered } from "./run-stamp"
 import { canonicalGame, gameVersion } from "./game-version"
@@ -53,6 +53,7 @@ type Kind = { n: number; avgMs: number; maxMs: number }
 type Summary = {
   plan: string
   ended: string
+  path?: { encounter: string; rounds: number }[]
   calls?: Record<string, Kind>
   deadContinues?: number
   repeats?: { speaker: string; text: string; turns: number[] }[]
@@ -160,18 +161,20 @@ function paceOf(file: string): number[] {
 }
 
 function recorded(file: string) {
-  if (!existsSync(file)) return { facts: 0, threads: 0 }
+  if (!existsSync(file)) return { facts: 0, threads: 0, hasSave: false, worldState: undefined as Record<string, unknown> | undefined }
   const db = new DatabaseSync(file, { readOnly: true })
   try {
     const row = db.prepare("select json from save").get() as { json: string } | undefined
-    const a = row ? (JSON.parse(row.json).adventure as { knowledge?: unknown[]; openThreads?: unknown[] }) : {}
-    return { facts: a.knowledge?.length ?? 0, threads: a.openThreads?.length ?? 0 }
+    const a = row ? (JSON.parse(row.json).adventure as { knowledge?: unknown[]; openThreads?: unknown[]; worldState?: Record<string, unknown> }) : undefined
+    return { facts: a?.knowledge?.length ?? 0, threads: a?.openThreads?.length ?? 0, hasSave: Boolean(a), worldState: a?.worldState }
   } finally {
     db.close()
   }
 }
 
-function score(label: string, out: string, plans: string[], runs: number, ends: Record<string, PlanEnd>): Card {
+type PlanSpec = PlanEnd & { expectWorld?: ExpectWorld }
+
+function score(label: string, out: string, plans: string[], runs: number, ends: Record<string, PlanSpec>): Card {
   const card: Card = {
     label,
     runs,
@@ -219,16 +222,17 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
       card.pcLineHijacks += s.pcLineHijacks ?? 0
       card.stageDrops += s.stageDrops ?? 0
       card.deadNpcViolations += s.deadNpcViolations?.length ?? 0
-      card.worldFaults += s.worldFaults?.length ?? 0
-      card.errors += s.errors?.length ?? 0
       const kept = recorded(join(dir, "adventure.sqlite"))
+      const worldFaults = kept.hasSave && ends[plan]?.expectWorld ? checkExpectWorld(kept.worldState, ends[plan].expectWorld) : (s.worldFaults ?? [])
+      card.worldFaults += worldFaults.length
+      card.errors += s.errors?.length ?? 0
       card.facts += kept.facts
       card.threads += kept.threads
       card.minutes = Math.round((card.minutes + (s.minutes ?? 0)) * 10) / 10
       if (s.stamp) stamps.push(withGame(s.stamp))
       if (s.metered) meters.push(s.metered)
       promptsOf(join(dir, "gm-trace.jsonl"), card.prompts)
-      const pass = runPassed(s, expected)
+      const pass = runPassed({ ...s, worldFaults }, expected)
       if (pass) passes++
       card.each.push({
         plan,
@@ -240,7 +244,7 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
         pcLineHijacks: s.pcLineHijacks,
         stageDrops: s.stageDrops,
         deadNpcViolations: (s.deadNpcViolations ?? []).map((v) => `turn ${v.turn} ${v.detail}`),
-        worldFaults: s.worldFaults ?? [],
+        worldFaults,
         repeats: (s.repeats ?? []).map((x) => `${x.speaker}: ${x.text}`),
         errors: s.errors ?? [],
       })
@@ -346,7 +350,7 @@ async function main() {
     const label = names[0]
     const out = resolve(here, "../.logs/sweeps", label)
     const old = JSON.parse(readFileSync(join(out, "scorecard.json"), "utf8")) as Card
-    const card = score(label, out, old.plans, old.runs, loadRecordSuite<PlanEnd>("playtest-plans.json", old.suite ?? "practice", opt("--plans")))
+    const card = score(label, out, old.plans, old.runs, loadRecordSuite<PlanSpec>("playtest-plans.json", old.suite ?? "practice", opt("--plans")))
     if (old.effort) card.effort = old.effort
     if (old.suite) card.suite = old.suite
     if (old.hypothesis) card.hypothesis = old.hypothesis
@@ -366,7 +370,7 @@ async function main() {
   }
   const suite = parseSuite(opt("--suite"))
   const plansFile = opt("--plans")
-  const ends = loadRecordSuite<PlanEnd>("playtest-plans.json", suite, plansFile)
+  const ends = loadRecordSuite<PlanSpec>("playtest-plans.json", suite, plansFile)
   const all = Object.keys(ends)
   // A bench suite plays its own plans, not the plans they go on to, which their runs play anyway.
   const plans = names.length ? names : (benchSuiteOf(suite)?.plans ?? all)

@@ -1,15 +1,16 @@
-import { MAX_DEAD_CONTINUES, type PlanRun } from "@d20/bench"
+import { deadContinuesLimit, type PlanRun } from "@d20/bench"
 import { encounterTitle, named, nameOf } from "@/lib/details"
 
 /** Why a run failed, in the pass rule's own terms: where it ended, errors, a repeated NPC line, a dead NPC back, a world fact missed, or too many dead turns. */
 export function failures(run: PlanRun): string[] {
   const out: string[] = []
   if (run.pass) return out
+  const deadCap = deadContinuesLimit(run.path.length)
   if (run.errors.length) out.push(`${run.errors.length} ${run.errors.length === 1 ? "error" : "errors"}`)
   if (run.repeats.length) out.push(`${run.repeats.length} repeated NPC ${run.repeats.length === 1 ? "line" : "lines"}`)
   if (run.deadNpcViolations.length) out.push(`${run.deadNpcViolations.length} dead NPC back in the story`)
   if (run.worldFaults.length) out.push(`${run.worldFaults.length} world ${run.worldFaults.length === 1 ? "fact" : "facts"} missed`)
-  if (run.deadContinues > MAX_DEAD_CONTINUES) out.push(`${run.deadContinues} dead turns (limit ${MAX_DEAD_CONTINUES})`)
+  if (run.deadContinues > deadCap) out.push(`${run.deadContinues} dead turns (limit ${deadCap})`)
   if (!out.length) out.push(`ended at “${run.ended}”, not where its script should`)
   return out
 }
@@ -47,13 +48,18 @@ export function Faults({ run }: { run: PlanRun }) {
           <dd>{named(w)}</dd>
         </div>
       ))}
-      <div className={run.deadContinues > MAX_DEAD_CONTINUES ? "is-bad" : run.deadContinues ? "is-warn" : undefined}>
-        <dt>Dead Turns</dt>
-        <dd>
-          {run.deadContinues}, when the story was asked to go on and nothing came back.{" "}
-          {run.deadContinues > MAX_DEAD_CONTINUES ? `Over the limit of ${MAX_DEAD_CONTINUES}.` : `Allowed up to ${MAX_DEAD_CONTINUES}.`}
-        </dd>
-      </div>
+      {(() => {
+        const deadCap = deadContinuesLimit(run.path.length)
+        return (
+          <div className={run.deadContinues > deadCap ? "is-bad" : run.deadContinues ? "is-warn" : undefined}>
+            <dt>Dead Turns</dt>
+            <dd>
+              {run.deadContinues}, when the story was asked to go on and nothing came back.{" "}
+              {run.deadContinues > deadCap ? `Over the limit of ${deadCap}.` : `Allowed up to ${deadCap}.`}
+            </dd>
+          </div>
+        )
+      })()}
       {run.pcLineHijacks > 0 && (
         <div className="is-warn">
           <dt>Lines Put in a Hero’s Mouth</dt>

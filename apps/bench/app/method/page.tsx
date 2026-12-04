@@ -1,4 +1,4 @@
-import { benchEffort, benchModels, MAX_DEAD_CONTINUES, probeIds } from "@d20/bench"
+import { benchEffort, benchModels, DEAD_CONTINUES_PER_ENCOUNTER, MAX_DEAD_CONTINUES, probeIds } from "@d20/bench"
 import type { Metadata } from "next"
 import Link from "next/link"
 import type { ReactNode } from "react"
@@ -256,7 +256,7 @@ export default function Method() {
             <li>0 errors</li>
             <li>0 repeated NPC lines</li>
             <li>0 dead-NPC resurrections</li>
-            <li>At most {MAX_DEAD_CONTINUES} stalled turns (nothing came back)</li>
+            <li>At most {DEAD_CONTINUES_PER_ENCOUNTER} stalled turns per encounter (minimum {MAX_DEAD_CONTINUES})</li>
             <li>Every expected world-state fact held</li>
           </ul>
         </Card>

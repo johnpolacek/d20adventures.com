@@ -200,7 +200,12 @@ function planCase(id: string, plans: Record<string, Plan>): PlanCase {
   const worldChecks: string[] = []
   if (plan.expectWorld) {
     for (const npcId of plan.expectWorld.deadNpcs ?? []) worldChecks.push(`${name(npcId)} is recorded dead in world state.`)
-    for (const [key, val] of Object.entries(plan.expectWorld.flags ?? {})) worldChecks.push(`World flag ${key} is ${JSON.stringify(val)}.`)
+    for (const [key, val] of Object.entries(plan.expectWorld.flags ?? {}))
+      worldChecks.push(
+        Array.isArray(val)
+          ? `World flag ${key} is ${listed(val.map((v) => JSON.stringify(v)), "or")}.`
+          : `World flag ${key} is ${JSON.stringify(val)}.`
+      )
     for (const [npcId, allowed] of Object.entries(plan.expectWorld.attitudes ?? {})) worldChecks.push(`${name(npcId)} ends ${listed(allowed.map(titled), "or")}.`)
     for (const [factionId, range] of Object.entries(plan.expectWorld.factions ?? {})) {
       if (range.min !== undefined && range.max !== undefined) worldChecks.push(`${titled(factionId)} standing ends between ${range.min} and ${range.max}.`)

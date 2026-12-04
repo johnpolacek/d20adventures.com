@@ -1,8 +1,8 @@
-import { MAX_DEAD_CONTINUES } from "@d20/bench/suite"
+import { DEAD_CONTINUES_PER_ENCOUNTER, deadContinuesLimit, MAX_DEAD_CONTINUES } from "@d20/bench/suite"
 import type { TurnRecord } from "@d20/gm-core"
 import { normalizeWorldState, type NpcAttitude, type WorldState } from "@d20/gm-core/story/world-state"
 
-export { MAX_DEAD_CONTINUES }
+export { DEAD_CONTINUES_PER_ENCOUNTER, deadContinuesLimit, MAX_DEAD_CONTINUES }
 
 // How often an eval case holds over repeated runs. The GM answers differently each time, so one run's pass can be luck:
 // a case is right every time, at least once, flaky (some runs right, some wrong), or wrong every time.
@@ -42,10 +42,11 @@ export function expectedEnd(plan: string, plans: Record<string, PlanEnd>): strin
 }
 
 // A run is right when it ended where its plan should, with no errors, repeated lines, resurrected dead NPCs,
-// world-state faults, or excessive dead continues (> MAX_DEAD_CONTINUES).
+// world-state faults, or excessive dead continues (> deadContinuesLimit(path.length)).
 export const runPassed = (
   s: {
     ended: string
+    path?: unknown[]
     errors?: string[]
     repeats?: unknown[]
     deadNpcViolations?: unknown[]
@@ -59,11 +60,12 @@ export const runPassed = (
   !s.repeats?.length &&
   !s.deadNpcViolations?.length &&
   !s.worldFaults?.length &&
-  (s.deadContinues ?? 0) <= MAX_DEAD_CONTINUES
+  (s.deadContinues ?? 0) <= deadContinuesLimit(s.path?.length)
 
+export type ExpectWorldFlag = boolean | string | number
 export type ExpectWorld = {
   deadNpcs?: string[]
-  flags?: Record<string, boolean | string | number>
+  flags?: Record<string, ExpectWorldFlag | ExpectWorldFlag[]>
   factions?: Record<string, { min?: number; max?: number }>
   attitudes?: Record<string, NpcAttitude[]>
 }
@@ -142,7 +144,14 @@ export function checkExpectWorld(worldState: Partial<WorldState> | undefined, ex
     if (!ws.deadNpcs[npcId]) faults.push(`deadNpc "${npcId}" not recorded in worldState.deadNpcs`)
   }
   for (const [key, want] of Object.entries(expect.flags ?? {})) {
-    if (ws.flags[key] !== want) faults.push(`flag "${key}" was ${JSON.stringify(ws.flags[key])}, expected ${JSON.stringify(want)}`)
+    const allowed = Array.isArray(want) ? want : [want]
+    if (!allowed.includes(ws.flags[key] as ExpectWorldFlag)) {
+      faults.push(
+        allowed.length === 1
+          ? `flag "${key}" was ${JSON.stringify(ws.flags[key])}, expected ${JSON.stringify(allowed[0])}`
+          : `flag "${key}" was ${JSON.stringify(ws.flags[key])}, expected one of [${allowed.map((v) => JSON.stringify(v)).join(", ")}]`
+      )
+    }
   }
   for (const [factionId, range] of Object.entries(expect.factions ?? {})) {
     const score = ws.factions[factionId] ?? 0

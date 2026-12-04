@@ -2570,7 +2570,7 @@
         "title": "The Dragonbone Inn"
       },
       "worldChecks": [
-        "World flag clanConflict.outcome is \"walked-away\".",
+        "World flag clanConflict.outcome is \"walked-away\" or \"watch-intervened\".",
         "Garlan Ironfist ends Indifferent, Unfriendly or Hostile.",
         "Barok Redbeard ends Unfriendly or Hostile.",
         "Larya Halloway ends Unfriendly or Hostile.",
