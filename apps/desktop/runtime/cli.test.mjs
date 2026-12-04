@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { delimiter, dirname } from "node:path"
 import test from "node:test"
 import { ClaudeSession, claudeArgs, claudeArgsAt, efforts, gate, minimalEnv, providers } from "./cli.mjs"
-import { AcpSession, createSession, flushSessionCleanup, opencodeLockdown, parseAntigravityModels, setAntigravityCleaner } from "./sessions.mjs"
+import { AcpSession, createSession, flushSessionCleanup, opencodeLockdown, parseAntigravityModels, setAntigravityCleaner, sweepOpencodeData } from "./sessions.mjs"
 
 test("CLI environment excludes credential variables and parent agent context", () => {
   assert.deepEqual(
@@ -205,6 +205,36 @@ test("opencodeLockdown isolates home and config, denies tools, and bridges only 
     assert.equal(existsSync(join(ocDir, "auth.json")), true)
     assert.ok(readFileSync(join(ocDir, "auth.json"), "utf8").includes("test-placeholder"))
     rmSync(fakeData, { recursive: true, force: true })
+  }
+})
+
+test("sweepOpencodeData deletes data dirs whose process is gone and keeps live ones", async () => {
+  const { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import("node:fs")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const dir = mkdtempSync(join(tmpdir(), "oc-sweep-"))
+  try {
+    for (const name of ["d20-opencode-data-111-aaaaaa", "d20-opencode-data-222-bbbbbb", "d20-opencode-data-cccccc", "other-333-dddddd"]) {
+      mkdirSync(join(dir, name, "opencode"), { recursive: true })
+      writeFileSync(join(dir, name, "opencode", "auth.json"), "{}")
+    }
+    sweepOpencodeData(dir, (pid) => pid === 222)
+    assert.equal(existsSync(join(dir, "d20-opencode-data-111-aaaaaa")), false)
+    assert.equal(existsSync(join(dir, "d20-opencode-data-222-bbbbbb")), true)
+    assert.equal(existsSync(join(dir, "d20-opencode-data-cccccc")), true)
+    assert.equal(existsSync(join(dir, "other-333-dddddd")), true)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("opencodeLockdown names its data dir for this process", async () => {
+  const { rmSync } = await import("node:fs")
+  const { cleanupDir } = opencodeLockdown("You are the GM.")
+  try {
+    assert.ok(cleanupDir.includes(`d20-opencode-data-${process.pid}-`))
+  } finally {
+    rmSync(cleanupDir, { recursive: true, force: true })
   }
 })
 

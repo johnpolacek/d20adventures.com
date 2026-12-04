@@ -1,4 +1,4 @@
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
@@ -143,14 +143,42 @@ function grokLockdown() {
 // read-only link to the user's auth.json (for OpenRouter credentials) inside a per-session data dir so concurrent runs
 // never contend on opencode.db or pollute the player's history. OPENCODE_CONFIG_CONTENT installs a tool-free d20-gm
 // primary agent whose prompt replaces OpenCode's default coding prompt, preventing tool calls and wasted input tokens.
+// Each session's data dir is named for the process that made it. A dir whose process is gone was left by a crash or a
+// kill, and on Windows it may hold a copy of auth.json, so the next session deletes it.
+const opencodeDataPrefix = "d20-opencode-data-"
+const processAlive = (pid) => {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return error.code === "EPERM"
+  }
+}
+export function sweepOpencodeData(dir = tmpdir(), alive = processAlive) {
+  let names = []
+  try {
+    names = readdirSync(dir)
+  } catch {
+    return
+  }
+  for (const name of names) {
+    const pid = Number(/^d20-opencode-data-(\d+)-/.exec(name)?.[1])
+    if (!pid || alive(pid)) continue
+    try {
+      rmSync(join(dir, name), { recursive: true, force: true })
+    } catch {}
+  }
+}
+
 export function opencodeLockdown(system, { realDataDir } = {}) {
+  sweepOpencodeData()
   const root = join(tmpdir(), "d20-opencode-home")
   const home = join(root, "home")
   const config = join(root, "config")
   const cache = join(root, "cache")
   const state = join(root, "state")
   for (const dir of [home, config, cache, state]) mkdirSync(dir, { recursive: true })
-  const data = mkdtempSync(join(tmpdir(), "d20-opencode-data-"))
+  const data = mkdtempSync(join(tmpdir(), `${opencodeDataPrefix}${process.pid}-`))
   const opencodeData = join(data, "opencode")
   mkdirSync(opencodeData, { recursive: true })
   const sourceData = realDataDir ?? process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share")
