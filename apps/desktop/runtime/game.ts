@@ -79,7 +79,7 @@ export const commandSchema = z.discriminatedUnion("kind", [
   // `replace` starts over, archiving the saved adventure.
   z.object({
     kind: z.literal("start"),
-    provider: z.enum(["claude", "codex", "grok", "antigravity"]),
+    provider: z.enum(["claude", "codex", "grok", "antigravity", "opencode"]),
     model: gmModelSchema,
     adventure: z.string().max(100).optional(),
     replace: z.boolean().optional(),
@@ -305,7 +305,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
       store.replace({
         version: 1,
         provider: command.provider,
-        ...((command.provider === "claude" || command.provider === "antigravity") && command.model ? { model: command.model } : {}),
+        ...((command.provider === "claude" || command.provider === "antigravity" || command.provider === "opencode") && command.model ? { model: command.model } : {}),
         rolls: {},
         figures: party.figures,
         painted: party.painted,

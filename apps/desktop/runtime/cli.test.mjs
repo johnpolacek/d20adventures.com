@@ -1,12 +1,22 @@
 import assert from "node:assert/strict"
 import { delimiter, dirname } from "node:path"
 import test from "node:test"
-import { ClaudeSession, claudeArgs, claudeArgsAt, efforts, minimalEnv } from "./cli.mjs"
-import { createSession, flushSessionCleanup, parseAntigravityModels, setAntigravityCleaner } from "./sessions.mjs"
+import { ClaudeSession, claudeArgs, claudeArgsAt, efforts, gate, minimalEnv, providers } from "./cli.mjs"
+import { AcpSession, createSession, flushSessionCleanup, opencodeLockdown, parseAntigravityModels, setAntigravityCleaner } from "./sessions.mjs"
 
 test("CLI environment excludes credential variables and parent agent context", () => {
   assert.deepEqual(
-    minimalEnv({ HOME: "/home/player", PATH: "/bin", OPENAI_API_KEY: "fake", ANTHROPIC_API_KEY: "fake", GEMINI_API_KEY: "fake", XAI_API_KEY: "fake", NODE_OPTIONS: "injected", CLAUDECODE: "parent" }),
+    minimalEnv({
+      HOME: "/home/player",
+      PATH: "/bin",
+      OPENAI_API_KEY: "fake",
+      ANTHROPIC_API_KEY: "fake",
+      GEMINI_API_KEY: "fake",
+      XAI_API_KEY: "fake",
+      OPENROUTER_API_KEY: "fake",
+      NODE_OPTIONS: "injected",
+      CLAUDECODE: "parent",
+    }),
     { HOME: "/home/player", PATH: [dirname(process.execPath), "/bin"].join(delimiter) }
   )
 })
@@ -152,4 +162,136 @@ test("AntigravitySession cleans its conversation_id after child exit and flushes
   } finally {
     setAntigravityCleaner(null)
   }
+})
+
+test("opencode is a supported CLI provider gated on its acp subcommand", () => {
+  assert.ok(providers.includes("opencode"))
+  assert.deepEqual(gate("opencode", "Commands:\n  opencode acp  start ACP server\n"), { allowed: true })
+  assert.equal(gate("opencode", "Commands:\n  opencode run\n").allowed, false)
+})
+
+test("opencodeLockdown isolates home and config, denies tools, and bridges only auth.json", async () => {
+  const { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = await import("node:fs")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const fakeData = mkdtempSync(join(tmpdir(), "oc-real-data-"))
+  const ocDir = join(fakeData, "opencode")
+  mkdirSync(ocDir, { recursive: true })
+  writeFileSync(join(ocDir, "auth.json"), JSON.stringify({ openrouter: { type: "api", key: "test-placeholder" } }))
+  writeFileSync(join(ocDir, "opencode.db"), "existing-history")
+  const { env, cleanupDir } = opencodeLockdown("You are the GM.", { realDataDir: fakeData })
+  try {
+    assert.notEqual(env.XDG_DATA_HOME, fakeData)
+    assert.equal(env.XDG_DATA_HOME, cleanupDir)
+    assert.equal(env.OPENCODE_DISABLE_PROJECT_CONFIG, "true")
+    assert.equal(env.OPENCODE_DISABLE_CLAUDE_CODE, "true")
+    assert.equal(env.OPENCODE_DISABLE_CLAUDE_CODE_PROMPT, "true")
+    assert.equal(env.OPENCODE_DISABLE_CLAUDE_CODE_SKILLS, "true")
+    assert.equal(env.OPENCODE_DISABLE_LSP_DOWNLOAD, "true")
+    assert.equal(env.OPENCODE_DISABLE_AUTOUPDATE, "true")
+    const cfg = JSON.parse(env.OPENCODE_CONFIG_CONTENT)
+    assert.equal(cfg.default_agent, "d20-gm")
+    assert.deepEqual(cfg.permission, { "*": "deny" })
+    assert.deepEqual(cfg.agent["d20-gm"], { mode: "primary", prompt: "You are the GM.", permission: { "*": "deny" } })
+    assert.deepEqual(cfg.mcp, {})
+    assert.equal(cfg.lsp, false)
+    assert.equal(cfg.formatter, false)
+    assert.deepEqual(cfg.instructions, [])
+    assert.equal(existsSync(join(cleanupDir, "opencode", "auth.json")), true)
+    assert.equal(existsSync(join(cleanupDir, "opencode", "opencode.db")), false)
+  } finally {
+    rmSync(cleanupDir, { recursive: true, force: true })
+    // Deleting the session's data dir must leave the player's real auth.json untouched.
+    assert.equal(existsSync(join(ocDir, "auth.json")), true)
+    assert.ok(readFileSync(join(ocDir, "auth.json"), "utf8").includes("test-placeholder"))
+    rmSync(fakeData, { recursive: true, force: true })
+  }
+})
+
+test("AcpSession configures OpenCode model, effort, lockdown mode, and prompt handling", async () => {
+  const session = Object.create(AcpSession.prototype)
+  session.provider = "opencode"
+  session.cwd = "/tmp"
+  session.system = "You are the GM."
+  session.asked = { model: "openrouter/deepseek/deepseek-v4.1-flash", effort: "low" }
+  session.requests = 0
+  session.toolEvents = 0
+  session.start = performance.now()
+  const calls = []
+  session.peer = {
+    request: async (method, params) => {
+      calls.push([method, params])
+      if (method === "session/new") {
+        return {
+          sessionId: "ses_1",
+          configOptions: [
+            {
+              id: "model",
+              currentValue: "opencode/big-pickle",
+              options: [
+                { value: "openrouter/deepseek/deepseek-v4.1-flash", name: "OpenRouter/DeepSeek V4.1 Flash" },
+              ],
+            },
+            { id: "mode", currentValue: "d20-gm", options: [{ value: "d20-gm", name: "d20-gm" }] },
+          ],
+        }
+      }
+      if (method === "session/set_config_option" && params.configId === "model") {
+        return {
+          configOptions: [
+            { id: "model", currentValue: params.value },
+            { id: "effort", currentValue: "none" },
+            { id: "mode", currentValue: "d20-gm" },
+          ],
+        }
+      }
+      if (method === "session/set_config_option" && params.configId === "effort") {
+        return {
+          configOptions: [
+            { id: "model", currentValue: "openrouter/deepseek/deepseek-v4.1-flash" },
+            { id: "effort", currentValue: params.value },
+            { id: "mode", currentValue: "d20-gm" },
+          ],
+        }
+      }
+      if (method === "session/prompt") {
+        session.text = '{"ok":true}'
+        return { stopReason: "end_turn", usage: { inputTokens: 120, outputTokens: 25, cachedReadTokens: 10 } }
+      }
+      throw new Error(`unexpected ${method}`)
+    },
+  }
+  await session.conversation()
+  session.connected = true
+  assert.equal(session.model, "openrouter/deepseek/deepseek-v4.1-flash")
+  assert.equal(session.effort, "low")
+  assert.equal(session.mode, "d20-gm")
+  assert.deepEqual(await session.describe(), { name: "OpenRouter/DeepSeek V4.1 Flash", effort: "low" })
+
+  const answer = await session.ask("Roll initiative.")
+  assert.equal(answer.text, '{"ok":true}')
+  assert.equal(answer.failed, false)
+  assert.deepEqual(answer.usage, { input_tokens: 120, cache_creation_input_tokens: 0, cache_read_input_tokens: 10, output_tokens: 25 })
+  // System prompt lives on the d20-gm agent, so the user prompt is not duplicated with it.
+  const promptCall = calls.find(([m]) => m === "session/prompt")
+  assert.equal(promptCall[1].prompt[0].text, "Roll initiative.")
+})
+
+test("AcpSession rejects OpenCode session if d20-gm agent mode is not active", async () => {
+  const session = Object.create(AcpSession.prototype)
+  session.provider = "opencode"
+  session.cwd = "/tmp"
+  session.system = "You are the GM."
+  session.asked = { model: undefined, effort: undefined }
+  session.start = performance.now()
+  session.peer = {
+    request: async () => ({
+      sessionId: "ses_bad",
+      configOptions: [
+        { id: "model", currentValue: "opencode/big-pickle" },
+        { id: "mode", currentValue: "build" },
+      ],
+    }),
+  }
+  await assert.rejects(() => session.conversation(), /lockdown_failed/)
 })

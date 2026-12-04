@@ -1,0 +1,7 @@
+{
+  "inputPerMTok": 0.051,
+  "outputPerMTok": 0.48,
+  "cacheReadPerMTok": 0.018,
+  "readAt": "2026-12-03",
+  "source": "https://openrouter.ai/deepseek/deepseek-v4.1-flash"
+}

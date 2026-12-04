@@ -4,7 +4,7 @@ import { homedir } from "node:os"
 import { delimiter, dirname, isAbsolute, join } from "node:path"
 import { createInterface } from "node:readline"
 
-export const providers = ["claude", "codex", "antigravity", "grok"]
+export const providers = ["claude", "codex", "antigravity", "grok", "opencode"]
 // A provider whose executable goes by another name.
 const binaries = { antigravity: "agy" }
 const windows = process.platform === "win32"
@@ -30,7 +30,7 @@ export function locate(name) {
   const dirs = [
     // Native GUI PATH can contain terminal-injected wrappers. Prefer FilmBrain's
     // known installation locations so the app launches the player's binary itself.
-    ...[".local/bin", ".local/share/fnm/aliases/default/bin", ".volta/bin", ".bun/bin", ".grok/bin"].map((dir) => join(homedir(), dir)),
+    ...[".local/bin", ".local/share/fnm/aliases/default/bin", ".volta/bin", ".bun/bin", ".grok/bin", ".opencode/bin"].map((dir) => join(homedir(), dir)),
     ...(windows && process.env.APPDATA ? [join(process.env.APPDATA, "npm")] : []),
     ...(process.env.PATH ?? "").split(delimiter).filter(isAbsolute),
     ...(windows ? [] : ["/opt/homebrew/bin", "/usr/local/bin"]),
@@ -155,7 +155,7 @@ export function gate(provider, help) {
     const missing = required.filter((flag) => !help.includes(flag))
     return missing.length ? { allowed: false, reason: `Missing flags: ${missing.join(", ")}` } : { allowed: true }
   }
-  const flag = { codex: "app-server", antigravity: "--input-format", grok: "agent" }[provider]
+  const flag = { codex: "app-server", antigravity: "--input-format", grok: "agent", opencode: "acp" }[provider]
   return help.includes(flag) ? { allowed: true } : { allowed: false, reason: "Persistent protocol not exposed by this installed CLI" }
 }
 
@@ -175,7 +175,7 @@ export async function detect(cwd) {
         versionExit: version.code,
         helpExit: help.code,
         exposesIgnoreUserConfig: help.stdout.includes("--ignore-user-config"),
-        mode: { claude: "stream-json stdin", codex: "app-server JSON-RPC", antigravity: "stream-json stdin", grok: "agent stdio ACP" }[provider],
+        mode: { claude: "stream-json stdin", codex: "app-server JSON-RPC", antigravity: "stream-json stdin", grok: "agent stdio ACP", opencode: "acp stdio" }[provider],
         ...gate(provider, help.stdout),
       })
     } catch {

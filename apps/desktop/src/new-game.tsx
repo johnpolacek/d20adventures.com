@@ -21,7 +21,7 @@ type Pick = { id: string; name: string; race: string; archetype: string; portrai
 // The small controls over a roster hero's card.
 // A text-only control: the quiet way out beside the main action.
 // A CLI by name, until its model is known and when it will not say.
-const CLI: Record<string, string> = { claude: "Claude", codex: "Codex", grok: "Grok", antigravity: "Antigravity" }
+const CLI: Record<string, string> = { claude: "Claude", codex: "Codex", grok: "Grok", antigravity: "Antigravity", opencode: "OpenCode" }
 // An adventure for sale that this app cannot play yet. Owned ones are downloading, or failed to.
 export type Locked = CatalogInfo & { owned: boolean; failed: boolean }
 

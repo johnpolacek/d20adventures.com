@@ -21,12 +21,13 @@ export const heroSchema = pcTemplateSchema.extend({
   arrivals: z.record(z.string().max(100), arrivalSchema).optional(),
 })
 export type Hero = z.infer<typeof heroSchema>
-const provider = z.enum(["claude", "codex", "grok", "antigravity"])
-// A Claude alias (such as opus or fable) or an Antigravity slug (such as gemini-4-neon-medium).
+const provider = z.enum(["claude", "codex", "grok", "antigravity", "opencode"])
+// A Claude alias (such as opus or fable), an Antigravity slug (such as gemini-4-neon-medium), or an OpenCode provider/model slug.
 export const gmModelSchema = z
   .string()
-  .regex(/^[a-z0-9.-]+$/)
-  .max(64)
+  .regex(/^[a-zA-Z0-9./:_~-]+$/)
+  .refine((s) => !s.includes(".."), "Invalid model slug.")
+  .max(128)
   .optional()
 export const heroCommandSchema = z.discriminatedUnion("kind", [
   z.object({

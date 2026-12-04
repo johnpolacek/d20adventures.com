@@ -1,4 +1,4 @@
-import { mkdirSync, renameSync, writeFileSync } from "node:fs"
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
@@ -138,25 +138,108 @@ function grokLockdown() {
   }
 }
 
-class AcpSession {
+// OpenCode loads project/global config, Claude/Agents skills, MCP servers, LSPs, formatters, and a built-in coding
+// agent with shell/file tools. Like grokLockdown, the GM runs with an isolated home and XDG dirs, keeping only a
+// read-only link to the user's auth.json (for OpenRouter credentials) inside a per-session data dir so concurrent runs
+// never contend on opencode.db or pollute the player's history. OPENCODE_CONFIG_CONTENT installs a tool-free d20-gm
+// primary agent whose prompt replaces OpenCode's default coding prompt, preventing tool calls and wasted input tokens.
+export function opencodeLockdown(system, { realDataDir } = {}) {
+  const root = join(tmpdir(), "d20-opencode-home")
+  const home = join(root, "home")
+  const config = join(root, "config")
+  const cache = join(root, "cache")
+  const state = join(root, "state")
+  for (const dir of [home, config, cache, state]) mkdirSync(dir, { recursive: true })
+  const data = mkdtempSync(join(tmpdir(), "d20-opencode-data-"))
+  const opencodeData = join(data, "opencode")
+  mkdirSync(opencodeData, { recursive: true })
+  const sourceData = realDataDir ?? process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share")
+  const realAuth = join(sourceData, "opencode", "auth.json")
+  const destAuth = join(opencodeData, "auth.json")
+  if (existsSync(realAuth)) {
+    try {
+      symlinkSync(realAuth, destAuth)
+    } catch {
+      // Windows without developer mode may refuse symlinks; copy 0600 and delete with `data` on close.
+      copyFileSync(realAuth, destAuth)
+      try {
+        chmodSync(destAuth, 0o600)
+      } catch {}
+    }
+  }
+  const env = {
+    HOME: home,
+    ...(process.platform === "win32" ? { USERPROFILE: home } : {}),
+    XDG_CONFIG_HOME: config,
+    XDG_DATA_HOME: data,
+    XDG_CACHE_HOME: cache,
+    XDG_STATE_HOME: state,
+    OPENCODE_DISABLE_PROJECT_CONFIG: "true",
+    OPENCODE_DISABLE_CLAUDE_CODE: "true",
+    OPENCODE_DISABLE_CLAUDE_CODE_PROMPT: "true",
+    OPENCODE_DISABLE_CLAUDE_CODE_SKILLS: "true",
+    OPENCODE_DISABLE_LSP_DOWNLOAD: "true",
+    OPENCODE_DISABLE_AUTOUPDATE: "true",
+    OPENCODE_CONFIG_CONTENT: JSON.stringify({
+      default_agent: "d20-gm",
+      agent: {
+        "d20-gm": {
+          mode: "primary",
+          ...(system ? { prompt: system } : {}),
+          permission: { "*": "deny" },
+        },
+      },
+      permission: { "*": "deny" },
+      mcp: {},
+      lsp: false,
+      formatter: false,
+      instructions: [],
+      autoupdate: false,
+    }),
+  }
+  return { env, cleanupDir: data }
+}
+
+export class AcpSession {
   // `model` and `effort` are set on each new session through its config options. Without them the CLI runs its own
   // defaults, which for Grok is high effort.
   constructor(provider, cwd, system, model, effort) {
     this.provider = provider
     this.cwd = cwd
     this.system = system
-    this.asked = { model, reasoning_effort: effort }
+    const effortKey = provider === "opencode" ? "effort" : "reasoning_effort"
+    this.asked = { model, [effortKey]: effort }
     this.requests = 0
     this.toolEvents = 0
+    const binary = locate(provider)
     const env = minimalEnv()
-    env.GROK_DISABLE_AUTOUPDATER = "1"
-    if (provider === "grok") Object.assign(env, grokLockdown())
-    this.peer = new RpcPeer(locate(provider), ["agent", "stdio"], cwd, env)
+    if (provider === "grok") {
+      env.GROK_DISABLE_AUTOUPDATER = "1"
+      Object.assign(env, grokLockdown())
+    }
+    if (provider === "opencode") {
+      const locked = opencodeLockdown(system)
+      Object.assign(env, locked.env)
+      this.cleanupDir = locked.cleanupDir
+    }
+    const args = provider === "opencode" ? ["acp", "--pure", "--cwd", cwd] : ["agent", "stdio"]
+    this.peer = new RpcPeer(binary, args, cwd, env)
+    if (this.cleanupDir) {
+      const dir = this.cleanupDir
+      this.peer.child.on("close", () => {
+        try {
+          rmSync(dir, { recursive: true, force: true })
+        } catch {}
+      })
+    }
     this.peer.onNotification = (method, params) => {
       if (method !== "session/update") return
       const update = params.update
       if (update.sessionUpdate === "agent_message_chunk" && update.content?.type === "text") this.text += update.content.text
-      if (update.sessionUpdate === "tool_call") this.toolEvents++
+      if (update.sessionUpdate === "tool_call") {
+        this.toolEvents++
+        if (this.provider === "opencode") this.peer.fail("tool_attempt")
+      }
       if (update.sessionUpdate === "current_model_update") this.model = update.currentModelId
       if (update.sessionUpdate === "usage_update" && update.usage) this.usage = update.usage
       if (update.sessionUpdate === "config_option_update") this.configured(update.configOptions)
@@ -189,6 +272,9 @@ class AcpSession {
     this.available = session.models?.availableModels ?? []
     this.mode = session.modes?.currentModeId
     this.configured(session.configOptions)
+    if (this.provider === "opencode" && this.mode !== "d20-gm") {
+      throw new Error("opencode lockdown_failed")
+    }
     // A model or effort the CLI does not offer is refused here, so a run never goes on at one it was not asked for.
     for (const [configId, value] of Object.entries(this.asked)) {
       if (!value || this.config?.[configId] === value) continue
@@ -205,7 +291,12 @@ class AcpSession {
     if (!Array.isArray(options)) return
     this.config = Object.fromEntries(options.map((o) => [o.id, o.currentValue]))
     if (this.config.model) this.model = this.config.model
-    if (this.config.reasoning_effort) this.effort = this.config.reasoning_effort
+    this.effort = this.config.reasoning_effort ?? this.config.effort
+    if (this.config.mode) this.mode = this.config.mode
+    const modelOpt = options.find((o) => o.id === "model")
+    if (!this.available?.length && Array.isArray(modelOpt?.options)) {
+      this.available = modelOpt.options.map((o) => ({ modelId: o.value, name: o.name }))
+    }
   }
   async ask(text) {
     if (!this.connected) await this.initialize()
@@ -213,7 +304,8 @@ class AcpSession {
     this.requests++
     this.text = ""
     this.usage = undefined
-    const result = await this.peer.request("session/prompt", { sessionId: this.id, prompt: [{ type: "text", text: `${this.system}\n\n${text}` }] })
+    const promptText = this.provider === "opencode" && this.system ? text : `${this.system}\n\n${text}`
+    const result = await this.peer.request("session/prompt", { sessionId: this.id, prompt: [{ type: "text", text: promptText }] })
     return { text: this.text, failed: result.stopReason !== "end_turn", stopReason: result.stopReason, providerTurns: null, usage: normalizeUsage(result.usage ?? result._meta?.usage ?? this.usage) }
   }
   // The session's model, with the name and effort the CLI reports for it. Sends no prompt.
@@ -485,15 +577,15 @@ class AntigravitySession {
   }
 }
 
-// `model` picks the model by the id its CLI uses: a Claude alias, a Codex model, an Antigravity slug or a Grok model id.
-// Without one each CLI runs its own default. `effort` overrides the app's effort, for evals. Every CLI honors both or
-// refuses them, so an eval never runs a model or effort it did not ask for.
+// `model` picks the model by the id its CLI uses: a Claude alias, a Codex model, an Antigravity slug, a Grok model id,
+// or an OpenCode provider/model slug. Without one each CLI runs its own default. `effort` overrides the app's effort,
+// for evals. Every CLI honors both or refuses them, so an eval never runs a model or effort it did not ask for.
 export function createSession(provider, cwd, system, model, effort) {
   if (provider === "claude") return new ClaudeSession(cwd, system, model, effort)
   if (provider === "codex") return new CodexSession(cwd, system, model, effort)
   // The Gemini CLI gave way to Antigravity, so a save started on it goes on there.
   if (["antigravity", "gemini"].includes(provider)) return new AntigravitySession(cwd, system, model, effort)
-  if (provider === "grok") return new AcpSession(provider, cwd, system, model, effort)
+  if (provider === "grok" || provider === "opencode") return new AcpSession(provider, cwd, system, model, effort)
   throw new Error("Unsupported provider")
 }
 

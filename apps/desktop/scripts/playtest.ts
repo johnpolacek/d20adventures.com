@@ -83,7 +83,7 @@ const opt = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undef
 const valued = new Set(["--jobs", "--out", "--plans", "--suite", "--provider", "--model", "--effort", "--budget", "--max-calls", "--session", "--hypothesis", "--expect"])
 const names = argv.filter((a, i) => !a.startsWith("--") && !valued.has(argv[i - 1] ?? ""))
 const suite = parseSuite(opt("--suite"))
-const provider = (opt("--provider") ?? "claude") as "claude" | "codex" | "grok" | "antigravity"
+const provider = (opt("--provider") ?? "claude") as "claude" | "codex" | "grok" | "antigravity" | "opencode"
 const modelName = opt("--model")
 // The GM's effort, where an eval compares levels. The app's own effort otherwise.
 const effort = opt("--effort")

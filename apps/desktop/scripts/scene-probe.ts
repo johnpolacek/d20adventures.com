@@ -53,7 +53,7 @@ const through = argv.includes("--through")
 const blind = argv.includes("--blind")
 const pickRandom = opt("--pick") === "random"
 const suite = parseSuite(opt("--suite"))
-const provider = (opt("--provider") ?? "claude") as "claude" | "codex" | "grok" | "antigravity"
+const provider = (opt("--provider") ?? "claude") as "claude" | "codex" | "grok" | "antigravity" | "opencode"
 const modelName = opt("--model")
 const effort = opt("--effort")
 // The GM's calls over every run, for the report's stamp.

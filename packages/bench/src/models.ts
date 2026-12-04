@@ -1,7 +1,7 @@
 // The models D20 Bench runs, picked 2026-12-01: each AI's top model and its low-price one, plus Sonnet. `model` is
 // the slug its CLI takes, as each CLI listed it on that day. Models run at `benchEffort` unless `effort` overrides it.
 
-export type Provider = "claude" | "codex" | "grok" | "antigravity"
+export type Provider = "claude" | "codex" | "grok" | "antigravity" | "opencode"
 export type Tier = "top" | "mid" | "low"
 
 export type BenchModel = {
@@ -27,4 +27,5 @@ export const benchModels: BenchModel[] = [
   { id: "grok-fast", provider: "grok", model: "grok-4.7-build-fast", name: "Grok 4.7 Build Fast", maker: "xAI", tier: "low" },
   { id: "gemini-neon", provider: "antigravity", model: "gemini-4-neon-medium", name: "Gemini 4 Neon", maker: "Google", tier: "top" },
   { id: "gemini-hydrogen", provider: "antigravity", model: "gemini-4-hydrogen-medium", name: "Gemini 4 Hydrogen", maker: "Google", tier: "low" },
+  { id: "deepseek-v4.1-flash", provider: "opencode", model: "openrouter/deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", maker: "DeepSeek", tier: "low", effort: "low" },
 ]

@@ -10,7 +10,7 @@ import { join } from "node:path"
 import { locateBlender, locatePainter, probeFigureCapabilities } from "../runtime/capabilities"
 import { locate } from "../runtime/cli.mjs"
 
-const GM_PROVIDERS = ["claude", "codex", "grok", "antigravity"] as const
+const GM_PROVIDERS = ["claude", "codex", "grok", "antigravity", "opencode"] as const
 
 function tauriDataDirs(): string[] {
   const dirs: string[] = []
@@ -71,7 +71,7 @@ const caps = probeFigureCapabilities({
 
 const nextSteps: { tier: "host" | "variant" | "sculpt"; item: string; action: string }[] = []
 if (!nodeOk) nextSteps.push({ tier: "host", item: "Node.js 24+", action: `Current Node is v${process.versions.node}. Install Node.js 24 or newer.` })
-if (!providers.length) nextSteps.push({ tier: "host", item: "GM CLI", action: "Install and sign in to claude, codex, grok, or antigravity." })
+if (!providers.length) nextSteps.push({ tier: "host", item: "GM CLI", action: "Install and sign in to claude, codex, grok, antigravity, or opencode." })
 if (!caps.blender.available) nextSteps.push({ tier: "variant", item: "Blender", action: `Install Blender: ${blenderInstallHint(process.platform)}` })
 if (!caps.fal.configured) {
   nextSteps.push({
