@@ -89,6 +89,7 @@ function FalKeyForm(props: { onSave: (key: string) => Promise<void> }) {
           Save Key
         </Button>
       </div>
+      <p className="font-sans text-2xs text-white/55">Kept only on this computer. It goes to fal to make figures, and to no one else, D20 Adventures included.</p>
       {error && <p className="font-sans text-2xs text-red-300">{error}</p>}
     </form>
   )
