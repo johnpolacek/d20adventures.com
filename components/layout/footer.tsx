@@ -23,13 +23,14 @@ export default function SiteFooter({ currentYear }: { currentYear: number }) {
           <p>
             © {currentYear} {siteConfig.title}. All rights reserved.
           </p>
-          {/* Eight links are wider than a phone, so they wrap to a second centred row there. */}
+          {/* The links are wider than a phone, so they wrap to a second centred row there. */}
           <nav className="flex flex-wrap justify-center gap-x-4 gap-y-2">
-            <Link href="/updates" className={link}>
+            {/* Updates and GitHub are in the header, which has room for them from sm up. */}
+            <Link href="/updates" className={`sm:hidden ${link}`}>
               Updates
             </Link>
-            <Link href="/pipeline" className={link}>
-              3D Pipeline
+            <Link href="/assets" className={link}>
+              Assets
             </Link>
             <Link href="/sponsors" className={link}>
               Sponsors
@@ -50,7 +51,7 @@ export default function SiteFooter({ currentYear }: { currentYear: number }) {
               href="https://github.com/johnpolacek/d20adventures.com"
               target="_blank"
               rel="noopener noreferrer"
-              className={`group inline-flex items-center gap-1.5 ${link}`}
+              className={`group inline-flex sm:hidden items-center gap-1.5 ${link}`}
             >
               <svg
                 viewBox="0 0 16 16"

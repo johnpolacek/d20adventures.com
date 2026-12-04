@@ -11,6 +11,8 @@ import { AdminNavItem } from "../nav/admin-nav-item"
 import AuthButtons from "../nav/auth-buttons"
 import { LedgerThemeToggle } from "@d20/ui/ledger/theme-toggle"
 
+const nav = "text-xs sm:text-sm font-normal font-display tracking-wide [-webkit-text-stroke:0.05em_currentColor] transition-[color,opacity] duration-150 hover:text-accent-950 active:opacity-70"
+
 export default function Header() {
   const path = usePathname()
   const isBig = path === "" || path === "/" || path === "/start" || path === "/join"
@@ -64,20 +66,23 @@ export default function Header() {
         </Presence>
       </div>
       <div className="flex flex-1 justify-end items-center scale-90 sm:scale-100 -mt-1 sm:-mt-0 gap-4 sm:gap-8 pl-4">
-        {/* Shown only on a page in Ledger, which also draws this header as a quiet strip (@d20/ui/ledger/ledger.css). */}
-        <LedgerThemeToggle />
         <Link
           data-site-nav
           href="/about"
-          className={cn(
-            "text-xs sm:text-sm font-normal font-display tracking-wide [-webkit-text-stroke:0.05em_currentColor] transition-[color,opacity] duration-150 hover:text-accent-950 active:opacity-70",
-            path === "/about" ? "text-accent-950" : "text-accent-950/70"
-          )}
+          className={cn(nav, path === "/about" ? "text-accent-950" : "text-accent-950/70")}
         >
           About
         </Link>
+        <Link data-site-nav href="/updates" className={cn(nav, "hidden sm:inline", path.startsWith("/updates") ? "text-accent-950" : "text-accent-950/70")}>
+          Updates
+        </Link>
+        <a data-site-nav href="https://github.com/johnpolacek/d20adventures.com" target="_blank" rel="noopener noreferrer" className={cn(nav, "hidden sm:inline text-accent-950/70")}>
+          GitHub
+        </a>
         <AdminNavItem />
         <AuthButtons />
+        {/* Shown only on a page in Ledger, which also draws this header as a quiet strip (@d20/ui/ledger/ledger.css). */}
+        <LedgerThemeToggle />
       </div>
     </header>
   )

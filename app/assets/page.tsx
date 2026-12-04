@@ -1,4 +1,4 @@
-// /pipeline: how the 3D stage's figures and environments are made today, in Ledger. The story of each stage with its
+// /assets: how the 3D stage's figures and environments are made today, in Ledger. The story of each stage with its
 // tools, commands, checks and costs beneath it. The facts are those of asset-library/README.md, asset-library/pipeline,
 // packages/stage and .agents/skills/stage-dream-loop: when one of those changes its method, this page changes with it.
 
@@ -9,7 +9,7 @@ import { BookMark, CoinMark, HourglassMark, ShieldMark, SwordsMark, WandMark } f
 import { LedgerShell } from "@/components/layout/ledger-page"
 import { TitlePage } from "@/components/updates/title-page"
 import { share } from "@/lib/share"
-import "./pipeline.css"
+import "./assets.css"
 
 const PICS = "/images/updates/pipeline"
 const LIBRARY = "/settings/realm-of-myr/assets"
@@ -67,7 +67,7 @@ function Ext({ to, children }: { to: keyof typeof LINKS; children: ReactNode }) 
 export const metadata: Metadata = {
   ...share({
     title: "The 3D Asset Pipeline",
-    path: "/pipeline",
+    path: "/assets",
     description: "How D20 Adventures makes its 3D figures and environments today: the tools, commands, checks and costs at every stage.",
     image: { url: `${PICS}/set-final.webp`, width: 1440, height: 810, alt: "Borina the fortune teller at her table under a great oak, on the 3D stage" },
   }),
@@ -277,6 +277,18 @@ export default function PipelinePage() {
               we dropped and why.
             </p>
           </div>
+
+          <a className="pl-library" href={LIBRARY}>
+            <img src="/images/share/asset-library.jpg" alt="" width={2400} height={1260} />
+            <span className="pl-library-text">
+              <span className="up-label">See Them in 3D</span>
+              <strong>The Asset Library</strong>
+              <span>Every figure and set, in your browser.</span>
+            </span>
+            <span className="pl-library-go" aria-hidden>
+              →
+            </span>
+          </a>
 
           <LedgerTiles
             tiles={[

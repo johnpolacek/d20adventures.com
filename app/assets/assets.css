@@ -1,4 +1,4 @@
-/* /pipeline in Ledger (packages/ui/src/ledger/ledger.css). Its own classes begin `pl-`. */
+/* /assets in Ledger (packages/ui/src/ledger/ledger.css). Its own classes begin `pl-`. */
 
 /* The page is wider than a reading column, for its diagrams and tables. Prose keeps the column's measure. */
 .pl-main {
@@ -22,6 +22,69 @@
 .pl-main > .up-rule {
   margin: 0;
 }
+/* The card to the Asset Library under the opening: a picture of the figures, its name and an arrow. */
+.pl-main > .pl-library {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  max-width: var(--up-col);
+  margin: 0 auto;
+  padding: 10px 20px 10px 10px;
+  border: 1px solid var(--up-line-strong);
+  border-radius: 10px;
+  background: var(--up-raise);
+  color: var(--up-text);
+  text-decoration: none;
+  transition: border-color var(--up-hover, 200ms), transform var(--up-hover, 200ms);
+}
+.pl-main > .pl-library:hover {
+  border-color: var(--up-gold);
+  transform: translateY(-1px);
+}
+.pl-main > .pl-library:active {
+  opacity: 0.8;
+}
+.pl-library img {
+  flex: none;
+  width: 132px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.pl-library-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pl-library-text .up-label {
+  margin: 0;
+}
+.pl-library-text strong {
+  color: var(--up-strong);
+  font-size: 1.15em;
+}
+.pl-library-text > span:last-child {
+  color: var(--up-muted);
+  font-size: 0.9em;
+}
+.pl-library-go {
+  color: var(--up-accent);
+  font-size: 1.4em;
+  transition: transform var(--up-hover, 200ms);
+}
+.pl-library:hover .pl-library-go {
+  transform: translateX(3px);
+}
+@media (max-width: 480px) {
+  .pl-library img {
+    width: 88px;
+    height: 56px;
+  }
+}
+
 .pl-jump {
   margin-top: 16px !important;
 }

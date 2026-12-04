@@ -110,7 +110,7 @@ A step whose file is already there is left alone. The model is the one step that
 
 ## At a glance
 
-This is the first route, Tripo's, and what `pnpm assets <id> --pay` still runs. A figure made today follows the next section instead: Hi3D and Hyper3D through `pnpm assets:pilot`, $2.30. `/pipeline` on the site tells the public the same.
+This is the first route, Tripo's, and what `pnpm assets <id> --pay` still runs. A figure made today follows the next section instead: Hi3D and Hyper3D through `pnpm assets:pilot`, $2.30. `/assets` on the site tells the public the same.
 
 | Step | Tool | Time | Cost | Makes |
 |---|---|---|---|---|
