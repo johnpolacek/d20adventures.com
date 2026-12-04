@@ -33,9 +33,9 @@ export default function Header() {
     >
       <Parchment containerClass="site-header-parchment" />
       <div className="flex flex-1 justify-start items-center">
-        <Link data-site-brand className="cursor-pointer flex items-center font-display scale-90 sm:scale-100 gap-2 mix-blend-multiply transition-opacity duration-150 hover:opacity-85 active:opacity-70" href="/">
+        <Link data-site-brand className="cursor-pointer flex items-center font-display scale-90 sm:scale-100 gap-1 sm:gap-2 mix-blend-multiply transition-opacity duration-150 hover:opacity-85 active:opacity-70" href="/">
           <Image
-            className={cn("inline -mt-1 scale-90 sm:scale-100 w-12 h-12", isBig ? "sm:w-[72px] sm:h-[72px]" : "sm:w-8 sm:h-8")}
+            className={cn("inline -mt-1 scale-90 sm:scale-100 w-10 h-10 sm:w-12 sm:h-12", isBig ? "sm:w-[72px] sm:h-[72px]" : "sm:w-8 sm:h-8")}
             width={isBig ? 72 : 36}
             height={isBig ? 72 : 36}
             alt=""
@@ -46,9 +46,9 @@ export default function Header() {
             <div className={cn("font-normal", !isBig && "scale-[.8] sm:scale-[.6] -ml-5 sm:-ml-12")}>
               <span className="sr-only">D20 Adventures</span>
               <span aria-hidden="true">
-                <span className={cn("text-2xl sm:text-4xl text-primary-600 mr-1 [-webkit-text-stroke:0.04em_currentColor]", !isBig && "text-2xl")}>D20</span>
-                <span className={cn("text-xl sm:text-3xl text-primary-500 relative -top-px [-webkit-text-stroke:0.04em_currentColor]", !isBig && "text-xl")}>A</span>
-                <span className={cn("text-lg sm:text-2xl text-primary-500 relative -top-[3px] [-webkit-text-stroke:0.04em_currentColor]", !isBig && "text-sm")}>dventures</span>
+                <span className={cn("text-xl sm:text-4xl text-primary-600 mr-1 [-webkit-text-stroke:0.04em_currentColor]", !isBig && "text-2xl")}>D20</span>
+                <span className={cn("text-lg sm:text-3xl text-primary-500 relative -top-px [-webkit-text-stroke:0.04em_currentColor]", !isBig && "text-xl")}>A</span>
+                <span className={cn("text-base sm:text-2xl text-primary-500 relative -top-[3px] [-webkit-text-stroke:0.04em_currentColor]", !isBig && "text-sm")}>dventures</span>
               </span>
             </div>
           </div>
@@ -65,11 +65,11 @@ export default function Header() {
           )}
         </Presence>
       </div>
-      <div className="flex flex-1 justify-end items-center scale-90 sm:scale-100 -mt-1 sm:-mt-0 gap-4 sm:gap-8 pl-4">
+      <div className="flex flex-1 justify-end items-center scale-90 sm:scale-100 -mt-1 sm:-mt-0 gap-4 sm:gap-8 sm:pl-4">
         <Link
           data-site-nav
           href="/about"
-          className={cn(nav, path === "/about" ? "text-accent-950" : "text-accent-950/70")}
+          className={cn(nav, "hidden sm:inline", path === "/about" ? "text-accent-950" : "text-accent-950/70")}
         >
           About
         </Link>

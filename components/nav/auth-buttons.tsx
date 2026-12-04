@@ -20,8 +20,8 @@ export default function AuthButtons() {
     return (
       <div className="flex items-center overflow-hidden">
         <div data-auth-signed-out className="flex gap-2 sm:gap-4 whitespace-nowrap sm:px-2">
-          {/* Placeholder buttons that match the signed-out state */}
-          <Button className="text-3xs sm:text-sm py-1 px-2 sm:px-4 my-2 tracking-tight sm:tracking-normal font-display normal-case opacity-0" variant="emboss">
+          {/* Placeholder buttons that match the signed-out state. Below 360px only Sign Up fits beside the name, and its modal links to sign in. */}
+          <Button className="max-[359px]:hidden text-3xs sm:text-sm py-1 px-2 sm:px-4 my-2 tracking-tight sm:tracking-normal font-display normal-case opacity-0" variant="emboss">
             Sign In
           </Button>
           <Button className="text-3xs sm:text-sm py-1 px-2 sm:px-4 my-2 tracking-tight sm:tracking-normal font-display normal-case opacity-0" variant="emboss">
@@ -46,7 +46,7 @@ export default function AuthButtons() {
         ) : (
           <div data-auth-signed-out className="flex gap-2 sm:gap-4 whitespace-nowrap sm:px-2">
             <SignInButton mode="modal">
-              <Button id="signinButton" className="text-3xs sm:text-sm py-1 px-2 sm:px-4 my-2 tracking-tight sm:tracking-normal font-display normal-case" variant="emboss">
+              <Button id="signinButton" className="max-[359px]:hidden text-3xs sm:text-sm py-1 px-2 sm:px-4 my-2 tracking-tight sm:tracking-normal font-display normal-case" variant="emboss">
                 Sign In
               </Button>
             </SignInButton>

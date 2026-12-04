@@ -17,15 +17,18 @@ export default function SiteFooter({ currentYear }: { currentYear: number }) {
   const overlay = pathname === "/"
 
   return (
-    <footer className={overlay ? "absolute inset-x-0 bottom-0 z-20 bg-black/50 py-6" : "relative z-10 border-t border-white/20 bg-black/50 py-6"}>
+    <footer className={overlay ? "absolute inset-x-0 bottom-0 z-20 bg-black/50 py-4 sm:py-6" : "relative z-10 border-t border-white/20 bg-black/50 py-6"}>
       <div className="container px-4 md:px-6">
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left text-sm">
+        <div className="flex flex-col md:flex-row justify-between items-center gap-3 sm:gap-4 text-center md:text-left text-xs sm:text-sm">
           <p>
             © {currentYear} {siteConfig.title}. All rights reserved.
           </p>
           {/* The links are wider than a phone, so they wrap to a second centred row there. */}
-          <nav className="flex flex-wrap justify-center gap-x-4 gap-y-2">
-            {/* Updates and GitHub are in the header, which has room for them from sm up. */}
+          <nav className="flex flex-wrap justify-center gap-x-3 sm:gap-x-4 gap-y-2">
+            {/* About, Updates and GitHub are in the header, which has room for them from sm up. */}
+            <Link href="/about" className={`sm:hidden ${link}`}>
+              About
+            </Link>
             <Link href="/updates" className={`sm:hidden ${link}`}>
               Updates
             </Link>
