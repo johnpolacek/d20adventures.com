@@ -15,8 +15,8 @@ import { onFootprint, standingRoom } from "@d20/stage/spec/walk"
 import { STOCK_FIGURES } from "../src/figures"
 import { castIdFor, partyScene, portraitFor, SCENES } from "./scenes-node"
 import { encounterFloor } from "./floor"
-import { game, type Packs, transitionsOf } from "./game"
-import { type Hero, heroCommand } from "./heroes"
+import { commandSchema, game, type Packs, transitionsOf } from "./game"
+import { type Hero, heroCommand, heroCommandSchema } from "./heroes"
 import { LocalStore } from "./store"
 
 const packs: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
@@ -512,4 +512,17 @@ test("created heroes show their figure and premades without stage art get theirs
   assert.equal(portraitFor(undefined, { id: "x", name: "Nobody", race: "Gnome", gender: "Female", type: "pc" }), STOCK_FIGURES["gnome-b"].art.portrait)
   const hero2: Hero["figure"] = "half-elf-a"
   assert.ok(STOCK_FIGURES[hero2])
+})
+
+test("model-name schema keeps strict validation for non-OpenCode CLIs and allows provider/model slugs only for opencode", () => {
+  assert.equal(commandSchema.safeParse({ kind: "start", provider: "claude", model: "opus" }).success, true)
+  assert.equal(commandSchema.safeParse({ kind: "start", provider: "antigravity", model: "gemini-4-neon-medium" }).success, true)
+  assert.equal(commandSchema.safeParse({ kind: "start", provider: "opencode", model: "openrouter/deepseek/deepseek-v4.1-flash" }).success, true)
+  assert.equal(commandSchema.safeParse({ kind: "start", provider: "opencode", model: "openrouter/baidu/ernie-5.5-flash-preview:free" }).success, true)
+  assert.equal(commandSchema.safeParse({ kind: "start", provider: "claude", model: "openrouter/deepseek/deepseek-v4.1-flash" }).success, false)
+  assert.equal(commandSchema.safeParse({ kind: "start", provider: "antigravity", model: "Gemini-4-Neon" }).success, false)
+  assert.equal(commandSchema.safeParse({ kind: "start", provider: "claude", model: "a".repeat(65) }).success, false)
+  assert.equal(commandSchema.safeParse({ kind: "start", provider: "opencode", model: "openrouter/../secret" }).success, false)
+  assert.equal(heroCommandSchema.safeParse({ kind: "heroConcept", provider: "claude", model: "openrouter/x", race: "Human", archetype: "Fighter" }).success, false)
+  assert.equal(heroCommandSchema.safeParse({ kind: "heroConcept", provider: "opencode", model: "openrouter/deepseek/deepseek-v4.1-flash", race: "Human", archetype: "Fighter" }).success, true)
 })

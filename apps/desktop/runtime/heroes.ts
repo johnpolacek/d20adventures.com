@@ -22,40 +22,57 @@ export const heroSchema = pcTemplateSchema.extend({
 })
 export type Hero = z.infer<typeof heroSchema>
 const provider = z.enum(["claude", "codex", "grok", "antigravity", "opencode"])
-// A Claude alias (such as opus or fable), an Antigravity slug (such as gemini-4-neon-medium), or an OpenCode provider/model slug.
-export const gmModelSchema = z
+// A Claude alias (such as opus or fable) or an Antigravity slug (such as gemini-4-neon-medium).
+const strictModelSchema = z
+  .string()
+  .regex(/^[a-z0-9.-]+$/)
+  .max(64)
+// OpenCode takes provider/org/model slugs (such as openrouter/deepseek/deepseek-v4.1-flash).
+const opencodeModelSchema = z
   .string()
   .regex(/^[a-zA-Z0-9./:_~-]+$/)
   .refine((s) => !s.includes(".."), "Invalid model slug.")
   .max(128)
-  .optional()
+export const gmModelSchema = z.union([strictModelSchema, opencodeModelSchema]).optional()
+export const checkProviderModel = (value: { provider: string; model?: string }, ctx: z.RefinementCtx) => {
+  if (!value.model) return
+  const schema = value.provider === "opencode" ? opencodeModelSchema : strictModelSchema
+  const parsed = schema.safeParse(value.model)
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) ctx.addIssue({ code: "custom", path: ["model"], message: issue.message })
+  }
+}
 export const heroCommandSchema = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("heroConcept"),
-    provider,
-    model: gmModelSchema,
-    race: text(60).min(1),
-    archetype: text(60).min(1),
-    gender: text(40).optional(),
-    adventure: text(100).optional(),
-    hook: text(300).optional(),
-    // The id of the people of Myr the hero comes from (@d20/gm-core/character/peoples).
-    people: text(40).optional(),
-  }),
-  z.object({
-    kind: z.literal("heroDraft"),
-    provider,
-    model: gmModelSchema,
-    name: text(80).min(1),
-    gender: text(40).optional(),
-    idea: text(1200).optional(),
-    people: text(40).optional(),
-    adventure: text(100).optional(),
-    // Why the hero came, from the adventure's hooks or the player's own words.
-    hook: text(300).optional(),
-    // The hero's rules as the player chose them.
-    making: heroMakingSchema,
-  }),
+  z
+    .object({
+      kind: z.literal("heroConcept"),
+      provider,
+      model: gmModelSchema,
+      race: text(60).min(1),
+      archetype: text(60).min(1),
+      gender: text(40).optional(),
+      adventure: text(100).optional(),
+      hook: text(300).optional(),
+      // The id of the people of Myr the hero comes from (@d20/gm-core/character/peoples).
+      people: text(40).optional(),
+    })
+    .superRefine(checkProviderModel),
+  z
+    .object({
+      kind: z.literal("heroDraft"),
+      provider,
+      model: gmModelSchema,
+      name: text(80).min(1),
+      gender: text(40).optional(),
+      idea: text(1200).optional(),
+      people: text(40).optional(),
+      adventure: text(100).optional(),
+      // Why the hero came, from the adventure's hooks or the player's own words.
+      hook: text(300).optional(),
+      // The hero's rules as the player chose them.
+      making: heroMakingSchema,
+    })
+    .superRefine(checkProviderModel),
   // A new hero arrives without an id, with the rules choices they were made from: the sheet is built from those
   // again here, never taken from the screen. A roster hero's story can be edited, and their rules stay as they are.
   z.object({ kind: z.literal("saveHero"), hero: heroSchema.extend({ id: heroSchema.shape.id.optional() }), making: heroMakingSchema.optional() }),

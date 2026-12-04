@@ -21,7 +21,7 @@ import { z } from "zod"
 import { scenePlaces } from "./scenes-node"
 import { applyCharacterUpdates, characterContext, desktopPatchSchema } from "./characters"
 import { encounterFloor } from "./floor"
-import { gmModelSchema, partyFor, writeArrivals } from "./heroes"
+import { checkProviderModel, gmModelSchema, partyFor, writeArrivals } from "./heroes"
 import type { LocalStore, Save } from "./store"
 import { activeVariants, applyWorldEffects, evaluateCondition, isWorldStateEmpty } from "@d20/gm-core/story/world-state"
 import { isPartyPackEmpty } from "@d20/gm-core/sheet/party-pack"
@@ -77,21 +77,23 @@ export type CatalogInfo = Pick<AdventureInfo, "id" | "title" | "teaser" | "playe
 export const commandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("load") }),
   // `replace` starts over, archiving the saved adventure.
-  z.object({
-    kind: z.literal("start"),
-    provider: z.enum(["claude", "codex", "grok", "antigravity", "opencode"]),
-    model: gmModelSchema,
-    adventure: z.string().max(100).optional(),
-    replace: z.boolean().optional(),
-    // Who plays each hero. Without it, the suggested party, all played by the player.
-    party: z
-      .array(z.object({ id: z.string().max(100), ai: z.boolean() }))
-      .min(1)
-      .max(8)
-      .optional(),
-    // Going on from the finished adventure in the save: its story, and the gear of heroes who go on, carry over.
-    continues: z.boolean().optional(),
-  }),
+  z
+    .object({
+      kind: z.literal("start"),
+      provider: z.enum(["claude", "codex", "grok", "antigravity", "opencode"]),
+      model: gmModelSchema,
+      adventure: z.string().max(100).optional(),
+      replace: z.boolean().optional(),
+      // Who plays each hero. Without it, the suggested party, all played by the player.
+      party: z
+        .array(z.object({ id: z.string().max(100), ai: z.boolean() }))
+        .min(1)
+        .max(8)
+        .optional(),
+      // Going on from the finished adventure in the save: its story, and the gear of heroes who go on, carry over.
+      continues: z.boolean().optional(),
+    })
+    .superRefine(checkProviderModel),
   z.object({
     kind: z.literal("reply"),
     turnId: z.string(),
