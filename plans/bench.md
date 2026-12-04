@@ -142,7 +142,7 @@ Nine models: each AI's top model and its low-price one, plus Sonnet. Slugs are w
 4. John deploys with `pnpm bench:deploy` (`wrangler pages deploy apps/bench/out --force`).
    - `--force` keeps the plain Pages upload. Without it, Wrangler 4.171 hands off to Workers auto-setup, which fails on `workspace:*` deps.
    - Deploys are manual, not git-connected. Many sessions push to `main`, and a bench run is the only thing that should change the page.
-   - The first deploy needs `wrangler login`, run by John with `!`.
+   - The first deploy needs `wrangler login`, run by John with `!`. The `d20-bench` project was made once with `wrangler pages project create d20-bench --production-branch main --force`.
 5. The scene judge does not run in v1. `playtest:sweep` and `check:probe` are the only sources.
 
 ## What the site shows
