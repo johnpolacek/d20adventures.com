@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process"
 import { existsSync, mkdirSync, statSync } from "node:fs"
 import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { benchEffort, benchModels, suites } from "@d20/bench"
+import { benchModels, modelEffort, suites } from "@d20/bench"
 
 // Runs one model on a D20 Bench suite: its plans as a playtest sweep, then its check probes, each with the provider,
 // model, effort and runs the bench names, then the results script (plans/bench.md).
@@ -24,17 +24,19 @@ if (!suite) throw new Error(`No bench suite ${opt("--suite")}. Suites: ${Object.
 const runs = Number(opt("--runs") ?? suite.runs)
 const trial = argv.includes("--trial") || runs < suite.runs
 const dry = argv.includes("--dry-run")
+const resume = argv.includes("--resume")
 const only = opt("--only")
 const sha = execFileSync("git", ["rev-parse", "--short=8", "HEAD"], { encoding: "utf8" }).trim()
-const label = `${suite.id}-${model.id}-${sha}${trial ? `-trial${runs}` : ""}`
+const label = opt("--label") ?? `${suite.id}-${model.id}-${sha}${trial ? `-trial${runs}` : ""}`
 const probesOut = resolve(desktop, ".logs/bench", `${label}-probes.json`)
 mkdirSync(resolve(desktop, ".logs/bench"), { recursive: true })
 
-const common = ["--suite", suite.id, "--provider", model.provider, "--model", model.model, "--effort", benchEffort, "--runs", String(runs)]
+const effort = modelEffort(model)
+const common = ["--suite", suite.id, "--provider", model.provider, "--model", model.model, "--effort", effort, "--runs", String(runs)]
 const pass = (k: string) => (opt(k) ? [k, opt(k)!] : [])
 const gates = [...pass("--budget"), ...pass("--max-calls"), ...(argv.includes("--yes") ? ["--yes"] : [])]
 const steps: [string, string[]][] = []
-if (only !== "probes") steps.push(["sweep", ["tsx", "scripts/playtest-sweep.ts", ...common, "--label", label, ...pass("--jobs"), ...gates]])
+if (only !== "probes") steps.push(["sweep", ["tsx", "scripts/playtest-sweep.ts", ...common, "--label", label, ...(resume ? ["--resume"] : []), ...pass("--jobs"), ...gates]])
 if (only !== "plans") steps.push(["probes", ["tsx", "scripts/check-probe.ts", ...common, "--out", probesOut, ...(dry ? ["--dry-run"] : gates)]])
 const priceFile = resolve(here, "prices", `${model.id}.json`)
 const resultsArgs = [
@@ -51,7 +53,7 @@ const resultsArgs = [
 ]
 
 const started = Date.now()
-console.log(`bench: ${model.name} (${model.provider} ${model.model}, ${benchEffort} effort) on ${suite.id} at ${sha}, ${runs} runs${trial ? ", a trial" : ""}`)
+console.log(`bench: ${model.name} (${model.provider} ${model.model}, ${effort} effort) on ${suite.id} at ${sha}, ${runs} runs${trial ? ", a trial" : ""}`)
 for (const [name, args] of steps) {
   console.log(`\n$ pnpm exec ${args.join(" ")}`)
   if (dry && name === "sweep") continue

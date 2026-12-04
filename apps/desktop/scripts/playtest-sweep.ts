@@ -368,35 +368,54 @@ async function main() {
   for (const p of plans) if (!all.includes(p)) throw new Error(`No plan ${p} in ${suite} suite. Plans: ${all.join(", ")}`)
   const runs = Number(opt("--runs") ?? 2)
   const jobs = Math.max(1, Math.min(4, Number(opt("--jobs") ?? 4)))
+  const resume = argv.includes("--resume")
   const hypothesis = opt("--hypothesis")
   const expectRaw = optAll(argv, "--expect")
   const expectations = parseExpectations(expectRaw)
   const baselinePath = opt("--baseline") ? resolve(opt("--baseline")!) : undefined
   const baselineCard = baselinePath ? (JSON.parse(readFileSync(baselinePath, "utf8")) as Record<string, unknown>) : undefined
-  const costs = planCosts(plans)
-  const known = plans.filter((plan) => costs.get(plan))
-  const sum = (key: "calls" | "fresh" | "cached") => runs * known.reduce((total, plan) => total + costs.get(plan)![key], 0)
-  await usageGate(
-    `sweep (${suite}): ${plans.length} plans × ${runs} runs = ${plans.length * runs} playthroughs${effort ? ` at ${effort} effort` : ""}`,
-    known.length ? { calls: sum("calls"), fresh: sum("fresh"), cached: sum("cached") } : undefined,
-    plans.filter((plan) => !costs.get(plan)),
-    { hypothesis, expectations: expectRaw }
-  )
   const label = opt("--label") ?? new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")
   const out = resolve(here, "../.logs/sweeps", label)
+  const allJobs = Array.from({ length: runs }, (_, r) => plans.map((plan) => ({ plan, run: r + 1 }))).flat()
+  const isTimeoutError = (e: string) => /\(timeout_|turn_timeout/i.test(e)
+  const isOutageError = (e: string) => !isTimeoutError(e) && /usage limit|rate limit|not installed|could not finish this request/i.test(e)
+  const isProviderOutage = (s: Summary | undefined) =>
+    Boolean(s && ((s.errors ?? []).some(isOutageError) || (s.ended === "stopped on errors" && (s.metered?.calls ?? 0) === 0)))
+  const finished = (job: { plan: string; run: number }) => {
+    const file = join(out, `run${job.run}`, job.plan, "summary.json")
+    if (!existsSync(file)) return undefined
+    const s = JSON.parse(readFileSync(file, "utf8")) as Summary
+    return !s.ended.startsWith("crashed") && !isProviderOutage(s) ? s : undefined
+  }
+  const queue = resume ? allJobs.filter((job) => !finished(job)) : [...allJobs]
+  const skipped = allJobs.length - queue.length
+  const costs = planCosts(plans)
+  const remainingKnown = queue.filter((job) => costs.get(job.plan))
+  const sum = (key: "calls" | "fresh" | "cached") => remainingKnown.reduce((total, job) => total + costs.get(job.plan)![key], 0)
+  const missingTrace = [...new Set(queue.map((j) => j.plan))].filter((plan) => !costs.get(plan))
+  if (queue.length) {
+    await usageGate(
+      `sweep (${suite}): ${queue.length} of ${allJobs.length} playthroughs${skipped ? ` (resuming ${label}, ${skipped} already done)` : ""}${effort ? ` at ${effort} effort` : ""}`,
+      remainingKnown.length ? { calls: sum("calls"), fresh: sum("fresh"), cached: sum("cached") } : undefined,
+      missingTrace,
+      { hypothesis, expectations: expectRaw }
+    )
+  }
   mkdirSync(out, { recursive: true })
   // The bundle sits beside playtest.ts, so the paths it finds from its own file are the same.
   const bundle = join(here, `.playtest-${label}.mjs`)
-  await build({
-    entryPoints: [join(here, "playtest.ts")],
-    outfile: bundle,
-    bundle: true,
-    platform: "node",
-    target: "node24",
-    format: "esm",
-    banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
-    logLevel: "warning",
-  })
+  if (queue.length) {
+    await build({
+      entryPoints: [join(here, "playtest.ts")],
+      outfile: bundle,
+      bundle: true,
+      platform: "node",
+      target: "node24",
+      format: "esm",
+      banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
+      logLevel: "warning",
+    })
+  }
   // Written first, so a sweep cut short can be scored with --score.
   const meta = {
     label,
@@ -409,33 +428,47 @@ async function main() {
     plans,
   }
   writeFileSync(join(out, "scorecard.json"), `${JSON.stringify(meta, null, 2)}\n`)
-  console.log(`sweep ${label} (${suite}): ${plans.length} plans × ${runs} runs, ${jobs} at once, into ${out}`)
-  const queue = Array.from({ length: runs }, (_, r) => plans.map((plan) => ({ plan, run: r + 1 }))).flat()
+  console.log(`sweep ${label} (${suite}): ${plans.length} plans × ${runs} runs${skipped ? ` (${skipped} resumed, ${queue.length} to run)` : ""}, ${jobs} at once, into ${out}`)
   const started = Date.now()
+  let aborted = false
+  let errorStreak = 0
   try {
-    await Promise.all(
-      Array.from({ length: jobs }, async () => {
-        for (let job = queue.shift(); job; job = queue.shift()) {
-          const into = join(out, `run${job.run}`)
-          mkdirSync(join(into, job.plan), { recursive: true })
-          const engine = createWriteStream(join(into, job.plan, "engine.log"))
-          const extra = [
-            ...(plansFile ? ["--plans", resolve(plansFile)] : []),
-            ...(!plansFile && suite !== "practice" ? ["--suite", suite] : []),
-            ...(provider ? ["--provider", provider] : []),
-            ...(modelName ? ["--model", modelName] : []),
-            ...(effort ? ["--effort", effort] : []),
-          ]
-          const child = spawn(process.execPath, [...process.execArgv, bundle, job.plan, "--single", "--out", into, ...extra], { stdio: ["ignore", "pipe", "pipe"] })
-          child.stdout.pipe(engine)
-          child.stderr.pipe(engine)
-          await new Promise((done) => child.on("exit", done))
-          const file = join(into, job.plan, "summary.json")
-          const s = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Summary) : undefined
-          console.log(`${job.plan} run ${job.run}: ${s?.ended ?? "no summary"}${s?.minutes ? ` in ${s.minutes} min` : ""} (${Math.round((Date.now() - started) / 60000)} min in)`)
-        }
-      })
-    )
+    if (queue.length) {
+      await Promise.all(
+        Array.from({ length: Math.min(jobs, queue.length) }, async () => {
+          for (let job = queue.shift(); job; job = queue.shift()) {
+            const into = join(out, `run${job.run}`)
+            mkdirSync(join(into, job.plan), { recursive: true })
+            const engine = createWriteStream(join(into, job.plan, "engine.log"))
+            const extra = [
+              ...(plansFile ? ["--plans", resolve(plansFile)] : []),
+              ...(!plansFile && suite !== "practice" ? ["--suite", suite] : []),
+              ...(provider ? ["--provider", provider] : []),
+              ...(modelName ? ["--model", modelName] : []),
+              ...(effort ? ["--effort", effort] : []),
+            ]
+            const child = spawn(process.execPath, [...process.execArgv, bundle, job.plan, "--single", "--out", into, ...extra], { stdio: ["ignore", "pipe", "pipe"] })
+            child.stdout.pipe(engine)
+            child.stderr.pipe(engine)
+            await new Promise((done) => child.on("exit", done))
+            const file = join(into, job.plan, "summary.json")
+            const s = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Summary) : undefined
+            console.log(`${job.plan} run ${job.run}: ${s?.ended ?? "no summary"}${s?.minutes ? ` in ${s.minutes} min` : ""} (${Math.round((Date.now() - started) / 60000)} min in)`)
+            const providerOutage = isProviderOutage(s)
+            if (providerOutage) {
+              errorStreak++
+              if (errorStreak >= 2 && !aborted) {
+                aborted = true
+                queue.length = 0
+                console.error(`\nsweep aborted early: provider errors / usage limit (${errorStreak} runs stopped). Completed runs are preserved; re-run with --label ${label} --resume after reset.`)
+              }
+            } else {
+              errorStreak = 0
+            }
+          }
+        })
+      )
+    }
   } finally {
     rmSync(bundle, { force: true })
   }
@@ -457,6 +490,7 @@ async function main() {
     for (const line of formatForecast(card.hypothesis, card.forecast ?? [])) console.log(line)
   }
   console.log(`\nscorecard: ${join(out, "scorecard.json")}`)
+  if (aborted) process.exit(2)
 }
 
 void main().catch((error) => {

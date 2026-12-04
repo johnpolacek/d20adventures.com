@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { benchEffort, benchModels, casesSchema, type Details, detailsSchema, type ModelResult, type PlanRun, probeIds, type Results, resultsSchema, type Stamp, suites, type Tally, tallyOfRuns } from "@d20/bench"
+import { benchModels, casesSchema, type Details, detailsSchema, modelEffort, type ModelResult, type PlanRun, probeIds, type Results, resultsSchema, type Stamp, suites, type Tally, tallyOfRuns } from "@d20/bench"
 import { gameVersion } from "../game-version"
 import { rulingOf } from "../probe-ruling"
 import { type Metered, quantile } from "../run-stamp"
@@ -123,7 +123,8 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
     if (s.suite !== suite.id) refuse(`the ${what} stamp is for suite ${s.suite ?? "none"}`)
     if (providerOf(s.provider) !== model.provider) refuse(`the ${what} ran on ${s.provider}, not ${model.provider}`)
     if (s.askedModel !== model.model) refuse(`the ${what} asked for model ${s.askedModel ?? "the default"}, not ${model.model}`)
-    if (s.effort !== benchEffort) refuse(`the ${what} ran at ${s.effort ?? "the default"} effort, not ${benchEffort}`)
+    const wantEffort = modelEffort(model)
+    if (s.effort !== wantEffort) refuse(`the ${what} ran at ${s.effort ?? "the default"} effort, not ${wantEffort}`)
     if ((s.gameDirty ?? s.gitDirty) && !trial) refuse(`the ${what} ran with uncommitted changes to the game`)
   }
   const sweepStamp = stamps[0][1]!
@@ -167,6 +168,8 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
     card.each?.length === card.plans.length * card.runs
       ? tallyOf(planPasses, card.runs)
       : { total: card.plans.length, everyTime: card.everyTime!, flaky: card.flaky!, alwaysWrong: card.alwaysFail! }
+  const schemaTotal = meters.reduce((n, m) => n + (m?.schema.total ?? 0), 0)
+  if (!trial && schemaTotal === 0) refuse("no structured answers were completed (every call failed)")
   return {
     game: canonicalGame(sweepStamp.gameVersion)!,
     sha: sweepStamp.gitSha,
@@ -186,7 +189,7 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
       },
       schema: {
         firstTry: meters.reduce((n, m) => n + (m?.schema.firstTry ?? 0), 0),
-        total: meters.reduce((n, m) => n + (m?.schema.total ?? 0), 0),
+        total: schemaTotal,
       },
       calls: meters.reduce((n, m) => n + (m?.calls ?? 0), 0),
       tasks: taskMs.length,

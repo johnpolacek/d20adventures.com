@@ -261,6 +261,141 @@
       }
     },
     {
+      "id": "grok",
+      "stamps": [
+        {
+          "provider": "grok",
+          "askedModel": "grok-4.7",
+          "resolvedModel": "grok-4.7",
+          "effort": "low",
+          "cliVersion": "grok 1.0.100 (a43f92cc35ed) [stable]",
+          "gitSha": "8baa73bbfc92e4ab14eef667b82082f0c45772a5",
+          "gitDirty": true,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "commits": [
+            "8baa73bbfc92e4ab14eef667b82082f0c45772a5",
+            "161b4a000e83a51c409b9345ad6d789c0b4593c9",
+            "c6249ec3ba07e014a67ae213a1c948916ed1442f",
+            "bca99942ffe675e944e44e6cc21fc188ef33195b",
+            "be8ff973483067d66ae00055a91f5f2c1922de80",
+            "bdedb91c39a9c2c83affeb3350b3983fb01aa89d",
+            "eaff3d085ecb30efe72923acaef430ed32f57651"
+          ],
+          "suite": "bench-v1",
+          "at": "2026-12-04T01:27:53.152Z"
+        },
+        {
+          "provider": "grok",
+          "askedModel": "grok-4.7",
+          "resolvedModel": "grok-4.7",
+          "effort": "low",
+          "cliVersion": "grok 1.0.100 (a43f92cc35ed) [stable]",
+          "gitSha": "eaff3d085ecb30efe72923acaef430ed32f57651",
+          "gitDirty": true,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-04T02:55:51.362Z"
+        }
+      ],
+      "plans": {
+        "total": 5,
+        "everyTime": 2,
+        "flaky": 1,
+        "alwaysWrong": 2,
+        "passedRuns": 8,
+        "totalRuns": 15
+      },
+      "probes": {
+        "total": 48,
+        "everyTime": 45,
+        "flaky": 2,
+        "alwaysWrong": 1,
+        "passedRuns": 138,
+        "totalRuns": 144
+      },
+      "probeGroups": {
+        "Combat": {
+          "total": 7,
+          "everyTime": 7,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 21,
+          "totalRuns": 21
+        },
+        "Tactical Space": {
+          "total": 5,
+          "everyTime": 5,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 15,
+          "totalRuns": 15
+        },
+        "Spellcasting": {
+          "total": 12,
+          "everyTime": 10,
+          "flaky": 1,
+          "alwaysWrong": 1,
+          "passedRuns": 32,
+          "totalRuns": 36
+        },
+        "5E Rules & Features": {
+          "total": 11,
+          "everyTime": 10,
+          "flaky": 1,
+          "alwaysWrong": 0,
+          "passedRuns": 31,
+          "totalRuns": 33
+        },
+        "Saying No": {
+          "total": 11,
+          "everyTime": 11,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 33,
+          "totalRuns": 33
+        },
+        "NPC Attitudes": {
+          "total": 2,
+          "everyTime": 2,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 6,
+          "totalRuns": 6
+        }
+      },
+      "faults": {
+        "deadContinues": 58,
+        "repeats": 2,
+        "errors": 0,
+        "pcLineHijacks": 0,
+        "deadNpcViolations": 0,
+        "stageDrops": 1
+      },
+      "schema": {
+        "firstTry": 1270,
+        "total": 1270
+      },
+      "calls": 1270,
+      "tasks": 683,
+      "tokens": {
+        "input": 28427203,
+        "output": 1168521,
+        "cacheRead": 12145664,
+        "cacheWrite": 0
+      },
+      "taskMedianMs": 26124,
+      "taskP95Ms": 66795,
+      "price": {
+        "inputPerMTok": 2,
+        "outputPerMTok": 6,
+        "cacheReadPerMTok": 0.5,
+        "readAt": "2026-12-02",
+        "source": "https://docs.x.ai/docs/models"
+      }
+    },
+    {
       "id": "gemini-hydrogen",
       "stamps": [
         {

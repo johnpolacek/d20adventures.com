@@ -363,6 +363,7 @@ export default function Method() {
                   return (
                     <li key={row.id}>
                       <ModelName id={m.id} name={m.name} /> ({s.provider}, {s.resolvedModel ?? s.askedModel ?? m.model}
+                      {s.effort && s.effort !== benchEffort ? `, ${s.effort} effort` : ""}
                       {s.cliVersion ? `, ${s.cliVersion}` : ""}, {day(s.at)}
                       {detailsOf(row.id) ? `, ${row.calls.toLocaleString("en-US")} calls` : ""})
                     </li>
