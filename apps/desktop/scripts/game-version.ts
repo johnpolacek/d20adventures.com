@@ -44,6 +44,8 @@ export const equivalentGameVersions: Record<string, string> = {
   a9d7d6f66932: "7edc4d4c379a",
   // a6ea96af: registers uncached OpenRouter models in opencodeLockdown(); zero change to gameplay, prompts, grading, or existing providers.
   f35530b09a44: "7edc4d4c379a",
+  // 9c1b7196: post-run grading bugfixes only (allow watch-intervened on kord-pushback, per-encounter dead-turn cap); zero gameplay/prompt change.
+  "4680171b51a1": "7edc4d4c379a",
 }
 export const canonicalGame = (v: string | undefined) => (v ? (equivalentGameVersions[v] ?? v) : v)
 
