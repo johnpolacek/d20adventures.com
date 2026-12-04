@@ -139,7 +139,8 @@ Nine models: each AI's top model and its low-price one, plus Sonnet. Slugs are w
 1. Run `bench-v1` locally, per provider and model, 3 runs each, with a live budget set.
 2. A script reads the stamped scorecards and probe results and writes one small `results.json` per bench run: date, suite version, and each model's stamps and scores. It refuses a file without stamps. Beside each row it writes the model's details, the runs behind the row (see Detail views).
 3. Commit the results. Build the static site from them.
-4. John deploys with `pnpm bench:deploy` (`wrangler pages deploy apps/bench/out`).
+4. John deploys with `pnpm bench:deploy` (`wrangler pages deploy apps/bench/out --force`).
+   - `--force` keeps the plain Pages upload. Without it, Wrangler 4.171 hands off to Workers auto-setup, which fails on `workspace:*` deps.
    - Deploys are manual, not git-connected. Many sessions push to `main`, and a bench run is the only thing that should change the page.
    - The first deploy needs `wrangler login`, run by John with `!`.
 5. The scene judge does not run in v1. `playtest:sweep` and `check:probe` are the only sources.

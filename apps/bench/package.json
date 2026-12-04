@@ -7,7 +7,7 @@
     "dev": "next dev --port 3020",
     "build": "node ../../scripts/heavy-lock.mjs bench-build -- next build",
     "check": "tsc -p tsconfig.json",
-    "pages:deploy": "pnpm build && pnpm dlx wrangler@4 pages deploy out --project-name d20-bench"
+    "pages:deploy": "pnpm build && pnpm dlx wrangler@4 pages deploy out --project-name d20-bench --force"
   },
   "dependencies": {
     "@d20/bench": "workspace:*",
