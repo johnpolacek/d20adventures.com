@@ -724,6 +724,7 @@ export function HostedLobby(props: {
   onQueueFigure?: (args: QueueFigureArgs) => void
   onSetFigurePolicy?: (policy: FigurePolicy) => void
   onSetPortraitPolicy?: (policy: PortraitPolicy) => void
+  onSaveFalKey?: (key: string) => Promise<void>
   // Where guests choose first, the heroes nobody chose that go to AI. The rest are the host's.
   onStart: (ais?: string[]) => void
   onHome: () => void
@@ -814,6 +815,7 @@ export function HostedLobby(props: {
                 disabled={props.busy}
                 onPortrait={(policy) => props.onSetPortraitPolicy?.(policy)}
                 onFigure={props.onSetFigurePolicy}
+                onSaveFalKey={props.onSaveFalKey}
               />
             </div>
           )}

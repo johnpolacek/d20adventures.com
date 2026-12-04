@@ -79,6 +79,7 @@ export function NewGame(props: {
   linked: boolean | "offline"
   onLink?: () => void
   capabilities?: HostFigureCapabilities | null
+  onSaveFalKey?: (key: string) => Promise<void>
   // Hosting the adventure on the website for friends instead: the player's heroes, and the heroes held for guests.
   // Needs a linked account, so Invite links first. Without a hero for the player, guests choose first, or with
   // watch the player has no hero at all. open is how many more seats take a guest's own hero, and approve whether
@@ -485,6 +486,7 @@ export function NewGame(props: {
             capabilities={props.capabilities}
             onPortrait={choosePortrait}
             onFigure={choosePolicy}
+            onSaveFalKey={props.onSaveFalKey}
           />
         </div>
       )}

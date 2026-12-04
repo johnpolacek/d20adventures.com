@@ -318,9 +318,11 @@ export function DesktopGame() {
   useEffect(() => {
     if (screen === "hosting" || screen === "new") refreshCapabilities()
   }, [screen, refreshCapabilities])
+  // The host worker reads the key as it starts, so one waiting in a lobby starts again to use it.
   const saveFalKey = async (key: string) => {
     await setFalKey(key)
     refreshCapabilities()
+    if (inLobby && hosting && worker?.adventureId === hosting) await hostStart(hosting, provider, pickedModel).catch((e) => setError(String(e)))
   }
   const removeFalKey = async () => {
     await clearFalKey()
@@ -566,6 +568,7 @@ export function DesktopGame() {
             onQueueFigure={(args) => void act(() => host({ kind: "hostQueueFigure", adventureId: hosting, ...args }))}
             onSetFigurePolicy={(policy) => void act(() => host({ kind: "hostSetFigurePolicy", adventureId: hosting, policy }))}
             onSetPortraitPolicy={(policy) => void act(() => host({ kind: "hostSetPortraitPolicy", adventureId: hosting, policy }))}
+            onSaveFalKey={saveFalKey}
             onStart={(ais) => void act(() => host({ kind: "hostStart", adventureId: hosting, ais }))}
             onHome={goHome}
           />
@@ -660,6 +663,7 @@ export function DesktopGame() {
                             provider={provider}
                             pickedModel={pickedModel}
                             onProvider={pickGm}
+                            onSaveFalKey={saveFalKey}
                             busy={working || sending}
                             waiting={stageState.waiting}
                             stageProgress={stageState.progress}
