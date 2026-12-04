@@ -17,7 +17,7 @@ import { type CastMember, Standees } from "./figures/standees"
 import { V } from "./kit/geometry"
 import { createRand, hashSeed } from "./kit/rng"
 import { type CameraMove, type Ease, eased, type Impact } from "./director"
-import { birds, type Disposable, dust, type LifeUpdate, land } from "./life"
+import { birds, type Disposable, dust, embers, type LifeUpdate, land } from "./life"
 import { LookControls } from "./look"
 import { QueueLoop } from "./loops/queue"
 import { createShared, type SharedUniforms } from "./materials/atmosphere"
@@ -455,6 +455,7 @@ export class Stage {
     this.backdropReady = Promise.all(backdrops.map((b) => b.ready)).then(() => undefined)
     if (set.life.birds) this.life.push(birds(this.world, this.shared, rand.fork("birds"), set.life.birds))
     if (set.life.dust) this.life.push(dust(this.world, this.shared, rand.fork("dust"), set.life.dust))
+    if (set.life.embers) this.life.push(embers(this.world, rand.fork("embers"), set.life.embers, () => this.cam.tripod?.aim ?? this.controls?.target ?? this.camera.position))
 
     const maxAnisotropy = renderer.capabilities.getMaxAnisotropy()
     this.crowd = new Crowd({

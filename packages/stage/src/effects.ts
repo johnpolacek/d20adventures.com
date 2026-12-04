@@ -3,13 +3,17 @@ import type { TierName } from "./quality"
 import {
   createAuraVeil,
   createCrystalLance,
+  createGroundGlow,
   createGroundMark,
   createLightningBolt,
   createParticleCloud,
   createShardBurst,
   createShockSprite,
+  createSlashArc,
   createSpellRibbon,
   createSpellWarmup,
+  groundFlare,
+  groundSpread,
   paletteOf,
   scaleCount,
   tierBudget,
@@ -25,7 +29,7 @@ import type { Surface } from "./surface"
 // attacks and spells, and objects shown in a hand or passed between two people. Each one plays once and is gone. One
 // point light is kept for them from the start, dark when idle, so lighting an effect never changes the shaders.
 // Procedural GPU spell VFX in `spell-vfx.ts` are adapted from MIT-licensed Three.js work:
-// Patch Elements / Ultra Elements (Patch, Humpalumps) and Small Magic (Patch).
+// Patch Elements / Ultra Elements (Patch, Humpalumps), Small Magic (Patch), and The Lost Storm contributors.
 
 export const EFFECT_KINDS = ["arrow", "bolt", "beam", "burst", "aura", "sparkles", "slash", "impact", "mist"] as const
 export const ELEMENTS = ["fire", "frost", "lightning", "radiant", "nature", "shadow", "arcane"] as const
@@ -170,9 +174,6 @@ export class Effects {
   private glow(color: string, opacity = 1) {
     this.soft ??= softTexture()
     return new THREE.SpriteMaterial({ map: this.soft, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false })
-  }
-  private additive(color: string, opacity = 1) {
-    return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true })
   }
   // The shared light, lent to one effect at a time: the latest takes it.
   private lamp(owner: Live, at: THREE.Vector3, color: string, intensity: number) {
@@ -875,10 +876,152 @@ export class Effects {
     )
   }
 
+  // Fire burst (adapted from The Lost Storm fire-look.ts + fire-burst.ts + ground-light.ts, MIT):
+  // organic FBM glowing fire bed, expanding golden flare ring, and rising clumps of hot flame & ember dots.
+  private fireBurst(at: EffectEnd, scale = 1) {
+    const pal = paletteOf("fire")
+    const color = effectColor("fire", "steel")
+    const center = at.at.clone()
+    const D = 1.05
+    const radius = 1.35 * scale
+    const disposers: (() => void)[] = []
+    const objects: THREE.Object3D[] = []
+
+    const fireBed = createGroundGlow("#ff7a1f", {
+      radius: 1.4 * scale,
+      fill: 0.35,
+      band: 0.7,
+      width: 0.4 * scale,
+      wobble: 0.45 * scale,
+      grain: 0.65,
+    })
+    fireBed.mesh.position.set(center.x, 0.035, center.z)
+    objects.push(fireBed.mesh)
+    disposers.push(() => fireBed.dispose())
+
+    const flareRing = createGroundGlow("#ffd088", {
+      radius: 1.55 * scale,
+      fill: 0.18,
+      band: 1.0,
+      width: 0.26 * scale,
+      wobble: 0.14 * scale,
+    })
+    flareRing.mesh.position.set(center.x, 0.05, center.z)
+    objects.push(flareRing.mesh)
+    disposers.push(() => flareRing.dispose())
+
+    const fireCloudPal: ElementPalette = {
+      ...pal,
+      dark: new THREE.Color("#ff6a1f"),
+      primary: new THREE.Color("#ffb347"),
+      core: new THREE.Color("#ffe2a6"),
+    }
+    const seeds: ParticleSeed[] = []
+    const nFlareClumps = Math.max(5, Math.round(scaleCount(12, this.tier, 5)))
+    for (let c = 0; c < nFlareClumps; c++) {
+      const ang = ((c + Math.random() * 0.8) / nFlareClumps) * Math.PI * 2
+      const reach = radius * (0.28 + 0.72 * Math.random())
+      const sx = center.x + Math.sin(ang) * reach
+      const sz = center.z + Math.cos(ang) * reach
+      for (let k = 0; k < 4; k++) {
+        const a = Math.random() * Math.PI * 2
+        const spd = rng(0.3, 1.4) * scale
+        const s0 = rng(0.24, 0.42) * scale
+        seeds.push({
+          x: sx + rnd(0.22 * scale),
+          y: 0.18 + rnd(0.1 * scale),
+          z: sz + rnd(0.22 * scale),
+          birth: rng(0, 0.08),
+          vx: Math.sin(a) * spd,
+          vy: rng(1.8, 3.6) * scale,
+          vz: Math.cos(a) * spd,
+          life: rng(0.35, 0.65),
+          size0: s0,
+          size1: s0 * 0.35,
+          kind: 6,
+          seed: Math.random() < 0.55 ? rng(0.55, 0.95) : rng(0.05, 0.45),
+        })
+      }
+    }
+    const lickSteps = Math.max(8, Math.round(scaleCount(18, this.tier, 8)))
+    for (let step = 0; step < lickSteps; step++) {
+      const birth = (step / lickSteps) * 0.65
+      const ang = Math.random() * Math.PI * 2
+      const reach = radius * (0.68 + 0.32 * Math.random())
+      const sx = center.x + Math.sin(ang) * reach
+      const sz = center.z + Math.cos(ang) * reach
+      for (let k = 0; k < 3; k++) {
+        const a = Math.random() * Math.PI * 2
+        const spd = rng(0.1, 0.6) * scale
+        const s0 = rng(0.16, 0.32) * scale
+        seeds.push({
+          x: sx + rnd(0.18 * scale),
+          y: 0.14 + rnd(0.08 * scale),
+          z: sz + rnd(0.18 * scale),
+          birth,
+          vx: Math.sin(a) * spd,
+          vy: rng(1.5, 2.9) * scale,
+          vz: Math.cos(a) * spd,
+          life: rng(0.3, 0.52),
+          size0: s0,
+          size1: s0 * 0.35,
+          kind: 6,
+          seed: rng(0.15, 0.72),
+        })
+      }
+      if (Math.random() < 0.7) {
+        const a = Math.random() * Math.PI * 2
+        const spd = rng(0.2, 0.9) * scale
+        const es = rng(0.045, 0.085) * scale
+        seeds.push({
+          x: sx + rnd(0.3 * scale),
+          y: 0.15,
+          z: sz + rnd(0.3 * scale),
+          birth,
+          vx: Math.sin(a) * spd,
+          vy: rng(2.0, 3.8) * scale,
+          vz: Math.cos(a) * spd,
+          life: rng(0.6, 1.0),
+          size0: es,
+          size1: es * 0.35,
+          kind: 6,
+          seed: rng(0.75, 1.0),
+        })
+      }
+    }
+    const cloud = createParticleCloud(seeds, fireCloudPal, {
+      gravity: -1.65,
+      drag: 1.45,
+      curl: 0.22,
+      emissive: 1.35,
+    })
+    objects.push(cloud.mesh)
+    disposers.push(() => cloud.dispose())
+
+    if (at.id) this.host.hit(at.id, color, 1)
+    return this.add(
+      D,
+      objects,
+      (t, _dt, self) => {
+        const s = t * D
+        const rt = Math.min(1, s / 0.7)
+        fireBed.update({ strength: Math.exp(-s / 0.15) * 1.1 + 0.55 * fade(t, 0.05, 0.55), time: s, front: 1 })
+        flareRing.update({ strength: 0.85 * groundFlare(rt), time: s, front: groundSpread(rt) })
+        cloud.update(s, { alpha: 1, viewportH: this.viewportH })
+        this.lamp(self, center, pal.light, 5.0 * scale * Math.pow(1 - t, 1.3))
+      },
+      () => {
+        for (const fn of disposers) fn()
+      }
+    )
+  }
+
   // Elemental burst: exact-chord shockwave shell, sharp ground shock ring, plasma pop, elemental ground mark
-  // (scorch crater, creeping frost, Lichtenberg veins, SDF rune sigil, bloom ring), particle eruption, and shards/arcs.
+  // (creeping frost, Lichtenberg veins, SDF rune sigil, bloom ring), particle eruption, and shards/arcs.
+  // Fire uses the Lost Storm organic fire bed + flare ring + rising flame clumps (`fireBurst`).
   private burst(at: EffectEnd, element?: Element, scale = 1) {
     const el: Element = element ?? "arcane"
+    if (el === "fire") return this.fireBurst(at, scale)
     const pal = paletteOf(el)
     const color = effectColor(element, "steel")
     const center = at.at.clone()
@@ -926,16 +1069,7 @@ export class Effects {
       const oz = center.z + dz * 0.14 * scale
       const birth = rng(0, 0.08)
 
-      if (el === "fire") {
-        const roll = Math.random()
-        if (roll < 0.36) {
-          seeds.push({ x: ox, y: oy, z: oz, birth, vx: dx * spd * 0.65, vy: Math.abs(dy) * spd * 0.75 + 0.9, vz: dz * spd * 0.65, life: rng(0.32, 0.62), size0: rng(0.24, 0.42) * scale, size1: rng(0.12, 0.24) * scale, kind: 0 })
-        } else if (roll < 0.76) {
-          seeds.push({ x: ox, y: oy, z: oz, birth, vx: dx * spd * 1.15, vy: Math.abs(dy) * spd * 0.95 + 1.1, vz: dz * spd * 1.15, life: rng(0.45, 0.88), size0: rng(0.024, 0.046) * scale, size1: 0.008, spin: 0.04, kind: 1 })
-        } else {
-          seeds.push({ x: ox, y: oy + 0.12, z: oz, birth: birth + 0.05, vx: dx * spd * 0.35, vy: rng(0.7, 1.5), vz: dz * spd * 0.35, life: rng(0.55, 0.92), size0: 0.22 * scale, size1: rng(0.58, 0.88) * scale, kind: 4 })
-        }
-      } else if (el === "frost") {
+      if (el === "frost") {
         const roll = Math.random()
         if (roll < 0.4) {
           seeds.push({ x: ox, y: oy, z: oz, birth, vx: dx * spd * 0.45, vy: rng(-0.2, 0.45), vz: dz * spd * 0.45, life: rng(0.52, 0.92), size0: 0.22 * scale, size1: rng(0.55, 0.82) * scale, kind: 4 })
@@ -995,13 +1129,13 @@ export class Effects {
       }
     }
     const cloud = createParticleCloud(seeds, pal, {
-      gravity: el === "fire" ? -0.4 : el === "frost" ? 1.1 : el === "lightning" ? 3.5 : 1.4,
+      gravity: el === "frost" ? 1.1 : el === "lightning" ? 3.5 : 1.4,
       drag: 1.75,
       curl: 0.35,
       emissive: el === "shadow" ? 1.7 : 2.0,
-      useFireRamp: el === "fire",
+      useFireRamp: false,
       puffOpacity: el === "shadow" ? 0.78 : 0.48,
-      smokeDarken: el === "fire" || el === "shadow",
+      smokeDarken: el === "shadow",
     })
     objects.push(cloud.mesh)
     disposers.push(() => cloud.dispose())
@@ -1288,41 +1422,142 @@ export class Effects {
     )
   }
 
+  // Sweeping tapered blade slash (adapted from The Lost Storm effect-shapes.ts slashMesh, MIT).
   private slash(at: EffectEnd, element?: Element) {
     const color = effectColor(element, "steel")
-    const arc = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.6, 32, 1, 0, Math.PI * 0.75), this.additive(color, 0.75))
-    const holder = new THREE.Group()
-    holder.position.copy(at.at)
-    // Facing the camera, cutting down across the body.
-    holder.lookAt(this.host.camera.position)
-    arc.rotation.z = Math.PI * 0.2
-    holder.add(arc)
-    holder.position.add(this.host.camera.position.clone().sub(at.at).normalize().multiplyScalar(0.2))
+    const arc = createSlashArc(color, { reach: 0.92 })
+    const toCam = this.host.camera.position.clone().sub(at.at).setY(0)
+    const yaw = toCam.lengthSq() > 1e-6 ? Math.atan2(toCam.x, toCam.z) : 0
+    if (toCam.lengthSq() > 1e-6) toCam.normalize()
+    // Positioned slightly above chest and tilted across the torso so the sweeping front edge cuts right through `at.at`.
+    arc.mesh.position.set(at.at.x - toCam.x * 0.08, at.at.y + 0.36, at.at.z - toCam.z * 0.08)
+    arc.mesh.rotation.set(0.62, yaw, -0.35, "YXZ")
+    const D = 0.42
     let struck = false
-    return this.add(0.45, [holder], (t) => {
-      arc.rotation.z = Math.PI * 0.2 - ease(Math.min(1, t * 1.8)) * Math.PI * 0.55
-      ;(arc.material as THREE.MeshBasicMaterial).opacity = 0.75 * (1 - ease(Math.max(0, t - 0.45) / 0.55))
-      if (!struck && t > 0.35) {
-        struck = true
-        if (at.id) this.host.hit(at.id, element ? color : COLORS.blood, 1)
-      }
-    })
+    return this.add(
+      D,
+      [arc.mesh],
+      (t, _dt, self) => {
+        const s = t * D
+        arc.mesh.visible = s <= 0.38
+        arc.update(Math.min(1, s / 0.36))
+        this.lamp(self, at.at, color, 1.8 * (1 - t))
+        if (!struck && t > 0.35) {
+          struck = true
+          if (at.id) this.host.hit(at.id, element ? color : COLORS.blood, 1)
+        }
+      },
+      () => arc.dispose()
+    )
   }
 
+  // Hit & finishing-blow burst (adapted from The Lost Storm death-bursts.ts + ground-light.ts, MIT):
+  // directional debris spray + rising wisps/embers + expanding organic ground glow ring + flash light.
   private impact(at: EffectEnd, element?: Element, scale = 1) {
     const color = effectColor(element, "steel")
-    const star = new THREE.Sprite(this.glow(color))
-    star.position.copy(at.at)
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 28), this.additive(color, 0.8))
-    ring.position.copy(at.at)
-    ring.lookAt(this.host.camera.position)
-    if (at.id) this.host.hit(at.id, element ? color : COLORS.blood, scale)
-    return this.add(0.4, [star, ring], (t) => {
-      star.scale.setScalar((0.3 + 0.9 * ease(t)) * scale)
-      ;(star.material as THREE.SpriteMaterial).opacity = 1 - t
-      ring.scale.setScalar((0.15 + 0.5 * ease(t)) * scale)
-      ;(ring.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - t)
+    const center = at.at.clone()
+    const D = 0.85
+    const disposers: (() => void)[] = []
+    const objects: THREE.Object3D[] = []
+
+    const ringColor = element ? effectColor(element) : "#ff7a1a"
+    const ring = createGroundGlow(ringColor, {
+      radius: 1.9 * scale,
+      fill: 0.18,
+      band: 1.0,
+      width: 0.3 * scale,
+      wobble: 0.15 * scale,
     })
+    ring.mesh.position.set(center.x, 0.045, center.z)
+    objects.push(ring.mesh)
+    disposers.push(() => ring.dispose())
+
+    // Knockback axis angles slightly away from the camera so directional debris fans across the frame cleanly.
+    const toCam = this.host.camera.position.clone().sub(center).setY(0)
+    const baseAngle = toCam.lengthSq() > 1e-6 ? Math.atan2(-toCam.x, -toCam.z) + 0.55 : Math.PI * 0.35
+
+    const basePal = element ? paletteOf(element) : paletteOf("fire")
+    const debrisPal: ElementPalette = element
+      ? { ...basePal, dark: basePal.secondary, primary: basePal.primary, core: basePal.core }
+      : { ...basePal, dark: new THREE.Color("#8a2822"), primary: new THREE.Color("#ff7a1a"), core: new THREE.Color("#e9e2cf") }
+
+    const nDebris = scaleCount(26, this.tier, 10)
+    const debrisSeeds: ParticleSeed[] = []
+    for (let i = 0; i < nDebris; i++) {
+      const a = baseAngle + rnd(1.2)
+      const spd = rng(1.8, 6.2) * scale
+      const s0 = rng(0.08, 0.2) * scale
+      debrisSeeds.push({
+        x: center.x + rnd(0.15 * scale),
+        y: Math.max(0.2, center.y + rnd(0.15 * scale)),
+        z: center.z + rnd(0.15 * scale),
+        birth: 0,
+        vx: Math.sin(a) * spd,
+        vy: rng(1.2, 4.8) * scale,
+        vz: Math.cos(a) * spd,
+        life: rng(0.35, 0.8),
+        size0: s0,
+        size1: s0 * 0.35,
+        kind: 6,
+        seed: rng(0.0, 0.35),
+      })
+    }
+    const debrisCloud = createParticleCloud(debrisSeeds, debrisPal, {
+      gravity: 9.5,
+      drag: 2.2,
+      curl: 0.08,
+      emissive: 1.25,
+    })
+    objects.push(debrisCloud.mesh)
+    disposers.push(() => debrisCloud.dispose())
+
+    const nWisps = scaleCount(34, this.tier, 12)
+    const wispSeeds: ParticleSeed[] = []
+    for (let i = 0; i < nWisps; i++) {
+      const a = Math.random() * Math.PI * 2
+      const isEmber = i < nWisps * 0.55
+      const spd = (isEmber ? rng(1.0, 4.0) : rng(0.4, 2.1)) * scale
+      const s0 = (isEmber ? rng(0.055, 0.13) : rng(0.11, 0.26)) * scale
+      wispSeeds.push({
+        x: center.x + rnd((isEmber ? 0.28 : 0.16) * scale),
+        y: Math.max(0.25, center.y + rnd(0.2 * scale)),
+        z: center.z + rnd((isEmber ? 0.28 : 0.16) * scale),
+        birth: 0,
+        vx: Math.sin(a) * spd,
+        vy: (isEmber ? rng(1.8, 5.0) : rng(1.2, 3.8)) * scale,
+        vz: Math.cos(a) * spd,
+        life: isEmber ? rng(0.35, 0.82) : rng(0.42, 0.85),
+        size0: s0,
+        size1: s0 * 0.35,
+        kind: 6,
+        seed: isEmber ? rng(0.45, 0.85) : rng(0.75, 1.0),
+      })
+    }
+    const wispCloud = createParticleCloud(wispSeeds, debrisPal, {
+      gravity: element === "lightning" || element === "frost" ? 3.5 : -1.6,
+      drag: 1.35,
+      curl: 0.22,
+      emissive: 1.4,
+    })
+    objects.push(wispCloud.mesh)
+    disposers.push(() => wispCloud.dispose())
+
+    if (at.id) this.host.hit(at.id, element ? color : COLORS.blood, scale)
+    return this.add(
+      D,
+      objects,
+      (t, _dt, self) => {
+        const s = t * D
+        const rt = Math.min(1, s / 0.4)
+        ring.update({ strength: 0.95 * groundFlare(rt), time: s, front: groundSpread(rt) })
+        debrisCloud.update(s, { alpha: 1, viewportH: this.viewportH })
+        wispCloud.update(s, { alpha: 1, viewportH: this.viewportH })
+        this.lamp(self, center, ringColor, 4.0 * scale * Math.exp(-s / 0.14))
+      },
+      () => {
+        for (const fn of disposers) fn()
+      }
+    )
   }
 
   // Elemental mist: noise-eroded volumetric puffs (premultiplied so shadow/smoke actually darken) + elemental accents.

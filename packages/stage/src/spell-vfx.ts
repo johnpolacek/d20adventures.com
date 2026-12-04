@@ -1,7 +1,7 @@
 /**
  * Procedural GPU spell VFX primitives for Stageview.
  *
- * Adapted from two MIT-licensed Three.js projects (code & shaders only; zero external assets):
+ * Adapted from three MIT-licensed Three.js projects (code & shaders only; zero external assets):
  * - Ultra Elements / Patch Elements (https://git.patch.gg/patch/elements, https://github.com/Humpalumps/ultra-elements)
  *   Copyright (c) 2026 Patch; Copyright (c) 2026 Humpalumps (MIT License)
  *   Techniques: midpoint-displacement GPU lightning strips (Bolts.js), procedural SDF rune sigils (Sigils.js),
@@ -11,6 +11,10 @@
  *   Copyright (c) 2026 Patch (MIT License)
  *   Techniques: scrolling dual-stream camera-facing spell ribbons (beam.js), premultiplied fire/smoke/mote/leaf
  *   billboard shaders (fx.js, flames.js), and ground cast rings.
+ * - The Lost Storm
+ *   Copyright (c) 2026 The Lost Storm contributors (MIT License)
+ *   Techniques: sweeping tapered blade slash arc (effect-shapes.ts), FBM-wobbled organic ground glow & flare rings
+ *   (ground-light.ts), soft glowing radial fire/debris particles (particles.ts, fire-look.ts, death-bursts.ts).
  * - Hash without Sine (https://www.shadertoy.com/view/4djSRW)
  *   Copyright (c) 2014 David Hoskins (MIT License).
  *
@@ -690,7 +694,8 @@ export function createSpellRibbon(
 // 3 = glowing wisp / orb (additive soft halo)
 // 4 = volumetric noise-eroded puff (premultiplied mist/smoke/shadow/spore)
 // 5 = tumbling leaf / petal (premultiplied pointed silhouette)
-export type ParticleKind = 0 | 1 | 2 | 3 | 4 | 5
+// 6 = soft radial glow dot (The Lost Storm particles.ts; seed interpolates uColDark -> uColMid -> uColCore)
+export type ParticleKind = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
 export interface ParticleSeed {
   x: number
@@ -921,17 +926,29 @@ void main() {
     return;
   }
 
-  // 5: Tumbling botanical leaf / petal (blendi/small-magic fx.js)
-  float flip = 0.26 + 0.74 * abs(sin(u * 8.5 + seed * 23.0));
-  float tapered = pow(max(1.0 - vUv.y * vUv.y, 0.0), 0.72);
-  float lx = abs(vUv.x) / flip / max(tapered * 0.58, 1e-3);
-  float leaf = 1.0 - smoothstep(0.76, 0.96, lx);
-  float a = leaf * smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.75, 1.0, u)) * gain;
-  if (a < 0.01) discard;
-  float vein = exp(-pow(abs(vUv.x) / max(flip * 0.06, 0.01), 2.0)) * 0.45;
-  float shade = 0.35 + 0.65 * flip * (vUv.y * 0.45 + 0.55);
-  vec3 col = mix(uColDark, uColMid, shade) + uColCore * (vein * 0.55 + (1.0 - lx) * 0.12);
-  gl_FragColor = vec4(col * a, a);
+  if (kind < 5.5) {
+    // 5: Tumbling botanical leaf / petal (blendi/small-magic fx.js)
+    float flip = 0.26 + 0.74 * abs(sin(u * 8.5 + seed * 23.0));
+    float tapered = pow(max(1.0 - vUv.y * vUv.y, 0.0), 0.72);
+    float lx = abs(vUv.x) / flip / max(tapered * 0.58, 1e-3);
+    float leaf = 1.0 - smoothstep(0.76, 0.96, lx);
+    float a = leaf * smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.75, 1.0, u)) * gain;
+    if (a < 0.01) discard;
+    float vein = exp(-pow(abs(vUv.x) / max(flip * 0.06, 0.01), 2.0)) * 0.45;
+    float shade = 0.35 + 0.65 * flip * (vUv.y * 0.45 + 0.55);
+    vec3 col = mix(uColDark, uColMid, shade) + uColCore * (vein * 0.55 + (1.0 - lx) * 0.12);
+    gl_FragColor = vec4(col * a, a);
+    return;
+  }
+
+  // 6: Soft radial glow dot (The Lost Storm particles.ts, MIT)
+  float falloff = 1.0 - smoothstep(0.0, 1.0, r);
+  float fadeIn = smoothstep(0.0, 0.12, u);
+  float fadeOut = min(1.0, (1.0 - u) * 2.2);
+  float a = falloff * fadeIn * fadeOut * gain;
+  if (a < 0.004) discard;
+  vec3 col = seed < 0.5 ? mix(uColDark, uColMid, seed * 2.0) : mix(uColMid, uColCore, (seed - 0.5) * 2.0);
+  gl_FragColor = vec4(col * a * uTone.x, 0.0);
 }
 `
 
@@ -1834,9 +1851,242 @@ export function createCrystalLance(palette: ElementPalette): { mesh: THREE.Mesh;
   }
 }
 
+// ── 8. Organic FBM Ground Glow & Expanding Flare Ring (The Lost Storm ground-light.ts, MIT) ───────────────────────────
+
+function lsSmooth(t: number): number {
+  const c = Math.min(1, Math.max(0, t))
+  return c * c * (3 - 2 * c)
+}
+
+export function groundFlare(t: number): number {
+  return lsSmooth(t / 0.14) * (1 - lsSmooth(t))
+}
+
+export function groundSpread(t: number): number {
+  const c = Math.min(1, Math.max(0, t))
+  return 1 - (1 - c) * (1 - c) * (1 - c)
+}
+
+const GROUND_GLOW_FRAG = /* glsl */ `
+uniform vec3 uColor;
+uniform vec4 uState;  // x: strength, y: time, z: front (0..1), w: seed
+uniform vec4 uShape;  // x: extent, y: radius, z: width, w: wobble
+uniform vec4 uMix;    // x: fill, y: band, z: hollow, w: grain
+varying vec2 vQ;
+
+float gHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float gNoise(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), u.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float gFbm(vec2 p) { return gNoise(p) * 0.55 + gNoise(p * 2.07 + 17.3) * 0.3 + gNoise(p * 4.13 + 41.9) * 0.15; }
+float gSoft(float edge, float w, float x) { return 1.0 - smoothstep(edge - w, edge + w, x); }
+
+void main() {
+  float strength = uState.x;
+  if (strength <= 0.002) discard;
+  float time = uState.y;
+  float front = uState.z;
+  float seed = uState.w;
+  float extent = uShape.x;
+  float radius = uShape.y;
+  float w = max(uShape.z, 0.001);
+  float wobbleAmp = uShape.w;
+
+  vec2 vSpot = vQ * extent;
+  float r = length(vSpot);
+  vec2 scaled = vSpot / max(radius, 0.5);
+  float outline = gFbm(scaled * 1.5 + vec2(seed, time * 0.18)) - 0.5;
+  float inside = gFbm(vSpot * 0.55 + vec2(seed * 1.7 + time * 0.22, -time * 0.132));
+  float meander = gFbm(vSpot * 0.45 + vec2(seed * 0.7, time * 0.12)) - 0.5;
+  float reach = radius * front;
+  float wobble = (outline + meander * 0.8) * wobbleAmp * 1.8;
+  float at = r + wobble;
+
+  float fill = gSoft(reach, w * 1.5, at) * mix(1.0, 0.3 + 0.7 * smoothstep(0.0, max(reach, 0.001), at), uMix.z);
+  float off = at - reach;
+  float spreadW = w * (off < 0.0 ? 2.2 : 0.85);
+  float roundBand = exp(-(off * off) / (spreadW * spreadW));
+  float broken = smoothstep(0.2, 0.8, gFbm(scaled * 2.2 + vec2(seed * 0.3, time * 0.15)));
+  float band = roundBand * mix(1.0, broken * 1.5, 0.8);
+
+  float life = 1.0 - uMix.w * inside;
+  float glow = max((fill * uMix.x + band * uMix.y) * life * strength, 0.0);
+  if (glow <= 0.003) discard;
+  vec3 lit = uColor * glow;
+  lit /= max(1.0, max(lit.r, max(lit.g, lit.b)) / 0.95);
+  gl_FragColor = vec4(lit, clamp(glow * 0.45, 0.0, 1.0));
+}
+`
+
+export interface GroundGlowHandle {
+  mesh: THREE.Mesh
+  update(opts: { strength: number; time: number; front?: number }): void
+  dispose(): void
+}
+
+export function createGroundGlow(
+  color: THREE.Color | string,
+  {
+    radius = 1.4,
+    fill = 0.25,
+    band = 1.0,
+    width = 0.28,
+    wobble = 0.18,
+    hollow = 0,
+    grain = 0.55,
+    seed = Math.random() * 40,
+  }: {
+    radius?: number
+    fill?: number
+    band?: number
+    width?: number
+    wobble?: number
+    hollow?: number
+    grain?: number
+    seed?: number
+  } = {}
+): GroundGlowHandle {
+  const w = Math.max(width, 0.12)
+  const extent = radius + w * 3.2 + wobble * 1.8
+  const uniforms = {
+    uColor: { value: color instanceof THREE.Color ? color.clone() : new THREE.Color(color) },
+    uState: { value: new THREE.Vector4(0, 0, 1, seed) },
+    uShape: { value: new THREE.Vector4(extent, radius, w, wobble) },
+    uMix: { value: new THREE.Vector4(fill, band, hollow, grain) },
+  }
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: GROUND_VERT,
+    fragmentShader: GROUND_GLOW_FRAG,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    ...PREMUL_BLENDING,
+  })
+  mat.customProgramCacheKey = () => "d20-spell-ground-glow"
+  const mesh = new THREE.Mesh(groundQuadGeometry(), mat)
+  mesh.rotation.x = -Math.PI / 2
+  mesh.scale.setScalar(extent)
+  mesh.frustumCulled = false
+  mesh.renderOrder = 6
+  return {
+    mesh,
+    update(o) {
+      uniforms.uState.value.x = Math.max(0, o.strength)
+      uniforms.uState.value.y = o.time
+      if (o.front !== undefined) uniforms.uState.value.z = o.front
+    },
+    dispose() {
+      mat.dispose()
+    },
+  }
+}
+
+// ── 9. Tapered Hot-Edge Melee Slash Arc (The Lost Storm effect-shapes.ts, MIT) ───────────────────────────────────────
+
+const SLASH_SEGMENTS = 28
+const SLASH_ARC_RAD = (135 * Math.PI) / 180
+const SLASH_INNER = 0.42
+
+let sharedSlashGeo: THREE.BufferGeometry | null = null
+function slashArcGeometry(): THREE.BufferGeometry {
+  if (sharedSlashGeo) return sharedSlashGeo
+  const positions: number[] = []
+  const arcs: number[] = []
+  const indices: number[] = []
+  for (let step = 0; step <= SLASH_SEGMENTS; step++) {
+    const t = step / SLASH_SEGMENTS
+    const angle = (t - 0.5) * SLASH_ARC_RAD
+    const s = Math.sin(angle)
+    const c = Math.cos(angle)
+    positions.push(s * SLASH_INNER, 0, c * SLASH_INNER, s, 0, c)
+    arcs.push(t, 0, t, 1)
+    if (step < SLASH_SEGMENTS) {
+      const base = step * 2
+      indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2)
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3))
+  g.setAttribute("arc", new THREE.Float32BufferAttribute(arcs, 2))
+  g.setIndex(indices)
+  sharedSlashGeo = g
+  return g
+}
+
+const SLASH_VERT = /* glsl */ `
+attribute vec2 arc;
+varying vec2 vArc;
+void main() {
+  vArc = arc;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`
+
+const SLASH_FRAG = /* glsl */ `
+uniform vec3 uColor;
+uniform vec2 uState; // x: progress (0..1), y: opacity (0..1)
+varying vec2 vArc;
+void main() {
+  if (uState.y <= 0.002) discard;
+  float head = uState.x * 1.40;
+  float behind = clamp((vArc.x - (head - 0.70)) / 0.70, 0.0, 1.0);
+  float front = 1.0 - smoothstep(head, head + 0.04, vArc.x);
+  float along = behind * behind * front;
+  float width = 0.16 * mix(0.25, 1.0, behind);
+  float off = (vArc.y - 0.82) / max(width, 0.001);
+  float across = exp(-off * off * 2.50);
+  float hot = smoothstep(head - 0.10, head, vArc.x) * front;
+  float alpha = along * across * uState.y;
+  if (alpha <= 0.002) discard;
+  vec3 tint = mix(uColor, vec3(1.0), hot * 0.45);
+  gl_FragColor = vec4(tint * (0.90 + hot * 1.60) * alpha, 0.0);
+}
+`
+
+export interface SlashArcHandle {
+  mesh: THREE.Mesh
+  update(t: number): void
+  dispose(): void
+}
+
+export function createSlashArc(color: THREE.Color | string, { reach = 0.92 }: { reach?: number } = {}): SlashArcHandle {
+  const c = color instanceof THREE.Color ? color.clone() : new THREE.Color(color)
+  c.multiplyScalar(0.95)
+  const uniforms = {
+    uColor: { value: c },
+    uState: { value: new THREE.Vector2(0, 1) },
+  }
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: SLASH_VERT,
+    fragmentShader: SLASH_FRAG,
+    side: THREE.DoubleSide,
+    ...PREMUL_BLENDING,
+  })
+  mat.customProgramCacheKey = () => "d20-spell-slash"
+  const mesh = new THREE.Mesh(slashArcGeometry(), mat)
+  mesh.scale.setScalar(reach)
+  mesh.frustumCulled = false
+  mesh.renderOrder = 9
+  return {
+    mesh,
+    update(t) {
+      const clamped = Math.min(1, Math.max(0, t))
+      const easeOut = 1 - (1 - clamped) * (1 - clamped) * (1 - clamped)
+      uniforms.uState.value.set(easeOut, 1 - clamped * clamped * clamped)
+    },
+    dispose() {
+      mat.dispose()
+    },
+  }
+}
+
 // ── Pre-compilation warmup group ──────────────────────────────────────────────────────────────────────────────────────
 // Held on `Effects.group` at zero-area/collapsed state so `Stage.load()`'s `renderer.compileAsync(scene, camera)`
-// compiles all 6 spell shader programs off the main thread before the first frame — zero recompiles on cast.
+// compiles all spell shader programs off the main thread before the first frame — zero recompiles on cast.
 
 let warmupRefs = 0
 
@@ -1858,18 +2108,22 @@ export function createSpellWarmup(): WarmupPack {
   particles.update(0, { alpha: 0 })
   const ground = createGroundMark(p, { radius: 0.001, intensity: 0 })
   ground.update({ time: 0, reveal: 0, fade: 0 })
+  const groundGlow = createGroundGlow(p.primary, { radius: 0.001 })
+  groundGlow.update({ strength: 0, time: 0 })
   const shock = createShockSprite(p, 0, { scale: 0.001 })
   shock.update({ time: 0, progress: 0, intensity: 0 })
   const veil = createAuraVeil(p, 0.001)
   veil.update(0, 0)
   const shards = createShardBurst([{ x: 0, y: 0, z: 0, birth: 10, vx: 0, vy: 0, vz: 0, life: 0.1, size: 0 }], p)
   shards.update(0)
+  const slash = createSlashArc(p.core, { reach: 0.0001 })
+  slash.update(1)
   const lance = createCrystalLance(ELEMENT_PALETTES.frost)
   lance.mesh.scale.setScalar(0.0001)
   lance.mesh.position.set(0, -100, 0)
   lance.mesh.frustumCulled = false
 
-  group.add(bolt.mesh, ribbon.mesh, particles.mesh, ground.mesh, shock.mesh, veil.mesh, shards.mesh, lance.mesh)
+  group.add(bolt.mesh, ribbon.mesh, particles.mesh, ground.mesh, groundGlow.mesh, shock.mesh, veil.mesh, shards.mesh, slash.mesh, lance.mesh)
   let disposed = false
   return {
     group,
@@ -1880,9 +2134,11 @@ export function createSpellWarmup(): WarmupPack {
       ribbon.dispose()
       particles.dispose()
       ground.dispose()
+      groundGlow.dispose()
       shock.dispose()
       veil.dispose()
       shards.dispose()
+      slash.dispose()
       lance.dispose()
       warmupRefs = Math.max(0, warmupRefs - 1)
       if (warmupRefs === 0) {
@@ -1898,6 +2154,8 @@ export function createSpellWarmup(): WarmupPack {
         sharedVeilGeo = null
         sharedShardBase?.dispose()
         sharedShardBase = null
+        sharedSlashGeo?.dispose()
+        sharedSlashGeo = null
       }
     },
   }

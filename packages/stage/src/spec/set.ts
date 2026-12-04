@@ -492,6 +492,10 @@ export const setSpecSchema = z
           .object({ count: z.number().int().min(1).max(6000), box: z.tuple([coord, coord, coord, coord, coord, coord]), color: color.optional(), pulse: z.boolean().optional() })
           .strict()
           .optional(),
+        embers: z
+          .object({ count: z.number().int().min(1).max(600), span: size(200).optional(), height: size(100).optional(), center: vec3.optional(), color: color.optional() })
+          .strict()
+          .optional(),
       })
       .strict()
       .default({}),

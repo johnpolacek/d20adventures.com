@@ -82,3 +82,36 @@ test("Effects.play() after dispose() resolves at once and adds nothing to the sc
     restore()
   }
 })
+
+test("ported slash, impact, and fire burst play, trigger hit flash, and clean up every mesh on completion", async () => {
+  const restore = installCanvasStub()
+  try {
+    const hits: { id: string; color: string; strength: number }[] = []
+    const cam = new THREE.PerspectiveCamera()
+    cam.position.set(0, 1.6, 4.5)
+    const fx = new Effects({
+      camera: cam,
+      hit: (id, color, strength) => hits.push({ id, color, strength }),
+    })
+
+    const target = { at: new THREE.Vector3(0, 1.1, 0), id: "goblin-1" }
+
+    for (const [kind, element] of [
+      ["slash", undefined],
+      ["impact", undefined],
+      ["burst", "fire"],
+    ] as const) {
+      const done = fx.play(kind, target, target, element)
+      assert.ok(fx.group.children.length > 2, `${kind} should add effect meshes while active`)
+      for (let i = 0; i < 30; i++) fx.update(0.05)
+      await done
+      assert.equal(fx.group.children.length, 2, `${kind} should clean up all meshes on completion`)
+    }
+
+    assert.equal(hits.length, 3)
+    assert.equal(fx.light.intensity, 0)
+    fx.dispose()
+  } finally {
+    restore()
+  }
+})
