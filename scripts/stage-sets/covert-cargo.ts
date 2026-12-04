@@ -782,7 +782,7 @@ function pierSet() {
     "the-crate",
     "mordava-river-pier",
     // Poppen at the crate's end, where he is not hidden behind it. Thalbern stays by the door.
-    [on("lyra", [4.65, -0.2], [4.65, -1.3]), on("poppen", [6.3, -0.9], [5.6, -1.3]), on("thalbern", [5.2, 2.2], [5.2, -1.3])],
+    [on("lyra", [4.65, -0.2], [4.65, -1.3]), on("poppen", [6.2, 0], [5.4, -1.3]), on("thalbern", [5.2, 2.2], [5.2, -1.3])],
     {
       pair: { subjects: [CAST.lyra.id, CAST.poppen.id], offset: [-0.275, 1.7, -2.95], target: [-0.175, 0.6, -0.55], fov: 55, label: "The pair" },
       thalbern: close("thalbern", 2.1, 25, 1.6, 1.49),
