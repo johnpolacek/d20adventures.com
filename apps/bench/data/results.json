@@ -9,6 +9,132 @@
   },
   "models": [
     {
+      "id": "claude-sonnet",
+      "stamps": [
+        {
+          "provider": "claude",
+          "askedModel": "sonnet",
+          "resolvedModel": "claude-sonnet-5-5",
+          "effort": "medium",
+          "cliVersion": "2.1.336 (Claude Code)",
+          "gitSha": "505dc123ed2cae1654cfad21a7747b08bd90e9bf",
+          "gitDirty": false,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-04T03:20:31.487Z"
+        },
+        {
+          "provider": "claude",
+          "askedModel": "sonnet",
+          "resolvedModel": "claude-sonnet-5-5",
+          "effort": "medium",
+          "cliVersion": "2.1.336 (Claude Code)",
+          "gitSha": "505dc123ed2cae1654cfad21a7747b08bd90e9bf",
+          "gitDirty": false,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-04T03:33:28.435Z"
+        }
+      ],
+      "plans": {
+        "total": 5,
+        "everyTime": 2,
+        "flaky": 2,
+        "alwaysWrong": 1,
+        "passedRuns": 10,
+        "totalRuns": 15
+      },
+      "probes": {
+        "total": 48,
+        "everyTime": 47,
+        "flaky": 0,
+        "alwaysWrong": 1,
+        "passedRuns": 141,
+        "totalRuns": 144
+      },
+      "probeGroups": {
+        "Combat": {
+          "total": 7,
+          "everyTime": 7,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 21,
+          "totalRuns": 21
+        },
+        "Tactical Space": {
+          "total": 5,
+          "everyTime": 5,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 15,
+          "totalRuns": 15
+        },
+        "Spellcasting": {
+          "total": 12,
+          "everyTime": 12,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 36,
+          "totalRuns": 36
+        },
+        "5E Rules & Features": {
+          "total": 11,
+          "everyTime": 10,
+          "flaky": 0,
+          "alwaysWrong": 1,
+          "passedRuns": 30,
+          "totalRuns": 33
+        },
+        "Saying No": {
+          "total": 11,
+          "everyTime": 11,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 33,
+          "totalRuns": 33
+        },
+        "NPC Attitudes": {
+          "total": 2,
+          "everyTime": 2,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 6,
+          "totalRuns": 6
+        }
+      },
+      "faults": {
+        "deadContinues": 29,
+        "repeats": 5,
+        "errors": 0,
+        "pcLineHijacks": 0,
+        "deadNpcViolations": 0,
+        "stageDrops": 0
+      },
+      "schema": {
+        "firstTry": 1427,
+        "total": 1463
+      },
+      "calls": 1463,
+      "tasks": 751,
+      "tokens": {
+        "input": 13397323,
+        "output": 320068,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "taskMedianMs": 3456,
+      "taskP95Ms": 8964,
+      "price": {
+        "inputPerMTok": 2,
+        "outputPerMTok": 10,
+        "cacheReadPerMTok": 0.1,
+        "readAt": "2026-12-02",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing"
+      }
+    },
+    {
       "id": "claude-haiku",
       "stamps": [
         {

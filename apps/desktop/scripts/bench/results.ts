@@ -99,6 +99,8 @@ const withGame = (s: Stamp): Stamp => (s.gameVersion ? s : { ...s, gameVersion: 
 const equivalentGameVersions: Record<string, string> = {
   // 2238bcbb: deletes temp dirs and ephemeral Antigravity conversations in finally{} after runs finish.
   b23836fefdc7: "7edc4d4c379a",
+  // 505dc123: adds OpenCode ACP provider adapter; zero change to gameplay, prompts, schemas, grading, or existing providers.
+  "2b70ddf654de": "7edc4d4c379a",
 }
 const canonicalGame = (v: string | undefined) => (v ? (equivalentGameVersions[v] ?? v) : v)
 
