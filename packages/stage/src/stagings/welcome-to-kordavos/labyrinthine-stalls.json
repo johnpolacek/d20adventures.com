@@ -15,12 +15,12 @@
         "portrait": "/stage/fixtures/welcome-to-kordavos/branka-portrait.jpg"
       },
       "at": [
-        -1.4,
-        4.9
+        0.95,
+        3.8
       ],
       "facing": [
-        0,
-        -6
+        -1,
+        2
       ]
     },
     {
@@ -34,12 +34,12 @@
         "portrait": "/stage/fixtures/welcome-to-kordavos/cassia-portrait.jpg"
       },
       "at": [
-        -0.6,
-        5.5
+        1.7,
+        4.15
       ],
       "facing": [
-        0,
-        -6
+        -1,
+        2
       ]
     },
     {
@@ -53,12 +53,12 @@
         "portrait": "/stage/fixtures/welcome-to-kordavos/yeva-portrait.jpg"
       },
       "at": [
-        -0.6,
-        4.4
+        1.35,
+        3.1
       ],
       "facing": [
-        0,
-        -6
+        -1,
+        2
       ]
     },
     {
@@ -72,12 +72,12 @@
         "portrait": "/stage/fixtures/welcome-to-kordavos/milos-portrait.jpg"
       },
       "at": [
-        0.25,
-        5.4
+        2,
+        3.35
       ],
       "facing": [
-        0,
-        -6
+        -1,
+        2
       ]
     },
     {
@@ -230,13 +230,13 @@
         "milos-radan"
       ],
       "offset": [
-        0.6,
-        1.7,
-        -3.8
+        -2.15,
+        1.55,
+        0.2
       ],
       "target": [
         0,
-        1.2,
+        1.15,
         0
       ],
       "relative": "world",

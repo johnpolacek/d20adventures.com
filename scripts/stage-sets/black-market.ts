@@ -690,15 +690,15 @@ staging(
 // a carved dagger at her blades, Rae saunters past, Mizrith beckons from his tent where the east lane turns off, and the
 // oily vendor keeps his elven goods in the shadowy west lane.
 const IN_PARTY: [string, V2][] = [
-  ["branka-stoneveil", [-1.4, 4.9]],
-  ["cassia-verane", [-0.6, 5.5]],
-  ["yeva-softstep", [-0.6, 4.4]],
-  ["milos-radan", [0.25, 5.4]],
+  ["branka-stoneveil", [0.95, 3.8]],
+  ["cassia-verane", [1.7, 4.15]],
+  ["yeva-softstep", [1.35, 3.1]],
+  ["milos-radan", [2, 3.35]],
 ]
 staging(
   "labyrinthine-stalls",
   [
-    ...party(IN_PARTY, [0, -6]),
+    ...party(IN_PARTY, [-1, 2]),
     member("grendel-one-eye", "Grendar", "Trinket dealer", 1.8, "grendel-one-eye", [2.45, 1.2], [0.4, 4.2]),
     member("vera-azimov", "Vera Azimov", "Weapon dealer", 1.36, "vera-azimov", [-1.35, -2.0], [0, 3.8]),
     member("rae-the-scarred", "A scarred young woman", "Rogue", 1.68, "rae-the-scarred", [0.7, -0.6], [-0.4, 4.6]),
@@ -711,7 +711,7 @@ staging(
     rae: shotOn("rae-the-scarred", 2.0, -20, 1.6, 1.55, "Rae"),
     mizrith: shotOn("mizrith-the-cackler", 2.0, 20, 1.3, 1.05, "Mizrith"),
     vendor: shotOn("vesk-the-fence", 2.0, 0, 1.35, 1.0, "The oily vendor"),
-    party: { subjects: IN_PARTY.map(([id]) => id), offset: [0.6, 1.7, -3.8], target: [0, 1.2, 0], relative: "world", fov: 54, label: "Party" },
+    party: { subjects: IN_PARTY.map(([id]) => id), offset: [-2.15, 1.55, 0.2], target: [0, 1.15, 0], relative: "world", fov: 54, label: "Party" },
   },
   "grendar"
 )
