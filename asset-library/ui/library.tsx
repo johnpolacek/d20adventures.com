@@ -117,9 +117,9 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
   // The full figure is a click away, and `lod=0` in the address opens it.
   const [lod, setLod] = useState(Math.max(0, Math.min(params.lod ? Number(params.lod) || 0 : 1, figure.lods.length - 1)))
   // The clips its shelf lists, and the fight moves every figure rigged by rig.py plays as well. One rigged elsewhere
-  // (pipeline/pilot.ts) carries its own clips and no others.
+  // (pipeline/pilot.ts, or an authored creature with its own skeleton) carries its own clips and no others.
   const clips = useMemo(
-    () => (["meshy", "hyper3d"].includes(figure.rig.weights) ? figure.clips : [...new Set([...figure.clips, ...(figure.clips.length ? MOVE_NAMES : [])])]),
+    () => (["meshy", "hyper3d", "authored"].includes(figure.rig.weights) ? figure.clips : [...new Set([...figure.clips, ...(figure.clips.length ? MOVE_NAMES : [])])]),
     [figure.clips, figure.rig.weights]
   )
   const [clip, setClip] = useState(params.clip && clips.includes(params.clip) ? params.clip : (clips[0] ?? ""))
@@ -307,8 +307,9 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
           r.armed?.show(next.name)
         }
         if (!r.framed) {
+          const span = Math.max(tall, (box.max.x - box.min.x) * 0.75, (box.max.z - box.min.z) * 0.75)
           r.controls.target.set(0, tall * 0.5, 0)
-          r.camera.position.set(tall * 0.8, tall * 0.72, tall * 2.25)
+          r.camera.position.set(span * 0.8, Math.max(tall * 0.72, span * 0.62), span * 2.25)
           r.framed = true
         }
         ;(window as unknown as { __assets: { ready?: string } }).__assets.ready = `${figure.id}/${file}`

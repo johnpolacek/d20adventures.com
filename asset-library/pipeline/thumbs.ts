@@ -64,8 +64,9 @@ async function main() {
     if (!ready) throw new Error(`${id} never loaded`)
     const H = figure.height
     // A little to its left and above its middle, looking at its middle, a moment into its Idle.
+    // For low, wide beasts (such as coiled serpents), step back to fit the full horizontal footprint too.
     await ev(
-      `(() => { const r = window.__assets.room; r.controls.target.set(0, ${H * 0.5}, 0); r.camera.position.set(${H * 0.55}, ${H * 0.64}, ${H * 2.2}); r.controls.update(); if (r.action) { r.action.time = 0.6; r.mixer.update(0) } })()`
+      `(() => { const r = window.__assets.room; const box = r.figure ? (() => { r.figure.updateMatrixWorld(true); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; r.figure.traverse(o => { if (!o.isMesh || !o.geometry) return; o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; if (!bb) return; const pts = [[bb.min.x,bb.min.y,bb.min.z],[bb.max.x,bb.max.y,bb.max.z],[bb.min.x,bb.max.y,bb.min.z],[bb.max.x,bb.min.y,bb.max.z],[bb.min.x,bb.min.y,bb.max.z],[bb.max.x,bb.max.y,bb.min.z],[bb.min.x,bb.max.y,bb.max.z],[bb.max.x,bb.min.y,bb.min.z]]; for (const [x,y,z] of pts) { const v = r.camera.position.clone().set(x,y,z).applyMatrix4(o.matrixWorld); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); } }); return { w: x1 - x0, d: z1 - z0, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2 }; })() : { w: 0, d: 0, cx: 0, cz: 0 }; const S = Math.max(${H}, box.w * 1.45, box.d * 1.05); r.controls.target.set(box.cx, ${H * 0.45}, box.cz); r.camera.position.set(box.cx + S * 0.55, Math.max(${H * 0.64}, S * 0.72), box.cz + S * 2.2); r.controls.update(); if (r.action) { r.action.time = 0.6; r.mixer.update(0) } })()`
     )
     await delay(400)
     // The frame, moved in slices: one large CDP message stalls the socket.

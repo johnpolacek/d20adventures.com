@@ -1,0 +1,20 @@
+{
+  "id": "sundercoil",
+  "name": "Sundercoil",
+  "role": "Fork-necked twin serpent",
+  "cast": [
+    "sundercoil"
+  ],
+  "height": 0.9,
+  "card": {
+    "front": "/asset-library/characters/sundercoil/front.webp"
+  },
+  "who": "A massive fork-necked twin-headed viper with mottled keeled scales, two hinged jaws with folding fangs, and a tarnished copper collar. Plays a boss giant constrictor, two-headed serpent, or Spirit Naga / Hydra stand-in.",
+  "creature": true,
+  "source": {
+    "project": "The Lost Storm",
+    "url": "https://github.com/marginsystems/the-lost-storm",
+    "file": "public/models/creatures/sundercoil.glb",
+    "license": "CC0-1.0"
+  }
+}

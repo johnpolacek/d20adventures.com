@@ -39,7 +39,11 @@ export default function LicensesPage() {
           <a href="https://www.hi3d.ai" target="_blank" rel="noopener noreferrer">
             hi3d.ai
           </a>
-          .
+          . Serpent and Sundercoil creature models adapted from{" "}
+          <a href="https://github.com/marginsystems/the-lost-storm" target="_blank" rel="noopener noreferrer">
+            The Lost Storm
+          </a>{" "}
+          (CC0 1.0 / MIT).
         </p>
         <p>
           Stage spell effects: Procedural shaders adapted from{" "}

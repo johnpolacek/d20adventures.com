@@ -1,0 +1,72 @@
+{
+  "id": "sundercoil",
+  "name": "Sundercoil",
+  "role": "Fork-necked twin serpent",
+  "cast": [
+    "sundercoil"
+  ],
+  "party": false,
+  "height": 0.9,
+  "front": "front.webp",
+  "source": {
+    "generator": "The Lost Storm (Blender, CC0 1.0)",
+    "triangles": 8004,
+    "cost": 0,
+    "made": "2026-12-03",
+    "built": "2026-12-03"
+  },
+  "owner": "the-lost-storm",
+  "license": "CC0-1.0",
+  "rig": {
+    "bones": 30,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Bite",
+    "Spit",
+    "Crush"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 1.8
+      }
+    },
+    "moves": {
+      "melee": "Bite",
+      "ranged": "Spit",
+      "heavy": "Crush"
+    },
+    "lands": {
+      "Bite": 0.4,
+      "Spit": 0.5,
+      "Crush": 0.5
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 8004,
+      "megabytes": 0.6,
+      "texture": 1024
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 8004,
+      "megabytes": 0.6,
+      "texture": 1024
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 5442,
+      "megabytes": 0.43,
+      "texture": 512
+    }
+  ],
+  "thumb": "thumb.webp"
+}

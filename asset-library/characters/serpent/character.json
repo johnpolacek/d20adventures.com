@@ -1,0 +1,20 @@
+{
+  "id": "serpent",
+  "name": "Serpent",
+  "role": "Venomous or constrictor snake",
+  "cast": [
+    "serpent"
+  ],
+  "height": 0.55,
+  "card": {
+    "front": "/asset-library/characters/serpent/front.webp"
+  },
+  "who": "A coiled viper with mottled tan and brown keeled scales, golden slit-pupil eyes, and a hinged jaw. Plays SRD 5.2.1 Venomous Snake, Giant Venomous Snake, Constrictor Snake, or Giant Constrictor Snake.",
+  "creature": true,
+  "source": {
+    "project": "The Lost Storm",
+    "url": "https://github.com/marginsystems/the-lost-storm",
+    "file": "public/models/creatures/serpent.glb",
+    "license": "CC0-1.0"
+  }
+}
