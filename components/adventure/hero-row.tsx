@@ -1,4 +1,4 @@
-import { Plus, ScrollText } from "@d20/ui/pen-icons"
+import { ScrollText } from "@d20/ui/pen-icons"
 import Link from "next/link"
 import { Children, cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { CSSProperties, ReactElement, ReactNode } from "react"
@@ -187,7 +187,7 @@ export function CreateHeroCard(props: { href?: string; onClick?: () => void; pro
   const inner = (
     <>
       <span className="grid size-16 place-items-center rounded-full border border-dashed border-accent-300/45 bg-accent-300/[0.06] text-accent-300 transition-colors duration-500 ease-max group-hover:border-accent-200/70 group-hover:bg-accent-300/15 group-hover:text-accent-100">
-        <Plus aria-hidden="true" className="size-7" />
+        <span aria-hidden="true" className="text-4xl leading-none font-light">+</span>
       </span>
       <span className="font-display text-lg leading-snug text-white transition-colors duration-500 ease-max group-hover:text-accent-200">
         Create New Character
