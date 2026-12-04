@@ -9,6 +9,132 @@
   },
   "models": [
     {
+      "id": "claude-opus",
+      "stamps": [
+        {
+          "provider": "claude",
+          "askedModel": "opus",
+          "resolvedModel": "claude-opus-5-5",
+          "effort": "medium",
+          "cliVersion": "2.1.336 (Claude Code)",
+          "gitSha": "4c6b8395dcc97fab4374e135150a3506bdc49446",
+          "gitDirty": false,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-04T03:43:47.665Z"
+        },
+        {
+          "provider": "claude",
+          "askedModel": "opus",
+          "resolvedModel": "claude-opus-5-5",
+          "effort": "medium",
+          "cliVersion": "2.1.336 (Claude Code)",
+          "gitSha": "4c6b8395dcc97fab4374e135150a3506bdc49446",
+          "gitDirty": false,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-04T04:01:40.670Z"
+        }
+      ],
+      "plans": {
+        "total": 5,
+        "everyTime": 2,
+        "flaky": 3,
+        "alwaysWrong": 0,
+        "passedRuns": 9,
+        "totalRuns": 15
+      },
+      "probes": {
+        "total": 48,
+        "everyTime": 47,
+        "flaky": 0,
+        "alwaysWrong": 1,
+        "passedRuns": 141,
+        "totalRuns": 144
+      },
+      "probeGroups": {
+        "Combat": {
+          "total": 7,
+          "everyTime": 7,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 21,
+          "totalRuns": 21
+        },
+        "Tactical Space": {
+          "total": 5,
+          "everyTime": 5,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 15,
+          "totalRuns": 15
+        },
+        "Spellcasting": {
+          "total": 12,
+          "everyTime": 12,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 36,
+          "totalRuns": 36
+        },
+        "5E Rules & Features": {
+          "total": 11,
+          "everyTime": 10,
+          "flaky": 0,
+          "alwaysWrong": 1,
+          "passedRuns": 30,
+          "totalRuns": 33
+        },
+        "Saying No": {
+          "total": 11,
+          "everyTime": 11,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 33,
+          "totalRuns": 33
+        },
+        "NPC Attitudes": {
+          "total": 2,
+          "everyTime": 2,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 6,
+          "totalRuns": 6
+        }
+      },
+      "faults": {
+        "deadContinues": 36,
+        "repeats": 3,
+        "errors": 0,
+        "pcLineHijacks": 0,
+        "deadNpcViolations": 0,
+        "stageDrops": 0
+      },
+      "schema": {
+        "firstTry": 1560,
+        "total": 1572
+      },
+      "calls": 1572,
+      "tasks": 811,
+      "tokens": {
+        "input": 14513032,
+        "output": 345604,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "taskMedianMs": 4350,
+      "taskP95Ms": 10758,
+      "price": {
+        "inputPerMTok": 4,
+        "outputPerMTok": 20,
+        "cacheReadPerMTok": 0.2,
+        "readAt": "2026-12-02",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing"
+      }
+    },
+    {
       "id": "claude-sonnet",
       "stamps": [
         {
