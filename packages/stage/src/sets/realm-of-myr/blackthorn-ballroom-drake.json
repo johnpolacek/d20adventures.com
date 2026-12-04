@@ -154,7 +154,7 @@
             3.6,
             -21.2
           ],
-          "color": "#ffd8a0",
+          "color": "#e6f4ea",
           "intensity": 10,
           "distance": 7
         },
@@ -1670,9 +1670,10 @@
         0.9,
         -23.7
       ],
-      "width": 3.8,
-      "depth": 3.4,
-      "height": 4.4
+      "width": 3.4,
+      "depth": 2.8,
+      "height": 3.5,
+      "spacing": 0.58
     },
     {
       "type": "curtain",

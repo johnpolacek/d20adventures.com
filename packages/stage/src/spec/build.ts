@@ -39,6 +39,8 @@ export interface Part {
 }
 
 const ENVELOPE_KEYS = new Set(["type", "id", "at", "yaw", "materials"])
+// Open-frame builders the eye sees through (a barred cage is meant to show the beast inside it, not read as a solid wall).
+const SEE_THROUGH_BUILDERS = new Set(["cage"])
 
 // Runs every object's builder into one Batch. Each object gets its own random stream (set seed + its path in the spec),
 // its frame (`at`, `yaw`, composed with any layout above it), and a material resolver: a role resolves through the
@@ -46,6 +48,7 @@ const ENVELOPE_KEYS = new Set(["type", "id", "at", "yaw", "materials"])
 export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { parts: keepParts = false } = {}): BuiltGeometry {
   const batch = new Batch()
   const parts: Part[] = []
+  const skipSight = new Set<THREE.BufferGeometry>()
   const footprints: Footprint[] = []
   const anchors: Anchor[] = []
   const extras: THREE.Object3D[] = []
@@ -90,16 +93,19 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
     const framed = batch.framed(frame)
     const part: Part | null = keepParts ? { path, type: o.type, geos: [] } : null
     if (part) parts.push(part)
+    const seeThrough = SEE_THROUGH_BUILDERS.has(o.type)
     const ctx: BuildCtx = {
-      b: part
-        ? {
-            add: (geo, material, matrix, opts) => {
-              const g = framed.add(geo, material, matrix, opts)
-              part.geos.push({ geo: g, material })
-              return g
-            },
-          }
-        : framed,
+      b:
+        part || seeThrough
+          ? {
+              add: (geo, material, matrix, opts) => {
+                const g = framed.add(geo, material, matrix, opts)
+                if (part) part.geos.push({ geo: g, material })
+                if (seeThrough) skipSight.add(g)
+                return g
+              },
+            }
+          : framed,
       M,
       mat: (name) => mat(overrides[name] ?? name),
       rand,
@@ -148,7 +154,7 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
   } finally {
     resetGeometryCache()
   }
-  return { batch, extras, footprints, anchors, placed, parts, sight: buildSight(batch.buckets, spec.materials, castGround(spec)) }
+  return { batch, extras, footprints, anchors, placed, parts, sight: buildSight(batch.buckets, spec.materials, castGround(spec), skipSight) }
 }
 
 // Where the cast can stand, with room for a camera about them: round the set's marks and what its own views look at,

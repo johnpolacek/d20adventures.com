@@ -43,8 +43,14 @@ export interface Lens {
 }
 
 // `box` is the ground the grid covers, as [x0, z0, x1, z1]: where the cast can stand, with room for a camera about them.
-// Beyond it nothing is known to be in the way.
-export function buildSight(buckets: Iterable<[THREE.Material, THREE.BufferGeometry[]]>, materials: Record<string, MaterialSpec>, box: readonly [number, number, number, number]): Sight {
+// Beyond it nothing is known to be in the way. `skip` omits open-frame geometry such as cage bars that a 0.25 m cell
+// would otherwise rasterize into a solid wall.
+export function buildSight(
+  buckets: Iterable<[THREE.Material, THREE.BufferGeometry[]]>,
+  materials: Record<string, MaterialSpec>,
+  box: readonly [number, number, number, number],
+  skip?: ReadonlySet<THREE.BufferGeometry>
+): Sight {
   let [x0, z0] = box
   let w = Math.max(1, Math.ceil((box[2] - x0) / CELL))
   let d = Math.max(1, Math.ceil((box[3] - z0) / CELL))
@@ -62,6 +68,7 @@ export function buildSight(buckets: Iterable<[THREE.Material, THREE.BufferGeomet
     const type = materials[m.name]?.type
     if (type && THROUGH.has(type)) continue
     for (const g of geos) {
+      if (skip?.has(g)) continue
       g.computeBoundingBox()
       const b = g.boundingBox!
       if (b.max.y < FLOOR || b.min.y > TOP || b.max.x < x0 || b.max.z < z0 || b.min.x > x0 + w * CELL || b.min.z > z0 + d * CELL) continue

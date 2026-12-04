@@ -135,7 +135,7 @@ function ballroom(drake: boolean): Obj[] {
     { type: "banner", at: [3.6, 7.0, F + 0.5], w: 2.0, h: 5.2, material: "bannerAsterian" }
   )
   // The drake's cage on the stage's west half, behind a curtain drawn back for the speech.
-  o.push({ type: "cage", at: [CAGE[0], STAGE.h, CAGE[1]], width: 3.8, depth: 3.4, height: 4.4 })
+  o.push({ type: "cage", at: [CAGE[0], STAGE.h, CAGE[1]], width: 3.4, depth: 2.8, height: 3.5, spacing: 0.58 })
   o.push({ type: "curtain", at: [CAGE[0], 0, STAGE.z1 + 0.15], width: 4.8, height: 6.2, folds: 18, depth: 0.14, gather: drake ? 0.85 : 0, side: "both", tie: 0.45, cloth: "velvet" })
   o.push({ type: "box", at: [CAGE[0], 6.1, STAGE.z1 + 0.15], size: [5.2, 0.12, 0.12], material: "gilt" })
   // Windows dressed in red velvet; candle stands along the aisles; banquet tables in the west aisle; musicians' chairs.
@@ -249,7 +249,7 @@ function ballroomSet(id: string, title: string, drake: boolean) {
           { at: [-7.5, 3.0, 0], color: "#ffb060", intensity: 8, distance: 10 },
           { at: [7.5, 3.0, -4], color: "#ffb060", intensity: 8, distance: 10 },
           { at: [0, 3.4, -20.5], color: "#ffc880", intensity: 14, distance: 10 },
-          { at: [CAGE[0], 3.6, -21.2], color: drake ? "#ffd8a0" : "#ffb060", intensity: drake ? 10 : 3, distance: 7 },
+          { at: [CAGE[0], 3.6, -21.2], color: drake ? "#e6f4ea" : "#ffb060", intensity: drake ? 10 : 3, distance: 7 },
           { at: [HW - 0.6, 2.4, BALCONY_Z], color: "#a8c0e0", intensity: 3, distance: 5 },
         ],
       },
@@ -407,7 +407,7 @@ const SPEECH: [string, V2][] = [
   ["milos-radan", [-0.2, -12.8]],
 ]
 const THADDEUS_AT: V2 = [2.4, -22.6]
-const drakeCast = member("forest-drake", "The forest drake", "Caged drake", 3.0, "forest-drake", CAGE, [0, 0], { y: STAGE.h + 0.06 })
+const drakeCast = member("forest-drake", "The forest drake", "Caged drake", 3, "forest-drake", CAGE, [0, 0], { y: STAGE.h + 0.06 })
 staging(
   "the-speech",
   "blackthorn-ballroom-drake",
