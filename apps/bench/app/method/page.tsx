@@ -3,12 +3,12 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { planCopy, planTitle, testTitle } from "@/lib/copy"
-import { cases, detailsOf, suite } from "@/lib/details"
+import { cases, suite } from "@/lib/details"
 import { href, REPO, repoCommit, repoFile } from "@/lib/models"
 import { results } from "@/lib/results"
 import { BookMark, DieMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
 import { Divider } from "../ornaments"
-import { ModelName, Pips, Plaque, Sheet } from "../sheet"
+import { Pips, Plaque, Sheet } from "../sheet"
 
 const day = (at: string) => new Date(at).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
 
@@ -320,11 +320,22 @@ export default function Method() {
         </Plaque>
       </div>
 
-      <Plaque title="Current Release">
+      <Plaque
+        title="Current Release"
+        aside={
+          <Link className="b-link" href={href.versions}>
+            Versions &amp; Roadmap →
+          </Link>
+        }
+      >
         <dl className="b-stamps">
           <div>
             <dt>Suite</dt>
-            <dd>{results.suite}</dd>
+            <dd>
+              <Link className="b-link" href={`${href.versions}#${results.suite}`}>
+                {results.suite}
+              </Link>
+            </dd>
           </div>
           <div>
             <dt>Status</dt>
@@ -351,63 +362,13 @@ export default function Method() {
             <dd>{day(results.release.at)}</dd>
           </div>
         </dl>
-
-        <div className="b-release-lists">
-          {!results.sample && results.models.length > 0 && (
-            <div>
-              <h3>Model Stamps</h3>
-              <ul className="b-method-links">
-                {results.models.map((row) => {
-                  const m = benchModels.find((b) => b.id === row.id)!
-                  const s = row.stamps[0]
-                  return (
-                    <li key={row.id}>
-                      <ModelName id={m.id} name={m.name} /> ({s.provider}, {s.resolvedModel ?? s.askedModel ?? m.model}
-                      {s.effort && s.effort !== benchEffort ? `, ${s.effort} effort` : ""}
-                      {s.cliVersion ? `, ${s.cliVersion}` : ""}, {day(s.at)}
-                      {detailsOf(row.id) ? `, ${row.calls.toLocaleString("en-US")} calls` : ""})
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          )}
-          <div>
-            <h3>Source Files on Github</h3>
-            <ul className="b-method-links">
-              <li>
-                <a className="b-link" href={repoFile("packages/bench/src/suite.ts")} target="_blank" rel="noopener noreferrer">
-                  <code>packages/bench/src/suite.ts</code>
-                </a>{" "}
-                the frozen suite list
-              </li>
-              <li>
-                <a className="b-link" href={repoFile("apps/desktop/scripts/check-probes.json")} target="_blank" rel="noopener noreferrer">
-                  <code>apps/desktop/scripts/check-probes.json</code>
-                </a>{" "}
-                the ruling probes
-              </li>
-              <li>
-                <a className="b-link" href={repoFile("apps/desktop/scripts/playtest-plans.json")} target="_blank" rel="noopener noreferrer">
-                  <code>apps/desktop/scripts/playtest-plans.json</code>
-                </a>{" "}
-                the scripted playthroughs
-              </li>
-              <li>
-                <a className="b-link" href={repoFile("apps/desktop/scripts/eval-reliability.ts")} target="_blank" rel="noopener noreferrer">
-                  <code>apps/desktop/scripts/eval-reliability.ts</code>
-                </a>{" "}
-                the playthrough pass rule
-              </li>
-              <li>
-                <a className="b-link" href={`${REPO}/tree/main/packages/gm-core`} target="_blank" rel="noopener noreferrer">
-                  <code>packages/gm-core</code>
-                </a>{" "}
-                the 5E rules engine and GM core
-              </li>
-            </ul>
-          </div>
-        </div>
+        <p className="b-fine">
+          See every model’s exact CLI and model stamps, source file links, and plans for <code>bench-v2</code> on{" "}
+          <Link className="b-link" href={href.versions}>
+            Versions
+          </Link>
+          .
+        </p>
       </Plaque>
     </Sheet>
   )

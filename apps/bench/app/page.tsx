@@ -187,7 +187,12 @@ export default function Home() {
           </div>
 
           <p className="up-meta b-release">
-            <span>Suite {results.suite}</span>
+            <span>
+              Suite{" "}
+              <Link className="b-link" href={href.versions}>
+                {results.suite}
+              </Link>
+            </span>
             <span>{released}</span>
             <span>
               Commit{" "}

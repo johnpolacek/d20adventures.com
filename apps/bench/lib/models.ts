@@ -31,6 +31,7 @@ export const categorySlugs: Record<string, string> = {
 // Where each page lives. Runs count from 1. The full tests by models matrix also sits on the home page.
 export const href = {
   method: "/method",
+  versions: "/versions",
   models: "/models",
   model: (id: string) => `/models/${id}`,
   playthroughs: "/playthroughs",

@@ -20,6 +20,7 @@ export function Foot() {
         <Link href={href.playthroughs}>Playthroughs</Link>
         <Link href={href.tests}>Ruling Tests</Link>
         <Link href={href.method}>How It Works</Link>
+        <Link href={href.versions}>Versions</Link>
         <a href="https://d20adventures.com">Play D20 Adventures</a>
         <a href={REPO} target="_blank" rel="noopener noreferrer">
           <GitHubMark />
