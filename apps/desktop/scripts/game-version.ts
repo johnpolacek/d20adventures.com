@@ -42,6 +42,8 @@ export const equivalentGameVersions: Record<string, string> = {
   "2e4f165850fe": "7edc4d4c379a",
   // c9b7e017: tightens provider-specific model-slug validation in desktop start/hero schemas; zero change to gameplay, prompts, or grading.
   a9d7d6f66932: "7edc4d4c379a",
+  // a6ea96af: registers uncached OpenRouter models in opencodeLockdown(); zero change to gameplay, prompts, grading, or existing providers.
+  f35530b09a44: "7edc4d4c379a",
 }
 export const canonicalGame = (v: string | undefined) => (v ? (equivalentGameVersions[v] ?? v) : v)
 
