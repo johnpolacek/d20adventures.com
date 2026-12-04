@@ -385,7 +385,7 @@ staging(
   "catacombs-sealed-door",
   [...party(SEAL, DOOR), astrid(onLeg(0.5, 0.6), DOOR), eamon(onLeg(0.66, -0.3), DOOR)],
   {
-    party: { subjects: SEAL.map(([id]) => id), offset: [-dir[0] * 3.2, 1.7, -dir[1] * 3.2], target: [dir[0] * 2, 1.2, dir[1] * 2], relative: "world", fov: 54, label: "Party" },
+    party: { subjects: SEAL.map(([id]) => id), offset: [-dir[0] * 2.2, 1.55, -dir[1] * 2.2], target: [0, 1.15, 0], relative: "world", fov: 54, label: "Party" },
     eamon: shotOn("eamon", 2.0, -30, 1.6, 1.55, "Eamon"),
     astrid: shotOn("astrid-blackthorn", 2.2, 30, 1.65, 1.6, "Lady Astrid"),
   },
