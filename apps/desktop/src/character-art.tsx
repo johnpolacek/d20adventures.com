@@ -13,7 +13,7 @@ import { Option } from "@d20/ui/button"
 import type { ReactNode } from "react"
 
 // One row of the host's Player Character Art: a name, its options, and what the chosen one does.
-function Row(props: { label: string; meta?: string; summary: string; children: ReactNode }) {
+function Row(props: { label: string; meta?: string; summary: string; need?: string; children: ReactNode }) {
   return (
     <div className="grid gap-1.5">
       <div className="flex items-center justify-between gap-2">
@@ -24,8 +24,27 @@ function Row(props: { label: string; meta?: string; summary: string; children: R
         {props.children}
       </fieldset>
       <p className="font-sans text-2xs text-white/55">{props.summary}</p>
+      {props.need && <p className="font-sans text-2xs text-accent-200/80">{props.need}</p>}
     </div>
   )
+}
+
+// What this machine lacks for the options it cannot make, said under them. Nothing until it has been probed.
+function needs(caps?: HostFigureCapabilities | null) {
+  if (!caps) return {}
+  const blender = caps.blender.available
+  const fal = caps.fal.configured
+  return {
+    portrait: caps.painter.available ? undefined : "Install Grok or Codex to paint guests' heroes.",
+    figure:
+      !blender && !fal
+        ? "Install Blender and add a fal API key in Hosting for Free variants, Low Poly and Hi3D."
+        : !blender
+          ? "Install Blender for Free variants, Low Poly and Hi3D."
+          : !fal
+            ? "Add a fal API key in Hosting for Low Poly and Hi3D."
+            : undefined,
+  }
 }
 
 // What art guests' heroes get at a hosted table: a painted or stock portrait, and how far 3D figures go. Options this
@@ -38,9 +57,10 @@ export function CharacterArtPicker(props: {
   onPortrait: (policy: PortraitPolicy) => void
   onFigure: (policy: FigurePolicy) => void
 }) {
+  const need = needs(props.capabilities)
   return (
     <div className="grid gap-4">
-      <Row label="Portrait" summary={PORTRAIT_POLICY_META[props.portrait].summary}>
+      <Row label="Portrait" summary={PORTRAIT_POLICY_META[props.portrait].summary} need={need.portrait}>
         {PORTRAIT_POLICIES.map((p) => {
           const supported = portraitSupportedBy(p, props.capabilities)
           return (
@@ -59,7 +79,7 @@ export function CharacterArtPicker(props: {
           )
         })}
       </Row>
-      <Row label="3D Figure" meta={FIGURE_POLICY_META[props.figure].cost} summary={FIGURE_POLICY_META[props.figure].summary}>
+      <Row label="3D Figure" meta={FIGURE_POLICY_META[props.figure].cost} summary={FIGURE_POLICY_META[props.figure].summary} need={need.figure}>
         {FIGURE_POLICIES.map((p) => {
           const meta = FIGURE_POLICY_META[p]
           const supported = policySupportedBy(p, props.capabilities)
