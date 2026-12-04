@@ -691,8 +691,10 @@ html[data-update-theme="dark"] body:has(.updates-page) main + footer {
 .up-prose :is(h2, h3, h4) {
   text-wrap: balance;
 }
-/* A link is a step heavier than the text around it. In bold text or a heading it keeps that weight. */
+/* A link is a step heavier than the text around it. In bold text or a heading it keeps that weight.
+   A bare address breaks where it must, so it never runs off a phone. */
 .up-prose a {
+  overflow-wrap: anywhere;
   font-weight: 500;
   color: var(--up-strong);
   text-decoration: underline;
