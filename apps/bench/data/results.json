@@ -777,6 +777,132 @@
         "readAt": "2026-12-02",
         "source": "https://ai.google.dev/gemini-api/docs/pricing"
       }
+    },
+    {
+      "id": "deepseek-v4.1-flash",
+      "stamps": [
+        {
+          "provider": "opencode",
+          "askedModel": "openrouter/deepseek/deepseek-v4.1-flash",
+          "resolvedModel": "openrouter/deepseek/deepseek-v4.1-flash",
+          "effort": "low",
+          "cliVersion": "1.19.6",
+          "gitSha": "d4839a303e3aef4815323dcfb72bbfa255fa1f82",
+          "gitDirty": false,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-04T04:54:50.442Z"
+        },
+        {
+          "provider": "opencode",
+          "askedModel": "openrouter/deepseek/deepseek-v4.1-flash",
+          "resolvedModel": "openrouter/deepseek/deepseek-v4.1-flash",
+          "effort": "low",
+          "cliVersion": "1.19.6",
+          "gitSha": "d4839a303e3aef4815323dcfb72bbfa255fa1f82",
+          "gitDirty": false,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-04T05:10:29.394Z"
+        }
+      ],
+      "plans": {
+        "total": 5,
+        "everyTime": 3,
+        "flaky": 0,
+        "alwaysWrong": 2,
+        "passedRuns": 9,
+        "totalRuns": 15
+      },
+      "probes": {
+        "total": 48,
+        "everyTime": 41,
+        "flaky": 7,
+        "alwaysWrong": 0,
+        "passedRuns": 136,
+        "totalRuns": 144
+      },
+      "probeGroups": {
+        "Combat": {
+          "total": 7,
+          "everyTime": 6,
+          "flaky": 1,
+          "alwaysWrong": 0,
+          "passedRuns": 20,
+          "totalRuns": 21
+        },
+        "Tactical Space": {
+          "total": 5,
+          "everyTime": 5,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 15,
+          "totalRuns": 15
+        },
+        "Spellcasting": {
+          "total": 12,
+          "everyTime": 9,
+          "flaky": 3,
+          "alwaysWrong": 0,
+          "passedRuns": 33,
+          "totalRuns": 36
+        },
+        "5E Rules & Features": {
+          "total": 11,
+          "everyTime": 9,
+          "flaky": 2,
+          "alwaysWrong": 0,
+          "passedRuns": 30,
+          "totalRuns": 33
+        },
+        "Saying No": {
+          "total": 11,
+          "everyTime": 10,
+          "flaky": 1,
+          "alwaysWrong": 0,
+          "passedRuns": 32,
+          "totalRuns": 33
+        },
+        "NPC Attitudes": {
+          "total": 2,
+          "everyTime": 2,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 6,
+          "totalRuns": 6
+        }
+      },
+      "faults": {
+        "deadContinues": 31,
+        "repeats": 10,
+        "errors": 0,
+        "pcLineHijacks": 0,
+        "deadNpcViolations": 0,
+        "stageDrops": 6
+      },
+      "schema": {
+        "firstTry": 1254,
+        "total": 1270
+      },
+      "calls": 1271,
+      "tasks": 693,
+      "tokens": {
+        "input": 7357558,
+        "output": 526515,
+        "cacheRead": 231722,
+        "cacheWrite": 0
+      },
+      "taskMedianMs": 4110,
+      "taskP95Ms": 14460,
+      "price": {
+        "inputPerMTok": 0.051,
+        "outputPerMTok": 0.48,
+        "cacheReadPerMTok": 0.018,
+        "readAt": "2026-12-03",
+        "source": "https://openrouter.ai/deepseek/deepseek-v4.1-flash"
+      }
     }
   ]
 }
