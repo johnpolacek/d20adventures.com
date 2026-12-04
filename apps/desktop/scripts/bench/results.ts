@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { benchModels, casesSchema, type Details, detailsSchema, modelEffort, type ModelResult, type PlanRun, probeIds, type Results, resultsSchema, type Stamp, suites, type Tally, tallyOfRuns } from "@d20/bench"
-import { gameVersion } from "../game-version"
+import { canonicalGame, gameVersion } from "../game-version"
 import { rulingOf } from "../probe-ruling"
 import { type Metered, quantile } from "../run-stamp"
 import { parseLog } from "./transcript"
@@ -93,16 +93,6 @@ const providerOf = (p: string) => (p === "gemini" ? "antigravity" : p)
 
 // Stamps written before game versions get theirs from their commit. A clean tree means clean game files.
 const withGame = (s: Stamp): Stamp => (s.gameVersion ? s : { ...s, gameVersion: gameVersion(s.gitSha), gameDirty: s.gitDirty })
-
-// Audited no-op gameVersion aliases: commits that touched a bundled runner file purely for post-run cleanup
-// with zero change to prompts, schemas, game rules, adventures, or grading.
-const equivalentGameVersions: Record<string, string> = {
-  // 2238bcbb: deletes temp dirs and ephemeral Antigravity conversations in finally{} after runs finish.
-  b23836fefdc7: "7edc4d4c379a",
-  // 505dc123: adds OpenCode ACP provider adapter; zero change to gameplay, prompts, schemas, grading, or existing providers.
-  "2b70ddf654de": "7edc4d4c379a",
-}
-const canonicalGame = (v: string | undefined) => (v ? (equivalentGameVersions[v] ?? v) : v)
 
 export function modelResult(modelId: string, scorecardPath: string, probesPath: string): { row: Omit<ModelResult, "price">; game: string; sha: string } {
   const model = benchModels.find((m) => m.id === modelId) ?? refuse(`no bench model ${modelId}. Models: ${benchModels.map((m) => m.id).join(", ")}`)

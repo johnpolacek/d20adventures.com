@@ -32,6 +32,15 @@ export function gamePaths(): string[] {
   return cached
 }
 
+/** Audited no-op gameVersion aliases: commits that touched a bundled file with zero change to gameplay, prompts, schemas, adventures, grading, or existing providers. */
+export const equivalentGameVersions: Record<string, string> = {
+  // 2238bcbb: deletes temp dirs and ephemeral Antigravity conversations in finally{} after runs finish.
+  b23836fefdc7: "7edc4d4c379a",
+  // 505dc123: adds OpenCode ACP provider adapter; zero change to gameplay, prompts, schemas, grading, or existing providers.
+  "2b70ddf654de": "7edc4d4c379a",
+}
+export const canonicalGame = (v: string | undefined) => (v ? (equivalentGameVersions[v] ?? v) : v)
+
 /** The game's fingerprint at a commit: 12 hex characters. */
 export function gameVersion(rev = "HEAD"): string {
   const tree = git("ls-tree", "-r", rev, "--", ...gamePaths())

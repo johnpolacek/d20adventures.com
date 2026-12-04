@@ -8,7 +8,7 @@ import { type ForecastGrade, formatForecast, gradeForecast, optAll, parseExpecta
 import { expectedEnd, type PlanEnd, runPassed } from "./eval-reliability"
 import { benchSuiteOf, loadRecordSuite, parseSuite, type Suite } from "./eval-suites"
 import { type Metered, type Stamp, sumMetered } from "./run-stamp"
-import { gameVersion } from "./game-version"
+import { canonicalGame, gameVersion } from "./game-version"
 import { planCosts, usageGate } from "./usage-gate"
 
 // The playtest scorecard: every plan, played some times each, summed into one table. One run of a plan is noisy, as the
@@ -257,7 +257,12 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
   if (stamps.length) {
     // A parallel child's `--version` probe can time out and stamp `""`; only two distinct non-empty cliVersions are mixed.
     const cliVersions = [...new Set(stamps.map((x) => x.cliVersion).filter((v): v is string => !!v))]
-    const differ = (k: keyof Stamp) => (k === "cliVersion" ? cliVersions.length > 1 : new Set(stamps.map((x) => String(x[k]))).size > 1)
+    const differ = (k: keyof Stamp) =>
+      k === "cliVersion"
+        ? cliVersions.length > 1
+        : k === "gameVersion"
+          ? new Set(stamps.map((x) => String(canonicalGame(x.gameVersion)))).size > 1
+          : new Set(stamps.map((x) => String(x[k]))).size > 1
     // Commits may differ when the game did not: a run's game version is what must match (game-version.ts).
     const mixed = (["provider", "askedModel", "cliVersion", "gameVersion", "gameDirty", "suite"] as const).filter(differ)
     const commits = [...new Set(stamps.map((x) => x.gitSha))]
@@ -385,7 +390,7 @@ async function main() {
     const file = join(out, `run${job.run}`, job.plan, "summary.json")
     if (!existsSync(file)) return undefined
     const s = JSON.parse(readFileSync(file, "utf8")) as Summary
-    return !s.ended.startsWith("crashed") && !isProviderOutage(s) ? s : undefined
+    return !s.ended.startsWith("crashed") && !isProviderOutage(s) && !s.stamp?.gameDirty ? s : undefined
   }
   const queue = resume ? allJobs.filter((job) => !finished(job)) : [...allJobs]
   const skipped = allJobs.length - queue.length
