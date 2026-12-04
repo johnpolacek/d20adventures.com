@@ -38,6 +38,10 @@ export const equivalentGameVersions: Record<string, string> = {
   b23836fefdc7: "7edc4d4c379a",
   // 505dc123: adds OpenCode ACP provider adapter; zero change to gameplay, prompts, schemas, grading, or existing providers.
   "2b70ddf654de": "7edc4d4c379a",
+  // 46d414f7: sweeps orphaned OpenCode temp data dirs; zero change to gameplay, prompts, schemas, grading, or existing providers.
+  "2e4f165850fe": "7edc4d4c379a",
+  // c9b7e017: tightens provider-specific model-slug validation in desktop start/hero schemas; zero change to gameplay, prompts, or grading.
+  a9d7d6f66932: "7edc4d4c379a",
 }
 export const canonicalGame = (v: string | undefined) => (v ? (equivalentGameVersions[v] ?? v) : v)
 
