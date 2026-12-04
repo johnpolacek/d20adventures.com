@@ -455,7 +455,8 @@ export function DesktopGame() {
       busy={hosting ? sending || Boolean(work?.busy) : busy}
       writing={!hosting && writing}
       art={art}
-      fallbackEncounter={chosen?.start}
+      // A hosted lobby has no turn yet, so it shows the hosted adventure's opening, not the one picked for a local game.
+      fallbackEncounter={(hosting ? adventures.find((a) => a.id === hosted?.adventure.planId) : chosen)?.start}
       controls={hosting ? (c) => (c as { userId?: string }).userId === hosted?.userId && (c as { controlledBy?: string }).controlledBy !== "ai" : () => true}
       status={
         hosting
