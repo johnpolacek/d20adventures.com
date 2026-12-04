@@ -16,6 +16,7 @@
     text-decoration: underline;
     text-decoration-color: var(--b-link-rule);
     text-underline-offset: 3px;
+    transition: text-decoration-color var(--up-hover);
   }
   .b-link:hover,
   .b-fine a:hover,
@@ -33,9 +34,14 @@
     align-items: center;
     gap: 8px;
   }
-  a.b-model:hover {
+  a.b-model {
     text-decoration: underline;
     text-underline-offset: 3px;
+    text-decoration-color: transparent;
+    transition: text-decoration-color var(--up-hover);
+  }
+  a.b-model:hover {
+    text-decoration-color: currentColor;
   }
 
   /* A run's mark: a seal for a run that was right, a struck ring for one that was wrong. */
@@ -110,6 +116,9 @@
     font-size: 16px;
     font-weight: 600;
     box-shadow: 0 2px 5px rgb(70 35 0 / 0.25);
+    transition:
+      filter var(--up-hover),
+      border-color var(--up-hover);
   }
   .b-proof a:hover {
     filter: brightness(1.08);
@@ -124,10 +133,16 @@
     border-color: var(--b-gold-lo);
     filter: none;
   }
-  .b-who a:hover,
-  a .b-label:hover {
+  .b-who a,
+  a .b-label {
     text-decoration: underline;
     text-underline-offset: 3px;
+    text-decoration-color: transparent;
+    transition: text-decoration-color var(--up-hover);
+  }
+  .b-who a:hover,
+  a .b-label:hover {
+    text-decoration-color: currentColor;
   }
 }
 
@@ -192,9 +207,14 @@
     align-items: center;
     gap: 6px;
   }
-  .b-matrix thead a:hover span:last-child {
+  .b-matrix thead a span:last-child {
     text-decoration: underline;
     text-underline-offset: 3px;
+    text-decoration-color: transparent;
+    transition: text-decoration-color var(--up-hover);
+  }
+  .b-matrix thead a:hover span:last-child {
+    text-decoration-color: currentColor;
   }
   .b-matrix thead .is-none {
     color: var(--up-muted);
@@ -209,6 +229,7 @@
     display: grid;
     place-items: center;
     min-height: 38px;
+    transition: background-color var(--up-hover);
   }
   .b-matrix td a:hover {
     background: rgb(183 131 44 / 0.16);
@@ -407,9 +428,9 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     color: inherit;
     opacity: 0.8;
     transition:
-      opacity 0.2s ease-out,
-      color 0.2s ease-out,
-      transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+      opacity var(--up-hover),
+      color var(--up-hover),
+      transform var(--up-hover);
   }
   .b-step svg {
     width: 22px;
@@ -874,6 +895,7 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     font-size: 14px;
     font-weight: 600;
     white-space: nowrap;
+    transition: border-color var(--up-hover);
   }
   .b-run-link:hover {
     border-color: var(--b-gold-lo);
@@ -983,6 +1005,12 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     font-family: var(--up-ui);
     font-size: 13.5px;
     font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: transparent;
+    transition:
+      background-color var(--up-hover),
+      text-decoration-color var(--up-hover);
   }
   .b-list-runs .is-pass {
     color: var(--up-good);
@@ -992,8 +1020,7 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   }
   .b-list-runs a:hover {
     background: var(--b-panel);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    text-decoration-color: currentColor;
   }
   /* On a narrow window a test's runs go under its name. */
   @media (max-width: 640px) {
@@ -1533,7 +1560,7 @@ html[data-update-theme="dark"] .updates-page.b-quest {
 
 /* By night the engraving keeps its paper: a band of the day's sheet under it, fading into the dark below, and the name
  * and title over it in their day inks, so the drawing reads as it does by day. The die sits above the band so it uses
- * the alpha-lifted paper aura (#b-die-aura-paper) and day sepia ink rather than multiply. */
+ * the alpha-lifted paper aura (#b-die-aura-paper) and day ink curve rather than multiply. */
 html[data-update-theme="dark"] .updates-page.b-quest {
   --b-link: #7fa2d1;
   --b-link-rule: rgb(127 162 209 / 0.42);
@@ -1567,11 +1594,11 @@ html[data-update-theme="dark"] .updates-page.b-quest.b-detail {
     filter: drop-shadow(0 -1px 0 #fff) drop-shadow(0 1px 0 rgb(255 246 230 / 0.9));
   }
   .b-top.has-art .b-die > .b-die-aura {
-    filter: url(#b-die-aura-paper);
+    filter: url(#b-die-aura-paper) saturate(0.7);
     opacity: 0.9;
   }
   .b-top.has-art .b-die > .b-die-face {
-    filter: url(#b-die-ink) grayscale(1) sepia(1) saturate(1.15) hue-rotate(-13deg) brightness(0.97);
+    filter: url(#b-die-ink) saturate(0.7);
   }
   .b-top.has-art .b-kicker,
   .b-top.has-art .up-dek {

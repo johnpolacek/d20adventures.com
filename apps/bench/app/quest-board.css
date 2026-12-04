@@ -20,8 +20,8 @@
     --q-rib-hi: var(--q-crimson-hi);
     --q-rib-lo: var(--q-crimson);
     transition:
-      --q-rib-hi 0.3s ease-out,
-      --q-rib-lo 0.3s ease-out;
+      --q-rib-hi var(--up-hover),
+      --q-rib-lo var(--up-hover);
   }
   /* A ribbon that leads somewhere: all of it is the link, and under the pointer its cloth deepens. Its name is never
    * underlined. */
@@ -478,31 +478,36 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     pointer-events: none;
     /* The plates' paper is white, so multiplied onto the page only their ink shows. */
     mix-blend-mode: multiply;
-    opacity: 0.85;
+    opacity: 0.68;
   }
   .b-map {
     /* The margin beside the column: half of what the page has over the column's 1400px, or the layout's own 20px. */
     --margin: max(20px, calc(50% - 700px));
     position: relative;
-    /* Three windows onto the plates, all shut before the shore: the margins beside the column, fading out before
-     * it, and two at the head. Beside the name the plates show almost to it, the name being wider to its right
+    /* The plates sit fainter than the shore, being beside the words. */
+    opacity: 0.4;
+    /* Three windows onto the plates, all shut before the shore: the margins beside the column, fading out to
+     * leave 24px of bare paper beside it, and two at the head. Beside the name the plates show almost to it, the name being wider to its right
      * than to its left. Beside the title and the 900px line under it they keep to the corners. The last four
      * layers make those two: how far in the first reaches, cut to how far down it runs or to the second, which
      * is its own reach cut to its own depth. */
     mask-image:
       linear-gradient(to top, #0000 max(12vw, 150px), #000 max(22vw, 260px)),
-      linear-gradient(to right, #000 calc(var(--margin) - 46px), #0000 calc(var(--margin) - 2px), #0000 calc(100% - var(--margin) + 2px), #000 calc(100% - var(--margin) + 46px)),
-      linear-gradient(to right, #000 calc(50% - 330px), #0000 calc(50% - 250px), #0000 calc(50% + 325px), #000 calc(50% + 405px)),
-      linear-gradient(to bottom, #000 190px, #0000 270px),
-      linear-gradient(to right, #000 calc(50% - 620px), #0000 calc(50% - 470px), #0000 calc(50% + 470px), #000 calc(50% + 620px)),
-      linear-gradient(to bottom, #000 270px, #0000 420px);
+      linear-gradient(to right, #000 calc(var(--margin) - 92px), #0000 calc(var(--margin) - 24px), #0000 calc(100% - var(--margin) + 24px), #000 calc(100% - var(--margin) + 92px)),
+      linear-gradient(to right, #000 calc(50% - 370px), #0000 calc(50% - 250px), #0000 calc(50% + 325px), #000 calc(50% + 445px)),
+      linear-gradient(to bottom, #000 200px, #0000 330px),
+      linear-gradient(to right, #000 calc(50% - 680px), #0000 calc(50% - 460px), #0000 calc(50% + 460px), #000 calc(50% + 680px)),
+      linear-gradient(to bottom, #000 300px, #0000 540px);
     mask-composite: intersect, add, intersect, add, intersect, add;
   }
   /* Each plate is a third as wide as it is tall, drawn from its outer edge across three fifths of its width at its
    * natural spread, and across all of it at its head, so the page crops the map and nothing is drawn to fit a strip. It is sized by the window's width, so its small things
-   * stay one size on a short window. The window shows the plate from its head, as far down as it reaches. */
+   * stay one size on a short window. The window shows the plate from just under its head, as far down as it reaches:
+   * the plate rises a tenth of its width past the top of the window, which crops its peaks, compass and masts, so
+   * the map reads as going on above the page. */
   .b-map::before {
     --plate: clamp(400px, 29vw, 500px);
+    --rise: calc(0.1 * var(--plate));
     content: "";
     display: block;
     position: sticky;
@@ -510,8 +515,8 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     height: 100vh;
     height: 100lvh;
     background:
-      url("/images/map-coast-left.avif") left top / auto max(100%, calc(3 * var(--plate))) no-repeat,
-      url("/images/map-coast-right.avif") right top / auto max(100%, calc(3 * var(--plate))) no-repeat;
+      url("/images/map-coast-left.avif") left calc(-1 * var(--rise)) / auto max(calc(100% + var(--rise)), calc(3 * var(--plate))) no-repeat,
+      url("/images/map-coast-right.avif") right calc(-1 * var(--rise)) / auto max(calc(100% + var(--rise)), calc(3 * var(--plate))) no-repeat;
   }
   /* The shore is three times as wide as it is tall and drawn along its foot. On a narrow window it keeps a width
    * its small things can be read at, and shows its middle. */
@@ -591,8 +596,8 @@ html[data-update-theme="dark"] .updates-page.b-quest.b-home {
   .b-lockup-low {
     font-size: 0.86em;
   }
-  /* The die sits a touch high, where the eye puts the middle of a line of capitals. By day its single image is washed
-   * to sepia by a tone curve (#b-die-ink, in the layout) that keeps its white ground white, so the ground multiplies
+  /* The die sits a touch high, where the eye puts the middle of a line of capitals. By day its single image keeps the
+   * game's indigo, deepened by a tone curve (#b-die-ink, in the layout) that keeps its white ground white, so the ground multiplies
    * away on paper, and a soft round mask takes the far spatter with it. */
   .b-die {
     display: grid;
@@ -612,7 +617,7 @@ html[data-update-theme="dark"] .updates-page.b-quest.b-home {
   .b-die > .b-die-face {
     display: block;
     mask: radial-gradient(circle, #000 60%, #0000 71%);
-    filter: url(#b-die-ink) grayscale(1) sepia(1) saturate(1.15) hue-rotate(-13deg) brightness(1.04);
+    filter: url(#b-die-ink) saturate(0.7);
   }
 }
 html[data-update-theme="dark"] .updates-page.b-quest {
@@ -625,20 +630,20 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   }
   /* By night there is no paper for the die's white ground to multiply into, and turning it light on black turns its
    * shading inside out. So the die itself is cut to its six sides while a second pass behind it (#b-die-aura) lifts
-   * the watercolor spatter off white into warm gold with real transparency. */
+   * the indigo watercolor spatter off white with real transparency. */
   .b-die {
     mix-blend-mode: normal;
   }
   .b-die > .b-die-aura {
     display: block;
     mask: radial-gradient(circle, #000 60%, #0000 71%);
-    filter: url(#b-die-aura);
+    filter: url(#b-die-aura) saturate(0.7);
     opacity: 0.48;
   }
   .b-die > .b-die-face {
     clip-path: polygon(49.8% 4.0%, 87.2% 26.6%, 87.2% 70.8%, 49.7% 95.2%, 12.3% 70.7%, 12.4% 27.4%);
     mask: none;
-    filter: grayscale(1) sepia(1) saturate(1.2) hue-rotate(-13deg) brightness(0.95) contrast(1.1);
+    filter: saturate(0.7);
   }
 }
 

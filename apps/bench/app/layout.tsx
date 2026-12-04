@@ -54,13 +54,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </feComponentTransfer>
           </filter>
           <filter id="b-die-aura" colorInterpolationFilters="sRGB">
-            <feColorMatrix type="matrix" values="0 0 0 0 0.86  0 0 0 0 0.64  0 0 0 0 0.3  -0.2126 -0.7152 -0.0722 0 1" />
+            <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -0.2126 -0.7152 -0.0722 0 1" />
             <feComponentTransfer>
               <feFuncA type="table" tableValues={AURA} />
             </feComponentTransfer>
           </filter>
           <filter id="b-die-aura-paper" colorInterpolationFilters="sRGB">
-            <feColorMatrix type="matrix" values="0 0 0 0 0.64  0 0 0 0 0.4  0 0 0 0 0.14  -0.2126 -0.7152 -0.0722 0 1" />
+            <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -0.2126 -0.7152 -0.0722 0 1" />
             <feComponentTransfer>
               <feFuncA type="table" tableValues={AURA} />
             </feComponentTransfer>

@@ -266,6 +266,9 @@ html[data-update-theme="dark"] body:has(.updates-page) [data-site-brand] > img {
 html[data-update-theme="dark"] body:has(.updates-page) [data-site-brand] > div {
   filter: saturate(2) hue-rotate(330deg) contrast(1.1) invert(1) hue-rotate(201deg) saturate(1.5) brightness(0.82);
 }
+body:has(.updates-page) [data-site-brand] {
+  transition: opacity var(--up-hover);
+}
 body:has(.updates-page) [data-site-brand]:hover {
   opacity: 1;
 }
@@ -274,6 +277,7 @@ body:has(.updates-page) [data-site-brand]:active {
 }
 body:has(.updates-page) [data-site-nav] {
   color: var(--up-muted);
+  transition: color var(--up-hover);
 }
 body:has(.updates-page) [data-site-nav]:hover {
   color: var(--up-strong);
@@ -330,6 +334,7 @@ html[data-update-theme="dark"] .up-theme-switch::before {
   font-weight: 500;
   line-height: 1.3;
   color: var(--up-muted);
+  cursor: pointer;
 }
 .up-theme-switch button:hover {
   color: var(--up-strong);
@@ -373,7 +378,7 @@ html[data-update-theme="dark"] .up-theme-switch [data-look="dark"] {
       box-shadow var(--up-look-time);
   }
   .up-theme-switch button {
-    transition: color 200ms;
+    transition: color var(--up-hover);
   }
 }
 
@@ -384,6 +389,8 @@ html[data-update-theme="dark"] .up-theme-switch [data-look="dark"] {
  */
 :root {
   --up-look-time: 320ms;
+  /* Every hover in Ledger eases in and out over the same 500ms, slow at both ends. */
+  --up-hover: 500ms cubic-bezier(0.87, 0, 0.13, 1);
 }
 ::view-transition-group(up-theme-switch) {
   z-index: 101;
@@ -492,8 +499,8 @@ html[data-update-theme="dark"] body:has(.updates-page) main + footer {
   line-height: 1.4;
   color: var(--up-muted);
   transition:
-    color 120ms,
-    border-color 120ms;
+    color var(--up-hover),
+    border-color var(--up-hover);
 }
 .up-toc li a:hover {
   color: var(--up-strong);
@@ -514,6 +521,7 @@ html[data-update-theme="dark"] body:has(.updates-page) main + footer {
 .up-toc-foot button {
   color: var(--up-muted);
   text-align: left;
+  transition: color var(--up-hover);
 }
 .up-toc-foot a:hover,
 .up-toc-foot button:hover {
@@ -539,6 +547,9 @@ html[data-update-theme="dark"] body:has(.updates-page) main + footer {
   line-height: 1.9;
   color: var(--up-muted);
 }
+.up-toc-inline a {
+  transition: color var(--up-hover);
+}
 .up-toc-inline a:hover {
   color: var(--up-strong);
 }
@@ -555,6 +566,7 @@ html[data-update-theme="dark"] body:has(.updates-page) main + footer {
   font-family: var(--up-ui);
   font-size: 14px;
   color: var(--up-muted);
+  transition: color var(--up-hover);
 }
 .up-back:hover {
   color: var(--up-strong);
@@ -615,9 +627,9 @@ html[data-update-theme="dark"] body:has(.updates-page) main + footer {
   color: var(--up-text);
   cursor: pointer;
   transition:
-    color 120ms,
-    border-color 120ms,
-    background-color 120ms;
+    color var(--up-hover),
+    border-color var(--up-hover),
+    background-color var(--up-hover);
 }
 .up-btn:hover {
   border-color: var(--up-muted);
@@ -688,8 +700,8 @@ html[data-update-theme="dark"] body:has(.updates-page) main + footer {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   transition:
-    color 120ms,
-    text-decoration-color 120ms;
+    color var(--up-hover),
+    text-decoration-color var(--up-hover);
 }
 .up-prose a:hover {
   color: var(--up-accent);
@@ -955,6 +967,9 @@ html[data-update-theme="dark"] body:has(.updates-page) main + footer {
   font-size: 14px;
   color: var(--up-muted);
 }
+.up-article-foot a {
+  transition: color var(--up-hover);
+}
 .up-article-foot a:hover {
   color: var(--up-strong);
 }
@@ -981,7 +996,7 @@ html[data-update-theme="dark"] body:has(.updates-page) main + footer {
   font-size: 16px;
   line-height: 1.5;
   color: var(--up-strong);
-  transition: border-color 120ms;
+  transition: border-color var(--up-hover);
 }
 textarea.up-field {
   min-height: 176px;
@@ -1130,8 +1145,8 @@ html[data-update-theme="dark"] .up-sent-die {
   white-space: nowrap;
   color: var(--up-muted);
   transition:
-    color 120ms,
-    background-color 120ms;
+    color var(--up-hover),
+    background-color var(--up-hover);
 }
 .up-side a:hover {
   color: var(--up-strong);
@@ -1237,7 +1252,7 @@ html[data-update-theme="dark"] .up-sent-die {
   border-radius: 8px;
   background: var(--up-bg);
   box-shadow: var(--up-shadow);
-  transition: border-color 120ms;
+  transition: border-color var(--up-hover);
 }
 a.up-stat:hover {
   border-color: var(--up-line-strong);
@@ -1298,6 +1313,7 @@ a.up-stat:hover {
   font-size: 13px;
   font-weight: 500;
   color: var(--up-accent);
+  transition: color var(--up-hover);
 }
 .up-panel-head a:hover {
   color: var(--up-accent-strong);
@@ -1340,7 +1356,7 @@ a.up-stat:hover {
   font-size: 14px;
 }
 .up-list > li > a {
-  transition: background-color 120ms;
+  transition: background-color var(--up-hover);
 }
 .up-list > li > a:hover {
   background: var(--up-raise);
@@ -1406,8 +1422,8 @@ a.up-stat:hover {
   white-space: nowrap;
   color: var(--up-muted);
   transition:
-    color 120ms,
-    border-color 120ms;
+    color var(--up-hover),
+    border-color var(--up-hover);
 }
 .up-tabs > :is(a, button):hover {
   color: var(--up-strong);
@@ -1441,9 +1457,9 @@ a.up-stat:hover {
   color: var(--up-muted);
   cursor: pointer;
   transition:
-    color 120ms,
-    border-color 120ms,
-    background-color 120ms;
+    color var(--up-hover),
+    border-color var(--up-hover),
+    background-color var(--up-hover);
 }
 .up-chip:hover {
   border-color: var(--up-line-strong);
@@ -1471,7 +1487,7 @@ a.up-stat:hover {
   background: var(--up-bg);
   box-shadow: var(--up-shadow);
   transition:
-    border-color 120ms,
+    border-color var(--up-hover),
     transform 160ms var(--ease-snap, ease);
 }
 a.up-card:hover,
@@ -1718,9 +1734,9 @@ html[data-update-theme="dark"] .up-kicker,
   color: inherit;
   opacity: 0.8;
   transition:
-    opacity 0.2s ease-out,
-    color 0.2s ease-out,
-    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity var(--up-hover),
+    color var(--up-hover),
+    transform var(--up-hover);
 }
 .up-step svg {
   width: 20px;
@@ -1775,8 +1791,8 @@ button.up-step:focus-visible {
   -webkit-user-select: none;
   user-select: none;
   transition:
-    filter 140ms,
-    border-color 140ms;
+    filter var(--up-hover),
+    border-color var(--up-hover);
 }
 .up-board-btn:hover {
   filter: brightness(1.08);
@@ -1814,9 +1830,9 @@ button.up-step:focus-visible {
   text-decoration: none;
   cursor: pointer;
   transition:
-    color 120ms,
-    border-color 120ms,
-    background-color 120ms;
+    color var(--up-hover),
+    border-color var(--up-hover),
+    background-color var(--up-hover);
 }
 .up-pill-tabs :is(button, a):hover {
   color: var(--up-strong);
@@ -1928,11 +1944,13 @@ button.up-step:focus-visible {
 }
 .up-ribbon a {
   color: inherit;
-  text-decoration: none;
-}
-.up-ribbon a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
+  text-decoration-color: transparent;
+  transition: text-decoration-color var(--up-hover);
+}
+.up-ribbon a:hover {
+  text-decoration-color: currentColor;
 }
 .up-ribbon .up-mark-icon {
   width: 24px;
@@ -2190,11 +2208,13 @@ button.up-step:focus-visible {
 }
 .up-board-who a {
   color: inherit;
-  text-decoration: none;
-}
-.up-board-who a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
+  text-decoration-color: transparent;
+  transition: text-decoration-color var(--up-hover);
+}
+.up-board-who a:hover {
+  text-decoration-color: currentColor;
 }
 .up-board-track {
   height: 8px;

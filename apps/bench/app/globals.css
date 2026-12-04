@@ -67,6 +67,9 @@ html[data-update-theme="dark"] .b-foot {
   align-items: center;
   gap: 6px;
 }
+.b-foot a {
+  transition: color var(--up-hover);
+}
 .b-foot a:hover {
   color: var(--up-strong);
 }
