@@ -1,4 +1,4 @@
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
@@ -170,7 +170,46 @@ export function sweepOpencodeData(dir = tmpdir(), alive = processAlive) {
   }
 }
 
-export function opencodeLockdown(system, { realDataDir } = {}) {
+function openrouterFallbackProvider(model, cacheDir) {
+  if (!model?.startsWith("openrouter/")) return undefined
+  const slug = model.slice("openrouter/".length)
+  let matched
+  const catalogFile = join(cacheDir, "opencode", "models.json")
+  if (existsSync(catalogFile)) {
+    try {
+      const catalog = JSON.parse(readFileSync(catalogFile, "utf8"))
+      if (catalog?.openrouter?.models?.[slug]) return undefined
+      const want = slug.toLowerCase()
+      for (const provider of Object.values(catalog ?? {})) {
+        for (const [id, entry] of Object.entries(provider?.models ?? {})) {
+          if (id.toLowerCase() === want || String(entry?.canonical_model_id ?? "").toLowerCase() === want) {
+            matched = entry
+            break
+          }
+        }
+        if (matched) break
+      }
+    } catch {}
+  }
+  return {
+    openrouter: {
+      models: {
+        [slug]: {
+          name: matched?.name ?? slug,
+          reasoning: matched?.reasoning ?? true,
+          limit: matched?.limit ?? { context: 1000000, output: 131072 },
+          variants: {
+            low: { reasoning: { effort: "low" } },
+            medium: { reasoning: { effort: "medium" } },
+            high: { reasoning: { effort: "high" } },
+          },
+        },
+      },
+    },
+  }
+}
+
+export function opencodeLockdown(system, { realDataDir, model } = {}) {
   sweepOpencodeData()
   const root = join(tmpdir(), "d20-opencode-home")
   const home = join(root, "home")
@@ -195,6 +234,7 @@ export function opencodeLockdown(system, { realDataDir } = {}) {
       } catch {}
     }
   }
+  const provider = openrouterFallbackProvider(model, cache)
   const env = {
     HOME: home,
     ...(process.platform === "win32" ? { USERPROFILE: home } : {}),
@@ -217,6 +257,7 @@ export function opencodeLockdown(system, { realDataDir } = {}) {
           permission: { "*": "deny" },
         },
       },
+      ...(provider ? { provider } : {}),
       permission: { "*": "deny" },
       mcp: {},
       lsp: false,
@@ -246,7 +287,7 @@ export class AcpSession {
       Object.assign(env, grokLockdown())
     }
     if (provider === "opencode") {
-      const locked = opencodeLockdown(system)
+      const locked = opencodeLockdown(system, { model })
       Object.assign(env, locked.env)
       this.cleanupDir = locked.cleanupDir
     }

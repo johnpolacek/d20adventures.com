@@ -1,0 +1,7 @@
+{
+  "inputPerMTok": 0.8,
+  "outputPerMTok": 3.1,
+  "cacheReadPerMTok": 0.05,
+  "readAt": "2026-12-03",
+  "source": "https://openrouter.ai/minimax/minimax-m4"
+}

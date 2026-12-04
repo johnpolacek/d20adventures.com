@@ -28,4 +28,5 @@ export const benchModels: BenchModel[] = [
   { id: "gemini-neon", provider: "antigravity", model: "gemini-4-neon-medium", name: "Gemini 4 Neon", maker: "Google", tier: "top" },
   { id: "gemini-hydrogen", provider: "antigravity", model: "gemini-4-hydrogen-medium", name: "Gemini 4 Hydrogen", maker: "Google", tier: "low" },
   { id: "deepseek-v4.1-flash", provider: "opencode", model: "openrouter/deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", maker: "DeepSeek", tier: "low", effort: "low" },
+  { id: "minimax-m4", provider: "opencode", model: "openrouter/minimax/minimax-m4", name: "MiniMax M4", maker: "MiniMax", tier: "top" },
 ]
