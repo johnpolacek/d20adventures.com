@@ -363,8 +363,9 @@ export default function PipelinePage() {
               title="The Pose Sheet"
               cost="Free (Subscription)"
               stamps={[
-                ["Tool", <><Ext to="codex">Codex CLI</Ext> image tool, on a ChatGPT subscription</>],
+                ["Tool", <><Ext to="codex">Codex CLI</Ext> image tool, on a ChatGPT subscription, or <Ext to="gemini">Nano Banana Pro</Ext> on a Gemini key</>],
                 ["Command", "pnpm assets <id>"],
+                ["Other Painter", "pnpm assets <id> --painter=nano"],
                 ["Writes", "sheet.png, apose-front.png, apose-back.png"],
                 ["Paint Again", "pnpm assets <id> --redo=sheet,joints,face"],
               ]}

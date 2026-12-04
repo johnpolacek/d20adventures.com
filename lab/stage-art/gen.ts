@@ -143,6 +143,55 @@ export const smooth = (a: number, b: number, x: number) => {
 // A picture from the owner's ChatGPT subscription, through the Codex CLI's own image tool, instead of a metered API key.
 // The command is the desktop app's locked-down one (every other tool off), with `images` attached for it to work from.
 // The tool picks its own size, about 1536 px on the long side.
+// Who paints the pipeline's pictures, named by ASSET_PAINTER or `--painter=`: Codex's image tool on a ChatGPT
+// subscription (the default), Nano Banana Pro on the Gemini key (paid by the picture), or Grok's image tool on a
+// SuperGrok subscription. Grok's tool takes no pictures in, so it paints only from words: a card, never a sheet or a face.
+export const PAINTERS = ["codex", "nano", "grok"] as const
+export type Painter = (typeof PAINTERS)[number]
+export const NANO_MODEL = "gemini-3-pro-image"
+export function painter(): Painter {
+  const name = process.env.ASSET_PAINTER?.trim() || "codex"
+  if (!(PAINTERS as readonly string[]).includes(name)) throw new Error(`ASSET_PAINTER is ${name}: choose ${PAINTERS.join(", ")}`)
+  return name as Painter
+}
+
+// One picture from words and the pictures attached, by whichever painter is chosen. `shape` ends with its ratio.
+export async function paintImage(label: string, text: string, images: Buffer[], shape = "landscape 3:2", by: Painter = painter()) {
+  if (by === "codex") return codexPaint(label, text, images, shape)
+  if (by === "nano") {
+    const aspect = shape.split(" ").pop() as Aspect
+    return gemini(label, NANO_MODEL, `${images.length ? `Working from the attached image${images.length > 1 ? "s" : ""}, generate one ${shape} image.` : `Generate one ${shape} image.`}\n\n${text}`, images, aspect)
+  }
+  if (images.length) throw new Error(`${label}: Grok's image tool takes no pictures in. Paint this step with --painter=codex or --painter=nano.`)
+  return cliPaint("grok", label, `Use only your image_gen tool exactly once to generate one ${shape} image. Do not use any other tools. Then stop.\n\n${text}`)
+}
+
+// A picture from an image CLI that takes words alone. Codex, which also takes pictures, has codexPaint below.
+async function cliPaint(provider: "grok", label: string, prompt: string) {
+  const { imageCommand, imageOutput } = (await import("../../apps/desktop/runtime/image-cli.mjs")) as {
+    imageCommand: (provider: string, cwd: string, instructions: string) => { executable: string; args: string[]; env: Record<string, string>; input: string }
+    imageOutput: (provider: string, events: unknown[]) => string
+  }
+  const { runBounded } = (await import("../../apps/desktop/runtime/cli.mjs")) as {
+    runBounded: (binary: string, args: string[], options: Record<string, unknown>) => Promise<{ code: number | null; stdout: string; timedOut: boolean; oversized: boolean }>
+  }
+  const cwd = await mkdtemp(join(tmpdir(), "stage-art-"))
+  const command = imageCommand(provider, cwd, prompt)
+  const started = Date.now()
+  const result = await runBounded(command.executable, command.args, { cwd, env: command.env, input: command.input, timeout: 600_000, limit: 16_777_216 })
+  if (result.code !== 0 || result.timedOut || result.oversized) throw new Error(`${label}: ${provider} exited ${result.code}${result.timedOut ? ", timed out" : ""}: ${result.stdout.slice(-600)}`)
+  const events = result.stdout.split("\n").flatMap((line) => {
+    try {
+      return [JSON.parse(line) as unknown]
+    } catch {
+      return []
+    }
+  })
+  const png = await sharp(await readFile(imageOutput(provider, events))).png().toBuffer()
+  await log(`${label} ${provider} image tool ${((Date.now() - started) / 1000).toFixed(0)} s`)
+  return png
+}
+
 export async function codexPaint(label: string, text: string, images: Buffer[], shape = "landscape 3:2") {
   const { imageCommand, imageOutput } = (await import("../../apps/desktop/runtime/image-cli.mjs")) as {
     imageCommand: (provider: string, cwd: string, instructions: string) => { executable: string; args: string[]; env: Record<string, string>; input: string }
@@ -165,7 +214,10 @@ export async function codexPaint(label: string, text: string, images: Buffer[], 
   const args = [...command.args.slice(0, at), ...files.flatMap((f) => ["--image", f]), ...command.args.slice(at)]
   const started = Date.now()
   const result = await runBounded(command.executable, args, { cwd, env: command.env, input: command.input, timeout: 600_000, limit: 16_777_216 })
-  if (result.code !== 0 || result.timedOut || result.oversized) throw new Error(`${label}: codex exited ${result.code}${result.timedOut ? ", timed out" : ""}: ${result.stdout.slice(-600)}`)
+  if (result.code !== 0 || result.timedOut || result.oversized) {
+    const limit = /usage limit/i.test(result.stdout) ? " Codex is out of usage: paint with --painter=nano, which the Gemini key pays for." : ""
+    throw new Error(`${label}: codex exited ${result.code}${result.timedOut ? ", timed out" : ""}.${limit} ${result.stdout.slice(-600)}`)
+  }
   const events = result.stdout.split("\n").flatMap((line) => {
     try {
       return [JSON.parse(line) as unknown]

@@ -98,6 +98,9 @@ const smooth = (a: number, b: number, x: number) => {
 }
 // Removes the backdrop by flooding in from the border through colours near the border's own, so a figure's greens
 // survive and a CLI that ignores the green screen still works. Then splits front from back at the emptiest column.
+// A picture's bytes, PNG or otherwise already decoded to PNG, cut as a standee: for painters outside the CLIs.
+export const standeeFromPng = (bytes: Buffer, race: string) => cutStandee(PNG.sync.read(bytes), race)
+
 export function cutStandee(png: PNG, race: string): Art {
   const { width: W, height: H, data } = png
   const border: number[][] = []

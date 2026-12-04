@@ -52,6 +52,7 @@
 
 import { execFileSync } from "node:child_process"
 import { existsSync } from "node:fs"
+import { homedir } from "node:os"
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises"
 import { type Accessor, type Document, type Node, NodeIO, type Primitive, type Texture } from "@gltf-transform/core"
 import { ALL_EXTENSIONS, EXTTextureWebP, KHRMaterialsEmissiveStrength } from "@gltf-transform/extensions"
@@ -82,6 +83,10 @@ const CLIPS: [string, number][] = [
   ["Fall", 187], // Knock Down
 ]
 
+// MediaPipe 0.10.14, which the joints and faces are read with, is gone from PyPI. Its wheel, repacked from uv's cache,
+// is kept in ~/.cache/d20-wheels on this Mac, and uv finds it there.
+const WHEELS = `${homedir()}/.cache/d20-wheels`
+if (existsSync(WHEELS)) process.env.UV_FIND_LINKS = WHEELS
 const args = process.argv.slice(2)
 const [id] = args.filter((a) => !a.startsWith("--"))
 const pay = args.includes("--pay")

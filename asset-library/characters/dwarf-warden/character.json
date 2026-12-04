@@ -1,0 +1,49 @@
+{
+  "id": "dwarf-warden",
+  "name": "Torvald Ironmantle",
+  "role": "Dwarf Fighter",
+  "cast": [],
+  "party": true,
+  "height": 1.4,
+  "card": {
+    "front": "/stage/fixtures/stock/dwarf-warden-front.webp",
+    "back": "/stage/fixtures/stock/dwarf-warden-back.webp"
+  },
+  "who": "Torvald Ironmantle, a broad, stocky dwarf man of middle years with a long braided brown beard bound with iron rings and a weathered ruddy face, in a knee-length mail hauberk over a padded wool gambeson, a wide leather belt, leather vambraces, wool trousers and heavy boots",
+  "stow": "The hand axe and the short sword stay sheathed at his belt, and nothing is slung across his back. Both hands are empty and open.",
+  "arms": 40,
+  "maker": "hi3d",
+  "face": "close",
+  "gloss": 0.5,
+  "borrowed": {
+    "Idle": "ual1:Idle_Loop",
+    "Walk": "ual1:Walk_Loop",
+    "Sneak": "ual1:Crouch_Fwd_Loop",
+    "Run": "ual1:Jog_Fwd_Loop",
+    "Sprint": "m2m/sprint",
+    "Shoot": "m2m/bow-pull@0-1.5 > m2m/bow-release@0-0.6",
+    "Swing": "ual1:Sword_Attack@0-0.44 > ual1:Sword_Attack@1.0-1.53~8",
+    "Dodge": "ual1:Roll",
+    "Sidestep": "m2m/dodge-left",
+    "Hit": "ual1:Hit_Chest",
+    "Fall": "ual1:Death01",
+    "Sword Idle": "ual1:Sword_Idle",
+    "Block": "ual2:Sword_Block",
+    "Combo": "ual2:Sword_Regular_Combo",
+    "Strafe": "m2m/strafe-left",
+    "Reel": "ual2:Idle_Shield_Break",
+    "Stumble": "m2m/drunk-walk",
+    "Stab": "m2m/dagger-stab",
+    "Throw": "m2m/knife-throw",
+    "Cast": "ual1:Spell_Simple_Enter > ual1:Spell_Simple_Shoot > ual1:Spell_Simple_Exit"
+  },
+  "eased": {
+    "Swing": 85
+  },
+  "chin": {
+    "Sneak": 40
+  },
+  "bob": {
+    "Run": 0.3
+  }
+}

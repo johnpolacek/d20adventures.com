@@ -21,8 +21,10 @@ import { spawnSync } from "node:child_process"
 import { existsSync } from "node:fs"
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises"
 import { homedir } from "node:os"
+import { dirname } from "node:path"
 import sharp from "sharp"
-import { codexPaint, dataUri, fal, fetchBuffer, jpeg } from "../../lab/stage-art/gen"
+import { paintPrompt, standeeFromPng } from "../../apps/desktop/runtime/paint"
+import { dataUri, fal, fetchBuffer, jpeg, paintImage, painter } from "../../lab/stage-art/gen"
 
 const ROOT = "asset-library/characters"
 const DESKTOP = `${homedir()}/Desktop/d20-asset-library`
@@ -77,10 +79,16 @@ interface Brief {
   variantOf?: string
 }
 
+// MediaPipe 0.10.14, which the joints and faces are read with, is gone from PyPI. Its wheel, repacked from uv's cache,
+// is kept in ~/.cache/d20-wheels on this Mac, and uv finds it there.
+const WHEELS = `${homedir()}/.cache/d20-wheels`
+if (existsSync(WHEELS)) process.env.UV_FIND_LINKS = WHEELS
 const args = process.argv.slice(2)
 const flag = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
 const [id] = args.filter((a) => !a.startsWith("--"))
 const redo = (flag("redo") ?? "").split(",")
+// Who paints the card, sheet and face: codex (the default), nano or grok. See painter() in lab/stage-art/gen.ts.
+if (flag("painter")) process.env.ASSET_PAINTER = flag("painter")
 const made = (dir: string, file: string, step: string) => existsSync(`${dir}/${file}`) && !redo.includes(step)
 
 const creaturePrompt = (
@@ -166,11 +174,28 @@ const last = (out: string, tag: string) => {
   return line ? (JSON.parse(line.slice(tag.length + 1)) as Record<string, unknown>) : null
 }
 
+// A brief whose card is not on disk has one painted from its words, front and back, as a hero's standee is.
+async function card(b: Brief) {
+  if (!b.card) throw new Error(`No card in ${b.id}/character.json`)
+  const race = b.role.split(" ")[0] ?? ""
+  const hero = { name: b.name, race: "", archetype: b.role, gender: "", appearance: b.who }
+  // The hero painter's own words, past the paragraph that tells a CLI which tool to use.
+  const words = paintPrompt("codex", hero).split("\n\n").slice(1).join("\n\n")
+  const art = standeeFromPng(await sharp(await paintImage(`character card ${b.id}`, words, [], "landscape 3:2")).png().toBuffer(), race)
+  await mkdir(DESKTOP, { recursive: true })
+  for (const side of ["front", "back"] as const) {
+    const webp = await sharp(art[side]).webp({ quality: 90 }).toBuffer()
+    await mkdir(dirname(`public${b.card[side]}`), { recursive: true })
+    await writeFile(`public${b.card[side]}`, webp)
+    await writeFile(`${DESKTOP}/${b.id}-card-${side}.webp`, webp)
+  }
+}
+
 async function sheet(dir: string, b: Brief) {
   if (!b.card) throw new Error(`No card in ${b.id}/character.json`)
   const card = async (file: string) => jpeg(await sharp(`public${file}`).flatten({ background: "#808080" }).toBuffer(), 1536)
   const front = b.sheet === "front"
-  const png = await codexPaint(`character sheet ${b.id}`, prompt(b), [await card(b.card.front), await card(b.card.back)], front ? "portrait 2:3" : "landscape 3:2")
+  const png = await paintImage(`character sheet ${b.id}`, prompt(b), [await card(b.card.front), await card(b.card.back)], front ? "portrait 2:3" : "landscape 3:2")
   const { width = 0, height = 0 } = await sharp(png).metadata()
   await writeFile(`${dir}/sheet.png`, png)
   if (front) await writeFile(`${dir}/apose-front.png`, png)
@@ -181,7 +206,7 @@ async function sheet(dir: string, b: Brief) {
   }
   // A beast on four feet is read side on: its sides are a second sheet, the left above the right.
   if (b.stance === "four") {
-    const sides = await codexPaint(`character sides ${b.id}`, fourPrompt(b, true), [await card(b.card.front), await card(b.card.back)], "landscape 3:2")
+    const sides = await paintImage(`character sides ${b.id}`, fourPrompt(b, true), [await card(b.card.front), await card(b.card.back)], "landscape 3:2")
     const { width: w = 0, height: h = 0 } = await sharp(sides).metadata()
     const half = Math.floor(h / 2)
     await writeFile(`${dir}/sides.png`, sides)
@@ -259,11 +284,16 @@ async function build(b: Brief) {
         const refs = [await jpeg(await sharp(`${dir}/head-crop.png`).toBuffer(), 1536)]
         const cardFront = b.card?.front && existsSync(`public${b.card.front}`) ? `public${b.card.front}` : null
         if (cardFront) refs.push(await jpeg(await sharp(cardFront).flatten({ background: "#808080" }).toBuffer(), 1536))
-        await writeFile(`${dir}/face.png`, await codexPaint(`variant face ${b.id}`, variantFacePrompt(b, Boolean(cardFront)), refs, "square 1:1"))
+        await writeFile(`${dir}/face.png`, await paintImage(`variant face ${b.id}`, variantFacePrompt(b, Boolean(cardFront)), refs, "square 1:1"))
         say("face", `painted variant face and fitted: ${JSON.stringify(last(python("warp"), "FACE"))}`)
       }
     } else say("variant", `uses ${b.variantOf}'s model and rig ($0)`)
     return say("next", `look at ${dir}/${b.face === "close" && b.stance !== "four" ? "face.png" : "character.json"}, then pnpm assets:pilot ${b.id}`)
+  }
+  if (b.card && existsSync(`public${b.card.front}`) && existsSync(`public${b.card.back}`) && !redo.includes("card")) say("card", "kept")
+  else if (b.card) {
+    await card(b)
+    say("card", `painted by ${painter()}, a copy at ${DESKTOP}/${b.id}-card-front.webp`)
   }
   if (made(dir, "apose-front.png", "sheet")) say("sheet", "kept")
   else {
@@ -298,7 +328,7 @@ async function build(b: Brief) {
     else {
       const python = (mode: string) => run(`face ${mode}`, "uv", ["run", "--quiet", "--python", "3.12", "--with", "mediapipe==0.10.14", "--with", "numpy", "asset-library/pipeline/face.py", mode, dir])
       python("crop")
-      await writeFile(`${dir}/face.png`, await codexPaint(`character face ${b.id}`, facePrompt, [await jpeg(await sharp(`${dir}/head-crop.png`).toBuffer(), 1536)], "square 1:1"))
+      await writeFile(`${dir}/face.png`, await paintImage(`character face ${b.id}`, facePrompt, [await jpeg(await sharp(`${dir}/head-crop.png`).toBuffer(), 1536)], "square 1:1"))
       say("face", `painted close and fitted: ${JSON.stringify(last(python("warp"), "FACE"))}`)
     }
   }

@@ -106,6 +106,10 @@ pnpm assets thalbern --pay        # and the model, then the rig and the shelf
 pnpm assets thalbern --redo=rig   # a step again: sheet, joints, model, rig
 ```
 
+- `--painter=nano` paints the card, sheet and face with Nano Banana Pro (`gemini-3-pro-image`) on the Gemini key, paid by the picture, when Codex is out of usage. `--painter=grok` uses Grok's image tool, which takes no pictures in, so it paints only a card. Codex is the default (`paintImage` in `lab/stage-art/gen.ts`).
+- A brief whose card is not on disk has one painted from its `who`, front and back, as a hero's standee is, and kept where `card` says. `--redo=card` paints it again.
+- MediaPipe 0.10.14, which reads the joints and the faces, is gone from PyPI. Its wheel, repacked from uv's cache, sits in `~/.cache/d20-wheels` on this Mac, and the pipeline points uv at it.
+
 A step whose file is already there is left alone. The model is the one step that costs money ($0.60), and it never runs without `--pay`. Do not run it for a batch of characters without the owner's say.
 
 ## At a glance
