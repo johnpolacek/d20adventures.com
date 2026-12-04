@@ -10,6 +10,7 @@
 // as it was, and stays there, shown at all times. To aim it the hand is turned, not the weapon.
 
 import * as THREE from "three"
+import { RestingGroup } from "../three-kit"
 import { relaxHands } from "./clips"
 import { wayThrough } from "./props"
 
@@ -53,8 +54,9 @@ function wrapped(long: number, radius: number) {
 // An arming sword along +y from the middle of its grip: a wrapped grip, a guard across +x that rises a little to its
 // ends, a blade of six faces with a flat down its middle that draws in to a point, and a wheel pommel.
 export function sword() {
-  const g = new THREE.Group()
+  const g = new RestingGroup()
   g.name = "weapon:sword"
+  g.rest()
   const [long, wide, thick] = [0.78, 0.024, 0.0052]
   const rings: number[][][] = []
   for (let i = 0; i <= 16; i++) {
@@ -105,8 +107,9 @@ export function sword() {
 // A dagger along +y from the middle of its grip, as the sword is: a short blade of four faces drawn in to a point from
 // its broad base, a small straight guard across +x, a wrapped grip and a round pommel.
 export function dagger() {
-  const g = new THREE.Group()
+  const g = new RestingGroup()
   g.name = "weapon:dagger"
+  g.rest()
   const [long, wide, thick] = [0.21, 0.019, 0.0048]
   const rings: number[][][] = []
   for (let i = 0; i <= 10; i++) {
@@ -136,8 +139,9 @@ export function dagger() {
 // horn tips turned a little forward, and a wrapped grip. `draw` pulls the string's middle to a point in the bow's own
 // space, with an arrow on it that lies past the grip, or lets it go straight, the arrow gone.
 export function bow(length = 1.44, thick = 0.02) {
-  const g = new THREE.Group()
+  const g = new RestingGroup()
   g.name = "weapon:bow"
+  g.rest()
   const [half, depth] = [length / 2, length * 0.11]
   // The limbs curve back from the grip, so the tips stand `depth` behind it, and turn forward again at their ends.
   const at = (u: number) => new THREE.Vector3(0, u * half, -depth * u * u + (Math.abs(u) > 0.84 ? (Math.abs(u) - 0.84) ** 2 * depth * 14 : 0))
@@ -182,7 +186,8 @@ export function bow(length = 1.44, thick = 0.02) {
   // The string as two lengths, from each tip to where it is held, turned and stretched as it is drawn.
   const rest = tips[0].clone().lerp(tips[1], 0.5)
   const lengths = tips.map(() => new THREE.Mesh(new THREE.CylinderGeometry(0.0017, 0.0017, 1, 5), cord()))
-  const arrow = new THREE.Group()
+  const arrow = new RestingGroup()
+  arrow.rest()
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0036, 0.0036, 0.74, 6), new THREE.MeshStandardMaterial({ color: "#b8935f", roughness: 0.6 }))
   shaft.position.y = 0.37
   const head = new THREE.Mesh(new THREE.ConeGeometry(0.0085, 0.04, 6), steel())
@@ -224,8 +229,9 @@ export function bow(length = 1.44, thick = 0.02) {
 // from the fist to one side of a cupped pouch, and in the pouch a stone. `lay` puts the pouch at a point in the sling's
 // own space, its cords taut to it, and shows the stone or not. hold.ts swings the pouch on its cords as the hand moves.
 export function sling() {
-  const g = new THREE.Group()
+  const g = new RestingGroup()
   g.name = "weapon:sling"
+  g.rest()
   const strap = () => new THREE.MeshStandardMaterial({ color: "#5a3d26", roughness: 0.85 })
   const cords = [0, 1].map(() => new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 1, 5), strap()))
   // The pouch: a shallow cup of leather, wider across the cords than along them.

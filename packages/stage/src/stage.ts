@@ -33,6 +33,7 @@ import { type SetSpec, setSpecSchema } from "./spec/set"
 import { figurePoints, type Lens, roomAt, type Seen, type Sight, viewCost } from "./spec/sight"
 import { type StagingShot, type StagingSpec, stagingSpecSchema } from "./spec/staging"
 import { served } from "./served"
+import { createSteadyShadows, nextPoseTick } from "./three-kit"
 import { clearView, type ViewCost } from "./spec/view"
 import { doorways, onFootprint, reachOver, routeOver, standingRoom } from "./spec/walk"
 import { Floor } from "./surface"
@@ -209,6 +210,7 @@ export class Stage {
   activeShot: string | null = null
   private shotListeners = new Set<(shot: string | null) => void>()
   private readonly lifecycle = new StageLifecycleController()
+  private readonly steadyShadows = createSteadyShadows()
   get ready(): boolean {
     return this.lifecycle.isReady
   }
@@ -537,6 +539,7 @@ export class Stage {
     // Figures arrive after the stage is built (and only with their flag on): the mask and the painted set take them then.
     const flat = new Set<THREE.Material>()
     this.models.onChange = () => {
+      this.steadyShadows.steady(this.models.group)
       mask()
       for (const own of [true, false]) {
         const fresh = this.models.materials(own).filter((m) => !flat.has(m))
@@ -623,6 +626,7 @@ export class Stage {
     } else if (this.painted) this.orbit()
     const first = this.staging?.shot ?? Object.keys(this.shots)[0]
     if (first) this.shot(first, { instant: true })
+    this.steadyShadows.steady(this.scene)
     // The shaders compile before the first frame asks for them, where the browser can do it off the page's thread:
     // compiled by that frame instead, they held the window still for over half a second in the desktop app.
     await this.renderer.compileAsync(this.scene, this.camera).catch(() => {})
@@ -1858,6 +1862,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.light(sample.lights, sample.lightScale)
   }
   render() {
+    nextPoseTick()
+    this.steadyShadows.sweep(this.scene)
     this.renderer.info.reset()
     this.mirror?.render(this.camera)
     this.pipeline.render()
@@ -2296,6 +2302,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.sky.geometry.dispose()
     ;(this.sky.material as THREE.Material).dispose()
     this.envTexture.dispose()
+    this.steadyShadows.dispose()
     this.sun.shadow.map?.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss()

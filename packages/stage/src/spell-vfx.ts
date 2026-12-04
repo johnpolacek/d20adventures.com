@@ -21,6 +21,7 @@
  */
 
 import * as THREE from "three"
+import { RestingGroup } from "./three-kit"
 import type { Element } from "./effects"
 import type { TierName } from "./quality"
 
@@ -1840,13 +1841,13 @@ export function createCrystalLance(palette: ElementPalette): { mesh: THREE.Mesh;
 let warmupRefs = 0
 
 export interface WarmupPack {
-  group: THREE.Group
+  group: RestingGroup
   dispose(): void
 }
 
 export function createSpellWarmup(): WarmupPack {
   warmupRefs++
-  const group = new THREE.Group()
+  const group = new RestingGroup()
   group.name = "spell-vfx-warmup"
   const p = ELEMENT_PALETTES.arcane
   const bolt = createLightningBolt(p, { branches: 1, subBranches: 1 })

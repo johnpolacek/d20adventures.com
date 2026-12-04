@@ -161,7 +161,10 @@ export class Effects {
   // Called after the first pipeline render: hides the zero-area warmup meshes so idle draw calls stay zero while
   // keeping all compiled spell shader programs referenced and hot in Three's cache.
   warmed() {
-    if (this.warmup.group.visible) this.warmup.group.visible = false
+    if (this.warmup.group.visible) {
+      this.warmup.group.visible = false
+      this.warmup.group.rest()
+    }
   }
 
   private glow(color: string, opacity = 1) {
@@ -169,7 +172,7 @@ export class Effects {
     return new THREE.SpriteMaterial({ map: this.soft, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false })
   }
   private additive(color: string, opacity = 1) {
-    return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+    return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true })
   }
   // The shared light, lent to one effect at a time: the latest takes it.
   private lamp(owner: Live, at: THREE.Vector3, color: string, intensity: number) {

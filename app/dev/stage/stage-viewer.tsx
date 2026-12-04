@@ -176,7 +176,7 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
     let undress: (() => void) | null = null
     let interval: ReturnType<typeof setInterval> | null = null
     ;(async () => {
-      const [{ createStage }, { SETS, STAGINGS }] = await Promise.all([import("@d20/stage"), import("@d20/stage/sets")])
+      const [{ createStage }, { SETS, STAGINGS }, threeKit] = await Promise.all([import("@d20/stage"), import("@d20/stage/sets"), import("@d20/stage/three-kit")])
       const loaded = stagingKey ? await STAGINGS[stagingKey]?.() : null
       // &painted=0: the set as built, under the brush filter, where a staging would show its paintings.
       const staging = loaded && params.painted === "0" ? { ...(loaded as object), painted: false } : loaded
@@ -207,7 +207,8 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
       if (built) undress = await built.dress(stage)
       stageRef.current = stage
       if (params.shot) stage.shot(params.shot, { instant: true })
-      ;(window as unknown as { __stage?: Stage }).__stage = stage
+      ;(window as unknown as { __stage?: Stage; __threeKit?: typeof threeKit }).__stage = stage
+      ;(window as unknown as { __threeKit?: typeof threeKit }).__threeKit = threeKit
       setTitle(stage.set.title)
       setShots(Object.entries(stage.shots).map(([k, s]) => [k, s.label]))
       await stage.firstFrame

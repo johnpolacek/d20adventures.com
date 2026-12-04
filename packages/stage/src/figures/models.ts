@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { type SharedUniforms, stageMaterial } from "../materials/atmosphere"
 import { disposePropObject } from "../hand-props"
 import type { MaskSource } from "../render/character-mask"
+import { poseOncePerTick, quietBones, RestingGroup } from "../three-kit"
 import { crouchClip, figureClips, isRigged, MOVE_NAMES, STRIKE } from "./clips"
 import { type Armed, arm } from "./fight"
 import { type FigureGaits, type Gait, gaitRate, gaitShares, type Pace, STRIDE } from "./gaits"
@@ -109,6 +110,7 @@ function armBones(root: THREE.Object3D, side: "L" | "R") {
 interface Model {
   cast: CastMember
   spec: FigureSpec
+  holder: RestingGroup
   root: THREE.Group
   mixer: THREE.AnimationMixer
   idle: THREE.AnimationAction | null
@@ -397,12 +399,18 @@ export class Models {
     const scale = cast.height / Math.max(box.max.y - box.min.y, 1e-3)
     root.scale.setScalar(scale)
     root.name = `model:${cast.id}`
-    this.group.add(root)
+    poseOncePerTick(root)
+    quietBones(root)
+    const holder = new RestingGroup()
+    holder.name = `holder:${cast.id}`
+    holder.add(root)
+    this.group.add(holder)
     const mats = [...materials.values()]
     const fallT = this.standees.down.has(cast.id) ? (fall?.getClip().duration ?? 1) : 0
     this.items.set(cast.id, {
       cast,
       spec,
+      holder,
       root,
       mixer,
       idle,
@@ -735,7 +743,11 @@ export class Models {
       else if (m.aim !== null) want = m.aim
       m.yaw = m.yaw === null || !motion ? want : m.yaw + wrap(want - m.yaw) * (1 - Math.exp(-dt * 4.5))
       m.root.rotation.set(m.fall ? 0 : -(m.fallT / length) * (Math.PI / 2 - 0.04), m.yaw, 0, "YXZ")
-      m.root.visible = !this.standees.offstage.has(c.id)
+      const shown = !this.standees.offstage.has(c.id)
+      m.root.visible = shown
+      m.holder.visible = shown
+      if (shown) m.holder.wake()
+      else m.holder.rest()
       if (m.given) this.holding(m, motion ? dt : 1)
       const flash = this.hits.get(c.id)
       if (flash) {

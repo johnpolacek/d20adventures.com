@@ -640,7 +640,7 @@ export function foliage(ctx: MaterialContext, bank: TextureBank, name: string, c
 }
 // Mist banks: soft unlit cloud cards in the fog's colour, blended over the scene and fogged with it.
 export function mist(ctx: MaterialContext, bank: TextureBank, name: string, color: string, opacity = 0.5) {
-  const m = new THREE.MeshBasicMaterial({ name, color, map: bank.mist(), transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide })
+  const m = new THREE.MeshBasicMaterial({ name, color, map: bank.mist(), transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true })
   m.userData.noShadow = true
   // A card is a flat sheet, and a camera that comes up to one or looks along it sees the sheet: the Owlbear's reveal
   // orbits through the tree line's mist, and a pale wall with a hard edge slid across the screen. So a card thins to
@@ -685,7 +685,7 @@ export function card(ctx: MaterialContext, name: string, map: THREE.Texture, tin
   return stageMaterial(m, ctx.shared, "card")
 }
 export function glow(ctx: MaterialContext, bank: TextureBank, name: string, color: string, opacity = 0.35) {
-  const m = new THREE.MeshBasicMaterial({ name, color, map: bank.shaft(), transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+  const m = new THREE.MeshBasicMaterial({ name, color, map: bank.shaft(), transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true })
   m.userData.noShadow = true
   return stageMaterial(m, ctx.shared, "glow")
 }
@@ -703,6 +703,7 @@ export function fire(ctx: MaterialContext, name: string, color = "#ff7a26", inte
     blendDst: THREE.OneMinusSrcAlphaFactor,
     depthWrite: false,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
     toneMapped: false,
     // Fog would add its haze across the whole card, flame or not, and draw a grey box round a distant fire.
     fog: false,
