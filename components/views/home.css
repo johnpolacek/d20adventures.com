@@ -1,0 +1,44 @@
+/* The home page below its hero: the same dark ground and fine grain as a setting's gallery. */
+.home-ground {
+  --ground: #010104;
+  isolation: isolate;
+  position: relative;
+  background-color: var(--ground);
+}
+.home-ground::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--tex-indigo-grain, url("/images/app/backgrounds/indigo-grain.png")) 0 0 / 200px 200px repeat;
+  opacity: 0.115;
+}
+/* The site footer sits on the page's own ground. */
+:root:has(.home-ground) body {
+  background-color: #08080f;
+}
+/* A player with a game under way is welcomed back to it, and is not told what the game is. */
+.home:has([data-welcome]) .home-ground,
+.home:has([data-welcome]) .home-cue {
+  display: none;
+}
+
+/* The arrow under the hero drifts down and back, slowly, to say there is more below. */
+@keyframes home-cue {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 5px;
+  }
+}
+.home-cue svg {
+  animation: home-cue 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-cue svg {
+    animation: none;
+  }
+}

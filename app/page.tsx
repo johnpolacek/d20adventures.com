@@ -1,39 +1,59 @@
 import RedirectHandler from "@/components/nav/redirect-handler"
 import { textShadowSpreadLight } from "@d20/ui/typography/styles"
 import Image from "@d20/ui/native-image"
+import { ChevronDown } from "@d20/ui/pen-icons"
 import HomeAdventure from "@/components/views/home-adventure"
-import PlaytesterCta from "@/components/views/playtester-cta"
+import HomeCta from "@/components/views/playtester-cta"
+import HomeIntro from "@/components/views/home-intro"
 import { preload } from "react-dom"
 import { served } from "@/lib/served"
 import { REALM_ART } from "@/app/playtest/realm-art"
+import { demoAdventure } from "@/lib/wiki-adventures/local-runtime"
+
+const SETTING = "realm-of-myr"
 
 export default function HomePage() {
   // Become a Playtester leads to a page painted with the realm, so it is fetched now and is there when that page opens.
   preload(served(REALM_ART), { as: "image", fetchPriority: "low" })
+  const demo = demoAdventure(SETTING)
+  const demoHref = demo ? `/settings/${SETTING}/${demo.planId}` : "/playtest"
   return (
     <>
       <RedirectHandler />
       {/* Fades out while the playtest page it leads to is on its way (Leaving, in the button). */}
-      <div className="flex min-h-[max(100vh,100vw)] lg:min-h-screen flex-col relative transition-opacity duration-300 ease-out has-[[data-leaving]]:pointer-events-none has-[[data-leaving]]:opacity-0">
-        <HomeAdventure>
-          <h1 className="text-4xl sm:text-6xl font-display text-center w-full mt-20 sm:mt-36 fade-in delay-100 relative z-10" style={textShadowSpreadLight}>
-            <span className="sr-only">Experience the Thrill of the D20</span>
-            <span aria-hidden="true">
-              <span className="block sm:inline">EXpeRienCe</span> <span className="inline-block scale-75 sm:scale-90 -mx-2 sm:mx-0">tHe</span> Thrill
-            </span>
-          </h1>
-          <div className="flex flex-col items-center justify-center absolute bottom-[calc(7.5rem+2vh)] md:bottom-[max(10vh,6rem)] w-full flex justify-center z-10">
-            <h2 aria-hidden="true" className="text-lg sm:text-2xl font-bold font-display text-center w-full fade-in delay-[180ms] relative z-10" style={textShadowSpreadLight}>
-              Of tHe
-            </h2>
-            <h2 aria-hidden="true" className="text-6xl sm:text-9xl font-display text-center w-full fade-in delay-[260ms] relative z-10 -mt-1 sm:-mt-4 mb-2 sm:mb-0" style={textShadowSpreadLight}>
-              D20
-            </h2>
-
-            <PlaytesterCta />
-          </div>
-        </HomeAdventure>
-        <Image className="object-cover fade-in" fill={true} src={served("/images/app/backgrounds/d20-hero.webp")} alt="D20" />
+      <div className="home transition-opacity duration-300 ease-out has-[[data-leaving]]:pointer-events-none has-[[data-leaving]]:opacity-0">
+        {/* The hero fills the screen a phone really shows (svh), and never grows shorter than its words need. On a short
+            laptop screen the D20 sets smaller and the block sits lower, so the die keeps its face. */}
+        <div className="flex min-h-[max(100svh,100vw,30rem)] lg:min-h-[max(100svh,36rem)] flex-col relative">
+          <HomeAdventure>
+            <h1 className="text-4xl sm:text-6xl font-display text-center w-full mt-20 sm:mt-36 fade-in delay-100 relative z-10" style={textShadowSpreadLight}>
+              <span className="sr-only">Experience the Thrill of the D20</span>
+              <span aria-hidden="true">
+                <span className="block sm:inline">EXpeRienCe</span> <span className="inline-block scale-75 sm:scale-90 -mx-2 sm:mx-0">tHe</span> Thrill
+              </span>
+            </h1>
+            <div className="flex flex-col items-center justify-center absolute bottom-11 sm:bottom-14 [@media(max-height:719px)]:lg:bottom-9 w-full z-10 px-5">
+              <h2 aria-hidden="true" className="text-lg sm:text-2xl font-bold font-display text-center w-full fade-in delay-[180ms] relative z-10" style={textShadowSpreadLight}>
+                Of tHe
+              </h2>
+              <h2 aria-hidden="true" className="text-6xl sm:text-9xl [@media(max-height:719px)]:lg:text-8xl font-display text-center w-full fade-in delay-[260ms] relative z-10 -mt-1 sm:-mt-4" style={textShadowSpreadLight}>
+                D20
+              </h2>
+              {/* What the game is, for someone who has never heard of it. */}
+              <p className="fade-in delay-[300ms] relative z-10 mt-2 sm:mt-0 mb-3 sm:mb-4 max-w-[21rem] sm:max-w-xl lg:max-w-none text-center font-serif text-[0.9375rem] sm:text-lg leading-snug text-white text-balance" style={textShadowSpreadLight}>
+                A free, open source 5E RPG with an AI Game Master. Play solo in your browser, or host a table for your friends.
+              </p>
+              <HomeCta demoHref={demoHref} />
+            </div>
+            <a href="#about" aria-label="What Is D20 Adventures?" className="home-cue fade-in delay-[420ms] absolute bottom-1 left-1/2 z-10 flex size-10 -translate-x-1/2 items-center justify-center rounded-full text-white/70 transition-[color,opacity] duration-150 hover:text-white active:opacity-70">
+              <ChevronDown className="size-6" />
+            </a>
+          </HomeAdventure>
+          <Image className="object-cover fade-in" fill={true} src={served("/images/app/backgrounds/d20-hero.webp")} alt="" />
+          {/* The painting melts into the ground of what follows. */}
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#010104] via-[#010104]/60 to-transparent" />
+        </div>
+        <HomeIntro demoHref={demoHref} />
       </div>
     </>
   )

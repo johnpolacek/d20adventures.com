@@ -42,7 +42,7 @@ export default function HomeAdventure({ children }: { children: ReactNode }) {
   return (
     <Swap id={active ? "welcome" : "hero"} motion={active ? "rise" : "fade"} exit="fade" className="z-10">
       {active?.activeAdventure ? (
-        <div className="mt-32 sm:mt-48 w-screen relative z-10">
+        <div data-welcome className="mt-32 sm:mt-48 w-screen relative z-10">
           <h2 className="text-4xl sm:text-6xl font-display text-center w-full mb-8" style={textShadowSpreadLight}>
             Welcome Back
           </h2>
