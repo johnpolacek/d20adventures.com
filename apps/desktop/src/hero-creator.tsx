@@ -18,7 +18,7 @@ import { siteLabel } from "@d20/ui/site"
 import { Textarea } from "@d20/ui/textarea"
 import { cn } from "@/lib/utils"
 import type { Arrival, Hero, HeroDraft } from "../runtime/heroes"
-import { defaultFigure, type FigureArt, figuresFor, STOCK_FIGURES } from "./figures"
+import { defaultFigure, type FigureArt, figuresFor } from "./figures"
 
 // The races and classes an adventure allows, by name.
 type Options = { races: string[]; archetypes: string[] }
@@ -264,8 +264,8 @@ export function HeroCreator(props: {
     { key: "background", label: "Past", wide: false },
     { key: "motivation", label: "Motivation", wide: false },
   ] as const
-  // The portrait the hero stands as until the host paints theirs.
-  const standIn = hero && ((hero.painted && props.painted?.portrait) || STOCK_FIGURES[hero.figure]?.art.portrait)
+  // The hero's painted portrait, or a silhouette until the host paints theirs.
+  const standIn = hero && ((hero.painted && props.painted?.portrait) || "/images/app/characters/default.png")
   const review = hero && (
     <div className="grid gap-4">
       <div className={cn(inlineWell, "grid gap-5", props.figures !== false && "md:grid-cols-[220px_1fr]")}>
