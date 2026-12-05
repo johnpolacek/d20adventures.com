@@ -48,6 +48,8 @@ export const equivalentGameVersions: Record<string, string> = {
   "4680171b51a1": "7edc4d4c379a",
   // 1986189a: adds 3D stock figures in runtime/paint.ts and gm-core/src/host/figures.ts; zero change to gameplay, prompts, rules, or grading.
   a921bb2489e0: "7edc4d4c379a",
+  // 2e4e5ec6: post-run grading bugfix only (require b.w.size >= 5 in repeatsOf); zero gameplay/prompt change.
+  dcdf52c0dc38: "7edc4d4c379a",
 }
 export const canonicalGame = (v: string | undefined) => (v ? (equivalentGameVersions[v] ?? v) : v)
 
