@@ -1,6 +1,12 @@
 # NPC Stance: Ending Repeats in NPC Play
 
-**Status:** Proposed 2026-12-05, not built. Waiting on review.
+**Status:** Built and verified 2026-12-05 (`.logs/climb/scene-state/`). Ready for `pnpm convex:deploy --yes`.
+
+## Probe results (2026-12-05)
+
+- `shipment-dither` (3 runs, 9 rounds): **3/3 runs clean, 0/9 rounds off, 0 `continuity` findings** (down from 2 `continuity` + 4 `stalled` across 3 baseline runs in `.logs/climb/dither/`). Runs 1 and 2 had zero findings; Run 3 had 2 `stalled` findings on Silas staying silent.
+- `grudge-holds` (3 runs, 9 rounds): **0 `continuity` findings** across all 9 rounds (down from 2 `continuity` in `.logs/climb/firstblow/` and 4 `continuity` in `.logs/climb/brawl/` — zero sellsword blade re-draws, zero weapon swaps, zero repeated "first blow falls"), 1 `stalled`, 3 `against-notes` (watch timing / held blow, unrelated to repeats).
+- Persisted `sceneFacts` cleanly captured crowd postures (`barok-crew-steel-drawn`, `valtor-steel`), one-time cues (`silas-nod-to-reinhard`), drawn weapons (`reinhard-mace-drawn`), and escalation stages (`brawl-under-way`), with zero leaks of hidden heroes and automatic clearing on transition to `the-dragonbone-inn`.
 
 ## The fault
 
@@ -23,13 +29,19 @@ Evidence, scene probe logs under `apps/desktop/.logs/climb/`:
 
 What no prompt has is a plain statement of where each character stands now. To know Reinhard's mace is drawn, the model must find that in the story text.
 
-## Proposal
+## What was built (revised after review)
 
-1. **A `stance` per character.** One short present-tense line: what they hold and what they are doing. "Mace drawn, looming over Lyra." "Has given Reinhard the nod." It goes on the turn's characters (`packages/gm-core/src/types/character.ts`, `convex/schema.ts`), beside `yielded`.
-   - The model writes it as a schema field: on the NPC turn's output for that NPC, and on the round-end GM's output for anyone whose stance changed. Game logic never reads it. It is only shown back to the model.
-   - It is cleared when the encounter changes, unlike `yielded` (`packages/gm-core/src/wiki-adventures/characters.ts`).
-2. **A "Where everyone stands now" block** in every prompt that plays a character or ends a round: NPC turns, AI hero turns, and the round end (`packages/gm-core/src/wiki-adventures/runtime-context.ts`). It says what is settled stays settled: a weapon drawn stays drawn until a beat puts it away, and a signal given has been given.
-3. **A rule for running out of moves.** When an NPC's demand or threat is already given and the notes give it no next step, it waits in a short beat, or does what it threatened when the notes allow. It does not say the threat again.
+1. **Engine scheduler and context fixes (`packages/gm-core/src/services/npc-turn-service.ts`, `adventure-roll-result-service.ts`):**
+   - `currentOpenBeat` keeps the current hero beat plus any NPC answers already given to it, fixing the Open Spotlight bug where `answeredUpTo` emptied `beat` and caused unaddressed NPCs to pile on every beat.
+   - `actingUnseenByNpc` suppresses NPC wake-ups on `private: true` hero beats and mechanically `Hidden` heroes even when NPCs are `side: "none"`.
+   - `npcPreviousRound` gives each NPC the immediately preceding round of the same encounter as it saw it (`characterStory`), so cross-NPC cues like Silas's nod survive round boundaries.
+   - Widened `adventure-roll-result-service.ts` `narrativeContext` from `.slice(-2)` to `.slice(-8)` paragraphs so mid-round roll outcomes see what already happened earlier in the round.
+2. **Engine-derived scene state + encounter-scoped `sceneFacts` (`packages/gm-core/src/story/scene-state.ts`):**
+   - Deterministic `encounterHands` folds `ActionBeat.ready`, `ActionBeat.object`, and non-spell weapon attack rolls across the encounter (privacy-filtered by `viewer` and `hiddenIds`), alongside `firstHitRoundOf` and `yielded`.
+   - Encounter-scoped `sceneFacts: { id, text }[]` on `turns` (`convex/schema.ts`, `convex/story.ts`, `convex/adventure.ts`, `apps/desktop/runtime/store.ts`), written only by the round-end GM (both full and `quiet` schemas in `packages/gm-core/src/orchestration/advance-turn.ts`), carried across rounds of the same encounter or continuous `sameSet` transitions, and cleared on a new set.
+   - A single `SETTLED IN THIS SCENE` block (distinct from spatial `Where Everyone Stands:`) injected into NPC turns/outcomes, roll outcomes, AI hero turns, and round-end prompts.
+3. **Rule for running out of moves (`packages/gm-core/src/services/npc-turn-generation-service.ts`):**
+   - When an NPC's demand, warning, or threat has already been given and the Encounter Instructions give no further escalation yet, it passes/skips in a brief silent beat (or empty beats) rather than repeating the threat or improvising unscripted violence.
 
 ## How to judge it
 
@@ -41,14 +53,7 @@ What no prompt has is a plain statement of where each character stands now. To k
 
 ## Costs and risks
 
-- A stored field on turns is a Convex schema change: `pnpm convex:deploy` by John after the push. The desktop app stores turns in SQLite and needs nothing.
+- `turns.sceneFacts` is an optional Convex schema field: run `! pnpm convex:deploy --yes` after pushing. Desktop SQLite persists it automatically on new turns.
 - The game version changes. bench-v1 stays runnable from its `bench-v1` tag (`plans/bench.md`).
-- Every prompt grows by a line per character with a stance.
-- The model may write stances badly: too long, stale, or about things that are not one-time acts. Cap the length in the schema.
-- A stale stance could pin a character: a mace "drawn" after a beat put it away. The round-end GM must be able to update or clear any stance.
-
-## Open questions for review
-
-- Is a per-character field right, or should settled acts be a list of scene facts, like the knowledge ledger (`packages/gm-core/src/story/knowledge.ts`)?
-- Should the engine derive any stance itself (a weapon from an attack roll) instead of asking the model?
-- Should the round-end GM be the only writer, so one call owns the state?
+- Prompts grow only by settled items present in the scene (capped at 10 `sceneFacts`); fresh turn 1 adds nothing.
+- Round-end GM can update by `id` or drop obsolete ids via `clearSceneFacts` so stale facts do not pin a scene.

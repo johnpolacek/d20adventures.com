@@ -8,6 +8,7 @@ import { castLimitsNote } from "../story/limits"
 import { namesHeard, namesNote } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
+import { sceneFactsPromptNote, sceneStateNote, sceneTurnsOf } from "../story/scene-state"
 import { focusNote, focusWays, heldWays } from "../sheet/focus"
 import { turnScript } from "../story/turn"
 import { activeVariants, evaluateCondition, type WorldState, worldStateNote, worldStatePatchPromptNote } from "../story/world-state"
@@ -85,6 +86,8 @@ export type LlmGameplayContextPacket = {
     currentRound?: string
     // Every fact with its id and who knows it.
     ledger?: string
+    // Encounter-scoped publicly settled acts, weapons/objects in hand, and escalations (../story/scene-state).
+    sceneState?: string
     // Engine-owned world state facts (dead NPCs, settled flags, factions, attitudes).
     worldState?: string
     // Round-end structured world-state mutation contract when the encounter declares settableFlags/factionEffects.
@@ -222,6 +225,16 @@ export function assembleGameplayContextPacket(args: {
       narrativeSummary: args.session.narrativeSummary,
       currentRound: turnScript(args.session.currentTurn),
       ledger: ledgerNote(args.session.knowledge, names, true),
+      sceneState: sceneStateNote({
+        sceneTurns: sceneTurnsOf(args.session.allTurns, {
+          encounterId: args.session.currentTurn.encounterId,
+          story: args.session.currentTurn.story,
+          order: args.session.currentTurnOrder,
+        }),
+        characters: liveCharacters,
+        sceneFacts: args.session.currentTurn.sceneFacts,
+        includeIds: true,
+      }),
       worldState: worldStateNote(args.session.worldState, {
         npcNames,
         relevantNpcIds: Object.keys(npcNames),
@@ -406,7 +419,7 @@ These places and distances are the game's own. Tell nothing that disagrees with 
 `
     : ""
 }${packet.session.recentTurnHistory}
-${packet.session.ledger ? `\n${packet.session.ledger}\n` : ""}${packet.session.worldState ? `\n${packet.session.worldState}\n` : ""}${packet.session.names ? `\n${packet.session.names}\n` : ""}
+${packet.session.ledger ? `\n${packet.session.ledger}\n` : ""}${packet.session.sceneState ? `\n${packet.session.sceneState}\n` : ""}${packet.session.worldState ? `\n${packet.session.worldState}\n` : ""}${packet.session.names ? `\n${packet.session.names}\n` : ""}
 This Round So Far:
 ${packet.session.currentRound ?? ""}
 
@@ -457,6 +470,7 @@ ${
 ${quiet ? `7. In "summary", one short sentence for the playthrough record: what happened this round.` : `7. In "adventurePatch", the playthrough record, kept short since players never read it: "summaryDelta", one short sentence of what happened this round. "characterUpdates", what the round changed of each hero's items and effects, or []. "openThreads", each lead, promise, debt or question this round opened that a later scene or adventure could take up, each {id, title, text} with one sentence of text, and "resolvedThreadIds" for one this round settled. The open threads are what the next adventure is told of this one. What was learned goes in "knowledge", not here.`}
 8. In "knowledge", record what characters learned this round that matters later: a secret, a plan, a name, a place, a deadline, who is behind something. A word said aloud to the whole line counts as much as a secret. One sentence each, with "knownBy": the id of every character who saw, heard or was told it. Said or done in the open, it is known to everyone present who could see or hear it. Leave out what anyone can see in the scene now. Private beats are recorded already for those in them. When someone tells a fact listed under WHO KNOWS WHAT to others, give its id with everyone who knows it now.${packet.session.names ? ` A hero's name heard aloud is recorded already. One learned another way, such as read in a book, has the id "name-<the hero's id>".` : ""} At most 4, or [] when nothing new was learned.
 9. Leave out "focus" unless this round brings a major plot point that should pull the whole party in, such as a revelation, a confrontation or the way to the scene's end. Then set it to the id of the present NPC, scene feature or way out it centers on.
+10. ${sceneFactsPromptNote()}
 ${
     quiet
       ? `${packet.session.worldStateContract ? `\n${packet.session.worldStateContract}\n` : ""}
@@ -465,7 +479,9 @@ Respond in JSON:
   "nextEncounterId": string,
   "knowledge": [...],
   "summary": string,${packet.session.worldStateContract ? `\n  "adventurePatch"?: object,` : ""}
-  "focus"?: string
+  "focus"?: string,
+  "sceneFacts"?: [{ "id": string, "text": string }],
+  "clearSceneFacts"?: string[]
 }`
       : `${packet.session.worldStateContract ? `\n${packet.session.worldStateContract}\n` : ""}${scene ? `\n${storyRules(scene)}\n` : ""}
 Respond in JSON:
@@ -475,7 +491,9 @@ Respond in JSON:
   "knowledge": [...],
   "adventurePatch": object,
   "focus"?: string,
-  "yields"?: string[]
+  "yields"?: string[],
+  "sceneFacts"?: [{ "id": string, "text": string }],
+  "clearSceneFacts"?: string[]
 }`
   }`
 }

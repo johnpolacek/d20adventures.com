@@ -97,6 +97,10 @@ type NpcActionContext = {
   strangers?: boolean
   // What this NPC did in the scene's earlier rounds, as a script.
   earlier?: string
+  // What this NPC saw and heard in the immediately preceding round of this scene.
+  previousRound?: string
+  // Publicly settled acts, weapons/objects in hand, and scene escalations (../story/scene-state).
+  sceneState?: string
   // Where everyone stands, in the engine's words (standingWords). None when the encounter has no floor.
   standing?: string
   // Parallel exploration: the hero whose beat this turn answers, while the others act at the same time.
@@ -122,7 +126,7 @@ export function answeringNote(turn: Pick<Turn, "story" | "characters">, npc: Tur
 
 // What an NPC's turn reads. The round and the intro are as the NPC knows them: without the private beats and
 // paragraphs it is not in, or the players' own words. The GM's notes stay whole, since they direct the GM.
-export function buildNpcActionContext({ turn, npc, encounterContext, sectionContext, sceneContext, adventureOverview, knowledge, strangers, earlier, standing, answering }: NpcActionContext): {
+export function buildNpcActionContext({ turn, npc, encounterContext, sectionContext, sceneContext, adventureOverview, knowledge, strangers, earlier, previousRound, sceneState, standing, answering }: NpcActionContext): {
   contextString: string
   npcDetails: string
   // The absolute rules the GM notes set for this NPC, lifted out to sit beside the rule that the notes bind.
@@ -165,6 +169,8 @@ export function buildNpcActionContext({ turn, npc, encounterContext, sectionCont
     knowledgeNote(knowledge, npc),
     strangers ? unheardNote(namesHeard(knowledge, turn), npc, turn.characters) : "",
     earlier ? `What ${npc.name} did in earlier rounds of this scene. None of these lines is said again, and an action that failed is not tried again the same way:\n${earlier}` : "",
+    sceneState || "",
+    previousRound ? `Previous Round (what ${npc.name} saw and heard):\n${previousRound}` : "",
     narrativeContext ? `Recent Narrative:\n${narrativeContext}` : "",
     answering ? answeringNote(turn, npc, answering) : "",
     standing
@@ -257,6 +263,7 @@ STYLE AND FORMAT RULES:
 - Keep sentences short and clear.
 - **LENGTH**: At most 2 short sentences of action and narration, 40 words in all. Spoken lines are extra: give lines the Encounter Instructions script as they are written, once, and otherwise at most 2 short lines. One action for the whole turn, not one between each line.
 - Say nothing this NPC has already said or done in the 'Recent Narrative', and do not describe again what it has already described.
+- When this NPC's demand, warning, or threat has already been given and the Encounter Instructions give it no further escalation yet, do NOT say the demand or threat again in new words. Set actionType to "pass" or "skip" and wait in a brief silent action (holding ground, watching, letting the silence hang), or leave "beats" empty if nothing visible changes. Act on a threat only when the Encounter Instructions call for it.
 - A question this NPC has asked that the player has not yet answered is not asked again, in any words. The NPC waits for the answer: the game asks the player.
 - A question the players have already answered, in this scene or an earlier one, is not asked again either, even when the NPC Behavior or Encounter Instructions script it. The NPC acts on the answer they gave.
 - When a player asks this NPC something it knows, it answers now, in these lines, with what the Encounter Instructions give it. It never promises to tell, explain or show later, as in "Listen closely, and I will tell you." Answer and agreement can come in one turn: a player who agrees and asks gets the answer and the thanks together.

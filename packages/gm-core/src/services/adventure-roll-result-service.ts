@@ -40,6 +40,7 @@ import { castLimitsNote } from "../story/limits"
 import { namesHeard, namesNote } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
+import { type SceneFact, sceneStateNote } from "../story/scene-state"
 import { attackBeat, castAnswerBeats, castBeats, concentrationBeat, rollBeat, sceneFor, storyOutputObject, withStory } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
@@ -89,11 +90,13 @@ function buildRollOutcomePrompt(args: {
   also?: string[]
   // Where everyone stands now, in the engine's words (standingWords). None when the encounter has no floor.
   standing?: string
+  // Settled acts, weapons/objects in hand, and escalations in this scene (../story/scene-state).
+  sceneState?: string
 }): string {
   return `
 Context:
 ${args.narrativeContext}
-${args.ledger ? `\n${args.ledger}\n` : ""}
+${args.sceneState ? `\n${args.sceneState}\n` : ""}${args.ledger ? `\n${args.ledger}\n` : ""}
 Encounter Instructions:
 ${args.encounterInstructions}
 
@@ -165,7 +168,10 @@ export function createAdventureRollResultService(ports: GmPorts) {
       adventureId: string
       order?: number
       isFinalEncounter?: boolean
+      sceneFacts?: SceneFact[]
     }
+    // Consecutive turns of this encounter up to and including `turn`, for engine-derived scene state.
+    sceneTurns?: readonly { story: readonly StoryBeat[] }[]
     character: TurnCharacter & { rollRequired: RequiredRoll }
     characterId: string
     // The d20s the roller threw. Any the roll still needs are rolled here: two with Advantage or Disadvantage.
@@ -485,7 +491,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
     const story = args.turn.story
     const names = storyNames(args.turn.characters)
     const playerActionText = storyText(lastStep(story), names)
-    const narrativeContext = storyText(story, names).split(/\n\n+/).slice(-2).join("\n\n")
+    const narrativeContext = storyText(story, names).split(/\n\n+/).slice(-8).join("\n\n")
     const scene = await sceneFor(ports, args.turn)
     let added: StoryBeat[] = rolls
     // The dead are named apart, so an outcome does not have one gasp or stand again.
@@ -519,6 +525,11 @@ export function createAdventureRollResultService(ports: GmPorts) {
         ...fell.told.map((gain) => gain.text),
       ],
       ...(floor ? { standing: standingWords(turnCharacters, floor) } : {}),
+      sceneState: sceneStateNote({
+        sceneTurns: args.sceneTurns ?? [args.turn],
+        characters: turnCharacters,
+        sceneFacts: args.turn.sceneFacts,
+      }),
       ledger: [ledgerNote(args.knowledge, names), args.strangers ? namesNote(namesHeard(args.knowledge, args.turn), args.turn.characters) : ""].filter(Boolean).join("\n\n"),
     })
 

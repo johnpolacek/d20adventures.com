@@ -24,6 +24,7 @@ import { coatWeapon } from "../sheet/poisons"
 import { deriveSheet } from "../sheet/derive"
 import { applyHaggleRoll, buyItem, haggleNatural, merchantRefusal, sellItem, type TradeAction, tradeActionSchema } from "../sheet/merchants"
 import { influenceRollMode } from "../story/world-state"
+import { sceneTurnsOf } from "../story/scene-state"
 import type { LevelUpChoices } from "../sheet/level-up"
 import { inFight } from "../sheet/level-owed"
 import { levelOwed, takeLevel } from "../sheet/milestone"
@@ -377,6 +378,7 @@ export function createAdventure(ports: GmPorts) {
     if (!character) throw new Error("Character not found")
     const plan = await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId)
     if (!plan || !Array.isArray(plan.sections)) throw new Error("Adventure plan not found or invalid")
+    const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
     const resolution = await resolvePlayerRollNarrativeAndCharacters({
       turn: {
         _id: turn._id,
@@ -387,7 +389,9 @@ export function createAdventure(ports: GmPorts) {
         adventureId: turn.adventureId,
         order: turn.order,
         isFinalEncounter: turn.isFinalEncounter,
+        sceneFacts: turn.sceneFacts,
       },
+      sceneTurns: sceneTurnsOf(allTurns, turn),
       character: { ...character, rollRequired: cast },
       characterId,
       encounterInstructions: getEncounterInstructionsFromPlan(plan, turn.encounterId),
@@ -438,6 +442,7 @@ export function createAdventure(ports: GmPorts) {
       const encounterInstructions = getEncounterInstructionsFromPlan(plan, turn.encounterId)
 
       // 4. Resolve narrative + character updates for the roll
+      const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
       const rollResolution = await resolvePlayerRollNarrativeAndCharacters({
         turn: {
           _id: turn._id,
@@ -448,7 +453,9 @@ export function createAdventure(ports: GmPorts) {
           adventureId: turn.adventureId,
           order: turn.order,
           isFinalEncounter: turn.isFinalEncounter,
+          sceneFacts: turn.sceneFacts,
         },
+        sceneTurns: sceneTurnsOf(allTurns, turn),
         character: character as TurnCharacter & { rollRequired: RequiredRoll },
         characterId,
         dice: second === undefined ? [result] : [result, second],

@@ -3,6 +3,7 @@ import type { GmPorts, Llm, TurnRecord } from "../ports"
 import { itemWords } from "../sheet/items"
 import { noOneToWorkOnNote } from "../sheet/creature-gated-spells"
 import { enterCombat, hadCombatBeat, harmedOther, inCombat } from "../sheet/encounter-mode"
+import { isHidden } from "../sheet/conditions"
 import { rollInitiative } from "../sheet/initiative"
 import { boundWords } from "../sheet/masters"
 import { spellWords } from "../sheet/spells"
@@ -15,6 +16,7 @@ import type { WorldState } from "../story/world-state"
 import { type NamesHeard, namesHeard, unheardNote } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { characterStory, scriptLine, storyNames } from "../story/render"
+import { sceneStateNote, sceneTurnsOf } from "../story/scene-state"
 import { characterScript, sceneFor, storyOutputObject, storyProse } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 import { PLAYER_KNOWLEDGE_RULE } from "../utils/narrative-utils"
@@ -53,7 +55,8 @@ function buildAiPcIntentPrompt(
   led: string[] = [],
   bound?: string,
   idleSpells = "",
-  exploration = false
+  exploration = false,
+  sceneState = ""
 ): string {
   const paceRule = exploration
     ? "- This is an exploration scene outside combat, and a human player leads the party. Take a back seat: respond briefly and directly to whoever spoke to or called on you, assist with what they asked, and stay concise (one brief action or one short line). Do not take over the conversation, interrogate NPCs on your own, poke at unrelated objects, or push the scene forward ahead of the human players."
@@ -91,7 +94,7 @@ RIGHT: "He raises his blade and lunges forward with a powerful overhead strike."
 Character:
 ${characterSheet(character)}
 Others present in the scene: ${sceneRoster || "None"}
-${idleSpells ? `${idleSpells}\n` : ""}${bound ? `\nBound by a Spell: ${bound}\n` : ""}${unheard ? `\n${unheard}\n` : ""}${premiseBlock(premise)}${knownBlock(knowledge, character)}${led.length ? `\nWhat the heroes played by a person said and did in earlier rounds, most recent last. Any side they took there is the party's:\n${led.map((m) => `- ${m}`).join("\n")}\n` : ""}${lately.length ? `\nWhat ${character.name} did and said in earlier rounds, most recent last. Do something different now unless this moment truly calls for the same again, and ask no question already asked there:\n${lately.map((m) => `- ${m}`).join("\n")}\n` : ""}
+${idleSpells ? `${idleSpells}\n` : ""}${bound ? `\nBound by a Spell: ${bound}\n` : ""}${unheard ? `\n${unheard}\n` : ""}${premiseBlock(premise)}${knownBlock(knowledge, character)}${sceneState ? `\n${sceneState}\n` : ""}${led.length ? `\nWhat the heroes played by a person said and did in earlier rounds, most recent last. Any side they took there is the party's:\n${led.map((m) => `- ${m}`).join("\n")}\n` : ""}${lately.length ? `\nWhat ${character.name} did and said in earlier rounds, most recent last. Do something different now unless this moment truly calls for the same again, and ask no question already asked there:\n${lately.map((m) => `- ${m}`).join("\n")}\n` : ""}
 Recent Narrative:
 ${narrative}
 
@@ -208,13 +211,15 @@ export function createAiPcTurnService(ports: GmPorts) {
     standing?: string
     // Outside combat, the AI companion takes a back seat to the human players.
     exploration?: boolean
+    // Settled state of this scene visible to this companion (../story/scene-state).
+    sceneState?: string
   }): Promise<StoryBeat[]> {
     const roster = buildSceneRoster(args.allCharacters, args.character.id, args.heard)
     const unheard = unheardNote(args.heard, args.character, args.allCharacters)
     // A hero a spell binds to another does their bidding (../sheet/masters).
     const bound = boundWords(args.character, args.allCharacters)
     const idle = noOneToWorkOnNote(args.character, args.allCharacters)
-    const prompt = `${buildAiPcIntentPrompt(args.character, args.narrative, roster, args.scene, args.premise, args.lately, args.knowledge, unheard, args.led, bound, idle, args.exploration)}${args.standing ? `\n\n${args.standing}\nWhat ${args.character.name} does fits where they stand: a target out of sight cannot be shot, and one farther than they can walk this turn cannot be reached in melee.` : ""}`
+    const prompt = `${buildAiPcIntentPrompt(args.character, args.narrative, roster, args.scene, args.premise, args.lately, args.knowledge, unheard, args.led, bound, idle, args.exploration, args.sceneState)}${args.standing ? `\n\n${args.standing}\nWhat ${args.character.name} does fits where they stand: a target out of sight cannot be shot, and one farther than they can walk this turn cannot be reached in melee.` : ""}`
     const { object } = await generateObject({ prompt, schema: storyOutputObject, viewer: args.character.id })
     const beats = cleanStoryMetered(object.beats, args.scene, { step: "reply", character: args.character.id }, ports.meter)
     if (!beats.length) throw new Error(`Empty intent generated for AI companion ${args.character.name}`)
@@ -281,7 +286,9 @@ export function createAiPcTurnService(ports: GmPorts) {
     const needsRollResolution = initialSlot?.phase === "awaiting_roll"
     const plan = await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId)
 
+    const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
     if (!needsRollResolution) {
+      const hiddenOthers = new Set((turn.characters as TurnCharacter[]).filter((c) => c.id !== characterId && isHidden(c)).map((c) => c.id))
       const beats = await generateAiPcIntent({
         character,
         narrative: characterScript(turn, characterId),
@@ -294,6 +301,13 @@ export function createAiPcTurnService(ports: GmPorts) {
         led: await leadsEarlier(turn as typeof turn & { characters: TurnCharacter[] }, characterId),
         standing: await companionStanding(turn.characters as TurnCharacter[], character, turn.encounterId),
         exploration: !inCombat(turn) && !playsForMaster(character),
+        sceneState: sceneStateNote({
+          sceneTurns: sceneTurnsOf(allTurns, turn),
+          characters: turn.characters as TurnCharacter[],
+          sceneFacts: turn.sceneFacts,
+          viewer: characterId,
+          hiddenIds: hiddenOthers,
+        }),
       })
       const intent = storyProse(beats)
       console.log("[AI PC] Intent for", character.name, ":", intent)
@@ -351,7 +365,9 @@ export function createAiPcTurnService(ports: GmPorts) {
           adventureId: turn.adventureId,
           order: turn.order,
           isFinalEncounter: turn.isFinalEncounter,
+          sceneFacts: turn.sceneFacts,
         },
+        sceneTurns: sceneTurnsOf(allTurns, turn),
         character: character as TurnCharacter & { rollRequired: RequiredRoll },
         characterId,
         encounterInstructions,

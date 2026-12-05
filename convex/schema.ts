@@ -1,6 +1,6 @@
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
-import { focusValidator, knowledgeValidator, merchantsStateValidator, partyPackValidator, pendingReactionValidator, storyValidator, worldStateValidator } from "./story"
+import { focusValidator, knowledgeValidator, merchantsStateValidator, partyPackValidator, pendingReactionValidator, sceneFactsValidator, storyValidator, worldStateValidator } from "./story"
 
 // Define your schema
 export default defineSchema({
@@ -295,6 +295,8 @@ export default defineSchema({
     // A major plot point drawing the whole party in, and the heroes it has pulled in
     // (packages/gm-core/src/sheet/focus.ts).
     focus: v.optional(focusValidator),
+    // Encounter-scoped publicly settled acts, postures, cues and escalations (packages/gm-core/src/story/scene-state.ts).
+    sceneFacts: v.optional(sceneFactsValidator),
     characters: v.array(
       v.object({
         id: v.string(),

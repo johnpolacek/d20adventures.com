@@ -30,6 +30,7 @@ import { authoredStory } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
 import { cleanStory, cleanStoryMetered, withoutSaidAgain } from "../story/clean"
 import { cleanLearned, learnedField, privateFacts } from "../story/knowledge"
+import { cleanSceneFacts, mergeSceneFacts, sceneFactsField } from "../story/scene-state"
 import { heardNames } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
@@ -60,6 +61,7 @@ const wikiEncounterProgressionSchema = z.object({
   nextEncounterId: z.string(),
   ...beatsField,
   ...learnedField,
+  ...sceneFactsField,
   adventurePatch: z.unknown().optional(),
   ...focusField,
   yields: z.array(z.string()).optional().catch(undefined),
@@ -70,6 +72,7 @@ const wikiEncounterProgressionSchema = z.object({
 const quietProgressionSchema = z.object({
   nextEncounterId: z.string(),
   ...learnedField,
+  ...sceneFactsField,
   summary: z.string().optional().catch(undefined),
   adventurePatch: z.unknown().optional(),
   ...focusField,
@@ -172,7 +175,15 @@ export function createAdvanceTurn(ports: GmPorts) {
             : {}
       const llmResult =
         quiet && quiet.nextEncounterId === turn.encounterId
-          ? { nextEncounterId: quiet.nextEncounterId, beats: [], knowledge: quiet.knowledge, adventurePatch: quietPatch, focus: quiet.focus }
+          ? {
+              nextEncounterId: quiet.nextEncounterId,
+              beats: [],
+              knowledge: quiet.knowledge,
+              adventurePatch: quietPatch,
+              focus: quiet.focus,
+              sceneFacts: quiet.sceneFacts,
+              clearSceneFacts: quiet.clearSceneFacts,
+            }
           : (await generateObject({ prompt: buildWikiEncounterProgressionPrompt(packet, scene), schema: wikiEncounterProgressionSchema })).object
       const told = tellRound(
         withoutSaidAgain(
@@ -257,6 +268,10 @@ export function createAdvanceTurn(ports: GmPorts) {
       const floor = isTransition ? await ports.content.floor?.(nextEncounter.id) : undefined
       // Whether the next encounter is on the same set: the scene goes on, and one hidden stays hidden.
       const sameSet = !!floor?.set && floorNow?.set === floor.set
+      // Encounter-scoped publicly settled scene facts: reconciled by the round-end GM, kept on the same encounter or a
+      // continuous same-set transition, and cleared when moving to a new set.
+      const nextSceneFacts =
+        !isTransition || sameSet ? mergeSceneFacts(turn.sceneFacts, cleanSceneFacts(llmResult.sceneFacts), llmResult.clearSceneFacts ?? []) : []
       const yields = new Set("yields" in llmResult ? (llmResult.yields ?? []) : [])
       const marked = (characters: TurnCharacter[]): TurnCharacter[] =>
         yields.size ? characters.map((character) => (character.type === "npc" && yields.has(character.id) && !isDead(character) ? { ...character, yielded: true as const } : character)) : characters
@@ -381,6 +396,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         mode: nextMode,
         ...(nextHotspots.length ? { hotspots: nextHotspots } : {}),
         ...(nextFocus ? { focus: nextFocus } : {}),
+        ...(nextSceneFacts.length ? { sceneFacts: nextSceneFacts } : {}),
         adventurePatch,
         transition: adventurePatch.transition,
         generatedBy: { promptVersion: `wiki-${definition.promptSlug}-advance-v1`, contextHash: contentRef.contentHash },
@@ -415,6 +431,7 @@ export function createAdvanceTurn(ports: GmPorts) {
           mode: nextMode,
           ...(nextHotspots.length ? { hotspots: nextHotspots } : {}),
           focus: nextFocus,
+          ...(nextSceneFacts.length ? { sceneFacts: nextSceneFacts } : {}),
           isFinalEncounter,
         },
       }

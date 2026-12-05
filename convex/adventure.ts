@@ -20,7 +20,7 @@ import {
   sameValue,
 } from "./lib/adventureTransitions"
 import { serverAction, serverMutation, serverQuery } from "./serverSecret"
-import { focusValidator, knowledgeValidator, merchantsStateValidator, partyPackValidator, storyValidator, worldStateValidator } from "./story"
+import { focusValidator, knowledgeValidator, merchantsStateValidator, partyPackValidator, sceneFactsValidator, storyValidator, worldStateValidator } from "./story"
 
 // Create a new adventure
 export const createAdventure = serverMutation({
@@ -485,6 +485,8 @@ export const commitWikiTurnAdvance = serverMutation({
     isFinalEncounter: v.optional(v.boolean()),
     // Focus moment opening the new turn (written atomically on insert).
     focus: v.optional(focusValidator),
+    // Encounter-scoped publicly settled scene facts opening the new turn.
+    sceneFacts: v.optional(sceneFactsValidator),
     // What characters learned in the round, merged into the adventure's.
     knowledge: v.optional(knowledgeValidator),
     // Engine-owned world state updates to merge into the adventure's.
@@ -540,6 +542,7 @@ export const commitWikiTurnAdvance = serverMutation({
       ...(args.mode ? { mode: args.mode } : {}),
       ...(args.hotspots?.length ? { hotspots: args.hotspots } : {}),
       ...(args.focus ? { focus: args.focus } : {}),
+      ...(args.sceneFacts?.length ? { sceneFacts: args.sceneFacts } : {}),
       isFinalEncounter: args.isFinalEncounter,
       adventurePatch: args.adventurePatch,
       transition: args.transition,

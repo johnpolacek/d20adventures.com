@@ -1,5 +1,5 @@
 import type { GmPorts } from "../ports"
-import { conditionWords } from "../sheet/conditions"
+import { conditionWords, isHidden } from "../sheet/conditions"
 import { afterHarm } from "../sheet/death"
 import {
   aiCompanionShouldAct,
@@ -28,7 +28,8 @@ import { authoredText } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
 import { diffCharacters } from "../story/merge-turn"
 import type { KnownFact } from "../story/knowledge"
-import { type StoryNames, storyNames, storyText } from "../story/render"
+import { characterStory, type StoryNames, storyNames, storyText } from "../story/render"
+import { sceneStateNote, sceneTurnsOf } from "../story/scene-state"
 import { sceneFor } from "../story/turn"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
@@ -82,6 +83,22 @@ export function npcEarlierTurns(turns: { order?: number; encounterId: string; st
     .join("\n\n")
 }
 
+// The immediately preceding round of this same encounter, as this NPC saw it (filtering out private beats it was not
+// in). Without this, an NPC acting early in a new round cannot see another NPC's cue (such as Silas's nod) from the
+// round before.
+export function npcPreviousRound(
+  turns: { order?: number; encounterId: string; story: StoryBeat[]; characters: unknown[] }[],
+  current: { order?: number; encounterId: string },
+  npcId: string
+): string {
+  const prev = turns
+    .filter((t) => (t.order ?? 0) < (current.order ?? 0))
+    .sort((a, b) => (b.order ?? 0) - (a.order ?? 0))[0]
+  if (!prev || prev.encounterId !== current.encounterId) return ""
+  const text = storyText(characterStory(prev.story, npcId), storyNames(prev.characters as TurnCharacter[]))
+  return text ? text.split("\n\n").slice(-6).join("\n\n") : ""
+}
+
 // Where the beats still to be answered begin in an Open Spotlight round: after the last turn an NPC or AI companion
 // took in it, or at its start.
 export function answeredUpTo(story: readonly StoryBeat[], characters: readonly TurnCharacter[]): number {
@@ -91,6 +108,47 @@ export function answeredUpTo(story: readonly StoryBeat[], characters: readonly T
     if (step === "npc" || ((step === "reply" || step === "roll") && character && !human.has(character))) return i + 1
   }
   return 0
+}
+
+// The beats belonging to the latest human hero turn in Open Spotlight, including any NPC answers already given to it.
+// Keeping both the hero's beats and earlier NPC answers in this slice preserves addressing and unseen-hero checks while
+// letting `npcShouldAct` see that another NPC already answered this beat.
+export function currentOpenBeat(story: readonly StoryBeat[], characters: readonly TurnCharacter[]): StoryBeat[] {
+  const human = new Set(characters.filter(isHumanPc).map((c) => c.id))
+  let lastHero = -1
+  for (let i = story.length - 1; i >= 0; i--) {
+    const { step, character } = story[i].by
+    if ((step === "reply" || step === "roll") && character && human.has(character)) {
+      lastHero = i
+      break
+    }
+  }
+  if (lastHero === -1) return [...story]
+  let start = 0
+  for (let i = lastHero - 1; i >= 0; i--) {
+    const { step, character } = story[i].by
+    if (step === "npc" || ((step === "reply" || step === "roll") && character && !human.has(character))) {
+      start = i + 1
+      break
+    }
+  }
+  return story.slice(start)
+}
+
+// Whether every hero beat in `beat` was invisible to `npc`: either every acting hero is mechanically Hidden (even from
+// a `side: "none"` bystander), or every visible non-reply beat from them is private to characters other than `npc`.
+export function actingUnseenByNpc(beat: readonly StoryBeat[], npc: TurnCharacter, characters: readonly TurnCharacter[]): boolean {
+  const heroBeats = beat.filter((b) => (b.by.step === "reply" || b.by.step === "roll") && b.by.character)
+  if (!heroBeats.length) return false
+  const actingIds = [...new Set(heroBeats.map((b) => b.by.character as string))]
+  const hiddenFromNpc = hiddenFrom(npc, characters)
+  const allHidden = actingIds.every((id) => {
+    const actor = characters.find((c) => c.id === id)
+    return hiddenFromNpc.some((h) => h.id === id) || (!!actor && isHidden(actor))
+  })
+  if (allHidden) return true
+  const visible = heroBeats.filter((b) => b.kind !== "reply" && b.kind !== "move")
+  return visible.length > 0 && characterStory(visible, npc.id).length === 0
 }
 
 // Whether the NPC has had a turn in this scene before: it was in one of the rounds played in a row in this encounter
@@ -212,6 +270,8 @@ export function createNpcTurnService(ports: GmPorts) {
     knowledge,
     strangers,
     earlier,
+    previousRound,
+    sceneState,
     rules,
     resume,
     firstTurn,
@@ -229,6 +289,10 @@ export function createNpcTurnService(ports: GmPorts) {
     strangers?: boolean
     // The NPC's own turns in the scene's earlier rounds.
     earlier?: string
+    // The immediately preceding round of this scene as this NPC saw it.
+    previousRound?: string
+    // Settled state of this scene visible to this NPC (../story/scene-state).
+    sceneState?: string
     // The adventure's rules: with `playerDeath: false` a hero the NPC would kill is left Stable instead.
     rules?: SafetyRules
     // The turn played again after a hero's reaction was answered: what the NPC meant to do and all it had settled.
@@ -268,6 +332,8 @@ export function createNpcTurnService(ports: GmPorts) {
       knowledge,
       strangers,
       earlier,
+      previousRound,
+      sceneState,
       answering,
       standing: floor
         ? standingWords(
@@ -440,12 +506,13 @@ export function createNpcTurnService(ports: GmPorts) {
     const characters = turn.characters as TurnCharacter[]
     const hero = characters.find((c) => c.id === heroId)
     const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
+    const beat = heroBeat(turn.story, heroId)
     return selectScopedNpcsForBeat({
       characters,
       story: turn.story,
-      beat: heroBeat(turn.story, heroId),
+      beat,
       hadTurn: (id) => npcHadTurn(allTurns, turn, id),
-      hiddenFromNpc: (npc) => !!hero && hiddenFrom(npc, characters).some((h) => h.id === hero.id),
+      hiddenFromNpc: (npc) => actingUnseenByNpc(beat, npc, characters) || (!!hero && hiddenFrom(npc, characters).some((h) => h.id === hero.id)),
       held: (id) => ports.locks?.held(characterKey(id)) ?? false,
       clicked,
     })
@@ -474,6 +541,7 @@ export function createNpcTurnService(ports: GmPorts) {
       const npc = characters.find((c) => c.id === npcId && c.type === "npc")
       if (!npc || !takesTurn(npc) || isDead(npc) || hasFled(npc)) continue
       let result: Awaited<ReturnType<typeof processNpcTurnWithLLM>>
+      const scopedHidden = new Set(characters.filter((c) => c.id !== npc.id && (isHidden(c) || hiddenFrom(npc, characters).some((h) => h.id === c.id))).map((c) => c.id))
       try {
         result = await processNpcTurnWithLLM({
           turn: { ...turn, id: turn._id, characters: characters.map((c) => (c.id === npc.id ? withLegendaryActionsRegained(c) : c)) },
@@ -485,6 +553,8 @@ export function createNpcTurnService(ports: GmPorts) {
           knowledge: adventure.knowledge,
           strangers: context.strangers,
           earlier: npcEarlierTurns(allTurns, turn, npc.id),
+          previousRound: npcPreviousRound(allTurns, turn, npc.id),
+          sceneState: sceneStateNote({ sceneTurns: sceneTurnsOf(allTurns, turn), characters, sceneFacts: turn.sceneFacts, viewer: npc.id, hiddenIds: scopedHidden }),
           rules: context.rules,
           firstTurn: !npcHadTurn(allTurns, turn, npc.id),
           answering: heroId,
@@ -825,23 +895,18 @@ export function createNpcTurnService(ports: GmPorts) {
       const lastOwn = (story: readonly StoryBeat[]) => story.map((b) => b.by.step === "npc" && b.by.character === npc.id).lastIndexOf(true)
       const ownHere = lastOwn(turn.story)
       const since = ownHere >= 0 ? turn.story.slice(ownHere + 1) : [...(prev ? prev.story.slice(lastOwn(prev.story) + 1) : []), ...turn.story]
-      // The beats this answer is for: in Open Spotlight, what heroes did since the NPCs last answered (`reopenNpcs`).
-      const beat = isOpenSpotlight(turn, adventure.spotlight) ? turn.story.slice(answeredUpTo(turn.story, characters)) : turn.story
-      const actingIds = new Set(
-        beat
-          .filter((b) => (b.by.step === "reply" || b.by.step === "roll") && b.by.character)
-          .map((b) => b.by.character as string)
-      )
-      const hiddenFromNpc = hiddenFrom(npc, characters)
-      const actingHiddenFromNpc = actingIds.size > 0 && [...actingIds].every((id) => hiddenFromNpc.some((h) => h.id === id))
+      // The beats this answer is for: in Open Spotlight, the current hero beat plus any NPC answers already given to it.
+      const open = isOpenSpotlight(turn, adventure.spotlight)
+      const beat = open ? currentOpenBeat(turn.story, characters) : turn.story
+      const unseen = actingUnseenByNpc(beat, npc, characters)
       if (
         !resume &&
         !npcShouldAct({
           npc,
           turn: { ...turn, story: beat },
-          storySince: since,
+          storySince: open ? beat : since,
           hadTurn: (id) => npcHadTurn(allTurns, turn!, id),
-          actingHiddenFromNpc,
+          actingHiddenFromNpc: unseen,
         })
       ) {
         console.log("[LLM DM] NPC reactive/unaddressed, skipping:", npc.name)
@@ -871,6 +936,7 @@ export function createNpcTurnService(ports: GmPorts) {
       // Pass new context fields to processNpcTurnWithLLM. On failure leave the
       // NPC pending and stop; the client-side safety net retries.
       let result: Awaited<ReturnType<typeof processNpcTurnWithLLM>>
+      const hiddenForNpc = new Set(characters.filter((c) => c.id !== npc.id && (isHidden(c) || hiddenFrom(npc, characters).some((h) => h.id === c.id))).map((c) => c.id))
       try {
         result = await processNpcTurnWithLLM({
           // A Legendary creature regains its Legendary Action uses as its turn begins (../sheet/legendary-actions).
@@ -883,6 +949,8 @@ export function createNpcTurnService(ports: GmPorts) {
           knowledge: adventure.knowledge,
           strangers,
           earlier: npcEarlierTurns(allTurns, turn, npc.id),
+          previousRound: npcPreviousRound(allTurns, turn, npc.id),
+          sceneState: sceneStateNote({ sceneTurns: sceneTurnsOf(allTurns, turn), characters, sceneFacts: turn.sceneFacts, viewer: npc.id, hiddenIds: hiddenForNpc }),
           rules,
           resume,
           firstTurn: !npcHadTurn(allTurns, turn, npc.id),

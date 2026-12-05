@@ -3,6 +3,7 @@ import type { ActiveHotspot, EncounterMode, SpotlightMode } from "../sheet/encou
 import type { MerchantRuntimeState, PartyPack } from "../sheet/party-pack"
 import type { PendingReaction } from "../sheet/reactions"
 import type { StoryBeat } from "../story/beats"
+import type { SceneFact } from "../story/scene-state"
 import type { RollRequirement } from "../validations/roll-requirement-schema"
 import type { NPC, PC } from "./character"
 
@@ -68,6 +69,8 @@ export interface Turn {
   reaction?: ReactionOffered
   // A major plot point drawing the whole party in, and who it has pulled in (../sheet/focus).
   focus?: Focus
+  // Encounter-scoped publicly settled acts, postures, cues and escalations (../story/scene-state).
+  sceneFacts?: SceneFact[]
 }
 
 /** A reaction offer as the screens see it (../sheet/reactions `PendingReaction`, without `resume`). */

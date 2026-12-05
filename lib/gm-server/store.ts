@@ -35,7 +35,7 @@ export const serverStore: Store = {
     const hero = (await readJsonFromS3(key)) as Record<string, unknown>
     await updateJsonOnS3(key, { ...hero, sheet: withoutCoatings(sheet) })
   },
-  createTurn: ({ adventureId, focus: _focus, ...args }) => convex.mutation(api.turns.createTurn, { ...args, adventureId: adventureId as Id<"adventures"> }),
+  createTurn: ({ adventureId, focus: _focus, sceneFacts: _sceneFacts, ...args }) => convex.mutation(api.turns.createTurn, { ...args, adventureId: adventureId as Id<"adventures"> }),
   commitWikiTurnAdvance: ({ adventureId, expectedCurrentTurnId, ...args }) =>
     convex.mutation(api.adventure.commitWikiTurnAdvance, {
       ...args,

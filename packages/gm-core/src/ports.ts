@@ -9,6 +9,7 @@ import type { StoryBeat, StoryBy } from "./story/beats"
 import type { TurnMerge } from "./story/merge-turn"
 import type { StoryCleanStats, StoryPlace } from "./story/clean"
 import type { KnownFact } from "./story/knowledge"
+import type { SceneFact } from "./story/scene-state"
 import type { WorldState } from "./story/world-state"
 import type { TurnCharacter } from "./types/adventure"
 import type { AdventurePlan } from "./types/adventure-plan"
@@ -66,6 +67,8 @@ export type TurnRecord = {
   reaction?: PendingReaction
   // A major plot point drawing the whole party in, and who it has pulled in (../sheet/focus).
   focus?: Focus
+  // Encounter-scoped publicly settled acts, postures, cues and escalations (./story/scene-state).
+  sceneFacts?: SceneFact[]
 }
 
 export type AdventureRecord = {
@@ -102,6 +105,8 @@ export type NewTurn = {
   isFinalEncounter?: boolean
   // The focus moment the turn opens on (./sheet/focus), written with it.
   focus?: Focus
+  // Encounter-scoped publicly settled scene facts carried into this turn (./story/scene-state).
+  sceneFacts?: SceneFact[]
 }
 
 export type WikiTurnCommit = Omit<NewTurn, "encounterId"> & {

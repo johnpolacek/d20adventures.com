@@ -89,6 +89,9 @@ export const storyValidator = v.array(
 // What each character knows: facts, each with every character who knows it (packages/gm-core/src/story/knowledge.ts).
 export const knowledgeValidator = v.array(v.object({ id: v.string(), text: v.string(), knownBy: v.array(v.string()) }))
 
+// Encounter-scoped publicly settled acts, postures, cues and escalations (packages/gm-core/src/story/scene-state.ts).
+export const sceneFactsValidator = v.array(v.object({ id: v.string(), text: v.string() }))
+
 // Deterministic engine-owned world state (packages/gm-core/src/story/world-state.ts).
 export const npcAttitudeValidator = v.union(
   v.literal("hostile"),
