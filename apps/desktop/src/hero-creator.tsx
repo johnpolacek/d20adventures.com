@@ -340,16 +340,23 @@ export function HeroCreator(props: {
         </Group>
       )}
       {props.artNote?.length ? (
-        // A plate with no header: the stand-in as a gold-ringed medallion, the title beside it.
-        <section className="enter-rise flex flex-col items-start gap-5 rounded-xl border border-white/10 bg-black/35 p-5 sm:flex-row sm:items-center sm:gap-8 sm:py-6 sm:pr-7 sm:pl-8">
+        // A plate with no header that hugs its words. The stand-in is a gold-ringed medallion taller than the plate, so it
+        // breaks out above and below, and the margin keeps it off the plates beside. Its dark inner ring hides the plate's
+        // border where the two cross.
+        <section
+          className={cn(
+            "enter-rise relative flex flex-col items-start gap-5 rounded-xl border border-white/10 bg-black/35 p-5 sm:my-6 sm:block sm:py-3 sm:pr-6",
+            standIn ? "sm:pl-50" : "sm:pl-6",
+          )}
+        >
           {standIn && (
             <img
               src={standIn}
               alt=""
-              className="size-24 shrink-0 rounded-full border-2 border-accent-300 object-cover object-[50%_15%] shadow-[0_0_40px_color-mix(in_oklab,var(--color-accent-300)_16%,transparent)] outline outline-offset-[5px] outline-accent-300/45 sm:size-33"
+              className="size-24 shrink-0 rounded-full border-2 border-accent-300 object-cover object-[50%_15%] shadow-[0_0_0_5px_rgb(8_8_11),0_0_0_6px_color-mix(in_oklab,var(--color-accent-300)_45%,transparent),0_0_40px_color-mix(in_oklab,var(--color-accent-300)_16%,transparent)] sm:absolute sm:top-1/2 sm:left-7 sm:size-36 sm:-translate-y-1/2"
             />
           )}
-          <div className="grid gap-2.5">
+          <div className="grid gap-2">
             <h3 className="font-display text-xl font-bold tracking-wide text-accent-300">Player Character Art</h3>
             <div aria-hidden="true" className="h-px w-12 bg-accent-300/50" />
             <ul className="grid gap-1.5 font-sans text-sm text-white/75">
