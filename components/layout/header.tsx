@@ -9,6 +9,7 @@ import { paper } from "@d20/ui/graphics/styles"
 import { Presence } from "@d20/ui/presence"
 import { AdminNavItem } from "../nav/admin-nav-item"
 import AuthButtons from "../nav/auth-buttons"
+import { SiteMenu } from "../nav/site-menu"
 import { LedgerThemeToggle } from "@d20/ui/ledger/theme-toggle"
 
 const nav = "text-xs sm:text-sm font-normal font-display tracking-wide [-webkit-text-stroke:0.05em_currentColor] transition-[color,opacity] duration-150 hover:text-accent-950 active:opacity-70"
@@ -32,7 +33,7 @@ export default function Header() {
       style={{ ...paper.style, viewTransitionName: "site-header" }}
     >
       <Parchment containerClass="site-header-parchment" />
-      <div className="flex flex-1 justify-start items-center">
+      <div className="flex flex-1 max-sm:min-w-0 justify-start items-center">
         <Link data-site-brand className="cursor-pointer flex items-center font-display scale-90 sm:scale-100 gap-1 sm:gap-2 mix-blend-multiply transition-opacity duration-150 hover:opacity-85 active:opacity-70" href="/">
           <Image
             className={cn("inline -mt-1 scale-90 sm:scale-100 w-10 h-10 sm:w-12 sm:h-12", isBig ? "sm:w-[72px] sm:h-[72px]" : "sm:w-8 sm:h-8")}
@@ -65,7 +66,7 @@ export default function Header() {
           )}
         </Presence>
       </div>
-      <div className="flex flex-1 justify-end items-center scale-90 sm:scale-100 -mt-1 sm:-mt-0 gap-4 sm:gap-8 sm:pl-4">
+      <div className="flex flex-none sm:flex-1 justify-end items-center scale-90 sm:scale-100 -mt-1 sm:-mt-0 gap-1.5 sm:gap-8 sm:pl-4">
         <Link
           data-site-nav
           href="/about"
@@ -83,6 +84,7 @@ export default function Header() {
         <AuthButtons />
         {/* Shown only on a page in Ledger, which also draws this header as a quiet strip (@d20/ui/ledger/ledger.css). */}
         <LedgerThemeToggle />
+        <SiteMenu />
       </div>
     </header>
   )
