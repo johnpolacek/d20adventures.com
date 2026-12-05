@@ -41,6 +41,21 @@ require_clean() { # $1 = path, $2 = label
   fi
 }
 
+is_light_worktree() { # $1 = path
+  gitdir="$(git -C "$1" rev-parse --absolute-git-dir 2>/dev/null || true)"
+  [ -n "$gitdir" ] && [ -f "$gitdir/wt-light" ]
+}
+
+find_cmux() {
+  if command -v cmux >/dev/null 2>&1; then
+    command -v cmux
+  elif [ -x "/Applications/cmux.app/Contents/Resources/bin/cmux" ]; then
+    echo "/Applications/cmux.app/Contents/Resources/bin/cmux"
+  else
+    return 1
+  fi
+}
+
 # --- commands ---------------------------------------------------------------
 
 cmd_doctor() {
@@ -76,7 +91,21 @@ cmd_doctor() {
 }
 
 cmd_create() {
-  branch="${1:?usage: pnpm wt:create <branch>}"
+  light=0
+  branch=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --light) light=1 ;;
+      --full) light=0 ;;
+      -*) echo "ERROR: unknown flag for create: $1" >&2; exit 1 ;;
+      *)
+        if [ -z "$branch" ]; then branch="$1"; else echo "ERROR: unexpected argument: $1" >&2; exit 1; fi
+        ;;
+    esac
+    shift
+  done
+  [ -n "$branch" ] || { echo "usage: pnpm wt:create [--light] <branch>" >&2; exit 1; }
+
   slug="$(slugify "$branch")"
   root="$(main_checkout)"
   path="$(worktree_path_for "$branch")"
@@ -91,10 +120,41 @@ cmd_create() {
     git -C "$root" worktree add -b "$branch" "$path" main
   fi
 
+  if [ "$light" -eq 1 ]; then
+    echo "== setting up light worktree (no secrets copied, no Convex cloud project) =="
+    gitdir="$(git -C "$path" rev-parse --absolute-git-dir)"
+    printf '%s\n' "# Lightweight worktree created by wt:create --light" > "$gitdir/wt-light"
+
+    echo "== pnpm install (offline-preferred, ignore-scripts) =="
+    (cd "$path" && pnpm install --frozen-lockfile --ignore-scripts --prefer-offline)
+
+    echo "== convex generated types =="
+    if [ -d "$root/convex/_generated" ]; then
+      cp -R "$root/convex/_generated" "$path/convex/_generated"
+    else
+      (cd "$path" && CONVEX_AGENT_MODE=anonymous npx convex dev --once --typecheck disable)
+      git -C "$path" checkout -- convex/README.md convex/tsconfig.json 2>/dev/null || true
+    fi
+
+    echo "== desktop runtime bundle =="
+    (cd "$path" && pnpm --filter @d20/desktop prepare:runtime)
+
+    cat <<EOF
+
+== light worktree ready ==
+Branch: $branch
+Path:   $path
+Mode:   light (no Convex cloud project, no .env secrets copied, no dev server)
+Checks: cd $path && pnpm typecheck && pnpm test:gm-core
+Finish: pnpm wt:finish $branch
+EOF
+    return 0
+  fi
+
   echo "== copying env (stripping Convex pointers so a fresh project is provisioned) =="
   for f in .env .env.local; do
     if [ -f "$root/$f" ]; then
-      grep -vE '^(CONVEX_DEPLOYMENT|CONVEX_URL|NEXT_PUBLIC_CONVEX_URL|NEXT_PUBLIC_APP_URL|NEXT_PUBLIC_USE_PLACEHOLDER_IMAGES)=' "$root/$f" > "$path/$f"
+      { grep -vE '^(CONVEX_DEPLOYMENT|CONVEX_URL|NEXT_PUBLIC_CONVEX_URL|NEXT_PUBLIC_APP_URL|NEXT_PUBLIC_USE_PLACEHOLDER_IMAGES)=' "$root/$f" || true; } > "$path/$f"
     fi
   done
   {
@@ -132,6 +192,43 @@ Note:   S3 + Clerk are shared; placeholder images enabled in this worktree.
 EOF
 }
 
+cmd_spawn() {
+  mode="--light"
+  branch=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --light|--full) mode="$1"; shift ;;
+      --) shift; break ;;
+      -*) echo "ERROR: unknown flag for spawn: $1" >&2; exit 1 ;;
+      *)
+        branch="$1"
+        shift
+        break
+        ;;
+    esac
+  done
+  [ -n "$branch" ] || { echo "usage: pnpm wt:spawn [--light|--full] <branch> [agent-command...]" >&2; exit 1; }
+
+  path="$(worktree_path_for "$branch")"
+  if [ ! -d "$path" ]; then
+    cmd_create "$mode" "$branch"
+  else
+    echo "== reusing existing worktree at $path =="
+  fi
+
+  cmd="$*"
+  if cmux_bin="$(find_cmux)"; then
+    if [ -n "$cmd" ]; then
+      "$cmux_bin" workspace create --name "$branch" --cwd "$path" --command "$cmd"
+    else
+      "$cmux_bin" workspace create --name "$branch" --cwd "$path"
+    fi
+  else
+    echo "note: cmux CLI not found on PATH. Open manually:"
+    echo "  cd $path${cmd:+ && $cmd}"
+  fi
+}
+
 cmd_seed() {
   branch="${1:?usage: pnpm wt:seed <branch>}"
   root="$(main_checkout)"
@@ -152,10 +249,17 @@ cmd_list() {
   git worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r wt; do
     branch="$(git -C "$wt" branch --show-current 2>/dev/null || echo '?')"
     dirty="clean"; [ -n "$(git -C "$wt" status --porcelain 2>/dev/null)" ] && dirty="DIRTY"
+    mode="full"
+    if [ "$wt" = "$root" ]; then
+      mode="main"
+    elif is_light_worktree "$wt"; then
+      mode="light"
+    fi
     convex="$(grep '^CONVEX_DEPLOYMENT=' "$wt/.env.local" 2>/dev/null | cut -d= -f2 || true)"
     echo "$branch"
     echo "    path:   $wt"
-    echo "    url:    $(url_for_branch "$branch")"
+    echo "    mode:   $mode"
+    [ "$mode" != "light" ] && echo "    url:    $(url_for_branch "$branch")"
     echo "    status: $dirty"
     echo "    convex: ${convex:-none}"
   done
@@ -179,6 +283,11 @@ cmd_resume() {
 }
 
 cmd_dev() {
+  if is_light_worktree "$(pwd)"; then
+    echo "ERROR: this is a light worktree (no Convex cloud project or .env secrets)." >&2
+    echo "Run dev servers from the main checkout, or recreate with: pnpm wt:create <branch>" >&2
+    exit 1
+  fi
   branch="$(git branch --show-current)"
   if [ "$branch" = "main" ]; then name="$PROJECT_NAME"; else name="$(slugify "$branch").$PROJECT_NAME"; fi
   command -v portless >/dev/null 2>&1 || { echo "ERROR: portless not installed (npm install -g portless)" >&2; exit 1; }
@@ -227,6 +336,9 @@ cmd_finish() {
   done
   rm -rf "$tmpdir"
 
+  was_light=0
+  is_light_worktree "$path" && was_light=1
+
   echo "== merging $branch into main (no-ff) =="
   git -C "$root" merge --no-ff -m "Merge $branch" "$branch"
 
@@ -236,8 +348,12 @@ cmd_finish() {
   git -C "$root" worktree prune
 
   echo ""
-  echo "finish: done. Reminder — delete the Convex project '$PROJECT_NAME-$slug' in the dashboard"
-  echo "(https://dashboard.convex.dev) to remove the worktree's isolated database. No CLI for this."
+  if [ "$was_light" -eq 1 ]; then
+    echo "finish: done (light worktree — no Convex cloud project to delete)."
+  else
+    echo "finish: done. Reminder — delete the Convex project '$PROJECT_NAME-$slug' in the dashboard"
+    echo "(https://dashboard.convex.dev) to remove the worktree's isolated database. No CLI for this."
+  fi
 }
 
 cmd_clean() {
@@ -257,19 +373,21 @@ cmd_clean() {
 cmd_help() {
   cat <<'EOF'
 wt — parallel dev worktrees
-  pnpm wt:doctor            environment + isolation checks
-  pnpm wt:create <branch>   new worktree + env + install + isolated Convex project
-  pnpm wt:seed <branch>     clone main's Convex data into the worktree's project
-  pnpm wt:list              active worktrees, URLs, dirty status
-  pnpm wt:resume <branch>   status, plan, next steps
-  pnpm wt:dev               run dev server behind this checkout's portless URL
-  pnpm wt:open [branch]     open the worktree URL in the browser
-  pnpm wt:finish <branch>   archive plan, merge (no-ff), remove worktree
-  pnpm wt:clean             prune stale metadata (reports orphans, never deletes)
+  pnpm wt:doctor                        environment + isolation checks
+  pnpm wt:create [--light] <branch>     new worktree (--light skips secrets & Convex cloud)
+  pnpm wt:light <branch>                shorthand for wt:create --light
+  pnpm wt:spawn [--light|--full] <br> [cmd...]  create/reuse worktree and open in a cmux workspace
+  pnpm wt:seed <branch>                 clone main's Convex data into a full worktree's project
+  pnpm wt:list                          active worktrees, modes, URLs, dirty status
+  pnpm wt:resume <branch>               status, plan, next steps
+  pnpm wt:dev                           run dev server behind this checkout's portless URL (full only)
+  pnpm wt:open [branch]                 open the worktree URL in the browser
+  pnpm wt:finish <branch>               merge (no-ff), remove worktree and branch
+  pnpm wt:clean                         prune stale metadata (reports orphans, never deletes)
 EOF
 }
 
 case "$CMD" in
-  doctor|create|seed|list|resume|dev|open|finish|clean|help) "cmd_$CMD" "$@" ;;
+  doctor|create|spawn|seed|list|resume|dev|open|finish|clean|help) "cmd_$CMD" "$@" ;;
   *) echo "unknown command: $CMD" >&2; cmd_help; exit 1 ;;
 esac

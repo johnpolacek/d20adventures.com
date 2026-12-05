@@ -4,13 +4,14 @@ Commit to `main` when the work is done and nothing about it is in question. Do n
 
 ## Checks
 
-Each finishes in under 30 seconds. There is no root lint script.
+Each finishes in under 30 seconds. There is no root lint script. Run the checks your change touches before committing, and state which checks ran. `.github/workflows/ci.yml` runs the fast suite automatically on PRs and pushes to `main`.
 
 - `pnpm typecheck`: root `tsc`, after deleting stale `.next/types`, and `icons:check`, which fails when /ui's Icon Set misses an icon a page draws. Use it rather than `npx tsc` at the root.
 
 - `pnpm test:gm-core`: game master core and its server adapter, plus `tsc` on `convex/` and the regex check (`scripts/regex-check.ts`).
 - `pnpm --filter @d20/gm-core test` and `check`: the rules tests in `packages/gm-core/test/sheet`, and its typecheck.
 - `pnpm --filter @d20/desktop test` and `check`: the desktop runtime tests, and its typecheck.
+- `pnpm --filter @d20/stage test` and `check`: stage unit tests and typecheck.
 - `pnpm test:store`: store, desktop and demo sponsor unit tests.
 - `pnpm test:srd`: SRD rules package.
 - `pnpm stage:plans:check`, `pnpm stage:check` and `pnpm stage:director`: stagings, plans, camera sight lines and the director's takes.
@@ -24,6 +25,7 @@ Each finishes in under 30 seconds. There is no root lint script.
 - Adventure packages, figure and adventure ids (`owner/name`), and publishing or selling them: `plans/adventure-packages.md`.
 - Rules work toward full SRD 5.2.1: `plans/srd-rules.md`. Other open multi-session plans live in `plans/`.
 - Stage UI motion and `enter-*` classes: `plans/stage-motion.md`.
+- Visual design, colours, typography, or any UI surface (Stage, Ledger, Quest Board, Wiki Editor): `DESIGN.md`.
 - Shared components in `packages/ui`: `packages/ui/AGENTS.md`.
 - A change to how figures or sets are made (a new maker, step, check, budget or cost): `/assets` (`app/assets/page.tsx`) tells the public how, so change it too.
 
@@ -68,7 +70,7 @@ Each finishes in under 30 seconds. There is no root lint script.
 
 ## Branches and Dev
 
-- Work on `main` in the main checkout. No feature branches or worktrees until beta.
+- Single-session edits and `convex/` work stay on `main` in the main checkout. When another agent runs in parallel on `packages/*`, `apps/desktop`, `apps/bench`, `content/`, or `scripts/`, isolate it with `pnpm wt:light <branch>` (or `pnpm wt:spawn <branch> <agent>` to open a `cmux` workspace) so sessions do not clobber `main` and no Convex cloud project is created. Reserve full `pnpm wt:create <branch>` for isolated Convex DB work, and keep at most one live dev server and 2–3 active agents on this 8 GB Mac (`cmux agent-hibernation on`).
 - `pnpm dev` starts Convex, the website, and the desktop app. `pnpm dev:web` and `pnpm dev:app` start one each. `pnpm dev:fresh` kills the ports first.
 - The dev app runs as "D20 Adventures Dev" (`com.d20adventures.desktop.dev`), the name computer-use tools ask for. `VITE_D20_TRACE=1` writes its sound buses and frame rate to `apps/desktop/.logs/window.log`.
 - This machine has 8 GB of RAM shared across concurrent CLI sessions. Heavy scripts (`assets`, `assets:pilot`, `assets:views`, `assets:thumbs`, `stage:check`, `build`, Playwright) serialize across sessions through `scripts/heavy-lock.mjs` and cap Node (`--max-old-space-size=2048`, or 6144 on Vercel's build machine) and `sharp` (`VIPS_CONCURRENCY=2`). Check whether port `3000` or `1422` is already listening before starting a dev server, and shut down any temporary server or headless browser right after verification.

@@ -1,0 +1,84 @@
+# Fast deterministic checks on PRs and pushes to main.
+# Runs off the local 8 GB Mac using GitHub's hosted runners, with zero secrets or LLM calls.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Fast checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      D20_NO_HEAVY_LOCK: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.6.4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # Root postinstall runs `convex codegen`, which needs a deployment; anonymous codegen runs next.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Generate Convex types (anonymous)
+        run: CONVEX_AGENT_MODE=anonymous npx convex dev --once --typecheck disable
+
+      - name: Prepare desktop runtime
+        run: pnpm --filter @d20/desktop prepare:runtime
+
+      - name: UI import boundary
+        run: node packages/ui/scripts/check-imports.mjs
+
+      - name: Root typecheck and icons
+        run: pnpm typecheck
+
+      - name: GM Core, server adapter, regex guard and Convex types
+        run: pnpm test:gm-core
+
+      - name: GM Core sheet rules tests and check
+        run: |
+          pnpm --filter @d20/gm-core check
+          pnpm --filter @d20/gm-core test
+
+      - name: Desktop runtime tests and check
+        run: |
+          pnpm --filter @d20/desktop check
+          pnpm --filter @d20/desktop test
+
+      - name: Stage tests and check
+        run: |
+          pnpm --filter @d20/stage check
+          pnpm --filter @d20/stage test
+
+      - name: Store and SRD checks
+        run: |
+          pnpm test:store
+          pnpm test:srd
+
+      - name: Stage plans, director and adventure packages
+        run: |
+          pnpm stage:plans:check
+          pnpm stage:director
+          pnpm packages:check
+
+      - name: GM eval structural check (zero model calls)
+        run: pnpm --dir apps/desktop eval:check

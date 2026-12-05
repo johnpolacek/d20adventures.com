@@ -20,6 +20,8 @@
     "desktop:review": "concurrently \"next dev -p 3058\" \"D20_REQUIRE_ACCOUNT=1 D20_SITE_URL=http://localhost:3058 pnpm --dir apps/desktop tauri dev\" --kill-others --names \"site,app\" --prefix-colors \"cyan.bold,magenta.bold\"",
     "wt:doctor": "sh ./scripts/wt.sh doctor",
     "wt:create": "sh ./scripts/wt.sh create",
+    "wt:light": "sh ./scripts/wt.sh create --light",
+    "wt:spawn": "sh ./scripts/wt.sh spawn",
     "wt:seed": "sh ./scripts/wt.sh seed",
     "wt:list": "sh ./scripts/wt.sh list",
     "wt:resume": "sh ./scripts/wt.sh resume",
