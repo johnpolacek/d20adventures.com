@@ -12,6 +12,8 @@ export const colors: Record<string, string> = {
   "grok-fast": "#6b9f97",
   "gemini-neon": "#2e4a70",
   "gemini-hydrogen": "#7189b2",
+  "deepseek-v4.1-flash": "#6e4f8c",
+  "minimax-m4": "#66702f",
 }
 
 export const modelOf = (id: string) => benchModels.find((m) => m.id === id)
