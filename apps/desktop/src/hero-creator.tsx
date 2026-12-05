@@ -103,6 +103,8 @@ export function HeroCreator(props: {
   // `making` is given for a new hero, whose rules the host builds again and checks.
   onSave: (hero: Edited, making?: HeroMaking) => Promise<boolean>
   onClose: () => void
+  // False leaves Back to Heroes out of the inline header, for a page that draws its own.
+  back?: boolean
 }) {
   const kit = useHeroRules()
   const [idea, setIdea] = useState<HeroIdea>({ name: "", gender: "", idea: "", hook: "", people: "" })
@@ -389,10 +391,12 @@ export function HeroCreator(props: {
         {/* Header: Back to Heroes, step heading, and upper-right Auto Generate / steps */}
         <div className="relative flex flex-wrap items-center justify-between gap-4 border-b border-white/10 bg-black/35 px-5 py-4 sm:px-7">
           <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-            <Button variant="outline" size="xs" disabled={props.busy || generating} onClick={props.onClose} className="gap-1.5">
-              <ArrowLeft aria-hidden="true" className="size-3.5" />
-              <span>Back to Heroes</span>
-            </Button>
+            {props.back !== false && (
+              <Button variant="outline" size="xs" disabled={props.busy || generating} onClick={props.onClose} className="gap-1.5">
+                <ArrowLeft aria-hidden="true" className="size-3.5" />
+                <span>Back to Heroes</span>
+              </Button>
+            )}
             <div>
               <div className={siteLabel}>Create New Character</div>
               <Heading variant="h3" as="h2" className="mt-0.5 text-xl sm:text-2xl">

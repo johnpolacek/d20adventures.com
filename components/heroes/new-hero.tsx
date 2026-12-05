@@ -44,7 +44,10 @@ export function NewHero({
   inline,
   onClose,
   onPendingSeat,
+  back,
 }: {
+  /** False leaves Back to Heroes out of the creator's header, for a lobby that draws its own. */
+  back?: boolean
   creation: HeroCreation
   lobby?: HeroLobby
   /** Renders inline on the lobby page without navigating away. */
@@ -197,6 +200,7 @@ export function NewHero({
       onDraft={onDraft}
       onSave={onSave}
       onClose={leave}
+      back={back}
     />
   )
 

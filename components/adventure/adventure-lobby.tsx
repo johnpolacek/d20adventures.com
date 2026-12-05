@@ -3,7 +3,7 @@
 import { useUser } from "@clerk/nextjs"
 import { playableHero } from "@d20/gm-core/character/hero-draft"
 import type { LobbyFiguresState } from "@d20/gm-core/host/figures"
-import { ChevronDown, Sparkles } from "@d20/ui/pen-icons"
+import { ArrowLeft, ChevronDown, Sparkles } from "@d20/ui/pen-icons"
 import { useParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import slugify from "slugify"
@@ -466,6 +466,8 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
   const canCreateHero = !invite || bringOwn
   const hasHeroChoices = ownChoices.length + availableCharacters.length > 0
   const showHeroRoster = hasHeroChoices || canCreateHero
+  const showHostStatus = guestOfHost && online !== undefined
+  const backBesideStatus = Boolean(showHostStatus && joining && showHeroRoster && creatingHero && creation)
   const createHeroHref =
     typeof window !== "undefined"
       ? `/player/${user?.username}/characters/new?redirectToAdventure=${encodeURIComponent(window.location.pathname + window.location.search)}`
@@ -477,13 +479,22 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
   const body = (
     <div className="flex w-full flex-col gap-6">
       {/* Whether the host's app is open, so a guest knows if play can start soon. */}
-      {guestOfHost && online !== undefined && (
-        <div className="mx-auto inline-flex w-full max-w-2xl items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 font-sans text-xs text-white/80">
-          <span
-            aria-hidden="true"
-            className={cn("size-2 shrink-0 rounded-full", online ? "bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,0.2)]" : "bg-white/35")}
-          />
-          <span>{online ? "Host online. The game can start any time." : "Host offline. You can join now, and play starts once the host is back."}</span>
+      {/* While a hero is being made, Back to Heroes sits beside it rather than in the creator's header. */}
+      {showHostStatus && (
+        <div className={cn("flex w-full items-center gap-3", !backBesideStatus && "mx-auto max-w-2xl")}>
+          {backBesideStatus && (
+            <Button variant="outline" size="xs" onClick={() => setCreatingHero(false)} className="shrink-0 gap-1.5">
+              <ArrowLeft aria-hidden="true" className="size-3.5" />
+              <span>Back to Heroes</span>
+            </Button>
+          )}
+          <div className="inline-flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 font-sans text-xs text-white/80">
+            <span
+              aria-hidden="true"
+              className={cn("size-2 shrink-0 rounded-full", online ? "bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,0.2)]" : "bg-white/35")}
+            />
+            <span>{online ? "Host online. The game can start any time." : "Host offline. You can join now, and play starts once the host is back."}</span>
+          </div>
         </div>
       )}
       {/* Hero Portrait Gallery (Choose Your Hero) */}
@@ -544,6 +555,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
                           ...(figuresState ? { art: { portrait: figuresState.portrait, figure: figuresState.policy } } : {}),
                         }}
                         onClose={() => setCreatingHero(false)}
+                        back={!backBesideStatus}
                         onPendingSeat={(name) => {
                           mutationSeqRef.current++
                           setSeat((s) => ({
