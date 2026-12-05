@@ -27,6 +27,7 @@ import { CreateHeroCard, HeroCard, HeroRow, HeroRows, HeroTag } from "./hero-row
 import { PollPace } from "@/apps/desktop/src/poll-pace"
 import { InviteLink } from "./invite-link"
 import { LobbyIntro } from "./invite-sign-in"
+import { HeroArtWizard } from "./hero-art-wizard"
 import { LobbyFigurePicker } from "./lobby-figure-picker"
 import { StartAdventureButton } from "./start-adventure-button"
 
@@ -216,7 +217,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
   const [online, setOnline] = useState(hostOnline)
   const [figuresState, setFiguresState] = useState<LobbyFiguresState | undefined>(initialLobbyFigures)
   const activeFigureJobRef = useRef(false)
-  activeFigureJobRef.current = Boolean(figuresState?.jobs.some((j) => j.status === "queued" || j.status === "running"))
+  activeFigureJobRef.current = Boolean([...(figuresState?.jobs ?? []), ...(figuresState?.paints ?? [])].some((j) => j.status === "queued" || j.status === "running"))
 
   // Sequential AbortController poller for adventure updates (only when signed in). Every 6s while the lobby changes,
   // slowing to 30s while it waits, and not at all while hidden.
@@ -467,6 +468,17 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
   const hasHeroChoices = ownChoices.length + availableCharacters.length > 0
   const showHeroRoster = hasHeroChoices || canCreateHero
   const showHostStatus = guestOfHost && online !== undefined
+  // The signed-in player's own seated heroes whose art they can shape: their sheets, not premades without a figure.
+  const artTargets = seated.filter(mine).flatMap((pc) => {
+    const isPremade = Boolean(adventurePlan?.premadePlayerCharacters?.some((p) => p.id === pc.id))
+    const playerEntry = adventure.players?.find(
+      (p) => p.userId === user?.id && p.controlledBy !== "ai" && (p.characterId.endsWith(`/${pc.id}.json`) || p.characterId === pc.id)
+    )
+    const characterId = playerEntry?.characterId
+    if (!characterId?.startsWith("characters/")) return []
+    if (isPremade && !figuresState?.figures[pc.id]) return []
+    return [{ pc, characterId }]
+  })
   const backBesideStatus = Boolean(showHostStatus && joining && showHeroRoster && creatingHero && creation)
   const createHeroHref =
     typeof window !== "undefined"
@@ -659,6 +671,19 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
             </div>
           </Presence>
 
+          {/* A seated guest's portrait and 3D figure, step by step, scoped to what the host allows */}
+          {hosted && figuresState && !hostOfGame &&
+            artTargets.map((target) => (
+              <HeroArtWizard
+                key={target.characterId}
+                adventureId={adventure.id}
+                target={target}
+                state={figuresState}
+                hostOnline={online}
+                onUpdate={setFiguresState}
+              />
+            ))}
+
           {/* Start Adventure controls for non-hosted (or host) owner */}
           <Presence show={Boolean(isSignedIn && userCharacter && !guestOfHost)} motion="fade">
             <StartAdventureButton
@@ -710,21 +735,10 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
           )}
 
           {/* Player-facing 3D figure picker for hosted games, scoped strictly to what the host's figurePolicy allows */}
-          {hosted && figuresState && (
+          {hosted && figuresState && hostOfGame && (
             <LobbyFigurePicker
               adventureId={adventure.id}
-              targets={seated
-                .filter((pc) => mine(pc))
-                .flatMap((pc) => {
-                  const isPremade = Boolean(adventurePlan?.premadePlayerCharacters?.some((p) => p.id === pc.id))
-                  const playerEntry = adventure.players?.find(
-                    (p) => p.userId === user?.id && p.controlledBy !== "ai" && (p.characterId.endsWith(`/${pc.id}.json`) || p.characterId === pc.id)
-                  )
-                  const characterId = playerEntry?.characterId
-                  if (!characterId?.startsWith("characters/")) return []
-                  if (isPremade && !figuresState.figures[pc.id]) return []
-                  return [{ pc, characterId }]
-                })}
+              targets={artTargets}
               state={figuresState}
               isHost={hostOfGame}
               hostOnline={online}

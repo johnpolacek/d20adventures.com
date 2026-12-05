@@ -14,7 +14,7 @@ import type { Doc, Id } from "@/convex/_generated/dataModel"
 import { AdventureAccessError, assertAdventureAccess } from "@/lib/adventure-access"
 import { convex } from "@/lib/convex/server"
 import { assignStockFigure, clearGuestFigure, figurePolicyOf, lobbyFiguresState, queueFigureBuild } from "@/lib/host/figures"
-import { hostErrorResponse } from "@/lib/host/server"
+import { hostErrorResponse, repaintHero } from "@/lib/host/server"
 
 // Player-facing 3D figure endpoint for the website lobby.
 // Only seated players in this hosted adventure can customize their own hero, strictly within the host's figurePolicy.
@@ -41,7 +41,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const isHost = userId === adventure.host.userId
     const policy = figurePolicyOf(adventure)
 
-    if (body.op === "clear") {
+    if (body.op === "paint") {
+      if (!characterId) return NextResponse.json({ error: "Choose a hero to paint." }, { status: 400 })
+      await repaintHero(adventure, characterId, userId)
+    } else if (body.op === "clear") {
       await clearGuestFigure(adventure, userId, characterId)
     } else if (body.op === "stock") {
       if (!isHost && !policyAllowsStock(policy)) {

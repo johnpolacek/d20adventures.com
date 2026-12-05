@@ -24,7 +24,7 @@ import type { PC } from "@/types/character"
 
 const wellClass = "rounded-xl border border-white/10 bg-[#0d0d13]/90 p-4 shadow-[inset_0_2px_8px_rgba(0,0,0,0.45)] sm:p-5"
 
-type SeatedHeroTarget = {
+export type SeatedHeroTarget = {
   pc: PC
   characterId: string
 }
@@ -40,7 +40,7 @@ function figureBadge(figure: LobbyFiguresState["figures"][string] | undefined): 
   return `Stock 3D · ${figure.label ?? "Figure"}`
 }
 
-function HeroFigureCard({
+export function HeroFigureCard({
   adventureId,
   target,
   state,

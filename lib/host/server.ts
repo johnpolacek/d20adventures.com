@@ -206,6 +206,16 @@ export async function queuePaint(adventureId: Id<"adventures">, characterId: str
   await convex.mutation(api.hosting.queuePaint, { secret: serverSecret(), adventureId, userId, characterId, heroId: sheet.id, ...(painted ? { art: artPaths(characterId) } : {}) })
 }
 
+/** Paints a seated guest's hero again, when the host chose painted portraits. */
+export async function repaintHero(adventure: Doc<"adventures">, characterId: string, userId: string) {
+  if (portraitPolicyOf(adventure) !== "paint") throw new HostError(403, "The host chose stock portraits for this game.")
+  const seat = adventure.players?.find((p) => p.userId === userId && p.controlledBy !== "ai" && p.characterId === characterId)
+  if (!seat || !characterId.startsWith("characters/")) throw new HostError(404, "That hero is not seated at this table.")
+  const sheet = toPCTemplate(await readJsonFromS3(characterId).catch(() => null))
+  if (!sheet?.id) throw new HostError(404, "That hero's sheet could not be read.")
+  await convex.mutation(api.hosting.repaint, { secret: serverSecret(), adventureId: adventure._id, userId, characterId, heroId: sheet.id })
+}
+
 async function runningPaint(adventureId: string, jobId: string) {
   const job = await convex.query(api.hosting.getJob, { secret: serverSecret(), jobId: jobId as Id<"gmJobs"> }).catch(() => null)
   if (!job || job.adventureId !== adventureId || job.kind !== "paint" || job.status !== "running" || !job.characterId?.startsWith("characters/"))

@@ -135,6 +135,16 @@ export type LobbyFiguresState = {
   figures: Record<string, HeroFigureRef>
   sheets: Record<string, FigureSheetPreview>
   jobs: LobbyFigureJob[]
+  /** Recent portrait paint jobs, newest first, so a player sees their portrait being painted. */
+  paints?: LobbyPaintJob[]
+}
+
+/** A guest's portrait being painted by the host's image CLI, as the lobby shows it. */
+export type LobbyPaintJob = {
+  id: string
+  characterId?: string
+  status: "queued" | "running" | "done" | "failed"
+  error?: string
 }
 
 /** Host-requested background 3D figure build job parameters. */

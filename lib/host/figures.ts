@@ -96,6 +96,9 @@ export async function lobbyFiguresState(adventure: Doc<"adventures">): Promise<L
         ...(j.progress ? { progress: j.progress } : {}),
         ...(j.error ? { error: j.error } : {}),
       })),
+    paints: recent
+      .filter((j) => j.kind === "paint")
+      .map((j) => ({ id: j._id, ...(j.characterId ? { characterId: j.characterId } : {}), status: j.status, ...(j.error ? { error: j.error } : {}) })),
   }
 }
 

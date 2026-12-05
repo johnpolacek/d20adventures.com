@@ -315,6 +315,28 @@ export const queuePaint = mutation({
   },
 })
 
+/** Paints a guest's hero again at their asking: forgets the table's art for them and queues a job, unless one is on its way. */
+export const repaint = mutation({
+  args: { secret: v.string(), adventureId: v.id("adventures"), userId: v.string(), characterId: v.string(), heroId: v.string() },
+  handler: async (ctx, { secret, adventureId, userId, characterId, heroId }) => {
+    requireServer(secret)
+    const adventure = await ctx.db.get(adventureId)
+    const host = adventure?.host
+    if (!host) throw new Error("This adventure is not hosted")
+    const active = await ctx.db
+      .query("gmJobs")
+      .withIndex("by_adventure", (q) => q.eq("adventureId", adventureId))
+      .order("desc")
+      .take(50)
+    if (active.some((j) => j.kind === "paint" && j.characterId === characterId && (j.status === "queued" || j.status === "running"))) return
+    if (host.art?.[heroId]) {
+      const { [heroId]: _drop, ...art } = host.art
+      await ctx.db.patch(adventureId, { host: { ...host, art } })
+    }
+    await ctx.db.insert("gmJobs", { adventureId, kind: "paint", userId, characterId, status: "queued", createdAt: Date.now() })
+  },
+})
+
 /** Records that one picture of a running paint job has been uploaded to S3. */
 export const recordPaintArt = mutation({
   args: { secret: v.string(), adventureId: v.id("adventures"), jobId: v.id("gmJobs"), kind: artKindValidator },
