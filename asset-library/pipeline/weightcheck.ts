@@ -21,8 +21,7 @@
 
 import { existsSync } from "node:fs"
 import { readdir, readFile } from "node:fs/promises"
-import { NodeIO } from "@gltf-transform/core"
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions"
+import { gltfIO } from "./gltf"
 import { type Mat, mul, skinPoint } from "./pose"
 
 // A pull counts as a leak from this weight, on a point out past the joint its bone's family hangs from on the other
@@ -56,7 +55,7 @@ async function check(id: string): Promise<Result | null> {
     }
   ).lods?.[0]?.file
   if (!file || !existsSync(`${dir}/${file}`)) return null
-  const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).read(`${dir}/${file}`)
+  const doc = await (await gltfIO()).read(`${dir}/${file}`)
   const skin = doc.getRoot().listSkins()[0]
   const prim = doc
     .getRoot()

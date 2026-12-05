@@ -6,6 +6,7 @@ import { poseOncePerTick, quietBones, RestingGroup } from "../three-kit"
 import { crouchClip, figureClips, isRigged, MOVE_NAMES, STRIKE } from "./clips"
 import { type Armed, arm } from "./fight"
 import { type FigureGaits, type Gait, gaitRate, gaitShares, type Pace, STRIDE } from "./gaits"
+import { gltfLoader } from "./gltf"
 import { carry, fingered, type Grasp, grasp, wield } from "./hold"
 import { holdProps } from "./props"
 import { reachArm } from "./weapons"
@@ -234,9 +235,8 @@ export class Models {
     if (this.disposed || signal?.aborted) return
     const wanted = this.cast.filter((c) => c.figure)
     if (!wanted.length) return
-    const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js")
+    const loader = await gltfLoader()
     if (this.disposed || signal?.aborted) return
-    const loader = new GLTFLoader()
     await Promise.all(
       wanted.map(async (c) => {
         try {

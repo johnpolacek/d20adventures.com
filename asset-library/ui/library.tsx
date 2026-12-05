@@ -17,7 +17,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import * as THREE from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
+import { gltfLoader } from "@d20/stage/figures/gltf"
 import { figureClips, isRigged, MOVE_NAMES } from "../clips"
 import { served } from "@d20/stage/served"
 import { holdProps } from "../props"
@@ -271,8 +271,8 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
     if (!r || !file) return
     let stale = false
     setLoading(true)
-    new GLTFLoader()
-      .loadAsync(served(`${config.files}/${figure.id}/${file}`))
+    gltfLoader()
+      .then((loader) => loader.loadAsync(served(`${config.files}/${figure.id}/${file}`)))
       .then((gltf) => {
         if (stale) return discard(gltf.scene)
         const at = r.action?.time ?? holding.current ?? 0

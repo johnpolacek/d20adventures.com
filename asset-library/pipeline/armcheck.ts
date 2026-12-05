@@ -24,10 +24,10 @@
 // (pinch.ts): a wrist that twists thin like a sweet wrapper.
 
 import { readFile } from "node:fs/promises"
-import { type Accessor, type Node, NodeIO } from "@gltf-transform/core"
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions"
+import { type Accessor, type Node } from "@gltf-transform/core"
+import { gltfIO } from "./gltf"
 import { pinch, pinchLines } from "./pinch"
-import { angle, local, type Mat, mul } from "./pose"
+import { angle, local, type Mat, mul, skinPoint } from "./pose"
 import { reader } from "./retarget"
 
 const LIMITS = { elbow: [10, 152], raise: 105, stretch: 2, crush: 3 }
@@ -41,7 +41,8 @@ async function main() {
   const trace = process.argv.includes("--trace")
   if (!id) throw new Error("Name a character: pnpm assets:arms <id> [clip,clip]")
   const dir = `asset-library/characters/${id}`
-  const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).read(`${dir}/${(JSON.parse(await readFile(`${dir}/figure.json`, "utf8")) as { lods: { file: string }[] }).lods[0].file}`)
+  const io = await gltfIO()
+  const doc = await io.read(`${dir}/${(JSON.parse(await readFile(`${dir}/figure.json`, "utf8")) as { lods: { file: string }[] }).lods[0].file}`)
   const skin = doc.getRoot().listSkins()[0]
   const joints = skin.listJoints()
   const bind = skin.getInverseBindMatrices()
@@ -72,7 +73,7 @@ async function main() {
   }
   let of: (string | null)[] = partsOf(joints, J, W)
   if (parts) {
-    const other = await new NodeIO().registerExtensions(ALL_EXTENSIONS).read(parts)
+    const other = await io.read(parts)
     const mesh = other
       .getRoot()
       .listMeshes()
@@ -84,10 +85,13 @@ async function main() {
   }
   const pulls: [number[], number[]][] = []
   for (let i = 0; i < count; i++) pulls.push([J.getElement(i, [0, 0, 0, 0]), W.getElement(i, [0, 0, 0, 0])])
+  const binds = joints.map((_, i) => bind.getElement(i, new Array(16).fill(0)))
+  const restSkinned = joints.map((joint, i) => mul(joint.getWorldMatrix(), binds[i]))
   // The edges of each part, each once, and of each shoulder: an upper arm's point joined to one of the trunk's.
   const edges = new Map<string, [number, number, number][]>()
   const seen = new Set<number>()
   const rest = (i: number) => pos.getElement(i, [0, 0, 0])
+  const restWorld = (i: number) => skinPoint(rest(i), pulls[i][0], pulls[i][1], restSkinned)
   const corners = index ? index.getCount() : count
   for (let t = 0; t < corners; t += 3) {
     const tri = [0, 1, 2].map((k) => (index ? index.getScalar(t + k) : t + k))
@@ -102,13 +106,12 @@ async function main() {
       const [pa, pb] = [of[a], of[b]]
       const name = pa && pa === pb ? pa : pa?.endsWith("upper arm") && !pb ? pa.replace("upper arm", "shoulder") : pb?.endsWith("upper arm") && !pa ? pb.replace("upper arm", "shoulder") : null
       if (!name) continue
-      const [x, y] = [rest(a), rest(b)]
+      const [x, y] = [restWorld(a), restWorld(b)]
       const long = Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2])
       if (long > 1e-5) (edges.get(name) ?? edges.set(name, []).get(name))?.push([a, b, long])
     }
   }
   const used = [...new Set([...edges.values()].flatMap((list) => list.flatMap((edge) => edge.slice(0, 2))))]
-  const binds = joints.map((_, i) => bind.getElement(i, new Array(16).fill(0)))
 
   const clips = doc
     .getRoot()
@@ -166,7 +169,7 @@ async function main() {
             const [x, y] = [posed.get(a) as number[], posed.get(b) as number[]]
             return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) / bound >= least
           })
-          const mids = bad.map(([a, b]) => [0, 1, 2].map((k) => ((rest(a)[k] + rest(b)[k]) / 2 - joint[k]) * 100))
+          const mids = bad.map(([a, b]) => [0, 1, 2].map((k) => ((restWorld(a)[k] + restWorld(b)[k]) / 2 - joint[k]) * 100))
           const mean = (k: number) => (mids.reduce((sum, m) => sum + m[k], 0) / mids.length).toFixed(1)
           lies[name] =
             `${name}: ${bad.length} edges of ${list.length}, ${Math.round((mids.filter((m) => m[1] < 0).length / mids.length) * 100)}% below the joint, on average ${mean(0)} cm across, ${mean(1)} up, ${mean(2)} forward, at rest ${((bad.reduce((sum, e) => sum + e[2], 0) / bad.length) * 1000).toFixed(1)} mm long`

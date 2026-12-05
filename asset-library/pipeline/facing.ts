@@ -3,13 +3,12 @@
 //
 //   node --import tsx asset-library/pipeline/facing.ts <file.glb> ...
 
-import { NodeIO } from "@gltf-transform/core"
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions"
+import { gltfIO } from "./gltf"
 
 export type Facing = { faces: "+z" | "-z" | "+x" | "-x"; toes: [number, number]; wide: "x" | "z"; height: number }
 
 export async function facing(file: string): Promise<Facing> {
-  const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).read(file)
+  const doc = await (await gltfIO()).read(file)
   const pts: [number, number, number][] = []
   for (const node of doc.getRoot().listNodes()) {
     const m = node.getWorldMatrix()

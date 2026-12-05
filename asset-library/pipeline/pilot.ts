@@ -54,16 +54,16 @@ import { execFileSync } from "node:child_process"
 import { existsSync } from "node:fs"
 import { homedir } from "node:os"
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises"
-import { type Accessor, type Document, type Node, NodeIO, type Primitive, type Texture } from "@gltf-transform/core"
-import { ALL_EXTENSIONS, EXTTextureWebP, KHRMaterialsEmissiveStrength } from "@gltf-transform/extensions"
-import { simplify, textureCompress, weld } from "@gltf-transform/functions"
+import { type Accessor, type Document, type Node, type Primitive, type Texture } from "@gltf-transform/core"
+import { EXTTextureWebP, KHRMaterialsEmissiveStrength } from "@gltf-transform/extensions"
+import { cloneDocument, simplify, textureCompress, weld } from "@gltf-transform/functions"
 import { MeshoptSimplifier } from "meshoptimizer"
 import sharp from "sharp"
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js"
 import { dataUri, fal, fetchBuffer } from "../../lab/stage-art/gen"
 import { cloak } from "./cloak"
 import { facing } from "./facing"
 import { measureGaits } from "./gait"
+import { gltfIO, packMeshopt, readUnpacked } from "./gltf"
 import { type Quat, qall, qbetween, qinv, qmix, qmul, qturn, qunit, qup } from "./quat"
 import { type Part, reader, retarget } from "./retarget"
 import { inheritBrief, type RecolorRule, recolorPixels } from "./variant"
@@ -1601,7 +1601,7 @@ async function unrod(doc: Document) {
 // What blue is left is a fringe on the fingers beside the rod: it takes the colour of the skin about it, as rig.py has
 // it. After the face is painted, since that brings the textures in again.
 async function unblue() {
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+  const io = await gltfIO()
   const doc = await io.read(`${dir}/lod0.glb`)
   let changed = 0
   for (const texture of new Set(
@@ -1814,10 +1814,10 @@ async function borrow(base: Document, borrowed: Record<string, string> = {}) {
   const made: string[] = []
   const libraries = new Map<string, Document>()
   // Mesh2Motion packs its clips with meshopt.
-  await MeshoptDecoder.ready
+  const io = await gltfIO()
   const library = async (name: string) => {
     const file = `asset-library/moves/${name}.glb`
-    if (!libraries.has(name) && existsSync(file)) libraries.set(name, await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder }).read(file))
+    if (!libraries.has(name) && existsSync(file)) libraries.set(name, await io.read(file))
     return libraries.get(name)
   }
   for (const [name, from] of Object.entries(borrowed)) {
@@ -1843,7 +1843,7 @@ async function borrow(base: Document, borrowed: Record<string, string> = {}) {
 // bones by name: every file is the same rig.
 async function merge(rigged: string, clips: [string, string][], to: string, borrowed: Record<string, string> = {}) {
   // Every extension a generator may write: textures in WebP, transforms, materials.
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+  const io = await gltfIO()
   const base = await io.read(rigged)
   const buffer = base.getRoot().listBuffers()[0] ?? base.createBuffer()
   for (const a of base.getRoot().listAnimations()) a.dispose()
@@ -1995,7 +1995,7 @@ async function face(brief: Brief, rest: string) {
     if (!painted?.faceFromSheet) return null
     await writeFile(`${out}/paint.json`, `${JSON.stringify(painted, null, 2)}\n`)
   }
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+  const io = await gltfIO()
   const doc = await io.read(`${dir}/lod0.glb`)
   doc.createExtension(EXTTextureWebP).setRequired(true)
   let mask: { data: Uint8Array; width: number; height: number } | null = null
@@ -2027,7 +2027,7 @@ async function face(brief: Brief, rest: string) {
 
 // Applies a brief's `recolor` rules to lod0.glb's base colour textures, protecting metal texels and painted faces.
 async function recolor(rules: RecolorRule[], faceMask?: { data: Uint8Array; width: number; height: number } | null) {
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+  const io = await gltfIO()
   const doc = await io.read(`${dir}/lod0.glb`)
   let texels = 0
   const seen = new Set<Texture>()
@@ -2083,7 +2083,7 @@ async function lidless(brief: Brief) {
   const J = spec.joints
   const bottom = Math.max(J.toeL[1], J.toeR[1]) + (spec.sole ?? 6)
   const px = spec.height / (bottom - J.headTop[1])
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+  const io = await gltfIO()
   const doc = await io.read(`${dir}/lod0.glb`)
   const prim = doc
     .getRoot()
@@ -2199,7 +2199,7 @@ const LIDS = { wide: 1.7, up: 2.6, down: 1.6, soft: 0.6, passes: 200 }
 // A figure's gloss turned down where it is not metal (its brief's `gloss`). Hi3D gives leather a roughness of 0.6 and
 // an eye one of 0.2: in a lit room the leather is wet and the eyes are chrome. Buckles and hilts keep theirs.
 async function dull(keeps: number) {
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+  const io = await gltfIO()
   const doc = await io.read(`${dir}/lod0.glb`)
   let texels = 0
   for (const texture of new Set(
@@ -2230,7 +2230,7 @@ async function dull(keeps: number) {
 // of the brief's hue, strong in colour and not dark, give off their own colour that many times over: the game and
 // the page add it to whatever light falls on them. Returns how many texels are lit.
 async function lit(hue: [number, number], strength: number) {
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+  const io = await gltfIO()
   const doc = await io.read(`${dir}/lod0.glb`)
   let texels = 0
   for (const material of doc.getRoot().listMaterials()) {
@@ -2356,10 +2356,10 @@ async function padded(doc: Document) {
 }
 
 async function thin() {
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+  const io = await gltfIO()
   await MeshoptSimplifier.ready
   const megabytes = async (file: string) => Math.round(((await stat(`${dir}/${file}`)).size / 1048576) * 100) / 100
-  const full = await io.read(`${dir}/lod0.glb`)
+  const full = await readUnpacked(io, `${dir}/lod0.glb`)
   // A figure with no face painted on still has the generator's textures as PNG, 13 MB of an owlbear's 18: they are
   // packed as a painted figure's are, at their own size.
   // Hi3D's are 8192 across, a third of a gigabyte each on a graphics card: no figure keeps one wider than 4096.
@@ -2373,14 +2373,17 @@ async function thin() {
   ) {
     full.createExtension(EXTTextureWebP).setRequired(true)
     await full.transform(textureCompress({ encoder: sharp, targetFormat: "webp", quality: 92, ...(wide ? { resize: [4096, 4096] as [number, number] } : {}) }))
-    await io.write(`${dir}/lod0.glb`, full)
   }
-  const rows = [{ file: "lod0.glb", triangles: triangles(full), megabytes: await megabytes("lod0.glb"), texture: widest(full) }]
+  const lod0 = cloneDocument(full)
+  await packMeshopt(lod0)
+  await io.write(`${dir}/lod0.glb`, lod0)
+  const rows = [{ file: "lod0.glb", triangles: triangles(lod0), megabytes: await megabytes("lod0.glb"), texture: widest(lod0) }]
   for (const [file, most, texture] of LODS) {
-    const doc = await io.read(`${dir}/lod0.glb`)
+    const doc = cloneDocument(full)
     const ratio = Math.min(1, most / Math.max(1, triangles(doc)))
     await padded(doc)
     await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.02 }), textureCompress({ encoder: sharp, resize: [texture, texture], targetFormat: "webp", quality: 85 }))
+    await packMeshopt(doc)
     await io.write(`${dir}/${file}`, doc)
     rows.push({ file, triangles: triangles(doc), megabytes: await megabytes(file), texture: widest(doc) })
   }
@@ -2636,7 +2639,7 @@ async function rodinHyper(brief: Brief) {
   // One file with every clip, each renamed from the stock name to the game's.
   const all = await fetched(rig.model_mesh, "rigged-all", rigFrom)
   if (!all) throw new Error(`No rigged model in ${rigFrom}/pilot-rig.json`)
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+  const io = await gltfIO()
   const doc = await io.read(all)
   // A clip comes back under its stock name, and in the stock's order, not the order asked for.
   const roleOf = new Map(Object.entries(picks).map(([role, stock]) => [stock, role]))
@@ -2755,7 +2758,7 @@ async function rodinHyper(brief: Brief) {
 async function turned(file: string, faces: "+x" | "-x" | "-z") {
   const angle = { "+x": -Math.PI / 2, "-x": Math.PI / 2, "-z": Math.PI }[faces]
   const [c, s] = [Math.cos(angle), Math.sin(angle)]
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+  const io = await gltfIO()
   const doc = await io.read(file)
   const done = new Set<Accessor>()
   for (const node of doc.getRoot().listNodes()) {
@@ -2844,11 +2847,7 @@ async function main() {
   const lods = await thin()
   say("lods", lods.map((l) => `${l.file} ${l.triangles} triangles, ${l.megabytes} MB`).join(", "))
   // How fast each gait goes, measured on the lightest copy: the stage plays each at its own speed (gait.ts).
-  await MeshoptDecoder.ready
-  const light = await new NodeIO()
-    .registerExtensions(ALL_EXTENSIONS)
-    .registerDependencies({ "meshopt.decoder": MeshoptDecoder })
-    .read(`${dir}/${lods[lods.length - 1].file}`)
+  const light = await (await gltfIO()).read(`${dir}/${lods[lods.length - 1].file}`)
   const gaits = measureGaits(light, brief.height, (motion as { walk?: string } | undefined)?.walk)
   if (Object.keys(gaits).length) say("gaits", Object.entries(gaits).map(([gait, g]) => `${gait} ${g?.speed} m/s`).join(", "))
   // A new figure stands, walks, flinches and falls by its clips of those names. Without them the stage plays the

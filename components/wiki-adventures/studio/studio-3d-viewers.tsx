@@ -146,11 +146,11 @@ export function StudioFigure3DViewer({
 
     void (async () => {
       try {
-        const [THREE, { OrbitControls }, { RoomEnvironment }, { GLTFLoader }] = await Promise.all([
+        const [THREE, { OrbitControls }, { RoomEnvironment }, { gltfLoader }] = await Promise.all([
           import("three"),
           import("three/addons/controls/OrbitControls.js"),
           import("three/addons/environments/RoomEnvironment.js"),
-          import("three/addons/loaders/GLTFLoader.js"),
+          import("@d20/stage/figures/gltf"),
         ])
         if (cancelled || !hostRef.current) return
 
@@ -209,7 +209,7 @@ export function StudioFigure3DViewer({
         }
         cleanup = release
 
-        const loader = new GLTFLoader()
+        const loader = await gltfLoader()
         const gltf = await loader.loadAsync(modelUrl)
         if (cancelled) return
 
@@ -445,10 +445,10 @@ export function StudioFigureMiniPreview({
 
     void (async () => {
       try {
-        const [THREE, { RoomEnvironment }, { GLTFLoader }, { figureClips, isRigged }] = await Promise.all([
+        const [THREE, { RoomEnvironment }, { gltfLoader }, { figureClips, isRigged }] = await Promise.all([
           import("three"),
           import("three/addons/environments/RoomEnvironment.js"),
-          import("three/addons/loaders/GLTFLoader.js"),
+          import("@d20/stage/figures/gltf"),
           import("@d20/stage/figures/clips"),
         ])
         if (cancelled) return
@@ -487,7 +487,8 @@ export function StudioFigureMiniPreview({
         }
         cleanup = release
 
-        const gltf = await new GLTFLoader().loadAsync(modelUrl)
+        const loader = await gltfLoader()
+        const gltf = await loader.loadAsync(modelUrl)
         if (cancelled) return
 
         const root = gltf.scene

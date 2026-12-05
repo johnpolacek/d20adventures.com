@@ -76,6 +76,87 @@ test("replaceGlbImages swaps BaseColor losslessly, updates EXT_texture_webp, and
   assert.ok(!replaced.includes(oldBase))
 })
 
+test("replaceGlbImages preserves EXT_meshopt_compression bufferViews and fallback buffer offsets", () => {
+  const pad4 = (b: Buffer, fill = 0) => (b.length % 4 === 0 ? b : Buffer.concat([b, Buffer.alloc(4 - (b.length % 4), fill)]))
+  const oldBase = Buffer.from("OLD_BASE_COLOR_IMAGE_BYTES_LONG_PAYLOAD")
+  const compressedMesh = Buffer.from("MESHOPT_COMPRESSED_CHUNK_XYZ")
+  const mrBytes = Buffer.from("METALLIC_ROUGHNESS_DATA")
+  const baseP = pad4(oldBase)
+  const meshP = pad4(compressedMesh)
+  const mrP = pad4(mrBytes)
+  const bin = Buffer.concat([baseP, meshP, mrP])
+  const jsonObj = {
+    asset: { version: "2.0" },
+    extensionsUsed: ["EXT_meshopt_compression"],
+    extensionsRequired: ["EXT_meshopt_compression"],
+    buffers: [
+      { byteLength: bin.length },
+      { byteLength: 4096, extensions: { EXT_meshopt_compression: { fallback: true } } },
+    ],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: oldBase.length },
+      {
+        buffer: 1,
+        byteOffset: 1024,
+        byteLength: 2048,
+        byteStride: 8,
+        extensions: {
+          EXT_meshopt_compression: {
+            buffer: 0,
+            byteOffset: baseP.length,
+            byteLength: compressedMesh.length,
+            byteStride: 8,
+            count: 256,
+            mode: "ATTRIBUTES",
+          },
+        },
+      },
+      { buffer: 0, byteOffset: baseP.length + meshP.length, byteLength: mrBytes.length },
+    ],
+    accessors: [{ bufferView: 1, componentType: 5122, count: 256, type: "VEC3" }],
+    images: [
+      { bufferView: 0, mimeType: "image/png" },
+      { bufferView: 2, mimeType: "image/png" },
+    ],
+    textures: [{ source: 0 }, { source: 1 }],
+    materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicRoughnessTexture: { index: 1 } } }],
+  }
+  const json = pad4(Buffer.from(JSON.stringify(jsonObj), "utf8"), 0x20)
+  const header = Buffer.alloc(12)
+  header.writeUInt32LE(0x46546c67, 0)
+  header.writeUInt32LE(2, 4)
+  header.writeUInt32LE(12 + 8 + json.length + 8 + bin.length, 8)
+  const jh = Buffer.alloc(8)
+  jh.writeUInt32LE(json.length, 0)
+  jh.writeUInt32LE(0x4e4f534a, 4)
+  const bh = Buffer.alloc(8)
+  bh.writeUInt32LE(bin.length, 0)
+  bh.writeUInt32LE(0x004e4942, 4)
+  const glb = Buffer.concat([header, jh, json, bh, bin])
+
+  const newWebp = Buffer.from("RIFFxxxxWEBPVP8_NEW")
+  const replaced = replaceGlbImages(glb, new Map([[0, { bytes: newWebp, mimeType: "image/webp" }]]))
+
+  assert.deepEqual(extractGlbImage(replaced, 0), { bytes: newWebp, mimeType: "image/webp" })
+  assert.deepEqual(extractGlbImage(replaced, 1)?.bytes, mrBytes)
+  assert.ok(!replaced.includes(oldBase))
+
+  // Inspect repacked JSON to verify meshopt payload moved to offset 0 while fallback metadata stayed intact.
+  const outJsonLen = replaced.readUInt32LE(12)
+  const outJson = JSON.parse(replaced.subarray(20, 20 + outJsonLen).toString("utf8")) as typeof jsonObj
+  const outBin = replaced.subarray(20 + outJsonLen + 8)
+  const meshView = outJson.bufferViews[1]
+  assert.equal(meshView.buffer, 1)
+  assert.equal(meshView.byteOffset, 1024)
+  assert.equal(meshView.byteLength, 2048)
+  const ext = meshView.extensions!.EXT_meshopt_compression
+  assert.equal(ext.buffer, 0)
+  assert.equal(ext.byteOffset, 0)
+  assert.equal(ext.byteLength, compressedMesh.length)
+  assert.deepEqual(outBin.subarray(ext.byteOffset, ext.byteOffset + ext.byteLength), compressedMesh)
+  assert.equal(outJson.buffers[1].byteLength, 4096)
+})
+
 test("buildVariantFigure runs headless Blender on a real shelf figure when Blender and local asset exist", async (t) => {
   const blender = locateBlender()
   const repoRoot = fileURLToPath(new URL("../../..", import.meta.url))

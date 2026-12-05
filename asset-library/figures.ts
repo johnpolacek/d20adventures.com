@@ -2,6 +2,7 @@
 // member, and a patch of shade under each crowd member. The asset library's scenes and the stage lab both use them.
 
 import type { Stage } from "@d20/stage"
+import { gltfLoader } from "@d20/stage/figures/gltf"
 import { carry, fingered, wield } from "@d20/stage/figures/hold"
 import { heldBow, weaponIn } from "@d20/stage/figures/weapons"
 import * as THREE from "three"
@@ -24,10 +25,10 @@ async function figureRoom(stage: Stage) {
 // A figure rigged by rig.py carries the shared skeleton and no clips: it plays the written ones (clips.ts), `clip` or Idle.
 // `env` is how brightly it reflects its room: 0 leaves it to the stage's own sky. `tint` is multiplied into its colour.
 export async function addFigure(stage: Stage, url: string, castId: string, o: { yaw?: number; keep?: boolean; clip?: string; env?: number; tint?: string } = {}) {
-  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js")
   const s = stage.standees.items.get(castId)
   if (!s) throw new Error(`No cast member ${castId}`)
-  const gltf = await new GLTFLoader().loadAsync(url)
+  const loader = await gltfLoader()
+  const gltf = await loader.loadAsync(url)
   const root = gltf.scene
   root.updateMatrixWorld(true)
   const box = new THREE.Box3().setFromObject(root)

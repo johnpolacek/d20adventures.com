@@ -340,7 +340,8 @@ const LEAF_MEAN: Record<string, [number, number, number]> = { oak: [93, 124, 51]
 
 // Once the stage is built: the built trees go out of sight and a model stands on each one's footprint.
 export async function standTrees(stage: Stage, footprints: unknown, set: SetLike, swap: TreeSwap) {
-  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js")
+  const { gltfLoader } = await import("@d20/stage/figures/gltf")
+  const loader = await gltfLoader()
   const listed = ((await (await fetch(`${swap.files}/trees.json`)).json()) as { variants: Shape[] }).variants.filter((v) => !swap.without?.includes(v.name))
   stage.world.traverse((m) => {
     if (m.name.startsWith(`static:${OWN}`) && !swap.keep?.some((k) => m.name.startsWith(`static:${OWN}${k}`))) m.visible = false
@@ -494,7 +495,7 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
   const near: { t: Trunk; shape: Shape; matrix: THREE.Matrix4; girth: number }[] = []
   const [thin, thick] = swap.girth ?? [1, 1]
   const build = async ({ shape, weight, where }: { shape: Shape; weight: number; where: Trunk[] }) => {
-    const model = (await new GLTFLoader().loadAsync(`${swap.files}/${shape.files[Math.min(weight, 2)]}`)).scene
+    const model = (await loader.loadAsync(`${swap.files}/${shape.files[Math.min(weight, 2)]}`)).scene
     model.updateMatrixWorld(true)
     const grown = shape.height / middle(shape.kind)
     // Where each stands, how big and how thick, first: its bark and its leaves are stood alike.

@@ -13,8 +13,7 @@
 
 import { existsSync } from "node:fs"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
-import { NodeIO } from "@gltf-transform/core"
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions"
+import { gltfIO } from "./gltf"
 import { fal, fetchBuffer } from "../../lab/stage-art/gen"
 
 const ENDPOINT = "tripo3d/tripo/segment"
@@ -30,7 +29,7 @@ const say = (what: string, text: string) => console.log(`${id}`.padEnd(15), what
 // What a GLB is made of: each mesh by name, how many triangles, where it lies in the figure, and whether it is
 // textured. Heights and widths are shares of the whole figure's, feet at 0 and crown at 100.
 async function count(file: string) {
-  const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).read(file)
+  const doc = await (await gltfIO()).read(file)
   const rows: { name: string; tris: number; low: number[]; high: number[]; textured: boolean; skinned: boolean }[] = []
   for (const node of doc.getRoot().listNodes()) {
     const mesh = node.getMesh()

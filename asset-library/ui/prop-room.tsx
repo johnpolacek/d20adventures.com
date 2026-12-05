@@ -16,7 +16,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import * as THREE from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
+import { gltfLoader } from "@d20/stage/figures/gltf"
 import type { Prop } from "../types"
 
 type Params = Record<string, string | undefined>
@@ -261,8 +261,8 @@ export function PropRoom({ prop, home, propsFiles, params }: { prop: Prop; home:
     if (!r || !file) return
     let stale = false
     setLoading(true)
-    new GLTFLoader()
-      .loadAsync(served(`${propsFiles}/${prop.id}/${file}`))
+    gltfLoader()
+      .then((loader) => loader.loadAsync(served(`${propsFiles}/${prop.id}/${file}`)))
       .then((gltf) => {
         if (stale) return discard(gltf.scene)
         if (r.glbRoot) {

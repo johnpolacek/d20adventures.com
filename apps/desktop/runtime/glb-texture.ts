@@ -22,12 +22,22 @@ type GltfImage = {
   name?: string
   [k: string]: unknown
 }
+type GltfMeshoptBufferView = {
+  buffer: number
+  byteOffset?: number
+  byteLength: number
+  byteStride: number
+  count: number
+  mode: string
+  filter?: string
+}
 type GltfBufferView = {
   buffer: number
   byteOffset?: number
   byteLength: number
   byteStride?: number
   target?: number
+  extensions?: { EXT_meshopt_compression?: GltfMeshoptBufferView; [k: string]: unknown }
 }
 type GltfRoot = {
   buffers?: { byteLength: number; [k: string]: unknown }[]
@@ -167,10 +177,21 @@ export function replaceGlbImages(
   }
 
   // Repack existing non-dropped bufferViews in order so no stale unreferenced multi-MB image remains.
+  // EXT_meshopt_compression views store their compressed payload in extensions.EXT_meshopt_compression (buffer 0)
+  // while their top-level buffer/byteOffset/byteLength point into a virtual fallback buffer (buffer 1).
   const nextViews: GltfBufferView[] = bufferViews.map((bv, idx) => {
     if (replacedViews.has(idx) && !sharedViews.has(idx)) {
       return { ...bv, byteOffset: 0, byteLength: 0 }
     }
+    const meshopt = bv.extensions?.EXT_meshopt_compression
+    if (meshopt) {
+      if (meshopt.buffer !== 0) return bv
+      const start = meshopt.byteOffset ?? 0
+      const slice = bin.subarray(start, start + meshopt.byteLength)
+      const { byteOffset, byteLength } = appendBytes(slice)
+      return { ...bv, extensions: { ...bv.extensions, EXT_meshopt_compression: { ...meshopt, byteOffset, byteLength } } }
+    }
+    if (bv.buffer !== 0) return bv
     const start = bv.byteOffset ?? 0
     const slice = bin.subarray(start, start + bv.byteLength)
     const { byteOffset, byteLength } = appendBytes(slice)

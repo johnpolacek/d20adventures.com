@@ -474,8 +474,9 @@ export default function PipelinePage() {
               ]}
             >
               <p>
-                Every figure ships as three copies. The full model stands when three or fewer figures share a scene, since the camera goes right up to a face. A crowd stands at the middle
-                level. Fourteen figures at full detail cost a third of the frame rate.
+                Every figure ships as three copies, quantized and packed with Meshopt compression so a full 200,000-triangle model weighs about 4 MB instead of 12 MB. The full model stands
+                when three or fewer figures share a scene, since the camera goes right up to a face. A crowd stands at the middle level. Fourteen figures at full detail cost a third of the
+                frame rate.
               </p>
               <div className="up-table">
                 <table>
