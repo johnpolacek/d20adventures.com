@@ -15,6 +15,7 @@ import { AppHeader } from "./app-header"
 import { autopilot, mark } from "./autopilot"
 import {
   clearFalKey,
+  clearOpenAiConfig,
   type GmModel,
   gmModel,
   type HostWorkerState,
@@ -23,9 +24,12 @@ import {
   hostStart,
   hostStop,
   isFullscreen,
+  type OpenAiConfigInfo,
+  openaiConfigInfo,
   openSite,
   send,
   setFalKey,
+  setOpenAiConfig,
   suggest,
   toggleFullscreen,
 } from "./bridge"
@@ -302,11 +306,31 @@ export function DesktopGame() {
   }, [guestFigureFolders])
   const [localFigures, setLocalFigures] = useState<LocalFigureOption[]>([])
   const [capabilities, setCapabilities] = useState<HostFigureCapabilities | null>(null)
+  const [openaiConfig, setOpenaiConfig] = useState<OpenAiConfigInfo | null>(null)
   const refreshCapabilities = useCallback(() => {
     void host({ kind: "hostFigureCapabilities" })
       .then((r) => r.capabilities && setCapabilities(r.capabilities))
       .catch(() => {})
+    void openaiConfigInfo()
+      .then((info) => setOpenaiConfig(info))
+      .catch(() => {})
   }, [])
+  const refreshProviders = useCallback(async () => {
+    askedModels.current.delete("lmstudio")
+    askedModels.current.delete("ollama")
+    askedModels.current.delete("openai")
+    await invoke({ kind: "load" }, "quiet")
+  }, [invoke])
+  const saveOpenAi = async (baseUrl: string, apiKey?: string, model?: string) => {
+    const info = await setOpenAiConfig(baseUrl, apiKey, model)
+    setOpenaiConfig(info)
+    await refreshProviders()
+  }
+  const removeOpenAi = async () => {
+    const info = await clearOpenAiConfig()
+    setOpenaiConfig(info)
+    await refreshProviders()
+  }
   const inLobby = Boolean(hosting && hosted && !hosted.turn && screen === null)
   useEffect(() => {
     if (!inLobby) return
@@ -646,6 +670,10 @@ export function DesktopGame() {
                       <HostingPage
                         providers={providers}
                         capabilities={capabilities}
+                        openaiConfig={openaiConfig}
+                        onSaveOpenAiConfig={saveOpenAi}
+                        onClearOpenAiConfig={removeOpenAi}
+                        onRefreshProviders={() => void refreshProviders()}
                         onSaveFalKey={saveFalKey}
                         onClearFalKey={removeFalKey}
                         onRefreshCapabilities={refreshCapabilities}
@@ -653,7 +681,9 @@ export function DesktopGame() {
                     )}
                     {screen === "new" && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 text-center">
-                        {!providers.length && <p>Install and sign in to Claude Code, Codex, Grok, or Antigravity.</p>}
+                        {!providers.length && (
+                          <p>Install Claude Code, Codex, Grok, or Antigravity — or start LM Studio / Ollama or add an OpenAI-compatible endpoint under Hosting.</p>
+                        )}
                         {adventures.length > 0 && (
                           <NewGame
                             key={carried ? `${adventure}:continued` : adventure}

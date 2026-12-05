@@ -41,6 +41,12 @@ export const accountInfo = () => invoke<{ required: boolean; linked: boolean }>(
 export const falKeyInfo = () => invoke<{ configured: boolean }>("fal_key_info")
 export const setFalKey = (key: string) => invoke<{ configured: boolean }>("set_fal_key", { key })
 export const clearFalKey = () => invoke<{ configured: boolean }>("clear_fal_key")
+// Optional OpenAI-compatible HTTP endpoint (API key stored 0600 on disk; never returned to the webview).
+export type OpenAiConfigInfo = { configured: boolean; baseUrl: string | null; model: string | null; hasApiKey: boolean }
+export const openaiConfigInfo = () => invoke<OpenAiConfigInfo>("openai_config_info")
+export const setOpenAiConfig = (baseUrl: string, apiKey?: string, model?: string) =>
+  invoke<OpenAiConfigInfo>("set_openai_config", { baseUrl, apiKey: apiKey?.trim() || null, model: model?.trim() || null })
+export const clearOpenAiConfig = () => invoke<OpenAiConfigInfo>("clear_openai_config")
 // Hosting a website game. Rust adds the token, and runs the host worker that does the GM's jobs.
 type HostRequest = HostCommand extends infer C ? (C extends { token?: string } ? Omit<C, "token" | "falKeyConfigured"> : never) : never
 export const host = (command: HostRequest) => invoke<HostResponse>("host_command", { command })

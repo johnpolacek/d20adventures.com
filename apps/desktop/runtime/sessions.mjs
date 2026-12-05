@@ -3,6 +3,7 @@ import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
 import { ClaudeSession, efforts, launch, locate, minimalEnv, runBounded, stop } from "./cli.mjs"
+import { isHttpProvider, OpenAiCompatibleSession } from "./openai-compatible.mjs"
 import { RpcPeer } from "./rpc.mjs"
 
 // A call's tokens in the shape Claude reports, from what each CLI reports. Fresh input leaves out what was read from the
@@ -646,23 +647,24 @@ class AntigravitySession {
   }
 }
 
-// `model` picks the model by the id its CLI uses: a Claude alias, a Codex model, an Antigravity slug, a Grok model id,
-// or an OpenCode provider/model slug. Without one each CLI runs its own default. `effort` overrides the app's effort,
-// for evals. Every CLI honors both or refuses them, so an eval never runs a model or effort it did not ask for.
-export function createSession(provider, cwd, system, model, effort) {
+// `model` picks the model by the id its CLI or HTTP endpoint uses: a Claude alias, a Codex model, an Antigravity slug,
+// a Grok model id, an OpenCode provider/model slug, or an LM Studio / Ollama / OpenAI-compatible model id. Without one
+// each provider runs its own default. `effort` overrides the app's effort, for evals.
+export function createSession(provider, cwd, system, model, effort, options = {}) {
   if (provider === "claude") return new ClaudeSession(cwd, system, model, effort)
   if (provider === "codex") return new CodexSession(cwd, system, model, effort)
   // The Gemini CLI gave way to Antigravity, so a save started on it goes on there.
   if (["antigravity", "gemini"].includes(provider)) return new AntigravitySession(cwd, system, model, effort)
   if (provider === "grok" || provider === "opencode") return new AcpSession(provider, cwd, system, model, effort)
+  if (isHttpProvider(provider)) return new OpenAiCompatibleSession(provider, cwd, system, model, effort, options)
   throw new Error("Unsupported provider")
 }
 
-// What a CLI would run as the GM: its model's name and effort, where it says. Failing the session on the time limit
-// rejects the request it is waiting on, so no timer outlives the call.
-export async function describeModel(provider, cwd, timeout = 10000) {
-  const session = createSession(provider, cwd, "")
-  const timer = setTimeout(() => (session.peer ?? session).fail("describe_timeout"), timeout)
+// What a CLI or HTTP provider would run as the GM: its model's name and effort, where it says. Failing the session on
+// the time limit rejects the request it is waiting on, so no timer outlives the call.
+export async function describeModel(provider, cwd, timeout = 10000, options = {}) {
+  const session = createSession(provider, cwd, "", undefined, undefined, options)
+  const timer = setTimeout(() => (session.peer ?? session).fail?.("describe_timeout") ?? session.close(), timeout)
   try {
     return await session.describe()
   } finally {

@@ -16,7 +16,9 @@ import type { HostedSummary } from "../../../lib/host/server"
 import type { AdventureInfo } from "../runtime/game"
 import type { Hero } from "../runtime/heroes"
 import type { SaveSummary } from "../runtime/store"
+import type { OpenAiConfigInfo } from "./bridge"
 import { type FigureArt, STOCK_FIGURES } from "./figures"
+import { fittingModel, gpuMemory, LOCAL_GM_TIERS } from "./gpu-memory"
 import { type RowMotion, useLeaving } from "@d20/ui/leaving"
 import { served } from "@d20/stage/served"
 import { portraitFor, sceneFor } from "./scenes"
@@ -698,6 +700,10 @@ export function CharactersPage(props: {
 export function HostingPage(props: {
   providers?: string[]
   capabilities?: HostFigureCapabilities | null
+  openaiConfig?: OpenAiConfigInfo | null
+  onSaveOpenAiConfig?: (baseUrl: string, apiKey?: string, model?: string) => Promise<void>
+  onClearOpenAiConfig?: () => Promise<void>
+  onRefreshProviders?: () => void
   onSaveFalKey?: (key: string) => Promise<void>
   onClearFalKey?: () => Promise<void>
   onRefreshCapabilities?: () => void
@@ -705,9 +711,47 @@ export function HostingPage(props: {
   const [falDraft, setFalDraft] = useState("")
   const [savingFal, setSavingFal] = useState(false)
   const [falError, setFalError] = useState<string | null>(null)
+  const [baseUrlDraft, setBaseUrlDraft] = useState("")
+  const [apiKeyDraft, setApiKeyDraft] = useState("")
+  const [modelDraft, setModelDraft] = useState("")
+  const [savingOpenAi, setSavingOpenAi] = useState(false)
+  const [openAiError, setOpenAiError] = useState<string | null>(null)
+  const [gpu] = useState(() => gpuMemory())
+  const recommendedTier = fittingModel(LOCAL_GM_TIERS, gpu)
   const [copiedPrompt, setCopiedPrompt] = useState(false)
   const [showGuide, setShowGuide] = useState(false)
   const caps = props.capabilities
+  const hasLmStudio = Boolean(props.providers?.includes("lmstudio"))
+  const hasOllama = Boolean(props.providers?.includes("ollama"))
+  const openai = props.openaiConfig
+  const saveEndpoint = async () => {
+    const trimmed = baseUrlDraft.trim()
+    if (!trimmed || !props.onSaveOpenAiConfig) return
+    setSavingOpenAi(true)
+    setOpenAiError(null)
+    try {
+      await props.onSaveOpenAiConfig(trimmed, apiKeyDraft.trim() || undefined, modelDraft.trim() || undefined)
+      setBaseUrlDraft("")
+      setApiKeyDraft("")
+      setModelDraft("")
+    } catch (e) {
+      setOpenAiError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSavingOpenAi(false)
+    }
+  }
+  const clearEndpoint = async () => {
+    if (!props.onClearOpenAiConfig) return
+    setSavingOpenAi(true)
+    setOpenAiError(null)
+    try {
+      await props.onClearOpenAiConfig()
+    } catch (e) {
+      setOpenAiError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSavingOpenAi(false)
+    }
+  }
   const copyAgentPrompt = () => {
     if (!caps) return
     void navigator.clipboard.writeText(buildHostSetupPrompt(caps, props.providers)).then(() => {
@@ -753,6 +797,106 @@ export function HostingPage(props: {
   )
   return (
     <PageShell title="Hosting">
+      <section className="mx-auto max-w-3xl">
+        <SectionDivider>Local &amp; Custom AI</SectionDivider>
+        {props.onRefreshProviders && (
+          <div className="flex justify-center">
+            <Button variant="outline" size="xs" type="button" onClick={props.onRefreshProviders}>
+              Re-scan local servers
+            </Button>
+          </div>
+        )}
+        <div className="mt-4 space-y-2.5 rounded-xl border border-white/10 bg-black/55 p-5">
+          {gpu && (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+              <div className="min-w-0">
+                <div className="font-display text-base text-white">
+                  {gpu.gpu} · ~{gpu.gb} GB {gpu.shared ? "shared GPU" : "VRAM"}
+                </div>
+                <div className="font-sans text-xs text-white/60">
+                  {recommendedTier
+                    ? `Recommended local GM tier: ${recommendedTier.label} (${recommendedTier.examples}).`
+                    : "Tight VRAM for local GM models alongside the 3D stage; use a CLI or hosted OpenAI-compatible endpoint."}
+                </div>
+              </div>
+              {badge(Boolean(recommendedTier), recommendedTier?.label ?? "Fit", "Low VRAM")}
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+            <div className="min-w-0">
+              <div className="font-display text-base text-white">LM Studio (local, no account)</div>
+              <div className="font-sans text-xs text-white/60">Auto-detected at http://127.0.0.1:1234/v1 when its local server is running.</div>
+            </div>
+            {badge(hasLmStudio, "Running", "Not running")}
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+            <div className="min-w-0">
+              <div className="font-display text-base text-white">Ollama (local, no account)</div>
+              <div className="font-sans text-xs text-white/60">Auto-detected at http://127.0.0.1:11434/v1 when Ollama is running with a chat model.</div>
+            </div>
+            {badge(hasOllama, "Running", "Not running")}
+          </div>
+          <div className="space-y-2.5 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-display text-base text-white">OpenAI-compatible endpoint</div>
+                <div className="truncate font-sans text-xs text-white/60">
+                  {openai?.configured
+                    ? `${openai.baseUrl}${openai.model ? ` · ${openai.model}` : ""}${openai.hasApiKey ? " · API key saved" : ""}`
+                    : "Connect OpenAI, OpenRouter, Together, vLLM, or any OpenAI-compatible URL. Key stored privately (0600)."}
+                </div>
+              </div>
+              {badge(Boolean(openai?.configured), "Saved", "Not set")}
+            </div>
+            {openai?.configured ? (
+              <div className="flex items-center justify-end">
+                <Button variant="outline" size="xs" type="button" disabled={savingOpenAi} onClick={() => void clearEndpoint()}>
+                  Remove endpoint
+                </Button>
+              </div>
+            ) : (
+              props.onSaveOpenAiConfig && (
+                <form
+                  className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    void saveEndpoint()
+                  }}
+                >
+                  <Input
+                    type="url"
+                    value={baseUrlDraft}
+                    onChange={(e) => setBaseUrlDraft(e.target.value)}
+                    placeholder="https://api.openai.com/v1"
+                    aria-label="OpenAI-compatible base URL"
+                    className="h-8 text-xs sm:col-span-3"
+                  />
+                  <Input
+                    type="password"
+                    value={apiKeyDraft}
+                    onChange={(e) => setApiKeyDraft(e.target.value)}
+                    placeholder="API key (optional for local)"
+                    aria-label="OpenAI-compatible API key"
+                    className="h-8 text-xs"
+                  />
+                  <Input
+                    type="text"
+                    value={modelDraft}
+                    onChange={(e) => setModelDraft(e.target.value)}
+                    placeholder="Default model id (optional)"
+                    aria-label="OpenAI-compatible model id"
+                    className="h-8 text-xs"
+                  />
+                  <Button variant="primary" size="xs" type="submit" disabled={savingOpenAi || !baseUrlDraft.trim()}>
+                    Save endpoint
+                  </Button>
+                </form>
+              )
+            )}
+            {openAiError && <p className="font-sans text-xs text-red-300">{openAiError}</p>}
+          </div>
+        </div>
+      </section>
       {caps && (
         <section className="mx-auto max-w-3xl">
           <SectionDivider>3D Figure Tools</SectionDivider>
@@ -870,7 +1014,7 @@ export function HostingPage(props: {
         <SectionDivider>Licenses</SectionDivider>
         <p className="mx-auto mt-6 max-w-3xl text-sm text-zinc-300">{srdAttribution}</p>
         <p className="mx-auto mt-3 max-w-3xl text-sm text-zinc-300">
-          3D figures: Generated by Hi3D, hi3d.ai. Serpent and Sundercoil creature models adapted from The Lost Storm (CC0 1.0 / MIT), github.com/marginsystems/the-lost-storm.
+          3D figures: Generated by Hi3D, hi3d.ai. Serpent and Sundercoil creature models adapted from The Lost Storm (CC0 1.0 / MIT), github.com/marginsystems/the-lost-storm. Local LLM HTTP client, GPU memory estimation, and stage shadow helpers adapted from ArcDirector (MIT), github.com/danielsig/ArcDirector.
         </p>
       </section>
     </PageShell>

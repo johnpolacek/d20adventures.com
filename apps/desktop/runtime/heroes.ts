@@ -21,22 +21,24 @@ export const heroSchema = pcTemplateSchema.extend({
   arrivals: z.record(z.string().max(100), arrivalSchema).optional(),
 })
 export type Hero = z.infer<typeof heroSchema>
-const provider = z.enum(["claude", "codex", "grok", "antigravity", "opencode"])
+export const desktopProviders = ["claude", "codex", "grok", "antigravity", "opencode", "lmstudio", "ollama", "openai"] as const
+const provider = z.enum(desktopProviders)
 // A Claude alias (such as opus or fable) or an Antigravity slug (such as gemini-4-neon-medium).
 const strictModelSchema = z
   .string()
   .regex(/^[a-z0-9.-]+$/)
   .max(64)
-// OpenCode takes provider/org/model slugs (such as openrouter/deepseek/deepseek-v4.1-flash).
-const opencodeModelSchema = z
+// OpenCode and HTTP providers take slugs with slashes, colons, or tags (e.g. qwen3:14b, openrouter/deepseek/..., lmstudio-community/...).
+const flexibleModelSchema = z
   .string()
-  .regex(/^[a-zA-Z0-9./:_~-]+$/)
+  .regex(/^[a-zA-Z0-9./:_@~+-]+$/)
   .refine((s) => !s.includes(".."), "Invalid model slug.")
-  .max(128)
-export const gmModelSchema = z.union([strictModelSchema, opencodeModelSchema]).optional()
+  .max(160)
+export const gmModelSchema = z.union([strictModelSchema, flexibleModelSchema]).optional()
+const FLEXIBLE_MODEL_PROVIDERS = new Set(["opencode", "lmstudio", "ollama", "openai"])
 export const checkProviderModel = (value: { provider: string; model?: string }, ctx: z.RefinementCtx) => {
   if (!value.model) return
-  const schema = value.provider === "opencode" ? opencodeModelSchema : strictModelSchema
+  const schema = FLEXIBLE_MODEL_PROVIDERS.has(value.provider) ? flexibleModelSchema : strictModelSchema
   const parsed = schema.safeParse(value.model)
   if (!parsed.success) {
     for (const issue of parsed.error.issues) ctx.addIssue({ code: "custom", path: ["model"], message: issue.message })

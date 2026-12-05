@@ -63,7 +63,7 @@ async function main() {
   process.stdin.on("data", wakeUp)
   if (!start) return
   const scratch = mkdtempSync(join(start.data, "host-"))
-  const model = localLlm(start.provider, scratch, undefined, false, start.model)
+  const model = localLlm(start.provider, scratch, undefined, false, start.model, true, { dataDir: start.data })
   let queue: ReturnType<typeof followQueue> | null = null
   try {
     const post: HostPost = async (path, body) => {

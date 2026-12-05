@@ -21,7 +21,7 @@ import { z } from "zod"
 import { scenePlaces } from "./scenes-node"
 import { applyCharacterUpdates, characterContext, desktopPatchSchema } from "./characters"
 import { encounterFloor } from "./floor"
-import { checkProviderModel, gmModelSchema, partyFor, writeArrivals } from "./heroes"
+import { checkProviderModel, desktopProviders, gmModelSchema, partyFor, writeArrivals } from "./heroes"
 import type { LocalStore, Save } from "./store"
 import { activeVariants, applyWorldEffects, evaluateCondition, isWorldStateEmpty } from "@d20/gm-core/story/world-state"
 import { isPartyPackEmpty } from "@d20/gm-core/sheet/party-pack"
@@ -80,7 +80,7 @@ export const commandSchema = z.discriminatedUnion("kind", [
   z
     .object({
       kind: z.literal("start"),
-      provider: z.enum(["claude", "codex", "grok", "antigravity", "opencode"]),
+      provider: z.enum(desktopProviders),
       model: gmModelSchema,
       adventure: z.string().max(100).optional(),
       replace: z.boolean().optional(),

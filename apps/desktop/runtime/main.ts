@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { createInterface } from "node:readline"
 import { locate } from "./cli.mjs"
+import { probeHttpProviders } from "./openai-compatible.mjs"
 import { describeModel } from "./sessions.mjs"
 import { accountCommand, accountCommandSchema } from "./account"
 import { applyCharacterUpdates } from "./characters"
@@ -95,10 +96,10 @@ async function main() {
         }
         return
       }
-      // The model one CLI runs as the GM, for the picker. It asks the CLI alone: no save, no prompt. Empty when the
-      // CLI is missing, will not say, or takes too long.
+      // The model one CLI or local/HTTP provider runs as the GM, for the picker. It asks the provider alone: no save,
+      // no prompt. Empty when missing, will not say, or takes too long.
       if (input?.kind === "model") {
-        process.stdout.write(`${JSON.stringify({ model: await describeModel(String(input.provider), scratch).catch(() => ({})) })}\n`)
+        process.stdout.write(`${JSON.stringify({ model: await describeModel(String(input.provider), scratch, 10000, { dataDir: dirname(savePath) }).catch(() => ({})) })}\n`)
         return
       }
       // Suggested replies read the save and write nothing. They take no lock, so they can run beside a game action.
@@ -106,7 +107,7 @@ async function main() {
         const reader = new LocalStore(savePath)
         const save = reader.state
         reader.db.close()
-        model = localLlm(save?.provider ?? "claude", scratch, undefined, true, save?.model)
+        model = localLlm(save?.provider ?? "claude", scratch, undefined, true, save?.model, true, { dataDir: dirname(savePath) })
         const packs = await loadPacks(bundled, dirname(savePath))
         process.stdout.write(`${JSON.stringify({ suggestions: await suggest(save, packs, model.llm, suggestCommandSchema.parse(input)) })}\n`)
         return
@@ -124,14 +125,16 @@ async function main() {
           applyCharacterUpdates(store!.current().characters, patch.characterUpdates)
         },
         true,
-        picked.model
+        picked.model,
+        true,
+        { dataDir: dirname(savePath) }
       )
       let hero: { draft?: HeroDraft; concept?: unknown; art?: unknown } = {}
       if ("kind" in command && ["heroConcept", "heroDraft", "saveHero", "deleteHero", "paintHero", "art"].includes(command.kind))
         hero = await heroCommand(command as HeroCommand, store, packs, model.llm, { data: dirname(savePath), scratch })
       else await game(store, packs, model.llm)(command as GameCommand)
       const state = store.state
-      const providers = ["claude", "codex", "grok", "antigravity", "opencode"].filter((name) => {
+      const cliProviders = ["claude", "codex", "grok", "antigravity", "opencode"].filter((name) => {
         try {
           locate(name)
           return true
@@ -139,6 +142,8 @@ async function main() {
           return false
         }
       })
+      const httpProviders = await probeHttpProviders({ dataDir: dirname(savePath) })
+      const providers = [...cliProviders, ...httpProviders]
       process.stdout.write(
         `${JSON.stringify({ state, providers, adventures: adventureList(packs), catalog, heroes: store.heroes(), saves: store.saves(), options: creationOptions(packs), ...hero })}\n`
       )

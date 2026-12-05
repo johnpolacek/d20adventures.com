@@ -21,8 +21,17 @@ import { portraitFor } from "./scenes"
 type Pick = { id: string; name: string; race: string; archetype: string; portrait?: string; hero?: Hero }
 // The small controls over a roster hero's card.
 // A text-only control: the quiet way out beside the main action.
-// A CLI by name, until its model is known and when it will not say.
-const CLI: Record<string, string> = { claude: "Claude", codex: "Codex", grok: "Grok", antigravity: "Antigravity", opencode: "OpenCode" }
+// A CLI or local/HTTP provider by name, until its model is known and when it will not say.
+const CLI: Record<string, string> = {
+  claude: "Claude",
+  codex: "Codex",
+  grok: "Grok",
+  antigravity: "Antigravity",
+  opencode: "OpenCode",
+  lmstudio: "LM Studio",
+  ollama: "Ollama",
+  openai: "OpenAI-Compatible",
+}
 // An adventure for sale that this app cannot play yet. Owned ones are downloading, or failed to.
 export type Locked = CatalogInfo & { owned: boolean; failed: boolean }
 

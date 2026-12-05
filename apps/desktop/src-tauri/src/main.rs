@@ -207,6 +207,84 @@ fn clear_fal_key(app: tauri::AppHandle) -> Value {
     }
     serde_json::json!({ "configured": false })
 }
+// Optional OpenAI-compatible endpoint config (base URL, optional API key, optional default model). Stored privately
+// (0600 on Unix) in the app data folder; raw API keys are never returned to the webview.
+fn openai_config_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    Ok(data_dir(app)?.join(if cfg!(debug_assertions) {
+        "openai-provider.dev.json"
+    } else {
+        "openai-provider.json"
+    }))
+}
+fn read_openai_config(app: &tauri::AppHandle) -> Option<Value> {
+    let raw = std::fs::read_to_string(openai_config_path(app).ok()?).ok()?;
+    serde_json::from_str(&raw).ok()
+}
+#[tauri::command]
+fn openai_config_info(app: tauri::AppHandle) -> Value {
+    if let Some(cfg) = read_openai_config(&app) {
+        let base_url = cfg.get("baseUrl").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty());
+        let model = cfg.get("model").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty());
+        let has_api_key = cfg.get("apiKey").and_then(Value::as_str).map(str::trim).is_some_and(|s| !s.is_empty());
+        if let Some(url) = base_url {
+            return serde_json::json!({
+                "configured": true,
+                "baseUrl": url,
+                "model": model,
+                "hasApiKey": has_api_key
+            });
+        }
+    }
+    serde_json::json!({ "configured": false, "baseUrl": null, "model": null, "hasApiKey": false })
+}
+#[tauri::command]
+fn set_openai_config(
+    app: tauri::AppHandle,
+    base_url: String,
+    api_key: Option<String>,
+    model: Option<String>,
+) -> Result<Value, String> {
+    let url = base_url.trim().trim_end_matches('/');
+    if !(url.starts_with("http://") || url.starts_with("https://")) || url.len() > 512 || url.contains(['\n', '\r']) {
+        return Err("Enter a valid http:// or https:// base URL (for example https://api.openai.com/v1).".into());
+    }
+    let key = api_key
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
+    if let Some(ref k) = key {
+        if k.len() > 512 || k.contains(['\n', '\r']) {
+            return Err("Enter a valid API key.".into());
+        }
+    }
+    let model = model
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
+    if let Some(ref m) = model {
+        if m.len() > 160 || m.contains(['\n', '\r']) {
+            return Err("Enter a valid model id.".into());
+        }
+    }
+    let payload = serde_json::json!({
+        "baseUrl": url,
+        "apiKey": key,
+        "model": model,
+    });
+    let text = serde_json::to_string(&payload).map_err(|e| e.to_string())?;
+    write_secret_file(openai_config_path(&app)?, &text)
+        .map_err(|e| format!("Could not save the endpoint settings: {e}"))?;
+    Ok(openai_config_info(app))
+}
+#[tauri::command]
+fn clear_openai_config(app: tauri::AppHandle) -> Value {
+    if let Ok(path) = openai_config_path(&app) {
+        let _ = std::fs::remove_file(path);
+    }
+    serde_json::json!({ "configured": false, "baseUrl": null, "model": null, "hasApiKey": false })
+}
 #[tauri::command]
 async fn game_command(
     app: tauri::AppHandle,
@@ -650,6 +728,9 @@ fn main() {
             fal_key_info,
             set_fal_key,
             clear_fal_key,
+            openai_config_info,
+            set_openai_config,
+            clear_openai_config,
             open_site,
             toggle_fullscreen,
             is_fullscreen,

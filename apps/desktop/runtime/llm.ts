@@ -2,6 +2,7 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs"
 import type { Llm } from "@d20/gm-core"
 import { z } from "zod"
 import { createSession } from "./sessions.mjs"
+import { isHttpProvider } from "./openai-compatible.mjs"
 import { desktopPatchSchema } from "./characters"
 
 const SYSTEM = "You are the Game Master for D20 Adventures. Use only supplied fictional context. Do not use tools or host operations. Follow the requested output format exactly."
@@ -83,14 +84,14 @@ export function localLlm(
   strict = true,
   model?: string,
   prewarm = true,
-  options: { effort?: string; onCall?: CallMeter; onSchema?: SchemaMeter } = {}
+  options: { effort?: string; onCall?: CallMeter; onSchema?: SchemaMeter; dataDir?: string } = {}
 ) {
   type Session = ReturnType<typeof createSession>
   const open = new Set<Session>()
   let kept: Session | undefined
   let closed = false
   const start = () => {
-    const session = createSession(provider, cwd, SYSTEM, model, options.effort)
+    const session = createSession(provider, cwd, SYSTEM, model, options.effort, { dataDir: options.dataDir })
     open.add(session)
     return session
   }
@@ -112,7 +113,10 @@ export function localLlm(
     open.delete(session)
     if (kept === session) kept = undefined
   }
-  const limit = limiter(perProcess.includes(provider) ? MAX_CLI_PROCESSES : 1)
+  // Remote OpenAI-compatible endpoints handle parallel requests; local GPU servers (LM Studio / Ollama) stay serial by
+  // default so concurrent prompts do not thrash VRAM or stall decoding.
+  const concurrency = perProcess.includes(provider) || provider === "openai" ? MAX_CLI_PROCESSES : 1
+  const limit = limiter(concurrency)
   const ask = (prompt: string) => limit(() => askOnce(prompt))
   const askOnce = async (prompt: string) => {
     let result
@@ -138,7 +142,10 @@ export function localLlm(
         if (closed) throw new Error("closed")
         // The session's own reason goes with it: a failed lockdown or a timeout is not a usage limit.
         const reason = error instanceof Error && error.message !== "failed" ? ` (${error.message})` : ""
-        if (attempt > 0) throw new Error(`${provider} could not finish this request${reason}. Check its sign-in or usage limit, then retry.`)
+        if (attempt > 0) {
+          const hint = isHttpProvider(provider) ? "Check that the server is running and the model/API key are valid, then retry." : "Check its sign-in or usage limit, then retry."
+          throw new Error(`${provider} could not finish this request${reason}. ${hint}`)
+        }
       }
     }
     return result.text.trim()
