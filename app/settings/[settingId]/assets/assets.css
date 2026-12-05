@@ -1,0 +1,56 @@
+/*
+ * The asset library's bar on a phone (asset-library/ui/library.css holds the rest). The bar stays under the header,
+ * so it keeps to two short rows: the tabs fill the width, and the chips run in one row that scrolls sideways. Each row
+ * fades at the edge it can still scroll toward, so a cut word reads as more to come. Tabs and chips get a taller
+ * tap area.
+ */
+@property --up-lib-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes up-lib-fade {
+  from {
+    --up-lib-fade: 28px;
+  }
+  to {
+    --up-lib-fade: 0px;
+  }
+}
+@media (max-width: 639px) {
+  .up-lib-bar .up-tabs {
+    justify-content: space-between;
+    gap: 12px;
+    scrollbar-width: none;
+  }
+  .up-lib-bar .up-tabs > button {
+    padding: 8px 0;
+  }
+  .up-lib-bar .up-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -20px;
+    padding: 2px 20px;
+  }
+  .up-lib-bar .up-chip {
+    padding: 6px 12px;
+  }
+  /* A sound's takes (▶ 1, ▶ 2), small pills a thumb can still hit. */
+  .up-lib .up-card-body .up-lib-pill {
+    min-width: 44px;
+    min-height: 34px;
+    justify-content: center;
+  }
+  .up-lib-bar :is(.up-tabs, .up-chips)::-webkit-scrollbar {
+    display: none;
+  }
+  /* The fade shows only while a row can scroll: with nothing to scroll the timeline is idle and the fade stays 0. */
+  @supports (animation-timeline: scroll()) {
+    .up-lib-bar :is(.up-tabs, .up-chips) {
+      mask-image: linear-gradient(90deg, #000 calc(100% - var(--up-lib-fade)), #0000);
+      animation: up-lib-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+}

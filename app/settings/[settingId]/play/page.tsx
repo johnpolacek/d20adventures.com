@@ -95,7 +95,8 @@ export default async function SettingAdventures(props: { params: Promise<{ setti
               </p>
             )}
             {publishedAdventures.length > 0 ? (
-              <div className="md:grid md:grid-cols-2 xl:grid-cols-3 gap-8 relative z-10 py-8 auto-rows-fr">
+              // Three across from lg up. Two across on a tablet, where an odd last card sits centred, not stranded left.
+              <div className="md:grid md:grid-cols-2 lg:grid-cols-3 gap-8 relative z-10 py-8 auto-rows-fr md:max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 md:max-lg:[&>*:last-child:nth-child(odd)]:mx-auto md:max-lg:[&>*:last-child:nth-child(odd)]:w-[calc(50%-1rem)]">
                 {otherAdventures.map((adventure, index) => (
                   <Link
                     key={adventure.id}
