@@ -55,9 +55,9 @@ test("every Road to Kordavos encounter has a 3D scene, created heroes take the t
   }
 })
 
-test("The Road takes Covert Cargo's heroes beside made ones, four to a party, and each scene has a place for all four", () => {
+test("The Road takes one to three of Covert Cargo's heroes, and each scene still has a place for a made fourth", () => {
   const m = pack.artifacts.manifest
-  assert.deepEqual([m.minPlayers, m.maxPlayers, m.strangers], [1, 4, true])
+  assert.deepEqual([m.minPlayers, m.maxPlayers, m.strangers], [1, 3, true])
   assert.deepEqual([...m.premadeCharacterIds].sort(), ["1749159962941", "1749307435667", "thalbern"])
   assert.ok(m.heroHooks?.length, "a made hero needs hooks for their arrival")
   const party = [
