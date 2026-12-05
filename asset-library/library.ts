@@ -19,7 +19,7 @@ import { LOOKS } from "./looks"
 import { castFigures } from "./cast"
 import { EARLIER_PAINTINGS } from "./paintings"
 import { gatherSounds } from "./sounds"
-import type { Character, Environment, Figure, Library, Picture, Place } from "./types"
+import type { Character, Environment, Figure, Library, Picture, Place, Prop } from "./types"
 
 interface SetSpec {
   title: string
@@ -187,10 +187,26 @@ export async function buildLibrary(root = process.cwd(), leave: string[] = []): 
   const characters = [...people.values()].sort((a, b) => Number(!!b.figure) - Number(!!a.figure) || b.scenes - a.scenes || a.name.localeCompare(b.name))
 
   const environments: (Environment & { location: string })[] = []
+  const builderSets = new Map<string, string[]>()
+  const collectTypes = (objs: unknown[], out: Set<string>) => {
+    for (const raw of objs) {
+      if (!raw || typeof raw !== "object") continue
+      const o = raw as { type?: string; children?: unknown[] }
+      if (typeof o.type === "string") out.add(o.type)
+      if (Array.isArray(o.children)) collectTypes(o.children, out)
+    }
+  }
   let setting = "realm-of-myr"
   for (const [key, load] of Object.entries(SETS)) {
     const set = (await load()) as SetSpec
     setting = key.split("/")[0]
+    const types = new Set<string>()
+    collectTypes(set.objects ?? [], types)
+    for (const t of types) {
+      const list = builderSets.get(t) ?? []
+      list.push(key)
+      builderSets.set(t, list)
+    }
     const points = Object.values(set.painted?.points ?? {})
     const box = set.rooms?.[0]?.box
     const stagings = used[key] ?? []
@@ -251,6 +267,61 @@ export async function buildLibrary(root = process.cwd(), leave: string[] = []): 
   ]
   const kinds = [...new Set(pictures.map((p) => p.kind))]
 
+  // Hard-surface hero props built in headless Blender (asset-library/props/<id>/).
+  const props: Prop[] = []
+  const propsDir = path.join(root, "asset-library/props")
+  for (const id of (await readdir(propsDir).catch(() => [] as string[])).sort()) {
+    const dir = path.join(propsDir, id)
+    const partsRaw = await readFile(path.join(dir, "parts.json"), "utf8").catch(() => null)
+    const reportRaw = await readFile(path.join(dir, "report.json"), "utf8").catch(() => null)
+    if (!partsRaw || !reportRaw) continue
+    const spec = JSON.parse(partsRaw) as { id?: string; name?: string; kind?: string; notes?: string; builder?: string; bounds_m?: { width: number; depth: number; height: number } }
+    const report = JSON.parse(reportRaw) as {
+      ok?: boolean
+      failures?: string[]
+      total_tris?: number
+      tri_budget?: number
+      max_part_gap_mm?: number
+      bounds_m?: { actual?: [number, number, number] }
+      parts?: { id: string; parent: string | string[]; material?: string; tris: number; size_cm: [number, number, number]; gap_mm: number; ok: boolean }[]
+      export?: { texture_size?: number; lod0?: { file: string; tris: number; bytes: number }; lod1?: { file: string; tris: number; bytes: number } }
+    }
+    const texSize = report.export?.texture_size ?? 1024
+    const lods: Prop["lods"] = []
+    if (report.export?.lod0) lods.push({ file: report.export.lod0.file, triangles: report.export.lod0.tris, kilobytes: Math.round(report.export.lod0.bytes / 1024), texture: texSize })
+    if (report.export?.lod1) lods.push({ file: report.export.lod1.file, triangles: report.export.lod1.tris, kilobytes: Math.round(report.export.lod1.bytes / 1024), texture: Math.round(texSize / 2) })
+    const builder = spec.builder ?? (builderSets.has(id) ? id : undefined)
+    const sets = builder ? (builderSets.get(builder) ?? []) : []
+    props.push({
+      id: spec.id ?? id,
+      name: spec.name ?? id,
+      kind: spec.kind ?? "Hero Props",
+      ...(spec.notes ? { notes: spec.notes } : {}),
+      ...(existsSync(path.join(dir, "thumb.png")) ? { thumb: "thumb.png" } : {}),
+      ...(existsSync(path.join(dir, "preview.png")) ? { preview: "preview.png" } : {}),
+      bounds: report.bounds_m?.actual ?? [spec.bounds_m?.width ?? 1, spec.bounds_m?.depth ?? 1, spec.bounds_m?.height ?? 1],
+      lods,
+      checks: {
+        ok: Boolean(report.ok),
+        totalTris: report.total_tris ?? 0,
+        triBudget: report.tri_budget ?? 0,
+        maxGapMm: report.max_part_gap_mm ?? 0,
+        failures: report.failures ?? [],
+        parts: (report.parts ?? []).map((p) => ({
+          id: p.id,
+          parent: p.parent,
+          ...(p.material ? { material: p.material } : {}),
+          tris: p.tris,
+          sizeCm: p.size_cm,
+          gapMm: p.gap_mm,
+          ok: p.ok,
+        })),
+      },
+      ...(builder ? { builder } : {}),
+      sets,
+    })
+  }
+
   const groups = [...adventures, HEROES, UNUSED].filter((g) => characters.some((c) => c.group === g) || places.some((p) => p.groups.includes(g)))
-  return { setting, settingName: "The Realm of Myr", characters, places, groups, pictures, kinds, sounds: await gatherSounds(pub) }
+  return { setting, settingName: "The Realm of Myr", characters, places, groups, pictures, kinds, sounds: await gatherSounds(pub), props }
 }

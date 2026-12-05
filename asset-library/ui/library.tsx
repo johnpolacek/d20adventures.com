@@ -24,7 +24,8 @@ import { holdProps } from "../props"
 import { EARLIER_LOOKS } from "../looks-earlier"
 import { paintedDays } from "../paintings"
 import { hasIso } from "../scene"
-import type { Character, Figure, Library, Picture, Place, Sound } from "../types"
+import type { Character, Figure, Library, Picture, Place, Prop, Sound } from "../types"
+import { PropRoom } from "./prop-room"
 import { type Nav, Scene } from "./scene"
 import "./library.css"
 
@@ -37,9 +38,9 @@ export interface LibraryConfig {
 const Config = createContext<LibraryConfig & { figures: Record<string, string>; setting: string }>({ home: "/settings/realm-of-myr/assets", files: "/asset-library/characters", figures: {}, setting: "realm-of-myr" })
 
 type Params = Record<string, string | undefined>
-type Tab = "characters" | "environments" | "images" | "sounds"
+type Tab = "characters" | "environments" | "props" | "images" | "sounds"
 // The tabs in the order they are shown: the library opens on the first.
-const TABS = ["environments", "characters", "images", "sounds"] as const
+const TABS = ["environments", "characters", "props", "images", "sounds"] as const
 
 // A toggle in a panel over an asset, and the panel itself (library.css).
 const pill = (on: boolean) => `up-lib-pill${on ? " is-on" : ""}`
@@ -816,11 +817,16 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
   // A place's link leaves out the setting the page is already under: ?env=dragonbone-inn. The full key still opens it.
   const params = given.env && !given.env.includes("/") ? { ...given, env: `${library.setting}/${given.env}` } : given
   const { characters, places, groups } = library
+  const props = library.props ?? []
+  const propKinds = [...new Set(props.map((p) => p.kind))]
+  const propsFiles = config.files.replace(/\/characters$/, "/props")
   const pictures = library.pictures ?? []
   const sounds = library.sounds ?? []
   const soundKinds = [...new Set(sounds.map((s) => s.kind))]
   const kinds = library.kinds ?? []
-  const [open, setOpen] = useState<{ character: Character } | { place: Place } | { picture: Picture } | null>(() => {
+  const [open, setOpen] = useState<{ character: Character } | { place: Place } | { prop: Prop } | { picture: Picture } | null>(() => {
+    const prop = params.prop ? props.find((p) => p.id === params.prop) : undefined
+    if (prop) return { prop }
     const picture = params.img ? pictures.find((p) => p.src === params.img) : undefined
     if (picture) return { picture }
     // A character by their own id, or by a figure made of them: `v` names a figure, and so does an `id` no character has.
@@ -833,9 +839,9 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
     const place = places.find((p) => p.variants.some((v) => v.key === params.env))
     return character ? { character } : place ? { place } : null
   })
-  const [tab, setTab] = useState<Tab>(open ? ("picture" in open ? "images" : "place" in open ? "environments" : "characters") : (TABS.find((t) => t === params.tab) ?? TABS[0]))
-  // The filter is an adventure for characters and places, and a kind for pictures.
-  const [group, setGroup] = useState(params.group && [...groups, ...kinds, ...soundKinds].includes(params.group) ? params.group : "all")
+  const [tab, setTab] = useState<Tab>(open ? ("prop" in open ? "props" : "picture" in open ? "images" : "place" in open ? "environments" : "characters") : (TABS.find((t) => t === params.tab) ?? TABS[0]))
+  // The filter is an adventure for characters and places, and a kind for props, pictures, and sounds.
+  const [group, setGroup] = useState(params.group && [...groups, ...propKinds, ...kinds, ...soundKinds].includes(params.group) ? params.group : "all")
   // Where the grid was when a card was opened, to come back to.
   const left = useRef(0)
   const back = useRef(0)
@@ -912,6 +918,7 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
   const words = q.trim().toLowerCase()
   const shownCharacters = characters.filter((c) => (!only || c.figure) && (!words || `${c.name} ${c.role} ${c.id} ${versionsOf(c).map((f) => `${f.id} ${f.source.generator}`).join(" ")}`.toLowerCase().includes(words)))
   const shownPlaces = places.filter((p) => (!only || p.variants.some((v) => hasIso(v.key, v.room))) && (!words || `${p.title} ${p.variants.map((v) => v.key).join(" ")}`.toLowerCase().includes(words)))
+  const shownProps = props.filter((p) => !words || `${p.name} ${p.id} ${p.kind} ${p.notes ?? ""} ${p.builder ?? ""}`.toLowerCase().includes(words))
   const shownPictures = pictures.filter((p) => !words || `${p.title} ${p.kind} ${p.of ?? ""}`.toLowerCase().includes(words))
   const shownSounds = sounds.filter((s) => !words || `${s.id} ${s.kind} ${s.use ?? ""} ${s.source?.name ?? ""}`.toLowerCase().includes(words))
   const inGroup = (g: string) =>
@@ -919,14 +926,16 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
       ? shownCharacters.filter((c) => c.group === g).length
       : tab === "environments"
         ? shownPlaces.filter((p) => p.groups.includes(g)).length
-        : tab === "sounds"
-          ? shownSounds.filter((s) => s.kind === g).length
-          : shownPictures.filter((p) => p.kind === g).length
-  // What a tab files its cards under: an adventure for characters and places, a kind for pictures and sounds.
-  const filed = tab === "images" ? kinds : tab === "sounds" ? soundKinds : groups
+        : tab === "props"
+          ? shownProps.filter((p) => p.kind === g).length
+          : tab === "sounds"
+            ? shownSounds.filter((s) => s.kind === g).length
+            : shownPictures.filter((p) => p.kind === g).length
+  // What a tab files its cards under: an adventure for characters and places, a kind for props, pictures and sounds.
+  const filed = tab === "props" ? propKinds : tab === "images" ? kinds : tab === "sounds" ? soundKinds : groups
   const sections = filed.filter((g) => (group === "all" || group === g) && inGroup(g) > 0)
-  const total = tab === "characters" ? shownCharacters.length : tab === "environments" ? shownPlaces.length : tab === "sounds" ? shownSounds.length : shownPictures.length
-  const groupName = (g: string) => (tab === "images" || tab === "sounds" ? g : g === "heroes" ? "Player Heroes" : g === "unused" ? "Not in a Scene" : named(g))
+  const total = tab === "characters" ? shownCharacters.length : tab === "environments" ? shownPlaces.length : tab === "props" ? shownProps.length : tab === "sounds" ? shownSounds.length : shownPictures.length
+  const groupName = (g: string) => (tab === "props" || tab === "images" || tab === "sounds" ? g : g === "heroes" ? "Player Heroes" : g === "unused" ? "Not in a Scene" : named(g))
   // An adventure's places in the order the story reaches them, a run for each chapter.
   const chapters = (g: string) => {
     const first = (p: Place) => p.story?.[g]?.order ?? Number.MAX_SAFE_INTEGER
@@ -982,7 +991,9 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
       ? { name: open.character.name, group: open.character.group }
       : "place" in open
         ? { name: open.place.title, group: open.place.groups.includes(group) ? group : open.place.groups[0] }
-        : { name: open.picture.title, group: open.picture.kind }
+        : "prop" in open
+          ? { name: open.prop.name, group: open.prop.kind }
+          : { name: open.picture.title, group: open.picture.kind }
 
   return (
     <Config.Provider value={provided}>
@@ -1006,8 +1017,8 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
                 <div role="tablist" aria-label="Assets" className="up-tabs order-3 w-full sm:order-2 sm:w-auto">
                   {TABS.map((t) => (
                     <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => (t === tab && open ? close() : show(t))}>
-                      {t === "characters" ? "Characters" : t === "environments" ? "Places" : t === "sounds" ? "Sounds" : "Images"}
-                      <span className="up-count">{t === "characters" ? characters.length : t === "environments" ? places.length : t === "sounds" ? sounds.length : pictures.length}</span>
+                      {t === "characters" ? "Characters" : t === "environments" ? "Places" : t === "props" ? "Props" : t === "sounds" ? "Sounds" : "Images"}
+                      <span className="up-count">{t === "characters" ? characters.length : t === "environments" ? places.length : t === "props" ? props.length : t === "sounds" ? sounds.length : pictures.length}</span>
                     </button>
                   ))}
                 </div>
@@ -1060,6 +1071,8 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
                 <CharacterView character={open.character} params={asked} />
               ) : "place" in open ? (
                 <PlaceView place={open.place} params={asked} />
+              ) : "prop" in open ? (
+                <PropRoom prop={open.prop} home={config.home} propsFiles={propsFiles} params={asked} />
               ) : (
                 <PictureView picture={open.picture} params={params} />
               )}
@@ -1073,7 +1086,8 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
               <div>
                 <h1>{library.settingName}</h1>
                 <p className="up-meta">
-                  {figured.length} Figures in 3D · {characters.length} Characters · {places.length} Places · {pictures.length} Images
+                  {figured.length} Figures in 3D · {characters.length} Characters · {places.length} Places
+                  {props.length ? ` · ${props.length} ${props.length === 1 ? "Prop" : "Props"}` : ""} · {pictures.length} Images
                   {sounds.length ? ` · ${sounds.length} Sounds` : ""}
                 </p>
               </div>
@@ -1116,6 +1130,35 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
                         <span className="up-card-body block">
                           <span className="up-lib-card-name">{named(c.name)}</span>
                           <span className="up-lib-card-sub">{named(c.role)}</span>
+                        </span>
+                      </button>
+                    ))}
+                </div>
+              ) : tab === "props" ? (
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
+                  {shownProps
+                    .filter((p) => p.kind === g)
+                    .map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => view({ prop: p })}
+                        className="up-card relative text-left"
+                      >
+                        {p.thumb || p.preview ? (
+                          <img src={served(`${propsFiles}/${p.id}/${p.thumb ?? p.preview}`)} alt="" loading="lazy" className="aspect-square w-full bg-[#100d0a] object-cover" />
+                        ) : (
+                          <span className="block aspect-square w-full bg-[var(--up-raise)]" />
+                        )}
+                        <span className={`up-pill up-lib-tag ${p.checks.ok ? "is-good" : "is-bad"}`}>{p.checks.ok ? "3D · 0 mm" : "Check"}</span>
+                        <span className="up-card-body block">
+                          <span className="up-lib-card-name">{p.name}</span>
+                          <span className="up-lib-card-sub font-mono">
+                            {count(p.lods[0]?.triangles ?? p.checks.totalTris)} tris · {p.lods[0]?.kilobytes ?? 0} KB · {p.bounds.map((v) => v.toFixed(2)).join("×")} m
+                          </span>
+                          <span className="up-lib-card-sub font-mono">
+                            {p.builder && p.sets.length ? `Compare vs ${p.builder} (${p.sets.length} sets)` : "Blender bmesh · 1K PBR"}
+                          </span>
                         </span>
                       </button>
                     ))}

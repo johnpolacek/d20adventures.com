@@ -65,6 +65,8 @@
     "assets:sync": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx asset-library/pipeline/sync.ts",
     "assets:archive": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx asset-library/pipeline/archive.ts",
     "assets:fetch": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx asset-library/pipeline/archive.ts --fetch",
+    "props:wear": "node scripts/heavy-lock.mjs props:wear -- tsx asset-library/props/run.ts wear",
+    "props:build": "node scripts/heavy-lock.mjs props:build -- tsx asset-library/props/run.ts",
     "packages:build": "tsx scripts/adventure-packages.ts",
     "packages:check": "tsx scripts/adventure-packages.ts --check",
     "packages:creator": "tsx scripts/creator-package.ts",

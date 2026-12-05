@@ -24,7 +24,9 @@ import { HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s
 import { buildLibrary } from "../library"
 
 const ROOT = "asset-library/characters"
+const PROPS_ROOT = "asset-library/props"
 const PUBLIC = ["lod0.glb", "lod1.glb", "lod2.glb", "front.webp", "thumb.webp", "figure.json"]
+const PROP_PUBLIC = ["lod0.glb", "lod1.glb", "thumb.png", "preview.png", "parts.json", "report.json", "maps/albedo.png", "maps/orm.png", "maps/normal.png"]
 const PRIVATE = [
   ...["character.json", "sheet.png", "apose-front.png", "apose-back.png", "joints.json", "tripo.json", "source.glb", "rig.json"],
   // A figure pilot.ts made: the generators' answers, the model as it came and as it was rigged, and close-up faces.
@@ -79,6 +81,19 @@ async function main() {
         if (sent) files++
         bytes += sent
       }
+  }
+  // Also publish finished hero props (asset-library/props/<id>/) when syncing all assets.
+  if (!named.length && existsSync(PROPS_ROOT)) {
+    for (const id of (await readdir(PROPS_ROOT)).sort()) {
+      if (!existsSync(`${PROPS_ROOT}/${id}/report.json`)) continue
+      for (const name of PROP_PUBLIC) {
+        const file = `${PROPS_ROOT}/${id}/${name}`
+        if (!existsSync(file)) continue
+        const sent = await put(AWS_BUCKET_PUBLIC as string, file, true)
+        if (sent) files++
+        bytes += sent
+      }
+    }
   }
   // The index goes last, so the page never lists a figure whose files are not out yet.
   if (await put(AWS_BUCKET_PUBLIC as string, "asset-library/library.json", true)) files++

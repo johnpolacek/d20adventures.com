@@ -1,0 +1,234 @@
+{
+  "id": "strongbox",
+  "ok": true,
+  "failures": [],
+  "total_tris": 6336,
+  "tri_budget": 6500,
+  "bounds_m": {
+    "actual": [
+      1.3416,
+      0.946,
+      0.8625
+    ],
+    "expected": [
+      1.36,
+      0.94,
+      0.86
+    ],
+    "delta": [
+      0.0184,
+      0.006,
+      0.0025
+    ]
+  },
+  "origin": {
+    "center_x": 0.0001,
+    "center_y": -0.0165,
+    "base_z": 0.0
+  },
+  "max_part_gap_mm": 0.0,
+  "parts": [
+    {
+      "id": "skids",
+      "parent": "ground",
+      "material": "wood_trim",
+      "tris": 88,
+      "size_cm": [
+        98.0,
+        84.0,
+        6.0
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "inner_core",
+      "parent": "skids",
+      "material": "wood_core",
+      "tris": 12,
+      "size_cm": [
+        118.0,
+        74.0,
+        75.0
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "body_planks",
+      "parent": "inner_core",
+      "material": "wood_oak",
+      "tris": 704,
+      "size_cm": [
+        124.5,
+        80.5,
+        55.7
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "corner_posts",
+      "parent": "body_planks",
+      "material": "wood_trim",
+      "tris": 352,
+      "size_cm": [
+        132.4,
+        85.4,
+        56.0
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "mid_battens",
+      "parent": "body_planks",
+      "material": "wood_trim",
+      "tris": 264,
+      "size_cm": [
+        68.4,
+        85.4,
+        55.6
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "lid_rim",
+      "parent": [
+        "body_planks",
+        "corner_posts"
+      ],
+      "material": "wood_trim",
+      "tris": 176,
+      "size_cm": [
+        132.4,
+        88.4,
+        7.0
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "lid_sides",
+      "parent": [
+        "lid_rim",
+        "inner_core"
+      ],
+      "material": "wood_oak",
+      "tris": 352,
+      "size_cm": [
+        124.0,
+        80.0,
+        11.5
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "lid_top",
+      "parent": [
+        "lid_sides",
+        "inner_core"
+      ],
+      "material": "wood_oak",
+      "tris": 220,
+      "size_cm": [
+        134.2,
+        88.0,
+        4.0
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "iron_corner_brackets",
+      "parent": [
+        "corner_posts",
+        "lid_sides"
+      ],
+      "material": "iron_forged",
+      "tris": 1456,
+      "size_cm": [
+        132.5,
+        88.5,
+        71.7
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "iron_straps",
+      "parent": [
+        "lid_top",
+        "lid_rim",
+        "mid_battens"
+      ],
+      "material": "iron_forged",
+      "tris": 1556,
+      "size_cm": [
+        66.2,
+        91.3,
+        43.9
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "iron_hasp",
+      "parent": [
+        "lid_rim",
+        "mid_battens"
+      ],
+      "material": "iron_forged",
+      "tris": 356,
+      "size_cm": [
+        12.5,
+        5.4,
+        26.8
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "iron_padlock",
+      "parent": "iron_hasp",
+      "material": "iron_forged",
+      "tris": 272,
+      "size_cm": [
+        8.6,
+        4.4,
+        13.4
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "iron_handles",
+      "parent": "body_planks",
+      "material": "iron_forged",
+      "tris": 528,
+      "size_cm": [
+        133.3,
+        15.6,
+        18.4
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    }
+  ],
+  "export": {
+    "texture_size": 1024,
+    "lod0": {
+      "file": "lod0.glb",
+      "tris": 6336,
+      "bytes": 929780
+    },
+    "lod1": {
+      "file": "lod1.glb",
+      "tris": 2850,
+      "bytes": 357272
+    }
+  },
+  "preview": "preview.png"
+}

@@ -87,6 +87,37 @@ export interface Sound {
   // An ambience bed plays on under a scene.
   loop?: boolean
 }
+export interface PropPart {
+  id: string
+  parent: string | string[]
+  material?: string
+  tris: number
+  sizeCm: [number, number, number]
+  gapMm: number
+  ok: boolean
+}
+// A hard-surface hero prop or weapon built by the headless Blender pipeline (asset-library/props/<id>/).
+export interface Prop {
+  id: string
+  name: string
+  kind: string
+  notes?: string
+  thumb?: string
+  preview?: string
+  bounds: [number, number, number]
+  lods: { file: string; triangles: number; kilobytes: number; texture: number }[]
+  checks: {
+    ok: boolean
+    totalTris: number
+    triBudget: number
+    maxGapMm: number
+    failures: string[]
+    parts: PropPart[]
+  }
+  // Matching stage builder type (e.g. "strongbox") and the sets that place it, for live Before/After comparison.
+  builder?: string
+  sets: string[]
+}
 export interface Library {
   setting: string
   settingName: string
@@ -96,6 +127,7 @@ export interface Library {
   pictures: Picture[]
   // The kinds of picture, in the order they are shown.
   kinds: string[]
-  // An index published before sounds were listed has none.
+  // An index published before sounds or props were listed has none.
   sounds?: Sound[]
+  props?: Prop[]
 }

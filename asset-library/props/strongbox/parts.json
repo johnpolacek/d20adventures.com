@@ -1,0 +1,174 @@
+{
+  "id": "strongbox",
+  "name": "Covert Cargo Relic Strongbox",
+  "notes": "Hero prop replacing stacked box primitives in packages/stage/src/builders/river.ts (strongbox). Forward is -Y in Blender (+Z in glTF/Three.js). Origin at base center (z = 0).",
+  "bounds_m": {
+    "width": 1.36,
+    "depth": 0.94,
+    "height": 0.86
+  },
+  "budget": {
+    "tris": 6500
+  },
+  "checks": {
+    "max_gap_mm": 0.5,
+    "ground_tol_mm": 0.5,
+    "bounds_tol_m": 0.04
+  },
+  "bake": {
+    "size": 1024,
+    "samples": 16,
+    "margin_px": 8,
+    "lod1_ratio": 0.45
+  },
+  "materials": {
+    "wood_oak": {
+      "group": "D20_Wear_Wood",
+      "inputs": {
+        "Base Color": [0.15, 0.082, 0.038],
+        "Dark Color": [0.042, 0.022, 0.010],
+        "Edge Color": [0.30, 0.20, 0.10],
+        "Scale": 5.2,
+        "Wear": 0.72,
+        "Grime": 0.70,
+        "Seed": 1.7
+      }
+    },
+    "wood_trim": {
+      "group": "D20_Wear_Wood",
+      "inputs": {
+        "Base Color": [0.105, 0.056, 0.026],
+        "Dark Color": [0.030, 0.016, 0.008],
+        "Edge Color": [0.24, 0.155, 0.075],
+        "Scale": 6.4,
+        "Wear": 0.78,
+        "Grime": 0.75,
+        "Seed": 7.3
+      }
+    },
+    "wood_core": {
+      "group": "D20_Wear_Wood",
+      "inputs": {
+        "Base Color": [0.040, 0.024, 0.013],
+        "Dark Color": [0.014, 0.009, 0.005],
+        "Edge Color": [0.09, 0.055, 0.030],
+        "Scale": 7.0,
+        "Wear": 0.25,
+        "Grime": 0.85,
+        "Seed": 13.1
+      }
+    },
+    "iron_forged": {
+      "group": "D20_Wear_Iron",
+      "inputs": {
+        "Base Color": [0.045, 0.049, 0.056],
+        "Edge Color": [0.42, 0.44, 0.48],
+        "Rust Color": [0.135, 0.044, 0.015],
+        "Wear": 0.85,
+        "Rust": 0.44,
+        "Seed": 4.2
+      }
+    }
+  },
+  "dimensions_cm": {
+    "core_w": 124.0,
+    "core_d": 80.0,
+    "skid_h": 6.0,
+    "skid_w": 12.0,
+    "skid_l": 84.0,
+    "skid_x": 43.0,
+    "body_h": 56.0,
+    "lid_rim_h": 7.0,
+    "lid_side_h": 12.0,
+    "lid_top_h": 3.8,
+    "plank_t": 3.2,
+    "plank_gap": 0.6,
+    "body_plank_count": 4,
+    "lid_plank_count": 2,
+    "top_plank_count": 5,
+    "batten_w": 8.4,
+    "batten_t": 2.8,
+    "iron_t": 1.0,
+    "strap_w": 6.2
+  },
+  "parts": [
+    {
+      "id": "skids",
+      "parent": "ground",
+      "material": "wood_trim",
+      "notes": "Two chamfered oak runners resting at z = 0 cm"
+    },
+    {
+      "id": "inner_core",
+      "parent": "skids",
+      "material": "wood_core",
+      "notes": "Dark inner box seated flush on skids so plank gaps read deep and shadowed"
+    },
+    {
+      "id": "body_planks",
+      "parent": "inner_core",
+      "material": "wood_oak",
+      "notes": "4 horizontal chamfered oak planks per face around the lower body"
+    },
+    {
+      "id": "corner_posts",
+      "parent": "body_planks",
+      "material": "wood_trim",
+      "notes": "4 L-shaped vertical oak corner posts proud of the planks"
+    },
+    {
+      "id": "mid_battens",
+      "parent": "body_planks",
+      "material": "wood_trim",
+      "notes": "Vertical front and back reinforcing battens at x = -30, 0, +30 cm"
+    },
+    {
+      "id": "lid_rim",
+      "parent": ["body_planks", "corner_posts"],
+      "material": "wood_trim",
+      "notes": "Overhanging molded oak collar separating lid from body"
+    },
+    {
+      "id": "lid_sides",
+      "parent": ["lid_rim", "inner_core"],
+      "material": "wood_oak",
+      "notes": "Upper lid side planks seated on lid rim"
+    },
+    {
+      "id": "lid_top",
+      "parent": ["lid_sides", "inner_core"],
+      "material": "wood_oak",
+      "notes": "5 overhanging beveled oak top planks running along X"
+    },
+    {
+      "id": "iron_corner_brackets",
+      "parent": ["corner_posts", "lid_sides"],
+      "material": "iron_forged",
+      "notes": "Folded L-shaped forged iron corner brackets with domed rivets"
+    },
+    {
+      "id": "iron_straps",
+      "parent": ["lid_top", "lid_rim", "mid_battens"],
+      "material": "iron_forged",
+      "notes": "Two forged iron straps spanning lid top and folding down front/back with rivets"
+    },
+    {
+      "id": "iron_hasp",
+      "parent": ["lid_rim", "mid_battens"],
+      "material": "iron_forged",
+      "notes": "Front center hinged hasp strap, lock escutcheon plate, and forged U-staple"
+    },
+    {
+      "id": "iron_padlock",
+      "parent": "iron_hasp",
+      "material": "iron_forged",
+      "notes": "Heavy medieval forged padlock hanging through the hasp staple"
+    },
+    {
+      "id": "iron_handles",
+      "parent": "body_planks",
+      "material": "iron_forged",
+      "notes": "Left and right riveted handle backplates, eye brackets, and drop rings"
+    }
+  ]
+}

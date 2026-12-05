@@ -1,0 +1,34 @@
+# Hero Props (Headless Blender Pipeline)
+
+Repeatable `parts.json → bmesh → 0 mm gap check → baked 1K PBR .glb` pipeline for hard-surface hero props and weapons built in headless Blender 5.3 with zero generator cost.
+
+## Rules (read before building a prop)
+
+- **Units & axes**: metres. Origin at base center (`z = 0`). Forward is `-Y` in Blender (exports to `+Z` in Three.js with `export_yup=True`, matching `packages/stage` builders).
+- **Numbers before geometry**: declare every part's dimensions, material preset, and `parent` attachment in `parts.json` before writing `build.py`.
+- **Use the shared wear library**: assign materials from `wear-library.blend` (`D20_Wear_Wood`, `D20_Wear_Iron`, `D20_Wear_Stone`) rather than flat colors or one-off shader trees.
+- **Bevel hard edges, not tiny hardware**: bevel flat wood/iron plates (`bevel_current`) *before* adding rivets or torus rings so triangles stay on visible silhouettes and UV atlas density stays high.
+- **Apply Weighted Normals**: flat faces stay optically flat while bevels catch crisp specular edges.
+- **0 mm gap check**: every child part must touch or seat cleanly into its declared `parent` (`<= 0.5 mm` air gap via BVH surface distance); grounded parts must sit at `z = 0` (`<= 0.5 mm`).
+- **Single draw call**: join parts, Smart UV pack, bake Cycles 1K PBR maps (`albedo.png`, `orm.png` [R=AO, G=Roughness, B=Metallic], `normal.png`), and export WebP-compressed `lod0.glb` (1K) and `lod1.glb` (512).
+- **Inspect renders, not vibes**: inspect `preview.png` (Front | Side | 3/4 Hero of the *baked* mesh) and `report.json` after every change.
+
+## Commands
+
+```sh
+pnpm props:wear                     # rebuild wear-library.blend and swatches.png
+pnpm props:build strongbox --check  # fast geometry + 0 mm gap + budget check (~2s)
+pnpm props:build strongbox          # full build, strict checks, 1K bake, GLB export, preview render
+```
+
+## Layout
+
+| File | Purpose | In git? |
+|---|---|---|
+| `wear_library.py` | Generates `wear-library.blend` (`D20_Wear_Wood`, `D20_Wear_Iron`, `D20_Wear_Stone`) and `swatches.png` | yes |
+| `prop_kit.py` | Shared loader, BVH 0 mm gap check, Cycles PBR baker, GLB exporter, studio preview renderer | yes |
+| `run.ts` | CLI entry point invoked by `pnpm props:*` | yes |
+| `<id>/parts.json` | Dimensions, material overrides, tri budget, parent attachment contract | yes |
+| `<id>/build.py` | Pure `bmesh` builder reading `parts.json` | yes |
+| `<id>/report.json` | Measured output from the last build (bounds, tri counts, gaps in mm, GLB sizes) | yes |
+| `wear-library.blend`, `swatches.png`, `<id>/*.glb`, `<id>/preview.png`, `<id>/maps/` | Heavy generated outputs | ignored |

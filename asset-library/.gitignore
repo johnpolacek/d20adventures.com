@@ -8,3 +8,12 @@ moves/
 
 # The page's index, written and uploaded by `pnpm assets:sync`.
 library.json
+
+# Heavy generated hero-prop outputs (rebuilt locally by `pnpm props:wear` / `pnpm props:build <id>`).
+props/__pycache__/
+props/wear-library.blend
+props/wear-library.blend1
+props/swatches.png
+props/*/*.glb
+props/*/*.png
+props/*/maps/

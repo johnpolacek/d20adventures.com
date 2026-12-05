@@ -38,9 +38,15 @@ const nextConfig: NextConfig = {
   // Local files win when present, so dev serves public/ as before.
   async rewrites() {
     const cdn = process.env.CLOUDFRONT_DOMAIN
-    // In development a figure is the workspace's own copy (asset-library/characters, not in git), so the one just
+    // In development a figure or prop is the workspace's own copy (asset-library/, not in git), so the one just
     // built is the one that plays. One that is not here is sent for from the bucket (app/dev/assets/file).
-    const own = process.env.NODE_ENV === "development" ? [{ source: "/asset-library/characters/:path*", destination: "/dev/assets/file/characters/:path*" }] : []
+    const own =
+      process.env.NODE_ENV === "development"
+        ? [
+            { source: "/asset-library/characters/:path*", destination: "/dev/assets/file/characters/:path*" },
+            { source: "/asset-library/props/:path*", destination: "/dev/assets/file/props/:path*" },
+          ]
+        : []
     if (!cdn) return own
     return [
       ...own,
