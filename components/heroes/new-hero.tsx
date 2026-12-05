@@ -12,7 +12,7 @@ import type { HeroDraft } from "@/apps/desktop/runtime/heroes"
 import { heroFigure } from "@/apps/desktop/src/figures"
 import { HeroCreator, type HeroIdea, type HeroMaking } from "@/apps/desktop/src/hero-creator"
 import type { HeroCreation } from "@/lib/heroes/creation"
-import { type FigurePolicy, type PortraitPolicy, playerArtNote } from "@d20/gm-core/host/figures"
+import { type FigurePolicy, HERO_SILHOUETTE, type PortraitPolicy, playerArtNote } from "@d20/gm-core/host/figures"
 import type { PCTemplate } from "@/types/character"
 
 // The lobby a hero is made from: it joins that game once saved, then the player goes back to the lobby's link.
@@ -147,8 +147,9 @@ export function NewHero({
     if (!making) return false
     setBusy(true)
     try {
-      // Until the stage reads a chosen figure, the hero's portrait is the stock figure it stands as.
-      const image = heroFigure({ id: hero.name, race: hero.race, gender: hero.gender }).art.portrait
+      // A hero the host will paint wears a silhouette until then. Otherwise their portrait is the stock figure they stand as.
+      const image =
+        lobby?.hosted && lobby.art?.portrait === "paint" ? HERO_SILHOUETTE : heroFigure({ id: hero.name, race: hero.race, gender: hero.gender }).art.portrait
       const saved = await saveCharacterTemplateAction({ character: { ...hero, id: slugify(hero.name, { lower: true, strict: true }), image } as PCTemplate, making })
       if (!saved.success || !saved.characterId) {
         toast.error(saved.error ?? "The hero could not be saved.")
