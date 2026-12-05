@@ -25,7 +25,7 @@ Docked on a discreet pier on a quiet fork of the Mordava River just before dawn,
 
 ## Summary
 
-Docked on a discreet pier on a quiet fork of the Mordava River, a river boat bearing a secret shipment bound for Kordavos sets a clandestine plot in motion.
+Three strangers come to a hidden pier before dawn. Lyra, a scholar, is aboard to examine a relic for the Blackthorn family. Poppen, a halfling who means to become a master purloiner, watches from the trees. Thalbern, a ranger, is on a mission from the elven druid Wollandora to find stolen Valkaran relics.
 
 ## Premise
 
