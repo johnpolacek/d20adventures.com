@@ -405,19 +405,23 @@ export function createAdvanceTurn(ports: GmPorts) {
         ...(!isWorldStateEmpty(nextWorldState) ? { worldState: nextWorldState } : {}),
         ...(!isPartyPackEmpty(nextPartyPack) || adventure.partyPack ? { partyPack: nextPartyPack } : {}),
       })
-      // A hero is kept as they stand, for the adventures to come: one the AI took a level for, and every living hero who
-      // holds a magic item or pack gear, or whose purse changed during the adventure, so what they gained, bought, drank
-      // or spent goes on with them without saving untouched starting sheets.
+      // A hero is kept as they stand, for the adventures to come: one the AI took a level for, and every living hero whose
+      // magic items, pack gear, or purse changed during the adventure, so what they gained, bought, drank or spent goes on
+      // with them without saving untouched starting sheets.
       const firstCast = (allTurns[0]?.characters ?? turn.characters) as TurnCharacter[]
-      const heldItems = (id: string, currentCopper: number | undefined) => {
-        const startCopper = firstCast.find((each) => each.id === id)?.sheet?.copper
-        if (currentCopper !== startCopper) return true
+      const changedGear = (id: string, currentCopper: number | undefined) => {
+        const start = firstCast.find((each) => each.id === id)?.sheet
+        if (currentCopper !== start?.copper) return true
+        const startItems = JSON.stringify(start?.items ?? [])
+        const startPack = JSON.stringify(start?.pack ?? [])
         return [...allTurns.map((row) => row.characters), turn.characters, characters].some((cast) =>
-          (cast as TurnCharacter[]).some((each) => each.id === id && (!!each.sheet?.items?.length || !!each.sheet?.pack?.length))
+          (cast as TurnCharacter[]).some(
+            (each) => each.id === id && (JSON.stringify(each.sheet?.items ?? []) !== startItems || JSON.stringify(each.sheet?.pack ?? []) !== startPack)
+          )
         )
       }
       for (const hero of characters)
-        if (hero.type === "pc" && hero.sheet && !isDead(hero) && (companions.some((companion) => companion.id === hero.id) || heldItems(hero.id, hero.sheet.copper)))
+        if (hero.type === "pc" && hero.sheet && !isDead(hero) && (companions.some((companion) => companion.id === hero.id) || changedGear(hero.id, hero.sheet.copper)))
           await ports.store.keepHero({ adventureId: turnData.adventureId, characterId: hero.id, sheet: hero.sheet })
       ports.narration.afterTurn(commitResult.turnId)
       return {
