@@ -1163,7 +1163,7 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
   { name: "Coins", Icon: PenCoins, where: ["Site", "Shared"] },
   { name: "Compass", Icon: PenCompass, where: ["Site", "Shared"] },
   { name: "Copy", Icon: PenCopy, where: ["Site"] },
-  { name: "Dices", Icon: PenDices, where: ["App"] },
+  { name: "Dices", Icon: PenDices, where: ["Site", "App"] },
   { name: "Download", Icon: PenDownload, where: ["Site"] },
   { name: "Expand", Icon: PenExpand, where: ["App"] },
   { name: "ExternalLink", Icon: PenExternalLink, where: ["Site"] },
