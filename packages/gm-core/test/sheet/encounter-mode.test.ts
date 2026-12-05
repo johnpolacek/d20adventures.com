@@ -175,6 +175,13 @@ test("npcShouldAct skips unaddressed bystanders in exploration, honors proactive
   const afterSilas: BeatLike[] = [...general, { kind: "line", by: { step: "npc", character: "silas" } }]
   assert.equal(npcShouldAct({ npc: aelar, turn: { ...roomTurn, story: afterSilas }, storySince: afterSilas, hadTurn }), false)
 
+  // On a later unaddressed beat in the same round, once every NPC has had a turn in the scene, prefer one who has not spoken yet this round.
+  const allHadTurn = () => true
+  const reinhardSpoke = (id: string) => id === "reinhard"
+  assert.equal(npcShouldAct({ npc: reinhard, turn: roomTurn, storySince: general, hadTurn: allHadTurn, spokeThisRound: reinhardSpoke }), false)
+  assert.equal(npcShouldAct({ npc: silas, turn: roomTurn, storySince: general, hadTurn: allHadTurn, spokeThisRound: reinhardSpoke }), true)
+  assert.equal(npcShouldAct({ npc: aelar, turn: roomTurn, storySince: general, hadTurn: allHadTurn, spokeThisRound: reinhardSpoke }), false)
+
   // 3. Hidden hero acting without addressing anyone: unaddressed non-proactive NPCs stay quiet.
   assert.equal(npcShouldAct({ npc: silas, turn: roomTurn, storySince: general, hadTurn, actingHiddenFromNpc: true }), false)
 

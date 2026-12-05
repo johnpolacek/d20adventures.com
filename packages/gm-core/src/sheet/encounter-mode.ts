@@ -354,16 +354,17 @@ export function aiCompanionShouldAct<C extends ModeCharacter>(args: {
  *   3. Any NPC explicitly addressed or targeted acts.
  *   4. Otherwise, if no NPC was addressed, no `proactive` NPC is present, no NPC has acted on this turn yet, and the
  *      acting hero is not hidden from them, at most ONE lead non-`waits`, non-`silent` NPC responds (preferring one who
- *      has not spoken yet in this scene, then highest initiative).
+ *      has not spoken yet in this scene, then one who has not spoken yet this round, then highest initiative).
  */
 export function npcShouldAct<C extends ModeCharacter>(args: {
   npc: C
   turn: ModeTurn<C> & { story: readonly BeatLike[] }
   storySince: readonly BeatLike[]
   hadTurn?: (npcId: string) => boolean
+  spokeThisRound?: (npcId: string) => boolean
   actingHiddenFromNpc?: boolean
 }): boolean {
-  const { npc, turn, storySince, hadTurn, actingHiddenFromNpc } = args
+  const { npc, turn, storySince, hadTurn, spokeThisRound, actingHiddenFromNpc } = args
   const addressed = wasAddressed(npc.id, storySince)
 
   if (inCombat(turn)) {
@@ -383,13 +384,17 @@ export function npcShouldAct<C extends ModeCharacter>(args: {
   // If the hero(es) who acted on this beat are hidden from this NPC, nobody noticed them.
   if (actingHiddenFromNpc) return false
 
-  // Fall back to at most one pending lead non-waits, non-silent NPC (preferring one who hasn't had a turn in this scene yet).
+  // Fall back to at most one pending lead non-waits, non-silent NPC (preferring one who hasn't had a turn in this scene
+  // yet, then one who hasn't spoken yet this round, then highest initiative).
   const candidates = activeNpcs.filter((c) => slotOf(c).phase === "pending" && !c.waits && !c.silent && takesTurn(c))
   if (!candidates.length) return false
   const lead = candidates.slice().sort((a, b) => {
     const aNew = hadTurn ? (hadTurn(a.id) ? 1 : 0) : 0
     const bNew = hadTurn ? (hadTurn(b.id) ? 1 : 0) : 0
     if (aNew !== bNew) return aNew - bNew
+    const aRound = spokeThisRound ? (spokeThisRound(a.id) ? 1 : 0) : 0
+    const bRound = spokeThisRound ? (spokeThisRound(b.id) ? 1 : 0) : 0
+    if (aRound !== bRound) return aRound - bRound
     return (b.initiative ?? 0) - (a.initiative ?? 0)
   })[0]
   return lead?.id === npc.id

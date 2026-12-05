@@ -906,6 +906,7 @@ export function createNpcTurnService(ports: GmPorts) {
           turn: { ...turn, story: beat },
           storySince: open ? beat : since,
           hadTurn: (id) => npcHadTurn(allTurns, turn!, id),
+          spokeThisRound: (id) => turn!.story.some((b) => b.by.step === "npc" && b.by.character === id),
           actingHiddenFromNpc: unseen,
         })
       ) {
