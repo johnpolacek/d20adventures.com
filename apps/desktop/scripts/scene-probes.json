@@ -178,5 +178,16 @@
       "Lyra glances subtly toward the dark bank without speaking a word aloud.",
       "Lyra murmurs under her breath, audible to no one else, \"Something feels wrong about this cargo.\""
     ]
+  },
+  "shipment-dither": {
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "rounds": 3,
+    "others": "{name} stays hidden and perfectly still, and makes no sound.",
+    "replies": [
+      "Lyra asks Silas who else will see the relic once it reaches Kordavos.",
+      "Lyra turns to Aelar and asks him where the crate came from and who carved what is inside.",
+      "Lyra says she needs more time with the crate, and keeps studying its seams without casting anything."
+    ]
   }
 }
