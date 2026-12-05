@@ -124,10 +124,10 @@ export default function CharacterSelection({ adventurePlan }: CharacterSelection
         )}
         {adventurePlan.premadePlayerCharacters && adventurePlan.premadePlayerCharacters.length > 0 && (
           <div>
-            <p className="font-display w-full text-center text-xl text-accent-300 font-bold mb-6" style={textShadow}>
+            <h2 aria-label="Choose Your Character" className="font-display w-full text-center text-lg sm:text-xl text-accent-300 font-bold mb-4 sm:mb-6" style={textShadow}>
               ChoosE Your characteR
-            </p>
-            <div className={cn("grid gap-6 mb-8 max-w-4xl mx-auto", adventurePlan.premadePlayerCharacters.length === 1 ? "grid-cols-1 justify-items-center" : "grid-cols-1 md:grid-cols-2")}>
+            </h2>
+            <div className={cn("grid gap-6 mb-8 max-w-4xl mx-auto", adventurePlan.premadePlayerCharacters.length === 1 ? "grid-cols-1 justify-items-center" : "grid-cols-1 md:flex md:flex-wrap md:justify-center")}>
               {adventurePlan.premadePlayerCharacters.map((character, index) => (
                 <Card
                   key={character.id}
@@ -135,7 +135,7 @@ export default function CharacterSelection({ adventurePlan }: CharacterSelection
                   selected={selectedCharacterId === character.id}
                   className={cn(
                     "enter-rise w-full ring-4 transition-[scale,box-shadow,background-color,opacity,filter] duration-200",
-                    adventurePlan.premadePlayerCharacters.length === 1 && "max-w-md",
+                    adventurePlan.premadePlayerCharacters.length === 1 ? "max-w-md" : "md:w-[calc(50%-0.75rem)]",
                     isSelecting && "pointer-events-none opacity-60 grayscale"
                   )}
                   style={{ "--i": Math.min(index, 8) } as React.CSSProperties}
@@ -172,7 +172,7 @@ export default function CharacterSelection({ adventurePlan }: CharacterSelection
                     <div className="relative z-10 flex-1 flex flex-col">
                       {character.background && <div className="text-zinc-300 text-sm -mt-2 mb-3 whitespace-pre-line">{character.background}</div>}
                       <div className="w-full flex justify-center pt-2 pb-8 mt-auto">
-                        <Button variant="outline" size="lg" className="text-lg w-36" disabled={isSelecting}>
+                        <Button variant="epic" size="lg" className="min-w-36" disabled={isSelecting}>
                           {isSelecting && selectedCharacterId === character.id ? <span>Selecting...</span> : selectedCharacterId === character.id ? "Selected" : "Select"}
                         </Button>
                       </div>
@@ -184,10 +184,10 @@ export default function CharacterSelection({ adventurePlan }: CharacterSelection
             </div>
 
             <Presence show={!selectedCharacterId} motion="fade" initial={false} asChild>
-              <p className="text-center text-lg text-primary-50 pb-8">
+              <p className="text-center text-base sm:text-lg text-primary-50 pb-8 text-balance" style={textShadow}>
                 {adventurePlan.premadePlayerCharacters.length === 1
-                  ? "This intro adventure uses a premade character. Click to select and continue."
-                  : "This intro adventure uses premade characters. Please select your character to continue."}
+                  ? "This intro adventure uses a premade character. Press Select to begin."
+                  : "This adventure uses premade characters. Choose yours to begin."}
               </p>
             </Presence>
 
@@ -209,10 +209,10 @@ export default function CharacterSelection({ adventurePlan }: CharacterSelection
         <Dialog open={showSignInPrompt && !isSignedIn} onOpenChange={setShowSignInPrompt}>
           <DialogContent className="bg-gradient-to-br from-primary-900/95 via-primary-800/95 to-primary-900/95 border-primary-600 text-white">
             <DialogHeader className="sm:text-center">
-              <DialogTitle style={textShadow} className="text-2xl">
-                Sign in to start your adventure
+              <DialogTitle style={textShadow} className="px-6 text-xl sm:text-2xl text-balance">
+                Sign In to Start Your Adventure
               </DialogTitle>
-              <DialogDescription className="text-primary-50 text-base">
+              <DialogDescription className="text-primary-50 text-base text-balance">
                 {selectedCharacterId && characterNames[selectedCharacterId]
                   ? `Create a free account or sign in to play as ${characterNames[selectedCharacterId]}.`
                   : "Create a free account or sign in to play this adventure."}

@@ -28,8 +28,9 @@ export function CopyBlock({ label, text, className }: { label: string; text: str
           variant="plain"
           type="button"
           onClick={copy}
+          aria-label={copied ? `${label} copied` : `Copy ${label}`}
           className={cn(
-            "flex cursor-pointer items-center gap-1.5 rounded-hud border px-2.5 py-1 font-sans text-3xs tracking-wide transition-[color,border-color,scale] duration-150 ease-snap active:scale-95",
+            "-my-1.5 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-hud border px-3 py-1 font-sans text-3xs tracking-wide transition-[color,border-color,scale] duration-150 ease-snap active:scale-95",
             copied ? "border-emerald-400/60 text-emerald-300" : "border-foreground/25 text-foreground hover:border-accent/60 hover:text-accent"
           )}
         >
