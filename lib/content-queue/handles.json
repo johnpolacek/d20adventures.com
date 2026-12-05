@@ -14,5 +14,9 @@
   { "name": "OpenAI", "as": "@OpenAI", "source": "openai.com", "checked": "2026-11-26" },
   { "name": "Resemble AI", "as": "@resembleai", "source": "resemble.ai footer", "checked": "2026-11-26" },
   { "name": "Chrome", "as": "@googlechrome", "source": "google.com/chrome footer", "checked": "2026-11-26" },
-  { "name": "Playwright", "as": "@playwrightweb", "source": "playwright.dev footer, Community", "checked": "2026-11-26" }
+  { "name": "Playwright", "as": "@playwrightweb", "source": "playwright.dev footer, Community", "checked": "2026-11-26" },
+  { "name": "Grok", "as": "@Grok", "source": "x.com/Grok official account", "checked": "2026-12-05" },
+  { "name": "Google DeepMind", "as": "@GoogleDeepMind", "source": "deepmind.google", "checked": "2026-12-05" },
+  { "name": "DeepSeek", "as": "@deepseek_ai", "source": "deepseek.com and github.com/deepseek-ai", "checked": "2026-12-05" },
+  { "name": "Qwen", "as": "@Alibaba_Qwen", "source": "qwen.ai and github.com/QwenLM", "checked": "2026-12-05" }
 ]
