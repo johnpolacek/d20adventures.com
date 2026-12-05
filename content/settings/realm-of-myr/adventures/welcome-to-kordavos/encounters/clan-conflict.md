@@ -106,7 +106,7 @@ Barok and his group have embraced the Asterian way of life and the Blackthorns p
 - A success stands down only the leader it was aimed at. The other stands down with it only if the winning offer already gives them all they asked for.
 - Both leaders standing down ends the quarrel. They lead their people off into the crowd in a sentence or two.
 
-**The watch.** If the quarrel is not settled by the end of the third round, or the first blow lands sooner, a squad of the city watch pushes in from the gate street with cudgels at the end of that round. Both clans scatter into the crowd. The watch checks the company against the gate book and lets them go with a warning. Tell it in a sentence or two. A hero who sends for the watch, or blows a whistle for it, brings it at the end of the next round. A fight before then is a brawl of fists and pommels. No one is killed.
+**The watch.** If the quarrel is not settled by the end of the third round, or the first blow lands sooner, a squad of the city watch pushes in from the gate street with cudgels at the end of that round. Both clans scatter into the crowd. The watch checks the company against the gate book and lets them go with a warning. Tell it in a sentence or two. A hero who sends for the watch, or blows a whistle for it, brings it at the end of the next round. A fight before then is a brawl with weapons out, but no one fights to kill, and the watch breaks it up before anyone dies.
 
 **Favor.** Whatever the heroes did, each leader remembers it. A hero who sided with one side gains that clan's favor and the other's grudge. A fair settlement earns grudging respect from both.
 
