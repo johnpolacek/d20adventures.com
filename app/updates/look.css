@@ -286,6 +286,71 @@ html[data-update-theme="dark"] .ul-band {
 .ul-back:hover {
   color: var(--up-accent);
 }
+/* The back link is a small label: padding gives it a finger's height without moving the words. */
+.ul-back {
+  padding: 10px 6px;
+  margin: -10px -6px;
+}
+
+/* The end of a post: the posts on either side as two cards, so a reader has somewhere to go next. */
+.ul-next {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 56px;
+}
+.ul-next-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 18px 20px;
+  border: 1px solid var(--up-line);
+  border-radius: 8px;
+  background: var(--up-raise);
+  transition:
+    border-color var(--up-hover),
+    color var(--up-hover);
+}
+.ul-next-card .up-label {
+  margin: 0;
+}
+.ul-next-card b {
+  font-family: var(--up-serif);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--up-strong);
+  text-wrap: balance;
+}
+.ul-next-card:hover {
+  border-color: var(--up-accent-line);
+}
+.ul-next-card:hover b {
+  color: var(--up-accent);
+}
+.ul-next-card.is-newer {
+  grid-column: 2;
+  text-align: right;
+}
+.ul-next + .up-article-foot {
+  margin-top: 24px;
+}
+/* The footer's links get a finger's height on a phone. */
+.ul-next + .up-article-foot a,
+.up-main > .up-article-foot a {
+  padding: 10px 0;
+  margin: -10px 0;
+}
+@media (max-width: 640px) {
+  .ul-next {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ul-next-card.is-newer {
+    grid-column: auto;
+    text-align: left;
+  }
+}
+
 .ul-byline {
   display: flex;
   flex-wrap: wrap;

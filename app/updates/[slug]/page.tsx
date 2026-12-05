@@ -33,6 +33,11 @@ export default async function UpdatePage({ params }: { params: Promise<{ slug: s
   const rendered = renderPost(post)
   const { html, sections } = rendered
   const markdown = `/updates/${post.slug}/markdown`
+  // The posts on either side, newest first, so a reader at the end has somewhere to go next.
+  const posts = await getPosts()
+  const at = posts.findIndex((p) => p.slug === post.slug)
+  const newer = at > 0 ? posts[at - 1] : undefined
+  const older = at >= 0 ? posts[at + 1] : undefined
   return (
     <>
       <TitlePage art={post.header ?? "/images/updates/herald.webp"} post>
@@ -92,6 +97,26 @@ export default async function UpdatePage({ params }: { params: Promise<{ slug: s
             </details>
           )}
           <PostBody className="up-prose" html={html} />
+          {(older || newer) && (
+            <nav className="ul-next" aria-label="More Updates">
+              {older && (
+                <Link className="ul-next-card is-older" href={`/updates/${older.slug}`}>
+                  <span className="up-label">
+                    <span aria-hidden="true">←</span> Older
+                  </span>
+                  <b>{older.title}</b>
+                </Link>
+              )}
+              {newer && (
+                <Link className="ul-next-card is-newer" href={`/updates/${newer.slug}`}>
+                  <span className="up-label">
+                    Newer <span aria-hidden="true">→</span>
+                  </span>
+                  <b>{newer.title}</b>
+                </Link>
+              )}
+            </nav>
+          )}
           <footer className="up-article-foot">
             <Link href="/updates">
               <span aria-hidden="true">←</span> All Updates

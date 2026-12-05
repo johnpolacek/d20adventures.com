@@ -33,20 +33,26 @@ export default function UnsubscribeForm() {
   return (
     <Swap id={status === "success" ? "done" : "form"}>
       {status === "success" ? (
-        <div className="text-center text-green-600 font-semibold py-6">You have been unsubscribed from our mailing list.</div>
+        <p className="up-prose" role="status">
+          You have been unsubscribed from our mailing list.
+        </p>
       ) : (
-        <form onSubmit={handleUnsubscribe} className="space-y-6">
-          <div>
-            <Label plain htmlFor="email" className="block mb-2 font-medium">
-              Email address
+        <form onSubmit={handleUnsubscribe} className="up-form">
+          <div className="up-form-row">
+            <Label plain htmlFor="email" className="up-label">
+              Email Address
             </Label>
-            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <Input plain id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="up-field" />
           </div>
-          <Button type="submit" className="w-full" size="lg" variant="destructive">
-            Unsubscribe
-          </Button>
+          <div>
+            <Button type="submit" variant="plain" className="up-btn is-primary is-lg">
+              Unsubscribe
+            </Button>
+          </div>
           <Presence show={status === "error"} asChild motion="drop">
-            <div className="text-red-600 text-sm text-center mt-2">{error}</div>
+            <p className="up-small up-bad" role="alert">
+              {error}
+            </p>
           </Presence>
         </form>
       )}

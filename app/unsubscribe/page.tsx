@@ -1,22 +1,21 @@
-import { Heading } from "@d20/ui/typography/heading"
-import { Card, CardContent, CardHeader, CardTitle } from "@d20/ui/card"
+import { LedgerShell } from "@/components/layout/ledger-page"
+import { TitlePage } from "@/components/updates/title-page"
 import UnsubscribeForm from "./unsubscribe-form"
 
+/** A page that is used, not played, so it wears Ledger: a plain title page, then the form in the reading column. */
 export default function UnsubscribePage() {
   return (
-    <div className="container max-w-md py-12 flex flex-col items-center justify-center min-h-[60vh]">
-      <Card className="w-full">
-        <CardHeader>
-          <CardTitle>
-            <Heading variant="h2" className="text-center">
-              Unsubscribe from Mailing List
-            </Heading>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+    <LedgerShell>
+      <TitlePage>
+        <p className="up-label">Mailing List</p>
+        <h1>Unsubscribe</h1>
+        <p className="vn-head-as">Enter your email and we’ll stop sending updates.</p>
+      </TitlePage>
+      <div className="up-layout">
+        <div className="up-main ul-contact">
           <UnsubscribeForm />
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </div>
+    </LedgerShell>
   )
 }

@@ -87,10 +87,31 @@
   font-size: 14px;
   cursor: pointer;
 }
+.sp-check {
+  min-height: 40px;
+}
 .sp-check input {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
   accent-color: var(--up-accent);
+}
+/* The epic button grows a little from its center, so it is pinned at its left edge to sit on the form's column. */
+.sp-submit > button {
+  transform-origin: left center;
+}
+@media (max-width: 640px) {
+  /* On a phone the amounts fill the row in four even buttons, and the submit button spans the column. */
+  .sp-amounts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .sp-amounts .up-btn {
+    min-width: 0;
+  }
+  .sp-submit > button {
+    width: calc(100% / 1.05);
+  }
 }
 .sp-guest {
   display: flex;

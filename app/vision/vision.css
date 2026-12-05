@@ -310,21 +310,54 @@ html[data-update-theme="dark"] .vn-emblem {
 }
 
 @media (max-width: 820px) {
+  /* On a phone the emblem leads, the name and chevron share the top line, and the count, ring, meter and percent
+     sit on one line beneath, reaching under the chevron. */
   .vn-row-trigger {
-    grid-template-columns: 80px minmax(0, 1fr) 24px;
-    gap: 14px;
+    grid-template-columns: 64px auto minmax(0, 1fr) 20px;
+    column-gap: 14px;
+    row-gap: 12px;
   }
-  .vn-count,
-  .vn-progress {
-    grid-column: 2;
+  .vn-row-trigger > .vn-emblem {
+    grid-row: 1 / span 2;
+    align-self: start;
   }
-  .vn-row-trigger > .vn-chev {
-    grid-column: 3;
+  .vn-row-trigger > .vn-name {
+    grid-column: 2 / 4;
     grid-row: 1;
   }
+  .vn-row-trigger > .vn-chev {
+    grid-column: 4;
+    grid-row: 1;
+    align-self: start;
+    margin-top: 6px;
+  }
+  .vn-row-trigger > .vn-count {
+    grid-column: 2;
+    grid-row: 2;
+    /* Room for "43 of 94", so every row's ring starts in the same place. */
+    min-width: 68px;
+  }
+  .vn-row-trigger > .vn-progress {
+    grid-column: 3 / 5;
+    grid-row: 2;
+    gap: 12px;
+  }
+  .vn-row-trigger .vn-mark {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  .vn-row-trigger .vn-pct {
+    font-size: 21px;
+  }
+  .vn-row-trigger .vn-name b {
+    font-size: 22px;
+  }
+  .vn-row-trigger .vn-name small {
+    font-size: 16px;
+  }
   .vn-emblem {
-    width: 80px;
-    height: 80px;
+    width: 64px;
+    height: 64px;
   }
   .vn-row li {
     grid-template-columns: minmax(0, 1fr);

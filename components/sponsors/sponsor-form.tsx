@@ -127,7 +127,7 @@ export function SponsorForm({ signedIn, estPlaythroughUsd }: { signedIn: boolean
           {error}
         </p>
       )}
-      <div>
+      <div className="sp-submit">
         <Button type="submit" variant="epic" disabled={going || !amountOk || (!signedIn && !captchaToken)}>
           {going ? "Opening Checkout…" : amountOk ? `Sponsor With ${usd(cents / 100)}` : "Sponsor the Demo"}
         </Button>
