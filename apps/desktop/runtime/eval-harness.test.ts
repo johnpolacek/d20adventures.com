@@ -1,7 +1,9 @@
 import assert from "node:assert/strict"
+import { spawn } from "node:child_process"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { test } from "node:test"
 import { validateEvalSuites } from "../scripts/eval-check"
 import { formatForecast, gradeForecast, parseExpectations, parseTokenBudget, readMetric } from "../scripts/eval-forecast"
@@ -208,4 +210,22 @@ test("checkExpectWorld and runPassed grade world-state invariants and dead-NPC v
   assert.equal(runPassed({ ended: "completed", errors: [], repeats: [], deadNpcViolations: [], worldFaults: [], deadContinues: 6 }, "completed"), false)
   assert.equal(runPassed({ ended: "completed", errors: [], repeats: [], deadNpcViolations: [{ npcId: "silas" }], worldFaults: [] }, "completed"), false)
   assert.equal(runPassed({ ended: "completed", errors: [], repeats: [], deadNpcViolations: [], worldFaults: ["bad flag"] }, "completed"), false)
+})
+
+test("runs in parallel on one session record every spend and leave a whole ledger", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "d20-session-race-"))
+  const gate = fileURLToPath(new URL("../scripts/usage-gate.ts", import.meta.url))
+  const code = `const { recordSessionSpend } = await import(${JSON.stringify(gate)}); for (let i = 0; i < 5; i++) recordSessionSpend("shared", { what: "run", calls: 1, fresh: 100, cached: 0 }, ${JSON.stringify(dir)})`
+  try {
+    const runs = Array.from({ length: 8 }, () =>
+      new Promise<number | null>((done) => spawn(process.execPath, ["--import", "tsx", "--input-type=module", "-e", code], { stdio: "inherit" }).on("exit", done))
+    )
+    assert.deepEqual(await Promise.all(runs), Array(8).fill(0))
+    const ledger = readSessionLedger("shared", dir)
+    assert.equal(ledger.spentCalls, 40)
+    assert.equal(ledger.spentFresh, 4000)
+    assert.equal(ledger.runs.length, 40)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

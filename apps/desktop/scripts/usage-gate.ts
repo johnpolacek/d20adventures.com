@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { createInterface } from "node:readline/promises"
 import { fileURLToPath } from "node:url"
@@ -125,28 +125,67 @@ export function readSessionLedger(session: string, dir = SESSIONS_DIR): SessionL
   return JSON.parse(readFileSync(file, "utf8")) as SessionLedger
 }
 
+// Runs in parallel may share a session. Each takes the session's lock to read, add and write its spend, so none is
+// lost, and writes a whole file by renaming a finished one into place, so none is read half written. A lock left by a
+// run that died is taken over once it is a minute old.
+const LOCK_STALE_MS = 60_000
+const LOCK_WAIT_MS = 30_000
+const pause = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+
+function withSessionLock<T>(file: string, work: () => T): T {
+  const lock = `${file}.lock`
+  const until = Date.now() + LOCK_WAIT_MS
+  for (;;) {
+    try {
+      closeSync(openSync(lock, "wx"))
+      break
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error
+      let age = 0
+      try {
+        age = Date.now() - statSync(lock).mtimeMs
+      } catch {
+        continue
+      }
+      if (age > LOCK_STALE_MS) rmSync(lock, { force: true })
+      else if (Date.now() > until) throw new Error(`The session ledger ${file} stayed locked for ${LOCK_WAIT_MS / 1000}s.`)
+      else pause(25)
+    }
+  }
+  try {
+    return work()
+  } finally {
+    rmSync(lock, { force: true })
+  }
+}
+
 export function recordSessionSpend(
   session: string,
   entry: Omit<SessionRun, "at"> & { budgetTokens?: number; maxCalls?: number },
   dir = SESSIONS_DIR
 ): SessionLedger {
-  const ledger = readSessionLedger(session, dir)
-  if (entry.budgetTokens !== undefined) ledger.budgetTokens = entry.budgetTokens
-  if (entry.maxCalls !== undefined) ledger.maxCalls = entry.maxCalls
-  ledger.spentCalls += Math.round(entry.calls)
-  ledger.spentFresh += Math.round(entry.fresh)
-  ledger.spentCached += Math.round(entry.cached)
-  ledger.runs.push({
-    at: new Date().toISOString(),
-    what: entry.what,
-    calls: Math.round(entry.calls),
-    fresh: Math.round(entry.fresh),
-    cached: Math.round(entry.cached),
-    ...(entry.hypothesis ? { hypothesis: entry.hypothesis } : {}),
-  })
   mkdirSync(dir, { recursive: true })
-  writeFileSync(sessionPath(session, dir), `${JSON.stringify(ledger, null, 2)}\n`)
-  return ledger
+  const file = sessionPath(session, dir)
+  return withSessionLock(file, () => {
+    const ledger = readSessionLedger(session, dir)
+    if (entry.budgetTokens !== undefined) ledger.budgetTokens = entry.budgetTokens
+    if (entry.maxCalls !== undefined) ledger.maxCalls = entry.maxCalls
+    ledger.spentCalls += Math.round(entry.calls)
+    ledger.spentFresh += Math.round(entry.fresh)
+    ledger.spentCached += Math.round(entry.cached)
+    ledger.runs.push({
+      at: new Date().toISOString(),
+      what: entry.what,
+      calls: Math.round(entry.calls),
+      fresh: Math.round(entry.fresh),
+      cached: Math.round(entry.cached),
+      ...(entry.hypothesis ? { hypothesis: entry.hypothesis } : {}),
+    })
+    const written = `${file}.${process.pid}.tmp`
+    writeFileSync(written, `${JSON.stringify(ledger, null, 2)}\n`)
+    renameSync(written, file)
+    return ledger
+  })
 }
 
 export type BudgetCheck = {
