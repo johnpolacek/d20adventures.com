@@ -531,7 +531,7 @@ html[data-update-theme="dark"] .updates-page.b-quest.b-home {
   .b-foot::before {
     z-index: 0;
     mix-blend-mode: normal;
-    opacity: 0.42;
+    opacity: 0.17;
   }
   .b-map::before {
     background-image: url("/images/map-coast-left-night.avif"), url("/images/map-coast-right-night.avif");
