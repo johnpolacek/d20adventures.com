@@ -70,9 +70,9 @@
     "rounds": 5,
     "replies": [
       "Branka keeps watch at the foot of the stairs, listening up the stair.",
-      "Branka tells the sommelier they were sent down to check the stock, and that he should fetch his wine and go.",
+      "If anyone has come down the stair, Branka tells them the party was sent down to check the stock. If not, she keeps still and listens.",
       "Branka searches the far rack, the one that looks newer than the rest, for anything hidden behind it.",
-      "Branka tells the guards to take the party to the steward, not parade them before the guests."
+      "If the house guard has come, Branka asks them to take the party to the steward, not parade them before the guests. If not, she starts up the stair."
     ]
   },
   "clan-clue": {
