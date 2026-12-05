@@ -9,6 +9,7 @@ const PRIVATE = [
   "/admin",
   "/dev/",
   "/account",
+  "/sign-in",
   "/player",
   "/play/",
   "/desktop/",
