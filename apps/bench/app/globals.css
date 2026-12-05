@@ -357,6 +357,14 @@ html[data-update-theme="dark"] .b-trade-dot {
   background: var(--up-bar);
   color: var(--up-strong);
 }
+/* Flip sits apart from the measures, as an action rather than a choice. */
+.b-tabs .b-flip {
+  margin-left: 14px;
+  border-color: var(--up-line-strong);
+}
+.b-tabs .b-flip:hover {
+  color: var(--up-strong);
+}
 .b-trade figcaption p {
   min-height: 0;
   margin: 0;

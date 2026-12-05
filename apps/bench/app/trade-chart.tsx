@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 export type Point = {
   id: string
@@ -38,13 +38,42 @@ function ticks(lo: number, hi: number, count = 6) {
   return out
 }
 
+/** Eases from where it stands to `target` over a moment, or jumps there for a reader who asks for less motion. */
+function useTurn(target: number) {
+  const [value, setValue] = useState(target)
+  const from = useRef(target)
+  useEffect(() => {
+    const start = from.current
+    if (start === target) return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      from.current = target
+      setValue(target)
+      return
+    }
+    const began = performance.now()
+    let frame = 0
+    const step = (now: number) => {
+      const p = Math.min(1, (now - began) / 700)
+      const eased = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2
+      from.current = start + (target - start) * eased
+      setValue(from.current)
+      if (p < 1) frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frame)
+  }, [target])
+  return value
+}
+
 /**
  * GM Intelligence against what it costs, as each model's point, with each maker's models joined by a line from
  * cheapest to dearest. The axis runs from cheap on the left to dear on the right, so the lines climb up and right and the
- * best buys sit up and left.
+ * best buys sit up and left. Flip slides every point across to put the cheapest on the right instead.
  */
 export function TradeChart({ points }: { points: Point[] }) {
   const [measure, setMeasure] = useState<Measure>("cost")
+  const [flipped, setFlipped] = useState(false)
+  const turn = useTurn(flipped ? 1 : 0)
   const m = measures[measure]
   const shown = points.flatMap((p) => {
     const v = m.value(p)
@@ -57,14 +86,18 @@ export function TradeChart({ points }: { points: Point[] }) {
   const xMax = xs[xs.length - 1] || 1
   const [yMin, yMax] = [ys[0] ?? 0, ys[ys.length - 1] ?? 100]
   const ySpan = yMax - yMin || 1
-  const x = (v: number) => left + (v / xMax) * (W - left - right)
+  // `turn` runs from 0, cheap on the left, to 1, cheap on the right. Each point slides across between the two.
+  const xAt = (v: number, k: number) => left + (k + (1 - 2 * k) * (v / xMax)) * (W - left - right)
+  const x = (v: number) => xAt(v, turn)
+  // Labels are laid out where the points come to rest, then ride along with them.
+  const xEnd = (v: number) => xAt(v, flipped ? 1 : 0)
   const y = (s: number) => bottom - ((s - yMin) / ySpan) * (bottom - top)
 
   const makers = [...new Set(shown.map((p) => p.maker))]
   // Labels go above a point, or below, right or left of it where that would cover another label or point.
-  const placed: { x0: number; y0: number; x1: number; y1: number }[] = shown.map((p) => ({ x0: x(p.v) - 6, y0: y(p.score) - 6, x1: x(p.v) + 6, y1: y(p.score) + 6 }))
+  const placed: { x0: number; y0: number; x1: number; y1: number }[] = shown.map((p) => ({ x0: xEnd(p.v) - 6, y0: y(p.score) - 6, x1: xEnd(p.v) + 6, y1: y(p.score) + 6 }))
   const labels = shown.map((p) => {
-    const px = x(p.v)
+    const px = xEnd(p.v)
     const py = y(p.score)
     const w = p.name.length * 8.4
     const tries: { lx: number; ly: number; anchor: "middle" | "start" | "end"; box: number[] }[] = [
@@ -90,7 +123,9 @@ export function TradeChart({ points }: { points: Point[] }) {
     // A label set away from its point gets a thin line back to it.
     const far = Math.abs(pick.ly - py) > 30
     const reach = { x: Math.min(Math.max(px, pick.box[0]), pick.box[2]), y: pick.ly < py ? pick.box[3] : pick.box[1] }
-    return { ...p, ...pick, px, py, far, reach }
+    // How far the point still has to travel to its resting place, which its label shares.
+    const dx = x(p.v) - px
+    return { ...p, ...pick, px, py, far, reach, dx }
   })
 
   return (
@@ -133,10 +168,10 @@ export function TradeChart({ points }: { points: Point[] }) {
           <path key={p.id} className="b-trade-dot" transform={`translate(${x(p.v)} ${y(p.score)})`} d={SHIELD} fill={p.color} />
         ))}
         {labels.map((l) =>
-          l.far ? <line key={`to${l.id}`} className="b-trade-leader" x1={l.px} y1={l.py} x2={l.reach.x} y2={l.reach.y} stroke={l.color} /> : null,
+          l.far ? <line key={`to${l.id}`} className="b-trade-leader" x1={l.px + l.dx} y1={l.py} x2={l.reach.x + l.dx} y2={l.reach.y} stroke={l.color} /> : null,
         )}
         {labels.map((l) => (
-          <text key={l.id} className="b-trade-label" x={l.lx} y={l.ly} textAnchor={l.anchor} fill={l.color}>
+          <text key={l.id} className="b-trade-label" x={l.lx + l.dx} y={l.ly} textAnchor={l.anchor} fill={l.color}>
             {l.name}
           </text>
         ))}
@@ -147,9 +182,12 @@ export function TradeChart({ points }: { points: Point[] }) {
             {measures[k].tab}
           </button>
         ))}
+        <button type="button" className="b-flip" onClick={() => setFlipped((f) => !f)} aria-label={`Flip the axis so the cheapest sits on the ${flipped ? "left" : "right"}`}>
+          <span aria-hidden>⇄</span> Flip
+        </button>
       </div>
       <figcaption>
-        <p>Each line joins one maker’s models. Up and to the left is smarter for less.</p>
+        <p>Each line joins one maker’s models. Up and to the {flipped ? "right" : "left"} is smarter for less.</p>
       </figcaption>
     </figure>
   )
