@@ -1,6 +1,6 @@
 # D20 Adventures Agent Guide
 
-Commit and push to `main` when the work is done and nothing about it is in question.
+Commit to `main` when the work is done and nothing about it is in question. Do not push unless John asks.
 
 ## Checks
 
