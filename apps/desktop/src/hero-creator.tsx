@@ -18,7 +18,7 @@ import { siteLabel } from "@d20/ui/site"
 import { Textarea } from "@d20/ui/textarea"
 import { cn } from "@/lib/utils"
 import type { Arrival, Hero, HeroDraft } from "../runtime/heroes"
-import { defaultFigure, type FigureArt, figuresFor } from "./figures"
+import { defaultFigure, type FigureArt, figuresFor, STOCK_FIGURES } from "./figures"
 
 // The races and classes an adventure allows, by name.
 type Options = { races: string[]; archetypes: string[] }
@@ -264,6 +264,8 @@ export function HeroCreator(props: {
     { key: "background", label: "Past", wide: false },
     { key: "motivation", label: "Motivation", wide: false },
   ] as const
+  // The portrait the hero stands as until the host paints theirs.
+  const standIn = hero && ((hero.painted && props.painted?.portrait) || STOCK_FIGURES[hero.figure]?.art.portrait)
   const review = hero && (
     <div className="grid gap-4">
       <div className={cn(inlineWell, "grid gap-5", props.figures !== false && "md:grid-cols-[220px_1fr]")}>
@@ -339,11 +341,14 @@ export function HeroCreator(props: {
       )}
       {props.artNote?.length ? (
         <Group title="Player Character Art">
-          <ul className="grid gap-1.5 font-sans text-sm text-white/75">
-            {props.artNote.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
+          <div className="flex items-center gap-4">
+            {standIn && <img src={standIn} alt="" className="size-14 shrink-0 rounded-md border border-white/30 object-cover object-[50%_15%]" />}
+            <ul className="grid gap-1.5 font-sans text-sm text-white/75">
+              {props.artNote.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
         </Group>
       ) : null}
       {/* A hero being edited has their sheet read back here, the one place to see it. A new hero chose theirs a step ago. */}
