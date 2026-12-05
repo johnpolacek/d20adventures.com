@@ -104,6 +104,57 @@
   accent-color: var(--up-accent);
 }
 
+/* The controls sit at the left (left-3) and what the asset is at the right (right-3). Neither covers the other: the
+   controls stop short of the widest panel beside them, and a row with more buttons than fit runs onto a second line. */
+.up-lib-open .up-lib-panel.left-3 {
+  max-width: calc(100% - 400px);
+}
+.up-lib-open .up-lib-panel.left-3 > .flex {
+  flex-wrap: wrap;
+}
+/* A narrow window has no room for the two side by side. The controls run across the top, and what the asset is rests at
+   the foot as a short sheet that scrolls, so the figure or the place shows between them. */
+@media (max-width: 899px) {
+  .up-lib-open .up-lib-panel.left-3 {
+    right: 12px;
+    max-width: none;
+  }
+  .up-lib-open .up-lib-panel.right-3 {
+    top: auto;
+    bottom: 12px;
+    left: 12px;
+    width: auto;
+    max-width: none;
+    max-height: 30%;
+    overflow-y: auto;
+  }
+}
+/* On a phone each row of controls is swiped sideways, and the lines of figures and keys, which a thumb cannot use, are
+   left out. */
+@media (max-width: 639px) {
+  .up-lib-open .up-lib-panel.left-3 {
+    gap: 4px;
+    padding: 8px 10px;
+  }
+  .up-lib-open .up-lib-panel.left-3 > .flex {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .up-lib-open .up-lib-panel.left-3 > .flex > * {
+    flex: none;
+  }
+  .up-lib-open .up-lib-panel.left-3 > .text-4xs {
+    display: none;
+  }
+  .up-lib-open .up-lib-panel.left-3 .up-lib-pill {
+    padding: 5px 10px;
+  }
+  .up-lib-open .up-lib-panel.right-3 {
+    max-height: 24%;
+  }
+}
+
 /* A toggle in a panel: the chip, a size down. */
 .up-lib-pill {
   padding: 1px 7px;
