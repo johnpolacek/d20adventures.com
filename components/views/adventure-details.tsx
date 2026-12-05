@@ -121,6 +121,7 @@ export function AdventureDetails({
 
       <div ref={frame} className="relative">
         <div ref={about} inert={view !== "about"} className={cn(view === "about" ? "relative" : AWAY)}>
+          {!hosted && !spent && <p className="-mt-2 mb-8 text-center text-sm text-zinc-400">Play solo here in your browser, free. Host runs it on your computer, with friends joining from the web.</p>}
           {hosted && (
             <p className="-mt-2 mb-8 text-center text-sm text-zinc-400">
               One player hosts this adventure in the desktop app, and friends join in a browser.
@@ -136,11 +137,11 @@ export function AdventureDetails({
               )}
             </p>
           )}
-          <p className="text-lg text-zinc-200">
+          <p className="text-base text-zinc-200 sm:text-lg">
             {teaser || overview}
           </p>
           {teaser && overview && overview !== teaser && (
-            <p className="mt-4 whitespace-pre-line text-lg text-zinc-200">
+            <p className="mt-4 whitespace-pre-line text-base text-zinc-200 sm:text-lg">
               {overview}
             </p>
           )}
@@ -168,8 +169,8 @@ export function AdventureDetails({
           <Heading variant="h3" as="h2" id={headingId}>
             Host This Adventure
           </Heading>
-          <p className="mt-3 text-lg text-zinc-200">You run the game on your computer in the desktop app, and your friends join from the web.</p>
-          <p className="mt-3 text-lg text-zinc-200">Paste this prompt into an AI coding agent, such as Claude Code or Codex. It installs the app and helps you start {title}.</p>
+          <p className="mt-3 text-base text-zinc-200 sm:text-lg">You run the game on your computer in the desktop app, and your friends join from the web.</p>
+          <p className="mt-3 text-base text-zinc-200 sm:text-lg">Paste this prompt into an AI coding agent, such as Claude Code or Codex. It installs the app and helps you start {title}.</p>
           <CopyBlock label="Prompt" text={prompt} className="mt-6" />
           <div className="mt-6 flex justify-center">
             <Button variant="ghost" onClick={swap}>

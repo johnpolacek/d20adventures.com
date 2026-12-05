@@ -43,7 +43,10 @@ export default async function SettingAdventures(props: { params: Promise<{ setti
   }
 
   const featuredAdventure = publishedAdventures.find((a) => getLocalWikiAdventureDefinition(settingId, a.id)?.featured)
-  const otherAdventures = publishedAdventures.filter((a) => a !== featuredAdventure)
+  // The solo adventure that plays here in the browser leads the rest, since a visitor can start it now.
+  const isDemo = (a: AdventurePlan) => playsOnSite(settingId, a.id) && a.party[0] === 1 && a.party[1] === 1
+  const demo = publishedAdventures.find(isDemo)
+  const otherAdventures = publishedAdventures.filter((a) => a !== featuredAdventure).sort((a, b) => Number(isDemo(b)) - Number(isDemo(a)))
 
   return (
     <div className="flex min-h-screen flex-col relative">
@@ -78,6 +81,18 @@ export default async function SettingAdventures(props: { params: Promise<{ setti
                   </div>
                 </Card>
               </Link>
+            )}
+            {demo && (
+              <p className="mx-auto max-w-xl px-6 pt-10 text-sm leading-relaxed text-zinc-400 whitespace-normal">
+                <Link href={`/settings/${settingId}/${demo.id}`} className="text-accent-300 underline underline-offset-2 transition-colors duration-150 hover:text-accent-200">
+                  {demo.title}
+                </Link>{" "}
+                plays solo in your browser. The others are hosted from the{" "}
+                <Link href="/playtest" className="text-accent-300 underline underline-offset-2 transition-colors duration-150 hover:text-accent-200">
+                  desktop app
+                </Link>
+                , and friends join from the web.
+              </p>
             )}
             {publishedAdventures.length > 0 ? (
               <div className="md:grid md:grid-cols-2 xl:grid-cols-3 gap-8 relative z-10 py-8 auto-rows-fr">

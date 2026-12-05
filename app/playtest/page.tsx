@@ -46,7 +46,7 @@ export default async function PlaytestPage() {
                 {joined ? "You’re a Playtester" : "Become a Playtester"}
               </Heading>
             </div>
-            <p className=" font-serif text-lg leading-relaxed text-white/80">
+            <p className="font-serif text-base leading-relaxed text-white/80 sm:text-lg">
               Run a tabletop adventure with an AI Game Master. Host it on your computer, and your friends join from the web. D20 Adventures is in alpha, so your feedback is appreciated while we are in development. You can also watch the{" "}
               <a href={gameplayVideos} target="_blank" rel="noopener noreferrer" className="text-white underline decoration-accent-200/40 underline-offset-4 transition-[color,opacity] duration-150 hover:text-accent-200 active:opacity-70">
                 latest gameplay videos
@@ -55,8 +55,8 @@ export default async function PlaytestPage() {
             </p>
           </header>
 
-          <div className="space-y-8 px-6 pt-8 pb-10 sm:px-10 lg:px-14">
-            <section>
+          <div className="flex flex-col gap-8 px-6 pt-8 pb-10 sm:px-10 lg:px-14">
+            <section className="order-3 sm:order-none">
               <Heading variant="h3" as="h2">Host a Game</Heading>
               <p className="mt-3 font-serif text-base leading-relaxed text-white/75">
                 Paste this prompt into a coding agent on your computer, like{" "}
@@ -68,29 +68,31 @@ export default async function PlaytestPage() {
               <CopyBlock label="Prompt" text={setupPrompt} className="mt-4" />
             </section>
 
-            <div className="flex items-center gap-4">
+            <div className="order-2 flex items-center gap-4 sm:order-none">
               <div className={hairline} />
               <span className="shrink-0 font-display text-sm tracking-label uppercase text-accent-200/70">or</span>
               <div className={hairline} />
             </div>
 
-            <div className="text-center">
+            {/* A phone cannot host, so on small screens the demo, which plays in the browser, comes first. */}
+            <div className="order-1 text-center sm:order-none">
               <Button variant="epic" render={<Link href={soloDemo} />}>
                 Play the Solo Demo
                 <Leaving />
               </Button>
+              <p className="mt-3 font-serif text-sm text-white/60">Free, in your browser. No download.</p>
             </div>
           </div>
 
-          <footer className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 border-t border-accent-200/15 px-6 py-4 font-sans text-sm tracking-wide">
-            <a href={repo} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-white/75 transition-[color,opacity] duration-150 hover:text-accent-200 active:opacity-70">
+          <footer className="flex flex-wrap items-center justify-center gap-x-8 gap-y-0 border-t border-accent-200/15 px-6 py-2 font-sans text-sm tracking-wide">
+            <a href={repo} target="_blank" rel="noopener noreferrer" className="py-2 flex items-center gap-2 text-white/75 transition-[color,opacity] duration-150 hover:text-accent-200 active:opacity-70">
               <Github className="size-4" />
               View on GitHub
             </a>
-            <a href={installSource} target="_blank" rel="noopener noreferrer" className="text-white/75 underline decoration-accent-200/40 underline-offset-4 transition-[color,opacity] duration-150 hover:text-accent-200 active:opacity-70">
+            <a href={installSource} target="_blank" rel="noopener noreferrer" className="py-2 text-white/75 underline decoration-accent-200/40 underline-offset-4 transition-[color,opacity] duration-150 hover:text-accent-200 active:opacity-70">
               View the Install Script
             </a>
-            <Link href="/hosting" className="text-white/75 underline decoration-accent-200/40 underline-offset-4 transition-[color,opacity] duration-150 hover:text-accent-200 active:opacity-70">
+            <Link href="/hosting" className="py-2 text-white/75 underline decoration-accent-200/40 underline-offset-4 transition-[color,opacity] duration-150 hover:text-accent-200 active:opacity-70">
               How Hosting Works
             </Link>
           </footer>

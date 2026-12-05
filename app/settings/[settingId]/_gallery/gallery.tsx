@@ -30,7 +30,7 @@ export function Ground({ children }: { children: ReactNode }) {
 
 function Prose({ text, lead, className }: { text: string; lead?: boolean; className?: string }) {
   return (
-    <div className={cn("space-y-5 text-lg leading-relaxed text-white/85", className)}>
+    <div className={cn("space-y-5 text-base leading-relaxed text-white/85 sm:text-lg", className)}>
       {paragraphs(text).map((p, i) => (
         <p key={i} className={cn(i === 0 && lead && cn(dropCap, "text-white"))}>
           {p}
@@ -98,7 +98,10 @@ export async function Hub({ setting, settingId, lands }: { setting: Setting; set
             <Heading variant="h1" className="enter-rise text-5xl sm:text-7xl [--i:3]" style={textShadowSpread}>
               {setting.name}
             </Heading>
-            <div className="enter-rise mt-7 flex flex-wrap items-center justify-center gap-3 sm:gap-4 [--i:6]">
+            <p className="enter-rise mt-3 max-w-md font-serif text-base text-white/90 sm:text-lg [--i:4]" style={textShadow}>
+              A 5E fantasy world, played with an AI Game Master.
+            </p>
+            <div className="enter-rise mt-6 flex flex-wrap items-center justify-center gap-3 sm:gap-4 [--i:6]">
               <Link href={adventuresHref} className={buttonClassName("epic")} style={buttonStyle("epic")}>
                 Go to Adventures
               </Link>
@@ -440,9 +443,15 @@ export function LandPage({ setting, settingId, land, lands }: { setting: Setting
           ) : (
             <span />
           )}
-          <Link href={settingHref(settingId)} className={buttonClassName("caps")} style={buttonStyle("caps")}>
-            Back to {setting.name}
-          </Link>
+          <div className="flex w-full flex-wrap items-center justify-center gap-3 sm:w-auto">
+            <Link href={settingHref(settingId)} className={buttonClassName("caps")} style={buttonStyle("caps")}>
+              Back to {setting.name}
+            </Link>
+            {/* A reader who has wandered the lands can go play in them from here. */}
+            <Link href={`${settingHref(settingId)}/play`} className={buttonClassName("epic", "sm")} style={buttonStyle("epic", "sm")}>
+              Go to Adventures
+            </Link>
+          </div>
         </div>
       </nav>
     </>
