@@ -341,19 +341,20 @@ export function HeroCreator(props: {
       )}
       {props.artNote?.length ? (
         // A plate with no header that hugs its words. The stand-in is a gold-ringed medallion taller than the plate, so it
-        // breaks out above and below, and the margin keeps it off the plates beside. Its dark inner ring hides the plate's
-        // border where the two cross.
+        // breaks out above and below, and the margin keeps it off the plates beside. It sits at the left of the column,
+        // its outer ring on the line the other plates start at, and the plate starts behind its middle, so no border
+        // shows to its left. Its dark inner ring hides the plate's border where the two cross.
         <section
           className={cn(
             "enter-rise relative flex flex-col items-start gap-5 rounded-xl border border-white/10 bg-black/35 p-5 sm:my-6 sm:block sm:py-3 sm:pr-6",
-            standIn ? "sm:pl-50" : "sm:pl-6",
+            standIn ? "sm:ml-19.5 sm:pl-26" : "sm:pl-6",
           )}
         >
           {standIn && (
             <img
               src={standIn}
               alt=""
-              className="size-24 shrink-0 rounded-full border-2 border-accent-300 object-cover object-[50%_15%] shadow-[0_0_0_5px_rgb(8_8_11),0_0_0_6px_color-mix(in_oklab,var(--color-accent-300)_45%,transparent),0_0_40px_color-mix(in_oklab,var(--color-accent-300)_16%,transparent)] sm:absolute sm:top-1/2 sm:left-7 sm:size-36 sm:-translate-y-1/2"
+              className="size-24 shrink-0 rounded-full border-2 border-accent-300 object-cover object-[50%_15%] shadow-[0_0_0_5px_rgb(8_8_11),0_0_0_6px_color-mix(in_oklab,var(--color-accent-300)_45%,transparent),0_0_40px_color-mix(in_oklab,var(--color-accent-300)_16%,transparent)] sm:absolute sm:top-1/2 sm:-left-18 sm:size-36 sm:-translate-y-1/2"
             />
           )}
           <div className="grid gap-2">
