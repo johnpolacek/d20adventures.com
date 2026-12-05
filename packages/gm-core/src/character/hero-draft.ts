@@ -1,7 +1,7 @@
 import { z } from "zod"
 import type { Llm } from "../ports"
 import { authoredText } from "../story/authored"
-import { type People, peopleOf, peoplePrompt, peoplesFor } from "./peoples"
+import { nameInitials, type People, peopleOf, peoplePrompt, peoplesFor } from "./peoples"
 
 // Making a player's hero for the Realm of Myr, and their arrival in an adventure with hero hooks. Shared by the desktop
 // app, where the player's CLI writes them, and the website, so a hero fits the world wherever it is made.
@@ -97,10 +97,13 @@ export function heroConceptPrompt(opts: {
   avoidNames?: string[]
   /** The id of the player's chosen people. Without one, one is chosen for the species. */
   people?: string
-  /** Returns a number in [0, 1) to choose a people and a home. Math.random by default. */
+  /** Returns a number in [0, 1) to choose a people, a home, example names and initials. Math.random by default. */
   pick?: () => number
 }) {
-  const roots = heroRoots(opts.race, opts.people, opts.pick)
+  const pick = opts.pick ?? Math.random
+  const roots = heroRoots(opts.race, opts.people, pick)
+  // A set first letter for each name, since the model otherwise gives every hero of a people the same few sounds.
+  const initials = roots ? nameInitials(roots.people, pick) : undefined
   const identity = [opts.gender, opts.race, opts.archetype].filter(Boolean).join(" ")
   const wantsHook = Boolean(opts.adventure?.hooks?.length || opts.adventure?.hookPrompt)
   const hookLabel = opts.adventure?.hookPrompt ?? "Why they came to this adventure"
@@ -112,9 +115,9 @@ export function heroConceptPrompt(opts: {
       : "",
     opts.avoidNames?.length ? `Do not reuse any of these names already at the table: ${opts.avoidNames.join(", ")}.` : "",
     WORLD,
-    roots ? `${peoplePrompt(roots.people, roots.home)} Invent the names of their home and kin in that sound.` : "",
+    roots ? `${peoplePrompt(roots.people, roots.home, pick)} Invent the names of their home and kin in that sound.` : "",
     "Return:",
-    `- name: a grounded, memorable full name fitting their people as described above${opts.gender ? " and their gender" : ""}, with no clichés and no titles like 'The Brave'. Use the examples for their sound only, never as given.`,
+    `- name: a grounded, memorable full name fitting their people as described above${opts.gender ? " and their gender" : ""}, with no clichés and no titles like 'The Brave'. Use the examples for their sound only, never as given.${initials ? ` The given name starts with ${initials.given} and the family name with ${initials.family}.` : ""}`,
     "- background: two to four vivid sentences describing who they are, where they come from in the Realm of Myr, and what shaped them. Tie it to the March of Davos, its peoples, its clans or the Empire where it fits. No numbers or game mechanics.",
     wantsHook ? `- hook: one concise, vivid sentence answering "${hookLabel}" that fits their background.` : "",
   ]
