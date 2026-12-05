@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { Fragment } from "react"
 import { share } from "@/lib/share"
 import { srdAttribution } from "@d20/srd/attribution"
 import { LedgerPage } from "@/components/layout/ledger-page"
@@ -7,6 +8,16 @@ export const metadata: Metadata = share({ title: "Licenses", description: "Credi
 
 // The attribution statement, as written, with its two URLs as links.
 const parts = srdAttribution.split(/(https:\/\/\S+?)(?=\.(?:\s|$))/)
+
+// A long address wraps after a slash in its path before it splits a word, so a phone does not cut "4.0" in two. Its text is unchanged.
+// An address short enough for one line of a phone stays whole, and moves to the next line as one word.
+const breakable = (url: string) =>
+  url.length <= 30 ? url : url.split(/(?<=[^/]\/)(?=[^/])/).map((piece, i) => (
+    <Fragment key={i}>
+      {i > 0 && <wbr />}
+      {piece}
+    </Fragment>
+  ))
 
 export default function LicensesPage() {
   return (
@@ -27,7 +38,7 @@ export default function LicensesPage() {
           {parts.map((part, i) =>
             i % 2 ? (
               <a key={part} href={part} target="_blank" rel="noopener noreferrer">
-                {part}
+                {breakable(part)}
               </a>
             ) : (
               part
