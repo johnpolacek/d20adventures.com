@@ -44,7 +44,8 @@ export default function Header() {
           />
           <div className="flex flex-col">
             {/* The display face has one weight (400), so a stroke in currentColor sets it bold cleanly across sizes and themes. */}
-            <div className={cn("font-normal", !isBig && "scale-[.8] sm:scale-[.6] -ml-5 sm:-ml-12")}>
+            {/* The home page's large name draws a little smaller on a tablet, to leave air before the buttons. */}
+            <div className={cn("font-normal", isBig ? "sm:max-xl:origin-left sm:max-xl:scale-90" : "scale-[.8] sm:scale-[.6] -ml-5 sm:-ml-12")}>
               <span className="sr-only">D20 Adventures</span>
               <span aria-hidden="true">
                 <span className={cn("text-xl sm:text-4xl text-primary-600 mr-1 [-webkit-text-stroke:0.04em_currentColor]", !isBig && "text-2xl")}>D20</span>
