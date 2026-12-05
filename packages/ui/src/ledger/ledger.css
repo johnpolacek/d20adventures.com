@@ -2365,10 +2365,6 @@ button.up-step:focus-visible {
   stroke-opacity: 0.6;
 }
 .up-trade-dot {
-  stroke: var(--up-gold);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  paint-order: stroke;
   filter: var(--up-trade-filter);
 }
 .up-trade-label {

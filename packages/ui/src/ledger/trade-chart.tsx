@@ -25,8 +25,8 @@ const left = 64
 const right = 24
 const top = 48
 const bottom = 480
-// Each point's mark: the shield of the Ledger's swatches, centered on its point.
-const SHIELD = "M-8 -9H8V2L0 10L-8 2Z"
+// Each point's mark: a heater shield, flat across the top and curving to a point, centered on its point.
+const SHIELD = "M-8 -9H8V-2C8 4 4.5 8 0 10.5C-4.5 8-8 4-8-2Z"
 
 /** Round steps for an axis from `lo` to past `hi`. */
 function ticks(lo: number, hi: number, count = 6) {

@@ -203,17 +203,12 @@
     text-align: center;
   }
 
-  /* The map: dotted roads between a maker's models, and gold-ringed marks. */
+  /* The map: dotted roads between a maker's models. */
   .b-trade-line {
     stroke-width: 3.5;
     stroke-opacity: 0.8;
     stroke-dasharray: 0.1 9;
     stroke-linecap: round;
-  }
-  .b-trade-dot {
-    stroke: var(--b-gold);
-    stroke-width: 2;
-    paint-order: stroke;
   }
   .b-tabs button[aria-pressed="true"] {
     border-color: var(--b-gold-lo);
