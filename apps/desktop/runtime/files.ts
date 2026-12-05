@@ -14,6 +14,7 @@ const HOST = (process.env.D20_ASSET_HOST ?? "https://d1dkwd3w4hheqw.cloudfront.n
 interface Manifest {
   files: Record<string, { sha256: string; bytes: number }>
   figureFiles?: Record<string, { bytes: number }>
+  propFiles?: Record<string, { bytes: number }>
   needs?: Record<string, string[]>
 }
 
@@ -49,6 +50,7 @@ export function filesPlan(data: string, adventureId: string, encounterId?: strin
   const all = new Map<string, { bytes: number; exact: boolean }>()
   for (const [path, f] of Object.entries(m.files)) all.set(path, { bytes: f.bytes, exact: true })
   for (const [path, f] of Object.entries(m.figureFiles ?? {})) all.set(path, { bytes: f.bytes, exact: false })
+  for (const [path, f] of Object.entries(m.propFiles ?? {})) all.set(path, { bytes: f.bytes, exact: false })
   const missing = (path: string) => {
     const f = all.get(path)
     return f && !have(data, adventureId, path, f.bytes, f.exact) ? { path, bytes: f.bytes } : null
@@ -66,7 +68,7 @@ export async function filesFetch(data: string, adventureId: string, paths: strin
   const failed: string[] = []
   const queue = [...paths]
   const one = async (path: string) => {
-    const known = m?.files[path] ?? m?.figureFiles?.[path]
+    const known = m?.files[path] ?? m?.figureFiles?.[path] ?? m?.propFiles?.[path]
     if (!known || !/^(stage|asset-library)\//.test(path) || path.split("/").includes("..")) return void failed.push(path)
     try {
       const res = await get(`${HOST}/${path}`)

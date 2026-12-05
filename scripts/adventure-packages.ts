@@ -27,6 +27,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { dirname, join, resolve } from "node:path"
 import { makePack } from "@d20/gm-core/packs"
 import { figureFolder, HOUSE as HOUSE_OWNER, refOf } from "@d20/stage/figures/ref"
+import { HERO_PROPS } from "@/asset-library/hero-props"
 import { cityMapFor } from "@/lib/citymap"
 import { CATALOG } from "@/lib/store/catalog"
 import { settingPronunciations } from "@/lib/pronunciations"
@@ -55,6 +56,22 @@ function strings(value: unknown, out: Set<string>) {
     if (NAMED.test(value)) out.add(value.split(/[?#]/)[0])
   } else if (Array.isArray(value)) for (const v of value) strings(v, out)
   else if (value && typeof value === "object") for (const v of Object.values(value)) strings(v, out)
+}
+
+function collectHeroProps(setSpecs: unknown[], out: Set<string>) {
+  const walk = (objs: unknown[]) => {
+    for (const raw of objs) {
+      if (!raw || typeof raw !== "object") continue
+      const o = raw as { type?: string; children?: unknown[] }
+      if (typeof o.type === "string" && HERO_PROPS[o.type]) out.add(o.type)
+      if (Array.isArray(o.children)) walk(o.children)
+    }
+  }
+  for (const spec of setSpecs) {
+    if (spec && typeof spec === "object" && Array.isArray((spec as { objects?: unknown[] }).objects)) {
+      walk((spec as { objects: unknown[] }).objects)
+    }
+  }
 }
 
 function filesUnder(dir: string): string[] {
@@ -122,6 +139,36 @@ async function gather(id: string, settingId: string) {
     for (const l of lods.filter((l) => l.file === "lod0.glb" || l.file === "lod1.glb")) figureFiles[`${figureFolder(f).slice(1)}/${l.file}`] = { bytes: Math.round(l.megabytes * 1e6) }
   }
 
+  // Hero hard-surface props (asset-library/props/<id>/) used by any set in this adventure.
+  // Sized from report.json (which stays in git even when heavy GLBs are pruned), and downloaded on
+  // demand from the shared asset host alongside figures (apps/desktop/runtime/files.ts).
+  const propTypes = new Set<string>()
+  collectHeroProps(Object.values(sets), propTypes)
+  const props: Record<string, string> = {}
+  const propFiles: Record<string, { bytes: number }> = {}
+  const propPath = (type: string) => {
+    const def = HERO_PROPS[type]
+    return `asset-library/props/${def.id}/${def.file ?? "lod0.glb"}`
+  }
+  for (const type of [...propTypes].sort()) {
+    const def = HERO_PROPS[type]
+    const reportFile = join(ROOT, "asset-library/props", def.id, "report.json")
+    if (!existsSync(reportFile)) {
+      missing.push(`prop ${def.id}`)
+      continue
+    }
+    const body = readFileSync(reportFile)
+    props[def.id] = sha(body)
+    const report = JSON.parse(body.toString("utf8")) as {
+      export?: { lod0?: { file?: string; bytes?: number }; lod1?: { file?: string; bytes?: number } }
+    }
+    const fileName = def.file ?? "lod0.glb"
+    const entry = [report.export?.lod0, report.export?.lod1].find((e) => e?.file === fileName)
+    const bytes = entry?.bytes ?? 0
+    if (bytes > 0) propFiles[propPath(type)] = { bytes }
+    else missing.push(`prop ${def.id}/${fileName}`)
+  }
+
   // Every file named anywhere in it, and the adventure's own art by where it is kept.
   const paths = new Set<string>()
   strings([runtime, cityMap, stagings, sets, looks], paths)
@@ -179,11 +226,14 @@ async function gather(id: string, settingId: string) {
     const standing = [...castIds, ...premades].map((c) => looks[scene.set]?.figures?.[c] ?? cast[c]).filter((f): f is string => !!f)
     const detail = standing.length <= 3 ? "lod0.glb" : "lod1.glb"
     for (const f of standing) for (const p of figurePaths(f).filter((p) => p.endsWith("figure.json") || p.endsWith(detail))) want.add(p)
+    const sceneProps = new Set<string>()
+    collectHeroProps(setsOf.map((s) => sets[s]), sceneProps)
+    for (const type of sceneProps) want.add(propPath(type))
     for (const c of staging?.cast ?? []) {
       if (npcs[c.id]) want.add(npcs[c.id].slice(1))
       if (cards[c.id]) want.add(cards[c.id].slice(1))
     }
-    needs[encounter] = [...want].filter((p) => hashed[p] || figureFiles[p]).sort()
+    needs[encounter] = [...want].filter((p) => hashed[p] || figureFiles[p] || propFiles[p]).sort()
   }
   const source = readFileSync(join(ROOT, "content/settings", settingId, "adventures", id, "adventure.md"), "utf8")
   const title = /^title:\s*"?([^"\n]+)"?\s*$/m.exec(source)?.[1] ?? id
@@ -191,7 +241,7 @@ async function gather(id: string, settingId: string) {
   const owner = /^owner:\s*"?([^"\n]+)"?\s*$/m.exec(front)?.[1] ?? HOUSE.owner
   const license = /^license:\s*"?([^"\n]+)"?\s*$/m.exec(front)?.[1] ?? HOUSE.license
   const pronunciations = settingPronunciations(settingId, ROOT)
-  const contents = { owner, license, credits, story: story.version, scenes, portraits, stagings, sets, looks, plans, cast, figures, files: hashed, cityMap, pronunciations }
+  const contents = { owner, license, credits, story: story.version, scenes, portraits, stagings, sets, looks, plans, cast, figures, props, files: hashed, cityMap, pronunciations }
   const manifest = {
     format: "d20.adventure",
     formatVersion: 1,
@@ -207,8 +257,10 @@ async function gather(id: string, settingId: string) {
     encounters: Object.keys(stagings),
     sets: [...setIds].sort(),
     figures,
+    props,
     files: hashed,
     figureFiles,
+    propFiles,
     needs,
   }
   return { manifest, story, cityMap, stagings, sets, looks, plans, cast, scenes, portraits, pronunciations, missing }
@@ -242,7 +294,8 @@ async function main() {
       console.error(`${id}: ${p.missing.length} named but missing:\n${p.missing.map((m) => `  ${m}`).join("\n")}`)
       if (failed) continue
     }
-    const summary = `${p.manifest.encounters.length} encounters, ${p.manifest.sets.length} sets, ${Object.keys(p.manifest.figures).length} figures, ${Object.keys(p.manifest.files).length} files (${(bytes / 1e6).toFixed(1)} MB)`
+    const propCount = Object.keys(p.manifest.props).length
+    const summary = `${p.manifest.encounters.length} encounters, ${p.manifest.sets.length} sets, ${Object.keys(p.manifest.figures).length} figures${propCount ? `, ${propCount} ${propCount === 1 ? "prop" : "props"}` : ""}, ${Object.keys(p.manifest.files).length} files (${(bytes / 1e6).toFixed(1)} MB)`
     if (check) {
       console.log(`${id} ${p.manifest.version}: ${summary}`)
       continue
