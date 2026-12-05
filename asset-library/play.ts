@@ -17,6 +17,7 @@ import { iso, isoLamps } from "./iso"
 import { LOOKS, type Look } from "./looks"
 import { figureFolder } from "@d20/stage/figures/ref"
 import type { Plays } from "./shipped"
+import { markBuiltProps, standProps } from "./hero-props"
 import { markBuiltTrees, standTrees } from "./trees"
 
 const nums = (s: string | undefined) => s?.split(",").map(Number)
@@ -146,6 +147,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
   // Edits paired with `join` clear room for the joined set (scene.ts); builtPlay plays this set alone.
   if (!look.join?.length) editLook(set, look)
   if (look.trees) markBuiltTrees(set)
+  const props = markBuiltProps(set)
   const cast = staging.cast ?? []
   const adventure = staging.id?.split("/")[0]
   const shipped = adventure ? await castOf(adventure) : {}
@@ -189,12 +191,18 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
     staging,
     flags,
     cards: cast.filter((c) => !c.figure).map((c) => c.id),
-    // Lights it as the look does, and stands its trees. Resolves to what takes it all down again.
+    // Lights it as the look does, and stands its trees and hero props. Resolves to what takes it all down again.
     async dress(stage: Stage) {
       lightLook(stage, q, true)
       const solid = (stage as unknown as { footprints: unknown }).footprints
-      const wood = look.trees ? await standTrees(stage, solid, set, look.trees) : null
-      return () => wood?.stop()
+      const [wood, heroProps] = await Promise.all([
+        look.trees ? standTrees(stage, solid, set, look.trees) : null,
+        props.length ? standProps(stage, props, { env }) : null,
+      ])
+      return () => {
+        wood?.stop()
+        heroProps?.stop()
+      }
     },
   }
 }

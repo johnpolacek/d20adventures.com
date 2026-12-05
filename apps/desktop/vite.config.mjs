@@ -82,7 +82,7 @@ function figures() {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const path = decodeURIComponent((req.url ?? "").split("?")[0])
-        const under = path.startsWith("/stage/") ? join(repo, "public") : path.startsWith("/asset-library/characters/") ? repo : null
+        const under = path.startsWith("/stage/") ? join(repo, "public") : path.startsWith("/asset-library/characters/") || path.startsWith("/asset-library/props/") ? repo : null
         if (!under || path.includes("..")) return next()
         const file = join(under, path)
         const size = statSync(file, { throwIfNoEntry: false })?.size
