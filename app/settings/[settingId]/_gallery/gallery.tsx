@@ -71,12 +71,14 @@ const bare = (name: string) => name.replace(/^The /, "")
 // ---------------------------------------------------------------- the hub
 
 export async function Hub({ setting, settingId, lands }: { setting: Setting; settingId: string; lands: Land[] }) {
-  let featured: AdventurePlan | undefined
+  let opener: AdventurePlan | undefined
   let others: AdventurePlan[] = []
   try {
     const published = (await getCachedSettingAdventures(settingId)).filter((a) => !a.draft)
-    featured = published.find((a) => getLocalWikiAdventureDefinition(settingId, a.id)?.featured) ?? published[0]
-    others = published.filter((a) => a !== featured)
+    // Begin Here is the adventure a newcomer can start alone, in a browser: the demo. A setting without one opens on its featured adventure.
+    const flag = (a: AdventurePlan) => getLocalWikiAdventureDefinition(settingId, a.id)
+    opener = published.find((a) => flag(a)?.demo) ?? published.find((a) => flag(a)?.featured) ?? published[0]
+    others = published.filter((a) => a !== opener)
   } catch {
     // The hub stands without its adventures, behind the plain link.
   }
@@ -146,24 +148,27 @@ export async function Hub({ setting, settingId, lands }: { setting: Setting; set
         </div>
       </section>
 
-      {featured && (
+      {opener && (
         <section aria-labelledby="adventures" className="px-4 pb-20 sm:pb-28">
           <Link
-            href={`${settingHref(settingId)}/${featured.id}`}
+            href={`${settingHref(settingId)}/${opener.id}`}
             className="group relative mx-auto flex min-h-[460px] max-w-7xl overflow-hidden rounded-xl border border-white/15 ring-[6px] ring-black/40 transition-[box-shadow,border-color] duration-1000 ease-max hover:border-white/30 hover:ring-8 hover:ring-primary-500 sm:min-h-[520px]"
           >
-            <Image {...picture(featured.image, "(min-width: 1280px) 1280px, 100vw")} alt={featured.title} fill loading="lazy" className="object-cover transition-[scale] duration-1000 ease-max group-hover:scale-[1.03]" />
+            <Image {...picture(opener.image, "(min-width: 1280px) 1280px, 100vw")} alt={opener.title} fill loading="lazy" className="object-cover transition-[scale] duration-1000 ease-max group-hover:scale-[1.03]" />
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent md:bg-gradient-to-r md:from-black/90 md:via-black/50" />
             <div className="relative mt-auto flex max-w-xl flex-col items-start gap-3 p-6 sm:p-10 md:my-auto">
               <p id="adventures" className={cn(headingClasses.h6, "text-accent-300")} style={textShadow}>
                 Begin Here
               </p>
               <Heading variant="h2" as="h3" style={textShadowSpread}>
-                {featured.title}
+                {opener.title}
               </Heading>
-              <span className="rounded bg-black/60 px-2 py-1 font-mono text-3xs text-white">{partyLabel(featured.party)}</span>
+              <span className="flex flex-wrap gap-2">
+                <span className="rounded bg-black/60 px-2 py-1 font-mono text-3xs text-white">{partyLabel(opener.party)}</span>
+                {getLocalWikiAdventureDefinition(settingId, opener.id)?.demo && <span className="rounded bg-accent-500/90 px-2 py-1 font-mono text-3xs font-semibold text-black">Play in Browser</span>}
+              </span>
               <p className="line-clamp-4 text-base text-white/85" style={textShadow}>
-                {featured.teaser || featured.overview}
+                {opener.teaser || opener.overview}
               </p>
               <span className={cn(buttonClassName("epic", "sm"), "pointer-events-none mt-2")} style={buttonStyle("epic", "sm")}>
                 View Adventure
