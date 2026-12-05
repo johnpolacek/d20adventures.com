@@ -1,51 +1,77 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { costlyMaterial, payMaterial, valuableWords, withMaterialSpent } from "../../src/sheet/costly-materials"
+import { costlyMaterial, packSpends, payMaterial, valuableWords, withMaterialSpent } from "../../src/sheet/costly-materials"
 import type { PackEntry } from "../../src/sheet/sheet"
 import { spellById } from "../../src/sheet/spells"
 
 const spell = (id: string) => spellById.get(id) ?? assert.fail(`no ${id}`)
 const diamond = (valueCp: number, count?: number): PackEntry => ({ id: "diamond", kind: "custom", name: "Diamond", valueCp, ...(count ? { count } : {}) })
-const rope: PackEntry = { id: "rope", kind: "equipment" }
+const letter: PackEntry = { id: "letter", kind: "custom", name: "Sealed Letter" }
+const problem = (paid: ReturnType<typeof payMaterial>) => ("problem" in paid ? paid.problem : assert.fail("paid"))
 
-test("a spell's consumed costly material is read from its SRD components, and one it keeps is not asked for yet", () => {
+test("a spell's costly material is read from its SRD components, kept or consumed, and one with no cost is none", () => {
   assert.deepEqual(costlyMaterial(spell("revivify")), { text: "a diamond worth 300+ GP, which the spell consumes", costs: [{ copper: 30000, consumed: true }] })
-  assert.equal(costlyMaterial(spell("bless")), undefined)
+  assert.deepEqual(costlyMaterial(spell("bless"))?.costs, [{ copper: 500, consumed: false }])
   assert.equal(costlyMaterial(spell("cure-wounds")), undefined)
-  assert.equal(costlyMaterial(spell("chromatic-orb")), undefined)
 })
 
-test("the valuables a material is paid from are the pack's entries with a worth, by their place", () => {
-  assert.deepEqual(valuableWords({ pack: [rope, diamond(30000), diamond(10000, 3)] }), ["1: Diamond (300 gp)", "2: 3 × Diamond (100 gp each)"])
+test("what a hero carries is numbered: the pack by its places, then weapons, coins and the story's Equipment", () => {
+  const amulet: PackEntry = { id: "amulet", kind: "equipment" }
+  const hero = { sheet: { pack: [letter, diamond(30000), diamond(10000, 3), amulet], weapons: ["club", "dagger"], copper: 1500 }, equipment: [{ name: "Bronze Compass-Star", description: "A holy symbol" }] }
+  assert.deepEqual(valuableWords(hero), [
+    "1: Diamond (300 gp)",
+    "2: 3 × Diamond (100 gp each)",
+    "3: Amulet (5 gp)",
+    "4: Club (1 sp)",
+    "5: Dagger (2 gp)",
+    "6: Coins (15 gp in all)",
+    "7: Bronze Compass-Star (Equipment, worth not kept)",
+  ])
 })
 
-test("Revivify is cast only with a diamond worth 300 GP, and consumes it", () => {
+test("Revivify is cast only with a diamond worth 300 GP from the pack, and consumes it", () => {
   const revivify = spell("revivify")
-  assert.match((payMaterial({ pack: [rope] }, revivify, []) as { problem: string }).problem, /needs a diamond worth 300\+ GP, which the spell consumes, and none is carried/)
-  assert.match((payMaterial({ pack: [rope] }, revivify, [0]) as { problem: string }).problem, /none is carried/)
-  assert.match((payMaterial({ pack: [diamond(10000)] }, revivify, [0]) as { problem: string }).problem, /worth 100 gp/)
-  assert.deepEqual(payMaterial({ pack: [rope, diamond(30000)] }, revivify, [1]), { uses: [{ index: 1, count: 1, consumed: true }] })
+  assert.match(problem(payMaterial({ sheet: { pack: [letter] } }, revivify, [])), /needs a diamond worth 300\+ GP, which the spell consumes, and none is carried/)
+  assert.match(problem(payMaterial({ sheet: { pack: [letter] } }, revivify, [0])), /none is carried/)
+  assert.match(problem(payMaterial({ sheet: { pack: [diamond(10000)] } }, revivify, [0])), /worth 100 gp/)
+  const paid = payMaterial({ sheet: { pack: [letter, diamond(30000)] } }, revivify, [1])
+  assert.deepEqual(paid, { uses: [{ from: { pack: 1 }, count: 1, consumed: true }] })
+  assert.deepEqual(packSpends("uses" in paid ? paid.uses : []), [{ index: 1, count: 1 }])
   // Three diamonds of 100 GP pay it together, and all three are consumed.
-  assert.deepEqual(payMaterial({ pack: [diamond(10000, 3)] }, revivify, [0]), { uses: [{ index: 0, count: 3, consumed: true }] })
+  assert.deepEqual(payMaterial({ sheet: { pack: [diamond(10000, 3)] } }, revivify, [0]), { uses: [{ from: { pack: 0 }, count: 3, consumed: true }] })
+  // Coins and story gear never pay a material the spell consumes.
+  assert.match(problem(payMaterial({ sheet: { copper: 50000 } }, revivify, [0])), /not one the pack carries/)
+  assert.match(problem(payMaterial({ equipment: [{ name: "Diamond" }] }, revivify, [0])), /not one the pack carries/)
+})
+
+test("a material the spell keeps is paid by a valued thing worth enough, or by story gear on the game master's reading", () => {
+  const bless = spell("bless")
+  assert.deepEqual(payMaterial({ sheet: { pack: [{ id: "amulet", kind: "equipment" }] } }, bless, [0]), { uses: [{ from: { pack: 0 }, count: 0, consumed: false }] })
+  assert.deepEqual(payMaterial({ equipment: [{ name: "Bronze Compass-Star" }] }, bless, [0]), { uses: [{ from: { gear: 0 }, count: 0, consumed: false }] })
+  assert.match(problem(payMaterial({ sheet: { pack: [{ id: "charm", kind: "custom", name: "Tin Charm", valueCp: 100 }] } }, bless, [0])), /worth 1 gp/)
+  assert.match(problem(payMaterial({}, bless, [])), /none is carried/)
+  // True Strike's weapon worth 1+ CP, and Detect Thoughts' Copper Piece from the purse.
+  assert.deepEqual(payMaterial({ sheet: { weapons: ["dagger"] } }, spell("true-strike"), [0]), { uses: [{ from: { weapon: "dagger" }, count: 0, consumed: false }] })
+  assert.deepEqual(payMaterial({ sheet: { copper: 3 } }, spell("detect-thoughts"), [0]), { uses: [{ from: { purse: true }, count: 0, consumed: false }] })
+  assert.match(problem(payMaterial({ sheet: { copper: 300 } }, spell("chromatic-orb"), [0])), /has 3 gp in coin/)
 })
 
 test("a part of a material the spell does not consume is weighed and kept", () => {
   // Clone: a diamond worth 1,000+ GP it consumes, and a sealable vessel worth 2,000+ GP it keeps.
   const clone = spell("clone")
   const vessel: PackEntry = { id: "vessel", kind: "custom", name: "Sealed Vessel", valueCp: 200000 }
-  assert.deepEqual(costlyMaterial(clone)?.costs.map((each) => each.consumed), [true, false])
-  assert.deepEqual(payMaterial({ pack: [diamond(100000), vessel] }, clone, [0, 1]), {
+  assert.deepEqual(payMaterial({ sheet: { pack: [diamond(100000), vessel] } }, clone, [0, 1]), {
     uses: [
-      { index: 0, count: 1, consumed: true },
-      { index: 1, count: 0, consumed: false },
+      { from: { pack: 0 }, count: 1, consumed: true },
+      { from: { pack: 1 }, count: 0, consumed: false },
     ],
   })
-  assert.match((payMaterial({ pack: [diamond(100000), vessel] }, clone, [0, 0]) as { problem: string }).problem, /one for each part/)
+  assert.match(problem(payMaterial({ sheet: { pack: [diamond(100000), vessel] } }, clone, [0, 0])), /one for each part/)
 })
 
 test("a consumed material leaves the pack, and a count is drawn down", () => {
-  const one = withMaterialSpent({ pack: [rope, diamond(30000)] }, [{ index: 1, count: 1 }])
-  assert.deepEqual(one.sheet.pack, [rope])
+  const one = withMaterialSpent({ pack: [letter, diamond(30000)] }, [{ index: 1, count: 1 }])
+  assert.deepEqual(one.sheet.pack, [letter])
   assert.deepEqual(one.facts, ["The spell consumes the Diamond."])
   const some = withMaterialSpent({ pack: [diamond(10000, 5)] }, [{ index: 0, count: 3 }])
   assert.equal(some.sheet.pack?.[0]?.count, 2)

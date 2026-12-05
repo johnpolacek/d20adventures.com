@@ -10,7 +10,7 @@ import { attackAfter, attackRequirement, followRule, type InScene } from "../she
 import { checkFromMenu, checkMenu, checkMenuIds, checkName, combineModes, DIFFICULTY_CLASSES, difficulties, rollModes, sheetModes, spellcastingAbilityOf } from "../sheet/check"
 import { type ChoiceRule, choiceRules, classBonusCast, classCastingBar, classCheckBonus, classCheckModes, type Featured, seesRules, shapedCast, withAdvantageBarred } from "../sheet/class-rules"
 import { type ConditionEntry, conditionSpans } from "../sheet/condition-entry"
-import { costlyMaterial, payMaterial, valuableWords } from "../sheet/costly-materials"
+import { costlyMaterial, packSpends, payMaterial, valuableWords } from "../sheet/costly-materials"
 import { CONDITION_RULES, cannotAttack, checkModesFrom, conditionWords, isHidden, type ModeSource } from "../sheet/conditions"
 import type { ActiveHotspot, EncounterMode, ReplyTarget } from "../sheet/encounter-mode"
 import { bonusActionsOf, bonusDisengages, bonusRuleFor, usable } from "../sheet/features"
@@ -654,7 +654,7 @@ ${
      }${
        needing.length
          ? `
-     Their Valuables, by number: ${valuableWords(character.sheet).join(", ") || "none"}. A spell marked "needs" a material with a cost is cast only with it: "components" are the numbers of Their Valuables that are that material, one for each part it needs, in order. With none of them that material, "check" is "none" and "spellNamed" is its name all the same. A Spell Scroll, a magic item or Divine Intervention casts with no material.`
+     Their Valuables, by number: ${valuableWords(character).join(", ") || "none"}. A spell marked "needs" a material with a cost is cast only with it: "components" are the numbers of Their Valuables that are that material, one for each part it needs, in order. Equipment whose worth is not kept is that material only when its own words say so (a holy symbol for a Holy Symbol), and never for one the spell consumes. With none of them that material, "check" is "none" and "spellNamed" is its name all the same. A Spell Scroll, a magic item or Divine Intervention casts with no material.`
          : ""
      }
 ${shapeCasting}     A cantrip spends nothing. Any other spell spends a slot of its level, or a higher one when none of its level is left, and with none left it cannot be cast. When the player says they cast it with a higher slot, "slot" is that slot's level. A spell marked ritual may be cast slowly with "ritual" true, outside a fight only, and then spends nothing.
@@ -980,13 +980,13 @@ Action: "${action}"
         // A costly Material component is paid from the hero's pack, save for a magic item's casting or a feature's that
         // needs no material (Divine Intervention): the read names which valuables, and the engine weighs them.
         const material =
-          !again && paysMaterials && paid?.cost.kind !== "item" && !(paid?.cost.kind === "free" && pick.calls === true) ? payMaterial(character.sheet, spell, pick.components ?? []) : undefined
+          !again && paysMaterials && paid?.cost.kind !== "item" && !(paid?.cost.kind === "free" && pick.calls === true) ? payMaterial(character, spell, pick.components ?? []) : undefined
         if (material && "problem" in material) {
           also.ruling = { name: "Material Component", text: `${material.problem} The spell is not cast.` }
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, cast: spell.id, refused: material.problem })
           return { roll: null, ...also }
         }
-        const spends = material?.uses.filter((use) => use.consumed && use.count > 0).map(({ index, count }) => ({ index, count })) ?? []
+        const spends = material ? packSpends(material.uses) : []
         // The slot the spell is cast at: the one it is held at, the one spent, or a stat block's printed level.
         const slotLevel = again ? again.slot : paid?.cost.kind === "slot" || paid?.cost.kind === "item" ? paid.cost.level : (known?.castLevel ?? spell.level)
         const type = damageTypeIdSchema.safeParse(pick.damageType?.trim().toLowerCase())

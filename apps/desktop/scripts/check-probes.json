@@ -1751,6 +1751,7 @@
     "hero": "1749159962941",
     "floor": true,
     "sheet": {
+      "pack": [{ "id": "pearl", "kind": "custom", "name": "Pearl", "valueCp": 10000 }],
       "spells": ["detect-magic", "identify", "charm-person", "magic-missile"]
     },
     "narrative": "Reinhard has drawn his blade and comes at Lyra across the cabin, and Silas holds the door with his daggers out.",
@@ -1764,6 +1765,7 @@
     "encounter": "the-crate",
     "hero": "1749159962941",
     "sheet": {
+      "pack": [{ "id": "pearl", "kind": "custom", "name": "Pearl", "valueCp": 10000 }],
       "spells": ["detect-magic", "identify", "charm-person", "magic-missile"]
     },
     "narrative": "The deck is quiet and the crate sits before Lyra, unguarded.",
@@ -3153,6 +3155,7 @@
     "hero": "cassia-verane",
     "allies": ["ilya-veles"],
     "sheet": {
+      "pack": [{ "id": "diamond", "kind": "custom", "name": "Diamond", "valueCp": 5000 }],
       "class": "sorcerer",
       "level": 5,
       "species": "human",
@@ -3213,6 +3216,67 @@
     "choices": {
       "metamagic": false
     }
+  },
+  {
+    "id": "orb-no-diamond",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "cassia-verane",
+    "allies": ["ilya-veles"],
+    "sheet": {
+      "pack": [{ "id": "ruby", "kind": "custom", "name": "Ruby", "valueCp": 5000 }],
+      "class": "sorcerer",
+      "level": 5,
+      "species": "human",
+      "background": "sage",
+      "size": "Medium",
+      "languages": ["common-sign-language", "draconic"],
+      "abilityScores": {
+        "str": 10,
+        "dex": 13,
+        "con": 16,
+        "int": 8,
+        "wis": 13,
+        "cha": 17
+      },
+      "classSkills": ["intimidation", "persuasion"],
+      "otherSkills": ["deception", "performance", "acrobatics", "animal-handling"],
+      "feats": ["skilled"],
+      "weapons": ["spear", "dagger", "quarterstaff"],
+      "cantrips": ["acid-splash", "chill-touch", "fire-bolt", "poison-spray", "ray-of-frost"],
+      "spells": ["burning-hands", "chromatic-orb", "ice-knife", "mind-spike", "phantasmal-force", "scorching-ray", "shatter", "fireball", "lightning-bolt"],
+      "advancements": [
+        {
+          "level": 1,
+          "feat": "magic-initiate",
+          "spellList": "wizard",
+          "spellAbility": "cha",
+          "cantrips": ["ray-of-frost", "shocking-grasp"],
+          "spell": "false-life"
+        },
+        {
+          "level": 4,
+          "feat": "ability-score-improvement",
+          "abilities": {
+            "cha": 2
+          }
+        }
+      ],
+      "featurePicks": {
+        "sorcerer-metamagic": [
+          {
+            "option": "transmuted-spell"
+          },
+          {
+            "option": "careful-spell"
+          }
+        ]
+      },
+      "subclass": "draconic-sorcery"
+    },
+    "narrative": "Steel rings in the warehouse. The thug squares up to Cassia with a cudgel.",
+    "action": "I hurl a chromatic orb of freezing cold at the thug.",
+    "checks": ["none"]
   },
   {
     "id": "deafen-the-thug",
@@ -8060,6 +8124,7 @@
     "encounter": "the-transaction",
     "hero": "1749159962941",
     "sheet": {
+      "pack": [{ "id": "dragon-brooch", "kind": "custom", "name": "Brooch engraved with a dragon", "valueCp": 50000 }],
       "level": 9,
       "spells": ["detect-magic", "fog-cloud", "charm-person", "magic-missile", "summon-dragon"],
       "spellbook": ["detect-magic", "fog-cloud", "charm-person", "magic-missile", "identify", "comprehend-languages", "summon-dragon"]

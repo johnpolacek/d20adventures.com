@@ -606,8 +606,12 @@ async function npcFixedOutcome() {
   // Identify is in her book and not prepared: only as a Ritual, which spends nothing. A utility spell names no one.
   answer = { check: "cast", spell: "identify" }
   assert.deepEqual(await readAction("Lyra identifies the ring.", lyra, scene), { roll: null })
+  // Identify needs a pearl worth 100+ GP, which Lyra does not carry, so it is not cast. With one in her pack it is.
   answer = { check: "cast", spell: "identify", ritual: true }
-  assert.deepEqual((await readAction("Lyra identifies the ring.", spent, { present: [spent] })).cast?.cast, { spell: "identify", targets: [], ritual: true })
+  assert.deepEqual((await readAction("Lyra identifies the ring.", spent, { present: [spent] })).ruling?.name, "Material Component")
+  const pearled = { ...spent, sheet: { ...spent.sheet, pack: [{ id: "pearl", kind: "custom", name: "Pearl", valueCp: 10000 }] } }
+  answer = { check: "cast", spell: "identify", ritual: true, components: [0] }
+  assert.deepEqual((await readAction("Lyra identifies the ring.", pearled, { present: [pearled] })).cast?.cast, { spell: "identify", targets: [], ritual: true })
   // A spell that takes a Bonus Action goes beside the turn's action: Milos swings and calls a Healing Word. Beside
   // another spell it is dropped, since one spell a turn takes a slot.
   const milos = { ...JSON.parse(readFileSync("content/settings/realm-of-myr/adventures/welcome-to-kordavos/characters/milos-radan.json", "utf8")), type: "pc", hitPoints: 9 }
