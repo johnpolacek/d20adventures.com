@@ -48,12 +48,12 @@ hotspots:
 npcs:
   - id: "clive-stonebrook"
     side: "none"
-    behavior: "Comes down the stairs with Mira after the party's first moves, hunting the 407 Dronis red for the toast. Fussy and impatient. Leaves once he has it, unless something looks amiss."
+    behavior: "Comes down the stairs with Mira after the party's first moves, hunting the 407 Dronis red for the toast. Fussy and impatient. Leaves once he has it. If he sees the vault open, papers taken, or guests where no guest should be, he swears he saw nothing and hurries up the stair with his bottle on his next turn, and does not come back."
     limits:
       - "Still on the stair in the round a hero first hears footsteps coming: that round, only footsteps and voices come closer, and no one in the cellar sees or speaks to him. He and Mira reach the bottom only after each hero has had one more action."
   - id: "mira-hearthstone"
     side: "none"
-    behavior: "Flustered young servant trailing Clive with a notepad. Eager to get back upstairs and easily rattled."
+    behavior: "Flustered young servant trailing Clive with a notepad. Eager to get back upstairs and easily rattled. The turn Clive sees something amiss, she runs up the stair ahead of him for the house guard, and does not come back."
     limits:
       - "Still on the stair in the round a hero first hears footsteps coming: that round, only footsteps and voices come closer, and no one in the cellar sees or speaks to her. She and Clive reach the bottom only after each hero has had one more action."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726777134645"
