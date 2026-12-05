@@ -38,15 +38,15 @@ function ticks(lo: number, hi: number, count = 6) {
 
 /**
  * A framed scatter chart plotting a score against one or more selectable measures (such as cost and speed), with
- * dotted paths joining each group's points and automatic collision-avoiding labels. When `invertX` is true (default),
- * lower X values sit to the right so "up and right" reads as better for less.
+ * dotted paths joining each group's points and automatic collision-avoiding labels. Lower X values sit to the left, so
+ * each group's line climbs up and right. When `invertX` is true, lower X values sit to the right instead.
  */
 export function LedgerTradeChart<K extends string>({
   title,
   caption,
   measures,
   points,
-  invertX = true,
+  invertX = false,
   yBounds = [0, 100],
   className,
 }: {

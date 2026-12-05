@@ -1051,7 +1051,7 @@ function BoardSample() {
 
       <LedgerTradeChart
         title="GM Intelligence"
-        caption="Each dotted line joins one maker’s models. Up and to the right is smarter for less."
+        caption="Each dotted line joins one maker’s models. Up and to the left is smarter for less."
         measures={BOARD_TRADE_MEASURES}
         points={BOARD_MODELS.map((m) => ({
           id: m.id,

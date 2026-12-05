@@ -38,7 +38,8 @@ function ticks(lo: number, hi: number, count = 6) {
 
 /**
  * GM Intelligence against what it costs, as each model's point, with each maker's models joined by a line from
- * cheapest to dearest. The axis runs from dear on the left to cheap on the right, so the best buys sit up and right.
+ * cheapest to dearest. The axis runs from cheap on the left to dear on the right, so the lines climb up and right and the
+ * best buys sit up and left.
  */
 export function TradeChart({ points }: { points: Point[] }) {
   const [measure, setMeasure] = useState<Measure>("cost")
@@ -54,7 +55,7 @@ export function TradeChart({ points }: { points: Point[] }) {
   const xMax = xs[xs.length - 1] || 1
   const [yMin, yMax] = [ys[0] ?? 0, ys[ys.length - 1] ?? 100]
   const ySpan = yMax - yMin || 1
-  const x = (v: number) => left + (1 - v / xMax) * (W - left - right)
+  const x = (v: number) => left + (v / xMax) * (W - left - right)
   const y = (s: number) => bottom - ((s - yMin) / ySpan) * (bottom - top)
 
   const makers = [...new Set(shown.map((p) => p.maker))]
@@ -146,7 +147,7 @@ export function TradeChart({ points }: { points: Point[] }) {
         ))}
       </div>
       <figcaption>
-        <p>Each line joins one maker’s models. Up and to the right is smarter for less.</p>
+        <p>Each line joins one maker’s models. Up and to the left is smarter for less.</p>
       </figcaption>
     </figure>
   )
