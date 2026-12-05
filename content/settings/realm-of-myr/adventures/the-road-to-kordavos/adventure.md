@@ -5,7 +5,7 @@ title: "The Road to Kordavos"
 settingId: "realm-of-myr"
 startEncounter: "well-met"
 minPlayers: 1
-maxPlayers: 4
+maxPlayers: 3
 strangers: true
 heroHookPrompt: "Why They Are Headed to Kordavos"
 premadeCharacters:
