@@ -18,7 +18,7 @@ import { storyRules } from "@d20/gm-core/story/prompt"
 import { waitsOnAnswer } from "@d20/gm-core/story/turn"
 import { buildAdventurePlanViewFromArtifacts } from "@d20/gm-core/wiki-adventures/plan-view"
 import { gmNotesWithRules, premiseNote } from "@d20/gm-core/wiki-adventures/player-safety"
-import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt, paceNote, scenePace, sceneRound } from "@d20/gm-core/wiki-adventures/runtime-context"
+import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt, firstHitRound, paceNote, roundNote, scenePace, sceneRound } from "@d20/gm-core/wiki-adventures/runtime-context"
 import { build } from "esbuild"
 import ts from "typescript"
 import { z } from "zod"
@@ -655,6 +655,17 @@ function roundBudget() {
     // Two heroes earlier this scene, two now. A turn in another scene before it does not count.
     assert.match(scenePace([row([said("a"), said("b"), said("c")], 1, "b"), row([said("b"), said("c")], 2), row(current.story, 3)], current, 3, 4), /hero turn 4 of 12/)
     assert.match(scenePace([], { ...current, characters: [pc("a")] }, 1, 4), /round 1 of 4/)
+  }
+  {
+    // The first attack to hit in the scene, by its roll beats: a miss does not count, nor a hit in the scene before.
+    const swing = (success: boolean) => ({ kind: "roll", by: { step: "npc", character: "x" }, character: "x", name: "X", check: "Mace", success, attack: { target: "y" } }) as unknown as StoryBeat
+    const row = (story: StoryBeat[], order: number, encounterId = "a") => ({ encounterId, order, story })
+    assert.equal(firstHitRound([row([swing(true)], 1, "b"), row([swing(false)], 2)], { encounterId: "a", story: [] }, 3), undefined)
+    assert.equal(firstHitRound([row([swing(true)], 1, "b"), row([swing(false)], 2)], { encounterId: "a", story: [swing(true)] }, 3), 2)
+    assert.equal(firstHitRound([row([], 1), row([swing(true)], 2)], { encounterId: "a", story: [swing(true)] }, 3), 2)
+    assert.doesNotMatch(roundNote(2), /First Blow/)
+    assert.match(roundNote(2, 2), /First Blow: the first attack to hit anyone in this scene landed this round\./)
+    assert.match(roundNote(3, 2), /landed in round 2\./)
   }
 
   const definition = getLocalWikiAdventureDefinition("realm-of-myr", "welcome-to-kordavos")

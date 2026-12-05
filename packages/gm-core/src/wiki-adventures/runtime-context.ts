@@ -239,7 +239,10 @@ export function assembleGameplayContextPacket(args: {
       cast: castLimitsNote(liveCharacters),
       focus: focusNote(args.session.currentTurn.focus, args.session.currentTurn.characters),
       pace: [
-        roundNote(sceneRound(args.session.allTurns, currentEncounter.id, args.session.currentTurnOrder)),
+        roundNote(
+          sceneRound(args.session.allTurns, currentEncounter.id, args.session.currentTurnOrder),
+          firstHitRound(args.session.allTurns, args.session.currentTurn, args.session.currentTurnOrder)
+        ),
         openTransitions.length ? scenePace(args.session.allTurns, args.session.currentTurn, args.session.currentTurnOrder, currentEncounter.roundBudget ?? DEFAULT_ROUND_BUDGET) : "",
       ]
         .filter(Boolean)
@@ -281,8 +284,24 @@ export function sceneRound(turns: RuntimeTurnRow[], encounterId: string, current
  * the third round, the guard comes at the end of the next round), and the pace line counts hero turns, so without this
  * the GM cannot tell the third round from the fifth. Baseline probes on 2026-12-04 ran the cellar to round 5 every time.
  */
-export function roundNote(round: number): string {
-  return `Scene Round: this is round ${round} in this scene. Where the GM notes time something by rounds here (the end of the third round, the end of the next round), count by this, and when this round is the one they name, what they say happens at its end happens now.`
+export function roundNote(round: number, firstHit?: number): string {
+  const rounds = `Scene Round: this is round ${round} in this scene. Where the GM notes time something by rounds here (the end of the third round, the end of the next round), count by this, and when this round is the one they name, what they say happens at its end happens now.`
+  if (firstHit === undefined) return rounds
+  const when = firstHit === round ? "this round" : `in round ${firstHit}`
+  return `${rounds}\nFirst Blow: the first attack to hit anyone in this scene landed ${when}. Where the notes say what happens once blows fall or the first blow lands, it has.`
+}
+
+/**
+ * The round of this scene in which an attack first hit, by the game's own attack rolls, or undefined while none has.
+ * The clan quarrel's watch comes at the end of the round the first blow lands: baseline probes on 2026-12-04 had it
+ * come late in every run, though the round's attack rolls said a blow had landed.
+ */
+export function firstHitRound(turns: RuntimeTurnRow[], current: Pick<Turn, "encounterId" | "story">, currentTurnOrder: number): number | undefined {
+  const earlier = turns.filter((turn) => (turn.order ?? 0) < currentTurnOrder).sort((a, b) => (b.order ?? 0) - (a.order ?? 0))
+  const away = earlier.findIndex((turn) => turn.encounterId !== current.encounterId)
+  const scene = [...(away === -1 ? earlier : earlier.slice(0, away))].reverse().map((turn) => turn.story)
+  const hit = [...scene, current.story].findIndex((story) => (story ?? []).some((beat) => beat.kind === "roll" && !!beat.attack && beat.success === true))
+  return hit === -1 ? undefined : hit + 1
 }
 
 /** Heroes who took a turn of their own in a round: a reply or a roll of theirs is in its story. */
