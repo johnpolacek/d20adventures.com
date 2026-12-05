@@ -1,0 +1,245 @@
+/*
+ * Adapted from ArcDirector (https://github.com/danielsig/ArcDirector)
+ * MIT License — Copyright (c) Daniel Sigurdsson
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+import * as THREE from "three"
+
+/** Maximum character capsules evaluated per lit pixel, nearest the camera first. */
+export const MAX_SHADOW_CAPSULES = 16
+/** Capsule radius per metre of body height. */
+const RADIUS_PER_HEIGHT = 0.14
+/** Penumbra sharpness: higher is crisper. */
+const SOFTNESS = 4
+/** Capsule radii a capsule leans toward each light along the ground so shadows ground the feet. */
+const TOWARD_LIGHT = 1
+/** Capsule radii between feet and capsule bottom so it never clips the floor it stands on. */
+const FOOT_LIFT = 0.75
+/** Maximum vertical stretch per unit lean (capped for nearly overhead lights). */
+const MAX_STRETCH = 2
+/** Capsule radii from its axis that count as self-body on skinned meshes (avoids self-darkening). */
+const SELF_REACH = 2
+
+const COMMON_GLSL = /* glsl */ `
+uniform int uCapsuleCount;
+uniform vec4 uCapsuleA[${MAX_SHADOW_CAPSULES}];
+uniform vec3 uCapsuleB[${MAX_SHADOW_CAPSULES}];
+
+// Inigo Quilez analytical soft capsule occlusion for directional and point lights.
+float capsuleShadow(vec3 p, vec3 l, float far) {
+	float lit = 1.0;
+	for (int i = 0; i < ${MAX_SHADOW_CAPSULES}; i++) {
+		if (i >= uCapsuleCount) {
+			break;
+		}
+		float r = uCapsuleA[i].w;
+		vec3 ba = uCapsuleB[i] - uCapsuleA[i].xyz;
+		float baba = dot(ba, ba);
+		if (baba < 1e-6) {
+			continue;
+		}
+		#ifdef CAPSULE_SKINNED
+			vec3 body = p - uCapsuleA[i].xyz;
+			if (length(body - ba * clamp(dot(body, ba) / baba, 0.0, 1.0)) < r * ${SELF_REACH.toFixed(1)}) {
+				continue;
+			}
+		#endif
+		float lenBa = sqrt(baba);
+		float rise = dot(l, ba) / lenBa;
+		vec3 across = l - ba * (rise / lenBa);
+		float level = max(length(across), 1e-3);
+		float lean = r * ${TOWARD_LIGHT.toFixed(2)};
+		vec3 a = uCapsuleA[i].xyz + across * (lean / level);
+		ba *= 1.0 + lean * clamp(rise / level, 0.0, ${MAX_STRETCH.toFixed(1)}) / lenBa;
+		baba = dot(ba, ba);
+		vec3 oa = p - a;
+		float oaba = dot(oa, ba);
+		if (length(oa - ba * clamp(oaba / baba, 0.0, 1.0)) < r) {
+			continue;
+		}
+		float oal = dot(oa, l);
+		float bal = dot(ba, l);
+		vec2 th = vec2(bal * oaba - oal * baba, oaba - bal * oal) / max(baba - bal * bal, 1e-4);
+		th.x = max(th.x, 1e-4);
+		if (th.x > far) {
+			continue;
+		}
+		float d = length(a + ba * clamp(th.y, 0.0, 1.0) - p - l * th.x) - r;
+		float s = clamp(${SOFTNESS.toFixed(1)} * d / th.x + 0.5, 0.0, 1.0);
+		lit = min(lit, s * s * (3.0 - 2.0 * s));
+	}
+	return lit;
+}
+`
+
+const POINT_ANCHOR = "getPointLightInfo( pointLight, geometryPosition, directLight );"
+const DIR_ANCHOR = "getDirectionalLightInfo( directionalLight, directLight );"
+
+/**
+ * Builds a material-scoped replacement for `#include <lights_fragment_begin>` without mutating Three's global ShaderChunk.
+ * Returns null if Three's light chunk changed in an incompatible way.
+ */
+export function buildCapsuleLightsChunk(source: string = THREE.ShaderChunk.lights_fragment_begin): string | null {
+  if (!source.includes(POINT_ANCHOR) || !source.includes(DIR_ANCHOR)) return null
+  return source
+    .replace(
+      POINT_ANCHOR,
+      `${POINT_ANCHOR}\n\t\tif ( directLight.visible && uCapsuleCount > 0 ) directLight.color *= capsuleShadow( geometryPosition, directLight.direction, distance( pointLight.position, geometryPosition ) );`
+    )
+    .replace(
+      DIR_ANCHOR,
+      `${DIR_ANCHOR}\n\t\tif ( uCapsuleCount > 0 ) directLight.color *= capsuleShadow( geometryPosition, directLight.direction, 1e4 );`
+    )
+}
+
+export interface CapsuleUniforms {
+  uCapsuleCount: { value: number }
+  uCapsuleA: { value: THREE.Vector4[] }
+  uCapsuleB: { value: THREE.Vector3[] }
+}
+
+export interface CapsuleShadows {
+  readonly uniforms: CapsuleUniforms
+  readonly count: number
+  /** Patches one material's `onBeforeCompile` / `customProgramCacheKey` idempotently, preserving existing shader patches. */
+  patch(material: THREE.Material): boolean
+  /** Patches every eligible lit material under `root`. */
+  patchTree(root: THREE.Object3D): number
+  /** Computes up to 16 view-space body capsules from visible `SkinnedMesh`es (or world boxes) nearest `camera`. */
+  update(casters: readonly THREE.Object3D[], camera: THREE.Camera): number
+  /** Clears all capsules (`uCapsuleCount = 0`). */
+  clear(): void
+}
+
+function isLitMaterial(material: THREE.Material): boolean {
+  return (
+    material instanceof THREE.MeshStandardMaterial ||
+    material instanceof THREE.MeshPhysicalMaterial ||
+    material instanceof THREE.MeshLambertMaterial ||
+    material instanceof THREE.MeshPhongMaterial ||
+    material instanceof THREE.MeshToonMaterial
+  )
+}
+
+/**
+ * Creates a stage-scoped analytical capsule shadow system. Each instance owns its own uniform arrays and patches
+ * materials individually (chaining `onBeforeCompile` and `customProgramCacheKey`, never mutating global `THREE.ShaderChunk`).
+ */
+export function createCapsuleShadows(): CapsuleShadows {
+  const uniforms: CapsuleUniforms = {
+    uCapsuleCount: { value: 0 },
+    uCapsuleA: { value: Array.from({ length: MAX_SHADOW_CAPSULES }, () => new THREE.Vector4()) },
+    uCapsuleB: { value: Array.from({ length: MAX_SHADOW_CAPSULES }, () => new THREE.Vector3()) },
+  }
+  const patched = new WeakSet<THREE.Material>()
+  const lightsChunk = buildCapsuleLightsChunk()
+  const eye = new THREE.Vector3()
+  const center = new THREE.Vector3()
+  const ptA = new THREE.Vector3()
+  const ptB = new THREE.Vector3()
+
+  const patch = (material: THREE.Material): boolean => {
+    if (!lightsChunk || patched.has(material) || !isLitMaterial(material)) return false
+    patched.add(material)
+    const prevCompile = material.onBeforeCompile
+    const prevKey = material.customProgramCacheKey.bind(material)
+    material.onBeforeCompile = (shader, renderer) => {
+      prevCompile.call(material, shader, renderer)
+      if (!shader.fragmentShader.includes("#include <lights_fragment_begin>")) return
+      Object.assign(shader.uniforms, uniforms)
+      const skinDefine = (shader as unknown as { skinning?: boolean }).skinning ? "#define CAPSULE_SKINNED\n" : ""
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", `#include <common>\n${skinDefine}${COMMON_GLSL}`)
+        .replace("#include <lights_fragment_begin>", lightsChunk)
+    }
+    material.customProgramCacheKey = () => `${prevKey()}|caps`
+    material.needsUpdate = true
+    return true
+  }
+
+  const patchTree = (root: THREE.Object3D): number => {
+    let n = 0
+    root.traverse((obj) => {
+      const mat = (obj as THREE.Mesh).material
+      if (!mat) return
+      if (Array.isArray(mat)) {
+        for (const m of mat) if (patch(m)) n++
+      } else if (patch(mat)) {
+        n++
+      }
+    })
+    return n
+  }
+
+  const update = (casters: readonly THREE.Object3D[], camera: THREE.Camera): number => {
+    const bodies = new Map<THREE.Object3D, THREE.Box3>()
+    for (const obj of casters) {
+      if (!obj.visible) continue
+      const mesh = obj as THREE.SkinnedMesh
+      if (!mesh.isSkinnedMesh) continue
+      mesh.updateWorldMatrix(true, false)
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+      if (!mesh.geometry.boundingBox) continue
+      const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld)
+      const body = mesh.skeleton?.bones?.[0] ?? mesh
+      const seen = bodies.get(body)
+      if (seen) seen.union(box)
+      else bodies.set(body, box)
+    }
+
+    if (bodies.size === 0) {
+      uniforms.uCapsuleCount.value = 0
+      return 0
+    }
+
+    camera.updateWorldMatrix(true, false)
+    camera.getWorldPosition(eye)
+    const nearest = [...bodies.values()]
+      .sort((a, b) => a.distanceToPoint(eye) - b.distanceToPoint(eye))
+      .slice(0, MAX_SHADOW_CAPSULES)
+
+    nearest.forEach((box, i) => {
+      const height = Math.max(0.2, box.max.y - box.min.y)
+      const r = height * RADIUS_PER_HEIGHT
+      box.getCenter(center)
+      ptA.set(center.x, box.min.y + r * (1 + FOOT_LIFT), center.z).applyMatrix4(camera.matrixWorldInverse)
+      ptB.set(center.x, Math.max(box.min.y + r * (1.2 + FOOT_LIFT), box.max.y - r), center.z).applyMatrix4(camera.matrixWorldInverse)
+      uniforms.uCapsuleA.value[i].set(ptA.x, ptA.y, ptA.z, r)
+      uniforms.uCapsuleB.value[i].copy(ptB)
+    })
+
+    uniforms.uCapsuleCount.value = nearest.length
+    return nearest.length
+  }
+
+  return {
+    uniforms,
+    get count(): number {
+      return uniforms.uCapsuleCount.value
+    },
+    patch,
+    patchTree,
+    update,
+    clear(): void {
+      uniforms.uCapsuleCount.value = 0
+    },
+  }
+}

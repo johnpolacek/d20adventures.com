@@ -1,3 +1,4 @@
+export { buildCapsuleLightsChunk, type CapsuleShadows, type CapsuleUniforms, createCapsuleShadows, MAX_SHADOW_CAPSULES } from "./capsule-shadows"
 export { nextPoseTick, poseOncePerTick } from "./pose-once"
 export {
   type CompiledProgramState,
@@ -26,6 +27,13 @@ export {
 } from "./program-changes"
 export { quietBones } from "./quiet-bones"
 export { RestingGroup } from "./resting-group"
+export {
+  createShadowCache,
+  SHADOW_MOVING_LAYER,
+  type ShadowCache,
+  type ShadowCacheMode,
+  type ShadowCacheStats,
+} from "./shadow-cache"
 export {
   type DrawCounts,
   emptyShadowPassTally,

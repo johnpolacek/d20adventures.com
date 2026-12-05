@@ -1,0 +1,167 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import * as THREE from "three"
+import { createShadowCache, SHADOW_MOVING_LAYER } from "./shadow-cache"
+
+function makeFakeRenderer() {
+  let boundTarget: THREE.WebGLRenderTarget | null = null
+  const props = new WeakMap<object, Record<string, unknown>>()
+  const calls: { pass: number; cameraMask: number; movingVisible: boolean; blitted: boolean }[] = []
+  let blitCalls = 0
+  let clearCalls = 0
+  let passCount = 0
+  let movingRootRef: THREE.Object3D | null = null
+
+  const gl = {
+    READ_FRAMEBUFFER: 0x8ca8,
+    DRAW_FRAMEBUFFER: 0x8ca9,
+    DEPTH_ATTACHMENT: 0x8d00,
+    TEXTURE_2D: 0x0de1,
+    DEPTH_BUFFER_BIT: 0x00000100,
+    NEAREST: 0x2600,
+    createFramebuffer: () => ({ fbo: true }),
+    deleteFramebuffer: () => {},
+    framebufferTexture2D: () => {},
+    blitFramebuffer: () => {
+      blitCalls++
+    },
+  }
+
+  const renderer = {
+    getContext: () => gl,
+    getRenderTarget: () => boundTarget,
+    setRenderTarget: (rt: THREE.WebGLRenderTarget | null) => {
+      boundTarget = rt
+    },
+    properties: {
+      get: (obj: object) => {
+        let entry = props.get(obj)
+        if (!entry) {
+          entry = { __webglTexture: { tex: obj } }
+          props.set(obj, entry)
+        }
+        return entry
+      },
+    },
+    state: {
+      bindFramebuffer: () => {},
+    },
+    clear: () => {
+      clearCalls++
+    },
+    shadowMap: {
+      enabled: true,
+      render(lights: THREE.Light[], _scene: THREE.Scene, camera: THREE.Camera) {
+        passCount++
+        const beforeBlit = blitCalls
+        for (const light of lights) {
+          const shadow = (light as THREE.DirectionalLight).shadow
+          if (!shadow.map) {
+            const rt = new THREE.WebGLRenderTarget(shadow.mapSize.x, shadow.mapSize.y)
+            rt.depthTexture = new THREE.DepthTexture(shadow.mapSize.x, shadow.mapSize.y)
+            shadow.map = rt
+          }
+          renderer.setRenderTarget(shadow.map as THREE.WebGLRenderTarget)
+          renderer.clear()
+        }
+        calls.push({
+          pass: passCount,
+          cameraMask: camera.layers.mask,
+          movingVisible: movingRootRef ? movingRootRef.visible : true,
+          blitted: blitCalls > beforeBlit,
+        })
+      },
+    },
+  }
+
+  return {
+    renderer: renderer as unknown as THREE.WebGLRenderer,
+    calls,
+    setMovingRef: (root: THREE.Object3D) => {
+      movingRootRef = root
+    },
+    get clearCalls() {
+      return clearCalls
+    },
+    get blitCalls() {
+      return blitCalls
+    },
+  }
+}
+
+test("ShadowCache bakes static casters once, then blits depth and renders only moving layer on subsequent frames", () => {
+  const fake = makeFakeRenderer()
+  const scene = new THREE.Scene()
+  const camera = new THREE.PerspectiveCamera()
+  const sun = new THREE.DirectionalLight(0xffffff, 1)
+  sun.shadow.mapSize.set(2048, 2048)
+  scene.add(sun, sun.target)
+
+  const moving = new THREE.Group()
+  const figure = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial())
+  moving.add(figure)
+  scene.add(moving)
+  fake.setMovingRef(moving)
+
+  const cache = createShadowCache(fake.renderer)
+  cache.attach(sun)
+  cache.addMovingRoot(moving)
+
+  // Frame 1: bakes static (moving hidden), then runs live pass (moving layer + blit)
+  fake.renderer.shadowMap.render([sun], scene, camera)
+  assert.equal(cache.stats().staticBakes, 1)
+  assert.equal(cache.stats().livePasses, 1)
+  assert.equal(cache.stats().blits, 1)
+  assert.equal(fake.calls.length, 2)
+  assert.equal(fake.calls[0].movingVisible, false)
+  assert.equal(fake.calls[1].movingVisible, true)
+  assert.equal(fake.calls[1].cameraMask, (1 << SHADOW_MOVING_LAYER) >>> 0)
+  assert.equal(fake.calls[1].blitted, true)
+  assert.equal(figure.layers.isEnabled(SHADOW_MOVING_LAYER), true)
+
+  // Frame 2: skips static bake completely, only blits and renders movers
+  fake.renderer.shadowMap.render([sun], scene, camera)
+  assert.equal(cache.stats().staticBakes, 1)
+  assert.equal(cache.stats().livePasses, 2)
+  assert.equal(cache.stats().blits, 2)
+  assert.equal(fake.calls.length, 3)
+
+  // Invalidate triggers one new static bake
+  cache.invalidate()
+  fake.renderer.shadowMap.render([sun], scene, camera)
+  assert.equal(cache.stats().staticBakes, 2)
+  assert.equal(cache.stats().livePasses, 3)
+
+  cache.dispose()
+})
+
+test("ShadowCache re-bakes automatically when sun shadow mapSize or position changes and restores renderer on dispose", () => {
+  const fake = makeFakeRenderer()
+  const origRender = fake.renderer.shadowMap.render
+  const scene = new THREE.Scene()
+  const camera = new THREE.PerspectiveCamera()
+  const sun = new THREE.DirectionalLight(0xffffff, 1)
+  sun.shadow.mapSize.set(2048, 2048)
+  const moving = new THREE.Group()
+  scene.add(sun, sun.target, moving)
+
+  const cache = createShadowCache(fake.renderer)
+  cache.attach(sun)
+  cache.addMovingRoot(moving)
+
+  fake.renderer.shadowMap.render([sun], scene, camera)
+  assert.equal(cache.stats().staticBakes, 1)
+
+  // Moving the sun position triggers automatic re-bake
+  sun.position.set(10, 20, 5)
+  fake.renderer.shadowMap.render([sun], scene, camera)
+  assert.equal(cache.stats().staticBakes, 2)
+
+  // Changing shadow map size disposes old targets and re-bakes
+  sun.shadow.mapSize.set(1024, 1024)
+  fake.renderer.shadowMap.render([sun], scene, camera)
+  assert.equal(cache.stats().staticBakes, 3)
+
+  cache.dispose()
+  assert.equal(fake.renderer.shadowMap.render, origRender)
+})

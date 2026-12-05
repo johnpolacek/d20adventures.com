@@ -39,6 +39,10 @@ export interface Flags {
   brush: number
   // Cast members with a `figure` show as rigged 3D figures in place of their cards. Off by default: an experiment.
   figures: boolean
+  // Cache static set shadows across frames and blit depth before drawing moving casters (default true).
+  shadowCache?: boolean
+  // Analytical soft capsule shadows under skinned 3D figures for point and directional lights (default true).
+  capsuleShadows?: boolean
 }
 export const DEFAULT_FLAGS: Flags = { crowd: "hybrid", paint: "depth", brush: 1, figures: false }
 

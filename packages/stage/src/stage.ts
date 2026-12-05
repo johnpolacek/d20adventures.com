@@ -33,7 +33,7 @@ import { type SetSpec, setSpecSchema } from "./spec/set"
 import { figurePoints, type Lens, roomAt, type Seen, type Sight, viewCost } from "./spec/sight"
 import { type StagingShot, type StagingSpec, stagingSpecSchema } from "./spec/staging"
 import { served } from "./served"
-import { createSteadyShadows, nextPoseTick } from "./three-kit"
+import { createCapsuleShadows, createShadowCache, createSteadyShadows, nextPoseTick, SHADOW_MOVING_LAYER, type ShadowCache } from "./three-kit"
 import { clearView, type ViewCost } from "./spec/view"
 import { doorways, onFootprint, reachOver, routeOver, standingRoom } from "./spec/walk"
 import { Floor } from "./surface"
@@ -211,6 +211,9 @@ export class Stage {
   private shotListeners = new Set<(shot: string | null) => void>()
   private readonly lifecycle = new StageLifecycleController()
   private readonly steadyShadows = createSteadyShadows()
+  private readonly shadowCache: ShadowCache
+  private readonly capsuleShadows = createCapsuleShadows()
+  private skinnedCast: THREE.SkinnedMesh[] = []
   get ready(): boolean {
     return this.lifecycle.isReady
   }
@@ -384,6 +387,8 @@ export class Stage {
     sun.shadow.normalBias = 0.6
     this.sun = sun
     this.scene.add(sun, sun.target)
+    this.shadowCache = createShadowCache(renderer, this.flags.shadowCache === false ? "off" : "dynamic")
+    this.shadowCache.attach(sun)
     this.hemisphere = new THREE.HemisphereLight(A.hemisphere.sky, A.hemisphere.ground, A.hemisphere.intensity)
     this.scene.add(this.hemisphere)
     // One set of lamps serves outside and every room, so the light count, and with it the shaders, never changes.
@@ -494,12 +499,17 @@ export class Stage {
       camera: this.camera,
     })
     this.world.add(this.effects.group)
+    this.shadowCache.addMovingRoot(this.crowd.group)
+    this.shadowCache.addMovingRoot(this.standees.group)
+    this.shadowCache.addMovingRoot(this.models.group)
+    this.shadowCache.addMovingRoot(this.effects.group)
 
     // Ambient loops (a queue at a checkpoint), fed by the staging's cast and lines.
     const coinMat = this.materials.get("coin")
     if (coinMat) {
       this.coinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.008, 10), coinMat)
       this.coinMesh.castShadow = true
+      this.coinMesh.layers.enable(SHADOW_MOVING_LAYER)
     }
     for (const spec of set.loops) {
       const path = set.paths[spec.path]
@@ -541,6 +551,12 @@ export class Stage {
     const flat = new Set<THREE.Material>()
     this.models.onChange = () => {
       this.steadyShadows.steady(this.models.group)
+      if (this.flags.capsuleShadows !== false) this.capsuleShadows.patchTree(this.models.group)
+      const skinned: THREE.SkinnedMesh[] = []
+      this.models.group.traverse((o) => {
+        if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh)
+      })
+      this.skinnedCast = skinned
       mask()
       for (const own of [true, false]) {
         const fresh = this.models.materials(own).filter((m) => !flat.has(m))
@@ -627,7 +643,11 @@ export class Stage {
     } else if (this.painted) this.orbit()
     const first = this.staging?.shot ?? Object.keys(this.shots)[0]
     if (first) this.shot(first, { instant: true })
+    if (this.flags.capsuleShadows !== false) {
+      this.capsuleShadows.patchTree(this.world)
+    }
     this.steadyShadows.steady(this.scene)
+    this.shadowCache.invalidate()
     // The shaders compile before the first frame asks for them, where the browser can do it off the page's thread:
     // compiled by that frame instead, they held the window still for over half a second in the desktop app.
     await this.renderer.compileAsync(this.scene, this.camera).catch(() => {})
@@ -1185,6 +1205,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     c.left = c.bottom = -box.radius
     c.right = c.top = box.radius
     c.updateProjectionMatrix()
+    this.shadowCache.invalidate(this.sun)
   }
   // The player turns the camera: a drag of the canvas's height turns it by one lens. It stops at the paint's edge.
   private turnTripod(dx: number, dy: number) {
@@ -1645,7 +1666,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       this.sun.shadow.mapSize.setScalar(shadowSize)
       this.sun.shadow.map?.dispose()
       this.sun.shadow.map = null
+      this.shadowCache.invalidate(this.sun)
     }
+    this.shadowCache.setMode(f.shadowCache === false ? "off" : "dynamic")
     this.resize()
   }
   resize() {
@@ -1865,6 +1888,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   render() {
     nextPoseTick()
     this.steadyShadows.sweep(this.scene)
+    if (this.flags.capsuleShadows !== false) {
+      this.capsuleShadows.update(this.skinnedCast, this.camera)
+    } else if (this.capsuleShadows.count > 0) {
+      this.capsuleShadows.clear()
+    }
     this.renderer.info.reset()
     this.mirror?.render(this.camera)
     this.pipeline.render()
@@ -2303,6 +2331,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.sky.geometry.dispose()
     ;(this.sky.material as THREE.Material).dispose()
     this.envTexture.dispose()
+    this.shadowCache.dispose()
     this.steadyShadows.dispose()
     this.sun.shadow.map?.dispose()
     this.renderer.dispose()
