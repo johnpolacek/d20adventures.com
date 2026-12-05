@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 export type Point = {
   id: string
@@ -74,6 +74,18 @@ export function TradeChart({ points }: { points: Point[] }) {
   const [measure, setMeasure] = useState<Measure>("cost")
   const [flipped, setFlipped] = useState(false)
   const turn = useTurn(flipped ? 1 : 0)
+  // Each label's drawn width, so a label can sit by its left edge on either side of its point.
+  const names = useRef<Record<string, SVGTextElement | null>>({})
+  const [widths, setWidths] = useState<Record<string, number>>({})
+  useLayoutEffect(() => {
+    const read = () => {
+      const next: Record<string, number> = {}
+      for (const [id, el] of Object.entries(names.current)) if (el) next[id] = Math.ceil(el.getComputedTextLength())
+      setWidths((was) => (Object.keys(next).some((id) => was[id] !== next[id]) ? next : was))
+    }
+    read()
+    document.fonts?.ready.then(read)
+  }, [points])
   const m = measures[measure]
   const shown = points.flatMap((p) => {
     const v = m.value(p)
@@ -89,43 +101,60 @@ export function TradeChart({ points }: { points: Point[] }) {
   // `turn` runs from 0, cheap on the left, to 1, cheap on the right. Each point slides across between the two.
   const xAt = (v: number, k: number) => left + (k + (1 - 2 * k) * (v / xMax)) * (W - left - right)
   const x = (v: number) => xAt(v, turn)
-  // Labels are laid out where the points come to rest, then ride along with them.
-  const xEnd = (v: number) => xAt(v, flipped ? 1 : 0)
   const y = (s: number) => bottom - ((s - yMin) / ySpan) * (bottom - top)
 
   const makers = [...new Set(shown.map((p) => p.maker))]
-  // Labels go above a point, or below, right or left of it where that would cover another label or point.
-  const placed: { x0: number; y0: number; x1: number; y1: number }[] = shown.map((p) => ({ x0: xEnd(p.v) - 6, y0: y(p.score) - 6, x1: xEnd(p.v) + 6, y1: y(p.score) + 6 }))
-  const labels = shown.map((p) => {
-    const px = xEnd(p.v)
+  const widthOf = (p: Point) => widths[p.id] ?? p.name.length * 8.4
+  // Labels go above a point, or below, right or left of it where that would cover another label or point. They are laid
+  // out once for each side the axis can run, as offsets from their point, so a flip can slide each label between the two.
+  const layout = (k: number) => {
+    const placed: { x0: number; y0: number; x1: number; y1: number }[] = shown.map((p) => ({ x0: xAt(p.v, k) - 6, y0: y(p.score) - 6, x1: xAt(p.v, k) + 6, y1: y(p.score) + 6 }))
+    return shown.map((p) => {
+      const px = xAt(p.v, k)
+      const py = y(p.score)
+      const w = widthOf(p)
+      // Each spot gives the label's left edge and baseline, and the box it covers.
+      const tries: { lx: number; ly: number; box: number[] }[] = [
+        { lx: px - w / 2, ly: py - 14, box: [px - w / 2, py - 30, px + w / 2, py - 10] },
+        { lx: px - w / 2, ly: py + 26, box: [px - w / 2, py + 10, px + w / 2, py + 30] },
+        { lx: px + 12, ly: py + 5, box: [px + 10, py - 10, px + 12 + w, py + 10] },
+        { lx: px - 12 - w, ly: py + 5, box: [px - 12 - w, py - 10, px - 10, py + 10] },
+        { lx: px - w / 2, ly: py - 34, box: [px - w / 2, py - 50, px + w / 2, py - 30] },
+        { lx: px - w / 2, ly: py + 46, box: [px - w / 2, py + 30, px + w / 2, py + 50] },
+        { lx: px - 12 - w, ly: py - 14, box: [px - 12 - w, py - 30, px - 10, py - 10] },
+        { lx: px - 12 - w, ly: py + 26, box: [px - 12 - w, py + 10, px - 10, py + 30] },
+      ]
+      for (const d of [56, 78]) {
+        tries.push({ lx: px - w / 2, ly: py - d + 2, box: [px - w / 2, py - d - 14, px + w / 2, py - d + 6] })
+        tries.push({ lx: px - 12 - w, ly: py + d - 2, box: [px - 12 - w, py + d - 18, px - 10, py + d + 2] })
+      }
+      // A label inside the plot that covers the least of the others: none, where any spot is free.
+      const overlap = (b: number[]) =>
+        placed.reduce((sum, o) => sum + Math.max(0, Math.min(b[2], o.x1) - Math.max(b[0], o.x0)) * Math.max(0, Math.min(b[3], o.y1) - Math.max(b[1], o.y0)), 0)
+      const inside = tries.filter((t) => t.box[0] >= left && t.box[2] <= W && t.box[1] >= top - 20)
+      const pick = inside.reduce((best, t) => (overlap(t.box) < overlap(best.box) ? t : best), inside[0] ?? tries[0])
+      placed.push({ x0: pick.box[0], y0: pick.box[1], x1: pick.box[2], y1: pick.box[3] })
+      // A label set away from its point gets a thin line back to it.
+      const far = Math.abs(pick.ly - py) > 30
+      const reach = { x: Math.min(Math.max(px, pick.box[0]), pick.box[2]), y: pick.ly < py ? pick.box[3] : pick.box[1] }
+      return { ox: pick.lx - px, oy: pick.ly - py, far, rx: reach.x - px, ry: reach.y - py }
+    })
+  }
+  const [cheapLeft, cheapRight] = [layout(0), layout(1)]
+  const mix = (a: number, b: number) => a + (b - a) * turn
+  const labels = shown.map((p, i) => {
+    const [a, b] = [cheapLeft[i], cheapRight[i]]
+    const px = x(p.v)
     const py = y(p.score)
-    const w = p.name.length * 8.4
-    const tries: { lx: number; ly: number; anchor: "middle" | "start" | "end"; box: number[] }[] = [
-      { lx: px, ly: py - 14, anchor: "middle" as const, box: [px - w / 2, py - 30, px + w / 2, py - 10] },
-      { lx: px, ly: py + 26, anchor: "middle" as const, box: [px - w / 2, py + 10, px + w / 2, py + 30] },
-      { lx: px + 12, ly: py + 5, anchor: "start" as const, box: [px + 10, py - 10, px + 12 + w, py + 10] },
-      { lx: px - 12, ly: py + 5, anchor: "end" as const, box: [px - 12 - w, py - 10, px - 10, py + 10] },
-      { lx: px, ly: py - 34, anchor: "middle" as const, box: [px - w / 2, py - 50, px + w / 2, py - 30] },
-      { lx: px, ly: py + 46, anchor: "middle" as const, box: [px - w / 2, py + 30, px + w / 2, py + 50] },
-      { lx: px - 12, ly: py - 14, anchor: "end" as const, box: [px - 12 - w, py - 30, px - 10, py - 10] },
-      { lx: px - 12, ly: py + 26, anchor: "end" as const, box: [px - 12 - w, py + 10, px - 10, py + 30] },
-    ]
-    for (const d of [56, 78]) {
-      tries.push({ lx: px, ly: py - d + 2, anchor: "middle" as const, box: [px - w / 2, py - d - 14, px + w / 2, py - d + 6] })
-      tries.push({ lx: px - 12, ly: py + d - 2, anchor: "end" as const, box: [px - 12 - w, py + d - 18, px - 10, py + d + 2] })
+    return {
+      ...p,
+      px,
+      py,
+      lx: px + mix(a.ox, b.ox),
+      ly: py + mix(a.oy, b.oy),
+      far: (turn < 0.5 ? a : b).far,
+      reach: { x: px + mix(a.rx, b.rx), y: py + mix(a.ry, b.ry) },
     }
-    // A label inside the plot that covers the least of the others: none, where any spot is free.
-    const overlap = (b: number[]) =>
-      placed.reduce((sum, o) => sum + Math.max(0, Math.min(b[2], o.x1) - Math.max(b[0], o.x0)) * Math.max(0, Math.min(b[3], o.y1) - Math.max(b[1], o.y0)), 0)
-    const inside = tries.filter((t) => t.box[0] >= left && t.box[2] <= W && t.box[1] >= top - 20)
-    const pick = inside.reduce((best, t) => (overlap(t.box) < overlap(best.box) ? t : best), inside[0] ?? tries[0])
-    placed.push({ x0: pick.box[0], y0: pick.box[1], x1: pick.box[2], y1: pick.box[3] })
-    // A label set away from its point gets a thin line back to it.
-    const far = Math.abs(pick.ly - py) > 30
-    const reach = { x: Math.min(Math.max(px, pick.box[0]), pick.box[2]), y: pick.ly < py ? pick.box[3] : pick.box[1] }
-    // How far the point still has to travel to its resting place, which its label shares.
-    const dx = x(p.v) - px
-    return { ...p, ...pick, px, py, far, reach, dx }
   })
 
   return (
@@ -168,10 +197,19 @@ export function TradeChart({ points }: { points: Point[] }) {
           <path key={p.id} className="b-trade-dot" transform={`translate(${x(p.v)} ${y(p.score)})`} d={SHIELD} fill={p.color} />
         ))}
         {labels.map((l) =>
-          l.far ? <line key={`to${l.id}`} className="b-trade-leader" x1={l.px + l.dx} y1={l.py} x2={l.reach.x + l.dx} y2={l.reach.y} stroke={l.color} /> : null,
+          l.far ? <line key={`to${l.id}`} className="b-trade-leader" x1={l.px} y1={l.py} x2={l.reach.x} y2={l.reach.y} stroke={l.color} /> : null,
         )}
         {labels.map((l) => (
-          <text key={l.id} className="b-trade-label" x={l.lx + l.dx} y={l.ly} textAnchor={l.anchor} fill={l.color}>
+          <text
+            key={l.id}
+            ref={(el) => {
+              names.current[l.id] = el
+            }}
+            className="b-trade-label"
+            x={l.lx}
+            y={l.ly}
+            fill={l.color}
+          >
             {l.name}
           </text>
         ))}
