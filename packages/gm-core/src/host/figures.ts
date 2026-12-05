@@ -78,18 +78,18 @@ export const portraitSupportedBy = (policy: PortraitPolicy, caps?: HostFigureCap
 
 /** What a player making a hero for a hosted table is told about the art their hero will get. */
 export function playerArtNote(portrait: PortraitPolicy, figure: FigurePolicy): string[] {
-  return [
-    portrait === "paint"
-      ? "The host paints your portrait after you join. It takes a few minutes, and you stand as a stock figure until then."
-      : "Your hero takes the portrait of the stock figure closest to them.",
-    figure === "none"
-      ? "This table plays with 2D standees."
-      : figure === "stock"
-        ? "You stand as the closest stock 3D figure, and can pick another after you join."
-        : figure === "variant"
-          ? "You stand as a stock 3D figure, and can build a variant in your colors after you join."
-          : "You stand as a stock 3D figure, and can ask for a custom sculpt after you join.",
-  ]
+  const made = [
+    portrait === "paint" ? "create a portrait" : "",
+    figure === "stock"
+      ? "pick a 3D figure"
+      : figure === "variant"
+        ? "create a 3D figure in your colors"
+        : figure === "hi3d"
+          ? "create a custom 3D figure"
+          : "",
+  ].filter(Boolean)
+  if (!made.length) return ["This table plays with stock portraits and 2D standees."]
+  return [`After your character has joined the adventure, you will be able to ${made.join(" and ")}.`]
 }
 
 /** Highest 3D policy this host machine can actually execute given its installed tools. */

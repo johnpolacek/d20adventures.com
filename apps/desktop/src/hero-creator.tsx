@@ -359,7 +359,6 @@ export function HeroCreator(props: {
           )}
           <div className="grid gap-2">
             <h3 className="font-display text-xl font-bold tracking-wide text-accent-300">Player Character Art</h3>
-            <div aria-hidden="true" className="h-px w-12 bg-accent-300/50" />
             <ul className="grid gap-1.5 font-sans text-sm text-white/75">
               {props.artNote.map((line) => (
                 <li key={line}>{line}</li>
