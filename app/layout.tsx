@@ -66,7 +66,7 @@ export const metadata: Metadata = {
         url: siteConfig.shareImage,
         width: 1200,
         height: 630,
-        alt: `${siteConfig.title} screenshot`,
+        alt: `${siteConfig.title}: a free, open source 5E RPG with an AI Game Master`,
       },
     ],
   },

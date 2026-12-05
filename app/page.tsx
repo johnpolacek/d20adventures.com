@@ -53,7 +53,7 @@ export default function HomePage() {
               <ChevronDown className="size-6" />
             </a>
           </HomeAdventure>
-          <Image className="object-cover fade-in" fill={true} src={served("/images/app/backgrounds/d20-hero.webp")} alt="" />
+          <Image className="object-cover fade-in" fill={true} priority src={served("/images/app/backgrounds/d20-hero.webp")} alt="" />
           {/* The painting melts into the ground of what follows. */}
           <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#010104] via-[#010104]/60 to-transparent" />
         </div>

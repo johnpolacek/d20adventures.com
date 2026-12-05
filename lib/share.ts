@@ -8,7 +8,7 @@ type Share = { title: string; cardTitle?: string; path?: string; description?: s
 // so the card carries its own title and description and falls back to the site picture.
 export function share({ title, cardTitle = title, path, description, image }: Share): Metadata {
   description = brief(description || siteConfig.description)
-  const picture = image ?? { url: siteConfig.shareImage, width: 1200, height: 630, alt: `${siteConfig.title} screenshot` }
+  const picture = image ?? { url: siteConfig.shareImage, width: 1200, height: 630, alt: `${siteConfig.title}: a free, open source 5E RPG with an AI Game Master` }
   return {
     title: `${title} | ${siteConfig.title}`,
     description,

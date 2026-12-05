@@ -8,7 +8,7 @@ export const siteConfig = {
   description: "An open source platform for building and playing 5e fantasy adventures with an AI Game Master, solo or multiplayer.",
   shortDescription: "An open source platform for building and playing 5e fantasy adventures with an AI Game Master, solo or multiplayer.",
   url: "d20adventures.com",
-  shareImage: "https://d20adventures.com/images/screenshot.png",
+  shareImage: "https://d20adventures.com/images/share-card.jpg",
   x: "",
   github: "",
   logo: "",
