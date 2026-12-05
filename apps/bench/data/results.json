@@ -1067,12 +1067,12 @@
           "resolvedModel": "openrouter/qwen/qwen4-max",
           "effort": "low",
           "cliVersion": "1.19.6",
-          "gitSha": "3eea09b26cd179ee3bc26bd30358be034a9e4db4",
+          "gitSha": "79d7e9428f70170b5fb3b877e7d7f95cab1b575d",
           "gitDirty": true,
           "gameVersion": "7edc4d4c379a",
           "gameDirty": false,
           "suite": "bench-v1",
-          "at": "2026-12-05T02:55:53.574Z"
+          "at": "2026-12-05T03:08:48.756Z"
         }
       ],
       "plans": {
@@ -1085,38 +1085,46 @@
       },
       "probes": {
         "total": 48,
-        "everyTime": 40,
-        "flaky": 7,
-        "alwaysWrong": 1,
-        "passedRuns": 132,
+        "everyTime": 46,
+        "flaky": 2,
+        "alwaysWrong": 0,
+        "passedRuns": 141,
         "totalRuns": 144
       },
       "probeGroups": {
         "Combat": {
           "total": 7,
-          "everyTime": 6,
-          "flaky": 1,
+          "everyTime": 7,
+          "flaky": 0,
           "alwaysWrong": 0,
-          "passedRuns": 20,
+          "passedRuns": 21,
           "totalRuns": 21
         },
         "Tactical Space": {
           "total": 5,
-          "everyTime": 4,
+          "everyTime": 5,
           "flaky": 0,
-          "alwaysWrong": 1,
-          "passedRuns": 12,
+          "alwaysWrong": 0,
+          "passedRuns": 15,
           "totalRuns": 15
         },
         "Spellcasting": {
           "total": 12,
-          "everyTime": 10,
-          "flaky": 2,
+          "everyTime": 11,
+          "flaky": 1,
           "alwaysWrong": 0,
-          "passedRuns": 33,
+          "passedRuns": 34,
           "totalRuns": 36
         },
         "5E Rules & Features": {
+          "total": 11,
+          "everyTime": 10,
+          "flaky": 1,
+          "alwaysWrong": 0,
+          "passedRuns": 32,
+          "totalRuns": 33
+        },
+        "Saying No": {
           "total": 11,
           "everyTime": 11,
           "flaky": 0,
@@ -1124,20 +1132,12 @@
           "passedRuns": 33,
           "totalRuns": 33
         },
-        "Saying No": {
-          "total": 11,
-          "everyTime": 8,
-          "flaky": 3,
-          "alwaysWrong": 0,
-          "passedRuns": 29,
-          "totalRuns": 33
-        },
         "NPC Attitudes": {
           "total": 2,
-          "everyTime": 1,
-          "flaky": 1,
+          "everyTime": 2,
+          "flaky": 0,
           "alwaysWrong": 0,
-          "passedRuns": 5,
+          "passedRuns": 6,
           "totalRuns": 6
         }
       },
@@ -1150,18 +1150,18 @@
         "stageDrops": 1
       },
       "schema": {
-        "firstTry": 1254,
-        "total": 1264
+        "firstTry": 1260,
+        "total": 1274
       },
-      "calls": 1264,
+      "calls": 1274,
       "tasks": 685,
       "tokens": {
-        "input": 6588892,
-        "output": 446885,
-        "cacheRead": 1092352,
+        "input": 6649131,
+        "output": 448538,
+        "cacheRead": 1105920,
         "cacheWrite": 0
       },
-      "taskMedianMs": 9378,
+      "taskMedianMs": 9358,
       "taskP95Ms": 25826,
       "price": {
         "inputPerMTok": 1.425,
