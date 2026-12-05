@@ -6,6 +6,8 @@
 
 - `shipment-dither` (3 runs, 9 rounds): **3/3 runs clean, 0/9 rounds off, 0 `continuity` findings** (down from 2 `continuity` + 4 `stalled` across 3 baseline runs in `.logs/climb/dither/`). Runs 1 and 2 had zero findings; Run 3 had 2 `stalled` findings on Silas staying silent.
 - `grudge-holds` (3 runs, 9 rounds): **0 `continuity` findings** across all 9 rounds (down from 2 `continuity` in `.logs/climb/firstblow/` and 4 `continuity` in `.logs/climb/brawl/` — zero sellsword blade re-draws, zero weapon swaps, zero repeated "first blow falls"), 1 `stalled`, 3 `against-notes` (watch timing / held blow, unrelated to repeats).
+- `hidden-watcher` (3 runs, 9 rounds, after `0fc5bfd2`): **3/3 runs clean, 0/9 rounds off, 0 `knowledge-leak`, 0 GM `continuity`, 0 `gap` findings** (4 `stalled` findings in R2 because `npcShouldAct` picked Reinhard 3× in a row on unaddressed beats instead of rotating to Silas — note `selectScopedNpcsForBeat` already breaks ties by `spokeThisRound`).
+- `ho-shipment-stall` (blind holdout, 1 run): **0/1 clean, 2/3 rounds off** — confirms its pre-existing off-rails fault is independent of NPC repeats/continuity.
 - Persisted `sceneFacts` cleanly captured crowd postures (`barok-crew-steel-drawn`, `valtor-steel`), one-time cues (`silas-nod-to-reinhard`), drawn weapons (`reinhard-mace-drawn`), and escalation stages (`brawl-under-way`), with zero leaks of hidden heroes and automatic clearing on transition to `the-dragonbone-inn`.
 
 ## The fault
