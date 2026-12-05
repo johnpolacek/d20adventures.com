@@ -1038,6 +1038,138 @@
         "readAt": "2026-12-03",
         "source": "https://openrouter.ai/deepseek/deepseek-v4.1-flash"
       }
+    },
+    {
+      "id": "qwen4-max",
+      "stamps": [
+        {
+          "provider": "opencode",
+          "askedModel": "openrouter/qwen/qwen4-max",
+          "resolvedModel": "openrouter/qwen/qwen4-max",
+          "effort": "low",
+          "cliVersion": "1.19.6",
+          "gitSha": "999881f12acc44f9245a9fdeed9de8af38da288d",
+          "gitDirty": true,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "commits": [
+            "999881f12acc44f9245a9fdeed9de8af38da288d",
+            "a046c32380fc544648d4c6061fa7861e9b37f3ae",
+            "e8a099395714be653bd1d084f160790edce40c4f",
+            "f179290957d2eddfc8f3c23a8833851e812b0b7a"
+          ],
+          "suite": "bench-v1",
+          "at": "2026-12-05T02:24:31.276Z"
+        },
+        {
+          "provider": "opencode",
+          "askedModel": "openrouter/qwen/qwen4-max",
+          "resolvedModel": "openrouter/qwen/qwen4-max",
+          "effort": "low",
+          "cliVersion": "1.19.6",
+          "gitSha": "3eea09b26cd179ee3bc26bd30358be034a9e4db4",
+          "gitDirty": true,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-05T02:55:53.574Z"
+        }
+      ],
+      "plans": {
+        "total": 5,
+        "everyTime": 3,
+        "flaky": 1,
+        "alwaysWrong": 1,
+        "passedRuns": 10,
+        "totalRuns": 15
+      },
+      "probes": {
+        "total": 48,
+        "everyTime": 40,
+        "flaky": 7,
+        "alwaysWrong": 1,
+        "passedRuns": 132,
+        "totalRuns": 144
+      },
+      "probeGroups": {
+        "Combat": {
+          "total": 7,
+          "everyTime": 6,
+          "flaky": 1,
+          "alwaysWrong": 0,
+          "passedRuns": 20,
+          "totalRuns": 21
+        },
+        "Tactical Space": {
+          "total": 5,
+          "everyTime": 4,
+          "flaky": 0,
+          "alwaysWrong": 1,
+          "passedRuns": 12,
+          "totalRuns": 15
+        },
+        "Spellcasting": {
+          "total": 12,
+          "everyTime": 10,
+          "flaky": 2,
+          "alwaysWrong": 0,
+          "passedRuns": 33,
+          "totalRuns": 36
+        },
+        "5E Rules & Features": {
+          "total": 11,
+          "everyTime": 11,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 33,
+          "totalRuns": 33
+        },
+        "Saying No": {
+          "total": 11,
+          "everyTime": 8,
+          "flaky": 3,
+          "alwaysWrong": 0,
+          "passedRuns": 29,
+          "totalRuns": 33
+        },
+        "NPC Attitudes": {
+          "total": 2,
+          "everyTime": 1,
+          "flaky": 1,
+          "alwaysWrong": 0,
+          "passedRuns": 5,
+          "totalRuns": 6
+        }
+      },
+      "faults": {
+        "deadContinues": 35,
+        "repeats": 5,
+        "errors": 0,
+        "pcLineHijacks": 0,
+        "deadNpcViolations": 0,
+        "stageDrops": 1
+      },
+      "schema": {
+        "firstTry": 1254,
+        "total": 1264
+      },
+      "calls": 1264,
+      "tasks": 685,
+      "tokens": {
+        "input": 6588892,
+        "output": 446885,
+        "cacheRead": 1092352,
+        "cacheWrite": 0
+      },
+      "taskMedianMs": 9378,
+      "taskP95Ms": 25826,
+      "price": {
+        "inputPerMTok": 1.425,
+        "outputPerMTok": 4.275,
+        "cacheReadPerMTok": 0.07125,
+        "readAt": "2026-12-04",
+        "source": "https://openrouter.ai/qwen/qwen4-max"
+      }
     }
   ]
 }

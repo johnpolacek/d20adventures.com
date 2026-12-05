@@ -1,0 +1,7 @@
+{
+  "inputPerMTok": 1.425,
+  "outputPerMTok": 4.275,
+  "cacheReadPerMTok": 0.07125,
+  "readAt": "2026-12-04",
+  "source": "https://openrouter.ai/qwen/qwen4-max"
+}
