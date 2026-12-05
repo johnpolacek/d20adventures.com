@@ -186,6 +186,7 @@ Game version, found 2026-12-02:
 - `check-probe.ts` is in the game's fingerprint, so the harness fix made a new game version. It did not split Haiku's row, because the row was already alone: the game changed three times between Haiku's run and the fix (`e8aac422`, `c58e32f9`, `f774a012`).
 - Haiku's row is on game `8ed07bfdc8d9`. No other model can join that release. Before the next model runs, either Haiku runs again on the game of the day (about 9.6M tokens: 8.2M plans, 1.4M probes), or the release starts over without it. Ask John first.
 - Freeze the game before a release's first model runs, and run all nine before the next game change lands. Otherwise each change strands the rows already run.
+- The tag `bench-v1` marks the last commit on game `7edc4d4c379a`. A model added to bench-v1 after the game moves on runs from a separate clone at that tag, not the main checkout, then `bench:results` on main writes its row. A provider the tag lacks gets its adapter on top, audited and aliased in `game-version.ts` as a no-op.
 - A change to `dataPaths` or `entries` in `game-version.ts` gives every past commit a new fingerprint. `49316d2e` dropped `scene-probes.json`, so Haiku's commits now compute `9f82d2686f58`, not the `8ed07bfdc8d9` its row records. Its row cannot be rebuilt from its raw files, which is why `--details-only` exists. A stamp that already carries `gameVersion` keeps it. Change that list only between releases.
 
 ## Rules for fair scores
