@@ -208,17 +208,22 @@ export async function Hub({ setting, settingId, lands }: { setting: Setting; set
         <section className="px-4 pb-20 sm:pb-28">
           <div className="mx-auto max-w-7xl">
             <SectionTitle eyebrow="Who Holds Power" title="Organizations" id="organizations" />
-            <ul className={cn(strip, "sm:grid-cols-4 lg:grid-cols-[repeat(var(--n),minmax(0,1fr))]")} style={{ "--n": Math.min(orgs.length, 8) } as CSSProperties}>
+            {/* Below xl they sit four across on eight columns, each two wide, so a short last row starts further in and sits centered. */}
+            <ul className={cn(strip, "sm:max-xl:grid-cols-8 xl:grid-cols-[repeat(var(--n),minmax(0,1fr))]")} style={{ "--n": Math.min(orgs.length, 8) } as CSSProperties}>
               {orgs.map(({ org, land }) => (
-                <li key={`${land.slug}/${org.name}`} className="w-[42vw] max-w-[180px] shrink-0 snap-start sm:w-auto sm:max-w-none">
+                <li
+                  key={`${land.slug}/${org.name}`}
+                  className="@container w-[42vw] max-w-[180px] shrink-0 snap-start sm:w-auto sm:max-w-none sm:max-xl:col-span-2 sm:max-xl:[&:nth-last-child(3):nth-child(4n+1)]:col-start-2 sm:max-xl:[&:nth-last-child(2):nth-child(4n+1)]:col-start-3 sm:max-xl:[&:last-child:nth-child(4n+1)]:col-start-4"
+                >
                   <Link
                     href={orgHref(land, org)}
                     className="group relative flex aspect-[3/4] overflow-hidden rounded-lg border border-white/15 ring-4 ring-black/40 transition-[box-shadow,border-color] duration-1000 ease-max hover:border-white/30 hover:ring-primary-500"
                   >
-                    <Image {...picture(org.image, "(min-width: 1024px) 160px, (min-width: 640px) 25vw, 42vw")} alt="" fill loading="lazy" className="object-cover transition-[scale] duration-1000 ease-max group-hover:scale-105" />
+                    <Image {...picture(org.image, "(min-width: 1280px) 180px, (min-width: 640px) 25vw, 42vw")} alt="" fill loading="lazy" className="object-cover transition-[scale] duration-1000 ease-max group-hover:scale-105" />
                     <span className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent to-70%" />
                     <span className="relative mt-auto flex flex-col gap-1 p-3">
-                      <span className="font-display text-sm font-bold leading-tight text-white sm:text-base lg:text-sm" style={textShadow}>
+                      {/* The name sets no larger than a thirteen-letter word (Glimmerhollow) fits across its card, whatever the card's width. */}
+                      <span className="font-display text-[length:min(0.875rem,calc((100cqw_-_1.5rem)_/_9.6))] font-bold leading-tight text-white [overflow-wrap:anywhere] lg:max-xl:text-[length:min(1rem,calc((100cqw_-_1.5rem)_/_9.6))]" style={textShadow}>
                         {org.name}
                       </span>
                       <span className="font-mono text-3xs uppercase tracking-label text-accent-300" style={textShadow}>
