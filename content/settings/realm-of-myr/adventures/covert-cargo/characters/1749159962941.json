@@ -55,6 +55,7 @@
     "cantrips": ["mage-hand", "light", "ray-of-frost"],
     "spells": ["detect-magic", "fog-cloud", "charm-person", "magic-missile"],
     "spellbook": ["detect-magic", "identify", "comprehend-languages", "fog-cloud", "charm-person", "magic-missile"],
+    "pack": [{ "id": "pearl", "kind": "custom", "name": "Pearl", "description": "A pearl worth 100 GP, for the Identify spell.", "valueCp": 10000 }],
     "copper": 1300
   }
 }

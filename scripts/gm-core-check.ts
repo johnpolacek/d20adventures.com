@@ -596,7 +596,8 @@ async function npcFixedOutcome() {
   answer = { check: "cast", spell: "charm-person", targets: ["owlbear"], slot: 2 }
   assert.equal((await readAction("Lyra charms the owlbear with a level 2 slot.", lyra, scene)).cast?.cast.level, 1)
   // With both slots spent she cannot cast it, and a cantrip still goes. A spell that is not hers is not cast.
-  const spent = { ...lyra, spellSlots: [2] }
+  // Her pearl is set aside here, so Identify's need of one is seen below.
+  const spent = { ...lyra, spellSlots: [2], sheet: { ...lyra.sheet, pack: [] } }
   assert.deepEqual(await readAction("Lyra charms the owlbear.", spent, { present: [owlbear, spent] }), { roll: null })
   answer = { check: "cast", spell: "ray-of-frost" }
   assert.deepEqual((await readAction("Lyra casts Ray of Frost.", spent, { present: [owlbear, spent] })).roll?.rollType, "Ray of Frost")
@@ -606,7 +607,7 @@ async function npcFixedOutcome() {
   // Identify is in her book and not prepared: only as a Ritual, which spends nothing. A utility spell names no one.
   answer = { check: "cast", spell: "identify" }
   assert.deepEqual(await readAction("Lyra identifies the ring.", lyra, scene), { roll: null })
-  // Identify needs a pearl worth 100+ GP, which Lyra does not carry, so it is not cast. With one in her pack it is.
+  // Identify needs a pearl worth 100+ GP: without one it is not cast, and with one in her pack it is.
   answer = { check: "cast", spell: "identify", ritual: true }
   assert.deepEqual((await readAction("Lyra identifies the ring.", spent, { present: [spent] })).ruling?.name, "Material Component")
   const pearled = { ...spent, sheet: { ...spent.sheet, pack: [{ id: "pearl", kind: "custom", name: "Pearl", valueCp: 10000 }] } }

@@ -163,7 +163,7 @@ test("transferBetweenHeroAndPack moves copper, pack gear, and magic items while 
     pack: [{ id: "thieves-tools", kind: "equipment" }, { id: "basic-poison", kind: "poison", count: 2 }],
     items: [{ id: "ring-of-protection", attuned: true }],
   }
-  const heroB: Sheet = { ...lyra, copper: 500 }
+  const heroB: Sheet = { ...lyra, copper: 500, pack: [] }
 
   // Deposit coin into Party Pack.
   const depCoin = transferBetweenHeroAndPack(heroA, emptyPartyPack(), { direction: "toParty", what: "copper", amount: 500 })

@@ -52,6 +52,7 @@
     "cantrips": ["fire-bolt", "mage-hand", "prestidigitation"],
     "spells": ["mage-armor", "magic-missile", "grease", "detect-magic"],
     "spellbook": ["detect-magic", "identify", "mage-armor", "magic-missile", "grease", "comprehend-languages"],
+    "pack": [{ "id": "pearl", "kind": "custom", "name": "Pearl", "description": "A pearl worth 100 GP, for the Identify spell.", "valueCp": 10000 }],
     "copper": 1300
   }
 }
