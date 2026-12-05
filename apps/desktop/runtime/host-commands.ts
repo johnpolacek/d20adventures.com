@@ -40,6 +40,8 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
     figurePolicy: z.enum(FIGURE_POLICIES).optional(),
     // Whether guests' heroes are painted by this app's image CLI or keep their stock figure's portrait.
     portraitPolicy: z.enum(PORTRAIT_POLICIES).optional(),
+    // How many times a guest may have their hero painted again, each on this app's image credits.
+    portraitRepaints: z.number().int().min(0).max(3).optional(),
     token,
   }),
   // The host removes a seated guest before the game starts, with an optional note for them.
@@ -82,6 +84,8 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
   }),
   // Updates whether guests' heroes on this hosted table are painted or keep their stock figure's portrait.
   z.object({ kind: z.literal("hostSetPortraitPolicy"), adventureId: id, policy: z.enum(PORTRAIT_POLICIES), token }),
+  // Updates how many times a guest may have their hero painted again on this hosted table.
+  z.object({ kind: z.literal("hostSetPortraitRepaints"), adventureId: id, repaints: z.number().int().min(0).max(3), token }),
   // Queues a background 3D figure build job (`variant` in Blender, `sheet` A-pose preview, or `sculpt` via fal + Blender) on the host worker.
   z.object({
     kind: z.literal("hostQueueFigure"),
@@ -233,6 +237,7 @@ export async function hostCommand(
           bring: command.bring,
           ...(command.figurePolicy ? { figurePolicy: command.figurePolicy } : {}),
           ...(command.portraitPolicy ? { portraitPolicy: command.portraitPolicy } : {}),
+          ...(command.portraitRepaints !== undefined ? { portraitRepaints: command.portraitRepaints } : {}),
           // Arrivals this app wrote for its roster heroes. The host's GM writes the rest before the game starts.
           arrivals: Object.fromEntries(
             roster.flatMap((h) => (h.arrivals?.[command.planId] && [...command.characterIds, ...command.invites, ...command.ais].includes(h.id) ? [[h.id, h.arrivals[command.planId]]] : []))
@@ -259,6 +264,10 @@ export async function hostCommand(
       }
       case "hostSetPortraitPolicy": {
         await call(`/api/desktop/host/${command.adventureId}/figures`, { op: "portrait", policy: command.policy })
+        return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
+      }
+      case "hostSetPortraitRepaints": {
+        await call(`/api/desktop/host/${command.adventureId}/figures`, { op: "repaints", repaints: command.repaints })
         return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
       }
       case "hostQueueFigure": {

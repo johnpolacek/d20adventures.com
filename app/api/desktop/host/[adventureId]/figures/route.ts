@@ -10,6 +10,7 @@ import {
   queueFigureBuild,
   setAdventureFigurePolicy,
   setAdventurePortraitPolicy,
+  setAdventurePortraitRepaints,
 } from "@/lib/host/figures"
 import { hostedAdventure, hostErrorResponse } from "@/lib/host/server"
 
@@ -24,6 +25,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
     const body = (await request.json()) as {
       op?: unknown
       policy?: unknown
+      repaints?: unknown
       userId?: unknown
       characterId?: unknown
       figureId?: unknown
@@ -46,6 +48,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
     if (body.op === "portrait") {
       const policy = await setAdventurePortraitPolicy(adventure, body.policy)
       return NextResponse.json({ ok: true, policy })
+    }
+    if (body.op === "repaints") {
+      const repaints = await setAdventurePortraitRepaints(adventure, body.repaints)
+      return NextResponse.json({ ok: true, repaints })
     }
     if (typeof body.userId !== "string" || !body.userId) return NextResponse.json({ error: "Choose a seated player." }, { status: 400 })
     const characterId = typeof body.characterId === "string" ? body.characterId : undefined

@@ -16,8 +16,9 @@ import { convex } from "@/lib/convex/server"
 import { assignStockFigure, clearGuestFigure, figurePolicyOf, lobbyFiguresState, queueFigureBuild } from "@/lib/host/figures"
 import { hostErrorResponse, repaintHero } from "@/lib/host/server"
 
-// Player-facing 3D figure endpoint for the website lobby.
-// Only seated players in this hosted adventure can customize their own hero, strictly within the host's figurePolicy.
+// Player-facing hero art endpoint for the website lobby: the portrait and the 3D figure.
+// Only seated players in this hosted adventure can customize their own hero, strictly within the host's figurePolicy,
+// portrait setting and repaint limit.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ adventureId: string }> }) {
   try {
     const { userId } = await auth()
@@ -30,6 +31,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const body = (await request.json().catch(() => ({}))) as {
       op?: unknown
       characterId?: unknown
+      first?: unknown
       figureId?: unknown
       mode?: unknown
       baseId?: unknown
@@ -43,7 +45,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     if (body.op === "paint") {
       if (!characterId) return NextResponse.json({ error: "Choose a hero to paint." }, { status: 400 })
-      await repaintHero(adventure, characterId, userId)
+      await repaintHero(adventure, characterId, userId, body.first === true)
     } else if (body.op === "clear") {
       await clearGuestFigure(adventure, userId, characterId)
     } else if (body.op === "stock") {

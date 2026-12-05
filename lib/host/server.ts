@@ -1,6 +1,6 @@
 import type { Store } from "@d20/gm-core"
 import { assertGearControl } from "@d20/gm-core/access"
-import { type FigurePolicy, type FigureSheetPreview, type HeroFigureRef, isFigurePolicy, isHeroSilhouette, isPortraitPolicy, type PortraitPolicy } from "@d20/gm-core/host/figures"
+import { type FigurePolicy, type FigureSheetPreview, type HeroFigureRef, isFigurePolicy, isHeroSilhouette, isPortraitPolicy, isPortraitRepaints, type PortraitPolicy } from "@d20/gm-core/host/figures"
 import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } from "@d20/gm-core/host/jobs"
 import { hostOnline } from "@d20/gm-core/host/table"
 import { inCombat } from "@d20/gm-core/sheet/encounter-mode"
@@ -30,7 +30,7 @@ import { assertPlayerCharacterControl } from "@/lib/adventure-access"
 import { convex } from "@/lib/convex/server"
 import { serverSecret } from "@/lib/convex/server-secret"
 import { serverStore } from "@/lib/gm-server/store"
-import { ensureGuestFigure, figurePolicyOf, portraitPolicyOf } from "@/lib/host/figures"
+import { ensureGuestFigure, figurePolicyOf, portraitPolicyOf, portraitRepaintsOf } from "@/lib/host/figures"
 import { hostWaits, hostWatches, openLeft, openSeats, seatingOf, sheetId } from "@/lib/host/seats"
 import { readJsonFromS3, readJsonFromS3Cached, updateJsonOnS3, uploadFileToS3 } from "@/lib/s3-utils"
 import { toPCTemplate } from "@/lib/utils/character-mapping"
@@ -90,6 +90,8 @@ export async function createHostedAdventure(args: {
   figurePolicy?: FigurePolicy
   // Whether guests' heroes are painted by the host's image CLI or keep their stock figure's portrait.
   portraitPolicy?: PortraitPolicy
+  // How many times a guest may have their hero painted again.
+  portraitRepaints?: number
   // Arrivals the host's app already wrote for its roster heroes, by hero id.
   arrivals?: Record<string, unknown>
 }) {
@@ -157,6 +159,7 @@ export async function createHostedAdventure(args: {
     ...(args.bring ? { bring: args.bring } : {}),
     ...(figurePolicy ? { figurePolicy } : {}),
     ...(isPortraitPolicy(args.portraitPolicy) ? { portraitPolicy: args.portraitPolicy } : {}),
+    ...(isPortraitRepaints(args.portraitRepaints) ? { portraitRepaints: args.portraitRepaints } : {}),
   })
   if (manifest.heroHooks?.length) for (const h of roster.filter((h) => !arrivals[h.id])) await queueArrival(adventureId, keyOf(h.id), args.userId)
   // Auto-match (or reuse saved) 3D figures for any custom heroes seated by the host when 3D is allowed.
@@ -206,14 +209,21 @@ export async function queuePaint(adventureId: Id<"adventures">, characterId: str
   await convex.mutation(api.hosting.queuePaint, { secret: serverSecret(), adventureId, userId, characterId, heroId: sheet.id, ...(painted ? { art: artPaths(characterId) } : {}) })
 }
 
-/** Paints a seated guest's hero again, when the host chose painted portraits. */
-export async function repaintHero(adventure: Doc<"adventures">, characterId: string, userId: string) {
+/**
+ * Paints a seated guest's hero at their asking, when the host chose painted portraits. A hero still waiting on their
+ * first portrait is painted free. One already painted counts against the host's repaint limit, and is left alone
+ * where only a first portrait was asked for.
+ */
+export async function repaintHero(adventure: Doc<"adventures">, characterId: string, userId: string, firstOnly = false) {
   if (portraitPolicyOf(adventure) !== "paint") throw new HostError(403, "The host chose stock portraits for this game.")
   const seat = adventure.players?.find((p) => p.userId === userId && p.controlledBy !== "ai" && p.characterId === characterId)
   if (!seat || !characterId.startsWith("characters/")) throw new HostError(404, "That hero is not seated at this table.")
   const sheet = toPCTemplate(await readJsonFromS3(characterId).catch(() => null))
   if (!sheet?.id) throw new HostError(404, "That hero's sheet could not be read.")
-  await convex.mutation(api.hosting.repaint, { secret: serverSecret(), adventureId: adventure._id, userId, characterId, heroId: sheet.id })
+  const revision = sheet.image === artPath(characterId, "portrait")
+  if (revision && firstOnly) return
+  const asked = await convex.mutation(api.hosting.repaint, { secret: serverSecret(), adventureId: adventure._id, userId, characterId, heroId: sheet.id, revision })
+  if (asked === "spent") throw new HostError(403, "This hero has no repaints left at this table.")
 }
 
 async function runningPaint(adventureId: string, jobId: string) {
@@ -354,6 +364,8 @@ export async function hostedSummary(adventure: Doc<"adventures">, origin: string
     figurePolicy: figurePolicyOf(adventure),
     // Whether guests' heroes are painted or keep their stock figure's portrait.
     portraitPolicy: portraitPolicyOf(adventure),
+    // How many times a guest may have their hero painted again.
+    portraitRepaints: portraitRepaintsOf(adventure),
     // The guests at the table, whose hero sheets the host may open, each once with every hero they play.
     guests: guestsOf(adventure, sheets),
     players: adventure.playerIds.length,

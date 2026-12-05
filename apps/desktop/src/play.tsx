@@ -381,10 +381,11 @@ export function DesktopGame() {
     bring?: number,
     flex = false,
     figurePolicy?: FigurePolicy,
-    portraitPolicy?: PortraitPolicy
+    portraitPolicy?: PortraitPolicy,
+    portraitRepaints?: number
   ) => {
     setSending(true)
-    const res = await host({ kind: "hostCreate", planId: adventure, characterIds: you, invites, ais, open, flex, approve, watch, each, bring, figurePolicy, portraitPolicy })
+    const res = await host({ kind: "hostCreate", planId: adventure, characterIds: you, invites, ais, open, flex, approve, watch, each, bring, figurePolicy, portraitPolicy, portraitRepaints })
     setSending(false)
     if (res.error || !res.created) return setError(res.error ?? "Could not host the game.")
     await openHosted(res.created.adventureId)
@@ -568,6 +569,7 @@ export function DesktopGame() {
             onQueueFigure={(args) => void act(() => host({ kind: "hostQueueFigure", adventureId: hosting, ...args }))}
             onSetFigurePolicy={(policy) => void act(() => host({ kind: "hostSetFigurePolicy", adventureId: hosting, policy }))}
             onSetPortraitPolicy={(policy) => void act(() => host({ kind: "hostSetPortraitPolicy", adventureId: hosting, policy }))}
+            onSetPortraitRepaints={(repaints) => void act(() => host({ kind: "hostSetPortraitRepaints", adventureId: hosting, repaints }))}
             onSaveFalKey={saveFalKey}
             onStart={(ais) => void act(() => host({ kind: "hostStart", adventureId: hosting, ais }))}
             onHome={goHome}
@@ -682,8 +684,8 @@ export function DesktopGame() {
                             linked={acct.state?.linked ?? false}
                             onLink={() => void acct.start()}
                             capabilities={capabilities}
-                            onHost={(you, invites, ais, open, approve, watch, each, bring, flex, figurePolicy, portraitPolicy) =>
-                              void hostGame(you, invites, ais, open, approve, watch, each, bring, flex, figurePolicy, portraitPolicy)
+                            onHost={(you, invites, ais, open, approve, watch, each, bring, flex, figurePolicy, portraitPolicy, portraitRepaints) =>
+                              void hostGame(you, invites, ais, open, approve, watch, each, bring, flex, figurePolicy, portraitPolicy, portraitRepaints)
                             }
                           />
                         )}

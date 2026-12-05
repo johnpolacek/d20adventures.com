@@ -1,5 +1,6 @@
 import { v } from "convex/values"
 import { beatOnItsWay, jobLane, type LaneTarget, recordUploadedArt, selectNextJob, staleJobs } from "../packages/gm-core/src/host/jobs"
+import { DEFAULT_PORTRAIT_REPAINTS } from "../packages/gm-core/src/host/figures"
 import { isFocusGathering } from "../packages/gm-core/src/sheet/focus"
 import {
   answerSeatRequest,
@@ -42,9 +43,10 @@ export const setHost = mutation({
     bring: v.optional(v.number()),
     figurePolicy: v.optional(figurePolicyValidator),
     portraitPolicy: v.optional(portraitPolicyValidator),
+    portraitRepaints: v.optional(v.number()),
     arrivals: v.optional(v.record(v.string(), arrivalValidator)),
   },
-  handler: async (ctx, { secret, adventureId, userId, deviceId, seats, open, flex, approve, pick, each, bring, figurePolicy, portraitPolicy, arrivals }) => {
+  handler: async (ctx, { secret, adventureId, userId, deviceId, seats, open, flex, approve, pick, each, bring, figurePolicy, portraitPolicy, portraitRepaints, arrivals }) => {
     requireServer(secret)
     const adventure = await ctx.db.get(adventureId)
     if (!adventure) throw new Error("Adventure not found")
@@ -63,6 +65,7 @@ export const setHost = mutation({
         ...(open && bring && bring > 1 ? { bring: Math.min(bring, open) } : {}),
         ...(figurePolicy ? { figurePolicy } : {}),
         ...(portraitPolicy ? { portraitPolicy } : {}),
+        ...(portraitRepaints !== undefined ? { portraitRepaints } : {}),
         ...(arrivals && Object.keys(arrivals).length ? { arrivals } : {}),
       },
       updatedAt: Date.now(),
@@ -315,10 +318,13 @@ export const queuePaint = mutation({
   },
 })
 
-/** Paints a guest's hero again at their asking: forgets the table's art for them and queues a job, unless one is on its way. */
+/**
+ * Paints a guest's hero at their asking, unless a painting is on its way. A hero not yet painted is painted free. One
+ * already painted is painted again only while the host's limit allows, and keeps their art until the new art lands.
+ */
 export const repaint = mutation({
-  args: { secret: v.string(), adventureId: v.id("adventures"), userId: v.string(), characterId: v.string(), heroId: v.string() },
-  handler: async (ctx, { secret, adventureId, userId, characterId, heroId }) => {
+  args: { secret: v.string(), adventureId: v.id("adventures"), userId: v.string(), characterId: v.string(), heroId: v.string(), revision: v.optional(v.boolean()) },
+  handler: async (ctx, { secret, adventureId, userId, characterId, heroId, revision }) => {
     requireServer(secret)
     const adventure = await ctx.db.get(adventureId)
     const host = adventure?.host
@@ -328,12 +334,11 @@ export const repaint = mutation({
       .withIndex("by_adventure", (q) => q.eq("adventureId", adventureId))
       .order("desc")
       .take(50)
-    if (active.some((j) => j.kind === "paint" && j.characterId === characterId && (j.status === "queued" || j.status === "running"))) return
-    if (host.art?.[heroId]) {
-      const { [heroId]: _drop, ...art } = host.art
-      await ctx.db.patch(adventureId, { host: { ...host, art } })
-    }
-    await ctx.db.insert("gmJobs", { adventureId, kind: "paint", userId, characterId, status: "queued", createdAt: Date.now() })
+    if (active.some((j) => j.kind === "paint" && j.characterId === characterId && (j.status === "queued" || j.status === "running"))) return "active" as const
+    const again = Boolean(revision || host.art?.[heroId])
+    if (again && (host.repainted?.[heroId] ?? 0) >= (host.portraitRepaints ?? DEFAULT_PORTRAIT_REPAINTS)) return "spent" as const
+    await ctx.db.insert("gmJobs", { adventureId, kind: "paint", userId, characterId, ...(again ? { revision: true } : {}), status: "queued", createdAt: Date.now() })
+    return "queued" as const
   },
 })
 
@@ -462,6 +467,17 @@ export const setPortraitPolicy = mutation({
       host: { ...adventure.host, portraitPolicy },
       updatedAt: Date.now(),
     })
+  },
+})
+
+/** Updates how many times a guest may have their hero painted again on this hosted table. */
+export const setPortraitRepaints = mutation({
+  args: { secret: v.string(), adventureId: v.id("adventures"), portraitRepaints: v.number() },
+  handler: async (ctx, { secret, adventureId, portraitRepaints }) => {
+    requireServer(secret)
+    const adventure = await ctx.db.get(adventureId)
+    if (!adventure?.host) throw new Error("This adventure is not hosted")
+    await ctx.db.patch(adventureId, { host: { ...adventure.host, portraitRepaints }, updatedAt: Date.now() })
   },
 })
 
@@ -644,7 +660,11 @@ export const finishJob = mutation({
       const hero = sheetId(job.characterId ?? "")
       await ctx.db.patch(adventure._id, { host: { ...adventure.host, arrivals: { ...adventure.host.arrivals, [hero]: arrival } } })
     }
-    if (job.kind === "paint" && !error && art && adventure.host) await ctx.db.patch(adventure._id, { host: { ...adventure.host, art: { ...adventure.host.art, [art.heroId]: art.paths } } })
+    if (job.kind === "paint" && !error && art && adventure.host) {
+      const host = adventure.host
+      const repainted = job.revision ? { repainted: { ...host.repainted, [art.heroId]: (host.repainted?.[art.heroId] ?? 0) + 1 } } : {}
+      await ctx.db.patch(adventure._id, { host: { ...host, art: { ...host.art, [art.heroId]: art.paths }, ...repainted } })
+    }
     const status = error ? ("failed" as const) : ("done" as const)
     await ctx.db.patch(jobId, {
       status,

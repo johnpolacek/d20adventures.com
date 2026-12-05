@@ -78,6 +78,13 @@ export const PORTRAIT_POLICY_META: Record<PortraitPolicy, { shortLabel: string; 
   paint: { shortLabel: "Painted", summary: "Your Grok or Codex paints each guest's hero after they join." },
 }
 
+/** How many times a guest may have their hero painted again at one table, as the host sets it. Each spends the host's image credits. */
+export const PORTRAIT_REPAINT_CHOICES = [0, 1, 2, 3] as const
+// Unset, as for a table hosted before hosts could choose.
+export const DEFAULT_PORTRAIT_REPAINTS = 2
+export const isPortraitRepaints = (value: unknown): value is number =>
+  typeof value === "number" && (PORTRAIT_REPAINT_CHOICES as readonly number[]).includes(value)
+
 export const portraitSupportedBy = (policy: PortraitPolicy, caps?: HostFigureCapabilities | null): boolean =>
   policy === "stock" || Boolean(caps?.painter.available)
 
@@ -137,6 +144,8 @@ export type LobbyFiguresState = {
   jobs: LobbyFigureJob[]
   /** Recent portrait paint jobs, newest first, so a player sees their portrait being painted. */
   paints?: LobbyPaintJob[]
+  /** How many repaints the host allows each guest's hero, and how many each has had, by hero sheet id. */
+  repaints?: { limit: number; used: Record<string, number> }
 }
 
 /** A guest's portrait being painted by the host's image CLI, as the lobby shows it. */

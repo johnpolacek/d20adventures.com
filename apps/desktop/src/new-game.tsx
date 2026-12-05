@@ -1,5 +1,5 @@
 import { type AnimationEventHandler, type CSSProperties, useEffect, useState } from "react"
-import { type FigurePolicy, type HostFigureCapabilities, isFigurePolicy, isPortraitPolicy, type PortraitPolicy, policySupportedBy, portraitSupportedBy } from "@d20/gm-core/host/figures"
+import { DEFAULT_PORTRAIT_REPAINTS, type FigurePolicy, type HostFigureCapabilities, isFigurePolicy, isPortraitPolicy, isPortraitRepaints, type PortraitPolicy, policySupportedBy, portraitSupportedBy } from "@d20/gm-core/host/figures"
 import { ModuleCover, playersLine } from "@d20/ui/adventure/module-cover"
 import { Button, buttonClassName, Option, Steady } from "@d20/ui/button"
 import { Presence, Swap } from "@d20/ui/presence"
@@ -96,7 +96,8 @@ export function NewGame(props: {
     bring?: number,
     flex?: boolean,
     figurePolicy?: FigurePolicy,
-    portraitPolicy?: PortraitPolicy
+    portraitPolicy?: PortraitPolicy,
+    portraitRepaints?: number
   ) => void
 }) {
   const info = props.adventures.find((a) => a.id === props.adventure)
@@ -153,6 +154,21 @@ export function NewGame(props: {
     setPickedPortrait(policy)
     try {
       localStorage.setItem("d20.hostPortraitPolicy", policy)
+    } catch {}
+  }
+  // How many times a guest may have their hero painted again, each on this app's image credits.
+  const [repaints, setRepaints] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem("d20.hostPortraitRepaints") ?? Number.NaN)
+      return isPortraitRepaints(saved) ? saved : DEFAULT_PORTRAIT_REPAINTS
+    } catch {
+      return DEFAULT_PORTRAIT_REPAINTS
+    }
+  })
+  const chooseRepaints = (n: number) => {
+    setRepaints(n)
+    try {
+      localStorage.setItem("d20.hostPortraitRepaints", String(n))
     } catch {}
   }
   // The hero the player last held, so leaving a guest's choice of hero gives it back.
@@ -482,9 +498,11 @@ export function NewGame(props: {
           <div className={cn(siteLabel, "mb-3")}>Player Character Art</div>
           <CharacterArtPicker
             portrait={portraitPolicy}
+            repaints={repaints}
             figure={figurePolicy}
             capabilities={props.capabilities}
             onPortrait={choosePortrait}
+            onRepaints={chooseRepaints}
             onFigure={choosePolicy}
             onSaveFalKey={props.onSaveFalKey}
           />
@@ -538,7 +556,8 @@ export function NewGame(props: {
                       open > 1 ? Math.min(bring, open) : undefined,
                       flex,
                       figurePolicy,
-                      portraitPolicy
+                      portraitPolicy,
+                      repaints
                     )
                   : props.onLink?.()
               }

@@ -1,6 +1,7 @@
 import {
   DEFAULT_FIGURE_POLICY,
   DEFAULT_PORTRAIT_POLICY,
+  DEFAULT_PORTRAIT_REPAINTS,
   FIGURE_SHEET_FILES,
   FIGURE_SHEET_MAX_BYTES,
   type FigureJobRequest,
@@ -18,6 +19,7 @@ import {
   isFigurePolicy,
   isFigureSheetFile,
   isPortraitPolicy,
+  isPortraitRepaints,
   isHeroFigureFile,
   isHeroFigureKind,
   isSafeFigureHash,
@@ -76,6 +78,18 @@ export async function setAdventurePortraitPolicy(adventure: Doc<"adventures">, p
   return policy
 }
 
+/** How many times a guest may have their hero painted again on a hosted table. */
+export function portraitRepaintsOf(adventure: Pick<Doc<"adventures">, "host">): number {
+  return isPortraitRepaints(adventure.host?.portraitRepaints) ? adventure.host.portraitRepaints : DEFAULT_PORTRAIT_REPAINTS
+}
+
+/** Updates how many times a guest may have their hero painted again on a hosted table. */
+export async function setAdventurePortraitRepaints(adventure: Doc<"adventures">, repaints: unknown): Promise<number> {
+  if (!isPortraitRepaints(repaints)) throw new HostError(400, "Choose how many repaints guests may have.")
+  await convex.mutation(api.hosting.setPortraitRepaints, { secret: serverSecret(), adventureId: adventure._id, portraitRepaints: repaints })
+  return repaints
+}
+
 /** Loads the hosted table's 3D policy, assigned figures, sheet previews, and recent figure jobs for the web lobby. */
 export async function lobbyFiguresState(adventure: Doc<"adventures">): Promise<LobbyFiguresState | undefined> {
   if (!adventure.host) return undefined
@@ -99,6 +113,7 @@ export async function lobbyFiguresState(adventure: Doc<"adventures">): Promise<L
     paints: recent
       .filter((j) => j.kind === "paint")
       .map((j) => ({ id: j._id, ...(j.characterId ? { characterId: j.characterId } : {}), status: j.status, ...(j.error ? { error: j.error } : {}) })),
+    repaints: { limit: portraitRepaintsOf(adventure), used: adventure.host.repainted ?? {} },
   }
 }
 

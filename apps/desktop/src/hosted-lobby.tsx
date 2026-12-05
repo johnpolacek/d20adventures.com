@@ -1,6 +1,7 @@
 import {
   DEFAULT_FIGURE_POLICY,
   DEFAULT_PORTRAIT_POLICY,
+  DEFAULT_PORTRAIT_REPAINTS,
   type FigureJobMaker,
   type FigureJobMode,
   type FigurePolicy,
@@ -724,6 +725,7 @@ export function HostedLobby(props: {
   onQueueFigure?: (args: QueueFigureArgs) => void
   onSetFigurePolicy?: (policy: FigurePolicy) => void
   onSetPortraitPolicy?: (policy: PortraitPolicy) => void
+  onSetPortraitRepaints?: (repaints: number) => void
   onSaveFalKey?: (key: string) => Promise<void>
   // Where guests choose first, the heroes nobody chose that go to AI. The rest are the host's.
   onStart: (ais?: string[]) => void
@@ -735,6 +737,7 @@ export function HostedLobby(props: {
   const hostSeats = props.summary.hostSeats ?? []
   const figurePolicy: FigurePolicy = props.summary.figurePolicy ?? DEFAULT_FIGURE_POLICY
   const portraitPolicy: PortraitPolicy = props.summary.portraitPolicy ?? DEFAULT_PORTRAIT_POLICY
+  const portraitRepaints = props.summary.portraitRepaints ?? DEFAULT_PORTRAIT_REPAINTS
   // The heroes nobody has chosen, where guests choose first. Guests take all but the last, which is the host's.
   const left = props.summary.left ?? []
   const hostHeroes = hostSeats.length
@@ -810,10 +813,12 @@ export function HostedLobby(props: {
               <div className={cn(siteLabel, "mb-3")}>Player Character Art</div>
               <CharacterArtPicker
                 portrait={portraitPolicy}
+                repaints={portraitRepaints}
                 figure={figurePolicy}
                 capabilities={props.capabilities}
                 disabled={props.busy}
                 onPortrait={(policy) => props.onSetPortraitPolicy?.(policy)}
+                onRepaints={(n) => props.onSetPortraitRepaints?.(n)}
                 onFigure={props.onSetFigurePolicy}
                 onSaveFalKey={props.onSaveFalKey}
               />

@@ -5,6 +5,7 @@ import {
   type HostFigureCapabilities,
   PORTRAIT_POLICIES,
   PORTRAIT_POLICY_META,
+  PORTRAIT_REPAINT_CHOICES,
   type PortraitPolicy,
   policySupportedBy,
   portraitSupportedBy,
@@ -95,14 +96,19 @@ function FalKeyForm(props: { onSave: (key: string) => Promise<void> }) {
   )
 }
 
-// What art guests' heroes get at a hosted table: a painted or stock portrait, and how far 3D figures go. Options this
-// machine cannot make are shown but disabled, with what it needs.
+const repaintSummary = (n: number) =>
+  n === 0 ? "Each guest's hero is painted once, with no repaints." : `A guest may paint their hero again ${n === 1 ? "once" : `up to ${n} times`}. Each repaint uses your image credits.`
+
+// What art guests' heroes get at a hosted table: a painted or stock portrait, how many repaints a guest may ask for,
+// and how far 3D figures go. Options this machine cannot make are shown but disabled, with what it needs.
 export function CharacterArtPicker(props: {
   portrait: PortraitPolicy
+  repaints: number
   figure: FigurePolicy
   capabilities?: HostFigureCapabilities | null
   disabled?: boolean
   onPortrait: (policy: PortraitPolicy) => void
+  onRepaints: (repaints: number) => void
   onFigure: (policy: FigurePolicy) => void
   // Saves a fal key from here, where Blender is installed and only the key is missing.
   onSaveFalKey?: (key: string) => Promise<void>
@@ -129,6 +135,23 @@ export function CharacterArtPicker(props: {
           )
         })}
       </Row>
+      {props.portrait === "paint" && (
+        <Row label="Repaints per Guest Hero" summary={repaintSummary(props.repaints)}>
+          {PORTRAIT_REPAINT_CHOICES.map((n) => (
+            <Option
+              key={n}
+              size="xs"
+              active={props.repaints === n}
+              aria-pressed={props.repaints === n}
+              disabled={props.disabled}
+              className="px-2.5 py-1 font-sans text-2xs"
+              onClick={() => props.onRepaints(n)}
+            >
+              {n === 0 ? "None" : n}
+            </Option>
+          ))}
+        </Row>
+      )}
       <Row label="3D Figure" meta={FIGURE_POLICY_META[props.figure].cost} summary={FIGURE_POLICY_META[props.figure].summary}
         need={need.figure}
         after={props.onSaveFalKey && props.capabilities?.blender.available && !props.capabilities.fal.configured ? <FalKeyForm onSave={props.onSaveFalKey} /> : undefined}

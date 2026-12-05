@@ -129,6 +129,10 @@ export default defineSchema({
         art: v.optional(v.record(v.string(), v.object({ front: v.string(), back: v.string(), portrait: v.string() }))),
         // Host-chosen portrait for guests' heroes: their stock figure's, or painted by the host's image CLI. Unset, painted.
         portraitPolicy: v.optional(v.union(v.literal("stock"), v.literal("paint"))),
+        // How many times a guest may have their hero painted again here. Unset, the default in gm-core's host/figures.
+        portraitRepaints: v.optional(v.number()),
+        // How many of those each hero has had, by hero sheet id. A painting that fails is not counted.
+        repainted: v.optional(v.record(v.string(), v.number())),
         // Host-chosen cap on which 3D figure options seated players may use or request for their hero.
         figurePolicy: v.optional(
           v.union(v.literal("none"), v.literal("stock"), v.literal("variant"), v.literal("lowpoly"), v.literal("hi3d"))
@@ -223,6 +227,8 @@ export default defineSchema({
     heroConcept: v.optional(v.object({ name: v.string(), gender: v.optional(v.string()), background: v.string(), hook: v.optional(v.string()) })),
     // Which pictures a running paint job has uploaded so far; all three must be present before finishing.
     uploadedKinds: v.optional(v.array(v.union(v.literal("front"), v.literal("back"), v.literal("portrait")))),
+    // True for a paint job that paints a hero again, which counts against the host's repaint limit once it is done.
+    revision: v.optional(v.boolean()),
     // Parameters for a host-run 3D figure build job (`variant` in Blender, `sheet` A-pose preview, or `sculpt` via fal + Blender).
     figureRequest: v.optional(
       v.object({
