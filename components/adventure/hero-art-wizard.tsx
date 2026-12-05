@@ -2,6 +2,7 @@
 
 import { DEFAULT_FIGURE_POLICY, HERO_SILHOUETTE, isHeroSilhouette, type LobbyFiguresState } from "@d20/gm-core/host/figures"
 import { Button } from "@d20/ui/button"
+import { Dialog, DialogContent, DialogTitle } from "@d20/ui/dialog"
 import { Check } from "@d20/ui/pen-icons"
 import { siteLabel } from "@d20/ui/site"
 import { useEffect, useState } from "react"
@@ -13,8 +14,9 @@ const wellClass = "rounded-xl border border-white/10 bg-[#0d0d13]/90 p-4 shadow-
 
 type Step = "portrait" | "figure"
 
-// Once a guest is seated, walks them through their hero's art: the portrait the host's app paints from their
-// description, then the 3D figure the host allows. Finished, it folds to one row they can open again.
+// Once a guest is seated, a dialog walks them through their hero's art: the portrait the host's app paints from their
+// description, then the 3D figure the host allows. It opens by itself the first time, and the lobby keeps one row
+// with Edit Art to open it again.
 export function HeroArtWizard({
   adventureId,
   target,
@@ -90,8 +92,8 @@ export function HeroArtWizard({
           : "Your portrait is painted from your character description."
         : "Painted from your character description."
 
-  if (done) {
-    return (
+  return (
+    <>
       <section className={cn(wellClass, "flex flex-wrap items-center justify-between gap-3")}>
         <div className="flex min-w-0 items-center gap-3">
           <img src={pictureAt(portrait, 48)} alt="" className="size-12 shrink-0 rounded-full border border-accent-300/60 object-cover object-[50%_15%]" />
@@ -108,75 +110,75 @@ export function HeroArtWizard({
           Edit Art
         </Button>
       </section>
-    )
-  }
 
-  return (
-    <section className={cn(wellClass, "enter-rise space-y-5")}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className={siteLabel}>Your Hero’s Art</div>
-          <div className="mt-0.5 font-display text-xl text-accent-200">{pc.name}</div>
-        </div>
-        {steps.length > 1 && (
-          <ol aria-label="Art steps" className="flex items-center gap-2 font-sans text-xs">
-            {steps.map((s, i) => (
-              <li key={s}>
-                <button
-                  type="button"
-                  aria-current={s === step ? "step" : undefined}
-                  onClick={() => setStep(s)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors",
-                    s === step
-                      ? "border-accent-300/45 bg-accent-300/12 font-medium text-accent-200"
-                      : i < index
-                        ? "border-roll-success/35 bg-roll-success/10 text-roll-success"
-                        : "border-white/10 bg-white/[0.02] text-white/55 hover:text-white/80"
-                  )}
-                >
-                  {i < index ? <Check aria-hidden="true" className="size-3" /> : <span className="text-3xs">{i + 1}</span>}
-                  <span>{s === "portrait" ? "Portrait" : "3D Figure"}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        )}
-      </div>
-
-      {step === "portrait" ? (
-        <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
-          <div className="relative shrink-0">
-            <img
-              src={pictureAt(portrait, 160)}
-              alt={`${pc.name}’s portrait`}
-              className={cn("size-40 rounded-full border-2 border-accent-300 object-cover object-[50%_15%]", painting && "animate-pulse")}
-            />
-          </div>
-          <div className="grid gap-3">
-            <p className="font-sans text-sm text-white/75">{portraitStatus}</p>
-            {error && <p className="rounded-lg border border-red-400/30 bg-red-950/40 px-3 py-2 font-sans text-xs text-red-200">{error}</p>}
-            {!painting && (
-              <div>
-                <Button variant="outline" size="xs" disabled={busy || offline} onClick={() => void repaint()}>
-                  {waiting ? "Paint Portrait" : "Paint Again"}
-                </Button>
-              </div>
+      <Dialog open={!done} onOpenChange={(open) => !open && finish(true)}>
+        <DialogContent className="max-h-[90vh] gap-5 overflow-y-auto sm:max-w-2xl">
+          <div className="flex flex-wrap items-center justify-between gap-3 pr-6">
+            <div>
+              <div className={siteLabel}>Your Hero’s Art</div>
+              <DialogTitle className="mt-0.5">{pc.name}</DialogTitle>
+            </div>
+            {steps.length > 1 && (
+              <ol aria-label="Art steps" className="flex items-center gap-2 font-sans text-xs">
+                {steps.map((s, i) => (
+                  <li key={s}>
+                    <button
+                      type="button"
+                      aria-current={s === step ? "step" : undefined}
+                      onClick={() => setStep(s)}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors",
+                        s === step
+                          ? "border-accent-300/45 bg-accent-300/12 font-medium text-accent-200"
+                          : i < index
+                            ? "border-roll-success/35 bg-roll-success/10 text-roll-success"
+                            : "border-white/10 bg-white/[0.02] text-white/55 hover:text-white/80"
+                      )}
+                    >
+                      {i < index ? <Check aria-hidden="true" className="size-3" /> : <span className="text-3xs">{i + 1}</span>}
+                      <span>{s === "portrait" ? "Portrait" : "3D Figure"}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
             )}
           </div>
-        </div>
-      ) : (
-        <HeroFigureCard adventureId={adventureId} target={target} state={state} isHost={false} hostOnline={hostOnline} onUpdate={onUpdate} />
-      )}
 
-      <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4">
-        <Button variant="plain" size="xs" disabled={index === 0} onClick={() => setStep(steps[index - 1])} className={cn(index === 0 && "invisible")}>
-          Back
-        </Button>
-        <Button variant="primary" size="xs" onClick={() => (last ? finish(true) : setStep(steps[index + 1]))}>
-          {last ? "Done" : "Next: 3D Figure"}
-        </Button>
-      </div>
-    </section>
+          {step === "portrait" ? (
+            <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+              <div className="relative shrink-0">
+                <img
+                  src={pictureAt(portrait, 160)}
+                  alt={`${pc.name}’s portrait`}
+                  className={cn("size-40 rounded-full border-2 border-accent-300 object-cover object-[50%_15%]", painting && "animate-pulse")}
+                />
+              </div>
+              <div className="grid gap-3">
+                <p className="font-sans text-sm text-white/75">{portraitStatus}</p>
+                {error && <p className="rounded-lg border border-red-400/30 bg-red-950/40 px-3 py-2 font-sans text-xs text-red-200">{error}</p>}
+                {!painting && (
+                  <div>
+                    <Button variant="outline" size="xs" disabled={busy || offline} onClick={() => void repaint()}>
+                      {waiting ? "Paint Portrait" : "Paint Again"}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <HeroFigureCard adventureId={adventureId} target={target} state={state} isHost={false} hostOnline={hostOnline} onUpdate={onUpdate} />
+          )}
+
+          <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4">
+            <Button variant="plain" size="xs" disabled={index === 0} onClick={() => setStep(steps[index - 1])} className={cn(index === 0 && "invisible")}>
+              Back
+            </Button>
+            <Button variant="primary" size="xs" onClick={() => (last ? finish(true) : setStep(steps[index + 1]))}>
+              {last ? "Done" : "Next: 3D Figure"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
