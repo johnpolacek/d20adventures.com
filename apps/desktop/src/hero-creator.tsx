@@ -347,14 +347,14 @@ export function HeroCreator(props: {
         <section
           className={cn(
             "enter-rise relative flex flex-col items-start gap-5 rounded-xl border border-white/10 bg-black/35 p-5 sm:my-6 sm:block sm:py-3 sm:pr-6",
-            standIn ? "sm:ml-19.5 sm:pl-26" : "sm:pl-6",
+            standIn ? "sm:ml-13.5 sm:pl-20" : "sm:pl-6",
           )}
         >
           {standIn && (
             <img
               src={standIn}
               alt=""
-              className="size-24 shrink-0 rounded-full border-2 border-accent-300 object-cover object-[50%_15%] shadow-[0_0_0_5px_rgb(8_8_11),0_0_0_6px_color-mix(in_oklab,var(--color-accent-300)_45%,transparent),0_0_40px_color-mix(in_oklab,var(--color-accent-300)_16%,transparent)] sm:absolute sm:top-1/2 sm:-left-18 sm:size-36 sm:-translate-y-1/2"
+              className="size-20 shrink-0 rounded-full border-2 border-accent-300 object-cover object-[50%_15%] shadow-[0_0_0_5px_rgb(8_8_11),0_0_0_6px_color-mix(in_oklab,var(--color-accent-300)_45%,transparent),0_0_40px_color-mix(in_oklab,var(--color-accent-300)_16%,transparent)] sm:absolute sm:top-1/2 sm:-left-12 sm:size-24 sm:-translate-y-1/2"
             />
           )}
           <div className="grid gap-2">

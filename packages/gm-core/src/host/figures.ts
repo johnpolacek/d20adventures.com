@@ -78,18 +78,11 @@ export const portraitSupportedBy = (policy: PortraitPolicy, caps?: HostFigureCap
 
 /** What a player making a hero for a hosted table is told about the art their hero will get. */
 export function playerArtNote(portrait: PortraitPolicy, figure: FigurePolicy): string[] {
-  const made = [
-    portrait === "paint" ? "create a portrait" : "",
-    figure === "stock"
-      ? "pick a 3D figure"
-      : figure === "variant"
-        ? "create a 3D figure in your colors"
-        : figure === "hi3d"
-          ? "create a custom 3D figure"
-          : "",
-  ].filter(Boolean)
-  if (!made.length) return ["This table plays with stock portraits and 2D standees."]
-  return [`After your character has joined the adventure, you will be able to ${made.join(" and ")}.`]
+  const made = [portrait === "paint" && "a portrait", (figure === "variant" || figure === "hi3d") && "a 3D figure"].filter(Boolean)
+  const pick = figure === "stock" ? "pick a 3D figure" : ""
+  if (!made.length && !pick) return ["This table plays with stock portraits and 2D standees."]
+  const create = made.length ? `create ${made.join(" and ")} from your character description` : ""
+  return [`After you have joined the adventure, you will be able to ${[create, pick].filter(Boolean).join(" and ")}.`]
 }
 
 /** Highest 3D policy this host machine can actually execute given its installed tools. */
