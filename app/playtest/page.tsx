@@ -51,6 +51,14 @@ export default async function PlaytestPage() {
               <a href={gameplayVideos} target="_blank" rel="noopener noreferrer" className="text-white underline decoration-accent-200/40 underline-offset-4 transition-[color,opacity] duration-150 hover:text-accent-200 active:opacity-70">
                 latest gameplay videos
               </a>
+              {/* On a laptop the demo's button sits below the fold, so the opening names it too. */}
+              <span className="max-sm:hidden">
+                , or{" "}
+                <Link href={soloDemo} className="text-white underline decoration-accent-200/40 underline-offset-4 transition-[color,opacity] duration-150 hover:text-accent-200 active:opacity-70">
+                  play the solo demo
+                </Link>{" "}
+                in your browser
+              </span>
               .
             </p>
           </header>

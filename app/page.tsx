@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import RedirectHandler from "@/components/nav/redirect-handler"
 import { textShadowSpreadLight } from "@d20/ui/typography/styles"
 import Image from "@d20/ui/native-image"
@@ -11,6 +12,9 @@ import { REALM_ART } from "@/app/playtest/realm-art"
 import { demoAdventure } from "@/lib/wiki-adventures/local-runtime"
 
 const SETTING = "realm-of-myr"
+
+// The tab and a search result say what the game is. Share cards keep the site's own title and line (app/layout.tsx).
+export const metadata: Metadata = { title: "D20 Adventures: A Free, Open Source 5E RPG With an AI Game Master" }
 
 export default function HomePage() {
   // Become a Playtester leads to a page painted with the realm, so it is fetched now and is there when that page opens.
