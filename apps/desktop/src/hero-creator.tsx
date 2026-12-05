@@ -401,7 +401,7 @@ export function HeroCreator(props: {
             <div>
               <div className={siteLabel}>Create New Character</div>
               <Heading variant="h3" as="h2" className="mt-0.5 text-xl sm:text-2xl">
-                {(step === "rules" && idea.name.trim()) || (step === "review" && hero?.name.trim()) || title}
+                {(step !== "review" && idea.name.trim()) || (step === "review" && hero?.name.trim()) || title}
               </Heading>
             </div>
           </div>
@@ -613,7 +613,7 @@ export function HeroCreator(props: {
           {step === "pick" && (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
-                <Heading variant="h2">New Hero</Heading>
+                <Heading variant="h2">{idea.name.trim() || title}</Heading>
                 <Button variant="outline" size="xs" type="button" disabled={!menu || !pick || generating} onClick={randomize} className="gap-1.5">
                   <Dices aria-hidden="true" className="size-3.5 text-accent-300" />
                   <span>Randomize</span>
