@@ -75,7 +75,7 @@ for (const name of ["backgrounds", "art"]) await cp(resolve(root, `public/images
 await cp(resolve(root, "public/images/d20.jpg"), resolve(app, "public/images/d20.jpg"))
 // The silhouette a hero stands as until their portrait is painted.
 await mkdir(resolve(app, "public/images/app/characters"), { recursive: true })
-await cp(resolve(root, "public/images/app/characters/default.png"), resolve(app, "public/images/app/characters/default.png"))
+await cp(resolve(root, "public/images/app/characters/silhouette.jpg"), resolve(app, "public/images/app/characters/silhouette.jpg"))
 // The title screen's figures, at the path the site serves them from, each with the figure.json that says how it
 // moves. Every other figure downloads with its adventure. The models are not in git: the asset library's own copy is
 // taken when it is here, else the published one, kept between builds.

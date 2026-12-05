@@ -1,6 +1,6 @@
 import type { Store } from "@d20/gm-core"
 import { assertGearControl } from "@d20/gm-core/access"
-import { type FigurePolicy, type FigureSheetPreview, HERO_SILHOUETTE, type HeroFigureRef, isFigurePolicy, isPortraitPolicy, type PortraitPolicy } from "@d20/gm-core/host/figures"
+import { type FigurePolicy, type FigureSheetPreview, type HeroFigureRef, isFigurePolicy, isHeroSilhouette, isPortraitPolicy, type PortraitPolicy } from "@d20/gm-core/host/figures"
 import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } from "@d20/gm-core/host/jobs"
 import { hostOnline } from "@d20/gm-core/host/table"
 import { inCombat } from "@d20/gm-core/sheet/encounter-mode"
@@ -200,7 +200,7 @@ export async function queuePaint(adventureId: Id<"adventures">, characterId: str
   const sheet = toPCTemplate(await readJsonFromS3(characterId).catch(() => null))
   if (!sheet?.id) return
   const painted = sheet.image === artPath(characterId, "portrait")
-  if (sheet.image && !painted && !sheet.image.startsWith("/stage/") && sheet.image !== HERO_SILHOUETTE) return
+  if (sheet.image && !painted && !sheet.image.startsWith("/stage/") && !isHeroSilhouette(sheet.image)) return
   const adventure = painted ? null : await convex.query(api.adventure.getAdventureById, { adventureId }).catch(() => null)
   if (adventure && portraitPolicyOf(adventure) === "stock") return
   await convex.mutation(api.hosting.queuePaint, { secret: serverSecret(), adventureId, userId, characterId, heroId: sheet.id, ...(painted ? { art: artPaths(characterId) } : {}) })

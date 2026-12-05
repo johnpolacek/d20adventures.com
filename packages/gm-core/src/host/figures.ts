@@ -5,7 +5,9 @@
 export type HeroFigureKind = "stock" | "variant" | "custom"
 
 /** The portrait a guest's hero wears until the host paints theirs, at the same path on the site and in the app. */
-export const HERO_SILHOUETTE = "/images/app/characters/default.png"
+export const HERO_SILHOUETTE = "/images/app/characters/silhouette.jpg"
+/** Whether a sheet's image is a silhouette still waiting to be painted, the wide first one included. */
+export const isHeroSilhouette = (image?: string) => image === HERO_SILHOUETTE || image === "/images/app/characters/default.png"
 
 export const FIGURE_JOB_MODES = ["variant", "sheet", "sculpt"] as const
 export type FigureJobMode = (typeof FIGURE_JOB_MODES)[number]
