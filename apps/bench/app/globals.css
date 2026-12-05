@@ -328,6 +328,7 @@ html[data-update-theme="dark"] {
 .b-trade-dot {
   stroke: var(--b-panel-solid);
   stroke-width: 2.5;
+  stroke-linejoin: round;
 }
 .b-trade-label {
   font-size: 15px;

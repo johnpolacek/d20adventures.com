@@ -25,6 +25,8 @@ const left = 64
 const right = 24
 const top = 48
 const bottom = 480
+// Each point's mark: the shield of the Ledger's swatches, centered on its point.
+const SHIELD = "M-8 -9H8V2L0 10L-8 2Z"
 
 /** Round steps for an axis from `lo` to past `hi`. */
 function ticks(lo: number, hi: number, count = 6) {
@@ -160,7 +162,7 @@ export function LedgerTradeChart<K extends string>({
           )
         })}
         {shown.map((p) => (
-          <circle key={p.id} className="up-trade-dot" cx={x(p.v)} cy={y(p.score)} r="7" fill={p.color} />
+          <path key={p.id} className="up-trade-dot" transform={`translate(${x(p.v)} ${y(p.score)})`} d={SHIELD} fill={p.color} />
         ))}
         {labels.map((l) =>
           l.far ? <line key={`to${l.id}`} className="up-trade-leader" x1={l.px} y1={l.py} x2={l.reach.x} y2={l.reach.y} stroke={l.color} /> : null,
