@@ -8,7 +8,7 @@
     "height": 0.86
   },
   "budget": {
-    "tris": 6500
+    "tris": 7500
   },
   "checks": {
     "max_gap_mm": 0.5,
@@ -25,47 +25,59 @@
     "wood_oak": {
       "group": "D20_Wear_Wood",
       "inputs": {
-        "Base Color": [0.15, 0.082, 0.038],
-        "Dark Color": [0.042, 0.022, 0.010],
-        "Edge Color": [0.30, 0.20, 0.10],
-        "Scale": 5.2,
-        "Wear": 0.72,
-        "Grime": 0.70,
+        "Base Color": [0.145, 0.080, 0.038],
+        "Dark Color": [0.028, 0.015, 0.007],
+        "Edge Color": [0.35, 0.245, 0.135],
+        "Scale": 6.2,
+        "Wear": 0.90,
+        "Grime": 0.85,
         "Seed": 1.7
+      }
+    },
+    "wood_oak_aged": {
+      "group": "D20_Wear_Wood",
+      "inputs": {
+        "Base Color": [0.095, 0.058, 0.032],
+        "Dark Color": [0.020, 0.012, 0.007],
+        "Edge Color": [0.28, 0.21, 0.13],
+        "Scale": 7.4,
+        "Wear": 0.92,
+        "Grime": 0.90,
+        "Seed": 21.4
       }
     },
     "wood_trim": {
       "group": "D20_Wear_Wood",
       "inputs": {
-        "Base Color": [0.105, 0.056, 0.026],
-        "Dark Color": [0.030, 0.016, 0.008],
-        "Edge Color": [0.24, 0.155, 0.075],
-        "Scale": 6.4,
-        "Wear": 0.78,
-        "Grime": 0.75,
+        "Base Color": [0.085, 0.046, 0.022],
+        "Dark Color": [0.018, 0.010, 0.005],
+        "Edge Color": [0.27, 0.185, 0.095],
+        "Scale": 7.0,
+        "Wear": 0.92,
+        "Grime": 0.88,
         "Seed": 7.3
       }
     },
     "wood_core": {
       "group": "D20_Wear_Wood",
       "inputs": {
-        "Base Color": [0.040, 0.024, 0.013],
-        "Dark Color": [0.014, 0.009, 0.005],
-        "Edge Color": [0.09, 0.055, 0.030],
+        "Base Color": [0.028, 0.017, 0.009],
+        "Dark Color": [0.010, 0.006, 0.003],
+        "Edge Color": [0.06, 0.038, 0.020],
         "Scale": 7.0,
-        "Wear": 0.25,
-        "Grime": 0.85,
+        "Wear": 0.20,
+        "Grime": 0.95,
         "Seed": 13.1
       }
     },
     "iron_forged": {
       "group": "D20_Wear_Iron",
       "inputs": {
-        "Base Color": [0.045, 0.049, 0.056],
-        "Edge Color": [0.42, 0.44, 0.48],
-        "Rust Color": [0.135, 0.044, 0.015],
-        "Wear": 0.85,
-        "Rust": 0.44,
+        "Base Color": [0.032, 0.035, 0.040],
+        "Edge Color": [0.50, 0.52, 0.56],
+        "Rust Color": [0.17, 0.050, 0.014],
+        "Wear": 0.92,
+        "Rust": 0.78,
         "Seed": 4.2
       }
     }

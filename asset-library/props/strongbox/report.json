@@ -2,11 +2,11 @@
   "id": "strongbox",
   "ok": true,
   "failures": [],
-  "total_tris": 6336,
-  "tri_budget": 6500,
+  "total_tris": 7488,
+  "tri_budget": 7500,
   "bounds_m": {
     "actual": [
-      1.3416,
+      1.3433,
       0.946,
       0.8625
     ],
@@ -16,13 +16,13 @@
       0.86
     ],
     "delta": [
-      0.0184,
+      0.0167,
       0.006,
       0.0025
     ]
   },
   "origin": {
-    "center_x": 0.0001,
+    "center_x": -0.0015,
     "center_y": -0.0165,
     "base_z": 0.0
   },
@@ -58,11 +58,11 @@
       "id": "body_planks",
       "parent": "inner_core",
       "material": "wood_oak",
-      "tris": 704,
+      "tris": 1216,
       "size_cm": [
-        124.5,
-        80.5,
-        55.7
+        125.1,
+        81.2,
+        56.2
       ],
       "gap_mm": 0.0,
       "ok": true
@@ -71,11 +71,11 @@
       "id": "corner_posts",
       "parent": "body_planks",
       "material": "wood_trim",
-      "tris": 352,
+      "tris": 480,
       "size_cm": [
-        132.4,
-        85.4,
-        56.0
+        132.7,
+        85.7,
+        56.5
       ],
       "gap_mm": 0.0,
       "ok": true
@@ -84,11 +84,11 @@
       "id": "mid_battens",
       "parent": "body_planks",
       "material": "wood_trim",
-      "tris": 264,
+      "tris": 360,
       "size_cm": [
-        68.4,
-        85.4,
-        55.6
+        68.7,
+        85.8,
+        55.9
       ],
       "gap_mm": 0.0,
       "ok": true
@@ -100,11 +100,11 @@
         "corner_posts"
       ],
       "material": "wood_trim",
-      "tris": 176,
+      "tris": 304,
       "size_cm": [
-        132.4,
-        88.4,
-        7.0
+        133.0,
+        88.8,
+        7.5
       ],
       "gap_mm": 0.0,
       "ok": true
@@ -116,11 +116,11 @@
         "inner_core"
       ],
       "material": "wood_oak",
-      "tris": 352,
+      "tris": 480,
       "size_cm": [
-        124.0,
-        80.0,
-        11.5
+        124.3,
+        80.4,
+        11.9
       ],
       "gap_mm": 0.0,
       "ok": true
@@ -132,11 +132,11 @@
         "inner_core"
       ],
       "material": "wood_oak",
-      "tris": 220,
+      "tris": 380,
       "size_cm": [
-        134.2,
-        88.0,
-        4.0
+        134.3,
+        88.5,
+        4.8
       ],
       "gap_mm": 0.0,
       "ok": true
@@ -221,13 +221,13 @@
     "texture_size": 1024,
     "lod0": {
       "file": "lod0.glb",
-      "tris": 6336,
-      "bytes": 929780
+      "tris": 7488,
+      "bytes": 1169712
     },
     "lod1": {
       "file": "lod1.glb",
-      "tris": 2850,
-      "bytes": 357272
+      "tris": 3368,
+      "bytes": 385736
     }
   },
   "preview": "preview.png"

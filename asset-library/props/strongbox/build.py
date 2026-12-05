@@ -24,8 +24,8 @@ if PROPS_DIR not in sys.path:
 import prop_kit
 
 
-def add_box(bm, cx, cy, cz, sx, sy, sz, rx=0.0, ry=0.0, rz=0.0):
-    """Append an axis-aligned or slightly tilted box into bmesh bm."""
+def add_box(bm, cx, cy, cz, sx, sy, sz, rx=0.0, ry=0.0, rz=0.0, mat_index=0):
+    """Append an axis-aligned or slightly tilted box into bmesh bm with material slot `mat_index`."""
     mat = (
         Matrix.Translation((cx, cy, cz))
         @ Matrix.Rotation(rz, 4, "Z")
@@ -34,7 +34,38 @@ def add_box(bm, cx, cy, cz, sx, sy, sz, rx=0.0, ry=0.0, rz=0.0):
         @ Matrix.Diagonal((sx, sy, sz, 1.0))
     )
     res = bmesh.ops.create_cube(bm, size=1.0, matrix=mat)
+    if mat_index != 0:
+        vset = set(res["verts"])
+        for f in bm.faces:
+            if all(v in vset for v in f.verts):
+                f.material_index = mat_index
     return res["verts"]
+
+
+def distress_timber(bm, rng, cuts=2, wobble=0.0035, chip_chance=0.22, chip_depth=0.007, lock_z_zero=False):
+    """Subdivide long timber edges and apply subtle hand-hewn warp, gouges, and edge notches."""
+    long_edges = [e for e in bm.edges if e.calc_length() > 0.22]
+    if long_edges and cuts > 0:
+        bmesh.ops.subdivide_edges(bm, edges=long_edges, cuts=cuts, use_grid_fill=False)
+    for v in bm.verts:
+        if lock_z_zero and v.co.z < 0.002:
+            continue
+        # Gentle organic hand-hewn bow/waviness
+        dx = rng.uniform(-wobble, wobble)
+        dy = rng.uniform(-wobble, wobble)
+        dz = rng.uniform(-wobble * 0.65, wobble * 0.65)
+        # Occasional sharper chipped notch/dent pushed inward toward box center
+        if rng.random() < chip_chance:
+            inward = Vector((-v.co.x, -v.co.y, 0.0))
+            if inward.length > 1e-4:
+                inward.normalize()
+                mag = rng.uniform(chip_depth * 0.5, chip_depth)
+                dx += inward.x * mag
+                dy += inward.y * mag
+                dz -= rng.uniform(0.0, chip_depth * 0.45)
+        v.co.x += dx
+        v.co.y += dy
+        v.co.z += dz
 
 
 def bevel_current(bm, width, segments=1):
@@ -164,32 +195,35 @@ def build_strongbox(spec, mats):
     add_box(bm, 0.0, 0.0, z_skid_top + core_h * 0.5, core_w + 0.004, core_d + 0.004, core_h)
     parts["inner_core"] = prop_kit.finalize_bmesh("inner_core", bm, mats["wood_core"], bevel_width=0.0)
 
-    # 3. Body planks (4 courses on front/back and left/right, slightly hand-hewn variation)
+    # 3. Body planks (4 courses on front/back and left/right, mixed salvaged oak planks + hand-hewn distress)
     bm = bmesh.new()
     bh = Hb / n_body
     for i in range(n_body):
         zc = z_skid_top + (i + 0.5) * bh
         ph = bh - pgap
         for sy in (-1, 1):
-            proud = rng.uniform(-0.002, 0.003)
-            tilt = rng.uniform(-0.003, 0.003)
-            add_box(bm, 0.0, sy * (half_d - pt * 0.5 + proud), zc, W, pt, ph, ry=tilt)
+            proud = rng.uniform(-0.003, 0.0045)
+            tilt = rng.uniform(-0.006, 0.006)
+            m_idx = 1 if (i + (1 if sy > 0 else 0)) % 2 == 1 else 0
+            add_box(bm, 0.0, sy * (half_d - pt * 0.5 + proud), zc, W, pt, ph, ry=tilt, mat_index=m_idx)
         for sx in (-1, 1):
-            proud = rng.uniform(-0.002, 0.003)
-            tilt = rng.uniform(-0.003, 0.003)
-            add_box(bm, sx * (half_w - pt * 0.5 + proud), 0.0, zc, pt, D - 2 * pt + 0.004, ph, rx=tilt)
-    parts["body_planks"] = prop_kit.finalize_bmesh("body_planks", bm, mats["wood_oak"], bevel_width=0.004, bevel_segments=1)
+            proud = rng.uniform(-0.003, 0.0045)
+            tilt = rng.uniform(-0.006, 0.006)
+            m_idx = 1 if (i + (1 if sx > 0 else 0)) % 2 == 0 else 0
+            add_box(bm, sx * (half_w - pt * 0.5 + proud), 0.0, zc, pt, D - 2 * pt + 0.004, ph, rx=tilt, mat_index=m_idx)
+    distress_timber(bm, rng, cuts=2, wobble=0.003, chip_chance=0.22, chip_depth=0.0065)
+    parts["body_planks"] = prop_kit.finalize_bmesh("body_planks", bm, mats["wood_oak"], bevel_width=0.0045, bevel_segments=1)
+    parts["body_planks"].data.materials.append(mats["wood_oak_aged"])
 
-    # 4. Vertical corner posts wrapping the 4 corners of the body
+    # 4. Vertical corner posts wrapping the 4 corners of the body (chipped vertical edges)
     bm = bmesh.new()
     post_z = z_skid_top + Hb * 0.5
     for sx in (-1, 1):
         for sy in (-1, 1):
-            # Front/back wing of L-post (embedded 2 mm into plank face)
             add_box(bm, sx * (half_w - bw * 0.5 + bt), sy * (half_d + bt * 0.5 - 0.002), post_z, bw + bt, bt + 0.002, Hb)
-            # Left/right wing of L-post
             add_box(bm, sx * (half_w + bt * 0.5 - 0.002), sy * (half_d - bw * 0.5), post_z, bt + 0.002, bw, Hb)
-    parts["corner_posts"] = prop_kit.finalize_bmesh("corner_posts", bm, mats["wood_trim"], bevel_width=0.004, bevel_segments=1)
+    distress_timber(bm, rng, cuts=1, wobble=0.0028, chip_chance=0.26, chip_depth=0.007)
+    parts["corner_posts"] = prop_kit.finalize_bmesh("corner_posts", bm, mats["wood_trim"], bevel_width=0.0045, bevel_segments=1)
 
     # 5. Mid battens on front (-Y) and back (+Y)
     bm = bmesh.new()
@@ -197,9 +231,10 @@ def build_strongbox(spec, mats):
         for bx in (-0.30, 0.0, 0.30):
             w_cur = bw * 1.15 if bx == 0.0 else bw
             add_box(bm, bx, sy * (half_d + bt * 0.5 - 0.002), post_z, w_cur, bt + 0.002, Hb - 0.004)
-    parts["mid_battens"] = prop_kit.finalize_bmesh("mid_battens", bm, mats["wood_trim"], bevel_width=0.004, bevel_segments=1)
+    distress_timber(bm, rng, cuts=1, wobble=0.0022, chip_chance=0.20, chip_depth=0.005)
+    parts["mid_battens"] = prop_kit.finalize_bmesh("mid_battens", bm, mats["wood_trim"], bevel_width=0.0045, bevel_segments=1)
 
-    # 6. Lid rim collar (proud frame separating body from lid)
+    # 6. Lid rim collar (proud frame separating body from lid, chewed corners from dock handling)
     bm = bmesh.new()
     rim_out = bt + 0.014
     rim_w = W + 2 * rim_out
@@ -210,7 +245,8 @@ def build_strongbox(spec, mats):
         add_box(bm, 0.0, sy * (half_d + rim_out - rim_thick * 0.5), rim_z, rim_w, rim_thick, Hrim)
     for sx in (-1, 1):
         add_box(bm, sx * (half_w + rim_out - rim_thick * 0.5), 0.0, rim_z, rim_thick, rim_d - 2 * rim_thick + 0.004, Hrim)
-    parts["lid_rim"] = prop_kit.finalize_bmesh("lid_rim", bm, mats["wood_trim"], bevel_width=0.005, bevel_segments=1)
+    distress_timber(bm, rng, cuts=2, wobble=0.0032, chip_chance=0.28, chip_depth=0.008)
+    parts["lid_rim"] = prop_kit.finalize_bmesh("lid_rim", bm, mats["wood_trim"], bevel_width=0.0055, bevel_segments=1)
 
     # 7. Lid side planks (2 courses above lid_rim)
     bm = bmesh.new()
@@ -219,22 +255,27 @@ def build_strongbox(spec, mats):
         zc = z_rim_top + (i + 0.5) * lh
         ph = lh - pgap * 0.8
         for sy in (-1, 1):
-            add_box(bm, 0.0, sy * (half_d - pt * 0.5), zc, W, pt, ph)
+            add_box(bm, 0.0, sy * (half_d - pt * 0.5), zc, W, pt, ph, mat_index=i % 2)
         for sx in (-1, 1):
-            add_box(bm, sx * (half_w - pt * 0.5), 0.0, zc, pt, D - 2 * pt + 0.004, ph)
-    parts["lid_sides"] = prop_kit.finalize_bmesh("lid_sides", bm, mats["wood_oak"], bevel_width=0.0035, bevel_segments=1)
+            add_box(bm, sx * (half_w - pt * 0.5), 0.0, zc, pt, D - 2 * pt + 0.004, ph, mat_index=(i + 1) % 2)
+    distress_timber(bm, rng, cuts=1, wobble=0.0024, chip_chance=0.18, chip_depth=0.005)
+    parts["lid_sides"] = prop_kit.finalize_bmesh("lid_sides", bm, mats["wood_oak"], bevel_width=0.004, bevel_segments=1)
+    parts["lid_sides"].data.materials.append(mats["wood_oak_aged"])
 
-    # 8. Lid top planks (5 overhanging heavy oak planks along X)
+    # 8. Lid top planks (5 overhanging weathered oak planks with chipped edges & varied tone)
     bm = bmesh.new()
     top_w = W + 2 * bt + 0.04
     top_d = D + 2 * bt + 0.03
     pw = top_d / n_top
     for i in range(n_top):
         yc = -top_d * 0.5 + (i + 0.5) * pw
-        dz = rng.uniform(-0.0015, 0.002)
-        dx = rng.uniform(-0.003, 0.003)
-        add_box(bm, dx, yc, z_lid_top + Htop * 0.5 + dz, top_w, pw - pgap, Htop)
-    parts["lid_top"] = prop_kit.finalize_bmesh("lid_top", bm, mats["wood_oak"], bevel_width=0.0045, bevel_segments=1)
+        dz = rng.uniform(-0.0025, 0.003)
+        dx = rng.uniform(-0.005, 0.005)
+        tilt = rng.uniform(-0.005, 0.005)
+        add_box(bm, dx, yc, z_lid_top + Htop * 0.5 + dz, top_w, pw - pgap, Htop, rx=tilt, mat_index=1 if i in (1, 3) else 0)
+    distress_timber(bm, rng, cuts=2, wobble=0.0032, chip_chance=0.28, chip_depth=0.008)
+    parts["lid_top"] = prop_kit.finalize_bmesh("lid_top", bm, mats["wood_oak"], bevel_width=0.005, bevel_segments=1)
+    parts["lid_top"].data.materials.append(mats["wood_oak_aged"])
 
     # 9. Forged iron corner brackets + domed rivets (bevel plates first, then add rivets!)
     bm = bmesh.new()

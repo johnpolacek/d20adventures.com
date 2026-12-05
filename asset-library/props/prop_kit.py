@@ -440,10 +440,10 @@ def bake_and_export(parts_by_id, spec, out_dir):
     hero.name = spec["id"]
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
-    # Smart UV pack into a single 0..1 atlas
+    # Smart UV pack into a single 0..1 atlas (tighter margin for higher 1K texel density)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.008, scale_to_bounds=False)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.004, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode="OBJECT")
 
     scene = bpy.context.scene
