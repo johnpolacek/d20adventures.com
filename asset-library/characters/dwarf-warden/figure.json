@@ -1,0 +1,87 @@
+{
+  "id": "dwarf-warden",
+  "name": "Torvald Ironmantle",
+  "role": "Dwarf Fighter",
+  "cast": [],
+  "party": true,
+  "height": 1.4,
+  "front": "front.webp",
+  "source": {
+    "generator": "Hi3D v3.0 on fal, rigged by Hyper3D",
+    "triangles": 200000,
+    "cost": 2.3,
+    "made": "2026-12-04",
+    "built": "2026-12-04"
+  },
+  "rig": {
+    "bones": 0,
+    "weights": "hyper3d"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Shoot",
+    "Swing",
+    "Dodge",
+    "Sidestep",
+    "Hit",
+    "Fall",
+    "Sneak",
+    "Run",
+    "Sprint",
+    "Sword Idle",
+    "Block",
+    "Combo",
+    "Strafe",
+    "Reel",
+    "Stumble",
+    "Stab",
+    "Throw",
+    "Cast"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "sneak": {
+        "clip": "Sneak",
+        "speed": 0.21
+      },
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.54
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 3.59
+      },
+      "sprint": {
+        "clip": "Sprint",
+        "speed": 3.87
+      }
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 200000,
+      "megabytes": 12.73,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 19990,
+      "megabytes": 2.19,
+      "texture": 1024
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 5984,
+      "megabytes": 1.41,
+      "texture": 512
+    }
+  ],
+  "thumb": "thumb.webp"
+}

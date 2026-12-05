@@ -1,0 +1,87 @@
+{
+  "id": "half-orc-ranger",
+  "name": "Vasha",
+  "role": "Half-Orc Ranger",
+  "cast": [],
+  "party": true,
+  "height": 1.85,
+  "front": "front.webp",
+  "source": {
+    "generator": "Hi3D v3.0 on fal, rigged by Hyper3D",
+    "triangles": 200000,
+    "cost": 2.3,
+    "made": "2026-12-05",
+    "built": "2026-12-05"
+  },
+  "rig": {
+    "bones": 0,
+    "weights": "hyper3d"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Shoot",
+    "Swing",
+    "Dodge",
+    "Sidestep",
+    "Hit",
+    "Fall",
+    "Sneak",
+    "Run",
+    "Sprint",
+    "Sword Idle",
+    "Block",
+    "Combo",
+    "Strafe",
+    "Reel",
+    "Stumble",
+    "Stab",
+    "Throw",
+    "Cast"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "sneak": {
+        "clip": "Sneak",
+        "speed": 0.61
+      },
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.97
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 7
+      },
+      "sprint": {
+        "clip": "Sprint",
+        "speed": 6.09
+      }
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 200000,
+      "megabytes": 11.74,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 19998,
+      "megabytes": 2.11,
+      "texture": 1024
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 5982,
+      "megabytes": 1.4,
+      "texture": 512
+    }
+  ],
+  "thumb": "thumb.webp"
+}

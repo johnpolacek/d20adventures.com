@@ -295,6 +295,10 @@ export const STOCK_3D_FIGURES: readonly Stock3DFigure[] = [
   stock("branka", "Branka", "Dwarf Fighter", "Dwarf", "b", ["Fighter", "Paladin", "Barbarian", "Cleric"], 1.38),
   stock("borina", "Borina", "Dwarf Mystic", "Dwarf", "b", ["Cleric", "Wizard", "Druid", "Bard", "Sorcerer"], 1.28),
   stock("poppen-hi3d-bright", "Poppen", "Halfling Rogue", "Halfling", "a", ["Rogue", "Bard", "Ranger", "Fighter", "Wizard"], 1.06),
+  stock("dwarf-warden", "Torvald", "Dwarf Fighter", "Dwarf", "a", ["Fighter", "Paladin", "Barbarian", "Cleric"], 1.4),
+  stock("halfling-wayfarer", "Tansy", "Halfling Rogue", "Halfling", "b", ["Rogue", "Bard", "Druid", "Wizard", "Sorcerer", "Ranger"], 0.98),
+  stock("half-orc-brawler", "Grusk", "Half-Orc Barbarian", "Half-Orc", "a", ["Barbarian", "Fighter", "Paladin", "Monk"], 1.98),
+  stock("half-orc-ranger", "Vasha", "Half-Orc Ranger", "Half-Orc", "b", ["Ranger", "Druid", "Rogue", "Warlock", "Fighter"], 1.85),
 ]
 
 export const STOCK_3D_BY_ID: Record<string, Stock3DFigure> = Object.fromEntries(STOCK_3D_FIGURES.map((f) => [f.id, f]))
@@ -303,7 +307,6 @@ const RACE_ALIAS: Record<string, string> = {
   asterian: "human",
   valkaran: "human",
   gnome: "halfling",
-  "half-orc": "human",
 }
 
 const FEMININE = /\b(female|woman|girl|she|her)\b/i
