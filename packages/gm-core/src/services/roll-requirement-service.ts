@@ -10,6 +10,7 @@ import { attackAfter, attackRequirement, followRule, type InScene } from "../she
 import { checkFromMenu, checkMenu, checkMenuIds, checkName, combineModes, DIFFICULTY_CLASSES, difficulties, rollModes, sheetModes, spellcastingAbilityOf } from "../sheet/check"
 import { type ChoiceRule, choiceRules, classBonusCast, classCastingBar, classCheckBonus, classCheckModes, type Featured, seesRules, shapedCast, withAdvantageBarred } from "../sheet/class-rules"
 import { type ConditionEntry, conditionSpans } from "../sheet/condition-entry"
+import { costlyMaterial, payMaterial, valuableWords } from "../sheet/costly-materials"
 import { CONDITION_RULES, cannotAttack, checkModesFrom, conditionWords, isHidden, type ModeSource } from "../sheet/conditions"
 import type { ActiveHotspot, EncounterMode, ReplyTarget } from "../sheet/encounter-mode"
 import { bonusActionsOf, bonusDisengages, bonusRuleFor, usable } from "../sheet/features"
@@ -81,6 +82,11 @@ const rollPickSchema = z.object({
     .max(80)
     .optional()
     .describe("The name of a spell the player's words cast, whether or not it is in Their Spells, and whatever \"check\" is. Left out when they cast no spell"),
+  components: z
+    .array(z.number().int().min(0))
+    .max(4)
+    .optional()
+    .describe('For "cast" of a spell marked "needs": the numbers of Their Valuables that are its material, one for each part it needs, in order'),
   targets: z.array(z.string().max(80)).max(8).optional().describe('For "cast": the ids of everyone the spell is cast on, from Who Is Here or the character\'s own id'),
   ritual: z.boolean().optional().describe('For "cast": true when a spell marked ritual is cast slowly, outside a fight, to spare its slot'),
   fight: z.boolean().optional().describe('For "cast", and for a turn that moves: true when a fight is on in the scene, false when it is not'),
@@ -464,6 +470,9 @@ export function createRollRequirementService(ports: GmPorts) {
     const eitherWay = itemSpells.some((known) => !known.itemOnly)
     // The features that cast spells with no slot (Divine Intervention), by name.
     const givers = [...new Set(knownSpells.flatMap((known) => (known.given ? [known.given.name] : [])))]
+    // A hero pays a costly Material component from their pack (../sheet/costly-materials). A stat block needs none.
+    const paysMaterials = !!character.sheet && character.type !== "npc"
+    const needing = paysMaterials ? knownSpells.filter((known) => !known.itemOnly && costlyMaterial(known.spell)) : []
     const spellLines = knownSpells.map((known) => {
       const limit = targetLimit(known.spell, known.spell.level, casterLevel, character)
       const long = longCasting(known.spell)
@@ -483,6 +492,7 @@ export function createRollRequirementService(ports: GmPorts) {
         ...(known.atWill ? [known.selfOnly ? "at will on themselves with no slot" : "at will with no slot"] : []),
         // A spell a magic item casts, with what it spends (../sheet/item-use).
         ...(known.item ? [`${known.itemOnly ? "" : "or "}${itemCastingWords(known.item)}`] : []),
+        ...(needing.includes(known) ? [`needs ${costlyMaterial(known.spell)!.text}`] : []),
       ]
       return `${known.spell.id} (${known.spell.name}, ${notes.join(", ")})`
     })
@@ -640,6 +650,11 @@ ${
        deadHere.length
          ? `
      The Dead Here, whom only ${raising.map((known) => known.spell.id).join(", ")} can be cast on, named in "targets" by these ids: ${deadHere.map((other) => `${other.id} (${other.name})`).join(", ")}.`
+         : ""
+     }${
+       needing.length
+         ? `
+     Their Valuables, by number: ${valuableWords(character.sheet).join(", ") || "none"}. A spell marked "needs" a material with a cost is cast only with it: "components" are the numbers of Their Valuables that are that material, one for each part it needs, in order. With none of them that material, "check" is "none" and "spellNamed" is its name all the same. A Spell Scroll, a magic item or Divine Intervention casts with no material.`
          : ""
      }
 ${shapeCasting}     A cantrip spends nothing. Any other spell spends a slot of its level, or a higher one when none of its level is left, and with none left it cannot be cast. When the player says they cast it with a higher slot, "slot" is that slot's level. A spell marked ritual may be cast slowly with "ritual" true, outside a fight only, and then spends nothing.
@@ -962,6 +977,16 @@ Action: "${action}"
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, cast: spell.id, refused: "too long to cast in a fight" })
           return { roll: null, ...also }
         }
+        // A costly Material component is paid from the hero's pack, save for a magic item's casting or a feature's that
+        // needs no material (Divine Intervention): the read names which valuables, and the engine weighs them.
+        const material =
+          !again && paysMaterials && paid?.cost.kind !== "item" && !(paid?.cost.kind === "free" && pick.calls === true) ? payMaterial(character.sheet, spell, pick.components ?? []) : undefined
+        if (material && "problem" in material) {
+          also.ruling = { name: "Material Component", text: `${material.problem} The spell is not cast.` }
+          console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, cast: spell.id, refused: material.problem })
+          return { roll: null, ...also }
+        }
+        const spends = material?.uses.filter((use) => use.consumed && use.count > 0).map(({ index, count }) => ({ index, count })) ?? []
         // The slot the spell is cast at: the one it is held at, the one spent, or a stat block's printed level.
         const slotLevel = again ? again.slot : paid?.cost.kind === "slot" || paid?.cost.kind === "item" ? paid.cost.level : (known?.castLevel ?? spell.level)
         const type = damageTypeIdSchema.safeParse(pick.damageType?.trim().toLowerCase())
@@ -1046,6 +1071,8 @@ Action: "${action}"
           ...(paid?.cost.kind === "free" && pick.calls === true && paid.known.given?.feature === paid.cost.feature ? { called: true as const } : {}),
           ...(again ? { again: true as const } : {}),
           ...(Object.keys(ridden).length ? { choices: ridden } : {}),
+          // The valuables in the hero's pack the spell consumes, by place and how many.
+          ...(spends.length ? { materials: spends } : {}),
         }
         const casting = spellcastingFor(acting, spell.id, paid?.cost.kind === "item")
         if (attacking) {

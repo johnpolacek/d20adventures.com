@@ -119,6 +119,10 @@ export const rollRequirementSchema = z.union([
         .record(z.string(), z.union([z.string(), z.literal(true)]))
         .optional()
         .describe("What class features the caster chose for this cast, by the key of each choice (../sheet/class-rules.ts): Metamagic's metamagic"),
+      materials: z
+        .array(z.object({ index: z.number().int().min(0), count: z.number().int().min(1) }))
+        .optional()
+        .describe("The valuables in the caster's pack the spell consumes as its costly Material component, by place and how many (../sheet/costly-materials.ts)"),
     }),
     ...asked,
   }),

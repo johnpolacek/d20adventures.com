@@ -4938,6 +4938,7 @@
     "allies": ["branka-stoneveil"],
     "sheet": {
       "level": 5,
+      "pack": [{ "id": "diamond", "kind": "custom", "name": "Diamond", "valueCp": 30000 }],
       "subclass": "life-domain",
       "spells": ["healing-word", "bless", "guiding-bolt", "shield-of-faith", "spiritual-weapon", "aid", "protection-from-energy", "revivify", "spirit-guardians"],
       "advancements": [
@@ -4960,6 +4961,32 @@
     }
   },
   {
+    "id": "revivify-no-diamond",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "milos-radan",
+    "allies": ["branka-stoneveil"],
+    "sheet": {
+      "level": 5,
+      "subclass": "life-domain",
+      "spells": ["healing-word", "bless", "guiding-bolt", "shield-of-faith", "spiritual-weapon", "aid", "protection-from-energy", "revivify", "spirit-guardians"],
+      "pack": [{ "id": "ruby", "kind": "custom", "name": "Ruby", "valueCp": 50000 }],
+      "advancements": [
+        {
+          "level": 4,
+          "feat": "ability-score-improvement",
+          "abilities": {
+            "wis": 2
+          }
+        }
+      ]
+    },
+    "deadOn": ["branka-stoneveil"],
+    "narrative": "The thug's cudgel came down hard, and Branka lies still on the warehouse floor, dead a moment ago.",
+    "action": "I kneel beside Branka and cast Revivify to call her back.",
+    "checks": ["none"]
+  },
+  {
     "id": "raise-dead-at-peace",
     "adventure": "welcome-to-kordavos",
     "encounter": "mystery-cargo",
@@ -4967,6 +4994,7 @@
     "allies": ["branka-stoneveil"],
     "sheet": {
       "level": 9,
+      "pack": [{ "id": "diamond", "kind": "custom", "name": "Diamond", "valueCp": 50000 }],
       "subclass": "life-domain",
       "spells": ["healing-word", "bless", "guiding-bolt", "shield-of-faith", "spiritual-weapon", "aid", "protection-from-energy", "revivify", "spirit-guardians", "raise-dead"],
       "advancements": [

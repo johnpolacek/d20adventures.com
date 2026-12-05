@@ -200,6 +200,8 @@ Started 2026-11-23. Four substages, each built in its own orb at the same time, 
 - T4. The class pieces left: a smite on an Extra Attack, Wild Companion, Gift of the Protectors, and the swap of a known Wild Shape form on a Long Rest, asked on both hosts' rests.
 - Tracked, 2026-11-30: gear in a fight spends no Action or Bonus Action yet. By the SRD 5.2.1, donning or doffing a Shield takes the Utilize action, Basic Poison and an injury poison are applied as a Bonus Action, and a turn has one of each. The deterministic `toggleShield` and `coatWeapon` commands stay allowed in combat and do not end the hero's turn, because a hero's turn stores no record of the Action and Bonus Action it has used. The fix needs that record on the turn slot, a save field kept optional, read by both commands and by the GM's own rolls.
 
+- Tracked, 2026-12-05: a costly Material component a spell keeps is not asked for yet. One the spell consumes is (`sheet/costly-materials.ts`): the hero pays it from a valued pack entry the roll GM names, the engine weighs it against the cost, and the cast removes it. A kept one (Bless's Holy Symbol worth 5+ GP, True Strike's weapon, Detect Thoughts' copper, Chromatic Orb's diamond) needs the hero's gear, weapons and purse valued as the pack's custom valuables are, so those 28 spells still cast without one.
+
 ## Unknowns
 
 - How well the model reads prose into a rules action beyond the prompt checks, which run on the local Claude CLI and not the site's model.

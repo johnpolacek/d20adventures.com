@@ -1,4 +1,5 @@
 import { standingWords } from "../sheet/placement"
+import { withMaterialSpent } from "../sheet/costly-materials"
 import type { GmPorts } from "../ports"
 import { afterRoll } from "../sheet/actions"
 import { withAttackSpent } from "../sheet/ammunition"
@@ -323,8 +324,18 @@ export function createAdventureRollResultService(ports: GmPorts) {
             ? castAgain({ ...how, spellId: spell.id })
             : resolveChosenCast({ choices: chosen, input: { ...how, spell, level: required.cast.level }, slot, resolve: (input) => castSpell(input) })
           turnCharacters = cast.characters.map((character) => (character.id === args.characterId && cost ? pay(character, cost.cost) : character))
+          // The costly material the spell consumes leaves the caster's pack (../sheet/costly-materials).
+          let materialFacts: string[] = []
+          if (required.cast.materials?.length) {
+            turnCharacters = turnCharacters.map((character) => {
+              if (character.id !== args.characterId || !character.sheet) return character
+              const spent = withMaterialSpent(character.sheet, required.cast.materials!)
+              materialFacts = spent.facts
+              return { ...character, sheet: spent.sheet }
+            })
+          }
           rolls = [...reacted, ...castBeats(by, args.character, spell, cast, names)]
-          spellCast = { name: spell.name, facts: [...(answered?.facts ?? []), ...scrollFacts, ...cast.facts, ...paidFacts], ...(isEngineSpell(spell) ? {} : { text: spell.description }) }
+          spellCast = { name: spell.name, facts: [...(answered?.facts ?? []), ...scrollFacts, ...cast.facts, ...paidFacts, ...materialFacts], ...(isEngineSpell(spell) ? {} : { text: spell.description }) }
           struckIds = required.cast.targets
           const thrown = cast.attack?.roll
           numbers = thrown

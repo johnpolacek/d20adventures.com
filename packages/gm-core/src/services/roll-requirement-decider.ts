@@ -9,7 +9,7 @@ const FAST_PATH_MIN_CONFIDENCE = 0.85
 const FAST_PATH_MAX_ESCALATE = 0.2
 const CLASS_CHOICE_TRIGGER = 0.3
 
-const SKIP_FIELDS = new Set(["reason", "spellNamed", "harm", "targets", "bonusTargets", "bonusTarget", "slot", "damageType", "moveFeet"])
+const SKIP_FIELDS = new Set(["reason", "spellNamed", "harm", "targets", "bonusTargets", "bonusTarget", "slot", "damageType", "moveFeet", "components"])
 const STANDARD_FIELDS = new Set([
   "check",
   "difficulty",

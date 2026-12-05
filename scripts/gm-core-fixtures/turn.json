@@ -825,6 +825,16 @@
             "type": "string",
             "maxLength": 80
           },
+          "components": {
+            "description": "For \"cast\" of a spell marked \"needs\": the numbers of Their Valuables that are its material, one for each part it needs, in order",
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
           "targets": {
             "description": "For \"cast\": the ids of everyone the spell is cast on, from Who Is Here or the character's own id",
             "maxItems": 8,
@@ -1447,6 +1457,16 @@
             "description": "The name of a spell the player's words cast, whether or not it is in Their Spells, and whatever \"check\" is. Left out when they cast no spell",
             "type": "string",
             "maxLength": 80
+          },
+          "components": {
+            "description": "For \"cast\" of a spell marked \"needs\": the numbers of Their Valuables that are its material, one for each part it needs, in order",
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
           },
           "targets": {
             "description": "For \"cast\": the ids of everyone the spell is cast on, from Who Is Here or the character's own id",
