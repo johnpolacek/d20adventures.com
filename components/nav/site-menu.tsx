@@ -15,7 +15,7 @@ const LINKS = [
 
 const item = "min-h-10 font-display tracking-wide text-base"
 
-/** The header's links on a phone, where the row has room only for the name and the account corner. Hidden from `sm` up. */
+/** The header's links on a phone, where the row has room only for the name and the account corner. Hidden from `lg` up. */
 export function SiteMenu() {
   const path = usePathname()
   const { isLoaded, isSignedIn } = useUser()
@@ -26,11 +26,11 @@ export function SiteMenu() {
       <MenuTrigger
         data-site-menu-trigger
         aria-label="Menu"
-        className="sm:hidden relative -mr-1 flex size-[45px] shrink-0 items-center justify-center rounded-md text-accent-950/80 transition-[color,opacity] duration-150 hover:text-accent-950 active:opacity-70 data-open:text-accent-950"
+        className="lg:hidden relative -mr-1 flex size-[45px] shrink-0 items-center justify-center rounded-md text-accent-950/80 transition-[color,opacity] duration-150 hover:text-accent-950 active:opacity-70 data-open:text-accent-950"
       >
         <MenuIcon className="size-6" aria-hidden="true" />
       </MenuTrigger>
-      <MenuContent data-site-menu align="end" className="sm:hidden min-w-52 bg-black">
+      <MenuContent data-site-menu align="end" className="lg:hidden min-w-52 bg-black">
         {LINKS.map(({ href, label }) => {
           const current = href === "/updates" ? path.startsWith(href) : path === href
           return (

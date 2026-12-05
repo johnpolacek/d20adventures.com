@@ -49,7 +49,8 @@ function DialogContent({ className, closeClassName, children, ...props }: WithNo
         <BaseDialogClose
           aria-label="Close"
           className={cn(
-            "absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2 focus:outline-hidden [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+            // The X is small to the eye and 40px to a finger: the ::before reaches past it on every side.
+            "absolute top-4 right-4 rounded-xs opacity-70 transition-opacity before:absolute before:-inset-3 before:content-[''] hover:opacity-100 focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2 focus:outline-hidden [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
             closeClassName
           )}
         >

@@ -1094,7 +1094,14 @@ html[data-update-theme="dark"] .up-sent-die {
     padding-left: 4px;
   }
   .up-theme-switch button {
+    position: relative;
     padding: 5px 9px;
+  }
+  /* A finger's tap area, 40px tall and 2px wider, drawn nowhere: the switch keeps its small look. */
+  .up-theme-switch button::after {
+    content: "";
+    position: absolute;
+    inset: -8px -2px;
   }
   .up-theme-switch span {
     position: absolute;

@@ -20,11 +20,11 @@ export default function AuthButtons() {
     return (
       <div className="flex items-center overflow-hidden">
         <div data-auth-signed-out className="flex gap-2 sm:gap-4 whitespace-nowrap sm:px-2">
-          {/* Placeholder buttons that match the signed-out state. Below sm the menu holds Sign In, and below 360px Sign Up as well, since only the menu fits beside the name. */}
-          <Button className="max-sm:hidden text-3xs sm:text-sm py-1 px-2 sm:px-4 my-2 tracking-tight sm:tracking-normal font-display normal-case opacity-0" variant="emboss">
+          {/* Placeholder buttons that match the signed-out state. Below md the menu holds Sign In, and below 360px Sign Up as well, since only the menu fits beside the name. */}
+          <Button className="max-md:hidden text-3xs sm:text-sm py-1 px-2 sm:px-4 my-2 tracking-tight sm:tracking-normal font-display normal-case whitespace-nowrap opacity-0" variant="emboss">
             Sign In
           </Button>
-          <Button className="max-[359px]:hidden text-3xs sm:text-sm py-1 px-2 sm:px-4 my-2 tracking-tight sm:tracking-normal font-display normal-case opacity-0" variant="emboss">
+          <Button className="max-[359px]:hidden text-3xs sm:text-sm py-1 px-2 sm:px-4 my-2 tracking-tight sm:tracking-normal font-display normal-case whitespace-nowrap opacity-0" variant="emboss">
             Sign Up
           </Button>
         </div>
@@ -46,12 +46,12 @@ export default function AuthButtons() {
         ) : (
           <div data-auth-signed-out className="flex gap-2 sm:gap-4 whitespace-nowrap sm:px-2">
             <SignInButton mode="modal">
-              <Button id="signinButton" className="max-sm:hidden text-3xs sm:text-sm py-1 px-2 sm:px-4 my-2 tracking-tight sm:tracking-normal font-display normal-case" variant="emboss">
+              <Button id="signinButton" className="max-md:hidden text-3xs sm:text-sm py-1 px-2 sm:px-4 my-2 tracking-tight sm:tracking-normal font-display normal-case whitespace-nowrap relative after:absolute after:-inset-y-2 after:inset-x-0 after:content-['']" variant="emboss">
                 Sign In
               </Button>
             </SignInButton>
             <SignUpButton mode="modal">
-              <Button id="signupButton" className="max-[359px]:hidden text-3xs sm:text-sm py-1 px-2 sm:px-4 my-2 tracking-tight sm:tracking-normal font-display normal-case" variant="emboss">
+              <Button id="signupButton" className="max-[359px]:hidden text-3xs sm:text-sm py-1 px-2 sm:px-4 my-2 tracking-tight sm:tracking-normal font-display normal-case whitespace-nowrap relative after:absolute after:-inset-y-2 after:inset-x-0 after:content-['']" variant="emboss">
                 Sign Up
               </Button>
             </SignUpButton>

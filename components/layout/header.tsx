@@ -59,25 +59,25 @@ export default function Header() {
             <Link
               data-site-nav
               href={`/settings/${settingSlug}`}
-              className="text-sm -ml-2 font-display hidden sm:block text-accent-950/80 hover:text-accent-950/90 active:opacity-70 font-bold tracking-wide transition-[color,opacity] duration-150"
+              className="text-sm -ml-2 font-display hidden sm:block whitespace-nowrap text-accent-950/80 hover:text-accent-950/90 active:opacity-70 font-bold tracking-wide transition-[color,opacity] duration-150"
             >
               {reverseSlugify(settingSlug)}
             </Link>
           )}
         </Presence>
       </div>
-      <div className="flex flex-none sm:flex-1 justify-end items-center scale-90 sm:scale-100 -mt-1 sm:-mt-0 gap-1.5 sm:gap-8 sm:pl-4">
+      <div className="flex flex-none justify-end items-center scale-90 sm:scale-100 -mt-1 sm:-mt-0 gap-1.5 sm:gap-4 lg:gap-8 sm:pl-4">
         <Link
           data-site-nav
           href="/about"
-          className={cn(nav, "hidden sm:inline", path === "/about" ? "text-accent-950" : "text-accent-950/70")}
+          className={cn(nav, "hidden lg:inline", path === "/about" ? "text-accent-950" : "text-accent-950/70")}
         >
           About
         </Link>
-        <Link data-site-nav href="/updates" className={cn(nav, "hidden sm:inline", path.startsWith("/updates") ? "text-accent-950" : "text-accent-950/70")}>
+        <Link data-site-nav href="/updates" className={cn(nav, "hidden lg:inline", path.startsWith("/updates") ? "text-accent-950" : "text-accent-950/70")}>
           Updates
         </Link>
-        <a data-site-nav href="https://github.com/johnpolacek/d20adventures.com" target="_blank" rel="noopener noreferrer" className={cn(nav, "hidden sm:inline text-accent-950/70")}>
+        <a data-site-nav href="https://github.com/johnpolacek/d20adventures.com" target="_blank" rel="noopener noreferrer" className={cn(nav, "hidden lg:inline text-accent-950/70")}>
           GitHub
         </a>
         <AdminNavItem />

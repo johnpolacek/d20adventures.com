@@ -4,7 +4,8 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { siteConfig } from "@/lib/config"
 
-const link = "hover:underline underline-offset-4 transition-opacity duration-150 active:opacity-60"
+// On a phone each link gets a 40px tap area, padded out and pulled back in so the rows sit as before.
+const link = "hover:underline underline-offset-4 transition-opacity duration-150 active:opacity-60 max-sm:py-2.5 max-sm:-my-2.5 max-sm:px-1.5 max-sm:-mx-1.5"
 const FOOTERLESS = (pathname: string) => pathname === "/admin" || pathname.startsWith("/admin/")
 
 export default function SiteFooter({ currentYear }: { currentYear: number }) {
@@ -17,17 +18,17 @@ export default function SiteFooter({ currentYear }: { currentYear: number }) {
   return (
     <footer className="relative z-10 border-t border-white/20 bg-black/50 py-6">
       <div className="container px-4 md:px-6">
-        <div className="flex flex-col md:flex-row justify-between items-center gap-3 sm:gap-4 text-center md:text-left text-xs sm:text-sm">
+        <div className="flex flex-col lg:flex-row justify-between items-center gap-3 sm:gap-4 text-center lg:text-left text-xs sm:text-sm">
           <p>
             © {currentYear} {siteConfig.title}. All rights reserved.
           </p>
           {/* The links are wider than a phone, so they wrap to a second centred row there. */}
-          <nav className="flex flex-wrap justify-center gap-x-3 sm:gap-x-4 gap-y-2">
-            {/* About, Updates and GitHub are in the header, which has room for them from sm up. */}
-            <Link href="/about" className={`sm:hidden ${link}`}>
+          <nav className="flex flex-wrap justify-center gap-x-3 sm:gap-x-4 gap-y-4 sm:gap-y-2">
+            {/* About, Updates and GitHub are in the header, which has room for them from lg up. */}
+            <Link href="/about" className={`lg:hidden ${link}`}>
               About
             </Link>
-            <Link href="/updates" className={`sm:hidden ${link}`}>
+            <Link href="/updates" className={`lg:hidden ${link}`}>
               Updates
             </Link>
             <Link href="/assets" className={link}>
@@ -52,7 +53,7 @@ export default function SiteFooter({ currentYear }: { currentYear: number }) {
               href="https://github.com/johnpolacek/d20adventures.com"
               target="_blank"
               rel="noopener noreferrer"
-              className={`group inline-flex sm:hidden items-center gap-1.5 ${link}`}
+              className={`group inline-flex lg:hidden items-center gap-1.5 ${link}`}
             >
               <svg
                 viewBox="0 0 16 16"
