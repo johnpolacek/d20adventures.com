@@ -216,7 +216,21 @@ test("buildNpcActionContext and buildWikiEncounterProgressionPrompt (full and qu
     deadPlayerCharacters: [],
     scene: { cast: [{ id: "lyra", name: "Lyra", type: "pc" }, { id: "reinhard", name: "Reinhard", type: "npc" }] },
   })
-  assert.match(npcPrompt, /do NOT say the demand or threat again in new words/)
+  assert.match(npcPrompt, /Only once this NPC itself has already voiced its demand/)
+  assert.match(npcPrompt, /do NOT say the same demand or threat again in new words/)
+
+  const withoutFirstHit = sceneStateNote({
+    sceneTurns: [
+      {
+        story: [
+          { kind: "roll", by: { step: "npc", character: "reinhard" }, character: "reinhard", name: "Reinhard", check: "Mace", natural: 15, total: 19, dc: 12, success: true, attack: { target: "lyra", taken: 5 } },
+        ],
+      },
+    ],
+    characters: [lyra, reinhard],
+    includeFirstHit: false,
+  })
+  assert.doesNotMatch(withoutFirstHit, /Blows have already landed/)
 
   const artifacts = {
     manifest: {

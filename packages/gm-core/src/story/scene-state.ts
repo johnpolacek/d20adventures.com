@@ -214,6 +214,8 @@ export function sceneStateNote(args: {
   viewer?: string
   hiddenIds?: ReadonlySet<string>
   includeIds?: boolean
+  // Omit at round-end where `roundNote` already prints its stronger `First Blow:` line.
+  includeFirstHit?: boolean
 }): string {
   const hands = encounterHands(args.sceneTurns, { viewer: args.viewer })
   const lines: string[] = []
@@ -234,9 +236,11 @@ export function sceneStateNote(args: {
     if (parts.length) lines.push(`- ${c.name}: ${parts.join(", ")}.`)
   }
 
-  const firstHit = firstHitRoundOf(args.sceneTurns)
-  if (firstHit !== undefined) {
-    lines.push(`- Blows have already landed in this scene (since round ${firstHit}). Do not narrate "the first blow falls" again.`)
+  if (args.includeFirstHit !== false) {
+    const firstHit = firstHitRoundOf(args.sceneTurns)
+    if (firstHit !== undefined) {
+      lines.push(`- Blows have already landed in this scene (since round ${firstHit}). Do not narrate "the first blow falls" again.`)
+    }
   }
 
   for (const fact of args.sceneFacts ?? []) {

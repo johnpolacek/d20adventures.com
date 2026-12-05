@@ -404,3 +404,148 @@ test("storage validates the whole patch before writing and a duplicate commit ca
     t.close()
   }
 })
+
+test("sceneFacts persist across continuing rounds and quiet round-ends, and clear on a new set", async () => {
+  const t = await setup()
+  try {
+    // Round-end GM records two scene facts; both persist across SQLite reopen.
+    complete(t.store)
+    const writeFacts: Llm = {
+      generateText: unused,
+      async generateObject({ schema }) {
+        return {
+          object: schema.parse({
+            nextEncounterId: t.store.current().encounterId,
+            beats: [{ kind: "narration", text: "Garlan taps the ledger." }],
+            sceneFacts: [
+              { id: "garlan-ledger", text: "Garlan has opened the gate ledger." },
+              { id: "guards-alert", text: "Two gate guards have stepped forward." },
+            ],
+            adventurePatch: {},
+          }),
+        }
+      },
+    }
+    await game(t.store, packs, writeFacts)({ kind: "continue", turnId: t.store.current()._id })
+    t.reopen()
+    assert.deepEqual(t.store.current().sceneFacts, [
+      { id: "garlan-ledger", text: "Garlan has opened the gate ledger." },
+      { id: "guards-alert", text: "Two gate guards have stepped forward." },
+    ])
+
+    // Quiet round-end (turn ends on an NPC question): updates one fact and clears the other.
+    t.store.current().story.push({ kind: "line", by: { step: "npc", character: t.npc.id }, speaker: t.npc.id, text: "Will you pay the toll?" })
+    complete(t.store)
+    let quietPrompt = ""
+    const quietUpdate: Llm = {
+      generateText: unused,
+      async generateObject({ schema, prompt }) {
+        quietPrompt = prompt
+        return {
+          object: schema.parse({
+            nextEncounterId: t.store.current().encounterId,
+            knowledge: [],
+            summary: "Garlan waits for the toll.",
+            sceneFacts: [{ id: "garlan-ledger", text: "Garlan holds his pen poised over the open ledger." }],
+            clearSceneFacts: ["guards-alert"],
+          }),
+        }
+      },
+    }
+    await game(t.store, packs, quietUpdate)({ kind: "continue", turnId: t.store.current()._id })
+    assert.match(quietPrompt, /SETTLED IN THIS SCENE/)
+    assert.match(quietPrompt, /\[garlan-ledger\]/)
+    assert.deepEqual(t.store.current().sceneFacts, [{ id: "garlan-ledger", text: "Garlan holds his pen poised over the open ledger." }])
+
+    // Transitioning to a different set clears sceneFacts.
+    await advance(t.store, {}, "the-harvest-festival")
+    assert.equal(t.store.current().sceneFacts, undefined)
+  } finally {
+    t.close()
+  }
+})
+
+test("Open Spotlight skips deck NPCs on private hidden beats and passes Previous Round plus SETTLED IN THIS SCENE without leaking", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "d20-scene-state-"))
+  const cargo = packs["covert-cargo"]
+  const store = new LocalStore(join(dir, "save.sqlite"), cargo.artifacts.graph.encounterTransitions)
+  try {
+    await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "covert-cargo" })
+    const r1 = store.current()
+    const poppen = r1.characters.find((c) => c.name.startsWith("Poppen"))!
+    const lyra = r1.characters.find((c) => c.name.startsWith("Lyra"))!
+    const silas = r1.characters.find((c) => c.name === "Silas")!
+    const reinhard = r1.characters.find((c) => c.name === "Reinhard")!
+    // Seed Round 1 with Poppen's private hiding beat and Silas's public nod to Reinhard.
+    r1.story.push(
+      { kind: "action", by: { step: "reply", character: poppen.id }, actor: poppen.id, text: "Poppen crouches unseen behind the crate.", private: true },
+      { kind: "action", by: { step: "npc", character: silas.id }, actor: silas.id, target: reinhard.id, text: "Silas gives Reinhard a single slow nod." }
+    )
+    complete(store)
+    const advanceToR2: Llm = {
+      generateText: unused,
+      async generateObject({ schema }) {
+        return {
+          object: schema.parse({
+            nextEncounterId: r1.encounterId,
+            beats: [],
+            sceneFacts: [{ id: "silas-nod", text: "Silas has given Reinhard the nod." }],
+            adventurePatch: {},
+          }),
+        }
+      },
+    }
+    await game(store, packs, advanceToR2)({ kind: "continue", turnId: r1._id })
+    const r2 = store.current()
+    assert.equal(r2.mode, "exploration")
+
+    // 1. Poppen takes a private stay-hidden beat -> 0 NPC model calls should run when continuing.
+    let npcCalls = 0
+    const hiddenBeatLlm: Llm = {
+      generateText: unused,
+      async generateObject({ schema, prompt }) {
+        const shape = schema instanceof z.ZodObject ? schema.shape : {}
+        if ("actionSummary" in shape) npcCalls++
+        if ("check" in shape) return { object: schema.parse({ check: "none" }) }
+        if ("beats" in shape && prompt.includes("The player's words")) {
+          return { object: schema.parse({ beats: [{ kind: "action", who: poppen.id, text: "Poppen stays hidden and silent.", private: true }] }) }
+        }
+        return { object: schema.parse({ met: false }) }
+      },
+    }
+    await game(store, packs, hiddenBeatLlm)({ kind: "reply", turnId: r2._id, characterId: poppen.id, text: "Poppen stays hidden and silent." })
+    await game(store, packs, hiddenBeatLlm)({ kind: "continue", turnId: r2._id })
+    assert.equal(npcCalls, 0, "private hidden beat must not wake deck NPCs")
+
+    // 2. Lyra takes an open unaddressed beat -> exactly 1 lead NPC acts (not all 3), sees Silas's R1 nod and sceneFacts, never sees Poppen.
+    const npcPrompts: string[] = []
+    const openBeatLlm: Llm = {
+      generateText: unused,
+      async generateObject({ schema, prompt }) {
+        const shape = schema instanceof z.ZodObject ? schema.shape : {}
+        if ("actionSummary" in shape) {
+          npcPrompts.push(prompt)
+          return { object: schema.parse({ actionSummary: "Waits.", beats: [{ kind: "action", who: reinhard.id, text: "Reinhard watches Lyra." }], actionType: "pass" }) }
+        }
+        if ("check" in shape) return { object: schema.parse({ check: "none" }) }
+        if ("beats" in shape && prompt.includes("The player's words")) {
+          return { object: schema.parse({ beats: [{ kind: "action", who: lyra.id, text: "Lyra studies the crate seams." }] }) }
+        }
+        return { object: schema.parse({ met: false }) }
+      },
+    }
+    await game(store, packs, openBeatLlm)({ kind: "reply", turnId: r2._id, characterId: lyra.id, text: "Lyra studies the crate seams." })
+    // Call continue twice: first runs the single lead NPC, second skips the remaining two unaddressed NPCs.
+    await game(store, packs, openBeatLlm)({ kind: "continue", turnId: r2._id })
+    await game(store, packs, openBeatLlm)({ kind: "continue", turnId: r2._id })
+    assert.equal(npcPrompts.length, 1, "unaddressed open beat must wake at most one lead NPC")
+    assert.match(npcPrompts[0], /SETTLED IN THIS SCENE/)
+    assert.match(npcPrompts[0], /Silas has given Reinhard the nod\./)
+    assert.match(npcPrompts[0], /Previous Round \(/)
+    assert.match(npcPrompts[0], /Silas gives Reinhard a single slow nod\./)
+    assert.doesNotMatch(npcPrompts[0], /crouches unseen behind the crate/)
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

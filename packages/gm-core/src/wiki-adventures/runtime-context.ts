@@ -234,6 +234,7 @@ export function assembleGameplayContextPacket(args: {
         characters: liveCharacters,
         sceneFacts: args.session.currentTurn.sceneFacts,
         includeIds: true,
+        includeFirstHit: false,
       }),
       worldState: worldStateNote(args.session.worldState, {
         npcNames,
