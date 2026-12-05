@@ -50,6 +50,10 @@ export const equivalentGameVersions: Record<string, string> = {
   a921bb2489e0: "7edc4d4c379a",
   // 2e4e5ec6: post-run grading bugfix only (require b.w.size >= 5 in repeatsOf); zero gameplay/prompt change.
   dcdf52c0dc38: "7edc4d4c379a",
+  // 0eec1d9d, ed24ba78, 98385a7c: hero name generator and lobby hero-art wizard in character/host/figures; zero gameplay, prompt, rules, or grading change.
+  f97c6fb6e818: "7edc4d4c379a",
+  b41cf59a3cc2: "7edc4d4c379a",
+  "3e68a4e2e68b": "7edc4d4c379a",
 }
 export const canonicalGame = (v: string | undefined) => (v ? (equivalentGameVersions[v] ?? v) : v)
 
