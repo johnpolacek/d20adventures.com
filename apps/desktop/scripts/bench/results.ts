@@ -44,7 +44,16 @@ type Card = {
   stageDrops?: number
   stamp?: Stamp & { mixed?: string[] }
   metered?: Omit<Metered, "ms">
-  each?: { plan: string; run: number; ended: string; pass: boolean; minutes: number; deadNpcViolations?: string[]; worldFaults?: string[] }[]
+  each?: {
+    plan: string
+    run: number
+    ended: string
+    pass: boolean
+    minutes: number
+    deadNpcViolations?: string[]
+    worldFaults?: string[]
+    repeatRecords?: { speaker: string; text: string; turns: number[] }[]
+  }[]
 }
 // A probe's runs. A file written before check-probe.ts kept each run's ruling has one `got` for the probe: the first
 // wrong run's, or the first run's where none was wrong.
@@ -217,7 +226,7 @@ export function modelDetails(modelId: string, scorecardPath: string, probesPath:
         minutes: grade.minutes,
         path: s.path ?? [],
         deadContinues: s.deadContinues ?? 0,
-        repeats: s.repeats ?? [],
+        repeats: grade.repeatRecords ?? s.repeats ?? [],
         errors: s.errors ?? [],
         deadNpcViolations: grade.deadNpcViolations ?? [],
         worldFaults: grade.worldFaults ?? s.worldFaults ?? [],

@@ -14,7 +14,7 @@ import { type HostJob, type HostPost, hostLoop } from "../runtime/host"
 import { localLlm } from "../runtime/llm"
 import { flushSessionCleanup } from "../runtime/sessions.mjs"
 import { LocalStore } from "../runtime/store"
-import { checkExpectWorld, type DeadNpcViolation, deadNpcViolationsOf, type ExpectWorld } from "./eval-reliability"
+import { checkExpectWorld, type DeadNpcViolation, deadNpcViolationsOf, type ExpectWorld, repeatsOf } from "./eval-reliability"
 import { loadRecordSuite, parseSuite } from "./eval-suites"
 import { type Metered, meter, type Stamp, stamp } from "./run-stamp"
 import { loadPack } from "./scene-judge"
@@ -122,35 +122,6 @@ type Summary = {
   // What ran and what its calls cost (run-stamp.ts).
   stamp?: Stamp
   metered?: Metered
-}
-
-// Words of a line, for telling a repeat in other words: two lines share most of their longer words.
-const words = (s: string) => new Set(s.toLowerCase().match(/[a-z']{4,}/g) ?? [])
-const overlap = (a: Set<string>, b: Set<string>) => {
-  if (!a.size || !b.size) return 0
-  let n = 0
-  for (const w of a) if (b.has(w)) n++
-  return n / Math.min(a.size, b.size)
-}
-
-function repeatsOf(turns: TurnRecord[]) {
-  const said: { speaker: string; text: string; turn: number; w: Set<string> }[] = []
-  for (const t of turns)
-    for (const b of t.story as { kind: string; speaker?: string; text?: string; by?: { step?: string } }[]) {
-      // The authored intro is the scene's own and is said as written. A repeat is the GM saying it again.
-      if (b.kind !== "line" || !b.speaker || !b.text || b.by?.step === "intro" || b.by?.step === "reply") continue
-      said.push({ speaker: b.speaker, text: b.text, turn: t.order ?? 0, w: words(b.text) })
-    }
-  const out: Summary["repeats"] = []
-  for (let i = 0; i < said.length; i++)
-    for (let j = i + 1; j < said.length; j++) {
-      const a = said[i]
-      const b = said[j]
-      if (a.speaker !== b.speaker) continue
-      // A short line said again word for word is a repeat too: Silas's "Someone's out there. Get her over the side, now!"
-      if ((a.text === b.text && a.text.length >= 20) || (a.w.size >= 5 && overlap(a.w, b.w) >= 0.8)) out.push({ speaker: a.speaker, text: a.text === b.text ? a.text.slice(0, 120) : `${a.text.slice(0, 80)} / ${b.text.slice(0, 80)}`, turns: [a.turn, b.turn] })
-    }
-  return out
 }
 
 async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise<Summary> {

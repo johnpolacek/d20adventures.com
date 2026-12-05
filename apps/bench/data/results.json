@@ -40,10 +40,10 @@
       ],
       "plans": {
         "total": 5,
-        "everyTime": 3,
-        "flaky": 2,
+        "everyTime": 4,
+        "flaky": 1,
         "alwaysWrong": 0,
-        "passedRuns": 11,
+        "passedRuns": 13,
         "totalRuns": 15
       },
       "probes": {
@@ -106,7 +106,7 @@
       },
       "faults": {
         "deadContinues": 36,
-        "repeats": 3,
+        "repeats": 1,
         "errors": 0,
         "pcLineHijacks": 0,
         "deadNpcViolations": 0,
@@ -166,10 +166,10 @@
       ],
       "plans": {
         "total": 5,
-        "everyTime": 2,
+        "everyTime": 3,
         "flaky": 2,
-        "alwaysWrong": 1,
-        "passedRuns": 10,
+        "alwaysWrong": 0,
+        "passedRuns": 12,
         "totalRuns": 15
       },
       "probes": {
@@ -232,7 +232,7 @@
       },
       "faults": {
         "deadContinues": 29,
-        "repeats": 5,
+        "repeats": 2,
         "errors": 0,
         "pcLineHijacks": 0,
         "deadNpcViolations": 0,
@@ -304,7 +304,7 @@
         "everyTime": 2,
         "flaky": 1,
         "alwaysWrong": 2,
-        "passedRuns": 7,
+        "passedRuns": 8,
         "totalRuns": 15
       },
       "probes": {
@@ -367,7 +367,7 @@
       },
       "faults": {
         "deadContinues": 86,
-        "repeats": 8,
+        "repeats": 7,
         "errors": 0,
         "pcLineHijacks": 0,
         "deadNpcViolations": 0,
@@ -493,7 +493,7 @@
       },
       "faults": {
         "deadContinues": 56,
-        "repeats": 8,
+        "repeats": 7,
         "errors": 0,
         "pcLineHijacks": 0,
         "deadNpcViolations": 0,
@@ -562,10 +562,10 @@
       ],
       "plans": {
         "total": 5,
-        "everyTime": 3,
-        "flaky": 2,
+        "everyTime": 4,
+        "flaky": 1,
         "alwaysWrong": 0,
-        "passedRuns": 13,
+        "passedRuns": 14,
         "totalRuns": 15
       },
       "probes": {
@@ -628,7 +628,7 @@
       },
       "faults": {
         "deadContinues": 58,
-        "repeats": 2,
+        "repeats": 0,
         "errors": 0,
         "pcLineHijacks": 0,
         "deadNpcViolations": 0,
@@ -665,7 +665,7 @@
           "resolvedModel": "gemini-4-neon-medium",
           "effort": "medium",
           "cliVersion": "1.5.24",
-          "gitSha": "7df62ea0cfa02eb34e382c6d6012d1432d722063",
+          "gitSha": "48b8add496d118b038e3330bc3359dbf63148a9f",
           "gitDirty": false,
           "gameVersion": "7edc4d4c379a",
           "gameDirty": false,
@@ -678,7 +678,7 @@
           "resolvedModel": "gemini-4-neon-medium",
           "effort": "medium",
           "cliVersion": "1.5.24",
-          "gitSha": "7df62ea0cfa02eb34e382c6d6012d1432d722063",
+          "gitSha": "48b8add496d118b038e3330bc3359dbf63148a9f",
           "gitDirty": false,
           "gameVersion": "7edc4d4c379a",
           "gameDirty": false,
@@ -885,7 +885,7 @@
       },
       "faults": {
         "deadContinues": 49,
-        "repeats": 7,
+        "repeats": 4,
         "errors": 0,
         "pcLineHijacks": 0,
         "deadNpcViolations": 0,
@@ -1011,7 +1011,7 @@
       },
       "faults": {
         "deadContinues": 31,
-        "repeats": 10,
+        "repeats": 9,
         "errors": 0,
         "pcLineHijacks": 0,
         "deadNpcViolations": 0,
@@ -1078,9 +1078,9 @@
       "plans": {
         "total": 5,
         "everyTime": 3,
-        "flaky": 1,
-        "alwaysWrong": 1,
-        "passedRuns": 10,
+        "flaky": 2,
+        "alwaysWrong": 0,
+        "passedRuns": 11,
         "totalRuns": 15
       },
       "probes": {
@@ -1143,7 +1143,7 @@
       },
       "faults": {
         "deadContinues": 35,
-        "repeats": 5,
+        "repeats": 2,
         "errors": 0,
         "pcLineHijacks": 0,
         "deadNpcViolations": 0,

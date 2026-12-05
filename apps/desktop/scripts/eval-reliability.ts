@@ -78,6 +78,41 @@ export type DeadNpcViolation = {
   detail: string
 }
 
+export type RepeatFault = { speaker: string; text: string; turns: number[] }
+
+// Words of a line, for telling a repeat in other words: two lines share most of their longer words.
+const repeatWords = (s: string) => new Set(s.toLowerCase().match(/[a-z']{4,}/g) ?? [])
+const repeatOverlap = (a: Set<string>, b: Set<string>) => {
+  if (!a.size || !b.size) return 0
+  let n = 0
+  for (const w of a) if (b.has(w)) n++
+  return n / Math.min(a.size, b.size)
+}
+
+/**
+ * Flags NPC dialogue lines said twice verbatim (>= 20 chars) or paraphrased (>= 80% word overlap when both lines
+ * carry at least 5 four-letter words). Authored intro and player reply lines are excluded.
+ */
+export function repeatsOf(turns: readonly TurnRecord[]): RepeatFault[] {
+  const said: { speaker: string; text: string; turn: number; w: Set<string> }[] = []
+  for (const t of turns)
+    for (const b of t.story as { kind: string; speaker?: string; text?: string; by?: { step?: string } }[]) {
+      if (b.kind !== "line" || !b.speaker || !b.text || b.by?.step === "intro" || b.by?.step === "reply") continue
+      said.push({ speaker: b.speaker, text: b.text, turn: t.order ?? 0, w: repeatWords(b.text) })
+    }
+  const out: RepeatFault[] = []
+  for (let i = 0; i < said.length; i++)
+    for (let j = i + 1; j < said.length; j++) {
+      const a = said[i]
+      const b = said[j]
+      if (a.speaker !== b.speaker) continue
+      // A short line said again word for word is a repeat too: Silas's "Someone's out there. Get her over the side, now!"
+      if ((a.text === b.text && a.text.length >= 20) || (a.w.size >= 5 && b.w.size >= 5 && repeatOverlap(a.w, b.w) >= 0.8))
+        out.push({ speaker: a.speaker, text: a.text === b.text ? a.text.slice(0, 120) : `${a.text.slice(0, 80)} / ${b.text.slice(0, 80)}`, turns: [a.turn, b.turn] })
+    }
+  return out
+}
+
 type CharacterLike = TurnRecord["characters"][number] & {
   dead?: boolean
   hitPoints?: number

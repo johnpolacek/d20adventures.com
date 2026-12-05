@@ -4,8 +4,9 @@ import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { DatabaseSync } from "node:sqlite"
 import { build } from "esbuild"
+import type { TurnRecord } from "@d20/gm-core"
 import { type ForecastGrade, formatForecast, gradeForecast, optAll, parseExpectations } from "./eval-forecast"
-import { checkExpectWorld, expectedEnd, type ExpectWorld, type PlanEnd, runPassed } from "./eval-reliability"
+import { checkExpectWorld, expectedEnd, type ExpectWorld, type PlanEnd, type RepeatFault, repeatsOf, runPassed } from "./eval-reliability"
 import { benchSuiteOf, loadRecordSuite, parseSuite, type Suite } from "./eval-suites"
 import { type Metered, type Stamp, sumMetered } from "./run-stamp"
 import { canonicalGame, gameVersion } from "./game-version"
@@ -119,6 +120,7 @@ type Card = {
     deadNpcViolations?: string[]
     worldFaults?: string[]
     repeats: string[]
+    repeatRecords?: RepeatFault[]
     errors: string[]
   }[]
 }
@@ -161,12 +163,14 @@ function paceOf(file: string): number[] {
 }
 
 function recorded(file: string) {
-  if (!existsSync(file)) return { facts: 0, threads: 0, hasSave: false, worldState: undefined as Record<string, unknown> | undefined }
+  if (!existsSync(file))
+    return { facts: 0, threads: 0, hasSave: false, worldState: undefined as Record<string, unknown> | undefined, turns: undefined as TurnRecord[] | undefined }
   const db = new DatabaseSync(file, { readOnly: true })
   try {
     const row = db.prepare("select json from save").get() as { json: string } | undefined
-    const a = row ? (JSON.parse(row.json).adventure as { knowledge?: unknown[]; openThreads?: unknown[]; worldState?: Record<string, unknown> }) : undefined
-    return { facts: a?.knowledge?.length ?? 0, threads: a?.openThreads?.length ?? 0, hasSave: Boolean(a), worldState: a?.worldState }
+    const saved = row ? (JSON.parse(row.json) as { adventure?: { knowledge?: unknown[]; openThreads?: unknown[]; worldState?: Record<string, unknown> }; turns?: TurnRecord[] }) : undefined
+    const a = saved?.adventure
+    return { facts: a?.knowledge?.length ?? 0, threads: a?.openThreads?.length ?? 0, hasSave: Boolean(a), worldState: a?.worldState, turns: saved?.turns }
   } finally {
     db.close()
   }
@@ -217,12 +221,13 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
       card.ended[ended] = (card.ended[ended] ?? 0) + 1
       for (const [k, v] of Object.entries(s.calls ?? {})) add(card.calls, k, v)
       card.deadContinues += s.deadContinues ?? 0
-      card.repeats += s.repeats?.length ?? 0
       card.rulings += s.rulings?.length ?? 0
       card.pcLineHijacks += s.pcLineHijacks ?? 0
       card.stageDrops += s.stageDrops ?? 0
       card.deadNpcViolations += s.deadNpcViolations?.length ?? 0
       const kept = recorded(join(dir, "adventure.sqlite"))
+      const repeats = kept.turns && !ends[plan]?.then ? repeatsOf(kept.turns) : (s.repeats ?? [])
+      card.repeats += repeats.length
       const worldFaults = kept.hasSave && ends[plan]?.expectWorld ? checkExpectWorld(kept.worldState, ends[plan].expectWorld) : (s.worldFaults ?? [])
       card.worldFaults += worldFaults.length
       card.errors += s.errors?.length ?? 0
@@ -232,7 +237,7 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
       if (s.stamp) stamps.push(withGame(s.stamp))
       if (s.metered) meters.push(s.metered)
       promptsOf(join(dir, "gm-trace.jsonl"), card.prompts)
-      const pass = runPassed({ ...s, worldFaults }, expected)
+      const pass = runPassed({ ...s, repeats, worldFaults }, expected)
       if (pass) passes++
       card.each.push({
         plan,
@@ -245,7 +250,8 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
         stageDrops: s.stageDrops,
         deadNpcViolations: (s.deadNpcViolations ?? []).map((v) => `turn ${v.turn} ${v.detail}`),
         worldFaults,
-        repeats: (s.repeats ?? []).map((x) => `${x.speaker}: ${x.text}`),
+        repeats: repeats.map((x) => `${x.speaker}: ${x.text}`),
+        repeatRecords: repeats,
         errors: s.errors ?? [],
       })
     }

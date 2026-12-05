@@ -4,6 +4,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { benchModels, benchV1, categoryScore, priceSchema, probeIds, score } from "@d20/bench"
+import type { TurnRecord } from "@d20/gm-core"
+import { repeatsOf } from "../eval-reliability"
 import { agree, merge, modelDetails, modelResult } from "./results"
 
 const sha = "0123456789abcdef0123456789abcdef01234567"
@@ -158,4 +160,33 @@ test("every bench model has a valid price file", () => {
     const raw = JSON.parse(readFileSync(new URL(`./prices/${model.id}.json`, import.meta.url), "utf8"))
     priceSchema.parse(raw)
   }
+})
+
+test("repeatsOf ignores short-line word overlap while catching verbatim and paraphrase repeats", () => {
+  const turn = (order: number, speaker: string, text: string) =>
+    ({ order, story: [{ kind: "line", speaker, text }] }) as unknown as TurnRecord
+  // A short line like "Will you go?" has only 1 four-letter word ("will") and must not false-match an earlier line containing "will".
+  assert.deepEqual(
+    repeatsOf([
+      turn(5, "wollandora", "Walk, Thalbern. My arts will not knit flesh."),
+      turn(7, "wollandora", "Will you go?"),
+    ]),
+    []
+  )
+  // Verbatim >= 20 chars still flags.
+  assert.equal(
+    repeatsOf([
+      turn(6, "wollandora", "You look like you've seen better nights, ranger."),
+      turn(7, "wollandora", "You look like you've seen better nights, ranger."),
+    ]).length,
+    1
+  )
+  // Paraphrase where both lines have >= 5 four-letter words still flags.
+  assert.equal(
+    repeatsOf([
+      turn(2, "garlan", "You at the front. Name and business, and three marks."),
+      turn(3, "garlan", "You over there. Name and business, and three marks."),
+    ]).length,
+    1
+  )
 })
