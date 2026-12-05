@@ -54,6 +54,8 @@ export const equivalentGameVersions: Record<string, string> = {
   f97c6fb6e818: "7edc4d4c379a",
   b41cf59a3cc2: "7edc4d4c379a",
   "3e68a4e2e68b": "7edc4d4c379a",
+  // ff686c2d: adds the portrait repaint limit's constants and lobby type to gm-core/src/host/figures; zero gameplay, prompt, rules, or grading change.
+  "00c506d3765d": "7edc4d4c379a",
 }
 export const canonicalGame = (v: string | undefined) => (v ? (equivalentGameVersions[v] ?? v) : v)
 
