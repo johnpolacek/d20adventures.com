@@ -27,20 +27,21 @@ export default function HomePage() {
       {/* Fades out while the playtest page it leads to is on its way (Leaving, in the button). */}
       <div className="home transition-opacity duration-300 ease-out has-[[data-leaving]]:pointer-events-none has-[[data-leaving]]:opacity-0">
         {/* The hero fills the screen a phone really shows (svh), and never grows shorter than its words need. On a short
-            laptop screen the D20 sets smaller and the block sits lower, so the die keeps its face. */}
-        <div className="flex min-h-[max(100svh,100vw,30rem)] lg:min-h-[max(100svh,36rem)] flex-col relative">
+            laptop screen the D20 sets smaller and the block sits lower, so the die keeps its face. A phone on its side
+            gets one screen of it (home.css). */}
+        <div className="home-hero flex min-h-[max(100svh,100vw,30rem)] lg:min-h-[max(100svh,36rem)] flex-col relative">
           <HomeAdventure>
-            <h1 className="text-4xl sm:text-6xl font-display text-center w-full mt-20 sm:mt-36 fade-in delay-100 relative z-10" style={textShadowSpreadLight}>
+            <h1 className="home-title text-4xl sm:text-6xl font-display text-center w-full mt-20 sm:mt-36 fade-in delay-100 relative z-10" style={textShadowSpreadLight}>
               <span className="sr-only">Experience the Thrill of the D20</span>
               <span aria-hidden="true">
                 <span className="block sm:inline">EXpeRienCe</span> <span className="inline-block scale-75 sm:scale-90 -mx-2 sm:mx-0">tHe</span> Thrill
               </span>
             </h1>
-            <div className="flex flex-col items-center justify-center absolute bottom-11 sm:bottom-14 [@media(max-height:719px)]:lg:bottom-9 w-full z-10 px-5">
-              <h2 aria-hidden="true" className="text-lg sm:text-2xl font-bold font-display text-center w-full fade-in delay-[180ms] relative z-10" style={textShadowSpreadLight}>
+            <div className="home-block flex flex-col items-center justify-center absolute bottom-11 sm:bottom-14 [@media(max-height:719px)]:lg:bottom-9 w-full z-10 px-5">
+              <h2 aria-hidden="true" className="home-of text-lg sm:text-2xl font-bold font-display text-center w-full fade-in delay-[180ms] relative z-10" style={textShadowSpreadLight}>
                 Of tHe
               </h2>
-              <h2 aria-hidden="true" className="text-6xl sm:text-9xl [@media(max-height:719px)]:lg:text-8xl font-display text-center w-full fade-in delay-[260ms] relative z-10 -mt-1 sm:-mt-4" style={textShadowSpreadLight}>
+              <h2 aria-hidden="true" className="home-of text-6xl sm:text-9xl [@media(max-height:719px)]:lg:text-8xl font-display text-center w-full fade-in delay-[260ms] relative z-10 -mt-1 sm:-mt-4" style={textShadowSpreadLight}>
                 D20
               </h2>
               {/* What the game is, for someone who has never heard of it. */}

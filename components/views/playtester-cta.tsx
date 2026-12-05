@@ -15,7 +15,7 @@ export default function HomeCta({ demoHref }: { demoHref: string }) {
   return (
     // On a phone the two quiet calls sit side by side under the button. From lg up they flank it, which keeps the
     // block short enough to leave the die's face in view.
-    <div className="fade-in delay-[340ms] relative z-10 mt-2 grid grid-cols-2 items-center justify-items-center gap-x-2 gap-y-4 lg:flex lg:gap-8">
+    <div className="home-cta fade-in delay-[340ms] relative z-10 mt-2 grid grid-cols-2 items-center justify-items-center gap-x-2 gap-y-4 lg:flex lg:gap-8">
       <Button variant="epic" size="lg" className={`col-span-2 ${phone}`} render={<Link href="/playtest" />}>
         Become a Playtester
         <Leaving />

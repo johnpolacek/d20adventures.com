@@ -42,3 +42,36 @@
     animation: none;
   }
 }
+
+/* A phone on its side is too short for the whole title. The hero keeps to one screen there: the title's first line,
+   what the game is, and the three ways in on one row. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 780px) {
+  .home-hero {
+    min-height: max(100svh, 21rem);
+  }
+  .home-title {
+    margin-top: 7.25rem;
+    font-size: 2.75rem;
+    line-height: 1;
+  }
+  .home-of {
+    display: none;
+  }
+  .home-block {
+    bottom: 2.75rem;
+  }
+  .home-cta {
+    display: flex;
+    gap: 0.75rem;
+  }
+  .home-cta > :first-child {
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
+  }
+  .home-cta > :not(:first-child) {
+    letter-spacing: 0.06em;
+  }
+  .home-cta > :nth-child(2) {
+    order: -1;
+  }
+}
