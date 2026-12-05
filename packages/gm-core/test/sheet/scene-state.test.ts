@@ -260,7 +260,7 @@ test("buildNpcActionContext and buildWikiEncounterProgressionPrompt (full and qu
 
   const packet = assembleGameplayContextPacket({
     artifacts,
-    contentRef: { source: "local", settingId: "realm-of-myr", adventureId: "covert-cargo", planId: "covert-cargo", contentVersion: "1", contentHash: "abc" },
+    contentRef: { source: "published", settingId: "realm-of-myr", planId: "covert-cargo", versionId: "1", contentHash: "abc" },
     session: {
       adventureInstanceId: "adv1",
       currentTurnOrder: 3,
