@@ -57,7 +57,7 @@ export function Matrix({ filter = "all" }: { filter?: "all" | "plans" | "probes"
               </th>
               {benchModels.map((m) => (
                 <th scope="col" key={m.id} className={detailsOf(m.id) ? undefined : "is-none"}>
-                  <Link href={href.model(m.id)}>
+                  <Link href={href.model(m.id)} prefetch={false}>
                     <span className="b-dot" style={{ background: colors[m.id] }} aria-hidden />
                     <span>{m.name}</span>
                   </Link>
@@ -92,7 +92,7 @@ export function Matrix({ filter = "all" }: { filter?: "all" | "plans" | "probes"
                 ...group.rows.map((row) => (
                   <tr key={row.id}>
                     <th scope="row" className="b-matrix-test">
-                      <Link href={row.to()}>{row.title}</Link>
+                      <Link href={row.to()} prefetch={false}>{row.title}</Link>
                     </th>
                     {benchModels.map((m) => {
                       const runs = row.runs(m.id)
@@ -105,7 +105,7 @@ export function Matrix({ filter = "all" }: { filter?: "all" | "plans" | "probes"
                       const right = runs.filter((r) => r.pass).length
                       return (
                         <td key={m.id} className={`is-${statusOf(runs)}`}>
-                          <Link href={row.to(m.id)} title={`${m.name}: right on ${right} of ${runs.length} runs`}>
+                          <Link href={row.to(m.id)} prefetch={false} title={`${m.name}: right on ${right} of ${runs.length} runs`}>
                             <Pips runs={runs} label={`${m.name}: right on ${right} of ${runs.length} runs`} />
                           </Link>
                         </td>

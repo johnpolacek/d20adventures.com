@@ -87,7 +87,7 @@ export default async function Model({ params }: Props) {
                   return (
                     <tr key={id}>
                       <th scope="row">
-                        <Link href={href.plan(id, m.id)}>{planTitle(id)}</Link>
+                        <Link href={href.plan(id, m.id)} prefetch={false}>{planTitle(id)}</Link>
                         <span>{planCopy[id]?.note}</span>
                       </th>
                       <td>
@@ -95,7 +95,7 @@ export default async function Model({ params }: Props) {
                       </td>
                       <td className="b-list-runs">
                         {runs.map((r, i) => (
-                          <Link key={i} href={href.run(id, m.id, i + 1)} className={r.pass ? "is-pass" : "is-fail"} title={r.pass ? "Passed" : `Failed on ${failures(r).join(" and ")}`}>
+                          <Link key={i} href={href.run(id, m.id, i + 1)} prefetch={false} className={r.pass ? "is-pass" : "is-fail"} title={r.pass ? "Passed" : `Failed on ${failures(r).join(" and ")}`}>
                             Run {i + 1}
                           </Link>
                         ))}
@@ -115,14 +115,14 @@ export default async function Model({ params }: Props) {
                     return (
                       <tr key={id}>
                         <th scope="row">
-                          <Link href={href.test(id, m.id)}>{testTitle(id)}</Link>
+                          <Link href={href.test(id, m.id)} prefetch={false}>{testTitle(id)}</Link>
                           <span>{wrong.length ? wrong.map((f) => sentence(named(f))).join(". ") : group}</span>
                         </th>
                         <td>
                           <Verdict status={statusOf(runs)} />
                         </td>
                         <td className="b-list-pips">
-                          <Link href={href.test(id, m.id)}>
+                          <Link href={href.test(id, m.id)} prefetch={false}>
                             <Pips runs={runs} />
                           </Link>
                         </td>

@@ -121,7 +121,7 @@ export default async function Playthrough({ params }: Props) {
                         {r.rulings.length > 0 && ` · ${r.rulings.length} ${r.rulings.length === 1 ? "move" : "moves"} ruled out`}
                       </p>
                     </div>
-                    <Link className="b-run-link" href={href.run(c.id, m.id, i + 1)}>
+                    <Link className="b-run-link" href={href.run(c.id, m.id, i + 1)} prefetch={false}>
                       Read the Transcript
                     </Link>
                   </li>
