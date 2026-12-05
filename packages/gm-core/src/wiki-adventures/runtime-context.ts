@@ -238,7 +238,12 @@ export function assembleGameplayContextPacket(args: {
       names: args.artifacts.manifest.strangers ? namesNote(namesHeard(args.session.knowledge, args.session.currentTurn), liveCharacters) : "",
       cast: castLimitsNote(liveCharacters),
       focus: focusNote(args.session.currentTurn.focus, args.session.currentTurn.characters),
-      pace: openTransitions.length ? scenePace(args.session.allTurns, args.session.currentTurn, args.session.currentTurnOrder, currentEncounter.roundBudget ?? DEFAULT_ROUND_BUDGET) : "",
+      pace: [
+        roundNote(sceneRound(args.session.allTurns, currentEncounter.id, args.session.currentTurnOrder)),
+        openTransitions.length ? scenePace(args.session.allTurns, args.session.currentTurn, args.session.currentTurnOrder, currentEncounter.roundBudget ?? DEFAULT_ROUND_BUDGET) : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
       mostRecentAction: storyText(lastStep(args.session.currentTurn.story), storyNames(args.session.currentTurn.characters)),
       rollInfo: buildRollInfo(args.session.currentTurn),
     },
@@ -269,6 +274,15 @@ export function sceneRound(turns: RuntimeTurnRow[], encounterId: string, current
   const earlier = turns.filter((turn) => (turn.order ?? 0) < currentTurnOrder).sort((a, b) => (b.order ?? 0) - (a.order ?? 0))
   const away = earlier.findIndex((turn) => turn.encounterId !== encounterId)
   return 1 + (away === -1 ? earlier.length : away)
+}
+
+/**
+ * The round-end GM's count of rounds in this scene. The notes time what happens by rounds (the song ends at the end of
+ * the third round, the guard comes at the end of the next round), and the pace line counts hero turns, so without this
+ * the GM cannot tell the third round from the fifth. Baseline probes on 2026-12-04 ran the cellar to round 5 every time.
+ */
+export function roundNote(round: number): string {
+  return `Scene Round: this is round ${round} in this scene. Where the GM notes time something by rounds here (the end of the third round, the end of the next round), count by this, and when this round is the one they name, what they say happens at its end happens now.`
 }
 
 /** Heroes who took a turn of their own in a round: a reply or a roll of theirs is in its story. */

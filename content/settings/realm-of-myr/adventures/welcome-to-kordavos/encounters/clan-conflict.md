@@ -64,7 +64,7 @@ On the festival’s edge, two groups stare each other down. The crowd goes quiet
 
 {speaker: Barok Redbeard, to: Larya Halloway, delivery: shouting} Your people have dishonored us for the last time!
 
-{actor: Barok Redbeard, target: Larya Halloway} His hand goes to his sword.
+{actor: Barok Redbeard, target: Larya Halloway} His hand goes to the mace at his belt.
 
 {actor: Larya Halloway, target: Barok Redbeard} Facing him stands a tall woman with a scarred cheek.
 
@@ -100,7 +100,7 @@ Barok and his group have embraced the Asterian way of life and the Blackthorns p
 - Intimidation: DC 15 for Barok, who fears losing face before his crew. DC 20 for Larya, who keeps a cold head.
 - A bluff that the watch is near: Deception DC 15 for Barok, DC 20 for Larya. It works like Intimidation.
 - Insight DC 10 shows what each fears: Barok, looking weak before his crew. Larya, the Valtors shamed at their own Festival.
-- A check that fails by 5 or more pushes that side a step toward blows. Swords are drawn, then the first blow falls.
+- A check that fails by 5 or more pushes that side a step toward blows. Weapons are drawn, then the first blow falls.
 - A spell or trick that holds the two sides apart counts as a success against the side it stops, with no check.
 - Once blows fall, a hero may pull or trip one brawler out of the fight: Athletics or Acrobatics DC 15. It stops that one brawler and no more. Only the watch or both leaders standing down ends a brawl.
 - A success stands down only the leader it was aimed at. The other stands down with it only if the winning offer already gives them all they asked for.

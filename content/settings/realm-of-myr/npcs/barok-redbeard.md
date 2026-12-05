@@ -15,4 +15,4 @@ Hot-headed and prideful, with a strong sense of loyalty to his people.
 
 ## Behavior
 
-Sword fighting, intimidation, leadership
+Mace fighting, intimidation, leadership

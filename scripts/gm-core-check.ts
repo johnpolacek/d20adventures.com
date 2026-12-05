@@ -674,8 +674,10 @@ function roundBudget() {
     const session = { adventureInstanceId: "fixture-adventure", currentTurnOrder: ids.length, currentTurn, allTurns }
     return buildWikiEncounterProgressionPrompt(assembleGameplayContextPacket({ artifacts, contentRef: runtime.contentRef, session }))
   }
-  assert.match(prompt("the-wine-cellar", ["the-wine-cellar", "the-wine-cellar"]), /\n\nScene Pace: round 2, the last of 2 budgeted for this scene\. [^\n]+\n\nYour Task:/)
+  assert.match(prompt("the-wine-cellar", ["the-wine-cellar", "the-wine-cellar"]), /\n\nScene Round: this is round 2 in this scene\. [^\n]+\nScene Pace: round 2, the last of 2 budgeted for this scene\. [^\n]+\n\nYour Task:/)
   assert.match(prompt("through-the-halls", ["through-the-halls"]), /Scene Pace: round 1 of 4 budgeted/)
+  // The round count comes with or without a pace, since the notes time things by rounds (runtime-context `roundNote`).
+  assert.match(prompt("the-new-dawn", ["final-confrontation", "the-new-dawn"]), /Scene Round: this is round 1 in this scene\./)
   // An ending has nowhere to go, so it has no pace.
   assert.doesNotMatch(prompt("the-new-dawn", ["final-confrontation", "the-new-dawn"]), /Scene Pace/)
 }
