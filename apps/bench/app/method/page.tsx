@@ -68,11 +68,11 @@ export default function Method() {
   const adventures = [...new Set(cases.plans.flatMap((p) => p.adventures.map((a) => a.title)))]
   const probeCategories = suite.categories.filter((c) => !c.plans)
 
-  const figures: [string, string, string, ReactNode][] = [
+  const figures: [string, ReactNode, string, ReactNode][] = [
     ["Ruling Probes", String(probeCount), `${suite.runs} runs each (${probeCount * suite.runs} total)`, <ScalesMark key="i" />],
     ["Playthroughs", String(planCount), `${suite.runs} runs each (${planCount * suite.runs} total)`, <BookMark key="i" />],
     ["Grading", "Code only", "no LLM judge", <ShieldMark key="i" />],
-    ["Game Version", results.release.gameVersion ?? "pending", `commit ${results.release.gitSha.slice(0, 8)}`, <DieMark key="i" />],
+    ["Game Version", results.release.gameVersion ? <code>{results.release.gameVersion}</code> : "pending", `commit ${results.release.gitSha.slice(0, 8)}`, <DieMark key="i" />],
   ]
 
   return (

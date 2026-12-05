@@ -1400,6 +1400,14 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     white-space: nowrap;
     -webkit-text-stroke: 0.8px #4a2c12;
   }
+  /* A hash is set in mono at a size that fits a quarter-width tile. */
+  .b-tiles b code {
+    font-family: var(--up-mono);
+    font-size: clamp(16px, 1.7vw, 24px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-text-stroke: 0;
+  }
   .b-tiles dd span {
     display: block;
     color: var(--up-muted);

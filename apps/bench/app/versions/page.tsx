@@ -46,11 +46,11 @@ export default function Versions() {
   const adventures = [...new Set(cases.plans.flatMap((p) => p.adventures.map((a) => a.title)))]
   const probeCategories = suite.categories.filter((c) => !c.plans)
 
-  const figures: [string, string, string, ReactNode][] = [
+  const figures: [string, ReactNode, string, ReactNode][] = [
     ["Current Suite", results.suite, `frozen ${day(results.release.at)}`, <DieMark key="i" />],
     ["Test Cases", String(totalCases), `${planCount} playthroughs · ${probeCount} probes`, <ScalesMark key="i" />],
     ["Models Run", `${results.models.length} of ${benchModels.length}`, `${suite.runs} runs per case`, <BookMark key="i" />],
-    ["Game Version", results.release.gameVersion ?? "pending", `commit ${results.release.gitSha.slice(0, 8)}`, <ShieldMark key="i" />],
+    ["Game Version", results.release.gameVersion ? <code>{results.release.gameVersion}</code> : "pending", `commit ${results.release.gitSha.slice(0, 8)}`, <ShieldMark key="i" />],
   ]
 
   return (
