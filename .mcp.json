@@ -3,6 +3,10 @@
     "d20-studio": {
       "command": "pnpm",
       "args": ["studio:mcp"]
+    },
+    "blender": {
+      "command": "pnpm",
+      "args": ["--silent", "props:mcp:server"]
     }
   }
 }

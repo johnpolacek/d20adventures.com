@@ -19,7 +19,17 @@ Repeatable `parts.json → bmesh → 0 mm gap check → baked 1K PBR .glb` pipel
 pnpm props:wear                     # rebuild wear-library.blend and swatches.png
 pnpm props:build strongbox --check  # fast geometry + 0 mm gap + budget check (~2s)
 pnpm props:build strongbox          # full build, strict checks, 1K bake, GLB export, preview render
+pnpm props:mcp --setup              # one-time local install of Blender Lab MCP (~/.local/share/blender-mcp)
+pnpm props:mcp                      # optional short-lived headless Blender MCP socket on wear-library.blend
 ```
+
+## Blender Lab MCP (Memory-Safe Setup)
+
+Registered in `.mcp.json` as `blender` via `pnpm props:mcp:server` (GPL-3.0-or-later, kept outside the repo at `~/.local/share/blender-mcp`; uses `BLENDER_USER_RESOURCES` so personal Blender preferences are untouched).
+
+- **Default (Mode 1 — 0 MB resident Blender):** `blender` MCP exposes offline Blender 5.x Python API + Manual doc search (`get_python_api_docs`, `search_api_docs`, `search_manual_docs`) and ephemeral `*_for_cli` tools (`execute_blender_code_for_cli`, `get_blendfile_summary_*_for_cli`) that spawn `Blender --background` (~226 MB peak) and exit immediately.
+- **Interactive look-dev (Mode 2 — on-demand headless socket):** Run `pnpm props:mcp [file.blend]` when actively iterating on `wear_library.py` or a new `build.py` so `execute_blender_code` and `render_thumbnail_to_path` (~0.6 s 320px Cycles preview) talk to one warm headless Blender process (`~227 MB` idle, `~441 MB` after a Cycles render).
+- **8 GB RAM guardrails:** Keep `pnpm props:build` as the repeatable build/bake path, skip GUI Blender mode, copy any `render_thumbnail_to_path` output out of Blender's temp dir before exiting, and stop `pnpm props:mcp` (`Ctrl+C`) when done—do not leave it running alongside `pnpm dev`, Chrome, or Playwright.
 
 ## Layout
 
@@ -28,6 +38,7 @@ pnpm props:build strongbox          # full build, strict checks, 1K bake, GLB ex
 | `wear_library.py` | Generates `wear-library.blend` (`D20_Wear_Wood`, `D20_Wear_Iron`, `D20_Wear_Stone`) and `swatches.png` | yes |
 | `prop_kit.py` | Shared loader, BVH 0 mm gap check, Cycles PBR baker, GLB exporter, studio preview renderer | yes |
 | `run.ts` | CLI entry point invoked by `pnpm props:*` | yes |
+| `mcp.ts` | Memory-safe Blender Lab MCP runner (`pnpm props:mcp`, `pnpm props:mcp:server`) | yes |
 | `<id>/parts.json` | Dimensions, material overrides, tri budget, parent attachment contract | yes |
 | `<id>/build.py` | Pure `bmesh` builder reading `parts.json` | yes |
 | `<id>/report.json` | Measured output from the last build (bounds, tri counts, gaps in mm, GLB sizes) | yes |
