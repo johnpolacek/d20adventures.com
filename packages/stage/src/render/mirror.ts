@@ -11,6 +11,15 @@ export class PlanarMirror {
   private normal = new THREE.Vector3(0, 1, 0)
   private point: THREE.Vector3
   private scale = 0.5
+  private readonly camPos = new THREE.Vector3()
+  private readonly view = new THREE.Vector3()
+  private readonly look = new THREE.Vector3()
+  private readonly targetPos = new THREE.Vector3()
+  private readonly rotation = new THREE.Matrix4()
+  private readonly plane = new THREE.Plane()
+  private readonly clip = new THREE.Vector4()
+  private readonly q = new THREE.Vector4()
+  private readonly hidden: THREE.Object3D[] = []
   constructor(
     private renderer: THREE.WebGLRenderer,
     private scene: THREE.Scene,
@@ -32,8 +41,8 @@ export class PlanarMirror {
   }
   render(camera: THREE.PerspectiveCamera) {
     if (this.scale <= 0) return
-    const camPos = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld)
-    const view = this.point.clone().sub(camPos)
+    const camPos = this.camPos.setFromMatrixPosition(camera.matrixWorld)
+    const view = this.view.subVectors(this.point, camPos)
     // From below the water there is nothing to reflect.
     if (view.dot(this.normal) > 0) {
       this.shared.mirrorOn.value = 0
@@ -41,9 +50,9 @@ export class PlanarMirror {
     }
     this.shared.mirrorOn.value = 1
     view.reflect(this.normal).negate().add(this.point)
-    const rotation = new THREE.Matrix4().extractRotation(camera.matrixWorld)
-    const look = new THREE.Vector3(0, 0, -1).applyMatrix4(rotation).add(camPos)
-    const target = this.point.clone().sub(look).reflect(this.normal).negate().add(this.point)
+    const rotation = this.rotation.extractRotation(camera.matrixWorld)
+    const look = this.look.set(0, 0, -1).applyMatrix4(rotation).add(camPos)
+    const target = this.targetPos.subVectors(this.point, look).reflect(this.normal).negate().add(this.point)
     const v = this.virtual
     v.position.copy(view)
     v.up.set(0, 1, 0).applyMatrix4(rotation).reflect(this.normal)
@@ -53,10 +62,10 @@ export class PlanarMirror {
     v.projectionMatrix.copy(camera.projectionMatrix)
     this.shared.reflectMatrix.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse)
     // Oblique near plane at the water (Lengyel), so nothing under the surface draws.
-    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(this.normal, this.point).applyMatrix4(v.matrixWorldInverse)
-    const clip = new THREE.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant)
+    const plane = this.plane.setFromNormalAndCoplanarPoint(this.normal, this.point).applyMatrix4(v.matrixWorldInverse)
+    const clip = this.clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant)
     const e = v.projectionMatrix.elements
-    const q = new THREE.Vector4((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14])
+    const q = this.q.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14])
     clip.multiplyScalar(2 / clip.dot(q))
     e[2] = clip.x
     e[6] = clip.y
@@ -67,12 +76,16 @@ export class PlanarMirror {
     const prevTarget = r.getRenderTarget()
     const prevShadow = r.shadowMap.autoUpdate
     r.shadowMap.autoUpdate = false
-    const hidden = [...this.water, ...this.skip].filter((o) => o.visible)
+    const hidden = this.hidden
+    hidden.length = 0
+    for (const o of this.water) if (o.visible) hidden.push(o)
+    for (const o of this.skip) if (o.visible) hidden.push(o)
     for (const o of hidden) o.visible = false
     r.setRenderTarget(this.target)
     r.clear()
     r.render(this.scene, v)
     for (const o of hidden) o.visible = true
+    hidden.length = 0
     r.setRenderTarget(prevTarget)
     r.shadowMap.autoUpdate = prevShadow
   }

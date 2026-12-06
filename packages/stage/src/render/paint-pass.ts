@@ -70,8 +70,9 @@ void main(){
  gl_FragColor = vec4(o.w > 0.0 ? o.rgb / o.w : texture2D(tColor, vUv).rgb, 1.0);
 }`
 // Canvas, brush grain aligned with the strokes, and a warm painterly grade.
-const FINAL = `uniform sampler2D tPaint, tOrig, tTensor, tNoise, tMask, tAO, tDepth; uniform vec2 res, pTexel; uniform float strength, grain, grade, warmth, vignette, detail, gs, aoStrength, aoDebug, near, far, nearKeep, n0, n1; varying vec2 vUv;
-float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+const FINAL = `uniform sampler2D tPaint, tOrig, tTensor, tNoise, tMask, tAO, tDepth; uniform vec2 res, pTexel; uniform float strength, grain, grade, warmth, vignette, detail, gs, aoStrength, aoDebug, near, far, nearKeep, n0, n1, frame; varying vec2 vUv;
+// Jorge Jimenez interleaved gradient noise: high-frequency blue-noise-like screen dither without sin-hash banding.
+float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 float lin(float z){ return 2.0 * near * far / (far + near - (z * 2.0 - 1.0) * (far - near)); }
 void main(){
  vec3 orig = texture2D(tOrig, vUv).rgb, paint = texture2D(tPaint, vUv).rgb;
@@ -109,7 +110,10 @@ void main(){
  c = mix(c, gc, grade);
  vec2 q = vUv - .5; c *= 1.0 - dot(q, q) * vignette;
  c *= mix(1.0, .74, smoothstep(.34, 0.0, vUv.y) * vignette * 1.6);
- c += (h(fc + fract(res.x)) - .5) * grain * mix(1.0, .4, m);
+ vec2 j = fc + vec2(frame * 5.588238);
+ float tri = ign(j) - ign(j + vec2(47.0, 17.0));
+ float amp = max(grain * mix(1.0, .4, m) * .5, 1.0 / 255.0);
+ c += tri * amp;
  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`
 
@@ -144,6 +148,8 @@ export class PaintPass extends Pass {
   full: [number, number] | null = null
   size: [number, number] = [1, 1]
   direct = false
+  animateGrain = true
+  private grainFrame = 0
 
   constructor() {
     super()
@@ -202,6 +208,7 @@ export class PaintPass extends Pass {
       nearKeep: { value: 1 },
       n0: { value: 3 },
       n1: { value: 18 },
+      frame: { value: 0 },
     })
   }
   private uniforms(q: FullScreenQuad) {
@@ -288,6 +295,8 @@ export class PaintPass extends Pass {
       U.near.value = this.camera.near
       U.far.value = this.camera.far
     }
+    if (this.animateGrain) this.grainFrame = (this.grainFrame + 1) % 64
+    U.frame.value = this.grainFrame
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer)
     this.final.render(renderer)
   }

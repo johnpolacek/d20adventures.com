@@ -16,11 +16,15 @@ void main(){
  float cd = lin(texture2D(tDepth, vUv).x);
  float cs = coc(cd);
  vec3 c = texture2D(tColor, vUv).rgb;
+ // Foreground blur is off, so coc(d) is monotonic and every tap's effective radius is bounded by cs * 2.0.
+ // Sharp foreground/in-focus pixels (and rings beyond cs * 2.0 + 0.5) contribute zero weight and can exit early.
+ float limit = min(maxBlur, cs * 2.0 + 0.5);
+ if (cs <= 0.01 || limit <= step) { gl_FragColor = vec4(c, 1.0); return; }
  float tot = 1.0;
  float r = step;
  float a = 0.0;
  for (int i = 0; i < 96; i++) {
-  if (r >= maxBlur) break;
+  if (r >= limit) break;
   vec2 tc = vUv + vec2(cos(a), sin(a)) * texel * r;
   vec3 sc = texture2D(tColor, tc).rgb;
   float sd = lin(texture2D(tDepth, tc).x);

@@ -142,6 +142,7 @@ export class Effects {
   readonly group = new THREE.Group()
   readonly light = new THREE.PointLight("#ffffff", 0, 9, 1.6)
   private live: Live[] = []
+  private readonly liveSnap: Live[] = []
   private soft: THREE.Texture | null = null
   private disposed = false
   private lightOwner: Live | null = null
@@ -197,12 +198,18 @@ export class Effects {
   }
 
   update(dt: number) {
-    for (const l of [...this.live]) {
+    if (this.live.length === 0) return
+    const snap = this.liveSnap
+    snap.length = 0
+    for (let i = 0; i < this.live.length; i++) snap.push(this.live[i])
+    for (let i = 0; i < snap.length; i++) {
+      const l = snap[i]
       l.t += dt
       const t = Math.min(1, l.t / l.duration)
       l.update(t, dt, l)
       if (t >= 1) this.finish(l, "completed")
     }
+    snap.length = 0
   }
   private finish(l: Live, outcome: EffectOutcome = "completed") {
     this.live = this.live.filter((x) => x !== l)

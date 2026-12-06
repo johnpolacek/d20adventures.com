@@ -155,12 +155,19 @@ export function createCapsuleShadows(): CapsuleShadows {
   const center = new THREE.Vector3()
   const ptA = new THREE.Vector3()
   const ptB = new THREE.Vector3()
+  const bodies = new Map<THREE.Object3D, THREE.Box3>()
+  const boxPool: THREE.Box3[] = []
+  const tmpBox = new THREE.Box3()
+  const nearest: THREE.Box3[] = []
+  const byEyeDist = (a: THREE.Box3, b: THREE.Box3) => a.distanceToPoint(eye) - b.distanceToPoint(eye)
 
   const patch = (material: THREE.Material): boolean => {
     if (!lightsChunk || patched.has(material) || !isLitMaterial(material)) return false
     patched.add(material)
     const prevCompile = material.onBeforeCompile
-    const prevKey = material.customProgramCacheKey.bind(material)
+    const hasCustomKey = material.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey
+    const prevKey = hasCustomKey ? material.customProgramCacheKey.bind(material) : null
+    const prevSource = hasCustomKey || prevCompile === THREE.Material.prototype.onBeforeCompile ? "" : prevCompile.toString()
     material.onBeforeCompile = (shader, renderer) => {
       prevCompile.call(material, shader, renderer)
       if (!shader.fragmentShader.includes("#include <lights_fragment_begin>")) return
@@ -170,7 +177,7 @@ export function createCapsuleShadows(): CapsuleShadows {
         .replace("#include <common>", `#include <common>\n${skinDefine}${COMMON_GLSL}`)
         .replace("#include <lights_fragment_begin>", lightsChunk)
     }
-    material.customProgramCacheKey = () => `${prevKey()}|caps`
+    material.customProgramCacheKey = () => `${prevKey ? prevKey() : prevSource}|caps`
     material.needsUpdate = true
     return true
   }
@@ -190,7 +197,8 @@ export function createCapsuleShadows(): CapsuleShadows {
   }
 
   const update = (casters: readonly THREE.Object3D[], camera: THREE.Camera): number => {
-    const bodies = new Map<THREE.Object3D, THREE.Box3>()
+    bodies.clear()
+    let poolIndex = 0
     for (const obj of casters) {
       if (!obj.visible) continue
       const mesh = obj as THREE.SkinnedMesh
@@ -198,11 +206,17 @@ export function createCapsuleShadows(): CapsuleShadows {
       mesh.updateWorldMatrix(true, false)
       if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
       if (!mesh.geometry.boundingBox) continue
-      const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld)
+      tmpBox.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld)
       const body = mesh.skeleton?.bones?.[0] ?? mesh
       const seen = bodies.get(body)
-      if (seen) seen.union(box)
-      else bodies.set(body, box)
+      if (seen) {
+        seen.union(tmpBox)
+      } else {
+        const pooled = boxPool[poolIndex] ?? (boxPool[poolIndex] = new THREE.Box3())
+        poolIndex++
+        pooled.copy(tmpBox)
+        bodies.set(body, pooled)
+      }
     }
 
     if (bodies.size === 0) {
@@ -212,11 +226,13 @@ export function createCapsuleShadows(): CapsuleShadows {
 
     camera.updateWorldMatrix(true, false)
     camera.getWorldPosition(eye)
-    const nearest = [...bodies.values()]
-      .sort((a, b) => a.distanceToPoint(eye) - b.distanceToPoint(eye))
-      .slice(0, MAX_SHADOW_CAPSULES)
+    nearest.length = 0
+    for (const box of bodies.values()) nearest.push(box)
+    nearest.sort(byEyeDist)
+    const count = Math.min(nearest.length, MAX_SHADOW_CAPSULES)
 
-    nearest.forEach((box, i) => {
+    for (let i = 0; i < count; i++) {
+      const box = nearest[i]
       const height = Math.max(0.2, box.max.y - box.min.y)
       const r = height * RADIUS_PER_HEIGHT
       box.getCenter(center)
@@ -224,10 +240,10 @@ export function createCapsuleShadows(): CapsuleShadows {
       ptB.set(center.x, Math.max(box.min.y + r * (1.2 + FOOT_LIFT), box.max.y - r), center.z).applyMatrix4(camera.matrixWorldInverse)
       uniforms.uCapsuleA.value[i].set(ptA.x, ptA.y, ptA.z, r)
       uniforms.uCapsuleB.value[i].copy(ptB)
-    })
+    }
 
-    uniforms.uCapsuleCount.value = nearest.length
-    return nearest.length
+    uniforms.uCapsuleCount.value = count
+    return count
   }
 
   return {

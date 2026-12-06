@@ -176,6 +176,14 @@ const PUNCH_RISE = 0.05
 const SHAKE_ANGLE = THREE.MathUtils.degToRad(1.5)
 const PUNCH_ZOOM = 0.12
 
+// Scales directional shadow normalBias to the shadow frustum's world-space texel size (~2.5 texels for fixed 3×3 PCF),
+// preventing grazing-angle acne without detaching feet and props on tighter frustums.
+export function shadowNormalBias(cam: THREE.OrthographicCamera, mapSize: number): number {
+  const span = Math.max(Math.abs(cam.right - cam.left), Math.abs(cam.top - cam.bottom))
+  const texel = span / Math.max(1, mapSize)
+  return THREE.MathUtils.clamp(texel * 2.5, 0.02, 0.35)
+}
+
 export class Stage {
   readonly canvas: HTMLCanvasElement
   readonly renderer: THREE.WebGLRenderer
@@ -218,6 +226,9 @@ export class Stage {
   private readonly capsuleShadows = createCapsuleShadows()
   private undress: (() => void) | null = null
   private skinnedCast: THREE.SkinnedMesh[] = []
+  private readonly scratchA = new THREE.Vector3()
+  private readonly scratchB = new THREE.Vector3()
+  private readonly scratchQ = new THREE.Quaternion()
   get ready(): boolean {
     return this.lifecycle.isReady
   }
@@ -388,7 +399,7 @@ export class Stage {
     Object.assign(sun.shadow.camera, shadowBox)
     sun.shadow.camera.updateProjectionMatrix()
     sun.shadow.bias = -0.0004
-    sun.shadow.normalBias = 0.6
+    sun.shadow.normalBias = shadowNormalBias(sun.shadow.camera, sun.shadow.mapSize.x)
     this.sun = sun
     this.scene.add(sun, sun.target)
     this.shadowCache = createShadowCache(renderer, this.flags.shadowCache === false ? "off" : "dynamic")
@@ -673,6 +684,9 @@ export class Stage {
         obj.shadow.map?.dispose()
         obj.shadow.map = null
         this.shadowCache.invalidate(obj)
+      }
+      if (obj === this.sun) {
+        obj.shadow.normalBias = shadowNormalBias(obj.shadow.camera, shadowSize)
       }
     })
   }
@@ -1131,7 +1145,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (d <= 0 || this.cam.tripod || !this.controls) return
     const p = this.camera.position
     const t = this.controls.target
-    const next = p.clone().addScaledVector(V().subVectors(t, p), (m.push ?? 0) * d)
+    const next = this.scratchA.copy(p).addScaledVector(this.scratchB.subVectors(t, p), (m.push ?? 0) * d)
     next.y += (m.rise ?? 0) * d
     // Never through what it looks at, nor below the ground.
     if (next.distanceTo(t) < 0.6 || next.y < 0.25 || !roomAt(this.sight, next.x, next.y, next.z)) {
@@ -1148,7 +1162,13 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.roll += (want - this.roll) * (1 - Math.exp(-dt / 0.35))
     if (Math.abs(this.roll) < 1e-5) this.roll = 0
     const now = this.shared.time.value
-    this.jolts = this.jolts.filter((j) => now - j.at < SHAKE_SECONDS * 4)
+    if (this.jolts.length > 0) {
+      let write = 0
+      for (let i = 0; i < this.jolts.length; i++) {
+        if (now - this.jolts[i].at < SHAKE_SECONDS * 4) this.jolts[write++] = this.jolts[i]
+      }
+      this.jolts.length = write
+    }
     let yaw = 0
     let pitch = 0
     let kick = 0
@@ -1160,7 +1180,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       kick += j.punch * PUNCH_ZOOM * (t < PUNCH_RISE ? t / PUNCH_RISE : Math.exp(-(t - PUNCH_RISE) / (SHAKE_SECONDS * 0.8)))
     }
     if (!this.roll && !yaw && !pitch && !kick) return this.render()
-    const q = this.camera.quaternion.clone()
+    this.scratchQ.copy(this.camera.quaternion)
     const zoom = this.camera.zoom
     this.camera.rotateY(yaw)
     this.camera.rotateX(pitch)
@@ -1169,7 +1189,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.camera.updateProjectionMatrix()
     this.camera.updateMatrixWorld()
     this.render()
-    this.camera.quaternion.copy(q)
+    this.camera.quaternion.copy(this.scratchQ)
     this.camera.zoom = zoom
     this.camera.updateProjectionMatrix()
     this.camera.updateMatrixWorld()
@@ -1266,6 +1286,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     c.left = c.bottom = -box.radius
     c.right = c.top = box.radius
     c.updateProjectionMatrix()
+    this.sun.shadow.normalBias = shadowNormalBias(c, this.sun.shadow.mapSize.x)
     this.shadowCache.invalidate(this.sun)
   }
   // The player turns the camera: a drag of the canvas's height turns it by one lens. It stops at the paint's edge.
@@ -1780,11 +1801,12 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (!f.enabled) return
     const at = this.cam.tripod?.want.target ?? this.controls?.target
     if (!at) return
-    const ahead = this.camera.getWorldDirection(new THREE.Vector3())
-    f.target = Math.max(this.camera.near * 2, ahead.dot(at.clone().sub(this.camera.position)))
+    const ahead = this.camera.getWorldDirection(this.scratchA)
+    f.target = Math.max(this.camera.near * 2, ahead.dot(this.scratchB.subVectors(at, this.camera.position)))
     f.settle(this.motion ? dt : 0)
   }
   private step(dt: number, raw: number) {
+    this.pipeline.paint.animateGrain = this.motion
     this.aimFocus(dt)
     this.fpsT += raw
     this.fpsN++
@@ -1817,7 +1839,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       const t = THREE.MathUtils.clamp((performance.now() - tr.start) / tr.duration, 0, 1)
       const e = eased(tr.ease, t)
       this.camera.position.lerpVectors(tr.from.pos, tr.to.pos, e)
-      const target = V().lerpVectors(tr.from.target, tr.to.target, e)
+      const target = this.scratchA.lerpVectors(tr.from.target, tr.to.target, e)
       if (this.controls) this.controls.target.copy(target)
       else this.camera.lookAt(target)
       this.cam.tripod?.aim.copy(target)
@@ -1834,7 +1856,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       const { point, aim, arrivedAt } = tripod
       const amp = this.set.painted?.drift ?? 0
       const left = this.motion && amp ? (1 - THREE.MathUtils.clamp((this.shared.time.value - arrivedAt) / DRIFT_SECONDS, 0, 1)) ** 3 : 0
-      this.camera.position.copy(point.position).add(driftIn(V().subVectors(aim, point.position), this.camera.fov, amp, left))
+      this.camera.position.copy(point.position).add(driftIn(this.scratchA.subVectors(aim, point.position), this.camera.fov, amp, left))
       this.camera.lookAt(aim)
       const zoom = (amp ? 1 + DRIFT_PUSH * (1 - left) : 1) * this.pushZoom()
       if (zoom !== this.camera.zoom) {
@@ -1863,7 +1885,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.models.update(held, this.motion, this.camera)
     this.crowd.updateLOD(this.camera)
     // A fade takes a third of a second, or none with motion off.
-    this.crowd.occlude(this.camera, this.cam.tripod?.aim ?? this.controls?.target ?? this.camera.getWorldDirection(V()).multiplyScalar(6).add(this.camera.position), this.motion ? dt / 0.3 : 1)
+    const occludeTarget = this.cam.tripod?.aim ?? this.controls?.target ?? this.camera.getWorldDirection(this.scratchA).multiplyScalar(6).add(this.camera.position)
+    this.crowd.occlude(this.camera, occludeTarget, this.motion ? dt / 0.3 : 1)
     this.crowd.flush()
     this.rendered(dt)
     this.frame++

@@ -1,0 +1,113 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import * as THREE from "three"
+import { createShared } from "./materials/atmosphere"
+import { FocusPass } from "./render/focus"
+import { PlanarMirror } from "./render/mirror"
+import { PaintPass } from "./render/paint-pass"
+import { shadowNormalBias } from "./stage"
+
+test("shadowNormalBias scales proportionally to shadow texel size and clamps to safe bounds", () => {
+  const cam = new THREE.OrthographicCamera(-14, 14, 14, -14, 10, 280)
+  // Dragonbone Inn: 28 m / 2048 = 0.01367 m/texel -> ~0.034 m
+  const inn = shadowNormalBias(cam, 2048)
+  assert.ok(inn > 0.03 && inn < 0.04, `expected ~0.034, got ${inn}`)
+
+  // Old Forest Path: 100 m / 4096 = 0.0244 m/texel -> ~0.061 m
+  cam.left = cam.bottom = -50
+  cam.right = cam.top = 50
+  const forest = shadowNormalBias(cam, 4096)
+  assert.ok(forest > 0.055 && forest < 0.065, `expected ~0.061, got ${forest}`)
+
+  // Very tight painted frustum clamps at 0.02 m floor
+  cam.left = cam.bottom = -8
+  cam.right = cam.top = 8
+  assert.equal(shadowNormalBias(cam, 4096), 0.02)
+
+  // Very wide mobile frustum clamps at 0.35 m ceiling
+  cam.left = cam.bottom = -120
+  cam.right = cam.top = 120
+  assert.equal(shadowNormalBias(cam, 1024), 0.35)
+})
+
+test("FocusPass shader exits early on sharp pixels and bounds spiral radius by cs * 2.0", () => {
+  const cam = new THREE.PerspectiveCamera(50, 1, 0.3, 1000)
+  const pass = new FocusPass(cam)
+  const mat = (pass as unknown as { mat: THREE.ShaderMaterial }).mat
+  assert.match(mat.fragmentShader, /float limit = min\(maxBlur, cs \* 2\.0 \+ 0\.5\);/)
+  assert.match(mat.fragmentShader, /if \(cs <= 0\.01 \|\| limit <= step\)/)
+  assert.match(mat.fragmentShader, /if \(r >= limit\) break;/)
+  pass.dispose()
+})
+
+test("PaintPass uses IGN triangular-PDF dither and advances grain frame only when animateGrain is true", () => {
+  const pass = new PaintPass()
+  const mat = pass.final.material as THREE.ShaderMaterial
+  assert.match(mat.fragmentShader, /float ign\(vec2 p\)/)
+  assert.match(mat.fragmentShader, /max\(grain \* mix\(1\.0, \.4, m\) \* \.5, 1\.0 \/ 255\.0\)/)
+  assert.equal(mat.uniforms.frame.value, 0)
+
+  const fakeRenderer = {
+    setRenderTarget() {},
+    render() {},
+  } as unknown as THREE.WebGLRenderer
+  const fakeQuadRender = () => {}
+  for (const q of [pass.down, pass.tensor, pass.blur, pass.kuwahara, pass.final]) {
+    q.render = fakeQuadRender
+  }
+  const rt = new THREE.WebGLRenderTarget(8, 8)
+  pass.strength = 0
+  pass.direct = true
+  pass.animateGrain = true
+  pass.render(fakeRenderer, rt, rt)
+  assert.equal(mat.uniforms.frame.value, 1)
+  pass.render(fakeRenderer, rt, rt)
+  assert.equal(mat.uniforms.frame.value, 2)
+
+  pass.animateGrain = false
+  pass.render(fakeRenderer, rt, rt)
+  assert.equal(mat.uniforms.frame.value, 2)
+
+  rt.dispose()
+  pass.dispose()
+})
+
+test("PlanarMirror reuses scratch buffers and restores water/skip visibility across frames", () => {
+  const shared = createShared()
+  const scene = new THREE.Scene()
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshBasicMaterial())
+  const reed = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial())
+  const hiddenReed = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial())
+  hiddenReed.visible = false
+  scene.add(water, reed, hiddenReed)
+
+  let renderCalls = 0
+  const fakeRenderer = {
+    shadowMap: { autoUpdate: true },
+    getRenderTarget: () => null,
+    setRenderTarget() {},
+    clear() {},
+    render() {
+      renderCalls++
+      assert.equal(water.visible, false)
+      assert.equal(reed.visible, false)
+      assert.equal(hiddenReed.visible, false)
+    },
+  } as unknown as THREE.WebGLRenderer
+
+  const mirror = new PlanarMirror(fakeRenderer, scene, shared, [water], 0, [reed, hiddenReed])
+  const cam = new THREE.PerspectiveCamera(50, 1, 0.3, 100)
+  cam.position.set(0, 4, 8)
+  cam.lookAt(0, 0, 0)
+  cam.updateMatrixWorld(true)
+
+  mirror.render(cam)
+  mirror.render(cam)
+  assert.equal(renderCalls, 2)
+  assert.equal(water.visible, true)
+  assert.equal(reed.visible, true)
+  assert.equal(hiddenReed.visible, false)
+  assert.equal(shared.mirrorOn.value, 1)
+
+  mirror.dispose()
+})
