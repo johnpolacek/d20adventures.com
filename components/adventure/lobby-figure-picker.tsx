@@ -21,6 +21,7 @@ import { useState } from "react"
 import { served } from "@/lib/served"
 import { cn } from "@/lib/utils"
 import type { PC } from "@/types/character"
+import { HeroFigureStage } from "./hero-figure-stage"
 
 const wellClass = "rounded-xl border border-white/10 bg-[#0d0d13]/90 p-4 shadow-[inset_0_2px_8px_rgba(0,0,0,0.45)] sm:p-5"
 
@@ -109,24 +110,17 @@ export function HeroFigureCard({
     })
   }
 
+  const statusNote = jobActive ? job?.progress || (job?.status === "queued" ? "Queued on host computer…" : "Building 3D figure on host computer…") : undefined
+
   return (
     <div className="space-y-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/15 bg-black/50">
-            {current ? (
-              <img
-                src={served(`${current.folder}/thumb.webp`)}
-                alt={current.label ?? pc.name}
-                className="size-full object-cover"
-                onError={(e) => {
-                  e.currentTarget.style.display = "none"
-                }}
-              />
-            ) : (
-              <Box aria-hidden="true" className="size-5 text-white/35" />
-            )}
-          </div>
+          {!current && (
+            <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/15 bg-black/50">
+              <Box aria-hidden="true" className="size-4 text-white/35" />
+            </div>
+          )}
           <div className="min-w-0">
             <div className="truncate font-display text-base text-accent-200">{pc.name}</div>
             <div className="truncate font-sans text-xs text-white/65">{figureBadge(current)}</div>
@@ -139,10 +133,12 @@ export function HeroFigureCard({
         )}
       </div>
 
-      {jobActive && (
+      {current && <HeroFigureStage figure={current} name={pc.name} compact statusNote={statusNote} />}
+
+      {jobActive && !current && (
         <div className="flex items-center gap-2.5 rounded-lg border border-accent-300/35 bg-accent-300/10 px-3 py-2 font-sans text-xs text-accent-100">
           <span aria-hidden="true" className="size-2 shrink-0 animate-pulse rounded-full bg-accent-300" />
-          <span>{job?.progress || (job?.status === "queued" ? "Queued on host computer…" : "Building 3D figure on host computer…")}</span>
+          <span>{statusNote}</span>
         </div>
       )}
 

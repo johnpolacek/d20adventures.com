@@ -3,11 +3,12 @@
 import { DEFAULT_FIGURE_POLICY, DEFAULT_PORTRAIT_REPAINTS, HERO_SILHOUETTE, isHeroSilhouette, type LobbyFiguresState } from "@d20/gm-core/host/figures"
 import { Button, Option } from "@d20/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@d20/ui/dialog"
-import { Check, RefreshCw, Sparkles, ZoomIn } from "@d20/ui/pen-icons"
+import { Box, Check, Palette, RefreshCw, ScrollText, Sparkles, ZoomIn } from "@d20/ui/pen-icons"
 import { siteLabel } from "@d20/ui/site"
 import { useEffect, useRef, useState } from "react"
 import { pictureAt } from "@/lib/images"
 import { cn } from "@/lib/utils"
+import { HeroFigureStage } from "./hero-figure-stage"
 import { HeroFigureCard, type SeatedHeroTarget } from "./lobby-figure-picker"
 
 const wellClass = "rounded-xl border border-white/10 bg-[#0d0d13]/90 p-4 shadow-[inset_0_2px_8px_rgba(0,0,0,0.45)] sm:p-5"
@@ -107,6 +108,81 @@ function PortraitCanvas({
   )
 }
 
+// Full-size viewer for a hero's portrait and, when painted, their full-body front and back standee art.
+function PortraitLightbox({
+  open,
+  onOpenChange,
+  name,
+  portraitSrc,
+  standee,
+  initialView = "portrait",
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  name: string
+  portraitSrc: string
+  standee?: { front: string; back: string }
+  initialView?: "portrait" | "front" | "back"
+}) {
+  const [view, setView] = useState<"portrait" | "front" | "back">(initialView)
+  const [failed, setFailed] = useState<{ front?: boolean; back?: boolean }>({})
+
+  useEffect(() => {
+    if (open) setView(initialView)
+  }, [open, initialView])
+
+  useEffect(() => {
+    setView("portrait")
+    setFailed({})
+  }, [portraitSrc])
+
+  const standeeOptions: { id: "portrait" | "front" | "back"; label: string }[] | null = standee
+    ? [
+        { id: "portrait", label: "Portrait" },
+        ...(!failed.front ? [{ id: "front" as const, label: "Front" }] : []),
+        ...(!failed.back ? [{ id: "back" as const, label: "Back" }] : []),
+      ]
+    : null
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[92vh] w-[min(46rem,94vw)] max-w-none gap-4 overflow-y-auto p-5 sm:max-w-none sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
+          <DialogTitle className="text-xl">{name}</DialogTitle>
+          {standeeOptions && standeeOptions.length > 1 && (
+            <div role="group" aria-label="Art view" className="flex items-center gap-1.5">
+              {standeeOptions.map((opt) => (
+                <Option key={opt.id} size="xs" active={view === opt.id} aria-pressed={view === opt.id} onClick={() => setView(opt.id)}>
+                  {opt.label}
+                </Option>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="rounded-xl border border-accent-300/45 bg-gradient-to-b from-accent-300/20 via-accent-300/5 to-accent-300/15 p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.75)]">
+          {view === "portrait" || !standee ? (
+            <div className="overflow-hidden rounded-lg bg-[#3b4256] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.5)]">
+              <img src={portraitSrc} alt={`${name}’s portrait`} className="mx-auto max-h-[72vh] w-full object-contain" />
+            </div>
+          ) : (
+            <div className="flex items-center justify-center overflow-hidden rounded-lg bg-[radial-gradient(circle_at_50%_40%,#4c556e_0%,#2b3142_100%)] p-4 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.5)] sm:p-6">
+              <img
+                src={standee[view]}
+                alt={`${name}’s ${view} view`}
+                onError={() => {
+                  setFailed((f) => ({ ...f, [view]: true }))
+                  setView("portrait")
+                }}
+                className="max-h-[72vh] w-auto object-contain"
+              />
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 /** The portrait step of a hero's art: the canvas, what is happening to it, and painting it again while the host allows. */
 export function PortraitStep({
   name,
@@ -146,25 +222,12 @@ export function PortraitStep({
   onPaint: () => void
 }) {
   const [expanded, setExpanded] = useState(false)
-  const [view, setView] = useState<"portrait" | "front" | "back">("portrait")
-  const [failed, setFailed] = useState<{ front?: boolean; back?: boolean }>({})
-  useEffect(() => {
-    setView("portrait")
-    setFailed({})
-  }, [src])
 
   const first = name.split(" ")[0] || name
   const working = phase === "asking" || phase === "queued" || phase === "running"
   const waitsOnHost = offline && phase !== "running"
   const canExpand = !working && Boolean(largeSrc || !isHeroSilhouette(src))
   const lightboxPortrait = largeSrc ?? src
-  const standeeOptions: { id: "portrait" | "front" | "back"; label: string }[] | null = standee
-    ? [
-        { id: "portrait", label: "Portrait" },
-        ...(!failed.front ? [{ id: "front" as const, label: "Front" }] : []),
-        ...(!failed.back ? [{ id: "back" as const, label: "Back" }] : []),
-      ]
-    : null
   const title =
     phase === "running"
       ? `Painting ${first}…`
@@ -201,14 +264,7 @@ export function PortraitStep({
         name={name}
         working={working}
         caption={phase === "running" ? "Painting" : waitsOnHost ? "Host Offline" : "In Line"}
-        onExpand={
-          canExpand
-            ? () => {
-                setView("portrait")
-                setExpanded(true)
-              }
-            : undefined
-        }
+        onExpand={canExpand ? () => setExpanded(true) : undefined}
       />
       <div className="grid min-w-0 flex-1 content-start gap-3.5" aria-live="polite">
         <div className="grid gap-1.5">
@@ -240,62 +296,28 @@ export function PortraitStep({
         )}
       </div>
 
-      {canExpand && (
-        <Dialog open={expanded} onOpenChange={setExpanded}>
-          <DialogContent className="max-h-[92vh] w-[min(46rem,94vw)] max-w-none gap-4 overflow-y-auto p-5 sm:max-w-none sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
-              <DialogTitle className="text-xl">{name}</DialogTitle>
-              {standeeOptions && standeeOptions.length > 1 && (
-                <div role="group" aria-label="Art view" className="flex items-center gap-1.5">
-                  {standeeOptions.map((opt) => (
-                    <Option key={opt.id} size="xs" active={view === opt.id} aria-pressed={view === opt.id} onClick={() => setView(opt.id)}>
-                      {opt.label}
-                    </Option>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="rounded-xl border border-accent-300/45 bg-gradient-to-b from-accent-300/20 via-accent-300/5 to-accent-300/15 p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.75)]">
-              {view === "portrait" || !standee ? (
-                <div className="overflow-hidden rounded-lg bg-[#3b4256] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.5)]">
-                  <img src={lightboxPortrait} alt={`${name}’s portrait`} className="mx-auto max-h-[72vh] w-full object-contain" />
-                </div>
-              ) : (
-                <div className="flex items-center justify-center overflow-hidden rounded-lg bg-[radial-gradient(circle_at_50%_40%,#4c556e_0%,#2b3142_100%)] p-4 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.5)] sm:p-6">
-                  <img
-                    src={standee[view]}
-                    alt={`${name}’s ${view} view`}
-                    onError={() => {
-                      setFailed((f) => ({ ...f, [view]: true }))
-                      setView("portrait")
-                    }}
-                    className="max-h-[72vh] w-auto object-contain"
-                  />
-                </div>
-              )}
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
+      {canExpand && <PortraitLightbox open={expanded} onOpenChange={setExpanded} name={name} portraitSrc={lightboxPortrait} standee={standee} />}
     </div>
   )
 }
 
 // Once a guest is seated, a dialog walks them through their hero's art: the portrait the host's app paints from their
 // description, then the 3D figure the host allows. It opens by itself the first time, already painting, and the lobby
-// keeps one row with Edit Art to open it again.
+// showcases their live 3D figure (or painted standee) alongside their portrait and art controls.
 export function HeroArtWizard({
   adventureId,
   target,
   state,
   hostOnline,
   onUpdate,
+  onOpenSheet,
 }: {
   adventureId: string
   target: SeatedHeroTarget
   state: LobbyFiguresState
   hostOnline?: boolean
   onUpdate: (next: LobbyFiguresState) => void
+  onOpenSheet?: () => void
 }) {
   const { pc, characterId } = target
   const policy = state.policy ?? DEFAULT_FIGURE_POLICY
@@ -307,6 +329,9 @@ export function HeroArtWizard({
   const [step, setStep] = useState<Step>(steps[0] ?? "portrait")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [lightboxOpen, setLightboxOpen] = useState(false)
+  const [lightboxView, setLightboxView] = useState<"portrait" | "front" | "back">("portrait")
+  const [standeeSide, setStandeeSide] = useState<"front" | "back">("front")
   const asked = useRef(false)
 
   // Opens the first time a hero is seated here, and stays folded once its player has finished.
@@ -360,38 +385,199 @@ export function HeroArtWizard({
   const limit = state.repaints?.limit ?? DEFAULT_PORTRAIT_REPAINTS
   const left = Math.max(0, limit - (state.repaints?.used[pc.id] ?? 0))
   const figure = state.figures[pc.id]
+  const figureJob = state.jobs.find((j) => j.characterId === characterId && (j.status === "queued" || j.status === "running"))
+  const figureJobNote = figureJob ? figureJob.progress || (figureJob.status === "queued" ? "3D figure queued on host…" : "Building 3D figure on host…") : undefined
   const index = steps.indexOf(step)
   const last = index === steps.length - 1
   const offline = hostOnline === false
+  const largePortrait = waiting ? undefined : pictureAt(portrait, 960)
+  const workingPortrait = phase === "asking" || phase === "queued" || phase === "running"
+  const canInspectPortrait = !workingPortrait && Boolean(largePortrait)
 
-  const finish = (value: boolean) => {
+  const finish = (value: boolean, targetStep?: Step) => {
     localStorage.setItem(doneKey, value ? "1" : "0")
     setDone(value)
-    if (!value) setStep(steps[0])
+    if (!value) setStep(targetStep && steps.includes(targetStep) ? targetStep : steps[0])
   }
 
-  const portraitNote = painting || phase === "asking" ? "Portrait Being Painted…" : phase === "failed" ? "Portrait Did Not Finish" : painted ? "Portrait Painted" : "Portrait Not Painted Yet"
+  const openLightbox = (initial: "portrait" | "front" | "back" = "portrait") => {
+    setLightboxView(initial)
+    setLightboxOpen(true)
+  }
 
   return (
     <>
-      <section className={cn(wellClass, "flex flex-wrap items-center justify-between gap-3")}>
-        <div className="flex min-w-0 items-center gap-3">
-          <img
-            src={pictureAt(portrait, 48)}
-            alt=""
-            className={cn("size-12 shrink-0 rounded-full border border-accent-300/60 object-cover object-[50%_15%]", painting && "animate-pulse motion-reduce:animate-none")}
-          />
+      <section className={cn(wellClass, "border-accent-300/25 bg-[radial-gradient(ellipse_at_22%_0%,rgba(252,211,77,0.08),rgba(13,13,19,0.96)_62%)] shadow-[0_20px_50px_rgba(0,0,0,0.55)]")}>
+        <div className="grid items-stretch gap-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-6">
+          {/* Left stage: live interactive 3D figure pedestal, or full-body painted standee */}
           <div className="min-w-0">
-            <div className={siteLabel}>Your Hero’s Art</div>
-            <div className="truncate font-sans text-xs text-white/65">
-              {[paints && portraitNote, policy !== "none" && (figure ? `3D Figure: ${figure.label ?? "Chosen"}` : "2D Standee")].filter(Boolean).join(" · ")}
+            {figure ? (
+              <HeroFigureStage figure={figure} name={pc.name} active={Boolean(done) && !lightboxOpen} statusNote={figureJobNote} />
+            ) : standee ? (
+              <div className="relative flex h-80 flex-col items-center justify-center overflow-hidden rounded-xl border border-accent-300/30 bg-[radial-gradient(ellipse_at_50%_20%,rgba(252,211,77,0.12)_0%,rgba(74,83,110,0.28)_44%,rgba(8,8,14,0.96)_82%)] p-5 shadow-[inset_0_0_40px_rgba(0,0,0,0.65)] sm:h-[22rem]">
+                <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-2.5 py-1 font-mono text-4xs tracking-label text-accent-200 uppercase backdrop-blur-xs">
+                  <Sparkles aria-hidden="true" className="size-3 text-accent-300" />
+                  <span>2D Standee</span>
+                </span>
+                <div role="group" aria-label="Standee side" className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1">
+                  {(["front", "back"] as const).map((side) => (
+                    <Button
+                      key={side}
+                      variant="plain"
+                      type="button"
+                      aria-pressed={standeeSide === side}
+                      onClick={() => setStandeeSide(side)}
+                      className={cn(
+                        "rounded-full border px-2 py-0.5 font-mono text-4xs tracking-label uppercase backdrop-blur-xs transition-colors",
+                        standeeSide === side
+                          ? "border-accent-300/55 bg-accent-300/20 text-accent-100"
+                          : "border-white/15 bg-black/60 text-white/65 hover:border-white/30 hover:text-white"
+                      )}
+                    >
+                      {side}
+                    </Button>
+                  ))}
+                </div>
+                <Button
+                  variant="plain"
+                  type="button"
+                  onClick={() => openLightbox(standeeSide)}
+                  aria-label={`View larger ${standeeSide} standee of ${pc.name}`}
+                  className="group relative flex h-full w-full cursor-zoom-in items-center justify-center"
+                >
+                  <img
+                    src={standee[standeeSide]}
+                    alt={`${pc.name}’s ${standeeSide} standee`}
+                    className="max-h-full w-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.75)] transition-transform duration-300 ease-max group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                  />
+                </Button>
+                {policy !== "none" && (
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    onClick={() => finish(false, "figure")}
+                    className="absolute right-3 bottom-3 gap-1.5 border-accent-300/40 bg-black/75 backdrop-blur-xs hover:border-accent-300/70"
+                  >
+                    <Box aria-hidden="true" className="size-3.5 text-accent-300" />
+                    <span>Pick a 3D Figure</span>
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className="flex h-full min-h-64 flex-col items-center justify-center rounded-xl border border-white/10 bg-black/40 p-5">
+                <PortraitCanvas
+                  src={pictureAt(portrait, 288)}
+                  name={pc.name}
+                  working={workingPortrait}
+                  caption={phase === "running" ? "Painting" : offline ? "Host Offline" : "In Line"}
+                  onExpand={canInspectPortrait ? () => openLightbox("portrait") : undefined}
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Right column: hero identity, clickable portrait, appearance & art controls */}
+          <div className="flex min-w-0 flex-col justify-between gap-4">
+            <div className="grid gap-3.5">
+              <div>
+                <div className={siteLabel}>Your Hero at the Table</div>
+                <h2 className="mt-1 font-display text-2xl leading-tight text-accent-200">{pc.name}</h2>
+                <p className="mt-0.5 font-sans text-xs text-white/65">
+                  {[pc.race, pc.archetype].filter(Boolean).join(" ")}
+                  {pc.sheet?.level ? <span className="text-white/45"> · Lv. {pc.sheet.level}</span> : null}
+                </p>
+              </div>
+
+              {(figure || standee) && (
+                <div className="flex items-start gap-3.5">
+                  <div className="w-36 shrink-0 rounded-xl border border-accent-300/45 bg-gradient-to-b from-accent-300/20 via-accent-300/5 to-accent-300/15 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.5)] sm:w-40">
+                    {canInspectPortrait ? (
+                      <Button
+                        variant="plain"
+                        type="button"
+                        onClick={() => openLightbox("portrait")}
+                        aria-label={`View larger portrait of ${pc.name}`}
+                        className="group relative block aspect-[512/403] w-full cursor-zoom-in overflow-hidden rounded-lg bg-[#3b4256] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-300/80"
+                      >
+                        <img
+                          src={pictureAt(portrait, 288)}
+                          alt={`${pc.name}’s portrait`}
+                          className="size-full object-cover object-[50%_15%] transition-transform duration-300 ease-max group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute right-1.5 bottom-1.5 inline-flex items-center gap-0.5 rounded-full border border-white/15 bg-black/70 px-1.5 py-0.5 font-sans text-4xs text-white/80 backdrop-blur-xs transition-colors group-hover:border-accent-300/50 group-hover:text-accent-200"
+                        >
+                          <ZoomIn className="size-2.5" />
+                          <span>Larger</span>
+                        </span>
+                      </Button>
+                    ) : (
+                      <div className="relative aspect-[512/403] w-full overflow-hidden rounded-lg bg-[#3b4256]">
+                        <img src={pictureAt(portrait, 288)} alt={`${pc.name}’s portrait`} className="size-full object-cover object-[50%_15%]" />
+                        {workingPortrait && (
+                          <div aria-hidden="true" className="absolute inset-0 bg-black/35">
+                            <div className="portrait-sheen absolute inset-0" />
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1.5 pt-0.5">
+                    <div className="font-mono text-4xs tracking-label text-white/45 uppercase">Portrait &amp; Figure</div>
+                    <p className="font-sans text-xs text-white/75">
+                      {workingPortrait ? "Painting your portrait on the host…" : painted ? "Custom painted portrait" : "Table portrait"}
+                    </p>
+                    {policy !== "none" && (
+                      <p className="font-sans text-xs text-white/55">
+                        {figure ? `3D Figure: ${figure.label ?? "Chosen"}` : "Standing as 2D standee"}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {pc.appearance && (
+                <p className="line-clamp-3 rounded-lg border border-white/10 bg-white/[0.025] px-3 py-2 font-serif text-xs leading-relaxed text-white/60 italic">
+                  “{pc.appearance}”
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+              {policy !== "none" && (
+                <Button variant="outline" size="xs" onClick={() => finish(false, "figure")} className="gap-1.5">
+                  <Box aria-hidden="true" className="size-3.5 text-accent-300" />
+                  <span>{figure ? "Change 3D Figure" : "Choose 3D Figure"}</span>
+                </Button>
+              )}
+              {paints && (
+                <Button variant="outline" size="xs" onClick={() => finish(false, "portrait")} className="gap-1.5">
+                  <Palette aria-hidden="true" className="size-3.5 text-accent-300" />
+                  <span>Edit Portrait</span>
+                </Button>
+              )}
+              {onOpenSheet && (
+                <Button variant="ghost" size="xs" onClick={onOpenSheet} className="gap-1.5 text-white/65">
+                  <ScrollText aria-hidden="true" className="size-3.5" />
+                  <span>Sheet</span>
+                </Button>
+              )}
             </div>
           </div>
         </div>
-        <Button variant="outline" size="xs" onClick={() => finish(false)}>
-          Edit Art
-        </Button>
       </section>
+
+      {canInspectPortrait && largePortrait && (
+        <PortraitLightbox
+          open={lightboxOpen}
+          onOpenChange={setLightboxOpen}
+          name={pc.name}
+          portraitSrc={largePortrait}
+          standee={standee}
+          initialView={lightboxView}
+        />
+      )}
 
       <Dialog open={!done} onOpenChange={(open) => !open && finish(true)}>
         <DialogContent className="max-h-[90vh] gap-6 overflow-y-auto sm:max-w-2xl">

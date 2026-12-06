@@ -467,7 +467,8 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
   const canCreateHero = !invite || bringOwn
   const hasHeroChoices = ownChoices.length + availableCharacters.length > 0
   const showHeroRoster = hasHeroChoices || canCreateHero
-  const showHostStatus = guestOfHost && online !== undefined
+  const seatedGuest = Boolean(isSignedIn && userCharacter && guestOfHost && !joining)
+  const showHostStatus = guestOfHost && online !== undefined && !seatedGuest
   // The signed-in player's own seated heroes whose art they can shape: their sheets, not premades without a figure.
   const artTargets = seated.filter(mine).flatMap((pc) => {
     const isPremade = Boolean(adventurePlan?.premadePlayerCharacters?.some((p) => p.id === pc.id))
@@ -640,7 +641,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
 
       {/* Seated party & session controls */}
       {Boolean(userCharacter || hostOfGame) && (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
           {/* The host starts a hosted game from their app */}
           <Presence show={hostOfGame} motion="fade" asChild>
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 font-sans text-xs text-white/85">
@@ -656,12 +657,29 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
             </div>
           </Presence>
 
-          {/* Hosted waiting readiness strip for seated guests */}
+          {/* Hosted waiting readiness strip for seated guests (carries live host online status so there is only one strip) */}
           <Presence show={Boolean(isSignedIn && userCharacter && guestOfHost)} motion="fade" asChild>
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 font-sans text-xs text-white/85">
               <span className="inline-flex items-center gap-2.5">
-                <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent-400 shadow-[0_0_0_3px_rgba(251,191,36,0.2)]" />
-                <span>You&apos;re seated at the table. {online === false ? "The host is offline. Play starts once they return." : "Waiting for the host to start the adventure…"}</span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "size-2 shrink-0 rounded-full",
+                    online === true
+                      ? "bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,0.2)]"
+                      : online === false
+                        ? "bg-white/35"
+                        : "bg-accent-400 shadow-[0_0_0_3px_rgba(251,191,36,0.2)]"
+                  )}
+                />
+                <span>
+                  You&apos;re seated at the table.{" "}
+                  {online === false
+                    ? "Host offline — play starts once they return."
+                    : online === true
+                      ? "Host online — waiting for the adventure to begin…"
+                      : "Waiting for the host to start the adventure…"}
+                </span>
               </span>
               {seats > 0 && (
                 <span className="shrink-0 font-mono text-3xs tracking-label opacity-70">
@@ -671,7 +689,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
             </div>
           </Presence>
 
-          {/* A seated guest's portrait and 3D figure, step by step, scoped to what the host allows */}
+          {/* A seated guest's portrait and 3D figure showcase, plus step-by-step art dialog */}
           {hosted && figuresState && !hostOfGame &&
             artTargets.map((target) => (
               <HeroArtWizard
@@ -681,6 +699,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
                 state={figuresState}
                 hostOnline={online}
                 onUpdate={setFiguresState}
+                onOpenSheet={() => handlePartySlotClick(target.pc)}
               />
             ))}
 
