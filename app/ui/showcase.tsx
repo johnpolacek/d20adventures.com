@@ -1342,7 +1342,8 @@ const tiles: Tile[] = [
   {
     name: "Chip",
     demo: (
-      <div className="flex flex-wrap gap-2">
+      // Over art, as on adventure cards, so the dark chip's translucent plate reads.
+      <div className="flex flex-wrap gap-2 rounded-md bg-[url(/images/app/backgrounds/d20-hero.webp)] bg-cover bg-center p-3">
         <Chip>Dark</Chip>
         <Chip tone="amber">Amber</Chip>
         <Chip tone="primary">Primary</Chip>
