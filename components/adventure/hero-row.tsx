@@ -2,7 +2,7 @@ import { Plus, ScrollText } from "@d20/ui/pen-icons"
 import Link from "next/link"
 import { Children, cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { CSSProperties, ReactElement, ReactNode } from "react"
-import { Button, buttonClassName } from "@d20/ui/button"
+import { Button, buttonClassName, buttonStyle } from "@d20/ui/button"
 import { prefersReducedMotion } from "@d20/ui/motion"
 import Image from "@d20/ui/native-image"
 import { pictureAt } from "@/lib/images"
@@ -164,13 +164,13 @@ export function HeroCard(props: {
             <span>Sheet</span>
           </Button>
           <Button
-            variant="primary"
+            variant="epic"
             size="xs"
             loading={props.action.busy}
             loadingLabel={props.action.busyLabel}
             disabled={props.action.disabled}
             onClick={props.action.onClick}
-            className="shrink-0 px-3.5"
+            className="shrink-0 scale-100 hover:scale-[1.03]"
           >
             {props.action.label}
           </Button>
@@ -195,7 +195,10 @@ export function CreateHeroCard(props: { href?: string; onClick?: () => void; pro
       <span className="max-w-[24ch] font-serif text-xs leading-relaxed text-white/55">
         Craft an original adventurer with your own species, class, and backstory.
       </span>
-      <span className={buttonClassName(props.prominent ? "primary" : "outline", props.prominent ? "lg" : "sm", cn("mt-1", !props.prominent && "px-4"))}>
+      <span
+        className={buttonClassName(props.prominent ? "epic" : "outline", props.prominent ? "default" : "sm", cn("mt-1", props.prominent ? "scale-100 group-hover:scale-[1.02]" : "px-4"))}
+        style={props.prominent ? buttonStyle("epic", "default") : undefined}
+      >
         Open Builder
       </span>
     </>

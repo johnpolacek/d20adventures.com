@@ -934,13 +934,13 @@ export function HostedLobby(props: {
           </div>
 
           <div className="flex items-center justify-between gap-3 pt-0.5">
-            <Button variant="outline" onClick={props.onHome}>
+            <Button variant="caps" onClick={props.onHome}>
               Home
             </Button>
             <Button
-              variant="primary"
-              size="lg"
-              className="px-7 font-display text-sm font-bold uppercase tracking-label"
+              variant="epic"
+              size="default"
+              className="scale-100 hover:scale-[1.02]"
               disabled={props.busy || Boolean(waitsFor)}
               onClick={() => props.onStart(ais)}
             >

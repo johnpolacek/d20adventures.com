@@ -510,10 +510,10 @@ export function HeroCreator(props: {
                       : "Next: ability scores, skills, spells and gear."}
                 </span>
                 <div className="flex items-center gap-3">
-                  <Button variant="outline" disabled={generating} onClick={props.onClose}>
+                  <Button variant="caps" disabled={generating} onClick={props.onClose}>
                     Cancel
                   </Button>
-                  <Button variant="primary" size="lg" className="px-6" disabled={!kit || !pick || generating || !idea.name.trim()} onClick={toRules}>
+                  <Button variant="epic" size="default" className="scale-100 hover:scale-[1.02]" disabled={!kit || !pick || generating || !idea.name.trim()} onClick={toRules}>
                     Choose Abilities
                   </Button>
                 </div>
