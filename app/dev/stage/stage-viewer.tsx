@@ -138,6 +138,8 @@ function flagsFrom(p: Props["params"]): Partial<Flags> {
   if (p.cardr && Number(p.cardr) > 0) f.cardRadius = Number(p.cardr)
   if (p.brush && Number(p.brush) >= 0) f.brush = Number(p.brush)
   if (p.figures === "on" || p.figures === "off") f.figures = p.figures === "on"
+  if (p.shadowcache === "on" || p.shadowcache === "off") f.shadowCache = p.shadowcache === "on"
+  if (p.capsules === "on" || p.capsules === "off") f.capsuleShadows = p.capsules === "on"
   return f
 }
 
@@ -433,6 +435,12 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
                 </Button>
                 <Button variant="plain" className={pill(!!stats?.dof)} onClick={() => set((s) => s.setFlags({ dof: !s.pipeline.focus.enabled }))}>
                   dof
+                </Button>
+                <Button variant="plain" className={pill(stage.flags.shadowCache !== false)} onClick={() => set((s) => s.setFlags({ shadowCache: s.flags.shadowCache === false }))}>
+                  shadow cache
+                </Button>
+                <Button variant="plain" className={pill(stage.flags.capsuleShadows !== false)} onClick={() => set((s) => s.setFlags({ capsuleShadows: s.flags.capsuleShadows === false }))}>
+                  capsules
                 </Button>
                 <Button
                   variant="plain"
