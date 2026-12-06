@@ -160,15 +160,61 @@ export function patchFog(s: Shader, shared: SharedUniforms) {
   s.fragmentShader = s.fragmentShader.replace("#include <fog_pars_fragment>", FOG_PARS_FRAGMENT).replace("#include <fog_fragment>", FOG_FRAGMENT)
 }
 
+const atmospherePatched = new WeakSet<THREE.Material>()
+
+function isLitStageMaterial(material: THREE.Material): boolean {
+  return (
+    material instanceof THREE.MeshStandardMaterial ||
+    material instanceof THREE.MeshPhysicalMaterial ||
+    material instanceof THREE.MeshLambertMaterial ||
+    material instanceof THREE.MeshPhongMaterial ||
+    material instanceof THREE.MeshToonMaterial
+  )
+}
+
 // Every material in a Stage scene goes through here: its own patch first (which may append after a fog include),
 // then the scoped atmosphere. The cache key must name the patch, since three otherwise keys on the callback's source.
 export function stageMaterial<T extends THREE.Material>(m: T, shared: SharedUniforms, key: string, patch?: (s: Shader) => void): T {
+  atmospherePatched.add(m)
   m.onBeforeCompile = (s) => {
     patch?.(s)
     patchFog(s, shared)
   }
   m.customProgramCacheKey = () => `stage:${key}`
   return m
+}
+
+// Patches any unpatched lit material (for example dressed GLB props or modelled trees) with the stage's height fog,
+// volumetric ground mist and fixed 3×3 PCF shadow filter, preserving any existing onBeforeCompile / cache key.
+export function patchStageAtmosphereMaterial(material: THREE.Material, shared: SharedUniforms): boolean {
+  if (atmospherePatched.has(material) || !isLitStageMaterial(material)) return false
+  if ("fog" in material && (material as { fog?: boolean }).fog === false) return false
+  atmospherePatched.add(material)
+  const prevCompile = material.onBeforeCompile
+  const hasCustomKey = material.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey
+  const prevKey = hasCustomKey ? material.customProgramCacheKey.bind(material) : null
+  const prevSource = hasCustomKey || prevCompile === THREE.Material.prototype.onBeforeCompile ? "" : prevCompile.toString()
+  material.onBeforeCompile = (s, r) => {
+    prevCompile.call(material, s, r)
+    patchFog(s, shared)
+  }
+  material.customProgramCacheKey = () => `${prevKey ? prevKey() : prevSource}|atmo`
+  material.needsUpdate = true
+  return true
+}
+
+export function patchStageAtmosphere(root: THREE.Object3D, shared: SharedUniforms): number {
+  let count = 0
+  root.traverse((obj) => {
+    const mat = (obj as THREE.Mesh).material
+    if (!mat) return
+    if (Array.isArray(mat)) {
+      for (const m of mat) if (patchStageAtmosphereMaterial(m, shared)) count++
+    } else if (patchStageAtmosphereMaterial(mat, shared)) {
+      count++
+    }
+  })
+  return count
 }
 
 // Hash without Sine (David Hoskins, MIT) and rotated-octave FBM (adapted from gokayfem/glsl-studies, MIT).

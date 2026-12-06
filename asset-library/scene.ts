@@ -222,13 +222,32 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
   if (wood) markBuiltTrees(set)
   const props = markBuiltProps(set)
   const flags = cut ? { cardRadius: 500, ...(q.bloom ? { bloom: q.bloom === "on" } : {}) } : undefined
-  const stage = await createStage({ container, set, staging: staging?.set === o.set ? staging : null, tier: "auto", flags, onProgress: o.onProgress })
+  const stage = await createStage({
+    container,
+    set,
+    staging: staging?.set === o.set ? staging : null,
+    tier: "auto",
+    flags,
+    onProgress: o.onProgress,
+    dress:
+      wood || props.length
+        ? async (s) => {
+            const sSolid = (s as unknown as { footprints: Parameters<typeof onFootprint>[0] }).footprints
+            const [trees, heroProps] = await Promise.all([
+              wood ? standTrees(s, sSolid, set, wood) : null,
+              props.length ? standProps(s, props, { env: q.figenv ? Number(q.figenv) : 0.55 }) : null,
+            ])
+            return () => {
+              trees?.stop()
+              heroProps?.stop()
+            }
+          }
+        : undefined,
+  })
   stops.push(() => stage.dispose())
 
   // What is built, as the engine keeps it: where no one can stand, and how high each thing stands.
   const solid = (stage as unknown as { footprints: Parameters<typeof onFootprint>[0] }).footprints
-  if (wood) stops.push((await standTrees(stage, solid, set, wood)).stop)
-  if (props.length) stops.push((await standProps(stage, props, { env: q.figenv ? Number(q.figenv) : 0.55 })).stop)
   // What the footprints do not know: a tree's crown. A footprint is a trunk, and a wood is mostly leaves, so a camera
   // sent to look at someone from among them sees only leaves. The stage keeps no geometry to test a line against, so a
   // crown is taken to be as wide as the builders make one at their widest: from a seventh of the way up the tree, four
@@ -316,6 +335,7 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
       if (q.rings) stops.push(castRings(stage, q.rings.split(",")).stop)
     }
     if (Number(q.shade)) stops.push(crowdShade(stage, Number(q.shade)).stop)
+    await stage.refreshDressing()
 
     // Every view is the same cut-away from another place: the camera glides there.
     const centre = view.target as Vec

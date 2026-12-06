@@ -134,7 +134,6 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
     }
     let cancelled = false
     let created: Stage | null = null
-    let undress: (() => void) | null = null
     // A new set starts clean: no error or status left over from the one it replaces.
     const setProgress = (status: string) => {
       if (!cancelled) setState({ kind: "building", status })
@@ -157,21 +156,19 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
         tier: opts.tier ?? "auto",
         flags: { ...built?.flags, ...opts.flags },
         onProgress: setProgress,
+        dress: built
+          ? async (stage) => {
+              setProgress("Planting the wood")
+              return built.dress(stage)
+            }
+          : undefined,
       })
-      // Unseen until it is dressed and framed. Without a picture held over it, a first stage drew its bare set the moment
-      // it was made: the figures on open ground, then the wood planted round them, then the camera cut to the opening.
+      // Unseen until the play screen has placed the cast and framed the opening view.
       const canvas = created.canvas
       canvas.style.opacity = "0"
       if (cancelled) {
         created.dispose()
         return
-      }
-      if (built) {
-        setProgress("Planting the wood")
-        const off = await built.dress(created)
-        // Taken down while it was being dressed: the stage has gone already.
-        if (cancelled) return off()
-        undress = off
       }
       await created.firstFrame
       if (cancelled) return
@@ -207,7 +204,6 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
           // A stage that cannot draw any more is simply taken down.
         }
       }
-      undress?.()
       created?.dispose()
       stageRef.current = null
       setState({ kind: "idle" })

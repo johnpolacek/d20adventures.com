@@ -175,7 +175,6 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
     if (!container) return
     let cancelled = false
     let stage: Stage | null = null
-    let undress: (() => void) | null = null
     let interval: ReturnType<typeof setInterval> | null = null
     ;(async () => {
       const [{ createStage }, { SETS, STAGINGS }, threeKit] = await Promise.all([import("@d20/stage"), import("@d20/stage/sets"), import("@d20/stage/three-kit")])
@@ -201,12 +200,12 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
         flags: { ...built?.flags, ...flagsFrom(params) },
         motion: params.motion !== "0",
         onProgress: setStatus,
+        dress: built ? (s) => built.dress(s) : undefined,
       })
       if (cancelled) {
         stage.dispose()
         return
       }
-      if (built) undress = await built.dress(stage)
       stageRef.current = stage
       if (params.shot) stage.shot(params.shot, { instant: true })
       ;(window as unknown as { __stage?: Stage; __threeKit?: typeof threeKit }).__stage = stage
@@ -224,7 +223,6 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
     return () => {
       cancelled = true
       if (interval) clearInterval(interval)
-      undress?.()
       stage?.dispose()
       stageRef.current = null
       ;(window as unknown as { __stage?: Stage }).__stage = undefined

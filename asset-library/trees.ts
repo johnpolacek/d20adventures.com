@@ -729,10 +729,10 @@ function dressBark(material: THREE.MeshStandardMaterial, swap: TreeSwap, moon: T
   material.customProgramCacheKey = () => "lab-bark-night"
 }
 
-// Leaves smoothed at the edge: the cut is spread over the frame's samples, and the photograph's pale rim, where the
-// leaf met its white ground, is taken back to the leaf's own colour.
+// Leaves smoothed at the edge: the cut is spread over the frame's samples when MSAA is active, and the photograph's
+// pale rim, where the leaf met its white ground, is taken back to the leaf's own colour.
 function smoothLeaves(material: THREE.MeshStandardMaterial, mean: [number, number, number]) {
-  material.alphaToCoverage = true
+  material.userData.alphaToCoverageOnMsaa = true
   const leaf = { value: new THREE.Color().setRGB(mean[0] / 255, mean[1] / 255, mean[2] / 255, THREE.SRGBColorSpace) }
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uLeafMean = leaf

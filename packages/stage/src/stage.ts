@@ -20,7 +20,7 @@ import { type CameraMove, type Ease, eased, type Impact } from "./director"
 import { birds, type Disposable, dust, embers, type LifeUpdate, land } from "./life"
 import { LookControls } from "./look"
 import { QueueLoop } from "./loops/queue"
-import { createShared, type SharedUniforms } from "./materials/atmosphere"
+import { createShared, patchStageAtmosphere, type SharedUniforms } from "./materials/atmosphere"
 import { createMaterialLibrary, type MaterialLibrary } from "./materials/library"
 import { autoTier, DEFAULT_FLAGS, type Flags, TIERS, type TierName } from "./quality"
 import { PlanarMirror } from "./render/mirror"
@@ -56,6 +56,9 @@ export interface StageOptions {
   // Crowd art for a library id; defaults to the repo-hosted libraries under /stage/crowd/<id>/.
   crowdLibrary?: (id: string) => Promise<CrowdLibrary | null>
   onProgress?: (message: string) => void
+  // Runs after the set and cast load, before atmosphere/capsule patching, static shadow baking, shader precompilation,
+  // and frame 1. Returns an optional cleanup function called on dispose().
+  dress?: (stage: Stage) => Promise<(() => void) | void> | (() => void) | void
 }
 
 export interface StageStats {
@@ -213,6 +216,7 @@ export class Stage {
   private readonly steadyShadows = createSteadyShadows()
   private readonly shadowCache: ShadowCache
   private readonly capsuleShadows = createCapsuleShadows()
+  private undress: (() => void) | null = null
   private skinnedCast: THREE.SkinnedMesh[] = []
   get ready(): boolean {
     return this.lifecycle.isReady
@@ -643,17 +647,74 @@ export class Stage {
     } else if (this.painted) this.orbit()
     const first = this.staging?.shot ?? Object.keys(this.shots)[0]
     if (first) this.shot(first, { instant: true })
-    if (this.flags.capsuleShadows !== false) {
-      this.capsuleShadows.patchTree(this.world)
+    if (this.o.dress) {
+      const off = await this.o.dress(this)
+      if (signal.aborted) {
+        if (typeof off === "function") off()
+        return
+      }
+      if (typeof off === "function") this.undress = off
     }
-    this.steadyShadows.steady(this.scene)
-    this.shadowCache.invalidate()
+    this.finalizeDressing()
     // The shaders compile before the first frame asks for them, where the browser can do it off the page's thread:
     // compiled by that frame instead, they held the window still for over half a second in the desktop app.
     await this.renderer.compileAsync(this.scene, this.camera).catch(() => {})
     if (signal.aborted) return
     this.lifecycle.finishLoad()
     this.sync()
+  }
+
+  private syncShadowLights(shadowSize: number) {
+    this.scene.traverse((obj) => {
+      if (!(obj instanceof THREE.DirectionalLight || obj instanceof THREE.SpotLight) || !obj.castShadow) return
+      this.shadowCache.attach(obj)
+      if (obj.shadow.mapSize.x !== shadowSize || obj.shadow.mapSize.y !== shadowSize) {
+        obj.shadow.mapSize.setScalar(shadowSize)
+        obj.shadow.map?.dispose()
+        obj.shadow.map = null
+        this.shadowCache.invalidate(obj)
+      }
+    })
+  }
+
+  private syncAlphaToCoverage(msaa: boolean) {
+    const cardMaterial = this.crowd.cards?.mesh.material as THREE.Material | undefined
+    if (cardMaterial && cardMaterial.alphaToCoverage !== msaa) {
+      cardMaterial.alphaToCoverage = msaa
+      cardMaterial.needsUpdate = true
+    }
+    this.standees.setAlphaToCoverage(msaa)
+    this.scene.traverse((obj) => {
+      const mat = (obj as THREE.Mesh).material
+      if (!mat) return
+      const list = Array.isArray(mat) ? mat : [mat]
+      for (const m of list) {
+        if (m.userData?.alphaToCoverageOnMsaa && m.alphaToCoverage !== msaa) {
+          m.alphaToCoverage = msaa
+          m.needsUpdate = true
+        }
+      }
+    })
+  }
+
+  private finalizeDressing() {
+    const t = TIERS[this.tier]
+    const f = this.flags
+    this.syncShadowLights(Math.min(t.shadow, this.shadowCap))
+    patchStageAtmosphere(this.scene, this.shared)
+    this.syncAlphaToCoverage((f.aa ?? t.aa) === "msaa")
+    if (f.capsuleShadows !== false) {
+      this.capsuleShadows.patchTree(this.scene)
+    }
+    this.steadyShadows.steady(this.scene)
+    this.shadowCache.invalidate()
+  }
+
+  // Call after adding lights, trees, props or figures to a live Stage outside `StageOptions.dress`.
+  async refreshDressing() {
+    if (this.lifecycle.state.kind === "disposed") return
+    this.finalizeDressing()
+    await this.renderer.compileAsync(this.scene, this.camera).catch(() => {})
   }
 
   // ── Events ──
@@ -1650,24 +1711,13 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     p.focus.enabled = f.dof ?? t.dof
     const aa = f.aa ?? t.aa
     p.setAA(aa)
-    const cardMaterial = this.crowd.cards?.mesh.material as THREE.Material | undefined
-    if (cardMaterial && cardMaterial.alphaToCoverage !== (aa === "msaa")) {
-      cardMaterial.alphaToCoverage = aa === "msaa"
-      cardMaterial.needsUpdate = true
-    }
-    this.standees.setAlphaToCoverage(aa === "msaa")
+    this.syncAlphaToCoverage(aa === "msaa")
     p.setAO(f.ao ?? t.ao)
     this.mirrorScale = f.mirror ?? t.mirror
     this.crowd.setMode(f.crowd)
     this.crowd.setRadius(f.cardRadius ?? t.cardRadius)
     this.effects.setTier(this.tier)
-    const shadowSize = Math.min(t.shadow, this.shadowCap)
-    if (this.sun.shadow.mapSize.x !== shadowSize) {
-      this.sun.shadow.mapSize.setScalar(shadowSize)
-      this.sun.shadow.map?.dispose()
-      this.sun.shadow.map = null
-      this.shadowCache.invalidate(this.sun)
-    }
+    this.syncShadowLights(Math.min(t.shadow, this.shadowCap))
     this.shadowCache.setMode(f.shadowCache === false ? "off" : "dynamic")
     this.resize()
   }
@@ -2331,6 +2381,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.sky.geometry.dispose()
     ;(this.sky.material as THREE.Material).dispose()
     this.envTexture.dispose()
+    this.undress?.()
+    this.undress = null
     this.shadowCache.dispose()
     this.steadyShadows.dispose()
     this.sun.shadow.map?.dispose()
