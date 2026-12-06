@@ -2,6 +2,26 @@
   "id": "strongbox",
   "ok": true,
   "failures": [],
+  "warnings": [
+    "iron_corner_brackets: 12 non-manifold edge(s) (3+ faces on one edge)",
+    "iron_straps: 40 non-manifold edge(s) (3+ faces on one edge)",
+    "z-fighting: iron_straps (104 coplanar overlapping tri pairs)",
+    "z-fighting: lid_sides<->iron_straps (4 coplanar overlapping tri pairs)",
+    "z-fighting: inner_core<->body_planks (1 coplanar overlapping tri pairs)",
+    "z-fighting: iron_hasp (1 coplanar overlapping tri pairs)",
+    "back-to-back coplanar faces: inner_core<->body_planks (37 pairs)",
+    "back-to-back coplanar faces: corner_posts<->iron_corner_brackets (23 pairs)",
+    "back-to-back coplanar faces: body_planks<->mid_battens (16 pairs)",
+    "back-to-back coplanar faces: mid_battens<->iron_straps (16 pairs)",
+    "back-to-back coplanar faces: body_planks<->corner_posts (16 pairs)",
+    "back-to-back coplanar faces: inner_core<->lid_top (12 pairs)",
+    "back-to-back coplanar faces: lid_rim<->iron_straps (7 pairs)",
+    "back-to-back coplanar faces: body_planks<->iron_handles (7 pairs)",
+    "back-to-back coplanar faces: lid_sides<->iron_corner_brackets (7 pairs)",
+    "back-to-back coplanar faces: lid_top<->iron_straps (7 pairs)",
+    "back-to-back coplanar faces: skids<->inner_core (6 pairs)",
+    "back-to-back coplanar faces: corner_posts<->lid_rim (6 pairs)"
+  ],
   "total_tris": 7488,
   "tri_budget": 7500,
   "bounds_m": {
@@ -27,6 +47,83 @@
     "base_z": 0.0
   },
   "max_part_gap_mm": 0.0,
+  "qa": {
+    "inside_out_islands": {},
+    "inconsistent_normals_edges": {},
+    "nonmanifold_edges": {
+      "iron_corner_brackets": 12,
+      "iron_straps": 40
+    },
+    "degenerate_faces": {},
+    "zfighting": [
+      {
+        "where": "iron_straps",
+        "tri_pairs": 104
+      },
+      {
+        "where": "lid_sides<->iron_straps",
+        "tri_pairs": 4
+      },
+      {
+        "where": "inner_core<->body_planks",
+        "tri_pairs": 1
+      },
+      {
+        "where": "iron_hasp",
+        "tri_pairs": 1
+      }
+    ],
+    "back_to_back": [
+      {
+        "where": "inner_core<->body_planks",
+        "tri_pairs": 37
+      },
+      {
+        "where": "corner_posts<->iron_corner_brackets",
+        "tri_pairs": 23
+      },
+      {
+        "where": "body_planks<->mid_battens",
+        "tri_pairs": 16
+      },
+      {
+        "where": "mid_battens<->iron_straps",
+        "tri_pairs": 16
+      },
+      {
+        "where": "body_planks<->corner_posts",
+        "tri_pairs": 16
+      },
+      {
+        "where": "inner_core<->lid_top",
+        "tri_pairs": 12
+      },
+      {
+        "where": "lid_rim<->iron_straps",
+        "tri_pairs": 7
+      },
+      {
+        "where": "body_planks<->iron_handles",
+        "tri_pairs": 7
+      },
+      {
+        "where": "lid_sides<->iron_corner_brackets",
+        "tri_pairs": 7
+      },
+      {
+        "where": "lid_top<->iron_straps",
+        "tri_pairs": 7
+      },
+      {
+        "where": "skids<->inner_core",
+        "tri_pairs": 6
+      },
+      {
+        "where": "corner_posts<->lid_rim",
+        "tri_pairs": 6
+      }
+    ]
+  },
   "parts": [
     {
       "id": "skids",
@@ -219,15 +316,22 @@
   ],
   "export": {
     "texture_size": 1024,
+    "uv": {
+      "uv_maps": 1,
+      "uv_coverage_pct": 46.6,
+      "uv_overlap_pct": 0.0,
+      "uv_oob_pct": 0.0,
+      "uv_zero_area_faces": 0
+    },
     "lod0": {
       "file": "lod0.glb",
       "tris": 7488,
-      "bytes": 1169712
+      "bytes": 1158020
     },
     "lod1": {
       "file": "lod1.glb",
       "tris": 3368,
-      "bytes": 385736
+      "bytes": 366520
     }
   },
   "preview": "preview.png"

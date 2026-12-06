@@ -6,6 +6,7 @@
 #   - Exports single-draw-call lod0.glb (1K) and lod1.glb (512)
 #   - Renders Front / Side / 3-Quarter preview sheet of the final baked mesh
 
+from collections import Counter, defaultdict
 import json
 import math
 import os
@@ -204,6 +205,205 @@ def _tri_count(obj):
     return tris
 
 
+def _mesh_islands(bm):
+    """Connected component id per vertex in a bmesh (adapted from EL4CTEO/blender-skills qa_check.py, MIT)."""
+    parent = list(range(len(bm.verts)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for e in bm.edges:
+        a, b = find(e.verts[0].index), find(e.verts[1].index)
+        if a != b:
+            parent[a] = b
+    roots = [find(i) for i in range(len(bm.verts))]
+    remap = {r: n for n, r in enumerate(dict.fromkeys(roots))}
+    return [remap[r] for r in roots]
+
+
+def _point_in_tri(p, a, b, c, n):
+    for u, v in ((a, b), (b, c), (c, a)):
+        if (v - u).cross(p - u).dot(n) < -1e-9:
+            return False
+    return True
+
+
+def _check_mesh_qa(parts_by_id, depsgraph, zfight_eps=0.001, max_tris=60000):
+    """Check inside-out closed islands, inconsistent winding, degenerate faces, and coplanar z-fighting.
+
+    Adapted from EL4CTEO/blender-skills qa_check.py (MIT). Runs in bounded memory and frees bmeshes immediately.
+    """
+    verts, tris, tri_meta = [], [], []
+    part_names = list(parts_by_id.keys())
+    inside_out = {}
+    inconsistent_edges = {}
+    nonmanifold_edges = {}
+    degenerate_faces = {}
+
+    for oi, pid in enumerate(part_names):
+        obj = parts_by_id[pid]
+        bm = bmesh.new()
+        bm.from_object(obj, depsgraph)
+        bm.transform(obj.matrix_world)
+        if obj.matrix_world.determinant() < 0:
+            bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+        bm.verts.ensure_lookup_table()
+        bm.faces.ensure_lookup_table()
+
+        degen = sum(1 for f in bm.faces if f.calc_area() < 1e-10)
+        if degen:
+            degenerate_faces[pid] = degen
+
+        inc = 0
+        nm = 0
+        for e in bm.edges:
+            nf = len(e.link_faces)
+            if nf == 2:
+                l0, l1 = e.link_loops[0], e.link_loops[1]
+                if (l0.vert.index, l0.link_loop_next.vert.index) == (l1.vert.index, l1.link_loop_next.vert.index):
+                    inc += 1
+            elif nf > 2:
+                nm += 1
+        if inc:
+            inconsistent_edges[pid] = inc
+        if nm:
+            nonmanifold_edges[pid] = nm
+
+        isl = _mesh_islands(bm)
+        n_isl = max(isl) + 1 if isl else 0
+        closed = defaultdict(lambda: True)
+        for e in bm.edges:
+            if len(e.link_faces) != 2:
+                closed[isl[e.verts[0].index]] = False
+
+        base_v = len(verts)
+        verts.extend(v.co.copy() for v in bm.verts)
+
+        bm_t = bm.copy()
+        bmesh.ops.triangulate(bm_t, faces=bm_t.faces[:])
+        bm_t.verts.ensure_lookup_table()
+        # Local per-island reference avoids float32 cancellation on small hardware far from origin.
+        ref = {}
+        for v in bm.verts:
+            ref.setdefault(isl[v.index], v.co.copy())
+        vol = defaultdict(float)
+        for f in bm_t.faces:
+            g = isl[f.verts[0].index]
+            o = ref[g]
+            a, b, c = (v.co - o for v in f.verts)
+            vol[g] += a.dot(b.cross(c)) / 6.0
+            tris.append(tuple(base_v + v.index for v in f.verts))
+            tri_meta.append((oi, f.normal.copy()))
+        bm_t.free()
+        bm.free()
+
+        inv = sum(1 for g in range(n_isl) if closed[g] and vol[g] < -1e-9)
+        if inv:
+            inside_out[pid] = inv
+
+    zfighting = []
+    back_to_back = []
+    if len(tris) <= max_tris and tris:
+        bvh = BVHTree.FromPolygons(verts, tris, epsilon=0.0)
+        tri_sets = [set(t) for t in tris]
+        zf_pairs, contact_pairs = set(), set()
+        for ti, t in enumerate(tris):
+            a, b, c = (verts[i] for i in t)
+            n = tri_meta[ti][1]
+            if n.length < 0.5:
+                continue
+            cen = (a + b + c) / 3.0
+            for p in (cen, cen.lerp(a, 0.6), cen.lerp(b, 0.6), cen.lerp(c, 0.6)):
+                for _, _, tj, _ in bvh.find_nearest_range(p, zfight_eps):
+                    if tj is None or tj == ti or (tri_sets[ti] & tri_sets[tj]):
+                        continue
+                    n2 = tri_meta[tj][1]
+                    d = n.dot(n2)
+                    if abs(d) < 0.999:
+                        continue
+                    a2, b2, c2 = (verts[i] for i in tris[tj])
+                    q = p - n2 * n2.dot(p - a2)
+                    if _point_in_tri(q, a2, b2, c2, n2):
+                        (zf_pairs if d > 0 else contact_pairs).add((min(ti, tj), max(ti, tj)))
+
+        def _summarize(pairs):
+            counts = Counter()
+            for i, j in pairs:
+                oa, ob = part_names[tri_meta[i][0]], part_names[tri_meta[j][0]]
+                key = f"{oa}<->{ob}" if oa != ob else oa
+                counts[key] += 1
+            return [{"where": k, "tri_pairs": v} for k, v in counts.most_common(12)]
+
+        zfighting = _summarize(zf_pairs)
+        back_to_back = _summarize(contact_pairs)
+
+    return {
+        "inside_out_islands": inside_out,
+        "inconsistent_normals_edges": inconsistent_edges,
+        "nonmanifold_edges": nonmanifold_edges,
+        "degenerate_faces": degenerate_faces,
+        "zfighting": zfighting,
+        "back_to_back": back_to_back,
+    }
+
+
+def _uv_stats(obj, grid=128):
+    """Coarse 128x128 raster UV check (adapted from EL4CTEO/blender-skills qa_check.py, MIT)."""
+    me = obj.data
+    if not me.uv_layers:
+        return {"uv_maps": 0}
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    uv = bm.loops.layers.uv.active
+    oob = total = zero = 0
+    owner = np.full((grid, grid), -1, dtype=np.int32)
+    over = np.zeros((grid, grid), dtype=bool)
+    step = max(1, len(bm.faces) // 30000)
+    for f in list(bm.faces)[::step]:
+        pts = [l[uv].uv.copy() for l in f.loops]
+        for p in pts:
+            total += 1
+            if p.x < -1e-4 or p.y < -1e-4 or p.x > 1.0001 or p.y > 1.0001:
+                oob += 1
+        a2 = sum(
+            pts[i].x * pts[(i + 1) % len(pts)].y - pts[(i + 1) % len(pts)].x * pts[i].y
+            for i in range(len(pts))
+        )
+        if abs(a2) < 1e-12:
+            zero += 1
+            continue
+        xs, ys = [p.x for p in pts], [p.y for p in pts]
+        x0, x1 = max(0, int(min(xs) * grid)), min(grid, int(max(xs) * grid) + 1)
+        y0, y1 = max(0, int(min(ys) * grid)), min(grid, int(max(ys) * grid) + 1)
+        if x0 >= x1 or y0 >= y1:
+            continue
+        cx, cy = np.meshgrid((np.arange(x0, x1) + 0.5) / grid, (np.arange(y0, y1) + 0.5) / grid, indexing="ij")
+        inside = np.zeros(cx.shape, dtype=bool)
+        for i in range(1, len(pts) - 1):
+            t = (pts[0], pts[i], pts[i + 1])
+            d = [
+                (t[(k + 1) % 3].x - t[k].x) * (cy - t[k].y) - (t[(k + 1) % 3].y - t[k].y) * (cx - t[k].x)
+                for k in range(3)
+            ]
+            inside |= ((d[0] >= 0) & (d[1] >= 0) & (d[2] >= 0)) | ((d[0] <= 0) & (d[1] <= 0) & (d[2] <= 0))
+        win, ov = owner[x0:x1, y0:y1], over[x0:x1, y0:y1]
+        ov |= inside & (win >= 0) & (win != f.index)
+        win[inside & (win < 0)] = f.index
+    bm.free()
+    used = int((owner >= 0).sum())
+    overlap = int(over.sum())
+    return {
+        "uv_maps": len(me.uv_layers),
+        "uv_coverage_pct": round(100.0 * used / (grid * grid), 1),
+        "uv_overlap_pct": round(100.0 * overlap / max(used, 1), 2),
+        "uv_oob_pct": round(100.0 * oob / max(total, 1), 2),
+        "uv_zero_area_faces": zero,
+    }
+
+
 def check_assembly(parts_by_id, spec):
     """Run 0 mm gap check, bounds check, origin check, and tri budget check."""
     bpy.context.view_layer.update()
@@ -289,23 +489,48 @@ def check_assembly(parts_by_id, spec):
     if total_tris > tri_budget:
         failures.append(f"triangle count {total_tris} exceeds budget {tri_budget}")
 
+    zfight_eps = float(spec.get("checks", {}).get("zfight_eps_m", 0.001))
+    strict_zfight = bool(spec.get("checks", {}).get("strict_zfight", False))
+    qa = _check_mesh_qa(parts_by_id, depsgraph, zfight_eps=zfight_eps)
+    warnings = []
+    for pid, cnt in qa["inside_out_islands"].items():
+        failures.append(f"{pid}: {cnt} closed island(s) with inward-pointing normals")
+    for pid, cnt in qa["inconsistent_normals_edges"].items():
+        failures.append(f"{pid}: {cnt} manifold edge(s) with flipped face winding")
+    for pid, cnt in qa["nonmanifold_edges"].items():
+        warnings.append(f"{pid}: {cnt} non-manifold edge(s) (3+ faces on one edge)")
+    for pid, cnt in qa["degenerate_faces"].items():
+        warnings.append(f"{pid}: {cnt} degenerate zero-area face(s)")
+    for z in qa["zfighting"]:
+        msg = f"z-fighting: {z['where']} ({z['tri_pairs']} coplanar overlapping tri pairs)"
+        if strict_zfight:
+            failures.append(msg)
+        else:
+            warnings.append(msg)
+    for b in qa["back_to_back"]:
+        warnings.append(f"back-to-back coplanar faces: {b['where']} ({b['tri_pairs']} pairs)")
+
     report = {
         "id": spec["id"],
         "ok": len(failures) == 0,
         "failures": failures,
+        "warnings": warnings,
         "total_tris": total_tris,
         "tri_budget": tri_budget,
         "bounds_m": {"actual": actual_size, "expected": expected_size, "delta": size_deltas},
         "origin": {"center_x": center_x, "center_y": center_y, "base_z": base_z},
         "max_part_gap_mm": max((p["gap_mm"] for p in part_reports), default=0.0),
+        "qa": qa,
         "parts": part_reports,
     }
     return report
 
 
-def _create_bake_image(name, size, colorspace="Non-Color"):
+def _create_bake_image(name, size, colorspace="Non-Color", generated_color=None):
     img = bpy.data.images.new(name, width=size, height=size, alpha=False)
     img.colorspace_settings.name = colorspace
+    if generated_color is not None:
+        img.generated_color = generated_color
     return img
 
 
@@ -440,11 +665,30 @@ def bake_and_export(parts_by_id, spec, out_dir):
     hero.name = spec["id"]
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
-    # Smart UV pack into a single 0..1 atlas (tighter margin for higher 1K texel density)
+    # Smart UV unwrap + uniform island texel density + pixel-safe packing for 1K -> 512 LOD1 mipmaps
+    uv_margin_px = float(spec.get("bake", {}).get("uv_margin_px", 3.0))
+    uv_margin = uv_margin_px / float(tex_size)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.004, scale_to_bounds=False)
+    bpy.ops.uv.smart_project(
+        angle_limit=math.radians(66.0),
+        island_margin=uv_margin,
+        area_weight=0.0,
+        correct_aspect=True,
+        scale_to_bounds=False,
+    )
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.uv.pack_islands(
+        rotate=True,
+        rotate_method="ANY",
+        scale=True,
+        shape_method="AABB",
+        margin_method="FRACTION",
+        margin=uv_margin,
+    )
     bpy.ops.object.mode_set(mode="OBJECT")
+    uv_info = _uv_stats(hero)
 
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -460,7 +704,7 @@ def bake_and_export(parts_by_id, spec, out_dir):
     img_rough = _create_bake_image("bake_roughness", tex_size, "Non-Color")
     img_metal = _create_bake_image("bake_metallic", tex_size, "Non-Color")
     img_ao = _create_bake_image("bake_ao", tex_size, "Non-Color")
-    img_normal = _create_bake_image("bake_normal", tex_size, "Non-Color")
+    img_normal = _create_bake_image("bake_normal", tex_size, "Non-Color", generated_color=(0.5, 0.5, 1.0, 1.0))
 
     hero_mats = [m for m in hero.data.materials if m is not None]
 
@@ -482,6 +726,16 @@ def bake_and_export(parts_by_id, spec, out_dir):
         _restore_principled(m)
         _set_active_bake_node(m, img_normal)
     bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT")
+
+    # Fill any unbaked black gutters with flat tangent normal (0.5, 0.5, 1.0) so mipmaps/LOD1 never bleed dark seams
+    norm_px = _pixels_np(img_normal)
+    black_gutter = (norm_px[:, :, 0] < 1e-4) & (norm_px[:, :, 1] < 1e-4) & (norm_px[:, :, 2] < 1e-4)
+    if np.any(black_gutter):
+        norm_px[black_gutter, 0] = 0.5
+        norm_px[black_gutter, 1] = 0.5
+        norm_px[black_gutter, 2] = 1.0
+        norm_px[black_gutter, 3] = 1.0
+        img_normal.pixels.foreach_set(norm_px.ravel())
 
     # Pack ORM: R = AO, G = Roughness, B = Metallic
     ao_px = _pixels_np(img_ao)[:, :, 0]
@@ -570,6 +824,7 @@ def bake_and_export(parts_by_id, spec, out_dir):
 
     return hero, {
         "texture_size": tex_size,
+        "uv": uv_info,
         "lod0": {"file": "lod0.glb", "tris": lod0_tris, "bytes": lod0_bytes},
         "lod1": {"file": "lod1.glb", "tris": lod1_tris, "bytes": lod1_bytes},
     }

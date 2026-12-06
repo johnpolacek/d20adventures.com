@@ -9,8 +9,8 @@ Repeatable `parts.json → bmesh → 0 mm gap check → baked 1K PBR .glb` pipel
 - **Use the shared wear library**: assign materials from `wear-library.blend` (`D20_Wear_Wood`, `D20_Wear_Iron`, `D20_Wear_Stone`) rather than flat colors or one-off shader trees.
 - **Bevel hard edges, not tiny hardware**: bevel flat wood/iron plates (`bevel_current`) *before* adding rivets or torus rings so triangles stay on visible silhouettes and UV atlas density stays high.
 - **Apply Weighted Normals**: flat faces stay optically flat while bevels catch crisp specular edges.
-- **0 mm gap check**: every child part must touch or seat cleanly into its declared `parent` (`<= 0.5 mm` air gap via BVH surface distance); grounded parts must sit at `z = 0` (`<= 0.5 mm`).
-- **Single draw call**: join parts, Smart UV pack, bake Cycles 1K PBR maps (`albedo.png`, `orm.png` [R=AO, G=Roughness, B=Metallic], `normal.png`), and export WebP-compressed `lod0.glb` (1K) and `lod1.glb` (512).
+- **0 mm gap + mesh QA**: every child part must touch or seat cleanly into its declared `parent` (`<= 0.5 mm` air gap via BVH surface distance), grounded parts must sit at `z = 0` (`<= 0.5 mm`), closed islands must face outward, and manifold winding must be consistent (`report.json` also logs z-fighting, non-manifold edges, back-to-back faces, and UV coverage/overlap).
+- **Single draw call**: join parts, Smart UV unwrap + average island scale + pack, bake Cycles 1K PBR maps (`albedo.png`, `orm.png` [R=AO, G=Roughness, B=Metallic], `normal.png` with neutral flat gutters), and export WebP-compressed `lod0.glb` (1K) and `lod1.glb` (512).
 - **Inspect renders, not vibes**: inspect `preview.png` (Front | Side | 3/4 Hero of the *baked* mesh) and `report.json` after every change.
 
 ## Commands
