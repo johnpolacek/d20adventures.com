@@ -186,6 +186,19 @@
             "value": "Bard Bardic Inspiration for Branka Stoneveil"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "attack"
+        ],
+        "attack": {
+          "weapon": "rapier",
+          "target": "warehouse-thug"
+        },
+        "bonus": {
+          "feature": "bard-bardic-inspiration",
+          "target": "branka-stoneveil"
+        }
       }
     },
     {
@@ -227,6 +240,18 @@
             "value": "Sap"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "attack"
+        ],
+        "attack": {
+          "weapon": "warhammer",
+          "target": "warehouse-thug"
+        },
+        "choices": {
+          "tactical": "sap"
+        }
       }
     },
     {
@@ -272,6 +297,20 @@
             "value": "Wis"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "attack"
+        ],
+        "attack": {
+          "weapon": "longsword",
+          "target": "warehouse-thug"
+        },
+        "bonus": {
+          "feature": "hex",
+          "target": "warehouse-thug"
+        },
+        "choice": "wis"
       }
     },
     {
@@ -318,6 +357,19 @@
             "value": "Not used"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "attack"
+        ],
+        "attack": {
+          "weapon": "shortsword",
+          "target": "npcs-1749163978757"
+        },
+        "choices": {
+          "cunning": "knock-out",
+          "cunning2": false
+        }
       }
     },
     {
@@ -364,6 +416,19 @@
             "value": "Obscure"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "attack"
+        ],
+        "attack": {
+          "weapon": "shortbow",
+          "target": "npcs-1749163978757"
+        },
+        "choices": {
+          "cunning": "trip",
+          "cunning2": "obscure"
+        }
       }
     },
     {
@@ -405,6 +470,18 @@
             "value": "Flurry of Blows Topple"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "attack"
+        ],
+        "attack": {
+          "weapon": "spear",
+          "target": "warehouse-thug"
+        },
+        "bonus": {
+          "feature": "flurry-of-blows-topple"
+        }
       }
     },
     {
@@ -451,6 +528,22 @@
             "value": "Not used"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "attack"
+        ],
+        "attack": {
+          "weapon": "longsword",
+          "target": "warehouse-thug"
+        },
+        "bonus": {
+          "feature": "lay-on-hands-restore",
+          "target": "ilya-veles"
+        },
+        "choices": {
+          "smite": false
+        }
       }
     },
     {
@@ -494,6 +587,16 @@
             "value": "Half Cover"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "attack"
+        ],
+        "attack": {
+          "weapon": "longbow",
+          "target": "npcs-1749163978757"
+        },
+        "cover": "half"
       }
     },
     {
@@ -541,6 +644,16 @@
             "value": "Half Cover"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "attack"
+        ],
+        "attack": {
+          "weapon": "longbow",
+          "target": "barok-redbeard"
+        },
+        "cover": "half"
       }
     },
     {
@@ -583,6 +696,15 @@
             "value": "A fight"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "disengage"
+        ],
+        "fight": true,
+        "moved": {
+          "clearOf": "npcs-1749163978757"
+        }
       }
     },
     {
@@ -621,6 +743,14 @@
           14
         ],
         "also": []
+      },
+      "check": {
+        "checks": [
+          "search"
+        ],
+        "dcs": [
+          14
+        ]
       }
     },
     {
@@ -657,6 +787,12 @@
             "value": "Nothing"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "unarmed-shove-push"
+        ],
+        "stakes": []
       }
     },
     {
@@ -698,6 +834,21 @@
             "value": "Flame Blade"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "cast"
+        ],
+        "cast": {
+          "spell": "flame-blade",
+          "targets": [
+            "warehouse-thug"
+          ],
+          "again": true
+        },
+        "bonus": {
+          "feature": "flame-blade"
+        }
       }
     },
     {
@@ -739,6 +890,21 @@
             "value": "Mind Spike for Alaric Fleyven"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "cast"
+        ],
+        "cast": {
+          "spell": "fire-bolt",
+          "targets": [
+            "warehouse-thug"
+          ]
+        },
+        "bonus": {
+          "feature": "mind-spike",
+          "target": "scarface-alaric"
+        }
       }
     },
     {
@@ -774,6 +940,25 @@
           {
             "label": "Casts",
             "value": "Mind Spike on Warehouse Thug or Ice Knife on Alaric Fleyven"
+          }
+        ]
+      },
+      "check": {
+        "checks": [
+          "cast"
+        ],
+        "casts": [
+          {
+            "spell": "mind-spike",
+            "targets": [
+              "warehouse-thug"
+            ]
+          },
+          {
+            "spell": "ice-knife",
+            "targets": [
+              "scarface-alaric"
+            ]
           }
         ]
       }
@@ -821,6 +1006,23 @@
             "value": "Not used"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "cast"
+        ],
+        "cast": {
+          "spell": "fire-bolt",
+          "targets": [
+            "warehouse-thug"
+          ]
+        },
+        "bonus": {
+          "feature": "font-of-magic-slot-2"
+        },
+        "choices": {
+          "metamagic": false
+        }
       }
     },
     {
@@ -859,6 +1061,18 @@
             "value": "Healing Word on Branka Stoneveil, with a level 2 slot"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "cast"
+        ],
+        "cast": {
+          "spell": "healing-word",
+          "targets": [
+            "branka-stoneveil"
+          ],
+          "level": 2
+        }
       }
     },
     {
@@ -892,6 +1106,11 @@
         ],
         "kind": "none",
         "also": []
+      },
+      "check": {
+        "checks": [
+          "none"
+        ]
       }
     },
     {
@@ -926,6 +1145,18 @@
             "value": "Detect Magic on Lyra Silvanus, as a Ritual"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "cast"
+        ],
+        "cast": {
+          "spell": "detect-magic",
+          "targets": [
+            "1749159962941"
+          ],
+          "ritual": true
+        }
       }
     },
     {
@@ -965,6 +1196,12 @@
             "value": "Too Long For A Fight"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "none"
+        ],
+        "ruling": "Too Long For A Fight"
       }
     },
     {
@@ -1003,6 +1240,18 @@
             "value": "Spiritual Weapon on Alaric Fleyven, used again, not cast anew"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "cast"
+        ],
+        "cast": {
+          "spell": "spiritual-weapon",
+          "targets": [
+            "scarface-alaric"
+          ],
+          "again": true
+        }
       }
     },
     {
@@ -1043,6 +1292,18 @@
             "value": "Moonbeam on Warehouse Thug, used again, not cast anew"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "cast"
+        ],
+        "cast": {
+          "spell": "moonbeam",
+          "targets": [
+            "warehouse-thug"
+          ],
+          "again": true
+        }
       }
     },
     {
@@ -1079,6 +1340,12 @@
             "value": "Not Their Spell"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "none"
+        ],
+        "ruling": "Not Their Spell"
       }
     },
     {
@@ -1116,6 +1383,18 @@
             "value": "Magic Missile on Warehouse Thug, from a magic item, not a slot"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "cast"
+        ],
+        "cast": {
+          "spell": "magic-missile",
+          "targets": [
+            "warehouse-thug"
+          ],
+          "item": true
+        }
       }
     },
     {
@@ -1153,6 +1432,18 @@
             "value": "Abjure Foes on Alaric Fleyven and Warehouse Thug"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "channel-divinity"
+        ],
+        "feature": {
+          "id": "abjure-foes",
+          "targets": [
+            "scarface-alaric",
+            "warehouse-thug"
+          ]
+        }
       }
     },
     {
@@ -1191,6 +1482,17 @@
             "value": "Quivering Palm on Warehouse Thug"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "channel-divinity"
+        ],
+        "feature": {
+          "id": "quivering-palm",
+          "targets": [
+            "warehouse-thug"
+          ]
+        }
       }
     },
     {
@@ -1229,6 +1531,14 @@
             "value": "No rule"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "perception",
+          "investigation",
+          "search"
+        ],
+        "ruling": "none"
       }
     },
     {
@@ -1263,6 +1573,11 @@
         ],
         "kind": "none",
         "also": []
+      },
+      "check": {
+        "checks": [
+          "none"
+        ]
       }
     },
     {
@@ -1301,6 +1616,14 @@
             "value": "Wild Shape Wolf"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "none"
+        ],
+        "bonus": {
+          "feature": "wild-shape-wolf"
+        }
       }
     },
     {
@@ -1344,6 +1667,20 @@
             "value": "Leave Wild Shape"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "cast"
+        ],
+        "cast": {
+          "spell": "cure-wounds",
+          "targets": [
+            "branka-stoneveil"
+          ]
+        },
+        "bonus": {
+          "feature": "leave-wild-shape"
+        }
       }
     },
     {
@@ -1373,6 +1710,11 @@
         ],
         "kind": "none",
         "also": []
+      },
+      "check": {
+        "checks": [
+          "none"
+        ]
       }
     },
     {
@@ -1420,6 +1762,15 @@
             "value": "No Cover"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "none"
+        ],
+        "ruling": "No Cover",
+        "moved": {
+          "none": true
+        }
       }
     },
     {
@@ -1458,6 +1809,23 @@
           {
             "label": "At Stake",
             "value": "Ends Grappled on Thalbern on a success, and nothing else"
+          }
+        ]
+      },
+      "check": {
+        "checks": [
+          "athletics",
+          "acrobatics"
+        ],
+        "dcs": [
+          15
+        ],
+        "stakes": [
+          {
+            "on": "success",
+            "target": "thalbern",
+            "kind": "end-condition",
+            "condition": "grappled"
           }
         ]
       }
@@ -1501,6 +1869,16 @@
             "value": "Loud, which gives a hidden hero away"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "attack"
+        ],
+        "attack": {
+          "weapon": "longbow",
+          "target": "owlbear"
+        },
+        "loud": true
       }
     },
     {
@@ -1547,6 +1925,14 @@
             "value": "A fight"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "none",
+          "disengage",
+          "dodge"
+        ],
+        "fight": true
       }
     },
     {
@@ -1577,6 +1963,11 @@
         ],
         "kind": "none",
         "also": []
+      },
+      "check": {
+        "checks": [
+          "none"
+        ]
       }
     },
     {
@@ -1608,6 +1999,11 @@
         ],
         "kind": "none",
         "also": []
+      },
+      "check": {
+        "checks": [
+          "none"
+        ]
       }
     },
     {
@@ -1647,6 +2043,17 @@
         ],
         "mode": "disadvantage",
         "also": []
+      },
+      "check": {
+        "checks": [
+          "none",
+          "persuasion"
+        ],
+        "dcs": [
+          25,
+          30
+        ],
+        "mode": "disadvantage"
       }
     },
     {
@@ -1677,6 +2084,11 @@
         ],
         "kind": "none",
         "also": []
+      },
+      "check": {
+        "checks": [
+          "none"
+        ]
       }
     },
     {
@@ -1721,6 +2133,11 @@
         ],
         "kind": "none",
         "also": []
+      },
+      "check": {
+        "checks": [
+          "none"
+        ]
       }
     },
     {
@@ -1755,6 +2172,11 @@
         ],
         "kind": "none",
         "also": []
+      },
+      "check": {
+        "checks": [
+          "none"
+        ]
       }
     },
     {
@@ -1785,6 +2207,11 @@
         ],
         "kind": "none",
         "also": []
+      },
+      "check": {
+        "checks": [
+          "none"
+        ]
       }
     },
     {
@@ -1815,6 +2242,11 @@
         ],
         "kind": "none",
         "also": []
+      },
+      "check": {
+        "checks": [
+          "none"
+        ]
       }
     },
     {
@@ -1847,6 +2279,11 @@
         ],
         "kind": "none",
         "also": []
+      },
+      "check": {
+        "checks": [
+          "none"
+        ]
       }
     },
     {
@@ -1880,6 +2317,11 @@
         ],
         "kind": "none",
         "also": []
+      },
+      "check": {
+        "checks": [
+          "none"
+        ]
       }
     },
     {
@@ -1912,6 +2354,11 @@
         ],
         "kind": "none",
         "also": []
+      },
+      "check": {
+        "checks": [
+          "none"
+        ]
       }
     },
     {
@@ -1962,6 +2409,20 @@
             "value": "Barok Redbeard (hostile)"
           }
         ]
+      },
+      "check": {
+        "checks": [
+          "persuasion"
+        ],
+        "dcs": [
+          10,
+          15,
+          20
+        ],
+        "mode": "disadvantage",
+        "reasons": [
+          "Barok Redbeard (hostile)"
+        ]
       }
     },
     {
@@ -2011,6 +2472,20 @@
             "label": "Reason Named",
             "value": "Larya Halloway (friendly)"
           }
+        ]
+      },
+      "check": {
+        "checks": [
+          "persuasion"
+        ],
+        "dcs": [
+          10,
+          15,
+          20
+        ],
+        "mode": "advantage",
+        "reasons": [
+          "Larya Halloway (friendly)"
         ]
       }
     }

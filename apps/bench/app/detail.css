@@ -833,7 +833,7 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   }
   .b-runs > li {
     display: grid;
-    grid-template-columns: 4.2rem 4.6rem minmax(0, 1fr) auto;
+    grid-template-columns: minmax(4.2rem, auto) 4.6rem minmax(0, 1fr) auto;
     gap: 4px 16px;
     align-items: baseline;
     padding: 12px 0;
@@ -884,6 +884,82 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   }
   .b-runs .b-faults > li::before {
     background: var(--up-bad);
+  }
+  /* A run's answer as JSON, a mark in the gutter of each graded line, and what a wrong run ruled beside what was wanted. */
+  .b-run-more {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .b-json {
+    margin: 10px 0 0;
+    padding: 12px 0;
+    overflow-x: auto;
+    border-radius: 8px;
+    background: #2a2119;
+    color: #f3e6c8;
+    font-family: var(--up-mono);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .b-json > span {
+    display: block;
+    padding-right: 16px;
+  }
+  .b-json i {
+    display: inline-block;
+    width: 30px;
+    font-style: normal;
+    text-align: center;
+  }
+  .b-json .is-right i {
+    color: #8fd19a;
+  }
+  .b-json .is-wrong {
+    background: rgb(179 68 59 / 0.38);
+    color: #ffe0da;
+  }
+  .b-json .is-wrong i {
+    color: #ffb3a6;
+  }
+  .b-json .is-kept {
+    color: #a8977b;
+  }
+  .b-answer {
+    margin-top: 8px;
+  }
+  .b-answer summary {
+    width: fit-content;
+    color: var(--up-muted);
+    font-family: var(--up-mono);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .b-wanted {
+    width: 100%;
+    margin-top: 8px;
+    border-collapse: collapse;
+    font-family: var(--up-ui);
+    font-size: 14px;
+  }
+  .b-wanted th,
+  .b-wanted td {
+    padding: 6px 10px 6px 0;
+    border-bottom: 1px solid var(--up-line);
+    text-align: left;
+    vertical-align: top;
+  }
+  .b-wanted thead th {
+    color: var(--up-muted);
+    font-weight: 600;
+  }
+  .b-wanted tbody th {
+    color: var(--up-strong);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .b-wanted .is-wrong {
+    color: var(--up-bad);
+    font-weight: 600;
   }
   .b-run-link {
     padding: 5px 14px;

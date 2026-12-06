@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { benchModels, casesSchema, type Details, detailsSchema, modelEffort, type ModelResult, type PlanRun, probeIds, type Results, resultsSchema, type Stamp, suites, type Tally, tallyOfRuns } from "@d20/bench"
+import { answerOf, benchModels, casesSchema, type Details, detailsSchema, modelEffort, type ModelResult, type PlanRun, probeIds, type Results, resultsSchema, type Stamp, suites, type Tally, tallyOfRuns } from "@d20/bench"
 import { canonicalGame, gameVersion } from "../game-version"
 import { rulingOf } from "../probe-ruling"
 import { type Metered, quantile } from "../run-stamp"
@@ -57,7 +57,7 @@ type Card = {
 }
 // A probe's runs. A file written before check-probe.ts kept each run's ruling has one `got` for the probe: the first
 // wrong run's, or the first run's where none was wrong.
-type ProbeRunFile = { pass?: boolean; faults?: string[]; ruling?: string; ms: number[] }
+type ProbeRunFile = { pass?: boolean; faults?: string[]; ruling?: string; got?: unknown; bonus?: string; space?: string; ms: number[] }
 type ProbeFile = {
   suite?: string
   runs: number
@@ -247,6 +247,8 @@ export function modelDetails(modelId: string, scorecardPath: string, probesPath:
       pass: e.pass ?? i < p.passes,
       faults: e.faults ?? [],
       ruling: e.ruling ?? (i === Math.max(kept, 0) && "got" in p ? rulingOf({ got: p.got, bonus: p.bonus, space: p.space }) : null),
+      // Only a run that kept its own ruling kept its answer.
+      answer: e.ruling !== undefined && "got" in e ? answerOf(e) : null,
       ms: e.ms.reduce((a, b) => a + b, 0),
     }))
   }

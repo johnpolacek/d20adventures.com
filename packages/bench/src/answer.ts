@@ -1,0 +1,144 @@
+// A probe run's answer as the bench shows it: the structured ruling the engine read from the model, line by line, with
+// each top-level field marked graded and right, graded and wrong, or kept and not graded. The faults this reads are
+// text check-probe.ts writes ("bonus action none, wanted …"), so their openings are ours to match.
+
+/** The fields of a check probe that grade a ruling. The rest of a probe sets the scene. */
+export const gradedProbeKeys = [
+  "checks",
+  "dcs",
+  "mode",
+  "reasons",
+  "attack",
+  "cover",
+  "cast",
+  "casts",
+  "feature",
+  "takes",
+  "bonus",
+  "choice",
+  "choices",
+  "surge",
+  "cunning",
+  "stakes",
+  "gives",
+  "moved",
+  "ruling",
+  "loud",
+  "fight",
+] as const
+
+/** A probe's grading fields alone, in the order the probe gives them. */
+export function checkOf(probe: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(probe).filter(([key]) => (gradedProbeKeys as readonly string[]).includes(key)))
+}
+
+export type Answer = Record<string, unknown>
+
+/** What a run kept, as one object: the roll, cast or action the engine read, its Bonus Action and any move. */
+export function answerOf(run: { got?: unknown; bonus?: string | null; space?: string | null; error?: boolean }): Answer | null {
+  if (run.error || (run.got == null && run.bonus == null)) return null
+  return { ...((run.got as Answer | null) ?? {}), bonus: run.bonus ?? "none", ...(run.space ? { space: run.space } : {}) }
+}
+
+const first = (answer: Answer, keys: string[]) => keys.find((k) => k in answer)
+
+/** The answer's fields a probe's check grades. A Bonus Action is always graded, and so is a roll's target number. */
+export function gradedFields(check: Record<string, unknown>, answer: Answer): Set<string> {
+  const fields = new Set<string>(["bonus", "difficulty"])
+  const to: Record<string, (string | undefined)[]> = {
+    checks: [first(answer, ["rollType", "cast", "action"])],
+    dcs: ["difficulty"],
+    mode: ["mode"],
+    reasons: ["reasons"],
+    attack: ["attack"],
+    cover: ["attack"],
+    cast: ["cast"],
+    casts: ["cast"],
+    choice: [first(answer, ["cast", "bonus"])],
+    feature: ["rollType"],
+    takes: ["target", "skill", "item"],
+    stakes: ["stakes"],
+    gives: ["stakes"],
+    moved: ["space"],
+    ruling: ["space"],
+  }
+  for (const key of Object.keys(check)) for (const field of to[key] ?? []) if (field) fields.add(field)
+  return new Set([...fields].filter((f) => f in answer))
+}
+
+type Rule = { opens: RegExp; field: (answer: Answer) => string | undefined; label: string; whole?: true }
+// Each fault check-probe.ts writes, by how it opens: the answer field it is about, and that field's name on a page. The
+// opening is cut from what the run had unless the rule keeps it `whole`, as "moved 30 feet" or "advantage" read.
+const rules: Rule[] = [
+  { opens: /^bonus action /, field: () => "bonus", label: "Bonus Action" },
+  { opens: /^cast (?=with a level |from an item|with a slot)/, field: () => "cast", label: "Slot" },
+  { opens: /^(used again|cast anew)/, field: () => "cast", label: "Cast", whole: true },
+  { opens: /^cast /, field: () => "cast", label: "Cast" },
+  { opens: /^chose /, field: (a) => first(a, ["cast", "bonus"]), label: "Choice" },
+  { opens: /^(help for |gives to )/, field: () => "target", label: "Helps" },
+  { opens: /^help with /, field: () => "skill", label: "Help With" },
+  { opens: /^gives item /, field: () => "item", label: "Item" },
+  { opens: /^check /, field: (a) => first(a, ["rollType", "cast", "action"]), label: "Ruled As" },
+  { opens: /^weapon /, field: () => "attack", label: "Weapon" },
+  { opens: /^cover /, field: () => "attack", label: "Cover" },
+  { opens: /^target (?=\d)/, field: () => "difficulty", label: "Target Number" },
+  { opens: /^target /, field: () => "attack", label: "Target" },
+  { opens: /^stakes /, field: () => "stakes", label: "Stakes" },
+  { opens: /^reasons /, field: () => "reasons", label: "Reasons" },
+  { opens: /^(moved |ended )/, field: () => "space", label: "Move", whole: true },
+  { opens: /^ruling /, field: () => "space", label: "Stopped By" },
+  { opens: /^(advantage|disadvantage|normal), wanted/, field: () => "mode", label: "Advantage", whole: true },
+  { opens: /^(loud|quiet), wanted/, field: () => undefined, label: "Read As", whole: true },
+  { opens: /^(a fight|no fight), wanted/, field: () => undefined, label: "Read As", whole: true },
+  { opens: /^Action Surge /, field: () => undefined, label: "Action Surge" },
+  { opens: /^Cunning Strike /, field: () => undefined, label: "Cunning Strike" },
+  { opens: /^choice /, field: () => undefined, label: "Choice" },
+  { opens: /^feature /, field: () => undefined, label: "Feature" },
+]
+
+/** A fault as a row of a page's table: what it is about, what the run ruled and what the test wanted. */
+export type FaultRow = { label: string; field?: string; got: string; wanted: string }
+
+/** A fault set apart into its field, what the run had and what was wanted, or null for one that is not "…, wanted …". */
+export function faultRow(fault: string, answer: Answer | null): FaultRow | null {
+  const at = fault.indexOf(", wanted ")
+  if (at < 0) return null
+  const rule = rules.find((r) => r.opens.test(fault))
+  const head = fault.slice(0, at)
+  const field = rule && answer ? rule.field(answer) : undefined
+  return {
+    label: rule?.label ?? "Ruling",
+    ...(field && answer && field in answer ? { field } : {}),
+    got: rule && !rule.whole ? head.replace(rule.opens, "") : head,
+    wanted: fault.slice(at + ", wanted ".length),
+  }
+}
+
+export type Mark = "right" | "wrong" | "kept" | "none"
+export type AnswerLine = { text: string; mark: Mark }
+
+/** The answer as indented JSON, each line marked by the top-level field it belongs to. */
+export function answerLines(answer: Answer, graded: Set<string>, wrong: Set<string>): AnswerLine[] {
+  const keys = Object.keys(answer)
+  const lines: AnswerLine[] = [{ text: "{", mark: "none" }]
+  keys.forEach((key, i) => {
+    const mark: Mark = wrong.has(key) ? "wrong" : graded.has(key) ? "right" : "kept"
+    const body = JSON.stringify(answer[key], null, 2).split("\n")
+    body.forEach((line, j) => {
+      const text = `${j === 0 ? `  ${JSON.stringify(key)}: ` : "  "}${line}${j === body.length - 1 && i < keys.length - 1 ? "," : ""}`
+      lines.push({ text, mark })
+    })
+  })
+  lines.push({ text: "}", mark: "none" })
+  return lines
+}
+
+/** A check's fields as indented JSON, for the test's side of the page. */
+export const checkLines = (check: Record<string, unknown>) => JSON.stringify(check, null, 2).split("\n")
+
+/** A run's answer, marked: the lines and the table of what it got wrong. */
+export function markedAnswer(check: Record<string, unknown>, answer: Answer, faults: string[]) {
+  const rows = faults.map((f) => faultRow(f, answer)).filter((r): r is FaultRow => r !== null)
+  const wrong = new Set(rows.flatMap((r) => (r.field ? [r.field] : [])))
+  return { lines: answerLines(answer, gradedFields(check, answer), wrong), rows }
+}

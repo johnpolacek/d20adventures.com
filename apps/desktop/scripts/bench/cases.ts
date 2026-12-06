@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { type Cases, casesSchema, type PlanCase, type ProbeCase, suites } from "@d20/bench"
+import { type Cases, casesSchema, checkOf, type PlanCase, type ProbeCase, suites } from "@d20/bench"
 import { authoredText } from "@d20/gm-core/story/authored"
 import { storyNames } from "@d20/gm-core/story/render"
 import { type CheckProbe, prepareProbe } from "../check-probe"
@@ -179,6 +179,7 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
       ...(probe.mode ? { mode: probe.mode as ProbeCase["ruling"]["mode"] } : {}),
       also,
     },
+    check: checkOf(probe),
   }
 }
 

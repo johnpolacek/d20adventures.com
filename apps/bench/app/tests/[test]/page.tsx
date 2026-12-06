@@ -8,6 +8,7 @@ import { cases, detailsOf, named, probeCase, statusOf, suite } from "@/lib/detai
 import { DieMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
 import { Divider } from "../../ornaments"
 import { ModelName, Pips, Plaque, Sheet, testArt, Verdict } from "../../sheet"
+import { CheckJson, foldRuns, RunAnswer } from "./answer"
 
 type Props = { params: Promise<{ test: string }> }
 
@@ -19,6 +20,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = probeCase(test)
   return c ? { title: testTitle(c.id), description: `A D20 Bench ruling test: ${c.action}` } : {}
 }
+
+/** Run numbers in words: "1 and 3", "1, 2 and 3". */
+const listed = (n: number[]) => (n.length < 2 ? String(n[0]) : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`)
 
 type Ruled = ProbeCase["ruling"]
 const marks: Record<Ruled["kind"], ReactNode> = { none: <DieMark />, attack: <SwordsMark />, spell: <WandMark />, feature: <ShieldMark />, check: <DieMark /> }
@@ -133,6 +137,7 @@ export default async function Test({ params }: Props) {
           <Plaque title="The Right Ruling">
             <Ruling ruling={c.ruling} />
             <p className="b-fine b-roll-foot">A Bonus Action the test does not name, or a target number off the game’s ladder of 5, 10, 15, 20, 25 and 30, also fails a run.</p>
+            <CheckJson check={c.check} />
           </Plaque>
         </div>
       </div>
@@ -146,27 +151,35 @@ export default async function Test({ params }: Props) {
           return (
             <Plaque key={m.id} id={m.id} title={<ModelName id={m.id} name={m.name} />} aside={<><Pips runs={runs} /> <Verdict status={statusOf(runs)} /></>}>
               <ol className="b-runs">
-                {runs.map((r, i) => (
-                  <li key={i} className={r.pass ? "is-pass" : "is-fail"}>
-                    <span className="b-run-n">Run {i + 1}</span>
-                    <span className="b-run-mark">{r.pass ? "Right" : "Wrong"}</span>
-                    <div className="b-run-body">
-                      {r.ruling === null ? (
-                        <p className="b-unkept">Ruling not kept. This run was made before the bench kept each run’s own ruling.</p>
-                      ) : (
-                        <p className="b-ruling">{sentence(named(r.ruling))}</p>
+                {foldRuns(runs).map((f) => {
+                  const r = f.run
+                  return (
+                    <li key={f.runs.join()} className={r.pass ? "is-pass" : "is-fail"}>
+                      <span className="b-run-n">{f.runs.length > 1 ? `Runs ${listed(f.runs)}` : `Run ${f.runs[0]}`}</span>
+                      <span className="b-run-mark">{r.pass ? "Right" : "Wrong"}</span>
+                      <div className="b-run-body">
+                        {r.ruling === null ? (
+                          <p className="b-unkept">Ruling not kept. This run was made before the bench kept each run’s own ruling.</p>
+                        ) : (
+                          <p className="b-ruling">{sentence(named(r.ruling))}</p>
+                        )}
+                        {!r.answer && r.faults.length > 0 && (
+                          <ul className="b-faults">
+                            {r.faults.map((fault) => (
+                              <li key={fault}>{sentence(named(fault))}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                      <span className="b-run-time">{f.ms.map((ms) => `${(ms / 1000).toFixed(1)}s`).join(" · ")}</span>
+                      {r.answer && (
+                        <div className="b-run-more">
+                          <RunAnswer check={c.check} answer={r.answer} faults={r.faults} pass={r.pass} />
+                        </div>
                       )}
-                      {r.faults.length > 0 && (
-                        <ul className="b-faults">
-                          {r.faults.map((f) => (
-                            <li key={f}>{sentence(named(f))}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                    <span className="b-run-time">{(r.ms / 1000).toFixed(1)}s</span>
-                  </li>
-                ))}
+                    </li>
+                  )
+                })}
               </ol>
             </Plaque>
           )

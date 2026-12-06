@@ -44,6 +44,8 @@ export const probeCaseSchema = z.object({
     /** Everything else the ruling must hold, each a name and what it must be. */
     also: z.array(z.object({ label: z.string(), value: z.string() })),
   }),
+  /** The probe's grading fields as check-probes.json gives them, for a page that shows what the code checks. */
+  check: z.record(z.string(), z.unknown()),
 })
 
 const spoken = z.object({ who: z.string(), text: z.string() })
@@ -89,6 +91,8 @@ export const probeRunSchema = z.object({
   pass: z.boolean(),
   faults: z.array(z.string()),
   ruling: z.string().nullable(),
+  /** The structured ruling the engine read from the model, with its Bonus Action and any move. Null where none was kept. */
+  answer: z.record(z.string(), z.unknown()).nullable().optional(),
   ms: z.number().nonnegative(),
 })
 
