@@ -62,7 +62,7 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
 - Open with:
   `Changes pushed to [D20 Adventures](https://d20adventures.com) since [Update <prev>](/updates/update-<prev>), covering N commits ([full diff on Github](https://github.com/johnpolacek/d20adventures.com/compare/<start>...<end>)).`
 - Embed screenshots as raw HTML `<img>` tags on their own paragraphs with real measured `width` and `height` and plain descriptive `alt` text pointing to `https://d20-public.s3.us-east-1.amazonaws.com/images/updates/update-MM-DD-YYYY/<file>.webp`.
-- Close on Github and `d20adventures.com`.
+- Close with relevant live links to `d20adventures.com` (the pages shipped or updated that day, like `/settings/realm-of-myr/assets?tab=props`, `/assets`, `/ui`, `/playtest`) and `d20bench.com` whenever the update touches D20 Bench, alongside Github and `[D20Adventures.com](https://d20adventures.com)`.
 - Run a quick verification script checking:
   - Zero em dashes, zero semicolons in prose, zero straight quotes/apostrophes in prose, zero `#` headings, zero banned words, zero sentence-initial `And` / `That is`.
   - Every linked GitHub blob path exists locally.
@@ -82,8 +82,8 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
 - Draft a concise 3–4 post thread in John's voice (`voice.md` Social threads + `docs/writing-voice.md`):
   - Lead with the commit count and biggest 1–2 concrete ships, keeping the timeframe unspecified (never say "today" or "yesterday").
   - Attach the S3 screenshot URLs (`https://d20-public.s3.us-east-1.amazonaws.com/images/updates/...`) to posts 1–3 with descriptive `altText`.
-  - Final post links directly to `https://d20adventures.com/updates/update-MM-DD-YYYY`.
-  - On X, tag every named tool once using checked handles from `lib/content-queue/handles.json`. On Bluesky, use plain tool names instead of X `@handles`.
+  - Final post links directly to `https://d20adventures.com/updates/update-MM-DD-YYYY` and includes relevant live `d20adventures.com` or `d20bench.com` links for what shipped when space allows.
+  - Check the commit diff for borrowed or adapted open-source projects (`Adapted from`, `Borrowed`, `Copyright`, `github.com/`) and credit them in the post and social threads. On X, tag every named tool and author once using checked handles from `lib/content-queue/handles.json` (verify missing handles from their official site or GitHub profile, never guess). On Bluesky, use plain names instead of X `@handles`.
   - Keep every post well under 280 characters, zero em dashes, zero semicolons, zero emoji.
 - Save as **drafts** (`saveToDraft: true`, never scheduled or published automatically!) using the bundled helper script:
   ```sh

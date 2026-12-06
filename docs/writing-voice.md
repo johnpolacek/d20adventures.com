@@ -19,7 +19,7 @@ Read it in full before drafting and run its self-check. The rules below are only
 
 - **Headings** are fine in a long build log or tutorial (700+ words): a few `###` in Title Case, 2–4 words.
 - **Tables** only when the material is truly tabular, like a cost per step.
-- **Links.** A bare domain for the site itself, always capitalized as `[D20Adventures.com]` (never all lowercase).
+- **Links.** A bare domain for the site itself, always capitalized as `[D20Adventures.com]` (never all lowercase). Always end `/updates` posts with relevant live links to `d20adventures.com` (the specific pages shipped or changed) or `d20bench.com` when the update touches D20 Bench (John, 2026-12-06).
 - **Images and video.** Raw HTML `<img>`, never markdown `![]()`: `<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/<post>/name.webp" alt="Plain description" width="1600" height="883" />` with the real measured dimensions. Video is a YouTube `youtube-nocookie.com` iframe.
 - **Code.** Filename as an italic line above the fence: `*lib/updates.ts*`.
 - **Frontmatter.** `title`, `date` (YYYY-MM-DD, the post shows from that day, Chicago time), `description` (a written one-sentence summary), `image` (full bucket URL), and `draft: true` while it isn’t ready. Frontmatter values keep straight quotes.
@@ -55,3 +55,4 @@ The first one, before and after:
 - The rhythm (John, 2026-11-30): every morning, a recap post of the previous day’s work goes up on `/updates` and to X. An article thread goes out in the afternoon only when an article is ready, and John posts those by hand. A day with no ready article skips the thread.
 - A thread for an `/updates` post follows the post, with its pictures. One post per section, in order, each carrying that section’s image, and the last post links the writeup. John, 2026-11-21: “i was expecting the x post to match the content of the update and use the same images.”
 - Every X draft tags the tools and people it names, once each, in the first post that names them, with the checked handles in `lib/content-queue/handles.json` (John, 2026-11-29: “the x posts should make sure to tag any relevant x users”). A name missing from that list gets its handle from the official site, added there with the source, never guessed.
+- Always end X and Bluesky update threads with relevant live links to `d20adventures.com` (the writeup plus key pages shipped, when space allows) or `d20bench.com` when D20 Bench is part of the update (John, 2026-12-06).
