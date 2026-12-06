@@ -35,7 +35,7 @@ The easy way is to hand the setup to an agent. The [playtest page](/playtest) ha
 Once the app is open and linked, pick an adventure and set each hero to You, AI or Invite. How many heroes each one takes:
 
 - [The Midnight Summons](/settings/realm-of-myr/the-midnight-summons): 1
-- [The Road to Kordavos](/settings/realm-of-myr/the-road-to-kordavos): 1 to 3
+- [The Road to Kordavos](/settings/realm-of-myr/the-road-to-kordavos): 1 to 4
 - [Covert Cargo](/settings/realm-of-myr/covert-cargo): 3
 - [Welcome to Kordavos](/settings/realm-of-myr/welcome-to-kordavos): 3 to 5
 
