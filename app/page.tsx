@@ -37,7 +37,7 @@ export default function HomePage() {
                 <span className="block sm:inline">EXpeRienCe</span> <span className="inline-block scale-75 sm:scale-90 -mx-2 sm:mx-0">tHe</span> Thrill
               </span>
             </h1>
-            <div className="home-block flex flex-col items-center justify-center absolute bottom-16 sm:bottom-[11svh] [@media(max-height:719px)]:lg:bottom-11 w-full z-10 px-5">
+            <div className="home-block flex flex-col items-center justify-center absolute bottom-[5.75rem] sm:bottom-[calc(11svh+1.75rem)] [@media(max-height:719px)]:lg:bottom-14 w-full z-10 px-5">
               <h2 aria-hidden="true" className="home-of text-lg sm:text-2xl font-bold font-display text-center w-full fade-in delay-[180ms] relative z-10" style={textShadowSpreadLight}>
                 Of tHe
               </h2>
