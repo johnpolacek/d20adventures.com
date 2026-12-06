@@ -660,6 +660,61 @@ async fn run_runtime(app: &tauri::AppHandle, command: &Value) -> Result<Value, S
     serde_json::from_slice(&output.stdout)
         .map_err(|_| "The local GM returned an unreadable response.".into())
 }
+const CRASH_LOG_MAX_BYTES: u64 = 256 * 1024;
+
+fn append_crash_log(dir: &std::path::Path, source: &str, message: &str, stack: Option<&str>) -> Result<(), String> {
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let path = dir.join("crash.log");
+    if let Ok(meta) = std::fs::metadata(&path) {
+        if meta.len() > CRASH_LOG_MAX_BYTES {
+            let _ = std::fs::rename(&path, dir.join("crash.prev.log"));
+        }
+    }
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .map_err(|e| e.to_string())?;
+    use std::io::Write;
+    let msg: String = message.chars().take(2000).collect();
+    writeln!(file, "[{ts}] {source}: {msg}").map_err(|e| e.to_string())?;
+    if let Some(s) = stack.filter(|s| !s.trim().is_empty()) {
+        let clipped: String = s.chars().take(4000).collect();
+        writeln!(file, "{clipped}").map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+fn install_panic_hook(dir: PathBuf) {
+    let prev = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let thread = std::thread::current();
+        let name = thread.name().unwrap_or("unnamed");
+        let loc = info
+            .location()
+            .map(|l| format!("{}:{}:{}", l.file(), l.line(), l.column()))
+            .unwrap_or_else(|| "unknown".into());
+        let payload = info
+            .payload()
+            .downcast_ref::<&str>()
+            .copied()
+            .or_else(|| info.payload().downcast_ref::<String>().map(String::as_str))
+            .unwrap_or("non-string panic payload");
+        let _ = append_crash_log(&dir, "rust.panic", &format!("thread '{name}' at {loc}: {payload}"), None);
+        prev(info);
+    }));
+}
+
+#[tauri::command]
+fn log_crash(app: tauri::AppHandle, source: String, message: String, stack: Option<String>) -> Result<(), String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    append_crash_log(&dir, &source, &message, stack.as_deref())
+}
+
 #[tauri::command]
 fn render_report(app: tauri::AppHandle, report: Value) -> Result<(), String> {
     if std::env::var_os("D20_RENDER_REPORT").is_some() {
@@ -701,6 +756,9 @@ fn main() {
         // The stage's files, served on 127.0.0.1: downloaded adventures, then the app's own (files.rs).
         .setup(|app| {
             let handle = app.handle().clone();
+            if let Ok(dir) = handle.path().app_data_dir() {
+                install_panic_hook(dir);
+            }
             let data = data_dir(&handle).ok();
             app.manage(FilesHost(files::serve(handle, data)?));
             Ok(())
@@ -734,6 +792,7 @@ fn main() {
             open_site,
             toggle_fullscreen,
             is_fullscreen,
+            log_crash,
             render_report,
             autopilot_mark,
             autopilot_reply
@@ -744,7 +803,25 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{site_slug, token_file_name};
+    use super::{append_crash_log, site_slug, token_file_name, CRASH_LOG_MAX_BYTES};
+
+    #[test]
+    fn append_crash_log_writes_and_rotates_past_cap() {
+        let dir = std::env::temp_dir().join(format!("d20-crash-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        append_crash_log(&dir, "window.error", "Boom", Some("at app.js:12")).unwrap();
+        let text = std::fs::read_to_string(dir.join("crash.log")).unwrap();
+        assert!(text.contains("window.error: Boom"));
+        assert!(text.contains("at app.js:12"));
+
+        // Seed past cap and confirm next write rotates to crash.prev.log
+        std::fs::write(dir.join("crash.log"), vec![b'x'; (CRASH_LOG_MAX_BYTES + 16) as usize]).unwrap();
+        append_crash_log(&dir, "rust.panic", "Rotated", None).unwrap();
+        assert!(dir.join("crash.prev.log").exists());
+        let fresh = std::fs::read_to_string(dir.join("crash.log")).unwrap();
+        assert!(fresh.contains("rust.panic: Rotated"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn site_slug_normalizes_local_and_remote_hosts() {

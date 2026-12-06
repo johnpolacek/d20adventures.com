@@ -37,8 +37,24 @@ if (import.meta.env.DEV)
 // sampled each second for the first 50 s. The app writes the report only when that variable is set.
 if (isTauri()) {
   const errors: string[] = []
-  addEventListener("error", (e) => errors.push(e.message))
-  addEventListener("unhandledrejection", (e) => errors.push(String(e.reason)))
+  const seenCrashes = new Set<string>()
+  const reportCrash = (source: string, message: string, stack?: string) => {
+    const key = `${source}:${message}`
+    if (seenCrashes.size >= 25 || seenCrashes.has(key)) return
+    seenCrashes.add(key)
+    void invoke("log_crash", { source, message, stack: stack ?? null }).catch(() => {})
+  }
+  addEventListener("error", (e) => {
+    errors.push(e.message)
+    const err = e.error instanceof Error ? e.error : null
+    reportCrash("window.error", err ? `${err.name}: ${err.message}` : e.message, err?.stack)
+  })
+  addEventListener("unhandledrejection", (e) => {
+    const err = e.reason instanceof Error ? e.reason : null
+    const message = err ? `${err.name}: ${err.message}` : String(e.reason)
+    errors.push(message)
+    reportCrash("unhandledrejection", message, err?.stack)
+  })
   // Errors the app catches and logs, such as a stage that failed to build.
   const logged = console.error.bind(console)
   console.error = (...parts: unknown[]) => {
