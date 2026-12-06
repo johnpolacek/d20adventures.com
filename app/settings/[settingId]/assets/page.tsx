@@ -12,22 +12,66 @@
 // of search. It wears Ledger, light or dark as the header's switch sets it.
 
 import type { Metadata } from "next"
-import { share } from "@/lib/share"
 import { notFound } from "next/navigation"
 import { loadLibrary } from "@/asset-library/load"
+import { CARD_HEIGHT, CARD_WIDTH } from "@/asset-library/og-card"
+import { resolveAssetShare } from "@/asset-library/share"
 import { AssetLibrary } from "@/asset-library/ui/library"
 import { LedgerShell } from "@/components/layout/ledger-page"
+import { share } from "@/lib/share"
 import "./assets.css"
 
-export const metadata: Metadata = { ...share({ title: "Asset Library · The Realm of Myr", description: "The pictures, 3D figures and sets behind the Realm of Myr adventures.", image: { url: "/images/share/asset-library.jpg", width: 2400, height: 1260, alt: "Thirteen 3D figures from D20 Adventures, with the Owlbear at the center" } }), robots: { index: false, follow: false } }
+const LIBRARY_BANNER = {
+  url: "/images/share/asset-library.jpg",
+  width: 2400,
+  height: 1260,
+  alt: "Thirteen 3D figures from D20 Adventures, with the Owlbear at the center",
+} as const
 
-export default async function SettingAssets(props: { params: Promise<{ settingId: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
+type AssetsProps = {
+  params: Promise<{ settingId: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export async function generateMetadata(props: AssetsProps): Promise<Metadata> {
+  const [{ settingId }, searchParams, library] = await Promise.all([props.params, props.searchParams, loadLibrary()])
+  const home = `/settings/${settingId}/assets`
+  if (library && library.setting === settingId) {
+    const asset = resolveAssetShare(library, searchParams)
+    if (asset) {
+      return {
+        ...share({
+          title: asset.title,
+          description: asset.description,
+          path: asset.path,
+          image: asset.ogImagePath ? { url: asset.ogImagePath, width: CARD_WIDTH, height: CARD_HEIGHT, alt: asset.alt } : LIBRARY_BANNER,
+        }),
+        robots: { index: false, follow: false },
+      }
+    }
+  }
+  const settingName = library?.setting === settingId ? library.settingName : "The Realm of Myr"
+  const settingShort = settingName.replace(/^the\s+/i, "")
+  return {
+    ...share({
+      title: `Asset Library · ${settingName}`,
+      path: home,
+      description: `The pictures, 3D figures and sets behind the ${settingShort} adventures.`,
+      image: LIBRARY_BANNER,
+    }),
+    robots: { index: false, follow: false },
+  }
+}
+
+export default async function SettingAssets(props: AssetsProps) {
   const { settingId } = await props.params
   const library = await loadLibrary()
   if (!library || library.setting !== settingId) notFound()
+  const raw = await props.searchParams
+  const params = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]))
   return (
     <LedgerShell>
-      <AssetLibrary library={library} config={{ home: `/settings/${settingId}/assets`, files: "/asset-library/characters" }} params={await props.searchParams} />
+      <AssetLibrary library={library} config={{ home: `/settings/${settingId}/assets`, files: "/asset-library/characters" }} params={params} />
     </LedgerShell>
   )
 }

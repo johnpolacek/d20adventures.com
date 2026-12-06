@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
     "/*": ["./content/settings/realm-of-myr/**/*"],
   },
   poweredByHeader: false,
+  // Extend Next.js's built-in HTML-limited bots list with Bluesky Cardyb, Telegram, Mastodon, and Meta's newer
+  // crawler so async generateMetadata always lands in <head> rather than streaming into <body>.
+  htmlLimitedBots:
+    /[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight|Bluesky|Cardyb|TelegramBot|Mastodon|Signal|Embedly|Iframely/i,
   // Security headers on every response. No other site may frame these pages, a browser keeps to the type a file
   // is sent as, other sites see only the origin in Referer, and the site asks for no camera, microphone or location.
   // Vercel sends Strict-Transport-Security itself. A full Content-Security-Policy would also need Clerk's, Convex's and the bucket's origins kept current.
