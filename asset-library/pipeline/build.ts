@@ -101,7 +101,7 @@ Pose, in both views: standing upright on its two hind legs, body straight, feet 
 
 Keep this creature's head, colouring, markings, build and proportions. Render it as real fur, feathers, skin, claws and horn.
 
-Lighting: soft, even, shadowless studio light from the front, the same in both views, with no rim light and no cast shadow. Background: flat, plain mid-grey, edge to edge. No text, no labels, no props, no floor line.`
+Lighting: completely flat, even, shadowless diffuse albedo light from all sides, the same in both views, with no directional key light, no specular highlights, no rim light and no cast shadows. Background: flat, plain mid-grey, edge to edge. No text, no labels, no props, no floor line.`
 
 // A beast on four feet, as a sheet of two views: its front and back, or its own left and right sides.
 const fourPrompt = (b: Brief, sides: boolean) => `The attached images are the front and the back of a painted game creature: ${b.who}. Make one landscape reference sheet of the SAME creature as a photorealistic studio photograph of a living animal, for building a 3D model. It is a real creature, not a sculpture.
@@ -116,7 +116,7 @@ Pose, in every view: standing square on all four feet, as an animal stands at re
 
 Keep this creature's head, colouring, markings, build and proportions. Render it as real fur, hair, scales, skin, hooves, claws, horn, leather and worn gear as fits this creature.
 
-Lighting: soft, even, shadowless studio light from the front, the same in both views, with no rim light and no cast shadow. Background: flat, plain mid-grey, edge to edge. No text, no labels, no props, no floor line.`
+Lighting: completely flat, even, shadowless diffuse albedo light from all sides, the same in both views, with no directional key light, no specular highlights, no rim light and no cast shadows. Background: flat, plain mid-grey, edge to edge. No text, no labels, no props, no floor line.`
 
 const prompt = (b: Brief) => (b.stance === "four" ? fourPrompt(b, false) : b.creature ? creaturePrompt(b) : personPrompt(b))
 // A hand that holds something (props.ts) is painted closed, so the model has a fist for the prop to stand in. Bending
@@ -145,24 +145,27 @@ Pose${b.sheet === "front" ? "" : ", in both views"}: standing straight, feet a l
 
 Keep this person's face, hair, build and proportions, and every piece of the outfit: its shapes, colours, emblems and layers. Render it as real materials: worn metal, woven cloth, mail, oiled leather, real skin and hair.${b.sheet === "front" ? " The face is in sharp focus and finely detailed: clear eyes, a natural closed mouth, real skin." : ""}
 
-Lighting: soft, even, shadowless studio light from the front${b.sheet === "front" ? "" : ", the same in both views"}, with no rim light and no cast shadow. Background: flat, plain mid-grey, edge to edge. No text, no labels, no props, no floor line.`
+Lighting: completely flat, even, shadowless diffuse albedo light from all sides${b.sheet === "front" ? "" : ", the same in both views"}, with no directional key light, no specular highlights, no rim light and no cast shadows. Background: flat, plain mid-grey, edge to edge. No text, no labels, no props, no floor line.`
 
-// The head alone, enlarged. It must stay the same head, feature for feature: it is fitted back onto the sheet's.
-const facePrompt = `The attached image is a small, soft crop of a studio photograph: one person's head, seen from directly in front on a grey background. Make one square image that is the SAME photograph of the SAME head at far higher resolution, as if the original had been taken with a much better camera.
+// The head alone, enlarged as a flat, shadowless PBR albedo map. It must stay the same head, feature for feature: it is
+// fitted back onto the sheet's and relit by the 3D engine.
+const facePrompt = `The attached image is a small, soft crop of one person's head, seen from directly in front on a grey background. Make one square image that is the SAME head at far higher resolution as a flat, shadowless PBR diffuse albedo texture map for a 3D game character.
 
-Keep everything where it is: the same framing and crop, the head the same size and in the same place, the same face, expression, eyes, brows, nose, mouth, ears, hair and whatever is worn in the hair, the same soft even light, the same grey background. Change no proportion and move no feature.
+Keep everything where it is: the same framing and crop, the head the same size and in the same place, the same face, expression, eyes, brows, nose, mouth, ears, hair and whatever is worn in the hair, the same grey background. Change no proportion and move no feature.
 
-Add only what a sharper photograph would show: skin texture and pores, freckles, eyelashes, the detail of the irises with a small catch light, the lines of the lips, single hairs. Natural skin, not retouched, not shiny. Mouth closed. No text.`
+Delight the lighting completely: remove all directional key lighting, specular glare on the nose, forehead or lips, white eye catchlights, and dark cast shadows under the brows, nose, cheekbones or chin so the 3D engine can relight it cleanly.
 
-// A variant's own face, painted onto the base model's head framing so it fits the base mesh cleanly without looking
-// like a twin. Keeps the exact head size, position, lighting and compatible skin tone so the neck blends cleanly.
-const variantFacePrompt = (b: Brief, hasCard: boolean) => `The first attached image is a studio photograph crop of a base character's head, seen from directly in front on a grey background.${hasCard ? " The second attached image is the painted game card of a DIFFERENT person who will wear this same head silhouette." : ""}
+Add only true surface albedo detail: skin texture and pores, freckles, scars, eyelashes, natural iris colour without painted specular reflections, lip tone, single hairs. Natural matte skin, not retouched, not shiny. Mouth closed. No text.`
 
-Make one square photorealistic studio portrait of THIS different person: ${b.who}.
+// A variant's own face, painted onto the base model's head framing as flat albedo so it fits the base mesh cleanly
+// without looking like a twin. Keeps the exact head size, position, lighting and compatible skin tone so the neck blends.
+const variantFacePrompt = (b: Brief, hasCard: boolean) => `The first attached image is a front-facing crop of a base character's head on a grey background.${hasCard ? " The second attached image is the painted game card of a DIFFERENT person who will wear this same head silhouette." : ""}
 
-Keep the EXACT framing, head size, head position, eye line, nose position, mouth position, soft even shadowless front light, grey background, and compatible neck skin tone from the first image so it maps cleanly onto the same 3D head mesh. Keep the outer hairline/helmet/collar silhouette from the first image.
+Make one square photorealistic flat, shadowless PBR diffuse albedo texture map of THIS different person's head: ${b.who}.
 
-Change the facial identity so they do NOT look like the same person: distinct eyes, brows, nose bridge, cheeks, jaw, age, expression (${b.expression ?? "calm neutral face, mouth closed"}), facial hair or clean-shaven look, scars or weathered skin as fits ${b.who}. Natural skin texture and pores, not retouched, not shiny. Mouth closed. No text.`
+Keep the EXACT framing, head size, head position, eye line, nose position, mouth position, flat shadowless ambient lighting, grey background, and compatible neck skin tone from the first image so it maps cleanly onto the same 3D head mesh. Keep the outer hairline/helmet/collar silhouette from the first image. Remove directional shadows, nose/forehead glare, and painted eye catchlights so the 3D engine relights it cleanly.
+
+Change the facial identity so they do NOT look like the same person: distinct eyes, brows, nose bridge, cheeks, jaw, age, expression (${b.expression ?? "calm neutral face, mouth closed"}), facial hair or clean-shaven look, scars or weathered skin as fits ${b.who}. Natural matte skin texture and pores, not retouched, not shiny. Mouth closed. No text.`
 
 function run(label: string, command: string, argv: string[]) {
   const r = spawnSync(command, argv, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })

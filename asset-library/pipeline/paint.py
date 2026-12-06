@@ -113,6 +113,7 @@ for names in textures.values():
 # ── rig.py's painting ──
 # The face alone: this model's hair, scarf and gear are its own, and are not where the sheet has them.
 ONLY_FACE = True
+SAVE_FACE_MASK = True
 rig = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "rig.py")).read()
 begin, end = rig.index("# The images that colour the body"), rig.index("\nmade = []")
 exec(compile("\n" * rig[:begin].count("\n") + rig[begin:end], "rig.py", "exec"))  # noqa: S102
@@ -136,6 +137,25 @@ for kind, names in textures.items():
     out.file_format = "PNG"
     out.save()
     bpy.data.images.remove(out)
+    del a
     written[kind] = [w, h]
+
+# Save a compact (<=1024px) mask of the painted face oval so pilot.ts's global `gloss` pass does not crush the
+# per-feature face roughness map (eyes, lips, T-zone) back to uniform matte.
+if "face_mask_out" in locals() and face_mask_out is not None and face_mask_out.any():  # noqa: F821
+    mh, mw = face_mask_out.shape  # noqa: F821
+    step = max(1, mw // 1024)
+    small = face_mask_out[::step, ::step].astype(np.float32) / 255.0  # noqa: F821
+    sh, sw = small.shape
+    rgba = np.ones((sh, sw, 4), dtype=np.float32)
+    rgba[..., :3] = small[..., None]
+    out = bpy.data.images.new("face-mask", sw, sh, alpha=False)
+    out.pixels.foreach_set(rgba.reshape(-1))
+    out.filepath_raw = os.path.join(out_dir, "face-mask.png")
+    out.file_format = "PNG"
+    out.save()
+    bpy.data.images.remove(out)
+    del rgba, small, face_mask_out  # noqa: F821
+    written["faceMask"] = [sw, sh]
 
 print("PAINT " + json.dumps({"faceFromSheet": painted, "quarterTurns": quarter, "textures": written}))  # noqa: F821

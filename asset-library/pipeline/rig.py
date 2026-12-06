@@ -527,10 +527,21 @@ if (json.load(open(brief_file)) if os.path.exists(brief_file) else {}).get("face
     # is drawn out flat, as the sheet sees it (head-own.png, below), face.py finds its features and pulls the close
     # head onto them (apose-face-fit.png), and the rig is run again and paints from that. Fitted, nothing slips.
     fitted = bool(close) and "fitFace" in close and os.path.exists(os.path.join(beside, "apose-face-fit.png"))
+    F_rough, F_norm = None, None
     if close:
         F, fw, fh = picture("apose-face-fit.png" if fitted else "apose-face.png")
         if fitted:
             close["face"] = close["fitFace"]
+            if os.path.exists(os.path.join(beside, "apose-face-rough.png")):
+                R_img, rw, rh = picture("apose-face-rough.png")
+                if (rw, rh) == (fw, fh):
+                    F_rough = R_img[..., 0]
+                del R_img
+            if os.path.exists(os.path.join(beside, "apose-face-normal.png")):
+                N_img, nw, nh = picture("apose-face-normal.png")
+                if (nw, nh) == (fw, fh):
+                    F_norm = N_img[..., :3] * 2.0 - 1.0
+                del N_img
     patches = []
     # paint.py, which runs this painting on a model another rigger rigged, asks for the face alone. Such a model has
     # hair, a scarf and a quiver of its own that do not lie where the sheet has them, and the sheet laid over them is
@@ -560,7 +571,20 @@ if (json.load(open(brief_file)) if os.path.exists(brief_file) else {}).get("face
     mesh.uv_layers.active.data.foreach_get("uv", uvs)
     uvs = uvs.reshape(-1, 2)[tri_loops].reshape(n, 3, 2) * np.array([tw, th], dtype=np.float32)
     V = coords(mesh)[tri_verts].reshape(n, 3, 3)
-    facing = -tri_normal.reshape(n, 3)[:, 1]
+    tri_norm = tri_normal.reshape(n, 3)
+    facing = -tri_norm[:, 1]
+    # Check whether the material carries a normal map so we skip tangent-space normal math when none exists.
+    has_normal_tex = False
+    for m in body.data.materials:
+        for node in m.node_tree.nodes if m and m.use_nodes else []:
+            if node.type == "BSDF_PRINCIPLED":
+                trail = [link.from_node for link in node.inputs["Normal"].links]
+                while trail:
+                    nd = trail.pop()
+                    if nd.type == "TEX_IMAGE" and nd.image:
+                        has_normal_tex = True
+                    trail += [link.from_node for s in nd.inputs for link in s.links]
+    face_mask_out = np.zeros((th, tw), dtype=np.uint8) if globals().get("SAVE_FACE_MASK") else None
     # The head, from the neck up, and only what looks forward.
     neck = at["neck"].z
     head = (V[:, :, 2].min(axis=1) > neck) & (facing > 0.12)
@@ -659,6 +683,7 @@ if (json.load(open(brief_file)) if os.path.exists(brief_file) else {}).get("face
         fx, fy = (sx - ix)[..., None], (sy - iy)[..., None]
         seen = (S[iy, ix, :3] * (1 - fx) + S[iy, ix + 1, :3] * fx) * (1 - fy) + (S[iy + 1, ix, :3] * (1 - fx) + S[iy + 1, ix + 1, :3] * fx) * fy
         oval = None
+        r_patch, n_patch = None, None
         if close:
             cx0, cy0, cx1, cy1 = close["rect"]
             # Eased in over the rectangle's edge, so no line shows where the close head begins.
@@ -669,6 +694,38 @@ if (json.load(open(brief_file)) if os.path.exists(brief_file) else {}).get("face
             gx2, gy2 = (qx - jx)[..., None], (qy - jy)[..., None]
             near = (F[jy, jx, :3] * (1 - gx2) + F[jy, jx + 1, :3] * gx2) * (1 - gy2) + (F[jy + 1, jx, :3] * (1 - gx2) + F[jy + 1, jx + 1, :3] * gx2) * gy2
             seen = seen * (1 - edge) + near * edge
+            if F_rough is not None:
+                gx2s, gy2s = qx - jx, qy - jy
+                r_near = (F_rough[jy, jx] * (1 - gx2s) + F_rough[jy, jx + 1] * gx2s) * (1 - gy2s) + (F_rough[jy + 1, jx] * (1 - gx2s) + F_rough[jy + 1, jx + 1] * gx2s) * gy2s
+                r_patch = np.clip(r_near, 0.05, 1.0).astype(np.float32)[..., None]
+            if F_norm is not None and has_normal_tex:
+                vn = (F_norm[jy, jx] * (1 - gx2) + F_norm[jy, jx + 1] * gx2) * (1 - gy2) + (F_norm[jy + 1, jx] * (1 - gx2) + F_norm[jy + 1, jx + 1] * gx2) * gy2
+                # Rotate the 2D view-space micro-normal into this triangle's glTF/MikkTSpace tangent frame (T, B, N).
+                e1, e2 = V[k, 1] - V[k, 0], V[k, 2] - V[k, 0]
+                du1, dv1 = u1 - u0, v1 - v0
+                du2, dv2 = u2 - u0, v2 - v0
+                det = du1 * dv2 - du2 * dv1
+                Nk = tri_norm[k]
+                n_len = float(np.linalg.norm(Nk))
+                if abs(det) > 1e-8 and n_len > 1e-8:
+                    Nk = Nk / n_len
+                    inv = 1.0 / det
+                    T_raw = (e1 * dv2 - e2 * dv1) * inv
+                    B_raw = (e2 * du1 - e1 * du2) * inv
+                    T_orth = T_raw - float(np.dot(T_raw, Nk)) * Nk
+                    t_len = float(np.linalg.norm(T_orth))
+                    if t_len > 1e-8:
+                        T_hat = T_orth / t_len
+                        B_cross = np.cross(Nk, T_hat)
+                        B_hat = B_cross * (1.0 if float(np.dot(B_cross, B_raw)) >= 0.0 else -1.0)
+                        Ux = np.array([1.0, 0.0, 0.0], dtype=np.float32) - Nk[0] * Nk
+                        Uz = np.array([0.0, 0.0, 1.0], dtype=np.float32) - Nk[2] * Nk
+                        W = Nk * vn[..., 2:3] + vn[..., 0:1] * Ux + vn[..., 1:2] * Uz
+                        W = W / np.maximum(np.linalg.norm(W, axis=-1, keepdims=True), 1e-6)
+                        tx = np.sum(W * T_hat, axis=-1)
+                        ty = np.sum(W * B_hat, axis=-1)
+                        tz = np.clip(np.sum(W * Nk, axis=-1), 0.01, 1.0)
+                        n_patch = np.clip(np.stack([tx, ty, tz], axis=-1) * 0.5 + 0.5, 0.0, 1.0).astype(np.float32)
             if "face" in close:
                 ox, oy, rx, ry = close["face"]
                 oval = np.clip(1.15 - ((sx - ox) / rx) ** 2 - ((sy - oy) / ry) ** 2, 0, 1) ** 0.5
@@ -693,14 +750,31 @@ if (json.load(open(brief_file)) if os.path.exists(brief_file) else {}).get("face
         patch = T[y0 : y1 + 1, x0 : x1 + 1, :3]
         T[y0 : y1 + 1, x0 : x1 + 1, :3] = patch * (1 - w) + seen * w
         if oval is not None:
-            patches.append((y0, y1, x0, x1, w * oval[..., None]))
+            wo = w * oval[..., None]
+            patches.append((y0, y1, x0, x1, wo, r_patch, n_patch))
+            if face_mask_out is not None:
+                fm_u8 = np.clip(np.round(wo[..., 0] * 255.0), 0, 255).astype(np.uint8)
+                face_mask_out[y0 : y1 + 1, x0 : x1 + 1] = np.maximum(face_mask_out[y0 : y1 + 1, x0 : x1 + 1], fm_u8)
         texels += int(inside.sum())
     image.pixels.foreach_set(T.reshape(-1))
     image.update()
-    painted = {"triangles": int(head.sum()), "texels": texels, "sheetMiddle": float(middle), "close": bool(close), "fitted": fitted, "noseSlipMm": [round(float(v * px * 1000), 1) for v in slip]}
+    painted = {
+        "triangles": int(head.sum()),
+        "texels": texels,
+        "sheetMiddle": float(middle),
+        "close": bool(close),
+        "fitted": fitted,
+        "pbrFace": {"rough": F_rough is not None, "normal": F_norm is not None and has_normal_tex},
+        "noseSlipMm": [round(float(v * px * 1000), 1) for v in slip],
+    }
     del S, T
+    if F_rough is not None:
+        del F_rough
+    if F_norm is not None:
+        del F_norm
     # Under a face painted from a picture, the generator's own relief and shine are a second face a little out of
-    # place: eyelids that glint, a second lip line. They are smoothed away where the face is, and left in the hair.
+    # place: eyelids that glint, a second lip line. Where face.py built aligned 2D roughness and micro-normal maps,
+    # project them onto the face instead of flattening everything to one matte value.
     others = set()
     for m in body.data.materials:
         for node in m.node_tree.nodes if m and m.use_nodes else []:
@@ -715,18 +789,20 @@ if (json.load(open(brief_file)) if os.path.exists(brief_file) else {}).get("face
         R = R.reshape(th, tw, 4)
         tone = np.median(R[::64, ::64, :3].reshape(-1, 3), axis=0)
         relief = tone[2] > 0.8 and abs(tone[0] - 0.5) < 0.15 and abs(tone[1] - 0.5) < 0.15
-        for y0, y1, x0, x1, w in patches:
+        for y0, y1, x0, x1, w, r_patch, n_patch in patches:
             patch = R[y0 : y1 + 1, x0 : x1 + 1, :3]
             if relief:
-                # A flat normal, most of the way.
-                R[y0 : y1 + 1, x0 : x1 + 1, :3] = patch * (1 - 0.85 * w) + np.array([0.5, 0.5, 1.0], dtype=np.float32) * 0.85 * w
+                target_n = n_patch if n_patch is not None else np.array([0.5, 0.5, 1.0], dtype=np.float32)
+                R[y0 : y1 + 1, x0 : x1 + 1, :3] = patch * (1 - 0.85 * w) + target_n * 0.85 * w
             else:
-                # glTF keeps roughness in green and metal in blue: skin is neither wet nor metal.
-                R[y0 : y1 + 1, x0 : x1 + 1, 1:2] = patch[..., 1:2] * (1 - w) + 0.6 * w
+                # glTF keeps roughness in green and metal in blue: skin is never metal, and eyes/lips/skin carry their own roughness.
+                target_r = r_patch if r_patch is not None else 0.6
+                R[y0 : y1 + 1, x0 : x1 + 1, 1:2] = patch[..., 1:2] * (1 - w) + target_r * w
                 R[y0 : y1 + 1, x0 : x1 + 1, 2:3] = patch[..., 2:3] * (1 - w)
         other.pixels.foreach_set(R.reshape(-1))
         other.update()
         del R
+    del patches
 
 DATA_INPUTS = {"Roughness", "Metallic", "Normal", "Alpha", "Specular IOR Level", "Coat Weight", "Coat Roughness"}
 DATA_NODES = {"NORMAL_MAP", "BUMP", "DISPLACEMENT", "VECTOR_DISPLACEMENT"}

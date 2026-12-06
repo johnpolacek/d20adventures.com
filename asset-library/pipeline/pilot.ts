@@ -2022,7 +2022,8 @@ async function face(brief: Brief, rest: string) {
       texture.setImage(await sharp(`${out}/${kind}.png`).webp({ quality: 92 }).toBuffer()).setMimeType("image/webp")
     }
   await io.write(`${dir}/lod0.glb`, doc)
-  return { ...painted.faceFromSheet, mask }
+  const faceMaskPath = existsSync(`${out}/face-mask.png`) ? `${out}/face-mask.png` : null
+  return { ...painted.faceFromSheet, mask, faceMaskPath }
 }
 
 // Applies a brief's `recolor` rules to lod0.glb's base colour textures, protecting metal texels and painted faces.
@@ -2197,8 +2198,9 @@ async function lidless(brief: Brief) {
 const LIDS = { wide: 1.7, up: 2.6, down: 1.6, soft: 0.6, passes: 200 }
 
 // A figure's gloss turned down where it is not metal (its brief's `gloss`). Hi3D gives leather a roughness of 0.6 and
-// an eye one of 0.2: in a lit room the leather is wet and the eyes are chrome. Buckles and hilts keep theirs.
-async function dull(keeps: number) {
+// an eye one of 0.2: in a lit room the leather is wet and the eyes are chrome. Buckles and hilts keep theirs, and a
+// face painted with its own 2D PBR roughness map (`face-mask.png`) keeps its per-feature eye/lip/skin roughness.
+async function dull(keeps: number, faceMaskPath?: string | null) {
   const io = await gltfIO()
   const doc = await io.read(`${dir}/lod0.glb`)
   let texels = 0
@@ -2212,8 +2214,11 @@ async function dull(keeps: number) {
     if (!texture || !image) continue
     // Green is the roughness and blue the metal, as glTF keeps them.
     const { data, info } = await sharp(image).removeAlpha().raw().toBuffer({ resolveWithObject: true })
-    for (let i = 0; i < data.length; i += info.channels) {
-      const bare = 1 - Math.min(1, data[i + 2] / 128)
+    const faceMask = faceMaskPath
+      ? await sharp(faceMaskPath).resize(info.width, info.height).extractChannel(0).raw().toBuffer()
+      : null
+    for (let i = 0, p = 0; i < data.length; i += info.channels, p++) {
+      const bare = (1 - Math.min(1, data[i + 2] / 128)) * (faceMask ? 1 - faceMask[p] / 255 : 1)
       const rough = 255 - (255 - data[i + 1]) * keeps
       data[i + 1] = Math.round(data[i + 1] + (rough - data[i + 1]) * bare)
     }
@@ -2841,7 +2846,7 @@ async function main() {
   }
   if (brief.recolor?.length) say("recolor", `${await recolor(brief.recolor, painted?.mask)} texels recoloured`)
   if ("rod" in made && made.rod) say("rod", `${await unblue()} texels of blue beside it given the colour of the skin`)
-  if (brief.gloss !== undefined && brief.gloss < 1) say("gloss", `${await dull(brief.gloss)} texels keep ${brief.gloss} of it where they are not metal`)
+  if (brief.gloss !== undefined && brief.gloss < 1) say("gloss", `${await dull(brief.gloss, painted?.faceMaskPath)} texels keep ${brief.gloss} of it where they are not metal`)
   if (brief.lit) say("lit", `${await lit(brief.lit.hue, brief.lit.strength)} texels of that hue give off their colour ${brief.lit.strength} times over`)
 
   const lods = await thin()
