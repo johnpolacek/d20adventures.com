@@ -43,6 +43,18 @@
   }
 }
 
+/* Shift the D20 painting up with the title so its peak stays tucked behind "Experience the Thrill" across screen
+   heights, while its bottom dissolves cleanly into the dark ground below. */
+.home-art {
+  mask-image: linear-gradient(to bottom, black 78%, transparent 100%);
+  transform: translateY(min(0px, calc(6.5rem - 17.5%)));
+}
+@media (min-width: 640px) {
+  .home-art {
+    transform: translateY(min(0px, calc(7rem - 50% + max(32.5%, 18.22vw))));
+  }
+}
+
 /* A phone on its side is too short for the whole title. The hero keeps to one screen there: the title's first line,
    what the game is, and the three ways in on one row. */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 780px) {

@@ -29,7 +29,7 @@ export default function HomePage() {
         {/* The hero fills the screen a phone really shows (svh), and never grows shorter than its words need. On a short
             laptop screen the D20 sets smaller and the block sits lower, so the die keeps its face. A phone on its side
             gets one screen of it (home.css). */}
-        <div className="home-hero flex min-h-[max(100svh,100vw,30rem)] lg:min-h-[max(100svh,36rem)] flex-col relative">
+        <div className="home-hero flex min-h-[max(100svh,100vw,30rem)] lg:min-h-[max(100svh,36rem)] flex-col relative overflow-hidden bg-[#010104]">
           <HomeAdventure>
             <h1 className="home-title text-4xl sm:text-6xl font-display text-center w-full mt-14 sm:mt-28 fade-in delay-100 relative z-10" style={textShadowSpreadLight}>
               <span className="sr-only">Experience the Thrill of the D20</span>
@@ -45,7 +45,7 @@ export default function HomePage() {
                 D20
               </h2>
               {/* What the game is, for someone who has never heard of it. */}
-              <p className="fade-in delay-[300ms] relative z-10 mt-4 sm:mt-6 [@media(max-height:719px)]:lg:mt-2 mb-3 sm:mb-4 max-w-[21rem] sm:max-w-xl lg:max-w-none text-center font-serif text-[0.9375rem] sm:text-lg leading-snug text-white text-balance" style={textShadowSpreadLight}>
+              <p className="fade-in delay-[300ms] relative z-10 mt-4 sm:mt-10 [@media(max-height:719px)]:lg:mt-3 mb-3 sm:mb-4 max-w-[21rem] sm:max-w-xl lg:max-w-none text-center font-serif text-[0.9375rem] sm:text-lg leading-snug text-white text-balance" style={textShadowSpreadLight}>
                 A free, open source 5E RPG with an AI Game Master. Play solo in your browser, or host a table for your friends.
               </p>
               <HomeCta demoHref={demoHref} />
@@ -54,9 +54,11 @@ export default function HomePage() {
               <ChevronDown className="size-6" />
             </a>
           </HomeAdventure>
-          <Image className="object-cover fade-in" fill={true} priority src={served("/images/app/backgrounds/d20-hero.webp")} alt="" />
+          <div aria-hidden className="home-art pointer-events-none absolute inset-0">
+            <Image className="object-cover fade-in" fill={true} priority src={served("/images/app/backgrounds/d20-hero.webp")} alt="" />
+          </div>
           {/* The painting melts into the ground of what follows. */}
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#010104] via-[#010104]/60 to-transparent" />
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#010104] via-[#010104]/70 to-transparent" />
         </div>
         <HomeIntro demoHref={demoHref} />
       </div>
