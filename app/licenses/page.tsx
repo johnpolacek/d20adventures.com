@@ -67,6 +67,17 @@ export default function LicensesPage() {
           </a>{" "}
           (MIT, Patch), and Hash without Sine (MIT, David Hoskins).
         </p>
+        <p>
+          Local LLM client, GPU memory estimation, and stage shadow helpers adapted from{" "}
+          <a href="https://github.com/danielsig/ArcDirector" target="_blank" rel="noopener noreferrer">
+            ArcDirector
+          </a>{" "}
+          (MIT, Daniel Sigurdsson). Hero-prop mesh and UV quality checks adapted from{" "}
+          <a href="https://github.com/EL4CTEO/blender-skills" target="_blank" rel="noopener noreferrer">
+            EL4CTEO/blender-skills
+          </a>{" "}
+          (MIT).
+        </p>
       </div>
     </LedgerPage>
   )
