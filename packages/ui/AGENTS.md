@@ -29,4 +29,3 @@ The package exports `.tsx` files by wildcard and each `.ts` file by name. Tailwi
 ## Known gaps
 
 - The desktop tsconfig keeps `@/*` wide, because `HostedSummary` and `GuestHero` are types inferred from the site's Convex server code. Writing them out by hand would let it narrow to match Vite.
-- The outline badge, the white card and the dialog title look wrong on `/ui`.
