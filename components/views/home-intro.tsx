@@ -74,7 +74,7 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
 
   return (
     <div className="home-ground">
-      <section id="about" aria-labelledby="about-heading" className="container mx-auto max-w-5xl scroll-mt-16 px-6 pt-16 sm:scroll-mt-32 pb-14 sm:pt-24 sm:pb-20">
+      <section id="about" aria-labelledby="about-heading" className="container mx-auto max-w-5xl scroll-mt-16 px-6 pt-4 sm:scroll-mt-32 pb-14 sm:pt-8 sm:pb-20">
         <div className="mx-auto max-w-3xl text-center">
           <p className={label}>Free and Open Source</p>
           <Heading variant="h1" as="h2" id="about-heading" className="home-heading mt-3 text-3xl sm:text-5xl">

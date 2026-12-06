@@ -29,7 +29,7 @@ export default function HomePage() {
         {/* The hero fills the screen a phone really shows (svh), and never grows shorter than its words need. On a short
             laptop screen the D20 sets smaller and the block sits lower, so the die keeps its face. A phone on its side
             gets one screen of it (home.css). */}
-        <div className="home-hero flex min-h-[max(100svh,100vw,30rem)] lg:min-h-[max(100svh,36rem)] flex-col relative overflow-hidden bg-[#010104]">
+        <div className="home-hero flex min-h-[max(calc(100svh-2.5rem),100vw,30rem)] sm:min-h-[max(calc(89svh+2rem),36rem)] [@media(max-height:719px)]:lg:min-h-[max(100svh,36rem)] flex-col relative overflow-hidden bg-[#010104]">
           <HomeAdventure>
             <h1 className="home-title text-4xl sm:text-6xl font-display text-center w-full mt-18 sm:mt-[8.75rem] [@media(max-height:719px)]:lg:mt-28 fade-in delay-100 relative z-10" style={textShadowSpreadLight}>
               <span className="sr-only">Experience the Thrill of the D20</span>
@@ -37,7 +37,7 @@ export default function HomePage() {
                 <span className="block sm:inline">EXpeRienCe</span> <span className="inline-block scale-75 sm:scale-90 -mx-2 sm:mx-0">tHe</span> Thrill
               </span>
             </h1>
-            <div className="home-block flex flex-col items-center justify-center absolute bottom-[5.75rem] sm:bottom-[calc(11svh+1.75rem)] [@media(max-height:719px)]:lg:bottom-14 w-full z-10 px-5">
+            <div className="home-block flex flex-col items-center justify-center absolute bottom-1 w-full z-10 px-5">
               <h2 aria-hidden="true" className="home-of text-lg sm:text-2xl font-bold font-display text-center w-full fade-in delay-[180ms] relative z-10" style={textShadowSpreadLight}>
                 Of tHe
               </h2>
@@ -49,16 +49,16 @@ export default function HomePage() {
                 A free, open source 5E RPG with an AI Game Master. Play solo in your browser, or host a table for your friends.
               </p>
               <HomeCta demoHref={demoHref} />
+              <a href="#about" aria-label="What Is D20 Adventures?" className="home-cue fade-in delay-[420ms] mt-3 sm:mt-4 [@media(max-height:719px)]:lg:mt-3 flex size-10 items-center justify-center rounded-full text-white/70 transition-[color,opacity] duration-150 hover:text-white active:opacity-70">
+                <ChevronDown className="size-6" />
+              </a>
             </div>
-            <a href="#about" aria-label="What Is D20 Adventures?" className="home-cue fade-in delay-[420ms] absolute bottom-1 left-1/2 z-10 flex size-10 -translate-x-1/2 items-center justify-center rounded-full text-white/70 transition-[color,opacity] duration-150 hover:text-white active:opacity-70">
-              <ChevronDown className="size-6" />
-            </a>
           </HomeAdventure>
-          <div aria-hidden className="home-art pointer-events-none absolute inset-0">
+          <div aria-hidden className="home-art pointer-events-none absolute inset-x-0 top-0 h-[max(100svh,100vw,30rem)] lg:h-[max(100svh,36rem)]">
             <Image className="object-cover fade-in" fill={true} priority src={served("/images/app/backgrounds/d20-hero.webp")} alt="" />
           </div>
           {/* The painting melts into the ground of what follows. */}
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#010104] via-[#010104]/70 to-transparent" />
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#010104] via-[#010104]/70 to-transparent" />
         </div>
         <HomeIntro demoHref={demoHref} />
       </div>

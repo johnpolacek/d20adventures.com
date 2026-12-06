@@ -13,6 +13,7 @@
   pointer-events: none;
   background: var(--tex-indigo-grain, url("/images/app/backgrounds/indigo-grain.png")) 0 0 / 200px 200px repeat;
   opacity: 0.115;
+  mask-image: linear-gradient(to bottom, transparent 0, black 6rem);
 }
 /* The site footer sits on the page's own ground. */
 :root:has(.home-ground) body {
@@ -37,6 +38,9 @@
   -webkit-text-fill-color: var(--color-accent-100);
 }
 /* A player with a game under way is welcomed back to it, and is not told what the game is. */
+.home:has([data-welcome]) .home-hero {
+  min-height: 100svh;
+}
 .home:has([data-welcome]) .home-ground,
 .home:has([data-welcome]) .home-cue {
   display: none;
@@ -88,7 +92,10 @@
     display: none;
   }
   .home-block {
-    bottom: 2.75rem;
+    bottom: 0.25rem;
+  }
+  .home-cue {
+    margin-top: 0.25rem;
   }
   .home-cta {
     display: flex;
