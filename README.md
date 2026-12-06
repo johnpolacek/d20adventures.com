@@ -69,7 +69,7 @@ pnpm install
 pnpm dev          # Convex, the website and the desktop app
 pnpm dev:web      # Convex and the website only
 pnpm dev:app      # Desktop app only
-pnpm dev:fresh    # Kill ports first, then dev
+pnpm dev:fresh    # Kill ports and clear .next/dev first, then dev
 ```
 
 Copy `.env.example` to `.env.local` and fill in the required keys: Convex, Clerk, a shared store secret and Gemini.
