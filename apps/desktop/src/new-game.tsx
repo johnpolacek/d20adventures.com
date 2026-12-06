@@ -13,7 +13,7 @@ import type { AdventureInfo, CatalogInfo } from "../runtime/game"
 import type { Hero, PartyChoice } from "../runtime/heroes"
 import type { GmModel } from "./bridge"
 import { joinAs, openingParty, type Seat, seatCreated } from "./carry"
-import { CharacterArtPicker } from "./character-art"
+import { CharacterArtButton } from "./character-art"
 import { type FigureArt, STOCK_FIGURES } from "./figures"
 import { useLeaving } from "@d20/ui/leaving"
 import { portraitFor } from "./scenes"
@@ -502,10 +502,10 @@ export function NewGame(props: {
           </div>
         </div>
       </div>
-      {hosting && (
-        <div className="border-t border-white/10 bg-white/[0.025] px-7 py-4 text-left">
-          <div className={cn(siteLabel, "mb-3")}>Player Character Art</div>
-          <CharacterArtPicker
+      <div className="flex flex-wrap items-center gap-4 border-t border-white/10 px-7 py-5">
+        <GameMaster providers={props.providers} models={props.models} provider={props.provider} pickedModel={props.pickedModel} onProvider={props.onProvider} />
+        <Presence show={hosting} motion="fade">
+          <CharacterArtButton
             portrait={portraitPolicy}
             repaints={repaints}
             figure={figurePolicy}
@@ -515,10 +515,7 @@ export function NewGame(props: {
             onFigure={choosePolicy}
             onSaveFalKey={props.onSaveFalKey}
           />
-        </div>
-      )}
-      <div className="flex flex-wrap items-center gap-4 border-t border-white/10 px-7 py-5">
-        <GameMaster providers={props.providers} models={props.models} provider={props.provider} pickedModel={props.pickedModel} onProvider={props.onProvider} />
+        </Presence>
         <div className="flex-1" />
         <Presence show={props.waiting && !hosting} motion="fade" asChild>
           <StageLoading progress={props.stageProgress ?? null} />

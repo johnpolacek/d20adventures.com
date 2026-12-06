@@ -40,11 +40,11 @@ export const FIGURE_POLICY_META: Record<
   FigurePolicy,
   { label: string; shortLabel: string; cost: string; summary: string; needs?: "blender" | "fal" }
 > = {
-  none: { label: "2D standees only", shortLabel: "2D only", cost: "$0", summary: "No 3D figures assigned or requested." },
+  none: { label: "2D standees only", shortLabel: "2D Only", cost: "$0", summary: "No 3D figures assigned or requested." },
   stock: { label: "Stock 3D figures", shortLabel: "Stock 3D", cost: "$0", summary: "Players can pick from shelf 3D models." },
   variant: {
     label: "Free 3D variants",
-    shortLabel: "Free variants",
+    shortLabel: "Free Variants",
     cost: "$0",
     summary: "Stock 3D plus Blender outfit recolor & face variants.",
     needs: "blender",

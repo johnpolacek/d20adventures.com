@@ -10,9 +10,11 @@ import {
   policySupportedBy,
   portraitSupportedBy,
 } from "@d20/gm-core/host/figures"
-import { Button, Option } from "@d20/ui/button"
+import { Button, buttonClassName, Option } from "@d20/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@d20/ui/dialog"
 import { Input } from "@d20/ui/input"
-import { type ReactNode, useState } from "react"
+import { siteLabel } from "@d20/ui/site"
+import { type ComponentProps, type ReactNode, useState } from "react"
 
 // One row of the host's Player Character Art: a name, its options, and what the chosen one does.
 function Row(props: { label: string; meta?: string; summary: string; need?: string; after?: ReactNode; children: ReactNode }) {
@@ -41,9 +43,9 @@ function needs(caps?: HostFigureCapabilities | null) {
     portrait: caps.painter.available ? undefined : "Install Grok or Codex to paint guests' heroes.",
     figure:
       !blender && !fal
-        ? "Install Blender and add a fal API key in Hosting for Free variants, Low Poly and Hi3D."
+        ? "Install Blender and add a fal API key in Hosting for Free Variants, Low Poly and Hi3D."
         : !blender
-          ? "Install Blender for Free variants, Low Poly and Hi3D."
+          ? "Install Blender for Free Variants, Low Poly and Hi3D."
           : !fal
             ? "Add a fal API key for Low Poly and Hi3D. Get one at fal.ai/dashboard/keys."
             : undefined,
@@ -181,6 +183,30 @@ export function CharacterArtPicker(props: {
           )
         })}
       </Row>
+    </div>
+  )
+}
+
+// Player Character Art in one line, for a bar with no room for the picker: what is chosen and what a hero costs, on a
+// button that opens the picker in a dialog. The choices are kept per device, so most hosts set them once.
+export function CharacterArtButton(props: ComponentProps<typeof CharacterArtPicker>) {
+  const figure = FIGURE_POLICY_META[props.figure]
+  return (
+    <div className="flex items-center gap-3">
+      <span className={siteLabel}>Character Art</span>
+      <Dialog>
+        <DialogTrigger aria-label="Player Character Art" disabled={props.disabled} className={buttonClassName("outline", "sm", "h-auto gap-2 py-2 text-base shadow-none")}>
+          {PORTRAIT_POLICY_META[props.portrait].shortLabel} · {figure.shortLabel}
+          {figure.cost !== "$0" && <span className="text-sm text-white/60">{figure.cost}</span>}
+        </DialogTrigger>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Player Character Art</DialogTitle>
+            <DialogDescription>What your guests’ heroes look like at this table.</DialogDescription>
+          </DialogHeader>
+          <CharacterArtPicker {...props} />
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
