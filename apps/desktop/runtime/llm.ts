@@ -5,7 +5,7 @@ import { createSession } from "./sessions.mjs"
 import { isHttpProvider } from "./openai-compatible.mjs"
 import { desktopPatchSchema } from "./characters"
 
-const SYSTEM = "You are the Game Master for D20 Adventures. Use only supplied fictional context. Do not use tools or host operations. Follow the requested output format exactly."
+export const SYSTEM = "You are the Game Master for D20 Adventures. Use only supplied fictional context. Do not use tools or host operations. Follow the requested output format exactly."
 // These CLIs hold one conversation per process. Codex and Grok start a new one on the same process for each call.
 const perProcess = ["claude", "antigravity", "gemini"]
 // How many CLI processes may answer at once when a hosted game runs heroes' beats side by side, so a host with 8 GB is
@@ -84,7 +84,7 @@ export function localLlm(
   strict = true,
   model?: string,
   prewarm = true,
-  options: { effort?: string; onCall?: CallMeter; onSchema?: SchemaMeter; dataDir?: string } = {}
+  options: { effort?: string; onCall?: CallMeter; onSchema?: SchemaMeter; onReply?: ReplyMeter; dataDir?: string } = {}
 ) {
   type Session = ReturnType<typeof createSession>
   const open = new Set<Session>()
@@ -151,7 +151,7 @@ export function localLlm(
     return result.text.trim()
   }
   return {
-    llm: schemaLlm(ask, validatePatch, strict, options.onSchema),
+    llm: schemaLlm(ask, validatePatch, strict, options.onSchema, options.onReply),
     close: () => {
       closed = true
       for (const session of open) session.close()
@@ -179,7 +179,16 @@ function trace(file: string, prompt: string, ms: number, usage?: Tokens, model?:
   appendFileSync(file, `${JSON.stringify(line)}\n`)
 }
 
-export function schemaLlm(ask: (prompt: string) => Promise<string>, validatePatch?: (patch: { characterUpdates?: unknown }) => void, strict = true, onSchema?: SchemaMeter): Llm {
+// Each reply the model sent to a schema call, as text, with its attempt: 0, or 1 for the one that corrects it.
+export type ReplyMeter = (text: string, attempt: number) => void
+
+export function schemaLlm(
+  ask: (prompt: string) => Promise<string>,
+  validatePatch?: (patch: { characterUpdates?: unknown }) => void,
+  strict = true,
+  onSchema?: SchemaMeter,
+  onReply?: ReplyMeter
+): Llm {
   return {
     async generateText({ prompt, system }) {
       return { text: await ask(`${system ?? ""}\n${prompt}\nReturn only the requested prose.`) }
@@ -194,6 +203,7 @@ export function schemaLlm(ask: (prompt: string) => Promise<string>, validatePatc
       let correction = ""
       for (let attempt = 0; attempt < 2; attempt++) {
         const text = await ask(`${system ?? ""}\n${prompt}\nReturn only a JSON value matching this schema:\n${JSON.stringify(jsonSchema)}${correction}`)
+        onReply?.(text, attempt)
         try {
           const value = JSON.parse(text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, ""))
           const parsed = effective.parse(value)

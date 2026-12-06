@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import { benchModels, casesSchema, type Details, detailsSchema, suites, type Tally, tallyOfRuns } from "@d20/bench"
+import { benchModels, casesSchema, type Details, detailsSchema, sentFileSchema, suites, type Tally, tallyOfRuns } from "@d20/bench"
 import casesRaw from "../data/cases.json"
 import { results } from "./results"
 
@@ -48,6 +48,11 @@ export const detailsOf = (model: string) => byModel.get(model)
 export const ran = benchModels.filter((m) => byModel.has(m.id))
 
 export const probeCase = (id: string) => cases.probes.find((p) => p.id === id)
+
+// What the GM is sent for each probe (data/sent.json), read with fs rather than imported, since its schemas are long.
+export const sent = sentFileSchema.parse(JSON.parse(readFileSync(join(process.cwd(), "data/sent.json"), "utf8")))
+if (sent.suite !== cases.suite) throw new Error(`data/sent.json is ${sent.suite}'s and data/cases.json ${cases.suite}'s. Run bench:cases`)
+export const sentTo = (id: string) => sent.probes[id]
 export const planCase = (id: string) => cases.plans.find((p) => p.id === id)
 
 // Ids as a run's log and a probe's ruling write them, longest first so one id inside another is not cut short.

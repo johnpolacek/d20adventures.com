@@ -57,7 +57,7 @@ type Card = {
 }
 // A probe's runs. A file written before check-probe.ts kept each run's ruling has one `got` for the probe: the first
 // wrong run's, or the first run's where none was wrong.
-type ProbeRunFile = { pass?: boolean; faults?: string[]; ruling?: string; got?: unknown; bonus?: string; space?: string; ms: number[] }
+type ProbeRunFile = { pass?: boolean; faults?: string[]; ruling?: string; got?: unknown; bonus?: string; space?: string; replies?: unknown[]; ms: number[] }
 type ProbeFile = {
   suite?: string
   runs: number
@@ -249,6 +249,8 @@ export function modelDetails(modelId: string, scorecardPath: string, probesPath:
       ruling: e.ruling ?? (i === Math.max(kept, 0) && "got" in p ? rulingOf({ got: p.got, bonus: p.bonus, space: p.space }) : null),
       // Only a run that kept its own ruling kept its answer.
       answer: e.ruling !== undefined && "got" in e ? answerOf(e) : null,
+      // What the model sent back, kept by runs since check-probe.ts kept it.
+      ...(e.replies?.length ? { replies: e.replies } : {}),
       ms: e.ms.reduce((a, b) => a + b, 0),
     }))
   }

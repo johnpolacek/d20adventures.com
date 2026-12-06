@@ -18,7 +18,7 @@ import type { NpcAttitude } from "@d20/gm-core/story/world-state"
 import type { Character } from "@d20/gm-core/types/character"
 import { isAttackRoll, isCastRoll } from "@d20/gm-core/validations/roll-requirement-schema"
 import { encounterFloor } from "../runtime/floor"
-import { type CallMeter, localLlm } from "../runtime/llm"
+import { type CallMeter, localLlm, schemaLlm } from "../runtime/llm"
 import { flushSessionCleanup } from "../runtime/sessions.mjs"
 import { formatForecast, gradeForecast, optAll, parseExpectations } from "./eval-forecast"
 import { summarize } from "./eval-reliability"
@@ -123,7 +123,8 @@ type Probe = {
 // A stake as a scene writes it: damage or healing, or a condition given ("condition") or ended ("end-condition").
 type Wanted = { on: string; target: string; kind: string; condition?: string }
 // `error`: the read threw, so there is no ruling to show.
-type Graded = { id: string; pass: boolean; faults: string[]; got: unknown; bonus?: string; space?: string; error?: true }
+// `replies` is each reply the model sent, as JSON where it parses: one, or two where the first failed the schema.
+type Graded = { id: string; pass: boolean; faults: string[]; got: unknown; bonus?: string; space?: string; replies?: unknown[]; error?: true }
 // One run of a probe, with what its calls took.
 type Run = Graded & { calls: number; ms: number[]; fresh: number; cached: number }
 // A probe over all its runs. `pass` is every run passing, so --failed reruns flaky probes as well as failing ones.
@@ -132,7 +133,7 @@ type Run = Graded & { calls: number; ms: number[]; fresh: number; cached: number
 type Probed = Graded & {
   passes: number
   runs: number
-  each: { pass: boolean; faults: string[]; ruling: string; got: unknown; bonus?: string; space?: string; ms: number[]; fresh: number; cached: number }[]
+  each: { pass: boolean; faults: string[]; ruling: string; got: unknown; bonus?: string; space?: string; replies?: unknown[]; ms: number[]; fresh: number; cached: number }[]
 }
 
 export type CheckProbe = Probe
@@ -225,25 +226,58 @@ async function probeRuns(probe: Probe, runs: number, failFast: boolean, provider
     bonus: shown.bonus,
     space: shown.space,
     ...(shown.error ? { error: true as const } : {}),
-    each: done.map((r) => ({ pass: r.pass, faults: r.faults, ruling: rulingOf(r), got: r.got, bonus: r.bonus, space: r.space, ms: r.ms, fresh: r.fresh, cached: r.cached })),
+    each: done.map((r) => ({ pass: r.pass, faults: r.faults, ruling: rulingOf(r), got: r.got, bonus: r.bonus, space: r.space, replies: r.replies, ms: r.ms, fresh: r.fresh, cached: r.cached })),
+  }
+}
+
+// The probe's action read by the GM core, as play reads it, on whatever model `llm` asks.
+async function readProbe(probe: Probe, { hero, encounter, floor, everyone, standing }: Awaited<ReturnType<typeof prepareProbe>>, llm: GmPorts["llm"]) {
+  const { readAction } = createRollRequirementService({ llm } as GmPorts)
+  return readAction(probe.action, standing, {
+    floor,
+    encounterIntro: probe.actor ? authoredText(encounter.sections.intro ?? "", storyNames(everyone), probe.actor) : authoredText(encounter.sections.intro ?? "", storyNames([hero])),
+    encounterInstructions: encounter.sections.gmNotes ?? "",
+    narrativeContext: probe.narrative ?? "",
+    // The hero and the encounter's NPCs, so an attack has someone to land on.
+    present: everyone,
+    ...(probe.attitudes ? { attitudes: probe.attitudes } : {}),
+  })
+}
+
+/** What the GM is sent for a probe, word for word as runtime/llm.ts sends it, with no model called. */
+export async function sentOf(probe: Probe): Promise<string> {
+  let sent = ""
+  const asked = new Error("asked")
+  const llm = schemaLlm(async (text) => {
+    sent = text
+    throw asked
+  })
+  try {
+    await readProbe(probe, await prepareProbe(probe), llm)
+  } catch (error) {
+    if (error !== asked) throw error
+  }
+  if (!sent) throw new Error(`${probe.id}: the GM was never asked`)
+  return sent
+}
+
+// A reply as JSON where it parses, as the schema call reads it, or as the text it was.
+const replyOf = (text: string): unknown => {
+  try {
+    return JSON.parse(text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, ""))
+  } catch {
+    return text
   }
 }
 
 async function runOnce(probe: Probe, provider: string, modelName: string | undefined, effort: string | undefined, onCall: CallMeter): Promise<Graded> {
-  const { hero, encounter, floor, everyone, standing } = await prepareProbe(probe)
+  const prepared = await prepareProbe(probe)
+  const { floor, everyone, standing } = prepared
   const scratch = mkdtempSync(join(tmpdir(), "check-probe-"))
-  const model = localLlm(provider, scratch, undefined, true, modelName, false, { effort, onCall, onSchema: runMeter.onSchema })
+  const replies: unknown[] = []
+  const model = localLlm(provider, scratch, undefined, true, modelName, false, { effort, onCall, onSchema: runMeter.onSchema, onReply: (text) => replies.push(replyOf(text)) })
   try {
-    const { readAction } = createRollRequirementService({ llm: model.llm } as GmPorts)
-    const reading = await readAction(probe.action, standing, {
-      floor,
-      encounterIntro: probe.actor ? authoredText(encounter.sections.intro ?? "", storyNames(everyone), probe.actor) : authoredText(encounter.sections.intro ?? "", storyNames([hero])),
-      encounterInstructions: encounter.sections.gmNotes ?? "",
-      narrativeContext: probe.narrative ?? "",
-      // The hero and the encounter's NPCs, so an attack has someone to land on.
-      present: everyone,
-      ...(probe.attitudes ? { attitudes: probe.attitudes } : {}),
-    })
+    const reading = await readProbe(probe, prepared, model.llm)
     // A spell with a spell attack is a roll to throw. Any other cast is read with no roll.
     const got = reading.roll
     const cast = got && isCastRoll(got) ? got.cast : reading.cast?.cast
@@ -386,10 +420,11 @@ async function runOnce(probe: Probe, provider: string, modelName: string | undef
         reading.action ??
         null,
       bonus: said(reading.bonus),
+      replies,
       space: probe.floor ? `${reading.move ? `moved ${reading.move.feet} feet` : "no move"}${reading.ruling ? `, ${reading.ruling.name}` : ""}` : undefined,
     }
   } catch (error) {
-    return { id: probe.id, pass: false, faults: [String(error)], got: null, error: true }
+    return { id: probe.id, pass: false, faults: [String(error)], got: null, ...(replies.length ? { replies } : {}), error: true }
   } finally {
     model.close()
     rmSync(scratch, { recursive: true, force: true })

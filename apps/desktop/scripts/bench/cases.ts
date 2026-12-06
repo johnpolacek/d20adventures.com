@@ -1,17 +1,20 @@
+import { execFileSync } from "node:child_process"
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { type Cases, casesSchema, checkOf, type PlanCase, type ProbeCase, suites } from "@d20/bench"
+import { type Cases, casesSchema, checkOf, outlineSent, type PlanCase, type ProbeCase, type SentFile, sentFileSchema, suites } from "@d20/bench"
 import { authoredText } from "@d20/gm-core/story/authored"
 import { storyNames } from "@d20/gm-core/story/render"
-import { type CheckProbe, prepareProbe } from "../check-probe"
+import { type CheckProbe, prepareProbe, sentOf } from "../check-probe"
 import type { ExpectWorld } from "../eval-reliability"
 import { loadArraySuite, loadRecordSuite, parseSuite } from "../eval-suites"
+import { SYSTEM } from "../../runtime/llm"
 import { loadPack } from "../scene-judge"
 
 // D20 Bench's cases: a suite's tests put in words, for the pages that show what each one asks (plans/bench.md,
 // "Detail views"). Each check probe becomes its scene as the GM is given it, the player's action and everything the
 // ruling is graded on. Each playtest plan becomes its party, its dice and its script. No model is called.
+// Beside them it writes sent.json: what the GM is sent for each probe, its prompt in outline and its schema whole.
 //   pnpm --dir apps/desktop bench:cases [--suite bench-v1] [--into ../bench/data/cases.json]
 // Run it again whenever a suite, a probe, a plan or an adventure it plays changes. `bench:results` refuses to write a
 // model's runs beside cases that name other tests.
@@ -253,14 +256,34 @@ export async function casesOf(suiteId: string): Promise<Cases> {
   return casesSchema.parse({ format: 1, suite: suiteId, names, encounters, probes: probeCases, plans: planCases })
 }
 
+/** What the GM is sent for each of a suite's probes, at this commit. */
+export async function sentFileOf(suiteId: string): Promise<SentFile> {
+  const suite = suites[suiteId]
+  if (!suite) throw new Error(`No bench suite ${suiteId}`)
+  const probes = loadArraySuite<CheckProbe>("check-probes.json", parseSuite(suiteId))
+  const sent: SentFile["probes"] = {}
+  for (const id of Object.values(suite.probes).flat()) {
+    const probe = probes.find((p) => p.id === id)
+    if (!probe) throw new Error(`${suiteId} names probe ${id}, which is not in check-probes.json`)
+    sent[id] = outlineSent(await sentOf(probe))
+  }
+  const gitSha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim()
+  return sentFileSchema.parse({ format: 1, suite: suiteId, gitSha, system: SYSTEM, probes: sent })
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2)
   const opt = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined)
   const into = resolve(opt("--into") ?? published)
-  void casesOf(opt("--suite") ?? "bench-v1").then((cases) => {
+  void casesOf(opt("--suite") ?? "bench-v1").then(async (cases) => {
     mkdirSync(dirname(into), { recursive: true })
     writeFileSync(into, `${JSON.stringify(cases, null, 2)}\n`)
     console.log(`${cases.suite}: ${cases.probes.length} probes and ${cases.plans.length} plans into ${into}`)
+    const sent = await sentFileOf(cases.suite)
+    const sentInto = join(dirname(into), "sent.json")
+    // Compact: the schemas are long, and the site reads them whole.
+    writeFileSync(sentInto, `${JSON.stringify(sent)}\n`)
+    console.log(`what the GM is sent for ${Object.keys(sent.probes).length} probes into ${sentInto}`)
     // The adventure compiler keeps handles open, so the script ends itself.
     process.exit(0)
   })

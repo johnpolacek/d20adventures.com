@@ -927,6 +927,113 @@ html[data-update-theme="dark"] .updates-page.b-quest {
   .b-answer {
     margin-top: 8px;
   }
+
+  /* What the GM is sent: the steps of a ruling, the prompt in outline beside its schema. */
+  .b-flow {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 0;
+    margin: 0 auto 30px;
+    padding: 0;
+    list-style: none;
+    font-family: var(--up-ui);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .b-flow li {
+    color: var(--up-strong);
+  }
+  .b-flow li + li::before {
+    content: "→";
+    margin: 0 12px;
+    color: var(--up-muted);
+    font-weight: 400;
+  }
+  .b-sent .b-plaque {
+    min-width: 0;
+  }
+  /* The schema stays in view beside the long outline. */
+  @media (min-width: 1000px) {
+    .b-sent > .b-plaque:last-child {
+      position: sticky;
+      top: 16px;
+    }
+  }
+  .b-sent-part,
+  .b-outline > li {
+    padding: 12px 0;
+    border-top: 1px solid var(--up-line);
+  }
+  .b-outline {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .b-sent-part h3,
+  .b-outline h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin: 0 0 4px;
+    color: var(--up-strong);
+    font-family: var(--up-ui);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .b-sent-tag {
+    padding: 1px 7px;
+    border: 1px solid var(--up-line-strong);
+    border-radius: 999px;
+    color: var(--up-muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .b-sent-size {
+    margin-left: auto;
+    color: var(--up-muted);
+    font-size: 13px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  .b-sent-excerpt {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .b-outline > li:not(.is-scene) .b-sent-excerpt {
+    color: var(--up-muted);
+  }
+  .b-sent-lists {
+    margin: 8px 0 0;
+  }
+  .b-sent-lists > div {
+    margin-top: 6px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--b-panel);
+  }
+  .b-sent-lists dt {
+    color: var(--up-strong);
+    font-family: var(--up-ui);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .b-sent-lists dd {
+    margin: 2px 0 0;
+    font-family: var(--up-mono);
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  .b-schema {
+    max-height: 720px;
+    overflow: auto;
+  }
+  .b-schema > span {
+    white-space: pre;
+  }
   .b-answer summary {
     width: fit-content;
     color: var(--up-muted);

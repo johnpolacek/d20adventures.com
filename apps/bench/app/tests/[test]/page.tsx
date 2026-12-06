@@ -4,11 +4,12 @@ import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
 import { sentence, testTitle } from "@/lib/copy"
 import { href } from "@/lib/models"
-import { cases, detailsOf, named, probeCase, statusOf, suite } from "@/lib/details"
+import { cases, detailsOf, named, probeCase, sent, sentTo, statusOf, suite } from "@/lib/details"
 import { DieMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
 import { Divider } from "../../ornaments"
 import { ModelName, Pips, Plaque, Sheet, testArt, Verdict } from "../../sheet"
 import { CheckJson, foldRuns, RunAnswer } from "./answer"
+import { Sent } from "./sent"
 
 type Props = { params: Promise<{ test: string }> }
 
@@ -88,6 +89,7 @@ export default async function Test({ params }: Props) {
   const c = probeCase(test)
   if (!c) notFound()
   const category = suite.categories.find((k) => k.groups?.includes(c.group))
+  const call = sentTo(c.id)
   const waiting = benchModels.filter((m) => !detailsOf(m.id))
   // The tests before and after this one, in the suite's order.
   const at = cases.probes.findIndex((p) => p.id === c.id)
@@ -142,6 +144,13 @@ export default async function Test({ params }: Props) {
         </div>
       </div>
 
+      {call && (
+        <>
+          <Divider />
+          <Sent call={call} system={sent.system} gitSha={sent.gitSha} />
+        </>
+      )}
+
       <Divider />
       <h2 className="b-section">How Each Model Ruled</h2>
       <div className="b-models">
@@ -174,7 +183,7 @@ export default async function Test({ params }: Props) {
                       <span className="b-run-time">{f.ms.map((ms) => `${(ms / 1000).toFixed(1)}s`).join(" · ")}</span>
                       {r.answer && (
                         <div className="b-run-more">
-                          <RunAnswer check={c.check} answer={r.answer} faults={r.faults} pass={r.pass} />
+                          <RunAnswer check={c.check} answer={r.answer} faults={r.faults} pass={r.pass} replies={r.replies} />
                         </div>
                       )}
                     </li>

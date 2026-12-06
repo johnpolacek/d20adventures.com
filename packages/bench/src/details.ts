@@ -93,6 +93,8 @@ export const probeRunSchema = z.object({
   ruling: z.string().nullable(),
   /** The structured ruling the engine read from the model, with its Bonus Action and any move. Null where none was kept. */
   answer: z.record(z.string(), z.unknown()).nullable().optional(),
+  /** What the model sent back, as JSON where it parsed: one reply, or two where the first failed the schema. */
+  replies: z.array(z.unknown()).min(1).optional(),
   ms: z.number().nonnegative(),
 })
 
