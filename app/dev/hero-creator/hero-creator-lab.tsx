@@ -18,7 +18,7 @@ export function HeroCreatorLab({ inline, art }: { inline?: boolean; art?: boolea
   const [said, setSaid] = useState("")
   const [round, setRound] = useState(0)
   return (
-    <div className={inline ? "relative mx-auto min-h-screen max-w-5xl bg-background px-4 py-8 text-white" : "relative min-h-screen bg-background text-white"}>
+    <div className={inline ? "relative mx-auto min-h-screen max-w-5xl bg-background px-4 pt-28 pb-8 text-white" : "relative min-h-screen bg-background text-white"}>
       <HeroCreator
         key={round}
         inline={inline}

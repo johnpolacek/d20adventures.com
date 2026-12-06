@@ -392,7 +392,8 @@ export function HeroCreator(props: {
             <div>
               <div className={siteLabel}>Create New Character</div>
               <Heading variant="h3" as="h2" className="mt-0.5 text-xl sm:text-2xl">
-                {(step !== "review" && idea.name.trim()) || (step === "review" && hero?.name.trim()) || title}
+                {/* The hero's name stands here only on Abilities, the one step with no Name field to show it. */}
+                {(step === "rules" && idea.name.trim()) || title}
               </Heading>
             </div>
           </div>
