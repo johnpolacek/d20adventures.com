@@ -15,7 +15,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ ad
     await assertAdventureAccess(userId, adventureId as Id<"adventures">)
     const token = randomBytes(32).toString("base64url")
     await convex.mutation(api.watch.issue, { token, adventureId: adventureId as Id<"adventures">, userId: userId! })
-    return Response.json({ watch: token }, { headers: { "Cache-Control": "private, no-store" } })
+    return Response.json({ watch: token, serverNow: Date.now() }, { headers: { "Cache-Control": "private, no-store" } })
   } catch (error) {
     if (error instanceof AdventureAccessError) return new Response(error.message, { status: error.status })
     return new Response("Internal Server Error", { status: 500 })

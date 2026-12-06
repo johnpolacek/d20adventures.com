@@ -1166,6 +1166,8 @@ function tableDb(rows: Record<string, { _table: string } & Record<string, unknow
         },
         collect: async () => rowsOf(),
         take: async (n: number) => rowsOf().slice(0, n),
+        first: async () => rowsOf()[0] ?? null,
+        unique: async () => rowsOf()[0] ?? null,
       }
       return query
     },
@@ -1207,6 +1209,8 @@ async function hostedGuards() {
   const claimed = await call(claimJob, { db: stale.db }, { adventureId: "adv", userId: "host" })
   assert.equal(claimed?._id, "new")
   assert.equal(stale.records.get("old").status, "failed", "the stale job fails")
+  const presenceRows = [...stale.records.values()].filter((r) => r._table === "hostPresence" && r.adventureId === "adv")
+  assert.equal(presenceRows.length, 1, "claimJob records hostPresence row without dirtying adventures")
 
   // mergeTurn and submitReply write only the current turn of a game still on.
   const writes = game()

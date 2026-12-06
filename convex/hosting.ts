@@ -11,7 +11,7 @@ import {
 } from "../packages/gm-core/src/host/seating"
 import { canActInTurn, isOpenSpotlight, isParallelExploration, type ModeCharacter } from "../packages/gm-core/src/sheet/encounter-mode"
 import type { Doc, Id } from "./_generated/dataModel"
-import { mutation, type QueryCtx, query } from "./_generated/server"
+import { mutation, type MutationCtx, type QueryCtx, query } from "./_generated/server"
 import { assertAdventureActiveForAdvance, hasEnded } from "./lib/adventureTransitions"
 import { requireServer } from "./serverSecret"
 
@@ -27,6 +27,34 @@ const heroConceptValidator = v.object({ name: v.string(), gender: v.optional(v.s
 
 const figurePolicyValidator = v.union(v.literal("none"), v.literal("stock"), v.literal("variant"), v.literal("lowpoly"), v.literal("hi3d"))
 const portraitPolicyValidator = v.union(v.literal("stock"), v.literal("paint"))
+
+// Updates the tiny `hostPresence` row at most once per SEEN_EVERY_MS so heartbeats never dirty the `adventures` doc.
+async function touchHostPresence(ctx: MutationCtx, adventureId: Id<"adventures">, now: number, force = false) {
+  const row = await ctx.db
+    .query("hostPresence")
+    .withIndex("by_adventure", (q) => q.eq("adventureId", adventureId))
+    .first()
+  if (!row) {
+    await ctx.db.insert("hostPresence", { adventureId, seenAt: now })
+  } else if (force || now - row.seenAt > SEEN_EVERY_MS) {
+    await ctx.db.patch(row._id, { seenAt: now })
+  }
+}
+
+/** Latest host heartbeat timestamp for a hosted game (falls back to legacy `adventure.host.seenAt`). */
+export const getHostPresence = query({
+  args: { secret: v.string(), adventureId: v.id("adventures") },
+  handler: async (ctx, { secret, adventureId }) => {
+    requireServer(secret)
+    const row = await ctx.db
+      .query("hostPresence")
+      .withIndex("by_adventure", (q) => q.eq("adventureId", adventureId))
+      .first()
+    if (row) return row.seenAt
+    const adventure = await ctx.db.get(adventureId)
+    return adventure?.host?.seenAt ?? null
+  },
+})
 
 export const setHost = mutation({
   args: {
@@ -51,11 +79,11 @@ export const setHost = mutation({
     const adventure = await ctx.db.get(adventureId)
     if (!adventure) throw new Error("Adventure not found")
     if (adventure.ownerId !== userId) throw new Error("Only the adventure's owner can host it")
+    const now = Date.now()
     await ctx.db.patch(adventureId, {
       host: {
         userId,
         deviceId,
-        seenAt: Date.now(),
         ...(seats?.length ? { seats } : {}),
         ...(open ? { open } : {}),
         ...(open && flex ? { flex } : {}),
@@ -68,8 +96,9 @@ export const setHost = mutation({
         ...(portraitRepaints !== undefined ? { portraitRepaints } : {}),
         ...(arrivals && Object.keys(arrivals).length ? { arrivals } : {}),
       },
-      updatedAt: Date.now(),
+      updatedAt: now,
     })
+    await touchHostPresence(ctx, adventureId, now, true)
   },
 })
 
@@ -585,7 +614,7 @@ export const claimJob = mutation({
     const adventure = await ctx.db.get(adventureId)
     if (!adventure?.host || adventure.host.userId !== userId) throw new Error("You are not hosting this adventure")
     const now = Date.now()
-    if (!adventure.host.seenAt || now - adventure.host.seenAt > SEEN_EVERY_MS) await ctx.db.patch(adventureId, { host: { ...adventure.host, seenAt: now } })
+    await touchHostPresence(ctx, adventureId, now)
     const [running, queued] = await Promise.all([
       ctx.db
         .query("gmJobs")

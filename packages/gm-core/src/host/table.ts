@@ -12,9 +12,17 @@ export function tableChatLine(m: { username: string; characterName?: string; con
 /** How many of the latest lines a table shows. */
 export const TABLE_CHAT_LINES = 50
 
-// The host's app is seen at most every 30s (convex/hosting.ts), so this allows two missed beats, and a guest's clock
-// some way off the server's.
+// The host's app is seen at most every 30s (convex/hosting.ts), so this allows two missed beats.
 export const HOST_ONLINE_MS = 90_000
 
+/** Whether a host heartbeat timestamp `seenAt` is fresh relative to `now`. */
+export const hostSeenOnline = (seenAt: number | null | undefined, now = Date.now()): boolean => Boolean(seenAt && now - seenAt < HOST_ONLINE_MS)
+
 /** Whether the host's app is open and running the game's GM. */
-export const hostOnline = (adventure: { host?: { seenAt?: number } }, now = Date.now()) => Boolean(adventure.host?.seenAt && now - adventure.host.seenAt < HOST_ONLINE_MS)
+export const hostOnline = (adventure: { host?: { seenAt?: number } }, now = Date.now()) => hostSeenOnline(adventure.host?.seenAt, now)
+
+/** Estimates `serverNow - clientNow` in ms using the request midpoint to cancel symmetric half-RTT. */
+export function computeClockOffset(serverNow: number, beforeMs: number, afterMs: number): number {
+  if (!Number.isFinite(serverNow) || !Number.isFinite(beforeMs) || !Number.isFinite(afterMs)) return 0
+  return Math.round(serverNow - (beforeMs + afterMs) / 2)
+}

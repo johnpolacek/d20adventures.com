@@ -1,7 +1,7 @@
 "use client"
 
 import { Heading } from "@d20/ui/typography/heading"
-import { hostOnline } from "@d20/gm-core/host/table"
+import { hostSeenOnline } from "@d20/gm-core/host/table"
 import { useQuery } from "convex/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { queueHostedAction, sendHostedChat } from "@/app/_actions/hosted"
@@ -50,8 +50,9 @@ function useNow(ms: number) {
 // A guest's view of a hosted game, followed live through Convex (convex/watch.ts): the table comes again each time
 // the turn, the GM's work or the chat changes. Actions queue for the host's app, which runs the GM.
 export function HostedPlay({ adventureId }: { adventureId: string }) {
-  const { watch, refused, renew } = useWatch(adventureId, true)
+  const { watch, refused, renew, clockOffset } = useWatch(adventureId, true)
   const live = useQuery(api.watch.hostedTable, watch ? { watch } : "skip")
+  const presence = useQuery(api.watch.hostPresence, watch ? { watch } : "skip")
   // A chat line just sent shows at once, until the table comes again with it.
   const [sentChat, setSentChat] = useState<ChatLine[] | null>(null)
   const [mutation, setMutation] = useState<HostedMutation>({ kind: "idle" })
@@ -59,7 +60,8 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
   const shownFailure = useRef<string | null>(null)
   const now = useNow(ONLINE_CHECK_MS)
   const table = live?.status === "ok" ? live : null
-  const online = table ? hostOnline(table.adventure, now) : false
+  const seenAt = presence?.status === "ok" ? presence.seenAt : (table?.adventure.host as { seenAt?: number } | undefined)?.seenAt ?? null
+  const online = table ? hostSeenOnline(seenAt, now + clockOffset) : false
   const state = useMemo<State | null>(
     () => (table ? { adventure: table.adventure as State["adventure"], turn: table.turn as State["turn"], jobs: table.jobs as State["jobs"], chat: table.chat, userId: table.userId, hostOnline: online } : null),
     [table, online]
@@ -127,6 +129,7 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
       save={save}
       busy={mutation.kind === "acting" || Boolean(work?.busy)}
       art={state ? hostedArt(state) : {}}
+      clockOffset={clockOffset}
       controls={(c) => (c as { userId?: string }).userId === state?.userId && (c as { controlledBy?: string }).controlledBy !== "ai"}
       status={state ? (work?.queuedBehind ? `Waiting for ${work.queuedBehind.targetLabel}…` : state.hostOnline ? "Hosted · GM online" : "Hosted · GM offline") : ""}
       overlay={!save}

@@ -633,6 +633,13 @@ export default defineSchema({
     createdAt: v.number(),
   }).index("by_adventure_created", ["adventureId", "createdAt"]),
 
+  // Host app heartbeat for hosted games, stored apart from `adventures` so 30s heartbeats never trigger full
+  // `hostedTable` re-queries and fanouts to every connected guest.
+  hostPresence: defineTable({
+    adventureId: v.id("adventures"),
+    seenAt: v.number(),
+  }).index("by_adventure", ["adventureId"]),
+
   // Shared authoring chat for the S3-backed Adventure Plan editor.
   adventure_plan_chat_messages: defineTable({
     settingId: v.string(),

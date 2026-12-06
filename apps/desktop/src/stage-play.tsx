@@ -229,6 +229,8 @@ export function StagePlay(props: {
   // The GM is writing a turn Continue asked for. Unlike `busy`, the story already told reads on, and the card shows
   // the turn being written only once it has been read.
   writing?: boolean
+  // Estimated `serverNow - clientNow` ms offset for hosted tables so reaction timers tolerate skewed client clocks.
+  clockOffset?: number
   // The table chat of a game with other players, and how a line is sent. Resolves to whether it was taken.
   chat?: ChatLine[]
   onChat?: (text: string) => Promise<boolean>
@@ -1575,7 +1577,7 @@ export function StagePlay(props: {
   // and one that runs out unanswered is played on once, by the hero's standing order.
   const { autoContinue, onContinue } = props
   const reaction = latest?.reaction
-  const offerExpired = useExpired(reaction?.expiresAt)
+  const offerExpired = useExpired(reaction?.expiresAt, props.clockOffset)
   const offerWaits = Boolean(reaction && reaction.answer === undefined && !offerExpired)
   const offerHolds = Boolean(reaction && (reaction.answer !== undefined || !offerExpired))
   const next = latest ? spotlightActor(latest, spotlight, scoped) : undefined
@@ -1981,6 +1983,7 @@ export function StagePlay(props: {
                 hero={offerHero?.name ?? "A hero"}
                 portrait={offerHero ? portrait(offerHero) : undefined}
                 expiresAt={reaction.expiresAt}
+                clockOffset={props.clockOffset}
                 text={reaction.text}
                 mine={offerMine}
                 answered={reaction.answer !== undefined}

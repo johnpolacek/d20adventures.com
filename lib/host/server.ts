@@ -2,7 +2,7 @@ import type { Store } from "@d20/gm-core"
 import { assertGearControl } from "@d20/gm-core/access"
 import { type FigurePolicy, type FigureSheetPreview, type HeroFigureRef, isFigurePolicy, isHeroSilhouette, isPortraitPolicy, isPortraitRepaints, type PortraitPolicy } from "@d20/gm-core/host/figures"
 import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } from "@d20/gm-core/host/jobs"
-import { hostOnline } from "@d20/gm-core/host/table"
+import { hostOnline, hostSeenOnline } from "@d20/gm-core/host/table"
 import { inCombat } from "@d20/gm-core/sheet/encounter-mode"
 import {
   attuneItem,
@@ -296,7 +296,16 @@ export async function seatHost(adventure: Doc<"adventures">, ais?: string[]) {
 }
 
 // Whether the host's app is open: shared with the guest's page, which judges it live (packages/gm-core/src/host/table.ts).
-export { hostOnline }
+export { hostOnline, hostSeenOnline }
+
+/** Checks the isolated `hostPresence` table (falling back to legacy `adventure.host.seenAt`). */
+export async function isHostOnline(adventure: { _id: Id<"adventures">; host?: { seenAt?: number } }): Promise<boolean> {
+  if (!adventure.host) return false
+  const seenAt = await convex
+    .query(api.hosting.getHostPresence, { secret: serverSecret(), adventureId: adventure._id })
+    .catch(() => adventure.host?.seenAt ?? null)
+  return hostSeenOnline(seenAt ?? adventure.host.seenAt)
+}
 
 /** An adventure as a poll returns it, without when the host last asked for work, which moves every 30s. */
 export function withoutSeenAt<A extends { host?: { seenAt?: number } }>(adventure: A): A {

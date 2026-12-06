@@ -12,32 +12,32 @@ import { Chevron, eyebrow, Pill, panel } from "./hud"
 import { ORDERS, type Order, type OrderRow, REACTION_WAIT_MS, type ReactionId, reactionName } from "./reaction-view"
 
 /** The milliseconds left until `expiresAt`, renewed a few times a second until it runs out. */
-export function useTimeLeft(expiresAt: number | undefined): number {
-  const [now, setNow] = useState(() => Date.now())
+export function useTimeLeft(expiresAt: number | undefined, clockOffset = 0): number {
+  const [now, setNow] = useState(() => Date.now() + clockOffset)
   useEffect(() => {
     if (expiresAt === undefined) return
-    setNow(Date.now())
+    setNow(Date.now() + clockOffset)
     const timer = setInterval(() => {
-      const t = Date.now()
+      const t = Date.now() + clockOffset
       setNow(t)
       if (t >= expiresAt) clearInterval(timer)
     }, 100)
     return () => clearInterval(timer)
-  }, [expiresAt])
+  }, [expiresAt, clockOffset])
   return expiresAt === undefined ? 0 : Math.max(0, expiresAt - now)
 }
 
 /** Whether `expiresAt` has passed. It changes once, as it passes. */
-export function useExpired(expiresAt: number | undefined): boolean {
-  const [expired, setExpired] = useState(() => expiresAt !== undefined && Date.now() >= expiresAt)
+export function useExpired(expiresAt: number | undefined, clockOffset = 0): boolean {
+  const [expired, setExpired] = useState(() => expiresAt !== undefined && Date.now() + clockOffset >= expiresAt)
   useEffect(() => {
     if (expiresAt === undefined) return setExpired(false)
-    const left = expiresAt - Date.now()
+    const left = expiresAt - (Date.now() + clockOffset)
     setExpired(left <= 0)
     if (left <= 0) return
     const timer = setTimeout(() => setExpired(true), left)
     return () => clearTimeout(timer)
-  }, [expiresAt])
+  }, [expiresAt, clockOffset])
   return expiresAt !== undefined && expired
 }
 
@@ -58,6 +58,7 @@ export function ReactionCard({
   hero,
   portrait,
   expiresAt,
+  clockOffset = 0,
   text,
   mine,
   answered = false,
@@ -72,6 +73,7 @@ export function ReactionCard({
   hero: string
   portrait?: string
   expiresAt: number
+  clockOffset?: number
   text: string
   mine: boolean
   answered?: boolean
@@ -80,7 +82,7 @@ export function ReactionCard({
   onTake?: () => void
   onPass?: () => void
 }) {
-  const left = useTimeLeft(expiresAt)
+  const left = useTimeLeft(expiresAt, clockOffset)
   const seconds = Math.ceil(left / 1000)
   const [chosen, setChosen] = useState<"take" | "pass" | null>(null)
   const asking = mine && !answered

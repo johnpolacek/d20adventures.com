@@ -4,7 +4,7 @@ import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
 import { convex } from "@/lib/convex/server"
 import { serverSecret } from "@/lib/convex/server-secret"
-import { hostOnline } from "@/lib/host/server"
+import { isHostOnline } from "@/lib/host/server"
 
 const clip = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "")
 
@@ -36,7 +36,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
       text: JSON.stringify({ race, archetype, ...(gender ? { gender } : {}), ...(hook ? { hook } : {}), ...(people ? { people } : {}) }),
     })
 
-    return NextResponse.json({ jobId, hostOnline: hostOnline(adventure) })
+    return NextResponse.json({ jobId, hostOnline: await isHostOnline(adventure) })
   } catch (error) {
     console.error("[hero-idea] Failed to queue hero concept job:", error)
     return NextResponse.json({ error: error instanceof Error ? error.message : "Could not reach the GM Host." }, { status: 500 })

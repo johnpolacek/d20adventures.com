@@ -101,6 +101,22 @@ export const hostedTable = query({
   },
 })
 
+// Tiny live heartbeat subscription for a hosted game, kept apart from `hostedTable` so 30s host pings never push
+// the full adventure, turn, sheets, jobs and chat to connected guests.
+export const hostPresence = query({
+  args: { watch: v.string() },
+  handler: async (ctx, { watch }) => {
+    const found = await ticketed(ctx, watch)
+    if (found.status !== "ok") return found
+    if (!found.adventure.host) return { status: "denied" as const }
+    const row = await ctx.db
+      .query("hostPresence")
+      .withIndex("by_adventure", (q) => q.eq("adventureId", found.adventure._id))
+      .first()
+    return { status: "ok" as const, seenAt: row?.seenAt ?? found.adventure.host.seenAt ?? null }
+  },
+})
+
 // The host's app follows its game's queue: the ids of the jobs running and waiting, oldest first. Its worker asks for
 // the next job each time this changes, where it used to ask every few seconds. Running jobs count too, since a queued
 // job can wait on one, and the worker's own claim and finish move them. The ticket must be the host's own.

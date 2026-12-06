@@ -8,7 +8,7 @@ import type { Doc, Id } from "@/convex/_generated/dataModel"
 import { heroCreation } from "@/lib/heroes/creation"
 import { lobbyFiguresState } from "@/lib/host/figures"
 import { guestSeat, openSeats, seatHero } from "@/lib/host/seats"
-import { hostOnline } from "@/lib/host/server"
+import { isHostOnline } from "@/lib/host/server"
 import { readJsonFromS3 } from "@/lib/s3-utils"
 import { mapConvexTurnToTurn, reverseSlugify } from "@/lib/utils"
 import { loadAdventurePlanForRuntime } from "@/lib/wiki-adventures/plan-view"
@@ -114,7 +114,7 @@ export default async function AdventurePage(props: { params: Promise<{ settingId
   }
 
   const creation = await heroCreation(adventurePlanId)
-  const lobbyFigures = raw?.host ? await lobbyFiguresState(raw) : undefined
+  const [lobbyFigures, online] = raw?.host ? await Promise.all([lobbyFiguresState(raw), isHostOnline(raw)]) : [undefined, undefined]
 
   return (
     <AdventureHome
@@ -124,7 +124,7 @@ export default async function AdventurePage(props: { params: Promise<{ settingId
       adventurePlan={adventurePlan}
       invite={invite}
       hosted={Boolean(raw?.host)}
-      hostOnline={raw?.host ? hostOnline(raw) : undefined}
+      hostOnline={online}
       lobbyFigures={lobbyFigures}
       creation={creation}
       // The turn stream answers players only.
