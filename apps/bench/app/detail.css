@@ -24,7 +24,7 @@
   .b-matrix-test a:hover {
     text-decoration-color: var(--b-link);
   }
-  .b-plaque a.b-link code {
+  a.b-link code {
     color: var(--b-link);
   }
 

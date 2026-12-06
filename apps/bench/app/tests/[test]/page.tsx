@@ -147,7 +147,7 @@ export default async function Test({ params }: Props) {
       {call && (
         <>
           <Divider />
-          <Sent call={call} system={sent.system} gitSha={sent.gitSha} ruling={c.ruling} check={c.check} />
+          <Sent call={call} system={sent.system} gitSha={sent.gitSha} check={c.check} />
         </>
       )}
 

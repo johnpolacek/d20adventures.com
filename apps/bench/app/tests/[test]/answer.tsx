@@ -81,12 +81,12 @@ export function RunAnswer({ check, answer, faults, pass, replies }: { check: Rec
       )}
       {replies?.map((reply, i) => (
         <details key={i} className="b-answer">
-          <summary>{replies.length > 1 ? (i === 0 ? "The Model’s Reply, Failed the Schema" : "The Model’s Corrected Reply") : "The Model’s Reply"}</summary>
+          <summary>{replies.length > 1 ? (i === 0 ? "Raw Model JSON (Failed Schema)" : "Raw Model JSON (Retry)") : "Raw Model JSON"}</summary>
           <Json lines={(typeof reply === "string" ? reply : JSON.stringify(reply, null, 2)).split("\n").map((text) => ({ text }))} />
         </details>
       ))}
       <details className="b-answer" open={!pass}>
-        <summary>The Game’s Reading</summary>
+        <summary>TurnReading (@d20/gm-core)</summary>
         <Json lines={lines} />
       </details>
     </>
