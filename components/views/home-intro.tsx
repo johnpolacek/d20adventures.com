@@ -77,7 +77,7 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
       <section id="about" aria-labelledby="about-heading" className="container mx-auto max-w-5xl scroll-mt-16 px-6 pt-16 sm:scroll-mt-32 pb-14 sm:pt-24 sm:pb-20">
         <div className="mx-auto max-w-3xl text-center">
           <p className={label}>Free and Open Source</p>
-          <Heading variant="h1" as="h2" id="about-heading" className="mt-3 text-3xl sm:text-5xl">
+          <Heading variant="h1" as="h2" id="about-heading" className="home-heading mt-3 text-3xl sm:text-5xl">
             Tabletop Adventures With an AI Game Master
           </Heading>
           <p className={`${prose} mt-6`}>
@@ -118,7 +118,7 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
           <div className="mt-12 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 sm:mt-16">
             <div>
               <p className={label}>The Realm of Myr</p>
-              <Heading variant="h2" id="adventures-heading" className="mt-2">
+              <Heading variant="h2" id="adventures-heading" className="home-heading mt-2">
                 Adventures to Play
               </Heading>
             </div>
@@ -154,7 +154,7 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
 
       <section aria-labelledby="start-heading" className="container mx-auto max-w-3xl px-6 pb-20 text-center sm:pb-28">
         <div className={hairline} />
-        <Heading variant="h2" id="start-heading" className="mt-12 sm:mt-16">
+        <Heading variant="h2" id="start-heading" className="home-heading mt-12 sm:mt-16">
           Roll for Initiative
         </Heading>
         <p className={`${prose} mx-auto mt-4 max-w-xl`}>
