@@ -111,7 +111,10 @@ export class TargetLockTable {
     keys.every((key) => !this.taken.has(key)) && !this.waiting.slice(0, before).some((w) => w.keys.some((key) => keys.includes(key)))
   acquire(keys: readonly string[]): Promise<() => void> {
     const sorted = [...new Set(keys)].sort()
+    let released = false
     const release = () => {
+      if (released) return
+      released = true
       for (const key of sorted) this.taken.delete(key)
       this.serve()
     }

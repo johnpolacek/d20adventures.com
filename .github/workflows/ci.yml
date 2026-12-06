@@ -45,8 +45,10 @@ jobs:
       - name: Prepare desktop runtime
         run: pnpm --filter @d20/desktop prepare:runtime
 
-      - name: UI import boundary
-        run: node packages/ui/scripts/check-imports.mjs
+      - name: UI import boundary and tests
+        run: |
+          node packages/ui/scripts/check-imports.mjs
+          pnpm --filter @d20/ui test
 
       - name: Root typecheck and icons
         run: pnpm typecheck

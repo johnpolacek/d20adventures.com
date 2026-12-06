@@ -34,16 +34,38 @@ export function mapConvexTurnToTurn(raw: unknown): import("../types/adventure").
   }
 }
 
-export function rollD20(): number {
-  return Math.floor(Math.random() * 20) + 1
+export type Rng = () => number
+
+function hashSeed(seed: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+
+/** Deterministic PRNG (mulberry32) yielding floats in [0, 1) for reproducible turns, replays, and fuzz tests. */
+export function createRng(seed: number | string): Rng {
+  let a = (typeof seed === "string" ? hashSeed(seed) : seed) >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+export function rollD20(rng: Rng = Math.random): number {
+  return Math.floor(rng() * 20) + 1
 }
 
 /** The d20s for a roll: the ones the roller sent, and any still missing rolled here. Advantage and Disadvantage take two. */
-export function d20sFor(mode: RollMode, sent: readonly number[] = []): number[] {
+export function d20sFor(mode: RollMode, sent: readonly number[] = [], rng: Rng = Math.random): number[] {
   const dice = sent.slice(0, mode === "normal" ? 1 : 2)
-  while (dice.length < (mode === "normal" ? 1 : 2)) dice.push(rollD20())
+  while (dice.length < (mode === "normal" ? 1 : 2)) dice.push(rollD20(rng))
   return dice
 }
 
 /** One die of the given size, for damage. */
-export const rollDie = (sides: number): number => Math.floor(Math.random() * sides) + 1
+export const rollDie = (sides: number, rng: Rng = Math.random): number => Math.floor(rng() * sides) + 1
