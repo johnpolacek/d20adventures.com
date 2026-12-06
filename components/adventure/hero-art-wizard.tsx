@@ -13,6 +13,10 @@ import { HeroFigureCard, type SeatedHeroTarget } from "./lobby-figure-picker"
 
 const wellClass = "rounded-xl border border-white/10 bg-[#0d0d13]/90 p-4 shadow-[inset_0_2px_8px_rgba(0,0,0,0.45)] sm:p-5"
 const errorClass = "rounded-lg border border-red-400/30 bg-red-950/40 px-3 py-2 font-sans text-xs text-red-200"
+// The dialog a hero's art is made in, wide enough for the portrait with the standee's front and back beside it.
+const artDialogClass ="max-h-[90vh] gap-6 overflow-y-auto sm:max-w-4xl"
+// The gold frame a hero's picture sits in.
+const goldFrame = "rounded-xl border border-accent-300/45 bg-gradient-to-b from-accent-300/20 via-accent-300/5 to-accent-300/15 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.6)]"
 
 type Step = "portrait" | "figure"
 
@@ -32,12 +36,15 @@ function PortraitCanvas({
   working,
   caption,
   onExpand,
+  className = "max-w-72",
 }: {
   src: string
   name: string
   working: boolean
   caption?: string
   onExpand?: () => void
+  // How wide the canvas may grow, or where it sits in a grid.
+  className?: string
 }) {
   const [top, setTop] = useState(src)
   const [under, setUnder] = useState<string | null>(null)
@@ -90,7 +97,7 @@ function PortraitCanvas({
     </>
   )
   return (
-    <div className="w-full max-w-72 shrink-0 rounded-xl border border-accent-300/45 bg-gradient-to-b from-accent-300/20 via-accent-300/5 to-accent-300/15 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.6)]">
+    <div className={cn(goldFrame, "w-full shrink-0", className)}>
       {interactive ? (
         <Button
           variant="plain"
@@ -103,6 +110,65 @@ function PortraitCanvas({
         </Button>
       ) : (
         <div className={frameClass}>{inner}</div>
+      )}
+    </div>
+  )
+}
+
+// One side of the hero's full-body standee, in the portrait's gold frame and as tall as the portrait beside it.
+// Clicking it opens the larger view on that side.
+function StandeeTile({
+  src,
+  name,
+  side,
+  working,
+  onExpand,
+  onError,
+}: {
+  src: string
+  name: string
+  side: "front" | "back"
+  working: boolean
+  onExpand: () => void
+  onError: () => void
+}) {
+  const wellClass =
+    "relative aspect-[3/5] w-full overflow-hidden rounded-lg bg-[radial-gradient(circle_at_50%_40%,#4c556e_0%,#2b3142_100%)] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.5)] sm:aspect-auto"
+  const inner = (
+    <>
+      <img
+        src={src}
+        alt={`${name}’s ${side} view`}
+        onError={onError}
+        className={cn(
+          "absolute inset-0 size-full object-contain p-2",
+          !working && "transition-transform duration-300 ease-max group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+        )}
+      />
+      <span className="absolute top-2 left-2 rounded-full border border-white/15 bg-black/65 px-2 py-0.5 font-mono text-4xs tracking-label text-accent-200 uppercase backdrop-blur-xs">
+        {side}
+      </span>
+      {working && (
+        <div aria-hidden="true" className="absolute inset-0 bg-black/35">
+          <div className="portrait-sheen absolute inset-0" />
+        </div>
+      )}
+    </>
+  )
+  return (
+    <div className={cn(goldFrame, "flex")}>
+      {working ? (
+        <div className={wellClass}>{inner}</div>
+      ) : (
+        <Button
+          variant="plain"
+          type="button"
+          onClick={onExpand}
+          aria-label={`View larger ${side} view of ${name}`}
+          className={cn(wellClass, "group block cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-300/80")}
+        >
+          {inner}
+        </Button>
       )}
     </div>
   )
@@ -222,6 +288,10 @@ export function PortraitStep({
   onPaint: () => void
 }) {
   const [expanded, setExpanded] = useState(false)
+  // Which picture the larger view opens on.
+  const [view, setView] = useState<"portrait" | "front" | "back">("portrait")
+  // Standee pictures that did not load, by address, so a repaint's new ones are tried afresh.
+  const [missing, setMissing] = useState<string[]>([])
 
   const first = name.split(" ")[0] || name
   const working = phase === "asking" || phase === "queued" || phase === "running"
@@ -252,24 +322,57 @@ export function PortraitStep({
             ? `${first} keeps the portrait they have. Trying again does not use a repaint.`
             : `${first} is still waiting on a portrait.`
           : painted
-            ? `This is how ${first} looks at the table.`
+            ? ""
             : `${first} wears this until a portrait is painted from your description.`
   // A hero not yet painted is painted free. One already painted spends a repaint.
   const spends = painted
   const canPaint = !working && (!spends || left > 0)
+  const expand = (to: "portrait" | "front" | "back") => {
+    setView(to)
+    setExpanded(true)
+  }
+  // The sides of the standee that loaded. A side whose picture is missing leaves the row.
+  const sides = standee ? (["front", "back"] as const).filter((side) => !missing.includes(standee[side])) : []
+  const canvas = (
+    <PortraitCanvas
+      src={src}
+      name={name}
+      working={working}
+      caption={phase === "running" ? "Painting" : waitsOnHost ? "Host Offline" : "In Line"}
+      onExpand={canExpand ? () => expand("portrait") : undefined}
+      className={sides.length ? "col-span-2 sm:col-span-1" : undefined}
+    />
+  )
   return (
-    <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start sm:gap-6">
-      <PortraitCanvas
-        src={src}
-        name={name}
-        working={working}
-        caption={phase === "running" ? "Painting" : waitsOnHost ? "Host Offline" : "In Line"}
-        onExpand={canExpand ? () => setExpanded(true) : undefined}
-      />
+    <div className={sides.length ? "grid gap-5" : "flex flex-col items-center gap-5 sm:flex-row sm:items-start sm:gap-6"}>
+      {standee && sides.length ? (
+        // The portrait with the standee's front and back beside it, all one height.
+        <div
+          className={cn(
+            "grid grid-cols-2 gap-3",
+            sides.length === 2 ? "sm:grid-cols-[minmax(0,127fr)_minmax(0,60fr)_minmax(0,60fr)]" : "sm:grid-cols-[minmax(0,127fr)_minmax(0,60fr)]"
+          )}
+        >
+          {canvas}
+          {sides.map((side) => (
+            <StandeeTile
+              key={side}
+              src={standee[side]}
+              name={name}
+              side={side}
+              working={working}
+              onExpand={() => expand(side)}
+              onError={() => setMissing((gone) => [...gone, standee[side]])}
+            />
+          ))}
+        </div>
+      ) : (
+        canvas
+      )}
       <div className="grid min-w-0 flex-1 content-start gap-3.5" aria-live="polite">
         <div className="grid gap-1.5">
           <h3 className="font-display text-lg leading-tight text-white">{title}</h3>
-          <p className="font-sans text-sm text-white/70">{body}</p>
+          {body && <p className="font-sans text-sm text-white/70">{body}</p>}
         </div>
         {appearance && (
           <div className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2.5">
@@ -296,7 +399,7 @@ export function PortraitStep({
         )}
       </div>
 
-      {canExpand && <PortraitLightbox open={expanded} onOpenChange={setExpanded} name={name} portraitSrc={lightboxPortrait} standee={standee} />}
+      {canExpand && <PortraitLightbox open={expanded} onOpenChange={setExpanded} name={name} portraitSrc={lightboxPortrait} standee={standee} initialView={view} />}
     </div>
   )
 }
@@ -580,7 +683,7 @@ export function HeroArtWizard({
       )}
 
       <Dialog open={!done} onOpenChange={(open) => !open && finish(true)}>
-        <DialogContent className="max-h-[90vh] gap-6 overflow-y-auto sm:max-w-2xl">
+        <DialogContent className={artDialogClass}>
           <div className="flex flex-wrap items-end justify-between gap-3 pr-6">
             <div>
               <div className={siteLabel}>Your Hero’s Art</div>
@@ -625,7 +728,7 @@ export function HeroArtWizard({
             <PortraitStep
               name={pc.name}
               appearance={pc.appearance}
-              src={pictureAt(portrait, 288)}
+              src={pictureAt(portrait, standee ? 448 : 288)}
               largeSrc={waiting ? undefined : pictureAt(portrait, 960)}
               standee={standee}
               phase={phase}
