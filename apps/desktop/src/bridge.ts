@@ -35,8 +35,19 @@ export const account = (command: AccountRequest) => invoke<AccountResponse & { e
 // Feedback goes to the website through the account command, so Rust adds the token here too.
 export const feedback = (command: Omit<FeedbackCommand, "token">) => invoke<FeedbackResponse | null>("account_command", { command })
 export const openSite = (path: string) => invoke<void>("open_site", { path })
-// Whether play needs a linked account, and whether a token is stored. Answered by Rust without a network call.
-export const accountInfo = () => invoke<{ required: boolean; linked: boolean }>("account_info")
+// Whether play needs a linked account, whether a token is stored, and which site this build talks to.
+// Answered by Rust without a network call.
+export type AccountInfo = {
+  required: boolean
+  linked: boolean
+  site: string
+  local: boolean
+  canSwitchSite: boolean
+  localSite: string
+}
+export const accountInfo = () => invoke<AccountInfo>("account_info")
+// Dev builds only: switches between d20adventures.com and localhost without restarting the app.
+export const setSiteUrl = (url: string) => invoke<AccountInfo>("set_site_url", { url })
 // Optional local fal API key for host-run custom 3D figure generation. Stored 0600 on disk; never returned to the webview.
 export const falKeyInfo = () => invoke<{ configured: boolean }>("fal_key_info")
 export const setFalKey = (key: string) => invoke<{ configured: boolean }>("set_fal_key", { key })

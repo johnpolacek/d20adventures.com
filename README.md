@@ -66,9 +66,10 @@ The same core runs in two places: the website, backed by Convex, and a Tauri des
 
 ```sh
 pnpm install
-pnpm dev          # Convex, the website and the desktop app
+pnpm dev          # Convex, the website and the desktop app (pointed at localhost)
 pnpm dev:web      # Convex and the website only
-pnpm dev:app      # Desktop app only
+pnpm dev:app      # Desktop app pointed at a local website
+pnpm desktop:dev  # Desktop app pointed at d20adventures.com
 pnpm dev:fresh    # Kill ports and clear .next/dev first, then dev
 ```
 

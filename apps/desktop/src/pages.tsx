@@ -17,6 +17,7 @@ import type { AdventureInfo } from "../runtime/game"
 import type { Hero } from "../runtime/heroes"
 import type { SaveSummary } from "../runtime/store"
 import type { OpenAiConfigInfo } from "./bridge"
+import { PROD_SITE_URL, siteHostLabel } from "./site"
 import { type FigureArt, STOCK_FIGURES } from "./figures"
 import { fittingModel, gpuMemory, LOCAL_GM_TIERS } from "./gpu-memory"
 import { type RowMotion, useLeaving } from "@d20/ui/leaving"
@@ -707,6 +708,13 @@ export function HostingPage(props: {
   onSaveFalKey?: (key: string) => Promise<void>
   onClearFalKey?: () => Promise<void>
   onRefreshCapabilities?: () => void
+  site?: {
+    current: string
+    local: boolean
+    localSite: string
+    busy?: boolean
+    onSwitch: (url: string) => void
+  }
 }) {
   const [falDraft, setFalDraft] = useState("")
   const [savingFal, setSavingFal] = useState(false)
@@ -797,6 +805,43 @@ export function HostingPage(props: {
   )
   return (
     <PageShell title="Hosting">
+      {props.site && (
+        <section className="mx-auto mb-10 max-w-3xl">
+          <SectionDivider>Website (Dev)</SectionDivider>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/55 p-5">
+            <div className="min-w-0">
+              <div className="font-display text-base text-white">{siteHostLabel(props.site.current)}</div>
+              <div className="font-sans text-xs text-white/60">
+                {props.site.local
+                  ? "Invite links point to your local dev server and only work on this computer."
+                  : "Invite links point to d20adventures.com so friends can join from any browser."}
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button
+                variant="outline"
+                size="xs"
+                type="button"
+                active={!props.site.local}
+                disabled={props.site.busy || !props.site.local}
+                onClick={() => props.site?.onSwitch(PROD_SITE_URL)}
+              >
+                d20adventures.com
+              </Button>
+              <Button
+                variant="outline"
+                size="xs"
+                type="button"
+                active={props.site.local}
+                disabled={props.site.busy || props.site.local}
+                onClick={() => props.site?.onSwitch(props.site.localSite)}
+              >
+                {siteHostLabel(props.site.localSite)}
+              </Button>
+            </div>
+          </div>
+        </section>
+      )}
       <section className="mx-auto max-w-3xl">
         <SectionDivider>Local &amp; Custom AI</SectionDivider>
         {props.onRefreshProviders && (

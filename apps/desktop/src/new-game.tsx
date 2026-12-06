@@ -87,6 +87,9 @@ export function NewGame(props: {
   listPrices: Record<string, number>
   linked: boolean | "offline"
   onLink?: () => void
+  // Set when pointed at a local dev server (e.g. "localhost:3000"), so the host sees it before inviting.
+  localSite?: string
+  onSwitchToLive?: () => void
   capabilities?: HostFigureCapabilities | null
   onSaveFalKey?: (key: string) => Promise<void>
   // Hosting the adventure on the website for friends instead: the player's heroes, and the heroes held for guests.
@@ -522,6 +525,16 @@ export function NewGame(props: {
         </Presence>
         <Presence show={hosting && sized && !hostable} motion="fade" asChild>
           <p className="text-sm text-accent-300">{flex ? "Add a guest seat." : "Play a hero, or invite at least two."}</p>
+        </Presence>
+        <Presence show={hosting && Boolean(props.localSite)} motion="fade" asChild>
+          <div className="flex items-center gap-2 rounded-lg border border-accent-400/30 bg-accent-400/10 px-3 py-1.5 font-sans text-xs text-accent-200">
+            <span>Hosting on {props.localSite} (local only)</span>
+            {props.onSwitchToLive && (
+              <Button variant="outline" size="xs" type="button" disabled={props.busy} onClick={props.onSwitchToLive}>
+                Use d20adventures.com
+              </Button>
+            )}
+          </div>
         </Presence>
         {props.onCancel && (
           <Button variant="caps" disabled={props.busy} onClick={props.onCancel}>

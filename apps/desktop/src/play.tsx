@@ -43,6 +43,7 @@ import { hostedArt, hostedFigures, hostedPending, hostedSave, hostedWork, myHero
 import { HostedLobby } from "./hosted-lobby"
 import { useHostedVoice } from "./hosted-voice"
 import { type Locked, NewGame } from "./new-game"
+import { PROD_SITE_URL, siteHostLabel } from "./site"
 import { AdventuresPage, CharactersPage, type Page, HostingPage } from "./pages"
 import {
   CommandQueue,
@@ -187,8 +188,25 @@ export function DesktopGame() {
       }),
     [keepArt]
   )
+  // Hosted games: state from the website, and every game this account hosts. While route.kind === "hosted"
+  // the app polls it sequentially (AbortController-backed), and the host worker runs its GM jobs.
+  const [hosted, setHosted] = useState<HostedState | null>(null)
+  const [hostedList, setHostedList] = useState<HostedSummary[]>([])
+  const [worker, setWorker] = useState<HostWorkerState | null>(null)
+  const pollRef = useRef<HostedPollController<HostedState, HostWorkerState> | null>(null)
+  if (!pollRef.current) pollRef.current = new HostedPollController<HostedState, HostWorkerState>()
+
   // Playing needs a linked account. Home holds at the link step until there is one.
-  const acct = useAccount({ onPacks: () => void invoke({ kind: "load" }) })
+  const acct = useAccount({
+    onPacks: () => void invoke({ kind: "load" }),
+    onSiteChange: () => {
+      pollRef.current?.stop()
+      setHosted(null)
+      setHostedList([])
+      setWorker(null)
+      setUserRoute((cur) => (cur.kind === "hosted" ? { kind: "menu", page: "adventures" } : cur))
+    },
+  })
   const route = resolveAppRoute(userRoute, { accountReady: acct.ready, gated: acct.gated, loaded })
   const routeRef = useRef(route)
   routeRef.current = route
@@ -277,12 +295,6 @@ export function DesktopGame() {
     setCreated(res.heroes?.find((h) => !before.has(h.id))?.id ?? null)
     return true
   }
-  // Hosted games: state from the website, and every game this account hosts. While route.kind === "hosted"
-  // the app polls it sequentially (AbortController-backed), and the host worker runs its GM jobs.
-  const [hosted, setHosted] = useState<HostedState | null>(null)
-  const [hostedList, setHostedList] = useState<HostedSummary[]>([])
-  const pollRef = useRef<HostedPollController<HostedState, HostWorkerState> | null>(null)
-  if (!pollRef.current) pollRef.current = new HostedPollController<HostedState, HostWorkerState>()
   // Guests' heroes the worker painted are read from the data folder, as the app shows only local pictures.
   const guestArt = hosted ? Object.keys(hostedArt(hosted)).join() : ""
   useEffect(() => {
@@ -352,14 +364,13 @@ export function DesktopGame() {
     await clearFalKey()
     refreshCapabilities()
   }
-  const [worker, setWorker] = useState<HostWorkerState | null>(null)
   const [sending, setSending] = useState(false)
   const shownFailure = useRef<string | null>(null)
   const linked = acct.state?.linked === true
   useEffect(() => {
-    if (!linked || route.kind !== "menu" || route.page !== "home") return
+    if (!linked || route.kind !== "menu" || (route.page !== "home" && route.page !== "adventures")) return
     void host({ kind: "hostList" }).then((r) => r.hosted && setHostedList(r.hosted))
-  }, [linked, route.kind, route.kind === "menu" ? route.page : null])
+  }, [linked, acct.site, route.kind, route.kind === "menu" ? route.page : null])
   // Sequential host poll loop: active ONLY when route.kind === "hosted" (stops immediately on acct.gated or route exit).
   useEffect(() => {
     const poller = pollRef.current!
@@ -597,6 +608,18 @@ export function DesktopGame() {
             onSaveFalKey={saveFalKey}
             onStart={(ais) => void act(() => host({ kind: "hostStart", adventureId: hosting, ais }))}
             onHome={goHome}
+            onSwitchToLive={
+              acct.canSwitchSite
+                ? () => {
+                    const planId = hosted.adventure.planId
+                    void acct.switchSite(PROD_SITE_URL).then((ok) => {
+                      if (!ok) return
+                      if (planId) pickAdventure(planId)
+                      setUserRoute({ kind: "setup" })
+                    })
+                  }
+                : undefined
+            }
           />
         )}
       </Presence>
@@ -677,6 +700,17 @@ export function DesktopGame() {
                         onSaveFalKey={saveFalKey}
                         onClearFalKey={removeFalKey}
                         onRefreshCapabilities={refreshCapabilities}
+                        site={
+                          acct.canSwitchSite
+                            ? {
+                                current: acct.site,
+                                local: acct.local,
+                                localSite: acct.localSite,
+                                busy: acct.busy,
+                                onSwitch: (url) => void acct.switchSite(url),
+                              }
+                            : undefined
+                        }
                       />
                     )}
                     {screen === "new" && (
@@ -713,6 +747,8 @@ export function DesktopGame() {
                             listPrices={listPrices}
                             linked={acct.state?.linked ?? false}
                             onLink={() => void acct.start()}
+                            localSite={acct.local ? siteHostLabel(acct.site) : undefined}
+                            onSwitchToLive={acct.canSwitchSite && acct.local ? () => void acct.switchSite(PROD_SITE_URL) : undefined}
                             capabilities={capabilities}
                             onHost={(you, invites, ais, open, approve, watch, each, bring, flex, figurePolicy, portraitPolicy, portraitRepaints) =>
                               void hostGame(you, invites, ais, open, approve, watch, each, bring, flex, figurePolicy, portraitPolicy, portraitRepaints)

@@ -8,16 +8,17 @@ import { Rule } from "@d20/ui/site"
 import { cardVariants } from "@d20/ui/card"
 import { cn } from "@/lib/utils"
 import type { AccountResponse, AccountState, LinkState } from "../runtime/account"
-import { account, accountInfo, openSite } from "./bridge"
+import { account, accountInfo, type AccountInfo, openSite, setSiteUrl } from "./bridge"
+import { DEFAULT_LOCAL_SITE_URL, PROD_SITE_URL, siteHostLabel } from "./site"
 
 type Waiting = Extract<LinkState, { status: "waiting" }>
 
 // The computer's link to a website account: the app shows a code, the player approves it on the website.
 // Playing needs a linked account (owner, 2026-10-08). Development builds skip that unless D20_REQUIRE_ACCOUNT is set.
 // Once linked, each status check downloads the story packs of owned adventures, and onPacks reloads the game's list.
-export function useAccount(opts: { onPacks: () => void }) {
-  // From Rust before any network call: whether play needs an account, and whether a token is stored.
-  const [info, setInfo] = useState<{ required: boolean; linked: boolean } | null>(null)
+export function useAccount(opts: { onPacks: () => void; onSiteChange?: (info: AccountInfo) => void }) {
+  // From Rust before any network call: whether play needs an account, whether a token is stored, and which site we talk to.
+  const [info, setInfo] = useState<AccountInfo | null>(null)
   const [state, setState] = useState<AccountState | null>(null)
   const [owned, setOwned] = useState<string[]>([])
   const [failed, setFailed] = useState<string[]>([])
@@ -29,6 +30,8 @@ export function useAccount(opts: { onPacks: () => void }) {
   // The parent passes a new callback each render. Keep the latest without re-running the status check.
   const onPacks = useRef(opts.onPacks)
   onPacks.current = opts.onPacks
+  const onSiteChange = useRef(opts.onSiteChange)
+  onSiteChange.current = opts.onSiteChange
   const settle = useCallback((res: AccountResponse) => {
     setState(res.account)
     if (res.account.linked === true) setOwned((res.adventures ?? []).filter((a) => a.owned).map((a) => a.id))
@@ -41,7 +44,16 @@ export function useAccount(opts: { onPacks: () => void }) {
   useEffect(() => {
     void accountInfo()
       .then(setInfo)
-      .catch(() => setInfo({ required: false, linked: false }))
+      .catch(() =>
+        setInfo({
+          required: false,
+          linked: false,
+          site: PROD_SITE_URL,
+          local: false,
+          canSwitchSite: false,
+          localSite: DEFAULT_LOCAL_SITE_URL,
+        })
+      )
     void account({ kind: "accountStatus" })
       .then(settle)
       .catch(() => setState({ linked: "offline" }))
@@ -110,12 +122,43 @@ export function useAccount(opts: { onPacks: () => void }) {
     }
   }, [settle])
 
+  const switchSite = useCallback(
+    async (url: string) => {
+      stop()
+      setBusy(true)
+      setError(null)
+      try {
+        const next = await setSiteUrl(url)
+        setInfo(next)
+        setState(null)
+        setOwned([])
+        onSiteChange.current?.(next)
+        try {
+          settle(await account({ kind: "accountStatus" }))
+        } catch {
+          setState({ linked: "offline" })
+        }
+        return true
+      } catch (e) {
+        setError(String(e))
+        return false
+      } finally {
+        setBusy(false)
+      }
+    },
+    [stop, settle]
+  )
+
   // A stored token lets play begin while the website check runs, so a linked player is never held up offline.
   const linkedNow = state ? state.linked !== false : info?.linked
   return {
     ready: info !== null,
     required: info?.required ?? false,
     gated: Boolean(info?.required && !linkedNow),
+    site: info?.site ?? PROD_SITE_URL,
+    local: info?.local ?? false,
+    canSwitchSite: info?.canSwitchSite ?? false,
+    localSite: info?.localSite ?? DEFAULT_LOCAL_SITE_URL,
     state,
     owned,
     failed,
@@ -126,6 +169,7 @@ export function useAccount(opts: { onPacks: () => void }) {
     stop,
     refresh,
     unlink,
+    switchSite,
   }
 }
 
@@ -178,51 +222,84 @@ function Waiting({ account: a }: { account: Account }) {
 export function AccountBadge({ account: a }: { account: Account }) {
   const state = a.ready && !a.gated ? a.state : null
   const view = state?.linked === true ? "linked" : state?.linked === "offline" ? "offline" : "unlinked"
+  const otherSite = a.local ? PROD_SITE_URL : a.localSite
+  const switchLabel = `Switch to ${siteHostLabel(otherSite)}`
   return (
-    <Presence show={Boolean(state)} motion="fade" className="flex items-center">
-      {state && (
-        <Swap id={view} className="flex items-center">
-          {state.linked === true ? (
-            <Menu>
-              <MenuTrigger
-                aria-label={`Account, ${state.account}`}
-                // Undoes the header's paper filter, which doubles saturation and turns hues 30 degrees.
-                className="my-2 grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-600 font-display text-sm text-white hue-rotate-30 saturate-50 transition-[scale,filter] duration-150 ease-snap hover:brightness-110 active:scale-90"
-              >
-                {state.avatar ? <img src={state.avatar} alt="" className="h-full w-full object-cover" /> : state.account.slice(0, 1).toUpperCase()}
-              </MenuTrigger>
-              <MenuContent align="end" className={cn(cardVariants({ variant: "frame" }), "w-64 p-3")}>
-                <p className="truncate px-1 text-sm text-zinc-300">{state.account}</p>
-                <MenuItem className={buttonClassName("outline", "sm", "mt-3 w-full justify-center data-highlighted:bg-action-950/90")} disabled={a.busy} onSelect={() => void a.unlink()}>
-                  Unlink
-                </MenuItem>
-              </MenuContent>
-            </Menu>
-          ) : state.linked === "offline" ? (
-            <Menu>
-              <MenuTrigger className={buttonClassName("emboss", "sm", "my-2 px-4 py-1 font-display text-sm normal-case tracking-normal")}>
-                Offline
-              </MenuTrigger>
-              <MenuContent align="end" className={cn(cardVariants({ variant: "frame" }), "w-64 p-3")}>
-                <p className="px-1 text-sm text-zinc-300">Could not reach D20 Adventures. This computer is still linked.</p>
-                <MenuItem className={buttonClassName("outline", "sm", "mt-3 w-full justify-center data-highlighted:bg-action-950/90")} disabled={a.busy} onSelect={() => void a.refresh()}>
-                  <Steady busy={a.busy} label="Checking…">
-                    Retry
-                  </Steady>
-                </MenuItem>
-                <MenuItem className={buttonClassName("outline", "sm", "mt-2 w-full justify-center data-highlighted:bg-action-950/90")} disabled={a.busy} onSelect={() => void a.unlink()}>
-                  Unlink
-                </MenuItem>
-              </MenuContent>
-            </Menu>
-          ) : (
-            <Button variant="emboss" className="my-2 px-4 py-1 font-display text-sm normal-case tracking-normal" disabled={a.busy || Boolean(a.link)} onClick={() => void a.start()}>
-              Link Account
-            </Button>
-          )}
-        </Swap>
+    <div className="flex items-center gap-2.5">
+      {a.ready && a.local && (
+        <span
+          title={`Connected to ${a.site}`}
+          className="rounded border border-accent-950/30 bg-accent-950/10 px-1.5 py-0.5 font-mono text-4xs uppercase tracking-label text-accent-950/80"
+        >
+          localhost
+        </span>
       )}
-    </Presence>
+      <Presence show={Boolean(state)} motion="fade" className="flex items-center">
+        {state && (
+          <Swap id={view} className="flex items-center">
+            {state.linked === true ? (
+              <Menu>
+                <MenuTrigger
+                  aria-label={`Account, ${state.account}`}
+                  // Undoes the header's paper filter, which doubles saturation and turns hues 30 degrees.
+                  className="my-2 grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-600 font-display text-sm text-white hue-rotate-30 saturate-50 transition-[scale,filter] duration-150 ease-snap hover:brightness-110 active:scale-90"
+                >
+                  {state.avatar ? <img src={state.avatar} alt="" className="h-full w-full object-cover" /> : state.account.slice(0, 1).toUpperCase()}
+                </MenuTrigger>
+                <MenuContent align="end" className={cn(cardVariants({ variant: "frame" }), "w-64 p-3")}>
+                  <p className="truncate px-1 text-sm text-zinc-300">{state.account}</p>
+                  {a.canSwitchSite && (
+                    <>
+                      <p className="mt-1 truncate px-1 font-mono text-3xs text-zinc-400">{siteHostLabel(a.site)}</p>
+                      <MenuItem
+                        className={buttonClassName("outline", "sm", "mt-3 w-full justify-center data-highlighted:bg-action-950/90")}
+                        disabled={a.busy}
+                        onSelect={() => void a.switchSite(otherSite)}
+                      >
+                        {switchLabel}
+                      </MenuItem>
+                    </>
+                  )}
+                  <MenuItem className={buttonClassName("outline", "sm", `${a.canSwitchSite ? "mt-2" : "mt-3"} w-full justify-center data-highlighted:bg-action-950/90`)} disabled={a.busy} onSelect={() => void a.unlink()}>
+                    Unlink
+                  </MenuItem>
+                </MenuContent>
+              </Menu>
+            ) : state.linked === "offline" ? (
+              <Menu>
+                <MenuTrigger className={buttonClassName("emboss", "sm", "my-2 px-4 py-1 font-display text-sm normal-case tracking-normal")}>
+                  Offline
+                </MenuTrigger>
+                <MenuContent align="end" className={cn(cardVariants({ variant: "frame" }), "w-64 p-3")}>
+                  <p className="px-1 text-sm text-zinc-300">Could not reach {siteHostLabel(a.site)}. This computer is still linked.</p>
+                  <MenuItem className={buttonClassName("outline", "sm", "mt-3 w-full justify-center data-highlighted:bg-action-950/90")} disabled={a.busy} onSelect={() => void a.refresh()}>
+                    <Steady busy={a.busy} label="Checking…">
+                      Retry
+                    </Steady>
+                  </MenuItem>
+                  {a.canSwitchSite && (
+                    <MenuItem
+                      className={buttonClassName("outline", "sm", "mt-2 w-full justify-center data-highlighted:bg-action-950/90")}
+                      disabled={a.busy}
+                      onSelect={() => void a.switchSite(otherSite)}
+                    >
+                      {switchLabel}
+                    </MenuItem>
+                  )}
+                  <MenuItem className={buttonClassName("outline", "sm", "mt-2 w-full justify-center data-highlighted:bg-action-950/90")} disabled={a.busy} onSelect={() => void a.unlink()}>
+                    Unlink
+                  </MenuItem>
+                </MenuContent>
+              </Menu>
+            ) : (
+              <Button variant="emboss" className="my-2 px-4 py-1 font-display text-sm normal-case tracking-normal" disabled={a.busy || Boolean(a.link)} onClick={() => void a.start()}>
+                Link Account
+              </Button>
+            )}
+          </Swap>
+        )}
+      </Presence>
+    </div>
   )
 }
 

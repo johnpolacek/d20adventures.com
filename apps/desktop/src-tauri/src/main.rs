@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use serde_json::Value;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::{path::PathBuf, process::Stdio};
 use tauri::Manager;
 mod files;
@@ -62,18 +62,53 @@ fn node() -> Result<PathBuf, String> {
         .find(|p| p.is_file())
         .ok_or("Install Node.js 24 or newer to run the local GM.".into())
 }
-// The game's website. Development builds can point at a local server with D20_SITE_URL.
-fn site_url() -> String {
+const PROD_SITE_URL: &str = "https://d20adventures.com";
+const DEFAULT_LOCAL_SITE_URL: &str = "http://localhost:3000";
+static SITE_URL: OnceLock<std::sync::Mutex<String>> = OnceLock::new();
+
+fn parse_site_url(raw: &str) -> Option<String> {
+    if raw.contains(['\n', '\r']) {
+        return None;
+    }
+    let trimmed = raw.trim().trim_end_matches('/');
+    if trimmed.is_empty()
+        || trimmed.len() > 512
+        || trimmed.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
+        return None;
+    }
+    let valid = trimmed
+        .strip_prefix("https://")
+        .is_some_and(|rest| !rest.is_empty() && !rest.starts_with('/'))
+        || trimmed
+            .strip_prefix("http://localhost:")
+            .is_some_and(|rest| !rest.is_empty())
+        || trimmed
+            .strip_prefix("http://127.0.0.1:")
+            .is_some_and(|rest| !rest.is_empty());
+    valid.then(|| trimmed.to_string())
+}
+fn env_site_url() -> Option<String> {
     std::env::var("D20_SITE_URL")
         .ok()
-        .filter(|url| {
-            url.starts_with("https://")
-                || url.starts_with("http://localhost:")
-                || url.starts_with("http://127.0.0.1:")
-        })
-        .unwrap_or_else(|| "https://d20adventures.com".into())
-        .trim_end_matches('/')
-        .to_string()
+        .and_then(|url| parse_site_url(&url))
+}
+fn site_cell() -> &'static std::sync::Mutex<String> {
+    SITE_URL.get_or_init(|| {
+        std::sync::Mutex::new(env_site_url().unwrap_or_else(|| PROD_SITE_URL.into()))
+    })
+}
+// The game's website. Development builds can point at a local server with D20_SITE_URL and switch at runtime.
+fn site_url() -> String {
+    site_cell().lock().unwrap().clone()
+}
+fn is_local_site(url: &str) -> bool {
+    site_slug(url) == "localhost"
+}
+fn local_dev_site_url() -> String {
+    env_site_url()
+        .filter(|url| is_local_site(url))
+        .unwrap_or_else(|| DEFAULT_LOCAL_SITE_URL.into())
 }
 // Saves, rosters and downloaded packs. Development builds can use another folder with D20_DATA_DIR, so a test run
 // never touches real saves.
@@ -493,7 +528,40 @@ async fn host_running(worker: tauri::State<'_, HostWorker>) -> Result<Value, Str
 fn account_info(app: tauri::AppHandle) -> Value {
     let required = !cfg!(debug_assertions) || std::env::var_os("D20_REQUIRE_ACCOUNT").is_some();
     let linked = read_token(&app).is_some();
-    serde_json::json!({ "required": required, "linked": linked })
+    let site = site_url();
+    serde_json::json!({
+        "required": required,
+        "linked": linked,
+        "site": site,
+        "local": is_local_site(&site),
+        "canSwitchSite": cfg!(debug_assertions),
+        "localSite": local_dev_site_url(),
+    })
+}
+// Development builds can switch between d20adventures.com and the local dev server without restarting.
+#[tauri::command]
+async fn set_site_url(
+    app: tauri::AppHandle,
+    link: tauri::State<'_, HostLink>,
+    worker: tauri::State<'_, HostWorker>,
+    url: String,
+) -> Result<Value, String> {
+    if !cfg!(debug_assertions) {
+        return Err("Site switching is only available in development builds.".into());
+    }
+    let next = parse_site_url(&url).ok_or("Enter a valid https:// or http://localhost URL.")?;
+    {
+        let mut current = site_cell().lock().unwrap();
+        *current = next;
+    }
+    if let Some((_, mut old)) = worker.0.lock().await.take() {
+        let _ = old.kill().await;
+    }
+    *worker.1.lock().unwrap() = serde_json::json!({ "type": "stopped" });
+    if let Some((mut child, _, _)) = link.0.lock().await.take() {
+        let _ = child.kill().await;
+    }
+    Ok(account_info(app))
 }
 // Fills the screen, or returns to a window. Answers whether the window is now fullscreen.
 #[tauri::command]
@@ -783,6 +851,7 @@ fn main() {
             host_running,
             narrator_command,
             account_info,
+            set_site_url,
             fal_key_info,
             set_fal_key,
             clear_fal_key,
@@ -803,7 +872,10 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{append_crash_log, site_slug, token_file_name, CRASH_LOG_MAX_BYTES};
+    use super::{
+        append_crash_log, is_local_site, parse_site_url, site_slug, token_file_name,
+        CRASH_LOG_MAX_BYTES,
+    };
 
     #[test]
     fn append_crash_log_writes_and_rotates_past_cap() {
@@ -845,5 +917,27 @@ mod tests {
             token_file_name(true, "http://127.0.0.1:3058"),
             "device-token.dev.localhost"
         );
+    }
+
+    #[test]
+    fn parse_and_classify_site_urls() {
+        assert_eq!(
+            parse_site_url("https://d20adventures.com/"),
+            Some("https://d20adventures.com".into())
+        );
+        assert_eq!(
+            parse_site_url("http://localhost:3000/"),
+            Some("http://localhost:3000".into())
+        );
+        assert_eq!(
+            parse_site_url("http://127.0.0.1:3058"),
+            Some("http://127.0.0.1:3058".into())
+        );
+        assert_eq!(parse_site_url("http://example.com"), None);
+        assert_eq!(parse_site_url("https://"), None);
+        assert_eq!(parse_site_url("https://d20adventures.com\n"), None);
+        assert!(is_local_site("http://localhost:3000"));
+        assert!(is_local_site("http://127.0.0.1:3058"));
+        assert!(!is_local_site("https://d20adventures.com"));
     }
 }

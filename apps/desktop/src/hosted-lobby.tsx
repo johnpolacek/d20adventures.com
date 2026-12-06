@@ -23,6 +23,7 @@ import type { GuestHero, GuestSeat, HostedSummary } from "../../../lib/host/serv
 import type { HostedJob } from "../runtime/host-commands"
 import type { LocalFigureOption } from "../runtime/local-figures"
 import { CharacterArtPicker } from "./character-art"
+import { isLocalSiteUrl } from "./site"
 import { type RowMotion, useLeaving } from "@d20/ui/leaving"
 
 const wellClass = "rounded-xl border border-white/10 bg-black/45 p-4 shadow-[inset_0_2px_8px_rgba(0,0,0,0.5)]"
@@ -730,6 +731,8 @@ export function HostedLobby(props: {
   // Where guests choose first, the heroes nobody chose that go to AI. The rest are the host's.
   onStart: (ais?: string[]) => void
   onHome: () => void
+  // Dev builds only: switches out of a localhost lobby onto d20adventures.com.
+  onSwitchToLive?: () => void
 }) {
   const seats = props.summary.seats ?? []
   const requests = props.summary.requests ?? []
@@ -763,6 +766,8 @@ export function HostedLobby(props: {
   const openCount = seats.length + props.summary.open + (unchosen?.length ? 0 : Math.max(0, left.length - 1))
   const totalSeats = seatedCount + openCount
   const hasInvite = seatRows.length > 0 || left.length > 1 || props.summary.open > 0 || !props.summary.held
+  const localInvite =
+    isLocalSiteUrl(props.summary.invite) || isLocalSiteUrl(props.summary.openInvite) || seats.some((s) => isLocalSiteUrl(s.invite))
   const inviteHeading = props.summary.open > 0
     ? `Invite · ${props.summary.flex ? "Open invite" : "Any hero"}`
     : left.length > 1
@@ -805,6 +810,16 @@ export function HostedLobby(props: {
                 ))}
                 {!props.summary.held && <InviteLink label="Invite link" url={props.summary.invite} />}
               </div>
+              {localInvite && (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent-400/30 bg-accent-400/10 px-3 py-2 font-sans text-xs text-accent-200">
+                  <span>Local dev server — invite links only work on this computer.</span>
+                  {props.onSwitchToLive && (
+                    <Button variant="outline" size="xs" type="button" disabled={props.busy} onClick={props.onSwitchToLive}>
+                      Switch to d20adventures.com
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
