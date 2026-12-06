@@ -134,7 +134,7 @@ function GmMusing({ note }: { note?: string }) {
   }, [note])
   const line = note ?? MUSINGS[order[at % order.length]]
   return (
-    <div key={line} className={cn("mt-1.5 font-serif text-sm text-accent-soft italic", leaving ? "gm-musing-out" : "gm-musing-in")}>
+    <div key={line} role="status" aria-live="polite" className={cn("mt-1.5 font-serif text-sm text-accent-soft italic", leaving ? "gm-musing-out" : "gm-musing-in")}>
       {line}
     </div>
   )

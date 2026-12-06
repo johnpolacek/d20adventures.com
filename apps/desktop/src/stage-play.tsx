@@ -80,7 +80,8 @@ import {
 } from "./stage-choreographer"
 import { useSceneFiles } from "./files"
 import { isRelevantParagraph, perHeroView } from "./per-hero-view"
-import { forAdventure, livePanel, type PerAdventure, replyKey } from "./stage-play-state"
+import { forAdventure, livePanel, type Panel, type PerAdventure, replyKey } from "./stage-play-state"
+import { resolveStageShortcut, STAGE_SHORTCUTS } from "./stage-shortcuts"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
 import { loadPlay, loadPronunciations } from "./stage-data"
 
@@ -249,7 +250,7 @@ export function StagePlay(props: {
   const { onError, onEscape, onStage } = props
 
   const [draft, setDraft] = useState("")
-  const [open, setOpen] = useState<"journal" | "chat" | "settings" | "map" | "feedback" | "pack" | "merchant" | null>(null)
+  const [open, setOpen] = useState<Panel | null>(null)
   const [merchantId, setMerchantId] = useState<string | null>(null)
   const [playback, dispatch] = useReducer(playbackReducer, save?.adventure._id ?? null, initialPlaybackState)
   const reading = isReadingOf(playback)
@@ -1304,20 +1305,33 @@ export function StagePlay(props: {
     if (!stage || !el) return
     let down = [0, 0]
     let hoverKey = ""
+    let hoverRaf = 0
+    let lastX = 0
+    let lastY = 0
     const pd = (e: PointerEvent) => {
       down = [e.clientX, e.clientY]
     }
     const pm = (e: PointerEvent) => {
       if (e.buttons) return
-      const r = el.getBoundingClientRect()
-      const hit = stage.pickTarget(e.clientX - r.left, e.clientY - r.top)
-      const nextKey = hit ? `${hit.kind}:${hit.id}` : ""
-      if (nextKey === hoverKey) return
-      hoverKey = nextKey
-      el.style.cursor = hit ? "pointer" : ""
-      setHoveredTarget(hit)
+      lastX = e.clientX
+      lastY = e.clientY
+      if (hoverRaf) return
+      hoverRaf = requestAnimationFrame(() => {
+        hoverRaf = 0
+        const r = el.getBoundingClientRect()
+        const hit = stage.pickTarget(lastX - r.left, lastY - r.top)
+        const nextKey = hit ? `${hit.kind}:${hit.id}` : ""
+        if (nextKey === hoverKey) return
+        hoverKey = nextKey
+        el.style.cursor = hit ? "pointer" : ""
+        setHoveredTarget(hit)
+      })
     }
     const pl = () => {
+      if (hoverRaf) {
+        cancelAnimationFrame(hoverRaf)
+        hoverRaf = 0
+      }
       if (!hoverKey) return
       hoverKey = ""
       el.style.cursor = ""
@@ -1334,6 +1348,7 @@ export function StagePlay(props: {
     el.addEventListener("pointerleave", pl)
     el.addEventListener("pointerup", pu)
     return () => {
+      if (hoverRaf) cancelAnimationFrame(hoverRaf)
       el.style.cursor = ""
       setHoveredTarget(null)
       el.removeEventListener("pointerdown", pd)
@@ -1360,22 +1375,98 @@ export function StagePlay(props: {
       removeEventListener("blur", blur)
     }
   }, [])
+  const shortcutsRef = useRef<{
+    hidden: boolean
+    hasMap: boolean
+    hasPack: boolean
+    reading: boolean
+    auto: boolean
+    paused: boolean
+    canContinueRoll: boolean
+    advance: () => void
+    stepBack: () => void
+    stepNext: () => void
+    leaveRoll: () => void
+  }>({
+    hidden: false,
+    hasMap: false,
+    hasPack: false,
+    reading: false,
+    auto: false,
+    paused: false,
+    canContinueRoll: false,
+    advance: () => {},
+    stepBack: () => {},
+    stepNext: () => {},
+    leaveRoll: () => {},
+  })
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement
       if (target.matches?.("input,textarea,select,[contenteditable]")) return
       // Over the stage, a screen or dialog keeps the keys to itself.
       if (overlay.current || target.closest?.('[role="dialog"],[role="alertdialog"]') || document.querySelector('[aria-modal="true"]')) return
-      if (e.key.toLowerCase() === "h" && !openRef.current) setHidden((h) => !h)
-      // A popup that took Escape prevents its default, so the page stays put.
-      if (e.key === "Escape" && !e.defaultPrevented) {
-        setOpen(null)
-        setCardId(null)
-        onEscape?.()
+      const cur = shortcutsRef.current
+      const shots = Object.keys(stage?.shots ?? {})
+      const action = resolveStageShortcut({
+        key: e.key,
+        metaKey: e.metaKey,
+        ctrlKey: e.ctrlKey,
+        altKey: e.altKey,
+        defaultPrevented: e.defaultPrevented,
+        onButton: Boolean(target.closest?.('button,a,[role="button"]')),
+        open: openRef.current,
+        hidden: cur.hidden,
+        hasMap: cur.hasMap,
+        hasPack: cur.hasPack,
+        reading: cur.reading,
+        auto: cur.auto,
+        canContinueRoll: cur.canContinueRoll,
+        shotCount: shots.length,
+      })
+      if (!action) return
+      switch (action.kind) {
+        case "escape":
+          if (cur.hidden) {
+            setHidden(false)
+            return
+          }
+          setOpen(null)
+          setCardId(null)
+          onEscape?.()
+          return
+        case "toggle-hidden":
+          setHidden((h) => !h)
+          return
+        case "toggle-panel":
+          setOpen((prev) => (prev === action.panel ? null : action.panel))
+          return
+        case "shot": {
+          const view = shots[action.index]
+          if (view) choreographerRef.current?.selectShot(view)
+          return
+        }
+        case "advance":
+          e.preventDefault()
+          cur.advance()
+          return
+        case "toggle-pause":
+          e.preventDefault()
+          dispatch({ type: "SET_PAUSED", paused: !cur.paused })
+          return
+        case "step-back":
+          e.preventDefault()
+          cur.stepBack()
+          return
+        case "step-next":
+          e.preventDefault()
+          cur.stepNext()
+          return
+        case "leave-roll":
+          e.preventDefault()
+          cur.leaveRoll()
+          return
       }
-      if (openRef.current) return
-      const view = Object.keys(stage?.shots ?? {})[Number(e.key) - 1]
-      if (view) choreographerRef.current?.selectShot(view)
     }
     addEventListener("keydown", fn)
     return () => removeEventListener("keydown", fn)
@@ -1600,6 +1691,40 @@ export function StagePlay(props: {
   // A game's first stage, still being built on black. The story and the cards wait for it under Loading: put up over
   // the build, which holds the window up for seconds, the story card drew half laid out.
   const opening = Boolean(save && scene && !stage && !stageError && builtFor !== adventureOf(sceneId))
+  const stepBack = () => {
+    const prev = past ? paragraph - 1 : prevReadable(relevant, paragraph - 1)
+    if (prev >= 0) dispatch({ type: "STEP_BACK", relevant })
+    else goTo(roundBefore, "end")
+  }
+  const stepNext = () => {
+    const next = past ? (paragraph < text.length - 1 ? paragraph + 1 : -1) : nextReadable(relevant, paragraph + 1, text.length)
+    if (next >= 0) dispatch({ type: "STEP_NEXT", paragraphCount: text.length, relevant })
+    else if (roundAfter) goTo(roundAfter, "start")
+    else if (!auto) advance()
+  }
+  shortcutsRef.current = {
+    hidden,
+    hasMap: Boolean(city),
+    hasPack: Boolean(props.onInventory),
+    reading: Boolean(on && reading && !opening && !sceneWaits),
+    auto,
+    paused: paused || tour.open,
+    canContinueRoll: Boolean(on && held && !props.busy),
+    advance,
+    stepBack,
+    stepNext,
+    leaveRoll,
+  }
+  const savePhoto = useCallback(async () => {
+    const blob = await stage?.capture()
+    if (!blob) return
+    const slug = (shown?.encounterId || save?.adventure.title || "stage").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+    const a = document.createElement("a")
+    a.href = URL.createObjectURL(blob)
+    a.download = `d20-${slug || "stage"}.png`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+  }, [stage, shown?.encounterId, save?.adventure.title])
   // Where the narration sits over a scene, and the button that brings it back.
   const nook = compact ? "bottom-[118px] left-8 w-[min(460px,45vw)]" : "bottom-[84px] left-8 w-[min(460px,35vw)]"
   return (
@@ -1737,16 +1862,8 @@ export function StagePlay(props: {
                 paused={paused || tour.open}
                 onPause={(next) => dispatch({ type: "SET_PAUSED", paused: next })}
                 onReplay={replay}
-                onBack={() => {
-                  const prev = past ? paragraph - 1 : prevReadable(relevant, paragraph - 1)
-                  if (prev >= 0) dispatch({ type: "STEP_BACK", relevant })
-                  else goTo(roundBefore, "end")
-                }}
-                onNext={() => {
-                  const next = past ? (paragraph < text.length - 1 ? paragraph + 1 : -1) : nextReadable(relevant, paragraph + 1, text.length)
-                  if (next >= 0) dispatch({ type: "STEP_NEXT", paragraphCount: text.length, relevant })
-                  else goTo(roundAfter, "start")
-                }}
+                onBack={stepBack}
+                onNext={stepNext}
                 onSkip={() => (past ? toNow() : dispatch({ type: "SKIP_READING" }))}
                 onContinue={advance}
                 canBack={Boolean(roundBefore)}
@@ -2060,17 +2177,42 @@ export function StagePlay(props: {
                   </div>
                 </>
               )}
-              <Pill className="mt-2" onClick={() => setHidden(true)}>
-                Hide UI
-              </Pill>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Pill onClick={() => setHidden(true)}>Hide UI</Pill>
+                <Pill disabled={!stage} onClick={() => void savePhoto()}>
+                  Save photo
+                </Pill>
+                <Pill onClick={() => setOpen("shortcuts")}>Shortcuts · ?</Pill>
+              </div>
+            </section>
+          </Presence>
+          <Presence show={on && open === "shortcuts"} motion="drop" asChild>
+            <section className={`${panel} absolute right-10 top-24 z-panel w-80 p-6`} aria-label="Keyboard shortcuts">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <Heading variant="h2">Shortcuts</Heading>
+                <Pill onClick={closePanel}>Close</Pill>
+              </div>
+              <dl className="space-y-2 text-xs">
+                {STAGE_SHORTCUTS.map((item) => (
+                  <div key={item.keys} className="flex items-center justify-between gap-4">
+                    <dt className="text-muted-foreground">{item.label}</dt>
+                    <dd className="shrink-0 rounded border border-foreground/20 bg-foreground/5 px-2 py-0.5 font-mono text-4xs text-foreground">{item.keys}</dd>
+                  </div>
+                ))}
+              </dl>
             </section>
           </Presence>
         </>
       )}
       <Presence show={hidden} motion="rise" asChild>
-        <Pill className="absolute bottom-4 right-4 z-overlay" onClick={() => setHidden(false)}>
-          Show interface · H
-        </Pill>
+        <div className="absolute bottom-4 right-4 z-overlay flex items-center gap-2">
+          {stage && (
+            <Pill onClick={() => void savePhoto()}>
+              Save photo
+            </Pill>
+          )}
+          <Pill onClick={() => setHidden(false)}>Show interface · H</Pill>
+        </div>
       </Presence>
       {props.children}
     </StageHud>

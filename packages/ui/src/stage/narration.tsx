@@ -271,34 +271,36 @@ export function Narration({
             )}
           </span>
         </div>
-        {shownRoll ? (
-          <div className={cn("transition-opacity duration-150", visible ? "opacity-100" : "opacity-0", compact ? "py-0.5" : "py-1")}>
-            {visible && <RollResult key={`${index}-${shown}`} roll={shownRoll} compact={compact} pace={shownPace} />}
-          </div>
-        ) : shownFeature ? (
-          <div className={cn("transition-opacity duration-150", visible ? "opacity-100" : "opacity-0", compact ? "py-0.5" : "py-1")}>
-            <FeatureEntry feature={shownFeature} compact={compact} />
-          </div>
-        ) : (
-          <p
-            className={cn(
-              "font-serif text-foreground transition-opacity duration-150",
-              visible ? "opacity-100" : "opacity-0",
-              compact ? "text-2xs leading-snug" : "text-sm leading-[1.65]",
-              "cursor-pointer"
-            )}
-            onClick={() => {
-              if (held) {
-                setStayed(false)
-                if (paused) setPaused(false)
-              } else {
-                setPaused(true)
-              }
-            }}
-          >
-            {shown}
-          </p>
-        )}
+        <div aria-live="polite" aria-atomic="true">
+          {shownRoll ? (
+            <div className={cn("transition-opacity duration-150", visible ? "opacity-100" : "opacity-0", compact ? "py-0.5" : "py-1")}>
+              {visible && <RollResult key={`${index}-${shown}`} roll={shownRoll} compact={compact} pace={shownPace} />}
+            </div>
+          ) : shownFeature ? (
+            <div className={cn("transition-opacity duration-150", visible ? "opacity-100" : "opacity-0", compact ? "py-0.5" : "py-1")}>
+              <FeatureEntry feature={shownFeature} compact={compact} />
+            </div>
+          ) : (
+            <p
+              className={cn(
+                "font-serif text-foreground transition-opacity duration-150",
+                visible ? "opacity-100" : "opacity-0",
+                compact ? "text-2xs leading-snug" : "text-sm leading-[1.65]",
+                "cursor-pointer"
+              )}
+              onClick={() => {
+                if (held) {
+                  setStayed(false)
+                  if (paused) setPaused(false)
+                } else {
+                  setPaused(true)
+                }
+              }}
+            >
+              {shown}
+            </p>
+          )}
+        </div>
         <div className={cn("flex items-center justify-between gap-3", compact ? "mt-1.5" : "mt-3")}>
           {/* Long narrations get smaller dots, so the row stays one line beside the controls. */}
           <div className={cn("flex min-w-0 flex-wrap", count > 10 ? "gap-[3px]" : "gap-1")} role="presentation">

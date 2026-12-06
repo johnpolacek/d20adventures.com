@@ -1,6 +1,6 @@
 // Decisions StagePlay makes about its own state, kept pure so they can be tested apart from React.
 
-export type Panel = "journal" | "chat" | "settings" | "map" | "feedback" | "pack" | "merchant"
+export type Panel = "journal" | "chat" | "settings" | "map" | "feedback" | "pack" | "merchant" | "shortcuts"
 
 /**
  * What a reply being written belongs to: the round in play and the hero who acts in it. A past round read again never
