@@ -1,0 +1,137 @@
+{
+  "id": "barrel",
+  "ok": true,
+  "failures": [],
+  "total_tris": 3820,
+  "tri_budget": 4500,
+  "bounds_m": {
+    "actual": [
+      0.7602,
+      0.7765,
+      1.0018
+    ],
+    "expected": [
+      0.78,
+      0.78,
+      1.0
+    ],
+    "delta": [
+      0.0198,
+      0.0035,
+      0.0018
+    ]
+  },
+  "origin": {
+    "center_x": 0.0003,
+    "center_y": -0.0103,
+    "base_z": 0.0
+  },
+  "max_part_gap_mm": 0.0,
+  "parts": [
+    {
+      "id": "staves",
+      "parent": "ground",
+      "material": "wood_oak",
+      "tris": 2232,
+      "size_cm": [
+        76.0,
+        75.1,
+        100.2
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "inner_liner",
+      "parent": "staves",
+      "material": "wood_core",
+      "tris": 176,
+      "size_cm": [
+        72.2,
+        73.3,
+        86.2
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "top_head",
+      "parent": "staves",
+      "material": "wood_oak_aged",
+      "tris": 284,
+      "size_cm": [
+        63.1,
+        62.7,
+        2.6
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "bottom_head",
+      "parent": "staves",
+      "material": "wood_oak_aged",
+      "tris": 100,
+      "size_cm": [
+        63.1,
+        62.7,
+        2.6
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "bung_plug",
+      "parent": "staves",
+      "material": "wood_trim",
+      "tris": 56,
+      "size_cm": [
+        5.6,
+        4.1,
+        5.3
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "spile_peg",
+      "parent": "top_head",
+      "material": "wood_trim",
+      "tris": 44,
+      "size_cm": [
+        2.8,
+        2.8,
+        4.4
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "iron_hoops",
+      "parent": "staves",
+      "material": "iron_forged",
+      "tris": 928,
+      "size_cm": [
+        75.6,
+        75.6,
+        90.9
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    }
+  ],
+  "export": {
+    "texture_size": 1024,
+    "lod0": {
+      "file": "lod0.glb",
+      "tris": 3820,
+      "bytes": 849164
+    },
+    "lod1": {
+      "file": "lod1.glb",
+      "tris": 1718,
+      "bytes": 232864
+    }
+  },
+  "preview": "preview.png"
+}

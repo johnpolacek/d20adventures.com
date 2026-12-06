@@ -20,6 +20,8 @@ export interface HeroPropDef {
   roles: Record<string, string>
   // Builder's default [width, height, depth] in metres when a set object omits them.
   defaults: [number, number, number]
+  // Optional dimension resolver for builders using non-box params (e.g. barrel's r/h).
+  dimensions?: (o: ObjLike) => [number, number, number]
   file?: string
 }
 
@@ -28,6 +30,16 @@ export const HERO_PROPS: Record<string, HeroPropDef> = {
     id: "strongbox",
     roles: { wood: "crate", inner: "crateDark", iron: "iron" },
     defaults: [1.35, 0.85, 0.92],
+  },
+  barrel: {
+    id: "barrel",
+    roles: { barrel: "barrel", iron: "iron" },
+    defaults: [0.76, 1.0, 0.76],
+    dimensions: (o) => {
+      const diameter = typeof o.r === "number" ? o.r * 2 : 0.76
+      const height = typeof o.h === "number" ? o.h : 1.0
+      return [diameter, height, diameter]
+    },
   },
 }
 
@@ -42,6 +54,8 @@ interface ObjLike {
   width?: number
   height?: number
   depth?: number
+  r?: number
+  h?: number
   materials?: Record<string, string>
   children?: ObjLike[]
 }
@@ -95,14 +109,21 @@ export function markBuiltProps(set: SetLike): PropPlacement[] {
         }
         o.materials = { ...o.materials, ...own }
 
+        const [width, height, depth] = def.dimensions
+          ? def.dimensions(o)
+          : [
+              typeof o.width === "number" ? o.width : def.defaults[0],
+              typeof o.height === "number" ? o.height : def.defaults[1],
+              typeof o.depth === "number" ? o.depth : def.defaults[2],
+            ]
         placements.push({
           type: o.type,
           def,
           position: [pos.x, pos.y, pos.z],
           quaternion: [quat.x, quat.y, quat.z, quat.w],
-          width: typeof o.width === "number" ? o.width : def.defaults[0],
-          height: typeof o.height === "number" ? o.height : def.defaults[1],
-          depth: typeof o.depth === "number" ? o.depth : def.defaults[2],
+          width,
+          height,
+          depth,
         })
       }
 

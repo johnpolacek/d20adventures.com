@@ -1,0 +1,149 @@
+{
+  "id": "barrel",
+  "name": "Weathered Oak Coopered Barrel",
+  "builder": "barrel",
+  "notes": "Hero prop replacing the primitive lathe cylinder in packages/stage/src/builders/market.ts (barrelProp, placed 75 times across docks, river piers, taverns, and gates). Forward is -Y in Blender (+Z in glTF/Three.js). Origin at base center (z = 0).",
+  "bounds_m": {
+    "width": 0.78,
+    "depth": 0.78,
+    "height": 1.00
+  },
+  "budget": {
+    "tris": 4500
+  },
+  "checks": {
+    "max_gap_mm": 0.5,
+    "ground_tol_mm": 0.5,
+    "bounds_tol_m": 0.04
+  },
+  "bake": {
+    "size": 1024,
+    "samples": 16,
+    "margin_px": 8,
+    "lod1_ratio": 0.45
+  },
+  "materials": {
+    "wood_oak": {
+      "group": "D20_Wear_Wood",
+      "inputs": {
+        "Base Color": [0.150, 0.084, 0.040],
+        "Dark Color": [0.028, 0.015, 0.007],
+        "Edge Color": [0.34, 0.24, 0.135],
+        "Scale": 6.4,
+        "Wear": 0.88,
+        "Grime": 0.86,
+        "Seed": 3.1
+      }
+    },
+    "wood_oak_aged": {
+      "group": "D20_Wear_Wood",
+      "inputs": {
+        "Base Color": [0.102, 0.060, 0.032],
+        "Dark Color": [0.020, 0.012, 0.006],
+        "Edge Color": [0.28, 0.20, 0.12],
+        "Scale": 7.6,
+        "Wear": 0.90,
+        "Grime": 0.90,
+        "Seed": 17.8
+      }
+    },
+    "wood_trim": {
+      "group": "D20_Wear_Wood",
+      "inputs": {
+        "Base Color": [0.078, 0.044, 0.022],
+        "Dark Color": [0.016, 0.009, 0.005],
+        "Edge Color": [0.25, 0.175, 0.095],
+        "Scale": 7.2,
+        "Wear": 0.86,
+        "Grime": 0.92,
+        "Seed": 9.4
+      }
+    },
+    "wood_core": {
+      "group": "D20_Wear_Wood",
+      "inputs": {
+        "Base Color": [0.024, 0.014, 0.008],
+        "Dark Color": [0.008, 0.005, 0.003],
+        "Edge Color": [0.05, 0.032, 0.016],
+        "Scale": 7.0,
+        "Wear": 0.15,
+        "Grime": 0.96,
+        "Seed": 11.2
+      }
+    },
+    "iron_forged": {
+      "group": "D20_Wear_Iron",
+      "inputs": {
+        "Base Color": [0.030, 0.033, 0.038],
+        "Edge Color": [0.48, 0.50, 0.55],
+        "Rust Color": [0.18, 0.052, 0.015],
+        "Wear": 0.90,
+        "Rust": 0.82,
+        "Seed": 6.7
+      }
+    }
+  },
+  "dimensions_cm": {
+    "height": 100.0,
+    "bilge_r": 38.0,
+    "head_r": 31.2,
+    "stave_count": 18,
+    "stave_t": 2.6,
+    "stave_gap": 0.28,
+    "head_recess": 4.8,
+    "head_t": 2.4,
+    "head_planks": 5,
+    "head_gap": 0.35,
+    "hoop_t": 0.7,
+    "chime_hoop_h": 4.4,
+    "bilge_hoop_h": 3.6,
+    "bung_r": 2.8,
+    "bung_protrude": 1.6,
+    "spile_r": 1.4,
+    "spile_protrude": 2.4
+  },
+  "parts": [
+    {
+      "id": "staves",
+      "parent": "ground",
+      "material": "wood_oak",
+      "notes": "18 individual curved oak staves with chamfered seam gaps, chime lip, and subtle cooperage wear resting flat at z = 0"
+    },
+    {
+      "id": "inner_liner",
+      "parent": "staves",
+      "material": "wood_core",
+      "notes": "Dark shadowed interior liner behind stave seams and head gaps so crevices stay deep"
+    },
+    {
+      "id": "top_head",
+      "parent": "staves",
+      "material": "wood_oak_aged",
+      "notes": "5 recessed oak headboards fitted into the upper croze groove with plank gaps"
+    },
+    {
+      "id": "bottom_head",
+      "parent": "staves",
+      "material": "wood_oak_aged",
+      "notes": "Recessed lower oak barrel head seated inside the bottom chime"
+    },
+    {
+      "id": "bung_plug",
+      "parent": "staves",
+      "material": "wood_trim",
+      "notes": "Tapered oak bung stopper driven into the front bilge stave"
+    },
+    {
+      "id": "spile_peg",
+      "parent": "top_head",
+      "material": "wood_trim",
+      "notes": "Small tapered oak vent spile peg set off-center in the top head"
+    },
+    {
+      "id": "iron_hoops",
+      "parent": "staves",
+      "material": "iron_forged",
+      "notes": "4 tapered forged iron cooper hoops with staggered riveted lap-joint overlaps"
+    }
+  ]
+}
