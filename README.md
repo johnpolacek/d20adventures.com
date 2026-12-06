@@ -66,11 +66,11 @@ The same core runs in two places: the website, backed by Convex, and a Tauri des
 
 ```sh
 pnpm install
-pnpm dev          # Convex, the website and the desktop app (pointed at localhost)
-pnpm dev:web      # Convex and the website only
-pnpm dev:app      # Desktop app pointed at a local website
-pnpm desktop:dev  # Desktop app pointed at d20adventures.com
-pnpm dev:fresh    # Kill ports and clear .next/dev first, then dev
+pnpm dev            # Convex, the website and the desktop app (app defaults to d20adventures.com)
+pnpm dev:web        # Convex and the website only
+pnpm dev:app        # Desktop app pointed at d20adventures.com (switch to localhost inside the app)
+pnpm dev:app:local  # Desktop app pointed at a local website (http://localhost:3000)
+pnpm dev:fresh      # Kill ports and clear .next/dev first, then dev
 ```
 
 Copy `.env.example` to `.env.local` and fill in the required keys: Convex, Clerk, a shared store secret and Gemini.
