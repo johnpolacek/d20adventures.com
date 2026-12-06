@@ -269,9 +269,28 @@ export function HeroCreator(props: {
   ] as const
   // The hero's painted portrait, or a silhouette until the host paints theirs.
   const standIn = hero && ((hero.painted && props.painted?.portrait) || HERO_SILHOUETTE)
+  const artNote = props.artNote?.length ? props.artNote : undefined
   const review = hero && (
     <div className="grid gap-4">
-      <div className={cn(inlineWell, "grid gap-5", props.figures !== false && "md:grid-cols-[220px_1fr]")}>
+      <div className={cn(inlineWell, "grid gap-5", (props.figures !== false || artNote) && "md:grid-cols-[220px_1fr]")}>
+        {/* What art the hero gets at a hosted table, beside their name: a gold-ringed stand-in and the host's word on it. */}
+        {artNote && (
+          <div className="grid grid-cols-[auto_1fr] content-start items-center gap-x-4 gap-y-3 md:grid-cols-1 md:items-start">
+            <div className={cn(siteLabel, "col-span-full")}>Player Character Art</div>
+            {standIn && (
+              <img
+                src={standIn}
+                alt=""
+                className="m-1.5 size-20 rounded-full border-2 border-accent-300 object-cover object-[50%_15%] shadow-[0_0_0_5px_rgb(8_8_11),0_0_0_6px_color-mix(in_oklab,var(--color-accent-300)_45%,transparent),0_0_40px_color-mix(in_oklab,var(--color-accent-300)_16%,transparent)] md:size-24"
+              />
+            )}
+            <ul className="grid gap-1.5 font-sans text-sm text-white/75">
+              {artNote.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div hidden={props.figures === false}>
           <div className={cn(siteLabel, "mb-2")}>Figure</div>
           <div className="grid grid-cols-2 gap-2">
@@ -342,34 +361,6 @@ export function HeroCreator(props: {
           </div>
         </Group>
       )}
-      {props.artNote?.length ? (
-        // A plate with no header that hugs its words. The stand-in is a gold-ringed medallion taller than the plate, so it
-        // breaks out above and below, and the margin keeps it off the plates beside. It sits at the left of the column,
-        // its outer ring on the line the other plates start at, and the plate starts behind its middle, so no border
-        // shows to its left. Its dark inner ring hides the plate's border where the two cross.
-        <section
-          className={cn(
-            "enter-rise relative flex flex-col items-start gap-5 rounded-xl border border-white/10 bg-black/35 p-5 sm:my-6 sm:block sm:py-3 sm:pr-6",
-            standIn ? "sm:ml-13.5 sm:pl-20" : "sm:pl-6",
-          )}
-        >
-          {standIn && (
-            <img
-              src={standIn}
-              alt=""
-              className="size-20 shrink-0 rounded-full border-2 border-accent-300 object-cover object-[50%_15%] shadow-[0_0_0_5px_rgb(8_8_11),0_0_0_6px_color-mix(in_oklab,var(--color-accent-300)_45%,transparent),0_0_40px_color-mix(in_oklab,var(--color-accent-300)_16%,transparent)] sm:absolute sm:top-1/2 sm:-left-12 sm:size-24 sm:-translate-y-1/2"
-            />
-          )}
-          <div className="grid gap-2">
-            <h3 className="font-display text-xl font-bold tracking-wide text-accent-300">Player Character Art</h3>
-            <ul className="grid gap-1.5 font-sans text-sm text-white/75">
-              {props.artNote.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      ) : null}
       {/* A hero being edited has their sheet read back here, the one place to see it. A new hero chose theirs a step ago. */}
       {sheet && props.editing && (
         <Group title="Character Sheet" note="Their rules as they stand. Levels change them.">

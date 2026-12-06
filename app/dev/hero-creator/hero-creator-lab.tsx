@@ -3,6 +3,7 @@
 import { useState } from "react"
 import type { HeroDraft } from "@/apps/desktop/runtime/heroes"
 import { HeroCreator } from "@/apps/desktop/src/hero-creator"
+import { playerArtNote } from "@d20/gm-core/host/figures"
 
 const WELCOME = {
   races: ["Human", "Elf", "Dwarf", "Half-Elf", "Halfling", "Gnome", "Half-Orc"],
@@ -11,7 +12,8 @@ const WELCOME = {
 const HOOKS = ["Bringing an offering to the Church of Valkara.", "Looking for work as a caravan guard.", "Following a debt that fled to the city."]
 
 // `inline` shows it as the website's lobby does, on the page. Without it, it opens as the desktop app's dialog.
-export function HeroCreatorLab({ inline }: { inline?: boolean }) {
+// `art` adds the note a hosted table that paints its heroes shows on the last step.
+export function HeroCreatorLab({ inline, art }: { inline?: boolean; art?: boolean }) {
   const [busy, setBusy] = useState(false)
   const [said, setSaid] = useState("")
   const [round, setRound] = useState(0)
@@ -23,6 +25,7 @@ export function HeroCreatorLab({ inline }: { inline?: boolean }) {
         options={WELCOME}
         adventure={{ id: "welcome-to-kordavos", hooks: HOOKS }}
         figures={false}
+        artNote={art ? playerArtNote("paint", "hi3d") : undefined}
         busy={busy}
         onDraft={async (idea, making) => {
           setBusy(true)
