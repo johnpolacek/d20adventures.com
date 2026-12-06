@@ -57,7 +57,7 @@ export function RunAnswer({ check, answer, faults, pass, replies }: { check: Rec
           <thead>
             <tr>
               <th scope="col">Field</th>
-              <th scope="col">Wanted</th>
+              <th scope="col">Expected</th>
               <th scope="col">Ruled</th>
             </tr>
           </thead>

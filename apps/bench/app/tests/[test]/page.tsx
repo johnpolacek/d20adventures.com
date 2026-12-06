@@ -139,7 +139,7 @@ export default async function Test({ params }: Props) {
           <Plaque title="The Right Ruling">
             <Ruling ruling={c.ruling} />
             <p className="b-fine b-roll-foot">A Bonus Action the test does not name, or a target number off the game’s ladder of 5, 10, 15, 20, 25 and 30, also fails a run.</p>
-            <CheckJson check={c.check} />
+            {!call && <CheckJson check={c.check} />}
           </Plaque>
         </div>
       </div>
@@ -147,7 +147,7 @@ export default async function Test({ params }: Props) {
       {call && (
         <>
           <Divider />
-          <Sent call={call} system={sent.system} gitSha={sent.gitSha} />
+          <Sent call={call} system={sent.system} gitSha={sent.gitSha} ruling={c.ruling} check={c.check} />
         </>
       )}
 

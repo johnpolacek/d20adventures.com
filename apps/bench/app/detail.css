@@ -965,6 +965,13 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     padding: 12px 0;
     border-top: 1px solid var(--up-line);
   }
+  .b-sent-part.is-first {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .b-sent-note {
+    margin: 4px 0 8px;
+  }
   .b-outline {
     margin: 0;
     padding: 0;
@@ -1028,7 +1035,7 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     overflow-wrap: anywhere;
   }
   .b-schema {
-    max-height: 720px;
+    max-height: 460px;
     overflow: auto;
   }
   .b-schema > span {
