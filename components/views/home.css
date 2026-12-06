@@ -50,7 +50,7 @@
     min-height: max(100svh, 21rem);
   }
   .home-title {
-    margin-top: 7.25rem;
+    margin-top: 6.75rem;
     font-size: 2.75rem;
     line-height: 1;
   }
@@ -69,6 +69,9 @@
     font-size: 1rem;
   }
   .home-cta > :not(:first-child) {
+    width: auto;
+    padding: 0.5rem 1rem;
+    font-size: 0.7222rem;
     letter-spacing: 0.06em;
   }
   .home-cta > :nth-child(2) {
