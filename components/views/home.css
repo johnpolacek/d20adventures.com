@@ -19,19 +19,19 @@
   background-color: #08080f;
 }
 
-/* Display headings on the landing page: pale sunlit gold at the crown warming into amber below. */
+/* Display headings on the landing page: pale gold at the crown warming into muted amber below. */
 .home-heading {
   background: linear-gradient(
     180deg,
     var(--color-accent-100) 0%,
-    var(--color-accent-300) 48%,
-    var(--color-accent-400) 74%,
-    var(--color-accent-500) 100%
+    var(--color-accent-200) 45%,
+    color-mix(in oklab, var(--color-accent-500) 60%, var(--color-muted-foreground)) 78%,
+    color-mix(in oklab, var(--color-accent-600) 55%, var(--color-muted-foreground)) 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 2px 14px color-mix(in oklab, var(--color-accent-500) 20%, transparent));
+  filter: drop-shadow(0 2px 12px color-mix(in oklab, var(--color-accent-500) 12%, transparent));
 }
 .home-heading::selection {
   -webkit-text-fill-color: var(--color-accent-100);
