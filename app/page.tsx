@@ -31,13 +31,13 @@ export default function HomePage() {
             gets one screen of it (home.css). */}
         <div className="home-hero flex min-h-[max(100svh,100vw,30rem)] lg:min-h-[max(100svh,36rem)] flex-col relative overflow-hidden bg-[#010104]">
           <HomeAdventure>
-            <h1 className="home-title text-4xl sm:text-6xl font-display text-center w-full mt-14 sm:mt-28 fade-in delay-100 relative z-10" style={textShadowSpreadLight}>
+            <h1 className="home-title text-4xl sm:text-6xl font-display text-center w-full mt-18 sm:mt-[8.75rem] [@media(max-height:719px)]:lg:mt-28 fade-in delay-100 relative z-10" style={textShadowSpreadLight}>
               <span className="sr-only">Experience the Thrill of the D20</span>
               <span aria-hidden="true">
                 <span className="block sm:inline">EXpeRienCe</span> <span className="inline-block scale-75 sm:scale-90 -mx-2 sm:mx-0">tHe</span> Thrill
               </span>
             </h1>
-            <div className="home-block flex flex-col items-center justify-center absolute bottom-12 sm:bottom-16 [@media(max-height:719px)]:lg:bottom-10 w-full z-10 px-5">
+            <div className="home-block flex flex-col items-center justify-center absolute bottom-16 sm:bottom-[11svh] [@media(max-height:719px)]:lg:bottom-11 w-full z-10 px-5">
               <h2 aria-hidden="true" className="home-of text-lg sm:text-2xl font-bold font-display text-center w-full fade-in delay-[180ms] relative z-10" style={textShadowSpreadLight}>
                 Of tHe
               </h2>
@@ -45,7 +45,7 @@ export default function HomePage() {
                 D20
               </h2>
               {/* What the game is, for someone who has never heard of it. */}
-              <p className="fade-in delay-[300ms] relative z-10 mt-4 sm:mt-10 [@media(max-height:719px)]:lg:mt-3 mb-3 sm:mb-4 max-w-[21rem] sm:max-w-xl lg:max-w-none text-center font-serif text-[0.9375rem] sm:text-lg leading-snug text-white text-balance" style={textShadowSpreadLight}>
+              <p className="fade-in delay-[300ms] relative z-10 mt-2 sm:mt-2 mb-3 sm:mb-4 max-w-[21rem] sm:max-w-xl lg:max-w-none text-center font-serif text-[0.9375rem] sm:text-lg leading-snug text-white text-balance" style={textShadowSpreadLight}>
                 A free, open source 5E RPG with an AI Game Master. Play solo in your browser, or host a table for your friends.
               </p>
               <HomeCta demoHref={demoHref} />
