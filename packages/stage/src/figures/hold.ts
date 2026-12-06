@@ -12,7 +12,7 @@ import * as THREE from "three"
 import { IN_HAND, SLUNG, THROWN } from "./clips"
 import type { Armed } from "./fight"
 import { heldBy, staff, wayThrough } from "./props"
-import { sword as armingSword, bow as longbow, dagger as daggerOf, sling as slingOf, type Weapon } from "./weapons"
+import { sword as armingSword, bow as longbow, dagger as daggerOf, disposeWeaponGroup, sling as slingOf, type Weapon } from "./weapons"
 
 // The clips a weapon shows in, beside the game's own two: the library's other sword clips, a sling's cast, and a
 // dagger's thrust and throw.
@@ -206,15 +206,7 @@ export function wield(root: THREE.Object3D): Armed {
       group: g,
       held: false,
       draw: () => {},
-      dispose: () => {
-        g.removeFromParent()
-        g.traverse((m) => {
-          if (m instanceof THREE.Mesh || m instanceof THREE.Line) {
-            m.geometry.dispose()
-            ;(m.material as THREE.Material).dispose()
-          }
-        })
-      },
+      dispose: () => disposeWeaponGroup(g),
     }
     weapons.set(need.what, weapon)
     if ("update" in made) strings.set(weapon, { update: made.update as (to: THREE.Vector3 | null, share: number) => void, seated: g.quaternion.clone() })

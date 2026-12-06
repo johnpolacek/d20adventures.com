@@ -1,0 +1,119 @@
+{
+  "id": "arming-sword",
+  "name": "Knightly Arming Sword",
+  "kind": "Weapons",
+  "notes": "Hero weapon replacing the procedural arming sword in packages/stage/src/figures/weapons.ts. Origin (0,0,0) is the exact center of the grip (radius 1.42 cm, matching hold.ts ROUND.sword). Blade runs along +Z in Blender (+Y in glTF/Three.js), crossguard along +-X, blade flats face +-Y (+-Z in Three.js).",
+  "bounds_m": {
+    "width": 0.224,
+    "depth": 0.029,
+    "height": 1.009
+  },
+  "budget": {
+    "tris": 3500
+  },
+  "checks": {
+    "origin_mode": "grip",
+    "origin_tol_mm": 1.0,
+    "origin_xy_tol_m": 0.01,
+    "max_gap_mm": 0.5,
+    "bounds_tol_m": 0.02,
+    "strict_zfight": true
+  },
+  "bake": {
+    "size": 1024,
+    "samples": 16,
+    "margin_px": 8,
+    "uv_margin_px": 3,
+    "lod1_ratio": 0.48
+  },
+  "materials": {
+    "blade_steel": {
+      "group": "D20_Wear_Steel",
+      "inputs": {
+        "Base Color": [0.72, 0.75, 0.80],
+        "Edge Color": [0.94, 0.96, 0.99],
+        "Patina Color": [0.26, 0.27, 0.30],
+        "Wear": 0.65,
+        "Patina": 0.20,
+        "Roughness": 0.19,
+        "Seed": 2.4
+      }
+    },
+    "hilt_steel": {
+      "group": "D20_Wear_Steel",
+      "inputs": {
+        "Base Color": [0.15, 0.16, 0.18],
+        "Edge Color": [0.64, 0.67, 0.72],
+        "Patina Color": [0.040, 0.042, 0.046],
+        "Wear": 0.82,
+        "Patina": 0.70,
+        "Roughness": 0.34,
+        "Seed": 9.1
+      }
+    },
+    "grip_leather": {
+      "group": "D20_Wear_Leather",
+      "inputs": {
+        "Base Color": [0.062, 0.024, 0.011],
+        "Edge Color": [0.19, 0.090, 0.040],
+        "Crevice Color": [0.011, 0.005, 0.003],
+        "Scale": 150.0,
+        "Wear": 0.76,
+        "Grime": 0.82,
+        "Seed": 5.3
+      }
+    }
+  },
+  "dimensions_cm": {
+    "grip_len": 15.0,
+    "grip_rx": 1.54,
+    "grip_ry": 1.30,
+    "guard_w": 22.4,
+    "guard_z": 8.6,
+    "blade_base_z": 9.4,
+    "blade_len": 78.0,
+    "blade_base_half_w": 2.60,
+    "blade_base_half_t": 0.34,
+    "pommel_center_z": -10.3,
+    "pommel_r": 2.70,
+    "pommel_half_t": 1.32
+  },
+  "parts": [
+    {
+      "id": "grip",
+      "parent": "origin",
+      "material": "grip_leather",
+      "notes": "Oval-barrel cord-wrapped leather grip centered at (0,0,0), mean radius 1.42 cm"
+    },
+    {
+      "id": "ferrules",
+      "parent": "grip",
+      "material": "hilt_steel",
+      "notes": "Upper and lower forged steel grip collars"
+    },
+    {
+      "id": "crossguard",
+      "parent": ["ferrules", "grip"],
+      "material": "hilt_steel",
+      "notes": "Swept octagonal steel crossguard with central ecusson and flared faceted finials"
+    },
+    {
+      "id": "blade",
+      "parent": "crossguard",
+      "material": "blade_steel",
+      "notes": "Oakeshott Type XII honed steel blade with sculpted fuller and diamond-ridge spear point"
+    },
+    {
+      "id": "pommel",
+      "parent": ["ferrules", "grip"],
+      "material": "hilt_steel",
+      "notes": "Chamfered wheel pommel with recessed circular bosses on both flats"
+    },
+    {
+      "id": "peen_block",
+      "parent": "pommel",
+      "material": "hilt_steel",
+      "notes": "Faceted tang peen cap seated at pommel base"
+    }
+  ]
+}

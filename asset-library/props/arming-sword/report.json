@@ -1,0 +1,146 @@
+{
+  "id": "arming-sword",
+  "ok": true,
+  "failures": [],
+  "warnings": [],
+  "total_tris": 2012,
+  "tri_budget": 3500,
+  "bounds_m": {
+    "actual": [
+      0.224,
+      0.0309,
+      1.0105
+    ],
+    "expected": [
+      0.224,
+      0.029,
+      1.009
+    ],
+    "delta": [
+      0.0,
+      0.0019,
+      0.0015
+    ]
+  },
+  "origin": {
+    "center_x": 0.0,
+    "center_y": 0.0,
+    "base_z": -0.1365
+  },
+  "max_part_gap_mm": 0.0,
+  "qa": {
+    "inside_out_islands": {},
+    "inconsistent_normals_edges": {},
+    "nonmanifold_edges": {},
+    "degenerate_faces": {},
+    "zfighting": [],
+    "back_to_back": []
+  },
+  "parts": [
+    {
+      "id": "grip",
+      "parent": "origin",
+      "material": "grip_leather",
+      "tris": 812,
+      "size_cm": [
+        3.7,
+        3.1,
+        15.0
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "ferrules",
+      "parent": "grip",
+      "material": "hilt_steel",
+      "tris": 224,
+      "size_cm": [
+        3.5,
+        2.9,
+        16.0
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "crossguard",
+      "parent": [
+        "ferrules",
+        "grip"
+      ],
+      "material": "hilt_steel",
+      "tris": 272,
+      "size_cm": [
+        22.4,
+        2.9,
+        3.4
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "blade",
+      "parent": "crossguard",
+      "material": "blade_steel",
+      "tris": 320,
+      "size_cm": [
+        5.2,
+        0.7,
+        78.0
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "pommel",
+      "parent": [
+        "ferrules",
+        "grip"
+      ],
+      "material": "hilt_steel",
+      "tris": 320,
+      "size_cm": [
+        5.4,
+        2.6,
+        5.4
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    },
+    {
+      "id": "peen_block",
+      "parent": "pommel",
+      "material": "hilt_steel",
+      "tris": 64,
+      "size_cm": [
+        1.5,
+        1.3,
+        0.8
+      ],
+      "gap_mm": 0.0,
+      "ok": true
+    }
+  ],
+  "export": {
+    "texture_size": 1024,
+    "uv": {
+      "uv_maps": 1,
+      "uv_coverage_pct": 17.0,
+      "uv_overlap_pct": 0.0,
+      "uv_oob_pct": 0.0,
+      "uv_zero_area_faces": 0
+    },
+    "lod0": {
+      "file": "lod0.glb",
+      "tris": 2012,
+      "bytes": 161100
+    },
+    "lod1": {
+      "file": "lod1.glb",
+      "tris": 964,
+      "bytes": 65100
+    }
+  },
+  "preview": "preview.png"
+}

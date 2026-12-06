@@ -1,7 +1,9 @@
-# Builds asset-library/props/wear-library.blend with three shared procedural PBR wear node groups:
-#   - D20_Wear_Wood  (aged timber grain, deep split cracks, vertical water-drip stains, bilge-damp base, chipped pale edges)
-#   - D20_Wear_Iron  (heavy hammered forged iron, deep scale pitting, crusty crevice rust + drip streaks, bright rubbed edges)
-#   - D20_Wear_Stone (hewn ashlar stone, mineral speckle & pitting, chipped pale edges, crevice moss/soot)
+# Builds asset-library/props/wear-library.blend with five shared procedural PBR wear node groups:
+#   - D20_Wear_Wood    (aged timber grain, deep split cracks, vertical water-drip stains, bilge-damp base, chipped pale edges)
+#   - D20_Wear_Iron    (heavy hammered forged iron, deep scale pitting, crusty crevice rust + drip streaks, bright rubbed edges)
+#   - D20_Wear_Stone   (hewn ashlar stone, mineral speckle & pitting, chipped pale edges, crevice moss/soot)
+#   - D20_Wear_Steel   (honed forged weapon steel, directional grind sheen, fine combat nicks, dark oil patina in fullers/crevices)
+#   - D20_Wear_Leather (oiled dark grip leather, fine pebble grain, burnished palm ridges, dark cord-groove grime)
 #
 # Also renders asset-library/props/swatches.png showing all three materials on chamfered test blocks
 # so the procedural shaders can be inspected directly.
@@ -796,6 +798,290 @@ def render_swatches(mats):
     bpy.ops.render.render(write_still=True)
 
 
+def build_steel_group():
+    """Honed weapon steel: directional grind sheen along Z, subtle forge mottling, bright bevels, dark fuller patina."""
+    ng, gi, go = new_group("D20_Wear_Steel")
+    add_socket(ng, "Base Color", "INPUT", "NodeSocketColor", (0.60, 0.62, 0.66, 1.0))
+    add_socket(ng, "Edge Color", "INPUT", "NodeSocketColor", (0.86, 0.88, 0.92, 1.0))
+    add_socket(ng, "Patina Color", "INPUT", "NodeSocketColor", (0.12, 0.125, 0.135, 1.0))
+    add_socket(ng, "Wear", "INPUT", "NodeSocketFloat", 0.65, 0.0, 1.0)
+    add_socket(ng, "Patina", "INPUT", "NodeSocketFloat", 0.45, 0.0, 1.0)
+    add_socket(ng, "Roughness", "INPUT", "NodeSocketFloat", 0.24, 0.05, 0.8)
+    add_socket(ng, "Seed", "INPUT", "NodeSocketFloat", 0.0, -100.0, 100.0)
+
+    L = ng.links
+    N = ng.nodes
+
+    tex = N.new("ShaderNodeTexCoord")
+    seed_vec = N.new("ShaderNodeCombineXYZ")
+    L.new(gi.outputs["Seed"], seed_vec.inputs["X"])
+    L.new(gi.outputs["Seed"], seed_vec.inputs["Y"])
+    L.new(gi.outputs["Seed"], seed_vec.inputs["Z"])
+
+    pos = N.new("ShaderNodeVectorMath")
+    pos.operation = "ADD"
+    L.new(tex.outputs["Object"], pos.inputs[0])
+    L.new(seed_vec.outputs["Vector"], pos.inputs[1])
+
+    # Directional whetstone grind streaks running along blade length (Z)
+    grind_map = N.new("ShaderNodeMapping")
+    grind_map.inputs["Scale"].default_value = (48.0, 48.0, 6.0)
+    L.new(pos.outputs["Vector"], grind_map.inputs["Vector"])
+
+    grind = N.new("ShaderNodeTexNoise")
+    grind.inputs["Scale"].default_value = 3.6
+    grind.inputs["Detail"].default_value = 10.0
+    grind.inputs["Roughness"].default_value = 0.62
+    L.new(grind_map.outputs["Vector"], grind.inputs["Vector"])
+
+    # Subtle forged heat-treat mottling & micro-scratches
+    mottle = N.new("ShaderNodeTexNoise")
+    mottle.inputs["Scale"].default_value = 14.0
+    mottle.inputs["Detail"].default_value = 8.0
+    mottle.inputs["Roughness"].default_value = 0.68
+    L.new(pos.outputs["Vector"], mottle.inputs["Vector"])
+
+    # Tight AO so fullers, ricasso, and guard junctions collect dark oil/tarnish
+    ao = N.new("ShaderNodeAmbientOcclusion")
+    ao.samples = 8
+    ao.inputs["Distance"].default_value = 0.045
+    ao_pow = N.new("ShaderNodeMath")
+    ao_pow.operation = "POWER"
+    ao_pow.inputs[1].default_value = 2.0
+    L.new(ao.outputs["AO"], ao_pow.inputs[0])
+
+    cav = N.new("ShaderNodeMath")
+    cav.operation = "SUBTRACT"
+    cav.inputs[0].default_value = 1.0
+    L.new(ao_pow.outputs["Value"], cav.inputs[1])
+
+    patina_noise = N.new("ShaderNodeMapRange")
+    patina_noise.clamp = True
+    patina_noise.inputs["From Min"].default_value = 0.42
+    patina_noise.inputs["From Max"].default_value = 0.78
+    L.new(mottle.outputs["Fac"], patina_noise.inputs["Value"])
+
+    patina_raw = N.new("ShaderNodeMath")
+    patina_raw.operation = "MAXIMUM"
+    L.new(cav.outputs["Value"], patina_raw.inputs[0])
+    L.new(patina_noise.outputs["Result"], patina_raw.inputs[1])
+
+    patina_mask = N.new("ShaderNodeMath")
+    patina_mask.operation = "MULTIPLY"
+    patina_mask.use_clamp = True
+    L.new(patina_raw.outputs["Value"], patina_mask.inputs[0])
+    L.new(gi.outputs["Patina"], patina_mask.inputs[1])
+
+    # Crisp honed edge highlight along blade ridges, fuller edges, and bevels
+    edge_raw, _ = add_edge_curvature_mask(ng, 0.006, 0.025, 0.24)
+    edge_mask = N.new("ShaderNodeMath")
+    edge_mask.operation = "MULTIPLY"
+    edge_mask.use_clamp = True
+    L.new(edge_raw, edge_mask.inputs[0])
+    L.new(gi.outputs["Wear"], edge_mask.inputs[1])
+
+    # Base color modulated slightly by directional grind
+    grind_mod = N.new("ShaderNodeMapRange")
+    grind_mod.clamp = True
+    grind_mod.inputs["From Min"].default_value = 0.25
+    grind_mod.inputs["From Max"].default_value = 0.75
+    grind_mod.inputs["To Min"].default_value = 0.84
+    grind_mod.inputs["To Max"].default_value = 1.12
+    L.new(grind.outputs["Fac"], grind_mod.inputs["Value"])
+
+    col_base = make_mix_color(ng, "MULTIPLY")
+    col_base.inputs["Factor"].default_value = 0.65
+    L.new(gi.outputs["Base Color"], col_base.inputs["A"])
+    L.new(grind_mod.outputs["Result"], col_base.inputs["B"])
+
+    col_patina = make_mix_color(ng, "MIX")
+    L.new(patina_mask.outputs["Value"], col_patina.inputs["Factor"])
+    L.new(col_base.outputs["Result"], col_patina.inputs["A"])
+    L.new(gi.outputs["Patina Color"], col_patina.inputs["B"])
+
+    col_final = make_mix_color(ng, "MIX")
+    L.new(edge_mask.outputs["Value"], col_final.inputs["Factor"])
+    L.new(col_patina.outputs["Result"], col_final.inputs["A"])
+    L.new(gi.outputs["Edge Color"], col_final.inputs["B"])
+
+    # Metallic: 0.98 clean steel, dips to 0.78 in oily patina crevices, 1.0 on honed edge
+    metal_pat = make_mix_float(ng)
+    metal_pat.inputs["A"].default_value = 0.98
+    metal_pat.inputs["B"].default_value = 0.78
+    L.new(patina_mask.outputs["Value"], metal_pat.inputs["Factor"])
+
+    metal_final = make_mix_float(ng)
+    metal_final.inputs["B"].default_value = 1.0
+    L.new(edge_mask.outputs["Value"], metal_final.inputs["Factor"])
+    L.new(metal_pat.outputs["Result"], metal_final.inputs["A"])
+
+    # Roughness: base roughness +-0.08 from grind, rougher in patina crevices, mirror-honed on edges
+    r_off = N.new("ShaderNodeMapRange")
+    r_off.clamp = True
+    r_off.inputs["From Min"].default_value = 0.2
+    r_off.inputs["From Max"].default_value = 0.8
+    r_off.inputs["To Min"].default_value = -0.06
+    r_off.inputs["To Max"].default_value = 0.09
+    L.new(grind.outputs["Fac"], r_off.inputs["Value"])
+
+    r_base = N.new("ShaderNodeMath")
+    r_base.operation = "ADD"
+    r_base.use_clamp = True
+    L.new(gi.outputs["Roughness"], r_base.inputs[0])
+    L.new(r_off.outputs["Result"], r_base.inputs[1])
+
+    r_pat = make_mix_float(ng)
+    r_pat.inputs["B"].default_value = 0.56
+    L.new(patina_mask.outputs["Value"], r_pat.inputs["Factor"])
+    L.new(r_base.outputs["Value"], r_pat.inputs["A"])
+
+    r_final = make_mix_float(ng)
+    r_final.inputs["B"].default_value = 0.14
+    L.new(edge_mask.outputs["Value"], r_final.inputs["Factor"])
+    L.new(r_pat.outputs["Result"], r_final.inputs["A"])
+
+    # Subtle grind + bevel normal
+    fine_bevel = N.new("ShaderNodeBevel")
+    fine_bevel.samples = 2
+    fine_bevel.inputs["Radius"].default_value = 0.0012
+
+    bump = N.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.14
+    bump.inputs["Distance"].default_value = 0.0015
+    L.new(grind.outputs["Fac"], bump.inputs["Height"])
+    L.new(fine_bevel.outputs["Normal"], bump.inputs["Normal"])
+
+    L.new(col_final.outputs["Result"], go.inputs["Base Color"])
+    L.new(metal_final.outputs["Result"], go.inputs["Metallic"])
+    L.new(r_final.outputs["Result"], go.inputs["Roughness"])
+    L.new(ao_pow.outputs["Value"], go.inputs["AO"])
+    L.new(bump.outputs["Normal"], go.inputs["Normal"])
+    return ng
+
+
+def build_leather_group():
+    """Oiled wrapped grip leather: fine pebble grain, burnished palm highlights on ridges, dark cord-groove grime."""
+    ng, gi, go = new_group("D20_Wear_Leather")
+    add_socket(ng, "Base Color", "INPUT", "NodeSocketColor", (0.085, 0.038, 0.018, 1.0))
+    add_socket(ng, "Edge Color", "INPUT", "NodeSocketColor", (0.22, 0.115, 0.055, 1.0))
+    add_socket(ng, "Crevice Color", "INPUT", "NodeSocketColor", (0.016, 0.009, 0.005, 1.0))
+    add_socket(ng, "Scale", "INPUT", "NodeSocketFloat", 120.0, 10.0, 400.0)
+    add_socket(ng, "Wear", "INPUT", "NodeSocketFloat", 0.72, 0.0, 1.0)
+    add_socket(ng, "Grime", "INPUT", "NodeSocketFloat", 0.75, 0.0, 1.0)
+    add_socket(ng, "Seed", "INPUT", "NodeSocketFloat", 0.0, -100.0, 100.0)
+
+    L = ng.links
+    N = ng.nodes
+
+    tex = N.new("ShaderNodeTexCoord")
+    seed_vec = N.new("ShaderNodeCombineXYZ")
+    L.new(gi.outputs["Seed"], seed_vec.inputs["X"])
+    L.new(gi.outputs["Seed"], seed_vec.inputs["Y"])
+    L.new(gi.outputs["Seed"], seed_vec.inputs["Z"])
+
+    pos = N.new("ShaderNodeVectorMath")
+    pos.operation = "ADD"
+    L.new(tex.outputs["Object"], pos.inputs[0])
+    L.new(seed_vec.outputs["Vector"], pos.inputs[1])
+
+    # Fine leather pebble cells
+    pebble = N.new("ShaderNodeTexVoronoi")
+    pebble.feature = "SMOOTH_F1"
+    pebble.inputs["Smoothness"].default_value = 0.25
+    L.new(pos.outputs["Vector"], pebble.inputs["Vector"])
+    L.new(gi.outputs["Scale"], pebble.inputs["Scale"])
+
+    # Macro oil/palm darkening
+    oil = N.new("ShaderNodeTexNoise")
+    oil.inputs["Scale"].default_value = 18.0
+    oil.inputs["Detail"].default_value = 6.0
+    oil.inputs["Roughness"].default_value = 0.65
+    L.new(pos.outputs["Vector"], oil.inputs["Vector"])
+
+    # Tight AO so grooves between cord risers sit deep and dark
+    ao = N.new("ShaderNodeAmbientOcclusion")
+    ao.samples = 8
+    ao.inputs["Distance"].default_value = 0.024
+    ao_pow = N.new("ShaderNodeMath")
+    ao_pow.operation = "POWER"
+    ao_pow.inputs[1].default_value = 2.2
+    L.new(ao.outputs["AO"], ao_pow.inputs[0])
+
+    cav = N.new("ShaderNodeMath")
+    cav.operation = "SUBTRACT"
+    cav.inputs[0].default_value = 1.0
+    L.new(ao_pow.outputs["Value"], cav.inputs[1])
+
+    grime_mask = N.new("ShaderNodeMath")
+    grime_mask.operation = "MULTIPLY"
+    grime_mask.use_clamp = True
+    L.new(cav.outputs["Value"], grime_mask.inputs[0])
+    L.new(gi.outputs["Grime"], grime_mask.inputs[1])
+
+    # Burnished palm highlight on raised cord ridges
+    edge_raw, _ = add_edge_curvature_mask(ng, 0.004, 0.02, 0.24)
+    edge_mask = N.new("ShaderNodeMath")
+    edge_mask.operation = "MULTIPLY"
+    edge_mask.use_clamp = True
+    L.new(edge_raw, edge_mask.inputs[0])
+    L.new(gi.outputs["Wear"], edge_mask.inputs[1])
+
+    oil_mod = N.new("ShaderNodeMapRange")
+    oil_mod.clamp = True
+    oil_mod.inputs["From Min"].default_value = 0.25
+    oil_mod.inputs["From Max"].default_value = 0.78
+    oil_mod.inputs["To Min"].default_value = 0.68
+    oil_mod.inputs["To Max"].default_value = 1.20
+    L.new(oil.outputs["Fac"], oil_mod.inputs["Value"])
+
+    col_base = make_mix_color(ng, "MULTIPLY")
+    col_base.inputs["Factor"].default_value = 0.75
+    L.new(gi.outputs["Base Color"], col_base.inputs["A"])
+    L.new(oil_mod.outputs["Result"], col_base.inputs["B"])
+
+    col_grime = make_mix_color(ng, "MIX")
+    L.new(grime_mask.outputs["Value"], col_grime.inputs["Factor"])
+    L.new(col_base.outputs["Result"], col_grime.inputs["A"])
+    L.new(gi.outputs["Crevice Color"], col_grime.inputs["B"])
+
+    col_final = make_mix_color(ng, "MIX")
+    L.new(edge_mask.outputs["Value"], col_final.inputs["Factor"])
+    L.new(col_grime.outputs["Result"], col_final.inputs["A"])
+    L.new(gi.outputs["Edge Color"], col_final.inputs["B"])
+
+    # Roughness: 0.42 burnished palm ridges, 0.66 leather body, 0.88 cord-groove grime
+    rough_base = N.new("ShaderNodeMapRange")
+    rough_base.clamp = True
+    rough_base.inputs["To Min"].default_value = 0.56
+    rough_base.inputs["To Max"].default_value = 0.76
+    L.new(pebble.outputs["Distance"], rough_base.inputs["Value"])
+
+    rough_grime = make_mix_float(ng)
+    rough_grime.inputs["B"].default_value = 0.88
+    L.new(grime_mask.outputs["Value"], rough_grime.inputs["Factor"])
+    L.new(rough_base.outputs["Result"], rough_grime.inputs["A"])
+
+    rough_final = make_mix_float(ng)
+    rough_final.inputs["B"].default_value = 0.42
+    L.new(edge_mask.outputs["Value"], rough_final.inputs["Factor"])
+    L.new(rough_grime.outputs["Result"], rough_final.inputs["A"])
+
+    bump = N.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.34
+    bump.inputs["Distance"].default_value = 0.0022
+    L.new(pebble.outputs["Distance"], bump.inputs["Height"])
+
+    metal_zero = N.new("ShaderNodeValue")
+    metal_zero.outputs[0].default_value = 0.0
+
+    L.new(col_final.outputs["Result"], go.inputs["Base Color"])
+    L.new(metal_zero.outputs["Value"], go.inputs["Metallic"])
+    L.new(rough_final.outputs["Result"], go.inputs["Roughness"])
+    L.new(ao_pow.outputs["Value"], go.inputs["AO"])
+    L.new(bump.outputs["Normal"], go.inputs["Normal"])
+    return ng
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     no_render = "--no-render" in argv
@@ -804,16 +1090,20 @@ def main():
     build_wood_group()
     build_iron_group()
     build_stone_group()
+    build_steel_group()
+    build_leather_group()
 
     m_wood = make_material("D20_Mat_Wood", "D20_Wear_Wood")
     m_iron = make_material("D20_Mat_Iron", "D20_Wear_Iron")
     m_stone = make_material("D20_Mat_Stone", "D20_Wear_Stone")
+    m_steel = make_material("D20_Mat_Steel", "D20_Wear_Steel")
+    m_leather = make_material("D20_Mat_Leather", "D20_Wear_Leather")
 
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
-    print(f"[wear_library] saved {BLEND_PATH} with D20_Wear_Wood, D20_Wear_Iron, D20_Wear_Stone")
+    print(f"[wear_library] saved {BLEND_PATH} with D20_Wear_Wood, D20_Wear_Iron, D20_Wear_Stone, D20_Wear_Steel, D20_Wear_Leather")
 
     if not no_render:
-        render_swatches([("Wood", m_wood), ("Iron", m_iron), ("Stone", m_stone)])
+        render_swatches([("Wood", m_wood), ("Iron", m_iron), ("Stone", m_stone), ("Steel", m_steel), ("Leather", m_leather)])
         print(f"[wear_library] rendered {SWATCH_PATH}")
 
 

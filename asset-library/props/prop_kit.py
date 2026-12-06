@@ -28,24 +28,28 @@ def load_spec(prop_dir):
 
 
 def ensure_wear_groups():
-    """Append D20_Wear_* node groups from wear-library.blend (building it first if needed)."""
-    needed = ["D20_Wear_Wood", "D20_Wear_Iron", "D20_Wear_Stone"]
-    if not os.path.exists(WEAR_BLEND):
-        # Build wear-library.blend inline via wear_library module
+    """Append D20_Wear_* node groups from wear-library.blend (building missing ones inline if needed)."""
+    builders = {
+        "D20_Wear_Wood": "build_wood_group",
+        "D20_Wear_Iron": "build_iron_group",
+        "D20_Wear_Stone": "build_stone_group",
+        "D20_Wear_Steel": "build_steel_group",
+        "D20_Wear_Leather": "build_leather_group",
+    }
+    missing = [n for n in builders if n not in bpy.data.node_groups]
+    if not missing:
+        return
+    if os.path.exists(WEAR_BLEND):
+        with bpy.data.libraries.load(WEAR_BLEND, link=False) as (data_from, data_to):
+            data_to.node_groups = [n for n in missing if n in data_from.node_groups]
+        missing = [n for n in builders if n not in bpy.data.node_groups]
+    if missing:
         if PROPS_DIR not in sys.path:
             sys.path.insert(0, PROPS_DIR)
         import wear_library
 
-        wear_library.build_wood_group()
-        wear_library.build_iron_group()
-        wear_library.build_stone_group()
-        return
-
-    missing = [n for n in needed if n not in bpy.data.node_groups]
-    if not missing:
-        return
-    with bpy.data.libraries.load(WEAR_BLEND, link=False) as (data_from, data_to):
-        data_to.node_groups = [n for n in missing if n in data_from.node_groups]
+        for name in missing:
+            getattr(wear_library, builders[name])()
 
 
 def build_materials(spec):
@@ -441,6 +445,13 @@ def check_assembly(parts_by_id, spec):
             ok = gap_mm <= ground_tol_mm
             if not ok:
                 failures.append(f"{pid} off ground by {gap_mm:.2f} mm (limit {ground_tol_mm} mm)")
+        elif parents == ["origin"]:
+            ctr = (lo + hi) * 0.5
+            gap_mm = round(ctr.length * 1000.0, 3)
+            origin_tol_mm = float(spec.get("checks", {}).get("origin_tol_mm", 1.0))
+            ok = gap_mm <= origin_tol_mm
+            if not ok:
+                failures.append(f"{pid} center off origin by {gap_mm:.2f} mm (limit {origin_tol_mm} mm)")
         else:
             gaps = []
             for par in parents:
@@ -482,8 +493,12 @@ def check_assembly(parts_by_id, spec):
     center_x = round((lo.x + hi.x) * 0.5, 4)
     center_y = round((lo.y + hi.y) * 0.5, 4)
     base_z = round(lo.z, 4)
+    origin_mode = spec.get("checks", {}).get("origin_mode", "base")
     origin_xy_tol = float(spec.get("checks", {}).get("origin_xy_tol_m", 0.035))
-    if abs(center_x) > origin_xy_tol or abs(center_y) > origin_xy_tol or abs(base_z) > 0.002:
+    if origin_mode == "grip":
+        if abs(center_x) > origin_xy_tol or abs(center_y) > origin_xy_tol:
+            failures.append(f"weapon axis off origin XY: cx={center_x}, cy={center_y}")
+    elif abs(center_x) > origin_xy_tol or abs(center_y) > origin_xy_tol or abs(base_z) > 0.002:
         failures.append(f"origin not base-center: cx={center_x}, cy={center_y}, z0={base_z}")
 
     if total_tris > tri_budget:
@@ -853,8 +868,8 @@ def render_preview_sheet(hero, out_dir):
     center = (lo + hi) * 0.5
     span = max(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z)
 
-    # Matte floor plane at z = 0
-    bpy.ops.mesh.primitive_plane_add(size=span * 8.0, location=(center.x, center.y, 0.0))
+    # Matte floor plane seated directly beneath the prop's lowest point (z=0 for grounded props, pommel base for weapons)
+    bpy.ops.mesh.primitive_plane_add(size=span * 8.0, location=(center.x, center.y, lo.z))
     floor = bpy.context.active_object
     fmat = bpy.data.materials.new("StudioFloor")
     fmat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.05, 0.052, 0.058, 1.0)

@@ -10,9 +10,47 @@
 // as it was, and stays there, shown at all times. To aim it the hand is turned, not the weapon.
 
 import * as THREE from "three"
+import { served } from "../served"
 import { RestingGroup } from "../three-kit"
 import { relaxHands } from "./clips"
+import { gltfLoader } from "./gltf"
 import { wayThrough } from "./props"
+
+const HERO_SWORD_PATH = "/asset-library/props/arming-sword/lod0.glb"
+let heroSwordPromise: Promise<THREE.Object3D | null> | null = null
+
+function loadHeroSword(): Promise<THREE.Object3D | null> {
+  if (typeof window === "undefined") return Promise.resolve(null)
+  if (!heroSwordPromise) {
+    heroSwordPromise = gltfLoader()
+      .then((loader) => loader.loadAsync(served(HERO_SWORD_PATH)))
+      .then((gltf) => {
+        const root = gltf.scene
+        root.name = "hero:arming-sword"
+        root.traverse((o) => {
+          if (o instanceof THREE.Mesh) {
+            o.castShadow = true
+            o.receiveShadow = true
+            o.userData.sharedAsset = true
+          }
+        })
+        return root
+      })
+      .catch(() => null)
+  }
+  return heroSwordPromise
+}
+
+export function disposeWeaponGroup(g: THREE.Object3D) {
+  g.userData.disposed = true
+  g.removeFromParent()
+  g.traverse((m) => {
+    if ((m instanceof THREE.Mesh || m instanceof THREE.Line) && !m.userData.sharedAsset) {
+      m.geometry.dispose()
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) mat.dispose()
+    }
+  })
+}
 
 const steel = () => new THREE.MeshStandardMaterial({ color: "#d9dce1", metalness: 1, roughness: 0.2 })
 const iron = () => new THREE.MeshStandardMaterial({ color: "#8d8b88", metalness: 1, roughness: 0.42 })
@@ -100,7 +138,18 @@ export function sword() {
   wheel.position.y = -0.1
   const peen = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 6), iron())
   peen.position.y = -0.128
-  g.add(blade, guard, block, ...ends, grip, wheel, peen)
+  const fallback = new THREE.Group()
+  fallback.name = "weapon:sword:fallback"
+  fallback.add(blade, guard, block, ...ends, grip, wheel, peen)
+  g.add(fallback)
+  // Upgrade in place to the baked PBR hero sword GLB once loaded; keep procedural fallback offline or in Node tests.
+  void loadHeroSword().then((template) => {
+    if (!template || g.userData.disposed) return
+    const inst = template.clone(true)
+    g.add(inst)
+    disposeWeaponGroup(fallback)
+    g.rest()
+  })
   return { group: g, update: () => {} }
 }
 
@@ -342,15 +391,7 @@ export function weaponIn(root: THREE.Object3D, what: "sword" | "bow", hand: "L" 
       g.updateWorldMatrix(true, false)
       ;(made.update as (to: THREE.Vector3 | null, s: number) => void)(g.worldToLocal(there), share)
     },
-    dispose: () => {
-      g.removeFromParent()
-      g.traverse((m) => {
-        if (m instanceof THREE.Mesh || m instanceof THREE.Line) {
-          m.geometry.dispose()
-          ;(m.material as THREE.Material).dispose()
-        }
-      })
-    },
+    dispose: () => disposeWeaponGroup(g),
   }
 }
 
