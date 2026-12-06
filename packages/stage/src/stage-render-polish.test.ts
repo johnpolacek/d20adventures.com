@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import * as THREE from "three"
+import { stereoPan } from "./effects"
 import { createShared } from "./materials/atmosphere"
 import { FocusPass } from "./render/focus"
 import { PlanarMirror } from "./render/mirror"
@@ -110,4 +111,20 @@ test("PlanarMirror reuses scratch buffers and restores water/skip visibility acr
   assert.equal(shared.mirrorOn.value, 1)
 
   mirror.dispose()
+})
+
+test("stereoPan computes camera-relative left/right pan with deadband and ±0.85 clamp", () => {
+  const cam = new THREE.PerspectiveCamera(50, 1, 0.3, 100)
+  cam.position.set(0, 2, 10)
+  cam.lookAt(0, 2, 0)
+  cam.updateMatrixWorld(true)
+
+  assert.equal(stereoPan(cam, new THREE.Vector3(0, 2, 0)), 0)
+  assert.equal(stereoPan(cam, new THREE.Vector3(0.1, 2, 10)), 0) // deadband near lens
+  const right = stereoPan(cam, new THREE.Vector3(5, 2, 0))
+  const left = stereoPan(cam, new THREE.Vector3(-5, 2, 0))
+  assert.ok(right > 0.4 && right < 0.5, `expected ~0.447, got ${right}`)
+  assert.ok(Math.abs(left + right) < 1e-6)
+  assert.equal(stereoPan(cam, new THREE.Vector3(20, 2, 10)), 0.85)
+  assert.equal(stereoPan(cam, new THREE.Vector3(-20, 2, 10)), -0.85)
 })

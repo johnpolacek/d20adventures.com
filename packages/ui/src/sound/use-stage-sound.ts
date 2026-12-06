@@ -3,7 +3,9 @@
 import type { AmbienceBed, Stage } from "@d20/stage"
 import { useEffect } from "react"
 import { setAmbience, setAmbienceMix } from "./ambience"
+import { setReverb } from "./engine"
 import { effectSound, preloadFx } from "./fx"
+import { reverbSpaceFor } from "./reverb"
 
 // Near the water the river comes up and the land's beds go back; up the bank among the trees it is the other way about.
 // `water` is 1 at the water's edge and 0 from 15 metres off.
@@ -18,17 +20,23 @@ export function useStageSound(stage: Stage | null, on = true) {
   useEffect(() => {
     if (!stage || !on) return
     preloadFx()
-    setAmbience(stage.set.ambience ?? [])
+    const initial = stage.set.ambience ?? []
+    setAmbience(initial)
+    setReverb(reverbSpaceFor(initial))
     // A room with beds of its own is heard while the camera is in it, the set's again once it leaves.
     const off = stage.listen((e) => {
-      if (e.type === "room") setAmbience((e.ambience ?? stage.set.ambience ?? []) as AmbienceBed[])
-      else if (e.type === "place") setAmbienceMix(nearWater(e.water))
+      if (e.type === "room") {
+        const beds = (e.ambience ?? stage.set.ambience ?? []) as AmbienceBed[]
+        setAmbience(beds)
+        setReverb(reverbSpaceFor(beds))
+      } else if (e.type === "place") setAmbienceMix(nearWater(e.water))
       else effectSound(e)
     })
     return () => {
       off()
       setAmbienceMix({})
       setAmbience([])
+      setReverb("open")
     }
   }, [stage, on])
 }

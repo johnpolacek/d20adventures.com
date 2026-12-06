@@ -1,7 +1,9 @@
 "use client"
 
 import { served } from "@d20/stage/served"
+import { buildImpulse, REVERB_PRESETS, type ReverbSpace } from "./reverb"
 import { onSoundSetting, soundOn } from "./settings"
+import { VoicePool } from "./voice-pool"
 
 // One AudioContext for every game sound, and a bus for each kind so each has its own level. Quiet by design: the
 // master sits well under full scale, and each bus under that.
@@ -15,6 +17,11 @@ const LEVELS: Record<Bus, number> = { ui: 1, dice: 1, fx: 1, ambience: 1, voice:
 
 let context: AudioContext | null = null
 let master: GainNode | null = null
+let reverbSend: GainNode | null = null
+let convolver: ConvolverNode | null = null
+let desiredReverb: ReverbSpace = "open"
+let loadedReverb: Exclude<ReverbSpace, "open"> | null = null
+const impulseBuffers = new Map<Exclude<ReverbSpace, "open">, AudioBuffer>()
 const buses = new Map<Bus, GainNode>()
 const running = new Set<() => void>()
 
@@ -29,10 +36,62 @@ function create() {
     g.connect(master)
     buses.set(name, g)
   }
+  if (typeof c.createConvolver === "function") {
+    reverbSend = c.createGain()
+    reverbSend.gain.value = 0
+    convolver = c.createConvolver()
+    convolver.normalize = false
+    const fxBus = buses.get("fx")
+    if (fxBus) {
+      fxBus.connect(reverbSend)
+      reverbSend.connect(convolver)
+      convolver.connect(master)
+    }
+    applyReverb(c, desiredReverb, true)
+  }
   c.onstatechange = () => {
     if (c.state === "running") for (const l of running) l()
   }
   return c
+}
+
+function impulseFor(c: AudioContext, space: Exclude<ReverbSpace, "open">): AudioBuffer {
+  let buf = impulseBuffers.get(space)
+  if (!buf) {
+    const [left, right] = buildImpulse(c.sampleRate, space)
+    buf = c.createBuffer(2, left.length, c.sampleRate)
+    buf.getChannelData(0).set(left)
+    buf.getChannelData(1).set(right)
+    impulseBuffers.set(space, buf)
+  }
+  return buf
+}
+
+function applyReverb(c: AudioContext, space: ReverbSpace, instant = false) {
+  if (!reverbSend || !convolver) return
+  if (space !== "open" && loadedReverb !== space) {
+    convolver.buffer = impulseFor(c, space)
+    loadedReverb = space
+  }
+  const wet = REVERB_PRESETS[space].wet
+  const g = reverbSend.gain
+  const t = c.currentTime
+  if (instant) {
+    g.setValueAtTime(wet, t)
+    return
+  }
+  if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t)
+  else {
+    g.cancelScheduledValues(t)
+    g.setValueAtTime(g.value, t)
+  }
+  g.setTargetAtTime(wet, t, 0.14)
+}
+
+// Sets the FX bus's procedural room acoustics (`open` = dry, `wood` = tavern/hall, `cavern` = dungeon/crypt).
+export function setReverb(space: ReverbSpace) {
+  desiredReverb = space
+  if (context) applyReverb(context, space)
 }
 const hidden = () => typeof document !== "undefined" && document.visibilityState === "hidden"
 
@@ -147,7 +206,8 @@ export function nextTake(urls: string[]) {
 
 // ── Crowding ──
 // A busy moment, a volley or a fireball on five, must not stack into one loud smear. Each bus has a cap on the sounds
-// sounding at once, and a sound past it is skipped. The same cue fired twice in a moment is staggered a little rather
+// sounding at once; when full, a higher-priority (or louder equal-priority) cue evicts the quietest/lowest-priority
+// active voice instead of dropping a strike or spell. The same cue fired twice in a moment is staggered a little rather
 // than stacked, and one that would have to wait too long is dropped. A sound too quiet to hear takes no voice.
 // After Brushwild's audio (kevintngo/procedural-rpg, MIT).
 const VOICES: Record<Bus, number> = { ui: 8, dice: 12, fx: 16, ambience: 8, voice: 4 }
@@ -155,20 +215,24 @@ const VOICES: Record<Bus, number> = { ui: 8, dice: 12, fx: 16, ambience: 8, voic
 const REPEAT_GAP = 0.035
 const MAX_STAGGER = 0.12
 const QUIET = 0.0004
-const sounding = new Map<Bus, number>()
+const pool = new VoicePool<Bus>(VOICES)
 const nextFree = new Map<string, number>()
-// A voice on a bus, or null when the bus is full. Call the release when the sound ends.
-function voice(to: Bus): (() => void) | null {
-  const n = sounding.get(to) ?? 0
-  if (n >= VOICES[to]) return null
-  sounding.set(to, n + 1)
-  let held = true
-  return () => {
-    if (!held) return
-    held = false
-    sounding.set(to, Math.max(0, (sounding.get(to) ?? 1) - 1))
+
+function fadeEvict(c: AudioContext, gain: GainNode, stoppable: { stop: (when?: number) => void }) {
+  const t = c.currentTime
+  try {
+    if (gain.gain.cancelAndHoldAtTime) gain.gain.cancelAndHoldAtTime(t)
+    else {
+      gain.gain.cancelScheduledValues(t)
+      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), t)
+    }
+    gain.gain.setTargetAtTime(0.0001, t, 0.006)
+    stoppable.stop(t + 0.025)
+  } catch {
+    // Source already ended or never started.
   }
 }
+
 // Seconds a cue keyed `key` should wait so it does not land on itself, or null to drop it.
 function stagger(c: AudioContext, key: string, delay: number): number | null {
   const at = c.currentTime + delay
@@ -177,13 +241,16 @@ function stagger(c: AudioContext, key: string, delay: number): number | null {
   nextFree.set(key, at + wait + REPEAT_GAP)
   return wait
 }
-// Holds a voice for a made sound that ends near `end` on the context's clock.
-function hold(c: AudioContext, to: Bus, peak: number, end: number) {
-  if (!(peak > QUIET)) return false
-  const release = voice(to)
-  if (!release) return false
-  setTimeout(release, Math.max(0, end - c.currentTime) * 1000 + 50)
-  return true
+
+function connectToBus(c: AudioContext, tail: AudioNode, to: Bus, pan?: number) {
+  if (pan && Math.abs(pan) > 0.01 && typeof c.createStereoPanner === "function") {
+    const p = c.createStereoPanner()
+    p.pan.value = Math.max(-1, Math.min(1, pan))
+    tail.connect(p)
+    p.connect(bus(to))
+    return
+  }
+  tail.connect(bus(to))
 }
 
 export interface PlayOptions {
@@ -195,6 +262,10 @@ export interface PlayOptions {
   vary?: number
   // A lowpass in Hz, to soften or push a sound back.
   muffle?: number
+  // Stereo pan (-1 left .. +1 right) relative to the camera.
+  pan?: number
+  // Voice-stealing priority when a bus is full (footsteps/cloth: -1, default: 0, hits/spells/growls: 2).
+  priority?: number
 }
 // One take of a cue on a bus. Resolves when it has started, or not at all if it could not load.
 export async function play(urls: string[], to: Bus, o: PlayOptions = {}) {
@@ -206,13 +277,19 @@ export async function play(urls: string[], to: Bus, o: PlayOptions = {}) {
   if (!buffer || c.state !== "running") return
   const wait = stagger(c, urls[0], o.delay ?? 0)
   if (wait === null) return
-  const release = voice(to)
-  if (!release) return
   const src = c.createBufferSource()
-  src.onended = release
+  const g = c.createGain()
+  const handle = pool.acquire({
+    bus: to,
+    priority: o.priority ?? 0,
+    gain,
+    now: c.currentTime,
+    evict: () => fadeEvict(c, g, src),
+  })
+  if (!handle) return
+  src.onended = handle.release
   src.buffer = buffer
   src.playbackRate.value = (o.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (o.vary ?? 0.04))
-  const g = c.createGain()
   g.gain.value = gain
   let tail: AudioNode = g
   if (o.muffle) {
@@ -223,7 +300,7 @@ export async function play(urls: string[], to: Bus, o: PlayOptions = {}) {
     tail = low
   }
   src.connect(g)
-  tail.connect(bus(to))
+  connectToBus(c, tail, to, o.pan)
   src.start(c.currentTime + (o.delay ?? 0) + wait)
 }
 // Starts loading files the player is about to hear, so the first one is not late. Before the first touch there is no
@@ -250,37 +327,63 @@ export function noise(c: AudioContext) {
   return hiss
 }
 // A gain that rises to `peak` at `t` over `attack` and dies away over `decay` seconds, into a bus.
-export function envelope(c: AudioContext, to: Bus, t: number, peak: number, decay: number, attack = 0.002) {
+export function envelope(c: AudioContext, to: Bus, t: number, peak: number, decay: number, attack = 0.002, pan?: number) {
   const g = c.createGain()
   g.gain.setValueAtTime(0.0001, t)
   g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + attack)
   g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay)
-  g.connect(bus(to))
+  connectToBus(c, g, to, pan)
   return g
 }
 // A low thump: a tone that drops from `from` to `to` Hz as it dies away, as a weight coming down does. Far below any
 // note and gone in a fifth of a second, so it is felt as weight and never heard as a chime.
-export function thump(c: AudioContext, to: Bus, t: number, o: { peak: number; from: number; to: number; length: number }) {
-  if (!hold(c, to, o.peak, t + o.length + 0.05)) return
+export function thump(c: AudioContext, to: Bus, t: number, o: { peak: number; from: number; to: number; length: number; pan?: number; priority?: number }) {
+  if (!(o.peak > QUIET)) return
   const osc = c.createOscillator()
+  const g = envelope(c, to, t, o.peak, o.length, 0.006, o.pan)
+  const handle = pool.acquire({
+    bus: to,
+    priority: o.priority ?? 0,
+    gain: o.peak,
+    now: c.currentTime,
+    evict: () => fadeEvict(c, g, osc),
+  })
+  if (!handle) {
+    g.disconnect()
+    return
+  }
+  osc.onended = handle.release
   osc.type = "sine"
   osc.frequency.setValueAtTime(o.from, t)
   osc.frequency.exponentialRampToValueAtTime(o.to, t + o.length)
-  osc.connect(envelope(c, to, t, o.peak, o.length, 0.006))
+  osc.connect(g)
   osc.start(t)
   osc.stop(t + o.length + 0.05)
 }
 // Noise through a band that slides from `from` to `to` Hz: air moving. No pitch, so never a chime.
-export function whoosh(c: AudioContext, to: Bus, t: number, o: { peak: number; from: number; to: number; length: number; attack?: number; q?: number }) {
-  if (!hold(c, to, o.peak, t + o.length + 0.05)) return
+export function whoosh(c: AudioContext, to: Bus, t: number, o: { peak: number; from: number; to: number; length: number; attack?: number; q?: number; pan?: number; priority?: number }) {
+  if (!(o.peak > QUIET)) return
   const src = c.createBufferSource()
+  const attack = o.attack ?? o.length * 0.35
+  const g = envelope(c, to, t, o.peak, o.length - attack, attack, o.pan)
+  const handle = pool.acquire({
+    bus: to,
+    priority: o.priority ?? 0,
+    gain: o.peak,
+    now: c.currentTime,
+    evict: () => fadeEvict(c, g, src),
+  })
+  if (!handle) {
+    g.disconnect()
+    return
+  }
+  src.onended = handle.release
   src.buffer = noise(c)
   const band = c.createBiquadFilter()
   band.type = "bandpass"
   band.Q.value = o.q ?? 1.2
   band.frequency.setValueAtTime(o.from, t)
   band.frequency.exponentialRampToValueAtTime(o.to, t + o.length)
-  const attack = o.attack ?? o.length * 0.35
-  src.connect(band).connect(envelope(c, to, t, o.peak, o.length - attack, attack))
+  src.connect(band).connect(g)
   src.start(t, Math.random() * 0.4, o.length + 0.05)
 }

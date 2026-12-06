@@ -6,7 +6,7 @@ import type { Footprint } from "./builders/types"
 import { type ActiveTakeMove, CameraController } from "./camera-controller"
 import { ScreenCurtain } from "./curtain"
 import { HandPropCoordinator } from "./hand-props"
-import { type BodyAct, type EffectEnd, type EffectEvent, type EffectKind, Effects, type Element, type PropKind, propMesh, type Shot, type SoundCue } from "./effects"
+import { type BodyAct, type EffectEnd, type EffectEvent, type EffectKind, Effects, type Element, type PropKind, propMesh, type Shot, type SoundCue, stereoPan } from "./effects"
 import type { CrowdLibrary, CrowdLibraryMeta } from "./figures/cards"
 import { SLUNG } from "./figures/clips"
 import { Crowd } from "./figures/crowd"
@@ -1651,9 +1651,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   private body(id: string, act: BodyAct, pace = 0) {
     if (!this.effectListeners.size) return
     const c = this.member(id)
-    const near = this.camera.position.distanceTo(V(c.x, (c.y ?? 0) + c.height / 2, c.z))
+    const at = this.scratchA.set(c.x, (c.y ?? 0) + c.height / 2, c.z)
+    const near = this.camera.position.distanceTo(at)
+    const pan = stereoPan(this.camera, at)
     const surface = this.floor.at(c.x, c.z, c.y ?? 0)
-    for (const l of this.effectListeners) l({ type: "body", act, id, height: c.height, pace, near, voice: c.voice, surface })
+    for (const l of this.effectListeners) l({ type: "body", act, id, height: c.height, pace, near, pan, voice: c.voice, surface })
   }
 
   // UI laid over part of the canvas (a docked panel): shots compose in the uncovered area, and the scene continues
@@ -2164,8 +2166,14 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   // A sound the story names, from where a cast member stands when it is theirs.
   sound(cue: SoundCue, from?: string) {
     const c = from ? this.cast.find((m) => m.id === from) : undefined
-    const near = c ? this.camera.position.distanceTo(V(c.x, (c.y ?? 0) + c.height / 2, c.z)) : undefined
-    for (const l of this.effectListeners) l({ type: "sound", cue, near })
+    let near: number | undefined
+    let pan: number | undefined
+    if (c) {
+      const at = this.scratchA.set(c.x, (c.y ?? 0) + c.height / 2, c.z)
+      near = this.camera.position.distanceTo(at)
+      pan = stereoPan(this.camera, at)
+    }
+    for (const l of this.effectListeners) l({ type: "sound", cue, near, pan })
   }
   // A flash and a shake on a cast member's card, as when struck. A figure flinches, or reels when a critical hit is
   // landing on it, turned toward whoever struck it.

@@ -67,10 +67,26 @@ export interface EffectEnd {
 // someone), an object taken in hand, a sound the story names (`near`: how far from the camera, in metres, when it
 // comes from someone), the camera going into a room or out of one, with the beds that play there, and how near the
 // camera is to open water, 0 to 1.
+const _panRight = new THREE.Vector3()
+const _panCam = new THREE.Vector3()
+const _panDir = new THREE.Vector3()
+
+// Stereo pan (-0.85 left .. 0.85 right) of a world point relative to the camera's facing.
+export function stereoPan(camera: THREE.Camera, point: THREE.Vector3): number {
+  camera.updateMatrixWorld()
+  _panCam.setFromMatrixPosition(camera.matrixWorld)
+  _panDir.subVectors(point, _panCam)
+  const dist = _panDir.length()
+  if (dist < 0.25) return 0
+  _panRight.setFromMatrixColumn(camera.matrixWorld, 0).normalize()
+  const weight = Math.min(1, (dist - 0.25) / 1.5)
+  return THREE.MathUtils.clamp((_panDir.dot(_panRight) / dist) * weight, -0.85, 0.85)
+}
+
 export type EffectEvent =
-  | { type: "effect"; kind: EffectKind; element?: Element; phase: "start" | "land"; struck: boolean; shot?: Shot }
+  | { type: "effect"; kind: EffectKind; element?: Element; phase: "start" | "land"; struck: boolean; shot?: Shot; pan?: number }
   | { type: "prop"; kind: PropKind; passed: boolean }
-  | { type: "sound"; cue: SoundCue; near?: number }
+  | { type: "sound"; cue: SoundCue; near?: number; pan?: number }
   | { type: "room"; ambience?: string[] }
   | { type: "place"; water: number }
   | BodyEvent
@@ -87,6 +103,7 @@ export interface BodyEvent {
   height: number
   pace: number
   near: number
+  pan?: number
   voice?: Voice
   surface: Surface
 }
@@ -251,7 +268,8 @@ export class Effects {
     if (this.disposed) return
     const target = to ?? from
     const flies = kind === "arrow" ? shot : undefined
-    this.host.event?.({ type: "effect", kind, element, phase: "start", struck: !!target.id, ...(flies ? { shot: flies } : {}) })
+    const panAt = kind === "arrow" || kind === "bolt" || kind === "aura" || kind === "sparkles" ? from.at : target.at
+    this.host.event?.({ type: "effect", kind, element, phase: "start", struck: !!target.id, pan: stereoPan(this.host.camera, panAt), ...(flies ? { shot: flies } : {}) })
     switch (kind) {
       case "arrow":
         await this.missile(from, target, element, flies ?? "arrow")
@@ -340,7 +358,7 @@ export class Effects {
     })
     return flight.then((outcome) => {
       if (outcome === "cancelled") return
-      this.host.event?.({ type: "effect", kind: "arrow", element, phase: "land", struck: !!to.id, ...(kind === "stone" || kind === "knife" ? { shot: kind } : {}) })
+      this.host.event?.({ type: "effect", kind: "arrow", element, phase: "land", struck: !!to.id, pan: stereoPan(this.host.camera, to.at), ...(kind === "stone" || kind === "knife" ? { shot: kind } : {}) })
       return this.impact(to, element, kind === "arrow" ? 0.6 : 0.5)
     })
   }
@@ -572,7 +590,7 @@ export class Effects {
 
     return flight.then((outcome) => {
       if (outcome === "cancelled") return
-      this.host.event?.({ type: "effect", kind: "bolt", element, phase: "land", struck: !!to.id })
+      this.host.event?.({ type: "effect", kind: "bolt", element, phase: "land", struck: !!to.id, pan: stereoPan(this.host.camera, to.at) })
       return this.burst(to, element, 0.62)
     })
   }

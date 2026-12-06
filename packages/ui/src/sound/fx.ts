@@ -47,23 +47,23 @@ export function preloadFx() {
 }
 
 // A missed swing, or a missile leaving the hand: air, no strike.
-function swish(peak = 0.11, from = 2400, to = 700, length = 0.2) {
+function swish(peak = 0.11, from = 2400, to = 700, length = 0.2, pan?: number, priority = 0) {
   const c = audio()
-  if (c) whoosh(c, "fx", c.currentTime + 0.01, { peak, from, to, length })
+  if (c) whoosh(c, "fx", c.currentTime + 0.01, { peak, from, to, length, pan, priority })
 }
 // What an element adds to a spell landing. Fire has its recordings. Lightning crackles, frost hisses, and the rest are
 // the recorded spell, pushed back for shadow.
-function element(e: Element | undefined, gain: number) {
+function element(e: Element | undefined, gain: number, pan?: number) {
   const c = audio()
   if (!c) return
   const t = c.currentTime + 0.01
-  if (e === "fire") return void play(FX.fire, "fx", { gain: gain * LEVEL })
+  if (e === "fire") return void play(FX.fire, "fx", { gain: gain * LEVEL, pan, priority: 2 })
   if (e === "lightning") {
-    for (let i = 0; i < 4; i++) whoosh(c, "fx", t + i * 0.035 + Math.random() * 0.02, { peak: 0.1 * gain, from: 4200, to: 2600, length: 0.05, attack: 0.003, q: 0.8 })
+    for (let i = 0; i < 4; i++) whoosh(c, "fx", t + i * 0.035 + Math.random() * 0.02, { peak: 0.1 * gain, from: 4200, to: 2600, length: 0.05, attack: 0.003, q: 0.8, pan, priority: 2 })
     return
   }
-  if (e === "frost") return void whoosh(c, "fx", t, { peak: 0.09 * gain, from: 5200, to: 3000, length: 0.45, attack: 0.03, q: 2 })
-  void play(FX.spell, "fx", { gain: gain * LEVEL, muffle: e === "shadow" ? 900 : e === "nature" ? 2600 : undefined, rate: e === "shadow" ? 0.85 : 1 })
+  if (e === "frost") return void whoosh(c, "fx", t, { peak: 0.09 * gain, from: 5200, to: 3000, length: 0.45, attack: 0.03, q: 2, pan, priority: 2 })
+  void play(FX.spell, "fx", { gain: gain * LEVEL, muffle: e === "shadow" ? 900 : e === "nature" ? 2600 : undefined, rate: e === "shadow" ? 0.85 : 1, pan, priority: 2 })
 }
 
 const PROPS: Partial<Record<PropKind, string[]>> = {
@@ -99,13 +99,14 @@ function bodySound(e: BodyEvent) {
   // Full within a few metres, half by nine, and never gone: the camera is often far from the one who acts.
   const far = 1 / (1 + (e.near / 9) ** 2)
   const level = LEVEL * (0.35 + 0.65 * far)
+  const pan = e.pan
   const beast = e.voice === "beast"
   switch (e.act) {
     case "step": {
       const floor = TREAD[e.surface]
       // A creeping step is barely there, and a run lands harder.
       const tread = e.pace < 0.8 ? 0.4 : e.pace > 2 ? 1.2 : 0.8
-      const step: PlayOptions = { gain: 0.5 * tread * floor.gain * level, vary: floor.vary, muffle: floor.muffle }
+      const step: PlayOptions = { gain: 0.5 * tread * floor.gain * level, vary: floor.vary, muffle: floor.muffle, pan, priority: -1 }
       if (!heavy) return void play(floor.takes, "fx", { ...step, rate: 1 / Math.sqrt(size) })
       // Something huge does not step as a person does, lower. Its weight comes down first, a thud felt more than
       // heard, and the floor answers under it: the same leaves or boards, slowed to half and pressed for longer.
@@ -113,79 +114,79 @@ function bodySound(e: BodyEvent) {
       if (c) {
         const t = c.currentTime + 0.01
         const weight = heavy * tread * (0.35 + 0.65 * far)
-        thump(c, "fx", t, { peak: 0.5 * weight, from: 95, to: 42, length: 0.24 })
-        whoosh(c, "fx", t, { peak: 0.22 * weight, from: 260, to: 90, length: 0.2, attack: 0.012, q: 0.7 })
+        thump(c, "fx", t, { peak: 0.5 * weight, from: 95, to: 42, length: 0.24, pan, priority: 0 })
+        whoosh(c, "fx", t, { peak: 0.22 * weight, from: 260, to: 90, length: 0.2, attack: 0.012, q: 0.7, pan, priority: -1 })
       }
       return void play(floor.takes, "fx", { ...step, gain: (step.gain ?? 0) * (1 + 0.9 * heavy), rate: 1 - 0.45 * heavy, muffle: floor.muffle * (1 - 0.45 * heavy), delay: 0.03 })
     }
     case "fall":
       // The body lands a moment after it starts to go, with their clothes.
-      void play(FX.hit, "fx", { gain: 0.8 * size * level, rate: 0.62 / Math.sqrt(size), muffle: 650, delay: 0.42 })
-      return void play(FX.cloth, "fx", { gain: 0.5 * level, muffle: 2600, delay: 0.3 })
+      void play(FX.hit, "fx", { gain: 0.8 * size * level, rate: 0.62 / Math.sqrt(size), muffle: 650, delay: 0.42, pan, priority: 1 })
+      return void play(FX.cloth, "fx", { gain: 0.5 * level, muffle: 2600, delay: 0.3, pan, priority: -1 })
     case "crouch":
-      return void play(FX.cloth, "fx", { gain: 0.45 * level, muffle: 2800 })
+      return void play(FX.cloth, "fx", { gain: 0.45 * level, muffle: 2800, pan, priority: -1 })
     case "dodge":
-      return swish(0.05 * (0.35 + 0.65 * far), 1700, 600, 0.2)
+      return swish(0.05 * (0.35 + 0.65 * far), 1700, 600, 0.2, pan, -1)
     case "enter":
     case "strike":
-      if (beast) void play(FX.growl, "fx", { gain: (e.act === "enter" ? 0.55 : 0.75) * level, rate: 0.9 / Math.sqrt(size), vary: 0.06, muffle: 1700 })
+      if (beast) void play(FX.growl, "fx", { gain: (e.act === "enter" ? 0.55 : 0.75) * level, rate: 0.9 / Math.sqrt(size), vary: 0.06, muffle: 1700, pan, priority: 2 })
       return
     case "struck":
-      if (beast) void play(FX.hurt, "fx", { gain: 0.6 * level, rate: 0.85 / Math.sqrt(size), vary: 0.06, muffle: 2000, delay: 0.06 })
+      if (beast) void play(FX.hurt, "fx", { gain: 0.6 * level, rate: 0.85 / Math.sqrt(size), vary: 0.06, muffle: 2000, delay: 0.06, pan, priority: 2 })
       return
   }
 }
 
 export function effectSound(e: EffectEvent) {
   if (e.type === "body") return bodySound(e)
-  if (e.type === "prop") return void play(PROPS[e.kind] ?? FX.cloth, "fx", { gain: 0.8 * LEVEL })
+  if (e.type === "prop") return void play(PROPS[e.kind] ?? FX.cloth, "fx", { gain: 0.8 * LEVEL, priority: 0 })
   if (e.type === "room" || e.type === "place") return
   if (e.type === "sound") {
     const cue = CUES[e.cue]
     // From someone far off it is fainter, as their steps are, and never gone.
     const far = e.near === undefined ? 1 : 0.35 + 0.65 / (1 + (e.near / 9) ** 2)
-    return void play(cue.takes, "fx", { gain: cue.gain * far * LEVEL, vary: 0.05, muffle: cue.muffle })
+    return void play(cue.takes, "fx", { gain: cue.gain * far * LEVEL, vary: 0.05, muffle: cue.muffle, pan: e.pan, priority: 1 })
   }
-  const { kind, phase, struck } = e
+  const { kind, phase, struck, pan } = e
   if (phase === "start") {
     switch (kind) {
       case "arrow":
         // A stone from a sling: no string, only a short low whirr of air. A thrown knife: a soft, slightly higher one.
-        if (e.shot === "stone") return swish(0.05 + Math.random() * 0.02, 1500 + Math.random() * 300, 600, 0.14)
-        if (e.shot === "knife") return swish(0.06 + Math.random() * 0.02, 2000 + Math.random() * 300, 800, 0.13)
+        if (e.shot === "stone") return swish(0.05 + Math.random() * 0.02, 1500 + Math.random() * 300, 600, 0.14, pan, 0)
+        if (e.shot === "knife") return swish(0.06 + Math.random() * 0.02, 2000 + Math.random() * 300, 800, 0.13, pan, 0)
         // The string let go, then the shaft's air. Its three takes come round in turn, each a little higher or lower
         // and louder or softer, so no two shots sound the same.
-        void play(FX.bowstring, "fx", { gain: (0.5 + Math.random() * 0.2) * LEVEL, vary: 0.09 })
-        return swish(0.06 + Math.random() * 0.03, 2600 + Math.random() * 500, 900, 0.16)
+        void play(FX.bowstring, "fx", { gain: (0.5 + Math.random() * 0.2) * LEVEL, vary: 0.09, pan, priority: 1 })
+        return swish(0.06 + Math.random() * 0.03, 2600 + Math.random() * 500, 900, 0.16, pan, 0)
       case "bolt":
-        return swish(0.08, 1400, 500, 0.3)
+        return swish(0.08, 1400, 500, 0.3, pan, 1)
       case "slash":
-        if (!struck) return swish()
-        void play(FX.blade, "fx", { gain: LEVEL })
-        if (e.element) element(e.element, 0.5)
+        if (!struck) return swish(0.11, 2400, 700, 0.2, pan, 0)
+        void play(FX.blade, "fx", { gain: LEVEL, pan, priority: 2 })
+        if (e.element) element(e.element, 0.5, pan)
         return
       case "impact":
-        if (!struck) return swish(0.12, 1600, 500, 0.22)
-        void play(FX.hit, "fx", { gain: LEVEL, muffle: 3200 })
-        if (e.element) element(e.element, 0.5)
+        if (!struck) return swish(0.12, 1600, 500, 0.22, pan, 0)
+        void play(FX.hit, "fx", { gain: LEVEL, muffle: 3200, pan, priority: 2 })
+        if (e.element) element(e.element, 0.5, pan)
         return
       case "beam":
       case "burst":
-        return element(e.element, kind === "burst" ? 1 : 0.8)
+        return element(e.element, kind === "burst" ? 1 : 0.8, pan)
       case "aura":
       case "mist": {
         const c = audio()
-        if (c) whoosh(c, "fx", c.currentTime + 0.01, { peak: 0.14, from: 300, to: kind === "aura" ? 900 : 500, length: 1.1, attack: 0.5, q: 0.7 })
+        if (c) whoosh(c, "fx", c.currentTime + 0.01, { peak: 0.14, from: 300, to: kind === "aura" ? 900 : 500, length: 1.1, attack: 0.5, q: 0.7, pan, priority: 1 })
         return
       }
       case "sparkles": {
         const c = audio()
-        if (c) whoosh(c, "fx", c.currentTime + 0.01, { peak: 0.07, from: 3200, to: 4200, length: 0.9, attack: 0.3, q: 1.5 })
+        if (c) whoosh(c, "fx", c.currentTime + 0.01, { peak: 0.07, from: 3200, to: 4200, length: 0.9, attack: 0.3, q: 1.5, pan, priority: 0 })
         return
       }
     }
   }
   // A missile lands: on someone, a blow, or a spell's element. A miss strikes wood or stone, softer.
-  if (kind === "arrow") return void play(struck ? FX.hit : FX.thunk, "fx", { gain: (struck ? 0.7 : 0.45) * LEVEL, muffle: struck ? 3000 : 2200 })
-  element(e.element, struck ? 0.8 : 0.5)
+  if (kind === "arrow") return void play(struck ? FX.hit : FX.thunk, "fx", { gain: (struck ? 0.7 : 0.45) * LEVEL, muffle: struck ? 3000 : 2200, pan, priority: struck ? 2 : 0 })
+  element(e.element, struck ? 0.8 : 0.5, pan)
 }
