@@ -320,6 +320,12 @@ export const STOCK_3D_FIGURES: readonly Stock3DFigure[] = [
 
 export const STOCK_3D_BY_ID: Record<string, Stock3DFigure> = Object.fromEntries(STOCK_3D_FIGURES.map((f) => [f.id, f]))
 
+/** What a figure is called on screen. A stock figure goes by its role ("Human Cleric"), since the name it was made
+ *  under belongs to another character. Figures saved before this carry that name as their label. */
+export function figureCaption(ref: HeroFigureRef): string | undefined {
+  return (ref.kind === "stock" && ref.baseId ? STOCK_3D_BY_ID[ref.baseId]?.role : undefined) ?? ref.label
+}
+
 const RACE_ALIAS: Record<string, string> = {
   asterian: "human",
   valkaran: "human",
@@ -338,7 +344,7 @@ export function stockFigureRef(figure: Stock3DFigure): HeroFigureRef {
   return {
     kind: "stock",
     folder: figure.folder,
-    label: figure.name,
+    label: figure.role,
     baseId: figure.id,
     height: figure.height,
     hash: figure.id,

@@ -1,6 +1,6 @@
 "use client"
 
-import type { HeroFigureRef } from "@d20/gm-core/host/figures"
+import { figureCaption, type HeroFigureRef } from "@d20/gm-core/host/figures"
 import { Button } from "@d20/ui/button"
 import { prefersReducedMotion } from "@d20/ui/motion"
 import { Box, RotateCw } from "@d20/ui/pen-icons"
@@ -13,9 +13,10 @@ const PREFERRED_CLIPS = ["Idle", "Walk", "Swing", "Dodge"] as const
 const ONE_SHOT_CLIPS = new Set(["Swing", "Shoot", "Dodge", "Hit", "Claw", "Roar"])
 
 function figureKindLabel(figure: HeroFigureRef): string {
-  if (figure.kind === "variant") return figure.label ? `3D Variant · ${figure.label}` : "3D Variant"
-  if (figure.kind === "custom") return figure.label ? `Custom 3D · ${figure.label}` : "Custom 3D"
-  return figure.label ? `3D Figure · ${figure.label}` : "3D Figure"
+  const caption = figureCaption(figure)
+  if (figure.kind === "variant") return caption ? `3D Variant · ${caption}` : "3D Variant"
+  if (figure.kind === "custom") return caption ? `Custom 3D · ${caption}` : "Custom 3D"
+  return caption ? `3D Figure · ${caption}` : "3D Figure"
 }
 
 /**
@@ -375,10 +376,15 @@ export function HeroFigureStage({
 
       {/* Top overlay: figure badge + spin toggle */}
       <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-10 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-2.5 py-1 font-mono text-4xs tracking-label text-accent-200 uppercase backdrop-blur-xs">
-          <Box aria-hidden="true" className="size-3 text-accent-300" />
-          <span className="max-w-[14rem] truncate">{figureKindLabel(figure)}</span>
-        </span>
+        {/* A compact stage sits in a card that already names the figure. */}
+        {compact ? (
+          <span />
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-2.5 py-1 font-mono text-4xs tracking-label text-accent-200 uppercase backdrop-blur-xs">
+            <Box aria-hidden="true" className="size-3 text-accent-300" />
+            <span className="max-w-[14rem] truncate">{figureKindLabel(figure)}</span>
+          </span>
+        )}
         {ready && !failed && (
           <Button
             variant="plain"

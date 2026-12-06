@@ -4,6 +4,7 @@ import {
   DEFAULT_PORTRAIT_REPAINTS,
   type FigureJobMaker,
   type FigureJobMode,
+  figureCaption,
   type FigurePolicy,
   type HostFigureCapabilities,
   type PortraitPolicy,
@@ -285,7 +286,7 @@ function FigurePicker({
         const job = latestFigureJob(jobs, seat.characterId)
         const building = job?.status === "queued" || job?.status === "running"
         const baseId = current?.baseId ?? ranked[0]?.id
-        const badge = !current ? "2D standee" : current.kind === "stock" ? `Stock 3D · ${current.label ?? current.baseId}` : current.kind === "variant" ? `Variant · ${current.label ?? "Custom"}` : `Custom 3D · ${current.label ?? "Uploaded"}`
+        const badge = !current ? "2D standee" : current.kind === "stock" ? `Stock 3D · ${figureCaption(current) ?? current.baseId}` : current.kind === "variant" ? `Variant · ${current.label ?? "Custom"}` : `Custom 3D · ${current.label ?? "Uploaded"}`
         return (
           <div key={seat.characterId} className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -470,8 +471,7 @@ function FigurePicker({
                     >
                       <img src={served(fig.thumb)} alt="" className="size-8 shrink-0 rounded bg-black/40 object-cover" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-sans text-xs font-medium">{fig.name}</span>
-                        <span className="block truncate font-sans text-3xs text-white/50">{fig.role}</span>
+                        <span className="block truncate font-sans text-xs font-medium">{fig.role}</span>
                       </span>
                     </button>
                   )
@@ -511,7 +511,7 @@ function HostHeroRow({
   const figureLabel = jobRunning
     ? "Building 3D…"
     : seat.figure
-      ? `3D · ${seat.figure.label ?? "Figure"}`
+      ? `3D · ${figureCaption(seat.figure) ?? "Figure"}`
       : "3D Figure"
   return (
     <li {...motion} className={cn(rowClass, motion?.className)}>
@@ -592,7 +592,7 @@ function Guest({
   const figureLabel = activeJob
     ? "Building 3D…"
     : singleFigure
-      ? `3D · ${singleFigure.label ?? "Figure"}`
+      ? `3D · ${figureCaption(singleFigure) ?? "Figure"}`
       : seats.length > 0
         ? "3D Figure"
         : null

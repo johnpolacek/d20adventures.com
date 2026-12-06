@@ -742,7 +742,7 @@ export function HeroArtWizard({
               onPaint={() => void askPaint(false)}
             />
           ) : (
-            <HeroFigureCard adventureId={adventureId} target={target} state={state} isHost={false} hostOnline={hostOnline} onUpdate={onUpdate} />
+            <HeroFigureCard adventureId={adventureId} target={target} state={state} isHost={false} hostOnline={hostOnline} named={false} onUpdate={onUpdate} />
           )}
 
           <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4">

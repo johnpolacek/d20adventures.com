@@ -3,6 +3,7 @@
 import {
   DEFAULT_FIGURE_POLICY,
   FIGURE_POLICY_META,
+  figureCaption,
   type FigureJobMaker,
   type FigureJobMode,
   type LobbyFigureJob,
@@ -36,9 +37,9 @@ function latestJobFor(jobs: LobbyFigureJob[], characterId: string): LobbyFigureJ
 
 function figureBadge(figure: LobbyFiguresState["figures"][string] | undefined): string {
   if (!figure) return "2D Standee"
-  if (figure.kind === "variant") return `3D Variant · ${figure.label ?? "Custom"}`
-  if (figure.kind === "custom") return `Custom 3D · ${figure.label ?? "Custom"}`
-  return `Stock 3D · ${figure.label ?? "Figure"}`
+  if (figure.kind === "variant") return `3D Variant · ${figureCaption(figure) ?? "Custom"}`
+  if (figure.kind === "custom") return `Custom 3D · ${figureCaption(figure) ?? "Custom"}`
+  return `Stock 3D · ${figureCaption(figure) ?? "Figure"}`
 }
 
 export function HeroFigureCard({
@@ -47,10 +48,13 @@ export function HeroFigureCard({
   state,
   isHost,
   hostOnline,
+  named = true,
   onUpdate,
 }: {
   adventureId: string
   target: SeatedHeroTarget
+  /** False where the hero's name already heads the card, as in their art dialog. */
+  named?: boolean
   state: LobbyFiguresState
   isHost: boolean
   hostOnline?: boolean
@@ -122,13 +126,13 @@ export function HeroFigureCard({
             </div>
           )}
           <div className="min-w-0">
-            <div className="truncate font-display text-base text-accent-200">{pc.name}</div>
-            <div className="truncate font-sans text-xs text-white/65">{figureBadge(current)}</div>
+            {named && <div className="truncate font-display text-base text-accent-200">{pc.name}</div>}
+            <div className={cn("truncate font-sans", named ? "text-xs text-white/65" : "text-sm text-white/80")}>{figureBadge(current)}</div>
           </div>
         </div>
         {current && (
           <Button variant="outline" size="xs" disabled={busy || jobActive} onClick={() => void send({ op: "clear" })}>
-            Use 2D standee
+            Use 2D Standee
           </Button>
         )}
       </div>
@@ -185,8 +189,7 @@ export function HeroFigureCard({
                 >
                   <img src={served(fig.thumb)} alt="" className="size-9 shrink-0 rounded bg-black/50 object-cover" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-sans text-xs font-medium">{fig.name}</span>
-                    <span className="block truncate font-sans text-3xs text-white/50">{fig.role}</span>
+                    <span className="block truncate font-sans text-xs font-medium">{fig.role}</span>
                   </span>
                 </button>
               )
