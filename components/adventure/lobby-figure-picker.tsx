@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  closeStock3DFigures,
   DEFAULT_FIGURE_POLICY,
   FIGURE_POLICY_META,
   figureCaption,
@@ -39,7 +40,7 @@ function figureBadge(figure: LobbyFiguresState["figures"][string] | undefined): 
   if (!figure) return "2D Standee"
   if (figure.kind === "variant") return `3D Variant · ${figureCaption(figure) ?? "Custom"}`
   if (figure.kind === "custom") return `Custom 3D · ${figureCaption(figure) ?? "Custom"}`
-  return `Stock 3D · ${figureCaption(figure) ?? "Figure"}`
+  return `Base 3D Model · ${figureCaption(figure) ?? "Figure"}`
 }
 
 export function HeroFigureCard({
@@ -80,8 +81,14 @@ export function HeroFigureCard({
   const offline = hostOnline === false
 
   const ranked = rankStock3DFigures({ race: pc.race, gender: pc.gender, archetype: pc.archetype })
-  const visibleStock = showAllStock ? ranked : ranked.slice(0, 6)
-  const defaultBaseId = (current?.baseId && ranked.some((f) => f.id === current.baseId) ? current.baseId : ranked[0]?.id) ?? "thalbern-hi3d"
+  const closeFits = closeStock3DFigures({ race: pc.race, gender: pc.gender, archetype: pc.archetype })
+  const currentBase = current?.baseId ? ranked.find((f) => f.id === current.baseId) : undefined
+  const suggestedBase =
+    currentBase && !closeFits.some((f) => f.id === currentBase.id) ? [currentBase, ...closeFits] : closeFits
+  const hasMultipleFits = closeFits.length > 1
+  const showBaseGrid = showAllStock || hasMultipleFits || !current
+  const visibleStock = showAllStock ? ranked : suggestedBase
+  const defaultBaseId = (currentBase?.id ?? ranked[0]?.id) ?? "thalbern-hi3d"
 
   const send = async (payload: Record<string, unknown>) => {
     setBusy(true)
@@ -158,43 +165,70 @@ export function HeroFigureCard({
 
       {canStock && (
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className={siteLabel}>Stock 3D Model</span>
-            {ranked.length > 6 && (
-              <button
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className={siteLabel}>Base 3D Model</span>
+              {!showBaseGrid && (
+                <span className="font-sans text-xs text-white/55">
+                  Auto-matched for {pc.name}
+                  {currentBase ? ` (${currentBase.role})` : ""}
+                </span>
+              )}
+            </div>
+            {ranked.length > suggestedBase.length && (
+              <Button
+                variant="plain"
                 type="button"
                 className="inline-flex items-center gap-1 font-sans text-2xs text-white/60 transition-colors hover:text-white"
                 onClick={() => setShowAllStock((v) => !v)}
               >
-                <span>{showAllStock ? "Show closest matches" : `Show all ${ranked.length}`}</span>
+                <span>
+                  {showAllStock
+                    ? hasMultipleFits
+                      ? "Show close fits"
+                      : "Hide base models"
+                    : showBaseGrid
+                      ? `Show all ${ranked.length}`
+                      : `Choose another (${ranked.length})`}
+                </span>
                 <ChevronDown aria-hidden="true" className={cn("size-3 transition-transform", showAllStock && "rotate-180")} />
-              </button>
+              </Button>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {visibleStock.map((fig) => {
-              const active = current?.kind === "stock" && current.baseId === fig.id
-              return (
-                <button
-                  key={fig.id}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void send({ op: "stock", figureId: fig.id })}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors disabled:opacity-50",
-                    active
-                      ? "border-accent-300/70 bg-accent-300/15 text-white"
-                      : "border-white/10 bg-black/35 text-white/80 hover:border-white/25 hover:bg-white/[0.06]"
-                  )}
-                >
-                  <img src={served(fig.thumb)} alt="" className="size-9 shrink-0 rounded bg-black/50 object-cover" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-sans text-xs font-medium">{fig.role}</span>
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+          {showBaseGrid && (
+            <>
+              <p className="font-sans text-xs text-white/55">
+                {canVariant
+                  ? `Choose a base body & outfit silhouette for ${pc.name} — you can recolor it and project their face below.`
+                  : `Choose the closest base 3D body & outfit for ${pc.name}.`}
+              </p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {visibleStock.map((fig) => {
+                  const active = current?.kind === "stock" && current.baseId === fig.id
+                  return (
+                    <Button
+                      key={fig.id}
+                      variant="plain"
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void send({ op: "stock", figureId: fig.id })}
+                      className={cn(
+                        "flex items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors disabled:opacity-50",
+                        active
+                          ? "border-accent-300/70 bg-accent-300/15 text-white"
+                          : "border-white/10 bg-black/35 text-white/80 hover:border-white/25 hover:bg-white/[0.06]"
+                      )}
+                    >
+                      <img src={served(fig.thumb)} alt="" className="size-9 shrink-0 rounded bg-black/50 object-cover" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-sans text-xs font-medium">{fig.role}</span>
+                      </span>
+                    </Button>
+                  )
+                })}
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -208,7 +242,7 @@ export function HeroFigureCard({
             <span className="font-sans text-2xs text-white/50">Free · ~20s on host</span>
           </div>
           <p className="font-sans text-xs text-white/60">
-            Recolors the selected stock body to match {pc.name}&apos;s outfit and projects their face onto the 3D model.
+            Recolors this base model to match {pc.name}&apos;s outfit and projects their face onto it.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Input

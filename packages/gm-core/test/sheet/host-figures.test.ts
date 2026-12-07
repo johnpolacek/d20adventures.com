@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
   buildHostSetupPrompt,
+  closeStock3DFigures,
   heroFigureFolder,
   isFigurePolicy,
   isSafeFigureFolder,
@@ -56,6 +57,25 @@ test("rankStock3DFigures puts the best-matching figure first and preserves all e
   const ranked = rankStock3DFigures({ race: "Elf", gender: "female", archetype: "Ranger" })
   assert.equal(ranked.length, STOCK_3D_FIGURES.length)
   assert.equal(ranked[0].id, "elf-archer")
+})
+
+test("closeStock3DFigures returns a single match when obvious and all tied fits when several match", () => {
+  assert.deepEqual(
+    closeStock3DFigures({ race: "Human", gender: "male", archetype: "Cleric" }).map((f) => f.id),
+    ["milos"]
+  )
+  assert.deepEqual(
+    closeStock3DFigures({ race: "Elf", gender: "female", archetype: "Ranger" }).map((f) => f.id),
+    ["elf-archer"]
+  )
+  assert.deepEqual(
+    closeStock3DFigures({ race: "Human", gender: "male", archetype: "Wizard" }).map((f) => f.id),
+    ["milos", "dmitri-kaftan"]
+  )
+  assert.deepEqual(
+    closeStock3DFigures({ race: "Dwarf", gender: "female", archetype: "Cleric" }).map((f) => f.id),
+    ["branka", "borina"]
+  )
 })
 
 test("heroFigureFolder and parseHeroFigureRef validate paths and reject traversal", () => {

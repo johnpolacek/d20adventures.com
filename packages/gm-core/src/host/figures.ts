@@ -351,22 +351,27 @@ export function stockFigureRef(figure: Stock3DFigure): HeroFigureRef {
   }
 }
 
-/** Picks the best-matching stock 3D figure for a hero by species, build/gender, and class/archetype. */
-export function matchStock3DFigure(hero: { race?: string; gender?: string; archetype?: string }): Stock3DFigure {
+function scoreStock3DFigure(hero: { race?: string; gender?: string; archetype?: string }, fig: Stock3DFigure): number {
   const wantRace = normalizeRace(hero.race)
   const wantBuild: "a" | "b" = FEMININE.test(hero.gender ?? "") ? "b" : "a"
   const wantClass = (hero.archetype ?? "").trim().toLowerCase()
+  const figRace = fig.race.toLowerCase()
+  let score = 0
+  if (figRace === wantRace) score += 100
+  else if (wantRace === "half-elf" && (figRace === "elf" || figRace === "human")) score += 60
+  else if (figRace === "half-elf" && (wantRace === "elf" || wantRace === "human")) score += 50
+  else if (wantRace === "halfling" && figRace === "dwarf") score += 20
+  if (fig.build === wantBuild) score += 25
+  if (wantClass && fig.archetypes.some((a) => a.toLowerCase() === wantClass)) score += 15
+  return score
+}
+
+/** Picks the best-matching stock 3D figure for a hero by species, build/gender, and class/archetype. */
+export function matchStock3DFigure(hero: { race?: string; gender?: string; archetype?: string }): Stock3DFigure {
   let best = STOCK_3D_FIGURES[0]
   let bestScore = -1
   for (const fig of STOCK_3D_FIGURES) {
-    const figRace = fig.race.toLowerCase()
-    let score = 0
-    if (figRace === wantRace) score += 100
-    else if (wantRace === "half-elf" && (figRace === "elf" || figRace === "human")) score += 60
-    else if (figRace === "half-elf" && (wantRace === "elf" || wantRace === "human")) score += 50
-    else if (wantRace === "halfling" && figRace === "dwarf") score += 20
-    if (fig.build === wantBuild) score += 25
-    if (wantClass && fig.archetypes.some((a) => a.toLowerCase() === wantClass)) score += 15
+    const score = scoreStock3DFigure(hero, fig)
     if (score > bestScore) {
       best = fig
       bestScore = score
@@ -377,19 +382,15 @@ export function matchStock3DFigure(hero: { race?: string; gender?: string; arche
 
 /** Returns stock 3D figures sorted with the closest matches for this hero first. */
 export function rankStock3DFigures(hero: { race?: string; gender?: string; archetype?: string }): Stock3DFigure[] {
-  const wantRace = normalizeRace(hero.race)
-  const wantBuild: "a" | "b" = FEMININE.test(hero.gender ?? "") ? "b" : "a"
-  const wantClass = (hero.archetype ?? "").trim().toLowerCase()
-  const scoreOf = (fig: Stock3DFigure) => {
-    const figRace = fig.race.toLowerCase()
-    let score = 0
-    if (figRace === wantRace) score += 100
-    else if (wantRace === "half-elf" && (figRace === "elf" || figRace === "human")) score += 60
-    if (fig.build === wantBuild) score += 25
-    if (wantClass && fig.archetypes.some((a) => a.toLowerCase() === wantClass)) score += 15
-    return score
-  }
-  return [...STOCK_3D_FIGURES].sort((a, b) => scoreOf(b) - scoreOf(a))
+  const scores = new Map(STOCK_3D_FIGURES.map((fig) => [fig.id, scoreStock3DFigure(hero, fig)]))
+  return [...STOCK_3D_FIGURES].sort((a, b) => (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0))
+}
+
+/** Returns only the stock 3D figures tied for the closest match to this hero (1 when there is an obvious fit). */
+export function closeStock3DFigures(hero: { race?: string; gender?: string; archetype?: string }): Stock3DFigure[] {
+  const scored = STOCK_3D_FIGURES.map((fig) => ({ fig, score: scoreStock3DFigure(hero, fig) }))
+  const best = Math.max(...scored.map((s) => s.score))
+  return scored.filter((s) => s.score === best).map((s) => s.fig)
 }
 
 /**
