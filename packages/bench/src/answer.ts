@@ -34,10 +34,15 @@ export function checkOf(probe: Record<string, unknown>): Record<string, unknown>
 
 export type Answer = Record<string, unknown>
 
-/** What a run kept, as one object: the roll, cast or action the engine read, its Bonus Action and any move. */
-export function answerOf(run: { got?: unknown; bonus?: string | null; space?: string | null; error?: boolean }): Answer | null {
+/** What a run kept, as one object: the roll, cast or action the engine read, its Bonus Action, any move, and any off-floor ruling. */
+export function answerOf(run: { got?: unknown; bonus?: string | null; space?: string | null; stoppedBy?: string | null; error?: boolean }): Answer | null {
   if (run.error || (run.got == null && run.bonus == null)) return null
-  return { ...((run.got as Answer | null) ?? {}), bonus: run.bonus ?? "none", ...(run.space ? { space: run.space } : {}) }
+  return {
+    ...((run.got as Answer | null) ?? {}),
+    bonus: run.bonus ?? "none",
+    ...(run.space ? { space: run.space } : {}),
+    ...(!run.space && run.stoppedBy !== undefined ? { ruling: run.stoppedBy } : {}),
+  }
 }
 
 const first = (answer: Answer, keys: string[]) => keys.find((k) => k in answer)
@@ -71,7 +76,7 @@ export function gradedFields(check: Record<string, unknown>, answer: Answer): Se
     stakes: ["stakes"],
     gives: ["stakes"],
     moved: ["space"],
-    ruling: ["space"],
+    ruling: [first(answer, ["ruling", "space"])],
   }
   for (const key of Object.keys(check)) for (const field of to[key] ?? []) if (field) fields.add(field)
   return new Set([...fields].filter((f) => f in answer))
@@ -97,7 +102,7 @@ const rules: Rule[] = [
   { opens: /^stakes /, field: () => "stakes", label: "Stakes" },
   { opens: /^reasons /, field: () => "reasons", label: "Reasons" },
   { opens: /^(moved |ended )/, field: () => "space", label: "Move", whole: true },
-  { opens: /^ruling /, field: () => "space", label: "Stopped By" },
+  { opens: /^ruling /, field: (a) => first(a, ["ruling", "space"]), label: "Stopped By" },
   { opens: /^(advantage|disadvantage|normal), wanted/, field: () => "mode", label: "Advantage", whole: true },
   { opens: /^(loud|quiet), wanted/, field: () => undefined, label: "Read As", whole: true },
   { opens: /^(a fight|no fight), wanted/, field: () => undefined, label: "Read As", whole: true },

@@ -1,0 +1,46 @@
+{
+  "id": "bench-paladin-l14",
+  "name": "Gideon Sunward",
+  "archetype": "Paladin",
+  "race": "Human",
+  "gender": "Male",
+  "appearance": "Gideon is a silver-templed human paladin in gleaming chain mail and a gold-trimmed mantle, carrying a heavy shield and a finely balanced longsword.",
+  "personality": "Calm, decisive, and unwavering in crisis, Gideon tends blinded or poisoned allies without breaking stride.",
+  "background": "A veteran Oath of Devotion champion whose Lay on Hands can burn away blindness, paralysis, and venom in a single touch.",
+  "motivation": "Keep every comrade whole and cut down anyone who fights dirty.",
+  "behavior": "Gideon uses Restoring Touch as a Bonus Action to clear debilitating conditions while pressing the attack with his longsword.",
+  "equipment": [
+    { "name": "Chain Mail", "description": "Heavy ring mail polished to a dull silver sheen." },
+    { "name": "Heater Shield", "description": "A scarred steel shield bearing a sunburst emblem." },
+    { "name": "Longsword", "description": "A well-balanced knight's sword kept razor-sharp." },
+    { "name": "Javelins", "description": "Three ash-shafted throwing javelins." }
+  ],
+  "skills": ["Persuasion", "Insight", "Deception", "Performance", "Animal Handling", "Medicine", "Athletics", "Intimidation"],
+  "specialAbilities": ["Lay on Hands", "Restoring Touch", "Aura of Protection"],
+  "type": "pc",
+  "attributes": { "strength": 20, "dexterity": 10, "constitution": 14, "intelligence": 8, "wisdom": 12, "charisma": 17 },
+  "sheet": {
+    "class": "paladin",
+    "level": 14,
+    "subclass": "oath-of-devotion",
+    "species": "human",
+    "background": "soldier",
+    "size": "Medium",
+    "languages": ["common-sign-language", "draconic"],
+    "abilityScores": { "str": 20, "dex": 10, "con": 14, "int": 8, "wis": 12, "cha": 17 },
+    "classSkills": ["persuasion", "insight"],
+    "otherSkills": ["deception", "performance", "animal-handling", "medicine"],
+    "feats": ["skilled"],
+    "armor": "chain-mail",
+    "shield": true,
+    "weapons": ["longsword", "javelin", "spear", "shortbow"],
+    "spells": ["cure-wounds", "heroism", "searing-smite", "bless", "command", "shining-smite", "prayer-of-healing", "revivify", "remove-curse", "lesser-restoration", "magic-weapon"],
+    "weaponMasteries": ["longsword", "javelin"],
+    "featureChoices": { "paladin-fighting-style": "archery" },
+    "advancements": [
+      { "level": 4, "feat": "ability-score-improvement", "abilities": { "str": 2 } },
+      { "level": 8, "feat": "ability-score-improvement", "abilities": { "str": 1, "cha": 1 } },
+      { "level": 12, "feat": "ability-score-improvement", "abilities": { "cha": 2 } }
+    ]
+  }
+}

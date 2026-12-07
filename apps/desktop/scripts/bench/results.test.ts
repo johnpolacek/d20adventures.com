@@ -190,3 +190,21 @@ test("repeatsOf ignores short-line word overlap while catching verbatim and para
     1
   )
 })
+
+test("modelDetails preserves off-floor stoppedBy rulings as answer.ruling", () => {
+  const ids = probeIds(benchV1)
+  const list = ids.map((id, i) => ({
+    id,
+    passes: i === 0 ? 2 : 3,
+    runs: 3,
+    each: [
+      { ms: [500], pass: true, faults: [], ruling: "no roll, Not Their Spell", got: null, bonus: "none", stoppedBy: "Not Their Spell" },
+      { ms: [600], pass: i !== 0, faults: i === 0 ? ["ruling none, wanted Not Their Spell"] : [], ruling: "no roll", got: null, bonus: "none", stoppedBy: i === 0 ? null : "Not Their Spell" },
+      { ms: [700], pass: true, faults: [], ruling: "no roll, Not Their Spell", got: null, bonus: "none", stoppedBy: "Not Their Spell" },
+    ],
+  }))
+  const f = fixture({}, { probes: list })
+  const details = modelDetails("claude-haiku", f.card, f.probes)
+  assert.deepEqual(details.probes[ids[0]][0].answer, { bonus: "none", ruling: "Not Their Spell" })
+  assert.deepEqual(details.probes[ids[0]][1].answer, { bonus: "none", ruling: null })
+})

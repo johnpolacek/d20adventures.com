@@ -1,0 +1,38 @@
+{
+  "id": "bench-monk-l5",
+  "name": "Kira Ashwind",
+  "archetype": "Monk",
+  "race": "Human",
+  "gender": "Female",
+  "appearance": "Kira is a wiry human martial artist in wrapped linen forearms, a belted wool tunic, and soft-soled boots, carrying a balanced ironwood spear and a shortbow slung across her back.",
+  "personality": "Alert, disciplined, and economical in both movement and speech.",
+  "background": "Trained in a hill monastery after serving in a border garrison, Kira fights with swift spear thrusts and low sweeping kicks.",
+  "motivation": "Test her form against real danger and protect those who cannot defend themselves.",
+  "behavior": "Kira closes swiftly, strikes with her spear, and follows up with Open Hand flurry techniques to topple foes.",
+  "equipment": [
+    { "name": "Ironwood Spear", "description": "A straight, light spear worn smooth along the grip." },
+    { "name": "Shortbow", "description": "A compact hunting bow with a hip quiver." },
+    { "name": "Dagger", "description": "A plain utility dagger tucked in her sash." }
+  ],
+  "skills": ["Stealth", "Insight", "Acrobatics", "Sleight of Hand", "Animal Handling", "Medicine", "Athletics", "Intimidation"],
+  "specialAbilities": ["Martial Arts", "Flurry of Blows", "Open Hand Technique"],
+  "type": "pc",
+  "attributes": { "strength": 12, "dexterity": 19, "constitution": 14, "intelligence": 10, "wisdom": 14, "charisma": 8 },
+  "sheet": {
+    "class": "monk",
+    "level": 5,
+    "subclass": "warrior-of-the-open-hand",
+    "species": "human",
+    "background": "soldier",
+    "size": "Medium",
+    "languages": ["common-sign-language", "draconic"],
+    "abilityScores": { "str": 12, "dex": 19, "con": 14, "int": 10, "wis": 14, "cha": 8 },
+    "classSkills": ["stealth", "insight"],
+    "otherSkills": ["acrobatics", "sleight-of-hand", "animal-handling", "medicine"],
+    "feats": ["skilled"],
+    "weapons": ["spear", "dagger", "shortbow"],
+    "advancements": [
+      { "level": 4, "feat": "ability-score-improvement", "abilities": { "dex": 2 } }
+    ]
+  }
+}

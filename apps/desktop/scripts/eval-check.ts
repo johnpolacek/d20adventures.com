@@ -2,7 +2,10 @@ import { existsSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { DIFFICULTY_CLASSES } from "@d20/gm-core/sheet/check"
+import { deriveSheet, sheetProblems } from "@d20/gm-core/sheet/derive"
+import { sheetSchema } from "@d20/gm-core/sheet/sheet"
 import { isValidFlagValue, NPC_ATTITUDES, worldStateSchema, type WorldState } from "@d20/gm-core/story/world-state"
+import { loadBenchHeroes } from "./bench/heroes"
 import { type CheckProbe, prepareProbe } from "./check-probe"
 import type { ExpectWorld } from "./eval-reliability"
 import { loadArraySuite, loadRecordSuite, parseSuite, type Suite } from "./eval-suites"
@@ -61,6 +64,24 @@ export async function validateEvalSuites(suite: Suite = "all") {
   }
 
   try {
+    // 0. Dedicated bench hero fixtures
+    const seenBenchHeroes = new Set<string>()
+    for (const hero of loadBenchHeroes()) {
+      if (seenBenchHeroes.has(hero.id)) errors.push(`bench-hero ${hero.id}: duplicate id`)
+      seenBenchHeroes.add(hero.id)
+      const parsed = sheetSchema.safeParse(hero.sheet)
+      if (!parsed.success) {
+        errors.push(`bench-hero ${hero.id}: invalid sheet (${parsed.error.issues[0]?.message ?? "schema error"})`)
+        continue
+      }
+      for (const problem of sheetProblems(parsed.data)) errors.push(`bench-hero ${hero.id}: ${problem}`)
+      try {
+        deriveSheet(parsed.data)
+      } catch (error) {
+        errors.push(`bench-hero ${hero.id}: deriveSheet failed (${error instanceof Error ? error.message : String(error)})`)
+      }
+    }
+
     // 1. Check probes
     const checks = loadArraySuite<CheckProbe>("check-probes.json", suite)
     checkCount = checks.length

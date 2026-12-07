@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url"
 import { type Cases, casesSchema, checkOf, outlineSent, type PlanCase, type ProbeCase, type SentFile, sentFileSchema, suites } from "@d20/bench"
 import { authoredText } from "@d20/gm-core/story/authored"
 import { storyNames } from "@d20/gm-core/story/render"
+import { loadBenchHeroes } from "./heroes"
 import { type CheckProbe, prepareProbe, sentOf } from "../check-probe"
 import type { ExpectWorld } from "../eval-reliability"
 import { loadArraySuite, loadRecordSuite, parseSuite } from "../eval-suites"
@@ -96,7 +97,7 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
   const setup: string[] = []
   if (probe.actor) setup.push(`${name(probe.actor)}, an NPC, acts in the hero’s place. The action is what its turn wrote.`)
   if (probe.allies?.length) setup.push(`With ${hero.name}: ${listed(probe.allies.map(name))}.`)
-  if (probe.sheet && sheet?.class) setup.push(`${hero.name} plays as a level ${sheet.level} ${titled(sheet.class)} for this test.`)
+  if ((probe.sheet?.class || probe.sheet?.level) && sheet?.class) setup.push(`${hero.name} plays as a level ${sheet.level} ${titled(sheet.class)} for this test.`)
   for (const [id, conditions] of Object.entries(probe.conditionsOn ?? {}))
     for (const c of conditions as { id: string; source?: string; dc?: number }[])
       setup.push(`${name(id)} is ${titled(c.id)}${c.source ? ` by ${name(c.source)}` : ""}${c.dc ? `, DC ${c.dc}` : ""}.`)
@@ -245,7 +246,7 @@ export async function casesOf(suiteId: string): Promise<Cases> {
   const planCases = suite.plans.map((id) => planCase(id, plans))
   // Encounters are named by id alone in a run's log, so two adventures may not give one id two titles.
   const encounters: Record<string, string> = {}
-  const names: Record<string, string> = {}
+  const names: Record<string, string> = Object.fromEntries(loadBenchHeroes().map((h) => [h.id, h.name]))
   for (const [id, adventure] of adventures) {
     for (const [key, title] of Object.entries(adventure.encounters)) {
       if (encounters[key] && encounters[key] !== title) throw new Error(`encounter ${key} has two titles: ${encounters[key]} and ${title} (${id})`)

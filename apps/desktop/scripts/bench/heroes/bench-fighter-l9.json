@@ -1,0 +1,43 @@
+{
+  "id": "bench-fighter-l9",
+  "name": "Doran Ironhelm",
+  "archetype": "Fighter",
+  "race": "Dwarf",
+  "gender": "Male",
+  "appearance": "Doran is a broad-shouldered veteran dwarf in a battle-scarred breastplate, steel round shield, and heavy warhammer, with braided iron-grey hair and a steady stance.",
+  "personality": "Gruff, tactical, and unflinching, Doran reads a foe's weapon arm before they swing.",
+  "background": "A veteran shield-captain of nine campaigns who has mastered every strike and weapon trick of the heavy infantry.",
+  "motivation": "Break the enemy's momentum before they touch his allies.",
+  "behavior": "Doran steps into the breach, pairs warhammer blows with Tactical Master swaps like Sap, and holds the line.",
+  "equipment": [
+    { "name": "Breastplate", "description": "Heavy dwarven steel notched from years on the front line." },
+    { "name": "Steel Shield", "description": "A thick round shield braced with iron bands." },
+    { "name": "Warhammer", "description": "A heavy square-faced dwarven warhammer." }
+  ],
+  "skills": ["Perception", "Insight", "Athletics", "Intimidation"],
+  "specialAbilities": ["Action Surge", "Tactical Master", "Champion Critical"],
+  "type": "pc",
+  "attributes": { "strength": 20, "dexterity": 12, "constitution": 16, "intelligence": 10, "wisdom": 12, "charisma": 8 },
+  "sheet": {
+    "class": "fighter",
+    "level": 9,
+    "subclass": "champion",
+    "species": "dwarf",
+    "background": "soldier",
+    "abilityScores": { "str": 20, "dex": 12, "con": 16, "int": 10, "wis": 12, "cha": 8 },
+    "classSkills": ["perception", "insight"],
+    "featureChoices": {
+      "fighter-fighting-style": "defense",
+      "champion-additional-fighting-style": "archery"
+    },
+    "armor": "breastplate",
+    "shield": true,
+    "weapons": ["warhammer"],
+    "weaponMasteries": ["warhammer", "battleaxe", "blowgun", "club"],
+    "advancements": [
+      { "level": 4, "feat": "ability-score-improvement", "abilities": { "str": 2 } },
+      { "level": 6, "feat": "ability-score-improvement", "abilities": { "str": 2 } },
+      { "level": 8, "feat": "ability-score-improvement", "abilities": { "dex": 2 } }
+    ]
+  }
+}

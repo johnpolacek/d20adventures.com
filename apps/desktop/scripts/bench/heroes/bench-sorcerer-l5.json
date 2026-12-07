@@ -1,0 +1,47 @@
+{
+  "id": "bench-sorcerer-l5",
+  "name": "Caelum Ember",
+  "archetype": "Sorcerer",
+  "race": "Human",
+  "gender": "Male",
+  "appearance": "Caelum is a sharp-featured human wearing a charcoal traveling coat over bronze-tinted scales barely visible at his collar, carrying a banded quarterstaff and a belt of focus crystals.",
+  "personality": "Confident, quick-tempered under pressure, and intensely analytical about his own power.",
+  "background": "A former collegium researcher whose draconic bloodline woke during a kiln fire, leaving him with raw innate magic he shapes through disciplined metamagic.",
+  "motivation": "Master the fire in his veins and end fights before they drag on.",
+  "behavior": "Caelum pairs quickened spells with cantrips, reshapes sorcery points into fresh slots, and stays out of melee reach.",
+  "equipment": [
+    { "name": "Quarterstaff", "description": "A charred ashwood staff shod in copper." },
+    { "name": "Spear", "description": "A light travel spear strapped beside his pack." },
+    { "name": "Dagger", "description": "A narrow brass-hilted dagger." }
+  ],
+  "skills": ["Intimidation", "Persuasion", "Deception", "Performance", "Acrobatics", "Animal Handling", "Arcana", "History"],
+  "specialAbilities": ["Font of Magic", "Metamagic", "Draconic Resilience"],
+  "type": "pc",
+  "attributes": { "strength": 10, "dexterity": 13, "constitution": 16, "intelligence": 8, "wisdom": 13, "charisma": 17 },
+  "sheet": {
+    "class": "sorcerer",
+    "level": 5,
+    "subclass": "draconic-sorcery",
+    "species": "human",
+    "background": "sage",
+    "size": "Medium",
+    "languages": ["common-sign-language", "draconic"],
+    "abilityScores": { "str": 10, "dex": 13, "con": 16, "int": 8, "wis": 13, "cha": 17 },
+    "classSkills": ["intimidation", "persuasion"],
+    "otherSkills": ["deception", "performance", "acrobatics", "animal-handling"],
+    "feats": ["skilled"],
+    "weapons": ["spear", "dagger", "quarterstaff"],
+    "cantrips": ["acid-splash", "chill-touch", "fire-bolt", "poison-spray", "ray-of-frost"],
+    "spells": ["burning-hands", "false-life", "ice-knife", "mind-spike", "phantasmal-force", "scorching-ray", "shatter", "fireball", "lightning-bolt"],
+    "advancements": [
+      { "level": 1, "feat": "magic-initiate", "spellList": "wizard", "spellAbility": "cha", "cantrips": ["ray-of-frost", "shocking-grasp"], "spell": "false-life" },
+      { "level": 4, "feat": "ability-score-improvement", "abilities": { "cha": 2 } }
+    ],
+    "featurePicks": {
+      "sorcerer-metamagic": [
+        { "option": "quickened-spell" },
+        { "option": "transmuted-spell" }
+      ]
+    }
+  }
+}

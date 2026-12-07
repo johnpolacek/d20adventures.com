@@ -1,0 +1,50 @@
+{
+  "id": "bench-warlock-l5",
+  "name": "Vespera Thorne",
+  "archetype": "Warlock",
+  "race": "Human",
+  "gender": "Female",
+  "appearance": "Vespera is a dark-haired human in supple black leather armor and a crimson-lined coat, with a slender pact-forged longsword at her hip and embers catching in her eyes when she casts.",
+  "personality": "Cool-headed, unsentimental, and quick to weigh leverage, Vespera treats every threat as a bargain she intends to win.",
+  "background": "A former smugglers' fixer who sealed a Fiend pact to survive a double-cross and now walks with one hand on steel and the other on hexes.",
+  "motivation": "Keep the upper hand and never let anyone corner her twice.",
+  "behavior": "Vespera marks priority targets with Hex, strikes decisively with her pact blade, and conserves her pact slots.",
+  "equipment": [
+    { "name": "Leather Armor", "description": "Dark stitched leather reinforced along the shoulders." },
+    { "name": "Longsword", "description": "A slender, soot-darkened blade etched with infernal runes." },
+    { "name": "Dagger", "description": "A balanced boot dagger kept ready in her off-hand." }
+  ],
+  "skills": ["Deception", "Intimidation", "Acrobatics", "Performance", "Persuasion", "Arcana", "Sleight of Hand", "Stealth"],
+  "specialAbilities": ["Pact of the Blade", "Eldritch Invocations", "Magical Cunning"],
+  "type": "pc",
+  "attributes": { "strength": 8, "dexterity": 16, "constitution": 14, "intelligence": 12, "wisdom": 10, "charisma": 17 },
+  "sheet": {
+    "class": "warlock",
+    "level": 5,
+    "subclass": "fiend-patron",
+    "species": "human",
+    "background": "criminal",
+    "size": "Medium",
+    "languages": ["common-sign-language", "draconic"],
+    "abilityScores": { "str": 8, "dex": 16, "con": 14, "int": 12, "wis": 10, "cha": 17 },
+    "classSkills": ["deception", "intimidation"],
+    "otherSkills": ["acrobatics", "performance", "persuasion", "arcana"],
+    "featurePicks": {
+      "warlock-eldritch-invocations": [
+        { "option": "pact-of-the-blade" },
+        { "option": "thirsting-blade" },
+        { "option": "eldritch-smite" },
+        { "option": "agonizing-blast", "cantrip": "eldritch-blast" },
+        { "option": "eldritch-mind" }
+      ]
+    },
+    "feats": ["skilled"],
+    "armor": "leather-armor",
+    "weapons": ["longsword", "dagger"],
+    "cantrips": ["chill-touch", "eldritch-blast", "poison-spray"],
+    "spells": ["hex", "bane", "charm-person", "mind-spike", "enthrall", "vampiric-touch"],
+    "advancements": [
+      { "level": 4, "feat": "ability-score-improvement", "abilities": { "cha": 2 } }
+    ]
+  }
+}

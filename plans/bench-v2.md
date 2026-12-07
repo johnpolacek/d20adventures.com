@@ -45,11 +45,10 @@ Every upcoming playtest session (manual gameplay in the desktop app, scripted `p
   - Whether it became a **game fix**, a **`bench-v2` probe**, a **`bench-v2` plan beat**, or a **`judge-labels.json`** round.
 - Audit `pcLineHijacks` and `stageDrops` on real playtest transcripts to confirm false-positive rate is near zero before promoting them to pass/fail gates.
 
-### Phase 2: Dedicated Test Heroes & Clean Probe Internals
-- Author a small, reusable bench hero roster (e.g. under `apps/desktop/scripts/bench/heroes/` or a shared fixture directory) covering every class and tier `bench-v2` tests:
-  - Level 3 Druid, Level 3 Cleric, Level 5 Warlock, Level 5 Sorcerer, Level 5 Monk, Level 9 Fighter, Level 9 Paladin, Level 14 Paladin, Level 14 Rogue, Level 17 Monk, Level 20 Bard (plus level 1 Wizard/Rogue/Fighter/Ranger/Cleric/Bard where adventure premades fit naturally).
-- Update `check-probe.ts` and `bench:cases` so probes reference those heroes directly instead of reskinning level 1 premades with `probe.sheet` overrides (eliminating `"Branka Stoneveil plays as a level 3 Druid for this test"`).
-- Record `ruling: reading.ruling?.name` in `answerOf(run)` even when `probe.floor` is unset, so off-floor ruling tests show the exact `TurnReading` difference between passing and failing runs alongside `Raw Model JSON` (`replies`).
+### Phase 2: Dedicated Test Heroes & Clean Probe Internals (Done 2026-12-07)
+- Authored 11 reusable SRD 5.2.1 bench hero fixtures under `apps/desktop/scripts/bench/heroes/` (`bench-druid-l3` Sora Briarwood, `bench-cleric-l3` Alden Vane, `bench-warlock-l5` Vespera Thorne, `bench-sorcerer-l5` Caelum Ember, `bench-monk-l5` Kira Ashwind, `bench-fighter-l9` Doran Ironhelm, `bench-paladin-l9` Seraphina Dawn, `bench-paladin-l14` Gideon Sunward, `bench-rogue-l14` Nyx Silvershade, `bench-monk-l17` Taro Windstep, `bench-bard-l20` Orin Songweaver), fingerprinted in `apps/desktop/scripts/game-version.ts` and validated by `eval:check` (`sheetSchema`, `sheetProblems`, `deriveSheet`).
+- Wired `apps/desktop/scripts/bench/heroes.ts` into `check-probe.ts` and `bench:cases`, and migrated all 18 reskinned bench probes in `check-probes.json` to reference those heroes directly (zero `"plays as a level X ... for this test"` reskins left across bench probes).
+- Recorded off-floor `stoppedBy: reading.ruling?.name ?? null` in `check-probe.ts`, `probe-ruling.ts`, `results.ts`, and `answerOf(run)` (`packages/bench/src/answer.ts`) so off-floor ruling tests (`hurl-unknown-fireball`, `blinded-sight-check`, `lantern-light-no-spell`) show and grade `ruling` explicitly beside `roll: null` while remaining backwards-compatible with historical `bench-v1` runs.
 
 ### Phase 3: Suite Redesign (`benchV2` in `packages/bench/src/suite.ts`)
 Three design rules govern what makes the cut:

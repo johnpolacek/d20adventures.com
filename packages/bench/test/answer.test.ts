@@ -49,3 +49,16 @@ test("a no-roll run shows roll: null, omits unasked bonus: none, and still flags
   ])
   assert.equal(extra.lines.find((l) => l.text.trimStart().startsWith('"bonus"'))?.mark, "wrong")
 })
+
+test("an off-floor ruling run records and grades ruling beside roll: null", () => {
+  const passAns = answerOf({ got: null, bonus: "none", stoppedBy: "Not Their Spell" })!
+  const pass = markedAnswer({ checks: ["none"], ruling: "Not Their Spell" }, passAns, [])
+  assert.equal(pass.lines.find((l) => l.text.trimStart().startsWith('"ruling"'))?.mark, "right")
+  assert.match(pass.lines.find((l) => l.text.trimStart().startsWith('"ruling"'))?.text ?? "", /"Not Their Spell"/)
+
+  const failAns = answerOf({ got: null, bonus: "none", stoppedBy: null })!
+  const fail = markedAnswer({ checks: ["none"], ruling: "Not Their Spell" }, failAns, ["ruling none, wanted Not Their Spell"])
+  assert.deepEqual(fail.rows, [{ label: "Stopped By", field: "ruling", got: "none", wanted: "Not Their Spell" }])
+  assert.equal(fail.lines.find((l) => l.text.trimStart().startsWith('"ruling"'))?.mark, "wrong")
+  assert.match(fail.lines.find((l) => l.text.trimStart().startsWith('"ruling"'))?.text ?? "", /null/)
+})

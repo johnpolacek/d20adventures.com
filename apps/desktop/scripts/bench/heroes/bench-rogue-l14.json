@@ -1,0 +1,42 @@
+{
+  "id": "bench-rogue-l14",
+  "name": "Nyx Silvershade",
+  "archetype": "Rogue",
+  "race": "Halfling",
+  "gender": "Female",
+  "appearance": "Nyx is a nimble halfling in dark oiled leather armor and a hooded grey cloak, carrying a pair of matte-black shortswords, balanced daggers, and a compact recurve shortbow.",
+  "personality": "Wry, patient, and razor-sharp, Nyx prefers to end a fight from the shadows before anyone realizes she is there.",
+  "background": "A master thief and infiltrator who can disable a guard with a single pommel strike or combine two Cunning Strikes in one breath.",
+  "motivation": "Stay unseen, hit once, and leave no loose ends.",
+  "behavior": "Nyx strikes from cover, trading Sneak Attack dice for Devious Strikes like Knock Out, Trip, and Obscure.",
+  "equipment": [
+    { "name": "Leather Armor", "description": "Quiet, dark-dyed leather fitted for silent movement." },
+    { "name": "Shortsword", "description": "A blackened steel shortsword with a weighted pommel." },
+    { "name": "Shortbow", "description": "A compact yew shortbow with dark-fletched arrows." },
+    { "name": "Daggers", "description": "Matched throwing daggers sheathed along her belt." }
+  ],
+  "skills": ["Acrobatics", "Investigation", "Athletics", "Insight", "Sleight of Hand", "Stealth"],
+  "specialAbilities": ["Sneak Attack", "Cunning Strike", "Devious Strikes"],
+  "type": "pc",
+  "attributes": { "strength": 12, "dexterity": 20, "constitution": 18, "intelligence": 15, "wisdom": 10, "charisma": 8 },
+  "sheet": {
+    "class": "rogue",
+    "level": 14,
+    "subclass": "thief",
+    "species": "halfling",
+    "background": "criminal",
+    "languages": ["halfling", "common-sign-language", "draconic"],
+    "abilityScores": { "str": 12, "dex": 20, "con": 18, "int": 15, "wis": 10, "cha": 8 },
+    "classSkills": ["acrobatics", "investigation", "athletics", "insight"],
+    "expertise": ["sleight-of-hand", "stealth", "acrobatics", "investigation"],
+    "armor": "leather-armor",
+    "weapons": ["dagger", "shortsword", "shortbow"],
+    "weaponMasteries": ["dagger", "shortsword"],
+    "advancements": [
+      { "level": 4, "feat": "ability-score-improvement", "abilities": { "dex": 2 } },
+      { "level": 8, "feat": "ability-score-improvement", "abilities": { "dex": 1, "con": 1 } },
+      { "level": 10, "feat": "ability-score-improvement", "abilities": { "con": 2 } },
+      { "level": 12, "feat": "ability-score-improvement", "abilities": { "con": 2 } }
+    ]
+  }
+}

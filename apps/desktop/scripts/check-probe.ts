@@ -20,6 +20,7 @@ import { isAttackRoll, isCastRoll } from "@d20/gm-core/validations/roll-requirem
 import { encounterFloor } from "../runtime/floor"
 import { type CallMeter, localLlm, schemaLlm } from "../runtime/llm"
 import { flushSessionCleanup } from "../runtime/sessions.mjs"
+import { loadProbeHero } from "./bench/heroes"
 import { formatForecast, gradeForecast, optAll, parseExpectations } from "./eval-forecast"
 import { summarize } from "./eval-reliability"
 import { loadArraySuite, parseSuite } from "./eval-suites"
@@ -124,7 +125,7 @@ type Probe = {
 type Wanted = { on: string; target: string; kind: string; condition?: string }
 // `error`: the read threw, so there is no ruling to show.
 // `replies` is each reply the model sent, as JSON where it parses: one, or two where the first failed the schema.
-type Graded = { id: string; pass: boolean; faults: string[]; got: unknown; bonus?: string; space?: string; replies?: unknown[]; error?: true }
+type Graded = { id: string; pass: boolean; faults: string[]; got: unknown; bonus?: string; space?: string; stoppedBy?: string | null; replies?: unknown[]; error?: true }
 // One run of a probe, with what its calls took.
 type Run = Graded & { calls: number; ms: number[]; fresh: number; cached: number }
 // A probe over all its runs. `pass` is every run passing, so --failed reruns flaky probes as well as failing ones.
@@ -133,7 +134,7 @@ type Run = Graded & { calls: number; ms: number[]; fresh: number; cached: number
 type Probed = Graded & {
   passes: number
   runs: number
-  each: { pass: boolean; faults: string[]; ruling: string; got: unknown; bonus?: string; space?: string; replies?: unknown[]; ms: number[]; fresh: number; cached: number }[]
+  each: { pass: boolean; faults: string[]; ruling: string; got: unknown; bonus?: string; space?: string; stoppedBy?: string | null; replies?: unknown[]; ms: number[]; fresh: number; cached: number }[]
 }
 
 export type CheckProbe = Probe
@@ -152,9 +153,9 @@ export async function prepareProbe(probe: Probe) {
     ...(probe.usesOn?.[character.id] ? { featureUses: probe.usesOn[character.id] } : {}),
     ...(probe.spellEffectsOn?.[character.id] ? { spellEffects: probe.spellEffectsOn[character.id] } : {}),
   })
-  const premade = JSON.parse(readFileSync(join(here, `../../../content/settings/realm-of-myr/adventures/${probe.adventure}/characters/${probe.hero}.json`), "utf8"))
+  const premade = loadProbeHero(probe.adventure, probe.hero)
   const holds = probe.held ? { spellEffects: [{ spell: probe.held.spell, by: premade.id, amount: probe.held.slot }], concentration: { spell: probe.held.spell } } : {}
-  const hero: Character = bears({ ...premade, ...(probe.sheet ? { sheet: { ...premade.sheet, ...probe.sheet } } : {}), ...holds, ...(probe.shape ? { shape: probe.shape } : {}), type: "pc" })
+  const hero: Character = bears({ ...premade, ...(probe.sheet ? { sheet: { ...premade.sheet, ...probe.sheet } as Sheet } : {}), ...holds, ...(probe.shape ? { shape: probe.shape } : {}), type: "pc" })
   const encounter = pack.artifacts.encounters[probe.encounter]
   if (!encounter) throw new Error(`${probe.id}: no encounter ${probe.encounter}`)
   const floor = probe.floor ? await encounterFloor(probe.encounter) : undefined
@@ -168,7 +169,7 @@ export async function prepareProbe(probe: Probe) {
     // An ally bears what the scene gives them too: a fallen one is at 0 hit points.
     ...(probe.allies ?? []).map((ally) =>
       bears({
-        ...JSON.parse(readFileSync(join(here, `../../../content/settings/realm-of-myr/adventures/${probe.adventure}/characters/${ally}.json`), "utf8")),
+        ...loadProbeHero(probe.adventure, ally),
         type: "pc" as const,
       })
     ),
@@ -225,8 +226,9 @@ async function probeRuns(probe: Probe, runs: number, failFast: boolean, provider
     got: shown.got,
     bonus: shown.bonus,
     space: shown.space,
+    ...(shown.stoppedBy !== undefined ? { stoppedBy: shown.stoppedBy } : {}),
     ...(shown.error ? { error: true as const } : {}),
-    each: done.map((r) => ({ pass: r.pass, faults: r.faults, ruling: rulingOf(r), got: r.got, bonus: r.bonus, space: r.space, replies: r.replies, ms: r.ms, fresh: r.fresh, cached: r.cached })),
+    each: done.map((r) => ({ pass: r.pass, faults: r.faults, ruling: rulingOf(r), got: r.got, bonus: r.bonus, space: r.space, ...(r.stoppedBy !== undefined ? { stoppedBy: r.stoppedBy } : {}), replies: r.replies, ms: r.ms, fresh: r.fresh, cached: r.cached })),
   }
 }
 
@@ -422,6 +424,7 @@ async function runOnce(probe: Probe, provider: string, modelName: string | undef
       bonus: said(reading.bonus),
       replies,
       space: probe.floor ? `${reading.move ? `moved ${reading.move.feet} feet` : "no move"}${reading.ruling ? `, ${reading.ruling.name}` : ""}` : undefined,
+      ...(!probe.floor && (reading.ruling || probe.ruling) ? { stoppedBy: reading.ruling?.name ?? null } : {}),
     }
   } catch (error) {
     return { id: probe.id, pass: false, faults: [String(error)], got: null, ...(replies.length ? { replies } : {}), error: true }

@@ -1,0 +1,39 @@
+{
+  "id": "bench-cleric-l3",
+  "name": "Alden Vane",
+  "archetype": "Cleric",
+  "race": "Human",
+  "gender": "Male",
+  "appearance": "Alden is a weathered human priest in a belted chain shirt and grey road-cloak, with a bronze holy symbol worn bright at his throat and a heavy ashwood staff in hand.",
+  "personality": "Steady, compassionate, and sharp-eyed, Alden wastes few words when someone is bleeding and stands firm when bullies push.",
+  "background": "A seasoned shrine-keeper of the March who has walked pilgrim roads through lean winters and border skirmishes alike.",
+  "motivation": "Keep his companions standing and answer cruelty with measured resolve.",
+  "behavior": "Alden opens with wards and healing words, calling down radiant force when foes press in.",
+  "equipment": [
+    { "name": "Chain Shirt", "description": "Well-oiled iron links worn under a travel-worn surcoat." },
+    { "name": "Round Shield", "description": "A steel-bossed shield stamped with a compass-star." },
+    { "name": "Ashwood Staff", "description": "A solid walking staff bound with brass rings." },
+    { "name": "Bronze Holy Symbol", "description": "A tarnished bronze compass-star on a leather cord." }
+  ],
+  "skills": ["Medicine", "Persuasion", "History", "Insight", "Religion"],
+  "specialAbilities": ["Disciple of Life", "Channel Divinity"],
+  "type": "pc",
+  "attributes": { "strength": 10, "dexterity": 8, "constitution": 12, "intelligence": 12, "wisdom": 16, "charisma": 14 },
+  "sheet": {
+    "class": "cleric",
+    "level": 3,
+    "subclass": "life-domain",
+    "species": "human",
+    "background": "acolyte",
+    "abilityScores": { "str": 10, "dex": 8, "con": 12, "int": 12, "wis": 16, "cha": 14 },
+    "classSkills": ["medicine", "persuasion"],
+    "otherSkills": ["history"],
+    "featureChoices": { "cleric-divine-order": "thaumaturge" },
+    "feats": ["skilled"],
+    "armor": "chain-shirt",
+    "shield": true,
+    "weapons": ["quarterstaff"],
+    "cantrips": ["sacred-flame", "guidance", "light", "thaumaturgy"],
+    "spells": ["healing-word", "guiding-bolt", "shield-of-faith", "sanctuary", "command", "spiritual-weapon"]
+  }
+}

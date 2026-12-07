@@ -1,0 +1,45 @@
+{
+  "id": "bench-paladin-l9",
+  "name": "Seraphina Dawn",
+  "archetype": "Paladin",
+  "race": "Human",
+  "gender": "Female",
+  "appearance": "Seraphina is a tall human knight in polished chain mail and a white-trimmed tabard, bearing a kite shield embossed with a sunburst and a keen steel longsword.",
+  "personality": "Resolute, plainspoken, and fearless, Seraphina steps forward first when innocents are threatened.",
+  "background": "A sworn knight of the Oath of Devotion who has guarded caravan roads and border keeps for a decade.",
+  "motivation": "Break the courage of the wicked and shield those who stand behind her.",
+  "behavior": "Seraphina invokes Channel Divinity to abjure hostile gangs before closing with blade and shield.",
+  "equipment": [
+    { "name": "Chain Mail", "description": "Heavy linked mail kept spotless beneath a linen tabard." },
+    { "name": "Kite Shield", "description": "A steel shield bearing a weathered sunburst holy symbol." },
+    { "name": "Longsword", "description": "A straight knight's blade with a brass crossguard." },
+    { "name": "Javelins", "description": "A quiver of steel-tipped throwing javelins." }
+  ],
+  "skills": ["Persuasion", "Insight", "Deception", "Performance", "Animal Handling", "Medicine", "Athletics", "Intimidation"],
+  "specialAbilities": ["Lay on Hands", "Abjure Foes", "Aura of Protection"],
+  "type": "pc",
+  "attributes": { "strength": 20, "dexterity": 10, "constitution": 14, "intelligence": 8, "wisdom": 12, "charisma": 15 },
+  "sheet": {
+    "class": "paladin",
+    "level": 9,
+    "subclass": "oath-of-devotion",
+    "species": "human",
+    "background": "soldier",
+    "size": "Medium",
+    "languages": ["common-sign-language", "draconic"],
+    "abilityScores": { "str": 20, "dex": 10, "con": 14, "int": 8, "wis": 12, "cha": 15 },
+    "classSkills": ["persuasion", "insight"],
+    "otherSkills": ["deception", "performance", "animal-handling", "medicine"],
+    "feats": ["skilled"],
+    "armor": "chain-mail",
+    "shield": true,
+    "weapons": ["longsword", "javelin", "spear", "shortbow"],
+    "spells": ["cure-wounds", "heroism", "searing-smite", "bless", "command", "shining-smite", "prayer-of-healing", "revivify", "remove-curse"],
+    "weaponMasteries": ["longsword", "javelin"],
+    "featureChoices": { "paladin-fighting-style": "archery" },
+    "advancements": [
+      { "level": 4, "feat": "ability-score-improvement", "abilities": { "str": 2 } },
+      { "level": 8, "feat": "ability-score-improvement", "abilities": { "str": 1, "cha": 1 } }
+    ]
+  }
+}

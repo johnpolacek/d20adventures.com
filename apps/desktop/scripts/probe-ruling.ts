@@ -10,7 +10,7 @@ export const staked = (stake: Stake) => `${stake.kind === "condition" ? `${stake
  * The check, attack, cast or action the GM picked, with its target number, Advantage, stakes, Bonus Action and move.
  * `error` is a read that threw, which ruled nothing.
  */
-export function rulingOf(g: { got: unknown; bonus?: string; space?: string; error?: true }): string {
+export function rulingOf(g: { got: unknown; bonus?: string; space?: string; stoppedBy?: string | null; error?: true }): string {
   if (g.error) return "no answer"
   const got = g.got as {
     rollType: string
@@ -33,5 +33,5 @@ export function rulingOf(g: { got: unknown; bonus?: string; space?: string; erro
       : got
         ? `${got.rollType} ${got.attack ? `on ${got.attack.target}, AC` : "DC"} ${got.difficulty}, bonus ${got.modifier}${how(got)}${got.stakes?.length ? `, stakes: ${got.stakes.map((stake) => `${"dice" in stake ? `${stake.dice} ` : ""}${staked(stake)}`).join("; ")}` : ""}`
         : "no roll"
-  return `${pick}${g.bonus && g.bonus !== "none" ? `, bonus action: ${g.bonus}` : ""}${g.space ? `, ${g.space}` : ""}`
+  return `${pick}${g.bonus && g.bonus !== "none" ? `, bonus action: ${g.bonus}` : ""}${g.space ? `, ${g.space}` : g.stoppedBy ? `, ${g.stoppedBy}` : ""}`
 }

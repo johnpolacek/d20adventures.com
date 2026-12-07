@@ -1,0 +1,50 @@
+{
+  "id": "bench-druid-l3",
+  "name": "Sora Briarwood",
+  "archetype": "Druid",
+  "race": "Dwarf",
+  "gender": "Female",
+  "appearance": "Sora is a stout dwarf with sun-browned skin, braided auburn hair threaded with dry heather, and travel-stained leather armor beneath a patched cloak. A carved oak quarterstaff rests across her shoulder and a round wooden shield hangs at her hip.",
+  "personality": "Quiet, pragmatic, and grounded, Sora watches the room before she speaks and favors direct, natural remedies over courtly manners.",
+  "background": "Once a border scout who turned to the old circle ways after surviving a bitter winter in the Kaldrun Hills, Sora knows both steel and wild shape.",
+  "motivation": "Keep the living safe from reckless meddlers and finish the job cleanly.",
+  "behavior": "Sora shifts form when pressed, guards her allies with healing magic, and answers aggression with fire and thorn.",
+  "equipment": [
+    { "name": "Leather Armor", "description": "Supple boiled leather worn under a moss-green cloak." },
+    { "name": "Wooden Shield", "description": "An iron-rimmed oak shield carved with a sprig of briar." },
+    { "name": "Oak Quarterstaff", "description": "A gnarled quarterstaff serving as both walking stick and druidic focus." },
+    { "name": "Sickle", "description": "A curved silvered-edge harvesting sickle tucked at her belt." }
+  ],
+  "skills": ["Animal Handling", "Insight", "Athletics", "Intimidation"],
+  "specialAbilities": ["Wild Shape", "Circle of the Land Spells"],
+  "type": "pc",
+  "attributes": { "strength": 8, "dexterity": 13, "constitution": 16, "intelligence": 13, "wisdom": 15, "charisma": 10 },
+  "sheet": {
+    "class": "druid",
+    "level": 3,
+    "subclass": "circle-of-the-land",
+    "species": "dwarf",
+    "background": "soldier",
+    "languages": ["dwarvish", "common-sign-language"],
+    "abilityScores": { "str": 8, "dex": 13, "con": 16, "int": 13, "wis": 15, "cha": 10 },
+    "classSkills": ["animal-handling", "insight"],
+    "featureChoices": {
+      "druid-primal-order": "warden",
+      "circle-of-the-land-circle-of-the-land-spells": "arid"
+    },
+    "featurePicks": {
+      "druid-wild-shape": [
+        { "option": "rat" },
+        { "option": "riding-horse" },
+        { "option": "spider" },
+        { "option": "wolf" }
+      ]
+    },
+    "armor": "leather-armor",
+    "shield": true,
+    "weapons": ["sickle", "quarterstaff", "spear", "shortbow"],
+    "weaponMasteries": [],
+    "cantrips": ["poison-spray", "starry-wisp"],
+    "spells": ["cure-wounds", "healing-word", "ice-knife", "thunderwave", "animal-friendship", "flame-blade"]
+  }
+}
