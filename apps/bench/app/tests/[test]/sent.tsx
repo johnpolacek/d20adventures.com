@@ -99,7 +99,7 @@ export function Sent({ call, system, gitSha }: { call: SentCall; system: string;
 /** The check-probes.json assertion block, placed directly above the model cards it grades. */
 export function GraderAssertions({ check }: { check: Record<string, unknown> }) {
   return (
-    <Plaque title="Grader Assertions (check-probes.json)">
+    <Plaque title="Grader Assertions">
       <p className="b-fine b-sent-note">
         <a className="b-link" href={rollServiceUrl}>
           <code>roll-requirement-service.ts</code>
