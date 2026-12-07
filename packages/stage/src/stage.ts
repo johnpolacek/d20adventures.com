@@ -632,8 +632,9 @@ export class Stage {
           }
         )
       : Promise.resolve(false)
+    const figureIds = this.flags.figures ? new Set(this.cast.filter((c) => c.figure).map((c) => c.id)) : undefined
     const [, , , , painted] = await Promise.all([
-      this.standees.load(signal),
+      this.standees.load(signal, figureIds),
       this.materials.ready,
       this.backdropReady,
       this.flags.crowd !== "procedural" ? this.crowd.whenAtlasSettled() : Promise.resolve(),
@@ -669,10 +670,46 @@ export class Stage {
     this.finalizeDressing()
     // The shaders compile before the first frame asks for them, where the browser can do it off the page's thread:
     // compiled by that frame instead, they held the window still for over half a second in the desktop app.
-    await this.renderer.compileAsync(this.scene, this.camera).catch(() => {})
+    // Abortable wrapper around renderer.compile() so disposing the stage mid-compile never hits Three's uncaught
+    // `program.isReady()` error in its internal 10 ms setTimeout loop.
+    await this.compileShaders(signal).catch(() => {})
     if (signal.aborted) return
     this.lifecycle.finishLoad()
     this.sync()
+  }
+
+  private compileShaders(signal: AbortSignal): Promise<void> {
+    if (signal.aborted) return Promise.resolve()
+    const materials = this.renderer.compile(this.scene, this.camera)
+    if (!materials || materials.size === 0) return Promise.resolve()
+    const props = this.renderer.properties
+    const parallel = this.renderer.extensions.get("KHR_parallel_shader_compile") !== null
+    return new Promise<void>((resolve) => {
+      let timer: ReturnType<typeof setTimeout> | null = null
+      const finish = () => {
+        if (timer !== null) {
+          clearTimeout(timer)
+          timer = null
+        }
+        signal.removeEventListener("abort", finish)
+        resolve()
+      }
+      signal.addEventListener("abort", finish, { once: true })
+      const check = () => {
+        timer = null
+        if (signal.aborted) return finish()
+        for (const material of [...materials]) {
+          const program = (props.get(material) as { currentProgram?: { isReady?: () => boolean } } | undefined)?.currentProgram
+          if (!program || typeof program.isReady !== "function" || program.isReady()) {
+            materials.delete(material)
+          }
+        }
+        if (materials.size === 0) return finish()
+        timer = setTimeout(check, 10)
+      }
+      if (parallel) check()
+      else timer = setTimeout(check, 10)
+    })
   }
 
   private syncShadowLights(shadowSize: number) {
@@ -1717,7 +1754,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
   setFlags(f: Partial<Flags>) {
     this.flags = { ...this.flags, ...f }
-    if (f.figures !== undefined) void this.models.enable(f.figures, this.lifecycle.signal)
+    if (f.figures !== undefined) {
+      void this.models.enable(f.figures, this.lifecycle.signal)
+      if (!f.figures) void this.standees.load(this.lifecycle.signal)
+    }
     this.applyTier()
   }
   private applyTier() {
@@ -1730,7 +1770,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     p.paint.depthPaint = f.paint === "depth"
     p.paint.strength = this.painted?.on ? 0 : Math.min(1, f.brush)
     p.paint.brush = Math.max(0.35, f.brush)
-    p.bloom.enabled = f.bloom ?? t.bloom
+    p.setBloom(f.bloom ?? t.bloom)
     p.focus.enabled = f.dof ?? t.dof
     const aa = f.aa ?? t.aa
     p.setAA(aa)
@@ -2333,7 +2373,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const g = c.getContext("2d", { willReadFrequently: true })
     if (!g) return null
     g.drawImage(this.canvas, 0, 0, c.width, c.height)
-    return { image: g.getImageData(0, 0, c.width, c.height), rect: this.canvas.getBoundingClientRect() }
+    const image = g.getImageData(0, 0, c.width, c.height)
+    c.width = 0
+    c.height = 0
+    return { image, rect: this.canvas.getBoundingClientRect() }
   }
   // A PNG of the current view, rendered on demand (no preserveDrawingBuffer needed: read in the same task).
   capture(): Promise<Blob | null> {
@@ -2419,6 +2462,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.sun.shadow.map?.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss()
+    this.canvas.width = 0
+    this.canvas.height = 0
     this.canvas.remove()
   }
 }

@@ -83,6 +83,8 @@ export function iso(stage: Stage, o: IsoOptions) {
   const target = new THREE.Vector3(o.at?.[0] ?? (x0 + x1) / 2, o.at?.[2] ?? 0.6, o.at?.[1] ?? (z0 + z1) / 2)
   const position = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).multiplyScalar(o.distance).add(target)
 
+  const disposers: (() => void)[] = []
+
   if (!o.whole) {
     // What is kept: from just inside the near walls to the far walls' outer faces, floor slab to the cut height.
     // Open ground has no walls to cut or to keep: it is kept edge to edge, and as high as it goes.
@@ -127,6 +129,11 @@ export function iso(stage: Stage, o: IsoOptions) {
     board.receiveShadow = true
     board.name = "lab:board"
     stage.scene.add(board)
+    disposers.push(() => {
+      board.removeFromParent()
+      board.geometry.dispose()
+      ;(board.material as THREE.Material).dispose()
+    })
 
     // Behind it, a dark surround that is a little lighter at the middle, so the model does not float in a void.
     s.sky.visible = false
@@ -141,6 +148,12 @@ export function iso(stage: Stage, o: IsoOptions) {
     const backdrop = new THREE.CanvasTexture(cv)
     backdrop.colorSpace = THREE.SRGBColorSpace
     stage.scene.background = backdrop
+    disposers.push(() => {
+      if (stage.scene.background === backdrop) stage.scene.background = null
+      backdrop.dispose()
+      cv.width = 0
+      cv.height = 0
+    })
     const fog = stage.scene.fog as THREE.FogExp2 | null
     if (fog) fog.density = 0
   } else {
@@ -164,12 +177,17 @@ export function iso(stage: Stage, o: IsoOptions) {
     }
   } else stage.renderer.toneMappingExposure = s.set.atmosphere.exposure * (o.gain ?? 1)
   // The fill is warm unless a sky colour is given: a cool one sets the shadows against the sun, as daylight does.
-  if (o.ambient) stage.scene.add(new THREE.HemisphereLight(o.sky ?? "#ffe6c8", o.sky ? "#5a4a3c" : "#4a3626", o.ambient))
+  if (o.ambient) {
+    const hemi = new THREE.HemisphereLight(o.sky ?? "#ffe6c8", o.sky ? "#5a4a3c" : "#4a3626", o.ambient)
+    stage.scene.add(hemi)
+    disposers.push(() => hemi.removeFromParent())
+  }
   // Lamps of the look's own: a pool of light about a brazier or a lantern, which the set leaves to its paintings.
   for (const [x, y, z, intensity = 20, distance = 8, colour = "#ffab5e"] of o.lamps ?? []) {
     const lamp = new THREE.PointLight(colour, Number(intensity), Number(distance), 1.6)
     lamp.position.set(Number(x), Number(y), Number(z))
     stage.scene.add(lamp)
+    disposers.push(() => lamp.removeFromParent())
   }
   if (o.fill !== undefined && s.fill) s.fill.intensity *= o.fill
   if (o.soft) s.sun.shadow.radius = o.soft
@@ -191,6 +209,12 @@ export function iso(stage: Stage, o: IsoOptions) {
     key.shadow.normalBias = 0.03
     key.shadow.radius = 3
     stage.scene.add(key, key.target)
+    disposers.push(() => {
+      key.shadow.map?.dispose()
+      key.shadow.map = null
+      key.removeFromParent()
+      key.target.removeFromParent()
+    })
   }
   if (!o.keepCamera) {
     s.collide = () => {}
@@ -199,5 +223,14 @@ export function iso(stage: Stage, o: IsoOptions) {
       stage.controls.minDistance = 6
     }
   }
-  return { position: position.toArray(), target: target.toArray(), fov: o.fov, label: "Isometric" }
+  return {
+    position: position.toArray(),
+    target: target.toArray(),
+    fov: o.fov,
+    label: "Isometric",
+    dispose: () => {
+      for (const d of disposers) d()
+      disposers.length = 0
+    },
+  }
 }

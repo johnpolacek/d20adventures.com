@@ -557,6 +557,19 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
       mesh.computeBoundingSphere()
       made.push(geometry)
       group.add(mesh)
+      // Release the source GLB mesh's original geometry and material once copied into the InstancedMesh.
+      m.geometry.dispose()
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+        if (!mat) continue
+        for (const v of Object.values(mat)) {
+          if (v instanceof THREE.Texture) {
+            const img = v.image as { close?: () => void } | null | undefined
+            if (img && typeof img.close === "function") img.close()
+            v.dispose()
+          }
+        }
+        mat.dispose()
+      }
     })
     if (weight < 2 && !shape.name.startsWith("sapling")) for (const p of placed) if (!p.t.shape) near.push({ ...p, shape })
   }

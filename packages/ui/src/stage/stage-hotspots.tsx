@@ -99,7 +99,7 @@ export function StageHotspots({
         const isHovered = item.key === hoveredKey || item.key === pillHovered
         const showPrompt = Boolean(item.prompt && (!revealed || isHovered))
         const base = cn(
-          "inline-flex flex-col items-start border bg-panel/85 font-serif text-foreground/95 shadow-[0_4px_14px_#0009] backdrop-blur-md transition-[border-color,background-color,scale] duration-150",
+          "inline-flex flex-col items-start border bg-panel/95 font-serif text-foreground/95 shadow-[0_4px_14px_#0009] transition-[border-color,background-color,scale] duration-150",
           showPrompt ? "max-w-[240px] gap-0.5 rounded-xl text-left" : "rounded-full",
           compact ? (showPrompt ? "px-2.5 py-1.5 text-2xs" : "px-2.5 py-0.5 text-2xs") : showPrompt ? "px-3 py-1.5 text-xs" : "px-3 py-1 text-xs",
           isHovered ? "border-accent/45 bg-panel/92" : "border-accent/25 hover:border-accent/55 hover:bg-panel/92"

@@ -36,6 +36,11 @@ class ScaledGTAO extends GTAOPass {
     })
   }
   setSize(w: number, h: number) {
+    if (!this.enabled) {
+      super.setSize(1, 1)
+      this.blurRT?.setSize(1, 1)
+      return
+    }
     const k = this.scale ?? 0.25 // the base constructor may size the pass before this class's fields exist
     const sw = Math.max(1, Math.round(w * k))
     const sh = Math.max(1, Math.round(h * k))
@@ -88,6 +93,7 @@ export class Pipeline {
   aa: AAMode = "off"
   aoStrength = 0.55
   private sceneRender: RenderPass["render"]
+  private lastSize: [number, number, number] | null = null
 
   constructor(
     public renderer: THREE.WebGLRenderer,
@@ -133,7 +139,13 @@ export class Pipeline {
     this.focus = new FocusPass(camera)
     this.focus.enabled = false
     this.composer.addPass(this.focus)
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.18, 0.5, 1.1)
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(2, 2), 0.18, 0.5, 1.1)
+    this.bloom.enabled = false
+    const origBloomSetSize = this.bloom.setSize.bind(this.bloom)
+    this.bloom.setSize = (w: number, h: number) => {
+      if (this.bloom.enabled) origBloomSetSize(w, h)
+      else origBloomSetSize(2, 2)
+    }
     this.composer.addPass(this.bloom)
     this.composer.addPass(this.output)
     this.fxaa = new FXAAPass()
@@ -153,11 +165,20 @@ export class Pipeline {
     this.fxaa.enabled = mode === "fxaa"
     if (mode !== "msaa") this.msaaTarget.setSize(1, 1)
   }
+  setBloom(on: boolean) {
+    if (this.bloom.enabled === on) return
+    this.bloom.enabled = on
+    if (on && this.lastSize) this.bloom.setSize(this.lastSize[0] * this.lastSize[2], this.lastSize[1] * this.lastSize[2])
+    else if (!on) this.bloom.setSize(2, 2)
+  }
   setAO(on: boolean) {
     this.gtao.enabled = on
     this.paint.aoStrength = on ? this.aoStrength : 0
+    if (on && this.lastSize) this.gtao.setSize(this.lastSize[0] * this.lastSize[2], this.lastSize[1] * this.lastSize[2])
+    else if (!on) this.gtao.setSize(1, 1)
   }
   setSize(w: number, h: number, pixelRatio: number) {
+    this.lastSize = [w, h, pixelRatio]
     this.composer.setPixelRatio(pixelRatio)
     this.composer.setSize(w, h)
   }

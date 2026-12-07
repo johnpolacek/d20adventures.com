@@ -102,6 +102,8 @@ function alphaMask(img: HTMLImageElement): AlphaMask {
   const cx = c.getContext("2d", { willReadFrequently: true })!
   cx.drawImage(img, 0, 0, w, h)
   const px = cx.getImageData(0, 0, w, h).data
+  c.width = 0
+  c.height = 0
   const inside = new Uint8Array(w * h)
   for (let i = 0; i < w * h; i++) inside[i] = px[i * 4 + 3] > 127 ? 1 : 0
   return { w, h, inside }
@@ -323,6 +325,7 @@ export class Standees {
   private ringOn = 0
   private ringAt: string | null = null
   private ringT = 0
+  private loading = new Set<string>()
   private disposed = false
 
   constructor(
@@ -394,37 +397,58 @@ export class Standees {
     if (cast.down) this.down.add(cast.id)
     this.items.set(cast.id, s)
   }
-  // Resolves when every front has loaded (backs may still be arriving); a failed image leaves that character hidden.
-  async load(signal?: AbortSignal) {
+  // Resolves when every requested standee's front has loaded; cast members in `skip` (e.g. those shown as 3D figures)
+  // defer fetching and CPU normal-map baking unless `loadIds` or a later `load()` asks for them.
+  async load(signal?: AbortSignal, skip?: ReadonlySet<string>) {
     if (this.disposed || signal?.aborted) return
+    const list = [...this.items.values()].filter((s) => !s.loaded && !this.loading.has(s.cast.id) && !skip?.has(s.cast.id))
+    await this.loadList(list, signal)
+  }
+  /** Lazily loads specific standees by cast id (e.g. fallback when a 3D figure GLB fails to load). */
+  async loadIds(ids: Iterable<string>, signal?: AbortSignal) {
+    if (this.disposed || signal?.aborted) return
+    const list: Standee[] = []
+    for (const id of ids) {
+      const s = this.items.get(id)
+      if (s && !s.loaded && !this.loading.has(id)) list.push(s)
+    }
+    await this.loadList(list, signal)
+  }
+  private async loadList(list: Standee[], signal?: AbortSignal) {
+    if (!list.length) return
     await Promise.all(
-      [...this.items.values()].map(async (s) => {
-        const [front, back] = await Promise.all([
-          loadImage(s.cast.art.front).catch((err) => {
-            console.warn(`[stage] standee failed for ${s.cast.id}`, err)
-            return null
-          }),
-          s.cast.art.back ? loadImage(s.cast.art.back).catch(() => null) : Promise.resolve(null),
-        ])
-        if (!front || this.disposed || signal?.aborted) return
-        s.map = this.texFor(front)
-        s.normal = bulgeNormals(front)
-        s.mask = alphaMask(front)
-        s.mat.map = s.map
-        s.mat.normalMap = s.normal
-        s.depth.map = s.map
-        s.mat.needsUpdate = s.depth.needsUpdate = true
-        s.aspect = front.width / front.height
-        s.mesh.scale.set(s.cast.height * s.aspect, s.cast.height, 1)
-        if (back) {
-          s.mapB = this.texFor(back)
-          s.normalB = bulgeNormals(back)
-          s.maskB = alphaMask(back)
-          s.aspectB = back.width / back.height
-          s.bu.uMapB.value = s.mapB
+      list.map(async (s) => {
+        this.loading.add(s.cast.id)
+        try {
+          const [front, back] = await Promise.all([
+            loadImage(s.cast.art.front).catch((err) => {
+              console.warn(`[stage] standee failed for ${s.cast.id}`, err)
+              return null
+            }),
+            s.cast.art.back ? loadImage(s.cast.art.back).catch(() => null) : Promise.resolve(null),
+          ])
+          if (!front || this.disposed || signal?.aborted) return
+          s.map = this.texFor(front)
+          s.normal = bulgeNormals(front)
+          s.mask = alphaMask(front)
+          s.mat.map = s.map
+          s.mat.normalMap = s.normal
+          s.depth.map = s.map
+          s.mat.needsUpdate = s.depth.needsUpdate = true
+          s.aspect = front.width / front.height
+          s.mesh.scale.set(s.cast.height * s.aspect, s.cast.height, 1)
+          if (back) {
+            s.mapB = this.texFor(back)
+            s.normalB = bulgeNormals(back)
+            s.maskB = alphaMask(back)
+            s.aspectB = back.width / back.height
+            s.bu.uMapB.value = s.mapB
+          }
+          s.mesh.visible = !this.replaced.has(s.cast.id)
+          s.loaded = true
+        } finally {
+          this.loading.delete(s.cast.id)
         }
-        s.mesh.visible = true
-        s.loaded = true
       })
     )
   }
@@ -491,7 +515,7 @@ export class Standees {
       s.mesh.rotation.z = Math.sin(c.stride) * 0.035 * c.walk
       s.mesh.rotation.x = -s.fall * (Math.PI / 2 - 0.04)
       const r = 0.2 + c.height * 0.1
-      s.contact.visible = s.loaded && s.fall < 0.95
+      s.contact.visible = (s.loaded || this.replaced.has(c.id)) && s.fall < 0.95
       s.contact.scale.set(r * 2.2, r * 1.6, 1)
       // Under a figure it is darker: a model's feet stand in the grass, and at night a faint one left them floating.
       s.contact.material.opacity = (this.replaced.has(c.id) ? 0.7 : 0.42) * (1 - s.fall)
@@ -563,7 +587,14 @@ export class Standees {
       s.contact.material.dispose()
       s.mat.dispose()
       s.depth.dispose()
-      for (const t of [s.map, s.normal, s.mapB, s.normalB]) t?.dispose()
+      for (const t of [s.map, s.normal, s.mapB, s.normalB]) {
+        if (!t) continue
+        if (t instanceof THREE.CanvasTexture && t.image instanceof HTMLCanvasElement) {
+          t.image.width = 0
+          t.image.height = 0
+        }
+        t.dispose()
+      }
     }
     this.ring.geometry.dispose()
     this.ring.material.dispose()

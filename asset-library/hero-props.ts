@@ -136,14 +136,25 @@ export function markBuiltProps(set: SetLike): PropPlacement[] {
 }
 
 function disposeObject(root: THREE.Object3D) {
+  const geometries = new Set<THREE.BufferGeometry>()
+  const materials = new Set<THREE.Material>()
+  const textures = new Set<THREE.Texture>()
   root.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return
-    o.geometry.dispose()
+    geometries.add(o.geometry)
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-      for (const v of Object.values(m)) if (v instanceof THREE.Texture) v.dispose()
-      m.dispose()
+      if (!m) continue
+      materials.add(m)
+      for (const v of Object.values(m)) if (v instanceof THREE.Texture) textures.add(v)
     }
   })
+  for (const g of geometries) g.dispose()
+  for (const t of textures) {
+    const img = t.image as { close?: () => void } | null | undefined
+    if (img && typeof img.close === "function") img.close()
+    t.dispose()
+  }
+  for (const m of materials) m.dispose()
 }
 
 // Once the stage is built: load each hero prop's GLB, hide the replaced primitive meshes only

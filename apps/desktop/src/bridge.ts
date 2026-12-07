@@ -69,15 +69,18 @@ export const hostRunning = () => invoke<HostWorkerState>("host_running")
 export const toggleFullscreen = () => invoke<boolean>("toggle_fullscreen")
 export const isFullscreen = () => invoke<boolean>("is_fullscreen")
 // The narrator's voice, made in Node beside the game (runtime/narrator-main.ts): several times faster than in the
-// webview. Audio comes back as 16-bit PCM.
+// webview. Audio comes back as 16-bit PCM. Pronunciations are cached and forwarded on speak so an idle-unloaded
+// narrator keeps the adventure's names after Rust restarts it.
 type NarratorReply = { ready?: boolean; audio?: string; rate?: number; error?: string }
+let narratorNames: Parameters<NonNullable<NarratorEngine["names"]>>[0] | null = null
 export const narratorEngine: NarratorEngine = {
   load: async () => {
     const r = await invoke<NarratorReply>("narrator_command", { command: { kind: "load" } })
     if (!r.ready) throw new Error(r.error ?? "The narrator did not load.")
   },
   say: async (text, voice) => {
-    const r = await invoke<NarratorReply>("narrator_command", { command: { kind: "speak", text, voice } })
+    const command = narratorNames ? { kind: "speak", text, voice, names: narratorNames } : { kind: "speak", text, voice }
+    const r = await invoke<NarratorReply>("narrator_command", { command })
     if (!r.audio || !r.rate) throw new Error(r.error ?? "The narrator said nothing.")
     const bytes = Uint8Array.from(atob(r.audio), (c) => c.charCodeAt(0))
     const pcm = new Int16Array(bytes.buffer)
@@ -86,6 +89,7 @@ export const narratorEngine: NarratorEngine = {
     return { audio, rate: r.rate }
   },
   names: async (names) => {
+    narratorNames = names
     await invoke("narrator_command", { command: { kind: "names", names } })
   },
 }

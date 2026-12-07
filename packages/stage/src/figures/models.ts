@@ -66,9 +66,18 @@ export interface FigureSpec {
 type Mat = THREE.MeshStandardMaterial
 
 // Each figure loads its own copy of its model, so its textures are its own to free along with the material.
+// GLTFLoader decodes embedded images as ImageBitmaps (backed by macOS IOSurfaces in WebKit); texture.dispose()
+// frees only the GL texture, so we explicitly close each ImageBitmap to reclaim its backing surface right away.
 const MAPS = ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap", "aoMap"] as const
-function disposeMaterial(mat: THREE.Material) {
-  for (const key of MAPS) (mat as Mat)[key]?.dispose()
+function disposeTexture(tex: THREE.Texture | null | undefined, seen?: Set<THREE.Texture>) {
+  if (!tex || seen?.has(tex)) return
+  seen?.add(tex)
+  const img = tex.image as { close?: () => void } | null | undefined
+  if (img && typeof img.close === "function") img.close()
+  tex.dispose()
+}
+function disposeMaterial(mat: THREE.Material, seen?: Set<THREE.Texture>) {
+  for (const key of MAPS) disposeTexture((mat as Mat)[key], seen)
   mat.dispose()
 }
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
@@ -253,17 +262,21 @@ export class Models {
           }
           this.make(c, spec, gltf, room)
         } catch (error) {
-          if (!this.disposed && !signal?.aborted) console.warn(`[stage] figure for ${c.id} failed, showing the standee`, error)
+          if (!this.disposed && !signal?.aborted) {
+            console.warn(`[stage] figure for ${c.id} failed, showing the standee`, error)
+            void this.standees.loadIds([c.id], signal)
+          }
         }
       })
     )
   }
   private disposeScene(root: THREE.Object3D) {
+    const seen = new Set<THREE.Texture>()
     root.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return
       o.geometry.dispose()
       const mats = Array.isArray(o.material) ? o.material : [o.material]
-      for (const mat of mats) disposeMaterial(mat)
+      for (const mat of mats) disposeMaterial(mat, seen)
     })
   }
   // The plain lit room a figure reflects, made once for the stage.
@@ -765,13 +778,14 @@ export class Models {
     this.disposed = true
     this.roomTex?.dispose()
     this.roomTex = null
+    const seen = new Set<THREE.Texture>()
     for (const m of this.items.values()) {
       m.mixer.stopAllAction()
       m.carried?.dispose()
       m.armed?.dispose()
       if (m.given?.item) disposePropObject(m.given.item)
       for (const mesh of m.meshes) mesh.geometry.dispose()
-      for (const mat of m.materials) disposeMaterial(mat)
+      for (const mat of m.materials) disposeMaterial(mat, seen)
     }
     this.items.clear()
   }

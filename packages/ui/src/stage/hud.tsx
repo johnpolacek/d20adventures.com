@@ -44,7 +44,7 @@ export function useJoined() {
 }
 
 export const eyebrow = "font-sans text-4xs font-medium uppercase tracking-label text-accent"
-export const panel = "stage-grain rounded-md border border-foreground/25 bg-panel/95 shadow-[0_20px_50px_#0006,inset_0_1px_0_#f0d6b214,inset_0_0_60px_#0000004d] backdrop-blur-xl"
+export const panel = "stage-grain rounded-md border border-foreground/25 bg-panel/[.97] shadow-[0_20px_50px_#0006,inset_0_1px_0_#f0d6b214,inset_0_0_60px_#0000004d]"
 
 /** The HUD's small button: the outline button at its smallest. `active` marks the chosen one of a set, and `variant="primary"` the
  * action a panel waits on. */

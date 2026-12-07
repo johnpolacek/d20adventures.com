@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "prepare:runtime": "tsx scripts/build-runtime.ts",
-    "dev": "pnpm prepare:runtime && vite --host 127.0.0.1 --port 1422 --strictPort",
+    "dev": "tsx scripts/build-runtime.ts && exec vite --host 127.0.0.1 --port 1422 --strictPort",
     "build": "node ../../packages/ui/scripts/check-imports.mjs && pnpm prepare:runtime && vite build",
     "check": "tsc -p tsconfig.json",
     "test": "tsx --test runtime/*.test.ts runtime/*.test.mjs src/*.test.ts scripts/bench/*.test.ts",

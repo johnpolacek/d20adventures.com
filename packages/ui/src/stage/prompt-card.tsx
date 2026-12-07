@@ -144,7 +144,7 @@ function GmMusing({ note }: { note?: string }) {
 
 // The card's look: dark glass with a warm glow at the top, where the hero's portrait sits.
 const candlelit =
-  "stage-grain rounded-xl border border-accent/20 bg-panel/95 shadow-[0_30px_60px_#000a,inset_0_1px_0_color-mix(in_srgb,var(--color-accent)_20%,transparent)] backdrop-blur-xl before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:bg-[radial-gradient(ellipse_60%_45%_at_50%_0,color-mix(in_srgb,var(--color-accent)_15%,transparent),transparent_70%)]"
+  "stage-grain rounded-xl border border-accent/20 bg-panel/[.97] shadow-[0_30px_60px_#000a,inset_0_1px_0_color-mix(in_srgb,var(--color-accent)_20%,transparent)] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:bg-[radial-gradient(ellipse_60%_45%_at_50%_0,color-mix(in_srgb,var(--color-accent)_15%,transparent),transparent_70%)]"
 // A hero's choices: ghost pills in the serif.
 const choice =
   "rounded-full border border-foreground/20 px-4 py-1.5 font-serif text-sm text-foreground/85 italic transition-[color,background-color,border-color,scale] duration-150 ease-snap hover:border-accent hover:bg-accent/10 hover:text-accent"

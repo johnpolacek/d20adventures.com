@@ -62,3 +62,13 @@ test("CoverController cancels fade timer when replaced by hold() or disposed", a
   assert.equal(first.removed, 1)
   assert.equal(second.removed, 1)
 })
+
+test("CoverController zeroes width and height on HTMLCanvasElement-shaped covers when released", () => {
+  const ctrl = new CoverController<CoverCanvasLike & { width: number; height: number }>(25)
+  const canvas = Object.assign(mockCanvas(), { width: 1440, height: 960 })
+  ctrl.hold(canvas)
+  ctrl.lift(false)
+  assert.equal(canvas.width, 0)
+  assert.equal(canvas.height, 0)
+  assert.equal(canvas.removed, 1)
+})

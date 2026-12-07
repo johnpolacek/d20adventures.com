@@ -27,8 +27,31 @@ mkdirSync(models, { recursive: true })
 env.cacheDir = models
 
 const THREADS = Math.max(1, Math.min(2, Math.floor(availableParallelism() / 2)))
+// Unload Kokoro (~446 MB) by exiting cleanly when idle; Rust's ask_piped restarts narrator.cjs on the next request.
+const IDLE_MS = (() => {
+  const raw = process.env.D20_NARRATOR_IDLE_MS
+  if (raw === undefined) return 3 * 60 * 1000
+  const n = Number(raw)
+  return Number.isFinite(n) && n >= 0 ? n : 3 * 60 * 1000
+})()
 
 let model: Promise<KokoroTTS> | null = null
+let idleTimer: ReturnType<typeof setTimeout> | null = null
+const disarmIdle = () => {
+  if (idleTimer !== null) {
+    clearTimeout(idleTimer)
+    idleTimer = null
+  }
+}
+const armIdle = () => {
+  disarmIdle()
+  if (IDLE_MS > 0 && model !== null) {
+    idleTimer = setTimeout(() => {
+      // Same immediate exit as EOF: onnxruntime-node crashes on normal shutdown.
+      process.kill(process.pid, "SIGKILL")
+    }, IDLE_MS)
+  }
+}
 const load = () => {
   model ??= Promise.all([
     StyleTextToSpeech2Model.from_pretrained(MODEL, {
@@ -62,13 +85,16 @@ const reply = (value: unknown) => process.stdout.write(`${JSON.stringify(value)}
 
 async function main() {
   for await (const line of createInterface({ input: process.stdin })) {
+    disarmIdle()
     try {
       const input = JSON.parse(line)
       if (input.kind === "names") {
         names = input.names && typeof input.names === "object" ? input.names : {}
         reply({ ok: true })
+        armIdle()
         continue
       }
+      if (input.names && typeof input.names === "object") names = input.names
       const tts = await load()
       if (input.kind === "load") reply({ ready: true })
       else {
@@ -78,7 +104,9 @@ async function main() {
     } catch (error) {
       reply({ error: error instanceof Error ? error.message : "The narrator failed." })
     }
+    armIdle()
   }
+  disarmIdle()
   // The app closed the input. The model's library crashes in a normal exit, so the process ends at once.
   process.kill(process.pid, "SIGKILL")
 }

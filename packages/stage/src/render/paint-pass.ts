@@ -75,31 +75,41 @@ const FINAL = `uniform sampler2D tPaint, tOrig, tTensor, tNoise, tMask, tAO, tDe
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 float lin(float z){ return 2.0 * near * far / (far + near - (z * 2.0 - 1.0) * (far - near)); }
 void main(){
- vec3 orig = texture2D(tOrig, vUv).rgb, paint = texture2D(tPaint, vUv).rgb;
- vec3 soft = (texture2D(tPaint, vUv + vec2(pTexel.x, 0.0)).rgb + texture2D(tPaint, vUv - vec2(pTexel.x, 0.0)).rgb + texture2D(tPaint, vUv + vec2(0.0, pTexel.y)).rgb + texture2D(tPaint, vUv - vec2(0.0, pTexel.y)).rgb) * .25;
- paint = clamp(paint + (paint - soft) * .6, 0.0, 1.0);
- // Named characters keep most of the crisp full-resolution render: only a fraction (detail) of the paint stays inside the mask.
- float m = texture2D(tMask, vUv).r, st = strength * mix(1.0, detail, m);
- // Near the lens the paint target is coarser than the fine detail there (grass blades), so the full frame shows through:
- // only nearKeep of the paint stays by n0 metres, all of it by n1.
- if (nearKeep < .999) st *= mix(nearKeep, 1.0, smoothstep(n0, n1, lin(texture2D(tDepth, vUv).x)));
- vec3 c = mix(orig, paint, st);
+ vec3 orig = texture2D(tOrig, vUv).rgb;
+ vec3 c = orig;
+ float m = 0.0;
+ float st = 0.0;
+ if (strength > .001) {
+  vec3 paint = texture2D(tPaint, vUv).rgb;
+  vec3 soft = (texture2D(tPaint, vUv + vec2(pTexel.x, 0.0)).rgb + texture2D(tPaint, vUv - vec2(pTexel.x, 0.0)).rgb + texture2D(tPaint, vUv + vec2(0.0, pTexel.y)).rgb + texture2D(tPaint, vUv - vec2(0.0, pTexel.y)).rgb) * .25;
+  paint = clamp(paint + (paint - soft) * .6, 0.0, 1.0);
+  // Named characters keep most of the crisp full-resolution render: only a fraction (detail) of the paint stays inside the mask.
+  m = texture2D(tMask, vUv).r;
+  st = strength * mix(1.0, detail, m);
+  // Near the lens the paint target is coarser than the fine detail there (grass blades), so the full frame shows through:
+  // only nearKeep of the paint stays by n0 metres, all of it by n1.
+  if (nearKeep < .999) st *= mix(nearKeep, 1.0, smoothstep(n0, n1, lin(texture2D(tDepth, vUv).x)));
+  c = mix(orig, paint, st);
+ }
  // Contact shading from the GTAO map: faded with distance (its depth precision thins out) and eased off on the crisp characters.
  if (aoStrength > .001) { float ao = texture2D(tAO, vUv).r; ao = mix(ao, 1.0, smoothstep(40.0, 130.0, lin(texture2D(tDepth, vUv).x))); c *= mix(1.0, ao, aoStrength * (1.0 - .6 * m)); if (aoDebug > .5) c = vec3(ao); }
- vec3 g = texture2D(tTensor, vUv).xyz;
- float E = g.x, G = g.y, F = g.z, disc = sqrt((E - G) * (E - G) + 4.0 * F * F), l1 = .5 * (E + G + disc), l2 = .5 * (E + G - disc);
- vec2 t = vec2(l1 - E, -F); float A = l1 + l2 > 1e-6 ? (l1 - l2) / (l1 + l2) : 0.0;
- vec2 fc = vUv * res, bc = fc / gs;   // brush strokes are sized against the frame, the weave and grain against device pixels
- float na = texture2D(tNoise, bc / 900.0).g * 6.283;
- vec2 dirFlat = vec2(cos(na), sin(na));
- vec2 d = normalize(mix(dirFlat, length(t) > 1e-6 ? normalize(t) : dirFlat, smoothstep(.05, .35, A)));
- float acc = 0.0;
- for (int i = -6; i <= 6; i++) acc += texture2D(tNoise, (bc + d * float(i) * 1.6) / 256.0).r;
- acc = acc / 13.0 - .5;
- float lum = dot(c, vec3(.299, .587, .114));
- c *= 1.0 + acc * .22 * st * (.35 + lum);
- float weave = (sin(fc.x * 1.9) * sin(fc.y * 1.9)) * .5 + .5;
- c *= 1.0 - weave * .025 * st;
+ vec2 fc = vUv * res;
+ if (st > .001) {
+  vec3 g = texture2D(tTensor, vUv).xyz;
+  float E = g.x, G = g.y, F = g.z, disc = sqrt((E - G) * (E - G) + 4.0 * F * F), l1 = .5 * (E + G + disc), l2 = .5 * (E + G - disc);
+  vec2 t = vec2(l1 - E, -F); float A = l1 + l2 > 1e-6 ? (l1 - l2) / (l1 + l2) : 0.0;
+  vec2 bc = fc / gs;   // brush strokes are sized against the frame, the weave and grain against device pixels
+  float na = texture2D(tNoise, bc / 900.0).g * 6.283;
+  vec2 dirFlat = vec2(cos(na), sin(na));
+  vec2 d = normalize(mix(dirFlat, length(t) > 1e-6 ? normalize(t) : dirFlat, smoothstep(.05, .35, A)));
+  float acc = 0.0;
+  for (int i = -6; i <= 6; i++) acc += texture2D(tNoise, (bc + d * float(i) * 1.6) / 256.0).r;
+  acc = acc / 13.0 - .5;
+  float lum = dot(c, vec3(.299, .587, .114));
+  c *= 1.0 + acc * .22 * st * (.35 + lum);
+  float weave = (sin(fc.x * 1.9) * sin(fc.y * 1.9)) * .5 + .5;
+  c *= 1.0 - weave * .025 * st;
+ }
  // Grade: a gentle S-curve, warm umber shadows, parchment highlights (the warmth is off for moonlit scenes).
  vec3 gc = c;
  gc = mix(gc, gc * gc * (3.0 - 2.0 * gc), .35);
@@ -150,6 +160,7 @@ export class PaintPass extends Pass {
   direct = false
   animateGrain = true
   private grainFrame = 0
+  private rtSize: [number, number] = [1, 1]
 
   constructor() {
     super()
@@ -214,16 +225,22 @@ export class PaintPass extends Pass {
   private uniforms(q: FullScreenQuad) {
     return (q.material as THREE.ShaderMaterial).uniforms
   }
+  private syncTargets(active: boolean) {
+    const [tw, th] = active ? this.size : [1, 1]
+    if (this.rtSize[0] === tw && this.rtSize[1] === th) return
+    for (const rt of [this.rtS, this.rtA, this.rtB, this.rtK]) rt.setSize(tw, th)
+    this.mask?.setSize(tw, th)
+    this.rtSize = [tw, th]
+  }
   // The paint filter runs at a fixed internal height (never above the frame itself); the brush grain,
   // the grade and the character detail are applied at full resolution in the final pass.
   setSize(w: number, h: number) {
     this.full = [w, h]
     const sh = Math.max(1, Math.min(h, this.height))
     const sw = Math.max(1, Math.round((w * sh) / h))
-    for (const rt of [this.rtS, this.rtA, this.rtB, this.rtK]) rt.setSize(sw, sh)
     this.size = [sw, sh]
+    this.syncTargets(this.strength > 0.01)
     this.direct = w / sw < 1.15 // near 1:1, read the frame as it is
-    this.mask?.setSize(sw, sh)
     this.uniforms(this.down).o.value.set(0.25 / sw, 0.25 / sh)
     this.uniforms(this.tensor).texel.value.set(1 / sw, 1 / sh)
     this.uniforms(this.kuwahara).texel.value.set(1 / sw, 1 / sh)
@@ -239,31 +256,32 @@ export class PaintPass extends Pass {
   attachMask(mask: CharacterMask, camera: THREE.PerspectiveCamera) {
     this.mask = mask
     this.camera = camera
-    mask.setSize(...this.size)
+    mask.setSize(...this.rtSize)
   }
   render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
     const [w, h] = this.size
     const on = this.strength > 0.01
-    let src: THREE.Texture = readBuffer.texture
-    if (!this.direct) {
-      this.uniforms(this.down).tSrc.value = src
-      renderer.setRenderTarget(this.rtS)
-      this.down.render(renderer)
-      src = this.rtS.texture
-    }
-    this.uniforms(this.tensor).tColor.value = src
-    renderer.setRenderTarget(this.rtA)
-    this.tensor.render(renderer)
-    const B = this.uniforms(this.blur)
-    B.tSrc.value = this.rtA.texture
-    B.dir.value.set(1 / w, 0)
-    renderer.setRenderTarget(this.rtB)
-    this.blur.render(renderer)
-    B.tSrc.value = this.rtB.texture
-    B.dir.value.set(0, 1 / h)
-    renderer.setRenderTarget(this.rtA)
-    this.blur.render(renderer)
+    this.syncTargets(on)
     if (on) {
+      let src: THREE.Texture = readBuffer.texture
+      if (!this.direct) {
+        this.uniforms(this.down).tSrc.value = src
+        renderer.setRenderTarget(this.rtS)
+        this.down.render(renderer)
+        src = this.rtS.texture
+      }
+      this.uniforms(this.tensor).tColor.value = src
+      renderer.setRenderTarget(this.rtA)
+      this.tensor.render(renderer)
+      const B = this.uniforms(this.blur)
+      B.tSrc.value = this.rtA.texture
+      B.dir.value.set(1 / w, 0)
+      renderer.setRenderTarget(this.rtB)
+      this.blur.render(renderer)
+      B.tSrc.value = this.rtB.texture
+      B.dir.value.set(0, 1 / h)
+      renderer.setRenderTarget(this.rtA)
+      this.blur.render(renderer)
       const K = this.uniforms(this.kuwahara)
       K.tColor.value = src
       K.tTensor.value = this.rtA.texture
@@ -281,7 +299,7 @@ export class PaintPass extends Pass {
     const U = this.uniforms(this.final)
     U.tPaint.value = on ? this.rtK.texture : readBuffer.texture
     U.tOrig.value = readBuffer.texture
-    U.tTensor.value = this.rtA.texture
+    U.tTensor.value = on ? this.rtA.texture : this.black
     U.strength.value = this.strength
     U.warmth.value = this.warmth
     U.tMask.value = drawn && this.mask ? this.mask.texture : this.black

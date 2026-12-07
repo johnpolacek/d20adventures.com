@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import * as THREE from "three"
 import { stereoPan } from "./effects"
+import { disposePropObject } from "./hand-props"
 import { createShared } from "./materials/atmosphere"
 import { FocusPass } from "./render/focus"
 import { PlanarMirror } from "./render/mirror"
@@ -127,4 +128,65 @@ test("stereoPan computes camera-relative left/right pan with deadband and ±0.85
   assert.ok(Math.abs(left + right) < 1e-6)
   assert.equal(stereoPan(cam, new THREE.Vector3(20, 2, 10)), 0.85)
   assert.equal(stereoPan(cam, new THREE.Vector3(-20, 2, 10)), -0.85)
+})
+
+test("PaintPass skips offscreen passes and shrinks targets when strength is 0, restoring on enable", () => {
+  const pass = new PaintPass()
+  const counts = { down: 0, tensor: 0, blur: 0, kuwahara: 0, final: 0 }
+  pass.down.render = () => void counts.down++
+  pass.tensor.render = () => void counts.tensor++
+  pass.blur.render = () => void counts.blur++
+  pass.kuwahara.render = () => void counts.kuwahara++
+  pass.final.render = () => void counts.final++
+
+  const fakeRenderer = { setRenderTarget() {} } as unknown as THREE.WebGLRenderer
+  const rt = new THREE.WebGLRenderTarget(8, 8)
+
+  pass.strength = 0
+  pass.setSize(1440, 960)
+  assert.equal(pass.rtS.width, 1)
+  assert.equal(pass.rtA.width, 1)
+  assert.equal(pass.rtK.width, 1)
+
+  pass.render(fakeRenderer, rt, rt)
+  assert.deepEqual(counts, { down: 0, tensor: 0, blur: 0, kuwahara: 0, final: 1 })
+  assert.match((pass.final.material as THREE.ShaderMaterial).fragmentShader, /if \(st > \.001\)/)
+
+  pass.strength = 1
+  pass.render(fakeRenderer, rt, rt)
+  assert.ok(pass.rtS.width > 1)
+  assert.ok(pass.rtA.width > 1)
+  assert.equal(counts.tensor, 1)
+  assert.equal(counts.blur, 2)
+  assert.equal(counts.kuwahara, 1)
+  assert.equal(counts.final, 2)
+
+  pass.strength = 0
+  pass.render(fakeRenderer, rt, rt)
+  assert.equal(pass.rtS.width, 1)
+  assert.equal(counts.tensor, 1)
+  assert.equal(counts.final, 3)
+
+  rt.dispose()
+  pass.dispose()
+})
+
+test("disposePropObject closes ImageBitmap images and disposes shared textures once", () => {
+  let closed = 0
+  let disposed = 0
+  const tex = new THREE.Texture({ close: () => void closed++ } as unknown as HTMLImageElement)
+  const origDispose = tex.dispose.bind(tex)
+  tex.dispose = () => {
+    disposed++
+    origDispose()
+  }
+  const mat = new THREE.MeshStandardMaterial({ roughnessMap: tex, metalnessMap: tex })
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(), mat)
+  const parent = new THREE.Group()
+  parent.add(mesh)
+
+  disposePropObject(mesh)
+  assert.equal(mesh.parent, null)
+  assert.equal(closed, 1)
+  assert.equal(disposed, 1)
 })

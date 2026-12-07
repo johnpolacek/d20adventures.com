@@ -10,7 +10,7 @@
 // bundle (apps/desktop/scripts/build-runtime.ts). Who stands as which is the adventure's figures.json (FIGURES in
 // @d20/stage/sets), and how each moves is its own figure.json, fetched here.
 
-import type { Flags, Stage } from "@d20/stage"
+import type { Flags, Stage, TierName } from "@d20/stage"
 import { served } from "@d20/stage/served"
 import { FIGURES } from "@d20/stage/sets"
 import { iso, isoLamps } from "./iso"
@@ -137,7 +137,7 @@ const motionOf = (character: string) => motionOfFolder(figureFolder(character))
 
 const folderFromModel = (model: string) => model.replace(/\/lod[012]\.glb$/, "")
 
-export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Look) {
+export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Look, opts?: { tier?: TierName | "auto" }) {
   const set = structuredClone(setSpec) as LookSet
   const staging = structuredClone(stagingSpec) as StagingLike
   delete set.painted
@@ -156,9 +156,10 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
     c.figure && typeof c.figure === "object" && "model" in c.figure && typeof (c.figure as { model?: unknown }).model === "string"
       ? (c.figure as Record<string, unknown> & { model: string })
       : null
-  // A few figures stand at their full detail, since the camera goes right up to a face. A crowd of them stands at the
-  // middle level: fourteen at full detail cost a third of the frame rate.
-  const detail = cast.filter((c) => presetOf(c) || figureOf(c.id)).length <= 3 ? "lod0" : "lod1"
+  // A few figures stand at their full detail on high/ultra tiers. On balanced/mobile tiers (or crowds > 3), use lod1
+  // (20k tris, 1024px textures instead of 4096px): ~16x less GPU/IOSurface memory per figure and ~5x faster decode.
+  const lowTier = opts?.tier === "balanced" || opts?.tier === "mobile"
+  const detail = !lowTier && cast.filter((c) => presetOf(c) || figureOf(c.id)).length <= 3 ? "lod0" : "lod1"
   const env = q.figenv ? Number(q.figenv) : 0.55
   // &figrim=8fa8c8,0.5: a light of that colour and strength along the figures' edges.
   const [edge, strength] = q.figrim?.split(",") ?? []
@@ -185,7 +186,12 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
       if (character) c.figure = { model: `${figureFolder(character)}/${detail}.glb`, env, ...(edge ? { rim: edge } : {}), ...(tint ? { tint } : {}), ...(await motionOf(character)) }
     })
   )
-  const flags: Partial<Flags> = { figures: true, ...(q.paint === "0" ? { brush: 0 } : {}), ...(q.bloom ? { bloom: q.bloom === "on" } : {}) }
+  // On balanced/mobile tiers, let the quality tier keep bloom disabled (saves 10 HalfFloat targets + blur passes).
+  const flags: Partial<Flags> = {
+    figures: true,
+    ...(q.paint === "0" ? { brush: 0 } : {}),
+    ...(!lowTier && q.bloom ? { bloom: q.bloom === "on" } : {}),
+  }
   return {
     set,
     staging,
@@ -193,13 +199,14 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
     cards: cast.filter((c) => !c.figure).map((c) => c.id),
     // Lights it as the look does, and stands its trees and hero props. Resolves to what takes it all down again.
     async dress(stage: Stage) {
-      lightLook(stage, q, true)
+      const lit = lightLook(stage, q, true)
       const solid = (stage as unknown as { footprints: unknown }).footprints
       const [wood, heroProps] = await Promise.all([
         look.trees ? standTrees(stage, solid, set, look.trees) : null,
         props.length ? standProps(stage, props, { env }) : null,
       ])
       return () => {
+        lit.dispose()
         wood?.stop()
         heroProps?.stop()
       }

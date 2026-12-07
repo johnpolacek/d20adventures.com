@@ -11,6 +11,8 @@ export type StageBuildState =
 
 export interface CoverCanvasLike {
   style: { transition: string; opacity: string }
+  width?: number
+  height?: number
   remove: () => void
 }
 
@@ -18,6 +20,12 @@ export type CoverState<T extends CoverCanvasLike = HTMLCanvasElement> =
   | { kind: "none" }
   | { kind: "holding"; canvas: T }
   | { kind: "fading"; canvas: T; timer: ReturnType<typeof setTimeout> }
+
+function releaseCanvas(canvas: CoverCanvasLike): void {
+  if (typeof canvas.width === "number") canvas.width = 0
+  if (typeof canvas.height === "number") canvas.height = 0
+  canvas.remove()
+}
 
 export class CoverController<T extends CoverCanvasLike = HTMLCanvasElement> {
   private _state: CoverState<T> = { kind: "none" }
@@ -35,9 +43,9 @@ export class CoverController<T extends CoverCanvasLike = HTMLCanvasElement> {
   hold(canvas: T): void {
     if (this._state.kind === "fading") {
       clearTimeout(this._state.timer)
-      this._state.canvas.remove()
+      releaseCanvas(this._state.canvas)
     } else if (this._state.kind === "holding") {
-      this._state.canvas.remove()
+      releaseCanvas(this._state.canvas)
     }
     this._state = { kind: "holding", canvas }
   }
@@ -47,21 +55,21 @@ export class CoverController<T extends CoverCanvasLike = HTMLCanvasElement> {
     if (this._state.kind === "fading") {
       if (!fade) {
         clearTimeout(this._state.timer)
-        this._state.canvas.remove()
+        releaseCanvas(this._state.canvas)
         this._state = { kind: "none" }
       }
       return
     }
     const { canvas } = this._state
     if (!fade) {
-      canvas.remove()
+      releaseCanvas(canvas)
       this._state = { kind: "none" }
       return
     }
     canvas.style.transition = "opacity 350ms ease"
     canvas.style.opacity = "0"
     const timer = setTimeout(() => {
-      canvas.remove()
+      releaseCanvas(canvas)
       if (this._state.kind === "fading" && this._state.canvas === canvas) {
         this._state = { kind: "none" }
       }
@@ -72,9 +80,9 @@ export class CoverController<T extends CoverCanvasLike = HTMLCanvasElement> {
   dispose(): void {
     if (this._state.kind === "fading") {
       clearTimeout(this._state.timer)
-      this._state.canvas.remove()
+      releaseCanvas(this._state.canvas)
     } else if (this._state.kind === "holding") {
-      this._state.canvas.remove()
+      releaseCanvas(this._state.canvas)
     }
     this._state = { kind: "none" }
   }
@@ -86,7 +94,8 @@ export interface PlayLooks<L> {
   builtPlay: (
     set: unknown,
     staging: unknown,
-    look: L
+    look: L,
+    opts?: { tier?: TierName | "auto" }
   ) => Promise<{ set: unknown; staging: unknown; flags: Partial<Flags>; cards: string[]; dress: (stage: Stage) => Promise<() => void> } | null>
 }
 
@@ -146,7 +155,7 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
       const [{ createStage }, play] = await Promise.all([import("@d20/stage"), opts.play?.()])
       if (cancelled) return
       const look = play?.playedLook((opts.staging as { set?: string } | undefined)?.set) ?? null
-      const built = play && look ? await play.builtPlay(opts.set, opts.staging, look) : null
+      const built = play && look ? await play.builtPlay(opts.set, opts.staging, look, { tier: opts.tier }) : null
       if (cancelled) return
       if (built?.cards.length) console.warn(`[stage] no figure for ${built.cards.join(", ")}: shown as a card`)
       created = await createStage({
