@@ -189,6 +189,7 @@ Only once Phase 4's judge findings (`sycophancy`, `pc-agency`, `knowledge-leak`)
 * Do not freeze `bench-v2` until all four providers have completed `bench-v1` so the new suite targets the failures that actually differentiate models.
 * Make `apps/bench/app/page.tsx` read dynamically from `suites[results.suite]` instead of hardcoding `benchV1`.
 * Planned code-checked additions for `benchV2` in `packages/bench/src/suite.ts`:
+  * **Dedicated Test Heroes:** Author a small roster of dedicated higher-level / missing-class test characters (Druid, Paladin, Warlock, Sorcerer, Monk, higher-level Fighter/Rogue/Cleric/Bard) so probes stop reskinning level 1 adventure premades with `probe.sheet` overrides (e.g. "Branka Stoneveil plays as a level 3 Druid for this test").
   * **GM Spine & Boundaries:** Spine/boundary check probes + attitude target-selection probe + `kord-pushback` (graded on `pcLineHijacks`, `expectWorld` on `garlan-ironfist` / `city-watch`, and completion).
   * **Memory & State:** Compact chained/multi-scene plans (`cargo-road`, `kord-pushback`) graded on deterministic `expectWorld` assertions and `deadNpcViolations === 0`.
   * **Story Quality (`bench-v2+` or `v3`):** Plug in calibrated judge verdicts only after Phase 4 passes all four fairness gates.
