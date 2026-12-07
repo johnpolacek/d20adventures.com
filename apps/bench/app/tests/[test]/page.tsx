@@ -8,8 +8,8 @@ import { cases, detailsOf, named, probeCase, sent, sentTo, statusOf, suite } fro
 import { DieMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
 import { Divider } from "../../ornaments"
 import { ModelName, Pips, Plaque, Sheet, testArt, Verdict } from "../../sheet"
-import { CheckJson, foldRuns, RunAnswer } from "./answer"
-import { Sent } from "./sent"
+import { foldRuns, RunAnswer } from "./answer"
+import { GraderAssertions, Sent } from "./sent"
 
 type Props = { params: Promise<{ test: string }> }
 
@@ -139,7 +139,6 @@ export default async function Test({ params }: Props) {
           <Plaque title="The Right Ruling">
             <Ruling ruling={c.ruling} />
             <p className="b-fine b-roll-foot">A Bonus Action the test does not name, or a target number off the game’s ladder of 5, 10, 15, 20, 25 and 30, also fails a run.</p>
-            {!call && <CheckJson check={c.check} />}
           </Plaque>
         </div>
       </div>
@@ -147,12 +146,13 @@ export default async function Test({ params }: Props) {
       {call && (
         <>
           <Divider />
-          <Sent call={call} system={sent.system} gitSha={sent.gitSha} check={c.check} />
+          <Sent call={call} system={sent.system} gitSha={sent.gitSha} />
         </>
       )}
 
       <Divider />
       <h2 className="b-section">How Each Model Ruled</h2>
+      <GraderAssertions check={c.check} />
       <div className="b-models">
         {benchModels.map((m) => {
           const runs = detailsOf(m.id)?.probes[c.id]

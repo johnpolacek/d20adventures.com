@@ -1035,7 +1035,7 @@ html[data-update-theme="dark"] .updates-page.b-quest {
     overflow-wrap: anywhere;
   }
   .b-schema {
-    max-height: 460px;
+    max-height: 720px;
     overflow: auto;
   }
   .b-schema > span {

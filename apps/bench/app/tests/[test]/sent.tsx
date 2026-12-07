@@ -12,24 +12,14 @@ const rollServiceUrl = repoFile("packages/gm-core/src/services/roll-requirement-
 const checkProbeUrl = repoFile("apps/desktop/scripts/check-probe.ts")
 const checkProbesJsonUrl = repoFile("apps/desktop/scripts/check-probes.json")
 
-/** The prompt sent to the model beside the exact JSON Schema and check-probes.json grader assertions. */
-export function Sent({
-  call,
-  system,
-  gitSha,
-  check,
-}: {
-  call: SentCall
-  system: string
-  gitSha: string
-  check: Record<string, unknown>
-}) {
+/** The LLM call contract: the prompt in outline beside the verbatim JSON Schema appended to it. */
+export function Sent({ call, system, gitSha }: { call: SentCall; system: string; gitSha: string }) {
   const sha = gitSha.slice(0, 8)
   return (
     <>
-      <h2 className="b-section">Prompt, Schema &amp; Grading</h2>
+      <h2 className="b-section">The LLM Call</h2>
       <p className="b-section-dek">
-        One LLM call of {count(call.chars)} characters, rebuilt with no model called from commit{" "}
+        One call of {count(call.chars)} characters, rebuilt with no model called from commit{" "}
         <a className="b-link" href={repoCommit(gitSha)}>
           <code>{sha}</code>
         </a>
@@ -41,11 +31,7 @@ export function Sent({
         <a className="b-link" href={checkProbeUrl}>
           <code>check-probe.ts</code>
         </a>{" "}
-        asserts{" "}
-        <a className="b-link" href={checkProbesJsonUrl}>
-          <code>check-probes.json</code>
-        </a>{" "}
-        against that reading.
+        grades that reading below.
       </p>
       <ol className="b-flow" aria-label="How a ruling is made">
         {flow.map((step) => (
@@ -98,29 +84,37 @@ export function Sent({
             </li>
           </ol>
         </Plaque>
-        <Plaque title="Schema &amp; Assertions">
-          <div className="b-sent-part is-first">
-            <h3>Grader Assertions (check-probes.json)</h3>
-            <p className="b-fine b-sent-note">
-              Asserted by{" "}
-              <a className="b-link" href={checkProbeUrl}>
-                <code>check-probe.ts</code>
-              </a>{" "}
-              against the <code>TurnReading</code> produced by <code>@d20/gm-core</code> (not directly against the model’s raw JSON). Any unnamed Bonus Action
-              or off-ladder DC also fails.
-            </p>
-            <Json lines={checkLines(check).map((text) => ({ text }))} />
-          </div>
-          <div className="b-sent-part">
-            <h3>Model Reply Schema (JSON Schema)</h3>
-            <p className="b-fine b-sent-note">
-              Appended verbatim to the prompt. The model’s raw JSON reply must validate against this schema; enums are generated from this hero’s sheet
-              (attacks, Bonus Actions, spells).
-            </p>
-            <Json className="b-json b-schema" lines={JSON.stringify(call.schema, null, 2).split("\n").map((text) => ({ text }))} />
-          </div>
+        <Plaque title="Model Reply Schema">
+          <p className="b-fine">
+            JSON Schema appended verbatim to the prompt. The model’s raw JSON reply must validate against this schema; enums are generated from this hero’s
+            sheet (attacks, Bonus Actions, spells).
+          </p>
+          <Json className="b-json b-schema" lines={JSON.stringify(call.schema, null, 2).split("\n").map((text) => ({ text }))} />
         </Plaque>
       </div>
     </>
+  )
+}
+
+/** The check-probes.json assertion block, placed directly above the model cards it grades. */
+export function GraderAssertions({ check }: { check: Record<string, unknown> }) {
+  return (
+    <Plaque title="Grader Assertions (check-probes.json)">
+      <p className="b-fine b-sent-note">
+        <a className="b-link" href={rollServiceUrl}>
+          <code>roll-requirement-service.ts</code>
+        </a>{" "}
+        parses each model’s JSON into a <code>TurnReading</code>;{" "}
+        <a className="b-link" href={checkProbeUrl}>
+          <code>check-probe.ts</code>
+        </a>{" "}
+        asserts this{" "}
+        <a className="b-link" href={checkProbesJsonUrl}>
+          <code>check-probes.json</code>
+        </a>{" "}
+        block against it. Any unnamed Bonus Action or off-ladder DC also fails.
+      </p>
+      <Json lines={checkLines(check).map((text) => ({ text }))} />
+    </Plaque>
   )
 }
