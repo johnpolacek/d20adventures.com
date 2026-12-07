@@ -17,7 +17,7 @@ Follow https://d20adventures.com/host.md. Fetch the raw file so you read all of 
 Set up local development:
 
 ```text
-Clone https://github.com/johnpolacek/d20adventures.com and read README.md and AGENTS.md. Set it up for local development of the website and the desktop app. Check that Node.js 24 or newer, pnpm and Rust are installed, and tell me what is missing before installing anything. Run pnpm install. Copy .env.example to .env.local and walk me through the required section: run npx convex dev to create a Convex dev project, generate STORE_SERVER_SECRET and set it in Convex too, then Clerk and Gemini keys. Ask me for each secret instead of guessing. Then run pnpm dev, which starts Convex, the website and the desktop app. Confirm http://localhost:3000 loads, I can sign in, and the app opens.
+Clone https://github.com/johnpolacek/d20adventures.com and read README.md and AGENTS.md. Set it up for local development of the website and the desktop app. Check that Node.js 24 or newer, pnpm and Rust are installed, and tell me what is missing before installing anything. Run pnpm install. Copy .env.example to .env.local and walk me through the required section: run npx convex dev to create a Convex dev project, generate STORE_SERVER_SECRET and set it in Convex too, then Clerk and Gemini keys. Ask me for each secret instead of guessing. Then run pnpm dev, which starts Convex, the local website and the desktop app pointed at http://localhost:3000. Confirm http://localhost:3000 loads, I can sign in, and the app opens connected to localhost.
 ```
 
 Understand how it works:
@@ -66,14 +66,16 @@ The same core runs in two places: the website, backed by Convex, and a Tauri des
 
 ```sh
 pnpm install
-pnpm dev            # Convex, the website and the desktop app (app defaults to d20adventures.com)
+pnpm dev            # Convex, the website and the desktop app (paired with http://localhost:3000)
 pnpm dev:web        # Convex and the website only
-pnpm dev:app        # Desktop app pointed at d20adventures.com (switch to localhost inside the app)
-pnpm dev:app:local  # Desktop app pointed at a local website (http://localhost:3000)
+pnpm dev:app        # Desktop app alone, pointed at d20adventures.com (for sharing live invite links)
+pnpm dev:app:local  # Desktop app alone, pointed at a local website (http://localhost:3000)
 pnpm dev:fresh      # Kill ports and clear .next/dev first, then dev
 ```
 
 Copy `.env.example` to `.env.local` and fill in the required keys: Convex, Clerk, a shared store secret and Gemini.
+
+Hosted games live in the database of whichever website the desktop app is pointed at. `pnpm dev` pairs the app with `http://localhost:3000` so local lobby and stage changes show up immediately without pushing (invite links only work on this computer). Run `pnpm dev:app` — or switch sites in the dev app's header, Hosting page, or party setup — when you want invite links on `d20adventures.com` that friends can join. Each site keeps its own account link.
 
 ## Self-Hosting
 

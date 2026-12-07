@@ -813,8 +813,8 @@ export function HostingPage(props: {
               <div className="font-display text-base text-white">{siteHostLabel(props.site.current)}</div>
               <div className="font-sans text-xs text-white/60">
                 {props.site.local
-                  ? "Invite links point to your local dev server and only work on this computer."
-                  : "Invite links point to d20adventures.com so friends can join from any browser."}
+                  ? "Hosted games live in your local dev database and show local web changes. Invite links only work on this computer."
+                  : "Hosted games live on d20adventures.com so friends can join from any browser. Local web changes will not appear there."}
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">

@@ -731,8 +731,11 @@ export function HostedLobby(props: {
   // Where guests choose first, the heroes nobody chose that go to AI. The rest are the host's.
   onStart: (ais?: string[]) => void
   onHome: () => void
-  // Dev builds only: switches out of a localhost lobby onto d20adventures.com.
-  onSwitchToLive?: () => void
+  // Dev builds only: lets the host switch between localhost and d20adventures.com from the lobby.
+  devSite?: {
+    otherLabel: string
+    onSwitch: () => void
+  }
 }) {
   const seats = props.summary.seats ?? []
   const requests = props.summary.requests ?? []
@@ -810,12 +813,23 @@ export function HostedLobby(props: {
                 ))}
                 {!props.summary.held && <InviteLink label="Invite link" url={props.summary.invite} />}
               </div>
-              {localInvite && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent-400/30 bg-accent-400/10 px-3 py-2 font-sans text-xs text-accent-200">
-                  <span>Local dev server — invite links only work on this computer.</span>
-                  {props.onSwitchToLive && (
-                    <Button variant="outline" size="xs" type="button" disabled={props.busy} onClick={props.onSwitchToLive}>
-                      Switch to d20adventures.com
+              {(localInvite || props.devSite) && (
+                <div
+                  className={cn(
+                    "mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 font-sans text-xs",
+                    localInvite
+                      ? "border-accent-400/30 bg-accent-400/10 text-accent-200"
+                      : "border-white/15 bg-white/[0.04] text-white/75"
+                  )}
+                >
+                  <span>
+                    {localInvite
+                      ? "Local dev server — invite links only work on this computer."
+                      : "Live site (d20adventures.com) — friends can join, local web edits will not appear here."}
+                  </span>
+                  {props.devSite && (
+                    <Button variant="outline" size="xs" type="button" disabled={props.busy} onClick={props.devSite.onSwitch}>
+                      Switch to {props.devSite.otherLabel}
                     </Button>
                   )}
                 </div>

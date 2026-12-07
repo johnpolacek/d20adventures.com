@@ -6,6 +6,7 @@ test("isLocalSiteUrl detects localhost and 127.0.0.1 invite and site URLs", () =
   assert.equal(isLocalSiteUrl("http://localhost:3000"), true)
   assert.equal(isLocalSiteUrl("http://localhost:3000/settings/realm-of-myr/the-midnight-summons/abc"), true)
   assert.equal(isLocalSiteUrl("http://127.0.0.1:3058/settings/realm-of-myr/covert-cargo/abc?as=lyra"), true)
+  assert.equal(isLocalSiteUrl("https://d20adventures.localhost/settings/realm-of-myr/covert-cargo/abc"), true)
   assert.equal(isLocalSiteUrl("https://d20adventures.com"), false)
   assert.equal(isLocalSiteUrl("https://d20adventures.com/settings/realm-of-myr/the-midnight-summons/abc"), false)
   assert.equal(isLocalSiteUrl(""), false)

@@ -203,7 +203,9 @@ function Waiting({ account: a }: { account: Account }) {
   return (
     <div className="space-y-4">
       <CodeTiles code={a.link.userCode} />
-      <p className="text-sm text-zinc-300">Approve this code on the website.</p>
+      <p className="text-sm text-zinc-300">
+        Approve this code on <span className="font-mono text-white">{siteHostLabel(a.site)}</span>.
+      </p>
       <div className="flex justify-center gap-2">
         <Button variant="outline" size="sm" onClick={() => void openSite(a.link!.verifyPath)}>
           Open website
@@ -218,7 +220,8 @@ function Waiting({ account: a }: { account: Account }) {
 
 // In the header: the linked account's picture, as the website's user button, which opens the account menu with who
 // is linked and Unlink. When offline, shows an Offline menu with Retry and Unlink so a brief disconnect never prompts
-// linking the same computer again. Otherwise Link account.
+// linking the same computer again. Otherwise Link account. In development builds, a site pill beside it always names
+// the active website (localhost or d20adventures.com) and lets the developer switch before or after linking.
 export function AccountBadge({ account: a }: { account: Account }) {
   const state = a.ready && !a.gated ? a.state : null
   const view = state?.linked === true ? "linked" : state?.linked === "offline" ? "offline" : "unlinked"
@@ -226,13 +229,45 @@ export function AccountBadge({ account: a }: { account: Account }) {
   const switchLabel = `Switch to ${siteHostLabel(otherSite)}`
   return (
     <div className="flex items-center gap-2.5">
-      {a.ready && a.local && (
-        <span
-          title={`Connected to ${a.site}`}
-          className="rounded border border-accent-950/30 bg-accent-950/10 px-1.5 py-0.5 font-mono text-4xs uppercase tracking-label text-accent-950/80"
-        >
-          localhost
-        </span>
+      {a.ready && a.canSwitchSite ? (
+        <Menu>
+          <MenuTrigger
+            aria-label={`Website: ${siteHostLabel(a.site)}`}
+            title={`Connected to ${a.site} — click to switch`}
+            className="inline-flex items-center gap-1 rounded border border-accent-950/35 bg-accent-950/10 px-2 py-0.5 font-mono text-4xs uppercase tracking-label text-accent-950/85 transition-colors hover:bg-accent-950/20"
+          >
+            <span>{a.local ? siteHostLabel(a.site) : "live site"}</span>
+            <span aria-hidden="true" className="opacity-65">
+              ▾
+            </span>
+          </MenuTrigger>
+          <MenuContent align="end" className={cn(cardVariants({ variant: "frame" }), "w-72 p-3")}>
+            <p className="px-1 font-mono text-3xs uppercase tracking-label text-zinc-400">Website (Dev)</p>
+            <p className="mt-1 truncate px-1 text-sm text-white">{siteHostLabel(a.site)}</p>
+            <p className="mt-1 px-1 font-sans text-xs text-zinc-400">
+              {a.local
+                ? "Local dev database — invite links only work on this computer."
+                : "Live d20adventures.com — friends can join, local web edits will not show."}
+            </p>
+            <MenuItem
+              className={buttonClassName("outline", "sm", "mt-3 w-full justify-center data-highlighted:bg-action-950/90")}
+              disabled={a.busy}
+              onSelect={() => void a.switchSite(otherSite)}
+            >
+              {switchLabel}
+            </MenuItem>
+          </MenuContent>
+        </Menu>
+      ) : (
+        a.ready &&
+        a.local && (
+          <span
+            title={`Connected to ${a.site}`}
+            className="rounded border border-accent-950/30 bg-accent-950/10 px-1.5 py-0.5 font-mono text-4xs uppercase tracking-label text-accent-950/80"
+          >
+            {siteHostLabel(a.site)}
+          </span>
+        )
       )}
       <Presence show={Boolean(state)} motion="fade" className="flex items-center">
         {state && (
@@ -351,6 +386,7 @@ export function FeedbackLink({ account: a }: { account: Account }) {
 
 // In place of the title screen's choices until this computer is linked.
 export function LinkGate({ account: a }: { account: Account }) {
+  const otherSite = a.local ? PROD_SITE_URL : a.localSite
   return (
     <div className={cn(cardVariants({ variant: "quiet" }), "w-[min(28rem,92vw)] px-8 py-9 text-center text-white")}>
       <Heading variant="h2" as="h1" style={textShadowSpreadLight}>
@@ -362,13 +398,27 @@ export function LinkGate({ account: a }: { account: Account }) {
           <Waiting account={a} />
         ) : (
           <div className="space-y-6">
-            <p className="text-balance text-lg">Link this computer to your D20 Adventures account to play.</p>
+            <p className="text-balance text-lg">
+              {a.canSwitchSite
+                ? `Link this computer to your account on ${siteHostLabel(a.site)} to play.`
+                : "Link this computer to your D20 Adventures account to play."}
+            </p>
             <Button loading={a.busy} loadingLabel="Opening…" variant="epic" disabled={a.busy} onClick={() => void a.start()}>
               Link Account
             </Button>
           </div>
         )}
       </Swap>
+      {a.canSwitchSite && (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2 border-t border-white/10 pt-4 font-sans text-xs text-zinc-400">
+          <span>
+            Website: <span className="font-mono text-zinc-200">{siteHostLabel(a.site)}</span>
+          </span>
+          <Button variant="outline" size="xs" type="button" disabled={a.busy} onClick={() => void a.switchSite(otherSite)}>
+            Use {siteHostLabel(otherSite)}
+          </Button>
+        </div>
+      )}
       <Presence show={Boolean(a.error)} motion="fade" asChild>
         <p className="mt-5 text-sm text-red-300">{a.error}</p>
       </Presence>

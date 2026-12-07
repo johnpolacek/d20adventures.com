@@ -103,7 +103,8 @@ fn site_url() -> String {
     site_cell().lock().unwrap().clone()
 }
 fn is_local_site(url: &str) -> bool {
-    site_slug(url) == "localhost"
+    let slug = site_slug(url);
+    slug == "localhost" || slug.ends_with(".localhost")
 }
 fn local_dev_site_url() -> String {
     env_site_url()
@@ -938,6 +939,7 @@ mod tests {
         assert_eq!(parse_site_url("https://d20adventures.com\n"), None);
         assert!(is_local_site("http://localhost:3000"));
         assert!(is_local_site("http://127.0.0.1:3058"));
+        assert!(is_local_site("https://d20adventures.localhost"));
         assert!(!is_local_site("https://d20adventures.com"));
     }
 }

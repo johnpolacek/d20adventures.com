@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 import { loadAdventureLobby, loadAdventureWithNpc } from "@/app/_actions/load-adventure"
 import type { LobbyInvite } from "@/components/adventure/adventure-lobby"
+import { DevMissingAdventure } from "@/components/hosted/dev-missing-adventure"
 import AdventureHome from "@/components/views/adventure-home"
 import type { Doc, Id } from "@/convex/_generated/dataModel"
 import { heroCreation } from "@/lib/heroes/creation"
@@ -74,7 +75,21 @@ export default async function AdventurePage(props: { params: Promise<{ settingId
   const adventure = mapConvexAdventureToAdventure(adventureData?.adventure)
   const currentTurn = mapConvexTurnToTurn(adventureData?.currentTurn)
 
-  if (!adventure) return notFound()
+  if (!adventure) {
+    if (process.env.NODE_ENV === "development") {
+      const { as } = await props.searchParams
+      const query = typeof as === "string" && as ? `?as=${encodeURIComponent(as)}` : ""
+      return (
+        <DevMissingAdventure
+          path={`/settings/${settingId}/${adventurePlanId}/${adventureId}${query}`}
+          adventureId={adventureId}
+          kind="lobby"
+          backHref={`/settings/${settingId}/${adventurePlanId}`}
+        />
+      )
+    }
+    return notFound()
+  }
 
   // A game plays on the stage once it starts, its GM on the site or in a host's app.
   if (currentTurn) redirect(`/play/${adventureId}`)

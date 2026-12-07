@@ -31,6 +31,7 @@ import { convex } from "@/lib/convex/server"
 import { serverSecret } from "@/lib/convex/server-secret"
 import { serverStore } from "@/lib/gm-server/store"
 import { ensureGuestFigure, figurePolicyOf, portraitPolicyOf, portraitRepaintsOf } from "@/lib/host/figures"
+import { siteOrigin } from "@/lib/host/origin"
 import { hostWaits, hostWatches, openLeft, openSeats, seatingOf, sheetId } from "@/lib/host/seats"
 import { readJsonFromS3, readJsonFromS3Cached, updateJsonOnS3, uploadFileToS3 } from "@/lib/s3-utils"
 import { toPCTemplate } from "@/lib/utils/character-mapping"
@@ -56,8 +57,7 @@ export const hostErrorResponse = (error: unknown) => {
   return NextResponse.json({ error: error instanceof Error ? error.message : "Host request failed." }, { status })
 }
 
-// The site's public origin, for invite links.
-export const siteOrigin = (request: Request) => (process.env.NEXT_PUBLIC_APP_URL ?? new URL(request.url).origin).replace(/\/$/, "")
+export { siteOrigin }
 
 export const inviteUrl = (origin: string, adventure: Pick<Doc<"adventures">, "_id" | "settingId" | "planId">) => `${origin}/settings/${adventure.settingId}/${adventure.planId}/${adventure._id}`
 

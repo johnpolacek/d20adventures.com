@@ -608,15 +608,19 @@ export function DesktopGame() {
             onSaveFalKey={saveFalKey}
             onStart={(ais) => void act(() => host({ kind: "hostStart", adventureId: hosting, ais }))}
             onHome={goHome}
-            onSwitchToLive={
+            devSite={
               acct.canSwitchSite
-                ? () => {
-                    const planId = hosted.adventure.planId
-                    void acct.switchSite(PROD_SITE_URL).then((ok) => {
-                      if (!ok) return
-                      if (planId) pickAdventure(planId)
-                      setUserRoute({ kind: "setup" })
-                    })
+                ? {
+                    otherLabel: siteHostLabel(acct.local ? PROD_SITE_URL : acct.localSite),
+                    onSwitch: () => {
+                      const planId = hosted.adventure.planId
+                      const target = acct.local ? PROD_SITE_URL : acct.localSite
+                      void acct.switchSite(target).then((ok) => {
+                        if (!ok) return
+                        if (planId) pickAdventure(planId)
+                        setUserRoute({ kind: "setup" })
+                      })
+                    },
                   }
                 : undefined
             }
@@ -747,8 +751,16 @@ export function DesktopGame() {
                             listPrices={listPrices}
                             linked={acct.state?.linked ?? false}
                             onLink={() => void acct.start()}
-                            localSite={acct.local ? siteHostLabel(acct.site) : undefined}
-                            onSwitchToLive={acct.canSwitchSite && acct.local ? () => void acct.switchSite(PROD_SITE_URL) : undefined}
+                            hostSite={
+                              acct.canSwitchSite || acct.local
+                                ? {
+                                    label: siteHostLabel(acct.site),
+                                    local: acct.local,
+                                    otherLabel: acct.canSwitchSite ? siteHostLabel(acct.local ? PROD_SITE_URL : acct.localSite) : undefined,
+                                    onSwitch: acct.canSwitchSite ? () => void acct.switchSite(acct.local ? PROD_SITE_URL : acct.localSite) : undefined,
+                                  }
+                                : undefined
+                            }
                             capabilities={capabilities}
                             onHost={(you, invites, ais, open, approve, watch, each, bring, flex, figurePolicy, portraitPolicy, portraitRepaints) =>
                               void hostGame(you, invites, ais, open, approve, watch, each, bring, flex, figurePolicy, portraitPolicy, portraitRepaints)

@@ -6,8 +6,8 @@ From the repository root:
 
 ```sh
 pnpm install --ignore-scripts
-pnpm dev            # Convex, the website, and the app (defaults to d20adventures.com; switch to localhost in the app)
-pnpm dev:app        # the app alone, pointed at d20adventures.com
+pnpm dev            # Convex, the website, and the app paired with http://localhost:3000
+pnpm dev:app        # the app alone, pointed at d20adventures.com (for sharing live invite links)
 pnpm dev:app:local  # the app alone, pointed at a local website (http://localhost:3000)
 pnpm desktop:dev    # alias for dev:app
 CARGO_BUILD_JOBS=2 pnpm desktop:build
