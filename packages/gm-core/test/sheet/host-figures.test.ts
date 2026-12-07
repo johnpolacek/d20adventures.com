@@ -36,7 +36,8 @@ test("every stock 3D figure has a unique id, safe shelf folder, and valid ref", 
 })
 
 test("matchStock3DFigure matches species, build/gender, and class", () => {
-  assert.equal(matchStock3DFigure({ race: "Dwarf", gender: "female", archetype: "Fighter" }).id, "branka")
+  assert.equal(matchStock3DFigure({ race: "Dwarf", gender: "female", archetype: "Fighter" }).id, "branka-hi3d")
+  assert.equal(matchStock3DFigure({ race: "Human", gender: "male", archetype: "Cleric" }).id, "milos-hi3d")
   assert.equal(matchStock3DFigure({ race: "Dwarf", gender: "female", archetype: "Wizard" }).id, "borina")
   assert.equal(matchStock3DFigure({ race: "Halfling", gender: "male", archetype: "Rogue" }).id, "poppen-hi3d-bright")
   assert.equal(matchStock3DFigure({ race: "Gnome", gender: "male", archetype: "Wizard" }).id, "poppen-hi3d-bright")
@@ -62,7 +63,7 @@ test("rankStock3DFigures puts the best-matching figure first and preserves all e
 test("closeStock3DFigures returns a single match when obvious and all tied fits when several match", () => {
   assert.deepEqual(
     closeStock3DFigures({ race: "Human", gender: "male", archetype: "Cleric" }).map((f) => f.id),
-    ["milos"]
+    ["milos-hi3d"]
   )
   assert.deepEqual(
     closeStock3DFigures({ race: "Elf", gender: "female", archetype: "Ranger" }).map((f) => f.id),
@@ -70,11 +71,11 @@ test("closeStock3DFigures returns a single match when obvious and all tied fits 
   )
   assert.deepEqual(
     closeStock3DFigures({ race: "Human", gender: "male", archetype: "Wizard" }).map((f) => f.id),
-    ["milos", "dmitri-kaftan"]
+    ["milos-hi3d", "dmitri-kaftan"]
   )
   assert.deepEqual(
     closeStock3DFigures({ race: "Dwarf", gender: "female", archetype: "Cleric" }).map((f) => f.id),
-    ["branka", "borina"]
+    ["branka-hi3d", "borina"]
   )
 })
 

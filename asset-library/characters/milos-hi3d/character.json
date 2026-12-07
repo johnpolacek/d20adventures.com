@@ -1,0 +1,52 @@
+{
+  "id": "milos-hi3d",
+  "name": "Milos Radan",
+  "role": "Human Cleric",
+  "cast": [
+    "milos",
+    "milos-radan"
+  ],
+  "party": true,
+  "height": 1.8,
+  "card": {
+    "front": "/stage/fixtures/welcome-to-kordavos/milos-front.webp",
+    "back": "/stage/fixtures/welcome-to-kordavos/milos-back.webp"
+  },
+  "who": "Milos Radan, a lean older human cleric with cropped grey hair and a short grey beard, in an undyed cream hooded wool robe with a fringed shoulder mantle, a brass compass-rose holy symbol on a chain at his chest, a leather satchel on a cross-body strap, a leather canteen at his belt, and worn brown leather boots",
+  "stow": "He has no staff: the wooden walking staff is left out of the picture entirely. Both hands are empty and open. His robe sleeves fit close to his arms with no wide hanging cuffs, and the skirt of his robe hangs straight down, leaving a clear gap of background between each arm and his body all the way down.",
+  "arms": 45,
+  "maker": "hi3d",
+  "face": "close",
+  "gloss": 0.5,
+  "borrowed": {
+    "Idle": "ual1:Idle_Loop",
+    "Walk": "ual1:Walk_Loop",
+    "Sneak": "ual1:Crouch_Fwd_Loop",
+    "Run": "ual1:Jog_Fwd_Loop",
+    "Sprint": "m2m/sprint",
+    "Shoot": "m2m/bow-pull@0-1.5 > m2m/bow-release@0-0.6",
+    "Swing": "ual1:Sword_Attack@0-0.44 > ual1:Sword_Attack@1.0-1.53~8",
+    "Dodge": "ual1:Roll",
+    "Sidestep": "m2m/dodge-left",
+    "Hit": "ual1:Hit_Chest",
+    "Fall": "ual1:Death01",
+    "Sword Idle": "ual1:Sword_Idle",
+    "Block": "ual2:Sword_Block",
+    "Combo": "ual2:Sword_Regular_Combo",
+    "Strafe": "m2m/strafe-left",
+    "Reel": "ual2:Idle_Shield_Break",
+    "Stumble": "m2m/drunk-walk",
+    "Stab": "m2m/dagger-stab",
+    "Throw": "m2m/knife-throw",
+    "Cast": "ual1:Spell_Simple_Enter > ual1:Spell_Simple_Shoot > ual1:Spell_Simple_Exit"
+  },
+  "eased": {
+    "Swing": 85
+  },
+  "chin": {
+    "Sneak": 40
+  },
+  "bob": {
+    "Run": 0.3
+  }
+}

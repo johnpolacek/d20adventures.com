@@ -1,0 +1,51 @@
+{
+  "id": "garlan-hi3d",
+  "name": "Garlan Ironfist",
+  "role": "Sergeant of the Gate Watch",
+  "cast": [
+    "garlan"
+  ],
+  "party": false,
+  "height": 1.94,
+  "card": {
+    "front": "/stage/fixtures/welcome-to-kordavos/garlan-front.webp",
+    "back": "/stage/fixtures/welcome-to-kordavos/garlan-back.webp"
+  },
+  "who": "Garlan Ironfist, a tall, broad, bearded human sergeant of the gate watch with short brown hair, in steel plate armour with gold trim and pauldrons over chainmail, a deep navy surcoat emblazoned with a gold tower crest on the chest and a smaller crest on the left shoulder, steel gauntlets, a brown leather belt and pouch, and steel greaves and sabatons",
+  "stow": "He has no helmet: the helmet tucked under his arm on the back card is left out of the picture entirely. The sword stays sheathed in its scabbard at his left hip. Both gauntleted hands are empty and open, held clear of his sides with a clear gap of background between each arm and his torso.",
+  "arms": 40,
+  "maker": "hi3d",
+  "face": "close",
+  "gloss": 0.5,
+  "borrowed": {
+    "Idle": "ual1:Idle_Loop",
+    "Walk": "ual1:Walk_Loop",
+    "Sneak": "ual1:Crouch_Fwd_Loop",
+    "Run": "ual1:Jog_Fwd_Loop",
+    "Sprint": "m2m/sprint",
+    "Shoot": "m2m/bow-pull@0-1.5 > m2m/bow-release@0-0.6",
+    "Swing": "ual1:Sword_Attack@0-0.44 > ual1:Sword_Attack@1.0-1.53~8",
+    "Dodge": "ual1:Roll",
+    "Sidestep": "m2m/dodge-left",
+    "Hit": "ual1:Hit_Chest",
+    "Fall": "ual1:Death01",
+    "Sword Idle": "ual1:Sword_Idle",
+    "Block": "ual2:Sword_Block",
+    "Combo": "ual2:Sword_Regular_Combo",
+    "Strafe": "m2m/strafe-left",
+    "Reel": "ual2:Idle_Shield_Break",
+    "Stumble": "m2m/drunk-walk",
+    "Stab": "m2m/dagger-stab",
+    "Throw": "m2m/knife-throw",
+    "Cast": "ual1:Spell_Simple_Enter > ual1:Spell_Simple_Shoot > ual1:Spell_Simple_Exit"
+  },
+  "eased": {
+    "Swing": 85
+  },
+  "chin": {
+    "Sneak": 40
+  },
+  "bob": {
+    "Run": 0.3
+  }
+}

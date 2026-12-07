@@ -1,0 +1,14 @@
+{
+  "model_mesh": {
+    "url": "https://v3b.fal.media/files/b/0ab56855/j8p38vaZ3hf9q5P5yOQNP_model.glb",
+    "content_type": "model/gltf-binary",
+    "file_name": "model.glb",
+    "file_size": 10093440
+  },
+  "thumbnail": {
+    "url": "https://v3b.fal.media/files/b/0ab56855/iCvt3C0UVS5YfmX4G8ksA_preview.webp",
+    "content_type": "image/webp",
+    "file_name": "preview.webp",
+    "file_size": 25410
+  }
+}

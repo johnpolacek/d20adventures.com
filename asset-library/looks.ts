@@ -75,11 +75,11 @@ export const LOOKS: Record<string, Look> = {
     materials: { ground: { stones: 0.2, relief: 0.03, grime: 0.8, variance: 0.45, roads: false } },
     // The party of five. Lyra and Poppen stand where the scene has Cassia and Yeva, and Thalbern is added beside them.
     figures: {
-      garlan: "garlan",
-      branka: "branka",
+      garlan: "garlan-hi3d",
+      branka: "branka-hi3d",
       cassia: "lyra-hi3d",
       yeva: "poppen-hi3d-bright",
-      milos: "milos",
+      milos: "milos-hi3d",
       thalbern: "thalbern-hi3d",
       "1749159962941": "lyra-hi3d",
       "1749307435667": "poppen-hi3d-bright",

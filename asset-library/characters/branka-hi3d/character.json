@@ -1,0 +1,52 @@
+{
+  "id": "branka-hi3d",
+  "name": "Branka Stoneveil",
+  "role": "Dwarf Fighter",
+  "cast": [
+    "branka",
+    "branka-stoneveil"
+  ],
+  "party": true,
+  "height": 1.38,
+  "card": {
+    "front": "/stage/fixtures/welcome-to-kordavos/branka-front.webp",
+    "back": "/stage/fixtures/welcome-to-kordavos/branka-back.webp"
+  },
+  "who": "Branka Stoneveil, a stout, broad dwarf fighter woman with weathered freckled skin, a scar across her nose, and red braided hair hanging in two braids down her front and braided down her back, in a battered steel breastplate with a tower-and-anvil crest over chainmail and a quilted brown leather gambeson, steel bracers, an olive-green hooded wool cloak fastened with a brass ring, a leather belt and pouch, dark trousers, and heavy brown leather boots",
+  "stow": "She carries no shield and holds no weapon: the round shield and drawn sword are left out of her hands entirely, and both hands are empty and open. Her sword hangs sheathed at her left hip (the right side of the front view, and the left side of the back view) and her single steel warhammer hangs at her right hip (the left side of the front view, and the right side of the back view). Across her lower back is only the plain back of the leather belt with no front buckle. Her olive-green cloak hangs straight and narrow behind her torso and legs, completely clear of her elbows and arms so there is a wide gap of grey background between each arm and her cloak all the way down.",
+  "arms": 45,
+  "maker": "hi3d",
+  "face": "close",
+  "gloss": 0.5,
+  "borrowed": {
+    "Idle": "ual1:Idle_Loop",
+    "Walk": "m2m/walk-female",
+    "Sneak": "ual1:Crouch_Fwd_Loop",
+    "Run": "ual1:Jog_Fwd_Loop",
+    "Sprint": "m2m/sprint",
+    "Shoot": "m2m/bow-pull@0-1.5 > m2m/bow-release@0-0.6",
+    "Swing": "ual1:Sword_Attack@0-0.44 > ual1:Sword_Attack@1.0-1.53~8",
+    "Dodge": "ual1:Roll",
+    "Sidestep": "m2m/dodge-left",
+    "Hit": "ual1:Hit_Chest",
+    "Fall": "ual1:Death01",
+    "Sword Idle": "ual1:Sword_Idle",
+    "Block": "ual2:Sword_Block",
+    "Combo": "ual2:Sword_Regular_Combo",
+    "Strafe": "m2m/strafe-left",
+    "Reel": "ual2:Idle_Shield_Break",
+    "Stumble": "m2m/drunk-walk",
+    "Stab": "m2m/dagger-stab",
+    "Throw": "m2m/knife-throw",
+    "Cast": "ual1:Spell_Simple_Enter > ual1:Spell_Simple_Shoot > ual1:Spell_Simple_Exit"
+  },
+  "eased": {
+    "Swing": 85
+  },
+  "chin": {
+    "Sneak": 40
+  },
+  "bob": {
+    "Run": 0.3
+  }
+}
