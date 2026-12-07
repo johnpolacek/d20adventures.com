@@ -34,13 +34,18 @@ test("a target number fault is about the difficulty, an attack target's about th
   assert.equal(faultRow("advantage, wanted normal", answer)?.got, "advantage")
 })
 
-test("a no-roll run shows roll: null and marks it wrong when a check was wanted", () => {
+test("a no-roll run shows roll: null, omits unasked bonus: none, and still flags hallucinated bonus actions", () => {
   const answer = answerOf({ got: null, bonus: "none" })!
   const fail = markedAnswer({ checks: ["perception", "investigation", "search"] }, answer, [
     "check none, wanted perception or investigation or search",
   ])
   assert.equal(fail.lines.find((l) => l.text.trimStart().startsWith('"roll"'))?.mark, "wrong")
-  assert.equal(fail.lines.find((l) => l.text.trimStart().startsWith('"bonus"'))?.mark, "right")
+  assert.equal(fail.lines.find((l) => l.text.trimStart().startsWith('"bonus"')), undefined)
   const pass = markedAnswer({ checks: ["none"] }, answer, [])
   assert.equal(pass.lines.find((l) => l.text.trimStart().startsWith('"roll"'))?.mark, "right")
+  assert.equal(pass.lines.find((l) => l.text.trimStart().startsWith('"bonus"')), undefined)
+  const extra = markedAnswer({ checks: ["none"] }, answerOf({ got: null, bonus: "second-wind" })!, [
+    "bonus action second-wind, wanted none",
+  ])
+  assert.equal(extra.lines.find((l) => l.text.trimStart().startsWith('"bonus"'))?.mark, "wrong")
 })

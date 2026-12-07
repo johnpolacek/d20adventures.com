@@ -42,9 +42,15 @@ export function answerOf(run: { got?: unknown; bonus?: string | null; space?: st
 
 const first = (answer: Answer, keys: string[]) => keys.find((k) => k in answer)
 
-/** When no roll, cast or action was ruled (got === null), show `roll: null` explicitly so the JSON is not just `bonus`. */
-function withNullRoll(answer: Answer): Answer {
-  return first(answer, ["rollType", "cast", "action", "roll"]) ? answer : { roll: null, ...answer }
+/**
+ * Shape a run's answer as `@d20/gm-core` produces it: show `roll: null` explicitly when no roll, cast or action was
+ * ruled, and omit `bonus: "none"` when the test neither expected a Bonus Action nor received one.
+ */
+function shownAnswer(check: Record<string, unknown>, answer: Answer): Answer {
+  const base = first(answer, ["rollType", "cast", "action", "roll"]) ? answer : { roll: null, ...answer }
+  if ("bonus" in check || base.bonus !== "none") return base
+  const { bonus: _, ...rest } = base
+  return rest
 }
 
 /** The answer's fields a probe's check grades. A Bonus Action is always graded, and so is a roll's target number. */
@@ -143,7 +149,7 @@ export const checkLines = (check: Record<string, unknown>) => JSON.stringify(che
 
 /** A run's answer, marked: the lines and the table of what it got wrong. */
 export function markedAnswer(check: Record<string, unknown>, answer: Answer, faults: string[]) {
-  const shown = withNullRoll(answer)
+  const shown = shownAnswer(check, answer)
   const rows = faults.map((f) => faultRow(f, shown)).filter((r): r is FaultRow => r !== null)
   const wrong = new Set(rows.flatMap((r) => (r.field ? [r.field] : [])))
   return { lines: answerLines(shown, gradedFields(check, shown), wrong), rows }
