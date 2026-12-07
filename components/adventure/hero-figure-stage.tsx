@@ -1,6 +1,6 @@
 "use client"
 
-import { figureCaption, type HeroFigureRef } from "@d20/gm-core/host/figures"
+import { figureCaption, type HeroFigureRef, resolveHeroFigureRef } from "@d20/gm-core/host/figures"
 import { Button } from "@d20/ui/button"
 import { prefersReducedMotion } from "@d20/ui/motion"
 import { Box, RotateCw } from "@d20/ui/pen-icons"
@@ -25,7 +25,7 @@ function figureKindLabel(figure: HeroFigureRef): string {
  * orbit controls, gentle auto-spin, and playable animation moves.
  */
 export function HeroFigureStage({
-  figure,
+  figure: rawFigure,
   name,
   active = true,
   compact = false,
@@ -42,6 +42,7 @@ export function HeroFigureStage({
   statusNote?: string
   className?: string
 }) {
+  const figure = resolveHeroFigureRef(rawFigure)
   const frameRef = useRef<HTMLDivElement>(null)
   const hostRef = useRef<HTMLDivElement>(null)
   const [inView, setInView] = useState(true)

@@ -1,5 +1,5 @@
 import type { AdventureRecord, TurnRecord } from "@d20/gm-core"
-import { FIGURE_POLICIES, PORTRAIT_POLICIES, type FigureJobRequest, HERO_FIGURE_FILE_RULES, type HeroFigureFile, type HostFigureCapabilities, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
+import { FIGURE_POLICIES, PORTRAIT_POLICIES, type FigureJobRequest, HERO_FIGURE_FILE_RULES, type HeroFigureFile, type HostFigureCapabilities, resolveStock3DId, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
 import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
 import { tradeActionSchema } from "@d20/gm-core/sheet/merchants"
 import { z } from "zod"
@@ -290,9 +290,10 @@ export async function hostCommand(
           return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
         }
         if (command.mode === "stock") {
-          if (!command.figureId || !(command.figureId in STOCK_3D_BY_ID)) throw new Error("Choose a 3D figure.")
-          await call(path, { op: "stock", userId: command.userId, characterId: command.characterId, figureId: command.figureId })
-          if (opts?.data) await syncFigureFiles(opts.data, [STOCK_3D_BY_ID[command.figureId].folder], fetchImpl).catch(() => {})
+          const figureId = command.figureId ? resolveStock3DId(command.figureId) : undefined
+          if (!figureId || !(figureId in STOCK_3D_BY_ID)) throw new Error("Choose a 3D figure.")
+          await call(path, { op: "stock", userId: command.userId, characterId: command.characterId, figureId })
+          if (opts?.data) await syncFigureFiles(opts.data, [STOCK_3D_BY_ID[figureId].folder], fetchImpl).catch(() => {})
           return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
         }
         if (!command.localDir) throw new Error("Choose a local 3D figure folder.")

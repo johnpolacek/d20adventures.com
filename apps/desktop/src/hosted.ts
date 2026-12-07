@@ -1,4 +1,4 @@
-import type { HeroFigureRef } from "@d20/gm-core/host/figures"
+import { type HeroFigureRef, resolveHeroFigureMap } from "@d20/gm-core/host/figures"
 import { isParallelExploration, type ModeCharacter, type SpotlightMode } from "@d20/gm-core/sheet/encounter-mode"
 import { useCallback, useEffect, useRef } from "react"
 import type { HostedJob } from "../runtime/host-commands"
@@ -18,7 +18,8 @@ type Hosted = {
 export const hostedArt = (state: Pick<Hosted, "adventure">) => (state.adventure.host as { art?: Record<string, FigureArt> } | undefined)?.art ?? {}
 
 /** Heroes' 3D figures assigned for this hosted table, by hero id. */
-export const hostedFigures = (state: Pick<Hosted, "adventure">) => (state.adventure.host as { figures?: Record<string, HeroFigureRef> } | undefined)?.figures ?? {}
+export const hostedFigures = (state: Pick<Hosted, "adventure">) =>
+  resolveHeroFigureMap((state.adventure.host as { figures?: Record<string, HeroFigureRef> } | undefined)?.figures)
 
 export function hostedSave(state: Hosted): Save | null {
   const { adventure, turn } = state

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import type { Llm } from "@d20/gm-core"
-import { matchStock3DFigure, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
+import { matchStock3DFigure, resolveStock3DId, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
 import { planVariantFromHero, type VariantHeroInfo } from "@d20/gm-core/host/variant-plan"
 import { locateBlender } from "./capabilities"
 import { runBounded } from "./cli.mjs"
@@ -67,7 +67,8 @@ export async function buildVariantFigure(opts: BuildVariantOptions): Promise<{ b
   if (!blender) throw new Error("Install Blender on this host to build $0 3D variants.")
   const script = resolveVariantScript()
 
-  const baseStock = (opts.baseId && STOCK_3D_BY_ID[opts.baseId]) || matchStock3DFigure(opts.hero)
+  const resolvedBaseId = opts.baseId ? resolveStock3DId(opts.baseId) : undefined
+  const baseStock = (resolvedBaseId && STOCK_3D_BY_ID[resolvedBaseId]) || matchStock3DFigure(opts.hero)
   const baseId = baseStock.id
 
   await opts.progress?.(`Preparing ${baseStock.name} base model…`)

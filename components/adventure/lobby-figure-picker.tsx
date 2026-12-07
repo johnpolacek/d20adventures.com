@@ -14,6 +14,7 @@ import {
   policyAllowsStock,
   policyAllowsVariant,
   rankStock3DFigures,
+  resolveHeroFigureRef,
 } from "@d20/gm-core/host/figures"
 import { Button } from "@d20/ui/button"
 import { Input } from "@d20/ui/input"
@@ -63,7 +64,7 @@ export function HeroFigureCard({
 }) {
   const { pc, characterId } = target
   const policy = state.policy ?? DEFAULT_FIGURE_POLICY
-  const current = state.figures[pc.id]
+  const current = state.figures[pc.id] ? resolveHeroFigureRef(state.figures[pc.id]) : undefined
   const sheetPreview = state.sheets[pc.id]
   const job = latestJobFor(state.jobs, characterId)
   const jobActive = job?.status === "queued" || job?.status === "running"

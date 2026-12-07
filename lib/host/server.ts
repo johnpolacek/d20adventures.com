@@ -1,6 +1,6 @@
 import type { Store } from "@d20/gm-core"
 import { assertGearControl } from "@d20/gm-core/access"
-import { type FigurePolicy, type FigureSheetPreview, type HeroFigureRef, isFigurePolicy, isHeroSilhouette, isPortraitPolicy, isPortraitRepaints, type PortraitPolicy } from "@d20/gm-core/host/figures"
+import { type FigurePolicy, type FigureSheetPreview, type HeroFigureRef, isFigurePolicy, isHeroSilhouette, isPortraitPolicy, isPortraitRepaints, type PortraitPolicy, resolveHeroFigureMap } from "@d20/gm-core/host/figures"
 import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } from "@d20/gm-core/host/jobs"
 import { hostOnline, hostSeenOnline } from "@d20/gm-core/host/table"
 import { inCombat } from "@d20/gm-core/sheet/encounter-mode"
@@ -423,7 +423,7 @@ function hostSeatsOf(
 ): (GuestSeat & { userId: string })[] {
   const hostUserId = adventure.host?.userId
   if (!hostUserId) return []
-  const hostFigures = (adventure.host?.figures ?? {}) as Record<string, HeroFigureRef>
+  const hostFigures = resolveHeroFigureMap(adventure.host?.figures as Record<string, HeroFigureRef> | undefined)
   const hostSheets = (adventure.host?.figureSheets ?? {}) as Record<string, FigureSheetPreview>
   const out: (GuestSeat & { userId: string })[] = []
   for (const [i, p] of (adventure.players ?? []).entries()) {
@@ -450,7 +450,7 @@ function guestsOf(
   adventure: Doc<"adventures">,
   sheets: { name: string; sheet: { id?: string; name?: string; race?: string; archetype?: string; gender?: string } | null }[]
 ) {
-  const hostFigures = (adventure.host?.figures ?? {}) as Record<string, HeroFigureRef>
+  const hostFigures = resolveHeroFigureMap(adventure.host?.figures as Record<string, HeroFigureRef> | undefined)
   const hostSheets = (adventure.host?.figureSheets ?? {}) as Record<string, FigureSheetPreview>
   const guests = new Map<string, { userId: string; name: string; heroes: number; seats: GuestSeat[] }>()
   for (const [i, p] of (adventure.players ?? []).entries()) {

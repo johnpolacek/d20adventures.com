@@ -16,6 +16,9 @@ import {
   policyAllowsVariant,
   policySupportedBy,
   rankStock3DFigures,
+  resolveHeroFigureMap,
+  resolveHeroFigureRef,
+  resolveStock3DId,
   STOCK_3D_BY_ID,
   STOCK_3D_FIGURES,
   stockFigureRef,
@@ -107,6 +110,24 @@ test("heroFigureFolder and parseHeroFigureRef validate paths and reject traversa
   })
   assert.equal(parseHeroFigureRef({ kind: "custom", folder: "/bad/path", hash: "abc123" }), null)
   assert.equal(parseHeroFigureRef({ kind: "invalid", folder, hash: "abc123" }), null)
+})
+
+test("retired stock figure refs upgrade transparently to their Hi3D replacements", () => {
+  assert.equal(resolveStock3DId("milos"), "milos-hi3d")
+  assert.equal(resolveStock3DId("garlan"), "garlan-hi3d")
+  assert.equal(resolveStock3DId("branka"), "branka-hi3d")
+  assert.equal(resolveStock3DId("thalbern-hi3d"), "thalbern-hi3d")
+
+  const legacyMilos = { kind: "stock" as const, folder: "/asset-library/characters/milos", baseId: "milos", label: "Human Cleric", height: 1.8, hash: "milos" }
+  assert.deepEqual(resolveHeroFigureRef(legacyMilos), stockFigureRef(STOCK_3D_BY_ID["milos-hi3d"]))
+  assert.deepEqual(parseHeroFigureRef(legacyMilos), stockFigureRef(STOCK_3D_BY_ID["milos-hi3d"]))
+  assert.deepEqual(resolveHeroFigureMap({ hero1: legacyMilos }), { hero1: stockFigureRef(STOCK_3D_BY_ID["milos-hi3d"]) })
+
+  const folderOnly = { kind: "stock" as const, folder: "/asset-library/characters/branka", hash: "branka" }
+  assert.deepEqual(resolveHeroFigureRef(folderOnly), stockFigureRef(STOCK_3D_BY_ID["branka-hi3d"]))
+
+  const variant = { kind: "variant" as const, folder: "/hero-figures/user_1/hero_1/abcd1234", baseId: "milos", hash: "abcd1234" }
+  assert.deepEqual(resolveHeroFigureRef(variant), variant)
 })
 
 test("planVariantFromHero uses LLM recolor rules with skin/metal/face protection and falls back cleanly on error", async () => {

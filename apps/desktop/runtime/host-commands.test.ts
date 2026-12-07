@@ -51,7 +51,7 @@ test("hostAssignFigure assigns stock 3D figures, clears back to 2D, and uploads 
       stockCall.fetchImpl
     )
     assert.equal(stockRes.error, undefined)
-    assert.deepEqual(stockCall.sent[0].body, { op: "stock", userId: "guest1", characterId: "characters/guest1/hero-1.json", figureId: "branka" })
+    assert.deepEqual(stockCall.sent[0].body, { op: "stock", userId: "guest1", characterId: "characters/guest1/hero-1.json", figureId: "branka-hi3d" })
 
     // Clear back to 2D standee
     const clearCall = site((s) =>
@@ -149,7 +149,7 @@ test("partyScene attaches assigned 3D hero figures to created heroes and preserv
   const hero = built.staging.cast.find((c) => c.id === "hero-abc123")
   assert.ok(hero)
   assert.equal(hero.height, 1.38)
-  assert.equal(hero.figure?.model, "/asset-library/characters/branka/lod0.glb")
+  assert.equal(hero.figure?.model, "/asset-library/characters/branka-hi3d/lod0.glb")
 })
 
 test("probeFigureCapabilities and hostQueueFigure report local tool readiness and queue background figure builds", async () => {

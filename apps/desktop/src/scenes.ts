@@ -1,4 +1,4 @@
-import type { HeroFigureRef } from "@d20/gm-core/host/figures"
+import { type HeroFigureRef, resolveHeroFigureRef } from "@d20/gm-core/host/figures"
 import { served } from "@d20/stage/served"
 import { type FigureArt, type FigureOwner, heroFigure, PREMADE_FIGURES } from "./figures"
 import photoreal from "./photoreal.json"
@@ -156,7 +156,8 @@ export function partyScene(
   for (const loop of Object.values(staging.loops ?? {})) if (loop.party) loop.party.members = [...loop.party.members.filter((id) => !removed.has(id)).map(to), ...added]
   return { ...scene, staging }
 }
-function figureSpecFor(ref: HeroFigureRef): CastMember["figure"] {
+function figureSpecFor(raw: HeroFigureRef): CastMember["figure"] {
+  const ref = resolveHeroFigureRef(raw)
   return {
     ...(ref.motion ?? {}),
     model: `${ref.folder}/lod0.glb`,

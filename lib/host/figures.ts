@@ -27,6 +27,8 @@ import {
   type PortraitPolicy,
   matchStock3DFigure,
   parseHeroFigureRef,
+  resolveHeroFigureMap,
+  resolveStock3DId,
   STOCK_3D_BY_ID,
   stockFigureRef,
 } from "@d20/gm-core/host/figures"
@@ -97,7 +99,7 @@ export async function lobbyFiguresState(adventure: Doc<"adventures">): Promise<L
   return {
     policy: figurePolicyOf(adventure),
     portrait: portraitPolicyOf(adventure),
-    figures: (adventure.host.figures ?? {}) as Record<string, HeroFigureRef>,
+    figures: resolveHeroFigureMap(adventure.host.figures as Record<string, HeroFigureRef> | undefined),
     sheets: (adventure.host.figureSheets ?? {}) as Record<string, FigureSheetPreview>,
     jobs: recent
       .filter((j) => j.kind === "figure")
@@ -184,9 +186,10 @@ export async function assignStockFigure(
   figureId: unknown,
   opts?: { includeAi?: boolean }
 ): Promise<HeroFigureRef> {
-  if (typeof figureId !== "string" || !(figureId in STOCK_3D_BY_ID)) throw new HostError(400, "Choose a known 3D figure.")
+  const resolvedId = typeof figureId === "string" ? resolveStock3DId(figureId) : undefined
+  if (!resolvedId || !(resolvedId in STOCK_3D_BY_ID)) throw new HostError(400, "Choose a known 3D figure.")
   const target = resolveTableCharacter(adventure, userId, characterId, opts)
-  const figure = stockFigureRef(STOCK_3D_BY_ID[figureId])
+  const figure = stockFigureRef(STOCK_3D_BY_ID[resolvedId])
   await convex.mutation(api.hosting.setHeroFigure, {
     secret: serverSecret(),
     adventureId: adventure._id,
@@ -296,7 +299,8 @@ export async function queueFigureBuild(
 ): Promise<string> {
   if (!isFigureJobMode(raw.mode)) throw new HostError(400, "Choose variant, sheet, or sculpt mode.")
   const target = resolveTableCharacter(adventure, userId, characterId, { includeAi: opts?.includeAi })
-  const baseId = typeof raw.baseId === "string" && raw.baseId in STOCK_3D_BY_ID ? raw.baseId : undefined
+  const resolvedBase = typeof raw.baseId === "string" ? resolveStock3DId(raw.baseId) : undefined
+  const baseId = resolvedBase && resolvedBase in STOCK_3D_BY_ID ? resolvedBase : undefined
   if (raw.baseId !== undefined && !baseId) throw new HostError(400, "Choose a known base 3D figure.")
   const maker = raw.maker === undefined ? undefined : isFigureJobMaker(raw.maker) ? raw.maker : null
   if (maker === null) throw new HostError(400, "Choose lowpoly or hi3d.")

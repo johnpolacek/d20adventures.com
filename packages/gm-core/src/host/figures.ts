@@ -248,7 +248,7 @@ export function parseHeroFigureRef(value: unknown): HeroFigureRef | null {
   const baseId = typeof v.baseId === "string" && /^[a-z0-9][a-z0-9-]{0,63}$/.test(v.baseId) ? v.baseId : undefined
   const generator = typeof v.generator === "string" && v.generator.trim() ? v.generator.trim().slice(0, 80) : undefined
   const height = typeof v.height === "number" && Number.isFinite(v.height) && v.height >= 0.4 && v.height <= 3.5 ? v.height : undefined
-  return {
+  return resolveHeroFigureRef({
     kind: v.kind,
     folder: v.folder,
     ...(label ? { label } : {}),
@@ -256,7 +256,7 @@ export function parseHeroFigureRef(value: unknown): HeroFigureRef | null {
     ...(generator ? { generator } : {}),
     ...(height !== undefined ? { height } : {}),
     hash: v.hash,
-  }
+  })
 }
 
 export type Stock3DFigure = {
@@ -320,10 +320,49 @@ export const STOCK_3D_FIGURES: readonly Stock3DFigure[] = [
 
 export const STOCK_3D_BY_ID: Record<string, Stock3DFigure> = Object.fromEntries(STOCK_3D_FIGURES.map((f) => [f.id, f]))
 
+/** Retired stock figure IDs mapped to their current Hi3D/Hyper3D replacements, so saved heroes upgrade automatically. */
+export const RETIRED_STOCK_3D_IDS: Readonly<Record<string, string>> = {
+  milos: "milos-hi3d",
+  garlan: "garlan-hi3d",
+  branka: "branka-hi3d",
+  thalbern: "thalbern-hi3d",
+  lyra: "lyra-hi3d",
+  poppen: "poppen-hi3d-bright",
+  "poppen-hi3d": "poppen-hi3d-bright",
+  wollandora: "wollandora-rodin",
+}
+
+/** Maps a retired stock figure ID to its current shelf ID, leaving current or unknown IDs unchanged. */
+export function resolveStock3DId(id: string): string {
+  return RETIRED_STOCK_3D_IDS[id] ?? id
+}
+
+/** Upgrades a retired stock HeroFigureRef (from an older save or character sheet) to its current shelf figure. */
+export function resolveHeroFigureRef(ref: HeroFigureRef): HeroFigureRef {
+  if (ref.kind !== "stock") return ref
+  const folderId = ref.folder.startsWith("/asset-library/characters/")
+    ? ref.folder.slice("/asset-library/characters/".length)
+    : undefined
+  const rawId = ref.baseId ?? folderId
+  const nextId = rawId ? RETIRED_STOCK_3D_IDS[rawId] : undefined
+  if (!nextId) return ref
+  const replacement = STOCK_3D_BY_ID[nextId]
+  return replacement ? stockFigureRef(replacement) : ref
+}
+
+/** Applies resolveHeroFigureRef to every entry in a hero-id -> HeroFigureRef map. */
+export function resolveHeroFigureMap(figures: Record<string, HeroFigureRef> | undefined): Record<string, HeroFigureRef> {
+  if (!figures) return {}
+  const out: Record<string, HeroFigureRef> = {}
+  for (const [id, ref] of Object.entries(figures)) out[id] = resolveHeroFigureRef(ref)
+  return out
+}
+
 /** What a figure is called on screen. A stock figure goes by its role ("Human Cleric"), since the name it was made
  *  under belongs to another character. Figures saved before this carry that name as their label. */
 export function figureCaption(ref: HeroFigureRef): string | undefined {
-  return (ref.kind === "stock" && ref.baseId ? STOCK_3D_BY_ID[ref.baseId]?.role : undefined) ?? ref.label
+  const resolved = resolveHeroFigureRef(ref)
+  return (resolved.kind === "stock" && resolved.baseId ? STOCK_3D_BY_ID[resolved.baseId]?.role : undefined) ?? resolved.label
 }
 
 const RACE_ALIAS: Record<string, string> = {
