@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { conditionIds } from "@d20/srd"
+import { createRollRequirementService } from "../../src/services/roll-requirement-service"
 import { attacksOf, defensesOf, strike } from "../../src/sheet/attack"
 import { type Check, checkBonus, combineModes, resolveCheck } from "../../src/sheet/check"
 import type { ConditionEntry } from "../../src/sheet/condition-entry"
@@ -15,7 +16,9 @@ import {
   conditionsOf,
   conditionWords,
   isHidden,
+  lostSensesOf,
   saveFailedBy,
+  senseFailedBy,
   withCondition,
   withoutCondition,
 } from "../../src/sheet/conditions"
@@ -233,4 +236,62 @@ test("a roll's stakes give a condition and end one, and the story is told what h
   const stun = [{ on: "success" as const, target: "owlbear", kind: "condition" as const, condition: "stunned" as const }]
   const reeling = applyStakes({ characters: [{ ...owlbear(), hasReplied: false, isComplete: false }], stakes: stun, outcome: "success", roll: () => 1 })
   assert.deepEqual([reeling.characters[0].conditions, reeling.characters[0].isComplete], [[{ id: "stunned", turns: 1 }], true])
+})
+
+test("Blinded and Deafened automatically fail ability checks that require sight or hearing, and never saving throws", async () => {
+  const blind = thalbern({ id: "blinded" })
+  const deaf = thalbern({ id: "deafened" })
+  const both = thalbern({ id: "blinded" }, { id: "deafened" })
+  assert.deepEqual(lostSensesOf(thalbern()), [])
+  assert.deepEqual(lostSensesOf(blind), ["sight"])
+  assert.deepEqual(lostSensesOf(deaf), ["hearing"])
+  assert.deepEqual(lostSensesOf(both), ["sight", "hearing"])
+
+  assert.equal(senseFailedBy(blind, perception, "sight"), "Blinded")
+  assert.equal(senseFailedBy(blind, perception, "hearing"), undefined)
+  assert.equal(senseFailedBy(blind, save("dex"), "sight"), undefined)
+  assert.equal(senseFailedBy(deaf, perception, "hearing"), "Deafened")
+  assert.equal(senseFailedBy(deaf, perception, "sight"), undefined)
+  assert.equal(senseFailedBy(deaf, save("wis"), "hearing"), undefined)
+
+  // End-to-end through readAction: `requires` is offered only when a sense is lost, and triggers an auto-fail ruling.
+  const read = async (hero: Character, pick: Record<string, unknown>) => {
+    let sawRequires = false
+    const ports = {
+      llm: {
+        generateObject: async ({ schema }: { schema: { shape?: Record<string, unknown> } }) => {
+          sawRequires = "requires" in (schema.shape ?? {})
+          return { object: pick }
+        },
+      },
+    } as never
+    const reading = await createRollRequirementService(ports).readAction("Thalbern checks the room.", hero as never, { present: [hero] as never })
+    return { reading, sawRequires }
+  }
+
+  // Sighted hero: schema does not ask for `requires`.
+  const sighted = await read(thalbern(), { check: "perception", difficulty: "medium" })
+  assert.equal(sighted.sawRequires, false)
+  assert.ok(sighted.reading.roll && "check" in sighted.reading.roll)
+
+  // Blinded hero trying a sight-based Perception check: fails automatically with no roll.
+  const blindSight = await read(blind, { check: "perception", difficulty: "medium", requires: "sight" })
+  assert.equal(blindSight.sawRequires, true)
+  assert.equal(blindSight.reading.roll, null)
+  assert.deepEqual(blindSight.reading.ruling, { name: "Blinded", text: "Thalbern cannot see, so the Perception check fails automatically." })
+
+  // Blinded hero listening (no `requires`): still rolls Perception.
+  const blindListen = await read(blind, { check: "perception", difficulty: "medium" })
+  assert.ok(blindListen.reading.roll && "check" in blindListen.reading.roll)
+
+  // Blinded hero making a Dexterity saving throw: never auto-failed by Blinded even if tagged.
+  const blindSave = await read(blind, { check: "dexterity-save", difficulty: "medium", requires: "sight" })
+  assert.ok(blindSave.reading.roll && "check" in blindSave.reading.roll)
+  assert.equal(blindSave.reading.ruling, undefined)
+
+  // Deafened hero trying a hearing-based Perception check: fails automatically with no roll.
+  const deafHear = await read(deaf, { check: "perception", difficulty: "easy", requires: "hearing" })
+  assert.equal(deafHear.sawRequires, true)
+  assert.equal(deafHear.reading.roll, null)
+  assert.deepEqual(deafHear.reading.ruling, { name: "Deafened", text: "Thalbern cannot hear, so the Perception check fails automatically." })
 })

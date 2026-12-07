@@ -309,6 +309,36 @@ export function scoresWithItems(sheet: Sheet): Record<AbilityId, number> {
   return scores
 }
 
+/**
+ * The hero's ability scores with their items, and the parts that sum to each: a raise adds its own part, and a set
+ * score that beats the hero's own replaces the parts with the item's name and score.
+ */
+export function scorePartsWithItems(
+  sheet: Sheet,
+  base: Record<AbilityId, { score: number; parts: { from: string; value: number }[] }>
+): Record<AbilityId, { score: number; parts: { from: string; value: number }[] }> {
+  const out = Object.fromEntries(
+    (Object.keys(base) as AbilityId[]).map((ability) => [ability, { score: base[ability].score, parts: [...base[ability].parts] }])
+  ) as Record<AbilityId, { score: number; parts: { from: string; value: number }[] }>
+  for (const { effect, from } of kinds(sheet, "raise")) {
+    const entry = out[effect.ability]
+    const next = Math.max(entry.score, Math.min(effect.maximum, entry.score + effect.by))
+    if (next > entry.score) {
+      entry.parts.push({ from, value: next - entry.score })
+      entry.score = next
+    }
+  }
+  for (const { effect, from } of kinds(sheet, "score")) {
+    if (typeof effect.score !== "number") continue
+    const entry = out[effect.ability]
+    if (effect.score > entry.score) {
+      entry.score = effect.score
+      entry.parts = [{ from, value: effect.score }]
+    }
+  }
+  return out
+}
+
 /** The damage types the hero's items give Resistance to. */
 export const itemResistances = (sheet: Sheet): DamageTypeId[] => kinds(sheet, "resistance").flatMap(({ effect }) => effect.types)
 
@@ -330,6 +360,19 @@ export function walkWithItems(sheet: Sheet, own: number, slowed: number): number
   return Math.max(own - (unslowed ? 0 : slowed), ...kinds(sheet, "walk").map(({ effect }) => effect.feet))
 }
 
+/** The hero's walking Speed with their items, and the parts that sum to it. */
+export function walkWithItemsParts(sheet: Sheet, ownParts: readonly { from: string; value: number }[], slowed: number): { speed: number; parts: { from: string; value: number }[] } {
+  const unslowed = kinds(sheet, "unslowed").length > 0
+  const parts = slowed && !unslowed ? [...ownParts, { from: "Heavy Armor", value: -slowed }] : [...ownParts]
+  let speed = parts.reduce((sum, part) => sum + part.value, 0)
+  let floor: { from: string; feet: number } | undefined
+  for (const { effect, from } of kinds(sheet, "walk")) {
+    if (effect.feet > speed && (!floor || effect.feet > floor.feet)) floor = { from, feet: effect.feet }
+  }
+  if (floor) return { speed: floor.feet, parts: [{ from: floor.from, value: floor.feet }] }
+  return { speed, parts }
+}
+
 /** The Swim and Climb Speeds the hero's items give, at a walking Speed: the most of each. */
 export function speedsWithItems(sheet: Sheet, walk: number): { swim?: number; climb?: number } {
   const speeds: { swim?: number; climb?: number } = {}
@@ -338,7 +381,11 @@ export function speedsWithItems(sheet: Sheet, walk: number): { swim?: number; cl
 }
 
 /** What the hero's items add to Armor Class as the sheet stands: Bracers of Defense's 2 with no armor and no Shield. */
-export const itemArmorClass = (sheet: Sheet): number => (sheet.armor || sheet.shield ? 0 : kinds(sheet, "unarmored-armor-class").reduce((sum, { effect }) => sum + effect.value, 0))
+export const itemArmorClassParts = (sheet: Sheet): { from: string; value: number }[] =>
+  sheet.armor || sheet.shield ? [] : kinds(sheet, "unarmored-armor-class").filter(({ effect }) => effect.value !== 0).map(({ effect, from }) => ({ from, value: effect.value }))
+
+/** What the hero's items add to Armor Class as the sheet stands: Bracers of Defense's 2 with no armor and no Shield. */
+export const itemArmorClass = (sheet: Sheet): number => itemArmorClassParts(sheet).reduce((sum, part) => sum + part.value, 0)
 
 /** Whether the hero's items train them with a weapon, by equipment id: Bracers of Archery's Longbow and Shortbow. */
 export const itemTrainsWith = (sheet: Sheet, weaponId: string): boolean => kinds(sheet, "weapons").some(({ effect }) => effect.weapons.includes(weaponId))

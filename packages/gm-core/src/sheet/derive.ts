@@ -1,4 +1,5 @@
 import { type AbilityId, abilityIds, type DamageTypeId, type SkillId, skillIds } from "@d20/srd"
+import { abilityById } from "@d20/srd/abilities"
 import { backgroundById } from "@d20/srd/backgrounds"
 import { classFeatureById } from "@d20/srd/class-features"
 import { classById, classes } from "@d20/srd/classes"
@@ -14,12 +15,30 @@ import { skillById } from "@d20/srd/skills"
 import { spellById } from "@d20/srd/spells"
 import { subclassById } from "@d20/srd/subclasses"
 import { grantedSkills, type SpeciesEntry, speciesById } from "./house-species"
-import { itemCheckModes, itemImmunities, itemResistances, itemSenses, scoresWithItems, speedsWithItems, walkWithItems } from "./item-effects"
-import { type Caster, itemBonus, itemProblems } from "./items"
+import { itemCheckModes, itemImmunities, itemResistances, itemSenses, scorePartsWithItems, speedsWithItems, walkWithItemsParts } from "./item-effects"
+import { type Caster, itemBonusParts, itemProblems } from "./items"
 import type { Advancement, Sheet } from "./sheet"
 
 type ArmorTraining = "light" | "medium" | "heavy" | "shields"
 type Sense = { type: "darkvision" | "blindsight" | "tremorsense" | "truesight"; range: number }
+
+/** One part of a derived stat, so a sheet can show where a number comes from. Their values sum to the stat. */
+export type StatPart = { from: string; value: number }
+
+/** Where every derived number on the sheet comes from, each as parts that sum to it. */
+export type DerivedBreakdown = {
+  hitPointMaximum: StatPart[]
+  armorClass: StatPart[]
+  initiative: StatPart[]
+  speed: StatPart[]
+  passivePerception: StatPart[]
+  abilities: Record<AbilityId, StatPart[]>
+  saves: Record<AbilityId, StatPart[]>
+  skills: Record<SkillId, StatPart[]>
+}
+
+const sumParts = (parts: readonly StatPart[]) => parts.reduce((sum, part) => sum + part.value, 0)
+const abilityLabel = (id: AbilityId) => abilityById.get(id)?.name ?? id.toUpperCase()
 
 /** Everything the rules work out from a sheet. Nothing here is stored: it is derived again whenever the sheet changes. */
 export type DerivedSheet = {
@@ -63,6 +82,8 @@ export type DerivedSheet = {
   alwaysPrepared: string[]
   /** A Wizard's spellbook, by spell id. */
   spellbook: string[]
+  /** Named parts that sum to each derived number on the sheet. */
+  breakdown: DerivedBreakdown
 }
 
 type Parts = { class: Class; subclass?: Subclass; species: SpeciesEntry; background: Background; armor?: Armor; features: ClassFeature[]; feats: Feat[] }
@@ -459,15 +480,16 @@ function holdsOnSheet(value: { while?: string; appliesWhen?: string; unless?: st
 export const JUDGED_CONDITIONS = [...Object.keys(JUDGED_WHILE), ...Object.keys(JUDGED_WHEN)]
 
 /**
- * Feet a sheet's features and options add to Speed while their condition holds: Fast Movement's 10 out of Heavy
- * armor, Unarmored Movement's 10 to 30 by the Monk table out of armor and with no Shield.
+ * Feet a sheet's features and options add to Speed while their condition holds, each with the feature or option name:
+ * Fast Movement's 10 out of Heavy armor, Unarmored Movement's 10 to 30 by the Monk table out of armor and with no Shield.
  */
-function speedBonusOf(sheet: Sheet, parts: Parts): number {
-  return standingOf(sheet, parts).reduce((sum, source) => {
+function speedBonusPartsOf(sheet: Sheet, parts: Parts): StatPart[] {
+  return standingOf(sheet, parts).flatMap((source) => {
     const bonus = source.speedBonus
-    if (!bonus || !holdsOnSheet(bonus, sheet, parts)) return sum
-    return sum + (source.speedBonusByLevel?.filter((step) => step.level <= sheet.level).at(-1)?.feet ?? bonus.feet)
-  }, 0)
+    if (!bonus || !holdsOnSheet(bonus, sheet, parts)) return []
+    const feet = source.speedBonusByLevel?.filter((step) => step.level <= sheet.level).at(-1)?.feet ?? bonus.feet
+    return feet !== 0 ? [{ from: source.name, value: feet }] : []
+  })
 }
 
 // Speeds a class feature gives equal to the hero's Speed, which the data leaves untyped and the text says: Roving's
@@ -487,37 +509,57 @@ function armorTrainingOf(sheet: Sheet, parts: Parts): ArmorTraining[] {
   return (["light", "medium", "heavy", "shields"] as const).filter((kind) => training.has(kind))
 }
 
-function armorClassOf(sheet: Sheet, parts: Parts, mods: Record<AbilityId, number>): { armorClass: number; from: string } {
-  const shield = sheet.shield ? 2 : 0
+function armorClassOf(sheet: Sheet, parts: Parts, mods: Record<AbilityId, number>): { armorClass: number; from: string; parts: StatPart[] } {
+  const shieldParts: StatPart[] = sheet.shield ? [{ from: "Shield", value: 2 }] : []
   if (parts.armor) {
     const armor = parts.armor
     const dex = armor.addsDexModifier ? Math.min(mods.dex, armor.dexModifierCap ?? Number.POSITIVE_INFINITY) : 0
-    const style = parts.feats.reduce((sum, feat) => sum + (feat.armorClassBonus?.armor.some((kind) => kind === armor.category) ? feat.armorClassBonus.bonus : 0), 0)
-    return { armorClass: (armor.baseAc ?? 10) + dex + shield + style, from: armor.name }
+    const dexLabel = armor.dexModifierCap !== undefined && mods.dex > armor.dexModifierCap ? `Dexterity (max ${armor.dexModifierCap})` : "Dexterity"
+    const styleParts: StatPart[] = parts.feats.flatMap((feat) => (feat.armorClassBonus?.armor.some((kind) => kind === armor.category) ? [{ from: feat.name, value: feat.armorClassBonus.bonus }] : []))
+    const acParts: StatPart[] = [{ from: armor.name, value: armor.baseAc ?? 10 }, ...(armor.addsDexModifier && dex !== 0 ? [{ from: dexLabel, value: dex }] : []), ...shieldParts, ...styleParts]
+    return { armorClass: sumParts(acParts), from: armor.name, parts: acParts }
   }
-  let best = { armorClass: 10 + mods.dex + shield, from: "No armor" }
+  const baseParts: StatPart[] = [{ from: "No armor", value: 10 }, ...(mods.dex !== 0 ? [{ from: "Dexterity", value: mods.dex }] : []), ...shieldParts]
+  let best = { armorClass: sumParts(baseParts), from: "No armor", parts: baseParts }
   for (const feature of parts.features) {
     const formula = feature.armorClass
     if (!formula) continue
     if (sheet.shield && !formula.shield) continue
-    const armorClass = formula.base + formula.abilities.reduce((sum, ability) => sum + mods[ability], 0) + shield
-    if (armorClass > best.armorClass) best = { armorClass, from: feature.name }
+    const acParts: StatPart[] = [
+      { from: feature.name, value: formula.base },
+      ...formula.abilities.filter((ability) => mods[ability] !== 0).map((ability) => ({ from: abilityLabel(ability), value: mods[ability] })),
+      ...shieldParts,
+    ]
+    const armorClass = sumParts(acParts)
+    if (armorClass > best.armorClass) best = { armorClass, from: feature.name, parts: acParts }
   }
   return best
 }
 
-function hitPointMaximumOf(sheet: Sheet, parts: Parts, con: number): number {
-  const perLaterLevel = Math.max(1, parts.class.hitDie / 2 + 1 + con)
-  let total = Math.max(1, parts.class.hitDie + con) + perLaterLevel * (sheet.level - 1)
+function hitPointMaximumOf(sheet: Sheet, parts: Parts, con: number): { total: number; parts: StatPart[] } {
+  const level1 = parts.class.hitDie + con
+  const later = parts.class.hitDie / 2 + 1 + con
+  const perLaterLevel = Math.max(1, later)
+  const fromLevels = Math.max(1, level1) + perLaterLevel * (sheet.level - 1)
+  const hpParts: StatPart[] =
+    level1 >= 1 && (sheet.level === 1 || later >= 1)
+      ? [{ from: `${parts.class.name} d${parts.class.hitDie}`, value: parts.class.hitDie + (parts.class.hitDie / 2 + 1) * (sheet.level - 1) }, ...(con !== 0 ? [{ from: "Constitution", value: con * sheet.level }] : [])]
+      : [{ from: `${parts.class.name} (Levels 1–${sheet.level})`, value: fromLevels }]
   for (const trait of parts.species.traits) {
-    if (trait.hitPointMaximum) total += trait.hitPointMaximum.increase + trait.hitPointMaximum.perLevel * (sheet.level - 1)
+    if (trait.hitPointMaximum) {
+      const value = trait.hitPointMaximum.increase + trait.hitPointMaximum.perLevel * (sheet.level - 1)
+      if (value !== 0) hpParts.push({ from: trait.name, value })
+    }
   }
   // A feature's rise counts from the level it is gained: Draconic Resilience's 3 at Sorcerer level 3, and 1 more at each
   // Sorcerer level after. A hero has one class, so their class level is their level.
   for (const feature of parts.features) {
-    if (feature.hitPointMaximum) total += feature.hitPointMaximum.increase + feature.hitPointMaximum.perLevel * (sheet.level - feature.level)
+    if (feature.hitPointMaximum) {
+      const value = feature.hitPointMaximum.increase + feature.hitPointMaximum.perLevel * (sheet.level - feature.level)
+      if (value !== 0) hpParts.push({ from: feature.name, value })
+    }
   }
-  return total
+  return { total: sumParts(hpParts), parts: hpParts }
 }
 
 function sensesOf(sheet: Sheet, parts: Parts): Sense[] {
@@ -1154,13 +1196,23 @@ export function casterOf(sheet: Sheet, known?: Parts): Caster {
  * Constitution by 4, and Body and Mind Dexterity and Wisdom, each to a maximum of 25. A score already above the
  * maximum stays. The sheet keeps the scores its choices make, which an Ability Score Improvement reads.
  */
-function raisedScores(sheet: Sheet, parts: Parts): Record<AbilityId, number> {
-  const scores = { ...sheet.abilityScores }
+function raisedScoreParts(sheet: Sheet, parts: Parts): Record<AbilityId, { score: number; parts: StatPart[] }> {
+  const out = Object.fromEntries(
+    abilityIds.map((ability) => [ability, { score: sheet.abilityScores[ability], parts: [{ from: "Score", value: sheet.abilityScores[ability] }] }])
+  ) as Record<AbilityId, { score: number; parts: StatPart[] }>
   for (const feature of parts.features) {
     const raise = feature.abilityIncrease
-    if (raise) for (const ability of raise.abilities) scores[ability] = Math.max(scores[ability], Math.min(raise.maximum, scores[ability] + raise.amount))
+    if (!raise) continue
+    for (const ability of raise.abilities) {
+      const entry = out[ability]
+      const next = Math.max(entry.score, Math.min(raise.maximum, entry.score + raise.amount))
+      if (next > entry.score) {
+        entry.parts.push({ from: feature.name, value: next - entry.score })
+        entry.score = next
+      }
+    }
   }
-  return scores
+  return out
 }
 
 /** Work out the whole sheet from the choices on it. Throws when the class, species or background is unknown. */
@@ -1172,15 +1224,21 @@ export function deriveSheet(sheet: Sheet): DerivedSheet {
 
   // The scores with the hero's own features, and then their magic items, which every modifier follows: Gauntlets of
   // Ogre Power's Strength 19.
-  const abilityScores = scoresWithItems({ ...sheet, abilityScores: raisedScores(sheet, parts) })
+  const scored = scorePartsWithItems(sheet, raisedScoreParts(sheet, parts))
+  const abilityScores = Object.fromEntries(abilityIds.map((ability) => [ability, scored[ability].score])) as Record<AbilityId, number>
+  const abilityScoreParts = Object.fromEntries(abilityIds.map((ability) => [ability, scored[ability].parts])) as Record<AbilityId, StatPart[]>
   const abilityModifiers = Object.fromEntries(abilityIds.map((ability) => [ability, modifier(abilityScores[ability])])) as Record<AbilityId, number>
   const standing = standingOf(sheet, parts)
 
+  // A worn item's bonus to every saving throw: a Ring of Protection's 1.
+  const saveItemParts = itemBonusParts(sheet, "saving-throws")
+  const saveParts = {} as Record<AbilityId, StatPart[]>
   const savingThrows = Object.fromEntries(
     abilityIds.map((ability) => {
       const proficient = parts.class.savingThrows.includes(ability) || standing.some((source) => source.savingThrowProficiencies?.includes(ability))
-      // A worn item's bonus to every saving throw: a Ring of Protection's 1.
-      return [ability, { bonus: abilityModifiers[ability] + (proficient ? proficiencyBonus : 0) + itemBonus(sheet, "saving-throws"), proficient }]
+      const entryParts: StatPart[] = [{ from: abilityLabel(ability), value: abilityModifiers[ability] }, ...(proficient ? [{ from: "Proficiency", value: proficiencyBonus }] : []), ...saveItemParts]
+      saveParts[ability] = entryParts
+      return [ability, { bonus: sumParts(entryParts), proficient }]
     })
   ) as DerivedSheet["savingThrows"]
 
@@ -1190,49 +1248,81 @@ export function deriveSheet(sheet: Sheet): DerivedSheet {
   const jack = parts.features.some((feature) => feature.id === JACK_OF_ALL_TRADES) ? Math.floor(proficiencyBonus / 2) : 0
   // A kept option's bonus to a skill's checks: a Magician's Wisdom modifier, at least 1, on Arcana and Nature checks,
   // and a Thaumaturge's on Arcana and Religion checks.
-  const kept = chosenOptions(sheet, parts).features
-  const optionBonus = (skill: SkillId) =>
-    kept.reduce((sum, option) => {
+  const chosen = chosenOptions(sheet, parts)
+  const kept = chosen.features
+  const optionBonusParts = (skill: SkillId): StatPart[] =>
+    kept.flatMap((option) => {
       const bonus = option.rollBonus
-      return bonus && (bonus.to as readonly string[]).includes(`${skill}-checks`) ? sum + Math.max(bonus.minimum ?? Number.NEGATIVE_INFINITY, abilityModifiers[bonus.plusModifierOf]) : sum
-    }, 0)
+      if (!bonus || !(bonus.to as readonly string[]).includes(`${skill}-checks`)) return []
+      const value = Math.max(bonus.minimum ?? Number.NEGATIVE_INFINITY, abilityModifiers[bonus.plusModifierOf])
+      return value !== 0 ? [{ from: option.name, value }] : []
+    })
+  const checkItemParts = itemBonusParts(sheet, "ability-checks")
+  const skillParts = {} as Record<SkillId, StatPart[]>
   const skills = Object.fromEntries(
     skillIds.map((skill) => {
       const ability = skillById.get(skill)?.ability as AbilityId
       const has = proficient.has(skill)
       const expertise = has && expertSkills.has(skill)
       // A worn item's bonus to ability checks, or to this skill's: a Stone of Good Luck's 1, the Gloves of Thievery's 5.
-      const items = itemBonus(sheet, "ability-checks") + itemBonus(sheet, `${skill}-checks`)
-      return [skill, { bonus: abilityModifiers[ability] + (has ? proficiencyBonus : jack) + (expertise ? proficiencyBonus : 0) + optionBonus(skill) + items, proficient: has, expertise }]
+      const entryParts: StatPart[] = [
+        { from: abilityLabel(ability), value: abilityModifiers[ability] },
+        ...(has ? [{ from: "Proficiency", value: proficiencyBonus }] : jack > 0 ? [{ from: "Jack of All Trades", value: jack }] : []),
+        ...(expertise ? [{ from: "Expertise", value: proficiencyBonus }] : []),
+        ...optionBonusParts(skill),
+        ...checkItemParts,
+        ...itemBonusParts(sheet, `${skill}-checks`),
+      ]
+      skillParts[skill] = entryParts
+      return [skill, { bonus: sumParts(entryParts), proficient: has, expertise }]
     })
   ) as DerivedSheet["skills"]
 
   // Worn magic items add to the Armor Class: magic armor's and a magic Shield's bonus, a Ring of Protection's 1.
-  const { armorClass: worn, from } = armorClassOf(sheet, parts, abilityModifiers)
-  const armorClass = worn + itemBonus(sheet, "armor-class")
-  const initiativeFeat = parts.feats.some((feat) => feat.benefits?.some((benefit) => benefit.initiativeBonus === "proficiency-bonus"))
+  const { from, parts: wornAcParts } = armorClassOf(sheet, parts, abilityModifiers)
+  const armorClassParts: StatPart[] = [...wornAcParts, ...itemBonusParts(sheet, "armor-class")]
+  const armorClass = sumParts(armorClassParts)
+  const hp = hitPointMaximumOf(sheet, parts, abilityModifiers.con)
+  const initiativeFeat = parts.feats.find((feat) => feat.benefits?.some((benefit) => benefit.initiativeBonus === "proficiency-bonus"))
+  // Initiative is a Dexterity check, so an item's bonus to ability checks counts as well as one to Initiative.
+  const initiativeParts: StatPart[] = [
+    { from: "Dexterity", value: abilityModifiers.dex },
+    ...(initiativeFeat ? [{ from: initiativeFeat.name, value: proficiencyBonus }] : []),
+    ...itemBonusParts(sheet, "initiative"),
+    ...checkItemParts,
+  ]
+  const initiative = sumParts(initiativeParts)
+  const perceptionModes = itemCheckModes(sheet, { kind: "skill", skill: "perception" })
+  // Advantage on Wisdom (Perception) checks adds 5 to Passive Perception: a Sentinel Shield's.
+  const passivePerceptionParts: StatPart[] = [
+    { from: "Base", value: 10 },
+    ...(skills.perception.bonus !== 0 ? [{ from: "Perception", value: skills.perception.bonus }] : []),
+    ...(perceptionModes.length ? [{ from: perceptionModes[0].from, value: 5 }] : []),
+  ]
+  const passivePerception = sumParts(passivePerceptionParts)
   const tooHeavy = parts.armor?.strengthRequired !== undefined && abilityScores.str < parts.armor.strengthRequired
-  const chosen = chosenOptions(sheet, parts)
   const options = chosen.features
   // A Wood Elf's lineage sets its Speed to 35 feet.
-  const baseSpeed = Math.max(parts.species.speed, ...chosen.species.map((option) => option.speed ?? 0))
+  const fasterLineage = chosen.species.reduce<{ name: string; speed: number } | undefined>(
+    (best, option) => (option.speed !== undefined && option.speed > (best?.speed ?? parts.species.speed) ? { name: option.name, speed: option.speed } : best),
+    undefined
+  )
+  const baseSpeedPart: StatPart = fasterLineage ? { from: fasterLineage.name, value: fasterLineage.speed } : { from: parts.species.name, value: parts.species.speed }
   // Boots of Striding and Springing make it 30 unless it is higher, and spare the hero the slowing of Heavy Armor.
-  const speed = walkWithItems(sheet, baseSpeed + speedBonusOf(sheet, parts), tooHeavy ? 10 : 0)
+  const { speed, parts: speedParts } = walkWithItemsParts(sheet, [baseSpeedPart, ...speedBonusPartsOf(sheet, parts)], tooHeavy ? 10 : 0)
 
   return {
     proficiencyBonus,
     abilityScores,
     abilityModifiers,
     hitDie: parts.class.hitDie,
-    hitPointMaximum: hitPointMaximumOf(sheet, parts, abilityModifiers.con),
+    hitPointMaximum: hp.total,
     armorClass,
     armorClassFrom: from,
     savingThrows,
     skills,
-    // Advantage on Wisdom (Perception) checks adds 5 to Passive Perception: a Sentinel Shield's.
-    passivePerception: 10 + skills.perception.bonus + (itemCheckModes(sheet, { kind: "skill", skill: "perception" }).length ? 5 : 0),
-    // Initiative is a Dexterity check, so an item's bonus to ability checks counts as well as one to Initiative.
-    initiative: abilityModifiers.dex + (initiativeFeat ? proficiencyBonus : 0) + itemBonus(sheet, "initiative") + itemBonus(sheet, "ability-checks"),
+    passivePerception,
+    initiative,
     speed,
     speeds: featureSpeedsOf(parts, speed, speedsWithItems(sheet, speed)),
     senses: sensesOf(sheet, parts),
@@ -1248,5 +1338,15 @@ export function deriveSheet(sheet: Sheet): DerivedSheet {
     preparedSpells: [...new Set([...(sheet.spells ?? []), ...alwaysPreparedOf(sheet, parts)])],
     alwaysPrepared: alwaysPreparedOf(sheet, parts),
     spellbook: [...(sheet.spellbook ?? [])],
+    breakdown: {
+      hitPointMaximum: hp.parts,
+      armorClass: armorClassParts,
+      initiative: initiativeParts,
+      speed: speedParts,
+      passivePerception: passivePerceptionParts,
+      abilities: abilityScoreParts,
+      saves: saveParts,
+      skills: skillParts,
+    },
   }
 }

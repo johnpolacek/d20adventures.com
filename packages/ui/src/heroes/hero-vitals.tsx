@@ -1,5 +1,6 @@
 import type { SheetView } from "@d20/gm-core/sheet/view"
-import { cn } from "../utils"
+import { Tip } from "../tooltip"
+import { cn, formatStatParts } from "../utils"
 
 const signed = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`)
 
@@ -11,11 +12,11 @@ export function HeroVitals({ view, title, className }: { view?: SheetView; title
     return <div className={cn("rounded-xl border border-accent-300/40 bg-accent-300/10 px-4 py-3 font-sans text-sm text-accent-200", className)}>These choices do not make a legal hero yet.</div>
   const saves = view.abilities.filter((ability) => ability.saveProficient).map((ability) => ability.name)
   const vitals = [
-    { label: "Hit Points", value: String(view.hitPoints.maximum) },
-    { label: "Armor Class", value: String(view.armorClass) },
-    { label: "Speed", value: `${view.speed} ft.` },
-    { label: "Initiative", value: signed(view.initiative) },
-    { label: "Proficiency", value: signed(view.proficiencyBonus) },
+    { label: "Hit Points", value: String(view.hitPoints.maximum), tip: formatStatParts(view.breakdown.hitPointMaximum) },
+    { label: "Armor Class", value: String(view.armorClass), tip: formatStatParts(view.breakdown.armorClass) },
+    { label: "Speed", value: `${view.speed} ft.`, tip: formatStatParts(view.breakdown.speed) },
+    { label: "Initiative", value: signed(view.initiative), tip: formatStatParts(view.breakdown.initiative, true) },
+    { label: "Proficiency", value: signed(view.proficiencyBonus), tip: `Level ${view.level}` },
   ]
   return (
     <div className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-white/10 bg-black/45 px-4 py-3 sm:px-5", className)}>
@@ -30,10 +31,12 @@ export function HeroVitals({ view, title, className }: { view?: SheetView; title
       </div>
       <dl className="m-0 flex flex-wrap gap-x-5 gap-y-2">
         {vitals.map((vital) => (
-          <div key={vital.label} className="flex flex-col-reverse items-center">
-            <dt className="font-mono text-4xs uppercase tracking-label text-white/55">{vital.label}</dt>
-            <dd className="m-0 font-display text-xl leading-tight font-bold text-accent-300 tabular-nums">{vital.value}</dd>
-          </div>
+          <Tip key={vital.label} label={vital.tip}>
+            <div className="flex flex-col-reverse items-center">
+              <dt className="font-mono text-4xs uppercase tracking-label text-white/55">{vital.label}</dt>
+              <dd className="m-0 font-display text-xl leading-tight font-bold text-accent-300 tabular-nums">{vital.value}</dd>
+            </div>
+          </Tip>
         ))}
       </dl>
     </div>

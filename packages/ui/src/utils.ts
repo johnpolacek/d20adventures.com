@@ -16,3 +16,16 @@ export function entrance(enter: string, className?: string) {
 
 /** The style that makes a part with an `enter-*` class wait its turn in a row or list. */
 export const staggered = (index: number) => ({ "--i": Math.min(index, 8) }) as CSSProperties
+
+/** A derived stat's parts written in one line for a tooltip: "Chain Mail 16 + Shield 2 + Defense 1", or "Dexterity +3 + Proficiency 2". */
+export function formatStatParts(parts: readonly { from: string; value: number }[] | undefined, signedFirst = false): string {
+  if (!parts?.length) return ""
+  const [first, ...rest] = parts
+  const head = signedFirst ? `${first.from} ${first.value >= 0 ? `+${first.value}` : `−${-first.value}`}` : `${first.from} ${first.value}`
+  return rest.reduce((text, part) => {
+    const sign = part.value < 0 ? "−" : "+"
+    const abs = Math.abs(part.value)
+    const shown = part.value > 0 && part.from.endsWith(` +${abs}`) ? part.from : `${part.from} ${abs}`
+    return `${text} ${sign} ${shown}`
+  }, head)
+}

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { Sheet } from "../../src/sheet/sheet"
-import { sheetView } from "../../src/sheet/view"
+import { formatStatParts, type SheetView, type StatPart, sheetView } from "../../src/sheet/view"
 
 const scores = (str: number, dex: number, con: number, int: number, wis: number, cha: number) => ({ str, dex, con, int, wis, cha })
 
@@ -105,4 +105,121 @@ test("a caster's sheet shows the spell save DC, the spell attack bonus, the slot
   assert.deepEqual(sheetView(wizard).spellcasting?.slots, [{ level: 1, total: 2, left: 2 }])
   // A Fighter has no Spellcasting.
   assert.equal(sheetView(fighter).spellcasting, undefined)
+})
+
+const sum = (parts: readonly StatPart[]) => parts.reduce((total, part) => total + part.value, 0)
+
+function assertBreakdownSums(view: SheetView) {
+  assert.equal(sum(view.breakdown.hitPointMaximum), view.hitPoints.maximum)
+  assert.equal(sum(view.breakdown.armorClass), view.armorClass)
+  assert.equal(sum(view.breakdown.initiative), view.initiative)
+  assert.equal(sum(view.breakdown.speed), view.speed)
+  assert.equal(sum(view.breakdown.passivePerception), view.passivePerception)
+  for (const ability of view.abilities) {
+    assert.equal(sum(view.breakdown.abilities[ability.id]), ability.score)
+    assert.equal(sum(view.breakdown.saves[ability.id]), ability.save)
+  }
+  for (const skill of view.skills) assert.equal(sum(view.breakdown.skills[skill.id]), skill.bonus)
+  if (view.spellcasting) {
+    assert.equal(sum(view.breakdown.spellSaveDc ?? []), view.spellcasting.saveDc)
+    assert.equal(sum(view.breakdown.spellAttackBonus ?? []), view.spellcasting.attackBonus)
+  }
+}
+
+test("stat breakdowns name each source and always sum to the derived numbers", () => {
+  // Fighter with Chain Mail (16) + Shield (+2) + Defense (+1) + Ring of Protection (+1) = AC 20; saves +1 from Ring;
+  // Gauntlets of Ogre Power set Strength to 19 (+4); Aid adds +5 HP maximum.
+  const armored = sheetView(
+    {
+      ...fighter,
+      abilityScores: scores(12, 12, 14, 8, 13, 10),
+      shield: true,
+      items: [
+        { id: "ring-of-protection", attuned: true },
+        { id: "gauntlets-of-ogre-power", attuned: true },
+      ],
+    },
+    undefined,
+    undefined,
+    [{ spell: "aid", by: "cleric", amount: 5 }]
+  )
+  assertBreakdownSums(armored)
+  assert.equal(formatStatParts(armored.breakdown.armorClass), "Chain Mail 16 + Shield 2 + Defense 1 + Ring of Protection 1")
+  assert.equal(formatStatParts(armored.breakdown.abilities.str), "Gauntlets of Ogre Power 19")
+  assert.equal(formatStatParts(armored.breakdown.saves.str, true), "Strength +4 + Proficiency 2 + Ring of Protection 1")
+  assert.equal(formatStatParts(armored.breakdown.hitPointMaximum), "Fighter d10 10 + Constitution 2 + Aid 5")
+
+  // Unarmored Wizard with Mage Armor (13 + Dex 2 = 15) + Shield of Faith (+2) = 17, plus Wand of the War Mage +1.
+  const wizardSheet: Sheet = {
+    class: "wizard",
+    level: 1,
+    species: "human",
+    background: "sage",
+    abilityScores: scores(8, 14, 10, 16, 12, 10),
+    classSkills: ["arcana", "investigation"],
+    items: [{ id: "wand-of-the-war-mage-1-2-or-3", variant: "+1", attuned: true }],
+  }
+  const mage = sheetView(wizardSheet, undefined, undefined, [
+    { spell: "mage-armor", by: "lyra" },
+    { spell: "shield-of-faith", by: "milos" },
+  ])
+  assertBreakdownSums(mage)
+  assert.equal(formatStatParts(mage.breakdown.armorClass), "Mage Armor 13 + Dexterity 2 + Shield of Faith 2")
+  assert.equal(formatStatParts(mage.breakdown.spellSaveDc), "Base 8 + Proficiency 2 + Intelligence 3")
+  assert.equal(formatStatParts(mage.breakdown.spellAttackBonus, true), "Proficiency +2 + Intelligence 3 + Wand of the War Mage +1")
+
+  // Barkskin floor (17) beats unarmored AC (12), and Slow takes 2 off after.
+  const bark = sheetView(wizardSheet, undefined, undefined, [
+    { spell: "barkskin", by: "druid" },
+    { spell: "slow", by: "foe" },
+  ])
+  assertBreakdownSums(bark)
+  assert.equal(formatStatParts(bark.breakdown.armorClass), "Barkskin 17 − Slow 2")
+
+  // Heavy armor slowing (−10) vs. Boots of Striding and Springing (floor 30, unslowed), plus Alert Initiative and Expertise.
+  const slowFighter = sheetView({ ...fighter, abilityScores: scores(10, 14, 14, 10, 10, 10), feats: ["alert"] })
+  assertBreakdownSums(slowFighter)
+  assert.equal(formatStatParts(slowFighter.breakdown.speed), "Orc 30 − Heavy Armor 10")
+  assert.equal(formatStatParts(slowFighter.breakdown.initiative, true), "Dexterity +2 + Alert 2")
+
+  const booted = sheetView({ ...fighter, abilityScores: scores(10, 14, 14, 10, 10, 10), items: [{ id: "boots-of-striding-and-springing", attuned: true }] })
+  assertBreakdownSums(booted)
+  assert.equal(formatStatParts(booted.breakdown.speed), "Orc 30")
+
+  // Bard with Jack of All Trades (+1 on untrained skills) and Expertise (+2 twice).
+  const bard = sheetView({
+    class: "bard",
+    level: 2,
+    species: "elf",
+    background: "criminal",
+    abilityScores: scores(8, 14, 12, 10, 10, 16),
+    classSkills: ["persuasion", "deception", "performance"],
+    expertise: ["persuasion", "deception"],
+    speciesChoices: { "elven-lineage": "wood-elf" },
+  })
+  assertBreakdownSums(bard)
+  assert.equal(formatStatParts(bard.breakdown.speed), "Wood Elf 35")
+  assert.equal(formatStatParts(bard.breakdown.skills.athletics, true), "Strength −1 + Jack of All Trades 1")
+  assert.equal(formatStatParts(bard.breakdown.skills.persuasion, true), "Charisma +3 + Proficiency 2 + Expertise 2")
+
+  // Wild Shape replaces AC and Speed with the Beast's form.
+  const wolf = sheetView(
+    {
+      class: "druid",
+      level: 2,
+      species: "human",
+      background: "acolyte",
+      abilityScores: scores(10, 12, 14, 10, 16, 10),
+      classSkills: ["nature", "perception"],
+      armor: "leather-armor",
+    },
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    { form: "wolf", hours: 1 }
+  )
+  assertBreakdownSums(wolf)
+  assert.equal(formatStatParts(wolf.breakdown.armorClass), "Wolf 12")
+  assert.equal(formatStatParts(wolf.breakdown.speed), "Wolf 40")
 })

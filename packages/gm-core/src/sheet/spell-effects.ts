@@ -52,6 +52,50 @@ const strip = <T extends Bearer>(character: T, gone: (effect: SpellEffect) => bo
 }
 
 /**
+ * What a character's spells add to their Armor Class, with the parts that sum to it. A base replaces unarmored AC when
+ * higher (Mage Armor's 13 + Dexterity + worn items); a floor replaces it when higher (Barkskin's 17); bonuses and
+ * penalties add after (Shield of Faith's +2, Slow's −2).
+ */
+export function armorClassWithSpellsParts(
+  character: Bearer,
+  baseParts: readonly { from: string; value: number }[],
+  unarmored?: { dexterityModifier: number; itemParts: readonly { from: string; value: number }[] }
+): { armorClass: number; parts: { from: string; value: number }[] } {
+  let parts = [...baseParts]
+  let total = parts.reduce((sum, part) => sum + part.value, 0)
+  const unarmoredItems = unarmored ? unarmored.itemParts.reduce((sum, part) => sum + part.value, 0) : 0
+  for (const { spell } of effectsOf(character)) {
+    if (spell.ac?.base !== undefined && unarmored) {
+      const candidate = spell.ac.base + unarmored.dexterityModifier + unarmoredItems
+      if (candidate > total) {
+        total = candidate
+        parts = [
+          { from: spell.name, value: spell.ac.base },
+          ...(unarmored.dexterityModifier !== 0 ? [{ from: "Dexterity", value: unarmored.dexterityModifier }] : []),
+          ...unarmored.itemParts,
+        ]
+      }
+    }
+  }
+  // A floor on the Armor Class before bonuses: Barkskin's 17 "if its AC is lower than that".
+  for (const { spell } of effectsOf(character)) {
+    if (spell.ac?.minimum !== undefined && spell.ac.minimum > total) {
+      total = spell.ac.minimum
+      parts = [{ from: spell.name, value: spell.ac.minimum }]
+    }
+  }
+  // What a spell adds or takes away, from its text (Shield of Faith's +2, Slow's −2).
+  for (const { spell } of effectsOf(character)) {
+    const delta = (spell.ac?.bonus ?? 0) - (heldRule(spell.id)?.armorClassLess ?? 0)
+    if (delta !== 0) {
+      total += delta
+      parts.push({ from: spell.name, value: delta })
+    }
+  }
+  return { armorClass: total, parts }
+}
+
+/**
  * What a character's spells add to their Armor Class. A bonus adds (Shield of Faith's 2). A base replaces the Armor
  * Class of one who wears no armor, with their Dexterity modifier added, when that is higher (Mage Armor's 13).
  */
@@ -67,15 +111,18 @@ export function armorClassWithSpells(character: Bearer, armorClass: number, unar
   return total
 }
 
+/** Each spell's change to a character's Hit Point maximum: Aid's +5, Harm's lowered maximum. */
+export const hitPointMaximumSpellParts = (character: Bearer): { from: string; value: number }[] =>
+  effectsOf(character).flatMap(({ effect, spell }) => {
+    const delta = spell.hitPointMaximum ? (effect.amount ?? spell.hitPointMaximum.amount ?? 0) : heldRule(spell.id)?.maximumLess ? -(effect.amount ?? 0) : 0
+    return delta !== 0 ? [{ from: spell.name, value: delta }] : []
+  })
+
 /**
  * What a character's spells add to their Hit Point maximum: Aid's 5, and 5 more for each slot level above 2, held as
  * the effect's `amount`.
  */
-export const hitPointMaximumFromSpells = (character: Bearer): number =>
-  effectsOf(character).reduce(
-    (sum, { effect, spell }) => sum + (spell.hitPointMaximum ? (effect.amount ?? spell.hitPointMaximum.amount ?? 0) : heldRule(spell.id)?.maximumLess ? -(effect.amount ?? 0) : 0),
-    0
-  )
+export const hitPointMaximumFromSpells = (character: Bearer): number => hitPointMaximumSpellParts(character).reduce((sum, part) => sum + part.value, 0)
 
 /**
  * Advantage a character's spells give their own saving throw, each with the spell: Haste on Dexterity saves, Beacon of

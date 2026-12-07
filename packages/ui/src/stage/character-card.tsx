@@ -8,12 +8,13 @@
 
 import type { InventoryAction, SheetGearView } from "@d20/gm-core/sheet/inventory"
 import type { ItemView } from "@d20/gm-core/sheet/items"
-import type { SheetSpellcasting } from "@d20/gm-core/sheet/view"
+import type { SheetBreakdown, SheetSpellcasting } from "@d20/gm-core/sheet/view"
 import type { NpcAttitude } from "@d20/gm-core/story/world-state"
 import { CoinsIcon, PackageIcon, StoreIcon, XIcon } from "../pen-icons"
 import { Button } from "../button"
 import { Presence, Swap } from "../presence"
-import { cn, entrance, type MotionProps } from "../utils"
+import { Tip } from "../tooltip"
+import { cn, entrance, formatStatParts, type MotionProps } from "../utils"
 import { eyebrow, panel, Pill } from "./hud"
 import { MagicItems } from "./magic-items"
 import { StandingOrders } from "./reaction-card"
@@ -35,6 +36,8 @@ export interface CardInfo {
   conditions?: string
   // A hero's, from their sheet. An NPC shows none.
   spellcasting?: SheetSpellcasting
+  // Named parts that sum to each stat on the hero's sheet, for stat-pill tooltips.
+  breakdown?: SheetBreakdown
   // A hero the player plays: each reaction they have and the order they follow for it.
   reactions?: OrderRow[]
   // A hero's magic items, from their sheet.
@@ -104,7 +107,7 @@ export function CharacterCard({
         )}
         <div className={eyebrow}>{info.role}</div>
         <h2 className="mt-1.5 mb-2.5 font-display text-xl font-normal leading-tight">{info.name}</h2>
-        {info.standing && <StandingRow standing={info.standing} attitude={info.attitude} coinLabel={info.gear?.coinLabel} />}
+        {info.standing && <StandingRow standing={info.standing} attitude={info.attitude} coinLabel={info.gear?.coinLabel} breakdown={info.breakdown} />}
         {!info.standing && info.attitude && info.attitude !== "indifferent" && <AttitudePill attitude={info.attitude} className="mb-2.5" />}
         {info.merchant && onBrowseMerchant && !info.inCombat && (
           <div className="mb-3">
@@ -126,7 +129,7 @@ export function CharacterCard({
             onOpenPartyPack={onOpenPartyPack}
           />
         )}
-        {info.spellcasting && <Spellcasting casting={info.spellcasting} />}
+        {info.spellcasting && <Spellcasting casting={info.spellcasting} breakdown={info.breakdown} />}
         {info.items && (
           <MagicItems
             items={info.items}
@@ -170,16 +173,18 @@ export function CharacterCard({
   )
 }
 
-const stat = (label: string, value: string) => (
-  <span className="flex items-baseline gap-1.5 rounded-hud border border-foreground/25 bg-black/30 px-2 py-1">
-    <span className={cn(eyebrow, "text-muted-foreground")}>{label}</span>
-    <span className="font-serif text-sm font-semibold tabular-nums text-foreground">{value}</span>
-  </span>
+const stat = (label: string, value: string, tip?: string) => (
+  <Tip label={tip}>
+    <span className="flex items-baseline gap-1.5 rounded-hud border border-foreground/25 bg-black/30 px-2 py-1">
+      <span className={cn(eyebrow, "text-muted-foreground")}>{label}</span>
+      <span className="font-serif text-sm font-semibold tabular-nums text-foreground">{value}</span>
+    </span>
+  </Tip>
 )
 const signed = (n: number) => (n < 0 ? `\u2212${-n}` : `+${n}`)
 
 // The numbers a caster's spells use, each level's slots as marks, filled for those left, and the spells by kind.
-function Spellcasting({ casting }: { casting: SheetSpellcasting }) {
+function Spellcasting({ casting, breakdown }: { casting: SheetSpellcasting; breakdown?: SheetBreakdown }) {
   const lists: [string, string[]][] = [
     ["Cantrips", casting.cantrips],
     ["Prepared", casting.prepared],
@@ -196,8 +201,8 @@ function Spellcasting({ casting }: { casting: SheetSpellcasting }) {
       <span className="sr-only">{speech}.</span>
       <div aria-hidden="true">
         <div className="flex flex-wrap items-center gap-2">
-          {stat("Spell Save DC", String(casting.saveDc))}
-          {stat("Spell Attack", signed(casting.attackBonus))}
+          {stat("Spell Save DC", String(casting.saveDc), formatStatParts(breakdown?.spellSaveDc))}
+          {stat("Spell Attack", signed(casting.attackBonus), formatStatParts(breakdown?.spellAttackBonus, true))}
         </div>
         {casting.slots.map((s) => (
           <div key={s.level} className="mt-2 flex items-center gap-2">
@@ -375,7 +380,7 @@ function GearSection({
   )
 }
 
-function StandingRow({ standing: s, attitude, coinLabel }: { standing: Standing; attitude?: NpcAttitude; coinLabel?: string }) {
+function StandingRow({ standing: s, attitude, coinLabel, breakdown }: { standing: Standing; attitude?: NpcAttitude; coinLabel?: string; breakdown?: SheetBreakdown }) {
   return (
     <div className="mb-2.5 flex flex-wrap items-center gap-2">
       <span className="sr-only">
@@ -386,9 +391,9 @@ function StandingRow({ standing: s, attitude, coinLabel }: { standing: Standing;
       <span aria-hidden="true" className="contents">
         {s.kind === "hero" ? (
           <>
-            {stat("Hit Points", `${s.hitPoints} / ${s.maximum}`)}
+            {stat("Hit Points", `${s.hitPoints} / ${s.maximum}`, formatStatParts(breakdown?.hitPointMaximum))}
             {s.temporary ? stat("Temporary Hit Points", String(s.temporary)) : null}
-            {stat("Armor Class", String(s.armorClass))}
+            {stat("Armor Class", String(s.armorClass), formatStatParts(breakdown?.armorClass))}
             {coinLabel ? (
               <span className="flex items-center gap-1 rounded-hud border border-foreground/25 bg-black/30 px-2 py-1">
                 <CoinsIcon aria-hidden="true" className="size-3 text-accent" />

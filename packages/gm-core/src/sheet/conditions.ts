@@ -15,6 +15,10 @@ import type { SpellEffect } from "./turn-effect"
 
 type Side = "advantage" | "disadvantage"
 
+/** A sense an ability check may require, for conditions that automatically fail checks needing it (Blinded, Deafened). */
+export const senseRequirements = ["sight", "hearing"] as const
+export type SenseRequirement = (typeof senseRequirements)[number]
+
 /**
  * What a condition does to rolls, typed from the SRD's text. Rules that turn on distance are told whether the attacker
  * is within 5 feet (`isNear` in ./space).
@@ -38,6 +42,8 @@ type ConditionRules = {
   resistsAllDamage?: true
   /** Conditions the bearer cannot be given while they have this one. */
   immuneTo?: readonly ConditionId[]
+  /** Ability checks that require this sense automatically fail (Blinded: sight, Deafened: hearing). */
+  failsChecksRequiring?: SenseRequirement
   /**
    * How who it comes from narrows it. "in-sight": it holds while the source is here and up. "others": it bears on
    * attacks against anyone but the source. "source": the bearer cannot attack the source.
@@ -54,9 +60,9 @@ type ConditionRules = {
 const STRENGTH_AND_DEXTERITY = ["str", "dex"] as const
 
 export const CONDITION_RULES: Record<ConditionId, ConditionRules> = {
-  blinded: { attacks: "disadvantage", attacked: "advantage", span: "turn", passes: true },
+  blinded: { attacks: "disadvantage", attacked: "advantage", failsChecksRequiring: "sight", span: "turn", passes: true },
   charmed: { source: "source", span: "lasting", passes: true },
-  deafened: { span: "turn", passes: true },
+  deafened: { failsChecksRequiring: "hearing", span: "turn", passes: true },
   exhaustion: { span: "lasting", passes: false },
   frightened: { attacks: "disadvantage", checks: "disadvantage", source: "in-sight", span: "turn", passes: true },
   grappled: { attacks: "disadvantage", source: "others", speedZero: true, span: "lasting", passes: true },
@@ -187,6 +193,26 @@ export function checkModesFrom(character: Afflicted, check: Check, present?: rea
 export function saveFailedBy(character: Afflicted, check: Check): string | undefined {
   if (check.kind !== "save") return undefined
   const found = borne(character).find((entry) => CONDITION_RULES[entry.id].saves?.fail?.includes(check.ability))
+  return found && conditionName(found.id)
+}
+
+/** The senses a character has lost to their conditions: "sight" while Blinded, "hearing" while Deafened. */
+export function lostSensesOf(character: Afflicted): SenseRequirement[] {
+  const lost = new Set<SenseRequirement>()
+  for (const entry of borne(character, true)) {
+    const sense = CONDITION_RULES[entry.id].failsChecksRequiring
+    if (sense) lost.add(sense)
+  }
+  return senseRequirements.filter((sense) => lost.has(sense))
+}
+
+/**
+ * The condition that makes a character fail this ability check outright because it requires a sense they have lost
+ * (Blinded on sight, Deafened on hearing), by name, or none. Saving throws never fail this way.
+ */
+export function senseFailedBy(character: Afflicted, check: Check, requires: SenseRequirement | undefined): string | undefined {
+  if (!requires || check.kind === "save") return undefined
+  const found = borne(character, true).find((entry) => CONDITION_RULES[entry.id].failsChecksRequiring === requires)
   return found && conditionName(found.id)
 }
 

@@ -1,6 +1,7 @@
 import type { SheetView } from "@d20/gm-core/sheet/view"
 import type { ReactNode } from "react"
-import { cn } from "../utils"
+import { Tip } from "../tooltip"
+import { cn, formatStatParts } from "../utils"
 
 // A hero's rules read back, for a screen that reviews them: the ability scores as tiles, and what they are trained
 // in, cast, can do and carry as lists. Nothing here is edited.
@@ -13,20 +14,28 @@ const chip = "rounded-md border border-white/10 bg-white/[0.06] px-2 py-0.5 font
 export function HeroScores({ view, className }: { view: SheetView; className?: string }) {
   return (
     <div className={cn("grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-6", className)}>
-      {view.abilities.map((ability) => (
-        <div key={ability.id} className="grid justify-items-center gap-1.5 rounded-lg border border-white/10 bg-black/30 px-1.5 py-3">
-          <span className="font-mono text-4xs uppercase tracking-label text-white/75">{ability.name}</span>
-          <span className="font-display text-3xl leading-none font-bold text-accent-300 tabular-nums">{ability.score}</span>
-          <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-sans text-xs font-medium tabular-nums text-white/90">
-            <span className="sr-only">Modifier </span>
-            {signed(ability.modifier)}
-          </span>
-          <span className={cn("font-sans text-xs tabular-nums", ability.saveProficient ? "font-medium text-accent-200" : "text-white/45")}>
-            Save {signed(ability.save)}
-            {ability.saveProficient && <span className="sr-only">, trained</span>}
-          </span>
-        </div>
-      ))}
+      {view.abilities.map((ability) => {
+        const scoreParts = view.breakdown.abilities[ability.id]
+        const scoreTip = scoreParts && (scoreParts.length > 1 || scoreParts[0]?.from !== "Score") ? formatStatParts(scoreParts) : ""
+        return (
+          <div key={ability.id} className="grid justify-items-center gap-1.5 rounded-lg border border-white/10 bg-black/30 px-1.5 py-3">
+            <span className="font-mono text-4xs uppercase tracking-label text-white/75">{ability.name}</span>
+            <Tip label={scoreTip}>
+              <span className="font-display text-3xl leading-none font-bold text-accent-300 tabular-nums">{ability.score}</span>
+            </Tip>
+            <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-sans text-xs font-medium tabular-nums text-white/90">
+              <span className="sr-only">Modifier </span>
+              {signed(ability.modifier)}
+            </span>
+            <Tip label={formatStatParts(view.breakdown.saves[ability.id], true)}>
+              <span className={cn("font-sans text-xs tabular-nums", ability.saveProficient ? "font-medium text-accent-200" : "text-white/45")}>
+                Save {signed(ability.save)}
+                {ability.saveProficient && <span className="sr-only">, trained</span>}
+              </span>
+            </Tip>
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -62,25 +71,35 @@ export function HeroDetails({ view, gear, className }: { view: SheetView; gear?:
       <Part title="Trained Skills">
         <ul className="m-0 list-none p-0 font-sans text-sm text-white/85">
           {skills.map((skill) => (
-            <li key={skill.id} className="flex items-baseline justify-between gap-3 border-b border-white/[0.06] py-1">
-              <span>
-                {skill.name}
-                <span className="ml-1.5 font-mono text-4xs uppercase tracking-label text-white/45">{skill.ability}</span>
-                {skill.expertise && <span className="ml-1.5 font-mono text-4xs uppercase tracking-label text-accent-200">Expertise</span>}
-              </span>
-              <span className="font-medium tabular-nums text-white">{signed(skill.bonus)}</span>
-            </li>
+            <Tip key={skill.id} label={formatStatParts(view.breakdown.skills[skill.id], true)}>
+              <li className="flex items-baseline justify-between gap-3 border-b border-white/[0.06] py-1">
+                <span>
+                  {skill.name}
+                  <span className="ml-1.5 font-mono text-4xs uppercase tracking-label text-white/45">{skill.ability}</span>
+                  {skill.expertise && <span className="ml-1.5 font-mono text-4xs uppercase tracking-label text-accent-200">Expertise</span>}
+                </span>
+                <span className="font-medium tabular-nums text-white">{signed(skill.bonus)}</span>
+              </li>
+            </Tip>
           ))}
-          <li className="flex items-baseline justify-between gap-3 py-1 text-white/60">
-            <span>Passive Perception</span>
-            <span className="tabular-nums">{view.passivePerception}</span>
-          </li>
+          <Tip label={formatStatParts(view.breakdown.passivePerception)}>
+            <li className="flex items-baseline justify-between gap-3 py-1 text-white/60">
+              <span>Passive Perception</span>
+              <span className="tabular-nums">{view.passivePerception}</span>
+            </li>
+          </Tip>
         </ul>
       </Part>
       {casting && (
         <Part title="Spells">
           <p className="m-0 mb-2 font-sans text-xs text-white/60">
-            Save DC {casting.saveDc} · Attack {signed(casting.attackBonus)}
+            <Tip label={formatStatParts(view.breakdown.spellSaveDc)}>
+              <span>Save DC {casting.saveDc}</span>
+            </Tip>
+            {" · "}
+            <Tip label={formatStatParts(view.breakdown.spellAttackBonus, true)}>
+              <span>Attack {signed(casting.attackBonus)}</span>
+            </Tip>
             {casting.slots.map((slot) => ` · ${slot.total} Level ${slot.level} ${slot.total === 1 ? "Slot" : "Slots"}`).join("")}
           </p>
           {casting.cantrips.length > 0 && (

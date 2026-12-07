@@ -59,6 +59,7 @@ export function characterInfo(
     ...(attitude ? { attitude } : {}),
     ...(conditions ? { conditions } : {}),
     ...(sheet?.spellcasting ? { spellcasting: sheet.spellcasting } : {}),
+    ...(sheet?.breakdown ? { breakdown: sheet.breakdown } : {}),
     ...(sheet?.items.length ? { items: sheet.items } : {}),
     ...(sheet?.gear ? { gear: sheet.gear } : {}),
     ...(opts?.inCombat !== undefined ? { inCombat: opts.inCombat } : {}),

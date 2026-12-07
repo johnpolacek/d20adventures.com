@@ -16,6 +16,8 @@ import type { TurnCharacter } from "@/types/adventure"
 import type { PC, PCTemplate } from "@/types/character"
 import { useSheetView } from "@d20/ui/adventure/use-sheet-view"
 import { Label } from "@d20/ui/label"
+import { Tip } from "@d20/ui/tooltip"
+import { formatStatParts } from "@d20/ui/utils"
 
 type CharacterSheetModalCharacter = TurnCharacter | PC | PCTemplate | null
 interface CharacterSheetModalProps {
@@ -111,11 +113,13 @@ export function CharacterSheetModal({ character: current, open, onOpenChange, on
                   <Label plain className="text-xs font-mono text-primary-200 uppercase tracking-wide">Hit Points</Label>
                   {standing.kind === "hero" ? (
                     <div className="flex items-center gap-2">
-                      <div className="">
-                        {standing.hitPoints} / {standing.maximum}
-                        {standing.temporary ? <span className="text-primary-200"> +{standing.temporary} Temporary</span> : null}
-                        {sheet?.heroicInspiration ? <span className="text-primary-200"> · Heroic Inspiration</span> : null}
-                      </div>
+                      <Tip label={formatStatParts(sheet?.breakdown.hitPointMaximum)}>
+                        <div className="">
+                          {standing.hitPoints} / {standing.maximum}
+                          {standing.temporary ? <span className="text-primary-200"> +{standing.temporary} Temporary</span> : null}
+                          {sheet?.heroicInspiration ? <span className="text-primary-200"> · Heroic Inspiration</span> : null}
+                        </div>
+                      </Tip>
                       <div className="flex-1 bg-zinc-700 rounded-full h-2 overflow-hidden">
                         <div
                           className="h-full w-full origin-left bg-gradient-to-r from-green-500 to-red-500 transition-transform duration-200 ease-snap"
@@ -157,17 +161,19 @@ export function CharacterSheetModal({ character: current, open, onOpenChange, on
             {sheet && (
               <div className="enter-fade grid grid-cols-5 gap-2">
                 {[
-                  ["Armor Class", String(sheet.armorClass)],
-                  ["Initiative", formatModifier(sheet.initiative)],
-                  ["Speed", `${sheet.speed} ft.`],
-                  ["Proficiency", formatModifier(sheet.proficiencyBonus)],
-                  ["Perception", String(sheet.passivePerception)],
-                  [`Hit Dice d${sheet.hitDie}`, `${Math.max(0, sheet.level - (character.hitDiceUsed ?? 0))} / ${sheet.level}`],
-                ].map(([label, value]) => (
-                  <div key={label} className="text-center p-2 bg-black/30 rounded border border-primary-700">
-                    <div className="text-4xs font-mono text-primary-200 uppercase leading-tight">{label}</div>
-                    <div className="text-lg font-bold">{value}</div>
-                  </div>
+                  ["Armor Class", String(sheet.armorClass), formatStatParts(sheet.breakdown.armorClass)],
+                  ["Initiative", formatModifier(sheet.initiative), formatStatParts(sheet.breakdown.initiative, true)],
+                  ["Speed", `${sheet.speed} ft.`, formatStatParts(sheet.breakdown.speed)],
+                  ["Proficiency", formatModifier(sheet.proficiencyBonus), `Level ${sheet.level}`],
+                  ["Perception", String(sheet.passivePerception), formatStatParts(sheet.breakdown.passivePerception)],
+                  [`Hit Dice d${sheet.hitDie}`, `${Math.max(0, sheet.level - (character.hitDiceUsed ?? 0))} / ${sheet.level}`, ""],
+                ].map(([label, value, tip]) => (
+                  <Tip key={label} label={tip}>
+                    <div className="text-center p-2 bg-black/30 rounded border border-primary-700">
+                      <div className="text-4xs font-mono text-primary-200 uppercase leading-tight">{label}</div>
+                      <div className="text-lg font-bold">{value}</div>
+                    </div>
+                  </Tip>
                 ))}
               </div>
             )}
@@ -177,14 +183,16 @@ export function CharacterSheetModal({ character: current, open, onOpenChange, on
                 <Heading variant="h4" as="h3" className="mb-3">Spellcasting</Heading>
                 <div className="grid grid-cols-5 gap-2">
                   {[
-                    ["Spell Save DC", String(sheet.spellcasting.saveDc)],
-                    ["Spell Attack", formatModifier(sheet.spellcasting.attackBonus)],
-                    ...sheet.spellcasting.slots.map((slot) => [`Level ${slot.level} Slots`, `${slot.left} / ${slot.total}`]),
-                  ].map(([label, value]) => (
-                    <div key={label} className="text-center p-2 bg-black/30 rounded border border-primary-700">
-                      <div className="text-4xs font-mono text-primary-200 uppercase leading-tight">{label}</div>
-                      <div className="text-lg font-bold">{value}</div>
-                    </div>
+                    ["Spell Save DC", String(sheet.spellcasting.saveDc), formatStatParts(sheet.breakdown.spellSaveDc)],
+                    ["Spell Attack", formatModifier(sheet.spellcasting.attackBonus), formatStatParts(sheet.breakdown.spellAttackBonus, true)],
+                    ...sheet.spellcasting.slots.map((slot) => [`Level ${slot.level} Slots`, `${slot.left} / ${slot.total}`, ""]),
+                  ].map(([label, value, tip]) => (
+                    <Tip key={label} label={tip}>
+                      <div className="text-center p-2 bg-black/30 rounded border border-primary-700">
+                        <div className="text-4xs font-mono text-primary-200 uppercase leading-tight">{label}</div>
+                        <div className="text-lg font-bold">{value}</div>
+                      </div>
+                    </Tip>
                   ))}
                 </div>
                 <div className="mt-2 space-y-1 text-sm">
@@ -217,10 +225,12 @@ export function CharacterSheetModal({ character: current, open, onOpenChange, on
                 <Heading variant="h4" as="h3" className="mb-3">Saving Throws</Heading>
                 <div className="grid grid-cols-6 gap-2">
                   {sheet.abilities.map((ability) => (
-                    <div key={ability.id} className={`text-center p-2 rounded border ${ability.saveProficient ? "bg-primary-700/50 border-primary-400" : "bg-black/30 border-primary-700"}`}>
-                      <div className="text-xs font-mono text-primary-200 uppercase">{ability.id}</div>
-                      <div className="text-sm font-bold">{formatModifier(ability.save)}</div>
-                    </div>
+                    <Tip key={ability.id} label={formatStatParts(sheet.breakdown.saves[ability.id], true)}>
+                      <div className={`text-center p-2 rounded border ${ability.saveProficient ? "bg-primary-700/50 border-primary-400" : "bg-black/30 border-primary-700"}`}>
+                        <div className="text-xs font-mono text-primary-200 uppercase">{ability.id}</div>
+                        <div className="text-sm font-bold">{formatModifier(ability.save)}</div>
+                      </div>
+                    </Tip>
                   ))}
                 </div>
               </div>
@@ -279,10 +289,12 @@ export function CharacterSheetModal({ character: current, open, onOpenChange, on
                 <Heading variant="h4" as="h3" className="mb-2">Skill Checks</Heading>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1">
                   {sheet.skills.map((skill) => (
-                    <div key={skill.id} className={`flex justify-between text-sm ${skill.proficient ? "text-white font-bold" : "text-primary-300"}`}>
-                      <span>{skill.name}</span>
-                      <span className="font-mono">{formatModifier(skill.bonus)}</span>
-                    </div>
+                    <Tip key={skill.id} label={formatStatParts(sheet.breakdown.skills[skill.id], true)}>
+                      <div className={`flex justify-between text-sm ${skill.proficient ? "text-white font-bold" : "text-primary-300"}`}>
+                        <span>{skill.name}</span>
+                        <span className="font-mono">{formatModifier(skill.bonus)}</span>
+                      </div>
+                    </Tip>
                   ))}
                 </div>
               </div>

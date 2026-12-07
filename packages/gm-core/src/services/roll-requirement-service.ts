@@ -11,7 +11,7 @@ import { checkFromMenu, checkMenu, checkMenuIds, checkName, combineModes, DIFFIC
 import { type ChoiceRule, choiceRules, classBonusCast, classCastingBar, classCheckBonus, classCheckModes, type Featured, seesRules, shapedCast, withAdvantageBarred } from "../sheet/class-rules"
 import { type ConditionEntry, conditionSpans } from "../sheet/condition-entry"
 import { costlyMaterial, packSpends, payMaterial, valuableWords } from "../sheet/costly-materials"
-import { CONDITION_RULES, cannotAttack, checkModesFrom, conditionWords, isHidden, type ModeSource } from "../sheet/conditions"
+import { CONDITION_RULES, cannotAttack, checkModesFrom, conditionWords, isHidden, lostSensesOf, type ModeSource, type SenseRequirement, senseFailedBy, senseRequirements } from "../sheet/conditions"
 import type { ActiveHotspot, EncounterMode, ReplyTarget } from "../sheet/encounter-mode"
 import { bonusActionsOf, bonusDisengages, bonusRuleFor, usable } from "../sheet/features"
 import { found, type Hider, hiddenFrom, searchRoll } from "../sheet/hiding"
@@ -500,6 +500,7 @@ export function createRollRequirementService(ports: GmPorts) {
     const raising = knownSpells.filter((known) => spellRule(known.spell.id)?.takesDead)
     const deadHere = raising.length ? (options?.present ?? []).filter((other) => other.id !== self && isDead(other)) : []
     const casts = spellcastingAbilityOf(character)
+    const lostSenses = lostSensesOf(character)
     const contextLines = [
       `Name: ${character.name}`,
       `Archetype: ${character.archetype}`,
@@ -585,7 +586,7 @@ ${
     : ""
 }   - ACTIONS OF A FIGHT, only while a fight is on and only when it is the whole of what the character does this turn:
      "hide": they get out of sight to strike or slip away unseen, in a fight or out of one: a player who says they hide is "hide". The game rolls stealth for it and sets its difficulty, so give none.
-${hiders.length ? `     "search": someone hides from the character now: ${hiders.map((other) => `${other.id} (${other.name})`).join(", ")}. When the character looks, listens, sniffs or hunts about for them, or for whatever they heard, "check" is "search". It is then never "none" or "perception": looking for one who hides is no passive watching, and point 4 does not apply. The game rolls Perception against the hider's Stealth and sets its difficulty, so give none.\n` : ""}${isHidden(character) ? `     The character is hidden now. "loud" is true when this turn they speak above a whisper, call out, shout or make a noise others here would hear, which gives them away. Whispering, signalling by hand, keeping still and moving quietly are not loud.\n` : ""}     "dodge": they give the turn to avoiding blows. "dash": they give it to covering ground. "disengage": they give it to backing out of reach. None of these is rolled.
+${hiders.length ? `     "search": someone hides from the character now: ${hiders.map((other) => `${other.id} (${other.name})`).join(", ")}. When the character looks, listens, sniffs or hunts about for them, or for whatever they heard, "check" is "search". It is then never "none" or "perception": looking for one who hides is no passive watching, and point 4 does not apply. The game rolls Perception against the hider's Stealth and sets its difficulty, so give none.\n` : ""}${isHidden(character) ? `     The character is hidden now. "loud" is true when this turn they speak above a whisper, call out, shout or make a noise others here would hear, which gives them away. Whispering, signalling by hand, keeping still and moving quietly are not loud.\n` : ""}${lostSenses.length ? `     The character is ${lostSenses.map((sense) => (sense === "sight" ? "Blinded (cannot see)" : "Deafened (cannot hear)")).join(" and ")}. When their move is an ability check that requires ${lostSenses.join(" or ")}, set "requires" to ${lostSenses.map((sense) => `"${sense}"`).join(" or ")}: the game automatically fails it. Leave "requires" out for saving throws or checks that rely on other senses.\n` : ""}     "dodge": they give the turn to avoiding blows. "dash": they give it to covering ground. "disengage": they give it to backing out of reach. None of these is rolled.
      "help": they give the turn to aiding an ally, in a fight or out of one, and nothing is rolled. To aid an ally's next attack, "target" is the id of the enemy. To aid an ally's next check, "target" is the ally's id and "helps" is the skill's id.
 ${holdOptions.map((id) => `     "${id}": ${HOLD_LINES[id]}, taken as the whole action with no roll of theirs. "target" is the id of who, from Who Is Here. Putting an enemy in a hold or shoving one is never a strength check or an attack, and the game sets the difficulty.\n`).join("")}${freeable.length ? `     "escape": they give the turn to pulling off a creature attached to them or to an ally beside them, and nothing is rolled. "target" is the id of who is freed: ${freeable.map((other) => other.id).join(" or ")}.\n` : ""}${givable.length ? `     "give": they give the turn to handing one of their magic items to a hero beside them to keep, in a fight or out of one, and nothing is rolled. "target" is the id of who takes it: ${takers.map((other) => other.id).join(" or ")}. "gives" is the item's id: ${givable.map((item) => `${item.id} (${item.name})`).join(", ")}. A potion given for an ally to drink now is its Bonus Action, not "give".\n` : ""}     Sneaking past or after someone is "stealth", not "hide". Avoiding one hazard is a save, not "dodge". Running somewhere outside a fight is "none".
    - BONUS ACTIONS: beside the action above, the character may use one of their own Bonus Actions in the same turn. Set "bonus" to its id only when their words plainly use it, and leave it out otherwise. One given to someone else takes "bonusTarget", that ally's id.
@@ -760,6 +761,11 @@ Action: "${action}"
       const more = [...checks, ...(hiders.length ? ["search"] : [])]
       const chosen: Record<string, z.ZodType> = more.length ? { check: z.enum([...rollPickSchema.shape.check.options, ...more]).describe(rollPickSchema.shape.check.description ?? "") } : {}
       if (isHidden(character)) chosen.loud = z.boolean().optional().describe("True when this turn they speak above a whisper, call out or make a noise others here would hear")
+      if (lostSenses.length)
+        chosen.requires = z
+          .enum(lostSenses as [SenseRequirement, ...SenseRequirement[]])
+          .optional()
+          .describe('For an ability check: "sight" when it requires seeing, "hearing" when it requires hearing. Leave out for saving throws or checks that need neither')
       for (const { rule, values } of choices) chosen[rule.key] = rule.field(values)
       // Which magic item is handed over, asked only where the hero has one and a hero beside them to take it.
       if (givable.length)
@@ -1317,6 +1323,15 @@ Action: "${action}"
       let check = hiding ? hiding.check : seeking ? seeking.check : pick.check === "none" || pick.check === "hide" ? undefined : checkFromMenu(pick.check === "search" ? "perception" : pick.check)
       if (!check) {
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })
+        return { roll: null, ...also }
+      }
+      // SRD 5.2.1: a Blinded or Deafened creature automatically fails any ability check that requires sight or hearing.
+      const requires = typeof pick.requires === "string" && (senseRequirements as readonly string[]).includes(pick.requires) ? (pick.requires as SenseRequirement) : undefined
+      const failedSense = senseFailedBy(character, check, requires)
+      if (failedSense) {
+        const unable = requires === "sight" ? "cannot see" : "cannot hear"
+        also.ruling = { name: failedSense, text: `${character.name ?? "They"} ${unable}, so the ${checkName(check)} check fails automatically.` }
+        console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: `${failedSense.toLowerCase()} check` })
         return { roll: null, ...also }
       }
       let difficulty: number | undefined = hiding ? HIDE_DC : seeking ? seeking.difficulty : pick.difficulty && DIFFICULTY_CLASSES[pick.difficulty]

@@ -9,16 +9,17 @@ import { skillById } from "@d20/srd/skills"
 import { spellById } from "@d20/srd/spells"
 import { subclassById } from "@d20/srd/subclasses"
 import type { Shape } from "../types/character"
-import { deriveSheet, grantsFeatByLevel, keptChoiceOf, keptOptions, pickOptions } from "./derive"
+import { type DerivedBreakdown, deriveSheet, grantsFeatByLevel, keptChoiceOf, keptOptions, pickOptions, type StatPart } from "./derive"
 import { featureUseCount } from "./feature-rules"
 import type { HitPoints } from "./hit-points"
 import { speciesById } from "./house-species"
 import { gearViewOf, type SheetGearView } from "./inventory"
-import { type ItemView, itemViews } from "./items"
+import { type ItemView, itemBonusParts, itemViews } from "./items"
 import { reactionsOf } from "./reactions"
 import { shapeOf } from "./shape"
 import type { Sheet } from "./sheet"
 import { speciesUseKey } from "./species-traits"
+import { armorClassWithSpellsParts, hitPointMaximumSpellParts } from "./spell-effects"
 import { slotsLeft, spellcastingOf, spellsOf } from "./spells"
 import { combatStatsOf } from "./stat-block"
 import type { ReactionId, SpellEffect } from "./turn-effect"
@@ -41,6 +42,27 @@ export type SheetSpellcasting = {
   cantrips: string[]
   prepared: string[]
   rituals: string[]
+}
+
+export type { StatPart }
+
+/** Where every number on the sheet comes from, each as parts that sum to it. */
+export type SheetBreakdown = DerivedBreakdown & {
+  spellSaveDc?: StatPart[]
+  spellAttackBonus?: StatPart[]
+}
+
+/** A stat's parts written out in one line: "Chain Mail 16 + Shield 2 + Defense 1", or "Dexterity +3 + Proficiency 2". */
+export function formatStatParts(parts: readonly StatPart[] | undefined, signedFirst = false): string {
+  if (!parts?.length) return ""
+  const [first, ...rest] = parts
+  const head = signedFirst ? `${first.from} ${first.value >= 0 ? `+${first.value}` : `−${-first.value}`}` : `${first.from} ${first.value}`
+  return rest.reduce((text, part) => {
+    const sign = part.value < 0 ? "−" : "+"
+    const abs = Math.abs(part.value)
+    const shown = part.value > 0 && part.from.endsWith(` +${abs}`) ? part.from : `${part.from} ${abs}`
+    return `${text} ${sign} ${shown}`
+  }, head)
 }
 
 /** A sheet ready to show: every name spelled out and every number worked out. It holds plain values only. */
@@ -77,6 +99,8 @@ export type SheetView = {
   form?: string
   /** The hero has Heroic Inspiration (./heroic-inspiration). Left out when they do not. */
   heroicInspiration?: true
+  /** Named parts that sum to each stat on the sheet, including active spells and Beast form. */
+  breakdown: SheetBreakdown
 }
 
 const RECHARGE: Record<string, string> = {
@@ -190,6 +214,38 @@ export function sheetView(
     rituals: names((entry) => !entry.prepared && !entry.given),
   }
 
+  const spellAbilityName = casting?.ability ? (abilityById.get(casting.ability)?.name ?? titled(casting.ability)) : undefined
+  const spellSaveDcParts: StatPart[] | undefined = casting
+    ? [
+        { from: "Base", value: 8 },
+        { from: "Proficiency", value: derived.proficiencyBonus },
+        ...(casting.modifier !== 0 && spellAbilityName ? [{ from: spellAbilityName, value: casting.modifier }] : []),
+        ...itemBonusParts(sheet, "spell-save-dc"),
+      ]
+    : undefined
+  const spellAttackParts: StatPart[] | undefined = casting
+    ? [
+        { from: "Proficiency", value: derived.proficiencyBonus },
+        ...(casting.modifier !== 0 && spellAbilityName ? [{ from: spellAbilityName, value: casting.modifier }] : []),
+        ...itemBonusParts(sheet, "spell-attack-rolls"),
+      ]
+    : undefined
+  const acBreakdown = form
+    ? armorClassWithSpellsParts({ sheet, spellEffects }, [{ from: form.name, value: form.ac }]).parts
+    : armorClassWithSpellsParts(
+        { sheet, spellEffects },
+        derived.breakdown.armorClass,
+        sheet.armor ? undefined : { dexterityModifier: derived.abilityModifiers.dex, itemParts: itemBonusParts(sheet, "armor-class") }
+      ).parts
+  const breakdown: SheetBreakdown = {
+    ...derived.breakdown,
+    hitPointMaximum: [...derived.breakdown.hitPointMaximum, ...hitPointMaximumSpellParts({ sheet, spellEffects })],
+    armorClass: acBreakdown,
+    speed: form ? [{ from: form.name, value: form.speed.walk }] : derived.breakdown.speed,
+    ...(spellSaveDcParts ? { spellSaveDc: spellSaveDcParts } : {}),
+    ...(spellAttackParts ? { spellAttackBonus: spellAttackParts } : {}),
+  }
+
   return {
     className: cls.name,
     ...(subclass ? { subclassName: subclass.name } : {}),
@@ -224,5 +280,6 @@ export function sheetView(
     ...(spellcasting ? { spellcasting } : {}),
     ...(form ? { form: form.name } : {}),
     ...(heroicInspiration ? { heroicInspiration: true as const } : {}),
+    breakdown,
   }
 }

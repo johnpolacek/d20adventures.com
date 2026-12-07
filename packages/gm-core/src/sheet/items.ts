@@ -7,7 +7,7 @@ import type { Bonus, MagicItem, MagicItemVariant } from "@d20/srd/schema/magic-i
 import { skillById } from "@d20/srd/skills"
 import { spellById } from "@d20/srd/spells"
 import { hasFeature } from "./feature-rules"
-import { damageTypeProblem, effectWords, itemArmorClass, readItem, toldText } from "./item-effects"
+import { damageTypeProblem, effectWords, itemArmorClassParts, readItem, toldText } from "./item-effects"
 import { chargesOf, itemUseProblems, itemUseWords, usedParts } from "./item-use"
 import type { OwnedItem, Sheet } from "./sheet"
 
@@ -114,17 +114,27 @@ export function bonusesRun(owned: OwnedItem): { to: BonusTarget; value: number }
 }
 
 /**
+ * Each working item's bonus to a roll or number, with the item's name, other than a magic weapon's own attack and
+ * damage rolls: a Ring of Protection's +1 to Armor Class and saving throws, Plate Armor +1's +1, Bracers of Defense's +2.
+ */
+export function itemBonusParts(sheet: Sheet, to: BonusTarget): { from: string; value: number }[] {
+  if (to === "attack-rolls" || to === "damage-rolls") return []
+  const typed = (sheet.items ?? [])
+    .filter((owned) => isActive(sheet, owned))
+    .flatMap((owned) => {
+      const value = bonusesRun(owned).reduce((total, bonus) => total + (bonus.to === to ? bonus.value : 0), 0)
+      return value !== 0 ? [{ from: itemName(owned), value }] : []
+    })
+  return to === "armor-class" ? [...typed, ...itemArmorClassParts(sheet)] : typed
+}
+
+/**
  * What the hero's working items add to a roll or number, other than a magic weapon's own attack and damage rolls:
  * a Ring of Protection's 1 to Armor Class and to every saving throw, Plate Armor +1's 1 to Armor Class, a Stone of Good
  * Luck's 1 to ability checks.
  */
 export function itemBonus(sheet: Sheet, to: BonusTarget): number {
-  if (to === "attack-rolls" || to === "damage-rolls") return 0
-  const typed = (sheet.items ?? [])
-    .filter((owned) => isActive(sheet, owned))
-    .reduce((sum, owned) => sum + bonusesRun(owned).reduce((total, bonus) => total + (bonus.to === to ? bonus.value : 0), 0), 0)
-  // Bracers of Defense's 2 to Armor Class with no armor and no Shield, a bonus the data types under a condition (./item-effects).
-  return typed + (to === "armor-class" ? itemArmorClass(sheet) : 0)
+  return itemBonusParts(sheet, to).reduce((sum, part) => sum + part.value, 0)
 }
 
 /**
