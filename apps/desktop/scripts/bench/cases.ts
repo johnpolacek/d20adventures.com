@@ -115,7 +115,7 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
   for (const [id, attitude] of Object.entries(probe.attitudes ?? {})) setup.push(`${name(id)} is ${titled(String(attitude))}.`)
   if (probe.floor) {
     const at = Object.entries(probe.at ?? {}).map(([id, [x, y]]) => `${name(id)} at ${x}, ${y}`)
-    setup.push(`Everyone stands on the encounter’s floor plan${at.length ? `, in feet: ${listed(at)}` : ""}.`)
+    if (at.length) setup.push(`Positions (ft): ${listed(at)}.`)
   }
 
   // Everything past what it is ruled as, its target numbers and how it is rolled: a name and what it must be.
