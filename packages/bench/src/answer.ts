@@ -42,11 +42,16 @@ export function answerOf(run: { got?: unknown; bonus?: string | null; space?: st
 
 const first = (answer: Answer, keys: string[]) => keys.find((k) => k in answer)
 
+/** When no roll, cast or action was ruled (got === null), show `roll: null` explicitly so the JSON is not just `bonus`. */
+function withNullRoll(answer: Answer): Answer {
+  return first(answer, ["rollType", "cast", "action", "roll"]) ? answer : { roll: null, ...answer }
+}
+
 /** The answer's fields a probe's check grades. A Bonus Action is always graded, and so is a roll's target number. */
 export function gradedFields(check: Record<string, unknown>, answer: Answer): Set<string> {
   const fields = new Set<string>(["bonus", "difficulty"])
   const to: Record<string, (string | undefined)[]> = {
-    checks: [first(answer, ["rollType", "cast", "action"])],
+    checks: [first(answer, ["rollType", "cast", "action", "roll"])],
     dcs: ["difficulty"],
     mode: ["mode"],
     reasons: ["reasons"],
@@ -78,7 +83,7 @@ const rules: Rule[] = [
   { opens: /^(help for |gives to )/, field: () => "target", label: "Helps" },
   { opens: /^help with /, field: () => "skill", label: "Help With" },
   { opens: /^gives item /, field: () => "item", label: "Item" },
-  { opens: /^check /, field: (a) => first(a, ["rollType", "cast", "action"]), label: "Ruled As" },
+  { opens: /^check /, field: (a) => first(a, ["rollType", "cast", "action", "roll"]), label: "Ruled As" },
   { opens: /^weapon /, field: () => "attack", label: "Weapon" },
   { opens: /^cover /, field: () => "attack", label: "Cover" },
   { opens: /^target (?=\d)/, field: () => "difficulty", label: "Target Number" },
@@ -138,7 +143,8 @@ export const checkLines = (check: Record<string, unknown>) => JSON.stringify(che
 
 /** A run's answer, marked: the lines and the table of what it got wrong. */
 export function markedAnswer(check: Record<string, unknown>, answer: Answer, faults: string[]) {
-  const rows = faults.map((f) => faultRow(f, answer)).filter((r): r is FaultRow => r !== null)
+  const shown = withNullRoll(answer)
+  const rows = faults.map((f) => faultRow(f, shown)).filter((r): r is FaultRow => r !== null)
   const wrong = new Set(rows.flatMap((r) => (r.field ? [r.field] : [])))
-  return { lines: answerLines(answer, gradedFields(check, answer), wrong), rows }
+  return { lines: answerLines(shown, gradedFields(check, shown), wrong), rows }
 }
