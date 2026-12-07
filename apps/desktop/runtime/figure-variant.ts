@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import type { Llm } from "@d20/gm-core"
 import { matchStock3DFigure, resolveStock3DId, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
 import { planVariantFromHero, type VariantHeroInfo } from "@d20/gm-core/host/variant-plan"
@@ -30,11 +30,27 @@ function resolveVariantScript(): string {
   return found
 }
 
-async function resolveBaseFigureDir(data: string, baseId: string, fetchImpl: typeof fetch = fetch): Promise<string> {
+function findWorkspaceDir(rel: string): string | undefined {
+  const starts = [process.cwd(), ...(typeof __dirname !== "undefined" ? [__dirname] : [])]
+  for (const start of starts) {
+    let dir = resolve(start)
+    for (let depth = 0; depth < 6; depth++) {
+      const candidate = join(dir, rel)
+      if (existsSync(candidate)) return candidate
+      const parent = dirname(dir)
+      if (parent === dir) break
+      dir = parent
+    }
+  }
+  return undefined
+}
+
+export async function resolveBaseFigureDir(data: string, baseId: string, fetchImpl: typeof fetch = fetch): Promise<string> {
   const rel = join("asset-library", "characters", baseId)
   const localCache = join(data, "files", rel)
-  const repoDir = join(process.cwd(), rel)
-  const hasAll = (dir: string) => existsSync(join(dir, "lod0.glb")) && existsSync(join(dir, "lod1.glb")) && existsSync(join(dir, "figure.json"))
+  const repoDir = findWorkspaceDir(rel)
+  const hasAll = (dir: string | undefined): dir is string =>
+    Boolean(dir && existsSync(join(dir, "lod0.glb")) && existsSync(join(dir, "lod1.glb")) && existsSync(join(dir, "figure.json")))
   if (hasAll(localCache)) return localCache
   if (hasAll(repoDir)) return repoDir
   await syncFigureFiles(data, [`/asset-library/characters/${baseId}`], fetchImpl)

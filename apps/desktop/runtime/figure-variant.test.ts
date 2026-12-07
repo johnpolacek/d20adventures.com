@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import { locateBlender } from "./capabilities"
-import { buildVariantFigure } from "./figure-variant"
+import { buildVariantFigure, resolveBaseFigureDir } from "./figure-variant"
 import { extractGlbImage, inspectGlbBaseColors, replaceGlbImages } from "./glb-texture"
 
 function makeTestGlb(opts: { meshBytes: Buffer; baseColorBytes: Buffer; mrBytes: Buffer }): Buffer {
@@ -155,6 +155,25 @@ test("replaceGlbImages preserves EXT_meshopt_compression bufferViews and fallbac
   assert.equal(ext.byteLength, compressedMesh.length)
   assert.deepEqual(outBin.subarray(ext.byteOffset, ext.byteOffset + ext.byteLength), compressedMesh)
   assert.equal(outJson.buffers[1].byteLength, 4096)
+})
+
+test("resolveBaseFigureDir locates local repo stock figures when cwd is a nested desktop directory", async (t) => {
+  const repoRoot = fileURLToPath(new URL("../../..", import.meta.url))
+  const milosDir = join(repoRoot, "asset-library", "characters", "milos-hi3d")
+  if (!existsSync(join(milosDir, "lod0.glb")) || !existsSync(join(milosDir, "lod1.glb"))) {
+    t.skip("Local milos-hi3d GLBs not present on this machine.")
+    return
+  }
+  const origCwd = process.cwd()
+  const work = mkdtempSync(join(tmpdir(), "d20-base-resolve-"))
+  try {
+    process.chdir(join(repoRoot, "apps", "desktop", "src-tauri"))
+    const found = await resolveBaseFigureDir(work, "milos-hi3d", async () => new Response(null, { status: 404 }))
+    assert.equal(found, milosDir)
+  } finally {
+    process.chdir(origCwd)
+    rmSync(work, { recursive: true, force: true })
+  }
 })
 
 test("buildVariantFigure runs headless Blender on a real shelf figure when Blender and local asset exist", async (t) => {

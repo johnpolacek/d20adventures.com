@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
-import { join, relative, resolve } from "node:path"
+import { dirname, join, relative, resolve } from "node:path"
 import { HERO_FIGURE_FILE_RULES, HERO_FIGURE_FILES, type HeroFigureFile, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
 
 export type LocalFigureOption = {
@@ -56,8 +56,20 @@ function readOption(dir: string, fallbackId: string): LocalFigureOption | null {
 export function localFigureRoots(data?: string): string[] {
   const roots: string[] = []
   if (data) roots.push(resolve(join(data, "creator", "figures")))
-  const repoCharacters = resolve(join(process.cwd(), "asset-library", "characters"))
-  if (existsSync(repoCharacters)) roots.push(repoCharacters)
+  const starts = [process.cwd(), ...(typeof __dirname !== "undefined" ? [__dirname] : [])]
+  for (const start of starts) {
+    let dir = resolve(start)
+    for (let depth = 0; depth < 6; depth++) {
+      const candidate = join(dir, "asset-library", "characters")
+      if (existsSync(candidate)) {
+        if (!roots.includes(candidate)) roots.push(candidate)
+        return roots
+      }
+      const parent = dirname(dir)
+      if (parent === dir) break
+      dir = parent
+    }
+  }
   return roots
 }
 
