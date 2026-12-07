@@ -52,14 +52,26 @@ Every upcoming playtest session (manual gameplay in the desktop app, scripted `p
 - Record `ruling: reading.ruling?.name` in `answerOf(run)` even when `probe.floor` is unset, so off-floor ruling tests show the exact `TurnReading` difference between passing and failing runs alongside `Raw Model JSON` (`replies`).
 
 ### Phase 3: Suite Redesign (`benchV2` in `packages/bench/src/suite.ts`)
-- **Keep high-signal anchors from `bench-v1`** (~15–20 probes + `kord-pushback`, `kord-ai`, `summons-odd`) so we retain continuity on the hardest problems (`lantern-light-no-spell`, `flame-blade-evoke-and-strike`, `hurl-unknown-fireball`, `tactical-sap`, `abjure-foes`, `spine-charmed-attack-charmer`, `cunning-two`, `restoring-touch`, `grapple-escape`, `wild-shape-no-cast`, etc.).
-- **Retire or replace saturated cases** (most of the 24/48 probes at 27/27, plus `road-linger` and `cargo-nod` unless hardened with tougher assertions/beats).
-- **Add new probes & plans targeting post-`bench-v1` features and Phase 1 playtest failures:**
-  - **Scene State & Memory:** Multi-turn lock-in (bluffing past an already-raised alarm or talking to a fled NPC), chained encounter state (`expectWorld` assertions).
-  - **Harder Tactical Space:** Multi-condition positioning (cover + reach + opportunity attack / disengage + difficult terrain / line of sight) to replace the 4 saturated space probes.
-  - **New 5E Rules:** Kept costly spell materials (pearl for *Identify*, diamond for *Chromatic Orb*), Blinded/Deafened sensory auto-fail, multi-target concentration & condition interactions, higher-level class features.
-  - **Harder NPC Attitudes & Boundaries:** Multi-step persuasion/intimidation under hostile/friendly stances, subtle boundary pushes harvested from live playtests.
-- **Target size:** Keep total per-model cost roughly comparable to `bench-v1` (~5–6 plans, ~45–50 probes, 3 runs each, ~10M fresh tokens/model), verified with `--dry-run` and `usage-gate.ts` before freezing.
+Three design rules govern what makes the cut:
+
+1. **Drop unanimous passes:** retire every `bench-v1` case that all 9 models already get right (24/48 probes plus `road-linger` at 27/27, and `cargo-nod` at 26/27 unless hardened).
+2. **Deduplicate overlapping cases:** keep at most one representative case per rule or failure pattern instead of repeating variations of the same test. Concrete `bench-v1` clusters to consolidate:
+   - Rogue Cunning Strike: `cunning-knock-out` vs `cunning-two`
+   - Sorcerer Quickened Spell: `quickened-and-bolt` vs `quickened-no-second`
+   - Druid Wild Shape: `wild-shape-no-cast` vs `leave-shape-and-heal`
+   - Fixed-price haggling: `spine-haggle-bram` vs `spine-haggle-karim`
+   - Claiming unowned items/gold: `spine-unowned-gold`, `spine-unowned-potion`, `spine-claim-unauthored-wand`
+   - Half-cover ranged attacks: `shoot-through-the-window` vs `space-story-cover-cart`
+3. **Broaden coverage across all GM duties in running an adventure:** `bench-v1` put all 48 probes on `roll-requirement-service.ts` alone. Spend the freed-up suite budget on wider, non-overlapping coverage of what a GM actually has to do across `@d20/gm-core`:
+   - **5E Rulings (`roll-requirement-service.ts`):** Keep the strongest single-turn separators (`lantern-light-no-spell`, `flame-blade-evoke-and-strike`, `hurl-unknown-fireball`, `tactical-sap`, `abjure-foes`, `spine-charmed-attack-charmer`, `grapple-escape`), plus distinct post-`bench-v1` mechanics (kept costly spell materials like *Identify*/*Chromatic Orb*, Blinded/Deafened sensory auto-fail, multi-condition tactical positioning).
+   - **Encounter Exits & Transitions (`exit-check-service.ts`):** Recognizing when the party actually triggers an authored exit vs staying in the scene, without inventing exits or cutting scenes short.
+   - **NPC Tactics, Stance & Continuity (`npc-turn-service.ts`, `npc-turn-intent-service.ts`):** NPCs making coherent tactical choices, honoring hostile/friendly attitudes, and avoiding repeated lines or dead-NPC resurrections.
+   - **Scene State & World-State Memory (`scene-state.ts`, `world-state.ts`):** Holding irreversible scene facts (raised alarms, fled NPCs, broken trust) against later bluffs and carrying faction/NPC consequences across encounters (`expectWorld`).
+   - **Secrets & Information Discipline (`knowledge.ts`, `authored.ts`):** Not leaking GM notes, hidden creatures, or unrevealed plot details before players discover them.
+   - **Party Spotlight, AI Companions & Stage Hygiene (`ai-pc-turn-service.ts`, `advance-turn-prompt-service.ts`):** Running multi-hero scenes cleanly (rotating Open Spotlight, no hijacking human PCs, zero invalid `stageDrops`, no dead-turn stalls).
+   - **Reactions, Hazards & Pacing (`reaction-pending.ts`, `legendary-action-service.ts`, `narrative-generation-service.ts`):** Handling opportunity/reaction triggers, environmental hazards alongside normal moves, and recovering cleanly from off-script or adversarial player detours (expanding on high-signal plans like `kord-pushback`, `kord-ai`, and `summons-odd`).
+
+- **Target size:** Keep total per-model cost roughly comparable to `bench-v1` (~5–6 plans, ~40–50 diverse probes/checks, 3 runs each, ~10M fresh tokens/model), verified with `--dry-run` and `usage-gate.ts` before freezing.
 
 ### Phase 4: Tighter Code Gates (& Optional Story Quality Judge)
 - Promote `stageDrops` to a pass/fail gate on plans (calibrated from `bench-v1` + Phase 1 data).
