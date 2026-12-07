@@ -293,6 +293,38 @@ export function NewGame(props: {
     ["solo", "Solo", false],
     ["open", "Open Invite", !info.options],
   ] as const
+  const siteBadge = (
+    <Presence show={hosting && Boolean(props.hostSite)} motion="fade" asChild>
+      {props.hostSite && (
+        <div
+          title={
+            props.hostSite.local
+              ? "Local dev server — invite links only work on this computer."
+              : "Live site — friends can join from any browser."
+          }
+          className={cn(
+            "inline-flex items-center gap-2 rounded-md border px-2 py-0.5 font-sans text-3xs leading-snug",
+            props.hostSite.local
+              ? "border-accent-400/30 bg-accent-400/10 text-accent-200"
+              : "border-white/15 bg-white/[0.04] text-white/75"
+          )}
+        >
+          <span className="font-mono">{props.hostSite.label}</span>
+          {props.hostSite.onSwitch && props.hostSite.otherLabel && (
+            <Button
+              variant="plain"
+              type="button"
+              disabled={props.busy}
+              onClick={props.hostSite.onSwitch}
+              className="border-l border-current/25 pl-2 font-sans text-3xs font-medium text-white/90 underline-offset-2 transition-colors hover:text-white hover:underline disabled:opacity-40"
+            >
+              Use {props.hostSite.otherLabel}
+            </Button>
+          )}
+        </div>
+      )}
+    </Presence>
+  )
   return (
     <section className={cn(cardVariants({ variant: "frame" }), "flex max-h-[94%] w-[min(72rem,96vw)] flex-col text-left backdrop-blur-xl")}>
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-7 pb-5">
@@ -301,11 +333,16 @@ export function NewGame(props: {
             <ModuleCover id={info.id} title={info.title} players={info.players} className="border border-white/15" />
           </div>
           <div className="flex min-w-0 flex-col gap-5">
-            {info.teaser && (
+            {info.teaser ? (
               <div>
-                <div className={cn(siteLabel, "mb-2")}>The adventure</div>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className={siteLabel}>The adventure</div>
+                  {siteBadge}
+                </div>
                 <p className="max-w-[70ch] text-base text-zinc-300">{info.teaser}</p>
               </div>
+            ) : (
+              hosting && Boolean(props.hostSite) && <div className="flex justify-end">{siteBadge}</div>
             )}
             <div>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -529,27 +566,6 @@ export function NewGame(props: {
         </Presence>
         <Presence show={hosting && sized && !hostable} motion="fade" asChild>
           <p className="text-sm text-accent-300">{flex ? "Add a guest seat." : "Play a hero, or invite at least two."}</p>
-        </Presence>
-        <Presence show={hosting && Boolean(props.hostSite)} motion="fade" asChild>
-          {props.hostSite && (
-            <div
-              className={cn(
-                "flex items-center gap-2 rounded-lg border px-3 py-1.5 font-sans text-xs",
-                props.hostSite.local
-                  ? "border-accent-400/30 bg-accent-400/10 text-accent-200"
-                  : "border-white/20 bg-white/[0.06] text-white/80"
-              )}
-            >
-              <span>
-                Hosting on {props.hostSite.label} ({props.hostSite.local ? "local only" : "live site"})
-              </span>
-              {props.hostSite.onSwitch && props.hostSite.otherLabel && (
-                <Button variant="outline" size="xs" type="button" disabled={props.busy} onClick={props.hostSite.onSwitch}>
-                  Use {props.hostSite.otherLabel}
-                </Button>
-              )}
-            </div>
-          )}
         </Presence>
         {props.onCancel && (
           <Button variant="caps" disabled={props.busy} onClick={props.onCancel}>
