@@ -298,8 +298,46 @@ export type SpeakPhase =
 
 export type Speaking = { done: Promise<boolean>; stop: () => void; pause: () => void; resume: () => void; progress: () => number; phase?: () => SpeakPhase }
 
+// Halfband 2x windowed-sinc upsampler (Blackman window, 16 taps per odd sample). Kokoro outputs 24 kHz PCM while
+// macOS/WebKit runs AudioContext at 48 kHz; WebKit's AudioBufferSourceNode linearly interpolates mismatched rates,
+// creating mirrored spectral aliasing above 12 kHz and extra real-time work on the audio IO thread. Upsampling once
+// per clip gives a bandlimited 48 kHz buffer with >65 dB stopband rejection and 1:1 playback on 48 kHz devices.
+const UPSAMPLE_HALF = 8
+const UPSAMPLE_TAPS = (() => {
+  const taps = new Float32Array(UPSAMPLE_HALF)
+  let sum = 0
+  for (let k = 0; k < UPSAMPLE_HALF; k++) {
+    const d = k + 0.5
+    const sinc = (k % 2 === 0 ? 1 : -1) / (Math.PI * d)
+    const win = 0.42 + 0.5 * Math.cos((Math.PI * d) / UPSAMPLE_HALF) + 0.08 * Math.cos((2 * Math.PI * d) / UPSAMPLE_HALF)
+    taps[k] = sinc * win
+    sum += taps[k]
+  }
+  const scale = 0.5 / sum
+  for (let k = 0; k < UPSAMPLE_HALF; k++) taps[k] *= scale
+  return taps
+})()
+
+export function upsample2x(input: Float32Array): Float32Array {
+  const len = input.length
+  const out = new Float32Array(len * 2)
+  if (!len) return out
+  const last = len - 1
+  for (let n = 0; n < len; n++) {
+    out[n * 2] = input[n]
+    let acc = 0
+    for (let k = 0; k < UPSAMPLE_HALF; k++) {
+      const a = n - k
+      const b = n + 1 + k
+      acc += UPSAMPLE_TAPS[k] * (input[a < 0 ? 0 : a] + input[b > last ? last : b])
+    }
+    out[n * 2 + 1] = acc
+  }
+  return out
+}
+
 export interface SpeakRuntime {
-  context: Pick<AudioContext, "currentTime" | "createGain" | "createBufferSource" | "createBuffer">
+  context: Pick<AudioContext, "currentTime" | "createGain" | "createBufferSource" | "createBuffer"> & { sampleRate?: number }
   voiceBus: AudioNode
   duck: () => () => void
   onSoundOff: (cb: () => void) => () => void
@@ -470,8 +508,11 @@ export function createSpeaking(
         }
         runtime.markSpoken()
         heardAny = true
-        const buffer = c.createBuffer(1, clip.audio.length, clip.rate)
-        buffer.copyToChannel(clip.audio as Float32Array<ArrayBuffer>, 0)
+        const use2x = typeof c.sampleRate === "number" && c.sampleRate >= clip.rate * 1.5
+        const samples = use2x ? upsample2x(clip.audio) : clip.audio
+        const rate = use2x ? clip.rate * 2 : clip.rate
+        const buffer = c.createBuffer(1, samples.length, rate)
+        buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0)
         const p: Piece = { buffer, start: Math.max(at, now()), weight: lines[i].text.length, sentence: lines[i].sentence, first: lines[i - 1]?.sentence !== lines[i].sentence }
         at = p.start + buffer.duration
         placed[i] = p

@@ -26,7 +26,9 @@ const buses = new Map<Bus, GainNode>()
 const running = new Set<() => void>()
 
 function create() {
-  const c = new AudioContext()
+  // Prioritize sustained, glitch-free playback over minimum latency: default "interactive" asks macOS CoreAudio for a
+  // 128-frame (2.67 ms) IO buffer, which overloads and drops audio cycles while 3D rendering or screen recording runs.
+  const c = new AudioContext({ latencyHint: "playback" })
   master = c.createGain()
   master.gain.value = MASTER
   master.connect(c.destination)

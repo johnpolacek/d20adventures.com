@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { createSpeaking, type NarratorClip, type SpeakRuntime } from "./narrator"
+import { createSpeaking, type NarratorClip, type SpeakRuntime, upsample2x } from "./narrator"
 
 function createMockRuntime(
   synthesize: SpeakRuntime["synthesize"],
@@ -181,4 +181,56 @@ test("stopping a paragraph aborts the sentences still being made", async () => {
   assert.ok(signals.every((s) => !s.aborted))
   sp.stop()
   assert.ok(signals.every((s) => s.aborted))
+})
+
+test("upsample2x doubles length, preserves DC, and suppresses >12 kHz mirror imaging", () => {
+  // Unity DC gain on a constant signal.
+  const dc = new Float32Array(64).fill(0.5)
+  const dcUp = upsample2x(dc)
+  assert.equal(dcUp.length, 128)
+  for (let i = 0; i < dcUp.length; i++) assert.ok(Math.abs(dcUp[i] - 0.5) < 1e-5)
+
+  // A 6 kHz tone at 24 kHz has a linear-interpolation mirror image at 18 kHz (24k - 6k) when played at 48 kHz.
+  // Halfband sinc upsampling must preserve 6 kHz while crushing 18 kHz by >60 dB.
+  const n = 256
+  const tone = new Float32Array(n)
+  for (let i = 0; i < n; i++) tone[i] = Math.sin((2 * Math.PI * 6000 * i) / 24000)
+  const up = upsample2x(tone)
+  assert.equal(up.length, n * 2)
+
+  // Measure DFT magnitude at 6 kHz and its mirror 18 kHz over the steady interior (skip filter edges).
+  const start = 32
+  const len = up.length - 64
+  const magAt = (hz: number) => {
+    let re = 0
+    let im = 0
+    for (let i = 0; i < len; i++) {
+      const w = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (len - 1)))
+      const phi = (2 * Math.PI * hz * i) / 48000
+      re += up[start + i] * w * Math.cos(phi)
+      im -= up[start + i] * w * Math.sin(phi)
+    }
+    return Math.hypot(re, im)
+  }
+  const fundamental = magAt(6000)
+  const mirror = magAt(18000)
+  const rejectionDb = 20 * Math.log10(fundamental / Math.max(mirror, 1e-12))
+  assert.ok(rejectionDb > 60, `expected >60 dB mirror rejection, got ${rejectionDb.toFixed(1)} dB`)
+})
+
+test("createSpeaking upsamples 24 kHz clips to 48 kHz when the AudioContext runs at 48 kHz", async () => {
+  let created: { length: number; rate: number } | null = null
+  const mock = createMockRuntime(() => Promise.resolve({ audio: new Float32Array(2400), rate: 24000 }))
+  mock.runtime.context.sampleRate = 48000
+  const orig = mock.runtime.context.createBuffer
+  mock.runtime.context.createBuffer = (channels, length, rate) => {
+    created = { length, rate }
+    return orig(channels, length, rate)
+  }
+
+  const sp = createSpeaking("A clean voice in a dark wood.", "bf_emma", mock.runtime)
+  assert.ok(sp)
+  await new Promise((r) => setTimeout(r, 15))
+  assert.deepEqual(created, { length: 4800, rate: 48000 })
+  sp.stop()
 })

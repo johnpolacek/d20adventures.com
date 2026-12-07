@@ -1,7 +1,8 @@
 import { mkdirSync } from "node:fs"
+import { availableParallelism, setPriority } from "node:os"
 import { dirname, join } from "node:path"
 import { createInterface } from "node:readline"
-import { env } from "@huggingface/transformers"
+import { AutoTokenizer, env, StyleTextToSpeech2Model } from "@huggingface/transformers"
 import type { Pronunciations } from "@d20/ui/sound/pronunciations"
 import { KokoroTTS } from "kokoro-js"
 import { phonemize } from "@d20/ui/sound/phonemize"
@@ -13,15 +14,30 @@ import { phonemize } from "@d20/ui/sound/phonemize"
 //   {"kind":"speak","text":"…","voice":"bf_emma"} → {"audio":"<base64 16-bit PCM>","rate":24000}
 // Any failure answers {"error":"…"}. The model (about 90 MB) is fetched once into the app's data folder.
 
+// Background synthesis runs while the current sentence plays and 3D WebGL renders: lower OS priority and cap ONNX
+// threads so CPU prefetch never starves CoreAudio's real-time render thread.
+try {
+  setPriority(10)
+} catch {}
+
 console.log = console.warn = console.error = () => {}
 const MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX"
 const models = join(dirname(process.argv[2]), "models")
 mkdirSync(models, { recursive: true })
 env.cacheDir = models
 
+const THREADS = Math.max(1, Math.min(2, Math.floor(availableParallelism() / 2)))
+
 let model: Promise<KokoroTTS> | null = null
 const load = () => {
-  model ??= KokoroTTS.from_pretrained(MODEL, { dtype: "q8", device: "cpu" })
+  model ??= Promise.all([
+    StyleTextToSpeech2Model.from_pretrained(MODEL, {
+      dtype: "q8",
+      device: "cpu",
+      session_options: { intraOpNumThreads: THREADS, interOpNumThreads: 1 },
+    }),
+    AutoTokenizer.from_pretrained(MODEL),
+  ]).then(([ttsModel, tokenizer]) => new KokoroTTS(ttsModel as StyleTextToSpeech2Model, tokenizer))
   model.catch(() => (model = null))
   return model
 }
