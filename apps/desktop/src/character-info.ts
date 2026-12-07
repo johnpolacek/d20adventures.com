@@ -5,6 +5,7 @@ import { conditionLabel } from "@d20/gm-core/utils/condition-label"
 import type { CardInfo } from "@d20/ui/stage/character-card"
 import type { OrderRow } from "@d20/ui/stage/reaction-view"
 import type { Standing } from "@d20/ui/stage/standing"
+import { formatStatParts } from "@d20/ui/utils"
 
 const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`)
 
@@ -15,19 +16,44 @@ function sheetDetails(sheet: SheetView, hitDiceUsed = 0): NonNullable<CardInfo["
       label: "Sheet",
       items: [
         `Level ${sheet.level} ${sheet.speciesName} ${sheet.className}${sheet.subclassName ? `, ${sheet.subclassName}` : ""}, ${sheet.backgroundName}`,
-        `Armor Class ${sheet.armorClass}, Initiative ${signed(sheet.initiative)}, Speed ${sheet.speed} ft.`,
-        `Passive Perception ${sheet.passivePerception}, Proficiency ${signed(sheet.proficiencyBonus)}`,
+        {
+          chips: [
+            { text: `Armor Class ${sheet.armorClass}`, tip: formatStatParts(sheet.breakdown.armorClass) },
+            { text: `Initiative ${signed(sheet.initiative)}`, tip: formatStatParts(sheet.breakdown.initiative, true) },
+            { text: `Speed ${sheet.speed} ft.`, tip: formatStatParts(sheet.breakdown.speed) },
+          ],
+        },
+        {
+          chips: [
+            { text: `Passive Perception ${sheet.passivePerception}`, tip: formatStatParts(sheet.breakdown.passivePerception) },
+            { text: `Proficiency ${signed(sheet.proficiencyBonus)}`, tip: `Level ${sheet.level}` },
+          ],
+        },
         `Hit Dice ${Math.max(0, sheet.level - hitDiceUsed)} of ${sheet.level}, d${sheet.hitDie}`,
       ],
     },
-    { label: "Saving Throws", items: [sheet.abilities.map((a) => `${a.name.slice(0, 3)} ${signed(a.save)}`).join(", ")] },
+    {
+      label: "Saving Throws",
+      items: [
+        {
+          chips: sheet.abilities.map((a) => ({
+            text: `${a.name.slice(0, 3)} ${signed(a.save)}`,
+            tip: formatStatParts(sheet.breakdown.saves[a.id], true),
+          })),
+        },
+      ],
+    },
     {
       label: "Skill Checks",
       items: [
-        sheet.skills
-          .filter((s) => s.proficient)
-          .map((s) => `${s.name} ${signed(s.bonus)}`)
-          .join(", "),
+        {
+          chips: sheet.skills
+            .filter((s) => s.proficient)
+            .map((s) => ({
+              text: `${s.name} ${signed(s.bonus)}`,
+              tip: formatStatParts(sheet.breakdown.skills[s.id], true),
+            })),
+        },
       ],
     },
     { label: "Features", items: sheet.features.map((f) => (f.uses ? `${f.name}, ${f.uses.left} of ${f.uses.count}, ${f.uses.recharge}` : f.name)) },

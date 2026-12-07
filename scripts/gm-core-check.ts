@@ -584,7 +584,17 @@ async function npcFixedOutcome() {
   const scene = { present: [owlbear, lyra] }
   answer = { check: "cast", spell: "ray-of-frost", targets: ["owlbear"] }
   assert.deepEqual(await readAction("Lyra casts Ray of Frost.", lyra, scene), {
-    roll: { cast: { spell: "ray-of-frost", targets: ["owlbear"] }, rollType: "Ray of Frost", difficulty: 13, modifier: 5, mode: "normal" },
+    roll: {
+      cast: { spell: "ray-of-frost", targets: ["owlbear"] },
+      rollType: "Ray of Frost",
+      difficulty: 13,
+      modifier: 5,
+      modifierParts: [
+        { from: "Proficiency", value: 2 },
+        { from: "Intelligence", value: 3 },
+      ],
+      mode: "normal",
+    },
   })
   // A spell and a target given by name are taken for their ids.
   answer = { check: "cast", spell: "Charm Person", targets: ["Owlbear"] }

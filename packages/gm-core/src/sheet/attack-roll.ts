@@ -2,7 +2,7 @@ import { hasFled, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import type { FollowKey, RequiredAttack, RequiredRoll } from "../validations/roll-requirement-schema"
 import { type Acting, attackModesFromActions, hideRoll } from "./actions"
 import { attackStockRuling, useOf } from "./ammunition"
-import { type Attack, attacksOf, averageDamage } from "./attack"
+import { type Attack, attackBonusParts, attacksOf, averageDamage } from "./attack"
 import { combineModes, type RollMode } from "./check"
 import { classCovers, type FollowRule, followRules, withAdvantageBarred } from "./class-rules"
 import { attackModesFrom, cannotAttack, hasCondition, type ModeSource } from "./conditions"
@@ -143,6 +143,7 @@ export function attackRequirement(ask: AttackAsk): { roll: RequiredAttack } | { 
     ...(elusive ? [elusive] : []),
   ]
   const counted = cover === "half" || cover === "three-quarters" ? cover : undefined
+  const modifierParts = attackBonusParts(character, attack)
   return {
     roll: {
       attack: {
@@ -157,6 +158,7 @@ export function attackRequirement(ask: AttackAsk): { roll: RequiredAttack } | { 
       rollType: attack.name,
       difficulty: armorClass + coverBonus(cover),
       modifier: attack.bonus,
+      ...(modifierParts?.length ? { modifierParts } : {}),
       mode: combineModes([picked, ...typed.map((source) => source.mode)]),
       ...(reasons.length ? { reasons } : {}),
       ...(ask.after && Object.keys(ask.after).length ? { after: ask.after } : {}),

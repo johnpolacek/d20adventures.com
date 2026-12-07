@@ -248,6 +248,19 @@ export function cannotAttack(attacker: Afflicted, target: Afflicted, present?: r
   return (attacker.conditions ?? []).some((entry) => CONDITION_RULES[entry.id].source === "source" && !!entry.source && entry.source === target.id && !shut.includes(entry.id))
 }
 
+/** Skills used to interact socially with another creature (SRD 5.2.1 Charmed: Social Advantage). */
+export const socialSkills = ["deception", "intimidation", "performance", "persuasion"] as const
+
+/**
+ * Whether `target` is Charmed by `charmer` (unless an aura of one in `present` suppresses Charmed), giving `charmer`
+ * Advantage on social ability checks targeting them.
+ */
+export function isCharmedBy(target: Afflicted, charmer: Afflicted, present?: readonly Afflicted[]): boolean {
+  if (!charmer.id) return false
+  const shut = present ? featureImmunities(target, present) : []
+  return (target.conditions ?? []).some((entry) => entry.id === "charmed" && entry.source === charmer.id && !shut.includes("charmed"))
+}
+
 /** Whether a hit on this target is a Critical Hit whatever the die shows: the target is Paralyzed or Unconscious and the attacker is within 5 feet. */
 export const criticalWhenHit = (target: Afflicted, near: boolean): boolean => near && borne(target).some((entry) => CONDITION_RULES[entry.id].criticalWhenHitNear)
 

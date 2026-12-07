@@ -22,6 +22,9 @@ import type { Order, OrderRow, ReactionId } from "./reaction-view"
 import { DeathSaveMarks } from "./roll-parts"
 import { type Standing, standingWords, WOUND_TONE } from "./standing"
 
+export type DetailChip = { text: string; tip?: string }
+export type DetailItem = string | { chips: DetailChip[] }
+
 export interface CardInfo {
   id: string
   name: string
@@ -51,7 +54,7 @@ export interface CardInfo {
   // Present when this NPC operates a merchant stall in the current encounter.
   merchant?: { id: string; name: string }
   lines?: string[]
-  details?: Array<{ label: string; items: string[] }>
+  details?: Array<{ label: string; items: DetailItem[] }>
 }
 
 export function CharacterCard({
@@ -150,9 +153,22 @@ export function CharacterCard({
           <div key={section.label}>
             <h3 className={cn(eyebrow, "mt-4 mb-2")}>{section.label}</h3>
             <ul className="space-y-2 text-xs leading-relaxed text-foreground">
-              {section.items.map((item, index) => (
-                <li key={`${index}:${item}`}>{item}</li>
-              ))}
+              {section.items.map((item, index) =>
+                typeof item === "string" ? (
+                  <li key={`${index}:${item}`}>{item}</li>
+                ) : (
+                  <li key={`${index}:chips`}>
+                    {item.chips.map((chip, chipIndex) => (
+                      <span key={`${chipIndex}:${chip.text}`}>
+                        {chipIndex > 0 ? ", " : null}
+                        <Tip label={chip.tip}>
+                          <span>{chip.text}</span>
+                        </Tip>
+                      </span>
+                    ))}
+                  </li>
+                )
+              )}
             </ul>
           </div>
         ))}

@@ -7,13 +7,14 @@ import { z } from "zod"
 import type { Shape } from "../types/character"
 import { blockOf } from "./blocks"
 import type { ConditionEntry } from "./condition-entry"
-import { d20Penalty } from "./conditions"
-import { deriveSheet } from "./derive"
+import { d20Penalty, exhaustionOf } from "./conditions"
+import { deriveSheet, type StatPart } from "./derive"
 import { itemCheckModes } from "./item-effects"
-import { itemBonus } from "./items"
+import { itemBonus, itemBonusParts } from "./items"
 import { shapedModifiers, shapeOf } from "./shape"
 import type { Sheet } from "./sheet"
 import type { Side } from "./sides"
+import { d20PenaltyFromSpells } from "./spell-effects"
 import type { SpellEffect } from "./turn-effect"
 
 /** What is rolled: one of the eighteen skills, a bare ability, or a saving throw. */
@@ -76,12 +77,61 @@ const checkByMenuId = new Map(checkMenu.map((entry) => [entry.id, entry.check]))
 export const checkMenuIds = checkMenu.map((entry) => entry.id) as [string, ...string[]]
 export const checkFromMenu = (id: string): Check | undefined => checkByMenuId.get(id)
 
-/**
- * The bonus a character adds to the d20 for a check. A hero's comes from its sheet. An NPC's comes from the SRD stat
+/** The bonus a character adds to the d20 for a check. A hero's comes from its sheet. An NPC's comes from the SRD stat
  * block it names, or the Commoner's when it names none: the skill bonus the block prints, or the ability's modifier.
  * Exhaustion takes 2 off for each level. Nothing is rolled for a hero with no sheet.
  */
 export const checkBonus = (character: Roller, check: Check, instead?: AbilityId): number => baseBonus(character, check, instead) - d20Penalty(character)
+
+/**
+ * Named parts that sum to a hero's check or saving throw modifier, for roll-card tooltips. Returns undefined for NPC
+ * stat blocks or when a rare override prevents an exact sum.
+ */
+export function checkBonusParts(character: Roller, check: Check, extras?: { total?: number; saveBonus?: number; aura?: number }): StatPart[] | undefined {
+  if (!character.sheet) return undefined
+  const derived = deriveSheet(character.sheet)
+  const shape = shapeOf(character)
+  const penalties: StatPart[] = []
+  const exhaustion = exhaustionOf(character)
+  if (exhaustion > 0) penalties.push({ from: "Exhaustion", value: -2 * exhaustion })
+  const spellPenalty = d20PenaltyFromSpells(character)
+  if (spellPenalty > 0) penalties.push({ from: "Spell", value: -spellPenalty })
+  if (extras?.saveBonus) penalties.push({ from: "Spell", value: extras.saveBonus })
+  if (extras?.aura) penalties.push({ from: "Aura of Protection", value: extras.aura })
+
+  let base: StatPart[]
+  if (shape) {
+    const printed = check.kind === "skill" ? shape.skills?.[check.skill] : check.kind === "save" ? shape.abilities[check.ability].save : undefined
+    const own = baseBonus(character, check)
+    if (printed !== undefined && printed >= own) {
+      base = [{ from: shape.name, value: printed }]
+    } else {
+      const mods = shapedModifiers(derived.abilityModifiers, shape, character.shape)
+      const ability = checkAbility(check)
+      const name = abilityById.get(ability)?.name ?? ability.toUpperCase()
+      const ownParts =
+        check.kind === "skill"
+          ? derived.breakdown.skills[check.skill]
+          : check.kind === "save"
+            ? derived.breakdown.saves[check.ability]
+            : [{ from: name, value: derived.abilityModifiers[ability] }, ...itemBonusParts(character.sheet, "ability-checks")]
+      base = [{ from: `${shape.name} (${name})`, value: mods[ability] }, ...ownParts.slice(1)]
+    }
+  } else {
+    const ability = checkAbility(check)
+    const name = abilityById.get(ability)?.name ?? ability.toUpperCase()
+    base =
+      check.kind === "skill"
+        ? [...derived.breakdown.skills[check.skill]]
+        : check.kind === "save"
+          ? [...derived.breakdown.saves[check.ability]]
+          : [{ from: name, value: derived.abilityModifiers[ability] }, ...itemBonusParts(character.sheet, "ability-checks")]
+  }
+  const parts = [...base, ...penalties]
+  const sum = parts.reduce((total, part) => total + part.value, 0)
+  if (extras?.total !== undefined && sum !== extras.total) return undefined
+  return parts
+}
 
 function baseBonus(character: Roller, check: Check, instead?: AbilityId): number {
   if (character.sheet) {

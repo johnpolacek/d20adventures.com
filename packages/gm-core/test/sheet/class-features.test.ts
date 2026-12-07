@@ -117,8 +117,12 @@ test("the second attack goes at the same target, or at the nearest the weapon re
   const floor = { solids: [], doors: [] }
   const first: RequiredRoll = { attack: { weapon: "warhammer", target: "owlbear" }, rollType: "Warhammer", difficulty: 13, modifier: 7, mode: "normal", after: { attacks: 1 } }
   // The Owlbear still stands: the second swing goes at it, +7 against its Armor Class 13, with nothing more to follow.
+  const hammerParts = [
+    { from: "Strength", value: 4 },
+    { from: "Proficiency", value: 3 },
+  ]
   const again = followingRoll({ character: her, made: first, present: [her, owlbear, near, far], floor })
-  assert.deepEqual(again, { attack: { weapon: "warhammer", target: "owlbear" }, rollType: "Warhammer", difficulty: 13, modifier: 7, mode: "normal", after: { struck: ["owlbear"] } })
+  assert.deepEqual(again, { attack: { weapon: "warhammer", target: "owlbear" }, rollType: "Warhammer", difficulty: 13, modifier: 7, modifierParts: hammerParts, mode: "normal", after: { struck: ["owlbear"] } })
   // That second attack leaves nothing after it.
   assert.equal(followingRoll({ character: her, made: again as RequiredRoll, present: [her, owlbear, near, far], floor }), undefined)
   // The Owlbear is down: the swing goes at the Bandit beside her, Armor Class 12, and never the one 30 feet off.
@@ -128,6 +132,7 @@ test("the second attack goes at the same target, or at the nearest the weapon re
     rollType: "Warhammer",
     difficulty: 12,
     modifier: 7,
+    modifierParts: hammerParts,
     mode: "normal",
     after: { struck: ["owlbear"] },
   })

@@ -1560,6 +1560,7 @@ export function StagePlay(props: {
         skill: rr.rollType,
         dc: rr.difficulty,
         modifier: rr.modifier,
+        ...(rr.modifierParts?.length ? { modifierParts: rr.modifierParts } : {}),
         ...(rr.mode === "advantage" || rr.mode === "disadvantage" ? { mode: rr.mode, reasons: rr.reasons } : {}),
         ...("attack" in rr ? { target: nameOf(storyNames(turn?.characters ?? []), rr.attack.target) } : {}),
         // A spell with a spell attack is thrown at its first target, against that target's Armor Class.

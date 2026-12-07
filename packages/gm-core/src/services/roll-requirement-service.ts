@@ -7,17 +7,17 @@ import { checkModesFromActions, HIDE_DC, hideRoll, type TakenAction } from "../s
 import { stockWords } from "../sheet/ammunition"
 import { attacksOf } from "../sheet/attack"
 import { attackAfter, attackRequirement, followRule, type InScene } from "../sheet/attack-roll"
-import { checkFromMenu, checkMenu, checkMenuIds, checkName, combineModes, DIFFICULTY_CLASSES, difficulties, rollModes, sheetModes, spellcastingAbilityOf } from "../sheet/check"
+import { checkBonusParts, checkFromMenu, checkMenu, checkMenuIds, checkName, combineModes, DIFFICULTY_CLASSES, difficulties, rollModes, sheetModes, spellcastingAbilityOf } from "../sheet/check"
 import { type ChoiceRule, choiceRules, classBonusCast, classCastingBar, classCheckBonus, classCheckModes, type Featured, seesRules, shapedCast, withAdvantageBarred } from "../sheet/class-rules"
 import { type ConditionEntry, conditionSpans } from "../sheet/condition-entry"
 import { costlyMaterial, packSpends, payMaterial, valuableWords } from "../sheet/costly-materials"
-import { CONDITION_RULES, cannotAttack, checkModesFrom, conditionWords, isHidden, lostSensesOf, type ModeSource, type SenseRequirement, senseFailedBy, senseRequirements } from "../sheet/conditions"
+import { type Afflicted, CONDITION_RULES, cannotAttack, checkModesFrom, conditionWords, isCharmedBy, isHidden, lostSensesOf, type ModeSource, type SenseRequirement, senseFailedBy, senseRequirements, socialSkills } from "../sheet/conditions"
 import type { ActiveHotspot, EncounterMode, ReplyTarget } from "../sheet/encounter-mode"
 import { bonusActionsOf, bonusDisengages, bonusRuleFor, usable } from "../sheet/features"
 import { found, type Hider, hiddenFrom, searchRoll } from "../sheet/hiding"
 import { chargedFeet, escapeFrom, strengthAndProficiency } from "../sheet/hit-riders"
 import { itemCastingWords, menuId } from "../sheet/item-use"
-import { itemName, itemWords } from "../sheet/items"
+import { itemBonusParts, itemName, itemWords } from "../sheet/items"
 import { ROOM_SPOTS } from "../sheet/room"
 import { type MoveAsk, type Moved, mayHide, moveBudget, takeMove, takeTeleport, withMove } from "../sheet/moves"
 import type { EncounterFloor } from "../sheet/placement"
@@ -99,7 +99,7 @@ const rollPickSchema = z.object({
     .max(80)
     .optional()
     .describe(
-      'For an attack: the id of who is attacked, from Who Is Here. For "help": the id of the ally helped, or of the enemy an ally will attack. For "persuasion": the id of the NPC addressed, from Who Is Here'
+      'For an attack: the id of who is attacked, from Who Is Here. For "help": the id of the ally helped, or of the enemy an ally will attack. For a social check ("persuasion", "deception", "intimidation", "performance"): the id of who is addressed, from Who Is Here'
     ),
   helps: z.string().max(40).optional().describe('For "help" given to an ally\'s check, or a spell cast for one skill such as Guidance: the id of the skill it is for'),
   bonus: z.string().max(40).optional().describe("The id of one of the character's own Bonus Actions they also use this turn, from Their Bonus Actions"),
@@ -1097,11 +1097,22 @@ Action: "${action}"
           // No Advantage at all against one whose feature bars it (Elusive).
           const { picked, typed, barred } = withAdvantageBarred(target, pick.mode ?? "normal", found)
           const reasons = [...(picked !== "normal" && pick.reason?.trim() ? [pick.reason.trim()] : []), ...typed.map((source) => source.from), ...(barred ? [barred] : [])]
+          const spellModParts = (() => {
+            if (!character.sheet || !casting.ability) return undefined
+            const pb = casting.attackBonus - casting.modifier - itemBonusParts(character.sheet, "spell-attack-rolls").reduce((sum, part) => sum + part.value, 0)
+            const parts = [
+              ...(pb !== 0 ? [{ from: "Proficiency", value: pb }] : []),
+              ...(casting.modifier !== 0 ? [{ from: abilityById.get(casting.ability)?.name ?? casting.ability.toUpperCase(), value: casting.modifier }] : []),
+              ...itemBonusParts(character.sheet, "spell-attack-rolls"),
+            ]
+            return parts.reduce((sum, part) => sum + part.value, 0) === casting.attackBonus ? parts : undefined
+          })()
           const rollRequirement: ChosenRoll = {
             cast,
             rollType: spell.name,
             difficulty: armorClass + coverBonus(spaced?.cover[target.id] ?? "none"),
             modifier: casting.attackBonus,
+            ...(spellModParts?.length ? { modifierParts: spellModParts } : {}),
             mode: combineModes([picked, ...typed.map((source) => source.mode)]),
             ...(reasons.length ? { reasons } : {}),
           }
@@ -1199,7 +1210,13 @@ Action: "${action}"
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })
           return { roll: null, ...also }
         }
-        const roll = chosenBonus ? { ...made.roll, modifier: made.roll.modifier + chosenBonus } : made.roll
+        const roll = chosenBonus
+          ? {
+              ...made.roll,
+              modifier: made.roll.modifier + chosenBonus,
+              ...(made.roll.modifierParts ? { modifierParts: [...made.roll.modifierParts, { from: "Feature", value: chosenBonus }] } : {}),
+            }
+          : made.roll
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: true, ...roll })
         return { roll, ...also }
       }
@@ -1394,16 +1411,26 @@ Action: "${action}"
           pickTarget: pick.target,
           present: options?.present,
         }),
+        ...charmedSocialModesForCheck(character, check, {
+          target: options?.target,
+          pickTarget: pick.target,
+          present: options?.present,
+        }),
         ...(escaping?.hinders ? [{ mode: "disadvantage" as const, from: `${escaping.holder.name ?? "The grappler"}'s Grip` }] : []),
       ]
       const picked = pick.mode ?? "normal"
       const mode = combineModes([picked, ...typed.map((source) => source.mode)])
       const reasons = [...(picked !== "normal" && pick.reason?.trim() ? [pick.reason.trim()] : []), ...typed.map((source) => source.from)]
+      const saveBonus = saveBonusFor(character, check)
+      const aura = auraOnSave(character, check, options?.present ?? [])
+      const modifier = classCheckBonus(character, check) + saveBonus + aura
+      const modifierParts = checkBonusParts(character, check, { total: modifier, saveBonus, aura })
       const rollRequirement: ChosenRoll = {
         check,
         rollType: hiding ? hiding.rollType : seeking ? seeking.rollType : escaping ? `Escape (${checkName(check)})` : checkName(check),
         difficulty,
-        modifier: classCheckBonus(character, check) + saveBonusFor(character, check) + auraOnSave(character, check, options?.present ?? []),
+        modifier,
+        ...(modifierParts?.length ? { modifierParts } : {}),
         mode,
         ...(reasons.length ? { reasons } : {}),
         ...(stakes.length ? { stakes } : {}),
@@ -1452,4 +1479,27 @@ export function influenceModesForCheck(
   if (mode === "normal") return []
   const npcName = presentNpcs.find((p) => p.id === targetId)?.name ?? opts.target?.label ?? targetId
   return [{ mode, from: `${npcName} (${attitude})` }]
+}
+
+/**
+ * SRD 5.2.1 Charmed (Social Advantage): the charmer has Advantage on any social ability check targeting a creature
+ * they have Charmed, unless an aura suppresses Charmed.
+ */
+export function charmedSocialModesForCheck(
+  character: { id?: string },
+  check: { kind: string; skill?: string },
+  opts: {
+    target?: ReplyTarget
+    pickTarget?: string
+    present?: readonly (Afflicted & { id: string })[]
+  }
+): Array<{ mode: "advantage"; from: string }> {
+  if (!character.id || check.kind !== "skill" || !check.skill || !(socialSkills as readonly string[]).includes(check.skill)) return []
+  const others = (opts.present ?? []).filter((p) => p.id !== character.id && !isDead(p) && !hasFled(p) && p.hitPoints !== 0 && p.healthPercent !== 0)
+  const target =
+    (opts.target?.kind === "npc" ? others.find((p) => p.id === opts.target?.id) : undefined) ??
+    (opts.pickTarget ? others.find((p) => p.id === opts.pickTarget) : undefined) ??
+    (others.length === 1 ? others[0] : undefined)
+  if (!target || !isCharmedBy(target, character, opts.present)) return []
+  return [{ mode: "advantage", from: `${target.name ?? "Target"} Charmed` }]
 }

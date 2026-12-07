@@ -16,7 +16,8 @@ import { Fragment, useRef, useState } from "react"
 import { Button } from "../button"
 import { gsap, prefersReducedMotion, useGSAP } from "../motion"
 import { Presence } from "../presence"
-import { cn } from "../utils"
+import { Tip } from "../tooltip"
+import { cn, formatStatParts } from "../utils"
 import { D20Solid } from "./d20"
 import { rattle, verdict as sound, type Verdict } from "../sound/dice"
 import { eyebrow, useShort } from "./hud"
@@ -180,12 +181,14 @@ export function RollResult({
   // A Death Saving Throw's marks: the saves so far before the roll, and after it once the verdict is in.
   const saves = roll.kind === "death" ? (made ? (verdictIn ? made.deathSaves : undefined) : roll.deathSaves) : undefined
   // A `late` term arrives with the total.
-  const term = (sign: string, n: number, label?: string, late = true) => (
-    <span data-late={late ? "term" : undefined}>
-      <span className={cn("text-muted-foreground", compact ? "text-sm" : "text-base")}>{sign}</span>
-      <span className={cn("ml-2", compact ? "text-base" : "text-xl", label && "text-accent")}>{n}</span>
-      {label && <span className={cn(eyebrow, "ml-1 align-middle text-muted-foreground", compact && "text-4xs")}>{label}</span>}
-    </span>
+  const term = (sign: string, n: number, label?: string, late = true, tip?: string) => (
+    <Tip label={tip}>
+      <span data-late={late ? "term" : undefined}>
+        <span className={cn("text-muted-foreground", compact ? "text-sm" : "text-base")}>{sign}</span>
+        <span className={cn("ml-2", compact ? "text-base" : "text-xl", label && "text-accent")}>{n}</span>
+        {label && <span className={cn(eyebrow, "ml-1 align-middle text-muted-foreground", compact && "text-4xs")}>{label}</span>}
+      </span>
+    </Tip>
   )
   // Who rolls what, and what gives the roll Advantage or Disadvantage.
   const heading = (
@@ -264,13 +267,15 @@ export function RollResult({
           )}
         >
           {need ? (
-            <span className={cn("font-normal", compact ? "text-2xs" : "text-sm")}>
-              Roll <span className={cn("mx-0.5 font-bold text-accent", compact ? "text-base" : "text-xl")}>{need.number}</span> {need.words}
-            </span>
+            <Tip label={formatStatParts(roll.modifierParts, true)}>
+              <span className={cn("font-normal", compact ? "text-2xs" : "text-sm")}>
+                Roll <span className={cn("mx-0.5 font-bold text-accent", compact ? "text-base" : "text-xl")}>{need.number}</span> {need.words}
+              </span>
+            </Tip>
           ) : (
             <>
               <span className={cn(compact ? "text-base" : "text-xl", !landed && "opacity-30")}>{landed ? natural : "?"}</span>
-              {roll.modifier !== undefined && term(mod < 0 ? "−" : "+", Math.abs(mod), undefined, !asked)}
+              {roll.modifier !== undefined && term(mod < 0 ? "−" : "+", Math.abs(mod), undefined, !asked, formatStatParts(roll.modifierParts, true))}
               {inspired !== undefined && term("+", inspired, "Inspiration")}
               {adds.map((a, i) => (
                 <Fragment key={i}>{term(a.amount < 0 ? "−" : "+", Math.abs(a.amount), a.from)}</Fragment>

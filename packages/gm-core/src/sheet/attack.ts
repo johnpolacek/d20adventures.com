@@ -1,5 +1,6 @@
 import type { AbilityId, DamageTypeId, Size } from "@d20/srd"
 import { damageTypeIds } from "@d20/srd"
+import { abilityById } from "@d20/srd/abilities"
 import { equipmentById } from "@d20/srd/equipment"
 import { featById } from "@d20/srd/feats"
 import type { Monster } from "@d20/srd/schema/monsters"
@@ -22,9 +23,9 @@ import {
   reactionRule,
   turnEffectRule,
 } from "./class-rules"
-import { criticalWhenHit, d20Penalty, resistsAllDamage } from "./conditions"
+import { criticalWhenHit, d20Penalty, exhaustionOf, resistsAllDamage } from "./conditions"
 import { type DeathRules, type DeathSaves, type Fate, wardedWords, withDamage } from "./death"
-import { deriveSheet, trainedWith } from "./derive"
+import { deriveSheet, type StatPart, trainedWith } from "./derive"
 import { criticalFrom, type OncePerTurn, usedThisTurn } from "./feature-rules"
 import type { ConditionChange } from "./harm"
 import { type BlockRider, blockRidersOnHit, blockRiderWords, chargeOf, noLargerThan, type RiderHeld, readRiders, STAT_BLOCK_RIDER } from "./hit-riders"
@@ -38,7 +39,7 @@ import type { Sheet } from "./sheet"
 import { sameSide } from "./sides"
 import { BASE_REACH, type Cover, coverBonus, isNear, placedOf, type Standing, within } from "./space"
 import { enduringTraitOf } from "./species-traits"
-import { attackWithSpells, deflectedHit, markDamage, rollAdds, spellDamageImmunities, spellResistances, weaponDamageFromSpells } from "./spell-effects"
+import { attackWithSpells, d20PenaltyFromSpells, deflectedHit, markDamage, rollAdds, spellDamageImmunities, spellResistances, weaponDamageFromSpells } from "./spell-effects"
 import { combatStatsOf } from "./stat-block"
 import type { TurnEffect } from "./turn-effect"
 
@@ -124,6 +125,52 @@ export function weaponAttack(sheet: Sheet, weaponId: string): Attack {
     ...(weapon.attackType === "melee" ? { reach: BASE_REACH + properties.reduce((sum, id) => sum + (weaponPropertyById.get(id)?.reachBonusFeet ?? 0), 0) } : {}),
     ...(weapon.range ? { range: { normal: weapon.range.normal, long: weapon.range.long } } : {}),
   }
+}
+
+/** Named parts that sum to a hero's attack bonus, for roll-card tooltips. Returns undefined for NPC stat blocks. */
+export function attackBonusParts(character: Roller, attack: Attack): StatPart[] | undefined {
+  const sheet = character.sheet
+  if (!sheet) return undefined
+  const penalties: StatPart[] = []
+  const exhaustion = exhaustionOf(character)
+  if (exhaustion > 0) penalties.push({ from: "Exhaustion", value: -2 * exhaustion })
+  const spellPenalty = d20PenaltyFromSpells(character)
+  if (spellPenalty > 0) penalties.push({ from: "Spell", value: -spellPenalty })
+  const shape = shapeOf(character)
+  if (shape) {
+    const base = attack.bonus - penalties.reduce((sum, part) => sum + part.value, 0)
+    return [{ from: shape.name, value: base }, ...penalties]
+  }
+  const derived = deriveSheet(sheet)
+  const mods = derived.abilityModifiers
+  const label = (id: AbilityId) => abilityById.get(id)?.name ?? id.toUpperCase()
+  const magic = magicWeaponOf(sheet, attack.id)
+  if (attack.id === UNARMED_STRIKE) {
+    const dex = mods.dex > mods.str && attack.bonus === mods.dex + derived.proficiencyBonus + penalties.reduce((sum, part) => sum + part.value, 0)
+    const ability: AbilityId = dex ? "dex" : "str"
+    const out: StatPart[] = [{ from: label(ability), value: mods[ability] }, { from: "Proficiency", value: derived.proficiencyBonus }, ...penalties]
+    return out.reduce((sum, part) => sum + part.value, 0) === attack.bonus ? out : undefined
+  }
+  const weapon = equipmentById.get(attack.id)
+  if (weapon?.kind !== "weapon") return undefined
+  const properties: readonly string[] = weapon.properties ?? []
+  const natural: AbilityId = weapon.attackType === "ranged" ? "dex" : "str"
+  const ability: AbilityId = properties.includes("finesse") ? (mods.dex > mods.str ? "dex" : "str") : natural
+  const trained = trainedWith(derived.weaponProficiencies, weapon) || itemTrainsWith(sheet, weapon.id)
+  const feats = derived.feats.map((id) => featById.get(id))
+  const styleParts: StatPart[] =
+    weapon.attackType === "ranged" ? feats.flatMap((feat) => (feat?.attackBonus?.weapon === "ranged" ? [{ from: feat.name, value: feat.attackBonus.bonus }] : [])) : []
+  const rest: StatPart[] = [
+    ...(trained ? [{ from: "Proficiency", value: derived.proficiencyBonus }] : []),
+    ...styleParts,
+    ...(magic?.attack ? [{ from: magic.name, value: magic.attack }] : []),
+    ...penalties,
+  ]
+  const restSum = rest.reduce((sum, part) => sum + part.value, 0)
+  // Match class overrides that swap the attack ability (Martial Arts Dexterity, Pact of the Blade Charisma, Shillelagh Wisdom).
+  const usedAbility = mods[ability] + restSum === attack.bonus ? ability : ((["dex", "cha", "wis", "int"] as const).find((alt) => mods[alt] + restSum === attack.bonus) ?? ability)
+  const out: StatPart[] = [{ from: label(usedAbility), value: mods[usedAbility] }, ...rest]
+  return out.reduce((sum, part) => sum + part.value, 0) === attack.bonus ? out : undefined
 }
 
 /**

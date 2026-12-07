@@ -37,6 +37,10 @@ const asked = {
   rollType: z.string().describe('The roll\'s name on screen and in the story: "Stealth", "Wisdom Saving Throw", "Fog Cloud (Intelligence)", "Longbow"'),
   difficulty: z.number().int().describe("The target: a check's Difficulty Class from the SRD ladder, or the Armor Class an attack is rolled against"),
   modifier: z.number().int().describe("The bonus from the roller's sheet or stat block"),
+  modifierParts: z
+    .array(z.object({ from: z.string(), value: z.number() }))
+    .optional()
+    .describe("Named parts that sum to the roll's modifier, for tooltips on the dice card"),
   mode: z.enum(rollModes),
   reasons: z.array(z.string()).optional().describe("What gives the roll Advantage or Disadvantage, each in a few words"),
   // What the turn still holds once this roll is resolved, which the engine asks for next (../sheet/attack-roll.ts

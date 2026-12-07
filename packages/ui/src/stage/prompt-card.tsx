@@ -37,6 +37,8 @@ export interface CardRoll {
   // A Difficulty Class, or for an attack the Armor Class of who is attacked.
   dc: number
   modifier: number
+  // Named parts that sum to `modifier`, for tooltips on the dice card.
+  modifierParts?: { from: string; value: number }[]
   // An attack: who is attacked, by name.
   target?: string
   // A spell attack: the spell's name, which is also its `skill`.
@@ -313,7 +315,7 @@ function SingleRoll({
     kind: roll.kind,
     character: actor.name,
     check: roll.skill,
-    ...(roll.kind === "death" && roll.modifier === 0 ? {} : { modifier: roll.modifier }),
+    ...(roll.kind === "death" && roll.modifier === 0 ? {} : { modifier: roll.modifier, ...(roll.modifierParts?.length ? { modifierParts: roll.modifierParts } : {}) }),
     dc: roll.dc,
     portrait: actor.portrait,
     mode: roll.mode,
@@ -323,7 +325,7 @@ function SingleRoll({
     ...(roll.spell ? { spell: roll.spell } : {}),
   }
   // The verdict as the dice read until the engine's answer is in.
-  const shown: RollAsk | RollView = dice === null ? ask : result ? { ...result, portrait: actor.portrait, reasons: roll.reasons } : thrownView(ask, dice)
+  const shown: RollAsk | RollView = dice === null ? ask : result ? { ...result, portrait: actor.portrait, reasons: roll.reasons, ...(roll.modifierParts?.length ? { modifierParts: roll.modifierParts } : {}) } : thrownView(ask, dice)
   const title = roll.kind === "attack" ? (roll.spell ? "Spell Attack" : "Attack Roll") : roll.kind === "death" ? "Death Saving Throw" : "Dice Roll"
   return (
     <div>

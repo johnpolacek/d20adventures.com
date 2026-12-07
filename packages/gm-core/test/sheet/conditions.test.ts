@@ -2,9 +2,9 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { conditionIds } from "@d20/srd"
-import { createRollRequirementService } from "../../src/services/roll-requirement-service"
-import { attacksOf, defensesOf, strike } from "../../src/sheet/attack"
-import { type Check, checkBonus, combineModes, resolveCheck } from "../../src/sheet/check"
+import { charmedSocialModesForCheck, createRollRequirementService } from "../../src/services/roll-requirement-service"
+import { attackBonusParts, attacksOf, defensesOf, strike } from "../../src/sheet/attack"
+import { type Check, checkBonus, checkBonusParts, combineModes, resolveCheck } from "../../src/sheet/check"
 import type { ConditionEntry } from "../../src/sheet/condition-entry"
 import {
   attackModesFrom,
@@ -15,6 +15,7 @@ import {
   conditionsAtRoundStart,
   conditionsOf,
   conditionWords,
+  isCharmedBy,
   isHidden,
   lostSensesOf,
   saveFailedBy,
@@ -294,4 +295,53 @@ test("Blinded and Deafened automatically fail ability checks that require sight 
   assert.equal(deafHear.sawRequires, true)
   assert.equal(deafHear.reading.roll, null)
   assert.deepEqual(deafHear.reading.ruling, { name: "Deafened", text: "Thalbern cannot hear, so the Perception check fails automatically." })
+})
+
+test("Charmed gives the charmer Advantage on social checks targeting the charmed creature", async () => {
+  const hero = thalbern()
+  const charmedFoe = owlbear({ id: "charmed", source: "thalbern" })
+  const charmedByOther = owlbear({ id: "charmed", source: "lyra" })
+  assert.equal(isCharmedBy(charmedFoe, hero, [hero, charmedFoe]), true)
+  assert.equal(isCharmedBy(charmedByOther, hero, [hero, charmedByOther]), false)
+
+  for (const skill of ["persuasion", "deception", "intimidation", "performance"] as const) {
+    assert.deepEqual(charmedSocialModesForCheck(hero, { kind: "skill", skill }, { pickTarget: "owlbear", present: [hero, charmedFoe] }), [{ mode: "advantage", from: "Owlbear Charmed" }])
+  }
+  // Non-social checks and creatures charmed by someone else gain no Advantage.
+  assert.deepEqual(charmedSocialModesForCheck(hero, perception, { pickTarget: "owlbear", present: [hero, charmedFoe] }), [])
+  assert.deepEqual(charmedSocialModesForCheck(hero, { kind: "skill", skill: "persuasion" }, { pickTarget: "owlbear", present: [hero, charmedByOther] }), [])
+
+  // End-to-end through readAction: returns Advantage, Charmed reason, and modifierParts summing to modifier.
+  const ports = { llm: { generateObject: async () => ({ object: { check: "deception", difficulty: "medium", target: "owlbear" } }) } } as never
+  const reading = await createRollRequirementService(ports).readAction("Thalbern spins a tale to calm the owlbear.", hero as never, { present: [hero, charmedFoe] as never })
+  assert.ok(reading.roll && "check" in reading.roll)
+  assert.equal(reading.roll.mode, "advantage")
+  assert.ok(reading.roll.reasons?.includes("Owlbear Charmed"))
+  assert.ok(reading.roll.modifierParts?.length)
+  assert.equal(
+    reading.roll.modifierParts.reduce((sum, part) => sum + part.value, 0),
+    reading.roll.modifier
+  )
+})
+
+test("checkBonusParts and attackBonusParts break down roll modifiers accurately including Exhaustion", () => {
+  const hero = thalbern({ id: "exhaustion", level: 1 })
+  const checkParts = checkBonusParts(hero, perception, { total: checkBonus(hero, perception) })
+  assert.deepEqual(checkParts, [
+    { from: "Wisdom", value: 1 },
+    { from: "Proficiency", value: 2 },
+    { from: "Exhaustion", value: -2 },
+  ])
+  const bow = attacksOf(hero).find((attack) => attack.id === "longbow")
+  assert.ok(bow)
+  const bowParts = attackBonusParts(hero, bow)
+  assert.deepEqual(bowParts, [
+    { from: "Dexterity", value: 3 },
+    { from: "Proficiency", value: 2 },
+    { from: "Exhaustion", value: -2 },
+  ])
+  assert.equal(
+    bowParts.reduce((sum, part) => sum + part.value, 0),
+    bow.bonus
+  )
 })

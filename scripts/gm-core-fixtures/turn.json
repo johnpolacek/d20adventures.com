@@ -875,7 +875,7 @@
             "type": "boolean"
           },
           "target": {
-            "description": "For an attack: the id of who is attacked, from Who Is Here. For \"help\": the id of the ally helped, or of the enemy an ally will attack. For \"persuasion\": the id of the NPC addressed, from Who Is Here",
+            "description": "For an attack: the id of who is attacked, from Who Is Here. For \"help\": the id of the ally helped, or of the enemy an ally will attack. For a social check (\"persuasion\", \"deception\", \"intimidation\", \"performance\"): the id of who is addressed, from Who Is Here",
             "type": "string",
             "maxLength": 80
           },
@@ -1508,7 +1508,7 @@
             "type": "boolean"
           },
           "target": {
-            "description": "For an attack: the id of who is attacked, from Who Is Here. For \"help\": the id of the ally helped, or of the enemy an ally will attack. For \"persuasion\": the id of the NPC addressed, from Who Is Here",
+            "description": "For an attack: the id of who is attacked, from Who Is Here. For \"help\": the id of the ally helped, or of the enemy an ally will attack. For a social check (\"persuasion\", \"deception\", \"intimidation\", \"performance\"): the id of who is addressed, from Who Is Here",
             "type": "string",
             "maxLength": 80
           },

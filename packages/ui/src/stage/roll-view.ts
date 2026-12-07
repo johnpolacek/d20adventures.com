@@ -43,6 +43,8 @@ export interface RollAsk {
   character: string
   check: string
   modifier?: number
+  // Named parts that sum to `modifier`, for tooltips on the dice card.
+  modifierParts?: { from: string; value: number }[]
   dc: number
   portrait?: string
   // With Advantage or Disadvantage: what gives it.
