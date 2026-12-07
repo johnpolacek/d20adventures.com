@@ -185,18 +185,26 @@ const geometryOf = (b: Built) => {
 }
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 
-// Roots spread from a trunk's foot, in the trunk's own measure: its radius is one. They leave it above the ground and
-// go into the ground a trunk's width or two out, each its own way.
+// Roots spread from a trunk's foot, in the trunk's own measure: its radius is one. Each starts tucked inside the
+// lower flare and follows its slope down into the ground, then snakes a trunk's width or two out into the soil,
+// so no open tube end ever stands outside the bark.
 function rootsGeometry() {
   const g = built()
   const n = 7
   for (let k = 0; k < n; k++) {
     const a = (k / n) * Math.PI * 2 + (chance(k, 1, 40) - 0.5) * 0.7
-    const long = 1 + chance(k, 2, 41) * 1.8
-    const wander = (chance(k, 3, 42) - 0.5) * 0.9
-    const thick = 0.7 + chance(k, 4, 43) * 0.6
+    const long = 1 + chance(k, 2, 41) * 1.5
+    const wander = (chance(k, 3, 42) - 0.5) * 0.85
+    const thick = 0.72 + chance(k, 4, 43) * 0.5
     const at = (out: number, y: number, side: number) => V(Math.cos(a) * out - Math.sin(a) * side, y, Math.sin(a) * out + Math.cos(a) * side)
-    tube(g, [at(0.45, 1.2, 0), at(0.92, 0.5, wander * 0.15), at(1 + long * 0.45, 0.1, wander * 0.55), at(1 + long, -0.14, wander)], [0.36 * thick, 0.28 * thick, 0.13 * thick, 0.03], 5, 2, 6)
+    tube(
+      g,
+      [at(0.28, 1.25, 0), at(0.62, 0.62, wander * 0.05), at(1.02, 0.18, wander * 0.2), at(1.02 + long * 0.45, 0.04, wander * 0.55), at(1.02 + long, -0.14, wander)],
+      [0.05 * thick, 0.13 * thick, 0.16 * thick, 0.1 * thick, 0.02],
+      7,
+      1.4,
+      10
+    )
   }
   return geometryOf(g)
 }
@@ -303,20 +311,26 @@ function boleOf(geometry: THREE.BufferGeometry, shape: Shape): Bole {
   const top = (shape.lowestBranchShare ?? 0.35) * shape.height * 0.9
   const bins = 14
   const p = geometry.attributes.position
-  const sum = Array.from({ length: bins }, () => ({ x: 0, z: 0, n: 0, r: 0 }))
-  const bin = (y: number) => Math.min(bins - 1, Math.floor((y / top) * bins))
+  const sum = Array.from({ length: bins }, () => ({ x: 0, z: 0, minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, n: 0, r: 0 }))
+  const floor = -shape.height * 0.05
+  const bin = (y: number) => THREE.MathUtils.clamp(Math.floor((y / top) * bins), 0, bins - 1)
   for (let i = 0; i < p.count; i++) {
     const y = p.getY(i)
-    if (y < 0 || y >= top) continue
+    if (y < floor || y >= top) continue
+    const x = p.getX(i)
+    const z = p.getZ(i)
     const s = sum[bin(y)]
-    s.x += p.getX(i)
-    s.z += p.getZ(i)
+    if (x < s.minX) s.minX = x
+    if (x > s.maxX) s.maxX = x
+    if (z < s.minZ) s.minZ = z
+    if (z > s.maxZ) s.maxZ = z
     s.n++
   }
-  for (const s of sum) if (s.n) [s.x, s.z] = [s.x / s.n, s.z / s.n]
+  // Midpoint of each ring's bounds, not its vertex mean: the cylinder's duplicated seam vertex would pull the centre off.
+  for (const s of sum) if (s.n) [s.x, s.z] = [(s.minX + s.maxX) * 0.5, (s.minZ + s.maxZ) * 0.5]
   for (let i = 0; i < p.count; i++) {
     const y = p.getY(i)
-    if (y < 0 || y >= top) continue
+    if (y < floor || y >= top) continue
     const s = sum[bin(y)]
     s.r += Math.hypot(p.getX(i) - s.x, p.getZ(i) - s.z) / s.n
   }
@@ -561,9 +575,9 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
   // Each is one geometry drawn once for every trunk. Nothing of it reaches where the set keeps clear.
   function dress(trunks: typeof near) {
     const o = swap.bark ?? {}
-    const roots: THREE.Matrix4[] = []
-    const stubs: THREE.Matrix4[] = []
-    const limbs: THREE.Matrix4[] = []
+    const roots: { matrix: THREE.Matrix4; light: number }[] = []
+    const stubs: { matrix: THREE.Matrix4; light: number }[] = []
+    const limbs: { matrix: THREE.Matrix4; light: number }[] = []
     const local = new THREE.Vector3()
     const out = new THREE.Vector3()
     const turn = new THREE.Quaternion()
@@ -586,11 +600,18 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
         out.set(Math.cos(angle), 0, Math.sin(angle)).transformDirection(matrix)
         return local
       }
+      const trunkLight = 0.7 + 0.42 * chance(t.x, t.z, 5)
       if (o.roots) {
         const b = bole.at(0)
         const r = b.r * girth
-        m.compose(V(b.x, 0, b.z), turn.setFromAxisAngle(V(0, 1, 0), chance(t.x, t.z, 20) * Math.PI * 2), V(r * (0.9 + 0.3 * chance(t.x, t.z, 21)), r * 0.9, r * (0.9 + 0.3 * chance(t.x, t.z, 22))))
-        roots.push(matrix.clone().multiply(m))
+        // Root height follows the model's own base flare (b.r), not girth, so thick old trunks do not push roots up past their taper.
+        m.compose(
+          V(b.x, 0, b.z),
+          turn.setFromAxisAngle(V(0, 1, 0), chance(t.x, t.z, 20) * Math.PI * 2),
+          V(r * (0.94 + 0.12 * chance(t.x, t.z, 21)), b.r * 0.95, r * (0.94 + 0.12 * chance(t.x, t.z, 22)))
+        )
+        // Match the parent trunk's bark tone, slightly darker so upward-facing root tops blend into the vertical bole.
+        roots.push({ matrix: matrix.clone().multiply(m), light: trunkLight * 0.78 })
       }
       const lowest = 1.8
       const highest = bole.top * up * 0.95
@@ -604,7 +625,7 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
         const tip = p.clone().addScaledVector(way, long)
         if (kept(tip.x, tip.z, 0.4)) continue
         turn.setFromUnitVectors(X, way).multiply(roll.setFromAxisAngle(X, chance(t.x, t.z, 28 + k) * Math.PI * 2))
-        stubs.push(new THREE.Matrix4().compose(p, turn, V(long, long, long)))
+        stubs.push({ matrix: new THREE.Matrix4().compose(p, turn, V(long, long, long)), light: 0.75 + 0.4 * chance(stubs.length, 1, 80) })
       }
       if (chance(t.x, t.z, 30) < (o.limbs ?? 0)) {
         const angle = chance(t.x, t.z, 31) * Math.PI * 2
@@ -627,18 +648,18 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
         const end = p.clone().addScaledVector(way, long)
         if (long > 1 && !kept(end.x, end.z, 0.6) && !kept(p.x, p.z, 0.6)) {
           turn.setFromUnitVectors(DOWN, way).multiply(roll.setFromAxisAngle(DOWN, chance(t.x, t.z, 37) * Math.PI * 2))
-          limbs.push(new THREE.Matrix4().compose(p, turn, V(long, long, long)))
+          limbs.push({ matrix: new THREE.Matrix4().compose(p, turn, V(long, long, long)), light: 0.75 + 0.4 * chance(limbs.length, 1, 80) })
         }
       }
     }
-    const lay = (geometry: THREE.BufferGeometry, material: THREE.Material, list: THREE.Matrix4[], name: string, shadow: boolean) => {
+    const lay = (geometry: THREE.BufferGeometry, material: THREE.Material, list: { matrix: THREE.Matrix4; light: number }[], name: string, shadow: boolean) => {
       if (!list.length) return
       geometry.setAttribute("aGirth", new THREE.InstancedBufferAttribute(new Float32Array(list.length * 2).fill(1), 2))
       const mesh = new THREE.InstancedMesh(geometry, material, list.length)
       mesh.name = `lab:trees:${name}`
-      list.forEach((l, i) => {
+      list.forEach(({ matrix: l, light }, i) => {
         mesh.setMatrixAt(i, l)
-        mesh.setColorAt(i, tone.setScalar(0.75 + 0.4 * chance(i, 1, 80)))
+        mesh.setColorAt(i, tone.setScalar(light))
       })
       mesh.castShadow = shadow
       mesh.receiveShadow = true
