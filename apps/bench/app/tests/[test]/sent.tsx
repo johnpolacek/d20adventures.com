@@ -18,36 +18,24 @@ export function Sent({ call, system, gitSha }: { call: SentCall; system: string;
   return (
     <>
       <h2 className="b-section">The LLM Call</h2>
-      <p className="b-section-dek">
-        One call of {count(call.chars)} characters, rebuilt with no model called from commit{" "}
-        <a className="b-link" href={repoCommit(gitSha)}>
-          <code>{sha}</code>
-        </a>
-        . The prompt and JSON Schema go to the model;{" "}
-        <a className="b-link" href={rollServiceUrl}>
-          <code>roll-requirement-service.ts</code>
-        </a>{" "}
-        parses the model’s JSON into a <code>TurnReading</code>, and{" "}
-        <a className="b-link" href={checkProbeUrl}>
-          <code>check-probe.ts</code>
-        </a>{" "}
-        grades that reading below.
-      </p>
       <ol className="b-flow" aria-label="How a ruling is made">
         {flow.map((step) => (
           <li key={step}>{step}</li>
         ))}
       </ol>
       <div className="b-case b-sent">
-        <Plaque title="Prompt Sent">
-          <p className="b-fine">
-            Built by{" "}
-            <a className="b-link" href={rollServiceUrl}>
-              <code>roll-requirement-service.ts</code>
-            </a>
-            . Shown in outline with the dynamic scene and character lists intact; the JSON Schema on the right is appended verbatim at the end.
-          </p>
-          <div className="b-sent-part">
+        <Plaque
+          title="Prompt Sent"
+          aside={
+            <span className="b-sent-size">
+              {count(call.chars)} chars ·{" "}
+              <a className="b-link" href={repoCommit(gitSha)}>
+                <code>{sha}</code>
+              </a>
+            </span>
+          }
+        >
+          <div className="b-sent-part is-first">
             <h3>System</h3>
             <p className="b-sent-excerpt">{system}</p>
           </div>
@@ -84,11 +72,14 @@ export function Sent({ call, system, gitSha }: { call: SentCall; system: string;
             </li>
           </ol>
         </Plaque>
-        <Plaque title="Model Reply Schema">
-          <p className="b-fine">
-            JSON Schema appended verbatim to the prompt. The model’s raw JSON reply must validate against this schema; enums are generated from this hero’s
-            sheet (attacks, Bonus Actions, spells).
-          </p>
+        <Plaque
+          title="Model Reply Schema"
+          aside={
+            <a className="b-link b-sent-size" href={rollServiceUrl}>
+              <code>roll-requirement-service.ts</code>
+            </a>
+          }
+        >
           <Json className="b-json b-schema" lines={JSON.stringify(call.schema, null, 2).split("\n").map((text) => ({ text }))} />
         </Plaque>
       </div>
@@ -99,21 +90,20 @@ export function Sent({ call, system, gitSha }: { call: SentCall; system: string;
 /** The check-probes.json assertion block, placed directly above the model cards it grades. */
 export function GraderAssertions({ check }: { check: Record<string, unknown> }) {
   return (
-    <Plaque title="Grader Assertions">
-      <p className="b-fine b-sent-note">
-        <a className="b-link" href={rollServiceUrl}>
-          <code>roll-requirement-service.ts</code>
-        </a>{" "}
-        parses each model’s JSON into a <code>TurnReading</code>;{" "}
-        <a className="b-link" href={checkProbeUrl}>
-          <code>check-probe.ts</code>
-        </a>{" "}
-        asserts this{" "}
-        <a className="b-link" href={checkProbesJsonUrl}>
-          <code>check-probes.json</code>
-        </a>{" "}
-        block against it. Any unnamed Bonus Action or off-ladder DC also fails.
-      </p>
+    <Plaque
+      title="Grader Assertions"
+      aside={
+        <span className="b-sent-size">
+          <a className="b-link" href={checkProbesJsonUrl}>
+            <code>check-probes.json</code>
+          </a>{" "}
+          ·{" "}
+          <a className="b-link" href={checkProbeUrl}>
+            <code>check-probe.ts</code>
+          </a>
+        </span>
+      }
+    >
       <Json lines={checkLines(check).map((text) => ({ text }))} />
     </Plaque>
   )
