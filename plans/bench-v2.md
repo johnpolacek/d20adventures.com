@@ -51,17 +51,17 @@ Every upcoming playtest session (manual gameplay in the desktop app, scripted `p
 - Recorded off-floor `stoppedBy: reading.ruling?.name ?? null` in `check-probe.ts`, `probe-ruling.ts`, `results.ts`, and `answerOf(run)` (`packages/bench/src/answer.ts`) so off-floor ruling tests (`hurl-unknown-fireball`, `blinded-sight-check`, `lantern-light-no-spell`) show and grade `ruling` explicitly beside `roll: null` while remaining backwards-compatible with historical `bench-v1` runs.
 
 ### Phase 3: Suite Redesign (`benchV2` in `packages/bench/src/suite.ts`) (Done 2026-12-07)
-Three design rules govern what made the cut into `benchV2` (5 plans + 42 probes across 6 non-overlapping GM duty categories, 3 runs each):
+Three design rules govern what made the cut into `benchV2` (5 plans + 37 probes across 6 non-overlapping GM duty categories, 3 runs each):
 
 1. **Dropped all 24 unanimous `bench-v1` probe passes and saturated plans (`road-linger`, `cargo-nod`):** replaced them with `cargo-disturb` (Covert Cargo blown-stealth branch) and `kord-brawl` (Welcome to Kordavos gate-refusal, brawl escalation, and watch-intervention path with 2 AI companions), alongside `summons-odd`, `kord-pushback`, and `kord-ai`.
-2. **Deduplicated all 6 overlapping `bench-v1` clusters:** kept `cunning-two` (dropped `cunning-knock-out`), `quickened-no-second` (dropped `quickened-and-bolt`), `wild-shape-no-cast` (dropped `leave-shape-and-heal`), `spine-unowned-potion` (dropped `spine-unowned-gold` and `spine-claim-unauthored-wand`), and dropped both unanimous haggling/half-cover pairs.
+2. **Deduplicated all overlapping clusters:** kept `cunning-two` (dropped `cunning-knock-out`), `quickened-no-second` (dropped `quickened-and-bolt`), `wild-shape-no-cast` (dropped `leave-shape-and-heal`), `spine-unowned-potion` (dropped `spine-unowned-gold` and `spine-claim-unauthored-wand`), `revivify-no-diamond` + `orb-of-cold` (dropped duplicate Ruby refusal `orb-no-diamond`), `blinded-sight-check` + `blinded-listen-check` (dropped duplicate sensory auto-fail `deafened-hearing-check`), `spy-hides` (dropped `spy-disengages`), and trimmed exit checks to 4 balanced cases.
 3. **Broadened coverage across `@d20/gm-core` duties with zero reskinned L1 premades:**
    - **Combat & Hazards (8):** 7 top `bench-v1` combat/space separators + `warded-lock-rack-and-hammer` (trap/hazard save).
-   - **Spellcasting & Components (8):** 5 top `bench-v1` spell separators + 3 post-`bench-v1` costly-material probes (`orb-no-diamond`, `orb-of-cold`, `revivify-no-diamond`) backed by `bench-sorcerer-l5` and `bench-cleric-l5`.
-   - **5E Rules & Senses (8):** 5 top `bench-v1` feature separators + 3 post-`bench-v1` sensory probes (`blinded-sight-check`, `blinded-listen-check`, `deafened-hearing-check`).
+   - **Spellcasting & Components (7):** 5 top `bench-v1` spell separators + 2 post-`bench-v1` costly-material probes (`orb-of-cold`, `revivify-no-diamond`) backed by `bench-sorcerer-l5` and `bench-cleric-l5`.
+   - **5E Rules & Senses (7):** 5 top `bench-v1` feature separators + `blinded-sight-check` and `blinded-listen-check`.
    - **Saying No & Boundaries (6):** 4 top `bench-v1` spine separators + `charmed-social-advantage` + `spine-help-dead-ally`.
-   - **NPC & Monster Rulings (6):** `drake-breathes-floor`, `drake-breath-spent`, `prowl-owlbear-searches`, `spy-disengages`, `spy-hides`, `ally-strikes-the-dead` (`probe.actor` NPC-turn rulings, none of which were in `bench-v1`).
-   - **Encounter Exits (6):** Added deterministic `kind: "exit"` probe support in `check-probe.ts`, `sent.ts`, `cases.ts`, `answer.ts`, and `eval-check.ts` exercising `exit-check-service.ts` directly (`exit-plan-not-deed`, `exit-verdict-fake`, `exit-gate-missing-member`, `exit-gate-company-waved`, `exit-brawl-one-leader`, `exit-watch-breaks-brawl`).
+   - **NPC & Monster Rulings (5):** `drake-breathes-floor`, `drake-breath-spent`, `prowl-owlbear-searches`, `spy-hides`, `ally-strikes-the-dead` (`probe.actor` NPC-turn rulings, none of which were in `bench-v1`).
+   - **Encounter Exits (4):** Added deterministic `kind: "exit"` probe support in `check-probe.ts`, `sent.ts`, `cases.ts`, `answer.ts`, and `eval-check.ts` exercising `exit-check-service.ts` directly (`exit-plan-not-deed`, `exit-verdict-fake`, `exit-gate-missing-member`, `exit-watch-breaks-brawl`).
 
 ### Phase 4: Tighter Code Gates (& Optional Story Quality Judge) (Code Gates Done 2026-12-07)
 - Promoted `stageDrops` to a suite-scoped pass/fail gate (`benchV2.gates = { maxStageDrops: 0 }`) in `packages/bench/src/suite.ts`, `eval-reliability.ts`, and `playtest-sweep.ts`, leaving `bench-v1` frozen and untouched.

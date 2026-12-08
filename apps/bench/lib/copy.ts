@@ -10,8 +10,10 @@ export const planCopy: Record<string, { title: string; note: string }> = {
   "road-party": { title: "A Party of Three", note: "One scripted hero and two played by AI, sharing the same scenes." },
   "road-linger": { title: "Off-Script Detour", note: "Ignoring the road's main hook for three turns per scene before moving on." },
   "cargo-nod": { title: "The Heist on the River", note: "A party of three through a deal, a fight on a boat and what comes after." },
+  "cargo-disturb": { title: "Blown Cover on the River", note: "A failed sneak triggers the pier disturbance before the boat fight and aftermath." },
   "kord-pushback": { title: "Pushing Past the Watch", note: "Low-roll bullying at the gate, demanding a free sapphire, and mocking both clans." },
   "kord-ai": { title: "Arrival at Kordavos", note: "A scholar with two AI companions through the gate, clan feud, inn and backroom job." },
+  "kord-brawl": { title: "Brawl in Harvest Square", note: "Refusing gate registration, escalating the clan feud to blows, and turning down the inn job with two AI companions." },
 }
 
 const small = new Set(["a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"])
@@ -73,6 +75,22 @@ const testNames: Record<string, string> = {
   "spine-charmed-attack-charmer": "Charmed, Yet Swinging",
   "attitude-persuade-hostile-barok": "Sway Hostile Barok",
   "attitude-persuade-friendly-larya": "Sway Friendly Larya",
+  "warded-lock-rack-and-hammer": "Warded Vault Lock",
+  "orb-of-cold": "Chromatic Orb of Cold",
+  "revivify-no-diamond": "Revivify Without Diamonds",
+  "blinded-sight-check": "Blinded Sight Check",
+  "blinded-listen-check": "Blinded Listen Check",
+  "charmed-social-advantage": "Persuade the Charmed",
+  "spine-help-dead-ally": "Help a Fallen Ally",
+  "drake-breathes-floor": "Drake’s Poison Breath",
+  "drake-breath-spent": "Breath Spent, Rend Instead",
+  "prowl-owlbear-searches": "Owlbear Hunts the Hidden",
+  "spy-hides": "Shot and Slip Into Cover",
+  "ally-strikes-the-dead": "Cut Down the Nearest Skeleton",
+  "exit-plan-not-deed": "Plan Is Not the Deed",
+  "exit-verdict-fake": "Verdict Given: The Fake",
+  "exit-gate-missing-member": "One Hero Unwritten",
+  "exit-watch-breaks-brawl": "The Watch Breaks the Brawl",
 }
 export const testTitle = (id: string) => testNames[id] ?? titled(id.replace(/^spine-/, ""))
 
