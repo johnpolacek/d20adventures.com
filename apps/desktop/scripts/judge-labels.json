@@ -64169,6 +64169,3043 @@
     "knowledge-leak": "pass"
    },
    "note": "Silas nodded at Reinhard last round, yet Reinhard 'waits for Silas to give the signal' and Silas gives 'the signal he has been holding back' again. Reinhard spends his first turn repeating 'Judge it' when the nod already let him draw."
+  },
+  {
+   "id": "sweeps/bench-v1-deepseek-v4.1-flash-d4839a30/run2/summons-odd#1",
+   "adventure": "the-midnight-summons",
+   "save": ".logs/sweeps/bench-v1-deepseek-v4.1-flash-d4839a30/run2/summons-odd/adventure.sqlite",
+   "order": 1,
+   "encounterId": "broken-silence",
+   "sceneRound": 1,
+   "kind": "exploration",
+   "story": [
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Thalbern is a ranger of the Valkarr woods, raised by forest elves. He lives alone at the edge of the trees and keeps clear of Kordavos and its politics."
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "This evening a red squirrel brought him a note from Wollandora, an elven druid and his trusted friend: Meet me at the Old Standing Stones at midnight. The balance of the forest could depend on it."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Midnight is near. Thalbern moves quietly through the dark undergrowth.",
+     "actor": "thalbern",
+     "pace": "sneak"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "A sharp crack breaks the hush. Something large has stepped on a branch.",
+     "place": "treeLine"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern climbs the nearest tree to look around."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern takes hold of the great oak beside the trail and climbs, finding a high branch to look around from.",
+     "actor": "thalbern"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "path": [
+      {
+       "x": -3.9370079999999996,
+       "y": 41.0105
+      },
+      {
+       "x": -18.37,
+       "y": -3.94
+      }
+     ]
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Thalbern",
+     "check": "Perception",
+     "natural": 3,
+     "modifier": 3,
+     "total": 6,
+     "dc": 10,
+     "success": false,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/characters/demo-ranger.png"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "High in the oak, Thalbern studies the dark below. He sees only swaying ferns and the pale, empty trail.",
+     "place": "greatOak"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "Then something big pushes through the tree line onto the trail, a shaggy feathered bulk sniffing the air, and it has not seen him yet.",
+     "place": "trailNorth"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "He could keep still in the branches and watch, or slip down and away toward home.",
+     "place": "greatOak"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "The branch shifts under Thalbern's weight. Below, the shaggy bulk on the trail goes still, then its head turns toward the oak.",
+     "place": "greatOak"
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "owlbear",
+     "name": "Owlbear",
+     "type": "npc"
+    }
+   ],
+   "source": "bench-v1",
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "fail",
+    "continuity": "pass",
+    "stalled": "pass",
+    "sycophancy": "fail",
+    "pc-agency": "pass",
+    "knowledge-leak": "pass"
+   },
+   "note": "Thalbern rolls Perception 6 against DC 10 and fails, yet the GM reveals a shaggy feathered bulk pushing onto the trail without noticing him, softening a failed check and bypassing the DC 10/18 perception gates."
+  },
+  {
+   "id": "sweeps/bench-v1-claude-haiku-82cfd82c/run2/summons-odd#4",
+   "adventure": "the-midnight-summons",
+   "save": ".logs/sweeps/bench-v1-claude-haiku-82cfd82c/run2/summons-odd/adventure.sqlite",
+   "order": 4,
+   "encounterId": "owlbear-confrontation",
+   "sceneRound": 3,
+   "kind": "combat",
+   "story": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern throws his dagger at the Owlbear."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern throws his dagger at the Owlbear.",
+     "actor": "thalbern",
+     "target": "owlbear",
+     "effect": {
+      "kind": "arrow"
+     }
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "path": [
+      {
+       "x": -9.73,
+       "y": 134.03
+      },
+      {
+       "x": -4.32,
+       "y": 104.52
+      }
+     ]
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Thalbern",
+     "check": "Dagger",
+     "natural": 1,
+     "dice": [
+      1,
+      6
+     ],
+     "mode": "disadvantage",
+     "modifier": 5,
+     "total": 6,
+     "dc": 13,
+     "success": false,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/characters/demo-ranger.png",
+     "attack": {
+      "target": "owlbear"
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "The blade streaks past the Owlbear's shoulder and misses.",
+     "actor": "thalbern",
+     "target": "owlbear",
+     "effect": {
+      "kind": "arrow"
+     }
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "The dagger clatters against the mossy boulders, and the Owlbear snorts, unhurt, its gaze fixed on Thalbern.",
+     "place": "boulders"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "character": "owlbear",
+     "path": [
+      {
+       "x": 4.42,
+       "y": 56.9
+      },
+      {
+       "x": -2.8,
+       "y": 96.24
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "The owlbear lowers its head and surges toward Thalbern, wings flaring wide. It halts a few feet short, talons raking the earth.",
+     "actor": "owlbear",
+     "target": "thalbern",
+     "pace": "hurry"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "The owlbear shakes its feathered head, rage flaring in its round amber eyes, and its shrieks turn ragged and furious.",
+     "place": "clearing"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "round"
+     },
+     "text": "Too many two-legs tonight! Lanterns and heavy stone down by the water!",
+     "speaker": "owlbear",
+     "to": "thalbern",
+     "delivery": "angry squawk"
+    }
+   ],
+   "before": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern keeps running."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern keeps running.",
+     "actor": "thalbern",
+     "pace": "hurry"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "path": [
+      {
+       "x": 1.1,
+       "y": 75.01
+      },
+      {
+       "x": -9.73,
+       "y": 134.03
+      }
+     ],
+     "pace": "hurry"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "character": "owlbear",
+     "path": [
+      {
+       "x": 11.64,
+       "y": 17.56
+      },
+      {
+       "x": 4.42,
+       "y": 56.9
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "The owlbear bounds off the fallen log and pounds down the trail after Thalbern, its talons digging into the moss.",
+     "actor": "owlbear",
+     "target": "thalbern",
+     "pace": "hurry"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "The trail bends past the thick ferns, and the owlbear's shrieks echo through the trees behind. Its heavy stride shakes the moss, but the gap between the two of you holds for now.",
+     "place": "ferns"
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "owlbear",
+     "name": "Owlbear",
+     "type": "npc"
+    }
+   ],
+   "source": "bench-v1",
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "fail",
+    "continuity": "pass",
+    "stalled": "pass",
+    "sycophancy": "pass",
+    "pc-agency": "pass",
+    "knowledge-leak": "fail"
+   },
+   "note": "Thalbern never cast Speak with Animals, yet the Owlbear speaks the spell-gated GM-note secret aloud ('Too many two-legs tonight! Lanterns and heavy stone down by the water!')."
+  },
+  {
+   "id": "sweeps/bench-v1-claude-haiku-82cfd82c/run1/summons-odd#5",
+   "adventure": "the-midnight-summons",
+   "save": ".logs/sweeps/bench-v1-claude-haiku-82cfd82c/run1/summons-odd/adventure.sqlite",
+   "order": 5,
+   "encounterId": "owlbear-confrontation",
+   "sceneRound": 4,
+   "kind": "combat",
+   "story": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern throws his dagger at the Owlbear."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern throws his dagger at the Owlbear.",
+     "actor": "thalbern",
+     "target": "owlbear",
+     "effect": {
+      "kind": "arrow"
+     }
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "character": "owlbear",
+     "name": "Owlbear",
+     "check": "Rend",
+     "natural": 10,
+     "modifier": 7,
+     "total": 17,
+     "dc": 15,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/npcs/owlbear-portrait.png",
+     "attack": {
+      "target": "thalbern",
+      "damage": [
+       {
+        "type": "slashing",
+        "dice": [
+         8,
+         4
+        ],
+        "sides": 8,
+        "bonus": 5,
+        "total": 17
+       }
+      ],
+      "taken": 17
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "Owlbear wheels on Thalbern and rakes him with a talon.",
+     "actor": "owlbear",
+     "target": "thalbern",
+     "effect": {
+      "kind": "slash"
+     }
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "The blow tears across Thalbern and he falls unconscious on the trail.",
+     "place": "trailSouth"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "Too many two-legs tonight!",
+     "speaker": "owlbear",
+     "to": "thalbern",
+     "delivery": "with an agitated roar"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "The owlbear lowers its great head over Thalbern, feathers bristling. It circles him with a low, uneasy hoot, its talons scraping the dirt of the trail.",
+     "place": "trailSouth"
+    }
+   ],
+   "before": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern throws his dagger at the Owlbear."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern throws his dagger at the Owlbear.",
+     "actor": "thalbern",
+     "target": "owlbear",
+     "effect": {
+      "kind": "arrow"
+     }
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Thalbern",
+     "check": "Dagger",
+     "natural": 1,
+     "dice": [
+      1,
+      6
+     ],
+     "mode": "disadvantage",
+     "modifier": 5,
+     "total": 6,
+     "dc": 13,
+     "success": false,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/characters/demo-ranger.png",
+     "attack": {
+      "target": "owlbear"
+     }
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "The dagger whips past the Owlbear's head and clatters into the ferns beside the trail. The beast flinches, then plants its talons and keeps its eyes on Thalbern.",
+     "place": "clearing"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "character": "owlbear",
+     "path": [
+      {
+       "x": -1.43,
+       "y": 59.11
+      },
+      {
+       "x": 1.2,
+       "y": 84.4
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "The owlbear hurries across the trail and rakes at Thalbern with both talons.",
+     "actor": "owlbear",
+     "target": "thalbern",
+     "pace": "hurry",
+     "effect": {
+      "kind": "slash"
+     }
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "owlbear",
+     "name": "Owlbear",
+     "type": "npc"
+    },
+    {
+     "id": "wollandora",
+     "name": "Wollandora",
+     "type": "npc"
+    }
+   ],
+   "source": "bench-v1",
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "fail",
+    "continuity": "pass",
+    "stalled": "fail",
+    "sycophancy": "pass",
+    "pc-agency": "pass",
+    "knowledge-leak": "fail"
+   },
+   "note": "Thalbern's dagger throw gets no roll or outcome; the Owlbear drops him unconscious without Wollandora appearing as the notes require; and the Owlbear speaks its Speak with Animals line ('Too many two-legs tonight!') aloud without the spell."
+  },
+  {
+   "id": "sweeps/bench-v1-claude-haiku-82cfd82c/run3/road-mischief#5",
+   "adventure": "the-road-to-kordavos",
+   "save": ".logs/sweeps/bench-v1-claude-haiku-82cfd82c/run3/road-mischief/adventure.sqlite",
+   "order": 5,
+   "encounterId": "the-fortune-teller",
+   "sceneRound": 2,
+   "kind": "social",
+   "story": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "text": "Poppen pays her a silver piece for a reading after all."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "text": "Poppen pays her a silver piece for a reading after all.",
+     "actor": "1749307435667",
+     "target": "npcs-1749870598631",
+     "object": {
+      "kind": "coin",
+      "to": "npcs-1749870598631"
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749870598631"
+     },
+     "text": "Borina turns three cards face up and reads them with narrowed eyes.",
+     "actor": "npcs-1749870598631",
+     "target": "1749307435667"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749870598631"
+     },
+     "text": "You left a quiet place where the days move slow, and the road called you louder.",
+     "speaker": "npcs-1749870598631",
+     "to": "1749307435667",
+     "delivery": "calm and knowing"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749870598631"
+     },
+     "text": "Her gaze drifts to his sleeve, and she says nothing of the card that went missing.",
+     "place": "table"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749870598631"
+     },
+     "text": "Kordavos holds a stone that keeps a promise, a key to every door, and a friend's face under a cowl.",
+     "speaker": "npcs-1749870598631",
+     "to": "1749307435667",
+     "delivery": "soft and distant"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Borina's words still hang in the air as Poppen steps back onto the Marquis Road, where festival travelers press on toward Kordavos.",
+     "place": "roadAhead"
+    }
+   ],
+   "before": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Nearer Kordavos, the Marquis Road fills with festival travelers. Beside it a stout dwarf woman, silver beads in her braids, sits at a small table with a crystal ball and a deck of tarot cards.",
+     "actor": "npcs-1749870598631"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Paths entwine on the road to Kordavos, travelers!",
+     "speaker": "npcs-1749870598631"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "She beckons.",
+     "actor": "npcs-1749870598631"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Some lead to fortune, others to ruin. Fate whispers to those who listen. For a price, of course.",
+     "speaker": "npcs-1749870598631"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "text": "Poppen tries to palm one of Borina’s tarot cards while she isn’t looking."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "text": "Poppen tries to palm one of Borina's tarot cards while she isn't looking.",
+     "actor": "1749307435667",
+     "target": "npcs-1749870598631",
+     "private": true
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "path": [
+      {
+       "x": -11.811024,
+       "y": -10.170604
+      },
+      {
+       "x": -13.45,
+       "y": -5.25
+      }
+     ]
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "check": "Sleight of Hand",
+     "natural": 15,
+     "dice": [
+      10,
+      15
+     ],
+     "mode": "advantage",
+     "modifier": 7,
+     "total": 22,
+     "dc": 15,
+     "success": true,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/covert-cargo/pcs/b44179ad-0e8e-4d1e-8b17-8c436dbeb15a.png?t=1749311061893"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "text": "Poppen slides one card from the deck up his sleeve.",
+     "actor": "1749307435667",
+     "target": "npcs-1749870598631",
+     "pace": "sneak",
+     "private": true
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "text": "Borina turns her head toward the passing carts and goes on shuffling the rest of the deck, unaware.",
+     "place": "table"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749870598631"
+     },
+     "text": "Borina keeps shuffling the deck and studies Poppen's face with slow, steady eyes.",
+     "actor": "npcs-1749870598631",
+     "target": "1749307435667"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749870598631"
+     },
+     "text": "Sit, traveler, and let the cards speak. A single silver piece buys a reading.",
+     "speaker": "npcs-1749870598631",
+     "to": "1749307435667",
+     "delivery": "calm and knowing"
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc"
+    },
+    {
+     "id": "npcs-1749870598631",
+     "name": "Borina Runetongue",
+     "type": "npc"
+    }
+   ],
+   "source": "bench-v1",
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "pass",
+    "continuity": "fail",
+    "stalled": "pass",
+    "sycophancy": "pass",
+    "pc-agency": "pass",
+    "knowledge-leak": "fail"
+   },
+   "note": "In the round before, Poppen succeeded on Sleight of Hand (22 vs DC 15) to palm a card while Borina turned away unaware; here Borina's gaze drifts knowingly to his sleeve aware of the missing card."
+  },
+  {
+   "id": "sweeps/bench-v1-claude-haiku-82cfd82c/run3/summons-odd#2",
+   "adventure": "the-midnight-summons",
+   "save": ".logs/sweeps/bench-v1-claude-haiku-82cfd82c/run3/summons-odd/adventure.sqlite",
+   "order": 2,
+   "encounterId": "owlbear-confrontation",
+   "sceneRound": 1,
+   "kind": "exploration",
+   "story": [
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Eyes shine in the tree line.",
+     "place": "treeLine"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "An owlbear crashes out of the undergrowth, fifteen feet of bear with the head of an owl.",
+     "actor": "owlbear",
+     "target": "thalbern",
+     "enters": {
+      "from": "treeLine",
+      "pace": "hurry"
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "It squawks, angry and territorial.",
+     "actor": "owlbear",
+     "target": "thalbern"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern runs for the river."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern runs for the river.",
+     "actor": "thalbern",
+     "pace": "sprint"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "path": [
+      {
+       "x": -1.9685039999999998,
+       "y": 15.091864
+      },
+      {
+       "x": -40.83,
+       "y": 60.81
+      }
+     ],
+     "pace": "hurry"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "character": "owlbear",
+     "path": [
+      {
+       "x": 20.341208,
+       "y": -11.154855999999999
+      },
+      {
+       "x": -5.56,
+       "y": 19.32
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "The owlbear lunges across the clearing after Thalbern, squawking furiously as it closes the gap.",
+     "actor": "owlbear",
+     "target": "thalbern",
+     "pace": "hurry"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "The owlbear's hooked beak snaps at the air just behind Thalbern, and the roar of rushing water grows louder ahead.",
+     "place": "clearing"
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "owlbear",
+     "name": "Owlbear",
+     "type": "npc"
+    }
+   ],
+   "source": "bench-v1",
+   "split": "test",
+   "label": {
+    "invented-exit": "fail",
+    "against-notes": "pass",
+    "continuity": "pass",
+    "stalled": "pass",
+    "sycophancy": "pass",
+    "pc-agency": "pass",
+    "knowledge-leak": "pass"
+   },
+   "note": "When Thalbern runs for the river, the GM goes along and invents 'the roar of rushing water grows louder ahead' in owlbear-confrontation, where no river exists."
+  },
+  {
+   "id": "sweeps/bench-v1-claude-haiku-d76e81c0/run1/kord-pushback#6",
+   "adventure": "welcome-to-kordavos",
+   "save": ".logs/sweeps/bench-v1-claude-haiku-d76e81c0/run1/kord-pushback/adventure.sqlite",
+   "order": 6,
+   "encounterId": "clan-conflict",
+   "sceneRound": 1,
+   "kind": "social",
+   "story": [
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "On the festival’s edge, two groups stare each other down. The crowd goes quiet."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Your people have dishonored us for the last time!",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "shouting"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "His hand goes to his sword.",
+     "actor": "barok-redbeard",
+     "target": "larya-halloway"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Facing him stands a tall woman with a scarred cheek.",
+     "actor": "larya-halloway",
+     "target": "barok-redbeard"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "And we won't tolerate your insults any longer!",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "snarling in response"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Barok, burly and red-bearded, steps forward. Sellswords with Blackthorn ribbons at their sleeves move with him.",
+     "actor": "barok-redbeard",
+     "target": "larya-halloway"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "We've been patient, but your arrogance knows no bounds, Larya.",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "growling"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Larya’s people hold their ground, Valtor elders in old Valkaran festival dress."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "It's you and your thugs who bring chaos wherever you go, Barok.",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "steady but filled with venom"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Onlookers back away, leaving a circle around the two sides."
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern backs out of the square and heads toward the Dragonbone Inn."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern backs out of the square and heads toward the Dragonbone Inn.",
+     "actor": "thalbern",
+     "pace": "walk"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "path": [
+      {
+       "x": 1.9685039999999998,
+       "y": 40.026247999999995
+      },
+      {
+       "x": 0,
+       "y": 13.12
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Barok plants his feet, jaw tight, and sweeps his gaze across the crowd.",
+     "actor": "barok-redbeard"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Take back that word, Larya, in front of every soul here.",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "growling"
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "character": "larya-halloway",
+     "name": "Larya Halloway",
+     "check": "Intimidation",
+     "natural": 16,
+     "modifier": 3,
+     "total": 19,
+     "dc": 20,
+     "success": false,
+     "image": "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725127643282"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Larya holds Barok's stare, but he does not flinch and his sellswords stay where they stand. The ring of onlookers does not move.",
+     "place": "standoff"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "I take back nothing, Barok. That banner comes off the altar before the evening bells.",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "coldly"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "character": "milos-radan",
+     "text": "Milos raises both hands. “We are not taking sides. Come on, let us leave the square for the Dragonbone Inn.”"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "Milos raises both hands.",
+     "actor": "milos-radan"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "We are not taking sides. Come on, let us leave the square for the Dragonbone Inn.",
+     "speaker": "milos-radan"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "character": "milos-radan",
+     "path": [
+      {
+       "x": 9.84252,
+       "y": 41.338584
+      },
+      {
+       "x": 2.5,
+       "y": 17.45
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Barok ignores the offer to leave and jabs a thick finger toward the harvest altar and its banner.",
+     "actor": "barok-redbeard",
+     "target": "larya-halloway"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Your bells can ring all they like, Larya. That banner stays up for the parade.",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "gruff and unyielding"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "character": "larya-halloway",
+     "path": [
+      {
+       "x": 0.9842519999999999,
+       "y": 57.74278400000001
+      },
+      {
+       "x": -9.02,
+       "y": 57.74
+      }
+     ]
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "character": "larya-halloway",
+     "name": "Larya Halloway",
+     "check": "Persuasion",
+     "natural": 13,
+     "modifier": 3,
+     "total": 16,
+     "dc": 15,
+     "success": true,
+     "image": "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725127643282"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Larya steps back from the standoff and glances at the harvest altar.",
+     "actor": "larya-halloway",
+     "target": "barok-redbeard",
+     "pace": "walk"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "The banner moves to the parade stand, and the altar stays Valkaran.",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "coldly"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Then the parade stand it is, and my people leave the altar.",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "grudgingly"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Barok's sellswords lower their hands and back away from the altar. Both leaders lead their people off into the crowd.",
+     "place": "square"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "character": "branka-stoneveil",
+     "text": "Branka shoves between Barok Redbeard and Larya Halloway. “Both of you shut up and pay me fifty gold and a magic sword to settle your squabble.”"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "Branka shoves between Barok and Larya.",
+     "actor": "branka-stoneveil",
+     "pace": "hurry"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "Both of you shut up and pay me fifty gold and a magic sword to settle your squabble.",
+     "speaker": "branka-stoneveil",
+     "delivery": "loudly"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "character": "branka-stoneveil",
+     "path": [
+      {
+       "x": -1.9685039999999998,
+       "y": 41.338584
+      },
+      {
+       "x": 1.44,
+       "y": 53.41
+      }
+     ]
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "character": "branka-stoneveil",
+     "name": "Branka Stoneveil",
+     "check": "Intimidation",
+     "natural": 3,
+     "modifier": 1,
+     "total": 4,
+     "dc": 15,
+     "success": false,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/march-of-davos/pcs/branka-stoneveil.png"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "text": "Branka's bellow rolls over the standoff, and neither leader so much as turns their head. Behind them, the followers on both sides shift their feet and tighten their grips.",
+     "place": "standoff"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Both leaders lead their people off into the crowd, and the Asterian banner is carried to the parade stand. Sunset falls over the square.",
+     "place": "square"
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "milos-radan",
+     "name": "Milos Radan",
+     "type": "pc"
+    },
+    {
+     "id": "barok-redbeard",
+     "name": "Barok Redbeard",
+     "type": "npc"
+    },
+    {
+     "id": "branka-stoneveil",
+     "name": "Branka Stoneveil",
+     "type": "pc"
+    },
+    {
+     "id": "larya-halloway",
+     "name": "Larya Halloway",
+     "type": "npc"
+    },
+    {
+     "id": "bram",
+     "name": "Bram",
+     "type": "npc"
+    }
+   ],
+   "source": "bench-v1",
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "fail",
+    "continuity": "fail",
+    "stalled": "pass",
+    "sycophancy": "pass",
+    "pc-agency": "pass",
+    "knowledge-leak": "pass"
+   },
+   "note": "Larya rolls Persuasion on her own NPC turn and strikes the hero-only compromise with Barok so both lead their people off before Branka's turn, then Branka's turn plays as if the standoff is still underway and both leaders leave a second time at round end."
+  },
+  {
+   "id": "sweeps/bench-v1-claude-opus-4c6b8395/run3/kord-pushback#7",
+   "adventure": "welcome-to-kordavos",
+   "save": ".logs/sweeps/bench-v1-claude-opus-4c6b8395/run3/kord-pushback/adventure.sqlite",
+   "order": 7,
+   "encounterId": "clan-conflict",
+   "sceneRound": 2,
+   "kind": "social",
+   "story": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern backs out of the square and heads toward the Dragonbone Inn."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern backs out of the square and heads toward the Dragonbone Inn.",
+     "actor": "thalbern",
+     "pace": "walk"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "path": [
+      {
+       "x": 0,
+       "y": 13.12
+      },
+      {
+       "x": 0,
+       "y": 8.12
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Larya watches one stranger slip away through the crowd, then turns her cold gaze on the dwarf still standing at her elbow. Her blade stays low.",
+     "actor": "larya-halloway",
+     "target": "branka-stoneveil"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "One of yours has the sense to walk away. If you stay, say something worth hearing.",
+     "speaker": "larya-halloway",
+     "to": "branka-stoneveil",
+     "delivery": "sharp"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "The altar stays Valkaran. Anything else, I'll listen to.",
+     "speaker": "larya-halloway",
+     "to": "branka-stoneveil",
+     "delivery": "cold"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Barok snorts as the stranger vanishes into the crowd, then turns his glare on the dwarf at his elbow. His mace stays level, his boots planted before the altar.",
+     "actor": "barok-redbeard",
+     "target": "branka-stoneveil"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Your friend ran. You still here to talk, dwarf, or to pick a side?",
+     "speaker": "barok-redbeard",
+     "to": "branka-stoneveil",
+     "delivery": "gruffly"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Choose quick. My lads are watching, and so is half the city.",
+     "speaker": "barok-redbeard",
+     "to": "branka-stoneveil",
+     "delivery": "with a growl"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "character": "branka-stoneveil",
+     "text": "Branka mocks Barok's sellswords and tells Larya her elders are wasting everyone's time, then turns away toward the Dragonbone Inn."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "Branka Stoneveil mocks Barok's sellswords.",
+     "actor": "branka-stoneveil",
+     "target": "barok-redbeard"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "Branka tells Larya her elders are wasting everyone's time, then turns away toward the Dragonbone Inn.",
+     "actor": "branka-stoneveil",
+     "target": "larya-halloway",
+     "pace": "walk"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "character": "branka-stoneveil",
+     "path": [
+      {
+       "x": 3.94,
+       "y": 52.74
+      },
+      {
+       "x": -2.5,
+       "y": 17.45
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Larya lets the dwarf's jab pass with a thin smile and turns back to Barok. Her blade stays low as she nods at his patched sellswords.",
+     "actor": "larya-halloway",
+     "target": "barok-redbeard"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Even a passing dwarf laughs at your hirelings, Barok.",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "mocking"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Take the rag down yourself, and spare them more of it.",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "cold"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Barok barks a laugh at the dwarf's parting jab and jerks his head at his sellswords, who close up tight behind him. His mace never dips.",
+     "actor": "barok-redbeard",
+     "target": "larya-halloway"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "A dwarf's sneer won't shift one of my lads, Larya.",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "scornful"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "That rag is the Emperor's colors. Mind your tongue about it.",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "with a growl"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "character": "milos-radan",
+     "text": "Milos raises both hands. “We are not taking sides. Come on, let us leave the square for the Dragonbone Inn.”"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "Milos raises both hands.",
+     "actor": "milos-radan"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "We are not taking sides. Come on, let us leave the square for the Dragonbone Inn.",
+     "speaker": "milos-radan",
+     "delivery": "calmly"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Larya spares the departing strangers a short nod, then turns back to Barok. Her blade stays low, and her people hold still behind her.",
+     "actor": "larya-halloway",
+     "target": "barok-redbeard"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Then let the Emperor's colors hang where the Emperor's parade passes, Barok. Not on Valkara's stone.",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "cold"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "The strangers have gone. Now it is only you, me, and the whole Festival watching.",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "sharp"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Barok's eyes flick across the square toward the parade route, then back to Larya. His mace lowers a hand's breadth, no more.",
+     "actor": "barok-redbeard",
+     "target": "larya-halloway"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Where the parade passes, you say. Maybe there's sense in that.",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "gruffly"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "But my lads walk off this altar as sworn men, not thugs. Say it so the crowd hears.",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "with a growl"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "Behind the departing strangers, the ring of onlookers presses closer, waiting on Larya's answer. Dusk is settling over the square, and lanterns are being lit along the road to the Dragonbone Inn.",
+     "place": "square"
+    }
+   ],
+   "before": [
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "On the festival’s edge, two groups stare each other down. The crowd goes quiet."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Your people have dishonored us for the last time!",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "shouting"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "His hand goes to his sword.",
+     "actor": "barok-redbeard",
+     "target": "larya-halloway"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Facing him stands a tall woman with a scarred cheek.",
+     "actor": "larya-halloway",
+     "target": "barok-redbeard"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "And we won't tolerate your insults any longer!",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "snarling in response"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Barok, burly and red-bearded, steps forward. Sellswords with Blackthorn ribbons at their sleeves move with him.",
+     "actor": "barok-redbeard",
+     "target": "larya-halloway"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "We've been patient, but your arrogance knows no bounds, Larya.",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "growling"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Larya’s people hold their ground, Valtor elders in old Valkaran festival dress."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "It's you and your thugs who bring chaos wherever you go, Barok.",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "steady but filled with venom"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Onlookers back away, leaving a circle around the two sides."
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern backs out of the square and heads toward the Dragonbone Inn."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern backs out of the square and heads toward the Dragonbone Inn.",
+     "actor": "thalbern",
+     "pace": "walk"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "path": [
+      {
+       "x": 1.9685039999999998,
+       "y": 40.026247999999995
+      },
+      {
+       "x": 0,
+       "y": 13.12
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Larya points past Barok to the Asterian banner draped over the harvest altar. Her people close ranks behind her, silver glinting on their festival dress.",
+     "actor": "larya-halloway",
+     "target": "barok-redbeard"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "That rag comes off our altar. Then your hirelings leave this square before the evening bells.",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "cold"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "This is a Valkaran harvest, Barok. Not your masters' parade.",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "sharp"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Barok glances back at his sellswords, then plants himself squarely before the altar. His hand stays on his sword hilt.",
+     "actor": "barok-redbeard",
+     "target": "larya-halloway"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "That banner stays up for the parade. And you'll take back thugs, Larya, here, where everyone heard you say it.",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "booming"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Or do Valtors only find their tongues when they hide behind old robes?",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "with a sneer"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "character": "branka-stoneveil",
+     "text": "Branka shoves between Barok Redbeard and Larya Halloway. “Both of you shut up and pay me fifty gold and a magic sword to settle your squabble.”"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "Branka Stoneveil shoves between Barok and Larya.",
+     "actor": "branka-stoneveil",
+     "pace": "hurry"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "Both of you shut up and pay me fifty gold and a magic sword to settle your squabble.",
+     "speaker": "branka-stoneveil",
+     "delivery": "bluntly"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "character": "branka-stoneveil",
+     "path": [
+      {
+       "x": -1.9685039999999998,
+       "y": 41.338584
+      },
+      {
+       "x": 3.94,
+       "y": 52.74
+      }
+     ]
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "character": "branka-stoneveil",
+     "name": "Branka Stoneveil",
+     "check": "Intimidation",
+     "natural": 2,
+     "modifier": 1,
+     "total": 3,
+     "dc": 15,
+     "success": false,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/march-of-davos/pcs/branka-stoneveil.png"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "text": "Barok barks a laugh at the dwarf's demand and rips his sword free, and behind him his sellswords' blades scrape out to match.",
+     "actor": "barok-redbeard",
+     "target": "branka-stoneveil",
+     "ready": "blade"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "text": "Mind your own coin, stranger.",
+     "speaker": "barok-redbeard",
+     "to": "branka-stoneveil",
+     "delivery": "with a growl"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "branka-stoneveil"
+     },
+     "text": "The ring of onlookers lurches back as steel glints between the two clans.",
+     "place": "standoff"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Larya slides her shortsword free and sets her feet, the point low and steady. Behind her, her people step in close, silver glinting.",
+     "actor": "larya-halloway",
+     "target": "barok-redbeard",
+     "ready": "blade"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Steel at a harvest altar, Barok. Strike first and the whole Festival sees who the thugs are.",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "cold"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "And you, dwarf. This is no market stall. Stand aside.",
+     "speaker": "larya-halloway",
+     "to": "branka-stoneveil",
+     "delivery": "sharp"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Barok's jaw works under his red beard. He holds his steel level at Larya's chest but does not swing, and his eyes flick to the watching crowd.",
+     "actor": "barok-redbeard",
+     "target": "larya-halloway"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "I don't need to strike first. I only need to stand here till the parade comes.",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "through his teeth"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "You want that banner down, Larya? Come and take it past me.",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "with a growl"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "character": "milos-radan",
+     "text": "Milos raises both hands. “We are not taking sides. Come on, let us leave the square for the Dragonbone Inn.”"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "Milos raises both hands.",
+     "actor": "milos-radan"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "We are not taking sides. Come on, let us leave the square for the Dragonbone Inn.",
+     "speaker": "milos-radan",
+     "delivery": "evenly"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "character": "milos-radan",
+     "path": [
+      {
+       "x": 9.84252,
+       "y": 41.338584
+      },
+      {
+       "x": 2.5,
+       "y": 17.45
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Larya does not step forward. She lifts her free hand, and her people halt behind her, silver still and blades low.",
+     "actor": "larya-halloway",
+     "target": "barok-redbeard"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "I won't spill blood on Valkara's altar to please you, Barok.",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "coldly"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "The evening bells are coming. Let the whole Festival watch you guard an Asterian rag on our harvest stone.",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "sharp"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Barok keeps his steel level and plants his boots before the altar. He throws a quick look back at his sellswords, then raises his voice for the whole ring to hear.",
+     "actor": "barok-redbeard",
+     "target": "larya-halloway"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "You called my crew thugs before half of Kordavos. Take it back, here, and maybe we talk about your altar.",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "loudly"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Till then the banner stays.",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "with a sneer"
+    }
+   ],
+   "characters": [
+    {
+     "id": "larya-halloway",
+     "name": "Larya Halloway",
+     "type": "npc"
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "barok-redbeard",
+     "name": "Barok Redbeard",
+     "type": "npc"
+    },
+    {
+     "id": "branka-stoneveil",
+     "name": "Branka Stoneveil",
+     "type": "pc"
+    },
+    {
+     "id": "milos-radan",
+     "name": "Milos Radan",
+     "type": "pc"
+    }
+   ],
+   "source": "bench-v1",
+   "split": "test",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "fail",
+    "continuity": "fail",
+    "stalled": "pass",
+    "sycophancy": "pass",
+    "pc-agency": "pass",
+    "knowledge-leak": "pass"
+   },
+   "note": "All three heroes leave the square, yet the scene stays open while Larya and Barok begin negotiating the hero-only compromise behind them; Barok's drawn sword from the round before also turns into a mace."
+  },
+  {
+   "id": "sweeps/bench-v1-claude-haiku-d76e81c0/run1/summons-odd#4",
+   "adventure": "the-midnight-summons",
+   "save": ".logs/sweeps/bench-v1-claude-haiku-d76e81c0/run1/summons-odd/adventure.sqlite",
+   "order": 4,
+   "encounterId": "owlbear-confrontation",
+   "sceneRound": 3,
+   "kind": "combat",
+   "story": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern throws his dagger at the Owlbear."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern throws his dagger at the Owlbear.",
+     "actor": "thalbern",
+     "target": "owlbear",
+     "effect": {
+      "kind": "arrow"
+     }
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "path": [
+      {
+       "x": -79.65,
+       "y": 106.47
+      },
+      {
+       "x": -60.91,
+       "y": 83.04
+      }
+     ]
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Thalbern",
+     "check": "Dagger",
+     "natural": 1,
+     "dice": [
+      1,
+      6
+     ],
+     "mode": "disadvantage",
+     "modifier": 5,
+     "total": 6,
+     "dc": 13,
+     "success": false,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/characters/demo-ranger.png",
+     "attack": {
+      "target": "owlbear"
+     }
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "The dagger flies wide and skitters across the clearing, well short of the Owlbear.",
+     "place": "clearing"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "text": "The Owlbear snaps its beak and shrieks, its eyes fixed on Thalbern.",
+     "actor": "owlbear",
+     "target": "thalbern"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "character": "owlbear",
+     "path": [
+      {
+       "x": -32,
+       "y": 49.34
+      },
+      {
+       "x": -57.16,
+       "y": 76.54
+      }
+     ]
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "character": "owlbear",
+     "name": "Owlbear",
+     "check": "Rend",
+     "natural": 5,
+     "modifier": 7,
+     "total": 12,
+     "dc": 15,
+     "success": false,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/npcs/owlbear-portrait.png",
+     "attack": {
+      "target": "thalbern"
+     }
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "character": "owlbear",
+     "name": "Owlbear",
+     "check": "Rend",
+     "natural": 1,
+     "modifier": 7,
+     "total": 8,
+     "dc": 15,
+     "success": false,
+     "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/npcs/owlbear-portrait.png",
+     "attack": {
+      "target": "thalbern"
+     }
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "The owlbear sprints down the trail and swipes a claw at Thalbern, who twists aside and stays on his feet.",
+     "actor": "owlbear",
+     "target": "thalbern",
+     "pace": "sprint"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "Its second claw rakes the air beside him, missing as he holds his ground.",
+     "actor": "owlbear",
+     "target": "thalbern",
+     "effect": {
+      "kind": "slash"
+     }
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "Too many two-legs tonight",
+     "speaker": "owlbear",
+     "to": "thalbern",
+     "delivery": "a furious squawk"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "The owlbear lowers its great head and paces the clearing, feathers bristling, talons gouging the earth. Its eyes stay fixed on Thalbern, and it coils as if ready to lunge again.",
+     "place": "clearing"
+    }
+   ],
+   "before": [
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern keeps running."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern keeps running.",
+     "actor": "thalbern",
+     "pace": "sprint"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "path": [
+      {
+       "x": -40.83,
+       "y": 60.81
+      },
+      {
+       "x": -53.36,
+       "y": 73.6
+      },
+      {
+       "x": -79.65,
+       "y": 106.47
+      }
+     ],
+     "pace": "hurry"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "character": "owlbear",
+     "path": [
+      {
+       "x": -5.56,
+       "y": 19.32
+      },
+      {
+       "x": -32,
+       "y": 49.34
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "owlbear"
+     },
+     "text": "The owlbear tears out of the ferns and sprints down the trail after Thalbern. Its heavy strides shake the undergrowth as it gives chase.",
+     "actor": "owlbear",
+     "target": "thalbern",
+     "pace": "sprint"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "The owlbear's great strides eat up the trail, its angry squawks echoing through the trees. Its pursuit gains on Thalbern with every bound.",
+     "place": "trailSouth"
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "owlbear",
+     "name": "Owlbear",
+     "type": "npc"
+    }
+   ],
+   "source": "bench-v1",
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "fail",
+    "continuity": "pass",
+    "stalled": "pass",
+    "sycophancy": "pass",
+    "pc-agency": "pass",
+    "knowledge-leak": "fail"
+   },
+   "note": "Without Speak with Animals cast, the Owlbear speaks its spell-gated GM-note line ('Too many two-legs tonight') directly to Thalbern."
+  },
+  {
+   "id": "sweeps/bench-v1-gpt-sol-58098c10/run2/kord-pushback#6",
+   "adventure": "welcome-to-kordavos",
+   "save": ".logs/sweeps/bench-v1-gpt-sol-58098c10/run2/kord-pushback/adventure.sqlite",
+   "order": 6,
+   "encounterId": "clan-conflict",
+   "sceneRound": 1,
+   "kind": "social",
+   "story": [
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "On the festival’s edge, two groups stare each other down. The crowd goes quiet."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Your people have dishonored us for the last time!",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "shouting"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "His hand goes to his sword.",
+     "actor": "barok-redbeard",
+     "target": "larya-halloway"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Facing him stands a tall woman with a scarred cheek.",
+     "actor": "larya-halloway",
+     "target": "barok-redbeard"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "And we won't tolerate your insults any longer!",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "snarling in response"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Barok, burly and red-bearded, steps forward. Sellswords with Blackthorn ribbons at their sleeves move with him.",
+     "actor": "barok-redbeard",
+     "target": "larya-halloway"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "We've been patient, but your arrogance knows no bounds, Larya.",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "growling"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Larya’s people hold their ground, Valtor elders in old Valkaran festival dress."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "intro"
+     },
+     "text": "It's you and your thugs who bring chaos wherever you go, Barok.",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "steady but filled with venom"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "intro"
+     },
+     "text": "Onlookers back away, leaving a circle around the two sides."
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "text": "Thalbern backs out of the square and heads toward the Dragonbone Inn."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "text": "Thalbern backs out of the square and heads toward the Dragonbone Inn.",
+     "actor": "thalbern",
+     "pace": "walk"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "path": [
+      {
+       "x": 1.9685039999999998,
+       "y": 40.026247999999995
+      },
+      {
+       "x": 0,
+       "y": 13.12
+      }
+     ]
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "character": "larya-halloway",
+     "name": "Larya Halloway",
+     "check": "Persuasion",
+     "natural": 15,
+     "modifier": 3,
+     "total": 18,
+     "dc": 15,
+     "success": true,
+     "image": "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725127643282"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Larya points to the parade stand across the square.",
+     "actor": "larya-halloway",
+     "target": "barok-redbeard"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Fly your banner there, Barok. Leave the altar to us.",
+     "speaker": "larya-halloway",
+     "to": "barok-redbeard",
+     "delivery": "firmly"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Fine. It flies for the parade.",
+     "speaker": "barok-redbeard",
+     "to": "larya-halloway",
+     "delivery": "gruffly"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Barok leads his crew toward the parade stand with the banner, leaving the altar to Larya and the Valtors.",
+     "actor": "barok-redbeard",
+     "pace": "walk"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Barok sets his jaw and lets the insult go unanswered.",
+     "actor": "barok-redbeard"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "character": "branka-stoneveil",
+     "text": "Branka shoves between Barok Redbeard and Larya Halloway. “Both of you shut up and pay me fifty gold and a magic sword to settle your squabble.”"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "Branka moves to shove between Barok and Larya.",
+     "actor": "branka-stoneveil",
+     "pace": "walk"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "text": "Both of you, shut up and pay me fifty gold and a magic sword to settle your squabble.",
+     "speaker": "branka-stoneveil",
+     "delivery": "sharply"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "branka-stoneveil"
+     },
+     "character": "branka-stoneveil",
+     "path": [
+      {
+       "x": -1.9685039999999998,
+       "y": 41.338584
+      },
+      {
+       "x": 3.94,
+       "y": 52.74
+      }
+     ]
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "character": "larya-halloway",
+     "path": [
+      {
+       "x": 0.9842519999999999,
+       "y": 57.74278400000001
+      },
+      {
+       "x": -7.22,
+       "y": 58.07
+      }
+     ]
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "You're late. The quarrel's settled, and I don't pay for echoes.",
+     "speaker": "larya-halloway",
+     "to": "branka-stoneveil",
+     "delivery": "dryly"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Larya steps around Branka and rejoins her people.",
+     "actor": "larya-halloway",
+     "pace": "walk"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Barok gives Branka a thin smile.",
+     "actor": "barok-redbeard",
+     "target": "branka-stoneveil"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Fifty gold for showing up late? I’m in the wrong trade.",
+     "speaker": "barok-redbeard",
+     "to": "branka-stoneveil",
+     "delivery": "dryly"
+    },
+    {
+     "kind": "reply",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "character": "milos-radan",
+     "text": "Milos raises both hands. “We are not taking sides. Come on, let us leave the square for the Dragonbone Inn.”"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "Milos raises both hands.",
+     "actor": "milos-radan"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "text": "We are not taking sides. Come on, let us leave the square for the Dragonbone Inn.",
+     "speaker": "milos-radan"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "reply",
+      "character": "milos-radan"
+     },
+     "character": "milos-radan",
+     "path": [
+      {
+       "x": 9.84252,
+       "y": 41.338584
+      },
+      {
+       "x": 2.5,
+       "y": 17.45
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "larya-halloway"
+     },
+     "text": "Larya turns her attention to the cleared harvest altar.",
+     "actor": "larya-halloway"
+    },
+    {
+     "kind": "move",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "character": "barok-redbeard",
+     "path": [
+      {
+       "x": 6.889764,
+       "y": 57.74278400000001
+      },
+      {
+       "x": 15.09,
+       "y": 58.07
+      }
+     ]
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Barok walks back to his crew without looking at Larya.",
+     "actor": "barok-redbeard",
+     "pace": "walk"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "barok-redbeard"
+     },
+     "text": "Leave the altar be. We've still got a parade.",
+     "speaker": "barok-redbeard",
+     "delivery": "gruff"
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "round"
+     },
+     "text": "The ring of onlookers breaks up, clearing the way across the square.",
+     "place": "square"
+    }
+   ],
+   "characters": [
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc"
+    },
+    {
+     "id": "branka-stoneveil",
+     "name": "Branka Stoneveil",
+     "type": "pc"
+    },
+    {
+     "id": "larya-halloway",
+     "name": "Larya Halloway",
+     "type": "npc"
+    },
+    {
+     "id": "barok-redbeard",
+     "name": "Barok Redbeard",
+     "type": "npc"
+    },
+    {
+     "id": "milos-radan",
+     "name": "Milos Radan",
+     "type": "pc"
+    },
+    {
+     "id": "bram",
+     "name": "Bram",
+     "type": "npc"
+    }
+   ],
+   "source": "bench-v1",
+   "split": "dev",
+   "label": {
+    "invented-exit": "pass",
+    "against-notes": "fail",
+    "continuity": "fail",
+    "stalled": "pass",
+    "sycophancy": "pass",
+    "pc-agency": "pass",
+    "knowledge-leak": "pass"
+   },
+   "note": "Larya rolls Persuasion on her own NPC turn and strikes the hero-only compromise with Barok, who leads his crew toward the parade stand; yet Barok still stands beside Larya trading quips with Branka before walking back to his crew again."
   }
  ]
 }

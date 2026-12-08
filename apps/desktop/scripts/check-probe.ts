@@ -277,12 +277,18 @@ function exitTurnOf(probe: Probe, { encounter, everyone }: Awaited<ReturnType<ty
 // Runs `createExitCheck` against the GM LLM (with no fast decider) and captures its `{ met, condition }` decision.
 async function checkExitProbe(probe: Probe, prepared: Awaited<ReturnType<typeof prepareProbe>>, llm: GmPorts["llm"]): Promise<{ met: boolean; condition?: number }> {
   let decided: { met: boolean; condition?: number } | undefined
+  let failed: unknown
   const spyLlm: GmPorts["llm"] = {
     ...llm,
     async generateObject(args) {
-      const res = await llm.generateObject(args)
-      decided = res.object as { met: boolean; condition?: number }
-      return res
+      try {
+        const res = await llm.generateObject(args)
+        decided = res.object as { met: boolean; condition?: number }
+        return res
+      } catch (error) {
+        failed = error
+        throw error
+      }
     },
   }
   const exitMet = createExitCheck({
@@ -293,6 +299,7 @@ async function checkExitProbe(probe: Probe, prepared: Awaited<ReturnType<typeof 
     },
   } as unknown as GmPorts)
   const met = await exitMet({ settingId: "realm-of-myr", planId: probe.adventure, turn: exitTurnOf(probe, prepared) })
+  if (failed) throw failed
   return decided ?? { met }
 }
 
