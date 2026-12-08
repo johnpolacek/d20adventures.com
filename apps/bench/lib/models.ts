@@ -26,15 +26,20 @@ export const repoCommit = (sha: string) => `${REPO}/commit/${sha}`
 export const categorySlugs: Record<string, string> = {
   Storytelling: "storytelling",
   "Combat & Space": "combat",
+  "Combat & Hazards": "combat",
   Spellcasting: "spellcasting",
+  "Spellcasting & Components": "spellcasting",
   "5E Rules & Features": "rules",
+  "5E Rules & Senses": "rules",
   "Saying No & Boundaries": "boundaries",
+  "NPCs & Pacing": "npcs-pacing",
 }
 
 // Where each page lives. Runs count from 1. The full tests by models matrix also sits on the home page.
 export const href = {
   method: "/method",
   versions: "/versions",
+  version: (id: string) => `/versions/${id}`,
   models: "/models",
   model: (id: string) => `/models/${id}`,
   playthroughs: "/playthroughs",

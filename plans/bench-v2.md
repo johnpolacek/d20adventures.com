@@ -70,9 +70,9 @@ Three design rules govern what made the cut into `benchV2` (5 plans + 42 probes 
 - **Story Quality Judge (`bench-v2` or `bench-v2+`):** Only joins if all four fairness bars in `plans/bench.md` pass (enough labeled failing rounds per question, ≥80% catch & pass on test split, human-checked non-Claude rounds, second model family agreement). Never delay `bench-v2` code-checked launch waiting on judge calibration.
 
 ### Phase 5: Archive `bench-v1`, Freeze `bench-v2`, Run & Publish
-- Add multi-version data archiving in `apps/bench` so `bench-v1` stays permanently browsable from `/versions` while `/` shows `bench-v2` cleanly with zero mixed scores.
+- **Site scaffolding done (2026-12-07):** `apps/bench/lib/archive.ts`, `/versions/[version]` (`apps/bench/app/versions/[version]/page.tsx`), `bench-v2` category labels/icons (`apps/bench/lib/models.ts`, `app/page.tsx`, `app/tests/page.tsx`, `app/versions/page.tsx`), and `pnpm --dir apps/desktop bench:archive` (`apps/desktop/scripts/bench/archive.ts`) are wired so `bench-v1` stays permanently browsable at `/versions/bench-v1` when `bench-v2` moves onto `/`.
 - Verify zero-cost checks (`pnpm --filter @d20/gm-core test`, `pnpm --dir apps/desktop eval:check`, `pnpm --filter @d20/bench test`, `pnpm --filter @d20/bench-site check`, `pnpm bench:build`).
-- Freeze the game commit, tag `bench-v2`, run `bench:cases` (writes `cases.json` + `sent.json` at the frozen commit), run all models with `--suite bench-v2` (capturing `replies` on every probe run), and deploy with `pnpm bench:deploy`.
+- Once `bench-v1` finishes, archive `bench-v1` (`pnpm --dir apps/desktop bench:archive`), freeze the game commit, tag `bench-v2`, run `bench:cases --suite bench-v2` (writes `cases.json` + `sent.json` at the frozen commit), run all models with `--suite bench-v2` (capturing `replies` and off-floor `stoppedBy` rulings on every probe run), and deploy with `pnpm bench:deploy`.
 
 ## Relationship to Other Docs
 - `plans/bench.md`: overall D20 Bench architecture, fairness rules, cost guards, and `bench-v1` history.

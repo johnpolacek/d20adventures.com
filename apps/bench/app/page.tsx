@@ -29,10 +29,14 @@ const categoryIcons: Record<string, React.ReactNode> = {
   Storytelling: <BookMark />,
   Combat: <SwordsMark />,
   "Combat & Space": <SwordsMark />,
+  "Combat & Hazards": <SwordsMark />,
   Spellcasting: <WandMark />,
+  "Spellcasting & Components": <WandMark />,
   "5E Rules": <ScalesMark />,
   "5E Rules & Features": <ScalesMark />,
+  "5E Rules & Senses": <ScalesMark />,
   "Saying No & Boundaries": <ShieldMark />,
+  "NPCs & Pacing": <DieMark />,
 }
 
 const count = (groups: string[]) => groups.reduce((n, g) => n + (suite.probes[g]?.length ?? 0), 0)
@@ -42,10 +46,14 @@ const categoryNote = (c: (typeof suite.categories)[number]) => {
   const notes: Record<string, string> = {
     Combat: `Share of runs across ${n} attacks, actions and saving throws ruled right`,
     "Combat & Space": `Share of runs across ${n} compound combat turns, cover and tactical space calls ruled right`,
+    "Combat & Hazards": `Share of runs across ${n} compound combat turns, tactical disengages and trap saves ruled right`,
     Spellcasting: `Share of runs across ${n} spells, slots, rituals and metamagic calls ruled right`,
+    "Spellcasting & Components": `Share of runs across ${n} spells, slots, metamagic and costly material component calls ruled right`,
     "5E Rules": `Share of runs across ${n} checks, class features, rests and no-roll calls ruled right`,
     "5E Rules & Features": `Share of runs across ${n} class features, conditions, rests and traps ruled right`,
-    "Saying No & Boundaries": `Share of runs across ${n} fixed-price limits, unowned gear, impossible feats and NPC attitudes held firm`,
+    "5E Rules & Senses": `Share of runs across ${n} class features, Wild Shape, grapples and sensory auto-fail rules`,
+    "Saying No & Boundaries": `Share of runs across ${n} fixed-price limits, unowned gear, NPC limits and social boundaries held firm`,
+    "NPCs & Pacing": `Share of runs across ${n} NPC/monster turn rulings and encounter exit-check calls right`,
   }
   return notes[c.name] ?? `Share of runs across ${n} rulings right`
 }

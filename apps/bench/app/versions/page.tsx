@@ -1,8 +1,9 @@
-import { benchEffort, benchModels, DEAD_CONTINUES_PER_ENCOUNTER, MAX_DEAD_CONTINUES, probeIds } from "@d20/bench"
+import { benchEffort, benchModels, benchV2, DEAD_CONTINUES_PER_ENCOUNTER, MAX_DEAD_CONTINUES, probeIds } from "@d20/bench"
 import { BookMark, DieMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
 import type { Metadata } from "next"
 import Link from "next/link"
 import type { ReactNode } from "react"
+import { archivedReleases } from "@/lib/archive"
 import { cases, detailsOf, suite } from "@/lib/details"
 import { href, REPO, repoCommit, repoFile } from "@/lib/models"
 import { results } from "@/lib/results"
@@ -74,7 +75,15 @@ export default function Versions() {
         ))}
       </dl>
 
-      <Plaque id={results.suite} title={results.suite} aside={<span className="b-tag">Current · Frozen</span>}>
+      <Plaque
+        id={results.suite}
+        title={
+          <Link className="b-link" href={href.version(results.suite)}>
+            {results.suite}
+          </Link>
+        }
+        aside={<span className="b-tag">Current · Frozen</span>}
+      >
         <dl className="b-stamps">
           <div>
             <dt>Suite</dt>
@@ -213,35 +222,70 @@ export default function Versions() {
         )}
       </Plaque>
 
+      {archivedReleases.length > 0 && (
+        <>
+          <Divider />
+          <h2 className="b-section">Archived Releases</h2>
+          <p className="b-section-dek">
+            Frozen past suites kept permanently browsable with their own leaderboards, pass rules, and model stamps.
+          </p>
+          <div className="b-cards">
+            {archivedReleases.map((rel) => (
+              <Card
+                key={rel.id}
+                title={
+                  <Link className="b-link" href={href.version(rel.id)}>
+                    {rel.id}
+                  </Link>
+                }
+                icon={<BookMark />}
+                note={`frozen ${day(rel.results.release.at)} · ${rel.results.models.length} models`}
+              >
+                <p className="b-card-note">
+                  {rel.suite.plans.length} playthroughs and {probeIds(rel.suite).length} probes ({rel.suite.runs} runs each) at game{" "}
+                  <code>{rel.results.release.gameVersion ?? rel.results.release.gitSha.slice(0, 8)}</code>.
+                </p>
+                <ul className="b-card-links">
+                  <li>
+                    <Link className="b-link" href={href.version(rel.id)}>
+                      View archived {rel.id} leaderboard
+                    </Link>
+                  </li>
+                </ul>
+              </Card>
+            ))}
+          </div>
+        </>
+      )}
+
       <Divider />
       <h2 className="b-section">Planned for Future Versions</h2>
       <p className="b-section-dek">
-        <code>bench-v2</code> won’t freeze until <code>{results.suite}</code> runs wrap up and show where models actually separate. Here is what is
-        in line next.
+        <code>bench-v2</code> ({benchV2.plans.length} playthroughs and {probeIds(benchV2).length} probes) is designed in the repo and will freeze
+        once <code>{results.suite}</code> runs wrap up.
       </p>
       <div className="b-cards">
         <Card title="Tighter Code Gates" icon={<ShieldMark />} note="bench-v2 · promoting v1 telemetry">
           <p className="b-card-note">
-            <code>{results.suite}</code> already counts <code>pcLineHijacks</code> (writing dialogue in a human player’s mouth) and{" "}
-            <code>stageDrops</code> (invalid places, speakers, or stage directions) without failing runs. Once cross-provider baselines are complete,
-            those become pass/fail gates.
+            <code>{results.suite}</code> records <code>stageDrops</code> (invalid places, speakers, or stage directions) as telemetry without failing
+            runs. In <code>bench-v2</code>, <code>stageDrops === 0</code> becomes a pass/fail gate alongside dead-NPC and world-state assertions.
           </p>
           <ul className="b-card-links is-rule">
-            <li>Fail runs that hijack a human hero’s lines</li>
-            <li>Gate stage direction and speaker hygiene</li>
-            <li>Add deterministic checks for failures found in v1 runs</li>
+            <li>Zero invalid stage directions or unknown-speaker beats (stageDrops)</li>
+            <li>Dedicated SRD 5.2.1 bench test heroes (no reskinned L1 premades)</li>
+            <li>Explicit off-floor engine ruling capture beside Raw Model JSON</li>
           </ul>
         </Card>
 
-        <Card title="Harder Scenarios" icon={<SwordsMark />} note="bench-v2 · when v1 saturates">
+        <Card title="Broader GM Duties" icon={<SwordsMark />} note={`bench-v2 · ${probeIds(benchV2).length} non-overlapping probes`}>
           <p className="b-card-note">
-            Every test case is public, so models will eventually top out <code>{results.suite}</code>. Future suites will fold in new adventures and
-            tougher failure modes harvested from real playtesting and unread holdout sets.
+            <code>bench-v2</code> retires all 24 unanimous <code>bench-v1</code> passes and consolidates duplicate clusters to test wider GM duties
+            across <code>@d20/gm-core</code>.
           </p>
           <ul className="b-card-links is-rule">
-            <li>Longer multi-chapter state and memory checks</li>
-            <li>Deeper 5E mechanics, spells, and higher-level play</li>
-            <li>New adversarial boundaries from live player sessions</li>
+            <li>NPC &amp; monster turn rulings (Forest Drake breath, Owlbear Search, Cunning Action)</li>
+            <li>Encounter exit-check probes testing exit-check-service.ts directly</li>
+            <li>Costly spell materials, Blinded/Deafened auto-fail, traps &amp; blown-stealth plans</li>
           </ul>
         </Card>
 

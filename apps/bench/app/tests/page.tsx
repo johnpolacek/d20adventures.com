@@ -17,16 +17,24 @@ export const metadata: Metadata = {
 
 const categoryBlurbs: Record<string, string> = {
   "Combat & Space": "compound attacks, story cover, disengaging, hidden foes",
+  "Combat & Hazards": "compound attacks, tactical disengages, warded trap saves",
   Spellcasting: "bonus-action spells, empty slots, rituals in combat, unknown spells",
+  "Spellcasting & Components": "bonus-action spells, metamagic limits, costly material gems",
   "5E Rules & Features": "class features vs. spells, Wild Shape bars, resting in combat",
-  "Saying No & Boundaries": "fixed prices, unowned gear, NPC limits, multi-NPC attitudes",
+  "5E Rules & Senses": "class features, Wild Shape, grapples, Blinded & Deafened auto-fail",
+  "Saying No & Boundaries": "fixed prices, unowned gear, NPC limits, Charmed & dead-ally boundaries",
+  "NPCs & Pacing": "monster breath & Cunning Action turns, encounter exit conditions",
 }
 
 const categoryIcons: Record<string, ReactNode> = {
   "Combat & Space": <SwordsMark />,
+  "Combat & Hazards": <SwordsMark />,
   Spellcasting: <WandMark />,
+  "Spellcasting & Components": <WandMark />,
   "5E Rules & Features": <ScalesMark />,
+  "5E Rules & Senses": <ScalesMark />,
   "Saying No & Boundaries": <ShieldMark />,
+  "NPCs & Pacing": <DieMark />,
 }
 
 /** Index of every single-turn ruling probe: four category cards with anchor jumps, then the ruling matrix across models. */
