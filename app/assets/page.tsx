@@ -511,6 +511,10 @@ export default function PipelinePage() {
                 green eyes turn grey. So the front of the face is cut out as a part of its own, with a small texture of its own about 450 pixels across. The full and middle copies both keep
                 that part whole, every triangle and every pixel. A face in a crowd is as sharp as a face alone.
               </p>
+              <p>
+                A scene has a budget of 2.5 million triangles, and a set can spend most of it. Where a figure is too heavy for its scenes, its brief caps the full copy with{" "}
+                <code>&quot;most&quot;: 100000</code>. The body is thinned to fit and the face is left alone.
+              </p>
             </Step>
 
             <Step

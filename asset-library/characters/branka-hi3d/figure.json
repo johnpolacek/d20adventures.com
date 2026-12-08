@@ -9,12 +9,13 @@
   "party": true,
   "height": 1.38,
   "front": "front.webp",
+  "thumb": "thumb.webp",
   "source": {
     "generator": "Hi3D v3.0 on fal, rigged by Hyper3D",
     "triangles": 199999,
     "cost": 2.3,
     "made": "2026-12-07",
-    "built": "2026-12-07"
+    "built": "2026-12-08"
   },
   "rig": {
     "bones": 0,
@@ -70,13 +71,13 @@
     {
       "file": "lod0.glb",
       "triangles": 199999,
-      "megabytes": 4.03,
+      "megabytes": 4.13,
       "texture": 4096
     },
     {
       "file": "lod1.glb",
-      "triangles": 19958,
-      "megabytes": 1.05,
+      "triangles": 19975,
+      "megabytes": 1.13,
       "texture": 1024
     },
     {
@@ -85,6 +86,5 @@
       "megabytes": 0.81,
       "texture": 512
     }
-  ],
-  "thumb": "thumb.webp"
+  ]
 }

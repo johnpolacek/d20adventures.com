@@ -1950,6 +1950,9 @@ interface Brief {
   gloss?: number
   // The model laid again with so many faces by Hyper3D Low Poly before the rig, its textures baked onto the new mesh.
   low?: { faces: number; mode?: "Quad" | "Raw" }
+  // The most triangles its nearest copy may have, where a model as made is too heavy for its scenes: 100000. The
+  // face keeps every one of its own (`lighter`).
+  most?: number
   // "smooth" to smooth the model's own lids away, for a model made with lids heavy enough to hide the painted eyes.
   lids?: "smooth"
 }
@@ -2504,7 +2507,20 @@ function carded(doc: Document, image: Uint8Array, keep: boolean) {
   return cut
 }
 
-async function thin() {
+// A model cut in two, thinned to so many triangles in all: the face keeps every one of its own, and the rest is
+// thinned to what is left of the count with the points along the cut left where they are, so no crack opens there.
+function lighter(doc: Document, most: number, kept: number) {
+  const prims = doc
+    .getRoot()
+    .listMeshes()
+    .flatMap((m) => m.listPrimitives())
+  const faced = (p: Primitive) => p.getMaterial()?.getName() === CARD
+  for (const prim of prims.filter(faced)) compactPrimitive(prim)
+  const ratio = Math.min(1, Math.max(0.02, (most - kept) / Math.max(1, triangles(doc) - kept)))
+  for (const prim of prims.filter((p) => !faced(p))) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio, error: 0.02, lockBorder: true })
+}
+
+async function thin(most?: number) {
   const io = await gltfIO()
   await MeshoptSimplifier.ready
   const megabytes = async (file: string) => Math.round(((await stat(`${dir}/${file}`)).size / 1048576) * 100) / 100
@@ -2525,13 +2541,21 @@ async function thin() {
     await full.transform(textureCompress({ encoder: sharp, targetFormat: "webp", quality: 92, ...(wide ? { resize: [4096, 4096] as [number, number] } : {}) }))
   }
   const lod0 = cloneDocument(full)
+  // A brief's `most` is as many triangles as the nearest copy may have. A lod0.glb thinned to it already is left.
+  const limit = most && triangles(lod0) > most * 1.05 ? most : 0
+  if (limit) await lod0.transform(weld())
   const cut = [face ? carded(lod0, face, true) : 0]
+  if (limit) {
+    if (cut[0]) lighter(lod0, limit, cut[0])
+    else await lod0.transform(simplify({ simplifier: MeshoptSimplifier, ratio: limit / triangles(lod0), error: 0.02 }))
+    say("most", `lod0 thinned to ${triangles(lod0)} triangles${cut[0] ? `, the face's ${cut[0]} among them untouched` : ""}`)
+  }
   await packMeshopt(lod0)
   await io.write(`${dir}/lod0.glb`, lod0)
   const rows = [{ file: "lod0.glb", triangles: triangles(lod0), megabytes: await megabytes("lod0.glb"), texture: widest(lod0) }]
-  for (const [file, most, texture, close] of LODS) {
+  for (const [file, count, texture, close] of LODS) {
     const doc = cloneDocument(full)
-    const ratio = Math.min(1, most / Math.max(1, triangles(doc)))
+    const ratio = Math.min(1, count / Math.max(1, triangles(doc)))
     await padded(doc)
     const smaller = textureCompress({ encoder: sharp, resize: [texture, texture], targetFormat: "webp", quality: 85 })
     // The face is cut out before the thinning and keeps every triangle it has. Thinned with the rest, Wollandora's
@@ -2544,16 +2568,8 @@ async function thin() {
       kept = carded(doc, face, false)
       cut.push(kept)
     }
-    if (kept) {
-      const prims = doc
-        .getRoot()
-        .listMeshes()
-        .flatMap((m) => m.listPrimitives())
-      const faced = (p: Primitive) => p.getMaterial()?.getName() === CARD
-      for (const prim of prims.filter(faced)) compactPrimitive(prim)
-      const rest = Math.min(1, Math.max(0.02, (most - kept) / Math.max(1, triangles(doc) - kept)))
-      for (const prim of prims.filter((p) => !faced(p))) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: rest, error: 0.02, lockBorder: true })
-    } else {
+    if (kept) lighter(doc, count, kept)
+    else {
       await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.02 }), ...(face && close ? [] : [smaller]))
       plain(doc)
     }
@@ -2988,7 +3004,7 @@ async function main() {
   if (args.includes("--lods")) {
     const was = await kept<{ lods?: unknown; source?: { built?: string } }>(`${dir}/figure.json`)
     if (!was || !existsSync(`${dir}/lod0.glb`)) throw new Error(`No figure in ${dir}: pnpm assets:fetch ${id} first`)
-    const lods = await thin()
+    const lods = await thin((await kept<Brief>(`${dir}/character.json`))?.most)
     say("lods", lods.map((l) => `${l.file} ${l.triangles} triangles, ${l.megabytes} MB`).join(", "))
     await writeFile(`${dir}/figure.json`, `${JSON.stringify({ ...was, lods }, null, 2)}\n`)
     return
@@ -3019,7 +3035,7 @@ async function main() {
   if (brief.gloss !== undefined && brief.gloss < 1) say("gloss", `${await dull(brief.gloss, painted?.faceMaskPath)} texels keep ${brief.gloss} of it where they are not metal`)
   if (brief.lit) say("lit", `${await lit(brief.lit.hue, brief.lit.strength)} texels of that hue give off their colour ${brief.lit.strength} times over`)
 
-  const lods = await thin()
+  const lods = await thin(brief.most)
   say("lods", lods.map((l) => `${l.file} ${l.triangles} triangles, ${l.megabytes} MB`).join(", "))
   // How fast each gait goes, measured on the lightest copy: the stage plays each at its own speed (gait.ts).
   const light = await (await gltfIO()).read(`${dir}/${lods[lods.length - 1].file}`)

@@ -8,12 +8,13 @@
   "party": false,
   "height": 1.72,
   "front": "front.webp",
+  "thumb": "thumb.webp",
   "source": {
     "generator": "Rodin Gen-2.5 on fal, rigged by Hyper3D",
     "triangles": 49977,
     "cost": 0.6,
     "made": "2026-11-28",
-    "built": "2026-11-28"
+    "built": "2026-12-08"
   },
   "rig": {
     "bones": 0,
@@ -42,13 +43,13 @@
     {
       "file": "lod0.glb",
       "triangles": 49977,
-      "megabytes": 1.7,
+      "megabytes": 1.74,
       "texture": 4096
     },
     {
       "file": "lod1.glb",
       "triangles": 19999,
-      "megabytes": 0.57,
+      "megabytes": 0.6,
       "texture": 1024
     },
     {
@@ -57,6 +58,5 @@
       "megabytes": 0.32,
       "texture": 512
     }
-  ],
-  "thumb": "thumb.webp"
+  ]
 }
