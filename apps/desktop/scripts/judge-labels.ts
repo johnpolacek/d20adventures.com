@@ -15,7 +15,7 @@ import { judgeCost, probeCost, usageGate } from "./usage-gate"
 //   pnpm --dir apps/desktop judge:labels build --from .logs/scene-probes/<dir> [--seed 2]
 //   pnpm --dir apps/desktop judge:labels label [--port 4318]
 //   pnpm --dir apps/desktop judge:labels import <labels.json> [...]
-//   pnpm --dir apps/desktop judge:labels score [--split dev|test] [--jobs 4] [--yes]
+//   pnpm --dir apps/desktop judge:labels score [--split dev|test] [--jobs 4] [--provider codex --model gpt-6.2-sol --effort medium] [--yes]
 // build adds candidate rounds without labels and keeps every label already given. Candidates come from places that find
 // failures without the judge: rounds the failure sample read as wrong, rounds with a repeated NPC line, and random
 // recent rounds, so the judge never picks its own test. --from adds every round of every save under a folder instead,
@@ -41,9 +41,21 @@ const writeLabels = (data: LabelFile, file = LABELS) => writeFileSync(file, `${J
 const argv = process.argv.slice(2)
 const opt = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined)
 
+// The authored scene as it stands now, frozen onto each round as it is added, so later edits to the content do not change
+// what the round is held to.
+function freezer() {
+  const packs = new Map<string, ReturnType<typeof loadPack>>()
+  return <T extends SampledRound>(r: T): T => {
+    if (r.scene) return r
+    if (!packs.has(r.adventure)) packs.set(r.adventure, loadPack(r.adventure))
+    return { ...r, scene: authoredScene(packs.get(r.adventure)!.artifacts, r.encounterId) }
+  }
+}
+
 function build() {
   const data = readLabels()
   const have = new Set(data.rounds.map((r) => r.id))
+  const freeze = freezer()
   const from = opt("--from")
   if (from) {
     const after = new Date(0)
@@ -59,7 +71,7 @@ function build() {
       return turns ? turns[1] - turns[0] + 1 : 0
     }
     const rounds = saves.flatMap((s) => roundsIn(s.path).filter((r) => r.order > copied(s.path))).filter((r) => !have.has(r.id))
-    const added: Labeled[] = shuffle(rounds, Number(opt("--seed") ?? 2)).map((r, i) => ({ ...r, source: "scene-probe", split: i % 2 ? "test" : "dev" }))
+    const added: Labeled[] = shuffle(rounds, Number(opt("--seed") ?? 2)).map((r, i) => freeze({ ...r, source: "scene-probe", split: i % 2 ? "test" : "dev" }))
     data.rounds.push(...added)
     writeLabels(data)
     say(`Added ${added.length} rounds from ${saves.length} saves under ${from}. ${data.rounds.length} in all.`)
@@ -105,7 +117,7 @@ function build() {
   }
   // A few for the judge's examples, the rest halved between tuning and the one final measure.
   const trainLeft = Math.max(0, 12 - data.rounds.filter((r) => r.split === "train").length)
-  const added: Labeled[] = shuffle(picked, seed + 1).map((r, i) => ({ ...r, split: i < trainLeft ? "train" : (i - trainLeft) % 2 ? "test" : "dev" }))
+  const added: Labeled[] = shuffle(picked, seed + 1).map((r, i) => freeze({ ...r, split: (i < trainLeft ? "train" : (i - trainLeft) % 2 ? "test" : "dev") as Split }))
   data.rounds.push(...added)
   writeLabels(data)
   const by = (k: keyof Labeled) => Object.entries(Object.groupBy(added, (r) => String(r[k]))).map(([name, list]) => `${name} ${list?.length}`)
@@ -174,6 +186,7 @@ function label() {
   const port = Number(opt("--port") ?? 4318)
   const packs = new Map<string, ReturnType<typeof loadPack>>()
   const scene = (r: SampledRound) => {
+    if (r.scene) return r.scene
     if (!packs.has(r.adventure)) packs.set(r.adventure, loadPack(r.adventure))
     return authoredScene(packs.get(r.adventure)!.artifacts, r.encounterId)
   }
@@ -266,16 +279,21 @@ async function score() {
   const split = (opt("--split") ?? "dev") as Split
   const rounds = data.rounds.filter((r) => r.split === split && r.label)
   if (!rounds.length) throw new Error(`No labeled ${split} rounds yet. Run judge:labels label first.`)
-  const each = judgeCost() ?? probeCost()
+  // --provider, --model and --effort judge with another judge than the pinned one, such as a second AI family to agree
+  // with. The pin in the file stays as it is.
+  const judge = { provider: opt("--provider") ?? data.judge.provider, model: opt("--model") ?? data.judge.model, effort: opt("--effort") ?? data.judge.effort }
+  const pinned = judge.provider === data.judge.provider && judge.model === data.judge.model && judge.effort === data.judge.effort
+  // Claude's past judge calls project only a Claude judge's spend. Another AI spends none of the Claude window.
+  const each = judge.provider === "claude" ? (judgeCost() ?? probeCost()) : undefined
   await usageGate(
-    `judge check (${split}): ${rounds.length} labeled rounds, judged by ${data.judge.model} at ${data.judge.effort} effort`,
+    `judge check (${split}): ${rounds.length} labeled rounds, judged by ${judge.provider} ${judge.model} at ${judge.effort} effort${pinned ? "" : " (not the pinned judge)"}`,
     each ? { calls: rounds.length, fresh: each.fresh * rounds.length, cached: each.cached * rounds.length } : { calls: rounds.length }
   )
   const judged: (Judged & { id: string })[] = []
   for (const adventure of [...new Set(rounds.map((r) => r.adventure))]) {
     const mine = rounds.filter((r) => r.adventure === adventure)
     const { artifacts } = loadPack(adventure)
-    const got = await judgeRounds(artifacts, mine.map(asRound), Number(opt("--jobs") ?? 4), undefined, data.judge.provider, data.judge.model, data.judge.effort)
+    const got = await judgeRounds(artifacts, mine.map(asRound), Number(opt("--jobs") ?? 4), undefined, judge.provider, judge.model, judge.effort)
     judged.push(...got.map((j, i) => ({ ...j, id: mine[i].id })))
   }
   const table = agreement(rounds, judged)
@@ -297,9 +315,11 @@ async function score() {
       }
     }
   }
-  const out = join(desktop, ".logs/judge-labels", `${split}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`)
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")
+  const name = pinned ? `${split}-${stamp}` : `${split}-${judge.provider}-${judge.model.replace(/[^a-zA-Z0-9._-]/g, "_")}-${stamp}`
+  const out = join(desktop, ".logs/judge-labels", `${name}.json`)
   mkdirSync(dirname(out), { recursive: true })
-  writeFileSync(out, `${JSON.stringify({ split, judge: data.judge, table, judged }, null, 2)}\n`)
+  writeFileSync(out, `${JSON.stringify({ split, judge, pinned, table, judged }, null, 2)}\n`)
   say(`\nReport: ${out}`)
 }
 

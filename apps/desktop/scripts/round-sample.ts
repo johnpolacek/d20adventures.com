@@ -24,6 +24,8 @@ export type SampledRound = {
   characters: { id: string; name: string; type: string; controlledBy?: string }[]
   // The round before in the same scene, for the judge's context.
   before?: StoryBeat[]
+  // The authored scene as it stood when the round was kept, for the judge to hold it to.
+  scene?: string
 }
 
 // A round's kind: a fight where anyone attacks, talk where an NPC speaks, exploration otherwise.
@@ -53,7 +55,7 @@ export function slim(round: Round, adventure: string, save: string): SampledRoun
 }
 
 // The round as scene-judge.ts reads it.
-export const asRound = (r: SampledRound): Round => ({ order: r.order, encounterId: r.encounterId, sceneRound: r.sceneRound, story: r.story, characters: r.characters as Round["characters"], ...(r.before ? { before: r.before } : {}) })
+export const asRound = (r: SampledRound): Round => ({ order: r.order, encounterId: r.encounterId, sceneRound: r.sceneRound, story: r.story, characters: r.characters as Round["characters"], ...(r.before ? { before: r.before } : {}), ...(r.scene ? { scene: r.scene } : {}) })
 
 /** Every save under .logs written since `since`, with its adventure. */
 export function savesSince(since: Date): { path: string; adventure: string }[] {

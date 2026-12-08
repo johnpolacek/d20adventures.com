@@ -175,7 +175,8 @@ async function main() {
       }
     : { calls: playCalls + judgeCalls }
   await usageGate(`scene probe (${suite}): ${id}, ${runs} runs × up to ${rounds} rounds`, projected)
-  process.env.D20_GM_TRACE ??= JUDGE_TRACE
+  // Only Claude reports its tokens. Another AI's calls would read as free and pull the judge's projection down.
+  if (provider === "claude" && judge.provider === "claude") process.env.D20_GM_TRACE ??= JUDGE_TRACE
   const out = opt("--out") ? resolve(opt("--out")!) : mkdtempSync(join(tmpdir(), `scene-probe-${id}-`))
   const pack = loadPack(probe.adventure)
   const started = structuredClone(pack)

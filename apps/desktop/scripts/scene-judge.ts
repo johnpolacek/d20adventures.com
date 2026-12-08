@@ -51,7 +51,9 @@ export function loadPack(plan: string): Pack {
 // `sceneRound`: the round's place in its scene, counted from 1 over rounds in a row in one encounter.
 // `before` is the round before in the same scene, shown to the judge for what it settled: without it the judge could not
 // see a weapon drawn or a roll failed a round earlier, and missed most of the faults that undo one.
-export type Round = { order: number; encounterId: string; sceneRound?: number; story: StoryBeat[]; characters: TurnRecord["characters"]; before?: StoryBeat[] }
+// `scene` is the authored scene frozen when the round was kept, so a later edit to the content does not change what the
+// round is held to. Without it the judge reads the content as it stands now.
+export type Round = { order: number; encounterId: string; sceneRound?: number; story: StoryBeat[]; characters: TurnRecord["characters"]; before?: StoryBeat[]; scene?: string }
 
 // A turn opens with the end of the round before it, told on the old scene. A round is its turn's own beats and the
 // end-of-round beats that open the next turn.
@@ -237,7 +239,7 @@ export async function judgeRounds(
       const base = { order: round.order, encounterId: round.encounterId }
       let judged: Judged
       try {
-        judged = { ...base, verdict: await judgeRound(authoredScene(artifacts, round.encounterId), round, cwd, provider, model, effort) }
+        judged = { ...base, verdict: await judgeRound(round.scene ?? authoredScene(artifacts, round.encounterId), round, cwd, provider, model, effort) }
       } catch (error) {
         judged = { ...base, error: error instanceof Error ? error.message : String(error) }
       }
