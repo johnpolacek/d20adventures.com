@@ -214,6 +214,7 @@ test("renderAssetCard produces 1200x630 JPEG cards across cover, studio, and aut
     ["public/stage/paintings/old-standing-stones/stones.webp", "cover"],
     ["asset-library/characters/garlan/thumb.webp", "studio"],
     ["public/stage/heroes/dwarf-a-front.webp", "studio"],
+    ["public/stage/heroes/dwarf-a-front.webp", "auto"],
     ["asset-library/props/barrel/preview.png", "studio"],
   ]
   for (const [rel, frame] of samples) {

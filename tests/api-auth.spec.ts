@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test"
 
 const protectedApiEndpoints = [
   "/api/adventure/testadventure123",
-  "/api/adventure/chat/testadventure123",
   "/api/user-characters?userId=test-user",
   "/api/user/active-adventure",
 ]

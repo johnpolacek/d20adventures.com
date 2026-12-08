@@ -11,8 +11,10 @@ import { IMAGE_HOST, SITE_URL } from "@/lib/config"
 import { shareImage } from "@/lib/images"
 
 export const runtime = "nodejs"
+export const maxDuration = 15
 
-const CACHE_HEADER = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
+const CACHE_HEADER = "public, max-age=3600, s-maxage=604800, stale-while-revalidate=2592000"
+const FETCH_TIMEOUT_MS = 8000
 const ALLOWED_HOSTS = new Set([
   new URL(IMAGE_HOST).host,
   new URL(SITE_URL).host,
@@ -44,11 +46,11 @@ async function fetchImageBytes(imagePath: string): Promise<Buffer | null> {
     return null
   }
   if (!ALLOWED_HOSTS.has(parsed.host)) return null
-  const res = await fetch(parsed, { next: { revalidate: 3600 } }).catch(() => null)
+  const res = await fetch(parsed, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }).catch(() => null)
   if (res?.ok) return Buffer.from(await res.arrayBuffer())
   // Fall back to the site host if the file is deployed under public/ and not mirrored in the bucket.
   if (imagePath.startsWith("/") && parsed.host !== new URL(SITE_URL).host) {
-    const siteRes = await fetch(`${SITE_URL}${encodeURI(imagePath)}`, { next: { revalidate: 3600 } }).catch(() => null)
+    const siteRes = await fetch(`${SITE_URL}${encodeURI(imagePath)}`, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }).catch(() => null)
     if (siteRes?.ok) return Buffer.from(await siteRes.arrayBuffer())
   }
   return null

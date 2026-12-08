@@ -2,6 +2,7 @@
 
 import { Heading } from "@d20/ui/typography/heading"
 import { useUser } from "@clerk/nextjs"
+import { useQuery } from "convex/react"
 import { Maximize2, MessageSquare } from "@d20/ui/pen-icons"
 import { useParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -11,8 +12,10 @@ import { Button, buttonClassName } from "@d20/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@d20/ui/dialog"
 import { Input } from "@d20/ui/input"
 import { Presence } from "@d20/ui/presence"
+import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
 import { useTurnContext } from "@/lib/context/TurnContext"
+import { useWatch } from "@/lib/context/use-watch"
 import { cn } from "@/lib/utils"
 import { getLastSeenTimestamp, setLastSeenTimestamp } from "@/lib/utils/chat-storage"
 
@@ -136,12 +139,11 @@ export default function GameChat({ adventureId, characterName, variant = "floati
   const params = useParams<{ adventureId?: string }>()
   const routeAdventureId = params?.adventureId
   const effectiveAdventureId = adventureId ?? routeAdventureId
-  const { user } = useUser()
+  const { user, isSignedIn, isLoaded } = useUser()
   const { currentTurn } = useTurnContext()
 
   const isRail = variant === "rail"
-  // The rail chat is always visible, so it loads history and streams continuously;
-  // the floating chat only does so while its dialog is open.
+  // The rail chat is always visible; the floating chat is active while its dialog is open.
   const isActive = isRail || open
 
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -151,8 +153,15 @@ export default function GameChat({ adventureId, characterName, variant = "floati
   const [unseenCount, setUnseenCount] = useState(0)
   const ids = useRef<Set<string>>(new Set())
   const unseenIds = useRef<Set<string>>(new Set())
+  const initializedOlderRef = useRef(false)
   const isActiveRef = useRef(isActive)
   isActiveRef.current = isActive
+
+  const follows = isLoaded && Boolean(isSignedIn) && Boolean(effectiveAdventureId) && effectiveAdventureId !== "demo-adventure"
+  const { watch, renew } = useWatch(effectiveAdventureId ?? "", follows)
+  const live = useQuery(api.watch.chat, follows && watch ? { watch, limit: CHAT_PAGE_SIZE } : "skip")
+  const liveOkRef = useRef(false)
+  liveOkRef.current = live?.status === "ok"
 
   const isLoadingHistory = history.kind === "loading_initial"
   const isLoadingOlder = history.kind === "loading_older"
@@ -246,46 +255,56 @@ export default function GameChat({ adventureId, characterName, variant = "floati
   }, [effectiveAdventureId, history.kind, mergeMessages, messages])
 
   useEffect(() => {
-    if (!isActive) return
+    initializedOlderRef.current = false
+    ids.current = new Set()
     unseenIds.current = new Set()
     setUnseenCount(0)
-    void loadLatestHistory()
-  }, [loadLatestHistory, isActive])
+    setMessages([])
+    setHistory({ kind: "idle", hasOlder: false })
+  }, [effectiveAdventureId])
 
-  // Single EventSource per adventure: merges live messages when active and counts unseen messages when collapsed.
   useEffect(() => {
-    if (!effectiveAdventureId) return
+    if (!isActive || !effectiveAdventureId) return
+    unseenIds.current = new Set()
+    setUnseenCount(0)
+    if (liveOkRef.current) return
+    void loadLatestHistory()
+  }, [effectiveAdventureId, isActive, loadLatestHistory])
 
-    const es = new EventSource(`/api/adventure/chat/${effectiveAdventureId}`)
-    es.onmessage = (evt) => {
-      try {
-        const batch: ChatMessage[] = JSON.parse(evt.data)
-        if (!Array.isArray(batch) || batch.length === 0) return
+  // Live Convex subscription (convex/watch.ts chat): pushes only when new messages land, zero Vercel CPU while idle.
+  useEffect(() => {
+    if (!effectiveAdventureId || !live) return
+    if (live.status === "expired") {
+      renew()
+      return
+    }
+    if (live.status !== "ok") return
 
-        if (isActiveRef.current) {
-          const addedCount = mergeMessages(batch, "append")
-          if (addedCount > 0) {
-            const newestTimestamp = Math.max(...batch.map((m) => m.createdAt))
-            setLastSeenTimestamp(effectiveAdventureId, newestTimestamp)
-          }
-        } else {
-          const lastSeen = getLastSeenTimestamp(effectiveAdventureId)
-          for (const m of batch) {
-            if (m.createdAt > lastSeen && !unseenIds.current.has(m._id)) {
-              unseenIds.current.add(m._id)
-              setUnseenCount((prev) => prev + 1)
-            }
-          }
+    const batch = live.messages as ChatMessage[]
+    if (!initializedOlderRef.current) {
+      initializedOlderRef.current = true
+      setHistory((prev) => (prev.kind === "idle" ? { kind: "idle", hasOlder: batch.length === CHAT_PAGE_SIZE } : prev))
+    }
+    if (batch.length === 0) return
+
+    const addedCount = mergeMessages(batch, "replace")
+    if (isActiveRef.current) {
+      if (addedCount > 0) {
+        const newestTimestamp = Math.max(...batch.map((m) => m.createdAt))
+        setLastSeenTimestamp(effectiveAdventureId, newestTimestamp)
+      }
+    } else {
+      const lastSeen = getLastSeenTimestamp(effectiveAdventureId)
+      let addedUnseen = 0
+      for (const m of batch) {
+        if (m.createdAt > lastSeen && !unseenIds.current.has(m._id)) {
+          unseenIds.current.add(m._id)
+          addedUnseen += 1
         }
-      } catch {}
+      }
+      if (addedUnseen > 0) setUnseenCount((prev) => prev + addedUnseen)
     }
-    es.onerror = () => {
-      // Keep the stream alive; browser will retry
-    }
-    return () => {
-      es.close()
-    }
-  }, [effectiveAdventureId, mergeMessages])
+  }, [effectiveAdventureId, live, mergeMessages, renew])
 
   // Handle dialog state changes
   const handleOpenChange = (newOpen: boolean) => {
@@ -311,7 +330,7 @@ export default function GameChat({ adventureId, characterName, variant = "floati
       setInput(content)
       setSendState({ kind: "error", message: error instanceof Error ? error.message : "Could not send message" })
     }
-    // SSE will deliver the message back; no optimistic append needed
+    // Convex watch subscription delivers the message back; no optimistic append needed
   }
 
   const currentUsername = user?.username || user?.primaryEmailAddress?.emailAddress?.split("@")[0] || undefined

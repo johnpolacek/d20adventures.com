@@ -117,6 +117,23 @@ export const hostPresence = query({
   },
 })
 
+// Live table chat for a lobby or floating chat panel. Convex pushes only when a new message lands,
+// replacing the old /api/adventure/chat SSE loop that polled every 1.5s until Vercel timed it out.
+export const chat = query({
+  args: { watch: v.string(), limit: v.optional(v.number()) },
+  handler: async (ctx, { watch, limit }) => {
+    const found = await ticketed(ctx, watch)
+    if (found.status !== "ok") return found
+    const capped = Math.min(limit ?? 50, 200)
+    const rows = await ctx.db
+      .query("chat_messages")
+      .withIndex("by_adventure_created", (q) => q.eq("adventureId", found.adventure._id))
+      .order("desc")
+      .take(capped)
+    return { status: "ok" as const, messages: rows.reverse() }
+  },
+})
+
 // The host's app follows its game's queue: the ids of the jobs running and waiting, oldest first. Its worker asks for
 // the next job each time this changes, where it used to ask every few seconds. Running jobs count too, since a queued
 // job can wait on one, and the worker's own claim and finish move them. The ticket must be the host's own.
