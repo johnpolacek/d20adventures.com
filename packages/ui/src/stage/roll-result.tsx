@@ -19,6 +19,7 @@ import { Presence } from "../presence"
 import { Tip } from "../tooltip"
 import { cn, formatStatParts } from "../utils"
 import { D20Solid } from "./d20"
+import { AutoRollFill, useAutoRoll } from "./auto-roll"
 import { rattle, verdict as sound, type Verdict } from "../sound/dice"
 import { eyebrow, useShort } from "./hud"
 import type { RollPace } from "./roll-pace"
@@ -50,17 +51,20 @@ const CRITICAL = ROLL_CRITICAL
 // The light under a die still to land.
 const WAITING = ROLL_WAITING
 
-// `onRoll` makes a roll still to make, and `onVerdict` hears when the verdict is in.
+// `onRoll` makes a roll still to make, and `onVerdict` hears when the verdict is in. An `auto` roll makes itself if
+// the player leaves it alone.
 export function RollResult({
   roll,
   compact = false,
   pace = "full",
+  auto = false,
   onRoll,
   onVerdict,
 }: {
   roll: RollView | RollAsk
   compact?: boolean
   pace?: RollPace
+  auto?: boolean
   onRoll?: () => void
   onVerdict?: () => void
 }) {
@@ -178,6 +182,7 @@ export function RollResult({
   const first = roll.character.split(" ")[0]
   const need = made ? null : rollNeed(roll)
   const waiting = !made && Boolean(onRoll)
+  const filling = useAutoRoll(waiting && auto, () => onRoll?.())
   // A Death Saving Throw's marks: the saves so far before the roll, and after it once the verdict is in.
   const saves = roll.kind === "death" ? (made ? (verdictIn ? made.deathSaves : undefined) : roll.deathSaves) : undefined
   // A `late` term arrives with the total.
@@ -226,6 +231,7 @@ export function RollResult({
         aria-hidden={made ? true : undefined}
         className={cn("relative flex shrink-0 justify-center disabled:cursor-default", compact ? "gap-1" : row ? "gap-2" : "mt-1 gap-3", waiting && "transition-transform enabled:hover:scale-105", made && "pointer-events-none")}
       >
+        {waiting && auto && <AutoRollFill filling={filling} />}
         {dice.map((n, i) => {
           const dropped = landed && two && i !== kept
           const lit = landed && !dropped

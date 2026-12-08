@@ -13,6 +13,7 @@ import { Presence, Swap } from "../presence"
 import { Textarea } from "../textarea"
 import { Tip } from "../tooltip"
 import { cn, entrance, type MotionProps, staggered } from "../utils"
+import { AutoRollFill, useAutoRoll } from "./auto-roll"
 import { D20Solid } from "./d20"
 import { rattle } from "../sound/dice"
 import { Chevron, eyebrow, Pill } from "./hud"
@@ -197,6 +198,7 @@ function D20({
   go = false,
   onStart,
   dropped = false,
+  rollsItself = false,
 }: {
   onRoll: (n: number) => void
   compact: boolean
@@ -206,6 +208,8 @@ function D20({
   go?: boolean
   onStart?: () => void
   dropped?: boolean
+  // The player's die, thrown for them if they leave it alone.
+  rollsItself?: boolean
 }) {
   const [dieState, setDieState] = useState<SingleDieState>({ kind: "ready" })
   const [tumble, setTumble] = useState(0)
@@ -248,6 +252,8 @@ function D20({
   const face = dieState.kind === "ready" ? null : dieState.face
   const rolling = dieState.kind === "rolling"
   const done = dieState.kind === "landed"
+  const waitsForPlayer = rollsItself && !auto && !disabled && !go && dieState.kind === "ready"
+  const filling = useAutoRoll(waitsForPlayer, roll)
   return (
     <Button
       variant="plain"
@@ -262,6 +268,7 @@ function D20({
         compact ? "h-16 w-16" : "h-[92px] w-[92px]"
       )}
     >
+      {waitsForPlayer && <AutoRollFill filling={filling} />}
       <D20Solid size={compact ? 64 : 92} roll={tumble} numbered face={face ?? undefined} idle={face === null && !disabled} className={cn("absolute inset-0", done && "die-land")} />
       <Presence show={face === null && !auto} motion="fade" initial={false} asChild>
         <span className={cn(eyebrow, "pointer-events-none absolute inset-x-0", compact ? "-bottom-2.5 text-4xs" : "-bottom-3.5")}>Roll</span>
@@ -336,6 +343,7 @@ function SingleRoll({
           compact={compact}
           roll={shown}
           pace={pace}
+          auto
           onRoll={() => {
             const thrown = Array.from({ length: roll.mode ? 2 : 1 }, (_, i) => forced?.[i] ?? 1 + Math.floor(Math.random() * 20))
             setMine(thrown)
@@ -439,6 +447,7 @@ function ContestRoll({
                 go={thrown}
                 onStart={() => dispatch({ type: "player_started", count })}
                 dropped={count > 1 && keep !== -1 && i !== keep}
+                rollsItself={i === 0}
                 onRoll={(n) => dispatch({ type: "player_die_landed", index: i, natural: n, count })}
               />
             ))}
