@@ -20,7 +20,7 @@ import {
   unattuneItem,
   unequipWeapon,
 } from "../sheet/inventory"
-import { coatWeapon } from "../sheet/poisons"
+import { coatWeapon, resolveWeaponPoison } from "../sheet/poisons"
 import { deriveSheet } from "../sheet/derive"
 import { applyHaggleRoll, buyItem, haggleNatural, merchantRefusal, sellItem, type TradeAction, tradeActionSchema } from "../sheet/merchants"
 import { influenceRollMode } from "../story/world-state"
@@ -603,7 +603,8 @@ export function createAdventure(ports: GmPorts) {
         packChanged = true
       }
     } else {
-      const actionAvailable = !fighting || !actor.isComplete
+      const actionAvailable = !fighting || (!actor.isComplete && !actor.actionUsed)
+      const bonusActionAvailable = !fighting || (!actor.isComplete && !actor.bonusActionUsed)
       const res =
         parsed.kind === "equipArmor"
           ? equipArmor(actor.sheet, parsed.equipmentId, { inCombat: fighting })
@@ -621,12 +622,18 @@ export function createAdventure(ports: GmPorts) {
                         inCombat: fighting,
                         currentOrder: turn.order,
                         actionAvailable,
-                        bonusActionAvailable: actionAvailable,
+                        bonusActionAvailable,
                       })
       if (!res.ok) return res
+      const spentAction = fighting && (parsed.kind === "toggleShield" || (parsed.kind === "coatWeapon" && resolveWeaponPoison(parsed.poisonId)?.activation === "action"))
+      const spentBonus = fighting && parsed.kind === "coatWeapon" && resolveWeaponPoison(parsed.poisonId)?.activation === "bonus-action"
       summary = `${actor.name} ${res.summary.charAt(0).toLowerCase()}${res.summary.slice(1)}`
       warnings = "warnings" in res ? res.warnings : undefined
-      nextCharacters = characters.map((c) => (c.id === actor.id ? { ...c, sheet: res.sheet } : c))
+      nextCharacters = characters.map((c) =>
+        c.id === actor.id
+          ? { ...c, sheet: res.sheet, ...(spentAction ? { actionUsed: true } : {}), ...(spentBonus ? { bonusActionUsed: true } : {}) }
+          : c
+      )
       updatedHeroes.push({ id: actor.id, sheet: res.sheet })
     }
 

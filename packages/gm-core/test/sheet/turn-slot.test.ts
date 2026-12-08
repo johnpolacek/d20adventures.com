@@ -42,6 +42,12 @@ test("slotOf and withSlot round-trip pending, awaiting_roll, and complete slots 
 
   // Legacy fled characters stored as hasReplied: false, isComplete: true still read as complete.
   assert.deepEqual(slotOf({ hasReplied: false, isComplete: true }), { phase: "complete" })
+
+  // Resetting a slot to pending clears combat action/bonus-action economy flags for the new round.
+  const spent = { ...done, actionUsed: true, bonusActionUsed: true }
+  const nextRound = withSlot(spent, { phase: "pending" })
+  assert.equal("actionUsed" in nextRound, false)
+  assert.equal("bonusActionUsed" in nextRound, false)
 })
 
 test("transitionTurnSlot enforces valid phase transitions and rejects overwrites", () => {

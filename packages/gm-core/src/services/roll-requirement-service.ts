@@ -141,7 +141,7 @@ const rollPickSchema = z.object({
 
 // Someone the roller could attack: anyone else in the scene who is still up.
 type Present = Pick<TurnCharacter, "id" | "name"> &
-  Partial<Pick<TurnCharacter, "type" | "sheet" | "hitPoints" | "healthPercent" | "dead" | "fled" | "conditions" | "turnEffects" | "spellEffects" | "isComplete" | "position" | "shape">> & {
+  Partial<Pick<TurnCharacter, "type" | "sheet" | "hitPoints" | "healthPercent" | "dead" | "fled" | "conditions" | "turnEffects" | "spellEffects" | "isComplete" | "actionUsed" | "bonusActionUsed" | "position" | "shape">> & {
     statBlock?: string
     side?: Side
   }
@@ -379,10 +379,12 @@ export function createRollRequirementService(ports: GmPorts) {
     const owned: readonly OwnedItem[] = "type" in character && character.type === "pc" ? (character.sheet?.items ?? []) : []
     const takers = owned.length ? others.filter((other) => other.type === "pc" && "sheet" in other && !!other.sheet && sameSide(other, character) && beside(other)) : []
     const givable = takers.length ? owned.map((entry) => ({ id: menuId(entry), name: itemName(entry) })) : []
+    const actionUsed = Boolean((character as { actionUsed?: boolean }).actionUsed)
+    const bonusActionUsed = Boolean((character as { bonusActionUsed?: boolean }).bonusActionUsed)
     const conditions = conditionWords(character)
     const form = shapeOf(character)
     const attacks = attacksOf(character)
-    const bonusActions = bonusActionsOf(character).filter(usable)
+    const bonusActions = bonusActionUsed ? [] : bonusActionsOf(character).filter(usable)
     // The attacks the hero has once a Bonus Action that changes them is taken (Wild Shape's form), by its id.
     const becoming = bonusActions.flatMap((entry) => {
       const becomes = bonusRuleFor(character, entry.id)?.becomes
@@ -425,17 +427,19 @@ export function createRollRequirementService(ports: GmPorts) {
     const leapers = knownSpells.filter((known) => spellRule(known.spell.id)?.teleports).map((known) => known.spell.name)
     // The spells the caster holds and may use again this turn with no cost: Spiritual Weapon's attack, Heat Metal's burn, Vampiric Touch.
     const held = self ? againOf({ ...character, id: self }) : []
-    const heldBonus = held.filter((entry) => entry.takes === "bonus-action")
+    const heldBonus = bonusActionUsed ? [] : held.filter((entry) => entry.takes === "bonus-action")
     // The feature by which a spell of an action is cast with the Bonus Action (Quickened Spell), for a hero who has one.
     const quickens = (known: (typeof knownSpells)[number]) => (known.spell.castingTime.unit !== "bonus-action" && !known.bonusAction ? classBonusCast(character, known.spell) : undefined)
     // The spells of theirs that take a Bonus Action and can be paid for now, a stat block's cast as one among them, and
     // those a feature lets them cast with one. One they hold is used again, not cast. One cast by a feature used as the
     // action (Divine Intervention) is not.
-    const bonusSpells = knownSpells.filter((known) => {
-      if ((known.spell.castingTime.unit !== "bonus-action" && !known.bonusAction && !quickens(known)) || held.some((entry) => entry.spell.id === known.spell.id)) return false
-      const paying = castCost(character, known.spell.id)
-      return !("problem" in paying) && !(paying.cost.kind === "free" && paying.cost.feature === known.given?.feature)
-    })
+    const bonusSpells = bonusActionUsed
+      ? []
+      : knownSpells.filter((known) => {
+          if ((known.spell.castingTime.unit !== "bonus-action" && !known.bonusAction && !quickens(known)) || held.some((entry) => entry.spell.id === known.spell.id)) return false
+          const paying = castCost(character, known.spell.id)
+          return !("problem" in paying) && !(paying.cost.kind === "free" && paying.cost.feature === known.given?.feature)
+        })
     // The spells of theirs that ask a choice as they are cast (../sheet/spell-rules `choice`): Hex's ability, Chromatic
     // Orb's damage type. The read asks each in its field, and only where the caster has one.
     const choosing = knownSpells.flatMap((known) => {
@@ -523,6 +527,9 @@ export function createRollRequirementService(ports: GmPorts) {
       character.specialAbilities && character.specialAbilities.length > 0 ? `Special Abilities: ${character.specialAbilities.join(", ")}` : undefined,
       character.background ? `Background: ${character.background}` : undefined,
       character.personality ? `Personality: ${character.personality}` : undefined,
+      actionUsed || bonusActionUsed
+        ? `Spent This Turn: ${[actionUsed ? "Action (cannot take another Action this turn; only Movement or an unused Bonus Action)" : "", bonusActionUsed ? "Bonus Action (cannot take another Bonus Action this turn)" : ""].filter(Boolean).join("; ")}`
+        : undefined,
     ].filter(Boolean)
     const characterContext = contextLines.length > 0 ? `Character Context:\n${contextLines.join("\n")}\n` : ""
 
@@ -890,15 +897,23 @@ Action: "${action}"
       const ask: MoveAsk = { to: pick.moveTo?.trim() || clickedMove || undefined, away: pick.moveAway?.trim() || undefined, feet: pick.moveFeet, ...(pick.moveSpot ? { spot: pick.moveSpot } : {}) }
       // Dash, as the action or with a Bonus Action that moves as one (Cunning Action).
       const usedRule = bonusRuleFor(character, used?.id)
-      const dash = pick.check === "dash" || !!usedRule?.dash
+      const dash = (pick.check === "dash" && !actionUsed) || !!usedRule?.dash
       // A Bonus Action that moves the hero beside their Speed (Instinctive Pounce with a Rage entered).
       // Out of a fight there are no turns to walk in, as SRD 5.2.1 and BG3 have it: the hero goes where they say in the
       // scene. Thalbern, 39 feet down the bank from a bleeding Lyra after the fight, walked his 30 and was out of reach
       // of the Cure Wounds he came to cast. One who cannot move still cannot.
       const extra = outOfFight ? OUT_OF_FIGHT_FEET : usedRule?.moveBonus?.(character)
+      // A name is taken for its id, in a weapon, a spell or a target.
+      const named = (given: string | undefined, name: string, id: string) => !!given?.trim() && [id.toLowerCase(), name.toLowerCase()].includes(given.trim().toLowerCase())
+      const actionCastRefused =
+        actionUsed &&
+        pick.check === "cast" &&
+        (bonusActionUsed ||
+          (!heldBonus.some((entry) => named(pick.spell, entry.spell.name, entry.spell.id)) &&
+            !bonusSpells.some((known) => named(pick.spell, known.spell.name, known.spell.id))))
       // A spell of the turn that teleports its caster (../sheet/spell-rules `teleports`): the move is where it takes them,
       // with no walk, as far as the spell goes, and it is their move this turn.
-      const castName = pick.check === "cast" ? pick.spell?.trim().toLowerCase() : undefined
+      const castName = pick.check === "cast" && !actionCastRefused ? pick.spell?.trim().toLowerCase() : undefined
       const leaping = [quick?.spell, knownSpells.find((entry) => !!castName && [entry.spell.id, entry.spell.name.toLowerCase()].includes(castName))?.spell].find(
         (spell) => !!spell && !!spellRule(spell.id)?.teleports
       )
@@ -943,8 +958,15 @@ Action: "${action}"
           })
         )
       }
-      // A name is taken for its id, in a weapon, a spell or a target.
-      const named = (given: string | undefined, name: string, id: string) => !!given?.trim() && [id.toLowerCase(), name.toLowerCase()].includes(given.trim().toLowerCase())
+      // Combat action economy: once a hero spent their Action this turn (e.g. Utilize to don/doff a Shield), refuse
+      // another Action while still allowing Movement and any unused Bonus Action (including Bonus Action spells).
+      if (actionUsed && pick.check !== "none" && (pick.check !== "cast" || actionCastRefused)) {
+        return {
+          roll: null,
+          ...also,
+          ruling: { name: "Action Already Used", text: `${character.name} already used their Action this turn.` },
+        }
+      }
       if (pick.check === "cast") {
         // A spell is one the caster holds and uses again with no cost, or one of their own with a slot for it. One the
         // caster lacks, or cannot pay for, is not cast.

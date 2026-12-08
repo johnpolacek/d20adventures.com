@@ -15,7 +15,7 @@ import {
   unattuneItem,
   unequipWeapon,
 } from "@d20/gm-core/sheet/inventory"
-import { coatWeapon } from "@d20/gm-core/sheet/poisons"
+import { coatWeapon, resolveWeaponPoison } from "@d20/gm-core/sheet/poisons"
 import { deriveSheet } from "@d20/gm-core/sheet/derive"
 import { applyHaggleRoll, buyItem, haggleNatural, merchantRefusal, sellItem, type TradeAction, tradeActionSchema } from "@d20/gm-core/sheet/merchants"
 import { canAnswerReaction, reactionGuardMessage } from "@d20/gm-core/sheet/reaction-state"
@@ -623,7 +623,8 @@ export async function applyHostedInventory(
       packChanged = true
     }
   } else {
-    const actionAvailable = !fighting || !actor.isComplete
+    const actionAvailable = !fighting || (!actor.isComplete && !actor.actionUsed)
+    const bonusActionAvailable = !fighting || (!actor.isComplete && !actor.bonusActionUsed)
     const res =
       invAction.kind === "equipArmor"
         ? equipArmor(actor.sheet, invAction.equipmentId, { inCombat: fighting })
@@ -641,12 +642,18 @@ export async function applyHostedInventory(
                       inCombat: fighting,
                       currentOrder: turn.order,
                       actionAvailable,
-                      bonusActionAvailable: actionAvailable,
+                      bonusActionAvailable,
                     })
     if (!res.ok) throw new HostError(400, res.reason)
+    const spentAction = fighting && (invAction.kind === "toggleShield" || (invAction.kind === "coatWeapon" && resolveWeaponPoison(invAction.poisonId)?.activation === "action"))
+    const spentBonus = fighting && invAction.kind === "coatWeapon" && resolveWeaponPoison(invAction.poisonId)?.activation === "bonus-action"
     summary = `${actor.name} ${res.summary.charAt(0).toLowerCase()}${res.summary.slice(1)}`
     warnings = "warnings" in res ? res.warnings : undefined
-    nextCharacters = characters.map((c) => (c.id === actor.id ? { ...c, sheet: res.sheet } : c))
+    nextCharacters = characters.map((c) =>
+      c.id === actor.id
+        ? { ...c, sheet: res.sheet, ...(spentAction ? { actionUsed: true } : {}), ...(spentBonus ? { bonusActionUsed: true } : {}) }
+        : c
+    )
     updatedHeroes.push({ id: actor.id, sheet: res.sheet })
   }
 

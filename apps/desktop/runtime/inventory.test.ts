@@ -65,6 +65,61 @@ test("desktop inventory command equips, swaps, transfers to Party Pack, and pers
     const afterEquip = store.current().characters.find((c) => c.id === "branka-stoneveil")!
     assert.equal(afterEquip.sheet?.shield, true)
     assert.equal(afterEquip.sheet?.pack, undefined)
+
+    // In combat, donning/doffing a Shield spends the Utilize Action and coating a weapon with Basic Poison spends the Bonus Action.
+    const combatTurn = store.current()
+    combatTurn.mode = "combat"
+    const brankaCombat = combatTurn.characters.find((c) => c.id === "branka-stoneveil")!
+    brankaCombat.sheet = {
+      ...brankaCombat.sheet!,
+      weapons: [...(brankaCombat.sheet!.weapons ?? []), "dagger"],
+      pack: [
+        { id: "basic-poison", kind: "poison", count: 2 },
+      ],
+    }
+    store.save()
+
+    // Spend Utilize Action to doff Shield -> succeeds and marks actionUsed.
+    await game(store, packs, noLlm)({
+      kind: "inventory",
+      turnId: combatTurn._id,
+      characterId: "branka-stoneveil",
+      action: { kind: "toggleShield", equip: false },
+    })
+    assert.equal(store.current().characters.find((c) => c.id === "branka-stoneveil")!.actionUsed, true)
+
+    // Trying to don the Shield again in the same combat turn is refused (Action already spent).
+    await assert.rejects(
+      () =>
+        game(store, packs, noLlm)({
+          kind: "inventory",
+          turnId: combatTurn._id,
+          characterId: "branka-stoneveil",
+          action: { kind: "toggleShield", equip: true },
+        }),
+      /Utilize action/
+    )
+
+    // Bonus Action is still available in the same turn: coating dagger with Basic Poison succeeds and marks bonusActionUsed.
+    await game(store, packs, noLlm)({
+      kind: "inventory",
+      turnId: combatTurn._id,
+      characterId: "branka-stoneveil",
+      action: { kind: "coatWeapon", weaponId: "dagger", poisonId: "basic-poison" },
+    })
+    assert.equal(store.current().characters.find((c) => c.id === "branka-stoneveil")!.bonusActionUsed, true)
+
+    // Trying to coat again in the same combat turn is refused (Bonus Action already spent).
+    await assert.rejects(
+      () =>
+        game(store, packs, noLlm)({
+          kind: "inventory",
+          turnId: combatTurn._id,
+          characterId: "branka-stoneveil",
+          action: { kind: "coatWeapon", weaponId: "dagger", poisonId: "basic-poison" },
+        }),
+      /Bonus Action/
+    )
   } finally {
     store.close()
     rmSync(dir, { recursive: true, force: true })

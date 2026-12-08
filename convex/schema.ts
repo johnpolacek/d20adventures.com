@@ -310,6 +310,8 @@ export default defineSchema({
         hasReplied: v.boolean(),
         rollRequired: v.optional(v.any()),
         rollResult: v.optional(v.number()),
+        actionUsed: v.optional(v.boolean()),
+        bonusActionUsed: v.optional(v.boolean()),
         // Current hit points, the stored value. healthPercent is the engine's copy of them.
         hitPoints: v.optional(v.number()),
         healthPercent: v.optional(v.number()),

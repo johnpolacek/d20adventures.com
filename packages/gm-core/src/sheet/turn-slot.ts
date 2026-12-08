@@ -1,11 +1,15 @@
 // Pure, zero-import turn-slot state machine: safe in browser bundles, Node, and Convex (ES2021).
 
-/** The four persisted turn-slot flags on a character in play. */
+/** The persisted turn-slot flags on a character in play. */
 export type TurnSlotFlags<R = unknown> = {
   hasReplied?: boolean
   isComplete?: boolean
   rollRequired?: R
   rollResult?: number
+  /** Combat action economy: true once the hero spent their Action this turn (e.g. Utilize to don/doff a Shield). */
+  actionUsed?: boolean
+  /** Combat action economy: true once the hero spent their Bonus Action this turn (e.g. coating a weapon with poison). */
+  bonusActionUsed?: boolean
 }
 
 /**
@@ -55,8 +59,12 @@ export function slotFlags<R>(slot: TurnSlot<R>): TurnSlotFlags<NonNullable<R>> {
   }
 }
 
-/** Return a copy of `character` with its turn-slot flags replaced by `slot`. */
+/** Return a copy of `character` with its turn-slot flags replaced by `slot`. Resetting to `pending` clears spent Action/Bonus Action flags. */
 export function withSlot<T extends TurnSlotFlags>(character: T, slot: TurnSlot): T {
+  if (slot.phase === "pending") {
+    const { rollRequired: _rollRequired, rollResult: _rollResult, actionUsed: _actionUsed, bonusActionUsed: _bonusActionUsed, ...rest } = character
+    return { ...rest, ...slotFlags(slot) } as T
+  }
   const { rollRequired: _rollRequired, rollResult: _rollResult, ...rest } = character
   return { ...rest, ...slotFlags(slot) } as T
 }

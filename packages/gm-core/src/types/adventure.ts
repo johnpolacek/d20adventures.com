@@ -42,6 +42,8 @@ export type TurnCharacter =
       isComplete?: boolean
       rollRequired?: RollRequirement
       rollResult?: number
+      actionUsed?: boolean
+      bonusActionUsed?: boolean
     })
   | (NPC & {
       type: "npc"
@@ -52,6 +54,8 @@ export type TurnCharacter =
       isComplete?: boolean
       rollRequired?: RollRequirement
       rollResult?: number
+      actionUsed?: boolean
+      bonusActionUsed?: boolean
     })
 
 export interface Turn {
