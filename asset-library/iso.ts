@@ -52,6 +52,8 @@ export interface IsoOptions {
   vignette?: number
   // The camera is the game's: its walls and its limits are left as they are.
   keepCamera?: boolean
+  // Whether the extra `key` light casts a second shadow map (default true; off on balanced/mobile tiers when sun casts shadows).
+  keyShadow?: boolean
 }
 
 // Lamps as an address writes them: x,y,z,intensity,distance[,colour] joined by ";".
@@ -201,13 +203,15 @@ export function iso(stage: Stage, o: IsoOptions) {
       .multiplyScalar(40)
       .add(inside)
     key.target.position.copy(inside)
-    key.castShadow = true
-    key.shadow.mapSize.set(4096, 4096)
-    const reach = Math.hypot(x1 - x0, z1 - z0) / 2 + 2
-    Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 10, far: 80 })
-    key.shadow.bias = -0.0004
-    key.shadow.normalBias = 0.03
-    key.shadow.radius = 3
+    if (o.keyShadow !== false) {
+      key.castShadow = true
+      key.shadow.mapSize.set(2048, 2048)
+      const reach = Math.hypot(x1 - x0, z1 - z0) / 2 + 2
+      Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 10, far: 80 })
+      key.shadow.bias = -0.0004
+      key.shadow.normalBias = 0.03
+      key.shadow.radius = 3
+    }
     stage.scene.add(key, key.target)
     disposers.push(() => {
       key.shadow.map?.dispose()

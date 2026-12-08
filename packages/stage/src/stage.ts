@@ -758,6 +758,13 @@ export class Stage {
       this.capsuleShadows.patchTree(this.scene)
     }
     this.steadyShadows.steady(this.scene)
+    if (this.mirror) {
+      const noMirror: THREE.Object3D[] = []
+      this.scene.traverse((obj) => {
+        if (obj.userData?.noMirror) noMirror.push(obj)
+      })
+      if (noMirror.length) this.mirror.addSkip(noMirror)
+    }
     this.shadowCache.invalidate()
   }
 
@@ -1777,6 +1784,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.syncAlphaToCoverage(aa === "msaa")
     p.setAO(f.ao ?? t.ao)
     this.mirrorScale = f.mirror ?? t.mirror
+    this.mirror?.setThrottle(this.tier === "balanced" || this.tier === "mobile" ? 2 : 1)
     this.crowd.setMode(f.crowd)
     this.crowd.setRadius(f.cardRadius ?? t.cardRadius)
     this.effects.setTier(this.tier)

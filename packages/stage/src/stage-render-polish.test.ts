@@ -190,3 +190,63 @@ test("disposePropObject closes ImageBitmap images and disposes shared textures o
   assert.equal(closed, 1)
   assert.equal(disposed, 1)
 })
+
+test("PlanarMirror skips reflection when water is outside camera frustum and throttles stationary frames", () => {
+  const shared = createShared()
+  const scene = new THREE.Scene()
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshBasicMaterial())
+  water.rotation.x = -Math.PI / 2
+  water.position.set(0, 0, -20)
+  const farTree = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial())
+  scene.add(water, farTree)
+
+  let renderCalls = 0
+  const fakeRenderer = {
+    shadowMap: { autoUpdate: true },
+    getRenderTarget: () => null,
+    setRenderTarget() {},
+    clear() {},
+    render() {
+      renderCalls++
+      assert.equal(water.visible, false)
+      assert.equal(farTree.visible, false)
+    },
+  } as unknown as THREE.WebGLRenderer
+
+  const mirror = new PlanarMirror(fakeRenderer, scene, shared, [water], 0)
+  mirror.addSkip([farTree])
+  mirror.setThrottle(2)
+
+  // Looking away from water at z = -20: reflection skipped completely
+  const cam = new THREE.PerspectiveCamera(50, 1, 0.3, 100)
+  cam.position.set(0, 4, 0)
+  cam.lookAt(0, 4, 20)
+  cam.updateMatrixWorld(true)
+  cam.updateProjectionMatrix()
+  mirror.render(cam)
+  assert.equal(renderCalls, 0)
+  assert.equal(shared.mirrorOn.value, 0)
+
+  // Turn toward the water: renders immediately, then skips every other stationary frame
+  cam.lookAt(0, 0, -20)
+  cam.updateMatrixWorld(true)
+  mirror.render(cam)
+  assert.equal(renderCalls, 1)
+  assert.equal(shared.mirrorOn.value, 1)
+  assert.equal(farTree.visible, true)
+
+  mirror.render(cam) // stationary frame 1 -> throttled
+  assert.equal(renderCalls, 1)
+  assert.equal(shared.mirrorOn.value, 1)
+
+  mirror.render(cam) // stationary frame 2 -> updates
+  assert.equal(renderCalls, 2)
+
+  // Camera moves -> renders immediately without waiting for throttle cadence
+  cam.position.set(1, 4, 0)
+  cam.updateMatrixWorld(true)
+  mirror.render(cam)
+  assert.equal(renderCalls, 3)
+
+  mirror.dispose()
+})

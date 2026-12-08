@@ -71,7 +71,7 @@ export function editLook(set: LookSet, look: Look | undefined) {
 
 // The look's light on a built stage: its exposure, its light from all round and from above, its lamps, how much of the
 // camera's own light a night keeps, and its share of the haze. `keepCamera` leaves the camera to the game.
-export function lightLook(stage: Stage, q: Record<string, string>, keepCamera = false) {
+export function lightLook(stage: Stage, q: Record<string, string>, keepCamera = false, opts?: { keyShadow?: boolean }) {
   const [azimuth = 45, elevation = 35, distance = 40, fov = 24] = nums(q.iso) ?? []
   const [gain, ambient, key] = nums(q.isolight) ?? []
   return iso(stage, {
@@ -92,6 +92,7 @@ export function lightLook(stage: Stage, q: Record<string, string>, keepCamera = 
     soft: q.isosoft ? Number(q.isosoft) : undefined,
     vignette: q.isovignette ? Number(q.isovignette) : undefined,
     keepCamera,
+    ...(opts?.keyShadow !== undefined ? { keyShadow: opts.keyShadow } : {}),
   })
 }
 
@@ -199,7 +200,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
     cards: cast.filter((c) => !c.figure).map((c) => c.id),
     // Lights it as the look does, and stands its trees and hero props. Resolves to what takes it all down again.
     async dress(stage: Stage) {
-      const lit = lightLook(stage, q, true)
+      const lit = lightLook(stage, q, true, { keyShadow: !lowTier })
       const solid = (stage as unknown as { footprints: unknown }).footprints
       const [wood, heroProps] = await Promise.all([
         look.trees ? standTrees(stage, solid, set, look.trees) : null,

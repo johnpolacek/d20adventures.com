@@ -352,11 +352,113 @@ function boleOf(geometry: THREE.BufferGeometry, shape: Shape): Bole {
 // A leaf photograph's middle colour, sRGB: what its pale rim is taken back to.
 const LEAF_MEAN: Record<string, [number, number, number]> = { oak: [93, 124, 51], ash: [85, 120, 48], pine: [88, 109, 39], aspen: [85, 120, 48] }
 
+// Cross-scene CPU-only cache for parsed tree manifests and decoded GLB vertex arrays (~6 MB total on disk).
+// Holds plain TypedArrays with zero WebGL/BufferGeometry/Material references so tearing down a Stage never leaks
+// GPU resources while forest-to-forest transitions skip redundant HTTP + WASM Meshopt decodes.
+interface CachedTreePart {
+  leafy: boolean
+  position: Float32Array
+  normal: Float32Array | null
+  uv: Float32Array | null
+  index: Uint16Array | Uint32Array | null
+}
+const manifestCache = new Map<string, Promise<Shape[]>>()
+const treeMeshCache = new Map<string, Promise<CachedTreePart[]>>()
+
+function copyFloat32(attr: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined): Float32Array | null {
+  if (!attr) return null
+  if (attr instanceof THREE.BufferAttribute && attr.array instanceof Float32Array) return attr.array.slice()
+  const out = new Float32Array(attr.count * attr.itemSize)
+  for (let i = 0; i < attr.count; i++) {
+    out[i * attr.itemSize] = attr.getX(i)
+    if (attr.itemSize > 1) out[i * attr.itemSize + 1] = attr.getY(i)
+    if (attr.itemSize > 2) out[i * attr.itemSize + 2] = attr.getZ(i)
+  }
+  return out
+}
+
+function copyIndex(attr: THREE.BufferAttribute | null): Uint16Array | Uint32Array | null {
+  if (!attr) return null
+  if (attr.array instanceof Uint16Array || attr.array instanceof Uint32Array) return attr.array.slice()
+  return Uint32Array.from(attr.array)
+}
+
+function geometryFromPart(part: CachedTreePart): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry()
+  g.setAttribute("position", new THREE.BufferAttribute(part.position, 3))
+  if (part.normal) g.setAttribute("normal", new THREE.BufferAttribute(part.normal, 3))
+  if (part.uv) g.setAttribute("uv", new THREE.BufferAttribute(part.uv, 2))
+  if (part.index) g.setIndex(new THREE.BufferAttribute(part.index, 1))
+  return g
+}
+
+function loadTreeManifest(url: string): Promise<Shape[]> {
+  let hit = manifestCache.get(url)
+  if (!hit) {
+    hit = fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error(`${url}: ${r.status}`)
+        return r.json() as Promise<{ variants: Shape[] }>
+      })
+      .then((data) => data.variants)
+    hit.catch(() => {
+      if (manifestCache.get(url) === hit) manifestCache.delete(url)
+    })
+    manifestCache.set(url, hit)
+  }
+  return hit
+}
+
+function loadTreeParts(url: string, loader: Awaited<ReturnType<typeof import("@d20/stage/figures/gltf").gltfLoader>>): Promise<CachedTreePart[]> {
+  let hit = treeMeshCache.get(url)
+  if (!hit) {
+    hit = loader.loadAsync(url).then((gltf) => {
+      const model = gltf.scene
+      model.updateMatrixWorld(true)
+      const parts: CachedTreePart[] = []
+      const textures = new Set<THREE.Texture>()
+      model.traverse((m) => {
+        if (!(m instanceof THREE.Mesh)) return
+        const leafy = /leaves/i.test(m.name) || /leaves/i.test((m.material as THREE.Material).name)
+        const baked = m.geometry.clone().applyMatrix4(m.matrixWorld)
+        const position = copyFloat32(baked.attributes.position)
+        if (position) {
+          parts.push({
+            leafy,
+            position,
+            normal: copyFloat32(baked.attributes.normal),
+            uv: copyFloat32(baked.attributes.uv),
+            index: copyIndex(baked.index),
+          })
+        }
+        baked.dispose()
+        m.geometry.dispose()
+        for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+          if (!mat) continue
+          for (const v of Object.values(mat)) if (v instanceof THREE.Texture) textures.add(v)
+          mat.dispose()
+        }
+      })
+      for (const tex of textures) {
+        const img = tex.image as { close?: () => void } | null | undefined
+        if (img && typeof img.close === "function") img.close()
+        tex.dispose()
+      }
+      return parts
+    })
+    hit.catch(() => {
+      if (treeMeshCache.get(url) === hit) treeMeshCache.delete(url)
+    })
+    treeMeshCache.set(url, hit)
+  }
+  return hit
+}
+
 // Once the stage is built: the built trees go out of sight and a model stands on each one's footprint.
 export async function standTrees(stage: Stage, footprints: unknown, set: SetLike, swap: TreeSwap) {
   const { gltfLoader } = await import("@d20/stage/figures/gltf")
   const loader = await gltfLoader()
-  const listed = ((await (await fetch(`${swap.files}/trees.json`)).json()) as { variants: Shape[] }).variants.filter((v) => !swap.without?.includes(v.name))
+  const listed = (await loadTreeManifest(`${swap.files}/trees.json`)).filter((v) => !swap.without?.includes(v.name))
   stage.world.traverse((m) => {
     if (m.name.startsWith(`static:${OWN}`) && !swap.keep?.some((k) => m.name.startsWith(`static:${OWN}${k}`))) m.visible = false
   })
@@ -509,8 +611,7 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
   const near: { t: Trunk; shape: Shape; matrix: THREE.Matrix4; girth: number }[] = []
   const [thin, thick] = swap.girth ?? [1, 1]
   const build = async ({ shape, weight, where }: { shape: Shape; weight: number; where: Trunk[] }) => {
-    const model = (await loader.loadAsync(`${swap.files}/${shape.files[Math.min(weight, 2)]}`)).scene
-    model.updateMatrixWorld(true)
+    const parts = await loadTreeParts(`${swap.files}/${shape.files[Math.min(weight, 2)]}`, loader)
     const grown = shape.height / middle(shape.kind)
     // Where each stands, how big and how thick, first: its bark and its leaves are stood alike.
     const crown = (shape.lowestBranchShare ?? 0.35) * shape.height
@@ -531,10 +632,9 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
       const girth = t.shape ? 1 : THREE.MathUtils.lerp(thin, thick, chance(t.x, t.z, 12) ** 1.6)
       return { t, matrix: at.matrix.clone(), girth }
     })
-    model.traverse((m) => {
-      if (!(m instanceof THREE.Mesh)) return
-      const leafy = /leaves/i.test(m.name) || /leaves/i.test((m.material as THREE.Material).name)
-      let geometry = m.geometry.clone().applyMatrix4(m.matrixWorld)
+    for (const part of parts) {
+      const leafy = part.leafy
+      let geometry = geometryFromPart(part)
       const cut = weight === 3 ? swap.beyond?.leaves : swap.cards?.[weight]
       if (leafy && cut) geometry = finer(geometry, cut)
       if (!leafy && (!boles.has(shape.name) || weight === 0)) boles.set(shape.name, boleOf(geometry, shape))
@@ -544,6 +644,7 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
       // theirs whole, the middle ones their trunks' alone, and the far ones none.
       mesh.castShadow = weight === 0 || (weight === 1 && !leafy)
       mesh.receiveShadow = true
+      if (weight >= 2) mesh.userData.noMirror = true
       if (!leafy && (swap.girth || swap.bark)) geometry.setAttribute("aGirth", new THREE.InstancedBufferAttribute(new Float32Array(placed.flatMap((p) => [p.girth, crown])), 2))
       placed.forEach(({ t, matrix }, i) => {
         mesh.setMatrixAt(i, matrix)
@@ -557,20 +658,7 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
       mesh.computeBoundingSphere()
       made.push(geometry)
       group.add(mesh)
-      // Release the source GLB mesh's original geometry and material once copied into the InstancedMesh.
-      m.geometry.dispose()
-      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
-        if (!mat) continue
-        for (const v of Object.values(mat)) {
-          if (v instanceof THREE.Texture) {
-            const img = v.image as { close?: () => void } | null | undefined
-            if (img && typeof img.close === "function") img.close()
-            v.dispose()
-          }
-        }
-        mat.dispose()
-      }
-    })
+    }
     if (weight < 2 && !shape.name.startsWith("sapling")) for (const p of placed) if (!p.t.shape) near.push({ ...p, shape })
   }
   // A few files at a time: sixty decoded at once is a spike of memory for nothing.
@@ -676,6 +764,7 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
       })
       mesh.castShadow = shadow
       mesh.receiveShadow = true
+      mesh.userData.noMirror = true
       mesh.computeBoundingSphere()
       made.push(geometry)
       group.add(mesh)
