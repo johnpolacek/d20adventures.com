@@ -7,7 +7,7 @@ import { planVariantFromHero, type VariantHeroInfo } from "@d20/gm-core/host/var
 import { locateBlender } from "./capabilities"
 import { runBounded } from "./cli.mjs"
 import { syncFigureFiles } from "./files"
-import { extractGlbImage, inspectGlbBaseColors, replaceGlbImages } from "./glb-texture"
+import { extractGlbImage, inspectGlbBaseColors, replaceGlbImages, withoutFaceCard } from "./glb-texture"
 import type { LocalFigureBundle } from "./local-figures"
 import { artDir } from "./paint"
 
@@ -91,8 +91,10 @@ export async function buildVariantFigure(opts: BuildVariantOptions): Promise<{ b
   const baseDir = await resolveBaseFigureDir(opts.data, baseId, opts.fetchImpl)
   if (opts.signal?.aborted) throw new Error("aborted")
 
-  const lod0Buf = readFileSync(join(baseDir, "lod0.glb"))
-  const lod1Buf = readFileSync(join(baseDir, "lod1.glb"))
+  // A base figure's face may be a part of its own with its own texture, which a variant's colours and face would
+  // lie under: the variant draws its face from the body's texture, as it recolours and repaints that.
+  const lod0Buf = withoutFaceCard(readFileSync(join(baseDir, "lod0.glb")))
+  const lod1Buf = withoutFaceCard(readFileSync(join(baseDir, "lod1.glb")))
   const baseMeta = JSON.parse(readFileSync(join(baseDir, "figure.json"), "utf8")) as Record<string, unknown>
 
   const lod0Info = inspectGlbBaseColors(lod0Buf)

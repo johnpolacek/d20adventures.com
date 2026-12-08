@@ -49,7 +49,7 @@ test("matchStock3DFigure matches species, build/gender, and class", () => {
   assert.equal(matchStock3DFigure({ race: "Gnome", gender: "female", archetype: "Wizard" }).id, "halfling-wayfarer")
   assert.equal(matchStock3DFigure({ race: "Half-Orc", gender: "male", archetype: "Barbarian" }).id, "half-orc-brawler")
   assert.equal(matchStock3DFigure({ race: "Half-Orc", gender: "female", archetype: "Ranger" }).id, "half-orc-ranger")
-  assert.equal(matchStock3DFigure({ race: "Elf", gender: "female", archetype: "Druid" }).id, "wollandora-rodin")
+  assert.equal(matchStock3DFigure({ race: "Elf", gender: "female", archetype: "Druid" }).id, "wollandora-hi3d")
   assert.equal(matchStock3DFigure({ race: "Elf", gender: "male", archetype: "Fighter" }).id, "elf-fighter")
   assert.equal(matchStock3DFigure({ race: "Human", gender: "female", archetype: "Wizard" }).id, "lyra-hi3d")
   assert.equal(matchStock3DFigure({ race: "Asterian", gender: "female", archetype: "Cleric" }).id, "sister-mira")

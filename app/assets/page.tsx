@@ -506,6 +506,11 @@ export default function PipelinePage() {
                   </tbody>
                 </table>
               </div>
+              <p>
+                The face is the exception. A figure’s texture covers its whole body, so the face gets about 250 pixels of the full copy and 64 of the middle one, where freckles vanish and
+                green eyes turn grey. So the front of the face is cut out as a part of its own, with a small texture of its own about 450 pixels across. The full and middle copies both keep
+                that part whole, every triangle and every pixel. A face in a crowd is as sharp as a face alone.
+              </p>
             </Step>
 
             <Step

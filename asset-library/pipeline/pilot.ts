@@ -44,7 +44,8 @@
 //   pilot-model.json, pilot-rig.json   the generators' answers. With them there, nothing is paid for again.
 //   pilot/                             what came back: the rigged model, and one model per clip
 //   lod0.glb                           the rigged model with every clip in it, each by the name the game plays it by
-//   lod1.glb, lod2.glb                 the same with fewer triangles and smaller textures, for a crowd and for far off
+//   lod1.glb, lod2.glb                 the same with fewer triangles and smaller textures, for a crowd and for far off.
+//                                      lod0 and lod1 have the face as a part of its own, with its own texture (`carded`)
 //   figure.json                        for the library page: /settings/realm-of-myr/assets?id=<id>
 //
 // Each clip is made to play on the spot: the hips keep their height and lose their way across the ground, since the
@@ -56,7 +57,7 @@ import { homedir } from "node:os"
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises"
 import { type Accessor, type Document, type Node, type Primitive, type Texture } from "@gltf-transform/core"
 import { EXTTextureWebP, KHRMaterialsEmissiveStrength } from "@gltf-transform/extensions"
-import { cloneDocument, simplify, textureCompress, weld } from "@gltf-transform/functions"
+import { cloneDocument, compactPrimitive, joinPrimitives, simplify, simplifyPrimitive, textureCompress, weld } from "@gltf-transform/functions"
 import { MeshoptSimplifier } from "meshoptimizer"
 import sharp from "sharp"
 import { dataUri, fal, fetchBuffer } from "../../lab/stage-art/gen"
@@ -1981,9 +1982,11 @@ async function face(brief: Brief, rest: string) {
   const from = faceHome(brief)
   if ((await kept<{ face?: string }>(`${from}/character.json`))?.face !== "close" || !existsSync(`${from}/apose-face.png`)) return null
   const out = `${dir}/pilot/paint`
-  type Painted = { faceFromSheet?: { texels: number; fitted: boolean } | null }
+  // `card` says whether that painting left the face a texture of its own (`carded`, below). A figure painted before
+  // there was one has no word of it, and is painted again, once.
+  type Painted = { faceFromSheet?: { texels: number; fitted: boolean } | null; card?: boolean }
   let painted = await kept<Painted>(`${out}/paint.json`)
-  if (!painted || args.some((a) => a.startsWith("--redo=") && a.includes("face"))) {
+  if (!painted || painted.card === undefined || args.some((a) => a.startsWith("--redo=") && a.includes("face"))) {
     const paint = () => report<Painted>(BLENDER, ["-b", "-P", "asset-library/pipeline/paint.py", "--", rest, from, out], "PAINT")
     painted = paint()
     const fit = report<{ fitted?: boolean }>(
@@ -1993,6 +1996,7 @@ async function face(brief: Brief, rest: string) {
     )
     if (fit?.fitted) painted = paint()
     if (!painted?.faceFromSheet) return null
+    painted.card = existsSync(`${out}/face-card.json`) && existsSync(`${out}/face-card.png`)
     await writeFile(`${out}/paint.json`, `${JSON.stringify(painted, null, 2)}\n`)
   }
   const io = await gltfIO()
@@ -2276,9 +2280,9 @@ async function lit(hue: [number, number], strength: number) {
 
 // The lighter copies, as rig.py makes them for its figures: the game stands the middle one when more than three
 // figures share a scene (play.ts), and the desktop app bundles it. Skin, skeleton and clips are lod0's own.
-const LODS: [file: string, triangles: number, texture: number][] = [
-  ["lod1.glb", 20000, 1024],
-  ["lod2.glb", 6000, 512],
+const LODS: [file: string, triangles: number, texture: number, face: boolean][] = [
+  ["lod1.glb", 20000, 1024, true],
+  ["lod2.glb", 6000, 512, false],
 ]
 const triangles = (doc: Document) =>
   doc
@@ -2360,11 +2364,152 @@ async function padded(doc: Document) {
   }
 }
 
+// A face of its own. A model's texture is the whole body's, and a lighter copy makes all of it smaller: the face is
+// 250 texels across in lod0 and 64 in lod1, which is what a scene of more than three figures stands. paint.py leaves
+// the face in a texture of its own (face-card.png), as sharp as the close head was painted, and where each point of
+// the face falls in it (face-card.json). `card` gives every point those as a second set of coordinates, and `carded`
+// makes the triangles of the face a part of their own, whose colour is read from that texture by them. It is the same
+// size in lod0 and lod1. Relief and roughness stay the model's, by the first coordinates. lod2 is for far off, and
+// keeps the one texture.
+const CARD = "face-card"
+// A point of the face has coordinates in the face's texture. Every other point has none, which is written as 0, 0.
+const onCard = (second: Accessor, i: number, at: number[]) => second.getElement(i, at)[0] > 0.001
+const unused = (a: Accessor | null) => {
+  if (a?.listParents().every((p) => p.propertyType === "Root")) a.dispose()
+}
+
+// The face's texture, with TEXCOORD_1 on every point of a model that is one part. A lod0.glb that was cut in two
+// already (`--lods` reads one) is made one part again, so the thinning sees one skin and opens no crack along the cut.
+async function card(doc: Document): Promise<Uint8Array | null> {
+  const root = doc.getRoot()
+  const was = root.listMaterials().find((m) => m.getName() === CARD)
+  if (was) {
+    const texture = was.getBaseColorTexture()
+    const image = texture?.getImage() ?? null
+    for (const mesh of root.listMeshes()) {
+      const prims = mesh.listPrimitives()
+      const body = prims.filter((p) => p.getMaterial() !== was)
+      if (prims.length === body.length) continue
+      if (body.length !== 1) throw new Error(`${dir}/lod0.glb: a face cut from a model of ${body.length} parts`)
+      for (const p of prims) {
+        p.setMaterial(body[0].getMaterial())
+        if (!p.getAttribute("TEXCOORD_1")) p.setAttribute("TEXCOORD_1", doc.createAccessor().setType("VEC2").setArray(new Float32Array(p.getAttribute("POSITION")!.getCount() * 2)))
+      }
+      const one = joinPrimitives(prims)
+      for (const p of prims) {
+        const held = [...p.listAttributes(), p.getIndices()]
+        mesh.removePrimitive(p)
+        p.dispose()
+        held.forEach(unused)
+      }
+      mesh.addPrimitive(one)
+    }
+    was.dispose()
+    texture?.dispose()
+    return image
+  }
+  const from = `${dir}/pilot/paint`
+  const laid = existsSync(`${from}/face-card.png`) ? await kept<{ points: number[] }>(`${from}/face-card.json`) : null
+  const prims = root.listMeshes().flatMap((m) => m.listPrimitives())
+  // A model that came with second coordinates has a use for them already.
+  if (!laid || prims.some((p) => p.getAttribute("TEXCOORD_1"))) return null
+  // A point is known by its place in the model's texture, to an eighth of a texel: the same in the model paint.py
+  // was shown and in this one, whatever was done to the points between.
+  const CELL = 32768
+  const where = new Map<string, number>()
+  for (let i = 0; i < laid.points.length; i += 4) where.set(`${Math.round(laid.points[i] * CELL)},${Math.round(laid.points[i + 1] * CELL)}`, i)
+  let found = 0
+  const at = [0, 0]
+  for (const prim of prims) {
+    const first = prim.getAttribute("TEXCOORD_0")
+    if (!first) continue
+    const second = new Float32Array(first.getCount() * 2)
+    for (let i = 0; i < first.getCount(); i++) {
+      first.getElement(i, at)
+      const a = Math.round(at[0] * CELL)
+      const b = Math.round(at[1] * CELL)
+      let best = -1
+      let near = Infinity
+      for (let da = -1; da <= 1; da++)
+        for (let db = -1; db <= 1; db++) {
+          const p = where.get(`${a + da},${b + db}`)
+          if (p === undefined) continue
+          const d = (laid.points[p] - at[0]) ** 2 + (laid.points[p + 1] - at[1]) ** 2
+          if (d < near) [near, best] = [d, p]
+        }
+      if (best < 0) continue
+      second[i * 2] = laid.points[best + 2]
+      second[i * 2 + 1] = laid.points[best + 3]
+      found++
+    }
+    prim.setAttribute("TEXCOORD_1", doc.createAccessor().setType("VEC2").setArray(second).setBuffer(first.getBuffer()))
+  }
+  if (found < 200) {
+    plain(doc)
+    return null
+  }
+  return new Uint8Array(await sharp(`${from}/face-card.png`).webp({ quality: 92 }).toBuffer())
+}
+
+// A model with the face's coordinates on it and no texture for them: they are taken off.
+function plain(doc: Document) {
+  for (const prim of doc
+    .getRoot()
+    .listMeshes()
+    .flatMap((m) => m.listPrimitives())) {
+    const second = prim.getAttribute("TEXCOORD_1")
+    prim.setAttribute("TEXCOORD_1", null)
+    unused(second)
+  }
+}
+
+// The triangles whose three points are all the face's become a part of their own, coloured from the face's texture.
+// `keep` leaves the second coordinates on the rest of the body too, for `card` to join the two by: lod0 alone, which
+// is the copy the others are made from. Returns how many triangles the face has.
+function carded(doc: Document, image: Uint8Array, keep: boolean) {
+  const root = doc.getRoot()
+  doc.createExtension(EXTTextureWebP).setRequired(true)
+  const texture = doc.createTexture(CARD).setImage(image).setMimeType("image/webp")
+  const at = [0, 0]
+  let cut = 0
+  for (const mesh of root.listMeshes())
+    for (const prim of mesh.listPrimitives()) {
+      const second = prim.getAttribute("TEXCOORD_1")
+      const skin = prim.getMaterial()
+      if (!second || !skin) continue
+      const index = prim.getIndices()
+      const count = index ? index.getCount() : second.getCount()
+      const point = (i: number) => (index ? index.getScalar(i) : i)
+      const face: number[] = []
+      const rest: number[] = []
+      for (let i = 0; i + 2 < count; i += 3) {
+        const [a, b, c] = [point(i), point(i + 1), point(i + 2)]
+        ;(onCard(second, a, at) && onCard(second, b, at) && onCard(second, c, at) ? face : rest).push(a, b, c)
+      }
+      if (face.length < 300 || !rest.length) continue
+      const faced = skin.clone().setName(CARD).setBaseColorTexture(texture)
+      faced.getBaseColorTextureInfo()?.setTexCoord(1).setWrapS(33071).setWrapT(33071)
+      const buffer = (index ?? second).getBuffer()
+      const indices = (of: number[]) => doc.createAccessor().setType("SCALAR").setArray(new Uint32Array(of)).setBuffer(buffer)
+      mesh.addPrimitive(prim.clone().setMaterial(faced).setIndices(indices(face)))
+      prim.setIndices(indices(rest))
+      unused(index)
+      if (!keep) prim.setAttribute("TEXCOORD_1", null)
+      cut += face.length / 3
+    }
+  if (!cut) {
+    texture.dispose()
+    plain(doc)
+  }
+  return cut
+}
+
 async function thin() {
   const io = await gltfIO()
   await MeshoptSimplifier.ready
   const megabytes = async (file: string) => Math.round(((await stat(`${dir}/${file}`)).size / 1048576) * 100) / 100
   const full = await readUnpacked(io, `${dir}/lod0.glb`)
+  const face = await card(full)
   // A figure with no face painted on still has the generator's textures as PNG, 13 MB of an owlbear's 18: they are
   // packed as a painted figure's are, at their own size.
   // Hi3D's are 8192 across, a third of a gigabyte each on a graphics card: no figure keeps one wider than 4096.
@@ -2380,18 +2525,43 @@ async function thin() {
     await full.transform(textureCompress({ encoder: sharp, targetFormat: "webp", quality: 92, ...(wide ? { resize: [4096, 4096] as [number, number] } : {}) }))
   }
   const lod0 = cloneDocument(full)
+  const cut = [face ? carded(lod0, face, true) : 0]
   await packMeshopt(lod0)
   await io.write(`${dir}/lod0.glb`, lod0)
   const rows = [{ file: "lod0.glb", triangles: triangles(lod0), megabytes: await megabytes("lod0.glb"), texture: widest(lod0) }]
-  for (const [file, most, texture] of LODS) {
+  for (const [file, most, texture, close] of LODS) {
     const doc = cloneDocument(full)
     const ratio = Math.min(1, most / Math.max(1, triangles(doc)))
     await padded(doc)
-    await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.02 }), textureCompress({ encoder: sharp, resize: [texture, texture], targetFormat: "webp", quality: 85 }))
+    const smaller = textureCompress({ encoder: sharp, resize: [texture, texture], targetFormat: "webp", quality: 85 })
+    // The face is cut out before the thinning and keeps every triangle it has. Thinned with the rest, Wollandora's
+    // was 130 triangles and an eyelid folded down over the eye, which a texture this sharp shows. The rest is thinned
+    // to what is left of the count, with the points along the cut left where they are, so no crack opens there. The
+    // textures are made smaller before the face's is put in, so it is not.
+    let kept = 0
+    if (face && close) {
+      await doc.transform(weld(), smaller)
+      kept = carded(doc, face, false)
+      cut.push(kept)
+    }
+    if (kept) {
+      const prims = doc
+        .getRoot()
+        .listMeshes()
+        .flatMap((m) => m.listPrimitives())
+      const faced = (p: Primitive) => p.getMaterial()?.getName() === CARD
+      for (const prim of prims.filter(faced)) compactPrimitive(prim)
+      const rest = Math.min(1, Math.max(0.02, (most - kept) / Math.max(1, triangles(doc) - kept)))
+      for (const prim of prims.filter((p) => !faced(p))) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: rest, error: 0.02, lockBorder: true })
+    } else {
+      await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.02 }), ...(face && close ? [] : [smaller]))
+      plain(doc)
+    }
     await packMeshopt(doc)
     await io.write(`${dir}/${file}`, doc)
     rows.push({ file, triangles: triangles(doc), megabytes: await megabytes(file), texture: widest(doc) })
   }
+  if (face) say("face", cut.some((n) => n) ? `a texture of its own, on ${cut.join(" and ")} triangles of lod0 and lod1` : "no texture of its own: too little of the face was found on the model")
   return rows
 }
 

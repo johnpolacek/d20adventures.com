@@ -6,7 +6,7 @@ import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import { locateBlender } from "./capabilities"
 import { buildVariantFigure, resolveBaseFigureDir } from "./figure-variant"
-import { extractGlbImage, inspectGlbBaseColors, replaceGlbImages } from "./glb-texture"
+import { extractGlbImage, inspectGlbBaseColors, replaceGlbImages, withoutFaceCard } from "./glb-texture"
 
 function makeTestGlb(opts: { meshBytes: Buffer; baseColorBytes: Buffer; mrBytes: Buffer }): Buffer {
   const pad4 = (b: Buffer, fill = 0) => (b.length % 4 === 0 ? b : Buffer.concat([b, Buffer.alloc(4 - (b.length % 4), fill)]))
@@ -229,4 +229,41 @@ test("buildVariantFigure runs headless Blender on a real shelf figure when Blend
     process.chdir(origCwd)
     rmSync(work, { recursive: true, force: true })
   }
+})
+
+test("withoutFaceCard hands the face part back to the body material and leaves a plain figure alone", () => {
+  const plain = makeTestGlb({ meshBytes: Buffer.from("MESH"), baseColorBytes: Buffer.from("BASE"), mrBytes: Buffer.from("ROUGH") })
+  assert.equal(withoutFaceCard(plain), plain)
+
+  // The same file as the pipeline leaves it: a face part first, then the body, each with its own material.
+  const jsonLen = plain.readUInt32LE(12)
+  const json = JSON.parse(plain.subarray(20, 20 + jsonLen).toString("utf8")) as {
+    materials: { name?: string; pbrMetallicRoughness?: { baseColorTexture?: { index: number; texCoord?: number } } }[]
+    meshes?: { primitives: { material: number }[] }[]
+  }
+  json.materials = [
+    { name: "face-card", pbrMetallicRoughness: { baseColorTexture: { index: 1, texCoord: 1 } } },
+    { ...json.materials[0], name: "pbr_material" },
+  ]
+  json.meshes = [{ primitives: [{ material: 1 }, { material: 0 }] }]
+  const raw = Buffer.from(JSON.stringify(json), "utf8")
+  const chunk = Buffer.concat([raw, Buffer.alloc((4 - (raw.length % 4)) % 4, 0x20)])
+  const bin = plain.subarray(20 + jsonLen)
+  const head = Buffer.from(plain.subarray(0, 20))
+  head.writeUInt32LE(20 + chunk.length + bin.length, 8)
+  head.writeUInt32LE(chunk.length, 12)
+  const carded = Buffer.concat([head, chunk, bin])
+  assert.deepEqual(inspectGlbBaseColors(carded).baseColorIndices, [1, 0])
+
+  const out = withoutFaceCard(carded)
+  const outJson = JSON.parse(out.subarray(20, 20 + out.readUInt32LE(12)).toString("utf8")) as typeof json
+  assert.deepEqual(
+    outJson.materials.map((m) => m.name),
+    ["pbr_material"]
+  )
+  assert.deepEqual(outJson.meshes?.[0].primitives, [{ material: 0 }, { material: 0 }])
+  // Only the body's texture is left to recolour, and the images are where they were.
+  assert.deepEqual(inspectGlbBaseColors(out).baseColorIndices, [0])
+  assert.deepEqual(extractGlbImage(out, 0)?.bytes, Buffer.from("BASE"))
+  assert.deepEqual(extractGlbImage(out, 1)?.bytes, Buffer.from("ROUGH"))
 })

@@ -307,7 +307,7 @@ export const STOCK_3D_FIGURES: readonly Stock3DFigure[] = [
   stock("elf-fighter", "Elven Fighter", "Elf Fighter", "Elf", "a", ["Fighter", "Paladin", "Ranger"], 1.88),
   stock("aelar", "Aelar", "Elf Operative", "Elf", "a", ["Rogue", "Bard", "Ranger", "Wizard"], 1.86),
   stock("elf-archer", "Elven Archer", "Elf Archer", "Elf", "b", ["Ranger", "Rogue", "Fighter"], 1.8),
-  stock("wollandora-rodin", "Wollandora", "Elf Druid", "Elf", "b", ["Druid", "Wizard", "Sorcerer", "Cleric", "Warlock"], 1.86),
+  stock("wollandora-hi3d", "Wollandora", "Elf Druid", "Elf", "b", ["Druid", "Wizard", "Sorcerer", "Cleric", "Warlock"], 1.86),
   stock("elaraen", "Elaraen", "Half-Elf Bard", "Half-Elf", "a", ["Bard", "Rogue", "Wizard", "Sorcerer", "Ranger"], 1.8),
   stock("branka-hi3d", "Branka", "Dwarf Fighter", "Dwarf", "b", ["Fighter", "Paladin", "Barbarian", "Cleric"], 1.38),
   stock("borina", "Borina", "Dwarf Mystic", "Dwarf", "b", ["Cleric", "Wizard", "Druid", "Bard", "Sorcerer"], 1.28),
@@ -329,7 +329,8 @@ export const RETIRED_STOCK_3D_IDS: Readonly<Record<string, string>> = {
   lyra: "lyra-hi3d",
   poppen: "poppen-hi3d-bright",
   "poppen-hi3d": "poppen-hi3d-bright",
-  wollandora: "wollandora-rodin",
+  wollandora: "wollandora-hi3d",
+  "wollandora-rodin": "wollandora-hi3d",
 }
 
 /** Maps a retired stock figure ID to its current shelf ID, leaving current or unknown IDs unchanged. */

@@ -628,6 +628,8 @@ if (json.load(open(brief_file)) if os.path.exists(brief_file) else {}).get("face
         drawn.file_format = "PNG"
         drawn.save()
         bpy.data.images.remove(drawn)
+        # Kept for the face's own texture, below, when paint.py asks for one.
+        card_own, card_deep = (own, deep) if globals().get("FACE_CARD") else (None, None)
         del own, deep
     if close and "face" in close and "nose" in close:
         ox, oy, rx, ry = close["face"]
@@ -767,6 +769,70 @@ if (json.load(open(brief_file)) if os.path.exists(brief_file) else {}).get("face
         "pbrFace": {"rough": F_rough is not None, "normal": F_norm is not None and has_normal_tex},
         "noseSlipMm": [round(float(v * px * 1000), 1) for v in slip],
     }
+    # ── The face, in a texture of its own ──
+    # The model's texture is cut into pieces for the whole body, and the face is one of them: 250 texels of 4096 across
+    # at full detail, 64 of 1024 in the middle copy, where freckles go and green eyes turn grey (the owner, 2026-12-07,
+    # of Wollandora in the game: not "our quality bar"). The close head is 450 across. So the front of the face is
+    # given a second set of coordinates, where the sheet sees each point, and a texture of its own that no copy makes
+    # smaller: the fitted head over the model's own colour, mixed as the painting above mixes them, so a triangle that
+    # reads this texture and its neighbour that reads the model's show the same colour where they meet. pilot.ts puts
+    # both into the model (`carded`). Only a fitted head: one that is not lies beside the model's face.
+    face_card = None
+    if globals().get("FACE_CARD") and fitted and face_front is not None and card_own is not None and (fw, fh) == (ow, oh):
+        ox, oy, rx, ry = close["face"]
+        # The face's oval and half as much again about it, in the close head's frame. The paint ends a little past
+        # the oval, and the texture must reach well past the paint: where it stopped inside the paint, the middle
+        # copy's wide triangles showed its edge as a line across the brow, freckles on one side and none on the other.
+        c_x0 = max(0, int(np.floor((ox - 1.55 * rx - cx0) * Kc)))
+        c_x1 = min(ow, int(np.ceil((ox + 1.55 * rx - cx0) * Kc)))
+        c_y0 = max(0, int(np.floor((oy - 1.55 * ry - cy0) * Kc)))
+        c_y1 = min(oh, int(np.ceil((oy + 1.55 * ry - cy0) * Kc)))
+        c_w, c_h = c_x1 - c_x0, c_y1 - c_y0
+        c_gx, c_gy = np.meshgrid(np.arange(c_x0, c_x1) + 0.5, np.arange(c_y0, c_y1) + 0.5)
+        c_sx, c_sy = cx0 + c_gx / Kc, cy0 + c_gy / Kc
+        c_out = ((c_sx - ox) / rx) ** 2 + ((c_sy - oy) / ry) ** 2
+        c_far = card_deep[c_y0:c_y1, c_x0:c_x1]
+        c_has = np.isfinite(c_far)
+        c_back = np.where(c_has, np.clip((face_front + 0.06 * H / 1.8 - np.where(c_has, c_far, 0.0)) / (0.03 * H / 1.8), 0, 1), 1.0)
+        c_rise = np.clip(((bottom - c_sy) * px - neck) / (0.025 * H), 0, 1)
+        c_wt = (np.clip(1.15 - c_out, 0, 1) ** 0.5 * c_back * c_rise)[..., None]
+        c_close = F[c_y0:c_y1, c_x0:c_x1, :3]
+        # Where the model has nothing the close head stands alone, so no grey is drawn in at an edge.
+        c_base = np.where(c_has[..., None], card_own[c_y0:c_y1, c_x0:c_x1], c_close)
+        c_image = (c_base * (1 - c_wt) + c_close * c_wt).astype(np.float32)
+        # Each point of the mesh: where it falls in that texture, and whether it reads it. Where the paint is whole,
+        # every point the painting above paints does, however it is turned: what the model's texture shows there is
+        # this same picture, laid on the same way. Where the paint thins or is not, only a point the sheet sees
+        # and that faces it: one behind a lock of hair has another colour of its own than the lock's, and one turned
+        # far from the sheet is stretched along it.
+        c_P = coords(mesh)
+        c_qx = (middle + c_P[:, 0] / px - cx0) * Kc
+        c_qy = (bottom - c_P[:, 2] / px - cy0) * Kc
+        c_lean = np.zeros((len(c_P), 3), dtype=np.float32)
+        np.add.at(c_lean, tri_verts, np.repeat(tri_norm, 3, axis=0))
+        c_lean /= np.maximum(np.linalg.norm(c_lean, axis=1, keepdims=True), 1e-9)
+        c_ix = np.clip(c_qx.astype(np.int32), 0, ow - 1)
+        c_iy = np.clip(c_qy.astype(np.int32), 0, oh - 1)
+        c_seen = c_P[:, 1] <= card_deep[c_iy, c_ix] + 0.005 * H / 1.8
+        c_s, c_t = (c_qx + 0.5 - c_x0) / c_w, (c_qy + 0.5 - c_y0) / c_h
+        c_oval = ((middle + c_P[:, 0] / px - ox) / rx) ** 2 + ((bottom - c_P[:, 2] / px - oy) / ry) ** 2
+        c_whole = (
+            np.clip(1.15 - c_oval, 0, 1) ** 0.5
+            * np.clip((face_front + 0.06 * H / 1.8 - c_P[:, 1]) / (0.03 * H / 1.8), 0, 1)
+            * np.clip((c_P[:, 2] - neck) / (0.025 * H), 0, 1)
+        )
+        c_front = ((c_oval < 2.2) & c_seen & (-c_lean[:, 1] > 0.3)) | ((c_whole > 0.9) & (-c_lean[:, 1] > -0.7))
+        c_ok = c_front & (c_P[:, 2] > neck) & (c_s > 0.01) & (c_s < 0.99) & (c_t > 0.01) & (c_t < 0.99)
+        # By the model's own coordinates, as a glTF file counts them from the top: a point is known by them through
+        # every step after this one, which move it and thin it and never give it others.
+        c_corner = c_ok[tri_verts]
+        c_uv = uvs.reshape(-1, 2)[c_corner] / np.array([tw, th], dtype=np.float32)
+        c_rows = np.stack([c_uv[:, 0], 1 - c_uv[:, 1], c_s[tri_verts][c_corner], c_t[tri_verts][c_corner]], axis=1)
+        c_rows = np.unique(np.round(c_rows.astype(np.float64), 6), axis=0)
+        if len(c_rows) >= 200:
+            face_card = {"image": c_image, "size": [c_w, c_h], "points": c_rows, "texelsAcross": round(float(2 * rx * Kc))}
+            painted["card"] = {"size": [c_w, c_h], "points": int(len(c_rows)), "across": face_card["texelsAcross"]}
+        del c_gx, c_gy, c_sx, c_sy, c_out, c_far, c_has, c_back, c_rise, c_wt, c_base, c_P, c_lean, card_own, card_deep
     del S, T
     if F_rough is not None:
         del F_rough

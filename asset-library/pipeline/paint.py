@@ -8,6 +8,8 @@
 # Out: colour.png, normal.png and rough.png in the folder named last, the model's textures with the face painted. The
 #      model itself is not written again: its rig and clips are another's, and pilot.ts puts the textures into it.
 #      head-own.png beside the sheet, for face.py to fit the close head to, as rig.py leaves it.
+#      face-card.png and face-card.json with the textures, once the head is fitted: the face in a texture of its own, and
+#      where each point of the face falls in it.
 #
 # The painting is rig.py's own, read out of that file and run here, so a face is painted one way. It wants what rig.py
 # has by then: the mesh as one object, on the ground at its height, facing -y, and the sheet's measures. When a figure
@@ -114,7 +116,9 @@ for names in textures.values():
 # The face alone: this model's hair, scarf and gear are its own, and are not where the sheet has them.
 ONLY_FACE = True
 SAVE_FACE_MASK = True
-rig = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "rig.py")).read()
+# And the face in a texture of its own, for pilot.ts to give the model (`carded`).
+FACE_CARD = True
+rig =open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "rig.py")).read()
 begin, end = rig.index("# The images that colour the body"), rig.index("\nmade = []")
 exec(compile("\n" * rig[:begin].count("\n") + rig[begin:end], "rig.py", "exec"))  # noqa: S102
 
@@ -157,5 +161,24 @@ if "face_mask_out" in locals() and face_mask_out is not None and face_mask_out.a
     bpy.data.images.remove(out)
     del rgba, small, face_mask_out  # noqa: F821
     written["faceMask"] = [sw, sh]
+
+# The face's own texture, and where each point of the face falls in it: four numbers a point, the model's coordinates
+# and the face's. A head that was not fitted has none, and one left by an earlier painting is taken away.
+for stale in ("face-card.png", "face-card.json"):
+    if os.path.exists(os.path.join(out_dir, stale)):
+        os.remove(os.path.join(out_dir, stale))
+face_card = globals().get("face_card")
+if face_card:
+    cw, ch = face_card["size"]
+    rgba = np.concatenate([face_card["image"][::-1], np.ones((ch, cw, 1), dtype=np.float32)], axis=2)
+    out = bpy.data.images.new("face-card", cw, ch)
+    out.pixels.foreach_set(rgba.reshape(-1))
+    out.filepath_raw = os.path.join(out_dir, "face-card.png")
+    out.file_format = "PNG"
+    out.save()
+    bpy.data.images.remove(out)
+    with open(os.path.join(out_dir, "face-card.json"), "w") as f:
+        json.dump({"size": [cw, ch], "across": face_card["texelsAcross"], "points": face_card["points"].reshape(-1).tolist()}, f)
+    written["faceCard"] = [cw, ch]
 
 print("PAINT " + json.dumps({"faceFromSheet": painted, "quarterTurns": quarter, "textures": written}))  # noqa: F821

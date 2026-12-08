@@ -287,3 +287,44 @@ export function renameGlbAnimations(glb: Buffer, stockToRole: Record<string, str
   binHead.writeUInt32LE(CHUNK_BIN, 4)
   return { glb: Buffer.concat([header, jsonHead, jsonChunk, binHead, binChunk]), clips }
 }
+
+/** The material name `asset-library/pipeline/pilot.ts` gives a figure's face part (`carded`). */
+export const FACE_CARD = "face-card"
+
+/**
+ * Hands a figure's face back to its body material. The asset pipeline cuts the front of a face out as a part of
+ * its own, coloured from a sharp texture of that figure's face. A variant recolours the body's texture and may
+ * project a new face onto it, and the cut-out part would go on showing the base figure's face, hair and skin over
+ * both. The part's triangles stay, drawn with the body's material and texture; only the JSON chunk changes.
+ */
+export function withoutFaceCard(glb: Buffer): Buffer {
+  const { json, bin } = parseGlb(glb)
+  const materials = (json.materials ?? []) as (GltfMaterial & { name?: string })[]
+  const card = materials.findIndex((m) => m.name === FACE_CARD)
+  const body = materials.findIndex((m) => m.name !== FACE_CARD)
+  if (card < 0 || body < 0) return glb
+  for (const mesh of (json.meshes as { primitives?: { material?: number }[] }[] | undefined) ?? [])
+    for (const prim of mesh.primitives ?? []) {
+      if (typeof prim.material !== "number") continue
+      const to = prim.material === card ? body : prim.material
+      prim.material = to > card ? to - 1 : to
+    }
+  materials.splice(card, 1)
+
+  const rawJson = Buffer.from(JSON.stringify(json), "utf8")
+  const jsonPad = pad4(rawJson.length)
+  const jsonChunk = jsonPad ? Buffer.concat([rawJson, Buffer.alloc(jsonPad, 0x20)]) : rawJson
+  const binPad = pad4(bin.length)
+  const binChunk = binPad ? Buffer.concat([bin, Buffer.alloc(binPad, 0)]) : bin
+  const header = Buffer.alloc(12)
+  header.writeUInt32LE(GLB_MAGIC, 0)
+  header.writeUInt32LE(2, 4)
+  header.writeUInt32LE(12 + 8 + jsonChunk.length + 8 + binChunk.length, 8)
+  const jsonHead = Buffer.alloc(8)
+  jsonHead.writeUInt32LE(jsonChunk.length, 0)
+  jsonHead.writeUInt32LE(CHUNK_JSON, 4)
+  const binHead = Buffer.alloc(8)
+  binHead.writeUInt32LE(binChunk.length, 0)
+  binHead.writeUInt32LE(CHUNK_BIN, 4)
+  return Buffer.concat([header, jsonHead, jsonChunk, binHead, binChunk])
+}
