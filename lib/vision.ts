@@ -14,7 +14,7 @@
  * totals never count it twice.
  *
  * Audited against the code twice on 2026-11-24, the second time by auditors who saw only the code and this file.
- * Re-audited on 2026-11-29 for shipped work, regressions, duplicates and missing Baldur's Gate 3 pillars.
+ * Re-audited on 2026-11-29 and 2026-12-07 for shipped work, regressions, duplicates and missing Baldur's Gate 3 pillars.
  *
  * Free Open Source leads and, with Create Your Own, is what Baldur's Gate 3 doesn't do.
  */
@@ -24,7 +24,7 @@ export type Milestone = { text: string; done: boolean; size: Size }
 export type VisionFeature = { name: string; note: string; milestones: Milestone[] }
 export type VisionTheme = { id: string; name: string; why: string; features: VisionFeature[] }
 
-export const visionUpdated = "2026-11-29"
+export const visionUpdated = "2026-12-07"
 
 const yes = (text: string, size: Size = 1): Milestone => ({ text, done: true, size })
 const no = (text: string, size: Size = 1): Milestone => ({ text, done: false, size })
@@ -104,14 +104,14 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Inventory, Gear and Merchants",
-        note: "Encounters can award SRD loot and heroes drink potions as a Bonus Action. No coin, gear swapping or shops yet.",
+        note: "Heroes carry coin and spare gear, pool loot in a shared Party Pack, equip/swap/attune items, cast Spell Scrolls, coat weapons with poisons, and buy/sell/haggle with authored merchants.",
         milestones: [
           yes("Encounters award SRD loot and magic items by rule", 3),
           yes("Potions drunk as a Bonus Action, with counts tracked"),
-          no("Equip, swap and attune weapons, armor and magic items in the UI", 3),
-          no("Gold and coin tracked on every hero, with a shared party pack", 3),
-          no("Merchants with stock to buy, sell and haggle with", 3),
-          no("Cast spells from scrolls and coat weapons with poisons", 3),
+          yes("Equip, swap and attune weapons, armor and magic items in the UI", 3),
+          yes("Gold and coin tracked on every hero, with a shared party pack", 3),
+          yes("Merchants with stock to buy, sell and haggle with", 3),
+          yes("Cast spells from scrolls and coat weapons with poisons", 3),
           no("A deep gear economy with builds around magic items, like Baldur’s Gate 3", 8),
         ],
       },
@@ -131,14 +131,14 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "A Campaign Across Adventures",
-        note: "The story so far, levels and gear carry into the next adventure.",
+        note: "The story so far, levels, gear and typed world-state facts carry into the next adventure.",
         milestones: [
           yes("Adventures chain one into the next"),
           yes("Levels carry over"),
           yes("Gear carries over"),
           yes("A summary of the story so far reaches the next game master", 3),
           yes("Later scenes change on an earlier adventure’s result", 3),
-          no("World state (who lived, what was delivered) carries over as facts", 3),
+          yes("World state (who lived, what was delivered) carries over as facts", 3),
           no("A quest journal the player can read", 3),
           no("A campaign from level 1 to 12, like Baldur’s Gate 3", 8),
         ],
@@ -158,7 +158,7 @@ export const visionThemes: VisionTheme[] = [
           yes("Actions become SRD checks, attacks and spells", 8),
           yes("The game master runs NPCs, scene changes and who knows what", 8),
           yes("Suites of probe cases for the game master’s rulings and scenes"),
-          no("A recorded pass rate for those probes"),
+          yes("A recorded pass rate for those probes"),
           no("An action the author didn’t list can solve a scene", 3),
           no("A full playthrough of every adventure with no ruling fault, recorded", 8),
         ],
@@ -209,13 +209,13 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Consequences That Carry On",
-        note: "The game remembers what happened within an adventure.",
+        note: "Typed, engine-enforced world state tracks dead NPCs, named flags, faction standing and 5E NPC attitudes across scenes and adventures.",
         milestones: [
           yes("Memory of what happened within an adventure", 3),
-          no("A dead NPC stays dead for the rest of the adventure", 3),
-          no("Named flags an encounter can test, not the model’s memory", 3),
-          no("Standing with a faction that opens or closes scenes", 3),
-          no("NPC attitudes that change with the party’s choices", 8),
+          yes("A dead NPC stays dead for the rest of the adventure", 3),
+          yes("Named flags an encounter can test, not the model’s memory", 3),
+          yes("Standing with a faction that opens or closes scenes", 3),
+          yes("NPC attitudes that change with the party’s choices", 8),
           no("Choices that change scenes hours later, like Baldur’s Gate 3", 8),
         ],
       },
@@ -250,7 +250,7 @@ export const visionThemes: VisionTheme[] = [
           no("Each player’s private scenes show only on their own screen", 3),
           no("Listen in and vote on another player’s conversation", 3),
           no("A hosted party goes on into the next adventure", 3),
-          no("Players act at the same time outside combat", 8),
+          yes("Players act at the same time outside combat", 8),
         ],
       },
       {
@@ -352,13 +352,13 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Spellcasting",
-        note: "Slots, concentration, rituals and Counterspell. You can’t aim a spell yet.",
+        note: "Slots, concentration, rituals, Counterspell and costly/consumed material components. You can’t aim a spell’s area on the map yet.",
         milestones: [
           yes("Spell slots, casting at higher levels and cantrips", 3),
           yes("Concentration, with saves when hurt", 3),
           yes("Rituals"),
           yes("Counterspell as a reaction"),
-          no("Costly and consumed material components spent", 3),
+          yes("Costly and consumed material components spent", 3),
           no("Aim a spell’s area or point on the map", 8),
         ],
       },
@@ -721,12 +721,12 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Bring Your Own AI",
-        note: "The desktop app runs Claude, Codex, Grok or Antigravity as the game master.",
+        note: "The desktop app runs Claude, Codex, Grok, Antigravity or OpenCode as the game master, with model selection and D20 Bench playthrough coverage across providers.",
         milestones: [
           yes("Several AI CLIs supported", 3),
           yes("Pick the game master’s AI when starting a game"),
-          no("Pick a model on every provider (2 of 4 today)"),
-          no("A full playthrough checked on every provider", 3),
+          yes("Pick a model on every provider"),
+          yes("A full playthrough checked on every provider", 3),
           no("Any API key or OpenAI-compatible endpoint, not only CLIs", 3),
           no("A local model, with no account needed", 8),
         ],
