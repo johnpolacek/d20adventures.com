@@ -16,6 +16,7 @@ import { judgeCost, probeCost, usageGate } from "./usage-gate"
 //   pnpm --dir apps/desktop judge:labels label [--port 4318]
 //   pnpm --dir apps/desktop judge:labels import <labels.json> [...]
 //   pnpm --dir apps/desktop judge:labels score [--split dev|test] [--jobs 4] [--provider codex --model gpt-6.2-sol --effort medium] [--yes]
+//   pnpm --dir apps/desktop judge:labels agree <report.json> <report.json>
 // build adds candidate rounds without labels and keeps every label already given. Candidates come from places that find
 // failures without the judge: rounds the failure sample read as wrong, rounds with a repeated NPC line, and random
 // recent rounds, so the judge never picks its own test. --from adds every round of every save under a folder instead,
@@ -323,6 +324,28 @@ async function score() {
   say(`\nReport: ${out}`)
 }
 
+// How often two judges' reports on the same split agree, round by round, on each question and on any fault at all. A
+// second AI family that agrees with the pinned judge where both are measured against the labels is the check that the
+// verdicts are not one family's taste.
+function agree(files: string[]) {
+  if (files.length !== 2) throw new Error("Usage: judge:labels agree <report.json> <report.json>")
+  type Report = { split: string; judge: { provider: string; model: string }; judged: (Judged & { id: string })[] }
+  const [a, b] = files.map((f) => JSON.parse(readFileSync(resolve(f), "utf8")) as Report)
+  if (a.split !== b.split) throw new Error(`The reports judge different splits: ${a.split} and ${b.split}.`)
+  const found = (j: Judged & { id: string }, kind: string) => "verdict" in j && (kind === "either" ? j.verdict.findings.length > 0 : j.verdict.findings.some((f) => f.kind === kind))
+  type One = Judged & { id: string }
+  const both: [One, One][] = a.judged.flatMap((x) => {
+    const y = b.judged.find((z) => z.id === x.id)
+    return "verdict" in x && y && "verdict" in y ? [[x, y] as [One, One]] : []
+  })
+  say(`${a.judge.provider} ${a.judge.model} against ${b.judge.provider} ${b.judge.model}, ${a.split} split, ${both.length} rounds both judged:`)
+  for (const kind of [...KINDS, "either"]) {
+    const same = both.filter(([x, y]) => found(x, kind) === found(y, kind)).length
+    const flagged = (i: 0 | 1) => both.filter((p) => found(p[i], kind)).length
+    say(`  ${kind.padEnd(14)} agree on ${same} of ${both.length} (${Math.round((same / both.length) * 100)}%), faulted ${flagged(0)} and ${flagged(1)}`)
+  }
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const command = argv[0]
   console.log = console.warn = () => {}
@@ -335,9 +358,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
           ? async () => importLabels(argv.slice(1))
           : command === "score"
             ? score
-            : undefined
+            : command === "agree"
+              ? async () => agree(argv.slice(1))
+              : undefined
   if (!run) {
-    say("Usage: judge:labels build | label | import <labels.json ...> | score [--split dev|test]")
+    say("Usage: judge:labels build | label | import <labels.json ...> | score [--split dev|test] | agree <report.json> <report.json>")
     process.exit(1)
   }
   run().catch((error) => {
