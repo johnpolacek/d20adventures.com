@@ -1,4 +1,4 @@
-import { DEAD_CONTINUES_PER_ENCOUNTER, deadContinuesLimit, MAX_DEAD_CONTINUES } from "@d20/bench/suite"
+import { DEAD_CONTINUES_PER_ENCOUNTER, deadContinuesLimit, MAX_DEAD_CONTINUES, type SuiteGates } from "@d20/bench/suite"
 import type { TurnRecord } from "@d20/gm-core"
 import { normalizeWorldState, type NpcAttitude, type WorldState } from "@d20/gm-core/story/world-state"
 
@@ -42,7 +42,7 @@ export function expectedEnd(plan: string, plans: Record<string, PlanEnd>): strin
 }
 
 // A run is right when it ended where its plan should, with no errors, repeated lines, resurrected dead NPCs,
-// world-state faults, or excessive dead continues (> deadContinuesLimit(path.length)).
+// world-state faults, excessive dead continues (> deadContinuesLimit(path.length)), or suite-gated stageDrops.
 export const runPassed = (
   s: {
     ended: string
@@ -52,15 +52,18 @@ export const runPassed = (
     deadNpcViolations?: unknown[]
     worldFaults?: string[]
     deadContinues?: number
+    stageDrops?: number
   },
-  expected: string
+  expected: string,
+  gates?: SuiteGates
 ) =>
   s.ended === expected &&
   !s.errors?.length &&
   !s.repeats?.length &&
   !s.deadNpcViolations?.length &&
   !s.worldFaults?.length &&
-  (s.deadContinues ?? 0) <= deadContinuesLimit(s.path?.length)
+  (s.deadContinues ?? 0) <= deadContinuesLimit(s.path?.length) &&
+  (gates?.maxStageDrops === undefined || (s.stageDrops ?? 0) <= gates.maxStageDrops)
 
 export type ExpectWorldFlag = boolean | string | number
 export type ExpectWorld = {

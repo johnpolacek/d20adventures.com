@@ -75,6 +75,28 @@ export function outlineSent(text: string): Sent {
   if (at < 0) throw new Error("no schema line in the call")
   const prompt = text.slice(0, at)
   const schema = JSON.parse(text.slice(at + schemaLine.length)) as Record<string, unknown>
+
+  // Exit-check calls (exit-check-service.ts) outline into ways out, notes, round so far, and the closing rubric.
+  const paceAt = prompt.indexOf("You keep the pace of a tabletop scene")
+  if (paceAt >= 0) {
+    const body = prompt.slice(paceAt)
+    const roundAt = body.indexOf("\nThis round so far:\n")
+    const askAt = body.indexOf("\n\nHas what already happened this round fully met")
+    if (roundAt < 0 || askAt < 0) throw new Error("unexpected exit-check prompt shape")
+    const notesAt = body.indexOf("\nThe scene's notes:\n")
+    const sections: SentSection[] = []
+    const headEnd = notesAt >= 0 && notesAt < roundAt ? notesAt : roundAt
+    sections.push(section("Scene & Ways Out", true, body.slice(0, headEnd).trim()))
+    if (notesAt >= 0 && notesAt < roundAt) {
+      sections.push(section("Encounter Instructions", true, body.slice(notesAt + "\nThe scene's notes:\n".length, roundAt).trim()))
+    }
+    const roundText = body.slice(roundAt + "\nThis round so far:\n".length, askAt).trim()
+    sections.push(section("This Round So Far", true, roundText))
+    sections.push(section("The GM’s Job", false, body.slice(askAt).trim()))
+    const lastLine = roundText.split("\n").map((l) => l.trim()).filter(Boolean).at(-1) ?? "Has what already happened this round fully met one of the conditions?"
+    return { chars: text.length, sections, action: lastLine, schema }
+  }
+
   const acted = prompt.lastIndexOf("\nAction: ")
   if (acted < 0) throw new Error("no action in the call")
   const action = prompt

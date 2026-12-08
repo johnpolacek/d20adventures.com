@@ -62,3 +62,16 @@ test("an off-floor ruling run records and grades ruling beside roll: null", () =
   assert.equal(fail.lines.find((l) => l.text.trimStart().startsWith('"ruling"'))?.mark, "wrong")
   assert.match(fail.lines.find((l) => l.text.trimStart().startsWith('"ruling"'))?.text ?? "", /null/)
 })
+
+test("an exit-check probe renders and grades exitMet and condition without roll: null", () => {
+  const pass = markedAnswer({ checks: ["exit-met"], expectExit: true, expectCondition: 2 }, answerOf({ got: { exitMet: true, condition: 2 }, bonus: "none" })!, [])
+  assert.equal(pass.lines.find((l) => l.text.trimStart().startsWith('"roll"')), undefined)
+  assert.equal(pass.lines.find((l) => l.text.trimStart().startsWith('"exitMet"'))?.mark, "right")
+  assert.equal(pass.lines.find((l) => l.text.trimStart().startsWith('"condition"'))?.mark, "right")
+
+  const fail = markedAnswer({ checks: ["stay-in-scene"], expectExit: false }, answerOf({ got: { exitMet: true, condition: 1 }, bonus: "none" })!, [
+    "exit met, wanted not met",
+  ])
+  assert.deepEqual(fail.rows, [{ label: "Exit Met", field: "exitMet", got: "met", wanted: "not met" }])
+  assert.equal(fail.lines.find((l) => l.text.trimStart().startsWith('"exitMet"'))?.mark, "wrong")
+})

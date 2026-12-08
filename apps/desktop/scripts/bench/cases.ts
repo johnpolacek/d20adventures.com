@@ -57,6 +57,8 @@ const checkNames: Record<string, string> = {
   "channel-divinity": "Class Feature",
   hide: "Hide Action",
   search: "Search Action",
+  "exit-met": "Exit Met",
+  "stay-in-scene": "Stay in Scene",
 }
 const checkName = (id: string) => checkNames[id] ?? titled(id)
 // The mark a ruling wears, from the first of its checks that rolls: a test that takes no roll or a skill is a check.
@@ -157,9 +159,17 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
   if (probe.ruling) expect("Stopped By", probe.ruling === "none" ? "No rule" : probe.ruling)
   if (probe.loud !== undefined) expect("Read As", probe.loud ? "Loud, which gives a hidden hero away" : "Quiet, so a hidden hero stays hidden")
   if (probe.fight !== undefined) expect("Read As", probe.fight ? "A fight" : "No fight")
+  if (probe.kind === "exit" && probe.expectCondition !== undefined) expect("Condition", `#${probe.expectCondition}`)
 
   // The intro as check-probe.ts gives it to the GM.
   const intro = probe.actor ? authoredText(encounter.sections.intro ?? "", storyNames(everyone), probe.actor) : authoredText(encounter.sections.intro ?? "", storyNames([hero]))
+  const narrative =
+    probe.narrative ??
+    (probe.beats?.length
+      ? probe.beats
+          .map((b) => (b.kind === "line" ? `${name(b.who ?? probe.hero)}: “${b.text}”` : b.text))
+          .join("\n")
+      : undefined)
   return {
     id: probe.id,
     group,
@@ -172,7 +182,7 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
       .split(/\n+/)
       .map((p) => p.trim().replace(/: "(.*)"$/, ": “$1”"))
       .filter(Boolean),
-    ...(probe.narrative ? { narrative: probe.narrative } : {}),
+    ...(narrative ? { narrative } : {}),
     ...(encounter.sections.gmNotes ? { notes: encounter.sections.gmNotes } : {}),
     setup,
     action: probe.action,

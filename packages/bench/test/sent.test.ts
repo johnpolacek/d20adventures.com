@@ -61,3 +61,36 @@ test("a call with no schema is refused", () => {
 test("an excerpt is cut at a word", () => {
   assert.equal(excerptOf("one two three four", 10), "one two…")
 })
+
+test("an exit-check call outlines into ways out, notes, round so far, job and schema", () => {
+  const exitCall = [
+    'You keep the pace of a tabletop scene for its game master. The scene is "The Shipment".',
+    "",
+    "Its ways out, each with the condition that takes it:",
+    "1. Lyra confirms the relic is genuine.",
+    "2. Lyra declares the relic is fake.",
+    "",
+    "The scene's notes:",
+    "Silas pays only on Lyra's word.",
+    "",
+    "This round so far:",
+    'Lyra: "It is a fake, Silas."',
+    "",
+    "Has what already happened this round fully met one of the conditions? Judge only from what is told above.",
+    "",
+    "Return only a JSON value matching this schema:",
+    '{"type":"object","properties":{"met":{"type":"boolean"},"condition":{"type":"integer"}}}',
+  ].join("\n")
+  const sent = outlineSent(exitCall)
+  assert.deepEqual(
+    sent.sections.map((s) => [s.title, s.scene]),
+    [
+      ["Scene & Ways Out", true],
+      ["Encounter Instructions", true],
+      ["This Round So Far", true],
+      ["The GM’s Job", false],
+    ]
+  )
+  assert.equal(sent.action, 'Lyra: "It is a fake, Silas."')
+  assert.deepEqual(sent.schema, { type: "object", properties: { met: { type: "boolean" }, condition: { type: "integer" } } })
+})

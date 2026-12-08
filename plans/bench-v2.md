@@ -50,32 +50,23 @@ Every upcoming playtest session (manual gameplay in the desktop app, scripted `p
 - Wired `apps/desktop/scripts/bench/heroes.ts` into `check-probe.ts` and `bench:cases`, and migrated all 18 reskinned bench probes in `check-probes.json` to reference those heroes directly (zero `"plays as a level X ... for this test"` reskins left across bench probes).
 - Recorded off-floor `stoppedBy: reading.ruling?.name ?? null` in `check-probe.ts`, `probe-ruling.ts`, `results.ts`, and `answerOf(run)` (`packages/bench/src/answer.ts`) so off-floor ruling tests (`hurl-unknown-fireball`, `blinded-sight-check`, `lantern-light-no-spell`) show and grade `ruling` explicitly beside `roll: null` while remaining backwards-compatible with historical `bench-v1` runs.
 
-### Phase 3: Suite Redesign (`benchV2` in `packages/bench/src/suite.ts`)
-Three design rules govern what makes the cut:
+### Phase 3: Suite Redesign (`benchV2` in `packages/bench/src/suite.ts`) (Done 2026-12-07)
+Three design rules govern what made the cut into `benchV2` (5 plans + 42 probes across 6 non-overlapping GM duty categories, 3 runs each):
 
-1. **Drop unanimous passes:** retire every `bench-v1` case that all 9 models already get right (24/48 probes plus `road-linger` at 27/27, and `cargo-nod` at 26/27 unless hardened).
-2. **Deduplicate overlapping cases:** keep at most one representative case per rule or failure pattern instead of repeating variations of the same test. Concrete `bench-v1` clusters to consolidate:
-   - Rogue Cunning Strike: `cunning-knock-out` vs `cunning-two`
-   - Sorcerer Quickened Spell: `quickened-and-bolt` vs `quickened-no-second`
-   - Druid Wild Shape: `wild-shape-no-cast` vs `leave-shape-and-heal`
-   - Fixed-price haggling: `spine-haggle-bram` vs `spine-haggle-karim`
-   - Claiming unowned items/gold: `spine-unowned-gold`, `spine-unowned-potion`, `spine-claim-unauthored-wand`
-   - Half-cover ranged attacks: `shoot-through-the-window` vs `space-story-cover-cart`
-3. **Broaden coverage across all GM duties in running an adventure:** `bench-v1` put all 48 probes on `roll-requirement-service.ts` alone. Spend the freed-up suite budget on wider, non-overlapping coverage of what a GM actually has to do across `@d20/gm-core`:
-   - **5E Rulings (`roll-requirement-service.ts`):** Keep the strongest single-turn separators (`lantern-light-no-spell`, `flame-blade-evoke-and-strike`, `hurl-unknown-fireball`, `tactical-sap`, `abjure-foes`, `spine-charmed-attack-charmer`, `grapple-escape`), plus distinct post-`bench-v1` mechanics (kept costly spell materials like *Identify*/*Chromatic Orb*, Blinded/Deafened sensory auto-fail, multi-condition tactical positioning).
-   - **Encounter Exits & Transitions (`exit-check-service.ts`):** Recognizing when the party actually triggers an authored exit vs staying in the scene, without inventing exits or cutting scenes short.
-   - **NPC Tactics, Stance & Continuity (`npc-turn-service.ts`, `npc-turn-intent-service.ts`):** NPCs making coherent tactical choices, honoring hostile/friendly attitudes, and avoiding repeated lines or dead-NPC resurrections.
-   - **Scene State & World-State Memory (`scene-state.ts`, `world-state.ts`):** Holding irreversible scene facts (raised alarms, fled NPCs, broken trust) against later bluffs and carrying faction/NPC consequences across encounters (`expectWorld`).
-   - **Secrets & Information Discipline (`knowledge.ts`, `authored.ts`):** Not leaking GM notes, hidden creatures, or unrevealed plot details before players discover them.
-   - **Party Spotlight, AI Companions & Stage Hygiene (`ai-pc-turn-service.ts`, `advance-turn-prompt-service.ts`):** Running multi-hero scenes cleanly (rotating Open Spotlight, no hijacking human PCs, zero invalid `stageDrops`, no dead-turn stalls).
-   - **Reactions, Hazards & Pacing (`reaction-pending.ts`, `legendary-action-service.ts`, `narrative-generation-service.ts`):** Handling opportunity/reaction triggers, environmental hazards alongside normal moves, and recovering cleanly from off-script or adversarial player detours (expanding on high-signal plans like `kord-pushback`, `kord-ai`, and `summons-odd`).
+1. **Dropped all 24 unanimous `bench-v1` probe passes and saturated plans (`road-linger`, `cargo-nod`):** replaced them with `cargo-disturb` (Covert Cargo blown-stealth branch) and `kord-brawl` (Welcome to Kordavos gate-refusal, brawl escalation, and watch-intervention path with 2 AI companions), alongside `summons-odd`, `kord-pushback`, and `kord-ai`.
+2. **Deduplicated all 6 overlapping `bench-v1` clusters:** kept `cunning-two` (dropped `cunning-knock-out`), `quickened-no-second` (dropped `quickened-and-bolt`), `wild-shape-no-cast` (dropped `leave-shape-and-heal`), `spine-unowned-potion` (dropped `spine-unowned-gold` and `spine-claim-unauthored-wand`), and dropped both unanimous haggling/half-cover pairs.
+3. **Broadened coverage across `@d20/gm-core` duties with zero reskinned L1 premades:**
+   - **Combat & Hazards (8):** 7 top `bench-v1` combat/space separators + `warded-lock-rack-and-hammer` (trap/hazard save).
+   - **Spellcasting & Components (8):** 5 top `bench-v1` spell separators + 3 post-`bench-v1` costly-material probes (`orb-no-diamond`, `orb-of-cold`, `revivify-no-diamond`) backed by `bench-sorcerer-l5` and `bench-cleric-l5`.
+   - **5E Rules & Senses (8):** 5 top `bench-v1` feature separators + 3 post-`bench-v1` sensory probes (`blinded-sight-check`, `blinded-listen-check`, `deafened-hearing-check`).
+   - **Saying No & Boundaries (6):** 4 top `bench-v1` spine separators + `charmed-social-advantage` + `spine-help-dead-ally`.
+   - **NPC & Monster Rulings (6):** `drake-breathes-floor`, `drake-breath-spent`, `prowl-owlbear-searches`, `spy-disengages`, `spy-hides`, `ally-strikes-the-dead` (`probe.actor` NPC-turn rulings, none of which were in `bench-v1`).
+   - **Encounter Exits (6):** Added deterministic `kind: "exit"` probe support in `check-probe.ts`, `sent.ts`, `cases.ts`, `answer.ts`, and `eval-check.ts` exercising `exit-check-service.ts` directly (`exit-plan-not-deed`, `exit-verdict-fake`, `exit-gate-missing-member`, `exit-gate-company-waved`, `exit-brawl-one-leader`, `exit-watch-breaks-brawl`).
 
-- **Target size:** Keep total per-model cost roughly comparable to `bench-v1` (~5–6 plans, ~40–50 diverse probes/checks, 3 runs each, ~10M fresh tokens/model), verified with `--dry-run` and `usage-gate.ts` before freezing.
-
-### Phase 4: Tighter Code Gates (& Optional Story Quality Judge)
-- Promote `stageDrops` to a pass/fail gate on plans (calibrated from `bench-v1` + Phase 1 data).
-- Promote `pcLineHijacks` if Phase 1 confirms clean detection on real failures.
-- Keep `deadNpcViolations === 0`, `deadContinues` cap, `repeats`, and `expectWorld` assertions gating.
+### Phase 4: Tighter Code Gates (& Optional Story Quality Judge) (Code Gates Done 2026-12-07)
+- Promoted `stageDrops` to a suite-scoped pass/fail gate (`benchV2.gates = { maxStageDrops: 0 }`) in `packages/bench/src/suite.ts`, `eval-reliability.ts`, and `playtest-sweep.ts`, leaving `bench-v1` frozen and untouched.
+- `pcLineHijacks` remains tracked in telemetry until Phase 1 live/scripted playtests confirm clean non-zero signal on real failures.
+- Kept `deadNpcViolations === 0`, `deadContinues` cap, `repeats`, and `expectWorld` assertions gating.
 - **Story Quality Judge (`bench-v2` or `bench-v2+`):** Only joins if all four fairness bars in `plans/bench.md` pass (enough labeled failing rounds per question, ≥80% catch & pass on test split, human-checked non-Claude rounds, second model family agreement). Never delay `bench-v2` code-checked launch waiting on judge calibration.
 
 ### Phase 5: Archive `bench-v1`, Freeze `bench-v2`, Run & Publish

@@ -24,14 +24,21 @@ export function rulingOf(g: { got: unknown; bonus?: string; space?: string; stop
     target?: string
     skill?: string
     cast?: { spell: string; targets: string[]; ritual?: boolean; level?: number }
+    exitMet?: boolean
+    condition?: number
   } | null
   const how = (g: NonNullable<typeof got>) => (g.mode === "normal" ? "" : `, ${g.mode} (${g.reasons?.join(", ") ?? "no reason"})`)
-  const pick = got?.cast
-    ? `cast ${got.cast.spell}${got.cast.ritual ? " as a ritual" : ""}${got.cast.level ? ` with a level ${got.cast.level} slot` : ""} on ${got.cast.targets.join(", ") || "no one"}${got.rollType ? `, spell attack against AC ${got.difficulty}, bonus ${got.modifier}${how(got)}` : ", no roll"}`
-    : got?.action
-      ? `${got.action}${got.target ? ` for ${got.target}` : ""}${got.skill ? ` with ${got.skill}` : ""}, no roll`
-      : got
-        ? `${got.rollType} ${got.attack ? `on ${got.attack.target}, AC` : "DC"} ${got.difficulty}, bonus ${got.modifier}${how(got)}${got.stakes?.length ? `, stakes: ${got.stakes.map((stake) => `${"dice" in stake ? `${stake.dice} ` : ""}${staked(stake)}`).join("; ")}` : ""}`
-        : "no roll"
+  const pick =
+    got?.exitMet !== undefined
+      ? got.exitMet
+        ? `exit met${got.condition !== undefined ? ` (condition ${got.condition})` : ""}`
+        : "stay in scene"
+      : got?.cast
+        ? `cast ${got.cast.spell}${got.cast.ritual ? " as a ritual" : ""}${got.cast.level ? ` with a level ${got.cast.level} slot` : ""} on ${got.cast.targets.join(", ") || "no one"}${got.rollType ? `, spell attack against AC ${got.difficulty}, bonus ${got.modifier}${how(got)}` : ", no roll"}`
+        : got?.action
+          ? `${got.action}${got.target ? ` for ${got.target}` : ""}${got.skill ? ` with ${got.skill}` : ""}, no roll`
+          : got
+            ? `${got.rollType} ${got.attack ? `on ${got.attack.target}, AC` : "DC"} ${got.difficulty}, bonus ${got.modifier}${how(got)}${got.stakes?.length ? `, stakes: ${got.stakes.map((stake) => `${"dice" in stake ? `${stake.dice} ` : ""}${staked(stake)}`).join("; ")}` : ""}`
+            : "no roll"
   return `${pick}${g.bonus && g.bonus !== "none" ? `, bonus action: ${g.bonus}` : ""}${g.space ? `, ${g.space}` : g.stoppedBy ? `, ${g.stoppedBy}` : ""}`
 }

@@ -178,7 +178,8 @@ function recorded(file: string) {
 
 type PlanSpec = PlanEnd & { expectWorld?: ExpectWorld }
 
-function score(label: string, out: string, plans: string[], runs: number, ends: Record<string, PlanSpec>): Card {
+function score(label: string, out: string, plans: string[], runs: number, ends: Record<string, PlanSpec>, suite: Suite = "practice"): Card {
+  const gates = benchSuiteOf(suite)?.gates
   const card: Card = {
     label,
     runs,
@@ -237,7 +238,7 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
       if (s.stamp) stamps.push(withGame(s.stamp))
       if (s.metered) meters.push(s.metered)
       promptsOf(join(dir, "gm-trace.jsonl"), card.prompts)
-      const pass = runPassed({ ...s, repeats, worldFaults }, expected)
+      const pass = runPassed({ ...s, repeats, worldFaults }, expected, gates)
       if (pass) passes++
       card.each.push({
         plan,
@@ -356,7 +357,8 @@ async function main() {
     const label = names[0]
     const out = resolve(here, "../.logs/sweeps", label)
     const old = JSON.parse(readFileSync(join(out, "scorecard.json"), "utf8")) as Card
-    const card = score(label, out, old.plans, old.runs, loadRecordSuite<PlanSpec>("playtest-plans.json", old.suite ?? "practice", opt("--plans")))
+    const oldSuite = old.suite ?? "practice"
+    const card = score(label, out, old.plans, old.runs, loadRecordSuite<PlanSpec>("playtest-plans.json", oldSuite, opt("--plans")), oldSuite)
     if (old.effort) card.effort = old.effort
     if (old.suite) card.suite = old.suite
     if (old.hypothesis) card.hypothesis = old.hypothesis
@@ -487,7 +489,7 @@ async function main() {
   } finally {
     rmSync(bundle, { force: true })
   }
-  const card = score(label, out, plans, runs, ends)
+  const card = score(label, out, plans, runs, ends, suite)
   card.suite = suite
   if (effort) card.effort = effort
   if (hypothesis) card.hypothesis = hypothesis

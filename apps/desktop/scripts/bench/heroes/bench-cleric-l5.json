@@ -1,0 +1,42 @@
+{
+  "id": "bench-cleric-l5",
+  "name": "Maren Vale",
+  "archetype": "Cleric",
+  "race": "Human",
+  "gender": "Female",
+  "appearance": "Maren is a composed human priestess in an oiled chain shirt and travel-worn mantle, bearing a steel shield stamped with a compass-star and a seasoned ashwood quarterstaff.",
+  "personality": "Steadfast, clear-eyed, and unsentimental in emergencies, Maren tends the fallen first and asks questions after the bleeding stops.",
+  "background": "A senior Wayfinder healer of the March of Davos trusted with higher blessings and rites of restoration along the frontier roads.",
+  "motivation": "Keep every soul in her charge breathing and uphold the strict discipline of her rites.",
+  "behavior": "Maren shields allies, mends wounds under fire, and refuses shortcuts when a ritual demands true components.",
+  "equipment": [
+    { "name": "Chain Shirt", "description": "Tight-linked iron mail worn beneath a grey priestess's mantle." },
+    { "name": "Round Shield", "description": "A steel-bossed shield bearing the Valkaran compass-star." },
+    { "name": "Ashwood Staff", "description": "A sturdy pilgrim's staff capped in bronze." },
+    { "name": "Bronze Holy Symbol", "description": "A worn compass-star hanging from a leather cord." }
+  ],
+  "skills": ["Medicine", "Persuasion", "History", "Insight", "Religion"],
+  "specialAbilities": ["Disciple of Life", "Channel Divinity", "Destroy Undead"],
+  "type": "pc",
+  "attributes": { "strength": 10, "dexterity": 8, "constitution": 12, "intelligence": 12, "wisdom": 18, "charisma": 14 },
+  "sheet": {
+    "class": "cleric",
+    "level": 5,
+    "subclass": "life-domain",
+    "species": "human",
+    "background": "acolyte",
+    "abilityScores": { "str": 10, "dex": 8, "con": 12, "int": 12, "wis": 18, "cha": 14 },
+    "classSkills": ["medicine", "persuasion"],
+    "otherSkills": ["history"],
+    "featureChoices": { "cleric-divine-order": "thaumaturge" },
+    "feats": ["skilled"],
+    "armor": "chain-shirt",
+    "shield": true,
+    "weapons": ["quarterstaff"],
+    "cantrips": ["sacred-flame", "guidance", "light", "thaumaturgy", "spare-the-dying"],
+    "spells": ["healing-word", "guiding-bolt", "shield-of-faith", "command", "spiritual-weapon", "hold-person", "protection-from-energy", "dispel-magic", "spirit-guardians"],
+    "advancements": [
+      { "level": 4, "feat": "ability-score-improvement", "abilities": { "wis": 2 } }
+    ]
+  }
+}

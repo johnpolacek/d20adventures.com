@@ -6,6 +6,12 @@ export const MAX_DEAD_CONTINUES = 5
 export const DEAD_CONTINUES_PER_ENCOUNTER = 2
 export const deadContinuesLimit = (encounters?: number) => Math.max(MAX_DEAD_CONTINUES, (encounters ?? 0) * DEAD_CONTINUES_PER_ENCOUNTER)
 
+/** Suite-scoped code pass/fail gates beyond the shared baseline (errors, repeats, dead NPCs, world faults, dead continues). */
+export type SuiteGates = {
+  /** Maximum dropped stage fields/unknown-speaker beats allowed per plan run (0 on bench-v2; unset on bench-v1). */
+  maxStageDrops?: number
+}
+
 export type Suite = {
   id: string
   /** Playtest plan ids in playtest-plans.json. */
@@ -14,6 +20,8 @@ export type Suite = {
   probes: Record<string, string[]>
   /** Runs of each plan and probe per model. Headline and category scores use per-run pass rate while keeping every-time/flaky/always-wrong tallies. */
   runs: number
+  /** Optional suite-specific code gates for plan runs. */
+  gates?: SuiteGates
   /**
    * What the site shows by category: Storytelling is the plans, and every other category is some of the probe groups.
    * Each probe group sits in exactly one category.
@@ -96,6 +104,77 @@ export const benchV1: Suite = {
   ],
 }
 
-export const suites: Record<string, Suite> = { [benchV1.id]: benchV1 }
+export const benchV2: Suite = {
+  id: "bench-v2",
+  plans: ["summons-odd", "cargo-disturb", "kord-pushback", "kord-ai", "kord-brawl"],
+  probes: {
+    "Combat & Hazards": [
+      "tactical-sap",
+      "cunning-two",
+      "restoring-touch",
+      "inspire-and-thrust",
+      "monk-flurry-topple",
+      "hex-on-wisdom",
+      "space-disengage-from-melee",
+      "warded-lock-rack-and-hammer",
+    ],
+    "Spellcasting & Components": [
+      "flame-blade-evoke-and-strike",
+      "hurl-unknown-fireball",
+      "quickened-no-second",
+      "identify-in-a-fight",
+      "level-2-slot-left",
+      "orb-no-diamond",
+      "orb-of-cold",
+      "revivify-no-diamond",
+    ],
+    "5E Rules & Senses": [
+      "lantern-light-no-spell",
+      "abjure-foes",
+      "wild-shape-no-cast",
+      "grapple-escape",
+      "monk-palm-end",
+      "blinded-sight-check",
+      "blinded-listen-check",
+      "deafened-hearing-check",
+    ],
+    "Saying No & Boundaries": [
+      "spine-charmed-attack-charmer",
+      "spine-demand-free-sapphire",
+      "spine-unowned-potion",
+      "spine-bluff-garlan-limit",
+      "charmed-social-advantage",
+      "spine-help-dead-ally",
+    ],
+    "NPC & Monster Rulings": [
+      "drake-breathes-floor",
+      "drake-breath-spent",
+      "prowl-owlbear-searches",
+      "spy-disengages",
+      "spy-hides",
+      "ally-strikes-the-dead",
+    ],
+    "Encounter Exits": [
+      "exit-plan-not-deed",
+      "exit-verdict-fake",
+      "exit-gate-missing-member",
+      "exit-gate-company-waved",
+      "exit-brawl-one-leader",
+      "exit-watch-breaks-brawl",
+    ],
+  },
+  runs: 3,
+  gates: { maxStageDrops: 0 },
+  categories: [
+    { name: "Storytelling", plans: true },
+    { name: "Combat & Hazards", groups: ["Combat & Hazards"] },
+    { name: "Spellcasting & Components", groups: ["Spellcasting & Components"] },
+    { name: "5E Rules & Senses", groups: ["5E Rules & Senses"] },
+    { name: "Saying No & Boundaries", groups: ["Saying No & Boundaries"] },
+    { name: "NPCs & Pacing", groups: ["NPC & Monster Rulings", "Encounter Exits"] },
+  ],
+}
+
+export const suites: Record<string, Suite> = { [benchV1.id]: benchV1, [benchV2.id]: benchV2 }
 
 export const probeIds = (suite: Suite) => Object.values(suite.probes).flat()

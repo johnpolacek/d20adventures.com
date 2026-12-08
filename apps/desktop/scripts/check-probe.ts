@@ -3,6 +3,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { GmPorts } from "@d20/gm-core"
+import { createExitCheck } from "@d20/gm-core/services/exit-check-service"
 import { createRollRequirementService } from "@d20/gm-core/services/roll-requirement-service"
 import { DIFFICULTY_CLASSES } from "@d20/gm-core/sheet/check"
 import type { ConditionEntry } from "@d20/gm-core/sheet/condition-entry"
@@ -13,8 +14,11 @@ import type { Stake } from "@d20/gm-core/sheet/stakes"
 import { blockActionsOf } from "@d20/gm-core/sheet/stat-block-actions"
 import type { SpellEffect } from "@d20/gm-core/sheet/turn-effect"
 import { authoredText } from "@d20/gm-core/story/authored"
+import type { StoryBeat } from "@d20/gm-core/story/beats"
 import { storyNames } from "@d20/gm-core/story/render"
+import { introTurn } from "@d20/gm-core/story/turn"
 import type { NpcAttitude } from "@d20/gm-core/story/world-state"
+import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import type { Character } from "@d20/gm-core/types/character"
 import { isAttackRoll, isCastRoll } from "@d20/gm-core/validations/roll-requirement-schema"
 import { encounterFloor } from "../runtime/floor"
@@ -42,14 +46,23 @@ import { formatTokens, PROBE_TRACE, probeCost, usageGate } from "./usage-gate"
 // at another effort than the app's.
 
 type CastSpec = { spell: string; targets?: string[]; ritual?: boolean | "either"; level?: number; again?: true; item?: true }
+type ProbeBeat = { who?: string; kind: "narration" | "action" | "line"; text: string; to?: string; private?: true }
 type Probe = {
   id: string
+  /** Optional probe kind: default reads a single action (`roll-requirement-service`); `"exit"` checks `exit-check-service`. */
+  kind?: "exit"
   adventure: string
   encounter: string
   hero: string
   narrative?: string
   action: string
   checks: string[]
+  /** Round-so-far beats appended after the encounter intro for `kind: "exit"` probes. */
+  beats?: ProbeBeat[]
+  /** Expected `met` verdict for `kind: "exit"` probes. */
+  expectExit?: boolean
+  /** Optional 1-based exit condition number expected when `expectExit` is true. */
+  expectCondition?: number
   dcs?: number[]
   mode?: string
   // A spell cast: its SRD id, everyone it is cast on, and whether as a Ritual.
@@ -246,6 +259,43 @@ async function readProbe(probe: Probe, { hero, encounter, floor, everyone, stand
   })
 }
 
+// Builds a real encounter turn from the encounter intro plus synthetic round-so-far beats for `kind: "exit"` probes.
+function exitTurnOf(probe: Probe, { encounter, everyone }: Awaited<ReturnType<typeof prepareProbe>>) {
+  const scene = { cast: everyone.map((c) => ({ id: c.id, name: c.name, type: c.type })) }
+  const intro = introTurn(encounter.sections.intro ?? "", scene).story
+  const npcs = new Set(everyone.filter((c) => c.type === "npc").map((c) => c.id))
+  const added: StoryBeat[] = (probe.beats ?? []).map((b) => {
+    const by = { step: b.who && npcs.has(b.who) ? ("npc" as const) : ("reply" as const), ...(b.who ? { character: b.who } : {}) }
+    if (b.kind === "line") return { kind: "line", by, speaker: b.who ?? probe.hero, text: b.text, ...(b.to ? { to: b.to } : {}), ...(b.private ? { private: true as const } : {}) }
+    if (b.kind === "action") return { kind: "action", by, actor: b.who ?? probe.hero, text: b.text, ...(b.to ? { target: b.to } : {}), ...(b.private ? { private: true as const } : {}) }
+    return { kind: "narration", by, text: b.text }
+  })
+  const characters: TurnCharacter[] = everyone.map((c) => ({ ...c, initiative: 10, hitPoints: c.hitPoints ?? 10, healthPercent: 100, hasReplied: true }))
+  return { encounterId: probe.encounter, story: [...intro, ...added], characters }
+}
+
+// Runs `createExitCheck` against the GM LLM (with no fast decider) and captures its `{ met, condition }` decision.
+async function checkExitProbe(probe: Probe, prepared: Awaited<ReturnType<typeof prepareProbe>>, llm: GmPorts["llm"]): Promise<{ met: boolean; condition?: number }> {
+  let decided: { met: boolean; condition?: number } | undefined
+  const spyLlm: GmPorts["llm"] = {
+    ...llm,
+    async generateObject(args) {
+      const res = await llm.generateObject(args)
+      decided = res.object as { met: boolean; condition?: number }
+      return res
+    },
+  }
+  const exitMet = createExitCheck({
+    llm: spyLlm,
+    content: {
+      isWikiAdventure: () => true,
+      loadWikiRuntime: async () => prepared.pack as unknown as Awaited<ReturnType<GmPorts["content"]["loadWikiRuntime"]>>,
+    },
+  } as unknown as GmPorts)
+  const met = await exitMet({ settingId: "realm-of-myr", planId: probe.adventure, turn: exitTurnOf(probe, prepared) })
+  return decided ?? { met }
+}
+
 /** What the GM is sent for a probe, word for word as runtime/llm.ts sends it, with no model called. */
 export async function sentOf(probe: Probe): Promise<string> {
   let sent = ""
@@ -255,7 +305,9 @@ export async function sentOf(probe: Probe): Promise<string> {
     throw asked
   })
   try {
-    await readProbe(probe, await prepareProbe(probe), llm)
+    const prepared = await prepareProbe(probe)
+    if (probe.kind === "exit") await checkExitProbe(probe, prepared, llm)
+    else await readProbe(probe, prepared, llm)
   } catch (error) {
     if (error !== asked) throw error
   }
@@ -279,6 +331,22 @@ async function runOnce(probe: Probe, provider: string, modelName: string | undef
   const replies: unknown[] = []
   const model = localLlm(provider, scratch, undefined, true, modelName, false, { effort, onCall, onSchema: runMeter.onSchema, onReply: (text) => replies.push(replyOf(text)) })
   try {
+    if (probe.kind === "exit") {
+      const decided = await checkExitProbe(probe, prepared, model.llm)
+      const faults: string[] = []
+      if (decided.met !== probe.expectExit) faults.push(`exit ${decided.met ? "met" : "not met"}, wanted ${probe.expectExit ? "met" : "not met"}`)
+      if (probe.expectExit && probe.expectCondition !== undefined && decided.condition !== probe.expectCondition) {
+        faults.push(`condition ${decided.condition ?? "none"}, wanted ${probe.expectCondition}`)
+      }
+      return {
+        id: probe.id,
+        pass: faults.length === 0,
+        faults,
+        got: { exitMet: decided.met, ...(decided.condition !== undefined ? { condition: decided.condition } : {}) },
+        bonus: "none",
+        replies,
+      }
+    }
     const reading = await readProbe(probe, prepared, model.llm)
     // A spell with a spell attack is a roll to throw. Any other cast is read with no roll.
     const got = reading.roll

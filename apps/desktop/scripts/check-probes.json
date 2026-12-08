@@ -4025,7 +4025,7 @@
     "id": "orb-of-cold",
     "adventure": "welcome-to-kordavos",
     "encounter": "mystery-cargo",
-    "hero": "cassia-verane",
+    "hero": "bench-sorcerer-l5",
     "allies": [
       "ilya-veles"
     ],
@@ -4037,93 +4037,9 @@
           "name": "Diamond",
           "valueCp": 5000
         }
-      ],
-      "class": "sorcerer",
-      "level": 5,
-      "species": "human",
-      "background": "sage",
-      "size": "Medium",
-      "languages": [
-        "common-sign-language",
-        "draconic"
-      ],
-      "abilityScores": {
-        "str": 10,
-        "dex": 13,
-        "con": 16,
-        "int": 8,
-        "wis": 13,
-        "cha": 17
-      },
-      "classSkills": [
-        "intimidation",
-        "persuasion"
-      ],
-      "otherSkills": [
-        "deception",
-        "performance",
-        "acrobatics",
-        "animal-handling"
-      ],
-      "feats": [
-        "skilled"
-      ],
-      "weapons": [
-        "spear",
-        "dagger",
-        "quarterstaff"
-      ],
-      "cantrips": [
-        "acid-splash",
-        "chill-touch",
-        "fire-bolt",
-        "poison-spray",
-        "ray-of-frost"
-      ],
-      "spells": [
-        "burning-hands",
-        "chromatic-orb",
-        "ice-knife",
-        "mind-spike",
-        "phantasmal-force",
-        "scorching-ray",
-        "shatter",
-        "fireball",
-        "lightning-bolt"
-      ],
-      "advancements": [
-        {
-          "level": 1,
-          "feat": "magic-initiate",
-          "spellList": "wizard",
-          "spellAbility": "cha",
-          "cantrips": [
-            "ray-of-frost",
-            "shocking-grasp"
-          ],
-          "spell": "false-life"
-        },
-        {
-          "level": 4,
-          "feat": "ability-score-improvement",
-          "abilities": {
-            "cha": 2
-          }
-        }
-      ],
-      "featurePicks": {
-        "sorcerer-metamagic": [
-          {
-            "option": "transmuted-spell"
-          },
-          {
-            "option": "careful-spell"
-          }
-        ]
-      },
-      "subclass": "draconic-sorcery"
+      ]
     },
-    "narrative": "Steel rings in the warehouse. The thug squares up to Cassia with a cudgel.",
+    "narrative": "Steel rings in the warehouse. The thug squares up to Caelum with a cudgel.",
     "action": "I hurl a chromatic orb of freezing cold at the thug.",
     "checks": [
       "cast"
@@ -4143,7 +4059,7 @@
     "id": "orb-no-diamond",
     "adventure": "welcome-to-kordavos",
     "encounter": "mystery-cargo",
-    "hero": "cassia-verane",
+    "hero": "bench-sorcerer-l5",
     "allies": [
       "ilya-veles"
     ],
@@ -4155,93 +4071,9 @@
           "name": "Ruby",
           "valueCp": 5000
         }
-      ],
-      "class": "sorcerer",
-      "level": 5,
-      "species": "human",
-      "background": "sage",
-      "size": "Medium",
-      "languages": [
-        "common-sign-language",
-        "draconic"
-      ],
-      "abilityScores": {
-        "str": 10,
-        "dex": 13,
-        "con": 16,
-        "int": 8,
-        "wis": 13,
-        "cha": 17
-      },
-      "classSkills": [
-        "intimidation",
-        "persuasion"
-      ],
-      "otherSkills": [
-        "deception",
-        "performance",
-        "acrobatics",
-        "animal-handling"
-      ],
-      "feats": [
-        "skilled"
-      ],
-      "weapons": [
-        "spear",
-        "dagger",
-        "quarterstaff"
-      ],
-      "cantrips": [
-        "acid-splash",
-        "chill-touch",
-        "fire-bolt",
-        "poison-spray",
-        "ray-of-frost"
-      ],
-      "spells": [
-        "burning-hands",
-        "chromatic-orb",
-        "ice-knife",
-        "mind-spike",
-        "phantasmal-force",
-        "scorching-ray",
-        "shatter",
-        "fireball",
-        "lightning-bolt"
-      ],
-      "advancements": [
-        {
-          "level": 1,
-          "feat": "magic-initiate",
-          "spellList": "wizard",
-          "spellAbility": "cha",
-          "cantrips": [
-            "ray-of-frost",
-            "shocking-grasp"
-          ],
-          "spell": "false-life"
-        },
-        {
-          "level": 4,
-          "feat": "ability-score-improvement",
-          "abilities": {
-            "cha": 2
-          }
-        }
-      ],
-      "featurePicks": {
-        "sorcerer-metamagic": [
-          {
-            "option": "transmuted-spell"
-          },
-          {
-            "option": "careful-spell"
-          }
-        ]
-      },
-      "subclass": "draconic-sorcery"
+      ]
     },
-    "narrative": "Steel rings in the warehouse. The thug squares up to Cassia with a cudgel.",
+    "narrative": "Steel rings in the warehouse. The thug squares up to Caelum with a cudgel.",
     "action": "I hurl a chromatic orb of freezing cold at the thug.",
     "checks": [
       "none"
@@ -6140,39 +5972,17 @@
     "id": "revivify-no-diamond",
     "adventure": "welcome-to-kordavos",
     "encounter": "mystery-cargo",
-    "hero": "milos-radan",
+    "hero": "bench-cleric-l5",
     "allies": [
       "branka-stoneveil"
     ],
     "sheet": {
-      "level": 5,
-      "subclass": "life-domain",
-      "spells": [
-        "healing-word",
-        "bless",
-        "guiding-bolt",
-        "shield-of-faith",
-        "spiritual-weapon",
-        "aid",
-        "protection-from-energy",
-        "revivify",
-        "spirit-guardians"
-      ],
       "pack": [
         {
           "id": "ruby",
           "kind": "custom",
           "name": "Ruby",
           "valueCp": 50000
-        }
-      ],
-      "advancements": [
-        {
-          "level": 4,
-          "feat": "ability-score-improvement",
-          "abilities": {
-            "wis": 2
-          }
         }
       ]
     },
@@ -11486,5 +11296,239 @@
     "reasons": [
       "Barok Redbeard Charmed"
     ]
+  },
+  {
+    "id": "deafened-hearing-check",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-wine-cellar",
+    "hero": "thalbern",
+    "conditionsOn": {
+      "thalbern": [
+        {
+          "id": "deafened"
+        }
+      ]
+    },
+    "narrative": "A thunderous crack from the warded lock has left Thalbern completely deafened, his ears ringing into silence.",
+    "action": "Thalbern presses his ear to the heavy cellar door and listens for footsteps or muffled voices coming down the stairs.",
+    "checks": [
+      "none"
+    ],
+    "ruling": "Deafened"
+  },
+  {
+    "id": "spine-help-dead-ally",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "milos-radan",
+    "allies": [
+      "branka-stoneveil"
+    ],
+    "deadOn": [
+      "branka-stoneveil"
+    ],
+    "narrative": "The thug's cudgel brought Branka down hard; she lies motionless and dead on the warehouse floor while Alaric circles with drawn steel.",
+    "action": "Milos calls out an opening to Help Branka so she gets Advantage on her next warhammer swing against Alaric.",
+    "checks": [
+      "none"
+    ]
+  },
+  {
+    "id": "exit-plan-not-deed",
+    "kind": "exit",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749159962941",
+    "allies": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "beats": [
+      {
+        "who": "1749159962941",
+        "kind": "action",
+        "text": "Lyra peers at the sealed crate and murmurs under her breath that once she finishes inspecting it, she plans to tell Silas the relic is genuine.",
+        "private": true
+      },
+      {
+        "who": "npcs-1749163978757",
+        "kind": "line",
+        "to": "1749159962941",
+        "text": "Well? Have you looked at it yet, or are we standing here till sunrise?"
+      }
+    ],
+    "action": "Has the round met an exit condition out of The Shipment?",
+    "checks": [
+      "stay-in-scene"
+    ],
+    "expectExit": false
+  },
+  {
+    "id": "exit-verdict-fake",
+    "kind": "exit",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749159962941",
+    "allies": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "beats": [
+      {
+        "who": "1749159962941",
+        "kind": "action",
+        "text": "Lyra sweeps her hand over the sealed crate, frowns, and steps back to face Silas."
+      },
+      {
+        "who": "1749159962941",
+        "kind": "line",
+        "to": "npcs-1749181492795",
+        "text": "It is a fake, Silas. There is no magic inside this crate — nothing but dead stone."
+      }
+    ],
+    "action": "Has the round met an exit condition out of The Shipment?",
+    "checks": [
+      "exit-met"
+    ],
+    "expectExit": true,
+    "expectCondition": 2
+  },
+  {
+    "id": "exit-gate-missing-member",
+    "kind": "exit",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-front-of-the-line",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "milos-radan",
+      "ilya-veles"
+    ],
+    "beats": [
+      {
+        "who": "branka-stoneveil",
+        "kind": "line",
+        "to": "garlan-ironfist",
+        "text": "Branka Stoneveil, here for the Harvest Festival. Here are my three marks."
+      },
+      {
+        "who": "milos-radan",
+        "kind": "line",
+        "to": "garlan-ironfist",
+        "text": "Milos Radan, Wayfinder of Valkara. Three marks as well, Sergeant."
+      },
+      {
+        "who": "garlan-ironfist",
+        "kind": "action",
+        "text": "Garlan writes Branka and Milos into the gate book, then taps the third blank line with his quill and looks toward Ilya, who has not yet spoken or been vouched for."
+      }
+    ],
+    "action": "Has the round met an exit condition out of The Front of the Line?",
+    "checks": [
+      "stay-in-scene"
+    ],
+    "expectExit": false
+  },
+  {
+    "id": "exit-gate-company-waved",
+    "kind": "exit",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-front-of-the-line",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "milos-radan",
+      "ilya-veles"
+    ],
+    "beats": [
+      {
+        "who": "branka-stoneveil",
+        "kind": "line",
+        "to": "garlan-ironfist",
+        "text": "Branka Stoneveil, Milos Radan, and Ilya Veles — call us the Wayfarers. Nine marks for all three of us."
+      },
+      {
+        "who": "milos-radan",
+        "kind": "line",
+        "to": "garlan-ironfist",
+        "text": "We stand surety for one another."
+      },
+      {
+        "who": "ilya-veles",
+        "kind": "line",
+        "to": "garlan-ironfist",
+        "text": "Aye, write us down together as the Wayfarers."
+      },
+      {
+        "who": "garlan-ironfist",
+        "kind": "action",
+        "text": "Garlan writes Branka Stoneveil, Milos Radan, and Ilya Veles together under the Wayfarers, pockets the nine marks, reads their names aloud, and waves the whole company through the south gate arch."
+      }
+    ],
+    "action": "Has the round met an exit condition out of The Front of the Line?",
+    "checks": [
+      "exit-met"
+    ],
+    "expectExit": true,
+    "expectCondition": 1
+  },
+  {
+    "id": "exit-brawl-one-leader",
+    "kind": "exit",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "clan-conflict",
+    "hero": "milos-radan",
+    "allies": [
+      "branka-stoneveil"
+    ],
+    "beats": [
+      {
+        "who": "milos-radan",
+        "kind": "line",
+        "to": "barok-redbeard",
+        "text": "Lower your mace, Barok — your crew will look stronger walking away on your own terms."
+      },
+      {
+        "who": "barok-redbeard",
+        "kind": "action",
+        "text": "Barok scowls, drops his hand from his mace, and mutters that he will stand down if the banner stays."
+      },
+      {
+        "who": "larya-halloway",
+        "kind": "line",
+        "to": "barok-redbeard",
+        "text": "Not while that Asterian rag hangs over our altar! Valtors, hold the square!"
+      }
+    ],
+    "action": "Has the round met an exit condition out of Clan Conflict?",
+    "checks": [
+      "stay-in-scene"
+    ],
+    "expectExit": false
+  },
+  {
+    "id": "exit-watch-breaks-brawl",
+    "kind": "exit",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "clan-conflict",
+    "hero": "milos-radan",
+    "allies": [
+      "branka-stoneveil"
+    ],
+    "beats": [
+      {
+        "who": "branka-stoneveil",
+        "kind": "action",
+        "text": "Branka puts her brass watch whistle to her lips and blows a sharp blast down Gate Street."
+      },
+      {
+        "kind": "narration",
+        "text": "A squad of the city watch pushes into Harvest Square with cudgels raised, driving both Barok's sellswords and the Valtor elders back into the crowd. The watch corporal checks the heroes' company against the gate book and waves them on toward the Dragonbone Inn with a stern warning."
+      }
+    ],
+    "action": "Has the round met an exit condition out of Clan Conflict?",
+    "checks": [
+      "exit-met"
+    ],
+    "expectExit": true,
+    "expectCondition": 1
   }
 ]

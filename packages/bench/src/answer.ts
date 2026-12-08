@@ -25,6 +25,8 @@ export const gradedProbeKeys = [
   "ruling",
   "loud",
   "fight",
+  "expectExit",
+  "expectCondition",
 ] as const
 
 /** A probe's grading fields alone, in the order the probe gives them. */
@@ -52,7 +54,7 @@ const first = (answer: Answer, keys: string[]) => keys.find((k) => k in answer)
  * ruled, and omit `bonus: "none"` when the test neither expected a Bonus Action nor received one.
  */
 function shownAnswer(check: Record<string, unknown>, answer: Answer): Answer {
-  const base = first(answer, ["rollType", "cast", "action", "roll"]) ? answer : { roll: null, ...answer }
+  const base = first(answer, ["rollType", "cast", "action", "roll", "exitMet"]) ? answer : { roll: null, ...answer }
   if ("bonus" in check || base.bonus !== "none") return base
   const { bonus: _, ...rest } = base
   return rest
@@ -77,6 +79,8 @@ export function gradedFields(check: Record<string, unknown>, answer: Answer): Se
     gives: ["stakes"],
     moved: ["space"],
     ruling: [first(answer, ["ruling", "space"])],
+    expectExit: ["exitMet"],
+    expectCondition: ["condition"],
   }
   for (const key of Object.keys(check)) for (const field of to[key] ?? []) if (field) fields.add(field)
   return new Set([...fields].filter((f) => f in answer))
@@ -110,6 +114,8 @@ const rules: Rule[] = [
   { opens: /^Cunning Strike /, field: () => undefined, label: "Cunning Strike" },
   { opens: /^choice /, field: () => undefined, label: "Choice" },
   { opens: /^feature /, field: () => undefined, label: "Feature" },
+  { opens: /^exit /, field: () => "exitMet", label: "Exit Met" },
+  { opens: /^condition /, field: () => "condition", label: "Condition" },
 ]
 
 /** A fault as a row of a page's table: what it is about, what the run ruled and what the test wanted. */

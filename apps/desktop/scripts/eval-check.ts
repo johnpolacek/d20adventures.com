@@ -90,8 +90,24 @@ export async function validateEvalSuites(suite: Suite = "all") {
       if (seenChecks.has(probe.id)) errors.push(`check-probe ${probe.id}: duplicate id`)
       seenChecks.add(probe.id)
       try {
-        const { floor, everyone } = await prepareProbe(probe)
+        const { pack, floor, everyone } = await prepareProbe(probe)
         const ids = new Set(everyone.map((c) => c.id))
+        if (probe.kind === "exit") {
+          if (typeof probe.expectExit !== "boolean") errors.push(`check-probe ${probe.id}: exit probe must set boolean expectExit`)
+          if (!probe.beats?.length) errors.push(`check-probe ${probe.id}: exit probe must include at least one beat`)
+          for (const b of probe.beats ?? []) {
+            if (b.who && !ids.has(b.who)) errors.push(`check-probe ${probe.id}: beat.who "${b.who}" not in encounter`)
+            if (b.to && !ids.has(b.to)) errors.push(`check-probe ${probe.id}: beat.to "${b.to}" not in encounter`)
+          }
+          const rescue = pack.artifacts.manifest.rescue?.encounterId
+          const ways = pack.artifacts.graph.encounterTransitions.filter(
+            (w) => w.fromEncounterId === probe.encounter && w.publishResolved && w.toEncounterId !== rescue && w.toEncounterId !== probe.encounter
+          )
+          if (!ways.length) errors.push(`check-probe ${probe.id}: encounter "${probe.encounter}" has no publishable exit ways`)
+          if (probe.expectCondition !== undefined && (probe.expectCondition < 1 || probe.expectCondition > ways.length)) {
+            errors.push(`check-probe ${probe.id}: expectCondition ${probe.expectCondition} out of range (1..${ways.length})`)
+          }
+        }
         if (!probe.checks.includes("search")) {
           for (const dc of probe.dcs ?? []) {
             if (!ladder.has(dc)) errors.push(`check-probe ${probe.id}: dc ${dc} is off the ladder`)

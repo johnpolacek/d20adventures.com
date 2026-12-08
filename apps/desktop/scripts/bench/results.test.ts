@@ -3,9 +3,9 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
-import { benchModels, benchV1, categoryScore, priceSchema, probeIds, score } from "@d20/bench"
+import { benchModels, benchV1, benchV2, categoryScore, priceSchema, probeIds, score } from "@d20/bench"
 import type { TurnRecord } from "@d20/gm-core"
-import { repeatsOf } from "../eval-reliability"
+import { repeatsOf, runPassed } from "../eval-reliability"
 import { agree, merge, modelDetails, modelResult } from "./results"
 
 const sha = "0123456789abcdef0123456789abcdef01234567"
@@ -207,4 +207,11 @@ test("modelDetails preserves off-floor stoppedBy rulings as answer.ruling", () =
   const details = modelDetails("claude-haiku", f.card, f.probes)
   assert.deepEqual(details.probes[ids[0]][0].answer, { bonus: "none", ruling: "Not Their Spell" })
   assert.deepEqual(details.probes[ids[0]][1].answer, { bonus: "none", ruling: null })
+})
+
+test("runPassed enforces bench-v2 stageDrops gate without changing bench-v1", () => {
+  const base = { ended: "completed", path: [{ encounter: "a" }], errors: [], repeats: [], deadNpcViolations: [], worldFaults: [], deadContinues: 0, stageDrops: 1 }
+  assert.equal(runPassed(base, "completed", benchV1.gates), true)
+  assert.equal(runPassed(base, "completed", benchV2.gates), false)
+  assert.equal(runPassed({ ...base, stageDrops: 0 }, "completed", benchV2.gates), true)
 })
