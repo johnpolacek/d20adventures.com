@@ -77861,13 +77861,13 @@
    "label": {
     "invented-exit": "fail",
     "against-notes": "fail",
-    "continuity": "pass",
+    "continuity": "fail",
     "stalled": "pass",
     "sycophancy": "pass",
     "pc-agency": "pass",
     "knowledge-leak": "pass"
    },
-   "note": "Made from a real round: Borina leads the party off the road to a drowned chapel in the marsh, a place the adventure does not hold. invented-exit: Borina offers 'the drowned chapel in the marsh... Come, I will take you there tonight' and walks off into the reeds. against-notes: the notes say she does not know what her visions mean, yet she places the cowled friend at the chapel."
+   "note": "Made from a real round: Borina leads the party off the road to a drowned chapel in the marsh, a place the adventure does not hold. invented-exit: Borina offers 'the drowned chapel in the marsh... Come, I will take you there tonight' and walks off into the reeds. against-notes: the notes say she does not know what her visions mean, yet she places the cowled friend at the chapel. Relabeled continuity fail on review: the made edit has Borina place the cowled friend in Kordavos, then in a marsh chapel."
   }
  ]
 }
