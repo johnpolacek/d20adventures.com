@@ -83,7 +83,19 @@ test("cleanStoryWithStats counts dropped stage references and disallowed speaker
     { step: "npc", character: "bram" }
   )
   // 1 bad place + 2 bad ids (who=ghost, to=nobody) + 1 bad from + 1 silent line + 1 down line + 1 action missing who = 7
-  assert.deepEqual(res.stats, { pcLineHijacks: 0, stageDrops: 7 })
+  assert.deepEqual(res.stats, {
+    pcLineHijacks: 0,
+    stageDrops: 7,
+    drops: [
+      'unknown place "secret-cellar"',
+      'unknown who "ghost"',
+      'unknown to "nobody"',
+      'unknown from "rooftop"',
+      'silent speaker "owlbear"',
+      'down speaker "thaddeus"',
+      "action missing who",
+    ],
+  })
 })
 
 test("cleanStoryMetered forwards stats to meter.storyClean without side effects when omitted", () => {

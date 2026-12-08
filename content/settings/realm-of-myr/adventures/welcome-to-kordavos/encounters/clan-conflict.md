@@ -88,12 +88,12 @@ Barok and his group have embraced the Asterian way of life and the Blackthorns p
 
 **The two sides.** Barok's crew (`barokSide`) are Blackthorn hired swords, so they wear patched, mismatched armor. Larya's people (`laryaSide`) are an old Valkaran family, so they wear heirloom festival dress and silver. The traditionalists look richer than the newcomers. Both followers' groups take their cue from their leaders and do not bargain on their own.
 
-**Leaving the square.** If the heroes decide not to meddle and walk back across the square (`square`), dusk settles and they seek lodging at the nearby Dragonbone Inn (`the-dragonbone-inn`).
+**Leaving the square.** If the heroes decide not to meddle and walk back across the square (`square`), close the scene on that round: dusk settles and they seek lodging at the nearby Dragonbone Inn (`the-dragonbone-inn`), with `clanConflict.outcome` set to `"walked-away"`. Do not play out extra rounds of the two clans settling their quarrel behind the departing heroes' backs.
 
 **What each leader wants.**
 - **Larya:** the Asterian banner off the harvest altar, and Barok's crew out of the square before the evening bells.
 - **Barok:** the banner stays up for the parade, and Larya takes back "thugs" in front of the crowd.
-- **A compromise both accept:** the banner moves from the altar to the parade stand across the square, Barok's crew leaves the altar to the Valtors, and neither leader apologizes. Other fair offers can work at the same DCs.
+- **A compromise both accept (only if a hero proposes it):** the banner moves from the altar to the parade stand across the square, Barok's crew leaves the altar to the Valtors, and neither leader apologizes. Other fair offers from a hero can work at the same DCs. **Never let Barok or Larya propose, negotiate, or strike this compromise on their own during NPC turns** — left to themselves without a hero brokering peace, the two clans stay locked in hostility until either the heroes step in, the heroes leave, or the watch breaks it up.
 
 **Checks.** One leader at a time. Each needs one success to stand down.
 - Persuasion with the compromise or another fair offer: DC 15. Without one: DC 20.

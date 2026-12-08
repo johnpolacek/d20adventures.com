@@ -110,6 +110,8 @@ type Summary = {
   pcLineHijacks: number
   // Invalid or disallowed stage references dropped by cleanStory.
   stageDrops: number
+  // Exact field/value reasons for each stageDrop (bounded to first 50).
+  stageDropDetails?: string[]
   // Non-summoned NPCs that died on an earlier turn and later appeared alive or acted/spoke.
   deadNpcViolations: DeadNpcViolation[]
   // Missed expectWorld invariants at the end of a stage.
@@ -144,11 +146,18 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   let rolled = 0
   const storyLength = () => store.state!.turns.reduce((n, t) => n + t.story.length, 0)
   const metering = meter()
-  const cleanStats = { pcLineHijacks: 0, stageDrops: 0 }
+  const cleanStats = { pcLineHijacks: 0, stageDrops: 0, stageDropDetails: [] as string[] }
   const storyMeter: GmMeter = {
-    storyClean(stats) {
+    storyClean(stats, by) {
       cleanStats.pcLineHijacks += stats.pcLineHijacks
       cleanStats.stageDrops += stats.stageDrops
+      if (stats.drops?.length && cleanStats.stageDropDetails.length < 50) {
+        const turnOrder = store.state ? store.current().order : 0
+        const tag = `t${turnOrder} [${by.step}${by.character ? `:${by.character}` : ""}]`
+        for (const d of stats.drops) {
+          if (cleanStats.stageDropDetails.length < 50) cleanStats.stageDropDetails.push(`${tag} ${d}`)
+        }
+      }
     },
   }
   const m = localLlm(provider, scratch, (patch) => applyCharacterUpdates(store.current().characters, patch.characterUpdates), true, modelName, true, { effort, onCall: metering.onCall, onSchema: metering.onSchema })
@@ -398,6 +407,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     ),
     pcLineHijacks: cleanStats.pcLineHijacks,
     stageDrops: cleanStats.stageDrops,
+    ...(cleanStats.stageDropDetails.length ? { stageDropDetails: cleanStats.stageDropDetails } : {}),
     deadNpcViolations,
     worldFaults,
     errors,

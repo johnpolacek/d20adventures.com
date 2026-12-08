@@ -24,6 +24,7 @@ import { reactionPhaseOf } from "../sheet/reaction-state"
 import { ordered, type PendingReaction, REACTION_WAIT } from "../sheet/reactions"
 import { ruledReading } from "../sheet/ruled-turns"
 import { applySlotEvent, slotOf } from "../sheet/turn-slot"
+import { withoutSaidAgain } from "../story/clean"
 import { authoredText } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
 import { diffCharacters } from "../story/merge-turn"
@@ -585,12 +586,14 @@ export function createNpcTurnService(ports: GmPorts) {
         console.error("[LLM] Scoped NPC answer failed:", npc.name, error)
         return
       }
+      const earlierBeats = sceneTurnsOf(allTurns, turn).flatMap((t) => (t._id === turn._id ? t.story.filter((b) => !b.by.for || b.by.for === heroId) : t.story))
+      const freshBeats = withoutSaidAgain(result.beatsToAppend, earlierBeats)
       const ended = result.updatedCharacters.map(afterHarm)
       const legendary = ended.some((character) => legendaryActionsOf(character))
         ? legendaryAfterTurn({ characters: ended, endedId: npc.id, floor: await ports.content.floor?.(turn.encounterId), rules: { playerDeath: context.rules?.playerDeath } })
         : { characters: ended, beats: [] }
-      const beats = [...result.beatsToAppend, ...legendary.beats].map((b) => ({ ...b, by: { ...b.by, for: heroId, ...(focusId ? { focus: focusId } : {}) } }))
-      const fights = hadCombatBeat(result.beatsToAppend) || harmedOther(characters, legendary.characters, npc.id)
+      const beats = [...freshBeats, ...legendary.beats].map((b) => ({ ...b, by: { ...b.by, for: heroId, ...(focusId ? { focus: focusId } : {}) } }))
+      const fights = hadCombatBeat(freshBeats) || harmedOther(characters, legendary.characters, npc.id)
       const stopped = await commit(async () => {
         const latest = await ports.store.getTurn({ turnId })
         const live = await ports.store.getAdventure({ adventureId: turn.adventureId })
@@ -996,17 +999,19 @@ export function createNpcTurnService(ports: GmPorts) {
       )
 
       // The NPC's turn is over: a Legendary creature may act on it, told after the turn's own story (../sheet/legendary-actions).
+      const earlierBeats = sceneTurnsOf(allTurns, turn).flatMap((t) => t.story)
+      const freshBeats = withoutSaidAgain(result.beatsToAppend, earlierBeats)
       const ended = result.updatedCharacters.map(afterHarm)
       const legendary = ended.some((character) => legendaryActionsOf(character))
         ? legendaryAfterTurn({ characters: ended, endedId: npc.id, floor: await ports.content.floor?.(turn.encounterId), rules: { playerDeath: rules?.playerDeath } })
         : { characters: ended, beats: [] }
       const turnPatch = buildNpcTurnUpdatePatch({
         turn,
-        beatsToAppend: [...result.beatsToAppend, ...legendary.beats],
+        beatsToAppend: [...freshBeats, ...legendary.beats],
         updatedCharacters: legendary.characters,
       })
       const startedCombat =
-        !inCombat(turn) && (hadCombatBeat(result.beatsToAppend) || harmedOther(characters, legendary.characters, npc.id))
+        !inCombat(turn) && (hadCombatBeat(freshBeats) || harmedOther(characters, legendary.characters, npc.id))
           ? enterCombat(turnPatch.characters, (c) => rollInitiative(c, rollD20(), c.type === "pc" ? rollD20() : undefined), npc.id)
           : undefined
       const patched = startedCombat ? { ...turnPatch, mode: startedCombat.mode, characters: startedCombat.characters } : turnPatch
