@@ -1,9 +1,12 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
+  moveTrails,
+  PACE,
   StageChoreographer,
   type ChoreographerCallbacks,
   type ChoreographerStage,
+  type ChoreographyParagraph,
   type ChoreographySnapshot,
 } from "./stage-choreographer"
 
@@ -400,4 +403,80 @@ test("paragraph changes clear in-flight effects, and step-back / replayTurn re-t
   } finally {
     c.dispose()
   }
+})
+
+void test("moveTrails binds a reply MoveBeat to the moving paragraph rather than a trailing stillness beat", () => {
+  assert.equal(PACE.sneak, 0.5)
+  const intro = { step: "intro" as const }
+  const reply = { step: "reply" as const, character: "thalbern" }
+  const paragraphs: ChoreographyParagraph[] = [
+    {
+      text: "A sharp crack breaks the hush.",
+      beats: [{ kind: "narration", by: intro, text: "A sharp crack breaks the hush." }],
+    },
+    {
+      text: "Thalbern slips off the trail into the ferns.",
+      beats: [{ kind: "action", by: reply, actor: "thalbern", pace: "sneak", text: "Thalbern slips off the trail into the ferns." }],
+    },
+    {
+      text: "He holds still with his cloak drawn close, turning his head toward where the branch cracked.",
+      beats: [
+        { kind: "action", by: reply, actor: "thalbern", text: "He holds still with his cloak drawn close, turning his head toward where the branch cracked." },
+        { kind: "move", by: reply, character: "thalbern", path: [{ x: -4, y: 41 }, { x: -15, y: 30 }] },
+      ],
+    },
+  ]
+  const trails = moveTrails(paragraphs)
+  assert.deepEqual(trails.get("thalbern"), [
+    { at: 1, from: { x: -4, y: 41 }, to: { x: -15, y: 30 }, teleport: false, pace: "sneak" },
+  ])
+})
+
+void test("moveTrails falls back to the first action beat of a reply and isolates consecutive replies", () => {
+  const reply = { step: "reply" as const, character: "thalbern" }
+  const paragraphs: ChoreographyParagraph[] = [
+    {
+      text: '"Quiet."',
+      beats: [{ kind: "line", by: reply, speaker: "thalbern", text: "Quiet." }],
+    },
+    {
+      text: "Thalbern ducks behind the mossy boulders.",
+      beats: [{ kind: "action", by: reply, actor: "thalbern", text: "Thalbern ducks behind the mossy boulders." }],
+    },
+    {
+      text: "He holds his breath and listens.",
+      beats: [
+        { kind: "action", by: reply, actor: "thalbern", text: "He holds his breath and listens." },
+        { kind: "move", by: reply, character: "thalbern", path: [{ x: 0, y: 0 }, { x: 5, y: 0 }] },
+      ],
+    },
+    {
+      text: "Thalbern creeps to the fallen log.",
+      beats: [{ kind: "action", by: reply, actor: "thalbern", pace: "sneak", text: "Thalbern creeps to the fallen log." }],
+    },
+    {
+      text: "He peers over the bark.",
+      beats: [
+        { kind: "action", by: reply, actor: "thalbern", text: "He peers over the bark." },
+        { kind: "move", by: reply, character: "thalbern", path: [{ x: 5, y: 0 }, { x: 10, y: 0 }] },
+      ],
+    },
+    {
+      text: "Thalbern steps back onto the trail.",
+      beats: [{ kind: "action", by: reply, actor: "thalbern", text: "Thalbern steps back onto the trail." }],
+    },
+    {
+      text: "He steadies his bow.",
+      beats: [
+        { kind: "action", by: reply, actor: "thalbern", text: "He steadies his bow." },
+        { kind: "move", by: reply, character: "thalbern", path: [{ x: 10, y: 0 }, { x: 15, y: 0 }] },
+      ],
+    },
+  ]
+  const trails = moveTrails(paragraphs)
+  assert.deepEqual(trails.get("thalbern"), [
+    { at: 1, from: { x: 0, y: 0 }, to: { x: 5, y: 0 }, teleport: false },
+    { at: 3, from: { x: 5, y: 0 }, to: { x: 10, y: 0 }, teleport: false, pace: "sneak" },
+    { at: 5, from: { x: 10, y: 0 }, to: { x: 15, y: 0 }, teleport: false },
+  ])
 })

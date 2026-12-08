@@ -72,10 +72,12 @@ import {
 import {
   type Aim,
   entrancePace,
+  moveTrails,
   PACE,
   StageChoreographer,
   STROLL,
   type ExitCue,
+  type TrailMove,
   type View,
 } from "./stage-choreographer"
 import { useSceneFiles } from "./files"
@@ -700,22 +702,7 @@ export function StagePlay(props: {
   // The walks the engine made this turn, by character, each at the paragraph it is read in (story/beats `MoveBeat`), and
   // its pace: the story's for the mover in that paragraph, else in the same step, else the engine's, a hurry for a Dash.
   // A walk in the story leaves a Dash a hurry.
-  const trails = useMemo(() => {
-    const out = new Map<string, { at: number; from: { x: number; y: number }; to: { x: number; y: number }; teleport: boolean; pace?: keyof typeof PACE }[]>()
-    if (shown !== turn) return out
-    const told = (beats: (typeof paragraphs)[number]["beats"], move: { character: string; by: { step: string } }) =>
-      beats.find((b) => b.kind === "action" && b.actor === move.character && b.by.step === move.by.step && b.pace)
-    paragraphs.forEach((p, at) => {
-      for (const b of p.beats) {
-        if (b.kind !== "move") continue
-        const said = told(p.beats, b) ?? paragraphs.map((q) => told(q.beats, b)).find(Boolean)
-        const story = said?.kind === "action" ? said.pace : undefined
-        const pace = story && story !== "walk" ? story : (b.pace ?? story)
-        out.set(b.character, [...(out.get(b.character) ?? []), { at, from: b.path[0], to: b.path[b.path.length - 1], teleport: !!b.teleport, ...(pace ? { pace } : {}) }])
-      }
-    })
-    return out
-  }, [shown, turn, paragraphs])
+  const trails = useMemo(() => (shown === turn ? moveTrails(paragraphs) : new Map<string, TrailMove[]>()), [shown, turn, paragraphs])
   // Where the engine has each character, in the stage's metres, by cast id, with the character it stands for, as far as
   // the story has been read: one the turn walks stands where they started until the paragraph of each walk, so the
   // Owlbear waits at the tree line while Thalbern shoots and closes on him on its own turn. `walked` marks one whose

@@ -14,7 +14,7 @@ import { castIdFor } from "./scenes"
 // strolls, engine walks, and camera framing behind explicit CameraPhase and
 // per-cast ActorChoreographyState machines with AbortController cancellation.
 
-export const PACE = { walk: 1.2, hurry: 2.4, sprint: 4.5, sneak: 0.8 } as const
+export const PACE = { walk: 1.2, hurry: 2.4, sprint: 4.5, sneak: 0.5 } as const
 export const STROLL = 0.6
 export const PROWL = 0.5
 export const REVEAL_BEAT = 1400
@@ -215,6 +215,65 @@ export type ChoreographerStage = Pick<
 
 export function entrancePace(pace: "prowl" | "stroll" | keyof typeof PACE | undefined): number | undefined {
   return pace === "prowl" ? PROWL : pace === "stroll" ? STROLL : pace ? PACE[pace] : undefined
+}
+
+export type TrailMove = {
+  at: number
+  from: { x: number; y: number }
+  to: { x: number; y: number }
+  teleport: boolean
+  pace?: keyof typeof PACE
+}
+
+/**
+ * The walks the engine made this turn, by character, each at the paragraph it plays on and its pace.
+ *
+ * A hero's reply appends its MoveBeat after the reply's narrative beats, so storyParagraphs attaches it to the last
+ * paragraph of the reply — often a trailing stillness beat ("He holds still..."). Bind a reply's MoveBeat to the first
+ * paced action beat (or else the first action beat) in that contiguous reply block, since movement happens before the
+ * rest of the action.
+ */
+export function moveTrails(paragraphs: readonly ChoreographyParagraph[]): Map<string, TrailMove[]> {
+  const out = new Map<string, TrailMove[]>()
+  const pacedAction = (beats: readonly StoryBeat[], move: { character: string; by: { step: string } }) =>
+    beats.find((b) => b.kind === "action" && b.actor === move.character && b.by.step === move.by.step && b.pace)
+  const anyAction = (beats: readonly StoryBeat[], move: { character: string; by: { step: string } }) =>
+    beats.find((b) => b.kind === "action" && b.actor === move.character && b.by.step === move.by.step)
+  paragraphs.forEach((p, at) => {
+    for (const b of p.beats) {
+      if (b.kind !== "move") continue
+      let moveAt = at
+      let said: StoryBeat | undefined
+      if (b.by.step === "reply") {
+        let start = at
+        while (start > 0) {
+          const prev = paragraphs[start - 1].beats
+          const first = prev[0]
+          if (!first || first.kind === "reply" || first.by.step !== "reply" || first.by.character !== b.by.character) break
+          if (prev.some((x) => x.kind === "move" && x.character === b.character)) break
+          start--
+        }
+        let pacedIdx = -1
+        let actionIdx = -1
+        for (let i = start; i <= at; i++) {
+          const pBeat = pacedAction(paragraphs[i].beats, b)
+          if (pBeat && pacedIdx < 0) {
+            pacedIdx = i
+            said = pBeat
+          }
+          if (actionIdx < 0 && anyAction(paragraphs[i].beats, b)) actionIdx = i
+        }
+        if (pacedIdx >= 0) moveAt = pacedIdx
+        else if (actionIdx >= 0) moveAt = actionIdx
+      } else {
+        said = pacedAction(p.beats, b) ?? paragraphs.map((q) => pacedAction(q.beats, b)).find(Boolean)
+      }
+      const story = said?.kind === "action" ? said.pace : undefined
+      const pace = story && story !== "walk" ? story : (b.pace ?? story)
+      out.set(b.character, [...(out.get(b.character) ?? []), { at: moveAt, from: b.path[0], to: b.path[b.path.length - 1], teleport: !!b.teleport, ...(pace ? { pace } : {}) }])
+    }
+  })
+  return out
 }
 
 const keptLow = (c: ChoreographyCharacter) => isHidden(c as never) || c.rollRequired?.rollType === "Hide (Stealth)"
