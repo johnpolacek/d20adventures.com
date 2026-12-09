@@ -700,11 +700,11 @@ function GameMaster(props: { providers: string[]; models: Record<string, GmModel
     <div className="flex items-center gap-3">
       <span className={siteLabel}>GM</span>
       {choices.length === 1 ? (
-        <span className="flex items-baseline gap-2 text-base">{line(choices[0])}</span>
+        <span className="text-base">{choices[0].name}</span>
       ) : (
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger aria-label="Game Master" className={buttonClassName("outline", "sm", "h-auto gap-2 py-2 text-base shadow-none")}>
-            {current ? line(current) : "Choose"}
+            {current?.name ?? "Choose"}
           </DialogTrigger>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>

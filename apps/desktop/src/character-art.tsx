@@ -193,14 +193,12 @@ export function CharacterArtPicker(props: {
 // Player Character Art in one line, for a bar with no room for the picker: what is chosen and what a hero costs, on a
 // button that opens the picker in a dialog. The choices are kept per device, so most hosts set them once.
 export function CharacterArtButton(props: ComponentProps<typeof CharacterArtPicker>) {
-  const figure = FIGURE_POLICY_META[props.figure]
   return (
     <div className="flex items-center gap-3">
       <span className={siteLabel}>Custom PC Art</span>
       <Dialog>
         <DialogTrigger aria-label="Player Character Art" disabled={props.disabled} className={buttonClassName("outline", "sm", "h-auto gap-2 py-2 text-base shadow-none")}>
-          {PORTRAIT_POLICY_META[props.portrait].shortLabel} · {figure.shortLabel}
-          {figure.cost !== "$0" && <span className="text-sm text-white/60">{figure.cost}</span>}
+          {figureName(props.figure)}
         </DialogTrigger>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
