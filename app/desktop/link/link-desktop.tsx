@@ -1,7 +1,8 @@
 "use client"
 
 import { Heading } from "@d20/ui/typography/heading"
-import { SignInButton, useUser } from "@clerk/nextjs"
+import { useUser } from "@clerk/nextjs"
+import { SignInButton } from "@/components/nav/sign-in-button"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { eyebrow, Pill, panel } from "@d20/ui/stage/hud"
 import { Button } from "@d20/ui/button"
@@ -136,7 +137,7 @@ export function LinkDesktop({ initialCode }: { initialCode: string }) {
             {!isSignedIn ? (
               <div className="space-y-6">
                 <p className="font-serif text-foreground/85">Sign in to link the app to your account.</p>
-                <SignInButton mode="modal">
+                <SignInButton>
                   <Button variant="epic">Sign in</Button>
                 </SignInButton>
               </div>

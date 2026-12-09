@@ -1,5 +1,5 @@
 import { Heading } from "@d20/ui/typography/heading"
-import { SignInButton } from "@clerk/nextjs"
+import { SignInButton } from "@/components/nav/sign-in-button"
 import { auth } from "@clerk/nextjs/server"
 import { Button } from "@d20/ui/button"
 import { Card, CardContent } from "@d20/ui/card"
@@ -19,7 +19,7 @@ export default async function AccountPage() {
                 <Heading variant="h2">Sign in to Access Your Account</Heading>
                 <p className="text-white/60">Create an account or sign in to manage your profile</p>
               </div>
-              <SignInButton mode="modal">
+              <SignInButton>
                 <Button size="lg">Sign in to Continue</Button>
               </SignInButton>
             </CardContent>

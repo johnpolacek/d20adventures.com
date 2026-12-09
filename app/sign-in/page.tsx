@@ -1,8 +1,8 @@
-import { SignInButton, SignUpButton } from "@clerk/nextjs"
 import { auth } from "@clerk/nextjs/server"
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { Button } from "@d20/ui/button"
+import { SignInButton } from "@/components/nav/sign-in-button"
 import Image from "@d20/ui/native-image"
 import { Heading } from "@d20/ui/typography/heading"
 import { served } from "@/lib/served"
@@ -41,14 +41,9 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         <div className="mx-auto mt-5 mb-7 h-px w-32 bg-gradient-to-r from-transparent via-accent/80 to-transparent" />
         <p className="font-serif text-foreground/85">This page is for players. Sign in, or make a free account, and you’ll go right on to it.</p>
         <div className="mt-7 flex flex-col items-center gap-4">
-          <SignInButton mode="modal" forceRedirectUrl={to} signUpForceRedirectUrl={to}>
+          <SignInButton redirectTo={to}>
             <Button variant="epic">Sign In</Button>
           </SignInButton>
-          <SignUpButton mode="modal" forceRedirectUrl={to} signInForceRedirectUrl={to}>
-            <Button variant="caps" size="sm">
-              Create an Account
-            </Button>
-          </SignUpButton>
         </div>
       </div>
     </section>

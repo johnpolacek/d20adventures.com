@@ -33,18 +33,18 @@ function remembered(): string | null {
 /**
  * Sign In, one way in for everyone. A player who came by Google before goes straight to Google. Anyone else gets
  * Clerk's form, which offers Google first, then asks for an email: an email it knows signs in, a new one makes an
- * account.
+ * account. Either way they come back to `redirectTo`, or to the page they are on.
  */
-export function startSignIn(clerk: Clerk) {
-  const way = remembered()
+export function startSignIn(clerk: Clerk, redirectTo?: string) {
+  const back = redirectTo ?? window.location.pathname + window.location.search
+  const form = () => clerk.openSignIn({ withSignUp: true, ...(redirectTo ? { forceRedirectUrl: redirectTo, signUpForceRedirectUrl: redirectTo } : {}) })
   const signIn = clerk.client?.signIn
-  if (way === GOOGLE && signIn) {
-    const here = window.location.pathname + window.location.search
-    signIn.authenticateWithRedirect({ strategy: GOOGLE, redirectUrl: "/sso-callback", redirectUrlComplete: here }).catch((error: unknown) => {
+  if (remembered() === GOOGLE && signIn) {
+    signIn.authenticateWithRedirect({ strategy: GOOGLE, redirectUrl: "/sso-callback", redirectUrlComplete: back }).catch((error: unknown) => {
       console.error("[signIn] Google", error)
-      clerk.openSignIn({ withSignUp: true })
+      form()
     })
     return
   }
-  clerk.openSignIn({ withSignUp: true })
+  form()
 }

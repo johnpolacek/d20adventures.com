@@ -1,6 +1,6 @@
 "use client"
 
-import { SignInButton } from "@clerk/nextjs"
+import { SignInButton } from "@/components/nav/sign-in-button"
 import { useState, useTransition } from "react"
 import ReCAPTCHA from "react-google-recaptcha"
 import { startSponsorship } from "@/app/_actions/sponsor"
@@ -114,7 +114,7 @@ export function SponsorForm({ signedIn, estPlaythroughUsd }: { signedIn: boolean
       {!signedIn && (
         <div className="sp-guest">
           <ReCAPTCHA key={look} sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || ""} theme={look} onChange={(token) => setCaptcha(token ? { look, token } : null)} />
-          <SignInButton mode="modal">
+          <SignInButton>
             <button type="button" className="up-btn sp-signin">
               Sign In Instead
             </button>

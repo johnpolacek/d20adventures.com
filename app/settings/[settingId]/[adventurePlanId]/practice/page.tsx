@@ -1,4 +1,4 @@
-import { SignInButton } from "@clerk/nextjs"
+import { SignInButton } from "@/components/nav/sign-in-button"
 import { auth } from "@clerk/nextjs/server"
 import { PracticeAdventureSetup } from "@/components/adventure/practice-adventure-setup"
 import { Button } from "@d20/ui/button"
@@ -25,7 +25,7 @@ export default async function PracticeAdventurePage(props: {
             <CardDescription className="text-white/70">You need to be signed in to start a practice run.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-center gap-4">
-            <SignInButton mode="modal">
+            <SignInButton>
               <Button variant="epic" size="sm">
                 Sign In
               </Button>

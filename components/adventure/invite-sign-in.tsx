@@ -1,6 +1,6 @@
 "use client"
 
-import { SignInButton, SignUpButton } from "@clerk/nextjs"
+import { SignInButton } from "@/components/nav/sign-in-button"
 import { gsap, prefersReducedMotion, useGSAP } from "@d20/ui/motion"
 import { served } from "@d20/stage/served"
 import { type ReactNode, useRef, useState } from "react"
@@ -39,16 +39,11 @@ export function InviteSignIn(props: { plan: AdventurePlan; redirectUrl: string }
               Create a free account or sign in to claim an open seat and join this adventure.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3.5">
-              <SignInButton mode="modal">
+              <SignInButton>
                 <Button size="default" variant="epic" className="scale-100 hover:scale-[1.02]" onClick={rememberRedirect}>
                   Sign in to Join
                 </Button>
               </SignInButton>
-              <SignUpButton mode="modal">
-                <Button variant="ring" onClick={rememberRedirect}>
-                  Create Account
-                </Button>
-              </SignUpButton>
             </div>
           </div>
         </div>

@@ -1,7 +1,8 @@
 "use client"
 
 import { Heading } from "@d20/ui/typography/heading"
-import { SignInButton, SignUpButton, useUser } from "@clerk/nextjs"
+import { useUser } from "@clerk/nextjs"
+import { SignInButton } from "@/components/nav/sign-in-button"
 import { Eye } from "@d20/ui/pen-icons"
 import Link from "next/link"
 import React, { useState } from "react"
@@ -219,13 +220,8 @@ export default function CharacterSelection({ adventurePlan }: CharacterSelection
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2 pb-2">
-              <SignUpButton mode="modal">
+              <SignInButton>
                 <Button variant="epic" size="lg" className="text-lg whitespace-nowrap" onClick={() => setShowSignInPrompt(false)}>
-                  Sign Up
-                </Button>
-              </SignUpButton>
-              <SignInButton mode="modal">
-                <Button variant="ring" onClick={() => setShowSignInPrompt(false)}>
                   Sign In
                 </Button>
               </SignInButton>

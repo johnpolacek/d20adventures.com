@@ -1,6 +1,7 @@
 "use client"
 
-import { SignUpButton, useUser } from "@clerk/nextjs"
+import { useUser } from "@clerk/nextjs"
+import { SignInButton } from "@/components/nav/sign-in-button"
 import { useParams } from "next/navigation"
 import type React from "react"
 import { useEffect, useRef, useState } from "react"
@@ -203,11 +204,11 @@ const PartyConfiguration: React.FC<PartyConfigurationProps> = ({ characterChoice
             </Presence>
           </>
         ) : (
-          <SignUpButton mode="modal">
+          <SignInButton>
             <Button variant="epic" size="lg" className="text-2xl py-6 px-12">
-              Sign Up
+              Sign In
             </Button>
-          </SignUpButton>
+          </SignInButton>
         )}
       </div>
     </div>
