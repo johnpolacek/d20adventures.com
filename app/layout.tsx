@@ -1,10 +1,11 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { JetBrains_Mono, Literata, Rethink_Sans, Syne_Mono } from "next/font/google"
 import localFont from "next/font/local"
 import { Toaster } from "@d20/ui/toast"
 import SiteFooter from "@/components/layout/footer"
 import Header from "@/components/layout/header"
 import { PageTransition } from "@/components/layout/page-transition"
+import { ServiceWorker } from "@/components/layout/service-worker"
 import { SITE_URL, siteConfig } from "@/lib/config"
 import { textures } from "@/lib/served"
 import { ledgerThemeScript } from "@d20/ui/ledger/theme"
@@ -58,6 +59,9 @@ export const metadata: Metadata = {
     ],
     apple: "/images/apple-touch-icon.png",
   },
+  // Installed from Safari (Add to Dock, Add to Home Screen), the site opens in its own window. app/manifest.ts does
+  // the same for Chrome.
+  appleWebApp: { capable: true, title: "D20", statusBarStyle: "black" },
   openGraph: {
     title: siteConfig.title,
     description: siteConfig.description,
@@ -77,6 +81,8 @@ export const metadata: Metadata = {
     images: [siteConfig.shareImage],
   },
 }
+
+export const viewport: Viewport = { themeColor: "#000000" }
 
 export default function RootLayout({
   children,
@@ -105,6 +111,7 @@ export default function RootLayout({
             <SiteFooter currentYear={currentYear} />
           </div>
           <Toaster />
+          <ServiceWorker />
         </Providers>
       </body>
     </html>
