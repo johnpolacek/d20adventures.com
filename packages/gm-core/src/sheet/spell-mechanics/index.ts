@@ -6,6 +6,7 @@ import { blindnessDeafness } from "./blindness-deafness"
 import { boons } from "./boons"
 import { sacredFlame, sorcerousBurst } from "./cantrips"
 import { chromaticOrb, enhanceAbility, hex, protectionFromEnergy } from "./choices"
+import { combatUtilitySpells } from "./combat-utility"
 import { commands } from "./commands"
 import { conjures } from "./conjures"
 import { counts } from "./counts"
@@ -23,6 +24,7 @@ import { areaDrifts, areaTurnEnds, areaTurnStarts, lastingAreas } from "./lastin
 import { lightSpells } from "./light"
 import { phantasmalKiller, vitriolicSphere } from "./later-harm"
 import { marks } from "./marks"
+import { mobilitySpells } from "./mobility"
 import { phantasmalForce } from "./phantasmal-force"
 import { fear, repeatedSaves } from "./repeated-saves"
 import { disintegrate, greaterRestoration, harm, heal, massHeal, powerWordHeal, raiseDead, regenerateSpell, resurrection, revivifyDust, spareTheDying, trueResurrection } from "./restoration"
@@ -148,6 +150,8 @@ export const spellMechanics = (): readonly SpellRules[] => [
   ...forms,
   ...commands,
   ...conjures,
+  ...mobilitySpells,
+  ...combatUtilitySpells,
 ]
 
 useSpellMechanics(spellMechanics)

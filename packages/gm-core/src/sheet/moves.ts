@@ -91,7 +91,7 @@ const rounded = (point: Point): Point => ({ x: Math.round(point.x * 100) / 100 +
  */
 export const moveBudget = (mover: Mover, others: readonly Other[] = [], dash = false): number => {
   const effects = movementEffects(mover, [...others, mover] as Parameters<typeof movementEffects>[1])
-  const full = movementBudgetOf(mover, { dash, ...effects, halved: effects.halved || isDraggingHeavy(mover, others) })
+  const full = movementBudgetOf(mover, { ...effects, dash: dash || effects.dashed, halved: effects.halved || isDraggingHeavy(mover, others) })
   if (full <= 0) return 0
   return Math.max(0, full - Math.max(0, mover.movementUsed ?? 0))
 }

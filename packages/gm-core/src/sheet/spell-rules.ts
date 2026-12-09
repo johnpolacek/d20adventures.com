@@ -100,6 +100,8 @@ export type SpellRules = {
   ends?: <T extends Ended>(args: EndsArgs<T>) => { characters: T[]; conditions: ConditionChange[]; facts: string[] }
   /** What the spell leaves once everything else of the cast is done: Acid Arrow's later burn. */
   cast?: (cast: CastContext) => void
+  /** What the spell does when used again on a later turn (`castAgain`): Goodberry's berry, Expeditious Retreat's Dash, Gust of Wind's redirect. */
+  usedAgain?: (cast: CastContext) => void
   /**
    * The creatures the spell brings into the encounter, each on its caster's side and bound to them (../types/character
    * `master`), placed beside the caster and in the turn order as each says, once the rest of the cast is done: Summon
@@ -195,7 +197,7 @@ export type SpellChoice = { values: readonly string[]; field: "damageType" | "sp
  * say (Produce Flame's 60). `parts`: the parts of its data it deals when used again, in place of those its text times
  * for later turns (Flaming Sphere's ram).
  */
-export type SpellAgain = { takes: "action" | "bonus-action"; unplaced?: true; onlyLater?: true; reach?: number; parts?: (part: SpellPart) => boolean }
+export type SpellAgain = { takes: "action" | "bonus-action"; unplaced?: true; onlyLater?: true; byBearer?: true; reach?: number; parts?: (part: SpellPart) => boolean }
 
 /** When an area on the floor touches a creature: as it enters it on a move, as its turn starts or ends there, for each stretch it walks in it, or as the area moves into its space. */
 export type AreaMoment = "enter" | "start" | "end" | "move" | "moved"
@@ -273,8 +275,8 @@ export type HeldRules = {
   wards?: (spell: Spell) => boolean
   /** Conditions its bearer cannot be given: Heroism's Frightened. */
   immunities?: readonly ConditionId[]
-  /** A condition its bearer cannot be given by the spell that would give it (`spell`, none where no spell does): Freedom of Movement's Restrained by a spell. */
-  shutsOut?: (condition: ConditionId, spell: string | undefined) => boolean
+  /** A condition its bearer cannot be given by the spell that would give it (`spell`, none where no spell does): Freedom of Movement's Restrained by a spell, Calm Emotions' Charmed/Frightened. */
+  shutsOut?: (condition: ConditionId, spell: string | undefined, effect?: SpellEffect) => boolean
   /** Saves its bearer makes to avoid or end these conditions, with Advantage: Protection from Poison's Poisoned. */
   saveAdvantageAgainst?: readonly ConditionId[]
   /** Damage types its bearer is immune to: Mind Blank's Psychic. Read in ./attack `defensesOf`. */
@@ -316,6 +318,18 @@ export type HeldRules = {
   weaponDamage?: (effect: SpellEffect, options: { weapon: boolean; unarmed: boolean }) => { dice?: string; amount?: number; type?: DamageTypeId; subtract?: true } | undefined
   /** Size category shift while held: Enlarge (+1) or Reduce (-1). Read in ./space `sizeOf`. */
   sizeDelta?: (effect: SpellEffect) => number
+  /** Flat walking Speed bonus while held: Longstrider (+10). */
+  speedBonus?: number
+  /** Fly Speed granted while held: Fly (60). */
+  flySpeed?: number
+  /** Climb Speed equal to walking Speed while held: Spider Climb. */
+  climbSpeed?: true
+  /** Extra movement budget once per turn when base Speed >= 10: Jump (+20 ft for 30 ft jump at 10 ft cost). */
+  jumpBonus?: number
+  /** Damage reduction against matching damage types while held: Resistance (-1d4 once per turn). */
+  reduceDamage?: (effect: SpellEffect, types: readonly DamageTypeId[]) => { dice: string; oncePerTurn?: true } | undefined
+  /** Effect's `away` flag clears at the start of the bearer's next round: Blink returning from the Ethereal Plane. */
+  returnsAtTurnStart?: true
   /** Ward forcing attackers / single-target damaging casters to pass a saving throw or lose the attack/spell: Sanctuary. */
   wardSave?: { ability: AbilityId; against: "attack-or-damaging-spell" }
   /** Ends early when its bearer makes an attack roll, casts a spell, or deals damage: Sanctuary. */
@@ -433,6 +447,8 @@ export type RoundContext = {
   conditions: ConditionChange[]
   /** A d20 thrown, for a check the rules make for one (Maze's Intelligence (Investigation) check). */
   d20: () => number
+  /** A die thrown of any size, for round-end rolls (Blink's 1d6). */
+  roll: (sides: number) => number
 }
 
 // The list of every file's rules, which ./spell-mechanics/index.ts hands over as it loads, and the rules of each spell

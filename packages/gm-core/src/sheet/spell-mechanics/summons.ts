@@ -131,4 +131,26 @@ export const fingerOfDeath: SpellRules = {
     }),
 }
 
-export const summons: SpellRules[] = [summonDragon, giantInsect, animateObjects, findSteed, findFamiliar, fingerOfDeath]
+/**
+ * Animate Dead (SRD 5.2.1, p. 105): Level 3, 1 minute, 10 ft, Instantaneous.
+ * Raises a Skeleton (bones) or Zombie (corpse) from a Medium or Small Humanoid remains, plus 2 additional Undead for
+ * each slot level above 3. Obeys the caster's Bonus Action mental commands; takes the Dodge action if given no orders.
+ * Corpse/bones availability in the scene and 24-hour reassertion stay told.
+ */
+export const animateDead: SpellRules = {
+  spells: ["animate-dead"],
+  choice: { values: ["skeleton", "zombie"], field: "spellChoice", words: "whether Animate Dead raises Skeletons or Zombies" },
+  summons: (cast) => {
+    const kind = cast.choice === "zombie" ? "zombie" : "skeleton"
+    const label = kind === "zombie" ? "Zombie" : "Skeleton"
+    const count = 1 + 2 * Math.max(0, cast.slot - 3)
+    return Array.from({ length: count }, (_, index): Summon => ({
+      statBlock: kind,
+      name: count === 1 ? `${cast.caster.name}'s ${label}` : `${cast.caster.name}'s ${label} ${index + 1}`,
+      initiative: "own",
+    }))
+  },
+  idle: "it takes the Dodge action and moves only to avoid harm",
+}
+
+export const summons: SpellRules[] = [summonDragon, giantInsect, animateObjects, findSteed, findFamiliar, fingerOfDeath, animateDead]

@@ -6,12 +6,12 @@ import type { Attack } from "./attack"
 import type { Check } from "./check"
 import type { ModeSource } from "./conditions"
 import { itemSaveModes } from "./item-effects"
-import { answerDowned, answerSaveLate, auraOnSaveLate, keepsConcentration, registerSizeDelta } from "./late-rules"
+import { answerDowned, answerSaveLate, auraOnSaveLate, keepsConcentration, registerSizeDelta, registerSpellSpeeds } from "./late-rules"
 import { freedFrom } from "./masters"
 import { sameSide } from "./sides"
 import { speciesSaveModes } from "./species-traits"
 import { type Bearer, type Deflected, heldRule, spellRule } from "./spell-rules"
-import type { SpellEffect } from "./turn-effect"
+import type { SpellEffect, TurnEffect } from "./turn-effect"
 
 /**
  * Spells that last. A spell that goes on working after it is cast leaves an effect on each creature it took, by the
@@ -281,6 +281,51 @@ export const sizeDeltaFromSpells = (character: Bearer): number =>
   effectsOf(character).reduce((sum, { effect, spell }) => sum + (heldRule(spell.id)?.sizeDelta?.(effect) ?? 0), 0)
 registerSizeDelta((character) => sizeDeltaFromSpells(character as Bearer))
 
+/** Speed changes from lasting spells: Longstrider (+10), Fly (60 ft Fly Speed), Spider Climb (Climb Speed), Jump (+20 ft once per turn). */
+export const speedBonusFromSpells = (character: Bearer): number =>
+  effectsOf(character).reduce((sum, { spell }) => sum + (heldRule(spell.id)?.speedBonus ?? 0), 0)
+export const flySpeedFromSpells = (character: Bearer): number | undefined => {
+  const speeds = effectsOf(character).flatMap(({ spell }) => (heldRule(spell.id)?.flySpeed ? [heldRule(spell.id)?.flySpeed as number] : []))
+  return speeds.length ? Math.max(...speeds) : undefined
+}
+export const climbSpeedFromSpells = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.climbSpeed)
+export const jumpBonusFromSpells = (character: Bearer): number =>
+  Math.max(0, ...effectsOf(character).map(({ spell }) => heldRule(spell.id)?.jumpBonus ?? 0))
+
+registerSpellSpeeds({
+  bonus: (character) => speedBonusFromSpells(character as Bearer),
+  fly: (character) => flySpeedFromSpells(character as Bearer),
+  climb: (character) => climbSpeedFromSpells(character as Bearer),
+  jump: (character) => jumpBonusFromSpells(character as Bearer),
+})
+
+/**
+ * Reduce incoming damage from a matching held spell (Resistance: -1d4 to chosen damage type, once per turn).
+ * Records a 1-turn `spell-reduce:<spell>` turn effect when `oncePerTurn` is set so it triggers at most once per turn.
+ */
+export function applySpellDamageReduction<T extends Bearer & { turnEffects?: readonly TurnEffect[] }>(
+  target: T,
+  damageTypes: readonly DamageTypeId[],
+  amount: number,
+  roll: (sides: number) => number
+): { target: T; amount: number; reduced: number; from?: string } {
+  if (amount <= 0 || !damageTypes.length) return { target, amount, reduced: 0 }
+  for (const { effect, spell } of effectsOf(target)) {
+    const rule = heldRule(spell.id)?.reduceDamage?.(effect, damageTypes)
+    if (!rule) continue
+    const mark = `spell-reduce:${spell.id}`
+    if (rule.oncePerTurn && target.turnEffects?.some((entry) => entry.id === mark)) continue
+    const match = /^(\d+)d(\d+)$/.exec(rule.dice)
+    const rolled = match ? Array.from({ length: Number(match[1]) }, () => roll(Number(match[2]))).reduce((sum, die) => sum + die, 0) : 0
+    const reduced = Math.min(amount, Math.max(0, rolled))
+    const nextTarget: T = rule.oncePerTurn
+      ? { ...target, turnEffects: [...(target.turnEffects ?? []).filter((entry) => entry.id !== mark), { id: mark, by: effect.by, turns: 1 }] }
+      : target
+    return { target: nextTarget, amount: amount - reduced, reduced, from: spell.name }
+  }
+  return { target, amount, reduced: 0 }
+}
+
 /** Active Sanctuary-style ward on a target: forces a saving throw before an attack or single-target damaging spell can target them. */
 export function sanctuaryWardOf(target: Bearer): { spell: Spell; ability: AbilityId; dc: number; by: string } | undefined {
   for (const { effect, spell } of effectsOf(target)) {
@@ -351,17 +396,25 @@ export function afterAttackRoll<T extends Bearer>(characters: readonly T[], atta
 /** Conditions a character cannot be given while a spell is on them: Heroism shuts out Frightened. */
 export const spellImmunities = (character: Bearer): ConditionId[] => [...new Set((character.spellEffects ?? []).flatMap((effect) => heldRule(effect.spell)?.immunities ?? []))]
 
-/** Whether a spell on a character keeps a condition off them, given by this spell or none (./spell-rules `shutsOut`): Freedom of Movement's Restrained by a spell. */
+/** Whether a spell on a character keeps a condition off them, given by this spell or none (./spell-rules `shutsOut`): Freedom of Movement's Restrained by a spell, Calm Emotions' Charmed/Frightened. */
 export const shutOutBySpell = (character: Bearer, condition: ConditionId, spell: string | undefined): boolean =>
-  (character.spellEffects ?? []).some((effect) => !!heldRule(effect.spell)?.shutsOut?.(condition, spell))
+  (character.spellEffects ?? []).some((effect) => !!heldRule(effect.spell)?.shutsOut?.(condition, spell, effect))
 
 /**
  * A character's lasting spells as a round begins: each with a count of turns loses one, and one that runs out ends.
- * Heroism gives its Temporary Hit Points again.
+ * Heroism gives its Temporary Hit Points again. Blink returns its bearer from the Ethereal Plane at turn start.
  */
 export function spellEffectsAtRoundStart<T extends Bearer>(character: T): T {
   if (!character.spellEffects?.length) return character
-  const spellEffects = character.spellEffects.flatMap((effect): SpellEffect[] => (effect.turns === undefined ? [effect] : effect.turns > 1 ? [{ ...effect, turns: effect.turns - 1 }] : []))
+  const spellEffects = character.spellEffects.flatMap((effect): SpellEffect[] => {
+    const next = effect.turns === undefined ? effect : effect.turns > 1 ? { ...effect, turns: effect.turns - 1 } : undefined
+    if (!next) return []
+    if (next.away && heldRule(next.spell)?.returnsAtTurnStart) {
+      const { away: _, ...returned } = next
+      return [returned]
+    }
+    return [next]
+  })
   const refresh = Math.max(0, ...spellEffects.map((effect) => (spellById.get(effect.spell)?.healing?.temporary ? (effect.amount ?? 0) : 0)))
   const { spellEffects: _, ...rest } = character
   const next = (spellEffects.length ? { ...rest, spellEffects } : rest) as T

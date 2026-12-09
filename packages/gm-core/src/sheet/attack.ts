@@ -39,7 +39,7 @@ import type { Sheet } from "./sheet"
 import { sameSide } from "./sides"
 import { BASE_REACH, type Cover, coverBonus, isNear, placedOf, type Standing, within } from "./space"
 import { enduringTraitOf } from "./species-traits"
-import { attackWithSpells, d20PenaltyFromSpells, deflectedHit, markDamage, rollAdds, spellDamageImmunities, spellResistances, weaponDamageFromSpells } from "./spell-effects"
+import { applySpellDamageReduction, attackWithSpells, d20PenaltyFromSpells, deflectedHit, markDamage, rollAdds, spellDamageImmunities, spellResistances, weaponDamageFromSpells } from "./spell-effects"
 import { combatStatsOf } from "./stat-block"
 import { offHandAttack } from "./two-weapon"
 import type { TurnEffect } from "./turn-effect"
@@ -722,10 +722,13 @@ export function landBlow<T extends Target>(
   const damage: DamageRoll = { parts: rawParts, total: rawTotal }
   const defenses = defensesAgainst(args.target, args.attacker)
   const full = damageTaken(damage, defenses)
-  const reduced = full > 0 ? args.reduce?.(full, [...new Set(damage.parts.map((part) => part.type))]) : undefined
-  const taken = reduced ? reduced.taken : full
+  const damageTypes = [...new Set(damage.parts.map((part) => part.type))]
+  const reduced = full > 0 ? args.reduce?.(full, damageTypes) : undefined
+  const afterReduce = reduced ? reduced.taken : full
+  const spellReduced = applySpellDamageReduction(args.target, damageTypes, afterReduce, args.roll)
+  const taken = spellReduced.amount
   // Acid or Fire taken stops a Troll's Regeneration (./monster-traits).
-  let struck = withDamage({ ...args.target, hitPoints: before }, taken, { critical: roll.critical, rules: args.rules, types: typesTaken(damage, defenses) })
+  let struck = withDamage({ ...spellReduced.target, hitPoints: before }, taken, { critical: roll.critical, rules: args.rules, types: typesTaken(damage, defenses) })
   const used: OncePerTurn[] = [
     ...extra.flatMap((feature) => ("once" in feature && feature.once ? [feature.once] : [])),
     ...(savage ? (["savage-attacker"] as const) : []),

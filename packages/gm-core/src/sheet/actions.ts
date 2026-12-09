@@ -253,7 +253,7 @@ const PUSH_FEET = 10
 const PUSHED_SIZES: readonly string[] = ["Tiny", "Small", "Medium", "Large"]
 
 /** What a turn's effects do to a character's movement this turn: Slowed takes 10 feet from their Speed, and one who stood from Prone spent half of it. */
-export function movementEffects(character: { turnEffects?: readonly TurnEffect[] }, present?: readonly Acting[]): { slowed: boolean; stands: boolean; halved: boolean; reduced: number } {
+export function movementEffects(character: { turnEffects?: readonly TurnEffect[] }, present?: readonly Acting[]): { slowed: boolean; stands: boolean; halved: boolean; reduced: number; dashed: boolean } {
   const held = (character.turnEffects ?? []).filter((effect) => holds(effect, present))
   return {
     slowed: held.some((effect) => effect.id === "slowed"),
@@ -262,6 +262,8 @@ export function movementEffects(character: { turnEffects?: readonly TurnEffect[]
     halved: held.some((effect) => !!turnEffectRule(effect.id)?.halvesSpeed),
     // Or takes feet off it (Hamstring Blow): the most of them counts.
     reduced: Math.max(0, ...held.map((effect) => turnEffectRule(effect.id)?.slowsBy ?? 0)),
+    // Expeditious Retreat grants Dash on cast and as a Bonus Action on later turns.
+    dashed: held.some((effect) => effect.id === "dashed"),
   }
 }
 

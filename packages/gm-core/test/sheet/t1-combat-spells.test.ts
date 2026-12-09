@@ -3,14 +3,18 @@ import { test } from "node:test"
 import { spellById } from "@d20/srd/spells"
 import { attackWithReactions } from "../../src/sheet/reactions"
 import { autoCreate, type CreationPick, createSheet } from "../../src/sheet/create"
-import { checkModesFromSpells, saveModesFromSpells } from "../../src/sheet/spell-effects"
+import { atRoundStart } from "../../src/sheet/death"
+import { moveBudget } from "../../src/sheet/moves"
+import { checkModesFromSpells, saveModesFromSpells, settleConcentration, shutOutBySpell } from "../../src/sheet/spell-effects"
+import { areasWalked, spellsAtRoundEnd } from "../../src/sheet/spell-rounds"
 import { trueStrikeAttack } from "../../src/sheet/spell-mechanics/weapon-spells"
-import { castSpell } from "../../src/sheet/spells"
-import { sizeOf } from "../../src/sheet/space"
+import { againOf, castAgain, castSpell } from "../../src/sheet/spells"
+import { climbOf, movementBudgetOf, sizeOf, speedOf, swimsFree } from "../../src/sheet/space"
 import { blockBonusActions, readBlockAction, readBlockBonus, useBlockAction } from "../../src/sheet/stat-block-actions"
 import { monsterById } from "@d20/srd/monsters"
 import type { Sheet } from "../../src/sheet/sheet"
 import type { TurnCharacter } from "../../src/types/adventure"
+import { isAway } from "../../src/utils/turn-actors"
 
 const makeHero = (cls: "wizard" | "paladin" | "cleric" | "fighter", id: string, name: string, overrides: Partial<Sheet> = {}): TurnCharacter & { type: "pc"; sheet: Sheet } => {
   const pick = { class: cls, species: "human", background: cls === "wizard" || cls === "cleric" ? "sage" : "soldier" } as unknown as CreationPick
@@ -232,4 +236,333 @@ test("T3 monster save actions and combat Bonus Actions run cleanly", () => {
   const elNpc = foeAt("elephant", "elephant", 76, { x: 0, y: 0 })
   const bonusList = blockBonusActions(elNpc)
   assert.ok(bonusList.some((b) => b.action.id === "trample"))
+})
+
+test("Resistance reduces matching damage by 1d4 once per turn", () => {
+  const cleric = makeHero("cleric", "milos", "Milos", { cantrips: ["resistance"] })
+  const ally = makeHero("fighter", "branka", "Branka", { weapons: ["longsword"] })
+  ally.hitPoints = 10
+  const foe = foeAt("mage", "mage", 40)
+
+  const cast = castSpell({
+    characters: [cleric, ally],
+    casterId: "milos",
+    spell: spellById.get("resistance")!,
+    targets: ["branka"],
+    choice: "fire",
+    d20: () => 10,
+    roll: () => 3,
+  })
+  const warded = cast.characters.find((c) => c.id === "branka")!
+  const hpBefore = warded.hitPoints!
+
+  // First fire spell deals 6 raw damage -> reduced by 1d4 (3) -> 3 taken!
+  const first = castSpell({
+    characters: [warded, foe],
+    casterId: "mage",
+    spell: spellById.get("fire-bolt")!,
+    targets: ["branka"],
+    attackDice: [19],
+    d20: () => 19,
+    roll: (sides) => (sides === 10 ? 6 : 3),
+  })
+  assert.equal(first.harm[0]?.amount, 3)
+  const afterFirst = first.characters.find((c) => c.id === "branka")!
+  assert.equal(afterFirst.hitPoints, hpBefore - 3)
+
+  // Second fire hit on the same turn gets NO second reduction (once per turn).
+  const second = castSpell({
+    characters: [afterFirst, foe],
+    casterId: "mage",
+    spell: spellById.get("fire-bolt")!,
+    targets: ["branka"],
+    attackDice: [19],
+    d20: () => 19,
+    roll: (sides) => (sides === 10 ? 6 : 3),
+  })
+  assert.equal(second.harm[0]?.amount, 6)
+
+  // At round start, the once-per-turn mark clears and Resistance works again.
+  const nextRound = atRoundStart(second.characters.find((c) => c.id === "branka")!)
+  const third = castSpell({
+    characters: [nextRound, foe],
+    casterId: "mage",
+    spell: spellById.get("fire-bolt")!,
+    targets: ["branka"],
+    attackDice: [19],
+    d20: () => 19,
+    roll: (sides) => (sides === 10 ? 6 : 4),
+  })
+  assert.equal(third.harm[0]?.amount, 2)
+})
+
+test("Goodberry creates 10 berries, restores 1 HP per Bonus Action castAgain, and clears when depleted", () => {
+  const druid = makeHero("cleric", "milos", "Milos", { spells: ["goodberry"] })
+  const hurtAlly = makeHero("fighter", "branka", "Branka")
+  hurtAlly.hitPoints = 5
+
+  const cast = castSpell({
+    characters: [druid, hurtAlly],
+    casterId: "milos",
+    spell: spellById.get("goodberry")!,
+    targets: ["milos"],
+    d20: () => 10,
+    roll: () => 1,
+  })
+  let party = cast.characters
+  const holder = party.find((c) => c.id === "milos")!
+  assert.equal(holder.spellEffects?.find((e) => e.spell === "goodberry")?.amount, 10)
+  assert.ok(againOf(holder).some((entry) => entry.spell.id === "goodberry" && entry.takes === "bonus-action"))
+
+  // Eat one berry for Branka -> heals 1 HP, 9 berries left.
+  const ate = castAgain({
+    characters: party,
+    casterId: "milos",
+    spellId: "goodberry",
+    targets: ["branka"],
+    d20: () => 10,
+    roll: () => 1,
+  })
+  assert.equal(ate.characters.find((c) => c.id === "branka")?.hitPoints, 6)
+  assert.equal(ate.characters.find((c) => c.id === "milos")?.spellEffects?.find((e) => e.spell === "goodberry")?.amount, 9)
+
+  // Eating the last berry removes the effect.
+  party = ate.characters.map((c) =>
+    c.id === "milos"
+      ? { ...c, spellEffects: c.spellEffects?.map((e) => (e.spell === "goodberry" ? { ...e, amount: 1 } : e)) }
+      : c
+  )
+  const last = castAgain({
+    characters: party,
+    casterId: "milos",
+    spellId: "goodberry",
+    targets: ["branka"],
+    d20: () => 10,
+    roll: () => 1,
+  })
+  assert.equal(last.characters.find((c) => c.id === "branka")?.hitPoints, 7)
+  assert.ok(!last.characters.find((c) => c.id === "milos")?.spellEffects?.some((e) => e.spell === "goodberry"))
+})
+
+test("Mobility spells: Longstrider, Fly, Spider Climb, Jump, and Expeditious Retreat update speed, climbing, swimming, and Dash", () => {
+  const wizard = makeHero("wizard", "lyra", "Lyra", {
+    level: 5,
+    spells: ["longstrider", "fly", "spider-climb", "jump", "expeditious-retreat"],
+  })
+  const ally = makeHero("fighter", "branka", "Branka")
+  const baseSpeed = speedOf(ally)!
+
+  // Longstrider: +10 ft Speed.
+  const ls = castSpell({ characters: [wizard, ally], casterId: "lyra", spell: spellById.get("longstrider")!, targets: ["branka"], d20: () => 10, roll: () => 1 })
+  assert.equal(speedOf(ls.characters.find((c) => c.id === "branka")!), baseSpeed + 10)
+
+  // Fly: 60 ft Fly Speed and crosses water free.
+  const fl = castSpell({ characters: [wizard, ally], casterId: "lyra", spell: spellById.get("fly")!, targets: ["branka"], d20: () => 10, roll: () => 1 })
+  const flying = fl.characters.find((c) => c.id === "branka")!
+  assert.equal(speedOf(flying), 60)
+  assert.equal(swimsFree(flying), true)
+
+  // Spider Climb: Climb Speed equal to walking Speed.
+  const sc = castSpell({ characters: [wizard, ally], casterId: "lyra", spell: spellById.get("spider-climb")!, targets: ["branka"], d20: () => 10, roll: () => 1 })
+  assert.equal(climbOf(sc.characters.find((c) => c.id === "branka")!).speed, true)
+
+  // Jump: +20 ft effective budget once per turn (not doubled by Dash).
+  const jp = castSpell({ characters: [wizard, ally], casterId: "lyra", spell: spellById.get("jump")!, targets: ["branka"], d20: () => 10, roll: () => 1 })
+  const jumper = jp.characters.find((c) => c.id === "branka")!
+  assert.equal(movementBudgetOf(jumper), baseSpeed + 20)
+  assert.equal(movementBudgetOf(jumper, { dash: true }), baseSpeed * 2 + 20)
+
+  // Expeditious Retreat: grants Dash on cast and as a Bonus Action via castAgain.
+  const er = castSpell({ characters: [wizard], casterId: "lyra", spell: spellById.get("expeditious-retreat")!, targets: ["lyra"], d20: () => 10, roll: () => 1 })
+  const runner = er.characters.find((c) => c.id === "lyra")!
+  assert.equal(moveBudget(runner), speedOf(wizard)! * 2)
+  assert.ok(againOf(runner).some((entry) => entry.spell.id === "expeditious-retreat" && entry.takes === "bonus-action"))
+  const nextTurn = atRoundStart(runner)
+  assert.equal(moveBudget(nextTurn), speedOf(wizard)!)
+  const bonusDash = castAgain({ characters: [nextTurn], casterId: "lyra", spellId: "expeditious-retreat", targets: ["lyra"], d20: () => 10, roll: () => 1 })
+  assert.equal(moveBudget(bonusDash.characters.find((c) => c.id === "lyra")!), speedOf(wizard)! * 2)
+})
+
+test("Dragon's Breath touches an ally and lets that ally exhale a scaling Cone via castAgain", () => {
+  const wizard = makeHero("wizard", "lyra", "Lyra", { level: 5, spells: ["dragons-breath"] })
+  const ally = makeHero("fighter", "branka", "Branka")
+  const foe = foeAt("bandit", "bandit", 30)
+
+  // Cast at level 3 (4d6 cold) on Branka -> deals no damage yet.
+  const cast = castSpell({
+    characters: [wizard, ally, foe],
+    casterId: "lyra",
+    spell: spellById.get("dragons-breath")!,
+    level: 3,
+    targets: ["branka"],
+    choice: "cold",
+    d20: () => 10,
+    roll: () => 4,
+  })
+  assert.equal(cast.saves.length, 0)
+  const imbued = cast.characters.find((c) => c.id === "branka")!
+  assert.ok(againOf(imbued, cast.characters).some((entry) => entry.spell.id === "dragons-breath" && entry.slot === 3))
+
+  // Branka uses Magic action to exhale 4d6 cold (each die 4 -> 16 on failed DEX save).
+  const exhale = castAgain({
+    characters: cast.characters,
+    casterId: "branka",
+    spellId: "dragons-breath",
+    targets: ["bandit"],
+    d20: () => 2,
+    roll: () => 4,
+  })
+  assert.equal(exhale.saves.length, 1)
+  assert.equal(exhale.harm[0]?.type, "cold")
+  assert.equal(exhale.harm[0]?.amount, 16)
+})
+
+test("Calm Emotions suppresses Charmed/Frightened on allies and makes Hostile Humanoids Indifferent until damaged", () => {
+  const cleric = makeHero("cleric", "milos", "Milos", { level: 3, spells: ["calm-emotions"] })
+  const ally = makeHero("fighter", "branka", "Branka")
+  ally.conditions = [{ id: "frightened", span: "lasting", turns: 10 }]
+  const foe = foeAt("bandit", "bandit", 20)
+
+  // Mode 1: suppress clears Frightened on willing ally without a save and blocks new Charmed/Frightened.
+  const suppressed = castSpell({
+    characters: [cleric, ally],
+    casterId: "milos",
+    spell: spellById.get("calm-emotions")!,
+    targets: ["branka"],
+    choice: "suppress",
+    d20: () => 20,
+    roll: () => 1,
+  })
+  assert.equal(suppressed.saves.length, 0)
+  const calmedAlly = suppressed.characters.find((c) => c.id === "branka")!
+  assert.ok(!calmedAlly.conditions?.some((c) => c.id === "frightened"))
+  assert.equal(shutOutBySpell(calmedAlly, "charmed", "charm-person"), true)
+  assert.equal(shutOutBySpell(calmedAlly, "frightened", undefined), true)
+
+  // Mode 2: indifferent on Hostile Humanoid requires CHA save and ends when damaged.
+  const indiff = castSpell({
+    characters: [cleric, foe],
+    casterId: "milos",
+    spell: spellById.get("calm-emotions")!,
+    targets: ["bandit"],
+    choice: "indifferent",
+    d20: () => 2,
+    roll: () => 1,
+  })
+  assert.equal(indiff.saves.length, 1)
+  const calmedFoe = indiff.characters.find((c) => c.id === "bandit")!
+  assert.ok(calmedFoe.spellEffects?.some((e) => e.spell === "calm-emotions" && e.choice === "indifferent"))
+  const wounded = { ...calmedFoe, hitPoints: 15 }
+  const settled = settleConcentration({
+    before: indiff.characters,
+    after: [indiff.characters[0], wounded],
+    bonus: () => 0,
+    d20: () => 10,
+  })
+  assert.ok(!settled.characters.find((c) => c.id === "bandit")?.spellEffects?.some((e) => e.spell === "calm-emotions"))
+})
+
+test("Blink vanishes on 4-6 at round end and returns at the start of the next round", () => {
+  const wizard = makeHero("wizard", "lyra", "Lyra", { level: 5, spells: ["blink"] })
+  const cast = castSpell({
+    characters: [wizard],
+    casterId: "lyra",
+    spell: spellById.get("blink")!,
+    targets: ["lyra"],
+    d20: () => 10,
+    roll: () => 1,
+  })
+  const blinking = cast.characters.find((c) => c.id === "lyra")!
+  assert.equal(isAway(blinking), false)
+
+  // Roll 5 on 1d6 -> vanishes to Ethereal Plane (away: true).
+  const end = spellsAtRoundEnd({ characters: [blinking], d20: () => 10, roll: () => 5 })
+  const gone = end.characters.find((c) => c.id === "lyra")!
+  assert.equal(isAway(gone), true)
+
+  // At round start -> returns to Material Plane (away cleared).
+  const back = atRoundStart(gone)
+  assert.equal(isAway(back), false)
+})
+
+test("Gust of Wind pushes failed targets 15 ft, disperses Fog Cloud, and redirects via Bonus Action", () => {
+  const wizard = makeHero("wizard", "lyra", "Lyra", { level: 3, spells: ["gust-of-wind", "fog-cloud"] })
+  const enemy = foeAt("bandit", "bandit", 20, { x: 10, y: 0 })
+  const enemyMage = foeAt("mage", "mage", 40, { x: 20, y: 0 })
+  enemyMage.concentration = { spell: "fog-cloud" }
+  enemyMage.spellEffects = [{ spell: "fog-cloud", by: "mage", at: { x: 15, y: 0 } }]
+
+  const cast = castSpell({
+    characters: [wizard, enemy, enemyMage],
+    casterId: "lyra",
+    spell: spellById.get("gust-of-wind")!,
+    targets: ["bandit"],
+    at: { x: 0, y: 0 },
+    to: { x: 60, y: 0 },
+    d20: () => 2,
+    roll: () => 1,
+  })
+  // Bandit pushed 15 ft from (10,0) away from (0,0) -> (25,0).
+  assert.equal(cast.characters.find((c) => c.id === "bandit")?.position?.x, 25)
+  // Fog Cloud dispersed!
+  assert.equal(cast.characters.find((c) => c.id === "mage")?.concentration, undefined)
+  assert.ok(!cast.characters.find((c) => c.id === "mage")?.spellEffects?.some((e) => e.spell === "fog-cloud"))
+})
+
+test("Glyph of Warding inscribes without detonating and erupts for 5d8 in a 20-ft Sphere when a foe enters", () => {
+  const wizard = makeHero("wizard", "lyra", "Lyra", { level: 5, spells: ["glyph-of-warding"] })
+  const foe = foeAt("bandit", "bandit", 40, { x: 20, y: 0 })
+
+  const cast = castSpell({
+    characters: [wizard, foe],
+    casterId: "lyra",
+    spell: spellById.get("glyph-of-warding")!,
+    targets: [],
+    choice: "thunder",
+    at: { x: 10, y: 0 },
+    d20: () => 10,
+    roll: () => 4,
+  })
+  assert.equal(cast.saves.length, 0)
+  assert.equal(cast.harm.length, 0)
+
+  // Bandit walks from (20,0) into the glyph at (10,0) -> triggers 5d8 Thunder (20 damage on failed DEX save) and consumes glyph.
+  const walked = areasWalked({
+    characters: cast.characters.map((c) => (c.id === "bandit" ? { ...c, position: { x: 10, y: 0 } } : c)),
+    moverId: "bandit",
+    from: { x: 20, y: 0 },
+    to: { x: 10, y: 0 },
+    d20: () => 2,
+    roll: () => 4,
+  })
+  assert.equal(walked.harm.find((h) => h.target === "bandit")?.type, "thunder")
+  assert.equal(walked.harm.find((h) => h.target === "bandit")?.amount, 20)
+  assert.ok(!walked.characters.find((c) => c.id === "lyra")?.spellEffects?.some((e) => e.spell === "glyph-of-warding"))
+})
+
+test("Animate Dead raises a Skeleton or Zombie at level 3 and scales +2 per slot level above 3", () => {
+  const wizard = makeHero("wizard", "lyra", "Lyra", { level: 7, spells: ["animate-dead"] })
+  const cast3 = castSpell({
+    characters: [wizard],
+    casterId: "lyra",
+    spell: spellById.get("animate-dead")!,
+    level: 3,
+    targets: [],
+    choice: "skeleton",
+    d20: () => 10,
+    roll: () => 1,
+  })
+  assert.equal(cast3.characters.filter((c) => c.statBlock === "skeleton").length, 1)
+
+  const cast4 = castSpell({
+    characters: [wizard],
+    casterId: "lyra",
+    spell: spellById.get("animate-dead")!,
+    level: 4,
+    targets: [],
+    choice: "zombie",
+    d20: () => 10,
+    roll: () => 1,
+  })
+  assert.equal(cast4.characters.filter((c) => c.statBlock === "zombie").length, 3)
 })

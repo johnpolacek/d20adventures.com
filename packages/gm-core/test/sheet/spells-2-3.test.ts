@@ -64,9 +64,9 @@ test("which spells of levels 2 and 3 the engine runs, and that a Reaction spell 
 })
 
 test("a spell the engine only tells rolls nothing and holds its Concentration", () => {
-  // Calm Emotions turns on a choice for each creature: no save is rolled, and the die is never asked for.
-  const calm = castSpell({ characters: [milos, bandit()], casterId: "milos", spell: spell("calm-emotions"), targets: ["bandit"], d20: falls(), roll: falls() })
-  assert.deepEqual([calm.saves, calm.facts, find(calm.characters, "milos").concentration], [[], [], { spell: "calm-emotions" }])
+  // Detect Thoughts is a told information spell: no save is rolled on cast, and the die is never asked for.
+  const thoughts = castSpell({ characters: [lyra, bandit()], casterId: "lyra", spell: spell("detect-thoughts"), targets: ["bandit"], d20: falls(), roll: falls() })
+  assert.deepEqual([thoughts.saves, thoughts.facts, find(thoughts.characters, "lyra").concentration], [[], [], { spell: "detect-thoughts" }])
 })
 
 test("Scorching Ray makes an attack for each of its three rays, falling on the targets in turn", () => {

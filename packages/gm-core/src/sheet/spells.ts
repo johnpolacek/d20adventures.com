@@ -46,6 +46,7 @@ import { inDimOrDark, type Lighting, obscuredModes, type SightContext, type Sigh
 import { type Cover, coverBonus, type Floor, isNear, type Point } from "./space"
 import { speciesSaveModes } from "./species-traits"
 import {
+  applySpellDamageReduction,
   deflectedHit,
   endOnOffense,
   healsMost,
@@ -749,17 +750,20 @@ export function castSpell<T extends Castee>(args: {
   const { spell } = args
   let characters = [...args.characters]
   const caster = characters.find((character) => character.id === args.casterId)
-  const casting = caster && spellcastingFor(caster, spell.id, args.item)
+  const rule = spellRule(spell.id)
+  const heldEffect = args.again ? caster?.spellEffects?.find((effect) => effect.spell === spell.id) : undefined
+  const originCaster = heldEffect && rule?.again?.byBearer ? characters.find((character) => character.id === heldEffect.by) : undefined
+  const casting = (originCaster && spellcastingFor(originCaster, spell.id, args.item)) || (caster && spellcastingFor(caster, spell.id, args.item))
   if (!caster || !casting) throw new Error(`${caster?.name ?? "This character"} cannot cast spells.`)
-  const level = caster.sheet?.level ?? 1
+  const level = (originCaster ?? caster).sheet?.level ?? 1
   const find = (id: string) => characters.find((character) => character.id === id)
   const put = (after: T) => {
     characters = characters.map((character) => (character.id === after.id ? after : character))
   }
   const slot = Math.max(spell.level, args.level ?? spell.level)
-  const rule = spellRule(spell.id)
-  // What the caster chose, of the values the spell offers, or the first.
-  const choice = rule?.choice ? (args.choice && rule.choice.values.includes(args.choice) ? args.choice : rule.choice.values[0]) : undefined
+  // What the caster chose, of the values the spell offers, or the held effect's choice when used again, or the first.
+  const pickedChoice = args.choice ?? (args.again ? heldEffect?.choice : undefined)
+  const choice = rule?.choice ? (pickedChoice && rule.choice.values.includes(pickedChoice) ? pickedChoice : rule.choice.values[0]) : undefined
   const targets = [...new Set(args.targets)].filter((id) => find(id)).slice(0, args.measured && (areaOfSpell(spell) || rule?.stays?.wall) ? rule?.count : targetLimit(spell, slot, level, caster))
   // A spell whose one taken gains no benefit from cover (Sacred Flame).
   const covered = (id: string) => (rule?.ignoresCover ? 0 : coverBonus(args.cover?.[id] ?? "none"))
@@ -799,7 +803,8 @@ export function castSpell<T extends Castee>(args: {
   // A spell the engine only tells does nothing more here.
   if (spellLabel(spell) === "told") return done()
 
-  const typeOf = (types: readonly DamageTypeId[]) => (args.damageType && types.includes(args.damageType) ? args.damageType : types[0])
+  const pickedType = args.damageType ?? (args.again && heldEffect?.choice ? (heldEffect.choice as DamageTypeId) : undefined)
+  const typeOf = (types: readonly DamageTypeId[]) => (pickedType && types.includes(pickedType) ? pickedType : types[0])
   // What the spell does as it takes effect, or, used again, what it does on a later turn. What it does under a stated
   // condition, or as one option of several (Command's Grovel), is not dealt here, unless the spell's own rules take it
   // (./spell-rules `applies`). Used again, a spell's own rules may name the parts it deals (`again.parts`: Flaming Sphere's ram).
@@ -823,8 +828,10 @@ export function castSpell<T extends Castee>(args: {
     const target = find(id)
     if (!target) return undefined
     const defenses = defensesAgainst(target, caster)
-    const amount = amountOf(damageTaken(rolled, defenses))
-    const struck = withDamage(target, amount, { critical, rules: args.rules, types: typesTaken(rolled, defenses) })
+    const raw = amountOf(damageTaken(rolled, defenses))
+    const shielded = applySpellDamageReduction(target, [...new Set(rolled.parts.map((each) => each.type))], raw, args.roll)
+    const amount = shielded.amount
+    const struck = withDamage(shielded.target, amount, { critical, rules: args.rules, types: typesTaken(rolled, defenses) })
     put(afterHarm(struck.character))
     const [part] = rolled.parts
     harm.push({
@@ -1288,15 +1295,20 @@ export function castSpell<T extends Castee>(args: {
     }
   }
 
-  // An area on the floor used again moves to where it is put now (Moonbeam's beam, Flaming Sphere's ram).
-  if (args.again && args.at && rule?.stays) {
+  // An area on the floor used again moves to where it is put now (Moonbeam's beam, Flaming Sphere's ram, Gust of Wind's Line).
+  if (args.again && (args.at || args.to) && rule?.stays) {
     const holder = find(caster.id) as T
-    const moved = (holder.spellEffects ?? []).map((effect) => (effect.spell === spell.id && effect.by === caster.id && effect.at ? { ...effect, at: args.at as Point } : effect))
+    const moved = (holder.spellEffects ?? []).map((effect) =>
+      effect.spell === spell.id && effect.by === caster.id && effect.at
+        ? { ...effect, ...(args.at ? { at: args.at as Point } : {}), ...(args.to ? { to: args.to as Point } : {}) }
+        : effect
+    )
     put({ ...holder, spellEffects: moved })
   }
 
-  // What the spell's own rules leave once the rest is done (Acid Arrow's later burn).
-  if (!args.again) rule?.cast?.(context)
+  // What the spell's own rules leave once the rest is done (Acid Arrow's later burn), or when used again (Goodberry, Expeditious Retreat, Gust of Wind).
+  if (args.again) rule?.usedAgain?.(context)
+  else rule?.cast?.(context)
   // The creatures the spell brings into the encounter, on its caster's side (./spell-rules `summons`, ./summoned).
   const called = args.again ? undefined : rule?.summons?.(context)
   if (called?.length) {
@@ -1315,11 +1327,24 @@ export function castSpell<T extends Castee>(args: {
  * `reach` is how far from them it reaches, where its range does not say (Produce Flame). A spell with no Concentration
  * is held while its effect lasts.
  */
-export function againOf(character: { id?: string; spellEffects?: readonly SpellEffect[]; concentration?: Concentration }): HeldAgain[] {
+export function againOf(
+  character: { id?: string; spellEffects?: readonly SpellEffect[]; concentration?: Concentration },
+  characters?: readonly { id?: string; concentration?: Concentration }[]
+): HeldAgain[] {
   return (character.spellEffects ?? []).flatMap((effect) => {
     const spell = spellById.get(effect.spell)
     const again = spellRule(effect.spell)?.again
-    if (!spell || !again || effect.by !== character.id || (spell.duration.concentration && character.concentration?.spell !== effect.spell)) return []
+    if (!spell || !again) return []
+    const owns = effect.by === character.id
+    if (!owns && !again.byBearer) return []
+    if (spell.duration.concentration) {
+      if (owns) {
+        if (character.concentration?.spell !== effect.spell) return []
+      } else if (characters) {
+        const origin = characters.find((other) => other.id === effect.by)
+        if (!origin || origin.concentration?.spell !== effect.spell) return []
+      }
+    }
     return heldAgain(spell, effect.amount ?? spell.level) ?? []
   })
 }
@@ -1347,7 +1372,7 @@ export const attacksWhenCast = (spell: Spell): boolean => (!!spell.attack || !!s
  */
 export function castAgain<T extends Castee>(args: Omit<Parameters<typeof castSpell<T>>[0], "spell" | "level" | "again"> & { spellId: string }): Cast<T> {
   const caster = args.characters.find((character) => character.id === args.casterId)
-  const held = caster && againOf(caster).find((entry) => entry.spell.id === args.spellId)
+  const held = caster && againOf(caster, args.characters).find((entry) => entry.spell.id === args.spellId)
   if (!held) throw new Error(`${caster?.name ?? "This character"} holds no ${spellById.get(args.spellId)?.name ?? args.spellId} to use again.`)
   const { spellId: _, ...rest } = args
   return castSpell({ ...rest, spell: held.spell, level: held.slot, again: true })

@@ -5,7 +5,7 @@ import type { Roller } from "./check"
 import { type Afflicted, cannotMove, exhaustionOf } from "./conditions"
 import { deriveSheet } from "./derive"
 import { speciesById } from "./house-species"
-import { featureSpeed, spellSizeDelta } from "./late-rules"
+import { featureSpeed, spellClimbSpeed, spellFlySpeed, spellJumpBonus, spellSizeDelta, spellSpeedBonus } from "./late-rules"
 import { shapeOf } from "./shape"
 
 /**
@@ -141,33 +141,36 @@ export const rangedInCloseCombat = (attacker: Placed, others: readonly Bystander
 export function speedOf(character: Roller): number | undefined {
   // A hero in a Beast's shape moves at the stat block's walking Speed, or its Fly Speed where that is more: the floor is
   // flat, so flying is moving, as with Dragon Wings (./shape). A Swim Speed is read for the water on the floor (`swimsFree`).
+  const bonus = spellSpeedBonus(character)
+  const fly = spellFlySpeed(character) ?? 0
   const shape = shapeOf(character)
-  if (shape) return Math.max(shape.speed.walk, shape.speed.fly ?? 0)
+  if (shape) return Math.max(shape.speed.walk + bonus, shape.speed.fly ?? 0, fly)
   // A feature may give a Speed beyond their own while it lasts (Dragon Wings' Fly Speed), by ./late-rules.
-  if (character.sheet) return Math.max(deriveSheet(character.sheet).speed, featureSpeed(character) ?? 0)
+  if (character.sheet) return Math.max(deriveSheet(character.sheet).speed + bonus, featureSpeed(character) ?? 0, fly)
   if (character.type !== "npc") return undefined
-  return blockOf(character)?.speed.walk
+  const walk = blockOf(character)?.speed.walk
+  return walk === undefined ? (fly || undefined) : Math.max(walk + bonus, fly)
 }
 
 /**
  * How a character climbs: over what is no taller than they stand (`heightOf` their size), and free of climbing's extra
- * cost with a Climb Speed, from a Beast's shape, their sheet (Roving, an item) or their stat block.
+ * cost with a Climb Speed, from a Beast's shape, their sheet (Roving, an item), a spell (Spider Climb) or their stat block.
  */
 export function climbOf(character: Roller & { size?: Size }): Climb {
   const shape = shapeOf(character)
   const speed = shape ? shape.speed.climb : character.sheet ? deriveSheet(character.sheet).speeds.climb : character.type === "npc" ? blockOf(character)?.speed.climb : undefined
-  return { height: heightOf(sizeOf(character)), ...(speed ? { speed: true } : {}) }
+  return { height: heightOf(sizeOf(character)), ...(speed || spellClimbSpeed(character) ? { speed: true } : {}) }
 }
 
 /**
  * Whether a character crosses water with none of the extra cost swimming has (`SWIM_EXTRA`): they have a Swim Speed,
  * from a Beast's shape, their sheet (Roving, an item) or their stat block, or they fly, from a shape, a feature
- * (Dragon Wings) or their stat block, and so pass over it.
+ * (Dragon Wings), a spell (Fly) or their stat block, and so pass over it.
  */
 export function swimsFree(character: Roller): boolean {
   const shape = shapeOf(character)
   const speeds: { swim?: number; fly?: number } | undefined = shape ? shape.speed : character.sheet ? deriveSheet(character.sheet).speeds : character.type === "npc" ? blockOf(character)?.speed : undefined
-  return !!speeds?.swim || !!(speeds as { fly?: number } | undefined)?.fly || !!featureSpeed(character)
+  return !!speeds?.swim || !!(speeds as { fly?: number } | undefined)?.fly || !!featureSpeed(character) || !!spellFlySpeed(character)
 }
 
 /** What the Slow mastery takes from a creature's Speed until the start of the attacker's next turn. Hits from several weapons take no more. */
@@ -178,18 +181,20 @@ export const SLOW_FEET = 10
  * mastery, to no less than 0, and is 0 for one who cannot move. Dash adds that Speed again. Standing from Prone costs
  * half that Speed, rounded down, and one with a Speed of 0 cannot stand. A Speed of 30 with Dash, standing up, is
  * 30 + 30 − 15 = 45 feet. `reduced` is feet a class feature takes off the Speed besides (Hamstring Blow's 15).
+ * `jumpBonus` adds once-per-turn extra distance when effective Speed is at least 10 feet (Jump's +20 ft).
  */
-export function movementBudget(args: { speed: number; cannotMove?: boolean; dash?: boolean; stands?: boolean; slowed?: boolean; halved?: boolean; reduced?: number; exhaustion?: number }): number {
+export function movementBudget(args: { speed: number; cannotMove?: boolean; dash?: boolean; stands?: boolean; slowed?: boolean; halved?: boolean; reduced?: number; exhaustion?: number; jumpBonus?: number }): number {
   if (args.cannotMove) return 0
   // A Speed halved (a Stunning Strike saved against) is halved first, rounded down: 30 becomes 15.
   const base = args.halved ? Math.floor(args.speed / 2) : args.speed
   const speed = Math.max(0, base - (args.slowed ? SLOW_FEET : 0) - (args.reduced ?? 0) - 5 * (args.exhaustion ?? 0))
-  return Math.max(0, speed * (args.dash ? 2 : 1) - (args.stands ? Math.floor(speed / 2) : 0))
+  const total = Math.max(0, speed * (args.dash ? 2 : 1) - (args.stands ? Math.floor(speed / 2) : 0))
+  return total >= 10 && args.jumpBonus ? total + args.jumpBonus : total
 }
 
 /** The feet a character can move this turn, read from the character: its Speed, whether it can move, and its Exhaustion. */
 export function movementBudgetOf(character: Afflicted & Roller, options: { dash?: boolean; stands?: boolean; slowed?: boolean; halved?: boolean; reduced?: number } = {}): number {
-  return movementBudget({ speed: speedOf(character) ?? 0, cannotMove: cannotMove(character), exhaustion: exhaustionOf(character), ...options })
+  return movementBudget({ speed: speedOf(character) ?? 0, cannotMove: cannotMove(character), exhaustion: exhaustionOf(character), jumpBonus: spellJumpBonus(character), ...options })
 }
 
 /**

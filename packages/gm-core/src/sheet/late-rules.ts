@@ -60,6 +60,31 @@ export function registerSizeDelta(reader: (character: object) => number): void {
 /** Net size category shift from lasting spells (Enlarge +1, Reduce -1), or 0. */
 export const spellSizeDelta = (character: object): number => sizeDeltaReader?.(character) ?? 0
 
+type SpellSpeedReaders = {
+  bonus: (character: object) => number
+  fly: (character: object) => number | undefined
+  climb: (character: object) => boolean
+  jump: (character: object) => number
+}
+let spellSpeedReaders: SpellSpeedReaders | undefined
+
+/** Set what reads Speed changes from lasting spells (./spell-effects: Longstrider, Fly, Spider Climb, Jump). */
+export function registerSpellSpeeds(readers: SpellSpeedReaders): void {
+  spellSpeedReaders = readers
+}
+
+/** Walking Speed bonus from lasting spells (Longstrider's +10), or 0. */
+export const spellSpeedBonus = (character: object): number => spellSpeedReaders?.bonus(character) ?? 0
+
+/** Fly Speed granted by lasting spells (Fly's 60), or undefined. */
+export const spellFlySpeed = (character: object): number | undefined => spellSpeedReaders?.fly(character)
+
+/** Whether a lasting spell grants a Climb Speed equal to walking Speed (Spider Climb). */
+export const spellClimbSpeed = (character: object): boolean => !!spellSpeedReaders?.climb(character)
+
+/** Once-per-turn extra movement budget from a jump spell (Jump's +20 ft when Speed >= 10), or 0. */
+export const spellJumpBonus = (character: object): number => spellSpeedReaders?.jump(character) ?? 0
+
 /** A Concentration save as it fell, before what the rules may still do for it: the d20s, the one that counts, and the rest. */
 type SaveThrown = { dice: number[]; natural: number; bonus: number; total: number; dc: number; success: boolean; mode: "normal" | "advantage" | "disadvantage" }
 type SaveAnswers = {

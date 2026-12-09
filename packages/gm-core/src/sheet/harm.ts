@@ -5,6 +5,7 @@ import { conditionName, exhaustionOf, withCondition, withoutCondition } from "./
 import { afterHarm, type DeathRules, enduredWords, type Fate, killed, wardedWords, withDamage, withHealing } from "./death"
 import { hitPointsOf } from "./hit-points"
 import { typesTaken } from "./monster-traits"
+import { applySpellDamageReduction } from "./spell-effects"
 import type { Stake } from "./stakes"
 
 /** One stake as it fell, as the story keeps it: the dice rolled and what the target lost or regained. */
@@ -91,8 +92,10 @@ export function applyStakes<T extends Harmed>(args: {
       facts.push(`${target.name} regains ${amount} hit points. ${standing(after, undefined)}`)
     } else {
       const defenses = defensesOf(target)
-      amount = damageTaken(rolled, defenses)
-      const struck = withDamage(target, amount, { rules: args.rules, types: typesTaken(rolled, defenses) })
+      const raw = damageTaken(rolled, defenses)
+      const shielded = applySpellDamageReduction(target, [stake.type ?? "bludgeoning"], raw, args.roll)
+      amount = shielded.amount
+      const struck = withDamage(shielded.target, amount, { rules: args.rules, types: typesTaken(rolled, defenses) })
       after = afterHarm(struck.character)
       fate = struck.fate
       facts.push(`${target.name} takes ${amount} ${stake.type ?? ""} damage. ${standing(after, fate)}`.replace("  ", " "))

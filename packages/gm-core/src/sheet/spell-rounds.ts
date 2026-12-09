@@ -14,7 +14,7 @@ import { legendaryResistanceWords, withLegendaryResistanceSpent } from "./legend
 import { typesTaken } from "./monster-traits"
 import { rescueWords, withRescueSpent } from "./save-rules"
 import { type Point, sizeOf } from "./space"
-import { type ConcentrationSave, settleConcentration } from "./spell-effects"
+import { applySpellDamageReduction, type ConcentrationSave, settleConcentration } from "./spell-effects"
 import { type RoundContext, roundRules, spellRule } from "./spell-rules"
 import { type Castee, rollSave, type SaveRoll, spellcastingFor } from "./spells"
 import { recharged } from "./stat-block-actions"
@@ -82,8 +82,10 @@ function roundTools<T extends Castee & { position?: Point }>(args: {
     if (!target) return 0
     const rolled = rollDamage([{ dice, type }], args.roll)
     const defenses = defensesOf(target)
-    const amount = amountOf(damageTaken(rolled, defenses))
-    put(afterHarm(withDamage(target, amount, { rules: args.rules, types: typesTaken(rolled, defenses) }).character))
+    const raw = amountOf(damageTaken(rolled, defenses))
+    const shielded = applySpellDamageReduction(target, [type], raw, args.roll)
+    const amount = shielded.amount
+    put(afterHarm(withDamage(shielded.target, amount, { rules: args.rules, types: typesTaken(rolled, defenses) }).character))
     const [part] = rolled.parts
     harm.push({ target: id, kind: "damage", dice: part?.dice ?? [], sides: part?.sides, bonus: part?.bonus ?? 0, type, amount })
     return amount
@@ -138,6 +140,7 @@ function roundTools<T extends Castee & { position?: Point }>(args: {
     holds,
     conditions,
     d20: args.d20,
+    roll: args.roll,
   }
   return { round, done: () => ({ characters, saves, harm, conditions, facts, told }) }
 }
