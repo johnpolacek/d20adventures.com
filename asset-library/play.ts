@@ -29,6 +29,7 @@ interface Part {
   from?: number[]
   to?: number[]
   area?: number[]
+  corners?: number[][]
   count?: number
   clear?: number[][]
   item?: { type: string }
@@ -91,9 +92,10 @@ const within = (p: number[] | undefined, b: number[]) => !!p && p[0] >= b[0] && 
 const onGround = (v: number[]) => (v.length > 2 ? [v[0], v[2]] : [v[0], v[1]])
 
 // Whether a part stands in a box of its own set's ground, as far as it says where it stands: over an area, along a
-// run from one point to another, or at a point. One that says nothing stands at the set's middle.
+// run from one point to another, between corners, or at a point. One that says nothing stands at the set's middle.
 function stands(p: Part, box: number[]) {
   if (p.area?.length === 4) return overlap(p.area, box) > 0
+  if (p.corners?.length) return p.corners.some((c) => within(onGround(c), box))
   if (p.from && p.to) {
     const [ax, az] = onGround(p.from)
     const [bx, bz] = onGround(p.to)
@@ -145,10 +147,11 @@ function emptyCrowd(set: LookSet, boxes: Box[] | undefined) {
 // Sets that share this one's world are built into it where they stand: their parts as one group, moved there, and
 // their scattered crowds with them. Each comes as its own played look dresses it, by that look's materials, edits and
 // emptied ground, less the parts it `leaves` and whatever stands outside `keep`. A material both sets name keeps this
-// set's. This set's own people leave its emptied ground first. The game (builtPlay) and the library's place (scene.ts)
-// both join here.
+// set's. This set's own people leave its emptied ground first, and the people the look adds take their places. The
+// game (builtPlay) and the library's place (scene.ts) both join here.
 export async function joinLook(set: LookSet, look: Look | undefined, sets: Record<string, () => Promise<unknown>> = SETS) {
   emptyCrowd(set, look?.empty)
+  if (look?.people) set.crowd?.groups?.push(...(look.people as unknown as People[]))
   for (const [i, j] of (look?.join ?? []).entries()) {
     const other = structuredClone(await sets[j.set]()) as LookSet
     const own = LOOKS[j.set]

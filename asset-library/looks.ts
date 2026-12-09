@@ -27,6 +27,8 @@ export interface Look {
   join?: { set: string; at: [number, number]; leave: string[]; keep?: [number, number, number, number] }[]
   // Ground emptied of this set's own people, as boxes x0,z0,x1,z1: where a joined set's people stand, or doors close.
   empty?: [number, number, number, number][]
+  // People this view adds to the set's own crowd, as a set writes its crowd groups.
+  people?: Record<string, unknown>[]
   // Changes to this set's own parts by id, for this view alone: null leaves one out.
   edit?: Record<string, Record<string, unknown> | null>
   // Changes to the set's atmosphere, for this view alone: its sky's colours, its haze, its light from all round.
@@ -139,9 +141,9 @@ export const LOOKS: Record<string, Look> = {
       city: { iso: "-35,55,230,38", isoat: "0,-30" },
     },
   },
-  // The festival square, up the street from the Gates on the same afternoon: the Gates' exposure, fill and sky. It
-  // plays alone, with its own painted gate far behind it down the street. The set was built to be painted over, so
-  // the look dresses it for the game. The square of the clan conflict has the same parts and materials under the same
+  // The festival square, straight inside the Gates on the same afternoon: the Gates' exposure, fill and sky. The set
+  // was built to be painted over, with a painted gate far down a street behind it, so the look dresses it for the game
+  // and stands the real gate at its back. The square of the clan conflict has the same parts and materials under the same
   // names, and can take this entry's `materials` and `edit` as they stand. The dawn and funeral squares are built of
   // other parts, tenements on flagstones, and can take the plaster and the cobbles alone.
   "realm-of-myr/kordavos-harvest-square": {
@@ -176,14 +178,54 @@ export const LOOKS: Record<string, Look> = {
       ...Object.fromEntries(SQUARE_STALLS.map((stall) => [stall, { dress: true }])),
       ...Object.fromEntries(SQUARE_STALL_ROWS.map((row) => [row, { item: { type: "stall", dress: true } }])),
       "temple-valkara": { at: [0, -122], r: 24, drum: 2.1, dress: true },
+      // The painted gate and the street that led down to it give way to the gate itself, and the far town keeps north
+      // of the wall.
+      "city-gate": null,
+      "street-south-west": null,
+      "street-south-east": null,
+      city: {
+        exclude: [
+          [-48, -46, 48, 46],
+          [-16, -100, 16, -38],
+          [-240, 40, 240, 240],
+        ],
+      },
     },
+    // The south gate of the Gates stands at the square's back, its passage opening between the south houses: the
+    // gatehouse, its towers and the walls, as the Gates' own look has them, with the great doors rolled almost shut.
+    // Through the gap, a strip of the road outside and the line waiting on it.
+    join: [
+      { set: "realm-of-myr/kordavos-south-gate", at: [0, 67], leave: ["groundDisc", "archScreen", "skyline", "farTown", "dome"], keep: [-200, 30, 200, 76] },
+      { set: "realm-of-myr/kordavos-south-gate", at: [0, 67], leave: ["groundDisc", "archScreen", "skyline", "farTown", "dome"], keep: [-14, 76, 14, 200] },
+    ],
+    // Nobody strolls the street that is gone. People come in through the gap in the doors instead, and go out by it.
+    empty: [[-4, 36, 4, 240]],
+    people: [
+      {
+        type: "walkers",
+        path: [
+          [0, 57],
+          [0, 29],
+        ],
+        count: 9,
+        mode: "pingpong",
+        both: true,
+        speed: [0.8, 1.2],
+        lateral: [-1.5, 1.5],
+        mix: { traveler: 2, packer: 1, pilgrim: 1, merchant: 1, woman: 2, porter: 1 },
+      },
+    ],
     open: "arrival",
     shots: {
-      // From the cobbles behind the party as they walk in: the bunting overhead, the stage across the square and the
-      // dome over the roofs.
-      arrival: { iso: "1,-13,40,76", isoat: "0,-15,10" },
+      // From the mouth of the gate's passage, in its shade, as the party walk out of it: the south houses to either
+      // side, the square in the sun ahead, and the dome over the roofs.
+      arrival: { iso: "0,-5,57,64", isoat: "0,-15,8" },
+      // From the cobbles behind the party: the bunting overhead, the stage across the square and the dome.
+      square: { iso: "1,-13,40,76", isoat: "0,-15,10" },
+      // Looking back from the middle of the square at the gate the party came in by.
+      gate: { iso: "180,-8,44,62", isoat: "0,36,12" },
       // The whole square on its board.
-      wide: { iso: "-20,30,95,38", isoat: "0,-2,4" },
+      wide: { iso: "-20,30,46,66", isoat: "0,-2,4" },
       // The square from over the street the party came up, near and low enough that the crowd are people and not
       // pegs: the party at the foot of it, the stalls round it and the stage at its head.
       play: { iso: "-6,30,40,42", isoat: "0,5,1" },

@@ -203,6 +203,8 @@ const NOTES_NOV_29: Record<string, string> = {
 // The festival square as first played: the Gates' light on the set as its paintings left it, before its houses,
 // plaster, cobbles, stalls and temple were built up.
 const SQUARE = "realm-of-myr/kordavos-harvest-square"
+// The square's views until the gate stood at its back: it opened from the cobbles behind the party.
+const SQUARE_SHOTS = { arrival: LOOKS[SQUARE].shots.square, wide: { iso: "-20,30,95,38", isoat: "0,-2,4" }, play: LOOKS[SQUARE].shots.play }
 const BEFORE_DEC_08: Record<string, Look> = {
   [SQUARE]: {
     play: true,
@@ -220,7 +222,7 @@ const BEFORE_DEC_08: Record<string, Look> = {
     materials: { ground: { stones: 0.2, relief: 0.03, grime: 0.8, variance: 0.45 } },
     atmosphere: { sun: { direction: [-0.8, 0.55, 0.32] }, fog: { density: 0.0012 } },
     open: LOOKS[SQUARE].open,
-    shots: LOOKS[SQUARE].shots,
+    shots: SQUARE_SHOTS,
   },
 }
 const NOTES_DEC_08: Record<string, string> = {
@@ -228,7 +230,7 @@ const NOTES_DEC_08: Record<string, string> = {
 }
 
 // The Gates with its doors swung back and the festival square 112 m up a street of stalls. The game played the gate
-// alone then, and only this place joined the two.
+// alone then, and only this place joined the two. The square as it played alone, a painted gate down a street behind it.
 const GATES = "realm-of-myr/kordavos-south-gate"
 const BEFORE_DEC_09: Record<string, Look> = {
   [GATES]: {
@@ -239,7 +241,20 @@ const BEFORE_DEC_09: Record<string, Look> = {
     shots: { ...LOOKS[GATES].shots, festival: { iso: "0,45,80,40", isoat: "0,-112" }, city: { iso: "-35,55,270,38", isoat: "0,-50" } },
   },
 }
+BEFORE_DEC_09[SQUARE] = {
+  ...LOOKS[SQUARE],
+  join: undefined,
+  empty: undefined,
+  people: undefined,
+  edit: {
+    ...Object.fromEntries(Object.entries(LOOKS[SQUARE].edit ?? {}).filter(([part]) => part !== "city-gate" && part !== "city")),
+    "street-south-west": { item: { type: "house", dress: true } },
+    "street-south-east": { item: { type: "house", dress: true } },
+  },
+  shots: SQUARE_SHOTS,
+}
 const NOTES_DEC_09: Record<string, string> = {
+  [SQUARE]: "The south gate itself at the square's back, where a painted one stood far down a street, with people coming in through its doors",
   [GATES]: "The great doors rolled to a wagon's width behind the raised portcullis, and the festival square straight inside them",
 }
 

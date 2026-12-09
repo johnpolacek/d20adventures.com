@@ -2,7 +2,7 @@
 
 In Welcome to Kordavos the festival square lies straight inside the south gate: a traveller steps through the wall and is in it. The Gates of Kordavos and The Harvest Festival stay two scenes. The gate's doors, rolled almost shut, are what keeps each from having to draw the other.
 
-Started 2026-12-09. The Gates plays with the square behind its doors. The square still plays alone, with a painted gate 112 m behind it.
+Started 2026-12-09. The Gates plays with the square behind its doors, and the square with the gate at its back. Each still opens on its own, with no cut that frames the gap between them.
 
 ## Rulings
 
@@ -39,10 +39,11 @@ Each scene draws its own set whole, and of the other only what the gap and the o
 - [x] The Gates' own crowd keeps south of the doors (`empty`).
 - [ ] Stand a wagon in the gap and guards of the watch at it and at each windlass. The two ranks of knights that lined the passage were left out with the crowd.
 - [ ] Inside the gate the ground is still the Gates' packed earth: the square's cobbles are on its ground disc, which a join leaves out.
-- [ ] The square's look: leave out `city-gate` and the `street-south-*` rows, and join the Gates' gatehouse, towers and walls behind the south houses, the queue's strip with them.
-- [ ] The square's `arrival` shot, taken from under the gate's arch looking in. The party's spots stay unless the gate crowds them: they stand about 20 m inside the south houses.
+- [x] The square's look: `city-gate` and the `street-south-*` rows left out, and the Gates joined at `[0, 67]` in two boxes, the gatehouse, towers and walls behind the south houses and the strip of queue seen through the gap. The far town keeps north of z 40. Nine walkers come and go through the gap (`people`, which adds crowd groups to a look).
+- [x] The square's `arrival` shot, from the mouth of the passage looking in. The shot it opened on before is kept as `square`, with `gate` looking back at the doors. The party's spots stay.
 - [ ] The camera's sight lines and the floor plans know the shut leaves (`src/spec/sight.ts`, `pnpm stage:plans`). Then `pnpm stage:check`, `pnpm stage:plans:check` and `pnpm stage:director`.
-- [ ] The square's three kept shots answer yes to the dream loop's preservation check, and its cast light passes `scripts/stage-verify.ts --look=play`.
+- [x] The square's cast light passes `scripts/stage-verify.ts --look=play`. The gatehouse's shadow falls on the south-east corner and leaves the party lit.
+- [ ] The square's kept shots (`square`, `wide`, `play`) answer yes to the dream loop's preservation check. `wide` now sits in front of the gate, closer and wider.
 - [ ] The crossing is a cut: the Gates' last beat frames the gap, and the square opens on `arrival`.
 - [x] `asset-library/README.md`: a join in play, `keep` and `empty`.
 
@@ -61,6 +62,21 @@ Each scene draws its own set whole, and of the other only what the gap and the o
 | close | 116 calls, 0.93M, 18 fps | 138 calls, 1.36M, 15 fps |
 
 The square adds about 0.45M triangles, up to 22 draw calls and 382 people. Frame rate moves by less than it does from one run to the next. Every cast member's light passes.
+
+The same evening, on the square, with the machine busier, so its frame rates read against each other and not against the table above.
+
+| Shot | Square alone | With the gate |
+| --- | --- | --- |
+| square | 130 calls, 0.46M, 13 fps | 143 calls, 0.82M, 10 to 13 fps |
+| stage | 107 calls, 0.43M, 9 fps | 125 calls, 0.92M, 8 to 10 fps |
+| overview | 134 calls, 0.46M, 11 fps | 143 calls, 0.85M, 11 fps |
+| party | 103 calls, 0.42M, 14 fps | 132 calls, 0.83M, 12 to 13 fps |
+| jewels | 105 calls, 0.43M, 9 fps | 124 calls, 0.87M, 9 fps |
+| spices | 101 calls, 0.42M, 9 fps | 123 calls, 0.87M, 8 to 12 fps |
+| fortune | 103 calls, 0.43M, 10 fps | 122 calls, 0.91M, 10 fps |
+| fire | 101 calls, 0.42M, 11 fps | 122 calls, 0.92M, 8 to 11 fps |
+
+The gate adds about 0.4M triangles, up to 29 draw calls and 419 people of the queue, most of them out of sight. Frame rate holds within what two runs differ by.
 
 ## Later
 
