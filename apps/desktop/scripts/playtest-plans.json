@@ -450,6 +450,137 @@
       "thalbern": "Thalbern stays in the thicket, bow ready, and watches."
     }
   },
+  "cargo-heist": {
+    "adventure": "covert-cargo",
+    "hero": "1749307435667",
+    "party": [
+      "1749159962941",
+      "1749307435667",
+      "thalbern"
+    ],
+    "rolls": [
+      18,
+      16,
+      19,
+      17,
+      20,
+      15,
+      18,
+      19,
+      16,
+      20
+    ],
+    "lines": {
+      "the-shipment": {
+        "1749159962941": [
+          "Lyra casts Detect Magic on the crate, then shakes her head. “There's no magic in this. It's a fake.”"
+        ],
+        "1749307435667": [
+          "Poppen creeps quietly down the gangway onto the foredeck right beside the cabin door."
+        ],
+        "thalbern": [
+          "Thalbern searches the bank for any other watchers."
+        ]
+      },
+      "the-fake": {
+        "1749159962941": [
+          "“I know what I felt. Nothing. Check it yourself.”",
+          "Lyra shrugs. “Pay him if you want. It's your masters' money.”"
+        ],
+        "1749307435667": [
+          "Poppen slips up behind Silas at the cabin door and tries to pickpocket Silas's coin purse.",
+          "Poppen crouches back outside the cabin door and listens."
+        ],
+        "thalbern": [
+          "Thalbern stays low in the thicket and watches the cabin windows."
+        ]
+      },
+      "the-disturbance": {
+        "1749159962941": [
+          "Lyra nods to Silas. “It's real. Pay the elf and be done with it.”"
+        ],
+        "1749307435667": [
+          "Poppen ducks back into the shadows by the cabin door and hides."
+        ],
+        "thalbern": [
+          "Thalbern stays perfectly still in the thicket."
+        ]
+      },
+      "the-transaction": {
+        "1749159962941": [
+          "Lyra asks Silas when she will be paid."
+        ],
+        "1749307435667": [
+          "Poppen crouches outside the cabin door, daggers ready."
+        ],
+        "thalbern": [
+          "Thalbern nocks an arrow under the window."
+        ]
+      },
+      "battle-on-the-boat": {
+        "1749159962941": [
+          "Lyra casts Magic Missile at Silas.",
+          "Lyra casts Ray of Frost at Reinhard.",
+          "Lyra casts Ray of Frost at whoever is still standing."
+        ],
+        "1749307435667": [
+          "Poppen darts into the cabin and stabs Silas with his dagger.",
+          "Poppen stabs Reinhard with his dagger.",
+          "Poppen keeps stabbing whichever man is still standing."
+        ],
+        "thalbern": [
+          "Thalbern shoots Reinhard through the open window.",
+          "Thalbern shoots Silas through the open window.",
+          "Thalbern keeps shooting whichever man is still up."
+        ]
+      },
+      "the-crate": {
+        "1749159962941": [
+          "Lyra casts Light on her quarterstaff to illuminate the dim cabin.",
+          "“We go to Kordavos and find the Blackthorns.”"
+        ],
+        "1749307435667": [
+          "Poppen pulls out his thieves' tools and picks the iron padlock on the crate.",
+          "Poppen peers into the open crate and grins. “Too heavy to fence tonight. Kordavos it is.”"
+        ],
+        "thalbern": [
+          "Thalbern closely examines the crate's iron bands and wax seal for any hidden marks or papers.",
+          "Thalbern looks over the carved stone inside. “This is the Valkaran relic I came for. We go to Kordavos for help.”"
+        ]
+      },
+      "overboard": {
+        "1749159962941": [
+          "Lyra, shivering, looks at the stranger. “Who are you? Did you see where they went?”",
+          "“That boat is going to Kordavos. I'm going after it.”"
+        ],
+        "1749307435667": [
+          "Poppen steps out to the bank. “That looked cold. Name's Poppen. You all right?”",
+          "“Kordavos it is. I'm coming.”"
+        ],
+        "thalbern": [
+          "Thalbern comes out of the thicket and checks the woman for wounds. “I'm Thalbern. That boat carries stolen relics.”",
+          "“We follow it to Kordavos.”"
+        ]
+      },
+      "the-escape": {
+        "1749159962941": [
+          "Lyra runs into the woods toward the city.",
+          "Lyra heads for Kordavos."
+        ],
+        "1749307435667": [
+          "Poppen follows the woman into the woods."
+        ],
+        "thalbern": [
+          "Thalbern follows the boat downriver toward Kordavos."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra watches closely.",
+      "1749307435667": "Poppen keeps low and watches.",
+      "thalbern": "Thalbern watches, bow ready."
+    }
+  },
   "road-clicks": {
     "adventure": "the-road-to-kordavos",
     "hero": "1749307435667",
@@ -543,7 +674,7 @@
       "battle-on-the-boat": {
         "1749159962941": [
           "Lyra casts Magic Missile at Silas.",
-          "Lyra casts Magic Missile at Reinhard.",
+          "Lyra casts Ray of Frost at Reinhard.",
           "Lyra casts Ray of Frost at whoever is still standing."
         ],
         "1749307435667": [
