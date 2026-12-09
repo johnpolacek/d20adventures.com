@@ -21,7 +21,7 @@ image: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-m
 
 {place: treeLine} Eyes shine in the tree line.
 
-{actor: owlbear, from: treeLine, pace: walk} An owlbear shoulders out of the undergrowth, fifteen feet of bear with the head of an owl. It is in no hurry.
+{actor: owlbear, from: treeLine, pace: walk} An owlbear shoulders out of the undergrowth, fifteen feet of bear with the head of an owl.
 
 {actor: owlbear} It stops on the trail and tastes the air.
 
