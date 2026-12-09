@@ -446,16 +446,10 @@ test("roll-requirement-service auto-fails sight checks in darkness, applies Dim 
     roll: rollFour,
     at: { x: 0, y: 0 },
   })
-  const beats = castBeats(
-    { step: "reply", character: "lyra" },
-    lyra,
-    spell("light"),
-    lightCast,
-    new Map([
-      ["lyra", "Lyra"],
-      ["poppen", "Poppen"],
-    ])
-  )
+  const beats = castBeats({ step: "reply", character: "lyra" }, lyra, spell("light"), lightCast, {
+    lyra: "Lyra",
+    poppen: "Poppen",
+  })
   assert.equal(beats[0]?.kind, "feature")
   if (beats[0]?.kind === "feature") assert.equal(beats[0].text, "Lyra casts Light.")
 })
