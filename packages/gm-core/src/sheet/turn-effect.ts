@@ -81,7 +81,7 @@ export const positionSchema = z.strictObject({ x: z.number(), y: z.number() })
  * The reactions every character may have, beside a class's own, which its class file names (./classes): "uncanny-dodge",
  * "cutting-words".
  */
-export const reactionIds = ["opportunity-attack", "shield", "parry", "counterspell"] as const
+export const reactionIds = ["opportunity-attack", "shield", "parry", "counterspell", "hellish-rebuke", "feather-fall"] as const
 export const reactionIdSchema = z.string()
 export type ReactionId = z.infer<typeof reactionIdSchema>
 

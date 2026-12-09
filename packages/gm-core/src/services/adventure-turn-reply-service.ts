@@ -24,7 +24,7 @@ import type { AdventurePlan } from "../types/adventure-plan"
 import type { Character } from "../types/character"
 import { rollD20, rollDie } from "../utils/game-utils"
 import { useBonus } from "./bonus-action"
-import { heroMove } from "./hero-move"
+import { heroMove, heroMoveAfter } from "./hero-move"
 import { createRollRequirementService, type TurnReading } from "./roll-requirement-service"
 
 export function createAdventureTurnReplyService(ports: GmPorts) {
@@ -173,8 +173,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
    * turn is lost.
    */
   async function applyReading(args: { turnId: string; characterId: string; reading: TurnReading; rules?: DeathRules; lighting?: Lighting }): Promise<{ fell?: true }> {
-    const { action, bonus, move, ruling, rest, choices, loud, autoUnlock } = args.reading
-    if (!action && !bonus && !move && !ruling && !rest && !choices && !loud && !autoUnlock) return {}
+    const { action, bonus, spendsBonus, move, moveAfter, ruling, rest, choices, loud, autoUnlock } = args.reading
+    if (!action && !bonus && !spendsBonus && !move && !moveAfter && !ruling && !rest && !choices && !loud && !autoUnlock) return {}
     const turn = await ports.store.getTurn({ turnId: args.turnId })
     if (!turn) throw new Error("Turn not found")
     // The move comes first: the hero stands where it took them before anything else of the turn is resolved. Those
@@ -243,7 +243,38 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     if (used) characters = used.characters
     const taken = action ? takeAction(characters, args.characterId, action) : undefined
     if (taken) characters = taken.characters
-    console.log("[LLM] Reading applied:", { bonus: used?.fact ?? "none", action: taken?.fact ?? "none", move: move ?? "none", ruling: ruling?.text ?? "none" })
+    // Track Action / Bonus Action spend in combat on the turn slot.
+    const spentActionInCombat = args.reading.fight !== false && !!taken?.fact
+    const spentBonusInCombat = args.reading.fight !== false && !!(spendsBonus || used?.fact || used?.beats.length)
+    if (spentActionInCombat || spentBonusInCombat) {
+      characters = characters.map((character) =>
+        character.id === args.characterId
+          ? { ...character, ...(spentActionInCombat ? { actionUsed: true } : {}), ...(spentBonusInCombat ? { bonusActionUsed: true } : {}) }
+          : character
+      )
+    }
+    // Move-Attack-Move for turns with no pending roll/cast/feature: execute deferred post-action movement now.
+    const afterBeats: StoryBeat[] = []
+    if (moveAfter && !args.reading.roll && !args.reading.cast && !args.reading.feature) {
+      const floor = await ports.content.floor?.(turn.encounterId)
+      const afterMoved = heroMoveAfter({
+        characters,
+        moverId: args.characterId,
+        moveAfter,
+        floor,
+        by: { step: "reply", character: args.characterId },
+        rules: args.rules,
+        lighting: args.lighting,
+      })
+      characters = afterMoved.characters
+      afterBeats.push(...afterMoved.beats)
+      if (afterMoved.stopped) {
+        const told = [...leaving, ...chose, ...(used?.beats ?? []), ...afterBeats]
+        await ports.store.mergeTurn({ turnId: args.turnId, appendStory: told, patchCharacters: diffCharacters(turn.characters as TurnCharacter[], characters), updatedAt: Date.now() })
+        return { fell: true }
+      }
+    }
+    console.log("[LLM] Reading applied:", { bonus: used?.fact ?? "none", action: taken?.fact ?? "none", move: move ?? "none", moveAfter: moveAfter ?? "none", ruling: ruling?.text ?? "none" })
     // A rest is the whole party's: every hero takes it, and each one's gains are told as an entry of their own.
     const resting = rest ? partyRest(characters, rest, rollDie) : undefined
     if (resting) characters = resting.characters
@@ -254,12 +285,12 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       name: restName(rest ?? "short"),
       text: facts.join(" "),
     }))
-    if (!used?.beats.length && !taken?.fact && !move && !ruling && !resting && !choices && !noise?.text && !autoUnlock) return {}
+    if (!used?.beats.length && !taken?.fact && !move && !afterBeats.length && !spendsBonus && !ruling && !resting && !choices && !noise?.text && !autoUnlock) return {}
     // What the rules of space would not allow is told as an entry of its own, so the story does not keep an attack that was never made.
     const ruled: StoryBeat[] = ruling ? [{ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: ruling.name, text: ruling.text }] : []
     const unlocked: StoryBeat[] = autoUnlock ? [autoUnlock.beat] : []
     const feature: StoryBeat[] = used?.beats ?? []
-    const told = [...leaving, ...chose, ...feature, ...ruled, ...unlocked, ...restBeats]
+    const told = [...leaving, ...chose, ...feature, ...afterBeats, ...ruled, ...unlocked, ...restBeats]
     // Merged, never written whole, so a beat another hero committed meanwhile is kept (../story/merge-turn).
     await ports.store.mergeTurn({ turnId: args.turnId, appendStory: told, patchCharacters: diffCharacters(turn.characters as TurnCharacter[], characters), updatedAt: Date.now() })
     if (autoUnlock) {

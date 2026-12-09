@@ -145,3 +145,30 @@ export const wardingBond: SpellRules = {
     resistances: () => damageTypeIds,
   },
 }
+
+/**
+ * Sanctuary (SRD 5.2.1, p. 159): Level 1 Cleric, Bonus Action, 30 ft, 1 minute, no Concentration.
+ * Any creature who targets the warded creature with an attack roll or a damaging spell (not an area of effect)
+ * must succeed on a Wisdom saving throw against the caster's spell save DC or lose the attack/spell.
+ * Ends early if the warded creature makes an attack roll, casts a spell, or deals damage.
+ */
+export const sanctuary: SpellRules = {
+  spells: ["sanctuary"],
+  savedAtCast: () => false,
+  cast: (cast) => {
+    for (const id of cast.targets) {
+      const target = cast.find(id)
+      if (!target?.spellEffects?.some((effect) => effect.spell === cast.spell.id)) continue
+      const withDc = {
+        ...target,
+        spellEffects: target.spellEffects.map((effect) => (effect.spell === cast.spell.id ? { ...effect, amount: cast.casting.saveDc } : effect)),
+      }
+      cast.put(withDc)
+      cast.facts.push(`${target.name} is warded by Sanctuary (DC ${cast.casting.saveDc} Wisdom save to attack or target with a damaging spell).`)
+    }
+  },
+  held: {
+    wardSave: { ability: "wis", against: "attack-or-damaging-spell" },
+    endsOnAttackOrDamage: true,
+  },
+}

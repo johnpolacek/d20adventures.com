@@ -22,7 +22,15 @@ const on = z.enum(["success", "failure", "always"])
  * and the engine applies it.
  */
 export const stakeSchema = z.union([
-  z.object({ on, target: z.string(), kind: z.enum(["damage", "healing"]), dice: printedDiceSchema, type: damageTypeIdSchema.optional() }),
+  z.object({
+    on,
+    target: z.string(),
+    kind: z.enum(["damage", "healing"]),
+    dice: printedDiceSchema,
+    type: damageTypeIdSchema.optional(),
+    /** Marks falling damage so Feather Fall can trigger as a Reaction before it lands. */
+    cause: z.literal("fall").optional(),
+  }),
   z.object({
     on,
     target: z.string(),

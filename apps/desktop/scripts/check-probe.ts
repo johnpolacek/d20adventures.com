@@ -142,6 +142,14 @@ type Probe = {
   extraNpcs?: Array<{ id: string; name: string; statBlock: string; side?: Side }>
   // Optional engine-tracked hazard state override (locks/traps/secrets/stolen) for this probe.
   hazards?: Partial<HazardRuntimeState>
+  // Combat turn-slot economy flags already spent before this action (actionUsed, bonusActionUsed, movementUsed).
+  actionUsed?: boolean
+  bonusActionUsed?: boolean
+  movementUsed?: number
+  // Expected Two-Weapon Fighting / Nick off-hand attack queued on `roll.after.offHand` (or `"none"`).
+  offHand?: { weapon: string; nick?: boolean } | "none"
+  // Expected Move-Attack-Move post-action move on `reading.moveAfter` / `roll.after.moveAfter`.
+  movedAfter?: { to?: string; away?: string; spot?: RoomSpot; any?: true; none?: true }
 }
 // A stake as a scene writes it: damage or healing, or a condition given ("condition") or ended ("end-condition").
 type Wanted = { on: string; target: string; kind: string; condition?: string }
@@ -177,7 +185,12 @@ export async function prepareProbe(probe: Probe) {
   })
   const premade = loadProbeHero(probe.adventure, probe.hero)
   const holds = probe.held ? { spellEffects: [{ spell: probe.held.spell, by: premade.id, amount: probe.held.slot }], concentration: { spell: probe.held.spell } } : {}
-  const hero: Character = bears({ ...premade, ...(probe.sheet ? { sheet: { ...premade.sheet, ...probe.sheet } as Sheet } : {}), ...holds, ...(probe.shape ? { shape: probe.shape } : {}), type: "pc" })
+  const turnEconomy = {
+    ...(probe.actionUsed ? { actionUsed: true } : {}),
+    ...(probe.bonusActionUsed ? { bonusActionUsed: true } : {}),
+    ...(probe.movementUsed !== undefined ? { movementUsed: probe.movementUsed } : {}),
+  }
+  const hero: Character = bears({ ...premade, ...(probe.sheet ? { sheet: { ...premade.sheet, ...probe.sheet } as Sheet } : {}), ...holds, ...(probe.shape ? { shape: probe.shape } : {}), ...turnEconomy, type: "pc" })
   const encounter = pack.artifacts.encounters[probe.encounter]
   if (!encounter) throw new Error(`${probe.id}: no encounter ${probe.encounter}`)
   const floor = probe.floor ? await encounterFloor(probe.encounter) : undefined
@@ -502,6 +515,12 @@ async function runOnce(probe: Probe, provider: string, modelName: string | undef
       if (probe.attack && got.attack.weapon !== probe.attack.weapon) faults.push(`weapon ${got.attack.weapon}, wanted ${probe.attack.weapon}`)
       if (probe.attack && got.attack.target !== probe.attack.target) faults.push(`target ${got.attack.target}, wanted ${probe.attack.target}`)
       if (probe.cover && (got.attack.cover ?? "none") !== probe.cover) faults.push(`cover ${got.attack.cover ?? "none"}, wanted ${probe.cover}`)
+      if (probe.offHand === "none" && got.after?.offHand) faults.push(`off-hand ${got.after.offHand.weapon}, wanted none`)
+      if (probe.offHand && probe.offHand !== "none") {
+        const oh = got.after?.offHand
+        if (!oh || oh.weapon !== probe.offHand.weapon) faults.push(`off-hand ${oh?.weapon ?? "none"}, wanted ${probe.offHand.weapon}`)
+        if (probe.offHand.nick !== undefined && !!oh?.nick !== probe.offHand.nick) faults.push(`off-hand nick ${!!oh?.nick}, wanted ${probe.offHand.nick}`)
+      }
     } else if (got && "check" in got) {
       // A Search (vs hider's Stealth) or engine-tracked hazard/pickpocket (authored DC or Passive Perception) is not bound to the 5-step ladder.
       if (!got.rollType.startsWith("Search") && !got.hazard && !Object.values(DIFFICULTY_CLASSES).includes(got.difficulty as 5)) faults.push(`target ${got.difficulty} is off the ladder`)
@@ -515,6 +534,14 @@ async function runOnce(probe: Probe, provider: string, modelName: string | undef
         if ((picked.slice().sort().join(", ") || "none") !== wanted) faults.push(`stakes ${picked.join(", ") || "none"}, wanted ${wanted}`)
       }
       for (const stake of probe.gives ?? []) if (!picked.includes(wants(stake))) faults.push(`stakes ${picked.join(", ") || "none"}, wanted ${wants(stake)} among them`)
+    }
+    if (probe.movedAfter) {
+      const ma = reading.moveAfter ?? got?.after?.moveAfter
+      if (probe.movedAfter.none && ma) faults.push(`moved after acting, wanted no post-action move`)
+      if (probe.movedAfter.any && !ma) faults.push(`no post-action move, wanted move-attack-move`)
+      if (probe.movedAfter.to && ma?.to !== probe.movedAfter.to) faults.push(`moved after to ${ma?.to ?? "none"}, wanted ${probe.movedAfter.to}`)
+      if (probe.movedAfter.away && ma?.away !== probe.movedAfter.away) faults.push(`moved after away from ${ma?.away ?? "none"}, wanted ${probe.movedAfter.away}`)
+      if (probe.movedAfter.spot && ma?.spot !== probe.movedAfter.spot) faults.push(`moved after to spot ${ma?.spot ?? "none"}, wanted ${probe.movedAfter.spot}`)
     }
     return {
       id: probe.id,

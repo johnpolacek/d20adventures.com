@@ -1,9 +1,23 @@
 import { damageTypeIdSchema, skillIdSchema } from "@d20/srd"
 import { z } from "zod"
 import { checkSchema, rollModes } from "../sheet/check"
+import { ROOM_SPOTS } from "../sheet/room"
 import { stakeSchema } from "../sheet/stakes"
 
 const point = z.object({ x: z.number(), y: z.number() })
+
+/** Deferred post-action movement for Move-Attack-Move split movement (resolved after the final roll using remaining Speed). */
+export const moveAfterSchema = z.object({
+  to: z.string().optional(),
+  away: z.string().optional(),
+  feet: z.number().optional(),
+  spot: z.enum(ROOM_SPOTS).optional(),
+  dash: z.literal(true).optional(),
+  disengaged: z.literal(true).optional(),
+  fight: z.literal(false).optional(),
+  extra: z.number().optional(),
+})
+export type MoveAfter = z.infer<typeof moveAfterSchema>
 
 /** Closed set of follow-up roll flags carried on `RollRequirement.after`. */
 export const FOLLOW_KEYS = [
@@ -51,6 +65,14 @@ const asked = {
     .object({
       attacks: z.number().int().min(1).optional().describe("Attacks of the Attack action still to make after this one, with the same weapon"),
       multiattack: z.array(z.array(z.string()).min(1)).min(1).optional().describe("The attacks of an NPC's Multiattack still to make after this one, each the ids of the attacks it may be made with"),
+      offHand: z
+        .object({
+          weapon: z.string(),
+          nick: z.literal(true).optional(),
+        })
+        .optional()
+        .describe("A Two-Weapon Fighting extra attack with a Light weapon (part of the Attack action when Nick mastery applies, else the Bonus Action)"),
+      moveAfter: moveAfterSchema.optional().describe("Move-Attack-Move: movement taken after the action/attacks finish, using remaining Speed"),
       struck: z.array(z.string()).optional().describe("Who has been attacked this turn, by id"),
       ...followFlagFields,
     })
@@ -103,6 +125,8 @@ export const rollRequirementSchema = z.union([
         .describe("What class features the attacker chose for this attack, by the key of each choice (../sheet/class-rules.ts): a Cunning Strike's cunning"),
       charge: z.number().optional().describe("Feet the attacker moved straight toward the target immediately before this attack, for a stat block's charge"),
       thrown: z.literal(true).optional().describe("A Thrown weapon thrown, not held: it leaves the hand and lands by the target (../sheet/ammunition.ts)"),
+      offHand: z.literal(true).optional().describe("Two-Weapon Fighting extra attack with a Light weapon (omits positive ability modifier on damage unless Two-Weapon Fighting feat)"),
+      nick: z.literal(true).optional().describe("Nick weapon mastery used for this Light off-hand attack (counts as part of the Attack action, once per turn)"),
     }),
     ...asked,
   }),
@@ -136,6 +160,7 @@ export const rollRequirementSchema = z.union([
         .array(z.object({ index: z.number().int().min(0), count: z.number().int().min(1) }))
         .optional()
         .describe("The valuables in the caster's pack the spell consumes as its costly Material component, by place and how many (../sheet/costly-materials.ts)"),
+      weapon: z.string().optional().describe("For a weapon-attack cantrip (True Strike): the proficient weapon id used in the casting"),
     }),
     ...asked,
   }),

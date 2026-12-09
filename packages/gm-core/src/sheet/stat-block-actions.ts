@@ -1,19 +1,22 @@
-import type { AbilityId, ConditionId, DamageTypeId } from "@d20/srd"
+import type { AbilityId, ConditionId, DamageTypeId, Size } from "@d20/srd"
 import type { Area, Monster, MonsterFeature } from "@d20/srd/schema/monsters"
 import { isDead } from "../utils/turn-actors"
 import { actionId, type DamagePart, damageTaken, defensesOf, rollDamage } from "./attack"
 import { blockOf } from "./blocks"
 import type { BonusAction, BonusActionRule } from "./class-rules"
 import type { ConditionSpan } from "./condition-entry"
-import { conditionName, withCondition } from "./conditions"
+import { conditionName, hasCondition, withCondition } from "./conditions"
 import { afterHarm, type DeathRules, enduredWords, type Fate, wardedWords, withDamage } from "./death"
+import { shovedTo } from "./floor-areas"
 import type { ConditionChange, Harm } from "./harm"
 import { hitPointsOf } from "./hit-points"
+import { noLargerThan } from "./hit-riders"
 import { legendaryResistanceWords, withLegendaryResistanceSpent } from "./legendary-resistance"
 import { typesTaken } from "./monster-traits"
 import { damageOnSave, rescueWords, withRescueSpent } from "./save-rules"
 import { shapeOf } from "./shape"
-import { coverBonus } from "./space"
+import { areEnemies } from "./sides"
+import { coverBonus, type Floor, type Point, sizeOf } from "./space"
 import { type Cast, type Castee, rollSave, type SaveRoll, spellById } from "./spells"
 
 /**
@@ -37,8 +40,11 @@ import { type Cast, type Castee, rollSave, type SaveRoll, spellById } from "./sp
 export const BONUS_TAKES = ["dash", "disengage", "hide"] as const
 export type BonusTake = (typeof BONUS_TAKES)[number]
 
-/** A Bonus Action of a stat block, as read: the actions it takes, or the spells it casts. */
-export type BlockBonus = { feature: MonsterFeature; takes: BonusTake[] } | { feature: MonsterFeature; casts: string[] }
+/** A Bonus Action of a stat block, as read: the actions it takes, the spells it casts, or a save action (Trample, Captain's Charm, Quick Grapple). */
+export type BlockBonus =
+  | { feature: MonsterFeature; takes: BonusTake[]; both?: true }
+  | { feature: MonsterFeature; casts: string[] }
+  | { feature: MonsterFeature; saveAction: BlockAction }
 
 /** One of a stat block's actions that is a save, as read. */
 export type BlockAction = {
@@ -49,14 +55,24 @@ export type BlockAction = {
   dc: number
   /** Where it falls: an area of the creature's own (a Cone, a Line, an Emanation), or an area or one creature at a range. */
   area?: Area
+  /** Only enemies are affected by the area (Planetar's Holy Burst, Rakshasa's Baleful Command). */
+  selective?: true
   /** How far from the creature its one target, or its area's centre, may be, in feet. */
   range?: number
+  /** Target must be this size or smaller (Constrictor Snake's Constrict, Bugbear Stalker's Quick Grapple). */
+  maxSize?: Size
+  /** Target must currently be Grappled by the actor (Glabrezu's Pummel, Otyugh's Tentacle Slam). */
+  grappledByActor?: true
+  /** Target must currently have this condition (Elephant/Gorgon/Mammoth's Trample on a Prone target). */
+  targetCondition?: ConditionId
   /** The damage a failed save takes, rolled once for all. */
   damage: DamagePart[]
   /** Half of it on a success. Otherwise a success takes none. */
   half: boolean
+  /** Forced push straight away from the actor on a failed save, in feet (Bronze Dragons' Repulsion Breath). */
+  push?: number
   /** The conditions a failed save gives, each with how long it lasts. */
-  conditions: { condition: ConditionId; span?: ConditionSpan; lasts: "target" | "source" | "until-source" | "own" }[]
+  conditions: { condition: ConditionId; span?: ConditionSpan; lasts: "target" | "source" | "until-source" | "own"; escapeDc?: number }[]
   /** "Recharge 5–6": the d6 rolls that restore its one use. */
   recharge?: { min: number; max: number }
   /** Uses a day, or until a rest. */
@@ -79,7 +95,16 @@ export function readBlockBonus(feature: MonsterFeature): BlockBonus | { unread: 
     if (!feature.spellcasting?.sameAsSpellcasting) return { unread: "a casting with its own ability" }
     return { feature, casts: spells.map((spell) => spell.id) }
   }
+  if (feature.saves && !feature.attack) {
+    const parsed = readBlockAction(feature)
+    if (parsed && !("unread" in parsed)) return { feature, saveAction: parsed }
+    return { unread: "a Bonus Action with a save, an attack or damage" }
+  }
   if (feature.saves || feature.attack || feature.damage) return { unread: "a Bonus Action with a save, an attack or damage" }
+  const bothTaken = new RegExp(`^${SUBJECT} takes the (Dash|Disengage|Hide) and (Dash|Disengage|Hide) actions\\.$`).exec(feature.text)
+  if (bothTaken) {
+    return { feature, takes: [TAKES_WORDS[bothTaken[1]], TAKES_WORDS[bothTaken[2]]], both: true }
+  }
   const taken = new RegExp(`^${SUBJECT} takes the (Dash|Disengage|Hide)((?:(?:,? or |, )(?:Dash|Disengage|Hide))*) action\\.$`).exec(feature.text)
   if (!taken) return { unread: "a Bonus Action that takes no action of a turn" }
   const names = [taken[1], ...taken[2].split(/,? or |, /).filter(Boolean)]
@@ -88,7 +113,9 @@ export function readBlockBonus(feature: MonsterFeature): BlockBonus | { unread: 
 
 // "until the end of its next turn", "until the end of the dragon’s next turn", "until the start of the ghost’s next turn".
 const SPAN = `(?: until the (end|start) of (its|${SUBJECT}[’']s) next turn)?`
-const CONDITION = `the target has the ([A-Z][a-z]+) condition${SPAN}`
+const COND_WORD = "([A-Z][a-z]+)"
+const CONDITION = `the target has the ${COND_WORD}(?: and ${COND_WORD})? conditions?(?: \\(escape DC (\\d+)\\))?${SPAN}`
+const SIZE_WORD = "(Tiny|Small|Medium|Large|Huge|Gargantuan)"
 
 /**
  * One of a stat block's actions, read. An action that is a save is read when its words are only these, with the
@@ -130,50 +157,95 @@ export function readBlockAction(feature: MonsterFeature): ActionRead {
   // Who makes the save.
   const area = feature.area
   let range: number | undefined
+  let selective: true | undefined
+  let maxSize: Size | undefined
+  let grappledByActor: true | undefined
+  let targetCondition: ConditionId | undefined
+  const whoPrefix = "each (creature|enemy)(?: and each object that isn[’']t being worn or carried)?"
   const sizes = {
-    cone: /^each creature in an? (\d+)-foot Cone$/,
-    line: /^each creature in an? (\d+)-foot-long, (\d+)-foot-wide Line$/,
-    emanation: new RegExp(`^each creature in an? (\\d+)-foot Emanation originating from ${SUBJECT}$`),
-    sphere: /^each creature in an? (\d+)-foot-radius Sphere centered on a point within (\d+) feet$/,
+    cone: new RegExp(`^${whoPrefix} in an? (\\d+)-foot Cone$`),
+    line: new RegExp(`^${whoPrefix} in an? (\\d+)-foot-long, (\\d+)-foot-wide Line$`),
+    emanation: new RegExp(`^${whoPrefix} in an? (\\d+)-foot Emanation originating from ${SUBJECT}$`),
+    sphere: new RegExp(`^${whoPrefix} in an? (\\d+)-foot-radius Sphere centered on a point(?: ${SUBJECT.replace("[Tt]", "t")} can see)? within (\\d+) feet$`),
+    cylinder: new RegExp(`^${whoPrefix} in an? (\\d+)-foot-radius, (\\d+)-foot-high Cylinder originating from a point(?: ${SUBJECT.replace("[Tt]", "t")} can see)? within (\\d+) feet$`),
   }
   if (area) {
-    if (area.selective || area.height || area.shape === "cube" || area.shape === "cylinder") return { unread: "an area the engine does not measure" }
+    if (area.shape === "cube") return { unread: "an area the engine does not measure" }
     const shaped = sizes[area.shape].exec(who)
-    if (!shaped || Number(shaped[1]) !== area.size || (area.shape === "line" && Number(shaped[2]) !== area.width)) return { unread: "who makes the save, in words the reader does not know" }
-    if (area.shape === "sphere") range = Number(shaped[2])
+    if (!shaped || Number(shaped[2]) !== area.size) return { unread: "who makes the save, in words the reader does not know" }
+    if (area.shape === "line" && Number(shaped[3]) !== area.width) return { unread: "who makes the save, in words the reader does not know" }
+    if (area.shape === "cylinder" && area.height !== undefined && Number(shaped[3]) !== area.height) return { unread: "who makes the save, in words the reader does not know" }
+    if (shaped[1] === "enemy" || area.selective) selective = true
+    if (area.shape === "sphere") range = Number(shaped[3])
+    if (area.shape === "cylinder") range = Number(shaped[4])
   } else {
+    const grappled = new RegExp(`^(?:one|each) creature Grappled by ${SUBJECT.replace("[Tt]", "t")}$`).exec(who)
+    const proneTarget = /^one creature within (\d+) feet that has the Prone condition$/.exec(who)
+    const sized = new RegExp(`^one ${SIZE_WORD} or smaller creature(?: ${SUBJECT.replace("[Tt]", "t")} can see)? within (\\d+) feet$`).exec(who)
     const one =
       new RegExp(`^one creature(?: ${SUBJECT.replace("[Tt]", "t")} can see)? within (\\d+) feet$`).exec(who) ??
       new RegExp(`^one creature within (\\d+) feet that ${SUBJECT.replace("[Tt]", "t")} can see$`).exec(who)
-    if (!one) return { unread: "who makes the save, in words the reader does not know" }
-    range = Number(one[1])
+    if (grappled) {
+      grappledByActor = true
+    } else if (proneTarget) {
+      range = Number(proneTarget[1])
+      targetCondition = "prone"
+    } else if (sized) {
+      maxSize = sized[1] as Size
+      range = Number(sized[2])
+    } else if (one) {
+      range = Number(one[1])
+    } else {
+      return { unread: "who makes the save, in words the reader does not know" }
+    }
   }
 
-  // What a failure does: damage, a condition, or both, in these words only.
+  // What a failure does: damage, a condition (or two), push + prone, or combinations, in these words only.
   const dealt = damage.length === 1 ? damage[0] : undefined
   if (damage.length > 1) return { unread: "more than one damage roll" }
   const damageWords = "(\\d+) \\((\\d+d\\d+(?: [+-] \\d+)?)\\) ([A-Z][a-z]+) damage"
-  const shapes: { pattern: RegExp; damage: boolean; condition: boolean }[] = [
-    { pattern: new RegExp(`^${damageWords}\\.$`), damage: true, condition: false },
-    { pattern: new RegExp(`^${damageWords}, and ${CONDITION}\\.$`), damage: true, condition: true },
-    { pattern: new RegExp(`^${CONDITION.replace("the target", "The target")}\\.$`), damage: false, condition: true },
-  ]
-  const shape = shapes.find((entry) => entry.pattern.test(failure))
-  if (!shape) return { unread: "a failure the reader does not know" }
-  const words = shape.pattern.exec(failure) as RegExpExecArray
-  if (shape.damage !== !!dealt || shape.condition !== (linked.length === 1)) return { unread: "the words and the data disagree on the failure" }
-  if (dealt && (words[2] !== dealt.dice || words[3].toLowerCase() !== dealt.type || Number(words[1]) !== dealt.average)) return { unread: "the words and the data disagree on the damage" }
+  const pushProne = new RegExp(`^The target is pushed up to (\\d+) feet straight away from ${SUBJECT.replace("[Tt]", "t")} and has the Prone condition\\.$`)
+  const pushMatch = pushProne.exec(failure)
+  let push: number | undefined
   const conditions: BlockAction["conditions"] = []
-  if (shape.condition) {
-    const at = shape.damage ? 4 : 1
-    const [named, edge, whose] = [words[at], words[at + 1], words[at + 2]]
-    const [link] = linked
-    if (named.toLowerCase() !== link.condition) return { unread: "the words and the data disagree on the condition" }
-    // With no end in the words, only Prone, which ends when its bearer stands.
-    if (!edge && link.condition !== "prone") return { unread: "a condition with no end the engine keeps" }
-    const lasts = !edge ? "own" : whose === "its" ? (edge === "end" ? "target" : undefined) : edge === "end" ? "source" : "until-source"
-    if (!lasts) return { unread: "a condition that ends as its bearer's turn starts" }
-    conditions.push({ condition: link.condition, ...(edge ? { span: "turn" as const } : {}), lasts })
+  if (pushMatch) {
+    if (dealt || linked.length !== 1 || linked[0].condition !== "prone") return { unread: "the words and the data disagree on the failure" }
+    push = Number(pushMatch[1])
+    conditions.push({ condition: "prone", lasts: "own" })
+  } else {
+    const shapes: { pattern: RegExp; damage: boolean; condition: boolean }[] = [
+      { pattern: new RegExp(`^${damageWords}\\.$`), damage: true, condition: false },
+      { pattern: new RegExp(`^${damageWords}, and ${CONDITION}\\.$`), damage: true, condition: true },
+      { pattern: new RegExp(`^${CONDITION.replace("the target", "The target")}\\.$`), damage: false, condition: true },
+    ]
+    const shape = shapes.find((entry) => entry.pattern.test(failure))
+    if (!shape) return { unread: "a failure the reader does not know" }
+    const words = shape.pattern.exec(failure) as RegExpExecArray
+    if (shape.damage !== !!dealt) return { unread: "the words and the data disagree on the failure" }
+    if (dealt && (words[2] !== dealt.dice || words[3].toLowerCase() !== dealt.type || Number(words[1]) !== dealt.average)) return { unread: "the words and the data disagree on the damage" }
+    if (shape.condition) {
+      const at = shape.damage ? 4 : 1
+      const [named1, named2, escapeWord, edge, whose] = [words[at], words[at + 1], words[at + 2], words[at + 3], words[at + 4]]
+      const parsedNames = [named1, named2].filter(Boolean).map((w) => w.toLowerCase())
+      if (parsedNames.length !== linked.length) return { unread: "the words and the data disagree on the failure" }
+      for (let i = 0; i < parsedNames.length; i++) {
+        const link = linked[i]
+        if (parsedNames[i] !== link.condition) return { unread: "the words and the data disagree on the condition" }
+        const escapeDc = escapeWord ? Number(escapeWord) : undefined
+        // With no end in the words, only Prone or Grappled (escape DC N) which end on standing/escaping.
+        if (!edge && link.condition !== "prone" && !(link.condition === "grappled" && escapeDc !== undefined)) return { unread: "a condition with no end the engine keeps" }
+        const lasts = !edge ? "own" : whose === "its" ? (edge === "end" ? "target" : undefined) : edge === "end" ? "source" : "until-source"
+        if (!lasts) return { unread: "a condition that ends as its bearer's turn starts" }
+        conditions.push({
+          condition: link.condition,
+          ...(edge ? { span: "turn" as const } : {}),
+          lasts,
+          ...(escapeDc !== undefined ? { escapeDc } : {}),
+        })
+      }
+    } else if (linked.length !== 0) {
+      return { unread: "the words and the data disagree on the failure" }
+    }
   }
   return {
     id: actionId(feature.name),
@@ -181,9 +253,14 @@ export function readBlockAction(feature: MonsterFeature): ActionRead {
     ability: save.ability,
     dc: save.dc,
     ...(area ? { area } : {}),
+    ...(selective ? { selective } : {}),
     ...(range !== undefined ? { range } : {}),
+    ...(maxSize ? { maxSize } : {}),
+    ...(grappledByActor ? { grappledByActor } : {}),
+    ...(targetCondition ? { targetCondition } : {}),
     damage: dealt?.dice ? [{ dice: dealt.dice, type: dealt.type as DamageTypeId }] : [],
     half: !!save.halfOnSuccess,
+    ...(push !== undefined ? { push } : {}),
     conditions,
     ...(feature.rechargeRoll ? { recharge: feature.rechargeRoll } : {}),
     ...(uses ? { uses } : {}),
@@ -227,12 +304,73 @@ export function blockActionsOf(character: Using): ReadyAction[] {
   })
 }
 
-/** A stat block's Bonus Actions that take an action of a turn, as the read's menu offers them, each with its rule. */
+/** A stat block's Bonus Actions (Dash/Disengage/Hide, Dash+Disengage, or save Bonus Actions like Trample and Quick Grapple), as the read's menu offers them, each with its rule. */
 export function blockBonusActions(character: Using): { action: BonusAction; rule: BonusActionRule }[] {
   const monster = statBlockOf(character)
-  return (monster?.bonusActions ?? []).flatMap((feature) => {
+  return (monster?.bonusActions ?? []).flatMap((feature): { action: BonusAction; rule: BonusActionRule }[] => {
     const read = readBlockBonus(feature)
+    if ("saveAction" in read) {
+      const saveAction = read.saveAction
+      const used = character.featureUses?.[saveAction.name] ?? 0
+      if (saveAction.recharge && used > 0) return []
+      const left = saveAction.uses ? Math.max(0, saveAction.uses - used) : undefined
+      if (left === 0) return []
+      const id = saveAction.id
+      const rule: BonusActionRule = {
+        id,
+        feature: feature.name,
+        name: feature.name,
+        targeted: true,
+        note: `${feature.name} is a Bonus Action save: ${blockActionWords(saveAction)}.`,
+        use: ({ characters, actor, target, roll }) => {
+          if (!target) return { characters }
+          const res = useBlockAction({
+            characters: characters as unknown as Acting[],
+            actorId: actor.id,
+            action: id,
+            actionData: saveAction,
+            targets: [target],
+            d20: () => roll(20),
+            roll,
+          })
+          return {
+            characters: res.characters as unknown as typeof characters,
+            ...(res.facts.length
+              ? {
+                  use: {
+                    feature: id,
+                    name: feature.name,
+                    target,
+                    fact: res.facts.join(" "),
+                    ...(res.harm.length ? { harm: res.harm } : {}),
+                  },
+                }
+              : {}),
+          }
+        },
+      }
+      return [{ action: { id, name: feature.name, targeted: true, ...(saveAction.uses ? { uses: saveAction.uses, left } : {}) }, rule }]
+    }
     if (!("takes" in read)) return []
+    if (read.both) {
+      const id = actionId(feature.name)
+      const name = feature.name
+      const hasDash = read.takes.includes("dash")
+      const hasDisengage = read.takes.includes("disengage")
+      const rule: BonusActionRule = {
+        id,
+        feature: feature.name,
+        name,
+        note: `${feature.name} takes both ${read.takes.map((t) => TAKE_NAMES[t]).join(" and ")} as a Bonus Action.`,
+        ...(hasDash ? { dash: true as const } : {}),
+        ...(hasDisengage ? { disengages: () => true } : {}),
+        use: ({ characters, actor }) => ({
+          characters,
+          use: { feature: id, name: feature.name, fact: `${actor.name} takes the ${read.takes.map((t) => TAKE_NAMES[t]).join(" and ")} actions as a Bonus Action.` },
+        }),
+      }
+      return [{ action: { id, name, targeted: false }, rule }]
+    }
     return read.takes.map((take) => {
       const id = `${actionId(feature.name)}-${take}`
       const name = `${feature.name}: ${TAKE_NAMES[take]}`
@@ -261,7 +399,7 @@ export function recharged<T extends Using>(character: T, roll: (sides: number) =
   const monster = statBlockOf(character)
   if (!monster || isDead(character) || !character.featureUses) return character
   let uses = character.featureUses
-  for (const feature of monster.actions ?? []) {
+  for (const feature of [...(monster.actions ?? []), ...(monster.bonusActions ?? [])]) {
     const range = feature.rechargeRoll
     if (!range || !uses[feature.name]) continue
     const die = roll(6)
@@ -278,18 +416,25 @@ export function recharged<T extends Using>(character: T, roll: (sides: number) =
 /** An action in one plain line, for the model that writes the turn and for the read. */
 export function blockActionWords(action: BlockAction): string {
   const ability = { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" }[action.ability]
+  const eachWord = action.selective ? "each enemy" : "each creature"
   const who = action.area
     ? action.area.shape === "line"
-      ? `each creature in a ${action.area.size}-foot line, ${action.area.width} feet wide, from it`
+      ? `${eachWord} in a ${action.area.size}-foot line, ${action.area.width} feet wide, from it`
       : action.area.shape === "sphere"
-        ? `each creature within ${action.area.size} feet of a point up to ${action.range} feet away`
-        : action.area.shape === "emanation"
-          ? `each creature within ${action.area.size} feet of it`
-          : `each creature in a ${action.area.size}-foot cone from it`
-    : `one creature within ${action.range} feet`
-  const failed = [...action.damage.map((part) => `${part.dice} ${part.type} damage`), ...action.conditions.map((entry) => `${conditionName(entry.condition)}${entry.span ? " for a turn" : ""}`)].join(
-    " and "
-  )
+        ? `${eachWord} within ${action.area.size} feet of a point up to ${action.range} feet away`
+        : action.area.shape === "cylinder"
+          ? `${eachWord} in a ${action.area.size}-foot-radius cylinder up to ${action.range} feet away`
+          : action.area.shape === "emanation"
+            ? `${eachWord} within ${action.area.size} feet of it`
+            : `${eachWord} in a ${action.area.size}-foot cone from it`
+    : action.grappledByActor
+      ? "a creature it has Grappled"
+      : `${action.maxSize ? `one ${action.maxSize} or smaller creature` : "one creature"}${action.targetCondition ? ` that is ${conditionName(action.targetCondition)}` : ""} within ${action.range} feet`
+  const failed = [
+    ...action.damage.map((part) => `${part.dice} ${part.type} damage`),
+    ...(action.push ? [`pushed up to ${action.push} feet away`] : []),
+    ...action.conditions.map((entry) => `${conditionName(entry.condition)}${entry.escapeDc ? ` (escape DC ${entry.escapeDc})` : entry.span ? " for a turn" : ""}`),
+  ].join(" and ")
   const success = action.damage.length ? (action.half ? ", half the damage on a success" : ", nothing on a success") : ""
   const uses = action.recharge
     ? `. Once used, it comes back only on a d6 roll of ${action.recharge.min === action.recharge.max ? action.recharge.min : `${action.recharge.min} or more`} as a later turn starts`
@@ -310,38 +455,41 @@ function standing(character: Castee, fate: Fate | undefined): string {
   return hitPoints ? `${character.name} has ${hitPoints.current} of ${hitPoints.maximum} hit points${hitPoints.current * 2 <= hitPoints.maximum ? " and is Bloodied" : ""}.` : ""
 }
 
-type Acting = Castee & { featureUses?: Record<string, number>; statBlock?: string; shape?: { form: string; hours: number } }
+type Acting = Castee & { featureUses?: Record<string, number>; statBlock?: string; shape?: { form: string; hours: number }; position?: Point }
 
-/**
- * Take one of a stat block's save actions on the targets named, who are those it falls on (the read measures an area
- * on the floor). Everyone comes back as it left them, with each save as it fell and what happened in words, in the
- * shape a spell's cast takes, so it is told by the same path. The damage is rolled once for all, each target takes it
- * through their defenses, all of it on a failure and half or none on a success. A condition a failure gives comes
- * from the creature. Its use is spent. `problem` says why nothing happened.
- *
- * The Forest Drake, a Green Dragon Wyrmling, breathes on Branka and Brother Aldric: 6d6 rolls 21, Branka fails her
- * DC 11 Constitution save and takes 21 Poison damage, Aldric succeeds and takes 10.
- */
 export function useBlockAction<T extends Acting>(args: {
   characters: readonly T[]
   actorId: string
   action: string
+  /** Optional pre-resolved BlockAction (used by Bonus Action save abilities). */
+  actionData?: BlockAction
   targets: readonly string[]
   cover?: Record<string, "half" | "three-quarters">
+  floor?: Floor
   d20: () => number
   roll: (sides: number) => number
   rules?: DeathRules
 }): Cast<T> & { problem?: string; name: string } {
   let characters = [...args.characters]
   const actor = characters.find((character) => character.id === args.actorId)
-  const action = actor ? blockActionsOf(actor).find((entry) => entry.id === args.action) : undefined
+  const action = args.actionData ?? (actor ? blockActionsOf(actor).find((entry) => entry.id === args.action) : undefined)
   const none = (problem: string) => ({ characters, targets: [], saves: [], harm: [], conditions: [], facts: [], problem, name: action?.name ?? args.action })
   if (!actor || !action) return none(`${actor?.name ?? "This character"} cannot use that now.`)
   const find = (id: string) => characters.find((character) => character.id === id)
   const put = (after: T) => {
     characters = characters.map((character) => (character.id === after.id ? after : character))
   }
-  const targets = [...new Set(args.targets)].filter((id) => id !== actor.id && find(id) && !isDead(find(id) as T)).slice(0, action.area ? undefined : 1)
+  const eligible = (id: string) => {
+    if (id === actor.id) return false
+    const t = find(id)
+    if (!t || isDead(t)) return false
+    if (action.selective && !areEnemies(actor, t)) return false
+    if (action.maxSize && !noLargerThan(t, action.maxSize)) return false
+    if (action.grappledByActor && !(t.conditions ?? []).some((c) => c.id === "grappled" && c.source === actor.id)) return false
+    if (action.targetCondition && !hasCondition(t, action.targetCondition)) return false
+    return true
+  }
+  const targets = [...new Set(args.targets)].filter(eligible).slice(0, action.area || action.grappledByActor ? undefined : 1)
   const saves: SaveRoll[] = []
   const harm: Harm[] = []
   const conditions: ConditionChange[] = []
@@ -393,13 +541,28 @@ export function useBlockAction<T extends Acting>(args: {
     } else if (rolled) words = `${verdict} and takes no damage${evaded ? ` (${evaded})` : ""}.`
     facts.push(words.replace("  ", " "))
     if (thrown.success) continue
+    // Forced push straight away from the actor (e.g. Bronze Dragon's Repulsion Breath).
+    if (action.push) {
+      const now = find(id) as T
+      if (!now.dead && actor.position && now.position) {
+        const pushedAt = shovedTo(args.floor, characters, now.position, actor.position, action.push)
+        put({ ...now, position: pushedAt })
+        facts.push(`${now.name} is pushed up to ${action.push} feet away from ${actor.name}.`)
+      } else if (!now.dead) {
+        facts.push(`${now.name} is pushed up to ${action.push} feet away from ${actor.name}.`)
+      }
+    }
     for (const entry of action.conditions) {
       const now = find(id) as T
       if (now.dead) continue
       // Until the end of the target's next turn, or the end or start of the creature's own: the engine counts a turn by
       // the rounds that begin, and the creature is taking its turn now.
       const acted = entry.lasts === "target" ? !!now.isComplete : entry.lasts === "source"
-      const given = withCondition(now, { id: entry.condition, source: actor.id, ...(entry.span ? { span: entry.span } : {}) }, { acted, present: characters })
+      const given = withCondition(
+        now,
+        { id: entry.condition, source: actor.id, ...(entry.span ? { span: entry.span } : {}), ...(entry.escapeDc !== undefined ? { dc: entry.escapeDc } : {}) },
+        { acted, present: characters }
+      )
       if (!given.given) {
         facts.push(`${now.name} cannot be ${conditionName(entry.condition)} and is not.`)
         continue
@@ -411,8 +574,10 @@ export function useBlockAction<T extends Acting>(args: {
   }
   if (!targets.length) facts.push(`${actor.name}'s ${action.name} catches no one.`)
   // The use is spent: a Recharge until it rolls back, a use a day until a rest.
-  const user = find(actor.id) as T
-  put({ ...user, featureUses: { ...user.featureUses, [action.name]: (user.featureUses?.[action.name] ?? 0) + 1 } })
+  if (action.recharge || action.uses) {
+    const user = find(actor.id) as T
+    put({ ...user, featureUses: { ...user.featureUses, [action.name]: (user.featureUses?.[action.name] ?? 0) + 1 } })
+  }
   return { characters, targets, saves, harm, conditions, facts, name: action.name }
 }
 
@@ -421,11 +586,12 @@ export function resolveBlockAction<T extends Acting>(args: {
   characters: T[]
   actorId: string
   feature: { id: string; targets: string[]; cover?: Record<string, "half" | "three-quarters"> }
+  floor?: Floor
   d20: () => number
   roll: (sides: number) => number
   rules?: DeathRules
 }): Cast<T> & { problem?: string; name: string } {
-  return useBlockAction({ ...args, action: args.feature.id, targets: args.feature.targets, cover: args.feature.cover })
+  return useBlockAction({ ...args, action: args.feature.id, targets: args.feature.targets, cover: args.feature.cover, floor: args.floor })
 }
 
 const ABILITY_NAMES: Record<AbilityId, string> = { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" }
@@ -451,7 +617,15 @@ export function statBlockLines(character: Using & { featureUses?: Record<string,
   for (const action of blockActionsOf(character)) lines.push(`${action.name}${action.left !== undefined ? ` (${action.left} left)` : ""}: ${blockActionWords(action)}.`)
   for (const feature of monster.bonusActions ?? []) {
     const read = readBlockBonus(feature)
-    if ("takes" in read) lines.push(`${feature.name}, a Bonus Action: the ${listed(read.takes.map((take) => TAKE_NAMES[take]))} action, beside its action.`)
+    if ("takes" in read)
+      lines.push(
+        `${feature.name}, a Bonus Action: the ${read.both ? read.takes.map((take) => TAKE_NAMES[take]).join(" and ") : listed(read.takes.map((take) => TAKE_NAMES[take]))} ${read.both ? "actions" : "action"}, beside its action.`
+      )
+    if ("saveAction" in read) {
+      const used = character.featureUses?.[read.saveAction.name] ?? 0
+      const ready = (!read.saveAction.recharge || used === 0) && (!read.saveAction.uses || used < read.saveAction.uses)
+      if (ready) lines.push(`${feature.name}, a Bonus Action: ${blockActionWords(read.saveAction)}.`)
+    }
     if ("casts" in read) {
       const count = typeof feature.uses?.count === "number" ? feature.uses.count : undefined
       const left = count === undefined ? undefined : Math.max(0, count - (character.featureUses?.[feature.name] ?? 0))

@@ -6,7 +6,7 @@ import type { Attack } from "./attack"
 import type { Check } from "./check"
 import type { ModeSource } from "./conditions"
 import { itemSaveModes } from "./item-effects"
-import { answerDowned, answerSaveLate, auraOnSaveLate, keepsConcentration } from "./late-rules"
+import { answerDowned, answerSaveLate, auraOnSaveLate, keepsConcentration, registerSizeDelta } from "./late-rules"
 import { freedFrom } from "./masters"
 import { sameSide } from "./sides"
 import { speciesSaveModes } from "./species-traits"
@@ -255,11 +255,48 @@ export function rollAdds(character: Bearer, kind: "attack-rolls" | "saving-throw
 }
 
 /**
- * Damage a character's own spells add to their weapon hits: Magic Weapon's bonus to damage rolls, held as the effect's
- * `amount`. For ./attack, beside `markDamage`.
+ * Damage a character's own spells add to (or subtract from) their weapon / Unarmed Strike hits:
+ * Magic Weapon's bonus, Divine Favor's +1d4 Radiant, Enlarge's +1d4, Reduce's -1d4 (min 1).
  */
-export function weaponDamageFromSpells(attacker: Bearer): { name: string; damage: { amount: number; type?: DamageTypeId } }[] {
-  return effectsOf(attacker).flatMap(({ effect, spell }) => (heldRule(spell.id)?.weapon ? [{ name: spell.name, damage: { amount: effect.amount ?? spell.rollModifier?.amount ?? 1 } }] : []))
+export function weaponDamageFromSpells(
+  attacker: Bearer,
+  options: { weapon?: boolean; unarmed?: boolean } = { weapon: true, unarmed: false }
+): { name: string; damage: { dice?: string; amount?: number; type?: DamageTypeId; subtract?: true } }[] {
+  const isWeapon = options.weapon ?? true
+  const isUnarmed = options.unarmed ?? false
+  return effectsOf(attacker).flatMap(({ effect, spell }) => {
+    const held = heldRule(spell.id)
+    const parts: { name: string; damage: { dice?: string; amount?: number; type?: DamageTypeId; subtract?: true } }[] = []
+    if (isWeapon && held?.weapon) {
+      parts.push({ name: spell.name, damage: { amount: effect.amount ?? spell.rollModifier?.amount ?? 1 } })
+    }
+    const custom = held?.weaponDamage?.(effect, { weapon: isWeapon, unarmed: isUnarmed })
+    if (custom) parts.push({ name: spell.name, damage: custom })
+    return parts
+  })
+}
+
+/** Net size category shift from lasting spells on a character: Enlarge (+1) or Reduce (-1). */
+export const sizeDeltaFromSpells = (character: Bearer): number =>
+  effectsOf(character).reduce((sum, { effect, spell }) => sum + (heldRule(spell.id)?.sizeDelta?.(effect) ?? 0), 0)
+registerSizeDelta((character) => sizeDeltaFromSpells(character as Bearer))
+
+/** Active Sanctuary-style ward on a target: forces a saving throw before an attack or single-target damaging spell can target them. */
+export function sanctuaryWardOf(target: Bearer): { spell: Spell; ability: AbilityId; dc: number; by: string } | undefined {
+  for (const { effect, spell } of effectsOf(target)) {
+    const ward = heldRule(spell.id)?.wardSave
+    if (ward && typeof effect.amount === "number") return { spell, ability: ward.ability, dc: effect.amount, by: effect.by }
+  }
+  return undefined
+}
+
+/** Strip spells that end when their bearer makes an attack roll, casts a spell, or deals damage (Sanctuary). */
+export function endOnOffense<T extends Bearer>(character: T): { character: T; ended: string[] } {
+  const ended = effectsOf(character)
+    .filter(({ spell }) => !!heldRule(spell.id)?.endsOnAttackOrDamage)
+    .map(({ spell }) => spell.name)
+  if (!ended.length) return { character, ended }
+  return { character: strip(character, (effect) => !!heldRule(effect.spell)?.endsOnAttackOrDamage), ended }
 }
 
 /** One of a character's weapon attacks as their spells make it (./spell-rules `weaponAttack`): Shillelagh's Club. */
@@ -301,10 +338,14 @@ export function attackModesFromSpells(attacker: Bearer, target: Bearer): ModeSou
   return found
 }
 
-/** Everyone after an attack roll, with the spells it used up: one that is for the next attack only is spent by it. */
+/** Everyone after an attack roll, with the spells it used up: one that is for the next attack only is spent by it, and Sanctuary ends on its bearer when they attack. */
 export function afterAttackRoll<T extends Bearer>(characters: readonly T[], attackerId: string, targetId: string): T[] {
   const once = (side: "attacked" | "attacks") => (effect: SpellEffect) => !!heldRule(effect.spell)?.once && !!heldRule(effect.spell)?.[side]
-  return characters.map((character) => (character.id === targetId ? strip(character, once("attacked")) : character.id === attackerId ? strip(character, once("attacks")) : character))
+  return characters.map((character) => {
+    if (character.id === targetId) return strip(character, once("attacked"))
+    if (character.id === attackerId) return endOnOffense(strip(character, once("attacks"))).character
+    return character
+  })
 }
 
 /** Conditions a character cannot be given while a spell is on them: Heroism shuts out Frightened. */

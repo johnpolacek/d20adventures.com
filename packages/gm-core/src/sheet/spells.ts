@@ -47,20 +47,24 @@ import { type Cover, coverBonus, type Floor, isNear, type Point } from "./space"
 import { speciesSaveModes } from "./species-traits"
 import {
   deflectedHit,
+  endOnOffense,
   healsMost,
   heldByCaster,
   lasts,
   type RollAdd,
   rollAdds,
+  sanctuaryWardOf,
   saveBonusFromSpells,
   saveModesFromSpells,
   spellEnded,
   wardedFrom,
+  weaponDamageFromSpells,
   withConcentration,
   withSpellEffect,
 } from "./spell-effects"
 import { endsBySpell } from "./spell-ends"
 import { spellLabel } from "./spell-labels"
+import { proficientWeaponsFor, trueStrikeAttack } from "./spell-mechanics/weapon-spells"
 import { areaOfSpell, type CastContext, heldRule, spellRule } from "./spell-rules"
 import { combatStatsOf } from "./stat-block"
 import { withSummoned } from "./summoned"
@@ -739,6 +743,8 @@ export function castSpell<T extends Castee>(args: {
   /** Where a spell whose area stays on the floor is put (./spell-rules `stays`, ./spell-space): its point, and a wall's other end. */
   at?: Point
   to?: Point
+  /** For a weapon-attack cantrip (True Strike): the proficient weapon id used in the casting. */
+  weapon?: string
 }): Cast<T> {
   const { spell } = args
   let characters = [...args.characters]
@@ -776,10 +782,17 @@ export function castSpell<T extends Castee>(args: {
   }
 
   // Casting a spell ends a spell on its caster that ends so (./spell-rules `endsOnCasting`): Invisibility, "The spell
-  // ends early immediately after the target ... casts a spell."
+  // ends early immediately after the target ... casts a spell." It also ends Sanctuary (`endsOnAttackOrDamage`).
   for (const id of args.again ? [] : [...new Set((caster.conditions ?? []).flatMap((entry) => entry.spell ?? []))].filter((id) => spellRule(id)?.endsOnCasting)) {
     put(spellEnded(find(caster.id) as T, (held) => held === id))
     facts.push(`${caster.name} casts a spell, and ${spellById.get(id)?.name ?? id} ends on them.`)
+  }
+  if (!args.again) {
+    const dropped = endOnOffense(find(caster.id) as T)
+    if (dropped.ended.length) {
+      put(dropped.character)
+      for (const name of dropped.ended) facts.push(`${caster.name} casts a spell, and ${name} ends on them.`)
+    }
   }
   // A spell that takes Concentration is the one its caster now holds, and one held before ends.
   if (spell.duration.concentration && !args.again) characters = withConcentration(characters, caster.id, spell.id)
@@ -914,10 +927,95 @@ export function castSpell<T extends Castee>(args: {
     facts.push(refused)
     return false
   }
+  // Sanctuary (SRD 5.2.1, p. 159): a single-target/multi-target damaging spell (not an area of effect) targeting a
+  // Sanctuary-warded creature forces the caster to pass a Wisdom save or lose targeting that creature.
+  const damagingNonArea = !areaOfSpell(spell) && (!!spell.damage?.length || !!rule?.weaponStrike)
+  const pastSanctuary = (id: string) => {
+    if (!damagingNonArea || id === caster.id) return true
+    const target = find(id)
+    const ward = target ? sanctuaryWardOf(target) : undefined
+    if (!target || !ward) return true
+    const saved = rollSave({
+      target: find(caster.id) ?? caster,
+      ability: ward.ability,
+      dc: ward.dc,
+      d20: args.d20,
+      roll: args.roll,
+      characters,
+    })
+    saves.push(saved)
+    if (saved.success) return true
+    facts.push(`${caster.name} fails a DC ${ward.dc} Wisdom save (${saved.total}) against ${target.name}'s ${ward.spell.name} and cannot target ${target.name} with ${spell.name}.`)
+    return false
+  }
   // A spell that does nothing to anyone as it is cast takes no one until it is used again (`again.onlyLater`: Flame Blade).
   // The rest of the spell passes by one it settles by how they stand (./spell-rules `settles`: Power Word Kill).
-  const taking = rule?.again?.onlyLater && !args.again ? [] : targets.filter(takes).filter((id) => args.again || !rule?.settles?.(context, find(id) as T))
+  const taking = rule?.again?.onlyLater && !args.again ? [] : targets.filter(takes).filter(pastSanctuary).filter((id) => args.again || !rule?.settles?.(context, find(id) as T))
   context.targets = taking
+
+  // Weapon-attack cantrips (True Strike): one weapon attack using spellcasting ability, Radiant or normal damage, cantrip dice scaling.
+  if (rule?.weaponStrike && taking.length) {
+    const weaponId = args.weapon ?? proficientWeaponsFor(caster)[0]?.id
+    const tsAttack = weaponId ? trueStrikeAttack(caster, weaponId, choice === "radiant" ? "radiant" : undefined) : undefined
+    const target = find(taking[0]) as T | undefined
+    if (tsAttack && target && !target.dead) {
+      const bare = combatStatsOf(target)?.armorClass
+      if (bare === undefined) throw new Error(`${target.name} has no sheet or stat block to attack.`)
+      const armorClass = bare + covered(target.id)
+      const mode = args.mode ?? "normal"
+      const dice = [...(args.attackDice ?? [])]
+      while (dice.length < (mode === "normal" ? 1 : 2)) dice.push(args.d20())
+      const roll = resolveAttack({
+        dice,
+        bonus: tsAttack.bonus - d20Penalty(caster),
+        armorClass,
+        mode,
+        adds: rollAdds(caster, "attack-rolls", args.roll),
+      })
+      let attack: SpellAttack = { target: target.id, roll, taken: 0 }
+      const what = `${caster.name}'s ${tsAttack.name}`
+      const imaged = roll.hit ? deflectedHit(target, caster, args.roll) : undefined
+      if (imaged?.deflected) {
+        put(imaged.character)
+        attacks.push({ ...attack, deflected: true })
+        facts.push(`${what} hits, ${roll.total} against Armor Class ${armorClass}, but strikes one of ${target.name}'s illusory duplicates, which is destroyed. ${target.name} takes no damage.`)
+      } else if (roll.hit) {
+        const spellMods = weaponDamageFromSpells(caster, { weapon: true, unarmed: false })
+        const extraParts: DamagePart[] = spellMods
+          .filter(({ damage: d }) => !d.subtract)
+          .map(({ damage: d }) => ({ ...(d.dice ? { dice: d.dice } : { amount: d.amount ?? 0 }), type: d.type ?? tsAttack.damage[0]?.type ?? "radiant" }))
+        let rolled = damageOf([...tsAttack.damage, ...extraParts], roll.critical)
+        const reductions = spellMods.filter(({ damage: d }) => d.subtract)
+        if (reductions.length && rolled.total > 1) {
+          const minus = reductions.reduce(
+            (sum, entry) => sum + rollDamage([{ ...(entry.damage.dice ? { dice: entry.damage.dice } : { amount: entry.damage.amount ?? 0 }), type: rolled.parts[0]?.type ?? "radiant" }], args.roll, false).total,
+            0
+          )
+          const cut = Math.min(minus, rolled.total - 1)
+          if (cut > 0 && rolled.parts.length) {
+            rolled = {
+              total: rolled.total - cut,
+              parts: [{ ...rolled.parts[0], bonus: rolled.parts[0].bonus - cut, total: Math.max(0, rolled.parts[0].total - cut) }, ...rolled.parts.slice(1)],
+            }
+          }
+        }
+        const dealt = hurt(target.id, rolled, (taken) => taken, roll.critical)
+        attack = { ...attack, damage: rolled, taken: dealt?.amount ?? 0, ...(dealt?.fate ? { fate: dealt.fate } : {}) }
+        const after = find(target.id) as T
+        facts.push(
+          `${what} ${roll.critical ? "is a CRITICAL HIT on" : "HITS"} ${target.name} (${roll.total} against Armor Class ${armorClass}) for ${attack.taken} ${attack.damage?.parts[0]?.type ?? ""} damage. ${standing(after, attack.fate)}`.replace(
+            "  ",
+            " "
+          )
+        )
+        attacks.push(attack)
+      } else {
+        facts.push(`${what} misses ${target.name} (${roll.total} against Armor Class ${armorClass}).`)
+        attacks.push(attack)
+      }
+    }
+    return done()
+  }
 
   // The spell attacks: one, or Scorching Ray's rays on the targets in turn.
   if (spell.attack && taking.length) {
@@ -1240,7 +1338,7 @@ export function heldAgain(spell: Spell, slot: number): HeldAgain | undefined {
 }
 
 /** Whether a spell makes its spell attack as it is cast: not one whose attack comes only as it is used again (Flame Blade). */
-export const attacksWhenCast = (spell: Spell): boolean => !!spell.attack && !spellRule(spell.id)?.again?.onlyLater
+export const attacksWhenCast = (spell: Spell): boolean => (!!spell.attack || !!spellRule(spell.id)?.weaponStrike) && !spellRule(spell.id)?.again?.onlyLater
 
 /**
  * A spell used again on a later turn: Spiritual Weapon's attack, Heat Metal's burn and its save, Vampiric Touch's

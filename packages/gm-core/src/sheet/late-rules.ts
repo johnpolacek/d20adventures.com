@@ -50,6 +50,16 @@ export function registerSpeed(reader: (character: object) => number | undefined)
 /** The Speed the registered reader gives a character for now (Dragon Wings), or none. */
 export const featureSpeed = (character: object): number | undefined => speedGiven?.(character)
 
+let sizeDeltaReader: ((character: object) => number) | undefined
+
+/** Set what reads a character's size category shift from lasting spells (./spell-effects `sizeDeltaFromSpells`: Enlarge/Reduce). */
+export function registerSizeDelta(reader: (character: object) => number): void {
+  sizeDeltaReader = reader
+}
+
+/** Net size category shift from lasting spells (Enlarge +1, Reduce -1), or 0. */
+export const spellSizeDelta = (character: object): number => sizeDeltaReader?.(character) ?? 0
+
 /** A Concentration save as it fell, before what the rules may still do for it: the d20s, the one that counts, and the rest. */
 type SaveThrown = { dice: number[]; natural: number; bonus: number; total: number; dc: number; success: boolean; mode: "normal" | "advantage" | "disadvantage" }
 type SaveAnswers = {

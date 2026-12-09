@@ -5,7 +5,7 @@ import type { Roller } from "./check"
 import { type Afflicted, cannotMove, exhaustionOf } from "./conditions"
 import { deriveSheet } from "./derive"
 import { speciesById } from "./house-species"
-import { featureSpeed } from "./late-rules"
+import { featureSpeed, spellSizeDelta } from "./late-rules"
 import { shapeOf } from "./shape"
 
 /**
@@ -37,17 +37,27 @@ const SPACE: Record<Size, number> = { Tiny: 2.5, Small: 5, Medium: 5, Large: 10,
 /** The width of the space a creature of a size takes, in feet: Tiny 2½, Small and Medium 5, Large 10, Huge 15, Gargantuan 20. */
 export const spaceOf = (size: Size = "Medium"): number => SPACE[size]
 
+const SIZE_ORDER: readonly Size[] = ["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"]
+
 /**
  * The size a character takes up. An NPC's is the first its stat block prints: a Guard's "Medium or Small" is Medium.
- * A hero's is the one their sheet names, or else their species' first.
+ * A hero's is the one their sheet names, or else their species' first. Lasting spells (Enlarge/Reduce) shift it by 1 category.
  */
 export function sizeOf(character: Roller): Size {
   // A hero in a Beast's shape takes up the stat block's space (./shape).
   const shape = shapeOf(character)
-  if (shape) return shape.size[0] ?? "Medium"
-  if (character.sheet) return character.sheet.size ?? speciesById.get(character.sheet.species)?.sizes[0]?.size ?? "Medium"
-  if (character.type !== "npc") return "Medium"
-  return character.size ?? blockOf(character)?.size[0] ?? "Medium"
+  const base: Size = shape
+    ? (shape.size[0] ?? "Medium")
+    : character.sheet
+      ? (character.sheet.size ?? speciesById.get(character.sheet.species)?.sizes[0]?.size ?? "Medium")
+      : character.type !== "npc"
+        ? "Medium"
+        : (character.size ?? blockOf(character)?.size[0] ?? "Medium")
+  const delta = spellSizeDelta(character)
+  if (!delta) return base
+  const idx = SIZE_ORDER.indexOf(base)
+  if (idx === -1) return base
+  return SIZE_ORDER[Math.max(0, Math.min(SIZE_ORDER.length - 1, idx + delta))]
 }
 
 // How far a creature's space reaches past a 5-foot square on each side: 2.5 feet for a Large one, none for a Tiny one.

@@ -33,6 +33,7 @@ import { attackReach, coverBonus, feetBetween, placedOf, within } from "../sheet
 import { attackModesFromSpells, saveBonusFor, saveModesFor } from "../sheet/spell-effects"
 import { endsThings } from "../sheet/spell-ends"
 import { areaOfSpell, type SpellChoice, spellRule } from "../sheet/spell-rules"
+import { proficientWeaponsFor, trueStrikeAttack } from "../sheet/spell-mechanics/weapon-spells"
 import { castInSpace, rangeFeet } from "../sheet/spell-space"
 import {
   againOf,
@@ -58,13 +59,14 @@ import { type HazardActionKind, type HazardCharacter, evaluateHazardAction, haza
 import type { DetectSkill, EncounterHazards, HazardRuntimeState } from "../sheet/hazards-state"
 import { carriedToolsOf, carriesTool, isToolId, toolById, toolPromptLines } from "../sheet/tools"
 import { actionIds } from "../sheet/turn-effect"
+import { hasNickPairing, offHandWeaponsFor, usesNick } from "../sheet/two-weapon"
 import type { StoryBeat } from "../story/beats"
 import { type CrimeRuntimeState, crimeNote } from "../story/crime-state"
 import type { TurnCharacter } from "../types/adventure"
 import { influenceRollMode, type NpcAttitude, type WorldStateEffects } from "../story/world-state"
 import type { Character } from "../types/character"
 import { hasFled, isAway, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
-import type { ChosenRoll, FreedMove, RequiredCast, RequiredFeature } from "../validations/roll-requirement-schema"
+import type { ChosenRoll, FreedMove, MoveAfter, RequiredCast, RequiredFeature } from "../validations/roll-requirement-schema"
 import { tryDecideRollPick } from "./roll-requirement-decider"
 
 // An NPC whose action the notes fix rolls nothing. Mara's lift "always happens" unless a hero spots it, yet she rolled
@@ -123,6 +125,21 @@ const rollPickSchema = z.object({
     .optional()
     .describe('A spot within a room they go to: a corner, against a wall, its far side or its middle. "moveTo" names the place whose room, left out for the room they are in'),
   moveFeet: z.number().min(0).max(240).optional().describe("How far they go, when they do not go the whole way: a step is 5, and backing off or edging toward something is 10"),
+  moveAfterTo: z
+    .string()
+    .max(80)
+    .optional()
+    .describe("Move-Attack-Move: where the character goes AFTER they act (using remaining Speed): the id of a place or someone here, from Where Things Are"),
+  moveAfterAway: z
+    .string()
+    .max(80)
+    .optional()
+    .describe("Move-Attack-Move: instead of moveAfterTo, the id of someone here they back straight away from AFTER they act"),
+  moveAfterSpot: z
+    .enum(ROOM_SPOTS)
+    .optional()
+    .describe('Move-Attack-Move: a spot within a room they move to AFTER they act ("corner", "wall", "far side", "middle")'),
+  moveAfterFeet: z.number().min(0).max(240).optional().describe("Move-Attack-Move: how far they move AFTER they act, when they do not use all remaining Speed"),
   cover: z
     .enum(["half", "three-quarters", "total"])
     .optional()
@@ -136,6 +153,7 @@ const rollPickSchema = z.object({
         size: z.enum(harmSizes).optional().describe("For damage and healing: how much, by name. The game rolls its dice"),
         dice: z.string().max(12).optional().describe('Dice the encounter instructions print for it, as printed: "4d6". They replace the size'),
         type: z.string().max(20).optional().describe("For damage: its type, such as fire, poison, bludgeoning or psychic"),
+        cause: z.enum(["fall"]).optional().describe('Set to "fall" when this damage comes from falling, so Feather Fall can react to it'),
         condition: z.string().max(20).optional().describe("For a condition given or ended: its id, such as prone, poisoned or restrained"),
         span: z.enum(conditionSpans).optional().describe("For a condition given: how long it lasts"),
         source: z.string().max(80).optional().describe("For charmed, frightened or grappled: the id of who it comes from"),
@@ -148,7 +166,7 @@ const rollPickSchema = z.object({
 
 // Someone the roller could attack: anyone else in the scene who is still up.
 type Present = Pick<TurnCharacter, "id" | "name"> &
-  Partial<Pick<TurnCharacter, "type" | "sheet" | "hitPoints" | "healthPercent" | "dead" | "fled" | "conditions" | "turnEffects" | "spellEffects" | "isComplete" | "actionUsed" | "bonusActionUsed" | "position" | "shape">> & {
+  Partial<Pick<TurnCharacter, "type" | "sheet" | "hitPoints" | "healthPercent" | "dead" | "fled" | "conditions" | "turnEffects" | "spellEffects" | "isComplete" | "actionUsed" | "bonusActionUsed" | "movementUsed" | "position" | "shape">> & {
     statBlock?: string
     side?: Side
   }
@@ -199,8 +217,12 @@ export type TurnReading = {
    * `targets`, and one that asks a choice has it in `choice` (Hex's ability).
    */
   bonus?: { feature: string; target?: string; targets?: string[]; choice?: string }
+  /** True when the turn's follow-up (such as a non-Nick Light off-hand attack) spends the hero's Bonus Action. */
+  spendsBonus?: true
   /** Where the move took the roller before they acted, and the feet it used. */
   move?: Moved
+  /** Move-Attack-Move: deferred movement taken after the action/attacks finish, using remaining Speed. */
+  moveAfter?: MoveAfter
   /** A rest the party takes, which the hero's turn is given to. */
   rest?: RestKind
   /** Something the move asked for that the rules of space do not allow, to be told in the story: an attack out of reach. */
@@ -311,17 +333,31 @@ export function createRollRequirementService(ports: GmPorts) {
     const reading = seen
       ? { ...(await readPicked(action, seen, { ...options, present: options?.present?.map((other) => (other.id === self ? (found(other as Hider) as Present) : other)) })), loud: true as const }
       : read
+    const withAfterMove = (done: TurnReading): TurnReading => {
+      if (!done.moveAfter) return done
+      const primary = primaryReadingOf(done)
+      switch (primary.kind) {
+        case "roll":
+          return { ...done, roll: { ...primary.roll, after: { ...primary.roll.after, moveAfter: done.moveAfter } } }
+        case "cast":
+          return { ...done, cast: { ...primary.cast, after: { ...primary.cast.after, moveAfter: done.moveAfter } } }
+        case "feature":
+          return { ...done, feature: { ...primary.feature, after: { ...primary.feature.after, moveAfter: done.moveAfter } } }
+        default:
+          return done
+      }
+    }
     const rule = bonusRuleFor(character, reading.bonus?.feature)
-    if (rule?.still && reading.move) {
+    if (rule?.still && (reading.move || reading.moveAfter)) {
       const { bonus: _, ...rest } = reading
-      return rest
+      return withAfterMove(rest)
     }
     const follow = followRule(rule?.follow)
     // One that strikes after the action's attacks (Flurry of Blows) goes with an attack, and beside anything else it is dropped.
     if (follow?.attack) {
-      if (reading.roll && "attack" in reading.roll) return { ...reading, roll: { ...reading.roll, after: { ...reading.roll.after, [follow.key]: true } } }
+      if (reading.roll && "attack" in reading.roll) return withAfterMove({ ...reading, roll: { ...reading.roll, after: { ...reading.roll.after, [follow.key]: true } } })
       const { bonus: _, ...rest } = reading
-      return rest
+      return withAfterMove(rest)
     }
     // A Hide taken with a Bonus Action needs somewhere to hide, as the action does, where the turn leaves them.
     const floor = options?.floor
@@ -330,27 +366,27 @@ export function createRollRequirementService(ports: GmPorts) {
       const from = others.filter((other) => areEnemies(other, character) && !isDown(other) && !isIncapacitated(other)).map((other) => other.id)
       if (!mayHide({ floor, mover: { ...character, id: self }, others, from, at: reading.move?.at, lighting: options?.lighting })) {
         const { bonus: _, ...rest } = reading
-        return { ...rest, ruling: rest.ruling ?? noCover(character.name) }
+        return withAfterMove({ ...rest, ruling: rest.ruling ?? noCover(character.name) })
       }
     }
     const first = follow?.first && self ? follow.first({ ...character, id: self } as InScene) : undefined
-    if (!follow || !first) return reading
+    if (!follow || !first) return withAfterMove(reading)
     const key = follow.key
     const primary = primaryReadingOf(reading)
     switch (primary.kind) {
       case "roll":
-        if ("check" in primary.roll && primary.roll.rollType === first.rollType) return reading
-        return { ...reading, roll: { ...primary.roll, after: { ...primary.roll.after, [key]: true } } }
+        if ("check" in primary.roll && primary.roll.rollType === first.rollType) return withAfterMove(reading)
+        return withAfterMove({ ...reading, roll: { ...primary.roll, after: { ...primary.roll.after, [key]: true } } })
       case "cast":
-        return { ...reading, cast: { ...primary.cast, after: { ...primary.cast.after, [key]: true } } }
+        return withAfterMove({ ...reading, cast: { ...primary.cast, after: { ...primary.cast.after, [key]: true } } })
       case "feature":
-        return { ...reading, feature: { ...primary.feature, after: { ...primary.feature.after, [key]: true } } }
+        return withAfterMove({ ...reading, feature: { ...primary.feature, after: { ...primary.feature.after, [key]: true } } })
       case "rest":
-        return reading
+        return withAfterMove(reading)
       case "action":
       case "ruling":
       case "none":
-        return { ...reading, roll: first as ChosenRoll }
+        return withAfterMove({ ...reading, roll: first as ChosenRoll })
     }
   }
 
@@ -398,6 +434,9 @@ export function createRollRequirementService(ports: GmPorts) {
     const givable = takers.length ? owned.map((entry) => ({ id: menuId(entry), name: itemName(entry) })) : []
     const actionUsed = Boolean((character as { actionUsed?: boolean }).actionUsed)
     const bonusActionUsed = Boolean((character as { bonusActionUsed?: boolean }).bonusActionUsed)
+    const lightOffHands = actionUsed ? [] : offHandWeaponsFor(character)
+    const canNick = hasNickPairing(character, self)
+    const offersOffHand = lightOffHands.length > 0 && (!bonusActionUsed || canNick)
     const conditions = conditionWords(character)
     const form = shapeOf(character)
     const attacks = attacksOf(character)
@@ -472,7 +511,9 @@ export function createRollRequirementService(ports: GmPorts) {
       if (label === "told") return "told by the game master"
       const kind = spell.attack
         ? "a spell attack"
-        : spell.saves
+        : spellRule(spell.id)?.weaponStrike
+          ? "a weapon attack using spellcasting ability"
+          : spell.saves
           ? "its targets save"
           : spell.healing
             ? "heals"
@@ -493,7 +534,7 @@ export function createRollRequirementService(ports: GmPorts) {
     const givers = [...new Set(knownSpells.flatMap((known) => (known.given ? [known.given.name] : [])))]
     // A hero pays a costly Material component from their pack (../sheet/costly-materials). A stat block needs none.
     const paysMaterials = !!character.sheet && character.type !== "npc"
-    const needing = paysMaterials ? knownSpells.filter((known) => !known.itemOnly && costlyMaterial(known.spell)) : []
+    const needing = paysMaterials ? knownSpells.filter((known) => !known.itemOnly && !spellRule(known.spell.id)?.weaponStrike && costlyMaterial(known.spell)) : []
     const spellLines = knownSpells.map((known) => {
       const limit = targetLimit(known.spell, known.spell.level, casterLevel, character)
       const long = longCasting(known.spell)
@@ -612,7 +653,15 @@ ${MENU("save")}
    - A hazard the notes give a saving throw for (a ward, a trap, a collapsing floor) goes off when the character does what the notes say sets it off. When their words do that and something more, such as hauling a rack aside and then hammering at the warded lock behind it, the roll is that save, at the notes' Difficulty: the rest of what they do comes with it.
    - ATTACKS: when the character attacks a creature with a weapon, their fists or a natural weapon, "check" is "attack". "weapon" is the id of one of their own attacks and "target" is the id of who they attack, both from the lists below. The game rolls against the target's Armor Class and rolls the damage, so an attack takes no "difficulty". Never read an attack as a strength or dexterity check. An attack always gives both "weapon" and "target".
      Their attacks: ${attackWords(attacks)}.
-${becoming.length ? `     With a Bonus Action that changes their shape, an attack the same turn is made in the new shape with one of its attacks: ${becoming.map((entry) => `with ${entry.id}, ${attackWords(entry.attacks)}`).join("; ")}.\n` : ""}     Who Is Here: ${targets.map((other) => `${other.id} (${[other.name, formWord(other), sideWord(other), isDown(other) ? "down at 0 hit points" : "", conditionWords(other), feetAway(other), ...sees(other)].filter(Boolean).join(", ")})`).join(", ") || "no one they could attack"}.
+${
+  offersOffHand
+    ? `     Two-Weapon Fighting: when attacking with a Light weapon and also striking with a second Light weapon this turn, set "offHandWeapon" to the second Light weapon's id (${lightOffHands.map((a) => a.id).join(", ")}). ${
+        canNick
+          ? 'With Nick mastery, the off-hand Light attack is part of the Attack action instead of the Bonus Action (once per turn), leaving "bonus" free for a Bonus Action on the same turn.'
+          : 'Without Nick mastery, the off-hand Light attack uses their Bonus Action (leave "offHandWeapon" out if they also take another Bonus Action).'
+      }\n`
+    : ""
+}${becoming.length ? `     With a Bonus Action that changes their shape, an attack the same turn is made in the new shape with one of its attacks: ${becoming.map((entry) => `with ${entry.id}, ${attackWords(entry.attacks)}`).join("; ")}.\n` : ""}     Who Is Here: ${targets.map((other) => `${other.id} (${[other.name, formWord(other), sideWord(other), isDown(other) ? "down at 0 hit points" : "", conditionWords(other), feetAway(other), ...sees(other)].filter(Boolean).join(", ")})`).join(", ") || "no one they could attack"}.
 ${awayNow.length ? `     Away: ${awayNow.map((other) => `${other.id} (${other.name})`).join(", ")}. A spell holds them out of the encounter for now. When the player's words attack one of them or cast a spell on them, "check" is still "attack" or "cast" and they are the target by their id: the game tells that they are not here.\n` : ""}     If they name a weapon they do not have, pick the closest of their own attacks. If who they attack is not in Who Is Here${awayNow.length ? " or Away" : ""}, "check" is "none". Drawing, readying or resting a hand on a weapon is not an attack.
 ${
   "type" in character && character.type === "pc"
@@ -722,7 +771,7 @@ ${
 
 10) Set what the roll puts at stake for hit points, in "harm". Most rolls put none, so leave it empty. Use it only when this roll's own outcome would wound or heal someone:
    - An act that hurts someone when it works: on "success", target them, kind "damage".
-   - A save or a check against a hazard that hurts when it fails (a trap, a fall, poison, fire): on "failure", target the character's own id, kind "damage".
+   - A save or a check against a hazard that hurts when it fails (a trap, a fall, poison, fire): on "failure", target the character's own id, kind "damage". When the damage is from falling, also set "cause": "fall" so Feather Fall can react to it.
    - A skill that heals: on "success", target who is healed, kind "healing". A potion is never a check: one the character has is among Their Bonus Actions, and one that is not there is not drunk.
    - "size" is light, moderate, heavy or severe, and the game rolls its dice. A scratch is light, a solid blow is moderate, a bad fall or a strong blast is heavy, and severe is rare. When the encounter instructions print dice for it (4d6), put them in "dice" as printed and leave "size" out.
    - "target" is an id from Who Is Here, or the character's own id${self ? `, ${self}` : ""}. Damage takes a "type": fire, cold, poison, psychic, bludgeoning and so on.
@@ -738,8 +787,9 @@ ${
 
 ${
   mover && floor
-    ? `12) MOVING: a character moves before they act, and the game walks them and measures every distance. "moveTo" is where they go: the id of a place or of someone here, from Where Things Are. "moveAway" is instead the id of someone they back straight away from. Leave both out when they stay where they are. "moveFeet" is how far, when they do not go the whole way: a step is 5, and backing off or edging toward something is 10.
-   - "moveSpot" is a spot within a room that Places do not name: "corner", "wall", "far side" or "middle". With it, "moveTo" is the place whose room it is, left out for the room they stand in, and "moveAway" is someone the spot is as far as it can be from. Going "to the corner", "against the wall", "across the room" or "to the back corner, away from the guard" is "moveSpot", never a place they already stand at.
+    ? `12) MOVING: a character can move before they act ("moveTo"/"moveAway") and also split their movement to move AFTER they act ("moveAfterTo"/"moveAfterAway") using whatever Speed remains (Move-Attack-Move). "moveTo" / "moveAfterTo" is the id of a place or of someone here, from Where Things Are. "moveAway" / "moveAfterAway" is instead the id of someone they back straight away from. Leave them out when they stay where they are. "moveFeet" / "moveAfterFeet" is how far, when they do not go the whole way: a step is 5, and backing off or edging toward something is 10.
+   - Example of split movement: "I rush up to Barok, slash him, and duck back behind the crate" → melee attack closes with Barok (or "moveTo" Barok), and "moveAfterTo" is the crate (or "moveAfterAway" is Barok). Use "moveAfter*" ONLY when the player explicitly moves after acting (retreating, falling back, repositioning after an attack or spell).
+   - "moveSpot" / "moveAfterSpot" is a spot within a room that Places do not name: "corner", "wall", "far side" or "middle". With it, "moveTo" / "moveAfterTo" is the place whose room it is, left out for the room they stand in, and "moveAway" / "moveAfterAway" is someone the spot is as far as it can be from. Going "to the corner", "against the wall", "across the room" or "to the back corner, away from the guard" is "moveSpot", never a place they already stand at.
    - An action that goes anywhere moves them, however short the way. Creeping to the edge of the cover they are in, or stepping up to a rail or a window, is "moveTo" what they come closer to, with "moveFeet" 5. Leave the move out only when they stay where they are.
    - They can move ${moveBudget(mover, others)} feet this turn, and twice that when the whole turn is "dash".
    - A melee attack on someone out of reach closes with them by itself: it needs no "moveTo".
@@ -804,7 +854,7 @@ Action: "${action}"
     try {
       // The roller's own attacks, spells and Bonus Actions are menus for this read: the game master takes an id off
       // the list. The site's model once made up a weapon id, and once wrote its thinking into one.
-      const menu = (key: "weapon" | "spell" | "bonus" | "moveTo" | "moveAway", ids: string[]) =>
+      const menu = (key: "weapon" | "spell" | "bonus" | "moveTo" | "moveAway" | "moveAfterTo" | "moveAfterAway", ids: string[]) =>
         ids.length
           ? z
               .enum(ids as [string, ...string[]])
@@ -884,6 +934,11 @@ Action: "${action}"
         chosen.calls = z
           .boolean()
           .describe(`True only when the player's words call on ${givers.join(" or ")}, or on their god to intervene. False for anything else, a spell they simply name among it`)
+      if (offersOffHand)
+        chosen.offHandWeapon = z
+          .enum(lightOffHands.map((attack) => attack.id) as [string, ...string[]])
+          .optional()
+          .describe("For Two-Weapon Fighting: the id of the second Light weapon used for the extra off-hand attack")
       const schema = rollPickSchema.extend({
         ...chosen,
         spell: menu("spell", [...new Set([...knownSpells.map((known) => known.spell.id), ...held.map((entry) => entry.spell.id)])]),
@@ -897,11 +952,20 @@ Action: "${action}"
                 "moveAway",
                 others.flatMap((other) => (other.position ? [other.id] : []))
               ),
+              moveAfterTo: menu("moveAfterTo", [...floor.places.map((place) => place.id), ...others.flatMap((other) => (other.position ? [other.id] : []))]),
+              moveAfterAway: menu(
+                "moveAfterAway",
+                others.flatMap((other) => (other.position ? [other.id] : []))
+              ),
             }
           : {}),
       })
       // Where there is no floor to move on, the game master is not asked where anyone goes.
-      const asked = (mover && floor ? schema : schema.omit({ moveTo: true, moveAway: true, moveSpot: true, moveFeet: true, cover: true })) as unknown as typeof rollPickSchema
+      const asked = (
+        mover && floor
+          ? schema
+          : schema.omit({ moveTo: true, moveAway: true, moveSpot: true, moveFeet: true, moveAfterTo: true, moveAfterAway: true, moveAfterSpot: true, moveAfterFeet: true, cover: true })
+      ) as unknown as typeof rollPickSchema
       const decided = ports.decider
         ? await tryDecideRollPick({
             decider: ports.decider,
@@ -947,7 +1011,7 @@ Action: "${action}"
       }
       const quickChoice = quick ? choiceFor(quick.spell) : undefined
       // What the reading carries beside its roll: a Bonus Action, the move, and a ruling of space.
-      const also: Pick<TurnReading, "bonus" | "move" | "ruling" | "choices" | "loud" | "fight" | "named"> = used
+      const also: Pick<TurnReading, "bonus" | "spendsBonus" | "move" | "moveAfter" | "ruling" | "choices" | "loud" | "fight" | "named"> = used
         ? { bonus: { feature: used.id, ...(used.targeted && pick.bonusTarget ? { target: pick.bonusTarget } : {}) } }
         : quick
           ? {
@@ -1022,6 +1086,23 @@ Action: "${action}"
         return move
       }
       moved(moveFor())
+      // Move-Attack-Move: post-action movement intent (resolved after the action/final attack using remaining Speed).
+      const afterTo = pick.moveAfterTo?.trim() || undefined
+      const afterAway = pick.moveAfterAway?.trim() || undefined
+      const afterSpot = pick.moveAfterSpot
+      if (mover && floor && (afterTo || afterAway || afterSpot)) {
+        const disengagedAfter = (pick.check === "disengage" && !actionUsed) || bonusDisengages(character, used?.id, pick.moveAfterFeet ?? 0)
+        also.moveAfter = {
+          ...(afterTo ? { to: afterTo } : {}),
+          ...(afterAway ? { away: afterAway } : {}),
+          ...(pick.moveAfterFeet !== undefined ? { feet: pick.moveAfterFeet } : {}),
+          ...(afterSpot ? { spot: afterSpot } : {}),
+          ...(dash ? { dash: true as const } : {}),
+          ...(disengagedAfter ? { disengaged: true as const } : {}),
+          ...(outOfFight ? { fight: false as const } : {}),
+          ...(extra ? { extra } : {}),
+        }
+      }
       // The move a hero makes once a check breaks the grapple a holder has on them, walked as though that grip were gone.
       const freedMove = (holder: string): FreedMove | undefined => {
         if (!mover || !floor) return undefined
@@ -1100,7 +1181,9 @@ Action: "${action}"
         // A costly Material component is paid from the hero's pack, save for a magic item's casting or a feature's that
         // needs no material (Divine Intervention): the read names which valuables, and the engine weighs them.
         const material =
-          !again && paysMaterials && paid?.cost.kind !== "item" && !(paid?.cost.kind === "free" && pick.calls === true) ? payMaterial(character, spell, pick.components ?? []) : undefined
+          !again && paysMaterials && !spellRule(spell.id)?.weaponStrike && paid?.cost.kind !== "item" && !(paid?.cost.kind === "free" && pick.calls === true)
+            ? payMaterial(character, spell, pick.components ?? [])
+            : undefined
         if (material && "problem" in material) {
           also.ruling = { name: "Material Component", text: `${material.problem} The spell is not cast.` }
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, cast: spell.id, refused: material.problem })
@@ -1163,7 +1246,9 @@ Action: "${action}"
         // Used again, a spell that reaches farther than its range says is measured by that reach (Produce Flame's 60 feet).
         const reaching = again?.reach ? { ...shaped.spell, range: { kind: "feet" as const, distance: again.reach } } : shaped.spell
         const spaced =
-          mover && floor && !unplaced && !(told && !chosen.length) ? castInSpace({ spell: reaching, caster: { ...stood, id: mover.id }, everyone, named: chosen, floor, again: !!again }) : undefined
+          mover && floor && !unplaced && !spellRule(spell.id)?.weaponStrike && !(told && !chosen.length)
+            ? castInSpace({ spell: reaching, caster: { ...stood, id: mover.id }, everyone, named: chosen, floor, again: !!again })
+            : undefined
         if (spaced?.problem) {
           also.ruling = spaced.problem
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })
@@ -1195,6 +1280,44 @@ Action: "${action}"
           ...(spends.length ? { materials: spends } : {}),
         }
         const casting = spellcastingFor(acting, spell.id, paid?.cost.kind === "item")
+        if (spellRule(spell.id)?.weaponStrike) {
+          const target = everyone.find((other) => other.id === chosen[0])
+          const prof = proficientWeaponsFor(acting)
+          const pickedWeapon = prof.find((w) => named(pick.weapon, w.name, w.id)) ?? prof[0]
+          const tsChoice = choiceFor(spell)
+          const tsAttack = pickedWeapon ? trueStrikeAttack({ ...acting, id: self ?? character.name, name: character.name } as Parameters<typeof trueStrikeAttack>[0], pickedWeapon.id, tsChoice === "radiant" ? "radiant" : undefined) : undefined
+          if (!target || !tsAttack || !casting) {
+            also.ruling = { name: "Cannot Cast", text: `${character.name} cannot cast ${spell.name} without a proficient weapon and target.` }
+            return { roll: null, ...also }
+          }
+          const tsStood = withMove(acting, moved(moveFor(tsAttack.reach !== undefined ? { target: target.id, reach: tsAttack.reach } : undefined)))
+          const made = attackRequirement({
+            character: { ...tsStood, id: self ?? character.name, name: character.name, type: character.type ?? "pc" } as InScene,
+            target: target as InScene,
+            attack: tsAttack,
+            present: (options?.present ?? []) as InScene[],
+            floor: floor && mover ? floor : undefined,
+            lighting,
+            mode: pick.mode,
+            reason: pick.reason,
+            cover: pick.cover,
+            moved: also.move?.feet,
+          })
+          if ("ruling" in made) {
+            also.ruling = made.ruling
+            return { roll: null, ...also }
+          }
+          const rollRequirement: ChosenRoll = {
+            cast: { ...cast, targets: [target.id], weapon: pickedWeapon.id, ...(made.roll.attack.cover ? { cover: { [target.id]: made.roll.attack.cover } } : {}) },
+            rollType: tsAttack.name,
+            difficulty: made.roll.difficulty,
+            modifier: made.roll.modifier,
+            mode: made.roll.mode,
+            ...(made.roll.reasons ? { reasons: made.roll.reasons } : {}),
+          }
+          console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: true, ...rollRequirement })
+          return { roll: rollRequirement, ...also }
+        }
         if (attacking) {
           // A spell attack is the caster's to throw, against the first target's Armor Class.
           const target = everyone.find((other) => other.id === chosen[0])
@@ -1300,6 +1423,21 @@ Action: "${action}"
             chosenBonus += rule.attackBonus?.(stood, attack) ?? 0
           }
         }
+        const baseAfter = self ? attackAfter({ ...stood, id: self, name: character.name } as InScene, { actions, weapon: attack.id }) : undefined
+        const pickedOffHand = typeof pick.offHandWeapon === "string" ? pick.offHandWeapon.trim() : undefined
+        const offHand = pickedOffHand
+          ? offHandWeaponsFor(stood, attack.id).find((entry) => named(pickedOffHand, entry.name, entry.id))
+          : undefined
+        const nickOffHand = offHand ? usesNick(stood, attack.id, offHand.id, self) : false
+        let afterWithOffHand = baseAfter
+        if (offHand) {
+          if (nickOffHand) {
+            afterWithOffHand = { ...baseAfter, offHand: { weapon: offHand.id, nick: true as const } }
+          } else if (!bonusActionUsed && !also.bonus) {
+            afterWithOffHand = { ...baseAfter, offHand: { weapon: offHand.id } }
+            also.spendsBonus = true
+          }
+        }
         const made = attackRequirement({
           character: { ...stood, id: self ?? character.name, name: character.name, type: character.type ?? "pc" } as InScene,
           target: target as InScene,
@@ -1317,7 +1455,7 @@ Action: "${action}"
           choices: onAttack,
           ...(forgo.length ? { forgo } : {}),
           ...(!floor && pick.thrown === true ? { throws: true } : {}),
-          after: self ? attackAfter({ ...stood, id: self, name: character.name } as InScene, { actions, weapon: attack.id }) : undefined,
+          after: afterWithOffHand,
         })
         if ("ruling" in made) {
           also.ruling = made.ruling
@@ -1593,7 +1731,16 @@ Action: "${action}"
         const dice = printed.success ? printed.data : entry.size ? HARM_DICE[entry.size] : undefined
         if (!dice) return []
         const type = damageTypeIdSchema.safeParse(entry.type?.trim().toLowerCase())
-        return [{ on: entry.on, target: entry.target, kind: entry.kind, dice, ...(entry.kind === "damage" && type.success ? { type: type.data } : {}) }]
+        return [
+          {
+            on: entry.on,
+            target: entry.target,
+            kind: entry.kind,
+            dice,
+            ...(entry.kind === "damage" && type.success ? { type: type.data } : {}),
+            ...(entry.kind === "damage" && entry.cause === "fall" ? { cause: "fall" as const } : {}),
+          },
+        ]
       })
       const stakes = hazardStakes ?? hiding?.stakes ?? (seeking ? [] : picks)
       // Breaking free of a grapple is a Strength (Athletics) or Dexterity (Acrobatics) check, as the action, against the

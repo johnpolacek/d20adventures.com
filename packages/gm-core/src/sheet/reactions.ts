@@ -8,6 +8,7 @@ import {
   againstArmorClass,
   attacksOf,
   averageDamage,
+  defensesOf,
   hitsAnyway,
   landBlow,
   meleeReachOf,
@@ -19,19 +20,19 @@ import {
   UNARMED_STRIKE,
 } from "./attack"
 import { blockOf } from "./blocks"
-import { type CheckResult, combineModes, type RollMode, rollModes } from "./check"
-import { attackRescueRule, classAttackModes, type DamageAnswer, type Featured, hitRules, type Landed, type Reacted, reactionRules, settledByClasses, turnEffectRule } from "./class-rules"
+import { checkBonus, type CheckResult, combineModes, type RollMode, rollModes } from "./check"
+import { attackRescueRule, classAttackModes, classConcentrationModes, type DamageAnswer, type Featured, hitRules, type Landed, type Reacted, reactionRules, settledByClasses, turnEffectRule } from "./class-rules"
 import { attackModesFrom, cannotAttack, hasCondition } from "./conditions"
-import type { DeathRules } from "./death"
+import { afterHarm, type DeathRules } from "./death"
 import { withFeatureUsed, withUsedThisTurn } from "./feature-rules"
 import { canSee, type Lighting } from "./sight"
 import { releasedHolds } from "./hit-riders"
 import { withRescueSpent } from "./save-rules"
 import { areEnemies } from "./sides"
 import { type Cover, opportunityAttackers, type Point, placedOf, type Standing, sizeOf, type Watcher, within } from "./space"
-import { cannotReactBySpell, withSpellEffect } from "./spell-effects"
+import { cannotReactBySpell, sanctuaryWardOf, settleConcentration, withSpellEffect } from "./spell-effects"
 import { areasWalked, type RoundFact } from "./spell-rounds"
-import { type CastCost, castCost, spellsOf, withCastSpent } from "./spells"
+import { type CastCost, castCost, castSpell, rollSave, spellsOf, withCastSpent } from "./spells"
 import { combatStatsOf } from "./stat-block"
 import { type Order, orderSchema, type ReactionId, reactionIds, type SpellEffect, type StandingOrders, type TurnEffect } from "./turn-effect"
 
@@ -274,9 +275,12 @@ export const standingOrdersSchema = z.partialRecord(reactionIdSchema, orderSchem
  */
 export function reactionsOf(character: Caster): ReactionId[] {
   if (!character.sheet) return ["opportunity-attack", ...monsterReactions(character).map((reaction) => reaction.id)]
+  const prepared = new Set(spellsOf(character).filter((known) => known.prepared).map((known) => known.spell.id))
   return [
     "opportunity-attack",
-    ...(spellsOf(character).some((known) => known.spell.id === "shield" && known.prepared) ? (["shield"] as const) : []),
+    ...(prepared.has("shield") ? (["shield"] as const) : []),
+    ...(prepared.has("hellish-rebuke") ? (["hellish-rebuke"] as const) : []),
+    ...(prepared.has("feather-fall") ? (["feather-fall"] as const) : []),
     ...reactionRules().flatMap((rule) => (rule.has(character) ? [rule.id] : [])),
   ]
 }
@@ -287,6 +291,8 @@ export const DEFAULT_ORDERS: Record<(typeof reactionIds)[number], Order> = {
   shield: "when-it-matters",
   parry: "when-it-matters",
   counterspell: "when-it-matters",
+  "hellish-rebuke": "when-it-matters",
+  "feather-fall": "when-it-matters",
 }
 
 /**
@@ -404,6 +410,12 @@ export function attackWithReactions<T extends InPlay>(args: {
   charge?: number
   /** Current turn order, used to check 1-minute Basic Poison coating expiry. */
   currentOrder?: number
+  /** Two-Weapon Fighting off-hand attack with a Light weapon. */
+  offHand?: boolean
+  /** Nick mastery used for this Light off-hand attack. */
+  nick?: boolean
+  /** Ambient encounter lighting (./sight), for Hellish Rebuke line of sight. */
+  lighting?: Lighting
   ask: Ask
 }): { characters: T[]; blow: Strike; target: T; reactions: ReactionTaken[] } {
   let characters = [...args.characters]
@@ -411,8 +423,50 @@ export function attackWithReactions<T extends InPlay>(args: {
   let target = characters.find((character) => character.id === args.targetId)
   if (!attacker || !target) throw new Error("The attacker or the one attacked is no longer here.")
   const turnOf = turnOfIn(characters)
-  let rolled = rollAttack({ attacker, target, weapon: args.weapon, dice: args.dice, mode: args.mode, roll: args.roll, cover: args.cover, inspiration: args.inspiration })
   const reactions: ReactionTaken[] = []
+  // Sanctuary (SRD 5.2.1, p. 159): any creature targeting a warded creature with an attack roll must pass a Wisdom save or lose the attack.
+  const ward = attacker.id !== target.id ? sanctuaryWardOf(target) : undefined
+  if (ward) {
+    const saved = rollSave({
+      target: attacker,
+      ability: ward.ability,
+      dc: ward.dc,
+      d20: () => args.roll(20),
+      roll: args.roll,
+      characters,
+    })
+    if (!saved.success) {
+      const raw = attacksOf(attacker).find((entry) => entry.id === args.weapon)
+      const attack = raw ? (args.offHand ? raw : raw) : attacksOf(attacker)[0]
+      const armorClass = combatStatsOf(target)?.armorClass ?? 10
+      const stats = combatStatsOf(target)
+      const hp = target.hitPoints ?? stats?.hitPointMaximum ?? 0
+      const maxHp = stats?.hitPointMaximum ?? hp
+      reactions.push({
+        by: target.id,
+        id: "sanctuary",
+        name: "Sanctuary",
+        text: `${attacker.name} fails a DC ${ward.dc} Wisdom save (${saved.total}) against ${target.name}'s Sanctuary and loses the attack.`,
+      })
+      const missed: Strike = {
+        attack: attack ?? { id: args.weapon, name: args.weapon, kind: "melee", bonus: 0, damage: [] },
+        roll: {
+          dice: [...args.dice],
+          natural: args.dice[0] ?? 1,
+          bonus: attack?.bonus ?? 0,
+          total: (args.dice[0] ?? 1) + (attack?.bonus ?? 0),
+          armorClass,
+          hit: false,
+          critical: false,
+          mode: args.mode ?? "normal",
+        },
+        taken: 0,
+        hitPoints: { before: hp, after: hp, maximum: maxHp },
+      }
+      return { characters, blow: missed, target, reactions }
+    }
+  }
+  let rolled = rollAttack({ attacker, target, weapon: args.weapon, dice: args.dice, mode: args.mode, roll: args.roll, cover: args.cover, inspiration: args.inspiration, offHand: args.offHand, nick: args.nick })
   const offer = (id: ReactionId, matters: boolean, to = args.targetId): ReactionOffer => ({
     id,
     to,
@@ -483,7 +537,7 @@ export function attackWithReactions<T extends InPlay>(args: {
     return undefined
   }
   const { target: struck, ...blow } = landBlow(
-    { attacker, target, roll: args.roll, rules: args.rules, present: characters, turnOf, choices: args.choices, reduce, charged: args.charge, currentOrder: args.currentOrder },
+    { attacker, target, roll: args.roll, rules: args.rules, present: characters, turnOf, choices: args.choices, reduce, charged: args.charge, currentOrder: args.currentOrder, offHand: args.offHand, nick: args.nick },
     rolled
   )
   put(blow.reduced ? withReaction(struck) : struck)
@@ -499,7 +553,8 @@ export function attackWithReactions<T extends InPlay>(args: {
   // What the attacker's class leaves on the one attacked once the roll hit or missed (Studied Attacks).
   put(settledByClasses(attacker, characters.find((character) => character.id === args.targetId) as T, blow.roll.hit))
   // The once-a-turn features the blow used are marked on the attacker.
-  for (const id of blow.used ?? []) put(withUsedThisTurn(characters.find((character) => character.id === args.attackerId) as T, id, turnOf))
+  const usedMarks = [...new Set([...(blow.used ?? []), ...(args.nick ? ["nick"] : [])])]
+  for (const id of usedMarks) put(withUsedThisTurn(characters.find((character) => character.id === args.attackerId) as T, id, turnOf))
   // What answered the target's save against the hit's rider, where another answered it (Countercharm).
   for (const rescued of blow.rescues ?? []) {
     const answerer = characters.find((character) => character.id === rescued.by)
@@ -531,10 +586,161 @@ export function attackWithReactions<T extends InPlay>(args: {
   }
   // A grapple or an attachment ends as its holder drops (./hit-riders).
   characters = releasedHolds(characters).characters
-  // The classes' reactions once the blow has hurt: the one hit may strike back (a Berserker's Retaliation).
-  if (blow.taken > 0) characters = struckBack({ characters, hurtId: args.targetId, strikerId: args.attackerId, melee: rolled.attack.kind !== "ranged", taken: blow.taken, args, reactions })
+  // The classes' reactions once the blow has hurt: the one hit may strike back (a Berserker's Retaliation),
+  // or cast Hellish Rebuke in response to taking damage from a visible attacker within 60 feet.
+  if (blow.taken > 0) {
+    characters = struckBack({ characters, hurtId: args.targetId, strikerId: args.attackerId, melee: rolled.attack.kind !== "ranged", taken: blow.taken, args, reactions })
+    const rebuked = hellishRebukeOnDamage({
+      characters,
+      hurtId: args.targetId,
+      strikerId: args.attackerId,
+      d20: () => args.roll(20),
+      roll: args.roll,
+      rules: args.rules,
+      ask: args.ask,
+      lighting: args.lighting,
+    })
+    characters = rebuked.characters
+    reactions.push(...rebuked.reactions)
+  }
   const after = characters.find((character) => character.id === args.targetId) as T
   return { characters, blow, target: after, reactions }
+}
+
+const HELLISH_REBUKE_RANGE = 60
+const FEATHER_FALL_RANGE = 60
+const FEATHER_FALL_LIMIT = 5
+
+/**
+ * Whether `hurt` may cast Hellish Rebuke in response to taking damage from `striker`:
+ * can react, up, sees `striker` within 60 feet, and can pay for `hellish-rebuke` (slot or species free cast).
+ */
+export function hellishRebukeOffer<T extends InPlay>(args: {
+  hurt: T
+  striker: T
+  everyone: readonly T[]
+  lighting?: Lighting
+}): { cost: CastCost; level: number; matters: boolean } | undefined {
+  const { hurt, striker, everyone, lighting } = args
+  if (hurt.id === striker.id || !canReact(hurt) || isDown(hurt) || isDown(striker) || striker.dead || striker.fled) return undefined
+  const from = placedOf(hurt)
+  const at = placedOf(striker)
+  if (from && at && !within(from, at, HELLISH_REBUKE_RANGE)) return undefined
+  if (!canSee(hurt, striker, everyone, lighting)) return undefined
+  const paid = castCost(hurt, "hellish-rebuke")
+  if (!("cost" in paid)) return undefined
+  const level = paid.cost.kind === "slot" || paid.cost.kind === "item" ? paid.cost.level : 1
+  const immuneToFire = (defensesOf(striker).immunities ?? []).includes("fire")
+  return { cost: paid.cost, level, matters: !immuneToFire }
+}
+
+/**
+ * Hellish Rebuke (SRD 5.2.1, p. 140): Reaction in response to taking damage from a creature you can see within 60 feet.
+ * The striker makes a Dexterity save or takes 2d10 Fire damage (+1d10 per slot level above 1), half on a success.
+ */
+export function hellishRebukeOnDamage<T extends InPlay>(args: {
+  characters: readonly T[]
+  hurtId: string
+  strikerId: string
+  d20: () => number
+  roll: (sides: number) => number
+  rules?: DeathRules
+  ask: Ask
+  lighting?: Lighting
+}): { characters: T[]; reactions: ReactionTaken[] } {
+  const spell = spellById.get("hellish-rebuke")
+  const hurt = args.characters.find((character) => character.id === args.hurtId)
+  const striker = args.characters.find((character) => character.id === args.strikerId)
+  if (!spell || !hurt || !striker) return { characters: [...args.characters], reactions: [] }
+  const offer = hellishRebukeOffer({ hurt, striker, everyone: args.characters, lighting: args.lighting })
+  if (!offer) return { characters: [...args.characters], reactions: [] }
+  const diceCount = 2 + Math.max(0, offer.level - 1)
+  const text = `${striker.name} damaged ${hurt.name}. ${hurt.name} may cast Hellish Rebuke (${diceCount}d10 Fire, Dexterity save).`
+  if (!args.ask({ id: "hellish-rebuke", to: hurt.id, from: striker.id, matters: offer.matters }, text)) {
+    return { characters: [...args.characters], reactions: [] }
+  }
+  const spent = args.characters.map((character) => (character.id === hurt.id ? withReaction(withCastSpent(character, offer.cost)) : character))
+  const cast = castSpell({
+    characters: spent,
+    casterId: hurt.id,
+    spell,
+    targets: [striker.id],
+    level: offer.level,
+    d20: args.d20,
+    roll: args.roll,
+    rules: args.rules,
+    ...(offer.cost.kind !== "slot" && offer.cost.kind !== "item" ? { noSlot: true } : {}),
+  })
+  const kept = settleConcentration({
+    before: spent,
+    after: cast.characters.map(afterHarm),
+    bonus: (caster) => checkBonus(caster, { kind: "save", ability: "con" }),
+    modes: classConcentrationModes,
+    d20: args.d20,
+    by: hurt.id,
+  })
+  const concFacts = kept.saves.map((save) => `${args.characters.find((c) => c.id === save.character)?.name ?? "The caster"} ${save.success ? "keeps" : "loses"} Concentration on ${save.spell}.`)
+  const summary = [`${hurt.name} casts Hellish Rebuke.`, ...cast.facts, ...concFacts].join(" ")
+  return {
+    characters: kept.characters as T[],
+    reactions: [{ by: hurt.id, id: "hellish-rebuke", name: "Hellish Rebuke", text: summary }],
+  }
+}
+
+/**
+ * Feather Fall (SRD 5.2.1, p. 130): Reaction when you or a creature you can see within 60 feet falls.
+ * Up to five falling creatures slow their descent and take no falling damage on landing.
+ */
+export function featherFallReactions<T extends InPlay>(args: {
+  characters: readonly T[]
+  fallingIds: readonly string[]
+  ask: Ask
+  lighting?: Lighting
+}): { characters: T[]; saved: Set<string>; reactions: ReactionTaken[] } {
+  let characters = [...args.characters]
+  const saved = new Set<string>()
+  const reactions: ReactionTaken[] = []
+  const remaining = new Set(args.fallingIds.filter((id) => {
+    const target = characters.find((character) => character.id === id)
+    return !!target && !target.dead && !target.fled
+  }))
+  if (!remaining.size) return { characters, saved, reactions }
+
+  for (const candidate of characters) {
+    if (!remaining.size) break
+    const reactor = characters.find((character) => character.id === candidate.id)
+    if (!reactor || !canReact(reactor)) continue
+    const paid = castCost(reactor, "feather-fall")
+    if (!("cost" in paid)) continue
+    const from = placedOf(reactor)
+    const caught = [...remaining]
+      .map((id) => characters.find((character) => character.id === id))
+      .filter((target): target is T => {
+        if (!target) return false
+        if (target.id === reactor.id) return true
+        const at = placedOf(target)
+        if (from && at && !within(from, at, FEATHER_FALL_RANGE)) return false
+        return canSee(reactor, target, characters, args.lighting)
+      })
+      .slice(0, FEATHER_FALL_LIMIT)
+    if (!caught.length) continue
+    const names = caught.map((target) => target.name).join(", ")
+    const text = `${names} ${caught.length === 1 ? "is" : "are"} falling. ${reactor.name} may cast Feather Fall so they land safely with no falling damage.`
+    if (!args.ask({ id: "feather-fall", to: reactor.id, from: caught[0].id, matters: true }, text)) continue
+    const spent = withReaction(withCastSpent(reactor, paid.cost))
+    characters = characters.map((character) => (character.id === spent.id ? spent : character))
+    for (const target of caught) {
+      remaining.delete(target.id)
+      saved.add(target.id)
+    }
+    reactions.push({
+      by: reactor.id,
+      id: "feather-fall",
+      name: "Feather Fall",
+      text: `${reactor.name} casts Feather Fall: ${names} ${caught.length === 1 ? "floats" : "float"} gently down and ${caught.length === 1 ? "takes" : "take"} no falling damage.`,
+    })
+  }
+  return { characters, saved, reactions }
 }
 
 /**

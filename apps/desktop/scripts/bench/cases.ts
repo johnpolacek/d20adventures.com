@@ -115,6 +115,9 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
       setup.push(`${name(id)} bears ${titled(e.spell)}${e.by && e.by !== id ? `, from ${name(e.by)}` : ""}${e.choice ? `, set on ${name(e.choice)}` : ""}${e.away ? ", and is gone from the scene" : ""}.`)
   if (probe.held) setup.push(`${hero.name} already holds ${titled(probe.held.spell)}, cast with a level ${probe.held.slot} slot.`)
   if (probe.shape) setup.push(`${hero.name} is in Wild Shape as a ${titled(probe.shape.form)}, with ${probe.shape.hours} hours left.`)
+  if (probe.actionUsed) setup.push(`${hero.name} has already used their Action this turn.`)
+  if (probe.bonusActionUsed) setup.push(`${hero.name} has already used their Bonus Action this turn.`)
+  if (probe.movementUsed) setup.push(`${hero.name} has already spent ${probe.movementUsed} feet of movement this turn.`)
   for (const [id, attitude] of Object.entries(probe.attitudes ?? {})) setup.push(`${name(id)} is ${titled(String(attitude))}.`)
   if (probe.floor) {
     const at = Object.entries(probe.at ?? {}).map(([id, [x, y]]) => `${name(id)} at ${x}, ${y}`)
@@ -126,6 +129,12 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
   const expect = (label: string, value: string) => also.push({ label, value: up(value) })
   for (const reason of probe.reasons ?? []) expect("Reason Named", reason)
   if (probe.attack) expect("Attacks", `${name(probe.attack.target)} with the ${titled(probe.attack.weapon)}`)
+  if (probe.offHand === "none") expect("Off-Hand Attack", "None")
+  else if (probe.offHand) expect("Off-Hand Attack", `${titled(probe.offHand.weapon)}${probe.offHand.nick ? " (Nick, Attack action)" : " (Bonus Action)"}`)
+  if (probe.movedAfter?.none) expect("Moves After", "Not at all")
+  else if (probe.movedAfter?.to) expect("Moves After", `to ${floor?.places.find((p) => p.id === probe.movedAfter?.to)?.label ?? titled(probe.movedAfter.to)}`)
+  else if (probe.movedAfter?.away) expect("Moves After", `away from ${name(probe.movedAfter.away)}`)
+  else if (probe.movedAfter?.any) expect("Moves After", "Splits movement after acting")
   if (probe.cover) expect("Target Has", probe.cover === "none" ? "No Cover" : `${titled(probe.cover)} Cover`)
   const describeCast = (c: NonNullable<CheckProbe["cast"]>) => {
     const how = [

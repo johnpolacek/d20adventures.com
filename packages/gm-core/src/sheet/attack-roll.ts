@@ -3,6 +3,7 @@ import type { FollowKey, RequiredAttack, RequiredRoll } from "../validations/rol
 import { type Acting, attackModesFromActions, hideRoll } from "./actions"
 import { attackStockRuling, useOf } from "./ammunition"
 import { type Attack, attackBonusParts, attacksOf, averageDamage } from "./attack"
+import { offHandAttack } from "./two-weapon"
 import { combineModes, type RollMode } from "./check"
 import { classCovers, type FollowRule, followRules, withAdvantageBarred } from "./class-rules"
 import { attackModesFrom, cannotAttack, hasCondition, type ModeSource } from "./conditions"
@@ -59,6 +60,10 @@ export type AttackAsk = {
   forgo?: readonly string[]
   /** Where no floor measures the distance: the player's words throw the weapon ("throws a dagger"). */
   throws?: boolean
+  /** Two-Weapon Fighting extra attack with a Light weapon. */
+  offHand?: boolean
+  /** Nick mastery used for this Light off-hand attack. */
+  nick?: boolean
   after?: After
 }
 
@@ -157,6 +162,8 @@ export function attackRequirement(ask: AttackAsk): { roll: RequiredAttack } | { 
         // Kept only for an attack whose stat block gives a charge something (./hit-riders).
         ...(ask.charged && charges(attack) ? { charge: ask.charged } : {}),
         ...(thrown ? { thrown: true as const } : {}),
+        ...(ask.offHand ? { offHand: true as const } : {}),
+        ...(ask.nick ? { nick: true as const } : {}),
       },
       rollType: attack.name,
       difficulty: armorClass + coverBonus(cover),
@@ -211,21 +218,31 @@ export function followingRoll(args: { character: InScene; made: RequiredRoll; pr
     const own = attacksOf(character)
     const attack = own.find((entry) => entry.id === made.attack.weapon)
     const struck = [...new Set([...(then.struck ?? []), made.attack.target])]
-    const asked = (using: Attack, target: InScene, rest: After): RequiredAttack | undefined => {
-      const required = attackRequirement({ character, target, attack: using, present: args.present, floor: args.floor, lighting: args.lighting, after: rest })
+    const asked = (using: Attack, target: InScene, rest: After, extra?: { offHand?: boolean; nick?: boolean }): RequiredAttack | undefined => {
+      const required = attackRequirement({
+        character,
+        target,
+        attack: using,
+        present: args.present,
+        floor: args.floor,
+        lighting: args.lighting,
+        after: rest,
+        ...(extra?.offHand ? { offHand: true } : {}),
+        ...(extra?.nick ? { nick: true } : {}),
+      })
       return "roll" in required ? required.roll : undefined
     }
     // The best of some attacks at a target, as the roll for it: no Disadvantage over Disadvantage, then the most damage, then the longest reach.
-    const best = (from: readonly Attack[], target: InScene, rest: After): RequiredAttack | undefined =>
+    const best = (from: readonly Attack[], target: InScene, rest: After, extra?: { offHand?: boolean; nick?: boolean }): RequiredAttack | undefined =>
       from
         .flatMap((entry) => {
-          const roll = asked(entry, target, rest)
+          const roll = asked(entry, target, rest, extra)
           return roll ? [{ entry, roll }] : []
         })
         .sort((a, b) => MODE_RANK[b.roll.mode] - MODE_RANK[a.roll.mode] || averageDamage(b.entry) - averageDamage(a.entry) || (b.entry.reach ?? 0) - (a.entry.reach ?? 0))[0]?.roll
     // The next attack of an action or a Multiattack: the same target while it stands in reach, or the nearest enemy in reach.
-    const onward = (from: readonly Attack[], rest: After): RequiredAttack | undefined => {
-      const reached = (other: InScene) => best(from, other, {}) !== undefined
+    const onward = (from: readonly Attack[], rest: After, extra?: { offHand?: boolean; nick?: boolean }): RequiredAttack | undefined => {
+      const reached = (other: InScene) => best(from, other, {}, extra) !== undefined
       const first = args.present.find((other) => other.id === made.attack.target)
       const same = first && standing(character, first) ? first : undefined
       const target =
@@ -235,13 +252,23 @@ export function followingRoll(args: { character: InScene; made: RequiredRoll; pr
               character,
               args.present.filter((other) => attackable(character, other) && reached(other))
             )
-      return target && best(from, target, tidy(rest))
+      return target && best(from, target, tidy(rest), extra)
     }
     // The rest of the Attack action, with the same weapon.
     if (attack && (then.attacks ?? 0) > 0) {
       const roll = onward([attack], { ...next, attacks: (then.attacks ?? 1) - 1, struck })
       if (roll) return roll
       next.attacks = 0
+    }
+    // Two-Weapon Fighting / Nick extra attack with a Light weapon.
+    if (then.offHand) {
+      const base = own.find((entry) => entry.id === then.offHand?.weapon)
+      if (base) {
+        const off = offHandAttack(character, base)
+        const roll = onward([off], { ...next, offHand: undefined, struck }, { offHand: true, ...(then.offHand.nick ? { nick: true } : {}) })
+        if (roll) return roll
+      }
+      next.offHand = undefined
     }
     // The rest of a Multiattack, each attack with one it allows.
     const [slot, ...slots] = then.multiattack ?? []
@@ -294,6 +321,8 @@ function tidy(then: After): After {
   const kept: After = {}
   if (then.attacks) kept.attacks = then.attacks
   if (then.multiattack?.length) kept.multiattack = then.multiattack
+  if (then.offHand) kept.offHand = then.offHand
+  if (then.moveAfter) kept.moveAfter = then.moveAfter
   for (const rule of follows()) if (rule.attack && then[rule.key]) kept[rule.key] = true
   if (then.struck?.length) kept.struck = then.struck
   for (const rule of follows()) if (!rule.attack && then[rule.key]) kept[rule.key] = true

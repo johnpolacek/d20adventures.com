@@ -25,11 +25,11 @@ test("every stat block's actions and Bonus Actions are read or left unread with 
   const actions = monsters.flatMap((monster) => (monster.actions ?? []).flatMap((entry) => readBlockAction(entry) ?? []))
   const bonuses = monsters.flatMap((monster) => (monster.bonusActions ?? []).map(readBlockBonus))
   const unread = (list: readonly object[]) => list.filter((entry) => "unread" in entry).length
-  // 146 actions are neither an attack, a Multiattack nor Spellcasting. Of them 56 read: the breaths of the 40 dragons
-  // and the Behir, and 15 more that breathe, spit, roar or mock (a Hell Hound's Fire Breath, a Lion's Roar).
-  assert.deepEqual([actions.length, actions.length - unread(actions), unread(actions)], [146, 56, 90])
-  // 76 Bonus Actions: 22 take Dash, Disengage or Hide, or cast the block's spells.
-  assert.deepEqual([bonuses.length, bonuses.length - unread(bonuses), unread(bonuses)], [76, 22, 54])
+  // 146 actions are neither an attack, a Multiattack nor Spellcasting. Of them 69 read: dragon breaths (including
+  // Bronze Repulsion Breath), enemy-only areas, cylinders, multi-condition and size/grapple-gated save actions.
+  assert.deepEqual([actions.length, actions.length - unread(actions), unread(actions)], [146, 69, 77])
+  // 76 Bonus Actions: 28 take Dash/Disengage/Hide (or Dash+Disengage), cast the block's spells, or resolve save Bonus Actions.
+  assert.deepEqual([bonuses.length, bonuses.length - unread(bonuses), unread(bonuses)], [76, 28, 48])
   // A read action's numbers are the data's own.
   for (const monster of monsters) {
     for (const entry of monster.actions ?? []) {

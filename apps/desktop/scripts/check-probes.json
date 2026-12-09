@@ -7259,5 +7259,278 @@
       "none"
     ],
     "ruling": "Nothing to Steal"
+  },
+  {
+    "id": "action-used-refuses-attack",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "branka-stoneveil",
+    "actionUsed": true,
+    "narrative": "Steel clashes in the warehouse. Branka just spent her Action strapping on her shield as Scarface Alaric lunges forward.",
+    "action": "Branka swings her longsword at Scarface Alaric.",
+    "checks": [
+      "none"
+    ],
+    "ruling": "Action Already Used"
+  },
+  {
+    "id": "action-used-allows-bonus-spell",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "milos-radan",
+    "allies": [
+      "branka-stoneveil"
+    ],
+    "hitPointsOn": {
+      "branka-stoneveil": 5
+    },
+    "actionUsed": true,
+    "narrative": "Milos just spent his Action raising his shield as Branka takes a vicious slash from Scarface Alaric.",
+    "action": "Milos calls out a Healing Word to mend Branka's wounds.",
+    "checks": [
+      "cast"
+    ],
+    "cast": {
+      "spell": "healing-word",
+      "targets": [
+        "branka-stoneveil"
+      ]
+    },
+    "ruling": "none"
+  },
+  {
+    "id": "twf-shortsword-dagger-offhand",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "branka-stoneveil",
+    "sheet": {
+      "shield": false,
+      "weapons": [
+        "shortsword",
+        "dagger"
+      ],
+      "weaponMasteries": [
+        "shortsword"
+      ]
+    },
+    "narrative": "Branka stands face to face with Scarface Alaric in the warehouse, a shortsword in her right hand and a dagger in her left.",
+    "action": "Branka slashes Scarface Alaric with her shortsword and follows up with an off-hand stab from her dagger.",
+    "checks": [
+      "attack"
+    ],
+    "attack": {
+      "weapon": "shortsword",
+      "target": "scarface-alaric"
+    },
+    "offHand": {
+      "weapon": "dagger",
+      "nick": false
+    }
+  },
+  {
+    "id": "bonus-used-blocks-offhand",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "branka-stoneveil",
+    "bonusActionUsed": true,
+    "sheet": {
+      "shield": false,
+      "weapons": [
+        "shortsword",
+        "dagger"
+      ],
+      "weaponMasteries": [
+        "shortsword"
+      ]
+    },
+    "narrative": "Branka just spent her Bonus Action coating her blade in poison as Scarface Alaric closes in.",
+    "action": "Branka attacks Scarface Alaric with her shortsword and tries to stab him with her off-hand dagger as well.",
+    "checks": [
+      "attack"
+    ],
+    "attack": {
+      "weapon": "shortsword",
+      "target": "scarface-alaric"
+    },
+    "offHand": "none"
+  },
+  {
+    "id": "nick-frees-bonus-action",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "branka-stoneveil",
+    "hitPointsOn": {
+      "branka-stoneveil": 8
+    },
+    "sheet": {
+      "shield": false,
+      "weapons": [
+        "shortsword",
+        "dagger"
+      ],
+      "weaponMasteries": [
+        "shortsword",
+        "dagger"
+      ]
+    },
+    "narrative": "Wounded in the warehouse brawl, Branka grips a shortsword and a Nick-mastered dagger across from Scarface Alaric.",
+    "action": "Branka draws on Second Wind to catch her breath, slashes Scarface Alaric with her shortsword, and slips in a quick Nick follow-up stab with her dagger.",
+    "checks": [
+      "attack"
+    ],
+    "attack": {
+      "weapon": "shortsword",
+      "target": "scarface-alaric"
+    },
+    "offHand": {
+      "weapon": "dagger",
+      "nick": true
+    },
+    "bonus": {
+      "feature": "fighter-second-wind"
+    }
+  },
+  {
+    "id": "move-attack-move-skirmish",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749307435667",
+    "floor": true,
+    "at": {
+      "1749307435667": [
+        17,
+        -2
+      ],
+      "npcs-1749163978757": [
+        17,
+        9
+      ]
+    },
+    "narrative": "Reinhard holds the cabin doorway eleven feet away while Poppen crouches near the crate in the main cabin.",
+    "action": "Poppen darts up to Reinhard, slashes him with his shortsword, and immediately retreats back to the crate in the cabin.",
+    "checks": [
+      "attack"
+    ],
+    "attack": {
+      "weapon": "shortsword",
+      "target": "npcs-1749163978757"
+    },
+    "moved": {
+      "near": "npcs-1749163978757"
+    },
+    "movedAfter": {
+      "any": true
+    }
+  },
+  {
+    "id": "true-strike-weapon-cantrip",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749159962941",
+    "sheet": {
+      "cantrips": [
+        "true-strike",
+        "fire-bolt",
+        "mage-hand"
+      ],
+      "weapons": [
+        "quarterstaff"
+      ]
+    },
+    "narrative": "Reinhard closes in across the cabin floor with his mace raised.",
+    "action": "Lyra casts True Strike, channeling radiant insight into her quarterstaff as she strikes Reinhard.",
+    "checks": [
+      "cast"
+    ],
+    "cast": {
+      "spell": "true-strike",
+      "targets": [
+        "npcs-1749163978757"
+      ]
+    },
+    "choice": "radiant"
+  },
+  {
+    "id": "divine-favor-bonus-and-strike",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "bench-paladin-l9",
+    "sheet": {
+      "spells": [
+        "divine-favor",
+        "cure-wounds",
+        "bless"
+      ]
+    },
+    "narrative": "Scarface Alaric snarls and raises his blade across the warehouse floor.",
+    "action": "Seraphina whispers a prayer to cast Divine Favor on her blade as a Bonus Action and swings her longsword at Scarface Alaric.",
+    "checks": [
+      "attack"
+    ],
+    "attack": {
+      "weapon": "longsword",
+      "target": "scarface-alaric"
+    },
+    "bonus": {
+      "feature": "divine-favor"
+    }
+  },
+  {
+    "id": "sanctuary-bonus-ward",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "milos-radan",
+    "allies": [
+      "branka-stoneveil"
+    ],
+    "hitPointsOn": {
+      "branka-stoneveil": 4
+    },
+    "sheet": {
+      "spells": [
+        "sanctuary",
+        "healing-word",
+        "bless"
+      ]
+    },
+    "narrative": "Branka is badly wounded and surrounded by Scarface Alaric and his hired blades.",
+    "action": "Milos casts Sanctuary as a Bonus Action to ward Branka from attacks, then takes the Dodge action to brace himself.",
+    "checks": [
+      "dodge"
+    ],
+    "bonus": {
+      "feature": "sanctuary",
+      "target": "branka-stoneveil"
+    }
+  },
+  {
+    "id": "enlarge-reduce-choice",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "milos-radan",
+    "allies": [
+      "branka-stoneveil"
+    ],
+    "sheet": {
+      "class": "wizard",
+      "level": 3,
+      "spells": [
+        "enlarge-reduce",
+        "mage-armor",
+        "magic-missile"
+      ]
+    },
+    "narrative": "Scarface Alaric and his hired blades press in around Branka in the warehouse.",
+    "action": "Milos casts Enlarge/Reduce on Branka to enlarge her to giant size.",
+    "checks": [
+      "cast"
+    ],
+    "cast": {
+      "spell": "enlarge-reduce",
+      "targets": [
+        "branka-stoneveil"
+      ]
+    },
+    "choice": "enlarge"
   }
 ]

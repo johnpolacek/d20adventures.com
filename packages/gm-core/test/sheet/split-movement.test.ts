@@ -1,0 +1,134 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import type { GmPorts } from "../../src/ports"
+import { heroMove, heroMoveAfter } from "../../src/services/hero-move"
+import { createRollRequirementService } from "../../src/services/roll-requirement-service"
+import { autoCreate, type CreationPick, createSheet } from "../../src/sheet/create"
+import { moveBudget, takeMove } from "../../src/sheet/moves"
+import type { EncounterFloor } from "../../src/sheet/placement"
+import type { Sheet } from "../../src/sheet/sheet"
+import { withSlot } from "../../src/sheet/turn-slot"
+import type { TurnCharacter } from "../../src/types/adventure"
+
+const openFloor: EncounterFloor = {
+  solids: [],
+  doors: [],
+  places: [
+    { id: "crate", label: "Crate", at: { x: 0, y: 0 } },
+    { id: "gate", label: "Gate", at: { x: 30, y: 0 } },
+  ],
+  cast: [],
+  party: [],
+  spare: [],
+  water: [],
+}
+
+const makeHero = (at: { x: number; y: number }): TurnCharacter & { type: "pc"; sheet: Sheet } => {
+  const pick = { class: "fighter", species: "human", background: "soldier" } as unknown as CreationPick
+  const built = createSheet(pick, autoCreate(pick))
+  if ("problems" in built) assert.fail(built.problems.join("; "))
+  return {
+    id: "branka",
+    name: "Branka",
+    type: "pc",
+    controlledBy: "player",
+    isComplete: false,
+    hitPoints: 12,
+    healthPercent: 100,
+    position: at,
+    sheet: { ...built.sheet, weapons: ["longsword"] },
+  } as unknown as TurnCharacter & { type: "pc"; sheet: Sheet }
+}
+
+const banditAt = (at: { x: number; y: number }, hp = 11): TurnCharacter =>
+  ({
+    id: "bandit",
+    name: "Bandit",
+    type: "npc",
+    statBlock: "bandit",
+    side: "foe",
+    hitPoints: hp,
+    healthPercent: Math.round((hp / 11) * 100),
+    isComplete: false,
+    position: at,
+  }) as unknown as TurnCharacter
+
+test("movementUsed deducts from moveBudget and clears when withSlot resets to pending", () => {
+  const hero = makeHero({ x: 0, y: 0 })
+  assert.equal(moveBudget(hero), 30)
+  const partiallyMoved = { ...hero, movementUsed: 15 }
+  assert.equal(moveBudget(partiallyMoved), 15)
+  assert.equal(moveBudget(partiallyMoved, [], true), 45)
+  const reset = withSlot(partiallyMoved, { phase: "pending" })
+  assert.equal(reset.movementUsed, undefined)
+  assert.equal(moveBudget(reset), 30)
+})
+
+test("Move-Attack-Move splits 30-foot Speed across pre-attack approach and post-attack retreat", () => {
+  const hero = makeHero({ x: 0, y: 0 })
+  const foe = banditAt({ x: 15, y: 0 })
+
+  // Pre-attack move: close 10 feet to reach the bandit at x=15 (stops at x=10).
+  const approach = takeMove({ floor: openFloor, mover: hero, others: [foe], close: { target: "bandit", reach: 5 } })
+  assert.ok(approach)
+  assert.equal(approach.feet, 10)
+
+  const pre = heroMove({ characters: [hero, foe], moverId: "branka", move: approach, by: { step: "reply", character: "branka" } })
+  const afterApproach = pre.characters.find((c) => c.id === "branka")!
+  assert.equal(afterApproach.movementUsed, 10)
+  assert.equal(moveBudget(afterApproach), 20)
+
+  // Post-attack retreat (disengaged): moves back toward the crate at x=0 (10 feet), total movementUsed = 20.
+  const post = heroMoveAfter({
+    characters: pre.characters,
+    moverId: "branka",
+    moveAfter: { to: "crate", disengaged: true },
+    floor: openFloor,
+    by: { step: "roll", character: "branka" },
+  })
+  const afterRetreat = post.characters.find((c) => c.id === "branka")!
+  assert.ok(post.moved)
+  assert.equal(post.moved.feet, 10)
+  assert.equal(afterRetreat.movementUsed, 20)
+  assert.equal(afterRetreat.position?.x, 0)
+  assert.equal(post.facts.length, 0) // Disengaged drew no Opportunity Attack.
+})
+
+test("Post-attack retreat cannot exceed remaining Speed and triggers Opportunity Attack when not disengaged", () => {
+  const hero = { ...makeHero({ x: 10, y: 0 }), movementUsed: 20 } // Only 10 ft left!
+  const foe = banditAt({ x: 15, y: 0 })
+  const post = heroMoveAfter({
+    characters: [hero, foe],
+    moverId: "branka",
+    moveAfter: { to: "crate" }, // 10 ft away, leaving foe's 5 ft reach
+    floor: openFloor,
+    by: { step: "roll", character: "branka" },
+  })
+  assert.ok(post.moved)
+  assert.equal(post.moved.feet, 10)
+  assert.ok(post.facts.some((f) => f.includes("leaves their reach")))
+})
+
+test("readAction attaches moveAfter onto roll.after.moveAfter for Move-Attack-Move turns", async () => {
+  const hero = makeHero({ x: 0, y: 0 })
+  const foe = banditAt({ x: 15, y: 0 })
+  const ports = {
+    llm: {
+      generateObject: async () => ({
+        object: { check: "attack", weapon: "longsword", target: "bandit", moveAfterTo: "crate" },
+      }),
+      generateText: async () => ({ text: "" }),
+    },
+  } as unknown as GmPorts
+  const service = createRollRequirementService(ports)
+  const reading = await service.readAction("Branka steps up, strikes the bandit, and backs up to the crate.", hero, {
+    encounterInstructions: "A fight.",
+    narrativeContext: "Bandit draws a blade.",
+    present: [hero, foe],
+    floor: openFloor,
+    encounterMode: "combat",
+  })
+  assert.ok(reading.move && reading.move.feet === 10)
+  assert.ok(reading.roll && "attack" in reading.roll)
+  assert.equal(reading.roll.after?.moveAfter?.to, "crate")
+})

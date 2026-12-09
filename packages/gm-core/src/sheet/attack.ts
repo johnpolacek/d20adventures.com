@@ -41,6 +41,7 @@ import { BASE_REACH, type Cover, coverBonus, isNear, placedOf, type Standing, wi
 import { enduringTraitOf } from "./species-traits"
 import { attackWithSpells, d20PenaltyFromSpells, deflectedHit, markDamage, rollAdds, spellDamageImmunities, spellResistances, weaponDamageFromSpells } from "./spell-effects"
 import { combatStatsOf } from "./stat-block"
+import { offHandAttack } from "./two-weapon"
 import type { TurnEffect } from "./turn-effect"
 
 /** Damage one attack deals of one type: dice as the SRD writes them ("1d8 + 3"), or a flat amount with no dice. */
@@ -558,6 +559,10 @@ export type StrikeArgs<T extends Target> = {
   charged?: number
   /** Current turn order, used to check 1-minute Basic Poison coating expiry. */
   currentOrder?: number
+  /** Two-Weapon Fighting off-hand attack with a Light weapon (strips positive ability mod unless Two-Weapon Fighting feat). */
+  offHand?: boolean
+  /** Nick mastery used for this Light off-hand attack (marked once per turn). */
+  nick?: boolean
 }
 
 /** An attack rolled and not yet landed: everything decided before the damage, where a reaction to the hit may fall. */
@@ -577,8 +582,9 @@ export type RolledAttack = {
  * Nothing is dealt yet.
  */
 export function rollAttack(args: Omit<StrikeArgs<Target>, "rules" | "present">): RolledAttack {
-  const attack = attacksOf(args.attacker).find((entry) => entry.id === args.weapon)
-  if (!attack) throw new Error(`${args.attacker.name ?? "The attacker"} has no attack "${args.weapon}".`)
+  const raw = attacksOf(args.attacker).find((entry) => entry.id === args.weapon)
+  if (!raw) throw new Error(`${args.attacker.name ?? "The attacker"} has no attack "${args.weapon}".`)
+  const attack = args.offHand ? offHandAttack(args.attacker, raw) : raw
   const stats = combatStatsOf(args.target)
   if (!stats) throw new Error(`${args.target.name ?? "The target"} has no sheet or stat block to attack.`)
   // Lasting spells add their dice to the roll (Bless), or take them away (Bane).
@@ -636,7 +642,7 @@ export function againstArmorClass(rolled: RolledAttack, armorClass: number): Rol
  * comes back as the blow left them.
  */
 export function landBlow<T extends Target>(
-  args: Pick<StrikeArgs<T>, "attacker" | "target" | "roll" | "rules" | "present" | "turnOf" | "choices" | "reduce" | "charged" | "currentOrder">,
+  args: Pick<StrikeArgs<T>, "attacker" | "target" | "roll" | "rules" | "present" | "turnOf" | "choices" | "reduce" | "charged" | "currentOrder" | "offHand" | "nick">,
   rolled: RolledAttack
 ): Strike & { target: T } {
   const { attack, roll } = rolled
@@ -673,8 +679,19 @@ export function landBlow<T extends Target>(
   const retyped = featureDamageType(hitArgs)
   // Savage Attacker: once a turn, a weapon's damage dice are rolled twice, and the higher is kept.
   const weapon = equipmentById.get(attack.id)?.kind === "weapon"
-  // Magic Weapon's bonus to the damage rolls of the weapon it is on, taken to be the one its bearer attacks with.
-  const enchanted = weapon ? weaponDamageFromSpells(args.attacker).map(({ name, damage }) => ({ name, damage: { amount: damage.amount, type: damage.type ?? attack.damage[0]?.type ?? "force" } })) : []
+  const unarmed = attack.id === UNARMED_STRIKE
+  // Spells that add to or reduce weapon/unarmed damage: Magic Weapon, Divine Favor (+1d4 Radiant), Enlarge (+1d4), Reduce (-1d4, min 1).
+  const spellWeaponMods = weaponDamageFromSpells(args.attacker, { weapon, unarmed })
+  const enchanted = spellWeaponMods
+    .filter(({ damage: d }) => !d.subtract)
+    .map(({ name, damage: d }) => ({
+      name,
+      damage: {
+        ...(d.dice ? { dice: d.dice } : { amount: d.amount ?? 0 }),
+        type: d.type ?? attack.damage[0]?.type ?? "force",
+      },
+    }))
+  const damageReductions = spellWeaponMods.filter(({ damage: d }) => d.subtract)
   // The mark's die may be another by the attacker's feature (Foe Slayer's d10).
   const extra = [...features, ...markDamage(args.attacker.id, args.target, (spellId) => classMarkDie(args.attacker, spellId)), ...enchanted]
   const savage = weapon && !!args.attacker.sheet && deriveSheet(args.attacker.sheet).feats.includes("savage-attacker") && !usedThisTurn(args.attacker, "savage-attacker", args.turnOf)
@@ -688,14 +705,32 @@ export function landBlow<T extends Target>(
     args.roll,
     roll.critical
   )
-  const damage: DamageRoll = { parts: [...kept.parts, ...added.parts], total: kept.total + added.total }
+  let rawParts = [...kept.parts, ...added.parts]
+  let rawTotal = kept.total + added.total
+  // Reduce spell: subtract 1d4 (not below 1 total damage on a hit).
+  if (damageReductions.length && rawTotal > 1) {
+    const minus = damageReductions.reduce((sum, entry) => {
+      const part: DamagePart = entry.damage.dice ? { dice: entry.damage.dice, type: rawParts[0]?.type ?? "bludgeoning" } : { amount: entry.damage.amount ?? 0, type: rawParts[0]?.type ?? "bludgeoning" }
+      return sum + rollDamage([part], args.roll, false).total
+    }, 0)
+    const cut = Math.min(minus, rawTotal - 1)
+    if (cut > 0 && rawParts.length) {
+      rawTotal -= cut
+      rawParts = [{ ...rawParts[0], bonus: rawParts[0].bonus - cut, total: Math.max(0, rawParts[0].total - cut) }, ...rawParts.slice(1)]
+    }
+  }
+  const damage: DamageRoll = { parts: rawParts, total: rawTotal }
   const defenses = defensesAgainst(args.target, args.attacker)
   const full = damageTaken(damage, defenses)
   const reduced = full > 0 ? args.reduce?.(full, [...new Set(damage.parts.map((part) => part.type))]) : undefined
   const taken = reduced ? reduced.taken : full
   // Acid or Fire taken stops a Troll's Regeneration (./monster-traits).
   let struck = withDamage({ ...args.target, hitPoints: before }, taken, { critical: roll.critical, rules: args.rules, types: typesTaken(damage, defenses) })
-  const used: OncePerTurn[] = [...extra.flatMap((feature) => ("once" in feature && feature.once ? [feature.once] : [])), ...(savage ? (["savage-attacker"] as const) : [])]
+  const used: OncePerTurn[] = [
+    ...extra.flatMap((feature) => ("once" in feature && feature.once ? [feature.once] : [])),
+    ...(savage ? (["savage-attacker"] as const) : []),
+    ...(args.nick ? (["nick"] as const) : []),
+  ]
   const names = [...extra.map((feature) => feature.name), ...(savage ? ["Savage Attacker"] : [])]
   // What rides on the hit falls after the damage: a Cunning Strike's Trip, on a target still up. What it spends of
   // the attacker's (a Stunning Strike's Focus Point) and the once-a-turn mark it leaves are charged to them.

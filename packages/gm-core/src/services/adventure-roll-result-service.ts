@@ -33,7 +33,7 @@ import { featureResolver, inspirationHelps, inspiredCheck } from "../sheet/featu
 import { applyStakes } from "../sheet/harm"
 import { hidingAfterRoll, noticeBeats } from "../sheet/hiding"
 import { legendaryActionsOf } from "../sheet/legendary-actions"
-import { attackWithReactions, ordered } from "../sheet/reactions"
+import { attackWithReactions, featherFallReactions, hellishRebukeOnDamage, ordered } from "../sheet/reactions"
 import { answeredSave, auraOnSave, saveStakesOf, withSaveAnswered } from "../sheet/save-rules"
 import { checkAdds, saveBonusFor, settleConcentration } from "../sheet/spell-effects"
 import { areasForced } from "../sheet/spell-rounds"
@@ -56,7 +56,7 @@ import { CONTINUITY_RULE, FAILED_ROLL_RULE, KNOWLEDGE_RULE } from "../utils/narr
 import { hasFled, isDead, isDown } from "../utils/turn-actors"
 import { DEATH_SAVE, isAttackRoll, isCastRoll, isDeathSaveRoll, isFeatureRoll, type RequiredRoll } from "../validations/roll-requirement-schema"
 import { gmNotesWithRules } from "../wiki-adventures/player-safety"
-import { heroMove } from "./hero-move"
+import { heroMove, heroMoveAfter } from "./hero-move"
 import { legendaryAfterTurn } from "./legendary-action-service"
 
 export function getEncounterInstructionsFromPlan(plan: AdventurePlan, encounterId: string): string {
@@ -344,6 +344,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
             measured: required.cast.measured,
             at: required.cast.at,
             to: required.cast.to,
+            weapon: required.cast.weapon,
             floor,
             ...(required.cast.item ? { item: true } : {}),
             // A casting that spends no slot though the spell has a level: a feature's, a Ritual, an invocation's at will.
@@ -353,7 +354,33 @@ export function createAdventureRollResultService(ports: GmPorts) {
           const cast = again
             ? castAgain({ ...how, spellId: spell.id })
             : resolveChosenCast({ choices: chosen, input: { ...how, spell, level: required.cast.level }, slot, resolve: (input) => castSpell(input) })
+          const beforeCast = turnCharacters
           turnCharacters = cast.characters.map((character) => (character.id === args.characterId && cost ? pay(character, cost.cost) : character))
+          // Hellish Rebuke: any creature damaged by the spell who can see the caster within 60 feet may react.
+          const rebukeReactions: StoryBeat[] = []
+          const rebukeFacts: string[] = []
+          for (const targetId of required.cast.targets) {
+            if (targetId === args.characterId) continue
+            const prevHp = beforeCast.find((c) => c.id === targetId)?.hitPoints
+            const nextHp = turnCharacters.find((c) => c.id === targetId)?.hitPoints
+            if (prevHp !== undefined && nextHp !== undefined && nextHp < prevHp) {
+              const rebuked = hellishRebukeOnDamage({
+                characters: turnCharacters,
+                hurtId: targetId,
+                strikerId: args.characterId,
+                d20: rollD20,
+                roll: rollDie,
+                rules,
+                ask: (offer) => ordered(turnCharacters.find((character) => character.id === offer.to)?.standingOrders, offer.id, offer.matters),
+                lighting: args.lighting,
+              })
+              turnCharacters = rebuked.characters
+              for (const taken of rebuked.reactions) {
+                rebukeReactions.push({ kind: "feature", by, character: taken.by, name: taken.name, text: taken.text })
+                rebukeFacts.push(taken.text)
+              }
+            }
+          }
           // The costly material the spell consumes leaves the caster's pack (../sheet/costly-materials).
           let materialFacts: string[] = []
           if (required.cast.materials?.length) {
@@ -364,8 +391,8 @@ export function createAdventureRollResultService(ports: GmPorts) {
               return { ...character, sheet: spent.sheet }
             })
           }
-          rolls = [...reacted, ...castBeats(by, args.character, spell, cast, names)]
-          spellCast = { name: spell.name, facts: [...(answered?.facts ?? []), ...scrollFacts, ...cast.facts, ...paidFacts, ...materialFacts], ...(isEngineSpell(spell) ? {} : { text: spell.description }) }
+          rolls = [...reacted, ...castBeats(by, args.character, spell, cast, names), ...rebukeReactions]
+          spellCast = { name: spell.name, facts: [...(answered?.facts ?? []), ...scrollFacts, ...cast.facts, ...paidFacts, ...materialFacts, ...rebukeFacts], ...(isEngineSpell(spell) ? {} : { text: spell.description }) }
           struckIds = required.cast.targets
           const thrown = cast.attack?.roll
           numbers = thrown
@@ -396,6 +423,9 @@ export function createAdventureRollResultService(ports: GmPorts) {
         choices: required.attack.choices,
         charge: required.attack.charge,
         currentOrder: args.turn.order,
+        offHand: required.attack.offHand,
+        nick: required.attack.nick,
+        lighting: args.lighting,
         ask: (offer) => ordered(standing.find((character) => character.id === offer.to)?.standingOrders, offer.id, offer.matters),
       })
       blow = made.blow
@@ -464,18 +494,47 @@ export function createAdventureRollResultService(ports: GmPorts) {
       const result = answer.result
       const answered = withSaveAnswered(turnCharacters, args.characterId, answer, result, args.character.name)
       turnCharacters = answered.characters
+      // Feather Fall: offer Reaction before falling stakes land (up to 5 visible falling creatures within 60 feet).
+      const outcome = result.success ? "success" : "failure"
+      const fallingIds = (required.stakes ?? [])
+        .filter((stake) => (stake.on === "always" || stake.on === outcome) && stake.kind === "damage" && stake.cause === "fall")
+        .map((stake) => stake.target)
+      const fallAnswered = fallingIds.length
+        ? featherFallReactions({
+            characters: turnCharacters,
+            fallingIds,
+            ask: (offer) => ordered(turnCharacters.find((character) => character.id === offer.to)?.standingOrders, offer.id, offer.matters),
+            lighting: args.lighting,
+          })
+        : undefined
+      if (fallAnswered) turnCharacters = fallAnswered.characters
+      const effectiveStakes =
+        fallAnswered && fallAnswered.saved.size > 0
+          ? (required.stakes ?? []).filter((stake) => {
+              if (!fallAnswered.saved.has(stake.target)) return true
+              if (stake.kind === "damage" && stake.cause === "fall") return false
+              if (stake.kind === "condition" && stake.condition === "prone" && !stake.ends) return false
+              return true
+            })
+          : required.stakes
       // What the roll put at stake is settled here, by the engine: who it hurts or heals, and how they stand after.
-      const staked = applyStakes({ characters: turnCharacters, stakes: required.stakes, outcome: result.success ? "success" : "failure", roll: rollDie, rules })
+      const staked = applyStakes({ characters: turnCharacters, stakes: effectiveStakes, outcome, roll: rollDie, rules })
       // A Hide keeps its total and may be noticed at once, and a Search finds who its total meets (../sheet/hiding).
       const settled = {
         ...staked,
         ...hidingAfterRoll({ characters: staked.characters, rollerId: args.characterId, roll: required, result, conditions: staked.conditions, facts: staked.facts, lighting: args.lighting }),
       }
       turnCharacters = settled.characters
-      stakeFacts = [...(failedBy ? [`${args.character.name} is ${failedBy} and fails this saving throw outright.`] : []), ...answered.facts, ...settled.facts]
+      stakeFacts = [
+        ...(failedBy ? [`${args.character.name} is ${failedBy} and fails this saving throw outright.`] : []),
+        ...answered.facts,
+        ...(fallAnswered?.reactions.map((r) => r.text) ?? []),
+        ...settled.facts,
+      ]
       const rescue = answer.rescued
       rolls = [
         ...(rescue ? [{ kind: "feature" as const, by, character: rescue.by ?? args.characterId, name: rescue.name, text: answered.facts.join(" ") }] : []),
+        ...(fallAnswered?.reactions.map((taken): StoryBeat => ({ kind: "feature", by, character: taken.by, name: taken.name, text: taken.text })) ?? []),
         rollBeat(by, args.character, rollType, result, settled.harm, settled.conditions),
         ...noticeBeats(by, settled.noticed, turnCharacters),
       ]
@@ -637,6 +696,31 @@ export function createAdventureRollResultService(ports: GmPorts) {
     rolls = [...rolls, ...fell.told.map((gain): StoryBeat => ({ kind: "feature", by, character: gain.by, name: gain.name, text: gain.text }))]
     const spent = spendDie
     if (spent) turnCharacters = turnCharacters.map((character) => (character.id === args.characterId ? spent(character) : character))
+    // What the turn still holds after this roll: the rest of an Attack action, off-hand Light attack, Horde Breaker, a Hide.
+    const rollerAfter = turnCharacters.find((character) => character.id === args.characterId)
+    const next =
+      rollerAfter && !isFeatureRoll(required)
+        ? followingRoll({ character: rollerAfter as InScene, made: required, present: turnCharacters as InScene[], floor, lighting: args.lighting })
+        : undefined
+    // Move-Attack-Move: once the final roll of the turn resolves, spend remaining Speed on any deferred post-action move.
+    let afterMoveFacts: string[] = []
+    if (!next && required.after?.moveAfter) {
+      const retreated = heroMoveAfter({
+        characters: turnCharacters,
+        moverId: args.characterId,
+        moveAfter: required.after.moveAfter,
+        floor,
+        by,
+        rules,
+        lighting: args.lighting,
+      })
+      turnCharacters = retreated.characters
+      rolls = [...rolls, ...retreated.beats]
+      afterMoveFacts = [
+        ...(retreated.moved ? [`After acting, ${args.character.name} moves ${Math.round(retreated.moved.feet)} feet.`] : []),
+        ...retreated.facts,
+      ]
+    }
     const { total: totalResult, against: difficulty } = numbers
     const margin = totalResult - difficulty
     const story = args.turn.story
@@ -673,6 +757,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
         ...forced.told.map((fact) => fact.text),
         ...held.facts,
         ...(freed && freeing ? [`Free of the grapple, ${args.character.name} moves ${Math.round(freeing.move.feet)} feet.`, ...freed.facts] : []),
+        ...afterMoveFacts,
         ...hazardFacts,
         ...fell.told.map((gain) => gain.text),
       ],
@@ -703,10 +788,6 @@ export function createAdventureRollResultService(ports: GmPorts) {
 
     const { story: newStory } = withStory(args.turn, added)
 
-    // What the turn still holds after this roll: the rest of an Attack action, Horde Breaker, a Hide. The hero throws
-    // the next d20 as they threw this one, and their turn is not over until it is.
-    const roller = turnCharacters.find((character) => character.id === args.characterId)
-    const next = roller && !isFeatureRoll(required) ? followingRoll({ character: roller as InScene, made: required, present: turnCharacters as InScene[], floor, lighting: args.lighting }) : undefined
     // Anyone the outcome left down with no Death Saving Throw to make this round is done with it.
     const updatedCharacters = turnCharacters.map((character) =>
       character.id === args.characterId

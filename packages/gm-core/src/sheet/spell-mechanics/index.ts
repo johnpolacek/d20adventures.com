@@ -13,6 +13,7 @@ import { charmMonster, dominations, hideousLaughter } from "./damage-saves"
 import { heroism, invisibility, mirrorImageRules, shield } from "./defences"
 import { animalFriendship, charmPerson, endOnDamage, holdPerson, suggestion } from "./enchantments"
 import { dispelMagic, lesserRestoration, removeCurse } from "./endings"
+import { enlargeReduce } from "./enlarge-reduce"
 import { ensnaringStrike } from "./ensnaring-strike"
 import { dimensionDoor, mistyStep, thunderwave } from "./forced-moves"
 import { forms } from "./forms"
@@ -38,8 +39,8 @@ import { turnBurns } from "./turn-burns"
 import { arcaneSword, flameBlade, flamingSphere, produceFlame, sunbeam } from "./used-again"
 import { vampiricTouch } from "./vampiric-touch"
 import { walls } from "./walls"
-import { deathWard, dispelEvilAndGood, fireShield, foresight, freedomOfMovement, heroesFeast, mindBlank, protectionFromEvilAndGood, protectionFromPoison, stoneskin, wardingBond } from "./wards"
-import { shillelagh } from "./weapon-spells"
+import { deathWard, dispelEvilAndGood, fireShield, foresight, freedomOfMovement, heroesFeast, mindBlank, protectionFromEvilAndGood, protectionFromPoison, sanctuary, stoneskin, wardingBond } from "./wards"
+import { divineFavor, shillelagh, trueStrike } from "./weapon-spells"
 
 /**
  * Every spell mechanism file's rules (../spell-rules). A new mechanism adds its file here, and edits no other shared
@@ -114,6 +115,10 @@ export const spellMechanics = (): readonly SpellRules[] => [
   freedomOfMovement,
   deathWard,
   wardingBond,
+  sanctuary,
+  enlargeReduce,
+  divineFavor,
+  trueStrike,
   powerWordKill,
   powerWordStun,
   divineWord,

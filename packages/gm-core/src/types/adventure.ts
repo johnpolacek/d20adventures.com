@@ -48,6 +48,7 @@ export type TurnCharacter =
       rollResult?: number
       actionUsed?: boolean
       bonusActionUsed?: boolean
+      movementUsed?: number
     })
   | (NPC & {
       type: "npc"
@@ -60,6 +61,7 @@ export type TurnCharacter =
       rollResult?: number
       actionUsed?: boolean
       bonusActionUsed?: boolean
+      movementUsed?: number
     })
 
 export interface Turn {

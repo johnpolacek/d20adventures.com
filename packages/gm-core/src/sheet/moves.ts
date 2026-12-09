@@ -62,18 +62,22 @@ function spotPlace(floor: EncounterFloor, ask: MoveAsk, mover: Standing, others:
 // `dash` marks a move made with the Dash action, which the stage plays as a run.
 export type Moved = { at: Point; feet: number; path: Point[]; teleport?: true; dash?: true }
 
-type Mover = Afflicted & Standing & { turnEffects?: readonly TurnEffect[] }
+type Mover = Afflicted & Standing & { turnEffects?: readonly TurnEffect[]; movementUsed?: number }
 type Other = Standing & { id: string }
 
 // To the hundredth of a foot, with no -0 from a point worked out by sine and cosine.
 const rounded = (point: Point): Point => ({ x: Math.round(point.x * 100) / 100 + 0, y: Math.round(point.y * 100) / 100 + 0 })
 
 /**
- * The feet a character can move this turn: their Speed, less 10 when Slowed and half when they stood from Prone as the
- * turn began, twice with Dash, and none for one who cannot move.
+ * The feet a character can still move this turn: their Speed, less 10 when Slowed and half when they stood from Prone
+ * as the turn began, twice with Dash, less any feet already spent this turn (`movementUsed`), and none for one who
+ * cannot move.
  */
-export const moveBudget = (mover: Mover, others: readonly Other[] = [], dash = false): number =>
-  movementBudgetOf(mover, { dash, ...movementEffects(mover, [...others, mover] as Parameters<typeof movementEffects>[1]) })
+export const moveBudget = (mover: Mover, others: readonly Other[] = [], dash = false): number => {
+  const full = movementBudgetOf(mover, { dash, ...movementEffects(mover, [...others, mover] as Parameters<typeof movementEffects>[1]) })
+  if (full <= 0) return 0
+  return Math.max(0, full - Math.max(0, mover.movementUsed ?? 0))
+}
 
 /**
  * A character's move on their turn, before they act. They walk toward the place or the creature named, or straight

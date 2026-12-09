@@ -10,6 +10,8 @@ export type TurnSlotFlags<R = unknown> = {
   actionUsed?: boolean
   /** Combat action economy: true once the hero spent their Bonus Action this turn (e.g. coating a weapon with poison). */
   bonusActionUsed?: boolean
+  /** Combat movement economy: feet of movement already spent this turn (used for Move-Attack-Move split movement). */
+  movementUsed?: number
 }
 
 /**
@@ -59,10 +61,10 @@ export function slotFlags<R>(slot: TurnSlot<R>): TurnSlotFlags<NonNullable<R>> {
   }
 }
 
-/** Return a copy of `character` with its turn-slot flags replaced by `slot`. Resetting to `pending` clears spent Action/Bonus Action flags. */
+/** Return a copy of `character` with its turn-slot flags replaced by `slot`. Resetting to `pending` clears spent Action/Bonus Action/movement flags. */
 export function withSlot<T extends TurnSlotFlags>(character: T, slot: TurnSlot): T {
   if (slot.phase === "pending") {
-    const { rollRequired: _rollRequired, rollResult: _rollResult, actionUsed: _actionUsed, bonusActionUsed: _bonusActionUsed, ...rest } = character
+    const { rollRequired: _rollRequired, rollResult: _rollResult, actionUsed: _actionUsed, bonusActionUsed: _bonusActionUsed, movementUsed: _movementUsed, ...rest } = character
     return { ...rest, ...slotFlags(slot) } as T
   }
   const { rollRequired: _rollRequired, rollResult: _rollResult, ...rest } = character

@@ -46,7 +46,7 @@ test("Its cantrips are known and its rituals always prepared, cast as Warlock sp
   const hero = vex()
   const derived = deriveSheet(hero.sheet)
   assert.deepEqual(derived.cantrips, ["chill-touch", "eldritch-blast", "fire-bolt", "mage-hand", "minor-illusion"])
-  assert.deepEqual(derived.preparedSpells, ["hex", "bane", "detect-magic", "find-familiar"])
+  assert.deepEqual(derived.preparedSpells, ["hellish-rebuke", "hex", "detect-magic", "find-familiar"])
   const known = spellsOf(hero).filter((entry) => BOOK.includes(entry.spell.id))
   assert.deepEqual(
     known.map((entry) => [entry.spell.id, entry.cantrip, entry.prepared, entry.ritual, entry.ability]),

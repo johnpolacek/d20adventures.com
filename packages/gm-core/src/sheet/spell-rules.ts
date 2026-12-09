@@ -54,6 +54,8 @@ export type SpellRules = {
   settles?: (cast: CastContext, target: Castee) => boolean
   /** It is cast on the dead: the read takes one who died and is still here as its target (Raise Dead). */
   takesDead?: true
+  /** It is a weapon-attack cantrip (True Strike): uses a proficient weapon with the caster's spellcasting ability. */
+  weaponStrike?: true
   /** Its range in feet for this caster, where its words change it: Spare the Dying's, doubled at levels 5, 11 and 17 (./spell-space). */
   range?: (caster: Roller) => number | undefined
   /**
@@ -310,6 +312,14 @@ export type HeldRules = {
   deflects?: <T extends Bearer>(bearer: T, attacker: Bearer, roll: (sides: number) => number) => Deflected<T> | undefined
   /** What it makes of one of its bearer's own weapon attacks: Shillelagh's Club or Quarterstaff. Read in ./attack `attacksOf`. */
   weaponAttack?: (effect: SpellEffect, attack: Attack, bearer: Bearer) => Attack
+  /** Extra (or reduced) damage on weapon or Unarmed Strike hits: Divine Favor (+1d4 Radiant), Enlarge (+1d4), Reduce (-1d4, min 1). */
+  weaponDamage?: (effect: SpellEffect, options: { weapon: boolean; unarmed: boolean }) => { dice?: string; amount?: number; type?: DamageTypeId; subtract?: true } | undefined
+  /** Size category shift while held: Enlarge (+1) or Reduce (-1). Read in ./space `sizeOf`. */
+  sizeDelta?: (effect: SpellEffect) => number
+  /** Ward forcing attackers / single-target damaging casters to pass a saving throw or lose the attack/spell: Sanctuary. */
+  wardSave?: { ability: AbilityId; against: "attack-or-damaging-spell" }
+  /** Ends early when its bearer makes an attack roll, casts a spell, or deals damage: Sanctuary. */
+  endsOnAttackOrDamage?: true
   /** Its bearer is out of the encounter while it lasts, its effect marked `away` (../utils/turn-actors `isAway`): Banishment's demiplane, Maze. */
   away?: true
 }

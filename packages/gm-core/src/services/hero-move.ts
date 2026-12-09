@@ -4,6 +4,8 @@ import { classConcentrationModes } from "../sheet/class-rules"
 import type { DeathRules } from "../sheet/death"
 import { afterHarm } from "../sheet/death"
 import type { Moved } from "../sheet/moves"
+import { takeMove } from "../sheet/moves"
+import type { EncounterFloor } from "../sheet/placement"
 import { moveWithReactions, ordered } from "../sheet/reactions"
 import type { Lighting } from "../sheet/sight"
 import { settleConcentration } from "../sheet/spell-effects"
@@ -12,6 +14,8 @@ import { storyNames } from "../story/render"
 import { attackBeat, concentrationBeat } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 import { rollD20, rollDie } from "../utils/game-utils"
+import { hasFled, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
+import type { MoveAfter } from "../validations/roll-requirement-schema"
 
 /**
  * A hero's move on their turn, made on the floor with all it draws: those whose reach it leaves may strike as it does,
@@ -50,9 +54,14 @@ export function heroMove(args: {
     lighting: args.lighting,
   })
   const mover = characters.find((character) => character.id === moverId)
+  // Track combat movement spent on this turn so Move-Attack-Move uses only remaining Speed.
+  const tracked =
+    !move.teleport && move.feet > 0 && args.fight !== false
+      ? went.characters.map((character) => (character.id === moverId ? { ...character, movementUsed: (character.movementUsed ?? 0) + move.feet } : character))
+      : went.characters
   const kept = settleConcentration({
     before: characters,
-    after: went.characters.map(afterHarm),
+    after: tracked.map(afterHarm),
     bonus: (caster) => checkBonus(caster, { kind: "save", ability: "con" }),
     modes: classConcentrationModes,
     d20: rollD20,
@@ -83,4 +92,53 @@ export function heroMove(args: {
     facts.push(text)
   }
   return { characters: kept.characters, beats, facts, stopped: true }
+}
+
+/**
+ * Resolve deferred post-action movement (Move-Attack-Move) after an action or final attack resolves,
+ * using whatever Speed remains (`movementUsed` already reflects pre-action movement) and the live
+ * post-attack positions/deaths on the floor.
+ */
+export function heroMoveAfter(args: {
+  characters: TurnCharacter[]
+  moverId: string
+  moveAfter: MoveAfter
+  floor?: EncounterFloor
+  by: StoryBeat["by"]
+  rules?: DeathRules
+  lighting?: Lighting
+}): { characters: TurnCharacter[]; beats: StoryBeat[]; facts: string[]; moved?: Moved; stopped?: true } {
+  const { characters, moverId, moveAfter, floor, by, rules, lighting } = args
+  if (!floor) return { characters, beats: [], facts: [] }
+  const mover = characters.find((character) => character.id === moverId)
+  if (!mover || isDown(mover) || isDead(mover) || hasFled(mover) || isIncapacitated(mover)) {
+    return { characters, beats: [], facts: [] }
+  }
+  const others = characters.filter((character) => character.id !== moverId && !isDead(character) && !hasFled(character))
+  const moved = takeMove({
+    floor,
+    mover,
+    others,
+    ask: {
+      ...(moveAfter.to ? { to: moveAfter.to } : {}),
+      ...(moveAfter.away ? { away: moveAfter.away } : {}),
+      ...(moveAfter.feet !== undefined ? { feet: moveAfter.feet } : {}),
+      ...(moveAfter.spot ? { spot: moveAfter.spot } : {}),
+    },
+    dash: moveAfter.dash,
+    ...(moveAfter.extra ? { extra: moveAfter.extra } : {}),
+    lighting,
+  })
+  if (!moved) return { characters, beats: [], facts: [] }
+  const went = heroMove({
+    characters,
+    moverId,
+    move: moved,
+    fight: moveAfter.fight,
+    disengaged: moveAfter.disengaged,
+    by,
+    rules,
+    lighting,
+  })
+  return { ...went, moved }
 }
