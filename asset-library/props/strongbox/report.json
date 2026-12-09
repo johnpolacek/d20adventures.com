@@ -44,9 +44,9 @@
   "origin": {
     "center_x": -0.0015,
     "center_y": -0.0165,
-    "base_z": 0.0
+    "base_z": 0
   },
-  "max_part_gap_mm": 0.0,
+  "max_part_gap_mm": 0,
   "qa": {
     "inside_out_islands": {},
     "inconsistent_normals_edges": {},
@@ -131,11 +131,11 @@
       "material": "wood_trim",
       "tris": 88,
       "size_cm": [
-        98.0,
-        84.0,
-        6.0
+        98,
+        84,
+        6
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -144,11 +144,11 @@
       "material": "wood_core",
       "tris": 12,
       "size_cm": [
-        118.0,
-        74.0,
-        75.0
+        118,
+        74,
+        75
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -161,7 +161,7 @@
         81.2,
         56.2
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -174,7 +174,7 @@
         85.7,
         56.5
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -187,7 +187,7 @@
         85.8,
         55.9
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -199,11 +199,11 @@
       "material": "wood_trim",
       "tris": 304,
       "size_cm": [
-        133.0,
+        133,
         88.8,
         7.5
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -219,7 +219,7 @@
         80.4,
         11.9
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -235,7 +235,7 @@
         88.5,
         4.8
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -251,7 +251,7 @@
         88.5,
         71.7
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -268,7 +268,7 @@
         91.3,
         43.9
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -284,7 +284,7 @@
         5.4,
         26.8
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -297,7 +297,7 @@
         4.4,
         13.4
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -310,7 +310,7 @@
         15.6,
         18.4
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     }
   ],
@@ -319,19 +319,19 @@
     "uv": {
       "uv_maps": 1,
       "uv_coverage_pct": 46.6,
-      "uv_overlap_pct": 0.0,
-      "uv_oob_pct": 0.0,
+      "uv_overlap_pct": 0,
+      "uv_oob_pct": 0,
       "uv_zero_area_faces": 0
     },
     "lod0": {
       "file": "lod0.glb",
       "tris": 7488,
-      "bytes": 1158020
+      "bytes": 883976
     },
     "lod1": {
       "file": "lod1.glb",
       "tris": 3368,
-      "bytes": 366520
+      "bytes": 245528
     }
   },
   "preview": "preview.png"

@@ -17,17 +17,17 @@
       1.009
     ],
     "delta": [
-      0.0,
+      0,
       0.0019,
       0.0015
     ]
   },
   "origin": {
-    "center_x": 0.0,
-    "center_y": 0.0,
+    "center_x": 0,
+    "center_y": 0,
     "base_z": -0.1365
   },
-  "max_part_gap_mm": 0.0,
+  "max_part_gap_mm": 0,
   "qa": {
     "inside_out_islands": {},
     "inconsistent_normals_edges": {},
@@ -45,9 +45,9 @@
       "size_cm": [
         3.7,
         3.1,
-        15.0
+        15
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -58,9 +58,9 @@
       "size_cm": [
         3.5,
         2.9,
-        16.0
+        16
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -76,7 +76,7 @@
         2.9,
         3.4
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -87,9 +87,9 @@
       "size_cm": [
         5.2,
         0.7,
-        78.0
+        78
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -105,7 +105,7 @@
         2.6,
         5.4
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     },
     {
@@ -118,7 +118,7 @@
         1.3,
         0.8
       ],
-      "gap_mm": 0.0,
+      "gap_mm": 0,
       "ok": true
     }
   ],
@@ -126,20 +126,20 @@
     "texture_size": 1024,
     "uv": {
       "uv_maps": 1,
-      "uv_coverage_pct": 17.0,
-      "uv_overlap_pct": 0.0,
-      "uv_oob_pct": 0.0,
+      "uv_coverage_pct": 17,
+      "uv_overlap_pct": 0,
+      "uv_oob_pct": 0,
       "uv_zero_area_faces": 0
     },
     "lod0": {
       "file": "lod0.glb",
       "tris": 2012,
-      "bytes": 161100
+      "bytes": 114556
     },
     "lod1": {
       "file": "lod1.glb",
       "tris": 964,
-      "bytes": 65100
+      "bytes": 43596
     }
   },
   "preview": "preview.png"

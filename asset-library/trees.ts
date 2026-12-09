@@ -355,7 +355,7 @@ const LEAF_MEAN: Record<string, [number, number, number]> = { oak: [93, 124, 51]
 // Cross-scene CPU-only cache for parsed tree manifests and decoded GLB vertex arrays (~6 MB total on disk).
 // Holds plain TypedArrays with zero WebGL/BufferGeometry/Material references so tearing down a Stage never leaks
 // GPU resources while forest-to-forest transitions skip redundant HTTP + WASM Meshopt decodes.
-interface CachedTreePart {
+export interface CachedTreePart {
   leafy: boolean
   position: Float32Array
   normal: Float32Array | null
@@ -392,6 +392,42 @@ function geometryFromPart(part: CachedTreePart): THREE.BufferGeometry {
   return g
 }
 
+export function extractTreeParts(model: THREE.Object3D): CachedTreePart[] {
+  model.updateMatrixWorld(true)
+  const parts: CachedTreePart[] = []
+  const textures = new Set<THREE.Texture>()
+  model.traverse((m) => {
+    if (!(m instanceof THREE.Mesh)) return
+    const leafy = /leaves/i.test(m.name) || /leaves/i.test((m.material as THREE.Material).name)
+    // Dequantize to Float32 before applyMatrix4: KHR_mesh_quantization stores position/normal
+    // as normalized Int16/Int8 arrays, which Three's BufferGeometry.applyMatrix4 clamps to [-1, 1].
+    const position = copyFloat32(m.geometry.attributes.position)
+    if (position) {
+      const normal = copyFloat32(m.geometry.attributes.normal)
+      const uv = copyFloat32(m.geometry.attributes.uv)
+      const index = copyIndex(m.geometry.index)
+      const baked = new THREE.BufferGeometry()
+      baked.setAttribute("position", new THREE.BufferAttribute(position, 3))
+      if (normal) baked.setAttribute("normal", new THREE.BufferAttribute(normal, 3))
+      baked.applyMatrix4(m.matrixWorld)
+      baked.dispose()
+      parts.push({ leafy, position, normal, uv, index })
+    }
+    m.geometry.dispose()
+    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+      if (!mat) continue
+      for (const v of Object.values(mat)) if (v instanceof THREE.Texture) textures.add(v)
+      mat.dispose()
+    }
+  })
+  for (const tex of textures) {
+    const img = tex.image as { close?: () => void } | null | undefined
+    if (img && typeof img.close === "function") img.close()
+    tex.dispose()
+  }
+  return parts
+}
+
 function loadTreeManifest(url: string): Promise<Shape[]> {
   let hit = manifestCache.get(url)
   if (!hit) {
@@ -412,40 +448,7 @@ function loadTreeManifest(url: string): Promise<Shape[]> {
 function loadTreeParts(url: string, loader: Awaited<ReturnType<typeof import("@d20/stage/figures/gltf").gltfLoader>>): Promise<CachedTreePart[]> {
   let hit = treeMeshCache.get(url)
   if (!hit) {
-    hit = loader.loadAsync(url).then((gltf) => {
-      const model = gltf.scene
-      model.updateMatrixWorld(true)
-      const parts: CachedTreePart[] = []
-      const textures = new Set<THREE.Texture>()
-      model.traverse((m) => {
-        if (!(m instanceof THREE.Mesh)) return
-        const leafy = /leaves/i.test(m.name) || /leaves/i.test((m.material as THREE.Material).name)
-        const baked = m.geometry.clone().applyMatrix4(m.matrixWorld)
-        const position = copyFloat32(baked.attributes.position)
-        if (position) {
-          parts.push({
-            leafy,
-            position,
-            normal: copyFloat32(baked.attributes.normal),
-            uv: copyFloat32(baked.attributes.uv),
-            index: copyIndex(baked.index),
-          })
-        }
-        baked.dispose()
-        m.geometry.dispose()
-        for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
-          if (!mat) continue
-          for (const v of Object.values(mat)) if (v instanceof THREE.Texture) textures.add(v)
-          mat.dispose()
-        }
-      })
-      for (const tex of textures) {
-        const img = tex.image as { close?: () => void } | null | undefined
-        if (img && typeof img.close === "function") img.close()
-        tex.dispose()
-      }
-      return parts
-    })
+    hit = loader.loadAsync(url).then((gltf) => extractTreeParts(gltf.scene))
     hit.catch(() => {
       if (treeMeshCache.get(url) === hit) treeMeshCache.delete(url)
     })

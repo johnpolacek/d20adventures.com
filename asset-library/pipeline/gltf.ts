@@ -3,6 +3,7 @@
 // facing, and parts. packMeshopt applies vertex reordering, quantization (14-bit UVs for 4K faces), and
 // EXT_meshopt_compression in QUANTIZE mode (visually lossless, ~3-4x smaller figure GLBs).
 
+import { stat } from "node:fs/promises"
 import { type Document, NodeIO } from "@gltf-transform/core"
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions"
 import { dequantize, meshopt } from "@gltf-transform/functions"
@@ -31,4 +32,21 @@ export async function packMeshopt(doc: Document): Promise<Document> {
   await MeshoptEncoder.ready
   await doc.transform(meshopt({ encoder: MeshoptEncoder, level: "medium", quantizeTexcoord: 14 }))
   return doc
+}
+
+export async function packGlbFile(file: string, opts: { io?: NodeIO; force?: boolean } = {}): Promise<{ before: number; after: number; skipped: boolean }> {
+  const io = opts.io ?? (await gltfIO())
+  const before = (await stat(file)).size
+  const doc = await io.read(file)
+  const exts = doc.getRoot().listExtensionsUsed()
+  if (!opts.force && exts.some((ext) => ext.extensionName === "EXT_meshopt_compression")) {
+    return { before, after: before, skipped: true }
+  }
+  if (exts.some((ext) => ext.extensionName === "KHR_mesh_quantization")) {
+    await doc.transform(dequantize())
+  }
+  await packMeshopt(doc)
+  await io.write(file, doc)
+  const after = (await stat(file)).size
+  return { before, after, skipped: false }
 }
