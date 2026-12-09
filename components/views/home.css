@@ -115,3 +115,28 @@
     order: -1;
   }
 }
+
+/* While the page learns who is here, the hero's words and what is below them wait unseen on the painting. Should the
+   script never answer, they show after four seconds all the same. */
+@keyframes home-reveal {
+  to {
+    opacity: 1;
+  }
+}
+[data-home-pending],
+.home:has([data-home-pending]) .home-ground {
+  opacity: 0;
+  animation: home-reveal 0.4s ease-out 4s forwards;
+}
+.home-ground {
+  transition: opacity 0.5s ease-out;
+}
+
+/* The painting comes up out of the dark once it has loaded (home-art.tsx), with the same failsafe. */
+.home-art img {
+  transition: opacity 0.9s ease-out;
+}
+.home-art img[data-loaded="false"] {
+  opacity: 0;
+  animation: home-reveal 0.9s ease-out 6s forwards;
+}

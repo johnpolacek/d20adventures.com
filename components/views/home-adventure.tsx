@@ -15,6 +15,8 @@ export default function HomeAdventure({ children }: { children: ReactNode }) {
   const { user, isLoaded, isSignedIn } = useUser()
   const userId = user?.id
   const [data, setData] = useState<HomeAdventureData | null>(null)
+  // The player whose game was asked for, whether or not the answer came.
+  const [checked, setChecked] = useState<string | null>(null)
 
   useEffect(() => {
     setData(null)
@@ -29,6 +31,8 @@ export default function HomeAdventure({ children }: { children: ReactNode }) {
         if (!controller.signal.aborted && result.userId === userId) setData(result)
       } catch (error) {
         if (!controller.signal.aborted) console.error("[HomeAdventure]", error)
+      } finally {
+        if (!controller.signal.aborted) setChecked(userId ?? null)
       }
     }
     void loadAdventure()
@@ -37,6 +41,18 @@ export default function HomeAdventure({ children }: { children: ReactNode }) {
 
   // The public hero is prerendered; personalized data belongs only to this session.
   const active = isLoaded && isSignedIn && data && data.userId === userId && data.activeAdventure ? data : null
+
+  // Until we know who is here, neither the hero nor the welcome shows, so a player is never told what the game is
+  // before being welcomed back. The prerendered hero waits unseen for search engines (home.css shows it after a few
+  // seconds if the script never comes), and comes in fresh with its own fade once the answer is in.
+  const settled = isLoaded && (!isSignedIn || checked === userId)
+  if (!settled) {
+    return (
+      <div data-home-pending aria-busy="true" className="z-10 pointer-events-none">
+        {children}
+      </div>
+    )
+  }
 
   // Only the welcome rises. The hero holds parts placed against the page, which a moving wrapper would shift.
   return (

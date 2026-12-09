@@ -1,9 +1,9 @@
 import type { Metadata } from "next"
 import RedirectHandler from "@/components/nav/redirect-handler"
 import { textShadowSpreadLight } from "@d20/ui/typography/styles"
-import Image from "@d20/ui/native-image"
 import { ChevronDown } from "@d20/ui/pen-icons"
 import HomeAdventure from "@/components/views/home-adventure"
+import HomeArt from "@/components/views/home-art"
 import HomeCta from "@/components/views/playtester-cta"
 import HomeIntro from "@/components/views/home-intro"
 import { preload } from "react-dom"
@@ -55,7 +55,7 @@ export default function HomePage() {
             </div>
           </HomeAdventure>
           <div aria-hidden className="home-art pointer-events-none absolute inset-x-0 top-0 h-[max(100svh,100vw,30rem)] lg:h-[max(100svh,36rem)]">
-            <Image className="object-cover fade-in" fill={true} priority src={served("/images/app/backgrounds/d20-hero.webp")} alt="" />
+            <HomeArt src={served("/images/app/backgrounds/d20-hero.webp")} />
           </div>
           {/* The painting melts into the ground of what follows. */}
           <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#010104] via-[#010104]/70 to-transparent" />
