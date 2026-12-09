@@ -770,7 +770,7 @@ ${leapers.length ? `   - ${leapers.join(" and ")} ${leapers.length > 1 ? "telepo
     const hw = hazardsWords(encId, options.encounter, options.hazards)
     if (hw) {
       blocks.push(
-        `${hw}\n     When the hero tries to detect/inspect, pick, force, or disarm one of the listed locks, traps, or secrets, set "hazardId" to its id and "hazardAction" to "detect", "pick", "force", or "disarm". The engine checks whether they carry Thieves' Tools, enforces trap-before-lock springing, and sets the exact DC.`
+        `${hw}\n     When the hero tries to detect/inspect, pick, force, or disarm one of the listed locks, traps, or secrets, set "hazardId" to its id and "hazardAction" to what they actually attempt ("detect", "pick", "force", or "disarm" — report "disarm" even if a trap is still hidden so the engine refuses it cleanly instead of switching it to a detect check). The engine checks whether they carry Thieves' Tools, refuses disarming an undetected trap, enforces trap-before-lock springing, and sets the exact DC.`
       )
     }
     const pw = pocketsWords(encId, options.encounter, options.hazards, (options.present ?? []) as unknown as CrimeCharacter[])
@@ -848,7 +848,7 @@ Action: "${action}"
         chosen.hazardAction = z
           .enum(["detect", "pick", "force", "disarm"])
           .optional()
-          .describe('For "hazardId": "detect" to search/inspect, "pick" to pick a lock, "force" to break open, or "disarm" to disarm a spotted trap')
+          .describe('For "hazardId": "detect" to search/inspect, "pick" to pick a lock, "force" to break open, or "disarm" when attempting to disarm a trap (even if still hidden)')
       }
       if (pocketIds.length) {
         chosen.pocketId = z

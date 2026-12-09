@@ -365,7 +365,13 @@ Land one small, independently playable, fully tested phase at a time:
 
 ## Status
 
-All 6 phases built and verified on 2026-12-08 (unit tests, Convex check, desktop/UI/root typecheck, `packages:check`, `stage:plans:check`, `eval:check`, and `@d20/bench` tests). Convex schema additions (`adventures.hazards`, `adventures.crime`) require `! pnpm convex:deploy --yes` before pushing live. Model probe calibration (`--only ... --runs 3`) awaits owner confirmation via `usage-gate.ts`.
+All 6 phases built and verified on 2026-12-08 (unit tests, Convex check, desktop/UI/root typecheck, `packages:check`, `stage:plans:check`, `eval:check`, and `@d20/bench` tests). Convex schema additions (`adventures.hazards`, `adventures.crime`) require `! pnpm convex:deploy --yes` before pushing live.
+
+### Claude Calibration (Haiku + Sonnet, 3 runs each, 2026-12-08)
+- Initial runs surfaced two real bugs (both fixed and re-verified 3/3 on Haiku + Sonnet):
+  1. `apps/desktop/scripts/check-probe.ts` flagged `pickpocket-scrollcase-vs-passive` DC 16 as "off the ladder"; exempted engine-tracked `got.hazard` DCs (authored lock/trap DCs and Passive Perception).
+  2. `packages/gm-core/src/services/roll-requirement-service.ts` described `"disarm"` as "to disarm a spotted trap", causing both Haiku and Sonnet to convert `disarm-undetected-trap-refused` into `hazardAction: "detect"`; clarified that `"disarm"` should always report the player's attempt so the engine enforces `Trap Not Detected`.
+- After both fixes, all 8 probes pass 3/3 on both `claude-haiku-5-5` and `claude-sonnet`. Folded the 5 non-overlapping mechanics into `benchV2` (`warded-lock-springs-before-pick`, `disarm-undetected-trap-refused`, `thieves-tools-lock-synergy`, `pickpocket-scrollcase-vs-passive`, `lockpick-without-tools-refused`), keeping the other 3 (`warded-lock-disarm-with-tools`, `reliable-talent-tool-check`, `pickpocket-unauthored-refused`) in the practice suite (`check-probes.json`). Cross-model non-saturation across non-Claude models can be pruned further once full `bench-v2` runs complete.
 
 ## Owner Decisions (2026-12-08)
 

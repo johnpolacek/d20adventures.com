@@ -503,8 +503,8 @@ async function runOnce(probe: Probe, provider: string, modelName: string | undef
       if (probe.attack && got.attack.target !== probe.attack.target) faults.push(`target ${got.attack.target}, wanted ${probe.attack.target}`)
       if (probe.cover && (got.attack.cover ?? "none") !== probe.cover) faults.push(`cover ${got.attack.cover ?? "none"}, wanted ${probe.cover}`)
     } else if (got && "check" in got) {
-      // A Search is rolled against the hider's Stealth total, which is no step of the ladder.
-      if (!got.rollType.startsWith("Search") && !Object.values(DIFFICULTY_CLASSES).includes(got.difficulty as 5)) faults.push(`target ${got.difficulty} is off the ladder`)
+      // A Search (vs hider's Stealth) or engine-tracked hazard/pickpocket (authored DC or Passive Perception) is not bound to the 5-step ladder.
+      if (!got.rollType.startsWith("Search") && !got.hazard && !Object.values(DIFFICULTY_CLASSES).includes(got.difficulty as 5)) faults.push(`target ${got.difficulty} is off the ladder`)
       if (probe.dcs && !probe.dcs.includes(got.difficulty)) faults.push(`target ${got.difficulty}, wanted ${probe.dcs.join(" or ")}`)
       // What the roll puts at stake: who, on which outcome, hurt or healed or given or freed of a condition. The dice
       // are the ladder's or the notes'.

@@ -118,7 +118,7 @@ export const benchV2: Suite = {
       "space-disengage-from-melee",
       "warded-lock-rack-and-hammer",
       "warded-lock-springs-before-pick",
-      "warded-lock-disarm-with-tools",
+      "disarm-undetected-trap-refused",
     ],
     "Spellcasting & Components": [
       "flame-blade-evoke-and-strike",
