@@ -8,6 +8,7 @@ title: "Vengeance of the Blackthorn"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/grand-square"
+lighting: "sunlight"
 onEnter:
   setFlags:
     kordavos.ending: "vengeance-of-the-blackthorn"

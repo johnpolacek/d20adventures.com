@@ -9,6 +9,7 @@ import { shapeOf } from "./shape"
 import type { Sheet } from "./sheet"
 import { sameSide } from "./sides"
 import { type Point, placedOf, within } from "./space"
+import { inSunlight, type Lighting, type SightCreature } from "./sight"
 import type { TurnEffect } from "./turn-effect"
 
 /**
@@ -23,8 +24,7 @@ import type { TurnEffect } from "./turn-effect"
  * - Pack Tactics: Advantage on an attack roll against a creature when an ally of the attacker is within 5 feet of it
  *   and does not have the Incapacitated condition (./conditions `attackModesFrom`).
  * - Magic Resistance: Advantage on saving throws against spells and other magical effects (./spells `rollSave`).
- * - Sunlight Sensitivity: Disadvantage on ability checks and attack rolls while in sunlight. Found, and not run: the
- *   engine is told nothing true of daylight.
+ * - Sunlight Sensitivity: Disadvantage on ability checks and attack rolls while in sunlight (./sight `inSunlight`).
  * - Regeneration: hit points at the start of each of its turns (./death `regenerate`, run as a round turns).
  */
 
@@ -73,6 +73,24 @@ export function packTacticsModes(attacker: Packed, target: Packed, present: read
     return !!at && other.id !== attacker.id && other.id !== target.id && sameSide(other, attacker) && !isDown(other) && !hasFled(other) && !isIncapacitated(other) && within(at, beside, 5)
   })
   return ally ? [{ mode: "advantage", from: trait.name }] : []
+}
+
+/**
+ * Sunlight Sensitivity's Disadvantage on ability checks and attack rolls while the creature (or its target on an
+ * attack) is in direct sunlight (ambient "sunlight" or inside Daylight's bright sphere, not shielded by magical
+ * Darkness).
+ */
+export function sunlightSensitivityModes(
+  character: SightCreature,
+  present?: readonly SightCreature[],
+  lighting?: Lighting,
+  target?: SightCreature
+): ModeSource[] {
+  const trait = traitOf(character, "sunlight-sensitivity")
+  if (!trait) return []
+  const everyone = present?.length ? present : target ? [character, target] : [character]
+  const lit = inSunlight(character, everyone, lighting) || (!!target && inSunlight(target, everyone, lighting))
+  return lit ? [{ mode: "disadvantage", from: trait.name }] : []
 }
 
 /**

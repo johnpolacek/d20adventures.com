@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/dragonbone-inn"
 roundBudget: 3
 mode: "exploration"
+lighting: "bright"
 variants:
   - when:
       flag: { id: "oathStone.reachedKordavos", equals: false }

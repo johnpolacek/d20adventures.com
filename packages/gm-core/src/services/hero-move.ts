@@ -5,6 +5,7 @@ import type { DeathRules } from "../sheet/death"
 import { afterHarm } from "../sheet/death"
 import type { Moved } from "../sheet/moves"
 import { moveWithReactions, ordered } from "../sheet/reactions"
+import type { Lighting } from "../sheet/sight"
 import { settleConcentration } from "../sheet/spell-effects"
 import { moveBeats, type StoryBeat } from "../story/beats"
 import { storyNames } from "../story/render"
@@ -30,6 +31,7 @@ export function heroMove(args: {
   disengaged?: boolean
   by: StoryBeat["by"]
   rules?: DeathRules
+  lighting?: Lighting
 }): { characters: TurnCharacter[]; beats: StoryBeat[]; facts: string[]; stopped?: true } {
   const { characters, moverId, move, by } = args
   const went = moveWithReactions({
@@ -45,6 +47,7 @@ export function heroMove(args: {
     roll: rollDie,
     // With `playerDeath: false` a blow that would kill the hero leaves them Stable at 0 Hit Points.
     rules: args.rules,
+    lighting: args.lighting,
   })
   const mover = characters.find((character) => character.id === moverId)
   const kept = settleConcentration({

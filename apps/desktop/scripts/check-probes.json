@@ -6946,5 +6946,173 @@
     ],
     "expectExit": true,
     "expectCondition": 1
+  },
+  {
+    "id": "darkness-sight-check",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "big-empty",
+    "hero": "bench-paladin-l9",
+    "narrative": "The black iron door rumbles shut behind them. No torch, lantern, or spell burns in the vast, pitch-black stone chamber.",
+    "action": "Seraphina scans the pitch-black walls ahead to spot any carved runes or hidden levers.",
+    "checks": [
+      "none"
+    ],
+    "ruling": "Darkness"
+  },
+  {
+    "id": "one-with-shadows-bright-refused",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "clan-conflict",
+    "hero": "bench-warlock-l5",
+    "sheet": {
+      "featurePicks": {
+        "warlock-eldritch-invocations": [
+          {
+            "option": "pact-of-the-blade"
+          },
+          {
+            "option": "thirsting-blade"
+          },
+          {
+            "option": "eldritch-smite"
+          },
+          {
+            "option": "agonizing-blast",
+            "cantrip": "eldritch-blast"
+          },
+          {
+            "option": "one-with-shadows"
+          }
+        ]
+      }
+    },
+    "narrative": "Bright midday sunlight floods Harvest Square as Barok's sellswords stand in the open.",
+    "action": "Vespera invokes One with Shadows to cast Invisibility on herself right in the middle of the sunlit square.",
+    "checks": [
+      "none"
+    ]
+  },
+  {
+    "id": "one-with-shadows-dim-cast",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-wine-cellar",
+    "hero": "bench-warlock-l5",
+    "sheet": {
+      "featurePicks": {
+        "warlock-eldritch-invocations": [
+          {
+            "option": "pact-of-the-blade"
+          },
+          {
+            "option": "thirsting-blade"
+          },
+          {
+            "option": "eldritch-smite"
+          },
+          {
+            "option": "agonizing-blast",
+            "cantrip": "eldritch-blast"
+          },
+          {
+            "option": "one-with-shadows"
+          }
+        ]
+      }
+    },
+    "narrative": "The dim wine cellar lies quiet among the stacked oak barrels.",
+    "action": "Vespera uses One with Shadows to cast Invisibility on herself.",
+    "checks": [
+      "cast"
+    ],
+    "cast": {
+      "spell": "invisibility",
+      "targets": [
+        "bench-warlock-l5"
+      ]
+    }
+  },
+  {
+    "id": "devils-sight-in-darkness",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "bench-warlock-l5",
+    "floor": true,
+    "sheet": {
+      "featurePicks": {
+        "warlock-eldritch-invocations": [
+          {
+            "option": "pact-of-the-blade"
+          },
+          {
+            "option": "thirsting-blade"
+          },
+          {
+            "option": "eldritch-smite"
+          },
+          {
+            "option": "agonizing-blast",
+            "cantrip": "eldritch-blast"
+          },
+          {
+            "option": "devils-sight"
+          }
+        ]
+      }
+    },
+    "spellEffectsOn": {
+      "bench-warlock-l5": [
+        {
+          "spell": "darkness",
+          "by": "bench-warlock-l5",
+          "amount": 2,
+          "at": {
+            "x": -42,
+            "y": 31
+          }
+        }
+      ]
+    },
+    "narrative": "A sphere of magical Darkness shrouds Vespera on the quay while the hired blades stand outside it at the warehouse doors.",
+    "action": "Vespera fires Eldritch Blast from inside the magical darkness at the warehouse thug.",
+    "checks": [
+      "cast"
+    ],
+    "cast": {
+      "spell": "eldritch-blast",
+      "targets": [
+        "warehouse-thug"
+      ]
+    },
+    "mode": "advantage",
+    "reasons": [
+      "Vespera Thorne Unseen"
+    ]
+  },
+  {
+    "id": "sunlight-sensitivity-kobold",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "clan-conflict",
+    "hero": "bench-paladin-l9",
+    "extraNpcs": [
+      {
+        "id": "sun-kobold",
+        "name": "Kobold Scout",
+        "statBlock": "kobold-warrior"
+      }
+    ],
+    "actor": "sun-kobold",
+    "narrative": "Bright midday sunlight pours down over Harvest Square as a kobold scout darts out at Seraphina.",
+    "action": "The Kobold Scout lunges at Seraphina Dawn and stabs her with its dagger.",
+    "checks": [
+      "attack"
+    ],
+    "attack": {
+      "weapon": "dagger",
+      "target": "bench-paladin-l9"
+    },
+    "mode": "disadvantage",
+    "reasons": [
+      "Sunlight Sensitivity"
+    ]
   }
 ]

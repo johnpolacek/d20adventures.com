@@ -5,6 +5,7 @@ import { afterHarm } from "../sheet/death"
 import { useBonusAction } from "../sheet/features"
 import type { Ask } from "../sheet/reactions"
 import { areEnemies } from "../sheet/sides"
+import type { Lighting } from "../sheet/sight"
 import type { Floor } from "../sheet/space"
 import { settleConcentration } from "../sheet/spell-effects"
 import { castInSpace } from "../sheet/spell-space"
@@ -34,6 +35,7 @@ export async function useBonus(args: {
   roll: (sides: number) => number
   by: StoryBy
   names: StoryNames
+  lighting?: Lighting
 }): Promise<{ characters: TurnCharacter[]; beats: StoryBeat[]; fact?: string }> {
   let characters = args.characters
   const { bonus } = args
@@ -57,7 +59,7 @@ export async function useBonus(args: {
     return { characters: used.characters, beats, ...(used.use ? { fact: used.use.fact } : {}) }
   }
   const again = actor ? againOf(actor).find((entry) => entry.spell.id === spell.id) : undefined
-  const cost = actor && !again ? castCost(actor, spell.id) : undefined
+  const cost = actor && !again ? castCost(actor, spell.id, false, undefined, false, false, { lighting: args.lighting, present: characters }) : undefined
   if (!actor || !(again || (cost && !("problem" in cost)))) return { characters, beats: [] }
   const paid = cost && !("problem" in cost) ? cost : undefined
   // A spell of an action is cast with the Bonus Action only by a feature that allows it (Quickened Spell), whose price
@@ -82,7 +84,7 @@ export async function useBonus(args: {
     return { characters, beats: [{ kind: "feature", by: args.by, character: actor.id, name: "Not Quickened", text: `${actor.name} cannot pay to cast ${spell.name} with the Bonus Action.` }] }
   if (priced) characters = characters.map((character) => (character.id === actor.id ? priced.character : character))
   const quickBeats: StoryBeat[] = priced ? [{ kind: "feature", by: args.by, character: actor.id, name: "Quickened Spell", text: priced.fact }] : []
-  const answered = paid ? reactionsToCast({ characters, casterId: actor.id, spell, targets, ask: args.ask, d20: args.d20, roll: args.roll }) : undefined
+  const answered = paid ? reactionsToCast({ characters, casterId: actor.id, spell, targets, ask: args.ask, d20: args.d20, roll: args.roll, lighting: args.lighting }) : undefined
   if (answered) characters = answered.characters
   const reacted = answered ? castAnswerBeats(args.by, answered, args.names) : []
   // What paying for the cast comes to: an item's last charge may destroy it.

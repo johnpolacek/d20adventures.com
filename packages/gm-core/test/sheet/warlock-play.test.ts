@@ -95,8 +95,11 @@ test("An invocation's spells are cast with no slot: at will, Fiendish Vigor at t
   const known = spellsOf(vex)
   const of = (id: string) => known.find((entry) => entry.spell.id === id)
   assert.deepEqual([of("mage-armor")?.atWill, of("mage-armor")?.selfOnly, of("false-life")?.atWill], [true, true, true])
-  // One with Shadows' Invisibility needs Dim Light or Darkness, which the engine does not know: it is not given.
-  assert.equal(of("invisibility"), undefined)
+  // One with Shadows grants Invisibility on self at will only while in Dim Light or Darkness.
+  assert.deepEqual([of("invisibility")?.atWill, of("invisibility")?.selfOnly, of("invisibility")?.needsDimOrDark], [true, true, true])
+  const inBright = castCost(vex, "invisibility", false, undefined, false, false, { lighting: "bright" })
+  assert.ok("problem" in inBright && /Dim Light or Darkness/.test(inBright.problem))
+  assert.deepEqual(castCost(vex, "invisibility", false, undefined, false, false, { lighting: "dim" }), { cost: { kind: "cantrip" }, known: of("invisibility") })
   const paid = (id: string, hero: Hero = vex, slot?: number) => {
     const cost = castCost(hero, id, false, slot)
     return "problem" in cost ? cost.problem : cost.cost

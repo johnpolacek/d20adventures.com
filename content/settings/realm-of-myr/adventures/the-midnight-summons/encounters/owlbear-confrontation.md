@@ -9,6 +9,7 @@ settingId: "realm-of-myr"
 location: "valkarr-forest"
 adventureId: "the-midnight-summons"
 landmark: "valkarr-woods/tree-line"
+lighting: "dim"
 npcs:
   - id: "owlbear"
     behavior: "Aggressively attacks any perceived threat. Will fight until heavily wounded or driven off."

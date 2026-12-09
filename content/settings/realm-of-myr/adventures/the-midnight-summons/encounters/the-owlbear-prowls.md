@@ -9,6 +9,7 @@ settingId: "realm-of-myr"
 location: "valkarr-forest"
 adventureId: "the-midnight-summons"
 landmark: "valkarr-woods/tree-line"
+lighting: "dim"
 npcs:
   - id: "owlbear"
     behavior: "Hunts what it heard on the trail. While Thalbern is hidden from it, it gives its first turn to searching for him, and when the search finds nothing it moves on into the woods on its next turn. Once it has noticed or found him, or is attacked, it attacks and fights until heavily wounded or driven off."

@@ -1,10 +1,6 @@
 import type { Size } from "@d20/srd"
 import { spellById } from "@d20/srd/spells"
-import { blockOf } from "./blocks"
-import type { Roller } from "./check"
-import type { ModeSource } from "./conditions"
-import { deriveSheet } from "./derive"
-import { type AreaOfEffect, between, type Floor, type Point, pushed, type Rough, type Solid, type Standing, sizeOf, solidAt, spaceOf, spanThrough, walkOver } from "./space"
+import { type AreaOfEffect, between, type Floor, type Point, pushed, type Rough, type Solid, solidAt, spaceOf, spanThrough, walkOver } from "./space"
 import { type FloorArea, spellRule } from "./spell-rules"
 import type { SpellEffect, TurnEffect } from "./turn-effect"
 
@@ -19,7 +15,7 @@ import type { SpellEffect, TurnEffect } from "./turn-effect"
  * is, as ./space reads every area, and in a wall when the wall cuts its space.
  */
 
-type Holder = { id?: string; spellEffects?: readonly SpellEffect[] }
+type Holder = { id?: string; position?: Point; spellEffects?: readonly SpellEffect[] }
 
 /** The areas that stay on the floor, from the effects their casters hold, in the order the casters stand. */
 export function floorAreas(characters: readonly Holder[]): FloorArea[] {
@@ -27,11 +23,12 @@ export function floorAreas(characters: readonly Holder[]): FloorArea[] {
     (character.spellEffects ?? []).flatMap((effect): FloorArea[] => {
       const spell = spellById.get(effect.spell)
       const rules = spellRule(effect.spell)?.stays
-      if (!spell || !rules || !effect.at || effect.by !== character.id) return []
+      const at = rules?.light?.follows ? (character.position ?? effect.at) : effect.at
+      if (!spell || !rules || !at || effect.by !== character.id) return []
       const slot = effect.amount ?? spell.level
       const area: AreaOfEffect | undefined = rules.wall ? { shape: "line", size: rules.wall.length, width: rules.wall.thickness } : (rules.area?.(slot) ?? spell.range.area)
       if (!area) return []
-      return [{ spell, by: effect.by, effect, slot, area, at: effect.at, ...(effect.to ? { to: effect.to } : {}), rules }]
+      return [{ spell, by: effect.by, effect, slot, area, at, ...(effect.to ? { to: effect.to } : {}), rules }]
     })
   )
 }
@@ -114,46 +111,23 @@ export function shovedTo(floor: Floor | undefined, everyone: readonly Holder[], 
   return floor ? walkOver(floorInPlay(floor, everyone).solids, at, to, feet).at : to
 }
 
-// How far a creature senses with Blindsight, which sees into an area that hides: a hero's sheet, or an NPC's stat block.
-function blindsightOf(character: Roller): number {
-  if (character.sheet) return deriveSheet(character.sheet).senses.find((sense) => sense.type === "blindsight")?.range ?? 0
-  if (character.type !== "npc") return 0
-  return blockOf(character)?.senses?.blindsight ?? 0
-}
+// Whether a floor area's obscurement matches the requested kind: "fog" (physical obscurement, including legacy `true`) or "magical-darkness".
+const obscuresAs = (area: FloorArea, kind: "fog" | "magical-darkness"): boolean =>
+  kind === "magical-darkness" ? area.rules.obscures === "magical-darkness" : area.rules.obscures === true || area.rules.obscures === "fog"
+
+const lineTouchesArea = (area: FloorArea, from: Point, to: Point): boolean => inFloorArea(area, from) || inFloorArea(area, to) || feetIn(area, from, to) > 0
+
+/** Whether a line of sight between two points is blocked by a physical Heavily Obscured area (fog, cloud, foliage, opaque wall). */
+export const fogBlocked = (areas: readonly FloorArea[], from: Point, to: Point): boolean => areas.some((area) => obscuresAs(area, "fog") && lineTouchesArea(area, from, to))
+
+/** Whether a line of sight between two points passes into, out of, or through magical Darkness. */
+export const darknessBlocked = (areas: readonly FloorArea[], from: Point, to: Point): boolean => areas.some((area) => obscuresAs(area, "magical-darkness") && lineTouchesArea(area, from, to))
 
 /**
- * Whether a line of sight between two points is blocked by an area that is Heavily Obscured (./spell-rules
- * `obscures`): Fog Cloud, Darkness, a wall of fire. It is blocked when either point is in such an area or the line
- * passes through one.
+ * Whether a line of sight between two points is blocked by any Heavily Obscured area (./spell-rules `obscures`):
+ * Fog Cloud, Darkness, a wall of fire. It is blocked when either point is in such an area or the line passes through one.
  */
-export const sightBlocked = (areas: readonly FloorArea[], from: Point, to: Point): boolean =>
-  areas.some((area) => area.rules.obscures && (inFloorArea(area, from) || inFloorArea(area, to) || feetIn(area, from, to) > 0))
-
-/**
- * Whether one creature can see another for the areas on the floor: not where a Heavily Obscured area blocks the line
- * between them, unless the viewer's Blindsight reaches the other. Conditions are read elsewhere (Blinded, Invisible).
- * One with no position is seen.
- */
-export function seesThrough(viewer: Standing, other: Standing, present: readonly Holder[]): boolean {
-  if (!viewer.position || !other.position) return true
-  const areas = floorAreas(present)
-  if (!sightBlocked(areas, viewer.position, other.position)) return true
-  const reach = blindsightOf(viewer)
-  return reach > 0 && between(viewer.position, other.position) - spaceOf(sizeOf(viewer)) / 2 - spaceOf(sizeOf(other)) / 2 + 5 <= reach + 0.5
-}
-
-/**
- * Advantage and Disadvantage the areas on the floor put on an attack roll, as for an unseen target or attacker: one who
- * cannot see their target attacks with Disadvantage, and one their target cannot see attacks with Advantage. Through fog
- * neither sees the other, and the two cancel.
- */
-export function obscuredModes(attacker: Standing, target: Standing, present: readonly Holder[] | undefined): ModeSource[] {
-  if (!present?.length) return []
-  return [
-    ...(seesThrough(attacker, target, present) ? [] : [{ mode: "disadvantage" as const, from: `${target.name ?? "Target"} Unseen` }]),
-    ...(seesThrough(target, attacker, present) ? [] : [{ mode: "advantage" as const, from: `${attacker.name ?? "Attacker"} Unseen` }]),
-  ]
-}
+export const sightBlocked = (areas: readonly FloorArea[], from: Point, to: Point): boolean => areas.some((area) => !!area.rules.obscures && lineTouchesArea(area, from, to))
 
 // The mark an area leaves on one it touched this turn, for "the first time on a turn" and "only once per turn". It ends
 // as the next round begins, as every turn effect does (./actions `turnEffectsAtRoundStart`).

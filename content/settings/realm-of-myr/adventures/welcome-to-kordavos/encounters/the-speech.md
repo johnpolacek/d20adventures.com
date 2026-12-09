@@ -8,6 +8,7 @@ title: "The Speech"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/blackthorn-mansion"
+lighting: "bright"
 roundBudget: 1
 npcs:
   - id: "thaddeus-blackthorn"

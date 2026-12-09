@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/harvest-square"
 roundBudget: 3
 mode: "exploration"
+lighting: "sunlight"
 settableFlags: ["clanConflict.outcome"]
 factionEffects: ["house-blackthorn", "house-valtor", "city-watch"]
 hotspots:

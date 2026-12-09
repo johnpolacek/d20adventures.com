@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 3
 mode: "exploration"
+lighting: "bright"
 settableFlags: ["ball.bishopSecret"]
 factionEffects: ["house-valtor"]
 hotspots:

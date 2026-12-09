@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/the-quay"
 roundBudget: 2
 mode: "exploration"
+lighting: "sunlight"
 hotspots:
   - id: "quay"
     kind: "place"

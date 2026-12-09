@@ -13,6 +13,7 @@ import { applyStakes } from "../sheet/harm"
 import { hidingAfterRoll, noticeBeats } from "../sheet/hiding"
 import type { Moved } from "../sheet/moves"
 import { type Ask, attackWithReactions, checkWithReactions, moveWithReactions, ordered, type ReactionTaken } from "../sheet/reactions"
+import type { Lighting } from "../sheet/sight"
 import { answeredSave, saveStakesOf, withSaveAnswered } from "../sheet/save-rules"
 import { checkAdds, settleConcentration } from "../sheet/spell-effects"
 import { areasForced } from "../sheet/spell-rounds"
@@ -104,7 +105,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
     turn: Turn
     npc: TurnCharacter
     actionResult: NpcActionResult
-    encounterContext?: { intro?: string; instructions?: string }
+    encounterContext?: { intro?: string; instructions?: string; lighting?: Lighting }
     npcActionContext: {
       contextString: string
       npcDetails: string
@@ -129,6 +130,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
     let effects: NpcTurnEffect[] | undefined
 
     const floor = await ports.content.floor?.(args.turn.encounterId)
+    const lighting = args.encounterContext?.lighting
     const read =
       args.resume?.reading ??
       args.reading ??
@@ -138,6 +140,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         narrativeContext: script,
         present: args.turn.characters,
         floor,
+        ...(lighting ? { lighting } : {}),
       }))
     // The Owlbear's turn told it padding along the trail to the ferns, and the read named no move: it walks there.
     const measured = !!read.cast || !!read.feature || (!!read.roll && (isAttackRoll(read.roll) || isCastRoll(read.roll)))
@@ -178,6 +181,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         d20: dice.d20,
         roll: dice.roll,
         rules: args.rules,
+        lighting,
       })
       updatedCharacters = went.characters.map(afterHarm)
       leaving.push(...moveBeats(npcStep(args.npc), args.npc.id, went.walked, reading.move.teleport, reading.move.dash ? "hurry" : undefined))
@@ -218,6 +222,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
           roll: dice.roll,
           by: npcStep(args.npc),
           names: storyNames(args.turn.characters),
+          lighting,
         })
       : undefined
     if (bonusUsed) updatedCharacters = bonusUsed.characters.map(afterHarm)
@@ -237,7 +242,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       })
       const staked = applyStakes({ characters: updatedCharacters, stakes: next.stakes, outcome: thrown.success ? "success" : "failure", roll: dice.roll, rules: args.rules })
       // A Hide keeps its total, and a hero whose Passive Perception meets it notices at once (../sheet/hiding).
-      const settled = { ...staked, ...hidingAfterRoll({ characters: staked.characters, rollerId: args.npc.id, roll: next, result: thrown, conditions: staked.conditions, facts: staked.facts }) }
+      const settled = { ...staked, ...hidingAfterRoll({ characters: staked.characters, rollerId: args.npc.id, roll: next, result: thrown, conditions: staked.conditions, facts: staked.facts, lighting }) }
       updatedCharacters = settled.characters
       return {
         beats: [rollBeat(npcStep(args.npc), args.npc, next.rollType, thrown, settled.harm, settled.conditions), ...noticeBeats(npcStep(args.npc), settled.noticed, updatedCharacters)],
@@ -246,7 +251,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
     }
     const following = (made: RequiredRoll) => {
       const npcNow = updatedCharacters.find((character) => character.id === args.npc.id)
-      return rollFollow(npcNow && followingRoll({ character: npcNow as InScene, made, present: updatedCharacters as InScene[], floor }))
+      return rollFollow(npcNow && followingRoll({ character: npcNow as InScene, made, present: updatedCharacters as InScene[], floor, lighting }))
     }
 
     console.log("[LLM] NPC roll requirement:", {
@@ -267,7 +272,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       const names = storyNames(args.turn.characters)
       // The heroes may counter it, and those Magic Missile is aimed at may cast Shield. A player's hero is asked, and
       // the turn waits on the answer as it does for Shield against an attack.
-      const answered = cost ? reactionsToCast({ characters: updatedCharacters, casterId: args.npc.id, spell, targets: casting.cast.targets, ask, d20: dice.d20, roll: dice.roll }) : undefined
+      const answered = cost ? reactionsToCast({ characters: updatedCharacters, casterId: args.npc.id, spell, targets: casting.cast.targets, ask, d20: dice.d20, roll: dice.roll, lighting }) : undefined
       if (answered) updatedCharacters = answered.characters
       const reacted = answered ? castAnswerBeats(npcStep(args.npc), answered, names) : []
       const cast =
@@ -371,7 +376,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         facts.push(...made.reactions.map((taken) => taken.text), strikeFacts(args.npc.name, target.name, blow))
         rollInfo = { rollType: blow.attack.name, difficulty: blow.roll.armorClass, baseRoll: blow.roll.natural, modifier: blow.roll.bonus, result: blow.roll.total, success: blow.roll.hit }
         const attacker = updatedCharacters.find((character) => character.id === args.npc.id)
-        required = attacker && followingRoll({ character: attacker as InScene, made: required, present: updatedCharacters as InScene[], floor })
+        required = attacker && followingRoll({ character: attacker as InScene, made: required, present: updatedCharacters as InScene[], floor, lighting })
       }
       // A caster the blows hurt saves to keep Concentration, and one they dropped loses it.
       const kept = settleConcentration({
@@ -464,7 +469,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       // A Hide keeps its total and may be noticed at once, and a Search finds who its total meets (../sheet/hiding).
       const settled = {
         ...staked,
-        ...hidingAfterRoll({ characters: staked.characters, rollerId: args.npc.id, roll: rollRequirement, result: rolled, conditions: staked.conditions, facts: staked.facts }),
+        ...hidingAfterRoll({ characters: staked.characters, rollerId: args.npc.id, roll: rollRequirement, result: rolled, conditions: staked.conditions, facts: staked.facts, lighting }),
       }
       const stayed = settleConcentration({
         before: args.turn.characters,

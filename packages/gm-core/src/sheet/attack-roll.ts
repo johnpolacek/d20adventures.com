@@ -8,11 +8,12 @@ import { classCovers, type FollowRule, followRules, withAdvantageBarred } from "
 import { attackModesFrom, cannotAttack, hasCondition, type ModeSource } from "./conditions"
 import { deriveSheet } from "./derive"
 import { attacksPerAction as attacksPerActionOf } from "./feature-rules"
-import { floorInPlay, obscuredModes } from "./floor-areas"
+import { floorInPlay } from "./floor-areas"
 import { riderBars } from "./hit-riders"
 import { multiattackAfter } from "./multiattack"
 import { shapeOf } from "./shape"
 import { areEnemies } from "./sides"
+import { type Lighting, obscuredModes } from "./sight"
 import { attackReach, type Cover, coverBetween, coverBonus, type Floor, feetBetween, greaterCover, isNear, placedOf, type Standing, within } from "./space"
 import { attackModesFromSpells } from "./spell-effects"
 import { combatStatsOf } from "./stat-block"
@@ -36,6 +37,8 @@ export type AttackAsk = {
   /** Everyone in the scene, the roller among them. */
   present: readonly InScene[]
   floor?: Floor
+  /** Ambient encounter lighting (./sight). Omitted defaults to "bright". */
+  lighting?: Lighting
   /** The game master's read of the moment, with what gives it. */
   mode?: RollMode
   reason?: string
@@ -120,11 +123,11 @@ export function attackRequirement(ask: AttackAsk): { roll: RequiredAttack } | { 
   ]
   const read = ask.mode ?? "normal"
   const found = [
-    ...attackModesFrom(character, target, feet === undefined ? attack.kind !== "ranged" : isNear(character, target, attack.kind), ask.present),
+    ...attackModesFrom(character, target, feet === undefined ? attack.kind !== "ranged" : isNear(character, target, attack.kind), ask.present, ask.lighting),
     ...attackModesFromActions(character, target, ask.present, attack),
     ...attackModesFromSpells(character, target),
-    // An area that hides one from the other, as fog does (./floor-areas).
-    ...obscuredModes(character, target, ask.present),
+    // Lighting, Darkness, or an area that hides one from the other (./sight).
+    ...obscuredModes(character, target, ask.present, ask.lighting),
     ...featModes(character, target),
     ...spaced,
     ...(ask.modes ?? []),
@@ -199,7 +202,7 @@ export const attackable = (attacker: InScene, other: InScene): boolean => areEne
  * NPC who fights beside the heroes goes on to the nearest foe, as a hero does, and a bystander is never taken. With
  * none, the rest is lost. The player throws each d20 as they throw the first.
  */
-export function followingRoll(args: { character: InScene; made: RequiredRoll; present: readonly InScene[]; floor?: Floor }): RequiredRoll | undefined {
+export function followingRoll(args: { character: InScene; made: RequiredRoll; present: readonly InScene[]; floor?: Floor; lighting?: Lighting }): RequiredRoll | undefined {
   const { character, made } = args
   const then = made.after
   if (!then || isDown(character) || isIncapacitated(character) || hasCondition(character, "incapacitated")) return undefined
@@ -209,7 +212,7 @@ export function followingRoll(args: { character: InScene; made: RequiredRoll; pr
     const attack = own.find((entry) => entry.id === made.attack.weapon)
     const struck = [...new Set([...(then.struck ?? []), made.attack.target])]
     const asked = (using: Attack, target: InScene, rest: After): RequiredAttack | undefined => {
-      const required = attackRequirement({ character, target, attack: using, present: args.present, floor: args.floor, after: rest })
+      const required = attackRequirement({ character, target, attack: using, present: args.present, floor: args.floor, lighting: args.lighting, after: rest })
       return "roll" in required ? required.roll : undefined
     }
     // The best of some attacks at a target, as the roll for it: no Disadvantage over Disadvantage, then the most damage, then the longest reach.

@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/dragonbone-inn"
 roundBudget: 2
 mode: "exploration"
+lighting: "bright"
 hotspots:
   - id: "frontDoor"
     kind: "exit"

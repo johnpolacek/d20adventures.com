@@ -36,6 +36,7 @@ import { slotOf } from "../sheet/turn-slot"
 import type { StoryBeat } from "../story/beats"
 import { diffCharacters } from "../story/merge-turn"
 import { storyProse } from "../story/turn"
+import type { Lighting } from "../sheet/sight"
 import type { TurnCharacter } from "../types/adventure"
 import { rollD20 } from "../utils/game-utils"
 import type { RequiredCast, RequiredFeature, RequiredRoll, RollRequirement } from "../validations/roll-requirement-schema"
@@ -49,6 +50,11 @@ export function createAdventure(ports: GmPorts) {
   const { writeReply } = createNarrativeGenerationService(ports)
   const { afterHeroTurn } = createLegendaryActionService(ports)
   const loadAdventurePlanForRuntime = ports.content.loadPlan.bind(ports.content)
+  const encounterLighting = async (settingId: string, planId: string, encounterId: string): Promise<Lighting | undefined> => {
+    if (!ports.content.isWikiAdventure(settingId, planId)) return undefined
+    const runtime = await ports.content.loadWikiRuntime(settingId, planId).catch(() => undefined)
+    return runtime?.artifacts.encounters[encounterId]?.lighting
+  }
 
   // A release that lets go once, however often it is called.
   const once = (release: () => void) => {
@@ -219,6 +225,7 @@ export function createAdventure(ports: GmPorts) {
     ]
     // With `playerDeath: false` a blow the hero draws as they move leaves them Stable instead of dead.
     const rules = { playerDeath: (await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId))?.playerDeath }
+    const lighting = await encounterLighting(adventure.settingId, adventure.planId, turn.encounterId)
     const primary = primaryReadingOf(reading)
     const keys = locks ? beatKeys(turn.characters as TurnCharacter[], characterId, target, story, reading) : []
     const hold = locks ? { locks, keys, release: once(await locks.acquire(keys)) } : undefined
@@ -250,7 +257,7 @@ export function createAdventure(ports: GmPorts) {
           const { fell, focusId } = await write(async ({ inFocus }) => {
             // A Bonus Action used beside the roll is applied now, before the die is thrown. A hero dropped as they moved
             // throws nothing: their turn is over, and the others play on.
-            const applied = await applyReading({ turnId, characterId, reading, rules })
+            const applied = await applyReading({ turnId, characterId, reading, rules, lighting })
             // A fall ends the hero's turn: a Legendary creature may act on it (../sheet/legendary-actions).
             if (applied.fell) {
               await afterHeroTurn(turnId, characterId)
@@ -265,7 +272,7 @@ export function createAdventure(ports: GmPorts) {
         case "cast":
         case "feature": {
           const quiet = primary.kind === "cast" ? primary.cast : primary.feature
-          const { fell, focusId, inFocus } = await write(() => applyReading({ turnId, characterId, reading, rules }))
+          const { fell, focusId, inFocus } = await write(() => applyReading({ turnId, characterId, reading, rules, lighting }))
           // A spell or a feature that asks for no throw is resolved now: the engine rolls it, and the GM tells it.
           if (!fell) await resolveCast({ turnId, characterId, cast: quiet, focusId })
           // What the turn still holds for the hero once the cast is resolved, such as a Hide taken with Cunning Action: the
@@ -288,7 +295,7 @@ export function createAdventure(ports: GmPorts) {
         case "none": {
           const { focusId } = await write(async ({ inFocus }) => {
             // An action with no roll (Dodge, Help) is the hero's whole turn: what it leaves is written before anyone else acts.
-            await applyReading({ turnId, characterId, reading, rules })
+            await applyReading({ turnId, characterId, reading, rules, lighting })
             await afterHeroTurn(turnId, characterId)
             await beatDone(turnId, characterId, adventure.spotlight, inFocus)
             return {}
@@ -379,6 +386,7 @@ export function createAdventure(ports: GmPorts) {
     const plan = await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId)
     if (!plan || !Array.isArray(plan.sections)) throw new Error("Adventure plan not found or invalid")
     const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
+    const lighting = await encounterLighting(adventure.settingId, adventure.planId, turn.encounterId)
     const resolution = await resolvePlayerRollNarrativeAndCharacters({
       turn: {
         _id: turn._id,
@@ -399,6 +407,7 @@ export function createAdventure(ports: GmPorts) {
       premise: plan.premise,
       knowledge: adventure.knowledge,
       strangers: plan.strangers,
+      lighting,
     })
     const newBeats = resolution.story.slice(turn.story.length)
     await commit(turnId, async () => {
@@ -443,6 +452,7 @@ export function createAdventure(ports: GmPorts) {
 
       // 4. Resolve narrative + character updates for the roll
       const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
+      const lighting = await encounterLighting(adventure.settingId, adventure.planId, turn.encounterId)
       const rollResolution = await resolvePlayerRollNarrativeAndCharacters({
         turn: {
           _id: turn._id,
@@ -464,6 +474,7 @@ export function createAdventure(ports: GmPorts) {
         premise: plan.premise,
         knowledge: adventure.knowledge,
         strangers: plan.strangers,
+        lighting,
       })
 
       // 5. Merge the roll's beats and the characters it changed into the turn, never writing it whole.

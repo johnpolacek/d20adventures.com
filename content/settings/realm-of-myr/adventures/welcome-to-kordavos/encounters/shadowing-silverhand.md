@@ -8,6 +8,7 @@ title: "Shadowing Silverhand"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/lower-districts"
+lighting: "dark"
 roundBudget: 3
 npcs:
   - id: "silverhand"

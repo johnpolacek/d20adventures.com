@@ -6,9 +6,10 @@ import type { Check } from "./check"
 import { CONDITION_SPANS, type ConditionEntry, type ConditionSpan } from "./condition-entry"
 import { itemConditionImmunities } from "./item-effects"
 import { featureImmunities } from "./late-rules"
-import { packTacticsModes } from "./monster-traits"
+import { packTacticsModes, sunlightSensitivityModes } from "./monster-traits"
 import type { Sheet } from "./sheet"
 import type { Side as Mark } from "./sides"
+import { blindsightReaches, type Lighting, seesInvisible, type SightCreature } from "./sight"
 import type { Point } from "./space"
 import { d20PenaltyFromSpells, shutOutBySpell, spellImmunities, stillBySpell } from "./spell-effects"
 import type { SpellEffect } from "./turn-effect"
@@ -176,7 +177,7 @@ export type ModeSource = { mode: Side; from: string }
  * condition an aura of one near makes them immune to has no effect (Aura of Courage). The roll is made on the
  * character's own turn, so one who was Prone has stood.
  */
-export function checkModesFrom(character: Afflicted, check: Check, present?: readonly Afflicted[]): ModeSource[] {
+export function checkModesFrom(character: Afflicted, check: Check, present?: readonly Afflicted[], lighting?: Lighting): ModeSource[] {
   const found: ModeSource[] = []
   const shut = present ? featureImmunities(character, present) : []
   for (const entry of borne(character, true)) {
@@ -186,6 +187,7 @@ export function checkModesFrom(character: Afflicted, check: Check, present?: rea
     if (check.kind !== "save" && rules.checks) found.push({ mode: rules.checks, from: conditionName(entry.id) })
     if (check.kind === "save" && rules.saves?.disadvantage?.includes(check.ability)) found.push({ mode: "disadvantage", from: conditionName(entry.id) })
   }
+  if (check.kind !== "save") found.push(...sunlightSensitivityModes(character as SightCreature, present as readonly SightCreature[] | undefined, lighting))
   return found
 }
 
@@ -222,8 +224,9 @@ export function senseFailedBy(character: Afflicted, check: Check, requires: Sens
  * target. `near` is whether the attacker is within 5 feet of the target (`isNear` in ./space). The attacker is on their
  * own turn, so one who was Prone has stood.
  */
-export function attackModesFrom(attacker: Afflicted, target: Afflicted, near: boolean, present?: readonly Afflicted[]): ModeSource[] {
+export function attackModesFrom(attacker: Afflicted, target: Afflicted, near: boolean, present?: readonly Afflicted[], lighting?: Lighting): ModeSource[] {
   const found: ModeSource[] = []
+  const everyone = (present?.length ? present : [attacker, target]) as readonly SightCreature[]
   // A condition an aura of one near makes the attacker immune to has no effect while they are in it (Aura of Courage).
   const shut = present ? featureImmunities(attacker, present) : []
   for (const entry of borne(attacker, true)) {
@@ -231,14 +234,21 @@ export function attackModesFrom(attacker: Afflicted, target: Afflicted, near: bo
     if (!rules.attacks || shut.includes(entry.id)) continue
     if (rules.source === "in-sight" && !sourceHere(entry.source, present)) continue
     if (rules.source === "others" && entry.source && entry.source === target.id) continue
+    // Blindsight within range negates Blinded's attack Disadvantage against that target.
+    if (entry.id === "blinded" && blindsightReaches(attacker as SightCreature, target as SightCreature)) continue
+    // SRD 5.2.1 Invisible: "If a creature can somehow see you, you don't gain this benefit against that creature."
+    if (entry.id === "invisible" && seesInvisible(target as SightCreature, attacker as SightCreature, everyone, lighting)) continue
     found.push({ mode: rules.attacks, from: conditionName(entry.id) })
   }
   for (const entry of borne(target)) {
     const side = CONDITION_RULES[entry.id].attacked
     if (!side) continue
+    if (entry.id === "blinded" && blindsightReaches(target as SightCreature, attacker as SightCreature)) continue
+    if (entry.id === "invisible" && seesInvisible(attacker as SightCreature, target as SightCreature, everyone, lighting)) continue
     found.push({ mode: typeof side === "string" ? side : near ? side.near : side.far, from: `${target.name ?? "Target"} ${conditionName(entry.id)}` })
   }
   found.push(...packTacticsModes(attacker, target, present))
+  found.push(...sunlightSensitivityModes(attacker as SightCreature, everyone, lighting, target as SightCreature))
   return found
 }
 

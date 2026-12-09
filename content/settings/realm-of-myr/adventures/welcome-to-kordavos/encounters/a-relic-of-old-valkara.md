@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/auction-hall"
 roundBudget: 2
 mode: "exploration"
+lighting: "dim"
 settableFlags: ["auction.relicOutcome"]
 factionEffects: ["house-raskov"]
 hotspots:

@@ -212,8 +212,10 @@ export type StaysRules = {
   overhead?: true
   /** A straight wall, across the line from its caster to the one named (./floor-areas). */
   wall?: WallRules
-  /** It is Heavily Obscured: a sight line into, out of or through it is blocked. */
-  obscures?: true
+  /** It is Heavily Obscured: "fog" (fog, cloud, smoke, foliage, opaque wall — only Blindsight pierces) or "magical-darkness" (magical Darkness — Blindsight, Truesight, Devil's Sight pierce; Darkvision does not). `true` counts as "fog". */
+  obscures?: true | "fog" | "magical-darkness"
+  /** Magical light the area sheds: bright radius, total radius including dim light, whether the bright radius is sunlight (Daylight), and whether it follows its caster/object holder (Light). */
+  light?: { bright: number; dim: number; sunlight?: true; follows?: true }
   /** The feet of movement each foot through it costs: 2 for Difficult Terrain. */
   rough?: number
   /** It blocks a walk and gives Total Cover, as something solid does: Wall of Force. */

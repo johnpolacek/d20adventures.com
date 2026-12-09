@@ -8,6 +8,7 @@ title: "The Escape"
 settingId: "realm-of-myr"
 adventureId: "covert-cargo"
 landmark: "valkarr-woods/forest-pier"
+lighting: "dim"
 onEnter:
   setFlags:
     oathStone.reachedKordavos: true

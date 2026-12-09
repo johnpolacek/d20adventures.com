@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/lower-districts"
 roundBudget: 3
 mode: "exploration"
+lighting: "dim"
 hotspots:
   - id: "serpent"
     kind: "prop"

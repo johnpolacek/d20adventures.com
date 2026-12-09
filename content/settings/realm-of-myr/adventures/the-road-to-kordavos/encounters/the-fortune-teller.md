@@ -8,6 +8,7 @@ title: "The Fortune Teller"
 settingId: "realm-of-myr"
 adventureId: "the-road-to-kordavos"
 landmark: "kordavos/marquis-road"
+lighting: "sunlight"
 roundBudget: 2
 hotspots:
   - id: "table"

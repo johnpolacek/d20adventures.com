@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import type { CityMap } from "@d20/gm-core/citymap"
+import type { Lighting } from "@d20/gm-core/sheet/sight"
 import { cityMapFor } from "@/lib/citymap"
 import { createSourceFile } from "./change-sets"
 import { worldConditionRefs } from "@d20/gm-core/story/world-state"
@@ -44,6 +45,7 @@ export type StudioGraphNode = {
   sceneTitle: string
   moduleOrder: number
   mode: "exploration" | "combat"
+  lighting?: Lighting
   roundBudget?: number
   rest?: "short" | "long"
   revive?: boolean
@@ -125,6 +127,7 @@ export type StudioEncounterDetail = {
   sceneTitle: string
   moduleOrder: number
   mode: "exploration" | "combat"
+  lighting?: Lighting
   roundBudget?: number
   rest?: "short" | "long"
   revive?: boolean
@@ -878,6 +881,7 @@ export function loadStudioAdventureModel(
       sceneTitle,
       moduleOrder,
       mode,
+      lighting: enc.lighting,
       roundBudget: enc.roundBudget,
       rest: enc.rest,
       revive: enc.revive,
@@ -922,6 +926,7 @@ export function loadStudioAdventureModel(
       sceneTitle,
       moduleOrder,
       mode,
+      lighting: enc.lighting,
       roundBudget: enc.roundBudget,
       rest: enc.rest,
       revive: enc.revive,

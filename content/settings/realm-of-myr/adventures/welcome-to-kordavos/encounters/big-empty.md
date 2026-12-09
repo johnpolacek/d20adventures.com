@@ -8,6 +8,7 @@ title: "Big Empty"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/big-empty"
+lighting: "dark"
 npcs:
   - id: "astrid-blackthorn"
     side: "party"

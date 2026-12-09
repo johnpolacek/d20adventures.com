@@ -8,6 +8,7 @@ title: "The Transaction"
 settingId: "realm-of-myr"
 adventureId: "covert-cargo"
 landmark: "valkarr-woods/forest-pier"
+lighting: "dim"
 npcs:
   - id: "npcs-1749163978757"
     behavior: "Reinhard waits on Silas's word and says little, but will not let Lyra leave (if she tries to)"

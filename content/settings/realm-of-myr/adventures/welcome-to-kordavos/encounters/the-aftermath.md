@@ -11,6 +11,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/the-quay"
 roundBudget: 2
 mode: "exploration"
+lighting: "sunlight"
 settableFlags: ["drake.astridImpressed"]
 factionEffects: ["house-blackthorn"]
 hotspots:

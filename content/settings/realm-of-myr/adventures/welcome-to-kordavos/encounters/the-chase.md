@@ -8,6 +8,7 @@ title: "The Chase"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/blackthorn-mansion"
+lighting: "dark"
 roundBudget: 2
 npcs:
   - id: "covenant-assassin"

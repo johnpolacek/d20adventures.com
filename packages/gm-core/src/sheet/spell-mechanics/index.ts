@@ -19,6 +19,7 @@ import { forms } from "./forms"
 import { haste, slow } from "./haste-slow"
 import { heatMetal } from "./heat-metal"
 import { areaDrifts, areaTurnEnds, areaTurnStarts, lastingAreas } from "./lasting-areas"
+import { lightSpells } from "./light"
 import { phantasmalKiller, vitriolicSphere } from "./later-harm"
 import { marks } from "./marks"
 import { phantasmalForce } from "./phantasmal-force"
@@ -131,6 +132,7 @@ export const spellMechanics = (): readonly SpellRules[] => [
   shillelagh,
   ensnaringStrike,
   ...lastingAreas,
+  ...lightSpells,
   ...walls,
   banishment,
   maze,

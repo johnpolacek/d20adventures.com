@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/south-gate"
 roundBudget: 2
 mode: "exploration"
+lighting: "sunlight"
 factionEffects: ["city-watch"]
 hotspots:
   - id: "ledger"

@@ -9,6 +9,7 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/forgotten-temple"
 mode: "exploration"
+lighting: "bright"
 hotspots:
   - id: "runes"
     kind: "prop"

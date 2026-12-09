@@ -83,7 +83,7 @@ export const stinkingCloud: SpellRules = {
   spells: ["stinking-cloud"],
   held: { byCaster: true },
   stays: {
-    obscures: true,
+    obscures: "fog",
     when: ["start"],
     touches: (touch) => {
       const target = touch.round.find(touch.creature.id)
@@ -102,7 +102,7 @@ export const sleetStorm: SpellRules = {
   spells: ["sleet-storm"],
   held: { byCaster: true },
   stays: {
-    obscures: true,
+    obscures: "fog",
     rough: 2,
     when: ["enter", "start"],
     touches: (touch) => {
@@ -149,7 +149,7 @@ export const flamingSphereArea: SpellRules = {
 export const cloudkill: SpellRules = {
   spells: ["cloudkill"],
   held: { byCaster: true },
-  stays: { obscures: true, when: ["enter", "end", "moved"], oncePerTurn: true, drifts: 10, touches: (touch) => void laterSave(touch) },
+  stays: { obscures: "fog", when: ["enter", "end", "moved"], oncePerTurn: true, drifts: 10, touches: (touch) => void laterSave(touch) },
 }
 
 /**
@@ -159,7 +159,7 @@ export const cloudkill: SpellRules = {
 export const incendiaryCloud: SpellRules = {
   spells: ["incendiary-cloud"],
   held: { byCaster: true },
-  stays: { obscures: true, when: ["enter", "end", "moved"], oncePerTurn: true, drifts: 10, touches: (touch) => void laterSave(touch) },
+  stays: { obscures: "fog", when: ["enter", "end", "moved"], oncePerTurn: true, drifts: 10, touches: (touch) => void laterSave(touch) },
 }
 
 /**
@@ -176,14 +176,7 @@ export const insectPlague: SpellRules = {
 export const fogCloud: SpellRules = {
   spells: ["fog-cloud"],
   held: { byCaster: true },
-  stays: { obscures: true, area: (slot) => ({ shape: "sphere", size: 20 + 20 * (slot - 1) }) },
-}
-
-/** Darkness: magical Darkness fills a 15-foot-radius Sphere, which Darkvision can't see through: Heavily Obscured. */
-export const darkness: SpellRules = {
-  spells: ["darkness"],
-  held: { byCaster: true },
-  stays: { obscures: true, area: () => ({ shape: "sphere", size: 15 }) },
+  stays: { obscures: "fog", area: (slot) => ({ shape: "sphere", size: 20 + 20 * (slot - 1) }) },
 }
 
 /**
@@ -304,7 +297,6 @@ export const lastingAreas: readonly SpellRules[] = [
   incendiaryCloud,
   insectPlague,
   fogCloud,
-  darkness,
   grease,
   entangle,
   blackTentacles,

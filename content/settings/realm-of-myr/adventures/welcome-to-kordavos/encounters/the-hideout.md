@@ -8,6 +8,7 @@ title: "The Hideout"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/silverhand-hideout"
+lighting: "dark"
 roundBudget: 2
 npcs:
   - id: "aldith"

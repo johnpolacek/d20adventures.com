@@ -8,6 +8,7 @@ title: "The Disturbance"
 settingId: "realm-of-myr"
 adventureId: "covert-cargo"
 landmark: "valkarr-woods/forest-pier"
+lighting: "dim"
 roundBudget: 3
 npcs:
   - id: "npcs-1749243869357"

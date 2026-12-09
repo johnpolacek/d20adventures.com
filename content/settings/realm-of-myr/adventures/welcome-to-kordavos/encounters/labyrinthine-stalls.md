@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/black-market"
 roundBudget: 3
 mode: "exploration"
+lighting: "dim"
 factionEffects: ["house-raskov"]
 hotspots:
   - id: "grendar"

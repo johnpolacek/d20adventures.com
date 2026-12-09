@@ -24,7 +24,7 @@ import { attackRescueRule, classAttackModes, type DamageAnswer, type Featured, h
 import { attackModesFrom, cannotAttack, hasCondition } from "./conditions"
 import type { DeathRules } from "./death"
 import { withFeatureUsed, withUsedThisTurn } from "./feature-rules"
-import { seesThrough } from "./floor-areas"
+import { canSee, type Lighting } from "./sight"
 import { releasedHolds } from "./hit-riders"
 import { withRescueSpent } from "./save-rules"
 import { areEnemies } from "./sides"
@@ -88,6 +88,7 @@ export function opportunityAttacks<T extends Reactor>(args: {
   disengaged?: boolean
   forced?: boolean
   teleport?: boolean
+  lighting?: Lighting
 }): { attacker: T; weapon: string }[] {
   const { mover } = args
   const watchers = args.everyone.flatMap((other): (Watcher & { other: T; weapon: string })[] => {
@@ -103,8 +104,8 @@ export function opportunityAttacks<T extends Reactor>(args: {
         hostile: areEnemies(other, mover),
         // A class's turn effect may bar them (Open Hand Technique's Addle).
         canReact: canReact(other) && !cannotAttack(other, mover) && !(other.turnEffects ?? []).some((effect) => turnEffectRule(effect.id)?.barsOpportunityAttacks),
-        // A mover in an area that hides it, as fog does, is not seen (./floor-areas).
-        seesMover: !hasCondition(other, "blinded") && !hasCondition(mover, "invisible") && seesThrough(other, mover, args.everyone),
+        // Sight: Blinded, Invisible, Darkness, fog, Darkvision, Devil's Sight, Blindsight, Truesight, See Invisibility (./sight).
+        seesMover: canSee(other, mover, args.everyone, args.lighting),
       },
     ]
   })
@@ -605,6 +606,7 @@ export function moveWithReactions<T extends InPlay>(args: {
   d20: () => number
   roll: (sides: number) => number
   rules?: DeathRules
+  lighting?: Lighting
 }): { characters: T[]; attacks: OpportunityAttackMade[]; stopped: boolean; told: RoundFact[]; walked: Point[] } {
   let characters = [...args.characters]
   const attacks: OpportunityAttackMade[] = []
@@ -617,7 +619,7 @@ export function moveWithReactions<T extends InPlay>(args: {
     const from = mover.position
     if (!from) break
     if (!trail.length) trail.push(from)
-    for (const { attacker, weapon } of args.fight === false ? [] : opportunityAttacks({ mover, from, to, everyone: characters, disengaged: args.disengaged, teleport: args.teleport })) {
+    for (const { attacker, weapon } of args.fight === false ? [] : opportunityAttacks({ mover, from, to, everyone: characters, disengaged: args.disengaged, teleport: args.teleport, lighting: args.lighting })) {
       const attack = attacksOf(attacker).find((entry) => entry.id === weapon)
       const text = `${mover.name} is leaving ${attacker.name}'s reach. ${attacker.name} may strike with ${attack?.name ?? "an attack"}.`
       if (!args.ask({ id: "opportunity-attack", to: attacker.id, from: mover.id, weapon, matters: true }, text)) continue

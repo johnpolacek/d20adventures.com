@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 1
 mode: "exploration"
+lighting: "bright"
 hotspots:
   - id: "tables"
     kind: "place"

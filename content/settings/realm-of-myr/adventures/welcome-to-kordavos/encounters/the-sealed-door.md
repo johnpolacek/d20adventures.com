@@ -9,6 +9,7 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/sealed-door"
 mode: "exploration"
+lighting: "dark"
 hotspots:
   - id: "wall"
     kind: "exit"

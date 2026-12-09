@@ -3,6 +3,7 @@ import type { EncounterMode } from "../sheet/encounter-mode"
 import type { Loot } from "../sheet/loot"
 import type { MerchantDef } from "../sheet/merchants"
 import type { Side } from "../sheet/sides"
+import type { Lighting } from "../sheet/sight"
 import type { EncounterLeaveEffect, EncounterVariant, FactionDecl, WorldCondition, WorldFlagDecl, WorldStateEffects } from "../story/world-state"
 import type { npcSchema, pcTemplateSchema } from "../types/character"
 
@@ -185,6 +186,8 @@ export type RuntimeEncounter = {
   transitions: RuntimeTransition[]
   // Explicit starting mode for this encounter ("exploration" or "combat"). When omitted, inferred from active foes.
   mode?: EncounterMode
+  // Authored ambient lighting ("sunlight" | "bright" | "dim" | "dark"). Defaults to "bright" when omitted.
+  lighting?: Lighting
   // Authored clickable hotspots (props, places, exits) on the encounter's stage.
   hotspots?: RuntimeHotspot[]
   // Rounds the scene should take before the round-end GM is pressed toward a way out. See wiki-adventures/runtime-context.ts.

@@ -9,6 +9,7 @@ import { type Afflicted, checkModesFrom, d20Penalty, hiddenEntry, isHidden } fro
 import { deriveSheet } from "./derive"
 import type { ConditionChange } from "./harm"
 import { areEnemies } from "./sides"
+import { type Lighting, sightCheckModes } from "./sight"
 
 /**
  * Finding one who hides, as the rules have it (SRD 5.2.1: the Hide action, the Search action, Passive Perception).
@@ -44,9 +45,13 @@ const alert = (character: Hider): boolean => !isDown(character) && !hasFled(char
  * Passive Perception: 10 plus the Perception bonus, as the sheet or the stat block gives it, with 5 more for Advantage
  * on such checks and 5 less for Disadvantage (a Poisoned creature's), and Exhaustion's penalty taken off.
  */
-export function passivePerception(character: Hider, present?: readonly Afflicted[]): number {
+export function passivePerception(character: Hider, present?: readonly Afflicted[], lighting?: Lighting): number {
   const printed = character.sheet ? deriveSheet(character.sheet).passivePerception : character.type === "npc" ? blockOf(character)?.senses.passivePerception : undefined
-  const mode = combineModes(checkModesFrom(character, PERCEPTION, present).map((source) => source.mode))
+  const sources = [
+    ...checkModesFrom(character, PERCEPTION, present, lighting),
+    ...sightCheckModes(character, PERCEPTION, "sight", present, lighting),
+  ]
+  const mode = combineModes(sources.map((source) => source.mode))
   return (printed ?? 10) - d20Penalty(character) + (mode === "advantage" ? 5 : mode === "disadvantage" ? -5 : 0)
 }
 
@@ -70,11 +75,11 @@ export function found<T extends Hider>(character: T): T {
 }
 
 // The enemy whose Passive Perception meets a hider's total, the sharpest of them, or none.
-function noticer<T extends Hider>(hider: T, everyone: readonly T[]): Noticed | undefined {
+function noticer<T extends Hider>(hider: T, everyone: readonly T[], lighting?: Lighting): Noticed | undefined {
   const total = hideTotal(hider)
   return everyone
     .filter((other) => other.id !== hider.id && areEnemies(other, hider) && alert(other))
-    .map((other) => ({ by: other.id, of: hider.id, passive: passivePerception(other, everyone), total }))
+    .map((other) => ({ by: other.id, of: hider.id, passive: passivePerception(other, everyone, lighting), total }))
     .filter((seen) => seen.passive >= total)
     .sort((a, b) => b.passive - a.passive)[0]
 }
@@ -98,15 +103,16 @@ const noticeFact = (seen: Noticed, everyone: readonly Hider[]): string =>
  * hide from the searcher. None when no one hides from them. What it finds is settled by `hidingAfterRoll`: everyone
  * whose total the check meets.
  */
-export function searchRoll<T extends Hider>(character: T, everyone: readonly T[]): Extract<RequiredRoll, { check: Check }> | undefined {
+export function searchRoll<T extends Hider>(character: T, everyone: readonly T[], lighting?: Lighting): Extract<RequiredRoll, { check: Check }> | undefined {
   const hidden = hiddenFrom(character, everyone)
   if (!hidden.length) return undefined
-  // Every source the read of a turn counts for a check: the sheet, the class, the conditions borne, an ally's Help.
+  // Every source the read of a turn counts for a check: the sheet, the class, the conditions borne, an ally's Help, and lighting.
   const sources = [
     ...sheetModes(character, PERCEPTION),
     ...classCheckModes(character, PERCEPTION),
-    ...checkModesFrom(character, PERCEPTION, everyone),
+    ...checkModesFrom(character, PERCEPTION, everyone, lighting),
     ...checkModesFromActions(character, PERCEPTION, everyone),
+    ...sightCheckModes(character, PERCEPTION, "sight", everyone, lighting),
   ]
   return {
     check: PERCEPTION,
@@ -136,6 +142,7 @@ export function hidingAfterRoll<T extends Hider>(args: {
   result: { total: number; success: boolean }
   conditions?: readonly ConditionChange[]
   facts?: readonly string[]
+  lighting?: Lighting
 }): { characters: T[]; conditions: ConditionChange[]; facts: string[]; noticed?: Noticed } {
   const same = { characters: [...args.characters], conditions: [...(args.conditions ?? [])], facts: [...(args.facts ?? [])] }
   const roller = args.characters.find((character) => character.id === args.rollerId)
@@ -144,7 +151,7 @@ export function hidingAfterRoll<T extends Hider>(args: {
   if (args.roll.rollType === HIDE_ROLL) {
     if (!args.result.success || !isHidden(roller)) return same
     const hider = withTotal(roller, args.result.total)
-    const seen = noticer(hider, args.characters)
+    const seen = noticer(hider, args.characters, args.lighting)
     if (!seen) return { ...same, characters: put([hider]) }
     return {
       characters: put([found(hider)]),
@@ -188,8 +195,8 @@ export function heard<T extends Hider>(everyone: readonly T[], id: string): { ch
  * Everyone as a scene opens round those already hidden: an enemy whose Passive Perception meets a hider's Stealth
  * total notices them as it comes in, and they are hidden no more. With each notice made.
  */
-export function noticedOnArrival<T extends Hider>(everyone: readonly T[]): { characters: T[]; noticed: Noticed[] } {
-  const noticed = everyone.flatMap((character) => (isHidden(character) && !isDown(character) && !hasFled(character) ? (noticer(character, everyone) ?? []) : []))
+export function noticedOnArrival<T extends Hider>(everyone: readonly T[], lighting?: Lighting): { characters: T[]; noticed: Noticed[] } {
+  const noticed = everyone.flatMap((character) => (isHidden(character) && !isDown(character) && !hasFled(character) ? (noticer(character, everyone, lighting) ?? []) : []))
   const seen = new Set(noticed.map((notice) => notice.of))
   return { characters: everyone.map((character) => (seen.has(character.id) ? found(character) : character)), noticed }
 }

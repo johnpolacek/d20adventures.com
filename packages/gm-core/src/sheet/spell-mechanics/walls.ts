@@ -40,7 +40,7 @@ export const wallOfFire: SpellRules = {
   held: { byCaster: true },
   stays: {
     wall: { length: 60, thickness: 1, across: "through" },
-    obscures: true,
+    obscures: "fog",
     when: ["enter", "end"],
     near: (area, at, size) => {
       const side = wallSide(area, at)
@@ -104,7 +104,7 @@ export const wallOfThorns: SpellRules = {
   held: { byCaster: true },
   stays: {
     wall: { length: 60, thickness: 5, across: "through" },
-    obscures: true,
+    obscures: "fog",
     rough: 4,
     when: ["enter", "end"],
     oncePerTurn: true,

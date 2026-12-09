@@ -20,6 +20,7 @@ import { rollInitiative } from "../sheet/initiative"
 import { legendaryActionsOf, withLegendaryActionsRegained } from "../sheet/legendary-actions"
 import { moveBudget, takeMove } from "../sheet/moves"
 import { standingWords } from "../sheet/placement"
+import { type Lighting, lightingWords } from "../sheet/sight"
 import { reactionPhaseOf } from "../sheet/reaction-state"
 import { ordered, type PendingReaction, REACTION_WAIT } from "../sheet/reactions"
 import { ruledReading } from "../sheet/ruled-turns"
@@ -53,7 +54,7 @@ import type { TurnReading } from "./roll-requirement-service"
 // The encounter's intro as the GM reads it, private paragraphs marked, and its authored source, which each NPC reads as
 // it knows it.
 // `readers`: the NPCs the encounter marks `readsHeroes`, by id, who are told each hero's past and errand.
-type EncounterContext = { intro?: string; introSource?: string; instructions?: string; readers?: string[] }
+type EncounterContext = { intro?: string; introSource?: string; instructions?: string; readers?: string[]; lighting?: Lighting }
 type DmEncounterContext = {
   encounterContext: EncounterContext
   sectionContext?: { title?: string; summary?: string }
@@ -241,7 +242,13 @@ export function createNpcTurnService(ports: GmPorts) {
       const readers = (encounter?.npcRefs ?? []).filter((ref) => ref.readsHeroes).flatMap((ref) => [ref.id, artifacts.characterSheets.npcs[ref.id]?.sheet.id ?? ref.id])
       return {
         encounterContext: encounter
-          ? { intro: authoredText(introSource, names), introSource, instructions: gmNotesWithRules(artifacts.manifest, encounter.sections.gmNotes), ...(readers.length ? { readers } : {}) }
+          ? {
+              intro: authoredText(introSource, names),
+              introSource,
+              instructions: gmNotesWithRules(artifacts.manifest, encounter.sections.gmNotes),
+              ...(readers.length ? { readers } : {}),
+              ...(encounter.lighting ? { lighting: encounter.lighting } : {}),
+            }
           : {},
         adventureOverview: artifacts.manifest.summary || undefined,
         rules: artifacts.manifest,
@@ -336,12 +343,18 @@ export function createNpcTurnService(ports: GmPorts) {
       previousRound,
       sceneState,
       answering,
-      standing: floor
-        ? standingWords(
-            turn.characters.filter((character) => !hiders.includes(character)),
-            floor
-          )
-        : undefined,
+      standing:
+        [
+          floor
+            ? standingWords(
+                turn.characters.filter((character) => !hiders.includes(character)),
+                floor
+              )
+            : undefined,
+          encounterContext?.lighting ? lightingWords(encounterContext.lighting, turn.characters) : undefined,
+        ]
+          .filter(Boolean)
+          .join("\n") || undefined,
     })
     const scene = await sceneFor(ports, turn)
     // Where it may go on the floor: the places and the others here.
@@ -463,7 +476,7 @@ export function createNpcTurnService(ports: GmPorts) {
 
     // A turn given to searching is the Search action: a Perception check against the Stealth of whoever hides from it,
     // which the engine asks for with no read of the model's (../sheet/hiding `searchRoll`).
-    const seek = actionResult.actionType === "search" ? searchRoll(npc, turn.characters) : undefined
+    const seek = actionResult.actionType === "search" ? searchRoll(npc, turn.characters, encounterContext?.lighting) : undefined
     const branchResult: Omit<NpcTurnBranchResult, "actionSummary"> = await resolveNpcTurnRollOrDirectBranch({
       turn,
       npc,

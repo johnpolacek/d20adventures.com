@@ -8,6 +8,7 @@ title: "Into the Catacombs"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/powder-chamber"
+lighting: "dim"
 npcs:
   - id: "astrid-blackthorn"
     side: "party"

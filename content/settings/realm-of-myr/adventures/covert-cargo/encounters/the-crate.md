@@ -8,6 +8,7 @@ title: "The Crate"
 settingId: "realm-of-myr"
 adventureId: "covert-cargo"
 landmark: "valkarr-woods/forest-pier"
+lighting: "dim"
 roundBudget: 4
 onEnter:
   setFlags:

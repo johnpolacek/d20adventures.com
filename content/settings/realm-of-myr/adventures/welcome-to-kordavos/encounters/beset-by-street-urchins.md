@@ -8,6 +8,7 @@ title: "Beset by Street Urchins"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/lower-districts"
+lighting: "dim"
 roundBudget: 2
 npcs:
   - id: "finn-swiftfoot"

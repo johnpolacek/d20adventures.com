@@ -10,6 +10,8 @@ import type { ConditionEntry } from "@d20/gm-core/sheet/condition-entry"
 import { placeCharacters } from "@d20/gm-core/sheet/placement"
 import { type RoomSpot, roomSpot } from "@d20/gm-core/sheet/room"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
+import type { Side } from "@d20/gm-core/sheet/sides"
+import type { Lighting } from "@d20/gm-core/sheet/sight"
 import type { Stake } from "@d20/gm-core/sheet/stakes"
 import { blockActionsOf } from "@d20/gm-core/sheet/stat-block-actions"
 import type { SpellEffect } from "@d20/gm-core/sheet/turn-effect"
@@ -133,6 +135,10 @@ type Probe = {
   fight?: boolean
   // Engine-tracked 5e 2024 SRD NPC attitudes keyed by NPC id, passed to readAction for Influence checks.
   attitudes?: Record<string, NpcAttitude>
+  // Optional ambient lighting override for this probe (defaults to the encounter's authored lighting).
+  lighting?: Lighting
+  // Optional synthetic NPCs added to the scene (e.g., an SRD monster with Sunlight Sensitivity).
+  extraNpcs?: Array<{ id: string; name: string; statBlock: string; side?: Side }>
 }
 // A stake as a scene writes it: damage or healing, or a condition given ("condition") or ended ("end-condition").
 type Wanted = { on: string; target: string; kind: string; condition?: string }
@@ -188,6 +194,19 @@ export async function prepareProbe(probe: Probe) {
     ),
     // Each NPC with the side the encounter marks them with, as the game gives it.
     ...encounter.npcRefs.map((ref) => bears({ ...pack.artifacts.characterSheets.npcs[ref.id].sheet, type: "npc" as const, ...(ref.side ? { side: ref.side } : {}) })),
+    ...(probe.extraNpcs ?? []).map((npc) =>
+      bears({
+        id: npc.id,
+        name: npc.name,
+        image: "",
+        appearance: "",
+        race: npc.name,
+        archetype: npc.name,
+        statBlock: npc.statBlock,
+        type: "npc" as const,
+        ...(npc.side ? { side: npc.side } : {}),
+      } as Character)
+    ),
   ])
   const standing = probe.actor ? everyone.find((character) => character.id === probe.actor) : everyone[0]
   if (!standing) throw new Error(`${probe.id}: no ${probe.actor} in ${probe.encounter}`)
@@ -256,6 +275,7 @@ async function readProbe(probe: Probe, { hero, encounter, floor, everyone, stand
     // The hero and the encounter's NPCs, so an attack has someone to land on.
     present: everyone,
     ...(probe.attitudes ? { attitudes: probe.attitudes } : {}),
+    ...((probe.lighting ?? encounter.lighting) ? { lighting: probe.lighting ?? encounter.lighting } : {}),
   })
 }
 

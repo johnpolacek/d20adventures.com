@@ -21,6 +21,7 @@ import { characterScript, sceneFor, storyOutputObject, storyProse } from "../sto
 import type { TurnCharacter } from "../types/adventure"
 import { PLAYER_KNOWLEDGE_RULE } from "../utils/narrative-utils"
 import { standingWords } from "../sheet/placement"
+import { type Lighting, lightingWords } from "../sheet/sight"
 import { isAiControlledPc, isDown, playsForMaster, takesTurn } from "../utils/turn-actors"
 import type { RequiredRoll } from "../validations/roll-requirement-schema"
 import { rollD20 } from "../utils/game-utils"
@@ -187,9 +188,16 @@ export function createAiPcTurnService(ports: GmPorts) {
   // Where the companion stands and the foes it faces. Other heroes are left out: in Covert Cargo three strangers watch
   // the pier unaware of each other, and the companion learns of the others only as the story shows them. AI Thalbern
   // with no positions shot at Reinhard through the aft cabin, then charged him with a sword from 43 feet.
-  const companionStanding = async (characters: TurnCharacter[], character: TurnCharacter, encounterId: string) => {
+  const encounterLighting = async (settingId: string, planId: string, encounterId: string): Promise<Lighting | undefined> => {
+    if (!ports.content.isWikiAdventure(settingId, planId)) return undefined
+    const runtime = await ports.content.loadWikiRuntime(settingId, planId).catch(() => undefined)
+    return runtime?.artifacts.encounters[encounterId]?.lighting
+  }
+  const companionStanding = async (characters: TurnCharacter[], character: TurnCharacter, encounterId: string, lighting?: Lighting) => {
     const floor = await Promise.resolve(ports.content.floor?.(encounterId)).catch(() => undefined)
-    return floor ? standingWords(characters.filter((other) => other.id === character.id || other.type === "npc"), floor) : undefined
+    const visible = characters.filter((other) => other.id === character.id || other.type === "npc")
+    const parts = [floor ? standingWords(visible, floor) : undefined, lighting ? lightingWords(lighting, visible) : undefined].filter(Boolean)
+    return parts.length ? parts.join("\n") : undefined
   }
   const generateObject = ports.llm.generateObject.bind(ports.llm)
   const { resolvePlayerRollNarrativeAndCharacters } = createAdventureRollResultService(ports)
@@ -285,6 +293,7 @@ export function createAiPcTurnService(ports: GmPorts) {
     // A dying companion's turn is its Death Saving Throw, asked for as the round began: the engine rolls it below.
     const needsRollResolution = initialSlot?.phase === "awaiting_roll"
     const plan = await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId)
+    const lighting = await encounterLighting(adventure.settingId, adventure.planId, turn.encounterId)
 
     const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
     if (!needsRollResolution) {
@@ -299,7 +308,7 @@ export function createAiPcTurnService(ports: GmPorts) {
         knowledge: adventure.knowledge,
         heard: plan?.strangers ? namesHeard(adventure.knowledge, turn) : undefined,
         led: await leadsEarlier(turn as typeof turn & { characters: TurnCharacter[] }, characterId),
-        standing: await companionStanding(turn.characters as TurnCharacter[], character, turn.encounterId),
+        standing: await companionStanding(turn.characters as TurnCharacter[], character, turn.encounterId, lighting),
         exploration: !inCombat(turn) && !playsForMaster(character),
         sceneState: sceneStateNote({
           sceneTurns: sceneTurnsOf(allTurns, turn),
@@ -332,7 +341,7 @@ export function createAiPcTurnService(ports: GmPorts) {
       // A Bonus Action, and an action with no roll, leave their mark now. With no roll, submitReply marked the character complete.
       // A strike or a spell at someone starts the fight, before the roll is thrown.
       if (!inCombat(turn) && readingStartsCombat(reading)) await startCombat(turnId)
-      const { fell } = await applyReading({ turnId, characterId, reading, rules: { playerDeath: plan?.playerDeath } })
+      const { fell } = await applyReading({ turnId, characterId, reading, rules: { playerDeath: plan?.playerDeath }, lighting })
       // With no roll the companion's turn is over, and a Legendary creature may act on it (../sheet/legendary-actions).
       // So is it for one a blow dropped as they moved: what they meant to roll is lost.
       if (!rollRequirement || fell) return afterHeroTurn(turnId, characterId)
@@ -375,6 +384,7 @@ export function createAiPcTurnService(ports: GmPorts) {
         premise: plan.premise,
         knowledge: adventure.knowledge,
         strangers: plan.strangers,
+        lighting,
       })
 
       // The roll's beats and the characters it changed are merged, never written whole, so a beat another hero commits

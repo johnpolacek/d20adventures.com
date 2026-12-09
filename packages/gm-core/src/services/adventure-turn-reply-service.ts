@@ -10,6 +10,7 @@ import { heard } from "../sheet/hiding"
 import { ordered } from "../sheet/reactions"
 import { partyRest, restName } from "../sheet/rest"
 import type { Sheet } from "../sheet/sheet"
+import type { Lighting } from "../sheet/sight"
 import type { TurnEffect } from "../sheet/turn-effect"
 import { authoredText } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
@@ -34,7 +35,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     encounterId: string,
     names: StoryNames,
     worldState?: Partial<WorldState>
-  ): Promise<{ encounterIntro: string; encounterInstructions: string; hotspots?: ActiveHotspot[] }> {
+  ): Promise<{ encounterIntro: string; encounterInstructions: string; hotspots?: ActiveHotspot[]; lighting?: Lighting }> {
     if (isLocalWikiAdventure(settingId, planId)) {
       const { artifacts } = await loadWikiAdventureRuntime(settingId, planId)
       const encounter = artifacts.encounters[encounterId]
@@ -51,6 +52,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
         encounterIntro: authoredText(encounter.sections.intro ?? encounter.sections.body ?? "", names),
         encounterInstructions,
         ...(hotspots.length ? { hotspots } : {}),
+        ...(encounter.lighting ? { lighting: encounter.lighting } : {}),
       }
     }
 
@@ -108,7 +110,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     originalPlayerInput?: string
     target?: ReplyTarget
   }): Promise<TurnReading> {
-    const { encounterIntro, encounterInstructions, hotspots } = await resolveEncounterContent(
+    const { encounterIntro, encounterInstructions, hotspots, lighting } = await resolveEncounterContent(
       args.adventure.settingId,
       args.adventure.planId,
       args.turn.encounterId,
@@ -145,6 +147,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       present: args.turn.characters,
       floor: await ports.content.floor?.(args.turn.encounterId),
       encounterMode,
+      ...(lighting ? { lighting } : {}),
       ...(hotspots?.length ? { hotspots } : {}),
       ...(args.target ? { target: args.target } : {}),
       ...(attitudes && Object.keys(attitudes).length ? { attitudes } : {}),
@@ -157,7 +160,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
    * story as a beat of its own. `fell` says an Opportunity Attack dropped the hero as they moved: the rest of their
    * turn is lost.
    */
-  async function applyReading(args: { turnId: string; characterId: string; reading: TurnReading; rules?: DeathRules }): Promise<{ fell?: true }> {
+  async function applyReading(args: { turnId: string; characterId: string; reading: TurnReading; rules?: DeathRules; lighting?: Lighting }): Promise<{ fell?: true }> {
     const { action, bonus, move, ruling, rest, choices, loud } = args.reading
     if (!action && !bonus && !move && !ruling && !rest && !choices && !loud) return {}
     const turn = await ports.store.getTurn({ turnId: args.turnId })
@@ -200,6 +203,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
           ),
         by: { step: "reply", character: args.characterId },
         rules: args.rules,
+        lighting: args.lighting,
       })
       characters = went.characters
       leaving.push(...went.beats)
@@ -221,6 +225,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
           roll: rollDie,
           by: { step: "reply", character: args.characterId },
           names: storyNames(turn.characters),
+          lighting: args.lighting,
         })
       : undefined
     if (used) characters = used.characters

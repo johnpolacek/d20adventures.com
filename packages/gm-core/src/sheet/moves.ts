@@ -2,10 +2,11 @@ import type { Size } from "@d20/srd"
 import { isAway, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import { movementEffects } from "./actions"
 import type { Afflicted } from "./conditions"
-import { floorAreas, floorInPlay, roughGround, sightBlocked } from "./floor-areas"
+import { floorAreas, floorInPlay, fogBlocked, roughGround, sightBlocked } from "./floor-areas"
 import type { EncounterFloor, Place } from "./placement"
 import { type RoomSpot, roomSpot } from "./room"
 import { sameSide } from "./sides"
+import { blindsightReaches, type Lighting, lightAt, seesThrough, type SightCreature } from "./sight"
 import { movesThroughLarger } from "./species-traits"
 import {
   BASE_REACH,
@@ -102,6 +103,7 @@ export function takeMove(args: {
   close?: { target: string; reach: number }
   extra?: number
   hide?: { from: readonly string[] }
+  lighting?: Lighting
 }): Moved | undefined {
   const from = args.mover.position
   if (!from) return undefined
@@ -132,12 +134,19 @@ export function takeMove(args: {
   const place = spotPlace(floor, ask, args.mover, args.others) ?? (ask.to ? args.floor.places.find((entry) => entry.id === ask.to) : undefined)
   if (args.hide) {
     const size = sizeOf(args.mover)
-    const enemies = args.others.flatMap((other) => (args.hide?.from.includes(other.id) && other.position && !isAway(other) ? [other.position] : []))
+    const watchers = args.others.filter((other) => args.hide?.from.includes(other.id) && other.position && !isAway(other))
+    const enemies = watchers.map((other) => other.position as Point)
     const areas = floorAreas(everyone)
     // The place named, when the move gets them all the way there and it hides them: the story said they hide there.
     const there = place ? walk(floor, from, place.at, budget, { others: standing, rough, climb, swim: { speed, into: inWater(floor.water, place.at) }, walker, crowd: crowd() }) : undefined
-    const reached = there && there.used >= 0.5 && between(there.at, place?.at ?? from) <= BASE_REACH / 2 && hidingCover({ floor, at: rounded(there.at), size, enemies, areas }) ? there : undefined
-    const hid = reached ?? coverToHide({ floor, from, size, budget, standing, rough, enemies, areas, ...(speed ? { swims: true } : {}) })
+    const reached =
+      there &&
+      there.used >= 0.5 &&
+      between(there.at, place?.at ?? from) <= BASE_REACH / 2 &&
+      hidingCover({ floor, at: rounded(there.at), size, enemies, watchers, everyone, lighting: args.lighting, areas })
+        ? there
+        : undefined
+    const hid = reached ?? coverToHide({ floor, from, size, budget, standing, rough, enemies, watchers, everyone, lighting: args.lighting, areas, ...(speed ? { swims: true } : {}) })
     return hid ? { at: rounded(hid.at), feet: Math.round(hid.used), path: hid.path.map(rounded), ...(args.dash ? { dash: true as const } : {}) } : undefined
   }
   const toward = someone(ask.to) ?? (!place && !ask.away ? someone(args.close?.target) : undefined)
@@ -173,49 +182,80 @@ function toEdge(solid: Solid, point: Point): number {
   return Math.hypot(Math.max(0, Math.abs(dx * cos - dy * sin) - solid.halfWidth), Math.max(0, Math.abs(dx * sin + dy * cos) - solid.halfDepth))
 }
 
-// Whether one at a spot is out of sight of a viewer: an area that hides is between them, or a solid thing is. A thing as
-// tall as they stand hides them wherever it is on the line. A lower one that hides them crouched does so only on their
-// half of it, as cover is read (./space `coverBetween`).
-const outOfSight = (solids: readonly Solid[], areas: ReturnType<typeof floorAreas>, viewer: Point, spot: Point, size: Size): boolean =>
-  sightBlocked(areas, viewer, spot) ||
+// Whether a solid thing blocks line of sight between a viewer and a crouched hider at `spot`.
+const solidBlocks = (solids: readonly Solid[], viewer: Point, spot: Point, size: Size): boolean =>
   solids.some((solid) => {
     if (toEdge(solid, viewer) === 0 || !hidesCrouched(solid, size)) return false
     const span = spanThrough(solid, viewer, spot)
     return !!span && (solid.top === undefined || solid.top >= heightOf(size) || span[0] >= 0.5)
   })
 
+// Whether one at a spot is out of sight of a viewer: an area that hides is between them, or a solid thing is. A thing as
+// tall as they stand hides them wherever it is on the line. A lower one that hides them crouched does so only on their
+// half of it, as cover is read (./space `coverBetween`).
+const outOfSight = (solids: readonly Solid[], areas: ReturnType<typeof floorAreas>, viewer: Point, spot: Point, size: Size): boolean =>
+  sightBlocked(areas, viewer, spot) || solidBlocks(solids, viewer, spot, size)
+
 // Thick growth or the like that hides whoever stands in it: a place the set marks `obscured`, within 5 feet of it.
 const inGrowth = (floor: EncounterFloor, spot: Point): boolean => floor.places.some((place) => place.obscured && between(place.at, spot) <= BASE_REACH)
 
 /**
  * Whether one may take the Hide action at a spot, as the rules demand of it (SRD 5.2.1): Heavily Obscured there, or
- * behind cover and out of every enemy's line of sight. Heavily Obscured is thick growth the set marks (`obscured`) or
- * a spell's area that hides what is in it (Fog Cloud, Darkness). Cover is a solid thing within 5 feet that hides them
- * crouched, half their height or taller, with each enemy at `enemies` unable to see them past it or another. The
- * floor holds no light, so the dark of a night scene hides no one by this rule.
+ * behind cover and out of every enemy's line of sight. Heavily Obscured is thick growth the set marks (`obscured`),
+ * heavy fog/obscuring spell areas (Fog Cloud), or Darkness (ambient "dark" or magical Darkness) that no enemy can see
+ * through with Darkvision, Devil's Sight, Blindsight, or Truesight. Cover is a solid thing within 5 feet that hides
+ * them crouched, half their height or taller, with each enemy unable to see them past it or another.
  *
- * Thalbern on the forest trail: in the thick ferns he may hide whoever looks on. Behind the mossy boulders he may
- * while the Owlbear is on their far side. In the open clearing he may not.
+ * Thalbern on the forest trail: in the thick ferns he may hide whoever looks on (save Blindsight). In midnight
+ * darkness he may hide in the open from a human with no Darkvision, but not from an Owlbear whose Darkvision reaches
+ * him. In the open sunlit clearing he may not.
  */
-export function hidingCover(args: { floor: EncounterFloor; at: Point; size: Size; enemies: readonly Point[]; areas: ReturnType<typeof floorAreas> }): boolean {
-  const { floor, at, size } = args
-  if (inGrowth(floor, at) || sightBlocked(args.areas, at, at)) return true
-  return floor.solids.some((solid) => hidesCrouched(solid, size) && toEdge(solid, at) <= BASE_REACH) && args.enemies.every((enemy) => outOfSight(floor.solids, args.areas, enemy, at, size))
+export function hidingCover(args: {
+  floor: EncounterFloor
+  at: Point
+  size: Size
+  enemies: readonly Point[]
+  areas: ReturnType<typeof floorAreas>
+  watchers?: readonly SightCreature[]
+  everyone?: readonly SightCreature[]
+  lighting?: Lighting
+}): boolean {
+  const { floor, at, size, areas, watchers, lighting } = args
+  const everyone = args.everyone ?? watchers ?? []
+  if (inGrowth(floor, at)) return !watchers || watchers.every((enemy) => !blindsightReaches(enemy, at))
+  if (watchers) {
+    const spot = lightAt(at, everyone, lighting)
+    const heavySpot = spot === "dark" || spot === "magical-dark" || fogBlocked(areas, at, at)
+    const unseenByAll = watchers.every((enemy) => {
+      if (enemy.position && solidBlocks(floor.solids, enemy.position, at, size)) return true
+      return !seesThrough(enemy, at, everyone, lighting)
+    })
+    if (heavySpot && unseenByAll) return true
+    return floor.solids.some((solid) => hidesCrouched(solid, size) && toEdge(solid, at) <= BASE_REACH) && unseenByAll
+  }
+  if (sightBlocked(areas, at, at)) return true
+  if (lighting === "dark" && args.enemies.length === 0) return true
+  return floor.solids.some((solid) => hidesCrouched(solid, size) && toEdge(solid, at) <= BASE_REACH) && args.enemies.every((enemy) => outOfSight(floor.solids, areas, enemy, at, size))
 }
 
 /**
  * Whether a mover may take the Hide action where they stand, or at `at` where a move has taken them, from the enemies
- * named by id (`hidingCover`). One with no position stands on no floor, and may.
+ * named by id (`hidingCover`). One with no position stands on no floor, and may (unless in bright/dim with no floor?
+ * Floorless scenes keep allowing Hide unless lighting is checked by the GM).
  */
-export function mayHide(args: { floor: EncounterFloor; mover: Mover; others: readonly Other[]; from: readonly string[]; at?: Point }): boolean {
+export function mayHide(args: { floor: EncounterFloor; mover: Mover; others: readonly Other[]; from: readonly string[]; at?: Point; lighting?: Lighting }): boolean {
   const at = args.at ?? args.mover.position
   if (!at) return true
   const everyone = [args.mover, ...args.others]
+  const watchers = args.others.filter((other) => args.from.includes(other.id) && other.position && !isAway(other))
   return hidingCover({
     floor: floorInPlay(args.floor, everyone),
     at,
     size: sizeOf(args.mover),
-    enemies: args.others.flatMap((other) => (args.from.includes(other.id) && other.position && !isAway(other) ? [other.position] : [])),
+    enemies: watchers.map((other) => other.position as Point),
+    watchers,
+    everyone,
+    lighting: args.lighting,
     areas: floorAreas(everyone),
   })
 }
@@ -242,12 +282,16 @@ export function coverToHide(args: {
   rough: readonly Rough[]
   enemies: readonly Point[]
   areas: ReturnType<typeof floorAreas>
+  watchers?: readonly SightCreature[]
+  everyone?: readonly SightCreature[]
+  lighting?: Lighting
   /** They swim at no extra cost (`swimsFree`). */
   swims?: boolean
 }): { at: Point; used: number; path: Point[] } | undefined {
   const { floor, from, size, budget } = args
   const hiding = floor.solids.filter((solid) => hidesCrouched(solid, size) && toEdge(solid, from) <= budget)
-  const covered = (spot: Point) => hidingCover({ floor, at: spot, size, enemies: args.enemies, areas: args.areas })
+  const covered = (spot: Point) =>
+    hidingCover({ floor, at: spot, size, enemies: args.enemies, watchers: args.watchers, everyone: args.everyone, lighting: args.lighting, areas: args.areas })
   if (covered(from)) return undefined
   const clear = (spot: Point) => !solidAt(floor.solids, spot) && args.standing.every((other) => between(other, spot) >= BASE_REACH - 1e-6) && covered(spot)
   const near = (spots: Point[]) => spots.filter((spot) => between(from, spot) <= budget && clear(spot)).sort((a, b) => between(from, a) - between(from, b))
@@ -281,7 +325,7 @@ export function coverToHide(args: {
  * Lyra at (0, 0) with Misty Step's 30 feet, named to a Bandit at 50 feet: she lands 30 feet toward him. A wall at 20
  * feet stops her before it, since she cannot see past it. With Dimension Door's 500 she lands beside him through it.
  */
-export function takeTeleport(args: { floor: EncounterFloor; mover: Standing; others: readonly Other[]; ask: MoveAsk; feet: number; sees?: boolean }): Moved | undefined {
+export function takeTeleport(args: { floor: EncounterFloor; mover: Standing; others: readonly Other[]; ask: MoveAsk; feet: number; sees?: boolean; lighting?: Lighting }): Moved | undefined {
   const from = args.mover.position
   if (!from) return undefined
   const everyone = [args.mover, ...args.others]
@@ -301,11 +345,10 @@ export function takeTeleport(args: { floor: EncounterFloor; mover: Standing; oth
     (fleeing?.position ? pushed(from, fleeing.position, most) : undefined)
   if (!goal) return undefined
   let at = between(from, goal) > most ? moveToward(from, goal, most).at : goal
-  // What they can see: up to the first solid thing, and short of an area that hides.
+  // What they can see: up to the first solid thing, and short of an area or darkness they cannot see into.
   if (args.sees) {
     at = walkOver(solids, from, at, Number.POSITIVE_INFINITY).at
-    const areas = floorAreas(everyone)
-    while (between(from, at) > 0.5 && sightBlocked(areas, from, at)) at = moveToward(from, at, Math.max(0, between(from, at) - 5)).at
+    while (between(from, at) > 0.5 && !seesThrough(args.mover, at, everyone, args.lighting)) at = moveToward(from, at, Math.max(0, between(from, at) - 5)).at
   }
   // A clear spot: on no one, and on nothing solid.
   const standing = args.others.flatMap((other) => (other.position && !isAway(other) ? [other.position] : []))

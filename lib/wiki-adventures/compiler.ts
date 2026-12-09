@@ -2,6 +2,7 @@ import { sheetProblems } from "@d20/gm-core/sheet/derive"
 import { lootProblems, lootSchema } from "@d20/gm-core/sheet/loot"
 import { merchantDefSchema, merchantProblems } from "@d20/gm-core/sheet/merchants"
 import { SIDES } from "@d20/gm-core/sheet/sides"
+import { lightingSchema } from "@d20/gm-core/sheet/sight"
 import { isStatBlock } from "@d20/gm-core/sheet/stat-block"
 import {
   encounterLeaveEffectSchema,
@@ -91,6 +92,7 @@ const commonFrontmatterSchema = z.object({
     .optional(),
   assets: z.array(z.string()).optional(),
   mode: z.enum(["exploration", "combat"]).optional(),
+  lighting: lightingSchema.optional(),
   hotspots: z
     .array(
       z.object({
@@ -273,6 +275,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       typedLinks: file.typedLinks,
       transitions: extractedTransitions,
       ...(frontmatter.mode ? { mode: frontmatter.mode } : {}),
+      ...(frontmatter.lighting ? { lighting: frontmatter.lighting } : {}),
       ...(frontmatter.hotspots?.length
         ? {
             hotspots: frontmatter.hotspots.map(({ hidden, focus, ...rest }) => ({

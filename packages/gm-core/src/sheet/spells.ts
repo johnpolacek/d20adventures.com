@@ -31,7 +31,7 @@ import { CONDITION_SPANS, type ConditionEntry, type ConditionSpan } from "./cond
 import { attackModesFrom, checkModesFrom, conditionName, d20Penalty, saveFailedBy, withCondition } from "./conditions"
 import { afterHarm, type DeathRules, type DeathSaves, enduredWords, type Fate, wardedWords, withDamage, withHealing } from "./death"
 import { deriveSheet, pickedFreeCasts, slotsAt } from "./derive"
-import { floorInPlay, obscuredModes } from "./floor-areas"
+import { floorInPlay } from "./floor-areas"
 import type { ConditionChange, Harm } from "./harm"
 import { hitPointsOf } from "./hit-points"
 import { itemSaveModes } from "./item-effects"
@@ -42,6 +42,7 @@ import { legendaryResistanceWords, type SaveStakes, withLegendaryResistanceSpent
 import { magicSaveModes, typesTaken } from "./monster-traits"
 import { answeredSave, auraSaveBonus, damageOnSave, type Rescued, rescueWords, withRescueSpent } from "./save-rules"
 import { shapeBarsCasting } from "./shape"
+import { inDimOrDark, type Lighting, obscuredModes, type SightContext, type SightCreature } from "./sight"
 import { type Cover, coverBonus, type Floor, isNear, type Point } from "./space"
 import { speciesSaveModes } from "./species-traits"
 import {
@@ -244,6 +245,8 @@ export type KnownSpell = {
   atWill?: true
   /** Its casting with no slot is on the caster alone: "on yourself". */
   selfOnly?: true
+  /** Its free at-will casting requires Dim Light or Darkness (Warlock's One with Shadows). */
+  needsDimOrDark?: true
   /** The option of a class feature its casting with no slot comes from, by id: "fiendish-vigor". */
   from?: string
   /** A stat block casts it as a Bonus Action, whatever its own casting time: a Priest's Bless by Divine Aid. */
@@ -316,19 +319,21 @@ export function spellsOf(character: Slotted): KnownSpell[] {
   }
   // An Eldritch Invocation's spell cast with no slot (./derive pickedFreeCasts): at will, or as many times as the
   // option's uses give, counted under its id (Gift of the Depths' Water Breathing, once a Long Rest), and then not at
-  // all, nor as a Ritual. A spell the hero also has prepared keeps its slots. One cast only in Dim Light or Darkness
-  // (One with Shadows) is left out: the engine knows no light.
+  // all, nor as a Ritual. A spell the hero also has prepared keeps its slots. One with Shadows casts Invisibility on
+  // self at will only while in Dim Light or Darkness (`needsDimOrDark`, checked in `castCost`).
   for (const cast of pickedFreeCasts(sheet)) {
     const spell = spellById.get(cast.spell)
-    if (!spell || cast.usableWhen) continue
+    const needsDimOrDark = cast.option === "one-with-shadows"
+    if (!spell || (cast.usableWhen && !needsDimOrDark)) continue
     const counted = typeof cast.uses?.count === "number" ? cast.uses.count : undefined
     const how = {
       ...(counted === undefined ? { atWill: true as const } : { free: Math.max(0, counted - (character.featureUses?.[cast.option] ?? 0)), useKey: cast.option }),
       ...(cast.selfOnly ? { selfOnly: true as const } : {}),
+      ...(needsDimOrDark ? { needsDimOrDark: true as const } : {}),
       from: cast.option,
     }
     const held = found.findIndex((known) => known.spell.id === spell.id)
-    if (held < 0) found.push({ spell, cantrip: false, prepared: counted === undefined, ritual: false, free: 0, ...how })
+    if (held < 0) found.push({ spell, cantrip: false, prepared: counted === undefined && !needsDimOrDark, ritual: false, free: 0, ...how })
     else if (!found[held].useKey && !found[held].atWill) found[held] = { ...found[held], ...how }
   }
   // Spells a class feature casts with no slot while it has a use left (Divine Intervention): one the hero has prepared
@@ -489,7 +494,15 @@ export type CastCost = { kind: "cantrip" } | { kind: "ritual" } | { kind: "free"
  * item) spends the item's charges or use in place of a slot, and `slot` is then the level asked for, where the item
  * casts it at more than one. `problem` says why not, for the game master.
  */
-export function castCost(character: Slotted, spellId: string, ritual = false, slot?: number, fromItem = false, called = false): { cost: CastCost; known: KnownSpell } | { problem: string } {
+export function castCost(
+  character: Slotted,
+  spellId: string,
+  ritual = false,
+  slot?: number,
+  fromItem = false,
+  called = false,
+  sight?: SightContext
+): { cost: CastCost; known: KnownSpell } | { problem: string } {
   const known = spellsOf(character).find((entry) => entry.spell.id === spellId)
   const name = spellById.get(spellId)?.name ?? spellId
   if (!known) return { problem: `${name} is not a spell ${character.name ?? "this character"} can cast.` }
@@ -503,7 +516,12 @@ export function castCost(character: Slotted, spellId: string, ritual = false, sl
   }
   if (known.cantrip) return { cost: { kind: "cantrip" }, known }
   // An invocation's spell cast at will spends nothing, as a cantrip does, unless a higher slot is named.
-  if (known.atWill && !(character.sheet && slot !== undefined && slot > known.spell.level && slotFor(character, known.spell.level, slot) === slot)) return { cost: { kind: "cantrip" }, known }
+  // One with Shadows only grants its free cast while the caster is in Dim Light or Darkness.
+  if (known.atWill && !(character.sheet && slot !== undefined && slot > known.spell.level && slotFor(character, known.spell.level, slot) === slot)) {
+    if (!known.needsDimOrDark) return { cost: { kind: "cantrip" }, known }
+    if (inDimOrDark(character as SightCreature, sight?.present, sight?.lighting)) return { cost: { kind: "cantrip" }, known }
+    if (!known.prepared) return { problem: "One with Shadows can only be used while in Dim Light or Darkness." }
+  }
   if (ritual && known.ritual) return { cost: { kind: "ritual" }, known }
   if (!known.prepared && known.from) return known.free > 0 && known.useKey ? { cost: { kind: "free", feature: known.useKey }, known } : { problem: `${name} has no casting left that takes no slot.` }
   // A feature's casting with no slot (Divine Intervention): the only one of a spell not prepared, and of one prepared
@@ -1149,13 +1167,20 @@ export function castSpell<T extends Castee>(args: {
           ...(args.skill ? { skill: args.skill } : {}),
           ...(choice ? { choice } : {}),
           // An area that stays on the floor stands where it was put, held on its caster (./floor-areas).
-          ...(args.at && rule?.stays && id === caster.id ? { at: args.at } : {}),
+          // A carried light spell (`follows`) moves with its holder and carries across encounters instead of fixing `at`.
+          ...(args.at && rule?.stays && !rule.stays.light?.follows && id === caster.id ? { at: args.at } : {}),
           ...(args.to && rule?.stays && id === caster.id ? { to: args.to } : {}),
           // One it takes out of the encounter while it lasts (./spell-rules `held.away`: Banishment).
           ...(rule?.held?.away ? { away: true as const } : {}),
         })
       )
-      facts.push(args.at && rule?.stays && id === caster.id ? `${caster.name}'s ${spell.name} now stands on the floor.` : `${spell.name} is now on ${target.name}.`)
+      facts.push(
+        rule?.stays?.light?.follows && id === caster.id
+          ? `${caster.name}'s ${spell.name} illuminates the area around them.`
+          : args.at && rule?.stays && id === caster.id
+            ? `${caster.name}'s ${spell.name} now stands on the floor.`
+            : `${spell.name} is now on ${target.name}.`
+      )
       // Aid raises the current hit points with the maximum.
       if (spell.hitPointMaximum && amount) {
         const raisedUp = withHealing(find(id) as T, amount)
@@ -1328,15 +1353,15 @@ export function rollSave(args: {
   }
 }
 
-/** The modes that fall on a spell attack from the conditions and actions of the caster and the target. */
+/** The modes that fall on a spell attack from the conditions, lighting, and actions of the caster and the target. */
 type Bearer = Parameters<typeof attackModesFrom>[0] & Parameters<typeof attackModesFromActions>[0]
-export function spellAttackModes(caster: Bearer, target: Bearer, spell: Spell, present?: readonly Bearer[]) {
+export function spellAttackModes(caster: Bearer, target: Bearer, spell: Spell, present?: readonly Bearer[], lighting?: Lighting) {
   return [
-    ...attackModesFrom(caster, target, isNear(caster, target, spell.attack ?? "ranged"), present),
+    ...attackModesFrom(caster, target, isNear(caster, target, spell.attack ?? "ranged"), present, lighting),
     ...attackModesFromActions(caster, target, present),
     ...classSpellAttackModes(caster, spell),
-    // An area that hides one from the other, as fog does (./floor-areas).
-    ...obscuredModes(caster, target, present),
+    // Lighting, Darkness, or an area that hides one from the other (./sight).
+    ...obscuredModes(caster, target, present, lighting),
   ]
 }
 

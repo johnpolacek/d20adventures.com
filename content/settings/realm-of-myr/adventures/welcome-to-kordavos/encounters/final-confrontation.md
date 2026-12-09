@@ -8,6 +8,7 @@ title: "Final Confrontation"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/forgotten-temple"
+lighting: "dim"
 factionEffects: ["house-blackthorn", "house-valtor"]
 hotspots:
   - id: "altar"

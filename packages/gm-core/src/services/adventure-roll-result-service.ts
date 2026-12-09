@@ -1,4 +1,5 @@
 import { standingWords } from "../sheet/placement"
+import { type Lighting, lightingWords } from "../sheet/sight"
 import { withMaterialSpent } from "../sheet/costly-materials"
 import type { GmPorts } from "../ports"
 import { afterRoll } from "../sheet/actions"
@@ -185,6 +186,8 @@ export function createAdventureRollResultService(ports: GmPorts) {
     knowledge?: KnownFact[]
     // The adventure's heroes start as strangers: the outcome is told whose names who has not heard.
     strangers?: boolean
+    // Authored ambient encounter lighting ("sunlight" | "bright" | "dim" | "dark").
+    lighting?: Lighting
   }): Promise<{
     story: StoryBeat[]
     characters: TurnCharacter[]
@@ -252,7 +255,12 @@ export function createAdventureRollResultService(ports: GmPorts) {
       const spell = spellById.get(required.cast.spell)
       if (!spell) throw new Error(`"${required.cast.spell}" is not a spell.`)
       const again = required.cast.again === true
-      const cost = again ? undefined : castCost(args.character, spell.id, required.cast.ritual === true, required.cast.level, required.cast.item === true, required.cast.called === true)
+      const cost = again
+        ? undefined
+        : castCost(args.character, spell.id, required.cast.ritual === true, required.cast.level, required.cast.item === true, required.cast.called === true, {
+            lighting: args.lighting,
+            present: turnCharacters,
+          })
       if (cost && "problem" in cost) throw new Error(cost.problem)
       const names = storyNames(args.turn.characters)
       // The spell as the caster's choices make it (Metamagic): Subtle Spell's casting draws no Counterspell.
@@ -271,6 +279,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
             ask: (offer) => ordered(standing.find((character) => character.id === offer.to)?.standingOrders, offer.id, offer.matters),
             d20: rollD20,
             roll: rollDie,
+            lighting: args.lighting,
           })
         : undefined
       if (answered) turnCharacters = answered.characters
@@ -443,7 +452,10 @@ export function createAdventureRollResultService(ports: GmPorts) {
       // What the roll put at stake is settled here, by the engine: who it hurts or heals, and how they stand after.
       const staked = applyStakes({ characters: turnCharacters, stakes: required.stakes, outcome: result.success ? "success" : "failure", roll: rollDie, rules })
       // A Hide keeps its total and may be noticed at once, and a Search finds who its total meets (../sheet/hiding).
-      const settled = { ...staked, ...hidingAfterRoll({ characters: staked.characters, rollerId: args.characterId, roll: required, result, conditions: staked.conditions, facts: staked.facts }) }
+      const settled = {
+        ...staked,
+        ...hidingAfterRoll({ characters: staked.characters, rollerId: args.characterId, roll: required, result, conditions: staked.conditions, facts: staked.facts, lighting: args.lighting }),
+      }
       turnCharacters = settled.characters
       stakeFacts = [...(failedBy ? [`${args.character.name} is ${failedBy} and fails this saving throw outright.`] : []), ...answered.facts, ...settled.facts]
       const rescue = answer.rescued
@@ -475,7 +487,10 @@ export function createAdventureRollResultService(ports: GmPorts) {
     // them may strike as they leave his reach (./roll-requirement-service `freedMove`).
     const freeing = "check" in required ? required.free : undefined
     const loose = freeing && numbers.success ? turnCharacters.find((character) => character.id === args.characterId) : undefined
-    const freed = freeing && loose && !cannotMove(loose) ? heroMove({ characters: turnCharacters, moverId: args.characterId, move: freeing.move, fight: freeing.fight, disengaged: freeing.disengaged, by, rules }) : undefined
+    const freed =
+      freeing && loose && !cannotMove(loose)
+        ? heroMove({ characters: turnCharacters, moverId: args.characterId, move: freeing.move, fight: freeing.fight, disengaged: freeing.disengaged, by, rules, lighting: args.lighting })
+        : undefined
     if (freed) {
       turnCharacters = freed.characters
       rolls = [...rolls, ...freed.beats]
@@ -524,7 +539,10 @@ export function createAdventureRollResultService(ports: GmPorts) {
         ...(freed && freeing ? [`Free of the grapple, ${args.character.name} moves ${Math.round(freeing.move.feet)} feet.`, ...freed.facts] : []),
         ...fell.told.map((gain) => gain.text),
       ],
-      ...(floor ? { standing: standingWords(turnCharacters, floor) } : {}),
+      ...(() => {
+        const parts = [floor ? standingWords(turnCharacters, floor) : undefined, args.lighting ? lightingWords(args.lighting, turnCharacters) : undefined].filter(Boolean)
+        return parts.length ? { standing: parts.join("\n") } : {}
+      })(),
       sceneState: sceneStateNote({
         sceneTurns: args.sceneTurns ?? [args.turn],
         characters: turnCharacters,
@@ -546,7 +564,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
     // What the turn still holds after this roll: the rest of an Attack action, Horde Breaker, a Hide. The hero throws
     // the next d20 as they threw this one, and their turn is not over until it is.
     const roller = turnCharacters.find((character) => character.id === args.characterId)
-    const next = roller && !isFeatureRoll(required) ? followingRoll({ character: roller as InScene, made: required, present: turnCharacters as InScene[], floor }) : undefined
+    const next = roller && !isFeatureRoll(required) ? followingRoll({ character: roller as InScene, made: required, present: turnCharacters as InScene[], floor, lighting: args.lighting }) : undefined
     // Anyone the outcome left down with no Death Saving Throw to make this round is done with it.
     const updatedCharacters = turnCharacters.map((character) =>
       character.id === args.characterId

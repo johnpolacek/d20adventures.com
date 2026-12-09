@@ -10,6 +10,7 @@ settingId: "realm-of-myr"
 location: "old-standing-stones"
 adventureId: "the-midnight-summons"
 landmark: "valkarr-woods/standing-stones"
+lighting: "dim"
 npcs:
   - id: "wollandora"
     side: "party"

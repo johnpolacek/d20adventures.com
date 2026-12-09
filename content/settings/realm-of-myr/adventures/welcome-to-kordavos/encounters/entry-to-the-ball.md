@@ -12,6 +12,7 @@ landmark: "kordavos/blackthorn-mansion"
 roundBudget: 2
 rest: long
 mode: "exploration"
+lighting: "dim"
 factionEffects: ["house-blackthorn"]
 hotspots:
   - id: "gates"

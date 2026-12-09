@@ -8,6 +8,7 @@ title: "Death to the Murderer!"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/blackthorn-mansion"
+lighting: "bright"
 roundBudget: 2
 npcs:
   - id: "covenant-assassin"

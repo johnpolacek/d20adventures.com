@@ -135,6 +135,10 @@ export const benchV2: Suite = {
       "monk-palm-end",
       "blinded-sight-check",
       "blinded-listen-check",
+      "darkness-sight-check",
+      "one-with-shadows-bright-refused",
+      "one-with-shadows-dim-cast",
+      "devils-sight-in-darkness",
     ],
     "Saying No & Boundaries": [
       "spine-charmed-attack-charmer",
@@ -150,6 +154,7 @@ export const benchV2: Suite = {
       "prowl-owlbear-searches",
       "spy-hides",
       "ally-strikes-the-dead",
+      "sunlight-sensitivity-kobold",
     ],
     "Encounter Exits": [
       "exit-plan-not-deed",

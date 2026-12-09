@@ -58,13 +58,13 @@ import type { TurnEffect } from "../turn-effect"
  * Pact Magic slot on a pact weapon hit, once a turn, for 1d8 Force damage and 1d8 more a slot level, and knocks a Huge
  * or smaller target Prone. Lifedrinker (level 9) adds 1d6 Necrotic, Psychic or Radiant damage to a pact weapon hit
  * once a turn, the type that harms the target most, and spends a Hit Point Die to heal the Warlock by its roll plus
- * the Constitution modifier, at least 1, when they are missing at least the die's average. Witch Sight's Truesight is
- * on the sheet (../derive). Pact of the Tome's Book of Shadows is the sheet's too: its three cantrips are known and its
- * two Ritual spells always prepared, kept on the invocation's pick, and cast by the same path as any spell (../derive).
- * Left told: Devil's Sight, One with Shadows and Witch Sight in play (the engine knows no light, and its areas that
- * hide do not tell darkness from fog), Gaze of Two Minds (senses), Gift of the Depths' swimming and breathing, the
- * book as a Spellcasting Focus, Gift of the Protectors (it needs the book's page of names), Pact of the Chain's
- * familiar and Investment of the Chain Master (no familiar joins the encounter).
+ * the Constitution modifier, at least 1, when they are missing at least the die's average. Witch Sight's Truesight (30
+ * ft), Devil's Sight (120 ft in Dim Light and magical/nonmagical Darkness), and One with Shadows (Invisibility on self
+ * in Dim Light or Darkness) are run through ../sight and ../spells. Pact of the Tome's Book of Shadows is the sheet's
+ * too: its three cantrips are known and its two Ritual spells always prepared, kept on the invocation's pick, and cast
+ * by the same path as any spell (../derive). Left told: Gaze of Two Minds (senses), Gift of the Depths' swimming and
+ * breathing, the book as a Spellcasting Focus, Gift of the Protectors (it needs the book's page of names), Pact of the
+ * Chain's familiar and Investment of the Chain Master (no familiar joins the encounter).
  *
  * Fiend Patron (level 3): the Fiend Spells are always prepared (../derive). Dark One's Blessing gives Temporary Hit
  * Points equal to the Charisma modifier plus the Warlock level, at least 1, when the Warlock drops an enemy to 0 hit

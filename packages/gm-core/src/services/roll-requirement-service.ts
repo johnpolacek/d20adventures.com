@@ -28,6 +28,7 @@ import { auraOnSave } from "../sheet/save-rules"
 import { shapeOf } from "../sheet/shape"
 import type { OwnedItem } from "../sheet/sheet"
 import { areEnemies, type Side, sameSide, sideWord } from "../sheet/sides"
+import { lightingWords, type Lighting, obscurementAround, senseWords, sightCheckModes, sightFailedBy, type SightContext, type SightCreature } from "../sheet/sight"
 import { attackReach, coverBonus, feetBetween, placedOf, within } from "../sheet/space"
 import { attackModesFromSpells, saveBonusFor, saveModesFor } from "../sheet/spell-effects"
 import { endsThings } from "../sheet/spell-ends"
@@ -240,13 +241,13 @@ export function spellCalled(name: string | undefined): { id: string; name: strin
   return spell ? { id: spell.id, name: spell.name } : undefined
 }
 // The spell named is the read's own word to this step, and is not passed on.
-function withUnknownSpell(character: Character, { named, ...read }: TurnReading): TurnReading {
+function withUnknownSpell(character: Character, { named, ...read }: TurnReading, sight?: SightContext): TurnReading {
   if (read.ruling || read.cast || (read.roll && "cast" in read.roll) || read.bonus || !("sheet" in character) || !character.sheet) return read
   if (!named) return read
   const caster = character as Parameters<typeof spellsOf>[0]
   if (!spellsOf(caster).some((k) => k.spell.id === named.id)) return { ...read, ruling: { name: "Not Their Spell", text: `${character.name} does not know ${named.name}. The spell is not cast.` } }
-  // One they know and cannot pay for now: no slot left of its level or above.
-  const cost = castCost(caster, named.id)
+  // One they know and cannot pay for now: no slot left of its level or above, or One with Shadows in bright light.
+  const cost = castCost(caster, named.id, false, undefined, false, false, sight)
   if ("problem" in cost) return { ...read, ruling: { name: "Cannot Cast", text: `${cost.problem} The spell is not cast.` } }
   return read
 }
@@ -266,6 +267,8 @@ export function createRollRequirementService(ports: GmPorts) {
     floor?: EncounterFloor
     // Explicit encounter mode: in "combat" a fight is always on; in "exploration" moves are out-of-fight unless attacking.
     encounterMode?: EncounterMode
+    // Authored ambient encounter lighting ("sunlight" | "bright" | "dim" | "dark"). Defaults to "bright" when omitted.
+    lighting?: Lighting
     // Authored clickable features on this encounter's stage, handed to the GM so stage and rulings agree.
     hotspots?: readonly ActiveHotspot[]
     // Structured target clicked on the stage before sending, if any.
@@ -286,7 +289,8 @@ export function createRollRequirementService(ports: GmPorts) {
     const ruled = "id" in character ? ruledReading(character, (options?.present ?? []) as Parameters<typeof ruledReading>[1], options?.floor) : undefined
     if (ruled) return ruled
     const self = "id" in character ? character.id : undefined
-    const read = withUnknownSpell(character, await readPicked(action, character, options))
+    const sightCtx: SightContext = { lighting: options?.lighting, present: options?.present as readonly SightCreature[] | undefined }
+    const read = withUnknownSpell(character, await readPicked(action, character, options), sightCtx)
     // One who is hidden and loud is heard before they act. An attack or a spell of the same turn is read again as made
     // in plain sight, so it takes no Advantage from a hiding that is over.
     const struck = !!read.cast || (!!read.roll && ("attack" in read.roll || "cast" in read.roll))
@@ -311,7 +315,7 @@ export function createRollRequirementService(ports: GmPorts) {
     if (follow?.key === "hide" && self && floor && character.position) {
       const others = (options?.present ?? []).filter((other) => other.id !== self && !isDead(other) && !hasFled(other))
       const from = others.filter((other) => areEnemies(other, character) && !isDown(other) && !isIncapacitated(other)).map((other) => other.id)
-      if (!mayHide({ floor, mover: { ...character, id: self }, others, from, at: reading.move?.at })) {
+      if (!mayHide({ floor, mover: { ...character, id: self }, others, from, at: reading.move?.at, lighting: options?.lighting })) {
         const { bonus: _, ...rest } = reading
         return { ...rest, ruling: rest.ruling ?? noCover(character.name) }
       }
@@ -493,7 +497,9 @@ export function createRollRequirementService(ports: GmPorts) {
         ...(known.free > 0 ? [`${known.free} free`] : []),
         // A feature's casting with no slot (Divine Intervention).
         ...(known.given ? [`${known.prepared ? "or " : ""}by ${known.given.name}`] : []),
-        ...(known.atWill ? [known.selfOnly ? "at will on themselves with no slot" : "at will with no slot"] : []),
+        ...(known.atWill
+          ? [known.selfOnly ? (known.needsDimOrDark ? "at will on themselves with no slot, only in Dim Light or Darkness" : "at will on themselves with no slot") : "at will with no slot"]
+          : []),
         // A spell a magic item casts, with what it spends (../sheet/item-use).
         ...(known.item ? [`${known.itemOnly ? "" : "or "}${itemCastingWords(known.item)}`] : []),
         ...(needing.includes(known) ? [`needs ${costlyMaterial(known.spell)!.text}`] : []),
@@ -505,11 +511,19 @@ export function createRollRequirementService(ports: GmPorts) {
     const deadHere = raising.length ? (options?.present ?? []).filter((other) => other.id !== self && isDead(other)) : []
     const casts = spellcastingAbilityOf(character)
     const lostSenses = lostSensesOf(character)
+    const lighting = options?.lighting
+    const sightCtx: SightContext = { lighting, present: options?.present as readonly SightCreature[] | undefined }
+    const sightLevel = obscurementAround(character as SightCreature, (options?.present ?? [character]) as readonly SightCreature[], lighting)
+    const askRequires: SenseRequirement[] = [...new Set([...lostSenses, ...(sightLevel !== "clear" ? (["sight"] as const) : [])])]
+    const senses = senseWords(character as SightCreature)
+    const hasLightMagic = (options?.present ?? []).some((p) => (p.spellEffects ?? []).some((e) => ["darkness", "daylight", "light", "darkvision", "see-invisibility"].includes(e.spell)))
+    const lightingLine = lighting || hasLightMagic ? lightingWords(lighting, options?.present as readonly SightCreature[] | undefined) : undefined
     const contextLines = [
       `Name: ${character.name}`,
       `Archetype: ${character.archetype}`,
       `Race: ${character.race}`,
       conditions ? `Conditions: ${conditions}` : undefined,
+      senses ? `Senses: ${senses}` : undefined,
       // A Beast's shape the hero holds (Wild Shape): they act in its body (../sheet/shape).
       // A class feature may let them cast in it (Beast Spells), save for a spell it still bars.
       form ? `Shape: a ${form.name}, a Beast form they have taken. They fight with its attacks, and ${classCastingBar(character) ? "cannot cast spells" : "can still cast spells"}.` : undefined,
@@ -536,6 +550,7 @@ export function createRollRequirementService(ports: GmPorts) {
     const encounterContext =
       `${encounterIntro ? `Encounter Intro:\n${encounterIntro}\n` : ""}` +
       `${encounterInstructions ? `Encounter Instructions:\n${encounterInstructions}\n` : ""}` +
+      `${lightingLine ? `${lightingLine}\n` : ""}` +
       `${narrativeContext ? `Recent Narrative Context:\n${narrativeContext}\n` : ""}`
 
     const prompt = `
@@ -593,7 +608,7 @@ ${
     : ""
 }   - ACTIONS OF A FIGHT, only while a fight is on and only when it is the whole of what the character does this turn:
      "hide": they get out of sight to strike or slip away unseen, in a fight or out of one: a player who says they hide is "hide". The game rolls stealth for it and sets its difficulty, so give none.
-${hiders.length ? `     "search": someone hides from the character now: ${hiders.map((other) => `${other.id} (${other.name})`).join(", ")}. When the character looks, listens, sniffs or hunts about for them, or for whatever they heard, "check" is "search". It is then never "none" or "perception": looking for one who hides is no passive watching, and point 4 does not apply. The game rolls Perception against the hider's Stealth and sets its difficulty, so give none.\n` : ""}${isHidden(character) ? `     The character is hidden now. "loud" is true when this turn they speak above a whisper, call out, shout or make a noise others here would hear, which gives them away. Whispering, signalling by hand, keeping still and moving quietly are not loud.\n` : ""}${lostSenses.length ? `     The character is ${lostSenses.map((sense) => (sense === "sight" ? "Blinded (cannot see)" : "Deafened (cannot hear)")).join(" and ")}. When their move is an ability check that requires ${lostSenses.join(" or ")}, set "requires" to ${lostSenses.map((sense) => `"${sense}"`).join(" or ")}: the game automatically fails it. Leave "requires" out for saving throws or checks that rely on other senses.\n` : ""}     "dodge": they give the turn to avoiding blows. "dash": they give it to covering ground. "disengage": they give it to backing out of reach. None of these is rolled.
+${hiders.length ? `     "search": someone hides from the character now: ${hiders.map((other) => `${other.id} (${other.name})`).join(", ")}. When the character looks, listens, sniffs or hunts about for them, or for whatever they heard, "check" is "search". It is then never "none" or "perception": looking for one who hides is no passive watching, and point 4 does not apply. The game rolls Perception against the hider's Stealth and sets its difficulty, so give none.\n` : ""}${isHidden(character) ? `     The character is hidden now. "loud" is true when this turn they speak above a whisper, call out, shout or make a noise others here would hear, which gives them away. Whispering, signalling by hand, keeping still and moving quietly are not loud.\n` : ""}${lostSenses.length ? `     The character is ${lostSenses.map((sense) => (sense === "sight" ? "Blinded (cannot see)" : "Deafened (cannot hear)")).join(" and ")}. When their move is an ability check that requires ${lostSenses.join(" or ")}, set "requires" to ${lostSenses.map((sense) => `"${sense}"`).join(" or ")}: the game automatically fails it. Leave "requires" out for saving throws or checks that rely on other senses.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "heavily" ? `     The character is in darkness or heavy obscurement they cannot see through. When their move is an ability check that relies on sight (and they are not illuminating the area with a lit lantern, torch, or light spell), set "requires" to "sight": the game automatically fails it. Leave "requires" out for saving throws, checks using a lit light source, or checks relying on hearing or touch.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "lightly" ? `     The character sees this area as Dim Light (Lightly Obscured). When their move is a Wisdom (Perception) check that relies on sight, set "requires" to "sight": the game applies Disadvantage automatically. Leave "requires" out for checks that rely on hearing or other senses.\n` : ""}     "dodge": they give the turn to avoiding blows. "dash": they give it to covering ground. "disengage": they give it to backing out of reach. None of these is rolled.
      "help": they give the turn to aiding an ally, in a fight or out of one, and nothing is rolled. To aid an ally's next attack, "target" is the id of the enemy. To aid an ally's next check, "target" is the ally's id and "helps" is the skill's id.
 ${holdOptions.map((id) => `     "${id}": ${HOLD_LINES[id]}, taken as the whole action with no roll of theirs. "target" is the id of who, from Who Is Here. Putting an enemy in a hold or shoving one is never a strength check or an attack, and the game sets the difficulty.\n`).join("")}${freeable.length ? `     "escape": they give the turn to pulling off a creature attached to them or to an ally beside them, and nothing is rolled. "target" is the id of who is freed: ${freeable.map((other) => other.id).join(" or ")}.\n` : ""}${givable.length ? `     "give": they give the turn to handing one of their magic items to a hero beside them to keep, in a fight or out of one, and nothing is rolled. "target" is the id of who takes it: ${takers.map((other) => other.id).join(" or ")}. "gives" is the item's id: ${givable.map((item) => `${item.id} (${item.name})`).join(", ")}. A potion given for an ally to drink now is its Bonus Action, not "give".\n` : ""}     Sneaking past or after someone is "stealth", not "hide". Avoiding one hazard is a save, not "dodge". Running somewhere outside a fight is "none".
    - BONUS ACTIONS: beside the action above, the character may use one of their own Bonus Actions in the same turn. Set "bonus" to its id only when their words plainly use it, and leave it out otherwise. One given to someone else takes "bonusTarget", that ally's id.
@@ -768,9 +783,9 @@ Action: "${action}"
       const more = [...checks, ...(hiders.length ? ["search"] : [])]
       const chosen: Record<string, z.ZodType> = more.length ? { check: z.enum([...rollPickSchema.shape.check.options, ...more]).describe(rollPickSchema.shape.check.description ?? "") } : {}
       if (isHidden(character)) chosen.loud = z.boolean().optional().describe("True when this turn they speak above a whisper, call out or make a noise others here would hear")
-      if (lostSenses.length)
+      if (askRequires.length)
         chosen.requires = z
-          .enum(lostSenses as [SenseRequirement, ...SenseRequirement[]])
+          .enum(askRequires as [SenseRequirement, ...SenseRequirement[]])
           .optional()
           .describe('For an ability check: "sight" when it requires seeing, "hearing" when it requires hearing. Leave out for saving throws or checks that need neither')
       for (const { rule, values } of choices) chosen[rule.key] = rule.field(values)
@@ -924,8 +939,8 @@ Action: "${action}"
       const moveFor = (close?: { target: string; reach: number }) =>
         mover && floor
           ? leaping && leap
-            ? takeTeleport({ floor, mover, others, ask, feet: leap.feet ?? rangeFeet(leaping.range) ?? 0, sees: !!leap.sees })
-            : takeMove({ floor, mover, others, ask, dash, close, ...(extra ? { extra } : {}), ...(hide ? { hide } : {}) })
+            ? takeTeleport({ floor, mover, others, ask, feet: leap.feet ?? rangeFeet(leaping.range) ?? 0, sees: !!leap.sees, lighting })
+            : takeMove({ floor, mover, others, ask, dash, close, ...(extra ? { extra } : {}), ...(hide ? { hide } : {}), lighting })
           : undefined
       const moved = (move: Moved | undefined) => {
         if (move) also.move = move
@@ -939,7 +954,7 @@ Action: "${action}"
         const grip = mover.conditions?.find((entry) => entry.id === "grappled" && entry.source === holder)
         const gone = (entry: ConditionEntry) => entry.source === holder && (entry === grip || (grip?.attack !== undefined && entry.attack === grip.attack))
         const loose = { ...mover, conditions: (mover.conditions ?? []).filter((entry) => !gone(entry)) }
-        const walked = takeMove({ floor, mover: loose, others, ask, dash, ...(extra ? { extra } : {}) })
+        const walked = takeMove({ floor, mover: loose, others, ask, dash, ...(extra ? { extra } : {}), lighting })
         if (!walked) return undefined
         return {
           move: { at: walked.at, feet: walked.feet, path: walked.path, ...(walked.dash ? { dash: true as const } : {}) },
@@ -971,7 +986,7 @@ Action: "${action}"
         // A spell is one the caster holds and uses again with no cost, or one of their own with a slot for it. One the
         // caster lacks, or cannot pay for, is not cast.
         const castSlot = (id: string) => {
-          const paying = castCost(character, id)
+          const paying = castCost(character, id, false, undefined, false, false, sightCtx)
           return "cost" in paying && (paying.cost.kind === "slot" || paying.cost.kind === "item") ? paying.cost.level : undefined
         }
         const again =
@@ -983,11 +998,14 @@ Action: "${action}"
         // A slot named that the caster lacks, or below the spell's level, falls to the lowest that can pay.
         // Beside a Bonus Action that changes the hero (leaving Wild Shape's form), the spell is cast as it leaves them.
         const acting = usedRule?.becomes ? usedRule.becomes(character) : character
-        const cost = known && castCost(acting, known.spell.id, pick.ritual === true, pick.slot, pick.item === true, pick.calls === true)
+        const cost = known && castCost(acting, known.spell.id, pick.ritual === true, pick.slot, pick.item === true, pick.calls === true, sightCtx)
         const uncalled = !!cost && !("problem" in cost) && cost.cost.kind === "free" && !!known?.given && cost.cost.feature === known.given.feature && pick.calls !== true
         const paid = cost && !("problem" in cost) && !uncalled ? cost : undefined
         const spell = again?.spell ?? (paid ? known?.spell : undefined)
         if (!spell) {
+          if (cost && "problem" in cost && known?.needsDimOrDark) {
+            also.ruling = { name: "Too Bright", text: `${cost.problem} The spell is not cast.` }
+          }
           console.log("[LLM] Roll requirement decision:", {
             character: character.name,
             requiresRoll: false,
@@ -1112,7 +1130,7 @@ Action: "${action}"
           const caster = { ...stood, id: self ?? character.name, name: character.name, type: character.type ?? "pc" } as Featured
           const readied = used && usedRule ? (usedRule.use({ characters: [caster], actor: caster, action: used, roll: () => 1 }).characters[0] ?? caster) : caster
           const found = [
-            ...(self ? [...spellAttackModes({ ...readied, id: self }, { ...target, type: target.type ?? "npc" }, spell, everyone), ...attackModesFromSpells(character, target)] : []),
+            ...(self ? [...spellAttackModes({ ...readied, id: self }, { ...target, type: target.type ?? "npc" }, spell, everyone, lighting), ...attackModesFromSpells(character, target)] : []),
             // A ranged spell attack has Disadvantage with an enemy within 5 feet who is up and able to act.
             ...(spell.attack === "ranged" && pressed(stood) ? [{ mode: "disadvantage" as const, from: "Enemy Within 5 Feet" }] : []),
           ]
@@ -1214,6 +1232,7 @@ Action: "${action}"
           attack,
           present: (options?.present ?? []) as InScene[],
           floor: floor && mover ? floor : undefined,
+          lighting,
           mode: pick.mode,
           reason: pick.reason,
           cover: pick.cover,
@@ -1349,7 +1368,7 @@ Action: "${action}"
       }
       // The Hide action needs somewhere to hide: Heavily Obscured, or behind cover and out of every enemy's sight
       // (../sheet/moves `mayHide`). Where the move found none in reach, no Hide is made, and the story is told why.
-      if (hide && mover && floor && !mayHide({ floor, mover, others, from: hide.from, at: also.move?.at })) {
+      if (hide && mover && floor && !mayHide({ floor, mover, others, from: hide.from, at: also.move?.at, lighting })) {
         also.ruling = noCover(character.name)
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: "nowhere to hide" })
         return { roll: null, ...also }
@@ -1358,19 +1377,26 @@ Action: "${action}"
       const hiding = pick.check === "hide" && self ? hideRoll({ ...character, id: self }) : undefined
       // Search is a Perception check against the Stealth total of whoever hides from the roller, and finds everyone
       // whose total it meets (../sheet/hiding). With no one hidden from them it is a plain Perception check.
-      const seeking = pick.check === "search" && seeker ? searchRoll(seeker, others as Hider[]) : undefined
+      const seeking = pick.check === "search" && seeker ? searchRoll(seeker, others as Hider[], lighting) : undefined
       let check = hiding ? hiding.check : seeking ? seeking.check : pick.check === "none" || pick.check === "hide" ? undefined : checkFromMenu(pick.check === "search" ? "perception" : pick.check)
       if (!check) {
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })
         return { roll: null, ...also }
       }
-      // SRD 5.2.1: a Blinded or Deafened creature automatically fails any ability check that requires sight or hearing.
+      // SRD 5.2.1: a Blinded or Deafened creature automatically fails any ability check that requires sight or hearing,
+      // and a creature in unpierced Darkness or heavy obscurement automatically fails ability checks that rely on sight.
       const requires = typeof pick.requires === "string" && (senseRequirements as readonly string[]).includes(pick.requires) ? (pick.requires as SenseRequirement) : undefined
       const failedSense = senseFailedBy(character, check, requires)
       if (failedSense) {
         const unable = requires === "sight" ? "cannot see" : "cannot hear"
         also.ruling = { name: failedSense, text: `${character.name ?? "They"} ${unable}, so the ${checkName(check)} check fails automatically.` }
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: `${failedSense.toLowerCase()} check` })
+        return { roll: null, ...also }
+      }
+      const failedSight = sightFailedBy(character as SightCreature, check, requires, options?.present as readonly SightCreature[] | undefined, lighting)
+      if (failedSight) {
+        also.ruling = { name: failedSight, text: `${character.name ?? "They"} cannot see in ${failedSight.toLowerCase()}, so the ${checkName(check)} check fails automatically.` }
+        console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: `${failedSight.toLowerCase()} sight check` })
         return { roll: null, ...also }
       }
       let difficulty: number | undefined = hiding ? HIDE_DC : seeking ? seeking.difficulty : pick.difficulty && DIFFICULTY_CLASSES[pick.difficulty]
@@ -1424,7 +1450,8 @@ Action: "${action}"
       const typed = [
         ...sheetModes(character, check),
         ...classCheckModes(character, check),
-        ...checkModesFrom(character, check, options?.present),
+        ...checkModesFrom(character, check, options?.present, lighting),
+        ...sightCheckModes(character as SightCreature, check, requires, options?.present as readonly SightCreature[] | undefined, lighting),
         ...(self ? checkModesFromActions({ ...character, id: self }, check, options?.present) : []),
         ...saveModesFor(character, check, against),
         ...influenceModesForCheck(check, {

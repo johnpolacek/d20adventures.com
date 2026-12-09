@@ -9,6 +9,7 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/labyrinth"
 mode: "exploration"
+lighting: "dark"
 hotspots:
   - id: "runes"
     kind: "prop"

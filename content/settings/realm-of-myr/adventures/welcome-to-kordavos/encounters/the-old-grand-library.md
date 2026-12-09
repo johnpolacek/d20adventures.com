@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/old-grand-library"
 roundBudget: 3
 mode: "exploration"
+lighting: "bright"
 settableFlags: ["library.covenantClue"]
 factionEffects: ["house-valtor"]
 hotspots:

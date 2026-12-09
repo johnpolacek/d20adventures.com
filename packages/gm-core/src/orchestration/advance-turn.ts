@@ -22,6 +22,7 @@ import { giveLoot, type LootGiven, lootDue } from "../sheet/loot"
 import { isPartyPackEmpty } from "../sheet/party-pack"
 import { raisedTo } from "../sheet/milestone"
 import { placeCharacters, standingWords } from "../sheet/placement"
+import { lightingWords } from "../sheet/sight"
 import { expireCoatings } from "../sheet/poisons"
 import { partyRest, restName } from "../sheet/rest"
 import { sideOf } from "../sheet/sides"
@@ -138,12 +139,15 @@ export function createAdvanceTurn(ports: GmPorts) {
 
     if (isLocalWikiAdventure(settingId, adventurePlanId)) {
       const { definition, artifacts, contentRef } = await loadWikiAdventureRuntime(settingId, adventurePlanId)
+      const encounterNow = artifacts.encounters[turn.encounterId]
+      const lightLine = encounterNow?.lighting ? lightingWords(encounterNow.lighting, turn.characters as TurnCharacter[]) : undefined
+      const spatialWithLight = [spatialContext, lightLine].filter(Boolean).join("\n") || undefined
       const allTurns = await ports.store.getTurns({ adventureId: turnData.adventureId })
       const currentTurnOrder = turnData.order || 1
       const packet = assembleGameplayContextPacket({
         artifacts,
         contentRef,
-        spatialContext,
+        spatialContext: spatialWithLight,
         session: {
           adventureInstanceId: turnData.adventureId.toString(),
           currentTurnOrder,
@@ -368,7 +372,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       const nextPartyPack = entering.partyPack
       // One who hid in the scene before is still hidden on the same set. Whoever the new encounter brings notices them
       // as it opens, where its Passive Perception meets their Stealth total (../sheet/hiding), told after the intro.
-      const arrived = isTransition ? noticedOnArrival(entering.characters) : { characters: entering.characters, noticed: [] }
+      const arrived = isTransition ? noticedOnArrival(entering.characters, nextEncounter.lighting) : { characters: entering.characters, noticed: [] }
       const characters = arrived.characters
       const noticed = arrived.noticed.flatMap((seen) => noticeBeats({ step: "intro", character: seen.by }, seen, characters))
       const lootBeats = (step: "round" | "intro", { given, left }: { given: LootGiven[]; left: string[] }): StoryBeat[] => [

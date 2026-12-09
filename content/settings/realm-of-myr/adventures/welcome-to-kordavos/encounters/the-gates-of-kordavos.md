@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/south-gate"
 roundBudget: 1
 mode: "exploration"
+lighting: "sunlight"
 hotspots:
   - id: "banner"
     kind: "prop"

@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/harvest-square"
 roundBudget: 2
 mode: "exploration"
+lighting: "sunlight"
 hotspots:
   - id: "jewelStall"
     kind: "prop"

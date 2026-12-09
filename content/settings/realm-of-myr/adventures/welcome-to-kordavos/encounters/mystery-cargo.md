@@ -8,6 +8,7 @@ title: "Mystery Cargo"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/warehouse-14"
+lighting: "dim"
 roundBudget: 4
 hotspots:
   - id: "lockbox"

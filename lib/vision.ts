@@ -24,7 +24,7 @@ export type Milestone = { text: string; done: boolean; size: Size }
 export type VisionFeature = { name: string; note: string; milestones: Milestone[] }
 export type VisionTheme = { id: string; name: string; why: string; features: VisionFeature[] }
 
-export const visionUpdated = "2026-12-07"
+export const visionUpdated = "2026-12-08"
 
 const yes = (text: string, size: Size = 1): Milestone => ({ text, done: true, size })
 const no = (text: string, size: Size = 1): Milestone => ({ text, done: false, size })
@@ -427,13 +427,13 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Light, Dark and Stealth",
-        note: "Hiding works, and Fog Cloud and Darkness block sight. There is no lighting yet.",
+        note: "Every encounter declares how it is lit, and Darkvision, Devil's Sight, Truesight, Blindsight, See Invisibility, Light, Daylight, Darkness and Sunlight Sensitivity run in play.",
         milestones: [
           yes("Hide, Passive Perception and Search", 3),
           yes("Fog Cloud and Darkness block sight"),
-          no("Dim light and darkness let a creature hide"),
-          no("Each encounter says how it is lit", 3),
-          no("Darkvision changes what a creature sees", 3),
+          yes("Darkness hides a creature from foes without piercing senses, and dim light lowers Passive Perception"),
+          yes("Each encounter says how it is lit", 3),
+          yes("Darkvision changes what a creature sees", 3),
           no("See where NPCs are looking, and sneak outside combat", 8),
         ],
       },

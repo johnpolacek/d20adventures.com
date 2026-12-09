@@ -1,7 +1,7 @@
 import type { Spell } from "@d20/srd/schema/spells"
 import { blockOf } from "./blocks"
-import { hasCondition } from "./conditions"
 import { type Ask, canReact, type ReactionOffer, type ReactionTaken, shieldAgainstMagicMissile, withReaction } from "./reactions"
+import { canSee, type Lighting } from "./sight"
 import { areEnemies, type Sided, sameSide } from "./sides"
 import { placedOf, type Standing, within } from "./space"
 import { type CastCost, type Castee, castCost, rollSave, type SaveRoll, spellcastingOf, withCastSpent } from "./spells"
@@ -43,11 +43,11 @@ export function counterspellCost(counterer: Counterer): CastCost | undefined {
  * a place on the floor, and can pay for it. Every spell the SRD prints has a Verbal, Somatic or Material component, so
  * every casting can be seen.
  */
-export function canCounter(counterer: Counterer, caster: Castee & Standing, spell: Spell): boolean {
+export function canCounter(counterer: Counterer, caster: Castee & Standing, spell: Spell, present?: readonly Counterer[], lighting?: Lighting): boolean {
   if (counterer.id === caster.id || !areEnemies(counterer, caster) || !canReact(counterer)) return false
   const { verbal, somatic, material } = spell.components
   if (!verbal && !somatic && !material) return false
-  if (hasCondition(counterer, "blinded") || hasCondition(caster, "invisible")) return false
+  if (!canSee(counterer, caster, present ?? [counterer, caster], lighting)) return false
   const from = placedOf(counterer)
   const to = placedOf(caster)
   if (from && to && !within(from, to, COUNTERSPELL_RANGE)) return false
@@ -78,8 +78,8 @@ export function counterspellMatters(args: { counterer: Sided; spell: Spell; targ
 }
 
 /** The offer of Counterspell, in the shape the turn flow asks with (./reactions). `weapon` holds the spell being cast. */
-export function counterspellOffer(args: { counterer: Counterer; caster: Castee & Standing; spell: Spell; targets: readonly string[]; characters: readonly Castee[] }): ReactionOffer | undefined {
-  if (!canCounter(args.counterer, args.caster, args.spell)) return undefined
+export function counterspellOffer(args: { counterer: Counterer; caster: Castee & Standing; spell: Spell; targets: readonly string[]; characters: readonly Castee[]; lighting?: Lighting }): ReactionOffer | undefined {
+  if (!canCounter(args.counterer, args.caster, args.spell, args.characters as readonly Counterer[], args.lighting)) return undefined
   return { id: "counterspell", to: args.counterer.id, from: args.caster.id, weapon: args.spell.id, matters: counterspellMatters(args) }
 }
 
@@ -123,6 +123,7 @@ export function counterspells<T extends Counterer>(args: {
   ask: Ask
   d20: () => number
   roll: (sides: number) => number
+  lighting?: Lighting
 }): { characters: T[]; countered: boolean; saves: SaveRoll[]; reactions: ReactionTaken[]; facts: string[] } {
   let characters = [...args.characters]
   const saves: SaveRoll[] = []
@@ -132,7 +133,7 @@ export function counterspells<T extends Counterer>(args: {
   if (!caster) return { characters, countered: false, saves, reactions, facts }
   for (const one of args.characters) {
     const counterer = characters.find((character) => character.id === one.id) as T
-    const offer = counterspellOffer({ counterer, caster, spell: args.spell, targets: args.targets, characters })
+    const offer = counterspellOffer({ counterer, caster, spell: args.spell, targets: args.targets, characters, lighting: args.lighting })
     const dc = counterSpellcasting(counterer)?.saveDc
     if (!offer || dc === undefined) continue
     const text = `${caster.name} is casting ${args.spell.name}. Counterspell would have them make a Constitution saving throw against DC ${dc}, and on a failure the spell is lost.`

@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/auction-hall"
 roundBudget: 2
 mode: "exploration"
+lighting: "dim"
 hotspots:
   - id: "lectern"
     kind: "prop"

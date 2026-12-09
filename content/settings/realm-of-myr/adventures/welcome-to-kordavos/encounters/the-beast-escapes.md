@@ -8,6 +8,7 @@ title: "The Beast Escapes"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/star-of-faelendar"
+lighting: "sunlight"
 roundBudget: 3
 npcs:
   - id: "forest-drake"

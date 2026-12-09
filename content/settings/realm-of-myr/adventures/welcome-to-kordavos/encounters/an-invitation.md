@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/the-quay"
 roundBudget: 1
 mode: "exploration"
+lighting: "sunlight"
 factionEffects: ["house-blackthorn"]
 hotspots:
   - id: "quay"

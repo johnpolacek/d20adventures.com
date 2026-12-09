@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/silverhand-hideout"
 roundBudget: 4
 mode: "exploration"
+lighting: "dim"
 settableFlags: ["silverhand.deal"]
 factionEffects: ["house-raskov"]
 hotspots:

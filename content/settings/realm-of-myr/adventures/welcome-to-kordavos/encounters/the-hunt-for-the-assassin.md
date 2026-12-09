@@ -10,6 +10,7 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 landmark: "kordavos/drain-grate"
 mode: "exploration"
+lighting: "dim"
 factionEffects: ["house-blackthorn"]
 hotspots:
   - id: "garden"

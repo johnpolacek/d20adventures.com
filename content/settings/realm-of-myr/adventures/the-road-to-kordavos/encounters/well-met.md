@@ -8,6 +8,7 @@ title: "Well Met"
 settingId: "realm-of-myr"
 adventureId: "the-road-to-kordavos"
 landmark: "kordavos/marquis-road"
+lighting: "sunlight"
 roundBudget: 3
 hotspots:
   - id: "shrine"

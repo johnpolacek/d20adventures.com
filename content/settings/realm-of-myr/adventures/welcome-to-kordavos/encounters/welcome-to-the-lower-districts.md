@@ -10,6 +10,7 @@ adventureId: "welcome-to-kordavos"
 landmark: "kordavos/lower-districts"
 roundBudget: 2
 mode: "exploration"
+lighting: "dim"
 factionEffects: ["house-raskov"]
 hotspots:
   - id: "stall"
