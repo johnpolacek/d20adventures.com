@@ -193,7 +193,7 @@ export function CharacterArtButton(props: ComponentProps<typeof CharacterArtPick
   const figure = FIGURE_POLICY_META[props.figure]
   return (
     <div className="flex items-center gap-3">
-      <span className={siteLabel}>Character Art</span>
+      <span className={siteLabel}>Custom PC Art</span>
       <Dialog>
         <DialogTrigger aria-label="Player Character Art" disabled={props.disabled} className={buttonClassName("outline", "sm", "h-auto gap-2 py-2 text-base shadow-none")}>
           {PORTRAIT_POLICY_META[props.portrait].shortLabel} · {figure.shortLabel}

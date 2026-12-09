@@ -5,7 +5,7 @@ import { Button, buttonClassName, Option, Steady } from "@d20/ui/button"
 import { Presence, Swap } from "@d20/ui/presence"
 import { tourAgain } from "@d20/ui/stage/tips"
 import { narratorVoice, warmNarrator } from "@d20/ui/sound/narrator"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@d20/ui/select"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@d20/ui/dialog"
 import { siteLabel } from "@d20/ui/site"
 import { cardVariants } from "@d20/ui/card"
 import { cn } from "@/lib/utils"
@@ -548,7 +548,7 @@ export function NewGame(props: {
       </div>
       <div className="flex flex-wrap items-center gap-4 border-t border-white/10 px-7 py-5">
         <GameMaster providers={props.providers} models={props.models} provider={props.provider} pickedModel={props.pickedModel} onProvider={props.onProvider} />
-        <Presence show={hosting} motion="fade">
+        <Presence show={open > 0} motion="fade">
           <CharacterArtButton
             portrait={portraitPolicy}
             repaints={repaints}
@@ -678,6 +678,7 @@ function StageLoading(props: { progress: number | null; className?: string; onAn
 // Which CLI runs the GM, each named by the model it runs and its effort. CLIs that expose model options (Claude,
 // Antigravity) list each model they offer. One choice is stated, not chosen.
 function GameMaster(props: { providers: string[]; models: Record<string, GmModel>; provider: string; pickedModel?: string; onProvider: (p: string, model?: string) => void }) {
+  const [open, setOpen] = useState(false)
   if (!props.providers.length) return null
   type Choice = { key: string; provider: string; model?: string; name: string; effort?: string }
   const choices = props.providers.flatMap((p): Choice[] => {
@@ -697,28 +698,37 @@ function GameMaster(props: { providers: string[]; models: Record<string, GmModel
   )
   return (
     <div className="flex items-center gap-3">
-      <span className={siteLabel}>Game Master</span>
+      <span className={siteLabel}>GM</span>
       {choices.length === 1 ? (
         <span className="flex items-baseline gap-2 text-base">{line(choices[0])}</span>
       ) : (
-        <Select
-          value={current?.key}
-          onValueChange={(key) => {
-            const c = choices.find((choice) => choice.key === key)
-            if (c) props.onProvider(c.provider, c.model)
-          }}
-        >
-          <SelectTrigger aria-label="Game Master" className={buttonClassName("outline", "sm", "h-auto gap-3 py-2 text-base shadow-none focus-visible:border-primary-400 focus-visible:ring-primary-400/50")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="border-white/20 bg-black text-white ring-[6px] ring-black">
-            {choices.map((c) => (
-              <SelectItem key={c.key} value={c.key} label={c.name} className="py-2 pl-3 text-base data-highlighted:bg-primary-600 data-highlighted:text-white">
-                {line(c)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger aria-label="Game Master" className={buttonClassName("outline", "sm", "h-auto gap-2 py-2 text-base shadow-none")}>
+            {current ? line(current) : "Choose"}
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Game Master</DialogTitle>
+              <DialogDescription>The AI that runs this adventure: it tells the story and plays everyone else.</DialogDescription>
+            </DialogHeader>
+            <fieldset className="grid gap-1.5" aria-label="Game Master">
+              {choices.map((c) => (
+                <Option
+                  key={c.key}
+                  active={c.key === current?.key}
+                  aria-pressed={c.key === current?.key}
+                  className="flex items-baseline justify-start gap-2 px-3 py-2 text-left text-base"
+                  onClick={() => {
+                    props.onProvider(c.provider, c.model)
+                    setOpen(false)
+                  }}
+                >
+                  {line(c)}
+                </Option>
+              ))}
+            </fieldset>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   )
