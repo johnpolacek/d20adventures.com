@@ -36,34 +36,37 @@ export const policyAllowsSheet = (policy: FigurePolicy): boolean => figurePolicy
 export const policyAllowsSculpt = (policy: FigurePolicy, maker: FigureJobMaker): boolean =>
   maker === "lowpoly" ? figurePolicyRank(policy) >= 3 : figurePolicyRank(policy) >= 4
 
+// What hosts and players read. Cost is per hero. Stock and variant read as one choice, Pick a Figure: the variant
+// recolor rides along wherever Blender is installed.
 export const FIGURE_POLICY_META: Record<
   FigurePolicy,
   { label: string; shortLabel: string; cost: string; summary: string; needs?: "blender" | "fal" }
 > = {
-  none: { label: "2D standees only", shortLabel: "2D Only", cost: "$0", summary: "No 3D figures assigned or requested." },
-  stock: { label: "Stock 3D figures", shortLabel: "Stock 3D", cost: "$0", summary: "Players can pick from shelf 3D models." },
+  none: { label: "2D Only", shortLabel: "2D Only", cost: "$0", summary: "Heroes stand as flat cards, with no 3D figures." },
+  stock: { label: "Pick a Figure", shortLabel: "Pick a Figure", cost: "$0", summary: "Each player picks a 3D figure from the shelf." },
   variant: {
-    label: "Free 3D variants",
-    shortLabel: "Free Variants",
+    label: "Pick a Figure",
+    shortLabel: "Pick a Figure",
     cost: "$0",
-    summary: "Stock 3D plus Blender outfit recolor & face variants.",
+    summary: "Each player picks a 3D figure from the shelf, recolored to suit their hero.",
     needs: "blender",
   },
   lowpoly: {
-    label: "Custom 3D — Low Poly",
-    shortLabel: "Low Poly",
-    cost: "~$0.40/hero",
-    summary: "All free options plus A-pose preview & Low Poly sculpts via your fal key.",
+    label: "Fast Render",
+    shortLabel: "Fast Render",
+    cost: "~$0.40",
+    summary: "A quick 3D figure made from each player's description, paid from your fal account.",
     needs: "fal",
   },
   hi3d: {
-    label: "Custom 3D — Hi3D",
-    shortLabel: "Hi3D",
-    cost: "~$2.30/hero",
-    summary: "All options including Hi3D bespoke sculpts via your fal key.",
+    label: "Game Ready",
+    shortLabel: "Game Ready",
+    cost: "~$2.30",
+    summary: "A detailed 3D figure made from each player's description, paid from your fal account.",
     needs: "fal",
   },
 }
+
 
 /** Host-chosen portrait for guests' heroes: their stock figure's, or one the host's image CLI paints once they join. */
 export const PORTRAIT_POLICIES = ["stock", "paint"] as const
@@ -90,8 +93,8 @@ export const portraitSupportedBy = (policy: PortraitPolicy, caps?: HostFigureCap
 
 /** What a player making a hero for a hosted table is told about the art their hero will get. */
 export function playerArtNote(portrait: PortraitPolicy, figure: FigurePolicy): string[] {
-  const made = [portrait === "paint" && "a portrait", (figure === "variant" || figure === "hi3d") && "a 3D figure"].filter(Boolean)
-  const pick = figure === "stock" ? "pick a 3D figure" : ""
+  const made = [portrait === "paint" && "a portrait", (figure === "lowpoly" || figure === "hi3d") && "a 3D figure"].filter(Boolean)
+  const pick = figure === "stock" || figure === "variant" ? "pick a 3D figure" : ""
   if (!made.length && !pick) return ["This table plays with stock portraits and 2D standees."]
   const create = made.length ? `create ${made.join(" and ")} from your character description` : ""
   return [`After you have joined the adventure, you will be able to ${[create, pick].filter(Boolean).join(" and ")}.`]

@@ -1,5 +1,4 @@
 import {
-  FIGURE_POLICIES,
   FIGURE_POLICY_META,
   type FigurePolicy,
   type HostFigureCapabilities,
@@ -43,11 +42,11 @@ function needs(caps?: HostFigureCapabilities | null) {
     portrait: caps.painter.available ? undefined : "Install Grok or Codex to paint guests' heroes.",
     figure:
       !blender && !fal
-        ? "Install Blender and add a fal API key in Hosting for Free Variants, Low Poly and Hi3D."
+        ? "Install Blender and add a fal API key in Hosting for Fast Render and Game Ready."
         : !blender
-          ? "Install Blender for Free Variants, Low Poly and Hi3D."
+          ? "Install Blender for Fast Render and Game Ready."
           : !fal
-            ? "Add a fal API key for Low Poly and Hi3D. Get one at fal.ai/dashboard/keys."
+            ? "Add a fal API key for Fast Render and Game Ready. Get one at fal.ai/dashboard/keys."
             : undefined,
   }
 }
@@ -98,6 +97,12 @@ function FalKeyForm(props: { onSave: (key: string) => Promise<void> }) {
   )
 }
 
+// A figure choice with its price, as "Fast Render (~$0.40)". Free choices carry no price.
+const figureName = (p: FigurePolicy) => {
+  const meta = FIGURE_POLICY_META[p]
+  return meta.cost === "$0" ? meta.shortLabel : `${meta.shortLabel} (${meta.cost})`
+}
+
 const repaintSummary = (n: number) =>
   n === 0 ? "Each guest's hero is painted once, with no repaints." : `A guest may paint their hero again ${n === 1 ? "once" : `up to ${n} times`}. Each repaint uses your image credits.`
 
@@ -116,6 +121,10 @@ export function CharacterArtPicker(props: {
   onSaveFalKey?: (key: string) => Promise<void>
 }) {
   const need = needs(props.capabilities)
+  // Three figure choices: a shelf figure, recolored where Blender can, and two figures made from the description.
+  const free: FigurePolicy = policySupportedBy("variant", props.capabilities) ? "variant" : "stock"
+  const figures: FigurePolicy[] = [free, "lowpoly", "hi3d"]
+  const isActive = (p: FigurePolicy) => (p === free ? props.figure === "stock" || props.figure === "variant" : props.figure === p)
   return (
     <div className="grid gap-4">
       <Row label="Portrait" summary={PORTRAIT_POLICY_META[props.portrait].summary} need={need.portrait}>
@@ -154,31 +163,25 @@ export function CharacterArtPicker(props: {
           ))}
         </Row>
       )}
-      <Row label="3D Figure" meta={FIGURE_POLICY_META[props.figure].cost} summary={FIGURE_POLICY_META[props.figure].summary}
+      <Row label="3D Figure" meta={FIGURE_POLICY_META[props.figure].cost === "$0" ? undefined : `${FIGURE_POLICY_META[props.figure].cost} per hero`} summary={FIGURE_POLICY_META[props.figure].summary}
         need={need.figure}
         after={props.onSaveFalKey && props.capabilities?.blender.available && !props.capabilities.fal.configured ? <FalKeyForm onSave={props.onSaveFalKey} /> : undefined}
       >
-        {FIGURE_POLICIES.map((p) => {
+        {figures.map((p) => {
           const meta = FIGURE_POLICY_META[p]
           const supported = policySupportedBy(p, props.capabilities)
           return (
             <Option
               key={p}
               size="xs"
-              active={props.figure === p}
-              aria-pressed={props.figure === p}
+              active={isActive(p)}
+              aria-pressed={isActive(p)}
               disabled={props.disabled || !supported}
-              title={
-                supported
-                  ? `${meta.label} (${meta.cost}). ${meta.summary}`
-                  : meta.needs === "blender"
-                    ? "Install Blender in Hosting to allow free 3D variants."
-                    : "Add a fal.ai key and Blender in Hosting to allow custom 3D sculpts."
-              }
+              title={supported ? meta.summary : "Add a fal API key and Blender in Hosting to make 3D figures."}
               className="px-2.5 py-1 font-sans text-2xs"
               onClick={() => props.onFigure(p)}
             >
-              {meta.shortLabel}
+              {figureName(p)}
             </Option>
           )
         })}
