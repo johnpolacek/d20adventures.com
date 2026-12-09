@@ -2458,6 +2458,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.effects.dispose()
     this.coinMesh?.geometry.dispose()
     this.materials.dispose()
+    this.shared.noiseMap.value.dispose()
     this.pipeline.dispose()
     this.mirror?.dispose()
     this.sky.geometry.dispose()

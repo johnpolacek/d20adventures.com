@@ -1,7 +1,7 @@
 import * as THREE from "three"
 import { canvasTexture } from "../kit/geometry"
 import type { Rand } from "../kit/rng"
-import { NOISE, type SharedUniforms, stageMaterial, WIND_GUST } from "./atmosphere"
+import { NOISE, NOISE_TEX, type SharedUniforms, stageMaterial, WIND_GUST } from "./atmosphere"
 
 export interface MaterialContext {
   shared: SharedUniforms
@@ -76,7 +76,9 @@ export function masonry(ctx: MaterialContext, name: string, o: MasonryOptions = 
 varying vec2 vMUV; varying vec3 vMWorld; varying vec3 vMNormalW;
 uniform vec3 mA, mB, mC, mMortar; uniform vec2 mBlock; uniform float mJoint, mRelief, mGrime, mVar, mSeed, mScale, mRender, mDustAmt, mWorn;
 ${NOISE}
+${NOISE_TEX}
 float mDome = 1.0;
+float mCrackAmt = 0.0;
 float mCell(vec2 uv, out float id, out float edge){
 #ifdef MCOBBLE
  // Cobbles: the nearest of a jittered grid of stone centres, then the exact distance to that stone's border.
@@ -95,7 +97,7 @@ float mCell(vec2 uv, out float id, out float edge){
   if (dot(d, d) > 1e-5) acc += exp(-16.0 * dot(.5 * (c1 + o), normalize(d)));
  }
  id = mhash(k1 * 1.31 + mSeed * 2.0);
- edge = (-log(acc) / 16.0) * mBlock.x - (mnoise(uv * 9.0 + id * 13.0) - .5) * .025;
+ edge = (-log(acc) / 16.0) * mBlock.x - (sNoise(uv * 1.1 + id * 1.3).r - .5) * .025;
  // Highest at the stone's centre, falling away smoothly toward its edges, and each set at its own slight tilt.
  mDome = 1.0 - .6 * dot(c1, c1) + dot(c1, vec2(mhash(k1 + 3.7), mhash(k1 + 8.3)) - .5) * .5;
  return id;
@@ -110,14 +112,19 @@ float mCell(vec2 uv, out float id, out float edge){
 }
 float mHeight(vec2 uv, out float id, out float edge){
  mCell(uv, id, edge);
- edge -= mnoise(uv * 7.0 + id * 31.0) * mJoint * .8 + mnoise(uv * 23.0) * mJoint * .3;
+ vec4 st = sNoise(uv * .42 + vec2(id * 1.73, id * .91));
+ edge -= st.r * mJoint * .8 + st.g * mJoint * .3;
 #ifdef MCOBBLE
  // A cobble is domed, its rim rounded down into the joint.
  float bevel = smoothstep(mJoint * .3, mJoint * .3 + .1 * mScale, edge) * mDome;
+ mCrackAmt = 0.0;
+ return bevel * (.72 + .28 * (st.r * .6 + st.g * .4));
 #else
  float bevel = smoothstep(mJoint * .35, mJoint * .35 + .12 * mScale, edge);
+ // Occasional weathered blocks carry a hairline Voronoi fracture that stops cleanly at the mortar joint.
+ mCrackAmt = (1.0 - smoothstep(.012, .055, st.a)) * step(.64, fract(id * 7.31)) * bevel;
+ return bevel * (.72 + .28 * (st.r * .58 + st.g * .42)) - mCrackAmt * .14;
 #endif
- return bevel * (.72 + .28 * (mnoise(uv * 1.7 + id * 17.0) * .65 + mnoise(uv * 5.3) * .35));
 }
 vec3 mPerturb(vec3 sp, vec3 n, vec2 dh, float fd){
  vec3 dx = dFdx(sp), dy = dFdy(sp), r1 = cross(dy, n), r2 = cross(n, dx);
@@ -129,35 +136,40 @@ vec3 mPerturb(vec3 sp, vec3 n, vec2 dh, float fd){
         "#include <color_fragment>",
         `#include <color_fragment>
 float mId, mEdge; float mH = mHeight(vMUV, mId, mEdge);
+float mCrack = mCrackAmt;
 float mFoot = (fwidth(vMUV.x) + fwidth(vMUV.y)) * .5;
 float mSharp = 1.0 - smoothstep(mJoint * .5, mJoint * 3.0, mFoot);
 vec3 mW = vMWorld;
-float mBig = mfbm(mW.xz * .016 + vec2(mW.y * .019, mSeed));
-vec3 mBase = mix(mA, mB, smoothstep(.34, .66, mBig));
-mBase = mix(mBase, mC, smoothstep(.5, .78, mfbm(vec2(mW.x + mW.z, mW.y) * .055 + 3.1)) * .75);
+float mBig = sWarp(mW.xz * .005 + vec2(mW.y * .006, mSeed * .07));
+vec4 mMacro = sNoiseDual(vec2(mW.x + mW.z, mW.y) * .018 + vec2(.31, mSeed * .05));
+vec3 mBase = mix(mA, mB, smoothstep(.32, .68, mBig));
+mBase = mix(mBase, mC, smoothstep(.48, .78, mMacro.r) * .75);
 mBase *= 1.0 + (mId - .5) * mVar;
 mBase = mix(mBase, mBase * vec3(1.18, .9, .78), step(.82, fract(mId * 9.7)) * .6);
-float mStreak = smoothstep(.45, .85, mfbm(vec2((mW.x + mW.z) * .9, mW.y * .035 + mId * .1)));
+float mStreak = smoothstep(.45, .84, sNoise(vec2((mW.x + mW.z) * .22, mW.y * .011 + mId * .07)).r);
 mBase *= 1.0 - .6 * mStreak * mGrime;
-mBase *= .82 + .36 * mfbm(vec2(mW.x * .35 + mW.z * .35, mW.y * .12));
+mBase *= .84 + .32 * (mMacro.r * .65 + mMacro.g * .35);
+mBase *= 1.0 - .32 * mCrack * mSharp;
 mBase *= mix(.58, 1.0, smoothstep(0.0, 5.5, mW.y));
 mBase = mix(mBase, mBase * 1.32 + .015, clamp(vMNormalW.y, 0.0, 1.0) * .4 * mGrime);
 float mMortarAmt = (1.0 - smoothstep(mJoint * .15, mJoint * .5, mEdge)) * mSharp;
 #ifdef MGROUND
 #ifdef MROADS
-float mDust = clamp(smoothstep(.36, .72, mfbm(mW.xz * .045)) + smoothstep(18.0, 60.0, mW.z) * .75 + smoothstep(24.0, 60.0, abs(mW.x)) * .6, 0.0, 1.0);
+float mDust = clamp(smoothstep(.36, .72, sWarp(mW.xz * .014)) + smoothstep(18.0, 60.0, mW.z) * .75 + smoothstep(24.0, 60.0, abs(mW.x)) * .6, 0.0, 1.0);
 mDust = max(mDust, smoothstep(.25, 0.0, abs(abs(mW.x + sin(mW.z * .05) * 1.5) - 2.1)) * .7 * smoothstep(0.0, 14.0, mW.z));
 #else
-float mDust = smoothstep(.36, .72, mfbm(mW.xz * .045)) * .8;
+float mDust = smoothstep(.36, .72, sWarp(mW.xz * .014)) * .8;
 #endif
 mDust *= mDustAmt;
-vec3 mDirt = mix(vec3(.43, .3, .21), vec3(.62, .47, .33), mfbm(mW.xz * .31)) * (.82 + .3 * mnoise(mW.xz * 2.7));
+vec4 mDirtN = sNoiseDual(mW.xz * .09);
+vec3 mDirt = mix(vec3(.43, .3, .21), vec3(.62, .47, .33), mDirtN.r) * (.82 + .3 * mDirtN.g);
 mBase = mix(mBase, mDirt, mDust);
 // Grain at arm's length: speckle and pitting in the stone, gone where a pixel covers more than a couple of centimetres.
 float mFine = 1.0 - smoothstep(.006, .025, mFoot);
-mBase *= 1.0 + ((mnoise(mW.xz * 11.0 + mId * 7.0) - .5) * .2 + (mnoise(mW.xz * 37.0) - .5) * .14) * mFine;
+vec4 mGrain = sNoise(mW.xz * 1.85 + vec2(mId * 1.7, mId * .9));
+mBase *= 1.0 + ((mGrain.r - .5) * .22 + (mGrain.g - .5) * .16) * mFine;
 mMortarAmt *= 1.0 - mDust;
-mH = mix(mH, mnoise(mW.xz * 3.0) * .3, mDust);
+mH = mix(mH, mDirtN.r * .3, mDust);
 #ifdef MCOBBLE
 if (mWorn > 0.0) {
  // Stones a century underfoot: each face mottled and pitted, dark where it rounds into the joint, moss in the damp
@@ -166,14 +178,15 @@ if (mWorn > 0.0) {
  // Worked out only where they show: most of a square is too far off for them.
  float wPit = .5, wMark = 0.0;
  if (wNear > 0.0) {
-  wPit = mnoise(mW.xz * 41.0 + mId * 5.0);
-  wMark = ((mfbm(mW.xz * 13.0 + mId * 23.0) - .5) * .42 + (wPit - .5) * .24) * wNear;
+  vec4 wn = sNoise(mW.xz * 2.2 + vec2(mId * 1.9, mId * .7));
+  wPit = 1.0 - wn.b;
+  wMark = ((wn.r - .5) * .38 + (wn.g - .5) * .22 - wPit * .18) * wNear;
  }
  mBase *= 1.0 + wMark * wOpen;
  // The rim is wide where earth has packed in against the stone and all but gone where its neighbour sits tight.
- float wRim = 1.0 - smoothstep(mJoint * .4, mJoint * .4 + .008 + .034 * mnoise(mW.xz * 1.9 + mSeed), mEdge);
+ float wRim = 1.0 - smoothstep(mJoint * .4, mJoint * .4 + .008 + .034 * sNoise(mW.xz * .38 + mSeed * .07).r, mEdge);
  mBase *= 1.0 - .58 * wRim * wOpen;
- float wMoss = smoothstep(.58, .74, mfbm(mW.xz * .4 + 5.0 + mSeed)) * smoothstep(.5, 1.0, wRim);
+ float wMoss = smoothstep(.56, .74, sNoise(mW.xz * .11 + vec2(.5, mSeed * .07)).r) * smoothstep(.5, 1.0, wRim);
  mBase = mix(mBase, vec3(.12, .13, .07) * (.8 + .4 * wPit), wMoss * .4 * wOpen);
  vec2 sq = mW.xz / .32, sc = floor(sq);
  float sa = mhash(sc * 2.3 + 1.7) * 3.14159; vec2 sd = vec2(cos(sa), sin(sa));
@@ -191,14 +204,17 @@ mBase = mix(mBase, mMortar, mMortarAmt * .75);
 #ifdef MRENDER
 {
  // A lime render, measured along the wall and up it. Its wash is uneven, damp has greyed it low down and under each
- // ledge, hairline cracks run through it, and where it has fallen away the brick shows, a finger's depth behind.
+ // ledge, branching hairline cracks run through it, and where it has fallen away the brick shows, a finger's depth behind.
  vec2 rp = vec2(mW.x + mW.z, mW.y);
- float rBlot = mfbm(rp * .42 + mSeed), rFine = mfbm(rp * 2.6 + 7.0);
+ vec4 rLo = sNoiseDual(rp * .11 + mSeed * .07);
+ vec4 rHi = sNoise(rp * .58 + (rLo.rg - .5) * .16 + vec2(.7, .23));
+ float rBlot = rLo.r, rFine = rHi.r;
  vec3 rCol = mBase * (.72 + .56 * rBlot) * (.92 + .16 * rFine);
- rCol = mix(rCol, rCol * vec3(.7, .72, .68), smoothstep(.5, .8, mfbm(vec2(rp.x * 1.4, rp.y * .22) + 3.3)) * .6);
- rCol *= 1.0 - .24 * smoothstep(.45, .8, mfbm(vec2(rp.x * 2.3, rp.y * .11) + mSeed));
+ rCol = mix(rCol, rCol * vec3(.7, .72, .68), smoothstep(.48, .8, sNoise(vec2(rp.x * .32, rp.y * .06) + vec2(.33, .17)).r) * .6);
+ rCol *= 1.0 - .24 * smoothstep(.44, .8, sNoise(vec2(rp.x * .52, rp.y * .03) + mSeed * .09).r);
  float rLow = 1.0 - smoothstep(.8, 4.5, mW.y);
- float rN = mfbm(rp * .55 + vec2(mSeed * 3.1, 2.7)) + (mnoise(rp * 3.7) - .5) * .1 + (mnoise(rp * 13.0) - .5) * .055;
+ // Domain-warped peel boundary gives jagged flaky lime edges rather than smooth blobby holes.
+ float rN = sWarp(rp * .14 + vec2(mSeed * .31, .27)) + (rHi.g - .5) * .14 + (rHi.r - .5) * .06;
  float rT = mix(.8, .56, mRender) - rLow * .1;
  float rPeel = smoothstep(rT, rT + .012, rN);
  float rLip = smoothstep(rT - .035, rT, rN) * (1.0 - rPeel);
@@ -209,16 +225,17 @@ mBase = mix(mBase, mMortar, mMortarAmt * .75);
  float bJoint = (1.0 - smoothstep(.006, .02, bEdge)) * bNear;
  vec3 rBrick = mix(vec3(.4, .2, .14), vec3(.6, .34, .22), bId) * (.78 + .34 * rFine);
  rBrick = mix(rBrick, vec3(.56, .5, .43), bJoint * .85) * .9;
- float rCrack = bNear > 0.0 ? (1.0 - smoothstep(0.0, .009, abs(mfbm(rp * .8 + 11.0) - .5))) * smoothstep(.5, .7, mnoise(rp * .27 + 5.0)) * (1.0 - rPeel) * bNear : 0.0;
- rCol *= 1.0 - .4 * rCrack;
+ // Branching Voronoi plaster craze lines, warped by macro wash and gated so cracks cluster where plaster ages.
+ float rCrack = bNear > 0.0 ? (1.0 - smoothstep(.012, .055, sNoise(rp * .24 + (rLo.rg - .5) * .14 + vec2(.41, .19)).a)) * smoothstep(.42, .72, rLo.g) * (1.0 - rPeel) * bNear : 0.0;
+ rCol *= 1.0 - .42 * rCrack;
  rCol = mix(rCol * (1.0 - .16 * rLip), rBrick, rPeel);
  mBase = rCol;
- mH = mix(.92 + .08 * rFine - .25 * rCrack, .3 + .3 * (1.0 - bJoint) + .1 * bId, rPeel);
+ mH = mix(.92 + .08 * rFine - .28 * rCrack, .3 + .3 * (1.0 - bJoint) + .1 * bId, rPeel);
 }
 #endif
 diffuseColor.rgb *= mBase;`
       )
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * (.88 + .24 * mId) + mMortarAmt * .08, .25, 1.0);")
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * (.88 + .24 * mId) + mMortarAmt * .08 + mCrack * .08, .25, 1.0);")
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
@@ -231,7 +248,7 @@ diffuseColor.rgb *= mBase;`
  float i0, e0; vec2 dx = dFdx(vMUV), dy = dFdy(vMUV);
  float hx = mHeight(vMUV + dx, i0, e0), hy = mHeight(vMUV + dy, i0, e0);
  #ifdef MGROUND
- hx = mix(hx, mnoise((vMWorld.xz + dFdx(vMWorld.xz)) * 3.0) * .3, mDust); hy = mix(hy, mnoise((vMWorld.xz + dFdy(vMWorld.xz)) * 3.0) * .3, mDust);
+ hx = mix(hx, sNoise((vMWorld.xz + dFdx(vMWorld.xz)) * .22).r * .3, mDust); hy = mix(hy, sNoise((vMWorld.xz + dFdy(vMWorld.xz)) * .22).r * .3, mDust);
  #endif
  #endif
  normal = mPerturb(-vViewPosition, normal, vec2(hx - mH, hy - mH) * mRelief * mSharp, faceDirection); }`
@@ -298,6 +315,7 @@ uniform vec3 wA, wB, wC, wDark; uniform vec2 wPlank; uniform float wRelief, wWea
 uniform sampler2D wMap; uniform vec2 wMapSize; uniform vec3 wTint; uniform float wNails;
 #endif
 ${NOISE}
+${NOISE_TEX}
 vec2 wCoord(){
  vec3 g = normalize(vGr.xyz), n = normalize(vMNormalW), c = cross(n, g);
  c = dot(c, c) > 1e-4 ? normalize(c) : vec3(0.0, 0.0, 1.0);
@@ -311,14 +329,18 @@ float wHeight(vec2 P, out float id, out float seam, float foot, float sharp){
  id = mhash(vec2(col, row) * 1.13 + wSeed * 2.0);
  float fx = fract(a / pl), fy = pw > 0.0 ? fract(P.y / pw) : .5;
  seam = min(min(fx, 1.0 - fx) * pl, pw > 0.0 ? min(fy, 1.0 - fy) * pw : 9.0);
+ float jg = sNoise(P * 1.1).r;
  #ifdef WMAP
  // The painting carries the grain; only the seams are shaped here.
- return smoothstep(.002, .016 + foot * 1.5, seam - mnoise(P * 9.0) * .006);
+ return smoothstep(.002, .016 + foot * 1.5, seam - jg * .006);
  #else
- float ring = mnoise(vec2(a * .8, P.y * 11.0 + id * 30.0) + mnoise(vec2(a * 2.0, P.y * 5.0)) * 2.2);
- float fine = mnoise(vec2(a * 1.9, P.y * 70.0 + id * 50.0));
- float groove = smoothstep(.002, .016 + foot * 1.5, seam - mnoise(P * 9.0) * .006);
- return groove * (.62 + .22 * ring + .1 * fine * sharp);
+ vec4 wg = sNoise(vec2(P.x * .16, P.y * 1.45 + id * 1.37));
+ vec4 wf = sNoise(vec2(P.x * .34, P.y * 5.6 + id * 2.31) + (wg.rg - .5) * .16);
+ float knot = smoothstep(.78, .93, 1.0 - sNoise(vec2(P.x * .14 + id * 2.3, P.y * .95 + id * 1.1)).b) * step(.58, fract(id * 6.13));
+ float ring = .5 + .5 * sin(P.y * 22.0 + wg.r * 9.0 + wg.g * 2.2 + knot * 5.5 + id * 40.0);
+ float split = (1.0 - smoothstep(.01, .05, sNoise(vec2(P.x * .08, P.y * .95 + id * 1.9)).a)) * step(.62, fract(id * 5.7)) * sharp;
+ float groove = smoothstep(.002, .016 + foot * 1.5, seam - jg * .006);
+ return groove * (.60 + .20 * ring + .12 * wf.g * sharp - .16 * split - .08 * knot * sharp);
  #endif
 }
 #ifdef WMAP
@@ -360,24 +382,26 @@ wH *= .8 + .35 * wLum;
 float wNailAmt = wNail(wP, wFoot);
 #else
 vec3 wCol = mix(wA, wB, smoothstep(.15, .85, wId)) * (1.0 + (wId - .5) * wVar);
-wCol = mix(wCol, wC, smoothstep(.55, .9, mfbm(vec2(wP.x * .25, wP.y * 1.2) + wSeed)) * .55);
-float wGr = mnoise(vec2(wP.x * 1.6, wP.y * 34.0 + wId * 50.0));
-float wRing = .5 + .5 * sin(wP.y * 24.0 + mnoise(vec2(wP.x * 1.3, wP.y * 6.0)) * 8.0 + wId * 40.0);
-wCol *= mix(1.0, .8 + .34 * wGr, wSharp * .8 + .2) * mix(1.0, .9 + .2 * wRing, wSharp * .7 + .3);
+vec4 wGrain = sNoise(vec2(wP.x * .16, wP.y * 1.45 + wId * 1.37));
+vec4 wFib = sNoise(vec2(wP.x * .34, wP.y * 5.6 + wId * 2.31) + (wGrain.rg - .5) * .16);
+// Domain-warped cathedral rings + occasional dark knot eyes (Worley F1 centers stretched along the grain).
+float wKnot = smoothstep(.78, .93, 1.0 - sNoise(vec2(wP.x * .14 + wId * 2.3, wP.y * .95 + wId * 1.1)).b) * step(.58, fract(wId * 6.13));
+float wRing = .5 + .5 * sin(wP.y * 22.0 + wGrain.r * 9.0 + wGrain.g * 2.2 + wKnot * 5.5 + wId * 40.0);
+float wSplit = (1.0 - smoothstep(.01, .05, sNoise(vec2(wP.x * .08, wP.y * .95 + wId * 1.9)).a)) * step(.62, fract(wId * 5.7)) * wSharp;
+wCol = mix(wCol, wC, smoothstep(.52, .88, sNoise(vec2(wP.x * .07, wP.y * .32) + wSeed * .09).r) * .55);
+wCol *= mix(1.0, .82 + .34 * wFib.g, wSharp * .8 + .2) * mix(1.0, .88 + .22 * wRing, wSharp * .7 + .3);
+wCol = mix(wCol, wDark * 1.25, wKnot * .55 * wSharp);
+wCol = mix(wCol, wDark, wSplit * .55);
 #endif
 float wSeamAmt = 1.0 - smoothstep(.002, .012 + wFoot, wSeam);
 float wWearAmt = smoothstep(.06, .012, wSeam) * (1.0 - wSeamAmt);
 wCol = mix(wCol, wCol * 1.32 + .015, wWearAmt * .5 * wWear);
 wCol = mix(wCol, wDark, wSeamAmt * .8);
 wCol *= mix(.62, 1.0, smoothstep(0.0, 1.4, vMWorld.y));
-#ifdef WMAP
-wCol *= 1.0 - wGrime * .28 * smoothstep(.3, .7, mnoise(vMWorld.xz * 1.7 + vMWorld.y * .9));
-#else
-wCol *= 1.0 - wGrime * .28 * smoothstep(.4, .8, mfbm(vMWorld.xz * 1.7 + vMWorld.y * .9));
-#endif
+wCol *= 1.0 - wGrime * .28 * smoothstep(.36, .76, sNoiseDual(vMWorld.xz * .24 + vMWorld.y * .14).r);
 wCol = mix(wCol, wCol * 1.22 + .01, clamp(normalize(vMNormalW).y, 0.0, 1.0) * .3);
 #ifdef WMAP
-wCol = mix(wCol, mix(vec3(.05, .045, .04), vec3(.22, .09, .04), mnoise(wP * 60.0)), wNailAmt * .9);
+wCol = mix(wCol, mix(vec3(.05, .045, .04), vec3(.22, .09, .04), sNoise(wP * 5.0).r), wNailAmt * .9);
 #endif
 diffuseColor.rgb *= wCol;`
       )
@@ -830,14 +854,14 @@ vMistView = -mvPosition.xyz;
 #endif
  vMistWorld = (modelMatrix * mw).xyz; }`
       )
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nuniform float uTime; varying vec3 vMistView; varying vec3 vMistWorld;\n${NOISE}`).replace(
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nuniform float uTime; varying vec3 vMistView; varying vec3 vMistWorld;\n${NOISE_TEX}`).replace(
       "#include <map_fragment>",
       `#include <map_fragment>
 { vec3 mistNormal = normalize(cross(dFdx(vMistView), dFdy(vMistView)));
  float mistEdge = smoothstep(0.08, 0.4, abs(dot(normalize(vMistView), mistNormal)));
  diffuseColor.a *= smoothstep(1.5, 8.0, length(vMistView)) * mix(mistEdge, 1.0, abs((mistNormal * mat3(viewMatrix)).y));
- vec2 mistAt = vMistWorld.xz * .11 + vec2(vMistWorld.y * .2, 0.0);
- float mistN = mfbm(mistAt + uTime * vec2(.07, .025)) * .65 + mfbm(mistAt * 1.9 - uTime * vec2(.03, .08)) * .35;
+ vec2 mistAt = vMistWorld.xz * .028 + vec2(vMistWorld.y * .05, 0.0);
+ float mistN = sNoise(mistAt + uTime * vec2(.017, .006)).r * .65 + sNoise(mistAt * 1.9 - uTime * vec2(.008, .02)).r * .35;
  diffuseColor.a *= mix(.15, 1.7, smoothstep(.25, .7, mistN)); }`
     )
   })
@@ -953,9 +977,9 @@ export function metal(ctx: MaterialContext, name: string, color: string, roughne
         `#include <common>
 varying vec3 vMetWorld; varying vec3 vMetNormalW;
 ${NOISE}
+${NOISE_TEX}
 vec3 metW(vec3 n){ vec3 w = n * n; w *= w; return w / max(w.x + w.y + w.z, 1e-4); }
-float metTriF(vec3 p, vec3 w, float s){ return mfbm(p.yz * s) * w.x + mfbm(p.xz * s) * w.y + mfbm(p.xy * s) * w.z; }
-float metTriN(vec3 p, vec3 w, vec2 s){ return mnoise(p.yz * s) * w.x + mnoise(p.xz * s) * w.y + mnoise(p.xy * s) * w.z; }
+float metTriBrush(vec3 p, vec3 w, vec2 s){ return sNoise(p.yz * s).r * w.x + sNoise(p.xz * s).r * w.y + sNoise(p.xy * s).r * w.z; }
 vec3 metPerturb(vec3 sp, vec3 n, vec2 dh, float fd){
  vec3 dx = dFdx(sp), dy = dFdy(sp), r1 = cross(dy, n), r2 = cross(n, dx);
  float det = dot(dx, r1) * fd;
@@ -969,25 +993,30 @@ vec3 metP = vMetWorld; vec3 metN = normalize(vMetNormalW); vec3 metWt = metW(met
 float metFoot = max(length(dFdx(metP)), length(dFdy(metP)));
 float metSharp = 1.0 - smoothstep(.004, .035, metFoot);
 float metAge = smoothstep(.22, .72, roughness);
-float metPatina = metTriF(metP, metWt, 3.2);
-float metGrit = metTriF(metP, metWt, 26.0);
-float metBrush = metTriN(metP, metWt, vec2(4.0, 58.0));
-float metPitRaw = clamp((.42 - metGrit) * 4.2, 0.0, 1.0);
+vec4 metLo = sNoiseTri(metP, metWt, .52);
+vec4 metHi = sNoiseTri(metP + vec3(metLo.rg * .18, metLo.r * .14), metWt, 2.6);
+float metPatina = metLo.r * .65 + metLo.g * .35;
+float metGrit = metHi.r;
+float metBrush = metTriBrush(metP, metWt, vec2(.55, 6.5));
+// Forged hammer dimples (.b) and oxidation micro-veins (.a) scale with metal roughness so gold/steel stay sleek while wrought iron reads hand-forged.
+float metHammer = (1.0 - metLo.b) * metAge;
+float metVein = (1.0 - smoothstep(.02, .12, metLo.a)) * smoothstep(.35, .75, metLo.g) * metAge;
+float metPitRaw = clamp((.42 - metGrit) * 4.0, 0.0, 1.0);
 float metPit = metPitRaw * metPitRaw * metAge;
 float metShade = mix(.88, 1.12, metPatina) * (1.0 + (metBrush - .5) * .12 * metSharp);
-metShade *= 1.0 - .35 * metPit * metSharp;
+metShade *= 1.0 - (.32 * metPit + .22 * metVein) * metSharp;
 metShade *= mix(1.0 - .18 * metAge, 1.0, smoothstep(0.0, .6, metP.y));
 diffuseColor.rgb *= metShade;`
       )
       .replace(
         "#include <roughnessmap_fragment>",
         `#include <roughnessmap_fragment>
-roughnessFactor = clamp(roughnessFactor + (metPatina - .48) * (.18 + .18 * metAge) + metPit * .24 - (metBrush - .5) * .06 * metSharp, .12, .98);`
+roughnessFactor = clamp(roughnessFactor + (metPatina - .48) * (.18 + .18 * metAge) + metPit * .24 + metVein * .18 - (metBrush - .5) * .06 * metSharp, .12, .98);`
       )
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
-{ float metH = (.0035 * metPatina + .002 * metGrit - .0055 * metPit + .001 * metBrush) * metSharp * (.35 + .65 * metAge);
+{ float metH = (.0035 * metPatina + .002 * metGrit - .0055 * metPit + .0045 * metHammer - .003 * metVein + .001 * metBrush) * metSharp * (.35 + .65 * metAge);
   normal = metPerturb(-vViewPosition, normal, vec2(dFdx(metH), dFdy(metH)) * 2.5, faceDirection); }`
       )
   })

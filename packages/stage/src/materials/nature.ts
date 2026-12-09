@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import { NOISE, stageMaterial, WIND_GUST } from "./atmosphere"
+import { NOISE, NOISE_TEX, stageMaterial, WIND_GUST } from "./atmosphere"
 import type { MaterialContext } from "./surfaces"
 
 // Natural surfaces painted from world position, so they need no uv and never tile: weathered rock with moss and lichen,
@@ -60,50 +60,61 @@ export function rock(ctx: MaterialContext, name: string, o: RockOptions = {}) {
 varying vec3 vNWorld; varying vec3 vNNormalW;
 uniform vec3 rA, rB, rMossDark, rMossLit, rLichen; uniform float rMossAmt, rLichenAmt, rRelief, rScale, rSeed;
 ${NOISE}
+${NOISE_TEX}
 ${PERTURB}
-vec3 rW(vec3 n){ vec3 w = pow(abs(n), vec3(4.0)); return w / (w.x + w.y + w.z); }
-float rTriF(vec3 p, vec3 w, float s){ return mfbm(p.yz * s + rSeed) * w.x + mfbm(p.xz * s + rSeed * 1.7) * w.y + mfbm(p.xy * s + rSeed * 2.3) * w.z; }
-float rTriN(vec3 p, vec3 w, float s){ return mnoise(p.yz * s + rSeed) * w.x + mnoise(p.xz * s + rSeed * 1.7) * w.y + mnoise(p.xy * s + rSeed * 2.3) * w.z; }
-float rHeight(vec3 p, vec3 w, float moss){
- float big = rTriF(p, w, .7 * rScale);
- float grain = rTriN(p, w, 9.0 * rScale);
- float strata = sin((p.y + big * 1.6) * 5.5 * rScale) * .5 + .5;
- float h = big * .7 + strata * .12 + grain * .1;
- float tuft = rTriN(p, w, 34.0) * .5 + rTriN(p, w, 13.0) * .5;
- return mix(h, .55 + tuft * .25, moss * .8);
+vec3 rW(vec3 n){ vec3 w = pow(abs(n), vec3(4.0)); return w / max(w.x + w.y + w.z, 1e-4); }
+vec4 rTri(vec3 p, vec3 w, float s){
+ vec3 q = p * s + vec3(rSeed * .17, rSeed * .29, rSeed * .41);
+ return sNoise(q.yz) * w.x + sNoise(q.xz) * w.y + sNoise(q.xy) * w.z;
+}
+float rHeight(vec3 p, vec3 w, float moss, float sharp){
+ vec4 lo = rTri(p, w, .16 * rScale);
+ vec4 hi = rTri(p + vec3(lo.rg * .32, lo.r * .24), w, .68 * rScale);
+ float strata = sin((p.y + lo.r * 1.5 + lo.g * .45) * 5.2 * rScale) * .5 + .5;
+ float crack = (1.0 - smoothstep(.02, .11, lo.a)) * smoothstep(.34, .7, lo.r);
+ crack = max(crack, (1.0 - smoothstep(.015, .07, hi.a)) * smoothstep(.45, .78, lo.g) * .45 * sharp);
+ float h = lo.r * .56 + lo.g * .18 + strata * .12 + hi.r * .14 * sharp - crack * .26;
+ float tuft = hi.g * .55 + hi.r * .45;
+ return mix(h, .56 + tuft * .24, moss * .8);
 }`
       )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
 vec3 rP = vNWorld; vec3 rN = normalize(vNNormalW); vec3 rWt = rW(rN);
-float rBig = rTriF(rP, rWt, .7 * rScale);
-float rPatch = rTriF(rP, rWt, .45 * rScale + .0) * .65 + rTriN(rP, rWt, 2.6) * .35;
+float rFoot = max(length(dFdx(rP)), length(dFdy(rP)));
+float rSharp = 1.0 - smoothstep(.02, .14, rFoot);
+vec4 rLo = rTri(rP, rWt, .16 * rScale);
+vec4 rMid = rTri(rP + vec3(rLo.gr * .42, rLo.r * .3), rWt, .38 * rScale);
+vec4 rHi = rTri(rP + vec3(rLo.rg * .32, rLo.r * .24), rWt, .68 * rScale);
+float rBig = rLo.r * .72 + rMid.r * .28;
+float rCrack = (1.0 - smoothstep(.02, .11, rLo.a)) * smoothstep(.34, .7, rLo.r);
+rCrack = max(rCrack, (1.0 - smoothstep(.015, .07, rHi.a)) * smoothstep(.45, .78, rLo.g) * .45 * rSharp);
+float rPatch = rLo.r * .55 + rMid.r * .3 + rHi.b * .15;
 float rUp = smoothstep(-.15, .75, rN.y);
-float rFoot = 1.0 - smoothstep(.2, 1.6, rP.y);
-float rCav = 1.0 - smoothstep(.35, .6, rBig);
-float rMoss = smoothstep(.56, .68, rPatch * .62 + rUp * .3 + rCav * .16 + rFoot * .16 + (rMossAmt - .5) * .55);
-vec3 rStone = mix(rA, rB, smoothstep(.3, .72, rBig));
-rStone *= .8 + .4 * (rTriN(rP, rWt, 9.0 * rScale) * .6 + rTriN(rP, rWt, 23.0 * rScale) * .4);
-rStone *= 1.0 - .32 * smoothstep(.45, .85, mfbm(vec2((rP.x + rP.z) * 2.2, rP.y * .25 + rSeed)));
-rStone = mix(rStone, rStone * vec3(.92, 1.0, .95) * 1.18, smoothstep(.55, .8, rTriF(rP, rWt, 3.1)) * .4);
-float rLich = smoothstep(.8, .86, rTriN(rP, rWt, 7.0)) * (1.0 - rMoss) * rLichenAmt;
-rLich = max(rLich, smoothstep(.84, .9, rTriN(rP, rWt, 19.0)) * (1.0 - rMoss) * rLichenAmt * .8);
-rStone = mix(rStone, rLichen, rLich * .5);
-vec3 rMossC = mix(rMossDark, rMossLit, smoothstep(.3, .75, rTriN(rP, rWt, 6.0)) * (.55 + .45 * rUp));
-rMossC *= .86 + .28 * rTriN(rP, rWt, 30.0);
+float rFootY = 1.0 - smoothstep(.2, 1.6, rP.y);
+float rCav = 1.0 - smoothstep(.32, .62, rBig);
+float rMoss = smoothstep(.56, .68, rPatch * .58 + rUp * .3 + rCav * .15 + rFootY * .16 + rCrack * .18 + (rMossAmt - .5) * .55);
+vec3 rStone = mix(rA, rB, smoothstep(.26, .74, rBig));
+rStone *= .84 + .32 * (rHi.r * .55 + rHi.g * .45);
+rStone *= 1.0 - .3 * smoothstep(.44, .82, sNoise(vec2((rP.x + rP.z) * .42, rP.y * .065 + rSeed * .13)).r);
+rStone = mix(rStone, rStone * vec3(.92, 1.0, .95) * 1.18, smoothstep(.54, .82, rMid.g) * .4);
+rStone *= 1.0 - .42 * rCrack * (.45 + .55 * rSharp);
+float rLich = smoothstep(.66, .82, 1.0 - rHi.b) * smoothstep(.42, .72, rMid.r) * (1.0 - rMoss) * rLichenAmt;
+rLich = max(rLich, smoothstep(.74, .88, 1.0 - rTri(rP, rWt, 1.45 * rScale).b) * smoothstep(.48, .76, rLo.r) * (1.0 - rMoss) * rLichenAmt * .75 * rSharp);
+rStone = mix(rStone, rLichen, rLich * .52);
+vec3 rMossC = mix(rMossDark, rMossLit, smoothstep(.28, .74, rMid.g) * (.55 + .45 * rUp));
+rMossC *= .86 + .28 * rHi.r;
 vec3 rCol = mix(rStone, rMossC, rMoss);
 rCol *= mix(.45, 1.0, smoothstep(0.0, .9, rP.y));
 diffuseColor.rgb *= rCol;`
       )
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(.82 - rLich * .1, 1.0, rMoss);")
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(mix(.80 + (rHi.r - .5) * .16 + rCrack * .16 - rLich * .1, .98, rMoss), .55, 1.0);")
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
-{ vec3 dx = dFdx(rP), dy = dFdy(rP); float h0 = rHeight(rP, rWt, rMoss);
- float foot = max(length(dx), length(dy));
- float sharp = 1.0 - smoothstep(.02, .12, foot);
- normal = nPerturb(-vViewPosition, normal, vec2(rHeight(rP + dx, rWt, rMoss) - h0, rHeight(rP + dy, rWt, rMoss) - h0) * rRelief * (.35 + .65 * sharp), faceDirection); }`
+{ vec3 dx = dFdx(rP), dy = dFdy(rP); float h0 = rHeight(rP, rWt, rMoss, rSharp);
+ normal = nPerturb(-vViewPosition, normal, vec2(rHeight(rP + dx, rWt, rMoss, rSharp) - h0, rHeight(rP + dy, rWt, rMoss, rSharp) - h0) * rRelief * (.38 + .62 * rSharp), faceDirection); }`
       )
   })
 }
@@ -167,6 +178,7 @@ export function meadow(ctx: MaterialContext, name: string, o: MeadowOptions = {}
 varying vec3 vNWorld; varying vec3 vNNormalW;
 uniform vec3 gGrass, gDark, gMoss, gDry, gSoilCol, gLitter; uniform float gDirtAmt, gPebbles, gLitterAmt, gFlowers, gRelief, gSeed;
 ${NOISE}
+${NOISE_TEX}
 ${PERTURB}
 #ifdef GPATH
 uniform vec2 gPath[GPATH]; uniform float gPathW;
@@ -179,10 +191,11 @@ float gPathD(vec2 p){
 // 1 on the trodden earth, 0 off it. The half width swells and narrows along the way, the edge wanders over a metre or
 // so and frays at the scale of a hand, and tongues of grass reach in from the verges.
 float gPathMask(vec2 p, float d){
- float hw = gPathW * .5 * (.75 + .5 * mfbm(p * .18 + 41.0));
- float e = d - hw + (mfbm(p * .9 + 13.0) - .5) * gPathW * .55 + (mnoise(p * 6.0 + 2.0) - .5) * .16;
+ float hw = gPathW * .5 * (.75 + .5 * sNoise(p * .045 + vec2(.41, .17)).r);
+ vec4 wv = sNoise(p * .22 + vec2(.13, .29));
+ float e = d - hw + (wv.r - .5) * gPathW * .55 + (wv.g - .5) * .22;
  float m = 1.0 - smoothstep(-.18, .22, e);
- m *= smoothstep(.15, .4, mfbm(p * 1.6 + 71.0) + .45 * (1.0 - smoothstep(0.0, hw, d)));
+ m *= smoothstep(.18, .44, sNoise(p * .38 + vec2(.71, .19)).r + .45 * (1.0 - smoothstep(0.0, hw, d)));
  return m;
 }
 #endif
@@ -195,16 +208,24 @@ vec2 gPebble(vec2 p, float scale, float dens){
  float r = .08 + .14 * h.y, q = length(d) / r;
  return vec2(1.0 - smoothstep(.8, 1.0, q), sqrt(max(1.0 - q * q, 0.0)));
 }
-vec3 gDirtC(vec2 p, float sharp){ return gSoilCol * mix(1.0, .7 + .5 * mnoise(p * 13.0), sharp) * (.8 + .35 * mfbm(p * 1.3)); }
-float gDirtMask(vec2 p){ return smoothstep(.6, .72, mfbm(p * .21 + 3.3 + gSeed) + gDirtAmt * .6 - .2); }
+vec3 gDirtC(vec2 p, float sharp){
+ vec4 n = sNoise(p * .32 + gSeed * .11);
+ vec4 hi = sNoise(p * 1.4 + n.rg * .12);
+ float crack = (1.0 - smoothstep(.02, .11, n.a)) * smoothstep(.35, .75, n.r) * sharp;
+ return gSoilCol * mix(1.0, .72 + .48 * hi.r, sharp) * (.8 + .35 * n.r) * (1.0 - .22 * crack);
+}
+float gDirtMask(vec2 p){ return smoothstep(.58, .72, sWarp(p * .055 + vec2(.33, .19) + gSeed * .07) + gDirtAmt * .6 - .2); }
 float gHeight(vec2 p, float dirt, float sharp){
- float blades = mnoise(p * 26.0) * .55 + mnoise(p * 61.0 + 4.0) * .45;
- float clump = mnoise(p * 4.2);
+ vec4 mid = sNoise(p * .42 + gSeed * .09);
+ vec4 hi = sNoise(p * 2.1 + mid.rg * .08);
+ float blades = hi.r * .55 + hi.g * .45;
+ float clump = mid.r * .65 + mid.g * .35;
  float peb = gPebble(p, 3.2, gPebbles * (.12 + dirt * .6)).y;
- float h = mix(blades * .5 + clump * .5, mnoise(p * 9.0) * .3, dirt) * sharp + peb * 1.6;
+ float soilCrack = (1.0 - smoothstep(.02, .11, mid.a)) * smoothstep(.35, .75, mid.r);
+ float h = mix(blades * .5 + clump * .5, mid.g * .32 + hi.r * .15 - soilCrack * .22, dirt) * sharp + peb * 1.6;
 #ifdef GPATH
  // Trodden earth is uneven: scuffs and hollows a hand to a stride across.
- h += dirt * (mnoise(p * 2.3 + 8.0) * .9 + mnoise(p * 6.5 + 3.0) * .35);
+ h += dirt * (mid.r * .85 + (1.0 - mid.b) * .35);
 #endif
  return h;
 }
@@ -222,13 +243,16 @@ vec2 gP = vNWorld.xz;
 float gFoot = fwidth(gP.x) + fwidth(gP.y);
 float gSharp = 1.0 - smoothstep(.015, .09, gFoot);
 float gMid = 1.0 - smoothstep(.06, .4, gFoot);
-float gBig = mfbm(gP * .06 + gSeed);
-vec3 gCol = mix(gDark, gGrass, smoothstep(.3, .7, gBig));
-gCol = mix(gCol, gMoss, smoothstep(.52, .72, mfbm(gP * .33 + gSeed * 2.0)) * .75);
-gCol = mix(gCol, gDry, smoothstep(.6, .8, mfbm(gP * .12 + 7.0)) * .55);
-gCol *= .8 + .4 * mix(.5, mnoise(gP * 4.2), gMid);
-float gBl = mnoise(gP * 26.0) * .55 + mnoise(gP * 61.0 + 4.0) * .45;
-gCol *= mix(1.0, .55 + .8 * gBl, gSharp * .85);
+float gBig = sWarp(gP * .018 + gSeed * .13);
+vec4 gMacro = sNoiseDual(gP * .065 + gSeed * .19);
+vec4 gTuft = sNoise(gP * .42 + gMacro.rg * .12 + gSeed * .09);
+vec4 gFine = sNoise(gP * 2.1 + gTuft.rg * .08);
+vec3 gCol = mix(gDark, gGrass, smoothstep(.28, .72, gBig));
+gCol = mix(gCol, gMoss, smoothstep(.5, .72, gMacro.r) * .75);
+gCol = mix(gCol, gDry, smoothstep(.58, .8, gMacro.g) * .55);
+gCol *= .8 + .4 * mix(.5, gTuft.r * .65 + gTuft.g * .35, gMid);
+float gBl = gFine.r * .55 + gFine.g * .45;
+gCol *= mix(1.0, .58 + .78 * gBl, gSharp * .85);
 #ifdef GPATH
 float gPd = gPathD(gP);
 float gTrod = gPd < gPathW * 1.3 ? gPathMask(gP, gPd) : 0.0;
@@ -237,7 +261,7 @@ float gDirt = G_DIRT(gP);
 vec3 gSoil = gDirtC(gP, gSharp);
 #ifdef GPATH
 // Down the middle the earth is packed, a shade paler, with darker scuffed hollows in it.
-gSoil *= mix(1.0, (1.3 + .15 * mnoise(gP * 3.0)) * mix(1.0, .72, smoothstep(.55, .78, mfbm(gP * 2.3 + 8.0))), gTrod * (1.0 - smoothstep(0.0, gPathW * .4, gPd)));
+gSoil *= mix(1.0, (1.28 + .16 * gTuft.r) * mix(1.0, .72, smoothstep(.54, .78, gTuft.b)), gTrod * (1.0 - smoothstep(0.0, gPathW * .4, gPd)));
 #endif
 gCol = mix(gCol, gSoil, gDirt);
 // Fallen leaves: small rotated ovals in a share of cells.
@@ -246,9 +270,11 @@ gCol = mix(gCol, gSoil, gDirt);
   float leaf = (1.0 - smoothstep(.8, 1.0, length(q / vec2(.2, .09)))) * step(mhash(id * 1.9 + gSeed), gLitterAmt * (.35 + gDirt * .8)) * gSharp;
   gCol = mix(gCol, gLitter * (.7 + .6 * h.y), leaf * .85); }
 // Pebbles: grey domes, lit on top.
+float gPebMask = 0.0;
 { vec2 pb = gPebble(gP, 3.2, gPebbles * (.12 + gDirt * .6));
   vec3 pc = mix(gSoilCol * 1.5, vec3(.26, .27, .25), .35 + .3 * mhash(floor(gP * 3.2) + 2.0)) * (.55 + .5 * pb.y);
-  gCol = mix(gCol, pc, pb.x * gSharp); }
+  gPebMask = pb.x * gSharp;
+  gCol = mix(gCol, pc, gPebMask); }
 // Wildflowers: rare bright specks in the grass.
 { vec2 c = gP * 9.0, id = floor(c), f = fract(c); vec2 h = gH2(id + 31.0);
   float fl = (1.0 - smoothstep(.04, .07, length(f - (.2 + .6 * h)))) * step(mhash(id * 2.3 + 5.0 + gSeed), gFlowers * .06) * (1.0 - gDirt) * gSharp;
@@ -256,6 +282,7 @@ gCol = mix(gCol, gSoil, gDirt);
   gCol = mix(gCol, fc, fl); }
 diffuseColor.rgb *= gCol;`
       )
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(mix(.95, .84 + .12 * gTuft.r, gDirt) - gPebMask * .14, .7, 1.0);")
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
@@ -400,6 +427,7 @@ uniform sampler2D tReflect; uniform mat4 uReflectMatrix; uniform float uMirrorOn
 uniform float wRain;
 #endif
 ${NOISE}
+${NOISE_TEX}
 vec2 wCoord(vec2 p){ return vec2(dot(p, vec2(wFlow.y, -wFlow.x)), dot(p, wFlow)); }
 float wSwell(vec2 q){
  float a = .85 * q.y + .32 * q.x - 1.05 * uTime + .35 * sin(.22 * q.y - .26 * q.x);
@@ -411,8 +439,9 @@ float wSwell(vec2 q){
 }
 float wCap(vec2 q){
  vec2 w = q + vec2(.13 * sin(.91 * q.y + .52 * uTime), .11 * sin(1.23 * q.x));
- return .55 * mfbm(w * vec2(1.4, .75) - vec2(0.0, uTime * .55))
-      + .25 * mnoise(w * vec2(4.2, 2.6) + vec2(uTime * .18, -uTime * 1.25));
+ vec4 a = sNoise(w * vec2(.28, .16) - vec2(0.0, uTime * .11));
+ vec4 b = sNoise(w * vec2(.72, .46) + vec2(uTime * .035, -uTime * .22) + (a.rg - .5) * .08);
+ return .48 * a.r + .18 * a.g + .24 * b.r + .10 * b.g;
 }
 #ifdef WRAIN
 vec2 wRainSlope(vec2 p, float foot){

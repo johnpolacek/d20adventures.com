@@ -1,4 +1,7 @@
 import * as THREE from "three"
+import { createStageNoiseTexture, NOISE, NOISE_TEX } from "./noise"
+
+export { NOISE, NOISE_TEX }
 
 // Uniforms every Stage material shares: animation time, wind strength and the sun direction (world space).
 // One set per Stage instance, handed to each material factory.
@@ -20,6 +23,8 @@ export interface SharedUniforms {
   reflectMap: { value: THREE.Texture | null }
   reflectMatrix: { value: THREE.Matrix4 }
   mirrorOn: { value: number }
+  // Shared tileable 256×256 RGBA procedural noise atlas (R=gradient FBM, G=ridged, B=Worley F1, A=Voronoi edge).
+  noiseMap: { value: THREE.DataTexture }
 }
 export function createShared(): SharedUniforms {
   return {
@@ -35,6 +40,7 @@ export function createShared(): SharedUniforms {
     reflectMap: { value: null },
     reflectMatrix: { value: new THREE.Matrix4() },
     mirrorOn: { value: 0 },
+    noiseMap: { value: createStageNoiseTexture() },
   }
 }
 
@@ -177,6 +183,7 @@ function isLitStageMaterial(material: THREE.Material): boolean {
 export function stageMaterial<T extends THREE.Material>(m: T, shared: SharedUniforms, key: string, patch?: (s: Shader) => void): T {
   atmospherePatched.add(m)
   m.onBeforeCompile = (s) => {
+    s.uniforms.tStageNoise = shared.noiseMap
     patch?.(s)
     patchFog(s, shared)
   }
@@ -217,14 +224,7 @@ export function patchStageAtmosphere(root: THREE.Object3D, shared: SharedUniform
   return count
 }
 
-// Hash without Sine (David Hoskins, MIT) and rotated-octave FBM (adapted from gokayfem/glsl-studies, MIT).
-export const NOISE = /* glsl */ `
-float mhash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float mnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
- return mix(mix(mhash(i), mhash(i + vec2(1, 0)), f.x), mix(mhash(i + vec2(0, 1)), mhash(i + vec2(1, 1)), f.x), f.y); }
-float mfbm(vec2 p){ float s = 0.0, a = .5; const mat2 rot = mat2(1.6, 1.2, -1.2, 1.6);
- for (int i = 0; i < 4; i++){ s += a * mnoise(p); p = rot * p + vec2(1.7, 9.2); a *= .5; } return s; }
-`
+// NOISE and NOISE_TEX live in ./noise.ts and are re-exported above.
 
 // Damped-spring gust response: a peaked sin(phase/2)^8 gust expanded into four damped harmonics so foliage and grass
 // lean into passing gusts and recoil on release instead of oscillating symmetrically.
