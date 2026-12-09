@@ -5,8 +5,8 @@
   "where": "Lord Thaddeus on the stage, the caged drake beside him, the crowd's eyes on it. A hooded figure waits at the foot of the stage close to him. Glazed doors in the east wall open onto the balcony. The party is in the crowd in front of the stage.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -1.8, "z": -13 },
-    { "id": "cassia-verane", "name": "Cassia Verane", "x": -0.9, "z": -13.4 },
-    { "id": "yeva-softstep", "name": "Yeva Softstep", "x": -1.4, "z": -12.2 },
+    { "id": "1749159962941", "name": "Lyra Silvanus", "x": -0.9, "z": -13.4 },
+    { "id": "1749307435667", "name": "Poppen Quickfoot", "x": -1.4, "z": -12.2 },
     { "id": "milos-radan", "name": "Milos Radan", "x": -0.2, "z": -12.8 },
     { "id": "thaddeus-blackthorn", "name": "Lord Thaddeus Blackthorn", "x": 2.4, "z": -22.6, "raised": 0.9 },
     { "id": "covenant-assassin", "name": "A hooded figure", "x": 3.6, "z": -20.4 },
@@ -16,8 +16,8 @@
   ],
   "party": [
     { "id": "branka-stoneveil", "x": -1.8, "z": -13 },
-    { "id": "cassia-verane", "x": -0.9, "z": -13.4 },
-    { "id": "yeva-softstep", "x": -1.4, "z": -12.2 },
+    { "id": "1749159962941", "x": -0.9, "z": -13.4 },
+    { "id": "1749307435667", "x": -1.4, "z": -12.2 },
     { "id": "milos-radan", "x": -0.2, "z": -12.8 }
   ],
   "spare": [{ "x": -2.6, "z": -12.4 }]

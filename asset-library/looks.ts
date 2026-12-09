@@ -66,19 +66,17 @@ export const LOOKS: Record<string, Look> = {
       isolight: "1.06,0.22",
       isosky: "9db8e8",
       isolamps: "3.9,1.3,11.6,38,9;4.3,2.3,12.1,16,7",
-      rings: "branka,cassia,yeva,milos,thalbern",
+      rings: "branka,1749159962941,1749307435667,milos,thalbern",
       shade: "0.42",
       bloom: "on",
     },
     // Setts a hand across, not stones a pace across, and dirtier: from above the square is mostly ground. The worn
     // tracks across it are left off: from above they read as painted lines.
     materials: { ground: { stones: 0.2, relief: 0.03, grime: 0.8, variance: 0.45, roads: false } },
-    // The party of five. Lyra and Poppen stand where the scene has Cassia and Yeva, and Thalbern is added beside them.
+    // The party of five: the scene's four, and Thalbern added beside them.
     figures: {
       garlan: "garlan-hi3d",
       branka: "branka-hi3d",
-      cassia: "lyra-hi3d",
-      yeva: "poppen-hi3d-bright",
       milos: "milos-hi3d",
       thalbern: "thalbern-hi3d",
       "1749159962941": "lyra-hi3d",
@@ -367,17 +365,16 @@ export const LOOKS: Record<string, Look> = {
     shots: { wide: { iso: "20,25,36,30", isoat: "-3,-2" } },
   },
   // The Kordavos docks after the drake broke out of the Star of Faelendar's hold, by day. Not played yet: Astrid,
-  // Petra and the drake have no figures. The party stands as at the Gates, Lyra for Cassia and Poppen for Yeva.
+  // Petra and the drake have no figures. The party stands as at the Gates.
   "realm-of-myr/kordavos-docks-wrecked": {
     params: {
       paint: "0",
       isobox: "-40,-30,40,26",
       isowhole: "1",
-      rings: "branka-stoneveil,cassia-verane,yeva-softstep,milos-radan",
+      rings: "branka-stoneveil,1749159962941,1749307435667,milos-radan",
       shade: "0.42",
       bloom: "on",
     },
-    figures: { "cassia-verane": "lyra", "yeva-softstep": "poppen" },
     open: "arrival",
     shots: {
       // Low on the quay behind the party, looking up past the drake and the broken crane to the Star's sails and the

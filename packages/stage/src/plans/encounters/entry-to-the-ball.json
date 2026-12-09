@@ -5,8 +5,8 @@
   "where": "Evening at the Blackthorn mansion in the Asterian Quarter: a long front of dressed stone with lit windows and spired corner towers, a portico at the head of a grand staircase. The party has come in through the wrought-iron gates across the cobbled court and stands at the foot of the stair among masked guests. Barok and another guard in black armour with the Blackthorn crest stand at its foot, checking each guest.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -1.6, "z": -4.6 },
-    { "id": "cassia-verane", "name": "Cassia Verane", "x": -0.6, "z": -4.2 },
-    { "id": "yeva-softstep", "name": "Yeva Softstep", "x": 0.4, "z": -4.6 },
+    { "id": "1749159962941", "name": "Lyra Silvanus", "x": -0.6, "z": -4.2 },
+    { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 0.4, "z": -4.6 },
     { "id": "milos-radan", "name": "Milos Radan", "x": 1.4, "z": -4.2 },
     { "id": "barok-redbeard", "name": "Barok Redbeard", "x": -1.2, "z": -8.2 },
     { "id": "door-guard", "name": "The door guard", "x": 1.6, "z": -8.4 },
@@ -15,8 +15,8 @@
   ],
   "party": [
     { "id": "branka-stoneveil", "x": -1.6, "z": -4.6 },
-    { "id": "cassia-verane", "x": -0.6, "z": -4.2 },
-    { "id": "yeva-softstep", "x": 0.4, "z": -4.6 },
+    { "id": "1749159962941", "x": -0.6, "z": -4.2 },
+    { "id": "1749307435667", "x": 0.4, "z": -4.6 },
     { "id": "milos-radan", "x": 1.4, "z": -4.2 }
   ],
   "spare": [{ "x": 2.4, "z": -4.6 }]

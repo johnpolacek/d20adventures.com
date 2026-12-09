@@ -5,8 +5,8 @@
   "where": "Deeper in the Black Market, the auction house: a candlelit horseshoe hall of old stone with a gallery of standing buyers round it, rows of velvet chairs facing a stone lectern and a half-round stage. The map is sold and gone from the lectern. Silverhand's representative waits at the side exit with the map case; Silverhand has risen and makes for it, his two guards flanking him. The party stands at the back of the hall by the entrance.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -2.2, "z": 7 },
-    { "id": "cassia-verane", "name": "Cassia Verane", "x": -1.3, "z": 7.45 },
-    { "id": "yeva-softstep", "name": "Yeva Softstep", "x": 1.3, "z": 7.45 },
+    { "id": "1749159962941", "name": "Lyra Silvanus", "x": -1.3, "z": 7.45 },
+    { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 1.3, "z": 7.45 },
     { "id": "milos-radan", "name": "Milos Radan", "x": 2.2, "z": 7 },
     { "id": "auctioneer", "name": "The Auctioneer", "x": 0, "z": -2.65 },
     { "id": "auction-assistant", "name": "The assistant", "x": -1.55, "z": -2.75 },
@@ -29,8 +29,8 @@
   ],
   "party": [
     { "id": "branka-stoneveil", "x": -2.2, "z": 7 },
-    { "id": "cassia-verane", "x": -1.3, "z": 7.45 },
-    { "id": "yeva-softstep", "x": 1.3, "z": 7.45 },
+    { "id": "1749159962941", "x": -1.3, "z": 7.45 },
+    { "id": "1749307435667", "x": 1.3, "z": 7.45 },
     { "id": "milos-radan", "x": 2.2, "z": 7 }
   ],
   "spare": [{ "x": 0, "z": 7.8 }]

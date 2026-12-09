@@ -70,10 +70,10 @@ test("a hero made on the party screen is the player's, and the hero they had goe
   const full = [...davos, seat(LYRA, "ai"), seat(POPPEN, "ai")]
   assert.deepEqual(seatCreated(full, "hero-a", 5), [seat("hero-a", "you"), ...full.slice(1)])
   // An invited game has no AI heroes, so the player's old hero leaves.
-  const invited = [seat("branka-stoneveil", "you"), seat("cassia-verane", "invite"), seat("open-1", "invite", true)]
+  const invited = [seat("branka-stoneveil", "you"), seat(LYRA, "invite"), seat("open-1", "invite", true)]
   assert.deepEqual(seatCreated(invited, "hero-a", 5), [seat("hero-a", "you"), ...invited.slice(1)])
   // With no hero of the player's, the new hero joins as any other, while there is room.
-  const guests = [seat("branka-stoneveil", "invite"), seat("cassia-verane", "invite")]
+  const guests = [seat("branka-stoneveil", "invite"), seat(LYRA, "invite")]
   assert.deepEqual(seatCreated(guests, "hero-a", 3), [...guests, seat("hero-a", "invite")])
   assert.deepEqual(seatCreated(guests, "hero-a", 2), guests)
   // Seated already: nothing changes.
@@ -107,8 +107,8 @@ test("Lyra, Poppen and Thalbern can be played in Welcome to Kordavos, and stand 
       assert.deepEqual(member.art, PREMADE_FIGURES[pc.id].art, pc.name)
       assert.ok(portraitFor(scene, pc), `${pc.name} has no portrait`)
     }
-    // The authored four they replaced are gone from the line.
-    assert.ok(!scene.staging.cast.some((m) => ["branka", "cassia", "yeva", "milos"].includes(m.id)))
+    // Lyra and Poppen keep their own places, Thalbern takes Branka's, and Milos's is left empty.
+    assert.ok(!scene.staging.cast.some((m) => ["branka", "milos"].includes(m.id)))
   } finally {
     store.close()
     rmSync(dir, { recursive: true, force: true })

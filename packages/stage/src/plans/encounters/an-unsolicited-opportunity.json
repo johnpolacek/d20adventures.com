@@ -5,8 +5,8 @@
   "where": "Late evening in the Dragonbone Inn's common room. Beric and Eamon stand at the party's corner table by the street windows. Bram is at the bar. A doorway at the bar's east end leads to a dim backroom with a sturdy table and mismatched chairs.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": 4.2, "z": 3.25 },
-    { "id": "cassia-verane", "name": "Cassia Verane", "x": 4.45, "z": 4.1 },
-    { "id": "yeva-softstep", "name": "Yeva Softstep", "x": 5.35, "z": 4.05 },
+    { "id": "1749159962941", "name": "Lyra Silvanus", "x": 4.45, "z": 4.1 },
+    { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 5.35, "z": 4.05 },
     { "id": "milos-radan", "name": "Milos Radan", "x": 5.95, "z": 2.15 },
     { "id": "beric", "name": "Beric Sonacus", "x": 4.6, "z": 2.2 },
     { "id": "eamon", "name": "Eamon Vellis", "x": 5.45, "z": 2.15 },
@@ -18,8 +18,8 @@
   ],
   "party": [
     { "id": "branka-stoneveil", "x": 4.2, "z": 3.25 },
-    { "id": "cassia-verane", "x": 4.45, "z": 4.1 },
-    { "id": "yeva-softstep", "x": 5.35, "z": 4.05 },
+    { "id": "1749159962941", "x": 4.45, "z": 4.1 },
+    { "id": "1749307435667", "x": 5.35, "z": 4.05 },
     { "id": "milos-radan", "x": 5.95, "z": 2.15 }
   ],
   "spare": [{ "x": 3.7, "z": 3.7 }]

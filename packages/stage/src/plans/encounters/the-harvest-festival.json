@@ -5,8 +5,8 @@
   "where": "The party has come up the street from the gate into the festival square.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -1.6, "z": 17.6 },
-    { "id": "cassia-verane", "name": "Cassia Verane", "x": -0.3, "z": 18.1 },
-    { "id": "yeva-softstep", "name": "Yeva Softstep", "x": 0.9, "z": 17.4 },
+    { "id": "1749159962941", "name": "Lyra Silvanus", "x": -0.3, "z": 18.1 },
+    { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 0.9, "z": 17.4 },
     { "id": "milos-radan", "name": "Milos Radan", "x": 0.4, "z": 19.1 },
     { "id": "karim-the-jewel-merchant", "name": "Karim", "x": -12.6, "z": 2.6 },
     { "id": "madam-zephyra", "name": "Madam Zephyra", "x": -12.43, "z": -6.71 },
@@ -16,8 +16,8 @@
   ],
   "party": [
     { "id": "branka-stoneveil", "x": -1.6, "z": 17.6 },
-    { "id": "cassia-verane", "x": -0.3, "z": 18.1 },
-    { "id": "yeva-softstep", "x": 0.9, "z": 17.4 },
+    { "id": "1749159962941", "x": -0.3, "z": 18.1 },
+    { "id": "1749307435667", "x": 0.9, "z": 17.4 },
     { "id": "milos-radan", "x": 0.4, "z": 19.1 }
   ],
   "spare": [{ "x": -1, "z": 19.3 }]

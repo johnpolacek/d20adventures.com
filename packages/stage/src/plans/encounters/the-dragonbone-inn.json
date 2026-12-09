@@ -5,8 +5,8 @@
   "where": "Evening in the common room of the Dragonbone Inn: a great stone hearth with a dragon's skull over the mantel, a bard by the fire, the bar along the back wall, stairs up to the rooms, a dark corner where two hooded strangers sit. Bram has brought the party to the corner table by the street windows. A scarred dockworker and a spectacled scholar watch them from a barrel by the bar.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": 4.2, "z": 3.25 },
-    { "id": "cassia-verane", "name": "Cassia Verane", "x": 4.45, "z": 4.1 },
-    { "id": "yeva-softstep", "name": "Yeva Softstep", "x": 5.35, "z": 4.05 },
+    { "id": "1749159962941", "name": "Lyra Silvanus", "x": 4.45, "z": 4.1 },
+    { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 5.35, "z": 4.05 },
     { "id": "milos-radan", "name": "Milos Radan", "x": 5.95, "z": 2.15 },
     { "id": "bram", "name": "Bram", "x": 5.3, "z": 2.2 },
     { "id": "bard", "name": "The bard", "x": -5, "z": 2.3 },
@@ -21,8 +21,8 @@
   ],
   "party": [
     { "id": "branka-stoneveil", "x": 4.2, "z": 3.25 },
-    { "id": "cassia-verane", "x": 4.45, "z": 4.1 },
-    { "id": "yeva-softstep", "x": 5.35, "z": 4.05 },
+    { "id": "1749159962941", "x": 4.45, "z": 4.1 },
+    { "id": "1749307435667", "x": 5.35, "z": 4.05 },
     { "id": "milos-radan", "x": 5.95, "z": 2.15 }
   ],
   "spare": [{ "x": 3.7, "z": 3.7 }]

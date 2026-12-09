@@ -223,7 +223,7 @@ test("a new game checks the party against the adventure's player range, premades
         start("welcome-to-kordavos", [
           { id: "branka-stoneveil", ai: true },
           { id: "milos-radan", ai: true },
-          { id: "yeva-softstep", ai: true },
+          { id: "1749307435667", ai: true },
         ]),
       /yourself/
     )
@@ -232,7 +232,7 @@ test("a new game checks the party against the adventure's player range, premades
         start("welcome-to-kordavos", [
           { id: "branka-stoneveil", ai: false },
           { id: "branka-stoneveil", ai: true },
-          { id: "yeva-softstep", ai: true },
+          { id: "1749307435667", ai: true },
         ]),
       /only once/
     )
@@ -241,7 +241,7 @@ test("a new game checks the party against the adventure's player range, premades
         start("welcome-to-kordavos", [
           { id: "hero-unknown", ai: false },
           { id: "milos-radan", ai: true },
-          { id: "yeva-softstep", ai: true },
+          { id: "1749307435667", ai: true },
         ]),
       /not in your roster/
     )
@@ -398,7 +398,7 @@ const premade = (pack: string, id: string) => {
 
 test("the party fills a scene's slots: premades keep theirs, created heroes take the rest and spare spots", async () => {
   const gate = SCENES["the-front-of-the-line"]
-  const authored = ["branka-stoneveil", "cassia-verane", "yeva-softstep", "milos-radan"].map((id) => premade("welcome-to-kordavos", id))
+  const authored = ["branka-stoneveil", "1749159962941", "1749307435667", "milos-radan"].map((id) => premade("welcome-to-kordavos", id))
   assert.deepEqual(partyScene(gate, authored).staging, gate.staging)
 
   // A created hero who shares Milos's first name does not take his slot or his art.
@@ -427,9 +427,9 @@ test("the party fills a scene's slots: premades keep theirs, created heroes take
   assert.match(portraitFor(undefined, milos, chosen) ?? "", /dwarf-a-portrait\.jpg$/)
 
   // Three heroes at the festival: the unused slot leaves the scene and its shots.
-  const festival = partyScene(SCENES["the-harvest-festival"], [milos, vex, premade("welcome-to-kordavos", "yeva-softstep")], chosen).staging
-  assert.ok(!festival.cast.some((m) => ["branka-stoneveil", "cassia-verane", "milos-radan"].includes(m.id)))
-  assert.equal(festival.cast.filter((m) => [milos.id, vex.id, "yeva-softstep"].includes(m.id)).length, 3)
+  const festival = partyScene(SCENES["the-harvest-festival"], [milos, vex, premade("welcome-to-kordavos", "1749307435667")], chosen).staging
+  assert.ok(!festival.cast.some((m) => ["branka-stoneveil", "1749159962941", "milos-radan"].includes(m.id)))
+  assert.equal(festival.cast.filter((m) => [milos.id, vex.id, "1749307435667"].includes(m.id)).length, 3)
   assert.deepEqual(festival.shots!.party.subjects!.length, 3)
 
   // The engine stands each hero where the scene's staging puts them, and tells the GM so. In the line, the party waits
@@ -468,7 +468,7 @@ test("heroes from other adventures with numeric website ids stand in the gate's 
   ]
   const { staging } = partyScene(gate, party)
   const parsed = stagingSpecSchema.parse(staging)
-  assert.deepEqual(parsed.loops["gate-line"].party!.members, ["branka", "thalbern", "1749159962941", "milos", "1749307435667"])
+  assert.deepEqual(parsed.loops["gate-line"].party!.members, ["branka", "1749159962941", "1749307435667", "milos", "thalbern"])
 })
 
 test("spare spots for extra heroes stand clear of anything solid", () => {

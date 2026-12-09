@@ -5,8 +5,8 @@
   "where": "At the south end of the festival square, where the street from the gate opens into it, Barok Redbeard and Larya Halloway face each other with two of their people behind each. Onlookers have drawn back into a ring around them. The party stands at the front of the crowd on the square's side.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -0.6, "z": 12.6 },
-    { "id": "cassia-verane", "name": "Cassia Verane", "x": 0.6, "z": 12.2 },
-    { "id": "yeva-softstep", "name": "Yeva Softstep", "x": 1.8, "z": 12.2 },
+    { "id": "1749159962941", "name": "Lyra Silvanus", "x": 0.6, "z": 12.2 },
+    { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 1.8, "z": 12.2 },
     { "id": "milos-radan", "name": "Milos Radan", "x": 3, "z": 12.6 },
     { "id": "barok-redbeard", "name": "Barok Redbeard", "x": 2.1, "z": 17.6 },
     { "id": "larya-halloway", "name": "Larya Halloway", "x": 0.3, "z": 17.6 },
@@ -22,8 +22,8 @@
   ],
   "party": [
     { "id": "branka-stoneveil", "x": -0.6, "z": 12.6 },
-    { "id": "cassia-verane", "x": 0.6, "z": 12.2 },
-    { "id": "yeva-softstep", "x": 1.8, "z": 12.2 },
+    { "id": "1749159962941", "x": 0.6, "z": 12.2 },
+    { "id": "1749307435667", "x": 1.8, "z": 12.2 },
     { "id": "milos-radan", "x": 3, "z": 12.6 }
   ],
   "spare": [{ "x": 1.2, "z": 11.4 }]

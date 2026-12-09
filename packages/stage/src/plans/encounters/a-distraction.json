@@ -5,8 +5,8 @@
   "where": "The ballroom with every eye on the floor. Lady Astrid stands at the foot of the stage addressing the guests; the elf bard Aelindor comes in by the grand doors and plays his lyre in the middle of the floor. The party stands in the crowd on the west side, near the colonnade and the way out of the hall.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -3.4, "z": -9.2 },
-    { "id": "cassia-verane", "name": "Cassia Verane", "x": -2.5, "z": -9.8 },
-    { "id": "yeva-softstep", "name": "Yeva Softstep", "x": -3, "z": -8.4 },
+    { "id": "1749159962941", "name": "Lyra Silvanus", "x": -2.5, "z": -9.8 },
+    { "id": "1749307435667", "name": "Poppen Quickfoot", "x": -3, "z": -8.4 },
     { "id": "milos-radan", "name": "Milos Radan", "x": -2, "z": -8.8 },
     { "id": "astrid-blackthorn", "name": "Lady Astrid Blackthorn", "x": 0.6, "z": -19.6 },
     { "id": "aelindor", "name": "Aelindor", "x": 0.4, "z": -12.4 },
@@ -23,8 +23,8 @@
   ],
   "party": [
     { "id": "branka-stoneveil", "x": -3.4, "z": -9.2 },
-    { "id": "cassia-verane", "x": -2.5, "z": -9.8 },
-    { "id": "yeva-softstep", "x": -3, "z": -8.4 },
+    { "id": "1749159962941", "x": -2.5, "z": -9.8 },
+    { "id": "1749307435667", "x": -3, "z": -8.4 },
     { "id": "milos-radan", "x": -2, "z": -8.8 }
   ],
   "spare": [{ "x": -3.8, "z": -10 }]

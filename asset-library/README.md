@@ -551,7 +551,7 @@ Owner, 2026-11-16: a second Thalbern, his bow hand made round a rod, for $0.60. 
 Owner, 2026-11-15: for The Midnight Summons, Wollandora and the owlbear are made in 3D as well, one model each at $0.60. A second try at either needs a new yes. Both were built that day, each on its first model. The owner then cleared a second Wollandora, for her face and her grip on the staff, and a third, with her hand modelled round a rod: $2.40 in all.
 
 - All five were built on 2026-11-14 for $0.60 each, and each rig's report was clean on its first run. Idle, Walk and Hit play on all of them unchanged.
-- At the Gates the scene's own party is Branka, Cassia, Yeva and Milos. The Gates' look (`looks.ts`) stands Lyra where Cassia is and Poppen where Yeva is, and adds Thalbern beside them. The staging itself is unchanged.
+- At the Gates the scene's own party is Branka, Lyra, Poppen and Milos, and the Gates' look (`looks.ts`) adds Thalbern beside them. Until 2026-12-08 every Welcome to Kordavos staging stood Cassia and Yeva, who are not among its premade heroes, and the look stood Lyra and Poppen in their places.
 
 ## Rebuilding Thalbern
 

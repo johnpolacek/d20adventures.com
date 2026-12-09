@@ -11,8 +11,10 @@ Started 2026-12-08. Only The Gates of Kordavos had a played look.
 
 ## Before the first encounter
 
-- [ ] Stagings and `scenes.json` still stand Cassia and Yeva in the party. Swap them for Lyra and Poppen.
-- [ ] Add `packages/stage/src/stagings/welcome-to-kordavos/figures.json`, mapping cast ids to figures, as `the-road-to-kordavos` has.
+- [x] Stagings and `scenes.json` stood Cassia and Yeva in the party. Lyra and Poppen stand there now, 2026-12-08.
+- [x] `packages/stage/src/stagings/welcome-to-kordavos/figures.json` maps the party and Garlan to their Hi3D figures. Add each new figure there.
+
+The party's places are slots: whoever plays takes them, and only a premade keeps its own. Figures in `figures.json` stand only in a set with a played look.
 
 ## How one encounter is done
 
@@ -34,7 +36,8 @@ A set already given a look in an earlier encounter needs only its new figures. A
 
 ### 2. The Front of the Line
 
-- [ ] No staging yet. Needs one before a look.
+- The Gates' staging and look, patched in `scenes.json`. Its own cast is the Gates'.
+- [ ] Checked in the desktop app, since `/dev/stage` has no staging of that name
 
 ### 3. The Harvest Festival
 
@@ -407,4 +410,4 @@ A set already given a look in an earlier encounter needs only its new figures. A
 
 ### 50. Kordavos Watchhouse Cell
 
-- [ ] No staging yet. Needs one before a look.
+- [ ] No staging or scene yet. Needs both before a look.

@@ -24,14 +24,14 @@
       ]
     },
     {
-      "id": "cassia-verane",
-      "name": "Cassia Verane",
-      "role": "Human wizard",
-      "height": 1.72,
+      "id": "1749159962941",
+      "name": "Lyra Silvanus",
+      "role": "Asterian arcanist",
+      "height": 1.7,
       "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/cassia-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/cassia-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/cassia-portrait.jpg"
+        "front": "/stage/fixtures/covert-cargo/lyra-front.webp",
+        "back": "/stage/fixtures/covert-cargo/lyra-back.webp",
+        "portrait": "/stage/fixtures/covert-cargo/lyra-portrait.jpg"
       },
       "at": [
         -1.3,
@@ -43,14 +43,14 @@
       ]
     },
     {
-      "id": "yeva-softstep",
-      "name": "Yeva Softstep",
+      "id": "1749307435667",
+      "name": "Poppen Quickfoot",
       "role": "Halfling rogue",
-      "height": 1.08,
+      "height": 1.06,
       "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/yeva-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/yeva-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/yeva-portrait.jpg"
+        "front": "/stage/fixtures/covert-cargo/poppen-front.webp",
+        "back": "/stage/fixtures/covert-cargo/poppen-back.webp",
+        "portrait": "/stage/fixtures/covert-cargo/poppen-portrait.jpg"
       },
       "at": [
         1.3,
@@ -445,8 +445,8 @@
     "party": {
       "subjects": [
         "branka-stoneveil",
-        "cassia-verane",
-        "yeva-softstep",
+        "1749159962941",
+        "1749307435667",
         "milos-radan"
       ],
       "offset": [

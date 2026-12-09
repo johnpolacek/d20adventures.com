@@ -5,8 +5,8 @@
   "where": "Inside the Black Market at night: a narrow lane of stalls and tents between leaning houses, roofed with patched canvas and strung with lanterns, braziers smoking, cloaked buyers drifting through. The party stands just inside the curtain. At the first stall on the right a grizzled dealer leans over a counter heaped with gold and gems; a dwarf weapon dealer shows a dagger at her rack of blades on the left; a scarred young woman saunters past. A side lane turns east to a peddler's tent of curiosities, another turns west to a shadowy stall of elven goods. At the far end of the lane, a curtained door between braziers leads to the auction house.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": 0.95, "z": 3.8 },
-    { "id": "cassia-verane", "name": "Cassia Verane", "x": 1.7, "z": 4.15 },
-    { "id": "yeva-softstep", "name": "Yeva Softstep", "x": 1.35, "z": 3.1 },
+    { "id": "1749159962941", "name": "Lyra Silvanus", "x": 1.7, "z": 4.15 },
+    { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 1.35, "z": 3.1 },
     { "id": "milos-radan", "name": "Milos Radan", "x": 2, "z": 3.35 },
     { "id": "grendel-one-eye", "name": "Grendar", "x": 2.45, "z": 1.2 },
     { "id": "vera-azimov", "name": "Vera Azimov", "x": -1.35, "z": -2 },
@@ -16,8 +16,8 @@
   ],
   "party": [
     { "id": "branka-stoneveil", "x": 0.95, "z": 3.8 },
-    { "id": "cassia-verane", "x": 1.7, "z": 4.15 },
-    { "id": "yeva-softstep", "x": 1.35, "z": 3.1 },
+    { "id": "1749159962941", "x": 1.7, "z": 4.15 },
+    { "id": "1749307435667", "x": 1.35, "z": 3.1 },
     { "id": "milos-radan", "x": 2, "z": 3.35 }
   ],
   "spare": [{ "x": 0.4, "z": 5 }]
