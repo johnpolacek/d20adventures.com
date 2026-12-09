@@ -38,6 +38,12 @@ const masonry = z
     roads: z.boolean().optional(),
     // Ground only: rounded cobbles of about this size in metres, laid in no courses, in place of the coursed blocks.
     stones: num(0.1, 2).optional(),
+    // Walls only: a lime render over the wall, stained and cracked, fallen away over about this share to show brick.
+    render: unit.optional(),
+    // Ground only: the share of the drifted dust that buries the stones in patches, 1 unless given.
+    dust: unit.optional(),
+    // Cobbles only: stone faces pitted and mottled, dark at the rim, with moss and straw in the joints.
+    worn: unit.optional(),
     doubleSided: z.boolean().optional(),
   })
   .strict()
@@ -107,6 +113,8 @@ const cloth = z
     color,
     heraldry: z.enum(HERALDRY).optional(),
     tatters: z.tuple([z.number().int().min(0).max(40), num(0, 0.6)]).optional(),
+    // Sewn canvas, in panels with seams, stitches and water marks, for an awning seen from under it.
+    canvas: z.boolean().optional(),
     amp: num(0, 3).optional(),
     freq: num(0.1, 5).optional(),
     shadow: z.boolean().optional(),

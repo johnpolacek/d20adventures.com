@@ -807,14 +807,41 @@ export const dome = defineBuilder(
     .object({
       r: size(80),
       drum: num(0, 4).default(1.3),
+      // Dressed to be looked up at: a plinth, pilasters and two tiers of windows round the drum, cornices, ribs up the
+      // dome and a lantern on its crown.
+      dress: z.boolean().default(false),
     })
     .strict(),
   (ctx, p) => {
     const { b, M } = ctx
     const r = p.r
-    cyl(b, M.wall, 0, 0, 0, r, r, r * p.drum, 32)
-    b.add(new THREE.SphereGeometry(r, 32, 12, 0, TAU, 0, Math.PI / 2), M.roof, M4(0, r * p.drum, 0), { uv: "planar" })
-    spike(b, M.iron, 0, r * (p.drum + 1), 0, 6, 0.3)
+    const hd = r * p.drum
+    cyl(b, M.wall, 0, 0, 0, r, r, hd, 32)
+    b.add(new THREE.SphereGeometry(r, 32, 12, 0, TAU, 0, Math.PI / 2), M.roof, M4(0, hd, 0), { uv: "planar" })
+    if (!p.dress) return spike(b, M.iron, 0, r * (p.drum + 1), 0, 6, 0.3)
+    cyl(b, M.wall, 0, 0, 0, r * 1.1, r * 1.07, r * 0.14, 32)
+    band(b, M.wall, 0, 0, hd * 0.48, r, r * 0.05, r * 0.035, 32)
+    band(b, M.wall, 0, 0, hd - r * 0.08, r, r * 0.08, r * 0.07, 32)
+    const bays = 16
+    for (let i = 0; i < bays; i++) {
+      const a = (i / bays) * TAU
+      new Frame(b, M4(0, 0, 0, a)).box(M.wall, 0, hd / 2, r * 0.99, r * 0.09, hd, r * 0.1)
+      // Between each pair of pilasters, a tall window over a short one, each on its sill.
+      const W = new Frame(b, M4(0, 0, 0, a + TAU / bays / 2))
+      for (const [y, h] of [
+        [hd * 0.85, hd * 0.16],
+        [hd * 0.3, hd * 0.16],
+      ]) {
+        W.box(M.iron, 0, y, r * 0.96, r * 0.1, h, r * 0.06)
+        W.box(M.wall, 0, y - h / 2 - r * 0.012, r * 0.97, r * 0.15, r * 0.024, r * 0.08)
+      }
+      // A rib up the dome over each pilaster.
+      const at = (t: number, out: number) => [Math.sin(a) * Math.cos(t) * r * out, hd + Math.sin(t) * r * out, Math.cos(a) * Math.cos(t) * r * out] as [number, number, number]
+      for (let k = 0; k < 6; k++) beam(b, M.wall, at((k / 6) * (Math.PI / 2) * 0.96, 1.006), at(((k + 1) / 6) * (Math.PI / 2) * 0.96, 1.006), r * 0.016, 5)
+    }
+    cyl(b, M.wall, 0, hd + r * 0.97, 0, r * 0.15, r * 0.13, r * 0.3, 12)
+    b.add(new THREE.SphereGeometry(r * 0.15, 12, 6, 0, TAU, 0, Math.PI / 2), M.roof, M4(0, hd + r * 1.27, 0), { uv: "planar" })
+    spike(b, M.iron, 0, hd + r * 1.4, 0, r * 0.4, r * 0.02)
   },
   { wall: "far", roof: "roofFar" }
 )

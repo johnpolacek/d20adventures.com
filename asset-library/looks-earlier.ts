@@ -200,9 +200,37 @@ const NOTES_NOV_29: Record<string, string> = {
   [FORTUNE]: "A lower, warmer sun that comes through the leaves in pools, one of them on Borina's table",
 }
 
+// The festival square as first played: the Gates' light on the set as its paintings left it, before its houses,
+// plaster, cobbles, stalls and temple were built up.
+const SQUARE = "realm-of-myr/kordavos-harvest-square"
+const BEFORE_DEC_08: Record<string, Look> = {
+  [SQUARE]: {
+    play: true,
+    params: {
+      paint: "0",
+      isobox: "-30,-30,30,36",
+      isowhole: "1",
+      isolight: "1.06,0.22",
+      isosky: "9db8e8",
+      isolamps: "-13.2,2.3,-1.3,16,7;-11.1,2.3,-11.1,16,7;11.6,1.3,-4.6,38,9",
+      rings: "branka-stoneveil,1749159962941,1749307435667,milos-radan",
+      shade: "0.42",
+      bloom: "on",
+    },
+    materials: { ground: { stones: 0.2, relief: 0.03, grime: 0.8, variance: 0.45 } },
+    atmosphere: { sun: { direction: [-0.8, 0.55, 0.32] }, fog: { density: 0.0012 } },
+    open: LOOKS[SQUARE].open,
+    shots: LOOKS[SQUARE].shots,
+  },
+}
+const NOTES_DEC_08: Record<string, string> = {
+  [SQUARE]: "Houses framed on every side, peeling plaster, worn grey cobbles, canvas stalls with their goods laid out, and a great dome over the roofs",
+}
+
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [
+  ["2026-12-08", BEFORE_DEC_08, NOTES_DEC_08],
   ["2026-11-29", BEFORE_NOV_29, NOTES_NOV_29],
   ["2026-11-28", BEFORE_NOV_28, NOTES_NOV_28],
   ["2026-11-23", BEFORE_NOV_23, NOTES],

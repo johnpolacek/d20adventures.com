@@ -26,6 +26,13 @@ export interface MasonryOptions {
   roads?: boolean
   // Ground only: rounded cobbles of about this size in metres, in place of the coursed blocks.
   stones?: number
+  // Walls only: a lime render over the wall, stained and cracked, fallen away over about this share of it to show the
+  // brick underneath.
+  render?: number
+  // Ground only: how much of the drifted dust that buries the stones in patches is kept, 1 unless given.
+  dust?: number
+  // Cobbles only: stone faces pitted and mottled, dark at the rim, with moss and straw in the joints. Off unless given.
+  worn?: number
   doubleSided?: boolean
 }
 
@@ -45,14 +52,19 @@ export function masonry(ctx: MaterialContext, name: string, o: MasonryOptions = 
     mVar: { value: o.variance ?? 0.32 },
     mSeed: { value: o.seed ?? ctx.rand(0, 50) },
     mScale: { value: o.scale ?? 1 },
+    mRender: { value: o.render ?? 0 },
+    mDustAmt: { value: o.dust ?? 1 },
+    mWorn: { value: o.worn ?? 0 },
   }
   const m = new THREE.MeshStandardMaterial({ name, color: "#ffffff", roughness: o.roughness ?? 0.92, metalness: 0, side: o.doubleSided ? THREE.DoubleSide : THREE.FrontSide })
   m.userData.uniforms = u
   const ground = !!o.ground
   const roads = ground && o.roads !== false
   const cobbles = ground && !!o.stones
+  const render = !ground && !!o.render
   if (ground) m.defines = { MGROUND: "", ...(roads ? { MROADS: "" } : {}), ...(cobbles ? { MCOBBLE: "" } : {}) }
-  return stageMaterial(m, ctx.shared, `masonry${ground ? (roads ? "g" : "gs") : ""}${cobbles ? "c" : ""}`, (s) => {
+  else if (render) m.defines = { MRENDER: "" }
+  return stageMaterial(m, ctx.shared, `masonry${ground ? (roads ? "g" : "gs") : ""}${cobbles ? "c" : ""}${render ? "r" : ""}`, (s) => {
     Object.assign(s.uniforms, u)
     s.vertexShader = s.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec2 vMUV; varying vec3 vMWorld; varying vec3 vMNormalW;")
@@ -62,7 +74,7 @@ export function masonry(ctx: MaterialContext, name: string, o: MasonryOptions = 
         "#include <common>",
         `#include <common>
 varying vec2 vMUV; varying vec3 vMWorld; varying vec3 vMNormalW;
-uniform vec3 mA, mB, mC, mMortar; uniform vec2 mBlock; uniform float mJoint, mRelief, mGrime, mVar, mSeed, mScale;
+uniform vec3 mA, mB, mC, mMortar; uniform vec2 mBlock; uniform float mJoint, mRelief, mGrime, mVar, mSeed, mScale, mRender, mDustAmt, mWorn;
 ${NOISE}
 float mDome = 1.0;
 float mCell(vec2 uv, out float id, out float edge){
@@ -138,6 +150,7 @@ mDust = max(mDust, smoothstep(.25, 0.0, abs(abs(mW.x + sin(mW.z * .05) * 1.5) - 
 #else
 float mDust = smoothstep(.36, .72, mfbm(mW.xz * .045)) * .8;
 #endif
+mDust *= mDustAmt;
 vec3 mDirt = mix(vec3(.43, .3, .21), vec3(.62, .47, .33), mfbm(mW.xz * .31)) * (.82 + .3 * mnoise(mW.xz * 2.7));
 mBase = mix(mBase, mDirt, mDust);
 // Grain at arm's length: speckle and pitting in the stone, gone where a pixel covers more than a couple of centimetres.
@@ -145,8 +158,64 @@ float mFine = 1.0 - smoothstep(.006, .025, mFoot);
 mBase *= 1.0 + ((mnoise(mW.xz * 11.0 + mId * 7.0) - .5) * .2 + (mnoise(mW.xz * 37.0) - .5) * .14) * mFine;
 mMortarAmt *= 1.0 - mDust;
 mH = mix(mH, mnoise(mW.xz * 3.0) * .3, mDust);
+#ifdef MCOBBLE
+if (mWorn > 0.0) {
+ // Stones a century underfoot: each face mottled and pitted, dark where it rounds into the joint, moss in the damp
+ // joints, and the odd straw trodden in. The fine marks go where a pixel covers more than a few centimetres.
+ float wNear = 1.0 - smoothstep(.02, .09, mFoot), wOpen = (1.0 - mDust) * mWorn;
+ // Worked out only where they show: most of a square is too far off for them.
+ float wPit = .5, wMark = 0.0;
+ if (wNear > 0.0) {
+  wPit = mnoise(mW.xz * 41.0 + mId * 5.0);
+  wMark = ((mfbm(mW.xz * 13.0 + mId * 23.0) - .5) * .42 + (wPit - .5) * .24) * wNear;
+ }
+ mBase *= 1.0 + wMark * wOpen;
+ // The rim is wide where earth has packed in against the stone and all but gone where its neighbour sits tight.
+ float wRim = 1.0 - smoothstep(mJoint * .4, mJoint * .4 + .008 + .034 * mnoise(mW.xz * 1.9 + mSeed), mEdge);
+ mBase *= 1.0 - .58 * wRim * wOpen;
+ float wMoss = smoothstep(.58, .74, mfbm(mW.xz * .4 + 5.0 + mSeed)) * smoothstep(.5, 1.0, wRim);
+ mBase = mix(mBase, vec3(.12, .13, .07) * (.8 + .4 * wPit), wMoss * .4 * wOpen);
+ vec2 sq = mW.xz / .32, sc = floor(sq);
+ float sa = mhash(sc * 2.3 + 1.7) * 3.14159; vec2 sd = vec2(cos(sa), sin(sa));
+ vec2 sp = fract(sq) - .5 - (vec2(mhash(sc + 4.1), mhash(sc + 7.7)) - .5) * .3;
+ float sAcross = abs(dot(sp, vec2(-sd.y, sd.x))) * .32;
+ float sLen = .05 + .14 * mhash(sc * 3.1 + 2.2);
+ float straw = mFoot > .009 ? 0.0 : step(.8, mhash(sc + mSeed * 3.0)) * (1.0 - smoothstep(.0012, .003, sAcross)) * (1.0 - smoothstep(sLen, sLen + .03, abs(dot(sp, sd)))) * (1.0 - smoothstep(.003, .009, mFoot));
+ mBase = mix(mBase, vec3(.4, .31, .15), straw * .85 * mWorn);
+ // The marks fade out toward the rim, where the next stone's would meet them at a step.
+ mH += wMark * .6 * wOpen * (1.0 - wRim);
+}
+#endif
 #endif
 mBase = mix(mBase, mMortar, mMortarAmt * .75);
+#ifdef MRENDER
+{
+ // A lime render, measured along the wall and up it. Its wash is uneven, damp has greyed it low down and under each
+ // ledge, hairline cracks run through it, and where it has fallen away the brick shows, a finger's depth behind.
+ vec2 rp = vec2(mW.x + mW.z, mW.y);
+ float rBlot = mfbm(rp * .42 + mSeed), rFine = mfbm(rp * 2.6 + 7.0);
+ vec3 rCol = mBase * (.72 + .56 * rBlot) * (.92 + .16 * rFine);
+ rCol = mix(rCol, rCol * vec3(.7, .72, .68), smoothstep(.5, .8, mfbm(vec2(rp.x * 1.4, rp.y * .22) + 3.3)) * .6);
+ rCol *= 1.0 - .24 * smoothstep(.45, .8, mfbm(vec2(rp.x * 2.3, rp.y * .11) + mSeed));
+ float rLow = 1.0 - smoothstep(.8, 4.5, mW.y);
+ float rN = mfbm(rp * .55 + vec2(mSeed * 3.1, 2.7)) + (mnoise(rp * 3.7) - .5) * .1 + (mnoise(rp * 13.0) - .5) * .055;
+ float rT = mix(.8, .56, mRender) - rLow * .1;
+ float rPeel = smoothstep(rT, rT + .012, rN);
+ float rLip = smoothstep(rT - .035, rT, rN) * (1.0 - rPeel);
+ vec2 bq = rp / vec2(.46, .15); float bRow = floor(bq.y); bq.x += mod(bRow, 2.0) * .5 + mhash(vec2(bRow, mSeed)) * .25;
+ vec2 bf = fract(bq); float bId = mhash(floor(bq) + mSeed * 1.7);
+ float bEdge = min(min(bf.x, 1.0 - bf.x) * .46, min(bf.y, 1.0 - bf.y) * .15);
+ float bNear = 1.0 - smoothstep(.015, .06, mFoot);
+ float bJoint = (1.0 - smoothstep(.006, .02, bEdge)) * bNear;
+ vec3 rBrick = mix(vec3(.4, .2, .14), vec3(.6, .34, .22), bId) * (.78 + .34 * rFine);
+ rBrick = mix(rBrick, vec3(.56, .5, .43), bJoint * .85) * .9;
+ float rCrack = bNear > 0.0 ? (1.0 - smoothstep(0.0, .009, abs(mfbm(rp * .8 + 11.0) - .5))) * smoothstep(.5, .7, mnoise(rp * .27 + 5.0)) * (1.0 - rPeel) * bNear : 0.0;
+ rCol *= 1.0 - .4 * rCrack;
+ rCol = mix(rCol * (1.0 - .16 * rLip), rBrick, rPeel);
+ mBase = rCol;
+ mH = mix(.92 + .08 * rFine - .25 * rCrack, .3 + .3 * (1.0 - bJoint) + .1 * bId, rPeel);
+}
+#endif
 diffuseColor.rgb *= mBase;`
       )
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * (.88 + .24 * mId) + mMortarAmt * .08, .25, 1.0);")
@@ -154,8 +223,9 @@ diffuseColor.rgb *= mBase;`
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
 {
- #ifdef MCOBBLE
+ #if defined(MCOBBLE) || defined(MRENDER)
  // Cobbles are costly to evaluate, so their slope comes from the pixel's neighbours rather than two more evaluations.
+ // A render's height is worked out with its colour, so it takes the same way.
  float hx = mH + dFdx(mH), hy = mH + dFdy(mH);
  #else
  float i0, e0; vec2 dx = dFdx(vMUV), dy = dFdy(vMUV);
@@ -383,6 +453,96 @@ function fabricMap(rand: Rand) {
   return t
 }
 
+// Sewn canvas for an awning: a plain weave in panels a pace wide, a seam and its two rows of stitches between them,
+// water marks, drips and a patch. It tiles, so an awning shows several panels at a weave fine enough to stand under.
+function canvasMap(rand: Rand) {
+  const t = canvasTexture(512, 512, (c, w, h) => {
+    c.fillStyle = "#d6cfbf"
+    c.fillRect(0, 0, w, h)
+    // Each mark is drawn again a tile over, so nothing is cut at the tile's edge.
+    const wrapped = (draw: (ox: number, oy: number) => void) => {
+      for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) draw(ox, oy)
+    }
+    for (let i = 0; i < 18; i++) {
+      const [x, y, r] = [rand(0, w), rand(0, h), rand(30, 90)]
+      const tone = rand.pick(["#6b522f", "#7a6a4c", "#57493a", "#8a7a5a"])
+      wrapped((ox, oy) => {
+        const g = c.createRadialGradient(x + ox, y + oy, r * 0.2, x + ox, y + oy, r)
+        g.addColorStop(0, `${tone}20`)
+        g.addColorStop(0.7, `${tone}1a`)
+        g.addColorStop(1, `${tone}00`)
+        c.fillStyle = g
+        c.fillRect(x + ox - r, y + oy - r, r * 2, r * 2)
+      })
+    }
+    for (let i = 0; i < 40; i++) {
+      const [x, y, len, wide] = [rand(0, w), rand(0, h), rand(60, 260), rand(3, 14)]
+      wrapped((ox, oy) => {
+        const g = c.createLinearGradient(x + ox, 0, x + ox + wide, 0)
+        g.addColorStop(0, "#4a3a2600")
+        g.addColorStop(0.5, rand.pick(["#4a3a2622", "#fff6e01c"]))
+        g.addColorStop(1, "#4a3a2600")
+        c.fillStyle = g
+        c.fillRect(x + ox, y + oy, wide, len)
+      })
+    }
+    // Soft folds where the cloth hangs between its ties, a few to a panel.
+    for (let i = 0; i < 9; i++) {
+      const [x, wide] = [rand(0, w), rand(26, 70)]
+      wrapped((ox) => {
+        const g = c.createLinearGradient(x + ox - wide, 0, x + ox + wide, 0)
+        g.addColorStop(0, "#3a2e2000")
+        g.addColorStop(0.42, "#3a2e2024")
+        g.addColorStop(0.58, "#fff6de22")
+        g.addColorStop(1, "#fff6de00")
+        c.fillStyle = g
+        c.fillRect(x + ox - wide, 0, wide * 2, h)
+      })
+    }
+    // The weave: over and under, a thread to a pixel, with no run long enough to read as grain.
+    for (let y = 0; y < h; y += 2)
+      for (let x = 0; x < w; x += 2) {
+        c.fillStyle = "#4a3c2a1c"
+        c.fillRect(x + (rand() < 0.08 ? 1 : 0), y, 1, 1)
+        c.fillStyle = "#fffbe812"
+        c.fillRect(x + 1, y + 1, 1, 1)
+      }
+    for (let i = 0; i < 5000; i++) {
+      c.fillStyle = rand.pick(["#4d3f2c1a", "#fff8e616"])
+      c.fillRect(rand(0, w), rand(0, h), rand(1, 3), 1)
+    }
+    // A patch sewn over a tear.
+    const [px, py, pw, ph] = [rand(60, 180), rand(90, 380), rand(34, 60), rand(28, 50)]
+    c.fillStyle = "#8b7b5e55"
+    c.fillRect(px, py, pw, ph)
+    c.strokeStyle = "#3f32227a"
+    c.setLineDash([4, 3])
+    c.strokeRect(px + 2.5, py + 2.5, pw - 5, ph - 5)
+    // Seams at the tile's edge and its middle: the fold's shadow, its lit lip and a row of stitches each side.
+    for (const x of [0, w / 2]) {
+      wrapped((ox) => {
+        c.fillStyle = "#3a2e2060"
+        c.fillRect(x + ox - 1, 0, 3, h)
+        c.fillStyle = "#fff7e23a"
+        c.fillRect(x + ox + 2, 0, 2, h)
+        c.strokeStyle = "#3f322266"
+        c.lineWidth = 1
+        c.setLineDash([5, 4])
+        for (const dx of [-7, 9]) {
+          c.beginPath()
+          c.moveTo(x + ox + dx + 0.5, 0)
+          c.lineTo(x + ox + dx + 0.5, h)
+          c.stroke()
+        }
+      })
+    }
+    c.setLineDash([])
+  })
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.repeat.set(2, 2)
+  return t
+}
+
 // Frayed hems and moth holes, used as an alpha mask on banners and awning valances.
 export function tatters(rand: Rand, holes = 6, depth = 0.16) {
   return canvasTexture(
@@ -512,6 +672,11 @@ export class TextureBank {
   fabric() {
     if (!this.fabricTex) this.fabricTex = this.keep(fabricMap(this.rand))
     return this.fabricTex
+  }
+  private canvasTex?: THREE.Texture
+  canvas() {
+    if (!this.canvasTex) this.canvasTex = this.keep(canvasMap(this.rand.fork("canvas")))
+    return this.canvasTex
   }
   leaves() {
     if (!this.leafTex) this.leafTex = this.keep(leafMap(this.rand))

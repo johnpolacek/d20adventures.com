@@ -98,7 +98,7 @@ export function createMaterialLibrary(specs: Record<string, MaterialSpec>, share
       case "cloth": {
         const map = s.heraldry ? bank.keep(bannerTexture(rand.fork(`heraldry/${name}`), s.heraldry)) : undefined
         const alphaMap = s.tatters ? bank.keep(tatters(rand.fork(`tatters/${name}`), s.tatters[0], s.tatters[1])) : null
-        m = cloth(ctx, bank, name, s.heraldry ? "#ffffff" : s.color, { map, alphaMap, amp: s.amp, freq: s.freq })
+        m = cloth(ctx, bank, name, s.heraldry ? "#ffffff" : s.color, { map: map ?? (s.canvas ? bank.canvas() : undefined), alphaMap, amp: s.amp, freq: s.freq })
         if (s.shadow === false) m.userData.noShadow = true
         break
       }

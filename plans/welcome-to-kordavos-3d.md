@@ -41,13 +41,13 @@ A set already given a look in an earlier encounter needs only its new figures. A
 
 ### 3. The Harvest Festival
 
-- [ ] Played look for `kordavos-harvest-square`
+- [x] Played look for `kordavos-harvest-square`
 - [ ] Figure: Karim `karim-the-jewel-merchant`
 - [ ] Figure: Madam Zephyra `madam-zephyra`
 - [ ] Figure: Finnian `finnian-the-fire-eater`
 - [ ] Figure: Liora `liora-the-spice-merchant`
 - [ ] Figure: Merrick `merrick-the-musician`
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-harvest-festival&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-harvest-festival&look=play`
 
 ### 4. Clan Conflict
 

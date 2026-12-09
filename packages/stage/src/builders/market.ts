@@ -162,7 +162,7 @@ const NAMED_GOODS = ["jewels", "spices", "none"] as const
 // A trader's stall: four poles, a pitched cloth roof, a ragged valance, a counter with goods, and stock behind.
 function buildStall(
   ctx: BuildCtx,
-  p: { w: number; d: number; cloth: string; goods: string; back: boolean; sides: boolean; frontHeight?: number; backRise?: number; sag: number; valance?: string; backCloth: string; pad: number }
+  p: { w: number; d: number; cloth: string; goods: string; back: boolean; sides: boolean; frontHeight?: number; backRise?: number; sag: number; valance?: string; backCloth: string; pad: number; dress: boolean }
 ) {
   const { b, M, rand } = ctx
   const { w, d } = p
@@ -186,11 +186,42 @@ function buildStall(
   const F = new Frame(b, new THREE.Matrix4())
   F.box(M.table, 0, 0.92, d / 2 - 0.45, w - 0.4, 0.1, 0.8)
   for (const s of [-1, 1]) F.box(M.table, s * (w / 2 - 0.35), 0.45, d / 2 - 0.45, 0.1, 0.9, 0.7)
-  F.box(M.clothDrab, 0, 0.6, d / 2 - 0.08, w - 0.5, 0.6, 0.03)
+  // Its own draws, so a dressed stall keeps every other part where the plain one has it.
+  const dr = rand.fork("dress")
+  if (p.dress) {
+    // A boarded front in place of the cloth skirt, on a rail, with a brace at each end.
+    for (let i = 0; i < 3; i++) F.box(M.table, dr(-0.02, 0.02), 0.34 + i * 0.2, d / 2 - 0.09, w - 0.46 - dr(0, 0.08), 0.18, 0.035, 0, 0, dr(-0.006, 0.006))
+    F.box(M.pole, 0, 0.2, d / 2 - 0.06, w - 0.3, 0.07, 0.06)
+    for (const s of [-1, 1]) F.box(M.pole, s * (w / 2 - 0.5), 0.55, d / 2 - 0.06, 0.07, 0.75, 0.05, 0, 0, s * 0.5)
+  } else F.box(M.clothDrab, 0, 0.6, d / 2 - 0.08, w - 0.5, 0.6, 0.03)
   const goods = p.goods === "random" ? rand.pick(GOODS) : p.goods
   for (let gx = -w / 2 + 0.6; goods !== "none" && gx < w / 2 - 0.4; gx += rand(0.55, 0.8)) {
     const zc = d / 2 - 0.45
-    if (goods === "jewels") {
+    if (goods === "jewels" && p.dress) {
+      // A velvet-lined tray tipped toward the buyer: rings in a row, a brooch or two and a chain laid out on it.
+      // The plain casket's draws are still taken, so the stock behind the counter stands where it did.
+      for (let i = 0; i < 6; i++) void [rand.pick([0, 1, 2, 3]), rand(-0.14, 0.14), rand(-0.08, 0.08)]
+      const T = new Frame(b, M4(gx, 1.035, zc + 0.12, dr(-0.14, 0.14), 1, 1, 1, 0.2))
+      const flat = (r: number, x: number, z: number, y = 0.036) => M4(x, y, z, 0, r, r, r, Math.PI / 2)
+      const ring = G("jewel-ring", () => new THREE.TorusGeometry(1, 0.24, 5, 12))
+      T.box(M.chest, 0, 0, 0, 0.46, 0.04, 0.32)
+      for (const s of [-1, 1]) {
+        T.box(M.chest, 0, 0.03, s * 0.152, 0.46, 0.05, 0.016)
+        T.box(M.chest, s * 0.222, 0.03, 0, 0.016, 0.05, 0.32)
+      }
+      T.box(dr.pick([M.goodsRed, M.goodsTeal, M.tablecloth || M.goodsRed]), 0, 0.022, 0, 0.428, 0.012, 0.288)
+      for (let i = 0; i < 5; i++) {
+        const x = -0.16 + i * 0.08
+        T.geo(M.coin, ring, flat(0.016, x, 0.09), { uv: "keep" })
+        T.sphere(dr.pick([M.goodsRed, M.goodsTeal, M.goodsGreen, M.goodsYellow]), x, 0.046, 0.074, 0.011, 0.011, 0.011, 6)
+      }
+      for (let i = 0; i < 3; i++) {
+        const [x, z] = [dr(-0.15, 0.15), dr(-0.02, 0.03)]
+        T.sphere(M.coin, x, 0.036, z, 0.03, 0.008, 0.03, 8)
+        T.sphere(dr.pick([M.goodsRed, M.goodsTeal, M.goodsGreen]), x, 0.044, z, 0.014, 0.01, 0.014, 6)
+      }
+      T.geo(M.coin, G("jewel-chain", () => new THREE.TorusGeometry(1, 0.06, 4, 20)), M4(dr(-0.1, 0.1), 0.034, -0.085, 0, 0.075, 0.04, 0.075, Math.PI / 2), { uv: "keep" })
+    } else if (goods === "jewels") {
       // A shallow casket heaped with gold and stones.
       F.box(M.chest, gx, 1.02, zc, 0.4, 0.1, 0.28)
       for (let i = 0; i < 6; i++) F.sphere(rand.pick([M.coin, M.coin, M.goodsRed, M.goodsTeal]), gx + rand(-0.14, 0.14), 1.1, zc + rand(-0.08, 0.08), 0.035, 0.03, 0.035, 6)
@@ -217,6 +248,14 @@ function buildStall(
         { uv: "keep" }
       )
     }
+  }
+  if (p.dress && goods === "jewels") {
+    // Rolled rugs along the back of the counter and a strongbox at its end.
+    const roll = G("bolt", () => new THREE.CylinderGeometry(0.13, 0.13, 0.75, 10))
+    F.geo(M.tablecloth || M.goodsRed, roll, M4(-w / 2 + 0.85, 1.1, d / 2 - 0.72, 0.06, 1, 1.25, 1, 0, Math.PI / 2), { uv: "keep" })
+    F.geo(M.clothDrab, roll, M4(-w / 2 + 0.95, 1.31, d / 2 - 0.74, -0.05, 0.8, 1.1, 0.8, 0, Math.PI / 2), { uv: "keep" })
+    F.box(M.chest, w / 2 - 0.7, 1.09, d / 2 - 0.72, 0.4, 0.24, 0.26, 0.2)
+    for (const x of [-0.13, 0.13]) F.box(M.iron, w / 2 - 0.7 + x * Math.cos(0.2), 1.09, d / 2 - 0.72 - x * Math.sin(0.2), 0.03, 0.25, 0.27, 0.2)
   }
   // Stock stacked behind and beside the counter.
   const n = rand(2, 6)
@@ -248,6 +287,9 @@ export const stall = defineBuilder(
       sag: num(0, 3).default(0.22),
       valance: matName.optional(),
       backCloth: matName.default("clothDrab"),
+      // Dressed to be stood beside: a boarded counter front in place of its cloth skirt, and a jeweller's goods laid
+      // out on velvet trays, with rolled rugs and a strongbox.
+      dress: z.boolean().default(false),
       // How far round the stall the crowd and walks keep clear, in metres in front and behind (a market street's stalls
       // stand close to the passers-by).
       pad: num(0, 2).default(0.9),
@@ -444,12 +486,96 @@ function townWindow(F: Frame, M: BuildCtx["M"], rand: Rand, x: number, y: number
   else if (rand() < 0.8) for (const s of [-1, 1]) F.box(M.timber, x + s * (ww / 2 + 0.1 + ww / 4), y, face + 0.1, ww / 2, wh, 0.04, s * rand(0.1, 0.4))
 }
 
+// A house finished on every side. Its own draws of chance, so a dressed house stands where and as tall as a plain one.
+function dressHouse(F: Frame, M: BuildCtx["M"], rand: Rand, w: number, d: number, h: number, n: number, chimney: boolean) {
+  const rails = [1.2, h * 0.52, h - 0.1]
+  // A brace from a post's foot to the rail above, leaning `lean` (1 or -1).
+  const brace = (f: Frame, x: number, y0: number, y1: number, run: number, lean: number, face: number) => {
+    const rise = y1 - y0
+    f.box(M.timber, x + (lean * run) / 2, (y0 + y1) / 2, face + 0.05, 0.16, Math.hypot(rise, run), 0.1, 0, 0, -lean * Math.atan2(run, rise))
+  }
+  // The front: braces in its end panels, under the eaves and under the middle rail, and a door with a stone step.
+  const bay = w / n
+  for (const [x, lean] of [
+    [-w / 2 + 0.1, 1],
+    [w / 2 - 0.1, -1],
+  ] as const) {
+    brace(F, x, rails[1] + 0.1, rails[2] - 0.1, bay * 0.8, lean, d / 2 + 0.06)
+    if (rand() < 0.6) brace(F, x, rails[0] + 0.1, rails[1] - 0.1, bay * 0.8, lean, d / 2 + 0.06)
+  }
+  const door = -w / 2 + (Math.floor(rand(0, n)) + 0.5) * bay
+  F.box(M.void, door, 1.05, d / 2 + 0.11, 1.0, 2.1, 0.1)
+  F.box(M.timber, door, 1.02, d / 2 + 0.15, 0.86, 1.96, 0.06)
+  for (const s of [-1, 1]) F.box(M.timber, door + s * 0.56, 1.1, d / 2 + 0.16, 0.14, 2.2, 0.16)
+  F.box(M.timber, door, 2.2, d / 2 + 0.16, 1.4, 0.16, 0.18)
+  for (const y of [0.55, 1.5]) F.box(M.void, door, y, d / 2 + 0.185, 0.8, 0.05, 0.02)
+  F.box(M.dark, door, 0.09, d / 2 + 0.45, 1.5, 0.18, 0.6)
+  // The back and the two sides, framed as the front is, with fewer windows.
+  for (const [yaw, width, depth] of [
+    [Math.PI, w, d],
+    [Math.PI / 2, d, w],
+    [-Math.PI / 2, d, w],
+  ] as const) {
+    const f = new Frame(F.b, F.at(M4(0, 0, 0, yaw)))
+    const face = depth / 2
+    const m = Math.max(2, Math.round(width / 1.8))
+    for (let i = 0; i <= m; i++) f.box(M.timber, -width / 2 + (i * width) / m, h / 2, face + 0.06, 0.2, h, 0.12)
+    for (const y of rails) f.box(M.timber, 0, y, face + 0.06, width + 0.1, 0.2, 0.12)
+    for (let i = 0; i < m; i++) {
+      const cx = -width / 2 + ((i + 0.5) * width) / m
+      if (rand() < 0.55) townWindow(f, M, rand, cx, h * 0.75, face)
+      if (h > 7 && rand() < 0.3) townWindow(f, M, rand, cx, h * 0.3, face)
+    }
+    brace(f, -width / 2 + 0.1, rails[1] + 0.1, rails[2] - 0.1, (width / m) * 0.8, 1, face)
+    brace(f, width / 2 - 0.1, rails[1] + 0.1, rails[2] - 0.1, (width / m) * 0.8, -1, face)
+    if (yaw === Math.PI) continue
+    // A gable: plaster under the roof's end, a tie beam, a king post, two struts and the barge boards along the slopes.
+    const run = d / 2 + 0.7
+    const rise = d * 0.5
+    const out = w / 2 + 0.4
+    const inset = 0.45
+    const top = rise * (1 - inset / run)
+    f.shape(
+      M.plaster,
+      [
+        [-run + inset, 0],
+        [run - inset, 0],
+        [0, top],
+      ],
+      0.04,
+      M4(0, h, out - 0.02)
+    )
+    f.box(M.timber, 0, h + 0.1, out + 0.05, 2 * (run - inset), 0.2, 0.1)
+    f.box(M.timber, 0, h + top / 2, out + 0.05, 0.2, top, 0.1)
+    const slope = Math.atan2(rise, run)
+    for (const s of [-1, 1]) {
+      const strut = run * 0.42
+      f.box(M.timber, s * strut, h + (top * (1 - strut / (run - inset))) / 2, out + 0.05, 0.16, top * (1 - strut / (run - inset)), 0.1)
+      f.box(M.timber, (s * run) / 2, h + rise / 2 - 0.12, out + 0.07, Math.hypot(run, rise) + 0.2, 0.24, 0.1, 0, 0, -s * slope)
+    }
+    if (rand() < 0.5) townWindow(f, M, rand, run * 0.2 * (rand() < 0.5 ? 1 : -1), h + top * 0.32, out)
+  }
+  // A cap and two pots on the chimney, and a second stack on a wide house.
+  const stacks: [number, number][] = chimney ? [[w * 0.25, 0]] : []
+  if (w > 8.6 || !chimney) stacks.push([-w * 0.28, rand(-0.2, 0.2) * d])
+  for (const [x, z] of stacks) {
+    const y = h + d * 0.3 + 1.1
+    if (x < 0) F.box(M.dark, x, y - 1.1, z, 0.8, 2.2, 0.8)
+    F.box(M.dark, x, y + 0.08, z, 1.0, 0.16, 1.0)
+    for (const s of [-1, 1]) F.cyl(M.roof, x + s * 0.2, y + 0.16, z, 0.13, 0.1, 0.34, 8)
+  }
+}
+
 export const house = defineBuilder(
   z
     .object({
       w: size(40).default(8),
       d: size(40).default(9),
       h: size(60).default(12),
+      // Finished on every side, for a house seen from all round: framing and windows on its sides and back, plastered
+      // gables under the roof, braces, a door and a capped chimney. Without it only the front is framed, which is all
+      // a painting over it needs.
+      dress: z.boolean().default(false),
     })
     .strict(),
   (ctx, p) => {
@@ -475,7 +601,9 @@ export const house = defineBuilder(
       w + 0.8,
       M4(-(w + 0.8) / 2, h, 0, Math.PI / 2)
     )
-    if (rand() < 0.5) F.box(M.dark, w * 0.25, h + d * 0.3, 0, 0.8, 2.2, 0.8)
+    const chimney = rand() < 0.5
+    if (chimney) F.box(M.dark, w * 0.25, h + d * 0.3, 0, 0.8, 2.2, 0.8)
+    if (p.dress) dressHouse(F, M, rand.fork("dress"), w, d, h, n, chimney)
     ctx.footprint(0, 0, w / 2 + 0.5, d / 2 + 0.5, 0, undefined, h)
   }
 )

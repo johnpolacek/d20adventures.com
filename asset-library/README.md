@@ -435,7 +435,7 @@ http://localhost:3057/dev/stage-lab?staging=welcome-to-kordavos/the-gates-of-kor
 
 ### A look for a place
 
-A set with a room gets an Isometric view for nothing. A set out of doors gets one when it has a look: an entry in `asset-library/looks.ts` under the set's key. Twelve sets have one so far. Ten are marked `play`: the Gates, the three places of The Midnight Summons, the four of Covert Cargo and the two of the Marquis Road. The Dragonbone Inn and the wrecked docks have looks that are not played. The Gates' entry is the one to copy for a town by day, and the Valkarr trail's for a wood at night.
+A set with a room gets an Isometric view for nothing. A set out of doors gets one when it has a look: an entry in `asset-library/looks.ts` under the set's key. Thirteen sets have one so far. Eleven are marked `play`: the Gates, the festival square inside them, the three places of The Midnight Summons, the four of Covert Cargo and the two of the Marquis Road. The Dragonbone Inn and the wrecked docks have looks that are not played. The Gates' entry is the one to copy for a town by day, and the Valkarr trail's for a wood at night.
 
 | Field | What it is |
 |---|---|
@@ -457,6 +457,10 @@ A set with a room gets an Isometric view for nothing. A set out of doors gets on
 - The views on people (Everyone, and the staging's own group shots) and the front view of each cast member are worked out, not written. They need nothing in the look.
 - To find a camera: open the place, fly to the view, and run `__place.view()` in the browser's console. It answers with the camera as a shot is written, `iso` and `isoat`, ready to paste. `__place.stage` is the stage itself.
 - A painted set's paintings are left out of both views, so a painted set shows as built.
+- A set built to be painted over is bare where its paintings never looked. Its look dresses it, with switches that are off unless a look turns them on, so the set, its paintings and every other painted set stay as they were. The festival square's entry uses them all. `kordavos-harvest-square-conflict` has the same parts and materials under the same names and can copy its `materials` and `edit` whole. `kordavos-square-dawn` and `kordavos-square-funeral` are built of other parts, tenements on flagstones, and can take the plaster and cobble switches alone:
+  - `dress: true` on a `house` (framing, windows and plastered gables on its sides and back, a door, chimney pots), a `stall` (a boarded counter, and a jeweller's trays, rugs and strongbox) and a `dome` (plinth, pilasters, windows, cornices, ribs and a lantern). A row takes it in its `item`.
+  - Masonry: `render` on a wall makes it an old lime render, stained and cracked, with brick where it has fallen. On cobbled ground, `worn` pits and mottles each stone and puts moss and straw in the joints, and `dust` says how much of the drifted dust is kept.
+  - Cloth: `canvas: true` is sewn canvas, in panels with seams, stitches and folds.
 
 ### A wood, and a night
 

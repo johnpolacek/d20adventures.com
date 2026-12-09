@@ -52,6 +52,16 @@ const PIER_TREES: TreeSwap = {
   keep: ["moss"],
 }
 
+// The rows of houses about the festival square and down the streets that leave it.
+const SQUARE_HOUSES = ["north-west", "north-east", "west", "east", "south-west", "south-east"]
+  .map((side) => `houses-${side}`)
+  .concat(["north-west", "north-east", "south-west", "south-east"].map((side) => `street-${side}`))
+
+const SQUARE_STALLS = ["karim-stall", "liora-stall", "zephyra-tent", "game-stall", "stall-north-west"]
+const SQUARE_STALL_ROWS = ["food-stalls-west", "craft-stall-west", "stalls-north-east", "craft-stalls-east", "food-stalls-east"]
+// The cloth of its stalls and its stage.
+const SQUARE_CANVAS = ["Rust", "Wine", "Teal", "Ochre", "Orange", "Green", "Cream", "Black", "Gold", "Plum"].map((colour) => `tent${colour}`)
+
 export const LOOKS: Record<string, Look> = {
   "realm-of-myr/kordavos-south-gate": {
     play: true,
@@ -114,6 +124,56 @@ export const LOOKS: Record<string, Look> = {
       festival: { iso: "0,45,80,40", isoat: "0,-112" },
       // Both at once: the line outside the gate, the street through it, and the square.
       city: { iso: "-35,55,270,38", isoat: "0,-50" },
+    },
+  },
+  // The festival square, up the street from the Gates on the same afternoon: the Gates' exposure, fill and sky. It
+  // plays alone, with its own painted gate far behind it down the street. The set was built to be painted over, so
+  // the look dresses it for the game. The square of the clan conflict has the same parts and materials under the same
+  // names, and can take this entry's `materials` and `edit` as they stand. The dawn and funeral squares are built of
+  // other parts, tenements on flagstones, and can take the plaster and the cobbles alone.
+  "realm-of-myr/kordavos-harvest-square": {
+    play: true,
+    params: {
+      paint: "0",
+      isobox: "-30,-30,30,36",
+      isowhole: "1",
+      isolight: "1.06,0.22",
+      isosky: "9db8e8",
+      isolamps: "-13.2,2.3,-1.3,16,7;-11.1,2.3,-11.1,16,7;11.6,1.3,-4.6,22,9",
+      rings: "branka-stoneveil,1749159962941,1749307435667,milos-radan",
+      shade: "0.42",
+      bloom: "on",
+    },
+    // Grey-brown setts a hand and a half across, pitted, dark in the joint, with little of the dust that buried them.
+    // The plaster is an old lime render that has let go of the brick in places. The stalls are sewn canvas.
+    materials: {
+      ground: { a: "#5d5045", b: "#6a5a49", c: "#4d4843", mortar: "#1f1711", stones: 0.25, joint: 0.02, relief: 0.1, variance: 0.85, grime: 0.3, dust: 0.3, worn: 1 },
+      plaster: { render: 0.5, relief: 0.5 },
+      plasterB: { render: 0.62, relief: 0.5 },
+      ...Object.fromEntries(SQUARE_CANVAS.map((cloth) => [cloth, { canvas: true }])),
+    },
+    // The Gates' sun on its own bearing, stood higher: at the Gates' height the west row's shadow lay over half the
+    // square and the party with it.
+    atmosphere: { sun: { direction: [-0.65, 0.72, 0.26] }, fog: { density: 0.0012 } },
+    // Houses framed, windowed and gabled on every side, since the game's camera sees their sides and backs. Counters
+    // boarded and the jeweller's trays laid out. The temple of Valkara is brought to the end of the north street and
+    // raised, so the square has something to look up at.
+    edit: {
+      ...Object.fromEntries(SQUARE_HOUSES.map((row) => [row, { item: { type: "house", dress: true } }])),
+      ...Object.fromEntries(SQUARE_STALLS.map((stall) => [stall, { dress: true }])),
+      ...Object.fromEntries(SQUARE_STALL_ROWS.map((row) => [row, { item: { type: "stall", dress: true } }])),
+      "temple-valkara": { at: [0, -122], r: 24, drum: 2.1, dress: true },
+    },
+    open: "arrival",
+    shots: {
+      // From the cobbles behind the party as they walk in: the bunting overhead, the stage across the square and the
+      // dome over the roofs.
+      arrival: { iso: "1,-13,40,76", isoat: "0,-15,10" },
+      // The whole square on its board.
+      wide: { iso: "-20,30,95,38", isoat: "0,-2,4" },
+      // The square from over the street the party came up, near and low enough that the crowd are people and not
+      // pegs: the party at the foot of it, the stalls round it and the stage at its head.
+      play: { iso: "-6,30,40,42", isoat: "0,5,1" },
     },
   },
   // The three places of The Midnight Summons: a wood at night, twice, and the ranger's home the morning after. A night
