@@ -22,6 +22,7 @@ const SITES = {
   eztree: "https://github.com/dgreenheck/ez-tree",
   fal: "https://fal.ai",
   gemini: "https://ai.google.dev/gemini-api/docs/image-generation",
+  nanoBanana3: "https://cloud.google.com/blog/topics/developers-practitioners/devs-guide-to-nano-banana-3",
   gltf: "https://gltf-transform.dev",
   hi3d: "https://hi3d.ai",
   hi3dFal: "https://fal.ai/models/hitem3d/hi3d/v3.0/multi-view-to-3d",
@@ -81,7 +82,7 @@ const FIGURE_LANES: Lane[] = [
     note: "Free (Subscription)",
     steps: [
       ["Brief", "By hand"],
-      ["Pose Sheet", <><Ext to="codex">Codex</Ext> image tool</>],
+      ["Pose Sheet", <><Ext to="nanoBanana3">Nano Banana 3</Ext> via gemini-api</>],
       ["Joints", <><Ext to="mediapipe">MediaPipe</Ext> Pose</>],
       ["Close Face", <><Ext to="mediapipe">MediaPipe</Ext> FaceMesh</>],
     ],
@@ -156,7 +157,7 @@ const SET_LANES: Lane[] = [
     paid: true,
     steps: [
       ["Capture Round 0", "The build as it stands"],
-      ["Paint the Target", <><Ext to="codex">Codex</Ext> image tool</>],
+      ["Paint the Target", <><Ext to="nanoBanana3">Nano Banana 3</Ext> via gemini-api</>],
       ["Build Toward It", "Code"],
       ["Blind Judge", "A fresh agent"],
     ],
@@ -363,9 +364,9 @@ export default function PipelinePage() {
               title="The Pose Sheet"
               cost="Free (Subscription)"
               stamps={[
-                ["Tool", <><Ext to="codex">Codex CLI</Ext> image tool, on a ChatGPT subscription, or <Ext to="gemini">Nano Banana Pro</Ext> on a Gemini key</>],
+                ["Tool", <><Ext to="nanoBanana3">Nano Banana 3</Ext> via gemini-api (GEMINI_IMAGE_API_KEY), or <Ext to="codex">Codex CLI</Ext> on a ChatGPT subscription</>],
                 ["Command", "pnpm assets <id>"],
-                ["Other Painter", "pnpm assets <id> --painter=nano"],
+                ["Other Painter", "pnpm assets <id> --painter=codex"],
                 ["Writes", "sheet.png, apose-front.png, apose-back.png"],
                 ["Paint Again", "pnpm assets <id> --redo=sheet,joints,face"],
               ]}

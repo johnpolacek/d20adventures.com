@@ -160,8 +160,8 @@ async function publish() {
 }
 
 async function paint(label: string, text: string, images: string[]) {
-  const key = process.env.GOOGLE_GENERATIVE_AI_API_KEY
-  if (!key) throw new Error("GOOGLE_GENERATIVE_AI_API_KEY is not set")
+  const key = process.env.GEMINI_IMAGE_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY
+  if (!key) throw new Error("GEMINI_IMAGE_API_KEY (or GOOGLE_GENERATIVE_AI_API_KEY) is not set")
   const parts = await Promise.all(images.map(async (path) => ({ inline_data: { mime_type: "image/png", data: (await sharp(path).png().toBuffer()).toString("base64") } })))
   const body = JSON.stringify({ contents: [{ parts: [{ text }, ...parts] }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "1:1", imageSize: "4K" } } })
   const call = () =>

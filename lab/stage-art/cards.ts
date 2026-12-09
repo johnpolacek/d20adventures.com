@@ -25,7 +25,7 @@
 
 import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises"
 import sharp, { type OverlayOptions } from "sharp"
-import { codexPaint, DESKTOP, dirs, jpeg, PUB, RAW, smooth } from "./gen"
+import { DESKTOP, dirs, jpeg, paintImage, PUB, RAW, smooth } from "./gen"
 
 const FIXTURES = "public/stage/fixtures/welcome-to-kordavos"
 const OUT = `${PUB}/cards`
@@ -360,7 +360,7 @@ async function paint(id: string, views: ("front" | "back")[]) {
     const images = view === "front" ? [await onGreen(await source(id, "front"))] : [await onGreen(`${RAW}/${slug(id)}-card-front.png`), await onGreen(await source(id, "back"))]
     // Ask again, twice at most, if the picture comes back with a backdrop that cannot be cut out.
     for (let attempt = 1; ; attempt++) {
-      const png = await codexPaint(`card ${id} ${view}`, view === "front" ? FRONT : BACK, images, "portrait 2:3")
+      const png = await paintImage(`card ${id} ${view}`, view === "front" ? FRONT : BACK, images, "portrait 2:3")
       await writeFile(`${RAW}/${slug(id)}-card-${view}.png`, png)
       const keyed = await key(id, view).then(
         () => true,

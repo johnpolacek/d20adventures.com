@@ -350,8 +350,8 @@ async function reference(t: Texture) {
 }
 
 async function render(label: string, text: string, images: string[], aspectRatio = "1:1") {
-  const key = process.env.GOOGLE_GENERATIVE_AI_API_KEY
-  if (!key) throw new Error("GOOGLE_GENERATIVE_AI_API_KEY is not set")
+  const key = process.env.GEMINI_IMAGE_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY
+  if (!key) throw new Error("GEMINI_IMAGE_API_KEY (or GOOGLE_GENERATIVE_AI_API_KEY) is not set")
   const body = JSON.stringify({
     contents: [{ parts: [{ text }, ...images.map((data) => ({ inline_data: { mime_type: "image/jpeg", data } }))] }],
     generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio, imageSize: "2K" } },

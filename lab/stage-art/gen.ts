@@ -1,9 +1,10 @@
 // Calls shared by the stage art spikes: Gemini and GPT image models, and fal-hosted video. Keys come from the env and are
 // never printed. Raw outputs go to lab/stage-art/raw (ignored by git); what the lab viewer loads goes to public/stage-lab.
 
-import { appendFile, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises"
+import { accessSync, constants, existsSync, realpathSync } from "node:fs"
+import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { homedir, tmpdir } from "node:os"
-import { join } from "node:path"
+import { delimiter, isAbsolute, join } from "node:path"
 import sharp from "sharp"
 
 export const RAW = "lab/stage-art/raw"
@@ -21,6 +22,7 @@ export async function dirs() {
 }
 
 export async function log(line: string) {
+  await mkdir(RAW, { recursive: true })
   await appendFile(`${RAW}/generations.log`, `${new Date().toISOString()} ${line}\n`)
 }
 
@@ -30,6 +32,18 @@ const secret = (name: string) => {
   return v
 }
 const scrub = (text: string, key: string) => text.slice(0, 400).replaceAll(key, "***")
+
+// Separate API key for image generation, so paid image calls never silently charge the app's GOOGLE_GENERATIVE_AI_API_KEY.
+export function imageApiKey(fallback = false) {
+  const key = process.env.GEMINI_IMAGE_API_KEY?.trim() || process.env.GEMINI_API_KEY?.trim() || (fallback ? process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() : "")
+  if (!key)
+    throw new Error(
+      fallback
+        ? "GEMINI_IMAGE_API_KEY, GEMINI_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY is not set"
+        : "GEMINI_IMAGE_API_KEY (or GEMINI_API_KEY) is not set. Add your image-generation Gemini API key to .env.local, or switch back to Codex with --painter=codex."
+    )
+  return key
+}
 
 export async function fetchBuffer(src: string) {
   if (!/^https?:/.test(src)) return readFile(src)
@@ -47,7 +61,7 @@ export async function jpeg(src: string | Buffer, max = 2048) {
 type Aspect = "1:1" | "3:2" | "2:3" | "16:9" | "9:16" | "21:9" | "4:3" | "3:4"
 
 export async function gemini(label: string, model: string, text: string, images: Buffer[], aspect: Aspect, size: "1K" | "2K" | "4K" = "2K") {
-  const key = secret("GOOGLE_GENERATIVE_AI_API_KEY")
+  const key = imageApiKey(true)
   const body = JSON.stringify({
     contents: [{ parts: [{ text }, ...images.map((b) => ({ inline_data: { mime_type: "image/jpeg", data: b.toString("base64") } }))] }],
     generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: aspect, imageSize: size } },
@@ -140,29 +154,119 @@ export const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t)
 }
 
-// A picture from the owner's ChatGPT subscription, through the Codex CLI's own image tool, instead of a metered API key.
-// The command is the desktop app's locked-down one (every other tool off), with `images` attached for it to work from.
-// The tool picks its own size, about 1536 px on the long side.
-// Who paints the pipeline's pictures, named by ASSET_PAINTER or `--painter=`: Codex's image tool on a ChatGPT
-// subscription (the default), Nano Banana Pro on the Gemini key (paid by the picture), or Grok's image tool on a
-// SuperGrok subscription. Grok's tool takes no pictures in, so it paints only from words: a card, never a sheet or a face.
-export const PAINTERS = ["codex", "nano", "grok"] as const
+// Who paints the pipeline's pictures, named by ASSET_PAINTER or `--painter=`: Nano Banana 3 through the `gemini-api`
+// CLI on GEMINI_IMAGE_API_KEY (the default), Codex's image tool on a ChatGPT subscription (`--painter=codex`), or
+// Grok's image tool on a SuperGrok subscription (`--painter=grok`, words only: a card, never a sheet or a face).
+export const PAINTERS = ["nano", "codex", "grok"] as const
 export type Painter = (typeof PAINTERS)[number]
-export const NANO_MODEL = "gemini-3-pro-image"
+export const NANO_MODEL = process.env.NANO_MODEL?.trim() || "gemini-nano-banana-3"
 export function painter(): Painter {
-  const name = process.env.ASSET_PAINTER?.trim() || "codex"
+  const name = process.env.ASSET_PAINTER?.trim() || "nano"
   if (!(PAINTERS as readonly string[]).includes(name)) throw new Error(`ASSET_PAINTER is ${name}: choose ${PAINTERS.join(", ")}`)
   return name as Painter
 }
 
+export function locateGeminiApi() {
+  const configured = process.env.GEMINI_API_BIN?.trim()
+  const windows = process.platform === "win32"
+  const names = windows ? ["gemini-api.exe", "gemini-api.cmd"] : ["gemini-api"]
+  const candidates = [
+    ...(configured ? [configured] : []),
+    ...[join(homedir(), ".local/bin"), ...(process.env.PATH ?? "").split(delimiter).filter(isAbsolute), ...(windows ? [] : ["/opt/homebrew/bin", "/usr/local/bin"])].flatMap((dir) =>
+      names.map((file) => join(dir, file))
+    ),
+  ]
+  for (const candidate of candidates) {
+    try {
+      accessSync(candidate, constants.X_OK)
+      return realpathSync(candidate)
+    } catch {}
+  }
+  throw new Error("gemini-api CLI not found. Install gemini-api (or set GEMINI_API_BIN), or switch back to Codex with --painter=codex.")
+}
+
+const imageExt = (b: Buffer) =>
+  b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47
+    ? "png"
+    : b.length >= 12 && b.subarray(0, 4).toString("ascii") === "RIFF" && b.subarray(8, 12).toString("ascii") === "WEBP"
+      ? "webp"
+      : "jpg"
+
+export function nanoArgs(model: string, files: string[], aspect: Aspect, size: "1K" | "2K" | "4K", outPath: string) {
+  return [
+    "run",
+    "--model",
+    model,
+    ...files.flatMap((f) => ["-i", `image:${f}`]),
+    "--response-modality",
+    "image",
+    "--aspect-ratio",
+    aspect,
+    "--image-size",
+    size,
+    "-o",
+    outPath,
+    "-",
+  ]
+}
+
+// One picture through the `gemini-api` CLI (Interactions API) with Nano Banana 3 and GEMINI_IMAGE_API_KEY.
+export async function nanoPaint(label: string, text: string, images: Buffer[], shape = "landscape 3:2", size: "1K" | "2K" | "4K" = "2K") {
+  const { minimalEnv, runBounded } = (await import("../../apps/desktop/runtime/cli.mjs")) as {
+    minimalEnv: (inherited?: NodeJS.ProcessEnv) => Record<string, string>
+    runBounded: (binary: string, args: string[], options: Record<string, unknown>) => Promise<{ code: number | null; stdout: string; stderr: string; timedOut: boolean; oversized: boolean }>
+  }
+  const binary = locateGeminiApi()
+  const key = imageApiKey(false)
+  const model = process.env.NANO_MODEL?.trim() || NANO_MODEL
+  const aspect = shape.split(" ").pop() as Aspect
+  const prompt = `${images.length ? `Working from the attached image${images.length > 1 ? "s" : ""}, generate one ${shape} image.` : `Generate one ${shape} image.`}\n\n${text}`
+  const cwd = await mkdtemp(join(tmpdir(), "stage-art-"))
+  try {
+    const files = await Promise.all(
+      images.map(async (b, i) => {
+        const file = join(cwd, `image-${i + 1}.${imageExt(b)}`)
+        await writeFile(file, b)
+        return file
+      })
+    )
+    const inputNames = new Set(files.map((f) => f.slice(cwd.length + 1)))
+    const outPath = join(cwd, "out.png")
+    const args = nanoArgs(model, files, aspect, size, outPath)
+    const env = { ...minimalEnv(), GEMINI_API_KEY: key }
+    const started = Date.now()
+    let result = await runBounded(binary, args, { cwd, env, input: prompt, timeout: 600_000, limit: 16_777_216 })
+    for (let tries = 0; result.code !== 0 && !result.timedOut && /\b(429|503)\b|RESOURCE_EXHAUSTED|UNAVAILABLE/i.test(`${result.stderr}\n${result.stdout}`) && tries < 4; tries++) {
+      console.log(`${label}: gemini-api transient error, retrying`)
+      await new Promise((r) => setTimeout(r, 10_000 * (tries + 1)))
+      result = await runBounded(binary, args, { cwd, env, input: prompt, timeout: 600_000, limit: 16_777_216 })
+    }
+    if (result.code !== 0 || result.timedOut || result.oversized) {
+      const detail = scrub(`${result.stderr}\n${result.stdout}`.trim().slice(-600), key)
+      throw new Error(`${label}: gemini-api exited ${result.code}${result.timedOut ? ", timed out" : ""}: ${detail}`)
+    }
+    const saved = existsSync(outPath)
+      ? outPath
+      : (await readdir(cwd))
+          .filter((name) => !inputNames.has(name) && /\.(png|jpe?g|webp)$/i.test(name))
+          .map((name) => join(cwd, name))[0]
+    if (!saved) {
+      const detail = scrub(`${result.stderr}\n${result.stdout}`.trim().slice(-400), key)
+      throw new Error(`${label}: gemini-api wrote no image file${detail ? `: ${detail}` : ""}`)
+    }
+    const png = await sharp(await readFile(saved)).png().toBuffer()
+    await log(`${label} gemini-api ${model} ${aspect} ${size} ${((Date.now() - started) / 1000).toFixed(0)} s`)
+    return png
+  } finally {
+    await rm(cwd, { recursive: true, force: true }).catch(() => {})
+  }
+}
+
 // One picture from words and the pictures attached, by whichever painter is chosen. `shape` ends with its ratio.
 export async function paintImage(label: string, text: string, images: Buffer[], shape = "landscape 3:2", by: Painter = painter()) {
+  if (by === "nano") return nanoPaint(label, text, images, shape)
   if (by === "codex") return codexPaint(label, text, images, shape)
-  if (by === "nano") {
-    const aspect = shape.split(" ").pop() as Aspect
-    return gemini(label, NANO_MODEL, `${images.length ? `Working from the attached image${images.length > 1 ? "s" : ""}, generate one ${shape} image.` : `Generate one ${shape} image.`}\n\n${text}`, images, aspect)
-  }
-  if (images.length) throw new Error(`${label}: Grok's image tool takes no pictures in. Paint this step with --painter=codex or --painter=nano.`)
+  if (images.length) throw new Error(`${label}: Grok's image tool takes no pictures in. Paint this step with --painter=nano or --painter=codex.`)
   return cliPaint("grok", label, `Use only your image_gen tool exactly once to generate one ${shape} image. Do not use any other tools. Then stop.\n\n${text}`)
 }
 

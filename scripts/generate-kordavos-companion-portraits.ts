@@ -16,8 +16,8 @@ const STYLE =
   "Painted cinematic dark-fantasy character portrait, waist-up, dramatic lighting, detailed face looking toward the viewer, medieval frontier city festival backdrop softly out of focus. NOT cartoon, NOT chibi. No text, no watermark, no border, no logo. One character only. Landscape composition."
 
 async function generatePortrait(prompt: string): Promise<Buffer> {
-  const key = process.env.GOOGLE_GENERATIVE_AI_API_KEY
-  if (!key) throw new Error("GOOGLE_GENERATIVE_AI_API_KEY is not set")
+  const key = process.env.GEMINI_IMAGE_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY
+  if (!key) throw new Error("GEMINI_IMAGE_API_KEY (or GOOGLE_GENERATIVE_AI_API_KEY) is not set")
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL_ID}:generateContent?key=${key}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

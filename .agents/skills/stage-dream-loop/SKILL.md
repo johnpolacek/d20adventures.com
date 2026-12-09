@@ -41,12 +41,12 @@ One to three of the staging's own shots, the ones the set is played from. Every 
 
 ```sh
 node --import tsx lab/stage-art/capture.ts --name=<set>-r0 --tier=ultra --camera --fps "--q=$S&cast=off" --shots=<shot>,<shot>
-node --import tsx lab/stage-art/repaint.ts <set>-r0-<shot> target --cli --as=<set>-target-<shot> "--place=<what the shot shows>" "--detail=<its materials and its light>"
+node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx lab/stage-art/repaint.ts <set>-r0-<shot> target --cli --as=<set>-target-<shot> "--place=<what the shot shows>" "--detail=<its materials and its light>"
 node --import tsx lab/stage-art/repaint.ts drift <set>-r0-<shot> <set>-target-<shot>
 ```
 
 - The plate is the build as it stands, with nobody in it. The target is that frame as the finished game would draw it, not a film still or concept art.
-- `--cli` paints on the owner's ChatGPT subscription. Without it the call is paid, so ask first.
+- `--cli` paints through the active asset painter (default: `gemini-api` with `gemini-nano-banana-3` on `GEMINI_IMAGE_API_KEY`; pass `--painter=codex` or `ASSET_PAINTER=codex` to switch back to Codex CLI). Without `--cli` it calls `gpt-image-2` directly, so ask first.
 - `--detail` names real materials and the light, as `GATE.detail` in `repaint.ts` does. Never ask for flat or simple art. Name what the set has: the barge's wooden shutters came back as canvas when the wording said awnings.
 - Paint one target at a time if two at once are refused with a 429.
 - Drift is how well the painter kept the plate's edges. Chance is 75% within 8 px, and GPT Image 2 scored 98%. Paint again when a target falls well short, or adds, moves or drops anything.

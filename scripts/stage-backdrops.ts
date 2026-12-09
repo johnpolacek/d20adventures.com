@@ -127,8 +127,8 @@ ${
 
 async function paint(id: string) {
   const b = BACKDROPS[id]
-  const key = process.env.GOOGLE_GENERATIVE_AI_API_KEY
-  if (!key) throw new Error("GOOGLE_GENERATIVE_AI_API_KEY is not set")
+  const key = process.env.GEMINI_IMAGE_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY
+  if (!key) throw new Error("GEMINI_IMAGE_API_KEY (or GOOGLE_GENERATIVE_AI_API_KEY) is not set")
   const res0 = await fetch(b.ref)
   if (!res0.ok) throw new Error(`${b.ref}: HTTP ${res0.status}`)
   const ref = await sharp(Buffer.from(await res0.arrayBuffer()))

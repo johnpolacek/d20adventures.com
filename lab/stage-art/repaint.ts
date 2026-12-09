@@ -13,7 +13,7 @@
 
 import { copyFile, mkdir } from "node:fs/promises"
 import sharp from "sharp"
-import { codexPaint, DESKTOP, dirs, edgeDrift, gptEdit, jpeg, PUB, RAW } from "./gen"
+import { DESKTOP, dirs, edgeDrift, gptEdit, jpeg, paintImage, PUB, RAW } from "./gen"
 
 const ART = "public/stage/art/welcome-to-kordavos/the-gates-of-kordavos.webp"
 
@@ -97,21 +97,26 @@ async function main() {
     return
   }
   if (argv[0] === "pano" && argv[1] && (argv[2] ?? "painterly") in STYLES) return pano(argv[1], (argv[2] ?? "painterly") as keyof typeof STYLES)
-  // --cli paints through the Codex CLI on the owner's ChatGPT subscription, not the metered API. --as=<name> names the
-  // result. --fill tells the painter that parts of the plate are already finished and must stay as they are. --sharpen
-  // tells it the plate is a soft enlargement of a finished painting. --clear tells it the loose cloth has been taken down
-  // and must stay down.
+  // --cli paints through the active asset painter (default: gemini-api / gemini-nano-banana-3 on GEMINI_IMAGE_API_KEY;
+  // pass --painter=codex or ASSET_PAINTER=codex to switch back to the Codex CLI), rather than gpt-image-2. --as=<name>
+  // names the result. --fill tells the painter that parts of the plate are already finished and must stay as they are.
+  // --sharpen tells it the plate is a soft enlargement of a finished painting. --clear tells it the loose cloth has been
+  // taken down and must stay down.
   const flags = argv.filter((a) => a.startsWith("--"))
+  const painterFlag = flags.find((f) => f.startsWith("--painter="))?.slice(10)
+  if (painterFlag) process.env.ASSET_PAINTER = painterFlag
   const [plate, style = "painterly", size = "2880x1920"] = argv.filter((a) => !a.startsWith("--"))
-  if (!plate || !(style in STYLES)) return console.log("usage: repaint.ts <plate> painterly|photoreal|target|retouch [size] [--cli] [--fill] [--sharpen] [--clear] [--as=name]")
+  if (!plate || !(style in STYLES)) return console.log("usage: repaint.ts <plate> painterly|photoreal|target|retouch [size] [--cli] [--painter=nano|codex] [--fill] [--sharpen] [--clear] [--as=name]")
   const s = STYLES[style as keyof typeof STYLES]
-  const cli = flags.includes("--cli")
+  const cli = flags.includes("--cli") || Boolean(painterFlag)
   const prompt = `${worded(s.prompt, flags)}${flags.includes("--fill") ? `\n\n${FILL}` : ""}${flags.includes("--sharpen") ? `\n\n${SHARPEN}` : ""}${flags.includes("--clear") ? `\n\n${CLEAR}` : ""}`
   await dirs()
   const src = `${RAW}/captures/${plate}.png`
   const { width = 0, height = 0 } = await sharp(src).metadata()
   const images = [await jpeg(src, cli ? 2048 : 2880), ...(s.art ? [await jpeg(ART, 1600)] : [])]
-  const png = cli ? await codexPaint(`repaint ${plate} ${style}`, prompt, images) : await gptEdit(`repaint ${plate} ${style}`, "gpt-image-2", prompt, images, size)
+  const ratio = width / Math.max(1, height)
+  const shape = ratio >= 1.65 ? "landscape 16:9" : ratio <= 0.8 ? "portrait 2:3" : ratio <= 1.15 ? "square 1:1" : "landscape 3:2"
+  const png = cli ? await paintImage(`repaint ${plate} ${style}`, prompt, images, shape) : await gptEdit(`repaint ${plate} ${style}`, "gpt-image-2", prompt, images, size)
   const name = flags.find((f) => f.startsWith("--as="))?.slice(5) ?? `${plate}-${style}${cli ? "-cli" : ""}`
   const out = `${PUB}/${name}`
   // Exactly the plate's shape: the projector maps the painting's corners to the camera's frustum. A plate smaller than
