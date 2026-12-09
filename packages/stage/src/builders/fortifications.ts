@@ -1,6 +1,7 @@
 import * as THREE from "three"
 import { z } from "zod"
-import { archOutline, arcPts, beam, box, cyl, DEG, Frame, G, lathe, M4, type Sink, shape, TAU } from "../kit/geometry"
+import { archOutline, arcPts, beam, box, cyl, DEG, Frame, G, lathe, M4, type Sink, shape, TAU, V } from "../kit/geometry"
+import type { Rand } from "../kit/rng"
 import { band, banner, cone, corbels, merlons, opening, pennant, spike } from "./parts"
 import { coord, defineBuilder, matName, num, size } from "./types"
 
@@ -170,6 +171,92 @@ export const drumTower = defineBuilder(
   }
 )
 
+// Great doors that roll and do not swing: two leaves hung by wheeled carriages from an iron beam across the passage,
+// with `gap` left between them. The road side shows oak and iron alone, behind the portcullis. The beam, the wheels, the
+// chains and the windlass that winds each leaf are on the city side, where nobody outside the wall can reach them.
+function slidingDoors(b: Sink, M: Record<string, THREE.Material>, rand: Rand, R: number, gap: number) {
+  const Z = -8
+  const oak = M.timber ?? M.door
+  const wide = 16 * 0.84
+  const disc = G("gate-disc", () => new THREE.CylinderGeometry(1, 1, 1, 20))
+  const link = G("gate-link", () => new THREE.TorusGeometry(0.2, 0.055, 5, 10))
+  const wrap = G("gate-wrap", () => new THREE.TorusGeometry(1, 0.06, 6, 20))
+  const up = V(0, 1, 0)
+  // A chain from one point to another: links end to end, every other one turned a quarter.
+  const chain = (a: THREE.Vector3, c: THREE.Vector3) => {
+    const d = c.clone().sub(a)
+    const n = Math.max(1, Math.round(d.length() / 0.36))
+    const q = new THREE.Quaternion().setFromUnitVectors(up, d.clone().normalize())
+    for (let i = 0; i < n; i++) {
+      const turn = new THREE.Quaternion().setFromAxisAngle(up, (i % 2) * (Math.PI / 2))
+      const at = a.clone().addScaledVector(d, (i + 0.5) / n)
+      b.add(link, M.iron, new THREE.Matrix4().compose(at, q.clone().multiply(turn), V(1, 1.25, 1)), { uv: "keep" })
+    }
+  }
+  // The beam the leaves hang from, on corbels, and the two rails their feet run between.
+  box(b, M.iron, 0, 22.5, Z - 0.85, 2 * R + 0.4, 1, 0.5)
+  for (const y of [22.04, 22.96]) box(b, M.iron, 0, y, Z - 0.85, 2 * R + 0.4, 0.12, 0.74)
+  for (const z of [Z - 0.42, Z + 0.42]) box(b, M.iron, 0, 0.05, z, 2 * R, 0.1, 0.14)
+  for (const s of [-1, 1]) {
+    const cx = s * (gap / 2 + wide / 2)
+    const f = new Frame(b, M4(cx, 0, Z))
+    for (let i = 0; i < 16; i++) f.box(M.door, -wide / 2 + i * 0.84 + 0.42, 12.15, 0, 0.82, 24, 0.55)
+    // The road face: iron straps and studs. The free edge is shod in iron.
+    for (const y of [2, 7.5, 13, 18.5, 23]) f.box(M.iron, 0, y, 0.32, wide, 0.38, 0.12)
+    for (let i = 0; i < 50; i++) f.sphere(M.iron, rand(-6.4, 6.4), rand.pick([2, 7.5, 13, 18.5, 23]), 0.4, 0.09)
+    f.box(M.iron, -s * (wide / 2 - 0.07), 12.15, 0, 0.16, 24, 0.66)
+    // The city face: ledges across the planks and a brace between each pair.
+    const ledges = [1.2, 8, 15.5, 21]
+    for (const y of ledges) f.box(oak, 0, y, -0.42, wide - 0.2, 0.7, 0.3)
+    for (let i = 0; i + 1 < ledges.length; i++) {
+      const rise = ledges[i + 1] - ledges[i] - 0.7
+      f.box(oak, 0, (ledges[i] + ledges[i + 1]) / 2, -0.4, Math.hypot(wide - 1, rise), 0.5, 0.24, 0, 0, s * (i % 2 ? -1 : 1) * Math.atan2(rise, wide - 1))
+    }
+    // Four carriages: a wheel on the beam, its axle out of the leaf, and a strap down the planks.
+    for (const x of [-5.3, -1.8, 1.8, 5.3]) {
+      f.geo(M.iron, disc, M4(x, 23.6, -0.85, 0, 0.6, 0.3, 0.6, Math.PI / 2), { uv: "keep" })
+      f.geo(M.iron, disc, M4(x, 23.6, -1.14, 0, 0.72, 0.06, 0.72, Math.PI / 2), { uv: "keep" })
+      f.box(M.iron, x, 23.6, -0.75, 0.2, 0.2, 1.1)
+      f.box(M.iron, x, 21.6, -0.62, 0.5, 4.4, 0.1)
+    }
+    // Guides at the jamb, where the leaf runs into its slot in the wall.
+    for (const z of [Z - 0.5, Z + 0.5]) box(b, M.iron, s * (R - 0.1), 12.15, z, 0.2, 24, 0.18)
+    box(b, M.trim ?? M.stone, s * (R - 0.55), 21.55, Z - 0.85, 1.1, 0.9, 1.1)
+    // The chain: from a post on the leaf's top to a pulley out from the wall, and down to the windlass.
+    const post = s * (gap / 2 + 1.2)
+    const ZW = Z - 3.2
+    box(b, M.iron, post, 24.4, Z, 0.18, 0.6, 0.18)
+    box(b, M.iron, s * (R - 1.05), 24.1, ZW, 2.1, 0.3, 0.5)
+    b.add(disc, M.iron, M4(s * (R - 2.1), 24.1, ZW, 0, 0.5, 0.22, 0.5, Math.PI / 2), { uv: "keep" })
+    chain(V(post, 24.62, Z - 0.1), V(s * (R - 2.1), 24.62, ZW))
+    chain(V(s * (R - 1.6), 24.1, ZW), V(s * (R - 1.6), 2.6, ZW))
+    // The windlass: a drum between two oak frames, a great toothed wheel on its axle with a pawl to hold it, and
+    // under the wheel the pinion and crank that turn it.
+    const w = new Frame(b, M4(s * (R - 2.9), 0, ZW))
+    w.geo(oak, disc, M4(0, 2.6, 0, 0, 1.3, 2.2, 1.3, Math.PI / 2), { uv: "keep" })
+    for (const z of [-0.6, -0.3, 0, 0.3, 0.6]) w.geo(M.iron, wrap, M4(0, 2.6, z, 0, 1.36, 1.36, 1.36), { uv: "keep" })
+    for (const z of [-1.3, 1.3]) {
+      w.box(oak, 0, 2.3, z, 0.5, 4.6, 0.34)
+      for (const x of [-1, 1]) w.box(oak, x * 1.25, 1.95, z, 0.34, 4.4, 0.3, 0, 0, x * 0.56)
+      w.box(oak, 0, 0.22, z, 5.4, 0.44, 0.5)
+    }
+    for (const x of [-2.3, 2.3]) w.box(oak, x, 0.5, 0, 0.3, 0.3, 2.6)
+    w.box(M.iron, 0, 2.6, 0.2, 0.2, 0.2, 3.6)
+    w.geo(M.iron, disc, M4(0, 2.6, 1.7, 0, 1.9, 0.16, 1.9, Math.PI / 2), { uv: "keep" })
+    w.geo(M.iron, disc, M4(0, 2.6, 1.7, 0, 0.4, 0.44, 0.4, Math.PI / 2), { uv: "keep" })
+    for (let i = 0; i < 28; i++) {
+      const a = (i * TAU) / 28
+      w.box(M.iron, Math.cos(a) * 1.96, 2.6 + Math.sin(a) * 1.96, 1.7, 0.3, 0.22, 0.16, 0, 0, a)
+    }
+    w.box(M.iron, s * 1.25, 4.72, 1.7, 1.5, 0.14, 0.14, 0, 0, s * 0.5)
+    const px = -s * 1.92
+    w.geo(M.iron, disc, M4(px, 1.25, 1.7, 0, 0.45, 0.22, 0.45, Math.PI / 2), { uv: "keep" })
+    w.box(M.iron, px, 1.25, -0.3, 0.14, 0.14, 4.4)
+    w.box(M.iron, px, 1.55, -2.4, 0.12, 0.7, 0.1)
+    w.box(oak, px, 1.85, -2.9, 0.13, 0.13, 1)
+  }
+}
+
 // ── The gatehouse: a stepped portal of four orders, keystone mask, sun medallion, warden kings and a central keep ──
 export const gatehouse = defineBuilder(
   z
@@ -190,6 +277,9 @@ export const gatehouse = defineBuilder(
       // much room to walk under. Left out, it is raised and only its teeth show.
       portcullisGap: size(40).optional(),
       doors: z.boolean().default(true),
+      // The doors roll on a beam and do not swing, and this much is left open between them. Left out, they are
+      // hinged, and stand swung back against the passage walls.
+      slide: size(26).optional(),
       lamp: z.boolean().default(true),
       keep: z.boolean().default(true),
       banner: matName.default("bannerCity"),
@@ -342,13 +432,18 @@ export const gatehouse = defineBuilder(
       if (B < SP) box(b, M.iron, 0, B + 0.5, -2.4, (R - 0.2) * 2, 0.34, 0.34)
     }
     if (p.doors) {
-      // Great doors swung back against the passage walls.
-      for (const s of [-1, 1]) {
-        const f = new Frame(b, M4(s * (R - 0.35), 0, -8, s * (Math.PI / 2)))
-        for (let i = 0; i < 15; i++) f.box(M.door, -6.3 + i * 0.84 + 0.42, 12, 0, 0.82, 24, 0.55)
-        for (const y of [2, 7.5, 13, 18.5, 23]) f.box(M.iron, 0, y, 0.32, 12.8, 0.38, 0.12)
-        for (let i = 0; i < 50; i++) f.sphere(M.iron, rand(-6, 6), rand.pick([2, 7.5, 13, 18.5]), 0.4, 0.09)
-      }
+      if (p.slide !== undefined) {
+        // Great doors rolled almost shut. The hinged leaves' draws are spent, so what is built after them stays put.
+        slidingDoors(b, M, rand.fork("slide"), R, p.slide)
+        for (let i = 0; i < 100; i++) void [rand(-6, 6), rand.pick([2, 7.5, 13, 18.5])]
+      } else
+        // Great doors swung back against the passage walls.
+        for (const s of [-1, 1]) {
+          const f = new Frame(b, M4(s * (R - 0.35), 0, -8, s * (Math.PI / 2)))
+          for (let i = 0; i < 15; i++) f.box(M.door, -6.3 + i * 0.84 + 0.42, 12, 0, 0.82, 24, 0.55)
+          for (const y of [2, 7.5, 13, 18.5, 23]) f.box(M.iron, 0, y, 0.32, 12.8, 0.38, 0.12)
+          for (let i = 0; i < 50; i++) f.sphere(M.iron, rand(-6, 6), rand.pick([2, 7.5, 13, 18.5]), 0.4, 0.09)
+        }
       for (const s of [-1, 1])
         for (const zz of [-3, -13, -23]) {
           const f = new Frame(b, M4(s * (R - 0.2), 7.5, zz, -s * (Math.PI / 2)))
