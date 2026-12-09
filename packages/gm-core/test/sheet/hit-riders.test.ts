@@ -7,6 +7,7 @@ import { attacksOf, strike, strikeFacts } from "../../src/sheet/attack"
 import { attackRequirement } from "../../src/sheet/attack-roll"
 import type { ConditionEntry } from "../../src/sheet/condition-entry"
 import { withoutCondition } from "../../src/sheet/conditions"
+import { withHealing } from "../../src/sheet/death"
 import { chargedFeet, escapeFrom, readRiders, releasedHolds, riderReadings } from "../../src/sheet/hit-riders"
 import type { Sheet } from "../../src/sheet/sheet"
 import { roundTurns } from "../../src/sheet/spell-rounds"
@@ -49,26 +50,19 @@ test("every stat block's attack riders, read or left told with the reason", () =
   assert.equal(monsters.length, 330)
   assert.equal(readings.length, 101)
   const unread = readings.filter((entry) => "unread" in entry.read).map((entry) => entry.id)
-  assert.equal(readings.length - unread.length, 78)
+  assert.equal(readings.length - unread.length, 85)
   assert.deepEqual(unread.sort(), [
     "allosaurus/Claws",
     "animated-rug-of-smothering/Smother",
-    "balor/Flame Whip",
-    "bearded-devil/Beard",
     "bearded-devil/Infernal Glaive",
-    "bone-devil/Infernal Sting",
     "cloaker/Attach",
     "cockatrice/Petrifying Bite",
     "darkmantle/Crush",
     "death-dog/Bite",
-    "gibbering-mouther/Bite",
     "homunculus/Bite",
     "otyugh/Bite",
-    "phase-spider/Bite",
     "pit-fiend/Bite",
     "roper/Tentacle",
-    "tarrasque/Bite",
-    "vampire-familiar/Umbral Dagger",
     "werebear/Bite",
     "wereboar/Gore",
     "wererat/Bite",
@@ -97,8 +91,14 @@ test("readings of the text: a size, a save with its gate, a grapple's parts, a c
   assert.deepEqual(read("boar", "Gore"), { riders: [{ kind: "condition", conditions: ["prone"], span: "turn", gate: { size: "Medium", charge: 20 } }] })
   // "the target takes 5 (2d4) Necrotic damage at the start of each of the stirge's turns", and it makes no Proboscis attacks.
   assert.deepEqual(read("stirge", "Proboscis"), { riders: [{ kind: "attach", drain: { dice: "2d4", type: "necrotic" }, bars: "proboscis" }] })
-  // "Until this poison ends, the target can't regain Hit Points": no bar on healing is run, so the Beard is told.
-  assert.deepEqual(read("bearded-devil", "Beard"), { unread: `words left over: "Until this poison ends, the target can't regain Hit Points."` })
+  // "Until this poison ends, the target can't regain Hit Points": Bearded Devil's Beard now runs with blocksHealing.
+  assert.deepEqual(read("bearded-devil", "Beard"), {
+    riders: [{ kind: "condition", conditions: ["poisoned"], span: "turn", blocksHealing: true }],
+  })
+  // Balor's Flame Whip pulls up to 25 feet and knocks Huge or smaller targets Prone.
+  assert.deepEqual(read("balor", "Flame Whip"), {
+    riders: [{ kind: "pull", feet: 25, prone: true, gate: { size: "Huge" } }],
+  })
 })
 
 test("a Wolf's Bite knocks a Medium target Prone, and a hero in a Wolf's shape bites the same", () => {
@@ -234,4 +234,28 @@ test("a Stirge attaches, drains as the round turns, makes no Proboscis attack, a
   assert.equal(takeAction([stirge, drained], "thalbern", { action: "escape", target: "thalbern" }).characters[1].turnEffects, undefined)
   const down = roundTurns({ characters: [{ ...stirge, hitPoints: 0 }, drained] as never[], d20: falls(), roll: falls() })
   assert.equal(find(down.characters, "thalbern").turnEffects, undefined)
+})
+
+test("T3 hit riders: Balor Flame Whip pulls and knocks Prone, Bearded Devil blocks healing, Phase Spider stabilizes + paralyzes at 0 HP", () => {
+  // Balor's Flame Whip pulls Huge or smaller target up to 25 ft toward Balor and knocks Prone.
+  const balor = at(npc("balor", "balor", 287), 0)
+  const victim = at(npc("ogre", "ogre", 68), 25)
+  const whipped = strike({ attacker: balor, target: victim, weapon: "flame-whip", dice: [15], roll: () => 1 })
+  assert.equal(whipped.target.position?.x, 5)
+  assert.ok(whipped.target.conditions?.some((c) => c.id === "prone"))
+
+  // Bearded Devil's Beard poisons and blocks healing via no-healing turnEffect.
+  const devil = at(npc("devil", "bearded-devil", 58), 0)
+  const stung = strike({ attacker: devil, target: { ...at(thalbern, 5), hitPoints: 11 }, weapon: "beard", dice: [15], roll: () => 2 })
+  assert.ok(stung.target.turnEffects?.some((e) => e.id === "no-healing"))
+  const hpAfterBeard = stung.target.hitPoints!
+  assert.equal(withHealing(stung.target as never, 10).hitPoints, hpAfterBeard)
+
+  // Phase Spider's Bite dropping target to 0 HP makes them Stable, Poisoned, and Paralyzed.
+  const spider = at(npc("spider", "phase-spider", 32), 0)
+  const bitten = strike({ attacker: spider, target: { ...at(thalbern, 5), hitPoints: 5 }, weapon: "bite", dice: [15], roll: () => 4 })
+  assert.equal(bitten.target.hitPoints, 0)
+  assert.equal((bitten.target as { deathSaves?: { stable?: boolean } }).deathSaves?.stable, true)
+  assert.ok(bitten.target.conditions?.some((c) => c.id === "poisoned"))
+  assert.ok(bitten.target.conditions?.some((c) => c.id === "paralyzed"))
 })

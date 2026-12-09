@@ -17,7 +17,9 @@ import { damageOnSave, rescueWords, withRescueSpent } from "./save-rules"
 import { shapeOf } from "./shape"
 import { areEnemies } from "./sides"
 import { coverBonus, type Floor, type Point, sizeOf } from "./space"
+import { applySpellDamageReduction } from "./spell-effects"
 import { type Cast, type Castee, rollSave, type SaveRoll, spellById } from "./spells"
+import { creatureTypeOf } from "./spell-mechanics/enchantments"
 
 /**
  * What a stat block gives its creature beyond its attacks and its Spellcasting, read off the block: the Bonus Actions
@@ -45,6 +47,8 @@ export type BlockBonus =
   | { feature: MonsterFeature; takes: BonusTake[]; both?: true }
   | { feature: MonsterFeature; casts: string[] }
   | { feature: MonsterFeature; saveAction: BlockAction }
+  | { feature: MonsterFeature; teleport: number }
+  | { feature: MonsterFeature; jump: number }
 
 /** One of a stat block's actions that is a save, as read. */
 export type BlockAction = {
@@ -57,6 +61,10 @@ export type BlockAction = {
   area?: Area
   /** Only enemies are affected by the area (Planetar's Holy Burst, Rakshasa's Baleful Command). */
   selective?: true
+  /** Target must be able to see the actor (Doppelganger's Unsettling Visage, Ghost's Horrific Visage). */
+  requiresSight?: true
+  /** Creature types that are excluded or automatically succeed (Lich's Disrupt Life on Undead, Vrock's Stunning Screech on Demons). */
+  exemptTypes?: string[]
   /** How far from the creature its one target, or its area's centre, may be, in feet. */
   range?: number
   /** Target must be this size or smaller (Constrictor Snake's Constrict, Bugbear Stalker's Quick Grapple). */
@@ -101,6 +109,10 @@ export function readBlockBonus(feature: MonsterFeature): BlockBonus | { unread: 
     return { unread: "a Bonus Action with a save, an attack or damage" }
   }
   if (feature.saves || feature.attack || feature.damage) return { unread: "a Bonus Action with a save, an attack or damage" }
+  const teleportMatch = new RegExp(`^${SUBJECT} teleports up to (\\d+) feet to an unoccupied space (?:it|${SUBJECT.replace("[Tt]", "t")}) can see\\.$`).exec(feature.text)
+  if (teleportMatch) return { feature, teleport: Number(teleportMatch[1]) }
+  const jumpMatch = new RegExp(`^${SUBJECT} jumps up to (\\d+) feet by spending 10 feet of movement\\.$`).exec(feature.text)
+  if (jumpMatch) return { feature, jump: Number(jumpMatch[1]) }
   const bothTaken = new RegExp(`^${SUBJECT} takes the (Dash|Disengage|Hide) and (Dash|Disengage|Hide) actions\\.$`).exec(feature.text)
   if (bothTaken) {
     return { feature, takes: [TAKES_WORDS[bothTaken[1]], TAKES_WORDS[bothTaken[2]]], both: true }
@@ -111,11 +123,26 @@ export function readBlockBonus(feature: MonsterFeature): BlockBonus | { unread: 
   return { feature, takes: names.map((name) => TAKES_WORDS[name]) }
 }
 
-// "until the end of its next turn", "until the end of the dragon’s next turn", "until the start of the ghost’s next turn".
-const SPAN = `(?: until the (end|start) of (its|${SUBJECT}[’']s) next turn)?`
+// "until the end of its next turn", "until the end of the dragon’s next turn", "until the start of the ghost’s next turn", or "for 1 minute".
+const SPAN = `(?: (?:until the (end|start) of (its|${SUBJECT}[’']s) next turn|(for 1 minute)))?`
 const COND_WORD = "([A-Z][a-z]+)"
 const CONDITION = `the target has the ${COND_WORD}(?: and ${COND_WORD})? conditions?(?: \\(escape DC (\\d+)\\))?${SPAN}`
 const SIZE_WORD = "(Tiny|Small|Medium|Large|Huge|Gargantuan)"
+const EXEMPT_SINGULAR: Record<string, string> = {
+  undead: "undead",
+  construct: "construct",
+  fiend: "fiend",
+  fey: "fey",
+  celestial: "celestial",
+  aberration: "aberration",
+  elemental: "elemental",
+  dragon: "dragon",
+  demons: "fiend",
+  devils: "fiend",
+  fiends: "fiend",
+  constructs: "construct",
+  celestials: "celestial",
+}
 
 /**
  * One of a stat block's actions, read. An action that is a save is read when its words are only these, with the
@@ -158,9 +185,29 @@ export function readBlockAction(feature: MonsterFeature): ActionRead {
   const area = feature.area
   let range: number | undefined
   let selective: true | undefined
+  let requiresSight: true | undefined
+  let exemptTypes: string[] | undefined
   let maxSize: Size | undefined
   let grappledByActor: true | undefined
   let targetCondition: ConditionId | undefined
+  let cleanWho = who
+  const autoExempt = /\s+\((undead|demons|devils|fiends|constructs|celestials) succeed automatically\)$/i.exec(cleanWho)
+  if (autoExempt) {
+    const mapped = EXEMPT_SINGULAR[autoExempt[1].toLowerCase()]
+    if (mapped) exemptTypes = [mapped]
+    cleanWho = cleanWho.slice(0, autoExempt.index)
+  }
+  const sightSuffix = new RegExp(` that can see (?:it|${SUBJECT.replace("[Tt]", "t")})$`).exec(cleanWho)
+  if (sightSuffix) {
+    requiresSight = true
+    cleanWho = cleanWho.slice(0, sightSuffix.index)
+  }
+  const notTypeClause = / that isn[’']t an? (Undead|Construct|Fiend|Fey|Celestial|Aberration|Elemental|Dragon)(?= in an? )/.exec(cleanWho)
+  if (notTypeClause) {
+    const mapped = EXEMPT_SINGULAR[notTypeClause[1].toLowerCase()]
+    if (mapped) exemptTypes = [...(exemptTypes ?? []), mapped]
+    cleanWho = cleanWho.replace(notTypeClause[0], "")
+  }
   const whoPrefix = "each (creature|enemy)(?: and each object that isn[’']t being worn or carried)?"
   const sizes = {
     cone: new RegExp(`^${whoPrefix} in an? (\\d+)-foot Cone$`),
@@ -171,7 +218,7 @@ export function readBlockAction(feature: MonsterFeature): ActionRead {
   }
   if (area) {
     if (area.shape === "cube") return { unread: "an area the engine does not measure" }
-    const shaped = sizes[area.shape].exec(who)
+    const shaped = sizes[area.shape].exec(cleanWho)
     if (!shaped || Number(shaped[2]) !== area.size) return { unread: "who makes the save, in words the reader does not know" }
     if (area.shape === "line" && Number(shaped[3]) !== area.width) return { unread: "who makes the save, in words the reader does not know" }
     if (area.shape === "cylinder" && area.height !== undefined && Number(shaped[3]) !== area.height) return { unread: "who makes the save, in words the reader does not know" }
@@ -179,12 +226,12 @@ export function readBlockAction(feature: MonsterFeature): ActionRead {
     if (area.shape === "sphere") range = Number(shaped[3])
     if (area.shape === "cylinder") range = Number(shaped[4])
   } else {
-    const grappled = new RegExp(`^(?:one|each) creature Grappled by ${SUBJECT.replace("[Tt]", "t")}$`).exec(who)
-    const proneTarget = /^one creature within (\d+) feet that has the Prone condition$/.exec(who)
-    const sized = new RegExp(`^one ${SIZE_WORD} or smaller creature(?: ${SUBJECT.replace("[Tt]", "t")} can see)? within (\\d+) feet$`).exec(who)
+    const grappled = new RegExp(`^(?:one|each) creature Grappled by ${SUBJECT.replace("[Tt]", "t")}$`).exec(cleanWho)
+    const proneTarget = /^one creature within (\d+) feet that has the Prone condition$/.exec(cleanWho)
+    const sized = new RegExp(`^one ${SIZE_WORD} or smaller creature(?: ${SUBJECT.replace("[Tt]", "t")} can see)? within (\\d+) feet$`).exec(cleanWho)
     const one =
-      new RegExp(`^one creature(?: ${SUBJECT.replace("[Tt]", "t")} can see)? within (\\d+) feet$`).exec(who) ??
-      new RegExp(`^one creature within (\\d+) feet that ${SUBJECT.replace("[Tt]", "t")} can see$`).exec(who)
+      new RegExp(`^one creature(?: ${SUBJECT.replace("[Tt]", "t")} can see)? within (\\d+) feet$`).exec(cleanWho) ??
+      new RegExp(`^one creature within (\\d+) feet that ${SUBJECT.replace("[Tt]", "t")} can see$`).exec(cleanWho)
     if (grappled) {
       grappledByActor = true
     } else if (proneTarget) {
@@ -200,18 +247,37 @@ export function readBlockAction(feature: MonsterFeature): ActionRead {
     }
   }
 
-  // What a failure does: damage, a condition (or two), push + prone, or combinations, in these words only.
-  const dealt = damage.length === 1 ? damage[0] : undefined
-  if (damage.length > 1) return { unread: "more than one damage roll" }
-  const damageWords = "(\\d+) \\((\\d+d\\d+(?: [+-] \\d+)?)\\) ([A-Z][a-z]+) damage"
-  const pushProne = new RegExp(`^The target is pushed up to (\\d+) feet straight away from ${SUBJECT.replace("[Tt]", "t")} and has the Prone condition\\.$`)
-  const pushMatch = pushProne.exec(failure)
+  // What a failure does: 1–2 damage rolls, a condition (or two), push (+ optional prone), or combinations, in these words only.
+  if (damage.length > 2) return { unread: "more than two damage rolls" }
+  const singleDamageWords = "(\\d+) \\((\\d+d\\d+(?: [+-] \\d+)?)\\) ([A-Z][a-z]+) damage"
+  const damageWords = `${singleDamageWords}(?: plus ${singleDamageWords})?`
+  const pushClause = `the target is pushed up to (\\d+) feet straight away from ${SUBJECT.replace("[Tt]", "t")}( and has the Prone condition)?`
+  const pushOnly = new RegExp(`^${pushClause.replace("the target", "The target")}\\.$`).exec(failure)
+  const damagePush = new RegExp(`^${damageWords}, and ${pushClause}\\.$`).exec(failure)
   let push: number | undefined
   const conditions: BlockAction["conditions"] = []
-  if (pushMatch) {
-    if (dealt || linked.length !== 1 || linked[0].condition !== "prone") return { unread: "the words and the data disagree on the failure" }
-    push = Number(pushMatch[1])
-    conditions.push({ condition: "prone", lasts: "own" })
+  const verifyDamage = (words: RegExpExecArray): string | undefined => {
+    const parsed: { avg: number; dice: string; type: string }[] = [{ avg: Number(words[1]), dice: words[2], type: words[3].toLowerCase() }]
+    if (words[4]) parsed.push({ avg: Number(words[4]), dice: words[5], type: words[6].toLowerCase() })
+    if (parsed.length !== damage.length) return "the words and the data disagree on the damage"
+    for (let i = 0; i < parsed.length; i++) {
+      if (parsed[i].dice !== damage[i].dice || parsed[i].type !== damage[i].type || parsed[i].avg !== damage[i].average) return "the words and the data disagree on the damage"
+    }
+    return undefined
+  }
+  if (pushOnly) {
+    if (damage.length > 0) return { unread: "the words and the data disagree on the failure" }
+    const hasProne = !!pushOnly[2]
+    if (hasProne ? linked.length !== 1 || linked[0].condition !== "prone" : linked.length !== 0) return { unread: "the words and the data disagree on the failure" }
+    push = Number(pushOnly[1])
+    if (hasProne) conditions.push({ condition: "prone", lasts: "own" })
+  } else if (damagePush) {
+    const bad = verifyDamage(damagePush)
+    if (bad) return { unread: bad }
+    const hasProne = !!damagePush[8]
+    if (hasProne ? linked.length !== 1 || linked[0].condition !== "prone" : linked.length !== 0) return { unread: "the words and the data disagree on the failure" }
+    push = Number(damagePush[7])
+    if (hasProne) conditions.push({ condition: "prone", lasts: "own" })
   } else {
     const shapes: { pattern: RegExp; damage: boolean; condition: boolean }[] = [
       { pattern: new RegExp(`^${damageWords}\\.$`), damage: true, condition: false },
@@ -221,24 +287,27 @@ export function readBlockAction(feature: MonsterFeature): ActionRead {
     const shape = shapes.find((entry) => entry.pattern.test(failure))
     if (!shape) return { unread: "a failure the reader does not know" }
     const words = shape.pattern.exec(failure) as RegExpExecArray
-    if (shape.damage !== !!dealt) return { unread: "the words and the data disagree on the failure" }
-    if (dealt && (words[2] !== dealt.dice || words[3].toLowerCase() !== dealt.type || Number(words[1]) !== dealt.average)) return { unread: "the words and the data disagree on the damage" }
+    if (shape.damage !== (damage.length > 0)) return { unread: "the words and the data disagree on the failure" }
+    if (shape.damage) {
+      const bad = verifyDamage(words)
+      if (bad) return { unread: bad }
+    }
     if (shape.condition) {
-      const at = shape.damage ? 4 : 1
-      const [named1, named2, escapeWord, edge, whose] = [words[at], words[at + 1], words[at + 2], words[at + 3], words[at + 4]]
+      const at = shape.damage ? 7 : 1
+      const [named1, named2, escapeWord, edge, whose, forMinute] = [words[at], words[at + 1], words[at + 2], words[at + 3], words[at + 4], words[at + 5]]
       const parsedNames = [named1, named2].filter(Boolean).map((w) => w.toLowerCase())
       if (parsedNames.length !== linked.length) return { unread: "the words and the data disagree on the failure" }
       for (let i = 0; i < parsedNames.length; i++) {
         const link = linked[i]
         if (parsedNames[i] !== link.condition) return { unread: "the words and the data disagree on the condition" }
         const escapeDc = escapeWord ? Number(escapeWord) : undefined
-        // With no end in the words, only Prone or Grappled (escape DC N) which end on standing/escaping.
-        if (!edge && link.condition !== "prone" && !(link.condition === "grappled" && escapeDc !== undefined)) return { unread: "a condition with no end the engine keeps" }
-        const lasts = !edge ? "own" : whose === "its" ? (edge === "end" ? "target" : undefined) : edge === "end" ? "source" : "until-source"
+        // With no end in the words, only Prone or Grappled (escape DC N) or "for 1 minute" which the engine keeps.
+        if (!edge && !forMinute && link.condition !== "prone" && !(link.condition === "grappled" && escapeDc !== undefined)) return { unread: "a condition with no end the engine keeps" }
+        const lasts = forMinute ? "own" : !edge ? "own" : whose === "its" ? (edge === "end" ? "target" : undefined) : edge === "end" ? "source" : "until-source"
         if (!lasts) return { unread: "a condition that ends as its bearer's turn starts" }
         conditions.push({
           condition: link.condition,
-          ...(edge ? { span: "turn" as const } : {}),
+          ...(forMinute ? { span: "minute" as const } : edge ? { span: "turn" as const } : {}),
           lasts,
           ...(escapeDc !== undefined ? { escapeDc } : {}),
         })
@@ -254,11 +323,13 @@ export function readBlockAction(feature: MonsterFeature): ActionRead {
     dc: save.dc,
     ...(area ? { area } : {}),
     ...(selective ? { selective } : {}),
+    ...(requiresSight ? { requiresSight } : {}),
+    ...(exemptTypes?.length ? { exemptTypes } : {}),
     ...(range !== undefined ? { range } : {}),
     ...(maxSize ? { maxSize } : {}),
     ...(grappledByActor ? { grappledByActor } : {}),
     ...(targetCondition ? { targetCondition } : {}),
-    damage: dealt?.dice ? [{ dice: dealt.dice, type: dealt.type as DamageTypeId }] : [],
+    damage: damage.flatMap((part) => (part.dice ? [{ dice: part.dice, type: part.type as DamageTypeId }] : [])),
     half: !!save.halfOnSuccess,
     ...(push !== undefined ? { push } : {}),
     conditions,
@@ -350,6 +421,35 @@ export function blockBonusActions(character: Using): { action: BonusAction; rule
         },
       }
       return [{ action: { id, name: feature.name, targeted: true, ...(saveAction.uses ? { uses: saveAction.uses, left } : {}) }, rule }]
+    }
+    if ("teleport" in read) {
+      const id = actionId(feature.name)
+      const rule: BonusActionRule = {
+        id,
+        feature: feature.name,
+        name: feature.name,
+        note: `${feature.name} teleports up to ${read.teleport} feet to an unoccupied space it can see as a Bonus Action.`,
+        disengages: () => true,
+        use: ({ characters, actor }) => ({
+          characters,
+          use: { feature: id, name: feature.name, fact: `${actor.name} uses ${feature.name} to teleport up to ${read.teleport} feet as a Bonus Action.` },
+        }),
+      }
+      return [{ action: { id, name: feature.name, targeted: false }, rule }]
+    }
+    if ("jump" in read) {
+      const id = actionId(feature.name)
+      const rule: BonusActionRule = {
+        id,
+        feature: feature.name,
+        name: feature.name,
+        note: `${feature.name} jumps up to ${read.jump} feet by spending 10 feet of movement as a Bonus Action.`,
+        use: ({ characters, actor }) => ({
+          characters,
+          use: { feature: id, name: feature.name, fact: `${actor.name} uses ${feature.name} to leap up to ${read.jump} feet as a Bonus Action.` },
+        }),
+      }
+      return [{ action: { id, name: feature.name, targeted: false }, rule }]
     }
     if (!("takes" in read)) return []
     if (read.both) {
@@ -484,6 +584,8 @@ export function useBlockAction<T extends Acting>(args: {
     const t = find(id)
     if (!t || isDead(t)) return false
     if (action.selective && !areEnemies(actor, t)) return false
+    if (action.requiresSight && hasCondition(t, "blinded")) return false
+    if (action.exemptTypes?.includes(creatureTypeOf(t))) return false
     if (action.maxSize && !noLargerThan(t, action.maxSize)) return false
     if (action.grappledByActor && !(t.conditions ?? []).some((c) => c.id === "grappled" && c.source === actor.id)) return false
     if (action.targetCondition && !hasCondition(t, action.targetCondition)) return false
@@ -532,8 +634,10 @@ export function useBlockAction<T extends Acting>(args: {
     const evaded = rolled ? settled(0).evaded : undefined
     if (rolled && (!thrown.success || action.half) && !(thrown.success && evaded)) {
       const defenses = defensesOf(target)
-      const amount = settled(damageTaken(rolled, defenses)).amount
-      const struck = withDamage(find(id) as T, amount, { rules: args.rules, types: typesTaken(rolled, defenses) })
+      const raw = settled(damageTaken(rolled, defenses)).amount
+      const shielded = applySpellDamageReduction(find(id) as T, [...new Set(rolled.parts.map((each) => each.type))], raw, args.roll)
+      const amount = shielded.amount
+      const struck = withDamage(shielded.target, amount, { rules: args.rules, types: typesTaken(rolled, defenses) })
       put(afterHarm(struck.character))
       const [part] = rolled.parts
       harm.push({ target: id, kind: "damage", dice: part?.dice ?? [], sides: part?.sides, bonus: part?.bonus ?? 0, type: part?.type, amount })
@@ -631,6 +735,8 @@ export function statBlockLines(character: Using & { featureUses?: Record<string,
       const left = count === undefined ? undefined : Math.max(0, count - (character.featureUses?.[feature.name] ?? 0))
       if (left !== 0) lines.push(`${feature.name}, a Bonus Action${left !== undefined ? ` (${left} left)` : ""}: casts ${listed(read.casts.map((id) => spellName(id)))}.`)
     }
+    if ("teleport" in read) lines.push(`${feature.name}, a Bonus Action: teleports up to ${read.teleport} feet.`)
+    if ("jump" in read) lines.push(`${feature.name}, a Bonus Action: jumps up to ${read.jump} feet for 10 feet of movement.`)
   }
   return lines
 }

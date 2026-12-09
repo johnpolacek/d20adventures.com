@@ -25,11 +25,11 @@ test("every stat block's actions and Bonus Actions are read or left unread with 
   const actions = monsters.flatMap((monster) => (monster.actions ?? []).flatMap((entry) => readBlockAction(entry) ?? []))
   const bonuses = monsters.flatMap((monster) => (monster.bonusActions ?? []).map(readBlockBonus))
   const unread = (list: readonly object[]) => list.filter((entry) => "unread" in entry).length
-  // 146 actions are neither an attack, a Multiattack nor Spellcasting. Of them 69 read: dragon breaths (including
-  // Bronze Repulsion Breath), enemy-only areas, cylinders, multi-condition and size/grapple-gated save actions.
-  assert.deepEqual([actions.length, actions.length - unread(actions), unread(actions)], [146, 69, 77])
-  // 76 Bonus Actions: 28 take Dash/Disengage/Hide (or Dash+Disengage), cast the block's spells, or resolve save Bonus Actions.
-  assert.deepEqual([bonuses.length, bonuses.length - unread(bonuses), unread(bonuses)], [76, 28, 48])
+  // 146 actions are neither an attack, a Multiattack nor Spellcasting. Of them 70 read: dragon breaths (including
+  // Bronze Repulsion Breath), enemy-only areas, cylinders, sight/type-gated saves, multi-condition and size/grapple-gated save actions.
+  assert.deepEqual([actions.length, actions.length - unread(actions), unread(actions)], [146, 70, 76])
+  // 76 Bonus Actions: 35 take Dash/Disengage/Hide (or Dash+Disengage), Teleport/Leap, cast the block's spells, or resolve save Bonus Actions.
+  assert.deepEqual([bonuses.length, bonuses.length - unread(bonuses), unread(bonuses)], [76, 35, 41])
   // A read action's numbers are the data's own.
   for (const monster of monsters) {
     for (const entry of monster.actions ?? []) {
@@ -156,6 +156,11 @@ test("Cunning Action and Nimble Escape are a stat block's Bonus Actions, and Div
       ["lesser-restoration", 3, "Divine Aid"],
     ]
   )
+  // Blink Dog Teleport and Bulette Leap read and run as Bonus Actions.
+  assert.ok("teleport" in readBlockBonus(feature("blink-dog", "Teleport")))
+  assert.ok("jump" in readBlockBonus(feature("bulette", "Leap")))
+  assert.ok(bonusActionsOf(npc("dog", "blink-dog")).some((a) => a.id === "teleport"))
+  assert.ok(bonusActionsOf(npc("bulette", "bulette")).some((a) => a.id === "leap"))
 })
 
 test("a Druid in a Panther's shape takes its Nimble Escape, since the Beast's stat block replaces their game statistics, and loses it as they leave", () => {

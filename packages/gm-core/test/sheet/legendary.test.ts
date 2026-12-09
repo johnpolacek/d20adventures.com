@@ -45,20 +45,17 @@ const no = () => false
 const floor: EncounterFloor = { solids: [], doors: [], places: [], cast: [], party: [], spare: [] }
 
 test("a block's Legendary Actions, read from its words", () => {
-  // "Legendary Action Uses: 3 (4 in Lair)." Pounce: "The dragon moves up to half its Speed, and it makes one Rend
-  // attack." Commanding Presence and Fiery Rays cast Command and Scorching Ray with Spellcasting.
+  // "Legendary Action Uses: 3 (4 in Lair)." Pounce, Commanding Presence (Command level 2), and Fiery Rays (Scorching Ray) all read.
   const red = readLegendaryActions(monsterById.get("adult-red-dragon") as never)
   assert.ok(red && !("unread" in red))
   assert.equal(red.uses, 3)
   assert.equal(red.inLair, 4)
-  assert.deepEqual(red.options, [{ name: "Pounce", attacks: ["rend"], move: { kind: "walk" } }])
-  assert.deepEqual(
-    red.skipped.map((entry) => [entry.name, entry.kind]),
-    [
-      ["Commanding Presence", "spell"],
-      ["Fiery Rays", "spell"],
-    ]
-  )
+  assert.deepEqual(red.options, [
+    { name: "Commanding Presence", attacks: [], spell: { id: "command", level: 2 }, oncePerRound: true },
+    { name: "Fiery Rays", attacks: [], spell: { id: "scorching-ray" }, oncePerRound: true },
+    { name: "Pounce", attacks: ["rend"], move: { kind: "walk" } },
+  ])
+  assert.deepEqual(red.skipped, [])
   // "Legendary Action Uses: 3." Charging Horn moves "without provoking Opportunity Attacks". Shimmering Shield gives
   // Temporary Hit Points and Armor Class, which no option the engine reads does.
   const horn = readLegendaryActions(monsterById.get("unicorn") as never)
@@ -90,13 +87,13 @@ test("all 330 blocks: who has Legendary Actions and Legendary Resistance, and wh
   const all = read.flatMap((found) => ("options" in found ? [found] : []))
   assert.equal(
     all.reduce((sum, found) => sum + found.options.length, 0),
-    27
+    63
   )
   const kinds: Record<string, number> = {}
   for (const found of all) for (const entry of found.skipped) kinds[entry.kind] = (kinds[entry.kind] ?? 0) + 1
-  // 27 cast a spell. 22 force a save, left to the actions with a save. 3 use another action: Psychic Drain, Storm
-  // Bolt, Glare. 3 have words no reader takes: Deathly Teleport, World-Shaking Movement, Shimmering Shield.
-  assert.deepEqual(kinds, { spell: 27, save: 22, action: 3, words: 3 })
+  // 63 of 82 options read (all 27 attack options, all 27 spellcasting options, 7 save actions including Disrupt Life,
+  // Cold Gale, Thunderclap, Blinding Gaze & Radiant Teleport, plus Kraken's Storm Bolt and Mummy Lord's action ref).
+  assert.deepEqual(kinds, { action: 1, save: 15, words: 3 })
   // Every Legendary block has Legendary Resistance, and so do the Balor and the Pit Fiend, which have no Legendary
   // Actions. None of the 19 in the adventures has either.
   const resists = monsters.filter((monster) => legendaryResistanceOf({ type: "npc", statBlock: monster.id }))
@@ -245,4 +242,32 @@ test("the Unicorn's Charging Horn, and none after three uses", () => {
   // After three uses this round, none.
   const tired = { ...horn, featureUses: { [LEGENDARY_ACTIONS]: 3 } }
   assert.equal(legendaryActionsAfter({ characters: [beside, far, tired], endedId: "thalbern", floor, d20: falls(), roll: twos, ask: no }).taken.length, 0)
+})
+
+test("Legendary save actions and spellcasting execute with once-per-round lockout and regain on turn start", () => {
+  // Lich: Disrupt Life (20-ft Emanation CON save, 9d6 Necrotic, once per round) and Frightening Gaze (Fear, once per round).
+  // Stand Lich at (0,0) and a sturdy party champion at (15,0) so Lich takes Disrupt Life first, then Frightening Gaze.
+  const lich: Character = { id: "lich", name: "The Lich", type: "npc", statBlock: "lich", hitPoints: 315, initiative: 14, position: { x: 0, y: 0 } }
+  const champion = { id: "champ", name: "Champion", type: "npc", statBlock: "knight", side: "party" as const, hitPoints: 52, initiative: 15, position: { x: 15, y: 0 } }
+  const first = legendaryActionsAfter({ characters: [champion, lich], endedId: "champ", floor, d20: falls(2), roll: twos, ask: no })
+  assert.equal(first.taken.length, 1)
+  assert.equal(first.taken[0].name, "Disrupt Life")
+  const afterLich = first.characters.find((c) => c.id === "lich")!
+  assert.equal(afterLich.featureUses?.["Legendary Action: Disrupt Life"], 1)
+  assert.ok((first.characters.find((c) => c.id === "champ")?.hitPoints ?? 52) < 52)
+
+  // Second turn ends: Disrupt Life is locked out for the round, so Lich falls through to Frightening Gaze (Fear).
+  const second = legendaryActionsAfter({
+    characters: first.characters,
+    endedId: "champ",
+    floor,
+    d20: falls(2),
+    roll: twos,
+    ask: no,
+  })
+  assert.equal(second.taken[0]?.name, "Frightening Gaze")
+
+  // Regaining Legendary Actions at turn start clears both total uses and once-per-round locks.
+  const reset = withLegendaryActionsRegained(second.characters.find((c) => c.id === "lich")!)
+  assert.deepEqual(reset.featureUses, {})
 })

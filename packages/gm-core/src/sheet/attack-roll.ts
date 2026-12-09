@@ -180,7 +180,7 @@ export function attackRequirement(ask: AttackAsk): { roll: RequiredAttack } | { 
 }
 
 // Whether a stat block's attack gives a charge anything: damage, or a condition.
-const charges = (attack: Attack): boolean => !!attack.gated?.some((part) => part.charge) || !!attack.riders?.some((rider) => rider.kind !== "attach" && rider.gate?.charge !== undefined)
+const charges = (attack: Attack): boolean => !!attack.gated?.some((part) => part.charge) || !!attack.riders?.some((rider) => "gate" in rider && rider.gate?.charge !== undefined)
 
 /** Advantage a feat gives an attack: Grappler's on a creature the attacker has Grappled. */
 function featModes(attacker: InScene, target: InScene): ModeSource[] {

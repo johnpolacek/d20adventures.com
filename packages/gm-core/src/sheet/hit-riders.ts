@@ -7,7 +7,7 @@ import type { CheckResult, Roller } from "./check"
 import type { HitRider } from "./class-rules"
 import type { ConditionEntry, ConditionSpan } from "./condition-entry"
 import { conditionName, withCondition, withoutCondition } from "./conditions"
-import { afterHarm, type DeathRules, withDamage } from "./death"
+import { afterHarm, type DeathRules, killed, stable, withDamage } from "./death"
 import { deriveSheet } from "./derive"
 import { hasFeature } from "./feature-rules"
 import type { ConditionChange } from "./harm"
@@ -15,7 +15,7 @@ import { hitPointsOf } from "./hit-points"
 import { typesTaken } from "./monster-traits"
 import { type Rescued, saveCheck, withSaveAnswered } from "./save-rules"
 import { shapeOf } from "./shape"
-import { attackReach, feetBetween, type Point, type Standing, sizeOf } from "./space"
+import { attackReach, feetBetween, moveToward, type Point, type Standing, sizeOf } from "./space"
 import { type Castee, rollSave } from "./spells"
 import type { TurnEffect } from "./turn-effect"
 
@@ -40,7 +40,7 @@ import type { TurnEffect } from "./turn-effect"
  * text holds a word the engine does not run is left unread, with the reason, and the game master tells it.
  */
 export type BlockRider =
-  | { kind: "condition"; conditions: ConditionId[]; span: ConditionSpan; gate?: Gate; save?: { ability: AbilityId; dc: number } }
+  | { kind: "condition"; conditions: ConditionId[]; span: ConditionSpan; gate?: Gate; save?: { ability: AbilityId; dc: number }; blocksHealing?: true }
   | {
       kind: "grapple"
       escape: number
@@ -53,8 +53,13 @@ export type BlockRider =
       hinders?: true
       /** The attack, by id, that cannot be made at the one held: a crocodile's Tail. */
       spares?: string
+      /** Target cannot teleport while Grappled (Tarrasque's Bite). */
+      barsTeleport?: true
     }
   | { kind: "attach"; drain: { dice: string; type: DamageTypeId }; bars: string }
+  | { kind: "pull"; feet: number; prone?: true; gate?: Gate }
+  | { kind: "kill-at-zero" }
+  | { kind: "stable-paralyzed-at-zero" }
 
 /** The gates a rider's text puts on it: the target no larger than a size, a charge, and the creature types it spares. */
 export type Gate = { size?: Size; charge?: number; notTypes?: string[]; notElf?: true }
@@ -88,9 +93,55 @@ const lastGrapple = (riders: BlockRider[]) => [...riders].reverse().find((rider)
 
 const CLAUSES: Clause[] = [
   // ", and the target has the Poisoned condition until the start of the assassin's next turn."
+  // Optional follow-up: " Until this poison ends, the target can't regain Hit Points." / " While Poisoned, the target can't regain Hit Points."
   {
-    pattern: new RegExp(String.raw`^, and the target has the ${COND}(?: and ${COND})? conditions? until the (?:start|end) of (?:the [a-z]+'s|its) next turn\.`),
-    read: (match, riders) => [...riders, { kind: "condition", conditions: [match[1], match[2]].filter(Boolean).map(condition), span: "turn" }],
+    pattern: new RegExp(
+      String.raw`^, and the target has the ${COND}(?: and ${COND})? conditions? until the (?:start|end) of (?:the [a-z]+'s|its) next turn\.(?:\s+(?:Until this poison ends|While Poisoned), the target can't regain Hit Points\.)?`
+    ),
+    read: (match, riders) => [
+      ...riders,
+      {
+        kind: "condition",
+        conditions: [match[1], match[2]].filter(Boolean).map(condition),
+        span: "turn",
+        ...(match[0].includes("can't regain Hit Points") ? { blocksHealing: true as const } : {}),
+      },
+    ],
+  },
+  // ", and the target has the Grappled condition (escape DC 20). Until the grapple ends, the target has the Restrained condition and can't teleport."
+  {
+    pattern: /^, and the target has the Grappled condition \(escape DC (\d+)\)\. Until the grapple ends, the target has the Restrained condition( and can't teleport)?\./,
+    read: (match, riders) => [
+      ...riders,
+      {
+        kind: "grapple",
+        escape: Number(match[1]),
+        parts: 1,
+        with: ["restrained" as const],
+        ...(match[2] ? { barsTeleport: true as const } : {}),
+      },
+    ],
+  },
+  // ". If the target is a Huge or smaller creature, the balor pulls the target up to 25 feet straight toward itself, and the target has the Prone condition."
+  {
+    pattern: new RegExp(
+      String.raw`^\.\s+If the target is a ${SIZE} or smaller creature, the [a-z]+ pulls the target up to (\d+) feet straight toward itself(, and the target has the Prone condition)?\.`
+    ),
+    read: (match, riders) => [
+      ...riders,
+      { kind: "pull", feet: Number(match[2]), ...(match[3] ? { prone: true as const } : {}), gate: { size: match[1] as Size } },
+    ],
+  },
+  // " The target dies if it is reduced to 0 Hit Points by this attack. Its body is then absorbed into the mouther, leaving only equipment behind."
+  {
+    pattern: /^\s*The target dies if it is reduced to 0 Hit Points by this attack\.(?:\s+Its body is then absorbed into the [a-z]+, leaving only equipment behind\.)?/,
+    read: (_match, riders) => [...riders, { kind: "kill-at-zero" }],
+  },
+  // ". If this damage reduces the target to 0 Hit Points, the target becomes Stable, and it has the Poisoned condition for 1 hour. While Poisoned, the target also has the Paralyzed condition."
+  {
+    pattern:
+      /^\.\s+If (?:this damage reduces the target|the target is reduced) to 0 Hit Points(?: by this attack)?, the target becomes Stable(?:, and it| but) has the Poisoned condition for 1 hour\. While (?:it has the )?Poisoned(?: condition)?, the target (?:also )?has the Paralyzed condition\./,
+    read: (_match, riders) => [...riders, { kind: "stable-paralyzed-at-zero" }],
   },
   // ". If the target is a Medium or smaller creature, it has the Prone condition.", with a charge before the hit.
   {
@@ -213,7 +264,25 @@ function readAnew(action: MonsterFeature): Reading {
   }
   // The numbers are the typed data's: the reading must give the same conditions, escape DC and save.
   const typed = [...new Set((action.conditions ?? []).map((link) => link.condition))].sort().join(",")
-  const given = [...new Set(riders.flatMap((rider) => (rider.kind === "condition" ? rider.conditions : rider.kind === "grapple" ? ["grappled" as const, ...(rider.with ?? [])] : [])))].sort().join(",")
+  const given = [
+    ...new Set(
+      riders.flatMap((rider) =>
+        rider.kind === "condition"
+          ? rider.conditions
+          : rider.kind === "grapple"
+            ? ["grappled" as const, ...(rider.with ?? [])]
+            : rider.kind === "pull"
+              ? rider.prone
+                ? (["prone"] as const)
+                : []
+              : rider.kind === "stable-paralyzed-at-zero"
+                ? (["poisoned", "paralyzed"] as const)
+                : []
+      )
+    ),
+  ]
+    .sort()
+    .join(",")
   if (typed !== given) return { unread: `the text gives ${given || "no condition"} where the data types ${typed || "none"}` }
   const grapple = riders.find((rider) => rider.kind === "grapple")
   if ((grapple?.kind === "grapple" ? grapple.escape : undefined) !== action.escapeDc) return { unread: "an escape DC that differs from the typed one" }
@@ -348,7 +417,7 @@ export function blockRidersOnHit<T extends Target>(args: {
   // Rescues of the target's saves that another answered (Countercharm), for the caller to spend on that one.
   const spent: Rescued[] = []
   const by = args.attacker.id ?? ""
-  if (!args.attack.riders?.length || isDown(target) || isDead(target)) return { target, riders, conditions, spent }
+  if (!args.attack.riders?.length || isDead(target)) return { target, riders, conditions, spent }
   const acted = !!(target as { isComplete?: boolean }).isComplete
   const give = (id: ConditionId, span: ConditionSpan, attack?: string) => {
     const given = withCondition(target, { id, source: by, span, ...(attack ? { attack } : {}) }, { acted, present: args.present })
@@ -358,7 +427,35 @@ export function blockRidersOnHit<T extends Target>(args: {
     return true
   }
   const names = (ids: readonly ConditionId[]) => ids.map(conditionName).join(" and ")
+  // Riders that specifically trigger when the blow drops the target to 0 Hit Points.
+  if (isDown(target)) {
+    for (const rider of args.attack.riders) {
+      if (rider.kind === "kill-at-zero") {
+        target = killed(target as Parameters<typeof killed>[0]) as T
+        riders.push(told(`{target} is reduced to 0 hit points and dies outright, absorbed by {attacker}.`))
+      } else if (rider.kind === "stable-paralyzed-at-zero") {
+        target = stable(target as Parameters<typeof stable>[0]) as T
+        give("poisoned", "lasting")
+        give("paralyzed", "lasting")
+        riders.push(told(`{target} drops to 0 hit points but becomes Stable, Poisoned and Paralyzed for 1 hour.`))
+      }
+    }
+    return { target, riders, conditions, spent }
+  }
   for (const rider of args.attack.riders) {
+    if (rider.kind === "kill-at-zero" || rider.kind === "stable-paralyzed-at-zero") continue
+    if (rider.kind === "pull") {
+      if (!gateHolds(rider.gate, target, args.charged ?? 0)) continue
+      const from = (target as Standing).position
+      const toward = args.attacker.position
+      if (from && toward) {
+        const pulled = moveToward(from, toward, rider.feet, 5)
+        target = { ...target, position: pulled.at }
+      }
+      const knocked = rider.prone ? give("prone", "turn") : false
+      riders.push(told(`{attacker} pulls {target} up to ${rider.feet} feet closer${knocked ? " and knocks them Prone" : ""}.`))
+      continue
+    }
     if (rider.kind === "attach") {
       if (target.turnEffects?.some((effect) => effect.id === "attached" && effect.by === by)) continue
       target = { ...target, turnEffects: [...(target.turnEffects ?? []), { id: "attached", by, turns: 2 }] }
@@ -431,7 +528,17 @@ export function blockRidersOnHit<T extends Target>(args: {
       continue
     }
     const given = rider.conditions.filter((id) => give(id, rider.span))
-    if (given.length) riders.push(told(`{target} has the ${names(given)} condition${rider.conditions.includes("prone") ? "" : " until their next turn is over"}.`))
+    if (given.length) {
+      if (rider.blocksHealing) {
+        const prev = (target as { turnEffects?: readonly TurnEffect[] }).turnEffects ?? []
+        target = { ...target, turnEffects: [...prev.filter((e) => e.id !== "no-healing"), { id: "no-healing", by, turns: 1 }] }
+      }
+      riders.push(
+        told(
+          `{target} has the ${names(given)} condition${rider.conditions.includes("prone") ? "" : " until their next turn is over"}${rider.blocksHealing ? " and cannot regain hit points while it lasts" : ""}.`
+        )
+      )
+    }
   }
   return { target, riders, conditions, spent }
 }

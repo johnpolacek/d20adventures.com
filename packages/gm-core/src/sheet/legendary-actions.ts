@@ -10,7 +10,10 @@ import { afterHarm, type DeathRules } from "./death"
 import { takeMove } from "./moves"
 import type { EncounterFloor } from "./placement"
 import { type Ask, attackWithReactions, moveWithReactions, type OpportunityAttackMade, type ReactionTaken } from "./reactions"
-import { moveToward, type Point, sizeOf, solidAt, speedOf, stopShortFor } from "./space"
+import { moveToward, type Point, sizeOf, solidAt, speedOf, stopShortFor, within } from "./space"
+import { spellLabel } from "./spell-labels"
+import { castSpell, spellById } from "./spells"
+import { type BlockAction, readBlockAction, useBlockAction } from "./stat-block-actions"
 
 /**
  * Legendary Actions by the SRD 5.2.1 rules (page 257, and each block's section): a Legendary creature has a number of
@@ -35,8 +38,15 @@ export const LEGENDARY_ACTIONS = "Legendary Actions"
 /** How an option moves before its attack: up to half its Speed, with or without drawing Opportunity Attacks, or a Teleport of some feet. */
 export type LegendaryMove = { kind: "walk"; disengaged?: true } | { kind: "teleport"; feet: number }
 
-/** An option the engine can take: one attack, with any of the block's attacks it names, by id, after the move it gives. */
-export type LegendaryOption = { name: string; attacks: string[]; move?: LegendaryMove }
+/** An option the engine can take: an attack, a Legendary spell cast, or a Legendary save action, optionally once per round. */
+export type LegendaryOption = {
+  name: string
+  attacks: string[]
+  move?: LegendaryMove
+  spell?: { id: string; level?: number }
+  saveAction?: BlockAction
+  oncePerRound?: true
+}
 
 /** Why an option is not read: it casts a spell, forces a saving throw, uses another of the block's actions, or has words left over. */
 export type LegendaryUnread = { name: string; kind: "spell" | "save" | "action" | "words"; reason: string }
@@ -68,16 +78,66 @@ export function readLegendaryActions(monster: Monster): LegendaryActions | { unr
   for (const feature of section.actions) {
     const { name, text } = feature
     const skip = (kind: LegendaryUnread["kind"], reason: string) => skipped.push({ name, kind, reason })
+    const onceRe = new RegExp(`(?:\\s+Failure or Success:)?\\s+${subject} can[’']t take this action again until the start of its next turn\\.$`)
+    const oncePerRound = onceRe.test(text)
+    const stripped = oncePerRound ? text.replace(onceRe, "").trim() : text
+    if (feature.spellcasting?.spells?.length === 1) {
+      const [cast] = feature.spellcasting.spells
+      const spell = spellById.get(cast.id)
+      const levelMatch = /level (\d+) version/i.exec(cast.note ?? "")
+      const level = levelMatch ? Number(levelMatch[1]) : undefined
+      if (spell && spellLabel(spell) !== "told") {
+        options.push({
+          name,
+          attacks: [],
+          spell: { id: cast.id, ...(level ? { level } : {}) },
+          ...(oncePerRound ? { oncePerRound: true as const } : {}),
+        })
+        continue
+      }
+      skip("spell", "casts a spell the engine leaves told")
+      continue
+    }
     if (feature.spellcasting) {
       skip("spell", "casts a spell, which a Legendary Action does not run")
       continue
     }
     if (feature.saves) {
-      skip("save", "forces a saving throw, left to the actions with a save")
+      let saveText = stripped
+      let move: LegendaryMove | undefined
+      const tpPrefix = new RegExp(`^${subject} teleports up to (\\d+) feet to an unoccupied space it can see\\.\\s+`).exec(saveText)
+      if (tpPrefix) {
+        move = { kind: "teleport", feet: Number(tpPrefix[1]) }
+        saveText = saveText.slice(tpPrefix[0].length).replace(/ at its destination space\./, ".")
+      }
+      const cleanSaves = oncePerRound ? feature.saves.map(({ failureOrSuccess: _, ...rest }) => rest) : feature.saves
+      const parsed = readBlockAction({ ...feature, text: saveText, saves: cleanSaves, ...(oncePerRound ? { uses: undefined } : {}) })
+      if (parsed && !("unread" in parsed)) {
+        options.push({
+          name,
+          attacks: [],
+          saveAction: parsed,
+          ...(move ? { move } : {}),
+          ...(oncePerRound ? { oncePerRound: true as const } : {}),
+        })
+        continue
+      }
+      skip("save", parsed && "unread" in parsed ? parsed.unread : "forces a saving throw, left to the actions with a save")
       continue
     }
-    const used = new RegExp(`^${subject} uses (${NAME})\\.`).exec(text) ?? new RegExp(` it uses (${NAME})\\b`).exec(text)
+    const used = new RegExp(`^${subject} uses (${NAME})\\.$`).exec(stripped) ?? new RegExp(` it uses (${NAME})\\b`).exec(stripped)
     if (used) {
+      const ref = (monster.actions ?? []).find((entry) => entry.name === used[1])
+      const parsed = ref && !new RegExp(` it uses (${NAME})\\b`).test(stripped) ? readBlockAction(ref) : undefined
+      if (parsed && !("unread" in parsed)) {
+        options.push({
+          name,
+          attacks: [],
+          saveAction: parsed,
+          ...(oncePerRound ? { oncePerRound: true as const } : {}),
+        })
+        continue
+      }
       skip("action", `uses ${used[1]}, another of its actions, left to the actions it names`)
       continue
     }
@@ -119,16 +179,28 @@ export function legendaryActionsOf(character: Holder): (LegendaryActions & { lef
   return { ...read, left: Math.max(0, read.uses - (character.featureUses?.[LEGENDARY_ACTIONS] ?? 0)) }
 }
 
-/** The creature as its own turn begins: every use regained. One with none spent comes back as it was. */
+const LEGENDARY_ONCE_PREFIX = "Legendary Action: "
+
+/** The creature as its own turn begins: every use and once-per-round Legendary Action regained. */
 export function withLegendaryActionsRegained<T extends Holder>(character: T): T {
-  if (!character.featureUses?.[LEGENDARY_ACTIONS]) return character
-  const { [LEGENDARY_ACTIONS]: _, ...featureUses } = character.featureUses
+  if (!character.featureUses) return character
+  const hasAny =
+    LEGENDARY_ACTIONS in character.featureUses || Object.keys(character.featureUses).some((key) => key.startsWith(LEGENDARY_ONCE_PREFIX))
+  if (!hasAny) return character
+  const featureUses: Record<string, number> = {}
+  for (const [key, value] of Object.entries(character.featureUses)) {
+    if (key !== LEGENDARY_ACTIONS && !key.startsWith(LEGENDARY_ONCE_PREFIX)) featureUses[key] = value
+  }
   return { ...character, featureUses }
 }
 
-const withLegendaryActionSpent = <T extends Holder>(character: T): T => ({
+const withLegendaryActionSpent = <T extends Holder>(character: T, option?: LegendaryOption): T => ({
   ...character,
-  featureUses: { ...character.featureUses, [LEGENDARY_ACTIONS]: (character.featureUses?.[LEGENDARY_ACTIONS] ?? 0) + 1 },
+  featureUses: {
+    ...character.featureUses,
+    [LEGENDARY_ACTIONS]: (character.featureUses?.[LEGENDARY_ACTIONS] ?? 0) + 1,
+    ...(option?.oncePerRound ? { [`${LEGENDARY_ONCE_PREFIX}${option.name}`]: 1 } : {}),
+  },
 })
 
 type Legend = Parameters<typeof attackWithReactions>[0]["characters"][number] & InScene & { initiative?: number; featureUses?: Record<string, number> }
@@ -200,26 +272,92 @@ export function legendaryActionsAfter<T extends Legend>(args: {
     const read = legendaryActionsOf(legend)
     if (!read || !canTakeLegendaryAction(legend)) continue
     const enemies = characters.filter((other) => attackable(legend, other))
+    const readyOptions = read.options.filter((option) => !option.oncePerRound || !legend.featureUses?.[`${LEGENDARY_ONCE_PREFIX}${option.name}`])
     // The nearest enemy an option's attack reaches now, with no move.
-    const reached = read.options.flatMap((option) =>
-      enemies.flatMap((target) => {
-        const best = bestAttack(legend, option, target, characters, args.floor)
-        return best ? [{ option, target, ...best }] : []
-      })
-    )
+    const reached = readyOptions
+      .filter((option) => option.attacks.length > 0)
+      .flatMap((option) =>
+        enemies.flatMap((target) => {
+          const best = bestAttack(legend, option, target, characters, args.floor)
+          return best ? [{ option, target, ...best }] : []
+        })
+      )
     const near = nearestEnemy(
       legend,
       reached.map((entry) => entry.target)
     )
     const now = near && reached.find((entry) => entry.target.id === near.id)
-    // Otherwise an option that moves, toward the nearest enemy who stands on the floor.
+    // Otherwise an option that moves and attacks, toward the nearest enemy who stands on the floor.
     const goal = now ? undefined : nearestEnemy(legend, args.floor && legend.position ? enemies.filter((other) => other.position) : [])
-    const mover = goal && read.options.find((option) => option.move)
-    const option = now?.option ?? mover
+    const mover = goal && readyOptions.find((option) => option.move && option.attacks.length > 0)
+    // Otherwise a save action or spellcasting Legendary option when an enemy is present.
+    const anyEnemy = now || mover ? undefined : nearestEnemy(legend, enemies)
+    const saveOption = anyEnemy
+      ? readyOptions.find((option) => {
+          if (!option.saveAction) return false
+          const maxDist = option.saveAction.range ?? option.saveAction.area?.size
+          if (!maxDist || !legend.position || !anyEnemy.position) return true
+          return within({ at: legend.position, size: sizeOf(legend) }, { at: anyEnemy.position, size: sizeOf(anyEnemy) }, maxDist)
+        })
+      : undefined
+    const spellOption = anyEnemy && !saveOption ? readyOptions.find((option) => option.spell) : undefined
+    const option = now?.option ?? mover ?? saveOption ?? spellOption
     if (!option) continue
-    put(withLegendaryActionSpent(legend))
+    put(withLegendaryActionSpent(legend, option))
     const left = read.left - 1
     const name = legend.name
+    const lair = read.inLair ? ` (${read.inLair} in its lair)` : ""
+    if (option.saveAction && anyEnemy) {
+      const targetIds = option.saveAction.area ? enemies.map((enemy) => enemy.id) : [anyEnemy.id]
+      const res = useBlockAction({
+        characters: characters as unknown as Parameters<typeof useBlockAction>[0]["characters"],
+        actorId: id,
+        action: option.saveAction.id,
+        actionData: option.saveAction,
+        targets: targetIds,
+        floor: args.floor,
+        d20: args.d20,
+        roll: args.roll,
+        rules: args.rules,
+      })
+      characters = res.characters as unknown as T[]
+      taken.push({
+        by: id,
+        name: option.name,
+        target: anyEnemy.id,
+        opportunity: [],
+        reactions: [],
+        text: `${name} takes a Legendary Action after ${ended.name}'s turn: ${option.name}. ${res.facts.join(" ")} ${left} of ${read.uses} uses left this round${lair}.`,
+      })
+      continue
+    }
+    if (option.spell && anyEnemy) {
+      const spell = spellById.get(option.spell.id)
+      if (spell) {
+        const res = castSpell({
+          characters: characters as unknown as Parameters<typeof castSpell>[0]["characters"],
+          casterId: id,
+          spell,
+          level: option.spell.level,
+          targets: spell.range.kind === "self" && !spell.range.area ? [id] : [anyEnemy.id],
+          floor: args.floor,
+          d20: args.d20,
+          roll: args.roll,
+          rules: args.rules,
+          noSlot: true,
+        })
+        characters = res.characters as unknown as T[]
+        taken.push({
+          by: id,
+          name: option.name,
+          target: anyEnemy.id,
+          opportunity: [],
+          reactions: [],
+          text: `${name} takes a Legendary Action after ${ended.name}'s turn: ${option.name} (${spell.name}). ${res.facts.join(" ")} ${left} of ${read.uses} uses left this round${lair}.`,
+        })
+        continue
+      }
+    }
     const opportunity: OpportunityAttackMade[] = []
     // What the areas on the floor did to it as it walked (../spell-rounds `areasWalked`).
     const walkedThrough: string[] = []
@@ -301,7 +439,6 @@ export function legendaryActionsAfter<T extends Legend>(args: {
     const goes = moved ? (teleported ? ` It teleports ${moved} feet` : ` It moves ${moved} feet`) : ""
     const toward = goes && (attacked?.target ?? goal) ? ` toward ${(attacked?.target ?? goal)?.name}` : ""
     const strikes = attacked ? `${goes ? " and makes" : " It makes"} one ${attacked.attack.name} attack at ${attacked.target.name}.` : goes ? "." : ""
-    const lair = read.inLair ? ` (${read.inLair} in its lair)` : ""
     taken.push({
       by: id,
       name: option.name,
