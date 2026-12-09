@@ -1,11 +1,13 @@
 import type { Focus } from "./sheet/focus"
 import type { z } from "zod"
 import type { ActiveHotspot, EncounterMode, SpotlightMode } from "./sheet/encounter-mode"
+import type { HazardRuntimeState } from "./sheet/hazards-state"
 import type { MerchantRuntimeState, PartyPack } from "./sheet/party-pack"
 import type { EncounterFloor } from "./sheet/placement"
 import type { PendingReaction } from "./sheet/reactions"
 import type { Sheet } from "./sheet/sheet"
 import type { StoryBeat, StoryBy } from "./story/beats"
+import type { CrimeRuntimeState } from "./story/crime-state"
 import type { TurnMerge } from "./story/merge-turn"
 import type { StoryCleanStats, StoryPlace } from "./story/clean"
 import type { KnownFact } from "./story/knowledge"
@@ -89,6 +91,10 @@ export type AdventureRecord = {
   partyPack?: PartyPack
   // Per-adventure merchant stock, buyback, and haggle state keyed by merchant id: see sheet/party-pack.ts.
   merchants?: Record<string, MerchantRuntimeState>
+  // Per-adventure locks, traps, hidden secrets, and stolen pocket state: see sheet/hazards-state.ts.
+  hazards?: HazardRuntimeState
+  // Per-adventure witness alerts, fines, and watchhouse jail state: see story/crime-state.ts.
+  crime?: CrimeRuntimeState
   // The paragraphs that show created heroes in the start encounter's intro, by hero id: see story/authored.ts.
   arrivals?: Record<string, string>
 }
@@ -125,6 +131,10 @@ export type WikiTurnCommit = Omit<NewTurn, "encounterId"> & {
   worldState?: WorldState
   // Updated shared Party Pack (overflow loot & party coin) to store on the adventure.
   partyPack?: PartyPack
+  // Updated lock/trap/secret/stolen state to store on the adventure.
+  hazards?: HazardRuntimeState
+  // Updated crime/witness/jail state to store on the adventure.
+  crime?: CrimeRuntimeState
 }
 
 /** Atomic commit and duplicate/stale-write protection belong to the store. */
@@ -151,6 +161,9 @@ export interface Store {
       status?: "waitingForPlayers" | "active" | "completed"
       partyPack?: PartyPack
       merchants?: Record<string, MerchantRuntimeState>
+      hazards?: HazardRuntimeState
+      crime?: CrimeRuntimeState
+      worldState?: WorldState
     }
   }): Promise<unknown>
   // A hero's rules sheet as a level left it, kept as the hero's own so the next adventure starts from it.

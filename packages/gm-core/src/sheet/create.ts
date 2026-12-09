@@ -17,7 +17,8 @@ import { type ChoiceOffer, choiceOffers, type FeatOffer, featOffer, listSpells, 
 import { useOf } from "./ammunition"
 import { costToCopper } from "./coins"
 import { autoPicks, spellOrder } from "./milestone"
-import { type AbilityScores, type Advancement, abilityScoresSchema, featurePickSchema, type Sheet } from "./sheet"
+import { type AbilityScores, type Advancement, abilityScoresSchema, featurePickSchema, type PackEntry, type Sheet } from "./sheet"
+import { isToolId, toolsOfKind } from "./tools"
 import { spellsOf } from "./spells"
 
 /** The fields of a hero's record that the sheet settles, typed as `PCTemplate` has them. */
@@ -573,8 +574,52 @@ export function createSheet(pick: CreationPick, choices: CreationChoices): { she
   // How many of each ammunition and thrown weapon the kit gives, counted here from the SRD's quantities: a Ranger's
   // 20 Arrows, a Barbarian's 4 Handaxes. The count was once read back out of the gear's words (./ammunition).
   const carried: Record<string, number> = {}
-  for (const item of gear)
-    if (item.id && (equipmentById.get(item.id)?.kind === "ammunition" || useOf(item.id)?.kind === "thrown")) carried[item.id] = (carried[item.id] ?? 0) + item.quantity
+  const packMap = new Map<string, number>()
+  for (const item of gear) {
+    if (!item.id) continue
+    const entry = equipmentById.get(item.id)
+    if (entry?.kind === "ammunition" || useOf(item.id)?.kind === "thrown") {
+      carried[item.id] = (carried[item.id] ?? 0) + item.quantity
+    }
+    if (entry?.kind === "tool" && isToolId(item.id)) {
+      packMap.set(item.id, (packMap.get(item.id) ?? 0) + item.quantity)
+    }
+  }
+  const pack: PackEntry[] = [...packMap.entries()].map(([id, qty]) => ({
+    id,
+    kind: "equipment" as const,
+    ...(qty > 1 ? { count: qty } : {}),
+  }))
+  // Derive chosen tool proficiencies from chosen tool picks (Soldier's gaming set, Bard's instrument, Monk's tool).
+  const chosenTools = new Set<string>()
+  const addChosenTool = (id: string | undefined) => {
+    if (id && isToolId(id)) chosenTools.add(id)
+  }
+  for (const id of Object.values(choices.equipment.classPicks ?? {})) addChosenTool(id)
+  for (const id of Object.values(choices.equipment.backgroundPicks ?? {})) addChosenTool(id)
+  // Fill any remaining class/background tool choice slots deterministically (e.g. Bard's 3 musical instruments or Monk's artisan/instrument) if not covered by equipment picks.
+  const fixedTools = new Set<string>()
+  if (background.toolProficiency && "tool" in background.toolProficiency) fixedTools.add(background.toolProficiency.tool)
+  for (const grant of cls.tools ?? []) if ("tool" in grant) fixedTools.add(grant.tool)
+  if (background.toolProficiency && "oneOfKind" in background.toolProficiency) {
+    const pool = toolsOfKind(background.toolProficiency.oneOfKind)
+    if (!pool.some((t) => chosenTools.has(t.id) || fixedTools.has(t.id)) && pool[0]) chosenTools.add(pool[0].id)
+  }
+  for (const grant of cls.tools ?? []) {
+    if ("choose" in grant) {
+      const pool = grant.from.flatMap((kindId) => toolsOfKind(kindId))
+      let have = pool.filter((t) => chosenTools.has(t.id) || fixedTools.has(t.id)).length
+      for (const candidate of pool) {
+        if (have >= grant.choose) break
+        if (!chosenTools.has(candidate.id) && !fixedTools.has(candidate.id)) {
+          chosenTools.add(candidate.id)
+          have++
+        }
+      }
+    }
+  }
+  for (const id of fixedTools) chosenTools.delete(id)
+  const toolProficiencies = [...chosenTools]
   const advancements = [background_.entry, species_?.entry].filter((entry): entry is Advancement => !!entry)
   const abilityScores = { ...choices.abilityScores }
   for (const [ability, amount] of Object.entries(choices.abilityIncrease) as [AbilityId, number][]) abilityScores[ability] += amount
@@ -590,6 +635,7 @@ export function createSheet(pick: CreationPick, choices: CreationChoices): { she
     classSkills: [...choices.classSkills],
     ...(otherSkills.length ? { otherSkills } : {}),
     ...(choices.expertise?.length ? { expertise: [...choices.expertise] } : {}),
+    ...(toolProficiencies.length ? { toolProficiencies } : {}),
     ...(choices.speciesChoices && Object.keys(choices.speciesChoices).length ? { speciesChoices: { ...choices.speciesChoices } } : {}),
     ...(choices.featureChoices && Object.keys(choices.featureChoices).length ? { featureChoices: { ...choices.featureChoices } } : {}),
     ...(choices.featurePicks && Object.keys(choices.featurePicks).length ? { featurePicks: structuredClone(choices.featurePicks) } : {}),
@@ -604,6 +650,7 @@ export function createSheet(pick: CreationPick, choices: CreationChoices): { she
     ...(advancements.length ? { advancements } : {}),
     ...(Object.keys(carried).length ? { stock: { carried } } : {}),
     ...(copper > 0 ? { copper } : {}),
+    ...(pack.length ? { pack } : {}),
   }
   const all = [...new Set([...problems, ...sheetProblems(built)])]
   return all.length ? { problems: all } : { sheet: built, gear: mergedGear(gear) }

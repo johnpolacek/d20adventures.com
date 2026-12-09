@@ -17,7 +17,9 @@ import {
 } from "@d20/gm-core/sheet/inventory"
 import { coatWeapon, resolveWeaponPoison } from "@d20/gm-core/sheet/poisons"
 import { deriveSheet } from "@d20/gm-core/sheet/derive"
+import { resolveCrimeResponse } from "@d20/gm-core/sheet/crime"
 import { applyHaggleRoll, buyItem, haggleNatural, merchantRefusal, sellItem, type TradeAction, tradeActionSchema } from "@d20/gm-core/sheet/merchants"
+import { type CrimeCommand, crimeCommandSchema } from "@d20/gm-core/story/crime-state"
 import { canAnswerReaction, reactionGuardMessage } from "@d20/gm-core/sheet/reaction-state"
 import type { StoryBeat } from "@d20/gm-core/story/beats"
 import { influenceRollMode } from "@d20/gm-core/story/world-state"
@@ -508,6 +510,8 @@ export type HostedAction =
   | { turnId: string; kind: "inventory"; characterId: string; action: InventoryAction }
   // Deterministic merchant trade (buy/sell/haggle), executed immediately with zero LLM calls.
   | { turnId: string; kind: "trade"; characterId: string; action: TradeAction }
+  // Deterministic fine / watchhouse bail payment, executed immediately with zero LLM calls.
+  | { turnId: string; kind: "crime"; action: CrimeCommand }
 
 /** Queues a player's action for the host's GM, or applies deterministic gear/trade commands atomically in Convex. */
 export async function queueAction(adventure: Doc<"adventures">, userId: string, action: HostedAction) {
@@ -517,6 +521,9 @@ export async function queueAction(adventure: Doc<"adventures">, userId: string, 
   }
   if (action.kind === "trade") {
     return applyHostedTrade(adventure, userId, action)
+  }
+  if (action.kind === "crime") {
+    return applyHostedCrime(adventure, userId, action)
   }
   const turn = await convex.query(api.adventure.getTurnById, { turnId: action.turnId as Id<"turns"> }).catch(() => null)
   if (!turn || turn.adventureId !== adventure._id) throw new HostError(404, "Turn not found.")
@@ -764,4 +771,51 @@ export async function applyHostedTrade(
   })
   await serverStore.keepHero({ adventureId: adventure._id, characterId: actor.id, sheet: res.hero })
   return { ok: true, summary }
+}
+
+async function applyHostedCrime(adventure: Doc<"adventures">, userId: string, input: { turnId: string; action: CrimeCommand }) {
+  const parsed = crimeCommandSchema.safeParse(input.action)
+  if (!parsed.success) throw new HostError(400, "Invalid crime action.")
+  const turn = await convex.query(api.adventure.getTurnById, { turnId: input.turnId as Id<"turns"> }).catch(() => null)
+  if (!turn || turn.adventureId !== adventure._id) throw new HostError(404, "Turn not found.")
+  const actor = assertGearControl(
+    userId,
+    adventure as Parameters<typeof assertGearControl>[1],
+    turn as unknown as Parameters<typeof assertGearControl>[2],
+    parsed.data.characterId
+  ) as TurnCharacter
+  if (!actor.sheet) throw new HostError(400, "This hero has no rules sheet.")
+  const res = resolveCrimeResponse({
+    incidentId: parsed.data.kind === "payFine" ? parsed.data.incidentId : undefined,
+    action: parsed.data.kind === "payFine" ? "pay-fine" : "post-bail",
+    sheet: actor.sheet,
+    partyPack: adventure.partyPack,
+    payFrom: parsed.data.payFrom,
+    crime: adventure.crime,
+  })
+  if (!res.ok) throw new HostError(400, res.reason)
+  const updatedActor: TurnCharacter = { ...actor, sheet: res.sheet }
+  const beat: StoryBeat = {
+    kind: "feature",
+    by: { step: "reply", character: actor.id },
+    character: actor.id,
+    name: parsed.data.kind === "payFine" ? "Fine Paid" : "Bail Posted",
+    text: `${actor.name}: ${res.fact}`,
+  }
+  await serverStore.mergeTurn({
+    turnId: turn._id,
+    patchCharacters: [{ id: actor.id, character: updatedActor }],
+    appendStory: [beat],
+    updatedAt: Date.now(),
+  })
+  await serverStore.patchAdventure({
+    adventureId: adventure._id,
+    patch: {
+      crime: res.crime,
+      ...(res.partyPack ? { partyPack: res.partyPack } : {}),
+      updatedAt: Date.now(),
+    },
+  })
+  await serverStore.keepHero({ adventureId: adventure._id, characterId: actor.id, sheet: res.sheet })
+  return { ok: true, summary: res.fact, ...(res.transitionTo ? { transitionTo: res.transitionTo } : {}) }
 }

@@ -16,6 +16,20 @@ npcs:
     side: "party"
     behavior: "Concerned about the missing relics, focused on getting Thalbern to investigate in the city."
     initialInitiative: 1
+secrets:
+  - id: "standing-stone-clasp"
+    label: "Faelendarian Silver Leaf-Clasp"
+    detectDc: 14
+    detectSkills: ["perception", "investigation"]
+    revealsLoot:
+      - id: "silver-leaf-clasp"
+        pack:
+          id: "faelendarian-leaf-clasp"
+          kind: "custom"
+          name: "Faelendarian Silver Leaf-Clasp"
+          description: "A snapped silver envoy clasp from Faelendar caught in the roots above the river drag-marks."
+          valueCp: 1500
+    summary: "Fresh boot-drag furrows lead down to the river, and a snapped Faelendarian silver leaf-clasp lies caught in the mossy roots — proof the relic thieves passed directly beneath the stones."
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/meeting-at-the-stones.png"
 ---
 

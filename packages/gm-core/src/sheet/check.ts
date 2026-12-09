@@ -1,4 +1,4 @@
-import { type AbilityId, abilityIdSchema, type Size, type SkillId, skillIdSchema } from "@d20/srd"
+import { type AbilityId, abilityIdSchema, idSchema, type Size, type SkillId, skillIdSchema } from "@d20/srd"
 import { abilities, abilityById } from "@d20/srd/abilities"
 import { classById } from "@d20/srd/classes"
 import { equipmentById } from "@d20/srd/equipment"
@@ -15,13 +15,15 @@ import { shapedModifiers, shapeOf } from "./shape"
 import type { Sheet } from "./sheet"
 import type { Side } from "./sides"
 import { d20PenaltyFromSpells } from "./spell-effects"
+import { toolAbility, toolCheckName, toolSynergyModes } from "./tools"
 import type { SpellEffect } from "./turn-effect"
 
-/** What is rolled: one of the eighteen skills, a bare ability, or a saving throw. */
+/** What is rolled: one of the eighteen skills, a bare ability, a saving throw, or a tool check (optionally paired with a skill). */
 export const checkSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("skill"), skill: skillIdSchema }),
   z.strictObject({ kind: z.literal("ability"), ability: abilityIdSchema }),
   z.strictObject({ kind: z.literal("save"), ability: abilityIdSchema }),
+  z.strictObject({ kind: z.literal("tool"), tool: idSchema, ability: abilityIdSchema.optional(), skill: skillIdSchema.optional() }),
 ])
 export type Check = z.infer<typeof checkSchema>
 
@@ -50,11 +52,16 @@ export type Roller = {
 }
 
 /** The ability a check uses. */
-export const checkAbility = (check: Check): AbilityId => (check.kind === "skill" ? (skillById.get(check.skill)?.ability as AbilityId) : check.ability)
+export const checkAbility = (check: Check): AbilityId => {
+  if (check.kind === "skill") return skillById.get(check.skill)?.ability as AbilityId
+  if (check.kind === "tool") return check.ability ?? (check.skill ? (skillById.get(check.skill)?.ability as AbilityId) : undefined) ?? toolAbility(check.tool)
+  return check.ability
+}
 
-/** A check's name on screen and in the story: "Stealth", "Dexterity", "Dexterity Saving Throw". */
+/** A check's name on screen and in the story: "Stealth", "Dexterity", "Dexterity Saving Throw", "Thieves’ Tools (Sleight of Hand)". */
 export function checkName(check: Check): string {
   if (check.kind === "skill") return skillById.get(check.skill)?.name ?? check.skill
+  if (check.kind === "tool") return toolCheckName(check.tool, check.skill)
   const ability = abilityById.get(check.ability)?.name ?? check.ability
   return check.kind === "save" ? `${ability} Saving Throw` : ability
 }
@@ -87,6 +94,24 @@ export const checkBonus = (character: Roller, check: Check, instead?: AbilityId)
  * Named parts that sum to a hero's check or saving throw modifier, for roll-card tooltips. Returns undefined for NPC
  * stat blocks or when a rare override prevents an exact sum.
  */
+function toolBaseParts(sheet: Sheet, derived: ReturnType<typeof deriveSheet>, check: Extract<Check, { kind: "tool" }>, mods: Record<AbilityId, number>, ability: AbilityId): StatPart[] {
+  const name = abilityById.get(ability)?.name ?? ability.toUpperCase()
+  const proficientTool = derived.toolProficiencies.includes(check.tool)
+  const proficientSkill = check.skill ? derived.skills[check.skill].proficient : false
+  if (check.skill && proficientSkill) {
+    // Skill already carries Proficiency (and Expertise if any) + item bonuses; swap ability part only if overridden.
+    const own = derived.breakdown.skills[check.skill]
+    return [{ from: name, value: mods[ability] }, ...own.slice(1)]
+  }
+  const jack = derived.classFeatures.includes("bard-jack-of-all-trades") ? Math.floor(derived.proficiencyBonus / 2) : 0
+  return [
+    { from: name, value: mods[ability] },
+    ...(proficientTool ? [{ from: "Proficiency", value: derived.proficiencyBonus }] : jack > 0 ? [{ from: "Jack of All Trades", value: jack }] : []),
+    ...itemBonusParts(sheet, "ability-checks"),
+    ...(check.skill ? itemBonusParts(sheet, `${check.skill}-checks`) : []),
+  ]
+}
+
 export function checkBonusParts(character: Roller, check: Check, extras?: { total?: number; saveBonus?: number; aura?: number }): StatPart[] | undefined {
   if (!character.sheet) return undefined
   const derived = deriveSheet(character.sheet)
@@ -114,8 +139,10 @@ export function checkBonusParts(character: Roller, check: Check, extras?: { tota
           ? derived.breakdown.skills[check.skill]
           : check.kind === "save"
             ? derived.breakdown.saves[check.ability]
-            : [{ from: name, value: derived.abilityModifiers[ability] }, ...itemBonusParts(character.sheet, "ability-checks")]
-      base = [{ from: `${shape.name} (${name})`, value: mods[ability] }, ...ownParts.slice(1)]
+            : check.kind === "tool"
+              ? toolBaseParts(character.sheet, derived, check, mods, ability)
+              : [{ from: name, value: derived.abilityModifiers[ability] }, ...itemBonusParts(character.sheet, "ability-checks")]
+      base = check.kind === "tool" ? [{ from: `${shape.name} (${name})`, value: mods[ability] }, ...ownParts.slice(1)] : [{ from: `${shape.name} (${name})`, value: mods[ability] }, ...ownParts.slice(1)]
     }
   } else {
     const ability = checkAbility(check)
@@ -125,7 +152,9 @@ export function checkBonusParts(character: Roller, check: Check, extras?: { tota
         ? [...derived.breakdown.skills[check.skill]]
         : check.kind === "save"
           ? [...derived.breakdown.saves[check.ability]]
-          : [{ from: name, value: derived.abilityModifiers[ability] }, ...itemBonusParts(character.sheet, "ability-checks")]
+          : check.kind === "tool"
+            ? toolBaseParts(character.sheet, derived, check, derived.abilityModifiers, ability)
+            : [{ from: name, value: derived.abilityModifiers[ability] }, ...itemBonusParts(character.sheet, "ability-checks")]
   }
   const parts = [...base, ...penalties]
   const sum = parts.reduce((total, part) => total + part.value, 0)
@@ -147,8 +176,10 @@ function baseBonus(character: Roller, check: Check, instead?: AbilityId): number
         ? derived.skills[check.skill].bonus - derived.abilityModifiers[checkAbility(check)] + mods[instead ?? checkAbility(check)]
         : check.kind === "save"
           ? derived.savingThrows[check.ability].bonus - derived.abilityModifiers[check.ability] + mods[check.ability]
-          : // A worn item's bonus to every ability check: a Stone of Good Luck's 1.
-            mods[check.ability] + itemBonus(character.sheet, "ability-checks")
+          : check.kind === "tool"
+            ? toolBaseParts(character.sheet, derived, check, mods, instead ?? checkAbility(check)).reduce((sum, part) => sum + part.value, 0)
+            : // A worn item's bonus to every ability check: a Stone of Good Luck's 1.
+              mods[check.ability] + itemBonus(character.sheet, "ability-checks")
     const printed = !shape ? undefined : check.kind === "skill" ? shape.skills?.[check.skill] : check.kind === "save" ? shape.abilities[check.ability].save : undefined
     return Math.max(own, printed ?? own)
   }
@@ -156,6 +187,7 @@ function baseBonus(character: Roller, check: Check, instead?: AbilityId): number
   if (!monster) throw new Error(`${character.name ?? "This character"} has no rules sheet, so nothing can be rolled for them.`)
   const line = monster.abilities[checkAbility(check)]
   if (check.kind === "skill") return monster.skills?.[check.skill] ?? line.mod
+  if (check.kind === "tool") return check.skill ? (monster.skills?.[check.skill] ?? line.mod) : line.mod
   return check.kind === "save" ? line.save : line.mod
 }
 
@@ -173,8 +205,14 @@ export function sheetModes(character: Roller, check: Check): { mode: "advantage"
   const sheet = character.sheet
   if (!sheet) return []
   const found: { mode: "advantage" | "disadvantage"; from: string }[] = []
-  if (check.kind === "skill" && check.skill === "stealth" && sheet.armor && deriveSheet(sheet).stealthDisadvantage) {
+  const derived = deriveSheet(sheet)
+  if (check.kind === "skill" && check.skill === "stealth" && sheet.armor && derived.stealthDisadvantage) {
     found.push({ mode: "disadvantage", from: equipmentById.get(sheet.armor)?.name ?? "Armor" })
+  }
+  if (check.kind === "tool") {
+    const skillProficient = check.skill ? derived.skills[check.skill].proficient : false
+    found.push(...toolSynergyModes(derived.toolProficiencies, skillProficient, check.tool, check.skill))
+    if (check.skill) found.push(...itemCheckModes(sheet, { kind: "skill", skill: check.skill }))
   }
   found.push(...itemCheckModes(sheet, check))
   return found

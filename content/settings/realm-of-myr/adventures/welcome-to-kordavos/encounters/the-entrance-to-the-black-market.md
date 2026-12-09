@@ -37,6 +37,14 @@ npcs:
     limits:
       - "Never waves the party in for nothing, not even to end a fight."
       - "Knows nothing of Joran and says nothing of Silverhand."
+pockets:
+  - id: "garrick-belt-purse"
+    npcId: "garrick"
+    name: "Garrick's Bribe Purse"
+    kind: "copper"
+    copper: 1000
+    dc: 14
+    severity: "petty"
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726436939251"
 ---
 
@@ -69,6 +77,7 @@ Move on once Garrick lets the party through or they slip past him. If they have 
 ## Transitions
 
 - To [[encounter:labyrinthine-stalls]] when Garrick lets the party through, they get past him by stealth or magic, or the third round has ended.
+- To [[encounter:kordavos-watchhouse-cell]] when caught in a witnessed crime by the watch and the party surrenders into custody.
 
 ## Migration Context
 

@@ -51,6 +51,16 @@ loot:
   - id: "potions-of-healing"
     variant: "Potion of Healing"
     on: "leave"
+secrets:
+  - id: "shrine-offering-hollow"
+    label: "Hidden Traveller's Cache Beneath the Wayside Shrine"
+    hotspotId: "shrine"
+    detectDc: 14
+    detectSkills: ["perception", "investigation"]
+    revealsLoot:
+      - id: "shrine-silver-stash"
+        copper: 500
+    summary: "A loose mossy flagstone behind the wayside shrine hides an old Valkaran traveler's hollow containing 5 gp in silver marks and a scratched warning: 'Watch the river forks before dawn — Blackthorn pays in lead.'"
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/the-road-to-kordavos/encounters/well-met/9e37fb3b-cf49-45f8-bc22-7d423e1b460e.png?t=1749868719243"
 ---
 
@@ -87,6 +97,8 @@ None of them knows anything of a secret order, of a key, or of a missing young m
 **Road gossip,** which any of the three can pass on if the talk turns to news. Before dawn this morning, carters on the river trail saw a riverboat tied up at an old smugglers' pier on a quiet fork of the Mordava, three miles from the city. Elves were seen there. There was shouting aboard, and a woman is said to have gone into the river. By sunrise the boat had cast off and gone on to Kordavos. Dmitri has also heard that relics of Old Valkara are changing hands in the city, and that the Blackthorn family is buying. None of them knows more than that. If the story so far tells of that night at the pier, the gossip follows what happened there, garbled as rumor is. A hero who was there may speak up or keep quiet. Leave it to them.
 
 Before the caravan moves on, Dmitri presses a Potion of Healing on the party, a traveller's thanks for good company.
+
+**Secret.** A hero who searches behind the mossy stones of the wayside shrine (Perception or Investigation DC 14) discovers a hidden traveler's hollow containing 5 gp in old silver marks and a scratched charcoal note: *"Watch the river forks before dawn — Blackthorn pays in lead."*
 
 ## Transitions
 

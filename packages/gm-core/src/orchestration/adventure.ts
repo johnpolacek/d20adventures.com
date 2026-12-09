@@ -21,7 +21,9 @@ import {
   unequipWeapon,
 } from "../sheet/inventory"
 import { coatWeapon, resolveWeaponPoison } from "../sheet/poisons"
+import { resolveCrimeResponse } from "../sheet/crime"
 import { deriveSheet } from "../sheet/derive"
+import type { EncounterHazards } from "../sheet/hazards-state"
 import { applyHaggleRoll, buyItem, haggleNatural, merchantRefusal, sellItem, type TradeAction, tradeActionSchema } from "../sheet/merchants"
 import { influenceRollMode } from "../story/world-state"
 import { sceneTurnsOf } from "../story/scene-state"
@@ -34,6 +36,7 @@ import type { StandingOrders } from "../sheet/turn-effect"
 import { type Focus, focusWays, isFocusGathering, startFocus } from "../sheet/focus"
 import { slotOf } from "../sheet/turn-slot"
 import type { StoryBeat } from "../story/beats"
+import { type CrimeCommand, crimeCommandSchema } from "../story/crime-state"
 import { diffCharacters } from "../story/merge-turn"
 import { storyProse } from "../story/turn"
 import type { Lighting } from "../sheet/sight"
@@ -50,11 +53,14 @@ export function createAdventure(ports: GmPorts) {
   const { writeReply } = createNarrativeGenerationService(ports)
   const { afterHeroTurn } = createLegendaryActionService(ports)
   const loadAdventurePlanForRuntime = ports.content.loadPlan.bind(ports.content)
-  const encounterLighting = async (settingId: string, planId: string, encounterId: string): Promise<Lighting | undefined> => {
-    if (!ports.content.isWikiAdventure(settingId, planId)) return undefined
+  const encounterFor = async (settingId: string, planId: string, encounterId: string): Promise<{ lighting?: Lighting; encounter?: EncounterHazards }> => {
+    if (!ports.content.isWikiAdventure(settingId, planId)) return {}
     const runtime = await ports.content.loadWikiRuntime(settingId, planId).catch(() => undefined)
-    return runtime?.artifacts.encounters[encounterId]?.lighting
+    const enc = runtime?.artifacts.encounters[encounterId]
+    return { lighting: enc?.lighting, encounter: enc }
   }
+  const encounterLighting = async (settingId: string, planId: string, encounterId: string): Promise<Lighting | undefined> =>
+    (await encounterFor(settingId, planId, encounterId)).lighting
 
   // A release that lets go once, however often it is called.
   const once = (release: () => void) => {
@@ -386,7 +392,7 @@ export function createAdventure(ports: GmPorts) {
     const plan = await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId)
     if (!plan || !Array.isArray(plan.sections)) throw new Error("Adventure plan not found or invalid")
     const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
-    const lighting = await encounterLighting(adventure.settingId, adventure.planId, turn.encounterId)
+    const { lighting, encounter } = await encounterFor(adventure.settingId, adventure.planId, turn.encounterId)
     const resolution = await resolvePlayerRollNarrativeAndCharacters({
       turn: {
         _id: turn._id,
@@ -408,14 +414,32 @@ export function createAdventure(ports: GmPorts) {
       knowledge: adventure.knowledge,
       strangers: plan.strangers,
       lighting,
+      encounter,
+      hazards: adventure.hazards,
+      crime: adventure.crime,
+      worldState: adventure.worldState,
     })
     const newBeats = resolution.story.slice(turn.story.length)
     await commit(turnId, async () => {
       await ports.store.mergeTurn({ turnId, appendStory: tagged(newBeats, focusId), patchCharacters: diffCharacters(turn.characters as TurnCharacter[], resolution.characters), updatedAt: Date.now() })
+      if (resolution.hazards || resolution.crime || resolution.worldState) {
+        await ports.store.patchAdventure({
+          adventureId: turn.adventureId,
+          patch: {
+            ...(resolution.hazards ? { hazards: resolution.hazards } : {}),
+            ...(resolution.crime ? { crime: resolution.crime } : {}),
+            ...(resolution.worldState ? { worldState: resolution.worldState } : {}),
+            updatedAt: Date.now(),
+          },
+        })
+      }
       if (!inCombat(turn) && (hadCombatBeat(newBeats) || harmedOther(turn.characters as TurnCharacter[], resolution.characters, characterId))) {
         await startCombatIfNeeded(turnId)
       }
     })
+    if (resolution.updatedHeroSheet) {
+      await ports.store.keepHero({ adventureId: turn.adventureId, characterId, sheet: resolution.updatedHeroSheet })
+    }
   }
 
   // `result` is the d20 the player rolled, and `second` the other one of a roll with Advantage or Disadvantage.
@@ -452,7 +476,7 @@ export function createAdventure(ports: GmPorts) {
 
       // 4. Resolve narrative + character updates for the roll
       const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
-      const lighting = await encounterLighting(adventure.settingId, adventure.planId, turn.encounterId)
+      const { lighting, encounter } = await encounterFor(adventure.settingId, adventure.planId, turn.encounterId)
       const rollResolution = await resolvePlayerRollNarrativeAndCharacters({
         turn: {
           _id: turn._id,
@@ -475,6 +499,10 @@ export function createAdventure(ports: GmPorts) {
         knowledge: adventure.knowledge,
         strangers: plan.strangers,
         lighting,
+        encounter,
+        hazards: adventure.hazards,
+        crime: adventure.crime,
+        worldState: adventure.worldState,
       })
 
       // 5. Merge the roll's beats and the characters it changed into the turn, never writing it whole.
@@ -487,6 +515,17 @@ export function createAdventure(ports: GmPorts) {
           patchCharacters: diffCharacters(turn.characters as TurnCharacter[], rollResolution.characters),
           updatedAt: Date.now(),
         })
+        if (rollResolution.hazards || rollResolution.crime || rollResolution.worldState) {
+          await ports.store.patchAdventure({
+            adventureId: turn.adventureId,
+            patch: {
+              ...(rollResolution.hazards ? { hazards: rollResolution.hazards } : {}),
+              ...(rollResolution.crime ? { crime: rollResolution.crime } : {}),
+              ...(rollResolution.worldState ? { worldState: rollResolution.worldState } : {}),
+              updatedAt: Date.now(),
+            },
+          })
+        }
         if (!inCombat(turn) && (hadCombatBeat(newBeats) || harmedOther(turn.characters as TurnCharacter[], rollResolution.characters, characterId))) {
           await startCombatIfNeeded(turnId)
         }
@@ -495,6 +534,9 @@ export function createAdventure(ports: GmPorts) {
         if (done) await beatDone(turnId, characterId, adventure.spotlight, !!focusId || !!turn.focus)
         return done
       })
+      if (rollResolution.updatedHeroSheet) {
+        await ports.store.keepHero({ adventureId: turn.adventureId, characterId, sheet: rollResolution.updatedHeroSheet })
+      }
 
       // After marking player complete, process NPCs. One lane plays on to the next hero, as before.
       if (complete || !locks) await answerBeat(turnId, characterId, focusId, hold, required && "target" in required ? required.target : undefined)
@@ -761,6 +803,57 @@ export function createAdventure(ports: GmPorts) {
     return { ok: true, summary }
   }
 
+  /** Deterministic zero-LLM command for paying a watch fine or posting watchhouse bail. */
+  async function applyCrimeAction({
+    turnId,
+    action,
+  }: {
+    turnId: string
+    action: CrimeCommand
+  }): Promise<{ ok: true; summary: string; transitionTo?: string } | { ok: false; reason: string }> {
+    const userId = await ports.identity()
+    if (!userId) throw new Error("Unauthorized")
+    const parsed = crimeCommandSchema.parse(action)
+    const { adventure, turn } = await assertAdventureAccessByTurn(userId, turnId)
+    const actor = assertGearControl(userId, adventure, turn, parsed.characterId) as TurnCharacter
+    if (!actor.sheet) return { ok: false, reason: "This hero has no rules sheet." }
+    const res = resolveCrimeResponse({
+      incidentId: parsed.kind === "payFine" ? parsed.incidentId : undefined,
+      action: parsed.kind === "payFine" ? "pay-fine" : "post-bail",
+      sheet: actor.sheet,
+      partyPack: adventure.partyPack,
+      payFrom: parsed.payFrom,
+      crime: adventure.crime,
+    })
+    if (!res.ok) return res
+    const updatedActor: TurnCharacter = { ...actor, sheet: res.sheet }
+    const beat: StoryBeat = {
+      kind: "feature",
+      by: { step: "reply", character: actor.id },
+      character: actor.id,
+      name: parsed.kind === "payFine" ? "Fine Paid" : "Bail Posted",
+      text: `${actor.name}: ${res.fact}`,
+    }
+    await commit(turnId, async () => {
+      await ports.store.mergeTurn({
+        turnId,
+        patchCharacters: [{ id: actor.id, character: updatedActor }],
+        appendStory: [beat],
+        updatedAt: Date.now(),
+      })
+      await ports.store.patchAdventure({
+        adventureId: turn.adventureId,
+        patch: {
+          crime: res.crime,
+          ...(res.partyPack ? { partyPack: res.partyPack } : {}),
+          updatedAt: Date.now(),
+        },
+      })
+    })
+    await ports.store.keepHero({ adventureId: turn.adventureId, characterId: actor.id, sheet: res.sheet })
+    return { ok: true, summary: res.fact, ...(res.transitionTo ? { transitionTo: res.transitionTo } : {}) }
+  }
+
   return {
     processTurnReply,
     processPlayerReply,
@@ -771,5 +864,6 @@ export function createAdventure(ports: GmPorts) {
     levelUpHero,
     applyInventoryAction,
     applyTradeAction,
+    applyCrimeAction,
   }
 }

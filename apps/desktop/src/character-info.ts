@@ -56,6 +56,21 @@ function sheetDetails(sheet: SheetView, hitDiceUsed = 0): NonNullable<CardInfo["
         },
       ],
     },
+    ...(sheet.tools?.length
+      ? [
+          {
+            label: "Tools",
+            items: [
+              {
+                chips: sheet.tools.map((t) => ({
+                  text: `${t.name} ${signed(t.bonus)}${t.carried ? "" : " (not carried)"}`,
+                  tip: formatStatParts(t.parts, true) || (t.proficient ? "Proficient" : "Carried"),
+                })),
+              },
+            ],
+          },
+        ]
+      : []),
     { label: "Features", items: sheet.features.map((f) => (f.uses ? `${f.name}, ${f.uses.left} of ${f.uses.count}, ${f.uses.recharge}` : f.name)) },
   ]
 }

@@ -6,6 +6,7 @@ import { activeHotspots, canActInTurn, modeOf, spotlightActor } from "@d20/gm-co
 import { pullIn } from "@d20/gm-core/sheet/focus"
 import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
 import { type MerchantDef, tradeActionSchema } from "@d20/gm-core/sheet/merchants"
+import { crimeCommandSchema } from "@d20/gm-core/story/crime-state"
 import { levelUpChoicesSchema } from "@d20/gm-core/sheet/milestone"
 import { placeCharacters } from "@d20/gm-core/sheet/placement"
 import { standingOrdersSchema } from "@d20/gm-core/sheet/turn-effect"
@@ -127,6 +128,8 @@ export const commandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("inventory"), turnId: z.string(), characterId: z.string(), action: inventoryActionSchema }),
   // Deterministic merchant trade (buy/sell/haggle), zero LLM calls.
   z.object({ kind: z.literal("trade"), turnId: z.string(), characterId: z.string(), action: tradeActionSchema }),
+  // Deterministic fine payment or watchhouse bail, zero LLM calls.
+  z.object({ kind: z.literal("crime"), turnId: z.string(), action: crimeCommandSchema }),
 ])
 export type GameCommand = z.infer<typeof commandSchema>
 export const suggestCommandSchema = z.object({ kind: z.literal("suggest"), turnId: z.string(), characterId: z.string() })
@@ -374,6 +377,11 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
     }
     if (command.kind === "trade") {
       const res = await core.applyTradeAction({ turnId: turn._id, characterId: command.characterId, action: command.action })
+      if (!res.ok) throw new Error(res.reason)
+      return store.state
+    }
+    if (command.kind === "crime") {
+      const res = await core.applyCrimeAction({ turnId: turn._id, action: command.action })
       if (!res.ok) throw new Error(res.reason)
       return store.state
     }

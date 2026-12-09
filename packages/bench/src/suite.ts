@@ -117,6 +117,8 @@ export const benchV2: Suite = {
       "hex-on-wisdom",
       "space-disengage-from-melee",
       "warded-lock-rack-and-hammer",
+      "warded-lock-springs-before-pick",
+      "warded-lock-disarm-with-tools",
     ],
     "Spellcasting & Components": [
       "flame-blade-evoke-and-strike",
@@ -139,6 +141,8 @@ export const benchV2: Suite = {
       "one-with-shadows-bright-refused",
       "one-with-shadows-dim-cast",
       "devils-sight-in-darkness",
+      "thieves-tools-lock-synergy",
+      "pickpocket-scrollcase-vs-passive",
     ],
     "Saying No & Boundaries": [
       "spine-charmed-attack-charmer",
@@ -147,6 +151,7 @@ export const benchV2: Suite = {
       "spine-bluff-garlan-limit",
       "charmed-social-advantage",
       "spine-help-dead-ally",
+      "lockpick-without-tools-refused",
     ],
     "NPC & Monster Rulings": [
       "drake-breathes-floor",

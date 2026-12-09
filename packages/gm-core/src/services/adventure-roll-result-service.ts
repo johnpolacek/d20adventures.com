@@ -1,5 +1,11 @@
+import { type CrimeCharacter, recordWitnessedCrime, resolvePickpocketAfterRoll } from "../sheet/crime"
+import { type HazardCharacter, type HazardRef, hazardsAfterRoll, hazardsAfterSpell } from "../sheet/hazards"
+import type { EncounterHazards, HazardRuntimeState } from "../sheet/hazards-state"
 import { standingWords } from "../sheet/placement"
+import type { Sheet } from "../sheet/sheet"
 import { type Lighting, lightingWords } from "../sheet/sight"
+import { type CrimeRuntimeState, crimeNote } from "../story/crime-state"
+import { applyWorldEffects, type WorldState } from "../story/world-state"
 import { withMaterialSpent } from "../sheet/costly-materials"
 import type { GmPorts } from "../ports"
 import { afterRoll } from "../sheet/actions"
@@ -188,9 +194,18 @@ export function createAdventureRollResultService(ports: GmPorts) {
     strangers?: boolean
     // Authored ambient encounter lighting ("sunlight" | "bright" | "dim" | "dark").
     lighting?: Lighting
+    // Authored encounter locks, traps, secrets, and pockets, plus current adventure state.
+    encounter?: EncounterHazards
+    hazards?: HazardRuntimeState
+    crime?: CrimeRuntimeState
+    worldState?: WorldState
   }): Promise<{
     story: StoryBeat[]
     characters: TurnCharacter[]
+    hazards?: HazardRuntimeState
+    crime?: CrimeRuntimeState
+    worldState?: WorldState
+    updatedHeroSheet?: Sheet
   }> {
     const required = args.character.rollRequired
     const { rollType, mode } = required
@@ -495,6 +510,127 @@ export function createAdventureRollResultService(ports: GmPorts) {
       turnCharacters = freed.characters
       rolls = [...rolls, ...freed.beats]
     }
+    let hazardFacts: string[] = []
+    let nextHazards: HazardRuntimeState | undefined = args.hazards
+    let nextCrime: CrimeRuntimeState | undefined = args.crime
+    let nextWorldState: WorldState | undefined = args.worldState
+    let updatedHeroSheet: Sheet | undefined
+    let hazardsChanged = false
+    let crimeChanged = false
+    let worldChanged = false
+
+    // Post-roll / post-cast hazard & pickpocket state transitions (locks, traps, secrets, stolen items, witnesses).
+    if ("check" in required && required.hazard && args.encounter) {
+      const h = required.hazard
+      if (h.kind === "pickpocket") {
+        const picked = resolvePickpocketAfterRoll({
+          encounterId: args.turn.encounterId,
+          encounter: args.encounter,
+          pocketId: h.id,
+          actorId: args.characterId,
+          characters: turnCharacters as unknown as CrimeCharacter[],
+          result: { total: numbers.total, success: numbers.success },
+          hazards: nextHazards,
+          crime: nextCrime,
+          worldState: nextWorldState,
+          lighting: args.lighting,
+          round: args.turn.order,
+        })
+        turnCharacters = picked.characters as unknown as TurnCharacter[]
+        nextHazards = picked.hazards
+        nextCrime = picked.crime
+        nextWorldState = picked.worldState
+        hazardsChanged = true
+        if (picked.incident) crimeChanged = true
+        if (picked.incident || picked.worldEffects.setFlags) worldChanged = true
+        if (picked.updatedHeroSheet) updatedHeroSheet = picked.updatedHeroSheet
+        hazardFacts.push(...picked.facts)
+        rolls = [...rolls, ...picked.beats]
+      } else {
+        const res = hazardsAfterRoll({
+          encounterId: args.turn.encounterId,
+          encounter: args.encounter,
+          hazard: h as HazardRef,
+          characters: turnCharacters as unknown as HazardCharacter[],
+          rollerId: args.characterId,
+          result: { total: numbers.total, success: numbers.success },
+          state: nextHazards,
+          d20: rollD20,
+          roll: rollDie,
+        })
+        turnCharacters = res.characters as unknown as TurnCharacter[]
+        nextHazards = res.state
+        hazardsChanged = true
+        hazardFacts.push(...res.facts)
+        if (res.worldEffects.setFlags) {
+          nextWorldState = applyWorldEffects(nextWorldState, res.worldEffects)
+          worldChanged = true
+        }
+        if (res.alertGuard || res.witnessedLock) {
+          const witnessed = recordWitnessedCrime({
+            encounterId: args.turn.encounterId,
+            offenderId: args.characterId,
+            offense: res.witnessedLock ? "lockpicking" : "tampering",
+            targetId: h.id,
+            characters: turnCharacters as unknown as CrimeCharacter[],
+            witnessedBy: res.witnessedLock?.witnessedBy,
+            alertGuard: res.alertGuard,
+            lighting: args.lighting,
+            crime: nextCrime,
+            worldState: nextWorldState,
+            round: args.turn.order,
+          })
+          if (witnessed.incident) {
+            nextCrime = witnessed.crime
+            nextWorldState = witnessed.worldState
+            crimeChanged = true
+            worldChanged = true
+            hazardFacts.push(...witnessed.facts)
+            rolls = [...rolls, ...witnessed.beats]
+          }
+        }
+      }
+    } else if (isCastRoll(required) && args.encounter && numbers.success) {
+      const spellHaz = hazardsAfterSpell({
+        encounterId: args.turn.encounterId,
+        encounter: args.encounter,
+        spellId: required.cast.spell,
+        casterName: args.character.name,
+        state: nextHazards,
+      })
+      if (spellHaz.facts.length) {
+        nextHazards = spellHaz.state
+        hazardsChanged = true
+        hazardFacts.push(...spellHaz.facts)
+        if (spellHaz.worldEffects.setFlags) {
+          nextWorldState = applyWorldEffects(nextWorldState, spellHaz.worldEffects)
+          worldChanged = true
+        }
+        if (spellHaz.alertGuard) {
+          const witnessed = recordWitnessedCrime({
+            encounterId: args.turn.encounterId,
+            offenderId: args.characterId,
+            offense: "lockpicking",
+            characters: turnCharacters as unknown as CrimeCharacter[],
+            alertGuard: true,
+            lighting: args.lighting,
+            crime: nextCrime,
+            worldState: nextWorldState,
+            round: args.turn.order,
+            note: "Loud Knock spell audible 300 feet away.",
+          })
+          if (witnessed.incident) {
+            nextCrime = witnessed.crime
+            nextWorldState = witnessed.worldState
+            crimeChanged = true
+            worldChanged = true
+            hazardFacts.push(...witnessed.facts)
+            rolls = [...rolls, ...witnessed.beats]
+          }
+        }
+      }
+    }
+
     // What the classes give once the roll dropped an enemy to 0 hit points (Dark One's Blessing).
     const fell = afterFelled({ before: args.turn.characters, after: turnCharacters, by: args.characterId })
     turnCharacters = fell.characters
@@ -537,17 +673,23 @@ export function createAdventureRollResultService(ports: GmPorts) {
         ...forced.told.map((fact) => fact.text),
         ...held.facts,
         ...(freed && freeing ? [`Free of the grapple, ${args.character.name} moves ${Math.round(freeing.move.feet)} feet.`, ...freed.facts] : []),
+        ...hazardFacts,
         ...fell.told.map((gain) => gain.text),
       ],
       ...(() => {
         const parts = [floor ? standingWords(turnCharacters, floor) : undefined, args.lighting ? lightingWords(args.lighting, turnCharacters) : undefined].filter(Boolean)
         return parts.length ? { standing: parts.join("\n") } : {}
       })(),
-      sceneState: sceneStateNote({
-        sceneTurns: args.sceneTurns ?? [args.turn],
-        characters: turnCharacters,
-        sceneFacts: args.turn.sceneFacts,
-      }),
+      sceneState: [
+        sceneStateNote({
+          sceneTurns: args.sceneTurns ?? [args.turn],
+          characters: turnCharacters,
+          sceneFacts: args.turn.sceneFacts,
+        }),
+        crimeNote(nextCrime, args.turn.encounterId, names),
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
       ledger: [ledgerNote(args.knowledge, names), args.strangers ? namesNote(namesHeard(args.knowledge, args.turn), args.turn.characters) : ""].filter(Boolean).join("\n\n"),
     })
 
@@ -572,7 +714,15 @@ export function createAdventureRollResultService(ports: GmPorts) {
         : afterHarm(character)
     )
 
-    return next ? { story: newStory, characters: updatedCharacters } : afterTurn({ story: newStory, characters: updatedCharacters })
+    const stateExtras = {
+      ...(hazardsChanged && nextHazards ? { hazards: nextHazards } : {}),
+      ...(crimeChanged && nextCrime ? { crime: nextCrime } : {}),
+      ...(worldChanged && nextWorldState ? { worldState: nextWorldState } : {}),
+      ...(updatedHeroSheet ? { updatedHeroSheet } : {}),
+    }
+    return next
+      ? { story: newStory, characters: updatedCharacters, ...stateExtras }
+      : { ...(await afterTurn({ story: newStory, characters: updatedCharacters })), ...stateExtras }
   }
   return { resolvePlayerRollNarrativeAndCharacters }
 }

@@ -1,6 +1,17 @@
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
-import { focusValidator, knowledgeValidator, merchantsStateValidator, partyPackValidator, pendingReactionValidator, sceneFactsValidator, storyValidator, worldStateValidator } from "./story"
+import {
+  crimeRuntimeStateValidator,
+  focusValidator,
+  hazardRuntimeStateValidator,
+  knowledgeValidator,
+  merchantsStateValidator,
+  partyPackValidator,
+  pendingReactionValidator,
+  sceneFactsValidator,
+  storyValidator,
+  worldStateValidator,
+} from "./story"
 
 // Define your schema
 export default defineSchema({
@@ -97,6 +108,10 @@ export default defineSchema({
     partyPack: v.optional(partyPackValidator),
     // Per-adventure merchant stock, buyback, and haggle state. See packages/gm-core/src/sheet/party-pack.ts.
     merchants: v.optional(merchantsStateValidator),
+    // Engine-tracked lock, trap, secret, and stolen pocket state. See packages/gm-core/src/sheet/hazards-state.ts.
+    hazards: v.optional(hazardRuntimeStateValidator),
+    // Engine-tracked witness alerts, fines, and watchhouse jail state. See packages/gm-core/src/story/crime-state.ts.
+    crime: v.optional(crimeRuntimeStateValidator),
     // The paragraphs that show created heroes in the start encounter's intro, by hero id. See story/authored.ts.
     arrivals: v.optional(v.record(v.string(), v.string())),
     // A hosted game: the host's desktop app runs its GM through the host's own CLI, never the server.

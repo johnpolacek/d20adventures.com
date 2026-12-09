@@ -47,6 +47,21 @@ npcs:
       - "Never takes up his sword again once he surrenders."
   - id: "warehouse-thug"
     behavior: "Alaric's three hired blades, acting as one. Fight at his signal and break if he falls or surrenders."
+locks:
+  - id: "chained-crate-padlock"
+    label: "Chained Oak Crate Padlock"
+    hotspotId: "chainedCrate"
+    dc: 15
+    forceDc: 15
+    note: "Heavy iron padlock holding the chains around the Oath Stone crate; opens to Thieves' Tools DC 15 or Athletics DC 15."
+pockets:
+  - id: "alaric-blackthorn-silver"
+    npcId: "scarface-alaric"
+    name: "Alaric's Blackthorn Silver Purse"
+    kind: "copper"
+    copper: 1200
+    dc: 14
+    severity: "petty"
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726351294262"
 ---
 

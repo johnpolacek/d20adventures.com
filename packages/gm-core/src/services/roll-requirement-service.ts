@@ -7,7 +7,7 @@ import { checkModesFromActions, HIDE_DC, hideRoll, type TakenAction } from "../s
 import { stockWords } from "../sheet/ammunition"
 import { attacksOf } from "../sheet/attack"
 import { attackAfter, attackRequirement, followRule, type InScene } from "../sheet/attack-roll"
-import { checkBonusParts, checkFromMenu, checkMenu, checkMenuIds, checkName, combineModes, DIFFICULTY_CLASSES, difficulties, rollModes, sheetModes, spellcastingAbilityOf } from "../sheet/check"
+import { type Check, checkBonusParts, checkFromMenu, checkMenu, checkMenuIds, checkName, combineModes, DIFFICULTY_CLASSES, difficulties, rollModes, sheetModes, spellcastingAbilityOf } from "../sheet/check"
 import { type ChoiceRule, choiceRules, classBonusCast, classCastingBar, classCheckBonus, classCheckModes, type Featured, seesRules, shapedCast, withAdvantageBarred } from "../sheet/class-rules"
 import { type ConditionEntry, conditionSpans } from "../sheet/condition-entry"
 import { costlyMaterial, packSpends, payMaterial, valuableWords } from "../sheet/costly-materials"
@@ -53,9 +53,15 @@ import {
 import { HARM_DICE, harmSizes, printedDiceSchema, type Stake } from "../sheet/stakes"
 import { combatStatsOf } from "../sheet/stat-block"
 import { blockActionsOf, blockActionWords } from "../sheet/stat-block-actions"
+import { activePocketsOf, type CrimeCharacter, evaluatePickpocket, pocketsWords } from "../sheet/crime"
+import { type HazardActionKind, type HazardCharacter, evaluateHazardAction, hazardsWords } from "../sheet/hazards"
+import type { DetectSkill, EncounterHazards, HazardRuntimeState } from "../sheet/hazards-state"
+import { carriedToolsOf, carriesTool, isToolId, toolById, toolPromptLines } from "../sheet/tools"
 import { actionIds } from "../sheet/turn-effect"
+import type { StoryBeat } from "../story/beats"
+import { type CrimeRuntimeState, crimeNote } from "../story/crime-state"
 import type { TurnCharacter } from "../types/adventure"
-import { influenceRollMode, type NpcAttitude } from "../story/world-state"
+import { influenceRollMode, type NpcAttitude, type WorldStateEffects } from "../story/world-state"
 import type { Character } from "../types/character"
 import { hasFled, isAway, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import type { ChosenRoll, FreedMove, RequiredCast, RequiredFeature } from "../validations/roll-requirement-schema"
@@ -208,6 +214,8 @@ export type TurnReading = {
   fight?: false
   /** The SRD spell the player's words cast, as the game master read them, whether or not the hero can cast it. */
   named?: { id: string; name: string }
+  /** A lock opened automatically with a carried key (no roll needed). */
+  autoUnlock?: { state: HazardRuntimeState; beat: StoryBeat; worldEffects?: WorldStateEffects }
 }
 
 // How a spell that stays on the floor is put, for the read's list of spells: a wall across the way to the one named, or
@@ -275,6 +283,11 @@ export function createRollRequirementService(ports: GmPorts) {
     target?: ReplyTarget
     // Engine-tracked 5e 2024 SRD NPC attitudes keyed by NPC id (applied to Persuasion/Influence checks).
     attitudes?: Record<string, NpcAttitude>
+    // Authored encounter locks, traps, hidden secrets, and pickpocketable NPC pockets, plus current runtime state.
+    encounterId?: string
+    encounter?: EncounterHazards
+    hazards?: HazardRuntimeState
+    crime?: CrimeRuntimeState
   }
   /** The roll a move asks for, where only the roll is wanted: an action that takes none is read as no roll. */
   const getRollRequirementForAction = async (action: string, character: Character, options?: Options): Promise<ChosenRoll | null> => (await readAction(action, character, options)).roll
@@ -742,7 +755,35 @@ ${leapers.length ? `   - ${leapers.join(" and ")} ${leapers.length > 1 ? "telepo
 
 `
     : ""
-}If NO roll is required and no action of a fight is taken, "check" is "none".
+}${(() => {
+  const blocks: string[] = []
+  const encId = options?.encounterId ?? ""
+  const hasCarriedTools = carriedToolsOf(character.sheet).length > 0
+  const hasHazards = Boolean(options?.encounter?.locks?.length || options?.encounter?.traps?.length || options?.encounter?.secrets?.length)
+  if (character.sheet && (hasCarriedTools || hasHazards)) {
+    const lines = toolPromptLines(character.sheet)
+    blocks.push(
+      `     Their Tools: ${lines.length ? `\n${lines.map((l) => `     ${l}`).join("\n")}` : "none carried"}.\n     When an action uses a tool (such as picking a lock or disarming a mechanical/warded trap with "thieves-tools"), set "tool" to the tool's id beside the check ("sleight-of-hand" for locks/traps with Thieves' Tools, or the tool's ability/skill). The game checks whether they carry the tool and grants Advantage automatically when they have both tool and skill proficiency.`
+    )
+  }
+  if (options?.encounter) {
+    const hw = hazardsWords(encId, options.encounter, options.hazards)
+    if (hw) {
+      blocks.push(
+        `${hw}\n     When the hero tries to detect/inspect, pick, force, or disarm one of the listed locks, traps, or secrets, set "hazardId" to its id and "hazardAction" to "detect", "pick", "force", or "disarm". The engine checks whether they carry Thieves' Tools, enforces trap-before-lock springing, and sets the exact DC.`
+      )
+    }
+    const pw = pocketsWords(encId, options.encounter, options.hazards, (options.present ?? []) as unknown as CrimeCharacter[])
+    if (pw) {
+      blocks.push(
+        `${pw}\n     When the hero tries to pickpocket or lift something from an NPC, set "check" to "pickpocket", "target" to the NPC's id, and "pocketId" to the pocket's id (leave "pocketId" out if they try to steal something unlisted so the engine refuses it cleanly).`
+      )
+    }
+  }
+  const cw = crimeNote(options?.crime, encId || undefined, new Map((options?.present ?? []).map((p) => [p.id, p.name])))
+  if (cw) blocks.push(cw)
+  return blocks.length ? `${blocks.join("\n\n")}\n` : ""
+})()}If NO roll is required and no action of a fight is taken, "check" is "none".
 ${
   options?.hotspots?.length
     ? `\nInteractive scene features: ${options.hotspots.map((h) => `${h.id} (${h.label}${h.note ? `: ${h.note}` : ""}${h.to ? `; exit to ${h.to}` : ""})`).join("; ")}.`
@@ -780,8 +821,41 @@ Action: "${action}"
         ...(givable.length ? ["give"] : []),
       ]
       // "search" is on the menu only while someone hides from the roller, and "loud" is asked only of one who is hidden.
-      const more = [...checks, ...(hiders.length ? ["search"] : [])]
+      const encId = options?.encounterId ?? ""
+      const hazardIds = [
+        ...(options?.encounter?.locks?.map((l) => l.id) ?? []),
+        ...(options?.encounter?.traps?.map((t) => t.id) ?? []),
+        ...(options?.encounter?.secrets?.map((s) => s.id) ?? []),
+      ]
+      const pocketIds = activePocketsOf(encId, options?.encounter, options?.hazards, (options?.present ?? []) as unknown as CrimeCharacter[]).map((p) => p.id)
+      const hasPocketSystem = pocketIds.length > 0 || Boolean(options?.encounter?.pockets?.length)
+      const more = [...checks, ...(hiders.length ? ["search"] : []), ...(character.sheet && hasPocketSystem ? ["pickpocket"] : [])]
+      // Tools the hero carries or is proficient with (SRD 5.2.1 p. 93–94); offered when carrying a tool or facing a lock/trap.
+      const carriedToolIds = carriedToolsOf(character.sheet).map((t) => t.id)
+      const toolMenuIds = [...new Set([...carriedToolIds, "thieves-tools"])]
       const chosen: Record<string, z.ZodType> = more.length ? { check: z.enum([...rollPickSchema.shape.check.options, ...more]).describe(rollPickSchema.shape.check.description ?? "") } : {}
+      if (character.sheet && (carriedToolIds.length > 0 || hazardIds.length > 0)) {
+        chosen.tool = z
+          .enum(toolMenuIds as [string, ...string[]])
+          .optional()
+          .describe('For an ability or skill check that uses a tool (e.g. picking a lock or disarming a trap with "thieves-tools"): the tool\'s SRD id. Omit when no tool is used')
+      }
+      if (hazardIds.length) {
+        chosen.hazardId = z
+          .enum([...new Set(hazardIds)] as [string, ...string[]])
+          .optional()
+          .describe("For interacting with a listed scene lock, trap, or secret: its id")
+        chosen.hazardAction = z
+          .enum(["detect", "pick", "force", "disarm"])
+          .optional()
+          .describe('For "hazardId": "detect" to search/inspect, "pick" to pick a lock, "force" to break open, or "disarm" to disarm a spotted trap')
+      }
+      if (pocketIds.length) {
+        chosen.pocketId = z
+          .enum([...new Set(pocketIds)] as [string, ...string[]])
+          .optional()
+          .describe('For "pickpocket": the id of the listed carried pocket item being lifted')
+      }
       if (isHidden(character)) chosen.loud = z.boolean().optional().describe("True when this turn they speak above a whisper, call out or make a noise others here would hear")
       if (askRequires.length)
         chosen.requires = z
@@ -1373,12 +1447,105 @@ Action: "${action}"
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: "nowhere to hide" })
         return { roll: null, ...also }
       }
+      // Engine-tracked locks, traps, and secrets: evaluate deterministically before falling through to generic checks.
+      let hazardRef: { kind: "lock" | "trap" | "secret" | "trap-spring" | "pickpocket"; id: string; action: string; targetId?: string } | undefined
+      let hazardDifficulty: number | undefined
+      let hazardRollType: string | undefined
+      let hazardStakes: Stake[] | undefined
+      let hazardExtraModes: { mode: "advantage" | "disadvantage"; from: string }[] = []
+      let hazardCheck: Check | undefined
+
+      const pickedHazardId = typeof pick.hazardId === "string" ? pick.hazardId.trim() : undefined
+      const pickedHazardAction = typeof pick.hazardAction === "string" ? (pick.hazardAction.trim() as HazardActionKind) : undefined
+      if (pickedHazardId && pickedHazardAction && options?.encounter && self) {
+        const skillHint =
+          pick.check === "perception" || pick.check === "investigation" || pick.check === "arcana" ? (pick.check as DetectSkill) : undefined
+        const evalResult = evaluateHazardAction({
+          encounterId: options.encounterId ?? "",
+          encounter: options.encounter,
+          state: options.hazards,
+          character: { ...character, id: self } as unknown as HazardCharacter,
+          hazardId: pickedHazardId,
+          action: pickedHazardAction,
+          skillHint,
+        })
+        if (evalResult?.kind === "ruling") {
+          also.ruling = evalResult.ruling
+          console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: evalResult.ruling.name })
+          return { roll: null, ...also }
+        }
+        if (evalResult?.kind === "auto-unlock") {
+          console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, autoUnlock: evalResult.lock.id })
+          return { roll: null, autoUnlock: { state: evalResult.state, beat: evalResult.beat, worldEffects: evalResult.worldEffects }, ...also }
+        }
+        if (evalResult?.kind === "roll") {
+          hazardCheck = evalResult.check
+          hazardDifficulty = evalResult.dc
+          hazardRollType = evalResult.rollType
+          hazardStakes = evalResult.stakes
+          hazardRef = evalResult.hazard
+        }
+      }
+
+      // Engine-tracked pickpocketing (Sleight of Hand vs max(pocket.dc, target Passive Perception)).
+      if (!hazardCheck && pick.check === "pickpocket" && self) {
+        const pickedPocketId = typeof pick.pocketId === "string" ? pick.pocketId.trim() : undefined
+        const evalPocket = evaluatePickpocket({
+          encounterId: options?.encounterId ?? "",
+          encounter: options?.encounter,
+          state: options?.hazards,
+          actor: { ...character, id: self } as unknown as CrimeCharacter,
+          targetId: pick.target?.trim() || (options?.target?.kind === "npc" ? options.target.id : undefined),
+          pocketId: pickedPocketId,
+          present: (options?.present ?? []) as unknown as CrimeCharacter[],
+          lighting,
+          movedAt: also.move?.at,
+        })
+        if (evalPocket.kind === "ruling") {
+          also.ruling = evalPocket.ruling
+          console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: evalPocket.ruling.name })
+          return { roll: null, ...also }
+        }
+        hazardCheck = evalPocket.check
+        hazardDifficulty = evalPocket.dc
+        hazardRollType = evalPocket.rollType
+        hazardExtraModes = evalPocket.reasons
+        hazardRef = evalPocket.hazard
+      }
+
       // Hide is a Stealth check the rules set: its target and what a success gives are the engine's.
-      const hiding = pick.check === "hide" && self ? hideRoll({ ...character, id: self }) : undefined
+      const hiding = !hazardCheck && pick.check === "hide" && self ? hideRoll({ ...character, id: self }) : undefined
       // Search is a Perception check against the Stealth total of whoever hides from the roller, and finds everyone
       // whose total it meets (../sheet/hiding). With no one hidden from them it is a plain Perception check.
-      const seeking = pick.check === "search" && seeker ? searchRoll(seeker, others as Hider[], lighting) : undefined
-      let check = hiding ? hiding.check : seeking ? seeking.check : pick.check === "none" || pick.check === "hide" ? undefined : checkFromMenu(pick.check === "search" ? "perception" : pick.check)
+      const seeking = !hazardCheck && pick.check === "search" && seeker ? searchRoll(seeker, others as Hider[], lighting) : undefined
+      let check = hazardCheck
+        ? hazardCheck
+        : hiding
+          ? hiding.check
+          : seeking
+            ? seeking.check
+            : pick.check === "none" || pick.check === "hide" || pick.check === "pickpocket"
+              ? undefined
+              : checkFromMenu(pick.check === "search" ? "perception" : pick.check)
+      const pickedTool = !hazardCheck && typeof pick.tool === "string" && isToolId(pick.tool.trim()) ? pick.tool.trim() : undefined
+      if (pickedTool && character.sheet && (!check || check.kind !== "save")) {
+        if (!carriesTool(character, pickedTool)) {
+          const toolName = toolById.get(pickedTool)?.name ?? pickedTool
+          const rulingName = pickedTool === "thieves-tools" ? "No Thieves' Tools" : `No ${toolName}`
+          also.ruling = {
+            name: rulingName,
+            text: `${character.name ?? "They"} do not carry ${toolName}, so they cannot make that check with it.`,
+          }
+          console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: rulingName })
+          return { roll: null, ...also }
+        }
+        check =
+          check?.kind === "skill"
+            ? { kind: "tool", tool: pickedTool, skill: check.skill }
+            : check?.kind === "ability"
+              ? { kind: "tool", tool: pickedTool, ability: check.ability }
+              : { kind: "tool", tool: pickedTool }
+      }
       if (!check) {
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })
         return { roll: null, ...also }
@@ -1399,7 +1566,7 @@ Action: "${action}"
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: `${failedSight.toLowerCase()} sight check` })
         return { roll: null, ...also }
       }
-      let difficulty: number | undefined = hiding ? HIDE_DC : seeking ? seeking.difficulty : pick.difficulty && DIFFICULTY_CLASSES[pick.difficulty]
+      let difficulty: number | undefined = hazardDifficulty ?? (hiding ? HIDE_DC : seeking ? seeking.difficulty : pick.difficulty && DIFFICULTY_CLASSES[pick.difficulty])
       // A search with no one hidden and no difficulty given finds what is there to see: nothing is rolled.
       if (!difficulty && pick.check === "search") {
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })
@@ -1428,7 +1595,7 @@ Action: "${action}"
         const type = damageTypeIdSchema.safeParse(entry.type?.trim().toLowerCase())
         return [{ on: entry.on, target: entry.target, kind: entry.kind, dice, ...(entry.kind === "damage" && type.success ? { type: type.data } : {}) }]
       })
-      const stakes = hiding?.stakes ?? (seeking ? [] : picks)
+      const stakes = hazardStakes ?? hiding?.stakes ?? (seeking ? [] : picks)
       // Breaking free of a grapple is a Strength (Athletics) or Dexterity (Acrobatics) check, as the action, against the
       // grapple's escape DC (../sheet/hit-riders `escapeFrom`). Its success ends the Grappled condition.
       const freeing = stakes.some((stake) => stake.kind === "condition" && stake.ends && stake.condition === "grappled" && stake.target === self && stake.on === "success")
@@ -1465,6 +1632,7 @@ Action: "${action}"
           pickTarget: pick.target,
           present: options?.present,
         }),
+        ...hazardExtraModes,
         ...(escaping?.hinders ? [{ mode: "disadvantage" as const, from: `${escaping.holder.name ?? "The grappler"}'s Grip` }] : []),
       ]
       const picked = pick.mode ?? "normal"
@@ -1476,13 +1644,14 @@ Action: "${action}"
       const modifierParts = checkBonusParts(character, check, { total: modifier, saveBonus, aura })
       const rollRequirement: ChosenRoll = {
         check,
-        rollType: hiding ? hiding.rollType : seeking ? seeking.rollType : escaping ? `Escape (${checkName(check)})` : checkName(check),
+        rollType: hazardRollType ?? (hiding ? hiding.rollType : seeking ? seeking.rollType : escaping ? `Escape (${checkName(check)})` : checkName(check)),
         difficulty,
         modifier,
         ...(modifierParts?.length ? { modifierParts } : {}),
         mode,
         ...(reasons.length ? { reasons } : {}),
         ...(stakes.length ? { stakes } : {}),
+        ...(hazardRef ? { hazard: hazardRef } : {}),
         ...(free ? { free } : {}),
       }
       console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: true, ...rollRequirement })

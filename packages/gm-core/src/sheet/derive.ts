@@ -18,6 +18,7 @@ import { grantedSkills, type SpeciesEntry, speciesById } from "./house-species"
 import { itemCheckModes, itemImmunities, itemResistances, itemSenses, scorePartsWithItems, speedsWithItems, walkWithItemsParts } from "./item-effects"
 import { type Caster, itemBonusParts, itemProblems } from "./items"
 import type { Advancement, Sheet } from "./sheet"
+import { isToolId, toolProficienciesOf } from "./tools"
 
 type ArmorTraining = "light" | "medium" | "heavy" | "shields"
 type Sense = { type: "darkvision" | "blindsight" | "tremorsense" | "truesight"; range: number }
@@ -66,6 +67,8 @@ export type DerivedSheet = {
   immunities: DamageTypeId[]
   armorTraining: ArmorTraining[]
   weaponProficiencies: Class["weapons"]
+  /** Concrete SRD tool ids the hero is proficient with (class, background, chosen, and feats). */
+  toolProficiencies: string[]
   /** The worn armor gives Disadvantage on Dexterity (Stealth) checks. */
   stealthDisadvantage: boolean
   /** The background's Origin feat first, then the sheet's other feats and any feat a class feature grants. */
@@ -870,21 +873,29 @@ function advancementProblems(sheet: Sheet, parts: Parts): string[] {
       proficient.add(skill)
     }
   }
-  // A feat that gives skill proficiencies (Skilled), taken at a level: its skills are kept on its entry. The engine
-  // holds no tool proficiencies, so its three are skills.
+  // A feat that gives skill or tool proficiencies (Skilled), taken at a level: its picks are kept on its entry.
+  const knownTools = new Set<string>(toolProficienciesOf({ ...sheet, advancements: undefined }))
   for (const entry of entries) {
     const choice = entry.feat ? featById.get(entry.feat)?.proficiencyChoice : undefined
     if (!choice || !grants.some((grant) => grant.level === entry.level)) continue
     const skills = entry.skills ?? []
-    if (skills.length !== choice.count) problems.push(`${featById.get(entry.feat ?? "")?.name} gives ${choice.count} skill proficiencies at level ${entry.level}, and the sheet has ${skills.length}`)
+    const tools = entry.tools ?? []
+    if (skills.length + tools.length !== choice.count)
+      problems.push(`${featById.get(entry.feat ?? "")?.name} gives ${choice.count} ${tools.length ? "skill or tool" : "skill"} proficiencies at level ${entry.level}, and the sheet has ${skills.length + tools.length}`)
     for (const skill of skills) {
       if (proficient.has(skill)) problems.push(`${skill} is already a proficiency, so ${featById.get(entry.feat ?? "")?.name} cannot give it`)
       proficient.add(skill)
+    }
+    for (const tool of tools) {
+      if (!isToolId(tool)) problems.push(`"${tool}" is not an SRD tool proficiency`)
+      else if (knownTools.has(tool)) problems.push(`${tool} is already a tool proficiency, so ${featById.get(entry.feat ?? "")?.name} cannot give it`)
+      else knownTools.add(tool)
     }
   }
   for (const entry of entries) {
     const byFeat = !!entry.feat && !!featById.get(entry.feat)?.proficiencyChoice && grants.some((grant) => grant.level === entry.level)
     if (entry.skills && !byFeat && !skillGrants.some((grant) => grant.level === entry.level)) problems.push(`no feature of level ${entry.level} gives skill proficiencies`)
+    if (entry.tools && !byFeat) problems.push(`no feature of level ${entry.level} gives tool proficiencies`)
   }
 
   // The scores before any raise, then each raise in level order.
@@ -1133,6 +1144,12 @@ export function sheetProblems(sheet: Sheet): string[] {
     else if (!trainedWith(cls.weapons, weapon)) problems.push(`${cls.name} is not trained with the ${weapon.name}, so cannot master it`)
   }
 
+  const toolPicks = sheet.toolProficiencies ?? []
+  if (new Set(toolPicks).size !== toolPicks.length) problems.push("a tool proficiency is listed twice")
+  for (const id of toolPicks) {
+    if (!isToolId(id)) problems.push(`"${id}" is not an SRD tool proficiency`)
+  }
+
   problems.push(...spellProblems(sheet, parts))
   problems.push(...advancementProblems(sheet, parts))
 
@@ -1330,6 +1347,7 @@ export function deriveSheet(sheet: Sheet): DerivedSheet {
     immunities: [...new Set(itemImmunities(sheet))].sort(),
     armorTraining: armorTrainingOf(sheet, parts),
     weaponProficiencies: [...parts.class.weapons, ...options.flatMap((option) => option.weaponProficiencies ?? [])],
+    toolProficiencies: toolProficienciesOf(sheet),
     stealthDisadvantage: parts.armor?.stealthDisadvantage === true,
     feats: parts.feats.map((feat) => feat.id),
     classFeatures: parts.features.map((feature) => feature.id),

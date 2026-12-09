@@ -22,6 +22,26 @@ npcs:
     behavior: "Aelar will vigorously defend his honor. He does not wish for a fight but will defend himself if necessary."
     side: "none"
     initialInitiative: 0
+pockets:
+  - id: "silas-scrollcase"
+    npcId: "npcs-1749181492795"
+    name: "Blackthorn Sealed Scrollcase"
+    kind: "pack"
+    packEntry:
+      id: "blackthorn-scrollcase"
+      kind: "custom"
+      name: "Blackthorn Sealed Scrollcase"
+      description: "A waxed black scrollcase stamped with the Blackthorn thorn — Silas's payment for the Circle."
+      valueCp: 5000
+    dc: 16
+    severity: "major"
+  - id: "silas-purse"
+    npcId: "npcs-1749181492795"
+    name: "Silas's Coin Purse"
+    kind: "copper"
+    copper: 1500
+    dc: 13
+    severity: "petty"
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/encounters/the-fake/7b96ca3c-db72-4559-8f8d-59dacbba3185.png?t=1749300003015"
 ---
 

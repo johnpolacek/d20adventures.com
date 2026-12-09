@@ -57,6 +57,68 @@ npcs:
     behavior: "Flustered young servant trailing Clive with a notepad. Eager to get back upstairs and easily rattled. The turn Clive sees something amiss, she runs up the stair ahead of him for the house guard, and does not come back."
     limits:
       - "Still on the stair in the round a hero first hears footsteps coming: that round, only footsteps and voices come closer, and no one in the cellar sees or speaks to her. She and Clive reach the bottom only after each hero has had one more action."
+secrets:
+  - id: "hidden-alcove-latch"
+    label: "Hidden Bottle-Latch Behind the Far Wine Rack"
+    hotspotId: "farRack"
+    detectDc: 15
+    detectSkills: ["perception", "investigation"]
+    revealsLockId: "vault-lock"
+    revealsTrapId: "vault-lightning-ward"
+    revealsFlag: "mansion.foundAlcove"
+    summary: "Subtle scuff marks and a disguised wine-bottle latch slide the ornate rack aside to reveal the warded vault door to the Drakovan archives."
+traps:
+  - id: "vault-lightning-ward"
+    label: "Vault Lock Lightning Ward"
+    hotspotId: "farRack"
+    hidden: true
+    detectDc: 10
+    detectSkills: ["arcana", "perception"]
+    detectMagic: true
+    disarmDc: 15
+    disarmTool: "thieves-tools"
+    disarmSpell: "dispel-magic"
+    trigger: "tamper"
+    springOnFailedDisarm: true
+    effect:
+      save: "dex"
+      dc: 15
+      damage:
+        dice: "1d4"
+        type: "lightning"
+        halfOnSuccess: false
+      alertGuard: true
+locks:
+  - id: "vault-lock"
+    label: "Drakovan Vault Door Lock"
+    hotspotId: "farRack"
+    dc: 15
+    trapId: "vault-lightning-ward"
+    keyItemId: "clive-cellar-key"
+    unlocksFlag: "mansion.foundJournal"
+    witnessedBy: ["clive-stonebrook", "mira-hearthstone"]
+    note: "Complex custom vault lock behind the far wine rack; warded with arcane lightning."
+pockets:
+  - id: "clive-cellar-key"
+    npcId: "clive-stonebrook"
+    name: "Clive's Brass Cellar Master Key"
+    kind: "key"
+    keyForLockId: "vault-lock"
+    dc: 14
+    severity: "major"
+    note: "An ornate brass key tucked in Clive's waistcoat pocket that fits the cellar's reinforced locks."
+  - id: "clive-silver-brooch"
+    npcId: "clive-stonebrook"
+    name: "Blackthorn Staff Silver Brooch"
+    kind: "pack"
+    packEntry:
+      id: "blackthorn-staff-brooch"
+      kind: "custom"
+      name: "Blackthorn Staff Silver Brooch"
+      description: "A polished silver lapel brooch worn by senior Blackthorn house staff."
+      valueCp: 500
+    dc: 13
+    severity: "petty"
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726777134645"
 ---
 

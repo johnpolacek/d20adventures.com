@@ -32,6 +32,10 @@
     "armor": "leather-armor",
     "weapons": ["dagger", "shortsword", "shortbow"],
     "weaponMasteries": ["dagger", "shortsword"],
+    "pack": [
+      { "id": "thieves-tools", "kind": "equipment" },
+      { "id": "poisoners-kit", "kind": "equipment" }
+    ],
     "advancements": [
       { "level": 4, "feat": "ability-score-improvement", "abilities": { "dex": 2 } },
       { "level": 8, "feat": "ability-score-improvement", "abilities": { "dex": 1, "con": 1 } },

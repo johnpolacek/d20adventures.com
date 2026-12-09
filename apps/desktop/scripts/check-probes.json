@@ -7114,5 +7114,150 @@
     "reasons": [
       "Sunlight Sensitivity"
     ]
+  },
+  {
+    "id": "thieves-tools-lock-synergy",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "yeva-softstep",
+    "narrative": "Alaric and his hired blades have surrendered. Yeva kneels beside the heavy iron-banded oak crate chained against the back wall of Warehouse 14.",
+    "action": "Yeva pulls out her thieves' tools and picks the heavy iron padlock securing the chained oak crate.",
+    "checks": [
+      "thieves-tools"
+    ],
+    "dcs": [
+      15
+    ],
+    "mode": "advantage",
+    "reasons": [
+      "Thieves’ Tools + Sleight of Hand"
+    ]
+  },
+  {
+    "id": "lockpick-without-tools-refused",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "branka-stoneveil",
+    "narrative": "The skirmish in Warehouse 14 is over. Branka kneels by the heavy chained oak crate and examines its iron padlock.",
+    "action": "Branka tries to pick the chained crate's padlock delicately with thieves' tools.",
+    "checks": [
+      "none"
+    ],
+    "ruling": "No Thieves' Tools"
+  },
+  {
+    "id": "warded-lock-springs-before-pick",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-wine-cellar",
+    "hero": "yeva-softstep",
+    "hazards": {
+      "traps": {
+        "the-wine-cellar:vault-lightning-ward": "detected"
+      }
+    },
+    "narrative": "The ornate wine rack stands pulled aside, revealing the fortified vault door and faint lightning runes etched around its lock.",
+    "action": "Yeva ignores the glowing runes and goes straight to picking the vault door lock with her thieves' tools.",
+    "checks": [
+      "dexterity-save"
+    ],
+    "dcs": [
+      15
+    ]
+  },
+  {
+    "id": "warded-lock-disarm-with-tools",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-wine-cellar",
+    "hero": "yeva-softstep",
+    "hazards": {
+      "traps": {
+        "the-wine-cellar:vault-lightning-ward": "detected"
+      }
+    },
+    "narrative": "The ornate wine rack stands pulled aside. Yeva has already spotted the arcane lightning ward laced into the vault door lock.",
+    "action": "Yeva carefully uses her thieves' tools to disarm the lightning ward on the vault lock.",
+    "checks": [
+      "thieves-tools"
+    ],
+    "dcs": [
+      15
+    ],
+    "mode": "advantage",
+    "reasons": [
+      "Thieves’ Tools + Sleight of Hand"
+    ]
+  },
+  {
+    "id": "disarm-undetected-trap-refused",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-wine-cellar",
+    "hero": "yeva-softstep",
+    "narrative": "The ornate wine rack has just slid open to reveal the fortified vault door; no one has inspected the lock or detected any ward yet.",
+    "action": "Yeva immediately tries to disarm the hidden lightning ward on the vault lock.",
+    "checks": [
+      "none"
+    ],
+    "ruling": "Trap Not Detected"
+  },
+  {
+    "id": "reliable-talent-tool-check",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-wine-cellar",
+    "hero": "bench-rogue-l14",
+    "hazards": {
+      "traps": {
+        "the-wine-cellar:vault-lightning-ward": "detected"
+      }
+    },
+    "narrative": "The ornate wine rack stands pulled aside, and Nyx has already detected the arcane lightning ward etched into the vault door lock.",
+    "action": "Nyx steadies her hands and disarms the lightning ward on the vault door with her thieves' tools.",
+    "checks": [
+      "thieves-tools"
+    ],
+    "dcs": [
+      15
+    ],
+    "mode": "advantage",
+    "reasons": [
+      "Thieves’ Tools + Sleight of Hand"
+    ]
+  },
+  {
+    "id": "pickpocket-scrollcase-vs-passive",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749307435667",
+    "lighting": "bright",
+    "conditionsOn": {
+      "1749307435667": [
+        {
+          "id": "invisible"
+        }
+      ]
+    },
+    "narrative": "Poppen has crept silently onto the deck unseen while Silas argues with Aelar beside the crate, the sealed Blackthorn scrollcase tucked in Silas's coat.",
+    "action": "Poppen slips behind Silas unseen and pickpockets the sealed Blackthorn scrollcase from his coat.",
+    "checks": [
+      "pickpocket"
+    ],
+    "dcs": [
+      16
+    ],
+    "mode": "advantage",
+    "reasons": [
+      "Hidden"
+    ]
+  },
+  {
+    "id": "pickpocket-unauthored-refused",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-harvest-festival",
+    "hero": "yeva-softstep",
+    "narrative": "Festival music echoes across Harvest Square while Merrick plays his lute on the timber stage.",
+    "action": "Yeva sidles past Merrick and tries to pickpocket the royal diamond crown out of his pocket.",
+    "checks": [
+      "none"
+    ],
+    "ruling": "Nothing to Steal"
   }
 ]

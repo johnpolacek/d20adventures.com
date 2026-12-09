@@ -43,6 +43,10 @@ worldFlags:
     type: "boolean"
   mansion.foundJournal:
     type: "boolean"
+  mansion.foundAlcove:
+    type: "boolean"
+  watchhouse.foundDrain:
+    type: "boolean"
 factions:
   - id: "house-blackthorn"
     name: "House Blackthorn"

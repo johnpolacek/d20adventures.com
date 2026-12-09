@@ -90,6 +90,24 @@ export function HeroDetails({ view, gear, className }: { view: SheetView; gear?:
           </Tip>
         </ul>
       </Part>
+      {view.tools && view.tools.length > 0 && (
+        <Part title="Tools">
+          <ul className="m-0 list-none p-0 font-sans text-sm text-white/85">
+            {view.tools.map((tool) => (
+              <Tip key={tool.id} label={formatStatParts(tool.parts, true) || undefined}>
+                <li className="flex items-baseline justify-between gap-3 border-b border-white/[0.06] py-1">
+                  <span>
+                    {tool.name}
+                    <span className="ml-1.5 font-mono text-4xs uppercase tracking-label text-white/45">{tool.ability}</span>
+                    {tool.carried && <span className="ml-1.5 font-mono text-4xs uppercase tracking-label text-accent-200">Carried</span>}
+                  </span>
+                  <span className="font-medium tabular-nums text-white">{signed(tool.bonus)}</span>
+                </li>
+              </Tip>
+            ))}
+          </ul>
+        </Part>
+      )}
       {casting && (
         <Part title="Spells">
           <p className="m-0 mb-2 font-sans text-xs text-white/60">

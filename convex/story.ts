@@ -191,3 +191,37 @@ export const merchantRuntimeStateValidator = v.object({
 })
 
 export const merchantsStateValidator = v.record(v.string(), merchantRuntimeStateValidator)
+
+export const hazardRuntimeStateValidator = v.object({
+  locks: v.record(v.string(), v.union(v.literal("locked"), v.literal("unlocked"), v.literal("broken"))),
+  traps: v.record(v.string(), v.union(v.literal("hidden"), v.literal("detected"), v.literal("disarmed"), v.literal("sprung"))),
+  secrets: v.record(v.string(), v.union(v.literal("hidden"), v.literal("found"))),
+  stolen: v.array(v.string()),
+})
+
+export const crimeIncidentValidator = v.object({
+  id: v.string(),
+  encounterId: v.string(),
+  offenderId: v.string(),
+  offense: v.union(v.literal("theft"), v.literal("trespass"), v.literal("tampering"), v.literal("lockpicking")),
+  targetId: v.optional(v.string()),
+  pocketId: v.optional(v.string()),
+  witnessIds: v.array(v.string()),
+  fineCp: v.number(),
+  status: v.union(
+    v.literal("reported"),
+    v.literal("confronted"),
+    v.literal("bribed"),
+    v.literal("fined"),
+    v.literal("talked-down"),
+    v.literal("jailed"),
+    v.literal("escaped")
+  ),
+  guardArrivesRound: v.optional(v.number()),
+  note: v.optional(v.string()),
+})
+
+export const crimeRuntimeStateValidator = v.object({
+  incidents: v.array(crimeIncidentValidator),
+  returnEncounterId: v.optional(v.string()),
+})

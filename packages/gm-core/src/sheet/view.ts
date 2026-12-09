@@ -15,6 +15,7 @@ import type { HitPoints } from "./hit-points"
 import { speciesById } from "./house-species"
 import { gearViewOf, type SheetGearView } from "./inventory"
 import { type ItemView, itemBonusParts, itemViews } from "./items"
+import { checkBonus, checkBonusParts } from "./check"
 import { reactionsOf } from "./reactions"
 import { shapeOf } from "./shape"
 import type { Sheet } from "./sheet"
@@ -22,6 +23,7 @@ import { speciesUseKey } from "./species-traits"
 import { armorClassWithSpellsParts, hitPointMaximumSpellParts } from "./spell-effects"
 import { slotsLeft, spellcastingOf, spellsOf } from "./spells"
 import { combatStatsOf } from "./stat-block"
+import { carriedToolsOf, toolById } from "./tools"
 import type { ReactionId, SpellEffect } from "./turn-effect"
 
 /**
@@ -84,6 +86,8 @@ export type SheetView = {
   passivePerception: number
   abilities: { id: AbilityId; name: string; score: number; modifier: number; save: number; saveProficient: boolean }[]
   skills: { id: SkillId; name: string; ability: AbilityId; bonus: number; proficient: boolean; expertise: boolean }[]
+  /** Tool proficiencies and carried SRD tools, with derived check bonus and tooltip parts. */
+  tools: { id: string; name: string; ability: AbilityId; bonus: number; proficient: boolean; carried: boolean; parts?: StatPart[] }[]
   senses: { name: string; range: number }[]
   resistances: string[]
   features: SheetFeature[]
@@ -271,6 +275,28 @@ export function sheetView(
       saveProficient: derived.savingThrows[id].proficient,
     })),
     skills: skillIds.map((id) => ({ id, name: skillById.get(id)?.name ?? titled(id), ability: skillById.get(id)?.ability as AbilityId, ...derived.skills[id] })),
+    tools: (() => {
+      const carriedIds = new Set(carriedToolsOf(sheet).map((t) => t.id))
+      const profIds = new Set(derived.toolProficiencies)
+      return [...new Set([...derived.toolProficiencies, ...carriedIds])]
+        .map((id) => {
+          const tool = toolById.get(id)
+          if (!tool) return undefined
+          const check = { kind: "tool" as const, tool: id }
+          const bonus = checkBonus({ type: "pc", sheet }, check)
+          const parts = checkBonusParts({ type: "pc", sheet }, check)
+          return {
+            id,
+            name: tool.name,
+            ability: tool.ability,
+            bonus,
+            proficient: profIds.has(id),
+            carried: carriedIds.has(id),
+            ...(parts ? { parts } : {}),
+          }
+        })
+        .filter((entry): entry is NonNullable<typeof entry> => !!entry)
+    })(),
     senses: derived.senses.map((sense) => ({ name: titled(sense.type), range: sense.range })),
     resistances: derived.resistances.map(titled),
     features,

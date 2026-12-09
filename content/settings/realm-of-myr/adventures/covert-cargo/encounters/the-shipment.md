@@ -25,6 +25,33 @@ npcs:
     behavior: "Eager to have the shipment verified"
     side: "none"
     initialInitiative: 0
+pockets:
+  - id: "silas-scrollcase"
+    npcId: "npcs-1749181492795"
+    name: "Blackthorn Sealed Scrollcase"
+    kind: "pack"
+    packEntry:
+      id: "blackthorn-scrollcase"
+      kind: "custom"
+      name: "Blackthorn Sealed Scrollcase"
+      description: "A waxed black scrollcase stamped with the Blackthorn thorn — Silas's payment for the Circle."
+      valueCp: 5000
+    dc: 16
+    severity: "major"
+  - id: "silas-purse"
+    npcId: "npcs-1749181492795"
+    name: "Silas's Coin Purse"
+    kind: "copper"
+    copper: 1500
+    dc: 13
+    severity: "petty"
+  - id: "reinhard-coin"
+    npcId: "npcs-1749163978757"
+    name: "Reinhard's Belt Pouch"
+    kind: "copper"
+    copper: 800
+    dc: 12
+    severity: "petty"
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/encounters/the-shipment/dccea2c5-b22d-41e0-9467-95d8ea2301d5.png?t=1749244761507"
 ---
 

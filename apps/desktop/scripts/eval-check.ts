@@ -108,7 +108,7 @@ export async function validateEvalSuites(suite: Suite = "all") {
             errors.push(`check-probe ${probe.id}: expectCondition ${probe.expectCondition} out of range (1..${ways.length})`)
           }
         }
-        if (!probe.checks.includes("search")) {
+        if (!probe.checks.includes("search") && !probe.checks.includes("pickpocket")) {
           for (const dc of probe.dcs ?? []) {
             if (!ladder.has(dc)) errors.push(`check-probe ${probe.id}: dc ${dc} is off the ladder`)
           }

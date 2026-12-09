@@ -10,6 +10,7 @@ import type { ConditionEntry } from "@d20/gm-core/sheet/condition-entry"
 import { placeCharacters } from "@d20/gm-core/sheet/placement"
 import { type RoomSpot, roomSpot } from "@d20/gm-core/sheet/room"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
+import { type HazardRuntimeState, normalizeHazardState } from "@d20/gm-core/sheet/hazards-state"
 import type { Side } from "@d20/gm-core/sheet/sides"
 import type { Lighting } from "@d20/gm-core/sheet/sight"
 import type { Stake } from "@d20/gm-core/sheet/stakes"
@@ -139,6 +140,8 @@ type Probe = {
   lighting?: Lighting
   // Optional synthetic NPCs added to the scene (e.g., an SRD monster with Sunlight Sensitivity).
   extraNpcs?: Array<{ id: string; name: string; statBlock: string; side?: Side }>
+  // Optional engine-tracked hazard state override (locks/traps/secrets/stolen) for this probe.
+  hazards?: Partial<HazardRuntimeState>
 }
 // A stake as a scene writes it: damage or healing, or a condition given ("condition") or ended ("end-condition").
 type Wanted = { on: string; target: string; kind: string; condition?: string }
@@ -274,6 +277,9 @@ async function readProbe(probe: Probe, { hero, encounter, floor, everyone, stand
     narrativeContext: probe.narrative ?? "",
     // The hero and the encounter's NPCs, so an attack has someone to land on.
     present: everyone,
+    encounterId: probe.encounter,
+    encounter,
+    ...(probe.hazards ? { hazards: normalizeHazardState(probe.hazards) } : {}),
     ...(probe.attitudes ? { attitudes: probe.attitudes } : {}),
     ...((probe.lighting ?? encounter.lighting) ? { lighting: probe.lighting ?? encounter.lighting } : {}),
   })
@@ -400,7 +406,11 @@ async function runOnce(probe: Probe, provider: string, modelName: string | undef
                 ? "hide"
                 : got.rollType.startsWith("Search")
                   ? "search"
-                  : (menuId(got.check) ?? "?")
+                  : got.hazard?.kind === "pickpocket"
+                    ? "pickpocket"
+                    : got.check.kind === "tool"
+                      ? got.check.tool
+                      : (menuId(got.check) ?? "?")
     if (cast || probe.cast || probe.casts?.length) {
       const told = (c?: { spell: string; targets?: string[]; ritual?: boolean }) =>
         c ? `${c.spell}${c.ritual ? " as a ritual" : ""} on ${[...(c.targets ?? [])].sort().join(" and ") || "no one"}` : "nothing"

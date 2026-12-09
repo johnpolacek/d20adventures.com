@@ -1,0 +1,308 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { activeHotspots } from "../../src/sheet/encounter-mode"
+import {
+  evaluateHazardAction,
+  type HazardCharacter,
+  hazardsAfterRoll,
+  hazardsAfterSpell,
+  hazardsWords,
+  passiveScan,
+} from "../../src/sheet/hazards"
+import {
+  type EncounterHazards,
+  lockStatusOf,
+  revealedHotspotIds,
+  secretStatusOf,
+  trapStatusOf,
+} from "../../src/sheet/hazards-state"
+import type { Sheet } from "../../src/sheet/sheet"
+import { checkBonus, sheetModes } from "../../src/sheet/check"
+
+const halflingRogue = (overrides: Partial<Sheet> = {}): HazardCharacter => ({
+  id: "yeva",
+  name: "Yeva Softstep",
+  type: "pc",
+  hitPoints: 10,
+  sheet: {
+    class: "rogue",
+    level: 1,
+    species: "halfling",
+    background: "criminal",
+    abilityScores: { str: 8, dex: 16, con: 10, int: 12, wis: 16, cha: 14 }, // Wis +3 + Perception PB +2 => PP 15
+    classSkills: ["acrobatics", "deception", "insight", "perception"],
+    expertise: ["stealth", "sleight-of-hand"],
+    armor: "leather-armor",
+    weapons: ["dagger"],
+    weaponMasteries: ["dagger"],
+    pack: [{ id: "thieves-tools", kind: "equipment" }],
+    ...overrides,
+  },
+})
+
+const elfScout = (): HazardCharacter => ({
+  id: "wrenna",
+  name: "Wrenna",
+  type: "pc",
+  hitPoints: 12,
+  sheet: {
+    class: "ranger",
+    level: 1,
+    species: "elf", // Darkvision 60 ft -> unaffected by Dim Light
+    background: "soldier",
+    abilityScores: { str: 10, dex: 16, con: 12, int: 10, wis: 16, cha: 10 }, // PP 15
+    classSkills: ["perception", "stealth", "survival"],
+    armor: "leather-armor",
+    weapons: ["longbow"],
+    weaponMasteries: ["longbow"],
+  },
+})
+
+const wineCellarEncounter: EncounterHazards = {
+  secrets: [
+    {
+      id: "hidden-alcove-latch",
+      label: "Hidden Bottle-Latch Behind Far Wine Rack",
+      hotspotId: "vaultDoor",
+      detectDc: 15,
+      detectSkills: ["perception", "investigation"],
+      revealsLockId: "vault-lock",
+      revealsFlag: "cellar.foundAlcove",
+      summary: "Scuff marks and a fake wine bottle latch conceal a warded vault door.",
+    },
+  ],
+  traps: [
+    {
+      id: "vault-lightning-ward",
+      label: "Arcane Lightning Ward",
+      hotspotId: "vaultDoor",
+      hidden: true,
+      detectDc: 15,
+      detectSkills: ["arcana", "perception"],
+      detectMagic: true,
+      disarmDc: 15,
+      disarmTool: "thieves-tools",
+      disarmSpell: "dispel-magic",
+      trigger: "tamper",
+      springOnFailedDisarm: true,
+      effect: {
+        save: "dex",
+        dc: 15,
+        damage: { dice: "1d4", type: "lightning", halfOnSuccess: false },
+        alertGuard: true,
+      },
+    },
+  ],
+  locks: [
+    {
+      id: "vault-lock",
+      label: "Drakovan Vault Door Lock",
+      hotspotId: "vaultDoor",
+      dc: 15,
+      trapId: "vault-lightning-ward",
+      keyItemId: "clive-cellar-key",
+      unlocksFlag: "mansion.foundJournal",
+      witnessedBy: ["clive-stonebrook"],
+    },
+  ],
+}
+
+test("passiveScan honors Dim Light (-5 PP without Darkvision) and unhides revealed hotspots", () => {
+  const yeva = halflingRogue()
+  // In Dim Light, Halfling Yeva (no Darkvision) drops from PP 15 -> 10, so she misses DC 15!
+  const dimScan = passiveScan({
+    encounterId: "the-wine-cellar",
+    encounter: wineCellarEncounter,
+    characters: [yeva],
+    lighting: "dim",
+  })
+  assert.equal(dimScan.foundSecrets.length, 0)
+  assert.equal(dimScan.detectedTraps.length, 0)
+
+  // In Bright Light (or with Elf Darkvision in Dim Light), PP 15 meets DC 15 and reveals secret + trap + hidden hotspot!
+  const elfScan = passiveScan({
+    encounterId: "the-wine-cellar",
+    encounter: wineCellarEncounter,
+    characters: [yeva, elfScout()],
+    lighting: "dim",
+  })
+  assert.equal(elfScan.foundSecrets.length, 1)
+  assert.equal(elfScan.detectedTraps.length, 1)
+  assert.equal(secretStatusOf(elfScan.state, "the-wine-cellar", "hidden-alcove-latch"), "found")
+  assert.equal(trapStatusOf(elfScan.state, "the-wine-cellar", wineCellarEncounter.traps![0]), "detected")
+  assert.equal(elfScan.worldEffects.setFlags?.["cellar.foundAlcove"], true)
+
+  const revealed = revealedHotspotIds("the-wine-cellar", wineCellarEncounter, elfScan.state)
+  const spots = activeHotspots(
+    [{ id: "vaultDoor", kind: "prop", label: "Vault Door", prompt: "Inspect vault door", hidden: true }],
+    undefined,
+    undefined,
+    revealed
+  )
+  assert.equal(spots.length, 1)
+  assert.equal(spots[0].id, "vaultDoor")
+})
+
+test("trap-before-lock deterministically springs armed ward when picking or forcing", () => {
+  const yeva = halflingRogue()
+  const evalPick = evaluateHazardAction({
+    encounterId: "the-wine-cellar",
+    encounter: wineCellarEncounter,
+    character: yeva,
+    hazardId: "vault-lock",
+    action: "pick",
+  })
+  assert.equal(evalPick?.kind, "roll")
+  assert.equal(evalPick.check.kind, "save")
+  assert.equal(evalPick.check.ability, "dex")
+  assert.equal(evalPick.dc, 15)
+  assert.equal(evalPick.hazard.kind, "trap-spring")
+  assert.equal(evalPick.stakes?.[0]?.kind, "damage")
+})
+
+test("disarming undetected trap is refused; disarming detected trap without tools is refused; Rogue gets Advantage with Thieves' Tools", () => {
+  const yeva = halflingRogue()
+  // Trap is still hidden -> refused off-floor
+  const hiddenDisarm = evaluateHazardAction({
+    encounterId: "the-wine-cellar",
+    encounter: wineCellarEncounter,
+    character: yeva,
+    hazardId: "vault-lightning-ward",
+    action: "disarm",
+  })
+  assert.equal(hiddenDisarm?.kind, "ruling")
+  assert.equal(hiddenDisarm.ruling.name, "Trap Not Detected")
+
+  const detectedState = { locks: {}, traps: { "the-wine-cellar:vault-lightning-ward": "detected" as const }, secrets: {}, stolen: [] }
+
+  // Elf without Thieves' Tools -> refused off-floor
+  const noTools = evaluateHazardAction({
+    encounterId: "the-wine-cellar",
+    encounter: wineCellarEncounter,
+    state: detectedState,
+    character: elfScout(),
+    hazardId: "vault-lightning-ward",
+    action: "disarm",
+  })
+  assert.equal(noTools?.kind, "ruling")
+  assert.equal(noTools.ruling.name, "No Thieves' Tools")
+
+  // Yeva with Thieves' Tools -> tool + sleight-of-hand check with Advantage synergy
+  const disarmRoll = evaluateHazardAction({
+    encounterId: "the-wine-cellar",
+    encounter: wineCellarEncounter,
+    state: detectedState,
+    character: yeva,
+    hazardId: "vault-lightning-ward",
+    action: "disarm",
+  })
+  assert.equal(disarmRoll?.kind, "roll")
+  assert.equal(disarmRoll.check.kind, "tool")
+  assert.equal(checkBonus(yeva, disarmRoll.check), 7)
+  assert.equal(sheetModes(yeva, disarmRoll.check)[0]?.mode, "advantage")
+
+  // Failed disarm triggers springOnFailedDisarm and deals damage + alertGuard!
+  const failed = hazardsAfterRoll({
+    encounterId: "the-wine-cellar",
+    encounter: wineCellarEncounter,
+    hazard: disarmRoll.hazard,
+    characters: [yeva],
+    rollerId: yeva.id,
+    result: { total: 11, success: false },
+    state: detectedState,
+    d20: () => 2, // fails DC 15 Dex save
+    roll: () => 4, // 4 lightning damage
+  })
+  assert.equal(trapStatusOf(failed.state, "the-wine-cellar", wineCellarEncounter.traps![0]), "sprung")
+  assert.equal(failed.alertGuard, true)
+  assert.equal(failed.characters[0].hitPoints, 4) // Level 1 Rogue (CON 10, max HP 8) - 4 lightning = 4
+})
+
+test("disarmed trap lets lock be picked cleanly, or opened with no roll using carried key", () => {
+  const yeva = halflingRogue()
+  const disarmedState = { locks: {}, traps: { "the-wine-cellar:vault-lightning-ward": "disarmed" as const }, secrets: {}, stolen: [] }
+
+  // Force refused when forceDc is absent
+  const forced = evaluateHazardAction({
+    encounterId: "the-wine-cellar",
+    encounter: wineCellarEncounter,
+    state: disarmedState,
+    character: yeva,
+    hazardId: "vault-lock",
+    action: "force",
+  })
+  assert.equal(forced?.kind, "ruling")
+  assert.equal(forced.ruling.name, "Lock Cannot Be Forced")
+
+  // Pick succeeds -> unlocks lock and sets unlocksFlag
+  const pickEval = evaluateHazardAction({
+    encounterId: "the-wine-cellar",
+    encounter: wineCellarEncounter,
+    state: disarmedState,
+    character: yeva,
+    hazardId: "vault-lock",
+    action: "pick",
+  })
+  assert.equal(pickEval?.kind, "roll")
+  const unlocked = hazardsAfterRoll({
+    encounterId: "the-wine-cellar",
+    encounter: wineCellarEncounter,
+    hazard: pickEval.hazard,
+    characters: [yeva],
+    rollerId: yeva.id,
+    result: { total: 18, success: true },
+    state: disarmedState,
+    d20: () => 10,
+    roll: () => 1,
+  })
+  assert.equal(lockStatusOf(unlocked.state, "the-wine-cellar", "vault-lock"), "unlocked")
+  assert.equal(unlocked.worldEffects.setFlags?.["mansion.foundJournal"], true)
+
+  // Key auto-unlocks with zero roll!
+  const withKey = halflingRogue({
+    pack: [
+      { id: "thieves-tools", kind: "equipment" },
+      { id: "clive-cellar-key", kind: "custom", name: "Clive's Cellar Key" },
+    ],
+  })
+  const auto = evaluateHazardAction({
+    encounterId: "the-wine-cellar",
+    encounter: wineCellarEncounter,
+    state: disarmedState,
+    character: withKey,
+    hazardId: "vault-lock",
+    action: "pick",
+  })
+  assert.equal(auto?.kind, "auto-unlock")
+  assert.equal(lockStatusOf(auto.state, "the-wine-cellar", "vault-lock"), "unlocked")
+})
+
+test("Detect Magic, Dispel Magic, and Knock interact deterministically with hazards", () => {
+  const detected = hazardsAfterSpell({
+    encounterId: "the-wine-cellar",
+    encounter: wineCellarEncounter,
+    spellId: "detect-magic",
+    casterName: "Lyra",
+  })
+  assert.equal(trapStatusOf(detected.state, "the-wine-cellar", wineCellarEncounter.traps![0]), "detected")
+
+  const dispelled = hazardsAfterSpell({
+    encounterId: "the-wine-cellar",
+    encounter: wineCellarEncounter,
+    spellId: "dispel-magic",
+    casterName: "Lyra",
+    state: detected.state,
+  })
+  assert.equal(trapStatusOf(dispelled.state, "the-wine-cellar", wineCellarEncounter.traps![0]), "disarmed")
+
+  const knocked = hazardsAfterSpell({
+    encounterId: "the-wine-cellar",
+    encounter: wineCellarEncounter,
+    spellId: "knock",
+    casterName: "Lyra",
+    state: dispelled.state,
+  })
+  assert.equal(lockStatusOf(knocked.state, "the-wine-cellar", "vault-lock"), "unlocked")
+  assert.equal(knocked.alertGuard, true)
+  assert.match(hazardsWords("the-wine-cellar", wineCellarEncounter, knocked.state), /unlocked/)
+})

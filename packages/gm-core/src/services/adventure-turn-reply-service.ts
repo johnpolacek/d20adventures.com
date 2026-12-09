@@ -6,6 +6,7 @@ import { choiceRule, type Featured } from "../sheet/class-rules"
 import type { ConditionEntry } from "../sheet/condition-entry"
 import { type ActiveHotspot, activeHotspots, type EncounterMode, type ModeCharacter, modeOf, type ReplyTarget } from "../sheet/encounter-mode"
 import { bonusDisengages } from "../sheet/features"
+import { type EncounterHazards, type HazardRuntimeState, revealedHotspotIds } from "../sheet/hazards-state"
 import { heard } from "../sheet/hiding"
 import { ordered } from "../sheet/reactions"
 import { partyRest, restName } from "../sheet/rest"
@@ -14,9 +15,10 @@ import type { Lighting } from "../sheet/sight"
 import type { TurnEffect } from "../sheet/turn-effect"
 import { authoredText } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
+import type { CrimeRuntimeState } from "../story/crime-state"
 import { type StoryNames, storyNames } from "../story/render"
 import { turnScript } from "../story/turn"
-import { activeVariants, evaluateCondition, type WorldState } from "../story/world-state"
+import { activeVariants, applyWorldEffects, evaluateCondition, type WorldState } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
 import type { Character } from "../types/character"
@@ -34,8 +36,9 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     planId: string,
     encounterId: string,
     names: StoryNames,
-    worldState?: Partial<WorldState>
-  ): Promise<{ encounterIntro: string; encounterInstructions: string; hotspots?: ActiveHotspot[]; lighting?: Lighting }> {
+    worldState?: Partial<WorldState>,
+    hazards?: Partial<HazardRuntimeState>
+  ): Promise<{ encounterIntro: string; encounterInstructions: string; hotspots?: ActiveHotspot[]; lighting?: Lighting; encounter?: EncounterHazards }> {
     if (isLocalWikiAdventure(settingId, planId)) {
       const { artifacts } = await loadWikiAdventureRuntime(settingId, planId)
       const encounter = artifacts.encounters[encounterId]
@@ -44,7 +47,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
         throw new Error("Encounter not found")
       }
       const legalTransitions = encounter.transitions.filter((t) => evaluateCondition(worldState, t.requires))
-      const hotspots = activeHotspots(encounter.hotspots, legalTransitions, worldState)
+      const revealed = revealedHotspotIds(encounterId, encounter, hazards)
+      const hotspots = activeHotspots(encounter.hotspots, legalTransitions, worldState, revealed)
       const variants = activeVariants(worldState, encounter.variants)
       const baseNotes = encounter.sections.gmNotes ?? ""
       const encounterInstructions = variants.gmNotes.length ? [baseNotes, ...variants.gmNotes].filter(Boolean).join("\n\n") : baseNotes
@@ -53,6 +57,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
         encounterInstructions,
         ...(hotspots.length ? { hotspots } : {}),
         ...(encounter.lighting ? { lighting: encounter.lighting } : {}),
+        encounter,
       }
     }
 
@@ -101,6 +106,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       settingId: string
       planId: string
       worldState?: WorldState
+      hazards?: HazardRuntimeState
+      crime?: CrimeRuntimeState
     }
     characterPerformingAction: {
       name: string
@@ -110,12 +117,13 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     originalPlayerInput?: string
     target?: ReplyTarget
   }): Promise<TurnReading> {
-    const { encounterIntro, encounterInstructions, hotspots, lighting } = await resolveEncounterContent(
+    const { encounterIntro, encounterInstructions, hotspots, lighting, encounter } = await resolveEncounterContent(
       args.adventure.settingId,
       args.adventure.planId,
       args.turn.encounterId,
       storyNames(args.turn.characters ?? []),
-      args.adventure.worldState
+      args.adventure.worldState,
+      args.adventure.hazards
     )
 
     const allTurns = await ports.store.getTurns({ adventureId: args.turn.adventureId })
@@ -151,6 +159,10 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       ...(hotspots?.length ? { hotspots } : {}),
       ...(args.target ? { target: args.target } : {}),
       ...(attitudes && Object.keys(attitudes).length ? { attitudes } : {}),
+      encounterId: args.turn.encounterId,
+      ...(encounter ? { encounter } : {}),
+      ...(args.adventure.hazards ? { hazards: args.adventure.hazards } : {}),
+      ...(args.adventure.crime ? { crime: args.adventure.crime } : {}),
     })
   }
 
@@ -161,8 +173,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
    * turn is lost.
    */
   async function applyReading(args: { turnId: string; characterId: string; reading: TurnReading; rules?: DeathRules; lighting?: Lighting }): Promise<{ fell?: true }> {
-    const { action, bonus, move, ruling, rest, choices, loud } = args.reading
-    if (!action && !bonus && !move && !ruling && !rest && !choices && !loud) return {}
+    const { action, bonus, move, ruling, rest, choices, loud, autoUnlock } = args.reading
+    if (!action && !bonus && !move && !ruling && !rest && !choices && !loud && !autoUnlock) return {}
     const turn = await ports.store.getTurn({ turnId: args.turnId })
     if (!turn) throw new Error("Turn not found")
     // The move comes first: the hero stands where it took them before anything else of the turn is resolved. Those
@@ -242,13 +254,26 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       name: restName(rest ?? "short"),
       text: facts.join(" "),
     }))
-    if (!used?.beats.length && !taken?.fact && !move && !ruling && !resting && !choices && !noise?.text) return {}
+    if (!used?.beats.length && !taken?.fact && !move && !ruling && !resting && !choices && !noise?.text && !autoUnlock) return {}
     // What the rules of space would not allow is told as an entry of its own, so the story does not keep an attack that was never made.
     const ruled: StoryBeat[] = ruling ? [{ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: ruling.name, text: ruling.text }] : []
+    const unlocked: StoryBeat[] = autoUnlock ? [autoUnlock.beat] : []
     const feature: StoryBeat[] = used?.beats ?? []
-    const told = [...leaving, ...chose, ...feature, ...ruled, ...restBeats]
+    const told = [...leaving, ...chose, ...feature, ...ruled, ...unlocked, ...restBeats]
     // Merged, never written whole, so a beat another hero committed meanwhile is kept (../story/merge-turn).
     await ports.store.mergeTurn({ turnId: args.turnId, appendStory: told, patchCharacters: diffCharacters(turn.characters as TurnCharacter[], characters), updatedAt: Date.now() })
+    if (autoUnlock) {
+      const adv = await ports.store.getAdventure({ adventureId: turn.adventureId })
+      const nextWorld = autoUnlock.worldEffects ? applyWorldEffects(adv?.worldState, autoUnlock.worldEffects) : undefined
+      await ports.store.patchAdventure({
+        adventureId: turn.adventureId,
+        patch: {
+          hazards: autoUnlock.state,
+          ...(nextWorld ? { worldState: nextWorld } : {}),
+          updatedAt: Date.now(),
+        },
+      })
+    }
     return {}
   }
   return { readTurnReply, applyReading }

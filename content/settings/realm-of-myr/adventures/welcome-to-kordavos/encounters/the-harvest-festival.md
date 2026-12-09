@@ -89,6 +89,26 @@ npcs:
     side: "none"
     waits: true
     behavior: "Charming, soulful, enjoys bringing joy to others through music. Invites one hero to dance or to give a name for a song, once. Acts only on a turn when a hero has spoken to him or come to his stage since his last turn. Otherwise he skips the turn and says nothing. Says each offer once, never repeats a line, and never asks a name he has already heard."
+pockets:
+  - id: "karim-garnet-chip"
+    npcId: "karim-the-jewel-merchant"
+    name: "Cut Garnet Chip"
+    kind: "pack"
+    packEntry:
+      id: "garnet-chip"
+      kind: "custom"
+      name: "Cut Garnet Chip"
+      description: "A small faceted garnet lifted from Karim's velvet festival tray."
+      valueCp: 200
+    dc: 15
+    severity: "petty"
+  - id: "liora-spice-pouch"
+    npcId: "liora-the-spice-merchant"
+    name: "Liora's Coin Pouch"
+    kind: "copper"
+    copper: 600
+    dc: 13
+    severity: "petty"
 merchants:
   - id: "karim-jewels"
     npcId: "karim-the-jewel-merchant"
@@ -174,6 +194,7 @@ Beyond the gates, the Valkaran Harvest Festival fills the streets with stalls, j
 ## Transitions
 
 - To [[encounter:clan-conflict]] when the second round ends. A shout from the edge of the square draws the crowd and the heroes toward a quarrel between two clans.
+- To [[encounter:kordavos-watchhouse-cell]] when caught in a witnessed theft by the watch and the party surrenders or is taken into custody rather than paying a fine or talking their way clear.
 
 ## Migration Context
 

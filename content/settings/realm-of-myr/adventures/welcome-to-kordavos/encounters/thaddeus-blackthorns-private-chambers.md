@@ -63,6 +63,45 @@ loot:
     variant: "+1"
     base: "longsword"
     on: "enter"
+traps:
+  - id: "desk-lightning-ward"
+    label: "Mahogany Desk Lightning Ward"
+    hotspotId: "desk"
+    hidden: true
+    detectDc: 10
+    detectSkills: ["arcana", "perception"]
+    detectMagic: true
+    disarmDc: 15
+    disarmTool: "thieves-tools"
+    disarmSpell: "dispel-magic"
+    trigger: "tamper"
+    springOnFailedDisarm: true
+    effect:
+      save: "dex"
+      dc: 15
+      damage:
+        dice: "1d4"
+        type: "lightning"
+        halfOnSuccess: false
+      alertGuard: true
+locks:
+  - id: "desk-drawer-lock"
+    label: "Thaddeus's Warded Desk Drawer"
+    hotspotId: "desk"
+    dc: 15
+    trapId: "desk-lightning-ward"
+    unlocksFlag: "mansion.foundJournal"
+    note: "Intricate rune-lined lock guarding Thaddeus's black-leather ledger."
+secrets:
+  - id: "tapestry-hidden-door"
+    label: "Hidden Study Behind the Wall Tapestry"
+    hotspotId: "tapestry"
+    detectDc: 13
+    detectSkills: ["perception", "investigation"]
+    revealsLoot:
+      - id: "thaddeus-study-coin"
+        copper: 2500
+    summary: "Behind the heavy tapestry lies a narrow private study holding a cot, Asterian law books, and a concealed drawer with 25 gp in Blackthorn coin."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726695978966"
 ---
 

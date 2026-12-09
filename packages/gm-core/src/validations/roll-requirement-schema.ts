@@ -67,6 +67,15 @@ export const rollRequirementSchema = z.union([
     check: checkSchema,
     ...asked,
     stakes: z.array(stakeSchema).optional().describe("Who the roll hurts or heals, by which dice, on which outcome"),
+    /** Engine-tracked lock, trap, secret, or pickpocket target tied to this check (../sheet/hazards, ../sheet/crime). */
+    hazard: z
+      .object({
+        kind: z.enum(["lock", "trap", "secret", "trap-spring", "pickpocket"]),
+        id: z.string(),
+        action: z.string(),
+        targetId: z.string().optional(),
+      })
+      .optional(),
     // Escaping a grapple is the action, and the roller's movement is still theirs (SRD 5.2.1, Grappled): held at Speed
     // 0 they could not move before the check, so the move their words asked for is made once it breaks the grapple.
     free: z

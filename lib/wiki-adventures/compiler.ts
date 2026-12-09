@@ -1,6 +1,8 @@
 import { sheetProblems } from "@d20/gm-core/sheet/derive"
+import { lockDefSchema, pocketItemDefSchema, secretDefSchema, trapDefSchema } from "@d20/gm-core/sheet/hazards-state"
 import { lootProblems, lootSchema } from "@d20/gm-core/sheet/loot"
 import { merchantDefSchema, merchantProblems } from "@d20/gm-core/sheet/merchants"
+import { isToolId } from "@d20/gm-core/sheet/tools"
 import { SIDES } from "@d20/gm-core/sheet/sides"
 import { lightingSchema } from "@d20/gm-core/sheet/sight"
 import { isStatBlock } from "@d20/gm-core/sheet/stat-block"
@@ -125,6 +127,11 @@ const commonFrontmatterSchema = z.object({
   loot: z.array(z.unknown()).optional(),
   // Authored merchants present in this encounter, validated against SRD items/prices and encounter NPCs.
   merchants: z.array(z.unknown()).optional(),
+  // Authored engine-tracked locks, traps, hidden secrets, and pickpocketable NPC items.
+  locks: z.array(z.unknown()).optional(),
+  traps: z.array(z.unknown()).optional(),
+  secrets: z.array(z.unknown()).optional(),
+  pockets: z.array(z.unknown()).optional(),
   // Deterministic world-state mutations, allowlists, condition-gated variants, and per-transition rules.
   onEnter: worldStateEffectsSchema.optional(),
   onLeave: z.array(encounterLeaveEffectSchema).optional(),
@@ -291,6 +298,10 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.level ? { level: frontmatter.level } : {}),
       ...(frontmatter.loot?.length ? { loot: frontmatter.loot.flatMap((entry) => lootSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.merchants?.length ? { merchants: frontmatter.merchants.flatMap((entry) => merchantDefSchema.safeParse(entry).data ?? []) } : {}),
+      ...(frontmatter.locks?.length ? { locks: frontmatter.locks.flatMap((entry) => lockDefSchema.safeParse(entry).data ?? []) } : {}),
+      ...(frontmatter.traps?.length ? { traps: frontmatter.traps.flatMap((entry) => trapDefSchema.safeParse(entry).data ?? []) } : {}),
+      ...(frontmatter.secrets?.length ? { secrets: frontmatter.secrets.flatMap((entry) => secretDefSchema.safeParse(entry).data ?? []) } : {}),
+      ...(frontmatter.pockets?.length ? { pockets: frontmatter.pockets.flatMap((entry) => pocketItemDefSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.onEnter ? { onEnter: frontmatter.onEnter } : {}),
       ...(frontmatter.onLeave?.length ? { onLeave: frontmatter.onLeave } : {}),
       ...(frontmatter.settableFlags?.length ? { settableFlags: frontmatter.settableFlags } : {}),
@@ -365,6 +376,98 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
           sourceId: encounter.id,
           sourceType: "encounter",
           message: `Merchant ${typeof (entry as { id?: unknown })?.id === "string" ? `"${(entry as { id: string }).id}"` : "entry"}: ${problem}.`,
+          aiFixable: false,
+        })
+    }
+
+    // Validate locks, traps, secrets, and pickpocketable NPC pockets.
+    const trapIds = new Set<string>()
+    const authoredTraps = Array.isArray(file.frontmatter.traps) ? (file.frontmatter.traps as unknown[]) : []
+    for (const entry of authoredTraps) {
+      const read = trapDefSchema.safeParse(entry)
+      const problems: string[] = read.success
+        ? [
+            ...(trapIds.has(read.data.id) ? [`duplicate trap id "${read.data.id}"`] : []),
+            ...(read.data.disarmTool && !isToolId(read.data.disarmTool) ? [`unknown disarmTool "${read.data.disarmTool}"`] : []),
+          ]
+        : [read.error.issues.map((i) => `${i.path.join(".") || "trap"} ${i.message}`).join(", ")]
+      if (read.success) trapIds.add(read.data.id)
+      for (const problem of problems)
+        findings.push({
+          code: "hazard.invalid",
+          severity: "error",
+          sourcePath: encounter.sourcePath,
+          sourceId: encounter.id,
+          sourceType: "encounter",
+          message: `Trap ${typeof (entry as { id?: unknown })?.id === "string" ? `"${(entry as { id: string }).id}"` : "entry"}: ${problem}.`,
+          aiFixable: false,
+        })
+    }
+    const lockIds = new Set<string>()
+    const authoredLocks = Array.isArray(file.frontmatter.locks) ? (file.frontmatter.locks as unknown[]) : []
+    for (const entry of authoredLocks) {
+      const read = lockDefSchema.safeParse(entry)
+      const problems: string[] = read.success
+        ? [
+            ...(lockIds.has(read.data.id) ? [`duplicate lock id "${read.data.id}"`] : []),
+            ...(read.data.trapId && !trapIds.has(read.data.trapId) ? [`references unknown trap "${read.data.trapId}"`] : []),
+            ...(read.data.witnessedBy?.filter((w) => !npcIds.includes(w)).map((w) => `witnessedBy unknown NPC "${w}"`) ?? []),
+          ]
+        : [read.error.issues.map((i) => `${i.path.join(".") || "lock"} ${i.message}`).join(", ")]
+      if (read.success) lockIds.add(read.data.id)
+      for (const problem of problems)
+        findings.push({
+          code: "hazard.invalid",
+          severity: "error",
+          sourcePath: encounter.sourcePath,
+          sourceId: encounter.id,
+          sourceType: "encounter",
+          message: `Lock ${typeof (entry as { id?: unknown })?.id === "string" ? `"${(entry as { id: string }).id}"` : "entry"}: ${problem}.`,
+          aiFixable: false,
+        })
+    }
+    const secretIds = new Set<string>()
+    const authoredSecrets = Array.isArray(file.frontmatter.secrets) ? (file.frontmatter.secrets as unknown[]) : []
+    for (const entry of authoredSecrets) {
+      const read = secretDefSchema.safeParse(entry)
+      const problems: string[] = read.success
+        ? [
+            ...(secretIds.has(read.data.id) ? [`duplicate secret id "${read.data.id}"`] : []),
+            ...(read.data.revealsLockId && !lockIds.has(read.data.revealsLockId) ? [`reveals unknown lock "${read.data.revealsLockId}"`] : []),
+            ...(read.data.revealsTrapId && !trapIds.has(read.data.revealsTrapId) ? [`reveals unknown trap "${read.data.revealsTrapId}"`] : []),
+          ]
+        : [read.error.issues.map((i) => `${i.path.join(".") || "secret"} ${i.message}`).join(", ")]
+      if (read.success) secretIds.add(read.data.id)
+      for (const problem of problems)
+        findings.push({
+          code: "hazard.invalid",
+          severity: "error",
+          sourcePath: encounter.sourcePath,
+          sourceId: encounter.id,
+          sourceType: "encounter",
+          message: `Secret ${typeof (entry as { id?: unknown })?.id === "string" ? `"${(entry as { id: string }).id}"` : "entry"}: ${problem}.`,
+          aiFixable: false,
+        })
+    }
+    const pocketIds = new Set<string>()
+    const authoredPockets = Array.isArray(file.frontmatter.pockets) ? (file.frontmatter.pockets as unknown[]) : []
+    for (const entry of authoredPockets) {
+      const read = pocketItemDefSchema.safeParse(entry)
+      const problems: string[] = read.success
+        ? [
+            ...(pocketIds.has(read.data.id) ? [`duplicate pocket id "${read.data.id}"`] : []),
+            ...(!npcIds.includes(read.data.npcId) ? [`references unknown encounter NPC "${read.data.npcId}"`] : []),
+          ]
+        : [read.error.issues.map((i) => `${i.path.join(".") || "pocket"} ${i.message}`).join(", ")]
+      if (read.success) pocketIds.add(read.data.id)
+      for (const problem of problems)
+        findings.push({
+          code: "pocket.invalid",
+          severity: "error",
+          sourcePath: encounter.sourcePath,
+          sourceId: encounter.id,
+          sourceType: "encounter",
+          message: `Pocket ${typeof (entry as { id?: unknown })?.id === "string" ? `"${(entry as { id: string }).id}"` : "entry"}: ${problem}.`,
           aiFixable: false,
         })
     }

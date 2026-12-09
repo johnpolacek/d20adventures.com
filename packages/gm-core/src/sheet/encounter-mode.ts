@@ -41,12 +41,13 @@ export type ActiveHotspot = {
 export function activeHotspots(
   hotspots: readonly (ActiveHotspot & { hidden?: true; requires?: WorldCondition; focus?: true })[] | undefined,
   allowedTransitions?: readonly { toEncounterId: string }[],
-  worldState?: Partial<WorldState>
+  worldState?: Partial<WorldState>,
+  revealedIds?: ReadonlySet<string>
 ): ActiveHotspot[] {
   if (!hotspots?.length) return []
   const exits = allowedTransitions ? new Set(allowedTransitions.map((t) => t.toEncounterId)) : null
   return hotspots.flatMap(({ hidden, requires, focus: _focus, ...spot }) => {
-    if (hidden) return []
+    if (hidden && !revealedIds?.has(spot.id)) return []
     if (requires && !evaluateCondition(worldState, requires)) return []
     if (spot.kind === "exit" && spot.to && exits && !exits.has(spot.to)) return []
     return [spot]

@@ -51,6 +51,7 @@
     "armor": "leather-armor",
     "weapons": ["dagger"],
     "weaponMasteries": ["dagger"],
-    "copper": 2400
+    "copper": 2400,
+    "pack": [{ "id": "thieves-tools", "kind": "equipment" }]
   }
 }

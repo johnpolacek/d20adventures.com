@@ -31,6 +31,8 @@ export const advancementSchema = z.strictObject({
   feat: idSchema.optional(),
   abilities: z.strictObject({ str: raiseSchema, dex: raiseSchema, con: raiseSchema, int: raiseSchema, wis: raiseSchema, cha: raiseSchema }).partial().optional(),
   skills: z.array(skillIdSchema).optional(),
+  /** Tool proficiencies chosen for a feat like Skilled (SRD equipment ids of kind "tool"). */
+  tools: z.array(idSchema).optional(),
   spellList: classIdSchema.optional(),
   spellAbility: abilityIdSchema.optional(),
   cantrips: z.array(idSchema).optional(),
@@ -153,6 +155,8 @@ export const sheetSchema = z.strictObject({
   otherSkills: z.array(skillIdSchema).optional(),
   /** Skills with Expertise (a Rogue's two at level 1). */
   expertise: z.array(skillIdSchema).optional(),
+  /** Chosen or extra tool proficiencies, by SRD equipment id ("thieves-tools", "dice-set", "lute"). Fixed class/background tools are derived automatically. */
+  toolProficiencies: z.array(idSchema).optional(),
   /** A species trait's choice id and the option taken: `{ "elven-lineage": "drow" }`. */
   speciesChoices: z.record(idSchema, idSchema).optional(),
   /**

@@ -17,12 +17,15 @@ import { afterFight } from "../sheet/ammunition"
 import { atRoundStart } from "../sheet/death"
 import { activeHotspots, modeOf, nextModeContinuing } from "../sheet/encounter-mode"
 import { focusOn } from "../sheet/focus"
+import { type HazardCharacter, hazardsWords, passiveScan } from "../sheet/hazards"
+import { revealedHotspotIds } from "../sheet/hazards-state"
 import { noticeBeats, noticedOnArrival } from "../sheet/hiding"
 import { giveLoot, type LootGiven, lootDue } from "../sheet/loot"
 import { isPartyPackEmpty } from "../sheet/party-pack"
 import { raisedTo } from "../sheet/milestone"
 import { placeCharacters, standingWords } from "../sheet/placement"
 import { lightingWords } from "../sheet/sight"
+import { crimeNote } from "../story/crime-state"
 import { expireCoatings } from "../sheet/poisons"
 import { partyRest, restName } from "../sheet/rest"
 import { sideOf } from "../sheet/sides"
@@ -141,7 +144,9 @@ export function createAdvanceTurn(ports: GmPorts) {
       const { definition, artifacts, contentRef } = await loadWikiAdventureRuntime(settingId, adventurePlanId)
       const encounterNow = artifacts.encounters[turn.encounterId]
       const lightLine = encounterNow?.lighting ? lightingWords(encounterNow.lighting, turn.characters as TurnCharacter[]) : undefined
-      const spatialWithLight = [spatialContext, lightLine].filter(Boolean).join("\n") || undefined
+      const hazardLine = encounterNow ? hazardsWords(turn.encounterId, encounterNow, adventure.hazards) : ""
+      const crimeLine = crimeNote(adventure.crime, turn.encounterId, storyNames(turn.characters))
+      const spatialWithLight = [spatialContext, lightLine, hazardLine, crimeLine].filter(Boolean).join("\n") || undefined
       const allTurns = await ports.store.getTurns({ adventureId: turnData.adventureId })
       const currentTurnOrder = turnData.order || 1
       const packet = assembleGameplayContextPacket({
@@ -375,16 +380,42 @@ export function createAdvanceTurn(ports: GmPorts) {
       const arrived = isTransition ? noticedOnArrival(entering.characters, nextEncounter.lighting) : { characters: entering.characters, noticed: [] }
       const characters = arrived.characters
       const noticed = arrived.noticed.flatMap((seen) => noticeBeats({ step: "intro", character: seen.by }, seen, characters))
+      // Passive Perception scan for hidden secrets and traps when entering an encounter (honoring ambient lighting).
+      const scanned = isTransition
+        ? passiveScan({
+            encounterId: nextEncounter.id,
+            encounter: nextEncounter,
+            characters: characters as unknown as HazardCharacter[],
+            state: adventure.hazards,
+            lighting: nextEncounter.lighting,
+          })
+        : undefined
+      if (scanned?.worldEffects.setFlags) {
+        nextWorldState = applyWorldEffects(nextWorldState, scanned.worldEffects)
+      }
+      const nextHazards =
+        scanned && (scanned.foundSecrets.length > 0 || scanned.detectedTraps.length > 0 || adventure.hazards) ? scanned.state : adventure.hazards
       const lootBeats = (step: "round" | "intro", { given, left }: { given: LootGiven[]; left: string[] }): StoryBeat[] => [
         ...given.map(({ character, name, text }): StoryBeat => ({ kind: "feature", by: { step, character }, character, name, text })),
         ...left.map((text): StoryBeat => ({ kind: "narration", by: { step }, text })),
       ]
       // A scene left on an NPC's question goes straight to the player's answer.
       const roundEnd = transition.kind === "continue" && waitsOnAnswer(turn.story) ? [] : told
-      const story = [...roundEnd, ...(turned ? roundBeats(turned, storyNames(turn.characters)) : []), ...lootBeats("round", leaving), ...gathered, ...rested, ...intro, ...lootBeats("intro", entering), ...noticed]
+      const story = [
+        ...roundEnd,
+        ...(turned ? roundBeats(turned, storyNames(turn.characters)) : []),
+        ...lootBeats("round", leaving),
+        ...gathered,
+        ...rested,
+        ...intro,
+        ...lootBeats("intro", entering),
+        ...noticed,
+        ...(scanned?.beats ?? []),
+      ]
       const nextMode = isTransition ? (nextEncounter.mode ?? modeOf({ characters })) : nextModeContinuing(turn, characters)
       const nextLegalTransitions = nextEncounter.transitions.filter((t) => evaluateCondition(nextWorldState, t.requires))
-      const nextHotspots = activeHotspots(nextEncounter.hotspots, nextLegalTransitions, nextWorldState)
+      const revealedSpots = revealedHotspotIds(nextEncounter.id, nextEncounter, nextHazards)
+      const nextHotspots = activeHotspots(nextEncounter.hotspots, nextLegalTransitions, nextWorldState, revealedSpots)
       const commitResult = await ports.store.commitWikiTurnAdvance({
         adventureId: turnData.adventureId,
         expectedCurrentTurnId: turnId,
@@ -408,6 +439,8 @@ export function createAdvanceTurn(ports: GmPorts) {
         knowledge,
         ...(!isWorldStateEmpty(nextWorldState) ? { worldState: nextWorldState } : {}),
         ...(!isPartyPackEmpty(nextPartyPack) || adventure.partyPack ? { partyPack: nextPartyPack } : {}),
+        ...(nextHazards ? { hazards: nextHazards } : {}),
+        ...(adventure.crime ? { crime: adventure.crime } : {}),
       })
       // A hero is kept as they stand, for the adventures to come: one the AI took a level for, and every living hero whose
       // magic items, pack gear, or purse changed during the adventure, so what they gained, bought, drank or spent goes on

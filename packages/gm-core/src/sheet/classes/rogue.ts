@@ -5,6 +5,7 @@ import { z } from "zod"
 import { isDown, isIncapacitated } from "../../utils/turn-actors"
 import { parseDice, type Target } from "../attack"
 import { type Check, type CheckResult, type Roller, resolveCheck } from "../check"
+import { carriesTool } from "../tools"
 import type { BonusActionRule, ClassRules, HitRider, HitRule, SaveRule } from "../class-rules"
 import { hasCondition, saveFailedBy, withCondition } from "../conditions"
 import { deriveSheet } from "../derive"
@@ -64,7 +65,7 @@ const STROKE_OF_LUCK = "rogue-stroke-of-luck"
 const USE_MAGIC_DEVICE = "thief-use-magic-device"
 
 /** The Cunning Strike effects the engine runs, each with the feature whose options list it, in the order offered. */
-const STRIKES = { trip: CUNNING_STRIKE, withdraw: CUNNING_STRIKE, obscure: DEVIOUS_STRIKES, "knock-out": DEVIOUS_STRIKES, "stealth-attack": SUPREME_SNEAK } as const
+const STRIKES = { trip: CUNNING_STRIKE, withdraw: CUNNING_STRIKE, poison: CUNNING_STRIKE, obscure: DEVIOUS_STRIKES, "knock-out": DEVIOUS_STRIKES, "stealth-attack": SUPREME_SNEAK } as const
 export type CunningStrike = keyof typeof STRIKES
 export const cunningStrikes = Object.keys(STRIKES) as CunningStrike[]
 
@@ -72,6 +73,7 @@ export const cunningStrikes = Object.keys(STRIKES) as CunningStrike[]
 const STRIKE_WORDS: Record<CunningStrike, string> = {
   trip: "to knock the target down",
   withdraw: "to slip back out of reach right after the strike",
+  poison: "to lace the strike with toxin using their Poisoner's Kit",
   obscure: "to blind the target for a moment, with grit or blood in the eyes",
   "knock-out": "to knock the target out cold",
   "stealth-attack": "to strike from hiding and stay hidden",
@@ -83,8 +85,14 @@ export const strikeCost = (effect: CunningStrike): number => classFeatureById.ge
 // Whether a character has the Invisible condition of the Hide action, which no spell gave.
 const hiding = (character: Roller): boolean => !!character.conditions?.some((entry) => entry.id === "invisible" && !entry.spell)
 
-/** The Cunning Strike effects a hero can add now: each whose feature they have, and Stealth Attack only while hidden. */
-export const cunningStrikesOf = (character: Roller): CunningStrike[] => cunningStrikes.filter((effect) => hasFeature(character, STRIKES[effect]) && (effect !== "stealth-attack" || hiding(character)))
+/** The Cunning Strike effects a hero can add now: each whose feature they have, Poison when carrying a Poisoner's Kit, and Stealth Attack only while hidden. */
+export const cunningStrikesOf = (character: Roller): CunningStrike[] =>
+  cunningStrikes.filter(
+    (effect) =>
+      hasFeature(character, STRIKES[effect]) &&
+      (effect !== "stealth-attack" || hiding(character)) &&
+      (effect !== "poison" || carriesTool(character, "poisoners-kit"))
+  )
 
 /** How many Sneak Attack dice a Rogue rolls at their level: 7 at level 14. */
 export function sneakDice(character: Roller): number {
@@ -164,6 +172,18 @@ function strikeEffect<T extends Target>(id: string, effect: CunningStrike, rogue
       conditions: given?.given ? [{ target: target.id ?? "", condition: "prone" as const }] : [],
     }
   }
+  if (effect === "poison") {
+    const thrown = strikeSave(rogue, target, "con", ["poisoned"], d20, roll)
+    const given =
+      thrown.save.success || thrown.resisted
+        ? undefined
+        : withCondition(thrown.target, { id: "poisoned", source: by, span: "minute", feature: CUNNING_STRIKE }, { acted: acted(target) })
+    return {
+      target: given?.given ? given.character : thrown.target,
+      rider: { id, effect: thrown.resisted ? "poison-resisted" : "poison", save: thrown.save, took: !!given?.given },
+      conditions: given?.given ? [{ target: target.id ?? "", condition: "poisoned" as const }] : [],
+    }
+  }
   const condition: ConditionId = effect === "obscure" ? "blinded" : "unconscious"
   const thrown = strikeSave(rogue, target, effect === "obscure" ? "dex" : "con", [condition], d20, roll)
   const given =
@@ -186,6 +206,10 @@ function strikeWords(attacker: string, target: string, rider: HitRider): string 
   if (rider.effect === "withdraw") return ` ${attacker} slips back with a Cunning Strike's Withdraw, half their Speed, drawing no Opportunity Attacks.`
   if (rider.effect === "stealth-attack") return ` ${attacker} makes it a Stealth Attack: they stay hidden while they keep behind Three-Quarters Cover.`
   if (rider.effect === "trip") return ` ${attacker}'s Cunning Strike tries to Trip ${target}: ${rider.took ? `${target} fails the Dexterity save and falls Prone.` : `${target} stays standing.`}`
+  if (rider.effect === "poison")
+    return ` ${attacker}'s Cunning Strike tries to Poison ${target}: ${rider.took ? `${target} fails the Constitution save${save} and is Poisoned for up to a minute.` : `${target} shakes off the toxin${save}.`}`
+  if (rider.effect === "poison-resisted")
+    return ` ${attacker}'s Cunning Strike tries to Poison ${target}: ${target} fails the Constitution save${save} and chooses to succeed instead (Legendary Resistance).`
   if (rider.effect === "obscure")
     return ` ${attacker}'s Cunning Strike tries to Obscure ${target}'s sight: ${rider.took ? `${target} fails the Dexterity save${save} and is Blinded until the end of their next turn.` : `${target} keeps their sight${save}.`}`
   if (rider.effect === "knock-out")
@@ -361,24 +385,41 @@ export const rogue: ClassRules = {
   // Knock Out: "The Unconscious target repeats the save at the end of each of its turns, ending the effect on itself on
   // a success", against the DC of the Rogue who gave it while they are here.
   roundStart: (character, round) => {
-    const held = character.conditions?.find((entry) => entry.id === "unconscious" && entry.feature === DEVIOUS_STRIKES)
+    const held = character.conditions?.find(
+      (entry) =>
+        (entry.id === "unconscious" && entry.feature === DEVIOUS_STRIKES) ||
+        (entry.id === "poisoned" && entry.feature === CUNNING_STRIKE)
+    )
     const rogue = held && round?.everyone.find((other) => other.id === held.source)
     if (!round || !held || !rogue?.sheet || isDown(character as Parameters<typeof isDown>[0])) return { character }
-    const thrown = strikeSave(rogue, character as unknown as Target, "con", ["unconscious"], round.d20, round.roll)
+    const isPoison = held.id === "poisoned"
+    const label = isPoison ? "Cunning Strike: Poison" : "Knock Out"
+    const thrown = strikeSave(rogue, character as unknown as Target, "con", [held.id], round.d20, round.roll)
     const name = character.name ?? "The target"
-    const verdict = `${name} repeats the Constitution save against Knock Out (${thrown.save.total} against DC ${thrown.save.dc})`
-    if (!thrown.save.success && !thrown.resisted) return { character: thrown.target as unknown as typeof character, told: { name: "Knock Out", text: `${verdict} and fails: they stay Unconscious.` } }
+    const verdict = `${name} repeats the Constitution save against ${label} (${thrown.save.total} against DC ${thrown.save.dc})`
+    if (!thrown.save.success && !thrown.resisted)
+      return { character: thrown.target as unknown as typeof character, told: { name: label, text: `${verdict} and fails: they stay ${isPoison ? "Poisoned" : "Unconscious"}.` } }
     const woken = thrown.target as unknown as typeof character
     const conditions = (woken.conditions ?? []).filter((entry) => entry !== held)
     const { conditions: _, ...rest } = woken
     return {
       character: (conditions.length ? { ...rest, conditions } : rest) as typeof character,
-      told: { name: "Knock Out", text: thrown.resisted ? `${verdict}, fails, and chooses to succeed instead (Legendary Resistance): they wake.` : `${verdict} and succeeds: they wake.` },
+      told: {
+        name: label,
+        text: thrown.resisted
+          ? `${verdict}, fails, and chooses to succeed instead (Legendary Resistance): they ${isPoison ? "shake off the poison" : "wake"}.`
+          : `${verdict} and succeeds: they ${isPoison ? "shake off the poison" : "wake"}.`,
+      },
     }
   },
   evasion: (character) => hasFeature(character, "rogue-evasion"),
-  d20Floor: (character, check) =>
-    check.kind === "skill" && character.sheet && hasFeature(character, "rogue-reliable-talent") && deriveSheet(character.sheet).skills[check.skill].proficient ? RELIABLE_TALENT : undefined,
+  d20Floor: (character, check) => {
+    if (!character.sheet || !hasFeature(character, "rogue-reliable-talent")) return undefined
+    const derived = deriveSheet(character.sheet)
+    if (check.kind === "skill" && derived.skills[check.skill].proficient) return RELIABLE_TALENT
+    if (check.kind === "tool" && (derived.toolProficiencies.includes(check.tool) || (check.skill && derived.skills[check.skill].proficient))) return RELIABLE_TALENT
+    return undefined
+  },
   advantageBarred: (target) => (hasFeature(target, ELUSIVE) && !isIncapacitated(target) ? (classFeatureById.get(ELUSIVE)?.name ?? "Elusive") : undefined),
   saves: [luckySave],
   checks: [

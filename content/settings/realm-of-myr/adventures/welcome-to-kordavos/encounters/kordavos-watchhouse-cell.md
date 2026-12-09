@@ -1,0 +1,85 @@
+---
+moduleOrder: 50
+sceneTitle: "The Watchhouse Cell"
+sectionTitle: "The Lower Districts"
+id: "kordavos-watchhouse-cell"
+type: "encounter"
+title: "Kordavos Watchhouse Cell"
+settingId: "realm-of-myr"
+adventureId: "welcome-to-kordavos"
+landmark: "kordavos/lower-districts"
+roundBudget: 3
+mode: "exploration"
+lighting: "dim"
+settableFlags: ["watchhouse.foundDrain"]
+factionEffects: ["city-watch"]
+hotspots:
+  - id: "cellDoor"
+    kind: "prop"
+    label: "Iron Cell Door"
+    prompt: "Examine the heavy iron-barred cell door and its brass tumbler lock"
+    note: "A sturdy watchhouse lock (Thieves' Tools DC 15, or opened silently with Captain Toma Kral's cell key)."
+  - id: "drainGrate"
+    kind: "exit"
+    label: "Loose Sewer Drain Grate"
+    prompt: "Lift the rusted drain grate and drop into the sewer tunnel toward the Lower Districts"
+    note: "A rusted iron grate wedged over a narrow drainage culvert leading directly into the Lower Districts."
+    to: "welcome-to-the-lower-districts"
+    hidden: true
+    requires:
+      flag: "watchhouse.foundDrain"
+npcs:
+  - id: "captain-toma-kral"
+    side: "none"
+    waits: true
+    behavior: "Sits at the watch desk just beyond the bars filling out arrest tallies by lantern light. Blunt and tired, but fair: releases the party cleanly for the posted fine/bail (5 gp petty, 25 gp major), listens to a sharp Persuasion/Deception appeal (DC 15 petty / DC 18 major), and refuses blatant insults. Keeps the iron ring of cell keys hooked to his belt."
+locks:
+  - id: "cell-door-lock"
+    label: "Watchhouse Cell Door Lock"
+    hotspotId: "cellDoor"
+    dc: 15
+    keyItemId: "watchhouse-cell-key"
+    witnessedBy: ["captain-toma-kral"]
+    note: "Heavy brass watchhouse lock; opens to concealed Thieves' Tools DC 15 or Toma Kral's cell key."
+pockets:
+  - id: "watchhouse-cell-key"
+    npcId: "captain-toma-kral"
+    name: "Watchhouse Cell Key"
+    kind: "key"
+    keyForLockId: "cell-door-lock"
+    dc: 14
+    severity: "major"
+    note: "A heavy iron cell key hanging from Captain Toma Kral's belt ring."
+secrets:
+  - id: "loose-drain-grate"
+    label: "Loose Sewer Drain Grate"
+    hotspotId: "drainGrate"
+    detectDc: 14
+    detectSkills: ["perception", "investigation"]
+    revealsFlag: "watchhouse.foundDrain"
+    revealsTransition: "welcome-to-the-lower-districts"
+    summary: "Behind the damp straw pallet in the corner sits a rusted floor drain whose mortar has crumbled away, opening a tight culvert straight out into the Lower Districts."
+image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726439333709"
+---
+
+## Intro
+
+Iron bars clang shut, and a single tallow lantern swings above the damp stone flaggings of the Kordavos Watchhouse holding cell.
+
+{actor: captain-toma-kral} Beyond the bars, Captain Toma Kral drops onto his stool beside a ledger table, keys clinking at his belt.
+
+{speaker: captain-toma-kral, delivery: dry and tired} Pay the fine, make your case, or sit till dawn. Your choice.
+
+## GM Notes
+
+The party was brought to the watchhouse after being caught in a witnessed crime. Four paths lead back out:
+
+- **Pay bail / fine:** Paying the recorded fine (5 gp petty, 25 gp major) settles the ledger cleanly. Toma Kral unlocks the door and sends the party back toward the Dragonbone Inn.
+- **Talk down or bribe:** A successful Persuasion or Deception check (DC 15 petty, DC 18 major) convinces Toma to release them with a warning; a quiet bribe (half fine with Persuasion DC 13, or full fine) buys a blind eye.
+- **Pick the lock or lift the key:** A hero with concealed Thieves' Tools can pick `cell-door-lock` (DC 15), or lift `watchhouse-cell-key` from Toma's belt when he steps near the bars (Sleight of Hand vs Passive Perception / DC 14), then slip out when his back turns.
+- **Secret escape route:** Uncovering `loose-drain-grate` (Passive Perception or Perception/Investigation DC 14) opens a hidden sewer route straight out to the Lower Districts (`welcome-to-the-lower-districts`), bypassing the watch desk altogether.
+
+## Transitions
+
+- To [[encounter:the-dragonbone-inn]] when the party pays bail, talks or bribes Captain Toma Kral into releasing them, or unlocks the cell door and slips out cleanly.
+- To [[encounter:welcome-to-the-lower-districts]] when the party uncovers the loose sewer drain grate and escapes through the tunnel into the Lower Districts. (requires: flag=watchhouse.foundDrain)

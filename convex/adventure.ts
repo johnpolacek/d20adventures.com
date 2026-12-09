@@ -20,7 +20,17 @@ import {
   sameValue,
 } from "./lib/adventureTransitions"
 import { serverAction, serverMutation, serverQuery } from "./serverSecret"
-import { focusValidator, knowledgeValidator, merchantsStateValidator, partyPackValidator, sceneFactsValidator, storyValidator, worldStateValidator } from "./story"
+import {
+  crimeRuntimeStateValidator,
+  focusValidator,
+  hazardRuntimeStateValidator,
+  knowledgeValidator,
+  merchantsStateValidator,
+  partyPackValidator,
+  sceneFactsValidator,
+  storyValidator,
+  worldStateValidator,
+} from "./story"
 
 // Create a new adventure
 export const createAdventure = serverMutation({
@@ -493,6 +503,10 @@ export const commitWikiTurnAdvance = serverMutation({
     worldState: v.optional(worldStateValidator),
     // Shared Party Pack updated with overflow loot / coin.
     partyPack: v.optional(partyPackValidator),
+    // Engine-tracked locks, traps, secrets, and stolen pockets.
+    hazards: v.optional(hazardRuntimeStateValidator),
+    // Engine-tracked witness alerts, fines, and watchhouse jail state.
+    crime: v.optional(crimeRuntimeStateValidator),
   },
   handler: async (ctx, args) => {
     const adventure = await ctx.db.get(args.adventureId)
@@ -573,6 +587,8 @@ export const commitWikiTurnAdvance = serverMutation({
       ...(args.knowledge?.length ? { knowledge: mergeKnowledge(adventure.knowledge, args.knowledge) } : {}),
       ...(args.worldState ? { worldState: mergeWorldState(adventure.worldState, args.worldState) } : {}),
       ...(args.partyPack ? { partyPack: args.partyPack } : {}),
+      ...(args.hazards ? { hazards: args.hazards } : {}),
+      ...(args.crime ? { crime: args.crime } : {}),
       ...(contentRefRepin ? { contentRef: contentRefRepin } : {}),
       status: args.isFinalEncounter ? "completed" : "active",
       endedAt: args.isFinalEncounter ? now : adventure.endedAt,

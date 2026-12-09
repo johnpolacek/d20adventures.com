@@ -13,6 +13,21 @@ roundBudget: 4
 onEnter:
   setFlags:
     oathStone.reachedKordavos: false
+locks:
+  - id: "crate-iron-lock"
+    label: "Iron-Banded Crate Padlock"
+    dc: 15
+    forceDc: 15
+    note: "A heavy iron padlock securing the chains around the Oath Stone crate; opens to Thieves' Tools DC 15 or Athletics DC 15."
+secrets:
+  - id: "crate-shipping-tally"
+    label: "Blackthorn Shipping Tally Under the Wax Seal"
+    detectDc: 14
+    detectSkills: ["investigation", "perception"]
+    revealsLoot:
+      - id: "smuggler-silver-cache"
+        copper: 1000
+    summary: "Wedged beneath the wax seal is a folded Blackthorn shipping tally ('Warehouse 14, Kordavos Quay — Account of T.B. Do not open') and a tucked pouch of 10 gp in Blackthorn silver."
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/encounters/the-crate/a3a863a9-dca9-48da-b3fe-e8c4ad90af3a.png?t=1749674703995"
 ---
 
