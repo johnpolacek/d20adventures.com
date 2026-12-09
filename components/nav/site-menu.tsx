@@ -50,14 +50,10 @@ export function SiteMenu() {
         </MenuItem>
         {isLoaded && !isSignedIn && (
           <>
-            <MenuSeparator data-auth-signed-out />
-            <MenuItem data-auth-signed-out value="sign-in" onSelect={() => clerk.openSignIn()} className={item}>
+            <MenuSeparator data-auth-signed-out className="min-[360px]:hidden" />
+            <MenuItem data-auth-signed-out value="sign-in" onSelect={() => clerk.openSignIn({ withSignUp: true })} className={cn(item, "min-[360px]:hidden")}>
               <span className="size-1.5 shrink-0" aria-hidden="true" />
               Sign In
-            </MenuItem>
-            <MenuItem data-auth-signed-out value="sign-up" onSelect={() => clerk.openSignUp()} className={cn(item, "min-[360px]:hidden")}>
-              <span className="size-1.5 shrink-0" aria-hidden="true" />
-              Sign Up
             </MenuItem>
           </>
         )}

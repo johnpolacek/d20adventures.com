@@ -7,7 +7,6 @@ import { cn, reverseSlugify } from "@/lib/utils"
 import Parchment from "@d20/ui/graphics/parchment"
 import { paper } from "@d20/ui/graphics/styles"
 import { Presence } from "@d20/ui/presence"
-import { AdminNavItem } from "../nav/admin-nav-item"
 import AuthButtons from "../nav/auth-buttons"
 import { SiteMenu } from "../nav/site-menu"
 import { LedgerThemeToggle } from "@d20/ui/ledger/theme-toggle"
@@ -81,7 +80,6 @@ export default function Header() {
         <a data-site-nav href="https://github.com/johnpolacek/d20adventures.com" target="_blank" rel="noopener noreferrer" className={cn(nav, "hidden lg:inline text-accent-950/70")}>
           GitHub
         </a>
-        <AdminNavItem />
         <AuthButtons />
         {/* Shown only on a page in Ledger, which also draws this header as a quiet strip (@d20/ui/ledger/ledger.css). */}
         <LedgerThemeToggle />
