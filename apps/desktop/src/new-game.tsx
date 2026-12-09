@@ -698,7 +698,7 @@ function GameMaster(props: { providers: string[]; models: Record<string, GmModel
   )
   return (
     <div className="flex items-center gap-3">
-      <span className={siteLabel}>GM</span>
+      <span className={siteLabel}>Game Master</span>
       {choices.length === 1 ? (
         <span className="text-base">{choices[0].name}</span>
       ) : (
