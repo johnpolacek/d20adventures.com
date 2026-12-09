@@ -376,6 +376,9 @@ export class StageChoreographer {
   private encounterKey: string | null = null
   private pendingJump: { turnId: string; where: "start" | "end" } | null = null
   private pendingReframeTurnId: string | null = null
+  private pendingReplayTurnId: string | null = null
+  private lastPositionTurnId: string | null = null
+  private lastPositionParagraph = -1
 
   private played = new Set<string>()
   private handedOver = new WeakSet<StoryBeat>()
@@ -438,6 +441,7 @@ export class StageChoreographer {
   /** Resets shot deduplication, in-flight effects, and played effects/sounds for `turnId` so replay runs them again. */
   replayTurn(turnId: string) {
     this.lastShotSig = null
+    this.pendingReplayTurnId = turnId
     const prefix = `${turnId}:`
     for (const key of this.played) if (key.startsWith(prefix)) this.played.delete(key)
     this.handedOver = new WeakSet<StoryBeat>()
@@ -774,6 +778,8 @@ export class StageChoreographer {
     const fresh = this.encounterKey !== encounter
     if (fresh) {
       this.encounterKey = encounter
+      this.lastPositionTurnId = null
+      this.lastPositionParagraph = -1
       for (const [id, state] of this.actors) {
         if (state.kind === "walking") this.abortActor(id, null)
         else this.actors.set(id, { ...state, atKey: null })
@@ -781,6 +787,18 @@ export class StageChoreographer {
     }
     const jump = this.pendingJump?.turnId === snap.turnId && snap.isSameTurnAsShown ? this.pendingJump : null
     if (jump) this.pendingJump = null
+    const replaying = this.pendingReplayTurnId !== null && this.pendingReplayTurnId === snap.turnId
+    if (replaying) this.pendingReplayTurnId = null
+    const rewound =
+      replaying ||
+      (snap.reading &&
+        snap.turnId !== undefined &&
+        snap.turnId === this.lastPositionTurnId &&
+        snap.paragraph < this.lastPositionParagraph)
+    if (snap.reading && snap.turnId !== undefined) {
+      this.lastPositionTurnId = snap.turnId
+      this.lastPositionParagraph = snap.paragraph
+    }
 
     for (const [id, { character, at: to, walked, teleport, pace }] of snap.spots) {
       if (jump) {
@@ -801,6 +819,11 @@ export class StageChoreographer {
         if (this.stage.isOnStage(id) && !(snap.reading && snap.walks.some((w) => w.cast === id))) this.stage.placeCast(id, to)
         continue
       }
+      if (rewound) {
+        this.abortActor(id, key)
+        if (this.stage.isOnStage(id) && !(snap.reading && snap.walks.some((w) => w.cast === id))) this.stage.placeCast(id, to)
+        continue
+      }
       let from = walked ? -1 : snap.paragraphs.findLastIndex((p) => p.beats[0]?.by.character === character)
       while (
         from > 0 &&
@@ -813,6 +836,20 @@ export class StageChoreographer {
       if (teleport) {
         this.abortActor(id, key)
         this.stage.placeCast(id, to)
+        continue
+      }
+
+      // A MoveBeat's rounded starting point can differ from the unrounded floor position by a few millimetres:
+      // treat sub-2cm differences as already there instead of launching a walk and reframing the camera.
+      const curNow = this.stage.castAt(id)
+      if (Math.hypot(to[0] - curNow.x, to[1] - curNow.z) < 0.02) {
+        if (this.actors.get(id)?.kind === "walking") {
+          this.abortActor(id, key)
+          this.stage.placeCast(id, to)
+        } else {
+          const cur = this.actors.get(id)
+          this.actors.set(id, cur ? { ...cur, atKey: key } : { kind: "idle", atKey: key })
+        }
         continue
       }
 

@@ -1071,8 +1071,12 @@ export function StagePlay(props: {
     return aim ? { key: `${live._id}:${focus.id}`, aim } : null
   }, [live?._id, live?.focus?.id, live?.focus?.kind, turn?._id, castOf])
   // Sync all stage choreography (entrances, exits, hero falls, weapons/props/FX, strolls, engine walks, camera) in one pass.
+  // Wait for SYNC_STORY to catch up when new paragraphs or a new turn arrive, so stale `reading` / `paragraph` state
+  // never moves cast to post-beat spots on the frame before reading starts and then walks them backward while waiting on
+  // narration.
+  const taken = isStorySynced(playback.seen, turn?._id, text)
   useEffect(() => {
-    if (!stage || stageRef.current !== stage || !choreographerRef.current) return
+    if (!stage || stageRef.current !== stage || !choreographerRef.current || !taken) return
     choreographerRef.current.sync({
       turnId: turn?._id,
       shown,
@@ -1140,6 +1144,7 @@ export function StagePlay(props: {
     inHand,
     castOf,
     replaySeq,
+    taken,
   ])
   useEffect(() => {
     if (!auto || !reading || busy || sceneWaits || !text.length || speaking || paused || tour.open || prowling) return
@@ -1570,7 +1575,6 @@ export function StagePlay(props: {
   const offerHolds = Boolean(reaction && (reaction.answer !== undefined || !offerExpired))
   const next = latest ? spotlightActor(latest, spotlight, scoped) : undefined
   const nextAi = next?.type === "pc" && next.controlledBy === "ai"
-  const taken = isStorySynced(playback.seen, turn?._id, text)
   const unseen = reading || !taken
   // Levels are offered between rounds: once the latest narration has been read and nothing waits on a roll, before
   // the next action card comes up or the game moves on.

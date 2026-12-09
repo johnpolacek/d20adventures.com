@@ -17,6 +17,7 @@ function mockStage() {
   const low = new Set<string>()
   const shotsCalled: { which: unknown; opts?: unknown }[] = []
   const placed: { id: string; at: unknown }[] = []
+  const faced: { id: string; to: unknown }[] = []
   const moved: { id: string; to: [number, number] }[] = []
   const sounds: { cue: string; actor?: string }[] = []
   const effects: { kind: string; from: string; to?: unknown; element?: string }[] = []
@@ -54,13 +55,20 @@ function mockStage() {
     effect: async (kind, from, to, element) => {
       effects.push({ kind, from, to, element })
     },
-    faceCast: () => {},
+    faceCast: (id, to) => {
+      faced.push({ id, to })
+    },
     isDown: (id) => down.has(id),
     isLow: (id) => low.has(id),
     isOnStage: (id) => onStage.has(id),
     keepObject: () => {},
     moveCast: async (id, to) => {
       moved.push({ id, to: to as [number, number] })
+      const c = cast.find((m) => m.id === id)
+      if (c && Array.isArray(to)) {
+        c.x = to[0]
+        c.z = to[1]
+      }
     },
     onShotChange: (fn) => {
       listeners.add(fn)
@@ -68,6 +76,11 @@ function mockStage() {
     },
     placeCast: (id, at) => {
       placed.push({ id, at })
+      const c = cast.find((m) => m.id === id)
+      if (c && Array.isArray(at)) {
+        c.x = at[0]
+        c.z = at[1]
+      }
     },
     point: (p) => (Array.isArray(p) ? { x: p[0], z: p[1] } : { x: 8, z: 8 }) as never,
     prop: async () => {},
@@ -108,7 +121,7 @@ function mockStage() {
     },
   }
 
-  return { stage, shotsCalled, placed, moved, sounds, effects, getClearedEffects: () => clearedEffects, turnRings, weapons, onStage, down, listeners }
+  return { stage, shotsCalled, placed, faced, moved, sounds, effects, getClearedEffects: () => clearedEffects, turnRings, weapons, onStage, down, listeners }
 }
 
 function baseSnapshot(overrides: Partial<ChoreographySnapshot> = {}): ChoreographySnapshot {
@@ -479,4 +492,140 @@ void test("moveTrails falls back to the first action beat of a reply and isolate
     { at: 3, from: { x: 5, y: 0 }, to: { x: 10, y: 0 }, teleport: false, pace: "sneak" },
     { at: 5, from: { x: 10, y: 0 }, to: { x: 15, y: 0 }, teleport: false },
   ])
+})
+
+void test("syncPositions ignores sub-2cm MoveBeat rounding noise while waiting on narration, then walks cleanly forward", async () => {
+  const { stage, faced, moved } = mockStage()
+  const c = new StageChoreographer(
+    stage,
+    { onProwlingChange: () => {}, onHandedOver: () => {}, onActiveShotChange: () => {}, onError: () => {} },
+    { timers: { establishMs: 20, revealMs: 5, fallMs: 10, fxSettleMs: 10 } }
+  )
+  const flush = () => new Promise((r) => setTimeout(r, 0))
+  try {
+    // Initial placement at exact staging spot [0.9, 3.6].
+    c.sync(
+      baseSnapshot({
+        reading: false,
+        spots: new Map([["branka", { character: "branka", at: [0.9, 3.6] }]]),
+      })
+    )
+    assert.equal(moved.length, 0)
+    assert.equal(faced.length, 0)
+
+    // Reply arrives with MoveBeat whose rounded `from` differs by ~0.9mm while narrator is waiting (`heard: -1`).
+    c.sync(
+      baseSnapshot({
+        reading: true,
+        paragraph: 1,
+        started: false,
+        heard: -1,
+        spots: new Map([["branka", { character: "branka", at: [0.89916, 3.59969], walked: true }]]),
+      })
+    )
+    await flush()
+    assert.equal(moved.length, 0)
+    assert.equal(faced.length, 0)
+
+    // Narrator begins speaking (`heard: 0`): actor walks directly toward destination without turning away first.
+    c.sync(
+      baseSnapshot({
+        reading: true,
+        paragraph: 1,
+        started: true,
+        heard: 0,
+        spots: new Map([["branka", { character: "branka", at: [0.2, 2.0], walked: true }]]),
+      })
+    )
+    await flush()
+    assert.deepEqual(moved, [{ id: "branka", to: [0.2, 2.0] }])
+    assert.deepEqual(faced, [{ id: "branka", to: [0.2, 2.0] }])
+  } finally {
+    c.dispose()
+  }
+})
+
+void test("syncPositions places cast back on step-back and replayTurn instead of walking them backwards", async () => {
+  const { stage, placed, faced, moved } = mockStage()
+  const c = new StageChoreographer(
+    stage,
+    { onProwlingChange: () => {}, onHandedOver: () => {}, onActiveShotChange: () => {}, onError: () => {} },
+    { timers: { establishMs: 20, revealMs: 5, fallMs: 10, fxSettleMs: 10 } }
+  )
+  const flush = () => new Promise((r) => setTimeout(r, 0))
+  try {
+    c.sync(
+      baseSnapshot({
+        turnId: "t1",
+        reading: true,
+        paragraph: 0,
+        spots: new Map([["branka", { character: "branka", at: [0.9, 3.6], walked: true }]]),
+      })
+    )
+    c.sync(
+      baseSnapshot({
+        turnId: "t1",
+        reading: true,
+        paragraph: 1,
+        spots: new Map([["branka", { character: "branka", at: [0.2, 2.0], walked: true }]]),
+      })
+    )
+    await flush()
+    assert.deepEqual(moved, [{ id: "branka", to: [0.2, 2.0] }])
+    assert.deepEqual(faced, [{ id: "branka", to: [0.2, 2.0] }])
+
+    // Step back from paragraph 1 -> 0: should place back at [0.9, 3.6], not walk or turn away.
+    const placedBefore = placed.length
+    c.sync(
+      baseSnapshot({
+        turnId: "t1",
+        reading: true,
+        paragraph: 0,
+        spots: new Map([["branka", { character: "branka", at: [0.9, 3.6], walked: true }]]),
+      })
+    )
+    await flush()
+    assert.equal(moved.length, 1)
+    assert.equal(faced.length, 1)
+    assert.equal(placed.length, placedBefore + 1)
+    assert.deepEqual(placed.at(-1), { id: "branka", at: [0.9, 3.6] })
+
+    // Walk forward again on paragraph 1, finish reading, then replayTurn back to paragraph 0.
+    c.sync(
+      baseSnapshot({
+        turnId: "t1",
+        reading: true,
+        paragraph: 1,
+        spots: new Map([["branka", { character: "branka", at: [0.2, 2.0], walked: true }]]),
+      })
+    )
+    await flush()
+    assert.equal(moved.length, 2)
+
+    c.sync(
+      baseSnapshot({
+        turnId: "t1",
+        reading: false,
+        paragraph: 1,
+        spots: new Map([["branka", { character: "branka", at: [0.2, 2.0], walked: true }]]),
+      })
+    )
+    c.replayTurn("t1")
+    const placedBeforeReplay = placed.length
+    c.sync(
+      baseSnapshot({
+        turnId: "t1",
+        reading: true,
+        paragraph: 0,
+        spots: new Map([["branka", { character: "branka", at: [0.9, 3.6], walked: true }]]),
+      })
+    )
+    await flush()
+    assert.equal(moved.length, 2)
+    assert.equal(faced.length, 2)
+    assert.equal(placed.length, placedBeforeReplay + 1)
+    assert.deepEqual(placed.at(-1), { id: "branka", at: [0.9, 3.6] })
+  } finally {
+    c.dispose()
+  }
 })
