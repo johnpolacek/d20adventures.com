@@ -98,3 +98,29 @@ test("an area that harms no one may be put where its caster stands, and one that
   // A Fireball naming no one is not dropped on her.
   assert.equal(castInSpace({ spell: spell("fireball"), caster: lyra, everyone: [lyra, who("bandit", 15)], named: [], floor: open }).problem?.name, "No One In The Way")
 })
+
+test("non-spell Aimed actions (Shove, Grapple, stat-block actions) omit 'The spell is not cast.' on range or cover rulings", () => {
+  const shoveOut = castInSpace({
+    spell: { name: "Shove", range: { kind: "feet", distance: 5 } },
+    caster: lyra,
+    everyone: [lyra, who("silas", 11)],
+    named: ["silas"],
+    floor: open,
+  })
+  assert.deepEqual(shoveOut.problem, {
+    name: "Out Of Range",
+    text: "lyra is 11 feet from silas, out of Shove's range of 5 feet.",
+  })
+  const wall: Solid = { kind: "rect", x: 3, y: 0, halfWidth: 0.5, halfDepth: 5, turn: 0 }
+  const shoveCover = castInSpace({
+    spell: { name: "Shove", range: { kind: "feet", distance: 5 } },
+    caster: lyra,
+    everyone: [lyra, who("silas", 5)],
+    named: ["silas"],
+    floor: { solids: [wall], doors: [] },
+  })
+  assert.deepEqual(shoveCover.problem, {
+    name: "Total Cover",
+    text: "lyra has no clear line to silas: something solid stands between them.",
+  })
+})

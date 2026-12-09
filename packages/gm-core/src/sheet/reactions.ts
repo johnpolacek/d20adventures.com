@@ -1,7 +1,7 @@
 import type { DamageTypeId } from "@d20/srd"
 import { spellById } from "@d20/srd/spells"
 import { z } from "zod"
-import { type ActorLike, findCurrentActor, hasFled, isDown, isIncapacitated } from "../utils/turn-actors"
+import { type ActorLike, findCurrentActor, hasFled, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import { attackModesFromActions } from "./actions"
 import {
   type Attack,
@@ -29,7 +29,7 @@ import { canSee, type Lighting } from "./sight"
 import { releasedHolds } from "./hit-riders"
 import { withRescueSpent } from "./save-rules"
 import { areEnemies } from "./sides"
-import { type Cover, opportunityAttackers, type Point, placedOf, type Standing, sizeOf, type Watcher, within } from "./space"
+import { between, type Cover, moveToward, opportunityAttackers, type Point, placedOf, type Standing, sizeOf, stopShortFor, type Watcher, within } from "./space"
 import { cannotReactBySpell, sanctuaryWardOf, settleConcentration, withSpellEffect } from "./spell-effects"
 import { areasWalked, type RoundFact } from "./spell-rounds"
 import { type CastCost, castCost, castSpell, rollSave, spellsOf, withCastSpent } from "./spells"
@@ -96,6 +96,8 @@ export function opportunityAttacks<T extends Reactor>(args: {
     const placed = placedOf(other)
     const weapon = other.id !== mover.id && placed ? opportunityWeapon(other) : undefined
     if (!placed || !weapon) return []
+    const draggedByMover = !args.teleport && !args.forced && (other.conditions ?? []).some((entry) => entry.id === "grappled" && entry.source === mover.id)
+    if (draggedByMover) return []
     return [
       {
         ...placed,
@@ -818,6 +820,19 @@ export function moveWithReactions<T extends InPlay>(args: {
   const attacks: OpportunityAttackMade[] = []
   const told: RoundFact[] = []
   const moverNow = () => characters.find((character) => character.id === args.moverId) as T
+  // SRD 5.2.1: When a grappler moves (without teleporting), they drag or carry creatures they have Grappled with them.
+  const draggedIds = args.teleport
+    ? []
+    : characters
+        .filter(
+          (character) =>
+            character.id !== args.moverId &&
+            !isDead(character) &&
+            !hasFled(character) &&
+            character.position &&
+            (character.conditions ?? []).some((entry) => entry.id === "grappled" && entry.source === args.moverId)
+        )
+        .map((character) => character.id)
   // Where the mover stood, then each point it reached: the story's record of the walk (../story/beats `MoveBeat`).
   const trail: Point[] = []
   for (const to of args.path) {
@@ -854,6 +869,19 @@ export function moveWithReactions<T extends InPlay>(args: {
     const reached = moverNow().position
     if (reached) trail.push(reached)
     if (isDown(moverNow())) return { characters, attacks, stopped: true, told, walked: trail }
+    if (reached && draggedIds.length) {
+      const gap = between(reached, from)
+      if (gap > 1e-6) {
+        const moverSize = sizeOf(moverNow())
+        characters = characters.map((character) => {
+          if (!draggedIds.includes(character.id) || !character.position) return character
+          if (!(character.conditions ?? []).some((entry) => entry.id === "grappled" && entry.source === args.moverId)) return character
+          const short = stopShortFor(moverSize, sizeOf(character))
+          const at = gap <= short ? { ...from } : moveToward(reached, from, short).at
+          return { ...character, position: { x: Math.round(at.x * 100) / 100 + 0, y: Math.round(at.y * 100) / 100 + 0 } }
+        })
+      }
+    }
   }
   // A holder who moves out of its reach lets go of the one it held (./hit-riders).
   return { characters: releasedHolds(characters).characters, attacks, stopped: false, told, walked: trail }

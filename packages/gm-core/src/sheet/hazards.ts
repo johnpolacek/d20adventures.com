@@ -1,9 +1,10 @@
 import { type AbilityId, type ConditionId, conditionIdSchema, type DamageTypeId, damageTypeIdSchema } from "@d20/srd"
-import type { StoryBeat } from "../story/beats"
+import type { StoryBeat, StoryBy } from "../story/beats"
 import type { WorldStateEffects } from "../story/world-state"
 import { isDead, isDown, isIncapacitated, hasFled } from "../utils/turn-actors"
 import type { Check, CheckResult, Roller } from "./check"
 import { checkName } from "./check"
+import { formatCopper } from "./coins"
 import type { ConditionChange } from "./harm"
 import { applyStakes } from "./harm"
 import {
@@ -21,7 +22,7 @@ import {
   trapStatusOf,
 } from "./hazards-state"
 import { type Hider, passivePerception } from "./hiding"
-import type { Sheet } from "./sheet"
+import type { OwnedItem, PackEntry, Sheet } from "./sheet"
 import type { Lighting } from "./sight"
 import { type Castee, rollSave } from "./spells"
 import type { Stake } from "./stakes"
@@ -127,6 +128,7 @@ export function passiveScan(args: {
   facts: string[]
   worldEffects: WorldStateEffects
   loot: HazardLootEntry[]
+  lootAwards: { recipientId: string; entry: HazardLootEntry }[]
   foundSecrets: SecretDef[]
   detectedTraps: TrapDef[]
 } {
@@ -135,12 +137,13 @@ export function passiveScan(args: {
   const facts: string[] = []
   const setFlags: Record<string, boolean> = {}
   const loot: HazardLootEntry[] = []
+  const lootAwards: { recipientId: string; entry: HazardLootEntry }[] = []
   const foundSecrets: SecretDef[] = []
   const detectedTraps: TrapDef[] = []
 
-  if (!args.encounter) return { state: next, beats, facts, worldEffects: {}, loot, foundSecrets, detectedTraps }
+  if (!args.encounter) return { state: next, beats, facts, worldEffects: {}, loot, lootAwards, foundSecrets, detectedTraps }
   const heroes = args.characters.filter(alertHero)
-  if (!heroes.length) return { state: next, beats, facts, worldEffects: {}, loot, foundSecrets, detectedTraps }
+  if (!heroes.length) return { state: next, beats, facts, worldEffects: {}, loot, lootAwards, foundSecrets, detectedTraps }
 
   const bestSpotter = (dc: number) => {
     const scored = heroes
@@ -158,7 +161,10 @@ export function passiveScan(args: {
     next.secrets[hazardKey(args.encounterId, secret.id)] = "found"
     foundSecrets.push(secret)
     if (secret.revealsFlag) setFlags[secret.revealsFlag] = true
-    if (secret.revealsLoot?.length) loot.push(...secret.revealsLoot)
+    if (secret.revealsLoot?.length) {
+      loot.push(...secret.revealsLoot)
+      for (const entry of secret.revealsLoot) lootAwards.push({ recipientId: spotter.hero.id, entry })
+    }
     const text = `${spotter.hero.name} notices ${secret.label} (Passive Perception ${spotter.pp} vs DC ${secret.detectDc}). ${secret.summary}`
     beats.push({ kind: "feature", by: { step: "intro", character: spotter.hero.id }, character: spotter.hero.id, name: "Passive Perception", text })
     facts.push(text)
@@ -177,7 +183,69 @@ export function passiveScan(args: {
   }
 
   const worldEffects: WorldStateEffects = Object.keys(setFlags).length ? { setFlags } : {}
-  return { state: next, beats, facts, worldEffects, loot, foundSecrets, detectedTraps }
+  return { state: next, beats, facts, worldEffects, loot, lootAwards, foundSecrets, detectedTraps }
+}
+
+function mergePackEntry(sheet: Sheet, entry: PackEntry): Sheet {
+  const pack = [...(sheet.pack ?? [])]
+  const idx = pack.findIndex((existing) => existing.kind === entry.kind && existing.id === entry.id)
+  if (idx >= 0) {
+    const existing = pack[idx]
+    const nextCount = (existing.count ?? 1) + (entry.count ?? 1)
+    pack[idx] = { ...existing, ...(nextCount > 1 ? { count: nextCount } : {}) }
+  } else {
+    pack.push({ ...entry })
+  }
+  return { ...sheet, pack }
+}
+
+/**
+ * Grants loot revealed by a secret or unlocked lock (`HazardLootEntry[]`) to a hero's sheet,
+ * updating copper, pack entries, or owned items and returning deterministic beats & facts.
+ */
+export function awardHazardLoot<T extends HazardCharacter>(args: {
+  loot: readonly HazardLootEntry[]
+  recipientId: string
+  characters: readonly T[]
+  by: StoryBy
+}): {
+  characters: T[]
+  updatedHeroSheet?: Sheet
+  beats: StoryBeat[]
+  facts: string[]
+} {
+  if (!args.loot.length) return { characters: [...args.characters], beats: [], facts: [] }
+  const recipient = args.characters.find((c) => c.id === args.recipientId)
+  if (!recipient?.sheet) return { characters: [...args.characters], beats: [], facts: [] }
+  let sheet = recipient.sheet
+  const beats: StoryBeat[] = []
+  const facts: string[] = []
+  for (const entry of args.loot) {
+    if (entry.copper) {
+      sheet = { ...sheet, copper: (sheet.copper ?? 0) + entry.copper }
+      const text = `${recipient.name} pockets ${formatCopper(entry.copper)}.`
+      facts.push(text)
+      beats.push({ kind: "feature", by: args.by, character: recipient.id, name: "Loot", text })
+    } else if (entry.pack) {
+      sheet = mergePackEntry(sheet, entry.pack)
+      const label = entry.pack.name ?? entry.pack.id
+      const text = `${recipient.name} takes ${label}.`
+      facts.push(text)
+      beats.push({ kind: "feature", by: args.by, character: recipient.id, name: "Loot", text })
+    } else {
+      const item: OwnedItem = {
+        id: entry.id,
+        ...(entry.variant ? { variant: entry.variant } : {}),
+        ...(entry.base ? { base: entry.base } : {}),
+      }
+      sheet = { ...sheet, items: [...(sheet.items ?? []), item] }
+      const text = `${recipient.name} claims ${entry.id}.`
+      facts.push(text)
+      beats.push({ kind: "feature", by: args.by, character: recipient.id, name: "Loot", text })
+    }
+  }
+  const characters = args.characters.map((c) => (c.id === recipient.id ? ({ ...c, sheet } as T) : c))
+  return { characters, updatedHeroSheet: sheet, beats, facts }
 }
 
 /**

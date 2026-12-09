@@ -62,19 +62,36 @@ function spotPlace(floor: EncounterFloor, ask: MoveAsk, mover: Standing, others:
 // `dash` marks a move made with the Dash action, which the stage plays as a run.
 export type Moved = { at: Point; feet: number; path: Point[]; teleport?: true; dash?: true }
 
-type Mover = Afflicted & Standing & { turnEffects?: readonly TurnEffect[]; movementUsed?: number }
-type Other = Standing & { id: string }
+type Mover = Afflicted & Standing & { id?: string; turnEffects?: readonly TurnEffect[]; movementUsed?: number }
+type Other = Standing & { id: string; conditions?: readonly { id: string; source?: string }[]; dead?: true; fled?: true }
+
+const SIZE_RANK: Record<Size, number> = { Tiny: 0, Small: 1, Medium: 2, Large: 3, Huge: 4, Gargantuan: 5 }
+
+/** SRD 5.2.1: Moving a Grappled creature halves the grappler's Speed unless the creature is two or more sizes smaller. */
+function isDraggingHeavy(mover: Mover, others: readonly Other[]): boolean {
+  if (!mover.id) return false
+  const moverRank = SIZE_RANK[sizeOf(mover)]
+  return others.some(
+    (other) =>
+      other.id !== mover.id &&
+      !other.dead &&
+      !other.fled &&
+      (other.conditions ?? []).some((entry) => entry.id === "grappled" && entry.source === mover.id) &&
+      moverRank - SIZE_RANK[sizeOf(other)] < 2
+  )
+}
 
 // To the hundredth of a foot, with no -0 from a point worked out by sine and cosine.
 const rounded = (point: Point): Point => ({ x: Math.round(point.x * 100) / 100 + 0, y: Math.round(point.y * 100) / 100 + 0 })
 
 /**
  * The feet a character can still move this turn: their Speed, less 10 when Slowed and half when they stood from Prone
- * as the turn began, twice with Dash, less any feet already spent this turn (`movementUsed`), and none for one who
+ * as the turn began or are dragging a Grappled creature, twice with Dash, less any feet already spent this turn (`movementUsed`), and none for one who
  * cannot move.
  */
 export const moveBudget = (mover: Mover, others: readonly Other[] = [], dash = false): number => {
-  const full = movementBudgetOf(mover, { dash, ...movementEffects(mover, [...others, mover] as Parameters<typeof movementEffects>[1]) })
+  const effects = movementEffects(mover, [...others, mover] as Parameters<typeof movementEffects>[1])
+  const full = movementBudgetOf(mover, { dash, ...effects, halved: effects.halved || isDraggingHeavy(mover, others) })
   if (full <= 0) return 0
   return Math.max(0, full - Math.max(0, mover.movementUsed ?? 0))
 }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { activeHotspots } from "../../src/sheet/encounter-mode"
 import {
+  awardHazardLoot,
   evaluateHazardAction,
   type HazardCharacter,
   hazardsAfterRoll,
@@ -305,4 +306,41 @@ test("Detect Magic, Dispel Magic, and Knock interact deterministically with haza
   assert.equal(lockStatusOf(knocked.state, "the-wine-cellar", "vault-lock"), "unlocked")
   assert.equal(knocked.alertGuard, true)
   assert.match(hazardsWords("the-wine-cellar", wineCellarEncounter, knocked.state), /unlocked/)
+})
+
+test("awardHazardLoot grants copper, pack entries, and magic items revealed by secrets or locks", () => {
+  const hero = halflingRogue({ copper: 500 })
+  const crateEncounter: EncounterHazards = {
+    secrets: [
+      {
+        id: "crate-shipping-tally",
+        label: "Blackthorn Shipping Tally",
+        detectDc: 14,
+        detectSkills: ["investigation", "perception"],
+        revealsLoot: [{ id: "smuggler-silver-cache", copper: 1000 }],
+        summary: "A tucked pouch of 10 gp in Blackthorn silver.",
+      },
+    ],
+  }
+  const found = hazardsAfterRoll({
+    encounterId: "the-crate",
+    encounter: crateEncounter,
+    hazard: { kind: "secret", id: "crate-shipping-tally", action: "detect" },
+    characters: [hero],
+    rollerId: "yeva",
+    result: { total: 18, success: true },
+    d20: () => 12,
+    roll: () => 4,
+  })
+  assert.equal(found.loot.length, 1)
+  const granted = awardHazardLoot({
+    loot: found.loot,
+    recipientId: "yeva",
+    characters: found.characters,
+    by: { step: "roll", character: "yeva" },
+  })
+  assert.equal(granted.updatedHeroSheet?.copper, 1500)
+  assert.equal(granted.beats.length, 1)
+  assert.equal(granted.beats[0]?.kind, "feature")
+  if (granted.beats[0]?.kind === "feature") assert.equal(granted.beats[0].text, "Yeva Softstep pockets 10 gp.")
 })

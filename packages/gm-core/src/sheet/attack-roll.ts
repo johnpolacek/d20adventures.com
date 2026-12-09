@@ -58,7 +58,7 @@ export type AttackAsk = {
    * none, and they are left off a roll that has Disadvantage.
    */
   forgo?: readonly string[]
-  /** Where no floor measures the distance: the player's words throw the weapon ("throws a dagger"). */
+  /** When true, the player's words throw the weapon ("throws a dagger"); when false, they strike with it in hand (melee only). */
   throws?: boolean
   /** Two-Weapon Fighting extra attack with a Light weapon. */
   offHand?: boolean
@@ -83,7 +83,10 @@ export function attackRequirement(ask: AttackAsk): { roll: RequiredAttack } | { 
   const others = ask.present.filter((other) => other.id !== character.id && !isDead(other) && !hasFled(other))
   const moved = ask.moved ? ` moves ${ask.moved} feet and` : ""
   const feet = floor ? feetBetween(character, target) : undefined
-  const band = feet === undefined ? undefined : attackReach({ distance: feet, reach: attack.reach, range: attack.range })
+  const band =
+    feet === undefined
+      ? undefined
+      : attackReach({ distance: feet, reach: attack.reach, range: ask.throws === false && attack.reach !== undefined ? undefined : attack.range })
   if (band === "out" && feet !== undefined) {
     const what = attack.range && attack.reach === undefined ? "Range" : "Reach"
     return {

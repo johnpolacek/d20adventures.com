@@ -6,6 +6,7 @@ import type { ReactionTaken } from "../sheet/reactions"
 import type { ConcentrationSave } from "../sheet/spell-effects"
 import type { RoundFact } from "../sheet/spell-rounds"
 import type { Cast, SaveRoll } from "../sheet/spells"
+import { spellRule } from "../sheet/spell-rules"
 import { isDown } from "../utils/turn-actors"
 import { authoredStory } from "./authored"
 import { type RollBeat, type StoryBeat, type StoryBy, storyOutputSchema } from "./beats"
@@ -131,7 +132,7 @@ const ABILITY_NAMES = { str: "Strength", dex: "Dexterity", con: "Constitution", 
 export function castBeats(
   by: StoryBy,
   caster: { id: string; name: string; image?: string },
-  spell: { name: string },
+  spell: { id?: string; name: string; damage?: readonly unknown[]; healing?: unknown },
   cast: Cast<{ id: string; name: string; image?: string }>,
   names: StoryNames,
   verb = "casts"
@@ -169,8 +170,11 @@ export function castBeats(
     })
   }
   if (!attacks.length) {
-    // Everyone the spell took. A spell on its caster alone names no one.
-    const on = cast.targets.length === 1 && cast.targets[0] === caster.id ? [] : cast.targets
+    // Everyone the spell took. A spell on its caster alone, or an environmental caster-held spell (Light, Darkness,
+    // Daylight, Fog Cloud) with no direct creature effect, names no targets.
+    const rule = spell.id ? spellRule(spell.id) : undefined
+    const casterAura = Boolean(rule?.held?.byCaster && !cast.saves.length && !cast.conditions.length && !cast.harm.length && !spell.damage?.length && !spell.healing)
+    const on = casterAura || (cast.targets.length === 1 && cast.targets[0] === caster.id) ? [] : cast.targets
     const direct = rest.filter((harm) => !saved.has(harm.target))
     beats.push({
       kind: "feature",

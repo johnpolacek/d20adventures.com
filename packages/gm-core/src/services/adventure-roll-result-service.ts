@@ -1,5 +1,5 @@
 import { type CrimeCharacter, recordWitnessedCrime, resolvePickpocketAfterRoll } from "../sheet/crime"
-import { type HazardCharacter, type HazardRef, hazardsAfterRoll, hazardsAfterSpell } from "../sheet/hazards"
+import { awardHazardLoot, type HazardCharacter, type HazardRef, hazardsAfterRoll, hazardsAfterSpell } from "../sheet/hazards"
 import type { EncounterHazards, HazardRuntimeState } from "../sheet/hazards-state"
 import { standingWords } from "../sheet/placement"
 import type { Sheet } from "../sheet/sheet"
@@ -621,6 +621,18 @@ export function createAdventureRollResultService(ports: GmPorts) {
         nextHazards = res.state
         hazardsChanged = true
         hazardFacts.push(...res.facts)
+        if (res.loot.length) {
+          const awarded = awardHazardLoot({
+            loot: res.loot,
+            recipientId: args.characterId,
+            characters: turnCharacters as unknown as HazardCharacter[],
+            by,
+          })
+          turnCharacters = awarded.characters as unknown as TurnCharacter[]
+          if (awarded.updatedHeroSheet) updatedHeroSheet = awarded.updatedHeroSheet
+          hazardFacts.push(...awarded.facts)
+          rolls = [...rolls, ...awarded.beats]
+        }
         if (res.worldEffects.setFlags) {
           nextWorldState = applyWorldEffects(nextWorldState, res.worldEffects)
           worldChanged = true
@@ -661,6 +673,18 @@ export function createAdventureRollResultService(ports: GmPorts) {
         nextHazards = spellHaz.state
         hazardsChanged = true
         hazardFacts.push(...spellHaz.facts)
+        if (spellHaz.loot.length) {
+          const awarded = awardHazardLoot({
+            loot: spellHaz.loot,
+            recipientId: args.characterId,
+            characters: turnCharacters as unknown as HazardCharacter[],
+            by,
+          })
+          turnCharacters = awarded.characters as unknown as TurnCharacter[]
+          if (awarded.updatedHeroSheet) updatedHeroSheet = awarded.updatedHeroSheet
+          hazardFacts.push(...awarded.facts)
+          rolls = [...rolls, ...awarded.beats]
+        }
         if (spellHaz.worldEffects.setFlags) {
           nextWorldState = applyWorldEffects(nextWorldState, spellHaz.worldEffects)
           worldChanged = true

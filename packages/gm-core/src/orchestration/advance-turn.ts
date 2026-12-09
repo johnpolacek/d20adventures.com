@@ -17,7 +17,7 @@ import { afterFight } from "../sheet/ammunition"
 import { atRoundStart } from "../sheet/death"
 import { activeHotspots, modeOf, nextModeContinuing } from "../sheet/encounter-mode"
 import { focusOn } from "../sheet/focus"
-import { type HazardCharacter, hazardsWords, passiveScan } from "../sheet/hazards"
+import { awardHazardLoot, type HazardCharacter, hazardsWords, passiveScan } from "../sheet/hazards"
 import { revealedHotspotIds } from "../sheet/hazards-state"
 import { noticeBeats, noticedOnArrival } from "../sheet/hiding"
 import { giveLoot, type LootGiven, lootDue } from "../sheet/loot"
@@ -378,7 +378,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       // One who hid in the scene before is still hidden on the same set. Whoever the new encounter brings notices them
       // as it opens, where its Passive Perception meets their Stealth total (../sheet/hiding), told after the intro.
       const arrived = isTransition ? noticedOnArrival(entering.characters, nextEncounter.lighting) : { characters: entering.characters, noticed: [] }
-      const characters = arrived.characters
+      let characters = arrived.characters
       const noticed = arrived.noticed.flatMap((seen) => noticeBeats({ step: "intro", character: seen.by }, seen, characters))
       // Passive Perception scan for hidden secrets and traps when entering an encounter (honoring ambient lighting).
       const scanned = isTransition
@@ -392,6 +392,17 @@ export function createAdvanceTurn(ports: GmPorts) {
         : undefined
       if (scanned?.worldEffects.setFlags) {
         nextWorldState = applyWorldEffects(nextWorldState, scanned.worldEffects)
+      }
+      const scannedLootBeats: StoryBeat[] = []
+      for (const award of scanned?.lootAwards ?? []) {
+        const granted = awardHazardLoot({
+          loot: [award.entry],
+          recipientId: award.recipientId,
+          characters: characters as unknown as HazardCharacter[],
+          by: { step: "intro", character: award.recipientId },
+        })
+        characters = granted.characters as unknown as TurnCharacter[]
+        scannedLootBeats.push(...granted.beats)
       }
       const nextHazards =
         scanned && (scanned.foundSecrets.length > 0 || scanned.detectedTraps.length > 0 || adventure.hazards) ? scanned.state : adventure.hazards
@@ -411,6 +422,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         ...lootBeats("intro", entering),
         ...noticed,
         ...(scanned?.beats ?? []),
+        ...scannedLootBeats,
       ]
       const nextMode = isTransition ? (nextEncounter.mode ?? modeOf({ characters })) : nextModeContinuing(turn, characters)
       const nextLegalTransitions = nextEncounter.transitions.filter((t) => evaluateCondition(nextWorldState, t.requires))

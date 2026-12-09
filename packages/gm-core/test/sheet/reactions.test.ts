@@ -329,3 +329,29 @@ test("a move draws an Opportunity Attack from each whose reach it leaves, and a 
   assert.deepEqual(went.walked, [{ x: 0, y: 0 }, ...path])
   assert.deepEqual(fell.walked, [{ x: 0, y: 0 }])
 })
+
+test("moving while grappling drags the grappled creature along without drawing an Opportunity Attack from them", () => {
+  const yes = () => true
+  const reinhard: Character = { id: "reinhard", name: "Reinhard", type: "npc", statBlock: "bandit", hitPoints: 20, position: { x: 0, y: 0 } }
+  const heldLyra: Character = {
+    ...thalbern,
+    id: "lyra",
+    name: "Lyra",
+    position: { x: 4, y: 0 },
+    conditions: [{ id: "grappled", source: "reinhard", attack: "unarmed-strike" }],
+  }
+  const went = moveWithReactions({
+    characters: [reinhard, heldLyra],
+    moverId: "reinhard",
+    path: [{ x: 15, y: 0 }],
+    ask: yes,
+    d20: () => 15,
+    roll: () => 4,
+  })
+  const find = (characters: Character[], id: string) => characters.find((character) => character.id === id) as Character
+  // Lyra is being dragged by Reinhard: she gets no Opportunity Attack, stays within 5 ft of him, and remains Grappled.
+  assert.equal(went.attacks.length, 0)
+  assert.deepEqual(find(went.characters, "reinhard").position, { x: 15, y: 0 })
+  assert.deepEqual(find(went.characters, "lyra").position, { x: 10, y: 0 })
+  assert.equal(find(went.characters, "lyra").conditions?.some((c) => c.id === "grappled" && c.source === "reinhard"), true)
+})

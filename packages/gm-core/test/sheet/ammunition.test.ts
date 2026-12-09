@@ -89,6 +89,16 @@ test("a Dagger held in reach is not thrown, and spends nothing", () => {
   // With no floor, the words decide.
   const words = attackRequirement({ character: poppen, target: { ...bandit, position: undefined }, attack: attack(poppen, "dagger"), present: [], throws: true })
   assert.ok("roll" in words && words.roll.attack.thrown === true)
+  // An explicit melee strike (throws: false) beyond 5 feet is Out Of Reach rather than silently thrown.
+  const outMelee = attackRequirement({
+    character: { ...poppen, position: at(0) },
+    target: bandit,
+    attack: attack(poppen, "dagger"),
+    present: [],
+    floor: { solids: [], doors: [] },
+    throws: false,
+  })
+  assert.ok("ruling" in outMelee && outMelee.ruling.name === "Out Of Reach")
 })
 
 test("one lying within 5 feet is picked up as the hero attacks with it", () => {
