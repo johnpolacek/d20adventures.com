@@ -227,9 +227,26 @@ const NOTES_DEC_08: Record<string, string> = {
   [SQUARE]: "Houses framed on every side, peeling plaster, worn grey cobbles, canvas stalls with their goods laid out, and a great dome over the roofs",
 }
 
+// The Gates with its doors swung back and the festival square 112 m up a street of stalls. The game played the gate
+// alone then, and only this place joined the two.
+const GATES = "realm-of-myr/kordavos-south-gate"
+const BEFORE_DEC_09: Record<string, Look> = {
+  [GATES]: {
+    ...LOOKS[GATES],
+    join: [{ set: SQUARE, at: [0, -112], leave: ["groundDisc", "archScreen", "skyline", "farTown", "dome"] }],
+    empty: undefined,
+    edit: { "inner-gate": null, "city-blocks": { exclude: [[-64, -172, 64, -40]] }, "great-gate": { portcullisGap: 3.4 } },
+    shots: { ...LOOKS[GATES].shots, festival: { iso: "0,45,80,40", isoat: "0,-112" }, city: { iso: "-35,55,270,38", isoat: "0,-50" } },
+  },
+}
+const NOTES_DEC_09: Record<string, string> = {
+  [GATES]: "The great doors rolled to a wagon's width behind the raised portcullis, and the festival square straight inside them",
+}
+
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [
+  ["2026-12-09", BEFORE_DEC_09, NOTES_DEC_09],
   ["2026-12-08", BEFORE_DEC_08, NOTES_DEC_08],
   ["2026-11-29", BEFORE_NOV_29, NOTES_NOV_29],
   ["2026-11-28", BEFORE_NOV_28, NOTES_NOV_28],

@@ -22,7 +22,11 @@ export interface Look {
   cast?: Record<string, unknown>[]
   // Other sets that stand in the same world, each with where its middle falls in this one. The parts it `leaves` out
   // are its own stand-ins for what this set builds for real: its ground, its far town, its painted gate.
-  join?: { set: string; at: [number, number]; leave: string[] }[]
+  // `keep` is a box of this set's ground, x0,z0,x1,z1: of the joined set, only what stands in it is built. Each comes
+  // dressed as its own played look dresses it.
+  join?: { set: string; at: [number, number]; leave: string[]; keep?: [number, number, number, number] }[]
+  // Ground emptied of this set's own people, as boxes x0,z0,x1,z1: where a joined set's people stand, or doors close.
+  empty?: [number, number, number, number][]
   // Changes to this set's own parts by id, for this view alone: null leaves one out.
   edit?: Record<string, Record<string, unknown> | null>
   // Changes to the set's atmosphere, for this view alone: its sky's colours, its haze, its light from all round.
@@ -103,12 +107,21 @@ export const LOOKS: Record<string, Look> = {
         facing: "garlan",
       },
     ],
-    // The festival square lies 112 metres up the street from the gate: its own set says so, with a painted gate at
-    // that distance behind it. Here the two are one place, and the plain roofs that stood in for the square give way.
-    join: [{ set: "realm-of-myr/kordavos-harvest-square", at: [0, -112], leave: ["groundDisc", "archScreen", "skyline", "farTown", "dome"] }],
-    // Between the two the portcullis is let most of the way down: an iron grille across the arch, with room to walk
-    // under it.
-    edit: { "inner-gate": null, "city-blocks": { exclude: [[-64, -172, 64, -40]] }, "great-gate": { portcullisGap: 3.4 } },
+    // The festival square lies straight inside the gate: its south houses back onto the gatehouse, and its painted gate
+    // and the street that led down to it are not built. The square's set has its middle 67 m in from the gate's face.
+    join: [{ set: "realm-of-myr/kordavos-harvest-square", at: [0, -67], leave: ["groundDisc", "archScreen", "skyline", "farTown", "dome"], keep: [-200, -400, 200, -28] }],
+    // The gate's own people leave the ground behind its doors to the doors, the windlasses and the square's people.
+    empty: [[-60, -400, 60, -7]],
+    // The great doors are rolled to within a wagon's width of each other behind the raised portcullis. The street of
+    // stalls the gate had inside it gives way to the square, and so do the plain roofs that stood in for the city.
+    edit: {
+      "inner-gate": null,
+      "city-blocks": { exclude: [[-64, -172, 64, -28]] },
+      "great-gate": { slide: 4 },
+      ...Object.fromEntries(
+        ["bunting", "stalls-west", "stalls-east", "sheaves-west", "sheaves-east", "gourds-west", "gourds-east", "lanterns-west", "lanterns-east"].map((part) => [`festival-${part}`, null])
+      ),
+    },
     open: "arrival",
     shots: {
       // From the back of the line, low and wide, looking up at the gate over everyone: what it is to arrive. It is
@@ -120,10 +133,10 @@ export const LOOKS: Record<string, Look> = {
       play: { iso: "-35,35,70,9", isoat: "2,16" },
       // The grille from the line.
       gate: { iso: "-10,10,75,34", isoat: "0,-3,14" },
-      // The square inside the walls, seen from over the street that leads up to it from the gate.
-      festival: { iso: "0,45,80,40", isoat: "0,-112" },
-      // Both at once: the line outside the gate, the street through it, and the square.
-      city: { iso: "-35,55,270,38", isoat: "0,-50" },
+      // The square inside the walls, seen from over the gate.
+      festival: { iso: "0,45,80,40", isoat: "0,-67" },
+      // Both at once: the line outside the gate, the gate, and the square behind it.
+      city: { iso: "-35,55,230,38", isoat: "0,-30" },
     },
   },
   // The festival square, up the street from the Gates on the same afternoon: the Gates' exposure, fill and sky. It

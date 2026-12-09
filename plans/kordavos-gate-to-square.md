@@ -2,7 +2,7 @@
 
 In Welcome to Kordavos the festival square lies straight inside the south gate: a traveller steps through the wall and is in it. The Gates of Kordavos and The Harvest Festival stay two scenes. The gate's doors, rolled almost shut, are what keeps each from having to draw the other.
 
-Started 2026-12-09. Until this is built, the game plays each set alone: the Gates sees a painted gate 120 m up a street, and the square sees a painted gate 112 m behind it.
+Started 2026-12-09. The Gates plays with the square behind its doors. The square still plays alone, with a painted gate 112 m behind it.
 
 ## Rulings
 
@@ -28,21 +28,39 @@ Each scene draws its own set whole, and of the other only what the gap and the o
 
 - From the queue, 40 m out, a 4 m gap shows a strip of the square about 8 m wide, and sky above the leaves.
 - From the square, the gap shows a strip of the queue. Over the south roofs stand the gatehouse, its towers and the walls.
-- So a join needs a `keep` box: the part of the joined set that is built, parts and scattered crowd alike.
+- A join's `keep` box is the part of the joined set that is built, parts and scattered crowd alike. The Gates keeps the whole square, which fits the budget: see Measured.
 
 ## Steps
 
 - [x] Sliding doors in the gatehouse builder (`slide`), checked in the game's stage from the queue and from the city side.
-- [ ] The game builds a look's `join` and `edit`. Today `builtPlay` (`asset-library/play.ts`) skips both when a look has a join, and only the library's `scene.ts` builds them. Move the joining into one place both call, and give a join its `keep` box.
-- [ ] Measure the Gates with the square's slice joined at the gate: draw calls, triangles and frame rate, against 300 calls and 2.5M triangles. If it is over, narrow `keep` before anything else.
-- [ ] The Gates' look: `slide: 4` on `great-gate`, the portcullis left raised, the square joined at the gate's inner face in place of `[0, -112]`, and `inner-gate` left out. Its `festival` and `city` shots move with the square.
-- [ ] Clear the Gates' crowd from the doors' line and from the two windlasses. Stand a wagon in the gap and guards of the watch at it and at each windlass.
+- [x] The game builds a look's `join` and `edit`: `joinLook` in `asset-library/play.ts`, which the game and the library's place both call. A join has its `keep` box, a look its `empty` ground, and a joined set comes dressed as its own played look dresses it.
+- [x] Measure the Gates with the square joined at the gate: draw calls, triangles and frame rate, against 300 calls and 2.5M triangles.
+- [x] The Gates' look: `slide: 4` on `great-gate`, the portcullis left raised, the square joined at `[0, -67]`, and `inner-gate` and the street of festival stalls left out. Its `festival` and `city` shots moved with the square.
+- [x] The Gates' own crowd keeps south of the doors (`empty`).
+- [ ] Stand a wagon in the gap and guards of the watch at it and at each windlass. The two ranks of knights that lined the passage were left out with the crowd.
+- [ ] Inside the gate the ground is still the Gates' packed earth: the square's cobbles are on its ground disc, which a join leaves out.
 - [ ] The square's look: leave out `city-gate` and the `street-south-*` rows, and join the Gates' gatehouse, towers and walls behind the south houses, the queue's strip with them.
 - [ ] The square's `arrival` shot, taken from under the gate's arch looking in. The party's spots stay unless the gate crowds them: they stand about 20 m inside the south houses.
 - [ ] The camera's sight lines and the floor plans know the shut leaves (`src/spec/sight.ts`, `pnpm stage:plans`). Then `pnpm stage:check`, `pnpm stage:plans:check` and `pnpm stage:director`.
 - [ ] The square's three kept shots answer yes to the dream loop's preservation check, and its cast light passes `scripts/stage-verify.ts --look=play`.
 - [ ] The crossing is a cut: the Gates' last beat frames the gap, and the square opens on `arrival`.
-- [ ] `asset-library/README.md`: a join in play, and `keep`.
+- [x] `asset-library/README.md`: a join in play, `keep` and `empty`.
+
+## Measured
+
+2026-12-09, `scripts/stage-verify.ts --look=play` on the Gates, ultra tier, dev build, with the doors shut both times.
+
+| Shot | Doors alone | With the square |
+| --- | --- | --- |
+| gate | 132 calls, 1.09M, 22 fps | 148 calls, 1.56M, 22 fps |
+| queue | 130 calls, 0.84M, 26 fps | 147 calls, 1.31M, 23 fps |
+| checkpoint | 122 calls, 0.90M, 19 fps | 130 calls, 1.33M, 19 fps |
+| ramparts | 130 calls, 1.58M, 21 fps | 132 calls, 2.03M, 21 fps |
+| party | 124 calls, 0.94M, 17 fps | 126 calls, 1.36M, 19 fps |
+| twoshot | 124 calls, 0.94M, 15 fps | 126 calls, 1.35M, 17 fps |
+| close | 116 calls, 0.93M, 18 fps | 138 calls, 1.36M, 15 fps |
+
+The square adds about 0.45M triangles, up to 22 draw calls and 382 people. Frame rate moves by less than it does from one run to the next. Every cast member's light passes.
 
 ## Later
 
@@ -52,6 +70,5 @@ Each scene draws its own set whole, and of the other only what the gap and the o
 
 ## To measure, not assume
 
-- Where the square's origin lands. Its south houses stand 34 m south of its middle and the passage ends 28 m inside the gate's face, so about `[0, -66]` from the Gates, less whatever apron reads best.
 - Whether 24 m leaves or shorter ones read better from the square. The pictures drew them at about half the arch.
 - What the south street's 18 m mouth shows of the gate, which is 26 m wide.

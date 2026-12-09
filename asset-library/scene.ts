@@ -12,7 +12,7 @@ import { addFigure, castRings, crowdShade } from "./figures"
 import { iso, isoLamps, isoSet } from "./iso"
 import { LOOKS } from "./looks"
 import { earlierLook } from "./looks-earlier"
-import { applyLook, editLook } from "./play"
+import { applyLook, editLook, joinLook } from "./play"
 import { markBuiltProps, standProps } from "./hero-props"
 import { markBuiltTrees, standTrees } from "./trees"
 
@@ -194,25 +194,7 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
       if (set.crowd?.groups) set.crowd.groups = set.crowd.groups.filter((g) => g.type !== "scatter" || (g.count ?? 0) >= 1)
     }
     applyLook(set, look, q)
-    // Sets that share this one's world are built into it where they stand: their parts as one group, moved there, and
-    // their scattered crowds with them. A material both sets name keeps this set's.
-    for (const j of look?.join ?? []) {
-      const other = structuredClone(await SETS[j.set]()) as SetLike
-      const [dx, dz] = j.at
-      const children = other.objects.filter((p) => !j.leave.includes(p.type)).map(({ id: _, ...p }) => p)
-      set.objects.push({ type: "group", id: `join-${j.set.split("/").pop()}`, at: [dx, 0, dz], children } as SetLike["objects"][number])
-      set.materials = { ...other.materials, ...set.materials }
-      const moved = (r: number[]) => [r[0] + dx, r[1] + dz, r[2] + dx, r[3] + dz]
-      for (const g of other.crowd?.groups ?? []) {
-        if (g.type !== "scatter" || !g.area) continue
-        set.crowd?.groups?.push({
-          ...g,
-          area: moved(g.area),
-          ...(g.density ? { density: g.density.map((d) => ({ ...d, rect: moved(d.rect) })) } : {}),
-          ...(g.face?.toward ? { face: { ...g.face, toward: [g.face.toward[0] + dx, g.face.toward[1] + dz] } } : {}),
-        })
-      }
-    }
+    await joinLook(set, look, SETS)
     editLook(set, look)
     if (staging && look?.cast) staging.cast = [...(staging.cast ?? []), ...(look.cast as { id: string }[])]
   }

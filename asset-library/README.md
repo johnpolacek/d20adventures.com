@@ -448,7 +448,8 @@ A set with a room gets an Isometric view for nothing. A set out of doors gets on
 | `edit` | Changes to the set's parts by id, for this view alone. `null` leaves a part out. |
 | `rim` | How much of `figrim` each cast member takes, 1 if not named. A beast's fur catches it all over and glows. |
 | `tint` | A colour a cast member's figure is multiplied by, to sit a pale model in a night. The game and the library both apply it. |
-| `join` | Other sets that stand in the same world, each with where its middle falls in this one and the part types to leave out. |
+| `join` | Other sets that stand in the same world, each with where its middle falls in this one and the part types to leave out. `keep`, a box of this set's ground, builds only what of it stands inside. A joined set comes dressed as its own played look dresses it. The game builds joins as the library does (`joinLook` in `play.ts`). |
+| `empty` | Boxes of ground cleared of the set's own crowd: where a joined set's people stand, or doors close. |
 
 - `params`: `isowhole: "1"` keeps the whole set under its own sky, and is what an outdoor place wants. Without it the place is a model on a board, cut to `isobox`. `paint: "0"` turns the painterly pass off. `isolight: "gain,ambient,key"`, `isosky`, and `isolamps` (`x,y,z,strength,reach` and, if not a flame's, a colour, joined by `;`) light it. `isohide` leaves out part types that roof people over. `rings` are the cast ids ringed in gold. `shade` darkens the ground under the crowd. `bloom: "on"`. Four more are for night and for woods, below: `isofill`, `isohaze`, `figenv` and `isoclear`.
 - A shot's camera stands at the point looked at, plus the distance along the azimuth and elevation. A negative elevation looks up from below that point: the Gates' `arrival` looks at a point 44 m up the gate from 2.6 m off the ground.

@@ -12,7 +12,7 @@
 
 import type { Flags, Stage, TierName } from "@d20/stage"
 import { served } from "@d20/stage/served"
-import { FIGURES } from "@d20/stage/sets"
+import { FIGURES, SETS } from "@d20/stage/sets"
 import { iso, isoLamps } from "./iso"
 import { LOOKS, type Look } from "./looks"
 import { figureFolder } from "@d20/stage/figures/ref"
@@ -26,15 +26,30 @@ interface Part {
   type: string
   id?: string
   at?: number[]
+  from?: number[]
+  to?: number[]
+  area?: number[]
+  count?: number
   clear?: number[][]
   item?: { type: string }
   items?: { item: { type: string } }[]
+}
+interface People {
+  type: string
+  area?: number[]
+  count?: number
+  density?: { rect: number[]; factor?: number }[]
+  face?: { toward?: number[] }
+  from?: number[]
+  to?: number[]
+  path?: unknown
 }
 export interface LookSet {
   objects: Part[]
   materials?: Record<string, { type?: string }>
   atmosphere?: Record<string, unknown>
   painted?: unknown
+  crowd?: { groups?: People[] }
 }
 
 // The look's own switches, under its wide view: the view the light's direction is taken from.
@@ -66,6 +81,101 @@ export function editLook(set: LookSet, look: Look | undefined) {
   for (const [id, change] of Object.entries(look?.edit ?? {})) {
     if (!change) set.objects = set.objects.filter((p) => p.id !== id)
     else Object.assign(set.objects.find((p) => p.id === id) ?? {}, change)
+  }
+}
+
+type Box = [number, number, number, number]
+const overlap = (a: number[], b: number[]) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]))
+const within = (p: number[] | undefined, b: number[]) => !!p && p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]
+// A point on the ground, from a part's `at`: x,z or x,y,z.
+const onGround = (v: number[]) => (v.length > 2 ? [v[0], v[2]] : [v[0], v[1]])
+
+// Whether a part stands in a box of its own set's ground, as far as it says where it stands: over an area, along a
+// run from one point to another, or at a point. One that says nothing stands at the set's middle.
+function stands(p: Part, box: number[]) {
+  if (p.area?.length === 4) return overlap(p.area, box) > 0
+  if (p.from && p.to) {
+    const [ax, az] = onGround(p.from)
+    const [bx, bz] = onGround(p.to)
+    let t0 = 0
+    let t1 = 1
+    for (const [d, lo, hi] of [
+      [bx - ax, box[0] - ax, box[2] - ax],
+      [bz - az, box[1] - az, box[3] - az],
+    ]) {
+      if (Math.abs(d) < 1e-9) {
+        if (lo > 0 || hi < 0) return false
+      } else {
+        t0 = Math.max(t0, Math.min(lo / d, hi / d))
+        t1 = Math.min(t1, Math.max(lo / d, hi / d))
+      }
+    }
+    return t0 <= t1
+  }
+  return within(onGround(p.at ?? [0, 0]), box)
+}
+
+// A scattered crowd cut to a box: its area, and its people thinned by the share of the area that is left.
+function cutScatter<T extends { area?: number[]; count?: number }>(g: T, box: number[]): T | null {
+  if (!g.area || !g.count) return g
+  const share = overlap(g.area, box) / Math.max(1e-6, (g.area[2] - g.area[0]) * (g.area[3] - g.area[1]))
+  const count = Math.round(g.count * share)
+  if (count < 1) return null
+  return { ...g, area: [Math.max(g.area[0], box[0]), Math.max(g.area[1], box[1]), Math.min(g.area[2], box[2]), Math.min(g.area[3], box[3])], count }
+}
+
+// Ground a look empties of the set's own people: a scattered crowd keeps out of it and is thinned to match, and a
+// rank or a walk with an end in it is left out.
+function emptyCrowd(set: LookSet, boxes: Box[] | undefined) {
+  if (!boxes?.length || !set.crowd?.groups) return
+  set.crowd.groups = set.crowd.groups.flatMap((g) => {
+    let left = g
+    for (const box of boxes) {
+      if (left.type === "scatter" && left.area && left.count) {
+        const share = overlap(left.area, box) / Math.max(1e-6, (left.area[2] - left.area[0]) * (left.area[3] - left.area[1]))
+        if (share > 0.999) return []
+        if (share > 0) left = { ...left, density: [...(left.density ?? []), { rect: box, factor: 0 }].slice(0, 24), count: Math.max(1, Math.round(left.count * (1 - share))) }
+      } else if (left.type === "line" && (within(left.from, box) || within(left.to, box))) return []
+      else if (left.type === "walkers" && Array.isArray(left.path) && (left.path as number[][]).some((pt) => within(pt, box))) return []
+    }
+    return [left]
+  })
+}
+
+// Sets that share this one's world are built into it where they stand: their parts as one group, moved there, and
+// their scattered crowds with them. Each comes as its own played look dresses it, by that look's materials, edits and
+// emptied ground, less the parts it `leaves` and whatever stands outside `keep`. A material both sets name keeps this
+// set's. This set's own people leave its emptied ground first. The game (builtPlay) and the library's place (scene.ts)
+// both join here.
+export async function joinLook(set: LookSet, look: Look | undefined, sets: Record<string, () => Promise<unknown>> = SETS) {
+  emptyCrowd(set, look?.empty)
+  for (const [i, j] of (look?.join ?? []).entries()) {
+    const other = structuredClone(await sets[j.set]()) as LookSet
+    const own = LOOKS[j.set]
+    if (own?.play) {
+      for (const [name, change] of Object.entries(own.materials ?? {})) if (other.materials?.[name]) Object.assign(other.materials[name], change)
+      editLook(other, own)
+      emptyCrowd(other, own.empty)
+    }
+    const [dx, dz] = j.at
+    const keep = j.keep && [j.keep[0] - dx, j.keep[1] - dz, j.keep[2] - dx, j.keep[3] - dz]
+    const children = other.objects
+      .filter((p) => !j.leave.includes(p.type) && (!keep || stands(p, keep)))
+      .flatMap((p) => (keep && p.type === "scatter" ? [cutScatter(p, keep)].filter((c) => c !== null) : [p]))
+      .map(({ id: _, ...p }) => p)
+    set.objects.push({ type: "group", id: `join-${j.set.split("/").pop()}${i ? `-${i + 1}` : ""}`, at: [dx, 0, dz], children } as unknown as Part)
+    set.materials = { ...other.materials, ...set.materials }
+    const moved = (r: number[]) => [r[0] + dx, r[1] + dz, r[2] + dx, r[3] + dz]
+    for (const scattered of other.crowd?.groups ?? []) {
+      const g = scattered.type === "scatter" && scattered.area ? (keep ? cutScatter(scattered, keep) : scattered) : null
+      if (!g?.area) continue
+      set.crowd?.groups?.push({
+        ...g,
+        area: moved(g.area),
+        ...(g.density ? { density: g.density.map((d) => ({ ...d, rect: moved(d.rect) })) } : {}),
+        ...(g.face?.toward ? { face: { ...g.face, toward: [g.face.toward[0] + dx, g.face.toward[1] + dz] } } : {}),
+      })
+    }
   }
 }
 
@@ -145,8 +255,8 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
   staging.painted = false
   const q = lookParams(look)
   applyLook(set, look, q)
-  // Edits paired with `join` clear room for the joined set (scene.ts); builtPlay plays this set alone.
-  if (!look.join?.length) editLook(set, look)
+  await joinLook(set, look)
+  editLook(set, look)
   if (look.trees) markBuiltTrees(set)
   const props = markBuiltProps(set)
   const cast = staging.cast ?? []
