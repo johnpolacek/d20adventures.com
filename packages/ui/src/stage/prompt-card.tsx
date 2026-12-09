@@ -13,7 +13,7 @@ import { Presence, Swap } from "../presence"
 import { Textarea } from "../textarea"
 import { Tip } from "../tooltip"
 import { cn, entrance, type MotionProps, staggered } from "../utils"
-import { AutoRollFill, useAutoRoll } from "./auto-roll"
+import { AutoRollFill, ButtonFill, useAutoRoll } from "./auto-roll"
 import { D20Solid } from "./d20"
 import { rattle } from "../sound/dice"
 import { Chevron, eyebrow, Pill } from "./hud"
@@ -288,7 +288,7 @@ function Total({ natural, modifier }: { natural: number | null; modifier: number
 }
 
 // The roll, start to finish on one card: the player's d20, how it came out, the GM answering it, and Continue once
-// the answer is in.
+// the answer is in. Left alone, Continue waits a second, fills from left to right, and presses itself.
 function SingleRoll({
   roll,
   prompt,
@@ -334,6 +334,8 @@ function SingleRoll({
   // The verdict as the dice read until the engine's answer is in.
   const shown: RollAsk | RollView = dice === null ? ask : result ? { ...result, portrait: actor.portrait, reasons: roll.reasons, ...(roll.modifierParts?.length ? { modifierParts: roll.modifierParts } : {}) } : thrownView(ask, dice)
   const title = roll.kind === "attack" ? (roll.spell ? "Spell Attack" : "Attack Roll") : roll.kind === "death" ? "Death Saving Throw" : "Dice Roll"
+  const continuing = Boolean(dice !== null && verdict && !resolving && onContinue)
+  const filling = useAutoRoll(continuing, () => onContinue?.(), 1000)
   return (
     <div>
       <div className={eyebrow}>{dice === null ? `${title} Needed` : title}</div>
@@ -360,9 +362,12 @@ function SingleRoll({
                 <div className={cn(eyebrow, "animate-pulse")}>The GM is resolving the roll…</div>
               ) : (
                 onContinue && (
-                  <Button variant="epic" size="xs" className={cn("gap-1.5", compact ? "px-6" : "px-8 py-1.5 text-sm")} onClick={onContinue}>
-                    Continue
-                    <Chevron />
+                  <Button variant="epic" size="xs" className={cn("relative overflow-hidden", compact ? "px-6" : "px-8 py-1.5 text-sm")} onClick={onContinue}>
+                    <ButtonFill filling={filling} />
+                    <span className="relative flex items-center gap-1.5">
+                      Continue
+                      <Chevron />
+                    </span>
                   </Button>
                 )
               )}
