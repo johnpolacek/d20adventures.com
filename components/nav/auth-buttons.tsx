@@ -1,11 +1,12 @@
 "use client"
 
-import { SignInButton, UserButton, useUser } from "@clerk/nextjs"
+import { UserButton, useClerk, useUser } from "@clerk/nextjs"
 import { ShieldCheckIcon, User as UserIcon } from "@d20/ui/pen-icons"
 import { useEffect, useState } from "react"
 import { Button } from "@d20/ui/button"
 import { Swap } from "@d20/ui/presence"
 import { cn } from "@d20/ui/utils"
+import { rememberSignIn, startSignIn } from "./sign-in"
 
 const buttonClass = "text-3xs sm:text-sm py-1 px-2 sm:px-4 my-2 tracking-tight sm:tracking-normal font-display normal-case whitespace-nowrap shrink-0 max-[359px]:hidden"
 
@@ -29,12 +30,17 @@ function useIsAdmin(userId: string | undefined) {
 }
 
 /**
- * The header's account corner: Sign In, or the player's menu. A page in Ledger hides Sign In. There is one way in:
- * the form asks for an email first, signs in an email it knows and goes on to make an account for one it does not.
+ * The header's account corner: Sign In, or the player's menu. A page in Ledger hides Sign In. There is one way in,
+ * and it remembers how a player came in last on this browser (./sign-in.ts).
  */
 export default function AuthButtons() {
   const { user, isLoaded, isSignedIn } = useUser()
+  const clerk = useClerk()
   const isAdmin = useIsAdmin(isSignedIn ? user?.id : undefined)
+
+  useEffect(() => {
+    if (isSignedIn && user) rememberSignIn(user, clerk)
+  }, [isSignedIn, user, clerk])
 
   // The corner is always as tall as Sign In, so the header keeps its height whether it or the player's smaller menu
   // shows. An unseen, zero-width copy holds that height (below 360px the phone menu holds Sign In, and the corner is
@@ -60,11 +66,9 @@ export default function AuthButtons() {
             </div>
           ) : (
             <div data-auth-signed-out className="flex whitespace-nowrap sm:px-2">
-              <SignInButton mode="modal" withSignUp>
-                <Button id="signinButton" className={cn(buttonClass, "relative after:absolute after:-inset-y-2 after:inset-x-0 after:content-['']")} variant="emboss">
-                  Sign In
-                </Button>
-              </SignInButton>
+              <Button id="signinButton" onClick={() => startSignIn(clerk)} className={cn(buttonClass, "relative after:absolute after:-inset-y-2 after:inset-x-0 after:content-['']")} variant="emboss">
+                Sign In
+              </Button>
             </div>
           )}
         </Swap>

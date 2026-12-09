@@ -6,6 +6,7 @@ import { useClerk, useUser } from "@clerk/nextjs"
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@d20/ui/menu"
 import { Menu as MenuIcon } from "@d20/ui/pen-icons"
 import { cn } from "@/lib/utils"
+import { startSignIn } from "./sign-in"
 
 const LINKS = [
   { href: "/about", label: "About" },
@@ -51,7 +52,7 @@ export function SiteMenu() {
         {isLoaded && !isSignedIn && (
           <>
             <MenuSeparator data-auth-signed-out className="min-[360px]:hidden" />
-            <MenuItem data-auth-signed-out value="sign-in" onSelect={() => clerk.openSignIn({ withSignUp: true })} className={cn(item, "min-[360px]:hidden")}>
+            <MenuItem data-auth-signed-out value="sign-in" onSelect={() => startSignIn(clerk)} className={cn(item, "min-[360px]:hidden")}>
               <span className="size-1.5 shrink-0" aria-hidden="true" />
               Sign In
             </MenuItem>
