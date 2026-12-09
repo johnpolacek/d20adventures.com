@@ -1,0 +1,410 @@
+# Welcome to Kordavos in 3D
+
+Every encounter of Welcome to Kordavos played in the new pipeline: a played look for its set and a Hi3D figure for each cast member, as The Midnight Summons already plays. How each is made: `asset-library/README.md` (The way a shipped figure is made now, A look for a place, Played in the game).
+
+Started 2026-12-08. Only The Gates of Kordavos had a played look.
+
+## Rulings
+
+- 2026-12-08, John: the party is Branka, Milos, Thalbern, Lyra and Poppen, the adventure's `premadeCharacters`. Cassia and Yeva get no figures.
+- 2026-12-08, John: work through the encounters in story order, one at a time.
+
+## Before the first encounter
+
+- [ ] Stagings and `scenes.json` still stand Cassia and Yeva in the party. Swap them for Lyra and Poppen.
+- [ ] Add `packages/stage/src/stagings/welcome-to-kordavos/figures.json`, mapping cast ids to figures, as `the-road-to-kordavos` has.
+
+## How one encounter is done
+
+1. A look for its set in `asset-library/looks.ts`, marked `play`, opening on an `arrival` shot. Copy the Gates for a town by day.
+2. A figure for each new cast member. Named people who are framed close: Hi3D, $2.30. Crowds: one base figure and `variantOf` copies at $0. Extras seen only from afar: `low`.
+3. Each cast id and its figure in `figures.json`. Then `pnpm assets:sync <id>`, which John runs.
+4. Look at it in the game's own stage, at the address below, and tick it off.
+
+A set already given a look in an earlier encounter needs only its new figures. A cast member made earlier needs nothing.
+
+## Encounters, in story order
+
+### 1. The Gates of Kordavos
+
+- [x] Played look for `kordavos-south-gate`
+- [x] Figure: Garlan Ironfist `garlan`
+- [ ] Figure: Oskar Venn `oskar`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-gates-of-kordavos&look=play`
+
+### 2. The Front of the Line
+
+- [ ] No staging yet. Needs one before a look.
+
+### 3. The Harvest Festival
+
+- [ ] Played look for `kordavos-harvest-square`
+- [ ] Figure: Karim `karim-the-jewel-merchant`
+- [ ] Figure: Madam Zephyra `madam-zephyra`
+- [ ] Figure: Finnian `finnian-the-fire-eater`
+- [ ] Figure: Liora `liora-the-spice-merchant`
+- [ ] Figure: Merrick `merrick-the-musician`
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-harvest-festival&look=play`
+
+### 4. Clan Conflict
+
+- [ ] Played look for `kordavos-harvest-square-conflict`
+- [ ] Figure: Barok Redbeard `barok-redbeard`
+- [ ] Figure: Larya Halloway `larya-halloway`
+- [ ] Figure: Barok's man `barok-bruiser`
+- [ ] Figure: Barok's woman `barok-sellsword`
+- [ ] Figure: Larya's retainer `larya-retainer`
+- [ ] Figure: Larya's kinswoman `larya-kinswoman`
+- Figures from earlier: Karim, Madam Zephyra, Finnian, Liora, Merrick
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/clan-conflict&look=play`
+
+### 5. The Dragonbone Inn
+
+- [ ] Played look for `dragonbone-inn` (look exists, not played)
+- [ ] Figure: Bram `bram`
+- [ ] Figure: The bard `bard`
+- [ ] Figure: A laughing merchant `patron-merchant`
+- [ ] Figure: An old farmer `patron-farmer`
+- [ ] Figure: A river sailor `patron-sailor`
+- [ ] Figure: A tired traveller `patron-traveller`
+- [ ] Figure: A hooded stranger `patron-hooded`
+- [ ] Figure: A cloaked woman `patron-hooded-b`
+- [ ] Figure: A scarred dockworker `beric`
+- [ ] Figure: A spectacled scholar `eamon`
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-dragonbone-inn&look=play`
+
+### 6. An Unsolicited Opportunity
+
+- Set `dragonbone-inn`: look made in an earlier encounter.
+- Figures from earlier: Beric Sonacus, Eamon Vellis, Bram, A laughing merchant, An old farmer, A hooded stranger, A cloaked woman
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/an-unsolicited-opportunity&look=play`
+
+### 7. Morning at the Dragonbone
+
+- [ ] Played look for `dragonbone-inn-morning`
+- [ ] Figure: Elara Antonov `elara`
+- Figures from earlier: Bram, An old farmer
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/morning-at-the-dragonbone&look=play`
+
+### 8. The Old Grand Library
+
+- [ ] Played look for `old-grand-library`
+- [ ] Figure: Sister Danica `sister-danica`
+- [ ] Figure: The Archivist `eldrin-varokich`
+- [ ] Figure: An old scholar `reader-scholar`
+- [ ] Figure: A young acolyte `reader-acolyte`
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-old-grand-library&look=play`
+
+### 9. The Silver Serpent Tavern
+
+- [ ] Played look for `silver-serpent-tavern`
+- [ ] Figure: The bartender `harron`
+- [ ] Figure: A burly dockworker `dockworker-boss`
+- [ ] Figure: A dockworker `dockworker-a`
+- [ ] Figure: A dockworker `dockworker-b`
+- [ ] Figure: A smuggler in a tricorn `smuggler`
+- Figures from earlier: A river sailor, A hooded stranger, A cloaked woman, A laughing merchant
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-silver-serpent-tavern&look=play`
+
+### 10. Arrival at the Docks
+
+- [ ] Played look for `kordavos-docks`
+- [ ] Figure: A grizzled dockworker `loric-windrider`
+- [ ] Figure: A huge tattooed dockworker `tor-marros`
+- [ ] Figure: A dock hand with a pipe `petra-velan`
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/arrival-at-the-docks&look=play`
+
+### 11. Mystery Cargo
+
+- Set `kordavos-docks`: look made in an earlier encounter.
+- [ ] Figure: A scarred man `scarface-alaric`
+- [ ] Figure: A hired blade `warehouse-thug`
+- [ ] Figure: A hired blade `thug-b`
+- [ ] Figure: A hired blade `thug-c`
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/mystery-cargo&look=play`
+
+### 12. The Beast Escapes
+
+- [ ] Played look for `kordavos-docks-wrecked` (look exists, not played)
+- [x] Figure: The forest drake `forest-drake`
+- [ ] Figure: A woman with a curved blade `astrid-blackthorn`
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-beast-escapes&look=play`
+
+### 13. The Aftermath
+
+- Set `kordavos-docks-wrecked`: look made in an earlier encounter.
+- Figures from earlier: Lady Astrid Blackthorn, Petra
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-aftermath&look=play`
+
+### 14. An Invitation
+
+- Set `kordavos-docks-wrecked`: look made in an earlier encounter.
+- Figures from earlier: Lady Astrid Blackthorn
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/an-invitation&look=play`
+
+### 15. Welcome to the Lower Districts
+
+- [ ] Played look for `kordavos-lower-districts`
+- [ ] Figure: A street fiddler `fiddler`
+- [ ] Figure: A hooded woman `hooded-local`
+- [ ] Figure: A trinket-seller `fence`
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/welcome-to-the-lower-districts&look=play`
+
+### 16. Beset by Street Urchins
+
+- Set `kordavos-lower-districts`: look made in an earlier encounter.
+- [ ] Figure: A red-haired urchin `mara-redleaf`
+- [ ] Figure: A wide-eyed urchin `finn-swiftfoot`
+- [ ] Figure: A laughing urchin `urchin-a`
+- [ ] Figure: A whispering urchin `urchin-b`
+- Figures from earlier: A street fiddler
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/beset-by-street-urchins&look=play`
+
+### 17. Finding the Black Market
+
+- Set `kordavos-lower-districts`: look made in an earlier encounter.
+- Figures from earlier: A trinket-seller, A hooded woman
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/finding-the-black-market&look=play`
+
+### 18. The Entrance to the Black Market
+
+- [ ] Played look for `kordavos-black-market`
+- [ ] Figure: A hooded guard `garrick`
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-entrance-to-the-black-market&look=play`
+
+### 19. Labyrinthine Stalls
+
+- Set `kordavos-black-market`: look made in an earlier encounter.
+- [ ] Figure: Grendar `grendel-one-eye`
+- [ ] Figure: Vera Azimov `vera-azimov`
+- [ ] Figure: A scarred young woman `rae-the-scarred`
+- [ ] Figure: A cackling peddler `mizrith-the-cackler`
+- [ ] Figure: An oily vendor `vesk-the-fence`
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/labyrinthine-stalls&look=play`
+
+### 20. The Auction Begins
+
+- [ ] Played look for `black-market-auction`
+- [ ] Figure: The Auctioneer `auctioneer`
+- [ ] Figure: The assistant `auction-assistant`
+- [ ] Figure: A masked noblewoman `bidder-noblewoman`
+- [ ] Figure: A masked merchant `bidder-merchant`
+- [ ] Figure: A masked collector `bidder-collector`
+- [ ] Figure: A veiled lady `bidder-veiled`
+- [ ] Figure: A masked young noble `bidder-young-noble`
+- [ ] Figure: A lady in a blue mask `bidder-blue`
+- [ ] Figure: A hooded buyer `bidder-hooded`
+- [ ] Figure: A buyer in a beaked mask `bidder-beak`
+- [ ] Figure: An elf in a silver mask `bidder-silver`
+- [ ] Figure: Another hooded buyer `bidder-hooded-b`
+- [ ] Figure: A masked lady `bidder-blue-b`
+- [ ] Figure: A stout masked buyer `bidder-merchant-b`
+- [ ] Figure: A hooded man with a silver gauntlet `silverhand`
+- [ ] Figure: A man in a black coat `silverhand-representative`
+- [ ] Figure: A silent guard `raskov-guard-a`
+- [ ] Figure: A silent guard `raskov-guard-b`
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-auction-begins&look=play`
+
+### 21. A Relic of Old Valkara
+
+- [ ] Played look for `black-market-auction-relic`
+- Figures from earlier: The Auctioneer, The assistant, A masked noblewoman, A masked merchant, A masked collector, A veiled lady, A masked young noble, A lady in a blue mask, A hooded buyer, A buyer in a beaked mask, An elf in a silver mask, Another hooded buyer, A masked lady, A stout masked buyer, Silverhand, Silverhand's representative, A silent guard, A silent guard
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/a-relic-of-old-valkara&look=play`
+
+### 22. The Winning Bid
+
+- [ ] Played look for `black-market-auction-sold`
+- Figures from earlier: The Auctioneer, The assistant, A masked noblewoman, A masked merchant, A masked collector, A veiled lady, A masked young noble, A lady in a blue mask, A hooded buyer, A buyer in a beaked mask, An elf in a silver mask, Another hooded buyer, A masked lady, A stout masked buyer, Silverhand, Silverhand's representative, A silent guard, A silent guard
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-winning-bid&look=play`
+
+### 23. Shadowing Silverhand
+
+- [ ] Played look for `kordavos-night-lanes`
+- [ ] Figure: Varchk `aldith`
+- [ ] Figure: Kaeleth `kaelen`
+- Figures from earlier: Silverhand, Silverhand's representative
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/shadowing-silverhand&look=play`
+
+### 24. The Hideout
+
+- [ ] Played look for `kordavos-waterfront`
+- Figures from earlier: Varchk, Kaeleth, Silverhand
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-hideout&look=play`
+
+### 25. Face-to-Face with Silverhand
+
+- [ ] Played look for `silverhand-hideout`
+- Figures from earlier: Silverhand, Varchk
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/face-to-face-with-silverhand&look=play`
+
+### 26. The Ambush
+
+- [ ] Played look for `kordavos-ambush-lanes`
+- [ ] Figure: A hooded archer `cowl-archer`
+- [ ] Figure: A hooded archer `liora`
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-ambush&look=play`
+
+### 27. Entry to the Ball
+
+- [ ] Played look for `blackthorn-grounds`
+- [ ] Figure: The door guard `door-guard`
+- [ ] Figure: A lady in a crimson cloak `guest-crimson`
+- [ ] Figure: A gentleman in a raven mask `guest-raven`
+- Figures from earlier: Barok Redbeard
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/entry-to-the-ball&look=play`
+
+### 28. Inside the Ball
+
+- [ ] Played look for `blackthorn-ballroom`
+- [ ] Figure: A lady in ivory `guest-ivory`
+- [ ] Figure: A gentleman in a sun mask `guest-gold`
+- [ ] Figure: A gentleman in a sun mask `guest-gold-2`
+- [ ] Figure: A lady in ivory `guest-ivory-3`
+- [ ] Figure: A gentleman in a raven mask `guest-raven-4`
+- [ ] Figure: A lady in a crimson cloak `guest-crimson-5`
+- [ ] Figure: A lady in ivory `guest-ivory-6`
+- [ ] Figure: A gentleman in a raven mask `guest-raven-7`
+- Figures from earlier: A lady in a crimson cloak, A gentleman in a raven mask
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/inside-the-ball&look=play`
+
+### 29. The Blackthorns
+
+- Set `blackthorn-ballroom`: look made in an earlier encounter.
+- [ ] Figure: Lord Thaddeus Blackthorn `thaddeus-blackthorn`
+- Figures from earlier: Lady Astrid Blackthorn, A gentleman in a sun mask, A lady in ivory
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-blackthorns&look=play`
+
+### 30. The Lady and The Bishop
+
+- Set `blackthorn-ballroom`: look made in an earlier encounter.
+- [ ] Figure: A masked noblewoman `seraphina-valtor`
+- [ ] Figure: A masked churchman `bishop-nicolai`
+- Figures from earlier: A gentleman in a raven mask, A lady in a crimson cloak
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-lady-and-the-bishop&look=play`
+
+### 31. A Distraction
+
+- Set `blackthorn-ballroom`: look made in an earlier encounter.
+- [ ] Figure: Aelindor `aelindor`
+- Figures from earlier: Lady Astrid Blackthorn, A lady in a crimson cloak, A gentleman in a raven mask, A lady in ivory, A gentleman in a sun mask, A gentleman in a sun mask, A lady in ivory, A gentleman in a raven mask, A lady in a crimson cloak, A lady in ivory, A gentleman in a raven mask
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/a-distraction&look=play`
+
+### 32. Through the Halls
+
+- [ ] Played look for `blackthorn-stair-hall`
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/through-the-halls&look=play`
+
+### 33. The Ranger’s Quarters
+
+- [ ] Played look for `blackthorn-corridor`
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-rangers-quarters&look=play`
+
+### 34. The Lavish Corridor
+
+- Set `blackthorn-corridor`: look made in an earlier encounter.
+- [ ] Figure: A grey-haired guard `blackthorn-guard`
+- [ ] Figure: A young bearded guard `blackthorn-guard-2`
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-lavish-corridor&look=play`
+
+### 35. Thaddeus Blackthorn’s Private Chambers
+
+- [ ] Played look for `blackthorn-study`
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/thaddeus-blackthorns-private-chambers&look=play`
+
+### 36. The Wine Cellar
+
+- [ ] Played look for `blackthorn-wine-cellar`
+- [ ] Figure: The sommelier `clive-stonebrook`
+- [ ] Figure: A servant `mira-hearthstone`
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-wine-cellar&look=play`
+
+### 37. The Speech
+
+- [ ] Played look for `blackthorn-ballroom-drake`
+- Figures from earlier: Lord Thaddeus Blackthorn, Eamon, The forest drake, A gentleman in a sun mask, A lady in ivory
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-speech&look=play`
+
+### 38. Death to the Murderer!
+
+- Set `blackthorn-ballroom-drake`: look made in an earlier encounter.
+- [ ] Figure: A hooded figure `covenant-assassin`
+- Figures from earlier: Lord Thaddeus Blackthorn, The forest drake, A gentleman in a sun mask, A lady in ivory
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/death-to-the-murderer&look=play`
+
+### 39. The Chase
+
+- Set `blackthorn-grounds`: look made in an earlier encounter.
+- Figures from earlier: A hooded figure
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-chase&look=play`
+
+### 40. The Hunt for the Assassin
+
+- Set `blackthorn-grounds`: look made in an earlier encounter.
+- Figures from earlier: Lady Astrid Blackthorn, Eamon, A Blackthorn guard, A Blackthorn guard
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-hunt-for-the-assassin&look=play`
+
+### 41. Into the Catacombs
+
+- [ ] Played look for `catacombs-powder`
+- [ ] Figure: A Covenant rogue `covenant-rogue`
+- [ ] Figure: A Covenant rogue `covenant-rogue-2`
+- [ ] Figure: A Covenant cultist `covenant-cultist`
+- [ ] Figure: A Covenant cultist `covenant-cultist-2`
+- Figures from earlier: Lady Astrid Blackthorn, Eamon
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/into-the-catacombs&look=play`
+
+### 42. Through the Labyrinth
+
+- [ ] Played look for `catacombs-labyrinth`
+- Figures from earlier: Lady Astrid Blackthorn, Eamon
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/through-the-labyrinth&look=play`
+
+### 43. The Sealed Door
+
+- [ ] Played look for `catacombs-sealed-door`
+- Figures from earlier: Lady Astrid Blackthorn, Eamon
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-sealed-door&look=play`
+
+### 44. Big Empty
+
+- [ ] Played look for `catacombs-hall`
+- [ ] Figure: An ancient dead warrior `ancient-undead`
+- [ ] Figure: An ancient dead warrior `ancient-undead-2`
+- [ ] Figure: An ancient dead warrior `ancient-undead-3`
+- Figures from earlier: Lady Astrid Blackthorn, Eamon
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/big-empty&look=play`
+
+### 45. Forgotten Temple
+
+- [ ] Played look for `forgotten-temple`
+- Figures from earlier: Lady Astrid Blackthorn, Eamon
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/forgotten-temple&look=play`
+
+### 46. Final Confrontation
+
+- Set `forgotten-temple`: look made in an earlier encounter.
+- [ ] Figure: Joran Antonov `joran-antonov`
+- Figures from earlier: Lady Astrid Blackthorn, Eamon
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/final-confrontation&look=play`
+
+### 47. The New Dawn
+
+- [ ] Played look for `kordavos-square-dawn`
+- Figures from earlier: Joran Antonov, Seraphina Valtor
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-new-dawn&look=play`
+
+### 48. Vengeance of the Blackthorn
+
+- [ ] Played look for `kordavos-square-funeral`
+- Figures from earlier: Lady Astrid Blackthorn
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/vengeance-of-the-blackthorn&look=play`
+
+### 49. The Dust Settles
+
+- Set `old-grand-library`: look made in an earlier encounter.
+- Figures from earlier: Bishop Nicolai, Seraphina Valtor, Lady Astrid Blackthorn, Sister Danica
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-dust-settles&look=play`
+
+### 50. Kordavos Watchhouse Cell
+
+- [ ] No staging yet. Needs one before a look.
