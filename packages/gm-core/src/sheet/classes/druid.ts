@@ -1,10 +1,13 @@
 import type { DamageTypeId } from "@d20/srd"
 import { classFeatureById } from "@d20/srd/class-features"
+import { monsters } from "@d20/srd/monsters"
 import type { Spell } from "@d20/srd/schema/spells"
 import { z } from "zod"
+import type { Master } from "../../types/character"
 import { hasFled, isDead } from "../../utils/turn-actors"
 import type { RequiredFeature } from "../../validations/roll-requirement-schema"
 import { damageTaken, defensesOf, rollDamage, UNARMED_STRIKE } from "../attack"
+import { summonedBlockId } from "../blocks"
 import type { Roller } from "../check"
 import { type ClassRules, classCastingBar, type Featured, type Rested } from "../class-rules"
 import { afterHarm, enduredWords, type Fate, withDamage, withHealing } from "../death"
@@ -13,10 +16,11 @@ import { hasFeature, usedThisTurn, usesLeft, withFeatureUsed } from "../feature-
 import type { Harm } from "../harm"
 import { hitPointsOf } from "../hit-points"
 import { sameSide } from "../sides"
-import { placedOf, within } from "../space"
+import { type Floor, placedOf, within } from "../space"
 import { spellRule } from "../spell-rules"
 import { rangeFeet } from "../spell-space"
-import { type Cast, rollSave, type SaveRoll, slotsLeft, spellcastingOf } from "../spells"
+import { type Cast, rollSave, type SaveRoll, slotsLeft, spellcastingOf, withCastSpent } from "../spells"
+import { withSummoned } from "../summoned"
 import {
   moveSanctuary,
   NATURES_SANCTUARY,
@@ -228,6 +232,79 @@ function natureMagician<T extends Featured>(druid: T): { character: T; told: { n
   }
 }
 
+const WILD_COMPANION = "druid-wild-companion"
+const COMPANION_BEASTS = monsters.filter((monster) => monster.type === "beast" && monster.cr === 0)
+
+function wildCompanionPayment(character: Featured): { kind: "wild-shape" } | { kind: "slot"; level: number } | undefined {
+  if (!hasFeature(character, WILD_COMPANION)) return undefined
+  if (usesLeft(character, WILD_SHAPE) > 0) return { kind: "wild-shape" }
+  const slotIndex = slotsLeft({ ...character, type: character.type ?? "pc" }).findIndex((left) => left > 0)
+  return slotIndex >= 0 ? { kind: "slot", level: slotIndex + 1 } : undefined
+}
+
+/**
+ * Wild Companion (Druid, level 2, SRD 5.2.1 p. 43): As a Magic action, expend a use of Wild Shape or a spell slot to
+ * cast Find Familiar without Material components. The familiar is Fey and disappears when the Druid finishes a Long Rest.
+ */
+export function wildCompanion<T extends Featured & { type: string; initiative?: number; master?: Master; statBlock?: string; fled?: true; position?: { x: number; y: number } }>(args: {
+  characters: readonly T[]
+  druidId: string
+  form?: string
+  d20: () => number
+  floor?: Floor
+}): Cast<T> & { problem?: string } {
+  let characters = [...args.characters]
+  const none = (problem: string) => ({ characters, targets: [], saves: [], harm: [], conditions: [], facts: [], problem })
+  const druid = characters.find((character) => character.id === args.druidId)
+  if (!druid?.sheet || !hasFeature(druid, WILD_COMPANION)) return none(`${druid?.name ?? "This character"} does not have Wild Companion.`)
+  const payment = wildCompanionPayment(druid)
+  if (!payment) return none(`${druid.name} has neither a Wild Shape use nor a spell slot left for Wild Companion.`)
+  const beast = COMPANION_BEASTS.find((entry) => entry.id === args.form) ?? COMPANION_BEASTS.find((entry) => entry.id === "owl") ?? COMPANION_BEASTS[0]
+  if (!beast) return none("No CR 0 Beast form is available for Wild Companion.")
+  const casting = spellcastingOf(druid)
+  const proficiency = deriveSheet(druid.sheet).proficiencyBonus
+  const statBlock = summonedBlockId({
+    spell: "find-familiar",
+    slot: 1,
+    attackBonus: casting?.attackBonus ?? proficiency,
+    saveDc: casting?.saveDc ?? 8 + proficiency,
+    proficiency,
+    choice: `${beast.id}-fey`,
+  })
+  const paidDruid =
+    payment.kind === "wild-shape" ? withFeatureUsed(druid, WILD_SHAPE) : withCastSpent(druid, { kind: "slot", level: payment.level })
+  characters = characters.map((character) => (character.id === druid.id ? (paidDruid as T) : character))
+  const spentWords = payment.kind === "wild-shape" ? "a use of Wild Shape" : `a level ${payment.level} spell slot`
+  const existing = characters.find((other) => other.master?.summoned && other.master.spell === "wild-companion" && other.master.id === druid.id && !other.fled)
+  if (existing) {
+    characters = characters.map((other) => (other.id === existing.id ? ({ ...other, statBlock, name: `${druid.name}'s Wild Companion (${beast.name})` } as T) : other))
+    return {
+      characters,
+      targets: [existing.id],
+      saves: [],
+      harm: [],
+      conditions: [],
+      facts: [`${druid.name} spends ${spentWords} on Wild Companion: their Fey familiar shifts into a ${beast.name}.`],
+    }
+  }
+  const joined = withSummoned({
+    characters,
+    casterId: druid.id,
+    spell: "wild-companion",
+    summons: [{ statBlock, name: `${druid.name}'s Wild Companion (${beast.name})`, initiative: "own" }],
+    d20: args.d20,
+    solids: args.floor?.solids,
+  })
+  return {
+    characters: joined.characters,
+    targets: [],
+    saves: [],
+    harm: [],
+    conditions: [],
+    facts: [`${druid.name} spends ${spentWords} on Wild Companion to summon a Fey ${beast.name} familiar (disappears after a Long Rest).`, ...joined.facts],
+  }
+}
+
 // Wild Resurgence: a use of Wild Shape for a level 1 slot, once a Long Rest, when the Druid has no slot left.
 function resurgence<T extends Featured>(druid: T): { character: T; told: { name: string; text: string } } | undefined {
   if (!hasFeature(druid, WILD_RESURGENCE) || resurgenceSpent(druid)) return undefined
@@ -293,6 +370,26 @@ export const druid: ClassRules = {
       resolve: ({ characters, actorId, feature }) => ({
         ...naturesSanctuary({ characters: characters as Parameters<typeof naturesSanctuary>[0]["characters"][number][], druidId: actorId, targets: feature.targets }),
         name: "Nature's Sanctuary",
+      }),
+    },
+    {
+      key: "companion",
+      check: "wild-companion",
+      offer: (character) => (wildCompanionPayment(character) ? true : undefined),
+      prompt: () =>
+        `   - WILD COMPANION: when the Druid summons a Fey familiar using Wild Companion (spending a Wild Shape use or spell slot), "check" is "wild-companion" and "companion" is the CR 0 Beast form id (such as "owl", "cat", "raven", "hawk", "spider", "weasel", "rat", "frog", "bat").
+`,
+      field: () => z.string().max(40).optional().describe('For "wild-companion": CR 0 Beast form id (defaults to "owl")'),
+      act: (value, { character, also }) => {
+        const form = typeof value === "string" && COMPANION_BEASTS.some((entry) => entry.id === value) ? value : "owl"
+        const feature: RequiredFeature = { feature: { id: "wild-companion", targets: [form] }, rollType: "Wild Companion", difficulty: 0, modifier: 0, mode: "normal" }
+        console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, feature: feature.feature })
+        return { roll: null, feature, ...also }
+      },
+      effects: ["wild-companion"],
+      resolve: ({ characters, actorId, feature, d20, floor }) => ({
+        ...wildCompanion({ characters: characters as Parameters<typeof wildCompanion>[0]["characters"][number][], druidId: actorId, form: feature.targets[0], d20, floor }),
+        name: "Wild Companion",
       }),
     },
   ],

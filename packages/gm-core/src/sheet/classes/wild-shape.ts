@@ -5,8 +5,10 @@ import type { Shape } from "../../types/character"
 import { isDead, isDown, isIncapacitated } from "../../utils/turn-actors"
 import type { Roller } from "../check"
 import type { BonusActionRule, Featured } from "../class-rules"
+import { deriveSheet, pickOptions, sheetProblems } from "../derive"
 import { hasFeature, usedThisTurn, usesLeft, withFeatureUsed, withUsedThisTurn } from "../feature-rules"
 import { shapeOf } from "../shape"
+import type { Sheet } from "../sheet"
 import { slotsLeft, withCastSpent } from "../spells"
 import type { TurnEffect } from "../turn-effect"
 
@@ -158,6 +160,44 @@ export const wildShapeActions: BonusActionRule[] = [
 
 /** Whether a hero holds a form of Wild Shape now, and not a shape a spell gave (Polymorph), whose rules are the spell's. */
 export const inWildShape = (character: Roller & { shape?: Shape }): boolean => !!shapeOf(character) && !character.shape?.spell
+
+/**
+ * The Druid's currently known Wild Shape forms and the other eligible Beast forms at their level, for swapping one
+ * known form when a Long Rest finishes (SRD 5.2.1, p. 42).
+ */
+export function wildShapeSwapOptions(sheet: Sheet): { known: string[]; eligible: string[] } {
+  const feature = classFeatureById.get(WILD_SHAPE)
+  if (!feature || !deriveSheet(sheet).classFeatures.includes(WILD_SHAPE)) return { known: [], eligible: [] }
+  const known = (sheet.featurePicks?.[WILD_SHAPE] ?? []).map((pick) => pick.option)
+  const eligible = pickOptions(feature, sheet.level, sheet)
+    .map((option) => option.id)
+    .filter((id) => !known.includes(id))
+  return { known, eligible }
+}
+
+/**
+ * Replace one known Wild Shape form with another eligible Beast form when finishing a Long Rest (SRD 5.2.1, p. 42).
+ * Returns the updated sheet, or a problem string explaining why the swap is invalid.
+ */
+export function swapWildShapeForm(sheet: Sheet, out: string, into: string): { sheet: Sheet } | { problem: string } {
+  const feature = classFeatureById.get(WILD_SHAPE)
+  if (!feature || !deriveSheet(sheet).classFeatures.includes(WILD_SHAPE)) return { problem: "Only a Druid of level 2 or higher has Wild Shape." }
+  const picks = sheet.featurePicks?.[WILD_SHAPE] ?? []
+  const label = (id: string) => monsterById.get(id)?.name ?? id
+  if (!picks.some((pick) => pick.option === out)) return { problem: `${label(out)} is not one of the Druid's known Wild Shape forms.` }
+  if (picks.some((pick) => pick.option === into)) return { problem: `${label(into)} is already a known Wild Shape form.` }
+  const allowed = pickOptions(feature, sheet.level, sheet).map((option) => option.id)
+  if (!allowed.includes(into)) return { problem: `${label(into)} is not an eligible Wild Shape form at level ${sheet.level}.` }
+  const swapped: Sheet = {
+    ...sheet,
+    featurePicks: {
+      ...sheet.featurePicks,
+      [WILD_SHAPE]: picks.map((pick) => (pick.option === out ? { ...pick, option: into } : pick)),
+    },
+  }
+  const faults = sheetProblems(swapped)
+  return faults.length ? { problem: faults.join("; ") } : { sheet: swapped }
+}
 
 /**
  * Why a Druid in a form cannot cast a spell. With Beast Spells, only one whose Material component has a cost or is

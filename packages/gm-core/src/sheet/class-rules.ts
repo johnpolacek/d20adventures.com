@@ -159,7 +159,7 @@ export type ClassRules = {
    * `was` is how they stood before, `now` how they lie, and `everyone` all present as the roll left them. Read in
    * ./spell-effects `settleConcentration`, which every roll that harms is settled by, before Concentration is.
    */
-  downed?: <T extends Felling>(args: { was: T; now: T; everyone: readonly T[]; d20: () => number }) => { character: T; name: string; text: string } | undefined
+  downed?: <T extends Felling>(args: { was: T; now: T; everyone: readonly T[]; d20: () => number }) => { character: T; name: string; text: string; others?: T[] } | undefined
   /**
    * The feature that keeps any attack roll against a hero from having Advantage now (Elusive), by name, or none. Read
    * where an attack roll's Advantage and Disadvantage are settled (./attack-roll `attackRequirement`, and a spell attack
@@ -811,17 +811,19 @@ export const classTotalFloor = (character: Roller, check: Check): number | undef
 export function afterDowned<T extends Felling>(args: { before: readonly T[]; after: readonly T[]; d20: () => number }): { characters: T[]; told: { by: string; name: string; text: string }[] } {
   const down = (character: Felling) => !!character.dead || character.hitPoints === 0 || character.healthPercent === 0
   const told: { by: string; name: string; text: string }[] = []
-  const characters = args.after.map((now) => {
+  let characters = [...args.after]
+  for (let i = 0; i < characters.length; i++) {
+    const now = characters[i]
     const was = args.before.find((one) => one.id === now.id)
-    if (!was || !now.sheet || now.dead || down(was) || !down(now)) return now
+    if (!was || !now.sheet || now.dead || down(was) || !down(now)) continue
     for (const rules of classes()) {
-      const answered = rules.downed?.({ was, now, everyone: args.after, d20: args.d20 })
+      const answered = rules.downed?.({ was, now, everyone: characters, d20: args.d20 })
       if (!answered) continue
       told.push({ by: now.id, name: answered.name, text: answered.text })
-      return answered.character
+      characters = characters.map((other) => (other.id === now.id ? answered.character : (answered.others?.find((changed) => changed.id === other.id) ?? other)))
+      break
     }
-    return now
-  })
+  }
   return { characters, told }
 }
 

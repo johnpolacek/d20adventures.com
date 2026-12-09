@@ -10,7 +10,7 @@ import type { Roller } from "../check"
 import type { CastChoice, ClassRules, DieHolder, FollowRule, HitRider, SaveRule } from "../class-rules"
 import { CONDITION_SPANS } from "../condition-entry"
 import { withCondition } from "../conditions"
-import { withDamage, withHealing } from "../death"
+import { revived, withDamage, withHealing } from "../death"
 import { deriveSheet, trainedWith } from "../derive"
 import { featureUseCount, hasFeature, usedThisTurn, usesLeft, withFeatureUsed, withUsedThisTurn } from "../feature-rules"
 import { shovedTo } from "../floor-areas"
@@ -19,7 +19,7 @@ import { hitPointsOf } from "../hit-points"
 import { withLegendaryResistanceSpent } from "../legendary-resistance"
 import { hitDiceOf, magicalCunningOf, withMagicalCunning } from "../rest"
 import { withRescueSpent } from "../save-rules"
-import { areEnemies } from "../sides"
+import { areEnemies, sameSide } from "../sides"
 import { feetBetween, sizeOf } from "../space"
 import { withSpellEffect } from "../spell-effects"
 import { type Castee, rollSave, type SaveRoll, slotsLeft, spellcastingOf, withCastSpent } from "../spells"
@@ -83,6 +83,7 @@ import type { TurnEffect } from "../turn-effect"
 const INVOCATIONS = "warlock-eldritch-invocations"
 const CUNNING = "magical-cunning"
 const SMITE = "eldritch-smite"
+const GIFT_OF_PROTECTORS = "gift-of-the-protectors"
 const BLESSING = "fiend-patron-dark-ones-blessing"
 const OWN_LUCK = "fiend-patron-dark-ones-own-luck"
 const HURL = "fiend-patron-hurl-through-hell"
@@ -486,6 +487,37 @@ export const warlock: ClassRules = {
       character: { ...character, tempHitPoints: amount },
       name: "Dark One's Blessing",
       text: `${character.name ?? "The Warlock"} draws on the Dark One's Blessing as ${felled.name ?? "the enemy"} falls, and gains ${amount} Temporary Hit Points.`,
+    }
+  },
+  // Gift of the Protectors (level 9 Pact of the Tome Invocation, SRD 5.2.1 p. 73): up to Charisma modifier (min 1)
+  // party members whose names are in the Book of Shadows drop to 1 Hit Point instead of 0 once per Long Rest.
+  downed: ({ now, everyone }) => {
+    const usesOf = (character: object) => (character as { featureUses?: Record<string, number> }).featureUses
+    const protector = everyone.find((candidate) => {
+      if (candidate.dead || !hasInvocation(candidate, GIFT_OF_PROTECTORS)) return false
+      if ((usesOf(candidate)?.[GIFT_OF_PROTECTORS] ?? 0) > 0) return false
+      if (!sameSide(candidate, now)) return false
+      const capacity = Math.max(1, charisma(candidate))
+      const party = everyone.filter((other) => !other.dead && other.sheet && sameSide(candidate, other))
+      const covered = party.slice(0, capacity)
+      return covered.some((member) => member.id === now.id)
+    })
+    if (!protector) return undefined
+    const saved = revived({ ...now, type: now.type ?? "pc" }, 1)
+    const nextUses = { ...usesOf(protector), [GIFT_OF_PROTECTORS]: 1 }
+    const spentProtector = { ...protector, featureUses: nextUses } as typeof now
+    if (protector.id === now.id) {
+      return {
+        character: { ...saved, featureUses: nextUses } as unknown as typeof now,
+        name: "Gift of the Protectors",
+        text: `${now.name ?? "The Warlock"}'s name in their Book of Shadows flares with Gift of the Protectors — they drop to 1 hit point instead of 0.`,
+      }
+    }
+    return {
+      character: saved as unknown as typeof now,
+      others: [spentProtector],
+      name: "Gift of the Protectors",
+      text: `${now.name ?? "The hero"}'s name in ${protector.name ?? "the Warlock"}'s Book of Shadows flares with Gift of the Protectors — they drop to 1 hit point instead of 0.`,
     }
   },
 }

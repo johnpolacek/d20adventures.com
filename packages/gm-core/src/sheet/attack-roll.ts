@@ -8,7 +8,7 @@ import { combineModes, type RollMode } from "./check"
 import { classCovers, type FollowRule, followRules, withAdvantageBarred } from "./class-rules"
 import { attackModesFrom, cannotAttack, hasCondition, type ModeSource } from "./conditions"
 import { deriveSheet } from "./derive"
-import { attacksPerAction as attacksPerActionOf } from "./feature-rules"
+import { attacksPerAction as attacksPerActionOf, usedThisTurn } from "./feature-rules"
 import { floorInPlay } from "./floor-areas"
 import { riderBars } from "./hit-riders"
 import { multiattackAfter } from "./multiattack"
@@ -221,6 +221,19 @@ export function followingRoll(args: { character: InScene; made: RequiredRoll; pr
     const own = attacksOf(character)
     const attack = own.find((entry) => entry.id === made.attack.weapon)
     const struck = [...new Set([...(then.struck ?? []), made.attack.target])]
+    // Carry unspent per-hit choices (Divine/Searing/Shining Smite, Eldritch Smite, Ensnaring Strike) onto Extra
+    // Attacks so a smite declared for the Attack action still lands if the first swing missed (and never fires twice).
+    const carried = made.attack.choices
+      ? Object.fromEntries(
+          Object.entries(made.attack.choices).filter(([key]) => {
+            if (key === "smite") return !usedThisTurn(character, "smite", character.id)
+            if (key === "eldritch-smite") return !usedThisTurn(character, "eldritch-smite", character.id)
+            if (key === "ensnaring") return !usedThisTurn(character, "ensnaring", character.id)
+            return false
+          })
+        )
+      : undefined
+    const carryChoices = carried && Object.keys(carried).length ? carried : undefined
     const asked = (using: Attack, target: InScene, rest: After, extra?: { offHand?: boolean; nick?: boolean }): RequiredAttack | undefined => {
       const required = attackRequirement({
         character,
@@ -230,6 +243,7 @@ export function followingRoll(args: { character: InScene; made: RequiredRoll; pr
         floor: args.floor,
         lighting: args.lighting,
         after: rest,
+        ...(carryChoices && !extra?.offHand ? { choices: carryChoices } : {}),
         ...(extra?.offHand ? { offHand: true } : {}),
         ...(extra?.nick ? { nick: true } : {}),
       })

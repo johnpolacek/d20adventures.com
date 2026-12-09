@@ -1,11 +1,14 @@
 import { classFeatureById } from "@d20/srd/class-features"
 import { classById } from "@d20/srd/classes"
+import { monsterById } from "@d20/srd/monsters"
 import type { Recharge } from "@d20/srd/schema/common"
 import { spellById } from "@d20/srd/spells"
+import type { Master } from "../types/character"
 import { isDead } from "../utils/turn-actors"
 import { turnEffectsAtEncounterEnd } from "./actions"
 import type { Roller } from "./check"
 import { afterClassLongRest, shortRestRules } from "./class-rules"
+import { swapWildShapeForm, wildShapeSwapOptions } from "./classes/wild-shape"
 import type { ConditionEntry } from "./condition-entry"
 import { conditionsAtEncounterEnd, exhaustionOf, withoutCondition } from "./conditions"
 import { type DeathSaves, withHealing } from "./death"
@@ -253,7 +256,10 @@ export function shortRest<T extends Rester>(character: T, options: { roll: (side
  * Thalbern at 3 of 11 with 1 Hit Die spent and a Hunter's Mark cast: "Thalbern finishes a Long Rest: 11 of 11 hit
  * points, every Hit Point Die, spell slot and feature use back."
  */
-export function longRest<T extends Rester>(character: T, options: { roll?: (sides: number) => number } = {}): RestResult<T> {
+export function longRest<T extends Rester>(
+  character: T,
+  options: { roll?: (sides: number) => number; wildShapeSwap?: { out: string; into: string } } = {}
+): RestResult<T> {
   const refused = unrested(character)
   if (refused) return { character: coatingsDried(character), facts: [refused] }
   const name = character.name ?? "The character"
@@ -272,6 +278,16 @@ export function longRest<T extends Rester>(character: T, options: { roll?: (side
   const classed = afterClassLongRest(character, rested)
   rested = classed.character
   facts.push(...classed.facts)
+  // Druid Wild Shape: replacing one known form when a Long Rest finishes (SRD 5.2.1, p. 42).
+  if (options.wildShapeSwap && rested.sheet) {
+    const swapped = swapWildShapeForm(rested.sheet, options.wildShapeSwap.out, options.wildShapeSwap.into)
+    if ("sheet" in swapped) {
+      rested = { ...rested, sheet: swapped.sheet }
+      const outName = monsterById.get(options.wildShapeSwap.out)?.name ?? options.wildShapeSwap.out
+      const intoName = monsterById.get(options.wildShapeSwap.into)?.name ?? options.wildShapeSwap.into
+      facts.push(`${name} replaces ${outName} with ${intoName} among their known Wild Shape forms.`)
+    }
+  }
   // A Human's Resourceful: Heroic Inspiration as the rest ends, kept where they already have it, since no one holds two.
   const resourceful = longRestInspiration(rested)
   if (resourceful && !hasHeroicInspiration(rested)) {
@@ -293,21 +309,37 @@ export type RestKind = (typeof restKinds)[number]
 /**
  * A party's rest: every hero takes it, and no one else. Everyone comes back as the rest left them, with what each
  * regained in words, by the hero's id. The dead and those at 0 hit points gain nothing, and are told so.
+ * On a Long Rest, any Druid's Wild Companion familiar disappears, and optional `wildShapeSwaps` swap one known form.
  */
-export function partyRest<T extends Rester & { id: string }>(
+export function partyRest<T extends Rester & { id: string; master?: Master; fled?: true }>(
   characters: readonly T[],
   kind: RestKind,
-  roll: (sides: number) => number
+  roll: (sides: number) => number,
+  options: { wildShapeSwaps?: Record<string, { out: string; into: string }> } = {}
 ): { characters: T[]; rested: { id: string; facts: string[] }[] } {
   const rested: { id: string; facts: string[] }[] = []
-  const after = characters.map((character) => {
+  const finishedLong = new Set<string>()
+  let after = characters.map((character) => {
     if (character.type !== "pc") return character
-    const result = kind === "long" ? longRest(character, { roll }) : shortRest(character, { roll })
+    const result = kind === "long" ? longRest(character, { roll, wildShapeSwap: options.wildShapeSwaps?.[character.id] }) : shortRest(character, { roll })
+    if (kind === "long" && !unrested(character)) finishedLong.add(character.id)
     rested.push({ id: character.id, facts: result.facts })
     return result.character
   })
+  if (kind === "long" && finishedLong.size) {
+    after = after.map((character) => {
+      if (character.master?.summoned && character.master.spell === "wild-companion" && finishedLong.has(character.master.id) && !character.fled) {
+        const masterRest = rested.find((entry) => entry.id === character.master?.id)
+        masterRest?.facts.push(`${character.name ?? "The Wild Companion"} vanishes as the Long Rest finishes.`)
+        return { ...character, fled: true as const }
+      }
+      return character
+    })
+  }
   return { characters: after, rested }
 }
+
+export { swapWildShapeForm, wildShapeSwapOptions }
 
 /** A rest's name for the story: "Short Rest". */
 export const restName = (kind: RestKind): string => (kind === "long" ? "Long Rest" : "Short Rest")
