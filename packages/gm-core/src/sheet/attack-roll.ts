@@ -2,10 +2,10 @@ import { hasFled, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import type { FollowKey, RequiredAttack, RequiredRoll } from "../validations/roll-requirement-schema"
 import { type Acting, attackModesFromActions, hideRoll } from "./actions"
 import { attackStockRuling, useOf } from "./ammunition"
-import { type Attack, attackBonusParts, attacksOf, averageDamage } from "./attack"
-import { offHandAttack } from "./two-weapon"
+import { type Attack, attackBonusParts, attacksOf, averageDamage, masteryOf } from "./attack"
+import { cleaveAttack, offHandAttack } from "./two-weapon"
 import { combineModes, type RollMode } from "./check"
-import { classCovers, type FollowRule, followRules, withAdvantageBarred } from "./class-rules"
+import { classCovers, classMastery, type FollowRule, followRules, withAdvantageBarred } from "./class-rules"
 import { attackModesFrom, cannotAttack, hasCondition, type ModeSource } from "./conditions"
 import { deriveSheet } from "./derive"
 import { attacksPerAction as attacksPerActionOf, usedThisTurn } from "./feature-rules"
@@ -64,6 +64,8 @@ export type AttackAsk = {
   offHand?: boolean
   /** Nick mastery used for this Light off-hand attack. */
   nick?: boolean
+  /** Cleave mastery extra melee attack against a second creature within 5 feet of the first. */
+  cleave?: boolean
   after?: After
 }
 
@@ -167,6 +169,7 @@ export function attackRequirement(ask: AttackAsk): { roll: RequiredAttack } | { 
         ...(thrown ? { thrown: true as const } : {}),
         ...(ask.offHand ? { offHand: true as const } : {}),
         ...(ask.nick ? { nick: true as const } : {}),
+        ...(ask.cleave ? { cleave: true as const } : {}),
       },
       rollType: attack.name,
       difficulty: armorClass + coverBonus(cover),
@@ -212,10 +215,10 @@ export const attackable = (attacker: InScene, other: InScene): boolean => areEne
  * NPC who fights beside the heroes goes on to the nearest foe, as a hero does, and a bystander is never taken. With
  * none, the rest is lost. The player throws each d20 as they throw the first.
  */
-export function followingRoll(args: { character: InScene; made: RequiredRoll; present: readonly InScene[]; floor?: Floor; lighting?: Lighting }): RequiredRoll | undefined {
+export function followingRoll(args: { character: InScene; made: RequiredRoll; present: readonly InScene[]; floor?: Floor; lighting?: Lighting; hit?: boolean }): RequiredRoll | undefined {
   const { character, made } = args
-  const then = made.after
-  if (!then || isDown(character) || isIncapacitated(character) || hasCondition(character, "incapacitated")) return undefined
+  if (isDown(character) || isIncapacitated(character) || hasCondition(character, "incapacitated")) return undefined
+  const then = made.after ?? {}
   const next = { ...then }
   if ("attack" in made && made.attack) {
     const own = attacksOf(character)
@@ -234,7 +237,7 @@ export function followingRoll(args: { character: InScene; made: RequiredRoll; pr
         )
       : undefined
     const carryChoices = carried && Object.keys(carried).length ? carried : undefined
-    const asked = (using: Attack, target: InScene, rest: After, extra?: { offHand?: boolean; nick?: boolean }): RequiredAttack | undefined => {
+    const asked = (using: Attack, target: InScene, rest: After, extra?: { offHand?: boolean; nick?: boolean; cleave?: boolean }): RequiredAttack | undefined => {
       const required = attackRequirement({
         character,
         target,
@@ -243,12 +246,33 @@ export function followingRoll(args: { character: InScene; made: RequiredRoll; pr
         floor: args.floor,
         lighting: args.lighting,
         after: rest,
-        ...(carryChoices && !extra?.offHand ? { choices: carryChoices } : {}),
+        ...(carryChoices && !extra?.offHand && !extra?.cleave ? { choices: carryChoices } : {}),
         ...(extra?.offHand ? { offHand: true } : {}),
         ...(extra?.nick ? { nick: true } : {}),
+        ...(extra?.cleave ? { cleave: true } : {}),
       })
       return "roll" in required ? required.roll : undefined
     }
+    // Cleave weapon mastery (SRD 5.2.1 p. 90): on a melee hit, once per turn, make an extra melee attack with the same
+    // weapon against a second enemy within 5 feet of the first that is also within reach (positive ability mod stripped).
+    const effectiveMastery = attack && character.sheet ? (classMastery(character, attack.id, made.attack.choices) ?? masteryOf(character, attack.id)) : undefined
+    if (args.hit === true && attack && attack.kind !== "ranged" && !made.attack.cleave && effectiveMastery === "cleave" && !usedThisTurn(character, "cleave", character.id)) {
+      const first = args.present.find((other) => other.id === made.attack.target)
+      const firstPos = first ? placedOf(first) : undefined
+      const cleaveWeapon = cleaveAttack(character, attack)
+      const candidates = args.present.filter((other) => {
+        if (other.id === made.attack.target || !attackable(character, other)) return false
+        const otherPos = placedOf(other)
+        if (firstPos && otherPos && !within(firstPos, otherPos, 5)) return false
+        return asked(cleaveWeapon, other, {}, { cleave: true }) !== undefined
+      })
+      const second = nearestEnemy(character, candidates)
+      if (second) {
+        const roll = asked(cleaveWeapon, second, tidy({ ...next, struck }), { cleave: true })
+        if (roll) return roll
+      }
+    }
+    if (!made.after) return undefined
     // The best of some attacks at a target, as the roll for it: no Disadvantage over Disadvantage, then the most damage, then the longest reach.
     const best = (from: readonly Attack[], target: InScene, rest: After, extra?: { offHand?: boolean; nick?: boolean }): RequiredAttack | undefined =>
       from

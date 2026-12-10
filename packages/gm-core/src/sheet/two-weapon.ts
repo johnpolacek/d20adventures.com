@@ -106,3 +106,25 @@ export function offHandAttack(character: Roller, attack: Attack): Attack {
   if ((part.amount ?? 0) <= expectedFloor) return attack
   return { ...attack, damage: [{ ...part, amount: Math.max(0, expectedFloor) }, ...rest] }
 }
+
+/**
+ * Adjust a melee weapon attack for the Cleave weapon mastery extra strike (SRD 5.2.1, p. 90):
+ * strips positive ability modifier from the first damage roll (negative modifier and magic/item bonuses stay).
+ */
+export function cleaveAttack(character: Roller, attack: Attack): Attack {
+  if (!character.sheet) return attack
+  const [part, ...rest] = attack.damage
+  if (!part) return attack
+  const magicBonus = (magicWeaponOf(character.sheet, attack.id)?.damage ?? 0) + itemWeaponDamage(character.sheet, attack.id)
+  if (part.dice) {
+    const parsed = parseDice(part.dice)
+    const abilityAdded = parsed.bonus - magicBonus
+    if (abilityAdded <= 0) return attack
+    return { ...attack, damage: [{ ...part, dice: signed(`${parsed.count}d${parsed.sides}`, magicBonus) }, ...rest] }
+  }
+  const weapon = equipmentById.get(attack.id)
+  const baseAmount = weapon?.kind === "weapon" ? (weapon.damage.amount ?? 0) : 0
+  const expectedFloor = baseAmount + magicBonus
+  if ((part.amount ?? 0) <= expectedFloor) return attack
+  return { ...attack, damage: [{ ...part, amount: Math.max(0, expectedFloor) }, ...rest] }
+}

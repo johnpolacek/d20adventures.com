@@ -127,6 +127,7 @@ export const rollRequirementSchema = z.union([
       thrown: z.literal(true).optional().describe("A Thrown weapon thrown, not held: it leaves the hand and lands by the target (../sheet/ammunition.ts)"),
       offHand: z.literal(true).optional().describe("Two-Weapon Fighting extra attack with a Light weapon (omits positive ability modifier on damage unless Two-Weapon Fighting feat)"),
       nick: z.literal(true).optional().describe("Nick weapon mastery used for this Light off-hand attack (counts as part of the Attack action, once per turn)"),
+      cleave: z.literal(true).optional().describe("Cleave weapon mastery extra melee attack against a second creature within 5 feet of the first (omits positive ability modifier on damage, once per turn)"),
     }),
     ...asked,
   }),

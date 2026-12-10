@@ -5,15 +5,16 @@ import { equipmentById } from "@d20/srd/equipment"
 import { featById } from "@d20/srd/feats"
 import type { Monster } from "@d20/srd/schema/monsters"
 import { weaponPropertyById } from "@d20/srd/weapon-properties"
-import { hasFled, isIncapacitated } from "../utils/turn-actors"
+import { hasFled, isDown, isIncapacitated } from "../utils/turn-actors"
 import { blockOf } from "./blocks"
-import type { Roller, RollMode } from "./check"
+import { checkBonus, combineModes, resolveCheck, type Roller, type RollMode } from "./check"
 import {
   attackRescued,
   type Bearing,
   classAttack,
   classIgnoredResistances,
   classMarkDie,
+  classMastery,
   classResistances,
   type Extra,
   type HitArgs,
@@ -23,7 +24,7 @@ import {
   reactionRule,
   turnEffectRule,
 } from "./class-rules"
-import { criticalWhenHit, d20Penalty, exhaustionOf, resistsAllDamage } from "./conditions"
+import { criticalWhenHit, d20Penalty, exhaustionOf, hasCondition, resistsAllDamage, withCondition } from "./conditions"
 import { type DeathRules, type DeathSaves, type Fate, wardedWords, withDamage } from "./death"
 import { deriveSheet, type StatPart, trainedWith } from "./derive"
 import { criticalFrom, type OncePerTurn, usedThisTurn } from "./feature-rules"
@@ -33,15 +34,15 @@ import { itemBlocksCrits, itemTrainsWith, itemWeaponDamage } from "./item-effect
 import { magicWeaponOf } from "./items"
 import { typesTaken } from "./monster-traits"
 import { applyPoisonOnHit, type PoisonHitResult } from "./poisons"
-import type { Rescued } from "./save-rules"
+import { answeredSave, type Rescued, saveCheck } from "./save-rules"
 import { shapeOf } from "./shape"
 import type { Sheet } from "./sheet"
 import { sameSide } from "./sides"
 import { BASE_REACH, type Cover, coverBonus, isNear, placedOf, type Standing, within } from "./space"
 import { enduringTraitOf } from "./species-traits"
-import { applySpellDamageReduction, attackWithSpells, d20PenaltyFromSpells, deflectedHit, markDamage, rollAdds, spellDamageImmunities, spellResistances, weaponDamageFromSpells } from "./spell-effects"
+import { applySpellDamageReduction, attackWithSpells, d20PenaltyFromSpells, deflectedHit, markDamage, rollAdds, saveBonusFor, saveModesFor, spellDamageImmunities, spellResistances, weaponDamageFromSpells } from "./spell-effects"
 import { combatStatsOf } from "./stat-block"
-import { offHandAttack } from "./two-weapon"
+import { cleaveAttack, offHandAttack } from "./two-weapon"
 import type { TurnEffect } from "./turn-effect"
 
 /** Damage one attack deals of one type: dice as the SRD writes them ("1d8 + 3"), or a flat amount with no dice. */
@@ -569,6 +570,8 @@ export type StrikeArgs<T extends Target> = {
   offHand?: boolean
   /** Nick mastery used for this Light off-hand attack (marked once per turn). */
   nick?: boolean
+  /** Cleave mastery extra melee attack against a second creature within 5 feet of the first (marked once per turn). */
+  cleave?: boolean
 }
 
 /** An attack rolled and not yet landed: everything decided before the damage, where a reaction to the hit may fall. */
@@ -587,10 +590,27 @@ export type RolledAttack = {
  * from within 5 feet on a target who is Paralyzed or Unconscious is a Critical Hit, and a Champion scores one on a 19.
  * Nothing is dealt yet.
  */
+/** The ability modifier a hero used to make `attack` (used by Graze and Topple weapon masteries). */
+export function attackAbilityModifier(attacker: Roller, attack: Attack): number {
+  const sheet = attacker.sheet
+  if (!sheet) return 0
+  const derived = deriveSheet(sheet)
+  const mods = derived.abilityModifiers
+  const weapon = equipmentById.get(attack.id)
+  if (weapon?.kind !== "weapon") return mods.str
+  const properties: readonly string[] = weapon.properties ?? []
+  const natural: AbilityId = weapon.attackType === "ranged" ? "dex" : "str"
+  const ability: AbilityId = properties.includes("finesse") ? (mods.dex > mods.str ? "dex" : "str") : natural
+  const parts = attackBonusParts(attacker, attack)
+  const abilityPart = parts?.[0]
+  if (abilityPart) return abilityPart.value
+  return mods[ability]
+}
+
 export function rollAttack(args: Omit<StrikeArgs<Target>, "rules" | "present">): RolledAttack {
   const raw = attacksOf(args.attacker).find((entry) => entry.id === args.weapon)
   if (!raw) throw new Error(`${args.attacker.name ?? "The attacker"} has no attack "${args.weapon}".`)
-  const attack = args.offHand ? offHandAttack(args.attacker, raw) : raw
+  const attack = args.offHand ? offHandAttack(args.attacker, raw) : args.cleave ? cleaveAttack(args.attacker, raw) : raw
   const stats = combatStatsOf(args.target)
   if (!stats) throw new Error(`${args.target.name ?? "The target"} has no sheet or stat block to attack.`)
   // Lasting spells add their dice to the roll (Bless), or take them away (Bane).
@@ -650,7 +670,7 @@ export function againstArmorClass(rolled: RolledAttack, armorClass: number): Rol
  * comes back as the blow left them.
  */
 export function landBlow<T extends Target>(
-  args: Pick<StrikeArgs<T>, "attacker" | "target" | "roll" | "rules" | "present" | "turnOf" | "choices" | "reduce" | "charged" | "currentOrder" | "offHand" | "nick">,
+  args: Pick<StrikeArgs<T>, "attacker" | "target" | "roll" | "rules" | "present" | "turnOf" | "choices" | "reduce" | "charged" | "currentOrder" | "offHand" | "nick" | "cleave">,
   rolled: RolledAttack
 ): Strike & { target: T } {
   const { attack, roll } = rolled
@@ -658,7 +678,46 @@ export function landBlow<T extends Target>(
   if (!stats) throw new Error(`${args.target.name ?? "The target"} has no sheet or stat block to attack.`)
   const before = Math.min(stats.hitPointMaximum, Math.max(0, args.target.hitPoints ?? stats.hitPointMaximum))
   const spent = rolled.inspired === undefined ? {} : { inspired: rolled.inspired }
-  if (!roll.hit) return { attack, roll, taken: 0, hitPoints: { before, after: before, maximum: stats.hitPointMaximum }, target: args.target, ...spent }
+  const effectiveMastery = args.attacker.sheet ? (classMastery(args.attacker, attack.id, args.choices) ?? masteryOf(args.attacker, attack.id)) : undefined
+  if (!roll.hit) {
+    const missUsed: OncePerTurn[] = [...(args.nick ? ["nick"] : []), ...(args.cleave ? ["cleave"] : [])]
+    // Graze weapon mastery (SRD 5.2.1 p. 90): on a miss, deal damage equal to the attack's ability modifier of the weapon's damage type.
+    if (effectiveMastery === "graze" && args.attacker.sheet) {
+      const mod = attackAbilityModifier(args.attacker, attack)
+      if (mod > 0) {
+        const type = attack.damage[0]?.type ?? "slashing"
+        const grazeDamage: DamageRoll = { parts: [{ type, dice: [], bonus: mod, total: mod }], total: mod }
+        const defenses = defensesAgainst(args.target, args.attacker)
+        const full = damageTaken(grazeDamage, defenses)
+        const spellReduced = applySpellDamageReduction(args.target, [type], full, args.roll)
+        const taken = spellReduced.amount
+        const struck = withDamage({ ...spellReduced.target, hitPoints: before }, taken, { critical: false, rules: args.rules, types: typesTaken(grazeDamage, defenses) })
+        return {
+          attack,
+          features: ["Graze"],
+          roll,
+          damage: grazeDamage,
+          taken,
+          hitPoints: { before, after: struck.character.hitPoints ?? 0, maximum: stats.hitPointMaximum },
+          ...(struck.fate ? { fate: struck.fate } : {}),
+          ...(struck.fate === "endures" ? { endured: enduringTraitOf(struck.character)?.name ?? "endurance" } : {}),
+          ...(struck.fate === "warded" ? { warded: true as const } : {}),
+          ...spent,
+          ...(missUsed.length ? { used: missUsed } : {}),
+          target: struck.character,
+        }
+      }
+    }
+    return {
+      attack,
+      roll,
+      taken: 0,
+      hitPoints: { before, after: before, maximum: stats.hitPointMaximum },
+      ...(missUsed.length ? { used: missUsed } : {}),
+      target: args.target,
+      ...spent,
+    }
+  }
   // A spell on the target may take the hit in their place (Mirror Image: a duplicate, which is destroyed).
   const imaged = deflectedHit(args.target, args.attacker, args.roll)
   if (imaged.deflected) return { attack, roll, taken: 0, hitPoints: { before, after: before, maximum: stats.hitPointMaximum }, target: imaged.character, ...spent, deflected: true }
@@ -754,6 +813,7 @@ export function landBlow<T extends Target>(
     ...extra.flatMap((feature) => ("once" in feature && feature.once ? [feature.once] : [])),
     ...(savage ? (["savage-attacker"] as const) : []),
     ...(args.nick ? (["nick"] as const) : []),
+    ...(args.cleave ? (["cleave"] as const) : []),
   ]
   const names = [...extra.map((feature) => feature.name), ...(savage ? ["Savage Attacker"] : [])]
   // What rides on the hit falls after the damage: a Cunning Strike's Trip, on a target still up. What it spends of
@@ -770,6 +830,31 @@ export function landBlow<T extends Target>(
     conditions.push(...rode.conditions)
     if (rode.spends) charged.push(rode.spends)
     if (rode.once) used.push(rode.once)
+  }
+  // Topple weapon mastery (SRD 5.2.1 p. 90): on a hit, target makes a Constitution save (DC 8 + attack ability mod + PB) or falls Prone.
+  if (effectiveMastery === "topple" && args.attacker.sheet && !isDown(struck.character) && !struck.character.dead && !hasCondition(struck.character, "prone")) {
+    const dc = 8 + attackAbilityModifier(args.attacker, attack) + deriveSheet(args.attacker.sheet).proficiencyBonus
+    const saveCheckDef = { kind: "save" as const, ability: "con" as const }
+    const modes = saveModesFor(struck.character, saveCheckDef, ["prone"])
+    const mode = combineModes(modes.map((m) => m.mode))
+    const dice = mode === "normal" ? [args.roll(20)] : [args.roll(20), args.roll(20)]
+    const bonus = checkBonus(struck.character, saveCheckDef) + saveBonusFor(struck.character, saveCheckDef)
+    const rawSave = resolveCheck({ dice, bonus, dc, mode, adds: rollAdds(struck.character, "saving-throws", args.roll) })
+    const answered = answeredSave({
+      character: struck.character as Parameters<typeof answeredSave>[0]["character"],
+      ability: "con",
+      result: rawSave,
+      stakes: { conditions: ["prone"] },
+      d20: () => args.roll(20),
+      present: (args.present ?? []) as Parameters<typeof answeredSave>[0]["present"],
+    })
+    const finalSave = answered.result
+    const given = finalSave.success ? undefined : withCondition(struck.character, { id: "prone" })
+    if (given?.given) {
+      struck = { ...struck, character: given.character }
+      conditions.push({ target: struck.character.id ?? "", condition: "prone" })
+    }
+    riders.push({ id: "weapon-mastery", effect: "topple", save: saveCheck(finalSave), took: !!given?.given })
   }
   // What a stat block's attack does beyond its damage, after a class's: a Wolf's Prone, a Giant Crab's grapple.
   const block = blockRidersOnHit({ attacker: args.attacker, target: struck.character, attack, roll: args.roll, present: args.present as RiderHeld[] | undefined, charged: args.charged })
@@ -853,7 +938,20 @@ export function strikeFacts(attacker: string, target: string, blow: Strike): str
   const { roll, attack, hitPoints } = blow
   if (blow.deflected)
     return `${attacker}'s ${attack.name} attack HITS (${roll.total} against Armor Class ${roll.armorClass}), but strikes one of ${target}'s illusory duplicates, which is destroyed. ${target} takes no damage.`
-  if (!roll.hit) return `${attacker}'s ${attack.name} attack on ${target} MISSES (${roll.total} against Armor Class ${roll.armorClass}). ${target} takes no damage.`
+  if (!roll.hit) {
+    if (blow.taken > 0) {
+      const types = [...new Set(blow.damage?.parts.map((part) => part.type) ?? [])].join(" and ")
+      const stands = blow.endured
+        ? `${target} would drop to 0 hit points and drops to 1 instead, by ${blow.endured}.`
+        : blow.warded
+          ? wardedWords(target)
+          : hitPoints.after === 0
+            ? fallen(target, blow)
+            : `${target} has ${hitPoints.after} of ${hitPoints.maximum} hit points left${hitPoints.after * 2 <= hitPoints.maximum ? " and is Bloodied" : ""}.`
+      return `${attacker}'s ${attack.name} attack on ${target} MISSES (${roll.total} against Armor Class ${roll.armorClass}), but Grazes for ${blow.taken} ${types} damage. ${stands}`
+    }
+    return `${attacker}'s ${attack.name} attack on ${target} MISSES (${roll.total} against Armor Class ${roll.armorClass}). ${target} takes no damage.`
+  }
   const types = [...new Set(blow.damage?.parts.map((part) => part.type) ?? [])].join(" and ")
   const stands = blow.endured
     ? `${target} would drop to 0 hit points and drops to 1 instead, by ${blow.endured}.`
@@ -863,7 +961,15 @@ export function strikeFacts(attacker: string, target: string, blow: Strike): str
         ? fallen(target, blow)
         : `${target} has ${hitPoints.after} of ${hitPoints.maximum} hit points left${hitPoints.after * 2 <= hitPoints.maximum ? " and is Bloodied" : ""}.`
   const halved = blow.reduced ? (reactionRule(blow.reduced.id)?.damageWords?.(target) ?? "") : ""
-  const trip = (blow.riders ?? []).map((rider) => (rider.id === STAT_BLOCK_RIDER ? blockRiderWords(attacker, target, rider) : (hitRule(rider.id)?.words?.(attacker, target, rider) ?? ""))).join("")
+  const trip = (blow.riders ?? [])
+    .map((rider) =>
+      rider.id === STAT_BLOCK_RIDER
+        ? blockRiderWords(attacker, target, rider)
+        : rider.id === "weapon-mastery" && rider.effect === "topple"
+          ? ` ${attacker}'s Topple forces a Constitution save (DC ${rider.save?.dc ?? 0}): ${rider.took ? `${target} fails and falls Prone.` : `${target} succeeds and stays standing.`}`
+          : (hitRule(rider.id)?.words?.(attacker, target, rider) ?? "")
+    )
+    .join("")
   const poisonNote = blow.poison?.fact ?? ""
   return `${attacker}'s ${attack.name} attack on ${target} ${roll.critical ? "is a CRITICAL HIT" : "HITS"}${blow.features?.length ? ` with a ${blow.features.join(" and ")}` : ""} (${roll.total} against Armor Class ${roll.armorClass}) for ${blow.taken} ${types} damage.${halved}${poisonNote} ${stands}${trip}`
 }

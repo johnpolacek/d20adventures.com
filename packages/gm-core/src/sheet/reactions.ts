@@ -418,6 +418,8 @@ export function attackWithReactions<T extends InPlay>(args: {
   offHand?: boolean
   /** Nick mastery used for this Light off-hand attack. */
   nick?: boolean
+  /** Cleave mastery extra melee attack against a second creature within 5 feet of the first. */
+  cleave?: boolean
   /** Ambient encounter lighting (./sight), for Hellish Rebuke line of sight. */
   lighting?: Lighting
   ask: Ask
@@ -472,7 +474,7 @@ export function attackWithReactions<T extends InPlay>(args: {
       return { characters, blow: missed, target, reactions }
     }
   }
-  let rolled = rollAttack({ attacker, target, weapon: args.weapon, dice: args.dice, mode: args.mode, roll: args.roll, cover: args.cover, inspiration: args.inspiration, offHand: args.offHand, nick: args.nick })
+  let rolled = rollAttack({ attacker, target, weapon: args.weapon, dice: args.dice, mode: args.mode, roll: args.roll, cover: args.cover, inspiration: args.inspiration, offHand: args.offHand, nick: args.nick, cleave: args.cleave })
   const offer = (id: ReactionId, matters: boolean, to = args.targetId): ReactionOffer => ({
     id,
     to,
@@ -543,7 +545,7 @@ export function attackWithReactions<T extends InPlay>(args: {
     return undefined
   }
   const { target: struck, ...blow } = landBlow(
-    { attacker, target, roll: args.roll, rules: args.rules, present: characters, turnOf, choices: args.choices, reduce, charged: args.charge, currentOrder: args.currentOrder, offHand: args.offHand, nick: args.nick },
+    { attacker, target, roll: args.roll, rules: args.rules, present: characters, turnOf, choices: args.choices, reduce, charged: args.charge, currentOrder: args.currentOrder, offHand: args.offHand, nick: args.nick, cleave: args.cleave },
     rolled
   )
   put(blow.reduced ? withReaction(struck) : struck)
@@ -559,7 +561,7 @@ export function attackWithReactions<T extends InPlay>(args: {
   // What the attacker's class leaves on the one attacked once the roll hit or missed (Studied Attacks).
   put(settledByClasses(attacker, characters.find((character) => character.id === args.targetId) as T, blow.roll.hit))
   // The once-a-turn features the blow used are marked on the attacker.
-  const usedMarks = [...new Set([...(blow.used ?? []), ...(args.nick ? ["nick"] : [])])]
+  const usedMarks = [...new Set([...(blow.used ?? []), ...(args.nick ? ["nick"] : []), ...(args.cleave ? ["cleave"] : [])])]
   for (const id of usedMarks) put(withUsedThisTurn(characters.find((character) => character.id === args.attackerId) as T, id, turnOf))
   // What answered the target's save against the hit's rider, where another answered it (Countercharm).
   for (const rescued of blow.rescues ?? []) {

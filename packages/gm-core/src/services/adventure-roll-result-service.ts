@@ -426,6 +426,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
         currentOrder: args.turn.order,
         offHand: required.attack.offHand,
         nick: required.attack.nick,
+        cleave: required.attack.cleave,
         lighting: args.lighting,
         ask: (offer) => ordered(standing.find((character) => character.id === offer.to)?.standingOrders, offer.id, offer.matters),
       })
@@ -779,7 +780,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
     const rollerAfter = turnCharacters.find((character) => character.id === args.characterId)
     const next =
       rollerAfter && !isFeatureRoll(required)
-        ? followingRoll({ character: rollerAfter as InScene, made: required, present: turnCharacters as InScene[], floor, lighting: args.lighting })
+        ? followingRoll({ character: rollerAfter as InScene, made: required, present: turnCharacters as InScene[], floor, lighting: args.lighting, hit: numbers.success })
         : undefined
     // Move-Attack-Move: once the final roll of the turn resolves, spend remaining Speed on any deferred post-action move.
     let afterMoveFacts: string[] = []
