@@ -39,12 +39,13 @@ export type HazardBearer = Afflicted &
 
 /** Whether a turn effect id belongs to a persistent environmental hazard (kept across round boundaries). */
 export function isPersistentHazardEffect(id: string): boolean {
-  return id === BURNING_ID || id.startsWith(BREATH_PREFIX) || id.startsWith(SUFFOCATING_PREFIX)
+  return id === BURNING_ID || id === "oiled" || id.startsWith(BREATH_PREFIX) || id.startsWith(SUFFOCATING_PREFIX)
 }
 
 /** Human-readable label for a persistent hazard turn effect, or undefined. */
 export function hazardEffectWord(id: string): string | undefined {
   if (id === BURNING_ID) return "Burning"
+  if (id === "oiled") return "Covered in Oil"
   if (id.startsWith(BREATH_PREFIX)) {
     const rounds = Number(id.slice(BREATH_PREFIX.length))
     return Number.isFinite(rounds) ? `Holding Breath (${rounds} ${rounds === 1 ? "round" : "rounds"})` : "Holding Breath"

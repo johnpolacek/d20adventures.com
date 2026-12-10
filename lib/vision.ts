@@ -415,13 +415,13 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Shove, Grapple and Throw",
-        note: "Shove (with water and edge-drop consequences), Grapple, thrown weapons, and Long Jump and High Jump work.",
+        note: "Shove (with water and edge-drop consequences), Grapple, thrown weapons, improvised objects, flasks/potions, hurled creatures, and Long/High Jump all run in the engine.",
         milestones: [
           yes("Shove pushes 5 feet or knocks prone"),
           yes("Grapple, with a DC to escape"),
           yes("Thrown weapons at range"),
           yes("Long Jump and High Jump", 3),
-          no("Throw objects, creatures or potions", 3),
+          yes("Throw objects, creatures or potions", 3),
           yes("A shove into water or off an edge has a consequence", 3),
         ],
       },
