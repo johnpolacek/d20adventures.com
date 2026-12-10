@@ -4,6 +4,7 @@ import { movementEffects } from "./actions"
 import type { Afflicted } from "./conditions"
 import { floorAreas, floorInPlay, fogBlocked, roughGround, sightBlocked } from "./floor-areas"
 import { itemIgnoresDifficultTerrain } from "./item-effects"
+import { type JumpKind, resolveJump } from "./jump"
 import type { EncounterFloor, Place } from "./placement"
 import { type RoomSpot, roomSpot } from "./room"
 import { sameSide } from "./sides"
@@ -40,7 +41,7 @@ import type { TurnEffect } from "./turn-effect"
  * than some feet. With `spot` it goes to that spot of a room (./room `RoomSpot`): the room `to` names, or the one the
  * mover stands in, and as far from `away` as that spot goes.
  */
-export type MoveAsk = { to?: string; away?: string; feet?: number; spot?: RoomSpot }
+export type MoveAsk = { to?: string; away?: string; feet?: number; spot?: RoomSpot; jump?: JumpKind; running?: boolean }
 
 /**
  * The spot of a room a move asks for, as a place to go to: in the room of the place or the one `to` names, else the
@@ -173,6 +174,30 @@ export function takeMove(args: {
   }
   const toward = someone(ask.to) ?? (!place && !ask.away ? someone(args.close?.target) : undefined)
   const fleeing = !place && !toward ? someone(ask.away) : undefined
+  if (ask.jump) {
+    const dest = place?.at ?? toward?.position ?? (fleeing?.position ? pushed(from, fleeing.position, budget) : undefined)
+    const moverId = args.mover.id ?? "mover"
+    const jumped = resolveJump({
+      characters: [
+        { ...args.mover, id: moverId, name: (args.mover as { name?: string }).name ?? "Mover" },
+        ...args.others.map((other) => ({ ...other, name: (other as { name?: string }).name ?? other.id })),
+      ],
+      moverId,
+      kind: ask.jump,
+      ...(dest ? { to: dest } : {}),
+      ...(ask.feet !== undefined ? { distance: ask.feet } : {}),
+      running: ask.running ?? true,
+      budget,
+      floor,
+    })
+    if (!jumped.jumped || !jumped.at) return undefined
+    return {
+      at: rounded(jumped.at),
+      feet: jumped.movementCost,
+      path: [rounded(jumped.at)],
+      ...(args.dash ? { dash: true as const } : {}),
+    }
+  }
   let walked: ReturnType<typeof walk> | undefined
   if (place) walked = walk(floor, from, place.at, budget, { others: standing, rough, climb, swim: { speed, into: inWater(floor.water, place.at) }, walker, crowd: crowd() })
   else if (toward?.position) {

@@ -37,8 +37,7 @@ import type { SpellEffect, TurnEffect } from "../turn-effect"
  * engine has no Grapple or Shove, so their save DC is not read.
  * Monk's Focus (level 2): Focus Points are the feature's uses, back on a Short or Long Rest (../rest). Flurry of Blows
  * spends one on two Unarmed Strikes after the turn's attack. Patient Defense is a Disengage, or with a point a Disengage
- * and a Dodge. Step of the Wind is a Dash, or with a point a Dash and a Disengage. The engine has no jumping, so the
- * doubled jump is told.
+ * and a Dodge. Step of the Wind is a Dash, or with a point a Dash and a Disengage, and doubles jump distance for the turn (../jump).
  * Uncanny Metabolism (level 2): the engine uses it as Initiative is rolled at an encounter's start, once a Long Rest,
  * the first time a Focus Point is spent: every point comes back, and the Monk regains the Martial Arts die plus the
  * Monk level in hit points.
@@ -516,14 +515,21 @@ export const monk: ClassRules = {
       spends: true,
       dash: true,
       disengages: () => true,
-      use: ({ characters, actor, action }) => ({
-        characters: spendFocus(characters, actor),
-        use: {
-          feature: action.id,
-          name: "Step of the Wind",
-          fact: `${actor.name} spends a Focus Point on Step of the Wind: the Dash and Disengage actions as a Bonus Action, and their jumps go twice as far this turn.`,
-        },
-      }),
+      use: ({ characters, actor, action }) => {
+        const spent = spendFocus(characters, actor).map((character) =>
+          character.id === actor.id
+            ? withTurnEffect(character as Featured & { turnEffects?: readonly TurnEffect[] }, "step-of-the-wind", actor.id)
+            : character
+        )
+        return {
+          characters: spent,
+          use: {
+            feature: action.id,
+            name: "Step of the Wind",
+            fact: `${actor.name} spends a Focus Point on Step of the Wind: the Dash and Disengage actions as a Bonus Action, and their jumps go twice as far this turn.`,
+          },
+        }
+      },
     }),
     {
       id: "wholeness-of-body",
@@ -744,6 +750,7 @@ export const monk: ClassRules = {
     // Addle lasts to the start of the target's next turn. The engine counts it to the round's end.
     { id: "addled", span: 1, words: () => "Addled", barsOpportunityAttacks: true },
     { id: "open-hand-pushed", span: 1, pushes: PUSH_FEET },
+    { id: "step-of-the-wind", span: 1 },
   ],
   // Uncanny Metabolism, the first time Initiative is rolled with a Focus Point spent. Perfect Focus when it is not used.
   initiative: (character, roll) => {
