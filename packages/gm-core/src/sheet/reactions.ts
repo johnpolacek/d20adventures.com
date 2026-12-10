@@ -27,6 +27,23 @@ import { afterHarm, type DeathRules } from "./death"
 import { withFeatureUsed, withUsedThisTurn } from "./feature-rules"
 import { canSee, type Lighting } from "./sight"
 import { releasedHolds } from "./hit-riders"
+import {
+  MONSTER_REACTION_IDS,
+  type MonsterReaction,
+  type MonsterReactor,
+  monsterReactionsOnMove,
+  monsterReactionsOnTurnEnd,
+  monsterReactionsOnTurnStart,
+  readMonsterReactions,
+  tryBurstOfIngenuity,
+  tryDeflectMissile,
+  tryInkCloud,
+  tryMonsterSplit,
+  tryRedirectAttack,
+  tryReflexiveAntennae,
+  tryShieldGuardianProtection,
+  tryWhirlwindOfSand,
+} from "./monster-reactions"
 import { readiedOf, type ReadyTrigger, withoutReady } from "./ready"
 import { withRescueSpent } from "./save-rules"
 import { areEnemies } from "./sides"
@@ -149,26 +166,14 @@ export const SHIELD_BONUS = spellById.get("shield")?.ac?.bonus ?? 5
 /** Whether the Shield spell is on a character: until the start of their next turn, Magic Missile does them no damage. */
 export const immuneToMagicMissile = (character: { spellEffects?: readonly { spell: string }[] }): boolean => !!character.spellEffects?.some((effect) => effect.spell === "shield")
 
-/** A stat block's reaction the engine can run: Parry, with the Armor Class it adds, or Protective Magic's Shield, with its uses. */
-export type MonsterReaction = { id: "parry"; name: string; bonus: number } | { id: "shield"; name: string; uses?: number; left?: number }
+/** A stat block's reaction the engine can run (all 24 SRD 5.2.1 monster reactions). */
+export type { MonsterReaction }
 
 /**
- * The reactions an NPC's stat block gives that the engine can run. Parry: when hit by a melee attack roll while holding
- * a weapon, it adds the number its text prints to its Armor Class against that attack. The data does not type the
- * number, so it is read from "adds 2 to its AC". A creature with a melee attack is taken to hold a weapon. Protective
- * Magic: a Mage casts Shield, 3 times a day, counted in its uses under the reaction's name. A Bandit Captain parries for
- * 2. A hero has none here.
+ * The reactions an NPC's stat block gives that the engine can run (all 24 SRD 5.2.1 monster reactions, parsed in ./monster-reactions).
  */
 export function monsterReactions(character: Caster): MonsterReaction[] {
-  const monster = character.type === "npc" && !character.sheet ? blockOf(character) : undefined
-  return (monster?.reactions ?? []).flatMap((reaction): MonsterReaction[] => {
-    const parry = reaction.name === "Parry" ? /adds (\d+) to its AC against that attack/.exec(reaction.text) : null
-    if (parry) return attacksOf(character).some((attack) => attack.reach !== undefined) ? [{ id: "parry", name: reaction.name, bonus: Number(parry[1]) }] : []
-    if (!reaction.spellcasting?.spells?.some((spell) => spell.id === "shield")) return []
-    const count = reaction.uses?.count
-    if (typeof count !== "number") return [{ id: "shield", name: reaction.name }]
-    return [{ id: "shield", name: reaction.name, uses: count, left: Math.max(0, count - (character.featureUses?.[reaction.name] ?? 0)) }]
-  })
+  return readMonsterReactions(character)
 }
 
 // What casting Shield would spend: a hero's slot or free cast, or a stat block's Protective Magic use.
@@ -262,8 +267,11 @@ export function parryOffer(target: Caster, rolled: RolledAttack, attacker?: Stan
 
 export { type Order, orderSchema, type ReactionId, reactionIds, type StandingOrders }
 
-/** Whether a reaction is one the engine knows: everyone's, or a class's own (./classes). */
-export const isReactionId = (id: string): boolean => (reactionIds as readonly string[]).includes(id) || reactionRules().some((rule) => rule.id === id)
+/** Whether a reaction is one the engine knows: everyone's, a class's own (./classes), or a monster stat block's (./monster-reactions). */
+export const isReactionId = (id: string): boolean =>
+  (reactionIds as readonly string[]).includes(id) ||
+  (MONSTER_REACTION_IDS as readonly string[]).includes(id) ||
+  reactionRules().some((rule) => rule.id === id)
 
 /** A reaction's id, of those the engine knows. ./turn-effect's takes any id, since the browser does not read the class files. */
 export const reactionIdSchema = z.string().refine(isReactionId, { message: "No such reaction" })
@@ -372,7 +380,21 @@ export function checkWithReactions<T extends Reactor & { name: string; featureUs
   save?: boolean
 }): { characters: T[]; result: CheckResult; reactions: ReactionTaken[] } {
   const roller = args.characters.find((character) => character.id === args.rollerId)
-  if (!roller || args.save || !args.result.success) return { characters: [...args.characters], result: args.result, reactions: [] }
+  if (!roller) return { characters: [...args.characters], result: args.result, reactions: [] }
+  // Sphinx of Wonder — Burst of Ingenuity (+2 to a failed check or saving throw of itself or an ally within 30 ft).
+  if (!args.result.success) {
+    const burst = tryBurstOfIngenuity({
+      characters: args.characters as unknown as MonsterReactor[],
+      rollerId: args.rollerId,
+      result: args.result,
+      ask: (to, matters, text) => args.ask({ id: "burst-of-ingenuity", to, from: roller.id, matters }, text),
+    })
+    if (burst.reaction) {
+      return { characters: burst.characters as unknown as T[], result: burst.result, reactions: [burst.reaction] }
+    }
+    return { characters: [...args.characters], result: args.result, reactions: [] }
+  }
+  if (args.save) return { characters: [...args.characters], result: args.result, reactions: [] }
   for (const rule of reactionRules()) {
     const answered = rule.onCheck?.({
       characters: args.characters as unknown as Featured[],
@@ -422,16 +444,32 @@ export function attackWithReactions<T extends InPlay>(args: {
   cleave?: boolean
   /** Ambient encounter lighting (./sight), for Hellish Rebuke line of sight. */
   lighting?: Lighting
+  /** True when the target is underwater (for Giant Octopus Ink Cloud). */
+  underwater?: boolean
   ask: Ask
   /** True when this attack is itself a triggered Ready Reaction (prevents nested Ready loops). */
   fromReady?: boolean
 }): { characters: T[]; blow: Strike; target: T; reactions: ReactionTaken[] } {
   let characters = [...args.characters]
   const attacker = characters.find((character) => character.id === args.attackerId)
-  let target = characters.find((character) => character.id === args.targetId)
+  let targetId = args.targetId
+  let target = characters.find((character) => character.id === targetId)
   if (!attacker || !target) throw new Error("The attacker or the one attacked is no longer here.")
   const turnOf = turnOfIn(characters)
   const reactions: ReactionTaken[] = []
+  // Goblin Boss — Redirect Attack: before the roll settles, swap with a Small/Medium ally within 5 feet.
+  const redirected = tryRedirectAttack({
+    characters: characters as unknown as MonsterReactor[],
+    attackerId: args.attackerId,
+    targetId,
+    ask: (to, matters, text) => args.ask({ id: "redirect-attack", to, from: args.attackerId, weapon: args.weapon, matters }, text),
+  })
+  if (redirected.reaction) {
+    characters = redirected.characters as unknown as T[]
+    targetId = redirected.targetId
+    target = characters.find((character) => character.id === targetId) as T
+    reactions.push(redirected.reaction)
+  }
   // Sanctuary (SRD 5.2.1, p. 159): any creature targeting a warded creature with an attack roll must pass a Wisdom save or lose the attack.
   const ward = attacker.id !== target.id ? sanctuaryWardOf(target) : undefined
   if (ward) {
@@ -475,7 +513,7 @@ export function attackWithReactions<T extends InPlay>(args: {
     }
   }
   let rolled = rollAttack({ attacker, target, weapon: args.weapon, dice: args.dice, mode: args.mode, roll: args.roll, cover: args.cover, inspiration: args.inspiration, offHand: args.offHand, nick: args.nick, cleave: args.cleave })
-  const offer = (id: ReactionId, matters: boolean, to = args.targetId): ReactionOffer => ({
+  const offer = (id: ReactionId, matters: boolean, to = targetId): ReactionOffer => ({
     id,
     to,
     from: args.attackerId,
@@ -496,6 +534,12 @@ export function attackWithReactions<T extends InPlay>(args: {
   const hit = `${attacker.name}'s ${rolled.attack.name} hits ${target.name}: ${rolled.roll.total} against Armor Class ${rolled.roll.armorClass}.`
   const shield = shieldOffer(target, rolled)
   const parry = shield ? undefined : parryOffer(target, rolled, attacker)
+  const riposteRx = !shield && !parry && rolled.roll.hit && canReact(target) ? monsterReactions(target).find((r) => r.id === "riposte") : undefined
+  const riposteMelee =
+    riposteRx &&
+    riposteRx.id === "riposte" &&
+    (rolled.attack.kind === "melee" || (rolled.attack.kind === "melee-or-ranged" && (!placedOf(attacker) || !placedOf(target) || within(placedOf(attacker)!, placedOf(target)!, rolled.attack.reach ?? 5))))
+  let riposteFollow: { weapon: string } | undefined
   if (shield && args.ask(offer("shield", shield.matters), `${hit} Shield would make it Armor Class ${shield.armorClass}.`)) {
     target = withShield(target)
     rolled = againstArmorClass(rolled, shield.armorClass)
@@ -504,8 +548,75 @@ export function attackWithReactions<T extends InPlay>(args: {
     target = withReaction(target)
     rolled = againstArmorClass(rolled, parry.armorClass)
     reactions.push({ by: target.id, id: "parry", name: "Parry", text: `${target.name} parries: Armor Class ${parry.armorClass} against this attack.` })
+  } else if (riposteRx && riposteRx.id === "riposte" && riposteMelee) {
+    const newAc = rolled.roll.armorClass + riposteRx.bonus
+    const matters = !hitsAnyway(rolled.roll) && rolled.roll.total < newAc
+    if (args.ask(offer("riposte", matters), `${hit} Riposte would make it Armor Class ${newAc}.`)) {
+      target = withReaction(target)
+      rolled = againstArmorClass(rolled, newAc)
+      reactions.push({ by: target.id, id: "riposte", name: riposteRx.name, text: `${target.name} uses Riposte: Armor Class ${newAc} against this attack.` })
+      if (!rolled.roll.hit) riposteFollow = { weapon: riposteRx.weapon }
+    }
   }
   put(target)
+  // Mummy Lord — Whirlwind of Sand (+2 AC, teleport away, Blind enemies within 5 ft of destination).
+  if (rolled.roll.hit) {
+    const sand = tryWhirlwindOfSand({
+      characters: characters as unknown as MonsterReactor[],
+      attackerId: args.attackerId,
+      targetId,
+      rollTotal: rolled.roll.total,
+      armorClass: rolled.roll.armorClass,
+      natural20: hitsAnyway(rolled.roll),
+      ask: (to, matters, text) => args.ask(offer("whirlwind-of-sand", matters, to), text),
+    })
+    if (sand.reaction && sand.newArmorClass !== undefined) {
+      characters = sand.characters as unknown as T[]
+      rolled = againstArmorClass(rolled, sand.newArmorClass)
+      reactions.push(sand.reaction)
+    }
+  }
+  // Shield Guardian — Protection (+5 AC to an ally within 5 feet, including against the triggering attack).
+  if (rolled.roll.hit) {
+    const prot = tryShieldGuardianProtection({
+      characters: characters as unknown as MonsterReactor[],
+      targetId,
+      rollTotal: rolled.roll.total,
+      armorClass: rolled.roll.armorClass,
+      natural20: hitsAnyway(rolled.roll),
+      ask: (to, matters, text) => args.ask(offer("protection", matters, to), text),
+    })
+    if (prot.reaction && prot.newArmorClass !== undefined) {
+      characters = prot.characters as unknown as T[]
+      rolled = againstArmorClass(rolled, prot.newArmorClass)
+      reactions.push(prot.reaction)
+    }
+  }
+  // Pirate Captain — Riposte counter-attack when Riposte turned the hit into a miss.
+  if (riposteFollow && !args.fromReady) {
+    const captain = characters.find((c) => c.id === targetId) as T
+    const liveAttacker = characters.find((c) => c.id === args.attackerId) as T
+    const rapier = attacksOf(captain).find((a) => a.id === riposteFollow!.weapon)
+    const dist = feetBetween(captain, liveAttacker)
+    if (rapier && (dist === undefined || dist <= (rapier.reach ?? 5))) {
+      const counter = attackWithReactions({
+        characters,
+        attackerId: captain.id,
+        targetId: liveAttacker.id,
+        weapon: rapier.id,
+        dice: [args.roll(20)],
+        roll: args.roll,
+        rules: args.rules,
+        ask: args.ask,
+        fromReady: true,
+      })
+      characters = counter.characters
+      reactions.push(
+        { by: captain.id, id: "riposte", name: "Riposte", text: `${captain.name} ripostes! ${strikeFacts(captain.name, liveAttacker.name, counter.blow)}` },
+        ...counter.reactions
+      )
+    }
+  }
   // The classes' reactions to the roll: a Bard of the target's side may take their die off a roll that hits.
   for (const rule of reactionRules()) {
     const answered = rule.onAttackRoll?.({
@@ -521,12 +632,29 @@ export function attackWithReactions<T extends InPlay>(args: {
     rolled = answered.rolled
     reactions.push(answered.reaction)
   }
-  target = characters.find((character) => character.id === args.targetId) as T
-  // The classes' reactions once the damage is known: a Rogue's Uncanny Dodge halves it.
+  target = characters.find((character) => character.id === targetId) as T
+  // The classes' reactions once the damage is known: a Rogue's Uncanny Dodge halves it, or a Stone Giant's Deflect Missile.
   const struckBy = target
   // What the reaction that cut the damage does once the blow has landed (Deflect Attacks' redirect).
   let answer: DamageAnswer | undefined
+  let deflectAfterCharacters: T[] | undefined
   const reduce = (taken: number, types: readonly DamageTypeId[]) => {
+    const deflected = tryDeflectMissile({
+      characters: characters as unknown as MonsterReactor[],
+      attackerId: args.attackerId,
+      targetId,
+      ranged: rolled.attack.kind === "ranged" || (rolled.attack.kind === "melee-or-ranged" && !!placedOf(attacker) && !!placedOf(struckBy) && !within(placedOf(attacker)!, placedOf(struckBy)!, rolled.attack.reach ?? 5)),
+      taken,
+      types,
+      roll: args.roll,
+      rules: args.rules,
+      ask: (to, matters, text) => args.ask(offer("deflect-missile", matters, to), text),
+    })
+    if (deflected.reduced && deflected.reaction) {
+      reactions.push(deflected.reaction)
+      deflectAfterCharacters = deflected.characters as unknown as T[]
+      return { id: "deflect-missile", taken: deflected.taken }
+    }
     for (const rule of reactionRules()) {
       const answered = rule.onDamage?.({
         target: struckBy as unknown as Featured,
@@ -548,7 +676,11 @@ export function attackWithReactions<T extends InPlay>(args: {
     { attacker, target, roll: args.roll, rules: args.rules, present: characters, turnOf, choices: args.choices, reduce, charged: args.charge, currentOrder: args.currentOrder, offHand: args.offHand, nick: args.nick, cleave: args.cleave },
     rolled
   )
-  put(blow.reduced ? withReaction(struck) : struck)
+  if (deflectAfterCharacters) {
+    characters = deflectAfterCharacters.map((c) => (c.id === struck.id ? { ...struck, turnEffects: c.turnEffects } : c))
+  } else {
+    put(blow.reduced ? withReaction(struck) : struck)
+  }
   if (blow.attackerSheet) {
     const currentAttacker = characters.find((character) => character.id === args.attackerId)
     if (currentAttacker) put({ ...currentAttacker, sheet: blow.attackerSheet })
@@ -559,7 +691,7 @@ export function attackWithReactions<T extends InPlay>(args: {
     if (answered.reaction) reactions.push(answered.reaction)
   }
   // What the attacker's class leaves on the one attacked once the roll hit or missed (Studied Attacks).
-  put(settledByClasses(attacker, characters.find((character) => character.id === args.targetId) as T, blow.roll.hit))
+  put(settledByClasses(attacker, characters.find((character) => character.id === targetId) as T, blow.roll.hit))
   // The once-a-turn features the blow used are marked on the attacker.
   const usedMarks = [...new Set([...(blow.used ?? []), ...(args.nick ? ["nick"] : []), ...(args.cleave ? ["cleave"] : [])])]
   for (const id of usedMarks) put(withUsedThisTurn(characters.find((character) => character.id === args.attackerId) as T, id, turnOf))
@@ -573,7 +705,7 @@ export function attackWithReactions<T extends InPlay>(args: {
   // What the hit leaves on everyone once it has landed: a smite's spell slot, and the spell it leaves on the target.
   for (const rule of hitRules()) {
     if (!rule.landed || !blow.features?.length) continue
-    characters = rule.landed({ characters: characters as unknown as Landed[], attackerId: args.attackerId, targetId: args.targetId, added: blow.features, choices: args.choices }) as unknown as T[]
+    characters = rule.landed({ characters: characters as unknown as Landed[], attackerId: args.attackerId, targetId, added: blow.features, choices: args.choices }) as unknown as T[]
   }
   // What the hit does to another once it has dealt its damage (Superior Hunter's Prey), told beside the reactions.
   for (const rule of hitRules()) {
@@ -581,7 +713,7 @@ export function attackWithReactions<T extends InPlay>(args: {
     const spilt = rule.spills({
       characters: characters as unknown as (Landed & Target)[],
       attackerId: args.attackerId,
-      targetId: args.targetId,
+      targetId,
       added: blow.features,
       taken: blow.taken,
       roll: args.roll,
@@ -594,13 +726,49 @@ export function attackWithReactions<T extends InPlay>(args: {
   }
   // A grapple or an attachment ends as its holder drops (./hit-riders).
   characters = releasedHolds(characters).characters
-  // The classes' reactions once the blow has hurt: the one hit may strike back (a Berserker's Retaliation),
-  // or cast Hellish Rebuke in response to taking damage from a visible attacker within 60 feet.
+  // Monster hit/damage reactions: Rust Monster (Reflexive Antennae), Black Pudding / Ochre Jelly (Split), Giant Octopus (Ink Cloud).
+  if (blow.roll.hit) {
+    const antennae = tryReflexiveAntennae({
+      characters: characters as unknown as MonsterReactor[],
+      attackerId: args.attackerId,
+      targetId,
+      roll: args.roll,
+      ask: (to, matters, text) => args.ask(offer("reflexive-antennae", matters, to), text),
+    })
+    if (antennae.reaction) {
+      characters = antennae.characters as unknown as T[]
+      reactions.push(antennae.reaction)
+    }
+    // Black Pudding / Ochre Jelly are Immune to Slashing & Lightning, so Split must check on hit even when taken === 0.
+    const split = tryMonsterSplit({
+      characters: characters as unknown as MonsterReactor[],
+      targetId,
+      beforeHp: blow.hitPoints.before,
+      damageTypes: [...new Set((blow.damage?.parts ?? []).map((p) => p.type))],
+      ask: (to, matters, text) => args.ask(offer("split", matters, to), text),
+    })
+    if (split.reaction) {
+      characters = split.characters as unknown as T[]
+      reactions.push(split.reaction)
+    }
+  }
   if (blow.taken > 0) {
-    characters = struckBack({ characters, hurtId: args.targetId, strikerId: args.attackerId, melee: rolled.attack.kind !== "ranged", taken: blow.taken, args, reactions })
+    const ink = tryInkCloud({
+      characters: characters as unknown as MonsterReactor[],
+      monsterId: targetId,
+      trigger: "damaged",
+      threatId: args.attackerId,
+      underwater: args.underwater,
+      ask: (to, matters, text) => args.ask(offer("ink-cloud", matters, to), text),
+    })
+    if (ink.reaction) {
+      characters = ink.characters as unknown as T[]
+      reactions.push(ink.reaction)
+    }
+    characters = struckBack({ characters, hurtId: targetId, strikerId: args.attackerId, melee: rolled.attack.kind !== "ranged", taken: blow.taken, args, reactions })
     const rebuked = hellishRebukeOnDamage({
       characters,
-      hurtId: args.targetId,
+      hurtId: targetId,
       strikerId: args.attackerId,
       d20: () => args.roll(20),
       roll: args.roll,
@@ -625,7 +793,7 @@ export function attackWithReactions<T extends InPlay>(args: {
     characters = readied.characters
     reactions.push(...readied.reactions)
   }
-  const after = characters.find((character) => character.id === args.targetId) as T
+  const after = characters.find((character) => character.id === targetId) as T
   return { characters, blow, target: after, reactions }
 }
 
@@ -1038,14 +1206,26 @@ export function moveWithReactions<T extends InPlay>(args: {
     ask: args.ask,
     lighting: args.lighting,
   })
+  // Monster movement reactions: Nalfeshnee (Pursuit) and Shrieker Fungus (Shriek).
+  const movedMonsters = monsterReactionsOnMove({
+    characters: readied.characters as unknown as MonsterReactor[],
+    moverId: args.moverId,
+    ask: (id, to, from, matters, text) => args.ask({ id, to, from, matters }, text),
+  })
   return {
-    characters: readied.characters,
+    characters: movedMonsters.characters as unknown as T[],
     attacks,
     stopped: false,
-    told: [...told, ...readied.reactions.map((r) => ({ character: r.by, spell: r.name, text: r.text }))],
+    told: [
+      ...told,
+      ...readied.reactions.map((r) => ({ character: r.by, spell: r.name, text: r.text })),
+      ...movedMonsters.reactions.map((r) => ({ character: r.by, spell: r.name, text: r.text })),
+    ],
     walked: trail,
   }
 }
+
+export { monsterReactionsOnMove, monsterReactionsOnTurnEnd, monsterReactionsOnTurnStart, tryBurstOfIngenuity, tryInkCloud, tryMonsterSplit }
 
 /**
  * A reaction offered to a player's hero and not yet answered, as the turn keeps it while the round waits. `npc` is

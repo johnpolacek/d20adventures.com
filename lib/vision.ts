@@ -391,7 +391,7 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Reactions",
-        note: "Opportunity Attacks, Shield, Counterspell, Hellish Rebuke, Feather Fall, 10 of 24 monster reactions and more, offered with a timer.",
+        note: "Opportunity Attacks, Shield, Counterspell, Hellish Rebuke, Feather Fall, all 24 monster reactions and more, offered with a timer.",
         milestones: [
           yes("Opportunity Attacks", 3),
           yes("Class and spell reactions, such as Shield and Uncanny Dodge", 3),
@@ -399,7 +399,7 @@ export const visionThemes: VisionTheme[] = [
           yes("Standing orders for reactions in a solo game"),
           no("Standing orders in hosted games"),
           yes("Hellish Rebuke and Feather Fall as reactions"),
-          no("Every monster reaction from their stat blocks (10 of 24 today)", 3),
+          yes("Every monster reaction from their stat blocks", 3),
         ],
       },
       {
