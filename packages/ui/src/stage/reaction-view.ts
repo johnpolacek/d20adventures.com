@@ -18,6 +18,7 @@ export const REACTION_NAMES: Record<ReactionId, string> = {
   "cutting-words": "Cutting Words",
   "hellish-rebuke": "Hellish Rebuke",
   "feather-fall": "Feather Fall",
+  ready: "Readied Action",
 }
 
 // A class's reaction the list above does not name, by its id: "deflect-attacks" is "Deflect Attacks".
@@ -41,6 +42,7 @@ export const DEFAULT_ORDER: Record<ReactionId, Order> = {
   "cutting-words": "when-it-matters",
   "hellish-rebuke": "when-it-matters",
   "feather-fall": "when-it-matters",
+  ready: "always",
 }
 
 /** One reaction a hero has, with the order they follow for it, the default where none is set. */

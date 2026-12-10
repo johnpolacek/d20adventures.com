@@ -12,6 +12,7 @@ import { deriveSheet } from "./derive"
 import { floorInPlay, shovedTo } from "./floor-areas"
 import { detached } from "./hit-riders"
 import { handOver } from "./loot"
+import { decodeReady, prepareReady, type ReadyAction, readyWords } from "./ready"
 import { areEnemies, sameSide } from "./sides"
 import { type Floor, type Point, sizeOf } from "./space"
 import { afterAttackRoll } from "./spell-effects"
@@ -37,6 +38,7 @@ export type TakenAction =
   | { action: "help"; target: string; skill?: SkillId }
   | { action: "dash" }
   | { action: "disengage" }
+  | { action: "ready"; ready: ReadyAction }
   | { action: "escape"; target: string }
   | { action: "give"; target: string; item: number }
 
@@ -84,6 +86,10 @@ export function takeAction<T extends Acting>(characters: readonly T[], actorId: 
   if (taken.action === "dodge") return { characters: put(give(actor, { id: "dodging", by: actor.id, turns: 2 })), fact: `${actor.name} takes the Dodge action.` }
   if (taken.action === "dash") return { characters: [...characters], fact: `${actor.name} takes the Dash action.` }
   if (taken.action === "disengage") return { characters: [...characters], fact: `${actor.name} takes the Disengage action.` }
+  if (taken.action === "ready") {
+    const readied = prepareReady({ characters: characters as unknown as Parameters<typeof prepareReady>[0]["characters"], actorId: actor.id, ready: taken.ready })
+    return { characters: readied.characters as unknown as T[], ...(readied.fact ? { fact: readied.fact } : {}) }
+  }
   if (taken.action === "give") return handOver(characters, actor.id, taken.target, taken.item)
   if (taken.action === "escape") {
     const freed = characters.find((character) => character.id === taken.target)
@@ -303,6 +309,8 @@ export function turnEffectWords(character: { turnEffects?: readonly TurnEffect[]
       if (effect.id === "slowed") return ["Slowed"]
       if (effect.id === "attached") return ["Attached"]
       if (effect.id === "distracted") return ["Distracted"]
+      const readied = decodeReady(effect.id)
+      if (readied) return [readyWords(readied)]
       const words = turnEffectRule(effect.id)?.words?.(effect)
       return words ? [words] : []
     })

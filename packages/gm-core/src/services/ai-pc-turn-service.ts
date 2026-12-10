@@ -4,7 +4,7 @@ import { itemWords } from "../sheet/items"
 import { noOneToWorkOnNote } from "../sheet/creature-gated-spells"
 import { enterCombat, hadCombatBeat, harmedOther, inCombat } from "../sheet/encounter-mode"
 import { isHidden } from "../sheet/conditions"
-import { rollInitiative } from "../sheet/initiative"
+import { rollInitiative, surprisedByAmbush } from "../sheet/initiative"
 import { boundWords } from "../sheet/masters"
 import { spellWords } from "../sheet/spells"
 import { slotOf } from "../sheet/turn-slot"
@@ -271,10 +271,16 @@ export function createAiPcTurnService(ports: GmPorts) {
   // Runs `fn` alone among the turn's commits when the host runs beats side by side (../ports `TurnLocks`).
   const commit = <T>(turnId: string, fn: () => Promise<T>) => (ports.locks ? ports.locks.commit(turnId, fn) : fn())
 
-  async function startCombat(turnId: string): Promise<void> {
+  async function startCombat(turnId: string, instigatorId?: string): Promise<void> {
     const latest = await ports.store.getTurn({ turnId })
     if (!latest || inCombat(latest)) return
-    const started = enterCombat(latest.characters as TurnCharacter[], (c) => rollInitiative(c, rollD20(), c.type === "pc" ? rollD20() : undefined))
+    const ambush = surprisedByAmbush(latest.characters as TurnCharacter[], instigatorId)
+    const started = enterCombat(
+      latest.characters as TurnCharacter[],
+      (c, ctx) => rollInitiative(c, rollD20(), rollD20(), ctx),
+      undefined,
+      { surprised: ambush }
+    )
     await ports.store.mergeTurn({ turnId, mode: started.mode, patchCharacters: started.characters.map((c) => ({ id: c.id, character: c })), updatedAt: Date.now() })
   }
 
@@ -340,7 +346,7 @@ export function createAiPcTurnService(ports: GmPorts) {
       })
       // A Bonus Action, and an action with no roll, leave their mark now. With no roll, submitReply marked the character complete.
       // A strike or a spell at someone starts the fight, before the roll is thrown.
-      if (!inCombat(turn) && readingStartsCombat(reading)) await startCombat(turnId)
+      if (!inCombat(turn) && readingStartsCombat(reading)) await startCombat(turnId, characterId)
       const { fell } = await applyReading({ turnId, characterId, reading, rules: { playerDeath: plan?.playerDeath }, lighting })
       // With no roll the companion's turn is over, and a Legendary creature may act on it (../sheet/legendary-actions).
       // So is it for one a blow dropped as they moved: what they meant to roll is lost.
@@ -393,7 +399,7 @@ export function createAiPcTurnService(ports: GmPorts) {
       const newBeats = rollResolution.story.slice(before.story.length)
       await commit(turnId, async () => {
         await ports.store.mergeTurn({ turnId, appendStory: newBeats, patchCharacters: diffCharacters(before.characters as TurnCharacter[], rollResolution.characters), updatedAt: Date.now() })
-        if (!inCombat(before) && (hadCombatBeat(newBeats) || harmedOther(before.characters as TurnCharacter[], rollResolution.characters, characterId))) await startCombat(turnId)
+        if (!inCombat(before) && (hadCombatBeat(newBeats) || harmedOther(before.characters as TurnCharacter[], rollResolution.characters, characterId))) await startCombat(turnId, characterId)
       })
       turn = (await ports.store.getTurn({ turnId })) ?? { ...before, story: rollResolution.story, characters: rollResolution.characters }
       character = (turn.characters as TurnCharacter[]).find((c) => c.id === characterId)

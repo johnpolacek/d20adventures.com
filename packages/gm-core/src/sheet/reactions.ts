@@ -27,10 +27,11 @@ import { afterHarm, type DeathRules } from "./death"
 import { withFeatureUsed, withUsedThisTurn } from "./feature-rules"
 import { canSee, type Lighting } from "./sight"
 import { releasedHolds } from "./hit-riders"
+import { readiedOf, type ReadyTrigger, withoutReady } from "./ready"
 import { withRescueSpent } from "./save-rules"
 import { areEnemies } from "./sides"
-import { between, type Cover, moveToward, opportunityAttackers, type Point, placedOf, type Standing, sizeOf, stopShortFor, type Watcher, within } from "./space"
-import { cannotReactBySpell, sanctuaryWardOf, settleConcentration, withSpellEffect } from "./spell-effects"
+import { attackReach, between, type Cover, feetBetween, moveToward, opportunityAttackers, type Point, placedOf, pushed, type Standing, sizeOf, speedOf, stopShortFor, type Watcher, within } from "./space"
+import { cannotReactBySpell, endConcentration, sanctuaryWardOf, settleConcentration, withSpellEffect } from "./spell-effects"
 import { areasWalked, type RoundFact } from "./spell-rounds"
 import { type CastCost, castCost, castSpell, rollSave, spellsOf, withCastSpent } from "./spells"
 import { combatStatsOf } from "./stat-block"
@@ -295,6 +296,7 @@ export const DEFAULT_ORDERS: Record<(typeof reactionIds)[number], Order> = {
   counterspell: "when-it-matters",
   "hellish-rebuke": "when-it-matters",
   "feather-fall": "when-it-matters",
+  ready: "always",
 }
 
 /**
@@ -419,6 +421,8 @@ export function attackWithReactions<T extends InPlay>(args: {
   /** Ambient encounter lighting (./sight), for Hellish Rebuke line of sight. */
   lighting?: Lighting
   ask: Ask
+  /** True when this attack is itself a triggered Ready Reaction (prevents nested Ready loops). */
+  fromReady?: boolean
 }): { characters: T[]; blow: Strike; target: T; reactions: ReactionTaken[] } {
   let characters = [...args.characters]
   const attacker = characters.find((character) => character.id === args.attackerId)
@@ -605,8 +609,144 @@ export function attackWithReactions<T extends InPlay>(args: {
     characters = rebuked.characters
     reactions.push(...rebuked.reactions)
   }
+  if (!args.fromReady) {
+    const readied = triggerReadyActions({
+      characters,
+      actorId: args.attackerId,
+      event: "attacks",
+      d20: () => args.roll(20),
+      roll: args.roll,
+      rules: args.rules,
+      ask: args.ask,
+      lighting: args.lighting,
+    })
+    characters = readied.characters
+    reactions.push(...readied.reactions)
+  }
   const after = characters.find((character) => character.id === args.targetId) as T
   return { characters, blow, target: after, reactions }
+}
+
+/**
+ * Trigger any Readied Actions (SRD 5.2.1, p. 187) whose perceivable trigger just occurred (`approaches`, `attacks`,
+ * or `casts`). Each eligible readier spends their Reaction to release their readied attack, held spell (requiring
+ * unbroken Concentration, no second slot spent), or movement up to their Speed.
+ */
+export function triggerReadyActions<T extends InPlay>(args: {
+  characters: readonly T[]
+  actorId: string
+  event: Exclude<ReadyTrigger, "acts">
+  d20: () => number
+  roll: (sides: number) => number
+  rules?: DeathRules
+  ask: Ask
+  lighting?: Lighting
+}): { characters: T[]; reactions: ReactionTaken[] } {
+  let characters = [...args.characters]
+  const reactions: ReactionTaken[] = []
+  const actor = () => characters.find((character) => character.id === args.actorId)
+  const candidates = characters.filter((other) => other.id !== args.actorId && readiedOf(other))
+  for (const candidate of candidates) {
+    const triggerer = actor()
+    const readier = characters.find((character) => character.id === candidate.id)
+    if (!triggerer || isDead(triggerer) || !readier || !canReact(readier)) continue
+    const ready = readiedOf(readier)
+    if (!ready) continue
+    if (ready.trigger !== args.event && ready.trigger !== "acts") continue
+    if (ready.target ? ready.target !== triggerer.id : !areEnemies(readier, triggerer)) continue
+    if (!canSee(readier, triggerer, characters, args.lighting)) continue
+    const offer: ReactionOffer = { id: "ready", to: readier.id, from: triggerer.id, matters: true }
+    if (!args.ask(offer, `${triggerer.name} triggers ${readier.name}'s Readied action.`)) continue
+    // Spend Reaction and clear the readied turn effect.
+    const spentReadier = withReaction(withoutReady(readier))
+    characters = characters.map((character) => (character.id === readier.id ? spentReadier : character))
+    if (ready.kind === "attack") {
+      const weapon = attacksOf(spentReadier).find((entry) => entry.id === ready.weapon)
+      if (!weapon) continue
+      const gap = feetBetween(spentReadier, triggerer)
+      if (gap !== undefined && attackReach({ distance: gap, reach: weapon.reach, range: weapon.range }) === "out") {
+        reactions.push({
+          by: readier.id,
+          id: "ready",
+          name: "Readied Action",
+          text: `${readier.name} tries to release their Readied ${weapon.name} against ${triggerer.name}, but ${triggerer.name} is out of range.`,
+        })
+        continue
+      }
+      const mode = gap !== undefined && attackReach({ distance: gap, reach: weapon.reach, range: weapon.range }) === "long" ? "disadvantage" : "normal"
+      const dice = mode === "normal" ? [args.d20()] : [args.d20(), args.d20()]
+      const struck = attackWithReactions({
+        characters,
+        attackerId: readier.id,
+        targetId: triggerer.id,
+        weapon: weapon.id,
+        dice,
+        mode,
+        roll: args.roll,
+        rules: args.rules,
+        ask: args.ask,
+        lighting: args.lighting,
+        fromReady: true,
+      })
+      characters = struck.characters
+      reactions.push({
+        by: readier.id,
+        id: "ready",
+        name: "Readied Action",
+        text: `${readier.name} uses their Reaction to unleash their Readied ${weapon.name}: ${strikeFacts(readier.name, triggerer.name, struck.blow)}`,
+      })
+      reactions.push(...struck.reactions)
+      continue
+    }
+    if (ready.kind === "spell") {
+      const spell = spellById.get(ready.spell)
+      const heldConc = (spentReadier as { concentration?: { spell: string } }).concentration
+      if (!spell || heldConc?.spell !== spell.id) continue
+      const cast = castSpell({
+        characters: characters as unknown as Parameters<typeof castSpell>[0]["characters"],
+        casterId: readier.id,
+        spell,
+        level: ready.slot,
+        targets: [triggerer.id],
+        d20: args.d20,
+        roll: args.roll,
+        rules: args.rules,
+        noSlot: true,
+      })
+      characters = cast.characters as unknown as T[]
+      // If the spell itself is not a Concentration spell, end the temporary Ready Concentration once released.
+      if (!spell.duration.concentration) {
+        const afterCaster = characters.find((character) => character.id === readier.id) as (T & { concentration?: { spell: string } }) | undefined
+        if (afterCaster?.concentration?.spell === spell.id) {
+          characters = characters.map((character) => {
+            if (character.id !== readier.id) return character
+            const { concentration: _, ...rest } = character as T & { concentration?: unknown }
+            return rest as T
+          })
+        }
+      }
+      reactions.push({
+        by: readier.id,
+        id: "ready",
+        name: "Readied Action",
+        text: `${readier.name} uses their Reaction to release their Readied ${spell.name} at ${triggerer.name}. ${cast.facts.join(" ")}`.trim(),
+      })
+      continue
+    }
+    // Ready move: move up to Speed away from the triggering creature.
+    const speed = speedOf(spentReadier) ?? 0
+    if (speed > 0 && spentReadier.position && triggerer.position) {
+      const dest = pushed(spentReadier.position, triggerer.position, speed)
+      characters = characters.map((character) => (character.id === readier.id ? { ...character, position: dest } : character))
+      reactions.push({
+        by: readier.id,
+        id: "ready",
+        name: "Readied Action",
+        text: `${readier.name} uses their Reaction to move ${speed} feet away from ${triggerer.name}.`,
+      })
+    }
+  }
+  return { characters, reactions }
 }
 
 const HELLISH_REBUKE_RANGE = 60
@@ -884,7 +1024,25 @@ export function moveWithReactions<T extends InPlay>(args: {
     }
   }
   // A holder who moves out of its reach lets go of the one it held (./hit-riders).
-  return { characters: releasedHolds(characters).characters, attacks, stopped: false, told, walked: trail }
+  const released = releasedHolds(characters).characters
+  // Trigger any Readied Actions waiting on a creature moving/approaching.
+  const readied = triggerReadyActions({
+    characters: released,
+    actorId: args.moverId,
+    event: "approaches",
+    d20: args.d20,
+    roll: args.roll,
+    rules: args.rules,
+    ask: args.ask,
+    lighting: args.lighting,
+  })
+  return {
+    characters: readied.characters,
+    attacks,
+    stopped: false,
+    told: [...told, ...readied.reactions.map((r) => ({ character: r.by, spell: r.name, text: r.text }))],
+    walked: trail,
+  }
 }
 
 /**

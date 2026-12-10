@@ -21,6 +21,7 @@ import { itemBonusParts, itemName, itemWords } from "../sheet/items"
 import { ROOM_SPOTS } from "../sheet/room"
 import { type MoveAsk, type Moved, mayHide, moveBudget, takeMove, takeTeleport, withMove } from "../sheet/moves"
 import type { EncounterFloor } from "../sheet/placement"
+import { prepareReady, READY_TRIGGERS, type ReadyAction, type ReadyTrigger } from "../sheet/ready"
 import { type RestKind, restRefused } from "../sheet/rest"
 import { canHold, HOLD_IDS, HOLD_LINES, type HoldId, holdBarred, isHold } from "../sheet/holds"
 import { ruledReading } from "../sheet/ruled-turns"
@@ -111,6 +112,8 @@ const rollPickSchema = z.object({
       'For an attack: the id of who is attacked, from Who Is Here. For "help": the id of the ally helped, or of the enemy an ally will attack. For a social check ("persuasion", "deception", "intimidation", "performance"): the id of who is addressed, from Who Is Here'
     ),
   helps: z.string().max(40).optional().describe('For "help" given to an ally\'s check, or a spell cast for one skill such as Guidance: the id of the skill it is for'),
+  readyKind: z.enum(["attack", "spell", "move"]).optional().describe('For "ready": what the character readies — "attack" (uses weapon), "spell" (Action spell, uses spell), or "move"'),
+  readyTrigger: z.enum(READY_TRIGGERS).optional().describe('For "ready": what triggers the Reaction — "approaches", "attacks", "casts", or "acts"'),
   bonus: z.string().max(40).optional().describe("The id of one of the character's own Bonus Actions they also use this turn, from Their Bonus Actions"),
   bonusTarget: z.string().max(80).optional().describe("For a Bonus Action given to someone else: their id"),
   bonusTargets: z
@@ -672,7 +675,7 @@ ${
     : ""
 }   - ACTIONS OF A FIGHT, only while a fight is on and only when it is the whole of what the character does this turn:
      "hide": they get out of sight to strike or slip away unseen, in a fight or out of one: a player who says they hide is "hide". The game rolls stealth for it and sets its difficulty, so give none.
-${hiders.length ? `     "search": someone hides from the character now: ${hiders.map((other) => `${other.id} (${other.name})`).join(", ")}. When the character looks, listens, sniffs or hunts about for them, or for whatever they heard, "check" is "search". It is then never "none" or "perception": looking for one who hides is no passive watching, and point 4 does not apply. The game rolls Perception against the hider's Stealth and sets its difficulty, so give none.\n` : ""}${isHidden(character) ? `     The character is hidden now. "loud" is true when this turn they speak above a whisper, call out, shout or make a noise others here would hear, which gives them away. Whispering, signalling by hand, keeping still and moving quietly are not loud.\n` : ""}${lostSenses.length ? `     The character is ${lostSenses.map((sense) => (sense === "sight" ? "Blinded (cannot see)" : "Deafened (cannot hear)")).join(" and ")}. When their move is an ability check that requires ${lostSenses.join(" or ")}, set "requires" to ${lostSenses.map((sense) => `"${sense}"`).join(" or ")}: the game automatically fails it. Leave "requires" out for saving throws or checks that rely on other senses.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "heavily" ? `     The character is in darkness or heavy obscurement they cannot see through. When their move is an ability check that relies on sight (and they are not illuminating the area with a lit lantern, torch, or light spell), set "requires" to "sight": the game automatically fails it. Leave "requires" out for saving throws, checks using a lit light source, or checks relying on hearing or touch.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "lightly" ? `     The character sees this area as Dim Light (Lightly Obscured). When their move is a Wisdom (Perception) check that relies on sight, set "requires" to "sight": the game applies Disadvantage automatically. Leave "requires" out for checks that rely on hearing or other senses. Dim Light does NOT grant Advantage on Stealth checks (it only penalizes sight-based Perception).\n` : ""}     "dodge": they give the turn to avoiding blows. "dash": they give it to covering ground. "disengage": they give it to backing out of reach. None of these is rolled.
+${hiders.length ? `     "search": someone hides from the character now: ${hiders.map((other) => `${other.id} (${other.name})`).join(", ")}. When the character looks, listens, sniffs or hunts about for them, or for whatever they heard, "check" is "search". It is then never "none" or "perception": looking for one who hides is no passive watching, and point 4 does not apply. The game rolls Perception against the hider's Stealth and sets its difficulty, so give none.\n` : ""}${isHidden(character) ? `     The character is hidden now. "loud" is true when this turn they speak above a whisper, call out, shout or make a noise others here would hear, which gives them away. Whispering, signalling by hand, keeping still and moving quietly are not loud.\n` : ""}${lostSenses.length ? `     The character is ${lostSenses.map((sense) => (sense === "sight" ? "Blinded (cannot see)" : "Deafened (cannot hear)")).join(" and ")}. When their move is an ability check that requires ${lostSenses.join(" or ")}, set "requires" to ${lostSenses.map((sense) => `"${sense}"`).join(" or ")}: the game automatically fails it. Leave "requires" out for saving throws or checks that rely on other senses.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "heavily" ? `     The character is in darkness or heavy obscurement they cannot see through. When their move is an ability check that relies on sight (and they are not illuminating the area with a lit lantern, torch, or light spell), set "requires" to "sight": the game automatically fails it. Leave "requires" out for saving throws, checks using a lit light source, or checks relying on hearing or touch.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "lightly" ? `     The character sees this area as Dim Light (Lightly Obscured). When their move is a Wisdom (Perception) check that relies on sight, set "requires" to "sight": the game applies Disadvantage automatically. Leave "requires" out for checks that rely on hearing or other senses. Dim Light does NOT grant Advantage on Stealth checks (it only penalizes sight-based Perception).\n` : ""}     "dodge": they give the turn to avoiding blows. "dash": they give it to covering ground. "disengage": they give it to backing out of reach. "ready": they hold an attack, Action spell, or move until a trigger ("approaches", "attacks", "casts", "acts"), setting "readyKind" and "readyTrigger" (plus "weapon" or "spell" and optional "target"). None of these is rolled.
      "help": they give the turn to aiding an ally, in a fight or out of one, and nothing is rolled. To aid an ally's next attack, "target" is the id of the enemy. To aid an ally's next check, "target" is the ally's id and "helps" is the skill's id.
 ${holdOptions.map((id) => `     "${id}": ${HOLD_LINES[id]}, taken as the whole action with no roll of theirs. "target" is the id of who, from Who Is Here. Putting an enemy in a hold or shoving one is never a strength check or an attack, and the game sets the difficulty.\n`).join("")}${freeable.length ? `     "escape": they give the turn to pulling off a creature attached to them or to an ally beside them, and nothing is rolled. "target" is the id of who is freed: ${freeable.map((other) => other.id).join(" or ")}.\n` : ""}${givable.length ? `     "give": they give the turn to handing one of their magic items to a hero beside them to keep, in a fight or out of one, and nothing is rolled. "target" is the id of who takes it: ${takers.map((other) => other.id).join(" or ")}. "gives" is the item's id: ${givable.map((item) => `${item.id} (${item.name})`).join(", ")}. A potion given for an ally to drink now is its Bonus Action, not "give".\n` : ""}     Sneaking past or after someone is "stealth", not "hide". Avoiding one hazard is a save, not "dodge". Running somewhere outside a fight is "none".
    - BONUS ACTIONS: beside the action above, the character may use one of their own Bonus Actions in the same turn. Set "bonus" to its id only when their words plainly use it, and leave it out otherwise. One given to someone else takes "bonusTarget", that ally's id.
@@ -1584,9 +1587,42 @@ Action: "${action}"
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, action: read })
         return { roll: null, ...(read ? { action: read } : {}), ...also }
       }
+      // Ready action (SRD 5.2.1 p. 187): prepare a triggered attack, Action spell (holding Concentration), or move.
+      if (pick.check === "ready" && self) {
+        const trigger: ReadyTrigger = pick.readyTrigger ?? "approaches"
+        const targetId = pick.target && pick.target !== self && here.has(pick.target) ? pick.target : undefined
+        const kind = pick.readyKind ?? (pick.spell ? "spell" : "attack")
+        let ready: ReadyAction | undefined
+        if (kind === "move") {
+          ready = { kind: "move", trigger, ...(targetId ? { target: targetId } : {}) }
+        } else if (kind === "spell") {
+          const pickedSpell = pick.spell?.trim()
+          const found = pickedSpell ? knownSpells.find((known) => known.spell.id === pickedSpell) : undefined
+          if (found) ready = { kind: "spell", spell: found.spell.id, slot: pick.slot ?? found.spell.level, trigger, ...(targetId ? { target: targetId } : {}) }
+        } else {
+          const pickedWeapon = pick.weapon?.trim()
+          const weapon = (pickedWeapon ? attacks.find((a) => a.id === pickedWeapon) : undefined) ?? attacks[0]
+          if (weapon) ready = { kind: "attack", weapon: weapon.id, trigger, ...(targetId ? { target: targetId } : {}) }
+        }
+        if (ready) {
+          const check = prepareReady({
+            characters: [{ ...character, id: self } as unknown as Parameters<typeof prepareReady>[0]["characters"][number]],
+            actorId: self,
+            ready,
+          })
+          if (check.problem) {
+            also.ruling = { name: "Cannot Ready", text: check.problem }
+            console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, action: "ready", refused: check.problem })
+            return { roll: null, ...also }
+          }
+          const read: TakenAction = { action: "ready", ready }
+          console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, action: read })
+          return { roll: null, action: read, ...also }
+        }
+      }
       // An action that takes no roll. Help names who it is for, and for a check the skill.
-      const taken = actionIds.find((id) => id === pick.check)
-      if (taken) {
+      const taken = actionIds.find((id) => id === pick.check && id !== "ready")
+      if (taken && taken !== "ready") {
         const skill = skillIdSchema.safeParse(pick.helps?.trim().toLowerCase())
         const helped = pick.target && pick.target !== self && here.has(pick.target) ? pick.target : undefined
         const read: TakenAction | undefined = taken !== "help" ? { action: taken } : helped ? { action: taken, target: helped, ...(skill.success ? { skill: skill.data } : {}) } : undefined

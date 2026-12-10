@@ -245,6 +245,7 @@ test("each standing order's answer, and the defaults", () => {
     counterspell: "when-it-matters",
     "hellish-rebuke": "when-it-matters",
     "feather-fall": "when-it-matters",
+    ready: "always",
   })
   // A class's reactions are taken when they matter.
   assert.deepEqual([ordered(undefined, "uncanny-dodge", true), ordered(undefined, "cutting-words", false)], [true, false])

@@ -467,7 +467,17 @@ export function endConcentration<T extends Bearer>(characters: readonly T[], cas
       // One the spell summoned is gone, one it dominated is their own again, and a shape it gave falls away (./masters).
       const freed = freedFrom((conditions.length ? { ...rest, conditions } : rest) as T, (spell, by) => spell === held && by === casterId)
       if (character.id !== casterId) return freed
-      const { concentration: __, ...done } = freed
+      // SRD 5.2.1 (Ready action): if Concentration breaks on a readied spell before its trigger occurs, the spell dissipates.
+      const heldPrefix = `ready:spell:${held}:`
+      const turnEffects = (freed as { turnEffects?: readonly TurnEffect[] }).turnEffects
+      const cleaned = turnEffects?.some((effect) => effect.id.startsWith(heldPrefix))
+        ? (() => {
+            const left = turnEffects.filter((effect) => !effect.id.startsWith(heldPrefix))
+            const { turnEffects: _, ...rest } = freed as T & { turnEffects?: readonly TurnEffect[] }
+            return (left.length ? { ...rest, turnEffects: left } : rest) as T
+          })()
+        : freed
+      const { concentration: __, ...done } = cleaned
       return done as T
     }),
     ended: spellById.get(held)?.name ?? held,

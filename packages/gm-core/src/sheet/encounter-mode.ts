@@ -268,14 +268,22 @@ export function reopenNpcs<C extends ModeCharacter>(characters: readonly C[]): C
  * Transitions an encounter into `combat`: rolls fresh initiative for every living character. Each hero keeps their
  * slot, so one mid-roll keeps their roll (`turnPhase`). An NPC who answered a beat earlier in the round is ready again
  * to take a Round 1 turn, all but the `instigator`, whose turn started the fight.
+ * Characters listed in `options.surprised` are passed `{ surprised: true }` to `rollFor` (Disadvantage on Initiative,
+ * SRD 5.2.1 p. 190).
  */
-export function enterCombat<C extends ModeCharacter>(characters: readonly C[], rollFor: (character: C) => number, instigator?: string): { mode: "combat"; characters: C[] } {
+export function enterCombat<C extends ModeCharacter>(
+  characters: readonly C[],
+  rollFor: (character: C, context?: { surprised: boolean }) => number,
+  instigator?: string,
+  options?: { surprised?: readonly string[] }
+): { mode: "combat"; characters: C[]; surprised: string[] } {
+  const surprisedSet = new Set(options?.surprised ?? [])
   const rolled = reopenNpcs(characters).map((c, i) => ({
     ...(c.id === instigator ? characters[i] : c),
-    initiative: rollFor(characters[i]),
+    initiative: rollFor(characters[i], { surprised: surprisedSet.has(characters[i].id) }),
   }))
   rolled.sort((a, b) => (b.initiative ?? 0) - (a.initiative ?? 0))
-  return { mode: "combat", characters: rolled }
+  return { mode: "combat", characters: rolled, surprised: [...surprisedSet] }
 }
 
 /** True when the turn's story recorded an attack roll beat. */

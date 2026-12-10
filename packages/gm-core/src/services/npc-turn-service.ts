@@ -16,7 +16,7 @@ import {
   wasAddressed,
 } from "../sheet/encounter-mode"
 import { hiddenFrom, searchRoll } from "../sheet/hiding"
-import { rollInitiative } from "../sheet/initiative"
+import { rollInitiative, surprisedByAmbush } from "../sheet/initiative"
 import { legendaryActionsOf, withLegendaryActionsRegained } from "../sheet/legendary-actions"
 import { moveBudget, takeMove } from "../sheet/moves"
 import { standingWords } from "../sheet/placement"
@@ -616,7 +616,13 @@ export function createNpcTurnService(ports: GmPorts) {
         if (inCombat(latest)) return true
         const merged = await ports.store.mergeTurn({ turnId, appendStory: beats, patchCharacters: diffCharacters(characters, legendary.characters), updatedAt: Date.now() })
         if (!fights) return false
-        const started = enterCombat(merged.characters as TurnCharacter[], (c) => rollInitiative(c, rollD20(), c.type === "pc" ? rollD20() : undefined), npc.id)
+        const ambush = surprisedByAmbush(merged.characters as TurnCharacter[], npc.id)
+        const started = enterCombat(
+          merged.characters as TurnCharacter[],
+          (c, ctx) => rollInitiative(c, rollD20(), rollD20(), ctx),
+          npc.id,
+          { surprised: ambush }
+        )
         await ports.store.mergeTurn({ turnId, mode: started.mode, patchCharacters: started.characters.map((c) => ({ id: c.id, character: c })), updatedAt: Date.now() })
         return true
       })
@@ -1025,7 +1031,12 @@ export function createNpcTurnService(ports: GmPorts) {
       })
       const startedCombat =
         !inCombat(turn) && (hadCombatBeat(freshBeats) || harmedOther(characters, legendary.characters, npc.id))
-          ? enterCombat(turnPatch.characters, (c) => rollInitiative(c, rollD20(), c.type === "pc" ? rollD20() : undefined), npc.id)
+          ? enterCombat(
+              turnPatch.characters,
+              (c, ctx) => rollInitiative(c, rollD20(), rollD20(), ctx),
+              npc.id,
+              { surprised: surprisedByAmbush(turnPatch.characters, npc.id) }
+            )
           : undefined
       const patched = startedCombat ? { ...turnPatch, mode: startedCombat.mode, characters: startedCombat.characters } : turnPatch
 

@@ -2,7 +2,7 @@ import { skillIdSchema } from "@d20/srd"
 import { z } from "zod"
 
 /** The actions of a turn that take no roll of their own. Hide is a roll, so it is not one of these (./actions). */
-export const actionIds = ["dodge", "help", "dash", "disengage"] as const
+export const actionIds = ["dodge", "help", "dash", "disengage", "ready"] as const
 export type ActionId = (typeof actionIds)[number]
 
 /**
@@ -81,7 +81,7 @@ export const positionSchema = z.strictObject({ x: z.number(), y: z.number() })
  * The reactions every character may have, beside a class's own, which its class file names (./classes): "uncanny-dodge",
  * "cutting-words".
  */
-export const reactionIds = ["opportunity-attack", "shield", "parry", "counterspell", "hellish-rebuke", "feather-fall"] as const
+export const reactionIds = ["opportunity-attack", "shield", "parry", "counterspell", "hellish-rebuke", "feather-fall", "ready"] as const
 export const reactionIdSchema = z.string()
 export type ReactionId = z.infer<typeof reactionIdSchema>
 

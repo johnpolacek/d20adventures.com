@@ -8,7 +8,7 @@ import { createNarrativeGenerationService } from "../services/narrative-generati
 import { characterKey, createNpcTurnService } from "../services/npc-turn-service"
 import { primaryReadingOf, readingStartsCombat } from "../services/roll-requirement-service"
 import { enterCombat, hadCombatBeat, harmedOther, inCombat, isOpenSpotlight, isParallelExploration, type ReplyTarget, reopenNpcs, type SpotlightMode } from "../sheet/encounter-mode"
-import { rollInitiative } from "../sheet/initiative"
+import { rollInitiative, surprisedByAmbush } from "../sheet/initiative"
 import {
   attuneItem,
   equipArmor,
@@ -80,10 +80,16 @@ export function createAdventure(ports: GmPorts) {
 
   // Switches an exploration turn into combat and rolls fresh initiative when blades come out. Merged, never written
   // whole, so another hero's beat committed meanwhile is kept.
-  async function startCombatIfNeeded(turnId: string): Promise<boolean> {
+  async function startCombatIfNeeded(turnId: string, instigatorId?: string): Promise<boolean> {
     const latest = await ports.store.getTurn({ turnId })
     if (!latest || inCombat(latest)) return false
-    const started = enterCombat(latest.characters as TurnCharacter[], (c) => rollInitiative(c, rollD20(), c.type === "pc" ? rollD20() : undefined))
+    const ambush = surprisedByAmbush(latest.characters as TurnCharacter[], instigatorId)
+    const started = enterCombat(
+      latest.characters as TurnCharacter[],
+      (c, ctx) => rollInitiative(c, rollD20(), rollD20(), ctx),
+      undefined,
+      { surprised: ambush }
+    )
     await ports.store.mergeTurn({ turnId, mode: started.mode, patchCharacters: started.characters.map((c) => ({ id: c.id, character: c })), updatedAt: Date.now() })
     return true
   }
@@ -252,7 +258,7 @@ export function createAdventure(ports: GmPorts) {
           rollRequirement:
             primary.kind === "roll" ? (target && primary.roll ? { ...primary.roll, target } : primary.roll) : primary.kind === "cast" ? primary.cast : primary.kind === "feature" ? primary.feature : undefined,
         })
-        if (!inCombat(latest) && readingStartsCombat(reading)) await startCombatIfNeeded(turnId)
+        if (!inCombat(latest) && readingStartsCombat(reading)) await startCombatIfNeeded(turnId, characterId)
         const done = await after({ inFocus })
         return { ...done, focusId, inFocus }
       })
@@ -434,7 +440,7 @@ export function createAdventure(ports: GmPorts) {
         })
       }
       if (!inCombat(turn) && (hadCombatBeat(newBeats) || harmedOther(turn.characters as TurnCharacter[], resolution.characters, characterId))) {
-        await startCombatIfNeeded(turnId)
+        await startCombatIfNeeded(turnId, characterId)
       }
     })
     if (resolution.updatedHeroSheet) {
@@ -527,7 +533,7 @@ export function createAdventure(ports: GmPorts) {
           })
         }
         if (!inCombat(turn) && (hadCombatBeat(newBeats) || harmedOther(turn.characters as TurnCharacter[], rollResolution.characters, characterId))) {
-          await startCombatIfNeeded(turnId)
+          await startCombatIfNeeded(turnId, characterId)
         }
         const afterChar = rollResolution.characters.find((c) => c.id === characterId)
         const done = !!afterChar && slotOf(afterChar).phase === "complete"
