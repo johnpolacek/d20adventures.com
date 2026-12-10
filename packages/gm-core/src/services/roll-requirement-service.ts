@@ -58,6 +58,7 @@ import { blockActionsOf, blockActionWords } from "../sheet/stat-block-actions"
 import { activePocketsOf, type CrimeCharacter, evaluatePickpocket, pocketsWords } from "../sheet/crime"
 import { type HazardActionKind, type HazardCharacter, evaluateHazardAction, hazardsWords } from "../sheet/hazards"
 import { type DetectSkill, type EncounterHazards, type HazardRuntimeState, puzzleSkillSchema } from "../sheet/hazards-state"
+import { evaluatePropAction, type PropActionKind, type PropAttempt } from "../sheet/props"
 import { evaluatePuzzleAction, type PuzzleAttempt } from "../sheet/puzzles"
 import { carriedToolsOf, carriesTool, isToolId, toolById, toolPromptLines } from "../sheet/tools"
 import { actionIds } from "../sheet/turn-effect"
@@ -244,6 +245,8 @@ export type TurnReading = {
   autoUnlock?: { state: HazardRuntimeState; beat: StoryBeat; worldEffects?: WorldStateEffects }
   /** An engine-checked puzzle attempt resolved deterministically without a dice roll (riddle, sequence, item-slot, or free inspect). */
   puzzleAttempt?: PuzzleAttempt
+  /** An engine-tracked interactive prop action (open/close/loot/lock/unlock/pull/read) resolved deterministically. */
+  propAttempt?: PropAttempt
 }
 
 // How a spell that stays on the floor is put, for the read's list of spells: a wall across the way to the one named, or
@@ -821,7 +824,8 @@ ${leapers.length ? `   - ${leapers.join(" and ")} ${leapers.length > 1 ? "telepo
     options?.encounter?.locks?.length ||
       options?.encounter?.traps?.length ||
       options?.encounter?.secrets?.length ||
-      options?.encounter?.puzzles?.length
+      options?.encounter?.puzzles?.length ||
+      options?.encounter?.props?.length
   )
   if (character.sheet && (hasCarriedTools || hasHazards)) {
     const lines = toolPromptLines(character.sheet)
@@ -833,11 +837,15 @@ ${leapers.length ? `   - ${leapers.join(" and ")} ${leapers.length > 1 ? "telepo
     const hw = hazardsWords(encId, options.encounter, options.hazards)
     if (hw) {
       const hasPuzzles = Boolean(options.encounter.puzzles?.length)
+      const hasProps = Boolean(options.encounter.props?.length)
       const puzzleGuide = hasPuzzles
         ? `\n     When the hero tries to solve or inspect one of the listed puzzles, set "hazardId" to its id and "hazardAction" to "solve" (when answering a riddle, engaging sequence elements, fitting an item, or making a skill-challenge attempt) or "inspect" (when studying it for a hint). For a riddle, set "puzzleAnswer" to the exact word/phrase they answer. For a sequence, set "puzzleSequence" to the ordered list of element ids they engage. For a skill-challenge or inspect check, also set "check" to the matching skill they use. Never judge riddle answers or sequence order yourself — the engine checks them deterministically.`
         : ""
+      const propGuide = hasProps
+        ? `\n     When the hero opens, closes, loots, locks, unlocks (with a key), pulls, or reads one of the listed doors, chests, levers, or books, set "hazardId" to its id and "hazardAction" to "open", "close", "loot", "lock", "unlock", "pull", or "read". The engine enforces locks, keys, traps on open/pull, one-time chest loot, and book text deterministically.`
+        : ""
       blocks.push(
-        `${hw}\n     When the hero tries to detect/inspect, pick, force, or disarm one of the listed locks, traps, or secrets, set "hazardId" to its id and "hazardAction" to what they actually attempt ("detect", "pick", "force", or "disarm" — report "disarm" even if a trap is still hidden so the engine refuses it cleanly instead of switching it to a detect check). The engine checks whether they carry Thieves' Tools, refuses disarming an undetected trap, enforces trap-before-lock springing, and sets the exact DC.${puzzleGuide}`
+        `${hw}\n     When the hero tries to detect/inspect, pick, force, or disarm one of the listed locks, traps, or secrets, set "hazardId" to its id and "hazardAction" to what they actually attempt ("detect", "pick", "force", or "disarm" — report "disarm" even if a trap is still hidden so the engine refuses it cleanly instead of switching it to a detect check). The engine checks whether they carry Thieves' Tools, refuses disarming an undetected trap, enforces trap-before-lock springing, and sets the exact DC.${puzzleGuide}${propGuide}`
       )
     }
     const pw = pocketsWords(encId, options.encounter, options.hazards, (options.present ?? []) as unknown as CrimeCharacter[])
@@ -894,8 +902,10 @@ Action: "${action}"
         ...(options?.encounter?.traps?.map((t) => t.id) ?? []),
         ...(options?.encounter?.secrets?.map((s) => s.id) ?? []),
         ...(options?.encounter?.puzzles?.map((p) => p.id) ?? []),
+        ...(options?.encounter?.props?.map((p) => p.id) ?? []),
       ]
       const hasPuzzles = Boolean(options?.encounter?.puzzles?.length)
+      const hasProps = Boolean(options?.encounter?.props?.length)
       const hasRiddlePuzzle = Boolean(options?.encounter?.puzzles?.some((p) => p.kind === "riddle"))
       const sequenceElements = [
         ...new Set(options?.encounter?.puzzles?.flatMap((p) => (p.kind === "sequence" ? (p.elements ?? []) : [])) ?? []),
@@ -914,20 +924,28 @@ Action: "${action}"
           .describe('For an ability or skill check that uses a tool (e.g. picking a lock or disarming a trap with "thieves-tools"): the tool\'s SRD id. Omit when no tool is used')
       }
       if (hazardIds.length) {
+        const actionMenu: string[] = [
+          "detect",
+          "pick",
+          "force",
+          "disarm",
+          ...(hasPuzzles ? ["solve", "inspect"] : []),
+          ...(hasProps ? ["open", "close", "loot", "lock", "unlock", "pull", "read"] : []),
+        ]
         chosen.hazardId = z
           .enum([...new Set(hazardIds)] as [string, ...string[]])
           .optional()
           .describe(
-            hasPuzzles
-              ? "For interacting with a listed scene lock, trap, secret, or puzzle: its id"
+            hasPuzzles || hasProps
+              ? "For interacting with a listed scene lock, trap, secret, puzzle, or prop: its id"
               : "For interacting with a listed scene lock, trap, or secret: its id"
           )
         chosen.hazardAction = z
-          .enum(hasPuzzles ? ["detect", "pick", "force", "disarm", "solve", "inspect"] : ["detect", "pick", "force", "disarm"])
+          .enum(actionMenu as [string, ...string[]])
           .optional()
           .describe(
-            hasPuzzles
-              ? 'For "hazardId": "detect" to search/spot, "pick" to pick a lock, "force" to break open, "disarm" to disarm a trap, "solve" to answer/engage/attempt a puzzle, or "inspect" to study a puzzle for a hint'
+            hasPuzzles || hasProps
+              ? 'For "hazardId": "detect", "pick", "force", "disarm" for locks/traps/secrets; "solve" or "inspect" for puzzles; "open", "close", "loot", "lock", "unlock", "pull", or "read" for doors, chests, levers, and books'
               : 'For "hazardId": "detect" to search/inspect, "pick" to pick a lock, "force" to break open, or "disarm" when attempting to disarm a trap (even if still hidden)'
           )
         if (hasRiddlePuzzle) {
@@ -1741,6 +1759,33 @@ Action: "${action}"
             hazardDifficulty = puzzleEval.dc
             hazardRollType = puzzleEval.rollType
             hazardRef = puzzleEval.hazard
+          }
+        } else if (
+          !evalResult &&
+          (pickedHazardAction === "open" ||
+            pickedHazardAction === "close" ||
+            pickedHazardAction === "loot" ||
+            pickedHazardAction === "lock" ||
+            pickedHazardAction === "unlock" ||
+            pickedHazardAction === "pull" ||
+            pickedHazardAction === "read")
+        ) {
+          const propEval = evaluatePropAction({
+            encounterId: options.encounterId ?? "",
+            encounter: options.encounter,
+            state: options.hazards,
+            character: { ...character, id: self } as unknown as HazardCharacter,
+            propId: pickedHazardId,
+            action: pickedHazardAction as PropActionKind,
+          })
+          if (propEval?.kind === "ruling") {
+            also.ruling = propEval.ruling
+            console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: propEval.ruling.name })
+            return { roll: null, ...also }
+          }
+          if (propEval?.kind === "prop-attempt") {
+            console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, propAttempt: propEval.attempt })
+            return { roll: null, propAttempt: propEval.attempt, ...also }
           }
         }
       }

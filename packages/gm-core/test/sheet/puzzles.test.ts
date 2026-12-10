@@ -598,7 +598,7 @@ describe("engine-checked puzzles", () => {
         ],
       }
       const words = hazardsWords(encId, combo)
-      assert.match(words, /PUZZLES \(engine-tracked\)/)
+      assert.match(words, /PUZZLES & PROPS \(engine-tracked\)/)
       assert.match(words, /Puzzle "shadow-riddle"/)
       assert.match(words, /Elements: \[wolf, owl, stag\]/)
       // Must NOT leak the secret answer or solution order

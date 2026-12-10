@@ -1,7 +1,8 @@
 import { z } from "zod"
 
 // Pure, Convex-safe (ES2021, zero @d20/srd imports) authored definitions and runtime state for
-// engine-tracked locks, traps, hidden secrets, puzzles, and pickpocketable NPC pockets.
+// engine-tracked locks, traps, hidden secrets, puzzles, interactive props (doors/chests/levers/books),
+// and pickpocketable NPC pockets.
 
 const packEntrySchema = z.object({
   id: z.string().min(1),
@@ -68,6 +69,18 @@ export const puzzleSkillSchema = z.enum([
   "survival",
 ])
 export type PuzzleSkill = z.infer<typeof puzzleSkillSchema>
+
+export const propKindSchema = z.enum(["door", "chest", "lever", "book"])
+export type PropKind = z.infer<typeof propKindSchema>
+
+export const propStateSchema = z.object({
+  open: z.boolean().optional(),
+  locked: z.boolean().optional(),
+  looted: z.boolean().optional(),
+  pulled: z.boolean().optional(),
+  read: z.boolean().optional(),
+})
+export type PropState = z.infer<typeof propStateSchema>
 
 const hazardLootEntrySchema = z.object({
   id: z.string().min(1),
@@ -193,6 +206,38 @@ export const puzzleDefSchema = z.object({
 })
 export type PuzzleDef = z.infer<typeof puzzleDefSchema>
 
+export const propDefSchema = z.object({
+  id: z.string().min(1).max(80),
+  label: z.string().min(1).max(120),
+  kind: propKindSchema,
+  hotspotId: z.string().min(1).optional(),
+  /** Initial state overrides (defaults: door/chest closed, lever unpulled, book unread; locked defaults true if `lockId` or `keyItemId` is set). */
+  startsOpen: z.boolean().optional(),
+  startsLocked: z.boolean().optional(),
+  /** Optional linked LockDef id in the same encounter (picking/forcing/unlocking syncs lock state). */
+  lockId: z.string().min(1).optional(),
+  /** Optional carried pack/item key id that unlocks or locks this prop without a roll. */
+  keyItemId: z.string().min(1).optional(),
+  /** Optional linked TrapDef id in the same encounter that springs if opened/pulled while armed. */
+  trapId: z.string().min(1).optional(),
+  /** Engine-tracked loot awarded once when looted (chests, desks, hidden compartments). */
+  loot: z.array(hazardLootEntrySchema).optional(),
+  /** Text revealed deterministically when read (books, journals, ledgers, letters). */
+  readText: z.string().min(1).max(800).optional(),
+  /** Levers: whether pulling again toggles it back (default false = one-shot latch). */
+  toggleable: z.boolean().optional(),
+  /** Levers: optional door/chest prop id in the same encounter opened/unlocked when pulled. */
+  activatesPropId: z.string().min(1).optional(),
+  /** Levers: optional lock id in the same encounter unlocked when pulled. */
+  unlocksLockId: z.string().min(1).optional(),
+  /** Optional declared world flag set when opened, looted, pulled, or read. */
+  setsFlag: z.string().min(1).optional(),
+  /** Optional hidden hotspot id unhidden when opened, pulled, or read. */
+  revealsHotspotId: z.string().min(1).optional(),
+  note: z.string().max(300).optional(),
+})
+export type PropDef = z.infer<typeof propDefSchema>
+
 export const pocketItemDefSchema = z.object({
   id: z.string().min(1).max(80),
   npcId: z.string().min(1),
@@ -216,6 +261,7 @@ export const hazardRuntimeStateSchema = z.object({
   secrets: z.record(z.string(), secretStatusSchema).default({}),
   stolen: z.array(z.string()).default([]),
   puzzles: z.record(z.string(), puzzleProgressSchema).optional(),
+  props: z.record(z.string(), propStateSchema).optional(),
 })
 export type HazardRuntimeState = z.infer<typeof hazardRuntimeStateSchema>
 
@@ -224,6 +270,7 @@ export type EncounterHazards = {
   traps?: readonly TrapDef[]
   secrets?: readonly SecretDef[]
   puzzles?: readonly PuzzleDef[]
+  props?: readonly PropDef[]
   pockets?: readonly PocketItemDef[]
 }
 
@@ -251,12 +298,17 @@ export function normalizeHazardState(raw?: Partial<HazardRuntimeState> | null): 
           ])
         )
       : undefined
+  const props =
+    raw.props && Object.keys(raw.props).length
+      ? Object.fromEntries(Object.entries(raw.props).map(([k, v]) => [k, { ...v }]))
+      : undefined
   return {
     locks: raw.locks ? { ...raw.locks } : {},
     traps: raw.traps ? { ...raw.traps } : {},
     secrets: raw.secrets ? { ...raw.secrets } : {},
     stolen: Array.isArray(raw.stolen) ? [...raw.stolen] : [],
     ...(puzzles ? { puzzles } : {}),
+    ...(props ? { props } : {}),
   }
 }
 
@@ -343,8 +395,59 @@ export function puzzlePromptLines(
   return lines
 }
 
+export function propStateOf(
+  state: Partial<HazardRuntimeState> | undefined,
+  encounterId: string,
+  prop: Pick<PropDef, "id" | "kind" | "startsOpen" | "startsLocked" | "lockId" | "keyItemId">
+): Required<PropState> {
+  const stored = state?.props?.[hazardKey(encounterId, prop.id)]
+  const linkedLock = prop.lockId ? state?.locks?.[hazardKey(encounterId, prop.lockId)] : undefined
+  const defaultLocked = prop.startsLocked ?? Boolean(prop.lockId || prop.keyItemId)
+  const locked =
+    linkedLock !== undefined
+      ? linkedLock === "locked"
+      : stored?.locked !== undefined
+        ? stored.locked
+        : defaultLocked
+  const open = stored?.open ?? Boolean(prop.startsOpen)
+  return {
+    open,
+    locked,
+    looted: Boolean(stored?.looted),
+    pulled: Boolean(stored?.pulled),
+    read: Boolean(stored?.read),
+  }
+}
+
+export function propPromptLines(
+  encounterId: string,
+  encounter: EncounterHazards | undefined,
+  state: Partial<HazardRuntimeState> | undefined
+): string[] {
+  if (!encounter?.props?.length) return []
+  const lines: string[] = []
+  for (const prop of encounter.props) {
+    const st = propStateOf(state, encounterId, prop)
+    const note = prop.note ? ` ${prop.note}` : ""
+    if (prop.kind === "door") {
+      const lockNote = prop.lockId ? ` [lock "${prop.lockId}"]` : ""
+      lines.push(`- Door "${prop.id}" (${prop.label}): ${st.open ? "open" : "closed"}, ${st.locked ? "locked" : "unlocked"}.${lockNote}${note}`)
+    } else if (prop.kind === "chest") {
+      const lockNote = prop.lockId ? ` [lock "${prop.lockId}"]` : ""
+      const lootNote = prop.loot?.length ? (st.looted ? ", looted (empty)" : ", unlooted") : ""
+      lines.push(`- Chest "${prop.id}" (${prop.label}): ${st.open ? "open" : "closed"}, ${st.locked ? "locked" : "unlocked"}${lootNote}.${lockNote}${note}`)
+    } else if (prop.kind === "lever") {
+      lines.push(`- Lever "${prop.id}" (${prop.label}): ${st.pulled ? "pulled" : "unpulled"}${prop.toggleable ? " (toggleable)" : ""}.${note}`)
+    } else {
+      const readDetail = st.read && prop.readText ? ` — "${prop.readText}"` : ""
+      lines.push(`- Book "${prop.id}" (${prop.label}): ${st.read ? "read" : "unread"}${readDetail}.${note}`)
+    }
+  }
+  return lines
+}
+
 /**
- * Hotspot ids in `encounter` that have been uncovered via Passive Perception, active Search, Detect Magic, or solved puzzles,
+ * Hotspot ids in `encounter` that have been uncovered via Passive Perception, active Search, Detect Magic, solved puzzles, or activated props,
  * so `activeHotspots()` can unhide `hidden: true` props/exits on stage immediately.
  */
 export function revealedHotspotIds(
@@ -373,6 +476,11 @@ export function revealedHotspotIds(
     if (puzzle.hotspotId && puzzleStatusOf(state, encounterId, puzzle.id) === "solved") {
       revealed.add(puzzle.hotspotId)
     }
+  }
+  for (const prop of encounter.props ?? []) {
+    if (!prop.revealsHotspotId) continue
+    const st = propStateOf(state, encounterId, prop)
+    if (st.open || st.pulled || st.read) revealed.add(prop.revealsHotspotId)
   }
   return revealed
 }

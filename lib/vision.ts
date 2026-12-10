@@ -98,7 +98,7 @@ export const visionThemes: VisionTheme[] = [
           no("Travel to any discovered place by picking it on the map", 3),
           no("Optional places off the main path in every adventure", 3),
           no("At least 3 hubs across the campaign", 3),
-          no("Doors, chests, levers and books the engine tracks: open, loot, lock, read", 8),
+          yes("Doors, chests, levers and books the engine tracks: open, loot, lock, read", 8),
           no("Clickable hotspots and named exits in every exploration scene", 8),
         ],
       },

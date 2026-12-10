@@ -102,6 +102,30 @@ secrets:
       - id: "thaddeus-study-coin"
         copper: 2500
     summary: "Behind the heavy tapestry lies a narrow private study holding a cot, Asterian law books, and a concealed drawer with 25 gp in Blackthorn coin."
+props:
+  - id: "mahogany-desk-drawer"
+    label: "Mahogany Desk Drawer"
+    kind: "chest"
+    hotspotId: "desk"
+    lockId: "desk-drawer-lock"
+    trapId: "desk-lightning-ward"
+    setsFlag: "mansion.foundJournal"
+    loot:
+      - id: "thaddeus-desk-purse"
+        copper: 1500
+    note: "Rune-engraved locked drawer holding Thaddeus's black-leather ledger and 15 gp."
+  - id: "blackthorn-ledger"
+    label: "Thaddeus's Black-Leather Ledger"
+    kind: "book"
+    hotspotId: "desk"
+    setsFlag: "mansion.foundJournal"
+    readText: "Thaddeus's ledger tracks illicit Valkaran relic shipments acquired through a hidden faction in Faelendar — including the Oath Stone — and covert payments routed through Kordavos's dockside warehouses."
+    note: "Encrypted black-leather account book kept inside Thaddeus's mahogany desk."
+  - id: "private-study-door"
+    label: "Private Study Door"
+    kind: "door"
+    hotspotId: "tapestry"
+    note: "A narrow wooden door hidden behind the heavy wall tapestry, leading into Thaddeus's private study."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726695978966"
 ---
 

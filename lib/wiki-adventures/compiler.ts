@@ -1,5 +1,5 @@
 import { sheetProblems } from "@d20/gm-core/sheet/derive"
-import { lockDefSchema, pocketItemDefSchema, puzzleDefSchema, secretDefSchema, trapDefSchema } from "@d20/gm-core/sheet/hazards-state"
+import { lockDefSchema, pocketItemDefSchema, propDefSchema, puzzleDefSchema, secretDefSchema, trapDefSchema } from "@d20/gm-core/sheet/hazards-state"
 import { lootProblems, lootSchema } from "@d20/gm-core/sheet/loot"
 import { merchantDefSchema, merchantProblems } from "@d20/gm-core/sheet/merchants"
 import { isToolId } from "@d20/gm-core/sheet/tools"
@@ -127,11 +127,12 @@ const commonFrontmatterSchema = z.object({
   loot: z.array(z.unknown()).optional(),
   // Authored merchants present in this encounter, validated against SRD items/prices and encounter NPCs.
   merchants: z.array(z.unknown()).optional(),
-  // Authored engine-tracked locks, traps, hidden secrets, puzzles, and pickpocketable NPC items.
+  // Authored engine-tracked locks, traps, hidden secrets, puzzles, interactive props, and pickpocketable NPC items.
   locks: z.array(z.unknown()).optional(),
   traps: z.array(z.unknown()).optional(),
   secrets: z.array(z.unknown()).optional(),
   puzzles: z.array(z.unknown()).optional(),
+  props: z.array(z.unknown()).optional(),
   pockets: z.array(z.unknown()).optional(),
   // Deterministic world-state mutations, allowlists, condition-gated variants, and per-transition rules.
   onEnter: worldStateEffectsSchema.optional(),
@@ -303,6 +304,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.traps?.length ? { traps: frontmatter.traps.flatMap((entry) => trapDefSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.secrets?.length ? { secrets: frontmatter.secrets.flatMap((entry) => secretDefSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.puzzles?.length ? { puzzles: frontmatter.puzzles.flatMap((entry) => puzzleDefSchema.safeParse(entry).data ?? []) } : {}),
+      ...(frontmatter.props?.length ? { props: frontmatter.props.flatMap((entry) => propDefSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.pockets?.length ? { pockets: frontmatter.pockets.flatMap((entry) => pocketItemDefSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.onEnter ? { onEnter: frontmatter.onEnter } : {}),
       ...(frontmatter.onLeave?.length ? { onLeave: frontmatter.onLeave } : {}),
@@ -489,6 +491,51 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
           message: `Puzzle ${typeof (entry as { id?: unknown })?.id === "string" ? `"${(entry as { id: string }).id}"` : "entry"}: ${problem}.`,
           aiFixable: false,
         })
+    }
+    const propIds = new Set<string>()
+    const parsedProps: { id: string; activatesPropId?: string }[] = []
+    const authoredProps = Array.isArray(file.frontmatter.props) ? (file.frontmatter.props as unknown[]) : []
+    for (const entry of authoredProps) {
+      const read = propDefSchema.safeParse(entry)
+      const problems: string[] = read.success
+        ? [
+            ...(propIds.has(read.data.id) ? [`duplicate prop id "${read.data.id}"`] : []),
+            ...(lockIds.has(read.data.id) || trapIds.has(read.data.id) || secretIds.has(read.data.id) || puzzleIds.has(read.data.id)
+              ? [`prop id "${read.data.id}" collides with another hazard id in this encounter`]
+              : []),
+            ...(read.data.lockId && !lockIds.has(read.data.lockId) ? [`references unknown lockId "${read.data.lockId}"`] : []),
+            ...(read.data.unlocksLockId && !lockIds.has(read.data.unlocksLockId) ? [`references unknown unlocksLockId "${read.data.unlocksLockId}"`] : []),
+            ...(read.data.trapId && !trapIds.has(read.data.trapId) ? [`references unknown trapId "${read.data.trapId}"`] : []),
+            ...(read.data.kind === "book" && !read.data.readText ? [`book prop requires non-empty "readText"`] : []),
+          ]
+        : [read.error.issues.map((i) => `${i.path.join(".") || "prop"} ${i.message}`).join(", ")]
+      if (read.success) {
+        propIds.add(read.data.id)
+        parsedProps.push(read.data)
+      }
+      for (const problem of problems)
+        findings.push({
+          code: "hazard.invalid",
+          severity: "error",
+          sourcePath: encounter.sourcePath,
+          sourceId: encounter.id,
+          sourceType: "encounter",
+          message: `Prop ${typeof (entry as { id?: unknown })?.id === "string" ? `"${(entry as { id: string }).id}"` : "entry"}: ${problem}.`,
+          aiFixable: false,
+        })
+    }
+    for (const prop of parsedProps) {
+      if (prop.activatesPropId && !propIds.has(prop.activatesPropId)) {
+        findings.push({
+          code: "hazard.invalid",
+          severity: "error",
+          sourcePath: encounter.sourcePath,
+          sourceId: encounter.id,
+          sourceType: "encounter",
+          message: `Prop "${prop.id}": references unknown activatesPropId "${prop.activatesPropId}".`,
+          aiFixable: false,
+        })
+      }
     }
     const pocketIds = new Set<string>()
     const authoredPockets = Array.isArray(file.frontmatter.pockets) ? (file.frontmatter.pockets as unknown[]) : []

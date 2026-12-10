@@ -200,12 +200,21 @@ export const puzzleProgressValidator = v.object({
   hintRevealed: v.optional(v.boolean()),
 })
 
+export const propStateValidator = v.object({
+  open: v.optional(v.boolean()),
+  locked: v.optional(v.boolean()),
+  looted: v.optional(v.boolean()),
+  pulled: v.optional(v.boolean()),
+  read: v.optional(v.boolean()),
+})
+
 export const hazardRuntimeStateValidator = v.object({
   locks: v.record(v.string(), v.union(v.literal("locked"), v.literal("unlocked"), v.literal("broken"))),
   traps: v.record(v.string(), v.union(v.literal("hidden"), v.literal("detected"), v.literal("disarmed"), v.literal("sprung"))),
   secrets: v.record(v.string(), v.union(v.literal("hidden"), v.literal("found"))),
   stolen: v.array(v.string()),
   puzzles: v.optional(v.record(v.string(), puzzleProgressValidator)),
+  props: v.optional(v.record(v.string(), propStateValidator)),
 })
 
 export const crimeIncidentValidator = v.object({

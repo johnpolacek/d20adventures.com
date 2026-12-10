@@ -8,6 +8,7 @@ import { type ActiveHotspot, activeHotspots, type EncounterMode, type ModeCharac
 import { bonusDisengages } from "../sheet/features"
 import { type HazardCharacter } from "../sheet/hazards"
 import { type EncounterHazards, type HazardRuntimeState, revealedHotspotIds } from "../sheet/hazards-state"
+import { resolvePropAttempt } from "../sheet/props"
 import { resolvePuzzleAttempt } from "../sheet/puzzles"
 import { heard } from "../sheet/hiding"
 import { ordered } from "../sheet/reactions"
@@ -178,8 +179,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
    * turn is lost.
    */
   async function applyReading(args: { turnId: string; characterId: string; reading: TurnReading; rules?: DeathRules; lighting?: Lighting }): Promise<{ fell?: true }> {
-    const { action, bonus, spendsBonus, move, moveAfter, ruling, rest, choices, loud, autoUnlock, puzzleAttempt } = args.reading
-    if (!action && !bonus && !spendsBonus && !move && !moveAfter && !ruling && !rest && !choices && !loud && !autoUnlock && !puzzleAttempt) return {}
+    const { action, bonus, spendsBonus, move, moveAfter, ruling, rest, choices, loud, autoUnlock, puzzleAttempt, propAttempt } = args.reading
+    if (!action && !bonus && !spendsBonus && !move && !moveAfter && !ruling && !rest && !choices && !loud && !autoUnlock && !puzzleAttempt && !propAttempt) return {}
     const turn = await ports.store.getTurn({ turnId: args.turnId })
     if (!turn) throw new Error("Turn not found")
     // The move comes first: the hero stands where it took them before anything else of the turn is resolved. Those
@@ -301,32 +302,56 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       name: restName(effectiveRest ?? "short"),
       text: facts.join(" "),
     }))
-    // Instant engine-checked puzzle resolution (riddle, sequence, item-slot, or free inspect hint).
+    // Instant engine-checked puzzle or interactive prop resolution (riddle, sequence, item-slot, door/chest/lever/book).
     let puzzleBeats: StoryBeat[] = []
     let puzzleHazards: HazardRuntimeState | undefined
     let puzzleWorldEffects: WorldStateEffects | undefined
     let puzzleUpdatedHeroSheet: Sheet | undefined
-    if (puzzleAttempt) {
+    if (puzzleAttempt || propAttempt) {
       const adv = await ports.store.getAdventure({ adventureId: turn.adventureId })
       if (adv && isLocalWikiAdventure(adv.settingId, adv.planId)) {
         const { artifacts } = await loadWikiAdventureRuntime(adv.settingId, adv.planId)
         const encounter = artifacts.encounters[turn.encounterId]
-        const resolved = resolvePuzzleAttempt({
-          encounterId: turn.encounterId,
-          encounter,
-          attempt: puzzleAttempt,
-          actorId: args.characterId,
-          characters: characters as unknown as HazardCharacter[],
-          state: adv.hazards,
-          d20: rollD20,
-          roll: rollDie,
-          by: { step: "reply", character: args.characterId },
-        })
-        characters = resolved.characters as unknown as TurnCharacter[]
-        puzzleBeats = resolved.beats
-        puzzleHazards = resolved.state
-        if (resolved.worldEffects.setFlags) puzzleWorldEffects = resolved.worldEffects
-        if (resolved.updatedHeroSheet) puzzleUpdatedHeroSheet = resolved.updatedHeroSheet
+        let curHazards = adv.hazards
+        if (puzzleAttempt) {
+          const resolved = resolvePuzzleAttempt({
+            encounterId: turn.encounterId,
+            encounter,
+            attempt: puzzleAttempt,
+            actorId: args.characterId,
+            characters: characters as unknown as HazardCharacter[],
+            state: curHazards,
+            d20: rollD20,
+            roll: rollDie,
+            by: { step: "reply", character: args.characterId },
+          })
+          characters = resolved.characters as unknown as TurnCharacter[]
+          puzzleBeats.push(...resolved.beats)
+          curHazards = resolved.state
+          puzzleHazards = resolved.state
+          if (resolved.worldEffects.setFlags) puzzleWorldEffects = resolved.worldEffects
+          if (resolved.updatedHeroSheet) puzzleUpdatedHeroSheet = resolved.updatedHeroSheet
+        }
+        if (propAttempt) {
+          const resolved = resolvePropAttempt({
+            encounterId: turn.encounterId,
+            encounter,
+            attempt: propAttempt,
+            actorId: args.characterId,
+            characters: characters as unknown as HazardCharacter[],
+            state: curHazards,
+            d20: rollD20,
+            roll: rollDie,
+            by: { step: "reply", character: args.characterId },
+          })
+          characters = resolved.characters as unknown as TurnCharacter[]
+          puzzleBeats.push(...resolved.beats)
+          puzzleHazards = resolved.state
+          if (resolved.worldEffects.setFlags) {
+            puzzleWorldEffects = { setFlags: { ...(puzzleWorldEffects?.setFlags ?? {}), ...resolved.worldEffects.setFlags } }
+          }
+          if (resolved.updatedHeroSheet) puzzleUpdatedHeroSheet = resolved.updatedHeroSheet
+        }
       }
     }
     if (!used?.beats.length && !taken?.fact && !move && !afterBeats.length && !spendsBonus && !effectiveRuling && !resting && !choices && !noise?.text && !autoUnlock && !puzzleBeats.length) return {}
