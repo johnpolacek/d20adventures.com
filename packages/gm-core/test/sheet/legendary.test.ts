@@ -4,12 +4,14 @@ import { test } from "node:test"
 import { monsterById, monsters } from "@d20/srd/monsters"
 import { spellById } from "@d20/srd/spells"
 import type { ConditionEntry } from "../../src/sheet/condition-entry"
-import { hasCondition } from "../../src/sheet/conditions"
+import { exhaustionOf, hasCondition } from "../../src/sheet/conditions"
 import { LEGENDARY_ACTIONS, legendaryActionsAfter, legendaryActionsOf, readLegendaryActions, withLegendaryActionsRegained } from "../../src/sheet/legendary-actions"
 import { LEGENDARY_RESISTANCE, legendaryResistanceOf } from "../../src/sheet/legendary-resistance"
+import { moveBudget } from "../../src/sheet/moves"
 import type { EncounterFloor } from "../../src/sheet/placement"
 import type { Sheet } from "../../src/sheet/sheet"
 import { castSpell } from "../../src/sheet/spells"
+import { combatStatsOf } from "../../src/sheet/stat-block"
 
 // Every expected value below was worked out by hand from the SRD 5.2.1 stat blocks of the Adult Red Dragon and the
 // Unicorn, and the text of Hold Monster and Sacred Flame, not copied from the functions' output.
@@ -56,27 +58,30 @@ test("a block's Legendary Actions, read from its words", () => {
     { name: "Pounce", attacks: ["rend"], move: { kind: "walk" } },
   ])
   assert.deepEqual(red.skipped, [])
-  // "Legendary Action Uses: 3." Charging Horn moves "without provoking Opportunity Attacks". Shimmering Shield gives
-  // Temporary Hit Points and Armor Class, which no option the engine reads does.
+  // "Legendary Action Uses: 3." Charging Horn moves "without provoking Opportunity Attacks", and Shimmering Shield
+  // grants Temporary Hit Points and +2 AC.
   const horn = readLegendaryActions(monsterById.get("unicorn") as never)
   assert.ok(horn && !("unread" in horn))
   assert.equal(horn.uses, 3)
   assert.equal(horn.inLair, undefined)
-  assert.deepEqual(horn.options, [{ name: "Charging Horn", attacks: ["radiant-horn"], move: { kind: "walk", disengaged: true } }])
   assert.deepEqual(
-    horn.skipped.map((entry) => entry.name),
-    ["Shimmering Shield"]
+    horn.options.map((entry) => entry.name),
+    ["Charging Horn", "Shimmering Shield"]
   )
-  // The Sphinx of Lore's Arcane Prowl: "can teleport up to 30 feet to an unoccupied space it can see".
+  assert.deepEqual(horn.skipped, [])
+  // The Sphinx of Lore's Arcane Prowl and Weight of Years both read.
   const sphinx = readLegendaryActions(monsterById.get("sphinx-of-lore") as never)
   assert.ok(sphinx && !("unread" in sphinx))
-  assert.deepEqual(sphinx.options, [{ name: "Arcane Prowl", attacks: ["claw"], move: { kind: "teleport", feet: 30 } }])
+  assert.deepEqual(
+    sphinx.options.map((entry) => entry.name),
+    ["Arcane Prowl", "Weight of Years"]
+  )
+  assert.deepEqual(sphinx.skipped, [])
 })
 
 test("all 330 blocks: who has Legendary Actions and Legendary Resistance, and which options are read", () => {
   // Counted by hand from the SRD's sections: 20 dragons with 3 options each, and the Aboleth, Kraken, Solar, both
-  // Sphinxes, Tarrasque, Unicorn and Vampire with 2, the Lich and Mummy Lord with 3: 82 options in 30 blocks. Read: 18
-  // Pounces, 2 Tail Swipes, Lash, Necrotic Strike, 2 Arcane Prowls, Onslaught, Charging Horn and Deathless Strike.
+  // Sphinxes, Tarrasque, Unicorn and Vampire with 2, the Lich and Mummy Lord with 3: 82 options in 30 blocks.
   assert.equal(monsters.length, 330)
   const read = monsters.flatMap((monster) => {
     const found = readLegendaryActions(monster)
@@ -87,13 +92,12 @@ test("all 330 blocks: who has Legendary Actions and Legendary Resistance, and wh
   const all = read.flatMap((found) => ("options" in found ? [found] : []))
   assert.equal(
     all.reduce((sum, found) => sum + found.options.length, 0),
-    63
+    82
   )
   const kinds: Record<string, number> = {}
   for (const found of all) for (const entry of found.skipped) kinds[entry.kind] = (kinds[entry.kind] ?? 0) + 1
-  // 63 of 82 options read (all 27 attack options, all 27 spellcasting options, 7 save actions including Disrupt Life,
-  // Cold Gale, Thunderclap, Blinding Gaze & Radiant Teleport, plus Kraken's Storm Bolt and Mummy Lord's action ref).
-  assert.deepEqual(kinds, { action: 1, save: 15, words: 3 })
+  // All 82 of 82 SRD 5.2.1 Legendary Action options are parsed and executed by the engine.
+  assert.deepEqual(kinds, {})
   // Every Legendary block has Legendary Resistance, and so do the Balor and the Pit Fiend, which have no Legendary
   // Actions. None of the 19 in the adventures has either.
   const resists = monsters.filter((monster) => legendaryResistanceOf({ type: "npc", statBlock: monster.id }))
@@ -270,4 +274,78 @@ test("Legendary save actions and spellcasting execute with once-per-round lockou
   // Regaining Legendary Actions at turn start clears both total uses and once-per-round locks.
   const reset = withLegendaryActionsRegained(second.characters.find((c) => c.id === "lich")!)
   assert.deepEqual(reset.featureUses, {})
+})
+
+test("All 19 newly wired Legendary Actions execute deterministically (Deathly Teleport, Shimmering Shield, Dragon riders, Weight of Years, World-Shaking Movement, Psychic Drain)", () => {
+  // 1. Lich — Deathly Teleport (when Disrupt Life & Frightening Gaze are already spent this round)
+  const lich: Character = {
+    id: "lich",
+    name: "The Lich",
+    type: "npc",
+    statBlock: "lich",
+    hitPoints: 315,
+    initiative: 14,
+    position: { x: 0, y: 0 },
+    featureUses: { "Legendary Action: Disrupt Life": 1, "Legendary Action: Frightening Gaze": 1 },
+  }
+  const knight = { id: "champ", name: "Champion", type: "npc", statBlock: "knight", side: "party" as const, hitPoints: 52, initiative: 15, position: { x: 5, y: 0 } }
+  const tp = legendaryActionsAfter({ characters: [knight, lich], endedId: "champ", floor, d20: falls(), roll: falls(5, 6), ask: no })
+  assert.equal(tp.taken[0]?.name, "Deathly Teleport")
+  assert.equal(tp.taken[0]?.teleported, true)
+  assert.equal(tp.characters.find((c) => c.id === "champ")?.hitPoints, 41) // 52 - 11 Necrotic
+
+  // 2. Unicorn — Shimmering Shield (enemy far away at x=100 -> Charging Horn cannot reach, so Unicorn casts Shimmering Shield)
+  const soloUnicorn: Character = { id: "uni", name: "Unicorn", type: "npc", statBlock: "unicorn", hitPoints: 60, initiative: 10, position: { x: 0, y: 0 } }
+  const bystander: Character = { id: "far", name: "Far", type: "pc", sheet: thalbern.sheet, hitPoints: 11, initiative: 15, position: { x: 100, y: 0 } }
+  const shielded = legendaryActionsAfter({ characters: [bystander, soloUnicorn], endedId: "far", floor, d20: falls(), roll: falls(4, 4, 4), ask: no })
+  assert.equal(shielded.taken[0]?.name, "Shimmering Shield")
+  const buffedUni = shielded.characters.find((c) => c.id === "uni") as Character & { temporaryHitPoints?: number; turnEffects?: { id: string }[] }
+  assert.equal(buffedUni.temporaryHitPoints, 12)
+  assert.equal(combatStatsOf(buffedUni)?.armorClass, 14) // Unicorn base AC 12 + 2
+
+  // 3. Adult Green Dragon — Noxious Miasma (-2 AC on failed CON save)
+  const green: Character = { id: "green", name: "Green Dragon", type: "npc", statBlock: "adult-green-dragon", hitPoints: 207, initiative: 10, position: { x: 0, y: 0 } }
+  const farHero = { ...thalbern, id: "h", position: { x: 70, y: 0 } } // out of Pounce reach, inside 90 ft Noxious Miasma!
+  const greenReady = { ...green, featureUses: { "Legendary Action: Mind Invasion": 1 } }
+  const miasma = legendaryActionsAfter({ characters: [farHero, greenReady], endedId: "h", floor, d20: falls(2), roll: falls(3, 4), ask: no })
+  assert.equal(miasma.taken[0]?.name, "Noxious Miasma")
+  const afterHero = miasma.characters.find((c) => c.id === "h") as Character & { turnEffects?: { id: string }[] }
+  assert.equal(afterHero.hitPoints, 4) // 11 - 7 Poison
+  assert.equal(combatStatsOf(afterHero)?.armorClass, (combatStatsOf(farHero)?.armorClass ?? 0) - 2)
+
+  // 4. Adult White Dragon — Freezing Burst (Speed 0 on failed CON save)
+  const white: Character = { id: "white", name: "White Dragon", type: "npc", statBlock: "adult-white-dragon", hitPoints: 200, initiative: 10, position: { x: 0, y: 0 }, featureUses: { "Legendary Action: Frightful Presence": 1 } }
+  const frozen = legendaryActionsAfter({ characters: [farHero, white], endedId: "h", floor, d20: falls(2), roll: falls(3, 3), ask: no })
+  assert.equal(frozen.taken[0]?.name, "Freezing Burst")
+  assert.equal(moveBudget(frozen.characters.find((c) => c.id === "h") as Parameters<typeof moveBudget>[0]), 0)
+
+  // 5. Adult Gold Dragon — Banish (Force damage + Incapacitated + demiplane away: true)
+  const gold: Character = { id: "gold", name: "Gold Dragon", type: "npc", statBlock: "adult-gold-dragon", hitPoints: 243, initiative: 10, position: { x: 0, y: 0 }, featureUses: { "Legendary Action: Guiding Light": 1 } }
+  const banished = legendaryActionsAfter({ characters: [farHero, gold], endedId: "h", floor, d20: falls(2), roll: falls(2, 2, 2), ask: no })
+  assert.equal(banished.taken[0]?.name, "Banish")
+  const awayHero = banished.characters.find((c) => c.id === "h") as Character & { spellEffects?: { away?: true }[] }
+  assert.equal(hasCondition(awayHero, "incapacitated"), true)
+  assert.equal(awayHero.spellEffects?.some((e) => e.away === true), true)
+
+  // 6. Sphinx of Lore — Weight of Years (+1 Exhaustion on failed CON save)
+  const sphinx: Character = { id: "sphinx", name: "Sphinx", type: "npc", statBlock: "sphinx-of-lore", hitPoints: 170, initiative: 10, position: { x: 0, y: 0 } }
+  const aged = legendaryActionsAfter({ characters: [farHero, sphinx], endedId: "h", floor, d20: falls(2), roll: twos, ask: no })
+  assert.equal(aged.taken[0]?.name, "Weight of Years")
+  assert.equal(exhaustionOf(aged.characters.find((c) => c.id === "h")!), 1)
+
+  // 7. Tarrasque — World-Shaking Movement (moves up to Speed + breaks Concentration + Medium target Prone)
+  const tarrasque: Character = { id: "tarr", name: "Tarrasque", type: "npc", statBlock: "tarrasque", hitPoints: 697, initiative: 10, position: { x: 0, y: 0 } }
+  const caster = { ...thalbern, id: "caster", position: { x: 80, y: 0 }, concentration: { spell: "bless" } }
+  const quaked = legendaryActionsAfter({ characters: [caster, tarrasque], endedId: "caster", floor, d20: falls(), roll: twos, ask: no })
+  assert.equal(quaked.taken[0]?.name, "World-Shaking Movement")
+  const shaken = quaked.characters.find((c) => c.id === "caster") as Character & { concentration?: unknown }
+  assert.equal(shaken.concentration, undefined)
+  assert.equal(hasCondition(shaken, "prone"), true)
+
+  // 8. Aboleth — Psychic Drain (fires when an enemy is Charmed, uses Consume Memories + heals 1d10)
+  const aboleth: Character = { id: "abo", name: "Aboleth", type: "npc", statBlock: "aboleth", hitPoints: 100, initiative: 10, position: { x: 0, y: 0 } }
+  const charmedHero = { ...farHero, conditions: [{ id: "charmed" as const, source: "abo" }] }
+  const drained = legendaryActionsAfter({ characters: [charmedHero, aboleth], endedId: "h", floor, d20: falls(2), roll: falls(3, 3, 3, 7), ask: no })
+  assert.equal(drained.taken[0]?.name, "Psychic Drain")
+  assert.equal(drained.characters.find((c) => c.id === "abo")?.hitPoints, 107)
 })

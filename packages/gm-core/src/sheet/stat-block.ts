@@ -18,16 +18,22 @@ export type CombatStats = { hitPointMaximum: number; armorClass: number /** Wher
  * maximum (Aid) raises it while it lasts.
  */
 export function combatStatsOf(character: { type?: string; sheet?: Sheet; statBlock?: string; spellEffects?: readonly SpellEffect[]; turnEffects?: readonly { id: string }[]; shape?: Shape }): CombatStats | undefined {
-  const protectedBonus = character.turnEffects?.some((e) => e.id === "protected-ac") ? 5 : 0
+  let acDelta = character.turnEffects?.some((e) => e.id === "protected-ac") ? 5 : 0
+  for (const effect of character.turnEffects ?? []) {
+    if (effect.id.startsWith("ac-mod:")) {
+      const n = Number(effect.id.slice("ac-mod:".length))
+      if (Number.isFinite(n)) acDelta += n
+    }
+  }
   if (character.sheet) {
     const derived = deriveSheet(character.sheet)
     // In a Beast's shape the hero keeps their own hit points and takes the stat block's Armor Class (./shape).
     const shape = shapeOf(character)
-    if (shape) return { hitPointMaximum: derived.hitPointMaximum + hitPointMaximumFromSpells(character), armorClass: armorClassWithSpells(character, shape.ac) + protectedBonus, from: shape.name }
+    if (shape) return { hitPointMaximum: derived.hitPointMaximum + hitPointMaximumFromSpells(character), armorClass: armorClassWithSpells(character, shape.ac) + acDelta, from: shape.name }
     // Spells that last change Armor Class: Shield of Faith adds 2, and Mage Armor sets 13 and Dexterity for one in no
     // armor. What worn items add (a Ring of Protection's 1) stays on top of Mage Armor's.
     const unarmored = { dexterityModifier: derived.abilityModifiers.dex + itemBonus(character.sheet, "armor-class") }
-    const armorClass = armorClassWithSpells(character, derived.armorClass, character.sheet.armor ? undefined : unarmored) + protectedBonus
+    const armorClass = armorClassWithSpells(character, derived.armorClass, character.sheet.armor ? undefined : unarmored) + acDelta
     return { hitPointMaximum: derived.hitPointMaximum + hitPointMaximumFromSpells(character), armorClass, from: derived.armorClassFrom }
   }
   if (character.type !== "npc") return undefined
@@ -35,7 +41,7 @@ export function combatStatsOf(character: { type?: string; sheet?: Sheet; statBlo
   const own = ownBlockOf(character)
   const monster = blockOf(character)
   if (!own || !monster) return undefined
-  return { hitPointMaximum: own.hp.average + hitPointMaximumFromSpells(character), armorClass: armorClassWithSpells(character, monster.ac) + protectedBonus, from: monster.name }
+  return { hitPointMaximum: own.hp.average + hitPointMaximumFromSpells(character), armorClass: armorClassWithSpells(character, monster.ac) + acDelta, from: monster.name }
 }
 
 /** Whether an id names an SRD stat block. */

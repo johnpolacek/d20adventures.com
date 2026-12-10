@@ -546,8 +546,11 @@ export function settleConcentration<T extends Bearer>(args: {
     let breaks = isDead(now) || isDown(now) || isIncapacitated(now) || now.fled === true
     // A class feature may keep damage from breaking it, and then no save is made (Relentless Hunter's Hunter's Mark).
     if (!breaks && lost > 0 && !keepsConcentration(now, now.concentration.spell)) {
-      // A class may give the save Advantage or Disadvantage (Eldritch Mind): two d20s, the higher or the lower kept.
-      const modes = (args.modes?.(now) ?? []).map((source) => source.mode)
+      // A class (Eldritch Mind) or turn effect (Black Dragon's Cloud of Insects) may give Advantage or Disadvantage.
+      const turnDisadv = (now as { turnEffects?: readonly { id: string }[] }).turnEffects?.some((e) => e.id === "conc-disadvantage")
+        ? (["disadvantage"] as const)
+        : []
+      const modes = [...(args.modes?.(now) ?? []).map((source) => source.mode), ...turnDisadv]
       const mode = modes.includes("advantage") === modes.includes("disadvantage") ? "normal" : modes.includes("advantage") ? "advantage" : "disadvantage"
       const dice = mode === "normal" ? [args.d20()] : [args.d20(), args.d20()]
       const natural = mode === "normal" ? dice[0] : (mode === "advantage" ? Math.max : Math.min)(...dice)

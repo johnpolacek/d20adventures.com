@@ -271,10 +271,10 @@ export function movementEffects(character: { turnEffects?: readonly TurnEffect[]
   return {
     slowed: held.some((effect) => effect.id === "slowed"),
     stands: held.some((effect) => effect.id === "stood"),
-    // A class's turn effect that halves the Speed (a Stunning Strike saved against).
-    halved: held.some((effect) => !!turnEffectRule(effect.id)?.halvesSpeed),
-    // Or takes feet off it (Hamstring Blow): the most of them counts.
-    reduced: Math.max(0, ...held.map((effect) => turnEffectRule(effect.id)?.slowsBy ?? 0)),
+    // A class's turn effect or Legendary Action that halves the Speed (Stunning Strike, Scorching Sands).
+    halved: held.some((effect) => !!turnEffectRule(effect.id)?.halvesSpeed || effect.id === "speed-halved"),
+    // Or takes feet off it (Hamstring Blow's 15, Freezing Burst's Speed 0): the most of them counts.
+    reduced: held.some((effect) => effect.id === "speed-zero") ? 9999 : Math.max(0, ...held.map((effect) => turnEffectRule(effect.id)?.slowsBy ?? 0)),
     // Expeditious Retreat grants Dash on cast and as a Bonus Action on later turns.
     dashed: held.some((effect) => effect.id === "dashed"),
   }
@@ -318,6 +318,14 @@ export function turnEffectWords(character: { turnEffects?: readonly TurnEffect[]
       if (effect.id === "slowed") return ["Slowed"]
       if (effect.id === "attached") return ["Attached"]
       if (effect.id === "distracted") return ["Distracted"]
+      if (effect.id === "speed-halved") return ["Speed Halved"]
+      if (effect.id === "speed-zero") return ["Speed 0"]
+      if (effect.id === "conc-disadvantage") return ["Concentration Disadvantage"]
+      if (effect.id.startsWith("ac-mod:")) {
+        const n = Number(effect.id.slice("ac-mod:".length))
+        if (Number.isFinite(n) && n !== 0) return [`AC ${n > 0 ? `+${n}` : n}`]
+      }
+      if (effect.id.startsWith("d20-minus:")) return [`-1d${effect.id.slice("d20-minus:".length)} on Attacks & Checks`]
       const readied = decodeReady(effect.id)
       if (readied) return [readyWords(readied)]
       const hazard = hazardEffectWord(effect.id)

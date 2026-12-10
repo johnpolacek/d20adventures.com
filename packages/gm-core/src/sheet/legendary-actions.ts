@@ -7,6 +7,7 @@ import { blockOf } from "./blocks"
 import type { RollMode } from "./check"
 import { hasCondition } from "./conditions"
 import { afterHarm, type DeathRules } from "./death"
+import { executeLegendarySpecial, type LegendarySpecial, readLegendarySpecial, specialCanFire, type SpecialLegend } from "./legendary-specials"
 import { takeMove } from "./moves"
 import type { EncounterFloor } from "./placement"
 import { type Ask, attackWithReactions, moveWithReactions, type OpportunityAttackMade, type ReactionTaken } from "./reactions"
@@ -45,6 +46,7 @@ export type LegendaryOption = {
   move?: LegendaryMove
   spell?: { id: string; level?: number }
   saveAction?: BlockAction
+  special?: LegendarySpecial
   oncePerRound?: true
 }
 
@@ -122,6 +124,17 @@ export function readLegendaryActions(monster: Monster): LegendaryActions | { unr
         })
         continue
       }
+      const special = readLegendarySpecial(monster, feature, stripped)
+      if (special) {
+        options.push({
+          name,
+          attacks: [],
+          special,
+          ...(move ? { move } : {}),
+          ...(oncePerRound ? { oncePerRound: true as const } : {}),
+        })
+        continue
+      }
       skip("save", parsed && "unread" in parsed ? parsed.unread : "forces a saving throw, left to the actions with a save")
       continue
     }
@@ -138,7 +151,27 @@ export function readLegendaryActions(monster: Monster): LegendaryActions | { unr
         })
         continue
       }
+      const special = readLegendarySpecial(monster, feature, stripped)
+      if (special) {
+        options.push({
+          name,
+          attacks: [],
+          special,
+          ...(oncePerRound ? { oncePerRound: true as const } : {}),
+        })
+        continue
+      }
       skip("action", `uses ${used[1]}, another of its actions, left to the actions it names`)
+      continue
+    }
+    const special = readLegendarySpecial(monster, feature, stripped)
+    if (special) {
+      options.push({
+        name,
+        attacks: [],
+        special,
+        ...(oncePerRound ? { oncePerRound: true as const } : {}),
+      })
       continue
     }
     // "The dragon makes one Rend attack.", "The mummy makes one Rotting Fist or Channel Negative Energy attack.",
@@ -288,9 +321,19 @@ export function legendaryActionsAfter<T extends Legend>(args: {
     )
     const now = near && reached.find((entry) => entry.target.id === near.id)
     // Otherwise an option that moves and attacks, toward the nearest enemy who stands on the floor.
+    // Prefer ranged/special/spell Legendary Actions over a move-and-attack that cannot reach melee on this move.
     const goal = now ? undefined : nearestEnemy(legend, args.floor && legend.position ? enemies.filter((other) => other.position) : [])
-    const mover = goal && readyOptions.find((option) => option.move && option.attacks.length > 0)
-    // Otherwise a save action or spellcasting Legendary option when an enemy is present.
+    const moverCandidate = goal && readyOptions.find((option) => option.move && option.attacks.length > 0)
+    const moverReaches =
+      moverCandidate && goal && legend.position && goal.position
+        ? (() => {
+            const reach = Math.max(5, ...attacksOf(legend).flatMap((attack) => (moverCandidate.attacks.includes(attack.id) ? [attack.reach ?? 0] : [])))
+            const moveFeet = moverCandidate.move?.kind === "teleport" ? moverCandidate.move.feet : Math.floor((speedOf(legend) ?? 0) / 2)
+            return within({ at: legend.position, size: sizeOf(legend) }, { at: goal.position, size: sizeOf(goal) }, moveFeet + reach)
+          })()
+        : false
+    const mover = moverReaches ? moverCandidate : undefined
+    // Otherwise a save action, spellcasting, or special Legendary option when an enemy is present (or self-buff like Shimmering Shield).
     const anyEnemy = now || mover ? undefined : nearestEnemy(legend, enemies)
     const saveOption = anyEnemy
       ? readyOptions.find((option) => {
@@ -300,13 +343,55 @@ export function legendaryActionsAfter<T extends Legend>(args: {
           return within({ at: legend.position, size: sizeOf(legend) }, { at: anyEnemy.position, size: sizeOf(anyEnemy) }, maxDist)
         })
       : undefined
-    const spellOption = anyEnemy && !saveOption ? readyOptions.find((option) => option.spell) : undefined
-    const option = now?.option ?? mover ?? saveOption ?? spellOption
+    const canFireSpecial = (option: LegendaryOption) =>
+      Boolean(
+        option.special &&
+          specialCanFire({
+            legend: legend as unknown as SpecialLegend,
+            special: option.special,
+            characters: characters as unknown as SpecialLegend[],
+            enemies: enemies as unknown as SpecialLegend[],
+          })
+      )
+    const onceSpecial = !now && !mover && !saveOption ? readyOptions.find((option) => option.oncePerRound && canFireSpecial(option)) : undefined
+    const onceSpell = anyEnemy && !saveOption && !onceSpecial ? readyOptions.find((option) => option.oncePerRound && option.spell) : undefined
+    const otherSpecial = !now && !mover && !saveOption && !onceSpecial && !onceSpell ? readyOptions.find((option) => canFireSpecial(option)) : undefined
+    const otherSpell = anyEnemy && !saveOption && !onceSpecial && !onceSpell && !otherSpecial ? readyOptions.find((option) => option.spell) : undefined
+    const option = now?.option ?? mover ?? saveOption ?? onceSpecial ?? onceSpell ?? otherSpecial ?? otherSpell ?? moverCandidate
     if (!option) continue
     put(withLegendaryActionSpent(legend, option))
     const left = read.left - 1
     const name = legend.name
     const lair = read.inLair ? ` (${read.inLair} in its lair)` : ""
+    if (option.special) {
+      const monster = blockOf(legend)
+      if (monster) {
+        const res = executeLegendarySpecial({
+          characters: characters as unknown as SpecialLegend[],
+          legendId: id,
+          optionName: option.name,
+          special: option.special,
+          monster,
+          enemies: enemies as unknown as SpecialLegend[],
+          floor: args.floor,
+          d20: args.d20,
+          roll: args.roll,
+          rules: args.rules,
+        })
+        characters = res.characters as unknown as T[]
+        taken.push({
+          by: id,
+          name: option.name,
+          ...(res.targetId ? { target: res.targetId } : {}),
+          ...(res.moved ? { moved: res.moved } : {}),
+          ...(res.teleported ? { teleported: res.teleported } : {}),
+          opportunity: [],
+          reactions: [],
+          text: `${name} takes a Legendary Action after ${ended.name}'s turn: ${option.name}. ${res.facts.join(" ")} ${left} of ${read.uses} uses left this round${lair}.`,
+        })
+        continue
+      }
+    }
     if (option.saveAction && anyEnemy) {
       const targetIds = option.saveAction.area ? enemies.map((enemy) => enemy.id) : [anyEnemy.id]
       const res = useBlockAction({
