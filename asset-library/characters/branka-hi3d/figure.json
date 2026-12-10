@@ -15,7 +15,7 @@
     "triangles": 199999,
     "cost": 2.3,
     "made": "2026-12-07",
-    "built": "2026-12-08"
+    "built": "2026-12-10"
   },
   "rig": {
     "bones": 0,
@@ -71,7 +71,7 @@
     {
       "file": "lod0.glb",
       "triangles": 199999,
-      "megabytes": 4.13,
+      "megabytes": 4.14,
       "texture": 4096
     },
     {
