@@ -5,19 +5,29 @@ import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { GmMeter, TurnRecord } from "@d20/gm-core"
 import { jobLane, type LaneTarget, selectNextJob } from "@d20/gm-core/host/jobs"
+import {
+  buildPlaytestReport,
+  decidePlaytesterTurn,
+  getPlaytestPersona,
+  pickPlaytestRoll,
+  PLAYTEST_PERSONA_IDS,
+  type PlaytestDiceMode,
+  type PlaytestPersona,
+} from "@d20/gm-core/playtest"
 import { isHumanPc, isOpenSpotlight, isParallelExploration, pendingHumanPcs, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { isFocusGathering } from "@d20/gm-core/sheet/focus"
 import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import { applyCharacterUpdates } from "../runtime/characters"
-import { type GameCommand, game, type Packs, transitionsOf } from "../runtime/game"
+import { adventureList, type GameCommand, game, type Packs, transitionsOf } from "../runtime/game"
 import { type HostJob, type HostPost, hostLoop } from "../runtime/host"
 import { localLlm } from "../runtime/llm"
 import { flushSessionCleanup } from "../runtime/sessions.mjs"
 import { LocalStore } from "../runtime/store"
 import { checkExpectWorld, type DeadNpcViolation, deadNpcViolationsOf, type ExpectWorld, repeatsOf } from "./eval-reliability"
 import { loadRecordSuite, parseSuite } from "./eval-suites"
+import { pinnedJudge } from "./judge-pin"
 import { type Metered, meter, type Stamp, stamp } from "./run-stamp"
-import { loadPack } from "./scene-judge"
+import { judgeRounds, loadPack, roundsOf } from "./scene-judge"
 import { planCosts, usageGate } from "./usage-gate"
 
 // Plays a whole adventure headless on a scripted path: what the hero says in each encounter and the d20s they roll, from
@@ -80,13 +90,38 @@ type Line = string | { click: string; say?: string }
 const here = fileURLToPath(new URL(".", import.meta.url))
 const argv = process.argv.slice(2)
 const opt = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined)
-const valued = new Set(["--jobs", "--out", "--plans", "--suite", "--provider", "--model", "--effort", "--budget", "--max-calls", "--session", "--hypothesis", "--expect"])
+const valued = new Set([
+  "--jobs",
+  "--out",
+  "--plans",
+  "--suite",
+  "--provider",
+  "--model",
+  "--effort",
+  "--budget",
+  "--max-calls",
+  "--session",
+  "--hypothesis",
+  "--expect",
+  "--persona",
+  "--adventure",
+  "--hero",
+  "--max",
+  "--dice",
+])
 const names = argv.filter((a, i) => !a.startsWith("--") && !valued.has(argv[i - 1] ?? ""))
 const suite = parseSuite(opt("--suite"))
 const provider = (opt("--provider") ?? "claude") as "claude" | "codex" | "grok" | "antigravity" | "opencode"
 const modelName = opt("--model")
 // The GM's effort, where an eval compares levels. The app's own effort otherwise.
 const effort = opt("--effort")
+const personaOpt = opt("--persona")
+const persona: PlaytestPersona | undefined = personaOpt ? getPlaytestPersona(personaOpt) : undefined
+const diceMode = (opt("--dice") ?? "persona") as PlaytestDiceMode
+const adventureOpt = opt("--adventure")
+const heroOpt = opt("--hero")
+const maxOpt = opt("--max") ? Number(opt("--max")) : undefined
+const runJudge = argv.includes("--judge")
 const plans: Record<string, Plan> = loadRecordSuite<Plan>("playtest-plans.json", suite, opt("--plans"))
 const parallel = argv.includes("--parallel")
 
@@ -161,6 +196,10 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     },
   }
   const m = localLlm(provider, scratch, (patch) => applyCharacterUpdates(store.current().characters, patch.characterUpdates), true, modelName, true, { effort, onCall: metering.onCall, onSchema: metering.onSchema })
+  const playerScratch = persona ? mkdtempSync(join(tmpdir(), "d20-player-")) : undefined
+  const playerModel = persona ? localLlm(provider, playerScratch!, undefined, true, modelName, true, { effort: "low", onCall: metering.onCall, onSchema: metering.onSchema }) : undefined
+  const recentReplies: string[] = []
+  const encounterRounds: Record<string, number> = {}
   const step = async (command: GameCommand) => {
     const t0 = Date.now()
     const before = store.state ? storyLength() : 0
@@ -313,10 +352,12 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
         const ready = turn.characters.filter((c) => scripted(c.id) && isHumanPc(c) && (slotOf(c).phase === "awaiting_roll" || slotOf(c).phase === "pending"))
         if (ready.length >= 2) {
           const userId = (c: (typeof ready)[number]) => (c as { userId?: string }).userId ?? "local-player"
-          const jobs = ready.map((c, i): HostJob => {
-            const command = slotOf(c).phase === "awaiting_roll" ? rollFor(stage, c, turn) : replyFor(stage, c, turn)
-            return { _id: `${turn._id}:${n}:${i}`, adventureId: state.adventure._id, userId: userId(c), ...command }
-          })
+          const jobs: HostJob[] = []
+          for (let i = 0; i < ready.length; i++) {
+            const c = ready[i]
+            const command = slotOf(c).phase === "awaiting_roll" ? rollFor(stage, c, turn) : await replyFor(stage, c, turn)
+            jobs.push({ _id: `${turn._id}:${n}:${i}`, adventureId: state.adventure._id, userId: userId(c), ...command })
+          }
           await batch(jobs)
           if (errors.length >= 3) {
             ended = "stopped on errors"
@@ -327,7 +368,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
       }
       let command: GameCommand
       if (actor && scripted(actor.id) && actor.rollRequired && actor.rollResult === undefined) command = rollFor(stage, actor, turn)
-      else if (actor && scripted(actor.id) && !actor.hasReplied) command = replyFor(stage, actor, turn)
+      else if (actor && scripted(actor.id) && !actor.hasReplied) command = await replyFor(stage, actor, turn)
       else if (turn.reaction && turn.reaction.answer === undefined) command = { kind: "react", turnId: turn._id, characterId: turn.reaction.offer.to, take: false }
       else command = { kind: "continue", turnId: turn._id }
       await step(command)
@@ -339,18 +380,39 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     print()
   } finally {
     m.close()
+    playerModel?.close()
     store.close()
     await flushSessionCleanup()
     rmSync(scratch, { recursive: true, force: true })
+    if (playerScratch) rmSync(playerScratch, { recursive: true, force: true })
   }
-  // What a scripted hero says next in this encounter: their next line, or a click on the stage.
-  function replyFor(stage: Plan, actor: TurnRecord["characters"][number], turn: TurnRecord): Extract<GameCommand, { kind: "reply" }> {
-    const own = stage.lines[turn.encounterId]
-    const fallback = typeof stage.fallback === "string" ? stage.fallback : (stage.fallback[actor.id] ?? "")
-    const lines = (Array.isArray(own) ? (actor.id === plan.hero ? own : undefined) : own?.[actor.id]) ?? [fallback]
+  // What a hero says next in this encounter: adaptive persona decision when --persona is set, else scripted line/click.
+  async function replyFor(stage: Plan, actor: TurnRecord["characters"][number], turn: TurnRecord): Promise<Extract<GameCommand, { kind: "reply" }>> {
     const k = `${turn.encounterId}:${actor.id}`
     const i = said[k] ?? 0
     said[k] = i + 1
+    if (persona && playerModel) {
+      encounterRounds[turn.encounterId] = (encounterRounds[turn.encounterId] ?? 0) + 1
+      const pack = packs[stage.adventure]
+      const { decision, text, target } = await decidePlaytesterTurn(playerModel.llm, {
+        persona,
+        hero: actor,
+        turn,
+        recentTurns: store.state?.turns ?? [turn],
+        roundsInEncounter: encounterRounds[turn.encounterId],
+        recentReplies,
+        premise: pack?.artifacts.manifest.premise,
+      })
+      recentReplies.push(text)
+      log(`   persona[${persona.id}] (${decision.intent}): ${text}`)
+      const spot = target?.kind === "hotspot" ? turn.hotspots?.find((h) => h.id === target.id) : undefined
+      const npc = target?.kind === "npc" ? turn.characters.find((c) => c.id === target.id) : undefined
+      const resolvedTarget = spot ? { id: spot.id, kind: spot.kind, label: spot.label } : npc ? { id: npc.id, kind: "npc" as const, label: npc.name } : undefined
+      return { kind: "reply", turnId: turn._id, characterId: actor.id, text, ...(resolvedTarget ? { target: resolvedTarget } : {}) }
+    }
+    const own = stage.lines[turn.encounterId]
+    const fallback = typeof stage.fallback === "string" ? stage.fallback : (stage.fallback[actor.id] ?? "")
+    const lines = (Array.isArray(own) ? (actor.id === plan.hero ? own : undefined) : own?.[actor.id]) ?? [fallback]
     const line = lines[Math.min(i, lines.length - 1)]
     if (typeof line === "string") return { kind: "reply", turnId: turn._id, characterId: actor.id, text: line }
     const spot = (turn as { hotspots?: { id: string; kind: "prop" | "exit" | "place"; label: string; prompt: string }[] }).hotspots?.find((h) => h.id === line.click)
@@ -363,11 +425,11 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     const text = line.say ?? spot?.prompt ?? (npc ? `Speak with ${npc.name}` : line.click)
     return { kind: "reply", turnId: turn._id, characterId: actor.id, text, ...(target ? { target } : {}) }
   }
-  // A scripted hero's roll: the plan's next d20s.
+  // A hero's roll: persona dice policy when --persona is set, else the plan's next d20s.
   function rollFor(stage: Plan, actor: TurnRecord["characters"][number], turn: TurnRecord): Extract<GameCommand, { kind: "roll" }> {
     const rr = actor.rollRequired!
     log(`   roll asked of ${actor.id}: ${rr.rollType} DC ${rr.difficulty} ${rr.modifier >= 0 ? "+" : ""}${rr.modifier}${rr.mode && rr.mode !== "normal" ? ` ${rr.mode}${rr.reasons?.length ? ` (${rr.reasons.join(", ")})` : ""}` : ""}`)
-    const next = () => stage.rolls[rolled++ % stage.rolls.length]
+    const next = () => (persona ? pickPlaytestRoll(diceMode, persona, rolled++) : stage.rolls[rolled++ % stage.rolls.length])
     const two = rr.mode === "advantage" || rr.mode === "disadvantage"
     return { kind: "roll", turnId: turn._id, characterId: actor.id, result: next(), ...(two ? { second: next() } : {}) }
   }
@@ -391,12 +453,35 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   }
   if (finalStage.expectWorld) worldFaults.push(...checkExpectWorld(store.state?.adventure.worldState, finalStage.expectWorld))
   const deadNpcViolations = deadNpcViolationsOf(turns)
+  const deadContinues = calls.filter((c) => c.kind === "continue" && !c.error && c.beats === 0 && !c.offer && c.roundEnded).length
+  const finalPack = packs[finalStage.adventure]
+  let judgedRounds: Awaited<ReturnType<typeof judgeRounds>> | undefined
+  if (runJudge && store.state && finalPack) {
+    const judge = pinnedJudge()
+    judgedRounds = await judgeRounds(finalPack.artifacts, roundsOf(store.state), 3, undefined, judge.provider, judge.model, judge.effort)
+  }
+  if (finalPack) {
+    const report = buildPlaytestReport({
+      runId: `${name}-${Date.now()}`,
+      adventureId: finalStage.adventure,
+      artifacts: finalPack.artifacts,
+      turns,
+      worldState: store.state?.adventure.worldState,
+      personaId: persona?.id ?? "scripted",
+      ended,
+      cleanStats: { pcLineHijacks: cleanStats.pcLineHijacks, stageDrops: cleanStats.stageDrops, drops: cleanStats.stageDropDetails },
+      deadContinues,
+      errors,
+      judged: judgedRounds?.map((j) => ("verdict" in j ? { order: j.order, encounterId: j.encounterId, verdict: j.verdict } : { order: j.order, encounterId: j.encounterId, error: j.error })),
+    })
+    writeFileSync(join(dir, "report.json"), `${JSON.stringify(report, null, 2)}\n`)
+  }
   return {
     plan: name,
     ended,
     path,
     calls: byKind,
-    deadContinues: calls.filter((c) => c.kind === "continue" && !c.error && c.beats === 0 && !c.offer && c.roundEnded).length,
+    deadContinues,
     hero,
     party: partyEnd,
     repeats: repeatsOf(turns),
@@ -418,11 +503,41 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   }
 }
 
+function resolveAdhocPlan(adventureId: string): { plan: Plan; packs: Packs } {
+  const pack = loadPack(adventureId)
+  const packs: Packs = { [adventureId]: pack }
+  const info = adventureList(packs)[0]
+  const party = info?.party?.length ? info.party : pack.artifacts.manifest.premadeCharacterIds
+  const hero = heroOpt ?? party[0]
+  if (!hero) throw new Error(`Adventure "${adventureId}" has no premade hero; pass --hero <id>.`)
+  const ai = party.filter((id) => id !== hero)
+  return {
+    packs,
+    plan: {
+      adventure: adventureId,
+      hero,
+      ...(party.length > 1 ? { party, ai } : {}),
+      rolls: persona?.defaultRolls ?? [12, 14, 9, 15, 11],
+      lines: {},
+      fallback: `${hero} observes the scene and acts carefully.`,
+      max: maxOpt ?? 30,
+    },
+  }
+}
+
 // One plan in this process, writing its summary. Each plan runs in a process of its own, since the GM trace's file is
 // read from the environment on every call.
 async function single(name: string, out: string) {
-  const plan = plans[name]
-  const packs = Object.fromEntries(chainOf(plan).map((p) => [p.adventure, loadPack(p.adventure)])) as Packs
+  let plan: Plan
+  let packs: Packs
+  if (adventureOpt && !plans[name]) {
+    const adhoc = resolveAdhocPlan(adventureOpt)
+    plan = adhoc.plan
+    packs = adhoc.packs
+  } else {
+    plan = maxOpt ? { ...plans[name], max: maxOpt } : plans[name]
+    packs = Object.fromEntries(chainOf(plan).map((p) => [p.adventure, loadPack(p.adventure)])) as Packs
+  }
   const summary = await run(name, plan, packs, join(out, name)).catch(
     (error) => ({ plan: name, ended: `crashed: ${error instanceof Error ? error.message : error}` }) as Summary
   )
@@ -447,16 +562,26 @@ function print(s: Summary) {
 }
 
 async function main() {
-  if (!names.length || names.some((n) => !plans[n])) throw new Error(`Usage: playtest <${Object.keys(plans).join("|")}> [...] [--jobs 2] [--out dir] [--plans file]`)
+  const targets = names.length ? names : adventureOpt && persona ? [`${adventureOpt}-${persona.id}`] : []
+  const validTargets = targets.length > 0 && targets.every((n) => Boolean(plans[n]) || Boolean(adventureOpt && persona))
+  if (!validTargets) {
+    throw new Error(
+      `Usage: playtest <${Object.keys(plans).join("|")}> [...] [--persona <${PLAYTEST_PERSONA_IDS.join("|")}>] [--jobs 2] [--out dir] [--plans file] [--judge]\n   or: playtest --adventure <id> --persona <${PLAYTEST_PERSONA_IDS.join("|")}> [--hero id] [--max 30] [--dice persona|random|low|high] [--judge]`
+    )
+  }
   const out = opt("--out") ? resolve(opt("--out")!) : mkdtempSync(join(tmpdir(), "d20-playtest-"))
-  if (argv.includes("--single")) return single(names[0], out)
+  if (argv.includes("--single")) return single(targets[0], out)
   const jobs = Math.max(1, Math.min(4, Number(opt("--jobs") ?? 2)))
-  const costs = planCosts(names)
-  const known = names.filter((name) => costs.get(name))
+  const costs = planCosts(targets)
+  const known = targets.filter((name) => costs.get(name))
   const sum = (key: "calls" | "fresh" | "cached") => known.reduce((total, name) => total + costs.get(name)![key], 0)
-  await usageGate(`playtest: ${names.length} playthroughs`, known.length ? { calls: sum("calls"), fresh: sum("fresh"), cached: sum("cached") } : undefined, names.filter((name) => !costs.get(name)))
-  console.log(`playtest: ${names.join(", ")} into ${out}`)
-  const queue = [...names]
+  await usageGate(
+    `playtest: ${targets.length} playthrough${targets.length === 1 ? "" : "s"}${persona ? ` (${persona.id} persona)` : ""}${runJudge ? " + scene judge" : ""}`,
+    known.length ? { calls: sum("calls"), fresh: sum("fresh"), cached: sum("cached") } : undefined,
+    targets.filter((name) => !costs.get(name))
+  )
+  console.log(`playtest: ${targets.join(", ")} into ${out}`)
+  const queue = [...targets]
   const extra = [
     ...(opt("--plans") ? ["--plans", resolve(opt("--plans")!)] : []),
     ...(opt("--suite") ? ["--suite", suite] : []),
@@ -464,6 +589,12 @@ async function main() {
     ...(parallel ? ["--parallel"] : []),
     ...(modelName ? ["--model", modelName] : []),
     ...(effort ? ["--effort", effort] : []),
+    ...(personaOpt ? ["--persona", personaOpt] : []),
+    ...(adventureOpt ? ["--adventure", adventureOpt] : []),
+    ...(heroOpt ? ["--hero", heroOpt] : []),
+    ...(maxOpt ? ["--max", String(maxOpt)] : []),
+    ...(opt("--dice") ? ["--dice", diceMode] : []),
+    ...(runJudge ? ["--judge"] : []),
   ]
   await Promise.all(
     Array.from({ length: jobs }, async () => {
@@ -480,12 +611,13 @@ async function main() {
       }
     })
   )
-  for (const name of names) {
+  for (const name of targets) {
     const file = join(out, name, "summary.json")
     if (existsSync(file)) print(JSON.parse(readFileSync(file, "utf8")))
     else console.log(`\n# ${name}: no summary`)
   }
   console.log(`\nlogs: ${out}/<plan>/log.txt`)
+  console.log(`reports: ${out}/<plan>/report.json`)
 }
 
 void main().catch((error) => {

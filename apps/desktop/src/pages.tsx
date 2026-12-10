@@ -30,7 +30,7 @@ import type { Realm } from "./realm"
 // The pages behind the title screen, in the website's look: its image header with the d20 painting, amber section
 // plates, and black ringed cards in a grid.
 
-export type Page = "adventures" | "characters" | "hosting"
+export type Page = "adventures" | "characters" | "hosting" | "playtest"
 
 // A card's place in a row that comes in one after another.
 const nth = (i: number) => ({ "--i": Math.min(i, 8) }) as CSSProperties

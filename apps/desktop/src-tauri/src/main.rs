@@ -345,6 +345,18 @@ async fn suggest_command(app: tauri::AppHandle, command: Value) -> Result<Value,
     }
     run_runtime(&app, &command).await
 }
+// Creator playtester runs against isolated scratch saves and creator/<id>/ packs, skipping the active game lock.
+#[tauri::command]
+async fn playtest_command(app: tauri::AppHandle, command: Value) -> Result<Value, String> {
+    let kind = command
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if !kind.starts_with("playtest") {
+        return Err("Unknown playtest request.".into());
+    }
+    run_runtime(&app, &command).await
+}
 // Where the window fetches the stage's files (files.rs).
 struct FilesHost(String);
 #[tauri::command]
@@ -842,6 +854,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             game_command,
             suggest_command,
+            playtest_command,
             files_command,
             files_host,
             model_command,

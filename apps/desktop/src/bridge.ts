@@ -8,6 +8,7 @@ import type { AdventureInfo, CatalogInfo, GameCommand } from "../runtime/game"
 import type { Hero, HeroCommand, HeroDraft } from "../runtime/heroes"
 import type { HostEvent } from "../runtime/host"
 import type { HostCommand, HostResponse } from "../runtime/host-commands"
+import type { PlaytestCommand, PlaytestResponse } from "../runtime/playtest"
 import type { Save, SaveSummary } from "../runtime/store"
 export type GameResponse = {
   state: Save | null
@@ -29,6 +30,8 @@ export const send = (command: GameCommand | HeroCommand) => invoke<GameResponse>
 // Replies offered on a hero's turn. Rust runs it outside the game lock, so it never holds up an action.
 export const suggest = (turnId: string, characterId: string) =>
   invoke<{ suggestions?: { label: string; text: string }[]; error?: string }>("suggest_command", { command: { kind: "suggest", turnId, characterId } })
+// Creator playtester commands: run isolated persona playthroughs, propose encounter diffs, and re-test patched scenes.
+export const playtest = (command: PlaytestCommand) => invoke<PlaytestResponse>("playtest_command", { command })
 // The model a CLI runs as the GM, and its effort. Rust runs it outside the game lock too.
 export type GmModel = { name?: string; effort?: string; options?: { value: string; name: string }[] }
 export const gmModel = (provider: string) => invoke<{ model?: GmModel }>("model_command", { provider })

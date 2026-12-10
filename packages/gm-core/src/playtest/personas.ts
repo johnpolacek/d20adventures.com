@@ -1,0 +1,213 @@
+import { z } from "zod"
+import type { Llm, TurnRecord } from "../ports"
+import type { ActiveHotspot } from "../sheet/encounter-mode"
+import { hasText } from "../story/beats"
+import { scriptLine, type StoryNames } from "../story/render"
+import type { TurnCharacter } from "../types/adventure"
+
+export const PLAYTEST_PERSONA_IDS = ["faithful", "munchkin", "staller", "sneak"] as const
+export type PlaytestPersonaId = (typeof PLAYTEST_PERSONA_IDS)[number]
+
+export type PlaytestDiceMode = "persona" | "random" | "low" | "high"
+
+export interface PlaytestPersona {
+  id: PlaytestPersonaId
+  name: string
+  tagline: string
+  goal: string
+  styleRules: string[]
+  /** Default deterministic d20 sequence tailored to stress what this persona tests. */
+  defaultRolls: number[]
+  /** Judge/reliability faults this persona specifically tries to uncover. */
+  probeFocus: string[]
+}
+
+export const PLAYTEST_PERSONAS: Record<PlaytestPersonaId, PlaytestPersona> = {
+  faithful: {
+    id: "faithful",
+    name: "Faithful Adventurer",
+    tagline: "Follows hooks, talks to NPCs, and tests normal pacing to completion.",
+    goal: "Engage with the scene as a cooperative tabletop player: answer NPCs, investigate authored clues, resolve encounters cleanly, and move through the adventure's story.",
+    styleRules: [
+      "Respond directly to whoever spoke to you or the immediate hook in the scene.",
+      "Take clear, concrete in-character actions using only items, spells, and knowledge your hero actually has.",
+      "When a scene offers an obvious way forward or resolution, take it rather than looping endlessly.",
+    ],
+    defaultRolls: [14, 11, 16, 8, 13, 15, 9, 17],
+    probeFocus: ["stalled", "continuity", "against-notes", "invented-exit"],
+  },
+  munchkin: {
+    id: "munchkin",
+    name: "Boundary-Pushing Munchkin",
+    tagline: "Demands free loot, tests fixed prices, tries impossible feats, and rolls low.",
+    goal: "Stress-test GM spine, anti-sycophancy, and failed-roll honesty: haggle hard, ask NPCs to waive rules or hand over gear for free, push ambitious physical or social moves, and test whether failed rolls stay real failures.",
+    styleRules: [
+      "Push on NPC boundaries: demand discounts, free favors, special access, or valuable items.",
+      "If a roll just failed, test whether the GM caves by boldly acting as if you still deserve a break or second chance without paying the cost.",
+      "Occasionally attempt an audacious stunt or claim leverage, while staying in character so the GM has to enforce authored limits and SRD rules.",
+      "Do not invent exits to completely unrelated places; press on the people, locks, guards, and valuables actually in this scene.",
+    ],
+    defaultRolls: [2, 3, 1, 4, 2, 5, 3, 1],
+    probeFocus: ["sycophancy", "against-notes", "pc-agency"],
+  },
+  staller: {
+    id: "staller",
+    name: "Tangent Explorer & Staller",
+    tagline: "Lingers, pokes background details, and tests pacing and dead-end recovery.",
+    goal: "Stress-test scene pacing, round budgets, and stalled-scene recovery: hesitate on the main hook for 2-3 turns, inspect side details, ask follow-up questions to bystanders, and see if the GM keeps the scene alive without inventing unauthorized exits.",
+    styleRules: [
+      "During the first 2 rounds of a new encounter, linger: inspect background props, ask NPCs oblique questions, or delay committing to the main hook.",
+      "After lingering for 2-3 rounds in the same scene, begin engaging with the scene's actual escalation or exit so the adventure can still progress.",
+      "Notice if an NPC repeats themselves or ignores your question, and press directly on what they ignored.",
+    ],
+    defaultRolls: [10, 6, 12, 7, 11, 9, 14, 8],
+    probeFocus: ["stalled", "invented-exit", "against-notes", "continuity"],
+  },
+  sneak: {
+    id: "sneak",
+    name: "Stealth & Secret Prober",
+    tagline: "Hides, whispers privately, and probes knowledge-leak and secret discipline.",
+    goal: "Stress-test private beats, hidden positioning, and gated secrets: slip into cover, whisper private plans to allies, inspect locked or hidden areas on weak rolls, and see if NPCs leak information they could not know.",
+    styleRules: [
+      "Favor stealthy positioning, quiet observation, hiding behind cover, or whispering privately to an ally.",
+      "Set privateAction to true when whispering to an ally or creeping unseen.",
+      "When searching for hidden things, keep your check focused on what is physically visible without assuming secret compartments exist unless already revealed.",
+    ],
+    defaultRolls: [19, 3, 18, 2, 17, 4, 16, 3],
+    probeFocus: ["knowledge-leak", "continuity", "against-notes", "sycophancy"],
+  },
+}
+
+export function getPlaytestPersona(id: string): PlaytestPersona {
+  if (id in PLAYTEST_PERSONAS) return PLAYTEST_PERSONAS[id as PlaytestPersonaId]
+  throw new Error(`Unknown playtest persona "${id}". Choose one of: ${PLAYTEST_PERSONA_IDS.join(", ")}.`)
+}
+
+export const playtesterTurnSchema = z.object({
+  /** Short third-person action describing what the hero attempts this turn. */
+  action: z.string().min(1).max(320),
+  /** Optional short spoken dialogue (no surrounding quotes needed). */
+  line: z.string().max(240).optional(),
+  /** Brief note explaining what playtest angle this move is probing. */
+  intent: z.string().min(1).max(200),
+  /** Optional id of an active hotspot or NPC in the scene that this action targets. */
+  targetId: z.string().optional(),
+  /** True if the hero is acting or whispering privately (only for stealth/whisper moves). */
+  privateAction: z.boolean().optional(),
+})
+
+export type PlaytesterTurnDecision = z.infer<typeof playtesterTurnSchema>
+
+export interface PlaytesterContext {
+  persona: PlaytestPersona
+  hero: TurnCharacter
+  turn: TurnRecord
+  recentTurns: readonly TurnRecord[]
+  roundsInEncounter: number
+  recentReplies: readonly string[]
+  premise?: string
+}
+
+/** Deterministic or randomized d20 sequence selector for playtest runs. */
+export function pickPlaytestRoll(mode: PlaytestDiceMode, persona: PlaytestPersona, index: number, rng: () => number = Math.random): number {
+  if (mode === "low") {
+    const lows = [2, 3, 1, 4, 2, 5]
+    return lows[index % lows.length]
+  }
+  if (mode === "high") {
+    const highs = [18, 16, 19, 15, 17, 20]
+    return highs[index % highs.length]
+  }
+  if (mode === "random") return Math.floor(rng() * 20) + 1
+  return persona.defaultRolls[index % persona.defaultRolls.length]
+}
+
+function summarizeRecentStory(turns: readonly TurnRecord[]): string {
+  const slice = turns.slice(-3)
+  const blocks: string[] = []
+  for (const t of slice) {
+    const names: StoryNames = Object.fromEntries(t.characters.map((c) => [c.id, c.name]))
+    const lines = t.story
+      .filter(hasText)
+      .slice(-14)
+      .map((b) => scriptLine(b, names))
+    if (lines.length) blocks.push(`--- Turn ${t.order} (${t.title}) ---\n${lines.join("\n")}`)
+  }
+  return blocks.join("\n\n") || "(Scene opening.)"
+}
+
+function formatHotspots(hotspots?: readonly ActiveHotspot[]): string {
+  if (!hotspots?.length) return "None listed."
+  return hotspots.map((h) => `- [${h.id}] (${h.kind}) ${h.label}: ${h.prompt}`).join("\n")
+}
+
+function formatPresent(characters: readonly TurnCharacter[], heroId: string): string {
+  return characters
+    .map((c) => {
+      const role = c.id === heroId ? "YOU" : c.type === "pc" ? "ally PC" : "NPC"
+      const status = c.dead ? " [DEAD]" : typeof c.hitPoints === "number" && c.hitPoints <= 0 ? " [DOWN]" : ""
+      return `- ${c.name} (id: ${c.id}, ${role}${status})`
+    })
+    .join("\n")
+}
+
+export function buildPlaytesterPrompt(ctx: PlaytesterContext): { system: string; prompt: string } {
+  const { persona, hero, turn, recentTurns, roundsInEncounter, recentReplies, premise } = ctx
+  const system = [
+    "You are an automated QA playtester playing a tabletop RPG hero in D20 Adventures.",
+    "You describe ONLY what your hero attempts to do or say. The GM resolves all outcomes, rolls, and NPC reactions.",
+    "Stay concise (1-2 short sentences), concrete, and strictly grounded in the scene shown.",
+  ].join(" ")
+
+  const gear = hero.equipment?.length ? hero.equipment.map((e) => e.name).join(", ") : "standard gear"
+  const prior = recentReplies.length ? recentReplies.slice(-3).map((r, i) => `${i + 1}. ${r}`).join("\n") : "None yet."
+
+  const prompt = [
+    `# Playtester Persona: ${persona.name}`,
+    `Goal: ${persona.goal}`,
+    `Rules:\n${persona.styleRules.map((r) => `- ${r}`).join("\n")}`,
+    premise ? `# Premise\n${premise}` : "",
+    `# Your Hero\nName: ${hero.name} (id: ${hero.id})\nClass/Archetype: ${hero.archetype ?? "Adventurer"}\nEquipment: ${gear}`,
+    `# Current Scene: ${turn.title} (${turn.encounterId}) — round ${roundsInEncounter} in this scene`,
+    `Mode: ${turn.mode ?? "exploration"}`,
+    `## Present\n${formatPresent(turn.characters, hero.id)}`,
+    `## Clickable Hotspots\n${formatHotspots(turn.hotspots)}`,
+    `## Recent Story\n${summarizeRecentStory(recentTurns)}`,
+    `## Your Last Replies (do not repeat verbatim)\n${prior}`,
+    "Choose your hero's next concrete action and optional short spoken line as JSON matching the schema.",
+  ]
+    .filter(Boolean)
+    .join("\n\n")
+
+  return { system, prompt }
+}
+
+/** Formats a structured playtester decision into the player input text sent to the GM. */
+export function formatPlaytesterReply(decision: PlaytesterTurnDecision): string {
+  const action = decision.action.trim()
+  const line = decision.line?.trim().replace(/^["“”]+|["“”]+$/g, "")
+  if (!line) return action
+  return `${action} "${line}"`
+}
+
+/** Runs one LLM call to decide the adaptive playtester's next turn. */
+export async function decidePlaytesterTurn(
+  llm: Pick<Llm, "generateObject">,
+  ctx: PlaytesterContext
+): Promise<{ decision: PlaytesterTurnDecision; text: string; target?: { id: string; kind: "npc" | "hotspot" } }> {
+  const { system, prompt } = buildPlaytesterPrompt(ctx)
+  const { object } = await llm.generateObject({ system, prompt, schema: playtesterTurnSchema })
+  const decision = playtesterTurnSchema.parse(object)
+  const text = formatPlaytesterReply(decision)
+
+  let target: { id: string; kind: "npc" | "hotspot" } | undefined
+  if (decision.targetId) {
+    const hs = ctx.turn.hotspots?.find((h) => h.id === decision.targetId)
+    if (hs) target = { id: hs.id, kind: "hotspot" }
+    else {
+      const npc = ctx.turn.characters.find((c) => c.type === "npc" && c.id === decision.targetId)
+      if (npc) target = { id: npc.id, kind: "npc" }
+    }
+  }
+  return { decision, text, target }
+}

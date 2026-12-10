@@ -46,6 +46,7 @@ import { useHostedVoice } from "./hosted-voice"
 import { type Locked, NewGame } from "./new-game"
 import { PROD_SITE_URL, siteHostLabel } from "./site"
 import { AdventuresPage, CharactersPage, type Page, HostingPage } from "./pages"
+import { PlaytestPage } from "./playtest-page"
 import {
   CommandQueue,
   type CommandMode,
@@ -734,6 +735,15 @@ export function DesktopGame() {
                               }
                             : undefined
                         }
+                      />
+                    )}
+                    {screen === "playtest" && (
+                      <PlaytestPage
+                        adventures={adventures}
+                        providers={providers}
+                        provider={provider}
+                        pickedModel={pickedModel}
+                        onRefreshAdventures={() => void invoke({ kind: "load" })}
                       />
                     )}
                     {screen === "new" && (

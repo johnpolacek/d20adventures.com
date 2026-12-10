@@ -8,7 +8,7 @@
     "dev": "tsx scripts/build-runtime.ts && exec vite --host 127.0.0.1 --port 1422 --strictPort",
     "build": "node ../../packages/ui/scripts/check-imports.mjs && pnpm prepare:runtime && vite build",
     "check": "tsc -p tsconfig.json",
-    "test": "tsx --test runtime/*.test.ts runtime/*.test.mjs src/*.test.ts scripts/bench/*.test.ts",
+    "test": "tsx --test runtime/*.test.ts runtime/*.test.mjs src/*.test.ts scripts/*.test.ts scripts/bench/*.test.ts",
     "bench:run": "tsx scripts/bench/run.ts",
     "bench:results": "tsx scripts/bench/results.ts",
     "bench:cases": "tsx scripts/bench/cases.ts",
@@ -20,7 +20,9 @@
     "failure:sample": "tsx scripts/failure-sample.ts",
     "judge:labels": "tsx scripts/judge-labels.ts",
     "playtest": "tsx scripts/playtest.ts",
+    "playtest:live": "tsx scripts/playtest-live.ts",
     "playtest:sweep": "tsx scripts/playtest-sweep.ts",
+    "climb:loop": "tsx scripts/climb-loop.ts",
     "narrator:names": "tsx scripts/narrator-names.ts",
     "record:playthrough": "tsx scripts/record-playthrough.ts",
     "tauri": "tauri"

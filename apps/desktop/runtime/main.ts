@@ -14,6 +14,7 @@ import { hostCommand, hostCommandSchema } from "./host-commands"
 import { localLlm } from "./llm"
 import { gameJournal } from "./journal"
 import { loadPacks } from "./packs"
+import { playtestCommand, playtestCommandSchema } from "./playtest"
 import { useCreator } from "./scenes-node"
 import { LocalStore } from "./store"
 
@@ -101,6 +102,29 @@ async function main() {
       // no prompt. Empty when missing, will not say, or takes too long.
       if (input?.kind === "model") {
         process.stdout.write(`${JSON.stringify({ model: await describeModel(String(input.provider), scratch, 10000, { dataDir: dirname(savePath) }).catch(() => ({})) })}\n`)
+        return
+      }
+      // Creator playtester commands run against isolated scratch saves under <dataDir>/playtests/ and local
+      // creator/<id>/ packs, so they never lock or touch the player's active save.
+      if (typeof input?.kind === "string" && input.kind.startsWith("playtest")) {
+        const parsed = playtestCommandSchema.parse(input)
+        const response = await playtestCommand(parsed, {
+          data: dirname(savePath),
+          bundled,
+          makeLlm: ({ provider: p, model: m, role, onPatch }) => {
+            const subScratch = mkdtempSync(join(scratch, `${role}-`))
+            return localLlm(
+              p ?? "claude",
+              subScratch,
+              onPatch ? (patch) => onPatch(patch) : undefined,
+              true,
+              m,
+              true,
+              { dataDir: dirname(savePath), effort: role === "player" ? "low" : undefined }
+            )
+          },
+        })
+        process.stdout.write(`${JSON.stringify(response)}\n`)
         return
       }
       // Suggested replies read the save and write nothing. They take no lock, so they can run beside a game action.

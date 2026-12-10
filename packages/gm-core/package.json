@@ -5,11 +5,12 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./playtest": "./src/playtest/index.ts",
     "./*": "./src/*.ts"
   },
   "scripts": {
     "check": "tsc -p tsconfig.json",
-    "test": "tsx --test test/sheet/*.test.ts test/story/*.test.ts"
+    "test": "tsx --test test/sheet/*.test.ts test/story/*.test.ts test/playtest/*.test.ts"
   },
   "dependencies": {
     "@d20/srd": "workspace:*",

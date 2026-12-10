@@ -11,6 +11,7 @@ const PAGES = [
   ["adventures", "Adventures"],
   ["characters", "Characters"],
   ["hosting", "Hosting"],
+  ["playtest", "Playtest"],
 ] as const
 
 // The website's parchment header, on every screen outside play: the logo goes home, then the pages, the account and
