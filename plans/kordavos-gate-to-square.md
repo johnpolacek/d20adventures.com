@@ -32,6 +32,7 @@ Built 2026-12-09, in the set itself (`kordavos-south-gate.json`), since the line
 - The houses and the far town outside the wall are gone. Open country shows past the camp.
 - The country is green. The ground is a meadow, trodden to bare earth under the camp and along the road (`worn` and `path` on the `ground` material: `worn` is new, in `materials/nature.ts`). The setts keep to the city's side of the wall (`city-paving`). A strip of `earth` lies under the road and the checkpoint so a step there sounds of earth and not of leaves.
 - Oaks stand among the stalls and the outer pitches and down the road past the camp. Woods close on both ends of the wall and along the skyline, about 600 trees in all, the far ones built `low`. Hedges, scrub, and strip fields east and west: stubble with haycocks, and plough. The far hills (`land`) are green.
+- Every length of wall runs into the tower at each end of it (John, 2026-12-09: no gap between wall and tower). Each was a metre or two short, or stood behind its tower. A wall grows by whole bays of 14 m, so its roundels and banners stay put and the new ones are buried in the tower. The east tower moved to `[84, -12]` and the far west tower to `[-150, -8]` to stand on their walls, and the east wall ends in a tower of its own (`east-end-tower`).
 - A kiosk's casks are built `rough` (a coarser turn, two hoops), which paid for the trees: the played set holds 1.08M triangles against 1.01M before them.
 - `kiosk` is a new builder (`builders/market.ts`): a lean-to, a trestle under a sagging sheet, a ridge tent, a barrow or a blanket, picked at random, in drab and faded cloth. Rows of them stand behind the roadside stalls and thin out to the east, west and south. The roadside stalls are lower and often open at the back.
 - The line runs straight down the road from the sergeant's table to z 128. A queue's `spacing.abreast` stands a group of travellers side by side, so the line is lone travellers and groups (`loops/queue.ts`).
@@ -40,7 +41,7 @@ Built 2026-12-09, in the set itself (`kordavos-south-gate.json`), since the line
 - Two ranks of knights stand at the gap, and the watch along the head of the line.
 - The Road to Kordavos ends at the back of this line (`the-gates-ahead`): its travellers stand at z 130.
 
-Measured the same evening, with the trees: ramparts 142 calls and 2.28M triangles, gate 158 and 1.89M, queue 157 and 1.82M. Cast light passes on all three stagings. Frame rate on a fresh browser, before the green and after: queue 20 and 19, checkpoint 17 and 15, ramparts 20 and 20.
+Measured the same evening, with the trees and the end tower: ramparts 142 calls and 2.31M triangles, gate 158 and 1.92M, queue 157 and 1.82M. Cast light passes on all three stagings. Frame rate on a fresh browser, before the green and after: queue 20 and 19, checkpoint 17 and 15, ramparts 20 and 20.
 
 Open:
 

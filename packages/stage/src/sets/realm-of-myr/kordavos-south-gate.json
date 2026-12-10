@@ -641,8 +641,8 @@
     {
       "type": "box",
       "id": "city-paving-east-end",
-      "at": [190.5, -143.5],
-      "size": [119, 0.04, 213],
+      "at": [160.5, -143.5],
+      "size": [59, 0.04, 213],
       "material": "paving"
     },
     {
@@ -672,15 +672,15 @@
     {
       "type": "curtainWall",
       "id": "wall-west",
-      "at": [-61.5, 0, -5],
-      "length": 33,
+      "at": [-68.5, 0, -5],
+      "length": 47,
       "height": 40
     },
     {
       "type": "curtainWall",
       "id": "wall-east",
-      "at": [59.5, 0, -5],
-      "length": 29,
+      "at": [62.5, 0, -5],
+      "length": 35,
       "height": 40
     },
     {
@@ -699,7 +699,7 @@
     {
       "type": "roundTower",
       "id": "east-tower",
-      "at": [82, -8],
+      "at": [84, -12],
       "r": 10.5,
       "height": 58,
       "sides": 40,
@@ -715,8 +715,8 @@
     {
       "type": "curtainWall",
       "id": "wall-east-far",
-      "at": [103, 0, -20],
-      "length": 22,
+      "at": [96, 0, -20],
+      "length": 36,
       "height": 34
     },
     {
@@ -729,21 +729,21 @@
     {
       "type": "curtainWall",
       "id": "wall-east-end",
-      "at": [161, 0, -36],
-      "length": 58,
+      "at": [154, 0, -36],
+      "length": 72,
       "height": 32
     },
     {
       "type": "curtainWall",
       "id": "wall-west-far",
-      "at": [-121, 0, -4],
-      "length": 42,
+      "at": [-125, 0, -4],
+      "length": 62,
       "height": 36
     },
     {
       "type": "roundTower",
       "id": "west-far-tower",
-      "at": [-150, -14],
+      "at": [-150, -8],
       "r": 9,
       "height": 52,
       "sides": 24,
@@ -1939,6 +1939,47 @@
       "id": "wood-east",
       "area": [152, 4, 236, 80],
       "count": 50,
+      "items": [
+        {
+          "weight": 2,
+          "item": {
+            "type": "tree",
+            "kind": "oak",
+            "low": true
+          },
+          "vary": {
+            "height": [11, 17]
+          }
+        },
+        {
+          "weight": 3,
+          "item": {
+            "type": "tree",
+            "kind": "fir",
+            "low": true
+          },
+          "vary": {
+            "height": [15, 26]
+          }
+        }
+      ]
+    },
+    {
+      "type": "roundTower",
+      "id": "east-end-tower",
+      "at": [190, -38],
+      "r": 9.5,
+      "height": 50,
+      "sides": 24,
+      "roofHeight": 15,
+      "face": -20,
+      "pennantDir": 30
+    },
+    {
+      "type": "scatter",
+      "id": "wood-east-wall",
+      "area": [202, -70, 240, 6],
+      "count": 34,
       "items": [
         {
           "weight": 2,
