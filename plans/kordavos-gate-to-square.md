@@ -2,7 +2,7 @@
 
 In Welcome to Kordavos the festival square lies straight inside the south gate: a traveller steps through the wall and is in it. The Gates of Kordavos and The Harvest Festival stay two scenes. The gate's doors, rolled almost shut, are what keeps each from having to draw the other.
 
-Started 2026-12-09. The Gates plays with the square behind its doors, and the square with the gate at its back. Each still opens on its own, with no cut that frames the gap between them.
+Started 2026-12-09. The Gates plays with the square behind its doors, and the square with the gate at its back. The game leaves the Gates looking at the gap and opens the square from the mouth of the passage.
 
 ## Rulings
 
@@ -41,10 +41,10 @@ Each scene draws its own set whole, and of the other only what the gap and the o
 - [ ] Inside the gate the ground is still the Gates' packed earth: the square's cobbles are on its ground disc, which a join leaves out.
 - [x] The square's look: `city-gate` and the `street-south-*` rows left out, and the Gates joined at `[0, 67]` in two boxes, the gatehouse, towers and walls behind the south houses and the strip of queue seen through the gap. The far town keeps north of z 40. Nine walkers come and go through the gap (`people`, which adds crowd groups to a look).
 - [x] The square's `arrival` shot, from the mouth of the passage looking in. The shot it opened on before is kept as `square`, with `gate` looking back at the doors. The party's spots stay.
-- [ ] The camera's sight lines and the floor plans know the shut leaves (`src/spec/sight.ts`, `pnpm stage:plans`). Then `pnpm stage:check`, `pnpm stage:plans:check` and `pnpm stage:director`.
+- [x] The camera's sight lines and the floor plans know the shut leaves. The game's sight grid is made from the set as built, so it had them already. The leaves and windlasses are solid to walk round. `stage:plans` and `stage:check` now build each set as played (`scripts/stage-played.ts`), which also put the forest trail's moved trees on its plan and found the Gates' lantern hanging from a hidden awning: it stands on a post now. `stage:check`, `stage:plans:check`, `stage:director` and `packages:check` pass.
 - [x] The square's cast light passes `scripts/stage-verify.ts --look=play`. The gatehouse's shadow falls on the south-east corner and leaves the party lit.
 - [ ] The square's kept shots (`square`, `wide`, `play`) answer yes to the dream loop's preservation check. `wide` now sits in front of the gate, closer and wider.
-- [ ] The crossing is a cut: the Gates' last beat frames the gap, and the square opens on `arrival`.
+- [x] The crossing is a cut. The Front of the Line's way out is the `gateArch` mark, and the view the game takes of it looks up the passage at the gap, with the square through it. The square's set has an `arrival` shot from the mouth of the passage, its staging opens on it, and the scene's `where` says the party came straight through the gate. Not watched in a played game yet: the establishing take glides from there to behind the party.
 - [x] `asset-library/README.md`: a join in play, `keep` and `empty`.
 
 ## Measured

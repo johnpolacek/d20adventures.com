@@ -595,6 +595,12 @@ export const gatehouse = defineBuilder(
     const zf = p.footprintTo
     const hw = (W + 2 - (R - 0.8)) / 2
     for (const s of [-1, 1]) ctx.footprint(s * (R - 0.8 + hw), (zf - D - 2) / 2, hw, (zf + D + 2) / 2, 0, undefined, T)
+    // Nobody walks through a shut leaf, or through the windlass behind it.
+    if (p.slide !== undefined)
+      for (const s of [-1, 1]) {
+        ctx.footprint((s * (p.slide / 2 + R)) / 2, -8, (R - p.slide / 2) / 2, 0.6, 0, undefined, 24)
+        ctx.footprint(s * (R - 2.9), -11.2, 2.3, 2.1, 0, undefined, 4.6)
+      }
   }
 )
 

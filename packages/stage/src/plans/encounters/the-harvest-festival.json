@@ -2,7 +2,7 @@
   "encounterId": "the-harvest-festival",
   "set": "realm-of-myr/kordavos-harvest-square",
   "location": "Harvest Festival",
-  "where": "The party has come up the street from the gate into the festival square.",
+  "where": "The party has come through the south gate straight into the festival square. The gate stands behind them.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -1.6, "z": 17.6 },
     { "id": "1749159962941", "name": "Lyra Silvanus", "x": -0.3, "z": 18.1 },

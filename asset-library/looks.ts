@@ -120,6 +120,8 @@ export const LOOKS: Record<string, Look> = {
       "inner-gate": null,
       "city-blocks": { exclude: [[-64, -172, 64, -28]] },
       "great-gate": { slide: 4 },
+      // The awning it hung from is hidden in play, so the checkpoint's lantern stands on a post.
+      "post-lantern": { post: true },
       ...Object.fromEntries(
         ["bunting", "stalls-west", "stalls-east", "sheaves-west", "sheaves-east", "gourds-west", "gourds-east", "lanterns-west", "lanterns-east"].map((part) => [`festival-${part}`, null])
       ),

@@ -20,6 +20,7 @@ import { clearView } from "@d20/stage/spec/view"
 import { doorways, onFootprint, reachOver, routeOver } from "@d20/stage/spec/walk"
 import { tripodPoints, tripodView } from "@d20/stage/tripod"
 import * as THREE from "three"
+import { asPlayed } from "./stage-played"
 
 async function checkSet(label: string, raw: unknown) {
   const t0 = performance.now()
@@ -260,7 +261,8 @@ async function main() {
   }
   checkPhotographs()
   const sets = new Map<string, Awaited<ReturnType<typeof checkSet>>>()
-  for (const [key, load] of Object.entries(SETS)) sets.set(key, await checkSet(key, await load()))
+  // Each set as the game plays it, so walks and sight lines are judged against what stands in play.
+  for (const [key, load] of Object.entries(SETS)) sets.set(key, await checkSet(key, await asPlayed(await load())))
   for (const [key, load] of Object.entries(STAGINGS)) {
     const staging = stagingSpecSchema.parse(await load())
     const built = sets.get(staging.set)

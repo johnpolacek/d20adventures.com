@@ -1556,6 +1556,12 @@
     }
   },
   "shots": {
+    "arrival": {
+      "position": [0, 3, 41.8],
+      "target": [0, 8, -15],
+      "fov": 64,
+      "label": "From the Gate"
+    },
     "square": {
       "position": [1.5, 4.4, 28.5],
       "target": [-1, 1.9, -6],
