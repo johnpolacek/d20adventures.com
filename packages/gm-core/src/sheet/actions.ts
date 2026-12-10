@@ -9,6 +9,7 @@ import { afterClassAttackRoll, classAttackModes, classCheckBonus, classMastery, 
 import type { ConditionEntry } from "./condition-entry"
 import { type Afflicted, cannotMove, type ModeSource, withoutCondition } from "./conditions"
 import { deriveSheet } from "./derive"
+import { extinguish, hazardEffectWord, isPersistentHazardEffect } from "./environmental-hazards"
 import { floorInPlay, shovedTo } from "./floor-areas"
 import { detached } from "./hit-riders"
 import { handOver } from "./loot"
@@ -40,6 +41,7 @@ export type TakenAction =
   | { action: "disengage" }
   | { action: "ready"; ready: ReadyAction }
   | { action: "escape"; target: string }
+  | { action: "extinguish" }
   | { action: "give"; target: string; item: number }
 
 /** The Difficulty Class of the Hide action's Dexterity (Stealth) check. */
@@ -91,6 +93,11 @@ export function takeAction<T extends Acting>(characters: readonly T[], actorId: 
     return { characters: readied.characters as unknown as T[], ...(readied.fact ? { fact: readied.fact } : {}) }
   }
   if (taken.action === "give") return handOver(characters, actor.id, taken.target, taken.item)
+  if (taken.action === "extinguish") {
+    const out = extinguish(actor as unknown as Parameters<typeof extinguish>[0], "action")
+    if (!out.extinguished) return { characters: [...characters] }
+    return { characters: put(out.character as unknown as T), ...(out.fact ? { fact: out.fact } : {}) }
+  }
   if (taken.action === "escape") {
     const freed = characters.find((character) => character.id === taken.target)
     const holder = characters.find((character) => freed?.turnEffects?.some((effect) => effect.id === "attached" && effect.by === character.id))
@@ -285,7 +292,9 @@ const forNextAttack =
 /** What actions left on a character as a round begins: each lasts one round more, and then ends. */
 export function turnEffectsAtRoundStart<T extends { turnEffects?: readonly TurnEffect[] }>(character: T): T {
   if (!character.turnEffects?.length) return character
-  const turnEffects = character.turnEffects.flatMap((effect) => (effect.turns > 1 ? [{ ...effect, turns: effect.turns - 1 }] : []))
+  const turnEffects = character.turnEffects.flatMap((effect) =>
+    isPersistentHazardEffect(effect.id) ? [effect] : effect.turns > 1 ? [{ ...effect, turns: effect.turns - 1 }] : []
+  )
   const { turnEffects: _, ...rest } = character
   return (turnEffects.length ? { ...rest, turnEffects } : rest) as T
 }
@@ -311,6 +320,8 @@ export function turnEffectWords(character: { turnEffects?: readonly TurnEffect[]
       if (effect.id === "distracted") return ["Distracted"]
       const readied = decodeReady(effect.id)
       if (readied) return [readyWords(readied)]
+      const hazard = hazardEffectWord(effect.id)
+      if (hazard) return [hazard]
       const words = turnEffectRule(effect.id)?.words?.(effect)
       return words ? [words] : []
     })
