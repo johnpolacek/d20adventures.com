@@ -17,7 +17,7 @@
     --up-lib-fade: 0px;
   }
 }
-@media (max-width: 639px) {
+@media (max-width: 767px), (max-height: 560px) {
   .up-lib-bar .up-tabs {
     justify-content: space-between;
     gap: 12px;
@@ -52,5 +52,18 @@
       animation: up-lib-fade linear both;
       animation-timeline: scroll(self inline);
     }
+  }
+}
+/* On a landscape phone the grid bar scrolls with the page so it does not pin half the short screen. */
+@media (max-height: 560px) {
+  .up-lib-bar.is-sticky {
+    position: static;
+  }
+  .up-lib-bar .up-desk {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .up-lib-bar .up-tabs > button {
+    padding: 4px 0;
   }
 }

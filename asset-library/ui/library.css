@@ -10,12 +10,31 @@
 .updates-page.updates-page:has(.up-lib) {
   padding: 0;
 }
+.up-lib {
+  padding-top: var(--up-lib-top, 0px);
+}
+/* While an asset is open, lock page scroll and hide the site footer so it never paints over the fixed viewer. */
+body:has(.up-lib-open) {
+  overflow: hidden;
+}
+body:has(.up-lib-open) main + footer {
+  display: none;
+}
+/* Full-screen or bare mode hides the site header too, since .updates-page isolates its own stacking context. */
+body:has(.up-lib-open:is(.is-bare, .is-expanded)) [data-site-header] {
+  display: none;
+}
 
 /* The bar: the library's name, its tabs and a search, then the filters or the way back. */
 .up-lib-bar {
   border-bottom: 1px solid var(--up-line);
   background: color-mix(in srgb, var(--up-bg) 94%, transparent);
   backdrop-filter: blur(6px);
+}
+.up-lib-bar.is-sticky {
+  position: sticky;
+  top: var(--up-lib-top, 48px);
+  z-index: 20;
 }
 .up-lib-bar .up-desk {
   display: block;
@@ -25,9 +44,20 @@
 .up-lib-bar .up-tabs {
   margin: 0;
   border-bottom: 0;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.up-lib-bar .up-tabs::-webkit-scrollbar {
+  display: none;
 }
 .up-lib-bar .up-tabs > button {
+  margin-bottom: 0;
   padding: 4px 0;
+}
+@media (max-width: 1023px) {
+  .up-lib-bar .up-tabs {
+    gap: 14px;
+  }
 }
 .up-lib-name {
   font-family: var(--font-display), var(--up-serif);
@@ -58,30 +88,141 @@
   color: var(--up-strong);
 }
 
-/* An open asset fills the window under the bar. */
+/* An open asset fills the window under the header, or the whole viewport when expanded or on a phone. */
 .up-lib-open {
   position: fixed;
   inset: 0;
+  top: var(--up-lib-top, 0px);
   z-index: 20;
   display: flex;
   flex-direction: column;
   background: var(--up-bg);
 }
-/* H bares an open asset: no bar, no panels, and over the site's header. */
+.up-lib-open.is-expanded,
 .up-lib-open.is-bare {
+  top: 0;
   z-index: 40;
 }
-.up-lib-open.is-bare .up-lib-bar,
-.up-lib-open.is-bare .up-lib-panel {
+.up-lib-open.is-expanded .up-lib-bar,
+.up-lib-open.is-bare .up-lib-bar {
+  display: none;
+}
+/* Controls stay hidden until toggled on; H (is-bare) hides every floating pill too for a clean screenshot. */
+.up-lib-open:not(.has-controls) .up-lib-panel,
+.up-lib-open.is-bare .up-lib-panel,
+.up-lib-open.is-bare .up-lib-float {
   display: none;
 }
 .up-lib-dark {
   background: #100d0a;
 }
 
+/* Floating top chrome over the open 3D frame: Back + title on the left (phone or full screen), Controls on the right. */
+.up-lib-float {
+  pointer-events: none;
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.up-lib-float-left {
+  display: none;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.up-lib-open.is-expanded .up-lib-float-left {
+  display: flex;
+}
+.up-lib-float-right {
+  margin-left: auto;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+.up-lib-float-group,
+.up-lib-float-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--up-line-strong);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--up-bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 10px rgb(20 12 4 / 0.22);
+  font-family: var(--up-ui);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--up-strong);
+}
+.up-lib-float-group {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.up-lib-float-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 11px;
+  color: var(--up-strong);
+  cursor: pointer;
+  transition:
+    color 120ms,
+    background-color 120ms;
+}
+.up-lib-float-back:hover {
+  color: var(--up-accent);
+  background: var(--up-slot);
+}
+.up-lib-float-name {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 12px 0 10px;
+  border-left: 1px solid var(--up-line);
+  font-family: var(--up-serif);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--up-strong);
+}
+.up-lib-float-btn {
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 11px;
+  cursor: pointer;
+  transition:
+    color 120ms,
+    border-color 120ms,
+    background-color 120ms;
+}
+.up-lib-float-btn:hover {
+  border-color: var(--up-gold);
+  color: var(--up-accent);
+}
+.up-lib-float-btn.is-on {
+  border-color: var(--up-accent-line);
+  background: color-mix(in srgb, var(--up-bg) 94%, var(--up-accent) 14%);
+  color: var(--up-slot-text);
+}
+.up-lib-expand-btn {
+  padding: 0 9px;
+}
+
 /* A panel over a figure, a place or a picture: paper, a little see-through, so it reads over any of them. */
 .up-lib-panel {
+  z-index: 10;
   display: grid;
+  align-content: start;
   gap: 6px;
   padding: 10px 12px;
   border: 1px solid var(--up-line-strong);
@@ -104,33 +245,110 @@
   accent-color: var(--up-accent);
 }
 
-/* The controls sit at the left (left-3) and what the asset is at the right (right-3). Neither covers the other: the
-   controls stop short of the widest panel beside them, and a row with more buttons than fit runs onto a second line. */
+/* The controls sit at the left (left-3) and what the asset is at the right (right-3), tucked below the floating actions. */
+.up-lib-open .up-lib-panel.right-3 {
+  top: 52px;
+  max-height: calc(100% - 64px);
+  overflow-y: auto;
+}
 .up-lib-open .up-lib-panel.left-3 {
   max-width: calc(100% - 400px);
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+}
+.up-lib-open.is-expanded .up-lib-panel.left-3 {
+  top: 52px;
+  max-height: calc(100% - 64px);
 }
 .up-lib-open .up-lib-panel.left-3 > .flex {
   flex-wrap: wrap;
 }
-/* A narrow window has no room for the two side by side. The controls run across the top, and what the asset is rests at
-   the foot as a short sheet that scrolls, so the figure or the place shows between them. */
-@media (max-width: 899px) {
+
+/* Phones (portrait and landscape) and compact viewports: an open asset takes the entire screen without site chrome. */
+@media (max-width: 899px), (max-height: 560px) {
+  body:has(.up-lib-open) [data-site-header] {
+    display: none;
+  }
+  .up-lib-open {
+    top: 0;
+    z-index: 40;
+  }
+  .up-lib-open .up-lib-bar {
+    display: none;
+  }
+  .up-lib-open .up-lib-float-left {
+    display: flex;
+  }
+  .up-lib-open .up-lib-expand-btn {
+    display: none;
+  }
+  .up-lib-float-back,
+  .up-lib-float-btn {
+    min-height: 36px;
+  }
+  .up-lib-open .up-lib-hint {
+    display: none;
+  }
+  .up-lib-open .up-lib-panel .up-lib-pill {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+}
+
+/* Portrait phone / narrow screen: controls sit neatly below the top pills and at the bottom so the 3D stays centered. */
+@media (max-width: 899px) and (min-height: 561px) {
   .up-lib-open .up-lib-panel.left-3 {
-    right: 12px;
+    top: max(56px, calc(env(safe-area-inset-top) + 46px));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
     max-width: none;
+    max-height: 36%;
   }
   .up-lib-open .up-lib-panel.right-3 {
     top: auto;
-    bottom: 12px;
-    left: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
     width: auto;
     max-width: none;
-    max-height: 30%;
-    overflow-y: auto;
+    max-height: 46%;
+  }
+  .up-lib-open:has(.up-lib-panel.left-3) .up-lib-panel.right-3 {
+    max-height: 28%;
   }
 }
-/* On a phone each row of controls is swiped sideways, and the lines of figures and keys, which a thumb cannot use, are
-   left out. */
+
+/* Landscape phone / short screen: controls open as a scrollable right-side panel so the 3D fills the left cleanly. */
+@media (max-height: 560px) {
+  .up-lib-open .up-lib-panel.right-3 {
+    top: max(54px, calc(env(safe-area-inset-top) + 44px));
+    bottom: auto;
+    right: max(12px, env(safe-area-inset-right));
+    left: auto;
+    width: min(340px, calc(100% - 24px));
+    max-width: none;
+    max-height: calc(100% - 66px);
+  }
+  .up-lib-open .up-lib-panel.left-3 {
+    top: max(54px, calc(env(safe-area-inset-top) + 44px));
+    bottom: auto;
+    left: max(12px, env(safe-area-inset-left));
+    right: auto;
+    max-width: calc(100% - 376px);
+    max-height: calc(100% - 66px);
+  }
+}
+@media (max-width: 559px) and (max-height: 560px) {
+  .up-lib-open .up-lib-panel.right-3,
+  .up-lib-open .up-lib-panel.left-3 {
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    width: auto;
+    max-width: none;
+  }
+}
+
+/* On a narrow phone each row of left-panel controls swipes sideways so it takes fewer lines. */
 @media (max-width: 639px) {
   .up-lib-open .up-lib-panel.left-3 {
     gap: 4px;
@@ -146,12 +364,6 @@
   }
   .up-lib-open .up-lib-panel.left-3 > .text-4xs {
     display: none;
-  }
-  .up-lib-open .up-lib-panel.left-3 .up-lib-pill {
-    padding: 5px 10px;
-  }
-  .up-lib-open .up-lib-panel.right-3 {
-    max-height: 24%;
   }
 }
 

@@ -483,7 +483,7 @@ export function PropRoom({ prop, home, propsFiles, params }: { prop: Prop; home:
             {viewMode === "split" ? "  |  Right: Blender GLB" : ""}
           </div>
         )}
-        <div className="text-4xs opacity-55">Drag to turn · scroll to zoom · W A S D Q E move · Shift faster · H hides panels</div>
+        <div className="up-lib-hint text-4xs opacity-55">Drag to turn · scroll to zoom · W A S D Q E move · Shift faster · H hides panels</div>
       </div>
 
       {/* Top-right measured checks & parts table */}

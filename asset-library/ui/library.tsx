@@ -14,7 +14,8 @@
 import { type Armed, arm } from "@d20/stage/figures/fight"
 import { carry, fingered, wield } from "@d20/stage/figures/hold"
 import { DEFAULT_IDLE_PACE, isIdleClip } from "@d20/stage/figures/idle"
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { ArrowLeft, Expand, Layers, Shrink, X } from "@d20/ui/pen-icons"
+import { type CSSProperties, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import * as THREE from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
@@ -453,7 +454,7 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
         <div className="font-mono text-4xs opacity-55">
           {figure.source.generator} · {count(figure.source.triangles)} tris · ${figure.source.cost.toFixed(2)} · {day(figure.source.made)}
         </div>
-        <div className="text-4xs opacity-55">Drag to turn · scroll to zoom · W S nearer and farther · A D round · Q E down and up · Shift faster · H hides the panels</div>
+        <div className="up-lib-hint text-4xs opacity-55">Drag to turn · scroll to zoom · W S nearer and farther · A D round · Q E down and up · Shift faster · H hides the panels</div>
       </div>
     </>
   )
@@ -700,7 +701,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
           {env.objects} parts · {env.shots} shots · {env.paintings} paintings
           {env.room ? ` · ${env.room[0].toFixed(1)} × ${env.room[1].toFixed(1)} m` : ""}
         </div>
-        <div className="text-4xs opacity-55">
+        <div className="up-lib-hint text-4xs opacity-55">
           {painting ? "Drag to look around · scroll to zoom · the camera stands where the paintings were made" : "Drag to turn · scroll to zoom · right-drag to slide · W A S D to fly · click a character"} · H hides the panels
         </div>
       </div>
@@ -848,13 +849,20 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
   // Where the grid was when a card was opened, to come back to.
   const left = useRef(0)
   const back = useRef(0)
+  // The controls panels stay hidden when an asset opens so the 3D takes center stage; a button reveals them.
+  const [controlsOpen, setControlsOpen] = useState(false)
+  // Full-screen expansion on desktop hides the site header and library bar too (compact phones are always full-viewport).
+  const [expanded, setExpanded] = useState(false)
   const view = (o: NonNullable<typeof open>) => {
     left.current = window.scrollY
+    setControlsOpen(false)
     setOpen(o)
   }
   const close = useCallback((where = left.current) => {
     back.current = where
     setFirst(false)
+    setControlsOpen(false)
+    setExpanded(false)
     setOpen(null)
   }, [])
   const show = (t: Tab) => {
@@ -874,17 +882,21 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
   const [first, setFirst] = useState(true)
   const asked = first ? params : {}
   // The bar sits under the site's header, which is taller for a visitor who is signed out.
+  // Keep the last visible height so hiding the header on compact or full-screen asset views does not flash to 0.
   const [top, setTop] = useState<number>()
   useEffect(() => {
     const header = document.querySelector("header")
     if (!header) return
-    const measure = () => setTop(header.getBoundingClientRect().bottom)
+    const measure = () => {
+      const rect = header.getBoundingClientRect()
+      if (rect.height > 0) setTop(rect.bottom)
+    }
     const watch = new ResizeObserver(measure)
     watch.observe(header)
     measure()
     return () => watch.disconnect()
   }, [])
-  // H hides the bar and the panels over an open asset, for a clean look or a screenshot, and shows them again.
+  // H hides every bar, button and panel over an open asset, for a clean look or a screenshot, and shows them again.
   const [bare, setBare] = useState(false)
   useEffect(() => {
     if (!open) return setBare(false)
@@ -903,10 +915,16 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
   }, [open])
   useEffect(() => {
     if (!open) return
-    const key = (e: KeyboardEvent) => e.key === "Escape" && close()
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      if (bare) setBare(false)
+      else if (controlsOpen) setControlsOpen(false)
+      else if (expanded) setExpanded(false)
+      else close()
+    }
     window.addEventListener("keydown", key)
     return () => window.removeEventListener("keydown", key)
-  }, [open, close])
+  }, [open, bare, controlsOpen, expanded, close])
 
   useEffect(() => {
     if (open) return
@@ -998,16 +1016,25 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
           ? { name: open.prop.name, group: open.prop.kind }
           : { name: open.picture.title, group: open.picture.kind }
 
+  const openClasses = [
+    "up-lib-open",
+    controlsOpen && "has-controls",
+    expanded && "is-expanded",
+    bare && "is-bare",
+  ]
+    .filter(Boolean)
+    .join(" ")
+
   return (
     <Config.Provider value={provided}>
-      <div className="up-lib min-h-screen" style={{ paddingTop: top }}>
-        <div className={open ? `up-lib-open${bare ? " is-bare" : ""}` : "contents"} style={open && !bare ? { top } : undefined}>
-          <div className={`up-lib-bar ${open ? "shrink-0" : "sticky top-12 z-20"}`} style={open ? undefined : { top }}>
+      <div className="up-lib min-h-screen" style={top !== undefined ? ({ "--up-lib-top": `${top}px` } as CSSProperties) : undefined}>
+        <div className={open ? openClasses : "contents"}>
+          <div className={`up-lib-bar ${open ? "shrink-0" : "is-sticky"}`}>
             <div className="up-desk space-y-2">
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:gap-x-6">
                 <button
                   type="button"
-                  className="up-lib-name"
+                  className="up-lib-name shrink-0"
                   onClick={() => {
                     setQ("")
                     setTab(TABS[0])
@@ -1017,7 +1044,7 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
                 >
                   Asset Library
                 </button>
-                <div role="tablist" aria-label="Assets" className="up-tabs order-3 w-full sm:order-2 sm:w-auto">
+                <div role="tablist" aria-label="Assets" className="up-tabs order-3 w-full md:order-2 md:w-auto">
                   {TABS.map((t) => (
                     <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => (t === tab && open ? close() : show(t))}>
                       {t === "characters" ? "Characters" : t === "environments" ? "Places" : t === "props" ? "Props" : t === "sounds" ? "Sounds" : "Images"}
@@ -1033,7 +1060,7 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
                   }}
                   placeholder="Search"
                   aria-label="Search"
-                  className="up-field order-2 min-w-0 flex-1 sm:order-3 sm:ml-auto sm:!w-56 sm:flex-none"
+                  className="up-field order-2 min-w-0 flex-1 md:order-3 md:ml-auto md:max-w-56 lg:!w-56 lg:flex-none"
                 />
               </div>
               {shown ? (
@@ -1079,6 +1106,38 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
               ) : (
                 <PictureView picture={open.picture} params={params} />
               )}
+              <div className="up-lib-float">
+                <div className="up-lib-float-left">
+                  <div className="up-lib-float-group">
+                    <button type="button" className="up-lib-float-back" onClick={() => close()} aria-label="Back to asset library">
+                      <ArrowLeft className="size-3.5 shrink-0" />
+                      <span>Back</span>
+                    </button>
+                    {shown && <span className="up-lib-float-name">{named(shown.name)}</span>}
+                  </div>
+                </div>
+                <div className="up-lib-float-right">
+                  <button
+                    type="button"
+                    className={`up-lib-float-btn${controlsOpen ? " is-on" : ""}`}
+                    aria-expanded={controlsOpen}
+                    aria-label={controlsOpen ? "Hide controls" : "Show controls"}
+                    onClick={() => setControlsOpen((v) => !v)}
+                  >
+                    {controlsOpen ? <X className="size-3.5 shrink-0" /> : <Layers className="size-3.5 shrink-0" />}
+                    <span>Controls</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`up-lib-float-btn up-lib-expand-btn${expanded ? " is-on" : ""}`}
+                    aria-pressed={expanded}
+                    aria-label={expanded ? "Exit full screen" : "Full screen"}
+                    onClick={() => setExpanded((e) => !e)}
+                  >
+                    {expanded ? <Shrink className="size-3.5 shrink-0" /> : <Expand className="size-3.5 shrink-0" />}
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </div>
