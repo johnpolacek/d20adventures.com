@@ -321,11 +321,14 @@ export type Solid = { kind: "rect"; x: number; y: number; halfWidth: number; hal
  */
 export type Water = readonly (readonly Point[])[]
 
+/** A drop-off or ledge zone on the floor (cliff edge, balcony, pit, pier drop). Stepping or being shoved onto it triggers a fall. */
+export type Drop = { shape: Solid; feet: number; water?: boolean; label?: string }
+
 /**
  * An encounter's floor: its solid things, its doorways as a point just inside and one just outside, its water to swim
- * in, and other points a way round may pass through, such as its named places.
+ * in, its drop-offs/ledges, and other points a way round may pass through, such as its named places.
  */
-export type Floor = { solids: readonly Solid[]; doors: readonly (readonly [Point, Point])[]; water?: Water; waypoints?: readonly Point[] }
+export type Floor = { solids: readonly Solid[]; doors: readonly (readonly [Point, Point])[]; water?: Water; drops?: readonly Drop[]; waypoints?: readonly Point[] }
 
 const onSolid = (solid: Solid, point: Point): boolean => {
   if (solid.kind === "circle") return between(solid, point) < solid.radius
@@ -338,6 +341,9 @@ const onSolid = (solid: Solid, point: Point): boolean => {
 
 /** The solid thing a point is on, if any: where no one can stand or walk. */
 export const solidAt = (solids: readonly Solid[], point: Point): Solid | undefined => solids.find((solid) => onSolid(solid, point))
+
+/** The drop-off zone a point falls into, if any. */
+export const dropAt = (drops: readonly Drop[] | undefined, point: Point): Drop | undefined => drops?.find((drop) => onSolid(drop.shape, point))
 
 /**
  * Where a straight path from one point to another first comes into a solid thing, as a share of the path from 0 to 1.

@@ -6,8 +6,9 @@ import { type Check, checkBonus, type Roller } from "./check"
 import type { ConditionEntry } from "./condition-entry"
 import { conditionName, saveFailedBy, withCondition } from "./conditions"
 import { afterHarm } from "./death"
+import { type Faller, shoveConsequences } from "./falling"
 import { shovedTo } from "./floor-areas"
-import type { ConditionChange } from "./harm"
+import type { ConditionChange, Harm } from "./harm"
 import { heldWith, strengthAndProficiency } from "./hit-riders"
 import { legendaryResistanceWords, withLegendaryResistanceSpent } from "./legendary-resistance"
 import { rescueWords, withRescueSpent } from "./save-rules"
@@ -101,6 +102,7 @@ export function resolveHold<T extends Holding>(args: {
   const pushes = id === "unarmed-shove-push"
   const dc = 8 + strengthAndProficiency(actor)
   const ability = bestSave(target)
+  const harm: Harm[] = []
   const conditions: ConditionChange[] = []
   const facts: string[] = []
   // A Legendary creature may choose to succeed, judged on the condition at stake. A push is not worth a use.
@@ -115,7 +117,7 @@ export function resolveHold<T extends Holding>(args: {
     ...(pushes ? {} : { stakes: { conditions: [condition] } }),
     magical: false,
   })
-  const done = (): Cast<T> & { name: string } => ({ characters, targets: [target.id], saves: [thrown], harm: [], conditions, facts, name })
+  const done = (): Cast<T> & { name: string } => ({ characters, targets: [target.id], saves: [thrown], harm, conditions, facts, name })
   if (thrown.legendary) {
     const spent = withLegendaryResistanceSpent(target)
     put(spent)
@@ -136,10 +138,26 @@ export function resolveHold<T extends Holding>(args: {
       facts.push(`${verdict}, and is pushed 5 feet away.`)
       return done()
     }
-    const at = shovedTo(args.floor, characters, now.position, actor.position, PUSH_FEET)
-    const feet = Math.round(Math.hypot(at.x - now.position.x, at.y - now.position.y))
+    const from = now.position
+    const at = shovedTo(args.floor, characters, from, actor.position, PUSH_FEET)
+    const feet = Math.round(Math.hypot(at.x - from.x, at.y - from.y))
     put({ ...now, position: at })
     facts.push(`${verdict}, and is pushed ${feet === 0 ? "no distance, for something stands in the way" : `${feet} feet`} away.`)
+    if (feet > 0 && args.floor && (args.floor.drops?.length || args.floor.water?.length)) {
+      const consequence = shoveConsequences({
+        characters: characters as unknown as Faller[],
+        targetId: target.id,
+        from,
+        to: at,
+        floor: args.floor,
+        roll: args.roll,
+        d20: args.d20,
+      })
+      characters = consequence.characters as unknown as T[]
+      harm.push(...consequence.harm)
+      conditions.push(...consequence.conditions)
+      facts.push(...consequence.facts)
+    }
     return done()
   }
   // A grapple lasts until something ends it. Prone lasts until its bearer's turn begins, and takes no span.

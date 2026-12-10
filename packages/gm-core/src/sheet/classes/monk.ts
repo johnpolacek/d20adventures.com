@@ -47,7 +47,7 @@ import type { SpellEffect, TurnEffect } from "../turn-effect"
  * of a melee attack or 60 feet of a ranged one, who makes a Dexterity save or takes two rolls of the Martial Arts die
  * plus the Dexterity modifier, of the attack's own type. No other creature is chosen, and sight and Total Cover are not
  * read.
- * Slow Fall (level 4) is told: the engine has no falling.
+ * Slow Fall (level 4): reduces falling damage by 5 × Monk level as a Reaction (../falling).
  * Stunning Strike (level 5): once a turn, on a hit with a Monk weapon or an Unarmed Strike, a Focus Point for a
  * Constitution save. A failure is Stunned until the Monk's next turn. A success halves the target's Speed and gives the
  * next attack on it Advantage until then.
