@@ -91,11 +91,13 @@ export function HeroRow(props: {
   )
 }
 
-// Tall art-first portrait gallery card for choosing a hero in the lobby.
+// Tall art-first portrait gallery card for choosing a hero in the lobby. `wide` is the lone hero's card: the
+// portrait beside their name, more of who they are, and a larger button.
 export function HeroCard(props: {
   character: PC | PCTemplate
   onOpen?: () => void
   badge?: string
+  wide?: boolean
   action: { label: string; busy?: boolean; busyLabel?: string; onClick: () => void; disabled?: boolean }
   className?: string
   style?: CSSProperties
@@ -103,11 +105,21 @@ export function HeroCard(props: {
   const c = props.character
   const flavor = heroFlavor(c)
   const level = c.sheet?.level
+  const wide = Boolean(props.wide)
+  // The wide card has room for a line of their past as well.
+  const past = wide && c.personality?.trim() ? c.background?.trim().split(/\n+/)[0]?.trim() || null : null
+  const kind = (
+    <>
+      {c.race} {c.archetype}
+      {level ? <span className="text-white/55"> · Lv. {level}</span> : null}
+    </>
+  )
 
   return (
     <li
       className={cn(
         "group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-white/15 bg-[#0d0d13] hover-ring hover:border-accent-300/45 hover:shadow-[0_18px_40px_rgba(0,0,0,0.65)]",
+        wide && "sm:flex-row",
         props.className
       )}
       style={props.style}
@@ -116,11 +128,14 @@ export function HeroCard(props: {
         variant="plain"
         type="button"
         onClick={props.onOpen}
-        className="relative aspect-[4/4.35] w-full overflow-hidden bg-[#050508] text-left focus-visible:ring-inset"
+        className={cn(
+          "relative w-full overflow-hidden bg-[#050508] text-left focus-visible:ring-inset",
+          wide ? "aspect-[4/3.4] sm:aspect-auto sm:min-h-[21rem] sm:w-[44%] sm:shrink-0" : "aspect-[4/4.35]"
+        )}
       >
         {c.image && (
           <Image
-            src={pictureAt(c.image, 360)}
+            src={pictureAt(c.image, wide ? 640 : 360)}
             alt={c.name}
             fill
             className="object-cover object-[50%_14%] transition-transform duration-500 ease-max group-hover:scale-[1.04]"
@@ -129,31 +144,42 @@ export function HeroCard(props: {
         )}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-[#0d0d13] via-[#0d0d13]/75 to-transparent"
+          className={cn(
+            "pointer-events-none absolute from-[#0d0d13] to-transparent",
+            wide
+              ? "inset-x-0 bottom-0 h-1/4 bg-gradient-to-t sm:inset-x-auto sm:inset-y-0 sm:right-0 sm:h-auto sm:w-1/4 sm:bg-gradient-to-l"
+              : "inset-x-0 bottom-0 h-3/5 bg-gradient-to-t via-[#0d0d13]/75"
+          )}
         />
         {props.badge && (
           <span className="absolute top-3 left-3 z-10 rounded-full border border-accent-300/40 bg-black/75 px-2.5 py-0.5 font-mono text-4xs uppercase tracking-label text-accent-200 backdrop-blur-sm">
             {props.badge}
           </span>
         )}
-        <span className="absolute inset-x-3.5 bottom-2.5 z-10 block">
-          <span className="block truncate font-display text-base leading-tight text-accent-200 transition-colors [text-shadow:0_2px_10px_#000] group-hover:text-accent-100 xl:text-lg">
-            {c.name}
+        {!wide && (
+          <span className="absolute inset-x-3.5 bottom-2.5 z-10 block">
+            <span className="block truncate font-display text-base leading-tight text-accent-200 transition-colors [text-shadow:0_2px_10px_#000] group-hover:text-accent-100 xl:text-lg">
+              {c.name}
+            </span>
+            <span className="mt-0.5 block truncate font-sans text-xs font-medium text-white/80">{kind}</span>
           </span>
-          <span className="mt-0.5 block truncate font-sans text-xs font-medium text-white/80">
-            {c.race} {c.archetype}
-            {level ? <span className="text-white/55"> · Lv. {level}</span> : null}
-          </span>
-        </span>
+        )}
       </Button>
 
-      <div className="flex flex-1 flex-col gap-3 px-3.5 pt-2.5 pb-3.5">
+      <div className={cn("flex min-w-0 flex-1 flex-col", wide ? "justify-center gap-4 px-5 py-5 sm:px-7 sm:py-7" : "gap-3 px-3.5 pt-2.5 pb-3.5")}>
+        {wide && (
+          <div className="min-w-0">
+            <h3 className="font-display text-2xl leading-tight text-accent-200 transition-colors group-hover:text-accent-100 sm:text-3xl">{c.name}</h3>
+            <p className="mt-1 font-sans text-sm font-medium text-white/80">{kind}</p>
+          </div>
+        )}
         {flavor && (
-          <p className="line-clamp-2 font-serif text-xs leading-relaxed text-white/60">
+          <p className={cn("font-serif leading-relaxed", wide ? "line-clamp-4 text-sm text-white/75" : "line-clamp-2 text-xs text-white/60")}>
             {flavor}
           </p>
         )}
-        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+        {past && <p className="line-clamp-3 font-serif text-xs leading-relaxed text-white/50">{past}</p>}
+        <div className={cn("flex items-center gap-2", wide ? "flex-row-reverse flex-wrap-reverse justify-end gap-x-4 gap-y-3 pt-2" : "mt-auto justify-between pt-1")}>
           <Button
             variant="plain"
             type="button"
@@ -161,11 +187,11 @@ export function HeroCard(props: {
             className="inline-flex items-center gap-1.5 font-sans text-xs text-white/55 transition-colors hover:text-accent-200 active:opacity-70"
           >
             <ScrollText aria-hidden="true" className="size-3.5" />
-            <span>Sheet</span>
+            <span>{wide ? "Read Sheet" : "Sheet"}</span>
           </Button>
           <Button
             variant="epic"
-            size="xs"
+            size={wide ? "sm" : "xs"}
             loading={props.action.busy}
             loadingLabel={props.action.busyLabel}
             disabled={props.action.disabled}

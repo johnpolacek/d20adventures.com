@@ -467,6 +467,13 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
   const canCreateHero = !invite || bringOwn
   const hasHeroChoices = ownChoices.length + availableCharacters.length > 0
   const showHeroRoster = hasHeroChoices || canCreateHero
+  // A short roster sits in the middle under the host's status rather than at the left of an empty row, and a lone
+  // hero takes one wide card.
+  const heroChoiceCount = ownChoices.length + availableCharacters.length
+  const rosterCards = heroChoiceCount + (canCreateHero ? 1 : 0)
+  const loneHero = heroChoiceCount === 1 && rosterCards === 1
+  const rosterWidth = rosterCards <= 2 ? "mx-auto max-w-2xl" : rosterCards === 3 ? "mx-auto max-w-4xl" : ""
+  const rosterGrid = rosterCards === 1 ? "" : rosterCards === 2 ? "sm:grid-cols-2" : rosterCards === 3 ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-4"
   const seatedGuest = Boolean(isSignedIn && userCharacter && guestOfHost && !joining)
   const showHostStatus = guestOfHost && online !== undefined && !seatedGuest
   // The signed-in player's own seated heroes whose art they can shape: their sheets, not premades without a figure.
@@ -582,14 +589,16 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
                         }}
                       />
                     ) : (
-                      <section className="w-full">
+                      <section className={cn("w-full", rosterWidth)}>
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                           <div className={siteLabel}>{userCharacter ? "Add Another Hero" : "Choose Your Hero"}</div>
                           {hasHeroChoices && (
-                            <span className="font-sans text-xs text-white/45">Click any portrait to read their full sheet</span>
+                            <span className="font-sans text-xs text-white/45">
+                              {loneHero ? "Click the portrait to read their full sheet" : "Click any portrait to read their full sheet"}
+                            </span>
                           )}
                         </div>
-                        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <ul className={cn("grid gap-4", rosterGrid)}>
                           <HeroRows>
                             {ownChoices.map((char) => {
                               const charJoinId = `characters/${user?.id}/${slugify(char.name, { lower: true, strict: true })}.json`
@@ -598,6 +607,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
                                   key={char.id}
                                   character={char}
                                   badge="Your Hero"
+                                  wide={loneHero}
                                   onOpen={() => handlePartySlotClick(char)}
                                   action={{
                                     ...ownHeroButton(charJoinId, char.name),
@@ -611,6 +621,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
                               <HeroCard
                                 key={char.id}
                                 character={char}
+                                wide={loneHero}
                                 onOpen={() => handlePartySlotClick(char)}
                                 action={{
                                   ...joinButton(char.name, mutation.kind === "joining" && mutation.characterId === char.id),
@@ -625,7 +636,6 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
                               onClick={creation ? () => setCreatingHero(true) : undefined}
                               href={!creation ? createHeroHref : undefined}
                               prominent={!hasHeroChoices}
-                              className={cn(!hasHeroChoices && "sm:col-span-2 lg:col-span-4")}
                             />
                           )}
                         </ul>
