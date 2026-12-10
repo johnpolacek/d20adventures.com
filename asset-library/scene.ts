@@ -320,9 +320,18 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
       // A few figures stand at their full detail, since the camera goes right up to a face. A crowd of them stands at
       // the middle level: fourteen at full detail cost a third of the frame rate.
       const detail = Object.keys(stand).length <= 3 ? "lod0" : "lod1"
+      const entries = Object.entries(stand)
+      const sceneSeed = entries.map(([cast]) => cast).join(",")
       await Promise.all(
-        Object.entries(stand).map(async ([cast, character]) => {
-          const f = await addFigure(stage, `${o.files}/${character}/${detail}.glb`, cast, { clip: "Idle", env: q.figenv ? Number(q.figenv) : undefined, tint: look?.tint?.[cast] }).catch(() => null)
+        entries.map(async ([cast, character], index) => {
+          const f = await addFigure(stage, `${o.files}/${character}/${detail}.glb`, cast, {
+            clip: "Idle",
+            env: q.figenv ? Number(q.figenv) : undefined,
+            tint: look?.tint?.[cast],
+            index,
+            count: entries.length,
+            sceneSeed,
+          }).catch(() => null)
           if (f) stops.push(f.stop)
         })
       )

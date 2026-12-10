@@ -55,6 +55,8 @@ export function HeroFigureStage({
 
   const spinRef = useRef(spin)
   spinRef.current = spin
+  const nameRef = useRef(name)
+  nameRef.current = name
   const playClipRef = useRef<((clipName: string) => void) | null>(null)
 
   const posterUrl = served(`${figure.folder}/thumb.webp`)
@@ -83,12 +85,13 @@ export function HeroFigureStage({
 
     void (async () => {
       try {
-        const [THREE, { OrbitControls }, { RoomEnvironment }, { gltfLoader }, { figureClips, isRigged }] = await Promise.all([
+        const [THREE, { OrbitControls }, { RoomEnvironment }, { gltfLoader }, { figureClips, isRigged }, { idleTiming, isIdleClip }] = await Promise.all([
           import("three"),
           import("three/addons/controls/OrbitControls.js"),
           import("three/addons/environments/RoomEnvironment.js"),
           import("@d20/stage/figures/gltf"),
           import("@d20/stage/figures/clips"),
+          import("@d20/stage/figures/idle"),
         ])
         if (cancelled || !hostRef.current) return
 
@@ -256,12 +259,14 @@ export function HeroFigureStage({
         if (available.length > 0) {
           mixer = new THREE.AnimationMixer(root)
           setClipNames(available)
-          const playClip = (clipName: string) => {
+          const playClip = (clipName: string, offset = false) => {
             const clip = byName.get(clipName)
             if (!clip || !mixer) return
             const nextAction = mixer.clipAction(clip)
             const oneShot = ONE_SHOT_CLIPS.has(clipName) && byName.has("Idle")
+            const timing = isIdleClip(clipName) ? idleTiming(`${nameRef.current}:${figure.folder}`, { duration: clip.duration }) : null
             nextAction.reset()
+            nextAction.setEffectiveTimeScale(timing ? timing.pace : 1)
             if (oneShot) {
               nextAction.setLoop(THREE.LoopOnce, 1)
               nextAction.clampWhenFinished = true
@@ -274,6 +279,10 @@ export function HeroFigureStage({
               nextAction.fadeIn(0.22)
             }
             nextAction.play()
+            if (offset && timing && timing.time > 0) {
+              nextAction.time = timing.time
+              mixer.update(0)
+            }
             currentAction = nextAction
             setActiveClip(clipName)
           }
@@ -281,9 +290,9 @@ export function HeroFigureStage({
             if (e.action === currentAction && byName.has("Idle")) playClip("Idle")
           }
           mixer.addEventListener("finished", finishHandler)
-          playClipRef.current = playClip
+          playClipRef.current = (clipName) => playClip(clipName)
           const initial = available.find((n) => /^idle$/i.test(n)) ?? available[0]
-          if (initial) playClip(initial)
+          if (initial) playClip(initial, true)
         }
 
         el.replaceChildren(renderer.domElement)

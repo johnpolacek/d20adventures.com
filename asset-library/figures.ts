@@ -4,6 +4,7 @@
 import type { Stage } from "@d20/stage"
 import { gltfLoader } from "@d20/stage/figures/gltf"
 import { carry, fingered, wield } from "@d20/stage/figures/hold"
+import { idleTiming, isIdleClip } from "@d20/stage/figures/idle"
 import { heldBow, weaponIn } from "@d20/stage/figures/weapons"
 import * as THREE from "three"
 import { figureClips, isRigged } from "./clips"
@@ -24,7 +25,12 @@ async function figureRoom(stage: Stage) {
 
 // A figure rigged by rig.py carries the shared skeleton and no clips: it plays the written ones (clips.ts), `clip` or Idle.
 // `env` is how brightly it reflects its room: 0 leaves it to the stage's own sky. `tint` is multiplied into its colour.
-export async function addFigure(stage: Stage, url: string, castId: string, o: { yaw?: number; keep?: boolean; clip?: string; env?: number; tint?: string } = {}) {
+export async function addFigure(
+  stage: Stage,
+  url: string,
+  castId: string,
+  o: { yaw?: number; keep?: boolean; clip?: string; env?: number; tint?: string; index?: number; count?: number; sceneSeed?: string } = {}
+) {
   const s = stage.standees.items.get(castId)
   if (!s) throw new Error(`No cast member ${castId}`)
   const loader = await gltfLoader()
@@ -81,7 +87,21 @@ export async function addFigure(stage: Stage, url: string, castId: string, o: { 
   const mixer = new THREE.AnimationMixer(root)
   const clips = gltf.animations.length || !isRigged(root) ? gltf.animations : figureClips(root, box.max.y - box.min.y)
   const first = clips.find((c) => c.name === o.clip) ?? clips[0]
+  const applyIdle = (action: THREE.AnimationAction, offset: boolean) => {
+    const clip = action.getClip()
+    if (!isIdleClip(clip.name)) {
+      action.setEffectiveTimeScale(1)
+      return
+    }
+    const timing = idleTiming(castId, { index: o.index, count: o.count, duration: clip.duration, sceneSeed: o.sceneSeed })
+    action.setEffectiveTimeScale(timing.pace)
+    if (offset && timing.time > 0) {
+      action.time = timing.time
+      mixer.update(0)
+    }
+  }
   let playing = first ? mixer.clipAction(first).play() : null
+  if (playing) applyIdle(playing, true)
   armed?.show(first?.name ?? null)
   // Another clip by name, eased into over a fifth of a second.
   const play = (name: string) => {
@@ -89,6 +109,7 @@ export async function addFigure(stage: Stage, url: string, castId: string, o: { 
     if (!next) return false
     held = false
     const action = mixer.clipAction(next).reset().play()
+    applyIdle(action, false)
     if (playing && playing !== action) playing.crossFadeTo(action, 0.2, false)
     playing = action
     armed?.show(name)

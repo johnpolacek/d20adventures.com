@@ -8,6 +8,7 @@ import { type Armed, arm } from "./fight"
 import { type FigureGaits, type Gait, gaitRate, gaitShares, type Pace, STRIDE } from "./gaits"
 import { gltfLoader } from "./gltf"
 import { carry, fingered, type Grasp, grasp, wield } from "./hold"
+import { DEFAULT_IDLE_PACE, idleTiming } from "./idle"
 import { holdProps } from "./props"
 import { reachArm } from "./weapons"
 import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
@@ -244,10 +245,11 @@ export class Models {
     if (this.disposed || signal?.aborted) return
     const wanted = this.cast.filter((c) => c.figure)
     if (!wanted.length) return
+    const sceneSeed = wanted.map((c) => c.id).join(",")
     const loader = await gltfLoader()
     if (this.disposed || signal?.aborted) return
     await Promise.all(
-      wanted.map(async (c) => {
+      wanted.map(async (c, index) => {
         try {
           const spec = c.figure as FigureSpec
           const gltf = await loader.loadAsync(spec.model)
@@ -260,7 +262,7 @@ export class Models {
             this.disposeScene(gltf.scene)
             return
           }
-          this.make(c, spec, gltf, room)
+          this.make(c, spec, gltf, room, { index, count: wanted.length, sceneSeed })
         } catch (error) {
           if (!this.disposed && !signal?.aborted) {
             console.warn(`[stage] figure for ${c.id} failed, showing the standee`, error)
@@ -297,7 +299,13 @@ export class Models {
     })
     return this.room
   }
-  private make(cast: CastMember, given: FigureSpec, gltf: { scene: THREE.Group; animations: THREE.AnimationClip[] }, room: THREE.Texture | null) {
+  private make(
+    cast: CastMember,
+    given: FigureSpec,
+    gltf: { scene: THREE.Group; animations: THREE.AnimationClip[] },
+    room: THREE.Texture | null,
+    slot: { index: number; count: number; sceneSeed: string } = { index: 0, count: 1, sceneSeed: "" }
+  ) {
     const root = gltf.scene
     for (const name of given.hide ?? []) root.getObjectByName(name)?.removeFromParent()
     // Measured on the figure as it was modelled, before anything poses it.
@@ -346,7 +354,14 @@ export class Models {
       return a
     }
     const idle = action(spec.idle, false)
-    idle?.setEffectiveTimeScale(spec.pace ?? 1)
+    const timing = idleTiming(cast.id, {
+      index: slot.index,
+      count: slot.count,
+      basePace: spec.pace ?? DEFAULT_IDLE_PACE,
+      duration: idle?.getClip().duration ?? 0,
+      sceneSeed: slot.sceneSeed,
+    })
+    idle?.setEffectiveTimeScale(timing.pace)
     const hit = action(spec.hit, true)
     const fall = action(spec.fall, true)
     const walk = action(spec.walk, false)
@@ -410,6 +425,11 @@ export class Models {
     const box = bind ?? new THREE.Box3().setFromObject(root, true)
     if (!bind) for (const [i, g] of inHand.entries()) from[i]?.add(g)
     const scale = cast.height / Math.max(box.max.y - box.min.y, 1e-3)
+    if (idle && timing.time > 0) {
+      idle.time = timing.time
+      mixer.update(0)
+      carried?.update()
+    }
     root.scale.setScalar(scale)
     root.name = `model:${cast.id}`
     poseOncePerTick(root)

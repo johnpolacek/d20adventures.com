@@ -13,6 +13,7 @@
 
 import { type Armed, arm } from "@d20/stage/figures/fight"
 import { carry, fingered, wield } from "@d20/stage/figures/hold"
+import { DEFAULT_IDLE_PACE, isIdleClip } from "@d20/stage/figures/idle"
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import * as THREE from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
@@ -303,6 +304,7 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
         const next = r.clips.find((c) => c.name === clip) ?? r.clips[0]
         if (next) {
           r.action = r.mixer.clipAction(next).play()
+          r.action.setEffectiveTimeScale(isIdleClip(next.name) ? DEFAULT_IDLE_PACE : 1)
           r.action.time = at
           r.action.paused = holding.current !== null
           r.armed?.show(next.name)
@@ -331,6 +333,7 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
     const next = r?.clips.find((c) => c.name === clip)
     if (!r?.mixer || !next) return
     const action = r.mixer.clipAction(next).reset().play()
+    action.setEffectiveTimeScale(isIdleClip(next.name) ? DEFAULT_IDLE_PACE : 1)
     if (r.action && r.action !== action) r.action.crossFadeTo(action, 0.2, false)
     r.action = action
     r.armed?.show(clip)

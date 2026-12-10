@@ -146,11 +146,12 @@ export function StudioFigure3DViewer({
 
     void (async () => {
       try {
-        const [THREE, { OrbitControls }, { RoomEnvironment }, { gltfLoader }] = await Promise.all([
+        const [THREE, { OrbitControls }, { RoomEnvironment }, { gltfLoader }, { DEFAULT_IDLE_PACE, isIdleClip }] = await Promise.all([
           import("three"),
           import("three/addons/controls/OrbitControls.js"),
           import("three/addons/environments/RoomEnvironment.js"),
           import("@d20/stage/figures/gltf"),
+          import("@d20/stage/figures/idle"),
         ])
         if (cancelled || !hostRef.current) return
 
@@ -242,6 +243,7 @@ export function StudioFigure3DViewer({
               currentAction.fadeOut(0.2)
             }
             nextAction.reset().fadeIn(0.2).play()
+            nextAction.setEffectiveTimeScale(isIdleClip(clipName) ? DEFAULT_IDLE_PACE : 1)
             currentAction = nextAction
             setActiveClip(clipName)
           }
