@@ -668,8 +668,8 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
               {scene(s)}
             </button>
           ))}
-          <button type="button" className={pill(!staging)} onClick={() => setStaging(null)}>
-            Empty
+          <button type="button" className={pill(!staging)} title="The set alone, with no cast" onClick={() => setStaging(null)}>
+            Set only
           </button>
         </div>
         {[false, true].map((cast) => {

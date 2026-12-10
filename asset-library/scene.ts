@@ -155,9 +155,12 @@ function roam(stage: Stage) {
 }
 
 export async function openScene(container: HTMLElement, o: SceneOptions): Promise<Scene> {
-  const [{ createStage }, { SETS, STAGINGS }] = await Promise.all([import("@d20/stage"), import("@d20/stage/sets")])
+  const [{ createStage }, { SETS, STAGINGS, FIGURES }] = await Promise.all([import("@d20/stage"), import("@d20/stage/sets")])
   const set = structuredClone(await SETS[o.set]()) as SetLike
   const staging = o.staging && STAGINGS[o.staging] ? (structuredClone(await STAGINGS[o.staging]()) as StagingLike) : null
+  // The figure the game stands each cast member as, from the adventure's figures.json. The library's own guess goes by
+  // a figure's cast ids, which miss a premade hero's numeric id.
+  const shipped = o.staging ? ((await FIGURES[o.staging.split("/")[0]]?.()) ?? {}) : {}
   if (o.painted && set.painted) return openPainted(container, o, set, staging, createStage)
   const look = earlierLook(o.set, o.lookOn) ?? LOOKS[o.set]
   const room = set.rooms?.[0]?.box
@@ -196,7 +199,13 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
     applyLook(set, look, q)
     await joinLook(set, look, SETS)
     editLook(set, look)
-    if (staging && look?.cast) staging.cast = [...(staging.cast ?? []), ...(look.cast as { id: string }[])]
+    // A look's added cast joins only a staging where whoever they face is present (Thalbern faces Garlan at the gate).
+    if (staging && look?.cast) {
+      const ids = new Set((staging.cast ?? []).map((c) => c.id))
+      const marks = (set as { marks?: Record<string, unknown> }).marks ?? {}
+      const fits = (c: { facing?: unknown }) => typeof c.facing !== "string" || ids.has(c.facing) || c.facing in marks
+      staging.cast = [...(staging.cast ?? []), ...(look.cast as { id: string; facing?: unknown }[]).filter(fits)]
+    }
   }
 
   // Where a look asks for modelled trees, the set's own are built apart, to be put out of sight (trees.ts).
@@ -304,7 +313,8 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
     // Cast members with a figure in the library stand as figures: the look's own choices first, then anyone else.
     // One that will not load leaves its card standing.
     if (staging) {
-      const stand = { ...Object.fromEntries((staging.cast ?? []).filter((c) => o.figures[c.id]).map((c) => [c.id, o.figures[c.id]])), ...(look?.figures ?? {}) }
+      const known = { ...o.figures, ...shipped }
+      const stand = { ...Object.fromEntries((staging.cast ?? []).filter((c) => known[c.id]).map((c) => [c.id, known[c.id]])), ...(look?.figures ?? {}) }
       // A few figures stand at their full detail, since the camera goes right up to a face. A crowd of them stands at
       // the middle level: fourteen at full detail cost a third of the frame rate.
       const detail = Object.keys(stand).length <= 3 ? "lod0" : "lod1"
