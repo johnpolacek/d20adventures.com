@@ -206,6 +206,8 @@ export const propStateValidator = v.object({
   looted: v.optional(v.boolean()),
   pulled: v.optional(v.boolean()),
   read: v.optional(v.boolean()),
+  hp: v.optional(v.number()),
+  destroyed: v.optional(v.boolean()),
 })
 
 export const hazardRuntimeStateValidator = v.object({

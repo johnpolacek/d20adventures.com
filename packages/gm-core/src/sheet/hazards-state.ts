@@ -70,7 +70,7 @@ export const puzzleSkillSchema = z.enum([
 ])
 export type PuzzleSkill = z.infer<typeof puzzleSkillSchema>
 
-export const propKindSchema = z.enum(["door", "chest", "lever", "book"])
+export const propKindSchema = z.enum(["door", "chest", "lever", "book", "barrel", "brazier"])
 export type PropKind = z.infer<typeof propKindSchema>
 
 export const propStateSchema = z.object({
@@ -79,8 +79,22 @@ export const propStateSchema = z.object({
   looted: z.boolean().optional(),
   pulled: z.boolean().optional(),
   read: z.boolean().optional(),
+  hp: z.number().int().min(0).optional(),
+  destroyed: z.boolean().optional(),
 })
 export type PropState = z.infer<typeof propStateSchema>
+
+export const propBlastSchema = z.object({
+  radius: z.number().min(5).max(60),
+  save: z.enum(["dex", "con", "str"]),
+  dc: z.number().int().min(5).max(30),
+  dice: z.string().min(1).max(20),
+  type: z.string().min(1).max(24),
+  halfOnSuccess: z.boolean().optional(),
+  ignites: z.boolean().optional(),
+  proneOnFail: z.boolean().optional(),
+})
+export type PropBlast = z.infer<typeof propBlastSchema>
 
 const hazardLootEntrySchema = z.object({
   id: z.string().min(1),
@@ -232,8 +246,17 @@ export const propDefSchema = z.object({
   unlocksLockId: z.string().min(1).optional(),
   /** Optional declared world flag set when opened, looted, pulled, or read. */
   setsFlag: z.string().min(1).optional(),
-  /** Optional hidden hotspot id unhidden when opened, pulled, or read. */
+  /** Optional hidden hotspot id unhidden when opened, pulled, read, or smashed. */
   revealsHotspotId: z.string().min(1).optional(),
+  /** Destructible prop overrides (SRD object AC/HP/damage threshold; defaults apply by kind). */
+  destructible: z.boolean().optional(),
+  armorClass: z.number().int().min(5).max(30).optional(),
+  hitPoints: z.number().int().min(1).max(500).optional(),
+  damageThreshold: z.number().int().min(0).max(100).optional(),
+  immunities: z.array(z.string().min(1)).optional(),
+  vulnerabilities: z.array(z.string().min(1)).optional(),
+  position: z.object({ x: z.number(), y: z.number() }).optional(),
+  blast: propBlastSchema.optional(),
   note: z.string().max(300).optional(),
 })
 export type PropDef = z.infer<typeof propDefSchema>
@@ -398,24 +421,29 @@ export function puzzlePromptLines(
 export function propStateOf(
   state: Partial<HazardRuntimeState> | undefined,
   encounterId: string,
-  prop: Pick<PropDef, "id" | "kind" | "startsOpen" | "startsLocked" | "lockId" | "keyItemId">
-): Required<PropState> {
+  prop: Pick<PropDef, "id" | "kind" | "startsOpen" | "startsLocked" | "lockId" | "keyItemId" | "hitPoints">
+): { open: boolean; locked: boolean; looted: boolean; pulled: boolean; read: boolean; destroyed: boolean; hp?: number } {
   const stored = state?.props?.[hazardKey(encounterId, prop.id)]
+  const destroyed = Boolean(stored?.destroyed)
   const linkedLock = prop.lockId ? state?.locks?.[hazardKey(encounterId, prop.lockId)] : undefined
   const defaultLocked = prop.startsLocked ?? Boolean(prop.lockId || prop.keyItemId)
-  const locked =
-    linkedLock !== undefined
+  const locked = destroyed
+    ? false
+    : linkedLock !== undefined
       ? linkedLock === "locked"
       : stored?.locked !== undefined
         ? stored.locked
         : defaultLocked
-  const open = stored?.open ?? Boolean(prop.startsOpen)
+  const open = destroyed ? true : (stored?.open ?? Boolean(prop.startsOpen))
+  const hp = destroyed ? 0 : (stored?.hp ?? prop.hitPoints)
   return {
     open,
     locked,
     looted: Boolean(stored?.looted),
     pulled: Boolean(stored?.pulled),
     read: Boolean(stored?.read),
+    destroyed,
+    ...(hp !== undefined ? { hp } : {}),
   }
 }
 
@@ -431,16 +459,22 @@ export function propPromptLines(
     const note = prop.note ? ` ${prop.note}` : ""
     if (prop.kind === "door") {
       const lockNote = prop.lockId ? ` [lock "${prop.lockId}"]` : ""
-      lines.push(`- Door "${prop.id}" (${prop.label}): ${st.open ? "open" : "closed"}, ${st.locked ? "locked" : "unlocked"}.${lockNote}${note}`)
+      const status = st.destroyed ? "smashed open" : `${st.open ? "open" : "closed"}, ${st.locked ? "locked" : "unlocked"}`
+      lines.push(`- Door "${prop.id}" (${prop.label}): ${status}.${lockNote}${note}`)
     } else if (prop.kind === "chest") {
       const lockNote = prop.lockId ? ` [lock "${prop.lockId}"]` : ""
       const lootNote = prop.loot?.length ? (st.looted ? ", looted (empty)" : ", unlooted") : ""
-      lines.push(`- Chest "${prop.id}" (${prop.label}): ${st.open ? "open" : "closed"}, ${st.locked ? "locked" : "unlocked"}${lootNote}.${lockNote}${note}`)
+      const status = st.destroyed ? "smashed open" : `${st.open ? "open" : "closed"}, ${st.locked ? "locked" : "unlocked"}`
+      lines.push(`- Chest "${prop.id}" (${prop.label}): ${status}${lootNote}.${lockNote}${note}`)
     } else if (prop.kind === "lever") {
-      lines.push(`- Lever "${prop.id}" (${prop.label}): ${st.pulled ? "pulled" : "unpulled"}${prop.toggleable ? " (toggleable)" : ""}.${note}`)
+      lines.push(`- Lever "${prop.id}" (${prop.label}): ${st.destroyed ? "broken" : st.pulled ? "pulled" : "unpulled"}${prop.toggleable ? " (toggleable)" : ""}.${note}`)
+    } else if (prop.kind === "barrel") {
+      lines.push(`- Barrel "${prop.id}" (${prop.label}): ${st.destroyed ? "detonated" : "intact (flammable/explosive)"}.${note}`)
+    } else if (prop.kind === "brazier") {
+      lines.push(`- Brazier "${prop.id}" (${prop.label}): ${st.destroyed ? "dropped and extinguished" : "hanging and burning"}.${note}`)
     } else {
       const readDetail = st.read && prop.readText ? ` — "${prop.readText}"` : ""
-      lines.push(`- Book "${prop.id}" (${prop.label}): ${st.read ? "read" : "unread"}${readDetail}.${note}`)
+      lines.push(`- Book "${prop.id}" (${prop.label}): ${st.destroyed ? "destroyed" : st.read ? "read" : "unread"}${readDetail}.${note}`)
     }
   }
   return lines
@@ -480,7 +514,7 @@ export function revealedHotspotIds(
   for (const prop of encounter.props ?? []) {
     if (!prop.revealsHotspotId) continue
     const st = propStateOf(state, encounterId, prop)
-    if (st.open || st.pulled || st.read) revealed.add(prop.revealsHotspotId)
+    if (st.open || st.pulled || st.read || st.destroyed) revealed.add(prop.revealsHotspotId)
   }
   return revealed
 }

@@ -136,6 +136,9 @@ export function evaluatePropAction(args: {
     if (prop.kind !== "door" && prop.kind !== "chest") {
       return { kind: "ruling", ruling: { name: "Cannot Open", text: `${prop.label} cannot be opened.` } }
     }
+    if (st.destroyed) {
+      return { kind: "ruling", ruling: { name: "Destroyed", text: `${prop.label} has already been smashed open.` } }
+    }
     if (st.open) {
       return { kind: "ruling", ruling: { name: "Already Open", text: `${prop.label} is already open.` } }
     }
@@ -155,6 +158,9 @@ export function evaluatePropAction(args: {
     if (prop.kind !== "door" && prop.kind !== "chest") {
       return { kind: "ruling", ruling: { name: "Cannot Close", text: `${prop.label} cannot be closed.` } }
     }
+    if (st.destroyed) {
+      return { kind: "ruling", ruling: { name: "Destroyed", text: `${prop.label} has been smashed and can no longer be closed.` } }
+    }
     if (!st.open) {
       return { kind: "ruling", ruling: { name: "Already Closed", text: `${prop.label} is already closed.` } }
     }
@@ -164,6 +170,9 @@ export function evaluatePropAction(args: {
   if (action === "lock") {
     if (prop.kind !== "door" && prop.kind !== "chest") {
       return { kind: "ruling", ruling: { name: "Cannot Lock", text: `${prop.label} has no lock.` } }
+    }
+    if (st.destroyed) {
+      return { kind: "ruling", ruling: { name: "Destroyed", text: `${prop.label} has been smashed and can no longer be locked.` } }
     }
     if (st.locked) {
       return { kind: "ruling", ruling: { name: "Already Locked", text: `${prop.label} is already locked.` } }
