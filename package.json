@@ -33,6 +33,7 @@
     "convex:dev": "convex dev",
     "convex:deploy": "convex deploy",
     "deploy:site": "bash scripts/deploy-site.sh",
+    "deploy:all": "bash scripts/deploy-all.sh",
     "bench:dev": "pnpm --filter @d20/bench-site dev",
     "bench:build": "pnpm --filter @d20/bench-site build",
     "bench:deploy": "pnpm --filter @d20/bench-site run pages:deploy",
