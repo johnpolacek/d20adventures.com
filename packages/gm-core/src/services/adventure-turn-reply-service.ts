@@ -6,7 +6,9 @@ import { choiceRule, type Featured } from "../sheet/class-rules"
 import type { ConditionEntry } from "../sheet/condition-entry"
 import { type ActiveHotspot, activeHotspots, type EncounterMode, type ModeCharacter, modeOf, type ReplyTarget } from "../sheet/encounter-mode"
 import { bonusDisengages } from "../sheet/features"
+import { type HazardCharacter } from "../sheet/hazards"
 import { type EncounterHazards, type HazardRuntimeState, revealedHotspotIds } from "../sheet/hazards-state"
+import { resolvePuzzleAttempt } from "../sheet/puzzles"
 import { heard } from "../sheet/hiding"
 import { ordered } from "../sheet/reactions"
 import { hasLongRestBeat, partyRest, restName, restRefused } from "../sheet/rest"
@@ -18,7 +20,7 @@ import type { StoryBeat } from "../story/beats"
 import type { CrimeRuntimeState } from "../story/crime-state"
 import { type StoryNames, storyNames } from "../story/render"
 import { turnScript } from "../story/turn"
-import { activeVariants, applyWorldEffects, evaluateCondition, type WorldState } from "../story/world-state"
+import { activeVariants, applyWorldEffects, evaluateCondition, type WorldState, type WorldStateEffects } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
 import type { Character } from "../types/character"
@@ -176,8 +178,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
    * turn is lost.
    */
   async function applyReading(args: { turnId: string; characterId: string; reading: TurnReading; rules?: DeathRules; lighting?: Lighting }): Promise<{ fell?: true }> {
-    const { action, bonus, spendsBonus, move, moveAfter, ruling, rest, choices, loud, autoUnlock } = args.reading
-    if (!action && !bonus && !spendsBonus && !move && !moveAfter && !ruling && !rest && !choices && !loud && !autoUnlock) return {}
+    const { action, bonus, spendsBonus, move, moveAfter, ruling, rest, choices, loud, autoUnlock, puzzleAttempt } = args.reading
+    if (!action && !bonus && !spendsBonus && !move && !moveAfter && !ruling && !rest && !choices && !loud && !autoUnlock && !puzzleAttempt) return {}
     const turn = await ports.store.getTurn({ turnId: args.turnId })
     if (!turn) throw new Error("Turn not found")
     // The move comes first: the hero stands where it took them before anything else of the turn is resolved. Those
@@ -299,25 +301,57 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       name: restName(effectiveRest ?? "short"),
       text: facts.join(" "),
     }))
-    if (!used?.beats.length && !taken?.fact && !move && !afterBeats.length && !spendsBonus && !effectiveRuling && !resting && !choices && !noise?.text && !autoUnlock) return {}
+    // Instant engine-checked puzzle resolution (riddle, sequence, item-slot, or free inspect hint).
+    let puzzleBeats: StoryBeat[] = []
+    let puzzleHazards: HazardRuntimeState | undefined
+    let puzzleWorldEffects: WorldStateEffects | undefined
+    let puzzleUpdatedHeroSheet: Sheet | undefined
+    if (puzzleAttempt) {
+      const adv = await ports.store.getAdventure({ adventureId: turn.adventureId })
+      if (adv && isLocalWikiAdventure(adv.settingId, adv.planId)) {
+        const { artifacts } = await loadWikiAdventureRuntime(adv.settingId, adv.planId)
+        const encounter = artifacts.encounters[turn.encounterId]
+        const resolved = resolvePuzzleAttempt({
+          encounterId: turn.encounterId,
+          encounter,
+          attempt: puzzleAttempt,
+          actorId: args.characterId,
+          characters: characters as unknown as HazardCharacter[],
+          state: adv.hazards,
+          d20: rollD20,
+          roll: rollDie,
+          by: { step: "reply", character: args.characterId },
+        })
+        characters = resolved.characters as unknown as TurnCharacter[]
+        puzzleBeats = resolved.beats
+        puzzleHazards = resolved.state
+        if (resolved.worldEffects.setFlags) puzzleWorldEffects = resolved.worldEffects
+        if (resolved.updatedHeroSheet) puzzleUpdatedHeroSheet = resolved.updatedHeroSheet
+      }
+    }
+    if (!used?.beats.length && !taken?.fact && !move && !afterBeats.length && !spendsBonus && !effectiveRuling && !resting && !choices && !noise?.text && !autoUnlock && !puzzleBeats.length) return {}
     // What the rules of space would not allow is told as an entry of its own, so the story does not keep an attack that was never made.
     const ruled: StoryBeat[] = effectiveRuling ? [{ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: effectiveRuling.name, text: effectiveRuling.text }] : []
     const unlocked: StoryBeat[] = autoUnlock ? [autoUnlock.beat] : []
     const feature: StoryBeat[] = used?.beats ?? []
-    const told = [...leaving, ...chose, ...feature, ...afterBeats, ...ruled, ...unlocked, ...restBeats]
+    const told = [...leaving, ...chose, ...feature, ...afterBeats, ...ruled, ...unlocked, ...puzzleBeats, ...restBeats]
     // Merged, never written whole, so a beat another hero committed meanwhile is kept (../story/merge-turn).
     await ports.store.mergeTurn({ turnId: args.turnId, appendStory: told, patchCharacters: diffCharacters(turn.characters as TurnCharacter[], characters), updatedAt: Date.now() })
-    if (autoUnlock) {
+    if (autoUnlock || puzzleHazards) {
       const adv = await ports.store.getAdventure({ adventureId: turn.adventureId })
-      const nextWorld = autoUnlock.worldEffects ? applyWorldEffects(adv?.worldState, autoUnlock.worldEffects) : undefined
+      const worldEffects = puzzleWorldEffects ?? autoUnlock?.worldEffects
+      const nextWorld = worldEffects ? applyWorldEffects(adv?.worldState, worldEffects) : undefined
       await ports.store.patchAdventure({
         adventureId: turn.adventureId,
         patch: {
-          hazards: autoUnlock.state,
+          hazards: puzzleHazards ?? autoUnlock!.state,
           ...(nextWorld ? { worldState: nextWorld } : {}),
           updatedAt: Date.now(),
         },
       })
+    }
+    if (puzzleUpdatedHeroSheet) {
+      await ports.store.keepHero({ adventureId: turn.adventureId, characterId: args.characterId, sheet: puzzleUpdatedHeroSheet })
     }
     return {}
   }

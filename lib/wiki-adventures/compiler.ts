@@ -1,5 +1,5 @@
 import { sheetProblems } from "@d20/gm-core/sheet/derive"
-import { lockDefSchema, pocketItemDefSchema, secretDefSchema, trapDefSchema } from "@d20/gm-core/sheet/hazards-state"
+import { lockDefSchema, pocketItemDefSchema, puzzleDefSchema, secretDefSchema, trapDefSchema } from "@d20/gm-core/sheet/hazards-state"
 import { lootProblems, lootSchema } from "@d20/gm-core/sheet/loot"
 import { merchantDefSchema, merchantProblems } from "@d20/gm-core/sheet/merchants"
 import { isToolId } from "@d20/gm-core/sheet/tools"
@@ -127,10 +127,11 @@ const commonFrontmatterSchema = z.object({
   loot: z.array(z.unknown()).optional(),
   // Authored merchants present in this encounter, validated against SRD items/prices and encounter NPCs.
   merchants: z.array(z.unknown()).optional(),
-  // Authored engine-tracked locks, traps, hidden secrets, and pickpocketable NPC items.
+  // Authored engine-tracked locks, traps, hidden secrets, puzzles, and pickpocketable NPC items.
   locks: z.array(z.unknown()).optional(),
   traps: z.array(z.unknown()).optional(),
   secrets: z.array(z.unknown()).optional(),
+  puzzles: z.array(z.unknown()).optional(),
   pockets: z.array(z.unknown()).optional(),
   // Deterministic world-state mutations, allowlists, condition-gated variants, and per-transition rules.
   onEnter: worldStateEffectsSchema.optional(),
@@ -301,6 +302,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.locks?.length ? { locks: frontmatter.locks.flatMap((entry) => lockDefSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.traps?.length ? { traps: frontmatter.traps.flatMap((entry) => trapDefSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.secrets?.length ? { secrets: frontmatter.secrets.flatMap((entry) => secretDefSchema.safeParse(entry).data ?? []) } : {}),
+      ...(frontmatter.puzzles?.length ? { puzzles: frontmatter.puzzles.flatMap((entry) => puzzleDefSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.pockets?.length ? { pockets: frontmatter.pockets.flatMap((entry) => pocketItemDefSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.onEnter ? { onEnter: frontmatter.onEnter } : {}),
       ...(frontmatter.onLeave?.length ? { onLeave: frontmatter.onLeave } : {}),
@@ -446,6 +448,45 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
           sourceId: encounter.id,
           sourceType: "encounter",
           message: `Secret ${typeof (entry as { id?: unknown })?.id === "string" ? `"${(entry as { id: string }).id}"` : "entry"}: ${problem}.`,
+          aiFixable: false,
+        })
+    }
+    const puzzleIds = new Set<string>()
+    const authoredPuzzles = Array.isArray(file.frontmatter.puzzles) ? (file.frontmatter.puzzles as unknown[]) : []
+    for (const entry of authoredPuzzles) {
+      const read = puzzleDefSchema.safeParse(entry)
+      const problems: string[] = read.success
+        ? [
+            ...(puzzleIds.has(read.data.id) ? [`duplicate puzzle id "${read.data.id}"`] : []),
+            ...(lockIds.has(read.data.id) || trapIds.has(read.data.id) || secretIds.has(read.data.id)
+              ? [`puzzle id "${read.data.id}" collides with another hazard id in this encounter`]
+              : []),
+            ...(read.data.wrongTrapId && !trapIds.has(read.data.wrongTrapId) ? [`references unknown wrongTrapId "${read.data.wrongTrapId}"`] : []),
+            ...(read.data.unlocksLockId && !lockIds.has(read.data.unlocksLockId) ? [`references unknown unlocksLockId "${read.data.unlocksLockId}"`] : []),
+            ...(read.data.kind === "riddle" && !read.data.answers?.length ? [`riddle puzzle requires non-empty "answers"`] : []),
+            ...(read.data.kind === "sequence" && (!read.data.elements?.length || !read.data.solution?.length)
+              ? [`sequence puzzle requires both "elements" and "solution"`]
+              : []),
+            ...(read.data.kind === "sequence" && read.data.elements?.length && read.data.solution?.length
+              ? read.data.solution
+                  .filter((step) => !read.data.elements!.includes(step))
+                  .map((step) => `sequence solution step "${step}" is not in elements`)
+              : []),
+            ...(read.data.kind === "item-slot" && !read.data.requiredItems?.length ? [`item-slot puzzle requires non-empty "requiredItems"`] : []),
+            ...(read.data.kind === "skill-challenge" && (read.data.dc === undefined || !read.data.skills?.length)
+              ? [`skill-challenge puzzle requires both "dc" and "skills"`]
+              : []),
+          ]
+        : [read.error.issues.map((i) => `${i.path.join(".") || "puzzle"} ${i.message}`).join(", ")]
+      if (read.success) puzzleIds.add(read.data.id)
+      for (const problem of problems)
+        findings.push({
+          code: "hazard.invalid",
+          severity: "error",
+          sourcePath: encounter.sourcePath,
+          sourceId: encounter.id,
+          sourceType: "encounter",
+          message: `Puzzle ${typeof (entry as { id?: unknown })?.id === "string" ? `"${(entry as { id: string }).id}"` : "entry"}: ${problem}.`,
           aiFixable: false,
         })
     }

@@ -192,11 +192,20 @@ export const merchantRuntimeStateValidator = v.object({
 
 export const merchantsStateValidator = v.record(v.string(), merchantRuntimeStateValidator)
 
+export const puzzleProgressValidator = v.object({
+  status: v.union(v.literal("unsolved"), v.literal("solved"), v.literal("failed")),
+  attempts: v.number(),
+  successes: v.optional(v.number()),
+  progress: v.optional(v.array(v.string())),
+  hintRevealed: v.optional(v.boolean()),
+})
+
 export const hazardRuntimeStateValidator = v.object({
   locks: v.record(v.string(), v.union(v.literal("locked"), v.literal("unlocked"), v.literal("broken"))),
   traps: v.record(v.string(), v.union(v.literal("hidden"), v.literal("detected"), v.literal("disarmed"), v.literal("sprung"))),
   secrets: v.record(v.string(), v.union(v.literal("hidden"), v.literal("found"))),
   stolen: v.array(v.string()),
+  puzzles: v.optional(v.record(v.string(), puzzleProgressValidator)),
 })
 
 export const crimeIncidentValidator = v.object({

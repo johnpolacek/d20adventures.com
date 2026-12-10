@@ -89,10 +89,10 @@ export const rollRequirementSchema = z.union([
     check: checkSchema,
     ...asked,
     stakes: z.array(stakeSchema).optional().describe("Who the roll hurts or heals, by which dice, on which outcome"),
-    /** Engine-tracked lock, trap, secret, or pickpocket target tied to this check (../sheet/hazards, ../sheet/crime). */
+    /** Engine-tracked lock, trap, secret, puzzle, or pickpocket target tied to this check (../sheet/hazards, ../sheet/puzzles, ../sheet/crime). */
     hazard: z
       .object({
-        kind: z.enum(["lock", "trap", "secret", "trap-spring", "pickpocket"]),
+        kind: z.enum(["lock", "trap", "secret", "trap-spring", "pickpocket", "puzzle"]),
         id: z.string(),
         action: z.string(),
         targetId: z.string().optional(),

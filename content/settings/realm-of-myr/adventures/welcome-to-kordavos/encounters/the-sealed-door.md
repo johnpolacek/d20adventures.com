@@ -35,6 +35,18 @@ npcs:
   - id: "eamon"
     side: "party"
     behavior: "Strains to break the seal with the party's help, and falters under its weight unless they steady him."
+puzzles:
+  - id: "ley-line-seal"
+    label: "The Ley-Line Seal"
+    kind: "skill-challenge"
+    prompt: "Assist Eamon in unraveling the ley-line seal on the black-iron sanctum door without ringing the arcane alarm."
+    dc: 15
+    skills: ["arcana", "athletics", "persuasion", "intimidation"]
+    requiredSuccesses: 3
+    maxAttempts: 2
+    hint: "Stabilize the pulsing feedback (Arcana), brace the shifting stone frame (Athletics), or keep Eamon steady under the psychic weight (Persuasion or Intimidation)."
+    summary: "The ley-line sigils gutter out in silence and the massive black-iron sanctum door swings open without alerting the undead beyond."
+    failureSummary: "The ley-line ward shatters with a resonant chime — the door yields, but the undead beyond are alerted and the party enters Surprised."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726951147257"
 ---
 

@@ -43,6 +43,16 @@ npcs:
   - id: "eamon"
     side: "party"
     behavior: "Reads the crystal runes and tracks the core of the Covenant's power. Needs the party to guard him while he works."
+puzzles:
+  - id: "shifting-tunnel-fork"
+    label: "Shifting Illusory Walls"
+    kind: "skill-challenge"
+    prompt: "See through the harmless illusory stone walls or track the true tunnel by touch so Eamon stays on the path to the seamless gateway."
+    dc: 15
+    skills: ["investigation", "arcana", "perception"]
+    requiredSuccesses: 2
+    hint: "The shifting walls are harmless illusions that pass through shields and hands like smoke; track the real masonry or the ley-line hum."
+    summary: "The party pierces the illusory maze and reaches the seamless humming stone wall of the Covenant gateway."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726950403113"
 ---
 

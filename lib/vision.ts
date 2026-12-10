@@ -117,7 +117,7 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Secrets and Hidden Things",
-        note: "Hidden places stay secret until found. All 4 adventures carry engine-tracked secrets, Passive Perception scans on entry, and traps the engine detects, disarms, and springs.",
+        note: "Hidden places stay secret until found. All 4 adventures carry engine-tracked secrets, Passive Perception scans on entry, traps the engine detects/disarms/springs, and engine-checked puzzles (riddles, sequences, item slots, and skill challenges).",
         milestones: [
           yes("Hidden places on the map stay secret until found"),
           yes("At least 1 written secret in every adventure"),
@@ -125,7 +125,7 @@ export const visionThemes: VisionTheme[] = [
           yes("Loot found only by uncovering a secret"),
           yes("Passive Perception notices hidden objects and secrets", 3),
           yes("Traps the engine can detect, disarm and spring", 3),
-          no("Puzzles the engine checks, not just narrates", 3),
+          yes("Puzzles the engine checks, not just narrates", 3),
           no("Hidden areas, puzzles and lore in every place, like Baldur’s Gate 3", 8),
         ],
       },

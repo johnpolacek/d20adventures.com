@@ -1,6 +1,6 @@
 import type { z } from "zod"
 import type { EncounterMode } from "../sheet/encounter-mode"
-import type { LockDef, PocketItemDef, SecretDef, TrapDef } from "../sheet/hazards-state"
+import type { LockDef, PocketItemDef, PuzzleDef, SecretDef, TrapDef } from "../sheet/hazards-state"
 import type { Loot } from "../sheet/loot"
 import type { MerchantDef } from "../sheet/merchants"
 import type { Side } from "../sheet/sides"
@@ -205,10 +205,11 @@ export type RuntimeEncounter = {
   loot?: Loot[]
   // Authored merchant stalls/vendors present in this encounter (../sheet/merchants).
   merchants?: MerchantDef[]
-  // Authored engine-tracked locks, traps, hidden secrets, and pickpocketable NPC items (../sheet/hazards-state).
+  // Authored engine-tracked locks, traps, hidden secrets, puzzles, and pickpocketable NPC items (../sheet/hazards-state).
   locks?: LockDef[]
   traps?: TrapDef[]
   secrets?: SecretDef[]
+  puzzles?: PuzzleDef[]
   pockets?: PocketItemDef[]
   // Deterministic world-state mutations on entering/leaving this encounter, closed allowlists for round-end GM patches,
   // and condition-gated scene variants (../story/world-state).

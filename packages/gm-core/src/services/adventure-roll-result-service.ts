@@ -1,6 +1,7 @@
 import { type CrimeCharacter, recordWitnessedCrime, resolvePickpocketAfterRoll } from "../sheet/crime"
 import { awardHazardLoot, type HazardCharacter, type HazardRef, hazardsAfterRoll, hazardsAfterSpell } from "../sheet/hazards"
 import type { EncounterHazards, HazardRuntimeState } from "../sheet/hazards-state"
+import { puzzleAfterRoll } from "../sheet/puzzles"
 import { standingWords } from "../sheet/placement"
 import type { Sheet } from "../sheet/sheet"
 import { type Lighting, lightingWords } from "../sheet/sight"
@@ -605,6 +606,60 @@ export function createAdventureRollResultService(ports: GmPorts) {
         if (picked.updatedHeroSheet) updatedHeroSheet = picked.updatedHeroSheet
         hazardFacts.push(...picked.facts)
         rolls = [...rolls, ...picked.beats]
+      } else if (h.kind === "puzzle") {
+        const res = puzzleAfterRoll({
+          encounterId: args.turn.encounterId,
+          encounter: args.encounter,
+          hazard: h as HazardRef,
+          characters: turnCharacters as unknown as HazardCharacter[],
+          rollerId: args.characterId,
+          result: { total: numbers.total, success: numbers.success },
+          state: nextHazards,
+          d20: rollD20,
+          roll: rollDie,
+        })
+        turnCharacters = res.characters as unknown as TurnCharacter[]
+        nextHazards = res.state
+        hazardsChanged = true
+        hazardFacts.push(...res.facts)
+        if (res.loot.length) {
+          const awarded = awardHazardLoot({
+            loot: res.loot,
+            recipientId: args.characterId,
+            characters: turnCharacters as unknown as HazardCharacter[],
+            by,
+          })
+          turnCharacters = awarded.characters as unknown as TurnCharacter[]
+          if (awarded.updatedHeroSheet) updatedHeroSheet = awarded.updatedHeroSheet
+          hazardFacts.push(...awarded.facts)
+          rolls = [...rolls, ...awarded.beats]
+        }
+        if (res.worldEffects.setFlags) {
+          nextWorldState = applyWorldEffects(nextWorldState, res.worldEffects)
+          worldChanged = true
+        }
+        if (res.alertGuard) {
+          const witnessed = recordWitnessedCrime({
+            encounterId: args.turn.encounterId,
+            offenderId: args.characterId,
+            offense: "tampering",
+            targetId: h.id,
+            characters: turnCharacters as unknown as CrimeCharacter[],
+            alertGuard: true,
+            lighting: args.lighting,
+            crime: nextCrime,
+            worldState: nextWorldState,
+            round: args.turn.order,
+          })
+          if (witnessed.incident) {
+            nextCrime = witnessed.crime
+            nextWorldState = witnessed.worldState
+            crimeChanged = true
+            worldChanged = true
+            hazardFacts.push(...witnessed.facts)
+            rolls = [...rolls, ...witnessed.beats]
+          }
+        }
       } else {
         const res = hazardsAfterRoll({
           encounterId: args.turn.encounterId,

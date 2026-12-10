@@ -43,6 +43,15 @@ pockets:
     name: "Garrick's Bribe Purse"
     kind: "copper"
     copper: 1000
+puzzles:
+  - id: "black-market-passphrase"
+    label: "Black Market Passphrase"
+    kind: "riddle"
+    prompt: "Garrick blocks the curtained doorway and demands today's Black Market passphrase."
+    answers:
+      - "the moon keeps no ledger"
+      - "moon keeps no ledger"
+    summary: "Garrick nods once, steps aside, and parts the heavy velvet curtain into the Black Market."
     dc: 14
     severity: "petty"
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726436939251"

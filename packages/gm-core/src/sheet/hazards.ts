@@ -16,6 +16,7 @@ import {
   type LockDef,
   lockStatusOf,
   normalizeHazardState,
+  puzzlePromptLines,
   type SecretDef,
   secretStatusOf,
   type TrapDef,
@@ -46,10 +47,10 @@ export type HazardCharacter = Hider & {
   featureUses?: Record<string, number>
 }
 
-export type HazardActionKind = "detect" | "pick" | "force" | "disarm"
+export type HazardActionKind = "detect" | "pick" | "force" | "disarm" | "solve" | "inspect"
 
 export type HazardRef = {
-  kind: "lock" | "trap" | "secret" | "trap-spring"
+  kind: "lock" | "trap" | "secret" | "trap-spring" | "puzzle"
   id: string
   action: string
   targetId?: string
@@ -743,5 +744,8 @@ export function hazardsWords(encounterId: string, encounter: EncounterHazards | 
       `- Secret "${secret.id}" (${secret.label}): ${status}${status === "hidden" ? ` (NOT YET FOUND; detect ${secret.detectSkills.join("/")} DC ${secret.detectDc})` : ` — ${secret.summary}`}.`
     )
   }
-  return lines.length ? `SCENE LOCKS, TRAPS & SECRETS (engine-tracked):\n${lines.join("\n")}` : ""
+  const pLines = puzzlePromptLines(encounterId, encounter, state)
+  lines.push(...pLines)
+  const heading = pLines.length ? "SCENE LOCKS, TRAPS, SECRETS & PUZZLES (engine-tracked):" : "SCENE LOCKS, TRAPS & SECRETS (engine-tracked):"
+  return lines.length ? `${heading}\n${lines.join("\n")}` : ""
 }

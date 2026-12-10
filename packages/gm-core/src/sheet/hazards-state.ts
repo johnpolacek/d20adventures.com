@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 // Pure, Convex-safe (ES2021, zero @d20/srd imports) authored definitions and runtime state for
-// engine-tracked locks, traps, hidden secrets, and pickpocketable NPC pockets.
+// engine-tracked locks, traps, hidden secrets, puzzles, and pickpocketable NPC pockets.
 
 const packEntrySchema = z.object({
   id: z.string().min(1),
@@ -31,6 +31,43 @@ export type TrapStatus = z.infer<typeof trapStatusSchema>
 
 export const secretStatusSchema = z.enum(["hidden", "found"])
 export type SecretStatus = z.infer<typeof secretStatusSchema>
+
+export const puzzleKindSchema = z.enum(["riddle", "sequence", "item-slot", "skill-challenge"])
+export type PuzzleKind = z.infer<typeof puzzleKindSchema>
+
+export const puzzleStatusSchema = z.enum(["unsolved", "solved", "failed"])
+export type PuzzleStatus = z.infer<typeof puzzleStatusSchema>
+
+export const puzzleProgressSchema = z.object({
+  status: puzzleStatusSchema,
+  attempts: z.number().int().min(0).default(0),
+  successes: z.number().int().min(0).optional(),
+  progress: z.array(z.string()).optional(),
+  hintRevealed: z.boolean().optional(),
+})
+export type PuzzleProgress = z.infer<typeof puzzleProgressSchema>
+
+export const puzzleSkillSchema = z.enum([
+  "acrobatics",
+  "animal-handling",
+  "arcana",
+  "athletics",
+  "deception",
+  "history",
+  "insight",
+  "intimidation",
+  "investigation",
+  "medicine",
+  "nature",
+  "perception",
+  "performance",
+  "persuasion",
+  "religion",
+  "sleight-of-hand",
+  "stealth",
+  "survival",
+])
+export type PuzzleSkill = z.infer<typeof puzzleSkillSchema>
 
 const hazardLootEntrySchema = z.object({
   id: z.string().min(1),
@@ -117,6 +154,45 @@ export const secretDefSchema = z.object({
 })
 export type SecretDef = z.infer<typeof secretDefSchema>
 
+export const puzzleDefSchema = z.object({
+  id: z.string().min(1).max(80),
+  label: z.string().min(1).max(120),
+  kind: puzzleKindSchema,
+  /** In-world clue/description shown to heroes and the GM (never includes the secret answer). */
+  prompt: z.string().min(1).max(500),
+  hotspotId: z.string().min(1).optional(),
+  /** Riddle: accepted canonical answers (checked case/article/punctuation-insensitively by the engine). */
+  answers: z.array(z.string().min(1).max(120)).min(1).optional(),
+  /** Sequence: interactable element ids the player can manipulate in order. */
+  elements: z.array(z.string().min(1).max(60)).min(2).optional(),
+  /** Sequence: required ordered solution (each entry must appear in `elements`). */
+  solution: z.array(z.string().min(1).max(60)).min(2).optional(),
+  /** Item-slot: pack entry or owned item ids the hero must carry to fit into the slot. */
+  requiredItems: z.array(z.string().min(1).max(80)).min(1).optional(),
+  /** Item-slot: whether fitting the required items consumes them from the hero's sheet. */
+  consumesItems: z.boolean().optional(),
+  /** Skill-challenge: difficulty class, accepted skills, and successes needed to solve. */
+  dc: z.number().int().min(5).max(30).optional(),
+  skills: z.array(puzzleSkillSchema).min(1).optional(),
+  requiredSuccesses: z.number().int().min(1).max(10).optional(),
+  /** Wrong guesses or failed checks allowed before the puzzle locks out (`status: "failed"`). */
+  maxAttempts: z.number().int().min(1).max(20).optional(),
+  /** Authored trap id in the same encounter that springs deterministically on a wrong guess or failed check. */
+  wrongTrapId: z.string().min(1).optional(),
+  /** Optional hint revealed by inspecting the puzzle (rolls `hintDc` when set, otherwise free). */
+  hint: z.string().min(1).max(400).optional(),
+  hintDc: z.number().int().min(5).max(30).optional(),
+  hintSkills: z.array(puzzleSkillSchema).min(1).optional(),
+  /** Deterministic effects when solved. */
+  solvesFlag: z.string().min(1).optional(),
+  solvesTransition: z.string().min(1).optional(),
+  unlocksLockId: z.string().min(1).optional(),
+  loot: z.array(hazardLootEntrySchema).optional(),
+  summary: z.string().min(1).max(400),
+  failureSummary: z.string().min(1).max(400).optional(),
+})
+export type PuzzleDef = z.infer<typeof puzzleDefSchema>
+
 export const pocketItemDefSchema = z.object({
   id: z.string().min(1).max(80),
   npcId: z.string().min(1),
@@ -139,6 +215,7 @@ export const hazardRuntimeStateSchema = z.object({
   traps: z.record(z.string(), trapStatusSchema).default({}),
   secrets: z.record(z.string(), secretStatusSchema).default({}),
   stolen: z.array(z.string()).default([]),
+  puzzles: z.record(z.string(), puzzleProgressSchema).optional(),
 })
 export type HazardRuntimeState = z.infer<typeof hazardRuntimeStateSchema>
 
@@ -146,6 +223,7 @@ export type EncounterHazards = {
   locks?: readonly LockDef[]
   traps?: readonly TrapDef[]
   secrets?: readonly SecretDef[]
+  puzzles?: readonly PuzzleDef[]
   pockets?: readonly PocketItemDef[]
 }
 
@@ -158,11 +236,27 @@ export const emptyHazardState = (): HazardRuntimeState => ({
 
 export function normalizeHazardState(raw?: Partial<HazardRuntimeState> | null): HazardRuntimeState {
   if (!raw || typeof raw !== "object") return emptyHazardState()
+  const puzzles =
+    raw.puzzles && Object.keys(raw.puzzles).length
+      ? Object.fromEntries(
+          Object.entries(raw.puzzles).map(([k, v]) => [
+            k,
+            {
+              status: v.status,
+              attempts: v.attempts ?? 0,
+              ...(v.successes !== undefined ? { successes: v.successes } : {}),
+              ...(v.progress ? { progress: [...v.progress] } : {}),
+              ...(v.hintRevealed ? { hintRevealed: true } : {}),
+            },
+          ])
+        )
+      : undefined
   return {
     locks: raw.locks ? { ...raw.locks } : {},
     traps: raw.traps ? { ...raw.traps } : {},
     secrets: raw.secrets ? { ...raw.secrets } : {},
     stolen: Array.isArray(raw.stolen) ? [...raw.stolen] : [],
+    ...(puzzles ? { puzzles } : {}),
   }
 }
 
@@ -186,8 +280,71 @@ export function isPocketStolen(state: Partial<HazardRuntimeState> | undefined, e
   return Boolean(state?.stolen?.includes(hazardKey(encounterId, pocketId)))
 }
 
+export function puzzleProgressOf(state: Partial<HazardRuntimeState> | undefined, encounterId: string, puzzleId: string): PuzzleProgress {
+  const stored = state?.puzzles?.[hazardKey(encounterId, puzzleId)]
+  if (!stored) return { status: "unsolved", attempts: 0 }
+  return {
+    status: stored.status,
+    attempts: stored.attempts ?? 0,
+    ...(stored.successes !== undefined ? { successes: stored.successes } : {}),
+    ...(stored.progress ? { progress: [...stored.progress] } : {}),
+    ...(stored.hintRevealed ? { hintRevealed: true } : {}),
+  }
+}
+
+export function puzzleStatusOf(state: Partial<HazardRuntimeState> | undefined, encounterId: string, puzzleId: string): PuzzleStatus {
+  return puzzleProgressOf(state, encounterId, puzzleId).status
+}
+
 /**
- * Hotspot ids in `encounter` that have been uncovered via Passive Perception, active Search, or Detect Magic,
+ * Plain-English prompt lines for encounter puzzles (never leaks secret riddle answers or sequence solutions).
+ */
+export function puzzlePromptLines(
+  encounterId: string,
+  encounter: EncounterHazards | undefined,
+  state: Partial<HazardRuntimeState> | undefined
+): string[] {
+  if (!encounter?.puzzles?.length) return []
+  const lines: string[] = []
+  for (const puzzle of encounter.puzzles) {
+    const prog = puzzleProgressOf(state, encounterId, puzzle.id)
+    if (prog.status === "solved") {
+      lines.push(`- Puzzle "${puzzle.id}" (${puzzle.label}, ${puzzle.kind}): solved — ${puzzle.summary}`)
+      continue
+    }
+    if (prog.status === "failed") {
+      lines.push(
+        `- Puzzle "${puzzle.id}" (${puzzle.label}, ${puzzle.kind}): failed (locked out)${puzzle.failureSummary ? ` — ${puzzle.failureSummary}` : ""}.`
+      )
+      continue
+    }
+    const attemptsNote = puzzle.maxAttempts ? `, ${prog.attempts}/${puzzle.maxAttempts} failed attempts` : prog.attempts > 0 ? `, ${prog.attempts} failed attempts` : ""
+    const hintNote = prog.hintRevealed && puzzle.hint ? ` [Hint already uncovered: ${puzzle.hint}]` : puzzle.hint ? ` [Inspectable for a hint${puzzle.hintDc ? `: DC ${puzzle.hintDc} ${(puzzle.hintSkills ?? ["investigation", "arcana", "perception"]).join("/")}` : ""}]` : ""
+    if (puzzle.kind === "riddle") {
+      lines.push(`- Puzzle "${puzzle.id}" (${puzzle.label}, riddle): unsolved${attemptsNote}. Clue: "${puzzle.prompt}"${hintNote}`)
+    } else if (puzzle.kind === "sequence") {
+      const done = prog.progress?.length ?? 0
+      const total = puzzle.solution?.length ?? puzzle.elements?.length ?? 0
+      const progressNote = done > 0 ? `, progress: ${prog.progress!.join(" -> ")} (${done}/${total})` : ""
+      lines.push(
+        `- Puzzle "${puzzle.id}" (${puzzle.label}, sequence): unsolved${progressNote}${attemptsNote}. Elements: [${(puzzle.elements ?? []).join(", ")}]. Clue: "${puzzle.prompt}"${hintNote}`
+      )
+    } else if (puzzle.kind === "item-slot") {
+      lines.push(`- Puzzle "${puzzle.id}" (${puzzle.label}, item-slot): unsolved${attemptsNote}. Clue: "${puzzle.prompt}"${hintNote}`)
+    } else {
+      const needed = puzzle.requiredSuccesses ?? 1
+      const successes = prog.successes ?? 0
+      const skills = (puzzle.skills ?? []).join("/")
+      lines.push(
+        `- Puzzle "${puzzle.id}" (${puzzle.label}, skill-challenge): unsolved (${successes}/${needed} successes${attemptsNote}). Check: DC ${puzzle.dc ?? 15} (${skills}). Clue: "${puzzle.prompt}"${hintNote}`
+      )
+    }
+  }
+  return lines
+}
+
+/**
+ * Hotspot ids in `encounter` that have been uncovered via Passive Perception, active Search, Detect Magic, or solved puzzles,
  * so `activeHotspots()` can unhide `hidden: true` props/exits on stage immediately.
  */
 export function revealedHotspotIds(
@@ -210,6 +367,11 @@ export function revealedHotspotIds(
   for (const lock of encounter.locks ?? []) {
     if (lock.hotspotId && lockStatusOf(state, encounterId, lock.id) !== "locked") {
       revealed.add(lock.hotspotId)
+    }
+  }
+  for (const puzzle of encounter.puzzles ?? []) {
+    if (puzzle.hotspotId && puzzleStatusOf(state, encounterId, puzzle.id) === "solved") {
+      revealed.add(puzzle.hotspotId)
     }
   }
   return revealed
