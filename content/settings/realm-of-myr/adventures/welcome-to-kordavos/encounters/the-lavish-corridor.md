@@ -2,6 +2,7 @@
 moduleOrder: 34
 sceneTitle: "Exploring the Mansion"
 sectionTitle: "The Masquerade Ball"
+objective: "Get past the two guards at the door of Thaddeus Blackthorn’s wing."
 id: "the-lavish-corridor"
 type: "encounter"
 title: "The Lavish Corridor"

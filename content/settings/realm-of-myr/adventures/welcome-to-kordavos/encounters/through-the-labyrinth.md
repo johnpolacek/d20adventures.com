@@ -2,6 +2,7 @@
 moduleOrder: 42
 sceneTitle: "Into the Underground"
 sectionTitle: "The Covenant of The Cowl"
+objective: "Find the true path through the maze of tunnels with Eamon’s help."
 id: "through-the-labyrinth"
 type: "encounter"
 title: "Through the Labyrinth"

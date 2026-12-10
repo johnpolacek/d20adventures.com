@@ -2,6 +2,7 @@
 moduleOrder: 43
 sceneTitle: "Into the Underground"
 sectionTitle: "The Covenant of The Cowl"
+objective: "Help Eamon break the seal on the black iron door."
 id: "the-sealed-door"
 type: "encounter"
 title: "The Sealed Door"

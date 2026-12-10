@@ -2,6 +2,7 @@
 moduleOrder: 3
 sceneTitle: "Quiet Pier at Dawn"
 sectionTitle: "Section One"
+objective: "Ride out the standoff between Silas and Aelar over what the crate is worth."
 id: "the-fake"
 type: "encounter"
 title: "The Fake"

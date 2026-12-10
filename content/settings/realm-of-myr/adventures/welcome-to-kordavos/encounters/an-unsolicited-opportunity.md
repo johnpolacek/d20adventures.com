@@ -2,6 +2,7 @@
 moduleOrder: 6
 sceneTitle: "Evening Falls"
 sectionTitle: "Arrival At Kordavos"
+objective: "Hear out the offer of work from Beric and Eamon."
 id: "an-unsolicited-opportunity"
 type: "encounter"
 title: "An Unsolicited Opportunity"

@@ -9,7 +9,7 @@ import type { LevelUpChoices } from "@d20/gm-core/sheet/level-up"
 import { metres } from "@d20/gm-core/sheet/space"
 import type { FeatureBeat, ObjectKind, Ready, RollBeat, StoryBeat } from "@d20/gm-core/story/beats"
 import { nameOf, rollSentence, storyNames, storyParagraphs } from "@d20/gm-core/story/render"
-import { factionTier } from "@d20/gm-core/story/world-state"
+import type { JournalData } from "@d20/gm-core/story/journal-book"
 import { conditionLabel } from "@d20/gm-core/utils/condition-label"
 import { hasFled, isDead, isDown } from "@d20/gm-core/utils/turn-actors"
 import type { PickedTarget, SoundCue, Stage, StageHotspot } from "@d20/stage"
@@ -29,7 +29,7 @@ import { useNarrator, useNarratorVoice } from "@d20/ui/sound/use-narrator"
 import { useStageSound } from "@d20/ui/sound/use-stage-sound"
 import { EndingRating, FeedbackButton, FeedbackPanel, type FeedbackStart } from "@d20/ui/stage/feedback"
 import { IconButton, Pill, panel, StageHud, useCompact } from "@d20/ui/stage/hud"
-import { type ChatLine, Journal, type JournalFaction, type JournalTurn } from "@d20/ui/stage/journal"
+import { type ChatLine, Journal, type JournalTab, type JournalTurn } from "@d20/ui/stage/journal"
 import { LevelUp } from "@d20/ui/stage/level-up"
 import { Narration } from "@d20/ui/stage/narration"
 import type { UnworkableSpell } from "@d20/gm-core/sheet/creature-gated-spells"
@@ -82,7 +82,7 @@ import {
 } from "./stage-choreographer"
 import { useSceneFiles } from "./files"
 import { isRelevantParagraph, perHeroView } from "./per-hero-view"
-import { forAdventure, livePanel, type Panel, type PerAdventure, replyKey } from "./stage-play-state"
+import { forAdventure, type JournalSeen, journalSeen, journalUnread, livePanel, type Panel, type PerAdventure, readJournal, replyKey } from "./stage-play-state"
 import { resolveStageShortcut, STAGE_SHORTCUTS } from "./stage-shortcuts"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
 import { loadPlay, loadPronunciations } from "./stage-data"
@@ -233,6 +233,9 @@ export function StagePlay(props: {
   writing?: boolean
   // Estimated `serverNow - clientNow` ms offset for hosted tables so reaction timers tolerate skewed client clocks.
   clockOffset?: number
+  // The quest journal and lore book, made by the host from the adventure's content and what the party has found. Null
+  // or absent while it is unknown, such as before it has come.
+  journal?: { quests?: JournalData["quests"]; lore?: JournalData["lore"] } | null
   // The table chat of a game with other players, and how a line is sent. Resolves to whether it was taken.
   chat?: ChatLine[]
   onChat?: (text: string) => Promise<boolean>
@@ -284,6 +287,21 @@ export function StagePlay(props: {
     if (chatLoaded && (chatRead === null || open === "chat")) setChatReadFor({ adventureId, value: lastChat })
   }, [chatLoaded, chatRead, open, lastChat, adventureId])
   const unread = chatRead === null ? 0 : chat.filter((m) => (m.at ?? 0) > chatRead).length
+  // The Journal's open tab, and what its Quests and Lore tabs have shown since each was last open. What is there when
+  // the journal first comes is read, as the chat's lines are.
+  const [journalTab, setJournalTab] = useState<Exclude<JournalTab, "chat">>("story")
+  const journalNow = journalSeen(props.journal)
+  const [journalReadFor, setJournalReadFor] = useState<PerAdventure<JournalSeen> | null>(null)
+  const journalRead = forAdventure(journalReadFor, adventureId)
+  const journalLoaded = Boolean(props.journal)
+  const journalViewing = open === "journal" && (journalTab === "quests" || journalTab === "lore") ? journalTab : null
+  const journalKey = JSON.stringify(journalNow)
+  useEffect(() => {
+    if (!journalLoaded) return
+    const next = readJournal(journalRead, journalNow, journalViewing)
+    if (next !== journalRead) setJournalReadFor({ adventureId, value: next })
+  }, [journalLoaded, journalKey, journalViewing, adventureId, journalRead])
+  const journalNew = journalUnread(journalNow, journalRead)
   const [cardId, setCardId] = useState<string | null>(null)
   const [hidden, setHidden] = useState(false)
   // Read by the stage's hotkeys, which stay quiet under a panel or a screen. Set once the panels' contents are known.
@@ -424,25 +442,6 @@ export function StagePlay(props: {
     [latest?.characters, props.controls]
   )
   const packHasContents = !isPartyPackEmpty(save?.adventure.partyPack)
-  const journalFactions: JournalFaction[] = useMemo(() => {
-    const scores = save?.adventure.worldState?.factions
-    if (!scores) return []
-    const formatId = (id: string) =>
-      id
-        .split("-")
-        .filter(Boolean)
-        .map((part) => part[0].toUpperCase() + part.slice(1))
-        .join(" ")
-    return Object.entries(scores)
-      .filter(([, score]) => typeof score === "number" && score !== 0)
-      .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
-      .map(([id, score]) => ({
-        id,
-        name: formatId(id),
-        score,
-        tier: factionTier(score),
-      }))
-  }, [save?.adventure.worldState?.factions])
   // Every hero's sheet, for their hit points and Armor Class in the turn order and the party row.
   const sheets = useSheetViews(shown?.characters ?? [])
   const specs = useMemo(() => (scene && files.ready ? { set: scene.set, staging: scene.staging, tier: "balanced" as const, play: loadPlay } : null), [scene, files.ready])
@@ -1747,7 +1746,7 @@ export function StagePlay(props: {
               Map
             </Pill>
           )}
-          <Pill data-tour="journal" onClick={() => setOpen(open === "journal" ? null : "journal")}>
+          <Pill data-tour="journal" variant={journalNew.quests || journalNew.lore ? "primary" : "outline"} onClick={() => setOpen(open === "journal" ? null : "journal")}>
             Journal
           </Pill>
           {props.onInventory && (
@@ -2006,11 +2005,16 @@ export function StagePlay(props: {
             <Journal
               turns={journal}
               chat={chat}
-              factions={journalFactions}
+              quests={props.journal?.quests}
+              lore={props.journal?.lore}
+              unread={journalNew}
               compact={compact}
               onClose={() => setOpen(null)}
-              tab={open === "chat" ? "chat" : "story"}
-              onTab={(tab) => setOpen(tab === "chat" ? "chat" : "journal")}
+              tab={open === "chat" ? "chat" : journalTab}
+              onTab={(tab) => {
+                if (tab !== "chat") setJournalTab(tab)
+                setOpen(tab === "chat" ? "chat" : "journal")
+              }}
               onChat={props.onChat}
             />
           </Presence>

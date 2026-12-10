@@ -2,6 +2,7 @@
 moduleOrder: 32
 sceneTitle: "Exploring the Mansion"
 sectionTitle: "The Masquerade Ball"
+objective: "Choose a stairway and search the mansion before the song ends."
 id: "through-the-halls"
 type: "encounter"
 title: "Through the Halls"

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { Button } from "@d20/ui/button"
+import type { JournalData } from "@d20/gm-core/story/journal-book"
 import type { Save } from "@/apps/desktop/runtime/store"
 import { useScenes } from "@/apps/desktop/src/stage-data"
 import { StagePlay } from "@/apps/desktop/src/stage-play"
@@ -75,7 +76,7 @@ const STEPS: { label: string; save: Save }[] = [
   },
 ]
 
-export function StagePlayMock({ start: first }: { start: number }) {
+export function StagePlayMock({ start: first, journal }: { start: number; journal?: JournalData }) {
   const [step, setStep] = useState(Math.min(first, STEPS.length - 1))
   useEffect(() => {
     ;(window as unknown as { __step?: (n: number) => void }).__step = setStep
@@ -88,6 +89,7 @@ export function StagePlayMock({ start: first }: { start: number }) {
     <div className="fixed inset-0">
       <StagePlay
         save={current}
+        journal={journal}
         busy={false}
         art={art}
         controls={(c) => c.type === "pc"}

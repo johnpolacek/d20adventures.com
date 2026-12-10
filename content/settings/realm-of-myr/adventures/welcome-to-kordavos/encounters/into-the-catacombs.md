@@ -2,6 +2,7 @@
 moduleOrder: 41
 sceneTitle: "Into the Underground"
 sectionTitle: "The Covenant of The Cowl"
+objective: "Stop the hooded figures before they light the fuse and bring down the tunnel."
 id: "into-the-catacombs"
 type: "encounter"
 title: "Into the Catacombs"

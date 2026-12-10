@@ -2,6 +2,7 @@
 moduleOrder: 29
 sceneTitle: "The Blackthorn Mansion"
 sectionTitle: "The Masquerade Ball"
+objective: "Meet Lady Astrid’s brother Thaddeus, and hear what the Blackthorns offer."
 id: "the-blackthorns"
 type: "encounter"
 title: "The Blackthorns"

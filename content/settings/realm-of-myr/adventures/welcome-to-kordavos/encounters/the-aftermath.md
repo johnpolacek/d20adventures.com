@@ -2,6 +2,7 @@
 moduleOrder: 13
 sceneTitle: "The Docks"
 sectionTitle: "The Investigation"
+objective: "Learn what Lady Astrid Blackthorn knows of the sabotage on the docks."
 id: "the-aftermath"
 type: "encounter"
 level: 3

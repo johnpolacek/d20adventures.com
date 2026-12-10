@@ -2,6 +2,7 @@
 moduleOrder: 23
 sceneTitle: "Silverhand"
 sectionTitle: "The Black Market"
+objective: "Trail Silverhand through the dark streets without being spotted."
 id: "shadowing-silverhand"
 type: "encounter"
 title: "Shadowing Silverhand"

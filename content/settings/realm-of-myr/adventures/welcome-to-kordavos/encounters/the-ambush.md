@@ -2,6 +2,7 @@
 moduleOrder: 26
 sceneTitle: "Ambush"
 sectionTitle: "The Black Market"
+objective: "Heed or defy the warning from the rooftops, and get back to the Dragonbone Inn."
 id: "the-ambush"
 type: "encounter"
 title: "The Ambush"

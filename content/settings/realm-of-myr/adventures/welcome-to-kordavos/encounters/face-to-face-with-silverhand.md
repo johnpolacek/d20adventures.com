@@ -2,6 +2,7 @@
 moduleOrder: 25
 sceneTitle: "Silverhand"
 sectionTitle: "The Black Market"
+objective: "Answer Silverhand, and learn what he knows of the stolen shipment."
 id: "face-to-face-with-silverhand"
 type: "encounter"
 title: "Face-to-Face with Silverhand"

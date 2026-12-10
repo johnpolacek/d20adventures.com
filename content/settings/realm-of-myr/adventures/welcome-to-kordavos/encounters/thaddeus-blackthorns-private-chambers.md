@@ -2,6 +2,7 @@
 moduleOrder: 35
 sceneTitle: "Exploring the Mansion"
 sectionTitle: "The Masquerade Ball"
+objective: "Search Thaddeus Blackthorn’s private chambers before the song below ends."
 id: "thaddeus-blackthorns-private-chambers"
 type: "encounter"
 title: "Thaddeus Blackthorn’s Private Chambers"

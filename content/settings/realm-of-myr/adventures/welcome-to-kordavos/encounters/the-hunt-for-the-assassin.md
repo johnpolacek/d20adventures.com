@@ -2,6 +2,7 @@
 moduleOrder: 40
 sceneTitle: "Into the Underground"
 sectionTitle: "The Covenant of The Cowl"
+objective: "Follow Lady Astrid through the grate after her brother’s killer."
 id: "the-hunt-for-the-assassin"
 type: "encounter"
 level: 5

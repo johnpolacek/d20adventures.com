@@ -2,6 +2,7 @@
 moduleOrder: 16
 sceneTitle: "The Lower Districts"
 sectionTitle: "The Black Market"
+objective: "Push on through the crowded streets of the Lower Districts."
 id: "beset-by-street-urchins"
 type: "encounter"
 title: "Beset by Street Urchins"

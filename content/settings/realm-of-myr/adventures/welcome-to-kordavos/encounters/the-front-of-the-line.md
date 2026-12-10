@@ -2,6 +2,7 @@
 moduleOrder: 2
 sceneTitle: "Arrival at Kordavos"
 sectionTitle: "Arrival At Kordavos"
+objective: "Give your names at the gate and enter Kordavos as one company."
 id: "the-front-of-the-line"
 type: "encounter"
 title: "The Front of the Line"

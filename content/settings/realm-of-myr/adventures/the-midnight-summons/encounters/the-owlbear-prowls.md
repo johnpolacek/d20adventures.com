@@ -2,6 +2,7 @@
 moduleOrder: 2
 sceneTitle: "Path Through The Dark Forest"
 sectionTitle: "Journey to the Standing Stones"
+objective: "Stay hidden from the owlbear, or find a way past it to the stones."
 id: "the-owlbear-prowls"
 type: "encounter"
 title: "The Owlbear Prowls"

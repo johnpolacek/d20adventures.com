@@ -2,6 +2,7 @@
 moduleOrder: 21
 sceneTitle: "The Auction"
 sectionTitle: "The Black Market"
+objective: "Follow the bidding on the Valkaran map and see who claims it."
 id: "a-relic-of-old-valkara"
 type: "encounter"
 title: "A Relic of Old Valkara"

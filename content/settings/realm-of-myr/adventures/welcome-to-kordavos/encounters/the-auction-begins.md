@@ -2,6 +2,7 @@
 moduleOrder: 20
 sceneTitle: "The Auction"
 sectionTitle: "The Black Market"
+objective: "Take your seats at the auction and watch who bids on what."
 id: "the-auction-begins"
 type: "encounter"
 title: "The Auction Begins"

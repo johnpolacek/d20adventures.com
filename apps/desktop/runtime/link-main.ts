@@ -1,6 +1,9 @@
-import { dirname } from "node:path"
+import { readFileSync } from "node:fs"
+import { dirname, join } from "node:path"
 import { createInterface } from "node:readline"
+import type { Packs } from "./game"
 import { hostCommand, hostCommandSchema } from "./host-commands"
+import { loadPacks } from "./packs"
 import { LocalStore } from "./store"
 
 // The app's link to the website for hosted games: kept running while the app is open, so a poll of a hosted game
@@ -10,6 +13,12 @@ console.log = console.warn = console.error = () => {}
 const savePath = process.argv[2]
 const site = (process.env.D20_SITE_URL ?? "https://d20adventures.com").replace(/\/$/, "")
 const reply = (value: unknown) => process.stdout.write(`${JSON.stringify(value)}\n`)
+// The adventures this app has, read when a hosted game's journal first asks for them.
+let packs: Promise<Packs> | null = null
+const loadAll = () => (packs ??= loadPacks(JSON.parse(readFileSync(join(__dirname, "packs.json"), "utf8")) as Packs, dirname(savePath)).catch((error) => {
+    packs = null
+    throw error
+  }))
 const parentWatch = setInterval(() => process.ppid === 1 && process.exit(0), 2000)
 
 async function main() {
@@ -23,7 +32,7 @@ async function main() {
       const command = parsed.data
       let roster: LocalStore | undefined
       try {
-        reply(await hostCommand(command, site, () => (roster ??= new LocalStore(savePath)).heroes(), fetch, { data: dirname(savePath) }))
+        reply(await hostCommand(command, site, () => (roster ??= new LocalStore(savePath)).heroes(), fetch, { data: dirname(savePath), packs: loadAll }))
       } finally {
         roster?.db.close()
       }

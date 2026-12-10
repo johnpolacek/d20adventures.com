@@ -2,6 +2,7 @@
 moduleOrder: 2
 sceneTitle: "The Marquis Road"
 sectionTitle: ""
+objective: "Have your fortune read, or press on toward the gates of Kordavos."
 id: "the-fortune-teller"
 type: "encounter"
 title: "The Fortune Teller"

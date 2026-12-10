@@ -2,6 +2,7 @@
 moduleOrder: 1
 sceneTitle: "Arrival at Kordavos"
 sectionTitle: "Arrival At Kordavos"
+objective: "Find companions in the gate line, since no one may enter Kordavos alone."
 id: "the-gates-of-kordavos"
 type: "encounter"
 title: "The Gates of Kordavos"

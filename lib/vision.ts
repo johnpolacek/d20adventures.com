@@ -24,7 +24,7 @@ export type Milestone = { text: string; done: boolean; size: Size }
 export type VisionFeature = { name: string; note: string; milestones: Milestone[] }
 export type VisionTheme = { id: string; name: string; why: string; features: VisionFeature[] }
 
-export const visionUpdated = "2026-12-08"
+export const visionUpdated = "2026-12-10"
 
 const yes = (text: string, size: Size = 1): Milestone => ({ text, done: true, size })
 const no = (text: string, size: Size = 1): Milestone => ({ text, done: false, size })
@@ -69,7 +69,7 @@ export const visionThemes: VisionTheme[] = [
           yes("Factions with their own look and stake in the story"),
           yes("At least 50 named NPCs with sheets (51 today)", 3),
           yes("Setting lore (history, factions, faith) written in the content", 3),
-          no("A lore book the player can open in the game", 3),
+          yes("A lore book the player can open in the game", 3),
           no("Every place in the adventures has its own entry", 3),
           no("At least 3 regions played, like Baldur’s Gate 3’s three acts", 8),
           no("A world at Baldur’s Gate 3’s scale: hundreds of named people and places", 8),
@@ -139,7 +139,7 @@ export const visionThemes: VisionTheme[] = [
           yes("A summary of the story so far reaches the next game master", 3),
           yes("Later scenes change on an earlier adventure’s result", 3),
           yes("World state (who lived, what was delivered) carries over as facts", 3),
-          no("A quest journal the player can read", 3),
+          yes("A quest journal the player can read", 3),
           no("A campaign from level 1 to 12, like Baldur’s Gate 3", 8),
         ],
       },

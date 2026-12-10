@@ -2,6 +2,7 @@
 moduleOrder: 11
 sceneTitle: "The Docks"
 sectionTitle: "The Investigation"
+objective: "Get past the men at Warehouse 14 and learn what they are guarding."
 id: "mystery-cargo"
 type: "encounter"
 title: "Mystery Cargo"

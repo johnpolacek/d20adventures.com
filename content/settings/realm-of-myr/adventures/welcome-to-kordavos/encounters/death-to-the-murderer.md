@@ -2,6 +2,7 @@
 moduleOrder: 38
 sceneTitle: "Murder in the Mansion"
 sectionTitle: "The Masquerade Ball"
+objective: "Chase the fleeing assassin, or go to Thaddeus’s side."
 id: "death-to-the-murderer"
 type: "encounter"
 title: "Death to the Murderer!"

@@ -2,6 +2,7 @@
 moduleOrder: 3
 sceneTitle: "Path Through The Dark Forest"
 sectionTitle: "Journey to the Standing Stones"
+objective: "Fight off or escape the owlbear and press on to the Standing Stones."
 id: "owlbear-confrontation"
 type: "encounter"
 title: "Owlbear Confrontation"

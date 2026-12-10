@@ -31,6 +31,11 @@ export type WorldFlagDecl = {
   type: "boolean" | "enum" | "number" | "string"
   values?: string[]
   carryToNext?: boolean
+  /**
+   * What the player's journal says once the flag is set, one sentence per value ("true" or "false" for a boolean,
+   * each enum value). Player-facing: never a secret. A value with no line stays out of the journal (./journal-book).
+   */
+  journal?: Record<string, string>
 }
 
 export type FactionDecl = {
@@ -78,6 +83,7 @@ export const worldFlagDeclSchema = z.object({
   type: z.enum(["boolean", "enum", "number", "string"]),
   values: z.array(z.string().min(1)).optional(),
   carryToNext: z.boolean().optional(),
+  journal: z.record(z.string(), z.string().min(1)).optional(),
 })
 
 export const factionDeclSchema = z.object({

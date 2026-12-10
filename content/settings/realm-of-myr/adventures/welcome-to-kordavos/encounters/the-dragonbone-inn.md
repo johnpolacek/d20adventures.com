@@ -2,6 +2,7 @@
 moduleOrder: 5
 sceneTitle: "Evening Falls"
 sectionTitle: "Arrival At Kordavos"
+objective: "Settle in at the Dragonbone Inn and rest after the day’s excitement."
 id: "the-dragonbone-inn"
 type: "encounter"
 title: "The Dragonbone Inn"

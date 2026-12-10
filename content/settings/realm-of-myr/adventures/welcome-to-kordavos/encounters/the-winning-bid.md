@@ -2,6 +2,7 @@
 moduleOrder: 22
 sceneTitle: "The Auction"
 sectionTitle: "The Black Market"
+objective: "Decide how to follow Silverhand and the map out of the Black Market."
 id: "the-winning-bid"
 type: "encounter"
 title: "The Winning Bid"

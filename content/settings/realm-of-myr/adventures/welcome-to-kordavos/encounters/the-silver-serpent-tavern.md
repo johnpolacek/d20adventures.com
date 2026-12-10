@@ -2,6 +2,7 @@
 moduleOrder: 9
 sceneTitle: "The Silver Serpent Tavern"
 sectionTitle: "The Investigation"
+objective: "Find out whom Joran came to meet at the Silver Serpent Tavern."
 id: "the-silver-serpent-tavern"
 type: "encounter"
 title: "The Silver Serpent Tavern"

@@ -2,6 +2,7 @@
 moduleOrder: 4
 sceneTitle: "Quiet Pier at Dawn"
 sectionTitle: "Section One"
+objective: "Fight off the two men turning on Lyra in the cabin."
 id: "battle-on-the-boat"
 type: "encounter"
 title: "Battle on the Boat"

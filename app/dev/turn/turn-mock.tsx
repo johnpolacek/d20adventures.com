@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@d20/ui/button"
 import { type CardInfo, CharacterCard } from "@d20/ui/stage/character-card"
 import { IconButton, Pill, panel, StageHud, useCompact } from "@d20/ui/stage/hud"
-import { type ChatLine, Journal, type JournalTurn } from "@d20/ui/stage/journal"
+import { type ChatLine, Journal, type JournalTab, type JournalTurn } from "@d20/ui/stage/journal"
 import { Narration } from "@d20/ui/stage/narration"
 import { type CardCharacter, type CardMode, PromptCard } from "@d20/ui/stage/prompt-card"
 import { ROLL_SECONDS } from "@d20/ui/stage/roll-result"
@@ -17,6 +17,7 @@ import { type OrderEntry, TurnOrder } from "@d20/ui/stage/turn-order"
 import { useStage } from "@d20/ui/stage/use-stage"
 import { cn } from "@/lib/utils"
 import { ABOUT, FORCED_ROLL, type MockHold, type MockRoll, PARTY, type Story, TURNS } from "./gates-mock"
+import { loreBook, turnJournal } from "./journal-mock"
 
 // The built looks the game plays its sets in, loaded with the stage.
 const loadPlay = () => import("@/asset-library/play")
@@ -67,6 +68,8 @@ export function TurnMock() {
   const [bubbles, setBubbles] = useState<SpokenBubble[]>([])
   const [plates, setPlates] = useState<{ left: PlateLine | null; right: PlateLine | null }>({ left: null, right: null })
   const [open, setOpen] = useState<"journal" | "settings" | "card" | null>(null)
+  const [journalTab, setJournalTab] = useState<JournalTab>("story")
+  const [unread, setUnread] = useState<{ quests?: boolean; lore?: boolean }>({})
   const [card, setCard] = useState<CardInfo | null>(null)
   const [hideUi, setHideUi] = useState(false)
   const [, setTick] = useState(0)
@@ -386,6 +389,25 @@ export function TurnMock() {
     }
   }, [stage, focus])
 
+  // The journal's Quests and Lore pages, as far as the script has come. What changes off the page in view gets its
+  // brass dot, which clears once that page is opened.
+  const { pickpocket, talkedOut } = storyRef.current
+  const told = phase === "title" ? -1 : turnIndex
+  const book = useMemo(() => turnJournal(told, { pickpocket, talkedOut }), [told, pickpocket, talkedOut])
+  const lore = useMemo(() => loreBook(new Set(book.found)), [book])
+  const questMark = `${book.quests.objective?.title}|${book.quests.facts.map((f) => f.id).join()}|${book.quests.standings.map((s) => s.score).join()}`
+  const loreMark = book.found.join()
+  const marks = useRef({ quests: questMark, lore: loreMark })
+  const showing = open === "journal" ? journalTab : null
+  useEffect(() => {
+    const changed = { quests: questMark !== marks.current.quests, lore: loreMark !== marks.current.lore }
+    marks.current = { quests: questMark, lore: loreMark }
+    if (changed.quests || changed.lore) setUnread((u) => ({ quests: u.quests || (changed.quests && showing !== "quests"), lore: u.lore || (changed.lore && showing !== "lore") }))
+  }, [questMark, loreMark, showing])
+  useEffect(() => {
+    if (showing === "quests" || showing === "lore") setUnread((u) => (u[showing] ? { ...u, [showing]: false } : u))
+  }, [showing, unread])
+
   const hold = holdOf(turnIndex)
   const actorId = phase === "roll" ? (rolling?.actor ?? null) : phase === "hold" ? (hold?.actor ?? null) : null
   const actor = party.find((c) => c.id === actorId) ?? null
@@ -493,7 +515,9 @@ export function TurnMock() {
           onDraft={(text) => setDrafts((d) => ({ ...d, [turnIndex]: text }))}
         />
       )}
-      {!hideUi && open === "journal" && <Journal turns={journal} chat={CHAT} compact={compact} onClose={() => setOpen(null)} />}
+      {!hideUi && open === "journal" && (
+        <Journal turns={journal} chat={CHAT} quests={book.quests} lore={lore} unread={unread} tab={journalTab} onTab={setJournalTab} compact={compact} onClose={() => setOpen(null)} />
+      )}
       {!hideUi && open === "card" && card && <CharacterCard info={card} compact={compact} onClose={() => setOpen(null)} />}
       {!hideUi && open === "settings" && stage && (
         <section className={`${panel} fade-in absolute top-[86px] right-10 z-panel w-[292px] p-6`}>

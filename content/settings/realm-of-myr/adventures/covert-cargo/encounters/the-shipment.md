@@ -2,6 +2,7 @@
 moduleOrder: 1
 sceneTitle: "Quiet Pier at Dawn"
 sectionTitle: "Section One"
+objective: "Watch the dawn trade at the hidden pier and learn what the crate holds."
 id: "the-shipment"
 type: "encounter"
 title: "The Shipment"

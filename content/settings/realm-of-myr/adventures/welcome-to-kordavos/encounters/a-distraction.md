@@ -2,6 +2,7 @@
 moduleOrder: 31
 sceneTitle: "Exploring the Mansion"
 sectionTitle: "The Masquerade Ball"
+objective: "Slip away during Aelindor’s song to explore the mansion unseen."
 id: "a-distraction"
 type: "encounter"
 title: "A Distraction"

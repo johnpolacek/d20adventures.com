@@ -2,6 +2,7 @@
 moduleOrder: 30
 sceneTitle: "The Blackthorn Mansion"
 sectionTitle: "The Masquerade Ball"
+objective: "Hear out Seraphina Valtor and Bishop Nicolai on their different way forward."
 id: "the-lady-and-the-bishop"
 type: "encounter"
 title: "The Lady and The Bishop"

@@ -1,5 +1,6 @@
 import { playableHero } from "@d20/gm-core/character/hero-draft"
 import type { FigurePolicy, HostFigureCapabilities, PortraitPolicy } from "@d20/gm-core/host/figures"
+import type { JournalData } from "@d20/gm-core/story/journal-book"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Presence, Swap } from "@d20/ui/presence"
 import { Pill, panel } from "@d20/ui/stage/hud"
@@ -59,6 +60,7 @@ import { StagePlay } from "./stage-play"
 
 export function DesktopGame() {
   const [save, setSave] = useState<Save | null>(null)
+  const [journal, setJournal] = useState<JournalData | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [providers, setProviders] = useState<string[]>([])
   const [provider, setProvider] = useState("claude")
@@ -163,6 +165,8 @@ export function DesktopGame() {
         try {
           const res = await send(command)
           setSave(res.state)
+          if (!res.state) setJournal(null)
+          else if (res.journal !== undefined) setJournal(res.journal)
           if (res.adventures) {
             const playable = res.adventures
             setAdventures(playable)
@@ -481,6 +485,20 @@ export function DesktopGame() {
     return type === "working" ? "GM working" : type === "offline" ? "GM offline" : type === "stopped" ? "GM stopped" : "GM ready"
   })()
   const hostedView = hosting && hosted ? hostedSave(hosted) : null
+  // A hosted game's journal, asked for again as each turn comes or the world changes. This app's copy of the adventure
+  // makes it, so the website is asked only for the game's turns.
+  const [hostedJournal, setHostedJournal] = useState<JournalData | null>(null)
+  const journalKey = hosting && hosted?.turn ? `${hosting}:${hosted.turn._id}:${JSON.stringify(hosted.adventure.worldState ?? {})}` : null
+  useEffect(() => {
+    if (!hosting || !journalKey) return setHostedJournal(null)
+    let live = true
+    void host({ kind: "hostJournal", adventureId: hosting })
+      .then((r) => live && r.journal !== undefined && setHostedJournal(r.journal))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [journalKey])
   useHostedVoice(hosting, hostedView?.turns[0])
   // Escape steps back: party setup to Adventures, a page to the title screen, then into play.
   const onEscape = useCallback(() => {
@@ -491,6 +509,7 @@ export function DesktopGame() {
   return (
     <StagePlay
       save={hosting ? hostedView : save}
+      journal={hosting ? hostedJournal : journal}
       busy={hosting ? sending || Boolean(work?.busy) : busy}
       writing={!hosting && writing}
       art={art}

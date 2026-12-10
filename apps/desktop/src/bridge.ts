@@ -1,4 +1,5 @@
 import type { HeroConcept } from "@d20/gm-core/character/hero-draft"
+import type { JournalData } from "@d20/gm-core/story/journal-book"
 import type { NarratorEngine } from "@d20/ui/sound/narrator"
 import { invoke } from "@tauri-apps/api/core"
 import type { AccountCommand, AccountResponse } from "../runtime/account"
@@ -10,6 +11,8 @@ import type { HostCommand, HostResponse } from "../runtime/host-commands"
 import type { Save, SaveSummary } from "../runtime/store"
 export type GameResponse = {
   state: Save | null
+  // The save's journal, worked out by the runtime from the adventure's content (runtime/journal.ts).
+  journal?: JournalData | null
   providers?: string[]
   adventures?: AdventureInfo[]
   catalog?: CatalogInfo[]

@@ -2,6 +2,7 @@
 moduleOrder: 27
 sceneTitle: "The Blackthorn Mansion"
 sectionTitle: "The Masquerade Ball"
+objective: "Get past Barok at the door and into the Blackthorn Masquerade Ball."
 id: "entry-to-the-ball"
 type: "encounter"
 level: 4

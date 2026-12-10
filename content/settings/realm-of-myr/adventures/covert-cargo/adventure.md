@@ -16,6 +16,9 @@ worldFlags:
   oathStone.reachedKordavos:
     type: "boolean"
     carryToNext: true
+    journal:
+      "true": "The river boat carried the sealed crate on downstream toward Kordavos."
+      "false": "The sealed crate never left the hidden pier on the Mordava."
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/0897705a-12e6-42d8-9d96-d38faa1063ca.png?t=1749244724241"
 ---
 

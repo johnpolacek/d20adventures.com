@@ -2,6 +2,7 @@
 moduleOrder: 15
 sceneTitle: "The Lower Districts"
 sectionTitle: "The Black Market"
+objective: "Search the Lower Districts for word of the Covenant and of Joran."
 id: "welcome-to-the-lower-districts"
 type: "encounter"
 title: "Welcome to the Lower Districts"

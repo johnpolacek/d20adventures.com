@@ -2,6 +2,7 @@
 moduleOrder: 45
 sceneTitle: "The Inner Sanctum"
 sectionTitle: "The Covenant of The Cowl"
+objective: "Search the ancient temple and find who laughed behind the altar."
 id: "forgotten-temple"
 type: "encounter"
 title: "Forgotten Temple"

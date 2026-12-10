@@ -2,6 +2,7 @@
 moduleOrder: 18
 sceneTitle: "The Black Market"
 sectionTitle: "The Black Market"
+objective: "Get past the guard at the curtained door into the Black Market."
 id: "the-entrance-to-the-black-market"
 type: "encounter"
 title: "The Entrance to the Black Market"

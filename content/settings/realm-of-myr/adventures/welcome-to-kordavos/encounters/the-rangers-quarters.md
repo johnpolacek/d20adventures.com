@@ -2,6 +2,7 @@
 moduleOrder: 33
 sceneTitle: "Exploring the Mansion"
 sectionTitle: "The Masquerade Ball"
+objective: "Get past the carved door and search the room beyond before the song ends."
 id: "the-rangers-quarters"
 type: "encounter"
 title: "The Ranger’s Quarters"

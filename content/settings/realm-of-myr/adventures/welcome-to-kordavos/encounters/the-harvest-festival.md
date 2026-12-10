@@ -2,6 +2,7 @@
 moduleOrder: 3
 sceneTitle: "Arrival at Kordavos"
 sectionTitle: "Arrival At Kordavos"
+objective: "Enjoy the Harvest Festival and get to know your new companions."
 id: "the-harvest-festival"
 type: "encounter"
 title: "The Harvest Festival"

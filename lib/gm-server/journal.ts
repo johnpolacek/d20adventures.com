@@ -1,0 +1,17 @@
+import type { JournalData } from "@d20/gm-core/story/journal-book"
+import { journalOf } from "@d20/gm-core/story/journal-book"
+import type { WorldState } from "@d20/gm-core/story/world-state"
+import { cityMapFor } from "@/lib/citymap"
+import { isLocalWikiAdventure, loadWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
+import { serverStore } from "./store"
+
+/**
+ * The player's journal of a game whose adventure the website has, from its turns and world state. Worked out on the
+ * server, beside the content, so the browser gets only what the party has found (@d20/gm-core/story/journal-book).
+ * Null for an adventure the website does not have, such as a creator's own hosted from the desktop app.
+ */
+export async function adventureJournal(adventure: { _id: string; settingId: string; planId: string; worldState?: Partial<WorldState> }): Promise<JournalData | null> {
+  if (!isLocalWikiAdventure(adventure.settingId, adventure.planId)) return null
+  const [{ artifacts }, turns] = await Promise.all([loadWikiAdventureRuntime(adventure.settingId, adventure.planId), serverStore.getTurns({ adventureId: adventure._id })])
+  return journalOf({ artifacts, cityMap: cityMapFor(adventure.planId) }, { turns, worldState: adventure.worldState })
+}

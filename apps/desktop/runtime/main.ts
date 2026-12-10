@@ -12,6 +12,7 @@ import { creationOptions, type HeroCommand, type HeroDraft, heroCommand, heroCom
 import { filesFetch, filesPlan } from "./files"
 import { hostCommand, hostCommandSchema } from "./host-commands"
 import { localLlm } from "./llm"
+import { gameJournal } from "./journal"
 import { loadPacks } from "./packs"
 import { useCreator } from "./scenes-node"
 import { LocalStore } from "./store"
@@ -90,7 +91,7 @@ async function main() {
         const site = (process.env.D20_SITE_URL ?? "https://d20adventures.com").replace(/\/$/, "")
         const roster = new LocalStore(savePath)
         try {
-          process.stdout.write(`${JSON.stringify(await hostCommand(hostCommandSchema.parse(input), site, () => roster.heroes(), fetch, { data: dirname(savePath) }))}\n`)
+          process.stdout.write(`${JSON.stringify(await hostCommand(hostCommandSchema.parse(input), site, () => roster.heroes(), fetch, { data: dirname(savePath), packs: () => loadPacks(bundled, dirname(savePath)) }))}\n`)
         } finally {
           roster.db.close()
         }
@@ -145,7 +146,7 @@ async function main() {
       const httpProviders = await probeHttpProviders({ dataDir: dirname(savePath) })
       const providers = [...cliProviders, ...httpProviders]
       process.stdout.write(
-        `${JSON.stringify({ state, providers, adventures: adventureList(packs), catalog, heroes: store.heroes(), saves: store.saves(), options: creationOptions(packs), ...hero })}\n`
+        `${JSON.stringify({ state, journal: gameJournal(state, packs), providers, adventures: adventureList(packs), catalog, heroes: store.heroes(), saves: store.saves(), options: creationOptions(packs), ...hero })}\n`
       )
     } catch (error) {
       process.stdout.write(

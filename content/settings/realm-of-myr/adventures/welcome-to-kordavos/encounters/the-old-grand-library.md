@@ -2,6 +2,7 @@
 moduleOrder: 8
 sceneTitle: "The Library"
 sectionTitle: "The Investigation"
+objective: "Search the Old Grand Library for word of Joran and the key he sought."
 id: "the-old-grand-library"
 type: "encounter"
 title: "The Old Grand Library"

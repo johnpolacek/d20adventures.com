@@ -2,6 +2,7 @@
 moduleOrder: 50
 sceneTitle: "The Watchhouse Cell"
 sectionTitle: "The Lower Districts"
+objective: "Get out of the watchhouse cell, by fine, talk or wits."
 id: "kordavos-watchhouse-cell"
 type: "encounter"
 title: "Kordavos Watchhouse Cell"

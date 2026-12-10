@@ -8,7 +8,10 @@ import type { GuestHero, HostedSummary } from "../../../lib/host/server"
 import { probeFigureCapabilities } from "./capabilities"
 import { syncFigureFiles } from "./files"
 import type { Hero } from "./heroes"
-import { selfRunning } from "./host"
+import type { JournalData } from "@d20/gm-core/story/journal-book"
+import type { Packs } from "./game"
+import { remoteStore, selfRunning } from "./host"
+import { gameJournal } from "./journal"
 import { cacheHeroFigureLocally, listLocalFigures, type LocalFigureOption, readLocalFigureBundle } from "./local-figures"
 
 // Hosting a game on the website. Rust adds the Keychain token to each command, as for account commands.
@@ -60,6 +63,8 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
     token,
   }),
   z.object({ kind: z.literal("hostState"), adventureId: id, token }),
+  // The player's journal of a hosted game, worked out here from the app's own copy of the adventure (./journal.ts).
+  z.object({ kind: z.literal("hostJournal"), adventureId: id, token }),
   // The host says something in the table chat.
   z.object({ kind: z.literal("hostChat"), adventureId: id, text: z.string().trim().min(1).max(1000), token }),
   // The narrator's voice the host chose, which guests hear, or null for none.
@@ -183,6 +188,8 @@ export type HostResponse = {
   localFigures?: LocalFigureOption[]
   capabilities?: HostFigureCapabilities
   jobId?: string
+  // A hosted game's journal: null when this app does not have its adventure.
+  journal?: JournalData | null
   error?: string
 }
 
@@ -191,7 +198,7 @@ export async function hostCommand(
   site: string,
   heroes: () => Hero[],
   fetchImpl: typeof fetch = fetch,
-  opts?: { data?: string }
+  opts?: { data?: string; packs?: () => Promise<Packs> }
 ): Promise<HostResponse> {
   if (command.kind === "hostLocalFigures") return { localFigures: listLocalFigures(opts?.data) }
   if (command.kind === "hostFigureCapabilities") {
@@ -250,6 +257,12 @@ export async function hostCommand(
       }
       case "hostState":
         return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
+      case "hostJournal": {
+        if (!opts?.packs) return { journal: null }
+        const store = remoteStore(call)
+        const [adventure, turns, packs] = await Promise.all([store.getAdventure({ adventureId: command.adventureId }), store.getTurns({ adventureId: command.adventureId }), opts.packs()])
+        return { journal: adventure ? gameJournal({ adventure, turns }, packs) : null }
+      }
       case "hostSheet":
         return { sheet: ((await call(`/api/desktop/host/${command.adventureId}`, { action: "sheet", userId: command.userId, characterId: command.characterId })) as { sheet: GuestHero }).sheet }
       case "hostRemove":

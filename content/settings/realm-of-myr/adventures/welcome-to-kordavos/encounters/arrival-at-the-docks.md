@@ -2,6 +2,7 @@
 moduleOrder: 10
 sceneTitle: "The Docks"
 sectionTitle: "The Investigation"
+objective: "Ask the dockworkers about the missing shipment and any sign of Joran."
 id: "arrival-at-the-docks"
 type: "encounter"
 title: "Arrival at the Docks"

@@ -420,7 +420,7 @@ async fn host_command(
     // Only reads are sent again when the link stops partway, so an action is never taken twice.
     let read = matches!(
         kind,
-        "hostState" | "hostList" | "hostSheet" | "hostLocalFigures" | "hostFigureCapabilities"
+        "hostState" | "hostJournal" | "hostList" | "hostSheet" | "hostLocalFigures" | "hostFigureCapabilities"
     );
     let is_caps = kind == "hostFigureCapabilities";
     if let Some(fields) = command.as_object_mut() {

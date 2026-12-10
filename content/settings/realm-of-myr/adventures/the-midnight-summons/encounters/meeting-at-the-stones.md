@@ -2,6 +2,7 @@
 moduleOrder: 5
 sceneTitle: "Path Through The Dark Forest"
 sectionTitle: "Journey to the Standing Stones"
+objective: "Hear why Wollandora called you here, and decide whether to help her."
 id: "meeting-at-the-stones"
 type: "encounter"
 level: 2

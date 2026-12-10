@@ -2,6 +2,7 @@
 moduleOrder: 36
 sceneTitle: "Exploring the Mansion"
 sectionTitle: "The Masquerade Ball"
+objective: "Search the wine cellar before the song upstairs comes to an end."
 id: "the-wine-cellar"
 type: "encounter"
 title: "The Wine Cellar"

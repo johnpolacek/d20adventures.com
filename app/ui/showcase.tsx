@@ -143,6 +143,7 @@ import { MoonInk, SunInk } from "@d20/ui/ledger/ink"
 import { LockIcon } from "@d20/ui/icons"
 import { LedgerTradeChart } from "@d20/ui/ledger/trade-chart"
 import { cn } from "@/lib/utils"
+import { JournalDemo } from "./journal-demo"
 import { headerImage } from "@/lib/images"
 import { LedgerShell } from "@/components/layout/ledger-page"
 
@@ -1169,7 +1170,7 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
   { name: "ExternalLink", Icon: PenExternalLink, where: ["Site"] },
   { name: "Eye", Icon: PenEye, where: ["Site", "Shared"] },
   { name: "FileCode2", Icon: PenFileCode2, where: ["Site"] },
-  { name: "Flag", Icon: PenFlag, where: ["Site"] },
+  { name: "Flag", Icon: PenFlag, where: ["Site", "Shared"] },
   { name: "Gamepad2", Icon: PenGamepad2, where: ["Site"] },
   { name: "GitBranch", Icon: PenGitBranch, where: ["Site"] },
   { name: "Github", Icon: PenGithub, where: ["Site"] },
@@ -1202,8 +1203,8 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
   { name: "RotateCcw", Icon: PenRotateCcw, where: ["Site"] },
   { name: "RotateCw", Icon: PenRotateCw, where: ["Site"] },
   { name: "Save", Icon: PenSave, where: ["Site"] },
-  { name: "ScrollText", Icon: PenScrollText, where: ["Site"] },
-  { name: "Search", Icon: PenSearch, where: ["Site", "Dev"] },
+  { name: "ScrollText", Icon: PenScrollText, where: ["Site", "Shared"] },
+  { name: "Search", Icon: PenSearch, where: ["Site", "Shared", "Dev"] },
   { name: "Shield", Icon: PenShield, where: ["Site", "Dev"] },
   { name: "ShieldAlert", Icon: PenShieldAlert, where: ["Site"] },
   { name: "ShieldCheck", Icon: PenShieldCheck, where: ["Site"] },
@@ -1325,6 +1326,7 @@ const tiles: Tile[] = [
   { name: "Faces", full: true, demo: <FacesDemo /> },
   { name: "Typography", full: true, demo: <TypographyDemo /> },
   { name: "Narration", full: true, demo: <NarrationDemo /> },
+  { name: "Quest Journal & Lore Book", full: true, demo: <JournalDemo /> },
   { name: "Colors", full: true, demo: <ColorsDemo /> },
   { name: "Button", full: true, demo: <ButtonDemo /> },
   { name: "Hover Ring", full: true, demo: <HoverRingDemo /> },

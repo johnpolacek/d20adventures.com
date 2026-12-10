@@ -2,6 +2,7 @@
 moduleOrder: 2
 sceneTitle: "Quiet Pier at Dawn"
 sectionTitle: "Section One"
+objective: "Decide what to do now the elves are gone and the crate stays aboard."
 id: "the-transaction"
 type: "encounter"
 title: "The Transaction"

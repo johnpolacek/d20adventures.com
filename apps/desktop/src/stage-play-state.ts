@@ -28,3 +28,39 @@ export type PerAdventure<T> = { adventureId: string | null; value: T }
 export function forAdventure<T>(kept: PerAdventure<T> | null, adventureId: string | null): T | null {
   return kept && kept.adventureId === adventureId ? kept.value : null
 }
+
+/** What the journal has shown: the quest's facts and objective, and the lore entries found, each by a key. */
+export type JournalSeen = { quests: string[]; lore: string[] }
+
+type JournalShown = {
+  quests?: { objective?: { title: string; text?: string }; facts: readonly { id: string }[] }
+  lore?: readonly { id: string; locked?: boolean }[]
+}
+
+/** The keys of what the journal shows now. A locked lore entry is not shown, so it counts only once found. */
+export function journalSeen(journal: JournalShown | null | undefined): JournalSeen {
+  const q = journal?.quests
+  return {
+    quests: [...(q?.objective ? [`objective:${q.objective.title}:${q.objective.text ?? ""}`] : []), ...(q?.facts ?? []).map((f) => f.id)],
+    lore: (journal?.lore ?? []).filter((e) => !e.locked).map((e) => e.id),
+  }
+}
+
+/** Whether each tab has something the player has not seen there since it was last open. */
+export function journalUnread(now: JournalSeen, read: JournalSeen | null): { quests: boolean; lore: boolean } {
+  if (!read) return { quests: false, lore: false }
+  const has = (all: string[], seen: string[]) => all.some((k) => !seen.includes(k))
+  return { quests: has(now.quests, read.quests), lore: has(now.lore, read.lore) }
+}
+
+/**
+ * What the player has read after this render: everything, the first time the journal is known, since what is there on
+ * load is read; then each tab's keys while that tab is open. The same object back when nothing changed.
+ */
+export function readJournal(read: JournalSeen | null, now: JournalSeen, viewing: "quests" | "lore" | null): JournalSeen {
+  if (!read) return now
+  const same = (a: string[], b: string[]) => a.length === b.length && a.every((k, i) => k === b[i])
+  if (viewing === "quests" && !same(read.quests, now.quests)) return { ...read, quests: now.quests }
+  if (viewing === "lore" && !same(read.lore, now.lore)) return { ...read, lore: now.lore }
+  return read
+}

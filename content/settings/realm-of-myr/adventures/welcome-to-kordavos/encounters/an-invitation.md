@@ -2,6 +2,7 @@
 moduleOrder: 14
 sceneTitle: "The Docks"
 sectionTitle: "The Investigation"
+objective: "Weigh Lady Astrid’s invitation and her request to learn about the Covenant."
 id: "an-invitation"
 type: "encounter"
 title: "An Invitation"

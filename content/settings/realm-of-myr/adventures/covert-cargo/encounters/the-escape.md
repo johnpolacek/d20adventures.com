@@ -2,6 +2,7 @@
 moduleOrder: 6
 sceneTitle: "Quiet Pier at Dawn"
 sectionTitle: "Section One"
+objective: "Get clear of the boat and regroup in the woods above the pier."
 id: "the-escape"
 type: "encounter"
 title: "The Escape"

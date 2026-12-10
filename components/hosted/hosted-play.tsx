@@ -16,6 +16,7 @@ import type { ChatLine } from "@d20/ui/stage/journal"
 import { RotatePrompt, requestLandscape, usePhonePortrait } from "@d20/ui/stage/rotate-gate"
 import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
+import { useJournal } from "@/lib/context/use-journal"
 import { useWatch } from "@/lib/context/use-watch"
 import { sendFeedback } from "@/lib/feedback/client"
 import { cn } from "@/lib/utils"
@@ -123,10 +124,12 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
   const suggest = useHostedSuggest(state, (turnId, characterId) => queueHostedAction({ turnId, kind: "suggest", characterId }))
   const onError = useCallback((message: string) => setError(message), [])
   const save = state ? hostedSave(state) : null
+  const journal = useJournal(adventureId, state ? { turnId: state.turn?._id, worldState: state.adventure.worldState } : null)
   if (!scenes) return null
   return (
     <StagePlay
       save={save}
+      journal={journal}
       busy={mutation.kind === "acting" || Boolean(work?.busy)}
       art={state ? hostedArt(state) : {}}
       clockOffset={clockOffset}

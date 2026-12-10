@@ -2,6 +2,7 @@
 moduleOrder: 10
 sceneTitle: "Quiet Pier at Dawn"
 sectionTitle: "Section One"
+objective: "Recover on the bank and decide what to do now the boat is gone."
 id: "overboard"
 type: "encounter"
 title: "Overboard"

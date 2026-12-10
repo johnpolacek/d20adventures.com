@@ -2,6 +2,7 @@
 moduleOrder: 39
 sceneTitle: "Murder in the Mansion"
 sectionTitle: "The Masquerade Ball"
+objective: "Follow the assassin’s trail into the dark garden below the balcony."
 id: "the-chase"
 type: "encounter"
 title: "The Chase"

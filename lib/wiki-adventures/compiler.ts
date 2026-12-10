@@ -65,6 +65,9 @@ const commonFrontmatterSchema = z.object({
   sheet: z.string().optional(),
   location: z.string().optional(),
   landmark: z.string().optional(),
+  // The part of the adventure an encounter belongs to, and what the party is about in it, for the player's journal.
+  sectionTitle: z.string().optional(),
+  objective: z.string().min(1).optional(),
   npcs: z
     .array(
       z.union([
@@ -266,6 +269,8 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       assetIds: frontmatter.assets ?? [],
       locationId: frontmatter.location,
       landmarkId: frontmatter.landmark,
+      ...(frontmatter.sectionTitle?.trim() ? { sectionTitle: frontmatter.sectionTitle.trim() } : {}),
+      ...(frontmatter.objective?.trim() ? { objective: frontmatter.objective.trim() } : {}),
       npcRefs: (frontmatter.npcs ?? []).map((npc) => {
         if (typeof npc === "string") return { id: npc }
         const { silent, waits, proactive, readsHeroes, focus, limits, ...rest } = npc

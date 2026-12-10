@@ -2,6 +2,7 @@
 moduleOrder: 5
 sceneTitle: "Quiet Pier at Dawn"
 sectionTitle: "Section One"
+objective: "Deal with the disturbance at the pier while the trade hangs in the balance."
 id: "the-disturbance"
 type: "encounter"
 title: "The Disturbance"

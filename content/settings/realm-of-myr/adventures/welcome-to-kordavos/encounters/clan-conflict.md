@@ -2,6 +2,7 @@
 moduleOrder: 4
 sceneTitle: "Arrival at Kordavos"
 sectionTitle: "Arrival At Kordavos"
+objective: "Settle the quarrel between Barok and Larya, or leave the square to them."
 id: "clan-conflict"
 type: "encounter"
 title: "Clan Conflict"

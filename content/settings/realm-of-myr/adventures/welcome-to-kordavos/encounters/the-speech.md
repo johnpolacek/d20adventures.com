@@ -2,6 +2,7 @@
 moduleOrder: 37
 sceneTitle: "Murder in the Mansion"
 sectionTitle: "The Masquerade Ball"
+objective: "Listen to Thaddeus Blackthorn’s speech and see what he unveils."
 id: "the-speech"
 type: "encounter"
 title: "The Speech"

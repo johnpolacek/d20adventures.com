@@ -2,6 +2,7 @@
 moduleOrder: 7
 sceneTitle: "Quiet Pier at Dawn"
 sectionTitle: "Section One"
+objective: "Open the abandoned crate and decide what to do with what lies inside."
 id: "the-crate"
 type: "encounter"
 title: "The Crate"

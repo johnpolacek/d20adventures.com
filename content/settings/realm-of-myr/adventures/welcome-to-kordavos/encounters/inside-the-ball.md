@@ -2,6 +2,7 @@
 moduleOrder: 28
 sceneTitle: "The Blackthorn Mansion"
 sectionTitle: "The Masquerade Ball"
+objective: "Mingle with the masked guests and take the measure of the Blackthorns’ ball."
 id: "inside-the-ball"
 type: "encounter"
 title: "Inside the Ball"

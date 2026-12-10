@@ -2,6 +2,7 @@
 moduleOrder: 17
 sceneTitle: "The Lower Districts"
 sectionTitle: "The Black Market"
+objective: "Find the hidden way into the Black Market of the Lower Districts."
 id: "finding-the-black-market"
 type: "encounter"
 title: "Finding the Black Market"

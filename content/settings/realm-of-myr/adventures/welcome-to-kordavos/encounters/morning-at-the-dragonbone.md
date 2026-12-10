@@ -2,6 +2,7 @@
 moduleOrder: 7
 sceneTitle: "Plea for Help"
 sectionTitle: "Arrival At Kordavos"
+objective: "Hear Elara’s trouble and decide whether to help find her brother Joran."
 id: "morning-at-the-dragonbone"
 type: "encounter"
 title: "Morning at the Dragonbone"

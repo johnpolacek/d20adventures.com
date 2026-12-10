@@ -22,31 +22,64 @@ worldFlags:
   oathStone.reachedKordavos:
     type: "boolean"
     carryToNext: true
+    journal:
+      "true": "The river boat carried the sealed crate on downstream toward Kordavos."
+      "false": "The sealed crate never left the hidden pier on the Mordava."
   kordavos.ending:
     type: "enum"
     values: ["the-new-dawn", "vengeance-of-the-blackthorn", "the-dust-settles"]
     carryToNext: true
+    journal:
+      the-new-dawn: "You stood with Joran, and Kordavos woke under the old banners of Valkara."
+      vengeance-of-the-blackthorn: "You stood with Lady Astrid, and House Blackthorn tightened its grip on Kordavos."
+      the-dust-settles: "You kept the Key of Ilmarin from both houses, and a cold truce holds in Kordavos."
   clanConflict.outcome:
     type: "enum"
     values: ["compromise", "backed-blackthorn", "backed-valtor", "watch-intervened", "walked-away"]
+    journal:
+      compromise: "You brokered a truce between Barok and Larya in the Harvest Square."
+      backed-blackthorn: "You stood with Barok and his Blackthorn sellswords in the Harvest Square."
+      backed-valtor: "You stood with Larya and the Valtor elders in the Harvest Square."
+      watch-intervened: "The city watch broke up the quarrel between Barok and Larya in the Harvest Square."
+      walked-away: "You left Barok and Larya to their quarrel in the Harvest Square."
   library.covenantClue:
     type: "boolean"
+    journal:
+      "true": "In the library’s private archives, you read that the Drakovan family became House Blackthorn."
   drake.astridImpressed:
     type: "boolean"
+    journal:
+      "true": "Lady Astrid Blackthorn saw you face the Forest Drake on the docks and was impressed."
   auction.relicOutcome:
     type: "enum"
     values: ["silverhand-won", "party-won", "disrupted"]
+    journal:
+      silverhand-won: "Silverhand’s man won the Valkaran map at the Black Market auction."
+      party-won: "You won the Valkaran map at the Black Market auction."
+      disrupted: "You caused a commotion during the bidding at the Black Market auction."
   silverhand.deal:
     type: "enum"
     values: ["allied", "hostile", "neutral"]
+    journal:
+      allied: "You came to terms with Silverhand at his hideout by the docks."
+      hostile: "You left Silverhand’s hideout on bad terms with the smuggler."
+      neutral: "You met Silverhand at his hideout and parted with no deal struck."
   ball.bishopSecret:
     type: "boolean"
+    journal:
+      "true": "At the ball, you caught a quiet understanding between Bishop Nicolai and Seraphina Valtor."
   mansion.foundJournal:
     type: "boolean"
+    journal:
+      "true": "You found damning papers hidden in the Blackthorn mansion during the ball."
   mansion.foundAlcove:
     type: "boolean"
+    journal:
+      "true": "You found a hidden vault door behind a wine rack in the Blackthorn cellar."
   watchhouse.foundDrain:
     type: "boolean"
+    journal:
+      "true": "You found a loose drain in the watchhouse cell that leads out to the Lower Districts."
 factions:
   - id: "house-blackthorn"
     name: "House Blackthorn"

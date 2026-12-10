@@ -1,9 +1,9 @@
 "use client"
 
-// The journal: every word of the story so far, the replies and the rolls, and the table chat. Opened from the top bar,
-// so the stage carries the scene and the text is always one tap away.
+// The journal: every word of the story so far, the replies and the rolls, the quest in hand, the realm's lore and the
+// table chat. Opened from the top bar, so the stage carries the scene and the text is always one tap away.
 
-import type { FactionTier } from "@d20/gm-core/story/world-state"
+import type { LoreEntry, QuestJournal } from "@d20/gm-core/story/journal"
 import { Fragment, type RefObject, useEffect, useRef, useState } from "react"
 import { Button } from "../button"
 import { Input } from "../input"
@@ -12,6 +12,8 @@ import { Ornament } from "../typography/ornament"
 import { dropCapSmall } from "../typography/styles"
 import { cn, entrance, type MotionProps, staggered } from "../utils"
 import { eyebrow, Pill, panel, useJoined } from "./hud"
+import { LoreBook } from "./lore-book"
+import { QuestJournalView } from "./quest-journal"
 import { DeathSaveMarks, FeatureEntry, RollDetails } from "./roll-parts"
 import { againstLabel, type FeatureView, isCritical, marginText, modeName, type RollView, rollHeading, rollSpeech, verdictOf } from "./roll-view"
 import { ROLL_CRITICAL, ROLL_FAILURE, ROLL_SUCCESS } from "./roll-tones"
@@ -34,13 +36,8 @@ export interface ChatLine {
   // When it was said, where the chat is live.
   at?: number
 }
-export interface JournalFaction {
-  id: string
-  name: string
-  score: number
-  tier: FactionTier
-}
-export type JournalTab = "story" | "chat"
+export type JournalTab = "story" | "quests" | "lore" | "chat"
+const TAB_NAME: Record<JournalTab, string> = { story: "Story", quests: "Quests", lore: "Lore", chat: "Chat" }
 
 // The d20 face-on: a hexagon, its middle face, and the edges running out from that face's corners.
 const HEX = "50,3 91,27 91,73 50,97 9,73 9,27"
@@ -181,45 +178,8 @@ function ChatBox({ onSend }: { onSend: (text: string) => Promise<boolean> }) {
   )
 }
 
-const FACTION_TIER_TONE: Record<FactionTier, string> = {
-  allied: ROLL_SUCCESS,
-  friendly: ROLL_SUCCESS,
-  neutral: "var(--color-muted-foreground)",
-  wary: ROLL_FAILURE,
-  hostile: ROLL_FAILURE,
-}
-
-function FactionsSummary({ factions }: { factions: readonly JournalFaction[] }) {
-  if (!factions.length) return null
-  return (
-    <section className="mb-5 rounded-hud border border-foreground/20 bg-black/30 px-3.5 py-3">
-      <h3 className={cn(eyebrow, "mb-2 text-accent")}>Faction Standings</h3>
-      <ul className="space-y-1.5">
-        {factions.map((f) => {
-          const tone = FACTION_TIER_TONE[f.tier]
-          const signedScore = f.score > 0 ? `+${f.score}` : String(f.score)
-          return (
-            <li key={f.id} className="flex items-center justify-between gap-2 text-xs">
-              <span className="truncate font-serif text-foreground">{f.name}</span>
-              <span className="flex shrink-0 items-center gap-1.5">
-                <span className="font-serif text-2xs tabular-nums text-muted-foreground">{signedScore}</span>
-                <span
-                  className="rounded-hud border px-1.5 py-0.5 font-display text-4xs font-bold tracking-wide uppercase"
-                  style={{ color: tone, borderColor: tone }}
-                >
-                  {f.tier}
-                </span>
-              </span>
-            </li>
-          )
-        })}
-      </ul>
-    </section>
-  )
-}
-
 // The story so far. Its first scenes rise in one after another as it opens, and a scene told while it is open rises in.
-function Story({ turns, factions }: { turns: JournalTurn[]; factions?: readonly JournalFaction[] }) {
+function Story({ turns }: { turns: JournalTurn[] }) {
   const joined = useJoined()
   // Turns in a row under one title are one scene: the title once, then the turns numbered.
   const scenes = turns.reduce<JournalTurn[][]>((all, t) => {
@@ -230,7 +190,6 @@ function Story({ turns, factions }: { turns: JournalTurn[]; factions?: readonly 
   }, [])
   return (
     <>
-      {factions && factions.length > 0 && <FactionsSummary factions={factions} />}
       {scenes.map((scene, at) => {
         const late = joined(scene[0].number)
         return (
@@ -279,12 +238,22 @@ function Chat({ chat, scroller }: { chat: ChatLine[]; scroller: RefObject<HTMLDi
   ))
 }
 
+// The tabs' row and every narrow page sit in a column as wide as the narrow drawer, held to its right edge. The drawer
+// is anchored on the right, so when it opens out to a folio for the Lore nothing under the pointer moves, and the page
+// leaving keeps its lines while the drawer closes back over it. Inside the 1px border of the 380px drawer.
+const COLUMN = "ml-auto w-[378px] max-w-full shrink-0"
+// A wider hit area for the small tabs and the close mark, drawn by nothing, so a finger finds them on a phone without
+// the row moving.
+const reach = "after:absolute after:-inset-x-1.5 after:-inset-y-3 after:content-['']"
+
 // The caller may own which tab shows, to open on the chat and to know when it is read. With onChat, the chat takes
-// new lines.
+// new lines. The Quests and Lore tabs show only when given what they show, and `unread` puts a brass dot on either.
 export function Journal({
   turns,
   chat,
-  factions,
+  quests,
+  lore,
+  unread,
   compact = false,
   onClose,
   tab: shown,
@@ -296,7 +265,9 @@ export function Journal({
 }: MotionProps & {
   turns: JournalTurn[]
   chat: ChatLine[]
-  factions?: readonly JournalFaction[]
+  quests?: QuestJournal
+  lore?: readonly LoreEntry[]
+  unread?: { quests?: boolean; lore?: boolean }
   compact?: boolean
   onClose: () => void
   tab?: JournalTab
@@ -304,37 +275,80 @@ export function Journal({
   onChat?: (text: string) => Promise<boolean>
 }) {
   const [own, setOwn] = useState<JournalTab>("story")
-  const tab = shown ?? own
+  const asked = shown ?? own
+  // A tab whose page was not given falls back to the story.
+  const tab: JournalTab = (asked === "quests" && !quests) || (asked === "lore" && !lore) ? "story" : asked
   const setTab = onTab ?? setOwn
+  const tabs = (["story", "quests", "lore", "chat"] as const).filter((t) => (t === "quests" ? Boolean(quests) : t === "lore" ? Boolean(lore) : true))
+  // On a desktop the Lore opens the drawer out to a folio, wide enough for its index beside the page. It opens at once
+  // and settles slowly, and closes only once the Lore has faded, so the book never reflows on its way out.
+  const folio = !compact && tab === "lore"
   const scroller = useRef<HTMLDivElement>(null)
+  const column = compact ? "w-full" : COLUMN
   return (
     <section
-      className={cn(panel, "absolute z-panel flex flex-col", compact ? "top-12 right-3 bottom-12 w-[min(380px,60vw)]" : "top-[86px] right-10 bottom-[118px] w-[380px]", entrance("enter-right", className))}
+      className={cn(
+        panel,
+        "absolute z-panel flex flex-col overflow-clip",
+        compact
+          ? "top-12 right-3 bottom-12 w-[min(380px,60vw)]"
+          : cn(
+              "top-[86px] right-10 bottom-[118px] transition-[width] ease-snap motion-reduce:transition-none",
+              folio ? "w-[max(380px,min(880px,calc(100vw-80px)))] duration-[260ms]" : "w-[380px] delay-[var(--motion-out)] duration-200"
+            ),
+        entrance("enter-right", className)
+      )}
       style={style}
       onAnimationEnd={onAnimationEnd}
     >
-      <div className="flex items-center justify-between border-b border-foreground/20 px-5 pt-4 pb-2">
-        <div className="flex gap-4">
-          {(["story", "chat"] as const).map((t) => (
-            <Button
-              variant="plain"
-              key={t}
-              type="button"
-              onClick={() => setTab(t)}
-              className={cn(eyebrow, "pb-1 transition-colors duration-150", tab === t ? "border-b border-accent" : "text-muted-foreground hover:text-accent")}
-            >
-              {t === "story" ? "The story so far" : "Table chat"}
-            </Button>
-          ))}
+      <div className="relative shrink-0 border-b border-foreground/20">
+        {/* The folio's own title, in the room the drawer opens out to on its left. */}
+        <Presence show={folio} motion="fade" asChild>
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-6 flex items-center pt-4 pb-3.5 font-display text-sm tracking-wide whitespace-nowrap text-[#f3d6a6]/85">
+            Lore of the Realm
+          </span>
+        </Presence>
+        <div className={cn("flex items-center justify-between px-5 pt-4 pb-2", column)}>
+          <div className={cn("flex", compact ? "gap-3.5" : "gap-4")}>
+            {tabs.map((t) => {
+              const fresh = (t === "quests" || t === "lore") && Boolean(unread?.[t]) && tab !== t
+              return (
+                <Button
+                  variant="plain"
+                  key={t}
+                  type="button"
+                  aria-pressed={tab === t}
+                  onClick={() => setTab(t)}
+                  className={cn(eyebrow, "relative pb-1 transition-colors duration-150", reach, tab === t ? "border-b border-accent" : "text-muted-foreground hover:text-accent")}
+                >
+                  {TAB_NAME[t]}
+                  {fresh && <span className="sr-only">, something new</span>}
+                  {/* Hung off the label's corner, so it comes and goes without moving the row. */}
+                  <Presence show={fresh} motion="pop" asChild>
+                    <span aria-hidden="true" className="absolute -top-0.5 -right-1.5 h-[5px] w-[5px] rounded-full bg-accent shadow-[0_0_6px_#fcd34d80]" />
+                  </Presence>
+                </Button>
+              )
+            })}
+          </div>
+          <Button variant="plain" type="button" onClick={onClose} aria-label="Close the journal" className="relative text-xl leading-none after:absolute after:-inset-3 after:content-[''] text-muted-foreground transition-[color,scale] duration-150 ease-snap hover:text-foreground active:scale-90">
+            ×
+          </Button>
         </div>
-        <Button variant="plain" type="button" onClick={onClose} aria-label="Close the journal" className="text-xl leading-none text-muted-foreground transition-[color,scale] duration-150 ease-snap hover:text-foreground active:scale-90">
-          ×
-        </Button>
       </div>
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-5 py-4 [scrollbar-width:thin]">
-        <Swap id={tab}>{tab === "story" ? <Story turns={turns} factions={factions} /> : <Chat chat={chat} scroller={scroller} />}</Swap>
-      </div>
-      <Presence show={tab === "chat" && Boolean(onChat)} motion="rise">
+      <Swap id={tab} className="flex min-h-0 flex-1 flex-col">
+        {tab === "lore" && lore ? (
+          // LoreBook fills this, scrolls itself and opens into two columns by container query.
+          <div className="min-h-0 flex-1 [container-type:size]">
+            <LoreBook entries={lore} compact={compact} />
+          </div>
+        ) : (
+          <div ref={scroller} className={cn("min-h-0 flex-1 overflow-y-auto px-5 py-4 [scrollbar-width:thin]", column)}>
+            {tab === "quests" && quests ? <QuestJournalView quests={quests} /> : tab === "chat" ? <Chat chat={chat} scroller={scroller} /> : <Story turns={turns} />}
+          </div>
+        )}
+      </Swap>
+      <Presence show={tab === "chat" && Boolean(onChat)} motion="rise" className={column}>
         {onChat && <ChatBox onSend={onChat} />}
       </Presence>
     </section>

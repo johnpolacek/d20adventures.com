@@ -2,6 +2,7 @@
 moduleOrder: 1
 sceneTitle: "The Marquis Road"
 sectionTitle: ""
+objective: "Walk the Marquis Road to Kordavos and get to know your fellow travellers."
 id: "well-met"
 type: "encounter"
 title: "Well Met"

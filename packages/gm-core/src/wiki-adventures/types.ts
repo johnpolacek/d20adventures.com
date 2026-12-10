@@ -5,6 +5,7 @@ import type { Loot } from "../sheet/loot"
 import type { MerchantDef } from "../sheet/merchants"
 import type { Side } from "../sheet/sides"
 import type { Lighting } from "../sheet/sight"
+import type { KnownLore } from "../story/journal"
 import type { EncounterLeaveEffect, EncounterVariant, FactionDecl, WorldCondition, WorldFlagDecl, WorldStateEffects } from "../story/world-state"
 import type { npcSchema, pcTemplateSchema } from "../types/character"
 
@@ -180,6 +181,10 @@ export type RuntimeEncounter = {
   locationId?: string
   // City map place, "map/place", resolved against content/settings/{settingId}/maps/{map}.json. See scripts/city-map-check.ts.
   landmarkId?: string
+  // The part of the adventure it belongs to, shown as the journal's chapter where the adventure has more than one.
+  sectionTitle?: string
+  // What the party is about here, one player-facing sentence for the journal. Never a secret (../story/journal-book).
+  objective?: string
   // `side`: the NPC's side in this encounter, "party" or "none" (a bystander). None is a foe (../sheet/sides).
   // `focus`: speaking to or acting on it pulls the whole party in (../sheet/focus). `silent`: never speaks aloud in this encounter (enforced in code). `proactive`: acts during exploration even when unaddressed. `limits`: hard rules passed directly to prompts.
   npcRefs: Array<{ id: string; behavior?: string; silent?: true; waits?: true; proactive?: true; readsHeroes?: true; focus?: true; limits?: string[]; initialInitiative?: number; side?: Side }>
@@ -269,6 +274,8 @@ export type RuntimeArtifacts = {
     }>
   }
   validationReport: ValidationReport
+  // The setting's lore book (content/settings/<setting>/lore/*.md), for the player's journal. Public text.
+  lore?: KnownLore[]
 }
 
 export type AuthoringChangeSet = {

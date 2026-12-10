@@ -2,6 +2,7 @@
 moduleOrder: 24
 sceneTitle: "Silverhand"
 sectionTitle: "The Black Market"
+objective: "Find a way into the abandoned warehouse where Silverhand vanished."
 id: "the-hideout"
 type: "encounter"
 title: "The Hideout"

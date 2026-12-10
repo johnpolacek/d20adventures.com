@@ -2,6 +2,7 @@
 moduleOrder: 12
 sceneTitle: "The Docks"
 sectionTitle: "The Investigation"
+objective: "Help the ranger contain the drake before it reaches the Lower Districts."
 id: "the-beast-escapes"
 type: "encounter"
 title: "The Beast Escapes"

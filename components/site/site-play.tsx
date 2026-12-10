@@ -15,6 +15,7 @@ import { Pill, panel } from "@d20/ui/stage/hud"
 import { RotatePrompt, requestLandscape, usePhonePortrait } from "@d20/ui/stage/rotate-gate"
 import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
+import { useJournal } from "@/lib/context/use-journal"
 import { useWatch } from "@/lib/context/use-watch"
 import { DEMO_LIMIT_MESSAGE, demoLimitReached } from "@/lib/demo-limit"
 import { sendFeedback } from "@/lib/feedback/client"
@@ -41,6 +42,7 @@ export function SitePlay({ adventureId, leaveHref }: { adventureId: string; leav
     () => (table ? hostedSave({ adventure: table.adventure as unknown as Parameters<typeof hostedSave>[0]["adventure"], turn: table.turn as unknown as Save["turns"][number] | null, jobs: [] }) : null),
     [table]
   )
+  const journal = useJournal(adventureId, table ? { turnId: (table.turn as { _id?: string } | null)?._id, worldState: (table.adventure as { worldState?: unknown }).worldState } : null)
   const portrait = usePhonePortrait()
   const scenes = useScenes("repo")
   useEffect(() => (browserEngine ? holdNarratorEngine(browserEngine) : undefined), [])
@@ -93,6 +95,7 @@ export function SitePlay({ adventureId, leaveHref }: { adventureId: string; leav
   return (
     <StagePlay
       save={save}
+      journal={journal}
       busy={activity.kind === "acting"}
       writing={activity.kind === "writing"}
       art={{}}

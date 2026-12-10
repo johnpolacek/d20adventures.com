@@ -2,6 +2,7 @@
 moduleOrder: 4
 sceneTitle: "Path Through The Dark Forest"
 sectionTitle: "Journey to the Standing Stones"
+objective: "Catch your breath and follow Wollandora on to the Old Standing Stones."
 id: "timely-rescue"
 type: "encounter"
 level: 2

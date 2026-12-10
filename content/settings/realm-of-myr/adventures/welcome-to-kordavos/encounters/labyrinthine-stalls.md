@@ -2,6 +2,7 @@
 moduleOrder: 19
 sceneTitle: "The Black Market"
 sectionTitle: "The Black Market"
+objective: "Search the Black Market stalls for goods from the missing shipment."
 id: "labyrinthine-stalls"
 type: "encounter"
 title: "Labyrinthine Stalls"

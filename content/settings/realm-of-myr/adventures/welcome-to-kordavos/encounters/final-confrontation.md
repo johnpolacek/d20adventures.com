@@ -2,6 +2,7 @@
 moduleOrder: 46
 sceneTitle: "The Inner Sanctum"
 sectionTitle: "The Covenant of The Cowl"
+objective: "Decide whether Joran, Astrid or no one should keep the Key of Ilmarin."
 id: "final-confrontation"
 type: "encounter"
 title: "Final Confrontation"

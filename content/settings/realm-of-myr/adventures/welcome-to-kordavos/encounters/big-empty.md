@@ -2,6 +2,7 @@
 moduleOrder: 44
 sceneTitle: "Into the Underground"
 sectionTitle: "The Covenant of The Cowl"
+objective: "Cross the dusty chamber beyond the iron door to the far archway."
 id: "big-empty"
 type: "encounter"
 title: "Big Empty"

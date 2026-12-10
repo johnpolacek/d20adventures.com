@@ -1,6 +1,10 @@
-import { readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
+import { parseLore } from "@d20/gm-core/wiki-adventures/lore"
 import { s3Client } from "@/lib/aws"
+import { createSourceFile } from "./change-sets"
 import { compileAdventureSourceTree } from "./compiler"
+import { parseMarkdownFile } from "./markdown"
 import { discoverLocalWikiAdventures, readDiscoveredAdventureSourceFiles } from "./discovery"
 import { S3WikiAdventureSourceService } from "./source-service"
 import type { RuntimeArtifacts, SourceFile } from "./types"
@@ -141,6 +145,8 @@ function compileLocalWikiAdventureRuntime(
   if (artifacts.validationReport.status === "blocked") {
     throw new Error(`${definition.planId} wiki source is not publish-valid: ${JSON.stringify(artifacts.validationReport.summary)}`)
   }
+  const lore = settingLore(definition.settingId)
+  if (lore.length) artifacts.lore = lore
 
   return {
     definition,
@@ -155,6 +161,21 @@ function compileLocalWikiAdventureRuntime(
       schemaVersion: "1",
     },
   }
+}
+
+/**
+ * The setting's lore book for the player's journal, from content/settings/<setting>/lore/*.md. It rides with each
+ * adventure's compiled runtime, so the desktop app has it with the story pack. Read from the repo, apart from the
+ * adventure's own sources, so it leaves the content hash and the S3 source selection alone.
+ */
+export function settingLore(settingId: string, rootDir = process.cwd()) {
+  const dir = join(rootDir, "content/settings", settingId, "lore")
+  if (!existsSync(dir)) return []
+  const files = readdirSync(dir)
+    .filter((name) => name.endsWith(".md"))
+    .sort()
+    .map((name) => parseMarkdownFile(createSourceFile(`content/settings/${settingId}/lore/${name}`, readFileSync(join(dir, name), "utf8"))))
+  return parseLore(files.map((f) => ({ path: f.path, frontmatter: f.frontmatter, body: f.body })))
 }
 
 async function readS3WikiAdventureSourceFiles(definition: LocalWikiAdventureDefinition) {
