@@ -9,7 +9,7 @@ import { bonusDisengages } from "../sheet/features"
 import { type EncounterHazards, type HazardRuntimeState, revealedHotspotIds } from "../sheet/hazards-state"
 import { heard } from "../sheet/hiding"
 import { ordered } from "../sheet/reactions"
-import { partyRest, restName } from "../sheet/rest"
+import { hasLongRestBeat, partyRest, restName, restRefused } from "../sheet/rest"
 import type { Sheet } from "../sheet/sheet"
 import type { Lighting } from "../sheet/sight"
 import type { TurnEffect } from "../sheet/turn-effect"
@@ -147,6 +147,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     })
 
     const encounterMode = args.turn.characters ? modeOf({ mode: args.turn.mode, characters: args.turn.characters as readonly ModeCharacter[] }) : args.turn.mode
+    const encounterTurns = allTurns.filter((entry) => entry.encounterId === args.turn.encounterId && entry.order <= currentTurnOrder)
+    const recentLongRest = hasLongRestBeat(encounterTurns)
     const attitudes = args.adventure.worldState?.attitudes
     return readAction(actionToAnalyze, args.characterPerformingAction as Character, {
       encounterInstructions,
@@ -155,6 +157,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       present: args.turn.characters,
       floor: await ports.content.floor?.(args.turn.encounterId),
       encounterMode,
+      ...(recentLongRest ? { recentLongRest } : {}),
       ...(lighting ? { lighting } : {}),
       ...(hotspots?.length ? { hotspots } : {}),
       ...(args.target ? { target: args.target } : {}),
@@ -276,18 +279,29 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     }
     console.log("[LLM] Reading applied:", { bonus: used?.fact ?? "none", action: taken?.fact ?? "none", move: move ?? "none", moveAfter: moveAfter ?? "none", ruling: ruling?.text ?? "none" })
     // A rest is the whole party's: every hero takes it, and each one's gains are told as an entry of their own.
-    const resting = rest ? partyRest(characters, rest, rollDie) : undefined
+    // Enforce combat & recent Long Rest guards defensively here too so no host can rest in a fight or spam Long Rests.
+    const restGuard = rest
+      ? restRefused({
+          kind: rest,
+          inFight: modeOf({ mode: turn.mode, characters: characters as readonly ModeCharacter[] }) === "combat",
+          recentLongRest: hasLongRestBeat([turn]),
+          characterName: characters.find((c) => c.id === args.characterId)?.name,
+        })
+      : undefined
+    const effectiveRest = restGuard ? undefined : rest
+    const effectiveRuling = ruling ?? restGuard
+    const resting = effectiveRest ? partyRest(characters, effectiveRest, rollDie) : undefined
     if (resting) characters = resting.characters
     const restBeats: StoryBeat[] = (resting?.rested ?? []).map(({ id, facts }) => ({
       kind: "feature",
       by: { step: "reply", character: args.characterId },
       character: id,
-      name: restName(rest ?? "short"),
+      name: restName(effectiveRest ?? "short"),
       text: facts.join(" "),
     }))
-    if (!used?.beats.length && !taken?.fact && !move && !afterBeats.length && !spendsBonus && !ruling && !resting && !choices && !noise?.text && !autoUnlock) return {}
+    if (!used?.beats.length && !taken?.fact && !move && !afterBeats.length && !spendsBonus && !effectiveRuling && !resting && !choices && !noise?.text && !autoUnlock) return {}
     // What the rules of space would not allow is told as an entry of its own, so the story does not keep an attack that was never made.
-    const ruled: StoryBeat[] = ruling ? [{ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: ruling.name, text: ruling.text }] : []
+    const ruled: StoryBeat[] = effectiveRuling ? [{ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: effectiveRuling.name, text: effectiveRuling.text }] : []
     const unlocked: StoryBeat[] = autoUnlock ? [autoUnlock.beat] : []
     const feature: StoryBeat[] = used?.beats ?? []
     const told = [...leaving, ...chose, ...feature, ...afterBeats, ...ruled, ...unlocked, ...restBeats]

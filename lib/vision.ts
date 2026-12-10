@@ -294,14 +294,14 @@ export const visionThemes: VisionTheme[] = [
     features: [
       {
         name: "SRD Coverage",
-        note: "SRD 5.2.1’s spells, monsters, items and classes are typed. 80 of 339 spells run fully in the engine.",
+        note: "SRD 5.2.1’s spells, monsters, items and classes are typed. 89 of 339 spells run fully in the engine (and 102 more in part).",
         milestones: [
           yes("SRD 5.2.1’s spells, monsters, items and classes typed as data", 8),
           yes("The engine resolves every check", 3),
           yes("Every condition has typed rules", 3),
           yes("Tool proficiencies on the hero sheet, with tool checks", 3),
-          no("90% of spells run fully in the engine (80 of 339 today)", 8),
-          no("Every special monster action read by the engine (56 of 146 today)", 8),
+          no("90% of spells run fully in the engine (89 of 339 today)", 8),
+          no("Every special monster action read by the engine (70 of 146 today; 63 of 82 Legendary options)", 8),
           no("Magic items run in the engine (26 of 258 today)", 8),
         ],
       },
@@ -364,14 +364,14 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Short and Long Rests",
-        note: "Both rests, on both hosts.",
+        note: "Both rests, on both hosts — refused in combat, Long Rests rate-limited, and Stable heroes wake after 1d4 hours.",
         milestones: [
           yes("A Short Rest spends Hit Point Dice and restores features", 3),
           yes("A Long Rest restores everything and lowers Exhaustion", 3),
-          no("The engine refuses a rest in the middle of a fight"),
+          yes("The engine refuses a rest in the middle of a fight"),
           no("The player picks which Hit Point Dice to spend"),
-          no("A limit on how often a Long Rest can be taken"),
-          no("A Stable hero wakes after 1d4 hours"),
+          yes("A limit on how often a Long Rest can be taken"),
+          yes("A Stable hero wakes after 1d4 hours"),
         ],
       },
       {

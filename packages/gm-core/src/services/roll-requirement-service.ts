@@ -21,7 +21,7 @@ import { itemBonusParts, itemName, itemWords } from "../sheet/items"
 import { ROOM_SPOTS } from "../sheet/room"
 import { type MoveAsk, type Moved, mayHide, moveBudget, takeMove, takeTeleport, withMove } from "../sheet/moves"
 import type { EncounterFloor } from "../sheet/placement"
-import type { RestKind } from "../sheet/rest"
+import { type RestKind, restRefused } from "../sheet/rest"
 import { canHold, HOLD_IDS, HOLD_LINES, type HoldId, holdBarred, isHold } from "../sheet/holds"
 import { ruledReading } from "../sheet/ruled-turns"
 import { auraOnSave } from "../sheet/save-rules"
@@ -297,6 +297,8 @@ export function createRollRequirementService(ports: GmPorts) {
     floor?: EncounterFloor
     // Explicit encounter mode: in "combat" a fight is always on; in "exploration" moves are out-of-fight unless attacking.
     encounterMode?: EncounterMode
+    // Whether the party has already completed a Long Rest in this encounter / day window (SRD 5.2.1 once per 24 hours).
+    recentLongRest?: boolean
     // Authored ambient encounter lighting ("sunlight" | "bright" | "dim" | "dark"). Defaults to "bright" when omitted.
     lighting?: Lighting
     // Authored clickable features on this encounter's stage, handed to the GM so stage and rulings agree.
@@ -1546,9 +1548,21 @@ Action: "${action}"
         const everyone = (options?.present ?? []).filter((other) => !isDead(other) && !hasFled(other))
         return acting.rule.act(typeof value === "string" ? value : undefined, { character, self, everyone, pick, named, also })
       }
-      // A rest, which only a hero asks for: the engine gives it to the whole party as the reading is applied.
+      // A rest, which only a hero asks for: refused in a fight or when a Long Rest was already taken recently;
+      // otherwise the engine gives it to the whole party as the reading is applied.
       if ((pick.check === "short-rest" || pick.check === "long-rest") && "type" in character && character.type === "pc") {
         const rest: RestKind = pick.check === "long-rest" ? "long" : "short"
+        const refused = restRefused({
+          kind: rest,
+          inFight: options?.encounterMode === "combat" || pick.fight === true,
+          recentLongRest: options?.recentLongRest,
+          characterName: character.name,
+        })
+        if (refused) {
+          also.ruling = refused
+          console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, rest, refused: refused.name })
+          return { roll: null, ...also }
+        }
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, rest })
         return { roll: null, rest, ...also }
       }

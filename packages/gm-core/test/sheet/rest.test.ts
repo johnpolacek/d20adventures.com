@@ -4,7 +4,8 @@ import { test } from "node:test"
 import { arcaneRecoveryOf } from "../../src/sheet/classes/wizard"
 import type { ConditionEntry } from "../../src/sheet/condition-entry"
 import { exhaustionOf } from "../../src/sheet/conditions"
-import { featureRecharge, hitDiceLeft, hitDiceOf, longRest, shortRest } from "../../src/sheet/rest"
+import { isStable, stable } from "../../src/sheet/death"
+import { featureRecharge, hasLongRestBeat, hitDiceLeft, hitDiceOf, longRest, passHours, restRefused, shortRest, wakeStable } from "../../src/sheet/rest"
 import type { Sheet } from "../../src/sheet/sheet"
 import { slotsLeft } from "../../src/sheet/spells"
 import type { Concentration, Inspiration, SpellEffect } from "../../src/sheet/turn-effect"
@@ -174,4 +175,47 @@ test("an NPC's day's casts come back on a Long Rest and not a Short one", () => 
   assert.deepEqual([short.character.featureUses, short.character.hitPoints], [{ "Divine Aid": 1 }, 4])
   const long = longRest(acolyte)
   assert.deepEqual([long.character.featureUses, long.character.hitPoints, long.facts], [undefined, 11, ["Acolyte finishes a Long Rest: 11 of 11 hit points, every daily use back."]])
+})
+
+test("the engine refuses a rest in the middle of a fight, and refuses a second Long Rest on cooldown", () => {
+  const fightShort = restRefused({ kind: "short", inFight: true, characterName: "Thalbern" })
+  assert.equal(fightShort?.name, "Not in a Fight")
+  assert.match(fightShort?.text ?? "", /Short Rest while a fight is on/)
+
+  const fightLong = restRefused({ kind: "long", inFight: true, characterName: "Thalbern" })
+  assert.equal(fightLong?.name, "Not in a Fight")
+
+  assert.equal(restRefused({ kind: "short", inFight: false, recentLongRest: true, characterName: "Thalbern" }), undefined)
+  const spamLong = restRefused({ kind: "long", inFight: false, recentLongRest: true, characterName: "Thalbern" })
+  assert.equal(spamLong?.name, "Long Rest Already Taken")
+
+  assert.equal(hasLongRestBeat([{ story: [{ kind: "feature", name: "Short Rest" }] }]), false)
+  assert.equal(hasLongRestBeat([{ story: [{ kind: "feature", name: "Long Rest" }] }]), true)
+})
+
+test("a Stable hero wakes with 1 hit point after 1d4 hours (during downtime, Short Rest, or Long Rest)", () => {
+  const stableHero = stable({ ...thalbern, hitPoints: 0, hitDiceUsed: 2 })
+  assert.equal(isStable(stableHero), true)
+
+  // Short Rest (1 hour) with 1d4 = 3 -> remains Stable at 0 HP.
+  const stayed = shortRest(stableHero, { roll: falls(3) })
+  assert.equal(stayed.character.hitPoints, 0)
+  assert.equal(isStable(stayed.character), true)
+  assert.match(stayed.facts[0], /remains Stable at 0 hit points \(needs 3 hours/)
+
+  // Short Rest (1 hour) with 1d4 = 1 -> wakes at 1 HP, no longer Stable.
+  const wokeShort = shortRest(stableHero, { roll: falls(1) })
+  assert.equal(wokeShort.character.hitPoints, 1)
+  assert.equal(isStable(wokeShort.character), false)
+  assert.match(wokeShort.facts[0], /regains 1 hit point after 1 hour/)
+
+  // Long Rest (8 hours) with 1d4 = 4 -> always wakes at 1 HP after 4 hours (does not receive full Long Rest HP).
+  const wokeLong = longRest(stableHero, { roll: falls(4) })
+  assert.equal(wokeLong.character.hitPoints, 1)
+  assert.equal(wokeLong.character.hitDiceUsed, 2)
+  assert.match(wokeLong.facts[0], /regains 1 hit point after 4 hours/)
+
+  // passHours / wakeStable handles arbitrary travel/downtime hours.
+  assert.equal(wakeStable(stableHero, 2, falls(2)).woke, true)
+  assert.equal(passHours(stableHero, 3, falls(4)).character.hitPoints, 0)
 })

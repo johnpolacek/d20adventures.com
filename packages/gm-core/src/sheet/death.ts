@@ -46,6 +46,10 @@ const at = <T extends Mortal>(character: T, current: number) => withHitPoints(ch
 // A hero at 0 hit points is Unconscious. That follows from the hit points (./conditions) and is not stored.
 const dying = <T extends Mortal>(character: T, saves: DeathSaves = { successes: 0, failures: 0 }): T => ({ ...at(character, 0), deathSaves: saves })
 
+/** Whether a character is Stable at 0 hit points (not dead, not dying). */
+export const isStable = (character: Pick<Mortal, "dead" | "hitPoints" | "healthPercent" | "deathSaves">): boolean =>
+  !isDead(character) && (character.hitPoints === 0 || character.healthPercent === 0) && character.deathSaves?.stable === true
+
 export const stable = <T extends Mortal>(character: T): T => ({ ...at(character, 0), deathSaves: { ...(character.deathSaves ?? { successes: 0, failures: 0 }), stable: true } })
 
 /**

@@ -11,7 +11,7 @@ import { afterClassLongRest, shortRestRules } from "./class-rules"
 import { swapWildShapeForm, wildShapeSwapOptions } from "./classes/wild-shape"
 import type { ConditionEntry } from "./condition-entry"
 import { conditionsAtEncounterEnd, exhaustionOf, withoutCondition } from "./conditions"
-import { type DeathSaves, withHealing } from "./death"
+import { type DeathSaves, isStable, revived, withHealing } from "./death"
 import { casterOf, deriveSheet, sheetProblems } from "./derive"
 import { hasHeroicInspiration, withHeroicInspiration } from "./heroic-inspiration"
 import { hitPointsOf, withHitPoints } from "./hit-points"
@@ -156,6 +156,80 @@ function coatingsDried<T extends Rester>(character: T): T {
   return sheet && sheet !== character.sheet ? { ...character, sheet } : character
 }
 
+/**
+ * SRD 5.2.1 (p. 29): "A Stable creature that isn't healed regains 1 Hit Point after 1d4 hours."
+ * Rolls 1d4 hours needed; if `hours` elapsed meets or exceeds the roll, wakes the Stable hero at 1 hit point.
+ */
+export function wakeStable<T extends Rester>(
+  character: T,
+  hours: number,
+  roll: (sides: number) => number = () => 1
+): { character: T; woke: boolean; hoursNeeded?: number; facts: string[] } {
+  if (!isStable(character)) return { character, woke: false, facts: [] }
+  const name = character.name ?? "The character"
+  const hoursNeeded = roll(4)
+  if (!Number.isInteger(hoursNeeded) || hoursNeeded < 1 || hoursNeeded > 4) throw new Error(`${hoursNeeded} is not a d4 roll.`)
+  if (hours < hoursNeeded) {
+    return {
+      character,
+      woke: false,
+      hoursNeeded,
+      facts: [`${name} remains Stable at 0 hit points (needs ${hoursNeeded} hours to regain 1 hit point).`],
+    }
+  }
+  const awake = revived(character, 1) as T
+  return {
+    character: awake,
+    woke: true,
+    hoursNeeded,
+    facts: [`${name} was Stable and regains 1 hit point after ${hoursNeeded} ${hoursNeeded === 1 ? "hour" : "hours"}.`],
+  }
+}
+
+/**
+ * Pass downtime hours outside a rest (travel, waiting): wakes any Stable hero after 1d4 hours and dries blade coatings.
+ */
+export function passHours<T extends Rester>(character: T, hours: number, roll: (sides: number) => number): RestResult<T> {
+  const after = coatingsDried(character)
+  const woken = wakeStable(after, hours, roll)
+  return { character: woken.character, facts: woken.facts }
+}
+
+/** SRD 5.2.1 (p. 370): You can't benefit from more than one Long Rest in a 24-hour period. */
+export const LONG_REST_COOLDOWN_HOURS = 24
+
+/** Whether any turn story beat in an encounter already recorded a finished Long Rest. */
+export function hasLongRestBeat(turns: readonly { story?: readonly { kind: string; name?: string }[] }[]): boolean {
+  return turns.some((turn) => (turn.story ?? []).some((beat) => beat.kind === "feature" && beat.name === "Long Rest"))
+}
+
+/**
+ * Why a player-requested rest is refused by the engine, or undefined when allowed:
+ * - Never during an active fight (`inFight`).
+ * - No second Long Rest while a Long Rest is still on cooldown (`recentLongRest`, SRD 5.2.1 once per 24 hours).
+ */
+export function restRefused(args: {
+  kind: RestKind
+  inFight: boolean
+  recentLongRest?: boolean
+  characterName?: string
+}): { name: string; text: string } | undefined {
+  const who = args.characterName ?? "The party"
+  if (args.inFight) {
+    return {
+      name: "Not in a Fight",
+      text: `${who} cannot take a ${restName(args.kind)} while a fight is on.`,
+    }
+  }
+  if (args.kind === "long" && args.recentLongRest) {
+    return {
+      name: "Long Rest Already Taken",
+      text: `${who} has already taken a Long Rest recently and cannot benefit from another until a full day has passed.`,
+    }
+  }
+  return undefined
+}
+
 // Why a character gains nothing from a rest, if they do not: the dead, and anyone at 0 hit points, who cannot start one.
 function unrested(character: Rester): string | undefined {
   const name = character.name ?? "The character"
@@ -172,11 +246,16 @@ function unrested(character: Rester): string | undefined {
  * regains one on a Short Rest (Second Wind, Channel Divinity). A Warlock regains every Pact Magic slot. A Wizard's
  * Arcane Recovery takes back slots once a Long Rest. An NPC's uses that are not a class feature's, a day's casts, stay spent. A hero
  * attunes to one magic item they own, the first in the order owned that needs it, while fewer than three are attuned. `roll` throws one die of the size given.
+ * A Stable hero at 0 hit points cannot start a Short Rest, but rolls 1d4 hours to wake at 1 hit point.
  *
  * Thalbern, a level 1 Ranger with Constitution 13 (+1) at 3 of 11, is 8 short, more than a d10's 5.5: a 9 and his +1
  * make 10, back to 11, "Thalbern spends 1 Hit Point Die and regains 8 hit points, now 11 of 11."
  */
 export function shortRest<T extends Rester>(character: T, options: { roll: (sides: number) => number }): RestResult<T> {
+  if (isStable(character)) {
+    const woken = wakeStable(coatingsDried(character), 1, options.roll)
+    return { character: woken.character, facts: woken.facts }
+  }
   const refused = unrested(character)
   if (refused) return { character: coatingsDried(character), facts: [refused] }
   const name = character.name ?? "The character"
@@ -260,6 +339,10 @@ export function longRest<T extends Rester>(
   character: T,
   options: { roll?: (sides: number) => number; wildShapeSwap?: { out: string; into: string } } = {}
 ): RestResult<T> {
+  if (isStable(character)) {
+    const woken = wakeStable(coatingsDried(character), 8, options.roll ?? (() => 1))
+    return { character: woken.character, facts: woken.facts }
+  }
   const refused = unrested(character)
   if (refused) return { character: coatingsDried(character), facts: [refused] }
   const name = character.name ?? "The character"
