@@ -88,7 +88,7 @@ export const LOOKS: Record<string, Look> = {
     },
     // Setts a hand across, not stones a pace across, and dirtier: from above the square is mostly ground. The worn
     // tracks across it are left off: from above they read as painted lines.
-    materials: { ground: { stones: 0.2, relief: 0.03, grime: 0.8, variance: 0.45, roads: false } },
+    materials: { paving: { stones: 0.2, relief: 0.03, grime: 0.8, variance: 0.45, roads: false } },
     // The party of five: the scene's four, and Thalbern added beside them.
     figures: {
       garlan: "garlan-hi3d",

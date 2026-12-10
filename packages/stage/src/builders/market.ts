@@ -73,7 +73,8 @@ export function crate(b: Sink, M: M, x: number, y: number, z: number, s = 1, ry 
     f.box(M.crateDark, 0, s * yy, -s * 0.47, s * 1.01, s * 0.1, s * 0.1)
   }
 }
-export function barrel(b: Sink, M: M, x: number, y: number, z: number, r = 0.38, h = 1) {
+// `rough` is a pedlar's cask, one of hundreds seen from the road: a coarser turn and a hoop at each end.
+export function barrel(b: Sink, M: M, x: number, y: number, z: number, r = 0.38, h = 1, rough = false) {
   lathe(
     b,
     M.barrel,
@@ -89,13 +90,13 @@ export function barrel(b: Sink, M: M, x: number, y: number, z: number, r = 0.38,
       [r * 0.82, h],
       [0, h],
     ],
-    16,
+    rough ? 10 : 16,
     { uv: "keep" }
   )
-  for (const t of [0.12, 0.35, 0.65, 0.88]) {
+  for (const t of rough ? [0.16, 0.84] : [0.12, 0.35, 0.65, 0.88]) {
     const rr = r * (t < 0.5 ? 0.82 + t * 0.72 : 0.82 + (1 - t) * 0.72) + 0.012
     b.add(
-      G(`hoop${rr.toFixed(3)}`, () => new THREE.TorusGeometry(rr, 0.018, 4, 20)),
+      rough ? G(`hoopRough${rr.toFixed(2)}`, () => new THREE.TorusGeometry(rr, 0.022, 3, 10)) : G(`hoop${rr.toFixed(3)}`, () => new THREE.TorusGeometry(rr, 0.018, 4, 20)),
       M.iron,
       M4(x, y + h * t, z, 0, 1, 1, 1, Math.PI / 2),
       { uv: "keep" }
@@ -348,7 +349,7 @@ export const kiosk = defineBuilder(
         const zz = rand(z0, z1)
         const k = rand()
         if (k < 0.4) crate(b, M, x, 0, zz, rand(0.42, 0.62) * s, rand(0, 1))
-        else if (k < 0.65) barrel(b, M, x, 0, zz, rand(0.26, 0.34) * s, rand(0.6, 0.85) * s)
+        else if (k < 0.65) barrel(b, M, x, 0, zz, rand(0.26, 0.34) * s, rand(0.6, 0.85) * s, true)
         else sack(b, M, rand, x, 0, zz, rand(0.45, 0.65) * s)
       }
     }
@@ -366,7 +367,7 @@ export const kiosk = defineBuilder(
       valance(b, patch, a.clone().add(eave), c.clone().add(eave), rand(0.25, 0.5))
       for (const s of [-1, 1]) F.box(M.pole, s * (w / 2 + 0.1), 0.1, back - 0.04, 0.05, 0.26, 0.05, 0, 0.35)
       const zc = 0.4
-      for (const s of [-1, 1]) barrel(b, M, s * (w / 2 - 0.55), 0, zc, 0.3, 0.8)
+      for (const s of [-1, 1]) barrel(b, M, s * (w / 2 - 0.55), 0, zc, 0.3, 0.8, true)
       F.box(M.table, 0, 0.84, zc, w - 0.3, 0.07, 0.62, rand(-0.03, 0.03))
       laid(-w / 2 + 0.5, w / 2 - 0.35, 0.875, zc)
       stock(Math.floor(rand(1, 4)), -w / 2 + 0.9, w / 2 - 0.9, -0.45, -0.15, 0.85)

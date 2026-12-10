@@ -25,7 +25,7 @@
     },
     "hemisphere": {
       "sky": "#a9c6e2",
-      "ground": "#6a4434",
+      "ground": "#5c5a3a",
       "intensity": 0.26
     },
     "sky": {
@@ -148,18 +148,23 @@
       "grime": 1.3
     },
     "ground": {
-      "type": "masonry",
-      "a": "#9a7658",
-      "b": "#b08d6c",
-      "c": "#8a7c70",
-      "mortar": "#5d4636",
-      "block": [1.3, 0.95],
-      "stones": 0.38,
-      "joint": 0.03,
-      "relief": 0.045,
-      "variance": 0.55,
-      "grime": 0.3,
-      "ground": true
+      "type": "meadow",
+      "grass": "#6f8442",
+      "grassDark": "#4a602e",
+      "moss": "#5f7a36",
+      "dry": "#a39a5a",
+      "dirt": "#a48a68",
+      "litter": "#8a7048",
+      "pebbles": 0.4,
+      "litterAmount": 0.08,
+      "relief": 0.22,
+      "seed": 12,
+      "dirtAmount": 0.2,
+      "flowers": 0.12,
+      "worn": [[-52, -14, 52, 132]],
+      "wornEdge": 9,
+      "path": [[0.8, 118], [1.2, 140], [0.2, 162], [1.4, 186], [0.4, 210], [1.6, 232], [0.8, 262]],
+      "pathWidth": 9
     },
     "wood": {
       "type": "wood",
@@ -339,11 +344,6 @@
       "color": "#8a7454",
       "roughness": 0.95
     },
-    "queueRope": {
-      "type": "plain",
-      "color": "#9c8458",
-      "roughness": 0.95
-    },
     "straw": {
       "type": "wood",
       "a": "#c8a65a",
@@ -510,6 +510,105 @@
       "type": "cloth",
       "color": "#d8ccae",
       "amp": 0.04
+    },
+    "paving": {
+      "type": "masonry",
+      "a": "#9a7658",
+      "b": "#b08d6c",
+      "c": "#8a7c70",
+      "mortar": "#5d4636",
+      "block": [1.3, 0.95],
+      "stones": 0.38,
+      "joint": 0.03,
+      "relief": 0.045,
+      "variance": 0.55,
+      "grime": 0.3,
+      "ground": true
+    },
+    "earth": {
+      "type": "meadow",
+      "grass": "#a48a68",
+      "grassDark": "#93795a",
+      "moss": "#9c8562",
+      "dry": "#ae9572",
+      "dirt": "#a48a68",
+      "litter": "#8a7048",
+      "pebbles": 0.4,
+      "litterAmount": 0.08,
+      "relief": 0.22,
+      "seed": 12,
+      "dirtAmount": 1,
+      "flowers": 0
+    },
+    "stubble": {
+      "type": "meadow",
+      "grass": "#c9ad5c",
+      "grassDark": "#a88c46",
+      "moss": "#b8a258",
+      "dry": "#d8c074",
+      "dirt": "#8a6e48",
+      "litter": "#b89a54",
+      "dirtAmount": 0.3,
+      "pebbles": 0.05,
+      "litterAmount": 0.5,
+      "flowers": 0,
+      "relief": 1.1,
+      "seed": 4
+    },
+    "ploughed": {
+      "type": "meadow",
+      "grass": "#6a5a3a",
+      "grassDark": "#54452e",
+      "moss": "#5e5434",
+      "dry": "#7a6644",
+      "dirt": "#5e4630",
+      "litter": "#6a5236",
+      "dirtAmount": 0.9,
+      "pebbles": 0.2,
+      "litterAmount": 0.1,
+      "flowers": 0,
+      "relief": 1.4,
+      "seed": 8
+    },
+    "bark": {
+      "type": "wood",
+      "a": "#4e4234",
+      "b": "#625240",
+      "c": "#3e3830",
+      "plank": [0, 40],
+      "relief": 0.09,
+      "variance": 0.8,
+      "seed": 6.1,
+      "grime": 0.5
+    },
+    "birch": {
+      "type": "wood",
+      "a": "#cfc8b4",
+      "b": "#b8b09c",
+      "c": "#8a8474",
+      "plank": [0, 40],
+      "relief": 0.05,
+      "variance": 0.7,
+      "seed": 3.3,
+      "grime": 0.3
+    },
+    "leaves": {
+      "type": "foliage",
+      "color": "#c4d49a",
+      "map": "/stage/textures/leaves-oak.webp",
+      "sway": 0.6
+    },
+    "leavesDark": {
+      "type": "foliage",
+      "color": "#84986c",
+      "map": "/stage/textures/leaves-oak.webp",
+      "sway": 0.55
+    },
+    "leavesLight": {
+      "type": "foliage",
+      "color": "#e0e4a0",
+      "map": "/stage/textures/leaves-oak.webp",
+      "sway": 0.65
     }
   },
   "objects": [
@@ -517,6 +616,41 @@
       "type": "groundDisc",
       "id": "ground",
       "radius": 250
+    },
+    {
+      "type": "box",
+      "id": "city-paving",
+      "at": [-33, -128],
+      "size": [238, 0.04, 244],
+      "material": "paving"
+    },
+    {
+      "type": "box",
+      "id": "city-paving-passage",
+      "at": [0, -3.5],
+      "size": [27, 0.04, 5],
+      "material": "paving"
+    },
+    {
+      "type": "box",
+      "id": "city-paving-east",
+      "at": [108.5, -135.5],
+      "size": [45, 0.04, 229],
+      "material": "paving"
+    },
+    {
+      "type": "box",
+      "id": "city-paving-east-end",
+      "at": [190.5, -143.5],
+      "size": [119, 0.04, 213],
+      "material": "paving"
+    },
+    {
+      "type": "trail",
+      "id": "camp-earth",
+      "points": [[0.8, -1], [0.8, 134]],
+      "width": 20,
+      "material": "earth"
     },
     {
       "type": "gatehouse",
@@ -1519,12 +1653,896 @@
       "type": "gourds",
       "at": [-12.6, 41],
       "count": 9
+    },
+    {
+      "type": "scatter",
+      "id": "camp-oaks-west",
+      "area": [-80, 40, -43, 168],
+      "count": 11,
+      "items": [
+        {
+          "weight": 4,
+          "item": {
+            "type": "tree",
+            "kind": "oak"
+          },
+          "vary": {
+            "height": [9, 14]
+          }
+        },
+        {
+          "weight": 1,
+          "item": {
+            "type": "tree",
+            "kind": "birch"
+          },
+          "vary": {
+            "height": [8, 11]
+          }
+        }
+      ]
+    },
+    {
+      "type": "scatter",
+      "id": "camp-oaks-east",
+      "area": [43, 40, 80, 168],
+      "count": 11,
+      "items": [
+        {
+          "weight": 4,
+          "item": {
+            "type": "tree",
+            "kind": "oak"
+          },
+          "vary": {
+            "height": [9, 14]
+          }
+        },
+        {
+          "weight": 1,
+          "item": {
+            "type": "tree",
+            "kind": "birch"
+          },
+          "vary": {
+            "height": [8, 11]
+          }
+        }
+      ]
+    },
+    {
+      "type": "scatter",
+      "id": "stall-oaks-west",
+      "area": [-45.5, 50, -41, 132],
+      "count": 5,
+      "items": [
+        {
+          "weight": 1,
+          "item": {
+            "type": "tree",
+            "kind": "oak"
+          },
+          "vary": {
+            "height": [12, 16]
+          }
+        }
+      ]
+    },
+    {
+      "type": "scatter",
+      "id": "stall-oaks-east",
+      "area": [41, 22, 45.5, 132],
+      "count": 6,
+      "items": [
+        {
+          "weight": 1,
+          "item": {
+            "type": "tree",
+            "kind": "oak"
+          },
+          "vary": {
+            "height": [12, 16]
+          }
+        }
+      ]
+    },
+    {
+      "type": "scatter",
+      "id": "tail-oaks-west",
+      "area": [-30, 110, -13, 130],
+      "count": 3,
+      "items": [
+        {
+          "weight": 2,
+          "item": {
+            "type": "tree",
+            "kind": "oak"
+          },
+          "vary": {
+            "height": [10, 14]
+          }
+        },
+        {
+          "weight": 1,
+          "item": {
+            "type": "tree",
+            "kind": "birch"
+          },
+          "vary": {
+            "height": [9, 11]
+          }
+        }
+      ]
+    },
+    {
+      "type": "scatter",
+      "id": "tail-oaks-east",
+      "area": [14, 110, 30, 130],
+      "count": 3,
+      "items": [
+        {
+          "weight": 2,
+          "item": {
+            "type": "tree",
+            "kind": "oak"
+          },
+          "vary": {
+            "height": [10, 14]
+          }
+        },
+        {
+          "weight": 1,
+          "item": {
+            "type": "tree",
+            "kind": "birch"
+          },
+          "vary": {
+            "height": [9, 11]
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "id": "road-trees-west",
+      "from": [-12, 150],
+      "to": [-14, 246],
+      "step": [8, 17],
+      "offset": [-3.5, 2],
+      "skip": 0.15,
+      "items": [
+        {
+          "weight": 3,
+          "item": {
+            "type": "tree",
+            "kind": "oak"
+          },
+          "vary": {
+            "height": [10, 15]
+          }
+        },
+        {
+          "weight": 1,
+          "item": {
+            "type": "tree",
+            "kind": "birch"
+          },
+          "vary": {
+            "height": [9, 12]
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "id": "road-trees-east",
+      "from": [14, 144],
+      "to": [15, 246],
+      "step": [8, 17],
+      "offset": [-2, 3.5],
+      "skip": 0.15,
+      "items": [
+        {
+          "weight": 3,
+          "item": {
+            "type": "tree",
+            "kind": "oak"
+          },
+          "vary": {
+            "height": [10, 15]
+          }
+        },
+        {
+          "weight": 1,
+          "item": {
+            "type": "tree",
+            "kind": "birch"
+          },
+          "vary": {
+            "height": [9, 12]
+          }
+        }
+      ]
+    },
+    {
+      "type": "scatter",
+      "id": "wood-west",
+      "area": [-238, -60, -152, 70],
+      "count": 80,
+      "items": [
+        {
+          "weight": 2,
+          "item": {
+            "type": "tree",
+            "kind": "oak",
+            "low": true
+          },
+          "vary": {
+            "height": [11, 17]
+          }
+        },
+        {
+          "weight": 3,
+          "item": {
+            "type": "tree",
+            "kind": "fir",
+            "low": true
+          },
+          "vary": {
+            "height": [15, 26]
+          }
+        }
+      ]
+    },
+    {
+      "type": "scatter",
+      "id": "wood-west-edge",
+      "area": [-200, 70, -150, 150],
+      "count": 26,
+      "items": [
+        {
+          "weight": 3,
+          "item": {
+            "type": "tree",
+            "kind": "oak",
+            "low": true
+          },
+          "vary": {
+            "height": [10, 16]
+          }
+        },
+        {
+          "weight": 1,
+          "item": {
+            "type": "tree",
+            "kind": "fir",
+            "low": true
+          },
+          "vary": {
+            "height": [14, 22]
+          }
+        },
+        {
+          "weight": 1,
+          "item": {
+            "type": "tree",
+            "kind": "birch"
+          },
+          "vary": {
+            "height": [9, 12]
+          }
+        }
+      ]
+    },
+    {
+      "type": "scatter",
+      "id": "wood-east",
+      "area": [152, 4, 236, 80],
+      "count": 50,
+      "items": [
+        {
+          "weight": 2,
+          "item": {
+            "type": "tree",
+            "kind": "oak",
+            "low": true
+          },
+          "vary": {
+            "height": [11, 17]
+          }
+        },
+        {
+          "weight": 3,
+          "item": {
+            "type": "tree",
+            "kind": "fir",
+            "low": true
+          },
+          "vary": {
+            "height": [15, 26]
+          }
+        }
+      ]
+    },
+    {
+      "type": "scatter",
+      "id": "wood-east-edge",
+      "area": [150, 80, 200, 150],
+      "count": 22,
+      "items": [
+        {
+          "weight": 3,
+          "item": {
+            "type": "tree",
+            "kind": "oak",
+            "low": true
+          },
+          "vary": {
+            "height": [10, 16]
+          }
+        },
+        {
+          "weight": 1,
+          "item": {
+            "type": "tree",
+            "kind": "fir",
+            "low": true
+          },
+          "vary": {
+            "height": [14, 22]
+          }
+        },
+        {
+          "weight": 1,
+          "item": {
+            "type": "tree",
+            "kind": "birch"
+          },
+          "vary": {
+            "height": [9, 12]
+          }
+        }
+      ]
+    },
+    {
+      "type": "scatter",
+      "id": "copse-south-west",
+      "area": [-150, 168, -34, 214],
+      "count": 34,
+      "clear": [
+        [0.8, 0, 20],
+        [0.8, 14, 20],
+        [0.8, 28, 20],
+        [0.8, 42, 20],
+        [0.8, 56, 20],
+        [0.8, 70, 20],
+        [0.8, 84, 20],
+        [0.8, 98, 20],
+        [0.8, 112, 20],
+        [0.8, 126, 20],
+        [0.8, 140, 20],
+        [0.8, 154, 20],
+        [0.8, 168, 20],
+        [0.8, 182, 20],
+        [0.8, 196, 20],
+        [0.8, 210, 20],
+        [0.8, 224, 20],
+        [0.8, 238, 20]
+      ],
+      "items": [
+        {
+          "weight": 4,
+          "item": {
+            "type": "tree",
+            "kind": "oak",
+            "low": true
+          },
+          "vary": {
+            "height": [10, 16]
+          }
+        },
+        {
+          "weight": 1,
+          "item": {
+            "type": "tree",
+            "kind": "birch"
+          },
+          "vary": {
+            "height": [9, 12]
+          }
+        }
+      ]
+    },
+    {
+      "type": "scatter",
+      "id": "copse-south-east",
+      "area": [34, 172, 150, 214],
+      "count": 30,
+      "clear": [
+        [0.8, 0, 20],
+        [0.8, 14, 20],
+        [0.8, 28, 20],
+        [0.8, 42, 20],
+        [0.8, 56, 20],
+        [0.8, 70, 20],
+        [0.8, 84, 20],
+        [0.8, 98, 20],
+        [0.8, 112, 20],
+        [0.8, 126, 20],
+        [0.8, 140, 20],
+        [0.8, 154, 20],
+        [0.8, 168, 20],
+        [0.8, 182, 20],
+        [0.8, 196, 20],
+        [0.8, 210, 20],
+        [0.8, 224, 20],
+        [0.8, 238, 20]
+      ],
+      "items": [
+        {
+          "weight": 4,
+          "item": {
+            "type": "tree",
+            "kind": "oak",
+            "low": true
+          },
+          "vary": {
+            "height": [10, 16]
+          }
+        },
+        {
+          "weight": 1,
+          "item": {
+            "type": "tree",
+            "kind": "birch"
+          },
+          "vary": {
+            "height": [9, 12]
+          }
+        }
+      ]
+    },
+    {
+      "type": "scatter",
+      "id": "far-woods",
+      "area": [-190, 212, 190, 246],
+      "count": 170,
+      "clear": [
+        [0.8, 0, 13],
+        [0.8, 14, 13],
+        [0.8, 28, 13],
+        [0.8, 42, 13],
+        [0.8, 56, 13],
+        [0.8, 70, 13],
+        [0.8, 84, 13],
+        [0.8, 98, 13],
+        [0.8, 112, 13],
+        [0.8, 126, 13],
+        [0.8, 140, 13],
+        [0.8, 154, 13],
+        [0.8, 168, 13],
+        [0.8, 182, 13],
+        [0.8, 196, 13],
+        [0.8, 210, 13],
+        [0.8, 224, 13],
+        [0.8, 238, 13]
+      ],
+      "items": [
+        {
+          "weight": 2,
+          "item": {
+            "type": "tree",
+            "kind": "fir",
+            "low": true
+          },
+          "vary": {
+            "height": [14, 26]
+          }
+        },
+        {
+          "weight": 3,
+          "item": {
+            "type": "tree",
+            "kind": "pine",
+            "low": true
+          },
+          "vary": {
+            "height": [16, 30]
+          }
+        },
+        {
+          "weight": 2,
+          "item": {
+            "type": "tree",
+            "kind": "oak",
+            "low": true
+          },
+          "vary": {
+            "height": [11, 18]
+          }
+        }
+      ]
+    },
+    {
+      "type": "scatter",
+      "id": "far-woods-west",
+      "area": [-244, 70, -200, 212],
+      "count": 70,
+      "items": [
+        {
+          "weight": 2,
+          "item": {
+            "type": "tree",
+            "kind": "fir",
+            "low": true
+          },
+          "vary": {
+            "height": [14, 26]
+          }
+        },
+        {
+          "weight": 3,
+          "item": {
+            "type": "tree",
+            "kind": "pine",
+            "low": true
+          },
+          "vary": {
+            "height": [16, 30]
+          }
+        },
+        {
+          "weight": 2,
+          "item": {
+            "type": "tree",
+            "kind": "oak",
+            "low": true
+          },
+          "vary": {
+            "height": [11, 18]
+          }
+        }
+      ]
+    },
+    {
+      "type": "scatter",
+      "id": "far-woods-east",
+      "area": [200, 80, 244, 212],
+      "count": 60,
+      "items": [
+        {
+          "weight": 2,
+          "item": {
+            "type": "tree",
+            "kind": "fir",
+            "low": true
+          },
+          "vary": {
+            "height": [14, 26]
+          }
+        },
+        {
+          "weight": 3,
+          "item": {
+            "type": "tree",
+            "kind": "pine",
+            "low": true
+          },
+          "vary": {
+            "height": [16, 30]
+          }
+        },
+        {
+          "weight": 2,
+          "item": {
+            "type": "tree",
+            "kind": "oak",
+            "low": true
+          },
+          "vary": {
+            "height": [11, 18]
+          }
+        }
+      ]
+    },
+    {
+      "type": "scatter",
+      "id": "scrub",
+      "area": [-150, 14, 150, 214],
+      "count": 150,
+      "avoid": true,
+      "clear": [
+        [0, 8, 50],
+        [0, 58, 50],
+        [0, 108, 50],
+        [0.8, 0, 13],
+        [0.8, 14, 13],
+        [0.8, 28, 13],
+        [0.8, 42, 13],
+        [0.8, 56, 13],
+        [0.8, 70, 13],
+        [0.8, 84, 13],
+        [0.8, 98, 13],
+        [0.8, 112, 13],
+        [0.8, 126, 13],
+        [0.8, 140, 13],
+        [0.8, 154, 13],
+        [0.8, 168, 13],
+        [0.8, 182, 13],
+        [0.8, 196, 13],
+        [0.8, 210, 13],
+        [0.8, 224, 13],
+        [0.8, 238, 13]
+      ],
+      "items": [
+        {
+          "weight": 1,
+          "item": {
+            "type": "bush"
+          },
+          "vary": {
+            "size": [0.8, 2.4]
+          }
+        }
+      ]
+    },
+    {
+      "type": "trail",
+      "id": "field-west-93",
+      "points": [[-93, 34], [-91, 152]],
+      "width": 13,
+      "material": "stubble",
+      "lift": 0.02
+    },
+    {
+      "type": "row",
+      "id": "stooks-west-93-0",
+      "from": [-96.2, 39],
+      "to": [-95.2, 147],
+      "step": [7, 12],
+      "offset": [-1.6, 1.6],
+      "skip": 0.15,
+      "item": {
+        "type": "cone",
+        "material": "straw",
+        "segments": 7
+      },
+      "vary": {
+        "radius": [0.8, 1.2],
+        "height": [1.3, 1.9]
+      }
+    },
+    {
+      "type": "row",
+      "id": "stooks-west-93-1",
+      "from": [-89.6, 45],
+      "to": [-88.6, 147],
+      "step": [7, 12],
+      "offset": [-1.6, 1.6],
+      "skip": 0.15,
+      "item": {
+        "type": "cone",
+        "material": "straw",
+        "segments": 7
+      },
+      "vary": {
+        "radius": [0.8, 1.2],
+        "height": [1.3, 1.9]
+      }
+    },
+    {
+      "type": "trail",
+      "id": "field-west-109",
+      "points": [[-109, 34], [-107, 152]],
+      "width": 13,
+      "material": "ploughed",
+      "lift": 0.02
+    },
+    {
+      "type": "trail",
+      "id": "field-west-125",
+      "points": [[-125, 34], [-123, 152]],
+      "width": 13,
+      "material": "stubble",
+      "lift": 0.02
+    },
+    {
+      "type": "row",
+      "id": "stooks-west-125-0",
+      "from": [-128.2, 39],
+      "to": [-127.19999999999999, 147],
+      "step": [7, 12],
+      "offset": [-1.6, 1.6],
+      "skip": 0.15,
+      "item": {
+        "type": "cone",
+        "material": "straw",
+        "segments": 7
+      },
+      "vary": {
+        "radius": [0.8, 1.2],
+        "height": [1.3, 1.9]
+      }
+    },
+    {
+      "type": "row",
+      "id": "stooks-west-125-1",
+      "from": [-121.6, 45],
+      "to": [-120.6, 147],
+      "step": [7, 12],
+      "offset": [-1.6, 1.6],
+      "skip": 0.15,
+      "item": {
+        "type": "cone",
+        "material": "straw",
+        "segments": 7
+      },
+      "vary": {
+        "radius": [0.8, 1.2],
+        "height": [1.3, 1.9]
+      }
+    },
+    {
+      "type": "trail",
+      "id": "field-east-93",
+      "points": [[93, 34], [91, 152]],
+      "width": 13,
+      "material": "ploughed",
+      "lift": 0.02
+    },
+    {
+      "type": "trail",
+      "id": "field-east-109",
+      "points": [[109, 34], [107, 152]],
+      "width": 13,
+      "material": "stubble",
+      "lift": 0.02
+    },
+    {
+      "type": "row",
+      "id": "stooks-east-109-0",
+      "from": [105.8, 39],
+      "to": [106.8, 147],
+      "step": [7, 12],
+      "offset": [-1.6, 1.6],
+      "skip": 0.15,
+      "item": {
+        "type": "cone",
+        "material": "straw",
+        "segments": 7
+      },
+      "vary": {
+        "radius": [0.8, 1.2],
+        "height": [1.3, 1.9]
+      }
+    },
+    {
+      "type": "row",
+      "id": "stooks-east-109-1",
+      "from": [112.4, 45],
+      "to": [113.4, 147],
+      "step": [7, 12],
+      "offset": [-1.6, 1.6],
+      "skip": 0.15,
+      "item": {
+        "type": "cone",
+        "material": "straw",
+        "segments": 7
+      },
+      "vary": {
+        "radius": [0.8, 1.2],
+        "height": [1.3, 1.9]
+      }
+    },
+    {
+      "type": "trail",
+      "id": "field-east-141",
+      "points": [[141, 40], [139, 146]],
+      "width": 13,
+      "material": "stubble",
+      "lift": 0.02
+    },
+    {
+      "type": "row",
+      "id": "stooks-east-141-0",
+      "from": [137.8, 45],
+      "to": [138.8, 141],
+      "step": [7, 12],
+      "offset": [-1.6, 1.6],
+      "skip": 0.15,
+      "item": {
+        "type": "cone",
+        "material": "straw",
+        "segments": 7
+      },
+      "vary": {
+        "radius": [0.8, 1.2],
+        "height": [1.3, 1.9]
+      }
+    },
+    {
+      "type": "row",
+      "id": "stooks-east-141-1",
+      "from": [144.4, 51],
+      "to": [145.4, 141],
+      "step": [7, 12],
+      "offset": [-1.6, 1.6],
+      "skip": 0.15,
+      "item": {
+        "type": "cone",
+        "material": "straw",
+        "segments": 7
+      },
+      "vary": {
+        "radius": [0.8, 1.2],
+        "height": [1.3, 1.9]
+      }
+    },
+    {
+      "type": "row",
+      "id": "hedge-west-north",
+      "from": [-150, 29],
+      "to": [-85, 30],
+      "step": [1.6, 2.6],
+      "offset": [-0.6, 0.6],
+      "skip": 0.12,
+      "item": {
+        "type": "bush"
+      },
+      "vary": {
+        "size": [1.2, 2.2]
+      }
+    },
+    {
+      "type": "row",
+      "id": "hedge-west-south",
+      "from": [-150, 157],
+      "to": [-85, 156],
+      "step": [1.6, 2.6],
+      "offset": [-0.6, 0.6],
+      "skip": 0.12,
+      "item": {
+        "type": "bush"
+      },
+      "vary": {
+        "size": [1.2, 2.2]
+      }
+    },
+    {
+      "type": "row",
+      "id": "hedge-east-north",
+      "from": [85, 29],
+      "to": [150, 30],
+      "step": [1.6, 2.6],
+      "offset": [-0.6, 0.6],
+      "skip": 0.12,
+      "item": {
+        "type": "bush"
+      },
+      "vary": {
+        "size": [1.2, 2.2]
+      }
+    },
+    {
+      "type": "row",
+      "id": "hedge-east-south",
+      "from": [85, 157],
+      "to": [150, 156],
+      "step": [1.6, 2.6],
+      "offset": [-0.6, 0.6],
+      "skip": 0.12,
+      "item": {
+        "type": "bush"
+      },
+      "vary": {
+        "size": [1.2, 2.2]
+      }
     }
   ],
   "land": {
     "inner": 240,
     "outer": 1300,
-    "palette": ["#b0935c", "#9c8a52", "#8a8a54", "#b8a068", "#7d7a4a", "#a8864e"]
+    "palette": ["#5e7a3c", "#4a6a34", "#72893f", "#8c9a4c", "#3f5c30", "#a39a52"]
   },
   "crowd": {
     "library": "realm-of-myr",

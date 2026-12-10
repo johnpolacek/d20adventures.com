@@ -136,6 +136,10 @@ export interface MeadowOptions {
   // earth down the middle, its edges wandering and broken where the grass and moss creep back in.
   path?: [number, number][]
   pathWidth?: number
+  // Ground trodden bare inside these rectangles [x0, z0, x1, z1]: a camp, a fairground, the apron of a gate. The edge
+  // wanders and frays over `wornEdge` metres (default 8), and grass keeps a hold in patches toward it.
+  worn?: [number, number, number, number][]
+  wornEdge?: number
 }
 
 // A path's points smoothed into a curve, a few to each stretch, so its bends are not corners.
@@ -143,6 +147,13 @@ function smoothPath(pts: [number, number][]) {
   if (pts.length < 3) return pts.map(([x, z]) => new THREE.Vector2(x, z))
   const curve = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)))
   return curve.getPoints(Math.min(48, (pts.length - 1) * 3)).map((v) => new THREE.Vector2(v.x, v.z))
+}
+
+function pathBox(path: THREE.Vector2[] | null, pad: number) {
+  if (!path) return new THREE.Vector4()
+  const xs = path.map((p) => p.x)
+  const zs = path.map((p) => p.y)
+  return new THREE.Vector4(Math.min(...xs) - pad, Math.min(...zs) - pad, Math.max(...xs) + pad, Math.max(...zs) + pad)
 }
 
 // A meadow floor seen up close: broad patches of lush and dry grass and cushion moss, fine blade speckle, bare earth
@@ -164,11 +175,16 @@ export function meadow(ctx: MaterialContext, name: string, o: MeadowOptions = {}
     gSeed: { value: o.seed ?? ctx.rand(0, 50) },
     gPath: { value: path ?? [] },
     gPathW: { value: o.pathWidth ?? 1.4 },
+    // The ground the path can reach: a floor far from it does not walk the path's line at every pixel.
+    gPathBox: { value: pathBox(path, (o.pathWidth ?? 1.4) * 1.5) },
+    gWorn: { value: (o.worn ?? []).map(([a, b, c, d]) => new THREE.Vector4(Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d))) },
+    gWornE: { value: o.wornEdge ?? 8 },
   }
+  const worn = o.worn?.length ?? 0
   const m = new THREE.MeshStandardMaterial({ name, color: "#ffffff", roughness: 0.95, metalness: 0 })
   m.userData.uniforms = u
-  if (path) m.defines = { GPATH: path.length }
-  return stageMaterial(m, ctx.shared, path ? `meadowpath${path.length}` : "meadow", (s) => {
+  if (path || worn) m.defines = { ...(path ? { GPATH: path.length } : {}), ...(worn ? { GWORN: worn } : {}) }
+  return stageMaterial(m, ctx.shared, `meadow${path ? `path${path.length}` : ""}${worn ? `worn${worn}` : ""}`, (s) => {
     Object.assign(s.uniforms, u)
     WORLD_VERTEX(s)
     s.fragmentShader = s.fragmentShader
@@ -181,10 +197,11 @@ ${NOISE}
 ${NOISE_TEX}
 ${PERTURB}
 #ifdef GPATH
-uniform vec2 gPath[GPATH]; uniform float gPathW;
+uniform vec2 gPath[GPATH]; uniform float gPathW; uniform vec4 gPathBox;
 // How far a point lies from the path's line.
 float gPathD(vec2 p){
  float d = 1e4;
+ if (p.x < gPathBox.x || p.y < gPathBox.y || p.x > gPathBox.z || p.y > gPathBox.w) return d;
  for (int i = 0; i < GPATH - 1; i++){ vec2 a = gPath[i], ab = gPath[i + 1] - a; float t = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0); d = min(d, length(p - a - ab * t)); }
  return d;
 }
@@ -196,6 +213,21 @@ float gPathMask(vec2 p, float d){
  float e = d - hw + (wv.r - .5) * gPathW * .55 + (wv.g - .5) * .22;
  float m = 1.0 - smoothstep(-.18, .22, e);
  m *= smoothstep(.18, .44, sNoise(p * .38 + vec2(.71, .19)).r + .45 * (1.0 - smoothstep(0.0, hw, d)));
+ return m;
+}
+#endif
+#ifdef GWORN
+uniform vec4 gWorn[GWORN]; uniform float gWornE;
+// 1 on ground trodden bare, 0 on the grass round it. The edge wanders by several metres and frays at a stride, and
+// grass keeps a hold in patches that thicken toward it.
+float gWornMask(vec2 p){
+ float d = 1e4;
+ for (int i = 0; i < GWORN; i++){ vec2 q = abs(p - (gWorn[i].xy + gWorn[i].zw) * .5) - (gWorn[i].zw - gWorn[i].xy) * .5; d = min(d, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)); }
+ if (d > gWornE * 1.5) return 0.0;
+ vec4 wv = sNoise(p * .017 + vec2(.27, .61)); vec4 wf = sNoise(p * .16 + vec2(.13, .29));
+ float e = d + (wv.r - .5) * gWornE * 2.2 + (wf.r - .5) * gWornE * .3;
+ float m = 1.0 - smoothstep(-gWornE * .2, gWornE * .2, e);
+ m *= smoothstep(.16, .46, sNoise(p * .07 + vec2(.71, .19)).r + .7 * smoothstep(0.0, gWornE * 1.6, -d));
  return m;
 }
 #endif
@@ -223,15 +255,20 @@ float gHeight(vec2 p, float dirt, float sharp){
  float peb = gPebble(p, 3.2, gPebbles * (.12 + dirt * .6)).y;
  float soilCrack = (1.0 - smoothstep(.02, .11, mid.a)) * smoothstep(.35, .75, mid.r);
  float h = mix(blades * .5 + clump * .5, mid.g * .32 + hi.r * .15 - soilCrack * .22, dirt) * sharp + peb * 1.6;
-#ifdef GPATH
+#if defined(GPATH) || defined(GWORN)
  // Trodden earth is uneven: scuffs and hollows a hand to a stride across.
  h += dirt * (mid.r * .85 + (1.0 - mid.b) * .35);
 #endif
  return h;
 }
-#ifdef GPATH
 // The path's own mask is taken once, at the pixel: its neighbours' would change the relief by less than a pixel shows.
+// So is a worn patch's.
+#if defined(GPATH) && defined(GWORN)
+#define G_DIRT(p) max(gDirtMask(p), max(gTrod, gBare))
+#elif defined(GPATH)
 #define G_DIRT(p) max(gDirtMask(p), gTrod)
+#elif defined(GWORN)
+#define G_DIRT(p) max(gDirtMask(p), gBare)
 #else
 #define G_DIRT(p) gDirtMask(p)
 #endif`
@@ -256,6 +293,9 @@ gCol *= mix(1.0, .58 + .78 * gBl, gSharp * .85);
 #ifdef GPATH
 float gPd = gPathD(gP);
 float gTrod = gPd < gPathW * 1.3 ? gPathMask(gP, gPd) : 0.0;
+#endif
+#ifdef GWORN
+float gBare = gWornMask(gP);
 #endif
 float gDirt = G_DIRT(gP);
 vec3 gSoil = gDirtC(gP, gSharp);

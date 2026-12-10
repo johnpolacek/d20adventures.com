@@ -175,6 +175,9 @@ const meadow = z
     // A worn track painted into the floor along these points, `pathWidth` metres across, its edges soft and broken.
     path: z.array(vec2).min(2).max(32).optional(),
     pathWidth: num(0.2, 10).optional(),
+    // Ground trodden bare inside these rectangles [x0, z0, x1, z1], the edge fraying into the grass over `wornEdge` metres.
+    worn: z.array(z.tuple([coord, coord, coord, coord])).min(1).max(8).optional(),
+    wornEdge: num(0.5, 40).optional(),
   })
   .strict()
 // Grass blades and heather, dark at the root and `tip` coloured at the top.
