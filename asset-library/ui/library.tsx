@@ -668,7 +668,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
               {scene(s)}
             </button>
           ))}
-          <button type="button" className={pill(!staging)} title="The set alone, with no cast" onClick={() => setStaging(null)}>
+          <button type="button" className={pill(!staging)} title="The set alone, with nobody on it" onClick={() => setStaging(null)}>
             Set only
           </button>
         </div>

@@ -212,6 +212,8 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
   const wood = cut ? look?.trees : undefined
   if (wood) markBuiltTrees(set)
   const props = markBuiltProps(set)
+  // Set only: the set with nobody on it, its crowd too.
+  if (!o.staging && set.crowd) set.crowd.groups = []
   const flags = cut ? { cardRadius: 500, ...(q.bloom ? { bloom: q.bloom === "on" } : {}) } : undefined
   const stage = await createStage({
     container,
