@@ -1,0 +1,28 @@
+{
+  "id": "guard",
+  "name": "Guard",
+  "role": "Guard archetype: city watch, house guards",
+  "cast": [],
+  "party": false,
+  "height": 1.8,
+  "card": {
+    "front": "/stage/fixtures/stock/guard-front.webp",
+    "back": "/stage/fixtures/stock/guard-back.webp"
+  },
+  "who": "a rank-and-file human guard of about thirty with tall human proportions, a clean-shaven square jaw and short dark hair under an open-faced polished steel kettle helm with a narrow brim, wearing a short steel mail shirt that ends at the waist, hidden under the tabard except at the neck and the elbow-length sleeves, over a grey-brown wool undertunic with long sleeves, a plain mid-thigh imperial navy blue wool tabard with a narrow gold border and no emblem, crest or pattern of any kind, closed at the front with no slit, with no mail showing at its sides or below its hem, a single smooth rounded steel plate on each shoulder, small and close-fitting, with no layered lames, slim steel vambraces fitted to the forearms, a plain brown leather belt with its end tucked in, fitted charcoal grey wool hose, and plain fitted brown leather boots to mid-calf, smooth all the way to the top with no folded or turned-down cuff. Late medieval soldier's dress, with no modern tailoring. Every colour is clean and even, with no stray flecks of other colours. A real photograph of a costumed person, not a painting or illustration",
+  "stow": "He carries no weapons at all: no spear, no shield, no sword and no scabbard, all left out of the picture entirely. Nothing hangs from his belt below the hip. Both hands are empty and open, held clear of his sides with a clear gap of background between each arm and his torso.",
+  "arms": 40,
+  "maker": "hi3d",
+  "face": "close",
+  "gloss": 0.5,
+  "borrowed": {
+    "Idle": "ual1:Idle_Loop",
+    "Walk": "ual1:Walk_Loop",
+    "Run": "ual1:Jog_Fwd_Loop",
+    "Swing": "ual1:Sword_Attack@0-0.44 > ual1:Sword_Attack@1.0-1.53~8",
+    "Block": "ual2:Sword_Block",
+    "Sidestep": "m2m/dodge-left",
+    "Hit": "ual1:Hit_Chest",
+    "Fall": "ual1:Death01"
+  }
+}

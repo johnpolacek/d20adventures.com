@@ -1,0 +1,25 @@
+{
+  "id": "townsman",
+  "name": "Townsman",
+  "role": "Commoner archetype: merchant, peddler, pilgrim, porter",
+  "cast": [],
+  "party": false,
+  "height": 1.74,
+  "card": {
+    "front": "/stage/fixtures/stock/townsman-front.webp",
+    "back": "/stage/fixtures/stock/townsman-back.webp"
+  },
+  "who": "an ordinary human townsman of about forty with an average build and an unremarkable, pleasant everyday face, short brown hair and a short trimmed brown beard, bare-headed, wearing a plain mid-thigh tunic of muted blue-grey wool with short slits at both sides of the hem, a round neck and long fitted sleeves, over an undyed cream linen shirt, a narrow brown leather belt buckled at the waist with its short end tucked in and one small pouch at the right hip, fitted charcoal grey wool hose, and low brown leather ankle boots, the same plain ankle boots in the front and back views. Late medieval tradesman dress, homespun and faded, with no lapels, collars, buttons down the front or modern tailoring, and no emblem or pattern on any cloth",
+  "stow": "He carries nothing: no pack, staff, basket or tools. Both hands are empty and open, held clear of his sides with a clear gap of background between each arm and his torso.",
+  "arms": 45,
+  "maker": "hi3d",
+  "face": "close",
+  "gloss": 0.5,
+  "borrowed": {
+    "Idle": "ual1:Idle_Loop",
+    "Walk": "ual1:Walk_Loop",
+    "Talk": "m2m/idle-talking",
+    "Hit": "ual1:Hit_Chest",
+    "Fall": "ual1:Death01"
+  }
+}
