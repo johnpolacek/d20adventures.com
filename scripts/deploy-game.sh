@@ -1,27 +1,24 @@
 #!/bin/bash
-# Deploys everything to production in order:
+# Deploys the D20 Adventures site and backend to production in order:
 #   1. Stage art, trees, backgrounds & update images to S3 (skips unchanged files)
 #   2. Finished 3D figures, hero props & library.json to S3 (skips unchanged files)
 #   3. Convex schema & functions to production
 #   4. Website (origin/main) to Vercel production
 #
 # Flags:
-#   --bench        Also deploy D20 Bench (Cloudflare Pages)
 #   --skip-assets  Skip pnpm assets:sync
 #   --skip-stage   Skip pnpm stage:sync
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-bench=0
 skip_assets=0
 skip_stage=0
 for arg in "$@"; do
   case "$arg" in
-    --bench) bench=1 ;;
     --skip-assets) skip_assets=1 ;;
     --skip-stage) skip_stage=1 ;;
     -h|--help)
-      sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -61,9 +58,4 @@ pnpm convex:deploy --yes
 echo "==> Deploying site (origin/main) to Vercel production..."
 pnpm deploy:site
 
-if [ "$bench" -eq 1 ]; then
-  echo "==> Deploying D20 Bench to Cloudflare Pages..."
-  pnpm bench:deploy
-fi
-
-echo "==> Deploy complete."
+echo "==> Game deploy complete."
