@@ -420,7 +420,7 @@ test("Dragon's Breath touches an ally and lets that ally exhale a scaling Cone v
 test("Calm Emotions suppresses Charmed/Frightened on allies and makes Hostile Humanoids Indifferent until damaged", () => {
   const cleric = makeHero("cleric", "milos", "Milos", { level: 3, spells: ["calm-emotions"] })
   const ally = makeHero("fighter", "branka", "Branka")
-  ally.conditions = [{ id: "frightened", span: "lasting", turns: 10 }]
+  ally.conditions = [{ id: "frightened", turns: 10 }]
   const foe = foeAt("bandit", "bandit", 20)
 
   // Mode 1: suppress clears Frightened on willing ally without a save and blocks new Charmed/Frightened.
@@ -552,7 +552,7 @@ test("Animate Dead raises a Skeleton or Zombie at level 3 and scales +2 per slot
     d20: () => 10,
     roll: () => 1,
   })
-  assert.equal(cast3.characters.filter((c) => c.statBlock === "skeleton").length, 1)
+  assert.equal(cast3.characters.filter((c) => "statBlock" in c && c.statBlock === "skeleton").length, 1)
 
   const cast4 = castSpell({
     characters: [wizard],
@@ -564,5 +564,5 @@ test("Animate Dead raises a Skeleton or Zombie at level 3 and scales +2 per slot
     d20: () => 10,
     roll: () => 1,
   })
-  assert.equal(cast4.characters.filter((c) => c.statBlock === "zombie").length, 3)
+  assert.equal(cast4.characters.filter((c) => "statBlock" in c && c.statBlock === "zombie").length, 3)
 })

@@ -23,9 +23,8 @@ function makeHero(id = "hero", position = { x: 0, y: 0 }): DestructibleActor {
     class: "fighter",
     level: 3,
     abilityScores: { str: 16, dex: 12, con: 14, int: 10, wis: 12, cha: 10 },
-    backgroundBonuses: {},
     classSkills: ["athletics"],
-    equipment: ["longsword"],
+    weapons: ["longsword"],
   }
   return { id, name: "Branka", type: "pc", sheet, hitPoints: 28, position }
 }
@@ -184,7 +183,7 @@ describe("SRD 5.2.1 Destructible Props (Doors, Chests, Barrels, Braziers)", () =
       attempt: { propId: "strongbox", action: "loot" },
       d20: falls(),
       roll: falls(),
-      by: { kind: "hero", id: "hero", name: "Branka" },
+      by: { step: "roll", character: "hero" },
     })
     assert.equal(looted.characters[0].sheet?.copper, 500)
   })

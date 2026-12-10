@@ -31,7 +31,6 @@ function makeHero(opts: {
   hp?: number
   position?: { x: number; y: number }
   items?: Sheet["items"]
-  originFeat?: Sheet["originFeat"]
 } = {}): Thrower {
   const sheet: Sheet = {
     species: "human",
@@ -46,11 +45,9 @@ function makeHero(opts: {
       wis: 12,
       cha: 10,
     },
-    backgroundBonuses: {},
     classSkills: ["athletics"],
-    equipment: ["longsword"],
+    weapons: ["longsword"],
     ...(opts.items ? { items: opts.items } : {}),
-    ...(opts.originFeat ? { originFeat: opts.originFeat } : {}),
   }
   return {
     id: opts.id ?? "hero",
@@ -197,7 +194,7 @@ describe("SRD 5.2.1 Throw Objects, Flasks/Potions, and Creatures", () => {
 
   it("Throw a Grappled Goblin into another enemy or off a cliff edge (ending Grapple + impact + shoveConsequences)", () => {
     const hero = makeHero({ str: 16, position: { x: 0, y: 0 } }) // STR +3 -> throw range 20 ft
-    const goblin = makeNpc("goblin", "goblin-boss", 21, { x: 5, y: 0 }, [{ id: "grappled", span: "lasting", source: "hero" }])
+    const goblin = makeNpc("goblin", "goblin-boss", 21, { x: 5, y: 0 }, [{ id: "grappled", source: "hero" }])
     const tough = makeNpc("tough", "tough", 32, { x: 20, y: 0 })
     assert.equal(creatureThrowRange(hero, goblin), 20)
     assert.equal(creatureThrowRange(hero, tough), 0) // Medium cannot throw Medium (needs smaller)

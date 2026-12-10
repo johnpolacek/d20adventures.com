@@ -29,7 +29,7 @@ function makeHero(opts: {
   turnEffects?: Jumper["turnEffects"]
   items?: Sheet["items"]
   conditions?: Jumper["conditions"]
-}): Jumper & { featureUses?: Record<string, number> } {
+}): Jumper & { type: string; featureUses?: Record<string, number> } {
   const sheet: Sheet = {
     species: "human",
     background: "acolyte",
@@ -43,9 +43,8 @@ function makeHero(opts: {
       wis: 12,
       cha: 10,
     },
-    backgroundBonuses: {},
     classSkills: ["athletics", "acrobatics"],
-    equipment: ["longsword"],
+    weapons: ["longsword"],
     ...(opts.items ? { items: opts.items } : {}),
   }
   return {
@@ -153,7 +152,7 @@ describe("SRD 5.2.1 Long Jump & High Jump", () => {
     const step = rule.use({
       characters: [monk],
       actor: monk,
-      action: { id: "step-of-the-wind-focus" },
+      action: { id: "step-of-the-wind-focus", name: "Step of the Wind", targeted: false },
       roll: falls(),
     })
     const boosted = step.characters[0] as Jumper
@@ -241,7 +240,7 @@ describe("SRD 5.2.1 Long Jump & High Jump", () => {
   })
 
   it("refuses jumping when cannotMove (Grappled)", () => {
-    const held = makeHero({ conditions: [{ id: "grappled", span: "lasting", source: "bandit" }] })
+    const held = makeHero({ conditions: [{ id: "grappled", source: "bandit" }] })
     const res = resolveJump({
       characters: [held],
       moverId: "hero",

@@ -252,7 +252,7 @@ test("Legendary save actions and spellcasting execute with once-per-round lockou
   // Lich: Disrupt Life (20-ft Emanation CON save, 9d6 Necrotic, once per round) and Frightening Gaze (Fear, once per round).
   // Stand Lich at (0,0) and a sturdy party champion at (15,0) so Lich takes Disrupt Life first, then Frightening Gaze.
   const lich: Character = { id: "lich", name: "The Lich", type: "npc", statBlock: "lich", hitPoints: 315, initiative: 14, position: { x: 0, y: 0 } }
-  const champion = { id: "champ", name: "Champion", type: "npc", statBlock: "knight", side: "party" as const, hitPoints: 52, initiative: 15, position: { x: 15, y: 0 } }
+  const champion: Character & { side?: "party" } = { id: "champ", name: "Champion", type: "npc", statBlock: "knight", side: "party", hitPoints: 52, initiative: 15, position: { x: 15, y: 0 } }
   const first = legendaryActionsAfter({ characters: [champion, lich], endedId: "champ", floor, d20: falls(2), roll: twos, ask: no })
   assert.equal(first.taken.length, 1)
   assert.equal(first.taken[0].name, "Disrupt Life")
@@ -323,7 +323,7 @@ test("All 19 newly wired Legendary Actions execute deterministically (Deathly Te
   const gold: Character = { id: "gold", name: "Gold Dragon", type: "npc", statBlock: "adult-gold-dragon", hitPoints: 243, initiative: 10, position: { x: 0, y: 0 }, featureUses: { "Legendary Action: Guiding Light": 1 } }
   const banished = legendaryActionsAfter({ characters: [farHero, gold], endedId: "h", floor, d20: falls(2), roll: falls(2, 2, 2), ask: no })
   assert.equal(banished.taken[0]?.name, "Banish")
-  const awayHero = banished.characters.find((c) => c.id === "h") as Character & { spellEffects?: { away?: true }[] }
+  const awayHero = banished.characters.find((c) => c.id === "h") as Character & { spellEffects?: { spell: string; by: string; away?: true }[] }
   assert.equal(hasCondition(awayHero, "incapacitated"), true)
   assert.equal(awayHero.spellEffects?.some((e) => e.away === true), true)
 

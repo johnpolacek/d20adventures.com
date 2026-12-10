@@ -93,7 +93,7 @@ test("Smite carries onto Extra Attack when the first swing misses, and is droppe
     choices: secondAfterMiss.attack.choices,
   })
   assert.ok(hit2.features?.includes("Divine Smite"))
-  assert.ok(hit2.used.includes("smite"))
+  assert.ok(hit2.used?.includes("smite"))
 
   // If Attack 1 HIT and already recorded "smite" in turnEffects -> Attack 2 does NOT carry smite again.
   const alreadySmote = { ...paladin, turnEffects: [{ id: "smite", by: "seren", turns: 1 as const }] }

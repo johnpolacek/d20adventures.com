@@ -249,7 +249,7 @@ test("T3 hit riders: Balor Flame Whip pulls and knocks Prone, Bearded Devil bloc
   const stung = strike({ attacker: devil, target: { ...at(thalbern, 5), hitPoints: 11 }, weapon: "beard", dice: [15], roll: () => 2 })
   assert.ok(stung.target.turnEffects?.some((e) => e.id === "no-healing"))
   const hpAfterBeard = stung.target.hitPoints!
-  assert.equal(withHealing(stung.target as never, 10).hitPoints, hpAfterBeard)
+  assert.equal(withHealing(stung.target as Parameters<typeof withHealing>[0], 10).hitPoints, hpAfterBeard)
 
   // Phase Spider's Bite dropping target to 0 HP makes them Stable, Poisoned, and Paralyzed.
   const spider = at(npc("spider", "phase-spider", 32), 0)

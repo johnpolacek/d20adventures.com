@@ -32,7 +32,16 @@ const fighterSheet: Sheet = {
   weaponMasteries: ["longsword", "longbow"],
 }
 
-const hero = (pos?: { x: number; y: number }, hp = 28) => ({
+const hero = (pos?: { x: number; y: number }, hp = 28): {
+  id: string
+  name: string
+  type: "pc"
+  sheet: Sheet
+  hitPoints: number
+  position?: { x: number; y: number }
+  turnEffects?: readonly { id: string; by: string; turns: number }[]
+  featureUses?: Record<string, number>
+} => ({
   id: "hero",
   name: "Branka",
   type: "pc" as const,
@@ -41,7 +50,17 @@ const hero = (pos?: { x: number; y: number }, hp = 28) => ({
   ...(pos ? { position: pos } : {}),
 })
 
-const npc = (id: string, statBlock: string, hp: number, pos?: { x: number; y: number }, side?: "party" | "foe") => ({
+const npc = (id: string, statBlock: string, hp: number, pos?: { x: number; y: number }, side?: "party" | "none"): {
+  id: string
+  name: string
+  type: "npc"
+  statBlock: string
+  hitPoints: number
+  position?: { x: number; y: number }
+  side?: "party" | "none"
+  turnEffects?: readonly { id: string; by: string; turns: number }[]
+  featureUses?: Record<string, number>
+} => ({
   id,
   name: id,
   type: "npc" as const,

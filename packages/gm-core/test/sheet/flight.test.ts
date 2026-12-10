@@ -32,9 +32,8 @@ function makeHero(opts: {
     class: "fighter",
     level: 4,
     abilityScores: { str: 16, dex: 14, con: 14, int: 10, wis: 12, cha: 10 },
-    backgroundBonuses: {},
     classSkills: ["athletics"],
-    equipment: ["longsword", "longbow"],
+    weapons: ["longsword", "longbow"],
     ...(opts.items ? { items: opts.items } : {}),
   }
   return {
@@ -68,7 +67,7 @@ describe("SRD 5.2.1 3D Positions, 3D Distance, and Flyers Held at Height", () =>
     const melee = attackRequirement({
       character: fighter,
       target: eagle,
-      attack: { id: "longsword", name: "Longsword", kind: "melee", reach: 5, bonus: 5, damage: [{ dice: "1d8", bonus: 3, type: "slashing" }] },
+      attack: { id: "longsword", name: "Longsword", kind: "melee", reach: 5, bonus: 5, damage: [{ dice: "1d8", amount: 3, type: "slashing" }] },
       present: [fighter, eagle],
       floor: openFloor,
     })
@@ -79,7 +78,7 @@ describe("SRD 5.2.1 3D Positions, 3D Distance, and Flyers Held at Height", () =>
     const ranged = attackRequirement({
       character: fighter,
       target: eagle,
-      attack: { id: "longbow", name: "Longbow", kind: "ranged", range: { normal: 150, long: 600 }, bonus: 4, damage: [{ dice: "1d8", bonus: 2, type: "piercing" }] },
+      attack: { id: "longbow", name: "Longbow", kind: "ranged", range: { normal: 150, long: 600 }, bonus: 4, damage: [{ dice: "1d8", amount: 2, type: "piercing" }] },
       present: [fighter, eagle],
       floor: openFloor,
     })
@@ -119,7 +118,7 @@ describe("SRD 5.2.1 3D Positions, 3D Distance, and Flyers Held at Height", () =>
       statBlock: "giant-eagle",
       hitPoints: 26,
       position: { x: 10, y: 5, z: 30 },
-      conditions: [{ id: "prone", span: "turn" }],
+      conditions: [{ id: "prone" }],
     }
     assert.equal(canHover(proneEagle), false)
     assert.equal(shouldFallFromFlight(proneEagle), true)
@@ -161,7 +160,7 @@ describe("SRD 5.2.1 3D Positions, 3D Distance, and Flyers Held at Height", () =>
       statBlock: "air-elemental",
       hitPoints: 90,
       position: { x: 0, y: 0, z: 30 },
-      conditions: [{ id: "prone", span: "turn" }, { id: "incapacitated", span: "turn" }],
+      conditions: [{ id: "prone" }, { id: "incapacitated" }],
       turnEffects: [{ id: "speed-zero", by: "foe", turns: 2 }],
     }
     assert.equal(canHover(airElem), true)

@@ -51,9 +51,8 @@ function makeHero(opts: {
       wis: 12,
       cha: 10,
     },
-    backgroundBonuses: {},
     classSkills: ["athletics"],
-    equipment: ["longsword"],
+    weapons: ["longsword"],
     ...(opts.items ? { items: opts.items } : {}),
   }
   return {
