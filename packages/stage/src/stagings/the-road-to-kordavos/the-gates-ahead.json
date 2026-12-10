@@ -14,7 +14,7 @@
         "back": "/stage/heroes/human-a-back.webp",
         "portrait": "/stage/heroes/human-a-portrait.jpg"
       },
-      "at": [1.6, 80.6],
+      "at": [-1.5, 130.3],
       "facing": [0, 0]
     },
     {
@@ -27,7 +27,7 @@
         "back": "/stage/heroes/elf-b-back.webp",
         "portrait": "/stage/heroes/elf-b-portrait.jpg"
       },
-      "at": [3, 81.2],
+      "at": [-0.1, 131.1],
       "facing": [0, 0]
     },
     {
@@ -40,7 +40,7 @@
         "back": "/stage/heroes/dwarf-a-back.webp",
         "portrait": "/stage/heroes/dwarf-a-portrait.jpg"
       },
-      "at": [2.3, 79.6],
+      "at": [-0.9, 129.4],
       "facing": [0, 0]
     }
   ],

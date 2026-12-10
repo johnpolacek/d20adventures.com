@@ -286,9 +286,9 @@ export const queueLoopSpec = z
     castEnd: vec2,
     recycle: z.object({ spawn: z.array(rect4).min(1).max(8), via: z.array(vec2).min(1).max(8), park: vec2, parkJitter: z.tuple([num(0, 20), num(0, 20)]).default([0.6, 1.7]) }).strict(),
     spacing: z
-      .object({ within: num(0.3, 5).default(0.75), between: num(0.3, 10).default(1.25), pair: num(0.3, 5).default(0.85) })
+      .object({ within: num(0.3, 5).default(0.75), between: num(0.3, 10).default(1.25), pair: num(0.3, 5).default(0.85), abreast: z.number().int().min(1).max(3).default(1) })
       .strict()
-      .default({ within: 0.75, between: 1.25, pair: 0.85 }),
+      .default({ within: 0.75, between: 1.25, pair: 0.85, abreast: 1 }),
   })
   .strict()
 export type QueueLoopSpecInput = z.infer<typeof queueLoopSpec>

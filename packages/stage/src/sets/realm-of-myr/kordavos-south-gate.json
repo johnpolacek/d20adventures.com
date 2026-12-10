@@ -494,6 +494,22 @@
       "color": "#d8ccae",
       "amp": 0.5,
       "freq": 2.4
+    },
+    "wagonWood": {
+      "type": "wood",
+      "a": "#7a5a3a",
+      "b": "#8c6a46",
+      "c": "#5e4a36",
+      "plank": [0.22, 2.4],
+      "relief": 0.05,
+      "variance": 0.45,
+      "seed": 9.3,
+      "grime": 0.6
+    },
+    "wagonCanvas": {
+      "type": "cloth",
+      "color": "#d8ccae",
+      "amp": 0.04
     }
   },
   "objects": [
@@ -642,12 +658,6 @@
       "r": 20
     },
     {
-      "type": "farTown",
-      "id": "outer-town",
-      "exclude": [[-66, -1000, 66, 152], [-10, -1000, 10, 1000]],
-      "landmarks": [[-120, 180, 34], [150, 120, 28], [-170, 60, 24], [90, 240, 30]]
-    },
-    {
       "type": "barrier",
       "id": "barrier-west",
       "at": [-6.25, 9.6],
@@ -698,164 +708,86 @@
       "yaw": -77.35
     },
     {
-      "type": "ropeLine",
-      "from": [-6.6, 17.1],
-      "to": [9.6, 17.1]
+      "type": "wagon",
+      "id": "line-wagon-1",
+      "at": [3.95, 23],
+      "yaw": 181,
+      "length": 3.6,
+      "mark": false
     },
     {
-      "type": "ropeLine",
-      "from": [-9.6, 20.3],
-      "to": [6.6, 20.3]
+      "type": "wagon",
+      "id": "line-wagon-2",
+      "at": [3.65, 32.5],
+      "yaw": 177,
+      "length": 3.2,
+      "cover": false,
+      "mark": false
     },
     {
-      "type": "ropeLine",
-      "from": [-6.6, 23.5],
-      "to": [9.6, 23.5]
+      "type": "wagon",
+      "id": "line-wagon-3",
+      "at": [4.05, 43],
+      "yaw": 183,
+      "length": 4.2,
+      "width": 1.65,
+      "mark": false
     },
     {
-      "type": "ropeLine",
-      "from": [-9.6, 26.7],
-      "to": [6.6, 26.7]
+      "type": "cart",
+      "id": "line-cart-4",
+      "at": [4.4, 52.5],
+      "yaw": 170
     },
     {
-      "type": "ropeLine",
-      "from": [-6.6, 29.9],
-      "to": [9.6, 29.9]
+      "type": "wagon",
+      "id": "line-wagon-5",
+      "at": [3.85, 61],
+      "yaw": 180,
+      "length": 3.4,
+      "mark": false
     },
     {
-      "type": "ropeLine",
-      "from": [-9.6, 33.1],
-      "to": [6.6, 33.1]
+      "type": "wagon",
+      "id": "line-wagon-6",
+      "at": [4.15, 71],
+      "yaw": 176,
+      "length": 3.8,
+      "cover": false,
+      "width": 1.6,
+      "mark": false
     },
     {
-      "type": "ropeLine",
-      "from": [-9.6, 13.9],
-      "to": [0, 13.9]
+      "type": "wagon",
+      "id": "line-wagon-7",
+      "at": [3.75, 97],
+      "yaw": 182,
+      "length": 4.0,
+      "mark": false
     },
     {
-      "type": "ropeLine",
-      "from": [1.6, 13.9],
-      "to": [9.6, 13.9]
+      "type": "wagon",
+      "id": "line-wagon-8",
+      "at": [4.05, 107.5],
+      "yaw": 179,
+      "length": 3.3,
+      "cover": false,
+      "mark": false
     },
     {
-      "type": "ropeLine",
-      "from": [-9.6, 36.3],
-      "to": [-3.8, 36.3]
+      "type": "cart",
+      "id": "line-cart-9",
+      "at": [4.5, 116],
+      "yaw": 188
     },
     {
-      "type": "ropeLine",
-      "from": [-2.2, 36.3],
-      "to": [9.6, 36.3]
-    },
-    {
-      "type": "ropeLine",
-      "from": [-9.6, 13.9],
-      "to": [-9.6, 36.3]
-    },
-    {
-      "type": "ropeLine",
-      "from": [9.6, 13.9],
-      "to": [9.6, 36.3]
-    },
-    {
-      "type": "row",
-      "id": "houses-north-west",
-      "from": [-10, 144],
-      "to": [-80, 144],
-      "step": [8, 11],
-      "offset": [-2, 2],
-      "item": {
-        "type": "house"
-      },
-      "vary": {
-        "w": [7, 10],
-        "d": [8, 10],
-        "h": [9, 16]
-      }
-    },
-    {
-      "type": "row",
-      "id": "houses-north-east",
-      "from": [10, 144],
-      "to": [80, 144],
-      "step": [8, 11],
-      "offset": [-2, 2],
-      "item": {
-        "type": "house"
-      },
-      "vary": {
-        "w": [7, 10],
-        "d": [8, 10],
-        "h": [9, 16]
-      }
-    },
-    {
-      "type": "row",
-      "id": "houses-west",
-      "from": [-58, 20],
-      "to": [-58, 140],
-      "step": [9, 12],
-      "offset": [-2, 2],
-      "item": {
-        "type": "house"
-      },
-      "vary": {
-        "w": [8, 11],
-        "d": [8, 10],
-        "h": [10, 17]
-      },
-      "itemYaw": 90
-    },
-    {
-      "type": "row",
-      "id": "houses-east",
-      "from": [58, 20],
-      "to": [58, 140],
-      "step": [9, 12],
-      "offset": [-2, 2],
-      "item": {
-        "type": "house"
-      },
-      "vary": {
-        "w": [8, 11],
-        "d": [8, 10],
-        "h": [10, 17]
-      },
-      "itemYaw": -90
-    },
-    {
-      "type": "row",
-      "id": "houses-south-west",
-      "from": [-36, 121],
-      "to": [-8, 121],
-      "step": [9, 12],
-      "offset": [-3, 3],
-      "item": {
-        "type": "house"
-      },
-      "vary": {
-        "w": [7, 9],
-        "d": [7, 9],
-        "h": [12, 18]
-      },
-      "itemYaw": 180
-    },
-    {
-      "type": "row",
-      "id": "houses-south-east",
-      "from": [9, 121],
-      "to": [40, 121],
-      "step": [9, 12],
-      "offset": [-3, 3],
-      "item": {
-        "type": "house"
-      },
-      "vary": {
-        "w": [7, 9],
-        "d": [7, 9],
-        "h": [12, 18]
-      },
-      "itemYaw": 180
+      "type": "wagon",
+      "id": "line-wagon-10",
+      "at": [3.95, 125],
+      "yaw": 180,
+      "length": 3.6,
+      "width": 1.6,
+      "mark": false
     },
     {
       "type": "row",
@@ -869,12 +801,16 @@
       },
       "vary": {
         "w": [4.5, 6.5],
-        "d": [3.2, 4.2]
+        "d": [3.2, 4.2],
+        "frontHeight": [2.3, 2.8],
+        "backRise": [0.3, 0.7]
       },
       "choose": {
-        "cloth": ["tentRed", "tentRust", "tentTeal", "tentOchre", "tentWine", "tentRed", "tentRust"]
+        "cloth": ["tentRed", "tentRust", "tentTeal", "tentOchre", "tentWine", "tentRed", "tentRust"],
+        "back": [true, false, false]
       },
-      "itemYaw": 90
+      "itemYaw": 90,
+      "yawJitter": 5
     },
     {
       "type": "row",
@@ -888,92 +824,256 @@
       },
       "vary": {
         "w": [4.5, 6.5],
-        "d": [3.2, 4.2]
+        "d": [3.2, 4.2],
+        "frontHeight": [2.3, 2.8],
+        "backRise": [0.3, 0.7]
       },
       "choose": {
-        "cloth": ["tentRed", "tentRust", "tentTeal", "tentOchre", "tentWine", "tentRed", "tentRust"]
+        "cloth": ["tentRed", "tentRust", "tentTeal", "tentOchre", "tentWine", "tentRed", "tentRust"],
+        "back": [true, false, false]
       },
-      "itemYaw": -90
+      "itemYaw": -90,
+      "yawJitter": 5
     },
     {
       "type": "row",
-      "id": "stalls-west-lane",
+      "id": "kiosks-west-lane",
       "from": [-29, 26],
       "to": [-29, 128],
-      "step": [8, 11],
-      "offset": [-3, 0],
+      "step": [5.5, 8],
+      "offset": [-2.5, 0],
       "item": {
-        "type": "stall"
+        "type": "kiosk"
       },
       "vary": {
-        "w": [4, 6],
-        "d": [3, 4]
+        "w": [2.4, 4]
       },
       "choose": {
-        "cloth": ["tentRed", "tentRust", "tentTeal", "tentOchre", "tentWine"],
-        "back": [true, false]
+        "cloth": ["clothDrab", "clothDrab", "tentCream", "tentOchre", "tentRust", "tentWine", "tentTeal"],
+        "patch": ["clothDrab", "tentCream", "tentRust", "tentOchre"]
       },
-      "itemYaw": -90
+      "itemYaw": -90,
+      "yawJitter": 12
     },
     {
       "type": "row",
-      "id": "stalls-east-lane",
+      "id": "kiosks-east-lane",
       "from": [29, 26],
       "to": [29, 128],
-      "step": [8, 11],
-      "offset": [0, 3],
+      "step": [5.5, 8],
+      "offset": [0, 2.5],
       "item": {
-        "type": "stall"
+        "type": "kiosk"
       },
       "vary": {
-        "w": [4, 6],
-        "d": [3, 4]
+        "w": [2.4, 4]
       },
       "choose": {
-        "cloth": ["tentRed", "tentRust", "tentTeal", "tentOchre", "tentWine"],
-        "back": [true, false]
+        "cloth": ["clothDrab", "clothDrab", "tentCream", "tentOchre", "tentRust", "tentWine", "tentTeal"],
+        "patch": ["clothDrab", "tentCream", "tentRust", "tentOchre"]
       },
-      "itemYaw": 90
+      "itemYaw": 90,
+      "yawJitter": 12
     },
     {
       "type": "row",
-      "id": "stalls-west-outer",
+      "id": "kiosks-west-outer",
       "from": [-38, 26],
       "to": [-38, 128],
-      "step": [8, 11],
-      "offset": [-4, 0],
-      "skip": 0.4,
+      "step": [5.5, 8],
+      "offset": [-2.5, 0],
       "item": {
-        "type": "stall"
+        "type": "kiosk"
       },
       "vary": {
-        "w": [4, 6],
-        "d": [3, 4]
+        "w": [2.4, 4]
       },
       "choose": {
-        "cloth": ["tentRed", "tentRust", "tentTeal", "tentOchre", "tentWine"]
+        "cloth": ["clothDrab", "clothDrab", "tentCream", "tentOchre", "tentRust", "tentWine", "tentTeal"],
+        "patch": ["clothDrab", "tentCream", "tentRust", "tentOchre"]
       },
-      "itemYaw": 90
+      "itemYaw": 90,
+      "yawJitter": 12,
+      "skip": 0.2
     },
     {
       "type": "row",
-      "id": "stalls-east-outer",
+      "id": "kiosks-east-outer",
       "from": [38, 26],
       "to": [38, 128],
-      "step": [8, 11],
-      "offset": [0, 4],
-      "skip": 0.4,
+      "step": [5.5, 8],
+      "offset": [0, 2.5],
       "item": {
-        "type": "stall"
+        "type": "kiosk"
       },
       "vary": {
-        "w": [4, 6],
-        "d": [3, 4]
+        "w": [2.4, 4]
       },
       "choose": {
-        "cloth": ["tentRed", "tentRust", "tentTeal", "tentOchre", "tentWine"]
+        "cloth": ["clothDrab", "clothDrab", "tentCream", "tentOchre", "tentRust", "tentWine", "tentTeal"],
+        "patch": ["clothDrab", "tentCream", "tentRust", "tentOchre"]
       },
-      "itemYaw": -90
+      "itemYaw": -90,
+      "yawJitter": 12,
+      "skip": 0.2
+    },
+    {
+      "type": "row",
+      "id": "kiosks-west-back",
+      "from": [-48, 24],
+      "to": [-48, 138],
+      "step": [5.5, 8.5],
+      "offset": [-2, 2],
+      "item": {
+        "type": "kiosk"
+      },
+      "vary": {
+        "w": [2.4, 4]
+      },
+      "choose": {
+        "cloth": ["clothDrab", "clothDrab", "tentCream", "tentOchre", "tentRust", "tentWine", "tentTeal"],
+        "patch": ["clothDrab", "tentCream", "tentRust", "tentOchre"]
+      },
+      "itemYaw": 90,
+      "yawJitter": 14,
+      "skip": 0.2
+    },
+    {
+      "type": "row",
+      "id": "kiosks-west-far",
+      "from": [-58, 22],
+      "to": [-58, 142],
+      "step": [6, 9.5],
+      "offset": [-2.5, 2.5],
+      "item": {
+        "type": "kiosk"
+      },
+      "vary": {
+        "w": [2.4, 4]
+      },
+      "choose": {
+        "cloth": ["clothDrab", "clothDrab", "tentCream", "tentOchre", "tentRust", "tentWine", "tentTeal"],
+        "patch": ["clothDrab", "tentCream", "tentRust", "tentOchre"]
+      },
+      "itemYaw": 90,
+      "yawJitter": 18,
+      "skip": 0.35
+    },
+    {
+      "type": "row",
+      "id": "kiosks-west-edge",
+      "from": [-69, 26],
+      "to": [-69, 146],
+      "step": [7, 12],
+      "offset": [-3, 3],
+      "item": {
+        "type": "kiosk"
+      },
+      "vary": {
+        "w": [2.4, 4]
+      },
+      "choose": {
+        "cloth": ["clothDrab", "clothDrab", "tentCream", "tentOchre", "tentRust", "tentWine", "tentTeal"],
+        "patch": ["clothDrab", "tentCream", "tentRust", "tentOchre"]
+      },
+      "itemYaw": 90,
+      "yawJitter": 25,
+      "skip": 0.5
+    },
+    {
+      "type": "scatter",
+      "id": "kiosks-west-south",
+      "area": [-74, 136, -9, 176],
+      "count": 20,
+      "item": {
+        "type": "kiosk"
+      },
+      "vary": {
+        "w": [2.4, 4]
+      },
+      "choose": {
+        "cloth": ["clothDrab", "clothDrab", "tentCream", "tentOchre", "tentRust", "tentWine", "tentTeal"],
+        "patch": ["clothDrab", "tentCream", "tentRust", "tentOchre"]
+      }
+    },
+    {
+      "type": "row",
+      "id": "kiosks-east-back",
+      "from": [48, 24],
+      "to": [48, 138],
+      "step": [5.5, 8.5],
+      "offset": [-2, 2],
+      "item": {
+        "type": "kiosk"
+      },
+      "vary": {
+        "w": [2.4, 4]
+      },
+      "choose": {
+        "cloth": ["clothDrab", "clothDrab", "tentCream", "tentOchre", "tentRust", "tentWine", "tentTeal"],
+        "patch": ["clothDrab", "tentCream", "tentRust", "tentOchre"]
+      },
+      "itemYaw": -90,
+      "yawJitter": 14,
+      "skip": 0.2
+    },
+    {
+      "type": "row",
+      "id": "kiosks-east-far",
+      "from": [58, 22],
+      "to": [58, 142],
+      "step": [6, 9.5],
+      "offset": [-2.5, 2.5],
+      "item": {
+        "type": "kiosk"
+      },
+      "vary": {
+        "w": [2.4, 4]
+      },
+      "choose": {
+        "cloth": ["clothDrab", "clothDrab", "tentCream", "tentOchre", "tentRust", "tentWine", "tentTeal"],
+        "patch": ["clothDrab", "tentCream", "tentRust", "tentOchre"]
+      },
+      "itemYaw": -90,
+      "yawJitter": 18,
+      "skip": 0.35
+    },
+    {
+      "type": "row",
+      "id": "kiosks-east-edge",
+      "from": [69, 26],
+      "to": [69, 146],
+      "step": [7, 12],
+      "offset": [-3, 3],
+      "item": {
+        "type": "kiosk"
+      },
+      "vary": {
+        "w": [2.4, 4]
+      },
+      "choose": {
+        "cloth": ["clothDrab", "clothDrab", "tentCream", "tentOchre", "tentRust", "tentWine", "tentTeal"],
+        "patch": ["clothDrab", "tentCream", "tentRust", "tentOchre"]
+      },
+      "itemYaw": -90,
+      "yawJitter": 25,
+      "skip": 0.5
+    },
+    {
+      "type": "scatter",
+      "id": "kiosks-east-south",
+      "area": [9, 136, 74, 176],
+      "count": 20,
+      "item": {
+        "type": "kiosk"
+      },
+      "vary": {
+        "w": [2.4, 4]
+      },
+      "choose": {
+        "cloth": ["clothDrab", "clothDrab", "tentCream", "tentOchre", "tentRust", "tentWine", "tentTeal"],
+        "patch": ["clothDrab", "tentCream", "tentRust", "tentOchre"]
+      }
     },
     {
       "type": "scatter",
@@ -1429,14 +1529,14 @@
   "crowd": {
     "library": "realm-of-myr",
     "avoid": {
-      "rects": [[0, 9.75, 13, 2.25, 0], [0, 24.95, 10.2, 11.85, 0], [-3, 40, 1.4, 4, 0], [31, -12, 19, 19.5, 0], [-31, -12, 19, 19.5, 0]],
+      "rects": [[0, 9.75, 13, 2.25, 0], [1, 73, 5.6, 59, 0], [31, -12, 19, 19.5, 0], [-31, -12, 19, 19.5, 0]],
       "circles": [[4, 86, 9], [-15, 44, 4]]
     },
     "groups": [
       {
         "type": "scatter",
-        "area": [-46, -26, 46, 128],
-        "count": 1000,
+        "area": [-62, -26, 62, 140],
+        "count": 800,
         "mix": {
           "traveler": 2,
           "packer": 1,
@@ -1448,51 +1548,59 @@
         },
         "density": [
           {
-            "rect": [-46, -26, 46, 128],
-            "factor": 0.22
+            "rect": [-62, -26, -12, 8],
+            "factor": 0
           },
           {
-            "rect": [-27, -26, 27, 128],
-            "factor": 2.045
-          },
-          {
-            "rect": [-15, -26, 15, 128],
-            "factor": 2.222
+            "rect": [12, -26, 62, 8],
+            "factor": 0
           },
           {
             "rect": [-12, -26, 12, 8],
-            "factor": 0.5
+            "factor": 0.3
           },
           {
-            "rect": [-46, -26, -12, 8],
-            "factor": 0
+            "rect": [-9, 8, 11, 140],
+            "factor": 0.06
           },
           {
-            "rect": [12, -26, 46, 8],
-            "factor": 0
+            "rect": [-62, 8, -46, 140],
+            "factor": 0.55
           },
           {
-            "rect": [-17, 8, 17, 46],
-            "factor": 0.14
-          },
-          {
-            "rect": [-46, 64, 46, 128],
-            "factor": 0.25
-          },
-          {
-            "rect": [-46, 85, 46, 105],
-            "factor": 0.85
-          },
-          {
-            "rect": [-46, 105, 46, 128],
+            "rect": [46, 8, 62, 140],
             "factor": 0.55
           }
         ],
         "face": {
           "toward": [0, -40],
           "jitter": 52,
-          "share": 0.7
+          "share": 0.25
         }
+      },
+      {
+        "type": "scatter",
+        "area": [-74, 20, 74, 172],
+        "count": 170,
+        "mix": {
+          "traveler": 2,
+          "packer": 1,
+          "pilgrim": 1,
+          "merchant": 3,
+          "woman": 2,
+          "porter": 1,
+          "child": 1
+        },
+        "density": [
+          {
+            "rect": [-62, 20, 62, 140],
+            "factor": 0
+          },
+          {
+            "rect": [-8, 140, 8, 172],
+            "factor": 0.1
+          }
+        ]
       },
       {
         "type": "scatter",
@@ -1530,12 +1638,12 @@
       },
       {
         "type": "walkers",
-        "path": [[-2.15, 44], [-2.15, 78]],
-        "count": 82,
+        "path": [[-9.5, 20], [-9.5, 128]],
+        "count": 60,
         "mode": "pingpong",
         "both": true,
         "speed": [0.7, 1.2],
-        "lateral": [-3.35, 3.35],
+        "lateral": [-2.2, 2.2],
         "mix": {
           "traveler": 2,
           "packer": 1,
@@ -1548,12 +1656,12 @@
       },
       {
         "type": "walkers",
-        "path": [[7.3, 44], [7.3, 78]],
-        "count": 28,
+        "path": [[10, 20], [10, 128]],
+        "count": 44,
         "mode": "pingpong",
         "both": true,
         "speed": [0.7, 1.2],
-        "lateral": [-0.5, 0.5],
+        "lateral": [-1.6, 1.6],
         "mix": {
           "traveler": 2,
           "packer": 1,
@@ -1582,9 +1690,9 @@
       },
       {
         "type": "line",
-        "from": [-11.6, 13],
-        "to": [-11.6, 33.8],
-        "count": 9,
+        "from": [-6.5, 15],
+        "to": [-6.5, 40],
+        "count": 4,
         "mix": {
           "soldier": 2,
           "knight": 1
@@ -1594,9 +1702,9 @@
       },
       {
         "type": "line",
-        "from": [11.6, 13],
-        "to": [11.6, 33.8],
-        "count": 9,
+        "from": [7.4, 16],
+        "to": [7.4, 40],
+        "count": 4,
         "mix": {
           "soldier": 2,
           "knight": 1
@@ -1606,8 +1714,8 @@
       },
       {
         "type": "line",
-        "from": [-10.5, -2],
-        "to": [-10.2, -17],
+        "from": [-8.5, 3],
+        "to": [-3.6, -5.5],
         "count": 4,
         "mix": {
           "knight": 1
@@ -1616,8 +1724,8 @@
       },
       {
         "type": "line",
-        "from": [10.5, -2],
-        "to": [10.2, -17],
+        "from": [8.5, 3],
+        "to": [3.6, -5.5],
         "count": 4,
         "mix": {
           "knight": 1
@@ -1682,6 +1790,96 @@
             "kind": "woman",
             "at": [-8.2, 11.4],
             "yaw": 51.6
+          },
+          {
+            "kind": "merchant",
+            "at": [2.6, 20.62],
+            "yaw": 189.1
+          },
+          {
+            "kind": "woman",
+            "at": [5.23, 23.17],
+            "yaw": 221.0
+          },
+          {
+            "kind": "merchant",
+            "at": [2.26, 30.27],
+            "yaw": 175.1
+          },
+          {
+            "kind": "woman",
+            "at": [5.03, 33.15],
+            "yaw": 142.4
+          },
+          {
+            "kind": "merchant",
+            "at": [2.67, 40.7],
+            "yaw": 206.9
+          },
+          {
+            "kind": "packer",
+            "at": [5.31, 42.44],
+            "yaw": 185.7
+          },
+          {
+            "kind": "merchant",
+            "at": [2.99, 50.84],
+            "yaw": 182.4
+          },
+          {
+            "kind": "woman",
+            "at": [5.89, 51.86],
+            "yaw": 188.2
+          },
+          {
+            "kind": "merchant",
+            "at": [2.59, 58.9],
+            "yaw": 182.9
+          },
+          {
+            "kind": "porter",
+            "at": [5.29, 60.99],
+            "yaw": 183.2
+          },
+          {
+            "kind": "merchant",
+            "at": [2.93, 68.77],
+            "yaw": 205.4
+          },
+          {
+            "kind": "porter",
+            "at": [5.64, 71.4],
+            "yaw": 154.4
+          },
+          {
+            "kind": "merchant",
+            "at": [2.47, 94.72],
+            "yaw": 202.5
+          },
+          {
+            "kind": "merchant",
+            "at": [2.69, 105.93],
+            "yaw": 157.1
+          },
+          {
+            "kind": "packer",
+            "at": [5.35, 107.48],
+            "yaw": 133.9
+          },
+          {
+            "kind": "merchant",
+            "at": [3.25, 114.61],
+            "yaw": 184.4
+          },
+          {
+            "kind": "merchant",
+            "at": [2.59, 123.06],
+            "yaw": 185.7
+          },
+          {
+            "kind": "packer",
+            "at": [5.22, 124.19],
+            "yaw": 157.0
           }
         ]
       },
@@ -1697,7 +1895,9 @@
         "type": "path",
         "path": "queue",
         "start": 0,
-        "count": 124,
+        "count": 110,
+        "spacing": [0.7, 1.9],
+        "lateral": 0.4,
         "mix": {
           "traveler": 1,
           "packer": 1,
@@ -1763,25 +1963,8 @@
     }
   },
   "paths": {
-    "queue": [
-      [0.8, 12.8],
-      [0.8, 15.5],
-      [-8.2, 15.5],
-      [-8.2, 18.7],
-      [8.2, 18.7],
-      [8.2, 21.9],
-      [-8.2, 21.9],
-      [-8.2, 25.1],
-      [8.2, 25.1],
-      [8.2, 28.3],
-      [-8.2, 28.3],
-      [-8.2, 31.5],
-      [8.2, 31.5],
-      [8.2, 34.7],
-      [-3, 34.7],
-      [-3, 42]
-    ],
-    "exit": [[10.4, -90], [10.4, 42], [13.4, 56], [13.4, 128]]
+    "queue": [[0.8, 12.8], [0.8, 15.5], [-0.9, 21], [-1.7, 34], [-0.9, 50], [-2, 66], [-1.1, 84], [-2.1, 104], [-1.3, 128]],
+    "exit": [[-1, -30], [-1, -2], [10.4, 6], [10.4, 16], [9.6, 40], [9.6, 128]]
   },
   "loops": [
     {
@@ -1795,10 +1978,16 @@
       "passEnd": [-4, -85, 6, -85],
       "castEnd": [-2, -36],
       "recycle": {
-        "spawn": [[-27, 46, -27, 66], [27, 46, 27, 66]],
-        "via": [[-12.5, 44], [12.5, 44]],
-        "park": [-3, 44.3],
-        "parkJitter": [0.6, 1.7]
+        "spawn": [[-23.5, 112, -23.5, 128], [23.5, 112, 23.5, 128]],
+        "via": [[-10, 132], [9, 133]],
+        "park": [-5.5, 130.5],
+        "parkJitter": [0.8, 1.6]
+      },
+      "spacing": {
+        "within": 0.75,
+        "between": 2,
+        "pair": 0.9,
+        "abreast": 2
       }
     }
   ],

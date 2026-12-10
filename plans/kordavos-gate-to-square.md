@@ -10,6 +10,8 @@ Started 2026-12-09. The Gates plays with the square behind its doors, and the sq
 - 2026-12-09, John: the walls stand high and hold the whole city. The gate is mostly closed, with a narrow opening for people and merchant wagons.
 - 2026-12-09, John: the doors slide. Two great wooden leaves hang from above and roll sideways, moved by a crank. The crank is on the city side only.
 - 2026-12-09, John: the portcullis hangs raised in front of the wood, on the road side: a double barrier.
+- 2026-12-09, John: no buildings outside the gates. It is all makeshift merchant kiosks.
+- 2026-12-09, John: no rope for the line. It is one long line of merchants and their wagons, lone travellers and groups.
 
 ## The gate
 
@@ -21,6 +23,28 @@ Chosen from pictures painted over the game's own frames, then built.
 - Beam, wheels, chains and windlasses are all on the city side. The road side shows oak and iron behind the raised portcullis, 5.6 m in front.
 - The gap is 4 m: one wagon. Fully open, each leaf would run into a slot in the wall, and only the slot's guides are built.
 - The gatehouse builder takes `slide`, the gap in metres. Left out, the doors are hinged and swung back, as every set has them today.
+
+## Outside the wall
+
+Built 2026-12-09, in the set itself (`kordavos-south-gate.json`), since the line's path and the ropes are the set's and not a look's.
+
+- The houses and the far town outside the wall are gone. Open country shows past the camp.
+- `kiosk` is a new builder (`builders/market.ts`): a lean-to, a trestle under a sagging sheet, a ridge tent, a barrow or a blanket, picked at random, in drab and faded cloth. Rows of them stand behind the roadside stalls and thin out to the east, west and south. The roadside stalls are lower and often open at the back.
+- The line runs straight down the road from the sergeant's table to z 128. A queue's `spacing.abreast` stands a group of travellers side by side, so the line is lone travellers and groups (`loops/queue.ts`).
+- Eight wagons and two handcarts wait nose to tail up the east side of the road, a merchant at each. They do not move: the people on foot do. A gap is left at z 78 to 94 where the `gate` shot stands.
+- The crowd is out among the pitches, with a little of it on the road. Walkers keep to the roadsides. The way out of the city runs through the gap in the doors.
+- Two ranks of knights stand at the gap, and the watch along the head of the line.
+- The Road to Kordavos ends at the back of this line (`the-gates-ahead`): its travellers stand at z 130.
+
+Measured the same evening: ramparts 133 calls and 2.21M triangles, gate 149 and 1.82M, queue 148 and 1.75M. Cast light passes on all three stagings.
+
+Open:
+
+- The set's paintings (`painted`) were made of the old ground, with the houses and ropes. Play does not use them.
+- The wagons have no horses or oxen: the kit has none.
+- No wagon stands in the gap itself, and the ground inside the gate is still the Gates' own.
+- The camp is thin toward its edges, and the great sails are grander than the pitches round them.
+- `queueRope` is a material the set no longer uses.
 
 ## What each scene draws
 
@@ -37,7 +61,7 @@ Each scene draws its own set whole, and of the other only what the gap and the o
 - [x] Measure the Gates with the square joined at the gate: draw calls, triangles and frame rate, against 300 calls and 2.5M triangles.
 - [x] The Gates' look: `slide: 4` on `great-gate`, the portcullis left raised, the square joined at `[0, -67]`, and `inner-gate` and the street of festival stalls left out. Its `festival` and `city` shots moved with the square.
 - [x] The Gates' own crowd keeps south of the doors (`empty`).
-- [ ] Stand a wagon in the gap and guards of the watch at it and at each windlass. The two ranks of knights that lined the passage were left out with the crowd.
+- [ ] Stand a wagon in the gap and guards of the watch at each windlass. Two ranks of knights stand at the gap, outside the doors.
 - [ ] Inside the gate the ground is still the Gates' packed earth: the square's cobbles are on its ground disc, which a join leaves out.
 - [x] The square's look: `city-gate` and the `street-south-*` rows left out, and the Gates joined at `[0, 67]` in two boxes, the gatehouse, towers and walls behind the south houses and the strip of queue seen through the gap. The far town keeps north of z 40. Nine walkers come and go through the gap (`people`, which adds crowd groups to a look).
 - [x] The square's `arrival` shot, from the mouth of the passage looking in. The shot it opened on before is kept as `square`, with `gate` looking back at the doors. The party's spots stay.

@@ -30,7 +30,8 @@ export interface QueueLoopSpec {
   passEnd: [number, number, number, number]
   castEnd: [number, number]
   recycle: { spawn: [number, number, number, number][]; via: [number, number][]; park: [number, number]; parkJitter: [number, number] }
-  spacing: { within: number; between: number; pair: number }
+  // `abreast`: how many of a group of travellers stand side by side. One is a single file.
+  spacing: { within: number; between: number; pair: number; abreast?: number }
 }
 export interface QueueLoopStaging {
   official: string
@@ -52,6 +53,8 @@ type Ent = {
   target: number
   delay: number
   lat: number
+  // The small step out of line they began with, kept when a group stands abreast.
+  wob?: number
   route: [number, number][] | null
   phase: "queue" | "passing" | "parking" | "parked" | "returning" | "city"
   // A named character the loop is walking up the line (so it settles them, standing, when they arrive).
@@ -179,8 +182,11 @@ export class QueueLoop {
         continue
       }
       kept.push(g)
-      const perRow = g.party ? (this.staging?.party?.pair ?? 2) : 1
+      const abreast = g.party || g.cast ? 1 : Math.min(this.spec.spacing.abreast ?? 1, g.members.length)
+      const perRow = g.party ? (this.staging?.party?.pair ?? 2) : abreast
       g.members.forEach((e, j) => {
+        // Travellers who came together stand together: side by side across the line, not one behind another.
+        if (abreast > 1) e.lat = ((j % abreast) - (abreast - 1) / 2) * 0.62 + (e.wob ??= e.lat)
         e.target = cursor + Math.floor(j / perRow) * (perRow > 1 ? pair : within)
         e.delay = instant ? 0 : k * 0.09
         if (instant) e.d = e.target

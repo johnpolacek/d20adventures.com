@@ -298,6 +298,147 @@ export const stall = defineBuilder(
   buildStall
 )
 
+// A pedlar's pitch outside the walls, thrown up from what came on the cart: hedge poles, patched cloth, a plank on two
+// barrels. `kind` is how it stands: a lean-to pegged down behind, a trestle under a sagging sheet, a low ridge tent
+// with its goods laid out before it, a barrow under a rag of shade, or a blanket on the ground. Its front is +z.
+const KIOSKS = ["leanTo", "trestle", "tent", "barrow", "blanket"] as const
+export const kiosk = defineBuilder(
+  z
+    .object({
+      kind: z.enum(["random", ...KIOSKS]).default("random"),
+      w: size(10).default(3.2),
+      cloth: matName.default("clothDrab"),
+      // The rag that trims or mends the first cloth.
+      patch: matName.default("clothDrab"),
+      goods: z.enum(["random", ...GOODS]).default("random"),
+      pad: num(0, 2).default(0.5),
+    })
+    .strict(),
+  (ctx, p) => {
+    const { b, M, rand } = ctx
+    const kind = p.kind === "random" ? rand.pick(["leanTo", "leanTo", "leanTo", "trestle", "trestle", "trestle", "tent", "tent", "barrow", "barrow", "blanket"] as const) : p.kind
+    const goods = p.goods === "random" ? rand.pick(GOODS) : p.goods
+    const cloth = ctx.mat(p.cloth)
+    const patch = ctx.mat(p.patch)
+    const w = p.w
+    const F = new Frame(b, new THREE.Matrix4())
+    const bolt = G("bolt", () => new THREE.CylinderGeometry(0.13, 0.13, 0.75, 10))
+    // One of what is sold, set down at a point.
+    const put = (x: number, y: number, zz: number) => {
+      if (goods === "pots") pot(b, M, rand, x, y, zz, rand(0.28, 0.5))
+      else if (goods === "baskets") basket(b, M, rand, x, y, zz, rand(0.32, 0.48))
+      else if (goods === "sacks") sack(b, M, rand, x, y, zz, rand(0.35, 0.5))
+      else if (goods === "cloth")
+        F.geo(rand.pick([M.goodsRed, M.goodsTeal, M.goodsYellow, M.clothDrab, M.goodsGreen]), bolt, M4(x, y + 0.13, zz, rand(-0.5, 0.5), 1, 1, 1, 0, Math.PI / 2), { uv: "keep" })
+      else F.box(M.iron, x, y + 0.04, zz, 0.07, 0.07, 0.7, rand(-0.4, 0.4))
+    }
+    const laid = (x0: number, x1: number, y: number, zz: number, wobble = 0.1) => {
+      for (let x = x0; x < x1; x += rand(0.5, 0.78)) put(x, y, zz + rand(-wobble, wobble))
+    }
+    // A pole cut from a hedge: never quite straight, never quite the height of its fellow. Returns its top.
+    const pole = (x: number, zz: number, h: number, y0 = 0, r = 0.055) => {
+      const top = V(x + rand(-0.1, 0.1), h, zz + rand(-0.1, 0.1))
+      beam(b, M.pole, [x + rand(-0.05, 0.05), y0, zz + rand(-0.05, 0.05)], top, r, 5, r * 0.75)
+      return top
+    }
+    // What has not been unpacked yet.
+    const stock = (n: number, x0: number, x1: number, z0: number, z1: number, s = 1) => {
+      for (let i = 0; i < n; i++) {
+        const x = rand(x0, x1)
+        const zz = rand(z0, z1)
+        const k = rand()
+        if (k < 0.4) crate(b, M, x, 0, zz, rand(0.42, 0.62) * s, rand(0, 1))
+        else if (k < 0.65) barrel(b, M, x, 0, zz, rand(0.26, 0.34) * s, rand(0.6, 0.85) * s)
+        else sack(b, M, rand, x, 0, zz, rand(0.45, 0.65) * s)
+      }
+    }
+    if (kind === "leanTo") {
+      // Two poles and a rail in front, and the cloth run from the rail down to pegs behind.
+      const hf = rand(2.0, 2.4)
+      const l = pole(-w / 2, 0.9, hf + 0.1)
+      const r = pole(w / 2, 0.9, hf + 0.1)
+      const a = V(l.x - 0.12, hf, 0.9)
+      const c = V(r.x + 0.12, hf, 0.9)
+      beam(b, M.pole, a, c, 0.045, 5)
+      const back = -1.7
+      const eave = V(0, -0.12, 0.4)
+      sheet(b, cloth, a.clone().add(eave), c.clone().add(eave), V(-w / 2 - 0.1, 0.06, back), V(w / 2 + 0.1, 0.06, back), rand(0.15, 0.35))
+      valance(b, patch, a.clone().add(eave), c.clone().add(eave), rand(0.25, 0.5))
+      for (const s of [-1, 1]) F.box(M.pole, s * (w / 2 + 0.1), 0.1, back - 0.04, 0.05, 0.26, 0.05, 0, 0.35)
+      const zc = 0.4
+      for (const s of [-1, 1]) barrel(b, M, s * (w / 2 - 0.55), 0, zc, 0.3, 0.8)
+      F.box(M.table, 0, 0.84, zc, w - 0.3, 0.07, 0.62, rand(-0.03, 0.03))
+      laid(-w / 2 + 0.5, w / 2 - 0.35, 0.875, zc)
+      stock(Math.floor(rand(1, 4)), -w / 2 + 0.9, w / 2 - 0.9, -0.45, -0.15, 0.85)
+      ctx.footprint(0, -0.3, w / 2 + 0.3, 1.5 + p.pad, 0, undefined, hf)
+    } else if (kind === "trestle") {
+      // Four poles of four heights, a sheet that bellies between them and a plank on crossed legs.
+      const d = 2.2
+      const t = [pole(-w / 2, d / 2, rand(1.95, 2.25)), pole(w / 2, d / 2, rand(1.95, 2.25)), pole(-w / 2, -d / 2, rand(2.2, 2.6)), pole(w / 2, -d / 2, rand(2.2, 2.6))]
+      const eave = V(0, -0.18, 0.4)
+      sheet(b, cloth, t[0].clone().add(eave), t[1].clone().add(eave), t[2], t[3], rand(0.4, 0.7))
+      valance(b, patch, t[0].clone().add(eave), t[1].clone().add(eave), rand(0.3, 0.6))
+      // As often as not a rag hangs down the back, against the wind.
+      if (rand() < 0.5) valance(b, patch, t[2], t[3], rand(0.9, 1.4))
+      const zc = d / 2 - 0.5
+      for (const s of [-1, 1]) {
+        const x = s * (w / 2 - 0.6)
+        beam(b, M.pole, [x, 0, zc - 0.32], [x, 0.83, zc + 0.06], 0.04, 5)
+        beam(b, M.pole, [x, 0, zc + 0.32], [x, 0.83, zc - 0.06], 0.04, 5)
+      }
+      F.box(M.table, 0, 0.86, zc, w - 0.5, 0.06, 0.6, rand(-0.03, 0.03))
+      laid(-w / 2 + 0.6, w / 2 - 0.45, 0.89, zc)
+      stock(Math.floor(rand(2, 5)), -w / 2 + 0.5, w / 2 - 0.5, -d / 2 + 0.3, zc - 0.75)
+      ctx.footprint(0, 0, w / 2 + 0.3, d / 2 + p.pad, 0, undefined, 2.4)
+    } else if (kind === "tent") {
+      // A low ridge tent on two crossed pairs of poles, open at the front, with the goods on a blanket before it.
+      const tw = Math.min(w, 2.8)
+      const hr = rand(1.7, 2.0)
+      const zf = 0.1
+      const zb = -2.3
+      const ridge = [V(rand(-0.05, 0.05), hr, zf), V(rand(-0.05, 0.05), hr - rand(0, 0.15), zb)]
+      for (const q of ridge) for (const s of [-1, 1]) beam(b, M.pole, [s * (tw / 2 - 0.05), 0, q.z], [q.x - s * 0.1, q.y + 0.18, q.z], 0.045, 5, 0.035)
+      beam(b, M.pole, ridge[0].clone().add(V(0, 0.02, 0.15)), ridge[1].clone().add(V(0, 0.02, -0.15)), 0.04, 5)
+      for (const s of [-1, 1]) sheet(b, cloth, ridge[0], ridge[1], V(s * tw * 0.5, 0.03, zf), V(s * tw * 0.5, 0.03, zb), rand(0.05, 0.14), 8, 6)
+      sheet(b, patch, V(-tw / 2, 0.03, zb), V(tw / 2, 0.03, zb), ridge[1], ridge[1], 0, 4, 4)
+      F.box(patch, 0, 0.02, 0.95, tw, 0.03, 1.25, rand(-0.1, 0.1))
+      for (const zz of [0.65, 1.2]) laid(-tw / 2 + 0.4, tw / 2 - 0.3, 0.04, zz, 0.08)
+      stock(Math.floor(rand(1, 3)), -tw / 2 + 0.7, tw / 2 - 0.7, -1.4, -0.5, 0.8)
+      ctx.footprint(0, -0.4, tw / 2 + 0.2, 1.95 + p.pad * 0.5, 0, undefined, hr)
+    } else if (kind === "barrow") {
+      // A handcart sold from where it stopped, side on to the road, with a rag for shade lashed to its corners.
+      const wheel = G("wheel", () => new THREE.CylinderGeometry(0.62, 0.62, 0.08, 18))
+      const tyre = G("tyre", () => new THREE.TorusGeometry(0.62, 0.03, 4, 24))
+      F.box(M.table, 0, 0.72, 0, 1.9, 0.07, 1.0)
+      for (const s of [-1, 1]) {
+        F.box(M.table, 0, 0.86, s * 0.5, 1.9, 0.24, 0.05)
+        F.geo(M.table, wheel, M4(-0.1, 0.5, s * 0.58, 0, 0.8, 1, 0.8, Math.PI / 2), { uv: "keep" })
+        F.geo(M.iron, tyre, M4(-0.1, 0.5, s * 0.62, 0, 0.8, 0.8, 1), { uv: "keep" })
+        beam(b, M.table, [0.9, 0.72, s * 0.36], [1.95, 0.95, s * 0.42], 0.04, 5)
+      }
+      F.box(M.table, -0.95, 0.86, 0, 0.05, 0.24, 1.0)
+      beam(b, M.pole, [0.85, 0.72, 0], [0.9, 0, 0], 0.04, 5)
+      laid(-0.75, 0.8, 0.76, 0, 0.22)
+      const hs = rand(1.95, 2.2)
+      const t = [pole(-0.92, 0.48, hs - 0.25, 0.75, 0.035), pole(0.92, 0.48, hs - 0.25, 0.75, 0.035), pole(-0.92, -0.48, hs, 0.75, 0.035), pole(0.92, -0.48, hs, 0.75, 0.035)]
+      const eave = V(0, -0.1, 0.3)
+      sheet(b, cloth, t[0].clone().add(eave), t[1].clone().add(eave), t[2], t[3], rand(0.15, 0.3), 8, 6)
+      valance(b, patch, t[0].clone().add(eave), t[1].clone().add(eave), rand(0.2, 0.4))
+      stock(Math.floor(rand(1, 3)), -1.4, -1.1, -0.6, 0.6, 0.85)
+      ctx.footprint(0.25, 0, 1.75, 0.75 + p.pad, 0, undefined, hs)
+    } else {
+      // A blanket on the ground, the goods in rows on it, and a staff with a rag to find it by.
+      F.box(cloth, 0, 0.02, 0.3, w, 0.03, 1.5, rand(-0.12, 0.12))
+      for (const zz of [-0.05, 0.6]) laid(-w / 2 + 0.4, w / 2 - 0.3, 0.04, zz, 0.08)
+      crate(b, M, rand(-0.5, 0.5), 0, -0.9, 0.45, rand(0, 1))
+      sack(b, M, rand, rand(-1.2, -0.7), 0, -1.0, 0.55)
+      const top = pole(-w / 2 - 0.1, -0.8, rand(2.2, 2.7))
+      valance(b, patch, top.clone().add(V(0, -0.05, 0)), top.clone().add(V(0.7, -0.12, 0.1)), rand(0.4, 0.7))
+      ctx.footprint(0, -0.05, w / 2 + 0.2, 1.1 + p.pad * 0.5, 0, undefined, 0.5)
+    }
+  }
+)
+
 // A great awning sail, pitched from tall poles and guyed to the ground.
 export const sail = defineBuilder(
   z

@@ -119,6 +119,8 @@ export const LOOKS: Record<string, Look> = {
     edit: {
       "inner-gate": null,
       "city-blocks": { exclude: [[-64, -172, 64, -28]] },
+      // No far tower stands in the gap between the doors, where the square shows.
+      "city-towers": { exclude: [[-16, -400, 16, -150]] },
       "great-gate": { slide: 4 },
       // The awning it hung from is hidden in play, so the checkpoint's lantern stands on a post.
       "post-lantern": { post: true },
