@@ -74,8 +74,8 @@ export type SpellEffect = z.infer<typeof spellEffectSchema>
 export const concentrationSchema = z.strictObject({ spell: z.string() })
 export type Concentration = z.infer<typeof concentrationSchema>
 
-/** Where a character stands on its encounter's floor, in feet. Only the engine writes it, through ./placement and ./space. */
-export const positionSchema = z.strictObject({ x: z.number(), y: z.number() })
+/** Where a character stands on its encounter's floor, in feet (optional `z` height above the floor). Only the engine writes it. */
+export const positionSchema = z.strictObject({ x: z.number(), y: z.number(), z: z.number().optional() })
 
 /**
  * The reactions every character may have, beside a class's own, which its class file names (./classes): "uncanny-dodge",

@@ -14,8 +14,11 @@ import { shapeOf } from "./shape"
  * the centre of a round space as wide as its size's square.
  */
 
-/** A position on the flat plane, in feet. */
-export type Point = { x: number; y: number }
+/** A position in feet: horizontal plane `(x, y)` plus optional elevation `z` above the floor (omitted when 0). */
+export type Point = { x: number; y: number; z?: number }
+
+/** Elevation of a point in feet above the floor (0 when `z` is omitted). */
+export const heightAt = (point: Point | undefined): number => point?.z ?? 0
 
 /** Something placed: where its centre is, and its size. No size reads as Medium. */
 export type Placed = { at: Point; size?: Size }
@@ -63,8 +66,11 @@ export function sizeOf(character: Roller): Size {
 // How far a creature's space reaches past a 5-foot square on each side: 2.5 feet for a Large one, none for a Tiny one.
 const beyondSquare = (size: Size | undefined) => Math.max(0, spaceOf(size) - 5) / 2
 
-/** The straight distance between two points: 3 feet across and 4 feet up is 5 feet. */
-export const between = (a: Point, b: Point): number => Math.hypot(b.x - a.x, b.y - a.y)
+/** The 2D horizontal distance between two points on the floor plane. */
+export const between2D = (a: Point, b: Point): number => Math.hypot(b.x - a.x, b.y - a.y)
+
+/** The straight 3D distance between two points (identical to 2D when `z` is omitted on both). */
+export const between = (a: Point, b: Point): number => Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0))
 
 /**
  * The distance between two creatures, as a grid would read it: the gap between their spaces plus 5 feet, never below
@@ -167,6 +173,30 @@ export function climbOf(character: Roller & { size?: Size }): Climb {
  * from a Beast's shape, their sheet (Roving, an item) or their stat block, or they fly, from a shape, a feature
  * (Dragon Wings), a spell (Fly) or their stat block, and so pass over it.
  */
+/**
+ * A creature's Fly Speed in feet (0 if it cannot fly): from Wild Shape, sheet, class features (Dragon Wings /
+ * Celestial Revelation), lasting spells (Fly), or NPC stat block.
+ */
+export function flySpeedOf(character: Roller): number {
+  const shape = shapeOf(character)
+  const ownFly = shape
+    ? (shape.speed.fly ?? 0)
+    : character.sheet
+      ? ((deriveSheet(character.sheet).speeds as { fly?: number }).fly ?? 0)
+      : character.type === "npc"
+        ? (blockOf(character)?.speed.fly ?? 0)
+        : 0
+  return Math.max(ownFly, featureSpeed(character) ?? 0, spellFlySpeed(character) ?? 0)
+}
+
+/** Whether a flying creature can Hover (stays aloft even if Prone, Incapacitated, or Speed 0). */
+export function canHover(character: Roller): boolean {
+  const shape = shapeOf(character)
+  if (shape) return Boolean(shape.speed.hover)
+  if (character.type === "npc") return Boolean(blockOf(character)?.speed.hover)
+  return false
+}
+
 export function swimsFree(character: Roller): boolean {
   const shape = shapeOf(character)
   const speeds: { swim?: number; fly?: number } | undefined = shape ? shape.speed : character.sheet ? deriveSheet(character.sheet).speeds : character.type === "npc" ? blockOf(character)?.speed : undefined
@@ -205,7 +235,14 @@ export function moveToward(from: Point, to: Point, feet: number, stopShort = 0):
   const gap = between(from, to)
   const used = Math.max(0, Math.min(feet, gap - stopShort))
   if (used === 0) return { at: { ...from }, used: 0 }
-  return { at: { x: from.x + ((to.x - from.x) * used) / gap, y: from.y + ((to.y - from.y) * used) / gap }, used }
+  const ratio = used / gap
+  const z0 = from.z ?? 0
+  const z1 = to.z ?? 0
+  const z = z0 + (z1 - z0) * ratio
+  return {
+    at: { x: from.x + (to.x - from.x) * ratio, y: from.y + (to.y - from.y) * ratio, ...(Math.abs(z) > 1e-6 ? { z } : {}) },
+    used,
+  }
 }
 
 /**
@@ -331,7 +368,8 @@ export type Drop = { shape: Solid; feet: number; water?: boolean; label?: string
 export type Floor = { solids: readonly Solid[]; doors: readonly (readonly [Point, Point])[]; water?: Water; drops?: readonly Drop[]; waypoints?: readonly Point[] }
 
 const onSolid = (solid: Solid, point: Point): boolean => {
-  if (solid.kind === "circle") return between(solid, point) < solid.radius
+  if (solid.top !== undefined && (point.z ?? 0) >= solid.top) return false
+  if (solid.kind === "circle") return between2D(solid, point) < solid.radius
   const dx = point.x - solid.x
   const dy = point.y - solid.y
   const cos = Math.cos(solid.turn)

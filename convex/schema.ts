@@ -433,7 +433,7 @@ export default defineSchema({
         shape: v.optional(v.object({ form: v.string(), hours: v.number(), spell: v.optional(v.string()), by: v.optional(v.string()) })),
         // Whom a spell binds the character to, and the side they then fight on: a summoned creature, a dominated one.
         master: v.optional(v.object({ id: v.string(), spell: v.string(), side: v.union(v.literal("party"), v.literal("foe"), v.literal("none")), summoned: v.optional(v.literal(true)) })),
-        position: v.optional(v.object({ x: v.number(), y: v.number() })),
+        position: v.optional(v.object({ x: v.number(), y: v.number(), z: v.optional(v.number()) })),
         standingOrders: v.optional(v.record(v.string(), v.string())),
         inspiration: v.optional(v.object({ die: v.number(), by: v.string() })),
         heroicInspiration: v.optional(v.literal(true)),

@@ -451,11 +451,11 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Elevation, Flying and Falling",
-        note: "SRD falling damage, Slow Fall, Feather Fall and water dives run in the engine. Floor plans have no heights yet.",
+        note: "3D positions (z), 3D distance, Flyers held at height (falling if Prone/Incapacitated/Speed 0 without Hover), Slow Fall, Feather Fall and falling damage run in the engine. Floor plans have no levels yet.",
         milestones: [
           yes("Falling damage"),
-          no("Positions with height, and distance in 3D", 3),
-          no("Flyers held at a height", 3),
+          yes("Positions with height, and distance in 3D", 3),
+          yes("Flyers held at a height", 3),
           no("Floor plans with heights and levels", 8),
         ],
       },
