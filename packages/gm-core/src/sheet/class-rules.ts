@@ -359,6 +359,7 @@ export type Featured = Roller & {
   name: string
   type: string
   hitPoints?: number
+  tempHitPoints?: number
   healthPercent?: number
   dead?: true
   featureUses?: Record<string, number>

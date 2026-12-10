@@ -1,4 +1,4 @@
-import type { ClassId } from "@d20/srd"
+import type { ClassId, DamageTypeId } from "@d20/srd"
 import { classById } from "@d20/srd/classes"
 import { equipmentById } from "@d20/srd/equipment"
 import { magicItemRules } from "@d20/srd/magic-item-rules"
@@ -137,34 +137,65 @@ export function itemBonus(sheet: Sheet, to: BonusTarget): number {
   return itemBonusParts(sheet, to).reduce((sum, part) => sum + part.value, 0)
 }
 
+export type MagicWeaponExtraDamage = {
+  dice: string
+  type: DamageTypeId | "weapon"
+  /** If set, applies only against targets whose SRD monster type (lowercased) is in this list (e.g. ["dragon"]). */
+  vsTypes?: string[]
+}
+
+const CREATURE_TYPES = ["aberration", "beast", "celestial", "construct", "dragon", "elemental", "fey", "fiend", "giant", "humanoid", "monstrosity", "ooze", "plant", "undead"] as const
+
+function weaponExtraDamageOf(item: MagicItem): MagicWeaponExtraDamage[] {
+  if (!isWeapon(item) || !item.damage?.length) return []
+  const out: MagicWeaponExtraDamage[] = []
+  for (const entry of item.damage) {
+    if (entry.role !== "extra" || !entry.dice || entry.charges) continue
+    if (!entry.appliesWhen) {
+      out.push({ dice: entry.dice, type: entry.type as DamageTypeId | "weapon" })
+      continue
+    }
+    const lower = entry.appliesWhen.toLowerCase()
+    const matched = CREATURE_TYPES.filter((ct) => new RegExp(`\\b${ct}s?\\b`).test(lower))
+    if (matched.length && !lower.includes("20") && !lower.includes("ablaze") && !lower.includes("ranged")) {
+      out.push({ dice: entry.dice, type: entry.type as DamageTypeId | "weapon", vsTypes: matched })
+    }
+  }
+  return out
+}
+
 /**
- * The working magic weapon a hero wields as one of their weapons, by its equipment id, with its name and its bonuses to
- * attack and damage rolls: a Longsword +1 is `{ name: "Longsword +1", attack: 1, damage: 1 }`. None for a plain one.
+ * The working magic weapon a hero wields as one of their weapons, by its equipment id, with its name, its bonuses to
+ * attack and damage rolls, and any engine-run extra hit damage (Vicious Weapon, Frost Brand, Dragon Slayer, etc.).
+ * None for a plain weapon.
  */
-export function magicWeaponOf(sheet: Sheet, weaponId: string): { name: string; attack: number; damage: number } | undefined {
+export function magicWeaponOf(
+  sheet: Sheet,
+  weaponId: string
+): { name: string; attack: number; damage: number; extraDamage: MagicWeaponExtraDamage[] } | undefined {
   const owned = (sheet.items ?? []).find((entry) => {
     const item = magicItemById.get(entry.id)
     return entry.base === weaponId && !!item && isWeapon(item) && isActive(sheet, entry)
   })
   if (!owned) return undefined
+  const item = magicItemById.get(owned.id)!
   const bonus = (to: BonusTarget) => bonusesRun(owned).reduce((sum, each) => sum + (each.to === to ? each.value : 0), 0)
-  return { name: itemName(owned), attack: bonus("attack-rolls"), damage: bonus("damage-rolls") }
+  return { name: itemName(owned), attack: bonus("attack-rolls"), damage: bonus("damage-rolls"), extraDamage: weaponExtraDamageOf(item) }
 }
 
 /** Whether every effect of an item is a bonus the engine adds: the fields beyond them hold effects it does not run. */
 const OTHER_EFFECTS = ["conditionalBonuses", "charges", "saves", "checks", "damage", "spells", "spellEffects", "uses", "statBlocks", "tables", "activation", "untyped", "cursed", "consumable"] as const
 
 /**
- * Items whose typed fields are only bonuses, and whose text gives them more: Elven Chain's training, the Gloves of
- * Thievery being unseen, the Robe of the Archmagi's Armor Class, the Wand of the War Mage's
- * ignoring Half Cover.
+ * Items whose typed fields are only bonuses/extra damage, and whose text gives them more: the Gloves of Thievery being
+ * unseen and Holy Avenger's ally spell-resistance emanation.
  */
-const MORE_IN_TEXT = new Set(["elven-chain", "gloves-of-thievery", "robe-of-the-archmagi", "wand-of-the-war-mage-1-2-or-3"])
+const MORE_IN_TEXT = new Set(["gloves-of-thievery", "holy-avenger"])
 
 /**
- * How much of an item the engine runs. "run": every effect is a bonus it adds (Weapon +1, Ring of Protection). "partly
- * run": it adds the item's bonuses and the game master is told the rest (Dragon Slayer's +1 is run, its 3d6 against
- * a Dragon is told). "told": the game master is told it all by its text, and it changes no number (Bag of Holding).
+ * How much of an item the engine runs. "run": every effect is run by the engine (Weapon +1, Ring of Protection,
+ * Vicious Weapon, Dragon Slayer, Adamantine Armor, Robe of the Archmagi). "partly run": some effects run and the game
+ * master is told the rest. "told": the game master is told it all by its text, and it changes no number (Bag of Holding).
  */
 export function itemLabel(item: MagicItem): "run" | "partly run" | "told" {
   // A potion drunk, and an item's spells cast with its charges and uses, are labelled by what the engine runs of them
@@ -178,16 +209,20 @@ export function itemLabel(item: MagicItem): "run" | "partly run" | "told" {
   }
   const bonuses = typedBonuses(item, undefined)
   const ran = bonuses.filter((bonus) => runs(item, bonus.to))
-  // An item with no typed bonus whose text gives standing effects (./item-effects) is run in full when every sentence of
-  // its text is read: Gauntlets of Ogre Power. A sentence left unread is told: a Cloak of Elvenkind's Perception.
+  const weaponExtras = weaponExtraDamageOf(item)
+  const allDamageRun = !!item.damage?.length && weaponExtras.length === item.damage.length
   const read = readItem(item)
-  if (!ran.length && read.effects.length) return read.told.length ? "partly run" : "run"
-  if (!ran.length) return "told"
+  // An item with no typed bonus whose text gives standing effects (./item-effects) or weapon extra damage is run in full
+  // when every effect is accounted for: Gauntlets of Ogre Power, Adamantine Armor, Vicious Weapon.
+  if (!ran.length && !weaponExtras.length && read.effects.length) return read.told.length ? "partly run" : "run"
+  if (!ran.length && !weaponExtras.length) return "told"
+  const remainingOther = OTHER_EFFECTS.filter((field) => !(field === "damage" && allDamageRun))
   const more =
     ran.length < bonuses.length ||
     MORE_IN_TEXT.has(item.id) ||
-    OTHER_EFFECTS.some((field) => item[field] !== undefined) ||
-    (item.variants ?? []).some((variant) => Object.keys(variant).some((key) => !["name", "rarity", "bonuses"].includes(key)))
+    remainingOther.some((field) => item[field] !== undefined) ||
+    (item.variants ?? []).some((variant) => Object.keys(variant).some((key) => !["name", "rarity", "bonuses"].includes(key))) ||
+    (weaponExtras.length > 0 && !allDamageRun)
   return more ? "partly run" : "run"
 }
 

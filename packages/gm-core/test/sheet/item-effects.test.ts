@@ -76,44 +76,51 @@ test("Bracers of Defense give 2 to Armor Class only with no armor and no Shield"
   assert.equal(deriveSheet({ ...branka, armor: undefined, shield: false, items: bracers }).armorClass, 12)
 })
 
-test("a Cloak of Elvenkind gives Advantage on Stealth once attuned, and tells the rest", () => {
+test("a Cloak of Elvenkind gives Advantage on Stealth and Perception Disadvantage against the wearer once attuned", () => {
   const stealth = { kind: "skill", skill: "stealth" } as const
   const cloak: Sheet = { ...lyra, items: [{ id: "cloak-of-elvenkind", attuned: true }] }
   assert.deepEqual(sheetModes({ type: "pc", sheet: cloak }, stealth), [{ mode: "advantage", from: "Cloak of Elvenkind" }])
   assert.deepEqual(sheetModes({ type: "pc", sheet: { ...lyra, items: [{ id: "cloak-of-elvenkind" }] } }, stealth), [])
-  // Run in part: the game master is told the sentence whose Perception clause the game does not run.
+  // Run in full: both Stealth Advantage and Perception Disadvantage against the wearer are enforced by the engine.
   assert.equal(
     itemWords(cloak)[0],
-    'Cloak of Elvenkind, attuned. The game adds Advantage on Stealth Checks. The game runs nothing more of it. Its text: "While you wear this cloak, Wisdom (Perception) checks made to perceive you have Disadvantage, and you have Advantage on Dexterity (Stealth) checks."'
+    "Cloak of Elvenkind, attuned. The game adds Disadvantage on Perception Checks to Perceive You, Advantage on Stealth Checks."
   )
   // Run in full: no text is sent.
   assert.equal(itemWords({ ...lyra, items: [{ id: "goggles-of-night" }] })[0], "Goggles of Night. The game adds Darkvision 60 ft, or 60 ft more.")
 })
 
-test("of the 258 magic items, 26 are run, 76 run in part and 156 told, 13 of the run and 21 of the rest by their text", () => {
-  // Before the text was read: 13 fewer run in full and 21 fewer run in part, all of them told. Before ./item-use too,
-  // at substage I2: 6 run, 31 run in part and 221 told.
+test("of the 258 magic items, 48 are run, 74 run in part and 136 told", () => {
   const counts: Record<string, number> = {}
   for (const item of magicItems) counts[itemLabel(item)] = (counts[itemLabel(item)] ?? 0) + 1
-  assert.deepEqual(counts, { told: 156, run: 26, "partly run": 76 })
+  assert.deepEqual(counts, { told: 136, run: 48, "partly run": 74 })
   const read = (item: (typeof magicItems)[number]) => readItem(item).effects.length > 0
-  // The 13 the text moves to run in full.
   assert.deepEqual(
     magicItems.filter((item) => itemLabel(item) === "run" && read(item)).map((item) => item.id),
     [
+      "adamantine-armor",
       "amulet-of-health",
       "armor-of-resistance",
       "belt-of-giant-strength",
       "bracers-of-archery",
       "bracers-of-defense",
+      "brooch-of-shielding",
+      "cloak-of-elvenkind",
+      "elven-chain",
       "gauntlets-of-ogre-power",
       "goggles-of-night",
       "headband-of-intellect",
       "mantle-of-spell-resistance",
+      "mithral-armor",
       "periapt-of-proof-against-poison",
+      "ring-of-feather-falling",
+      "ring-of-free-action",
       "ring-of-resistance",
       "ring-of-swimming",
+      "robe-of-the-archmagi",
       "sentinel-shield",
+      "spellguard-shield",
+      "wand-of-the-war-mage-1-2-or-3",
     ]
   )
   // Why the rest are not run in full, by the first reason that holds.
@@ -137,12 +144,12 @@ test("of the 258 magic items, 26 are run, 76 run in part and 156 told, 13 of the
     reasons[`${label}: ${reason}`] = (reasons[`${label}: ${reason}`] ?? 0) + 1
   }
   assert.deepEqual(reasons, {
-    "partly run: typed bonuses run, the rest told": 31,
-    "partly run: standing effects read, sentences told": 21,
-    "partly run: used or cast in part (./item-use)": 24,
-    "told: consumable": 31,
+    "partly run: typed bonuses run, the rest told": 27,
+    "partly run: standing effects read, sentences told": 19,
+    "partly run: used or cast in part (./item-use)": 28,
+    "told: consumable": 19,
     "told: activated, charged or cast": 92,
-    "told: standing text the reader does not know": 33,
+    "told: standing text the reader does not know": 25,
   })
   // An item read in full sends no text, and one read in part only the sentences it did not read.
   assert.deepEqual(readItem(magicItems.find((item) => item.id === "gauntlets-of-ogre-power")!).told, [])

@@ -8,6 +8,7 @@ import { classCheckBonus, classCheckModes } from "./class-rules"
 import { type Afflicted, checkModesFrom, d20Penalty, hiddenEntry, isHidden } from "./conditions"
 import { deriveSheet } from "./derive"
 import type { ConditionChange } from "./harm"
+import { itemPerceptionDisadvantageAgainst } from "./item-effects"
 import { areEnemies } from "./sides"
 import { type Lighting, sightCheckModes } from "./sight"
 
@@ -45,11 +46,12 @@ const alert = (character: Hider): boolean => !isDown(character) && !hasFled(char
  * Passive Perception: 10 plus the Perception bonus, as the sheet or the stat block gives it, with 5 more for Advantage
  * on such checks and 5 less for Disadvantage (a Poisoned creature's), and Exhaustion's penalty taken off.
  */
-export function passivePerception(character: Hider, present?: readonly Afflicted[], lighting?: Lighting): number {
+export function passivePerception(character: Hider, present?: readonly Afflicted[], lighting?: Lighting, target?: Hider): number {
   const printed = character.sheet ? deriveSheet(character.sheet).passivePerception : character.type === "npc" ? blockOf(character)?.senses.passivePerception : undefined
   const sources = [
     ...checkModesFrom(character, PERCEPTION, present, lighting),
     ...sightCheckModes(character, PERCEPTION, "sight", present, lighting),
+    ...itemPerceptionDisadvantageAgainst(target?.sheet),
   ]
   const mode = combineModes(sources.map((source) => source.mode))
   return (printed ?? 10) - d20Penalty(character) + (mode === "advantage" ? 5 : mode === "disadvantage" ? -5 : 0)
@@ -79,7 +81,7 @@ function noticer<T extends Hider>(hider: T, everyone: readonly T[], lighting?: L
   const total = hideTotal(hider)
   return everyone
     .filter((other) => other.id !== hider.id && areEnemies(other, hider) && alert(other))
-    .map((other) => ({ by: other.id, of: hider.id, passive: passivePerception(other, everyone, lighting), total }))
+    .map((other) => ({ by: other.id, of: hider.id, passive: passivePerception(other, everyone, lighting, hider), total }))
     .filter((seen) => seen.passive >= total)
     .sort((a, b) => b.passive - a.passive)[0]
 }
@@ -113,6 +115,7 @@ export function searchRoll<T extends Hider>(character: T, everyone: readonly T[]
     ...checkModesFrom(character, PERCEPTION, everyone, lighting),
     ...checkModesFromActions(character, PERCEPTION, everyone),
     ...sightCheckModes(character, PERCEPTION, "sight", everyone, lighting),
+    ...(hidden.every((h) => itemPerceptionDisadvantageAgainst(h.sheet).length > 0) ? itemPerceptionDisadvantageAgainst(hidden[0].sheet) : []),
   ]
   return {
     check: PERCEPTION,

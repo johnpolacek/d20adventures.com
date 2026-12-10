@@ -302,7 +302,7 @@ export const visionThemes: VisionTheme[] = [
           yes("Tool proficiencies on the hero sheet, with tool checks", 3),
           no("90% of spells run fully in the engine (89 of 339 today)", 8),
           no("Every special monster action read by the engine (70 of 146 today; 63 of 82 Legendary options)", 8),
-          no("Magic items run in the engine (26 of 258 today)", 8),
+          no("Magic items run in the engine (48 of 258 today)", 8),
         ],
       },
       {

@@ -29,7 +29,7 @@ import { deriveSheet, type StatPart, trainedWith } from "./derive"
 import { criticalFrom, type OncePerTurn, usedThisTurn } from "./feature-rules"
 import type { ConditionChange } from "./harm"
 import { type BlockRider, blockRidersOnHit, blockRiderWords, chargeOf, noLargerThan, type RiderHeld, readRiders, STAT_BLOCK_RIDER } from "./hit-riders"
-import { itemTrainsWith, itemWeaponDamage } from "./item-effects"
+import { itemBlocksCrits, itemTrainsWith, itemWeaponDamage } from "./item-effects"
 import { magicWeaponOf } from "./items"
 import { typesTaken } from "./monster-traits"
 import { applyPoisonOnHit, type PoisonHitResult } from "./poisons"
@@ -183,11 +183,17 @@ export function attackBonusParts(character: Roller, attack: Attack): StatPart[] 
 export function withMagicWeapon(sheet: Sheet, attack: Attack): Attack {
   const magic = magicWeaponOf(sheet, attack.id)
   const added = (magic?.damage ?? 0) + itemWeaponDamage(sheet, attack.id)
+  const unconditional = (magic?.extraDamage ?? []).filter((entry) => !entry.vsTypes)
   if (!magic && !added) return attack
   const [part, ...rest] = attack.damage
   const own = part?.dice ? parseDice(part.dice) : undefined
   const raised = !part ? [] : own ? [{ ...part, dice: signed(`${own.count}d${own.sides}`, own.bonus + added) }] : [{ ...part, amount: Math.max(0, (part.amount ?? 0) + added) }]
-  return { ...attack, name: magic?.name ?? attack.name, bonus: attack.bonus + (magic?.attack ?? 0), damage: [...raised, ...rest] }
+  const baseType = part?.type ?? "bludgeoning"
+  const extras: DamagePart[] = unconditional.map((entry) => ({
+    dice: entry.dice,
+    type: entry.type === "weapon" ? baseType : entry.type,
+  }))
+  return { ...attack, name: magic?.name ?? attack.name, bonus: attack.bonus + (magic?.attack ?? 0), damage: [...raised, ...rest, ...extras] }
 }
 
 /** The mastery property a hero can use with a weapon: the weapon's own, when its kind is one their Weapon Mastery feature names. "vex", or none. */
@@ -604,7 +610,9 @@ export function rollAttack(args: Omit<StrikeArgs<Target>, "rules" | "present">):
   // A hero's own feature or feat may still turn a miss (Peerless Aim), and last Heroic Inspiration's reroll.
   const rescue = attackRescued({ attacker: args.attacker, target: args.target, roll: lifted, extra: inspired ?? 0, d20: () => args.roll(20) })
   const settled = rescue?.roll ?? lifted
-  const roll = settled.hit && !settled.critical && criticalWhenHit(args.target, isNear(args.attacker, args.target, attack.kind)) ? { ...settled, critical: true } : settled
+  const promoted = settled.hit && !settled.critical && criticalWhenHit(args.target, isNear(args.attacker, args.target, attack.kind)) ? { ...settled, critical: true } : settled
+  // Adamantine Armor: any Critical Hit against the wearer becomes a normal hit (still hits on a natural 20).
+  const roll = promoted.critical && itemBlocksCrits(args.target.sheet) ? { ...promoted, critical: false } : promoted
   return { attack, roll, ...(inspired === undefined ? {} : { inspired }), ...(rescue ? { rescued: { feature: rescue.feature, first: lifted } } : {}) }
 }
 
@@ -692,8 +700,21 @@ export function landBlow<T extends Target>(
       },
     }))
   const damageReductions = spellWeaponMods.filter(({ damage: d }) => d.subtract)
+  // Conditional magic weapon extra damage against matching creature types (Dragon Slayer, Giant Slayer, Holy Avenger, etc.).
+  const magicWeapon = args.attacker.sheet ? magicWeaponOf(args.attacker.sheet, attack.id) : undefined
+  const targetMonsterType = args.target.type === "npc" ? blockOf(args.target)?.type.toLowerCase() : undefined
+  const baseType = attack.damage[0]?.type ?? "bludgeoning"
+  const slayerExtra =
+    magicWeapon && targetMonsterType
+      ? magicWeapon.extraDamage
+          .filter((entry) => entry.vsTypes?.includes(targetMonsterType))
+          .map((entry) => ({
+            name: magicWeapon.name,
+            damage: { dice: entry.dice, type: entry.type === "weapon" ? baseType : entry.type },
+          }))
+      : []
   // The mark's die may be another by the attacker's feature (Foe Slayer's d10).
-  const extra = [...features, ...markDamage(args.attacker.id, args.target, (spellId) => classMarkDie(args.attacker, spellId)), ...enchanted]
+  const extra = [...features, ...markDamage(args.attacker.id, args.target, (spellId) => classMarkDie(args.attacker, spellId)), ...enchanted, ...slayerExtra]
   const savage = weapon && !!args.attacker.sheet && deriveSheet(args.attacker.sheet).feats.includes("savage-attacker") && !usedThisTurn(args.attacker, "savage-attacker", args.turnOf)
   const own = damageOnHit(attack, { mode: roll.mode, attacker: args.attacker, target: args.target, before, maximum: stats.hitPointMaximum, charged: args.charged })
   const dealt = retyped ? own.map((part) => ({ ...part, type: retyped })) : own

@@ -1,13 +1,16 @@
 import { magicItemById } from "@d20/srd/magic-items"
 import { damageTaken, defensesOf, parseDice, rollDamage } from "./attack"
 import { type BonusAction, type BonusActionRule, classKeepsCharges, type Featured, type FeatureUse } from "./class-rules"
+import { withCondition, withoutCondition } from "./conditions"
 import { withDamage, withHealing } from "./death"
+import { deriveSheet } from "./derive"
 import type { Harm } from "./harm"
 import { hitPointsOf } from "./hit-points"
 import { article, chargesData, chargesOf, type ItemCost, isDrunk, menuId, potionActionsOf, potionEffect, withEntry, withField, withOneUsed } from "./item-use"
 import { itemName, itemOf, textLine } from "./items"
 import type { Sheet } from "./sheet"
 import { placedOf, within } from "./space"
+import { withSpellEffect } from "./spell-effects"
 
 /**
  * Spending a magic item, by the SRD 5.2.1: a potion drunk or given as a Bonus Action, an item's charges and uses spent,
@@ -73,6 +76,57 @@ export function drinkPotion(args: { characters: Featured[]; actor: Featured; act
     after = withDamage(after, amount, { types: [effect.type] }).character
     harm = [{ target: drinker.id, kind: "damage", dice: part?.dice ?? [], sides: part?.sides, bonus: part?.bonus ?? 0, type: effect.type, amount }]
     fact = `${who} and takes ${amount} ${effect.type} damage${standingWords(after)}. The game runs nothing more of it. Its text: "${textLine(found.item)}"`
+  } else if (effect.kind === "cure") {
+    const cleared: string[] = []
+    for (const cond of effect.conditions) {
+      const res = withoutCondition(after, cond)
+      if (res.ended) {
+        after = res.character
+        cleared.push(cond)
+      }
+    }
+    if (effect.clearsExhaustion) {
+      const res = withoutCondition(after, "exhaustion")
+      if (res.ended) {
+        after = res.character
+        cleared.push("exhaustion")
+      }
+    }
+    const curedText = cleared.length ? ` and ends ${cleared.join(", ")}` : " (no listed conditions were active)"
+    fact = effect.full ? `${who}${curedText}.` : `${who}${curedText}. Its text: "${textLine(found.item)}"`
+  } else if (effect.kind === "heroism") {
+    after = { ...after, tempHitPoints: Math.max(after.tempHitPoints ?? 0, effect.tempHp) }
+    after = withSpellEffect(after, { spell: "bless", by: after.id })
+    fact = `${who}, gaining ${effect.tempHp} Temporary Hit Points and the effect of Bless for 1 hour (no Concentration).`
+  } else if (effect.kind === "invisibility") {
+    after = withCondition(after, { id: "invisible", spell: "invisibility", span: "lasting" }).character
+    fact = `${who} and becomes Invisible for 1 hour (ends early if they attack, deal damage, or cast a spell).`
+  } else if (effect.kind === "invulnerability") {
+    after = withSpellEffect(after, { spell: "potion-of-invulnerability", by: after.id, turns: 10 })
+    fact = `${who} and gains Resistance to all damage for 1 minute.`
+  } else if (effect.kind === "resistance") {
+    if (effect.damageType) {
+      after = withSpellEffect(after, { spell: "potion-of-resistance", by: after.id, choice: effect.damageType })
+      fact = `${who} and gains Resistance to ${effect.damageType} damage for 1 hour.`
+    } else {
+      fact = `${who}. Its text: "${textLine(found.item)}"`
+    }
+  } else if (effect.kind === "speed") {
+    after = withSpellEffect(after, { spell: "haste", by: after.id, turns: 10 })
+    fact = `${who} and gains the effect of Haste for 1 minute (no Concentration, no lethargy).`
+  } else if (effect.kind === "climbing") {
+    after = withSpellEffect(after, { spell: "potion-of-climbing", by: after.id })
+    fact = `${who} and gains a Climb Speed equal to their Speed for 1 hour.`
+  } else if (effect.kind === "flying") {
+    const walk = after.sheet ? deriveSheet(after.sheet).speed : 30
+    after = withSpellEffect(after, { spell: "potion-of-flying", by: after.id, amount: walk })
+    fact = `${who} and gains a Fly Speed of ${walk} feet for 1 hour.`
+  } else if (effect.kind === "size") {
+    after = withSpellEffect(after, { spell: "enlarge-reduce", by: after.id, choice: effect.mode })
+    fact =
+      effect.mode === "enlarge"
+        ? `${who} and grows one size larger (Enlarge effect for 10 minutes, no Concentration).`
+        : `${who} and shrinks one size smaller (Reduce effect for 1d4 hours, no Concentration).`
   } else fact = `${who}. The game does not run it, so it changes no number. Its text: "${textLine(found.item)}"`
   const changed = self ? [after] : [after, giver]
   return {

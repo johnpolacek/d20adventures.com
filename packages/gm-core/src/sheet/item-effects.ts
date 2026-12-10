@@ -63,6 +63,30 @@ export type ItemEffect =
   | { kind: "unarmored-armor-class"; value: number }
   /** Training with these weapons, by equipment id, and a bonus to their damage rolls. */
   | { kind: "weapons"; weapons: string[]; damage: number }
+  /** Any Critical Hit against the wearer becomes a normal hit (Adamantine Armor). */
+  | { kind: "no-crits" }
+  /** Armor imposes no Stealth Disadvantage and has no Strength requirement (Mithral Armor). */
+  | { kind: "mithral-armor" }
+  /** Wearer is considered trained with the worn armor (Elven Chain). */
+  | { kind: "armor-proficiency" }
+  /** Unarmored base Armor Class formula `base + Dex` while wearing no armor (Robe of the Archmagi). */
+  | { kind: "unarmored-ac-base"; base: number }
+  /** Spell attack rolls against the wearer have Disadvantage (Spellguard Shield). */
+  | { kind: "spell-attack-disadvantage" }
+  /** Immunity to damage from a named spell (Brooch of Shielding's Magic Missile). */
+  | { kind: "spell-immunity"; spell: string }
+  /** Ignore Half Cover on spell attack rolls (Wand of the War Mage). */
+  | { kind: "ignore-half-cover-spells" }
+  /** Wisdom (Perception) checks made to perceive the wearer have Disadvantage (Cloak of Elvenkind). */
+  | { kind: "perception-disadvantage-against" }
+  /** Difficult Terrain does not cost extra movement (Ring of Free Action). */
+  | { kind: "ignore-difficult-terrain" }
+  /** Magic cannot reduce Speeds or inflict listed conditions (Ring of Free Action). */
+  | { kind: "magic-condition-immunity"; conditions: ConditionId[] }
+  /** Take no damage from falling (Ring of Feather Falling). */
+  | { kind: "no-fall-damage" }
+  /** Reduce incoming damage of `type` by `dice` (Ring of Warmth). */
+  | { kind: "damage-reduction"; type: DamageTypeId; dice: string }
 
 /** What the reader made of an item's text: the effects it read, and the sentences it did not, which are told. */
 export type ItemReading = { effects: ItemEffect[]; told: string[] }
@@ -161,6 +185,13 @@ function readClause(clause: string, item: MagicItem): ItemEffect[] | undefined {
     return condition ? [{ kind: "save-advantage", against: condition as ConditionId }] : undefined
   }
   if ((found = /^you have Advantage on saving throws against spells( and other magical effects)?$/.exec(text))) return [{ kind: "save-advantage", against: found[1] ? "magic" : "spells" }]
+  if (text === "spell attack rolls have Disadvantage against you") return [{ kind: "spell-attack-disadvantage" }]
+  if (text === "you have Immunity to damage from the Magic Missile spell") return [{ kind: "spell-immunity", spell: "magic-missile" }]
+  if (text === "you ignore Half Cover when making a spell attack roll") return [{ kind: "ignore-half-cover-spells" }]
+  if (text === "Wisdom (Perception) checks made to perceive you have Disadvantage") return [{ kind: "perception-disadvantage-against" }]
+  if (text === "Difficult Terrain doesn’t cost you extra movement") return [{ kind: "ignore-difficult-terrain" }]
+  if (text === "magic can neither reduce any of your Speeds nor cause you to have the Paralyzed or Restrained condition")
+    return [{ kind: "magic-condition-immunity", conditions: ["paralyzed", "restrained"] }]
   if ((found = /^you have Advantage on (.+)$/.exec(text))) return advantageOn(found[1])
   return undefined
 }
@@ -169,7 +200,14 @@ function readClause(clause: string, item: MagicItem): ItemEffect[] | undefined {
 const JUDGED_ARMOR_CLASS = new Set(["if you are wearing no armor and using no Shield"])
 
 // Sentences that state no rule, by their exact words: what the item looks like.
-const NO_RULE = new Set(["This delicate silver chain has a brilliant-cut black gem pendant.", "The Shield is emblazoned with a symbol of an eye."])
+const NO_RULE = new Set([
+  "This delicate silver chain has a brilliant-cut black gem pendant.",
+  "The Shield is emblazoned with a symbol of an eye.",
+  "This suit of armor is reinforced with adamantine, one of the hardest substances in existence.",
+  "Mithral is a light, flexible metal.",
+  "Armor made of this substance can be worn under normal clothes.",
+  "This elegant garment is made from exquisite cloth and adorned with runes.",
+])
 // The sentence that opens a list of properties: "This rod has the following properties."
 const PROPERTIES = /^This \w+ has the following properties\.$/
 
@@ -205,6 +243,27 @@ const unread: SentenceReading = { effects: [], whole: false }
 function readSentence(sentence: string, item: MagicItem, last: ItemEffect[] | undefined): SentenceReading {
   const said = (holds: boolean | undefined): SentenceReading => (holds ? { effects: [], whole: true } : unread)
   if (NO_RULE.has(sentence) || HEADING.test(sentence) || BENEFITS.test(sentence) || PROPERTIES.test(sentence)) return said(true)
+  if (sentence === "While you’re wearing it, any Critical Hit against you becomes a normal hit.")
+    return { effects: [{ kind: "no-crits" }], whole: true }
+  if (sentence === "If the armor normally imposes Disadvantage on Dexterity (Stealth) checks or has a Strength requirement, the mithral version of the armor doesn’t.")
+    return { effects: [{ kind: "mithral-armor" }], whole: true }
+  if (sentence === "You are considered trained with this armor even if you lack training with Medium or Heavy armor.")
+    return { effects: [{ kind: "armor-proficiency" }], whole: true }
+  const unarmoredBase = /^If you aren’t wearing armor, your base Armor Class is (\d+) plus your Dexterity modifier\.$/.exec(sentence)
+  if (unarmoredBase) return { effects: [{ kind: "unarmored-ac-base", base: Number(unarmoredBase[1]) }], whole: true }
+  if (sentence === "When you fall while wearing this ring, you descend 60 feet per round and take no damage from falling.")
+    return { effects: [{ kind: "no-fall-damage" }], whole: true }
+  const dmgReduce = /^If you take ([A-Za-z]+) damage while wearing this ring, the ring reduces the damage you take by (\d+d\d+)\.$/.exec(sentence)
+  if (dmgReduce) {
+    const type = DAMAGE_TYPES.get(dmgReduce[1].toLowerCase()) as DamageTypeId | undefined
+    if (type) return { effects: [{ kind: "damage-reduction", type, dice: dmgReduce[2] }], whole: true }
+  }
+  if (sentence === "While you wear this ring, Difficult Terrain doesn’t cost you extra movement.")
+    return { effects: [{ kind: "ignore-difficult-terrain" }], whole: true }
+  if (sentence === "In addition, magic can neither reduce any of your Speeds nor cause you to have the Paralyzed or Restrained condition.")
+    return { effects: [{ kind: "magic-condition-immunity", conditions: ["paralyzed", "restrained"] }], whole: true }
+  if (sentence === "In addition, you ignore Half Cover when making a spell attack roll.")
+    return { effects: [{ kind: "ignore-half-cover-spells" }], whole: true }
   if (CHOSEN.test(sentence)) return said(last?.some((effect) => effect.kind === "chosen-resistance"))
   const floor = FLOOR.exec(sentence)
   if (floor) {
@@ -393,6 +452,48 @@ export const itemTrainsWith = (sheet: Sheet, weaponId: string): boolean => kinds
 /** What the hero's items add to the damage rolls of a weapon, by equipment id: Bracers of Archery's 2 with a Longbow. */
 export const itemWeaponDamage = (sheet: Sheet, weaponId: string): number => kinds(sheet, "weapons").reduce((sum, { effect }) => sum + (effect.weapons.includes(weaponId) ? effect.damage : 0), 0)
 
+/** Whether a worn item turns Critical Hits against the wearer into normal hits (Adamantine Armor). */
+export const itemBlocksCrits = (sheet: Sheet | undefined): boolean => !!sheet && kinds(sheet, "no-crits").length > 0
+
+/** Whether the hero's worn armor is Mithral (no Stealth Disadvantage, no Strength requirement). */
+export const itemIsMithralArmor = (sheet: Sheet | undefined): boolean => !!sheet && kinds(sheet, "mithral-armor").length > 0
+
+/** Whether a worn magic armor grants training with itself (Elven Chain). */
+export const itemGrantsArmorProficiency = (sheet: Sheet | undefined): boolean => !!sheet && kinds(sheet, "armor-proficiency").length > 0
+
+/** Unarmored base Armor Class formulas granted by worn items (Robe of the Archmagi: 15 + Dex). */
+export const itemUnarmoredAcBase = (sheet: Sheet): { from: string; base: number }[] =>
+  kinds(sheet, "unarmored-ac-base").map(({ effect, from }) => ({ from, base: effect.base }))
+
+/** Disadvantage on spell attack rolls against the wearer (Spellguard Shield). */
+export const itemSpellDefenseModes = (sheet: Sheet | undefined): { mode: "disadvantage"; from: string }[] =>
+  sheet ? kinds(sheet, "spell-attack-disadvantage").map(({ from }) => ({ mode: "disadvantage" as const, from })) : []
+
+/** Whether a worn item grants immunity to damage from a named spell (Brooch of Shielding's Magic Missile). */
+export const itemWardsSpell = (sheet: Sheet | undefined, spellId: string): boolean =>
+  !!sheet && kinds(sheet, "spell-immunity").some(({ effect }) => effect.spell === spellId)
+
+/** Whether a held item lets the wearer ignore Half Cover on spell attack rolls (Wand of the War Mage). */
+export const itemIgnoresHalfCoverSpells = (sheet: Sheet | undefined): boolean => !!sheet && kinds(sheet, "ignore-half-cover-spells").length > 0
+
+/** Disadvantage on Perception checks to perceive the wearer (Cloak of Elvenkind). */
+export const itemPerceptionDisadvantageAgainst = (sheet: Sheet | undefined): { mode: "disadvantage"; from: string }[] =>
+  sheet ? kinds(sheet, "perception-disadvantage-against").map(({ from }) => ({ mode: "disadvantage" as const, from })) : []
+
+/** Whether a worn item prevents Difficult Terrain from costing extra movement (Ring of Free Action). */
+export const itemIgnoresDifficultTerrain = (sheet: Sheet | undefined): boolean => !!sheet && kinds(sheet, "ignore-difficult-terrain").length > 0
+
+/** Conditions that magic cannot inflict on the wearer (Ring of Free Action: Paralyzed, Restrained). */
+export const itemMagicConditionImmunities = (sheet: Sheet | undefined): ConditionId[] =>
+  sheet ? kinds(sheet, "magic-condition-immunity").flatMap(({ effect }) => effect.conditions) : []
+
+/** Whether a worn item prevents falling damage (Ring of Feather Falling). */
+export const itemBlocksFallDamage = (sheet: Sheet | undefined): boolean => !!sheet && kinds(sheet, "no-fall-damage").length > 0
+
+/** Incoming damage reductions granted by worn items (Ring of Warmth: -2d8 Cold). */
+export const itemDamageReductions = (sheet: Sheet | undefined): { from: string; type: DamageTypeId; dice: string }[] =>
+  sheet ? kinds(sheet, "damage-reduction").map(({ effect, from }) => ({ from, type: effect.type, dice: effect.dice })) : []
+
 /** Advantage the hero's items give an ability check with a skill, each with the item: a Cloak of Elvenkind's on Stealth. */
 export function itemCheckModes(sheet: Sheet | undefined, check: Check): { mode: "advantage"; from: string }[] {
   if (!sheet || check.kind !== "skill") return []
@@ -452,6 +553,30 @@ function effectWord(effect: ItemEffect): string {
       return `+${effect.value} to Armor Class with No Armor or Shield`
     case "weapons":
       return `Training with the ${listed(effect.weapons.map((id) => nameOf(equipment, id)))}, +${effect.damage} to Their Damage Rolls`
+    case "no-crits":
+      return "Critical Hits Become Normal Hits"
+    case "mithral-armor":
+      return "No Stealth Disadvantage or Strength Requirement"
+    case "armor-proficiency":
+      return "Trained with This Armor"
+    case "unarmored-ac-base":
+      return `Base Armor Class ${effect.base} + Dexterity Unarmored`
+    case "spell-attack-disadvantage":
+      return "Disadvantage on Spell Attacks Against You"
+    case "spell-immunity":
+      return `Immunity to ${titled(effect.spell)}`
+    case "ignore-half-cover-spells":
+      return "Ignore Half Cover on Spell Attacks"
+    case "perception-disadvantage-against":
+      return "Disadvantage on Perception Checks to Perceive You"
+    case "ignore-difficult-terrain":
+      return "Ignore Difficult Terrain"
+    case "magic-condition-immunity":
+      return `Magic Cannot Inflict ${listed(effect.conditions.map(titled))}`
+    case "no-fall-damage":
+      return "No Falling Damage"
+    case "damage-reduction":
+      return `Reduce ${titled(effect.type)} Damage by ${effect.dice}`
   }
 }
 
@@ -473,7 +598,10 @@ export function effectWords(owned: OwnedItem): string | undefined {
 export function damageTypeProblem(owned: OwnedItem): string | undefined {
   const found = itemOf(owned)
   if (!found) return undefined
-  const chosen = readItem(found.item).effects.find((effect) => effect.kind === "chosen-resistance")
+  const chosen =
+    found.item.id === "potion-of-resistance"
+      ? { kind: "chosen-resistance" as const, options: tableTypes(found.item) }
+      : readItem(found.item).effects.find((effect) => effect.kind === "chosen-resistance")
   const name = found.item.name
   if (!chosen) return owned.damageType ? `${name} takes no damage type` : undefined
   if (!owned.damageType) return `${name} gives Resistance to one damage type the GM chooses, and the sheet names none`

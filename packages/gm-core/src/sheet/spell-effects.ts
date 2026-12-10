@@ -1,11 +1,12 @@
 import type { AbilityId, ConditionId, DamageTypeId, SkillId } from "@d20/srd"
+import { damageTypeIds } from "@d20/srd"
 import type { Spell } from "@d20/srd/schema/spells"
 import { spellById } from "@d20/srd/spells"
 import { isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import type { Attack } from "./attack"
 import type { Check } from "./check"
 import type { ModeSource } from "./conditions"
-import { itemSaveModes } from "./item-effects"
+import { itemDamageReductions, itemSaveModes, itemWardsSpell } from "./item-effects"
 import { answerDowned, answerSaveLate, auraOnSaveLate, keepsConcentration, registerSizeDelta, registerSpellSpeeds } from "./late-rules"
 import { freedFrom } from "./masters"
 import { sameSide } from "./sides"
@@ -150,8 +151,18 @@ export function initiativeAdvantageBySpell(character: Bearer): boolean {
   return modes.includes("advantage") && !modes.includes("disadvantage")
 }
 
-/** Damage types a character resists while a spell is on them (./spell-rules `resistances`): Protection from Energy's chosen type. */
-export const spellResistances = (character: Bearer): DamageTypeId[] => [...new Set(effectsOf(character).flatMap(({ effect, spell }) => heldRule(spell.id)?.resistances?.(effect) ?? []))]
+/** Damage types a character resists while a spell or potion is on them (Protection from Energy, Potion of Invulnerability, Potion of Resistance). */
+export const spellResistances = (character: Bearer): DamageTypeId[] => {
+  const fromSpells = effectsOf(character).flatMap(({ effect, spell }) => heldRule(spell.id)?.resistances?.(effect) ?? [])
+  const fromPotions = (character.spellEffects ?? []).flatMap((effect): DamageTypeId[] => {
+    if (effect.spell === "potion-of-invulnerability") return [...damageTypeIds]
+    if (effect.spell === "potion-of-resistance" && effect.choice && (damageTypeIds as readonly string[]).includes(effect.choice)) {
+      return [effect.choice as DamageTypeId]
+    }
+    return []
+  })
+  return [...new Set([...fromSpells, ...fromPotions])]
+}
 
 /** Damage types a character is immune to while a spell is on them (./spell-rules `damageImmunities`): Mind Blank's Psychic. */
 export const spellDamageImmunities = (character: Bearer): DamageTypeId[] => [...new Set(effectsOf(character).flatMap(({ spell }) => heldRule(spell.id)?.damageImmunities ?? []))]
@@ -211,8 +222,9 @@ export const cannotReactBySpell = (character: Bearer): boolean => effectsOf(char
 /** Whether a character's spells make every healing die count its most: Beacon of Hope. */
 export const healsMost = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.healsMost)
 
-/** Whether a character's spells keep a spell off them: Shield, "and you take no damage from Magic Missile". */
-export const wardedFrom = (character: Bearer, spell: Spell): boolean => effectsOf(character).some(({ spell: held }) => !!heldRule(held.id)?.wards?.(spell))
+/** Whether a character's spells or worn magic items keep a spell off them (Shield, Brooch of Shielding vs Magic Missile). */
+export const wardedFrom = (character: Bearer, spell: Spell): boolean =>
+  effectsOf(character).some(({ spell: held }) => !!heldRule(held.id)?.wards?.(spell)) || itemWardsSpell(character.sheet, spell.id)
 
 /**
  * A hit by an attack roll on one whose spell may take it in their place (Mirror Image's duplicates): the first of their
@@ -285,10 +297,15 @@ registerSizeDelta((character) => sizeDeltaFromSpells(character as Bearer))
 export const speedBonusFromSpells = (character: Bearer): number =>
   effectsOf(character).reduce((sum, { spell }) => sum + (heldRule(spell.id)?.speedBonus ?? 0), 0)
 export const flySpeedFromSpells = (character: Bearer): number | undefined => {
-  const speeds = effectsOf(character).flatMap(({ spell }) => (heldRule(spell.id)?.flySpeed ? [heldRule(spell.id)?.flySpeed as number] : []))
+  const speeds = [
+    ...effectsOf(character).flatMap(({ spell }) => (heldRule(spell.id)?.flySpeed ? [heldRule(spell.id)?.flySpeed as number] : [])),
+    ...(character.spellEffects ?? []).flatMap((effect) => (effect.spell === "potion-of-flying" ? [effect.amount ?? 30] : [])),
+  ]
   return speeds.length ? Math.max(...speeds) : undefined
 }
-export const climbSpeedFromSpells = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.climbSpeed)
+export const climbSpeedFromSpells = (character: Bearer): boolean =>
+  effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.climbSpeed) ||
+  (character.spellEffects ?? []).some((effect) => effect.spell === "potion-of-climbing")
 export const jumpBonusFromSpells = (character: Bearer): number =>
   Math.max(0, ...effectsOf(character).map(({ spell }) => heldRule(spell.id)?.jumpBonus ?? 0))
 
@@ -322,6 +339,13 @@ export function applySpellDamageReduction<T extends Bearer & { turnEffects?: rea
       ? { ...target, turnEffects: [...(target.turnEffects ?? []).filter((entry) => entry.id !== mark), { id: mark, by: effect.by, turns: 1 }] }
       : target
     return { target: nextTarget, amount: amount - reduced, reduced, from: spell.name }
+  }
+  for (const reduction of itemDamageReductions(target.sheet)) {
+    if (!damageTypes.includes(reduction.type)) continue
+    const match = /^(\d+)d(\d+)$/.exec(reduction.dice)
+    const rolled = match ? Array.from({ length: Number(match[1]) }, () => roll(Number(match[2]))).reduce((sum, die) => sum + die, 0) : 0
+    const reduced = Math.min(amount, Math.max(0, rolled))
+    return { target, amount: amount - reduced, reduced, from: reduction.from }
   }
   return { target, amount, reduced: 0 }
 }

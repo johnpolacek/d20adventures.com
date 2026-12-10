@@ -34,7 +34,7 @@ import { deriveSheet, pickedFreeCasts, slotsAt } from "./derive"
 import { floorInPlay } from "./floor-areas"
 import type { ConditionChange, Harm } from "./harm"
 import { hitPointsOf } from "./hit-points"
-import { itemSaveModes } from "./item-effects"
+import { itemBlocksCrits, itemIgnoresHalfCoverSpells, itemSaveModes, itemSpellDefenseModes } from "./item-effects"
 import { withItemCastSpent } from "./item-spend"
 import { type ItemCasting, type ItemCost, itemCastCost, itemCastingWords, itemSpellsOf } from "./item-use"
 import { itemBonus } from "./items"
@@ -765,8 +765,13 @@ export function castSpell<T extends Castee>(args: {
   const pickedChoice = args.choice ?? (args.again ? heldEffect?.choice : undefined)
   const choice = rule?.choice ? (pickedChoice && rule.choice.values.includes(pickedChoice) ? pickedChoice : rule.choice.values[0]) : undefined
   const targets = [...new Set(args.targets)].filter((id) => find(id)).slice(0, args.measured && (areaOfSpell(spell) || rule?.stays?.wall) ? rule?.count : targetLimit(spell, slot, level, caster))
-  // A spell whose one taken gains no benefit from cover (Sacred Flame).
-  const covered = (id: string) => (rule?.ignoresCover ? 0 : coverBonus(args.cover?.[id] ?? "none"))
+  // A spell whose one taken gains no benefit from cover (Sacred Flame), and Wand of the War Mage ignoring Half Cover on spell attacks.
+  const covered = (id: string, spellAttack = false) => {
+    if (rule?.ignoresCover) return 0
+    const cover = args.cover?.[id] ?? "none"
+    if (spellAttack && cover === "half" && itemIgnoresHalfCoverSpells(caster.sheet)) return 0
+    return coverBonus(cover)
+  }
   const saves: SaveRoll[] = []
   const harm: Harm[] = []
   const conditions: ConditionChange[] = []
@@ -1033,11 +1038,12 @@ export function castSpell<T extends Castee>(args: {
       if (target.dead) continue
       const bare = combatStatsOf(target)?.armorClass
       if (bare === undefined) throw new Error(`${target.name} has no sheet or stat block to attack.`)
-      const armorClass = bare + covered(target.id)
+      const armorClass = bare + covered(target.id, true)
       const mode = args.mode ?? "normal"
       const dice = ray === 0 ? [...(args.attackDice ?? [])] : []
       while (dice.length < (mode === "normal" ? 1 : 2)) dice.push(args.d20())
-      const roll = resolveAttack({ dice, bonus: casting.attackBonus - d20Penalty(caster), armorClass, mode, adds: rollAdds(caster, "attack-rolls", args.roll, undefined, { spell: true }) })
+      const rawRoll = resolveAttack({ dice, bonus: casting.attackBonus - d20Penalty(caster), armorClass, mode, adds: rollAdds(caster, "attack-rolls", args.roll, undefined, { spell: true }) })
+      const roll = rawRoll.critical && itemBlocksCrits(target.sheet) ? { ...rawRoll, critical: false } : rawRoll
       let attack: SpellAttack = { target: target.id, roll, taken: 0 }
       const what = `${caster.name}'s ${spell.name}${rays > 1 ? ` (ray ${ray + 1} of ${rays})` : ""}`
       // A spell on the target may take the hit in their place (Mirror Image's duplicates).
@@ -1483,6 +1489,7 @@ export function spellAttackModes(caster: Bearer, target: Bearer, spell: Spell, p
     ...attackModesFrom(caster, target, isNear(caster, target, spell.attack ?? "ranged"), present, lighting),
     ...attackModesFromActions(caster, target, present),
     ...classSpellAttackModes(caster, spell),
+    ...itemSpellDefenseModes(target.sheet),
     // Lighting, Darkness, or an area that hides one from the other (./sight).
     ...obscuredModes(caster, target, present, lighting),
   ]

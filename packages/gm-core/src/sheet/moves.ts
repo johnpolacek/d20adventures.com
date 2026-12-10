@@ -3,6 +3,7 @@ import { isAway, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import { movementEffects } from "./actions"
 import type { Afflicted } from "./conditions"
 import { floorAreas, floorInPlay, fogBlocked, roughGround, sightBlocked } from "./floor-areas"
+import { itemIgnoresDifficultTerrain } from "./item-effects"
 import type { EncounterFloor, Place } from "./placement"
 import { type RoomSpot, roomSpot } from "./room"
 import { sameSide } from "./sides"
@@ -137,7 +138,7 @@ export function takeMove(args: {
   // The walls that stand in play, and the ground that costs more to cross (./floor-areas: Wall of Force, Web).
   const everyone = [args.mover, ...args.others]
   const floor = floorInPlay(args.floor, everyone)
-  const rough = roughGround(floorAreas(everyone))
+  const rough = itemIgnoresDifficultTerrain(args.mover.sheet) ? [] : roughGround(floorAreas(everyone))
   // Over a rail, a sill or a crate no taller than they stand, at climbing's cost.
   const climb = climbOf(args.mover)
   // Across water at swimming's cost, unless they have a Swim Speed. They go into it only to reach a place or someone in it.

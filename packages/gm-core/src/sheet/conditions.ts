@@ -4,7 +4,7 @@ import { hasFled, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import { blockOf } from "./blocks"
 import type { Check } from "./check"
 import { CONDITION_SPANS, type ConditionEntry, type ConditionSpan } from "./condition-entry"
-import { itemConditionImmunities } from "./item-effects"
+import { itemConditionImmunities, itemMagicConditionImmunities } from "./item-effects"
 import { featureImmunities } from "./late-rules"
 import { packTacticsModes, sunlightSensitivityModes } from "./monster-traits"
 import type { Sheet } from "./sheet"
@@ -291,6 +291,7 @@ export function immuneTo(character: Afflicted, id: ConditionId, spell?: string, 
     spellImmunities(character).includes(id) ||
     shutOutBySpell(character, id, spell) ||
     (!!character.sheet && itemConditionImmunities(character.sheet).includes(id)) ||
+    (!!spell && !!character.sheet && itemMagicConditionImmunities(character.sheet).includes(id)) ||
     featureImmunities(character, present).includes(id)
   )
 }

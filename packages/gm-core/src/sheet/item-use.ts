@@ -1,4 +1,4 @@
-import type { AbilityId, DamageTypeId } from "@d20/srd"
+import type { AbilityId, ConditionId, DamageTypeId } from "@d20/srd"
 import { magicItemById } from "@d20/srd/magic-items"
 import type { ItemSpell, MagicItem } from "@d20/srd/schema/magic-items"
 import type { Spell } from "@d20/srd/schema/spells"
@@ -60,13 +60,34 @@ export const menuId = (owned: OwnedItem) =>
 // Potions
 
 /**
- * What drinking a potion does, as far as the engine runs it. "healing": the hero regains the potion's own dice, a
- * Potion of Healing's 2d4 + 2 and its greater, superior and supreme kinds'. "damage": the drinker takes typed damage, a
- * Potion of Poison's 4d6 Poison, and the rest is told. "told": the game master tells it all from its text.
+ * What drinking a potion does, as far as the engine runs it.
+ * - "healing": Potion of Healing (2d4+2 / greater / superior / supreme).
+ * - "damage": Potion of Poison (4d6 Poison; save is told).
+ * - "cure": Elixir of Health (ends Blinded, Deafened, Paralyzed, Poisoned) or Potion of Vitality (ends Exhaustion & Poisoned).
+ * - "heroism": Potion of Heroism (10 Temporary HP + Bless for 1 hour, no Concentration).
+ * - "invisibility": Potion of Invisibility (Invisible condition for 1 hour, ends on attack/damage/cast).
+ * - "invulnerability": Potion of Invulnerability (Resistance to all damage for 1 minute).
+ * - "resistance": Potion of Resistance (Resistance to chosen damage type for 1 hour).
+ * - "speed": Potion of Speed (Haste for 1 minute, no Concentration, no lethargy).
+ * - "climbing": Potion of Climbing (Climb Speed equal to Speed for 1 hour).
+ * - "flying": Potion of Flying (Fly Speed equal to Speed for 1 hour).
+ * - "told": the game master tells it all from its text.
  */
-export type PotionEffect = { kind: "healing"; dice: string } | { kind: "damage"; dice: string; type: DamageTypeId } | { kind: "told" }
+export type PotionEffect =
+  | { kind: "healing"; dice: string }
+  | { kind: "damage"; dice: string; type: DamageTypeId }
+  | { kind: "cure"; conditions: ConditionId[]; clearsExhaustion?: true; full: boolean }
+  | { kind: "heroism"; tempHp: number }
+  | { kind: "invisibility" }
+  | { kind: "invulnerability" }
+  | { kind: "resistance"; damageType?: DamageTypeId }
+  | { kind: "speed" }
+  | { kind: "climbing" }
+  | { kind: "flying" }
+  | { kind: "size"; mode: "enlarge" | "reduce" }
+  | { kind: "told" }
 
-/** What a potion does when drunk, by its typed data. */
+/** What a potion does when drunk, by its typed data and engine rules. */
 export function potionEffect(owned: OwnedItem): PotionEffect {
   const found = itemOf(owned)
   if (!found) return { kind: "told" }
@@ -74,7 +95,32 @@ export function potionEffect(owned: OwnedItem): PotionEffect {
   if (healing && !found.item.untyped?.includes("healing")) return { kind: "healing", dice: healing }
   const hurt = (found.variant?.damage ?? found.item.damage)?.find((entry) => entry.role === "to-user" && entry.dice && entry.type !== "weapon" && !entry.appliesWhen)
   if (hurt?.dice && hurt.type !== "weapon") return { kind: "damage", dice: hurt.dice, type: hurt.type }
-  return { kind: "told" }
+  switch (found.item.id) {
+    case "elixir-of-health":
+      return { kind: "cure", conditions: ["blinded", "deafened", "paralyzed", "poisoned"], full: true }
+    case "potion-of-vitality":
+      return { kind: "cure", conditions: ["poisoned"], clearsExhaustion: true, full: false }
+    case "potion-of-heroism":
+      return { kind: "heroism", tempHp: 10 }
+    case "potion-of-invisibility":
+      return { kind: "invisibility" }
+    case "potion-of-invulnerability":
+      return { kind: "invulnerability" }
+    case "potion-of-resistance":
+      return { kind: "resistance", ...(owned.damageType ? { damageType: owned.damageType } : {}) }
+    case "potion-of-speed":
+      return { kind: "speed" }
+    case "potion-of-climbing":
+      return { kind: "climbing" }
+    case "potion-of-flying":
+      return { kind: "flying" }
+    case "potion-of-growth":
+      return { kind: "size", mode: "enlarge" }
+    case "potion-of-diminution":
+      return { kind: "size", mode: "reduce" }
+    default:
+      return { kind: "told" }
+  }
 }
 
 /**
@@ -83,13 +129,24 @@ export function potionEffect(owned: OwnedItem): PotionEffect {
  */
 export const isDrunk = (item: MagicItem | undefined): boolean => item?.category === "potion" && !!item.activation?.includes("bonus-action")
 
-/** How much of a potion the engine runs, by its typed data: the label ./items gives it. */
+/** How much of a potion the engine runs, by its typed data and engine rules: the label ./items gives it. */
 export function potionLabel(item: MagicItem): "run" | "partly run" | "told" | undefined {
   if (item.category !== "potion") return undefined
   const variants = item.variants?.length ? item.variants.map((variant) => variant.name) : [undefined]
-  const effects = variants.map((variant) => potionEffect({ id: item.id, ...(variant ? { variant } : {}) }).kind)
-  if (effects.every((kind) => kind === "healing")) return "run"
-  return effects.some((kind) => kind !== "told") ? "partly run" : "told"
+  const effects = variants.map((variant) => potionEffect({ id: item.id, ...(variant ? { variant } : {}) }))
+  const isFull = (effect: PotionEffect) =>
+    effect.kind === "healing" ||
+    effect.kind === "heroism" ||
+    effect.kind === "invisibility" ||
+    effect.kind === "invulnerability" ||
+    effect.kind === "resistance" ||
+    effect.kind === "speed" ||
+    effect.kind === "climbing" ||
+    effect.kind === "flying" ||
+    effect.kind === "size" ||
+    (effect.kind === "cure" && effect.full)
+  if (effects.every(isFull)) return "run"
+  return effects.some((effect) => effect.kind !== "told") ? "partly run" : "told"
 }
 
 /** The potions a hero has that can be drunk now, each a Bonus Action on the read's menu with how many are left. */
@@ -330,6 +387,10 @@ function castable(item: MagicItem, entry: ItemSpell): boolean {
 const ENTRY_KEYS = new Set<string>(["id", "name", "page", "category", "base", "rarity", "attunement", "description"])
 
 export function usedParts(item: MagicItem): { label: "run" | "partly run" | "told"; fields: (keyof MagicItem)[] } | undefined {
+  // Spell Scroll casting is run by ./scrolls + ./item-use (copying into a spellbook is told).
+  if (item.id === "spell-scroll") {
+    return { label: "partly run", fields: (Object.keys(item) as (keyof MagicItem)[]).filter((key) => !ENTRY_KEYS.has(key)) }
+  }
   // A potion is labelled whole by what drinking it does: what it does beyond that is told with it.
   const potion = potionLabel(item)
   if (potion && item.consumable) return { label: potion, fields: (Object.keys(item) as (keyof MagicItem)[]).filter((key) => !ENTRY_KEYS.has(key)) }

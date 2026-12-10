@@ -15,7 +15,18 @@ import { skillById } from "@d20/srd/skills"
 import { spellById } from "@d20/srd/spells"
 import { subclassById } from "@d20/srd/subclasses"
 import { grantedSkills, type SpeciesEntry, speciesById } from "./house-species"
-import { itemCheckModes, itemImmunities, itemResistances, itemSenses, scorePartsWithItems, speedsWithItems, walkWithItemsParts } from "./item-effects"
+import {
+  itemCheckModes,
+  itemGrantsArmorProficiency,
+  itemImmunities,
+  itemIsMithralArmor,
+  itemResistances,
+  itemSenses,
+  itemUnarmoredAcBase,
+  scorePartsWithItems,
+  speedsWithItems,
+  walkWithItemsParts,
+} from "./item-effects"
 import { type Caster, itemBonusParts, itemProblems } from "./items"
 import type { Advancement, Sheet } from "./sheet"
 import { isToolId, toolProficienciesOf } from "./tools"
@@ -535,6 +546,11 @@ function armorClassOf(sheet: Sheet, parts: Parts, mods: Record<AbilityId, number
     ]
     const armorClass = sumParts(acParts)
     if (armorClass > best.armorClass) best = { armorClass, from: feature.name, parts: acParts }
+  }
+  for (const itemBase of itemUnarmoredAcBase(sheet)) {
+    const acParts: StatPart[] = [{ from: itemBase.from, value: itemBase.base }, ...(mods.dex !== 0 ? [{ from: "Dexterity", value: mods.dex }] : []), ...shieldParts]
+    const armorClass = sumParts(acParts)
+    if (armorClass > best.armorClass) best = { armorClass, from: itemBase.from, parts: acParts }
   }
   return best
 }
@@ -1154,7 +1170,8 @@ export function sheetProblems(sheet: Sheet): string[] {
   problems.push(...advancementProblems(sheet, parts))
 
   const training = armorTrainingOf(sheet, parts)
-  if (parts.armor && !training.some((kind) => kind === parts.armor?.category)) problems.push(`${cls.name} has no training with ${parts.armor.category} armor`)
+  if (parts.armor && !training.some((kind) => kind === parts.armor?.category) && !itemGrantsArmorProficiency(sheet))
+    problems.push(`${cls.name} has no training with ${parts.armor.category} armor`)
   if (sheet.shield && !training.includes("shields")) problems.push(`${cls.name} has no training with Shields`)
 
   problems.push(...originProblems(sheet, parts))
@@ -1317,7 +1334,7 @@ export function deriveSheet(sheet: Sheet): DerivedSheet {
     ...(perceptionModes.length ? [{ from: perceptionModes[0].from, value: 5 }] : []),
   ]
   const passivePerception = sumParts(passivePerceptionParts)
-  const tooHeavy = parts.armor?.strengthRequired !== undefined && abilityScores.str < parts.armor.strengthRequired
+  const tooHeavy = parts.armor?.strengthRequired !== undefined && abilityScores.str < parts.armor.strengthRequired && !itemIsMithralArmor(sheet)
   const options = chosen.features
   // A Wood Elf's lineage sets its Speed to 35 feet.
   const fasterLineage = chosen.species.reduce<{ name: string; speed: number } | undefined>(
@@ -1348,7 +1365,7 @@ export function deriveSheet(sheet: Sheet): DerivedSheet {
     armorTraining: armorTrainingOf(sheet, parts),
     weaponProficiencies: [...parts.class.weapons, ...options.flatMap((option) => option.weaponProficiencies ?? [])],
     toolProficiencies: toolProficienciesOf(sheet),
-    stealthDisadvantage: parts.armor?.stealthDisadvantage === true,
+    stealthDisadvantage: parts.armor?.stealthDisadvantage === true && !itemIsMithralArmor(sheet),
     feats: parts.feats.map((feat) => feat.id),
     classFeatures: parts.features.map((feature) => feature.id),
     cantrips: [...new Set([...(sheet.cantrips ?? []), ...speciesCantripsOf(sheet, parts), ...alwaysKnownOf(sheet, parts)])],

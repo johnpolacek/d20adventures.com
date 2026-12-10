@@ -6,6 +6,7 @@ import { z } from "zod"
 import { attacksOf } from "./attack"
 import { formatCopper } from "./coins"
 import { casterOf, deriveSheet } from "./derive"
+import { itemGrantsArmorProficiency } from "./item-effects"
 import { countOf } from "./item-use"
 import { attune, attunementLimitOf, endAttunement, itemName, itemProblems } from "./items"
 import {
@@ -177,7 +178,7 @@ export function equipArmor(sheet: Sheet, equipmentId: string | null, ctx: { inCo
 
   const derived = deriveSheet(next)
   const warnings: string[] = []
-  if (!derived.armorTraining.includes(armor.category)) {
+  if (!derived.armorTraining.includes(armor.category) && !itemGrantsArmorProficiency({ ...sheet, armor: equipmentId })) {
     warnings.push(`Not trained in ${armor.category} armor: Disadvantage on Strength and Dexterity D20 Tests, and cannot cast spells.`)
   }
   if (armor.strengthRequired && derived.abilityScores.str < armor.strengthRequired) {
