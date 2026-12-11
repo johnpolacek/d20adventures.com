@@ -26,8 +26,19 @@ export type Place = z.infer<typeof placeSchema>
 export const waterSchema = z.array(z.array(pointSchema).min(3))
 export type Water = z.infer<typeof waterSchema>
 
-// A set: what is solid, its doorways as a point just inside and one just outside, its labelled marks, and its water,
-// when it has any to swim in.
+// Static ground hazards extracted from 3D set props (hearths, braziers, frost patches, fallen stone rubble, wreckage),
+// in metres: a rotated rectangle (`hw`, `hd`, `ry`) or a circle (`r`).
+export const setHazardKindSchema = z.enum(["fire", "ice", "rubble"])
+export type SetHazardKind = z.infer<typeof setHazardKindSchema>
+
+export const setHazardSchema = z.discriminatedUnion("shape", [
+  z.object({ id: z.string(), kind: setHazardKindSchema, label: z.string(), shape: z.literal("rect"), x: z.number(), z: z.number(), hw: z.number(), hd: z.number(), ry: z.number() }).strict(),
+  z.object({ id: z.string(), kind: setHazardKindSchema, label: z.string(), shape: z.literal("circle"), x: z.number(), z: z.number(), r: z.number() }).strict(),
+])
+export type SetHazard = z.infer<typeof setHazardSchema>
+
+// A set: what is solid, its doorways as a point just inside and one just outside, its labelled marks, its water
+// when it has any to swim in, and its static ground hazards (fire, ice, rubble).
 export const setPlanSchema = z
   .object({
     id: z.string(),
@@ -36,6 +47,7 @@ export const setPlanSchema = z
     doors: z.array(z.tuple([pointSchema, pointSchema])),
     places: z.array(placeSchema),
     water: waterSchema.optional(),
+    hazards: z.array(setHazardSchema).optional(),
   })
   .strict()
 export type SetPlan = z.infer<typeof setPlanSchema>
@@ -64,7 +76,16 @@ export const encounterPlanSchema = z
 export type EncounterPlan = z.infer<typeof encounterPlanSchema>
 
 // The two joined: what a reader is handed.
-export const floorPlanSchema = encounterPlanSchema.extend({ title: z.string(), solids: setPlanSchema.shape.solids, doors: setPlanSchema.shape.doors, places: setPlanSchema.shape.places, water: waterSchema.optional() }).strict()
+export const floorPlanSchema = encounterPlanSchema
+  .extend({
+    title: z.string(),
+    solids: setPlanSchema.shape.solids,
+    doors: setPlanSchema.shape.doors,
+    places: setPlanSchema.shape.places,
+    water: waterSchema.optional(),
+    hazards: z.array(setHazardSchema).optional(),
+  })
+  .strict()
 export type FloorPlan = z.infer<typeof floorPlanSchema>
 
 export const parseSetPlan = (input: unknown): SetPlan => setPlanSchema.parse(input)
@@ -74,5 +95,13 @@ export const parseFloorPlan = (input: unknown): FloorPlan => floorPlanSchema.par
 // An encounter and its set as one plan. The set must be the one the encounter names.
 export function joinPlan(encounter: EncounterPlan, set: SetPlan): FloorPlan {
   if (encounter.set !== set.id) throw new Error(`floor plan ${encounter.encounterId} is on set ${encounter.set}, not ${set.id}`)
-  return parseFloorPlan({ ...encounter, title: set.title, solids: set.solids, doors: set.doors, places: set.places, ...(set.water ? { water: set.water } : {}) })
+  return parseFloorPlan({
+    ...encounter,
+    title: set.title,
+    solids: set.solids,
+    doors: set.doors,
+    places: set.places,
+    ...(set.water ? { water: set.water } : {}),
+    ...(set.hazards?.length ? { hazards: set.hazards } : {}),
+  })
 }

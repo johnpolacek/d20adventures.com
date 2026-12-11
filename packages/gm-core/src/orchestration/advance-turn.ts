@@ -135,7 +135,12 @@ export function createAdvanceTurn(ports: GmPorts) {
     // Where everyone stands, for the narration prompt, in the engine's own words and the same on every host. None
     // when the encounter has no floor.
     const floorNow = await ports.content.floor?.(turn.encounterId)
-    const spatialContext = await ports.content.spatialContext(settingId, adventurePlanId, turn.encounterId, floorNow ? standingWords(turn.characters as TurnCharacter[], floorNow) : undefined)
+    const spatialContext = await ports.content.spatialContext(
+      settingId,
+      adventurePlanId,
+      turn.encounterId,
+      floorNow ? standingWords(turn.characters as TurnCharacter[], floorNow, { hazards: adventure.hazards, encounterId: turn.encounterId }) : undefined
+    )
     if (spatialContext) {
       console.log(`[advanceTurn:${requestId}] Where everyone stands, for the narration prompt:\n${spatialContext}`)
     }
@@ -325,9 +330,19 @@ export function createAdvanceTurn(ports: GmPorts) {
         text: facts.join(" "),
       }))
       const beforeRound = rest?.characters ?? standing
-      // Within the encounter, as the round ends, lasting spells do what they do at a turn's end or start (Acid Arrow's
-      // burn, Spirit Guardians, a repeated save), told after the round's story. One they drop is not carried on.
-      const turned = isTransition ? undefined : roundTurns({ characters: beforeRound, d20: rollD20, roll: rollDie, rules: { playerDeath: artifacts.manifest.playerDeath } })
+      // Within the encounter, as the round ends, lasting spells and ground hazards do what they do at a turn's end or start
+      // (Acid Arrow's burn, Spirit Guardians, fire/acid surfaces, timed surface decay), told after the round's story.
+      const turned = isTransition
+        ? undefined
+        : roundTurns({
+            characters: beforeRound,
+            d20: rollD20,
+            roll: rollDie,
+            rules: { playerDeath: artifacts.manifest.playerDeath },
+            floor,
+            hazards: adventure.hazards,
+            encounterId: turn.encounterId,
+          })
       if (turned) nextWorldState = recordDeaths(nextWorldState, turned.characters, turn.encounterId, currentTurnOrder)
       const settled = turned ? turned.characters.filter((character) => !isDead(character) && !character.fled) : beforeRound
       // A poison coating whose minute has run dries as the next round opens (../sheet/poisons).
@@ -404,8 +419,9 @@ export function createAdvanceTurn(ports: GmPorts) {
         characters = granted.characters as unknown as TurnCharacter[]
         scannedLootBeats.push(...granted.beats)
       }
+      const baseHazards = turned?.hazards ?? adventure.hazards
       const nextHazards =
-        scanned && (scanned.foundSecrets.length > 0 || scanned.detectedTraps.length > 0 || adventure.hazards) ? scanned.state : adventure.hazards
+        scanned && (scanned.foundSecrets.length > 0 || scanned.detectedTraps.length > 0 || baseHazards) ? scanned.state : baseHazards
       const lootBeats = (step: "round" | "intro", { given, left }: { given: LootGiven[]; left: string[] }): StoryBeat[] => [
         ...given.map(({ character, name, text }): StoryBeat => ({ kind: "feature", by: { step, character }, character, name, text })),
         ...left.map((text): StoryBeat => ({ kind: "narration", by: { step }, text })),

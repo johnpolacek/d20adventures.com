@@ -1,5 +1,7 @@
 import { hasFled } from "../utils/turn-actors"
-import { BASE_REACH, between, coverBetween, distance, FEET_PER_METRE, type Floor, type Point, placedOf, type Solid, type Standing, standingRoom } from "./space"
+import type { HazardRuntimeState, SurfaceRegion } from "./hazards-state"
+import { BASE_REACH, between, coverBetween, distance, FEET_PER_METRE, type Floor, type Point, placedOf, type SetHazard, type SetHazardKind, type Solid, type Standing, standingRoom } from "./space"
+import { activeSurfaces, surfacePromptLines } from "./surface-reactions"
 
 /** A named place of the floor, which a character may walk to: "the gangway", "the cabin door". */
 export type Place = {
@@ -40,6 +42,8 @@ export type FloorPlanInMetres = {
   places: readonly ({ id: string; label: string; obscured?: boolean } & Metres)[]
   /** Water to swim in, as rings read by the even-odd rule (the set's plan: `water`). */
   water?: readonly (readonly Metres[])[]
+  /** Static ground hazards extracted from the 3D set (fire, ice, rubble). */
+  hazards?: readonly (({ shape: "rect"; hw: number; hd: number; ry: number } | { shape: "circle"; r: number }) & Metres & { id: string; kind: SetHazardKind; label: string })[]
   cast: readonly ({ id: string; name?: string } & Metres)[]
   party: readonly ({ id: string } & Metres)[]
   spare: readonly Metres[]
@@ -52,6 +56,17 @@ const inFeet = (point: Metres): Point => ({ x: point.x * FEET_PER_METRE, y: poin
 /** A stage's floor plan in the engine's feet: a metre is 3.28084 feet, and the stage's z is the floor's y. */
 export function floorFromMetres(plan: FloorPlanInMetres): EncounterFloor {
   const top = (solid: { height?: number }) => (solid.height === undefined ? {} : { top: solid.height * FEET_PER_METRE })
+  const hazards: SetHazard[] | undefined = plan.hazards?.length
+    ? plan.hazards.map((h) => ({
+        id: h.id,
+        kind: h.kind,
+        label: h.label,
+        shape:
+          h.shape === "circle"
+            ? { kind: "circle", ...inFeet(h), radius: h.r * FEET_PER_METRE }
+            : { kind: "rect", ...inFeet(h), halfWidth: h.hw * FEET_PER_METRE, halfDepth: h.hd * FEET_PER_METRE, turn: h.ry },
+      }))
+    : undefined
   return {
     solids: plan.solids.map(
       (solid): Solid =>
@@ -65,6 +80,7 @@ export function floorFromMetres(plan: FloorPlanInMetres): EncounterFloor {
     party: plan.party.map((slot) => ({ id: slot.id, at: inFeet(slot) })),
     spare: plan.spare.map(inFeet),
     ...(plan.water?.length ? { water: plan.water.map((ring) => ring.map(inFeet)) } : {}),
+    ...(hazards ? { hazards } : {}),
     ...(plan.where ? { where: plan.where } : {}),
     ...(plan.set ? { set: plan.set } : {}),
     // A way round may pass by the named places: they are where the set means people to walk.
@@ -147,7 +163,11 @@ export function spotWords(character: Standing, floor: EncounterFloor): string | 
  * they are at or nearest and how far each of the others is from them, in feet. The dead, the fled, those away for now
  * and those with no position are left out. None when no one has a position.
  */
-export function standingWords(characters: readonly (Standing & { name: string; dead?: true; fled?: true })[], floor: EncounterFloor): string | undefined {
+export function standingWords(
+  characters: readonly (Standing & { name: string; dead?: true; fled?: true })[],
+  floor: EncounterFloor,
+  options?: { hazards?: Partial<HazardRuntimeState>; encounterId?: string; surfaces?: readonly SurfaceRegion[] }
+): string | undefined {
   const here = characters.flatMap((character) => {
     const at = character.dead || hasFled(character) ? undefined : placedOf(character)
     return at ? [{ name: character.name, at }] : []
@@ -166,10 +186,22 @@ export function standingWords(characters: readonly (Standing & { name: string; d
       .map((other) => `${other.name} ${Math.round(distance(one.at, other.at))}${coverBetween(floor.solids, one.at, other.at) === "total" ? " (out of sight)" : ""}`)
     return `- ${one.name}${spot(one.at.at)}${others.length ? `: ${others.join(", ")}` : ""}.`
   })
+  const resolvedSurfaces =
+    options?.surfaces ??
+    (floor.hazards?.length || options?.hazards?.surfaces?.length
+      ? activeSurfaces({
+          floor,
+          characters: characters as Parameters<typeof activeSurfaces>[0]["characters"],
+          state: options?.hazards,
+          encounterId: options?.encounterId,
+        })
+      : [])
+  const groundLines = surfacePromptLines(floor, resolvedSurfaces, characters)
   return [
     floor.where,
     floor.places.length ? `Named places: ${floor.places.map((place) => place.label).join(", ")}.` : undefined,
     `Where everyone stands, and how many feet each of the others is from them. One marked out of sight has something solid wholly between the two: neither can see the other, nor shoot or cast at them:\n${lines.join("\n")}`,
+    groundLines.length ? `Ground hazards and active surfaces (real floor geometry; do not invent others):\n${groundLines.join("\n")}` : undefined,
   ]
     .filter(Boolean)
     .join("\n")

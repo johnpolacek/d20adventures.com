@@ -167,5 +167,9 @@
     { "id": "musicStage", "label": "the front of the music stage", "x": -0.6, "z": -13.6 },
     { "id": "spiceStall", "label": "Liora's spice stall", "x": 11.8, "z": 5.9 },
     { "id": "square", "label": "the middle of the square", "x": 0, "z": 4 }
+  ],
+  "hazards": [
+    { "id": "brazier", "kind": "fire", "label": "burning brazier", "shape": "circle", "x": -17.2, "z": 21.6, "r": 1 },
+    { "id": "fire-brazier", "kind": "fire", "label": "burning brazier", "shape": "circle", "x": 11.6, "z": -4.6, "r": 1 }
   ]
 }

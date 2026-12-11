@@ -26,6 +26,7 @@ import { attackModesFrom, cannotAttack, hasCondition } from "./conditions"
 import { afterHarm, type DeathRules } from "./death"
 import { withFeatureUsed, withUsedThisTurn } from "./feature-rules"
 import { canSee, type Lighting } from "./sight"
+import type { HazardRuntimeState } from "./hazards-state"
 import { releasedHolds } from "./hit-riders"
 import {
   MONSTER_REACTION_IDS,
@@ -47,7 +48,7 @@ import {
 import { readiedOf, type ReadyTrigger, withoutReady } from "./ready"
 import { withRescueSpent } from "./save-rules"
 import { areEnemies } from "./sides"
-import { attackReach, between, type Cover, feetBetween, moveToward, opportunityAttackers, type Point, placedOf, pushed, type Standing, sizeOf, speedOf, stopShortFor, type Watcher, within } from "./space"
+import { attackReach, between, type Cover, type Floor, feetBetween, moveToward, opportunityAttackers, type Point, placedOf, pushed, type Standing, sizeOf, speedOf, stopShortFor, type Watcher, within } from "./space"
 import { cannotReactBySpell, endConcentration, sanctuaryWardOf, settleConcentration, withSpellEffect } from "./spell-effects"
 import { areasWalked, type RoundFact } from "./spell-rounds"
 import { type CastCost, castCost, castSpell, rollSave, spellsOf, withCastSpent } from "./spells"
@@ -1119,14 +1120,20 @@ export function moveWithReactions<T extends InPlay>(args: {
   path: readonly Point[]
   disengaged?: boolean
   teleport?: boolean
+  dash?: boolean
   fight?: false
+  floor?: Floor
+  hazards?: Partial<HazardRuntimeState>
+  encounterId?: string
   ask: Ask
   d20: () => number
   roll: (sides: number) => number
   rules?: DeathRules
   lighting?: Lighting
-}): { characters: T[]; attacks: OpportunityAttackMade[]; stopped: boolean; told: RoundFact[]; walked: Point[] } {
+}): { characters: T[]; attacks: OpportunityAttackMade[]; stopped: boolean; told: RoundFact[]; walked: Point[]; hazards?: HazardRuntimeState } {
   let characters = [...args.characters]
+  let hazards: HazardRuntimeState | undefined
+  let currentHazards: Partial<HazardRuntimeState> | undefined = args.hazards
   const attacks: OpportunityAttackMade[] = []
   const told: RoundFact[] = []
   const moverNow = () => characters.find((character) => character.id === args.moverId) as T
@@ -1170,15 +1177,32 @@ export function moveWithReactions<T extends InPlay>(args: {
       })
       characters = made.characters.map((character) => (character.id === attacker.id ? withReaction(character) : character))
       attacks.push({ attacker: attacker.id, blow: made.blow, reactions: made.reactions })
-      if (isDown(made.target)) return { characters, attacks, stopped: true, told, walked: trail }
+      if (isDown(made.target)) return { characters, attacks, stopped: true, told, walked: trail, ...(hazards ? { hazards } : {}) }
     }
-    // The step, through the areas that stay on the floor.
-    const walked = areasWalked({ characters, moverId: args.moverId, from, to, d20: args.d20, roll: args.roll, rules: args.rules, arrives: args.teleport })
+    // The step, through the areas and ground hazards that stay on the floor.
+    const walked = areasWalked({
+      characters,
+      moverId: args.moverId,
+      from,
+      to,
+      d20: args.d20,
+      roll: args.roll,
+      rules: args.rules,
+      arrives: args.teleport,
+      floor: args.floor,
+      hazards: currentHazards,
+      encounterId: args.encounterId,
+      dash: args.dash,
+    })
     characters = walked.characters
     told.push(...walked.told)
+    if (walked.hazards) {
+      hazards = walked.hazards
+      currentHazards = walked.hazards
+    }
     const reached = moverNow().position
     if (reached) trail.push(reached)
-    if (isDown(moverNow())) return { characters, attacks, stopped: true, told, walked: trail }
+    if (isDown(moverNow())) return { characters, attacks, stopped: true, told, walked: trail, ...(hazards ? { hazards } : {}) }
     if (reached && draggedIds.length) {
       const gap = between(reached, from)
       if (gap > 1e-6) {
@@ -1222,6 +1246,7 @@ export function moveWithReactions<T extends InPlay>(args: {
       ...movedMonsters.reactions.map((r) => ({ character: r.by, spell: r.name, text: r.text })),
     ],
     walked: trail,
+    ...(hazards ? { hazards } : {}),
   }
 }
 

@@ -700,5 +700,6 @@
       { "x": 40.9, "z": -2.5 },
       { "x": 40.4, "z": -2.5 }
     ]
-  ]
+  ],
+  "hazards": [{ "id": "wreckage", "kind": "rubble", "label": "splintered wreckage", "shape": "circle", "x": 12.84, "z": 6.08, "r": 4.5 }]
 }

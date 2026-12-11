@@ -3,6 +3,7 @@ import { checkBonus } from "../sheet/check"
 import { classConcentrationModes } from "../sheet/class-rules"
 import type { DeathRules } from "../sheet/death"
 import { afterHarm } from "../sheet/death"
+import type { HazardRuntimeState } from "../sheet/hazards-state"
 import type { Moved } from "../sheet/moves"
 import { takeMove } from "../sheet/moves"
 import type { EncounterFloor } from "../sheet/placement"
@@ -33,10 +34,13 @@ export function heroMove(args: {
   move: Moved
   fight?: false
   disengaged?: boolean
+  floor?: EncounterFloor
+  hazards?: Partial<HazardRuntimeState>
+  encounterId?: string
   by: StoryBeat["by"]
   rules?: DeathRules
   lighting?: Lighting
-}): { characters: TurnCharacter[]; beats: StoryBeat[]; facts: string[]; stopped?: true } {
+}): { characters: TurnCharacter[]; beats: StoryBeat[]; facts: string[]; stopped?: true; hazards?: HazardRuntimeState } {
   const { characters, moverId, move, by } = args
   const went = moveWithReactions({
     characters,
@@ -45,7 +49,11 @@ export function heroMove(args: {
     fight: args.fight,
     // A spell's teleport walks nothing (../sheet/moves `takeTeleport`).
     teleport: move.teleport,
+    dash: move.dash,
     disengaged: args.disengaged,
+    floor: args.floor,
+    hazards: args.hazards,
+    encounterId: args.encounterId,
     ask: (offer) => ordered(characters.find((character) => character.id === offer.to)?.standingOrders, offer.id, offer.matters),
     d20: rollD20,
     roll: rollDie,
@@ -82,7 +90,7 @@ export function heroMove(args: {
   beats.push(...went.told.map((fact): StoryBeat => ({ kind: "feature", by, character: fact.character, name: fact.spell, text: fact.text })))
   facts.push(...went.told.map((fact) => fact.text))
   beats.push(...kept.saves.map((save) => concentrationBeat(by, save, storyNames(characters))))
-  if (!went.stopped) return { characters: kept.characters, beats, facts }
+  if (!went.stopped) return { characters: kept.characters, beats, facts, ...(went.hazards ? { hazards: went.hazards } : {}) }
   // A hero the blow dropped does nothing more this turn: what they meant to do is lost. The story says so, or the
   // action they set out on would simply vanish from it.
   const dropped = [...went.attacks].reverse().find((made) => made.blow.hitPoints.after === 0)
@@ -91,7 +99,7 @@ export function heroMove(args: {
     beats.push({ kind: "feature", by, character: mover.id, name: "Down", text })
     facts.push(text)
   }
-  return { characters: kept.characters, beats, facts, stopped: true }
+  return { characters: kept.characters, beats, facts, stopped: true, ...(went.hazards ? { hazards: went.hazards } : {}) }
 }
 
 /**
@@ -104,11 +112,13 @@ export function heroMoveAfter(args: {
   moverId: string
   moveAfter: MoveAfter
   floor?: EncounterFloor
+  hazards?: Partial<HazardRuntimeState>
+  encounterId?: string
   by: StoryBeat["by"]
   rules?: DeathRules
   lighting?: Lighting
-}): { characters: TurnCharacter[]; beats: StoryBeat[]; facts: string[]; moved?: Moved; stopped?: true } {
-  const { characters, moverId, moveAfter, floor, by, rules, lighting } = args
+}): { characters: TurnCharacter[]; beats: StoryBeat[]; facts: string[]; moved?: Moved; stopped?: true; hazards?: HazardRuntimeState } {
+  const { characters, moverId, moveAfter, floor, hazards, encounterId, by, rules, lighting } = args
   if (!floor) return { characters, beats: [], facts: [] }
   const mover = characters.find((character) => character.id === moverId)
   if (!mover || isDown(mover) || isDead(mover) || hasFled(mover) || isIncapacitated(mover)) {
@@ -128,6 +138,8 @@ export function heroMoveAfter(args: {
     dash: moveAfter.dash,
     ...(moveAfter.extra ? { extra: moveAfter.extra } : {}),
     lighting,
+    hazards,
+    encounterId,
   })
   if (!moved) return { characters, beats: [], facts: [] }
   const went = heroMove({
@@ -136,6 +148,9 @@ export function heroMoveAfter(args: {
     move: moved,
     fight: moveAfter.fight,
     disengaged: moveAfter.disengaged,
+    floor,
+    hazards,
+    encounterId,
     by,
     rules,
     lighting,

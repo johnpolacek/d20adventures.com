@@ -210,6 +210,38 @@ export const propStateValidator = v.object({
   destroyed: v.optional(v.boolean()),
 })
 
+export const surfaceShapeValidator = v.union(
+  v.object({ kind: v.literal("circle"), x: v.number(), y: v.number(), radius: v.number() }),
+  v.object({ kind: v.literal("rect"), x: v.number(), y: v.number(), halfWidth: v.number(), halfDepth: v.number(), turn: v.number() })
+)
+
+export const surfaceRegionValidator = v.object({
+  id: v.string(),
+  encounterId: v.optional(v.string()),
+  kind: v.union(
+    v.literal("water"),
+    v.literal("grease"),
+    v.literal("oil"),
+    v.literal("web"),
+    v.literal("fire"),
+    v.literal("ice"),
+    v.literal("steam"),
+    v.literal("acid"),
+    v.literal("rubble")
+  ),
+  shape: surfaceShapeValidator,
+  label: v.string(),
+  source: v.union(v.literal("set"), v.literal("spell"), v.literal("prop"), v.literal("flask"), v.literal("reaction")),
+  permanent: v.optional(v.boolean()),
+  roundsLeft: v.optional(v.number()),
+  dc: v.optional(v.number()),
+  damageDice: v.optional(v.string()),
+  by: v.optional(v.string()),
+  spellId: v.optional(v.string()),
+  obscures: v.optional(v.union(v.literal("light"), v.literal("heavy"))),
+  replacesId: v.optional(v.string()),
+})
+
 export const hazardRuntimeStateValidator = v.object({
   locks: v.record(v.string(), v.union(v.literal("locked"), v.literal("unlocked"), v.literal("broken"))),
   traps: v.record(v.string(), v.union(v.literal("hidden"), v.literal("detected"), v.literal("disarmed"), v.literal("sprung"))),
@@ -217,6 +249,7 @@ export const hazardRuntimeStateValidator = v.object({
   stolen: v.array(v.string()),
   puzzles: v.optional(v.record(v.string(), puzzleProgressValidator)),
   props: v.optional(v.record(v.string(), propStateValidator)),
+  surfaces: v.optional(v.array(surfaceRegionValidator)),
 })
 
 export const crimeIncidentValidator = v.object({

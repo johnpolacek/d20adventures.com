@@ -204,6 +204,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       if (applied.told) chose.push({ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: applied.told.name, text: applied.told.text })
     }
     if (move) {
+      const floorForMove = await ports.content.floor?.(turn.encounterId)
+      const advForMove = floorForMove ? await ports.store.getAdventure({ adventureId: turn.adventureId }) : undefined
       const went = heroMove({
         characters,
         moverId: args.characterId,
@@ -219,12 +221,21 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
             bonus?.feature,
             move.feet
           ),
+        floor: floorForMove,
+        hazards: advForMove?.hazards,
+        encounterId: turn.encounterId,
         by: { step: "reply", character: args.characterId },
         rules: args.rules,
         lighting: args.lighting,
       })
       characters = went.characters
       leaving.push(...went.beats)
+      if (went.hazards && JSON.stringify(went.hazards.surfaces ?? []) !== JSON.stringify(advForMove?.hazards?.surfaces ?? [])) {
+        await ports.store.patchAdventure({
+          adventureId: turn.adventureId,
+          patch: { hazards: went.hazards, updatedAt: Date.now() },
+        })
+      }
       if (went.stopped) {
         await ports.store.mergeTurn({ turnId: args.turnId, appendStory: leaving, patchCharacters: diffCharacters(turn.characters as TurnCharacter[], characters), updatedAt: Date.now() })
         return { fell: true }

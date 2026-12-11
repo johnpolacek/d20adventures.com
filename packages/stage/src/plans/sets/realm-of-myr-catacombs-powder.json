@@ -84,5 +84,6 @@
     { "id": "fuse", "label": "the end of the fuse", "x": 1.6, "z": -3.4 },
     { "id": "onward", "label": "the tunnel on", "x": 0, "z": -8 },
     { "id": "tunnel", "label": "the tunnel", "x": 0, "z": 12 }
-  ]
+  ],
+  "hazards": [{ "id": "fire-patch", "kind": "fire", "label": "burning fuse embers", "shape": "circle", "x": 1.6, "z": -3.9, "r": 0.6 }]
 }

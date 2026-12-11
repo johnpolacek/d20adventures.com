@@ -439,14 +439,14 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Surfaces and Hazards",
-        note: "Water in 8 sets, spell areas like Grease, Web and Wall of Fire, Burning & Suffocation rules, and destructible props (doors, chests, barrels, braziers).",
+        note: "Water in 8 sets, static set hazards (fire, ice, rubble) in 13 sets, spell areas like Grease, Web and Wall of Fire, Burning & Suffocation, destructible props, and deterministic elemental surface reactions (fire igniting oil/grease/web, cold freezing water, fire melting ice, lightning arcing across water, water/cold dousing fire into steam).",
         milestones: [
           yes("Water in the floor plans, with swimming", 3),
           yes("Spell areas on the ground that trigger as creatures enter", 3),
-          no("Hazards built into sets: fire, ice, rubble", 3),
+          yes("Hazards built into sets: fire, ice, rubble", 3),
           yes("Burning and suffocation rules", 3),
           yes("Destructible props: smash doors and chests, detonate barrels, drop braziers", 3),
-          no("Surfaces that react, like fire lighting grease", 8),
+          yes("Surfaces that react, like fire lighting grease", 8),
         ],
       },
       {

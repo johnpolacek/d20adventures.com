@@ -90,5 +90,11 @@
     { "id": "inside", "label": "inside the curtain", "x": 0, "z": 4.2 },
     { "id": "potions", "label": "the potion stall", "x": 1, "z": -6.8 },
     { "id": "westLane", "label": "the turn to the west lane", "x": -4, "z": -21.45 }
+  ],
+  "hazards": [
+    { "id": "brazier", "kind": "fire", "label": "burning brazier", "shape": "circle", "x": -2.3, "z": -35, "r": 1 },
+    { "id": "brazier-3", "kind": "fire", "label": "burning brazier", "shape": "circle", "x": -2, "z": -11.45, "r": 1 },
+    { "id": "brazier-4", "kind": "fire", "label": "burning brazier", "shape": "circle", "x": 2.05, "z": -23.45, "r": 1 },
+    { "id": "brazier-2", "kind": "fire", "label": "burning brazier", "shape": "circle", "x": 2.3, "z": -35, "r": 1 }
   ]
 }

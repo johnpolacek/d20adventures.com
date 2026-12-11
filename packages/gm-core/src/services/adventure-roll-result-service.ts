@@ -38,7 +38,8 @@ import { attackWithReactions, featherFallReactions, hellishRebukeOnDamage, order
 import { answeredSave, auraOnSave, saveStakesOf, withSaveAnswered } from "../sheet/save-rules"
 import { checkAdds, saveBonusFor, settleConcentration } from "../sheet/spell-effects"
 import { areasForced } from "../sheet/spell-rounds"
-import { type CastCost, castAgain, castCost, castSpell, isEngineSpell, spellById, withCastPaid } from "../sheet/spells"
+import { type CastCost, castAgain, castCost, castSpell, isEngineSpell, spellById, spellcastingFor, withCastPaid } from "../sheet/spells"
+import { activeSurfaces, spellElementOf, triggerSurfaceReaction } from "../sheet/surface-reactions"
 import { resolveScrollCheck } from "../sheet/scrolls"
 import { withSlot } from "../sheet/turn-slot"
 import type { StoryBeat } from "../story/beats"
@@ -542,11 +543,72 @@ export function createAdventureRollResultService(ports: GmPorts) {
       ]
       numbers = { natural: result.natural, bonus: result.bonus, total: result.total, against: result.dc, success: result.success }
     }
+    let hazardFacts: string[] = []
+    let nextHazards: HazardRuntimeState | undefined = args.hazards
+    let nextCrime: CrimeRuntimeState | undefined = args.crime
+    let nextWorldState: WorldState | undefined = args.worldState
+    let updatedHeroSheet: Sheet | undefined
+    let hazardsChanged = false
+    let crimeChanged = false
+    let worldChanged = false
+
+    // Elemental spell casts react deterministically with overlapping ground surfaces & water (fire+oil/grease/web, cold+water, fire+ice, lightning+water, water/cold+fire).
+    if (isCastRoll(required) && spellCast && (floor?.hazards?.length || floor?.water?.length || nextHazards?.surfaces?.length || activeSurfaces({ floor, characters: turnCharacters, state: nextHazards, encounterId: args.turn.encounterId }).length > 0)) {
+      const castSpellObj = spellById.get(required.cast.spell)
+      const spellDmgType = required.cast.damageType ?? castSpellObj?.damage?.[0]?.types?.[0]
+      const element = spellElementOf(required.cast.spell, spellDmgType)
+      if (element && castSpellObj) {
+        const hitPoints = required.cast.at
+          ? [required.cast.at]
+          : required.cast.targets
+              .map((id) => turnCharacters.find((c) => c.id === id)?.position)
+              .filter((p): p is { x: number; y: number } => Boolean(p))
+        const radius = castSpellObj.range.area?.size ?? 5
+        const castDc = spellcastingFor(args.character, castSpellObj.id)?.saveDc ?? 12
+        for (const pt of hitPoints) {
+          const reacted = triggerSurfaceReaction({
+            encounterId: args.turn.encounterId,
+            element,
+            area: { kind: "circle", x: pt.x, y: pt.y, radius },
+            intense: castSpellObj.level >= 2,
+            dc: castDc,
+            by: args.characterId,
+            characters: turnCharacters,
+            floor,
+            state: nextHazards,
+            d20: rollD20,
+            roll: rollDie,
+            rules,
+          })
+          if (reacted.reactions.length > 0) {
+            turnCharacters = reacted.characters
+            nextHazards = reacted.state
+            hazardsChanged = true
+            hazardFacts.push(...reacted.facts)
+            rolls = [...rolls, ...reacted.facts.map((text): StoryBeat => ({ kind: "feature", by, character: args.characterId, name: "Surface Reaction", text }))]
+          }
+        }
+      }
+    }
+
     // What the roll used up: an ally's Help, and the roller's own hiding when they attacked.
     turnCharacters = afterRoll(turnCharacters, args.characterId, required, blow?.taken, floor)
-    // One the roll moved by force (a push, a Withdraw) comes into the areas on its way (../sheet/spell-rounds `areasForced`).
-    const forced = areasForced({ before: args.turn.characters, after: turnCharacters, d20: rollD20, roll: rollDie, rules })
+    // One the roll moved by force (a push, a Withdraw) comes into the areas and ground hazards on its way (../sheet/spell-rounds `areasForced`).
+    const forced = areasForced({
+      before: args.turn.characters,
+      after: turnCharacters,
+      d20: rollD20,
+      roll: rollDie,
+      rules,
+      floor,
+      hazards: nextHazards,
+      encounterId: args.turn.encounterId,
+    })
     turnCharacters = forced.characters
+    if (forced.hazards && JSON.stringify(forced.hazards.surfaces ?? []) !== JSON.stringify(nextHazards?.surfaces ?? [])) {
+      nextHazards = forced.hazards
+      hazardsChanged = true
+    }
     rolls = [...rolls, ...forced.told.map((fact): StoryBeat => ({ kind: "feature", by, character: fact.character, name: fact.spell, text: fact.text }))]
     // Concentration: a caster who lost hit points saves to keep their spell, and one now down or unable to act loses it.
     const held = settleConcentration({
@@ -565,20 +627,28 @@ export function createAdventureRollResultService(ports: GmPorts) {
     const loose = freeing && numbers.success ? turnCharacters.find((character) => character.id === args.characterId) : undefined
     const freed =
       freeing && loose && !cannotMove(loose)
-        ? heroMove({ characters: turnCharacters, moverId: args.characterId, move: freeing.move, fight: freeing.fight, disengaged: freeing.disengaged, by, rules, lighting: args.lighting })
+        ? heroMove({
+            characters: turnCharacters,
+            moverId: args.characterId,
+            move: freeing.move,
+            fight: freeing.fight,
+            disengaged: freeing.disengaged,
+            floor,
+            hazards: nextHazards,
+            encounterId: args.turn.encounterId,
+            by,
+            rules,
+            lighting: args.lighting,
+          })
         : undefined
     if (freed) {
       turnCharacters = freed.characters
       rolls = [...rolls, ...freed.beats]
+      if (freed.hazards && JSON.stringify(freed.hazards.surfaces ?? []) !== JSON.stringify(nextHazards?.surfaces ?? [])) {
+        nextHazards = freed.hazards
+        hazardsChanged = true
+      }
     }
-    let hazardFacts: string[] = []
-    let nextHazards: HazardRuntimeState | undefined = args.hazards
-    let nextCrime: CrimeRuntimeState | undefined = args.crime
-    let nextWorldState: WorldState | undefined = args.worldState
-    let updatedHeroSheet: Sheet | undefined
-    let hazardsChanged = false
-    let crimeChanged = false
-    let worldChanged = false
 
     // Post-roll / post-cast hazard & pickpocket state transitions (locks, traps, secrets, stolen items, witnesses).
     if ("check" in required && required.hazard && args.encounter) {
@@ -842,7 +912,10 @@ export function createAdventureRollResultService(ports: GmPorts) {
         ...fell.told.map((gain) => gain.text),
       ],
       ...(() => {
-        const parts = [floor ? standingWords(turnCharacters, floor) : undefined, args.lighting ? lightingWords(args.lighting, turnCharacters) : undefined].filter(Boolean)
+        const parts = [
+          floor ? standingWords(turnCharacters, floor, { hazards: nextHazards, encounterId: args.turn.encounterId }) : undefined,
+          args.lighting ? lightingWords(args.lighting, turnCharacters) : undefined,
+        ].filter(Boolean)
         return parts.length ? { standing: parts.join("\n") } : {}
       })(),
       sceneState: [

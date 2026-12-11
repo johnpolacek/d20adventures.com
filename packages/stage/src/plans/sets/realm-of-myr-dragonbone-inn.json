@@ -59,5 +59,6 @@
     { "id": "stairs", "label": "the foot of the stairs", "x": 6.1, "z": 2.1 },
     { "id": "street", "label": "the street outside the inn", "x": 0.6, "z": 6.5 },
     { "id": "window", "label": "the street windows", "x": -2.4, "z": 4.4 }
-  ]
+  ],
+  "hazards": [{ "id": "hearth", "kind": "fire", "label": "blazing hearth", "shape": "rect", "x": -5.9, "z": -0.5, "hw": 0.9, "hd": 0.45, "ry": 1.571 }]
 }

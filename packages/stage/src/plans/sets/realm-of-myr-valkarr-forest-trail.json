@@ -573,5 +573,6 @@
     { "id": "trailNorth", "label": "the deer trail toward the Standing Stones", "x": -1.6, "z": -26 },
     { "id": "trailSouth", "label": "the trail back toward home", "x": 0.6, "z": 28 },
     { "id": "treeLine", "label": "the tree line where the noise came from", "x": 8, "z": -7.5 }
-  ]
+  ],
+  "hazards": [{ "id": "mossy-boulders", "kind": "rubble", "label": "mossy boulder rubble", "shape": "circle", "x": -6.2, "z": 13.5, "r": 1.89 }]
 }

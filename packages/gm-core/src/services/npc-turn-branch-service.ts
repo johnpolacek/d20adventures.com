@@ -175,8 +175,11 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         fight: reading.fight,
         // A spell's teleport walks nothing (../sheet/moves `takeTeleport`).
         teleport: reading.move.teleport,
+        dash: reading.move.dash,
         // The Disengage action, or a Bonus Action that takes it (Cunning Action, Nimble Escape).
         disengaged: reading.action?.action === "disengage" || bonusDisengages(args.npc, reading.bonus?.feature, reading.move.feet),
+        floor,
+        encounterId: args.turn.encounterId,
         ask,
         d20: dice.d20,
         roll: dice.roll,
@@ -302,8 +305,16 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       // Countered, the action is spent and the cast is not made, and a slot is not expended.
       const spentCost = cost && (answered?.countered ? costWhenCountered(cost.cost) : cost.cost)
       const spent = (cast?.characters ?? updatedCharacters).map((character) => (character.id === args.npc.id && spentCost ? withCastSpent(character, spentCost) : character))
-      // One the spell moved by force (Thunderwave's push) comes into the areas on its way (../sheet/spell-rounds `areasForced`).
-      const forced = areasForced({ before: updatedCharacters, after: afterRoll(spent, args.npc.id, casting, 0, floor), d20: dice.d20, roll: dice.roll, rules: args.rules })
+      // One the spell moved by force (Thunderwave's push) comes into the areas and ground hazards on its way (../sheet/spell-rounds `areasForced`).
+      const forced = areasForced({
+        before: updatedCharacters,
+        after: afterRoll(spent, args.npc.id, casting, 0, floor),
+        d20: dice.d20,
+        roll: dice.roll,
+        rules: args.rules,
+        floor,
+        encounterId: args.turn.encounterId,
+      })
       const kept = settleConcentration({
         before: args.turn.characters,
         after: forced.characters,

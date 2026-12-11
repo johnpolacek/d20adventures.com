@@ -3,6 +3,7 @@ import { isAway, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import { movementEffects } from "./actions"
 import type { Afflicted } from "./conditions"
 import { floorAreas, floorInPlay, fogBlocked, roughGround, sightBlocked } from "./floor-areas"
+import type { HazardRuntimeState } from "./hazards-state"
 import { itemIgnoresDifficultTerrain } from "./item-effects"
 import { type JumpKind, resolveJump } from "./jump"
 import type { EncounterFloor, Place } from "./placement"
@@ -15,6 +16,7 @@ import {
   between,
   type Crowd,
   climbOf,
+  heightAt,
   heightOf,
   inWater,
   movementBudgetOf,
@@ -34,6 +36,7 @@ import {
   walk,
   walkOver,
 } from "./space"
+import { activeSurfaces, frozenWaterShapes, surfaceRoughGround } from "./surface-reactions"
 import type { TurnEffect } from "./turn-effect"
 
 /**
@@ -127,6 +130,8 @@ export function takeMove(args: {
   extra?: number
   hide?: { from: readonly string[] }
   lighting?: Lighting
+  hazards?: Partial<HazardRuntimeState>
+  encounterId?: string
 }): Moved | undefined {
   const from = args.mover.position
   if (!from) return undefined
@@ -136,10 +141,18 @@ export function takeMove(args: {
   if (budget <= 0) return undefined
   // One away for now is in no one's way (../utils/turn-actors `isAway`).
   const standing = args.others.flatMap((other) => (other.position && !isAway(other) ? [other.position] : []))
-  // The walls that stand in play, and the ground that costs more to cross (./floor-areas: Wall of Force, Web).
+  // The walls that stand in play, and the ground that costs more to cross (./floor-areas: Wall of Force, Web; set hazards & surfaces: rubble, ice).
   const everyone = [args.mover, ...args.others]
   const floor = floorInPlay(args.floor, everyone)
-  const rough = itemIgnoresDifficultTerrain(args.mover.sheet) ? [] : roughGround(floorAreas(everyone))
+  const surfaces =
+    floor.hazards?.length || args.hazards?.surfaces?.length
+      ? activeSurfaces({ floor, characters: everyone as Parameters<typeof activeSurfaces>[0]["characters"], state: args.hazards, encounterId: args.encounterId })
+      : []
+  const frozen = frozenWaterShapes(surfaces)
+  const rough =
+    itemIgnoresDifficultTerrain(args.mover.sheet) || heightAt(from) > 0
+      ? []
+      : [...roughGround(floorAreas(everyone)), ...surfaceRoughGround(surfaces)]
   // Over a rail, a sill or a crate no taller than they stand, at climbing's cost.
   const climb = climbOf(args.mover)
   // Across water at swimming's cost, unless they have a Swim Speed. They go into it only to reach a place or someone in it.
@@ -161,7 +174,7 @@ export function takeMove(args: {
     const enemies = watchers.map((other) => other.position as Point)
     const areas = floorAreas(everyone)
     // The place named, when the move gets them all the way there and it hides them: the story said they hide there.
-    const there = place ? walk(floor, from, place.at, budget, { others: standing, rough, climb, swim: { speed, into: inWater(floor.water, place.at) }, walker, crowd: crowd() }) : undefined
+    const there = place ? walk(floor, from, place.at, budget, { others: standing, rough, climb, swim: { speed, into: inWater(floor.water, place.at), frozen }, walker, crowd: crowd() }) : undefined
     const reached =
       there &&
       there.used >= 0.5 &&
@@ -199,7 +212,7 @@ export function takeMove(args: {
     }
   }
   let walked: ReturnType<typeof walk> | undefined
-  if (place) walked = walk(floor, from, place.at, budget, { others: standing, rough, climb, swim: { speed, into: inWater(floor.water, place.at) }, walker, crowd: crowd() })
+  if (place) walked = walk(floor, from, place.at, budget, { others: standing, rough, climb, swim: { speed, into: inWater(floor.water, place.at), frozen }, walker, crowd: crowd() })
   else if (toward?.position) {
     const reach = args.close && args.close.target === toward.id ? args.close.reach : 5
     walked = walk(floor, from, toward.position, budget, {
@@ -207,11 +220,11 @@ export function takeMove(args: {
       others: standing,
       rough,
       climb,
-      swim: { speed, into: inWater(floor.water, toward.position) },
+      swim: { speed, into: inWater(floor.water, toward.position), frozen },
       walker,
       crowd: crowd(toward.id),
     })
-  } else if (fleeing?.position) walked = walk(floor, from, pushed(from, fleeing.position, budget), budget, { others: standing, rough, climb, swim: { speed }, walker, crowd: crowd() })
+  } else if (fleeing?.position) walked = walk(floor, from, pushed(from, fleeing.position, budget), budget, { others: standing, rough, climb, swim: { speed, frozen }, walker, crowd: crowd() })
   if (!walked || walked.used < 0.5) return undefined
   return { at: rounded(walked.at), feet: Math.round(walked.used), path: walked.path.map(rounded), ...(args.dash ? { dash: true as const } : {}) }
 }

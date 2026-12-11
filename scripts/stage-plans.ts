@@ -16,6 +16,7 @@ import { resolveCast } from "@d20/stage/spec/resolve"
 import { stagingSpecSchema } from "@d20/stage/spec/staging"
 import { doorways, onFootprint } from "@d20/stage/spec/walk"
 import { SCENES } from "./repo-scenes"
+import { extractSetHazards } from "./stage-hazards"
 import { asPlayed } from "./stage-played"
 import { waterRings } from "./stage-water"
 
@@ -88,7 +89,16 @@ function setPlan(raw: unknown) {
     ? [Math.min(...spots.map((p) => p[0])) - ROOM, Math.min(...spots.map((p) => p[1])) - ROOM, Math.max(...spots.map((p) => p[0])) + ROOM, Math.max(...spots.map((p) => p[1])) + ROOM]
     : [set.camera.min[0], set.camera.min[2], set.camera.max[0], set.camera.max[2]]
   const water = waterRings(built.batch.buckets, set.materials, box).map((ring) => ring.map(([x, z]) => pt(x, z)))
-  const plan: SetPlan = setPlanSchema.parse({ id, title: set.title, solids, doors, places, ...(water.length ? { water } : {}) })
+  const hazards = extractSetHazards(set)
+  const plan: SetPlan = setPlanSchema.parse({
+    id,
+    title: set.title,
+    solids,
+    doors,
+    places,
+    ...(water.length ? { water } : {}),
+    ...(hazards.length ? { hazards } : {}),
+  })
   // The exact footprints, for the checks below, so rounding cannot move anyone across an edge.
   return { set, plan, footprints: built.footprints }
 }

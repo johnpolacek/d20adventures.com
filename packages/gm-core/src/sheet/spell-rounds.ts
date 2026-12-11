@@ -8,16 +8,18 @@ import { conditionName, withCondition } from "./conditions"
 import { afterHarm, type DeathRules, regenerate, withDamage } from "./death"
 import { enters, feetIn, floorAreas, inFloorArea, touchedThisTurn, withTouch } from "./floor-areas"
 import type { ConditionChange, Harm } from "./harm"
+import type { HazardRuntimeState } from "./hazards-state"
 import { hitPointsOf } from "./hit-points"
 import { ridersAtRoundEnd } from "./hit-riders"
 import { legendaryResistanceWords, withLegendaryResistanceSpent } from "./legendary-resistance"
 import { typesTaken } from "./monster-traits"
 import { rescueWords, withRescueSpent } from "./save-rules"
-import { type Point, sizeOf } from "./space"
+import { type Floor, type Point, sizeOf } from "./space"
 import { applySpellDamageReduction, type ConcentrationSave, settleConcentration } from "./spell-effects"
 import { type RoundContext, roundRules, spellRule } from "./spell-rules"
 import { type Castee, rollSave, type SaveRoll, spellcastingFor } from "./spells"
 import { recharged } from "./stat-block-actions"
+import { resolveSurfacesAtRoundEnd, resolveSurfacesOnMove } from "./surface-reactions"
 
 /**
  * What lasting spells do as one round gives way to the next. The engine runs a round as everyone's turns together, so
@@ -162,7 +164,11 @@ export function areasWalked<T extends Castee & { position?: Point }>(args: {
   roll: (sides: number) => number
   rules?: DeathRules
   arrives?: boolean
-}): Turned<T> {
+  floor?: Floor
+  hazards?: Partial<HazardRuntimeState>
+  encounterId?: string
+  dash?: boolean
+}): Turned<T> & { hazards?: HazardRuntimeState } {
   const moved = args.characters.map((character) => (character.id === args.moverId ? { ...character, position: { x: args.to.x, y: args.to.y } } : character))
   const { round, done } = roundTools({ ...args, characters: moved })
   const mover = round.find(args.moverId)
@@ -183,7 +189,33 @@ export function areasWalked<T extends Castee & { position?: Point }>(args: {
     const after = round.find(args.moverId)
     if (after) round.put(withTouch(after, area))
   }
-  return done()
+  const finished = done()
+  if (!args.floor?.hazards?.length && !args.hazards?.surfaces?.length && !args.floor?.water?.length) {
+    return finished
+  }
+  const surf = resolveSurfacesOnMove({
+    characters: finished.characters,
+    moverId: args.moverId,
+    from: args.from,
+    to: args.to,
+    floor: args.floor,
+    state: args.hazards,
+    encounterId: args.encounterId,
+    dash: args.dash,
+    arrives: args.arrives,
+    d20: args.d20,
+    roll: args.roll,
+    rules: args.rules,
+  })
+  return {
+    characters: surf.characters,
+    saves: [...finished.saves, ...surf.saves],
+    harm: [...finished.harm, ...surf.harm],
+    conditions: [...finished.conditions, ...surf.conditions],
+    facts: [...finished.facts, ...surf.facts],
+    told: [...finished.told, ...surf.facts.map((text): RoundFact => ({ character: args.moverId, spell: "Ground Hazard", text }))],
+    hazards: surf.state,
+  }
 }
 
 /**
@@ -198,8 +230,13 @@ export function areasForced<T extends Castee & { position?: Point }>(args: {
   d20: () => number
   roll: (sides: number) => number
   rules?: DeathRules
-}): { characters: T[]; told: RoundFact[] } {
+  floor?: Floor
+  hazards?: Partial<HazardRuntimeState>
+  encounterId?: string
+}): { characters: T[]; told: RoundFact[]; hazards?: HazardRuntimeState } {
   let characters = [...args.after]
+  let hazards: HazardRuntimeState | undefined
+  let currentHazards: Partial<HazardRuntimeState> | undefined = args.hazards
   const told: RoundFact[] = []
   for (const was of args.before) {
     const now = characters.find((character) => character.id === was.id)
@@ -208,11 +245,26 @@ export function areasForced<T extends Castee & { position?: Point }>(args: {
     if (!now || !from || !to || (from.x === to.x && from.y === to.y) || now.dead) continue
     // Walked from where they stood, back to where the force left them.
     const stood = characters.map((character) => (character.id === was.id ? { ...character, position: from } : character))
-    const walked = areasWalked({ characters: stood, moverId: was.id, from, to, d20: args.d20, roll: args.roll, rules: args.rules })
+    const walked = areasWalked({
+      characters: stood,
+      moverId: was.id,
+      from,
+      to,
+      d20: args.d20,
+      roll: args.roll,
+      rules: args.rules,
+      floor: args.floor,
+      hazards: currentHazards,
+      encounterId: args.encounterId,
+    })
     characters = walked.characters
     told.push(...walked.told)
+    if (walked.hazards) {
+      hazards = walked.hazards
+      currentHazards = walked.hazards
+    }
   }
-  return { characters, told }
+  return { characters, told, ...(hazards ? { hazards } : {}) }
 }
 
 /** A fact of a round's turn, with the one it is about and the spell's name. */
@@ -220,26 +272,47 @@ export type RoundFact = { character: string; spell: string; text: string }
 
 /**
  * The turn of a round within an encounter, before the next begins (./death `atRoundStart`): what lasting spells do
- * (`spellsAtRoundEnd`), then a stat block's holds (./hit-riders `ridersAtRoundEnd`), then Concentration settled for anyone they hurt or dropped, then a stat block's Recharge rolled
- * and Regeneration as each turn begins (./stat-block-actions `recharged`, ./death `regenerate`), then what a class does
- * as a round begins (./classes). Regeneration belongs to the
- * start of the creature's turn, and the engine starts every turn of a round at once, right after this: it runs here so
- * its fact reaches the story with the round's others. Everyone comes back as it left them, with each fact about the
- * one it is about, for the story: a Concentration save's too, under Concentration, Regeneration's under the trait's
- * name, and a class's under the name it gives.
+ * (`spellsAtRoundEnd`), then a stat block's holds (./hit-riders `ridersAtRoundEnd`), then set hazards and active ground
+ * surfaces (./surface-reactions `resolveSurfacesAtRoundEnd`), then Concentration settled for anyone they hurt or dropped,
+ * then a stat block's Recharge rolled and Regeneration as each turn begins (./stat-block-actions `recharged`, ./death
+ * `regenerate`), then what a class does as a round begins (./classes).
  */
 export function roundTurns<T extends Castee & { position?: Point }>(args: {
   characters: readonly T[]
   d20: () => number
   roll: (sides: number) => number
   rules?: DeathRules
-}): { characters: T[]; told: RoundFact[]; saves: ConcentrationSave[] } {
+  floor?: Floor
+  hazards?: Partial<HazardRuntimeState>
+  encounterId?: string
+}): { characters: T[]; told: RoundFact[]; saves: ConcentrationSave[]; hazards?: HazardRuntimeState } {
   const ended = spellsAtRoundEnd(args)
   // A stat block's holds: those ended let go, and one attached drains the one it holds (./hit-riders).
   const held = ridersAtRoundEnd({ characters: ended.characters, roll: args.roll, rules: args.rules })
+  // Static set hazards and active reactive surfaces (fire/acid damage, Burning igniting oil/grease, timed surface decay).
+  const surf =
+    args.floor?.hazards?.length || args.hazards?.surfaces?.length
+      ? resolveSurfacesAtRoundEnd({
+          characters: held.characters,
+          floor: args.floor,
+          state: args.hazards,
+          encounterId: args.encounterId,
+          d20: args.d20,
+          roll: args.roll,
+          rules: args.rules,
+        })
+      : undefined
+  const afterSurfaces = surf ? surf.characters : held.characters
+  const surfaceTold: RoundFact[] = surf
+    ? surf.facts.map((text) => ({
+        character: afterSurfaces.find((c) => c.name && text.startsWith(c.name))?.id ?? "",
+        spell: "Ground Hazard",
+        text,
+      }))
+    : []
   const kept = settleConcentration({
     before: args.characters,
-    after: held.characters,
+    after: afterSurfaces,
     bonus: (caster) => checkBonus(caster, { kind: "save", ability: "con" }),
     modes: classConcentrationModes,
     d20: args.d20,
@@ -258,5 +331,10 @@ export function roundTurns<T extends Castee & { position?: Point }>(args: {
       return begun.character
     }, character)
   )
-  return { characters, told: [...ended.told, ...held.told, ...lost.filter((fact) => fact.character), ...regrown, ...classed], saves: kept.saves }
+  return {
+    characters,
+    told: [...ended.told, ...held.told, ...surfaceTold, ...lost.filter((fact) => fact.character), ...regrown, ...classed],
+    saves: kept.saves,
+    ...(surf ? { hazards: surf.state } : {}),
+  }
 }

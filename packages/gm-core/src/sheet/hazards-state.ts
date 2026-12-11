@@ -73,6 +73,39 @@ export type PuzzleSkill = z.infer<typeof puzzleSkillSchema>
 export const propKindSchema = z.enum(["door", "chest", "lever", "book", "barrel", "brazier"])
 export type PropKind = z.infer<typeof propKindSchema>
 
+export const barrelContentsSchema = z.enum(["powder", "oil", "water", "acid"])
+export type BarrelContents = z.infer<typeof barrelContentsSchema>
+
+export const surfaceKindSchema = z.enum(["water", "grease", "oil", "web", "fire", "ice", "steam", "acid", "rubble"])
+export type SurfaceKind = z.infer<typeof surfaceKindSchema>
+
+export const surfaceShapeSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("circle"), x: z.number(), y: z.number(), radius: z.number().positive() }),
+  z.object({ kind: z.literal("rect"), x: z.number(), y: z.number(), halfWidth: z.number().positive(), halfDepth: z.number().positive(), turn: z.number().default(0) }),
+])
+export type SurfaceShape = z.infer<typeof surfaceShapeSchema>
+
+export const surfaceSourceSchema = z.enum(["set", "spell", "prop", "flask", "reaction"])
+export type SurfaceSource = z.infer<typeof surfaceSourceSchema>
+
+export const surfaceRegionSchema = z.object({
+  id: z.string().min(1).max(120),
+  encounterId: z.string().min(1).max(120).optional(),
+  kind: surfaceKindSchema,
+  shape: surfaceShapeSchema,
+  label: z.string().min(1).max(120),
+  source: surfaceSourceSchema,
+  permanent: z.boolean().optional(),
+  roundsLeft: z.number().int().min(1).max(100).optional(),
+  dc: z.number().int().min(5).max(30).optional(),
+  damageDice: z.string().min(1).max(20).optional(),
+  by: z.string().min(1).optional(),
+  spellId: z.string().min(1).optional(),
+  obscures: z.enum(["light", "heavy"]).optional(),
+  replacesId: z.string().min(1).optional(),
+})
+export type SurfaceRegion = z.infer<typeof surfaceRegionSchema>
+
 export const propStateSchema = z.object({
   open: z.boolean().optional(),
   locked: z.boolean().optional(),
@@ -257,6 +290,10 @@ export const propDefSchema = z.object({
   vulnerabilities: z.array(z.string().min(1)).optional(),
   position: z.object({ x: z.number(), y: z.number() }).optional(),
   blast: propBlastSchema.optional(),
+  /** Optional barrel contents controlling what spills onto the floor when broken/burst (oil, powder, water, acid). */
+  contents: barrelContentsSchema.optional(),
+  /** Optional surface spill radius in feet when a barrel or brazier breaks open (defaults to 10 ft). */
+  spillRadius: z.number().min(2.5).max(30).optional(),
   note: z.string().max(300).optional(),
 })
 export type PropDef = z.infer<typeof propDefSchema>
@@ -285,6 +322,7 @@ export const hazardRuntimeStateSchema = z.object({
   stolen: z.array(z.string()).default([]),
   puzzles: z.record(z.string(), puzzleProgressSchema).optional(),
   props: z.record(z.string(), propStateSchema).optional(),
+  surfaces: z.array(surfaceRegionSchema).optional(),
 })
 export type HazardRuntimeState = z.infer<typeof hazardRuntimeStateSchema>
 
@@ -325,6 +363,10 @@ export function normalizeHazardState(raw?: Partial<HazardRuntimeState> | null): 
     raw.props && Object.keys(raw.props).length
       ? Object.fromEntries(Object.entries(raw.props).map(([k, v]) => [k, { ...v }]))
       : undefined
+  const surfaces =
+    Array.isArray(raw.surfaces) && raw.surfaces.length
+      ? raw.surfaces.map((s) => ({ ...s, shape: { ...s.shape } }))
+      : undefined
   return {
     locks: raw.locks ? { ...raw.locks } : {},
     traps: raw.traps ? { ...raw.traps } : {},
@@ -332,6 +374,7 @@ export function normalizeHazardState(raw?: Partial<HazardRuntimeState> | null): 
     stolen: Array.isArray(raw.stolen) ? [...raw.stolen] : [],
     ...(puzzles ? { puzzles } : {}),
     ...(props ? { props } : {}),
+    ...(surfaces ? { surfaces } : {}),
   }
 }
 

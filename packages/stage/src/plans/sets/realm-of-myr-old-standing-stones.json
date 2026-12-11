@@ -786,5 +786,6 @@
       { "x": 7, "z": -16 },
       { "x": 7, "z": -16.5 }
     ]
-  ]
+  ],
+  "hazards": [{ "id": "fallen-stone", "kind": "rubble", "label": "fallen stone rubble", "shape": "circle", "x": 4, "z": 4, "r": 1.823 }]
 }

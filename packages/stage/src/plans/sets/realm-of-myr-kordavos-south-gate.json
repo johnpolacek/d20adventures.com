@@ -979,5 +979,6 @@
     { "id": "lineBack", "label": "back in the line", "x": 0.8, "z": 16.2 },
     { "id": "queueHead", "label": "the front of the line", "x": 0.8, "z": 12.8 },
     { "id": "sergeant", "label": "the sergeant's post", "x": 2.3, "z": 11.1 }
-  ]
+  ],
+  "hazards": [{ "id": "brazier", "kind": "fire", "label": "burning brazier", "shape": "circle", "x": 3.9, "z": 11.6, "r": 1 }]
 }

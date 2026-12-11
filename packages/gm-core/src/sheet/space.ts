@@ -361,13 +361,20 @@ export type Water = readonly (readonly Point[])[]
 /** A drop-off or ledge zone on the floor (cliff edge, balcony, pit, pier drop). Stepping or being shoved onto it triggers a fall. */
 export type Drop = { shape: Solid; feet: number; water?: boolean; label?: string }
 
+/** A static ground hazard extracted from a 3D set (fire, ice, rubble), in feet. */
+export type SetHazardKind = "fire" | "ice" | "rubble"
+
+export type SetHazard = { id: string; kind: SetHazardKind; label: string; shape: Solid }
+
 /**
  * An encounter's floor: its solid things, its doorways as a point just inside and one just outside, its water to swim
- * in, its drop-offs/ledges, and other points a way round may pass through, such as its named places.
+ * in, its drop-offs/ledges, its static set hazards (fire, ice, rubble), and other points a way round may pass through,
+ * such as its named places.
  */
-export type Floor = { solids: readonly Solid[]; doors: readonly (readonly [Point, Point])[]; water?: Water; drops?: readonly Drop[]; waypoints?: readonly Point[] }
+export type Floor = { solids: readonly Solid[]; doors: readonly (readonly [Point, Point])[]; water?: Water; drops?: readonly Drop[]; hazards?: readonly SetHazard[]; waypoints?: readonly Point[] }
 
-const onSolid = (solid: Solid, point: Point): boolean => {
+/** Whether a point lies inside a 2D/3D solid shape (respects `top` elevation if set). */
+export const inSolid = (solid: Solid, point: Point): boolean => {
   if (solid.top !== undefined && (point.z ?? 0) >= solid.top) return false
   if (solid.kind === "circle") return between2D(solid, point) < solid.radius
   const dx = point.x - solid.x
@@ -377,11 +384,21 @@ const onSolid = (solid: Solid, point: Point): boolean => {
   return Math.abs(dx * cos - dy * sin) < solid.halfWidth && Math.abs(dx * sin + dy * cos) < solid.halfDepth
 }
 
+const onSolid = inSolid
+
 /** The solid thing a point is on, if any: where no one can stand or walk. */
 export const solidAt = (solids: readonly Solid[], point: Point): Solid | undefined => solids.find((solid) => onSolid(solid, point))
 
 /** The drop-off zone a point falls into, if any. */
 export const dropAt = (drops: readonly Drop[] | undefined, point: Point): Drop | undefined => drops?.find((drop) => onSolid(drop.shape, point))
+
+/** The first static set hazard a grounded point lies inside, if any. */
+export const setHazardAt = (hazards: readonly SetHazard[] | undefined, point: Point): SetHazard | undefined =>
+  heightAt(point) > 0 ? undefined : hazards?.find((hazard) => inSolid(hazard.shape, point))
+
+/** All static set hazards a grounded point lies inside. */
+export const setHazardsAt = (hazards: readonly SetHazard[] | undefined, point: Point): SetHazard[] =>
+  heightAt(point) > 0 || !hazards?.length ? [] : hazards.filter((hazard) => inSolid(hazard.shape, point))
 
 /**
  * Where a straight path from one point to another first comes into a solid thing, as a share of the path from 0 to 1.
@@ -496,9 +513,35 @@ export const SWIM_EXTRA = 1
 /**
  * How a walker meets the water of a floor. `shut`: they do not enter it, and stop at its edge, as a move that does not
  * mean to go into water does (`walk`). Otherwise they swim, each foot costing `SWIM_EXTRA` more unless they have a
- * Swim Speed (`speed`).
+ * Swim Speed (`speed`). `frozen` shapes cover water with walkable ice so those stretches are crossed on foot rather
+ * than swum.
  */
-export type Swim = { water: Water; shut?: boolean; speed?: boolean }
+export type Swim = { water: Water; shut?: boolean; speed?: boolean; frozen?: readonly Solid[] }
+
+// Subtract frozen-ice spans from open-water spans along a segment.
+function openWaterSpans(swim: Swim, from: Point, to: Point): [number, number][] {
+  const base = waterSpans(swim.water, from, to)
+  if (!base.length || !swim.frozen?.length) return base
+  const ice = swim.frozen.flatMap((shape) => {
+    const span = spanThrough(shape, from, to)
+    return span ? [span] : []
+  })
+  if (!ice.length) return base
+  let spans: [number, number][] = base
+  for (const [f0, f1] of ice) {
+    const next: [number, number][] = []
+    for (const [s0, s1] of spans) {
+      if (f1 <= s0 + 1e-9 || f0 >= s1 - 1e-9) {
+        next.push([s0, s1])
+      } else {
+        if (f0 > s0 + 1e-9) next.push([s0, f0])
+        if (f1 < s1 - 1e-9) next.push([f1, s1])
+      }
+    }
+    spans = next
+  }
+  return spans
+}
 
 // How far short of water's edge a walker who may not enter it stops, so that they stand on dry ground.
 const BANK = 0.1
@@ -513,7 +556,7 @@ export type Rough = { shape: Solid; cost: number }
 // costs more: the feet walked and the movement spent. Where rough shapes overlap the dearest counts. Water that is
 // swum adds swimming's extra to the ground it covers: Difficult Terrain's 2 and swimming's 1 make 3.
 function roughWalk(rough: readonly Rough[], from: Point, to: Point, gap: number, feet: number, swim?: Swim): { walked: number; spent: number } {
-  const wet = swim && !swim.shut && !swim.speed && swim.water.length ? waterSpans(swim.water, from, to).map(([start, end]) => ({ from: start * gap, to: end * gap })) : []
+  const wet = swim && !swim.shut && !swim.speed && swim.water.length ? openWaterSpans(swim, from, to).map(([start, end]) => ({ from: start * gap, to: end * gap })) : []
   if ((!rough.length && !wet.length) || gap === 0) return { walked: Math.min(gap, feet), spent: Math.min(gap, feet) }
   const marks = new Set([0, gap])
   const spans = rough.flatMap((each) => {
@@ -589,7 +632,7 @@ export function walkOver(
     else first = Math.min(first, span[0] * gap)
   }
   // Water they may not enter is a wall at its edge.
-  const wet = swim?.shut && swim.water.length ? waterSpans(swim.water, from, to)[0] : undefined
+  const wet = swim?.shut && swim.water.length ? openWaterSpans(swim, from, to)[0] : undefined
   if (wet) first = Math.min(first, Math.max(0, wet[0] * gap - BANK))
   const reach = Math.min(gap, first)
   const budget = Math.max(0, feet)
@@ -656,7 +699,7 @@ const cornersOf = (solid: Solid): Point[] => {
 export function routeThrough(floor: Floor, from: Point, to: Point, climb?: Climb, swim?: Swim): Point[] | undefined {
   // Water that costs nothing to cross is no obstacle. Water they may not enter is a wall, and no way leads through it.
   const water = swim?.water.length && (swim.shut || !swim.speed) ? swim.water : undefined
-  const wet = (a: Point, b: Point) => (water ? waterSpans(water, a, b) : [])
+  const wet = (a: Point, b: Point) => (water && swim ? openWaterSpans(swim, a, b) : [])
   const shut = !!swim?.shut
   const barred = (a: Point, b: Point) => shut && wet(a, b).length > 0
   // Straight there when nothing at all stands between. Over something climbed, or through water they swim, the way
@@ -844,7 +887,7 @@ export function walk(
     others?: readonly Point[]
     rough?: readonly Rough[]
     climb?: Climb
-    swim?: { speed?: boolean; into?: boolean }
+    swim?: { speed?: boolean; into?: boolean; frozen?: readonly Solid[] }
     walker?: Walker
     crowd?: readonly Crowd[]
   } = {}
@@ -859,7 +902,11 @@ export function walk(
   const others = options.others ?? []
   const climb = options.climb
   const water = floor.water?.length ? floor.water : undefined
-  const wading: Swim | undefined = water ? { water, shut: !(options.swim?.into || inWater(water, from)), speed: options.swim?.speed } : undefined
+  const frozen = options.swim?.frozen?.length ? options.swim.frozen : undefined
+  const onIce = (point: Point) => Boolean(frozen?.some((shape) => inSolid(shape, point)))
+  const wading: Swim | undefined = water
+    ? { water, shut: !(options.swim?.into || (inWater(water, from) && !onIce(from))), speed: options.swim?.speed, ...(frozen ? { frozen } : {}) }
+    : undefined
   const clear = (a: Point, b: Point) => !walkOver(plain.solids, a, b, Number.POSITIVE_INFINITY, [], climb).blocked
   const length = (way: readonly Point[]) => way.reduce((sum, point, index) => sum + between(index ? way[index - 1] : from, point), 0)
   // Already within the distance asked, with nothing solid between: no step is taken.
@@ -870,7 +917,7 @@ export function walk(
   let goal = standingRoom(floor.solids, others, from, to)
   let way = routeThrough(floor, from, goal, climb, wading)
   if (short) {
-    const free = (point: Point) => !solidAt(floor.solids, point) && !(wading?.shut && inWater(water, point)) && clear(point, to) && others.every((other) => between(other, to) < 1e-6 || between(other, point) >= BASE_REACH - 1e-6)
+    const free = (point: Point) => !solidAt(floor.solids, point) && !(wading?.shut && inWater(water, point) && !onIce(point)) && clear(point, to) && others.every((other) => between(other, to) < 1e-6 || between(other, point) >= BASE_REACH - 1e-6)
     const spots = [
       moveToward(to, from, short).at,
       ...Array.from({ length: 12 }, (_, index) => ({ x: to.x + Math.sin((index * Math.PI) / 6) * short, y: to.y + Math.cos((index * Math.PI) / 6) * short })),

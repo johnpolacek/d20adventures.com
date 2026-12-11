@@ -73,5 +73,6 @@
     { "id": "runes", "label": "the crystal runes", "x": 3.6, "z": 1.8 },
     { "id": "tunnel", "label": "the tunnel down", "x": 0, "z": 9 },
     { "id": "wall", "label": "the black iron door", "x": -4.48, "z": -20.24 }
-  ]
+  ],
+  "hazards": [{ "id": "frost-floor", "kind": "ice", "label": "frost-slick stone", "shape": "rect", "x": -4.85, "z": -19.76, "hw": 2, "hd": 1.4, "ry": -0.663 }]
 }

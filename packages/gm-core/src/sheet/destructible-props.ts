@@ -18,6 +18,7 @@ import {
 } from "./hazards-state"
 import { between, type Floor, type Point } from "./space"
 import { type Castee, rollSave } from "./spells"
+import { addSurface } from "./surface-reactions"
 import { consumeOilBonus } from "./throwing"
 import type { TurnEffect } from "./turn-effect"
 
@@ -84,15 +85,16 @@ export type DestructibleActor = Castee & {
 export function propCombatStats(prop: PropDef): PropCombatStats {
   const defaults = DEFAULT_STATS[prop.kind]
   const immunities = [...new Set<DamageTypeId>([...OBJECT_BASE_IMMUNITIES, ...((prop.immunities ?? []) as DamageTypeId[])])]
+  const nonExplosiveBarrel = prop.kind === "barrel" && (prop.contents === "water" || prop.contents === "acid")
   const vulnerabilities = [
     ...new Set<DamageTypeId>([
-      ...(prop.kind === "barrel" && !prop.vulnerabilities ? (["fire"] as DamageTypeId[]) : []),
+      ...(prop.kind === "barrel" && !nonExplosiveBarrel && !prop.vulnerabilities ? (["fire"] as DamageTypeId[]) : []),
       ...((prop.vulnerabilities ?? []) as DamageTypeId[]),
     ]),
   ]
   const blast =
     prop.blast ??
-    (prop.kind === "barrel" ? DEFAULT_BARREL_BLAST : prop.kind === "brazier" ? DEFAULT_BRAZIER_BLAST : undefined)
+    (prop.kind === "barrel" && !nonExplosiveBarrel ? DEFAULT_BARREL_BLAST : prop.kind === "brazier" ? DEFAULT_BRAZIER_BLAST : undefined)
   return {
     armorClass: prop.armorClass ?? defaults.armorClass,
     maxHp: prop.hitPoints ?? defaults.maxHp,
@@ -223,10 +225,19 @@ function resolveBlast<T extends DestructibleActor>(args: {
     )
   }
 
-  // Chain detonation: any intact barrel within the blast radius detonates too!
+  // Chain detonation: any intact flammable/explosive barrel within the blast radius detonates too!
   if (origin) {
     for (const other of args.encounter.props ?? []) {
-      if (other.id === args.prop.id || other.kind !== "barrel" || args.visited.has(other.id) || !other.position) continue
+      if (
+        other.id === args.prop.id ||
+        other.kind !== "barrel" ||
+        other.contents === "water" ||
+        other.contents === "acid" ||
+        args.visited.has(other.id) ||
+        !other.position
+      ) {
+        continue
+      }
       const otherState = propStateOf(state, args.encounterId, other)
       if (otherState.destroyed) continue
       if (between(origin, other.position) > args.blast.radius + 0.5) continue
@@ -343,7 +354,9 @@ export function damageProp<T extends DestructibleActor>(args: {
   }
 
   // Fire striking an explosive/oil barrel detonates it immediately!
-  const instantDetonate = prop.kind === "barrel" && args.damageType === "fire" && scaled > 0
+  const nonExplosiveBarrel = prop.kind === "barrel" && (prop.contents === "water" || prop.contents === "acid")
+  const instantDetonate = prop.kind === "barrel" && !nonExplosiveBarrel && args.damageType === "fire" && scaled > 0
+  const oilSpillOnly = prop.kind === "barrel" && prop.contents === "oil" && args.damageType !== "fire"
   const nextHp = instantDetonate ? 0 : Math.max(0, currentHp - scaled)
   const destroyed = nextHp === 0
   const facts: string[] = []
@@ -358,7 +371,7 @@ export function damageProp<T extends DestructibleActor>(args: {
     return { characters, state, damaged: scaled > 0, taken: scaled, hpRemaining: nextHp, destroyed: false, chainDetonated, harm, conditions, facts }
   }
 
-  // Destroyed! Update prop state, break linked lock, set flag, and trigger any blast.
+  // Destroyed! Update prop state, break linked lock, set flag, and trigger any blast or surface spill.
   state = writeProp(state, args.encounterId, prop.id, { ...st, hp: 0, destroyed: true, open: true, locked: false })
   if (prop.lockId) {
     state = { ...state, locks: { ...state.locks, [hazardKey(args.encounterId, prop.lockId)]: "broken" } }
@@ -367,7 +380,13 @@ export function damageProp<T extends DestructibleActor>(args: {
     worldEffects = { setFlags: { [prop.setsFlag]: true } }
   }
 
-  if (prop.kind === "barrel") {
+  if (oilSpillOnly) {
+    facts.push(`${prop.label} bursts open, spilling a slick of flammable oil across the floor!`)
+  } else if (prop.kind === "barrel" && prop.contents === "water") {
+    facts.push(`${prop.label} shatters, flooding the floor with water!`)
+  } else if (prop.kind === "barrel" && prop.contents === "acid") {
+    facts.push(`${prop.label} ruptures, spilling a caustic pool of acid!`)
+  } else if (prop.kind === "barrel") {
     facts.push(`${prop.label} explodes in a fiery blast!`)
   } else if (prop.kind === "brazier") {
     facts.push(`${prop.label} crashes down in a shower of burning coals!`)
@@ -379,7 +398,7 @@ export function damageProp<T extends DestructibleActor>(args: {
     facts.push(`${prop.label} is destroyed!`)
   }
 
-  if (stats.blast) {
+  if (stats.blast && !oilSpillOnly) {
     const visited = new Set<string>([prop.id])
     const blasted = resolveBlast({
       encounterId: args.encounterId,
@@ -401,6 +420,42 @@ export function damageProp<T extends DestructibleActor>(args: {
     harm.push(...blasted.harm)
     conditions.push(...blasted.conditions)
     facts.push(...blasted.facts)
+  }
+
+  // Spill ground surface and resolve any immediate elemental chain reactions (oil -> brazier/hearth, brazier -> oil, water -> fire).
+  if (prop.position && (prop.kind === "barrel" || prop.kind === "brazier")) {
+    const radius = prop.spillRadius ?? (prop.kind === "brazier" ? (stats.blast?.radius ?? 10) : 10)
+    const spill =
+      oilSpillOnly
+        ? { kind: "oil" as const, label: `oil slick from ${prop.label}`, roundsLeft: undefined, intense: false }
+        : prop.kind === "barrel" && prop.contents === "water"
+          ? { kind: "water" as const, label: `water from ${prop.label}`, roundsLeft: 5, intense: false }
+          : prop.kind === "barrel" && prop.contents === "acid"
+            ? { kind: "acid" as const, label: `acid pool from ${prop.label}`, roundsLeft: 3, intense: false }
+            : prop.kind === "brazier"
+              ? { kind: "fire" as const, label: `burning coals from ${prop.label}`, roundsLeft: 3, intense: false }
+              : { kind: "fire" as const, label: `burning wreckage from ${prop.label}`, roundsLeft: 2, intense: true }
+    const spilled = addSurface({
+      encounterId: args.encounterId,
+      kind: spill.kind,
+      shape: { kind: "circle", x: prop.position.x, y: prop.position.y, radius },
+      label: spill.label,
+      source: "prop",
+      ...(spill.roundsLeft !== undefined ? { roundsLeft: spill.roundsLeft } : {}),
+      intense: spill.intense,
+      by: args.actorId ?? prop.id,
+      characters,
+      floor: args.floor,
+      state,
+      d20: args.d20,
+      roll: args.roll,
+      rules: args.rules,
+    })
+    characters = spilled.characters
+    state = spilled.state
+    harm.push(...spilled.harm)
+    conditions.push(...spilled.conditions)
+    facts.push(...spilled.facts)
   }
 
   return {

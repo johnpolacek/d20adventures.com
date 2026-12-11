@@ -9,6 +9,7 @@ import { deriveSheet } from "./derive"
 import { ignite } from "./environmental-hazards"
 import { type Faller, shoveConsequences } from "./falling"
 import { shovedTo } from "./floor-areas"
+import type { HazardRuntimeState } from "./hazards-state"
 import { hitPointsOf } from "./hit-points"
 import { itemName, itemOf } from "./items"
 import { potionEffect, withOneUsed } from "./item-use"
@@ -16,6 +17,7 @@ import { shapeOf } from "./shape"
 import { attackReach, between, type Floor, feetBetween, moveToward, type Point, sizeOf, solidAt } from "./space"
 import { type Castee, rollSave } from "./spells"
 import { combatStatsOf } from "./stat-block"
+import { addSurface, triggerSurfaceReaction } from "./surface-reactions"
 import type { SpellEffect, TurnEffect } from "./turn-effect"
 
 /**
@@ -188,6 +190,8 @@ export function throwFlask<T extends Thrower>(args: {
   d20: () => number
   roll: (sides: number) => number
   floor?: Floor
+  hazards?: Partial<HazardRuntimeState>
+  encounterId?: string
   rules?: DeathRules
 }): {
   characters: T[]
@@ -196,6 +200,7 @@ export function throwFlask<T extends Thrower>(args: {
   taken: number
   ignited?: boolean
   oiled?: boolean
+  hazards?: HazardRuntimeState
   problem?: string
   fact: string
 } {
@@ -279,6 +284,70 @@ export function throwFlask<T extends Thrower>(args: {
         ? `takes ${taken} Fire damage${ignited ? " and starts Burning" : ""}`
         : `takes ${taken} ${args.flask === "acid" ? "Acid" : "Radiant"} damage`
 
+  let nextHazards: HazardRuntimeState | undefined
+  const reactionFacts: string[] = []
+  if (args.hazards && updated.position) {
+    const splash = { kind: "circle" as const, x: updated.position.x, y: updated.position.y, radius: 5 }
+    if (args.flask === "oil") {
+      const spilled = addSurface({
+        encounterId: args.encounterId,
+        kind: "oil",
+        shape: splash,
+        label: "spilled flask of oil",
+        source: "flask",
+        dc,
+        by: thrower.id,
+        characters,
+        floor: args.floor,
+        state: args.hazards,
+        d20: args.d20,
+        roll: args.roll,
+        rules: args.rules,
+      })
+      characters = spilled.characters
+      nextHazards = spilled.state
+      reactionFacts.push(...spilled.facts)
+    } else if (args.flask === "alchemists-fire") {
+      const reacted = triggerSurfaceReaction({
+        encounterId: args.encounterId,
+        element: "fire",
+        area: splash,
+        dc,
+        by: thrower.id,
+        characters,
+        floor: args.floor,
+        state: args.hazards,
+        d20: args.d20,
+        roll: args.roll,
+        rules: args.rules,
+      })
+      characters = reacted.characters
+      nextHazards = reacted.state
+      reactionFacts.push(...reacted.facts)
+    } else if (args.flask === "acid") {
+      const spilled = addSurface({
+        encounterId: args.encounterId,
+        kind: "acid",
+        shape: splash,
+        label: "splashed acid pool",
+        source: "flask",
+        roundsLeft: 2,
+        dc,
+        by: thrower.id,
+        characters,
+        floor: args.floor,
+        state: args.hazards,
+        d20: args.d20,
+        roll: args.roll,
+        rules: args.rules,
+      })
+      characters = spilled.characters
+      nextHazards = spilled.state
+      reactionFacts.push(...spilled.facts)
+    }
+  }
+
+  const baseFact = `${thrower.name} throws ${flaskLabel} at ${target.name}. ${target.name} fails the DC ${dc} Dexterity save (${save.total}) and ${effectWords}.`
   return {
     characters,
     saved: false,
@@ -286,7 +355,8 @@ export function throwFlask<T extends Thrower>(args: {
     taken,
     ...(ignited ? { ignited: true } : {}),
     ...(oiled ? { oiled: true } : {}),
-    fact: `${thrower.name} throws ${flaskLabel} at ${target.name}. ${target.name} fails the DC ${dc} Dexterity save (${save.total}) and ${effectWords}.`,
+    ...(nextHazards ? { hazards: nextHazards } : {}),
+    fact: reactionFacts.length ? `${baseFact} ${reactionFacts.join(" ")}` : baseFact,
   }
 }
 

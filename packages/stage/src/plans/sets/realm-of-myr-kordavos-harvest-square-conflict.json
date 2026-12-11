@@ -96,5 +96,9 @@
     { "id": "spiceStall", "label": "Liora's spice stall", "x": 11.8, "z": 5.9 },
     { "id": "square", "label": "the middle of the square", "x": 0, "z": 4 },
     { "id": "standoff", "label": "the space between the two leaders", "x": 1.2, "z": 17.6 }
+  ],
+  "hazards": [
+    { "id": "brazier", "kind": "fire", "label": "burning brazier", "shape": "circle", "x": -17.2, "z": 21.6, "r": 1 },
+    { "id": "fire-brazier", "kind": "fire", "label": "burning brazier", "shape": "circle", "x": 11.6, "z": -4.6, "r": 1 }
   ]
 }
