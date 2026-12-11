@@ -10,27 +10,12 @@ const SETTING_ID = "realm-of-myr"
 const PLAN_ID = "welcome-to-kordavos"
 
 function main() {
-  const migrationReport = JSON.parse(readFileSync("content/settings/realm-of-myr/adventures/welcome-to-kordavos/migration-report.json", "utf8")) as {
-    warnings: Array<{ code: string }>
-  }
   const adventureManifest = readFileSync("content/settings/realm-of-myr/adventures/welcome-to-kordavos/adventure.md", "utf8")
   const firstEncounter = readFileSync("content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-gates-of-kordavos.md", "utf8")
 
   assert.equal(isLocalWikiAdventure(SETTING_ID, PLAN_ID), true)
   assert.ok(adventureManifest.includes('startEncounter: "the-gates-of-kordavos"'), "Welcome to Kordavos manifest does not start at the-gates-of-kordavos")
   assert.equal(firstEncounter.includes("[[encounter:the-front-of-the-line]]"), true, "First encounter does not lead to the front of the line")
-  assert.equal(
-    migrationReport.warnings.some((warning) => warning.code === "legacy-format-normalized"),
-    true
-  )
-  assert.equal(
-    migrationReport.warnings.some((warning) => warning.code === "linear-transitions-inferred"),
-    true
-  )
-  assert.equal(
-    migrationReport.warnings.some((warning) => warning.code === "legacy-start-repaired"),
-    true
-  )
 
   const { artifacts, contentRef } = loadLocalWikiAdventureRuntime(SETTING_ID, PLAN_ID)
   assert.equal(contentRef.settingId, SETTING_ID)

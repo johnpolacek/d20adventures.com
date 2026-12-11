@@ -1,38 +1,16 @@
 import assert from "node:assert/strict"
-import { compileAdventureSourceTree, createSourceFile, InMemoryWikiAdventurePublishedRepository, migrateAdventurePlanToWikiSource } from "@/lib/wiki-adventures"
-import { representativeMyrAdventurePlan } from "@/lib/wiki-adventures/myr-fixture"
+import { compileAdventureSourceTree, createSourceFile, InMemoryWikiAdventurePublishedRepository } from "@/lib/wiki-adventures"
+import { representativeMyrSourceFiles } from "@/lib/wiki-adventures/myr-fixture"
 
 const assetHost = "d20adventures-content.s3.us-east-1.amazonaws.com"
 
 async function main() {
-  const migrated = migrateAdventurePlanToWikiSource(representativeMyrAdventurePlan, {
-    generatedAt: new Date("2026-05-21T22:30:00Z"),
-    assetHost,
-  })
+  const files = representativeMyrSourceFiles()
+  assert.ok(files.some((file) => file.path.endsWith("/adventure.md")))
+  assert.ok(files.some((file) => file.path.endsWith("/encounters/gatehouse-entry.md")))
+  assert.ok(files.some((file) => file.path.endsWith("/npcs/captain-vala.json")))
 
-  assert.equal(migrated.report.planId, "the-old-road")
-  assert.equal(
-    migrated.report.generatedFiles.some((file) => file.path.endsWith("/adventure.md")),
-    true
-  )
-  assert.equal(
-    migrated.report.generatedFiles.some((file) => file.path.endsWith("/encounters/gatehouse-entry.md")),
-    true
-  )
-  assert.equal(
-    migrated.report.generatedFiles.some((file) => file.path.endsWith("/npcs/captain-vala.json")),
-    true
-  )
-  assert.equal(
-    migrated.report.sourceFieldMappings.some((entry) => entry.source === "AdventurePlan.start"),
-    true
-  )
-  assert.equal(
-    migrated.report.warnings.every((warning) => warning.code === "asset-key-converted"),
-    true
-  )
-
-  const compiled = compileAdventureSourceTree(migrated.files, {
+  const compiled = compileAdventureSourceTree(files, {
     mode: "publish",
     contentVersion: "2026-05-21T22-30-00Z-batchb001",
     allowedAssetHosts: [assetHost],
@@ -77,7 +55,7 @@ async function main() {
   assert.equal(noOpPublish.versionId, firstPublish.versionId)
   assert.equal(repository.listKeys(firstPublish.versionPrefix).length, 7)
 
-  const revisedFiles = migrated.files.map((file) =>
+  const revisedFiles = files.map((file) =>
     file.path.endsWith("/encounters/market-square-arrival.md") ? createSourceFile(file.path, file.content.replace("whispers move faster than coin", "rumors move faster than coin")) : file
   )
   const revisedCompiled = compileAdventureSourceTree(revisedFiles, {
@@ -107,7 +85,7 @@ async function main() {
   assert.equal(repository.listKeys(firstPublish.versionPrefix).length, 7)
   assert.equal(repository.listKeys(secondPublish.versionPrefix).length, 7)
 
-  console.log("Batch B preview/publish and Myr migration checks passed")
+  console.log("Batch B preview/publish checks passed")
 }
 
 main().catch((error) => {

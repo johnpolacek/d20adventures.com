@@ -11,9 +11,6 @@ function main() {
   // The start action hands wiki adventures to lib/wiki-adventures/start.ts.
   const startAction = readFileSync("app/_actions/start-adventure.ts", "utf8") + readFileSync("lib/wiki-adventures/start.ts", "utf8")
   const advanceAction = readFileSync("packages/gm-core/src/orchestration/advance-turn.ts", "utf8")
-  const migrationReport = JSON.parse(readFileSync("content/settings/realm-of-myr/adventures/the-road-to-kordavos/migration-report.json", "utf8")) as {
-    warnings: Array<{ code: string }>
-  }
   const adventureManifest = readFileSync("content/settings/realm-of-myr/adventures/the-road-to-kordavos/adventure.md", "utf8")
 
   assert.equal(isLocalWikiAdventure(SETTING_ID, PLAN_ID), true)
@@ -22,10 +19,6 @@ function main() {
   assert.ok(advanceAction.includes("existingPlayerCharacters"), "advanceTurn does not preserve saved player characters across wiki transitions")
 
   assert.ok(adventureManifest.includes('startEncounter: "well-met"'), "Road to Kordavos manifest does not start at well-met")
-  assert.equal(
-    migrationReport.warnings.some((warning) => warning.code === "legacy-start-repaired"),
-    true
-  )
 
   const { artifacts, contentRef } = loadLocalWikiAdventureRuntime(SETTING_ID, PLAN_ID)
   assert.equal(contentRef.settingId, SETTING_ID)

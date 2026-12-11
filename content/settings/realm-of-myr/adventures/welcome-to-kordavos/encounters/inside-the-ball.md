@@ -61,9 +61,3 @@ Yet, not all share this sentiment. Other guests admire the Blackthorns' ambition
 ## Transitions
 
 - To [[encounter:the-blackthorns]] at the end of the first round, when a woman in a golden mask makes her way through the crowd to the party.
-
-## Migration Context
-
-Legacy section: The Masquerade Ball
-
-Legacy scene: The Blackthorn Mansion

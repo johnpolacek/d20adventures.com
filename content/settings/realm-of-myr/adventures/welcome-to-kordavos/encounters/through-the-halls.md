@@ -72,9 +72,3 @@ It ends at two stairways. On the left, a spiral staircase rises to the family ro
 - To [[encounter:the-lavish-corridor]] when the party heads up the spiral staircase to the master's wing, where Thaddeus keeps his rooms.
 - To [[encounter:the-wine-cellar]] when the party descends the narrow steps into the basement.
 - To [[encounter:the-speech]] when the party heads back to the ballroom, the house guard takes them there, or the song ends. Thaddeus takes the stage as they arrive.
-
-## Migration Context
-
-Legacy section: The Masquerade Ball
-
-Legacy scene: Exploring the Mansion

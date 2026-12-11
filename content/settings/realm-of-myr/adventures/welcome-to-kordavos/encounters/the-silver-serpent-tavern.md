@@ -110,9 +110,3 @@ If Harron has not already warned them, the dockworker says it once: “If ye hav
 
 - To [[encounter:arrival-at-the-docks]] when the players head to the docks to ask after the missing shipment, the cowl-wearers or Loric, or head for the Lower Districts, whose road runs past the docks, or the third round ends without a lead.
 - To [[encounter:the-old-grand-library]] when The players decide to follow up on Joran's scholarly background at the library before proceeding to the docks.
-
-## Migration Context
-
-Legacy section: The Investigation
-
-Legacy scene: The Silver Serpent Tavern

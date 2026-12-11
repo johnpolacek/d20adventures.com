@@ -48,9 +48,3 @@ Move on at the end of the third round at the latest, as the trail ends at the do
 ## Transitions
 
 - To [[encounter:the-hideout]] when the players successfully track the group to their destination, are confronted and Silverhand slips away toward the docks, or Kaeleth leads them there, by the end of the third round at the latest.
-
-## Migration Context
-
-Legacy section: The Black Market
-
-Legacy scene: Silverhand

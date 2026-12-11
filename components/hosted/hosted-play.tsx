@@ -147,6 +147,16 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
       onRoll={(turnId, characterId, result, second) => act({ turnId: turnId as Id<"turns">, kind: "roll", characterId, result, second })}
       onContinue={(turnId) => void act({ turnId: turnId as Id<"turns">, kind: "continue" })}
       onReact={(turnId, characterId, take) => act({ turnId: turnId as Id<"turns">, kind: "react", characterId, take })}
+      // Kept on the website at once: it queues nothing for the host's GM, so it does not mark the table busy.
+      onOrders={async (turnId, characterId, orders) => {
+        try {
+          await queueHostedAction({ turnId: turnId as Id<"turns">, kind: "orders", characterId, orders })
+          return true
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "The orders were not kept.")
+          return false
+        }
+      }}
       chat={sentChat ?? state?.chat}
       onChat={say}
       onFeedback={(draft) => sendFeedback({ ...draft, context: { ...draft.context, hosted: "guest", host: state?.adventure.ownerId ?? "" } })}

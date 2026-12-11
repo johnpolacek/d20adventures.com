@@ -59,9 +59,3 @@ Aelar and his guard are here only to trade the crate. A quarrel inside Silas's c
 - To [[encounter:the-fake]] when Lyra says the shipment has no magical properties
 - To [[encounter:the-escape]] when If the characters flee
 - To [[encounter:battle-on-the-boat]] when If it turns into a battle
-
-## Migration Context
-
-Legacy section: Section One
-
-Legacy scene: Quiet Pier at Dawn

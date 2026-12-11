@@ -1,7 +1,6 @@
 import { createSourceFile } from "./change-sets"
 import { compileAdventureSourceTree } from "./compiler"
-import { representativeMyrAdventurePlan } from "./myr-fixture"
-import { migrateAdventurePlanToWikiSource } from "./myr-migration"
+import { representativeMyrSourceFiles } from "./myr-fixture"
 import { InMemoryWikiAdventurePublishedRepository } from "./published-repository"
 import type { RuntimeArtifacts, SourceFile, ValidationMode, ValidationReport } from "./types"
 
@@ -37,15 +36,11 @@ export type WorkbenchInitialState = {
   files: WorkbenchFile[]
   selectedPath: string
   summary: WorkbenchSummary
-  migrationWarnings: Array<{ code: string; message: string; source?: string }>
 }
 
 export async function createRepresentativeWorkbenchState(): Promise<WorkbenchInitialState> {
-  const migrated = migrateAdventurePlanToWikiSource(representativeMyrAdventurePlan, {
-    generatedAt: new Date("2026-05-21T22:30:00Z"),
-    assetHost: workbenchAssetHost,
-  })
-  const artifacts = compileWorkbenchFiles(migrated.files, "draftPreview")
+  const files = representativeMyrSourceFiles()
+  const artifacts = compileWorkbenchFiles(files, "draftPreview")
   const repository = new InMemoryWikiAdventurePublishedRepository()
   const publish = await repository.publish({
     settingId: artifacts.manifest.settingId,
@@ -54,15 +49,14 @@ export async function createRepresentativeWorkbenchState(): Promise<WorkbenchIni
     publishedAt: new Date("2026-05-21T22:45:00Z"),
   })
   return {
-    files: migrated.files.map(toWorkbenchFile),
-    selectedPath: `${migrated.files.find((file) => file.path.endsWith("/adventure.md"))?.path}`,
+    files: files.map(toWorkbenchFile),
+    selectedPath: `${files.find((file) => file.path.endsWith("/adventure.md"))?.path}`,
     summary: summarizeWorkbenchArtifacts(artifacts, {
       latestVersionId: publish.versionId,
       latestPointerKey: publish.latestPointerKey,
       versionPrefix: publish.versionPrefix,
       artifactCount: Object.keys(publish.artifactKeys).length,
     }),
-    migrationWarnings: migrated.report.warnings,
   }
 }
 

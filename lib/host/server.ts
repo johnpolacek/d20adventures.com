@@ -2,6 +2,7 @@ import type { Store } from "@d20/gm-core"
 import { assertGearControl } from "@d20/gm-core/access"
 import { type FigurePolicy, type FigureSheetPreview, type HeroFigureRef, isFigurePolicy, isHeroSilhouette, isPortraitPolicy, isPortraitRepaints, type PortraitPolicy, resolveHeroFigureMap } from "@d20/gm-core/host/figures"
 import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } from "@d20/gm-core/host/jobs"
+import { hostedStandingOrders } from "@d20/gm-core/host/orders"
 import { hostOnline, hostSeenOnline } from "@d20/gm-core/host/table"
 import { inCombat } from "@d20/gm-core/sheet/encounter-mode"
 import {
@@ -26,6 +27,7 @@ import { influenceRollMode } from "@d20/gm-core/story/world-state"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import { ConvexError } from "convex/values"
 import { NextResponse } from "next/server"
+import { ZodError } from "zod"
 import { api } from "@/convex/_generated/api"
 import type { Doc, Id } from "@/convex/_generated/dataModel"
 import { assertPlayerCharacterControl } from "@/lib/adventure-access"
@@ -512,6 +514,8 @@ export type HostedAction =
   | { turnId: string; kind: "trade"; characterId: string; action: TradeAction }
   // Deterministic fine / watchhouse bail payment, executed immediately with zero LLM calls.
   | { turnId: string; kind: "crime"; action: CrimeCommand }
+  // A player's standing orders for their own hero's reactions, kept at once with zero LLM calls.
+  | { turnId: string; kind: "orders"; characterId: string; orders: unknown }
 
 /** Queues a player's action for the host's GM, or applies deterministic gear/trade commands atomically in Convex. */
 export async function queueAction(adventure: Doc<"adventures">, userId: string, action: HostedAction) {
@@ -524,6 +528,9 @@ export async function queueAction(adventure: Doc<"adventures">, userId: string, 
   }
   if (action.kind === "crime") {
     return applyHostedCrime(adventure, userId, action)
+  }
+  if (action.kind === "orders") {
+    return applyHostedOrders(adventure, userId, action)
   }
   const turn = await convex.query(api.adventure.getTurnById, { turnId: action.turnId as Id<"turns"> }).catch(() => null)
   if (!turn || turn.adventureId !== adventure._id) throw new HostError(404, "Turn not found.")
@@ -571,6 +578,34 @@ async function commitGear(args: Parameters<typeof convex.mutation<typeof api.adv
     }
     throw error
   }
+}
+
+/**
+ * Keeps a player's standing orders for their own hero on a hosted table, directly against Convex. The host's GM reads
+ * them from the turn when a reaction offer goes unanswered. Zero LLM calls.
+ */
+export async function applyHostedOrders(
+  adventure: Doc<"adventures">,
+  userId: string,
+  input: { turnId: string; characterId: string; orders: unknown }
+): Promise<{ ok: true; standingOrders: ReturnType<typeof hostedStandingOrders>["standingOrders"] }> {
+  const turn = await convex.query(api.adventure.getTurnById, { turnId: input.turnId as Id<"turns"> }).catch(() => null)
+  if (!turn || turn.adventureId !== adventure._id) throw new HostError(404, "Turn not found.")
+  let kept: ReturnType<typeof hostedStandingOrders>
+  try {
+    kept = hostedStandingOrders(userId, turn as unknown as Parameters<typeof hostedStandingOrders>[1], input.characterId, input.orders)
+  } catch (error) {
+    if (error instanceof ZodError) throw new HostError(400, "Invalid standing orders.")
+    throw error
+  }
+  // Refused when the hero changed since it was read, so a beat the host's GM commits meanwhile is never overwritten.
+  await commitGear({
+    adventureId: adventure._id,
+    turnId: turn._id,
+    patchCharacters: [{ id: kept.was.id, character: kept.next }],
+    expected: { characters: [{ id: kept.was.id, character: kept.was }] },
+  })
+  return { ok: true, standingOrders: kept.standingOrders }
 }
 
 /**

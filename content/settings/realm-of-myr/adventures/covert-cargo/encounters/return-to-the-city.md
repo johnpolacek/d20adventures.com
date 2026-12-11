@@ -20,9 +20,3 @@ Kordavos is three miles back through the forest, crowded for the Harvest Festiva
 {place: road} Beyond the trees, festival travelers fill the Marquis Road.
 
 The story continues in The Road to Kordavos.
-
-## Migration Context
-
-Legacy section: Section One
-
-Legacy scene: Quiet Pier at Dawn

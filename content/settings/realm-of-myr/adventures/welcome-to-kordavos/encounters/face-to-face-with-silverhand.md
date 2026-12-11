@@ -118,9 +118,3 @@ Kazimir wishes to avoid any direct confrontation with the Covenant. His instinct
 ## Transitions
 
 - To [[encounter:the-ambush]] when Silverhand ends the meeting and the party leaves the hideout, by the end of the fourth round at the latest.
-
-## Migration Context
-
-Legacy section: The Black Market
-
-Legacy scene: Silverhand

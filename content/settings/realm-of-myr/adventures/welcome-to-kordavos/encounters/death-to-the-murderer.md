@@ -58,9 +58,3 @@ The Covenant blames Thaddeus, who as head of the house ordered Mikhail's death. 
 ## Transitions
 
 - To [[encounter:the-chase]] when Thaddeus is dead and the party goes after the assassin or the guards send them out to the garden, by the end of the second round at the latest.
-
-## Migration Context
-
-Legacy section: The Masquerade Ball
-
-Legacy scene: Murder in the Mansion

@@ -60,9 +60,3 @@ Bram lets the party rummage through a trunk of "forgotten" costumes in the inn's
 ## Transitions
 
 - To [[encounter:entry-to-the-ball]] when the adventurers have rested at the inn and found their costumes and masks, and head to the Blackthorn Mansion on the final night of the festival, by the end of the third round at the latest.
-
-## Migration Context
-
-Legacy section: The Black Market
-
-Legacy scene: Ambush

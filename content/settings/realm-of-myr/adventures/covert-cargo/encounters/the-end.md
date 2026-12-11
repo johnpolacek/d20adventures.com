@@ -20,9 +20,3 @@ What is done cannot be undone. Events are in motion, and the only way is forward
 Whatever was sold at the pier was bought for Kordavos, and what began on the river will be finished in the city.
 
 The story continues in The Road to Kordavos.
-
-## Migration Context
-
-Legacy section: Section One
-
-Legacy scene: Quiet Pier at Dawn

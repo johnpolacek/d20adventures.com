@@ -72,9 +72,3 @@ The auctioneer names no buyers and gives no addresses. If the party lingers, que
 ## Transitions
 
 - To [[encounter:shadowing-silverhand]] when the players choose to follow Silverhand and his entourage out of the auction house, or the second round has ended.
-
-## Migration Context
-
-Legacy section: The Black Market
-
-Legacy scene: The Auction

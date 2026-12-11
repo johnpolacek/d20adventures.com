@@ -34,6 +34,7 @@ hotspots:
 npcs:
   - id: "npcs-1749870598631"
     side: "none"
+    behavior: "Calls to passing travelers and offers a reading for one silver piece. Reads each hero who sits down on their own, studying their face before she turns a card, and speaks in riddles that are vague but true. Never names what her visions mean, because she does not know. Kind and unhurried. She does not haggle, does not press anyone who declines, and wishes them a clear road."
     readsHeroes: true
     initialInitiative: 0
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/the-road-to-kordavos/encounters/the-fortune-teller/49675791-4402-4dff-a8d1-bc260a638c03.png?t=1749923016928"
@@ -60,9 +61,3 @@ A hero who does not want a reading may simply listen, or talk with the others wh
 ## Transitions
 
 - To [[encounter:the-gates-ahead]] when After the players have their fortune read or if they decide not to have their fortune read.
-
-## Migration Context
-
-Legacy section: 
-
-Legacy scene: The Marquis Road

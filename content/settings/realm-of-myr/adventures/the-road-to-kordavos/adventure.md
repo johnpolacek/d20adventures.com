@@ -57,7 +57,3 @@ Dmitri, Elaraen, Sister Mira and Borina know none of the heroes.
 - Carrying a sealed letter for Sister Danica of the Old Grand Library, and told not to read it.
 - Hired to guard a merchant's wagon to the Festival, and paid off at the last inn on the road.
 - Passing through on the road north, and stopping for the Festival.
-
-## Authoring Notes
-
-Migrated from legacy AdventurePlan the-road-to-kordavos by D20Adventures at version 1749858694601.

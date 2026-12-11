@@ -562,15 +562,17 @@ export function DesktopGame() {
         const res = await invoke({ kind: "react", turnId, characterId, take })
         return Boolean(res && !res.error)
       }}
-      // A hosted game's heroes keep the default orders: no job carries orders to the host's GM yet.
-      onOrders={
-        hosting
-          ? undefined
-          : async (turnId, characterId, orders) => {
-              const res = await invoke({ kind: "orders", turnId, characterId, orders }, "quiet")
-              return Boolean(res && !res.error)
-            }
-      }
+      onOrders={async (turnId, characterId, orders) => {
+        // A hosted game keeps them on the website, where the host's GM reads them from the turn. No job is queued.
+        if (hosting) {
+          const res = await host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "orders", characterId, orders } })
+          if (res.state) setHosted(res.state)
+          if (res.error) setError(res.error)
+          return !res.error
+        }
+        const res = await invoke({ kind: "orders", turnId, characterId, orders }, "quiet")
+        return Boolean(res && !res.error)
+      }}
       // A hosted game's heroes level on the website, where their players' accounts keep them.
       onLevel={
         hosting

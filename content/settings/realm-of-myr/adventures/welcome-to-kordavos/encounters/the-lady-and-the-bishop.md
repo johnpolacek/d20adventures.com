@@ -103,9 +103,3 @@ Her words, while delicate, are unmistakably fishing for any knowledge the advent
 ## Transitions
 
 - To [[encounter:a-distraction]] when Seraphina and the bishop excuse themselves and Lady Astrid calls the hall to quiet, by the end of the third round at the latest.
-
-## Migration Context
-
-Legacy section: The Masquerade Ball
-
-Legacy scene: The Blackthorn Mansion

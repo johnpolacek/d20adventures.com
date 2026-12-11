@@ -98,9 +98,3 @@ If the adventurers previously sided with Barok, he’ll be more accommodating an
 ## Transitions
 
 - To [[encounter:inside-the-ball]] when Barok waves the party up the stairs, or they get in another way, by the end of the second round at the latest.
-
-## Migration Context
-
-Legacy section: The Masquerade Ball
-
-Legacy scene: The Blackthorn Mansion

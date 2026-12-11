@@ -196,9 +196,3 @@ Beyond the gates, the Valkaran Harvest Festival fills the streets with stalls, j
 
 - To [[encounter:clan-conflict]] when the second round ends. A shout from the edge of the square draws the crowd and the heroes toward a quarrel between two clans.
 - To [[encounter:kordavos-watchhouse-cell]] when caught in a witnessed theft by the watch and the party surrenders or is taken into custody rather than paying a fine or talking their way clear.
-
-## Migration Context
-
-Legacy section: Arrival At Kordavos
-
-Legacy scene: Arrival at Kordavos

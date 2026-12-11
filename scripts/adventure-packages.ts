@@ -91,6 +91,11 @@ async function gather(id: string, settingId: string) {
   const story = await makePack(id, runtime)
   const cityMap = cityMapFor(id)
 
+  // Every NPC in an encounter has written behavior, which drives its own turns.
+  const encounters = (runtime as { artifacts?: { encounters?: Record<string, { npcRefs?: Array<{ id: string; behavior?: string }> }> } }).artifacts?.encounters ?? {}
+  for (const [encounter, e] of Object.entries(encounters))
+    for (const npc of e.npcRefs ?? []) if (!npc.behavior?.trim()) missing.push(`behavior for ${npc.id} (encounter ${encounter})`)
+
   // Its encounters' stagings, and the sets they and their looks stand on (v2 `<adventure>/stage/` or legacy `packages/stage/src/`).
   const resolvedStage = discoverAdventureStage(settingId, id, ROOT)
   const stagings: Record<string, unknown> = resolvedStage.stagings

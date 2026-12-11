@@ -38,9 +38,3 @@ If Thalbern asks her something on the way, she answers in a line and keeps walki
 ## Transitions
 
 - To [[encounter:meeting-at-the-stones]] when Thalbern is able to go to the Standing Stones with Wollandora.
-
-## Migration Context
-
-Legacy section: Journey to the Standing Stones
-
-Legacy scene: Path Through The Dark Forest

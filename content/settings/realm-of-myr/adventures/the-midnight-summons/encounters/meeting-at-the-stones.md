@@ -60,9 +60,3 @@ If she found Thalbern hurt on the trail, she has already checked his wounds and 
 
 - To [[encounter:preparing-for-the-city]] when Thalbern accepts the mission
 - To [[encounter:back-home]] when Thalbern refuses the mission
-
-## Migration Context
-
-Legacy section: Journey to the Standing Stones
-
-Legacy scene: Path Through The Dark Forest

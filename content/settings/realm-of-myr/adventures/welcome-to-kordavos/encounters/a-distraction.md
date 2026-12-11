@@ -84,9 +84,3 @@ If the party is still in the ballroom at the end of the second round, the song e
 
 - To [[encounter:through-the-halls]] when the party uses the elven bard's performance to slip away together to explore the private areas of the mansion.
 - To [[encounter:the-speech]] when the party stays in the ballroom until the song ends and Thaddeus takes the stage, by the end of the second round at the latest.
-
-## Migration Context
-
-Legacy section: The Masquerade Ball
-
-Legacy scene: Exploring the Mansion

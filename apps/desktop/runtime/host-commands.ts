@@ -2,6 +2,7 @@ import type { AdventureRecord, TurnRecord } from "@d20/gm-core"
 import { FIGURE_POLICIES, PORTRAIT_POLICIES, type FigureJobRequest, HERO_FIGURE_FILE_RULES, type HeroFigureFile, type HostFigureCapabilities, resolveStock3DId, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
 import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
 import { tradeActionSchema } from "@d20/gm-core/sheet/merchants"
+import { standingOrdersSchema } from "@d20/gm-core/sheet/turn-effect"
 import { crimeCommandSchema } from "@d20/gm-core/story/crime-state"
 import { z } from "zod"
 import type { GuestHero, HostedSummary } from "../../../lib/host/server"
@@ -147,6 +148,8 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("trade"), characterId: id, action: tradeActionSchema }),
       // Deterministic watch fine / bail payment, zero LLM calls.
       z.object({ kind: z.literal("crime"), action: crimeCommandSchema }),
+      // A player's standing orders for their own hero's reactions, kept on the website at once.
+      z.object({ kind: z.literal("orders"), characterId: id, orders: standingOrdersSchema }),
     ]),
     token,
   }),

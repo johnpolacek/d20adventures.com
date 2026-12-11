@@ -1174,8 +1174,8 @@ function pageFromSource(file: SourceFile, encounters: Record<string, RuntimeEnco
     title: frontmatterValue(file.content, "title") || titleFromId(pageId),
     kind,
     summary: frontmatterValue(file.content, "summary") || sectionValue(file.content, "Summary") || sectionValue(file.content, "Intro").slice(0, 220),
-    sectionTitle: frontmatterValue(file.content, "sectionTitle") || migrationContextValue(file.content, "Legacy section"),
-    sceneTitle: frontmatterValue(file.content, "sceneTitle") || migrationContextValue(file.content, "Legacy scene"),
+    sectionTitle: frontmatterValue(file.content, "sectionTitle"),
+    sceneTitle: frontmatterValue(file.content, "sceneTitle"),
     moduleOrder: Number(frontmatterValue(file.content, "moduleOrder")) || encounterOrder(file.path, encounters),
     links: extractWikiLinks(file.content),
     outgoingEncounterIds: encounter?.transitions.map((transition) => transition.toEncounterId) ?? [],
@@ -1446,8 +1446,8 @@ function parseEditableFields(file?: SourceFile) {
   return {
     title: frontmatterValue(content, "title"),
     image: frontmatterValue(content, "image"),
-    sectionTitle: frontmatterValue(content, "sectionTitle") || migrationContextValue(content, "Legacy section"),
-    sceneTitle: frontmatterValue(content, "sceneTitle") || migrationContextValue(content, "Legacy scene"),
+    sectionTitle: frontmatterValue(content, "sectionTitle"),
+    sceneTitle: frontmatterValue(content, "sceneTitle"),
     summary: sectionValue(content, "Summary"),
     intro: sectionValue(content, "Intro"),
     gmNotes: sectionValue(content, "GM Notes"),
@@ -1551,11 +1551,6 @@ function parseInlineNpcRef(value: string): EditableNpcRef {
 
 function sectionValue(content: string, heading: string) {
   const match = content.match(new RegExp(`^## ${heading}\\n\\n([\\s\\S]*?)(?=\\n## |$)`, "m"))
-  return match?.[1]?.trim() ?? ""
-}
-
-function migrationContextValue(content: string, label: string) {
-  const match = content.match(new RegExp(`^${escapeRegExp(label)}:\\s*(.+)$`, "m"))
   return match?.[1]?.trim() ?? ""
 }
 

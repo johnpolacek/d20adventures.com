@@ -44,9 +44,3 @@ The house is shut. Guards hold every stair and door, and no hero gets back into 
 ## Transitions
 
 - To [[encounter:the-hunt-for-the-assassin]] when Lady Astrid comes down into the garden to lead the hunt, at the end of the second round.
-
-## Migration Context
-
-Legacy section: The Masquerade Ball
-
-Legacy scene: Murder in the Mansion

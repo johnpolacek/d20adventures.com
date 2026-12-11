@@ -119,9 +119,3 @@ NPCs: Thaddeus Blackthorn
 ## Transitions
 
 - To [[encounter:the-lady-and-the-bishop]] when Thaddeus and Astrid leave the party to their other guests, by the end of the third round at the latest.
-
-## Migration Context
-
-Legacy section: The Masquerade Ball
-
-Legacy scene: The Blackthorn Mansion

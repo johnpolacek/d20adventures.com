@@ -57,9 +57,3 @@ Poppen and Thalbern hide in different places and do not know of each other. Popp
 - To [[encounter:overboard]] when Lyra is thrown, falls or jumps into the river. This is the most likely outcome.
 - To [[encounter:the-crate]] when the heroes plainly overcome both Silas and Reinhard and hold the boat
 - To [[encounter:the-escape]] when Lyra flees the boat on foot by her own doing and evades capture
-
-## Migration Context
-
-Legacy section: Section One
-
-Legacy scene: Quiet Pier at Dawn

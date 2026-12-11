@@ -6,23 +6,18 @@ import {
   compileAdventureSourceTree,
   InMemoryWikiAdventureArtifactLoader,
   InMemoryWikiAdventurePublishedRepository,
-  migrateAdventurePlanToWikiSource,
   validateAdventurePatch,
   validatePacketTransition,
   validateRuntimeTransition,
 } from "@/lib/wiki-adventures"
-import { representativeMyrAdventurePlan } from "@/lib/wiki-adventures/myr-fixture"
+import { representativeMyrSourceFiles } from "@/lib/wiki-adventures/myr-fixture"
 import type { RuntimeSessionSnapshot } from "@/lib/wiki-adventures/runtime-context"
 import type { Turn } from "@/types/adventure"
 
 const assetHost = "d20adventures-content.s3.us-east-1.amazonaws.com"
 
 async function main() {
-  const migrated = migrateAdventurePlanToWikiSource(representativeMyrAdventurePlan, {
-    generatedAt: new Date("2026-05-21T22:30:00Z"),
-    assetHost,
-  })
-  const artifacts = compileAdventureSourceTree(migrated.files, {
+  const artifacts = compileAdventureSourceTree(representativeMyrSourceFiles(), {
     mode: "publish",
     contentVersion: "2026-05-22T04-15-00Z-batche001",
     allowedAssetHosts: [assetHost],

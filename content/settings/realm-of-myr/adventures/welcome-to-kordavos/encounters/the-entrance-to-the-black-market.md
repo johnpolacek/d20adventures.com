@@ -88,9 +88,3 @@ Move on once Garrick lets the party through or they slip past him. If they have 
 
 - To [[encounter:labyrinthine-stalls]] when Garrick lets the party through, they get past him by stealth or magic, or the third round has ended.
 - To [[encounter:kordavos-watchhouse-cell]] when caught in a witnessed crime by the watch and the party surrenders into custody.
-
-## Migration Context
-
-Legacy section: The Black Market
-
-Legacy scene: The Black Market

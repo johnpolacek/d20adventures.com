@@ -80,9 +80,3 @@ Aelar and his guard are here only to trade the crate. Once Silas hands over the 
 
 - To [[encounter:battle-on-the-boat]] when If Lyra, Poppen or Thalbern attack
 - To [[encounter:the-transaction]] when Ultimately Silas wants to make this deal even if he isn't sure about the relic's authenticity.
-
-## Migration Context
-
-Legacy section: Section One
-
-Legacy scene: Quiet Pier at Dawn

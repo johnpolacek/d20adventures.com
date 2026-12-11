@@ -48,7 +48,7 @@ Each finishes in under 30 seconds. There is no root lint script. Run the checks 
 - `lib/gm-server` binds that core to the website. Most of `lib/services` is one-line wrappers that call it, so logic does not go there.
 - `packages/ui` (`@d20/ui`) is shared by the site and the desktop app. It imports nothing from Next, Clerk, Convex or the site. It is built on UI SDK (`@ui-sdk/react`, docs in its `docs` folder).
 - `apps/desktop` is the Tauri app, with its Node game runtime in `apps/desktop/runtime`. The `.mjs` files there find and launch the player's AI CLI (`cli.mjs`, `sessions.mjs`).
-- Adventures are authored as markdown under `content/settings/<setting>/adventures/<adventure>/`, compiled by `lib/wiki-adventures`. `data/adventure-plans/*.json` is the old format, used only by `scripts/migrate-*`.
+- Adventures are authored as markdown under `content/settings/<setting>/adventures/<adventure>/`, compiled by `lib/wiki-adventures`.
 - Ledger is the look of pages that are read or used, not played. Reading pages (Updates, Terms, Contact) wear it through `LedgerPage`, and working pages (Admin, the Asset Library) through `LedgerDesk`, from `packages/ui/src/ledger` (the site imports them through `components/layout/ledger-page.tsx`), with styles in `packages/ui/src/ledger/ledger.css` (classes begin `up-`). D20 Bench (`apps/bench`) wears the same Ledger under its Quest Board dress (`apps/bench/app/quest-board.css`), with its name over the title in place of a header. `/ui` shows the game look, Ledger and what both share in three tabs.
 - `app/dev` and `lab/stage-art` are dev pages and experiments, not shipped features.
 

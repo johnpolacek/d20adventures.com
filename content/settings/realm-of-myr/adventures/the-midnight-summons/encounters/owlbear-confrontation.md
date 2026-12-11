@@ -36,9 +36,3 @@ The Owlbear attacks. A hard Animal Handling check, DC 20, lets Thalbern move pas
 
 - To [[encounter:meeting-at-the-stones]] when Thalbern defeats the Owlbear, manages to evade it, successfully uses Animal Handling to pacify and move past it, or successfully rolls any other way to move past it.
 - To [[encounter:timely-rescue]] when Thalbern falls to 0 hit points: Wollandora appears and drives off the Owlbear.
-
-## Migration Context
-
-Legacy section: Journey to the Standing Stones
-
-Legacy scene: Path Through The Dark Forest

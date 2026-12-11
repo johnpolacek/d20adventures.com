@@ -178,9 +178,3 @@ The ledger says nothing more of the Drakovan seal. Nothing in this scene tells w
 
 - To [[encounter:the-lavish-corridor]] when the party leaves the chambers for the hall outside.
 - To [[encounter:the-speech]] when the party heads back to the ballroom, the house guard catches them and takes them there, or the song ends at the end of the third round here. Thaddeus takes the stage as they arrive.
-
-## Migration Context
-
-Legacy section: The Masquerade Ball
-
-Legacy scene: Exploring the Mansion

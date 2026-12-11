@@ -76,9 +76,3 @@ Move on once the party has spotted Silverhand or both lots have sold, at the lat
 ## Transitions
 
 - To [[encounter:a-relic-of-old-valkara]] when the party has spotted Silverhand or the dagger and horn have both sold, or the second round has ended, and the auctioneer calls the third lot.
-
-## Migration Context
-
-Legacy section: The Black Market
-
-Legacy scene: The Auction

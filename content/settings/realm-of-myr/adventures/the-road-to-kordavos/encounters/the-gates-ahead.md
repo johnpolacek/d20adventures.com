@@ -19,9 +19,3 @@ The gates of Kordavos come into view, hung with Asterian and Valkaran banners. F
 At the checkpoint a long line waits. The guard takes three marks a head and asks each traveler's business.
 
 The story continues in Welcome to Kordavos.
-
-## Migration Context
-
-Legacy section: 
-
-Legacy scene: The Marquis Road

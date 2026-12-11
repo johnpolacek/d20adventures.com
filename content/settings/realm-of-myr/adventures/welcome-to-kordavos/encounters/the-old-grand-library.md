@@ -156,9 +156,3 @@ NPCs: Eldrin Varokich
 
 - To [[encounter:the-silver-serpent-tavern]] when the players leave the library for the tavern or anywhere but the docks, or the third round ends with no choice made.
 - To [[encounter:arrival-at-the-docks]] when the players leave the library for the docks or the harbor.
-
-## Migration Context
-
-Legacy section: The Investigation
-
-Legacy scene: The Library

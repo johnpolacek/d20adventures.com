@@ -3,9 +3,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
+import { AdventureAccessError } from "@d20/gm-core/access"
+import { hostedStandingOrders } from "@d20/gm-core/host/orders"
 import { partyScene, type Scene } from "../src/scenes"
 import { probeFigureCapabilities } from "./capabilities"
-import { hostCommand } from "./host-commands"
+import { hostCommand, hostCommandSchema } from "./host-commands"
 
 const clip = { kind: "hostVoiceClip" as const, adventureId: "adventure0001", key: "a".repeat(40), data: Buffer.from("RIFFxxxxWAVE").toString("base64"), token: "t" }
 type Sent = { url: string; method?: string; body: unknown }
@@ -195,4 +197,61 @@ test("probeFigureCapabilities and hostQueueFigure report local tool readiness an
     mode: "sculpt",
     maker: "lowpoly",
   })
+})
+
+// Standing orders in a hosted game: the host's app sends its own hero's through hostAct, a guest's browser sends
+// theirs through the website, and both are checked by hostedStandingOrders before the website keeps them.
+const table = {
+  characters: [
+    { id: "mira", name: "Mira", type: "pc", userId: "host-user", standingOrders: { shield: "always" } },
+    { id: "tam", name: "Tam", type: "pc", userId: "guest-user" },
+    { id: "brann", name: "Brann", type: "pc", userId: "host-user", controlledBy: "ai" },
+    { id: "wolf", name: "Wolf", type: "npc" },
+  ],
+} as unknown as Parameters<typeof hostedStandingOrders>[1]
+
+test("hostAct carries the host's own standing orders to the website, and queues no job", async () => {
+  const command = hostCommandSchema.parse({ kind: "hostAct", adventureId: "adventure0001", turnId: "turn0001", action: { kind: "orders", characterId: "mira", orders: { "opportunity-attack": "never" } }, token: "t" })
+  const { sent, fetchImpl } = site((s) => (s.method === "POST" ? Response.json({}) : Response.json({ turn: null })))
+  const res = (await hostCommand(command, "https://site.test", () => [], fetchImpl)) as { jobId?: string; error?: string }
+  assert.equal(res.error, undefined)
+  assert.equal(res.jobId, undefined)
+  assert.ok(sent[0].url.endsWith("/api/desktop/host/adventure0001/jobs"))
+  assert.deepEqual(sent[0].body, { op: "queue", turnId: "turn0001", kind: "orders", characterId: "mira", orders: { "opportunity-attack": "never" } })
+})
+
+test("hostAct refuses standing orders that are not an order for each reaction", () => {
+  const act = (orders: unknown) => hostCommandSchema.safeParse({ kind: "hostAct", adventureId: "adventure0001", turnId: "turn0001", action: { kind: "orders", characterId: "mira", orders }, token: "t" }).success
+  assert.equal(act({ shield: "always", "opportunity-attack": "when-it-matters", "uncanny-dodge": "never" }), true)
+  assert.equal(act({}), true)
+  assert.equal(act({ shield: "sometimes" }), false)
+  assert.equal(act({ shield: true }), false)
+  assert.equal(act("always"), false)
+})
+
+test("a host and a guest each set their own hero's standing orders in a hosted game", () => {
+  const host = hostedStandingOrders("host-user", table, "mira", { "opportunity-attack": "never" })
+  assert.deepEqual(host.was.standingOrders, { shield: "always" })
+  assert.deepEqual(host.next.standingOrders, { "opportunity-attack": "never" })
+  assert.equal(host.next.id, "mira")
+  const guest = hostedStandingOrders("guest-user", table, "tam", { shield: "always" })
+  assert.equal(guest.was.standingOrders, undefined)
+  assert.deepEqual(guest.next.standingOrders, { shield: "always" })
+  // The turn itself is not changed: the website commits `next` against `was`.
+  assert.equal(table.characters[1].standingOrders, undefined)
+})
+
+test("standing orders are refused for a hero that is not the player's own", () => {
+  const refused = (userId: string | null, characterId: string, status: number) =>
+    assert.throws(
+      () => hostedStandingOrders(userId, table, characterId, { shield: "always" }),
+      (error: unknown) => error instanceof AdventureAccessError && error.status === status
+    )
+  refused("guest-user", "mira", 403) // another player's hero
+  refused("host-user", "tam", 403) // the host has no say over a guest's hero
+  refused("host-user", "brann", 403) // an AI companion follows its own
+  refused("host-user", "wolf", 403) // an NPC
+  refused("host-user", "nobody", 404)
+  refused(null, "mira", 401)
+  assert.throws(() => hostedStandingOrders("host-user", table, "mira", { shield: "sometimes" }))
 })

@@ -63,9 +63,3 @@ Move on once each hero has acted once, or at the end of the second round.
 ## Transitions
 
 - To [[encounter:beset-by-street-urchins]] when each hero has acted once or the second round has ended, as the party presses into the crowded market streets.
-
-## Migration Context
-
-Legacy section: The Black Market
-
-Legacy scene: The Lower Districts

@@ -21,7 +21,7 @@ async function main() {
   const marchFiles = readLocalWikiAdventureSourceFiles(definition)
   assert.ok(
     marchFiles.some((file) => file.path.endsWith("/npcs/garlan-ironfist.md")),
-    "March NPC source paths should be included from migration report"
+    "March NPC source paths should be found from the encounters that name them"
   )
   const firstMarchEncounter = marchFiles.find((file) => file.path.endsWith("/encounters/the-gates-of-kordavos.md"))
   assert.ok(firstMarchEncounter?.content.includes('sectionTitle: "Arrival At Kordavos"'))

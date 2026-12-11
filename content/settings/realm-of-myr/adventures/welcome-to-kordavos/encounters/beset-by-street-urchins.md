@@ -49,9 +49,3 @@ Move on once the item is caught, recovered, or lost, at the latest at the end of
 ## Transitions
 
 - To [[encounter:finding-the-black-market]] when the stolen item has been caught, recovered or lost, or the second round has ended, and the party moves on deeper into the Lower Districts.
-
-## Migration Context
-
-Legacy section: The Black Market
-
-Legacy scene: The Lower Districts

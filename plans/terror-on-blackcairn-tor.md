@@ -43,7 +43,7 @@ The setting page (`/settings/realm-of-myr`) reads `settings/realm-of-myr/setting
 
 ## Immortals in Myr
 
-Myr's lore already has them, in `data/adventure-plans/realm-of-myr.json` and the hero creator's prompt (`packages/gm-core/src/character/hero-draft.ts`). This plan builds on that and changes nothing there.
+Myr's lore already has them, in `content/settings/realm-of-myr/lore/faith.md` and the hero creator's prompt (`packages/gm-core/src/character/hero-draft.ts`). This plan builds on that and changes nothing there.
 
 - Immortals guide and meddle with the mortal world across all of Myr. They grant divine magic to clerics and paladins.
 - An Immortal was once a mortal who rose by a great deed.

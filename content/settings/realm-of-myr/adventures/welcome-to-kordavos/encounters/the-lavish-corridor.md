@@ -89,9 +89,3 @@ The door is locked of course.
 - To [[encounter:the-rangers-quarters]] when the party heads along the upper floor to the family rooms.
 - To [[encounter:through-the-halls]] when the party goes back down the spiral staircase to the stairway hall.
 - To [[encounter:the-speech]] when the party heads back to the ballroom, the house guard catches them and takes them there, or the song ends at the end of the second round here. Thaddeus takes the stage as they arrive.
-
-## Migration Context
-
-Legacy section: The Masquerade Ball
-
-Legacy scene: Exploring the Mansion

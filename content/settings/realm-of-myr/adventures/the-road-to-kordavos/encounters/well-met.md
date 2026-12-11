@@ -104,9 +104,3 @@ Before the caravan moves on, Dmitri presses a Potion of Healing on the party, a 
 ## Transitions
 
 - To [[encounter:the-fortune-teller]] when the heroes walk on toward Kordavos, or when the third round ends. The caravan rolls on ahead, and the heroes go on up the road.
-
-## Migration Context
-
-Legacy section: 
-
-Legacy scene: The Marquis Road

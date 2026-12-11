@@ -27,9 +27,3 @@ The story continues in Covert Cargo.
 ## GM Notes
 
 Thalbern is fully healed from any wounds or fatigue from the previous night.
-
-## Migration Context
-
-Legacy section: Journey to the Standing Stones
-
-Legacy scene: Path Through The Dark Forest

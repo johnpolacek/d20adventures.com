@@ -29,6 +29,6 @@ The adventurers took neither side and put the Key in the keeping of the Church o
 
 The Key is where the heroes left it: in the Church of Valkara's keeping, or in their own hands. If they kept it, both houses watch them, and neither moves first.
 
-## Migration Context
+## Authoring Notes
 
 Written for the playtest of 2026-10-20 from the adventure's Aftermath: The Wayfinder's Truce.

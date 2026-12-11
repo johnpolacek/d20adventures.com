@@ -252,9 +252,3 @@ Move on once the party has heard of the auction and either found the elven goods
 ## Transitions
 
 - To [[encounter:the-auction-begins]] when the party heads for the auction, or the bell rings at the end of the third round.
-
-## Migration Context
-
-Legacy section: The Black Market
-
-Legacy scene: The Black Market

@@ -100,9 +100,3 @@ The people in the line have no character sheets. Tell what they do and say in na
 ## Transitions
 
 - To [[encounter:the-front-of-the-line]] when the first round ends. The line moves up and every hero reaches the sergeant's table together, whether or not they have agreed to stand together.
-
-## Migration Context
-
-Legacy section: Arrival At Kordavos
-
-Legacy scene: Arrival at Kordavos

@@ -140,8 +140,7 @@ export function createStudioMcpTools(rootDir = process.cwd()): McpToolDefinition
     const isStoryFile =
       !normalized.includes("/stage/") &&
       !normalized.includes("/playtest/") &&
-      !normalized.endsWith("/map.json") &&
-      !normalized.endsWith("/migration-report.json")
+      !normalized.endsWith("/map.json")
 
     if (!isStoryFile) {
       // Non-story JSON (stage/playtest/map): validate well-formed JSON.

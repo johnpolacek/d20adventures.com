@@ -1,14 +1,11 @@
 import assert from "node:assert/strict"
-import { type AiAuthoringToolInput, createSourceFile, migrateAdventurePlanToWikiSource, proposeAiAuthoringChangeSet } from "@/lib/wiki-adventures"
-import { representativeMyrAdventurePlan } from "@/lib/wiki-adventures/myr-fixture"
+import { type AiAuthoringToolInput, createSourceFile, proposeAiAuthoringChangeSet } from "@/lib/wiki-adventures"
+import { representativeMyrSourceFiles } from "@/lib/wiki-adventures/myr-fixture"
 
 const assetHost = "d20adventures-content.s3.us-east-1.amazonaws.com"
 
 function sourceFiles() {
-  return migrateAdventurePlanToWikiSource(representativeMyrAdventurePlan, {
-    generatedAt: new Date("2026-05-21T22:30:00Z"),
-    assetHost,
-  }).files
+  return representativeMyrSourceFiles()
 }
 
 function propose(input: AiAuthoringToolInput, files = sourceFiles()) {

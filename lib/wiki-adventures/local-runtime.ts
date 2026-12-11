@@ -16,7 +16,6 @@ export type LocalWikiAdventureDefinition = {
   versionId: string
   assetHosts: string[]
   sourceRoots: string[]
-  migrationReportPath?: string
   promptSlug: string
   /** Shown first and full width on the setting's adventure listing. */
   featured?: boolean
@@ -183,7 +182,7 @@ async function readS3WikiAdventureSourceFiles(definition: LocalWikiAdventureDefi
   if (!bucket || !s3Client) return []
 
   const service = new S3WikiAdventureSourceService(s3Client, bucket)
-  const paths = unique([...definition.sourceRoots, ...readMigrationNpcSourcePaths(definition.migrationReportPath)])
+  const paths = unique(definition.sourceRoots)
   try {
     const files = await Promise.all(
       paths.map(async (path) => {
@@ -202,12 +201,6 @@ async function readS3WikiAdventureSourceFiles(definition: LocalWikiAdventureDefi
     console.warn(`[wiki-adventures] S3 source read failed for ${definition.settingId}/${definition.planId}; falling back to repo-local source: ${error instanceof Error ? error.message : error}`)
     return []
   }
-}
-
-function readMigrationNpcSourcePaths(reportPath: string | undefined) {
-  if (!reportPath) return []
-  const report = JSON.parse(readFileSync(reportPath, "utf8")) as { generatedFiles?: Array<{ path: string }> }
-  return (report.generatedFiles ?? []).map((file) => file.path).filter((path) => path.includes("/npcs/") && (path.endsWith(".md") || path.endsWith(".json")))
 }
 
 function unique(values: string[]) {

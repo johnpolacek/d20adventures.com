@@ -121,9 +121,3 @@ She produces a small leather scrollcase. “This was Joran’s. He left these sk
 
 - To [[encounter:the-old-grand-library]] when the heroes choose to go to the library first.
 - To [[encounter:the-silver-serpent-tavern]] when the heroes choose the tavern or the docks first, or the second round ends with no choice made.
-
-## Migration Context
-
-Legacy section: Arrival At Kordavos
-
-Legacy scene: Plea for Help

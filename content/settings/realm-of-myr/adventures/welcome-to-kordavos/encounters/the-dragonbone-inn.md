@@ -158,9 +158,3 @@ The heroes take lodging for the night here. They can talk over the festival and 
 ## Transitions
 
 - To [[encounter:an-unsolicited-opportunity]] when the first round ends. The dockworker and the scholar come over to the heroes' table.
-
-## Migration Context
-
-Legacy section: Arrival At Kordavos
-
-Legacy scene: Evening Falls

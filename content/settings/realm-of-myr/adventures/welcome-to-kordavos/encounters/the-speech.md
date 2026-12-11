@@ -59,9 +59,3 @@ If the Forest Drake is unavailable, the half-elf Eamon steps forward, his hands 
 ## Transitions
 
 - To [[encounter:death-to-the-murderer]] at the end of the first round, as the applause for the drake peaks.
-
-## Migration Context
-
-Legacy section: The Masquerade Ball
-
-Legacy scene: Murder in the Mansion

@@ -42,9 +42,3 @@ Or another option is to assume Silverhand is aware he was followed and wants to 
 ## Transitions
 
 - To [[encounter:face-to-face-with-silverhand]] when the party gets inside the hideout, is dragged in as captives, or Silverhand has them brought in, by the end of the second round at the latest.
-
-## Migration Context
-
-Legacy section: The Black Market
-
-Legacy scene: Silverhand

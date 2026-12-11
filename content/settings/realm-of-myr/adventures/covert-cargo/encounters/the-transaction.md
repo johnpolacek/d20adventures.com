@@ -58,9 +58,3 @@ Legacy runtime flag: skipInitialNpcTurns was true.
 ## Transitions
 
 - To [[encounter:battle-on-the-boat]] when After this encounter, always transition immediately to the Battle on the Boat encounter.
-
-## Migration Context
-
-Legacy section: Section One
-
-Legacy scene: Quiet Pier at Dawn

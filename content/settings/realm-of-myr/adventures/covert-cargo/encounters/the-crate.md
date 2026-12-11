@@ -50,9 +50,3 @@ It is just before dawn, and the light is coming up over the river, not going. Su
 
 - To [[encounter:return-to-the-city]] when If they decide to go back, return, city or Kordavos, or any of them sets out for Kordavos
 - To [[encounter:the-end]] when If they decide to do anything other than go back, return, city or Kordavos.
-
-## Migration Context
-
-Legacy section: Section One
-
-Legacy scene: Quiet Pier at Dawn

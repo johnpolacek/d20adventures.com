@@ -115,9 +115,3 @@ Barok and his group have embraced the Asterian way of life and the Blackthorns p
 ## Transitions
 
 - To [[encounter:the-dragonbone-inn]] when both leaders have stood down and led their people off, or the city watch has broken up the quarrel, or the heroes have left the square.
-
-## Migration Context
-
-Legacy section: Arrival At Kordavos
-
-Legacy scene: Arrival at Kordavos

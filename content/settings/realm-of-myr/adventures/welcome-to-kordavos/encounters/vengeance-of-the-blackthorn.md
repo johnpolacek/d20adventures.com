@@ -31,6 +31,6 @@ The adventurers sided with Astrid and House Blackthorn. This is the end of Welco
 
 If every hero died in the inner sanctum, they are not here. Astrid took the Key from Joran, and the heroes are counted among the dead.
 
-## Migration Context
+## Authoring Notes
 
 Written for the playtest of 2026-10-20 from the adventure's Aftermath: The Imperial Grip.

@@ -109,9 +109,3 @@ A murmur ripples through the crowd, but no one dares to speak. The weight of the
 ## Transitions
 
 - To [[encounter:the-winning-bid]] when the auctioneer has called going twice on Silverhand's representative's bid with no rival bid, at the latest at the end of the second round.
-
-## Migration Context
-
-Legacy section: The Black Market
-
-Legacy scene: The Auction

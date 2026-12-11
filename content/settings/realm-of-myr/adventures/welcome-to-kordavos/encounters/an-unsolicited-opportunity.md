@@ -132,9 +132,3 @@ Eamon: "It holds old pieces, the kind that cause a stir in the wrong hands. Find
 ## Transitions
 
 - To [[encounter:morning-at-the-dragonbone]] when the heroes have accepted or refused the job, or the third round has ended. The heroes sleep the night at the inn.
-
-## Migration Context
-
-Legacy section: Arrival At Kordavos
-
-Legacy scene: Evening Falls

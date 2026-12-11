@@ -217,9 +217,3 @@ These documents would be enough to bring down the entire clan faction should the
 
 - To [[encounter:the-speech]] when the party heads back to the ballroom, the house guard catches them and takes them there, or the song ends at the end of the third round here. Thaddeus takes the stage as they arrive.
 - To [[encounter:through-the-halls]] when the party climbs back up to the stairway hall.
-
-## Migration Context
-
-Legacy section: The Masquerade Ball
-
-Legacy scene: Exploring the Mansion

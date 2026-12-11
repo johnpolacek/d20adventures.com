@@ -11,7 +11,8 @@ export type LocalWikiAdventureOverride = {
   versionId?: string
   assetHosts?: string[]
   extraSourceRoots?: string[]
-  migrationReportPath?: string
+  /** Set when the folders alone would say otherwise. */
+  layout?: AdventureLayoutKind
   promptSlug?: string
   featured?: boolean
   video?: string
@@ -25,7 +26,6 @@ export type DiscoveredAdventureDefinition = {
   versionId: string
   assetHosts: string[]
   sourceRoots: string[]
-  migrationReportPath?: string
   promptSlug: string
   featured?: boolean
   video?: string
@@ -49,6 +49,8 @@ export const ADVENTURE_OVERRIDES: Record<string, LocalWikiAdventureOverride> = {
   "realm-of-myr/the-midnight-summons": {
     contentVersion: "2026-05-22T00-00-00Z-midnight-migration",
     versionId: "local-midnight-migration",
+    // It has locations/ but still orders its scenes by moduleOrder.
+    layout: "v1",
     assetHosts: ["d20-public.s3.us-east-1.amazonaws.com"],
     promptSlug: "midnight",
     demo: true,
@@ -69,7 +71,6 @@ export const ADVENTURE_OVERRIDES: Record<string, LocalWikiAdventureOverride> = {
     contentVersion: "2026-07-29T00-00-00Z-welcome-to-kordavos-companions",
     versionId: "local-welcome-to-kordavos-companions",
     assetHosts: ["d20-public.s3.us-east-1.amazonaws.com", "d1dkwd3w4hheqw.cloudfront.net", "s3.us-east-1.amazonaws.com"],
-    migrationReportPath: "content/settings/realm-of-myr/adventures/welcome-to-kordavos/migration-report.json",
     promptSlug: "welcome-to-kordavos",
     featured: true,
   },
@@ -77,7 +78,7 @@ export const ADVENTURE_OVERRIDES: Record<string, LocalWikiAdventureOverride> = {
 
 /** Directories inside an adventure folder that are NOT compiled as story markdown/character JSON. */
 const NON_STORY_DIRS = new Set(["stage", "playtest"])
-const NON_STORY_FILES = new Set(["migration-report.json", "map.json"])
+const NON_STORY_FILES = new Set(["map.json"])
 
 function toPosixPath(value: string): string {
   return value.replaceAll("\\", "/")
@@ -191,16 +192,6 @@ function collectLocalNpcIds(storyFiles: SourceFile[]): Set<string> {
   return ids
 }
 
-function readMigrationNpcPaths(reportPath: string | undefined, rootDir: string): string[] {
-  if (!reportPath) return []
-  const abs = join(rootDir, reportPath)
-  if (!existsSync(abs)) return []
-  const report = JSON.parse(readFileSync(abs, "utf8")) as { generatedFiles?: Array<{ path: string }> }
-  return (report.generatedFiles ?? [])
-    .map((file) => toPosixPath(file.path))
-    .filter((path) => path.includes("/npcs/") && (path.endsWith(".md") || path.endsWith(".json")) && existsSync(join(rootDir, path)))
-}
-
 function readAdventureFrontmatter(adventureMdPath: string): Record<string, unknown> {
   const content = readFileSync(adventureMdPath, "utf8")
   return parseMarkdownFile(createSourceFile(toPosixPath(adventureMdPath), content)).frontmatter
@@ -210,7 +201,7 @@ function readAdventureFrontmatter(adventureMdPath: string): Record<string, unkno
  * Resolve every story source root for an adventure automatically:
  * 1. The adventure directory itself (`content/settings/<setting>/adventures/<planId>`)
  * 2. Any setting-shared NPC files (`content/settings/<setting>/npcs/<id>.{md,json}`) referenced in encounters/links
- * 3. Any explicit override `extraSourceRoots` or legacy `migrationReportPath` NPC paths
+ * 3. Any explicit override `extraSourceRoots`
  */
 export function resolveAdventureSourceRoots(
   settingId: string,
@@ -234,10 +225,7 @@ export function resolveAdventureSourceRoots(
   }
 
   const extra = override?.extraSourceRoots ?? []
-  const migrated = readMigrationNpcPaths(override?.migrationReportPath, rootDir)
-  const migratedSet = new Set(migrated)
-  const autoOnly = resolvedSettingNpcPaths.filter((path) => !migratedSet.has(path))
-  return Array.from(new Set([adventureRelDir, ...autoOnly, ...extra, ...migrated]))
+  return Array.from(new Set([adventureRelDir, ...resolvedSettingNpcPaths, ...extra]))
 }
 
 /**
@@ -266,10 +254,7 @@ export function discoverLocalWikiAdventures(rootDir = process.cwd()): Discovered
       const override = ADVENTURE_OVERRIDES[key]
       const frontmatter = readAdventureFrontmatter(adventureMdAbs)
       const layout: AdventureLayoutKind =
-        existsSync(join(advAbsDir, "stage")) ||
-        (existsSync(join(advAbsDir, "locations")) && !existsSync(join(advAbsDir, "migration-report.json")))
-          ? "v2"
-          : "v1"
+        override?.layout ?? (existsSync(join(advAbsDir, "stage")) || existsSync(join(advAbsDir, "locations")) ? "v2" : "v1")
 
       const assetHosts =
         override?.assetHosts ??
@@ -297,7 +282,6 @@ export function discoverLocalWikiAdventures(rootDir = process.cwd()): Discovered
         versionId,
         assetHosts,
         sourceRoots,
-        migrationReportPath: override?.migrationReportPath,
         promptSlug,
         ...(featured ? { featured } : {}),
         ...(video ? { video } : {}),
@@ -312,10 +296,10 @@ export function discoverLocalWikiAdventures(rootDir = process.cwd()): Discovered
 }
 
 /**
- * Read all story SourceFiles for a discovered adventure (ignoring stage/, playtest/, map.json, migration-report.json).
+ * Read all story SourceFiles for a discovered adventure (ignoring stage/, playtest/, map.json).
  */
 export function readDiscoveredAdventureSourceFiles(
-  definition: Pick<DiscoveredAdventureDefinition, "settingId" | "planId" | "sourceRoots" | "migrationReportPath">,
+  definition: Pick<DiscoveredAdventureDefinition, "settingId" | "planId" | "sourceRoots">,
   rootDir = process.cwd()
 ): SourceFile[] {
   const adventureRelDir = toPosixPath(posix.join("content/settings", definition.settingId, "adventures", definition.planId))
@@ -331,7 +315,7 @@ export function readDiscoveredAdventureSourceFiles(
     out.push(createSourceFile(clean, readFileSync(absPath, "utf8")))
   }
 
-  const roots = Array.from(new Set([...definition.sourceRoots, ...readMigrationNpcPaths(definition.migrationReportPath, rootDir)]))
+  const roots = Array.from(new Set(definition.sourceRoots))
   for (const root of roots) {
     const cleanRoot = toPosixPath(root)
     const absRoot = join(rootDir, cleanRoot)
@@ -341,7 +325,7 @@ export function readDiscoveredAdventureSourceFiles(
       for (const relPath of listStoryPathsUnder(absRoot, rootDir, isAdventureRoot)) {
         addFile(relPath)
       }
-    } else if ((cleanRoot.endsWith(".md") || cleanRoot.endsWith(".json")) && !cleanRoot.endsWith("/migration-report.json")) {
+    } else if (cleanRoot.endsWith(".md") || cleanRoot.endsWith(".json")) {
       addFile(cleanRoot)
     }
   }

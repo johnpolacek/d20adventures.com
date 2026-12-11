@@ -31,6 +31,6 @@ The adventurers sided with Joran and the Covenant of the Cowl. This is the end o
 
 If every hero died in the inner sanctum, they are not here. Joran raises the Key alone, and the heroes are mourned among the fallen.
 
-## Migration Context
+## Authoring Notes
 
 Written for the playtest of 2026-10-20 from the adventure's Aftermath: The Valkaran Restoration.

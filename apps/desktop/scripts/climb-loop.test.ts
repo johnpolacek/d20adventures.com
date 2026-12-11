@@ -144,9 +144,9 @@ Original GM notes here.
 
 - To [[encounter:return-to-the-city]] when they leave for Kordavos.
 
-## Migration Context
+## Authoring Notes
 
-Legacy section: Section One
+Written for the first playtest.
 `
 
     // 1. Body-only patch leaves frontmatter byte-for-byte identical
@@ -161,7 +161,7 @@ Legacy section: Section One
     assert.ok(notesOnly.markdown.includes('detectSkills: ["investigation", "perception"]'))
     assert.ok(notesOnly.markdown.includes("Original GM notes here.\n\nAfter two rounds, the harbor bells ring."))
     assert.ok(notesOnly.markdown.includes("## Transitions\n\n- To [[encounter:return-to-the-city]]"))
-    assert.ok(notesOnly.markdown.includes("## Migration Context\n\nLegacy section: Section One"))
+    assert.ok(notesOnly.markdown.includes("## Authoring Notes\n\nWritten for the first playtest."))
 
     // 2. Full frontmatter + body patch updates roundBudget, intro, string NPC -> object NPC, and existing NPC limits
     const full = applyEncounterPatchToMarkdown(sampleMd, {

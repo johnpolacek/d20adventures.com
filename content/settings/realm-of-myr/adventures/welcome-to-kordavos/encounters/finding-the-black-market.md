@@ -68,9 +68,3 @@ Move on once the party has found the symbols or a local's directions, at the lat
 ## Transitions
 
 - To [[encounter:the-entrance-to-the-black-market]] when the party follows the symbols or a local's directions to the hidden doorway, or the third round has ended.
-
-## Migration Context
-
-Legacy section: The Black Market
-
-Legacy scene: The Lower Districts

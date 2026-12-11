@@ -24,7 +24,7 @@ export type Milestone = { text: string; done: boolean; size: Size }
 export type VisionFeature = { name: string; note: string; milestones: Milestone[] }
 export type VisionTheme = { id: string; name: string; why: string; features: VisionFeature[] }
 
-export const visionUpdated = "2026-12-10"
+export const visionUpdated = "2026-12-11"
 
 const yes = (text: string, size: Size = 1): Milestone => ({ text, done: true, size })
 const no = (text: string, size: Size = 1): Milestone => ({ text, done: false, size })
@@ -81,7 +81,7 @@ export const visionThemes: VisionTheme[] = [
         milestones: [
           yes("4 adventures written: 69 encounters, about 48,000 words", 8),
           yes("Every encounter has GM notes, or is an ending", 3),
-          no("No leftovers from the old adventure format"),
+          yes("No leftovers from the old adventure format"),
           no("150 encounters in all", 3),
           no("A second full-length adventure, 40 encounters or more", 8),
           no("About 1,000 encounters, near Baldur’s Gate 3’s scale", 8),
@@ -391,13 +391,13 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Reactions",
-        note: "Opportunity Attacks, Shield, Counterspell, Hellish Rebuke, Feather Fall, all 24 monster reactions and more, offered with a timer.",
+        note: "Opportunity Attacks, Shield, Counterspell, Hellish Rebuke, Feather Fall, all 24 monster reactions and more, offered with a timer. Standing orders answer for a hero in solo and hosted games alike.",
         milestones: [
           yes("Opportunity Attacks", 3),
           yes("Class and spell reactions, such as Shield and Uncanny Dodge", 3),
           yes("A reaction offer with a countdown"),
           yes("Standing orders for reactions in a solo game"),
-          no("Standing orders in hosted games"),
+          yes("Standing orders in hosted games"),
           yes("Hellish Rebuke and Feather Fall as reactions"),
           yes("Every monster reaction from their stat blocks", 3),
         ],
@@ -533,11 +533,11 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "NPCs With Their Own Motives",
-        note: "112 of 113 NPCs in encounters have written behavior that drives their turns.",
+        note: "All 114 NPCs in encounters have written behavior that drives their turns, and a check keeps it so.",
         milestones: [
           yes("Written behavior drives an NPC’s own turns", 3),
           yes("NPCs remember what they were told, and whose names they know", 3),
-          no("Every NPC in an encounter has written behavior"),
+          yes("Every NPC in an encounter has written behavior"),
           no("NPC goals that carry on across scenes", 8),
         ],
       },
