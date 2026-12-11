@@ -214,6 +214,66 @@ describe("Set Hazards extracted from 3D sets & floor plans", () => {
     assert.equal(ended.characters[0].hitPoints, 17)
     assert.equal(isBurning(ended.characters[0]), false)
   })
+
+  it("skirts static fire fixtures during voluntary takeMove to a brazier place, while forced movement still burns", () => {
+    const brazier: SetHazard = {
+      id: "brazier",
+      kind: "fire",
+      label: "burning brazier",
+      shape: { kind: "circle", x: 12.8, y: 38.06, radius: 3.28 },
+    }
+    // Place anchor sits inside the fire radius (as in kordavos-south-gate)
+    const floor = makeFloor({
+      solids: [{ kind: "circle", x: 12.8, y: 38.06, radius: 1.97 }],
+      places: [
+        { id: "brazier", label: "the brazier", at: { x: 12.8, y: 40.68 } },
+        { id: "cart", label: "the handcart", at: { x: 16.4, y: 43.6 } },
+      ],
+      hazards: [brazier],
+    })
+    const hero = makeHero("hero", "Branka", { x: 2.6, y: 48 })
+
+    // Voluntary walk to "brazier" stops safely just outside the fire radius
+    const moved = takeMove({ floor, mover: hero, others: [], ask: { to: "brazier" } })
+    assert.ok(moved)
+    let cur = hero
+    for (const step of moved.path) {
+      const walked = areasWalked({
+        characters: [cur],
+        moverId: "hero",
+        from: cur.position!,
+        to: step,
+        floor,
+        d20: falls(1),
+        roll: falls(6),
+      })
+      assert.equal(walked.saves.length, 0, `Expected no fire save walking beside brazier, got: ${walked.facts.join("; ")}`)
+      cur = walked.characters[0]
+    }
+    assert.equal(cur.hitPoints, 28)
+    assert.equal(isBurning(cur), false)
+
+    // Walking past the brazier from the north side to the south side routes around the fire halo
+    const northHero = makeHero("north", "Branka", { x: 12.8, y: 30 })
+    const past = takeMove({ floor, mover: northHero, others: [], ask: { to: "cart" } })
+    assert.ok(past)
+    let curPast = northHero
+    for (const step of past.path) {
+      const walked = areasWalked({
+        characters: [curPast],
+        moverId: "north",
+        from: curPast.position!,
+        to: step,
+        floor,
+        d20: falls(1),
+        roll: falls(6),
+      })
+      assert.equal(walked.saves.length, 0, `Expected route around brazier to avoid fire, got: ${walked.facts.join("; ")}`)
+      curPast = walked.characters[0]
+    }
+    assert.equal(curPast.hitPoints, 28)
+    assert.equal(isBurning(curPast), false)
+  })
 })
 
 describe("Reactive Surfaces Engine — Elemental Reaction Pairs", () => {

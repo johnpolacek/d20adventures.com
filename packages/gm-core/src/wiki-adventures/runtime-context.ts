@@ -330,7 +330,9 @@ export function heroTurns(story: readonly StoryBeat[], characters: readonly { id
  * in order. A lone hero is counted in rounds, as before.
  */
 export function scenePace(turns: RuntimeTurnRow[], current: Pick<Turn, "encounterId" | "story" | "characters">, currentTurnOrder: number, roundBudget: number): string {
-  const party = current.characters.filter((c) => c.type === "pc" && !c.dead).length
+  // Count living human PCs for hero-turn budgeting: in solo play with AI companions, AI heroes stay quiet
+  // during exploration unless addressed, so counting them would inflate every encounter's roundBudget by party size.
+  const party = current.characters.filter((c) => c.type === "pc" && !c.dead && c.controlledBy !== "ai").length
   if (party <= 1) return paceNote(sceneRound(turns, current.encounterId, currentTurnOrder), roundBudget)
   const earlier = turns.filter((turn) => (turn.order ?? 0) < currentTurnOrder).sort((a, b) => (b.order ?? 0) - (a.order ?? 0))
   const away = earlier.findIndex((turn) => turn.encounterId !== current.encounterId)

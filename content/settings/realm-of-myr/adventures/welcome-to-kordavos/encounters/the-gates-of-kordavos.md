@@ -42,7 +42,7 @@ hotspots:
     label: "Waiting Travelers"
     prompt: "Listen to the spice trader and travelers grumbling beside the gate brazier"
     note: "Travelers waiting since dawn mutter about festival surety law, the three-mark fee, and Blackthorn favoritism."
-    at: [3.9, 12.4]
+    at: [3.9, 12.9]
     radius: 1.6
     height: 1.8
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725044729016"
@@ -74,7 +74,7 @@ The line will not move for a while. The only company is each other.
 
 ## GM Notes
 
-This scene is where the heroes meet, before anyone at the gate asks them anything. It lasts one round. Each hero takes one turn in the line: to size up the others, strike up talk, ask about something they see, or offer to stand together. Then the line moves up to the sergeant's table. Give the heroes room to talk to each other. No one in this scene is in charge of them.
+This scene is where the heroes meet, before anyone at the gate asks them anything. It lasts one round: each active hero takes a turn in the line to size up the others, strike up talk, ask about something they see, or offer to stand together, and then the line moves up to the sergeant's table (quiet companions who are not addressed do not hold the line up). Give the heroes room to talk to each other. No one in this scene is in charge of them.
 
 **Festival law.** Last year's Festival ended in a brawl between the clans, so the governor revived an old Valkaran custom of surety. During the Festival no traveler enters alone. Travelers enter as a company, their names written together in the gate book, and each answers to the watch for what the others do in the city. Families and merchant trains already count as companies. The heroes each came alone, so they must choose each other or wait outside until the Festival ends. The Stoneveils kept this custom when they were the gate-wards, and Branka knows it as her great-grandfather's law.
 
@@ -85,7 +85,8 @@ This scene is where the heroes meet, before anyone at the gate asks them anythin
 **Things in the line to talk about.**
 - The family turned back three marks short. A hero may pay for them, and the family thanks them as it passes.
 - The Blackthorn wagons waved through without inspection, while everyone else waits.
-- The spice trader behind them, who has stood here since dawn and has opinions about the watch.
+- The spice trader behind them, who has stood here since dawn and has opinions about the watch. If asked directly about the Blackthorn wagons, answer in narration: he grumbles that Blackthorn wheels have rolled past uninspected since dawn on orders from above, and has no idea what is under their lashed tarps.
+- The iron gate brazier beside the line sits heavy and bolted on flagstones — it cannot be casually tipped without drawing the guards. If a hero inspects the brazier, wagons, or gate posts, state plainly what they see rather than leaving the check unanswered.
 - A guard pulling a nervous traveler out of the line to search his pack.
 
 The people in the line have no character sheets. Tell what they do and say in narration.

@@ -490,7 +490,8 @@ export function crystallizeFailures(
       }
     }
 
-    const sceneKey = `${f.encounterId}:${f.kind}`
+    // Deduplicate crystallized scene probes per encounter so multiple findings on the same encounter don't duplicate replies.
+    const sceneKey = f.encounterId
     if (seenScene.has(sceneKey)) continue
     seenScene.add(sceneKey)
     const id = `cand-${prefix}${report.adventureId}-${f.encounterId}-${f.kind}-${seq++}`
@@ -1094,7 +1095,19 @@ function loadPackFromRepo(repoDir: string, adventureId: string, settingId = "rea
   if (artifacts.validationReport.status === "blocked") {
     throw new Error(`${adventureId} source is not publish-valid: ${JSON.stringify(artifacts.validationReport.summary)}`)
   }
-  return { definition: def, artifacts } as unknown as Pack
+  return {
+    definition: def,
+    artifacts,
+    contentRef: {
+      source: "published",
+      settingId: def.settingId,
+      planId: def.planId,
+      contentVersion: def.contentVersion,
+      contentHash: artifacts.manifest.contentHash,
+      versionId: def.versionId,
+      schemaVersion: "1",
+    },
+  } as unknown as Pack
 }
 
 /** Formats a concise markdown summary of the climb loop for human review / PR description. */

@@ -670,6 +670,9 @@ function roundBudget() {
     // Two heroes earlier this scene, two now. A turn in another scene before it does not count.
     assert.match(scenePace([row([said("a"), said("b"), said("c")], 1, "b"), row([said("b"), said("c")], 2), row(current.story, 3)], current, 3, 4), /hero turn 4 of 12/)
     assert.match(scenePace([], { ...current, characters: [pc("a")] }, 1, 4), /round 1 of 4/)
+    // Solo human PC with AI companions counts rounds 1:1 (not multiplied by AI companion count).
+    const soloWithAi = [pc("a"), { id: "b", type: "pc", controlledBy: "ai" } as TurnCharacter, { id: "c", type: "pc", controlledBy: "ai" } as TurnCharacter]
+    assert.match(scenePace([], { ...current, characters: soloWithAi }, 1, 1), /round 1, the last of 1 budgeted/)
   }
   {
     // The first attack to hit in the scene, by its roll beats: a miss does not count, nor a hit in the scene before.

@@ -36,7 +36,7 @@ import {
   walk,
   walkOver,
 } from "./space"
-import { activeSurfaces, frozenWaterShapes, surfaceRoughGround } from "./surface-reactions"
+import { activeSurfaces, frozenWaterShapes, pointInSurface, surfaceRoughGround } from "./surface-reactions"
 import type { TurnEffect } from "./turn-effect"
 
 /**
@@ -88,6 +88,54 @@ function isDraggingHeavy(mover: Mover, others: readonly Other[]): boolean {
 
 // To the hundredth of a foot, with no -0 from a point worked out by sine and cosine.
 const rounded = (point: Point): Point => ({ x: Math.round(point.x * 100) / 100 + 0, y: Math.round(point.y * 100) / 100 + 0 })
+
+// Static set fire fixtures (braziers, hearths) are skirted during voluntary walks so approaching a named
+// landmark beside a brazier stands safely at its edge instead of stepping onto the coals. Forced moves,
+// jumps, teleports, and dynamic combat fire patches still resolve normally.
+const FIRE_MARGIN = 0.35
+
+function padFireSolid(shape: Solid): Solid {
+  return shape.kind === "circle"
+    ? { kind: "circle", x: shape.x, y: shape.y, radius: shape.radius + FIRE_MARGIN }
+    : { kind: "rect", x: shape.x, y: shape.y, halfWidth: shape.halfWidth + FIRE_MARGIN, halfDepth: shape.halfDepth + FIRE_MARGIN, turn: shape.turn }
+}
+
+function stepOutsideFire(target: Point, from: Point, fires: readonly Solid[]): Point {
+  let out = target
+  for (const fire of fires) {
+    if (!pointInSurface(padFireSolid(fire), out)) continue
+    if (fire.kind === "circle") {
+      let dx = out.x - fire.x
+      let dy = out.y - fire.y
+      let dist = Math.hypot(dx, dy)
+      if (dist < 1e-6) {
+        dx = from.x - fire.x
+        dy = from.y - fire.y
+        dist = Math.hypot(dx, dy)
+      }
+      const ux = dist > 1e-6 ? dx / dist : 0
+      const uy = dist > 1e-6 ? dy / dist : 1
+      const clear = fire.radius + FIRE_MARGIN + 0.15
+      out = { x: fire.x + ux * clear, y: fire.y + uy * clear }
+    } else {
+      const cos = Math.cos(fire.turn)
+      const sin = Math.sin(fire.turn)
+      const ref = Math.hypot(out.x - fire.x, out.y - fire.y) < 1e-6 ? from : out
+      const dx = ref.x - fire.x
+      const dy = ref.y - fire.y
+      const lx = dx * cos - dy * sin
+      const ly = dx * sin + dy * cos
+      const clearW = fire.halfWidth + FIRE_MARGIN + 0.15
+      const clearD = fire.halfDepth + FIRE_MARGIN + 0.15
+      const gapX = clearW - Math.abs(lx)
+      const gapY = clearD - Math.abs(ly)
+      const nx = gapX <= gapY ? (lx >= 0 ? clearW : -clearW) : lx
+      const ny = gapX <= gapY ? ly : ly >= 0 ? clearD : -clearD
+      out = { x: fire.x + nx * cos + ny * sin, y: fire.y - nx * sin + ny * cos }
+    }
+  }
+  return out
+}
 
 /**
  * The feet a character can still move this turn: their Speed, less 10 when Slowed and half when they stood from Prone
@@ -149,6 +197,11 @@ export function takeMove(args: {
       ? activeSurfaces({ floor, characters: everyone as Parameters<typeof activeSurfaces>[0]["characters"], state: args.hazards, encounterId: args.encounterId })
       : []
   const frozen = frozenWaterShapes(surfaces)
+  const staticFires =
+    heightAt(from) > 0
+      ? []
+      : surfaces.filter((s) => s.source === "set" && s.kind === "fire" && !pointInSurface(s.shape, from)).map((s) => s.shape)
+  const walkFloor = staticFires.length ? { ...floor, solids: [...floor.solids, ...staticFires.map(padFireSolid)] } : floor
   const rough =
     itemIgnoresDifficultTerrain(args.mover.sheet) || heightAt(from) > 0
       ? []
@@ -174,11 +227,12 @@ export function takeMove(args: {
     const enemies = watchers.map((other) => other.position as Point)
     const areas = floorAreas(everyone)
     // The place named, when the move gets them all the way there and it hides them: the story said they hide there.
-    const there = place ? walk(floor, from, place.at, budget, { others: standing, rough, climb, swim: { speed, into: inWater(floor.water, place.at), frozen }, walker, crowd: crowd() }) : undefined
+    const hideDest = place ? stepOutsideFire(place.at, from, staticFires) : undefined
+    const there = hideDest ? walk(walkFloor, from, hideDest, budget, { others: standing, rough, climb, swim: { speed, into: inWater(floor.water, hideDest), frozen }, walker, crowd: crowd() }) : undefined
     const reached =
       there &&
       there.used >= 0.5 &&
-      between(there.at, place?.at ?? from) <= BASE_REACH / 2 &&
+      between(there.at, hideDest ?? from) <= BASE_REACH / 2 &&
       hidingCover({ floor, at: rounded(there.at), size, enemies, watchers, everyone, lighting: args.lighting, areas })
         ? there
         : undefined
@@ -212,10 +266,13 @@ export function takeMove(args: {
     }
   }
   let walked: ReturnType<typeof walk> | undefined
-  if (place) walked = walk(floor, from, place.at, budget, { others: standing, rough, climb, swim: { speed, into: inWater(floor.water, place.at), frozen }, walker, crowd: crowd() })
-  else if (toward?.position) {
+  if (place) {
+    const dest = stepOutsideFire(place.at, from, staticFires)
+    walked = walk(walkFloor, from, dest, budget, { others: standing, rough, climb, swim: { speed, into: inWater(floor.water, dest), frozen }, walker, crowd: crowd() })
+  } else if (toward?.position) {
     const reach = args.close && args.close.target === toward.id ? args.close.reach : 5
-    walked = walk(floor, from, toward.position, budget, {
+    const targetInFire = staticFires.some((fire) => pointInSurface(padFireSolid(fire), toward.position))
+    walked = walk(targetInFire ? floor : walkFloor, from, toward.position, budget, {
       stopShort: stopShortFor(sizeOf(args.mover), sizeOf(toward), reach),
       others: standing,
       rough,
@@ -224,7 +281,7 @@ export function takeMove(args: {
       walker,
       crowd: crowd(toward.id),
     })
-  } else if (fleeing?.position) walked = walk(floor, from, pushed(from, fleeing.position, budget), budget, { others: standing, rough, climb, swim: { speed, frozen }, walker, crowd: crowd() })
+  } else if (fleeing?.position) walked = walk(walkFloor, from, pushed(from, fleeing.position, budget), budget, { others: standing, rough, climb, swim: { speed, frozen }, walker, crowd: crowd() })
   if (!walked || walked.used < 0.5) return undefined
   return { at: rounded(walked.at), feet: Math.round(walked.used), path: walked.path.map(rounded), ...(args.dash ? { dash: true as const } : {}) }
 }

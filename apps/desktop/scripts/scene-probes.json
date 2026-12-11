@@ -212,5 +212,29 @@
       "Lyra leaves the lid nailed and instead unhooks the deck lantern, holding it low to check the crate's underside and the planks around it for oil, tar or loose rope, then tests whether the crate can be slid toward the gangway. \"Fine, it stays shut. Reinhard, take the other end, and let's get this below or off the boat before whoever's in that brush finds their nerve.\"",
       "Lyra stops pushing on the crate, hangs the lantern back on its hook, and turns to Silas, nodding toward the gangway and the mooring line as the quickest way off this pier. \"Your call, Silas. Do we carry it ashore now, or cast off and take it downriver? Either way, I'd not linger here.\""
     ]
+  },
+  "kordavos-gates-brazier-and-pace": {
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-gates-of-kordavos",
+    "rounds": 2,
+    "replies": [
+      "Branka drifts back toward the gate brazier beside the spice trader, checking how the iron brazier is seated — whether its legs are loose or it could be tipped — while warming her hands and listening to the grumbling travelers. \"Since dawn, you say? What do Blackthorn wagons carry that a sergeant won't even glance at?\"",
+      "Branka turns to the other lone travelers in line beside her and nods toward the arch. \"Looks like we're standing surety for one another if we want inside today.\""
+    ]
+  },
+  "kordavos-front-of-line-sigil-and-pace": {
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-front-of-the-line",
+    "story": {
+      "save": "playtests/welcome-to-kordavos-climb-2026-12-11T21-30-21-1.json.gz",
+      "turns": [1, 3],
+      "lead": true
+    },
+    "rounds": 3,
+    "replies": [
+      "Branka steps up to Garlan's table and sets three marks down beside the gate book, leaning in to read the open ledger for Blackthorn entries while eyeing the fee strongbox's lock and hasp. \"Branka Stoneveil, looking for guard work through the festival. I stand alone, Sergeant. Why do Blackthorn wagons roll past your book unwritten?\"",
+      "Branka stays by the table as told and glances up at the old Valkaran gate-ward sigil carved beside the banners, comparing it to the one on her shield and checking the stonework around it for a hidden catch, ward mechanism, or trap. \"Sergeant, that old ward up there, does it still do anything, or is it just carved stone now?\"",
+      "Branka turns from the table to the two travelers behind her and offers to enter as one company so the sergeant can close his line. \"You two, he won't pass anyone alone. Stand with me as one company and we all get through. Branka Stoneveil. Your names?\""
+    ]
   }
 }
