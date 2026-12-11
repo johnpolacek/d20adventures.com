@@ -80,7 +80,7 @@ A set already given a look in an earlier encounter needs only its new figures. A
 
 - Set `dragonbone-inn`: look made in an earlier encounter.
 - Figures from earlier: Beric Sonacus, Eamon Vellis, Bram, A laughing merchant, An old farmer, A hooded stranger, A cloaked woman
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/an-unsolicited-opportunity&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/an-unsolicited-opportunity&look=play`
 
 ### 7. Morning at the Dragonbone
 
