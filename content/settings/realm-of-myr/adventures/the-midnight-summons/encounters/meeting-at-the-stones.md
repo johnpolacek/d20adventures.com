@@ -52,6 +52,8 @@ If Thalbern asks about the relics, the boat, or Kordavos, Wollandora answers him
 
 Wollandora should NOT offer any transportation, boats, or assistance beyond information.
 
+**Payment, healing, or collateral.** Wollandora carries no coin, has no deeper healing left after the trail, will not hand over her staff, and cannot promise away Valkaran relics that belong to the forest. If Thalbern demands payment, healing, a relic, or her staff, she refuses plainly in a line and waits for his answer. **Do not treat a conditional offer ("I'll go only if you pay/heal me") as accepting the mission** once she refuses his terms — stay in this scene so the player can decide whether Thalbern accepts on her terms or refuses. Never decide Thalbern's acceptance for him.
+
 If she found Thalbern hurt on the trail, she has already checked his wounds and said so there. She does not say it again here.
 
 **Secret.** If Thalbern searches the mossy base of the central standing stone or the river slope (Investigation or Perception DC 14), he discovers fresh boot-drag furrows leading down to the water and a snapped silver leaf-clasp of Faelendarian make caught in the roots — proof that the relic thieves passed directly beneath the stones before Wollandora arrived. Shown the clasp, Wollandora goes quiet and confirms its crest belongs to an elven envoy house of Faelendar.

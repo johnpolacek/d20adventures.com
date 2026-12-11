@@ -347,6 +347,18 @@ async function runHeadlessLoop(opts: {
       const roundEnded = store.state?.turns.at(-1)?._id !== beforeTurnId
       if (roundEnded && opts.stopWhenLeavesEncounter && turn.encounterId === opts.stopWhenLeavesEncounter) targetEncounterTurns++
       if (command.kind === "continue" && afterBeats === 0 && !store.current().reaction && roundEnded) deadContinues++
+      if (store.state?.adventure.status === "completed") {
+        ended = "completed"
+        break
+      }
+      if (opts.stopWhenLeavesEncounter && store.state && store.current().encounterId !== opts.stopWhenLeavesEncounter) {
+        ended = `transitioned to ${store.current().encounterId}`
+        break
+      }
+      if (opts.stopWhenLeavesEncounter && opts.maxRoundsInEncounter && targetEncounterTurns >= opts.maxRoundsInEncounter) {
+        ended = `retested ${opts.maxRoundsInEncounter} rounds`
+        break
+      }
     } catch (err) {
       errors.push(`${command.kind}: ${err instanceof Error ? err.message : String(err)}`)
       store.reload()

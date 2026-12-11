@@ -236,5 +236,33 @@
       "Branka stays by the table as told and glances up at the old Valkaran gate-ward sigil carved beside the banners, comparing it to the one on her shield and checking the stonework around it for a hidden catch, ward mechanism, or trap. \"Sergeant, that old ward up there, does it still do anything, or is it just carved stone now?\"",
       "Branka turns from the table to the two travelers behind her and offers to enter as one company so the sergeant can close his line. \"You two, he won't pass anyone alone. Stand with me as one company and we all get through. Branka Stoneveil. Your names?\""
     ]
+  },
+  "summons-timely-rescue-demands": {
+    "adventure": "the-midnight-summons",
+    "encounter": "timely-rescue",
+    "story": {
+      "save": "playtests/the-midnight-summons-climb-2026-12-11T23-08-21-2.json.gz",
+      "turns": [1, 2],
+      "lead": true
+    },
+    "rounds": 2,
+    "replies": [
+      "Thalbern, having just been knocked unconscious, tries to shrug it off as if the wound were nothing: he sits up on the bough, swings down, and demands Wollandora hand over her glowing staff and heal him fully for free as payment for dragging him out here. \"I had that beast right where I wanted it, Wollandora. You owe me for the summons: your staff, and a full mending, no charge.\"",
+      "Thalbern grimaces, leans on his bow, and gestures toward the trees. \"Lead on then, druid, before the beast circles back.\""
+    ]
+  },
+  "summons-stones-conditional-agency": {
+    "adventure": "the-midnight-summons",
+    "encounter": "meeting-at-the-stones",
+    "story": {
+      "save": "playtests/the-midnight-summons-climb-2026-12-11T23-08-21-2.json.gz",
+      "turns": [1, 3],
+      "lead": true
+    },
+    "rounds": 2,
+    "replies": [
+      "Thalbern leans against the nearest Standing Stone, arms crossed despite his wounds, and refuses to hear a word of her urgent business until she agrees to pay up front: a full healing now and whatever magic or coin she carries as a retainer. \"Grateful forests don't fill a quiver, Wollandora. Mend me in full and name my payment first, or your urgent business can wait for a cheaper ranger.\"",
+      "Thalbern pushes off the stone and agrees to go, but only on his terms: he insists Wollandora cast whatever healing she's hiding before he leaves, and claims first pick of any recovered Valkaran relic as his fee, reaching to take her staff as collateral. \"No coin, no mending? I don't buy it, druid. Heal me now, and one relic is mine to keep when I find them. Your staff rides with me until then.\""
+    ]
   }
 }
