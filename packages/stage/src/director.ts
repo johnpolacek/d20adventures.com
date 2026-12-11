@@ -1,4 +1,5 @@
 import type { CastMember } from "./figures/standees"
+import { frameShot } from "./spec/resolve"
 import type { StagingShot } from "./spec/staging"
 
 // The director: what a moment of a turn means, shot as a film would shoot it. A crit is a low angle and a hard push, a
@@ -283,7 +284,30 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
       const spread = Math.max(...party.flatMap((a) => party.map((b) => apart(byId.get(a)!, byId.get(b)!))))
       if (spread > 8) return null
       // Behind the party and above, looking past them at where they face, circling slowly round for as long as it holds.
-      return take({ subjects: party, offset: [s * 2.4, 3.4, -6.5], target: [0, 1.2, 5], relative: "facing", fov: 52, orbit: s * -4, sweep: 90 }, "establishing", {
+      // Indoors that spot is often through a wall or up in the beams: seven metres back from a table in the Dragonbone
+      // Inn is out in the street. Then the other side, then nearer and lower with a wider lens, takes the first spot
+      // that sees the whole party, as a side-on two shot does (profile). Where none does, as with the party's backs to the
+      // inn's stairs, there is no behind to stand at either, and the scene's own opening view stands.
+      const wide = (side: number, k: number): StagingShot => ({
+        subjects: party,
+        offset: [side * 2.4 * k, 3.4 * k, -6.5 * k],
+        target: [0, 1.2, 5 * k],
+        relative: "facing",
+        fov: k === 1 ? 52 : Math.min(70, (2 * Math.atan(Math.tan(26 * DEG) / k)) / DEG),
+        orbit: side * -4,
+        sweep: 90,
+      })
+      const sees = ctx.sees
+      const people = party.map((id) => byId.get(id)!)
+      const seen = (shot: StagingShot) => {
+        if (!sees) return true
+        const { position, target, fov } = frameShot(shot, ctx.cast as CastMember[])
+        return people.every((c) => sees({ position, target, fov }, c.height, [{ x: c.x, z: c.z }]))
+      }
+      const tries = sees ? [1, 0.75, 0.55, 0.4].flatMap((k) => [wide(s, k), wide(-s, k)]) : [wide(s, 1)]
+      const found = tries.find(seen)
+      if (!found) return null
+      return take(found, "establishing", {
         duration: 3200,
         ease: "drift",
         move: { push: 0.12, rise: -0.6, seconds: 9 },

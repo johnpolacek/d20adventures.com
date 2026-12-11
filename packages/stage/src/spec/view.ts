@@ -79,6 +79,15 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
   const fov = ask.lens ? ask.lens(first.fov) : first.fov
   const { min, max } = ask.box
   const fit = (p: Position): Position => [0, 1, 2].map((i) => Math.min(max[i], Math.max(min[i], p[i]))) as Position
+  // A camera asked higher than the box allows stands at its top. A room's box often reaches up among its beams or into
+  // its ceiling, where the lens has no room, so there it comes down as far as it must, up to a metre and a quarter: an
+  // establishing view of the Dragonbone Inn's party, asked 3.4 m up, found no room under the beams and stood in the loft
+  // over the backroom. A view asked within the box keeps its height.
+  const settle = (askedY: number, p: Position): Position => {
+    if (askedY <= max[1]) return p
+    for (let y = p[1]; y >= Math.max(min[1], max[1] - 1.25); y -= 0.125) if (roomAt(sight, p[0], y, p[2])) return [p[0], y, p[2]]
+    return p
+  }
   // How badly people spoil a view of someone: anyone in the sight line (a shorter person in front is looked over), or
   // close enough beside the lens to fill the frame. Cast count for much more than the crowd, which the renderer fades.
   const crowding = (x: number, y: number, z: number) => {
@@ -124,7 +133,7 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
   const oy = first.position[1] - ty
   const oz = first.position[2] - tz
   // The authored view is nearly always clear, and is asked for often: it is tried alone first.
-  const asIs = fit([...first.position] as Position)
+  const asIs = settle(first.position[1], fit([...first.position] as Position))
   const plain = cost(asIs)
   if (plain !== undefined && plain < FINE) {
     const real = truly(asIs)
@@ -139,7 +148,7 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
       for (const [lift, raised] of LIFTS)
         for (const swing of SWINGS) {
           const a = (swing * Math.PI) / 180
-          const position = fit([tx + (ox * Math.cos(a) + oz * Math.sin(a)) * scale, ty + oy + lift, tz + (oz * Math.cos(a) - ox * Math.sin(a)) * scale])
+          const position = settle(ty + oy + lift, fit([tx + (ox * Math.cos(a) + oz * Math.sin(a)) * scale, ty + oy + lift, tz + (oz * Math.cos(a) - ox * Math.sin(a)) * scale]))
           const [x, y, z] = position
           if (room && pass && !(x > room[0] && y > room[1] && z > room[2] && x < room[3] && y < room[4] && z < room[5])) continue
           const view = cost(position)

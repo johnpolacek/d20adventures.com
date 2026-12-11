@@ -45,6 +45,11 @@ Quiet under play. Parts are set down like cards and tokens: short, close, and se
   - Fixed: a side-on shot of two people in the saloon stood outside its walls. It tries the other side, then nearer with a wider lens, for a spot with nothing solid between it and them, and the app's test of a spot is no longer cut off at 4 m.
   - Open: a paragraph with no take of the director's, framed by the staging's view of a pair (Lyra and Poppen), was taken from outside the saloon. So was the two-shot behind Reinhard in its doorway.
   - Fixed: the Shipment opened buried in the reeds. Its party starts split across the set, Lyra aboard and the others hidden on the bank, and the establishing shot stood behind them all. A party more than 8 m apart gets no establishing shot, and the scene's own opening view stands.
+- The Dragonbone Inn, 2026-12-11, found by a check of An Unsolicited Opportunity and proved by script, with no frame drawn yet.
+  - Fixed: the establishing shot stood in the loft over the backroom, showing a beam and none of the party. It asks for a spot 6.5 m behind the party and 3.4 m up, which indoors is often through a wall or among the beams. It now tries the other side, then nearer and lower with a wider lens, and takes the first spot that sees the whole party (`compose` in `director.ts`). Where none does, there is no establishing shot and the scene's own opening view stands.
+  - Fixed: a camera asked above a set's camera box stood at the box's top, where a room often has beams or ceiling and no room for a lens. It now comes down until it fits, up to 1.25 m (`settle` in `spec/view.ts`). A view asked within the box keeps its height.
+  - Across every staging, establishing shots that hide or lose the party fell from 39 to 8 of 124. 45 moved, and 20 scenes now open on their own view, four of which had a good establishing shot before: Back Home and Preparing for the City, both sides.
+  - Open: none of the moved shots has been looked at as drawn, nor its slow circling after it lands.
 - Narration: the paragraph swap is timers and CSS transitions (`narration.tsx`).
 - The HUD hiding and showing, the turn order's changes and its health bars are CSS transitions.
 - The order parts come in when a stage first appears.
