@@ -37,6 +37,33 @@ export const qbetween = (from: number[], to: number[]): Quat => {
   if (dot < -0.999999) return Math.abs(a[0]) < 0.9 ? qunit([0, -a[2], a[1], 0]) : qunit([-a[2], 0, a[0], 0])
   return qunit([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0], 1 + dot])
 }
+// A world-space delta quaternion mirrored across the YZ plane (left <-> right, flipping X).
+export const qmirrorX = ([x, y, z, w]: Quat): Quat => qunit([x, -y, -z, w])
+// A turn about the world up (+Y) axis by `angle` radians.
+export const qy = (angle: number): Quat => [0, Math.sin(angle / 2), 0, Math.cos(angle / 2)]
+// Exact angle scaling of a delta quaternion toward identity (share = 0 -> identity, 1 -> unchanged).
+export const qscale = (q: Quat, share: number): Quat => {
+  const u = qunit(q)
+  const w = u[3] < 0 ? -u[3] : u[3]
+  const sign = u[3] < 0 ? -1 : 1
+  const sinHalf = Math.hypot(u[0], u[1], u[2])
+  if (sinHalf < 1e-6) return [0, 0, 0, 1]
+  const half = Math.atan2(sinHalf, w) * share
+  const k = (Math.sin(half) / sinHalf) * sign
+  return qunit([u[0] * k, u[1] * k, u[2] * k, Math.cos(half)])
+}
+// The Y-axis twist angle of a world-space delta quaternion, in [-pi, pi].
+export const qyaw = (q: Quat): number => {
+  const angle = 2 * Math.atan2(q[1], q[3])
+  return Math.atan2(Math.sin(angle), Math.cos(angle))
+}
+// Damps and clamps the world-Y yaw component of a delta quaternion via swing-twist decomposition.
+export const qdampYaw = (q: Quat, factor: number, maxRad: number): Quat => {
+  const twistY = qunit([0, q[1], 0, q[3]])
+  const swing = qmul(qinv(twistY), q)
+  const clamped = Math.max(-maxRad, Math.min(maxRad, qyaw(twistY) * factor))
+  return qunit(qmul(qy(clamped), swing))
+}
 // The turn that stands a hand's own frame in the world: along its fingers, across its knuckles, and out of its palm.
 export const qframe = (along: number[], across: number[]): Quat => {
   const unit = (v: number[]) => {

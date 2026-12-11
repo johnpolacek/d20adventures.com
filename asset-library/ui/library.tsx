@@ -18,6 +18,7 @@ import { ArrowLeft, Expand, Layers, Shrink, X } from "@d20/ui/pen-icons"
 import { type CSSProperties, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import * as THREE from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
+import { TransformControls } from "three/addons/controls/TransformControls.js"
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
 import { gltfLoader } from "@d20/stage/figures/gltf"
 import { figureClips, isRigged, MOVE_NAMES } from "../clips"
@@ -29,6 +30,15 @@ import { hasIso } from "../scene"
 import type { Character, Figure, Library, Picture, Place, Prop, Sound } from "../types"
 import { PropRoom } from "./prop-room"
 import { type Nav, Scene } from "./scene"
+import {
+  applySocketTransform,
+  buildSocketProxy,
+  disposeSocketObject,
+  listSocketBones,
+  loadCustomPropFile,
+  readSocketSnapshot,
+  type SocketSnapshot,
+} from "./socket-tuner"
 import "./library.css"
 
 // Where a page of the library lives, and where its figures' files are served from.
@@ -96,6 +106,11 @@ interface Room {
   // Its weapons, and its arms put where a fight move needs them (packages/stage/src/figures/fight.ts), as the game does.
   armed: Armed | null
   framed: boolean
+  // Interactive weapon/prop socket gizmo (socket-tuner.ts), created lazily when Socket mode is opened.
+  gizmo: TransformControls | null
+  socketObj: THREE.Object3D | null
+  socketOwned: THREE.Object3D | null
+  socketBaseline: { pos: THREE.Vector3; quat: THREE.Quaternion; scale: THREE.Vector3 } | null
   // The camera moved by the keys held, each frame.
   move?: (dt: number) => void
 }
@@ -135,6 +150,20 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
   const clock = useRef<HTMLSpanElement>(null)
   const [fps, setFps] = useState(0)
   const [loading, setLoading] = useState(false)
+  const [figureRev, setFigureRev] = useState(0)
+  // Interactive weapon/prop socket tuner state (off by default so captures and standard views stay unchanged).
+  const [socketOpen, setSocketOpen] = useState(false)
+  const [socketBones, setSocketBones] = useState<string[]>([])
+  const [socketWeapons, setSocketWeapons] = useState<string[]>([])
+  const [socketTarget, setSocketTarget] = useState<string>("proxy")
+  const [socketBone, setSocketBone] = useState<string>("")
+  const [socketMode, setSocketMode] = useState<"translate" | "rotate" | "scale">("translate")
+  const [socketSpace, setSocketSpace] = useState<"local" | "world">("local")
+  const [socketSnap, setSocketSnap] = useState<SocketSnapshot | null>(null)
+  const [socketCustomFile, setSocketCustomFile] = useState<File | null>(null)
+  const [socketError, setSocketError] = useState<string | null>(null)
+  const [socketCopied, setSocketCopied] = useState(false)
+  const socketFileInput = useRef<HTMLInputElement>(null)
 
   // The room: made when a figure is opened, and kept while its detail and its clip change.
   useEffect(() => {
@@ -170,7 +199,23 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
     controls.maxPolarAngle = Math.PI * 0.52
     controls.minDistance = 0.6
     controls.maxDistance = 12
-    const r: Room = { renderer, scene, camera, controls, figure: null, mixer: null, clips: [], action: null, carried: null, armed: null, framed: false }
+    const r: Room = {
+      renderer,
+      scene,
+      camera,
+      controls,
+      figure: null,
+      mixer: null,
+      clips: [],
+      action: null,
+      carried: null,
+      armed: null,
+      framed: false,
+      gizmo: null,
+      socketObj: null,
+      socketOwned: null,
+      socketBaseline: null,
+    }
     room.current = r
     const size = () => {
       renderer.setSize(el.clientWidth, el.clientHeight, false)
@@ -257,6 +302,12 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
       removeEventListener("keyup", up)
       removeEventListener("blur", blur)
       controls.dispose()
+      if (r.gizmo) {
+        r.gizmo.detach()
+        r.scene.remove(r.gizmo.getHelper())
+        r.gizmo.dispose()
+      }
+      if (r.socketOwned) disposeSocketObject(r.socketOwned)
       if (r.figure) discard(r.figure)
       pmrem.dispose()
       renderer.dispose()
@@ -278,6 +329,13 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
       .then((gltf) => {
         if (stale) return discard(gltf.scene)
         const at = r.action?.time ?? holding.current ?? 0
+        if (r.gizmo) r.gizmo.detach()
+        if (r.socketOwned) {
+          disposeSocketObject(r.socketOwned)
+          r.socketOwned = null
+        }
+        r.socketObj = null
+        r.socketBaseline = null
         if (r.figure) {
           r.scene.remove(r.figure)
           discard(r.figure)
@@ -317,6 +375,17 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
           r.framed = true
         }
         ;(window as unknown as { __assets: { ready?: string } }).__assets.ready = `${figure.id}/${file}`
+        const bones = listSocketBones(root).map((b) => b.name)
+        const weapons = r.armed ? [...r.armed.weapons.keys()] : []
+        setSocketBones(bones)
+        setSocketWeapons(weapons)
+        setSocketBone((prev) => (prev && bones.includes(prev) ? prev : (bones[0] ?? "")))
+        setSocketTarget((prev) => {
+          if (prev === "custom" || prev === "proxy") return prev
+          if (prev.startsWith("weapon:") && weapons.includes(prev.slice(7))) return prev
+          return weapons.length ? `weapon:${weapons[0]}` : "proxy"
+        })
+        setFigureRev((n) => n + 1)
         setLoading(false)
       })
       .catch((error) => {
@@ -338,6 +407,8 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
     if (r.action && r.action !== action) r.action.crossFadeTo(action, 0.2, false)
     r.action = action
     r.armed?.show(clip)
+    // Keep the tuned built-in weapon visible if Socket mode is actively editing it.
+    if (r.socketObj && !r.socketOwned) r.socketObj.visible = true
     // A held figure stays held, at the start of the clip it is given.
     if (holding.current !== null) {
       action.paused = true
@@ -397,6 +468,170 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
     room.current.controls.autoRotateSpeed = 2.4
   }, [turning])
 
+  // Interactive weapon/prop socket tuner: attaches TransformControls to a weapon, proxy grip, or dropped .glb prop.
+  useEffect(() => {
+    const r = room.current
+    if (!r) return
+    const detachAll = () => {
+      if (r.gizmo) {
+        r.gizmo.detach()
+        r.scene.remove(r.gizmo.getHelper())
+        r.gizmo.dispose()
+        r.gizmo = null
+      }
+      if (r.socketOwned) {
+        disposeSocketObject(r.socketOwned)
+        r.socketOwned = null
+      }
+      r.socketObj = null
+      r.socketBaseline = null
+      r.controls.enabled = true
+    }
+
+    if (!socketOpen || !r.figure) {
+      detachAll()
+      r.armed?.show(clip)
+      setSocketSnap(null)
+      setSocketError(null)
+      return
+    }
+
+    let cancelled = false
+    setSocketError(null)
+
+    const gizmo = new TransformControls(r.camera, r.renderer.domElement)
+    gizmo.setSize(0.65)
+    gizmo.setMode(socketMode)
+    gizmo.setSpace(socketSpace)
+    r.scene.add(gizmo.getHelper())
+    r.gizmo = gizmo
+
+    const onDrag = (e: { value: unknown }) => {
+      r.controls.enabled = !e.value
+    }
+    let activeBoneName = socketBone
+    const refreshSnap = () => {
+      if (r.socketObj) setSocketSnap(readSocketSnapshot(r.socketObj, activeBoneName))
+    }
+    gizmo.addEventListener("dragging-changed", onDrag)
+    gizmo.addEventListener("objectChange", refreshSnap)
+
+    const bind = (obj: THREE.Object3D, boneName: string, owned: boolean) => {
+      if (cancelled) {
+        if (owned) disposeSocketObject(obj)
+        return
+      }
+      activeBoneName = boneName
+      r.socketObj = obj
+      r.socketOwned = owned ? obj : null
+      r.socketBaseline = { pos: obj.position.clone(), quat: obj.quaternion.clone(), scale: obj.scale.clone() }
+      gizmo.attach(obj)
+      setSocketSnap(readSocketSnapshot(obj, boneName))
+    }
+
+    const mountTarget = async () => {
+      if (socketTarget.startsWith("weapon:")) {
+        const name = socketTarget.slice(7)
+        const weapon = r.armed?.weapons.get(name)
+        if (!weapon) return setSocketError(`Weapon "${name}" is not available on this figure.`)
+        weapon.group.visible = true
+        bind(weapon.group, weapon.group.parent?.name || socketBone, false)
+        return
+      }
+
+      const boneObj = r.figure ? (listSocketBones(r.figure).find((b) => b.name === socketBone) ?? listSocketBones(r.figure)[0]) : null
+      if (!boneObj) return setSocketError("No skeleton bones found on this figure.")
+
+      if (socketTarget === "custom" && socketCustomFile) {
+        try {
+          const loaded = await loadCustomPropFile(socketCustomFile)
+          if (cancelled) return disposeSocketObject(loaded)
+          boneObj.add(loaded)
+          bind(loaded, boneObj.name, true)
+        } catch (err) {
+          if (!cancelled) setSocketError(err instanceof Error ? err.message : "Failed to load .glb prop")
+        }
+        return
+      }
+
+      const proxy = buildSocketProxy()
+      boneObj.add(proxy)
+      bind(proxy, boneObj.name, true)
+    }
+
+    void mountTarget()
+
+    return () => {
+      cancelled = true
+      gizmo.removeEventListener("dragging-changed", onDrag)
+      gizmo.removeEventListener("objectChange", refreshSnap)
+      detachAll()
+    }
+    // Mode and space update in place below without remounting the prop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [socketOpen, socketTarget, socketBone, socketCustomFile, figureRev])
+
+  useEffect(() => {
+    const gizmo = room.current?.gizmo
+    if (!gizmo) return
+    gizmo.setMode(socketMode)
+    gizmo.setSpace(socketSpace)
+  }, [socketMode, socketSpace])
+
+  // G = Move, R = Rotate, T = Scale, X = toggle Local/World while Socket mode is open (keeps WASD orbit free).
+  useEffect(() => {
+    if (!socketOpen) return
+    const key = (e: KeyboardEvent) => {
+      const on = (e.target as HTMLElement).tagName
+      if (e.metaKey || e.ctrlKey || e.altKey || ["INPUT", "TEXTAREA", "SELECT"].includes(on)) return
+      const k = e.key.toLowerCase()
+      if (k === "g") setSocketMode("translate")
+      else if (k === "r") setSocketMode("rotate")
+      else if (k === "t") setSocketMode("scale")
+      else if (k === "x") setSocketSpace((s) => (s === "local" ? "world" : "local"))
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener("keydown", key)
+    return () => window.removeEventListener("keydown", key)
+  }, [socketOpen])
+
+  const nudgeSocket = useCallback(
+    (patch: { position?: [number, number, number]; rotationDeg?: [number, number, number]; scale?: [number, number, number] }) => {
+      const r = room.current
+      if (!r?.socketObj || !socketSnap) return
+      applySocketTransform(r.socketObj, patch)
+      setSocketSnap(readSocketSnapshot(r.socketObj, socketSnap.bone))
+    },
+    [socketSnap]
+  )
+
+  const resetSocket = useCallback(() => {
+    const r = room.current
+    if (!r?.socketObj || !r.socketBaseline || !socketSnap) return
+    r.socketObj.position.copy(r.socketBaseline.pos)
+    r.socketObj.quaternion.copy(r.socketBaseline.quat)
+    r.socketObj.scale.copy(r.socketBaseline.scale)
+    setSocketSnap(readSocketSnapshot(r.socketObj, socketSnap.bone))
+  }, [socketSnap])
+
+  const copySocketJson = useCallback(async () => {
+    if (!socketSnap) return
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(socketSnap, null, 2))
+      setSocketCopied(true)
+      window.setTimeout(() => setSocketCopied(false), 1400)
+    } catch {
+      setSocketError("Clipboard write blocked by browser.")
+    }
+  }, [socketSnap])
+
+  const pickSocketFile = useCallback((file: File | null) => {
+    if (!file) return
+    setSocketCustomFile(file)
+    setSocketTarget("custom")
+  }, [])
+
   // The address keeps what is shown, so a view can be opened again.
   useEffect(() => {
     const q = new URLSearchParams({ id: address.id, ...(address.v ? { v: address.v } : {}), lod: String(lod), clip })
@@ -428,6 +663,9 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
           <button type="button" className={`ml-2 ${pill(turning)}`} onClick={() => setTurning((t) => !t)}>
             Turntable
           </button>
+          <button type="button" className={pill(socketOpen)} onClick={() => setSocketOpen((o) => !o)}>
+            Socket
+          </button>
         </div>
         <div className="flex items-center gap-1">
           <span className="w-10 opacity-60">Time</span>
@@ -456,6 +694,129 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
         </div>
         <div className="up-lib-hint text-4xs opacity-55">Drag to turn · scroll to zoom · W S nearer and farther · A D round · Q E down and up · Shift faster · H hides the panels</div>
       </div>
+      {socketOpen && (
+        <div
+          className={`absolute bottom-3 left-3 w-80 ${PANEL}`}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault()
+            const f = e.dataTransfer.files?.[0]
+            if (f && /\.(glb|gltf)$/i.test(f.name)) pickSocketFile(f)
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-4xs uppercase tracking-wider opacity-75">Socket Tuner</span>
+            <div className="flex items-center gap-1">
+              <button type="button" className={pill(false)} onClick={() => socketFileInput.current?.click()}>
+                Load .glb
+              </button>
+              <button type="button" className={pill(false)} onClick={resetSocket}>
+                Reset
+              </button>
+              <button type="button" className={pill(socketCopied)} onClick={copySocketJson}>
+                {socketCopied ? "Copied" : "Copy JSON"}
+              </button>
+            </div>
+            <input
+              ref={socketFileInput}
+              type="file"
+              accept=".glb,.gltf"
+              className="hidden"
+              onChange={(e) => {
+                pickSocketFile(e.target.files?.[0] ?? null)
+                e.target.value = ""
+              }}
+            />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="w-11 text-4xs opacity-60">Prop</span>
+            <select
+              aria-label="Socket prop"
+              value={socketTarget}
+              onChange={(e) => setSocketTarget(e.target.value)}
+              className="min-w-0 flex-1 rounded border border-white/15 bg-black/40 px-1.5 py-0.5 font-mono text-4xs"
+            >
+              {socketWeapons.map((w) => (
+                <option key={w} value={`weapon:${w}`}>
+                  Weapon: {w}
+                </option>
+              ))}
+              <option value="proxy">Proxy grip</option>
+              {socketCustomFile && <option value="custom">GLB: {socketCustomFile.name}</option>}
+            </select>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="w-11 text-4xs opacity-60">Bone</span>
+            {socketTarget.startsWith("weapon:") ? (
+              <span className="font-mono text-4xs opacity-80">{socketSnap?.bone ?? "—"}</span>
+            ) : (
+              <select
+                aria-label="Socket bone"
+                value={socketBone}
+                onChange={(e) => setSocketBone(e.target.value)}
+                className="min-w-0 flex-1 rounded border border-white/15 bg-black/40 px-1.5 py-0.5 font-mono text-4xs"
+              >
+                {socketBones.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="w-11 text-4xs opacity-60">Gizmo</span>
+            <button type="button" className={pill(socketMode === "translate")} onClick={() => setSocketMode("translate")}>
+              Move (G)
+            </button>
+            <button type="button" className={pill(socketMode === "rotate")} onClick={() => setSocketMode("rotate")}>
+              Rot (R)
+            </button>
+            <button type="button" className={pill(socketMode === "scale")} onClick={() => setSocketMode("scale")}>
+              Scale (T)
+            </button>
+            <button type="button" className={`ml-auto ${pill(socketSpace === "world")}`} onClick={() => setSocketSpace((s) => (s === "local" ? "world" : "local"))}>
+              {socketSpace === "local" ? "Local (X)" : "World (X)"}
+            </button>
+          </div>
+          {socketError && <div className="font-mono text-4xs text-red-400">{socketError}</div>}
+          {socketSnap && (
+            <div className="flex flex-col gap-1 font-mono text-4xs">
+              {(
+                [
+                  ["Pos m", "position", 0.005] as const,
+                  ["Rot °", "rotationDeg", 1] as const,
+                  ["Scale", "scale", 0.05] as const,
+                ] as const
+              ).map(([label, field, stepSize]) => (
+                <div key={field} className="flex items-center gap-1">
+                  <span className="w-11 opacity-60">{label}</span>
+                  {[0, 1, 2].map((axis) => (
+                    <input
+                      key={axis}
+                      type="number"
+                      step={stepSize}
+                      aria-label={`${label} ${["X", "Y", "Z"][axis]}`}
+                      value={socketSnap[field][axis]}
+                      onChange={(e) => {
+                        const v = Number(e.target.value)
+                        if (!Number.isFinite(v)) return
+                        const next = [...socketSnap[field]] as [number, number, number]
+                        next[axis] = v
+                        nudgeSocket({ [field]: next })
+                      }}
+                      className="w-0 flex-1 rounded border border-white/15 bg-black/40 px-1 py-0.5 text-right font-mono text-4xs"
+                    />
+                  ))}
+                </div>
+              ))}
+              <div className="opacity-55">
+                quat [{socketSnap.quaternion.join(", ")}] · drop a .glb here
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </>
   )
 }

@@ -18,7 +18,7 @@
 // owner, 2026-11-16: "the hands look garbled").
 
 import type { Animation, Document, Node } from "@gltf-transform/core"
-import { type Quat, qall, qbetween, qframe, qinv, qmix, qmul, qturn, type Vec } from "./quat"
+import { type Quat, qall, qbetween, qdampYaw, qframe, qinv, qmirrorX, qmix, qmul, qscale, qturn, qy, qyaw, type Vec } from "./quat"
 
 // The library's bone for each of the figure's, by Mixamo's name without its prefix.
 const BONES: Record<string, string> = { Hips: "pelvis", Spine: "spine_01", Spine1: "spine_02", Spine2: "spine_03", Neck: "neck_01", Head: "Head" }
@@ -102,13 +102,44 @@ export function reader(clip: Animation) {
 // A clip of a library, its first when none is named, or the part of it between two times in seconds.
 // `ease` is how many frames it is eased into from the part before it, when the brief says ("...@0.95-1.53~8").
 export type Part = { library: Document; clip?: string; from?: number; to?: number; ease?: number }
-type Take = { hips: Node; count: number; turns: Map<Node, Float32Array<ArrayBuffer>>; places: Float32Array<ArrayBuffer> }
+export interface RetargetOptions {
+  /** Mirror the clip left <-> right across the YZ plane (e.g. left-handed weapon swings or opposite dodges). */
+  mirror?: boolean
+  /** Damp leg strides (0.78) and upper-arm swings (0.90) to prevent tearing on robes/long coats. */
+  robed?: boolean
+  /** Override world-delta angle scale on leg bones (UpLeg, Leg, Foot, ToeBase). */
+  legScale?: number
+  /** Override world-delta angle scale on arm bones (Arm, ForeArm, Hand). */
+  armScale?: number
+  /** Override world-delta angle scale on torso bones (Hips, Spine, Spine1, Spine2, Neck, Head). */
+  torsoScale?: number
+  /** Clamp/damp pelvis and spine Y-yaw on wide melee swings. */
+  dampYaw?: boolean
+  /** Subtract frame-0 pelvis Y-yaw so angled clips face straight forward. */
+  rezeroYaw?: boolean
+  /** Smoothly blend the final 12% of the clip back to frame 0 for seamless looping. */
+  loop?: boolean
+}
+type Take = { hips: Node; count: number; turns: Map<Node, Float32Array<ArrayBuffer>>; places: Float32Array<ArrayBuffer>; yawFix: Quat }
 // How long one part is eased into from the one before it, in frames.
 const EASE = 3
+const RAD = Math.PI / 180
+const LEG_BONE = /^(Left|Right)(UpLeg|Leg|Foot|ToeBase)$/
+const ARM_BONE = /^(Left|Right)(Arm|ForeArm|Hand)$/
+const UPPER_ARM = /^(Left|Right)Arm$/
+const TORSO_BONE = /^(Hips|Spine|Spine1|Spine2|Neck|Head)$/
+const YAW_DAMP: Record<string, [factor: number, maxRad: number]> = {
+  Hips: [0.35, 28 * RAD],
+  Spine: [0.45, 36 * RAD],
+  Spine1: [0.45, 36 * RAD],
+  Spine2: [0.55, 46 * RAD],
+}
+const swapSide = (name: string) =>
+  name.startsWith("Left") ? `Right${name.slice(4)}` : name.startsWith("Right") ? `Left${name.slice(5)}` : name
 
 // A part as the figure plays it, frame by frame: each bone's turn on its parent, and where the hips are. Null when
 // the library has no such clip or the figure no such skeleton.
-function take(figure: Document, { library, clip, from, to }: Part): Take | null {
+function take(figure: Document, { library, clip, from, to }: Part, opts: RetargetOptions = {}, sharedYawFix?: Quat): Take | null {
   const source = library
     .getRoot()
     .listAnimations()
@@ -120,10 +151,16 @@ function take(figure: Document, { library, clip, from, to }: Part): Take | null 
       .listNodes()
       .find((n) => (prefixed ? new RegExp(`(^|:)${name}$`).test(n.getName()) : n.getName().toLowerCase() === name.toLowerCase()))
   const joints = figure.getRoot().listSkins()[0]?.listJoints() ?? []
+  // Same-side pairs align the rest pose (`lined`); when `mirror` is true, each bone reads its world-delta motion from
+  // the opposite-side source bone and reflects it across the YZ plane.
   const pairs = new Map<Node, Node>()
+  const motionPairs = new Map<Node, Node>()
   for (const [ours, theirs] of Object.entries(BONES)) {
     const [a, b] = [bone(figure, ours, true), bone(library, theirs, false)]
     if (a && b) pairs.set(a, b)
+    const mirrored = opts.mirror ? BONES[swapSide(ours)] : theirs
+    const mb = mirrored ? bone(library, mirrored, false) : null
+    if (a && mb) motionPairs.set(a, mb)
   }
   const [hips, pelvis] = [bone(figure, "Hips", true), bone(library, "pelvis", false)]
   if (!source || !hips || !pelvis || pairs.size < 20) return null
@@ -160,7 +197,7 @@ function take(figure: Document, { library, clip, from, to }: Part): Take | null 
   const [start, end] = [Math.min(long, from ?? 0), Math.min(long, to ?? long)]
   const count = Math.max(2, Math.ceil((end - start) * FRAMES) + 1)
   const times = Float32Array.from({ length: count }, (_, i) => Math.min(end, start + i / FRAMES))
-  const turns = new Map(joints.filter((j) => pairs.has(j)).map((j) => [j, new Float32Array(count * 4)]))
+  const turns = new Map(joints.filter((j) => motionPairs.has(j)).map((j) => [j, new Float32Array(count * 4)]))
   const places = new Float32Array(count * 3)
   // The library's bones at a time, each in the world: its parents' turns above its own.
   const posed = (time: number) => {
@@ -177,7 +214,7 @@ function take(figure: Document, { library, clip, from, to }: Part): Take | null 
     }
     return of
   }
-  const rest = new Map([...pairs.values()].map((theirs) => [theirs, resting(theirs)]))
+  const rest = new Map([...motionPairs.values()].map((theirs) => [theirs, resting(theirs)]))
   const [hipsRest, pelvisRest] = [hips.getTranslation(), resting(pelvis).at]
   // Each measured from its own feet: Hi3D's figures stand about their middle, the hips 15 cm over the origin, and
   // measured from the origin a fall dropped them a sixth of the way and the figure lay in the air (the owner,
@@ -188,16 +225,47 @@ function take(figure: Document, { library, clip, from, to }: Part): Take | null 
   const theirsFloor = floor(library, ["ball_l", "ball_r", "foot_l", "foot_r"], false)
   const tall = (resting(hips).at[1] - (Number.isFinite(ours) ? ours : 0)) / (pelvisRest[1] - (Number.isFinite(theirsFloor) ? theirsFloor : 0))
   const above = hips.getParentNode() ? resting(hips.getParentNode() as Node).turn : ([0, 0, 0, 1] as Quat)
+
+  // Optional frame-0 Y-yaw zeroing so angled source clips face straight forward.
+  let yawFix: Quat = sharedYawFix ?? [0, 0, 0, 1]
+  if (opts.rezeroYaw && !sharedYawFix) {
+    const pRest = rest.get(pelvis)
+    if (pRest) {
+      let dq0 = qmul(posed(times[0])(pelvis).turn, qinv(pRest.turn))
+      if (opts.mirror) dq0 = qmirrorX(dq0)
+      yawFix = qy(-qyaw(dq0))
+    }
+  }
+  const hasYawFix = opts.rezeroYaw && Math.abs(qyaw(yawFix)) > 1e-6
+
   for (let i = 0; i < count; i++) {
     const theirs = posed(times[i])
     const world = new Map<Node, Quat>()
     for (const joint of joints) {
       const up = joint.getParentNode()
       const parent = (up && world.get(up)) || (up ? resting(up).turn : ([0, 0, 0, 1] as Quat))
-      const pair = pairs.get(joint)
+      const pair = motionPairs.get(joint)
       const restOf = pair && rest.get(pair)
-      // As far from its lined-up rest as the library's bone is from its own.
-      const now = pair && restOf ? qall(theirs(pair).turn, qinv(restOf.turn), lined.get(joint) as Quat) : qmul(parent, joint.getRotation() as Quat)
+      const plain = joint.getName().replace(/^.*:/, "")
+      let now: Quat
+      if (pair && restOf) {
+        let dq = qmul(theirs(pair).turn, qinv(restOf.turn))
+        if (opts.mirror) dq = qmirrorX(dq)
+        if (hasYawFix) dq = qmul(yawFix, dq)
+        if (opts.dampYaw && YAW_DAMP[plain]) {
+          const [factor, maxRad] = YAW_DAMP[plain]
+          dq = qdampYaw(dq, factor, maxRad)
+        }
+        if (opts.torsoScale !== undefined && TORSO_BONE.test(plain)) dq = qscale(dq, opts.torsoScale)
+        if (opts.legScale !== undefined && LEG_BONE.test(plain)) dq = qscale(dq, opts.legScale)
+        else if (opts.robed && LEG_BONE.test(plain)) dq = qscale(dq, 0.78)
+        if (opts.armScale !== undefined && ARM_BONE.test(plain)) dq = qscale(dq, opts.armScale)
+        else if (opts.robed && UPPER_ARM.test(plain)) dq = qscale(dq, 0.9)
+        // As far from its lined-up rest as the library's bone is from its own.
+        now = qmul(dq, lined.get(joint) as Quat)
+      } else {
+        now = qmul(parent, joint.getRotation() as Quat)
+      }
       // A finger is eased back toward its own rest, and the bones below it follow what it was given.
       const local = qmul(qinv(parent), now)
       const eased = pair && FINGER.test(joint.getName()) ? qmix(joint.getRotation(), local, CURL) : local
@@ -205,27 +273,38 @@ function take(figure: Document, { library, clip, from, to }: Part): Take | null 
       turns.get(joint)?.set(eased, i * 4)
     }
     const at = theirs(pelvis).at
-    const moved = qturn(qinv(above), [(at[0] - pelvisRest[0]) * tall, (at[1] - pelvisRest[1]) * tall, (at[2] - pelvisRest[2]) * tall])
+    let disp: Vec = [(opts.mirror ? -(at[0] - pelvisRest[0]) : at[0] - pelvisRest[0]) * tall, (at[1] - pelvisRest[1]) * tall, (at[2] - pelvisRest[2]) * tall]
+    if (hasYawFix) disp = qturn(yawFix, disp)
+    const moved = qturn(qinv(above), disp)
     places.set([hipsRest[0] + moved[0], hipsRest[1] + moved[1], hipsRest[2] + moved[2]], i * 3)
   }
 
-  return { hips, count, turns, places }
+  return { hips, count, turns, places, yawFix }
 }
 
 // The parts, one after another, added to the figure as one clip under the name it is to be played by. Each part
 // after the first is eased into from where the one before it stopped: Mesh2Motion's bow is drawn in one clip and
 // loosed in another, and the second is little more than where the arm is thrown to. Returns how long the clip is in
 // seconds, or null when a part cannot be played.
-export function retarget(figure: Document, parts: Part[], as: string): number | null {
-  const takes = parts.map((part) => take(figure, part))
-  if (!takes.length || takes.some((t) => !t)) return null
-  const [first, ...rest] = takes as Take[]
+export function retarget(figure: Document, parts: Part[], as: string, opts: RetargetOptions = {}): number | null {
+  const isDeath = /^(Fall|Die)$/i.test(as)
+  const effective: RetargetOptions = isDeath ? { ...opts, robed: false, loop: false } : opts
+  const takes: Take[] = []
+  let sharedYawFix: Quat | undefined
+  for (const part of parts) {
+    const t = take(figure, part, effective, sharedYawFix)
+    if (!t) return null
+    if (!sharedYawFix && effective.rezeroYaw) sharedYawFix = t.yawFix
+    takes.push(t)
+  }
+  if (!takes.length) return null
+  const [first, ...rest] = takes
   const count = first.count + rest.reduce((sum, t) => sum + t.count, 0)
   const times = Float32Array.from({ length: count }, (_, i) => i / FRAMES)
   const turns = new Map([...first.turns.keys()].map((joint) => [joint, new Float32Array(count * 4)]))
   const places = new Float32Array(count * 3)
   let at = 0
-  for (const [n, part] of (takes as Take[]).entries()) {
+  for (const [n, part] of takes.entries()) {
     for (let i = 0; i < part.count; i++, at++) {
       // How much of this frame is the part's own, and how much where the last part stopped.
       // A long ease starts slowly and ends slowly: a sword stopped where its blow lands stays there a moment.
@@ -237,6 +316,21 @@ export function retarget(figure: Document, parts: Part[], as: string): number | 
         if (turn) all.set(own < 1 ? qmix(all.subarray((at - i - 1) * 4, (at - i) * 4), turn, own) : turn, at * 4)
       }
       for (let k = 0; k < 3; k++) places[at * 3 + k] = own < 1 ? places[(at - i - 1) * 3 + k] * (1 - own) + part.places[i * 3 + k] * own : part.places[i * 3 + k]
+    }
+  }
+
+  // Smooth loop closure: blend the final 12% of frames back to frame 0 so looping clips have zero seam pop.
+  if (effective.loop && count > 2) {
+    for (let i = 1; i < count; i++) {
+      const frac = i / (count - 1)
+      if (frac <= 0.88) continue
+      const u = (frac - 0.88) / 0.12
+      const w = u * u * (3 - 2 * u)
+      for (const all of turns.values()) {
+        const q = qmix(all.subarray(i * 4, i * 4 + 4), all.subarray(0, 4), w)
+        all.set(q, i * 4)
+      }
+      for (let k = 0; k < 3; k++) places[i * 3 + k] = places[i * 3 + k] * (1 - w) + places[k] * w
     }
   }
 

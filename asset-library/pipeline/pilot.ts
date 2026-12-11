@@ -65,8 +65,9 @@ import { cloak } from "./cloak"
 import { facing } from "./facing"
 import { measureGaits } from "./gait"
 import { gltfIO, packMeshopt, readUnpacked } from "./gltf"
+import { bakeJiggle, type JiggleOptions } from "./jiggle"
 import { type Quat, qall, qbetween, qinv, qmix, qmul, qturn, qunit, qup } from "./quat"
-import { type Part, reader, retarget } from "./retarget"
+import { type Part, type RetargetOptions, reader, retarget } from "./retarget"
 import { inheritBrief, type RecolorRule, recolorPixels } from "./variant"
 
 const MODEL = { endpoint: "tripo3d/h3.1/image-to-3d", cost: 0.6 }
@@ -1810,8 +1811,10 @@ function smooth(doc: Document) {
     }
 }
 
+type BorrowedSpec = string | ({ from: string } & RetargetOptions)
+
 // A brief's borrowed clips copied onto the figure (retarget.ts). Returns the names of those that could be played.
-async function borrow(base: Document, borrowed: Record<string, string> = {}) {
+async function borrow(base: Document, borrowed: Record<string, BorrowedSpec> = {}, defaults: RetargetOptions = {}) {
   const made: string[] = []
   const libraries = new Map<string, Document>()
   // Mesh2Motion packs its clips with meshopt.
@@ -1821,7 +1824,9 @@ async function borrow(base: Document, borrowed: Record<string, string> = {}) {
     if (!libraries.has(name) && existsSync(file)) libraries.set(name, await io.read(file))
     return libraries.get(name)
   }
-  for (const [name, from] of Object.entries(borrowed)) {
+  for (const [name, entry] of Object.entries(borrowed)) {
+    const from = typeof entry === "string" ? entry : entry.from
+    const opts: RetargetOptions = typeof entry === "string" ? defaults : { ...defaults, ...entry }
     // "ual1:Sword_Attack", "m2m/bow-pull", and parts of clips one after another: "m2m/bow-pull@0-1.5 > m2m/bow-release".
     const parts = await Promise.all(
       from.split(">").map(async (part) => {
@@ -1833,7 +1838,7 @@ async function borrow(base: Document, borrowed: Record<string, string> = {}) {
         return { library: await library(file), clip, from: cut ? start : undefined, to: cut ? end : undefined, ease: ease ? Number(ease) : undefined }
       })
     )
-    const long = parts.every((part) => part.library) ? retarget(base, parts as Part[], name) : null
+    const long = parts.every((part) => part.library) ? retarget(base, parts as Part[], name, opts) : null
     if (long === null) say("borrow", `${name}: ${from} cannot be played. Its file is not under asset-library/moves, or it has no such clip`)
     else made.push(name)
   }
@@ -1842,7 +1847,7 @@ async function borrow(base: Document, borrowed: Record<string, string> = {}) {
 
 // The rigged model, with the clip of each clip file copied in under its name. Channels are matched to the model's
 // bones by name: every file is the same rig.
-async function merge(rigged: string, clips: [string, string][], to: string, borrowed: Record<string, string> = {}) {
+async function merge(rigged: string, clips: [string, string][], to: string, borrowed: Record<string, BorrowedSpec> = {}, defaults: RetargetOptions = {}) {
   // Every extension a generator may write: textures in WebP, transforms, materials.
   const io = await gltfIO()
   const base = await io.read(rigged)
@@ -1894,7 +1899,7 @@ async function merge(rigged: string, clips: [string, string][], to: string, borr
   smooth(base)
   say("plates", `${plates(base)} points on top of the shoulders given to one bone or the other`)
   for (const [name, [share, of]] of Object.entries(UPRIGHT)) if (made.includes(name)) upright(base, name, share, of)
-  made.push(...(await borrow(base, borrowed)))
+  made.push(...(await borrow(base, borrowed, defaults)))
   await io.write(to, base)
   return made
 }
@@ -1924,8 +1929,13 @@ interface Brief {
   recolor?: RecolorRule[]
   card?: { front?: string; back?: string }
   face?: "sheet" | "close"
-  // Clips copied from another skeleton's library, each by the name it is played by: "ual1:Sword_Attack".
-  borrowed?: Record<string, string>
+  // Clips copied from another skeleton's library, each by the name it is played by: "ual1:Sword_Attack"
+  // or { "from": "ual1:Sword_Attack", "mirror": true, "dampYaw": true, "rezeroYaw": true, "loop": true }.
+  borrowed?: Record<string, BorrowedSpec>
+  // Long robes or heavy coats: damps borrowed leg strides (0.78) and upper-arm swings (0.90) except on Fall/Die.
+  robed?: boolean
+  // Secondary-bone Verlet/spring jiggle physics baked into every clip (tails, braids, chains, banners).
+  jiggle?: string[] | JiggleOptions
   // How Hyper3D shares the skin among its bones: "core" unless said.
   skinning?: "core" | "shell"
   // What it carries at all times, a staff: left on the skeleton for the prop built in its hand (hold.ts `carry`).
@@ -2637,7 +2647,7 @@ async function tripoMeshy(brief: Brief) {
   }
   const walk = await fetched(rig.basic_animations?.walking_glb, "Walk")
   if (walk) clips.splice(1, 0, ["Walk", walk])
-  return { clips: await merge(rigged, clips, `${dir}/lod0.glb`, brief.borrowed), rest: rigged, generator: `${maker.name}, rigged by Meshy`, weights: "meshy", cost: maker.cost + rigCost }
+  return { clips: await merge(rigged, clips, `${dir}/lod0.glb`, brief.borrowed, brief.robed ? { robed: true } : {}), rest: rigged, generator: `${maker.name}, rigged by Meshy`, weights: "meshy", cost: maker.cost + rigCost }
 }
 
 const RODIN = { endpoint: "fal-ai/hyper3d/rodin/v2.5", cost: 0.4 }
@@ -2876,7 +2886,7 @@ async function rodinHyper(brief: Brief) {
   }
   // `--spread=off` leaves the shares as the rigger gave them, to measure one rigging against another.
   if (!four && !args.includes("--spread=off")) say("spread", `${spread(doc, SPREAD.reach, SPREAD.passes)} points about the shoulders`)
-  made.push(...(await borrow(doc, brief.borrowed)))
+  made.push(...(await borrow(doc, brief.borrowed, brief.robed ? { robed: true } : {})))
   for (const [name, { until }] of Object.entries(brief.drawn ?? {})) {
     const moved = draw(doc, name, until, brief.height ?? 1.8)
     say("draw", moved ? `${name}: the bow hand moved ${moved[0].toFixed(0)} cm and the string hand ${moved[1].toFixed(0)} cm at the full draw` : `${name}: no such clip, or no arms to it`)
@@ -2915,6 +2925,11 @@ async function rodinHyper(brief: Brief) {
   if (brief.cloak && !four && !args.includes("--cloak=off")) {
     const hung = cloak(doc, big)
     say("cloak", hung ? `${hung.moved} points on ${hung.links} links, swung back ${hung.most.toFixed(0)}° at the most (${hung.where})` : "none found behind the legs")
+  }
+  // Secondary-bone Verlet/spring jiggle for tails, braids, or dangling gear (jiggle.ts). `--jiggle=off` skips it.
+  if (brief.jiggle && !args.includes("--jiggle=off")) {
+    const jiggled = bakeJiggle(doc, brief.jiggle)
+    say("jiggle", jiggled ? `${jiggled.bones.length} bones across ${jiggled.clips} clips, up to ${jiggled.maxDeflectionDeg}° (${jiggled.where || "rest"})` : "no matching bones found")
   }
   // What the brief says it carries, as rig.py leaves it on its skeleton: "staff:R:2.1".
   const hips = doc
