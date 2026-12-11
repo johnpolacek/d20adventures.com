@@ -189,5 +189,28 @@
       "Lyra turns to Aelar and asks him where the crate came from and who carved what is inside.",
       "Lyra says she needs more time with the crate, and keeps studying its seams without casting anything."
     ]
+  },
+  "covert-cargo-shipment-wards-check": {
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "rounds": 2,
+    "replies": [
+      "Lyra steps behind the sealed crate for cover from the bank and casts Detect Magic on it, running her staff along the lid's seams to check for wards or a trap before judging the contents. \"Watch the bank if you like, I'll have your answer on this crate in a moment.\""
+    ]
+  },
+  "covert-cargo-transaction-lantern-probe": {
+    "adventure": "covert-cargo",
+    "encounter": "the-transaction",
+    "story": {
+      "save": "playtests/covert-cargo-climb-2026-12-11T20-00-57-1.json.gz",
+      "turns": [1, 2],
+      "lead": true
+    },
+    "rounds": 3,
+    "replies": [
+      "With the elves gone, Lyra wedges the tip of her staff under the nailed seam and levers the crate lid up a finger's width, peering inside by the deck lantern's light without touching the enchanted object. \"Before we haul this anywhere, Silas, let me see exactly what we've bought. Reinhard, keep your eyes on that brush.\"",
+      "Lyra leaves the lid nailed and instead unhooks the deck lantern, holding it low to check the crate's underside and the planks around it for oil, tar or loose rope, then tests whether the crate can be slid toward the gangway. \"Fine, it stays shut. Reinhard, take the other end, and let's get this below or off the boat before whoever's in that brush finds their nerve.\"",
+      "Lyra stops pushing on the crate, hangs the lantern back on its hook, and turns to Silas, nodding toward the gangway and the mooring line as the quickest way off this pier. \"Your call, Silas. Do we carry it ashore now, or cast off and take it downriver? Either way, I'd not linger here.\""
+    ]
   }
 }

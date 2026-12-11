@@ -102,6 +102,8 @@ Whatever Lyra says of the crate is her verdict, true or not. Inside the sealed c
 
 If Lyra successfully casts a spell on the crate to detect magic, she will be detect an ancient potent enchantment on an object within the crate. The magical aura is visible to Lyra alone — no one else sees any glow from the crate. On a highly successful roll of 18 or higher, she will determine its purpose to be related to concepts of binding promises, loyalty, and solemn vows. On a 20, she will be able to name the item as the Verodynian Oath Stone of the First Clans.
 
+The crate's exterior, iron bands, and lid seams carry no traps, glyphs, or protective wards: if a hero checks the seams, lock, or lid for traps or wards (by magic or by hand), state plainly that the box itself is ordinary iron-bound timber with no traps or wards, and that all magic comes from the heavy object inside.
+
 Lyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then.
 
 Silas pays only on Lyra's word. Until she gives her verdict the scrollcase stays in his hands and the elves stay aboard. Once she gives it, true or false, the scene ends on her word. For the rest of the round Silas, Reinhard and Aelar only take it in: no one pays, argues, draws or leaves. What they do about it is told in the next scene, so do not tell it here.

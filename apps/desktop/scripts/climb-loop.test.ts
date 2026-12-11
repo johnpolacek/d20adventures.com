@@ -675,6 +675,16 @@ describe("climb-loop scoring, battery, safety guards, keep/revert, retest, probe
               summary: "Ignored padlock DC.",
               suggestedAction: "Clarify lock note.",
             },
+            {
+              id: "f-step",
+              bucket: "adventure-content",
+              severity: "blocker",
+              source: "deterministic",
+              kind: "step-limit",
+              encounterId: "battle-on-the-boat",
+              summary: "Hit step limit before player replied.",
+              suggestedAction: "Check pacing.",
+            },
           ],
         }),
         "playtests/tmp.sqlite"
@@ -682,6 +692,7 @@ describe("climb-loop scoring, battery, safety guards, keep/revert, retest, probe
       const keys = Object.keys(replyCand.sceneProbes)
       assert.equal(keys.length, 1)
       assert.ok(!keys[0].includes("runtime-error"))
+      assert.ok(!keys[0].includes("step-limit"))
       assert.deepEqual(replyCand.sceneProbes[keys[0]].replies, ["Lyra tries to pry the crate open with a crowbar."])
     } finally {
       rmSync(dir, { recursive: true, force: true })

@@ -469,6 +469,8 @@ export function crystallizeFailures(
       .slice(0, 3)
       .map((l) => l.replace(/^\[[^\]]+\]\s*/, "").trim())
       .filter(Boolean)
+    // Never crystallize a step-limit encounter where the player never took a turn (fallback lines would be NPC intro text).
+    if (f.kind === "step-limit" && playerReplies.length === 0) continue
     const replyLines = playerReplies.length
       ? playerReplies
       : rawLines

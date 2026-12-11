@@ -10,6 +10,7 @@ settingId: "realm-of-myr"
 adventureId: "covert-cargo"
 landmark: "valkarr-woods/forest-pier"
 lighting: "dim"
+roundBudget: 1
 npcs:
   - id: "npcs-1749163978757"
     behavior: "Reinhard waits on Silas's word and says little, but will not let Lyra leave (if she tries to)"
@@ -43,6 +44,8 @@ Aelar and his guard step off the boat and vanish into the trees.
 ## GM Notes
 
 The elves have their payment and are gone, up the bank trail into the woods. They do not come back and take no side in what follows. Only Silas, Reinhard and Lyra are left aboard.
+
+This is a brief 1-round beat before Silas and Reinhard turn on Lyra in [[encounter:battle-on-the-boat]]: once the round ends after the elves vanish into the trees, transition immediately to [[encounter:battle-on-the-boat]]. The deck planks around the crate are damp river timber with ordinary coiled mooring rope and no oil, tar, or hidden traps, and the sealed crate weighs about 500 pounds — far too heavy for one person to slide or pry open quickly; if a hero checks the deck, lantern, or crate underside, state plainly what they find rather than leaving the check unanswered. If a hero manages to lever the lid up a crack and peer inside, they glimpse only dark iron chains wrapped around a heavy carved stone seat (the Valkaran relic) before Silas shuts down any further tampering.
 
 A watcher who shows himself here is a stranger to Silas and Reinhard. They order him off the boat and do not fight him yet: their business is Lyra, and the next scene is the fight.
 
