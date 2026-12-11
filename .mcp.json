@@ -7,6 +7,10 @@
     "blender": {
       "command": "pnpm",
       "args": ["--silent", "props:mcp:server"]
+    },
+    "3d-assets": {
+      "type": "http",
+      "url": "https://3d.shep.bot/mcp"
     }
   }
 }
