@@ -68,6 +68,51 @@ const SQUARE_STALL_ROWS = ["food-stalls-west", "craft-stall-west", "stalls-north
 // The cloth of its stalls and its stage.
 const SQUARE_CANVAS = ["Rust", "Wine", "Teal", "Ochre", "Orange", "Green", "Cream", "Black", "Gold", "Plum"].map((colour) => `tent${colour}`)
 
+// How the festival square is dressed for the game, which the square of the clan conflict shares: the same set under
+// another name, with the same parts and materials. The dawn and funeral squares are built of other parts, tenements on
+// flagstones, and can take the plaster and the cobbles alone.
+const SQUARE_DRESS: Pick<Look, "materials" | "atmosphere" | "edit" | "join"> = {
+  // Grey-brown setts a hand and a half across, pitted, dark in the joint, with little of the dust that buried them.
+  // The plaster is an old lime render that has let go of the brick in places. The stalls are sewn canvas.
+  materials: {
+    ground: { a: "#5d5045", b: "#6a5a49", c: "#4d4843", mortar: "#1f1711", stones: 0.25, joint: 0.02, relief: 0.1, variance: 0.85, grime: 0.3, dust: 0.3, worn: 1 },
+    plaster: { render: 0.5, relief: 0.5 },
+    plasterB: { render: 0.62, relief: 0.5 },
+    ...Object.fromEntries(SQUARE_CANVAS.map((cloth) => [cloth, { canvas: true }])),
+  },
+  // The Gates' sun on its own bearing, stood higher: at the Gates' height the west row's shadow lay over half the
+  // square and the party with it.
+  atmosphere: { sun: { direction: [-0.65, 0.72, 0.26] }, fog: { density: 0.0012 } },
+  // Houses framed, windowed and gabled on every side, since the game's camera sees their sides and backs. Counters
+  // boarded and the jeweller's trays laid out. The temple of Valkara is brought to the end of the north street and
+  // raised, so the square has something to look up at.
+  edit: {
+    ...Object.fromEntries(SQUARE_HOUSES.map((row) => [row, { item: { type: "house", dress: true } }])),
+    ...Object.fromEntries(SQUARE_STALLS.map((stall) => [stall, { dress: true }])),
+    ...Object.fromEntries(SQUARE_STALL_ROWS.map((row) => [row, { item: { type: "stall", dress: true } }])),
+    "temple-valkara": { at: [0, -122], r: 24, drum: 2.1, dress: true },
+    // The painted gate and the street that led down to it give way to the gate itself, and the far town keeps north
+    // of the wall.
+    "city-gate": null,
+    "street-south-west": null,
+    "street-south-east": null,
+    city: {
+      exclude: [
+        [-48, -46, 48, 46],
+        [-16, -100, 16, -38],
+        [-240, 40, 240, 240],
+      ],
+    },
+  },
+  // The south gate of the Gates stands at the square's back, its passage opening between the south houses: the
+  // gatehouse, its towers and the walls, as the Gates' own look has them, with the great doors rolled almost shut.
+  // Through the gap, a strip of the road outside and the line waiting on it.
+  join: [
+    { set: "realm-of-myr/kordavos-south-gate", at: [0, 67], leave: ["groundDisc", "archScreen", "skyline", "farTown", "dome"], keep: [-200, 30, 200, 76] },
+    { set: "realm-of-myr/kordavos-south-gate", at: [0, 67], leave: ["groundDisc", "archScreen", "skyline", "farTown", "dome"], keep: [-14, 76, 14, 200] },
+  ],
+}
+
 export const LOOKS: Record<string, Look> = {
   "realm-of-myr/kordavos-south-gate": {
     play: true,
@@ -147,9 +192,7 @@ export const LOOKS: Record<string, Look> = {
   },
   // The festival square, straight inside the Gates on the same afternoon: the Gates' exposure, fill and sky. The set
   // was built to be painted over, with a painted gate far down a street behind it, so the look dresses it for the game
-  // and stands the real gate at its back. The square of the clan conflict has the same parts and materials under the same
-  // names, and can take this entry's `materials` and `edit` as they stand. The dawn and funeral squares are built of
-  // other parts, tenements on flagstones, and can take the plaster and the cobbles alone.
+  // and stands the real gate at its back.
   "realm-of-myr/kordavos-harvest-square": {
     play: true,
     params: {
@@ -163,45 +206,8 @@ export const LOOKS: Record<string, Look> = {
       shade: "0.42",
       bloom: "on",
     },
-    // Grey-brown setts a hand and a half across, pitted, dark in the joint, with little of the dust that buried them.
-    // The plaster is an old lime render that has let go of the brick in places. The stalls are sewn canvas.
-    materials: {
-      ground: { a: "#5d5045", b: "#6a5a49", c: "#4d4843", mortar: "#1f1711", stones: 0.25, joint: 0.02, relief: 0.1, variance: 0.85, grime: 0.3, dust: 0.3, worn: 1 },
-      plaster: { render: 0.5, relief: 0.5 },
-      plasterB: { render: 0.62, relief: 0.5 },
-      ...Object.fromEntries(SQUARE_CANVAS.map((cloth) => [cloth, { canvas: true }])),
-    },
-    // The Gates' sun on its own bearing, stood higher: at the Gates' height the west row's shadow lay over half the
-    // square and the party with it.
-    atmosphere: { sun: { direction: [-0.65, 0.72, 0.26] }, fog: { density: 0.0012 } },
-    // Houses framed, windowed and gabled on every side, since the game's camera sees their sides and backs. Counters
-    // boarded and the jeweller's trays laid out. The temple of Valkara is brought to the end of the north street and
-    // raised, so the square has something to look up at.
-    edit: {
-      ...Object.fromEntries(SQUARE_HOUSES.map((row) => [row, { item: { type: "house", dress: true } }])),
-      ...Object.fromEntries(SQUARE_STALLS.map((stall) => [stall, { dress: true }])),
-      ...Object.fromEntries(SQUARE_STALL_ROWS.map((row) => [row, { item: { type: "stall", dress: true } }])),
-      "temple-valkara": { at: [0, -122], r: 24, drum: 2.1, dress: true },
-      // The painted gate and the street that led down to it give way to the gate itself, and the far town keeps north
-      // of the wall.
-      "city-gate": null,
-      "street-south-west": null,
-      "street-south-east": null,
-      city: {
-        exclude: [
-          [-48, -46, 48, 46],
-          [-16, -100, 16, -38],
-          [-240, 40, 240, 240],
-        ],
-      },
-    },
-    // The south gate of the Gates stands at the square's back, its passage opening between the south houses: the
-    // gatehouse, its towers and the walls, as the Gates' own look has them, with the great doors rolled almost shut.
-    // Through the gap, a strip of the road outside and the line waiting on it.
-    join: [
-      { set: "realm-of-myr/kordavos-south-gate", at: [0, 67], leave: ["groundDisc", "archScreen", "skyline", "farTown", "dome"], keep: [-200, 30, 200, 76] },
-      { set: "realm-of-myr/kordavos-south-gate", at: [0, 67], leave: ["groundDisc", "archScreen", "skyline", "farTown", "dome"], keep: [-14, 76, 14, 200] },
-    ],
+    // Its dressing, materials, sun, edits and the Gates joined at its back, is SQUARE_DRESS.
+    ...SQUARE_DRESS,
     // Nobody strolls the street that is gone. People come in through the gap in the doors instead, and go out by it.
     empty: [[-4, 36, 4, 240]],
     people: [
@@ -233,6 +239,72 @@ export const LOOKS: Record<string, Look> = {
       // The square from over the street the party came up, near and low enough that the crowd are people and not
       // pegs: the party at the foot of it, the stalls round it and the stage at its head.
       play: { iso: "-6,30,40,42", isoat: "0,5,1" },
+    },
+  },
+  // The square of the clan conflict: the festival square later the same afternoon, dressed as it is (SQUARE_DRESS), with
+  // the stalls left standing and the fun stopped. Barok and Larya face off in the mouth of the gate street with their
+  // people at their backs, the party come up behind, and the festival's crowd is held back round two sides of them to
+  // watch, not strolling through.
+  "realm-of-myr/kordavos-harvest-square-conflict": {
+    play: true,
+    params: {
+      paint: "0",
+      isobox: "-30,-30,30,36",
+      isowhole: "1",
+      isolight: "1.06,0.22",
+      isosky: "9db8e8",
+      // The festival's lamps at the stalls and the fire-eater's brazier, and a soft warm fill over the standoff, so
+      // the leaders' faces are read under the south houses' sky.
+      isolamps: "-13.2,2.3,-1.3,16,7;-11.1,2.3,-11.1,16,7;11.6,1.3,-4.6,22,9;1.2,4.2,15.2,10,9",
+      rings: "branka-stoneveil,1749159962941,1749307435667,milos-radan",
+      shade: "0.42",
+      bloom: "on",
+    },
+    ...SQUARE_DRESS,
+    // Nobody walks the street that is gone, nor across the square in front of the party, nor down through the
+    // ground where the two sides stand: the set's own crowd there is cleared, and the look's stands in its place.
+    empty: [
+      [-4, 36, 4, 240],
+      [-12, 9.5, 12, 27.5],
+      [-23, 8, -21, 10],
+    ],
+    // The watchers, held back in two banks off either side and a thinner line behind the leaders, every one turned
+    // to the standoff. The set keeps a ring clear about it.
+    people: [
+      {
+        type: "scatter",
+        area: [5, 12, 11.5, 25],
+        count: 26,
+        mix: { traveler: 2, merchant: 2, woman: 3, porter: 1, pilgrim: 1, child: 1 },
+        face: { toward: [2.1, 17.6], jitter: 25, share: 0.9 },
+      },
+      {
+        type: "scatter",
+        area: [-10, 12, -3.5, 25],
+        count: 26,
+        mix: { traveler: 2, merchant: 2, woman: 3, porter: 1, pilgrim: 1, child: 1 },
+        face: { toward: [0.3, 17.6], jitter: 25, share: 0.9 },
+      },
+      {
+        type: "scatter",
+        area: [-3.5, 23, 5, 27.5],
+        count: 10,
+        mix: { traveler: 2, woman: 2, merchant: 1, porter: 1, child: 1 },
+        face: { toward: [1.2, 17.6], jitter: 25, share: 0.9 },
+      },
+    ],
+    // The game opens face to face with the two leaders, as the staging does.
+    open: "standoff",
+    shots: {
+      // The set's own painting points, as the paintings frame them. From in front of the party, between the two
+      // leaders and down the gate street behind them.
+      standoff: { iso: "176.7,2.2,10,70", isoat: "0.883,23.176,1.235" },
+      // Toward the gate past Larya's side, the east row's flank beside it.
+      sides: { iso: "147.3,4.2,10,62", isoat: "-4.184,22.695,0.966" },
+      // From behind the leaders, back over the party to the stage, the stalls and the bunting.
+      heroes: { iso: "6,10.4,10,72", isoat: "0.57,6.418,0" },
+      // The whole standoff from over the party's shoulders: the two sides, the crowd round them and the gate.
+      play: { iso: "195,32,22,44", isoat: "1.2,17,1" },
     },
   },
   // The three places of The Midnight Summons: a wood at night, twice, and the ranger's home the morning after. A night

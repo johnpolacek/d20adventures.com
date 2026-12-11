@@ -51,7 +51,7 @@ A set already given a look in an earlier encounter needs only its new figures. A
 
 ### 4. Clan Conflict
 
-- [ ] Played look for `kordavos-harvest-square-conflict`
+- [x] Played look for `kordavos-harvest-square-conflict` (shares the festival square's dressing, judged 3.7 to 5.3 of 10: `asset-library/scorecards/clan-conflict-look.md`)
 - [ ] Figure: Barok Redbeard `barok-redbeard`
 - [ ] Figure: Larya Halloway `larya-halloway`
 - [ ] Figure: Barok's man `barok-bruiser`
@@ -59,7 +59,7 @@ A set already given a look in an earlier encounter needs only its new figures. A
 - [ ] Figure: Larya's retainer `larya-retainer`
 - [ ] Figure: Larya's kinswoman `larya-kinswoman`
 - Figures from earlier: Karim, Madam Zephyra, Finnian, Liora, Merrick
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/clan-conflict&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/clan-conflict&look=play`
 
 ### 5. The Dragonbone Inn
 
