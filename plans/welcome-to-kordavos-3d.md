@@ -63,7 +63,7 @@ A set already given a look in an earlier encounter needs only its new figures. A
 
 ### 5. The Dragonbone Inn
 
-- [ ] Played look for `dragonbone-inn` (look exists, not played)
+- [x] Played look for `dragonbone-inn` (judged 4.5 to 6 of 10, short of its 7.5: `asset-library/scorecards/dragonbone-inn-look.md`)
 - [ ] Figure: Bram `bram`
 - [ ] Figure: The bard `bard`
 - [ ] Figure: A laughing merchant `patron-merchant`
@@ -74,7 +74,7 @@ A set already given a look in an earlier encounter needs only its new figures. A
 - [ ] Figure: A cloaked woman `patron-hooded-b`
 - [ ] Figure: A scarred dockworker `beric`
 - [ ] Figure: A spectacled scholar `eamon`
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-dragonbone-inn&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-dragonbone-inn&look=play`
 
 ### 6. An Unsolicited Opportunity
 

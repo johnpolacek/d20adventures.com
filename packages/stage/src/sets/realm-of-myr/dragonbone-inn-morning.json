@@ -223,9 +223,16 @@
       "metalness": 0.85
     },
     "pottery": {
-      "type": "plain",
-      "color": "#a45a36",
-      "roughness": 0.7
+      "type": "image",
+      "map": "/stage/textures/plaster-lime.jpg",
+      "size": [
+        0.3,
+        0.3
+      ],
+      "tint": "#4e3020",
+      "roughness": 0.8,
+      "normal": "/stage/textures/plaster-lime-normal.jpg",
+      "relief": 0.5
     },
     "crate": {
       "type": "wood",
@@ -307,6 +314,143 @@
       "roughness": 1,
       "emissive": "#c2360c",
       "emissiveIntensity": 1.5
+    },
+    "innStone": {
+      "type": "image",
+      "map": "/stage/textures/stone-field.jpg",
+      "size": [
+        0.8,
+        0.8
+      ],
+      "tint": "#9c8c7e",
+      "roughness": 0.92,
+      "normal": "/stage/textures/stone-field-normal.jpg",
+      "relief": 1.8,
+      "shade": true
+    },
+    "innFlag": {
+      "type": "image",
+      "map": "/stage/textures/stone-field.jpg",
+      "size": [
+        1.2,
+        1.2
+      ],
+      "tint": "#3e3833",
+      "roughness": 0.95,
+      "normal": "/stage/textures/stone-field-normal.jpg",
+      "relief": 1.6,
+      "shade": true
+    },
+    "innMortar": {
+      "type": "image",
+      "map": "/stage/textures/plaster-lime.jpg",
+      "size": [
+        1,
+        1
+      ],
+      "tint": "#4a4038",
+      "roughness": 1,
+      "normal": "/stage/textures/plaster-lime-normal.jpg",
+      "relief": 0.6
+    },
+    "innMantel": {
+      "type": "image",
+      "map": "/stage/textures/wood-hewn.jpg",
+      "size": [
+        0.6,
+        1.4
+      ],
+      "tint": "#9a7658",
+      "roughness": 0.85,
+      "normal": "/stage/textures/wood-hewn-normal.jpg",
+      "relief": 1.4,
+      "shade": true
+    },
+    "innBark": {
+      "type": "image",
+      "map": "/stage/textures/bark-oak.jpg",
+      "size": [
+        0.5,
+        0.5
+      ],
+      "tint": "#9a8270",
+      "roughness": 0.95,
+      "normal": "/stage/textures/bark-oak-normal.jpg",
+      "relief": 1.2,
+      "shade": true
+    },
+    "innEnd": {
+      "type": "image",
+      "map": "/stage/textures/wood-hewn.jpg",
+      "size": [
+        0.3,
+        0.3
+      ],
+      "tint": "#c09468",
+      "roughness": 0.9,
+      "shade": true
+    },
+    "innEmber": {
+      "type": "plain",
+      "color": "#000000",
+      "roughness": 1,
+      "emissive": "#ff6a14",
+      "emissiveIntensity": 0.9
+    },
+    "innAsh": {
+      "type": "image",
+      "map": "/stage/textures/stone-field.jpg",
+      "size": [
+        0.4,
+        0.4
+      ],
+      "tint": "#4a4440",
+      "roughness": 1,
+      "shade": true
+    },
+    "innShield": {
+      "type": "image",
+      "map": "/stage/textures/wood-hewn.jpg",
+      "size": [
+        0.5,
+        0.9
+      ],
+      "tint": "#8a6448",
+      "roughness": 0.85,
+      "normal": "/stage/textures/wood-hewn-normal.jpg",
+      "relief": 1.2,
+      "shade": true
+    },
+    "innSoot": {
+      "type": "image",
+      "map": "/stage/textures/stone-field.jpg",
+      "size": [
+        0.6,
+        0.6
+      ],
+      "tint": "#1c1612",
+      "roughness": 1,
+      "normal": "/stage/textures/stone-field-normal.jpg",
+      "relief": 1.5,
+      "shade": true
+    },
+    "innIron": {
+      "type": "plain",
+      "color": "#0c0a09",
+      "roughness": 0.9
+    },
+    "innBone": {
+      "type": "image",
+      "map": "/stage/textures/stone-field.jpg",
+      "size": [
+        0.35,
+        0.35
+      ],
+      "tint": "#ecdcbc",
+      "roughness": 0.75,
+      "normal": "/stage/textures/stone-field-normal.jpg",
+      "relief": 1.2,
+      "shade": true
     },
     "void": {
       "type": "plain",
@@ -450,54 +594,10 @@
       "relief": 0.2,
       "scale": 1.4
     },
-    "hearthApron": {
-      "type": "masonry",
-      "a": "#5a524c",
-      "b": "#6a6058",
-      "c": "#4c4642",
-      "mortar": "#2e2824",
-      "block": [
-        0.7,
-        0.5
-      ],
-      "joint": 0.03,
-      "relief": 0.03,
-      "variance": 0.6,
-      "grime": 1.6
-    },
-    "hearthStone": {
-      "type": "rock",
-      "a": "#4a4440",
-      "b": "#6a6258",
-      "moss": "#2e2a26",
-      "mossLight": "#3e3832",
-      "lichen": "#7a7266",
-      "mossAmount": 0.4,
-      "lichenAmount": 0.08,
-      "relief": 0.8,
-      "scale": 0.6
-    },
-    "hearthMortar": {
-      "type": "plain",
-      "color": "#2e2824",
-      "roughness": 1
-    },
     "soot": {
       "type": "plain",
       "color": "#171310",
       "roughness": 1
-    },
-    "log": {
-      "type": "wood",
-      "a": "#4a3426",
-      "b": "#5c4232",
-      "c": "#3a2c22",
-      "plank": [
-        0,
-        40
-      ],
-      "relief": 0.05,
-      "seed": 5.3
     },
     "roast": {
       "type": "plain",
@@ -1307,7 +1407,7 @@
       "h": 8.5
     },
     {
-      "type": "hearth",
+      "type": "innHearth",
       "id": "hearth",
       "at": [
         -6.1,
@@ -1318,7 +1418,6 @@
       "depth": 0.9,
       "height": 3.5,
       "fire": "embers",
-      "spit": false,
       "wood": "right"
     },
     {
@@ -1326,7 +1425,7 @@
       "id": "dragonbone",
       "at": [
         -6.19,
-        2.5,
+        2.36,
         -0.5
       ],
       "yaw": 90,

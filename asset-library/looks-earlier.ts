@@ -258,9 +258,22 @@ const NOTES_DEC_09: Record<string, string> = {
   [GATES]: "The great doors rolled to a wagon's width behind the raised portcullis, and the festival square straight inside them",
 }
 
+// The Dragonbone Inn as an unplayed stub, before its first played look.
+const INN = "realm-of-myr/dragonbone-inn"
+const BEFORE_DEC_10: Record<string, Look> = {
+  [INN]: {
+    params: { paint: "0", isolight: "1.4,0.3,1.8" },
+    shots: { wide: { iso: "45,35,40,17" }, play: { iso: "45,35,40,6", isoat: "5.2,2.6" } },
+  },
+}
+const NOTES_DEC_10: Record<string, string> = {
+  [INN]: "The inn played for the first time: hearth and lantern light on oiled timber, a cool window, an arrival under the dragon's skull",
+}
+
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [
+  ["2026-12-10", BEFORE_DEC_10, NOTES_DEC_10],
   ["2026-12-09", BEFORE_DEC_09, NOTES_DEC_09],
   ["2026-12-08", BEFORE_DEC_08, NOTES_DEC_08],
   ["2026-11-29", BEFORE_NOV_29, NOTES_NOV_29],

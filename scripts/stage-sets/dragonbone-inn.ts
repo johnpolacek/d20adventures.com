@@ -130,8 +130,8 @@ function furnishings(morning: boolean): Obj[] {
   const oak = { top: "oak", seat: "oakDark" }
   const objects: Obj[] = [
     // The great hearth on the west wall, the inn's dragon skull over its mantel, a fur rug before it.
-    { type: "hearth", id: "hearth", at: HEARTH, yaw: 90, width: 3, depth: 0.9, height: H, fire: morning ? "embers" : "blaze", spit: !morning, wood: "right" },
-    { type: "dragonSkull", id: "dragonbone", at: [-6.19, 2.5, -0.5], yaw: 90, length: 1.1, jaw: 18 },
+    { type: "innHearth", id: "hearth", at: HEARTH, yaw: 90, width: 3, depth: 0.9, height: H, fire: morning ? "embers" : "blaze", wood: "right" },
+    { type: "dragonSkull", id: "dragonbone", at: [-6.19, 2.36, -0.5], yaw: 90, length: 1.1, jaw: 18 },
     { type: "box", at: [-4.75, 0.005, -0.5], size: [1.3, 0.02, 1.9], material: "rug" },
     // The bar along the back wall, a gap at its west end, Bram's dresser of bottles behind it.
     { type: "bar", id: "bar", at: [-0.4, -3.0], length: 5.8, back: 1.95, gap: "left", kegs: 3, materials: oak },

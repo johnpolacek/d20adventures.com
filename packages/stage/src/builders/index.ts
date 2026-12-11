@@ -1,5 +1,6 @@
 import { bladeRack, boards, canvas, curioShelf, curtain, lanternString, treasureCounter } from "./blackmarket"
 import { cask, torch, wineRack } from "./cellar"
+import { dragonSkull, innHearth } from "./dragonbone"
 import { awning, bannerHanging, bannerPole, barrier, brazier, cart, ledgerTable, pennantPole, ropeLine } from "./checkpoint"
 import { branch, bush, fern, lightShaft, log, mistBank, trail, tree } from "./forest"
 import { archScreen, curtainWall, dome, drumTower, gatehouse, roundTower, skyline, squareTower } from "./fortifications"
@@ -13,7 +14,7 @@ import { beamPrim, boxPrim, conePrim, cylinderPrim, extrudePrim, groundDisc, hei
 import { chainLine, hangingRope, pier, riverboat, ship, strongbox } from "./river"
 import { fortuneTable, plankCrate, poleLantern, shrine, wagon } from "./road"
 import { hangingSign, laundry, tenement, wallLantern } from "./streets"
-import { bar, bench, chair, chandelier, dragonSkull, hearth, stairs, stool, table, wall } from "./tavern"
+import { bar, bench, chair, chandelier, hearth, stairs, stool, table, wall } from "./tavern"
 import { bore, cave } from "./tunnels"
 import type { BuilderDef } from "./types"
 import { flagstones, grassPatch, leafLitter, mountain, rock, standingStone } from "./wilds"
@@ -104,6 +105,7 @@ export const BUILDERS: Record<string, BuilderDef> = {
   stairs,
   chandelier,
   dragonSkull,
+  innHearth,
   // old town streets
   tenement,
   laundry,

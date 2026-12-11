@@ -506,8 +506,44 @@ export const LOOKS: Record<string, Look> = {
     },
   },
   "realm-of-myr/dragonbone-inn": {
-    params: { paint: "0", isolight: "1.4,0.3,1.8" },
-    shots: { wide: { iso: "45,35,40,17" }, play: { iso: "45,35,40,6", isoat: "5.2,2.6" } },
+    play: true,
+    // The whole room, roof and all, lit from within: no light from all round and no key from above, so the corners
+    // stay black. A cool night comes in at the street windows and the door, where the hearth and lamps are amber.
+    params: {
+      paint: "0",
+      isowhole: "1",
+      isolight: "1.6",
+      isohaze: "0.06",
+      bloom: "on",
+      // Three lamps beyond the room's own: a candle low on the dark corner's table, which lights the faces there and
+      // leaves the walls and beams above them black, a warm one on the wall left of the hearth, so the shield there
+      // shows, and the cool of the street windows over the corner table, held back from the glass so it throws no
+      // glare in the panes.
+      isolamps: "-5.7,1,-4.1,4,2.4;-5.4,1.9,2.8,4.5,3.4,ffa060;5.7,1.8,3.4,3.5,3.4,7f9cd8",
+      // The figures take some of their lit room, so a face reads where the room is let go dark without a pale robe
+      // burning white, and a cool edge from the windows keeps a dark coat off the dark wainscot.
+      figenv: "0.55",
+      figrim: "9fb4e0,0.35",
+    },
+    // Night over the street: deep blue panes and no sun in them. The moon stands high and faint, so it leaves no
+    // window patch on the floor.
+    atmosphere: {
+      sun: { direction: [0.2, 0.86, 0.47], color: "#9fb4e0", intensity: 0.4 },
+      sky: { horizon: "#1c2c50", mid: "#141e3c", zenith: "#080e22", gain: 0.6, clouds: 0.3, stars: 0.15, moon: 0 },
+    },
+    open: "arrival",
+    shots: {
+      // From inside the front door, low, looking up the hall to the hearth and the dragon's skull over it.
+      arrival: { iso: "53.9,-10.8,8.3,62", isoat: "-6.19,-0.5,2.5" },
+      // The common room from the stairs' corner, as its painting has it.
+      wide: { iso: "57.4,3.9,3,66", isoat: "2.08,2.287,1.745" },
+      // The hearth and the skull, from the room.
+      hearth: { iso: "59.9,-3.9,3,60", isoat: "-5.19,0.1,1.755" },
+      // The corner table under the windows, where the party talks.
+      table: { iso: "-137.4,11.6,3,72", isoat: "4.789,3.162,1.145" },
+      // From high in the corner, to see who stands where.
+      play: { iso: "51.8,18.5,8.19,62", isoat: "-0.5,-0.4,0.6" },
+    },
   },
 }
 
