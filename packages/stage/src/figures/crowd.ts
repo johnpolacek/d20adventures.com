@@ -60,6 +60,7 @@ export interface CrowdPerson extends CardPerson {
   kind: PawnKind
   i: number
   card: boolean
+  vis: "pawn" | "card" | "none"
   walker?: Walker
 }
 interface KindSlots {
@@ -102,6 +103,9 @@ export class Crowd {
   private matricesDirty = true
   private dummy = new THREE.Object3D()
   private dir = new THREE.Vector3()
+  private frustum = new THREE.Frustum()
+  private projScreen = new THREE.Matrix4()
+  private shadowBakeSaved: { counts: Map<PawnKind, number>; cardsVis: boolean } | null = null
   private material: THREE.Material
   private geos: Record<PawnKind, THREE.BufferGeometry>
 
@@ -130,6 +134,7 @@ export class Crowd {
         cs: -1,
         i: -1,
         card: false,
+        vis: "pawn",
       }
       if (seed.walker) {
         const path = new PathSampler(seed.walker.path)
@@ -277,6 +282,7 @@ export class Crowd {
     this.swapSlots(K, p.i, K.active - 1)
     K.active--
     K.mesh.count = K.active
+    K.mesh.visible = K.active > 0
     K.dirty = true
   }
   private showPawn(p: Person) {
@@ -284,49 +290,98 @@ export class Crowd {
     this.swapSlots(K, p.i, K.active)
     K.active++
     K.mesh.count = K.active
+    K.mesh.visible = true
     ;(K.iP.array as Float32Array)[p.i * 4 + 1] = p.walk
     this.writePawnMatrix(K.mesh, p)
     K.dirty = true
   }
-  private toCard(p: Person) {
-    this.hidePawn(p)
-    p.card = true
-    this.cards!.add(p)
+  private setVis(p: Person, want: "pawn" | "card" | "none") {
+    if (want === p.vis) return
+    if (p.vis === "pawn") this.hidePawn(p)
+    else if (p.vis === "card") this.cards!.remove(p)
+    p.vis = want
+    p.card = want === "card"
+    if (want === "pawn") this.showPawn(p)
+    else if (want === "card") this.cards!.add(p)
   }
-  private toPawn(p: Person) {
-    this.cards!.remove(p)
-    p.card = false
-    this.showPawn(p)
+
+  // Temporarily exposes every crowd member as a 3D pawn (un-culled) for a one-time static shadow bake,
+  // then restores the camera-frustum-culled representation for the main pass.
+  beginStaticShadowBake() {
+    if (this.shadowBakeSaved) return
+    const counts = new Map<PawnKind, number>()
+    for (const [kind, K] of this.kinds) {
+      counts.set(kind, K.mesh.count)
+      K.mesh.count = K.slot.length
+      K.mesh.visible = K.slot.length > 0
+    }
+    const cardsVis = this.cards ? this.cards.mesh.visible : false
+    if (this.cards) this.cards.mesh.visible = false
+    this.shadowBakeSaved = { counts, cardsVis }
+  }
+  endStaticShadowBake() {
+    const saved = this.shadowBakeSaved
+    if (!saved) return
+    this.shadowBakeSaved = null
+    for (const [kind, K] of this.kinds) {
+      const c = saved.counts.get(kind) ?? K.active
+      K.mesh.count = c
+      K.mesh.visible = c > 0
+    }
+    if (this.cards) this.cards.mesh.visible = saved.cardsVis
   }
 
   // Called once a frame after the camera has moved: swap only the people whose representation changed.
   // Hybrid: cards within the radius while the camera looks across the crowd; pawns beyond it or from steep views.
-  updateLOD(camera: THREE.PerspectiveCamera) {
+  // When `cull` is true, people outside the camera frustum are hidden from both pawn and card buffers (0 vertex cost).
+  updateLOD(camera: THREE.PerspectiveCamera, cull = true) {
     const cards = this.cards
-    if (!cards?.ready) return
-    camera.getWorldDirection(this.dir)
-    const down = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(-this.dir.y, -1, 1)))
-    this.shallow = down < (this.shallow ? 40 : 35)
+    const cardsReady = !!cards?.ready
+    if (cull) {
+      camera.updateMatrixWorld()
+      this.projScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+      this.frustum.setFromProjectionMatrix(this.projScreen)
+    }
+    if (cardsReady) {
+      camera.getWorldDirection(this.dir)
+      const down = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(-this.dir.y, -1, 1)))
+      this.shallow = down < (this.shallow ? 40 : 35)
+    }
     const cp = camera.position
-    const all = this.mode === "cards"
-    const off = this.mode === "procedural"
+    const all = cardsReady && this.mode === "cards"
+    const off = !cardsReady || this.mode === "procedural"
     const n2 = this.near * this.near
     const f2 = this.far * this.far
+    const planes = this.frustum.planes
     for (const p of this.people) {
-      let want: boolean
-      if (off) want = false
-      else if (all) want = true
+      if (cull) {
+        const py = p.y + 0.9 * p.s
+        const pr = 1.6 * p.s
+        let inside = true
+        for (let k = 0; k < 6; k++) {
+          const pl = planes[k]
+          if (pl.normal.x * p.x + pl.normal.y * py + pl.normal.z * p.z + pl.constant < -pr) {
+            inside = false
+            break
+          }
+        }
+        if (!inside) {
+          if (p.vis !== "none") this.setVis(p, "none")
+          continue
+        }
+      }
+      let wantCard: boolean
+      if (off) wantCard = false
+      else if (all) wantCard = true
       else {
         const dx = p.x - cp.x
         const dy = p.y + 0.9 - cp.y
         const dz = p.z - cp.z
         const d2 = dx * dx + dy * dy + dz * dz
-        want = this.shallow && d2 < (p.card ? f2 : n2)
+        wantCard = this.shallow && d2 < (p.card ? f2 : n2)
       }
-      if (want !== p.card) {
-        if (want) this.toCard(p)
-        else this.toPawn(p)
-      }
+      const wantVis = wantCard ? "card" : "pawn"
+      if (wantVis !== p.vis) this.setVis(p, wantVis)
     }
   }
 
@@ -380,10 +435,8 @@ export class Crowd {
       }
     }
     if (p.card) this.cards!.write(p)
-    else {
-      this.writePawnMatrix(this.kinds.get(p.kind)!.mesh, p)
-      this.matricesDirty = true
-    }
+    this.writePawnMatrix(this.kinds.get(p.kind)!.mesh, p)
+    this.matricesDirty = true
   }
   private stepWalker(p: Person, dt: number) {
     const w = p.walker!

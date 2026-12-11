@@ -3,8 +3,8 @@ import { FullScreenQuad, Pass } from "three/addons/postprocessing/Pass.js"
 import type { CharacterMask } from "./character-mask"
 
 const VS = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
-const quad = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>) =>
-  new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, depthTest: false, depthWrite: false }))
+const quad = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, toneMapped = true) =>
+  new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped }))
 
 // Local image structure: how strongly, and in which direction, colour changes.
 const TENSOR = `uniform sampler2D tColor; uniform vec2 texel; varying vec2 vUv;
@@ -70,12 +70,18 @@ void main(){
  gl_FragColor = vec4(o.w > 0.0 ? o.rgb / o.w : texture2D(tColor, vUv).rgb, 1.0);
 }`
 // Canvas, brush grain aligned with the strokes, and a warm painterly grade.
-const FINAL = `uniform sampler2D tPaint, tOrig, tTensor, tNoise, tMask, tAO, tDepth; uniform vec2 res, pTexel; uniform float strength, grain, grade, warmth, vignette, detail, gs, aoStrength, aoDebug, near, far, nearKeep, n0, n1, frame; varying vec2 vUv;
+const FINAL = `uniform sampler2D tPaint, tOrig, tTensor, tNoise, tMask, tAO, tDepth, tBloom; uniform vec2 res, pTexel; uniform float strength, grain, grade, warmth, vignette, detail, gs, aoStrength, aoDebug, near, far, nearKeep, n0, n1, frame, uToneMap, uBloom; varying vec2 vUv;
+#include <tonemapping_pars_fragment>
 // Jorge Jimenez interleaved gradient noise: high-frequency blue-noise-like screen dither without sin-hash banding.
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 float lin(float z){ return 2.0 * near * far / (far + near - (z * 2.0 - 1.0) * (far - near)); }
 void main(){
  vec3 orig = texture2D(tOrig, vUv).rgb;
+ if (uBloom > .5) orig += texture2D(tBloom, vUv).rgb;
+ if (uToneMap > .5) {
+  orig = AgXToneMapping(orig);
+  orig = sRGBTransferOETF(vec4(orig, 1.0)).rgb;
+ }
  vec3 c = orig;
  float m = 0.0;
  float st = 0.0;
@@ -91,8 +97,8 @@ void main(){
   if (nearKeep < .999) st *= mix(nearKeep, 1.0, smoothstep(n0, n1, lin(texture2D(tDepth, vUv).x)));
   c = mix(orig, paint, st);
  }
- // Contact shading from the GTAO map: faded with distance (its depth precision thins out) and eased off on the crisp characters.
- if (aoStrength > .001) { float ao = texture2D(tAO, vUv).r; ao = mix(ao, 1.0, smoothstep(40.0, 130.0, lin(texture2D(tDepth, vUv).x))); c *= mix(1.0, ao, aoStrength * (1.0 - .6 * m)); if (aoDebug > .5) c = vec3(ao); }
+ // Contact shading from the GTAO map (distance fade already baked into tAO by ScaledGTAO, eased off on crisp characters).
+ if (aoStrength > .001) { float ao = texture2D(tAO, vUv).r; c *= mix(1.0, ao, aoStrength * (1.0 - .6 * m)); if (aoDebug > .5) c = vec3(ao); }
  vec2 fc = vUv * res;
  if (st > .001) {
   vec3 g = texture2D(tTensor, vUv).xyz;
@@ -159,6 +165,12 @@ export class PaintPass extends Pass {
   size: [number, number] = [1, 1]
   direct = false
   animateGrain = true
+  // When true (set by Pipeline when OutputPass is fused), applies AgX tone mapping + sRGB OETF directly in FINAL.
+  inlineToneMap = false
+  // Optional fused bloom texture (added linearly before tone mapping to skip UnrealBloomPass's full-res blend pass).
+  bloomTex: THREE.Texture | null = null
+  // Optional direct input color texture (e.g. resolved msaaTarget.texture when FocusPass and copyQuad are skipped).
+  colorSource: THREE.Texture | null = null
   private grainFrame = 0
   private rtSize: [number, number] = [1, 1]
 
@@ -195,32 +207,40 @@ export class PaintPass extends Pass {
       d0: { value: 6 },
       d1: { value: 35 },
     })
-    this.final = quad(FINAL, {
-      tPaint: { value: null },
-      tOrig: { value: null },
-      tTensor: { value: null },
-      tNoise: { value: this.noise },
-      tMask: { value: this.black },
-      tAO: { value: this.black },
-      tDepth: { value: null },
-      aoStrength: { value: 0 },
-      aoDebug: { value: 0 },
-      near: { value: 0.3 },
-      far: { value: 2400 },
-      res: { value: new THREE.Vector2() },
-      pTexel: { value: new THREE.Vector2() },
-      strength: { value: 1 },
-      grain: { value: 0.018 },
-      grade: { value: 1 },
-      warmth: { value: 1 },
-      vignette: { value: 0.55 },
-      detail: { value: 0.2 },
-      gs: { value: 1 },
-      nearKeep: { value: 1 },
-      n0: { value: 3 },
-      n1: { value: 18 },
-      frame: { value: 0 },
-    })
+    this.final = quad(
+      FINAL,
+      {
+        tPaint: { value: null },
+        tOrig: { value: null },
+        tTensor: { value: null },
+        tNoise: { value: this.noise },
+        tMask: { value: this.black },
+        tAO: { value: this.black },
+        tDepth: { value: null },
+        tBloom: { value: this.black },
+        aoStrength: { value: 0 },
+        aoDebug: { value: 0 },
+        near: { value: 0.3 },
+        far: { value: 2400 },
+        res: { value: new THREE.Vector2() },
+        pTexel: { value: new THREE.Vector2() },
+        strength: { value: 1 },
+        grain: { value: 0.018 },
+        grade: { value: 1 },
+        warmth: { value: 1 },
+        vignette: { value: 0.55 },
+        detail: { value: 0.2 },
+        gs: { value: 1 },
+        nearKeep: { value: 1 },
+        n0: { value: 3 },
+        n1: { value: 18 },
+        frame: { value: 0 },
+        uToneMap: { value: 0 },
+        uBloom: { value: 0 },
+        toneMappingExposure: { value: 1 },
+      },
+      false
+    )
   }
   private uniforms(q: FullScreenQuad) {
     return (q.material as THREE.ShaderMaterial).uniforms
@@ -297,8 +317,12 @@ export class PaintPass extends Pass {
     }
     const drawn = on && this.maskEnabled && this.mask && this.camera && this.mask.render(renderer, this.camera)
     const U = this.uniforms(this.final)
-    U.tPaint.value = on ? this.rtK.texture : readBuffer.texture
-    U.tOrig.value = readBuffer.texture
+    const srcTex = this.colorSource ?? readBuffer.texture
+    this.colorSource = null
+    U.tPaint.value = on ? this.rtK.texture : srcTex
+    U.tOrig.value = srcTex
+    U.tBloom.value = this.bloomTex ?? this.black
+    U.uBloom.value = this.bloomTex ? 1 : 0
     U.tTensor.value = on ? this.rtA.texture : this.black
     U.strength.value = this.strength
     U.warmth.value = this.warmth
@@ -306,15 +330,20 @@ export class PaintPass extends Pass {
     const aoOn = this.aoStrength > 0 && this.ao && this.depth && this.camera
     U.aoStrength.value = aoOn ? this.aoStrength : 0
     if (aoOn) U.tAO.value = this.ao
-    const nearOn = this.depthPaint && this.depth && this.camera
+    const depthSafe = this.depth && (this.renderToScreen || writeBuffer.depthTexture !== this.depth)
+    const nearOn = on && this.depthPaint && depthSafe && this.camera
     U.nearKeep.value = nearOn ? this.nearKeep : 1
-    if (this.depth && this.camera) {
+    if (nearOn && this.depth && this.camera) {
       U.tDepth.value = this.depth
       U.near.value = this.camera.near
       U.far.value = this.camera.far
+    } else {
+      U.tDepth.value = this.black
     }
     if (this.animateGrain) this.grainFrame = (this.grainFrame + 1) % 64
     U.frame.value = this.grainFrame
+    U.uToneMap.value = this.inlineToneMap ? 1 : 0
+    U.toneMappingExposure.value = renderer.toneMappingExposure ?? 1
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer)
     this.final.render(renderer)
   }

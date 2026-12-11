@@ -46,9 +46,8 @@ const SEE_THROUGH_BUILDERS = new Set(["cage"])
 // its frame (`at`, `yaw`, composed with any layout above it), and a material resolver: a role resolves through the
 // object's `materials` map (inherited by children), then the builder's role defaults, then the role name itself.
 export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { parts: keepParts = false } = {}): BuiltGeometry {
-  const batch = new Batch()
+  const batch = new Batch(keepParts)
   const parts: Part[] = []
-  const skipSight = new Set<THREE.BufferGeometry>()
   const footprints: Footprint[] = []
   const anchors: Anchor[] = []
   const extras: THREE.Object3D[] = []
@@ -56,6 +55,7 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
   const _v = new THREE.Vector3()
   const _q = new THREE.Quaternion()
   const _s = new THREE.Vector3()
+  const _e = new THREE.Euler()
 
   const toWorld = (frame: THREE.Matrix4, x: number, y: number, z: number) => _v.set(x, y, z).applyMatrix4(frame)
   // A local height as metres above the object's own ground: through the frame as `top` is, less where the ground lands,
@@ -63,8 +63,7 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
   const standing = (frame: THREE.Matrix4, x: number, z: number, height: number, ground: number) => toWorld(frame, x, height, z).y - ground
   const yawOf = (frame: THREE.Matrix4) => {
     frame.decompose(_v, _q, _s)
-    const e = new THREE.Euler().setFromQuaternion(_q, "YXZ")
-    return e.y
+    return _e.setFromQuaternion(_q, "YXZ").y
   }
   const isBlocked = (x: number, z: number) => onFootprint(footprints, x, z)
 
@@ -77,12 +76,12 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
     const def = BUILDERS[o.type]
     if (!def) throw new SetBuildError(path, `unknown object type "${o.type}"`)
     const rest: Record<string, unknown> = {}
-    for (const [k, v] of Object.entries(raw)) if (!ENVELOPE_KEYS.has(k)) rest[k] = v
+    for (const k in raw) if (!ENVELOPE_KEYS.has(k)) rest[k] = raw[k]
     const params = def.params.safeParse(rest)
     if (!params.success) throw new SetBuildError(`${path} (${o.type})`, params.error.issues.map((i) => `${i.path.join(".") || "params"}: ${i.message}`).join("; "))
     const at = o.at ? (o.at.length === 2 ? [o.at[0], 0, o.at[1]] : o.at) : [0, 0, 0]
     const frame = parent.clone().multiply(M4(at[0], at[1], at[2], (o.yaw ?? 0) * DEG))
-    const overrides = { ...inherited, ...(o.materials ?? {}) }
+    const overrides = o.materials ? { ...inherited, ...o.materials } : inherited
     const mat = (name: string) => {
       const m = library.get(name)
       if (!m) throw new SetBuildError(`${path} (${o.type})`, `material "${name}" is not defined`)
@@ -99,9 +98,8 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
         part || seeThrough
           ? {
               add: (geo, material, matrix, opts) => {
-                const g = framed.add(geo, material, matrix, opts)
-                if (part) part.geos.push({ geo: g, material })
-                if (seeThrough) skipSight.add(g)
+                const g = framed.add(geo, material, matrix, seeThrough ? { ...opts, skipSight: true } : opts)
+                if (part && g) part.geos.push({ geo: g, material })
                 return g
               },
             }
@@ -154,7 +152,7 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
   } finally {
     resetGeometryCache()
   }
-  return { batch, extras, footprints, anchors, placed, parts, sight: buildSight(batch.buckets, spec.materials, castGround(spec), skipSight) }
+  return { batch, extras, footprints, anchors, placed, parts, sight: buildSight(batch.buckets, spec.materials, castGround(spec)) }
 }
 
 // Where the cast can stand, with room for a camera about them: round the set's marks and what its own views look at,

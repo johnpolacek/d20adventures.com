@@ -4,14 +4,24 @@ import type { Footprint } from "../builders/types"
 // keeps off. Shared by the set build, the crowd, the runtime and `stage:check`, so they agree on what is walkable.
 // With `above`, a footprint whose top is lower is passed over: a sight line at that height clears a crate.
 export function onFootprint(footprints: readonly Footprint[], x: number, z: number, above = -Infinity) {
-  for (const f of footprints) {
-    if (f.kind === "rect" && f.top !== undefined && f.top < above) continue
+  for (let i = 0; i < footprints.length; i++) {
+    const f = footprints[i]
     if (f.kind === "circle") {
-      if (Math.hypot(x - f.x, z - f.z) < f.r) return true
+      const dx = x - f.x
+      const dz = z - f.z
+      if (dx * dx + dz * dz < f.r * f.r) return true
       continue
     }
+    if (f.top !== undefined && f.top < above) continue
     const dx = x - f.x
     const dz = z - f.z
+    if (f.ry === 0) {
+      if (dx > -f.hw && dx < f.hw && dz > -f.hd && dz < f.hd) return true
+      continue
+    }
+    // Cheap AABB bounding check rejects ~99% of rotated rectangles before calling trig.
+    const reach = f.hw + f.hd
+    if (dx <= -reach || dx >= reach || dz <= -reach || dz >= reach) continue
     const c = Math.cos(f.ry)
     const s = Math.sin(f.ry)
     if (Math.abs(dx * c - dz * s) < f.hw && Math.abs(dx * s + dz * c) < f.hd) return true

@@ -1,7 +1,8 @@
 import * as THREE from "three"
 import { canvasTexture } from "../kit/geometry"
 import type { Rand } from "../kit/rng"
-import { NOISE, NOISE_TEX, type SharedUniforms, stageMaterial, WIND_GUST } from "./atmosphere"
+import { ensureCobbleTexture, NOISE, NOISE_TEX, type SharedUniforms, stageMaterial, WIND_GUST } from "./atmosphere"
+import { STAGE_COBBLE_PERIOD } from "./noise"
 
 export interface MaterialContext {
   shared: SharedUniforms
@@ -62,10 +63,12 @@ export function masonry(ctx: MaterialContext, name: string, o: MasonryOptions = 
   const roads = ground && o.roads !== false
   const cobbles = ground && !!o.stones
   const render = !ground && !!o.render
+  if (cobbles) ensureCobbleTexture(ctx.shared)
   if (ground) m.defines = { MGROUND: "", ...(roads ? { MROADS: "" } : {}), ...(cobbles ? { MCOBBLE: "" } : {}) }
   else if (render) m.defines = { MRENDER: "" }
   return stageMaterial(m, ctx.shared, `masonry${ground ? (roads ? "g" : "gs") : ""}${cobbles ? "c" : ""}${render ? "r" : ""}`, (s) => {
     Object.assign(s.uniforms, u)
+    if (cobbles) s.uniforms.tCobble = ctx.shared.cobbleMap
     s.vertexShader = s.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec2 vMUV; varying vec3 vMWorld; varying vec3 vMNormalW;")
       .replace("#include <fog_vertex>", "#include <fog_vertex>\nvMUV = uv; vMWorld = (modelMatrix * vec4(transformed, 1.0)).xyz; vMNormalW = normalize(mat3(modelMatrix) * objectNormal);")
@@ -75,31 +78,20 @@ export function masonry(ctx: MaterialContext, name: string, o: MasonryOptions = 
         `#include <common>
 varying vec2 vMUV; varying vec3 vMWorld; varying vec3 vMNormalW;
 uniform vec3 mA, mB, mC, mMortar; uniform vec2 mBlock; uniform float mJoint, mRelief, mGrime, mVar, mSeed, mScale, mRender, mDustAmt, mWorn;
+#ifdef MCOBBLE
+uniform sampler2D tCobble;
+#endif
 ${NOISE}
 ${NOISE_TEX}
 float mDome = 1.0;
 float mCrackAmt = 0.0;
 float mCell(vec2 uv, out float id, out float edge){
 #ifdef MCOBBLE
- // Cobbles: the nearest of a jittered grid of stone centres, then the exact distance to that stone's border.
- vec2 q = uv / mBlock.x, n = floor(q), f = fract(q), c1 = vec2(9.0), k1 = vec2(0.0);
- for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-  vec2 g = vec2(float(i), float(j)), cell = n + g;
-  vec2 o = g + .12 + .76 * vec2(mhash(cell + mSeed), mhash(cell * 1.7 + mSeed + 9.1)) - f;
-  if (dot(o, o) < dot(c1, c1)) { c1 = o; k1 = cell; }
- }
- // A soft minimum over the borders rounds the stone's corners, and a little noise roughens its outline.
- float acc = 0.0;
- for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-  vec2 cell = k1 + vec2(float(i), float(j));
-  vec2 o = cell - n + .12 + .76 * vec2(mhash(cell + mSeed), mhash(cell * 1.7 + mSeed + 9.1)) - f;
-  vec2 d = o - c1;
-  if (dot(d, d) > 1e-5) acc += exp(-16.0 * dot(.5 * (c1 + o), normalize(d)));
- }
- id = mhash(k1 * 1.31 + mSeed * 2.0);
- edge = (-log(acc) / 16.0) * mBlock.x - (sNoise(uv * 1.1 + id * 1.3).r - .5) * .025;
- // Highest at the stone's centre, falling away smoothly toward its edges, and each set at its own slight tilt.
- mDome = 1.0 - .6 * dot(c1, c1) + dot(c1, vec2(mhash(k1 + 3.7), mhash(k1 + 8.3)) - .5) * .5;
+ // Pre-baked periodic Voronoi cobble tile (12×12 stones): R=rounded border dist/0.65, G=dome/1.4, B=stone id.
+ vec4 cob = texture(tCobble, uv / (mBlock.x * ${STAGE_COBBLE_PERIOD.toFixed(1)}) + vec2(mSeed * .173, mSeed * .291));
+ id = cob.b;
+ edge = cob.r * .65 * mBlock.x - (sNoise(uv * 1.1 + id * 1.3).r - .5) * .025;
+ mDome = cob.g * 1.4;
  return id;
 #endif
  vec2 p = uv / mBlock; float row = floor(p.y);
@@ -166,8 +158,10 @@ vec3 mDirt = mix(vec3(.43, .3, .21), vec3(.62, .47, .33), mDirtN.r) * (.82 + .3 
 mBase = mix(mBase, mDirt, mDust);
 // Grain at arm's length: speckle and pitting in the stone, gone where a pixel covers more than a couple of centimetres.
 float mFine = 1.0 - smoothstep(.006, .025, mFoot);
-vec4 mGrain = sNoise(mW.xz * 1.85 + vec2(mId * 1.7, mId * .9));
-mBase *= 1.0 + ((mGrain.r - .5) * .22 + (mGrain.g - .5) * .16) * mFine;
+if (mFine > 0.0) {
+ vec4 mGrain = sNoise(mW.xz * 1.85 + vec2(mId * 1.7, mId * .9));
+ mBase *= 1.0 + ((mGrain.r - .5) * .22 + (mGrain.g - .5) * .16) * mFine;
+}
 mMortarAmt *= 1.0 - mDust;
 mH = mix(mH, mDirtN.r * .3, mDust);
 #ifdef MCOBBLE
@@ -186,15 +180,19 @@ if (mWorn > 0.0) {
  // The rim is wide where earth has packed in against the stone and all but gone where its neighbour sits tight.
  float wRim = 1.0 - smoothstep(mJoint * .4, mJoint * .4 + .008 + .034 * sNoise(mW.xz * .38 + mSeed * .07).r, mEdge);
  mBase *= 1.0 - .58 * wRim * wOpen;
- float wMoss = smoothstep(.56, .74, sNoise(mW.xz * .11 + vec2(.5, mSeed * .07)).r) * smoothstep(.5, 1.0, wRim);
- mBase = mix(mBase, vec3(.12, .13, .07) * (.8 + .4 * wPit), wMoss * .4 * wOpen);
- vec2 sq = mW.xz / .32, sc = floor(sq);
- float sa = mhash(sc * 2.3 + 1.7) * 3.14159; vec2 sd = vec2(cos(sa), sin(sa));
- vec2 sp = fract(sq) - .5 - (vec2(mhash(sc + 4.1), mhash(sc + 7.7)) - .5) * .3;
- float sAcross = abs(dot(sp, vec2(-sd.y, sd.x))) * .32;
- float sLen = .05 + .14 * mhash(sc * 3.1 + 2.2);
- float straw = mFoot > .009 ? 0.0 : step(.8, mhash(sc + mSeed * 3.0)) * (1.0 - smoothstep(.0012, .003, sAcross)) * (1.0 - smoothstep(sLen, sLen + .03, abs(dot(sp, sd)))) * (1.0 - smoothstep(.003, .009, mFoot));
- mBase = mix(mBase, vec3(.4, .31, .15), straw * .85 * mWorn);
+ if (wRim > 0.5) {
+  float wMoss = smoothstep(.56, .74, sNoise(mW.xz * .11 + vec2(.5, mSeed * .07)).r) * smoothstep(.5, 1.0, wRim);
+  mBase = mix(mBase, vec3(.12, .13, .07) * (.8 + .4 * wPit), wMoss * .4 * wOpen);
+ }
+ if (mFoot <= .009) {
+  vec2 sq = mW.xz / .32, sc = floor(sq);
+  float sa = mhash(sc * 2.3 + 1.7) * 3.14159; vec2 sd = vec2(cos(sa), sin(sa));
+  vec2 sp = fract(sq) - .5 - (vec2(mhash(sc + 4.1), mhash(sc + 7.7)) - .5) * .3;
+  float sAcross = abs(dot(sp, vec2(-sd.y, sd.x))) * .32;
+  float sLen = .05 + .14 * mhash(sc * 3.1 + 2.2);
+  float straw = step(.8, mhash(sc + mSeed * 3.0)) * (1.0 - smoothstep(.0012, .003, sAcross)) * (1.0 - smoothstep(sLen, sLen + .03, abs(dot(sp, sd)))) * (1.0 - smoothstep(.003, .009, mFoot));
+  mBase = mix(mBase, vec3(.4, .31, .15), straw * .85 * mWorn);
+ }
  // The marks fade out toward the rim, where the next stone's would meet them at a step.
  mH += wMark * .6 * wOpen * (1.0 - wRim);
 }
@@ -218,15 +216,19 @@ mBase = mix(mBase, mMortar, mMortarAmt * .75);
  float rT = mix(.8, .56, mRender) - rLow * .1;
  float rPeel = smoothstep(rT, rT + .012, rN);
  float rLip = smoothstep(rT - .035, rT, rN) * (1.0 - rPeel);
- vec2 bq = rp / vec2(.46, .15); float bRow = floor(bq.y); bq.x += mod(bRow, 2.0) * .5 + mhash(vec2(bRow, mSeed)) * .25;
- vec2 bf = fract(bq); float bId = mhash(floor(bq) + mSeed * 1.7);
- float bEdge = min(min(bf.x, 1.0 - bf.x) * .46, min(bf.y, 1.0 - bf.y) * .15);
  float bNear = 1.0 - smoothstep(.015, .06, mFoot);
- float bJoint = (1.0 - smoothstep(.006, .02, bEdge)) * bNear;
- vec3 rBrick = mix(vec3(.4, .2, .14), vec3(.6, .34, .22), bId) * (.78 + .34 * rFine);
- rBrick = mix(rBrick, vec3(.56, .5, .43), bJoint * .85) * .9;
+ vec3 rBrick = vec3(0.0);
+ float bJoint = 0.0, bId = 0.0;
+ if (rPeel > 0.001) {
+  vec2 bq = rp / vec2(.46, .15); float bRow = floor(bq.y); bq.x += mod(bRow, 2.0) * .5 + mhash(vec2(bRow, mSeed)) * .25;
+  vec2 bf = fract(bq); bId = mhash(floor(bq) + mSeed * 1.7);
+  float bEdge = min(min(bf.x, 1.0 - bf.x) * .46, min(bf.y, 1.0 - bf.y) * .15);
+  bJoint = (1.0 - smoothstep(.006, .02, bEdge)) * bNear;
+  rBrick = mix(vec3(.4, .2, .14), vec3(.6, .34, .22), bId) * (.78 + .34 * rFine);
+  rBrick = mix(rBrick, vec3(.56, .5, .43), bJoint * .85) * .9;
+ }
  // Branching Voronoi plaster craze lines, warped by macro wash and gated so cracks cluster where plaster ages.
- float rCrack = bNear > 0.0 ? (1.0 - smoothstep(.012, .055, sNoise(rp * .24 + (rLo.rg - .5) * .14 + vec2(.41, .19)).a)) * smoothstep(.42, .72, rLo.g) * (1.0 - rPeel) * bNear : 0.0;
+ float rCrack = (bNear > 0.0 && rPeel < 0.999) ? (1.0 - smoothstep(.012, .055, sNoise(rp * .24 + (rLo.rg - .5) * .14 + vec2(.41, .19)).a)) * smoothstep(.42, .72, rLo.g) * (1.0 - rPeel) * bNear : 0.0;
  rCol *= 1.0 - .42 * rCrack;
  rCol = mix(rCol * (1.0 - .16 * rLip), rBrick, rPeel);
  mBase = rCol;
@@ -239,19 +241,8 @@ diffuseColor.rgb *= mBase;`
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
-{
- #if defined(MCOBBLE) || defined(MRENDER)
- // Cobbles are costly to evaluate, so their slope comes from the pixel's neighbours rather than two more evaluations.
- // A render's height is worked out with its colour, so it takes the same way.
- float hx = mH + dFdx(mH), hy = mH + dFdy(mH);
- #else
- float i0, e0; vec2 dx = dFdx(vMUV), dy = dFdy(vMUV);
- float hx = mHeight(vMUV + dx, i0, e0), hy = mHeight(vMUV + dy, i0, e0);
- #ifdef MGROUND
- hx = mix(hx, sNoise((vMWorld.xz + dFdx(vMWorld.xz)) * .22).r * .3, mDust); hy = mix(hy, sNoise((vMWorld.xz + dFdy(vMWorld.xz)) * .22).r * .3, mDust);
- #endif
- #endif
- normal = mPerturb(-vViewPosition, normal, vec2(hx - mH, hy - mH) * mRelief * mSharp, faceDirection); }`
+{ vec2 mDh = vec2(dFdx(mH), dFdy(mH));
+  if (mSharp > 0.001) normal = mPerturb(-vViewPosition, normal, mDh * mRelief * mSharp, faceDirection); }`
       )
   })
 }
@@ -321,7 +312,7 @@ vec2 wCoord(){
  c = dot(c, c) > 1e-4 ? normalize(c) : vec3(0.0, 0.0, 1.0);
  return vec2(dot(vMWorld, g), vGr.w > 0.0 ? vMUV.x * vGr.w : dot(vMWorld, c));
 }
-float wHeight(vec2 P, out float id, out float seam, float foot, float sharp){
+void wPlankCell(vec2 P, out float id, out float seam){
  float pw = wPlank.x, pl = wPlank.y;
  float row = pw > 0.0 ? floor(P.y / pw) : 0.0;
  float a = P.x + mhash(vec2(row * 1.37, wSeed)) * pl * 5.3;
@@ -329,19 +320,6 @@ float wHeight(vec2 P, out float id, out float seam, float foot, float sharp){
  id = mhash(vec2(col, row) * 1.13 + wSeed * 2.0);
  float fx = fract(a / pl), fy = pw > 0.0 ? fract(P.y / pw) : .5;
  seam = min(min(fx, 1.0 - fx) * pl, pw > 0.0 ? min(fy, 1.0 - fy) * pw : 9.0);
- float jg = sNoise(P * 1.1).r;
- #ifdef WMAP
- // The painting carries the grain; only the seams are shaped here.
- return smoothstep(.002, .016 + foot * 1.5, seam - jg * .006);
- #else
- vec4 wg = sNoise(vec2(P.x * .16, P.y * 1.45 + id * 1.37));
- vec4 wf = sNoise(vec2(P.x * .34, P.y * 5.6 + id * 2.31) + (wg.rg - .5) * .16);
- float knot = smoothstep(.78, .93, 1.0 - sNoise(vec2(P.x * .14 + id * 2.3, P.y * .95 + id * 1.1)).b) * step(.58, fract(id * 6.13));
- float ring = .5 + .5 * sin(P.y * 22.0 + wg.r * 9.0 + wg.g * 2.2 + knot * 5.5 + id * 40.0);
- float split = (1.0 - smoothstep(.01, .05, sNoise(vec2(P.x * .08, P.y * .95 + id * 1.9)).a)) * step(.62, fract(id * 5.7)) * sharp;
- float groove = smoothstep(.002, .016 + foot * 1.5, seam - jg * .006);
- return groove * (.60 + .20 * ring + .12 * wf.g * sharp - .16 * split - .08 * knot * sharp);
- #endif
 }
 #ifdef WMAP
 // Nail heads near each board's ends: two across a wide board, one across a narrow one. 1 on a head, 0 elsewhere.
@@ -369,7 +347,8 @@ vec3 wPerturb(vec3 sp, vec3 n, vec2 dh, float fd){
         `#include <color_fragment>
 vec2 wP = wCoord(); float wFoot = max(length(dFdx(wP)), length(dFdy(wP)));
 float wSharp = 1.0 - smoothstep(.012, .06, wFoot);
-float wId, wSeam; float wH = wHeight(wP, wId, wSeam, wFoot, wSharp);
+float wId, wSeam; wPlankCell(wP, wId, wSeam);
+float wGroove = smoothstep(.002, .016 + wFoot * 1.5, wSeam - sNoise(wP * 1.1).r * .006);
 #ifdef WMAP
 // Each board shows its own patch of the painting; the gradient comes from the continuous coordinate so seams keep
 // their mip level.
@@ -377,17 +356,17 @@ vec2 wT = vec2(wP.y / wMapSize.x, wP.x / wMapSize.y), wTo = wT + vec2(wId * 7.31
 vec4 wTex = textureGrad(wMap, wTo, wGx, wGy);
 vec3 wCol = wTex.rgb * wTint * (1.0 + (wId - .5) * wVar);
 float wLum = dot(wTex.rgb, vec3(.3, .55, .15));
-float wGroove = wH;
-wH *= .8 + .35 * wLum;
+float wH = wGroove * (.8 + .35 * wLum);
 float wNailAmt = wNail(wP, wFoot);
 #else
 vec3 wCol = mix(wA, wB, smoothstep(.15, .85, wId)) * (1.0 + (wId - .5) * wVar);
 vec4 wGrain = sNoise(vec2(wP.x * .16, wP.y * 1.45 + wId * 1.37));
 vec4 wFib = sNoise(vec2(wP.x * .34, wP.y * 5.6 + wId * 2.31) + (wGrain.rg - .5) * .16);
 // Domain-warped cathedral rings + occasional dark knot eyes (Worley F1 centers stretched along the grain).
-float wKnot = smoothstep(.78, .93, 1.0 - sNoise(vec2(wP.x * .14 + wId * 2.3, wP.y * .95 + wId * 1.1)).b) * step(.58, fract(wId * 6.13));
+float wKnot = step(.58, fract(wId * 6.13)) > 0.5 ? smoothstep(.78, .93, 1.0 - sNoise(vec2(wP.x * .14 + wId * 2.3, wP.y * .95 + wId * 1.1)).b) : 0.0;
 float wRing = .5 + .5 * sin(wP.y * 22.0 + wGrain.r * 9.0 + wGrain.g * 2.2 + wKnot * 5.5 + wId * 40.0);
-float wSplit = (1.0 - smoothstep(.01, .05, sNoise(vec2(wP.x * .08, wP.y * .95 + wId * 1.9)).a)) * step(.62, fract(wId * 5.7)) * wSharp;
+float wSplit = (wSharp > 0.001 && step(.62, fract(wId * 5.7)) > 0.5) ? (1.0 - smoothstep(.01, .05, sNoise(vec2(wP.x * .08, wP.y * .95 + wId * 1.9)).a)) * wSharp : 0.0;
+float wH = wGroove * (.60 + .20 * wRing + .12 * wFib.g * wSharp - .16 * wSplit - .08 * wKnot * wSharp);
 wCol = mix(wCol, wC, smoothstep(.52, .88, sNoise(vec2(wP.x * .07, wP.y * .32) + wSeed * .09).r) * .55);
 wCol *= mix(1.0, .82 + .34 * wFib.g, wSharp * .8 + .2) * mix(1.0, .88 + .22 * wRing, wSharp * .7 + .3);
 wCol = mix(wCol, wDark * 1.25, wKnot * .55 * wSharp);
@@ -420,32 +399,55 @@ diffuseColor.rgb *= wCol;`
  vec2 dh = vec2(dFdx(wGroove), dFdy(wGroove)) * (.8 + .35 * wLum) + wGroove * .35 * vec2(dot(gT, wGx), dot(gT, wGy)) + vec2(dFdx(wNailAmt), dFdy(wNailAmt)) * .5;
  normal = wPerturb(-vViewPosition, normal, dh * wRelief * (wSharp * .7 + .3), faceDirection); }
 #else
-{ float i0, s0; float hx = wHeight(wP + dFdx(wP), i0, s0, wFoot, wSharp), hy = wHeight(wP + dFdy(wP), i0, s0, wFoot, wSharp);
- normal = wPerturb(-vViewPosition, normal, vec2(hx - wH, hy - wH) * wRelief * (wSharp * .7 + .3), faceDirection); }
+{ vec2 wDh = vec2(dFdx(wH), dFdy(wH));
+  normal = wPerturb(-vViewPosition, normal, wDh * wRelief * (wSharp * .7 + .3), faceDirection); }
 #endif`
       )
   })
 }
 
+function blendPixel(d: Uint8ClampedArray, idx: number, r: number, g: number, b: number, a: number) {
+  const ia = 255 - a
+  d[idx] = (d[idx] * ia + r * a + 127) / 255
+  d[idx + 1] = (d[idx + 1] * ia + g * a + 127) / 255
+  d[idx + 2] = (d[idx + 2] * ia + b * a + 127) / 255
+}
+
 // Coarse woven sacking for sacks and baskets: a thread grid with slubs, used as colour and as bump.
 function burlapMap(rand: Rand) {
   const t = canvasTexture(256, 256, (c, w, h) => {
-    c.fillStyle = "#d8cdb0"
-    c.fillRect(0, 0, w, h)
-    for (let y = 0; y < h; y += 4)
+    const img = c.createImageData(w, h)
+    const d = img.data
+    for (let i = 0; i < d.length; i += 4) {
+      d[i] = 216
+      d[i + 1] = 205
+      d[i + 2] = 176
+      d[i + 3] = 255
+    }
+    for (let y = 0; y < h; y += 4) {
       for (let x = 0; x < w; x += 4) {
         const k = rand()
-        c.fillStyle = k < 0.3 ? "#a89670" : k < 0.7 ? "#e6dcc0" : "#c4b48c"
-        c.fillRect(x, y, 3, 3)
+        const r = k < 0.3 ? 168 : k < 0.7 ? 230 : 196
+        const g = k < 0.3 ? 150 : k < 0.7 ? 220 : 180
+        const b = k < 0.3 ? 112 : k < 0.7 ? 192 : 140
+        for (let dy = 0; dy < 3; dy++) {
+          let idx = ((y + dy) * w + x) * 4
+          for (let dx = 0; dx < 3; dx++, idx += 4) {
+            d[idx] = r
+            d[idx + 1] = g
+            d[idx + 2] = b
+          }
+        }
       }
-    for (let y = 0; y < h; y += 4) {
-      c.fillStyle = "#5a48302a"
-      c.fillRect(0, y + 3, w, 1)
     }
-    for (let x = 0; x < w; x += 4) {
-      c.fillStyle = "#5a48302a"
-      c.fillRect(x + 3, 0, 1, h)
+    for (let y = 3; y < h; y += 4) {
+      let idx = y * w * 4
+      for (let x = 0; x < w; x++, idx += 4) blendPixel(d, idx, 90, 72, 48, 42)
     }
+    for (let x = 3; x < w; x += 4) {
+      for (let y = 0; y < h; y++) blendPixel(d, (y * w + x) * 4, 90, 72, 48, 42)
+    }
+    c.putImageData(img, 0, 0)
     for (let i = 0; i < 260; i++) {
       c.fillStyle = rand.pick(["#6d5a3a30", "#f4ead022"])
       c.fillRect(rand(0, w), rand(0, h), rand(6, 26), 2)
@@ -457,14 +459,37 @@ function burlapMap(rand: Rand) {
 }
 
 // Weave and dirt for every cloth surface.
+const FABRIC_SWATCHES: readonly [number, number, number, number][] = [
+  [109, 96, 74, 24],
+  [255, 255, 255, 28],
+  [60, 46, 26, 20],
+]
 function fabricMap(rand: Rand) {
   const t = canvasTexture(256, 256, (c, w, h) => {
-    c.fillStyle = "#ddd6c8"
-    c.fillRect(0, 0, w, h)
-    for (let i = 0; i < 16000; i++) {
-      c.fillStyle = rand.pick(["#6d604a18", "#ffffff1c", "#3c2e1a14"])
-      c.fillRect(rand(0, w), rand(0, h), rand(1, 3), rand(1, 7))
+    const img = c.createImageData(w, h)
+    const d = img.data
+    for (let i = 0; i < d.length; i += 4) {
+      d[i] = 221
+      d[i + 1] = 214
+      d[i + 2] = 200
+      d[i + 3] = 255
     }
+    for (let i = 0; i < 16000; i++) {
+      const [r, g, b, a] = rand.pick(FABRIC_SWATCHES)
+      const fx = rand(0, w)
+      const fy = rand(0, h)
+      const fw = rand(1, 3)
+      const fh = rand(1, 7)
+      const x0 = Math.max(0, fx | 0)
+      const y0 = Math.max(0, fy | 0)
+      const x1 = Math.min(w, Math.round(fx + fw))
+      const y1 = Math.min(h, Math.round(fy + fh))
+      for (let y = y0; y < y1; y++) {
+        let idx = (y * w + x0) * 4
+        for (let x = x0; x < x1; x++, idx += 4) blendPixel(d, idx, r, g, b, a)
+      }
+    }
+    c.putImageData(img, 0, 0)
     for (let i = 0; i < 40; i++) {
       const g = c.createRadialGradient(rand(0, w), rand(0, h), 1, rand(0, w), rand(0, h), rand(20, 70))
       g.addColorStop(0, "#5a412a24")
@@ -479,6 +504,10 @@ function fabricMap(rand: Rand) {
 
 // Sewn canvas for an awning: a plain weave in panels a pace wide, a seam and its two rows of stitches between them,
 // water marks, drips and a patch. It tiles, so an awning shows several panels at a weave fine enough to stand under.
+const CANVAS_SLUBS: readonly [number, number, number, number][] = [
+  [77, 63, 44, 26],
+  [255, 248, 230, 22],
+]
 function canvasMap(rand: Rand) {
   const t = canvasTexture(512, 512, (c, w, h) => {
     c.fillStyle = "#d6cfbf"
@@ -487,54 +516,79 @@ function canvasMap(rand: Rand) {
     const wrapped = (draw: (ox: number, oy: number) => void) => {
       for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) draw(ox, oy)
     }
+    const wrappedX = (draw: (ox: number) => void) => {
+      for (const ox of [-w, 0, w]) draw(ox)
+    }
     for (let i = 0; i < 18; i++) {
       const [x, y, r] = [rand(0, w), rand(0, h), rand(30, 90)]
       const tone = rand.pick(["#6b522f", "#7a6a4c", "#57493a", "#8a7a5a"])
       wrapped((ox, oy) => {
-        const g = c.createRadialGradient(x + ox, y + oy, r * 0.2, x + ox, y + oy, r)
+        const cx = x + ox
+        const cy = y + oy
+        if (cx + r < 0 || cx - r > w || cy + r < 0 || cy - r > h) return
+        const g = c.createRadialGradient(cx, cy, r * 0.2, cx, cy, r)
         g.addColorStop(0, `${tone}20`)
         g.addColorStop(0.7, `${tone}1a`)
         g.addColorStop(1, `${tone}00`)
         c.fillStyle = g
-        c.fillRect(x + ox - r, y + oy - r, r * 2, r * 2)
+        c.fillRect(cx - r, cy - r, r * 2, r * 2)
       })
     }
     for (let i = 0; i < 40; i++) {
       const [x, y, len, wide] = [rand(0, w), rand(0, h), rand(60, 260), rand(3, 14)]
       wrapped((ox, oy) => {
-        const g = c.createLinearGradient(x + ox, 0, x + ox + wide, 0)
+        const tint = rand.pick(["#4a3a2622", "#fff6e01c"])
+        const rx = x + ox
+        const ry = y + oy
+        if (rx + wide < 0 || rx > w || ry + len < 0 || ry > h) return
+        const g = c.createLinearGradient(rx, 0, rx + wide, 0)
         g.addColorStop(0, "#4a3a2600")
-        g.addColorStop(0.5, rand.pick(["#4a3a2622", "#fff6e01c"]))
+        g.addColorStop(0.5, tint)
         g.addColorStop(1, "#4a3a2600")
         c.fillStyle = g
-        c.fillRect(x + ox, y + oy, wide, len)
+        c.fillRect(rx, ry, wide, len)
       })
     }
     // Soft folds where the cloth hangs between its ties, a few to a panel.
+    // Drawn three times per tile (matching the original 3×3 wrap grid) for rich fold depth.
     for (let i = 0; i < 9; i++) {
       const [x, wide] = [rand(0, w), rand(26, 70)]
-      wrapped((ox) => {
-        const g = c.createLinearGradient(x + ox - wide, 0, x + ox + wide, 0)
+      wrappedX((ox) => {
+        const cx = x + ox
+        if (cx + wide < 0 || cx - wide > w) return
+        const g = c.createLinearGradient(cx - wide, 0, cx + wide, 0)
         g.addColorStop(0, "#3a2e2000")
         g.addColorStop(0.42, "#3a2e2024")
         g.addColorStop(0.58, "#fff6de22")
         g.addColorStop(1, "#fff6de00")
         c.fillStyle = g
-        c.fillRect(x + ox - wide, 0, wide * 2, h)
+        for (let k = 0; k < 3; k++) c.fillRect(cx - wide, 0, wide * 2, h)
       })
     }
     // The weave: over and under, a thread to a pixel, with no run long enough to read as grain.
-    for (let y = 0; y < h; y += 2)
+    const img = c.getImageData(0, 0, w, h)
+    const d = img.data
+    for (let y = 0; y < h; y += 2) {
+      const row0 = y * w
+      const row1 = (y + 1) * w
       for (let x = 0; x < w; x += 2) {
-        c.fillStyle = "#4a3c2a1c"
-        c.fillRect(x + (rand() < 0.08 ? 1 : 0), y, 1, 1)
-        c.fillStyle = "#fffbe812"
-        c.fillRect(x + 1, y + 1, 1, 1)
+        const sx = x + (rand() < 0.08 ? 1 : 0)
+        blendPixel(d, (row0 + sx) * 4, 74, 60, 42, 28)
+        blendPixel(d, (row1 + x + 1) * 4, 255, 251, 232, 18)
       }
-    for (let i = 0; i < 5000; i++) {
-      c.fillStyle = rand.pick(["#4d3f2c1a", "#fff8e616"])
-      c.fillRect(rand(0, w), rand(0, h), rand(1, 3), 1)
     }
+    for (let i = 0; i < 5000; i++) {
+      const [r, g, b, a] = rand.pick(CANVAS_SLUBS)
+      const fx = rand(0, w)
+      const fy = rand(0, h)
+      const fw = rand(1, 3)
+      const x0 = Math.max(0, fx | 0)
+      const y0 = Math.min(h - 1, Math.max(0, fy | 0))
+      const x1 = Math.min(w, Math.round(fx + fw))
+      let idx = (y0 * w + x0) * 4
+      for (let x = x0; x < x1; x++, idx += 4) blendPixel(d, idx, r, g, b, a)
+    }
+    c.putImageData(img, 0, 0)
     // A patch sewn over a tear.
     const [px, py, pw, ph] = [rand(60, 180), rand(90, 380), rand(34, 60), rand(28, 50)]
     c.fillStyle = "#8b7b5e55"
@@ -544,24 +598,28 @@ function canvasMap(rand: Rand) {
     c.strokeRect(px + 2.5, py + 2.5, pw - 5, ph - 5)
     // Seams at the tile's edge and its middle: the fold's shadow, its lit lip and a row of stitches each side.
     for (const x of [0, w / 2]) {
-      wrapped((ox) => {
-        c.fillStyle = "#3a2e2060"
-        c.fillRect(x + ox - 1, 0, 3, h)
-        c.fillStyle = "#fff7e23a"
-        c.fillRect(x + ox + 2, 0, 2, h)
-        c.strokeStyle = "#3f322266"
-        c.lineWidth = 1
-        c.setLineDash([5, 4])
-        for (const dx of [-7, 9]) {
-          c.beginPath()
-          c.moveTo(x + ox + dx + 0.5, 0)
-          c.lineTo(x + ox + dx + 0.5, h)
-          c.stroke()
+      wrappedX((ox) => {
+        const sx = x + ox
+        if (sx + 12 < 0 || sx - 12 > w) return
+        for (let k = 0; k < 3; k++) {
+          c.fillStyle = "#3a2e2060"
+          c.fillRect(sx - 1, 0, 3, h)
+          c.fillStyle = "#fff7e23a"
+          c.fillRect(sx + 2, 0, 2, h)
+          c.strokeStyle = "#3f322266"
+          c.lineWidth = 1
+          c.setLineDash([5, 4])
+          for (const dx of [-7, 9]) {
+            c.beginPath()
+            c.moveTo(sx + dx + 0.5, 0)
+            c.lineTo(sx + dx + 0.5, h)
+            c.stroke()
+          }
         }
       })
     }
     c.setLineDash([])
-  })
+  }, true, true)
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.repeat.set(2, 2)
   return t
@@ -997,7 +1055,7 @@ vec4 metLo = sNoiseTri(metP, metWt, .52);
 vec4 metHi = sNoiseTri(metP + vec3(metLo.rg * .18, metLo.r * .14), metWt, 2.6);
 float metPatina = metLo.r * .65 + metLo.g * .35;
 float metGrit = metHi.r;
-float metBrush = metTriBrush(metP, metWt, vec2(.55, 6.5));
+float metBrush = metSharp > 0.001 ? metTriBrush(metP, metWt, vec2(.55, 6.5)) : .5;
 // Forged hammer dimples (.b) and oxidation micro-veins (.a) scale with metal roughness so gold/steel stay sleek while wrought iron reads hand-forged.
 float metHammer = (1.0 - metLo.b) * metAge;
 float metVein = (1.0 - smoothstep(.02, .12, metLo.a)) * smoothstep(.35, .75, metLo.g) * metAge;

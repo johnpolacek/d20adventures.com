@@ -45,6 +45,10 @@ export interface ShadowCache {
   invalidate(light?: THREE.DirectionalLight | THREE.SpotLight): void
   /** Switches caching mode at runtime (`dynamic` = static bake + live movers, `static` = static only, `off` = pass-through). */
   setMode(mode: ShadowCacheMode): void
+  /** Optional hooks invoked immediately before and after a static shadow map bake (e.g. to un-cull static crowd shadows). */
+  setStaticHooks(before: (() => void) | null, after: (() => void) | null): void
+  /** When true and `live` is already populated with a fresh static map, reuses `live` without blitting or re-rendering movers. */
+  setLiveFrozen(frozen: boolean): void
   readonly mode: ShadowCacheMode
   stats(): ShadowCacheStats
   dispose(): void
@@ -102,6 +106,9 @@ export function createShadowCache(renderer: THREE.WebGLRenderer, initialMode: Sh
 
   let mode: ShadowCacheMode = initialMode
   let disposed = false
+  let liveFrozen = false
+  let beforeStaticBake: (() => void) | null = null
+  let afterStaticBake: (() => void) | null = null
   let readFBO: WebGLFramebuffer | null = null
   let drawFBO: WebGLFramebuffer | null = null
   let staticBakes = 0
@@ -210,11 +217,13 @@ export function createShadowCache(renderer: THREE.WebGLRenderer, initialMode: Sh
         hidden.push([root, root.visible])
         root.visible = false
       }
+      beforeStaticBake?.()
       try {
         renderInto(toBake, "still", scene, camera)
         for (const light of toBake) maps.get(light)!.dirty = false
         staticBakes += toBake.length
       } finally {
+        afterStaticBake?.()
         for (const [root, was] of hidden) root.visible = was
       }
     }
@@ -222,6 +231,13 @@ export function createShadowCache(renderer: THREE.WebGLRenderer, initialMode: Sh
     if (mode === "static" || movingRoots.size === 0) {
       for (const light of managed) {
         light.shadow.map = maps.get(light)!.still
+      }
+      return
+    }
+
+    if (liveFrozen && toBake.length === 0 && managed.every((l) => maps.get(l)!.live !== null)) {
+      for (const light of managed) {
+        light.shadow.map = maps.get(light)!.live
       }
       return
     }
@@ -287,6 +303,13 @@ export function createShadowCache(renderer: THREE.WebGLRenderer, initialMode: Sh
       } else {
         for (const entry of maps.values()) entry.dirty = true
       }
+    },
+    setStaticHooks(before: (() => void) | null, after: (() => void) | null): void {
+      beforeStaticBake = before
+      afterStaticBake = after
+    },
+    setLiveFrozen(frozen: boolean): void {
+      liveFrozen = frozen
     },
     stats(): ShadowCacheStats {
       return { staticBakes, livePasses, blits }

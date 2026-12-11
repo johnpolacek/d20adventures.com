@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import { createStageNoiseTexture, NOISE, NOISE_TEX } from "./noise"
+import { createStageCobbleTexture, createStageNoiseTexture, NOISE, NOISE_TEX } from "./noise"
 
 export { NOISE, NOISE_TEX }
 
@@ -25,6 +25,12 @@ export interface SharedUniforms {
   mirrorOn: { value: number }
   // Shared tileable 256×256 RGBA procedural noise atlas (R=gradient FBM, G=ridged, B=Worley F1, A=Voronoi edge).
   noiseMap: { value: THREE.DataTexture }
+  // Lazily created tileable 256×256 RGBA cobble Voronoi lookup (R=border dist, G=dome, B=stone id).
+  cobbleMap: { value: THREE.DataTexture | null }
+}
+export function ensureCobbleTexture(shared: SharedUniforms): THREE.DataTexture {
+  if (!shared.cobbleMap.value) shared.cobbleMap.value = createStageCobbleTexture()
+  return shared.cobbleMap.value
 }
 export function createShared(): SharedUniforms {
   return {
@@ -41,6 +47,7 @@ export function createShared(): SharedUniforms {
     reflectMatrix: { value: new THREE.Matrix4() },
     mirrorOn: { value: 0 },
     noiseMap: { value: createStageNoiseTexture() },
+    cobbleMap: { value: null },
   }
 }
 

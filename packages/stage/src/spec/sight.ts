@@ -1,4 +1,5 @@
 import type * as THREE from "three"
+import type { FlatBucket } from "../kit/geometry"
 import type { MaterialSpec } from "./set"
 
 // What stands in the camera's way, taken from the set as it was built and not from its footprints: a footprint is where
@@ -43,14 +44,9 @@ export interface Lens {
 }
 
 // `box` is the ground the grid covers, as [x0, z0, x1, z1]: where the cast can stand, with room for a camera about them.
-// Beyond it nothing is known to be in the way. `skip` omits open-frame geometry such as cage bars that a 0.25 m cell
-// would otherwise rasterize into a solid wall.
-export function buildSight(
-  buckets: Iterable<[THREE.Material, THREE.BufferGeometry[]]>,
-  materials: Record<string, MaterialSpec>,
-  box: readonly [number, number, number, number],
-  skip?: ReadonlySet<THREE.BufferGeometry>
-): Sight {
+// Beyond it nothing is known to be in the way. Open-frame geometry (such as cage bars) records vertex ranges in
+// `bucket.skipSightRanges` so a 0.25 m cell does not rasterize them into a solid wall.
+export function buildSight(buckets: Iterable<[THREE.Material, FlatBucket]>, materials: Record<string, MaterialSpec>, box: readonly [number, number, number, number]): Sight {
   let [x0, z0] = box
   let w = Math.max(1, Math.ceil((box[2] - x0) / CELL))
   let d = Math.max(1, Math.ceil((box[3] - z0) / CELL))
@@ -63,97 +59,153 @@ export function buildSight(
     x0 = cx - (w * CELL) / 2
     z0 = cz - (d * CELL) / 2
   }
-  const solid: THREE.BufferGeometry[] = []
-  for (const [m, geos] of buckets) {
-    const type = materials[m.name]?.type
-    if (type && THROUGH.has(type)) continue
-    for (const g of geos) {
-      if (skip?.has(g)) continue
-      g.computeBoundingBox()
-      const b = g.boundingBox!
-      if (b.max.y < FLOOR || b.min.y > TOP || b.max.x < x0 || b.max.z < z0 || b.min.x > x0 + w * CELL || b.min.z > z0 + d * CELL) continue
-      solid.push(g)
-    }
-  }
   const bits = new Uint32Array(w * d)
   const xN = x0 + w * CELL
   const zN = z0 + d * CELL
-  const mark = (x: number, y: number, z: number) => {
-    if (y < FLOOR) return
-    const s = Math.floor(y / SLICE)
-    if (s >= SLICES) return
-    const i = Math.floor((x - x0) / CELL)
-    const j = Math.floor((z - z0) / CELL)
-    if (i < 0 || j < 0 || i >= w || j >= d) return
-    bits[j * w + i] |= 1 << s
-  }
+  const invCell = 1 / CELL
+  const invSlice = 1 / SLICE
   // Points across each triangle closer together than a cell, so none slips between them.
   const step = CELL * 0.7
-  for (const g of solid) {
-    const p = g.attributes.position.array as ArrayLike<number>
-    const index = g.index?.array
-    const n = index ? index.length : p.length / 3
-    for (let t = 0; t < n; t += 3) {
-      const a = (index ? index[t] : t) * 3
-      const b = (index ? index[t + 1] : t + 1) * 3
-      const c = (index ? index[t + 2] : t + 2) * 3
-      const ax = p[a]
-      const ay = p[a + 1]
-      const az = p[a + 2]
-      const bx = p[b]
-      const by = p[b + 1]
-      const bz = p[b + 2]
-      const cx = p[c]
-      const cy = p[c + 1]
-      const cz = p[c + 2]
-      if (Math.max(ay, by, cy) < FLOOR || Math.min(ay, by, cy) > TOP) continue
-      if (Math.max(ax, bx, cx) < x0 || Math.min(ax, bx, cx) > xN || Math.max(az, bz, cz) < z0 || Math.min(az, bz, cz) > zN) continue
-      // Rows run from the corner opposite the shortest side out to that side, each as wide as the triangle is there,
-      // so a sliver of a tall trunk costs its length and not its length squared.
-      const ab = Math.hypot(bx - ax, by - ay, bz - az)
-      const ac = Math.hypot(cx - ax, cy - ay, cz - az)
-      const bc = Math.hypot(cx - bx, cy - by, cz - bz)
-      let o = a
-      let e1 = b
-      let e2 = c
-      let narrow = bc
-      if (ab <= ac && ab <= bc) {
-        o = c
-        e1 = a
-        e2 = b
-        narrow = ab
-      } else if (ac <= ab && ac <= bc) {
-        o = b
-        e1 = a
-        e2 = c
-        narrow = ac
-      }
-      const ox = p[o]
-      const oy = p[o + 1]
-      const oz = p[o + 2]
-      const px = p[e1]
-      const py = p[e1 + 1]
-      const pz = p[e1 + 2]
-      const qx = p[e2]
-      const qy = p[e2 + 1]
-      const qz = p[e2 + 2]
-      const long = Math.max(ab, ac, bc)
-      const rows = Math.min(2000, Math.max(1, Math.ceil(long / step)))
-      for (let u = 0; u <= rows; u++) {
-        // From the apex (u = 0) out to the long side.
-        const f = u / rows
-        const sx = ox + (px - ox) * f
-        const sy = oy + (py - oy) * f
-        const sz = oz + (pz - oz) * f
-        const ex = ox + (qx - ox) * f
-        const ey = oy + (qy - oy) * f
-        const ez = oz + (qz - oz) * f
-        const cols = Math.min(2000, Math.max(1, Math.ceil((narrow * f) / step)))
-        for (let v = 0; v <= cols; v++) {
-          const g2 = v / cols
-          mark(sx + (ex - sx) * g2, sy + (ey - sy) * g2, sz + (ez - sz) * g2)
+  const invStep = 1 / step
+  for (const [m, bucket] of buckets) {
+    const type = materials[m.name]?.type
+    if (type && THROUGH.has(type)) continue
+    if (!bucket.count) continue
+    if (bucket.maxY < FLOOR || bucket.minY > TOP || bucket.maxX < x0 || bucket.minX > xN || bucket.maxZ < z0 || bucket.minZ > zN) continue
+    const skips = bucket.skipSightRanges
+    const skipLen = skips.length
+    let skipIdx = 0
+    let globalBase = 0
+    for (let ci = 0; ci < bucket.chunks.length; ci++) {
+      const chunk = bucket.chunks[ci]
+      const p = chunk.pos
+      const n = chunk.count
+      for (let t = 0; t < n; t += 3) {
+        const gt = globalBase + t
+        while (skipIdx < skipLen && gt >= skips[skipIdx + 1]) skipIdx += 2
+        if (skipIdx < skipLen && gt >= skips[skipIdx]) {
+          t = Math.min(n, skips[skipIdx + 1] - globalBase) - 3
+          continue
+        }
+        const a = t * 3
+        const b = a + 3
+        const c = a + 6
+        const ay = p[a + 1]
+        const by = p[b + 1]
+        const cy = p[c + 1]
+        const maxY = ay > by ? (ay > cy ? ay : cy) : by > cy ? by : cy
+        if (maxY < FLOOR) continue
+        const minY = ay < by ? (ay < cy ? ay : cy) : by < cy ? by : cy
+        if (minY > TOP) continue
+        const ax = p[a]
+        const bx = p[b]
+        const cx = p[c]
+        const maxX = ax > bx ? (ax > cx ? ax : cx) : bx > cx ? bx : cx
+        if (maxX < x0) continue
+        const minX = ax < bx ? (ax < cx ? ax : cx) : bx < cx ? bx : cx
+        if (minX > xN) continue
+        const az = p[a + 2]
+        const bz = p[b + 2]
+        const cz = p[c + 2]
+        const maxZ = az > bz ? (az > cz ? az : cz) : bz > cz ? bz : cz
+        if (maxZ < z0) continue
+        const minZ = az < bz ? (az < cz ? az : cz) : bz < cz ? bz : cz
+        if (minZ > zN) continue
+        // Fast path: tiny triangles smaller than one sample step only need their corners marked.
+        if (maxX - minX < step && maxY - minY < step && maxZ - minZ < step) {
+          if (ay >= FLOOR) {
+            const s = (ay * invSlice) | 0
+            if (s < SLICES) {
+              const i = Math.floor((ax - x0) * invCell)
+              const j = Math.floor((az - z0) * invCell)
+              if (i >= 0 && j >= 0 && i < w && j < d) bits[j * w + i] |= 1 << s
+            }
+          }
+          if (by >= FLOOR) {
+            const s = (by * invSlice) | 0
+            if (s < SLICES) {
+              const i = Math.floor((bx - x0) * invCell)
+              const j = Math.floor((bz - z0) * invCell)
+              if (i >= 0 && j >= 0 && i < w && j < d) bits[j * w + i] |= 1 << s
+            }
+          }
+          if (cy >= FLOOR) {
+            const s = (cy * invSlice) | 0
+            if (s < SLICES) {
+              const i = Math.floor((cx - x0) * invCell)
+              const j = Math.floor((cz - z0) * invCell)
+              if (i >= 0 && j >= 0 && i < w && j < d) bits[j * w + i] |= 1 << s
+            }
+          }
+          continue
+        }
+        // Rows run from the corner opposite the shortest side out to that side, each as wide as the triangle is there,
+        // so a sliver of a tall trunk costs its length and not its length squared.
+        const abx = bx - ax, aby = by - ay, abz = bz - az
+        const acx = cx - ax, acy = cy - ay, acz = cz - az
+        const bcx = cx - bx, bcy = cy - by, bcz = cz - bz
+        const ab2 = abx * abx + aby * aby + abz * abz
+        const ac2 = acx * acx + acy * acy + acz * acz
+        const bc2 = bcx * bcx + bcy * bcy + bcz * bcz
+        let o = a
+        let e1 = b
+        let e2 = c
+        let narrow2 = bc2
+        let long2 = ab2 > ac2 ? ab2 : ac2
+        if (ab2 <= ac2 && ab2 <= bc2) {
+          o = c
+          e1 = a
+          e2 = b
+          narrow2 = ab2
+          long2 = ac2 > bc2 ? ac2 : bc2
+        } else if (ac2 <= ab2 && ac2 <= bc2) {
+          o = b
+          e1 = a
+          e2 = c
+          narrow2 = ac2
+          long2 = ab2 > bc2 ? ab2 : bc2
+        }
+        const ox = p[o], oy = p[o + 1], oz = p[o + 2]
+        const dpx = p[e1] - ox, dpy = p[e1 + 1] - oy, dpz = p[e1 + 2] - oz
+        const dqx = p[e2] - ox, dqy = p[e2 + 1] - oy, dqz = p[e2 + 2] - oz
+        const longLen = Math.sqrt(long2)
+        const narrowLen = Math.sqrt(narrow2)
+        const rows = Math.min(2000, Math.max(1, Math.ceil(longLen * invStep)))
+        const invRows = 1 / rows
+        for (let u = 0; u <= rows; u++) {
+          const f = u * invRows
+          const sx = ox + dpx * f
+          const sy = oy + dpy * f
+          const sz = oz + dpz * f
+          const ex = ox + dqx * f
+          const ey = oy + dqy * f
+          const ez = oz + dqz * f
+          if ((sy < FLOOR && ey < FLOOR) || (sy >= TOP && ey >= TOP)) continue
+          if ((sx < x0 && ex < x0) || (sx >= xN && ex >= xN) || (sz < z0 && ez < z0) || (sz >= zN && ez >= zN)) continue
+          const cols = Math.min(2000, Math.max(1, Math.ceil(narrowLen * f * invStep)))
+          const invCols = 1 / cols
+          const vx = (ex - sx) * invCols
+          const vy = (ey - sy) * invCols
+          const vz = (ez - sz) * invCols
+          let px = sx
+          let py = sy
+          let pz = sz
+          for (let v = 0; v <= cols; v++) {
+            if (py >= FLOOR) {
+              const s = (py * invSlice) | 0
+              if (s < SLICES) {
+                const i = Math.floor((px - x0) * invCell)
+                const j = Math.floor((pz - z0) * invCell)
+                if (i >= 0 && j >= 0 && i < w && j < d) bits[j * w + i] |= 1 << s
+              }
+            }
+            px += vx
+            py += vy
+            pz += vz
+          }
         }
       }
+      globalBase += n
     }
   }
   return { x0, z0, w, d, bits }

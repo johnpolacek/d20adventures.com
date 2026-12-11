@@ -1,4 +1,4 @@
-import type * as THREE from "three"
+import * as THREE from "three"
 import type { MaterialSpec } from "./spec/set"
 
 // What a cast member has underfoot, for how their step sounds there: the forest floor, a dirt road, a gravel path,
@@ -35,32 +35,37 @@ export class Floor {
 
   constructor(meshes: readonly THREE.Mesh[], materials: Record<string, MaterialSpec>) {
     for (const mesh of meshes) {
-      const name = (mesh.material as THREE.Material).name
+      const mat = mesh.material as THREE.Material
+      const name = mat.name
       const spec = materials[name]
       const surface = spec && surfaceOf(name, spec.type)
       if (!surface) continue
+      const singleSided = mat.side === THREE.FrontSide
       const p = mesh.geometry.attributes.position
-      const index = mesh.geometry.index
-      const n = index ? index.count : p.count
+      const arr = p.array as ArrayLike<number>
+      const index = mesh.geometry.index?.array
+      const n = index ? index.length : p.count
       for (let i = 0; i < n; i += 3) {
-        const a = index ? index.getX(i) : i
-        const b = index ? index.getX(i + 1) : i + 1
-        const c = index ? index.getX(i + 2) : i + 2
-        const t: Tri = { ax: p.getX(a), ay: p.getY(a), az: p.getZ(a), bx: p.getX(b), by: p.getY(b), bz: p.getZ(b), cx: p.getX(c), cy: p.getY(c), cz: p.getZ(c), surface }
-        // Near level only: a wall or a trunk is not stood on. The cross product's y against its length.
-        const ux = t.bx - t.ax
-        const uy = t.by - t.ay
-        const uz = t.bz - t.az
-        const vx = t.cx - t.ax
-        const vy = t.cy - t.ay
-        const vz = t.cz - t.az
+        const a = (index ? index[i] : i) * 3
+        const b = (index ? index[i + 1] : i + 1) * 3
+        const c = (index ? index[i + 2] : i + 2) * 3
+        const ax = arr[a], ay = arr[a + 1], az = arr[a + 2]
+        const bx = arr[b], by = arr[b + 1], bz = arr[b + 2]
+        const cx = arr[c], cy = arr[c + 1], cz = arr[c + 2]
+        // Near level only: a wall or a trunk is not stood on. On single-sided meshes, downward faces are undersides.
+        const ux = bx - ax, uy = by - ay, uz = bz - az
+        const vx = cx - ax, vy = cy - ay, vz = cz - az
         const ny = uz * vx - ux * vz
-        const length = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx)
-        if (length < 1e-9 || Math.abs(ny) / length < 0.7) continue
-        const x0 = Math.floor(Math.min(t.ax, t.bx, t.cx))
-        const x1 = Math.floor(Math.max(t.ax, t.bx, t.cx))
-        const z0 = Math.floor(Math.min(t.az, t.bz, t.cz))
-        const z1 = Math.floor(Math.max(t.az, t.bz, t.cz))
+        if (singleSided && ny <= 0) continue
+        const nx = uy * vz - uz * vy
+        const nz = ux * vy - uy * vx
+        const lenSq = nx * nx + ny * ny + nz * nz
+        if (lenSq < 1e-18 || ny * ny < 0.49 * lenSq) continue
+        const t: Tri = { ax, ay, az, bx, by, bz, cx, cy, cz, surface }
+        const x0 = Math.floor(ax < bx ? (ax < cx ? ax : cx) : bx < cx ? bx : cx)
+        const x1 = Math.floor(ax > bx ? (ax > cx ? ax : cx) : bx > cx ? bx : cx)
+        const z0 = Math.floor(az < bz ? (az < cz ? az : cz) : bz < cz ? bz : cz)
+        const z1 = Math.floor(az > bz ? (az > cz ? az : cz) : bz > cz ? bz : cz)
         if ((x1 - x0 + 1) * (z1 - z0 + 1) > WIDE) {
           this.wide.push(t)
           continue

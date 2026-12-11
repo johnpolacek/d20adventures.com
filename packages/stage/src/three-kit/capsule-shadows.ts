@@ -40,15 +40,32 @@ const SELF_REACH = 2
 
 const COMMON_GLSL = /* glsl */ `
 uniform int uCapsuleCount;
+uniform vec4 uCapsuleBounds;
 uniform vec4 uCapsuleA[${MAX_SHADOW_CAPSULES}];
 uniform vec3 uCapsuleB[${MAX_SHADOW_CAPSULES}];
+uniform vec4 uCapsuleSphere[${MAX_SHADOW_CAPSULES}];
 
 // Inigo Quilez analytical soft capsule occlusion for directional and point lights.
 float capsuleShadow(vec3 p, vec3 l, float far) {
+	// Exact ray-cone early reject against the bounding sphere of all active capsules.
+	vec3 toB = uCapsuleBounds.xyz - p;
+	float tB = clamp(dot(toB, l), 0.0, far);
+	vec3 perpB = toB - l * tB;
+	float rB = uCapsuleBounds.w + tB * ${(0.52 / SOFTNESS).toFixed(4)};
+	if (dot(perpB, perpB) > rB * rB) {
+		return 1.0;
+	}
 	float lit = 1.0;
 	for (int i = 0; i < ${MAX_SHADOW_CAPSULES}; i++) {
 		if (i >= uCapsuleCount) {
 			break;
+		}
+		vec3 toC = uCapsuleSphere[i].xyz - p;
+		float tC = clamp(dot(toC, l), 0.0, far);
+		vec3 perpC = toC - l * tC;
+		float rC = uCapsuleSphere[i].w + tC * ${(0.52 / SOFTNESS).toFixed(4)};
+		if (dot(perpC, perpC) > rC * rC) {
+			continue;
 		}
 		float r = uCapsuleA[i].w;
 		vec3 ba = uCapsuleB[i] - uCapsuleA[i].xyz;
@@ -92,6 +109,8 @@ float capsuleShadow(vec3 p, vec3 l, float far) {
 
 const POINT_ANCHOR = "getPointLightInfo( pointLight, geometryPosition, directLight );"
 const DIR_ANCHOR = "getDirectionalLightInfo( directionalLight, directLight );"
+const DIR_SHADOW_BLOCK =
+  "directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\t#endif"
 
 /**
  * Builds a material-scoped replacement for `#include <lights_fragment_begin>` without mutating Three's global ShaderChunk.
@@ -99,21 +118,26 @@ const DIR_ANCHOR = "getDirectionalLightInfo( directionalLight, directLight );"
  */
 export function buildCapsuleLightsChunk(source: string = THREE.ShaderChunk.lights_fragment_begin): string | null {
   if (!source.includes(POINT_ANCHOR) || !source.includes(DIR_ANCHOR)) return null
-  return source
-    .replace(
-      POINT_ANCHOR,
-      `${POINT_ANCHOR}\n\t\tif ( directLight.visible && uCapsuleCount > 0 ) directLight.color *= capsuleShadow( geometryPosition, directLight.direction, distance( pointLight.position, geometryPosition ) );`
+  const out = source.replace(
+    POINT_ANCHOR,
+    `${POINT_ANCHOR}\n\t\tif ( directLight.visible && uCapsuleCount > 0 && dot( geometryNormal, directLight.direction ) > 0.0 && max( directLight.color.r, max( directLight.color.g, directLight.color.b ) ) > 0.01 ) directLight.color *= capsuleShadow( geometryPosition, directLight.direction, distance( pointLight.position, geometryPosition ) );`
+  )
+  const dirCap = `\t\tif ( uCapsuleCount > 0 && dot( geometryNormal, directLight.direction ) > 0.0 && max( directLight.color.r, max( directLight.color.g, directLight.color.b ) ) > 0.005 ) directLight.color *= capsuleShadow( geometryPosition, directLight.direction, 1e4 );`
+  if (out.includes(DIR_SHADOW_BLOCK)) {
+    return out.replace(
+      DIR_SHADOW_BLOCK,
+      `directLight.color *= ( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\t#endif\n${dirCap}`
     )
-    .replace(
-      DIR_ANCHOR,
-      `${DIR_ANCHOR}\n\t\tif ( uCapsuleCount > 0 ) directLight.color *= capsuleShadow( geometryPosition, directLight.direction, 1e4 );`
-    )
+  }
+  return out.replace(DIR_ANCHOR, `${DIR_ANCHOR}\n${dirCap}`)
 }
 
 export interface CapsuleUniforms {
   uCapsuleCount: { value: number }
+  uCapsuleBounds: { value: THREE.Vector4 }
   uCapsuleA: { value: THREE.Vector4[] }
   uCapsuleB: { value: THREE.Vector3[] }
+  uCapsuleSphere: { value: THREE.Vector4[] }
 }
 
 export interface CapsuleShadows {
@@ -146,8 +170,10 @@ function isLitMaterial(material: THREE.Material): boolean {
 export function createCapsuleShadows(): CapsuleShadows {
   const uniforms: CapsuleUniforms = {
     uCapsuleCount: { value: 0 },
+    uCapsuleBounds: { value: new THREE.Vector4() },
     uCapsuleA: { value: Array.from({ length: MAX_SHADOW_CAPSULES }, () => new THREE.Vector4()) },
     uCapsuleB: { value: Array.from({ length: MAX_SHADOW_CAPSULES }, () => new THREE.Vector3()) },
+    uCapsuleSphere: { value: Array.from({ length: MAX_SHADOW_CAPSULES }, () => new THREE.Vector4()) },
   }
   const patched = new WeakSet<THREE.Material>()
   const lightsChunk = buildCapsuleLightsChunk()
@@ -159,6 +185,9 @@ export function createCapsuleShadows(): CapsuleShadows {
   const boxPool: THREE.Box3[] = []
   const tmpBox = new THREE.Box3()
   const nearest: THREE.Box3[] = []
+  const projScreenMatrix = new THREE.Matrix4()
+  const frustum = new THREE.Frustum()
+  const cullSphere = new THREE.Sphere()
   const byEyeDist = (a: THREE.Box3, b: THREE.Box3) => a.distanceToPoint(eye) - b.distanceToPoint(eye)
 
   const patch = (material: THREE.Material): boolean => {
@@ -225,11 +254,31 @@ export function createCapsuleShadows(): CapsuleShadows {
     }
 
     camera.updateWorldMatrix(true, false)
+    camera.matrixWorldInverse.copy(camera.matrixWorld).invert()
     camera.getWorldPosition(eye)
+    projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    frustum.setFromProjectionMatrix(projScreenMatrix)
     nearest.length = 0
-    for (const box of bodies.values()) nearest.push(box)
+    for (const box of bodies.values()) {
+      box.getCenter(center)
+      const h = Math.max(0.2, box.max.y - box.min.y)
+      // Conservative shadow-reach sphere (6× figure height ≈ 10+ m) so off-screen figures whose shadow cannot reach the viewport are skipped.
+      cullSphere.set(center, h * 6.0)
+      if (frustum.intersectsSphere(cullSphere)) nearest.push(box)
+    }
+    if (nearest.length === 0) {
+      uniforms.uCapsuleCount.value = 0
+      return 0
+    }
     nearest.sort(byEyeDist)
     const count = Math.min(nearest.length, MAX_SHADOW_CAPSULES)
+
+    let minX = Infinity
+    let minY = Infinity
+    let minZ = Infinity
+    let maxX = -Infinity
+    let maxY = -Infinity
+    let maxZ = -Infinity
 
     for (let i = 0; i < count; i++) {
       const box = nearest[i]
@@ -240,8 +289,31 @@ export function createCapsuleShadows(): CapsuleShadows {
       ptB.set(center.x, Math.max(box.min.y + r * (1.2 + FOOT_LIFT), box.max.y - r), center.z).applyMatrix4(camera.matrixWorldInverse)
       uniforms.uCapsuleA.value[i].set(ptA.x, ptA.y, ptA.z, r)
       uniforms.uCapsuleB.value[i].copy(ptB)
+      const mx = 0.5 * (ptA.x + ptB.x)
+      const my = 0.5 * (ptA.y + ptB.y)
+      const mz = 0.5 * (ptA.z + ptB.z)
+      const halfLen = 0.5 * ptA.distanceTo(ptB)
+      // Exact conservative sphere enclosing the leaned & stretched capsule plus its radius.
+      const boundR = halfLen + r * (1 + TOWARD_LIGHT + 0.5 * MAX_STRETCH) + r + 0.05
+      uniforms.uCapsuleSphere.value[i].set(mx, my, mz, boundR)
+      if (mx < minX) minX = mx
+      if (my < minY) minY = my
+      if (mz < minZ) minZ = mz
+      if (mx > maxX) maxX = mx
+      if (my > maxY) maxY = my
+      if (mz > maxZ) maxZ = mz
     }
 
+    const bx = 0.5 * (minX + maxX)
+    const by = 0.5 * (minY + maxY)
+    const bz = 0.5 * (minZ + maxZ)
+    let clusterR = 0
+    for (let i = 0; i < count; i++) {
+      const s = uniforms.uCapsuleSphere.value[i]
+      const d = Math.hypot(s.x - bx, s.y - by, s.z - bz) + s.w
+      if (d > clusterR) clusterR = d
+    }
+    uniforms.uCapsuleBounds.value.set(bx, by, bz, clusterR)
     uniforms.uCapsuleCount.value = count
     return count
   }

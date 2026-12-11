@@ -12,7 +12,7 @@ class Figure {
   // under 3 cm (ears, nose) are dropped: about a quarter of the prototype's triangles.
   constructor(private low: boolean) {}
   private seg(n: number, min: number) {
-    return this.low ? Math.max(min, Math.round(n * 0.4)) : n
+    return this.low ? Math.max(min, Math.round(n * 0.32)) : n
   }
   add(geo: THREE.BufferGeometry, zone: number, m: THREE.Matrix4) {
     const g = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(m)
@@ -23,15 +23,19 @@ class Figure {
     return this
   }
   sphere(z: number, x: number, y: number, zz: number, sx: number, sy = sx, sz = sx, seg = 10) {
-    if (this.low && Math.max(sx, sy, sz) < 0.03) return this
-    const s = this.seg(seg, 5)
-    return this.add(new THREE.SphereGeometry(1, s, Math.max(3, Math.ceil(s * 0.6))), z, M4(x, y, zz, 0, sx, sy, sz))
+    if (this.low && Math.max(sx, sy, sz) < 0.05) return this
+    const s = this.seg(seg, 4)
+    return this.add(new THREE.SphereGeometry(1, s, Math.max(3, Math.ceil(s * 0.55))), z, M4(x, y, zz, 0, sx, sy, sz))
   }
   lathe(z: number, pts: [number, number][], x = 0, zz = 0, sx = 1, sz = sx, seg = 14) {
+    const use =
+      this.low && pts.length > 5
+        ? pts.filter((_, i) => i === 0 || i === pts.length - 1 || i % 2 === 1)
+        : pts
     return this.add(
       new THREE.LatheGeometry(
-        pts.map(([r, y]) => new THREE.Vector2(r, y)),
-        this.seg(seg, 5)
+        use.map(([r, y]) => new THREE.Vector2(r, y)),
+        this.seg(seg, 4)
       ),
       z,
       M4(x, 0, zz, 0, sx, 1, sz)
@@ -45,7 +49,7 @@ class Figure {
     const B = V(...b)
     const d = B.clone().sub(A)
     return this.add(
-      new THREE.CylinderGeometry(r2, r, d.length(), this.seg(7, 4)),
+      new THREE.CylinderGeometry(r2, r, d.length(), this.seg(7, 3)),
       z,
       new THREE.Matrix4().compose(A.clone().add(B).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), V(1, 1, 1))
     )
@@ -54,7 +58,8 @@ class Figure {
     return this.add(new THREE.ConeGeometry(r, h, this.seg(6, 4)), z, M4(x, y, zz, 0, 1, 1, 1, rx))
   }
   torus(z: number, r: number, t: number, m: THREE.Matrix4, arc = Math.PI * 2) {
-    return this.add(new THREE.TorusGeometry(r, t, 3, this.seg(24, 8), arc), z, m)
+    if (this.low && t < 0.025) return this
+    return this.add(new THREE.TorusGeometry(r, t, 3, this.seg(24, 6), arc), z, m)
   }
   build() {
     const g = mergeGeometries(this.parts, false)!

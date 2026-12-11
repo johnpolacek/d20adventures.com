@@ -1,5 +1,4 @@
 import * as THREE from "three"
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 
 export const TAU = Math.PI * 2
 export const DEG = Math.PI / 180
@@ -18,9 +17,34 @@ const _p = new THREE.Vector3()
 const _s = new THREE.Vector3()
 // Position, yaw, scale, then pitch and roll: the placement every builder uses.
 export function M4(x = 0, y = 0, z = 0, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) {
+  const m = new THREE.Matrix4()
+  if (rx === 0 && rz === 0) {
+    const e = m.elements
+    if (ry === 0) {
+      e[0] = sx
+      e[5] = sy
+      e[10] = sz
+    } else {
+      // Half-angle matches Quaternion.setFromEuler + Matrix4.compose to the last bit so authored plan fingerprints never drift.
+      const half = ry * 0.5
+      const yq = Math.sin(half)
+      const wq = Math.cos(half)
+      const c = 1 - 2 * yq * yq
+      const s = 2 * yq * wq
+      e[0] = c * sx
+      e[2] = -s * sx
+      e[5] = sy
+      e[8] = s * sz
+      e[10] = c * sz
+    }
+    e[12] = x
+    e[13] = y
+    e[14] = z
+    return m
+  }
   _e.set(rx, ry, rz, "YXZ")
   _q.setFromEuler(_e)
-  return new THREE.Matrix4().compose(_p.set(x, y, z), _q, _s.set(sx, sy, sz))
+  return m.compose(_p.set(x, y, z), _q, _s.set(sx, sy, sz))
 }
 
 // Base geometries are shared while a set builds; every placement bakes a transformed copy into a Batch.
@@ -46,34 +70,130 @@ export interface AddOptions {
   r?: number
   extra?: ((g: THREE.BufferGeometry, i: number) => number) | null
   flat?: boolean
+  skipSight?: boolean
+}
+
+export interface FlatChunk {
+  pos: Float32Array
+  norm: Float32Array
+  uv: Float32Array
+  color: Float32Array | null
+  grain: Float32Array | null
+  sway: Float32Array | null
+  count: number
+  cap: number
+}
+
+export interface FlatBucket {
+  chunks: FlatChunk[]
+  hasColor: boolean
+  hasGrain: boolean
+  hasSway: boolean
+  count: number
+  minX: number
+  minY: number
+  minZ: number
+  maxX: number
+  maxY: number
+  maxZ: number
+  skipSightRanges: number[]
+}
+
+// Cached non-indexed base data so repeated placements (unitBox, cyl, beam) never re-run toNonIndexed / computeBoundingBox.
+interface BaseCacheEntry {
+  pos: Float32Array
+  norm: Float32Array
+  uv: Float32Array | null
+  color: Float32Array | null
+  count: number
+  sx: number
+  sy: number
+  sz: number
+}
+const baseCache = new WeakMap<THREE.BufferGeometry, BaseCacheEntry>()
+const flatCache = new WeakMap<THREE.BufferGeometry, BaseCacheEntry>()
+
+function getBaseEntry(geo: THREE.BufferGeometry, flat: boolean): BaseCacheEntry {
+  const map = flat ? flatCache : baseCache
+  let entry = map.get(geo)
+  if (entry) return entry
+  const g = geo.index ? geo.toNonIndexed() : flat ? geo.clone() : geo
+  if (flat) g.computeVertexNormals()
+  const posAttr = g.attributes.position
+  const normAttr = g.attributes.normal
+  const uvAttr = g.attributes.uv
+  const colAttr = g.attributes.color
+  const pos = posAttr.array instanceof Float32Array ? posAttr.array : new Float32Array(posAttr.array)
+  const norm = normAttr.array instanceof Float32Array ? normAttr.array : new Float32Array(normAttr.array)
+  const uv = uvAttr ? (uvAttr.array instanceof Float32Array ? uvAttr.array : new Float32Array(uvAttr.array)) : null
+  const color = colAttr ? (colAttr.array instanceof Float32Array ? colAttr.array : new Float32Array(colAttr.array)) : null
+  const count = posAttr.count
+  let minX = Infinity
+  let minY = Infinity
+  let minZ = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  let maxZ = -Infinity
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i]
+    const y = pos[i + 1]
+    const z = pos[i + 2]
+    if (x < minX) minX = x
+    if (x > maxX) maxX = x
+    if (y < minY) minY = y
+    if (y > maxY) maxY = y
+    if (z < minZ) minZ = z
+    if (z > maxZ) maxZ = z
+  }
+  entry = { pos, norm, uv, color, count, sx: maxX - minX, sy: maxY - minY, sz: maxZ - minZ }
+  if (g !== geo) g.dispose()
+  map.set(geo, entry)
+  return entry
 }
 
 // Masonry shaders read the uv attribute as surface metres, so blocks keep a constant
 // size whether they cover a 2 m corbel or a 90 m tower.
-function surfaceUV(g: THREE.BufferGeometry, mode: UVMode, r: number, orig: ArrayLike<number> | null) {
-  const p = g.attributes.position
-  const n = g.attributes.normal
-  const uv = new Float32Array(p.count * 2)
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i)
-    const y = p.getY(i)
-    const z = p.getZ(i)
-    const nx = n.getX(i)
-    const ny = n.getY(i)
-    const nz = n.getZ(i)
-    if (Math.abs(ny) > 0.72) {
-      uv[i * 2] = x
-      uv[i * 2 + 1] = z
-    } else if (mode === "radial" && orig) {
-      uv[i * 2] = orig[i * 2] * TAU * r
-      uv[i * 2 + 1] = y
+function computeSurfaceUVInto(
+  out: Float32Array,
+  uOff: number,
+  pos: Float32Array,
+  norm: Float32Array,
+  pOff: number,
+  count: number,
+  mode: UVMode,
+  r: number,
+  orig: Float32Array | null
+) {
+  const radScale = TAU * r
+  if (mode === "radial" && orig) {
+    for (let i = 0, p3 = pOff, u2 = uOff, o2 = 0; i < count; i++, p3 += 3, u2 += 2, o2 += 2) {
+      const ny = norm[p3 + 1]
+      if (ny > 0.72 || ny < -0.72) {
+        out[u2] = pos[p3]
+        out[u2 + 1] = pos[p3 + 2]
+      } else {
+        out[u2] = orig[o2] * radScale
+        out[u2 + 1] = pos[p3 + 1]
+      }
+    }
+    return
+  }
+  for (let i = 0, p3 = pOff, u2 = uOff; i < count; i++, p3 += 3, u2 += 2) {
+    const x = pos[p3]
+    const y = pos[p3 + 1]
+    const z = pos[p3 + 2]
+    const nx = norm[p3]
+    const ny = norm[p3 + 1]
+    const nz = norm[p3 + 2]
+    if (ny > 0.72 || ny < -0.72) {
+      out[u2] = x
+      out[u2 + 1] = z
     } else {
-      const l = Math.hypot(nx, nz) || 1
-      uv[i * 2] = x * (-nz / l) + z * (nx / l)
-      uv[i * 2 + 1] = y
+      const l = Math.sqrt(nx * nx + nz * nz) || 1
+      out[u2] = (x * -nz + z * nx) / l
+      out[u2 + 1] = y
     }
   }
-  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2))
 }
 
 // Timber shaders run their grain along the long axis of each piece. Before the placement matrix bakes the geometry into
@@ -83,101 +203,414 @@ function surfaceUV(g: THREE.BufferGeometry, mode: UVMode, r: number, orig: Array
 // A lofted skin that sets `userData.across` gives its own uv.x as metres across the grain, so its boards keep their width
 // where the skin curves: a hull's strakes run level below the sheer.
 const ROUND = new Set(["CylinderGeometry", "LatheGeometry"])
-function woodGrain(orig: THREE.BufferGeometry, g: THREE.BufferGeometry, matrix: THREE.Matrix4 | null, uvMode: UVMode) {
-  g.computeBoundingBox()
-  const size = g.boundingBox!.getSize(new THREE.Vector3())
-  const e = (matrix || new THREE.Matrix4()).elements
-  const col = [0, 1, 2].map((i) => new THREE.Vector3(e[i * 4], e[i * 4 + 1], e[i * 4 + 2]))
-  const len = col.map((c) => c.length())
-  const dir = col.map((c, i) => (len[i] > 1e-6 ? c.clone().divideScalar(len[i]) : new THREE.Vector3(+(i === 0), +(i === 1), +(i === 2))))
-  const ext = [size.x * len[0], size.y * len[1], size.z * len[2]]
-  const n = g.attributes.normal
-  const out = new Float32Array(n.count * 4)
-  const round = ROUND.has(orig.type)
+const ID_E = new THREE.Matrix4().elements
+function computeWoodGrainInto(out: Float32Array, oOff: number, orig: THREE.BufferGeometry, base: BaseCacheEntry, matrix: THREE.Matrix4 | null, uvMode: UVMode) {
+  const e = matrix ? matrix.elements : ID_E
+  const c0x = e[0], c0y = e[1], c0z = e[2]
+  const c1x = e[4], c1y = e[5], c1z = e[6]
+  const c2x = e[8], c2y = e[9], c2z = e[10]
+  const l0 = Math.sqrt(c0x * c0x + c0y * c0y + c0z * c0z)
+  const l1 = Math.sqrt(c1x * c1x + c1y * c1y + c1z * c1z)
+  const l2 = Math.sqrt(c2x * c2x + c2y * c2y + c2z * c2z)
+  const d0x = l0 > 1e-6 ? c0x / l0 : 1, d0y = l0 > 1e-6 ? c0y / l0 : 0, d0z = l0 > 1e-6 ? c0z / l0 : 0
+  const d1x = l1 > 1e-6 ? c1x / l1 : 0, d1y = l1 > 1e-6 ? c1y / l1 : 1, d1z = l1 > 1e-6 ? c1z / l1 : 0
+  const d2x = l2 > 1e-6 ? c2x / l2 : 0, d2y = l2 > 1e-6 ? c2y / l2 : 0, d2z = l2 > 1e-6 ? c2z / l2 : 1
+  const e0 = base.sx * l0
+  const e1 = base.sy * l1
+  const e2 = base.sz * l2
+  const count = base.count
+  if (ROUND.has(orig.type)) {
+    const girth = uvMode === "radial" ? 1 : Math.PI * (e0 > e2 ? e0 : e2)
+    const end = oOff + count * 4
+    for (let i = oOff; i < end; i += 4) {
+      out[i] = d1x
+      out[i + 1] = d1y
+      out[i + 2] = d1z
+      out[i + 3] = girth
+    }
+    return
+  }
   const across = orig.userData.across === true ? 1 : 0
-  const girth = uvMode === "radial" ? 1 : Math.PI * Math.max(ext[0], ext[2])
-  const t = new THREE.Vector3()
-  for (let i = 0; i < n.count; i++) {
-    if (round) {
-      out[i * 4] = dir[1].x
-      out[i * 4 + 1] = dir[1].y
-      out[i * 4 + 2] = dir[1].z
-      out[i * 4 + 3] = girth
-      continue
-    }
-    const nn = [n.getX(i), n.getY(i), n.getZ(i)]
-    let best = -1
+  const norm = base.norm
+  for (let i = 0, p3 = 0, o4 = oOff; i < count; i++, p3 += 3, o4 += 4) {
+    const nx = norm[p3]
+    const ny = norm[p3 + 1]
+    const nz = norm[p3 + 2]
+    const s0 = e0 * Math.sqrt(Math.max(0, 1 - nx * nx))
+    const s1 = e1 * Math.sqrt(Math.max(0, 1 - ny * ny))
+    const s2 = e2 * Math.sqrt(Math.max(0, 1 - nz * nz))
     let k = 0
-    for (let a = 0; a < 3; a++) {
-      const score = ext[a] * Math.sqrt(Math.max(0, 1 - nn[a] * nn[a]))
-      if (score > best + 1e-9) {
-        best = score
-        k = a
-      }
+    let best = s0
+    if (s1 > best + 1e-9) {
+      best = s1
+      k = 1
     }
-    t.set(0, 0, 0)
-    for (let a = 0; a < 3; a++) t.addScaledVector(col[a], (a === k ? 1 : 0) - nn[a] * nn[k])
-    if (t.lengthSq() < 1e-12) t.copy(dir[k])
-    t.normalize()
-    out[i * 4] = t.x
-    out[i * 4 + 1] = t.y
-    out[i * 4 + 2] = t.z
-    out[i * 4 + 3] = across
+    if (s2 > best + 1e-9) k = 2
+    const nk = k === 0 ? nx : k === 1 ? ny : nz
+    const w0 = (k === 0 ? 1 : 0) - nx * nk
+    const w1 = (k === 1 ? 1 : 0) - ny * nk
+    const w2 = (k === 2 ? 1 : 0) - nz * nk
+    let tx = c0x * w0 + c1x * w1 + c2x * w2
+    let ty = c0y * w0 + c1y * w1 + c2y * w2
+    let tz = c0z * w0 + c1z * w1 + c2z * w2
+    const t2 = tx * tx + ty * ty + tz * tz
+    if (t2 < 1e-12) {
+      tx = k === 0 ? d0x : k === 1 ? d1x : d2x
+      ty = k === 0 ? d0y : k === 1 ? d1y : d2y
+      tz = k === 0 ? d0z : k === 1 ? d1z : d2z
+    } else {
+      const inv = 1 / Math.sqrt(t2)
+      tx *= inv
+      ty *= inv
+      tz *= inv
+    }
+    out[o4] = tx
+    out[o4 + 1] = ty
+    out[o4 + 2] = tz
+    out[o4 + 3] = across
+  }
+}
+
+const _nMat = new THREE.Matrix3()
+function transformPosNormInto(chunk: FlatChunk, bucket: FlatBucket, pOff: number, base: BaseCacheEntry, matrix: THREE.Matrix4 | null) {
+  const srcP = base.pos
+  const srcN = base.norm
+  const len = srcP.length
+  const pos = chunk.pos
+  const norm = chunk.norm
+  let minX = bucket.minX
+  let minY = bucket.minY
+  let minZ = bucket.minZ
+  let maxX = bucket.maxX
+  let maxY = bucket.maxY
+  let maxZ = bucket.maxZ
+  if (!matrix) {
+    pos.set(srcP, pOff)
+    norm.set(srcN, pOff)
+    for (let i = 0; i < len; i += 3) {
+      const x = srcP[i]
+      const y = srcP[i + 1]
+      const z = srcP[i + 2]
+      if (x < minX) minX = x
+      if (x > maxX) maxX = x
+      if (y < minY) minY = y
+      if (y > maxY) maxY = y
+      if (z < minZ) minZ = z
+      if (z > maxZ) maxZ = z
+    }
+    bucket.minX = minX
+    bucket.minY = minY
+    bucket.minZ = minZ
+    bucket.maxX = maxX
+    bucket.maxY = maxY
+    bucket.maxZ = maxZ
+    return
+  }
+  const e = matrix.elements
+  const e0 = e[0], e1 = e[1], e2 = e[2]
+  const e4 = e[4], e5 = e[5], e6 = e[6]
+  const e8 = e[8], e9 = e[9], e10 = e[10]
+  const e12 = e[12], e13 = e[13], e14 = e[14]
+  if (e1 === 0 && e4 === 0 && e6 === 0 && e9 === 0) {
+    // Fast path for upright Y-rotation + scale + translation (the vast majority of placed architecture and props).
+    if (e2 === 0 && e8 === 0) {
+      const invX = e0 !== 0 ? 1 / e0 : 0
+      const invY = e5 !== 0 ? 1 / e5 : 0
+      const invZ = e10 !== 0 ? 1 / e10 : 0
+      const uniform = Math.abs(e0 - e5) < 1e-6 && Math.abs(e5 - e10) < 1e-6 && e0 > 0
+      if (uniform) {
+        norm.set(srcN, pOff)
+        for (let i = 0, d = pOff; i < len; i += 3, d += 3) {
+          const px = e0 * srcP[i] + e12
+          const py = e5 * srcP[i + 1] + e13
+          const pz = e10 * srcP[i + 2] + e14
+          pos[d] = px
+          pos[d + 1] = py
+          pos[d + 2] = pz
+          if (px < minX) minX = px
+          if (px > maxX) maxX = px
+          if (py < minY) minY = py
+          if (py > maxY) maxY = py
+          if (pz < minZ) minZ = pz
+          if (pz > maxZ) maxZ = pz
+        }
+      } else {
+        for (let i = 0, d = pOff; i < len; i += 3, d += 3) {
+          const px = e0 * srcP[i] + e12
+          const py = e5 * srcP[i + 1] + e13
+          const pz = e10 * srcP[i + 2] + e14
+          pos[d] = px
+          pos[d + 1] = py
+          pos[d + 2] = pz
+          if (px < minX) minX = px
+          if (px > maxX) maxX = px
+          if (py < minY) minY = py
+          if (py > maxY) maxY = py
+          if (pz < minZ) minZ = pz
+          if (pz > maxZ) maxZ = pz
+          const rx = srcN[i] * invX
+          const ry = srcN[i + 1] * invY
+          const rz = srcN[i + 2] * invZ
+          const nlSq = rx * rx + ry * ry + rz * rz
+          if (nlSq > 1e-24) {
+            const inv = 1 / Math.sqrt(nlSq)
+            norm[d] = rx * inv
+            norm[d + 1] = ry * inv
+            norm[d + 2] = rz * inv
+          } else {
+            norm[d] = 0
+            norm[d + 1] = 1
+            norm[d + 2] = 0
+          }
+        }
+      }
+      bucket.minX = minX
+      bucket.minY = minY
+      bucket.minZ = minZ
+      bucket.maxX = maxX
+      bucket.maxY = maxY
+      bucket.maxZ = maxZ
+      return
+    }
+    const detXZ = e0 * e10 - e2 * e8
+    if (Math.abs(detXZ) > 1e-12 && e5 !== 0) {
+      const invD = 1 / detXZ
+      const n0 = e10 * invD
+      const n2 = -e8 * invD
+      const n4 = 1 / e5
+      const n6 = -e2 * invD
+      const n8 = e0 * invD
+      for (let i = 0, d = pOff; i < len; i += 3, d += 3) {
+        const x = srcP[i]
+        const z = srcP[i + 2]
+        const px = e0 * x + e8 * z + e12
+        const py = e5 * srcP[i + 1] + e13
+        const pz = e2 * x + e10 * z + e14
+        pos[d] = px
+        pos[d + 1] = py
+        pos[d + 2] = pz
+        if (px < minX) minX = px
+        if (px > maxX) maxX = px
+        if (py < minY) minY = py
+        if (py > maxY) maxY = py
+        if (pz < minZ) minZ = pz
+        if (pz > maxZ) maxZ = pz
+        const nx = srcN[i]
+        const nz = srcN[i + 2]
+        const rx = n0 * nx + n6 * nz
+        const ry = n4 * srcN[i + 1]
+        const rz = n2 * nx + n8 * nz
+        const nlSq = rx * rx + ry * ry + rz * rz
+        if (nlSq > 1e-24) {
+          const inv = 1 / Math.sqrt(nlSq)
+          norm[d] = rx * inv
+          norm[d + 1] = ry * inv
+          norm[d + 2] = rz * inv
+        } else {
+          norm[d] = 0
+          norm[d + 1] = 1
+          norm[d + 2] = 0
+        }
+      }
+      bucket.minX = minX
+      bucket.minY = minY
+      bucket.minZ = minZ
+      bucket.maxX = maxX
+      bucket.maxY = maxY
+      bucket.maxZ = maxZ
+      return
+    }
+  }
+  _nMat.getNormalMatrix(matrix)
+  const ne = _nMat.elements
+  const n0 = ne[0], n1 = ne[1], n2 = ne[2]
+  const n3 = ne[3], n4 = ne[4], n5 = ne[5]
+  const n6 = ne[6], n7 = ne[7], n8 = ne[8]
+  for (let i = 0, d = pOff; i < len; i += 3, d += 3) {
+    const x = srcP[i]
+    const y = srcP[i + 1]
+    const z = srcP[i + 2]
+    const px = e0 * x + e4 * y + e8 * z + e12
+    const py = e1 * x + e5 * y + e9 * z + e13
+    const pz = e2 * x + e6 * y + e10 * z + e14
+    pos[d] = px
+    pos[d + 1] = py
+    pos[d + 2] = pz
+    if (px < minX) minX = px
+    if (px > maxX) maxX = px
+    if (py < minY) minY = py
+    if (py > maxY) maxY = py
+    if (pz < minZ) minZ = pz
+    if (pz > maxZ) maxZ = pz
+    const nx = srcN[i]
+    const ny = srcN[i + 1]
+    const nz = srcN[i + 2]
+    const rx = n0 * nx + n3 * ny + n6 * nz
+    const ry = n1 * nx + n4 * ny + n7 * nz
+    const rz = n2 * nx + n5 * ny + n8 * nz
+    const nlSq = rx * rx + ry * ry + rz * rz
+    if (nlSq > 1e-24) {
+      const inv = 1 / Math.sqrt(nlSq)
+      norm[d] = rx * inv
+      norm[d + 1] = ry * inv
+      norm[d + 2] = rz * inv
+    } else {
+      norm[d] = 0
+      norm[d + 1] = 1
+      norm[d + 2] = 0
+    }
+  }
+  bucket.minX = minX
+  bucket.minY = minY
+  bucket.minZ = minZ
+  bucket.maxX = maxX
+  bucket.maxY = maxY
+  bucket.maxZ = maxZ
+}
+
+const CHUNK_VERTS = 4096
+function allocChunk(bucket: FlatBucket, minVerts: number): FlatChunk {
+  const cap = minVerts > CHUNK_VERTS ? minVerts : CHUNK_VERTS
+  const chunk: FlatChunk = {
+    pos: new Float32Array(cap * 3),
+    norm: new Float32Array(cap * 3),
+    uv: new Float32Array(cap * 2),
+    color: bucket.hasColor ? new Float32Array(cap * 3) : null,
+    grain: bucket.hasGrain ? new Float32Array(cap * 4) : null,
+    sway: bucket.hasSway ? new Float32Array(cap) : null,
+    count: 0,
+    cap,
+  }
+  bucket.chunks.push(chunk)
+  return chunk
+}
+
+function createFlatBucket(material: THREE.Material): FlatBucket {
+  return {
+    chunks: [],
+    hasColor: !!material.vertexColors,
+    hasGrain: !!material.userData.wood,
+    hasSway: !!material.userData.sway,
+    count: 0,
+    minX: Infinity,
+    minY: Infinity,
+    minZ: Infinity,
+    maxX: -Infinity,
+    maxY: -Infinity,
+    maxZ: -Infinity,
+    skipSightRanges: [],
+  }
+}
+
+function joinChunks(chunks: FlatChunk[], total: number, itemSize: number, pick: (c: FlatChunk) => Float32Array): Float32Array {
+  if (chunks.length === 1) return pick(chunks[0]).subarray(0, total * itemSize)
+  const out = new Float32Array(total * itemSize)
+  let offset = 0
+  for (let i = 0; i < chunks.length; i++) {
+    const c = chunks[i]
+    const n = c.count * itemSize
+    out.set(pick(c).subarray(0, n), offset)
+    offset += n
   }
   return out
 }
 
 // Anything geometry can be poured into: a Batch, or a Batch seen through an object's frame.
 export interface Sink {
-  add(geo: THREE.BufferGeometry, material: THREE.Material, matrix?: THREE.Matrix4 | null, opts?: AddOptions): THREE.BufferGeometry
+  add(geo: THREE.BufferGeometry, material: THREE.Material, matrix?: THREE.Matrix4 | null, opts?: AddOptions): THREE.BufferGeometry | null
 }
 
 // Static geometry merged by material: one draw call (plus its shadow) per material for the whole set.
 export class Batch implements Sink {
-  buckets = new Map<THREE.Material, THREE.BufferGeometry[]>()
+  buckets = new Map<THREE.Material, FlatBucket>()
   vertices = 0
-  add(geo: THREE.BufferGeometry, material: THREE.Material, matrix: THREE.Matrix4 | null = null, { uv = "planar", r = 1, extra = null, flat = false }: AddOptions = {}) {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone()
-    if (flat) g.computeVertexNormals()
-    const orig = uv === "radial" && g.attributes.uv ? (g.attributes.uv.array as ArrayLike<number>) : null
-    const grain = material.userData.wood ? woodGrain(geo, g, matrix, uv) : null
-    if (matrix) g.applyMatrix4(matrix)
-    if (uv === "planar" || uv === "radial") surfaceUV(g, uv, r, orig)
-    // A material shaded by its vertices (`shade` on an image: the mossy foot of a tree) keeps each piece's colours, and
-    // a piece that brings none is white, so every piece of the material has the attribute and they merge.
-    const shaded = material.vertexColors
-    for (const k of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(k) && !(shaded && k === "color")) g.deleteAttribute(k)
-    if (shaded && !g.attributes.color) g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3))
-    if (!g.attributes.uv) g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2))
-    if (grain) g.setAttribute("grain", new THREE.BufferAttribute(grain, 4))
-    if (material.userData.sway) {
-      const s = new Float32Array(g.attributes.position.count)
-      if (extra) for (let i = 0; i < s.length; i++) s[i] = extra(g, i)
-      g.setAttribute("sway", new THREE.BufferAttribute(s, 1))
-    }
+  constructor(private keepPieces = false) {}
+  add(geo: THREE.BufferGeometry, material: THREE.Material, matrix: THREE.Matrix4 | null = null, { uv = "planar", r = 1, extra = null, flat = false, skipSight = false }: AddOptions = {}) {
+    const base = getBaseEntry(geo, flat)
+    const count = base.count
     let bucket = this.buckets.get(material)
     if (!bucket) {
-      bucket = []
+      bucket = createFlatBucket(material)
       this.buckets.set(material, bucket)
     }
-    bucket.push(g)
-    this.vertices += g.attributes.position.count
+    let chunk = bucket.chunks.length ? bucket.chunks[bucket.chunks.length - 1] : null
+    if (!chunk || chunk.count + count > chunk.cap) chunk = allocChunk(bucket, count)
+    const start = chunk.count
+    const globalStart = bucket.count
+    const pOff = start * 3
+    const uOff = start * 2
+
+    if (chunk.grain) computeWoodGrainInto(chunk.grain, start * 4, geo, base, matrix, uv)
+    transformPosNormInto(chunk, bucket, pOff, base, matrix)
+
+    if (uv === "planar" || uv === "radial") {
+      computeSurfaceUVInto(chunk.uv, uOff, chunk.pos, chunk.norm, pOff, count, uv, r, uv === "radial" ? base.uv : null)
+    } else if (base.uv) {
+      chunk.uv.set(base.uv, uOff)
+    } else {
+      chunk.uv.fill(0, uOff, uOff + count * 2)
+    }
+
+    // A material shaded by its vertices (`shade` on an image: the mossy foot of a tree) keeps each piece's colours, and
+    // a piece that brings none is white, so every piece of the material has the attribute and they merge.
+    if (chunk.color) {
+      if (base.color) chunk.color.set(base.color, pOff)
+      else chunk.color.fill(1, pOff, pOff + count * 3)
+    }
+
+    if (chunk.sway) {
+      if (extra) {
+        const stub = {
+          attributes: {
+            position: new THREE.BufferAttribute(chunk.pos.subarray(pOff, pOff + count * 3), 3),
+            normal: new THREE.BufferAttribute(chunk.norm.subarray(pOff, pOff + count * 3), 3),
+            uv: new THREE.BufferAttribute(chunk.uv.subarray(uOff, uOff + count * 2), 2),
+          },
+        } as unknown as THREE.BufferGeometry
+        for (let i = 0; i < count; i++) chunk.sway[start + i] = extra(stub, i)
+      } else {
+        chunk.sway.fill(0, start, start + count)
+      }
+    }
+
+    if (skipSight) bucket.skipSightRanges.push(globalStart, globalStart + count)
+    chunk.count = start + count
+    bucket.count = globalStart + count
+    this.vertices += count
+
+    if (!this.keepPieces) return null
+    const g = new THREE.BufferGeometry()
+    g.setAttribute("position", new THREE.BufferAttribute(chunk.pos.slice(pOff, pOff + count * 3), 3))
     return g
   }
   // Seen through a frame: every placement is premultiplied by it (an object's position and yaw in the set).
   framed(frame: THREE.Matrix4): Sink {
+    const tmp = new THREE.Matrix4()
     return {
-      add: (geo, material, matrix = null, opts) => this.add(geo, material, matrix ? frame.clone().multiply(matrix) : frame.clone(), opts),
+      add: (geo, material, matrix = null, opts) => this.add(geo, material, matrix ? tmp.multiplyMatrices(frame, matrix) : frame, opts),
     }
   }
   flush(parent: THREE.Object3D, { cast = true, receive = true } = {}) {
     const meshes: THREE.Mesh[] = []
-    for (const [material, geos] of this.buckets) {
-      if (!geos.length) continue
-      const merged = mergeGeometries(geos, false)
-      if (!merged) throw new Error(`Unable to merge ${material.name || "geometry"}`)
-      for (const g of geos) g.dispose()
-      merged.computeBoundingSphere()
+    for (const [material, bucket] of this.buckets) {
+      const count = bucket.count
+      if (!count) continue
+      const chunks = bucket.chunks
+      const merged = new THREE.BufferGeometry()
+      merged.setAttribute("position", new THREE.BufferAttribute(joinChunks(chunks, count, 3, (c) => c.pos), 3))
+      merged.setAttribute("normal", new THREE.BufferAttribute(joinChunks(chunks, count, 3, (c) => c.norm), 3))
+      merged.setAttribute("uv", new THREE.BufferAttribute(joinChunks(chunks, count, 2, (c) => c.uv), 2))
+      if (bucket.hasColor) merged.setAttribute("color", new THREE.BufferAttribute(joinChunks(chunks, count, 3, (c) => c.color!), 3))
+      if (bucket.hasGrain) merged.setAttribute("grain", new THREE.BufferAttribute(joinChunks(chunks, count, 4, (c) => c.grain!), 4))
+      if (bucket.hasSway) merged.setAttribute("sway", new THREE.BufferAttribute(joinChunks(chunks, count, 1, (c) => c.sway!), 1))
+      merged.boundingBox = new THREE.Box3(new THREE.Vector3(bucket.minX, bucket.minY, bucket.minZ), new THREE.Vector3(bucket.maxX, bucket.maxY, bucket.maxZ))
+      const hx = (bucket.maxX - bucket.minX) * 0.5
+      const hy = (bucket.maxY - bucket.minY) * 0.5
+      const hz = (bucket.maxZ - bucket.minZ) * 0.5
+      merged.boundingSphere = new THREE.Sphere(
+        new THREE.Vector3(bucket.minX + hx, bucket.minY + hy, bucket.minZ + hz),
+        Math.sqrt(hx * hx + hy * hy + hz * hz)
+      )
       // The CPU copy is not needed once the GPU has it: nothing raycasts or rebuilds the statics.
       for (const a of Object.values(merged.attributes)) (a as THREE.BufferAttribute).onUpload(dropArray)
       const m = new THREE.Mesh(merged, material)
@@ -324,11 +757,11 @@ export class Frame {
   }
 }
 
-export function canvasTexture(w: number, h: number, paint: (c: CanvasRenderingContext2D, w: number, h: number) => void, srgb = true) {
+export function canvasTexture(w: number, h: number, paint: (c: CanvasRenderingContext2D, w: number, h: number) => void, srgb = true, readFrequently = false) {
   const c = document.createElement("canvas")
   c.width = w
   c.height = h
-  paint(c.getContext("2d")!, w, h)
+  paint(c.getContext("2d", readFrequently ? { willReadFrequently: true } : undefined)!, w, h)
   const t = new THREE.CanvasTexture(c)
   if (srgb) t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 8

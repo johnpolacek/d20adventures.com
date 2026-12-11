@@ -5,6 +5,7 @@
 // rule, so a ring inside another is a dry island in it.
 
 import type * as THREE from "three"
+import type { FlatBucket } from "@d20/stage/kit/geometry"
 import type { MaterialSpec } from "@d20/stage/spec/set"
 
 // A cell is half a metre across: a pier plank is wider, and the rings are drawn to a third of a metre in the end.
@@ -28,14 +29,11 @@ const NOT_FLOOR = new Set<MaterialSpec["type"]>(["foliage", "mist", "glow", "fir
 type Ring = [number, number][]
 
 // A triangle's cells whose centre it covers, each with the height of the triangle there.
-function cover(g: THREE.BufferGeometry, up: boolean, x0: number, z0: number, w: number, d: number, visit: (cell: number, y: number) => void) {
-  const p = g.attributes.position.array as ArrayLike<number>
-  const index = g.index?.array
-  const n = index ? index.length : p.length / 3
+function cover(p: ArrayLike<number>, n: number, up: boolean, x0: number, z0: number, w: number, d: number, visit: (cell: number, y: number) => void) {
   for (let t = 0; t < n; t += 3) {
-    const a = (index ? index[t] : t) * 3
-    const b = (index ? index[t + 1] : t + 1) * 3
-    const c = (index ? index[t + 2] : t + 2) * 3
+    const a = t * 3
+    const b = a + 3
+    const c = a + 6
     const [ax, ay, az, bx, by, bz, cx, cy, cz] = [p[a], p[a + 1], p[a + 2], p[b], p[b + 1], p[b + 2], p[c], p[c + 1], p[c + 2]]
     // The area of the triangle seen from above, signed: it faces up when the corners run one way round.
     const area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az)
@@ -143,7 +141,7 @@ function simplify(ring: Ring, tolerance: number): Ring {
  * `buckets` are the build's geometry by material, `materials` the set's own. Where a river is the hole in the ground and
  * its water lies a hand below the bank, the rings follow the bank, and a pier's boards or a boat's deck over it are holes.
  */
-export function waterRings(buckets: Iterable<[THREE.Material, THREE.BufferGeometry[]]>, materials: Record<string, MaterialSpec>, box: readonly [number, number, number, number]): Ring[] {
+export function waterRings(buckets: Iterable<[THREE.Material, FlatBucket]>, materials: Record<string, MaterialSpec>, box: readonly [number, number, number, number]): Ring[] {
   let [x0, z0] = box
   let w = Math.max(1, Math.ceil((box[2] - x0) / CELL))
   let d = Math.max(1, Math.ceil((box[3] - z0) / CELL))
@@ -158,18 +156,18 @@ export function waterRings(buckets: Iterable<[THREE.Material, THREE.BufferGeomet
   }
   const all = [...buckets]
   const surface = new Float32Array(w * d).fill(Number.NEGATIVE_INFINITY)
-  for (const [m, geos] of all) {
+  for (const [m, bucket] of all) {
     if (materials[m.name]?.type !== "water") continue
-    for (const g of geos) cover(g, true, x0, z0, w, d, (cell, y) => (surface[cell] = Math.max(surface[cell], y)))
+    for (const chunk of bucket.chunks) cover(chunk.pos, chunk.count, true, x0, z0, w, d, (cell, y) => (surface[cell] = Math.max(surface[cell], y)))
   }
   // What lies over the water, and the highest bed under it.
   const over = new Uint8Array(w * d)
   const bed = new Float32Array(w * d).fill(Number.NEGATIVE_INFINITY)
-  for (const [m, geos] of all) {
+  for (const [m, bucket] of all) {
     const type = materials[m.name]?.type
     if (type === "water" || (type && NOT_FLOOR.has(type))) continue
-    for (const g of geos)
-      cover(g, true, x0, z0, w, d, (cell, y) => {
+    for (const chunk of bucket.chunks)
+      cover(chunk.pos, chunk.count, true, x0, z0, w, d, (cell, y) => {
         if (surface[cell] === Number.NEGATIVE_INFINITY) return
         if (y >= surface[cell] - LEVEL) {
           if (y <= STANDS_BELOW) over[cell] = 1

@@ -52,17 +52,21 @@ export function corbels(b: Sink, mat: THREE.Material, x: number, z: number, y: n
 // A window cut into the wall: a black void, a moulded frame and a sill.
 export function opening(b: Sink, voidMat: THREE.Material, trim: THREE.Material, m: THREE.Matrix4, w: number, h: number, pointed = false, depth = 0.7, frame = 0.38) {
   const f = new Frame(b, m)
-  const inner = archOutline(w, h, pointed)
-  const outer = archOutline(w + frame * 2, h + frame, pointed)
-  f.shape(voidMat, inner, 0.3, M4(0, 0, -0.2))
-  f.shape(
-    trim,
-    outer.map(([x, y]) => [x, y - frame * 0.5] as [number, number]),
-    depth,
-    M4(0, 0, -depth + 0.35),
-    0,
-    [inner]
-  )
+  const key = `${w}-${h}-${pointed ? 1 : 0}-${depth}-${frame}`
+  const innerGeo = G(`openIn:${key}`, () => {
+    const inner = archOutline(w, h, pointed)
+    const s = new THREE.Shape(inner.map((p) => new THREE.Vector2(...p)))
+    return new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: false, bevelSize: 0, bevelThickness: 0, bevelSegments: 1, curveSegments: 24 })
+  })
+  const outerGeo = G(`openOut:${key}`, () => {
+    const inner = archOutline(w, h, pointed)
+    const outer = archOutline(w + frame * 2, h + frame, pointed)
+    const s = new THREE.Shape(outer.map(([x, y]) => new THREE.Vector2(x, y - frame * 0.5)))
+    s.holes.push(new THREE.Path(inner.map((p) => new THREE.Vector2(...p))))
+    return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, bevelSize: 0, bevelThickness: 0, bevelSegments: 1, curveSegments: 24 })
+  })
+  f.geo(voidMat, innerGeo, M4(0, 0, -0.2))
+  f.geo(trim, outerGeo, M4(0, 0, -depth + 0.35))
   f.box(trim, 0, -frame * 0.5 - 0.15, 0.2, w + frame * 2 + 0.4, 0.3, 0.5)
 }
 // A hanging banner, top edge at y, swaying most at its foot; optionally on an iron rod with ball finials.

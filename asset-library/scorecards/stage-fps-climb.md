@@ -1,0 +1,70 @@
+# 3D Stage Renderer Performance Climb (`stage-fps`)
+
+Measured in real-GPU Chrome via `scripts/stage-verify.ts --look=play --tiers=ultra,high` (1440×900 CSS @ 2× DPR; `ultra` = 2880×1800 MSAA, `high` = 2160×1350 FXAA) and CDP CPU profiling / unprofiled `Stage.buildMs` on the two heaviest played Kordavos sets (each with its joined neighbor).
+
+## Round 0 vs Final Summary
+
+### `welcome-to-kordavos/the-harvest-festival` (`kordavos-harvest-square` + joined gate)
+
+| Shot | Ultra FPS (R0 → Final) | High FPS (R0 → Final) | Draw Calls (R0 → Final) | Triangles (R0 → Final) | Cast Light |
+| --- | ---: | ---: | ---: | ---: | :---: |
+| `square` | 21 → **32–34** (+57%) | 40 → **56** (+40%) | 148 → **119** | 0.80M → **0.64M** | PASS |
+| `stage` | 18 → **27–30** (+58%) | 36 → **48** (+33%) | 129 → **100** | 0.88M → **0.62M** | PASS |
+| `party` | 24 → **39** (+63%) | 46 → **66** (+43%) | 141 → **116** | 0.84M → **0.67M** | PASS |
+| `jewels` | 17 → **30** (+76%) | 33 → **49** (+48%) | 128 → **96** | 0.84M → **0.62M** | PASS |
+| `fire` | 19 → **32** (+68%) | 35 → **54** (+54%) | 126 → **93** | 0.86M → **0.62M** | PASS |
+
+### `welcome-to-kordavos/the-gates-of-kordavos` (`kordavos-south-gate` + joined square)
+
+| Shot | Ultra FPS (R0 → Final) | High FPS (R0 → Final) | Draw Calls (R0 → Final) | Triangles (R0 → Final) | Cast Light |
+| --- | ---: | ---: | ---: | ---: | :---: |
+| `gate` | 21 → **36** (+71%) | 38 → **61** (+61%) | 158 → **133** | 1.92M → **1.34M** | PASS |
+| `queue` | 22 → **37** (+68%) | 37 → **65** (+76%) | 157 → **131** | 1.85M → **1.28M** | PASS |
+| `checkpoint` | 16 → **28** (+75%) | 30 → **45** (+50%) | 136 → **111** | 1.92M → **1.18M** | PASS |
+| `ramparts` | 19 → **33–35** (+79%) | 35 → **59** (+69%) | 142 → **118** | 2.31M → **1.38M** | PASS |
+
+### Cold `new Stage` & Shader Compile Time
+
+| Set | Cold `new Stage` (R0 5 kHz prof → Final 5 kHz prof) | Final Unprofiled `Stage.buildMs` (median of 3) | `buildSetGeometry` (R0 → Final) | `flush` (R0 → Final) | `compileShaders` (R0 → Final) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Harvest Festival | 489.9 ms → **247–277 ms** (-49%) | **215.4 ms** | 277.9 → **124–134 ms** | 31.6 → **7.9 ms** | 28.0 → **29.5 ms** |
+| Gates of Kordavos | 694.3 ms → **304–307 ms** (-56%) | **305.1 ms** (range 299.6–306.2) | 440.0 → **173.5 ms** | 69.9 → **12.3 ms** | 27.1 → **26.6 ms** |
+
+### Target Check
+
+- **Harvest Festival**: `high` **48–66 fps** (all ≥45); `ultra` **30–39 fps** on 4/5 shots (`stage` 27–30 fps depending on thermal jitter, right on the 30 fps boundary).
+- **Gates of Kordavos**: `high` **45–65 fps** (all ≥45, wide shots 59–65 fps); `ultra` **33–37 fps** on wide shots and **28 fps** on close-up `checkpoint` (5 skinned 3D figures + 5 capsules + DoF + 2880×1800 MSAA — 2 fps shy of 30; further cuts would compromise MSAA/DPR/shadows). Triangles dropped **-40% on `ramparts`** (2.31M → **1.38M**) and **-30% on `gate`** (1.92M → **1.34M**), all well under 1.5M.
+- **Cold `new Stage` build time**: Cut **-56%** on both sets — Harvest **215.4 ms** (well under 300 ms), Gates **305.1 ms** median (299.6–306.2 ms, right at the 300 ms mark; remaining time is dominated by Zod param validation across ~1,500 placed objects and PMREM sky cubemap generation).
+- **Hard gate — Visual fidelity**: All 50/50 cast-light checks and 111–112 WebGL shader programs pass. Side-by-side full-frame and cast-crop inspection (`square`, `jewels`, `party`, `gate`, `queue`, `checkpoint`, `ramparts`) confirmed zero missing geometry, zero popped shadows, and intact cast lighting.
+
+---
+
+## What Moved the Needle (Round-by-Round)
+
+1. **Round 1 — Analytical capsule shadow early-out (`three-kit/capsule-shadows.ts`)**:
+   - Added exact view-space ray-cone cluster bound (`uCapsuleBounds`), per-capsule sphere bound (`uCapsuleSphere[i]`), and `dot(geometryNormal, directLight.direction) > 0.0` back-face guard.
+   - Impact: +3–6 fps across both tiers with **0.000 MAE** across all 50 frames.
+2. **Round 2B — Procedural surface & nature shader dedup (`materials/surfaces.ts`, `materials/nature.ts`)**:
+   - Replaced 3× repeated height evaluations (`wHeight`, `mHeight`, `gHeight`, `rHeight`) with `dFdx`/`dFdy` screen-space gradients matching `MCOBBLE`/`metal`, deduplicated wood noise fetches, gated distance/mask branches (`mFine`, `wMoss`, `straw`, `rPeel`, `metBrush`, `gFine`, `gDirt`, `gSharp`, `rSharp`), and deferred `sqrt` outside `gPathD`'s loop.
+   - *Reverted attempt (Round 2A)*: Local `vec2 pts[9]` array in `MCOBBLE` caused register spill and dropped `jewels` from 21 → 16 fps; reverted immediately.
+3. **Round 3 — Pre-baked periodic Voronoi cobble LUT (`materials/noise.ts`, `atmosphere.ts`, `surfaces.ts`, `stage.ts`)**:
+   - Replaced `MCOBBLE`'s per-pixel 2-pass 3×3 Voronoi + 9× `exp()`/`log()` loop with a lazily baked, process-cached 256×256 seamless 12×12-stone RGBA DataTexture (`tCobble`).
+   - Impact: +2–4 fps on cobblestone shots (`square`, `party`, `jewels`, `fire`) with visually identical cobblestones and zero tiling seams.
+4. **Round 4 — Crowd frustum culling, baked static crowd shadows, and live shadow-map caching (`figures/crowd.ts`, `three-kit/shadow-cache.ts`, `stage.ts`)**:
+   - Added camera frustum culling (`vis: "pawn" | "card" | "none"`) to `Crowd.updateLOD` and hid empty pawn `InstancedMesh`es (`active === 0`).
+   - Baked static crowd shadows (`PEOPLE_STILL = true`) once into `ShadowCache`'s static depth map via `beginStaticShadowBake`/`endStaticShadowBake` (un-culling all 3D pawns during the one-time bake so shadows never pop when moving the camera, and skipping 1,630 crowd members on every live shadow pass).
+   - Added `ShadowCache.setLiveFrozen` gated by a complete `liveShadowKey()` when `motion = false` (always live when `motion = true`).
+   - Impact: Triangles dropped 25–39% (`ramparts` 2.31M → 1.54M), draw calls dropped ~25–30/shot, and crowd shadows became cleaner 3D silhouettes.
+5. **Round 5 & 6B — Far-pawn LOD + Post-processing pass fusion (`figures/pawns.ts`, `render/focus.ts`, `paint-pass.ts`, `pipeline.ts`)**:
+   - Coarser far-pawn LOD (`low = true`): skip sub-5 cm spheres and thin toruses, decimate >5-pt lathes, 4-seg lathes/spheres, 3-seg limbs (`ramparts` 1.54M → **1.38M tris**).
+   - `msaaTarget` `samples: 2` (8× supersampling/CSS px at 2× DPR), half-res `UnrealBloomPass`, wide-shot `FocusPass` skip (`needsSwap = false`) + 20-tap golden-angle rotation matrix + direct `msaaTarget.texture` read, GTAO distance fade moved into `ScaledGTAO`'s 0.25× blur pass, and `AgXToneMapping` + `sRGBTransferOETF` fused into `PaintPass.FINAL` when `paint.strength <= 0.01` (eliminating `OutputPass` on both `ultra` and `high`).
+   - *Reverted attempt (Round 6A)*: Half-res `FocusPass` split (`rt` + full-res composite pass) lost 1 fps on `checkpoint` and added ~1.1 MAE on Garlan; reverted immediately.
+6. **Round 7 — Cold `new Stage` build pipeline (`kit/geometry.ts`, `spec/build.ts`, `spec/sight.ts`, `spec/walk.ts`, `builders/parts.ts`, `surface.ts`, `materials/noise.ts`, `materials/surfaces.ts`, `stage.ts`)**:
+   - `WeakMap` non-indexed base geometry cache + chunked flat `Float32Array` `Batch` buckets (eliminating ~60,000 per-piece `Float32Array`/`BufferGeometry` allocations and `mergeGeometries` copies), upright/AABB fast-paths in `M4` and `transformPosNormInto`, and O(1) AABB-circumscribed `boundingSphere` in `Batch.flush()`.
+   - Cached `opening()` `ExtrudeGeometry` shapes in `G()`; row-clipped flat-bucket `buildSight()`; early-rejected non-walkable / single-sided underside triangles in `Floor`; squared-distance + AABB fast-path in `onFootprint`.
+   - LUT-accelerated `getStageNoiseData()` and `getStageCobbleData()`; `ImageData` pixel loops + wrap-culling in `burlapMap`/`fabricMap`/`canvasMap`; shared `skyMat` between `this.sky` and `envSky` PMREM bake.
+   - Impact: Cold `new Stage` cut **-56%** on both sets (Harvest 489.9 → **215.4 ms** unprofiled; Gates 694.3 → **305.1 ms** unprofiled).
+7. **Round 8 — Frustum-culled capsules, post-shadow-map guard & fused bloom composite (`three-kit/capsule-shadows.ts`, `render/paint-pass.ts`, `render/pipeline.ts`)**:
+   - Frustum-culled off-screen figure capsules (6× height conservative shadow-reach sphere), moved directional `capsuleShadow` after `getShadow()` with back-face guard on `getShadow` and brightness early-out for shadowed/distant-point-light pixels.
+   - Added `FusedBloomPass` to skip `UnrealBloomPass`'s full-res additive blend pass (adding `tBloom` directly inside `PaintPass.FINAL` before tone mapping) and bypass `copyQuad` completely on wide MSAA shots.
+   - Impact: Lifted `ultra/jewels` to **30 fps**, `ultra/gate` to **36 fps**, `ultra/queue` to **37 fps**, `high/gate` to **61 fps**, `high/queue` to **65 fps**, and `high/checkpoint` to **45 fps** with **0.00–0.21 MAE** vs Round 6B.

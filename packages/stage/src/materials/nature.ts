@@ -66,16 +66,6 @@ vec3 rW(vec3 n){ vec3 w = pow(abs(n), vec3(4.0)); return w / max(w.x + w.y + w.z
 vec4 rTri(vec3 p, vec3 w, float s){
  vec3 q = p * s + vec3(rSeed * .17, rSeed * .29, rSeed * .41);
  return sNoise(q.yz) * w.x + sNoise(q.xz) * w.y + sNoise(q.xy) * w.z;
-}
-float rHeight(vec3 p, vec3 w, float moss, float sharp){
- vec4 lo = rTri(p, w, .16 * rScale);
- vec4 hi = rTri(p + vec3(lo.rg * .32, lo.r * .24), w, .68 * rScale);
- float strata = sin((p.y + lo.r * 1.5 + lo.g * .45) * 5.2 * rScale) * .5 + .5;
- float crack = (1.0 - smoothstep(.02, .11, lo.a)) * smoothstep(.34, .7, lo.r);
- crack = max(crack, (1.0 - smoothstep(.015, .07, hi.a)) * smoothstep(.45, .78, lo.g) * .45 * sharp);
- float h = lo.r * .56 + lo.g * .18 + strata * .12 + hi.r * .14 * sharp - crack * .26;
- float tuft = hi.g * .55 + hi.r * .45;
- return mix(h, .56 + tuft * .24, moss * .8);
 }`
       )
       .replace(
@@ -101,20 +91,24 @@ rStone *= 1.0 - .3 * smoothstep(.44, .82, sNoise(vec2((rP.x + rP.z) * .42, rP.y 
 rStone = mix(rStone, rStone * vec3(.92, 1.0, .95) * 1.18, smoothstep(.54, .82, rMid.g) * .4);
 rStone *= 1.0 - .42 * rCrack * (.45 + .55 * rSharp);
 float rLich = smoothstep(.66, .82, 1.0 - rHi.b) * smoothstep(.42, .72, rMid.r) * (1.0 - rMoss) * rLichenAmt;
-rLich = max(rLich, smoothstep(.74, .88, 1.0 - rTri(rP, rWt, 1.45 * rScale).b) * smoothstep(.48, .76, rLo.r) * (1.0 - rMoss) * rLichenAmt * .75 * rSharp);
+if (rSharp > 0.001 && rMoss < 0.999 && rLichenAmt > 0.0) {
+ rLich = max(rLich, smoothstep(.74, .88, 1.0 - rTri(rP, rWt, 1.45 * rScale).b) * smoothstep(.48, .76, rLo.r) * (1.0 - rMoss) * rLichenAmt * .75 * rSharp);
+}
 rStone = mix(rStone, rLichen, rLich * .52);
 vec3 rMossC = mix(rMossDark, rMossLit, smoothstep(.28, .74, rMid.g) * (.55 + .45 * rUp));
 rMossC *= .86 + .28 * rHi.r;
 vec3 rCol = mix(rStone, rMossC, rMoss);
 rCol *= mix(.45, 1.0, smoothstep(0.0, .9, rP.y));
+float rStrata = sin((rP.y + rLo.r * 1.5 + rLo.g * .45) * 5.2 * rScale) * .5 + .5;
+float rH = mix(rLo.r * .56 + rLo.g * .18 + rStrata * .12 + rHi.r * .14 * rSharp - rCrack * .26, .56 + (rHi.g * .55 + rHi.r * .45) * .24, rMoss * .8);
 diffuseColor.rgb *= rCol;`
       )
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(mix(.80 + (rHi.r - .5) * .16 + rCrack * .16 - rLich * .1, .98, rMoss), .55, 1.0);")
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
-{ vec3 dx = dFdx(rP), dy = dFdy(rP); float h0 = rHeight(rP, rWt, rMoss, rSharp);
- normal = nPerturb(-vViewPosition, normal, vec2(rHeight(rP + dx, rWt, rMoss, rSharp) - h0, rHeight(rP + dy, rWt, rMoss, rSharp) - h0) * rRelief * (.38 + .62 * rSharp), faceDirection); }`
+{ vec2 rDh = vec2(dFdx(rH), dFdy(rH));
+  normal = nPerturb(-vViewPosition, normal, rDh * rRelief * (.38 + .62 * rSharp), faceDirection); }`
       )
   })
 }
@@ -200,10 +194,10 @@ ${PERTURB}
 uniform vec2 gPath[GPATH]; uniform float gPathW; uniform vec4 gPathBox;
 // How far a point lies from the path's line.
 float gPathD(vec2 p){
- float d = 1e4;
- if (p.x < gPathBox.x || p.y < gPathBox.y || p.x > gPathBox.z || p.y > gPathBox.w) return d;
- for (int i = 0; i < GPATH - 1; i++){ vec2 a = gPath[i], ab = gPath[i + 1] - a; float t = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0); d = min(d, length(p - a - ab * t)); }
- return d;
+ if (p.x < gPathBox.x || p.y < gPathBox.y || p.x > gPathBox.z || p.y > gPathBox.w) return 1e4;
+ float d2 = 1e8;
+ for (int i = 0; i < GPATH - 1; i++){ vec2 a = gPath[i], ab = gPath[i + 1] - a; float t = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0); vec2 q = p - a - ab * t; d2 = min(d2, dot(q, q)); }
+ return sqrt(d2);
 }
 // 1 on the trodden earth, 0 off it. The half width swells and narrows along the way, the edge wanders over a metre or
 // so and frays at the scale of a hand, and tongues of grass reach in from the verges.
@@ -247,20 +241,6 @@ vec3 gDirtC(vec2 p, float sharp){
  return gSoilCol * mix(1.0, .72 + .48 * hi.r, sharp) * (.8 + .35 * n.r) * (1.0 - .22 * crack);
 }
 float gDirtMask(vec2 p){ return smoothstep(.58, .72, sWarp(p * .055 + vec2(.33, .19) + gSeed * .07) + gDirtAmt * .6 - .2); }
-float gHeight(vec2 p, float dirt, float sharp){
- vec4 mid = sNoise(p * .42 + gSeed * .09);
- vec4 hi = sNoise(p * 2.1 + mid.rg * .08);
- float blades = hi.r * .55 + hi.g * .45;
- float clump = mid.r * .65 + mid.g * .35;
- float peb = gPebble(p, 3.2, gPebbles * (.12 + dirt * .6)).y;
- float soilCrack = (1.0 - smoothstep(.02, .11, mid.a)) * smoothstep(.35, .75, mid.r);
- float h = mix(blades * .5 + clump * .5, mid.g * .32 + hi.r * .15 - soilCrack * .22, dirt) * sharp + peb * 1.6;
-#if defined(GPATH) || defined(GWORN)
- // Trodden earth is uneven: scuffs and hollows a hand to a stride across.
- h += dirt * (mid.r * .85 + (1.0 - mid.b) * .35);
-#endif
- return h;
-}
 // The path's own mask is taken once, at the pixel: its neighbours' would change the relief by less than a pixel shows.
 // So is a worn patch's.
 #if defined(GPATH) && defined(GWORN)
@@ -283,7 +263,7 @@ float gMid = 1.0 - smoothstep(.06, .4, gFoot);
 float gBig = sWarp(gP * .018 + gSeed * .13);
 vec4 gMacro = sNoiseDual(gP * .065 + gSeed * .19);
 vec4 gTuft = sNoise(gP * .42 + gMacro.rg * .12 + gSeed * .09);
-vec4 gFine = sNoise(gP * 2.1 + gTuft.rg * .08);
+vec4 gFine = gSharp > 0.001 ? sNoise(gP * 2.1 + gTuft.rg * .08) : vec4(.5);
 vec3 gCol = mix(gDark, gGrass, smoothstep(.28, .72, gBig));
 gCol = mix(gCol, gMoss, smoothstep(.5, .72, gMacro.r) * .75);
 gCol = mix(gCol, gDry, smoothstep(.58, .8, gMacro.g) * .55);
@@ -298,37 +278,50 @@ float gTrod = gPd < gPathW * 1.3 ? gPathMask(gP, gPd) : 0.0;
 float gBare = gWornMask(gP);
 #endif
 float gDirt = G_DIRT(gP);
-vec3 gSoil = gDirtC(gP, gSharp);
-#ifdef GPATH
-// Down the middle the earth is packed, a shade paler, with darker scuffed hollows in it.
-gSoil *= mix(1.0, (1.28 + .16 * gTuft.r) * mix(1.0, .72, smoothstep(.54, .78, gTuft.b)), gTrod * (1.0 - smoothstep(0.0, gPathW * .4, gPd)));
-#endif
-gCol = mix(gCol, gSoil, gDirt);
-// Fallen leaves: small rotated ovals in a share of cells.
-{ vec2 c = gP * 5.0, id = floor(c), f = fract(c) - .5; vec2 h = gH2(id + 9.0);
-  float a = h.x * 6.283; vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * (f - (h - .5) * .5);
-  float leaf = (1.0 - smoothstep(.8, 1.0, length(q / vec2(.2, .09)))) * step(mhash(id * 1.9 + gSeed), gLitterAmt * (.35 + gDirt * .8)) * gSharp;
-  gCol = mix(gCol, gLitter * (.7 + .6 * h.y), leaf * .85); }
-// Pebbles: grey domes, lit on top.
+if (gDirt > 0.001) {
+ vec3 gSoil = gDirtC(gP, gSharp);
+ #ifdef GPATH
+ // Down the middle the earth is packed, a shade paler, with darker scuffed hollows in it.
+ gSoil *= mix(1.0, (1.28 + .16 * gTuft.r) * mix(1.0, .72, smoothstep(.54, .78, gTuft.b)), gTrod * (1.0 - smoothstep(0.0, gPathW * .4, gPd)));
+ #endif
+ gCol = mix(gCol, gSoil, gDirt);
+}
 float gPebMask = 0.0;
-{ vec2 pb = gPebble(gP, 3.2, gPebbles * (.12 + gDirt * .6));
-  vec3 pc = mix(gSoilCol * 1.5, vec3(.26, .27, .25), .35 + .3 * mhash(floor(gP * 3.2) + 2.0)) * (.55 + .5 * pb.y);
-  gPebMask = pb.x * gSharp;
-  gCol = mix(gCol, pc, gPebMask); }
-// Wildflowers: rare bright specks in the grass.
-{ vec2 c = gP * 9.0, id = floor(c), f = fract(c); vec2 h = gH2(id + 31.0);
-  float fl = (1.0 - smoothstep(.04, .07, length(f - (.2 + .6 * h)))) * step(mhash(id * 2.3 + 5.0 + gSeed), gFlowers * .06) * (1.0 - gDirt) * gSharp;
-  vec3 fc = h.x < .45 ? vec3(.62, .22, .32) : h.x < .75 ? vec3(.78, .78, .7) : vec3(.75, .45, .18);
-  gCol = mix(gCol, fc, fl); }
+float gPebH = 0.0;
+if (gSharp > 0.001) {
+ // Fallen leaves: small rotated ovals in a share of cells.
+ { vec2 c = gP * 5.0, id = floor(c), f = fract(c) - .5; vec2 h = gH2(id + 9.0);
+   float a = h.x * 6.283; vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * (f - (h - .5) * .5);
+   float leaf = (1.0 - smoothstep(.8, 1.0, length(q / vec2(.2, .09)))) * step(mhash(id * 1.9 + gSeed), gLitterAmt * (.35 + gDirt * .8)) * gSharp;
+   gCol = mix(gCol, gLitter * (.7 + .6 * h.y), leaf * .85); }
+ // Pebbles: grey domes, lit on top.
+ { vec2 pb = gPebble(gP, 3.2, gPebbles * (.12 + gDirt * .6));
+   vec3 pc = mix(gSoilCol * 1.5, vec3(.26, .27, .25), .35 + .3 * mhash(floor(gP * 3.2) + 2.0)) * (.55 + .5 * pb.y);
+   gPebMask = pb.x * gSharp;
+   gPebH = pb.y;
+   gCol = mix(gCol, pc, gPebMask); }
+ // Wildflowers: rare bright specks in the grass.
+ if (gDirt < 0.999) {
+   vec2 c = gP * 9.0, id = floor(c), f = fract(c); vec2 h = gH2(id + 31.0);
+   float fl = (1.0 - smoothstep(.04, .07, length(f - (.2 + .6 * h)))) * step(mhash(id * 2.3 + 5.0 + gSeed), gFlowers * .06) * (1.0 - gDirt) * gSharp;
+   vec3 fc = h.x < .45 ? vec3(.62, .22, .32) : h.x < .75 ? vec3(.78, .78, .7) : vec3(.75, .45, .18);
+   gCol = mix(gCol, fc, fl);
+ }
+}
+float gClump = gTuft.r * .65 + gTuft.g * .35;
+float gSoilCrack = (1.0 - smoothstep(.02, .11, gTuft.a)) * smoothstep(.35, .75, gTuft.r);
+float gH = mix(gBl * .5 + gClump * .5, gTuft.g * .32 + gFine.r * .15 - gSoilCrack * .22, gDirt) * gSharp + gPebH * 1.6;
+#if defined(GPATH) || defined(GWORN)
+gH += gDirt * (gTuft.r * .85 + (1.0 - gTuft.b) * .35);
+#endif
 diffuseColor.rgb *= gCol;`
       )
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(mix(.95, .84 + .12 * gTuft.r, gDirt) - gPebMask * .14, .7, 1.0);")
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
-{ vec2 dx = dFdx(gP), dy = dFdy(gP); float h0 = gHeight(gP, gDirt, gSharp);
- float hx = gHeight(gP + dx, G_DIRT(gP + dx), gSharp), hy = gHeight(gP + dy, G_DIRT(gP + dy), gSharp);
- normal = nPerturb(-vViewPosition, normal, vec2(hx - h0, hy - h0) * gRelief * .08, faceDirection); }`
+{ vec2 gDh = vec2(dFdx(gH), dFdy(gH));
+  normal = nPerturb(-vViewPosition, normal, gDh * gRelief * .08, faceDirection); }`
       )
   })
 }

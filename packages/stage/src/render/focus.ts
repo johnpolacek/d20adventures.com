@@ -22,10 +22,11 @@ void main(){
  if (cs <= 0.01 || limit <= step) { gl_FragColor = vec4(c, 1.0); return; }
  float tot = 1.0;
  float r = step;
- float a = 0.0;
- for (int i = 0; i < 96; i++) {
+ const mat2 ROT = mat2(-0.73736888, 0.67549029, -0.67549029, -0.73736888);
+ vec2 dir = vec2(1.0, 0.0);
+ for (int i = 0; i < 64; i++) {
   if (r >= limit) break;
-  vec2 tc = vUv + vec2(cos(a), sin(a)) * texel * r;
+  vec2 tc = vUv + dir * texel * r;
   vec3 sc = texture2D(tColor, tc).rgb;
   float sd = lin(texture2D(tDepth, tc).x);
   float ss = coc(sd);
@@ -35,18 +36,20 @@ void main(){
   c += mix(c / tot, sc, m);
   tot += 1.0;
   r += step / r;
-  a += 2.39996;
+  dir = ROT * dir;
  }
  gl_FragColor = vec4(c / tot, 1.0);
 }`
 
 // About this many taps at the widest blur, whatever the size of the frame.
-const TAPS = 48
+const TAPS = 20
 
 export class FocusPass extends Pass {
   private quad: FullScreenQuad
   private mat: THREE.ShaderMaterial
   depth: THREE.Texture | null = null
+  // Optional resolved MSAA source texture (lets Pipeline skip an extra full-res copyQuad pass before FocusPass).
+  colorSource: THREE.Texture | null = null
   // Metres from the lens to what stays sharp. Eased toward `target` each frame, so a cut to a new subject racks focus.
   focus = 5
   target = 5
@@ -97,16 +100,40 @@ export class FocusPass extends Pass {
     u.step.value = Math.max(0.5, (max * max) / (2 * TAPS))
   }
 
+  private strengthNow() {
+    const focus = Math.max(this.focus, this.camera.near * 2)
+    const far = Math.min(1, (this.deep / Math.max(focus, 0.01)) ** 2)
+    return { focus, strength: this.amount * far * THREE.MathUtils.clamp(35 / this.camera.getEffectiveFOV(), 0.5, 2.5) }
+  }
+
+  willRun(): boolean {
+    if (!this.enabled) return false
+    const u = this.mat.uniforms
+    const { strength } = this.strengthNow()
+    const maxBlur = u.maxBlur.value as number
+    const maxPossibleCoc = Math.min(1, Math.max(0, (1 - this.band) * strength)) * maxBlur
+    return maxPossibleCoc > 0.01 && Math.min(maxBlur, maxPossibleCoc * 2 + 0.5) > (u.step.value as number)
+  }
+
   render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
     const u = this.mat.uniforms
-    u.tColor.value = readBuffer.texture
+    const { focus, strength } = this.strengthNow()
+    const maxBlur = u.maxBlur.value as number
+    const maxPossibleCoc = Math.min(1, Math.max(0, (1 - this.band) * strength)) * maxBlur
+    const src = this.colorSource
+    this.colorSource = null
+    if (!src && !this.renderToScreen && (maxPossibleCoc <= 0.01 || Math.min(maxBlur, maxPossibleCoc * 2 + 0.5) <= (u.step.value as number))) {
+      this.needsSwap = false
+      return
+    }
+    this.needsSwap = true
+    u.tColor.value = src ?? readBuffer.texture
     u.tDepth.value = this.depth
     u.near.value = this.camera.near
     u.far.value = this.camera.far
-    u.focus.value = Math.max(this.focus, this.camera.near * 2)
+    u.focus.value = focus
     u.band.value = this.band
-    const far = Math.min(1, (this.deep / Math.max(this.focus, 0.01)) ** 2)
-    u.strength.value = this.amount * far * THREE.MathUtils.clamp(35 / this.camera.getEffectiveFOV(), 0.5, 2.5)
+    u.strength.value = strength
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer)
     this.quad.render(renderer)
   }

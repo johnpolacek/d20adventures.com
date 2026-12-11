@@ -29,8 +29,8 @@ async function checkSet(label: string, raw: unknown) {
   const built = buildSetGeometry(set, lib, { parts: true })
   let vertices = 0
   const byMaterial: [string, number][] = []
-  for (const [m, geos] of built.batch.buckets) {
-    const v = geos.reduce((a, g) => a + g.attributes.position.count, 0)
+  for (const [m, bucket] of built.batch.buckets) {
+    const v = bucket.count
     vertices += v
     byMaterial.push([m.name, v])
   }

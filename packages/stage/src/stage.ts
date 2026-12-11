@@ -226,9 +226,11 @@ export class Stage {
   private readonly capsuleShadows = createCapsuleShadows()
   private undress: (() => void) | null = null
   private skinnedCast: THREE.SkinnedMesh[] = []
+  private lastLiveShadowKey = ""
   private readonly scratchA = new THREE.Vector3()
   private readonly scratchB = new THREE.Vector3()
   private readonly scratchQ = new THREE.Quaternion()
+  readonly buildMs: number
   get ready(): boolean {
     return this.lifecycle.isReady
   }
@@ -316,6 +318,7 @@ export class Stage {
     readonly staging: StagingSpec | null,
     library: CrowdLibrary | null
   ) {
+    const buildT0 = performance.now()
     this.firstFrame = new Promise((r) => {
       this.readyResolve = r
     })
@@ -425,18 +428,18 @@ export class Stage {
     const glow = A.glow ? new THREE.Color(A.glow) : undefined
     if (glow) this.shared.sunTint.value.set(glow.r, glow.g, glow.b).multiplyScalar(1.45)
     const skyOpts = { ...A.sky, glow, fogColor, fogDensity: A.fog.density }
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(Math.min(set.camera.far * 0.62, 1500), 48, 24), skyMaterial(this.shared, skyColors, skyOpts))
+    const skyMat = skyMaterial(this.shared, skyColors, skyOpts)
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(Math.min(set.camera.far * 0.62, 1500), 48, 24), skyMat)
     this.sky.renderOrder = -1
     this.sky.frustumCulled = false
     this.scene.add(this.sky)
     if (set.painted) this.painted = new Painted(renderer, set.painted, this.shared, (this.sky.geometry as THREE.SphereGeometry).parameters.radius)
     const pmrem = new THREE.PMREMGenerator(renderer)
     const envScene = new THREE.Scene()
-    const envSky = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), skyMaterial(this.shared, skyColors, skyOpts))
+    const envSky = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), skyMat)
     envScene.add(envSky)
     this.envTexture = pmrem.fromScene(envScene, 0.04).texture
     envSky.geometry.dispose()
-    ;(envSky.material as THREE.Material).dispose()
     pmrem.dispose()
     this.scene.environment = this.envTexture
     this.scene.environmentIntensity = A.environment
@@ -514,7 +517,12 @@ export class Stage {
       camera: this.camera,
     })
     this.world.add(this.effects.group)
-    this.shadowCache.addMovingRoot(this.crowd.group)
+    if (!PEOPLE_STILL) this.shadowCache.addMovingRoot(this.crowd.group)
+    else
+      this.shadowCache.setStaticHooks(
+        () => this.crowd.beginStaticShadowBake(),
+        () => this.crowd.endStaticShadowBake()
+      )
     this.shadowCache.addMovingRoot(this.standees.group)
     this.shadowCache.addMovingRoot(this.models.group)
     this.shadowCache.addMovingRoot(this.effects.group)
@@ -536,7 +544,10 @@ export class Stage {
         this.crowd.groups.get(spec.crowd) ?? [],
         this.cast,
         {
-          crowdPose: (p, x, z, ry, walk) => this.crowd.setPose(p, x, z, ry, walk),
+          crowdPose: (p, x, z, ry, walk) => {
+            this.crowd.setPose(p, x, z, ry, walk)
+            if (PEOPLE_STILL) this.shadowCache.invalidate(this.sun)
+          },
           say: (who, text) => this.say({ ...who, text }),
           cue: (name) => this.cue(name),
           coin: (a, b) => {
@@ -572,6 +583,7 @@ export class Stage {
         if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh)
       })
       this.skinnedCast = skinned
+      this.lastLiveShadowKey = ""
       mask()
       for (const own of [true, false]) {
         const fresh = this.models.materials(own).filter((m) => !flat.has(m))
@@ -597,6 +609,7 @@ export class Stage {
     this.lifecycle.setSuspended("hidden", typeof document !== "undefined" && document.visibilityState === "hidden")
     document.addEventListener("visibilitychange", this.onVisibility)
     this.applyTier()
+    this.buildMs = performance.now() - buildT0
   }
 
   private orbit() {
@@ -1933,7 +1946,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     }
     this.standees.update(held, this.camera)
     this.models.update(held, this.motion, this.camera)
-    this.crowd.updateLOD(this.camera)
+    this.crowd.updateLOD(this.camera, this.flags.shadowCache !== false && PEOPLE_STILL)
     // A fade takes a third of a second, or none with motion off.
     const occludeTarget = this.cam.tripod?.aim ?? this.controls?.target ?? this.camera.getWorldDirection(this.scratchA).multiplyScalar(6).add(this.camera.position)
     this.crowd.occlude(this.camera, occludeTarget, this.motion ? dt / 0.3 : 1)
@@ -2008,9 +2021,32 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.renderer.toneMappingExposure = sample.exposure
     this.light(sample.lights, sample.lightScale)
   }
+  private liveShadowKey(): string {
+    let key = `${this.models.group.visible ? 1 : 0}|${this.standees.group.visible ? 1 : 0}|${this.effects.group.children.length}|`
+    let hasStandee = false
+    for (const c of this.cast) {
+      key += `${c.x.toFixed(2)},${(c.y ?? 0).toFixed(2)},${c.z.toFixed(2)},${c.ry.toFixed(2)},${this.isOnStage(c.id) ? 1 : 0}${this.isDown(c.id) ? 1 : 0}${this.isLow(c.id) ? 1 : 0};`
+      const st = this.standees.items.get(c.id)
+      if (st?.mesh.visible) hasStandee = true
+    }
+    if (hasStandee) {
+      const p = this.camera.position
+      key += `cam:${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}`
+    }
+    return key
+  }
   render() {
     nextPoseTick()
     this.steadyShadows.sweep(this.scene)
+    if (this.motion) {
+      this.shadowCache.setLiveFrozen(false)
+      this.lastLiveShadowKey = ""
+    } else {
+      const key = this.liveShadowKey()
+      const same = key === this.lastLiveShadowKey
+      this.lastLiveShadowKey = key
+      this.shadowCache.setLiveFrozen(same)
+    }
     if (this.flags.capsuleShadows !== false) {
       this.capsuleShadows.update(this.skinnedCast, this.camera)
     } else if (this.capsuleShadows.count > 0) {
@@ -2459,6 +2495,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.coinMesh?.geometry.dispose()
     this.materials.dispose()
     this.shared.noiseMap.value.dispose()
+    this.shared.cobbleMap.value?.dispose()
     this.pipeline.dispose()
     this.mirror?.dispose()
     this.sky.geometry.dispose()
