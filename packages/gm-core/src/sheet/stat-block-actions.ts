@@ -5,21 +5,24 @@ import { actionId, type DamagePart, damageTaken, defensesOf, rollDamage } from "
 import { blockOf } from "./blocks"
 import type { BonusAction, BonusActionRule } from "./class-rules"
 import type { ConditionSpan } from "./condition-entry"
-import { conditionName, hasCondition, withCondition } from "./conditions"
+import { conditionName, hasCondition, withCondition, withoutCondition } from "./conditions"
 import { afterHarm, type DeathRules, enduredWords, type Fate, wardedWords, withDamage } from "./death"
 import { shovedTo } from "./floor-areas"
 import type { ConditionChange, Harm } from "./harm"
 import { hitPointsOf } from "./hit-points"
 import { noLargerThan } from "./hit-riders"
 import { legendaryResistanceWords, withLegendaryResistanceSpent } from "./legendary-resistance"
+import { hasImmune24h, removeTurnEffects, upsertTurnEffect } from "./monster-effects"
 import { typesTaken } from "./monster-traits"
 import { damageOnSave, rescueWords, withRescueSpent } from "./save-rules"
 import { shapeOf } from "./shape"
 import { areEnemies } from "./sides"
-import { coverBonus, type Floor, type Point, sizeOf } from "./space"
+import { coverBonus, type Floor, moveToward, type Point, sizeOf } from "./space"
 import { applySpellDamageReduction } from "./spell-effects"
 import { type Cast, type Castee, rollSave, type SaveRoll, spellById } from "./spells"
 import { creatureTypeOf } from "./spell-mechanics/enchantments"
+import { applySpecialSaveOutcome, type BlockSpecial, executeSpecialBlockAction, readSpecialBlockAction, type SpecialBlockAction } from "./stat-block-specials"
+import type { TurnEffect } from "./turn-effect"
 
 /**
  * What a stat block gives its creature beyond its attacks and its Spellcasting, read off the block: the Bonus Actions
@@ -42,21 +45,31 @@ import { creatureTypeOf } from "./spell-mechanics/enchantments"
 export const BONUS_TAKES = ["dash", "disengage", "hide"] as const
 export type BonusTake = (typeof BONUS_TAKES)[number]
 
-/** A Bonus Action of a stat block, as read: the actions it takes, the spells it casts, or a save action (Trample, Captain's Charm, Quick Grapple). */
+/** A Bonus Action of a stat block, as read: the actions it takes, the spells it casts, a save action, or a specialized monster Bonus Action. */
 export type BlockBonus =
-  | { feature: MonsterFeature; takes: BonusTake[]; both?: true }
+  | { feature: MonsterFeature; takes: BonusTake[]; both?: true; needsDimOrDark?: true }
   | { feature: MonsterFeature; casts: string[] }
   | { feature: MonsterFeature; saveAction: BlockAction }
-  | { feature: MonsterFeature; teleport: number }
+  | { feature: MonsterFeature; teleport: number; note?: string }
   | { feature: MonsterFeature; jump: number }
+  | { feature: MonsterFeature; shapeShift: { forms: string[]; vampire?: true } }
+  | { feature: MonsterFeature; charge: { half?: true; swim?: true; burrow?: true } }
+  | { feature: MonsterFeature; rampage: { attack: string } }
+  | { feature: MonsterFeature; reel: { feet: number; range: number } }
+  | { feature: MonsterFeature; warCry: { thpDice: string } }
+  | { feature: MonsterFeature; swoop: true }
+  | { feature: MonsterFeature; prowl: true }
+  | { feature: MonsterFeature; bubbleDash: true }
+  | { feature: MonsterFeature; toggleEffect: { effectId: string; onFact: string; offFact: string; note: string } }
+  | { feature: MonsterFeature; vanish: true }
 
-/** One of a stat block's actions that is a save, as read. */
+/** One of a stat block's actions that is a save or special ability, as read. */
 export type BlockAction = {
   /** Its id on the read's menu: the name in lower case with dashes, "poison-breath". */
   id: string
   name: string
-  ability: AbilityId
-  dc: number
+  ability?: AbilityId
+  dc?: number
   /** Where it falls: an area of the creature's own (a Cone, a Line, an Emanation), or an area or one creature at a range. */
   area?: Area
   /** Only enemies are affected by the area (Planetar's Holy Burst, Rakshasa's Baleful Command). */
@@ -65,26 +78,51 @@ export type BlockAction = {
   requiresSight?: true
   /** Creature types that are excluded or automatically succeed (Lich's Disrupt Life on Undead, Vrock's Stunning Screech on Demons). */
   exemptTypes?: string[]
+  /** Only these creature types are eligible targets (Harpy Luring Song on Humanoid/Giant, Ghost Possession on Humanoid). */
+  onlyTypes?: string[]
   /** How far from the creature its one target, or its area's centre, may be, in feet. */
   range?: number
   /** Target must be this size or smaller (Constrictor Snake's Constrict, Bugbear Stalker's Quick Grapple). */
   maxSize?: Size
   /** Target must currently be Grappled by the actor (Glabrezu's Pummel, Otyugh's Tentacle Slam). */
   grappledByActor?: true
+  /** Target is in the actor's own space or destination space (Air Elemental Whirlwind, Bulette Deadly Leap). */
+  inSpace?: true
+  /** Affects multiple targets even without a printed Area (Bulette Deadly Leap, Kraken Fling). */
+  multiTarget?: true
   /** Target must currently have this condition (Elephant/Gorgon/Mammoth's Trample on a Prone target). */
   targetCondition?: ConditionId
   /** The damage a failed save takes, rolled once for all. */
   damage: DamagePart[]
   /** Half of it on a success. Otherwise a success takes none. */
   half: boolean
-  /** Forced push straight away from the actor on a failed save, in feet (Bronze Dragons' Repulsion Breath). */
+  /** Forced push straight away from the actor on a failed save, in feet (Bronze Dragons' Repulsion Breath, Air Elemental Whirlwind). */
   push?: number
+  /** Forced push straight away from the actor on a successful save, in feet (Bulette's Deadly Leap). */
+  successPush?: number
+  /** Forced pull straight toward the actor on a failed save, in feet (Chain Devil's Conjure Infernal Chain). */
+  pull?: { feet: number; maxSize?: Size }
+  /** Leap distance before the save (Bulette's Deadly Leap). */
+  leapBefore?: number
+  /** Throw distance for a Grappled creature before the save (Kraken's Fling). */
+  throwRange?: number
   /** The conditions a failed save gives, each with how long it lasts. */
-  conditions: { condition: ConditionId; span?: ConditionSpan; lasts: "target" | "source" | "until-source" | "own"; escapeDc?: number }[]
+  conditions: {
+    condition: ConditionId
+    span?: ConditionSpan
+    lasts: "target" | "source" | "until-source" | "own"
+    escapeDc?: number
+    maxSize?: Size
+    whileGrappled?: true
+  }[]
   /** "Recharge 5–6": the d6 rolls that restore its one use. */
   recharge?: { min: number; max: number }
   /** Uses a day, or until a rest. */
   uses?: number
+  /** Specialized SRD 5.2.1 mechanic beyond simple save + damage + condition. */
+  special?: BlockSpecial
+  /** Human-readable one-line summary for GM prompts when specialized. */
+  summary?: string
 }
 
 /** A stat block's action read, or why it is not. None for an attack, a Multiattack or Spellcasting, which are read elsewhere. */
@@ -97,10 +135,10 @@ const TAKES_WORDS: Record<string, BonusTake> = { Dash: "dash", Disengage: "disen
 
 /** A stat block's Bonus Action, read from its words, or why it is not. */
 export function readBlockBonus(feature: MonsterFeature): BlockBonus | { unread: string } {
+  const text = feature.text.replace(/[’‘]/g, "'")
   const spells = feature.spellcasting?.spells
   if (spells?.length) {
     if (feature.spellcasting?.appliesWhen) return { unread: "a casting gated by words" }
-    if (!feature.spellcasting?.sameAsSpellcasting) return { unread: "a casting with its own ability" }
     return { feature, casts: spells.map((spell) => spell.id) }
   }
   if (feature.saves && !feature.attack) {
@@ -109,15 +147,76 @@ export function readBlockBonus(feature: MonsterFeature): BlockBonus | { unread: 
     return { unread: "a Bonus Action with a save, an attack or damage" }
   }
   if (feature.saves || feature.attack || feature.damage) return { unread: "a Bonus Action with a save, an attack or damage" }
-  const teleportMatch = new RegExp(`^${SUBJECT} teleports up to (\\d+) feet to an unoccupied space (?:it|${SUBJECT.replace("[Tt]", "t")}) can see\\.$`).exec(feature.text)
+  const teleportMatch = new RegExp(`^${SUBJECT} teleports(?: itself or a willing demon within 10 feet of itself)? up to (\\d+) feet to an unoccupied space (?:it|${SUBJECT.replace("[Tt]", "t")}) can see\\.$`).exec(text)
   if (teleportMatch) return { feature, teleport: Number(teleportMatch[1]) }
-  const jumpMatch = new RegExp(`^${SUBJECT} jumps up to (\\d+) feet by spending 10 feet of movement\\.$`).exec(feature.text)
+  const treeStride = /^If within 5 feet of a Large or bigger tree, the dryad teleports to an unoccupied space within 5 feet of a second Large or bigger tree that is within (\d+) feet of the previous tree\.$/.exec(text)
+  if (treeStride) return { feature, teleport: Number(treeStride[1]), note: "Requires a Large or bigger tree within 5 feet at origin and destination." }
+  const jumpMatch = new RegExp(`^${SUBJECT} jumps up to (\\d+) feet by spending 10 feet of movement\\.$`).exec(text)
   if (jumpMatch) return { feature, jump: Number(jumpMatch[1]) }
-  const bothTaken = new RegExp(`^${SUBJECT} takes the (Dash|Disengage|Hide) and (Dash|Disengage|Hide) actions\\.$`).exec(feature.text)
+  if (feature.name === "Shape-Shift" && /shape-shifts/i.test(text)) {
+    const forms: string[] = []
+    for (const word of ["bat", "mist", "humanoid", "object", "hybrid", "bear", "boar", "rat", "tiger", "wolf"]) {
+      if (new RegExp(`\\b${word}\\b`, "i").test(text)) forms.push(word)
+    }
+    return { feature, shapeShift: { forms: forms.length ? forms : ["alternate"], ...(text.includes("sunlight or running water") ? { vampire: true as const } : {}) } }
+  }
+  const reelMatch = /^The ettercap pulls one creature within (\d+) feet of itself that is Restrained by its Web Strand up to (\d+) feet straight toward itself\.$/.exec(text)
+  if (reelMatch) return { feature, reel: { range: Number(reelMatch[1]), feet: Number(reelMatch[2]) } }
+  const warCryMatch = /^The giant or one creature of its choice that can see or hear it gains \d+ \((\d+d\d+(?: [+-] \d+)?)\) Temporary Hit Points and has Advantage on attack rolls until the start of the giant's next turn\.$/.exec(text)
+  if (warCryMatch) return { feature, warCry: { thpDice: warCryMatch[1] } }
+  const rampageMatch = /^Immediately after dealing damage to a creature that (?:was|is) already Bloodied, the [a-z]+ (?:can move|moves) up to half its Speed, and it makes one ([A-Z][a-z]+) attack\.$/.exec(text)
+  if (rampageMatch) return { feature, rampage: { attack: actionId(rampageMatch[1]) } }
+  if (/^While underwater, the seahorse moves up to half its Swim Speed without provoking Opportunity Attacks\.$/.test(text)) {
+    return { feature, bubbleDash: true }
+  }
+  if (/^The magmin sets itself ablaze or extinguishes its flames\./.test(text)) {
+    return {
+      feature,
+      toggleEffect: {
+        effectId: "ignited-illumination",
+        onFact: "sets itself ablaze (10-ft Bright Light + 10-ft Dim Light)",
+        offFact: "extinguishes its flames",
+        note: "Toggles Bright Light (10 ft) and Dim Light (+10 ft).",
+      },
+    }
+  }
+  if (/^The spider teleports from the Material Plane to the Ethereal Plane or vice versa\.$/.test(text)) {
+    return {
+      feature,
+      toggleEffect: {
+        effectId: "ethereal",
+        onFact: "shifts from the Material Plane to the Ethereal Plane",
+        offFact: "returns from the Ethereal Plane to the Material Plane",
+        note: "Teleports between the Material Plane and the Ethereal Plane.",
+      },
+    }
+  }
+  if (/^If the roc has a creature Grappled, the roc flies up to half its Fly Speed without provoking Opportunity Attacks and drops that creature\.$/.test(text)) {
+    return { feature, swoop: true }
+  }
+  if (/^The sahuagin swims up to its Swim Speed straight toward an enemy it can see\.$/.test(text)) {
+    return { feature, charge: { swim: true } }
+  }
+  if (/^The troll moves up to half its Speed straight toward an enemy it can see\.$/.test(text)) {
+    return { feature, charge: { half: true } }
+  }
+  if (/^The xorn moves up to its Speed or Burrow Speed straight toward an enemy it can sense\.$/.test(text)) {
+    return { feature, charge: { burrow: true } }
+  }
+  if (/^While in Dim Light or Darkness, the shadow takes the Hide action\.$/.test(text)) {
+    return { feature, takes: ["hide"], needsDimOrDark: true }
+  }
+  if (/^The weretiger moves up to its Speed without provoking Opportunity Attacks\. At the end of this movement, the weretiger can take the Hide action\.$/.test(text)) {
+    return { feature, prowl: true }
+  }
+  if (/^The wisp and its light have the Invisible condition until the wisp's Concentration ends on this effect/.test(text)) {
+    return { feature, vanish: true }
+  }
+  const bothTaken = new RegExp(`^${SUBJECT} takes the (Dash|Disengage|Hide) and (Dash|Disengage|Hide) actions\\.$`).exec(text)
   if (bothTaken) {
     return { feature, takes: [TAKES_WORDS[bothTaken[1]], TAKES_WORDS[bothTaken[2]]], both: true }
   }
-  const taken = new RegExp(`^${SUBJECT} takes the (Dash|Disengage|Hide)((?:(?:,? or |, )(?:Dash|Disengage|Hide))*) action\\.$`).exec(feature.text)
+  const taken = new RegExp(`^${SUBJECT} takes the (Dash|Disengage|Hide)((?:(?:,? or |, )(?:Dash|Disengage|Hide))*) action\\.$`).exec(text)
   if (!taken) return { unread: "a Bonus Action that takes no action of a turn" }
   const names = [taken[1], ...taken[2].split(/,? or |, /).filter(Boolean)]
   return { feature, takes: names.map((name) => TAKES_WORDS[name]) }
@@ -156,6 +255,14 @@ const EXEMPT_SINGULAR: Record<string, string> = {
  */
 export function readBlockAction(feature: MonsterFeature): ActionRead {
   if (feature.attack || feature.name === "Multiattack" || feature.spellcasting) return undefined
+  const standard = readStandardBlockAction(feature)
+  if (standard && !("unread" in standard)) return standard
+  const special = readSpecialBlockAction(feature)
+  if (special) return special
+  return standard
+}
+
+function readStandardBlockAction(feature: MonsterFeature): ActionRead {
   if (!feature.saves) return { unread: "no save and no attack" }
   if (feature.saves.length > 1) return { unread: "more than one save" }
   if (feature.note) return { unread: "a note on its use" }
@@ -165,7 +272,9 @@ export function readBlockAction(feature: MonsterFeature): ActionRead {
   if (damage.some((part) => part.on !== "failure" || part.save !== 0 || !part.type || part.timing || part.appliesWhen || part.unless || part.self || part.label || part.alternativeTo !== undefined))
     return { unread: "damage that is not dealt on the failed save alone" }
   const linked = feature.conditions ?? []
-  if (linked.some((link) => link.on !== "failure" || link.save !== 0 || link.appliesWhen || link.unless || link.self || link.label || link.insteadOfDamage))
+  const allowedConditionWhen = (when: string | undefined) =>
+    !when || when === "until the grapple ends" || new RegExp(`^If the target is a ${SIZE_WORD} or smaller creature$`).test(when)
+  if (linked.some((link) => link.on !== "failure" || link.save !== 0 || !allowedConditionWhen(link.appliesWhen) || link.unless || link.self || link.label || link.insteadOfDamage))
     return { unread: "a condition that is not given on the failed save alone" }
   let uses: number | undefined
   if (feature.uses) {
@@ -174,21 +283,55 @@ export function readBlockAction(feature: MonsterFeature): ActionRead {
     uses = feature.uses.count
   }
 
-  const sentence = /^(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw: DC (\d+), (.+?)\. Failure: (.+?)(?: Success: (Half damage(?: only)?)\.)?$/.exec(feature.text)
+  // Optional setup sentence before the Saving Throw (Boulder Toss, Conjure Infernal Chain, Deadly Leap, Fling).
+  let body = feature.text
+  let preambleRange: number | undefined
+  let leapBefore: number | undefined
+  let throwRange: number | undefined
+  let throwMaxSize: Size | undefined
+  const hurl = new RegExp(`^${SUBJECT} hurls a boulder at a point it can see within (\\d+) feet\\.\\s+`).exec(body)
+  if (hurl) {
+    preambleRange = Number(hurl[1])
+    body = body.slice(hurl[0].length)
+  }
+  const conjureChain = new RegExp(`^${SUBJECT} conjures a fiery chain to bind a creature\\.\\s+`).exec(body)
+  if (conjureChain) {
+    body = body.slice(conjureChain[0].length)
+  }
+  const deadlyLeap = new RegExp(`^${SUBJECT} spends 5 feet of movement to jump to a space within (\\d+) feet that contains one or more ${SIZE_WORD} or smaller creatures\\.\\s+`).exec(body)
+  if (deadlyLeap) {
+    leapBefore = Number(deadlyLeap[1])
+    body = body.slice(deadlyLeap[0].length)
+  }
+  const fling = new RegExp(`^${SUBJECT} throws a ${SIZE_WORD} or smaller creature Grappled by it to a space it can see within (\\d+) feet of itself that isn[’']t in the air\\.\\s+`).exec(body)
+  if (fling) {
+    throwMaxSize = fling[1] as Size
+    throwRange = Number(fling[2])
+    body = body.slice(fling[0].length)
+  }
+
+  const sentence =
+    /^(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw: DC (\d+), (.+?)\. Failure: (.+?)(?: Success: (Half damage(?: only)?|Half damage, and the target is pushed (\d+) feet straight away from [^.]+|The chain disappears)\.)?$/.exec(
+      body
+    )
   if (!sentence) return { unread: "words beyond a save, its failure and its success" }
-  const [, abilityWord, dcWord, who, failure, success] = sentence
+  const [, abilityWord, dcWord, who, failure, success, successPushWord] = sentence
+  const successPush = successPushWord ? Number(successPushWord) : undefined
+  const hasHalfSuccess = !!success && success.startsWith("Half damage")
   if (ABILITY_WORDS[abilityWord] !== save.ability || Number(dcWord) !== save.dc) return { unread: "the words and the data disagree on the save" }
-  if (!!success !== !!save.halfOnSuccess) return { unread: "the words and the data disagree on a success" }
+  if (hasHalfSuccess !== !!save.halfOnSuccess) return { unread: "the words and the data disagree on a success" }
   if (save.success && !success) return { unread: "a success that does more than halve the damage" }
 
   // Who makes the save.
   const area = feature.area
-  let range: number | undefined
+  let range: number | undefined = preambleRange
   let selective: true | undefined
   let requiresSight: true | undefined
   let exemptTypes: string[] | undefined
-  let maxSize: Size | undefined
+  let maxSize: Size | undefined = throwMaxSize
   let grappledByActor: true | undefined
+  let inSpace: true | undefined
+  let multiTarget: true | undefined
   let targetCondition: ConditionId | undefined
   let cleanWho = who
   const autoExempt = /\s+\((undead|demons|devils|fiends|constructs|celestials) succeed automatically\)$/i.exec(cleanWho)
@@ -213,7 +356,7 @@ export function readBlockAction(feature: MonsterFeature): ActionRead {
     cone: new RegExp(`^${whoPrefix} in an? (\\d+)-foot Cone$`),
     line: new RegExp(`^${whoPrefix} in an? (\\d+)-foot-long, (\\d+)-foot-wide Line$`),
     emanation: new RegExp(`^${whoPrefix} in an? (\\d+)-foot Emanation originating from ${SUBJECT}$`),
-    sphere: new RegExp(`^${whoPrefix} in an? (\\d+)-foot-radius Sphere centered on a point(?: ${SUBJECT.replace("[Tt]", "t")} can see)? within (\\d+) feet$`),
+    sphere: new RegExp(`^${whoPrefix} in an? (\\d+)-foot-radius Sphere centered on (?:a point(?: ${SUBJECT.replace("[Tt]", "t")} can see)? within (\\d+) feet|that point)$`),
     cylinder: new RegExp(`^${whoPrefix} in an? (\\d+)-foot-radius, (\\d+)-foot-high Cylinder originating from a point(?: ${SUBJECT.replace("[Tt]", "t")} can see)? within (\\d+) feet$`),
   }
   if (area) {
@@ -223,11 +366,14 @@ export function readBlockAction(feature: MonsterFeature): ActionRead {
     if (area.shape === "line" && Number(shaped[3]) !== area.width) return { unread: "who makes the save, in words the reader does not know" }
     if (area.shape === "cylinder" && area.height !== undefined && Number(shaped[3]) !== area.height) return { unread: "who makes the save, in words the reader does not know" }
     if (shaped[1] === "enemy" || area.selective) selective = true
-    if (area.shape === "sphere") range = Number(shaped[3])
+    if (area.shape === "sphere" && shaped[3]) range = Number(shaped[3])
     if (area.shape === "cylinder") range = Number(shaped[4])
   } else {
     const grappled = new RegExp(`^(?:one|each) creature Grappled by ${SUBJECT.replace("[Tt]", "t")}$`).exec(cleanWho)
     const proneTarget = /^one creature within (\d+) feet that has the Prone condition$/.exec(cleanWho)
+    const inSpaceSized = new RegExp(`^one ${SIZE_WORD} or smaller creature in ${SUBJECT.replace("[Tt]", "t")}[’']s space$`).exec(cleanWho)
+    const inDestSpace = new RegExp(`^each creature in ${SUBJECT.replace("[Tt]", "t")}[’']s destination space$`).exec(cleanWho)
+    const thrownAndDest = /^the creature thrown and each creature in the destination space$/.exec(cleanWho)
     const sized = new RegExp(`^one ${SIZE_WORD} or smaller creature(?: ${SUBJECT.replace("[Tt]", "t")} can see)? within (\\d+) feet$`).exec(cleanWho)
     const one =
       new RegExp(`^one creature(?: ${SUBJECT.replace("[Tt]", "t")} can see)? within (\\d+) feet$`).exec(cleanWho) ??
@@ -237,6 +383,17 @@ export function readBlockAction(feature: MonsterFeature): ActionRead {
     } else if (proneTarget) {
       range = Number(proneTarget[1])
       targetCondition = "prone"
+    } else if (inSpaceSized) {
+      maxSize = inSpaceSized[1] as Size
+      inSpace = true
+      range = 5
+    } else if (inDestSpace && leapBefore !== undefined) {
+      inSpace = true
+      multiTarget = true
+      range = leapBefore
+    } else if (thrownAndDest && throwRange !== undefined) {
+      multiTarget = true
+      range = throwRange
     } else if (sized) {
       maxSize = sized[1] as Size
       range = Number(sized[2])
@@ -247,14 +404,22 @@ export function readBlockAction(feature: MonsterFeature): ActionRead {
     }
   }
 
-  // What a failure does: 1–2 damage rolls, a condition (or two), push (+ optional prone), or combinations, in these words only.
+  // What a failure does: 1–2 damage rolls, a condition (or two), push (+ optional prone), constrict, size-gated prone, chain pull, etc.
   if (damage.length > 2) return { unread: "more than two damage rolls" }
   const singleDamageWords = "(\\d+) \\((\\d+d\\d+(?: [+-] \\d+)?)\\) ([A-Z][a-z]+) damage"
   const damageWords = `${singleDamageWords}(?: plus ${singleDamageWords})?`
   const pushClause = `the target is pushed up to (\\d+) feet straight away from ${SUBJECT.replace("[Tt]", "t")}( and has the Prone condition)?`
   const pushOnly = new RegExp(`^${pushClause.replace("the target", "The target")}\\.$`).exec(failure)
   const damagePush = new RegExp(`^${damageWords}, and ${pushClause}\\.$`).exec(failure)
+  const constrictMatch = new RegExp(
+    `^${damageWords}\\. The target has the Grappled condition \\(escape DC (\\d+)\\), and it has the Restrained condition until the grapple ends\\.$`
+  ).exec(failure)
+  const sizedProneMatch = new RegExp(`^${damageWords}\\. If the target is a ${SIZE_WORD} or smaller creature, it has the Prone condition\\.$`).exec(failure)
+  const chainPullMatch = new RegExp(
+    `^${damageWords}, and the target has the Restrained condition until the end of ${SUBJECT.replace("[Tt]", "t")}[’']s next turn, at which point the chain disappears\\. If the target is ${SIZE_WORD} or smaller, ${SUBJECT.replace("[Tt]", "t")} moves the target up to (\\d+) feet straight toward itself\\.$`
+  ).exec(failure)
   let push: number | undefined
+  let pull: { feet: number; maxSize?: Size } | undefined
   const conditions: BlockAction["conditions"] = []
   const verifyDamage = (words: RegExpExecArray): string | undefined => {
     const parsed: { avg: number; dice: string; type: string }[] = [{ avg: Number(words[1]), dice: words[2], type: words[3].toLowerCase() }]
@@ -278,6 +443,23 @@ export function readBlockAction(feature: MonsterFeature): ActionRead {
     if (hasProne ? linked.length !== 1 || linked[0].condition !== "prone" : linked.length !== 0) return { unread: "the words and the data disagree on the failure" }
     push = Number(damagePush[7])
     if (hasProne) conditions.push({ condition: "prone", lasts: "own" })
+  } else if (constrictMatch) {
+    const bad = verifyDamage(constrictMatch)
+    if (bad) return { unread: bad }
+    const escapeDc = Number(constrictMatch[7])
+    if (linked.length !== 2 || linked[0].condition !== "grappled" || linked[1].condition !== "restrained") return { unread: "the words and the data disagree on the failure" }
+    conditions.push({ condition: "grappled", lasts: "own", escapeDc }, { condition: "restrained", lasts: "own", whileGrappled: true })
+  } else if (sizedProneMatch) {
+    const bad = verifyDamage(sizedProneMatch)
+    if (bad) return { unread: bad }
+    if (linked.length !== 1 || linked[0].condition !== "prone") return { unread: "the words and the data disagree on the failure" }
+    conditions.push({ condition: "prone", lasts: "own", maxSize: sizedProneMatch[7] as Size })
+  } else if (chainPullMatch) {
+    const bad = verifyDamage(chainPullMatch)
+    if (bad) return { unread: bad }
+    if (linked.length !== 1 || linked[0].condition !== "restrained") return { unread: "the words and the data disagree on the failure" }
+    conditions.push({ condition: "restrained", span: "turn", lasts: "source" })
+    pull = { feet: Number(chainPullMatch[8]), maxSize: chainPullMatch[7] as Size }
   } else {
     const shapes: { pattern: RegExp; damage: boolean; condition: boolean }[] = [
       { pattern: new RegExp(`^${damageWords}\\.$`), damage: true, condition: false },
@@ -328,10 +510,16 @@ export function readBlockAction(feature: MonsterFeature): ActionRead {
     ...(range !== undefined ? { range } : {}),
     ...(maxSize ? { maxSize } : {}),
     ...(grappledByActor ? { grappledByActor } : {}),
+    ...(inSpace ? { inSpace } : {}),
+    ...(multiTarget ? { multiTarget } : {}),
     ...(targetCondition ? { targetCondition } : {}),
     damage: damage.flatMap((part) => (part.dice ? [{ dice: part.dice, type: part.type as DamageTypeId }] : [])),
     half: !!save.halfOnSuccess,
     ...(push !== undefined ? { push } : {}),
+    ...(successPush !== undefined ? { successPush } : {}),
+    ...(pull ? { pull } : {}),
+    ...(leapBefore !== undefined ? { leapBefore } : {}),
+    ...(throwRange !== undefined ? { throwRange } : {}),
     conditions,
     ...(feature.rechargeRoll ? { recharge: feature.rechargeRoll } : {}),
     ...(uses ? { uses } : {}),
@@ -451,6 +639,226 @@ export function blockBonusActions(character: Using): { action: BonusAction; rule
       }
       return [{ action: { id, name: feature.name, targeted: false }, rule }]
     }
+    if ("shapeShift" in read) {
+      const id = actionId(feature.name)
+      const rule: BonusActionRule = {
+        id,
+        feature: feature.name,
+        name: feature.name,
+        note: `${feature.name} transforms into ${read.shapeShift.forms.join(" / ")} form or returns to its true form as a Bonus Action.`,
+        use: ({ characters, actor }) => {
+          const live = characters.find((c) => c.id === actor.id) as unknown as Acting | undefined
+          if (!live) return { characters }
+          const shifted = live.turnEffects?.some((e) => e.id.startsWith("shape-shift:"))
+          const next = shifted
+            ? removeTurnEffects(live, (e) => e.id.startsWith("shape-shift:"))
+            : upsertTurnEffect(live, { id: `shape-shift:${read.shapeShift.forms[0] ?? "alternate"}:same`, by: actor.id, turns: 2 }, (e) => e.id.startsWith("shape-shift:"))
+          return {
+            characters: characters.map((c) => (c.id === actor.id ? (next as unknown as typeof c) : c)),
+            use: {
+              feature: id,
+              name: feature.name,
+              fact: shifted ? `${actor.name} returns to its true form as a Bonus Action.` : `${actor.name} shape-shifts into ${read.shapeShift.forms[0] ?? "alternate"} form as a Bonus Action.`,
+            },
+          }
+        },
+      }
+      return [{ action: { id, name: feature.name, targeted: false }, rule }]
+    }
+    if ("charge" in read) {
+      const id = actionId(feature.name)
+      const moveDesc = read.charge.swim ? "up to its Swim Speed" : read.charge.half ? "up to half its Speed" : "up to its Speed or Burrow Speed"
+      const rule: BonusActionRule = {
+        id,
+        feature: feature.name,
+        name: feature.name,
+        dash: true,
+        note: `${feature.name} moves ${moveDesc} straight toward an enemy as a Bonus Action.`,
+        use: ({ characters, actor }) => ({
+          characters,
+          use: { feature: id, name: feature.name, fact: `${actor.name} uses ${feature.name} to surge ${moveDesc} straight toward its foe.` },
+        }),
+      }
+      return [{ action: { id, name: feature.name, targeted: false }, rule }]
+    }
+    if ("rampage" in read) {
+      const id = actionId(feature.name)
+      const rule: BonusActionRule = {
+        id,
+        feature: feature.name,
+        name: feature.name,
+        note: `${feature.name} triggers after damaging a Bloodied creature: moves up to half its Speed and makes one ${read.rampage.attack} attack.`,
+        use: ({ characters, actor }) => ({
+          characters,
+          use: { feature: id, name: feature.name, fact: `${actor.name} enters a Rampage, moving up to half its Speed and making a follow-up ${read.rampage.attack} attack.` },
+        }),
+      }
+      return [{ action: { id, name: feature.name, targeted: false }, rule }]
+    }
+    if ("reel" in read) {
+      const id = actionId(feature.name)
+      const rule: BonusActionRule = {
+        id,
+        feature: feature.name,
+        name: feature.name,
+        targeted: true,
+        note: `${feature.name} pulls one Restrained creature within ${read.reel.range} feet up to ${read.reel.feet} feet straight toward itself.`,
+        use: ({ characters, actor, target }) => {
+          const liveActor = characters.find((c) => c.id === actor.id) as unknown as Acting | undefined
+          const liveTarget = characters.find((c) => c.id === target) as unknown as Acting | undefined
+          if (!liveActor || !liveTarget || !hasCondition(liveTarget, "restrained")) return { characters }
+          let nextTarget = liveTarget
+          if (liveActor.position && liveTarget.position) {
+            nextTarget = { ...liveTarget, position: moveToward(liveTarget.position, liveActor.position, read.reel.feet, 5).at }
+          }
+          return {
+            characters: characters.map((c) => (c.id === liveTarget.id ? (nextTarget as unknown as typeof c) : c)),
+            use: { feature: id, name: feature.name, target, fact: `${actor.name} reels ${liveTarget.name} up to ${read.reel.feet} feet straight toward itself.` },
+          }
+        },
+      }
+      return [{ action: { id, name: feature.name, targeted: true }, rule }]
+    }
+    if ("warCry" in read) {
+      const id = actionId(feature.name)
+      const used = character.featureUses?.[feature.name] ?? 0
+      const maxUses = typeof feature.uses?.count === "number" ? feature.uses.count : undefined
+      const left = maxUses !== undefined ? Math.max(0, maxUses - used) : undefined
+      if (left === 0) return []
+      const rule: BonusActionRule = {
+        id,
+        feature: feature.name,
+        name: feature.name,
+        targeted: true,
+        note: `${feature.name} grants ${read.warCry.thpDice} Temporary Hit Points and Advantage on attack rolls until the start of the giant's next turn.`,
+        use: ({ characters, actor, target, roll }) => {
+          const targetId = target ?? actor.id
+          const liveTarget = characters.find((c) => c.id === targetId) as unknown as (Acting & { tempHitPoints?: number }) | undefined
+          if (!liveTarget) return { characters }
+          const thp = rollDamage([{ dice: read.warCry.thpDice, type: "force" }], roll).total
+          const buffed = upsertTurnEffect(
+            { ...liveTarget, tempHitPoints: Math.max(liveTarget.tempHitPoints ?? 0, thp) },
+            { id: "war-cry-adv", by: actor.id, turns: 2 }
+          )
+          const updated = characters.map((c) => {
+            let next = c.id === targetId ? (buffed as unknown as typeof c) : c
+            if (maxUses !== undefined && c.id === actor.id) {
+              const cur = (next as unknown as Acting).featureUses ?? {}
+              next = { ...next, featureUses: { ...cur, [feature.name]: (cur[feature.name] ?? 0) + 1 } }
+            }
+            return next
+          })
+          return {
+            characters: updated,
+            use: {
+              feature: id,
+              name: feature.name,
+              target: targetId,
+              fact: `${actor.name} unleashes a War Cry: ${liveTarget.name} gains ${thp} Temporary Hit Points and Advantage on attack rolls until the start of ${actor.name}'s next turn.`,
+            },
+          }
+        },
+      }
+      return [{ action: { id, name: feature.name, targeted: true, ...(maxUses !== undefined ? { uses: maxUses, left } : {}) }, rule }]
+    }
+    if ("swoop" in read) {
+      const id = actionId(feature.name)
+      const rule: BonusActionRule = {
+        id,
+        feature: feature.name,
+        name: feature.name,
+        disengages: () => true,
+        note: `${feature.name} flies up to half its Fly Speed without provoking Opportunity Attacks and drops a Grappled creature.`,
+        use: ({ characters, actor }) => {
+          const grappled = characters.find((c) => (c.conditions ?? []).some((cond) => cond.id === "grappled" && cond.source === actor.id))
+          if (!grappled) return { characters }
+          const dropped = withoutCondition(grappled as unknown as Acting, "grappled").character
+          return {
+            characters: characters.map((c) => (c.id === grappled.id ? (dropped as unknown as typeof c) : c)),
+            use: {
+              feature: id,
+              name: feature.name,
+              target: grappled.id,
+              fact: `${actor.name} swoops up to half its Fly Speed without provoking Opportunity Attacks and drops ${grappled.name}.`,
+            },
+          }
+        },
+      }
+      return [{ action: { id, name: feature.name, targeted: false }, rule }]
+    }
+    if ("prowl" in read) {
+      const id = actionId(feature.name)
+      const rule: BonusActionRule = {
+        id,
+        feature: feature.name,
+        name: feature.name,
+        disengages: () => true,
+        follow: "hide",
+        note: `${feature.name} moves up to its Speed without provoking Opportunity Attacks and can take the Hide action at the end.`,
+        use: ({ characters, actor }) => ({
+          characters,
+          use: { feature: id, name: feature.name, fact: `${actor.name} prowls up to its Speed without provoking Opportunity Attacks and slips into hiding.` },
+        }),
+      }
+      return [{ action: { id, name: feature.name, targeted: false }, rule }]
+    }
+    if ("bubbleDash" in read) {
+      const id = actionId(feature.name)
+      const rule: BonusActionRule = {
+        id,
+        feature: feature.name,
+        name: feature.name,
+        disengages: () => true,
+        note: `${feature.name} moves up to half its Swim Speed underwater without provoking Opportunity Attacks.`,
+        use: ({ characters, actor }) => ({
+          characters,
+          use: { feature: id, name: feature.name, fact: `${actor.name} uses ${feature.name} underwater without provoking Opportunity Attacks.` },
+        }),
+      }
+      return [{ action: { id, name: feature.name, targeted: false }, rule }]
+    }
+    if ("toggleEffect" in read) {
+      const id = actionId(feature.name)
+      const cfg = read.toggleEffect
+      const rule: BonusActionRule = {
+        id,
+        feature: feature.name,
+        name: feature.name,
+        disengages: () => cfg.effectId === "ethereal",
+        note: `${feature.name}: ${cfg.note}`,
+        use: ({ characters, actor }) => {
+          const live = characters.find((c) => c.id === actor.id) as unknown as Acting | undefined
+          if (!live) return { characters }
+          const active = live.turnEffects?.some((e) => e.id === cfg.effectId)
+          const next = active ? removeTurnEffects(live, (e) => e.id === cfg.effectId) : upsertTurnEffect(live, { id: cfg.effectId, by: actor.id, turns: 2 })
+          return {
+            characters: characters.map((c) => (c.id === actor.id ? (next as unknown as typeof c) : c)),
+            use: { feature: id, name: feature.name, fact: `${actor.name} ${active ? cfg.offFact : cfg.onFact} as a Bonus Action.` },
+          }
+        },
+      }
+      return [{ action: { id, name: feature.name, targeted: false }, rule }]
+    }
+    if ("vanish" in read) {
+      const id = actionId(feature.name)
+      const rule: BonusActionRule = {
+        id,
+        feature: feature.name,
+        name: feature.name,
+        note: `${feature.name} grants the Invisible condition until Concentration ends or after making an attack or using Consume Life.`,
+        use: ({ characters, actor }) => {
+          const live = characters.find((c) => c.id === actor.id) as unknown as Acting | undefined
+          if (!live) return { characters }
+          const inv = withCondition(live, { id: "invisible", source: actor.id, span: "lasting" }, { acted: !!live.isComplete, present: characters as unknown as Acting[] }).character
+          const next = { ...inv, concentration: { spell: "vanish" } }
+          return {
+            characters: characters.map((c) => (c.id === actor.id ? (next as unknown as typeof c) : c)),
+            use: { feature: id, name: feature.name, fact: `${actor.name} vanishes, becoming Invisible (Concentration).` },
+          }
+        },
+      }
+      return [{ action: { id, name: feature.name, targeted: false }, rule }]
+    }
     if (!("takes" in read)) return []
     if (read.both) {
       const id = actionId(feature.name)
@@ -515,6 +923,11 @@ export function recharged<T extends Using>(character: T, roll: (sides: number) =
 
 /** An action in one plain line, for the model that writes the turn and for the read. */
 export function blockActionWords(action: BlockAction): string {
+  const uses = action.recharge
+    ? `. Once used, it comes back only on a d6 roll of ${action.recharge.min === action.recharge.max ? action.recharge.min : `${action.recharge.min} or more`} as a later turn starts`
+    : ""
+  if (action.summary) return `${action.summary}${uses}`
+  if (!action.ability || action.dc === undefined) return `${action.name}${uses}`
   const ability = { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" }[action.ability]
   const eachWord = action.selective ? "each enemy" : "each creature"
   const who = action.area
@@ -536,9 +949,6 @@ export function blockActionWords(action: BlockAction): string {
     ...action.conditions.map((entry) => `${conditionName(entry.condition)}${entry.escapeDc ? ` (escape DC ${entry.escapeDc})` : entry.span ? " for a turn" : ""}`),
   ].join(" and ")
   const success = action.damage.length ? (action.half ? ", half the damage on a success" : ", nothing on a success") : ""
-  const uses = action.recharge
-    ? `. Once used, it comes back only on a d6 roll of ${action.recharge.min === action.recharge.max ? action.recharge.min : `${action.recharge.min} or more`} as a later turn starts`
-    : ""
   return `${who} makes a DC ${action.dc} ${ability} save, taking ${failed} on a failure${success}${uses}`
 }
 
@@ -555,7 +965,7 @@ function standing(character: Castee, fate: Fate | undefined): string {
   return hitPoints ? `${character.name} has ${hitPoints.current} of ${hitPoints.maximum} hit points${hitPoints.current * 2 <= hitPoints.maximum ? " and is Bloodied" : ""}.` : ""
 }
 
-type Acting = Castee & { featureUses?: Record<string, number>; statBlock?: string; shape?: { form: string; hours: number }; position?: Point }
+type Acting = Castee & { featureUses?: Record<string, number>; statBlock?: string; shape?: { form: string; hours: number }; position?: Point; turnEffects?: readonly TurnEffect[] }
 
 export function useBlockAction<T extends Acting>(args: {
   characters: readonly T[]
@@ -575,6 +985,32 @@ export function useBlockAction<T extends Acting>(args: {
   const action = args.actionData ?? (actor ? blockActionsOf(actor).find((entry) => entry.id === args.action) : undefined)
   const none = (problem: string) => ({ characters, targets: [], saves: [], harm: [], conditions: [], facts: [], problem, name: action?.name ?? args.action })
   if (!actor || !action) return none(`${actor?.name ?? "This character"} cannot use that now.`)
+  if (
+    action.special &&
+    (!action.ability ||
+      action.dc === undefined ||
+      action.special.kind === "roar-sequence" ||
+      action.special.kind === "life-drain" ||
+      action.special.kind === "hp-threshold" ||
+      action.special.kind === "consume-life" ||
+      action.special.kind === "possession" ||
+      action.special.kind === "rust-antennae" ||
+      action.special.kind === "heart-sight")
+  ) {
+    return executeSpecialBlockAction({
+      characters,
+      actorId: args.actorId,
+      action: action as SpecialBlockAction,
+      targets: args.targets,
+      cover: args.cover,
+      floor: args.floor,
+      d20: args.d20,
+      roll: args.roll,
+      rules: args.rules,
+    })
+  }
+  const saveAbility = action.ability!
+  const saveDc = action.dc!
   const find = (id: string) => characters.find((character) => character.id === id)
   const put = (after: T) => {
     characters = characters.map((character) => (character.id === after.id ? after : character))
@@ -586,12 +1022,16 @@ export function useBlockAction<T extends Acting>(args: {
     if (action.selective && !areEnemies(actor, t)) return false
     if (action.requiresSight && hasCondition(t, "blinded")) return false
     if (action.exemptTypes?.includes(creatureTypeOf(t))) return false
+    if (action.onlyTypes && !action.onlyTypes.includes(creatureTypeOf(t))) return false
     if (action.maxSize && !noLargerThan(t, action.maxSize)) return false
     if (action.grappledByActor && !(t.conditions ?? []).some((c) => c.id === "grappled" && c.source === actor.id)) return false
     if (action.targetCondition && !hasCondition(t, action.targetCondition)) return false
+    if (action.special?.kind === "immune-24h" && hasImmune24h(t, actor.id, action.special.slug)) return false
+    if (action.special?.kind === "luring-song" && hasImmune24h(t, actor.id, "luring-song")) return false
+    if (action.special?.kind === "weakening-breath" && t.turnEffects?.some((e) => e.id.startsWith("weakening-breath:"))) return false
     return true
   }
-  const targets = [...new Set(args.targets)].filter(eligible).slice(0, action.area || action.grappledByActor ? undefined : 1)
+  const targets = [...new Set(args.targets)].filter(eligible).slice(0, action.area || action.grappledByActor || action.multiTarget ? undefined : 1)
   const saves: SaveRoll[] = []
   const harm: Harm[] = []
   const conditions: ConditionChange[] = []
@@ -606,12 +1046,12 @@ export function useBlockAction<T extends Acting>(args: {
     // A breath and its like are not magic, so Magic Resistance gives nothing against them.
     const thrown = rollSave({
       target,
-      ability: action.ability,
-      dc: action.dc,
+      ability: saveAbility,
+      dc: saveDc,
       d20: args.d20,
       roll: args.roll,
       characters,
-      cover: action.ability === "dex" ? coverBonus(args.cover?.[id] ?? "none") : 0,
+      cover: saveAbility === "dex" ? coverBonus(args.cover?.[id] ?? "none") : 0,
       against: action.conditions.map((entry) => entry.condition),
       stakes,
       magical: false,
@@ -627,10 +1067,10 @@ export function useBlockAction<T extends Acting>(args: {
       put(withRescueSpent(find(thrown.rescued.by ?? id) ?? target, thrown.rescued))
       facts.push(rescueWords(target.name, thrown.rescued, thrown))
     }
-    const verdict = `${target.name} ${thrown.success ? "SUCCEEDS on" : "FAILS"} the ${ABILITY_NAMES[action.ability]} saving throw against ${actor.name}'s ${action.name} (${thrown.total} against DC ${action.dc})`
+    const verdict = `${target.name} ${thrown.success ? "SUCCEEDS on" : "FAILS"} the ${ABILITY_NAMES[saveAbility]} saving throw against ${actor.name}'s ${action.name} (${thrown.total} against DC ${saveDc})`
     let words = `${verdict}.`
     // All, half or none, as the save and Evasion leave it (./save-rules).
-    const settled = (taken: number) => damageOnSave(target, { ability: action.ability, success: thrown.success, half: action.half }, taken)
+    const settled = (taken: number) => damageOnSave(target, { ability: saveAbility, success: thrown.success, half: action.half }, taken)
     const evaded = rolled ? settled(0).evaded : undefined
     if (rolled && (!thrown.success || action.half) && !(thrown.success && evaded)) {
       const defenses = defensesOf(target)
@@ -644,8 +1084,25 @@ export function useBlockAction<T extends Acting>(args: {
       words = `${verdict} and takes ${amount} ${part?.type ?? ""} damage${evaded ? `, halved by ${evaded}` : ""}. ${standing(find(id) as T, struck.fate)}`
     } else if (rolled) words = `${verdict} and takes no damage${evaded ? ` (${evaded})` : ""}.`
     facts.push(words.replace("  ", " "))
-    if (thrown.success) continue
-    // Forced push straight away from the actor (e.g. Bronze Dragon's Repulsion Breath).
+    if (thrown.success) {
+      if (action.successPush) {
+        const now = find(id) as T
+        if (!now.dead && actor.position && now.position) {
+          put({ ...now, position: shovedTo(args.floor, characters, now.position, actor.position, action.successPush) })
+        }
+        facts.push(`${now.name} is pushed ${action.successPush} feet away from ${actor.name}.`)
+      }
+      applySpecialSaveOutcome({ actor, target: find(id) as T, action, thrown, put, facts, conditions, present: characters })
+      continue
+    }
+    // Kraken Fling releases the grapple on the thrown creature.
+    if (action.throwRange) {
+      const now = find(id) as T
+      if ((now.conditions ?? []).some((c) => c.id === "grappled" && c.source === actor.id)) {
+        put(withoutCondition(now, "grappled").character)
+      }
+    }
+    // Forced push straight away from the actor (e.g. Bronze Dragon's Repulsion Breath, Air Elemental's Whirlwind).
     if (action.push) {
       const now = find(id) as T
       if (!now.dead && actor.position && now.position) {
@@ -656,15 +1113,33 @@ export function useBlockAction<T extends Acting>(args: {
         facts.push(`${now.name} is pushed up to ${action.push} feet away from ${actor.name}.`)
       }
     }
+    // Forced pull straight toward the actor (e.g. Chain Devil's Conjure Infernal Chain).
+    if (action.pull) {
+      const now = find(id) as T
+      if (!now.dead && (!action.pull.maxSize || noLargerThan(now, action.pull.maxSize))) {
+        if (actor.position && now.position) {
+          const pulled = moveToward(now.position, actor.position, action.pull.feet, 5)
+          put({ ...now, position: pulled.at })
+        }
+        facts.push(`${actor.name} pulls ${now.name} up to ${action.pull.feet} feet straight toward itself.`)
+      }
+    }
     for (const entry of action.conditions) {
       const now = find(id) as T
       if (now.dead) continue
+      if (entry.maxSize && !noLargerThan(now, entry.maxSize)) continue
       // Until the end of the target's next turn, or the end or start of the creature's own: the engine counts a turn by
       // the rounds that begin, and the creature is taking its turn now.
       const acted = entry.lasts === "target" ? !!now.isComplete : entry.lasts === "source"
       const given = withCondition(
         now,
-        { id: entry.condition, source: actor.id, ...(entry.span ? { span: entry.span } : {}), ...(entry.escapeDc !== undefined ? { dc: entry.escapeDc } : {}) },
+        {
+          id: entry.condition,
+          source: actor.id,
+          ...(entry.span ? { span: entry.span } : {}),
+          ...(entry.escapeDc !== undefined ? { dc: entry.escapeDc } : {}),
+          ...(entry.whileGrappled ? { attack: action.id } : entry.condition === "grappled" ? { attack: action.id } : {}),
+        },
         { acted, present: characters }
       )
       if (!given.given) {
@@ -675,6 +1150,7 @@ export function useBlockAction<T extends Acting>(args: {
       conditions.push({ target: id, condition: entry.condition })
       facts.push(`${now.name} is now ${conditionName(entry.condition)}.`)
     }
+    applySpecialSaveOutcome({ actor, target: find(id) as T, action, thrown, put, facts, conditions, present: characters })
   }
   if (!targets.length) facts.push(`${actor.name}'s ${action.name} catches no one.`)
   // The use is spent: a Recharge until it rolls back, a use a day until a rest.
@@ -737,6 +1213,16 @@ export function statBlockLines(character: Using & { featureUses?: Record<string,
     }
     if ("teleport" in read) lines.push(`${feature.name}, a Bonus Action: teleports up to ${read.teleport} feet.`)
     if ("jump" in read) lines.push(`${feature.name}, a Bonus Action: jumps up to ${read.jump} feet for 10 feet of movement.`)
+    if ("shapeShift" in read) lines.push(`${feature.name}, a Bonus Action: shape-shifts (${read.shapeShift.forms.join(", ")} or true form).`)
+    if ("charge" in read) lines.push(`${feature.name}, a Bonus Action: moves straight toward an enemy.`)
+    if ("rampage" in read) lines.push(`${feature.name}, a Bonus Action: after damaging a Bloodied foe, moves half Speed and makes a ${read.rampage.attack} attack.`)
+    if ("reel" in read) lines.push(`${feature.name}, a Bonus Action: reels a Restrained creature up to ${read.reel.feet} feet closer.`)
+    if ("warCry" in read) lines.push(`${feature.name}, a Bonus Action: grants ${read.warCry.thpDice} Temporary HP and Advantage on attacks.`)
+    if ("swoop" in read) lines.push(`${feature.name}, a Bonus Action: flies half Fly Speed without OA and drops a Grappled creature.`)
+    if ("prowl" in read) lines.push(`${feature.name}, a Bonus Action: moves up to Speed without OA and can Hide.`)
+    if ("bubbleDash" in read) lines.push(`${feature.name}, a Bonus Action: moves half Swim Speed underwater without OA.`)
+    if ("toggleEffect" in read) lines.push(`${feature.name}, a Bonus Action: ${read.toggleEffect.note}`)
+    if ("vanish" in read) lines.push(`${feature.name}, a Bonus Action: becomes Invisible (Concentration).`)
   }
   return lines
 }

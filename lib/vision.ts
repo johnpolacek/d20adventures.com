@@ -294,14 +294,14 @@ export const visionThemes: VisionTheme[] = [
     features: [
       {
         name: "SRD Coverage",
-        note: "SRD 5.2.1’s spells, monsters, items and classes are typed. 89 of 339 spells run fully in the engine (and 102 more in part).",
+        note: "SRD 5.2.1’s spells, monsters, items and classes are typed. Every monster combat mechanic across all 330 stat blocks runs in the engine (146/146 special actions, 76/76 Bonus Actions, 101/101 hit riders, 82/82 Legendary options, 24/24 Reactions). 89 of 339 spells run fully in the engine (and 102 more in part).",
         milestones: [
           yes("SRD 5.2.1’s spells, monsters, items and classes typed as data", 8),
           yes("The engine resolves every check", 3),
           yes("Every condition has typed rules", 3),
           yes("Tool proficiencies on the hero sheet, with tool checks", 3),
           no("90% of spells run fully in the engine (89 of 339 today)", 8),
-          no("Every special monster action read by the engine (70 of 146 today; all 82 of 82 Legendary options)", 8),
+          yes("Every special monster action read by the engine (146/146 special actions, 76/76 Bonus Actions, 101/101 hit riders, 82/82 Legendary options, 24/24 Reactions)", 8),
           no("Magic items run in the engine (48 of 258 today)", 8),
         ],
       },

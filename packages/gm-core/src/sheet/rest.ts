@@ -16,6 +16,7 @@ import { casterOf, deriveSheet, sheetProblems } from "./derive"
 import { hasHeroicInspiration, withHeroicInspiration } from "./heroic-inspiration"
 import { hitPointsOf, withHitPoints } from "./hit-points"
 import { itemsRested } from "./item-spend"
+import { monsterEffectsOnLongRest } from "./monster-rounds"
 import { attuneOnShortRest } from "./items"
 import type { Sheet } from "./sheet"
 import { coatingsAfterHours } from "./poisons"
@@ -348,10 +349,12 @@ export function longRest<T extends Rester>(
   const name = character.name ?? "The character"
   const { tempHitPoints: _, hitDiceUsed: __, featureUses: ___, spellSlots: ____, ...rest } = timePasses(character, 8, true)
   let rested = rest as T
+  const monsterRest = monsterEffectsOnLongRest(rested as unknown as Parameters<typeof monsterEffectsOnLongRest>[0], { roll: options.roll })
+  rested = monsterRest.character as unknown as T
   const maximum = hitPointsOf(rested)?.maximum
   if (maximum !== undefined) rested = withHitPoints(rested, maximum) as T
   const back = rested.sheet ? `every Hit Point Die, ${spellcastingOf(rested)?.slots.some((slots) => slots > 0) ? "spell slot and " : ""}feature use back` : "every daily use back"
-  const facts = [`${name} finishes a Long Rest${maximum !== undefined ? `: ${maximum} of ${maximum} hit points` : ""}, ${back}.`]
+  const facts = [`${name} finishes a Long Rest${maximum !== undefined ? `: ${maximum} of ${maximum} hit points` : ""}, ${back}.`, ...monsterRest.facts]
   if (exhaustionOf(rested) > 0) {
     rested = withoutCondition(rested, "exhaustion").character
     const left = exhaustionOf(rested)

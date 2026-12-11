@@ -7,8 +7,10 @@ import { attacksOf, strike, strikeFacts } from "../../src/sheet/attack"
 import { attackRequirement } from "../../src/sheet/attack-roll"
 import type { ConditionEntry } from "../../src/sheet/condition-entry"
 import { withoutCondition } from "../../src/sheet/conditions"
-import { withHealing } from "../../src/sheet/death"
+import { withDamage, withHealing } from "../../src/sheet/death"
 import { chargedFeet, escapeFrom, readRiders, releasedHolds, riderReadings } from "../../src/sheet/hit-riders"
+import { applyDamageWithTransfer, monsterEffectsOnLongRest, stanchInfernalWound } from "../../src/sheet/monster-rounds"
+import { movementEffects } from "../../src/sheet/actions"
 import type { Sheet } from "../../src/sheet/sheet"
 import { roundTurns } from "../../src/sheet/spell-rounds"
 import type { TurnEffect } from "../../src/sheet/turn-effect"
@@ -50,25 +52,8 @@ test("every stat block's attack riders, read or left told with the reason", () =
   assert.equal(monsters.length, 330)
   assert.equal(readings.length, 101)
   const unread = readings.filter((entry) => "unread" in entry.read).map((entry) => entry.id)
-  assert.equal(readings.length - unread.length, 85)
-  assert.deepEqual(unread.sort(), [
-    "allosaurus/Claws",
-    "animated-rug-of-smothering/Smother",
-    "bearded-devil/Infernal Glaive",
-    "cloaker/Attach",
-    "cockatrice/Petrifying Bite",
-    "darkmantle/Crush",
-    "death-dog/Bite",
-    "homunculus/Bite",
-    "otyugh/Bite",
-    "pit-fiend/Bite",
-    "roper/Tentacle",
-    "werebear/Bite",
-    "wereboar/Gore",
-    "wererat/Bite",
-    "weretiger/Bite",
-    "werewolf/Bite",
-  ])
+  assert.equal(readings.length - unread.length, 101)
+  assert.deepEqual(unread, [])
   // None of the 19 blocks the four adventures use has a rider on its attacks.
   const used = ["bandit", "bandit-captain", "commoner", "cultist", "cultist-fanatic", "druid", "green-dragon-wyrmling", "guard", "guard-captain", "mage", "noble", "owlbear", "priest"]
   for (const id of [...used, "priest-acolyte", "scout", "skeleton", "spy", "tough", "warrior-infantry"]) assert.deepEqual(riderReadings(monsterById.get(id) ?? monsters[0]), [], id)
@@ -258,4 +243,106 @@ test("T3 hit riders: Balor Flame Whip pulls and knocks Prone, Bearded Devil bloc
   assert.equal((bitten.target as { deathSaves?: { stable?: boolean } }).deathSaves?.stable, true)
   assert.ok(bitten.target.conditions?.some((c) => c.id === "poisoned"))
   assert.ok(bitten.target.conditions?.some((c) => c.id === "paralyzed"))
+})
+
+test("T3 hit riders (101/101): lycanthropy, infernal wound, cockatrice petrification, death dog, homunculus, otyugh, pit fiend", () => {
+  // Werewolf Bite: Humanoid fails DC 12 CON save -> cursed; dropping to 0 HP transforms into werewolf with 10 HP.
+  const wolf = at(npc("werewolf", "werewolf", 71), 0)
+  const target = { ...at(thalbern, 5), hitPoints: 30 }
+  const cursedHit = strike({ attacker: wolf, target, weapon: "bite", dice: [15], roll: falls(1, 1, 2) })
+  assert.ok(cursedHit.target.turnEffects?.some((e) => e.id === "lycanthrope-curse:werewolf"))
+  const dropped = withDamage(cursedHit.target as Parameters<typeof withDamage>[0], 50)
+  assert.equal(dropped.character.hitPoints, 10)
+  assert.deepEqual((dropped.character as { shape?: unknown }).shape, { form: "werewolf", hours: 24 })
+
+  // Werewolf Bite success -> 24h immune
+  const savedHit = strike({ attacker: wolf, target, weapon: "bite", dice: [15], roll: falls(1, 1, 15) })
+  assert.ok(savedHit.target.turnEffects?.some((e) => e.id === "immune-24h:lycanthrope-curse"))
+
+  // Bearded Devil Infernal Glaive -> infernal wound bleeds at round end and closes on Medicine check.
+  const devil = at(npc("devil", "bearded-devil", 58), 0)
+  const wounded = strike({ attacker: devil, target: { ...at(thalbern, 5), hitPoints: 25 }, weapon: "infernal-glaive", dice: [15], roll: falls(1, 2) })
+  assert.ok(wounded.target.turnEffects?.some((e) => e.id.startsWith("infernal-wound:1d10:12:")))
+  const afterBleed = roundTurns({ characters: [devil, wounded.target] as never[], d20: falls(), roll: falls(4) })
+  const bled = find(afterBleed.characters, "thalbern")
+  assert.equal(bled.hitPoints, wounded.target.hitPoints - 4)
+  const stanched = stanchInfernalWound({ characters: [devil, bled] as never[], healerId: "thalbern", targetId: "thalbern", d20: falls(15) })
+  assert.equal(stanched.success, true)
+  assert.ok(!find(stanched.characters, "thalbern").turnEffects?.some((e) => e.id.startsWith("infernal-wound:")))
+
+  // Cockatrice Petrifying Bite -> Stage 1 Restrained -> Stage 2 Petrified on failed repeat save.
+  const cockatrice = at(npc("cockatrice", "cockatrice", 25), 0)
+  const pecked = strike({ attacker: cockatrice, target: { ...at(thalbern, 5), hitPoints: 20 }, weapon: "petrifying-bite", dice: [15], roll: falls(1, 2) })
+  assert.ok(pecked.target.conditions?.some((c) => c.id === "restrained"))
+  const petrified = roundTurns({ characters: [cockatrice, pecked.target] as never[], d20: falls(2), roll: falls() })
+  assert.ok(find(petrified.characters, "thalbern").conditions?.some((c) => c.id === "petrified"))
+  assert.ok(!find(petrified.characters, "thalbern").conditions?.some((c) => c.id === "restrained"))
+
+  // Homunculus Bite: failure by 5+ -> Poisoned + Unconscious (breaks on damage).
+  const hom = at(npc("hom", "homunculus", 4), 0)
+  const sleepBite = strike({ attacker: hom, target: { ...at(thalbern, 5), hitPoints: 11 }, weapon: "bite", dice: [15], roll: falls(3) })
+  assert.ok(sleepBite.target.conditions?.some((c) => c.id === "unconscious"))
+  const woken = withDamage(sleepBite.target as Parameters<typeof withDamage>[0], 1)
+  assert.ok(!woken.character.conditions?.some((c) => c.id === "unconscious"))
+
+  // Death Dog Bite: first failure Poisoned, subsequent failure reduces HP max.
+  const dog = at(npc("dog", "death-dog", 39), 0)
+  const bite1 = strike({ attacker: dog, target: { ...at(thalbern, 5), hitPoints: 11 }, weapon: "bite", dice: [15], roll: falls(1, 2) })
+  assert.ok(bite1.target.conditions?.some((c) => c.id === "poisoned"))
+  const bite2 = strike({ attacker: dog, target: bite1.target, weapon: "bite", dice: [15], roll: falls(1, 2, 4) })
+  assert.ok(bite2.target.turnEffects?.some((e) => e.id === "hp-max-mod-locked:-4"))
+
+  // Otyugh Bite: Poisoned + Long Rest CON save reduces HP max on failure.
+  const otyugh = at(npc("otyugh", "otyugh", 104), 0)
+  const otyHit = strike({ attacker: otyugh, target: { ...at(thalbern, 5), hitPoints: 30 }, weapon: "bite", dice: [15], roll: falls(1, 1) })
+  assert.ok(otyHit.target.turnEffects?.some((e) => e.id === "otyugh-poison:15:1d10"))
+  const otyRest = monsterEffectsOnLongRest(otyHit.target as unknown as Parameters<typeof monsterEffectsOnLongRest>[0], { d20: falls(2), roll: falls(5) })
+  assert.ok(otyRest.character.turnEffects?.some((e) => e.id === "hp-max-mod-locked:-5"))
+
+  // Pit Fiend Bite: Poisoned + no healing + 6d6 Poison per round until save succeeds.
+  const pit = at(npc("pit", "pit-fiend", 337), 0)
+  const ogre = at(npc("ogre", "ogre", 68), 5)
+  const pfHit = strike({ attacker: pit, target: ogre, weapon: "bite", dice: [15], roll: falls(1, 1, 1, 2) })
+  assert.ok(pfHit.target.conditions?.some((c) => c.id === "poisoned"))
+  assert.equal(withHealing(pfHit.target as Parameters<typeof withHealing>[0], 10).hitPoints, pfHit.target.hitPoints)
+})
+
+test("T3 hit riders (101/101): Allosaurus charge, Roper tentacle, Rug of Smothering, Cloaker attach, Darkmantle crush", () => {
+  // Allosaurus Claws with 30+ ft charge -> Prone + Bite follow-up noted.
+  const allo = at(npc("allo", "allosaurus", 51), 0)
+  const clawed = strike({ attacker: allo, target: { ...at(thalbern, 5), hitPoints: 25 }, weapon: "claws", dice: [15], roll: falls(1), charged: 30 })
+  assert.ok(clawed.target.conditions?.some((c) => c.id === "prone"))
+  assert.ok(clawed.riders?.some((r) => r.effect.includes("follow-up bite attack")))
+
+  // Roper Tentacle: no damage, Grappled (escape DC 14) + Poisoned.
+  const roper = at(npc("roper", "roper", 93), 0)
+  const tentacled = strike({ attacker: roper, target: { ...at(thalbern, 20), hitPoints: 11 }, weapon: "tentacle", dice: [15], roll: falls() })
+  assert.equal(tentacled.taken, 0)
+  assert.ok(tentacled.target.conditions?.some((c) => c.id === "grappled"))
+  assert.ok(tentacled.target.conditions?.some((c) => c.id === "poisoned"))
+  assert.equal(escapeFrom(tentacled.target, [roper, tentacled.target])?.dc, 14)
+
+  // Cloaker Attach: Blinded + 50/50 damage transfer.
+  const cloaker = at(npc("cloaker", "cloaker", 91), 0)
+  const cloaked = strike({ attacker: cloaker, target: { ...at(thalbern, 5), hitPoints: 25 }, weapon: "attach", dice: [15], roll: falls(1, 1, 1) })
+  assert.ok(cloaked.target.conditions?.some((c) => c.id === "blinded"))
+  const transfer = applyDamageWithTransfer({ characters: [cloaker, cloaked.target] as never[], targetId: "cloaker", amount: 11 })
+  assert.equal(transfer.targetDamage, 5)
+  assert.equal(transfer.transferredDamage, 5)
+  assert.equal(find(transfer.characters, "thalbern").hitPoints, cloaked.target.hitPoints - 5)
+
+  // Darkmantle Crush with Advantage on Medium target -> covers (Blinded) + Darkmantle Speed 0.
+  const dm = at(npc("dm", "darkmantle", 22), 0)
+  const crushed = strike({ attacker: dm, target: { ...at(thalbern, 5), hitPoints: 20 }, weapon: "crush", dice: [15, 10], mode: "advantage", roll: falls(1) })
+  assert.ok(crushed.target.conditions?.some((c) => c.id === "blinded"))
+  assert.equal(movementEffects(dm, [dm, crushed.target] as never[]).reduced, 9999)
+
+  // Animated Rug of Smothering: Grappled + Blinded + Restrained + smother bleed at round end.
+  const rug = at(npc("rug", "animated-rug-of-smothering", 27), 0)
+  const sm = strike({ attacker: rug, target: at(npc("bandit", "bandit", 11), 5), weapon: "smother", dice: [15], roll: falls(1, 1) })
+  assert.ok(sm.target.conditions?.some((c) => c.id === "grappled"))
+  assert.ok(sm.target.conditions?.some((c) => c.id === "blinded"))
+  assert.ok(sm.target.conditions?.some((c) => c.id === "restrained"))
+  const bled = roundTurns({ characters: [rug, sm.target] as never[], d20: falls(), roll: falls(1, 1) })
+  assert.equal(find(bled.characters, "bandit").hitPoints, sm.target.hitPoints - 5)
 })

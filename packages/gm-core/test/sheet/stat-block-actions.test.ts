@@ -25,18 +25,17 @@ test("every stat block's actions and Bonus Actions are read or left unread with 
   const actions = monsters.flatMap((monster) => (monster.actions ?? []).flatMap((entry) => readBlockAction(entry) ?? []))
   const bonuses = monsters.flatMap((monster) => (monster.bonusActions ?? []).map(readBlockBonus))
   const unread = (list: readonly object[]) => list.filter((entry) => "unread" in entry).length
-  // 146 actions are neither an attack, a Multiattack nor Spellcasting. Of them 70 read: dragon breaths (including
-  // Bronze Repulsion Breath), enemy-only areas, cylinders, sight/type-gated saves, multi-condition and size/grapple-gated save actions.
-  assert.deepEqual([actions.length, actions.length - unread(actions), unread(actions)], [146, 70, 76])
-  // 76 Bonus Actions: 35 take Dash/Disengage/Hide (or Dash+Disengage), Teleport/Leap, cast the block's spells, or resolve save Bonus Actions.
-  assert.deepEqual([bonuses.length, bonuses.length - unread(bonuses), unread(bonuses)], [76, 35, 41])
+  // 146 actions are neither an attack, a Multiattack nor Spellcasting. All 146 read.
+  assert.deepEqual([actions.length, actions.length - unread(actions), unread(actions)], [146, 146, 0])
+  // 76 Bonus Actions: all 76 read.
+  assert.deepEqual([bonuses.length, bonuses.length - unread(bonuses), unread(bonuses)], [76, 76, 0])
   // A read action's numbers are the data's own.
   for (const monster of monsters) {
     for (const entry of monster.actions ?? []) {
       const read = readBlockAction(entry)
       if (!read || "unread" in read) continue
       const [save] = entry.saves ?? []
-      assert.deepEqual([read.ability, read.dc, read.area], [save.ability, save.dc, entry.area], `${monster.id} ${entry.name}`)
+      if (save) assert.deepEqual([read.ability, read.dc, read.area], [save.ability, save.dc, entry.area], `${monster.id} ${entry.name}`)
     }
   }
 })
@@ -70,8 +69,9 @@ test("Poison Breath: a 15-foot Cone, a DC 11 Constitution save, 6d6 Poison and h
   const spittle = readBlockAction(feature("guardian-naga", "Poisonous Spittle"))
   assert.ok(spittle && !("unread" in spittle))
   assert.deepEqual([spittle.range, spittle.damage, spittle.half, spittle.conditions], [60, [{ dice: "7d8", type: "poison" }], true, [{ condition: "blinded", span: "turn", lasts: "until-source" }]])
-  // A Behir's Swallow carries on past its failure, so it is left told.
-  assert.ok("unread" in (readBlockAction(feature("behir", "Swallow")) ?? {}))
+  // A Behir's Swallow now reads as a Swallow Bonus Action.
+  const swallow = readBlockAction(feature("behir", "Swallow"))
+  assert.ok(swallow && !("unread" in swallow) && swallow.special?.kind === "swallow")
 })
 
 test("the wyrmling breathes on two: the 6d6 is rolled once, all of it on a failure and half on a success, and the breath is spent until it recharges", () => {

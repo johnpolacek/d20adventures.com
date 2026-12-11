@@ -12,6 +12,13 @@ import { deriveSheet } from "./derive"
 import { extinguish, hazardEffectWord, isPersistentHazardEffect } from "./environmental-hazards"
 import { floorInPlay, shovedTo } from "./floor-areas"
 import { detached } from "./hit-riders"
+import {
+  attackModesFromMonsterEffects,
+  checkModesFromMonsterEffects,
+  isPersistentMonsterEffect,
+  monsterEffectWord,
+  movementFromMonsterEffects,
+} from "./monster-effects"
 import { handOver } from "./loot"
 import { decodeReady, prepareReady, type ReadyAction, readyWords } from "./ready"
 import { areEnemies, sameSide } from "./sides"
@@ -144,8 +151,9 @@ export function attackModesFromActions(attacker: Acting, target: Acting, present
     if (effect.id === "sapped") found.push({ mode: "disadvantage", from: "Sap" })
     found.push(...(turnEffectRule(effect.id)?.attacking?.(effect, attacker, target, attack) ?? []))
   }
-  // A standing feature of either (Precise Hunter).
+  // A standing feature of either (Precise Hunter), plus monster turnEffects (War Cry, Weakening Breath, Cacophony, Darkmantle).
   found.push(...classAttackModes({ attacker, target }))
+  found.push(...attackModesFromMonsterEffects(attacker, target, attack?.kind === "melee" ? "str" : undefined))
   return found
 }
 
@@ -160,6 +168,7 @@ export function checkModesFromActions(character: Acting, check: Check, present?:
     if (effect.id === "dodging" && check.kind === "save" && check.ability === "dex" && !cannotMove(character)) found.push({ mode: "advantage", from: "Dodging" })
     found.push(...(turnEffectRule(effect.id)?.checking?.(effect, character, check) ?? []))
   }
+  found.push(...checkModesFromMonsterEffects(character, check))
   return found
 }
 
@@ -268,13 +277,16 @@ const PUSHED_SIZES: readonly string[] = ["Tiny", "Small", "Medium", "Large"]
 /** What a turn's effects do to a character's movement this turn: Slowed takes 10 feet from their Speed, and one who stood from Prone spent half of it. */
 export function movementEffects(character: { turnEffects?: readonly TurnEffect[] }, present?: readonly Acting[]): { slowed: boolean; stands: boolean; halved: boolean; reduced: number; dashed: boolean } {
   const held = (character.turnEffects ?? []).filter((effect) => holds(effect, present))
+  const monsterMove = movementFromMonsterEffects(character as { id?: string; turnEffects?: readonly TurnEffect[] }, present)
   return {
     slowed: held.some((effect) => effect.id === "slowed"),
     stands: held.some((effect) => effect.id === "stood"),
-    // A class's turn effect or Legendary Action that halves the Speed (Stunning Strike, Scorching Sands).
-    halved: held.some((effect) => !!turnEffectRule(effect.id)?.halvesSpeed || effect.id === "speed-halved"),
-    // Or takes feet off it (Hamstring Blow's 15, Freezing Burst's Speed 0): the most of them counts.
-    reduced: held.some((effect) => effect.id === "speed-zero") ? 9999 : Math.max(0, ...held.map((effect) => turnEffectRule(effect.id)?.slowsBy ?? 0)),
+    // A class's turn effect, Legendary Action, or monster breath that halves the Speed (Stunning Strike, Scorching Sands, Slowing Breath).
+    halved: held.some((effect) => !!turnEffectRule(effect.id)?.halvesSpeed || effect.id === "speed-halved") || monsterMove.halved,
+    // Or takes feet off it (Hamstring Blow's 15, Freezing Burst's Speed 0, Steam Mephit -10): the most of them counts.
+    reduced: held.some((effect) => effect.id === "speed-zero")
+      ? 9999
+      : Math.max(monsterMove.reduced, ...held.map((effect) => turnEffectRule(effect.id)?.slowsBy ?? 0)),
     // Expeditious Retreat grants Dash on cast and as a Bonus Action on later turns.
     dashed: held.some((effect) => effect.id === "dashed"),
   }
@@ -293,7 +305,7 @@ const forNextAttack =
 export function turnEffectsAtRoundStart<T extends { turnEffects?: readonly TurnEffect[] }>(character: T): T {
   if (!character.turnEffects?.length) return character
   const turnEffects = character.turnEffects.flatMap((effect) =>
-    isPersistentHazardEffect(effect.id) ? [effect] : effect.turns > 1 ? [{ ...effect, turns: effect.turns - 1 }] : []
+    isPersistentHazardEffect(effect.id) || isPersistentMonsterEffect(effect.id) ? [effect] : effect.turns > 1 ? [{ ...effect, turns: effect.turns - 1 }] : []
   )
   const { turnEffects: _, ...rest } = character
   return (turnEffects.length ? { ...rest, turnEffects } : rest) as T
@@ -330,6 +342,8 @@ export function turnEffectWords(character: { turnEffects?: readonly TurnEffect[]
       if (readied) return [readyWords(readied)]
       const hazard = hazardEffectWord(effect.id)
       if (hazard) return [hazard]
+      const monsterWord = monsterEffectWord(effect)
+      if (monsterWord) return [monsterWord]
       const words = turnEffectRule(effect.id)?.words?.(effect)
       return words ? [words] : []
     })

@@ -12,6 +12,17 @@ import { deriveSheet } from "./derive"
 import { hasFeature } from "./feature-rules"
 import type { ConditionChange } from "./harm"
 import { hitPointsOf } from "./hit-points"
+import {
+  encodeRepeatSave,
+  encodeStage2,
+  hasImmune24h,
+  infernalWoundOf,
+  removeTurnEffects,
+  swallowedBy,
+  upsertTurnEffect,
+  withImmune24h,
+} from "./monster-effects"
+import { applyMaxHpReduction } from "./monster-rounds"
 import { typesTaken } from "./monster-traits"
 import { type Rescued, saveCheck, withSaveAnswered } from "./save-rules"
 import { shapeOf } from "./shape"
@@ -40,7 +51,15 @@ import type { TurnEffect } from "./turn-effect"
  * text holds a word the engine does not run is left unread, with the reason, and the game master tells it.
  */
 export type BlockRider =
-  | { kind: "condition"; conditions: ConditionId[]; span: ConditionSpan; gate?: Gate; save?: { ability: AbilityId; dc: number }; blocksHealing?: true }
+  | {
+      kind: "condition"
+      conditions: ConditionId[]
+      span: ConditionSpan
+      gate?: Gate
+      save?: { ability: AbilityId; dc: number }
+      blocksHealing?: true
+      followUpAttack?: string
+    }
   | {
       kind: "grapple"
       escape: number
@@ -55,14 +74,49 @@ export type BlockRider =
       spares?: string
       /** Target cannot teleport while Grappled (Tarrasque's Bite). */
       barsTeleport?: true
+      /** Grapple may be applied instead of damage (Animated Rug of Smothering). */
+      insteadOfDamage?: true
+      /** Start-of-turn damage while smothered (Animated Rug of Smothering). */
+      smotherDrain?: { dice: string; type: DamageTypeId }
+      /** Holder halves damage and transfers half to target (Animated Rug of Smothering). */
+      damageTransfer?: true
+      /** Destructible limb holding the grapple (Roper Tentacle: AC 20, HP 10). */
+      destructible?: { ac: number; hp: number }
     }
-  | { kind: "attach"; drain: { dice: string; type: DamageTypeId }; bars: string }
+  | {
+      kind: "attach"
+      drain?: { dice: string; type: DamageTypeId }
+      bars?: string
+      gate?: Gate
+      coverGate?: { size: Size; needsAdvantage: true }
+      with?: ConditionId[]
+      damageTransfer?: true
+      barsOtherTargets?: true
+      advantageWhileAttached?: true
+      detachDc?: number
+    }
   | { kind: "pull"; feet: number; prone?: true; gate?: Gate }
   | { kind: "kill-at-zero" }
   | { kind: "stable-paralyzed-at-zero" }
+  | { kind: "infernal-wound"; save: { ability: AbilityId; dc: number }; dice: string; medicineDc: number }
+  | { kind: "two-stage-save"; save: { ability: AbilityId; dc: number }; stage1: ConditionId; stage2: ConditionId; flags: string }
+  | { kind: "death-dog-poison"; save: { ability: AbilityId; dc: number }; drainDice: string }
+  | {
+      kind: "margin-save"
+      save: { ability: AbilityId; dc: number }
+      condition: ConditionId
+      span: ConditionSpan
+      margin: number
+      marginSpan: ConditionSpan
+      marginCondition: ConditionId
+      endsOnDamage?: true
+    }
+  | { kind: "otyugh-poison"; longRestSave: { ability: AbilityId; dc: number }; drainDice: string }
+  | { kind: "repeat-poison"; save: { ability: AbilityId; dc: number }; dice: string; type: DamageTypeId; blocksHealing?: true }
+  | { kind: "lycanthrope-curse"; save: { ability: AbilityId; dc: number }; form: string; gate: Gate }
 
-/** The gates a rider's text puts on it: the target no larger than a size, a charge, and the creature types it spares. */
-export type Gate = { size?: Size; charge?: number; notTypes?: string[]; notElf?: true }
+/** The gates a rider's text puts on it: the target no larger than a size, a charge, and the creature types it spares or requires. */
+export type Gate = { size?: Size; charge?: number; notTypes?: string[]; onlyTypes?: string[]; notElf?: true }
 
 /** The rider id strike facts and beats carry for what a stat block's attack did on a hit. */
 export const STAT_BLOCK_RIDER = "stat-block"
@@ -143,12 +197,21 @@ const CLAUSES: Clause[] = [
       /^\.\s+If (?:this damage reduces the target|the target is reduced) to 0 Hit Points(?: by this attack)?, the target becomes Stable(?:, and it| but) has the Poisoned condition for 1 hour\. While (?:it has the )?Poisoned(?: condition)?, the target (?:also )?has the Paralyzed condition\./,
     read: (_match, riders) => [...riders, { kind: "stable-paralyzed-at-zero" }],
   },
-  // ". If the target is a Medium or smaller creature, it has the Prone condition.", with a charge before the hit.
+  // ". If the target is a Large or smaller creature and the allosaurus moved 30+ feet straight toward it immediately before the hit, the target has the Prone condition, and the allosaurus can make one Bite attack against it."
   {
     pattern: new RegExp(
-      String.raw`^\.\s+If (?:the )?target is (?:a )?${SIZE} or smaller(?: creature)?(?: and the [a-z]+ moved (\d+)\+ feet straight toward it immediately before the hit)?, (?:it|the target) (?:takes an extra ${DAMAGE} and )?has the ${COND} condition\.`
+      String.raw`^\.\s+If (?:the )?target is (?:a )?${SIZE} or smaller(?: creature)?(?: and the [a-z]+ moved (\d+)\+ feet straight toward it immediately before the hit)?, (?:it|the target) (?:takes an extra ${DAMAGE} and )?has the ${COND} condition(?:, and the [a-z]+ can make one ([A-Z][a-z]+) attack against it)?\.`
     ),
-    read: (match, riders) => [...riders, { kind: "condition", conditions: [condition(match[3])], span: "turn", gate: sizeGate(match[1], match[2]) }],
+    read: (match, riders) => [
+      ...riders,
+      {
+        kind: "condition",
+        conditions: [condition(match[3])],
+        span: "turn",
+        gate: sizeGate(match[1], match[2]),
+        ...(match[4] ? { followUpAttack: actionId(match[4]) } : {}),
+      },
+    ],
   },
   // ". If the target is a Large or smaller creature, it has the Grappled condition (escape DC 13) from one of two claws."
   {
@@ -210,6 +273,146 @@ const CLAUSES: Clause[] = [
       return [...riders, { kind: "attach", drain: { dice: drain.dice, type: drain.type }, bars: actionId(match[2]) }]
     },
   },
+  // Animated Rug of Smothering — Smother: grapple instead of damage, Blinded+Restrained, start-of-turn damage, 50/50 damage transfer.
+  {
+    pattern: new RegExp(
+      String.raw`^\.\s+If the target is a ${SIZE} or smaller creature, the [a-z]+ can give it the Grappled condition \(escape DC (\d+)\) instead of dealing damage\. Until the grapple ends, the target has the Blinded and Restrained conditions, is suffocating, and takes \d+ \((\d+d\d+(?: [+-] \d+)?)\) ([A-Z][a-z]+) damage at the start of each of its turns\. The [a-z]+ can smother only one creature at a time\.\nWhile grappling the target, the [a-z]+ can't take this action, the [a-z]+ halves the damage it takes \(round down\), and the target takes the same amount of damage\.`
+    ),
+    read: (match, riders) => [
+      ...riders,
+      {
+        kind: "grapple",
+        escape: Number(match[2]),
+        parts: 1,
+        gate: { size: match[1] as Size },
+        with: ["blinded", "restrained"],
+        insteadOfDamage: true,
+        smotherDrain: { dice: match[3], type: match[4].toLowerCase() as DamageTypeId },
+        damageTransfer: true,
+      },
+    ],
+  },
+  // Cloaker — Attach: Large or smaller, Blinded while attached, bars Attach on others, 50/50 damage transfer, DC 14 Athletics detach.
+  {
+    pattern: new RegExp(
+      String.raw`^\.\s+If the target is a ${SIZE} or smaller creature, the ([a-z]+) attaches to it\. While the \2 is attached, the target has the Blinded condition, and the \2 can't make ([A-Z][a-z]+) attacks against other targets\. In addition, the \2 halves the damage it takes \(round down\), and the target takes the same amount of damage\.\nThe \2 can detach itself by spending 5 feet of movement\. The target or a creature within 5 feet of it can take an action to try to detach the \2, doing so by succeeding on a DC (\d+) Strength \(Athletics\) check\.`
+    ),
+    read: (match, riders) => [
+      ...riders,
+      {
+        kind: "attach",
+        gate: { size: match[1] as Size },
+        with: ["blinded"],
+        bars: actionId(match[3]),
+        damageTransfer: true,
+        detachDc: Number(match[4]),
+      },
+    ],
+  },
+  // Darkmantle — Crush: attaches; if Medium or smaller and had Advantage, Blinded+suffocating; attacks only target w/ Advantage, Speed 0, DC 13 Athletics detach.
+  {
+    pattern: new RegExp(
+      String.raw`^, and the ([a-z]+) attaches to the target\. If the target is a ${SIZE} or smaller creature and the \1 had Advantage on the attack roll, it covers the target, which has the Blinded condition and is suffocating while the \1 is attached in this way\.\nWhile attached to a target, the \1 can attack only the target but has Advantage on its attack rolls\. Its Speed becomes 0, it can't benefit from any bonus to its Speed, and it moves with the target\.\nA creature can take an action to try to detach the \1 from itself, doing so with a successful DC (\d+) Strength \(Athletics\) check\. On its turn, the \1 can detach itself by using 5 feet of movement\.`
+    ),
+    read: (match, riders) => [
+      ...riders,
+      {
+        kind: "attach",
+        coverGate: { size: match[2] as Size, needsAdvantage: true },
+        with: ["blinded"],
+        barsOtherTargets: true,
+        advantageWhileAttached: true,
+        detachDc: Number(match[3]),
+      },
+    ],
+  },
+  // Roper — Tentacle: no opening damage, Grappled from one of six tentacles + Poisoned until grapple ends, destructible tentacle.
+  {
+    pattern:
+      /^The target has the Grappled condition \(escape DC (\d+)\) from one of (two|four|six|ten) tentacles, and the target has the Poisoned condition until the grapple ends\.\nThe tentacle can be damaged, freeing a creature it has Grappled when destroyed \(AC (\d+), HP (\d+), Immunity to Poison and Psychic damage\)\. Damaging the tentacle deals no damage to the [a-z]+, and a destroyed tentacle regrows at the start of the [a-z]+'s next turn\./,
+    read: (match, riders) => [
+      ...riders,
+      {
+        kind: "grapple",
+        escape: Number(match[1]),
+        parts: COUNTS[match[2]],
+        with: ["poisoned"],
+        destructible: { ac: Number(match[3]), hp: Number(match[4]) },
+      },
+    ],
+  },
+  // Bearded Devil — Infernal Glaive: CON save -> infernal wound (1d10 HP loss/turn, closes on 1 min / spell heal / DC 12 Medicine).
+  {
+    pattern:
+      /^\.\s+If the target is a creature and doesn't already have an infernal wound, it is subjected to the following effect\. (Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw: DC (\d+)\. Failure: The target receives an infernal wound\. While wounded, the target loses \d+ \((\d+d\d+)\) Hit Points at the start of each of its turns\. The wound closes after 1 minute, after a spell restores Hit Points to the target, or after the target or a creature within 5 feet of it takes an action to stanch the wound, doing so by succeeding on a DC (\d+) Wisdom \(Medicine\) check\./,
+    read: (match, riders) => [
+      ...riders,
+      { kind: "infernal-wound", save: { ability: ABILITIES[match[1]], dc: Number(match[2]) }, dice: match[3], medicineDc: Number(match[4]) },
+    ],
+  },
+  // Cockatrice — Petrifying Bite: two-stage CON save (Restrained -> Petrified for 24 hours).
+  {
+    pattern:
+      /^\.\s+If the target is a creature, it is subjected to the following effect\. (Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw: DC (\d+)\. First Failure: The target has the Restrained condition\. The target repeats the save at the end of its next turn if it is still Restrained, ending the effect on itself on a success\. Second Failure: The target has the Petrified condition, instead of the Restrained condition, for 24 hours\./,
+    read: (match, riders) => [
+      ...riders,
+      { kind: "two-stage-save", save: { ability: ABILITIES[match[1]], dc: Number(match[2]) }, stage1: "restrained", stage2: "petrified", flags: "24H" },
+    ],
+  },
+  // Death Dog — Bite: First Failure Poisoned (HP max locked on Long Rest, 24h repeat); Subsequent Failures HP max -1d10.
+  {
+    pattern:
+      /^\.\s+If the target is a creature, it is subjected to the following effect\. (Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw: DC (\d+)\. First Failure: The target has the Poisoned condition\. While Poisoned, the target's Hit Point maximum doesn't return to normal when finishing a Long Rest, and it repeats the save every 24 hours that elapse, ending the effect on itself on a success\. Subsequent Failures: The Poisoned target's Hit Point maximum decreases by \d+ \((\d+d\d+)\)\./,
+    read: (match, riders) => [
+      ...riders,
+      { kind: "death-dog-poison", save: { ability: ABILITIES[match[1]], dc: Number(match[2]) }, drainDice: match[3] },
+    ],
+  },
+  // Homunculus — Bite: CON DC 12 Poisoned; Failure by 5+: Poisoned 1 min + Unconscious (ends on damage).
+  {
+    pattern:
+      /^, and the target is subjected to the following effect\. (Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw: DC (\d+)\. Failure: The target has the Poisoned condition until the end of the [a-z]+'s next turn\. Failure by (\d+) or More: The target has the Poisoned condition for 1 minute\. While Poisoned, the target has the Unconscious condition, which ends early if the target takes any damage\./,
+    read: (match, riders) => [
+      ...riders,
+      {
+        kind: "margin-save",
+        save: { ability: ABILITIES[match[1]], dc: Number(match[2]) },
+        condition: "poisoned",
+        span: "turn",
+        margin: Number(match[3]),
+        marginSpan: "minute",
+        marginCondition: "unconscious",
+        endsOnDamage: true,
+      },
+    ],
+  },
+  // Otyugh — Bite: Poisoned; on Long Rest CON DC 15 or HP max -1d10, Success ends Poisoned.
+  {
+    pattern:
+      /^, and the target has the Poisoned condition\. Whenever the Poisoned target finishes a Long Rest, it is subjected to the following effect\. (Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw: DC (\d+)\. Failure: The target's Hit Point maximum decreases by \d+ \((\d+d\d+)\) and doesn't return to normal until the Poisoned condition ends on the target\. Success: The Poisoned condition ends\./,
+    read: (match, riders) => [
+      ...riders,
+      { kind: "otyugh-poison", longRestSave: { ability: ABILITIES[match[1]], dc: Number(match[2]) }, drainDice: match[3] },
+    ],
+  },
+  // Pit Fiend — Bite: CON DC 21 Poisoned, no healing, 6d6 Poison/turn, repeat save end of turn, 1 min max.
+  {
+    pattern:
+      /^\.\s+If the target is a creature, it must make the following saving throw\. (Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw: DC (\d+)\. Failure: The target has the Poisoned condition\. While Poisoned, the target can't regain Hit Points and takes \d+ \((\d+d\d+)\) ([A-Z][a-z]+) damage at the start of each of its turns, and it repeats the save at the end of each of its turns, ending the effect on itself on a success\. After 1 minute, it succeeds automatically\./,
+    read: (match, riders) => [
+      ...riders,
+      { kind: "repeat-poison", save: { ability: ABILITIES[match[1]], dc: Number(match[2]) }, dice: match[3], type: match[4].toLowerCase() as DamageTypeId, blocksHealing: true },
+    ],
+  },
+  // Lycanthropes (Werebear, Wereboar, Wererat, Weretiger, Werewolf): Humanoid CON save -> cursed (becomes form at 0 HP w/ 10 HP), Success 24h immune.
+  {
+    pattern:
+      /^\.\s+If the target is a Humanoid, it is subjected to the following effect\. (Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw: DC (\d+)\. Failure: The target is cursed\. If the cursed target drops to 0 Hit Points, it instead becomes a ([A-Z][a-z]+) under the GM's control and has 10 Hit Points\. Success: The target is immune to this [a-z]+'s curse for 24 hours\./,
+    read: (match, riders) => [
+      ...riders,
+      { kind: "lycanthrope-curse", save: { ability: ABILITIES[match[1]], dc: Number(match[2]) }, form: match[3].toLowerCase(), gate: { onlyTypes: ["humanoid"] } },
+    ],
+  },
 ]
 
 // The damage a hit's text opens with, every part of it, typed already (./attack): "6 (1d8 + 2) Piercing damage, or 11
@@ -248,8 +451,8 @@ function readAnew(action: MonsterFeature): Reading {
   if (hit < 0) return { unread: "no Hit: in the text" }
   let rest = text.slice(hit + 5)
   const opening = OPENING.exec(rest)
-  if (!opening) return { unread: "a hit that does not open with its damage" }
-  rest = rest.slice(opening[0].length)
+  if (opening) rest = rest.slice(opening[0].length)
+  else if (action.damage?.length) return { unread: "a hit that does not open with its damage" }
   let riders: BlockRider[] = []
   while (rest !== "" && rest !== ".") {
     const clause = CLAUSES.flatMap((entry) => {
@@ -271,13 +474,21 @@ function readAnew(action: MonsterFeature): Reading {
           ? rider.conditions
           : rider.kind === "grapple"
             ? ["grappled" as const, ...(rider.with ?? [])]
-            : rider.kind === "pull"
-              ? rider.prone
-                ? (["prone"] as const)
-                : []
-              : rider.kind === "stable-paralyzed-at-zero"
-                ? (["poisoned", "paralyzed"] as const)
-                : []
+            : rider.kind === "attach"
+              ? (rider.with ?? [])
+              : rider.kind === "pull"
+                ? rider.prone
+                  ? (["prone"] as const)
+                  : []
+                : rider.kind === "stable-paralyzed-at-zero"
+                  ? (["poisoned", "paralyzed"] as const)
+                  : rider.kind === "two-stage-save"
+                    ? ([rider.stage1, rider.stage2] as const)
+                    : rider.kind === "death-dog-poison" || rider.kind === "otyugh-poison" || rider.kind === "repeat-poison"
+                      ? (["poisoned"] as const)
+                      : rider.kind === "margin-save"
+                        ? ([rider.condition, rider.marginCondition] as const)
+                        : []
       )
     ),
   ]
@@ -286,7 +497,20 @@ function readAnew(action: MonsterFeature): Reading {
   if (typed !== given) return { unread: `the text gives ${given || "no condition"} where the data types ${typed || "none"}` }
   const grapple = riders.find((rider) => rider.kind === "grapple")
   if ((grapple?.kind === "grapple" ? grapple.escape : undefined) !== action.escapeDc) return { unread: "an escape DC that differs from the typed one" }
-  const saved = riders.flatMap((rider) => (rider.kind === "condition" && rider.save ? [rider.save] : []))
+  const saved = riders.flatMap((rider) =>
+    rider.kind === "condition" && rider.save
+      ? [rider.save]
+      : rider.kind === "infernal-wound" ||
+          rider.kind === "two-stage-save" ||
+          rider.kind === "death-dog-poison" ||
+          rider.kind === "margin-save" ||
+          rider.kind === "repeat-poison" ||
+          rider.kind === "lycanthrope-curse"
+        ? [rider.save]
+        : rider.kind === "otyugh-poison"
+          ? [rider.longRestSave]
+          : []
+  )
   const saves = action.saves ?? []
   if (saved.length !== saves.length || saved.some((save, index) => save.ability !== saves[index]?.ability || save.dc !== saves[index]?.dc)) return { unread: "a save that differs from the typed one" }
   return { riders }
@@ -340,6 +564,7 @@ function gateHolds(gate: Gate | undefined, target: Roller, charged: number): boo
   if (gate.size && !noLargerThan(target, gate.size)) return false
   if (gate.charge !== undefined && charged < gate.charge) return false
   if (gate.notTypes?.includes(creatureTypeOf(target))) return false
+  if (gate.onlyTypes && !gate.onlyTypes.includes(creatureTypeOf(target))) return false
   // An elf is a hero of the Elf species, who stays one in a Beast's shape.
   if (gate.notElf && target.sheet?.species === "elf") return false
   return true
@@ -374,6 +599,9 @@ export function riderBars(
 ): string | undefined {
   if (!attacker.id) return undefined
   const name = attacker.name ?? "The attacker"
+  if (attack.id === "bite" && (attacker.statBlock === "giant-frog" || attacker.statBlock === "giant-toad") && swallowedBy(attacker.id, present).length > 0) {
+    return `${name} has swallowed a creature and cannot make Bite attacks.`
+  }
   for (const rider of attack.riders ?? []) {
     if (rider.kind !== "grapple") continue
     const held = heldWith(attacker.id, attack.id, present)
@@ -382,8 +610,11 @@ export function riderBars(
   }
   for (const own of attacksOf(attacker)) {
     for (const rider of own.riders ?? []) {
-      if (rider.kind === "attach" && rider.bars === attack.id && attachedTo(attacker.id, present))
-        return `${name} is attached to ${attachedTo(attacker.id, present)?.name ?? "its prey"}, and cannot make ${attack.name} attacks.`
+      const bound = attachedTo(attacker.id, present)
+      if (rider.kind === "attach" && rider.bars === attack.id && bound && (rider.damageTransfer ? bound.id !== target.id : true))
+        return `${name} is attached to ${bound.name ?? "its prey"}, and cannot make ${attack.name} attacks.`
+      if (rider.kind === "attach" && rider.barsOtherTargets && bound && bound.id !== target.id)
+        return `${name} is attached to ${bound.name ?? "its prey"}, and can attack only that target.`
       if (rider.kind === "grapple" && rider.spares === attack.id && heldWith(attacker.id, own.id, present).includes(target.id ?? ""))
         return `${name} holds ${target.name ?? "its target"} in its ${own.name}, and its ${attack.name} cannot reach them.`
     }
@@ -410,6 +641,7 @@ export function blockRidersOnHit<T extends Target>(args: {
   roll: (sides: number) => number
   present?: readonly Held[]
   charged?: number
+  mode?: "normal" | "advantage" | "disadvantage"
 }): { target: T; riders: HitRider[]; conditions: ConditionChange[]; spent: Rescued[] } {
   let target = args.target
   const riders: HitRider[] = []
@@ -457,9 +689,215 @@ export function blockRidersOnHit<T extends Target>(args: {
       continue
     }
     if (rider.kind === "attach") {
+      if (!gateHolds(rider.gate, target, args.charged ?? 0)) continue
       if (target.turnEffects?.some((effect) => effect.id === "attached" && effect.by === by)) continue
       target = { ...target, turnEffects: [...(target.turnEffects ?? []), { id: "attached", by, turns: 2 }] }
-      riders.push(told(`{attacker} attaches to {target}, and drains them of ${rider.drain.dice} ${rider.drain.type} damage as each round turns while it holds on.`))
+      if (rider.drain) {
+        riders.push(told(`{attacker} attaches to {target}, and drains them of ${rider.drain.dice} ${rider.drain.type} damage as each round turns while it holds on.`))
+        continue
+      }
+      const covered = !rider.coverGate || (noLargerThan(target, rider.coverGate.size) && (!rider.coverGate.needsAdvantage || args.mode === "advantage"))
+      const also = covered ? (rider.with ?? []).filter((id) => give(id, "lasting", args.attack.id)) : []
+      if (rider.damageTransfer) {
+        target = upsertTurnEffect(target, { id: "damage-transfer:attach", by, turns: 2 })
+      }
+      if (rider.advantageWhileAttached) {
+        target = upsertTurnEffect(target, { id: `darkmantle-attach:${covered ? "1" : "0"}`, by, turns: 2 })
+      }
+      const extras = [
+        also.length ? `{target} is ${names(also)}` : "",
+        rider.damageTransfer ? `{attacker} halves damage it takes and {target} takes the same amount` : "",
+        rider.detachDc ? `DC ${rider.detachDc} Strength (Athletics) to detach` : "",
+      ].filter(Boolean)
+      riders.push(told(`{attacker} attaches to {target}${extras.length ? ` (${extras.join("; ")})` : ""}.`))
+      continue
+    }
+    if (rider.kind === "infernal-wound") {
+      if (infernalWoundOf(target)) continue
+      const present = (args.present ?? []).some((other) => other.id === target.id) ? args.present : [target, ...(args.present ?? [])]
+      const thrown = rollSave({
+        target: target as unknown as Castee,
+        ability: rider.save.ability,
+        dc: rider.save.dc,
+        d20: () => args.roll(20),
+        roll: args.roll,
+        characters: (present ?? []) as unknown as Castee[],
+        magical: false,
+      })
+      const save = saveCheck(thrown)
+      const answered = withSaveAnswered([target], target.id ?? "", thrown, thrown, "{target}")
+      target = answered.characters[0] ?? target
+      if (thrown.rescued?.by && thrown.rescued.by !== target.id) spent.push(thrown.rescued)
+      if (save.success) {
+        riders.push(told(`{target} succeeds on the Constitution saving throw (${save.total} against DC ${save.dc}) and avoids the infernal wound.`, save, false))
+      } else {
+        target = upsertTurnEffect(target, { id: `infernal-wound:${rider.dice}:${rider.medicineDc}:10`, by, turns: 2 }, (e) => e.id.startsWith("infernal-wound:"))
+        riders.push(told(`{target} fails the Constitution saving throw (${save.total} against DC ${save.dc}) and receives an infernal wound (${rider.dice} HP lost each turn; DC ${rider.medicineDc} Medicine or spell healing closes it).`, save, true))
+      }
+      continue
+    }
+    if (rider.kind === "two-stage-save") {
+      const present = (args.present ?? []).some((other) => other.id === target.id) ? args.present : [target, ...(args.present ?? [])]
+      const thrown = rollSave({
+        target: target as unknown as Castee,
+        ability: rider.save.ability,
+        dc: rider.save.dc,
+        d20: () => args.roll(20),
+        roll: args.roll,
+        characters: (present ?? []) as unknown as Castee[],
+        against: [rider.stage1, rider.stage2],
+        stakes: { conditions: [rider.stage1, rider.stage2] },
+        magical: false,
+      })
+      const save = saveCheck(thrown)
+      const answered = withSaveAnswered([target], target.id ?? "", thrown, thrown, "{target}")
+      target = answered.characters[0] ?? target
+      if (thrown.rescued?.by && thrown.rescued.by !== target.id) spent.push(thrown.rescued)
+      if (save.success) {
+        riders.push(told(`{target} succeeds on the Constitution saving throw (${save.total} against DC ${save.dc}) and is not ${conditionName(rider.stage1)}.`, save, false))
+      } else {
+        give(rider.stage1, "lasting")
+        target = upsertTurnEffect(target, {
+          id: encodeStage2({ ability: rider.save.ability, dc: rider.save.dc, finalCondition: rider.stage2, stage1Condition: rider.stage1, flags: rider.flags }),
+          by,
+          turns: 2,
+        })
+        riders.push(told(`{target} fails the Constitution saving throw (${save.total} against DC ${save.dc}) and is ${conditionName(rider.stage1)}, repeating the save at the end of its next turn or becoming ${conditionName(rider.stage2)}.`, save, true))
+      }
+      continue
+    }
+    if (rider.kind === "death-dog-poison") {
+      const present = (args.present ?? []).some((other) => other.id === target.id) ? args.present : [target, ...(args.present ?? [])]
+      const alreadyPoisoned = (target.conditions ?? []).some((c) => c.id === "poisoned")
+      const thrown = rollSave({
+        target: target as unknown as Castee,
+        ability: rider.save.ability,
+        dc: rider.save.dc,
+        d20: () => args.roll(20),
+        roll: args.roll,
+        characters: (present ?? []) as unknown as Castee[],
+        against: ["poisoned"],
+        stakes: { conditions: ["poisoned"] },
+        magical: false,
+      })
+      const save = saveCheck(thrown)
+      const answered = withSaveAnswered([target], target.id ?? "", thrown, thrown, "{target}")
+      target = answered.characters[0] ?? target
+      if (thrown.rescued?.by && thrown.rescued.by !== target.id) spent.push(thrown.rescued)
+      if (save.success) {
+        riders.push(told(`{target} succeeds on the Constitution saving throw (${save.total} against DC ${save.dc}).`, save, false))
+      } else if (!alreadyPoisoned) {
+        give("poisoned", "lasting")
+        target = upsertTurnEffect(target, { id: `death-dog-poison:${rider.save.dc}:${rider.drainDice}`, by, turns: 2 })
+        riders.push(told(`{target} fails the Constitution saving throw (${save.total} against DC ${save.dc}) and is Poisoned (HP maximum cannot return on Long Rest while Poisoned).`, save, true))
+      } else {
+        const loss = rollDamage([{ dice: rider.drainDice, type: "poison" }], args.roll).total
+        const reduced = applyMaxHpReduction(target as unknown as Parameters<typeof applyMaxHpReduction>[0], loss, { by, locked: true })
+        target = reduced.character as unknown as T
+        riders.push(told(`{target} fails the subsequent Constitution saving throw (${save.total} against DC ${save.dc}) and loses ${loss} maximum Hit Points.`, save, true))
+      }
+      continue
+    }
+    if (rider.kind === "margin-save") {
+      const present = (args.present ?? []).some((other) => other.id === target.id) ? args.present : [target, ...(args.present ?? [])]
+      const thrown = rollSave({
+        target: target as unknown as Castee,
+        ability: rider.save.ability,
+        dc: rider.save.dc,
+        d20: () => args.roll(20),
+        roll: args.roll,
+        characters: (present ?? []) as unknown as Castee[],
+        against: [rider.condition, rider.marginCondition],
+        stakes: { conditions: [rider.condition, rider.marginCondition] },
+        magical: false,
+      })
+      const save = saveCheck(thrown)
+      const answered = withSaveAnswered([target], target.id ?? "", thrown, thrown, "{target}")
+      target = answered.characters[0] ?? target
+      if (thrown.rescued?.by && thrown.rescued.by !== target.id) spent.push(thrown.rescued)
+      if (save.success) {
+        riders.push(told(`{target} succeeds on the Constitution saving throw (${save.total} against DC ${save.dc}).`, save, false))
+      } else if (save.total <= rider.save.dc - rider.margin) {
+        give(rider.condition, rider.marginSpan)
+        give(rider.marginCondition, rider.marginSpan)
+        if (rider.endsOnDamage) target = upsertTurnEffect(target, { id: `break-on-damage:${rider.marginCondition}`, by, turns: 2 })
+        riders.push(told(`{target} fails the Constitution saving throw by ${rider.margin} or more (${save.total} against DC ${save.dc}) and is ${conditionName(rider.condition)} and ${conditionName(rider.marginCondition)} for 1 minute.`, save, true))
+      } else {
+        give(rider.condition, rider.span)
+        riders.push(told(`{target} fails the Constitution saving throw (${save.total} against DC ${save.dc}) and is ${conditionName(rider.condition)} until the end of {attacker}'s next turn.`, save, true))
+      }
+      continue
+    }
+    if (rider.kind === "otyugh-poison") {
+      const given = give("poisoned", "lasting")
+      if (given) {
+        target = upsertTurnEffect(target, { id: `otyugh-poison:${rider.longRestSave.dc}:${rider.drainDice}`, by, turns: 2 })
+        riders.push(told(`{target} has the Poisoned condition (DC ${rider.longRestSave.dc} Constitution save on Long Rest or lose ${rider.drainDice} maximum Hit Points).`))
+      }
+      continue
+    }
+    if (rider.kind === "repeat-poison") {
+      const present = (args.present ?? []).some((other) => other.id === target.id) ? args.present : [target, ...(args.present ?? [])]
+      const thrown = rollSave({
+        target: target as unknown as Castee,
+        ability: rider.save.ability,
+        dc: rider.save.dc,
+        d20: () => args.roll(20),
+        roll: args.roll,
+        characters: (present ?? []) as unknown as Castee[],
+        against: ["poisoned"],
+        stakes: { conditions: ["poisoned"] },
+        magical: false,
+      })
+      const save = saveCheck(thrown)
+      const answered = withSaveAnswered([target], target.id ?? "", thrown, thrown, "{target}")
+      target = answered.characters[0] ?? target
+      if (thrown.rescued?.by && thrown.rescued.by !== target.id) spent.push(thrown.rescued)
+      if (save.success) {
+        riders.push(told(`{target} succeeds on the Constitution saving throw (${save.total} against DC ${save.dc}).`, save, false))
+      } else {
+        give("poisoned", "minute")
+        if (rider.blocksHealing) target = upsertTurnEffect(target, { id: "no-healing-while-poisoned", by, turns: 2 })
+        target = upsertTurnEffect(target, {
+          id: encodeRepeatSave({
+            ability: rider.save.ability,
+            dc: rider.save.dc,
+            conditions: ["poisoned"],
+            rounds: 10,
+            damage: [{ dice: rider.dice, type: rider.type }],
+            flags: rider.blocksHealing ? "H" : "",
+          }),
+          by,
+          turns: 2,
+        })
+        riders.push(told(`{target} fails the Constitution saving throw (${save.total} against DC ${save.dc}), is Poisoned, cannot regain Hit Points, and takes ${rider.dice} ${rider.type} damage at the start of each turn (repeating the save at the end of each turn).`, save, true))
+      }
+      continue
+    }
+    if (rider.kind === "lycanthrope-curse") {
+      if (!gateHolds(rider.gate, target, args.charged ?? 0)) continue
+      if (hasImmune24h(target, by, "lycanthrope-curse")) continue
+      const present = (args.present ?? []).some((other) => other.id === target.id) ? args.present : [target, ...(args.present ?? [])]
+      const thrown = rollSave({
+        target: target as unknown as Castee,
+        ability: rider.save.ability,
+        dc: rider.save.dc,
+        d20: () => args.roll(20),
+        roll: args.roll,
+        characters: (present ?? []) as unknown as Castee[],
+        magical: false,
+      })
+      const save = saveCheck(thrown)
+      const answered = withSaveAnswered([target], target.id ?? "", thrown, thrown, "{target}")
+      target = answered.characters[0] ?? target
+      if (thrown.rescued?.by && thrown.rescued.by !== target.id) spent.push(thrown.rescued)
+      if (save.success) {
+        target = withImmune24h(target, by, "lycanthrope-curse")
+        riders.push(told(`{target} succeeds on the Constitution saving throw (${save.total} against DC ${save.dc}) and is immune to {attacker}'s curse for 24 hours.`, save, false))
+      } else {
+        target = upsertTurnEffect(target, { id: `lycanthrope-curse:${rider.form}`, by, turns: 2 }, (e) => e.id.startsWith("lycanthrope-curse:"))
+        riders.push(told(`{target} fails the Constitution saving throw (${save.total} against DC ${save.dc}) and is cursed with lycanthropy (at 0 Hit Points, becomes a ${rider.form} with 10 Hit Points).`, save, true))
+      }
       continue
     }
     if (!gateHolds(rider.gate, target, args.charged ?? 0)) continue
@@ -477,6 +915,12 @@ export function blockRidersOnHit<T extends Target>(args: {
         continue
       }
       const also = (rider.with ?? []).filter((id) => give(id, "lasting", args.attack.id))
+      if (rider.smotherDrain) {
+        target = upsertTurnEffect(target, { id: `smothered:${rider.smotherDrain.dice}:${rider.smotherDrain.type}`, by, turns: 2 })
+      }
+      if (rider.damageTransfer) {
+        target = upsertTurnEffect(target, { id: "damage-transfer:smother", by, turns: 2 })
+      }
       riders.push(told(`{target} has the Grappled condition from {attacker} (escape DC ${rider.escape})${also.length ? `, and the ${names(also)} condition until the grapple ends` : ""}.`))
       continue
     }
@@ -535,7 +979,7 @@ export function blockRidersOnHit<T extends Target>(args: {
       }
       riders.push(
         told(
-          `{target} has the ${names(given)} condition${rider.conditions.includes("prone") ? "" : " until their next turn is over"}${rider.blocksHealing ? " and cannot regain hit points while it lasts" : ""}.`
+          `{target} has the ${names(given)} condition${rider.conditions.includes("prone") ? "" : " until their next turn is over"}${rider.blocksHealing ? " and cannot regain hit points while it lasts" : ""}${rider.followUpAttack ? `, and {attacker} can make a follow-up ${rider.followUpAttack} attack` : ""}.`
         )
       )
     }
@@ -574,9 +1018,12 @@ export function strengthAndProficiency(holder: Roller): number {
 
 /** A creature freed of what is attached to it: the "attached" mark of the one named ends, or every one. */
 export const detached = <T extends { turnEffects?: readonly TurnEffect[] }>(character: T, by?: string): T => {
-  const turnEffects = (character.turnEffects ?? []).filter((effect) => effect.id !== "attached" || (by !== undefined && effect.by !== by))
-  const { turnEffects: _, ...rest } = character
-  return (turnEffects.length ? { ...rest, turnEffects } : rest) as T
+  return removeTurnEffects(
+    character,
+    (effect) =>
+      (effect.id === "attached" || effect.id.startsWith("damage-transfer:attach") || effect.id.startsWith("darkmantle-attach:")) &&
+      (by === undefined || effect.by === by)
+  )
 }
 
 // Whether a holder still holds: here, up, not Incapacitated, and within the attack's reach of the one held, who is here too.
@@ -616,9 +1063,9 @@ export function releasedHolds<T extends Held & { dead?: true; fled?: true }>(cha
 }
 
 // The attack a creature attaches with, and its rider.
-function attachingAttack(holder: Roller | undefined): (Attack & { drain: { dice: string; type: DamageTypeId } }) | undefined {
+function attachingAttack(holder: Roller | undefined): (Attack & { drain?: { dice: string; type: DamageTypeId } }) | undefined {
   if (!holder) return undefined
-  for (const attack of attacksOf(holder)) for (const rider of attack.riders ?? []) if (rider.kind === "attach") return { ...attack, drain: rider.drain }
+  for (const attack of attacksOf(holder)) for (const rider of attack.riders ?? []) if (rider.kind === "attach") return { ...attack, ...(rider.drain ? { drain: rider.drain } : {}) }
   return undefined
 }
 
@@ -643,6 +1090,11 @@ export function ridersAtRoundEnd<T extends Held & { dead?: true; fled?: true; po
       const attack = attachingAttack(attacker)
       const target = characters.find((other) => other.id === was.id)
       if (!attacker || !attack || !target || isDead(target)) continue
+      if (!attack.drain) {
+        const renewed = { ...target, turnEffects: (target.turnEffects ?? []).map((each) => (each.id === "attached" && each.by === attacker.id ? { ...each, turns: 2 } : each)) }
+        characters = characters.map((character) => (character.id === was.id ? renewed : character))
+        continue
+      }
       const rolled = rollDamage([{ dice: attack.drain.dice, type: attack.drain.type }], args.roll)
       const defenses = defensesOf(target)
       const amount = damageTaken(rolled, defenses)

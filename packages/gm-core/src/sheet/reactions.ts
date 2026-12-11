@@ -45,6 +45,7 @@ import {
   tryShieldGuardianProtection,
   tryWhirlwindOfSand,
 } from "./monster-reactions"
+import { reactionsBlockedByMonsterEffect } from "./monster-effects"
 import { readiedOf, type ReadyTrigger, withoutReady } from "./ready"
 import { withRescueSpent } from "./save-rules"
 import { areEnemies } from "./sides"
@@ -75,7 +76,8 @@ export const hasReacted = (character: { turnEffects?: readonly TurnEffect[] }): 
  * Whether a character can take a Reaction now: up, still here, not Incapacitated, not under Slow, and with none taken
  * this round. A Bandit who made an Opportunity Attack this round cannot make another until the next round begins.
  */
-export const canReact = (character: Reactor): boolean => !isDown(character) && !hasFled(character) && !isIncapacitated(character) && !hasReacted(character) && !cannotReactBySpell(character)
+export const canReact = (character: Reactor): boolean =>
+  !isDown(character) && !hasFled(character) && !isIncapacitated(character) && !hasReacted(character) && !cannotReactBySpell(character) && !reactionsBlockedByMonsterEffect(character)
 
 /** A character who has taken their Reaction. It lasts this round, and the next round's start ends it. */
 export function withReaction<T extends Reactor>(character: T): T {

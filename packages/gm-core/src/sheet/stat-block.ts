@@ -3,6 +3,7 @@ import type { Shape } from "../types/character"
 import { blockOf, DEFAULT_STAT_BLOCK, ownBlockOf } from "./blocks"
 import { deriveSheet } from "./derive"
 import { itemBonus } from "./items"
+import { hpMaxDeltaFromEffects, rustAcPenalty } from "./monster-effects"
 import { shapeOf } from "./shape"
 import type { Sheet } from "./sheet"
 import { armorClassWithSpells, hitPointMaximumFromSpells } from "./spell-effects"
@@ -18,30 +19,44 @@ export type CombatStats = { hitPointMaximum: number; armorClass: number /** Wher
  * maximum (Aid) raises it while it lasts.
  */
 export function combatStatsOf(character: { type?: string; sheet?: Sheet; statBlock?: string; spellEffects?: readonly SpellEffect[]; turnEffects?: readonly { id: string }[]; shape?: Shape }): CombatStats | undefined {
-  let acDelta = character.turnEffects?.some((e) => e.id === "protected-ac") ? 5 : 0
+  let acDelta = (character.turnEffects?.some((e) => e.id === "protected-ac") ? 5 : 0) + rustAcPenalty(character)
   for (const effect of character.turnEffects ?? []) {
     if (effect.id.startsWith("ac-mod:")) {
       const n = Number(effect.id.slice("ac-mod:".length))
       if (Number.isFinite(n)) acDelta += n
     }
   }
+  const hpMaxMod = hpMaxDeltaFromEffects(character)
   if (character.sheet) {
     const derived = deriveSheet(character.sheet)
     // In a Beast's shape the hero keeps their own hit points and takes the stat block's Armor Class (./shape).
     const shape = shapeOf(character)
-    if (shape) return { hitPointMaximum: derived.hitPointMaximum + hitPointMaximumFromSpells(character), armorClass: armorClassWithSpells(character, shape.ac) + acDelta, from: shape.name }
+    if (shape)
+      return {
+        hitPointMaximum: Math.max(0, derived.hitPointMaximum + hitPointMaximumFromSpells(character) + hpMaxMod),
+        armorClass: armorClassWithSpells(character, shape.ac) + acDelta,
+        from: shape.name,
+      }
     // Spells that last change Armor Class: Shield of Faith adds 2, and Mage Armor sets 13 and Dexterity for one in no
     // armor. What worn items add (a Ring of Protection's 1) stays on top of Mage Armor's.
     const unarmored = { dexterityModifier: derived.abilityModifiers.dex + itemBonus(character.sheet, "armor-class") }
     const armorClass = armorClassWithSpells(character, derived.armorClass, character.sheet.armor ? undefined : unarmored) + acDelta
-    return { hitPointMaximum: derived.hitPointMaximum + hitPointMaximumFromSpells(character), armorClass, from: derived.armorClassFrom }
+    return {
+      hitPointMaximum: Math.max(0, derived.hitPointMaximum + hitPointMaximumFromSpells(character) + hpMaxMod),
+      armorClass,
+      from: derived.armorClassFrom,
+    }
   }
   if (character.type !== "npc") return undefined
   // In a shape a spell gave it (Polymorph), an NPC keeps its own Hit Points and takes the form's Armor Class (./blocks).
   const own = ownBlockOf(character)
   const monster = blockOf(character)
   if (!own || !monster) return undefined
-  return { hitPointMaximum: own.hp.average + hitPointMaximumFromSpells(character), armorClass: armorClassWithSpells(character, monster.ac) + acDelta, from: monster.name }
+  return {
+    hitPointMaximum: Math.max(0, own.hp.average + hitPointMaximumFromSpells(character) + hpMaxMod),
+    armorClass: armorClassWithSpells(character, monster.ac) + acDelta,
+    from: monster.name,
+  }
 }
 
 /** Whether an id names an SRD stat block. */

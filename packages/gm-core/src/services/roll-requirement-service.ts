@@ -1596,7 +1596,7 @@ Action: "${action}"
         const feature: RequiredFeature = {
           feature: { id: block.id, targets, ...(Object.keys(cover).length ? { cover } : {}) },
           rollType: block.name,
-          difficulty: block.dc,
+          difficulty: block.dc ?? 0,
           modifier: 0,
           mode: "normal",
         }

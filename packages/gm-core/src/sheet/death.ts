@@ -6,8 +6,9 @@ import { turnEffectsAtRoundStart } from "./actions"
 import { type CheckResult, type RollMode, resolveCheck } from "./check"
 import { classDeathSave, withDamageEndings } from "./class-rules"
 import type { ConditionEntry } from "./condition-entry"
-import { conditionsAtRoundStart, d20Penalty, withCondition } from "./conditions"
+import { conditionsAtRoundStart, d20Penalty, withCondition, withoutCondition } from "./conditions"
 import { hitPointsOf, withHitPoints } from "./hit-points"
+import { isHealingBlocked, lycanthropeCurseOf, removeTurnEffects } from "./monster-effects"
 import { isRegenerationStopped, regenerationOf, regenerationStopped, stopsRegeneration } from "./monster-traits"
 import { type AnsweredSave, answeredSave, auraOnSave } from "./save-rules"
 import type { Sheet } from "./sheet"
@@ -101,9 +102,18 @@ export function withDamage<T extends Mortal>(character: T, amount: number, optio
   if (!hitPoints) throw new Error(`${character.name ?? "A character"} has no sheet or stat block, so no hit points`)
   const dealt = Math.max(0, Math.round(amount))
   if (isDead(character) || dealt === 0) return { character }
-  // A condition a class feature gave that ends on any damage, Temporary Hit Points' among it: Knock Out's Unconscious.
+  // A condition a class feature or monster effect gave that ends on any damage (Knock Out, Sleep Breath, Horror Nimbus, Homunculus/Pseudodragon/Incubus sleep).
   const stirred = withDamageEndings(character)
   if (stirred !== character) return withDamage(stirred, amount, options)
+  const breakEffects = (character.turnEffects ?? []).filter((e) => e.id.startsWith("break-on-damage:"))
+  if (breakEffects.length) {
+    let woken = removeTurnEffects(character, (e) => e.id.startsWith("break-on-damage:"))
+    for (const b of breakEffects) {
+      const cond = b.id.slice("break-on-damage:".length) as ConditionEntry["id"]
+      woken = withoutCondition(woken, cond).character
+    }
+    return withDamage(woken, amount, options)
+  }
   if (options.types && !isRegenerationStopped(character) && stopsRegeneration(character, options.types)) {
     const { types: _, ...rest } = options
     return withDamage({ ...character, turnEffects: [...(character.turnEffects ?? []), regenerationStopped(character)] }, dealt, rest)
@@ -118,6 +128,12 @@ export function withDamage<T extends Mortal>(character: T, amount: number, optio
   const damage = dealt
   const { current, maximum } = hitPoints
   if (current > damage) return { character: at(character, current - damage) }
+  // Lycanthropy curse (SRD 5.2.1 Werebear/Wereboar/Wererat/Weretiger/Werewolf): dropping to 0 HP instead transforms into the lycanthrope with 10 HP.
+  const lycan = lycanthropeCurseOf(character)
+  if (lycan) {
+    const transformed = { ...removeTurnEffects(character, (e) => e.id.startsWith("lycanthrope-curse:")), shape: { form: lycan, hours: 24 } }
+    return { character: at(transformed, 10) }
+  }
   // A spell that wards against death (Death Ward): the first time they would drop to 0, they drop to 1, and it ends.
   const warded = current > 0 ? withDeathWardSpent(character) : undefined
   if (warded) return { character: at(warded.character, 1), fate: "warded" }
@@ -144,7 +160,7 @@ export function withHealing<T extends Mortal>(character: T, amount: number): T {
   if (!hitPoints) throw new Error(`${character.name ?? "A character"} has no sheet or stat block, so no hit points`)
   const healing = Math.max(0, Math.round(amount))
   if (isDead(character) || healing === 0) return character
-  if (character.turnEffects?.some((effect) => effect.id === "no-healing")) return character
+  if (isHealingBlocked(character)) return character
   if (hitPoints.current > 0) return at(character, hitPoints.current + healing)
   // A dying hero's turn this round was their Death Saving Throw, asked for as it began. Healed before it, they are not
   // dying and owe no save, and take their turn as anyone does: Milos's Healing Word brought Lyra up in the warehouse,

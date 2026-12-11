@@ -32,6 +32,7 @@ import type { ConditionChange } from "./harm"
 import { type BlockRider, blockRidersOnHit, blockRiderWords, chargeOf, noLargerThan, type RiderHeld, readRiders, STAT_BLOCK_RIDER } from "./hit-riders"
 import { itemBlocksCrits, itemTrainsWith, itemWeaponDamage } from "./item-effects"
 import { magicWeaponOf } from "./items"
+import { rustWeaponPenalty, weakeningDamageDieSides } from "./monster-effects"
 import { typesTaken } from "./monster-traits"
 import { applyPoisonOnHit, type PoisonHitResult } from "./poisons"
 import { answeredSave, type Rescued, saveCheck } from "./save-rules"
@@ -617,7 +618,7 @@ export function rollAttack(args: Omit<StrikeArgs<Target>, "rules" | "present">):
   const armorClass = stats.armorClass + coverBonus(args.cover ?? "none")
   const rolled = resolveAttack({
     dice: args.dice,
-    bonus: attack.bonus,
+    bonus: attack.bonus + rustWeaponPenalty(args.attacker),
     armorClass,
     mode: args.mode,
     adds: [...rollAdds(args.attacker, "attack-rolls", args.roll), ...attackedAdds(args.attacker, args.target)],
@@ -758,7 +759,11 @@ export function landBlow<T extends Target>(
         type: d.type ?? attack.damage[0]?.type ?? "force",
       },
     }))
-  const damageReductions = spellWeaponMods.filter(({ damage: d }) => d.subtract)
+  const weakSides = weakeningDamageDieSides(args.attacker)
+  const damageReductions = [
+    ...spellWeaponMods.filter(({ damage: d }) => d.subtract),
+    ...(weakSides > 0 ? [{ name: "Weakening Breath", damage: { dice: `1d${weakSides}`, subtract: true as const } }] : []),
+  ]
   // Conditional magic weapon extra damage against matching creature types (Dragon Slayer, Giant Slayer, Holy Avenger, etc.).
   const magicWeapon = args.attacker.sheet ? magicWeaponOf(args.attacker.sheet, attack.id) : undefined
   const targetMonsterType = args.target.type === "npc" ? blockOf(args.target)?.type.toLowerCase() : undefined
@@ -857,7 +862,15 @@ export function landBlow<T extends Target>(
     riders.push({ id: "weapon-mastery", effect: "topple", save: saveCheck(finalSave), took: !!given?.given })
   }
   // What a stat block's attack does beyond its damage, after a class's: a Wolf's Prone, a Giant Crab's grapple.
-  const block = blockRidersOnHit({ attacker: args.attacker, target: struck.character, attack, roll: args.roll, present: args.present as RiderHeld[] | undefined, charged: args.charged })
+  const block = blockRidersOnHit({
+    attacker: args.attacker,
+    target: struck.character,
+    attack,
+    roll: args.roll,
+    present: args.present as RiderHeld[] | undefined,
+    charged: args.charged,
+    mode: roll.mode,
+  })
   struck = { ...struck, character: block.target }
   riders.push(...block.riders)
   conditions.push(...block.conditions)

@@ -32,6 +32,7 @@ import { attackModesFrom, checkModesFrom, conditionName, d20Penalty, saveFailedB
 import { afterHarm, type DeathRules, type DeathSaves, enduredWords, type Fate, wardedWords, withDamage, withHealing } from "./death"
 import { deriveSheet, pickedFreeCasts, slotsAt } from "./derive"
 import { floorInPlay } from "./floor-areas"
+import { closeInfernalWound } from "./monster-effects"
 import type { ConditionChange, Harm } from "./harm"
 import { hitPointsOf } from "./hit-points"
 import { itemBlocksCrits, itemIgnoresHalfCoverSpells, itemSaveModes, itemSpellDefenseModes } from "./item-effects"
@@ -95,10 +96,12 @@ export type Spellcasting = {
   prepared: number
 }
 
-// An NPC's stat block, and its Spellcasting action if it has one.
+// An NPC's stat block, and its Spellcasting action (or Bonus Action spellcasting) if it has one.
 function statBlockCasting(character: Roller) {
   const monster = !character.sheet && character.type === "npc" ? blockOf(character) : undefined
-  const casting = monster?.actions?.find((action) => action.spellcasting?.ability)?.spellcasting
+  const casting =
+    monster?.actions?.find((action) => action.spellcasting?.ability)?.spellcasting ??
+    monster?.bonusActions?.find((action) => action.spellcasting?.ability)?.spellcasting
   return monster && casting?.ability ? { monster, casting, ability: casting.ability } : undefined
 }
 
@@ -159,7 +162,15 @@ export function spellcastingFor(character: Slotted, spellId: string, fromItem = 
     }
   }
   const ability = known?.ability
-  if (!ability || !character.sheet) return own
+  if (!ability) return own
+  if (!character.sheet) {
+    const monster = character.type === "npc" ? blockOf(character) : undefined
+    if (!monster) return own
+    const modifier = monster.abilities[ability].mod
+    const feature = monster.bonusActions?.find((entry) => entry.spellcasting?.spells?.some((s) => s.id === spellId))
+    const saveDc = feature?.spellcasting?.saveDc ?? 8 + monster.pb + modifier
+    return { ability, saveDc, attackBonus: feature?.spellcasting?.attackBonus ?? saveDc - 8, modifier, slots: [], cantrips: 0, prepared: 0 }
+  }
   const derived = deriveSheet(character.sheet)
   const modifier = derived.abilityModifiers[ability]
   return {
@@ -399,7 +410,12 @@ function statBlockSpells(character: Slotted, monster: NonNullable<ReturnType<typ
   }
   for (const feature of monster.bonusActions ?? []) {
     const count = feature.uses?.count
-    for (const entry of feature.spellcasting?.spells ?? []) add(entry, { atWill: count === undefined, uses: typeof count === "number" ? count : 1, key: feature.name, bonusAction: true })
+    const ownAbility = feature.spellcasting?.ability
+    for (const entry of feature.spellcasting?.spells ?? []) {
+      const before = found.length
+      add(entry, { atWill: count === undefined, uses: typeof count === "number" ? count : 1, key: feature.name, bonusAction: true })
+      if (ownAbility && found.length > before) found[found.length - 1] = { ...found[found.length - 1], ability: ownAbility }
+    }
   }
   return found
 }
@@ -1208,7 +1224,7 @@ export function castSpell<T extends Castee>(args: {
       const rolled = dice ? rollDamage([{ dice, type: "force" }], most ? (sides) => sides : args.roll) : undefined
       const bonus = (rolled?.parts[0]?.bonus ?? 0) + (healing.modifier ? casting.modifier : 0) + (healing.perSlotAmount ?? 0) * above + classed.bonus
       const amount = Math.max(0, (rolled?.parts[0]?.dice.reduce((sum, die) => sum + die, 0) ?? healing.amount ?? 0) + bonus)
-      const healed = withHealing(target, amount)
+      const healed = amount > 0 ? closeInfernalWound(withHealing(target, amount)) : withHealing(target, amount)
       put(healed)
       harm.push({ target: id, kind: "healing", dice: rolled?.parts[0]?.dice ?? [], sides: rolled?.parts[0]?.sides, bonus, amount })
       facts.push(`${target.name} regains ${amount} hit points. ${standing(healed, undefined)}`)

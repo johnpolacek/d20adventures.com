@@ -11,6 +11,7 @@ import type { ConditionChange, Harm } from "./harm"
 import type { HazardRuntimeState } from "./hazards-state"
 import { hitPointsOf } from "./hit-points"
 import { ridersAtRoundEnd } from "./hit-riders"
+import { monsterEffectsAtRoundEnd } from "./monster-rounds"
 import { legendaryResistanceWords, withLegendaryResistanceSpent } from "./legendary-resistance"
 import { typesTaken } from "./monster-traits"
 import { rescueWords, withRescueSpent } from "./save-rules"
@@ -289,11 +290,13 @@ export function roundTurns<T extends Castee & { position?: Point }>(args: {
   const ended = spellsAtRoundEnd(args)
   // A stat block's holds: those ended let go, and one attached drains the one it holds (./hit-riders).
   const held = ridersAtRoundEnd({ characters: ended.characters, roll: args.roll, rules: args.rules })
+  // Ongoing SRD 5.2.1 monster effects: stage-2 saves, repeating saves, infernal wounds, swallowed/engulfed/smothered damage.
+  const monst = monsterEffectsAtRoundEnd({ characters: held.characters, d20: args.d20, roll: args.roll, rules: args.rules })
   // Static set hazards and active reactive surfaces (fire/acid damage, Burning igniting oil/grease, timed surface decay).
   const surf =
     args.floor?.hazards?.length || args.hazards?.surfaces?.length
       ? resolveSurfacesAtRoundEnd({
-          characters: held.characters,
+          characters: monst.characters,
           floor: args.floor,
           state: args.hazards,
           encounterId: args.encounterId,
@@ -302,7 +305,7 @@ export function roundTurns<T extends Castee & { position?: Point }>(args: {
           rules: args.rules,
         })
       : undefined
-  const afterSurfaces = surf ? surf.characters : held.characters
+  const afterSurfaces = surf ? surf.characters : monst.characters
   const surfaceTold: RoundFact[] = surf
     ? surf.facts.map((text) => ({
         character: afterSurfaces.find((c) => c.name && text.startsWith(c.name))?.id ?? "",
@@ -333,7 +336,7 @@ export function roundTurns<T extends Castee & { position?: Point }>(args: {
   )
   return {
     characters,
-    told: [...ended.told, ...held.told, ...surfaceTold, ...lost.filter((fact) => fact.character), ...regrown, ...classed],
+    told: [...ended.told, ...held.told, ...monst.told, ...surfaceTold, ...lost.filter((fact) => fact.character), ...regrown, ...classed],
     saves: kept.saves,
     ...(surf ? { hazards: surf.state } : {}),
   }
