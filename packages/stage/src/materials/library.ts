@@ -4,7 +4,7 @@ import type { MaterialSpec } from "../spec/set"
 import type { SharedUniforms } from "./atmosphere"
 import { bannerTexture } from "./heraldry"
 import { grass, meadow, rock, water } from "./nature"
-import { burlap, card, cloth, fire, foliage, glow, masonry, metal, mist, orb, plain, TextureBank, tatters, wood } from "./surfaces"
+import { burlap, card, cloth, fire, foliage, glow, masonry, metal, mist, orb, plain, seededGlass, TextureBank, tatters, wood } from "./surfaces"
 
 export interface MaterialLibrary {
   get: (name: string) => THREE.Material | undefined
@@ -116,7 +116,7 @@ export function createMaterialLibrary(specs: Record<string, MaterialSpec>, share
         m = mist(ctx, bank, name, s.color, s.opacity)
         break
       case "fire":
-        m = fire(ctx, name, s.color, s.intensity)
+        m = fire(ctx, name, s.color, s.intensity, s.form)
         break
       case "orb":
         m = orb(ctx, name, s.color, s.glow)
@@ -140,6 +140,10 @@ export function createMaterialLibrary(specs: Record<string, MaterialSpec>, share
         m = plain(ctx, name, s.emissive ? "#000000" : s.color, s.roughness ?? 0.85, s.emissive ? { emissive: new THREE.Color(s.emissive), emissiveIntensity: s.emissiveIntensity ?? 1 } : {})
         break
       case "glass":
+        if (s.form === "seeded") {
+          m = seededGlass(ctx, name, s.color, s.opacity, s.roughness ?? 0.15, s.emissive, s.emissiveIntensity ?? 1)
+          break
+        }
         m = plain(ctx, name, s.color, s.roughness ?? 0.15, {
           transparent: true,
           opacity: s.opacity,

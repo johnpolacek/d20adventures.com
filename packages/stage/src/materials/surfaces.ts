@@ -939,7 +939,8 @@ export function glow(ctx: MaterialContext, bank: TextureBank, name: string, colo
 // Live flame on upright cards, uv.y from the root to the tip: tongues of fire that lick upward and sway, white-gold at
 // the root and deep red where they break off. Unlit and shadowless.
 // Each card takes its own pattern from its facing, so crossed cards, and fires turned apart, never move as one.
-export function fire(ctx: MaterialContext, name: string, color = "#ff7a26", intensity = 1) {
+export function fire(ctx: MaterialContext, name: string, color = "#ff7a26", intensity = 1, form: FireForm = "cards") {
+  if (form !== "cards") return fireForm(ctx, name, color, intensity, form)
   // Premultiplied: mostly added light, with enough cover at the core to read against a sunlit wall.
   const m = new THREE.MeshBasicMaterial({
     name,
@@ -980,6 +981,75 @@ export function fire(ctx: MaterialContext, name: string, color = "#ff7a26", inte
    c = mix(c, vec3(.62, .1, .02), smoothstep(.5, 1.0, y + (1.0 - body) * .35));
    diffuseColor = vec4(c * a * flick * uGain * 1.5, a * .45); }`
     )
+  })
+}
+export type FireForm = "cards" | "tongues" | "halo"
+// The fire's other forms, asked for by a set's `form`. `tongues`: each card a row of four separate tongues of its own
+// heights, joined by a hot bed at the root, gold in the core, orange in the body and red at the tips, and covering
+// more than it adds, so crossed cards stack to a bright fire and not to a white smear. `halo`: a soft round glow
+// centred on the card, taller than wide with a broken, shifting edge, faded as the card turns edge-on, for the light
+// about a candle flame.
+function fireForm(ctx: MaterialContext, name: string, color: string, intensity: number, form: Exclude<FireForm, "cards">) {
+  const halo = form === "halo"
+  const m = new THREE.MeshBasicMaterial({
+    name,
+    color,
+    transparent: true,
+    blending: halo ? THREE.AdditiveBlending : THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    forceSinglePass: true,
+    toneMapped: false,
+    fog: false,
+  })
+  m.userData.noShadow = true
+  m.userData.fire = true
+  return stageMaterial(m, ctx.shared, `fire-${form}`, (s) => {
+    s.uniforms.uTime = ctx.shared.time
+    s.uniforms.uGain = { value: intensity }
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vFUv; varying float vFSeed; varying float vFFace;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFUv = uv; vFSeed = dot(normalize((modelMatrix * vec4(normal, 0.0)).xyz), vec3(3.17, 0.0, 7.31));")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvFFace = abs(dot(normalize(normalMatrix * normal), normalize(-mvPosition.xyz)));")
+    const body = halo
+      ? `{ vec2 q = (vFUv - .5) * 2.0;
+   // Taller than wide, its heart a little above the card's middle, and its edge broken and shifting.
+   q = vec2(q.x * 1.3, q.y * .9 - .12);
+   float edge = mfbm(vec2(atan(q.y, q.x) * 1.6 + vFSeed, uTime * .8 + vFSeed * 3.0));
+   float r = length(q) * (.8 + .45 * edge);
+   float g = exp(-r * r * 6.0) * (1.0 - smoothstep(.65, 1.0, r));
+   float flick = .9 + .1 * sin(uTime * 9.0 + vFSeed * 7.0) * sin(uTime * 5.3 + vFSeed);
+   float a = g * smoothstep(.15, .7, vFFace) * flick * uGain;
+   diffuseColor = vec4(diffuse, clamp(a, 0.0, 1.0)); }`
+      : `{ float y = vFUv.y, x = vFUv.x - .5, t = uTime * 1.15 + vFSeed * 4.0;
+   float a = 0.0, heat = 0.0;
+   for (int i = 0; i < 4; i++) {
+     float fi = float(i);
+     float off = (fi - 1.5) * .19 + sin(vFSeed * 5.1 + fi * 2.3) * .05;
+     float hgt = (.5 + .45 * fract(sin(vFSeed * 12.9 + fi * 78.2) * 43758.5)) * (.86 + .14 * sin(t * (2.1 + fi * .7) + fi));
+     float yy = y / hgt;
+     float n = mfbm(vec2(x * 3.0 + fi * 1.7 + vFSeed, y * 2.2 - t * 2.2));
+     float sway = (n - .5) * .3 * yy + sin(t * 2.7 + fi * 1.9 + yy * 4.0) * .04 * yy;
+     float w = (.2 - abs(fi - 1.5) * .03) * pow(max(1.0 - yy, 0.0), .6) * (.75 + .5 * n);
+     float d = abs(x - off - sway);
+     float s = (1.0 - smoothstep(w * .3, w, d)) * smoothstep(1.0, .72, yy + (n - .5) * .3);
+     a = max(a, s);
+     heat = max(heat, s * (1.0 - yy) * (1.0 - smoothstep(0.0, w * .8, d)));
+   }
+   float bed = (1.0 - smoothstep(0.0, .42, y)) * (1.0 - smoothstep(.2, .47, abs(x)));
+   a = max(a, bed * .85) * smoothstep(0.0, .05, y);
+   heat = max(heat, bed * .75);
+   float flick = .88 + .12 * sin(t * 11.0) * sin(t * 6.7 + 1.0);
+   vec3 c = mix(vec3(.4, .025, 0.0), diffuse, smoothstep(.0, .3, heat));
+   c = mix(c, vec3(1.0, .36, .025), smoothstep(.35, .85, heat));
+   // Deep in hue and dim but for the core: the frame's AgX curve pales and whitens bright colour, so the body is kept
+   // low enough to stay orange and only the hottest part runs bright.
+   diffuseColor = vec4(c * a * flick * uGain * (.5 + .6 * smoothstep(.55, 1.0, heat)), a * .8); }`
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", `#include <common>\nuniform float uTime; uniform float uGain; varying vec2 vFUv; varying float vFSeed; varying float vFFace;\n${NOISE}`)
+      .replace("#include <map_fragment>", `#include <map_fragment>\n ${body}`)
   })
 }
 // A seer's crystal ball: dark polished glass that takes the sky's reflections, with a slow swirl of light turning inside
@@ -1077,6 +1147,51 @@ roughnessFactor = clamp(roughnessFactor + (metPatina - .48) * (.18 + .18 * metAg
 { float metH = (.0035 * metPatina + .002 * metGrit - .0055 * metPit + .0045 * metHammer - .003 * metVein + .001 * metBrush) * metSharp * (.35 + .65 * metAge);
   normal = metPerturb(-vViewPosition, normal, vec2(dFdx(metH), dFdy(metH)) * 2.5, faceDirection); }`
       )
+  })
+}
+// Window glass, `form: "seeded"`: as the set's plain glass, but each pane a shade off the next, with faint dark rain
+// specks, and the sky's and the lamps' reflections held down so the panes keep their colour. A pane's tone comes from
+// the whole part of its uv, so a builder gives each pane its own offset (`leadedLights` in builders/tavern.ts); the
+// specks from the fraction.
+export function seededGlass(ctx: MaterialContext, name: string, color: string, opacity: number, roughness: number, emissive?: string, emissiveIntensity = 1) {
+  const m = new THREE.MeshPhysicalMaterial({
+    name,
+    color,
+    roughness,
+    metalness: 0,
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    envMapIntensity: 0.3,
+    // A lamp near the window throws a glare, not a milky wash, across the panes.
+    specularIntensity: 0.2,
+    ...(emissive ? { emissive: new THREE.Color(emissive), emissiveIntensity } : {}),
+  })
+  m.userData.glass = true
+  m.userData.noShadow = true
+  return stageMaterial(m, ctx.shared, "glass-seeded", (s) => {
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vGUv;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvGUv = uv;")
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+varying vec2 vGUv;
+float gHash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+vec2 gId = floor(vGUv); vec2 gF = fract(vGUv);
+float gTone = gHash(gId + .37);
+diffuseColor.rgb *= mix(.9, 1.1, gTone);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .5, .2))), .08 * gHash(gId + 4.1));
+vec2 gG = gF * vec2(9.0, 12.0) + gId * 7.0; vec2 gC = floor(gG); vec2 gR = fract(gG) - .5;
+float gH = gHash(gC);
+vec2 gO = vec2(fract(gH * 13.7), fract(gH * 71.3)) - .5;
+float gSpeck = step(.7, gH) * (1.0 - smoothstep(.06, .16, length((gR - gO * .55) * vec2(1.0, .75))));
+diffuseColor.rgb *= 1.0 - gSpeck * .3;`
+      )
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(.88, 1.12, gTone);")
   })
 }
 export function plain(ctx: MaterialContext, name: string, color: string, roughness = 0.85, extra: THREE.MeshStandardMaterialParameters = {}) {

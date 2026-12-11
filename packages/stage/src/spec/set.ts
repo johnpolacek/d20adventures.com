@@ -127,7 +127,9 @@ const glow = z.object({ type: z.literal("glow"), color, opacity: unit.optional()
 const mist = z.object({ type: z.literal("mist"), color, opacity: unit.optional() }).strict()
 // Live flame on upright cards (a brazier's fire): additive, unlit and shadowless, licking upward. `color` is the body
 // of the flame, between the white-gold root and the red tips.
-const fire = z.object({ type: z.literal("fire"), color: color.optional(), intensity: num(0, 4).optional() }).strict()
+// `form` (default `cards`): `tongues` draws separate licking tongues over a hot bed that stack to a bright fire,
+// `halo` a soft round glow about a candle flame (see `fire` in materials/surfaces.ts).
+const fire = z.object({ type: z.literal("fire"), color: color.optional(), intensity: num(0, 4).optional(), form: z.enum(["cards", "tongues", "halo"]).optional() }).strict()
 // A seer's crystal ball, for spheres: dark glass with light swirling inside. `glow` is the light's colour.
 const orb = z.object({ type: z.literal("orb"), color: color.optional(), glow: color.optional() }).strict()
 // Leaves: painted leaf clusters with gaps, for tree crowns, bushes and ferns.
@@ -139,7 +141,10 @@ const metal = z.object({ type: z.literal("metal"), color, roughness: unit.option
 const plain = z.object({ type: z.literal("plain"), color, roughness: unit.optional(), emissive: color.optional(), emissiveIntensity: num(0, 20).optional() }).strict()
 // Window glass: see-through, seen from the front of each pane only, so a lit window glows from outside while the room
 // behind it shows through, and from inside the night shows through it.
-const glass = z.object({ type: z.literal("glass"), color, opacity: unit.default(0.35), roughness: unit.optional(), emissive: color.optional(), emissiveIntensity: num(0, 20).optional() }).strict()
+// `form: "seeded"`: each pane its own tone, with rain specks and less of the sky's reflection (see `seededGlass`).
+const glass = z
+  .object({ type: z.literal("glass"), color, opacity: unit.default(0.35), roughness: unit.optional(), emissive: color.optional(), emissiveIntensity: num(0, 20).optional(), form: z.enum(["clear", "seeded"]).optional() })
+  .strict()
 // Field stone with moss and lichen, painted from world position (menhirs, boulders, flagstones).
 const rock = z
   .object({

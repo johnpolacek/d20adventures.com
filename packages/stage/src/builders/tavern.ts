@@ -2,8 +2,9 @@ import * as THREE from "three"
 import { z } from "zod"
 import { beam, Frame, G, M4, type Sink, TAU } from "../kit/geometry"
 import type { Rand } from "../kit/rng"
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
 import { barrel } from "./market"
-import { defineBuilder, num, size } from "./types"
+import { type BuildCtx, defineBuilder, num, size } from "./types"
 
 // A tavern's room and furniture: walls with doors and windows, a hearth, a bar, tables, benches, stools, chairs, stairs,
 // and a wheel chandelier. The Dragonbone Inn's own hearth and skull are in dragonbone.ts.
@@ -52,6 +53,10 @@ export const wall = defineBuilder(
       openings: z.array(wallOpening).max(16).default([]),
       a: face.default({ finish: "plaster", wainscot: 0, studs: 0, rail: 0 }),
       b: face.default({ finish: "plaster", wainscot: 0, studs: 0, rail: 0 }),
+      // `leaded`: each light glazed as small quarries, each a little out of true so they catch the light apart, held in
+      // a grid of lead cames that stand proud of the glass on both faces, about a third of them in role `quarry` (a glass a
+// shade off the rest). `panes` still sets the lights and the least number of rows.
+      glazing: z.enum(["plain", "leaded"]).default("plain"),
     })
     .strict(),
   (ctx, p) => {
@@ -137,6 +142,10 @@ export const wall = defineBuilder(
         F.box(M.timber, q.at, q.sill - 0.03, 0.05, q.width + 0.3, 0.07, D + 0.1)
         // Leaded lights: a stout frame, a mullion and transoms, a grid of cames, and glass in the middle of the wall.
         const [cols, rows] = q.panes
+        if (p.glazing === "leaded") {
+          leadedLights(F, M, ctx.rand, q.at, x0, q.sill, q.width, q.height, cols, rows)
+          continue
+        }
         F.box(M.timber, q.at, q.sill + 0.03, 0, q.width, 0.06, 0.1)
         F.box(M.timber, q.at, top - 0.03, 0, q.width, 0.06, 0.1)
         for (let i = 1; i < cols; i++) F.box(M.timber, x0 + (i * q.width) / cols, q.sill + q.height / 2, 0, 0.06, q.height, 0.1)
@@ -175,8 +184,55 @@ export const wall = defineBuilder(
       ctx.footprint(mid.x, mid.z, lw / 2, 0.05, -a, undefined, q.height)
     }
   },
-  { wall: "plaster", glassOut: "glass" }
+  { wall: "plaster", glassOut: "glass", quarry: "glass" }
 )
+
+// A window's leaded lights, for `glazing: "leaded"`: a stout frame, timber mullions between `cols` lights, at least
+// `rows` rows of quarries some 13 cm by 17 cm each, and cames proud of the glass.
+function leadedLights(F: Frame, M: M, rand: Rand, at: number, x0: number, sill: number, w: number, h: number, cols: number, rows: number) {
+  const top = sill + h
+  F.box(M.timber, at, sill + 0.035, 0, w, 0.07, 0.11)
+  F.box(M.timber, at, top - 0.035, 0, w, 0.07, 0.11)
+  for (const x of [x0 + 0.03, x0 + w - 0.03]) F.box(M.timber, x, sill + h / 2, 0, 0.06, h, 0.11)
+  for (let i = 1; i < cols; i++) F.box(M.timber, x0 + (i * w) / cols, sill + h / 2, 0, 0.07, h, 0.11)
+  const gx0 = x0 + 0.06
+  const gw = w - 0.12
+  const gy0 = sill + 0.07
+  const gh = h - 0.14
+  const lw = gw / cols
+  const qc = Math.max(2, Math.round(lw / 0.13))
+  const qr = Math.max(rows, Math.round(gh / 0.17))
+  // Six panes alike but for the whole part of their uv, which a `seeded` glass reads as the pane's own tone.
+  const panes = Array.from({ length: 6 }, (_, k) =>
+    G(`tav-quarry-${k}`, () => {
+      const g = new THREE.PlaneGeometry(1, 1)
+      const uv = g.attributes.uv
+      for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + k)
+      return g
+    })
+  )
+  for (let c = 0; c < cols; c++) {
+    const lx0 = gx0 + c * lw + (c > 0 ? 0.035 : 0)
+    const lx1 = gx0 + (c + 1) * lw - (c < cols - 1 ? 0.035 : 0)
+    const qw = (lx1 - lx0) / qc
+    const qh = gh / qr
+    for (let i = 0; i < qc; i++)
+      for (let j = 0; j < qr; j++) {
+        const x = lx0 + (i + 0.5) * qw
+        const y = gy0 + (j + 0.5) * qh
+        const tx = rand(-0.05, 0.05)
+        const ty = rand(-0.05, 0.05)
+        const pane = panes[Math.floor(rand(0, 6))]
+        F.geo(rand() < 0.35 ? M.quarry : M.glass, pane, M4(x, y, 0.003, ty, qw, qh, 1, tx), { uv: "keep" })
+        F.geo(M.glassOut, pane, M4(x, y, -0.003, Math.PI + ty, qw, qh, 1, tx), { uv: "keep" })
+      }
+    for (let i = 1; i < qc; i++) F.box(M.lead, lx0 + i * qw, gy0 + gh / 2, 0, 0.017, gh, 0.026)
+    for (let j = 1; j < qr; j++) F.box(M.lead, (lx0 + lx1) / 2, gy0 + j * qh, 0, lx1 - lx0, 0.017, 0.026)
+    // The light's own lead border against the timber.
+    for (const x of [lx0, lx1]) F.box(M.lead, x, gy0 + gh / 2, 0, 0.016, gh, 0.026)
+    for (const y of [gy0, gy0 + gh]) F.box(M.lead, (lx0 + lx1) / 2, y, 0, lx1 - lx0, 0.016, 0.026)
+  }
+}
 
 // ── Hearth ───────────────────────────────────────────────────────────────────
 
@@ -507,12 +563,21 @@ export const bench = defineBuilder(
       height: size(1).default(0.45),
       depth: size(1).default(0.32),
       back: num(0, 2.5).default(0),
+      // `slatted` (a settle only): framed ends of posts and boards with eased edges, shaped arms, a seat of boards, a
+      // front of deep horizontal slats under it over role `gap` (a dark board), and a back of upright boards at hairline
+      // joints behind a top and a middle rail, nailed through (role `nail`).
+      style: z.enum(["box", "slatted"]).default("box"),
     })
     .strict(),
   (ctx, p) => {
     const F = new Frame(ctx.b, new THREE.Matrix4())
     const M = ctx.M
     const { length: l, height: h, depth: d } = p
+    if (p.back && p.style === "slatted") {
+      slattedSettle(F, M, l, h, d, p.back)
+      ctx.footprint(0, -0.03, l / 2, d / 2 + 0.03, 0, p.back)
+      return
+    }
     F.box(M.seat, 0, h - 0.025, 0, l, 0.05, d)
     if (!p.back) {
       for (const s of [-1, 1]) F.box(M.seat, s * (l / 2 - 0.16), (h - 0.05) / 2, 0, 0.06, h - 0.05, d - 0.04)
@@ -533,8 +598,82 @@ export const bench = defineBuilder(
     F.box(M.seat, 0, (h + H) / 2 + 0.25, -d / 2, l - 0.06, 0.06, 0.05)
     ctx.footprint(0, -0.03, l / 2, d / 2 + 0.03, 0, H)
   },
-  { seat: "timber" }
+  { seat: "timber", gap: "timber", nail: "iron" }
 )
+
+// A board with its edges eased, for the settle: a rounded box, one shape per size while the set builds.
+function board(F: Frame, mat: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number, ry = 0, rx = 0, rz = 0) {
+  const r = Math.min(0.006, w / 3, h / 3, d / 3)
+  const geo = G(`tav-board-${w.toFixed(3)}-${h.toFixed(3)}-${d.toFixed(3)}`, () => new RoundedBoxGeometry(w, h, d, 2, r))
+  F.geo(mat, geo, M4(x, y, z, ry, 1, 1, 1, rx, rz))
+}
+// The settle of `bench` with `style: "slatted"`, its seat front toward +z: boards with eased edges meeting at hairline
+// joints, nailed through the rails (role `nail`), and under the seat a front of deep slats over a dark board (role `gap`).
+function slattedSettle(F: Frame, M: M, l: number, h: number, d: number, H: number) {
+  const zf = d / 2
+  const zb = -d / 2 - 0.02
+  const ha = h + 0.3
+  const joint = 0.004
+  const nail = (x: number, y: number, z: number) => F.sphere(M.nail, x, y, z, 0.008, 0.008, 0.004, 6)
+  // Ends: a front post rising to the arm, a back post to the top rail, boards between them below the seat, a foot rail.
+  for (const s of [-1, 1]) {
+    const x = s * (l / 2 - 0.035)
+    board(F, M.seat, x, ha / 2, zf - 0.035, 0.07, ha, 0.07)
+    board(F, M.seat, x, (H + 0.02) / 2, zb, 0.07, H + 0.02, 0.07)
+    const span = zf - 0.07 - (zb + 0.035)
+    const nb = Math.max(2, Math.round(span / 0.11))
+    for (let i = 0; i < nb; i++) board(F, M.seat, x + s * 0.012, (h - 0.04) / 2, zb + 0.035 + ((i + 0.5) * span) / nb, 0.022, h - 0.04, span / nb - joint)
+    board(F, M.seat, x, 0.05, (zf + zb) / 2, 0.075, 0.08, zf - zb)
+    // The arm: a board from the back post over the front post, its front rounded, a block under it.
+    board(F, M.seat, x, ha + 0.02, (zf + 0.06 + zb) / 2, 0.08, 0.04, zf + 0.06 - zb)
+    F.cyl(M.seat, x, ha, zf + 0.06, 0.04, 0.04, 0.04, 12)
+    board(F, M.seat, x, ha - 0.04, zf - 0.035, 0.06, 0.05, 0.1)
+    board(F, M.seat, x, h + 0.08, (zf + zb) / 2, 0.06, 0.05, zf - zb - 0.05)
+    for (const y of [ha - 0.06, h * 0.5]) nail(x + s * 0.036, y, zf - 0.035)
+  }
+  const il = l - 0.14
+  // The seat: boards running along it, a rounded nosing at the front.
+  const ns = Math.max(3, Math.round(d / 0.1))
+  // Their uv is laid in metres with the texture's grain along the board, not across it as on the uprights.
+  for (let i = 0; i < ns; i++) {
+    const geo = G(`tav-seatboard-${il.toFixed(3)}-${(d / ns - joint).toFixed(3)}-${i}`, () => {
+      const g = new RoundedBoxGeometry(il, 0.04, d / ns - joint, 2, 0.006)
+      const pos = g.attributes.position
+      const uv = g.attributes.uv
+      for (let k = 0; k < uv.count; k++) uv.setXY(k, pos.getZ(k) + pos.getY(k) + i * 0.37, pos.getX(k) + i * 0.61)
+      return g
+    })
+    F.geo(M.seat, geo, M4(0, h - 0.02, -d / 2 + ((i + 0.5) * d) / ns), { uv: "keep" })
+  }
+  F.cyl(M.seat, 0, h - 0.02 - il / 2, zf - 0.005, 0.022, 0.022, il, 8, 0, Math.PI / 2)
+  // The front under the seat: an apron, then deep horizontal slats over a dark board set well back behind them.
+  board(F, M.seat, 0, h - 0.07, zf - 0.03, il, 0.06, 0.035)
+  const top = h - 0.11
+  const bot = 0.1
+  const nf = Math.max(2, Math.round((top - bot) / 0.1))
+  for (let i = 0; i < nf; i++) board(F, M.seat, 0, bot + ((i + 0.5) * (top - bot)) / nf, zf - 0.025, il, (top - bot) / nf - 0.05, 0.045)
+  board(F, M.seat, 0, 0.05, zf - 0.03, il, 0.09, 0.035)
+  F.box(M.gap, 0, (top + bot) / 2, zf - 0.13, il, top - bot + 0.06, 0.015)
+  // The back: upright boards from the seat to the top rail, meeting at hairline joints, with rails across nailed to them.
+  const y0 = h + 0.01
+  const y1 = H - 0.06
+  const nbk = Math.max(4, Math.round(il / 0.115))
+  const bw = il / nbk
+  const rails = [y0 + 0.03, y0 + (y1 - y0) * 0.62]
+  // Each board stands a little proud or shy of the next and a hair out of plumb, so they catch the light apart.
+  for (let i = 0; i < nbk; i++) {
+    const k = ((i * 37) % 5) - 2
+    const x = -il / 2 + (i + 0.5) * bw
+    board(F, M.seat, x, (y0 + y1) / 2, zb + 0.012 + k * 0.0015, bw - joint, y1 - y0, 0.024, k * 0.004, 0, k * 0.0015)
+    for (const y of rails) for (const dx of [-0.25, 0.25]) nail(x + dx * bw, y, zb + 0.046)
+    nail(x, H - 0.03, zb + 0.044)
+  }
+  F.box(M.gap, 0, (y0 + y1) / 2, zb - 0.014, il, y1 - y0, 0.016)
+  board(F, M.seat, 0, H - 0.03, zb + 0.005, l + 0.04, 0.09, 0.075)
+  board(F, M.seat, 0, H + 0.02, zb + 0.01, l + 0.08, 0.025, 0.1)
+  board(F, M.seat, 0, rails[1], zb + 0.032, il, 0.075, 0.026)
+  board(F, M.seat, 0, rails[0], zb + 0.03, il, 0.06, 0.024)
+}
 
 // A three-legged stool.
 export const stool = defineBuilder(
@@ -754,6 +893,12 @@ export const chandelier = defineBuilder(
       radius: size(2).default(0.55),
       candles: z.number().int().min(3).max(16).default(8),
       drop: size(12).default(1.0),
+      // `forged`: a deep wooden wheel bound in iron, hung on heavy chains, with dripping candles in iron cups and
+      // teardrop flames. `halo` lays a soft glow about each flame (role `halo`, a `fire` material of form `halo`), and
+      // `tier` hangs a small iron ring of that many candles under the hub.
+      style: z.enum(["wheel", "forged"]).default("wheel"),
+      halo: z.boolean().default(false),
+      tier: z.number().int().min(0).max(8).default(0),
     })
     .strict(),
   (ctx, p) => {
@@ -761,6 +906,7 @@ export const chandelier = defineBuilder(
     const F = new Frame(b, new THREE.Matrix4())
     const { radius: r, drop } = p
     const y = -drop
+    if (p.style === "forged") return forgedChandelier(ctx, F, p)
     F.geo(
       M.timber,
       G(`tav-wheel-${r}`, () => new THREE.TorusGeometry(r, 0.04, 6, 28)),
@@ -795,3 +941,173 @@ export const chandelier = defineBuilder(
   },
   { flame: "candleFlame" }
 )
+
+// A lamp's flame and the glow about it, set inside a lamp built of primitives: a teardrop of role `flame` and three
+// crossed cards of role `halo` (a `fire` material of form `halo`) `glow` metres across.
+export const flame = defineBuilder(
+  z.object({ size: size(0.5).default(0.05), glow: size(3).default(0.4) }).strict(),
+  (ctx, p) => {
+    const F = new Frame(ctx.b, new THREE.Matrix4())
+    const k = p.size / 0.068
+    F.lathe(ctx.M.flame, 0, 0, 0, [
+      [0, 0],
+      [0.008 * k, 0.005 * k],
+      [0.012 * k, 0.018 * k],
+      [0.011 * k, 0.034 * k],
+      [0.005 * k, 0.052 * k],
+      [0, 0.068 * k],
+    ], 10)
+    for (let i = 0; i < 3; i++) F.geo(ctx.M.halo, G("tav-halo", () => new THREE.PlaneGeometry(1, 1)), M4(0, p.size * 0.45, 0, (i * Math.PI) / 3, p.glow * 0.85, p.glow, 1), { uv: "keep" })
+  },
+  { flame: "candleFlame", halo: "candleHalo" }
+)
+
+// ── Forged chandelier ────────────────────────────────────────────────────────
+
+const _up = new THREE.Vector3(0, 1, 0)
+const _half = new THREE.Quaternion().setFromAxisAngle(_up, Math.PI / 2)
+// A chain of oval links from a to c, each turned a quarter from the last, `link` metres long.
+function chain(F: Frame, mat: THREE.Material, a: THREE.Vector3, c: THREE.Vector3, link = 0.055, wire = 0.0075) {
+  const dir = c.clone().sub(a)
+  const len = dir.length()
+  dir.normalize()
+  const q = new THREE.Quaternion().setFromUnitVectors(_up, dir)
+  const n = Math.max(1, Math.round(len / (link * 0.7)))
+  const geo = G(`tav-link-${link}-${wire}`, () => new THREE.TorusGeometry(link * 0.3, wire, 5, 10).scale(1, 1.6, 1))
+  for (let i = 0; i < n; i++) {
+    const at = a.clone().addScaledVector(dir, (len * (i + 0.5)) / n)
+    F.geo(mat, geo, new THREE.Matrix4().compose(at, i % 2 ? q.clone().multiply(_half) : q, new THREE.Vector3(1, 1, 1)), { uv: "keep" })
+  }
+}
+// A candle in an iron drip cup standing at (x, y, z): tapered, its top melted into a pool, wax run down its side and
+// over the cup's lip, a wick, a teardrop flame, and with `halo` a glow about it.
+function forgedCandle(F: Frame, M: M, rand: Rand, x: number, y: number, z: number, h: number, halo: boolean) {
+  F.lathe(
+    M.iron,
+    x,
+    y,
+    z,
+    [
+      [0, 0],
+      [0.012, 0],
+      [0.014, 0.018],
+      [0.038, 0.026],
+      [0.045, 0.04],
+      [0.041, 0.043],
+      [0.034, 0.031],
+      [0, 0.031],
+    ],
+    12
+  )
+  const y0 = y + 0.031
+  F.lathe(
+    M.candle,
+    x,
+    y0,
+    z,
+    [
+      [0, 0],
+      [0.021, 0],
+      [0.0205, h * 0.5],
+      [0.019, h],
+      [0.016, h + 0.005],
+      [0.011, h - 0.003],
+      [0, h - 0.005],
+    ],
+    10
+  )
+  // Wax pooled in the cup, runs down the candle with a bead at each foot, and one hanging off the lip.
+  F.sphere(M.candle, x, y0 + 0.002, z, 0.03, 0.007, 0.03, 8)
+  const runs = 1 + Math.floor(rand(0, 2))
+  for (let i = 0; i < runs; i++) {
+    const a = rand(0, TAU)
+    const len = rand(h * 0.4, h * 0.85)
+    const cx = x + Math.cos(a) * 0.019
+    const cz = z + Math.sin(a) * 0.019
+    F.sphere(M.candle, cx, y0 + h - len / 2, cz, 0.009, len / 2, 0.009, 8)
+    F.sphere(M.candle, cx, y0 + h - len, cz, 0.012, 0.01, 0.012, 8)
+  }
+  const a = rand(0, TAU)
+  F.sphere(M.candle, x + Math.cos(a) * 0.043, y + 0.03, z + Math.sin(a) * 0.043, 0.006, 0.02, 0.006, 6)
+  F.cyl(M.iron, x, y0 + h - 0.006, z, 0.0018, 0.0012, 0.014, 4)
+  F.lathe(
+    M.flame,
+    x,
+    y0 + h + 0.004,
+    z,
+    [
+      [0, 0],
+      [0.008, 0.005],
+      [0.012, 0.018],
+      [0.011, 0.034],
+      [0.005, 0.052],
+      [0, 0.068],
+    ],
+    10
+  )
+  if (halo)
+    for (let k = 0; k < 3; k++)
+      F.geo(
+        M.halo,
+        G("tav-halo", () => new THREE.PlaneGeometry(1, 1)),
+        M4(x, y0 + h + 0.032, z, (k * Math.PI) / 3, 0.14, 0.17, 1),
+        { uv: "keep" }
+      )
+}
+function forgedChandelier(ctx: BuildCtx, F: Frame, p: { radius: number; candles: number; drop: number; halo: boolean; tier: number }) {
+  const { M, rand } = ctx
+  const { radius: r, drop } = p
+  const y = -drop
+  const V = (x: number, yy: number, z: number) => new THREE.Vector3(x, yy, z)
+  // The wheel: a deep felloe of segments, an iron tyre riveted round it, eight spokes into a banded hub.
+  const seg = 32
+  const fw = 0.095
+  const fh = 0.085
+  for (let i = 0; i < seg; i++) {
+    const a = ((i + 0.5) * TAU) / seg
+    const len = (TAU * r) / seg + 0.004
+    F.box(M.timber, Math.cos(a) * r, y + fh / 2, Math.sin(a) * r, len, fh, fw, -a + Math.PI / 2)
+    const ro = r + fw / 2 + 0.006
+    F.box(M.iron, Math.cos(a) * ro, y + fh / 2, Math.sin(a) * ro, (TAU * ro) / seg + 0.003, fh * 0.55, 0.012, -a + Math.PI / 2)
+    if (i % 2 === 0) F.geo(M.iron, knob(), M4(Math.cos(a) * (ro + 0.007), y + fh / 2, Math.sin(a) * (ro + 0.007), 0, 0.009, 0.009, 0.009), { uv: "keep" })
+  }
+  F.cyl(M.timber, 0, y - 0.05, 0, 0.08, 0.08, 0.17, 12)
+  for (const yy of [y - 0.05, y + 0.095]) F.cyl(M.iron, 0, yy, 0, 0.086, 0.086, 0.025, 12)
+  for (let i = 0; i < 8; i++) {
+    const a = (i * TAU) / 8 + 0.2
+    beam(ctx.b, M.timber, [Math.cos(a) * 0.07, y + 0.035, Math.sin(a) * 0.07], [Math.cos(a) * (r - fw / 2 + 0.01), y + 0.04, Math.sin(a) * (r - fw / 2 + 0.01)], 0.022, 6, 0.016)
+  }
+  // Three heavy chains from the rim to a ring, one from the ring to the hook in its ceiling plate.
+  const gy = -Math.min(0.32, drop * 0.38)
+  for (let i = 0; i < 3; i++) {
+    const a = (i * TAU) / 3 + 0.3
+    const at = V(Math.cos(a) * (r - 0.02), y + fh + 0.01, Math.sin(a) * (r - 0.02))
+    F.geo(M.iron, G("tav-eye", () => new THREE.TorusGeometry(0.02, 0.006, 5, 10)), M4(at.x, at.y + 0.012, at.z, -a), { uv: "keep" })
+    chain(F, M.iron, V(at.x, at.y + 0.03, at.z), V(0, gy - 0.02, 0))
+  }
+  F.geo(M.iron, G("tav-gather", () => new THREE.TorusGeometry(0.03, 0.008, 6, 14)), M4(0, gy, 0, 0, 1, 1, 1, Math.PI / 2), { uv: "keep" })
+  chain(F, M.iron, V(0, gy + 0.02, 0), V(0, -0.06, 0))
+  F.geo(M.iron, G("tav-hook", () => new THREE.TorusGeometry(0.04, 0.01, 5, 12)), M4(0, -0.04, 0), { uv: "keep" })
+  F.cyl(M.iron, 0, -0.016, 0, 0.065, 0.06, 0.016, 12)
+  // Candles round the rim in their cups.
+  for (let i = 0; i < p.candles; i++) {
+    const a = (i * TAU) / p.candles
+    forgedCandle(F, M, rand, Math.cos(a) * r, y + fh, Math.sin(a) * r, 0.1 + rand(0, 0.07), p.halo)
+  }
+  if (p.tier > 0) {
+    // A small iron ring of candles hung under the hub on a short chain and three stays.
+    const rt = Math.max(0.16, r * 0.36)
+    const ty = y - 0.4
+    chain(F, M.iron, V(0, y - 0.06, 0), V(0, ty + 0.1, 0), 0.045, 0.006)
+    F.cyl(M.iron, 0, ty + 0.06, 0, 0.03, 0.03, 0.05, 8)
+    F.geo(M.iron, G(`tav-tier-${rt}`, () => new THREE.TorusGeometry(rt, 0.013, 6, 28)), M4(0, ty, 0, 0, 1, 1, 1, Math.PI / 2), { uv: "keep" })
+    for (let i = 0; i < 3; i++) {
+      const a = (i * TAU) / 3
+      beam(ctx.b, M.iron, [0, ty + 0.08, 0], [Math.cos(a) * rt, ty, Math.sin(a) * rt], 0.007, 4)
+    }
+    for (let i = 0; i < p.tier; i++) {
+      const a = (i * TAU) / p.tier + 0.4
+      forgedCandle(F, M, rand, Math.cos(a) * rt, ty + 0.005, Math.sin(a) * rt, 0.08 + rand(0, 0.05), p.halo)
+    }
+  }
+}

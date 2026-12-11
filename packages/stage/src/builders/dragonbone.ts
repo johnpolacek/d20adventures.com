@@ -526,7 +526,7 @@ export const innHearth = defineBuilder(
         ],
         24
       )
-      F.geo(M.pot, G("dbi-lip", () => new THREE.TorusGeometry(0.172, 0.014, 8, 32)), M4(0, cy + 0.318, cz, 0, 1, 1, 1, Math.PI / 2), { uv: "keep" })
+      F.geo(M.pot, G("dbi-lip", () => new THREE.TorusGeometry(0.172, 0.02, 8, 32)), M4(0, cy + 0.318, cz, 0, 1, 1, 1, Math.PI / 2), { uv: "keep" })
       // The bail, from lug to lug over the top.
       F.geo(M.iron, G("dbi-bail", () => new THREE.TorusGeometry(0.19, 0.008, 5, 18, Math.PI)), M4(0, cy + 0.3, cz, 0.3, 1, 0.55, 1), { uv: "keep" })
       for (const s of [-1, 1]) F.box(M.iron, Math.cos(0.3) * s * 0.18, cy + 0.29, -Math.sin(0.3) * s * 0.18 + cz, 0.03, 0.05, 0.03, 0.3)

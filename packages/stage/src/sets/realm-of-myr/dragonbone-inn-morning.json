@@ -306,7 +306,8 @@
     },
     "fire": {
       "type": "fire",
-      "color": "#ff7a26"
+      "color": "#ff7a26",
+      "form": "tongues"
     },
     "coal": {
       "type": "plain",
@@ -655,6 +656,11 @@
       "color": "#5a3026",
       "roughness": 0.7
     },
+    "settleGap": {
+      "type": "plain",
+      "color": "#140c08",
+      "roughness": 1
+    },
     "lead": {
       "type": "metal",
       "color": "#2a2826",
@@ -751,6 +757,7 @@
     },
     {
       "type": "wall",
+      "glazing": "leaded",
       "at": [
         0,
         5.15
@@ -859,6 +866,7 @@
     },
     {
       "type": "wall",
+      "glazing": "leaded",
       "at": [
         7.15,
         0
@@ -889,6 +897,7 @@
     },
     {
       "type": "wall",
+      "glazing": "leaded",
       "at": [
         -7.15,
         0
@@ -1651,6 +1660,7 @@
     },
     {
       "type": "bench",
+      "style": "slatted",
       "at": [
         5.4,
         4.6
@@ -1659,12 +1669,14 @@
       "length": 1.7,
       "back": 1.35,
       "materials": {
+        "gap": "settleGap",
         "top": "oak",
         "seat": "oakDark"
       }
     },
     {
       "type": "bench",
+      "style": "slatted",
       "at": [
         6.55,
         3.1
@@ -1673,6 +1685,7 @@
       "length": 1.5,
       "back": 1.35,
       "materials": {
+        "gap": "settleGap",
         "top": "oak",
         "seat": "oakDark"
       }
@@ -1734,6 +1747,7 @@
     },
     {
       "type": "chandelier",
+      "style": "forged",
       "at": [
         -2.6,
         3.2,
@@ -1745,6 +1759,7 @@
     },
     {
       "type": "chandelier",
+      "style": "forged",
       "at": [
         0.8,
         3.2,

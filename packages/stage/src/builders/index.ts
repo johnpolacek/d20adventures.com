@@ -14,7 +14,7 @@ import { beamPrim, boxPrim, conePrim, cylinderPrim, extrudePrim, groundDisc, hei
 import { chainLine, hangingRope, pier, riverboat, ship, strongbox } from "./river"
 import { fortuneTable, plankCrate, poleLantern, shrine, wagon } from "./road"
 import { hangingSign, laundry, tenement, wallLantern } from "./streets"
-import { bar, bench, chair, chandelier, hearth, stairs, stool, table, wall } from "./tavern"
+import { bar, bench, chair, chandelier, flame, hearth, stairs, stool, table, wall } from "./tavern"
 import { bore, cave } from "./tunnels"
 import type { BuilderDef } from "./types"
 import { flagstones, grassPatch, leafLitter, mountain, rock, standingStone } from "./wilds"
@@ -105,6 +105,7 @@ export const BUILDERS: Record<string, BuilderDef> = {
   chair,
   stairs,
   chandelier,
+  flame,
   dragonSkull,
   innHearth,
   // old town streets

@@ -93,6 +93,12 @@
           "distance": 4.2
         },
         {
+          "at": [6.82, 1.9, 4.2],
+          "color": "#ffa860",
+          "intensity": 2.5,
+          "distance": 1.3
+        },
+        {
           "at": [-1.4, 2, 3.8],
           "color": "#7f9cd8",
           "intensity": 4,
@@ -238,7 +244,8 @@
     },
     "fire": {
       "type": "fire",
-      "color": "#ff7a26"
+      "color": "#ff7a26",
+      "form": "tongues"
     },
     "coal": {
       "type": "plain",
@@ -358,8 +365,8 @@
       "type": "plain",
       "color": "#000000",
       "roughness": 1,
-      "emissive": "#ff6a14",
-      "emissiveIntensity": 0.9
+      "emissive": "#ff5000",
+      "emissiveIntensity": 0.45
     },
     "innAsh": {
       "type": "image",
@@ -538,11 +545,57 @@
       "color": "#5a3026",
       "roughness": 0.7
     },
+    "settleGap": {
+      "type": "plain",
+      "color": "#080504",
+      "roughness": 1
+    },
+    "settleWorn": {
+      "type": "image",
+      "map": "/stage/textures/wood-hewn.jpg",
+      "size": [0.9, 1.4],
+      "tint": "#9a6236",
+      "roughness": 0.8,
+      "normal": "/stage/textures/wood-hewn-normal.jpg",
+      "relief": 0.9
+    },
+    "candleWax": {
+      "type": "plain",
+      "color": "#e2c898",
+      "roughness": 0.6
+    },
+    "innCauldron": {
+      "type": "image",
+      "map": "/stage/textures/plaster-lime.jpg",
+      "size": [2.5, 2.5],
+      "tint": "#1e1b19",
+      "roughness": 0.95,
+      "metalness": 1
+    },
+    "lampGlass": {
+      "type": "plain",
+      "color": "#2a1206",
+      "roughness": 0.95,
+      "emissive": "#ff6a10",
+      "emissiveIntensity": 0.45
+    },
+    "candleFlameHot": {
+      "type": "plain",
+      "color": "#000000",
+      "roughness": 1,
+      "emissive": "#ff8226",
+      "emissiveIntensity": 3
+    },
+    "candleHalo": {
+      "type": "fire",
+      "color": "#ff9a3c",
+      "intensity": 0.5,
+      "form": "halo"
+    },
     "lead": {
-      "type": "metal",
-      "color": "#2a2826",
-      "roughness": 0.6,
-      "metalness": 0.4
+      "type": "plain",
+      "color": "#0e0d0c",
+      "roughness": 0.85
     },
     "candle": {
       "type": "plain",
@@ -577,9 +630,21 @@
     },
     "glass": {
       "type": "glass",
-      "color": "#203458",
-      "opacity": 0.3,
-      "roughness": 0.1
+      "color": "#16233e",
+      "opacity": 0.92,
+      "roughness": 0.25,
+      "emissive": "#1a2c58",
+      "emissiveIntensity": 0.35,
+      "form": "seeded"
+    },
+    "glassDeep": {
+      "type": "glass",
+      "color": "#132038",
+      "opacity": 0.92,
+      "roughness": 0.28,
+      "emissive": "#182850",
+      "emissiveIntensity": 0.32,
+      "form": "seeded"
     },
     "glassOut": {
       "type": "glass",
@@ -611,6 +676,8 @@
     },
     {
       "type": "wall",
+      "glazing": "leaded",
+      "materials": { "quarry": "glassDeep" },
       "at": [0, 5.15],
       "yaw": -180,
       "length": 14.6,
@@ -701,6 +768,8 @@
     },
     {
       "type": "wall",
+      "glazing": "leaded",
+      "materials": { "quarry": "glassDeep" },
       "at": [7.15, 0],
       "yaw": -90,
       "length": 10,
@@ -725,6 +794,8 @@
     },
     {
       "type": "wall",
+      "glazing": "leaded",
+      "materials": { "quarry": "glassDeep" },
       "at": [-7.15, 0],
       "yaw": 90,
       "length": 10,
@@ -1002,7 +1073,8 @@
       "depth": 0.9,
       "height": 3.5,
       "fire": "blaze",
-      "wood": "right"
+      "wood": "right",
+      "materials": { "pot": "innCauldron" }
     },
     {
       "type": "dragonSkull",
@@ -1173,24 +1245,30 @@
     },
     {
       "type": "bench",
+      "style": "slatted",
       "at": [5.4, 4.6],
       "yaw": 180,
       "length": 1.7,
       "back": 1.35,
       "materials": {
+        "gap": "settleGap",
+        "nail": "innIron",
         "top": "oak",
-        "seat": "settle"
+        "seat": "settleWorn"
       }
     },
     {
       "type": "bench",
+      "style": "slatted",
       "at": [6.55, 3.1],
       "yaw": -90,
       "length": 1.5,
       "back": 1.35,
       "materials": {
+        "gap": "settleGap",
+        "nail": "innIron",
         "top": "oak",
-        "seat": "settle"
+        "seat": "settleWorn"
       }
     },
     {
@@ -1233,19 +1311,23 @@
     },
     {
       "type": "chandelier",
+      "style": "forged",
+      "halo": true,
       "at": [-2.6, 3.2, 0.4],
       "radius": 0.55,
       "candles": 8,
       "drop": 0.75,
-      "materials": { "timber": "wheelWood", "iron": "innIron" }
+      "materials": { "timber": "wheelWood", "iron": "innIron", "flame": "candleFlameHot", "halo": "candleHalo", "candle": "candleWax" }
     },
     {
       "type": "chandelier",
+      "style": "forged",
+      "halo": true,
       "at": [0.8, 3.2, 1.8],
       "radius": 0.5,
       "candles": 7,
       "drop": 0.75,
-      "materials": { "timber": "wheelWood", "iron": "innIron" }
+      "materials": { "timber": "wheelWood", "iron": "innIron", "flame": "candleFlameHot", "halo": "candleHalo", "candle": "candleWax" }
     },
     {
       "type": "table",
@@ -1346,7 +1428,14 @@
       "at": [6.95, 1.8, 4.2],
       "radius": 0.06,
       "height": 0.2,
-      "material": "lamp"
+      "material": "lampGlass"
+    },
+    {
+      "type": "flame",
+      "at": [6.95, 1.84, 4.2],
+      "size": 0.06,
+      "glow": 0.32,
+      "materials": { "flame": "candleFlameHot" }
     },
     {
       "type": "beam",
