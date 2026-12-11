@@ -15,12 +15,12 @@
         "portrait": "/stage/fixtures/welcome-to-kordavos/branka-portrait.jpg"
       },
       "at": [
-        4.2,
-        3.25
+        4.71,
+        2.26
       ],
       "facing": [
-        5.4,
-        3.3
+        3.75,
+        4.34
       ]
     },
     {
@@ -34,12 +34,12 @@
         "portrait": "/stage/fixtures/covert-cargo/lyra-portrait.jpg"
       },
       "at": [
-        4.45,
-        4.1
+        4.02,
+        2.45
       ],
       "facing": [
-        5.4,
-        3.3
+        3.75,
+        4.34
       ]
     },
     {
@@ -53,12 +53,12 @@
         "portrait": "/stage/fixtures/covert-cargo/poppen-portrait.jpg"
       },
       "at": [
-        5.35,
-        4.05
+        5.47,
+        2.28
       ],
       "facing": [
-        5.4,
-        3.3
+        3.75,
+        4.34
       ]
     },
     {
@@ -72,12 +72,12 @@
         "portrait": "/stage/fixtures/welcome-to-kordavos/milos-portrait.jpg"
       },
       "at": [
-        5.95,
-        2.15
+        6.13,
+        2.53
       ],
       "facing": [
-        5.4,
-        3.3
+        3.75,
+        4.34
       ]
     },
     {
@@ -91,12 +91,12 @@
         "portrait": "/stage/fixtures/welcome-to-kordavos/beric-portrait.jpg"
       },
       "at": [
-        4.6,
-        2.2
+        3.48,
+        4.1
       ],
       "facing": [
-        5.3,
-        3.8
+        5.08,
+        2.38
       ]
     },
     {
@@ -110,12 +110,12 @@
         "portrait": "/stage/fixtures/welcome-to-kordavos/eamon-portrait.jpg"
       },
       "at": [
-        5.45,
-        2.15
+        4.03,
+        4.58
       ],
       "facing": [
-        5.3,
-        3.8
+        5.08,
+        2.38
       ]
     },
     {
@@ -221,35 +221,35 @@
         "eamon"
       ],
       "offset": [
-        0.35,
-        1.72,
-        2.55
+        2.55,
+        2.35,
+        -3.9
       ],
       "target": [
         0,
-        1.45,
+        1.35,
         0
       ],
       "relative": "world",
-      "fov": 50,
+      "fov": 46,
       "label": "Beric and Eamon"
     },
     "beric": {
       "subject": "beric",
-      "distance": 2.2,
+      "distance": 2.4,
       "angle": -25,
-      "height": 1.72,
+      "height": 2.3,
       "lookHeight": 1.62,
-      "fov": 44,
+      "fov": 36,
       "label": "Beric"
     },
     "eamon": {
       "subject": "eamon",
-      "distance": 2.1,
-      "angle": 25,
-      "height": 1.66,
+      "distance": 1.5,
+      "angle": -40,
+      "height": 2.15,
       "lookHeight": 1.55,
-      "fov": 44,
+      "fov": 36,
       "label": "Eamon"
     },
     "party": {
@@ -260,17 +260,17 @@
         "milos-radan"
       ],
       "offset": [
-        -2.2,
-        1.75,
-        -2.4
+        0.4,
+        2.3,
+        1.9
       ],
       "target": [
         0.1,
-        1.05,
-        0.1
+        1,
+        0
       ],
       "relative": "world",
-      "fov": 54,
+      "fov": 52,
       "label": "Party"
     }
   },
