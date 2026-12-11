@@ -73,7 +73,7 @@ export function SponsorForm({ signedIn, estPlaythroughUsd }: { signedIn: boolean
         <p className="sp-covers" aria-live="polite">
           {amountOk ? (
             <>
-              Covers about <strong>{plays}</strong> demo {plays === 1 ? "playthrough" : "playthroughs"}.
+              Covers about <strong className="tabular-nums">{plays}</strong> demo {plays === 1 ? "playthrough" : "playthroughs"}.
             </>
           ) : (
             <>The least is {usd(MIN_CENTS / 100)}.</>
@@ -103,7 +103,7 @@ export function SponsorForm({ signedIn, estPlaythroughUsd }: { signedIn: boolean
           </div>
           <div className="up-form-row">
             <Label plain htmlFor="sp-message" className="up-label">
-              Message <span className="up-small">(Optional, {message.length}/{MESSAGE_MAX})</span>
+              Message <span className="up-small tabular-nums">(Optional, {message.length}/{MESSAGE_MAX})</span>
             </Label>
             <Textarea plain id="sp-message" rows={2} maxLength={MESSAGE_MAX} value={message} onChange={(e) => setMessage(e.target.value)} className="up-field" />
           </div>
@@ -112,8 +112,10 @@ export function SponsorForm({ signedIn, estPlaythroughUsd }: { signedIn: boolean
       )}
 
       {!signedIn && (
-        <div className="sp-guest">
-          <ReCAPTCHA key={look} sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || ""} theme={look} onChange={(token) => setCaptcha(token ? { look, token } : null)} />
+        <div className="sp-guest min-h-[78px]">
+          <div className="min-h-[78px] min-w-[304px]">
+            <ReCAPTCHA key={look} sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || ""} theme={look} onChange={(token) => setCaptcha(token ? { look, token } : null)} />
+          </div>
           <SignInButton>
             <button type="button" className="up-btn sp-signin">
               Sign In Instead
@@ -122,14 +124,12 @@ export function SponsorForm({ signedIn, estPlaythroughUsd }: { signedIn: boolean
         </div>
       )}
 
-      {error && (
-        <p className="up-small up-bad" role="alert">
-          {error}
-        </p>
-      )}
+      <p className="up-small up-bad min-h-[1.5em]" role="alert" aria-live="polite">
+        {error ?? ""}
+      </p>
       <div className="sp-submit">
-        <Button type="submit" variant="epic" disabled={going || !amountOk || (!signedIn && !captchaToken)}>
-          {going ? "Opening Checkout…" : amountOk ? `Sponsor With ${usd(cents / 100)}` : "Sponsor the Demo"}
+        <Button type="submit" variant="epic" loading={going} loadingLabel="Opening Checkout…" disabled={going || !amountOk || (!signedIn && !captchaToken)}>
+          {amountOk ? `Sponsor With ${usd(cents / 100)}` : "Sponsor the Demo"}
         </Button>
       </div>
     </form>

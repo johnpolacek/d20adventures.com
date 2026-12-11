@@ -17,6 +17,42 @@ export function entrance(enter: string, className?: string) {
 /** The style that makes a part with an `enter-*` class wait its turn in a row or list. */
 export const staggered = (index: number) => ({ "--i": Math.min(index, 8) }) as CSSProperties
 
+const NAME_SUFFIX = /^(?:jr\.?|sr\.?|ii|iii|iv|v|phd|md|esq\.?)$/i
+const graphemeSegmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null
+
+function firstGrapheme(word: string): string {
+  if (!word) return ""
+  if (graphemeSegmenter) {
+    for (const seg of graphemeSegmenter.segment(word)) return seg.segment
+  }
+  return Array.from(word)[0] ?? ""
+}
+
+/** Grapheme-safe initials (1-2 chars) from a person or hero name: skips extra spaces and suffixes like Jr/III, uppercases letters, preserves emoji. */
+export function initials(name: string | null | undefined, fallback = "?"): string {
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return fallback
+  const core = words.length > 1 && NAME_SUFFIX.test(words[words.length - 1]) ? words.slice(0, -1) : words
+  const first = firstGrapheme(core[0] ?? "")
+  const last = core.length > 1 ? firstGrapheme(core[core.length - 1] ?? "") : ""
+  const out = `${first}${last}`.toLocaleUpperCase()
+  return out || fallback
+}
+
+/** First whitespace-separated word of a name, trimmed so leading spaces never return an empty string. */
+export function firstWord(name: string | null | undefined, fallback = ""): string {
+  const trimmed = (name ?? "").trim()
+  if (!trimmed) return fallback
+  return trimmed.split(/\s+/)[0] || fallback
+}
+
+/** Ref callback that catches images which already failed during SSR before React attached `onError`. */
+export function onBrokenImage(onBroken: () => void) {
+  return (el: HTMLImageElement | null) => {
+    if (el && el.complete && el.naturalWidth === 0) onBroken()
+  }
+}
+
 /** A derived stat's parts written in one line for a tooltip: "Chain Mail 16 + Shield 2 + Defense 1", or "Dexterity +3 + Proficiency 2". */
 export function formatStatParts(parts: readonly { from: string; value: number }[] | undefined, signedFirst = false): string {
   if (!parts?.length) return ""

@@ -316,8 +316,8 @@ function WallTile({ land, big }: { land: Land; big?: boolean }) {
         loading="lazy"
         className="object-cover transition-[scale] duration-1000 ease-max group-hover:scale-105"
       />
-      {/* A low scrim for the name, which deepens on hover to carry the caption. */}
-      <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/85 to-transparent transition-[height] duration-700 ease-max group-hover:h-full" />
+      {/* A low scrim for the name, which deepens on hover to carry the caption. Scaled on the GPU instead of animating height. */}
+      <span className="pointer-events-none absolute inset-x-0 bottom-0 h-full origin-bottom scale-y-50 bg-gradient-to-t from-black/85 to-transparent transition-transform duration-300 ease-snap group-hover:scale-y-100" />
       <span className={cn("relative mt-auto flex w-full flex-col", big ? "p-4 sm:p-7" : "p-3 sm:p-5")}>
         {land.region && (
           <span className="hidden font-mono text-3xs uppercase tracking-label text-accent-300 opacity-0 transition-opacity duration-500 ease-max group-hover:opacity-100 sm:block" style={textShadow}>

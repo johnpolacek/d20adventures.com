@@ -81,13 +81,50 @@
   }
 }
 
+/* next/font generates one upright fallback for Literata (118.15%), which makes synthesized italic ~8% wider than true
+   Literata Italic and causes title-page subtitles to reflow from two lines to one on load. Calibrated to Literata Italic. */
+@font-face {
+  font-family: "Literata Fallback";
+  src: local("Times New Roman Italic"), local("Times New Roman");
+  font-style: italic;
+  ascent-override: 108.73%;
+  descent-override: 28.45%;
+  line-gap-override: 0%;
+  size-adjust: 108.26%;
+}
+
 html {
   font-size: 18px;
+  scrollbar-gutter: stable;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
 
 html,
 body {
   overscroll-behavior: none;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Keep focus on inputs from zooming iOS Safari when a component sets a smaller desktop text size. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
 }
 
 /* A jump within a page glides, for a reader who has not asked for less motion. A move to another page stays

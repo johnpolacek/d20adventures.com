@@ -9,11 +9,11 @@
 // so. The name under the strip carries that character's conditions and lasting spells, and who the turn passed over to
 // reach its actor.
 
-import { useEffect, useLayoutEffect, useRef } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Button } from "../button"
 import { Presence, Swap } from "../presence"
 import { Tip } from "../tooltip"
-import { cn, entrance, type MotionProps } from "../utils"
+import { cn, entrance, initials, onBrokenImage, type MotionProps } from "../utils"
 import { DeathSaveMarks } from "./roll-parts"
 import { hitPointsShort, type Standing, standingWords, WOUND_TONE } from "./standing"
 
@@ -88,6 +88,7 @@ export function TurnOrder({
 }) {
   const labelled = order.find((c) => c.id === activeId)
   const chips = useChips(order)
+  const [brokenPortraits, setBrokenPortraits] = useState<Record<string, boolean>>({})
   // Half the strip's width, for the encounter's title at the top left to keep clear of it however many take turns.
   const strip = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -104,11 +105,11 @@ export function TurnOrder({
   return (
     <div
       data-tour="turns"
-      className={cn("pointer-events-auto absolute left-1/2 z-20 flex -translate-x-1/2 flex-col items-center", compact ? "top-2" : "top-6", entrance("enter-drop", className))}
+      className={cn("pointer-events-auto absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 flex-col items-center", compact ? "top-2" : "top-6", entrance("enter-drop", className))}
       style={style}
       onAnimationEnd={onAnimationEnd}
     >
-      <div ref={strip} className="flex items-end gap-1.5">
+      <div ref={strip} className="flex max-w-full items-end gap-1.5 overflow-x-auto px-2 pt-2">
         {chips.map(({ entry: c, here, step }) => {
           const active = c.id === activeId
           const turn = c.id === turnId
@@ -117,9 +118,10 @@ export function TurnOrder({
           const health = hero ? Math.max(0, Math.min(100, Math.round((hero.hitPoints / Math.max(1, hero.maximum)) * 100))) : undefined
           const band = hero ? hitPointsShort(hero) : s && s.kind !== "wound" ? standingWords(s).split(",")[0] : undefined
           const name = `${c.name}${c.npc ? " (NPC)" : ""}${s ? `, ${standingWords(s)}` : ""}${c.conditions ? `, ${c.conditions}` : ""}${turn ? ", their turn" : ""}`
+          const showPortrait = Boolean(c.portrait && !brokenPortraits[c.portrait])
           return (
             <Presence key={c.id} show={here} motion="pop" index={step} asChild>
-              <div className="relative flex flex-col items-center">
+              <div className="relative flex shrink-0 flex-col items-center">
                 <Presence show={turn} motion="pop" initial={false} asChild>
                   <span
                     aria-hidden="true"
@@ -148,21 +150,23 @@ export function TurnOrder({
                       c.npc && !active && !turn && "border-[#8a4a3a]/70"
                     )}
                   >
-                    {c.portrait ? (
-                      <img src={c.portrait} alt="" className="block h-full w-full object-cover object-top [filter:sepia(.2)_saturate(.88)]" />
+                    {showPortrait ? (
+                      <img
+                        ref={onBrokenImage(() => c.portrait && setBrokenPortraits((prev) => ({ ...prev, [c.portrait!]: true })))}
+                        src={c.portrait}
+                        alt=""
+                        className="block h-full w-full object-cover object-top [filter:sepia(.2)_saturate(.88)]"
+                        onError={() => c.portrait && setBrokenPortraits((prev) => ({ ...prev, [c.portrait!]: true }))}
+                      />
                     ) : (
                       <span aria-hidden="true" className="grid h-full place-items-center font-display text-sm text-accent">
-                        {c.name
-                          .split(" ")
-                          .slice(0, 2)
-                          .map((part) => part[0])
-                          .join("")}
+                        {initials(c.name)}
                       </span>
                     )}
                     {band && (
                       <span
                         className={cn(
-                          "absolute inset-x-0 bottom-0 bg-background/85 font-sans tabular-nums leading-tight",
+                          "absolute inset-x-0 bottom-0 truncate bg-background/85 px-0.5 font-sans tabular-nums leading-tight",
                           hero ? "text-foreground" : "tracking-wide text-roll-failure",
                           compact ? "text-4xs" : active ? "text-3xs" : "text-4xs"
                         )}
@@ -219,19 +223,19 @@ export function TurnOrder({
       </div>
       {label && (
         <Swap id={label} asChild>
-          <div className={cn("font-display tracking-wide text-accent-soft [text-shadow:0_1px_8px_#000,0_0_2px_#000]", compact ? "mt-1 text-xs" : "mt-2 text-base")}>{label}</div>
+          <div dir="auto" className={cn("max-w-[min(32rem,100%)] text-center font-display tracking-wide text-accent-soft [overflow-wrap:anywhere] [text-shadow:0_1px_8px_#000,0_0_2px_#000]", compact ? "mt-1 text-xs" : "mt-2 text-base")}>{label}</div>
         </Swap>
       )}
       <Presence show={Boolean(label && labelled?.conditions)} motion="fade" initial={false} asChild>
         {label && labelled?.conditions && (
-          <div className={cn("font-serif text-foreground italic [text-shadow:0_1px_6px_#000,0_0_2px_#000]", compact ? "text-4xs" : "text-xs")}>{labelled.conditions}</div>
+          <div className={cn("max-w-[min(36rem,100%)] text-center font-serif text-foreground italic [overflow-wrap:anywhere] [text-shadow:0_1px_6px_#000,0_0_2px_#000]", compact ? "text-4xs" : "text-xs")}>{labelled.conditions}</div>
         )}
       </Presence>
       <Presence show={Boolean(passed)} motion="fade" initial={false} asChild>
         {passed && (
-          <div className={cn("flex items-baseline gap-2 [text-shadow:0_1px_6px_#000,0_0_2px_#000]", compact ? "mt-0.5" : "mt-1")}>
-            <span className={cn("font-sans font-medium tracking-label text-muted-foreground uppercase", compact ? "text-4xs" : "text-4xs")}>Passed Over</span>
-            <span className={cn("font-serif text-roll-failure", compact ? "text-4xs" : "text-xs")}>{passed}</span>
+          <div className={cn("flex max-w-[min(36rem,100%)] flex-wrap items-baseline justify-center gap-x-2 text-center [text-shadow:0_1px_6px_#000,0_0_2px_#000]", compact ? "mt-0.5" : "mt-1")}>
+            <span className={cn("shrink-0 font-sans font-medium tracking-label text-muted-foreground uppercase", compact ? "text-4xs" : "text-4xs")}>Passed Over</span>
+            <span className={cn("font-serif text-roll-failure [overflow-wrap:anywhere]", compact ? "text-4xs" : "text-xs")}>{passed}</span>
           </div>
         )}
       </Presence>

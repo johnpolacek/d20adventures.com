@@ -50,10 +50,10 @@ const base = cn(
 const control = "rounded-md border-2 font-sans font-medium leading-tight not-disabled:active:scale-[0.97]"
 
 const looks: Record<Exclude<ButtonVariant, "plain">, string> = {
-  // The epic grows on hover slowly enough to be seen, easing in and out.
-  epic: "duration-1000 ease-in-out rounded-full border-[rgba(0,0,0,.66)] bg-action-600 tex-buried font-display font-bold tracking-label text-action-50 brightness-110 saturate-[1.2] scale-105 not-disabled:hover:scale-110 not-disabled:hover:text-white not-disabled:active:scale-100",
+  // Snappy ease-out hover and instant press feedback, staying under 300ms.
+  epic: "duration-200 ease-snap not-disabled:active:duration-100 rounded-full border-[rgba(0,0,0,.66)] bg-action-600 tex-buried font-display font-bold tracking-label text-action-50 brightness-110 saturate-[1.2] scale-105 not-disabled:hover:scale-110 not-disabled:hover:text-white not-disabled:active:scale-100",
   ring: "rounded-full border-2 border-action-200/35 bg-black/30 font-display font-bold uppercase tracking-label text-action-50 shadow-[0_0_0_3px_rgba(0,0,0,.55)] not-disabled:hover:border-action-200/70 not-disabled:hover:bg-action-950/60 not-disabled:hover:text-white not-disabled:active:scale-[0.97]",
-  caps: "rounded-sm font-display font-bold uppercase tracking-label text-action-100/80 underline decoration-action-200/30 decoration-1 underline-offset-[6px] not-disabled:hover:text-white not-disabled:hover:decoration-accent-300",
+  caps: "rounded-sm font-display font-bold uppercase tracking-label text-action-100/80 underline decoration-action-200/30 decoration-1 underline-offset-[6px] not-disabled:hover:text-white not-disabled:hover:decoration-accent-300 not-disabled:active:scale-[0.97]",
   primary: cn(control, "stage-stone font-display font-bold"),
   ai: "rounded-md border font-sans font-medium leading-tight not-disabled:active:scale-[0.97] stage-ai",
   outline: cn(control, "border-action-200/20 bg-action-950/70 text-action-50 not-disabled:hover:border-action-200/35 not-disabled:hover:bg-action-950/90 not-disabled:hover:text-white"),

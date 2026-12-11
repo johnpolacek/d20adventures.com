@@ -1,20 +1,25 @@
 "use client"
 
 import { Check, Copy } from "@d20/ui/pen-icons"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
-import { Button } from "@d20/ui/button"
-import { Swap } from "@d20/ui/presence"
+import { Button, Steady } from "@d20/ui/button"
 
 // A command or prompt in a dark inset well, with its own Copy button.
 export function CopyBlock({ label, text, className }: { label: string; text: string; className?: string }) {
   const [copied, setCopied] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current)
+  }, [])
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text)
       setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      if (timer.current) clearTimeout(timer.current)
+      timer.current = setTimeout(() => setCopied(false), 2000)
     } catch (error) {
       console.error("[CopyBlock]", error)
     }
@@ -30,14 +35,22 @@ export function CopyBlock({ label, text, className }: { label: string; text: str
           onClick={copy}
           aria-label={copied ? `${label} copied` : `Copy ${label}`}
           className={cn(
-            "-my-1.5 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-hud border px-3 py-1 font-sans text-3xs tracking-wide transition-[color,border-color,scale] duration-150 ease-snap active:scale-95",
+            "-my-1.5 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-hud border px-3 py-1 font-sans text-3xs tracking-wide transition-[color,border-color,scale] duration-150 ease-snap active:scale-[0.97]",
             copied ? "border-emerald-400/60 text-emerald-300" : "border-foreground/25 text-foreground hover:border-accent/60 hover:text-accent"
           )}
         >
-          <Swap id={copied ? "copied" : "copy"} asChild motion="pop">
-            {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-          </Swap>
-          {copied ? "Copied" : "Copy"}
+          <Steady
+            busy={copied}
+            label={
+              <>
+                <Check aria-hidden="true" className="size-3.5" />
+                Copied
+              </>
+            }
+          >
+            <Copy aria-hidden="true" className="size-3.5" />
+            Copy
+          </Steady>
         </Button>
       </div>
       <pre className="overflow-x-auto px-4 py-4 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap text-accent-100/95">{text}</pre>

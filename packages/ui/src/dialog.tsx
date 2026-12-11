@@ -30,7 +30,8 @@ export const dialogDescriptionClass = "text-sm text-white/70"
 export const dialogHeaderClass = "flex flex-col gap-2 text-center sm:text-left"
 export const dialogFooterClass = "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
 
-export const popupMotionClass = "transition-[opacity,scale] duration-150 ease-snap data-starting-style:scale-[.96] data-starting-style:opacity-0 data-ending-style:scale-[.97] data-ending-style:opacity-0 data-ending-style:duration-100 motion-reduce:transition-none"
+export const popupMotionClass =
+  "transition-[opacity,scale] duration-150 ease-snap data-starting-style:scale-[.96] data-starting-style:opacity-0 data-ending-style:scale-[.97] data-ending-style:opacity-0 data-ending-style:duration-100 motion-reduce:transition-opacity motion-reduce:data-starting-style:scale-100 motion-reduce:data-ending-style:scale-100"
 
 function DialogContent({ className, closeClassName, children, ...props }: WithNodes<ComponentProps<typeof BaseDialogContent>> & { closeClassName?: string }) {
   return (
@@ -50,7 +51,7 @@ function DialogContent({ className, closeClassName, children, ...props }: WithNo
           aria-label="Close"
           className={cn(
             // The X is small to the eye and 40px to a finger: the ::before reaches past it on every side.
-            "absolute top-4 right-4 rounded-xs opacity-70 transition-opacity before:absolute before:-inset-3 before:content-[''] hover:opacity-100 focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2 focus:outline-hidden [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+            "absolute top-4 right-4 rounded-xs opacity-70 transition-[opacity,scale] duration-150 ease-snap before:absolute before:-inset-3 before:content-[''] hover:opacity-100 active:scale-90 focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2 focus:outline-hidden [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
             closeClassName
           )}
         >

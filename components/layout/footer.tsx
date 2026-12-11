@@ -16,7 +16,7 @@ export default function SiteFooter({ currentYear }: { currentYear: number }) {
   }
 
   return (
-    <footer className="relative z-10 border-t border-white/20 bg-black/50 py-6">
+    <footer className="relative z-10 border-t border-white/20 bg-black/50 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]">
       <div className="container px-4 md:px-6">
         <div className="flex flex-col lg:flex-row justify-between items-center gap-3 sm:gap-4 text-center lg:text-left text-xs sm:text-sm">
           <p>

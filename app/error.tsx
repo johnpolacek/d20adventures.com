@@ -14,7 +14,7 @@ export default function RouteError({ error, reset }: { error: Error & { digest?:
     console.error(error)
   }, [error])
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 pt-24 pb-16 text-center">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-6 pt-24 pb-16 text-center">
       <Image className="object-cover opacity-30 blur-[2px] scale-105" fill={true} src={served("/images/app/backgrounds/d20-hero.webp")} alt="" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.35)_0%,rgba(0,0,0,0.85)_70%,#000_100%)]" />
 

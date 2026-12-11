@@ -16,7 +16,7 @@ async function getInitialUsers() {
     firstName: user.firstName,
     lastName: user.lastName,
     imageUrl: user.imageUrl,
-    createdAt: new Date(user.createdAt).toLocaleDateString(),
+    createdAt: new Date(user.createdAt).toISOString(),
     isAdmin: adminUserIds.includes(user.id),
     banned: user.banned,
     publicMetadata: user.publicMetadata,
@@ -32,7 +32,10 @@ export default async function AdminUsersPage() {
 
   return (
     <>
-      <LedgerHead title="Players" subtitle={`${initialUsers.length} signed up`} />
+      <LedgerHead
+        title="Players"
+        subtitle={`${new Intl.NumberFormat("en-US").format(initialUsers.length)} ${initialUsers.length === 1 ? "player" : "players"} signed up`}
+      />
       <AdminUserList initialUsers={initialUsers} />
     </>
   )

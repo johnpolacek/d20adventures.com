@@ -18,7 +18,7 @@ function MenuContent({ className, sideOffset = 6, ...props }: WithNodes<Componen
 function MenuItem({ className, ...props }: WithNodes<ComponentProps<typeof BaseMenuItem>>) {
   return (
     <BaseMenuItem
-      className={cn("flex w-full cursor-default items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm outline-hidden select-none data-disabled:opacity-50 data-highlighted:bg-white/10", className)}
+      className={cn("flex w-full cursor-default items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm outline-hidden select-none transition-[background-color,color,scale] duration-100 ease-snap active:scale-[0.98] data-disabled:opacity-50 data-highlighted:bg-white/10", className)}
       {...props}
     />
   )

@@ -7,8 +7,8 @@ import {
   AlertDialogTitle as BaseAlertDialogTitle,
   AlertDialogTrigger as BaseAlertDialogTrigger,
 } from "@ui-sdk/react/alert-dialog"
-import type { ComponentProps } from "react"
-import { buttonClassName, buttonStyle, type ButtonVariant } from "./button"
+import type { ComponentProps, ReactNode } from "react"
+import { buttonClassName, buttonStyle, type ButtonVariant, Steady } from "./button"
 import { backdropClass, dialogDescriptionClass, dialogFooterClass, dialogHeaderClass, dialogSurface, dialogTitleClass, popupMotionClass } from "./dialog"
 import { cn } from "./utils"
 
@@ -45,11 +45,27 @@ function AlertDialogDescription({ className, ...props }: WithClass<ComponentProp
   return <BaseAlertDialogDescription className={cn(dialogDescriptionClass, className)} {...props} />
 }
 
-type CloseProps = WithClass<ComponentProps<typeof AlertDialogClose>> & { variant?: ButtonVariant }
+type CloseProps = Omit<ComponentProps<typeof AlertDialogClose>, "className" | "children"> & {
+  className?: string
+  children?: ReactNode
+  variant?: ButtonVariant
+  loading?: boolean
+  loadingLabel?: ReactNode
+}
 
 /** Closes the dialog as its answer. Runs onClick first. A primary button unless told otherwise, `destructive` for a delete. */
-function AlertDialogAction({ className, variant = "primary", ...props }: CloseProps) {
-  return <AlertDialogClose value="confirm" className={buttonClassName(variant, undefined, className)} style={buttonStyle(variant)} {...props} />
+function AlertDialogAction({ className, variant = "primary", loading, loadingLabel, children, ...props }: CloseProps) {
+  return (
+    <AlertDialogClose value="confirm" aria-busy={loading || undefined} className={buttonClassName(variant, undefined, className)} style={buttonStyle(variant)} {...props}>
+      {loadingLabel === undefined ? (
+        children
+      ) : (
+        <Steady busy={loading} label={loadingLabel}>
+          {children}
+        </Steady>
+      )}
+    </AlertDialogClose>
+  )
 }
 
 function AlertDialogCancel({ className, variant = "ghost", ...props }: CloseProps) {

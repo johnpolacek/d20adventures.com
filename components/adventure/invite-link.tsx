@@ -1,10 +1,9 @@
 "use client"
 
 import { Check, Copy } from "@d20/ui/pen-icons"
-import { useState } from "react"
-import { Button } from "@d20/ui/button"
+import { useEffect, useRef, useState } from "react"
+import { Button, Steady } from "@d20/ui/button"
 import { Input } from "@d20/ui/input"
-import { Swap } from "@d20/ui/presence"
 import { siteLabel } from "@d20/ui/site"
 import { toast } from "@d20/ui/toast"
 import { cn } from "@/lib/utils"
@@ -15,13 +14,19 @@ interface InviteLinkProps {
 
 export function InviteLink({ inviteLink }: InviteLinkProps) {
   const [isCopied, setIsCopied] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current)
+  }, [])
 
   const handleCopyInvite = async () => {
     try {
       await navigator.clipboard.writeText(inviteLink)
       setIsCopied(true)
       toast.success("Invite link copied to clipboard!")
-      setTimeout(() => setIsCopied(false), 2000)
+      if (timer.current) clearTimeout(timer.current)
+      timer.current = setTimeout(() => setIsCopied(false), 2000)
     } catch (error) {
       toast.error("Failed to copy link")
       console.error("Copy failed:", error)
@@ -52,19 +57,18 @@ export function InviteLink({ inviteLink }: InviteLinkProps) {
             isCopied && "border-roll-success/45 bg-roll-success/20 text-roll-success"
           )}
         >
-          <Swap id={isCopied ? "copied" : "copy"} motion="pop" as="span" className="inline-flex items-center gap-1.5">
-            {isCopied ? (
+          <Steady
+            busy={isCopied}
+            label={
               <>
                 <Check aria-hidden="true" className="size-3" />
                 <span>Copied</span>
               </>
-            ) : (
-              <>
-                <Copy aria-hidden="true" className="size-3" />
-                <span>Copy</span>
-              </>
-            )}
-          </Swap>
+            }
+          >
+            <Copy aria-hidden="true" className="size-3" />
+            <span>Copy</span>
+          </Steady>
         </Button>
       </div>
     </section>

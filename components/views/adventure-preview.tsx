@@ -36,7 +36,7 @@ export default function AdventurePreview({
   sponsor?: ShownSponsor | null
 }) {
   return (
-    <div className="relative flex min-h-screen flex-col">
+    <div className="relative flex min-h-dvh flex-col">
       <AdventureMotion>
         <ImageHeader {...headerImage(plan.image)} sizeClassName="max-h-[70vh]" title={plan.title} imageAlt={plan.title} />
         <div data-enter="rest" className="max-w-3xl mx-auto -mt-32 relative z-10 px-6 pb-24">

@@ -40,7 +40,7 @@ const ARRIVE: Record<string, Move> = {
   "enter-pop": { scale: 0.96 },
   // A dialogue plate slides in from its side.
   "plate-in": { x: (el) => parseFloat(getComputedStyle(el).getPropertyValue("--plate-from")) || -70, seconds: 0.5 },
-  "gm-musing-in": { y: 4, blur: 6, seconds: 0.45, ease: "power1.out" },
+  "gm-musing-in": { y: 4, blur: 6, seconds: 0.28, ease: "power2.out" },
   // A die that has landed, with a small jump in size.
   "die-land": { scale: 1.16, fade: false, seconds: 0.34, ease: "back.out(2.6)" },
 }
@@ -52,7 +52,7 @@ const LEAVE: Record<string, Move> = {
   "exit-left": { x: -10 },
   "exit-right": { x: 10 },
   "exit-pop": { scale: 0.97 },
-  "gm-musing-out": { y: -4, blur: 6, seconds: 0.35, ease: "power1.in" },
+  "gm-musing-out": { y: -4, blur: 6, seconds: 0.2, ease: "power2.out" },
 }
 const ANY = [...Object.keys(ARRIVE), ...Object.keys(LEAVE)].map((c) => `.${c}`).join(",")
 
@@ -68,8 +68,8 @@ function motionTokens(): Tokens {
     return Number.isFinite(n) ? (raw.endsWith("ms") ? n / 1000 : n) : fallback
   }
   const curve = (name: string, fallback: string) => /cubic-bezier\(([^)]+)\)/.exec(css.getPropertyValue(name))?.[1] ?? fallback
-  CustomEase.create("snap", curve("--ease-snap", "0.2,0.8,0.2,1"))
-  CustomEase.create("snap-in", curve("--ease-in-snap", "0.4,0,1,1"))
+  CustomEase.create("snap", curve("--ease-snap", "0.23,1,0.32,1"))
+  CustomEase.create("snap-in", curve("--ease-in-snap", "0.23,1,0.32,1"))
   tokens = { in: seconds("--motion-in", 0.16), out: seconds("--motion-out", 0.11), step: seconds("--motion-step", 0.028) }
   return tokens
 }

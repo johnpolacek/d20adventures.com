@@ -285,7 +285,7 @@ export function FlowGraphView({
                   onMouseEnter={() => setHoveredId(node.id)}
                   onMouseLeave={() => setHoveredId(null)}
                   style={{ left: pos.x, top: pos.y, width: NODE_W, height: NODE_H }}
-                  className={`absolute flex flex-col justify-between rounded-md border px-3 py-2 text-left shadow-xs transition-all ${
+                  className={`absolute flex flex-col justify-between rounded-md border px-3 py-2 text-left shadow-xs transition-[border-color,box-shadow,opacity] duration-150 ease-snap ${
                     isSelected
                       ? "border-(--up-accent) bg-(--up-bg) ring-2 ring-(--up-accent)/30"
                       : "border-(--up-line) bg-(--up-bg) hover:border-(--up-accent)/70"

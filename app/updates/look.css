@@ -101,18 +101,23 @@ html[data-update-theme="dark"] .ul-band {
 }
 .ul-band-link {
   display: grid;
-  grid-template-columns: 136px minmax(0, 1fr) 150px;
+  grid-template-columns: 136px minmax(0, 1fr) minmax(150px, auto);
   gap: 32px;
   align-items: center;
   padding: 20px var(--gutter);
   color: inherit;
   transition: background-color 160ms;
 }
-.ul-band-link:hover {
-  background: rgb(150 100 40 / 0.03);
+@media (hover: hover) and (pointer: fine) {
+  .ul-band-link:hover {
+    background: rgb(150 100 40 / 0.03);
+  }
+  .ul-band-link:hover .vn-name b {
+    color: var(--up-accent);
+  }
 }
-.ul-band-link:hover .vn-name b {
-  color: var(--up-accent);
+.ul-band-link:active {
+  background: rgb(150 100 40 / 0.06);
 }
 .ul-band-link:focus-visible {
   outline: 2px solid var(--up-accent);
@@ -164,6 +169,7 @@ html[data-update-theme="dark"] .ul-band {
   grid-template-columns: 14px 4ch auto;
   gap: 8px;
   align-items: center;
+  white-space: nowrap;
   font-family: var(--up-mono);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -188,12 +194,14 @@ html[data-update-theme="dark"] .ul-band {
 .ul-tally-label {
   color: var(--up-faint);
 }
-.ul-band-link:hover .ul-tally-row svg {
-  color: var(--up-accent);
-  opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+  .ul-band-link:hover .ul-tally-row svg {
+    color: var(--up-accent);
+    opacity: 1;
+  }
 }
 .ul-band.is-lead .ul-band-link {
-  grid-template-columns: 180px minmax(0, 1fr) 150px;
+  grid-template-columns: 180px minmax(0, 1fr) minmax(150px, auto);
   padding-top: 48px;
   padding-bottom: 48px;
 }
@@ -283,8 +291,13 @@ html[data-update-theme="dark"] .ul-band {
   margin: 0;
   color: var(--up-muted);
 }
-.ul-back:hover {
-  color: var(--up-accent);
+@media (hover: hover) and (pointer: fine) {
+  .ul-back:hover {
+    color: var(--up-accent);
+  }
+}
+.ul-back:active {
+  opacity: 0.7;
 }
 /* The back link is a small label: padding gives it a finger's height without moving the words. */
 .ul-back {
@@ -322,11 +335,16 @@ html[data-update-theme="dark"] .ul-band {
   color: var(--up-strong);
   text-wrap: balance;
 }
-.ul-next-card:hover {
-  border-color: var(--up-accent-line);
+@media (hover: hover) and (pointer: fine) {
+  .ul-next-card:hover {
+    border-color: var(--up-accent-line);
+  }
+  .ul-next-card:hover b {
+    color: var(--up-accent);
+  }
 }
-.ul-next-card:hover b {
-  color: var(--up-accent);
+.ul-next-card:active {
+  opacity: 0.85;
 }
 .ul-next-card.is-newer {
   grid-column: 2;

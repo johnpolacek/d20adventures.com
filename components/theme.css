@@ -163,10 +163,13 @@
   --motion-in: 160ms;
   --motion-out: 110ms;
   --motion-step: 28ms;
-  --ease-in-snap: cubic-bezier(0.4, 0, 1, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in-snap: cubic-bezier(0.23, 1, 0.32, 1);
 }
 @theme static {
-  --ease-snap: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
   /* The steepest ease-in-out, for hover that settles in slowly and out slowly. */
   --ease-max: cubic-bezier(0.87, 0, 0.13, 1);
 }
@@ -183,9 +186,13 @@
   transition-property: box-shadow, border-color, background-color, color;
   transition-duration: 500ms;
   transition-timing-function: var(--ease-max);
-  &:hover,
   &:focus-visible {
     --tw-ring-shadow: 0 0 0 8px var(--hover-ring-color);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      --tw-ring-shadow: 0 0 0 8px var(--hover-ring-color);
+    }
   }
 }
 @keyframes motion-fade {
@@ -315,7 +322,9 @@
   .enter-drop,
   .enter-left,
   .enter-right,
-  .enter-pop,
+  .enter-pop {
+    animation: motion-fade 150ms ease backwards;
+  }
   .exit-fade,
   .exit-rise,
   .exit-drop,
@@ -427,10 +436,10 @@
   }
 }
 .gm-musing-in {
-  animation: gm-musing-in 0.45s ease-out both;
+  animation: gm-musing-in 0.28s var(--ease-snap) both;
 }
 .gm-musing-out {
-  animation: gm-musing-out 0.35s ease-in both;
+  animation: gm-musing-out 0.2s var(--ease-snap) both;
 }
 .die-land {
   animation: die-land 0.34s cubic-bezier(0.3, 1.6, 0.5, 1);
@@ -495,8 +504,10 @@
     inset 0 0 14px #00000059,
     0 2px 10px #0000008c;
   filter: brightness(1.1) saturate(1.2);
-  &:hover:not(:disabled) {
-    filter: brightness(1.22) saturate(1.2);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) {
+      filter: brightness(1.22) saturate(1.2);
+    }
   }
 }
 /* AI-assisted action: Tempered Prism at rest (1px muted violet→antique-brass rim on dark velvet), waking into the full
@@ -520,18 +531,20 @@
     color: #d9c292;
     transition: color 150ms ease;
   }
-  &:hover:not(:disabled) {
-    background:
-      linear-gradient(180deg, #211c3a 0%, #141126 100%) padding-box,
-      linear-gradient(125deg, #c4b5fd 0%, #8a83c4 32%, #fde68a 100%) border-box;
-    color: #ffffff;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.22),
-      0 0 18px rgb(138 131 196 / 0.28),
-      0 0 10px rgb(252 211 77 / 0.16);
-  }
-  &:hover:not(:disabled) svg {
-    color: #fcd34d;
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) {
+      background:
+        linear-gradient(180deg, #211c3a 0%, #141126 100%) padding-box,
+        linear-gradient(125deg, #c4b5fd 0%, #8a83c4 32%, #fde68a 100%) border-box;
+      color: #ffffff;
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.22),
+        0 0 18px rgb(138 131 196 / 0.28),
+        0 0 10px rgb(252 211 77 / 0.16);
+    }
+    &:hover:not(:disabled) svg {
+      color: #fcd34d;
+    }
   }
   &[data-loading="true"] {
     background:
@@ -547,8 +560,10 @@
 @utility stage-navy {
   background-color: rgb(23 37 84 / 0.7);
   box-shadow: 0 2px 8px #00000066;
-  &:hover:not(:disabled) {
-    background-color: rgb(23 37 84 / 0.9);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) {
+      background-color: rgb(23 37 84 / 0.9);
+    }
   }
 }
 @utility stage-parchment {

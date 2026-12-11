@@ -42,13 +42,12 @@ export default function AuthButtons() {
     if (isSignedIn && user) rememberSignIn(user, clerk)
   }, [isSignedIn, user, clerk])
 
-  // The corner is always as tall as Sign In, so the header keeps its height whether it or the player's smaller menu
-  // shows. An unseen, zero-width copy holds that height (below 360px the phone menu holds Sign In, and the corner is
-  // the menu's height). Ledger hides it with the button. Until Clerk knows who is here the corner stays empty, then
-  // what belongs there fades in, so a player never sees Sign In first.
+  // The corner always holds Sign In's width and height, so neither the nav links nor the phone menu move when Clerk
+  // finishes loading. On Ledger pages `[data-auth-signed-out]` is hidden, so the spacer collapses too. When signed in,
+  // `justify-items-end` keeps the player's avatar aligned to the right edge of the reserved slot.
   return (
-    <div className="grid items-center overflow-hidden [&>*]:col-start-1 [&>*]:row-start-1">
-      <div data-auth-signed-out aria-hidden="true" inert className="invisible flex w-0 overflow-hidden">
+    <div className="grid items-center justify-items-end overflow-hidden [&>*]:col-start-1 [&>*]:row-start-1">
+      <div data-auth-signed-out aria-hidden="true" inert className="invisible flex whitespace-nowrap sm:px-2">
         <Button tabIndex={-1} className={buttonClass} variant="emboss">
           Sign In
         </Button>

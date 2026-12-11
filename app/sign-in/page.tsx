@@ -30,7 +30,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   if (userId) redirect(to)
 
   return (
-    <section className="relative grid min-h-screen place-items-center overflow-hidden px-4 pt-28 pb-16">
+    <section className="relative grid min-h-dvh place-items-center overflow-hidden px-4 pt-28 pb-16">
       <Image fill src={served("/stage/covers/welcome-to-kordavos.jpg")} alt="" className="scale-105 object-cover blur-[2px]" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,#0008,#000d_70%)]" />
       <div className={cn(panel, "enter-rise relative w-full max-w-md px-8 py-9 text-center text-foreground")}>

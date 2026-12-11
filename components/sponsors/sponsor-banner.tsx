@@ -39,10 +39,10 @@ export function SponsorBanner({ sponsor, spent }: { sponsor: ShownSponsor | null
   }
   const payer = sponsor ?? OWNER
   return (
-    <Card variant="quiet" className="mx-auto w-fit max-w-md items-center px-6 py-4 text-center text-sm text-zinc-400">
-      <p>
+    <Card variant="quiet" className="mx-auto w-full max-w-md min-w-0 items-center px-6 py-4 text-center text-sm text-zinc-400 sm:w-fit">
+      <p className="w-full min-w-0 [overflow-wrap:anywhere]">
         Free demo play today is sponsored by <SponsorName name={payer.name} url={payer.url} className={payer.url ? nameClass : "text-zinc-200"} />.
-        {sponsor?.message && <span className="mt-1 block italic text-zinc-500">“{sponsor.message}”</span>}
+        {sponsor?.message && <span className="mt-1 block italic text-zinc-500 [overflow-wrap:anywhere]">“{sponsor.message}”</span>}
       </p>
       <Link href="/sponsors" className="mt-1 inline-block text-xs text-zinc-500 underline-offset-2 transition-colors duration-150 hover:text-zinc-300 hover:underline">
         Sponsor the Demo

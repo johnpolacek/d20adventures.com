@@ -1,6 +1,6 @@
 "use client"
 
-import { useSyncExternalStore } from "react"
+import { useEffect, useSyncExternalStore } from "react"
 import { Button } from "../button"
 import { MoonInk, SunInk } from "./ink"
 import { LEDGER_THEME_KEY } from "./theme"
@@ -32,6 +32,22 @@ export function useLedgerLook(): Look | undefined {
  */
 export function LedgerThemeToggle() {
   const current = useLedgerLook()
+
+  // Keep the mobile browser status bar matched to the active surface (parchment on light Ledger, walnut on dark Ledger, black on Stage).
+  useEffect(() => {
+    const syncThemeColor = () => {
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+      if (!meta) return
+      const isLedger = Boolean(document.querySelector(".updates-page"))
+      const color = !isLedger ? "#000000" : current === "dark" ? "#0a0806" : "#ffefdd"
+      if (meta.content !== color) meta.content = color
+    }
+    syncThemeColor()
+    const observer = new MutationObserver(syncThemeColor)
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [current])
+
   const choose = (look: Look) => {
     const root = document.documentElement
     if (readLook() === look) return

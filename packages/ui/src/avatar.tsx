@@ -9,12 +9,13 @@ function Avatar({ className, ...props }: WithNodes<ComponentProps<typeof BaseAva
 }
 
 // UI SDK keeps the image out until it loads and the fallback in until then. The image fades in once it arrives.
-function AvatarImage({ className, ...props }: Omit<ComponentProps<typeof BaseAvatarImage>, "className"> & { className?: string }) {
-  return <BaseAvatarImage className={cn("aspect-square size-full transition-opacity duration-150 data-[loading-status=loading]:opacity-0", className)} {...props} />
+function AvatarImage({ className, src, ...props }: Omit<ComponentProps<typeof BaseAvatarImage>, "className"> & { className?: string }) {
+  if (!src) return null
+  return <BaseAvatarImage src={src} className={cn("aspect-square size-full object-cover transition-opacity duration-150 data-[loading-status=loading]:opacity-0", className)} {...props} />
 }
 
 function AvatarFallback({ className, ...props }: WithNodes<ComponentProps<typeof BaseAvatarFallback>>) {
-  return <BaseAvatarFallback className={cn("bg-zinc-800 flex size-full items-center justify-center rounded-full", className)} {...props} />
+  return <BaseAvatarFallback className={cn("bg-zinc-800 text-white text-xs font-medium select-none flex size-full items-center justify-center rounded-full", className)} {...props} />
 }
 
 export { Avatar, AvatarImage, AvatarFallback }

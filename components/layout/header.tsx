@@ -26,8 +26,8 @@ export default function Header() {
       data-site-header
       className={cn(
         paper.className,
-        "fixed top-0 select-none z-raised flex sm:gap-1 items-center pr-2 sm:px-8 md:px-12 pt-1 sm:py-4 w-full max-w-[100vw] border-b-8 border-[rgba(0,0,0,.25)]",
-        !isBig && "md:px-8 sm:py-0"
+        "fixed top-0 select-none z-raised flex sm:gap-1 items-center pl-[env(safe-area-inset-left,0px)] pr-[max(0.5rem,env(safe-area-inset-right,0px))] sm:px-8 md:px-12 pt-[max(0.25rem,env(safe-area-inset-top,0px))] sm:py-4 sm:pt-[max(1rem,env(safe-area-inset-top,0px))] w-full max-w-[100vw] border-b-8 border-[rgba(0,0,0,.25)]",
+        !isBig && "md:px-8 sm:py-0 sm:pt-[env(safe-area-inset-top,0px)]"
       )}
       style={{ ...paper.style, viewTransitionName: "site-header" }}
     >

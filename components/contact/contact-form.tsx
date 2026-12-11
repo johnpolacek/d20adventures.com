@@ -84,7 +84,11 @@ export function ContactForm({ subject = "Contact Message", requireCaptcha = fals
               </Label>
               <Textarea plain id="message" name="message" required defaultValue={draft.message} className="up-field" />
             </div>
-            {requireCaptcha && <ReCAPTCHA key={look} sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || ""} theme={look} onChange={(value) => setCaptchaToken(value)} />}
+            {requireCaptcha && (
+              <div className="min-h-[78px]">
+                <ReCAPTCHA key={look} sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || ""} theme={look} onChange={(value) => setCaptchaToken(value)} />
+              </div>
+            )}
             <div>
               <Button type="submit" variant="plain" className="up-btn is-primary is-lg" disabled={requireCaptcha && !captchaToken}>
                 Send Message

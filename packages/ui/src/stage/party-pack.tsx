@@ -11,7 +11,7 @@ import type { OwnedItem } from "@d20/gm-core/sheet/sheet"
 import { CoinsIcon, PackageIcon, XIcon } from "../pen-icons"
 import { useEffect, useState } from "react"
 import { Button } from "../button"
-import { cn, entrance, type MotionProps } from "../utils"
+import { cn, entrance, firstWord, type MotionProps } from "../utils"
 import { eyebrow, panel, Pill } from "./hud"
 
 export interface PartyPackHero {
@@ -69,8 +69,8 @@ export function PartyPackPanel({
     <section
       className={cn(
         panel,
-        "absolute z-panel overflow-y-auto px-6 pt-6 pb-5",
-        compact ? "top-12 right-3 bottom-12 w-[min(360px,62vw)]" : "top-24 right-10 max-h-[calc(100%-230px)] w-[360px]",
+        "absolute z-panel overflow-y-auto overscroll-contain px-6 pt-6 pb-5",
+        compact ? "top-12 right-3 bottom-12 w-[min(360px,calc(100%-1.5rem))]" : "top-24 right-3 sm:right-10 max-h-[calc(100%-230px)] w-[min(360px,calc(100%-1.5rem))]",
         entrance("enter-right", className)
       )}
       style={style}
@@ -98,7 +98,7 @@ export function PartyPackPanel({
           <div className="flex flex-wrap gap-1.5">
             {controlled.map((hero) => (
               <Pill key={hero.id} active={hero.id === heroId} onClick={() => setHeroId(hero.id)}>
-                {hero.name.split(" ")[0]} · {formatCopper(hero.copper)}
+                {firstWord(hero.name, "Hero")} · {formatCopper(hero.copper)}
               </Pill>
             ))}
           </div>
@@ -158,12 +158,12 @@ export function PartyPackPanel({
               const count = owned.count ?? 1
               return (
                 <li key={`${index}:${owned.id}:${owned.variant ?? ""}:${owned.base ?? ""}`} className="flex items-center justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
-                  <span className="font-serif text-xs text-foreground">
+                  <span className="min-w-0 font-serif text-xs text-foreground [overflow-wrap:anywhere]">
                     {label}
-                    {count > 1 && <span className="text-muted-foreground"> ×{count}</span>}
+                    {count > 1 && <span className="tabular-nums text-muted-foreground"> ×{count}</span>}
                   </span>
                   {activeHero && onTransfer && (
-                    <Pill disabled={Boolean(busyKey)} onClick={() => void run(`item-${index}`, { direction: "fromParty", what: "item", index })}>
+                    <Pill className="shrink-0" disabled={Boolean(busyKey)} onClick={() => void run(`item-${index}`, { direction: "fromParty", what: "item", index })}>
                       Take
                     </Pill>
                   )}
@@ -193,7 +193,7 @@ export function PartyPackPanel({
                     {entry.description && <div className="truncate text-3xs text-muted-foreground">{entry.description}</div>}
                   </div>
                   {activeHero && onTransfer && (
-                    <Pill disabled={Boolean(busyKey)} onClick={() => void run(`gear-${index}`, { direction: "fromParty", what: "pack", index, qty: 1 })}>
+                    <Pill className="shrink-0" disabled={Boolean(busyKey)} onClick={() => void run(`gear-${index}`, { direction: "fromParty", what: "pack", index, qty: 1 })}>
                       Take
                     </Pill>
                   )}

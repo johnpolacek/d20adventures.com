@@ -11,7 +11,7 @@ import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { CoinsIcon, LockIcon, StoreIcon, XIcon } from "../pen-icons"
 import { useEffect, useMemo, useState } from "react"
 import { Button } from "../button"
-import { cn, entrance, type MotionProps } from "../utils"
+import { cn, entrance, firstWord, type MotionProps } from "../utils"
 import { eyebrow, panel, Pill } from "./hud"
 
 export interface MerchantHero {
@@ -90,8 +90,8 @@ export function MerchantSheet({
     <section
       className={cn(
         panel,
-        "absolute z-panel overflow-y-auto px-6 pt-6 pb-5",
-        compact ? "top-12 right-3 bottom-12 w-[min(400px,68vw)]" : "top-24 right-10 max-h-[calc(100%-230px)] w-[400px]",
+        "absolute z-panel overflow-y-auto overscroll-contain px-6 pt-6 pb-5",
+        compact ? "top-12 right-3 bottom-12 w-[min(400px,calc(100%-1.5rem))]" : "top-24 right-3 sm:right-10 max-h-[calc(100%-230px)] w-[min(400px,calc(100%-1.5rem))]",
         entrance("enter-right", className)
       )}
       style={style}
@@ -123,7 +123,7 @@ export function MerchantSheet({
         )}
       </div>
 
-      <h2 className="mt-1 mb-3 font-display text-xl font-normal leading-tight">{view.name}</h2>
+      <h2 dir="auto" className="mt-1 mb-3 font-display text-xl font-normal leading-tight [overflow-wrap:anywhere]">{view.name}</h2>
 
       {inCombat && (
         <p className="mb-3 rounded-hud border border-roll-failure/40 bg-black/30 px-2.5 py-1.5 font-serif text-xs text-roll-failure">
@@ -138,7 +138,7 @@ export function MerchantSheet({
           <div className="flex flex-wrap gap-1.5">
             {controlled.map((hero) => (
               <Pill key={hero.id} active={hero.id === heroId} onClick={() => setHeroId(hero.id)}>
-                {hero.name.split(" ")[0]} · {formatCopper(hero.sheet?.copper ?? 0)}
+                {firstWord(hero.name, "Hero")} · {formatCopper(hero.sheet?.copper ?? 0)}
               </Pill>
             ))}
           </div>

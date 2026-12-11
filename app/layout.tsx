@@ -82,7 +82,13 @@ export const metadata: Metadata = {
   },
 }
 
-export const viewport: Viewport = { themeColor: "#000000" }
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  themeColor: "#000000",
+}
 
 export default function RootLayout({
   children,
@@ -94,10 +100,10 @@ export default function RootLayout({
   return (
     // The script below sets the Updates pages' light or dark look on <html> before React takes over, hence the suppression.
     <html lang="en" data-scroll-behavior="smooth" className={`${rethinkSans.variable} ${literata.variable} ${cinzel.variable} ${syne.variable} ${ledgerMono.variable}`} style={textures} suppressHydrationWarning>
-      <body className={cn("min-h-screen bg-black text-white font-serif antialiased")}>
+      <body className={cn("min-h-dvh bg-black text-white font-serif antialiased")}>
         <script dangerouslySetInnerHTML={{ __html: ledgerThemeScript }} />
         <Providers>
-          <div className="relative flex min-h-screen flex-col">
+          <div className="relative flex min-h-dvh flex-col">
             <a
               href="#main"
               className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[9999] focus:rounded-md focus:bg-black focus:px-4 focus:py-2 focus:font-sans focus:text-sm focus:text-white focus:outline-none focus:ring-2 focus:ring-primary-400"

@@ -10,11 +10,12 @@ import type { InventoryAction, SheetGearView } from "@d20/gm-core/sheet/inventor
 import type { ItemView } from "@d20/gm-core/sheet/items"
 import type { SheetBreakdown, SheetSpellcasting } from "@d20/gm-core/sheet/view"
 import type { NpcAttitude } from "@d20/gm-core/story/world-state"
+import { useState } from "react"
 import { CoinsIcon, PackageIcon, StoreIcon, XIcon } from "../pen-icons"
 import { Button } from "../button"
 import { Presence, Swap } from "../presence"
 import { Tip } from "../tooltip"
-import { cn, entrance, formatStatParts, type MotionProps } from "../utils"
+import { cn, entrance, formatStatParts, onBrokenImage, type MotionProps } from "../utils"
 import { eyebrow, panel, Pill } from "./hud"
 import { MagicItems } from "./magic-items"
 import { StandingOrders } from "./reaction-card"
@@ -82,12 +83,14 @@ export function CharacterCard({
   onBrowseMerchant?: (merchantId: string) => void
 }) {
   const canManage = Boolean(info.canManageGear && onInventory)
+  const [failedPortrait, setFailedPortrait] = useState<string | null>(null)
+  const portraitFailed = Boolean(info.portrait && failedPortrait === info.portrait)
   return (
     <section
       className={cn(
         panel,
-        "absolute z-panel overflow-y-auto px-6 pt-6 pb-5",
-        compact ? "top-12 right-3 bottom-12 w-[min(330px,55vw)]" : "top-24 right-10 max-h-[calc(100%-230px)] w-[330px]",
+        "absolute z-panel overflow-y-auto overscroll-contain px-6 pt-6 pb-5",
+        compact ? "top-12 right-3 bottom-12 w-[min(330px,calc(100%-1.5rem))]" : "top-24 right-3 sm:right-10 max-h-[calc(100%-230px)] w-[min(330px,calc(100%-1.5rem))]",
         entrance("enter-right", className)
       )}
       style={style}
@@ -105,23 +108,31 @@ export function CharacterCard({
       </Button>
       {/* Another character's card takes this one's place. */}
       <Swap id={info.id}>
-        {info.portrait && (
-          <img src={info.portrait} alt="" className="-mt-1 mb-3 block h-[132px] w-full border border-primary/50 object-cover object-[50%_15%] [filter:sepia(.2)_saturate(.88)]" />
+        {info.portrait && !portraitFailed && (
+          <img
+            ref={onBrokenImage(() => info.portrait && setFailedPortrait(info.portrait))}
+            src={info.portrait}
+            alt=""
+            onError={() => info.portrait && setFailedPortrait(info.portrait)}
+            className="-mt-1 mb-3 block h-[132px] w-full border border-primary/50 object-cover object-[50%_15%] [filter:sepia(.2)_saturate(.88)]"
+          />
         )}
-        <div className={eyebrow}>{info.role}</div>
-        <h2 className="mt-1.5 mb-2.5 font-display text-xl font-normal leading-tight">{info.name}</h2>
+        <div className={cn(eyebrow, "[overflow-wrap:anywhere]")}>{info.role}</div>
+        <h2 dir="auto" className="mt-1.5 mb-2.5 font-display text-xl font-normal leading-tight [overflow-wrap:anywhere]">{info.name}</h2>
         {info.standing && <StandingRow standing={info.standing} attitude={info.attitude} coinLabel={info.gear?.coinLabel} breakdown={info.breakdown} />}
         {!info.standing && info.attitude && info.attitude !== "indifferent" && <AttitudePill attitude={info.attitude} className="mb-2.5" />}
         {info.merchant && onBrowseMerchant && !info.inCombat && (
           <div className="mb-3">
-            <Pill variant="primary" onClick={() => onBrowseMerchant(info.merchant!.id)}>
-              <StoreIcon aria-hidden="true" className="mr-1.5 size-3.5" />
-              Browse Wares · {info.merchant.name}
-            </Pill>
+            <Tip label={`Browse Wares · ${info.merchant.name}`}>
+              <Pill variant="primary" onClick={() => onBrowseMerchant(info.merchant!.id)} className="max-w-full">
+                <StoreIcon aria-hidden="true" className="mr-1.5 size-3.5 shrink-0" />
+                <span className="truncate">Browse Wares · {info.merchant.name}</span>
+              </Pill>
+            </Tip>
           </div>
         )}
         <Presence show={Boolean(info.conditions)} motion="fade" initial={false} asChild>
-          <p className="mb-2.5 font-serif text-xs text-foreground italic">{info.conditions}</p>
+          <p className="mb-2.5 font-serif text-xs text-foreground italic [overflow-wrap:anywhere]">{info.conditions}</p>
         </Presence>
         {info.gear && (
           <GearSection
@@ -148,7 +159,7 @@ export function CharacterCard({
           />
         )}
         {info.reactions && onOrders && <StandingOrders key={info.id} rows={info.reactions} compact={compact} className="mt-4 mb-2.5" onChange={onOrders} />}
-        {info.about && <p className="mb-2 text-2xs leading-[1.7] text-[#e6dac6]">{info.about}</p>}
+        {info.about && <p className="mb-2 text-2xs leading-[1.7] text-[#e6dac6] [overflow-wrap:anywhere]">{info.about}</p>}
         {info.details?.map((section) => (
           <div key={section.label}>
             <h3 className={cn(eyebrow, "mt-4 mb-2")}>{section.label}</h3>
@@ -300,13 +311,13 @@ function GearSection({
 
       {/* Equipped Armor & Shield */}
       <div className="space-y-1.5 text-xs">
-        <div className="flex items-center justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
-          <div>
+        <div className="flex items-start justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <span className={cn(eyebrow, "mr-2 text-muted-foreground")}>Armor</span>
             <span className="font-serif text-foreground">{gear.armor ? gear.armor.name : "Unarmored"}</span>
           </div>
           {canManage && gear.armor && onInventory && (
-            <Pill disabled={inCombat} onClick={() => void onInventory({ kind: "equipArmor", equipmentId: null })}>
+            <Pill className="shrink-0" disabled={inCombat} onClick={() => void onInventory({ kind: "equipArmor", equipmentId: null })}>
               Doff
             </Pill>
           )}
@@ -314,12 +325,12 @@ function GearSection({
 
         {gear.shield && (
           <div className="flex items-center justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
-            <div>
+            <div className="min-w-0">
               <span className={cn(eyebrow, "mr-2 text-muted-foreground")}>Shield</span>
               <span className="font-serif text-foreground">Shield (+2 AC)</span>
             </div>
             {canManage && onInventory && (
-              <Pill onClick={() => void onInventory({ kind: "toggleShield", equip: false })}>Stow</Pill>
+              <Pill className="shrink-0" onClick={() => void onInventory({ kind: "toggleShield", equip: false })}>Stow</Pill>
             )}
           </div>
         )}
@@ -328,8 +339,8 @@ function GearSection({
         {gear.weapons.length > 0 && (
           <ul className="space-y-1">
             {gear.weapons.map((weapon) => (
-              <li key={weapon.id} className="flex items-center justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
-                <div className="min-w-0">
+              <li key={weapon.id} className="flex items-start justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
+                <div className="min-w-0 [overflow-wrap:anywhere]">
                   <div className="flex flex-wrap items-baseline gap-x-1.5">
                     <span className="font-serif text-foreground">{weapon.name}</span>
                     <span className="font-serif text-3xs tabular-nums text-accent">{signed(weapon.bonus)}</span>
@@ -342,7 +353,7 @@ function GearSection({
                   )}
                 </div>
                 {canManage && onInventory && (
-                  <Pill onClick={() => void onInventory({ kind: "unequipWeapon", equipmentId: weapon.id })}>Stow</Pill>
+                  <Pill className="shrink-0" onClick={() => void onInventory({ kind: "unequipWeapon", equipmentId: weapon.id })}>Stow</Pill>
                 )}
               </li>
             ))}
@@ -356,16 +367,22 @@ function GearSection({
           <h4 className={cn(eyebrow, "mb-1.5 text-muted-foreground")}>Backpack</h4>
           <ul className="space-y-1 text-xs">
             {gear.pack.map((entry) => (
-              <li key={`${entry.index}:${entry.kind}:${entry.id}`} className="flex items-center justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
-                <div className="min-w-0">
-                  <div className="truncate font-serif text-foreground">
-                    {entry.name}
-                    {entry.count > 1 && <span className="text-muted-foreground"> ×{entry.count}</span>}
-                  </div>
-                  {entry.description && <div className="truncate text-3xs text-muted-foreground">{entry.description}</div>}
+              <li key={`${entry.index}:${entry.kind}:${entry.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
+                <div className="min-w-0 flex-1 basis-32">
+                  <Tip label={entry.name}>
+                    <div className="truncate font-serif text-foreground">
+                      {entry.name}
+                      {entry.count > 1 && <span className="tabular-nums text-muted-foreground"> ×{new Intl.NumberFormat("en-US").format(entry.count)}</span>}
+                    </div>
+                  </Tip>
+                  {entry.description && (
+                    <Tip label={entry.description}>
+                      <div className="truncate text-3xs text-muted-foreground">{entry.description}</div>
+                    </Tip>
+                  )}
                 </div>
                 {canManage && onInventory && (
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1">
                     {entry.equippable === "armor" && (
                       <Pill disabled={inCombat} onClick={() => void onInventory({ kind: "equipArmor", equipmentId: entry.id })}>
                         Equip
@@ -378,9 +395,11 @@ function GearSection({
                       <Pill onClick={() => void onInventory({ kind: "equipWeapon", equipmentId: entry.id })}>Equip</Pill>
                     )}
                     {entry.coatablePoison && coatableWeapon && (
-                      <Pill onClick={() => void onInventory({ kind: "coatWeapon", weaponId: coatableWeapon.id, poisonId: entry.id })}>
-                        Coat {coatableWeapon.name}
-                      </Pill>
+                      <Tip label={`Coat ${coatableWeapon.name}`}>
+                        <Pill className="max-w-36" onClick={() => void onInventory({ kind: "coatWeapon", weaponId: coatableWeapon.id, poisonId: entry.id })}>
+                          <span className="truncate">Coat {coatableWeapon.name}</span>
+                        </Pill>
+                      </Tip>
                     )}
                     <Pill onClick={() => void onInventory({ kind: "transfer", op: { direction: "toParty", what: "pack", index: entry.index, qty: 1 } })}>
                       To Pack
