@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join, relative, resolve } from "node:path"
+import { basename, dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
 import type { GmMeter, Llm, TurnRecord } from "@d20/gm-core"
@@ -1319,10 +1319,17 @@ async function main() {
   let worktreePath: string | undefined
   if (useWorktree) {
     const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)
-    const branch = `climb-${adventureId}-${personas.map((p) => p.id).join("-")}-${stamp}`.slice(0, 60)
-    worktreePath = resolve(root, ".worktrees", branch)
-    mkdirSync(resolve(root, ".worktrees"), { recursive: true })
-    execFileSync("git", ["worktree", "add", "-b", branch, worktreePath, "HEAD"], { cwd: root, stdio: "inherit" })
+    const branch = `climb-${adventureId}-${personas.map((p) => p.id).join("-")}-${stamp}`.slice(0, 60).replace(/-+$/, "")
+    const wtScript = join(root, "scripts/wt.sh")
+    if (existsSync(wtScript)) {
+      execFileSync("sh", [wtScript, "create", "--light", branch], { cwd: root, stdio: "inherit" })
+      const slug = branch.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/--+/g, "-").replace(/^-|-$/g, "")
+      worktreePath = resolve(dirname(root), `${basename(root)}.worktrees`, slug)
+    } else {
+      worktreePath = resolve(root, ".worktrees", branch)
+      mkdirSync(resolve(root, ".worktrees"), { recursive: true })
+      execFileSync("git", ["worktree", "add", "-b", branch, worktreePath, "HEAD"], { cwd: root, stdio: "inherit" })
+    }
   }
 
   const repoDir = worktreePath ?? root
