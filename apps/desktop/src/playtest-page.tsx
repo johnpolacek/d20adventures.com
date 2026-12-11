@@ -11,7 +11,7 @@ import type {
 import { Button } from "@d20/ui/button"
 import { cardVariants } from "@d20/ui/card"
 import ImageHeader from "@d20/ui/image-header"
-import { AlertCircle, AlertTriangle, Check, ChevronDown, ChevronRight, Compass, Copy, Eye, RefreshCw, Shield, Sparkles, Trash2, Wand2 } from "@d20/ui/pen-icons"
+import { AlertCircle, AlertTriangle, Check, ChevronDown, ChevronRight, Compass, Copy, Eye, RefreshCw, Shield, Sparkles, Swords, Trash2, Wand2 } from "@d20/ui/pen-icons"
 import { Presence } from "@d20/ui/presence"
 import { Chip, SectionDivider, siteLabel } from "@d20/ui/site"
 import { Heading } from "@d20/ui/typography/heading"
@@ -67,6 +67,15 @@ const FALLBACK_PERSONAS: PlaytestPersona[] = [
     defaultRolls: [],
     probeFocus: ["knowledge-leak", "continuity", "against-notes"],
   },
+  {
+    id: "tactician",
+    name: "Tactical Environment Prober",
+    tagline: "Tests locks, traps, pickpocketing, destructible props, reactive surfaces, cover, and non-combat exits.",
+    goal: "",
+    styleRules: [],
+    defaultRolls: [],
+    probeFocus: ["continuity", "against-notes", "stalled", "sycophancy"],
+  },
 ]
 
 function personaIcon(id: PlaytestPersonaId) {
@@ -79,6 +88,8 @@ function personaIcon(id: PlaytestPersonaId) {
       return <RefreshCw aria-hidden="true" className="h-4 w-4" />
     case "sneak":
       return <Eye aria-hidden="true" className="h-4 w-4" />
+    case "tactician":
+      return <Swords aria-hidden="true" className="h-4 w-4" />
   }
 }
 
@@ -423,7 +434,7 @@ export function PlaytestPage(props: {
             {/* Persona selector */}
             <div className="space-y-2">
               <div className={siteLabel}>2. Playtester Persona</div>
-              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                 {personas.map((p) => {
                   const selected = p.id === personaId
                   return (

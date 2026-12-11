@@ -46,6 +46,31 @@ export interface StalledEncounterFault {
   reason: string
 }
 
+export interface UnappliedDamageFault {
+  targetId: string
+  turn: number
+  encounterId: string
+  damageDealt: number
+  hpBefore?: number
+  hpAfter: number
+  detail: string
+}
+
+export interface SilentTurnFault {
+  turn: number
+  encounterId: string
+  actorId: string
+  detail: string
+}
+
+export interface RepeatedRefusalFault {
+  actorId: string
+  rulingName: string
+  encounterId: string
+  turns: number[]
+  detail: string
+}
+
 /**
  * Fix-hierarchy buckets enforced by the self-improvement loops:
  * 1. engine-schema — deterministic engine/rules/schema bug (highest priority; zero flake)
@@ -100,6 +125,9 @@ export interface PlaytestReport {
     offRailsRounds: number
     judgedRounds: number
     stalledEncounters: number
+    unappliedDamage?: number
+    silentTurns?: number
+    repeatedRefusals?: number
   }
   flagsSet: Record<string, boolean | string | number>
   unvisitedEncounters: string[]
@@ -240,6 +268,146 @@ export function detectStalledEncounters(turns: readonly TurnRecord[], artifacts:
   return out
 }
 
+const BENIGN_REPLY_FEATURES = new Set(["Heard", "Short Rest", "Long Rest", "Loot", "Passive Perception", "Opportunity Attack", "Gathered", "Down"])
+
+/**
+ * Detects turns where structured roll/feature damage was recorded against a living character,
+ * yet their hitPoints did not decrease (and no healing or temp-HP absorption occurred).
+ */
+export function detectUnappliedDamage(turns: readonly TurnRecord[]): UnappliedDamageFault[] {
+  const sorted = [...turns].sort((a, b) => a.order - b.order)
+  const out: UnappliedDamageFault[] = []
+  for (let i = 0; i < sorted.length; i++) {
+    const t = sorted[i]
+    const damageByTarget = new Map<string, number>()
+    const healingByTarget = new Map<string, number>()
+    for (const beat of t.story) {
+      if (beat.kind === "roll") {
+        if (beat.attack && typeof beat.attack.taken === "number" && beat.attack.taken > 0) {
+          damageByTarget.set(beat.attack.target, (damageByTarget.get(beat.attack.target) ?? 0) + beat.attack.taken)
+        }
+        for (const h of beat.harm ?? []) {
+          if (h.kind === "damage" && h.amount > 0) damageByTarget.set(h.target, (damageByTarget.get(h.target) ?? 0) + h.amount)
+          else if (h.kind === "healing" && h.amount > 0) healingByTarget.set(h.target, (healingByTarget.get(h.target) ?? 0) + h.amount)
+        }
+      } else if (beat.kind === "feature" && beat.harm) {
+        for (const h of beat.harm) {
+          if (h.kind === "damage" && h.amount > 0) damageByTarget.set(h.target, (damageByTarget.get(h.target) ?? 0) + h.amount)
+          else if (h.kind === "healing" && h.amount > 0) healingByTarget.set(h.target, (healingByTarget.get(h.target) ?? 0) + h.amount)
+        }
+      }
+    }
+
+    const prevTurn = i > 0 && sorted[i - 1].encounterId === t.encounterId ? sorted[i - 1] : undefined
+    for (const [targetId, damageDealt] of damageByTarget) {
+      if ((healingByTarget.get(targetId) ?? 0) > 0) continue
+      const curr = t.characters.find((c) => c.id === targetId)
+      if (!curr || typeof curr.hitPoints !== "number" || curr.dead || curr.hitPoints <= 0) continue
+      const currTemp = typeof (curr as { tempHitPoints?: number }).tempHitPoints === "number" ? (curr as { tempHitPoints: number }).tempHitPoints : 0
+      const prev = prevTurn?.characters.find((c) => c.id === targetId)
+      if (prev && typeof prev.hitPoints === "number" && prev.hitPoints > 0) {
+        const prevTemp = typeof (prev as { tempHitPoints?: number }).tempHitPoints === "number" ? (prev as { tempHitPoints: number }).tempHitPoints : 0
+        if (curr.hitPoints >= prev.hitPoints && currTemp >= prevTemp) {
+          out.push({
+            targetId,
+            turn: t.order ?? 0,
+            encounterId: t.encounterId,
+            damageDealt,
+            hpBefore: prev.hitPoints,
+            hpAfter: curr.hitPoints,
+            detail: `${curr.name} took ${damageDealt} recorded damage on turn ${t.order}, yet HP stayed at ${curr.hitPoints} (was ${prev.hitPoints}).`,
+          })
+        }
+      } else if (!prev && currTemp === 0) {
+        const rawMax = (curr as { maxHitPoints?: number }).maxHitPoints
+        const currMax = typeof rawMax === "number" ? rawMax : undefined
+        const atFull = currMax !== undefined ? currMax > 0 && curr.hitPoints >= currMax : typeof curr.healthPercent === "number" && curr.healthPercent >= 100
+        if (atFull) {
+          out.push({
+            targetId,
+            turn: t.order ?? 0,
+            encounterId: t.encounterId,
+            damageDealt,
+            ...(currMax !== undefined ? { hpBefore: currMax } : {}),
+            hpAfter: curr.hitPoints,
+            detail: `${curr.name} took ${damageDealt} recorded damage on turn ${t.order}, yet HP remained at full ${currMax !== undefined ? `${curr.hitPoints}/${currMax}` : `${curr.hitPoints} (100%)`}.`,
+          })
+        }
+      }
+    }
+  }
+  return out
+}
+
+/** Detects turns where a player submitted a reply beat, yet zero non-reply/non-intro outcome beats were produced. */
+export function detectSilentTurns(turns: readonly TurnRecord[]): SilentTurnFault[] {
+  const out: SilentTurnFault[] = []
+  for (const t of turns) {
+    const reply = t.story.find((b) => b.kind === "reply")
+    if (!reply || reply.kind !== "reply") continue
+    const hasOutcome = t.story.some((b) => b.kind !== "reply" && b.by.step !== "intro")
+    if (!hasOutcome) {
+      out.push({
+        turn: t.order ?? 0,
+        encounterId: t.encounterId,
+        actorId: reply.character,
+        detail: `Turn ${t.order} in "${t.title}" received a player reply from ${reply.character} but produced zero GM outcome beats.`,
+      })
+    }
+  }
+  return out
+}
+
+/**
+ * Detects repeated refused/ruled-out actions with no progression: the same character receives the same
+ * non-benign reply-step feature ruling on 2+ consecutive turns in the same encounter without rolling or advancing.
+ */
+export function detectRepeatedRefusedActions(turns: readonly TurnRecord[]): RepeatedRefusalFault[] {
+  const sorted = [...turns].sort((a, b) => a.order - b.order)
+  const out: RepeatedRefusalFault[] = []
+  let prevKey: string | null = null
+  let streakTurns: number[] = []
+  let streakInfo: { actorId: string; rulingName: string; encounterId: string } | null = null
+
+  const flush = () => {
+    if (streakInfo && streakTurns.length >= 2) {
+      out.push({
+        actorId: streakInfo.actorId,
+        rulingName: streakInfo.rulingName,
+        encounterId: streakInfo.encounterId,
+        turns: [...streakTurns],
+        detail: `${streakInfo.actorId} hit "${streakInfo.rulingName}" on ${streakTurns.length} consecutive turns (${streakTurns.join(", ")}) in ${streakInfo.encounterId} without rolling or advancing.`,
+      })
+    }
+    prevKey = null
+    streakTurns = []
+    streakInfo = null
+  }
+
+  for (const t of sorted) {
+    const replyRulings = t.story.filter(
+      (b) => b.kind === "feature" && b.by.step === "reply" && b.name && !BENIGN_REPLY_FEATURES.has(b.name) && !b.harm?.length
+    )
+    const hasRoll = t.story.some((b) => b.kind === "roll")
+    if (replyRulings.length === 1 && !hasRoll && replyRulings[0].kind === "feature") {
+      const r = replyRulings[0]
+      const key = `${t.encounterId}:${r.character}:${r.name}`
+      if (key === prevKey) {
+        streakTurns.push(t.order ?? 0)
+      } else {
+        flush()
+        prevKey = key
+        streakTurns = [t.order ?? 0]
+        streakInfo = { actorId: r.character, rulingName: r.name, encounterId: t.encounterId }
+      }
+    } else {
+      flush()
+    }
+  }
+  flush()
+  return out
+}
+
 function classifyJudgeFinding(finding: JudgeFindingInput, contentGap: string | null): { bucket: TriageBucket; severity: TriageSeverity; action: string } {
   switch (finding.kind) {
     case "invented-exit":
@@ -310,6 +478,9 @@ export function buildPlaytestReport(input: BuildReportInput): PlaytestReport {
   const deadNpc = detectDeadNpcViolations(turns)
   const repeats = detectRepeatedNpcLines(turns)
   const stalled = detectStalledEncounters(turns, input.artifacts)
+  const unappliedDamage = detectUnappliedDamage(turns)
+  const silentTurns = detectSilentTurns(turns)
+  const repeatedRefusals = detectRepeatedRefusedActions(turns)
   const judged = input.judged ?? []
   const ws = normalizeWorldState(input.worldState)
 
@@ -317,7 +488,10 @@ export function buildPlaytestReport(input: BuildReportInput): PlaytestReport {
   let seq = 1
   const nextId = () => `f-${seq++}`
 
-  for (const err of input.errors ?? []) {
+  const isEvalCapError = (msg: string) => msg.includes("eval cap reached:")
+  const realErrors = (input.errors ?? []).filter((err) => !isEvalCapError(err))
+
+  for (const err of realErrors) {
     findings.push({
       id: nextId(),
       bucket: "engine-schema",
@@ -342,6 +516,62 @@ export function buildPlaytestReport(input: BuildReportInput): PlaytestReport {
       turn: v.turn,
       summary: v.detail,
       suggestedAction: "Enforce dead-NPC filtering in gm-core character/turn state so dead NPCs never revive or act.",
+    })
+  }
+
+  for (const u of unappliedDamage) {
+    findings.push({
+      id: nextId(),
+      bucket: "engine-schema",
+      severity: "blocker",
+      source: "deterministic",
+      kind: "unapplied-damage",
+      encounterId: u.encounterId,
+      turn: u.turn,
+      summary: u.detail,
+      suggestedAction: "Inspect roll/harm HP application and diffCharacters merge in gm-core so recorded damage always updates target HP.",
+    })
+  }
+
+  for (const s of silentTurns) {
+    findings.push({
+      id: nextId(),
+      bucket: "engine-schema",
+      severity: "blocker",
+      source: "deterministic",
+      kind: "silent-turn",
+      encounterId: s.encounterId,
+      turn: s.turn,
+      summary: s.detail,
+      suggestedAction: "Inspect turn-reply / narrative generation error handling so a player reply never commits with zero outcome beats.",
+    })
+  }
+
+  for (const r of repeatedRefusals) {
+    findings.push({
+      id: nextId(),
+      bucket: "engine-schema",
+      severity: "major",
+      source: "deterministic",
+      kind: "repeated-refused-action",
+      encounterId: r.encounterId,
+      turn: r.turns.at(-1),
+      summary: r.detail,
+      suggestedAction: "Inspect why the action ruling repeated without advancing state (range/target/hotspot or encounter guidance).",
+    })
+  }
+
+  if ((input.deadContinues ?? 0) > 0) {
+    findings.push({
+      id: nextId(),
+      bucket: "engine-schema",
+      severity: (input.deadContinues ?? 0) >= 2 ? "major" : "minor",
+      source: "deterministic",
+      kind: "dead-continue",
+      encounterId: turns.at(-1)?.encounterId ?? input.artifacts.manifest.startEncounterId,
+      turn: turns.at(-1)?.order,
+      summary: `${input.deadContinues} continue step(s) ended a round with zero story beats.`,
+      suggestedAction: "Check round-progression and NPC turn gating so empty rounds do not silently advance without narration.",
     })
   }
 
@@ -517,16 +747,19 @@ export function buildPlaytestReport(input: BuildReportInput): PlaytestReport {
       stageDrops: input.cleanStats?.stageDrops ?? 0,
       repeats: repeats.length,
       deadContinues: input.deadContinues ?? 0,
-      errors: input.errors?.length ?? 0,
+      errors: realErrors.length,
       offRailsRounds,
       judgedRounds: judged.filter((j) => Boolean(j.verdict)).length,
       stalledEncounters: stalled.length,
+      unappliedDamage: unappliedDamage.length,
+      silentTurns: silentTurns.length,
+      repeatedRefusals: repeatedRefusals.length,
     },
     flagsSet: ws.flags,
     unvisitedEncounters,
     encounters,
     findings: ranked,
-    errors: input.errors ?? [],
+    errors: realErrors,
     stageDropDetails: (input.cleanStats?.drops ?? []).slice(0, 50),
   }
 }

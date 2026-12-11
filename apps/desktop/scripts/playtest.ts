@@ -213,6 +213,12 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       calls.push({ kind: command.kind, ms: Date.now() - t0, beats: 0, error: message })
+      if (message.includes("eval cap reached:")) {
+        ended = "budget cap reached"
+        log(`>> ${command.kind} STOPPED [${((Date.now() - t0) / 1000).toFixed(1)}s] ${message}`)
+        store.reload()
+        return
+      }
       errors.push(`${command.kind}: ${message}`)
       log(`>> ${command.kind} FAILED [${((Date.now() - t0) / 1000).toFixed(1)}s] ${message}`)
       store.reload()
@@ -372,6 +378,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
       else if (turn.reaction && turn.reaction.answer === undefined) command = { kind: "react", turnId: turn._id, characterId: turn.reaction.offer.to, take: false }
       else command = { kind: "continue", turnId: turn._id }
       await step(command)
+      if (ended === "budget cap reached") break
       if (errors.length >= 3) {
         ended = "stopped on errors"
         break
@@ -456,7 +463,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   const deadContinues = calls.filter((c) => c.kind === "continue" && !c.error && c.beats === 0 && !c.offer && c.roundEnded).length
   const finalPack = packs[finalStage.adventure]
   let judgedRounds: Awaited<ReturnType<typeof judgeRounds>> | undefined
-  if (runJudge && store.state && finalPack) {
+  if (runJudge && ended !== "budget cap reached" && store.state && finalPack) {
     const judge = pinnedJudge()
     judgedRounds = await judgeRounds(finalPack.artifacts, roundsOf(store.state), 3, undefined, judge.provider, judge.model, judge.effort)
   }

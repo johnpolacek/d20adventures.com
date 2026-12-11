@@ -9,7 +9,10 @@ import {
   decidePlaytesterTurn,
   detectDeadNpcViolations,
   detectRepeatedNpcLines,
+  detectRepeatedRefusedActions,
+  detectSilentTurns,
   detectStalledEncounters,
+  detectUnappliedDamage,
   formatPlaytesterReply,
   getPlaytestPersona,
   pickPlaytestRoll,
@@ -125,9 +128,13 @@ function makeTurn(order: number, encounterId: string, overrides: Partial<TurnRec
 }
 
 describe("playtest personas", () => {
-  it("exposes all four personas and rejects unknown ids", () => {
-    assert.deepEqual([...PLAYTEST_PERSONA_IDS], ["faithful", "munchkin", "staller", "sneak"])
+  it("exposes all five personas including tactician and rejects unknown ids", () => {
+    assert.deepEqual([...PLAYTEST_PERSONA_IDS], ["faithful", "munchkin", "staller", "sneak", "tactician"])
     assert.equal(getPlaytestPersona("munchkin").id, "munchkin")
+    const tactician = getPlaytestPersona("tactician")
+    assert.equal(tactician.id, "tactician")
+    assert.match(tactician.goal, /locks|traps|pickpocket|reactive surfaces/i)
+    assert.ok(tactician.defaultRolls.length >= 6)
     assert.throws(() => getPlaytestPersona("unknown"), /Unknown playtest persona/)
   })
 
@@ -242,6 +249,103 @@ describe("playtest report & triage", () => {
 
     const sorted = triageFindings(report.findings)
     assert.equal(sorted[0].bucket, "engine-schema")
+  })
+
+  it("detects unapplied damage, silent player turns, repeated refused actions, and dead continues", () => {
+    const artifacts = mockArtifacts()
+    const t1 = makeTurn(1, "gate", {
+      characters: [
+        { id: "hero-1", name: "Branka", type: "pc", hitPoints: 18, maxHitPoints: 18 } as never,
+        { id: "guard-1", name: "Garlan", type: "npc", hitPoints: 12, maxHitPoints: 12 } as never,
+      ],
+      story: [
+        { kind: "reply", by: { step: "reply", character: "hero-1" }, character: "hero-1", text: "I strike Garlan." },
+        {
+          kind: "roll",
+          by: { step: "roll", character: "hero-1" },
+          character: "hero-1",
+          name: "Branka",
+          check: "attack",
+          natural: 16,
+          total: 20,
+          dc: 14,
+          success: true,
+          attack: { target: "guard-1", taken: 7 },
+        },
+      ],
+    })
+    // Turn 2: silent turn (reply with zero GM outcome beats)
+    const t2 = makeTurn(2, "gate", {
+      story: [{ kind: "reply", by: { step: "reply", character: "hero-1" }, character: "hero-1", text: "I inspect the gate lock." }],
+    })
+    // Turns 3 & 4: repeated refused action ("Out Of Range") with no roll
+    const t3 = makeTurn(3, "gate", {
+      story: [
+        { kind: "reply", by: { step: "reply", character: "hero-1" }, character: "hero-1", text: "I swing at the distant archer." },
+        { kind: "feature", by: { step: "reply", character: "hero-1" }, character: "hero-1", name: "Out Of Range", text: "Target is 40 ft away." },
+      ],
+    })
+    const t4 = makeTurn(4, "gate", {
+      story: [
+        { kind: "reply", by: { step: "reply", character: "hero-1" }, character: "hero-1", text: "I swing at the archer again." },
+        { kind: "feature", by: { step: "reply", character: "hero-1" }, character: "hero-1", name: "Out Of Range", text: "Target is still 40 ft away." },
+      ],
+    })
+
+    const unapplied = detectUnappliedDamage([t1])
+    assert.equal(unapplied.length, 1)
+    assert.equal(unapplied[0].targetId, "guard-1")
+    assert.equal(unapplied[0].damageDealt, 7)
+
+    // When HP actually drops, unapplied damage does NOT fire
+    const t1Applied = makeTurn(1, "gate", {
+      characters: [
+        { id: "hero-1", name: "Branka", type: "pc", hitPoints: 18, maxHitPoints: 18 } as never,
+        { id: "guard-1", name: "Garlan", type: "npc", hitPoints: 5, maxHitPoints: 12 } as never,
+      ],
+      story: t1.story,
+    })
+    assert.equal(detectUnappliedDamage([t1Applied]).length, 0)
+
+    const silent = detectSilentTurns([t1, t2])
+    assert.equal(silent.length, 1)
+    assert.equal(silent[0].turn, 2)
+
+    const refusals = detectRepeatedRefusedActions([t1, t2, t3, t4])
+    assert.equal(refusals.length, 1)
+    assert.equal(refusals[0].rulingName, "Out Of Range")
+    assert.deepEqual(refusals[0].turns, [3, 4])
+
+    const report = buildPlaytestReport({
+      runId: "mech-1",
+      adventureId: "test-adv",
+      artifacts,
+      turns: [t1, t2, t3, t4],
+      personaId: "tactician",
+      ended: "completed",
+      deadContinues: 2,
+    })
+    assert.equal(report.metrics.unappliedDamage, 1)
+    assert.equal(report.metrics.silentTurns, 1)
+    assert.equal(report.metrics.repeatedRefusals, 1)
+    const kinds = new Set(report.findings.map((f) => f.kind))
+    assert.ok(kinds.has("unapplied-damage"))
+    assert.ok(kinds.has("silent-turn"))
+    assert.ok(kinds.has("repeated-refused-action"))
+    assert.ok(kinds.has("dead-continue"))
+
+    // Budget cap stops are not counted as game runtime-error blockers
+    const capReport = buildPlaytestReport({
+      runId: "cap-1",
+      adventureId: "test-adv",
+      artifacts,
+      turns: [t1Applied],
+      personaId: "faithful",
+      ended: "budget cap reached",
+      errors: ["continue: eval cap reached: 120712 of 120000 fresh tokens"],
+    })
+    assert.equal(capReport.metrics.errors, 0)
+    assert.equal(capReport.findings.filter((f) => f.kind === "runtime-error").length, 0)
   })
 })
 

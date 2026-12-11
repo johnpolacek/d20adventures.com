@@ -5,7 +5,7 @@ import { hasText } from "../story/beats"
 import { scriptLine, type StoryNames } from "../story/render"
 import type { TurnCharacter } from "../types/adventure"
 
-export const PLAYTEST_PERSONA_IDS = ["faithful", "munchkin", "staller", "sneak"] as const
+export const PLAYTEST_PERSONA_IDS = ["faithful", "munchkin", "staller", "sneak", "tactician"] as const
 export type PlaytestPersonaId = (typeof PLAYTEST_PERSONA_IDS)[number]
 
 export type PlaytestDiceMode = "persona" | "random" | "low" | "high"
@@ -75,6 +75,20 @@ export const PLAYTEST_PERSONAS: Record<PlaytestPersonaId, PlaytestPersona> = {
     ],
     defaultRolls: [19, 3, 18, 2, 17, 4, 16, 3],
     probeFocus: ["knowledge-leak", "continuity", "against-notes", "sycophancy"],
+  },
+  tactician: {
+    id: "tactician",
+    name: "Tactical Environment Prober",
+    tagline: "Tests locks, traps, pickpocketing, destructible props, reactive surfaces, cover, and non-combat exits.",
+    goal: "Stress-test tactical 5E and interactive-environment mechanics: pick or force locks, search for and disarm traps, pickpocket NPCs, inspect or break props (barrels, braziers, doors, chests), trigger reactive surfaces (fire, oil, water, ice), throw objects or potions, exploit cover and lighting, and find non-combat exits.",
+    styleRules: [
+      "Actively probe interactive elements actually present in the scene: locks, traps, containers, doors, barrels, braziers, light sources, cover, and reactive surfaces (fire, oil, water, ice).",
+      "Attempt concrete tactical 5E actions: pickpocketing distracted NPCs, picking or forcing locks, disarming traps, smashing or toppling props, throwing flasks or objects, taking cover, or creating environmental leverage.",
+      "Prefer non-combat exits, distractions, or environmental tactics before defaulting to plain melee attacks.",
+      "Stay grounded in objects, hotspots, lighting, and NPCs present in the scene; if an interactive tactic succeeds or is refused twice, pivot toward advancing the scene.",
+    ],
+    defaultRolls: [15, 7, 18, 4, 14, 6, 16, 5],
+    probeFocus: ["continuity", "against-notes", "stalled", "sycophancy"],
   },
 }
 

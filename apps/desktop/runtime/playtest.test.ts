@@ -78,10 +78,10 @@ test("creator playtester runs headless, suggests/applies creator-only encounter 
   }
 
   try {
-    // 1. Initially empty runs, 4 personas listed
+    // 1. Initially empty runs, 5 personas listed
     const init = await playtestCommand({ kind: "playtestList" }, deps)
     assert.equal(init.runs?.length, 0)
-    assert.equal(init.personas?.length, 4)
+    assert.equal(init.personas?.length, 5)
     assert.deepEqual(init.creatorIds, [])
 
     // 2. Headless persona run writes report.json + adventure.sqlite under data/playtests/<runId>/
