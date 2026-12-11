@@ -24,6 +24,10 @@ Quiet under play. Parts are set down like cards and tokens: short, close, and se
 - The roll timeline, with its pace and its tap.
 - The controller, for the six `enter-*` and `exit-*` pairs, `plate-in`, `gm-musing-in`, `gm-musing-out` and `die-land`.
 - Rays behind a Critical Hit turn for five seconds and stop.
+- The Critical Hit verdict (`roll-result.tsx`): the words fall from further, the die flashes and jumps, a ring goes out, the rules draw away from the words and one glint crosses them. Each part goes back to its CSS at rest. Reduced motion shows the rays still and nothing else.
+- The initiative reveal (`initiative-reveal.tsx`): a band with the fight's title, everyone dealt on in initiative order with their roll counting up, then swept up to where the turn order waits. The play view shows it once for each fight it sees begin, not on a game opened mid-fight or a round read again, and the turn order drops in as it ends. A tap skips it.
+- A level gained (`level-gained.tsx`): a brass crest drawn over the dimmed stage, the old level falling out and the new one landing with a flash and sparks. The play view shows it when a hero's level rises. A tap skips it.
+- All three play on `/dev/turn` (Scene Settings, Moments), `/dev/dice` and `/ui`, and the two in the play view on `/dev/stage-play` (steps 8 and 9).
 - The first-look tour (`Tour` in `tips.tsx`, on the stage and the web demo): its lit box and card glide between stops with `gsap.quickTo`, following each part every frame while the page scrolls. The welcome lights its own card, and the first stop grows out of it.
 
 ## To Do
@@ -44,7 +48,8 @@ Quiet under play. Parts are set down like cards and tokens: short, close, and se
 - Narration: the paragraph swap is timers and CSS transitions (`narration.tsx`).
 - The HUD hiding and showing, the turn order's changes and its health bars are CSS transitions.
 - The order parts come in when a stage first appears.
-- The moments: the Critical Hit verdict, an encounter's title, the initiative reveal, a level gained.
+- The moments: an encounter's title where no fight begins.
+- The three moments built have no sound yet.
 - Ambient loops still in CSS: `roll-pulse`, `animate-pulse`, the rotate gate's spin.
 - No in-app setting for reduced motion. The system's is followed.
 

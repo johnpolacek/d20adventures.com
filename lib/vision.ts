@@ -385,7 +385,7 @@ export const visionThemes: VisionTheme[] = [
           yes("Two-Weapon Fighting and the off-hand attack", 3),
           yes("Move, attack, then move again in one turn", 3),
           yes("Surprise and the Ready action", 3),
-          no("Examine any creature’s armor, resistances and conditions, with hit odds", 3),
+          yes("Examine any creature’s armor, resistances and conditions, with hit odds", 3),
           no("Hand-crafted battles with set pieces in every fight, like Baldur’s Gate 3", 8),
         ],
       },

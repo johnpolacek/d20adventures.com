@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./adventure/use-examine": "./src/adventure/use-examine.ts",
     "./adventure/use-sheet-view": "./src/adventure/use-sheet-view.ts",
     "./feedback-rules": "./src/feedback-rules.ts",
     "./feedback-shrink": "./src/feedback-shrink.ts",

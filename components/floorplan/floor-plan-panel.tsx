@@ -3,9 +3,12 @@
 import { Heading } from "@d20/ui/typography/heading"
 // The floor plan's two entry points on the turn page, in the grid map panel's chrome: FloorPlanButton is the floating
 // "Map" button below xl, FloorPlanRailPanel the card docked in the right rail. Both expand to the same fullscreen view.
+// With `onPick` the plan's tokens are buttons that pick a character to examine, and the rail's plan no longer expands
+// on a click of its own: the corner button does. `aside` is what the fullscreen view shows beside the plan, such as
+// the plate of the one examined.
 
 import { Maximize2 } from "@d20/ui/pen-icons"
-import { type AnimationEvent, type CSSProperties, useEffect, useState } from "react"
+import { type AnimationEvent, type CSSProperties, type ReactNode, useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import Parchment from "@d20/ui/graphics/parchment"
 import { textShadow } from "@d20/ui/typography/styles"
@@ -15,7 +18,7 @@ import { cn } from "@/lib/utils"
 import { FloorPlan } from "./floor-plan"
 import type { FloorToken, FloorView } from "./view"
 
-type PlanProps = { floor: FloorView; characters: readonly FloorToken[]; activeId?: string; title?: string }
+type PlanProps = { floor: FloorView; characters: readonly FloorToken[]; activeId?: string; title?: string; pickedId?: string; onPick?: (id: string) => void; aside?: ReactNode }
 
 // `className`, `style` and `onAnimationEnd` go to the overlay itself, so a Presence around it can animate it in and out.
 function FloorPlanOverlay({
@@ -23,6 +26,9 @@ function FloorPlanOverlay({
   characters,
   activeId,
   title,
+  pickedId,
+  onPick,
+  aside,
   onClose,
   className,
   style,
@@ -56,8 +62,9 @@ function FloorPlanOverlay({
           <span aria-hidden>✕</span>
         </Button>
       </header>
-      <div className="flex min-h-0 flex-1 items-center justify-center px-4 pb-4">
-        <FloorPlan floor={floor} characters={characters} activeId={activeId} fit className="max-h-full" />
+      <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-4">
+        <FloorPlan floor={floor} characters={characters} activeId={activeId} pickedId={pickedId} onPick={onPick} fit className="max-h-full" />
+        {aside}
       </div>
     </div>,
     document.body
@@ -95,9 +102,13 @@ export function FloorPlanRailPanel({ className, ...props }: PlanProps & { classN
             <Maximize2 className="h-4 w-4" />
           </Button>
         </div>
-        <Button variant="plain" type="button" onClick={() => setOpen(true)} className="group block w-full cursor-zoom-in transition-opacity duration-100 active:opacity-80" aria-label="Expand encounter map">
-          <FloorPlan floor={props.floor} characters={props.characters} activeId={props.activeId} className="transition-[filter] duration-150 group-hover:brightness-110" />
-        </Button>
+        {props.onPick ? (
+          <FloorPlan floor={props.floor} characters={props.characters} activeId={props.activeId} pickedId={props.pickedId} onPick={props.onPick} />
+        ) : (
+          <Button variant="plain" type="button" onClick={() => setOpen(true)} className="group block w-full cursor-zoom-in transition-opacity duration-100 active:opacity-80" aria-label="Expand encounter map">
+            <FloorPlan floor={props.floor} characters={props.characters} activeId={props.activeId} className="transition-[filter] duration-150 group-hover:brightness-110" />
+          </Button>
+        )}
       </div>
       <Presence show={open} motion="fade" asChild>
         <FloorPlanOverlay {...props} onClose={() => setOpen(false)} />

@@ -11,6 +11,8 @@ import { Button } from "@d20/ui/button"
 import { D20Shape, D20Solid } from "@d20/ui/stage/d20"
 import { Pill } from "@d20/ui/stage/hud"
 import { cn } from "@/lib/utils"
+import { ExamineDemo } from "@/app/ui/examine-demo"
+import { MomentsDemo } from "@/app/ui/moments-demo"
 import { ItemLooks } from "./item-looks"
 import { RollLooks } from "./roll-looks"
 
@@ -144,6 +146,20 @@ export function DiceLab() {
           <Take name="3D d20" note="A real twenty-sided die, shaded with no lines, that tumbles and settles with a face toward you. On the roll card.">
             <Solid go={go} />
           </Take>
+        </div>
+        <div className="mt-12 flex flex-col gap-4">
+          <div>
+            <div className="font-sans text-4xs font-medium tracking-label text-accent uppercase">Stageview · moments</div>
+            <h2 className="mt-1.5 font-display text-2xl">Stage Moments</h2>
+          </div>
+          <MomentsDemo />
+        </div>
+        <div className="mt-12 flex flex-col gap-4">
+          <div>
+            <div className="font-sans text-4xs font-medium tracking-label text-accent uppercase">Stageview · examine</div>
+            <h2 className="mt-1.5 font-display text-2xl">Examine</h2>
+          </div>
+          <ExamineDemo />
         </div>
         <RollLooks />
         <ItemLooks />

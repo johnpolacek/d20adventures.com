@@ -19,6 +19,8 @@ import { Badge } from "@d20/ui/badge"
 import { Button, buttonClassName, type ButtonSize, type ButtonVariant, Option } from "@d20/ui/button"
 import { Pill } from "@d20/ui/stage/hud"
 import { Gamepad2Icon, HomeIcon, UsersIcon, XIcon } from "@d20/ui/pen-icons"
+import { ExamineDemo } from "./examine-demo"
+import { MomentsDemo } from "./moments-demo"
 import {
   Activity as PenActivity,
   AlertCircle as PenAlertCircle,
@@ -1205,15 +1207,15 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
   { name: "Save", Icon: PenSave, where: ["Site"] },
   { name: "ScrollText", Icon: PenScrollText, where: ["Site", "Shared"] },
   { name: "Search", Icon: PenSearch, where: ["Site", "Shared", "Dev"] },
-  { name: "Shield", Icon: PenShield, where: ["Site", "App", "Dev"] },
-  { name: "ShieldAlert", Icon: PenShieldAlert, where: ["Site"] },
-  { name: "ShieldCheck", Icon: PenShieldCheck, where: ["Site"] },
+  { name: "Shield", Icon: PenShield, where: ["Site", "App", "Shared", "Dev"] },
+  { name: "ShieldAlert", Icon: PenShieldAlert, where: ["Site", "Shared"] },
+  { name: "ShieldCheck", Icon: PenShieldCheck, where: ["Site", "Shared"] },
   { name: "ShieldUser", Icon: PenShieldUser, where: ["Site"] },
   { name: "Shrink", Icon: PenShrink, where: ["Site", "App"] },
   { name: "Sparkles", Icon: PenSparkles, where: ["Site", "App", "Shared", "Dev"] },
   { name: "Star", Icon: PenStar, where: ["Shared"] },
   { name: "Store", Icon: PenStore, where: ["Shared"] },
-  { name: "Swords", Icon: PenSwords, where: ["Site", "App"] },
+  { name: "Swords", Icon: PenSwords, where: ["Site", "App", "Shared"] },
   { name: "Terminal", Icon: PenTerminal, where: ["Site"] },
   { name: "Trash2", Icon: PenTrash2, where: ["Site", "App"] },
   { name: "User", Icon: PenUser, where: ["Site"] },
@@ -1327,6 +1329,8 @@ const tiles: Tile[] = [
   { name: "Typography", full: true, demo: <TypographyDemo /> },
   { name: "Narration", full: true, demo: <NarrationDemo /> },
   { name: "Quest Journal & Lore Book", full: true, demo: <JournalDemo /> },
+  { name: "Examine", full: true, demo: <ExamineDemo /> },
+  { name: "Stage Moments", full: true, demo: <MomentsDemo /> },
   { name: "Colors", full: true, demo: <ColorsDemo /> },
   { name: "Button", full: true, demo: <ButtonDemo /> },
   { name: "Hover Ring", full: true, demo: <HoverRingDemo /> },

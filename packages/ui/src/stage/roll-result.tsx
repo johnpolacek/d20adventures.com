@@ -4,7 +4,9 @@
 // the centre, over a pool of light: each face carries its number, and it tumbles and comes to rest on the one rolled,
 // with a ring thrown out as it lands. The modifier and the total follow against the DC, or an attack's Armor Class,
 // and the verdict slams in under them, with what the roll did. A roll with Advantage or Disadvantage throws two dice:
-// the one kept stays lit and the other dims. A Critical Hit turns the kept die gold, with rays behind it. A natural 20
+// the one kept stays lit and the other dims. A Critical Hit turns the kept die gold, with rays behind it, and its
+// verdict is given weight: it falls from further, the die flashes and jumps as it lands, a gold ring goes out, the
+// rules draw away from the words, and one glint crosses them. Then it is still. A natural 20
 // or 1 has no special look on a check or a save. A Death Saving Throw shows the hero's saves as marks. A die a lasting
 // spell adds or takes away is a term of its own, named for the spell: + 3 Bless, − 2 Bane.
 // A roll still to make turns slowly and says what the die has to show, and the dice are the button that makes it.
@@ -124,7 +126,7 @@ export function RollResult({
           [],
           "land"
         )
-        .fromTo(q("[data-late=shock]"), { autoAlpha: 1, scale: 0.5 }, { autoAlpha: 0, scale: 2.1, duration: 0.55, ease: "power1.out" }, "land")
+        .fromTo(q("[data-late=shock]"), { autoAlpha: 1, scale: 0.5 }, { autoAlpha: 0, scale: 2.1, duration: 0.55, ease: "power1.out", clearProps: "opacity,visibility,transform" }, "land")
         .fromTo(q("[data-roll=kept]"), { scale: 1.16 }, { scale: 1, duration: 0.34, ease: "back.out(2.6)", clearProps: "transform" }, "land")
       const count = { n: natural }
       tl.addLabel("total", TOTAL)
@@ -136,7 +138,8 @@ export function RollResult({
         .call(done, [], "verdict")
         .fromTo(
           q("[data-late=verdict]"),
-          { autoAlpha: 0, scale: 1.7, filter: "blur(5px)" },
+          // A Critical Hit's falls from further, read as it starts: the engine's answer can make one.
+          { autoAlpha: 0, scale: () => (critNow.current ? 2.7 : 1.7), filter: () => (critNow.current ? "blur(9px)" : "blur(5px)") },
           { autoAlpha: 1, scale: 1, filter: "blur(0px)", duration: 0.4, ease: "back.out(1.7)", clearProps: "opacity,visibility,transform,filter" },
           "verdict"
         )
@@ -149,16 +152,32 @@ export function RollResult({
     },
     { dependencies: [natural, diceKey], scope: root, revertOnUpdate: true }
   )
-  // Rays fade in behind a Critical Hit and turn a little way, slowing to a stop. With reduced motion they are there
-  // and still.
+  // A Critical Hit's verdict. Rays fade in behind the die and turn a little way, slowing to a stop. As the words land
+  // the die flashes gold and jumps, a ring goes out from it, the rules draw away from the words, and a glint crosses
+  // them once. Each part is handed back to its own CSS as it comes to rest. With reduced motion the rays are there and
+  // still, and nothing else moves.
   const verdictIn = phase === "verdict"
   const shining = crit && verdictIn
   useGSAP(
     () => {
-      const rays = gsap.utils.toArray<HTMLElement>("[data-roll=rays]", root.current)
+      const q = gsap.utils.selector(root)
+      const rays = q("[data-roll=rays]")
       if (!shining || !rays.length || prefersReducedMotion()) return
       gsap.from(rays, { autoAlpha: 0, duration: 1.4, ease: "power1.out" })
       gsap.to(rays, { rotation: 90, duration: 5, ease: "power1.out" })
+      const tl = gsap.timeline()
+      tl.fromTo(q("[data-roll=flash]"), { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1.15, duration: 0.09, ease: "power2.out" }, 0)
+        .to(q("[data-roll=flash]"), { autoAlpha: 0, scale: 1.6, duration: 0.75, ease: "power2.out", clearProps: "opacity,visibility,transform" }, 0.09)
+        .fromTo(q("[data-roll=ring]"), { autoAlpha: 0.9, scale: 0.7 }, { autoAlpha: 0, scale: 2.2, duration: 0.7, ease: "power2.out", clearProps: "opacity,visibility,transform" }, 0)
+        // The die takes the blow: up, and down to rest with one small bounce.
+        .fromTo(q("[data-roll=kept]"), { scale: 1.26 }, { scale: 1, duration: 0.55, ease: "elastic.out(1, 0.55)", clearProps: "transform" }, 0)
+        .fromTo(q("[data-rule]"), { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "expo.out", clearProps: "transform" }, 0.12)
+        .fromTo(
+          q("[data-roll=sheen]"),
+          { autoAlpha: 1, backgroundPosition: "115% 0" },
+          { backgroundPosition: "-15% 0", duration: 0.85, ease: "sine.inOut", clearProps: "opacity,visibility,backgroundPosition" },
+          0.42
+        )
     },
     { dependencies: [shining], scope: root, revertOnUpdate: true }
   )
@@ -250,7 +269,14 @@ export function RollResult({
               )}
               {gold && verdictIn && <span data-roll="rays" className="roll-rays absolute -inset-6 rounded-full" />}
               {waiting && <span className="roll-pulse pointer-events-none absolute top-0 left-0 rounded-full border border-accent/55" style={{ width: size, height: size }} />}
-              {made && i === kept && <span data-late="shock" className="pointer-events-none absolute top-0 left-0 rounded-full border-2" style={{ width: size, height: size, borderColor: tone }} />}
+              {made && i === kept && <span data-late="shock" className="pointer-events-none invisible absolute top-0 left-0 rounded-full border-2 opacity-0" style={{ width: size, height: size, borderColor: tone }} />}
+              {/* A Critical Hit's flash and ring, out of sight until its verdict. */}
+              {gold && (
+                <>
+                  <span data-roll="flash" className="pointer-events-none invisible absolute top-0 left-0 rounded-full bg-[radial-gradient(closest-side,#fff7dc,#ffd88acc_45%,transparent)] opacity-0" style={{ width: size, height: size }} />
+                  <span data-roll="ring" className="pointer-events-none invisible absolute top-0 left-0 rounded-full border border-roll-critical opacity-0" style={{ width: size, height: size }} />
+                </>
+              )}
               <span data-roll={i === kept ? "kept" : undefined} className="absolute top-0 left-0 transition-[filter] duration-500" style={{ filter: `${glow}drop-shadow(0 3px 6px #000c)` }}>
                 <D20Solid size={size} roll={tumble} seconds={LAND / speed} tone={gold ? "gold" : undefined} numbered face={n || undefined} idle={!made} landed={landed} />
               </span>
@@ -307,15 +333,25 @@ export function RollResult({
         {made && (
           <>
             <div className={cn("flex items-center", compact ? "mt-1 gap-3" : row ? "mt-2 gap-3" : "h-10 justify-center gap-3.5")}>
-              {!row && <span data-late="after" className="h-px w-12 shrink" style={{ background: `linear-gradient(90deg, transparent, ${tone})` }} />}
+              {!row && <span data-late="after" data-rule className="h-px w-12 shrink origin-right" style={{ background: `linear-gradient(90deg, transparent, ${tone})` }} />}
               <span
                 data-late="verdict"
-                className={cn("inline-block shrink-0 whitespace-nowrap font-display font-bold tracking-wide uppercase", compact ? "text-xs" : row ? "text-base" : crit ? "text-xl" : "text-2xl")}
+                className={cn("relative inline-block shrink-0 whitespace-nowrap font-display font-bold tracking-wide uppercase", compact ? "text-xs" : row ? "text-base" : crit ? "text-xl" : "text-2xl")}
                 style={{ color: tone, textShadow: `0 0 ${row ? 10 : 20}px ${tone}8c` }}
               >
                 {verdict}
+                {/* The glint that crosses a Critical Hit's words: the same words in white, lit through a narrow band. */}
+                {crit && (
+                  <span
+                    data-roll="sheen"
+                    aria-hidden="true"
+                    className="pointer-events-none invisible absolute inset-0 bg-[linear-gradient(100deg,transparent_42%,#fff_50%,transparent_58%)] bg-[length:250%_100%] bg-clip-text bg-no-repeat text-transparent opacity-0 [text-shadow:none]"
+                  >
+                    {verdict}
+                  </span>
+                )}
               </span>
-              {!row && <span data-late="after" className="h-px w-12 shrink" style={{ background: `linear-gradient(270deg, transparent, ${tone})` }} />}
+              {!row && <span data-late="after" data-rule className="h-px w-12 shrink origin-left" style={{ background: `linear-gradient(270deg, transparent, ${tone})` }} />}
               {row && margin && <span data-late="after" className={cn("min-w-0 truncate font-serif text-muted-foreground italic", compact ? "text-3xs" : "text-xs")}>{margin}</span>}
             </div>
             {!row && <div data-late="after" className="min-h-[18px] font-serif text-xs leading-[18px] text-muted-foreground italic">{margin}</div>}

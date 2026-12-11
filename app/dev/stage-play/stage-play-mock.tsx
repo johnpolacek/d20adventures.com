@@ -74,6 +74,19 @@ const STEPS: { label: string; save: Save }[] = [
       ),
     ]),
   },
+  // From step 5 these two show the stage's moments in the game itself: the initiative reveal as the fight begins,
+  // with the hurt and held owlbear to examine from the turn order, and the crest as Thalbern's level rises.
+  {
+    label: "8 the owlbear attacks: combat",
+    save: save([
+      thalbern(t1, { position: ferns, ...out }),
+      owlbear({ ...t2, mode: "combat" } as Turn, { position: ft(-0.6, 2.4), healthPercent: 55, initiative: 12, conditions: [{ id: "restrained" }] }),
+    ]),
+  },
+  {
+    label: "9 level gained",
+    save: save([thalbern(t1, { position: ferns, ...hidden }), thalbern(owlbear(t2, { position: ft(-0.6, 2.4) }), { sheet: { ...t2.characters.find((c) => c.id === "thalbern")?.sheet, level: 2 } })]),
+  },
 ]
 
 export function StagePlayMock({ start: first, journal }: { start: number; journal?: JournalData }) {

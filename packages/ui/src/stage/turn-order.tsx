@@ -2,7 +2,8 @@
 
 // Turn order across the top of the stage, as in Baldur's Gate 3: everyone in initiative order, whoever the story is
 // about larger and framed in gold. Whoever's turn the game waits on is lit in gold and carries a small brass marker,
-// also while the story of an earlier turn is still read. Clicking a portrait takes the camera to that character. A
+// also while the story of an earlier turn is still read. Clicking a portrait takes the camera to that character, and a
+// right-click, or the keyboard's menu key, examines them (./examine-card). A
 // hero's portrait carries their hit points as numbers with any Temporary Hit Points, a bar under it, and their Armor
 // Class on a shield. An NPC shows
 // one wound word instead, never a number. A dying hero shows their Death Saving Throws, and the Stable and the dead say
@@ -72,6 +73,7 @@ export function TurnOrder({
   passed,
   compact = false,
   onPick,
+  onExamine,
   className,
   style,
   onAnimationEnd,
@@ -85,6 +87,8 @@ export function TurnOrder({
   passed?: string
   compact?: boolean
   onPick: (id: string) => void
+  // Examines a character: asked for with a right-click, where a click is the camera's.
+  onExamine?: (id: string) => void
 }) {
   const labelled = order.find((c) => c.id === activeId)
   const chips = useChips(order)
@@ -140,6 +144,14 @@ export function TurnOrder({
                     variant="plain"
                     type="button"
                     onClick={() => onPick(c.id)}
+                    onContextMenu={
+                      onExamine
+                        ? (e) => {
+                            e.preventDefault()
+                            onExamine(c.id)
+                          }
+                        : undefined
+                    }
                     aria-label={name}
                     aria-current={active ? "true" : undefined}
                     className={cn(

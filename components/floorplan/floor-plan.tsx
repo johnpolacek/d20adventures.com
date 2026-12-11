@@ -1,7 +1,8 @@
 "use client"
 
 // An encounter's floor from above, in feet: north up, x to the right, y down. Solids by height, the named places, and
-// a token for every character with a position, which slides when the engine moves them.
+// a token for every character with a position, which slides when the engine moves them. With `onPick` a token is a
+// button: a click, or Enter on it, picks that character, for the page to examine.
 
 import { memo, useEffect, useId, useMemo, useRef, useState } from "react"
 import { pictureAt } from "@/lib/images"
@@ -123,14 +124,56 @@ function ScaleBar({ view, unit }: { view: ViewBox; unit: number }) {
   )
 }
 
-function Token({ token, at, active, feet, unit, clipId }: { token: FloorToken; at: { x: number; y: number }; active: boolean; feet?: number; unit: number; clipId: string }) {
+function Token({
+  token,
+  at,
+  active,
+  picked,
+  feet,
+  unit,
+  clipId,
+  onPick,
+}: {
+  token: FloorToken
+  at: { x: number; y: number }
+  active: boolean
+  picked: boolean
+  feet?: number
+  unit: number
+  clipId: string
+  onPick?: (id: string) => void
+}) {
   const r = Math.max(2.5, 10 * unit)
   const colors = token.type === "pc" ? COLORS.pc : COLORS.npc
   const image = token.image ? pictureAt(token.image, 64) : undefined
   const down = isDown(token)
+  const pick = onPick
+    ? {
+        role: "button",
+        tabIndex: 0,
+        "aria-label": `Examine ${token.name}`,
+        "aria-pressed": picked,
+        onClick: (event: React.MouseEvent) => {
+          event.stopPropagation()
+          onPick(token.id)
+        },
+        onKeyDown: (event: React.KeyboardEvent) => {
+          if (event.key !== "Enter" && event.key !== " ") return
+          event.preventDefault()
+          onPick(token.id)
+        },
+      }
+    : {}
   return (
-    <g className="enter-fade" style={{ transform: `translate(${at.x}px, ${at.y}px)`, transition: "transform 700ms ease-in-out, opacity 300ms" }} opacity={down ? 0.4 : 1}>
+    <g
+      className={cn("enter-fade", onPick && "cursor-pointer outline-none [&:focus-visible>circle:last-of-type]:stroke-white")}
+      style={{ transform: `translate(${at.x}px, ${at.y}px)`, transition: "transform 700ms ease-in-out, opacity 300ms" }}
+      opacity={down ? 0.4 : 1}
+      {...pick}
+    >
       <title>{token.name}</title>
+      {/* The one examined wears a fine second ring, outside the turn's. */}
+      {picked && <circle r={r + 7 * unit} fill="none" stroke={COLORS.label} strokeWidth={1} strokeDasharray={`${2 * unit} ${2 * unit}`} vectorEffect="non-scaling-stroke" />}
       {active && <circle r={r + 4 * unit} fill="none" stroke={COLORS.active} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />}
       <circle r={r} fill={colors.fill} />
       {image ? (
@@ -188,6 +231,8 @@ export function FloorPlan({
   floor,
   characters,
   activeId,
+  pickedId,
+  onPick,
   fit = false,
   className,
 }: {
@@ -195,6 +240,10 @@ export function FloorPlan({
   characters: readonly FloorToken[]
   /** The character whose turn it is. Absent, it is worked out from the characters' initiative and turn state. */
   activeId?: string
+  /** The character being examined, ringed. */
+  pickedId?: string
+  /** Makes each token a button that picks its character. */
+  onPick?: (id: string) => void
   /** Fill the parent's height as well as its width, as the expanded view does. */
   fit?: boolean
   className?: string
@@ -236,6 +285,8 @@ export function FloorPlan({
               token={token}
               at={token.position}
               active={token.id === active}
+              picked={token.id === pickedId}
+              onPick={onPick}
               feet={activeToken && token.id !== active ? Math.round(between(activeToken.position, token.position)) : undefined}
               unit={unit}
               clipId={`${uid}-${token.id.replace(/[^a-zA-Z0-9_-]/g, "")}`}

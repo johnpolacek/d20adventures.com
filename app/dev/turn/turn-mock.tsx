@@ -5,6 +5,10 @@ import { BeatPlayer, lineSeconds, readingSeconds } from "@d20/stage/beats"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@d20/ui/button"
 import { type CardInfo, CharacterCard } from "@d20/ui/stage/character-card"
+import { ExamineCard } from "@d20/ui/stage/examine-card"
+import { InitiativeReveal } from "@d20/ui/stage/initiative-reveal"
+import { LevelGained } from "@d20/ui/stage/level-gained"
+import { RollResult } from "@d20/ui/stage/roll-result"
 import { IconButton, Pill, panel, StageHud, useCompact } from "@d20/ui/stage/hud"
 import { type ChatLine, Journal, type JournalTab, type JournalTurn } from "@d20/ui/stage/journal"
 import { Narration } from "@d20/ui/stage/narration"
@@ -16,6 +20,8 @@ import { type Bubble, Bubbles, Plate, type PlateLine } from "@d20/ui/stage/stage
 import { type OrderEntry, TurnOrder } from "@d20/ui/stage/turn-order"
 import { useStage } from "@d20/ui/stage/use-stage"
 import { cn } from "@/lib/utils"
+import { type ExamineCastMember, HERO_SHEETS, useExamineInfo } from "@/app/ui/examine-demo"
+import { CRITICAL_HIT } from "@/app/ui/moments-demo"
 import { ABOUT, FORCED_ROLL, type MockHold, type MockRoll, PARTY, type Story, TURNS } from "./gates-mock"
 import { loreBook, turnJournal } from "./journal-mock"
 
@@ -34,6 +40,15 @@ const TIERS: TierName[] = ["balanced", "high", "ultra"]
 // Narration pace: how long paragraphs and spoken lines stay up, relative to their reading time.
 const PACES = { slow: 1.35, normal: 1, fast: 0.75 } as const
 type Pace = keyof typeof PACES
+// The stage's moments of drama, played over the scene from the settings panel.
+type MomentName = "initiative" | "critical" | "level"
+const MOMENTS: [MomentName, string][] = [
+  ["initiative", "Initiative"],
+  ["critical", "Critical Hit"],
+  ["level", "Level Gained"],
+]
+// What each of the gate's cast rolled, for the reveal.
+const ROLLED: Record<string, number> = { yeva: 19, garlan: 15, branka: 12, cassia: 9, milos: 5 }
 
 export function TurnMock() {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -67,10 +82,12 @@ export function TurnMock() {
   const [journal, setJournal] = useState<JournalTurn[]>([])
   const [bubbles, setBubbles] = useState<SpokenBubble[]>([])
   const [plates, setPlates] = useState<{ left: PlateLine | null; right: PlateLine | null }>({ left: null, right: null })
-  const [open, setOpen] = useState<"journal" | "settings" | "card" | null>(null)
+  const [open, setOpen] = useState<"journal" | "settings" | "card" | "examine" | null>(null)
   const [journalTab, setJournalTab] = useState<JournalTab>("story")
   const [unread, setUnread] = useState<{ quests?: boolean; lore?: boolean }>({})
   const [card, setCard] = useState<CardInfo | null>(null)
+  const [examineId, setExamineId] = useState<string | null>(null)
+  const [moment, setMoment] = useState<{ name: MomentName; run: number } | null>(null)
   const [hideUi, setHideUi] = useState(false)
   const [, setTick] = useState(0)
   const player = useRef<BeatPlayer | null>(null)
@@ -321,13 +338,14 @@ export function TurnMock() {
     (id: string) => {
       const c = stage?.cast.find((m) => m.id === id)
       if (!stage || !c) return
+      // A second click examines them. Their card is one button further, on the plate.
       if (focused.current === id) {
-        setCard({ id, name: c.name, role: c.role, portrait: c.art.portrait, ...ABOUT[id] })
-        setOpen("card")
+        setExamineId(id)
+        setOpen("examine")
         return
       }
       focused.current = id
-      setOpen((o) => (o === "card" ? null : o))
+      setOpen((o) => (o === "card" || o === "examine" ? null : o))
       stage.shot({ subject: id, distance: 2.6 + c.height * 0.8, angle: 18, height: Math.min(1.8, c.height * 0.95), lookHeight: c.height * 0.7, fov: 40 })
     },
     [stage]
@@ -421,6 +439,30 @@ export function TurnMock() {
     ...(stage ? stage.cast.filter((c) => c.id === "garlan").map((c) => ({ id: c.id, name: c.name, portrait: c.art.portrait, npc: true })) : []),
   ]
   const activeId = actorId ?? (phase === "beats" ? (TURNS[turnIndex].npc ?? null) : null)
+  // Examine: the party with the premade heroes' sheets and the gate's guard with his stat block, so the plate's
+  // numbers are the engine's. The odds are those of the hero whose turn it is, or the first of the party.
+  const examineCast: ExamineCastMember[] = useMemo(
+    () =>
+      (stage?.cast ?? []).flatMap((c): ExamineCastMember[] => {
+        const hero = HERO_SHEETS[c.id]
+        if (hero) return [{ id: c.id, name: c.name, type: "pc", role: c.role ?? hero.role, portrait: c.art.portrait, sheet: hero.sheet, hitPoints: hero.hitPoints }]
+        if (c.id === "garlan") return [{ id: c.id, name: c.name, type: "npc", role: c.role ?? "Gate Guard", portrait: c.art.portrait, statBlock: "guard", attitude: "indifferent", healthPercent: 100 }]
+        return []
+      }),
+    [stage]
+  )
+  const examineInfo = useExamineInfo(examineCast, open === "examine" ? examineId : null, actorId ?? PARTY[0])
+  const openCard = (id: string) => {
+    const c = stage?.cast.find((m) => m.id === id)
+    if (!c) return
+    setCard({ id, name: c.name, role: c.role, portrait: c.art.portrait, ...ABOUT[id] })
+    setOpen("card")
+  }
+  const examine = (id: string) => {
+    setExamineId(id)
+    setOpen("examine")
+  }
+  const revealing = moment?.name === "initiative"
   const orderLabel = actor ? `${actor.name.split(" ")[0]}'s turn` : activeId === "garlan" ? "Garlan" : undefined
   const views = stage ? Object.entries(stage.shots).map(([id, s]) => ({ id, label: s.label ?? id })) : []
 
@@ -465,7 +507,25 @@ export function TurnMock() {
         </>
       }
     >
-      {stage && !hideUi && phase !== "title" && <TurnOrder order={order} activeId={activeId} turnId={actorId ?? null} label={orderLabel} compact={compact} onPick={focus} />}
+      {stage && !hideUi && phase !== "title" && !revealing && <TurnOrder order={order} activeId={activeId} turnId={actorId ?? null} label={orderLabel} compact={compact} onPick={focus} onExamine={examine} />}
+      {!hideUi && revealing && (
+        <InitiativeReveal
+          key={moment.run}
+          title="Trouble at the Gate"
+          order={[...order].sort((a, b) => (ROLLED[b.id] ?? 0) - (ROLLED[a.id] ?? 0)).map((entry) => ({ ...entry, initiative: ROLLED[entry.id] }))}
+          compact={compact}
+          onDone={() => setMoment(null)}
+        />
+      )}
+      {!hideUi && moment?.name === "level" && <LevelGained key={moment.run} hero="Branka Stoneveil" level={2} kind="Fighter" compact={compact} onDone={() => setMoment(null)} />}
+      {!hideUi && moment?.name === "critical" && (
+        <div className={cn(panel, "absolute top-1/2 left-1/2 z-panel flex w-[min(420px,calc(100%-24px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 px-6 py-5")}>
+          <RollResult key={moment.run} roll={CRITICAL_HIT} compact={compact} />
+          <Pill className="self-center" onClick={() => setMoment(null)}>
+            Close
+          </Pill>
+        </div>
+      )}
       {stage && !hideUi && <Bubbles bubbles={bubbles} compact={compact} moving={() => stage.cameraMoving} backdrop={() => stage.thumbnail()} />}
       {!hideUi && phase !== "title" && (
         <div className={cn("pointer-events-none absolute z-20 flex flex-col gap-3", compact ? "bottom-[52px] left-4 w-[min(380px,48vw)]" : "bottom-[84px] left-10 w-[min(440px,34vw)]")}>
@@ -519,8 +579,9 @@ export function TurnMock() {
         <Journal turns={journal} chat={CHAT} quests={book.quests} lore={lore} unread={unread} tab={journalTab} onTab={setJournalTab} compact={compact} onClose={() => setOpen(null)} />
       )}
       {!hideUi && open === "card" && card && <CharacterCard info={card} compact={compact} onClose={() => setOpen(null)} />}
+      {!hideUi && open === "examine" && examineInfo && <ExamineCard info={examineInfo} compact={compact} onClose={() => setOpen(null)} onSheet={() => openCard(examineInfo.id)} />}
       {!hideUi && open === "settings" && stage && (
-        <section className={`${panel} fade-in absolute top-[86px] right-10 z-panel w-[292px] p-6`}>
+        <section className={`${panel} fade-in absolute right-10 z-panel w-[292px] overflow-y-auto p-6 ${compact ? "top-12 max-h-[calc(100%-56px)]" : "top-[86px] max-h-[calc(100%-110px)]"}`}>
           <h2 className="mb-2 font-serif text-xl font-normal">Set the scene</h2>
           <div className="mt-5 border-t border-foreground/25 pt-4">
             <div className="mb-3 text-4xs tracking-wide">Render quality</div>
@@ -557,6 +618,23 @@ export function TurnMock() {
               {(Object.keys(PACES) as Pace[]).map((p) => (
                 <Pill key={p} className="flex-1 capitalize" active={pace === p} onClick={() => setPace(p)}>
                   {p}
+                </Pill>
+              ))}
+            </div>
+          </div>
+          <div className="mt-5 border-t border-foreground/25 pt-4">
+            <div className="mb-3 text-4xs tracking-wide">Moments</div>
+            <div className="flex flex-wrap gap-2">
+              {MOMENTS.map(([name, label]) => (
+                <Pill
+                  key={name}
+                  className="flex-1 whitespace-nowrap"
+                  onClick={() => {
+                    setMoment((m) => ({ name, run: (m?.run ?? 0) + 1 }))
+                    setOpen(null)
+                  }}
+                >
+                  {label}
                 </Pill>
               ))}
             </div>

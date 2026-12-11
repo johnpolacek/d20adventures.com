@@ -1,0 +1,141 @@
+"use client"
+
+// The stage's three moments of drama, each on a small stage of its own with a button to play it again: the initiative
+// reveal as a fight begins, a Critical Hit's verdict, and a level gained. For /ui and the dev pages.
+
+import { type ReactNode, useEffect, useState } from "react"
+import { cn } from "@d20/ui/utils"
+import { eyebrow, panel, Pill } from "@d20/ui/stage/hud"
+import { type InitiativeEntry, InitiativeReveal } from "@d20/ui/stage/initiative-reveal"
+import { LevelGained } from "@d20/ui/stage/level-gained"
+import { RollResult } from "@d20/ui/stage/roll-result"
+import type { RollView } from "@d20/ui/stage/roll-view"
+import { type OrderEntry, TurnOrder } from "@d20/ui/stage/turn-order"
+
+const RANGER_ART = "https://d20-public.s3.us-east-1.amazonaws.com/images/characters/demo-ranger.png"
+const OWLBEAR_ART = "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/npcs/owlbear-portrait.png"
+
+export const INITIATIVE_ORDER: InitiativeEntry[] = [
+  { id: "thalbern", name: "Thalbern", portrait: RANGER_ART, initiative: 21 },
+  { id: "owlbear", name: "Owlbear", portrait: OWLBEAR_ART, npc: true, initiative: 17 },
+  { id: "cassia", name: "Cassia Verane", initiative: 14 },
+  { id: "branka", name: "Branka Stoneveil", initiative: 9 },
+  { id: "milos", name: "Milos Radan", initiative: 6 },
+]
+const STRIP: OrderEntry[] = INITIATIVE_ORDER.map((entry) => ({
+  id: entry.id,
+  name: entry.name,
+  portrait: entry.portrait,
+  npc: entry.npc,
+  standing: entry.npc ? { kind: "wound", word: "Unhurt" } : { kind: "hero", hitPoints: 11, maximum: 11, armorClass: 15 },
+}))
+
+export const CRITICAL_HIT: RollView = {
+  kind: "attack",
+  character: "Thalbern",
+  check: "Longbow",
+  modifier: 5,
+  dc: 13,
+  target: "Owlbear",
+  portrait: RANGER_ART,
+  natural: 20,
+  total: 25,
+  success: true,
+  critical: true,
+  damage: [{ type: "Piercing", dice: [7, 3], sides: 8, bonus: 3, total: 13 }],
+}
+
+// A small stage: a painted dusk for the moment to play over, and room for nothing else.
+const stage = "relative overflow-hidden rounded-hud border border-foreground/15 bg-[radial-gradient(ellipse_at_50%_120%,#3b2a4d_0%,#17121f_45%,#07060a_100%)]"
+
+function Moment({ title, note, onAgain, wide, className, children }: { title: string; note: string; onAgain: () => void; wide?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <section data-moment={title} className={cn("flex min-w-0 flex-col gap-2", wide && "lg:col-span-2")}>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className={eyebrow}>{title}</h3>
+        <Pill onClick={onAgain}>Play Again</Pill>
+      </div>
+      <div className={cn(stage, className)}>{children}</div>
+      <p className="font-serif text-xs leading-relaxed text-muted-foreground">{note}</p>
+    </section>
+  )
+}
+
+// A page as narrow as a phone held upright: the game turns a phone on its side, so here the small sizes stand in.
+function useNarrow() {
+  const [narrow, setNarrow] = useState(false)
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 640px)")
+    const read = () => setNarrow(query.matches)
+    read()
+    query.addEventListener("change", read)
+    return () => query.removeEventListener("change", read)
+  }, [])
+  return narrow
+}
+
+/** The initiative reveal over its stage, and the turn order it hands over to. */
+export function InitiativeMoment({ compact: small = false, className }: { compact?: boolean; className?: string }) {
+  const narrow = useNarrow()
+  const compact = small || narrow
+  const [run, setRun] = useState(1)
+  const [revealing, setRevealing] = useState(true)
+  return (
+    <Moment
+      title="Initiative Reveal"
+      wide
+      note="As a fight begins. The band opens, everyone is dealt on in order with what they rolled, and the cards are swept up into the turn order."
+      onAgain={() => {
+        setRun((n) => n + 1)
+        setRevealing(true)
+      }}
+      className={className}
+    >
+      {revealing ? <InitiativeReveal key={run} title="The Owlbear Attacks" order={INITIATIVE_ORDER} compact={compact} onDone={() => setRevealing(false)} /> : <TurnOrder order={STRIP} activeId="thalbern" turnId="thalbern" label="Thalbern" compact={compact} onPick={() => {}} />}
+    </Moment>
+  )
+}
+
+/** A Critical Hit on the roll card. */
+export function CriticalMoment({ compact = false, className }: { compact?: boolean; className?: string }) {
+  const [run, setRun] = useState(1)
+  return (
+    <Moment title="Critical Hit Verdict" note="The verdict falls from further. The die flashes and takes the blow, a ring goes out, the rules draw away from the words and one glint crosses them." onAgain={() => setRun((n) => n + 1)} className={className}>
+      <div className="grid h-full place-items-center p-4">
+        <div className={cn(panel, "w-[min(420px,100%)] min-w-0 rounded-hud px-6 py-5")}>
+          <RollResult key={run} roll={CRITICAL_HIT} compact={compact} />
+        </div>
+      </div>
+    </Moment>
+  )
+}
+
+/** A level gained. */
+export function LevelMoment({ compact = false, className }: { compact?: boolean; className?: string }) {
+  const [run, setRun] = useState(1)
+  const [shown, setShown] = useState(true)
+  return (
+    <Moment
+      title="Level Gained"
+      note="When a milestone level lands. The crest is drawn, the old level falls out of it and the new one lands with a flash."
+      onAgain={() => {
+        setRun((n) => n + 1)
+        setShown(true)
+      }}
+      className={className}
+    >
+      {shown ? <LevelGained key={run} hero="Thalbern" level={2} kind="Ranger" compact={compact} onDone={() => setShown(false)} /> : <div className="grid h-full place-items-center font-serif text-xs text-muted-foreground italic">The game goes on.</div>}
+    </Moment>
+  )
+}
+
+/** All three, side by side where there is room. */
+export function MomentsDemo() {
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <InitiativeMoment className="h-[400px]" />
+      <CriticalMoment className="h-[430px]" />
+      <LevelMoment className="h-[430px]" />
+    </div>
+  )
+}

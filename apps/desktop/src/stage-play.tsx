@@ -17,8 +17,12 @@ import { readingSeconds } from "@d20/stage/beats"
 import { planTakes, type Take } from "@d20/stage/director"
 import { served } from "@d20/stage/served"
 import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react"
+import { useExamine } from "@d20/ui/adventure/use-examine"
 import { useSheetView, useSheetViews } from "@d20/ui/adventure/use-sheet-view"
 import { CharacterCard } from "@d20/ui/stage/character-card"
+import { ExamineCard } from "@d20/ui/stage/examine-card"
+import { InitiativeReveal } from "@d20/ui/stage/initiative-reveal"
+import { LevelGained } from "@d20/ui/stage/level-gained"
 import { MerchantSheet } from "@d20/ui/stage/merchant-sheet"
 import { PartyPackPanel } from "@d20/ui/stage/party-pack"
 import { CityMapInset, CityMapPanel } from "@d20/ui/stage/city-map"
@@ -303,6 +307,8 @@ export function StagePlay(props: {
   }, [journalLoaded, journalKey, journalViewing, adventureId, journalRead])
   const journalNew = journalUnread(journalNow, journalRead)
   const [cardId, setCardId] = useState<string | null>(null)
+  // The creature examined (ExamineCard). Its sheet is one button further, and the two never share the screen.
+  const [examineId, setExamineId] = useState<string | null>(null)
   const [hidden, setHidden] = useState(false)
   // Read by the stage's hotkeys, which stay quiet under a panel or a screen. Set once the panels' contents are known.
   const openRef = useRef(open)
@@ -631,6 +637,26 @@ export function StagePlay(props: {
     return then ?? c
   })
   const toldSheets = useSheetViews(toldCharacters)
+  // A creature examined, as the story has told them so far, with the odds of the hero to act: whoever's turn it is
+  // where this player plays them, or else the first of their heroes still up.
+  const examiner =
+    actor?.type === "pc" && props.controls(actor) ? actor : toldCharacters.find((c) => c.type === "pc" && c.controlledBy !== "ai" && props.controls(c) && !isDown(c) && !hasFled(c))
+  const examined = examineId ? toldCharacters.find((c) => c.id === examineId) : undefined
+  const examineRules = useExamine(toldCharacters, examined?.id, examiner?.id)
+  const examineInfo =
+    examined && examineRules
+      ? {
+          ...examineRules,
+          id: examined.id,
+          name: examined.name,
+          role: `${examined.race} ${examined.archetype}`,
+          portrait: portrait(examined),
+          npc: examined.type === "npc",
+          standing: standingOf(examined, toldSheets[examined.id]),
+          ...(examined.type === "npc" && save?.adventure.worldState?.attitudes?.[examined.id] ? { attitude: save.adventure.worldState.attitudes[examined.id] } : {}),
+          ...(examiner && examineRules.odds.length ? { viewer: examiner.name.split(" ")[0] } : {}),
+        }
+      : null
   // The cast member who plays a character in the turn, by the character's id.
   const castOf = useCallback(
     (id: string | undefined) => {
@@ -1238,16 +1264,28 @@ export function StagePlay(props: {
     }
     return items
   }, [stage, turn, stageHotspots])
+  // Shows one character's sheet, or examines them. One takes the other's place.
+  const openSheet = useCallback((id: string) => {
+    setExamineId(null)
+    setCardId(id)
+  }, [])
+  const examine = useCallback((id: string) => {
+    setCardId(null)
+    setExamineId(id)
+  }, [])
+  // A click frames a character, and a click on one already framed examines them. `sheet` opens their card instead,
+  // for a hero picked from the party row.
   const focus = useCallback(
-    (id: string) => {
+    (id: string, sheet = false) => {
       const characters = turnRef.current?.characters
       const character = characters?.find((c) => c.id === id) ?? characters?.find((c) => stage && castIdFor(stage.cast, c) === id)
       if (!character) return
       const sid = stage && castIdFor(stage.cast, character)
       if (choreographerRef.current?.focusCharacter(id, sid)) return
-      setCardId(character.id)
+      if (sheet) openSheet(character.id)
+      else examine(character.id)
     },
-    [stage]
+    [stage, openSheet, examine]
   )
   // In exploration Open Spotlight, clicking another controlled hero's portrait on the card hands them the spotlight
   // and frames them; clicking the already-selected hero focuses/opens their sheet as usual.
@@ -1259,11 +1297,11 @@ export function StagePlay(props: {
         const candidate = pendingHumanPcs(turn).find((c) => c.id === id && props.controls(c))
         if (candidate && candidate.id !== actor?.id) {
           setPickedHeroId(candidate.id)
-          focus(id)
+          focus(id, true)
           return
         }
       }
-      focus(id)
+      focus(id, true)
     },
     [turn, spotlight, props.controls, actor?.id, focus]
   )
@@ -1426,6 +1464,7 @@ export function StagePlay(props: {
           }
           setOpen(null)
           setCardId(null)
+          setExamineId(null)
           onEscape?.()
           return
         case "toggle-hidden":
@@ -1681,6 +1720,36 @@ export function StagePlay(props: {
   }))
   // The play interface is up. Each part of it comes and goes on its own, so hiding it lets every part leave.
   const on = !hidden && !props.overlay
+  // The initiative reveal, once for each fight this window sees begin: the game's live turn becomes a fight it was
+  // not in before. A fight already on as the game opens, or a round read again from the journal, is not revealed. It
+  // plays once the stage shows that fight, and the turn order waits for it and drops in as it ends.
+  const liveFight = latest && liveFighting ? latest.encounterId : null
+  const fightKey = shown && combatMode ? shown.encounterId : null
+  const [revealFor, setRevealFor] = useState<string | null>(null)
+  const fightSeen = useRef<{ adventureId: string | null; key: string | null } | null>(null)
+  useEffect(() => {
+    const was = fightSeen.current
+    fightSeen.current = { adventureId, key: liveFight }
+    if (was && was.adventureId === adventureId && liveFight && was.key !== liveFight) setRevealFor(liveFight)
+    else if (!liveFight) setRevealFor(null)
+  }, [adventureId, liveFight])
+  const revealing = Boolean(revealFor) && revealFor === fightKey && !past
+  // A level gained: a hero of the party stands a level higher than this window last saw them.
+  const [gained, setGained] = useState<{ id: string; name: string; level: number; kind: string } | null>(null)
+  const levelsSeen = useRef<{ adventureId: string | null; levels: Record<string, number> } | null>(null)
+  const levelsKey = (latest?.characters ?? []).flatMap((c) => (c.type === "pc" && c.sheet ? [`${c.id}:${c.sheet.level}`] : [])).join()
+  useEffect(() => {
+    const heroes = (latest?.characters ?? []).flatMap((c) => (c.type === "pc" && c.sheet ? [c] : []))
+    const was = levelsSeen.current
+    levelsSeen.current = { adventureId, levels: Object.fromEntries(heroes.map((c) => [c.id, c.sheet?.level ?? 0])) }
+    if (!was || was.adventureId !== adventureId) return
+    const up = heroes.find((c) => was.levels[c.id] !== undefined && (c.sheet?.level ?? 0) > was.levels[c.id])
+    if (!up?.sheet) return
+    // The crest has the stage to itself: a plate left open is put away.
+    setExamineId(null)
+    setGained({ id: up.id, name: up.name, level: up.sheet.level, kind: up.archetype })
+    // `levelsKey` says all of `latest` this reads.
+  }, [adventureId, levelsKey])
   // A game's first stage, still being built on black. The story and the cards wait for it under Loading: put up over
   // the build, which holds the window up for seconds, the story card drew half laid out.
   const opening = Boolean(save && scene && !stage && !stageError && builtFor !== adventureOf(sceneId))
@@ -1821,7 +1890,16 @@ export function StagePlay(props: {
           <Presence show={on && !scene && Boolean(voice)} motion="fade" asChild>
             {voice && <Plate compact={compact} line={{ key: paragraph, side: "right", ...voice }} />}
           </Presence>
-          <Presence show={on && combatMode} motion="drop" asChild>
+          {on && revealing && !opening && (
+            <InitiativeReveal
+              key={revealFor}
+              title={shown?.title}
+              order={toldCharacters.filter((c) => !isDead(c) && !hasFled(c)).map((c) => ({ id: c.id, name: c.name, portrait: portrait(c), npc: c.type === "npc", initiative: c.initiative }))}
+              compact={compact}
+              onDone={() => setRevealFor(null)}
+            />
+          )}
+          <Presence show={on && combatMode && !revealing} motion="drop" asChild>
             <TurnOrder
               order={toldCharacters.map((c) => {
                 const standing = standingOf(c, toldSheets[c.id])
@@ -1834,6 +1912,7 @@ export function StagePlay(props: {
               passed={ended || spotlit !== actor ? undefined : passed || undefined}
               compact={compact}
               onPick={focus}
+              onExamine={examine}
             />
           </Presence>
           {/* The narration and the button that brings it back each have the place to themselves, so one leaves as the other comes. */}
@@ -1953,6 +2032,7 @@ export function StagePlay(props: {
               </div>
             )}
           </Presence>
+          {on && gained && !levelHero && <LevelGained key={`${gained.id}:${gained.level}`} hero={gained.name} level={gained.level} kind={gained.kind} compact={compact} onDone={() => setGained(null)} />}
           {on && tour.open && !(scene && (!files.ready || !stage)) && <Tour compact={compact} onDone={tour.done} />}
           <Presence show={on && !tour.open && Boolean(tips.tip)} motion="drop" asChild>
             {tips.tip && (
@@ -2055,6 +2135,9 @@ export function StagePlay(props: {
                 }
               />
             )}
+          </Presence>
+          <Presence show={on && Boolean(examineInfo)} motion="right" asChild>
+            {examineInfo && <ExamineCard info={examineInfo} compact={compact} onClose={() => setExamineId(null)} onSheet={() => openSheet(examineInfo.id)} />}
           </Presence>
           <Presence show={on && Boolean(card)} motion="right" asChild>
             {card && (
