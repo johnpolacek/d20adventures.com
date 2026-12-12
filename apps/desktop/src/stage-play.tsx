@@ -1,6 +1,7 @@
 import { Heading } from "@d20/ui/typography/heading"
 import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
 import { canCommandSummon, inCombat, isHumanOwnedSummon, isHumanPc, isOpenSpotlight, pendingHumanPcs, type ReplyTarget, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import type { MoveDestination } from "@d20/gm-core/sheet/floor-move"
 import type { InventoryAction } from "@d20/gm-core/sheet/inventory"
 import type { MerchantDef, TradeAction } from "@d20/gm-core/sheet/merchants"
 import { isPartyPackEmpty } from "@d20/gm-core/sheet/party-pack"
@@ -260,6 +261,17 @@ export function StagePlay(props: {
   // The table chat of a game with other players, and how a line is sent. Resolves to whether it was taken.
   chat?: ChatLine[]
   onChat?: (text: string) => Promise<boolean>
+  // Optional tactical top-down floor plan overlay for viewing positions and picking move destinations.
+  renderFloorPlan?: (args: {
+    encounterId: string
+    characters: readonly Character[]
+    activeId?: string
+    canMove: boolean
+    fight: boolean
+    onMove: (destination: MoveDestination) => void
+    onStageMove: (destination: MoveDestination) => void
+    onClose: () => void
+  }) => ReactNode
   // Buttons on the closing panel beside Journal.
   endActions?: ReactNode
   // Sends a player's feedback, resolving to an error or null. With it the top bar has the feedback button and the
@@ -1826,7 +1838,8 @@ export function StagePlay(props: {
     .map((t) => t.encounterId)
   const city = useMemo(() => (save ? cityMapTrail(save.adventure.planId, encountersSoFar) : null), [save?.adventure.planId, encountersSoFar.join()])
   // The wares or the map left open once there is no merchant or map to show closes, and the stage's keys work again.
-  const activePanel = livePanel(open, { merchant: Boolean(activeMerchant && props.onTrade), map: Boolean(city) })
+  const hasFloorPlan = Boolean(props.renderFloorPlan && shown?.characters.some((character) => Boolean(character.position)))
+  const activePanel = livePanel(open, { merchant: Boolean(activeMerchant && props.onTrade), map: Boolean(city), floor: hasFloorPlan })
   openRef.current = activePanel
   useEffect(() => {
     if (activePanel !== open) setOpen(activePanel)
@@ -1926,6 +1939,11 @@ export function StagePlay(props: {
           {stage && stageLabels.length > 0 && (
             <Pill variant={revealPinned || altHeld ? "primary" : "outline"} onClick={() => setRevealPinned((v) => !v)}>
               Inspect
+            </Pill>
+          )}
+          {hasFloorPlan && (
+            <Pill active={open === "floor"} variant={canClickToActRef.current ? "primary" : "outline"} onClick={() => setOpen(open === "floor" ? null : "floor")}>
+              {canClickToActRef.current ? "Move" : "Floor"}
             </Pill>
           )}
           {city && (
@@ -2269,6 +2287,29 @@ export function StagePlay(props: {
           <Presence show={on && open === "map" && Boolean(city)} motion="pop" asChild>
             {city && <CityMapPanel map={city.map} trail={city.trail} compact={compact} onClose={() => setOpen(null)} />}
           </Presence>
+          {on && open === "floor" && hasFloorPlan && shown && props.renderFloorPlan?.({
+            encounterId: shown.encounterId,
+            characters: shown.characters,
+            activeId: actor?.id,
+            canMove: Boolean(canClickToActRef.current && turn && actor),
+            fight: Boolean(combatMode),
+            onMove: (destination) => {
+              if (!turn || !actor) return
+              setOpen(null)
+              void props.onReply(turn._id, actor.id, destination.text, destination.target).then((ok) => {
+                if (ok) {
+                  setDraft("")
+                  setReplyTarget(null)
+                }
+              })
+            },
+            onStageMove: (destination) => {
+              setReplyTarget(destination.target)
+              setDraft((prev) => (prev.trim() ? prev : destination.text))
+              setOpen(null)
+            },
+            onClose: () => setOpen(null),
+          })}
           <Presence show={on && open === "pack" && Boolean(props.onInventory)} motion="right" asChild>
             <PartyPackPanel
               pack={save.adventure.partyPack}

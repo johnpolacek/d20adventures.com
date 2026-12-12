@@ -1,5 +1,6 @@
 "use client"
 
+import type { MoveDestination } from "@d20/gm-core/sheet/floor-move"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { useExamine } from "@d20/ui/adventure/use-examine"
 import { useSheetViews } from "@d20/ui/adventure/use-sheet-view"
@@ -17,7 +18,10 @@ export type GalleryState = { id: string; title: string; floor: FloorView; charac
 
 function GalleryCard({ state }: { state: GalleryState }) {
   const [moved, setMoved] = useState(Boolean(state.moved))
-  const characters = moved && state.moved ? state.moved : state.characters
+  const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({})
+  const [lastMove, setLastMove] = useState<MoveDestination | null>(null)
+  const baseCharacters = moved && state.moved ? state.moved : state.characters
+  const characters = baseCharacters.map((character) => (positions[character.id] ? { ...character, position: positions[character.id] } : character))
   // The token picked is examined, with the odds of the hero whose turn it is.
   const [pickedId, setPickedId] = useState<string>()
   const picked = characters.find((character) => character.id === pickedId)
@@ -39,6 +43,12 @@ function GalleryCard({ state }: { state: GalleryState }) {
         }
       : null
   const pick = (id: string) => setPickedId((was) => (was === id ? undefined : id))
+  const activeMoverId = state.activeId ?? viewer?.id
+  const handleMove = (destination: MoveDestination) => {
+    if (!activeMoverId) return
+    setPositions((prev) => ({ ...prev, [activeMoverId]: destination.at }))
+    setLastMove(destination)
+  }
   return (
     <div className="flex flex-col gap-2">
       <FloorPlanRailPanel
@@ -48,14 +58,29 @@ function GalleryCard({ state }: { state: GalleryState }) {
         title={state.title}
         pickedId={pickedId}
         onPick={pick}
+        onMove={handleMove}
         aside={
           <Presence show={Boolean(info)} motion="right" asChild>
             {info && <ExamineCard info={info} onClose={() => setPickedId(undefined)} className="top-4 right-4 max-h-[calc(100%-2rem)]" />}
           </Presence>
         }
       />
+      {lastMove && (
+        <div className="rounded-sm border border-white/15 bg-black/70 px-2.5 py-1.5 font-mono text-4xs text-zinc-300">
+          {lastMove.text} ({lastMove.target.id})
+        </div>
+      )}
       {state.moved && (
-        <Button size="sm" variant="outline" className="self-start" onClick={() => setMoved((value) => !value)}>
+        <Button
+          size="sm"
+          variant="outline"
+          className="self-start"
+          onClick={() => {
+            setMoved((value) => !value)
+            setPositions({})
+            setLastMove(null)
+          }}
+        >
           {moved ? "Move Back" : "Move"}
         </Button>
       )}

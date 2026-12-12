@@ -410,7 +410,7 @@ export const visionThemes: VisionTheme[] = [
           yes("Paths through doorways and around creatures", 3),
           yes("Difficult terrain and swimming cost extra movement"),
           yes("Cover worked out from the set’s walls", 3),
-          no("Pick where to move on the map, and see how far you can go", 8),
+          yes("Pick where to move on the map, and see how far you can go", 8),
         ],
       },
       {

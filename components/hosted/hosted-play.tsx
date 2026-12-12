@@ -20,6 +20,10 @@ import type { Id } from "@/convex/_generated/dataModel"
 import { useJournal } from "@/lib/context/use-journal"
 import { useWatch } from "@/lib/context/use-watch"
 import { sendFeedback } from "@/lib/feedback/client"
+import type { HazardRuntimeState } from "@d20/gm-core/sheet/hazards-state"
+import { FloorPlanOverlay } from "@/components/floorplan/floor-plan-panel"
+import { useLiveFloor } from "@/components/floorplan/use-live-floor"
+import type { FloorToken } from "@/components/floorplan/view"
 import { cn } from "@/lib/utils"
 
 // The narrator is the host's: their app says each sentence in the voice they chose and sends it to the website, and
@@ -148,6 +152,8 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
     }
   }
   const journal = useJournal(adventureId, state ? { turnId: state.turn?._id, worldState: state.adventure.worldState } : null)
+  const liveFloor = useLiveFloor(null, save?.turns.at(-1)?.encounterId)
+  const liveHazards = (state?.adventure as { hazards?: Partial<HazardRuntimeState> } | undefined)?.hazards
   if (!scenes) return null
   return (
     <StagePlay
@@ -199,6 +205,23 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
       onChat={say}
       onFeedback={(draft) => sendFeedback({ ...draft, context: { ...draft.context, hosted: "guest", host: state?.adventure.ownerId ?? "" } })}
       onError={onError}
+      renderFloorPlan={
+        liveFloor
+          ? ({ characters, activeId, canMove, fight, onMove, onStageMove, onClose }) => (
+              <FloorPlanOverlay
+                floor={liveFloor}
+                characters={characters as readonly FloorToken[]}
+                activeId={activeId}
+                fight={fight}
+                hazards={liveHazards}
+                defaultMoveMode={canMove}
+                onMove={canMove ? onMove : undefined}
+                onStageMove={canMove ? onStageMove : undefined}
+                onClose={onClose}
+              />
+            )
+          : undefined
+      }
     >
       <Presence show={confirmLeaveSeat} motion="fade" asChild>
         {confirmLeaveSeat && (

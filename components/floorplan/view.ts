@@ -1,6 +1,13 @@
 // The floor plan as the site draws it, in the engine's feet, and the pure sums behind the drawing. No React here, so a
 // script can check the view box and the rect rotation without a browser.
 
+import type { ConditionEntry } from "@d20/gm-core/sheet/condition-entry"
+import type { ReachableArea } from "@d20/gm-core/sheet/floor-move"
+import type { Sheet } from "@d20/gm-core/sheet/sheet"
+import type { Floor, SetHazardKind } from "@d20/gm-core/sheet/space"
+import type { SpellEffect, TurnEffect } from "@d20/gm-core/sheet/turn-effect"
+import type { Size } from "@d20/srd"
+
 export type FloorPoint = { x: number; y: number }
 
 /** A solid thing of the floor. `top` is its height in feet: none is a wall to the ceiling. */
@@ -10,8 +17,19 @@ export type FloorSolid =
 
 export type FloorPlace = { id: string; label: string; at: FloorPoint }
 
+export type FloorHazard = { id: string; kind: SetHazardKind; label: string; shape: FloorSolid }
+
 /** What the client needs to draw an encounter's floor: plain data, sent from the server. */
-export type FloorView = { encounterId: string; title: string; location?: string; solids: FloorSolid[]; places: FloorPlace[] }
+export type FloorView = {
+  encounterId: string
+  title: string
+  location?: string
+  solids: FloorSolid[]
+  places: FloorPlace[]
+  doors?: [FloorPoint, FloorPoint][]
+  water?: FloorPoint[][]
+  hazards?: FloorHazard[]
+}
 
 /** A character as the plan reads one: a turn character fits it. */
 export type FloorToken = {
@@ -24,9 +42,114 @@ export type FloorToken = {
   healthPercent?: number
   dead?: true
   fled?: true
+  initiative?: number
+  sheet?: Sheet
+  statBlock?: string
+  size?: Size
+  side?: "party" | "none"
+  yielded?: true
+  master?: { id: string; side: "party" | "foe" | "none" }
+  conditions?: readonly ConditionEntry[]
+  turnEffects?: readonly TurnEffect[]
+  spellEffects?: readonly SpellEffect[]
+  movementUsed?: number
 }
 
 export type ViewBox = { x: number; y: number; w: number; h: number }
+
+/** Adapt a client `FloorView` to the rules engine's `Floor` geometry. */
+export function floorFromView(view: FloorView): Floor {
+  return {
+    solids: view.solids,
+    doors: view.doors ?? [],
+    ...(view.water?.length ? { water: view.water } : {}),
+    ...(view.hazards?.length ? { hazards: view.hazards } : {}),
+    waypoints: view.places.map((place) => place.at),
+  }
+}
+
+/**
+ * Merge reachable grid cells row-by-row into compact SVG path strings so the movement zone draws with zero internal
+ * seams and minimal DOM nodes. Splits normal, difficult-terrain, and open-water cells into separate layers.
+ */
+export function reachableFillPaths(area: ReachableArea): { all: string; difficult: string; water: string } {
+  if (!area.cells.length) return { all: "", difficult: "", water: "" }
+  const step = area.cellSize
+  const half = step / 2
+  const round = (n: number) => Math.round(n * 100) / 100 + 0
+
+  const buildRows = (cells: readonly { x: number; y: number }[]): string => {
+    if (!cells.length) return ""
+    const byRow = new Map<number, number[]>()
+    for (const cell of cells) {
+      const y = round(cell.y)
+      const list = byRow.get(y)
+      if (list) list.push(cell.x)
+      else byRow.set(y, [cell.x])
+    }
+    const parts: string[] = []
+    const rows = [...byRow.entries()].sort((a, b) => a[0] - b[0])
+    for (const [y, xs] of rows) {
+      xs.sort((a, b) => a - b)
+      const top = round(y - half)
+      const h = round(step)
+      let start = xs[0]
+      let prev = xs[0]
+      const emit = (fromX: number, toX: number) => {
+        const x0 = round(fromX - half)
+        const w = round(toX - fromX + step)
+        parts.push(`M${x0} ${top}h${w}v${h}h${round(-w)}Z`)
+      }
+      for (let i = 1; i < xs.length; i++) {
+        if (xs[i] - prev <= step + 0.05) {
+          prev = xs[i]
+        } else {
+          emit(start, prev)
+          start = xs[i]
+          prev = xs[i]
+        }
+      }
+      emit(start, prev)
+    }
+    return parts.join("")
+  }
+
+  return {
+    all: buildRows(area.cells),
+    difficult: buildRows(area.cells.filter((cell) => cell.difficult)),
+    water: buildRows(area.cells.filter((cell) => cell.water)),
+  }
+}
+
+/** Convert merged reachable perimeter edges into a single SVG path string. */
+export function reachableOutlinePath(area: ReachableArea): string {
+  if (!area.outline.length) return ""
+  return area.outline.map((e) => `M${e.x1} ${e.y1}L${e.x2} ${e.y2}`).join("")
+}
+
+/** Convert a pointer's client coordinates into floor feet inside the SVG's `viewBox`. */
+export function clientToFloorPoint(svg: SVGSVGElement, view: ViewBox, clientX: number, clientY: number): FloorPoint | null {
+  const ctm = svg.getScreenCTM()
+  if (ctm) {
+    const pt = svg.createSVGPoint()
+    pt.x = clientX
+    pt.y = clientY
+    const mapped = pt.matrixTransform(ctm.inverse())
+    if (Number.isFinite(mapped.x) && Number.isFinite(mapped.y)) {
+      return { x: mapped.x, y: mapped.y }
+    }
+  }
+  const rect = svg.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return null
+  const scale = Math.min(rect.width / view.w, rect.height / view.h)
+  const drawnW = view.w * scale
+  const drawnH = view.h * scale
+  const offsetX = (rect.width - drawnW) / 2
+  const offsetY = (rect.height - drawnH) / 2
+  const x = view.x + (clientX - rect.left - offsetX) / scale
+  const y = view.y + (clientY - rect.top - offsetY) / scale
+  return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null
+}
 
 /** Feet of floor kept round the tokens and the named places. */
 export const VIEW_PAD = 15

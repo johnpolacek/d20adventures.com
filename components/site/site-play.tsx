@@ -19,6 +19,10 @@ import { useJournal } from "@/lib/context/use-journal"
 import { useWatch } from "@/lib/context/use-watch"
 import { DEMO_LIMIT_MESSAGE, demoLimitReached } from "@/lib/demo-limit"
 import { sendFeedback } from "@/lib/feedback/client"
+import type { HazardRuntimeState } from "@d20/gm-core/sheet/hazards-state"
+import { FloorPlanOverlay } from "@/components/floorplan/floor-plan-panel"
+import { useLiveFloor } from "@/components/floorplan/use-live-floor"
+import type { FloorToken } from "@/components/floorplan/view"
 import { cn } from "@/lib/utils"
 
 // The voice is Kokoro on the player's graphics card (narrator-web.ts), a large download, so none is chosen until the
@@ -43,6 +47,8 @@ export function SitePlay({ adventureId, leaveHref }: { adventureId: string; leav
     [table]
   )
   const journal = useJournal(adventureId, table ? { turnId: (table.turn as { _id?: string } | null)?._id, worldState: (table.adventure as { worldState?: unknown }).worldState } : null)
+  const liveFloor = useLiveFloor(null, save?.turns.at(-1)?.encounterId)
+  const liveHazards = (table?.adventure as { hazards?: Partial<HazardRuntimeState> } | undefined)?.hazards
   const portrait = usePhonePortrait()
   const scenes = useScenes("repo")
   useEffect(() => (browserEngine ? holdNarratorEngine(browserEngine) : undefined), [])
@@ -106,7 +112,7 @@ export function SitePlay({ adventureId, leaveHref }: { adventureId: string; leav
           <Pill>Leave</Pill>
         </a>
       }
-      onReply={(turnId, characterId, text) => act(() => processPlayerReply({ turnId: turn(turnId), characterId, playerInput: text }))}
+      onReply={(turnId, characterId, text, target) => act(() => processPlayerReply({ turnId: turn(turnId), characterId, playerInput: text, ...(target ? { target } : {}) }))}
       onSkip={(turnId, characterId) => act(() => deferOrSkipTurn({ turnId: turn(turnId), characterId, skipEntire: true }))}
       onSuggest={async (turnId, characterId) => {
         try {
@@ -147,6 +153,23 @@ export function SitePlay({ adventureId, leaveHref }: { adventureId: string; leav
       onTrade={(turnId, characterId, action) => quiet(() => applyTradeAction({ turnId: turn(turnId), characterId, action }))}
       onFeedback={(draft) => sendFeedback({ ...draft, context: { ...draft.context, site: "demo" } })}
       onError={onError}
+      renderFloorPlan={
+        liveFloor
+          ? ({ characters, activeId, canMove, fight, onMove, onStageMove, onClose }) => (
+              <FloorPlanOverlay
+                floor={liveFloor}
+                characters={characters as readonly FloorToken[]}
+                activeId={activeId}
+                fight={fight}
+                hazards={liveHazards}
+                defaultMoveMode={canMove}
+                onMove={canMove ? onMove : undefined}
+                onStageMove={canMove ? onStageMove : undefined}
+                onClose={onClose}
+              />
+            )
+          : undefined
+      }
     >
       <Presence show={Boolean(error)} motion="drop" asChild>
         <div role="alert" className={cn(panel, "absolute left-1/2 top-28 z-alert w-[min(600px,90vw)] -translate-x-1/2 p-4 text-sm")}>

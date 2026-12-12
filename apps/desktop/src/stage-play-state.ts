@@ -1,6 +1,6 @@
 // Decisions StagePlay makes about its own state, kept pure so they can be tested apart from React.
 
-export type Panel = "journal" | "chat" | "settings" | "map" | "feedback" | "pack" | "merchant" | "shortcuts"
+export type Panel = "journal" | "chat" | "settings" | "map" | "floor" | "feedback" | "pack" | "merchant" | "shortcuts"
 
 /**
  * What a reply being written belongs to: the round in play and the hero who acts in it. A past round read again never
@@ -15,9 +15,10 @@ export function replyKey<T extends { _id: string }>(view: { live?: T; past?: T }
  * The panel still open. The merchant's wares and the city map close once the game has no merchant or map to show,
  * since a panel left open with nothing in it keeps the stage's own keys (H and 1 to 9) quiet.
  */
-export function livePanel(open: Panel | null, has: { merchant: boolean; map: boolean }): Panel | null {
+export function livePanel(open: Panel | null, has: { merchant: boolean; map: boolean; floor?: boolean }): Panel | null {
   if (open === "merchant" && !has.merchant) return null
   if (open === "map" && !has.map) return null
+  if (open === "floor" && !has.floor) return null
   return open
 }
 

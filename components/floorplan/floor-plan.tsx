@@ -1,14 +1,50 @@
 "use client"
 
-// An encounter's floor from above, in feet: north up, x to the right, y down. Solids by height, the named places, and
-// a token for every character with a position, which slides when the engine moves them. With `onPick` a token is a
-// button: a click, or Enter on it, picks that character, for the page to examine.
+// An encounter's floor from above, in feet: north up, x to the right, y down. Solids by height, water, static ground
+// hazards, named places, and a token for every character with a position, which slides when the engine moves them.
+// With `onPick` a token is a button that picks a character to examine. With `moveMode` the active hero's reachable
+// movement zone is shaded, hovering previews the shortest legal path with exact feet, terrain badges, and Opportunity
+// Attack warnings, and clicking locks the destination to confirm and dispatch into the active turn.
 
+import {
+  buildMoveDestination,
+  type FloorCreature,
+  type FloorMover,
+  type MoveDestination,
+  type MovementPreview,
+  movementPreview,
+  type ReachableArea,
+  reachableArea,
+} from "@d20/gm-core/sheet/floor-move"
+import type { HazardRuntimeState } from "@d20/gm-core/sheet/hazards-state"
+import { moveBudget } from "@d20/gm-core/sheet/moves"
+import { sizeOf, spaceOf } from "@d20/gm-core/sheet/space"
+import { Button } from "@d20/ui/button"
+import { AlertTriangle, Check, Compass, MapPin, X } from "@d20/ui/pen-icons"
 import { memo, useEffect, useId, useMemo, useRef, useState } from "react"
 import { pictureAt } from "@/lib/images"
 import { cn } from "@/lib/utils"
 import { findCurrentActor, isDown } from "@/lib/utils/turn-actors"
-import { between, type FloorPlace, type FloorSolid, type FloorToken, type FloorView, initials, isTall, rectDegrees, scaleFeet, titleCase, type ViewBox, viewBoxFor } from "./view"
+import {
+  between,
+  clientToFloorPoint,
+  type FloorHazard,
+  type FloorPlace,
+  type FloorPoint,
+  type FloorSolid,
+  type FloorToken,
+  type FloorView,
+  floorFromView,
+  initials,
+  isTall,
+  reachableFillPaths,
+  reachableOutlinePath,
+  rectDegrees,
+  scaleFeet,
+  titleCase,
+  type ViewBox,
+  viewBoxFor,
+} from "./view"
 
 const COLORS = {
   frame: "#241f18",
@@ -17,6 +53,18 @@ const COLORS = {
   tallEdge: "#4a3f30",
   low: "#5e4e3a",
   lowEdge: "#8a7355",
+  water: "#183247",
+  waterEdge: "#3a6687",
+  hazardRubble: "#7c6138",
+  hazardIce: "#5b89a6",
+  hazardFire: "#b84b27",
+  reachFill: "#4f86d4",
+  reachDifficult: "#d99b3e",
+  reachWater: "#38bdf8",
+  reachOutline: "#7fa8d9",
+  pathSafe: "#fcd34d",
+  pathDanger: "#e39a7c",
+  pathClamped: "#d9a441",
   place: "#d9c9a3",
   outline: "#141009",
   label: "#f0e6cf",
@@ -26,13 +74,66 @@ const COLORS = {
 } as const
 
 const DISPLAY_FONT = "var(--font-display), ui-serif, Georgia, serif"
-const SANS_FONT = "ui-sans-serif, system-ui, sans-serif"
+const SANS_FONT = "var(--font-sans), ui-sans-serif, system-ui, sans-serif"
+const MONO_FONT = "var(--font-mono), ui-monospace, monospace"
+
+/** Remaining movement speed in feet for a token, using the rules engine when a sheet or stat block is present. */
+export function remainingSpeedOf(active: FloorToken | undefined, characters: readonly FloorToken[], override?: number): number {
+  if (override !== undefined) return Math.max(0, override)
+  if (!active) return 0
+  const hasRules = Boolean(active.sheet || active.statBlock)
+  if (hasRules) {
+    const others = characters.filter((character) => character.id !== active.id)
+    return moveBudget(active as FloorMover, others as FloorCreature[])
+  }
+  return Math.max(0, 30 - Math.max(0, active.movementUsed ?? 0))
+}
+
+const WaterLayer = memo(function WaterLayer({ water }: { water?: readonly (readonly FloorPoint[])[] }) {
+  if (!water?.length) return null
+  const d = water
+    .map((ring) => (ring.length ? `M${ring.map((p) => `${p.x} ${p.y}`).join("L")}Z` : ""))
+    .filter(Boolean)
+    .join(" ")
+  if (!d) return null
+  return (
+    <g style={{ pointerEvents: "none" }}>
+      <path d={d} fill={COLORS.water} fillRule="evenodd" stroke={COLORS.waterEdge} strokeWidth={1.25} vectorEffect="non-scaling-stroke" opacity={0.92} />
+    </g>
+  )
+})
+
+const HazardsLayer = memo(function HazardsLayer({ hazards }: { hazards?: readonly FloorHazard[] }) {
+  if (!hazards?.length) return null
+  return (
+    <g style={{ pointerEvents: "none" }}>
+      {hazards.map((hazard) => {
+        const fill = hazard.kind === "fire" ? COLORS.hazardFire : hazard.kind === "ice" ? COLORS.hazardIce : COLORS.hazardRubble
+        const solid = hazard.shape
+        const paint = { fill, fillOpacity: 0.28, stroke: fill, strokeOpacity: 0.65, strokeWidth: 1, strokeDasharray: hazard.kind === "rubble" ? "3 2" : undefined, vectorEffect: "non-scaling-stroke" as const }
+        return solid.kind === "circle" ? (
+          <circle key={hazard.id} cx={solid.x} cy={solid.y} r={solid.radius} {...paint} />
+        ) : (
+          <rect
+            key={hazard.id}
+            x={-solid.halfWidth}
+            y={-solid.halfDepth}
+            width={solid.halfWidth * 2}
+            height={solid.halfDepth * 2}
+            transform={`translate(${solid.x} ${solid.y}) rotate(${rectDegrees(solid.turn)})`}
+            {...paint}
+          />
+        )
+      })}
+    </g>
+  )
+})
 
 // The static layer: hundreds of solids, drawn once per floor and never again when a token moves.
 const SolidsLayer = memo(function SolidsLayer({ solids }: { solids: readonly FloorSolid[] }) {
   const ordered = [...solids.filter((solid) => !isTall(solid)), ...solids.filter(isTall)]
   return (
-    <g>
+    <g style={{ pointerEvents: "none" }}>
       {ordered.map((solid, index) => {
         const tall = isTall(solid)
         const paint = { fill: tall ? COLORS.tall : COLORS.low, stroke: tall ? COLORS.tallEdge : COLORS.lowEdge, strokeWidth: 1, vectorEffect: "non-scaling-stroke" as const }
@@ -53,6 +154,154 @@ const SolidsLayer = memo(function SolidsLayer({ solids }: { solids: readonly Flo
     </g>
   )
 })
+
+// Shaded reachable movement zone for the active hero's remaining Speed.
+const ReachableLayer = memo(function ReachableLayer({ area }: { area: ReachableArea }) {
+  const fills = useMemo(() => reachableFillPaths(area), [area])
+  const outline = useMemo(() => reachableOutlinePath(area), [area])
+  if (!fills.all) return null
+  return (
+    <g style={{ pointerEvents: "none" }}>
+      <path d={fills.all} fill={COLORS.reachFill} fillOpacity={0.2} />
+      {fills.difficult && <path d={fills.difficult} fill={COLORS.reachDifficult} fillOpacity={0.22} />}
+      {fills.water && <path d={fills.water} fill={COLORS.reachWater} fillOpacity={0.22} />}
+      {outline && <path d={outline} fill="none" stroke={COLORS.reachOutline} strokeOpacity={0.82} strokeWidth={1.5} strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
+    </g>
+  )
+})
+
+// Live hover or locked-click dashed movement path, threat rings, and inline feet tag.
+function MovePreviewLayer({
+  preview,
+  moverSize,
+  locked,
+  unit,
+  view,
+}: {
+  preview: MovementPreview
+  moverSize: ReturnType<typeof sizeOf>
+  locked: boolean
+  unit: number
+  view: ViewBox
+}) {
+  const hasThreat = preview.opportunityAttackers.length > 0
+  const stroke = hasThreat ? COLORS.pathDanger : preview.clamped ? COLORS.pathClamped : COLORS.pathSafe
+  const points = preview.path.map((point) => `${point.x},${point.y}`).join(" ")
+  const end = preview.endpoint
+  const labelText = preview.blocked && !preview.clamped ? "Blocked" : `${preview.feet} / ${Math.round(preview.remainingSpeed)} ft`
+  const moverExtra = Math.max(0, spaceOf(moverSize) - 5) / 2
+
+  // Keep the inline SVG distance readout inside the visible viewBox.
+  const padX = Math.max(26 * unit, 6)
+  const padY = Math.max(16 * unit, 4)
+  const tagX = Math.max(view.x + padX, Math.min(view.x + view.w - padX, end.x))
+  const preferAbove = end.y - 16 * unit > view.y + padY
+  const tagY = preferAbove ? end.y - 14 * unit : Math.min(view.y + view.h - padY, end.y + 20 * unit)
+
+  return (
+    <g style={{ pointerEvents: "none" }}>
+      {/* Reach rings of enemies who would trigger an Opportunity Attack along this path */}
+      {preview.opportunityAttackers.map((threat) => {
+        const threatRadius = threat.reach + moverExtra + Math.max(0, spaceOf(threat.size) - 5) / 2
+        return (
+          <g key={threat.id}>
+            <circle
+              cx={threat.at.x}
+              cy={threat.at.y}
+              r={threatRadius}
+              fill={COLORS.pathDanger}
+              fillOpacity={0.11}
+              stroke={COLORS.pathDanger}
+              strokeOpacity={0.78}
+              strokeWidth={1.5}
+              strokeDasharray="5 4"
+              vectorEffect="non-scaling-stroke"
+            />
+            <polygon
+              points={`${threat.leaveAt.x},${threat.leaveAt.y - 5.5 * unit} ${threat.leaveAt.x + 5.5 * unit},${threat.leaveAt.y} ${threat.leaveAt.x},${threat.leaveAt.y + 5.5 * unit} ${threat.leaveAt.x - 5.5 * unit},${threat.leaveAt.y}`}
+              fill={COLORS.pathDanger}
+              stroke={COLORS.outline}
+              strokeWidth={1.5}
+              vectorEffect="non-scaling-stroke"
+            />
+          </g>
+        )
+      })}
+
+      {/* Faint dotted continuation when destination is beyond remaining Speed */}
+      {preview.clamped && between(end, preview.destination) > 0.5 && (
+        <line
+          x1={end.x}
+          y1={end.y}
+          x2={preview.destination.x}
+          y2={preview.destination.y}
+          stroke={COLORS.label}
+          strokeOpacity={0.35}
+          strokeWidth={1.5}
+          strokeDasharray="3 5"
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
+
+      {/* Dashed legal movement path around walls and doorways */}
+      {preview.path.length >= 2 && (
+        <>
+          <polyline
+            points={points}
+            fill="none"
+            stroke={COLORS.outline}
+            strokeOpacity={0.75}
+            strokeWidth={4.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+          <polyline
+            points={points}
+            fill="none"
+            stroke={stroke}
+            strokeWidth={2.5}
+            strokeDasharray="7 5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </>
+      )}
+
+      {/* Intermediate corner turn dots */}
+      {preview.path.slice(1, -1).map((waypoint, index) => (
+        <circle key={index} cx={waypoint.x} cy={waypoint.y} r={2.4 * unit} fill={stroke} stroke={COLORS.outline} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+      ))}
+
+      {/* Endpoint destination marker */}
+      {(!preview.blocked || preview.clamped) && preview.cost > 0.25 && (
+        <g transform={`translate(${end.x} ${end.y})`}>
+          {locked && <circle r={11 * unit} fill="none" stroke={stroke} strokeOpacity={0.5} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
+          <circle r={6.5 * unit} fill={stroke} fillOpacity={locked ? 0.35 : 0.22} stroke={stroke} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+          <circle r={2.4 * unit} fill={stroke} />
+        </g>
+      )}
+
+      {/* Inline feet label beside the destination */}
+      <text
+        x={tagX}
+        y={tagY}
+        textAnchor="middle"
+        fontSize={11 * unit}
+        fontWeight={700}
+        fontFamily={MONO_FONT}
+        fill={stroke}
+        stroke={COLORS.outline}
+        strokeWidth={3.5 * unit}
+        strokeLinejoin="round"
+        paintOrder="stroke"
+      >
+        {labelText}
+      </text>
+    </g>
+  )
+}
 
 // A place's name as the plan shows it: its leading article dropped, and cut short where it runs long.
 const placeName = (label: string) => {
@@ -129,51 +378,61 @@ function Token({
   at,
   active,
   picked,
+  threatening,
   feet,
   unit,
   clipId,
   onPick,
+  nonInteractive,
 }: {
   token: FloorToken
   at: { x: number; y: number }
   active: boolean
   picked: boolean
+  threatening?: boolean
   feet?: number
   unit: number
   clipId: string
   onPick?: (id: string) => void
+  nonInteractive?: boolean
 }) {
   const r = Math.max(2.5, 10 * unit)
   const colors = token.type === "pc" ? COLORS.pc : COLORS.npc
   const image = token.image ? pictureAt(token.image, 64) : undefined
   const down = isDown(token)
-  const pick = onPick
-    ? {
-        role: "button",
-        tabIndex: 0,
-        "aria-label": `Examine ${token.name}`,
-        "aria-pressed": picked,
-        onClick: (event: React.MouseEvent) => {
-          event.stopPropagation()
-          onPick(token.id)
-        },
-        onKeyDown: (event: React.KeyboardEvent) => {
-          if (event.key !== "Enter" && event.key !== " ") return
-          event.preventDefault()
-          onPick(token.id)
-        },
-      }
-    : {}
+  const pick =
+    onPick && !nonInteractive
+      ? {
+          role: "button",
+          tabIndex: 0,
+          "aria-label": `Examine ${token.name}`,
+          "aria-pressed": picked,
+          onClick: (event: React.MouseEvent) => {
+            event.stopPropagation()
+            onPick(token.id)
+          },
+          onKeyDown: (event: React.KeyboardEvent) => {
+            if (event.key !== "Enter" && event.key !== " ") return
+            event.preventDefault()
+            onPick(token.id)
+          },
+        }
+      : {}
   return (
     <g
-      className={cn("enter-fade", onPick && "cursor-pointer outline-none [&:focus-visible>circle:last-of-type]:stroke-white")}
-      style={{ transform: `translate(${at.x}px, ${at.y}px)`, transition: "transform 700ms ease-in-out, opacity 300ms" }}
+      className={cn("enter-fade", onPick && !nonInteractive && "cursor-pointer outline-none [&:focus-visible>circle:last-of-type]:stroke-white")}
+      style={{
+        transform: `translate(${at.x}px, ${at.y}px)`,
+        transition: "transform 700ms ease-in-out, opacity 300ms",
+        ...(nonInteractive ? { pointerEvents: "none" } : {}),
+      }}
       opacity={down ? 0.4 : 1}
       {...pick}
     >
       <title>{token.name}</title>
       {/* The one examined wears a fine second ring, outside the turn's. */}
       {picked && <circle r={r + 7 * unit} fill="none" stroke={COLORS.label} strokeWidth={1} strokeDasharray={`${2 * unit} ${2 * unit}`} vectorEffect="non-scaling-stroke" />}
+      {threatening && <circle r={r + 5 * unit} fill="none" stroke={COLORS.pathDanger} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />}
       {active && <circle r={r + 4 * unit} fill="none" stroke={COLORS.active} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />}
       <circle r={r} fill={colors.fill} />
       {image ? (
@@ -188,7 +447,7 @@ function Token({
           {initials(token.name)}
         </text>
       )}
-      <circle r={r} fill="none" stroke={active ? COLORS.active : colors.ring} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+      <circle r={r} fill="none" stroke={threatening ? COLORS.pathDanger : active ? COLORS.active : colors.ring} strokeWidth={2} vectorEffect="non-scaling-stroke" />
       {feet !== undefined && (
         <text
           y={r + 11 * unit}
@@ -235,6 +494,13 @@ export function FloorPlan({
   onPick,
   fit = false,
   className,
+  moveMode = false,
+  remainingSpeed,
+  fight = true,
+  disengaged = false,
+  hazards,
+  onMove,
+  onStageMove,
 }: {
   floor: FloorView
   characters: readonly FloorToken[]
@@ -247,16 +513,33 @@ export function FloorPlan({
   /** Fill the parent's height as well as its width, as the expanded view does. */
   fit?: boolean
   className?: string
+  /** When true, shades the active hero's reachable zone and previews/confirms movement on hover & click. */
+  moveMode?: boolean
+  /** Override for the active hero's remaining movement speed in feet. */
+  remainingSpeed?: number
+  /** Whether combat rules (Opportunity Attacks) apply. Defaults to true. */
+  fight?: boolean
+  /** Whether the active hero has Disengaged this turn. */
+  disengaged?: boolean
+  /** Dynamic ground hazards/surfaces for difficult terrain & frozen water. */
+  hazards?: Partial<HazardRuntimeState>
+  /** Dispatches a confirmed move destination into the active turn. */
+  onMove?: (destination: MoveDestination) => void
+  /** Optional: stages a confirmed move into the active turn's prompt so the player can pair it with an action. */
+  onStageMove?: (destination: MoveDestination) => void
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "")
   const svgRef = useRef<SVGSVGElement>(null)
   const drawn = useDrawnSize(svgRef)
 
-  const tokens = characters.filter((character): character is FloorToken & { position: { x: number; y: number } } => Boolean(character.position) && !character.fled)
+  const tokens = useMemo(
+    () => characters.filter((character): character is FloorToken & { position: { x: number; y: number } } => Boolean(character.position) && !character.fled),
+    [characters]
+  )
   const active = activeId ?? findCurrentActor(characters as (FloorToken & { initiative?: number })[])?.id
   const activeToken = tokens.find((token) => token.id === active)
 
-  const pointsKey = tokens.map((token) => `${token.position.x},${token.position.y}`).join(";")
+  const pointsKey = tokens.map((token) => `${token.id}:${token.position.x},${token.position.y}`).join(";")
   const view = useMemo(
     () =>
       viewBoxFor(
@@ -268,34 +551,267 @@ export function FloorPlan({
   // Feet per CSS pixel, as preserveAspectRatio "meet" draws the view.
   const unit = Math.max(view.w / drawn.w, view.h / drawn.h)
 
+  const engineFloor = useMemo(() => floorFromView(floor), [floor])
+  const effectiveSpeed = useMemo(() => remainingSpeedOf(activeToken, characters, remainingSpeed), [activeToken, characters, remainingSpeed])
+  const moveActive = Boolean(moveMode && activeToken && !isDown(activeToken) && effectiveSpeed > 0)
+
+  const [hoverPoint, setHoverPoint] = useState<FloorPoint | null>(null)
+  const [pendingPoint, setPendingPoint] = useState<FloorPoint | null>(null)
+
+  const activePosKey = activeToken ? `${activeToken.id}:${activeToken.position.x},${activeToken.position.y}` : ""
+  useEffect(() => {
+    setHoverPoint(null)
+    setPendingPoint(null)
+  }, [moveActive, activePosKey, floor.encounterId])
+
+  // Escape cancels a pending click confirmation first, before a parent fullscreen overlay closes.
+  useEffect(() => {
+    if (!pendingPoint) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return
+      event.preventDefault()
+      setPendingPoint(null)
+    }
+    window.addEventListener("keydown", onKey, true)
+    return () => window.removeEventListener("keydown", onKey, true)
+  }, [pendingPoint])
+
+  const moveOpts = useMemo(
+    () => ({ fight, disengaged, ...(hazards ? { hazards } : {}), encounterId: floor.encounterId }),
+    [fight, disengaged, hazards, floor.encounterId]
+  )
+
+  const area = useMemo(() => {
+    if (!moveActive || !activeToken) return null
+    return reachableArea(engineFloor, activeToken as FloorMover, effectiveSpeed, tokens as FloorCreature[], moveOpts)
+  }, [moveActive, engineFloor, activeToken, effectiveSpeed, tokens, moveOpts])
+
+  const previewPoint = pendingPoint ?? hoverPoint
+  const preview = useMemo(() => {
+    if (!moveActive || !activeToken || !previewPoint) return null
+    return movementPreview(engineFloor, activeToken as FloorMover, previewPoint, effectiveSpeed, tokens as FloorCreature[], moveOpts)
+  }, [moveActive, engineFloor, activeToken, previewPoint, effectiveSpeed, tokens, moveOpts])
+
+  const pendingDestination = useMemo(() => {
+    if (!pendingPoint || !preview || preview.cost <= 0.25) return null
+    return buildMoveDestination(preview, floor.places)
+  }, [pendingPoint, preview, floor.places])
+
+  const threatIds = useMemo(() => new Set(preview?.opportunityAttackers.map((t) => t.id) ?? []), [preview])
+
+  const handlePointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (!moveActive || !svgRef.current) return
+    const pt = clientToFloorPoint(svgRef.current, view, event.clientX, event.clientY)
+    if (pt) setHoverPoint(pt)
+  }
+
+  const handlePointerLeave = () => {
+    if (moveActive) setHoverPoint(null)
+  }
+
+  const handleSvgClick = (event: React.MouseEvent<SVGSVGElement>) => {
+    if (!moveActive || !activeToken || !svgRef.current) return
+    const pt = clientToFloorPoint(svgRef.current, view, event.clientX, event.clientY)
+    if (!pt) return
+    const check = movementPreview(engineFloor, activeToken as FloorMover, pt, effectiveSpeed, tokens as FloorCreature[], moveOpts)
+    if (check.cost > 0.25 && (!check.blocked || check.clamped)) {
+      setPendingPoint(check.endpoint)
+    } else {
+      setPendingPoint(null)
+    }
+  }
+
+  const confirmMove = (mode: "dispatch" | "stage") => {
+    if (!pendingDestination) return
+    const chosen = pendingDestination
+    setPendingPoint(null)
+    setHoverPoint(null)
+    if (mode === "stage" && onStageMove) onStageMove(chosen)
+    else onMove?.(chosen)
+  }
+
+  const speedLabel = Math.round(effectiveSpeed)
+
   return (
-    <div className={cn(fit ? "flex h-full w-full items-center justify-center" : "aspect-[16/9] w-full", className)}>
-      <svg ref={svgRef} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet" className="block h-full w-full" role="img" aria-label={floor.location || floor.title}>
-        <clipPath id={`${uid}-view`}>
-          <rect x={view.x} y={view.y} width={view.w} height={view.h} />
-        </clipPath>
-        <g clipPath={`url(#${uid}-view)`}>
-          <rect x={view.x} y={view.y} width={view.w} height={view.h} fill={COLORS.ground} />
-          <SolidsLayer solids={floor.solids} />
-          <PlacesLayer places={floor.places} unit={unit} view={view} taken={tokens.map((token) => token.position)} />
-          {/* A stable order: moving a node in the DOM would cut its slide short. */}
-          {tokens.map((token) => (
-            <Token
-              key={token.id}
-              token={token}
-              at={token.position}
-              active={token.id === active}
-              picked={token.id === pickedId}
-              onPick={onPick}
-              feet={activeToken && token.id !== active ? Math.round(between(activeToken.position, token.position)) : undefined}
-              unit={unit}
-              clipId={`${uid}-${token.id.replace(/[^a-zA-Z0-9_-]/g, "")}`}
-            />
-          ))}
-          <ScaleBar view={view} unit={unit} />
-        </g>
-        <rect x={view.x} y={view.y} width={view.w} height={view.h} fill="none" stroke={COLORS.frame} strokeWidth={2} vectorEffect="non-scaling-stroke" />
-      </svg>
+    <div className={cn("flex flex-col", fit ? "h-full w-full min-h-0" : "w-full", className)}>
+      <div className={cn("relative", fit ? "flex min-h-0 flex-1 items-center justify-center" : "aspect-[16/9] w-full")}>
+        <svg
+          ref={svgRef}
+          viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+          preserveAspectRatio="xMidYMid meet"
+          className={cn("block h-full w-full select-none", moveActive && "cursor-crosshair")}
+          role="img"
+          aria-label={moveActive ? `${floor.location || floor.title} — Move mode (${speedLabel} ft remaining)` : floor.location || floor.title}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={handlePointerLeave}
+          onClick={handleSvgClick}
+        >
+          <clipPath id={`${uid}-view`}>
+            <rect x={view.x} y={view.y} width={view.w} height={view.h} />
+          </clipPath>
+          <g clipPath={`url(#${uid}-view)`}>
+            <rect x={view.x} y={view.y} width={view.w} height={view.h} fill={COLORS.ground} />
+            <WaterLayer water={floor.water} />
+            <HazardsLayer hazards={floor.hazards} />
+            {area && <ReachableLayer area={area} />}
+            <SolidsLayer solids={floor.solids} />
+            <PlacesLayer places={floor.places} unit={unit} view={view} taken={tokens.map((token) => token.position)} />
+            {preview && activeToken && <MovePreviewLayer preview={preview} moverSize={sizeOf(activeToken as FloorMover)} locked={Boolean(pendingPoint)} unit={unit} view={view} />}
+            {/* A stable order: moving a node in the DOM would cut its slide short. */}
+            {tokens.map((token) => (
+              <Token
+                key={token.id}
+                token={token}
+                at={token.position}
+                active={token.id === active}
+                picked={token.id === pickedId}
+                threatening={threatIds.has(token.id)}
+                onPick={onPick}
+                nonInteractive={moveActive}
+                feet={activeToken && token.id !== active ? Math.round(between(activeToken.position, token.position)) : undefined}
+                unit={unit}
+                clipId={`${uid}-${token.id.replace(/[^a-zA-Z0-9_-]/g, "")}`}
+              />
+            ))}
+            <ScaleBar view={view} unit={unit} />
+          </g>
+          <rect x={view.x} y={view.y} width={view.w} height={view.h} fill="none" stroke={COLORS.frame} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+        </svg>
+      </div>
+
+      {/* Interactive Move HUD bar: hover preview telemetry & click-to-confirm controls */}
+      {moveMode && (
+        <div
+          className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 border-t border-white/15 bg-black/90 px-3 py-2 font-sans text-xs text-zinc-200"
+          role="status"
+          aria-live="polite"
+        >
+          {!moveActive ? (
+            <span className="text-zinc-400">No movement remaining for the active hero.</span>
+          ) : pendingDestination && preview ? (
+            <>
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-accent-300">
+                  <MapPin className="h-3.5 w-3.5 shrink-0" />
+                  {preview.feet} / {speedLabel} ft
+                </span>
+                <span className="truncate text-zinc-200">{pendingDestination.target.label}</span>
+                {preview.difficultTerrain && (
+                  <span className="rounded-sm border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-4xs uppercase tracking-wide text-amber-200">
+                    Difficult Terrain
+                  </span>
+                )}
+                {preview.swimmingExtraCost ? (
+                  <span className="rounded-sm border border-sky-400/40 bg-sky-500/15 px-1.5 py-0.5 text-4xs uppercase tracking-wide text-sky-200">
+                    Swimming (2×)
+                  </span>
+                ) : preview.swimming ? (
+                  <span className="rounded-sm border border-sky-400/35 bg-sky-500/10 px-1.5 py-0.5 text-4xs uppercase tracking-wide text-sky-200">
+                    Swimming
+                  </span>
+                ) : null}
+                {preview.opportunityAttackers.length > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-sm border border-[#e39a7c]/50 bg-[#e39a7c]/15 px-1.5 py-0.5 text-4xs font-medium text-[#e39a7c]">
+                    <AlertTriangle className="h-3 w-3 shrink-0" />
+                    Opportunity Attack: {preview.opportunityAttackers.map((t) => t.name).join(", ")}
+                  </span>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {onMove && (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    type="button"
+                    onClick={() => confirmMove("dispatch")}
+                    className="h-7 rounded-sm px-2.5 text-xs"
+                  >
+                    <Check className="mr-1 h-3.5 w-3.5" />
+                    {preview.opportunityAttackers.length > 0 ? "Move (OA Risk)" : "Confirm Move"}
+                  </Button>
+                )}
+                {onStageMove && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    type="button"
+                    onClick={() => confirmMove("stage")}
+                    className="h-7 rounded-sm px-2.5 text-xs"
+                  >
+                    Add to Turn
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="plain"
+                  type="button"
+                  onClick={() => setPendingPoint(null)}
+                  className="inline-flex h-7 items-center rounded-sm border border-white/15 px-2 text-xs text-zinc-300 transition-colors hover:border-white/30 hover:text-white"
+                  aria-label="Cancel move selection"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </>
+          ) : preview ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 font-mono text-xs font-semibold",
+                  preview.opportunityAttackers.length > 0
+                    ? "text-[#e39a7c]"
+                    : preview.blocked && !preview.clamped
+                      ? "text-zinc-400"
+                      : preview.clamped
+                        ? "text-amber-300"
+                        : "text-accent-300"
+                )}
+              >
+                <Compass className="h-3.5 w-3.5 shrink-0" />
+                {preview.blocked && !preview.clamped ? "Blocked" : `${preview.feet} / ${speedLabel} ft`}
+              </span>
+              {preview.clamped && (
+                <span className="rounded-sm border border-amber-400/35 bg-amber-500/10 px-1.5 py-0.5 text-4xs text-amber-200">
+                  {preview.fullCost !== undefined ? `Clamped (${Math.round(preview.fullCost)} ft away)` : "Clamped at obstacle"}
+                </span>
+              )}
+              {preview.difficultTerrain && (
+                <span className="rounded-sm border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-4xs uppercase tracking-wide text-amber-200">
+                  Difficult Terrain
+                </span>
+              )}
+              {preview.swimmingExtraCost ? (
+                <span className="rounded-sm border border-sky-400/40 bg-sky-500/15 px-1.5 py-0.5 text-4xs uppercase tracking-wide text-sky-200">
+                  Swimming (2×)
+                </span>
+              ) : preview.swimming ? (
+                <span className="rounded-sm border border-sky-400/35 bg-sky-500/10 px-1.5 py-0.5 text-4xs uppercase tracking-wide text-sky-200">
+                  Swimming
+                </span>
+              ) : null}
+              {preview.opportunityAttackers.length > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-sm border border-[#e39a7c]/50 bg-[#e39a7c]/15 px-1.5 py-0.5 text-4xs font-medium text-[#e39a7c]">
+                  <AlertTriangle className="h-3 w-3 shrink-0" />
+                  Opportunity Attack: {preview.opportunityAttackers.map((t) => t.name).join(", ")}
+                </span>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2 text-zinc-300">
+              <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-action-200">
+                <Compass className="h-3.5 w-3.5 shrink-0" />
+                {speedLabel} ft
+              </span>
+              <span>Hover to preview path · click to pick a move destination</span>
+              {area?.hasDifficultTerrain && (
+                <span className="rounded-sm border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-4xs text-amber-200/90">
+                  Difficult Terrain nearby
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

@@ -1,27 +1,71 @@
 "use client"
 
-import { Heading } from "@d20/ui/typography/heading"
 // The floor plan's two entry points on the turn page, in the grid map panel's chrome: FloorPlanButton is the floating
-// "Map" button below xl, FloorPlanRailPanel the card docked in the right rail. Both expand to the same fullscreen view.
-// With `onPick` the plan's tokens are buttons that pick a character to examine, and the rail's plan no longer expands
-// on a click of its own: the corner button does. `aside` is what the fullscreen view shows beside the plan, such as
-// the plate of the one examined.
+// "Map" button below xl, FloorPlanRailPanel the card docked in the right rail. Both expand to the same fullscreen view
+// (`FloorPlanOverlay`, also exported for StagePlay). With `onPick` the plan's tokens are buttons that pick a character
+// to examine, and the rail's plan no longer expands on a click of its own: the corner button does. With `onMove` or
+// `onStageMove`, a Move toggle shades the active hero's reachable movement zone, previews the path on hover, and
+// confirms/dispatches the destination on click.
 
-import { Maximize2 } from "@d20/ui/pen-icons"
+import type { MoveDestination } from "@d20/gm-core/sheet/floor-move"
+import type { HazardRuntimeState } from "@d20/gm-core/sheet/hazards-state"
+import { Button } from "@d20/ui/button"
+import Parchment from "@d20/ui/graphics/parchment"
+import { Compass, Maximize2 } from "@d20/ui/pen-icons"
+import { Presence } from "@d20/ui/presence"
+import { Heading } from "@d20/ui/typography/heading"
+import { textShadow } from "@d20/ui/typography/styles"
 import { type AnimationEvent, type CSSProperties, type ReactNode, useEffect, useState } from "react"
 import { createPortal } from "react-dom"
-import Parchment from "@d20/ui/graphics/parchment"
-import { textShadow } from "@d20/ui/typography/styles"
-import { Button } from "@d20/ui/button"
-import { Presence } from "@d20/ui/presence"
 import { cn } from "@/lib/utils"
-import { FloorPlan } from "./floor-plan"
+import { findCurrentActor, isDown } from "@/lib/utils/turn-actors"
+import { FloorPlan, remainingSpeedOf } from "./floor-plan"
 import type { FloorToken, FloorView } from "./view"
 
-type PlanProps = { floor: FloorView; characters: readonly FloorToken[]; activeId?: string; title?: string; pickedId?: string; onPick?: (id: string) => void; aside?: ReactNode }
+export type PlanProps = {
+  floor: FloorView
+  characters: readonly FloorToken[]
+  activeId?: string
+  title?: string
+  pickedId?: string
+  onPick?: (id: string) => void
+  aside?: ReactNode
+  /** Remaining movement speed in feet for the active hero. Derived from sheet/statBlock when omitted. */
+  remainingSpeed?: number
+  /** Whether combat rules (Opportunity Attacks) apply. Defaults to true. */
+  fight?: boolean
+  /** Whether the active hero has Disengaged this turn. */
+  disengaged?: boolean
+  /** Dynamic ground hazards/surfaces for difficult terrain & frozen water. */
+  hazards?: Partial<HazardRuntimeState>
+  /** Controlled Move mode state. Uncontrolled with a built-in Move toggle button when omitted. */
+  moveMode?: boolean
+  /** Initial uncontrolled Move mode state when `moveMode` is omitted. */
+  defaultMoveMode?: boolean
+  onMoveModeChange?: (active: boolean) => void
+  /** Dispatches a confirmed move destination into the active turn. */
+  onMove?: (destination: MoveDestination) => void
+  /** Optional: stages a confirmed move into the active turn prompt so the player can pair it with an action. */
+  onStageMove?: (destination: MoveDestination) => void
+}
+
+function useMoveToggle(props: Pick<PlanProps, "characters" | "activeId" | "remainingSpeed" | "moveMode" | "defaultMoveMode" | "onMoveModeChange" | "onMove" | "onStageMove">) {
+  const [localMove, setLocalMove] = useState(Boolean(props.moveMode ?? props.defaultMoveMode))
+  const controlled = props.moveMode !== undefined
+  const active = props.activeId ?? findCurrentActor(props.characters as (FloorToken & { initiative?: number })[])?.id
+  const activeToken = props.characters.find((character) => character.id === active && Boolean(character.position) && !character.fled)
+  const speed = remainingSpeedOf(activeToken, props.characters, props.remainingSpeed)
+  const canMove = Boolean((props.onMove || props.onStageMove) && activeToken && !isDown(activeToken) && speed > 0)
+  const moveMode = canMove && (controlled ? Boolean(props.moveMode) : localMove)
+  const setMoveMode = (next: boolean) => {
+    if (!controlled) setLocalMove(next)
+    props.onMoveModeChange?.(next)
+  }
+  return { canMove, speed: Math.round(speed), moveMode, setMoveMode }
+}
 
 // `className`, `style` and `onAnimationEnd` go to the overlay itself, so a Presence around it can animate it in and out.
-function FloorPlanOverlay({
+export function FloorPlanOverlay({
   floor,
   characters,
   activeId,
@@ -29,24 +73,76 @@ function FloorPlanOverlay({
   pickedId,
   onPick,
   aside,
+  remainingSpeed,
+  fight,
+  disengaged,
+  hazards,
+  moveMode: moveModeProp,
+  defaultMoveMode,
+  onMoveModeChange,
+  onMove,
+  onStageMove,
   onClose,
   className,
   style,
   onAnimationEnd,
 }: PlanProps & { onClose: () => void; className?: string; style?: CSSProperties; onAnimationEnd?: (event: AnimationEvent<HTMLElement>) => void }) {
+  const { canMove, speed, moveMode, setMoveMode } = useMoveToggle({
+    characters,
+    activeId,
+    remainingSpeed,
+    moveMode: moveModeProp,
+    defaultMoveMode,
+    onMoveModeChange,
+    onMove,
+    onStageMove,
+  })
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose()
+      if (event.key === "Escape" && !event.defaultPrevented) onClose()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [onClose])
+
+  const handleMove = onMove
+    ? (destination: MoveDestination) => {
+        onMove(destination)
+        onClose()
+      }
+    : undefined
+
+  const handleStageMove = onStageMove
+    ? (destination: MoveDestination) => {
+        onStageMove(destination)
+        onClose()
+      }
+    : undefined
 
   // Portalled to <body> above the turn page's fixed chrome, as the grid map's overlay is.
   return createPortal(
     <div className={cn("fixed inset-0 z-alert flex flex-col bg-black/95", className)} style={style} onAnimationEnd={onAnimationEnd}>
       <header className="relative flex flex-none items-center justify-center px-5 py-5">
         <div className="pointer-events-none absolute left-0 right-0 top-1/2 h-[1px] -translate-y-1/2 bg-[url('/images/app/art/texture-line.png')] bg-blend-lighten opacity-50" />
+        {canMove && (
+          <Button
+            variant="plain"
+            type="button"
+            onClick={() => setMoveMode(!moveMode)}
+            aria-pressed={moveMode}
+            className={cn(
+              "absolute left-4 top-1/2 inline-flex -translate-y-1/2 items-center gap-2 rounded-sm border px-3 py-1.5 font-sans text-xs font-medium tracking-wide transition-colors sm:left-10",
+              moveMode
+                ? "border-action-400 bg-action-600/35 text-action-100"
+                : "border-zinc-600 bg-black text-zinc-200 hover:border-accent-500 hover:text-accent-200"
+            )}
+          >
+            <Compass className="h-3.5 w-3.5" />
+            <span>{moveMode ? "Move On" : "Move"}</span>
+            <span className="font-mono text-4xs opacity-85">{speed} ft</span>
+          </Button>
+        )}
         <Heading variant="h4" as="h2" className="relative z-[11] rounded-sm border border-white/20 bg-gradient-to-t from-accent-950 via-accent-950 to-accent-800 px-6 py-1.5 text-center contrast-[1.2] saturate-[.4] ring-4 ring-black sm:px-8 sm:py-2 sm:ring-8">
           <Parchment />
           <span style={textShadow}>{title || floor.location || floor.title}</span>
@@ -63,7 +159,22 @@ function FloorPlanOverlay({
         </Button>
       </header>
       <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-4">
-        <FloorPlan floor={floor} characters={characters} activeId={activeId} pickedId={pickedId} onPick={onPick} fit className="max-h-full" />
+        <FloorPlan
+          floor={floor}
+          characters={characters}
+          activeId={activeId}
+          pickedId={pickedId}
+          onPick={onPick}
+          moveMode={moveMode}
+          remainingSpeed={remainingSpeed}
+          fight={fight}
+          disengaged={disengaged}
+          hazards={hazards}
+          onMove={handleMove}
+          onStageMove={handleStageMove}
+          fit
+          className="max-h-full"
+        />
         {aside}
       </div>
     </div>,
@@ -93,17 +204,52 @@ export function FloorPlanButton(props: PlanProps) {
 /** Right-rail card: the desktop entry point, docked with the chat. */
 export function FloorPlanRailPanel({ className, ...props }: PlanProps & { className?: string }) {
   const [open, setOpen] = useState(false)
+  const { canMove, speed, moveMode, setMoveMode } = useMoveToggle(props)
+  const interactiveCanvas = Boolean(props.onPick || moveMode)
   return (
     <>
       <div className={cn("overflow-hidden rounded-xl bg-black/40 ring ring-primary-700", className)}>
         <div className="flex items-center justify-between gap-2 px-3 py-2">
           <Heading variant="h5" as="h3" className="truncate">{props.title || props.floor.location || props.floor.title}</Heading>
-          <Button variant="plain" type="button" onClick={() => setOpen(true)} className="rounded p-1 text-zinc-300 transition-[color,background-color,scale] duration-150 ease-snap hover:bg-white/10 hover:text-accent-200 active:scale-90" aria-label="Expand map">
-            <Maximize2 className="h-4 w-4" />
-          </Button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {canMove && (
+              <Button
+                variant="plain"
+                type="button"
+                onClick={() => setMoveMode(!moveMode)}
+                aria-pressed={moveMode}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-sans text-4xs font-medium tracking-wide transition-colors",
+                  moveMode
+                    ? "border-action-400 bg-action-600/35 text-action-100"
+                    : "border-white/20 bg-white/5 text-zinc-200 hover:border-accent-400/60 hover:text-accent-200"
+                )}
+              >
+                <Compass className="h-3 w-3" />
+                <span>Move</span>
+                <span className="font-mono opacity-80">{speed}ft</span>
+              </Button>
+            )}
+            <Button variant="plain" type="button" onClick={() => setOpen(true)} className="rounded p-1 text-zinc-300 transition-[color,background-color,scale] duration-150 ease-snap hover:bg-white/10 hover:text-accent-200 active:scale-90" aria-label="Expand map">
+              <Maximize2 className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
-        {props.onPick ? (
-          <FloorPlan floor={props.floor} characters={props.characters} activeId={props.activeId} pickedId={props.pickedId} onPick={props.onPick} />
+        {interactiveCanvas ? (
+          <FloorPlan
+            floor={props.floor}
+            characters={props.characters}
+            activeId={props.activeId}
+            pickedId={props.pickedId}
+            onPick={props.onPick}
+            moveMode={moveMode}
+            remainingSpeed={props.remainingSpeed}
+            fight={props.fight}
+            disengaged={props.disengaged}
+            hazards={props.hazards}
+            onMove={props.onMove}
+            onStageMove={props.onStageMove}
+          />
         ) : (
           <Button variant="plain" type="button" onClick={() => setOpen(true)} className="group block w-full cursor-zoom-in transition-opacity duration-100 active:opacity-80" aria-label="Expand encounter map">
             <FloorPlan floor={props.floor} characters={props.characters} activeId={props.activeId} className="transition-[filter] duration-150 group-hover:brightness-110" />
@@ -111,7 +257,7 @@ export function FloorPlanRailPanel({ className, ...props }: PlanProps & { classN
         )}
       </div>
       <Presence show={open} motion="fade" asChild>
-        <FloorPlanOverlay {...props} onClose={() => setOpen(false)} />
+        <FloorPlanOverlay {...props} moveMode={moveMode} onMoveModeChange={setMoveMode} onClose={() => setOpen(false)} />
       </Presence>
     </>
   )

@@ -19,6 +19,7 @@ import { chargedFeet, escapeFrom, strengthAndProficiency } from "../sheet/hit-ri
 import { itemCastingWords, menuId } from "../sheet/item-use"
 import { itemBonusParts, itemName, itemWords } from "../sheet/items"
 import { ROOM_SPOTS } from "../sheet/room"
+import { decodeMoveTarget } from "../sheet/floor-move"
 import { type MoveAsk, type Moved, mayHide, moveBudget, takeMove, takeTeleport, withMove } from "../sheet/moves"
 import type { EncounterFloor } from "../sheet/placement"
 import { prepareReady, READY_TRIGGERS, type ReadyAction, type ReadyTrigger } from "../sheet/ready"
@@ -870,7 +871,16 @@ ${
       .map((p) => `${p.id} (${p.name}, ${options!.attitudes![p.id]})`)
     return tracked.length ? `\nNPC attitudes (SRD Influence): ${tracked.join(", ")}. For "persuasion" aimed at one of them, set "target" to their id so the game applies their attitude.` : ""
   })()
-}${options?.target ? `\nPlayer clicked on stage: ${options.target.kind} "${options.target.id}" (${options.target.label}).` : ""}
+}${
+  options?.target
+    ? (() => {
+        const picked = options.target.kind === "place" ? decodeMoveTarget(options.target.id) : undefined
+        return picked
+          ? `\nPlayer picked a move destination on the tactical floor map: (${picked.x}, ${picked.y}) (${options.target.label}). The engine resolves this exact movement automatically.`
+          : `\nPlayer clicked on stage: ${options.target.kind} "${options.target.id}" (${options.target.label}).`
+      })()
+    : ""
+}
 Action: "${action}"
 `
 
@@ -1102,8 +1112,11 @@ Action: "${action}"
       if (outOfFight) also.fight = false
       // The move, made before the action: to the place or the one named, or away from one. With Dash the whole turn is
       // movement. An attack in melee may close with its target instead, which is settled where the attack is.
+      // When the player picked an exact destination on the tactical floor map, resolve that move directly.
+      const pickedPoint = options?.target?.kind === "place" ? decodeMoveTarget(options.target.id) : undefined
       // When the player clicked a stage hotspot or NPC out of combat and the model left moveTo blank, walk there.
       const clickedMove =
+        !pickedPoint &&
         outOfFight &&
         options?.target &&
         !pick.moveTo?.trim() &&
@@ -1111,7 +1124,9 @@ Action: "${action}"
         (floor?.places.some((p) => p.id === options.target!.id) || others.some((o) => o.id === options.target!.id))
           ? options.target.id
           : undefined
-      const ask: MoveAsk = { to: pick.moveTo?.trim() || clickedMove || undefined, away: pick.moveAway?.trim() || undefined, feet: pick.moveFeet, ...(pick.moveSpot ? { spot: pick.moveSpot } : {}) }
+      const ask: MoveAsk = pickedPoint
+        ? { at: pickedPoint }
+        : { to: pick.moveTo?.trim() || clickedMove || undefined, away: pick.moveAway?.trim() || undefined, feet: pick.moveFeet, ...(pick.moveSpot ? { spot: pick.moveSpot } : {}) }
       // Dash, as the action or with a Bonus Action that moves as one (Cunning Action).
       const usedRule = bonusRuleFor(character, used?.id)
       const dash = (pick.check === "dash" && !actionUsed) || !!usedRule?.dash

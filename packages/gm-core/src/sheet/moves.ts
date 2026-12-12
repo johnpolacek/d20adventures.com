@@ -46,7 +46,7 @@ import type { TurnEffect } from "./turn-effect"
  * than some feet. With `spot` it goes to that spot of a room (./room `RoomSpot`): the room `to` names, or the one the
  * mover stands in, and as far from `away` as that spot goes.
  */
-export type MoveAsk = { to?: string; away?: string; feet?: number; spot?: RoomSpot; jump?: JumpKind; running?: boolean }
+export type MoveAsk = { to?: string; away?: string; feet?: number; spot?: RoomSpot; jump?: JumpKind; running?: boolean; at?: Point }
 
 /**
  * The spot of a room a move asks for, as a place to go to: in the room of the place or the one `to` names, else the
@@ -229,8 +229,8 @@ export function takeMove(args: {
     const watchers = args.others.filter((other) => args.hide?.from.includes(other.id) && other.position && !isAway(other))
     const enemies = watchers.map((other) => other.position as Point)
     const areas = floorAreas(everyone)
-    // The place named, when the move gets them all the way there and it hides them: the story said they hide there.
-    const hideDest = place ? stepOutsideFire(place.at, from, staticFires) : undefined
+    // The place or map coordinate named, when the move gets them all the way there and it hides them: the story said they hide there.
+    const hideDest = ask.at ? stepOutsideFire(ask.at, from, staticFires) : place ? stepOutsideFire(place.at, from, staticFires) : undefined
     const there = hideDest ? walk(walkFloor, from, hideDest, budget, { others: standing, rough, climb, swim: { speed, into: inWater(floor.water, hideDest), frozen }, walker, crowd: crowd() }) : undefined
     const reached =
       there &&
@@ -245,7 +245,7 @@ export function takeMove(args: {
   const toward = someone(ask.to) ?? (!place && !ask.away ? someone(args.close?.target) : undefined)
   const fleeing = !place && !toward ? someone(ask.away) : undefined
   if (ask.jump) {
-    const dest = place?.at ?? toward?.position ?? (fleeing?.position ? pushed(from, fleeing.position, budget) : undefined)
+    const dest = ask.at ?? place?.at ?? toward?.position ?? (fleeing?.position ? pushed(from, fleeing.position, budget) : undefined)
     const moverId = args.mover.id ?? "mover"
     const jumped = resolveJump({
       characters: [
@@ -269,7 +269,10 @@ export function takeMove(args: {
     }
   }
   let walked: ReturnType<typeof walk> | undefined
-  if (place) {
+  if (ask.at) {
+    const dest = stepOutsideFire(ask.at, from, staticFires)
+    walked = walk(walkFloor, from, dest, budget, { others: standing, rough, climb, swim: { speed, into: true, frozen }, walker, crowd: crowd() })
+  } else if (place) {
     const dest = stepOutsideFire(place.at, from, staticFires)
     walked = walk(walkFloor, from, dest, budget, { others: standing, rough, climb, swim: { speed, into: inWater(floor.water, dest), frozen }, walker, crowd: crowd() })
   } else if (toward?.position) {
@@ -460,6 +463,7 @@ export function takeTeleport(args: { floor: EncounterFloor; mover: Standing; oth
   const most = Math.min(args.feet, reach, args.ask.feet !== undefined && args.ask.feet > 0 ? args.ask.feet : Number.POSITIVE_INFINITY)
   // Beside one named, on the mover's side of them.
   const goal =
+    args.ask.at ??
     place?.at ??
     (toward?.position ? moveToward(toward.position, from, Math.min(stopShortFor(sizeOf(args.mover), sizeOf(toward)), between(from, toward.position))).at : undefined) ??
     (fleeing?.position ? pushed(from, fleeing.position, most) : undefined)

@@ -1,6 +1,7 @@
 "use server"
 
 import { auth } from "@clerk/nextjs/server"
+import type { ReplyTarget } from "@d20/gm-core/sheet/encounter-mode"
 import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
 import { tradeActionSchema } from "@d20/gm-core/sheet/merchants"
 import { levelUpChoicesSchema } from "@d20/gm-core/sheet/milestone"
@@ -17,7 +18,7 @@ import type { Adventure } from "@/types/adventure"
 import type { PC } from "@/types/character"
 
 // A reply in the player's own words. The GM writes it into the story as the hero's beats.
-export async function processPlayerReply(args: { turnId: Id<"turns">; characterId: string; playerInput: string }) {
+export async function processPlayerReply(args: { turnId: Id<"turns">; characterId: string; playerInput: string; target?: ReplyTarget }) {
   await refuseHostedTurn(args.turnId)
   return createServerCore().processPlayerReply(args)
 }
