@@ -38,6 +38,7 @@ import { spiritGuardians } from "./spirit-guardians"
 import { spiritualWeapon } from "./spiritual-weapon"
 import { summons } from "./summons"
 import { divineWord, powerWordKill, powerWordStun } from "./thresholds"
+import { toldConjuresWallsSpells } from "./told-conjures-walls"
 import { toldControlSpells } from "./told-control"
 import { toldDamageSpells } from "./told-damage"
 import { toldWardsBuffsSpells } from "./told-wards-buffs"
@@ -161,6 +162,7 @@ export const spellMechanics = (): readonly SpellRules[] => [
   ...toldDamageSpells,
   ...toldControlSpells,
   ...toldWardsBuffsSpells,
+  ...toldConjuresWallsSpells,
 ]
 
 useSpellMechanics(spellMechanics)

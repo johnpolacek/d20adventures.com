@@ -65,7 +65,7 @@ export function armorClassWithSpellsParts(
   let parts = [...baseParts]
   let total = parts.reduce((sum, part) => sum + part.value, 0)
   const unarmoredItems = unarmored ? unarmored.itemParts.reduce((sum, part) => sum + part.value, 0) : 0
-  for (const { spell } of effectsOf(character)) {
+  for (const { effect, spell } of effectsOf(character)) {
     if (spell.ac?.base !== undefined && unarmored) {
       const candidate = spell.ac.base + unarmored.dexterityModifier + unarmoredItems
       if (candidate > total) {
@@ -79,15 +79,15 @@ export function armorClassWithSpellsParts(
     }
   }
   // A floor on the Armor Class before bonuses: Barkskin's 17 "if its AC is lower than that".
-  for (const { spell } of effectsOf(character)) {
+  for (const { effect, spell } of effectsOf(character)) {
     if (spell.ac?.minimum !== undefined && spell.ac.minimum > total) {
       total = spell.ac.minimum
       parts = [{ from: spell.name, value: spell.ac.minimum }]
     }
   }
   // What a spell adds or takes away, from its text (Shield of Faith's +2, Slow's −2).
-  for (const { spell } of effectsOf(character)) {
-    const delta = (spell.ac?.bonus ?? 0) - (heldRule(spell.id)?.armorClassLess ?? 0)
+  for (const { effect, spell } of effectsOf(character)) {
+    const delta = (spell.ac?.bonus ?? 0) + (heldRule(spell.id)?.armorClassBonus?.(effect) ?? 0) - (heldRule(spell.id)?.armorClassLess ?? 0)
     if (delta !== 0) {
       total += delta
       parts.push({ from: spell.name, value: delta })
@@ -102,13 +102,13 @@ export function armorClassWithSpellsParts(
  */
 export function armorClassWithSpells(character: Bearer, armorClass: number, unarmored?: { dexterityModifier: number }): number {
   let total = armorClass
-  for (const { spell } of effectsOf(character)) {
+  for (const { effect, spell } of effectsOf(character)) {
     if (spell.ac?.base !== undefined && unarmored) total = Math.max(total, spell.ac.base + unarmored.dexterityModifier)
   }
   // A floor on the Armor Class before bonuses: Barkskin's 17 "if its AC is lower than that".
   for (const { spell } of effectsOf(character)) if (spell.ac?.minimum !== undefined) total = Math.max(total, spell.ac.minimum)
   // What a spell takes away, from its text (./spell-rules `armorClassLess`): Slow's 2.
-  for (const { spell } of effectsOf(character)) total += (spell.ac?.bonus ?? 0) - (heldRule(spell.id)?.armorClassLess ?? 0)
+  for (const { effect, spell } of effectsOf(character)) total += (spell.ac?.bonus ?? 0) + (heldRule(spell.id)?.armorClassBonus?.(effect) ?? 0) - (heldRule(spell.id)?.armorClassLess ?? 0)
   return total
 }
 
@@ -203,7 +203,10 @@ export const stillBySpell = (character: Bearer): boolean =>
 
 /** Whether a spell on a character bars them from casting this spell (Befuddlement, Silence on Verbal spells). */
 export const spellBarsCasting = (character: Bearer, spell?: Spell): string | undefined => {
-  const found = effectsOf(character).find(({ spell: held }) => !!heldRule(held.id)?.barsCasting)
+  const found = effectsOf(character).find(({ effect, spell: held }) => {
+    const rule = heldRule(held.id)?.barsCasting
+    return typeof rule === "function" ? rule(effect) : !!rule
+  })
   if (found) return `${character.name ?? "This character"} is affected by ${found.spell.name} and cannot cast spells or take the Magic action.`
   if (spell?.components?.verbal) {
     const silenced = effectsOf(character).find(({ effect, spell: held }) => {
@@ -525,7 +528,7 @@ export function attackModesFromSpells(attacker: Bearer, target: Bearer): ModeSou
     const side = typeof rawSide === "function" ? rawSide(effect) : rawSide
     if (side) found.push({ mode: side, from: spell.name })
     // By who attacks: Protection from Evil and Good against a Fiend.
-    const from = heldRule(spell.id)?.attackedFrom?.(attacker)
+    const from = heldRule(spell.id)?.attackedFrom?.(attacker, effect)
     if (from) found.push({ mode: from, from: spell.name })
   }
   for (const { effect, spell } of effectsOf(attacker)) {

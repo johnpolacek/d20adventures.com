@@ -29,5 +29,5 @@ test("every spell a rule names is one of the SRD's, and no two files fill the sa
   // Spirit Guardians, the areas on the floor as turns end, as they drift and as turns start, then Vitriolic Sphere's later
   // burn, Flesh to Stone's and Contagion's counts, and Regenerate's hit point and Power Word Stun's save, and Ensnaring
   // Strike's burn, Find Steed's end with its rider, Conjure Woodland Beings' spirits, and Blink's Ethereal Plane roll.
-  assert.equal(roundRules().length, 31)
+  assert.equal(roundRules().length, 32)
 })

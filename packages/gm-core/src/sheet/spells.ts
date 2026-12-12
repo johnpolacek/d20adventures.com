@@ -930,6 +930,7 @@ export function castSpell<T extends Castee>(args: {
     slot,
     again: !!args.again,
     ...(choice ? { choice } : {}),
+    ...(pickedType ? { damageType: pickedType } : {}),
     ...(args.at ? { at: args.at } : {}),
     ...(args.to ? { to: args.to } : {}),
     ...(args.floor ? { floor: args.floor } : {}),

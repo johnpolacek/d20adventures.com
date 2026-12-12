@@ -257,6 +257,23 @@ const RUN = new Set([
   "time-stop",
   "gentle-repose",
   "forbiddance",
+  // Conjurations, summons, walls, and force/control hazards (./spell-mechanics/told-conjures-walls).
+  "arcane-hand",
+  "conjure-minor-elementals",
+  "conjure-elemental",
+  "conjure-fey",
+  "conjure-celestial",
+  "faithful-hound",
+  "create-undead",
+  "wall-of-ice",
+  "wall-of-stone",
+  "prismatic-wall",
+  "resilient-sphere",
+  "reverse-gravity",
+  "forcecage",
+  "telekinesis",
+  "antipathy-sympathy",
+  "magic-circle",
 ])
 
 /**

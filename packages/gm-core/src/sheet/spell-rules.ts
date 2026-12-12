@@ -280,12 +280,14 @@ export type HeldRules = {
   attacksAgainst?: (effect: SpellEffect, target: Bearer) => "advantage" | "disadvantage" | undefined
   /** Extra damage the caster deals when hitting a creature bearing this effect (Bestow Curse's +1d8 Necrotic). */
   extraDamageFromCaster?: (effect: SpellEffect) => { dice: string; type: DamageTypeId } | undefined
-  /** Advantage or Disadvantage on attack rolls against its bearer by this attacker: Protection from Evil and Good's Disadvantage on a Fiend's. */
-  attackedFrom?: (attacker: Bearer) => "advantage" | "disadvantage" | undefined
+  /** Advantage or Disadvantage on attack rolls against its bearer by this attacker: Protection from Evil and Good's Disadvantage on a Fiend's, Magic Circle's chosen type. */
+  attackedFrom?: (attacker: Bearer, effect?: SpellEffect) => "advantage" | "disadvantage" | undefined
   /** It is spent by the next attack roll it changes. */
   once?: true
   /** Ends on the bearer's next attack roll when this returns true (Ray of Enfeeblement's glancing Disadvantage). */
   endsOnAttack?: true | ((effect: SpellEffect) => boolean)
+  /** What it adds to its bearer's Armor Class dynamically, by the effect (Arcane Hand's Interposing Hand +2 Half Cover). */
+  armorClassBonus?: (effect: SpellEffect) => number
   /** What it takes from its bearer's Armor Class: Slow's 2. */
   armorClassLess?: number
   /** Saves its bearer makes with Advantage: Haste on Dexterity. "death" is a Death Saving Throw. */
@@ -304,8 +306,8 @@ export type HeldRules = {
   revealsInvisible?: true
   /** Its bearer cannot benefit from the Invisible condition against the spell's caster (Mind Spike). */
   revealsInvisibleToCaster?: true
-  /** Its bearer cannot cast spells or take the Magic action while held (Befuddlement). */
-  barsCasting?: true
+  /** Its bearer cannot cast spells or take the Magic action while held (Befuddlement, Forcecage box). */
+  barsCasting?: true | ((effect: SpellEffect) => boolean)
   /** Its bearer cannot cast spells that include a Verbal component while held (Silence). */
   barsVerbalCasting?: true | ((effect: SpellEffect) => boolean)
   /** Light shed by the spell's bearer (radius in feet): Shining Smite (5/5), Faerie Fire / Starry Wisp (0/10). */
@@ -458,6 +460,8 @@ export type CastContext = {
   again: boolean
   /** What the caster chose for it (`choice`). */
   choice?: string
+  /** Optional damage type picked by the caster (e.g., Forbiddance's Radiant or Necrotic). */
+  damageType?: DamageTypeId
   find: (id: string) => Castee | undefined
   put: (after: Castee) => void
   harm: Harm[]
