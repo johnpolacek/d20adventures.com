@@ -19,6 +19,7 @@ export type Picks = {
   featSkills: string[]
   expertise: Record<string, string[]>
   skills: string[]
+  tools: string[]
   featureChoices: Record<string, string>
   optionCantrips: Record<string, string[]>
   /** All the picks of a feature that takes several, by the feature's id: those kept, and those added. */
@@ -38,6 +39,7 @@ export function emptyPicks(options: LevelUpOptions): Picks {
     featSkills: [],
     expertise: {},
     skills: [],
+    tools: [],
     featureChoices: {},
     optionCantrips: {},
     featurePicks: Object.fromEntries((options.featurePicks ?? []).map((offer) => [offer.feature.id, offer.picked.map((pick) => ({ ...pick }))])),
@@ -62,8 +64,8 @@ const optionOf = (options: LevelUpOptions, picks: Picks, feature: string) =>
 /** The spells a Wizard may prepare from: those of the level's list that are in the spellbook, with what this level writes into it. */
 export function preparable(options: LevelUpOptions, book: readonly string[] | undefined, picks: Picks): (Named & { level: number; list?: string })[] {
   const from = options.spells?.from ?? []
-  if (!book) return from
-  const pages = new Set([...book, ...picks.spellbook])
+  if (!options.spellbook && options.classId !== "wizard") return from
+  const pages = new Set([...(book ?? []), ...picks.spellbook])
   return from.filter((spell) => pages.has(spell.id))
 }
 
@@ -164,6 +166,7 @@ export function missing(options: LevelUpOptions, picks: Picks, prepared?: readon
   }
   for (const entry of options.expertise ?? []) short(picks.expertise[entry.feature.id]?.length ?? 0, Math.min(entry.count, entry.from.length), "Expertise skill", "Expertise skills")
   if (options.skills) short(picks.skills.length, Math.min(options.skills.count, options.skills.from.length), "skill", "skills")
+  if (options.tools) short(picks.tools.length, Math.min(options.tools.count, options.tools.from.length), "tool", "tools")
   for (const entry of options.featureChoices ?? []) {
     const option = optionOf(options, picks, entry.feature.id)
     if (!option) left.push(entry.feature.name)
@@ -194,14 +197,15 @@ export function missing(options: LevelUpOptions, picks: Picks, prepared?: readon
   return left
 }
 
-/** The picks as the engine takes them. */
-export function toChoices(options: LevelUpOptions, picks: Picks): LevelUpChoices {
+/** The picks as the engine takes them. Pass `primaryClass` so single-class levels omit `class` for backwards compatibility. */
+export function toChoices(options: LevelUpOptions, picks: Picks, primaryClass?: string): LevelUpChoices {
   const feat = featOf(options, picks)
   const optionCantrips = (options.featureChoices ?? []).flatMap((entry) => (optionOf(options, picks, entry.feature.id)?.cantrips ? (picks.optionCantrips[entry.feature.id] ?? []) : []))
   const cantrips = [...picks.cantrips, ...optionCantrips]
   const expertise = (options.expertise ?? []).flatMap((entry) => picks.expertise[entry.feature.id] ?? [])
   const abilities = Object.fromEntries(Object.entries(picks.abilities).filter(([, amount]) => amount))
   return {
+    ...(primaryClass && options.classId !== primaryClass ? { class: options.classId } : {}),
     ...(options.subclass && picks.subclass ? { subclass: picks.subclass } : {}),
     ...(feat ? { feat: feat.id } : {}),
     ...(feat?.abilityScoreIncrease && Object.keys(abilities).length ? { abilities } : {}),
@@ -209,6 +213,7 @@ export function toChoices(options: LevelUpOptions, picks: Picks): LevelUpChoices
     ...(feat?.skillPicks ? { featPicks: { skills: picks.featSkills } } : {}),
     ...(expertise.length ? { expertise } : {}),
     ...(options.skills && picks.skills.length ? { skills: picks.skills } : {}),
+    ...(options.tools && picks.tools.length ? { tools: picks.tools } : {}),
     ...(Object.keys(picks.featureChoices).length ? { featureChoices: picks.featureChoices } : {}),
     ...(options.featurePicks?.length ? { featurePicks: picks.featurePicks } : {}),
     ...(cantrips.length ? { cantrips } : {}),
@@ -238,6 +243,7 @@ export function fromChoices(options: LevelUpOptions, choices: LevelUpChoices): P
     featSpell: choices.featPicks?.spell,
     featSkills: [...(choices.featPicks?.skills ?? [])],
     skills: [...(choices.skills ?? [])],
+    tools: [...(choices.tools ?? [])],
     featureChoices: { ...choices.featureChoices },
     featurePicks: { ...picks.featurePicks, ...choices.featurePicks },
     cantrips: [...(choices.cantrips ?? [])],

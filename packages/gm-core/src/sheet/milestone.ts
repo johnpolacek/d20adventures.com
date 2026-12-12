@@ -1,4 +1,4 @@
-import { type AbilityId, abilityIds, classIdSchema, idSchema, type SkillId, skillIdSchema } from "@d20/srd"
+import { type AbilityId, abilityIds, type ClassId, classIdSchema, idSchema, type SkillId, skillIdSchema } from "@d20/srd"
 import { classFeatureById } from "@d20/srd/class-features"
 import { classById } from "@d20/srd/classes"
 import { z } from "zod"
@@ -20,6 +20,7 @@ import { spellById, spellLabel } from "./spells"
 const raise = z.number().int().min(1).max(2)
 /** A player's choices for a level, as a host receives them. `levelUp` checks what they mean. */
 export const levelUpChoicesSchema = z.strictObject({
+  class: classIdSchema.optional(),
   subclass: idSchema.optional(),
   feat: idSchema.optional(),
   abilities: z.strictObject({ str: raise, dex: raise, con: raise, int: raise, wis: raise, cha: raise }).partial().optional(),
@@ -29,6 +30,7 @@ export const levelUpChoicesSchema = z.strictObject({
     .optional(),
   expertise: z.array(skillIdSchema).optional(),
   skills: z.array(skillIdSchema).optional(),
+  tools: z.array(idSchema).optional(),
   featureChoices: z.record(idSchema, idSchema).optional(),
   featurePicks: z.record(idSchema, z.array(featurePickSchema)).optional(),
   cantrips: z.array(idSchema).optional(),
@@ -151,15 +153,17 @@ function filledBook(book: NonNullable<PicksOffer["options"][number]["book"]>, sp
  * class's subclass, an Ability Score Improvement into the class's main ability, the class's recommended Epic Boon at
  * level 19 with its point in the same, the first of each other choice, and the highest spells the engine resolves.
  */
-export function autoChoices(sheet: Sheet): LevelUpChoices {
-  const options = levelUpOptions(sheet)
+export function autoChoices(sheet: Sheet, targetClass?: ClassId): LevelUpChoices {
+  const clsId = targetClass ?? sheet.class
+  const options = levelUpOptions(sheet, clsId)
   const choices: LevelUpChoices = {}
+  if (clsId !== sheet.class) choices.class = clsId
   if (options.subclass?.length) choices.subclass = options.subclass[0].id
 
   // The feat the feature names or recommends, which the offer puts first: Ability Score Improvement, or an Epic Boon.
   const increase = options.feat?.feats.find((feat) => feat.abilityScoreIncrease)
   if (options.feat && increase?.abilityScoreIncrease) {
-    const primary = classById.get(sheet.class)?.primaryAbility
+    const primary = classById.get(clsId)?.primaryAbility
     const main: AbilityId[] = primary ? ("all" in primary ? primary.all : primary.any) : []
     const allowed = increase.abilityScoreIncrease.from
     const order = [...new Set<AbilityId>([...[...main].sort((a, b) => sheet.abilityScores[b] - sheet.abilityScores[a]), "con", ...abilityIds])].filter((ability) => allowed.includes(ability))
@@ -187,16 +191,23 @@ export function autoChoices(sheet: Sheet): LevelUpChoices {
   }
   if (options.expertise) choices.expertise = options.expertise.flatMap((entry) => first(best(entry.from), entry.count)) as LevelUpChoices["expertise"]
   if (options.skills) choices.skills = first(best(options.skills.from), options.skills.count) as LevelUpChoices["skills"]
+  if (options.tools) choices.tools = first(options.tools.from, options.tools.count)
   if (options.featureChoices)
     choices.featureChoices = Object.fromEntries(
       options.featureChoices.flatMap((entry) => (entry.options.find((option) => !option.cantrips) ? [[entry.feature.id, (entry.options.find((option) => !option.cantrips) as { id: string }).id]] : []))
     )
-  if (options.cantrips) choices.cantrips = first([...options.cantrips.from].sort(spellOrder), options.cantrips.count)
+  if (options.cantrips) {
+    const heldCantrips = new Set(deriveSheet(sheet).cantrips)
+    choices.cantrips = first(
+      [...options.cantrips.from].sort((a, b) => Number(heldCantrips.has(a.id)) - Number(heldCantrips.has(b.id)) || spellOrder(a, b)),
+      options.cantrips.count
+    )
+  }
   if (options.featurePicks) {
     const known = [...(sheet.cantrips ?? []), ...(choices.cantrips ?? [])]
     const derived = deriveSheet(sheet)
     const spells = [...derived.cantrips, ...derived.preparedSpells, ...(choices.cantrips ?? [])]
-    choices.featurePicks = Object.fromEntries(options.featurePicks.map((offer) => [offer.feature.id, autoPicks(offer, options.level, known, derived.feats, spells)]))
+    choices.featurePicks = Object.fromEntries(options.featurePicks.map((offer) => [offer.feature.id, autoPicks(offer, options.classLevel, known, derived.feats, spells)]))
   }
   if (options.spellbook) {
     const from = [...options.spellbook.from].sort(spellOrder)
@@ -209,14 +220,18 @@ export function autoChoices(sheet: Sheet): LevelUpChoices {
   if (options.spells) {
     // A Wizard prepares from the spellbook, with what this level writes into it. A land chosen now keeps its spells
     // prepared: they are not picked, and one already prepared is replaced.
-    const book = sheet.spellbook ? new Set([...sheet.spellbook, ...(choices.spellbook ?? [])]) : undefined
+    const isWizardBook = !!classById.get(clsId)?.spellcasting?.ritualFromSpellbook
+    const book = isWizardBook ? new Set([...(sheet.spellbook ?? []), ...(choices.spellbook ?? [])]) : undefined
     const prepares = (options.featureChoices ?? [])
       .flatMap((entry) => entry.options.find((option) => option.id === choices.featureChoices?.[entry.feature.id])?.prepares ?? [])
       .map((spell) => spell.id)
     const replaced = (sheet.spells ?? []).filter((id) => prepares.includes(id)).length
     // A spell a feature's picks take now (Magical Discoveries, a Book of Shadows') is always prepared, so it is not picked again.
     const picked = Object.values(choices.featurePicks ?? {}).flatMap((picks) => picks.flatMap((pick) => [pick.option, ...(pick.spells ?? [])]))
-    const from = options.spells.from.filter((entry) => (!book || book.has(entry.id)) && !prepares.includes(entry.id) && !picked.includes(entry.id)).sort(spellOrder)
+    const heldPrepared = new Set(deriveSheet(sheet).preparedSpells)
+    const from = options.spells.from
+      .filter((entry) => (!book || book.has(entry.id)) && !prepares.includes(entry.id) && !picked.includes(entry.id))
+      .sort((a, b) => Number(heldPrepared.has(a.id)) - Number(heldPrepared.has(b.id)) || spellOrder(a, b))
     choices.spells = from.slice(0, options.spells.count + replaced).map((entry) => entry.id)
   }
   if (options.weaponMasteries) {

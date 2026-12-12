@@ -3,7 +3,7 @@
 // The level a finished adventure gives a hero: what the level brings, and each choice it asks of the player. The
 // engine says what is asked and checks what is chosen. Both hosts use it.
 
-import type { LevelUpChoices, LevelUpOptions, Named, PickOffer, PicksOffer } from "@d20/gm-core/sheet/level-up"
+import type { ClassOffer, LevelUpChoices, LevelUpOptions, Named, PickOffer, PicksOffer } from "@d20/gm-core/sheet/level-up"
 import type { FeaturePick, Sheet } from "@d20/gm-core/sheet/sheet"
 import { useEffect, useMemo, useState } from "react"
 import { Presence } from "../presence"
@@ -12,10 +12,14 @@ import { cn, entrance, type MotionProps, staggered } from "../utils"
 import { eyebrow, Pill, panel } from "./hud"
 import { ABILITY_NAMES, type AbilityId, emptyPicks, fromChoices, missing, type Picks, preparable, raiseOf, spellsToPick, toChoices, toggled, togglePick, unmet, withBookSpells } from "./level-up-view"
 
+type ClassId = Sheet["class"]
+
 type Rules = {
   options: LevelUpOptions
-  /** Choices that need no player. */
-  auto: () => LevelUpChoices
+  /** Options for taking the next level in a specific class (continuing or multiclassing). */
+  optionsFor: (classId?: ClassId) => LevelUpOptions
+  /** Choices that need no player (for the primary or selected class). */
+  auto: (classId?: ClassId) => LevelUpChoices
   /** What stops the level with these choices. Empty when it can be taken. */
   problems: (choices: LevelUpChoices) => string[]
   /** A class's spells of one level, for a feat that picks from another class's list. */
@@ -36,7 +40,8 @@ export function useLevelUp(sheet: Sheet | undefined): Rules | null {
         if (!live) return
         setRules({
           options: levels.levelUpOptions(hero),
-          auto: () => milestone.autoChoices(hero),
+          optionsFor: (classId) => levels.levelUpOptions(hero, classId),
+          auto: (classId) => milestone.autoChoices(hero, classId),
           problems: (choices) => {
             const result = levels.levelUp(hero, choices)
             return "problems" in result ? result.problems : []
@@ -281,6 +286,79 @@ function BookPicks({
   )
 }
 
+// Class picker: hero's current class(es) plus an expandable Multiclass list showing prerequisite status.
+function ClassPicker({
+  offers,
+  selected,
+  expanded,
+  onToggleExpand,
+  onSelect,
+}: {
+  offers: readonly ClassOffer[]
+  selected: ClassId
+  expanded: boolean
+  onToggleExpand: () => void
+  onSelect: (classId: ClassId) => void
+}) {
+  const existing = offers.filter((offer) => offer.existing)
+  const additional = offers.filter((offer) => !offer.existing)
+  const pickedNew = additional.some((offer) => offer.id === selected)
+  const showNew = expanded || pickedNew
+
+  const tipFor = (offer: ClassOffer): string | undefined => {
+    if (!offer.eligible) return offer.reason
+    const parts = [`d${offer.hitDie} Hit Die`, ...(offer.proficiencies ?? [])]
+    return parts.join(" · ")
+  }
+
+  return (
+    <div className="space-y-2">
+      <div role="radiogroup" aria-label="Class" className="flex flex-wrap gap-1.5">
+        {existing.map((offer) => {
+          const on = offer.id === selected
+          return (
+            <Tip key={offer.id} label={`d${offer.hitDie} Hit Die`}>
+              <Pill role="radio" aria-checked={on} active={on} onClick={() => onSelect(offer.id)}>
+                {offer.name} {offer.nextLevel}
+              </Pill>
+            </Tip>
+          )
+        })}
+        {additional.length > 0 && (
+          <Pill aria-pressed={showNew} active={showNew && !pickedNew} onClick={onToggleExpand}>
+            {showNew ? "Hide Multiclass" : "Multiclass…"}
+          </Pill>
+        )}
+      </div>
+      <Presence show={showNew && additional.length > 0} initial={false} asChild>
+        {showNew && additional.length > 0 && (
+          <Labeled label="Add a New Class" className="enter-rise">
+            <div role="radiogroup" aria-label="New Class" className="flex flex-wrap gap-1.5">
+              {additional.map((offer) => {
+                const on = offer.id === selected
+                return (
+                  <Tip key={offer.id} label={tipFor(offer)}>
+                    <Pill
+                      role="radio"
+                      aria-checked={on}
+                      active={on}
+                      disabled={!offer.eligible}
+                      onClick={() => offer.eligible && onSelect(offer.id)}
+                    >
+                      {offer.name} 1
+                      {!offer.eligible && offer.reason && <span className="ml-1 text-foreground/50">· {offer.reason}</span>}
+                    </Pill>
+                  </Tip>
+                )
+              })}
+            </div>
+          </Labeled>
+        )}
+      </Presence>
+    </div>
+  )
+}
+
 /**
  * The level-up screen for one hero. `onTake` sends the choices to the host, and answers with what stopped the level,
  * or nothing when it was taken.
@@ -305,7 +383,13 @@ export function LevelUp({
   onClose: () => void
 }) {
   const rules = useLevelUp(sheet)
-  const options = rules?.options
+  const [selectedClass, setSelectedClass] = useState<ClassId>(sheet.class)
+  const [showMulticlass, setShowMulticlass] = useState(false)
+  useEffect(() => {
+    setSelectedClass(sheet.class)
+    setShowMulticlass(false)
+  }, [sheet])
+  const options = useMemo(() => (rules ? rules.optionsFor(selectedClass) : null), [rules, selectedClass])
   const [picks, setPicks] = useState<Picks | null>(null)
   const [sending, setSending] = useState(false)
   const [stopped, setStopped] = useState<string | null>(null)
@@ -341,13 +425,13 @@ export function LevelUp({
   const book = sheet.spellbook
   const toPick = spellsToPick(options, picks, sheet.spells)
   const toPrepare = preparable(options, book, picks).filter((spell) => !toPick.kept.has(spell.id))
-  // The lists the spells to prepare come from: the class's own, and those Magical Secrets adds.
-  const lists = [...new Set(toPrepare.map((spell) => spell.list ?? sheet.class))]
+  // The lists the spells to prepare come from: the levelled class's own, and those Magical Secrets adds.
+  const lists = [...new Set(toPrepare.map((spell) => spell.list ?? options.classId))]
   const known = [...(sheet.cantrips ?? []), ...picks.cantrips]
   // Each section's place down the panel, counted as they are drawn.
   let place = 0
   const take = async () => {
-    const choices = toChoices(options, picks)
+    const choices = toChoices(options, picks, sheet.class)
     const faults = rules.problems(choices)
     if (faults.length) return setStopped(faults.map(sentence).join(". "))
     setSending(true)
@@ -379,9 +463,27 @@ export function LevelUp({
 
       <div className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
         <p className="font-serif text-xs text-foreground/85">
-          Hit Point Maximum {options.hitPointMaximum}
+          <span className="text-accent">{options.classSummary}</span> · Hit Point Maximum {options.hitPointMaximum}
           {options.features.length > 0 && <> · {options.features.map((feature) => feature.name).join(", ")}</>}
         </p>
+        {options.multiclassProficiencies && options.multiclassProficiencies.length > 0 && (
+          <p className="mt-1 font-serif text-2xs text-foreground/70">
+            Multiclass Proficiencies: {options.multiclassProficiencies.join(", ")}
+          </p>
+        )}
+
+        <Section index={place++} title="Class">
+          <ClassPicker
+            offers={options.classes}
+            selected={selectedClass}
+            expanded={showMulticlass}
+            onToggleExpand={() => setShowMulticlass((open) => !open)}
+            onSelect={(classId) => {
+              setSelectedClass(classId)
+              setStopped(null)
+            }}
+          />
+        </Section>
 
         {options.subclass && (
           <Section index={place++} title="Subclass">
@@ -489,6 +591,12 @@ export function LevelUp({
           </Section>
         )}
 
+        {options.tools && (
+          <Section index={place++} title={`Tools · ${options.tools.feature.name}`} count={`${picks.tools.length} of ${options.tools.count}`}>
+            <Options label="Tools" from={options.tools.from} picked={picks.tools} most={options.tools.count} onPick={(ids) => set({ tools: ids })} />
+          </Section>
+        )}
+
         {options.featureChoices?.map((entry) => {
           const chosen = entry.options.find((option) => option.id === picks.featureChoices[entry.feature.id])
           const extra = picks.optionCantrips[entry.feature.id] ?? []
@@ -525,7 +633,7 @@ export function LevelUp({
           const picked = picks.featurePicks[offer.feature.id] ?? []
           return (
             <Section key={offer.feature.id} index={place++} title={offer.feature.name} count={`${picked.length} of ${offer.count}`}>
-              <FeaturePicks offer={offer} picked={picked} level={options.level} known={known} onPick={(ids) => set({ featurePicks: { ...picks.featurePicks, [offer.feature.id]: ids } })} />
+              <FeaturePicks offer={offer} picked={picked} level={options.classLevel} known={known} onPick={(ids) => set({ featurePicks: { ...picks.featurePicks, [offer.feature.id]: ids } })} />
             </Section>
           )
         })}
@@ -543,7 +651,7 @@ export function LevelUp({
               from={options.spellbook.from}
               picked={picks.spellbook}
               most={options.spellbook.count}
-              onPick={(ids) => set({ spellbook: ids, spells: picks.spells.filter((id) => book?.includes(id) || ids.includes(id)) })}
+              onPick={(ids) => set({ spellbook: ids, spells: picks.spells.filter((id) => (book ?? []).includes(id) || ids.includes(id)) })}
             />
           </Section>
         )}
@@ -567,7 +675,7 @@ export function LevelUp({
                   <Labeled key={list} label={`${sentence(list)} List`}>
                     <SpellOptions
                       label={`${sentence(list)} List`}
-                      from={toPrepare.filter((spell) => (spell.list ?? sheet.class) === list)}
+                      from={toPrepare.filter((spell) => (spell.list ?? options.classId) === list)}
                       picked={picks.spells}
                       most={toPick.count}
                       onPick={(ids) => set({ spells: ids })}
@@ -599,7 +707,7 @@ export function LevelUp({
             <Pill disabled={sending} onClick={onClose}>
               Later
             </Pill>
-            <Pill disabled={sending} onClick={() => set(fromChoices(options, rules.auto()))}>
+            <Pill disabled={sending} onClick={() => set(fromChoices(options, rules.auto(selectedClass)))}>
               Choose For Me
             </Pill>
           </span>
