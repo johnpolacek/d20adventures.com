@@ -12,6 +12,7 @@
 // read at a glance. Run it with --look=play, as the game shows the set.
 // --stagings=a,b checks several stagings in one run, and --night every staging whose set is graded for moonlight.
 // --light checks the light alone, for a quick pass over many stagings.
+// --look=play --alternative=moonveil checks the live comparison, including the identity of the rendered build.
 // Env: STAGE_BASE (http://localhost:3057), STAGE_CDP_PORT (9478), STAGE_OUT (test-results/stage-verify).
 
 import { mkdir, writeFile } from "node:fs/promises"
@@ -52,6 +53,8 @@ const chosenStagings = async () =>
   process.argv.includes("--night") ? nightStagings() : (arg("stagings") ?? arg("staging") ?? "welcome-to-kordavos/the-gates-of-kordavos").split(",")
 const onlyShots = arg("shots")?.split(",")
 const look = arg("look")
+const alternative = arg("alternative")
+if (alternative && look !== "play") throw new Error("--alternative requires --look=play")
 const motion = process.argv.includes("--motion")
 // Light alone: no frame stats or budgets, and only a dark cast member's crop is written. About four times as quick.
 const lightOnly = process.argv.includes("--light")
@@ -136,7 +139,8 @@ async function main() {
   for (const staging of stagings)
   for (const tier of tiers) {
     const name = stagings.length > 1 ? `${staging.split("/").pop()}/${tier}` : tier
-    const url = `${BASE}/dev/stage?staging=${staging}&tier=${tier}${look ? `&look=${look}` : ""}${motion ? "" : "&motion=0"}`
+    const variant = alternative ? `&alternative=${encodeURIComponent(alternative)}` : ""
+    const url = `${BASE}/dev/stage?staging=${staging}&tier=${tier}${look ? `&look=${look}` : ""}${variant}${motion ? "" : "&motion=0"}`
     const t0 = Date.now()
     await send("Page.navigate", { url })
     let ok = false
@@ -159,6 +163,14 @@ async function main() {
       continue
     }
     const readyMs = Date.now() - t0
+    if (alternative) {
+      const rendered = await ev<string | undefined>("window.__stage.scene.userData.alternative")
+      if (rendered !== alternative) {
+        fail(`${name}: requested ${alternative}, got ${rendered ?? "default"}`)
+        continue
+      }
+      pass(`${name}: rendered ${rendered}`)
+    }
     // Let the atlas upload, shaders warm and the first LOD pass settle.
     await delay(1500)
     const errs = await ev<string[]>("window.__stage.programErrors()")

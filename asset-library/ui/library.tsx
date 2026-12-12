@@ -1082,7 +1082,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
           ) : null
         })}
         <div className="font-mono text-4xs opacity-75">
-          {alternative && selected === other ? "Dragonbone Inn at dusk" : `${env.objects} parts · ${env.shots} shots · ${env.paintings} paintings`}
+          {alternative && selected === other ? alternative.description : `${env.objects} parts · ${env.shots} shots · ${env.paintings} paintings`}
           {env.room ? ` · ${env.room[0].toFixed(1)} × ${env.room[1].toFixed(1)} m` : ""}
         </div>
         <div className="up-lib-hint text-4xs opacity-55">

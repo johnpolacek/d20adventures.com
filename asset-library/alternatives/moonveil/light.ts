@@ -1,0 +1,238 @@
+import type { Stage } from "@d20/stage"
+import { NOISE_TEX } from "@d20/stage/materials/noise"
+import { served } from "@d20/stage/served"
+import * as THREE from "three"
+
+const vertex = /* glsl */ `
+  attribute vec4 tint;
+  varying vec4 vColor;
+  varying vec3 p, n;
+  varying vec2 vUv;
+  uniform float clock;
+  void main(){
+    vColor=tint; vUv=uv; n=normal; p=position;
+    #ifdef LEAF
+      float phase = clock*1.3 + p.z*.6 - p.x*.95;
+      p.xz += tint.w*vec2(.036,.018)*(sin(phase)+.28*sin(phase*2.+p.y));
+    #endif
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+  }
+`
+
+// Moonlight is filtered in one coordinate system across soil, wood and leaves.
+// The banks of mist are deepest where the path disappears between the trunks.
+const fragment = /* glsl */ `
+  ${NOISE_TEX}
+  varying vec4 vColor;
+  varying vec3 p, n;
+  varying vec2 vUv;
+  uniform float clock;
+  uniform sampler2D albedo, relief, duff;
+  uniform vec3 actors[3];
+  uniform vec3 embers[8];
+  float bell(vec2 delta,float scale){return exp(-dot(delta,delta)*scale);}
+  // Integrate a soft column of light up to this surface, using the closest
+  // approach of the view ray to the shaft. Nearby trunks cut the light off.
+  float beam(vec2 foot,vec3 dir,float dist,float width) {
+    vec2 lean=vec2(.72,.36);
+    vec2 offset=cameraPosition.xz-foot-cameraPosition.y*lean;
+    vec2 slope=dir.xz-dir.y*lean;
+    float t=-dot(offset,slope)/max(.01,dot(slope,slope));
+    vec2 crossAt=offset+slope*t;
+    float y=cameraPosition.y+dir.y*t;
+    float weight=smoothstep(0.,3.,t)*smoothstep(-1.2,1.2,dist-t);
+    weight*=smoothstep(0.,3.4,y)*(1.-smoothstep(6.,13.,y));
+    float x=length(crossAt)/width;
+    return weight*(exp(-x*x)+.31*exp(-x*x*.15));
+  }
+  void main(){
+    // Open the canopy above the path when looking down from the library's
+    // elevated presets. At ground level the same branches close overhead.
+    #if defined(LEAF) || defined(WOOD) || defined(FAR) || defined(LITTER)
+      if(cameraPosition.y>5. && p.y>1.45) {
+        float open=smoothstep(5.,12.,cameraPosition.y);
+        float corridor=abs(p.x-.055*p.z)+.95*sin(p.z*1.26+p.y*.6)+.37*sin(4.*p.x);
+        float cutoff=1.56+smoothstep(6.,12.,corridor)*13.+(1.-open)*28.;
+        if(p.y>cutoff && p.z>-18. && p.z<49.)discard;
+      }
+    #endif
+    vec3 ray=p-cameraPosition;
+    float dist=length(ray);
+    vec3 eye=-ray/dist;
+    vec3 N=normalize(n);
+    vec3 L=normalize(vec3(.72,1.,.36));
+    vec2 q=p.xz-p.y*L.xz/L.y;
+    vec4 grain=sNoiseDual(q*.14);
+    float spots=smoothstep(.43,.69,grain.r*.76+sNoise(q*.77).r*.24);
+    float shaft=bell(q-vec2(-4.2,-1.4),.21)+bell(q-vec2(8.,-8.5),.13);
+    float light=.14+1.45*spots+shaft;
+    vec3 color;
+    #ifdef FAR
+      vec4 grove=texture2D(albedo,vUv);
+      if(grove.a<.56)discard;
+      color=grove.rgb*vec3(.052,.123,.15);
+    #endif
+    #ifdef EARTH
+      vec2 uv=p.xz*.30;
+      vec4 soil=sNoiseDual(p.xz*.27);
+      float verge=smoothstep(.6,1.65,vUv.x+.62*(soil.r-.45));
+      vec3 mud=texture2D(albedo,uv).rgb;
+      vec3 field=texture2D(duff,p.xz*.26).rgb;
+      vec3 bump=texture2D(relief,uv).xyz*2.-1.;
+      N=normalize(N+vec3(bump.x,0.,bump.y)*.67);
+      color=mix(mud*vec3(.62,.91,1.45),field*vec3(.042,.122,.118),verge);
+      color*=vec3(.53,.68,.84)*(.93+light*1.2)*vColor.x;
+      // Shallow pools pick up a sliver of open sky. Fine breaks in that reflection
+      // follow the normal map, then merge as the trail winds into the distance.
+      vec2 ruts = p.xz*vec2(.62,1.8)+soil.rg*.47;
+      vec2 film=sNoiseDual(ruts).rg;
+      float wet=(1.-verge)*smoothstep(.35,.65,soil.r*.37+.63*film.x);
+      float spec=pow(max(0.,dot(N,normalize(L+eye))),29.);
+      float sky=smoothstep(.42,.78,film.y+bump.x*.8-bump.y*.38);
+      float pool=bell(q-vec2(-1.,20.3),.35)+bell(q-vec2(-.12,27.6),.48);
+      color+=vec3(.19,.31,.42)*wet*(spec+.12+.39*sky)*(.14+spots*.88+pool*1.5)*(.06+sky);
+      color+=vec3(.014,.016,.021)*(1.-verge)*(.33+.7*soil.r);
+      for(int i=0;i<3;i++){
+        vec3 a=actors[i];vec2 diff=(p.xz-a.xy)/a.z;
+        color*=1.-.69*bell(diff,4.5)-.3*bell(diff,1.27);
+      }
+    #endif
+    #ifdef WOOD
+      vec2 fibre=vUv+.076*(sNoiseDual(vUv*.98).rg-.5);
+      vec3 bark=texture2D(albedo,fibre).rgb;
+      bark*=.61+texture2D(albedo,vUv*vec2(3.,1.71)).rgb*3.14;
+      vec3 bump=texture2D(relief,fibre).rgb*2.-1.;
+      N=normalize(N+cross(N,vec3(0.,1.,.1))*bump.r*.95+vec3(0.,bump.g*.62,0.));
+      float grainL=dot(bark,vec3(.28,.64,.08));
+      float moss=smoothstep(.48,.71,sNoiseDual(p.xz*.47+p.y*.28).r+.21*N.y-.025*p.y);
+      color=grainL*mix(vec3(.105,.184,.229),vec3(.108,.305,.121),moss)*vColor.rgb;
+      float sheen=pow(max(0.,dot(N,normalize(L+eye))),11.);
+      color+=sheen*vec3(.062,.123,.138)*smoothstep(.07,.36,grainL);
+      if(vColor.w>.5){
+        float radius=length(vUv);
+        float rings=.8+.2*cos(121.*radius+grainL*8.);
+        color=mix(vec3(.23,.133,.071)*rings*(.68+grainL*1.24),color,smoothstep(.81,.89,radius));
+      }
+    #endif
+    #ifdef ROCK
+      float lichen=sNoiseTri(p,abs(N)*abs(N),.4).g;
+      float moss=smoothstep(.26,.84,N.y+lichen-.36);
+      color=mix(vec3(.028,.042,.059),vec3(.022,.066,.041),moss)*(.35+lichen*1.6)*vColor.rgb;
+      N=normalize(N+sNoise(p.xz*.91+p.y*.5).rgb*.34-.17);
+    #endif
+    #if defined(WOOD) || defined(ROCK)
+      float rim=pow(1.-abs(dot(eye,N)),3.);
+      float key=max(0.,dot(L,N));
+      color*=.18+(.4+key*1.54)*light;
+      color+=vec3(.079,.182,.208)*rim*(.12+key)*light;
+      color*=.46+.54*smoothstep(.0,.64,p.y);
+      color+=vec3(.014,.059,.076)*rim*grain.g;
+    #endif
+    #ifdef LEAF
+      vec4 leaf=texture2D(albedo,vUv);
+      if(leaf.a<.46)discard;
+      float value=dot(leaf.rgb,vec3(.25,.63,.12));
+      color=mix(vec3(.013,.082,.062),vec3(.066,.219,.24),value)*value;
+      color*=vColor.rgb*(.27+light*1.12);
+    #endif
+    #ifdef LITTER
+      float vein=pow(max(0.,1.-abs(vUv.y-.5)*15.),3.);
+      float variation=sNoise(p.xz*3.+p.y*1.3).g;
+      float ribs=pow(abs(cos(23.*(vUv.x-.29*abs(vUv.y-.5)))),12.);
+      float gloss=pow(abs(dot(N,normalize(L+eye))),13.);
+      color=vColor.rgb*(.19+light*.79)*(.24+.82*variation+.34*vein+.19*ribs);
+      color+=vec3(.04,.079,.088)*gloss*light*variation;
+      color+=vec3(.022,.045,.053)*pow(1.-abs(dot(eye,N)),4.)*variation;
+    #endif
+    #ifdef GOLD
+      float ribs=.65+.35*cos(81.68*vUv.x);
+      float edge=pow(1.-abs(dot(eye,N)),1.6);
+      color=vColor.rgb*(.22+.43*ribs+.85*edge);
+    #else
+      for(int i=0;i<8;i++){
+        vec3 d=p-embers[i];
+        color+=vec3(.42,.124,.014)*exp(-dot(d,d)*7.7)*(.3+min(1.,color.g*25.));
+      }
+    #endif
+    float above=smoothstep(6.,23.,cameraPosition.y);
+    float depth=max(0.,dist-6.)*(1.-.86*above);
+    float fog=1.-exp(-depth*depth*.00074);
+    #ifdef EARTH
+      fog*=.65+.35*smoothstep(24.,46.,dist);
+    #endif
+    #ifdef FAR
+      fog*=.62+.33*smoothstep(24.,55.,dist);
+    #endif
+    vec3 middle=cameraPosition+ray*.68;
+    float vapour=sNoiseDual(middle.xz*.042+middle.y*.028+clock*.002).r;
+    float low=exp(-abs(middle.y-.92-vapour*.46)*.55);
+    float gap=exp(-.034*middle.x*middle.x);
+    vec3 haze=mix(vec3(.005,.024,.039),vec3(.017,.305,.34),(.2+gap*.8)*low*(.17+vapour*1.55));
+    haze+=vec3(.004,.032,.04)*vapour;
+    color=mix(color,haze,fog);
+    float shafts=beam(vec2(-2.,19.),-eye,dist,.34)+.48*beam(vec2(-3.24,19.18),-eye,dist,.13)+.24*beam(vec2(-1.12,19.37),-eye,dist,.105)
+       +.72*beam(vec2(1.4,26.),-eye,dist,.95)+beam(vec2(-4.2,-1.4),-eye,dist,.89)
+       +beam(vec2(8.,-8.5),-eye,dist,1.14)+.56*beam(vec2(5.85,-8.),-eye,dist,.25);
+    color+=vec3(.028,.091,.119)*shafts*(.41+.72*vapour)*(1.-above);
+    gl_FragColor=vec4(color,1.);
+  }
+`
+
+export async function palette(stage: Stage, embers: THREE.Vector3[]) {
+  const loader = new THREE.TextureLoader()
+  const maps: THREE.Texture[] = []
+  const map = async (path: string, normal = false) => {
+    const texture = await loader.loadAsync(served("/stage/" + path))
+    maps.push(texture)
+    texture.colorSpace = normal ? THREE.NoColorSpace : THREE.SRGBColorSpace
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+    texture.anisotropy = 4
+    return texture
+  }
+  const [bark, barkNormal, soil, soilNormal, duff, leaf, far] = await Promise.all([
+    map("textures/bark-oak.jpg"),
+    map("textures/bark-oak-normal.jpg", true),
+    map("moonveil/mud_forest_baseColor.jpg"),
+    map("moonveil/mud_forest_normal.jpg", true),
+    map("moonveil/forest_leaves_02_baseColor.jpg"),
+    map("moonveil/woodland.png"),
+    map("moonveil/distance.png"),
+  ])
+  const actors = Array.from({ length: 3 }, () => new THREE.Vector3(500, 500, 1))
+  const surface = (type: string, albedo?: THREE.Texture, relief?: THREE.Texture) =>
+    new THREE.ShaderMaterial({
+      vertexShader: vertex,
+      fragmentShader: fragment,
+      defines: { [type]: 1 },
+      uniforms: {
+        tStageNoise: stage.shared.noiseMap,
+        clock: stage.shared.time,
+        albedo: { value: albedo },
+        relief: { value: relief },
+        duff: { value: duff },
+        actors: { value: actors },
+        embers: { value: embers },
+      },
+      side: THREE.DoubleSide,
+    })
+  const earth = surface("EARTH", soil, soilNormal)
+  earth.onBeforeRender = () => {
+    actors.forEach((v, i) => {
+      const m = stage.cast[i]
+      if (m && stage.isOnStage(m.id)) v.set(m.x, m.z, m.height * 0.58)
+      else v.set(500, 500, 1)
+    })
+  }
+  return {
+    materials: {
+      earth,
+      far: surface("FAR", far),
+      wood: surface("WOOD", bark, barkNormal),
+      rock: surface("ROCK"),
+      leaf: surface("LEAF", leaf),
+      litter: surface("LITTER"),
+      gold: surface("GOLD"),
+    },
+    release: () => maps.forEach((t) => t.dispose()),
+  }
+}

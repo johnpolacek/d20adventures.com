@@ -191,7 +191,16 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
       const played = stagedSet === key ? playedLook(key) : null
       setPlayable(!!played)
       const look = params.look === "play" ? played : null
-      const built = look ? await builtPlay(set, staging, look) : null
+      const build = async () => {
+        if (!params.alternative) return look ? builtPlay(set, staging, look) : null
+        const { alternativeFor, buildAlternative } = await import("@/asset-library/alternatives")
+        const choice = look && alternativeFor(key)
+        if (choice?.id !== params.alternative) throw new Error("Unknown alternative for this played set")
+        const alternative = await choice.load()
+        if (!alternative.dress) throw new Error("This comparison is only available in the Asset Library")
+        return buildAlternative({ ...(set as object), ...alternative.dressing }, staging, alternative)
+      }
+      const built = await build()
       stage = await createStage({
         container,
         set: built?.set ?? set,

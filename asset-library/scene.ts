@@ -8,7 +8,7 @@
 
 import type { Stage } from "@d20/stage"
 import { onFootprint } from "@d20/stage/spec/walk"
-import { alternativeFor } from "./alternatives"
+import { alternativeFor, buildAlternative } from "./alternatives"
 import { addFigure, castRings, crowdShade } from "./figures"
 import { iso, isoLamps, isoSet } from "./iso"
 import { LOOKS, type Look } from "./looks"
@@ -185,7 +185,8 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
   const cut = !!q.iso
   // The visitor's camera goes anywhere, in either view.
   isoSet(set)
-  if (cut) {
+  const live = alternative?.dress ? await buildAlternative(set, staging, alternative) : null
+  if (cut && !live) {
     // The scattered crowd keeps to the ground that is kept: each scatter is cut to it and thinned to match.
     const ground = nums(q.isobox)
     if (ground && ground.length >= 4 && !q.isowhole) {
@@ -212,21 +213,20 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
   }
 
   // Where a look asks for modelled trees, the set's own are built apart, to be put out of sight (trees.ts).
-  const wood = cut ? look?.trees : undefined
+  const wood = cut && !live ? look?.trees : undefined
   if (wood) markBuiltTrees(set)
-  const props = markBuiltProps(set)
+  const props = live ? [] : markBuiltProps(set)
   // Set only: the set with nobody on it, its crowd too.
   if (!o.staging && set.crowd) set.crowd.groups = []
   const flags = cut ? { cardRadius: 500, ...(q.bloom ? { bloom: q.bloom === "on" } : {}) } : undefined
   const stage = await createStage({
     container,
-    set,
-    staging: staging?.set === o.set ? staging : null,
+    set: live?.set ?? set,
+    staging: live?.staging ?? (staging?.set === o.set ? staging : null),
     tier: "auto",
-    flags,
+    flags: live?.flags ?? flags,
     onProgress: o.onProgress,
-    dress:
-      wood || props.length
+    dress: live?.dress ?? (wood || props.length
         ? async (s) => {
             const sSolid = (s as unknown as { footprints: Parameters<typeof onFootprint>[0] }).footprints
             const [trees, heroProps] = await Promise.all([
@@ -238,7 +238,7 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
               heroProps?.stop()
             }
           }
-        : undefined,
+        : undefined),
   })
   stops.push(() => stage.dispose())
 
@@ -296,12 +296,14 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
     if (q.paint === "0") Object.defineProperty((stage as unknown as { pipeline: { paint: object } }).pipeline.paint, "strength", { get: () => 0, set: () => {} })
     const [azimuth = 45, elevation = 35, distance = 40, fov = 24] = nums(q.iso) ?? []
     const [gain, ambient, key] = nums(q.isolight) ?? []
-    const view = iso(stage, {
+    // A live build already has the played light, cast and lens. Keep the library's extra camera presets.
+    const at = nums(q.isoat)
+    const view = live ? null : iso(stage, {
       azimuth,
       elevation,
       distance,
       fov,
-      at: nums(q.isoat),
+      at,
       box: nums(q.isobox),
       whole: !!q.isowhole,
       gain: gain || undefined,
@@ -314,10 +316,10 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
       soft: q.isosoft ? Number(q.isosoft) : undefined,
       vignette: q.isovignette ? Number(q.isovignette) : undefined,
     })
-    stage.shot(view as Parameters<Stage["shot"]>[0], { instant: true })
+    if (view) stage.shot(view as Parameters<Stage["shot"]>[0], { instant: true })
     // Cast members with a figure in the library stand as figures: the look's own choices first, then anyone else.
     // One that will not load leaves its card standing.
-    if (staging) {
+    if (staging && !live) {
       const known = { ...o.figures, ...shipped }
       const stand = { ...Object.fromEntries((staging.cast ?? []).filter((c) => known[c.id]).map((c) => [c.id, known[c.id]])), ...(look?.figures ?? {}) }
       // A few figures stand at their full detail, since the camera goes right up to a face. A crowd of them stands at
@@ -340,11 +342,13 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
       )
       if (q.rings) stops.push(castRings(stage, q.rings.split(",")).stop)
     }
-    if (Number(q.shade)) stops.push(crowdShade(stage, Number(q.shade)).stop)
-    await stage.refreshDressing()
+    if (!live) {
+      if (Number(q.shade)) stops.push(crowdShade(stage, Number(q.shade)).stop)
+      await stage.refreshDressing()
+    }
 
     // Every view is the same cut-away from another place: the camera glides there.
-    const centre = view.target as Vec
+    const centre: Vec = view ? (view.target as Vec) : [at?.[0] ?? 0, at?.[2] ?? 0.6, at?.[1] ?? 0]
     const from = (target: Vec, az: number, el: number, dist: number, lensOf: number, label: string, instant: boolean) => {
       const [a, e] = [(az * Math.PI) / 180, (el * Math.PI) / 180]
       const position: Vec = [target[0] + Math.cos(e) * Math.sin(a) * dist, target[1] + Math.sin(e) * dist, target[2] + Math.cos(e) * Math.cos(a) * dist]
@@ -432,11 +436,12 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
       else down(x, z, far + 1.7, label, instant)
     }
     const looks = look ? look.shots : { wide: {} as Record<string, string> }
-    const groups = Object.entries(staging?.shots ?? {}).filter(([k, s]) => (s.subjects || s.subject) && !looks[k])
+    const groups = live ? [] : Object.entries(staging?.shots ?? {}).filter(([k, s]) => (s.subjects || s.subject) && !looks[k])
     shots = [
       ...Object.keys(looks).map((k) => ({ key: k, label: title(k) })),
       { key: "overhead", label: "Overhead" },
       ...(people.length > 1 ? [{ key: "on:*", label: "Everyone" }] : []),
+      ...(live ? Object.entries(stage.shots).map(([key, s]) => ({ key, label: s.label ?? title(key) })) : []),
       ...groups.map(([k, s]) => ({ key: `on:${k}`, label: s.label ?? title(k) })),
       ...people,
     ]
@@ -449,6 +454,7 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
           label,
           instant
         )
+      if (live && stage.shots[shot]) return void stage.shot(shot, { instant })
       const group = shot.startsWith("on:") && staging?.shots?.[shot.slice(3)]
       if (group) return on(group.subjects ?? (group.subject ? [group.subject] : []), label, instant)
       if (shot === "overhead") return from([centre[0], 0, centre[2]], 0, 84, distance, fov, label, instant)
@@ -470,6 +476,7 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
               ? "on:*"
               : people[0].key
       : Object.keys(looks)[0]
+    if (live && staging?.shot) open = staging.shot
   } else {
     // Where the encounter opens, or the set's first shot.
     open = staging?.shot ?? Object.keys(stage.shots)[0] ?? ""

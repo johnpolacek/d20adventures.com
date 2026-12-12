@@ -869,6 +869,11 @@ export default function PipelinePage() {
                 A look is the set as the game plays it: the sun’s direction and color, the sky, the haze, and tints for bark and grass. Under Borina’s tree the sun comes low through the leaves.
                 One leaf mass in four throws no shadow, which lets pools of light reach the ground, and a lamp at the lantern lights the bark beside it.
               </p>
+              <p>
+                On the Valkarr Forest Trail we tried a second way to grow the wood. We kept the trail and the cover where they stood, curled roots around each trunk and bent painted
+                fronds over the banks. The same gaps in the canopy let moonlight fall on bark, fern and mud. Open{" "}
+                <a href={`${LIBRARY}?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence&look=moonveil`}>Moonveil</a> and press B to see both woods from one spot.
+              </p>
             </Step>
 
             <Step
