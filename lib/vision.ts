@@ -332,12 +332,12 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "All 12 Classes",
-        note: "Every class from level 1 to 20 with one subclass each, and all 8 SRD Weapon Masteries run in the engine.",
+        note: "Every class from level 1 to 20 with three subclasses each (1 SRD + 2 house subclasses kept apart from @d20/srd), and all 8 SRD Weapon Masteries run in the engine.",
         milestones: [
           yes("All 12 classes at hero creation", 3),
           yes("Rules and tests for every class up to level 20", 8),
           yes("Every class feature runs in the engine, all 8 weapon masteries included", 8),
-          no("3 subclasses for every class, beyond the SRD’s one", 8),
+          yes("3 subclasses for every class, beyond the SRD’s one", 8),
           no("Played above level 5 in an adventure", 8),
         ],
       },
