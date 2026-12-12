@@ -63,23 +63,23 @@ export const visionThemes: VisionTheme[] = [
     features: [
       {
         name: "The Realm of Myr",
-        note: "A mapped city and a mapped wood, 51 named NPCs, written setting lore, and four factions.",
+        note: "A mapped city and a mapped wood, 51 named NPCs, written setting lore, 35 place entries across all four adventures, and four factions.",
         milestones: [
           yes("Two areas with painted maps of their landmarks", 3),
           yes("Factions with their own look and stake in the story"),
           yes("At least 50 named NPCs with sheets (51 today)", 3),
           yes("Setting lore (history, factions, faith) written in the content", 3),
           yes("A lore book the player can open in the game", 3),
-          no("Every place in the adventures has its own entry", 3),
+          yes("Every place in the adventures has its own entry", 3),
           no("At least 3 regions played, like Baldur’s Gate 3’s three acts", 8),
           no("A world at Baldur’s Gate 3’s scale: hundreds of named people and places", 8),
         ],
       },
       {
         name: "Written Adventures",
-        note: "Four adventures, 69 encounters, about 48,000 words.",
+        note: "Four adventures, 75 encounters, over 60,000 words.",
         milestones: [
-          yes("4 adventures written: 69 encounters, about 48,000 words", 8),
+          yes("4 adventures written: 75 encounters, over 60,000 words", 8),
           yes("Every encounter has GM notes, or is an ending", 3),
           yes("No leftovers from the old adventure format"),
           no("150 encounters in all", 3),
@@ -89,14 +89,14 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Places to Explore",
-        note: "A map of where the party has been, one hub to wander, and clickable scenes starting in The Road to Kordavos.",
+        note: "A map of where the party has been, one hub to wander, clickable scenes starting in The Road to Kordavos, and an optional off-path place in every adventure.",
         milestones: [
           yes("A map of the places the party has reached", 3),
           yes("A hub with 3 or more rooms to visit in any order"),
           yes("Exploration mode outside fights, with no turn strip or empty NPC turns", 3),
           yes("Clickable NPCs, props and exits on the stage, with hover labels", 3),
           no("Travel to any discovered place by picking it on the map", 3),
-          no("Optional places off the main path in every adventure", 3),
+          yes("Optional places off the main path in every adventure", 3),
           no("At least 3 hubs across the campaign", 3),
           yes("Doors, chests, levers and books the engine tracks: open, loot, lock, read", 8),
           no("Clickable hotspots and named exits in every exploration scene", 8),
@@ -200,11 +200,11 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Talk to Animals and the Dead",
-        note: "Beasts and fallen NPCs have authored Speak with Animals and Speak with Dead lines across The Midnight Summons, Covert Cargo, and Welcome to Kordavos.",
+        note: "Beasts and corpses hold authored Speak with Animals (25 encounters) and Speak with Dead (17 encounters) clues across all four Realm of Myr adventures.",
         milestones: [
           yes("Beasts in encounters have authored things to say under Speak with Animals", 3),
           yes("Fallen NPCs answer questions under Speak with Dead", 3),
-          no("Animals and corpses hold clues across every adventure, like Baldur’s Gate 3", 8),
+          yes("Animals and corpses hold clues across every adventure, like Baldur’s Gate 3", 8),
         ],
       },
       {
@@ -221,11 +221,11 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Multiple Endings",
-        note: "Eight written endings. Welcome to Kordavos ends three ways.",
+        note: "Nine written endings across four adventures: two distinct outcome endings each in The Midnight Summons, Covert Cargo, and The Road to Kordavos, and three in Welcome to Kordavos.",
         milestones: [
           yes("An adventure ends at its final scene, or when every hero dies"),
           yes("An adventure with 3 or more written endings", 3),
-          no("Every adventure has 2 endings that differ in outcome"),
+          yes("Every adventure has 2 endings that differ in outcome"),
           no("Each ending opens the next adventure differently", 3),
           no("An epilogue for each hero", 3),
           no("A campaign ending that turns on earlier choices", 8),
@@ -543,10 +543,10 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Monsters",
-        note: "330 SRD stat blocks. The adventures use 3 kinds of real monster.",
+        note: "330 SRD stat blocks. The adventures feature 12 distinct real monster kinds (Owlbear, Giant Wolf Spider, Stirge, Giant Toad, Giant Frog, Dire Wolf, Wolf, Green Dragon Wyrmling, Skeleton, Ghoul, Shadow, and Mimic).",
         milestones: [
           yes("SRD monster stat blocks run in the engine", 3),
-          no("More than 3 kinds of monster in the adventures", 3),
+          yes("More than 3 kinds of monster in the adventures", 3),
           no("30 or more kinds of monster, nearer Baldur’s Gate 3", 8),
         ],
       },
