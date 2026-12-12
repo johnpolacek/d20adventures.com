@@ -480,12 +480,12 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Saves and Difficulty",
-        note: "Games auto-save every turn. No manual save slots, reload or difficulty modes yet.",
+        note: "Games auto-save every turn, with named manual checkpoints, earlier-turn rewind with safety backups, Story / Balanced / Tactician / Honour difficulty modes, and Honour Mode’s single-save lock, boss Legendary Actions and Legendary Resistance, and permanent Dishonoured continuation on wipe.",
         milestones: [
           yes("Games auto-save every turn and resume where you left off"),
-          no("Save before a risky choice and reload an earlier turn", 3),
-          no("Difficulty modes: Story, Balanced and Tactician", 3),
-          no("Honour Mode: one save, tougher fights and boss Legendary Actions", 8),
+          yes("Save before a risky choice and reload an earlier turn", 3),
+          yes("Difficulty modes: Story, Balanced and Tactician", 3),
+          yes("Honour Mode: one save, tougher fights and boss Legendary Actions", 8),
         ],
       },
     ],
