@@ -9,7 +9,7 @@ import type { Hero, HeroCommand, HeroDraft } from "../runtime/heroes"
 import type { HostEvent } from "../runtime/host"
 import type { HostCommand, HostResponse } from "../runtime/host-commands"
 import type { PlaytestCommand, PlaytestResponse } from "../runtime/playtest"
-import type { Save, SaveSummary } from "../runtime/store"
+import type { CheckpointSummary, Save, SaveSummary } from "../runtime/store"
 export type GameResponse = {
   state: Save | null
   // The save's journal, worked out by the runtime from the adventure's content (runtime/journal.ts).
@@ -19,6 +19,7 @@ export type GameResponse = {
   catalog?: CatalogInfo[]
   heroes?: Hero[]
   saves?: SaveSummary[]
+  checkpoints?: CheckpointSummary[]
   options?: { races: string[]; archetypes: string[] }
   draft?: HeroDraft
   concept?: HeroConcept

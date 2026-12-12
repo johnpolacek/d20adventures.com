@@ -147,6 +147,12 @@ export const commandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("trade"), turnId: z.string(), characterId: z.string(), action: tradeActionSchema }),
   // Deterministic fine payment or watchhouse bail, zero LLM calls.
   z.object({ kind: z.literal("crime"), turnId: z.string(), action: crimeCommandSchema }),
+  // Manual save slots, checkpoints, and turn rewind (locked in active Honour Mode).
+  z.object({ kind: z.literal("saveCheckpoint"), label: z.string().trim().max(120).optional() }),
+  z.object({ kind: z.literal("listCheckpoints") }),
+  z.object({ kind: z.literal("loadCheckpoint"), id: z.string().min(1).max(100) }),
+  z.object({ kind: z.literal("rewindToTurn"), turnId: z.string().min(1).max(100) }),
+  z.object({ kind: z.literal("deleteCheckpoint"), id: z.string().min(1).max(100) }),
 ])
 export type GameCommand = z.infer<typeof commandSchema>
 export const suggestCommandSchema = z.object({ kind: z.literal("suggest"), turnId: z.string(), characterId: z.string() })
@@ -272,6 +278,25 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
     if (command.kind === "archive") {
       if (command.restore && command.archiveId !== undefined) store.setHidden(command.archiveId, false)
       else store.hide(command.archiveId)
+      return store.state
+    }
+    if (command.kind === "saveCheckpoint") {
+      store.saveCheckpoint(command.label)
+      return store.state
+    }
+    if (command.kind === "listCheckpoints") {
+      return store.state
+    }
+    if (command.kind === "loadCheckpoint") {
+      store.loadCheckpoint(command.id)
+      return store.state
+    }
+    if (command.kind === "rewindToTurn") {
+      store.rewindToTurn(command.turnId)
+      return store.state
+    }
+    if (command.kind === "deleteCheckpoint") {
+      store.deleteCheckpoint(command.id)
       return store.state
     }
     if (command.kind === "start") {

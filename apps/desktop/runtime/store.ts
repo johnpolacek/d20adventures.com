@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { DatabaseSync } from "node:sqlite"
 import type { AdventureRecord, Store, TurnRecord, WikiTurnCommit } from "@d20/gm-core"
 import type { HeroFigureRef } from "@d20/gm-core/host/figures"
-import type { DifficultyMode, HonourState } from "@d20/gm-core/sheet/difficulty"
+import { type DifficultyMode, type HonourState, isSingleSaveLocked } from "@d20/gm-core/sheet/difficulty"
 import { withoutCoatings } from "@d20/gm-core/sheet/poisons"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { slotFlags, slotOf, transitionTurnSlot } from "@d20/gm-core/sheet/turn-slot"
@@ -47,6 +47,22 @@ export type Save = {
   // Active difficulty mode (default "balanced") and Honour Mode failure state.
   difficulty?: DifficultyMode
   honour?: HonourState
+  // Optional summary metadata for manual checkpoints (live snapshots are stored in the SQLite `checkpoints` table).
+  checkpoints?: CheckpointSummary[]
+}
+
+export type CheckpointKind = "manual" | "auto" | "backup"
+
+export type CheckpointSummary = {
+  id: string
+  adventureId: string
+  turnId: string
+  turnOrder: number
+  encounterId: string
+  encounterTitle: string
+  label: string
+  kind: CheckpointKind
+  createdAt: number
 }
 
 // A save as the home screen lists it. The current save has no archive id.
@@ -108,7 +124,7 @@ export class LocalStore implements Store, Roster {
   ) {
     this.db = new DatabaseSync(path)
     this.db.exec(
-      "PRAGMA busy_timeout=1000; CREATE TABLE IF NOT EXISTS save (id INTEGER PRIMARY KEY CHECK(id=1), json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS active (id INTEGER PRIMARY KEY CHECK(id=1), pid INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS archive (id INTEGER PRIMARY KEY, archived_at INTEGER NOT NULL, json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS heroes (id TEXT PRIMARY KEY, updated_at INTEGER NOT NULL, json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS kept (id TEXT PRIMARY KEY, json TEXT NOT NULL)"
+      "PRAGMA busy_timeout=1000; CREATE TABLE IF NOT EXISTS save (id INTEGER PRIMARY KEY CHECK(id=1), json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS active (id INTEGER PRIMARY KEY CHECK(id=1), pid INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS archive (id INTEGER PRIMARY KEY, archived_at INTEGER NOT NULL, json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS heroes (id TEXT PRIMARY KEY, updated_at INTEGER NOT NULL, json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS kept (id TEXT PRIMARY KEY, json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS checkpoints (id TEXT PRIMARY KEY, adventure_id TEXT NOT NULL, turn_id TEXT NOT NULL, turn_order INTEGER NOT NULL, encounter_id TEXT NOT NULL, encounter_title TEXT NOT NULL, label TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'manual', created_at INTEGER NOT NULL, json TEXT NOT NULL); CREATE INDEX IF NOT EXISTS idx_checkpoints_adventure ON checkpoints(adventure_id, created_at DESC)"
     )
     // Archived saves keep a summary beside the full save, so listing them never parses whole adventures.
     const columns = this.db.prepare("PRAGMA table_info(archive)").all() as { name: string }[]
@@ -162,6 +178,7 @@ export class LocalStore implements Store, Roster {
     try {
       this.archiveCurrent()
       this.db.prepare("INSERT OR REPLACE INTO save VALUES(1, ?)").run(JSON.stringify(next))
+      if (!this.isHonourLocked(next)) this.insertSnapshot(next, "auto", "Opening turn")
       this.db.exec("COMMIT")
     } catch (error) {
       this.db.exec("ROLLBACK")
@@ -173,11 +190,20 @@ export class LocalStore implements Store, Roster {
   // Removing a saved adventure deletes it. Without an id it is the current one, and no adventure is current after.
   remove(archiveId?: number) {
     if (archiveId === undefined) {
+      const adventureId = this.state?.adventure._id
       this.db.prepare("DELETE FROM save WHERE id=1").run()
+      if (adventureId) this.db.prepare("DELETE FROM checkpoints WHERE adventure_id=?").run(adventureId)
       this.state = null
       return
     }
+    const row = this.db.prepare("SELECT summary FROM archive WHERE id=?").get(archiveId) as { summary?: string } | undefined
     if (this.db.prepare("DELETE FROM archive WHERE id=?").run(archiveId).changes === 0) throw new Error("That adventure is no longer saved.")
+    if (row?.summary) {
+      try {
+        const parsed = JSON.parse(row.summary) as Partial<SaveSummary>
+        if (parsed.adventureId) this.db.prepare("DELETE FROM checkpoints WHERE adventure_id=?").run(parsed.adventureId)
+      } catch {}
+    }
   }
   // Archiving a saved adventure keeps it but lists it apart. Without an id it is the current one, which moves to the
   // archive first, and no adventure is current after. Unarchiving lists it with the others again.
@@ -215,7 +241,7 @@ export class LocalStore implements Store, Roster {
       }
       const count = (table: string) => (this.db.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n
       const gone = { plays: count("save") + count("archive"), heroes: heroes ? count("heroes") : 0 }
-      this.db.exec(`DELETE FROM save; DELETE FROM archive; DELETE FROM active;${heroes ? " DELETE FROM heroes; DELETE FROM kept;" : ""}`)
+      this.db.exec(`DELETE FROM save; DELETE FROM archive; DELETE FROM active; DELETE FROM checkpoints;${heroes ? " DELETE FROM heroes; DELETE FROM kept;" : ""}`)
       this.db.exec("COMMIT")
       this.state = null
       this.ownsLock = false
@@ -261,6 +287,177 @@ export class LocalStore implements Store, Roster {
       hidden: r.hidden === 1,
     }))
     return this.state ? [summarize(this.state), ...archived] : archived
+  }
+  private isHonourLocked(save: Save | null = this.state): boolean {
+    if (!save) return false
+    return isSingleSaveLocked(save.difficulty ?? save.adventure.difficulty, save.honour ?? save.adventure.honour)
+  }
+  private insertSnapshot(save: Save, kind: CheckpointKind, label?: string): CheckpointSummary {
+    const turn = save.turns.find((t) => t._id === save.adventure.currentTurnId)
+    if (!turn) throw new Error("The saved turn is missing.")
+    const id = randomUUID()
+    const createdAt = Date.now()
+    const cleanLabel = label?.trim() || `${turn.title} · Turn ${turn.order}`
+    // Store an immutable snapshot of the save (without nested checkpoint lists).
+    const { checkpoints: _ignored, ...snapshot } = save
+    this.db
+      .prepare(
+        "INSERT INTO checkpoints (id, adventure_id, turn_id, turn_order, encounter_id, encounter_title, label, kind, created_at, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      )
+      .run(id, save.adventure._id, turn._id, turn.order, turn.encounterId, turn.title, cleanLabel, kind, createdAt, JSON.stringify(snapshot))
+    return {
+      id,
+      adventureId: save.adventure._id,
+      turnId: turn._id,
+      turnOrder: turn.order,
+      encounterId: turn.encounterId,
+      encounterTitle: turn.title,
+      label: cleanLabel,
+      kind,
+      createdAt,
+    }
+  }
+  private parseSnapshot(raw: string): Save {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(raw)
+    } catch {
+      throw new Error("This saved checkpoint is corrupted and cannot be loaded.")
+    }
+    if (!parsed || typeof parsed !== "object") throw new Error("This saved checkpoint is corrupted and cannot be loaded.")
+    const candidate = parsed as Partial<Save>
+    if (candidate.version !== 1) throw new Error("This checkpoint needs a newer version of D20 Adventures.")
+    if (!candidate.adventure || typeof candidate.adventure._id !== "string" || typeof candidate.adventure.currentTurnId !== "string")
+      throw new Error("This saved checkpoint is corrupted and cannot be loaded.")
+    if (!Array.isArray(candidate.turns) || !candidate.turns.some((t) => t && t._id === candidate.adventure!.currentTurnId))
+      throw new Error("This saved checkpoint is corrupted and cannot be loaded.")
+    if (!candidate.rolls || typeof candidate.rolls !== "object") throw new Error("This saved checkpoint is corrupted and cannot be loaded.")
+    return candidate as Save
+  }
+  private preserveDishonoured(restored: Save): Save {
+    const current = this.state
+    if (!current || current.adventure._id !== restored.adventure._id) return restored
+    const currentHonour = current.honour ?? current.adventure.honour
+    if (!currentHonour?.failed) return restored
+    return {
+      ...restored,
+      honour: structuredClone(currentHonour),
+      adventure: { ...restored.adventure, honour: structuredClone(currentHonour) },
+    }
+  }
+  /** Capture an immutable manual checkpoint of the current save state. Refused in active Honour Mode. */
+  saveCheckpoint(label?: string): CheckpointSummary {
+    if (!this.state) throw new Error("Start an adventure first.")
+    if (this.isHonourLocked()) throw new Error("Honour Mode uses a single save. Manual save slots are locked while Honour holds.")
+    return this.insertSnapshot(this.state, "manual", label)
+  }
+  /** List saved checkpoints for the current (or specified) adventure, newest first. */
+  listCheckpoints(options: { adventureId?: string; includeAuto?: boolean; includeBackups?: boolean } = {}): CheckpointSummary[] {
+    const adventureId = options.adventureId ?? this.state?.adventure._id
+    if (!adventureId) return []
+    const kinds: CheckpointKind[] = ["manual"]
+    if (options.includeBackups !== false) kinds.push("backup")
+    if (options.includeAuto) kinds.push("auto")
+    const placeholders = kinds.map(() => "?").join(", ")
+    const rows = this.db
+      .prepare(
+        `SELECT id, adventure_id, turn_id, turn_order, encounter_id, encounter_title, label, kind, created_at FROM checkpoints WHERE adventure_id=? AND kind IN (${placeholders}) ORDER BY created_at DESC, rowid DESC`
+      )
+      .all(adventureId, ...kinds) as Array<{
+      id: string
+      adventure_id: string
+      turn_id: string
+      turn_order: number
+      encounter_id: string
+      encounter_title: string
+      label: string
+      kind: CheckpointKind
+      created_at: number
+    }>
+    return rows.map((r) => ({
+      id: r.id,
+      adventureId: r.adventure_id,
+      turnId: r.turn_id,
+      turnOrder: r.turn_order,
+      encounterId: r.encounter_id,
+      encounterTitle: r.encounter_title,
+      label: r.label,
+      kind: r.kind,
+      createdAt: r.created_at,
+    }))
+  }
+  /** Restore the live save to a saved checkpoint, taking a safety backup of the current state first. Refused in active Honour Mode. */
+  loadCheckpoint(id: string): { state: Save; backup?: CheckpointSummary } {
+    if (!this.state) throw new Error("Start an adventure first.")
+    if (this.isHonourLocked()) throw new Error("Honour Mode uses a single save. Reloading earlier checkpoints is locked while Honour holds.")
+    const row = this.db.prepare("SELECT adventure_id, json FROM checkpoints WHERE id=?").get(id) as { adventure_id: string; json: string } | undefined
+    if (!row || row.adventure_id !== this.state.adventure._id) throw new Error("That checkpoint is no longer saved.")
+    const restored = this.preserveDishonoured(this.parseSnapshot(row.json))
+    this.db.exec("BEGIN IMMEDIATE")
+    let backup: CheckpointSummary | undefined
+    try {
+      const turn = this.state.turns.find((t) => t._id === this.state?.adventure.currentTurnId)
+      backup = this.insertSnapshot(this.state, "backup", turn ? `Before reload (Turn ${turn.order})` : "Before reload")
+      this.db.prepare("INSERT OR REPLACE INTO save VALUES(1, ?)").run(JSON.stringify(restored))
+      this.db.exec("COMMIT")
+    } catch (error) {
+      this.db.exec("ROLLBACK")
+      throw error
+    }
+    this.state = restored
+    return { state: structuredClone(restored), backup }
+  }
+  /** Rewind the live save to an earlier turn in the current adventure, taking a safety backup first. Refused in active Honour Mode. */
+  rewindToTurn(turnId: string): { state: Save; backup?: CheckpointSummary } {
+    if (!this.state) throw new Error("Start an adventure first.")
+    if (this.isHonourLocked()) throw new Error("Honour Mode uses a single save. Rewinding to an earlier turn is locked while Honour holds.")
+    const current = this.state
+    const idx = current.turns.findIndex((t) => t._id === turnId)
+    if (idx < 0) throw new Error("That turn is not in this adventure.")
+    // Prefer the exact full snapshot recorded when that turn opened, falling back to slicing turns for legacy saves.
+    const snap = this.db
+      .prepare("SELECT json FROM checkpoints WHERE adventure_id=? AND turn_id=? AND kind='auto' ORDER BY created_at DESC, rowid DESC LIMIT 1")
+      .get(current.adventure._id, turnId) as { json: string } | undefined
+    let restored: Save
+    if (snap) {
+      restored = this.preserveDishonoured(this.parseSnapshot(snap.json))
+    } else {
+      const sliced = structuredClone(current.turns.slice(0, idx + 1))
+      const target = sliced[sliced.length - 1]
+      const { endedAt: _ended, ...advRest } = structuredClone(current.adventure)
+      restored = this.preserveDishonoured({
+        ...structuredClone(current),
+        turns: sliced,
+        rolls: {},
+        characterStates: rememberCharacters(sliced),
+        adventure: {
+          ...advRest,
+          currentTurnId: target._id,
+          currentEncounterId: target.encounterId,
+          status: target.isFinalEncounter ? "completed" : "active",
+        },
+      })
+    }
+    this.db.exec("BEGIN IMMEDIATE")
+    let backup: CheckpointSummary | undefined
+    try {
+      const curTurn = current.turns.find((t) => t._id === current.adventure.currentTurnId)
+      backup = this.insertSnapshot(current, "backup", curTurn ? `Before rewind (Turn ${curTurn.order})` : "Before rewind")
+      this.db.prepare("INSERT OR REPLACE INTO save VALUES(1, ?)").run(JSON.stringify(restored))
+      this.db.exec("COMMIT")
+    } catch (error) {
+      this.db.exec("ROLLBACK")
+      throw error
+    }
+    this.state = restored
+    return { state: structuredClone(restored), backup }
+  }
+  /** Delete a saved checkpoint slot. */
+  deleteCheckpoint(id: string) {
+    const res = this.state
+      ? this.db.prepare("DELETE FROM checkpoints WHERE id=? AND adventure_id=?").run(id, this.state.adventure._id)
+      : this.db.prepare("DELETE FROM checkpoints WHERE id=?").run(id)
+    if (res.changes === 0) throw new Error("That checkpoint is no longer saved.")
   }
   // The hero roster, oldest first. Saves hold their own copies of the heroes they started with.
   heroes(): Hero[] {
@@ -408,7 +605,15 @@ export class LocalStore implements Store, Roster {
     if (args.partyPack) a.partyPack = structuredClone(args.partyPack)
     if (args.hazards) a.hazards = structuredClone(args.hazards)
     if (args.crime) a.crime = structuredClone(args.crime)
-    this.db.prepare("INSERT OR REPLACE INTO save VALUES(1, ?)").run(JSON.stringify(next))
+    this.db.exec("BEGIN IMMEDIATE")
+    try {
+      this.db.prepare("INSERT OR REPLACE INTO save VALUES(1, ?)").run(JSON.stringify(next))
+      if (!this.isHonourLocked(next)) this.insertSnapshot(next, "auto", `${args.title} · Turn ${args.order}`)
+      this.db.exec("COMMIT")
+    } catch (error) {
+      this.db.exec("ROLLBACK")
+      throw error
+    }
     this.state = next
     return { turnId, adventureId: args.adventureId }
   }

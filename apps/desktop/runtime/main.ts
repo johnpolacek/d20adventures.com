@@ -170,11 +170,11 @@ async function main() {
       const httpProviders = await probeHttpProviders({ dataDir: dirname(savePath) })
       const providers = [...cliProviders, ...httpProviders]
       process.stdout.write(
-        `${JSON.stringify({ state, journal: gameJournal(state, packs), providers, adventures: adventureList(packs), catalog, heroes: store.heroes(), saves: store.saves(), options: creationOptions(packs), ...hero })}\n`
+        `${JSON.stringify({ state, journal: gameJournal(state, packs), providers, adventures: adventureList(packs), catalog, heroes: store.heroes(), saves: store.saves(), checkpoints: store.listCheckpoints(), options: creationOptions(packs), ...hero })}\n`
       )
     } catch (error) {
       process.stdout.write(
-        `${JSON.stringify({ error: error instanceof Error ? error.message : "The game action failed.", state: store?.reload() ?? null, heroes: store?.heroes(), saves: store?.saves() })}\n`
+        `${JSON.stringify({ error: error instanceof Error ? error.message : "The game action failed.", state: store?.reload() ?? null, heroes: store?.heroes(), saves: store?.saves(), checkpoints: store?.listCheckpoints() ?? [] })}\n`
       )
     } finally {
       clearInterval(parentWatch)
