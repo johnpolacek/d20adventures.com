@@ -130,21 +130,33 @@ test("a Circlet of Blasting casts Scorching Ray once a dawn at its own +5", () =
   assert.deepEqual(longRest(used, { roll: falls() }).character.sheet?.items, [{ id: "circlet-of-blasting" }])
 })
 
-test("of the 97 items with charges, uses or spells, 10 run in full", () => {
+test("of the 97 items with charges, uses or spells, 22 run in full", () => {
   const counted = magicItems.filter((item) => item.charges || item.uses || item.spells || item.variants?.some((variant) => variant.charges || variant.spells))
   assert.equal(counted.length, 97)
   assert.deepEqual(
     counted.filter((item) => itemLabel(item) === "run").map((item) => item.id),
     [
+      "cape-of-the-mountebank",
       "circlet-of-blasting",
+      "dagger-of-venom",
+      "eyes-of-charming",
+      "hammer-of-thunderbolts",
+      "javelin-of-lightning",
+      "mace-of-terror",
+      "nine-lives-stealer",
       "periapt-of-health",
       "potion-of-animal-friendship",
+      "quarterstaff-of-the-acrobat",
       "ring-of-jumping",
+      "rod-of-resurrection",
       "staff-of-healing",
+      "thunderous-greatclub",
+      "trident-of-fish-command",
       "wand-of-binding",
       "wand-of-fireballs",
       "wand-of-lightning-bolts",
       "wand-of-magic-missiles",
+      "wand-of-polymorph",
       "wand-of-web",
     ]
   )

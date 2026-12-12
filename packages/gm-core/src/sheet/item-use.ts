@@ -447,6 +447,19 @@ export const ACTIVATED_ITEM_SPECS: Readonly<Record<string, ItemActivationSpec>> 
   "flame-tongue": { action: "bonus-action", cost: "at-will", targeted: "self", label: "run" },
   "sun-blade": { action: "bonus-action", cost: "at-will", targeted: "self", label: "run" },
   "frost-brand": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "dagger-of-venom": { action: "bonus-action", cost: "use", useKey: "coat the blade with poison", targeted: "self", label: "run" },
+  defender: { action: "bonus-action", cost: "at-will", targeted: "self", modes: ["0", "1", "2", "3"], label: "run" },
+  oathbow: { action: "bonus-action", cost: "at-will", targeted: "creature", label: "run" },
+  "javelin-of-lightning": { action: "action", cost: "use", useKey: "Lightning Bolt", targeted: "creature", label: "run" },
+  "mace-of-terror": { action: "action", cost: "charges", charges: 1, targeted: "creature", label: "run" },
+  "scimitar-of-speed": { action: "bonus-action", cost: "at-will", targeted: "creature", label: "run" },
+  "quarterstaff-of-the-acrobat": { action: "reaction", cost: "use", useKey: "Attack Deflection", targeted: "self", label: "run" },
+  "thunderous-greatclub": { action: "action", cost: "at-will", targeted: "creature", modes: ["clap", "earthquake"], label: "run" },
+  "dancing-sword": { action: "bonus-action", cost: "at-will", targeted: "creature", label: "run" },
+  "trident-of-fish-command": { action: "action", cost: "charges", charges: 1, targeted: "creature", label: "run" },
+  "energy-bow": { action: "action", cost: "at-will", targeted: "creature", modes: ["restraint", "transport"], label: "run" },
+  "hammer-of-thunderbolts": { action: "action", cost: "charges", charges: 1, targeted: "creature", label: "run" },
+  "luck-blade": { action: "reaction", cost: "use", useKey: "Luck", targeted: "self", label: "partly run" },
 }
 
 export type ItemActivation = {

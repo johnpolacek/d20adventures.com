@@ -133,6 +133,10 @@ export type ItemEffect =
   | { kind: "wake-on-combat" }
   /** Aura of Magic Resistance around wielder (Holy Avenger: 10 ft, or 30 ft at Paladin level 17+). */
   | { kind: "magic-resistance-aura"; radius: number; highLevelRadius?: number }
+  /** Hit Point maximum increases by `perLevel` per character level (Berserker Axe). */
+  | { kind: "hp-per-level"; perLevel: number }
+  /** Increases Strength granted by Belt of Giant Strength or Gauntlets of Ogre Power by `bonus`, up to `maximum` (Hammer of Thunderbolts). */
+  | { kind: "might-of-giants"; bonus: number; maximum: number }
 
 /** Optional species restriction on an effect read from text (e.g. Belt of Dwarvenkind's non-dwarf benefits). */
 export type GatedItemEffect = ItemEffect & { speciesGate?: "not-dwarf" }
@@ -385,6 +389,14 @@ function readSentence(sentence: string, item: MagicItem, last: ItemEffect[] | un
     return { effects: [{ kind: "save-advantage", against: "magic" }], whole: true }
   if (sentence === "If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.")
     return said(last?.some((effect) => effect.kind === "save-advantage" || effect.kind === "magic-resistance-aura"))
+  if (sentence === "In addition, while you are attuned to this weapon, your Hit Point maximum increases by 1 for each level you have attained.")
+    return { effects: [{ kind: "hp-per-level", perLevel: 1 }], whole: true }
+  if (sentence === "While you are attuned to this magic weapon, your Strength is 20 unless your Strength is already equal to or greater than that score.")
+    return { effects: [{ kind: "score", ability: "str", score: 20 }], whole: true }
+  if (sentence === "The Strength score bestowed by your Belt of Giant Strength or Gauntlets of Ogre Power increases by 4, to a maximum of 30.")
+    return { effects: [{ kind: "might-of-giants", bonus: 4, maximum: 30 }], whole: true }
+  if (sentence === "While holding this weapon, you have Advantage on Dexterity (Acrobatics) checks.")
+    return { effects: [{ kind: "check-advantage", skill: "acrobatics" }], whole: true }
   if (CHOSEN.test(sentence)) return said(last?.some((effect) => effect.kind === "chosen-resistance"))
   const floor = FLOOR.exec(sentence)
   if (floor) {
@@ -453,9 +465,11 @@ export function readItem(item: MagicItem): ItemReading {
     // A list opened by a sentence the reader does not know may hold only for a kind of the item or under a condition.
     if (/:|the following/.test(sentence)) closed = true
   }
-  // A set score without the sentence that spares a higher one is not read.
+  // A set score without the sentence that spares a higher one is not read (unless the sentence itself states "unless your ... is already equal to or greater").
   const scored = effects.some((effect) => effect.kind === "score")
-  const floored = sentences.some((sentence) => FLOOR.test(sentence.trim()))
+  const floored =
+    sentences.some((sentence) => FLOOR.test(sentence.trim())) ||
+    sentences.some((sentence) => /unless your \w+ is already equal to or greater than that score\.$/.test(sentence.trim()))
   const reading = scored && !floored ? { effects: effects.filter((effect) => effect.kind !== "score"), told: [...told] } : { effects, told }
   readings.set(item.id, reading)
   return reading
@@ -473,6 +487,11 @@ const IOUN_STONE_EFFECTS: Readonly<Record<string, ItemEffect[]>> = {
   Sustenance: [{ kind: "no-food-or-drink" }],
 }
 
+const NAMED_ITEM_EFFECTS: Readonly<Record<string, ItemEffect[]>> = {
+  "quarterstaff-of-the-acrobat": [{ kind: "check-advantage", skill: "acrobatics" }],
+  "hammer-of-thunderbolts": [{ kind: "might-of-giants", bonus: 4, maximum: 30 }],
+}
+
 /**
  * What an owned item gives by its text, whether or not it works now: a variant's typed score in place of "variant", and
  * a chosen Resistance as the type the entry keeps. A chosen Resistance with no type kept gives nothing.
@@ -483,11 +502,15 @@ export function effectsOf(owned: OwnedItem): GatedItemEffect[] {
   if (found.item.id === "ioun-stone" && owned.variant && IOUN_STONE_EFFECTS[owned.variant]) {
     return IOUN_STONE_EFFECTS[owned.variant]
   }
-  return readItem(found.item).effects.flatMap((effect): GatedItemEffect[] => {
-    if (effect.kind === "score" && effect.score === "variant") return found.variant?.strength ? [{ ...effect, score: found.variant.strength }] : []
-    if (effect.kind === "chosen-resistance") return owned.damageType && effect.options.includes(owned.damageType) ? [{ kind: "resistance", types: [owned.damageType] }] : []
-    return [effect]
-  })
+  const extra = NAMED_ITEM_EFFECTS[found.item.id] ?? []
+  return [
+    ...readItem(found.item).effects.flatMap((effect): GatedItemEffect[] => {
+      if (effect.kind === "score" && effect.score === "variant") return found.variant?.strength ? [{ ...effect, score: found.variant.strength }] : []
+      if (effect.kind === "chosen-resistance") return owned.damageType && effect.options.includes(owned.damageType) ? [{ kind: "resistance", types: [owned.damageType] }] : []
+      return [effect]
+    }),
+    ...extra,
+  ]
 }
 
 /** The effects of the hero's working items, each with the item's name. */
@@ -511,7 +534,17 @@ const kinds = <K extends ItemEffect["kind"]>(sheet: Sheet, kind: K) =>
 export function scoresWithItems(sheet: Sheet): Record<AbilityId, number> {
   const scores = { ...sheet.abilityScores }
   for (const { effect } of kinds(sheet, "raise")) scores[effect.ability] = Math.max(scores[effect.ability], Math.min(effect.maximum, scores[effect.ability] + effect.by))
-  for (const { effect } of kinds(sheet, "score")) if (typeof effect.score === "number") scores[effect.ability] = Math.max(scores[effect.ability], effect.score)
+  const might = kinds(sheet, "might-of-giants")[0]?.effect
+  const hasGiantGear =
+    !!might &&
+    (sheet.items ?? []).some(
+      (owned) => (owned.id === "belt-of-giant-strength" || owned.id === "gauntlets-of-ogre-power") && isActive(sheet, owned)
+    )
+  for (const { effect } of kinds(sheet, "score")) {
+    if (typeof effect.score !== "number") continue
+    const boosted = effect.ability === "str" && hasGiantGear && might ? Math.min(might.maximum, effect.score + might.bonus) : effect.score
+    scores[effect.ability] = Math.max(scores[effect.ability], boosted)
+  }
   return scores
 }
 
@@ -534,12 +567,22 @@ export function scorePartsWithItems(
       entry.score = next
     }
   }
+  const mightEntry = kinds(sheet, "might-of-giants")[0]
+  const hasGiantGear =
+    !!mightEntry &&
+    (sheet.items ?? []).some(
+      (owned) => (owned.id === "belt-of-giant-strength" || owned.id === "gauntlets-of-ogre-power") && isActive(sheet, owned)
+    )
   for (const { effect, from } of kinds(sheet, "score")) {
     if (typeof effect.score !== "number") continue
     const entry = out[effect.ability]
-    if (effect.score > entry.score) {
-      entry.score = effect.score
-      entry.parts = [{ from, value: effect.score }]
+    const boosted = effect.ability === "str" && hasGiantGear && mightEntry ? Math.min(mightEntry.effect.maximum, effect.score + mightEntry.effect.bonus) : effect.score
+    if (boosted > entry.score) {
+      entry.score = boosted
+      entry.parts =
+        boosted > effect.score && mightEntry
+          ? [{ from, value: effect.score }, { from: mightEntry.from, value: boosted - effect.score }]
+          : [{ from, value: effect.score }]
     }
   }
   return out
@@ -691,6 +734,37 @@ export const itemLanguages = (sheet: Sheet | undefined): string[] => (sheet ? ki
 /** Conditional bonus to a skill granted by worn items (Gloves of Swimming and Climbing: +5 Athletics to climb or swim). */
 export const itemConditionalSkillBonuses = (sheet: Sheet | undefined, skill: SkillId): { from: string; value: number; when: string }[] =>
   sheet ? kinds(sheet, "conditional-skill-bonus").filter(({ effect }) => effect.skill === skill).map(({ effect, from }) => ({ from, value: effect.value, when: effect.when })) : []
+
+/** Hit Point maximum increases from attuned items (Berserker Axe: +1 per level). */
+export const itemHitPointParts = (sheet: Sheet): { from: string; value: number }[] =>
+  kinds(sheet, "hp-per-level").map(({ effect, from }) => ({ from, value: effect.perLevel * sheet.level }))
+
+/** Attack roll Advantage/Disadvantage from magic weapons (Oathbow sworn enemy, Berserker Axe curse). */
+export function itemAttackOffenseModes(
+  attacker: { sheet?: Sheet; spellEffects?: readonly SpellEffect[] },
+  target: { id?: string; dead?: true },
+  attack: { id: string }
+): { mode: "advantage" | "disadvantage"; from: string }[] {
+  const sheet = attacker.sheet
+  if (!sheet) return []
+  const out: { mode: "advantage" | "disadvantage"; from: string }[] = []
+  // Berserker Axe: Disadvantage on attack rolls with weapons other than the Berserker Axe.
+  const berserker = (sheet.items ?? []).find((owned) => owned.id === "berserker-axe" && owned.attuned)
+  if (berserker && berserker.base && berserker.base !== attack.id) {
+    out.push({ mode: "disadvantage", from: "Berserker Axe" })
+  }
+  // Oathbow: Advantage against sworn enemy with the Oathbow; Disadvantage with other weapons while sworn enemy lives.
+  const sworn = attacker.spellEffects?.find((e) => e.spell === "item:oathbow:sworn" && e.choice)
+  const oathbow = (sheet.items ?? []).find((owned) => owned.id === "oathbow" && isActive(sheet, owned))
+  if (sworn?.choice && oathbow) {
+    if (oathbow.base === attack.id && target.id === sworn.choice) {
+      out.push({ mode: "advantage", from: "Oathbow" })
+    } else if (oathbow.base !== attack.id) {
+      out.push({ mode: "disadvantage", from: "Oathbow" })
+    }
+  }
+  return out
+}
 
 /** Active temporary ability modifier overrides from drunk potions / activated items (e.g. Potion of Giant Strength). */
 export function abilityModifiersWithItemEffects(
@@ -868,6 +942,10 @@ function effectWord(effect: ItemEffect): string {
       return "Awakens Sleeping Allies at Combat Start"
     case "magic-resistance-aura":
       return `${effect.radius}-ft Magic Resistance Aura`
+    case "hp-per-level":
+      return `+${effect.perLevel} Hit Point Maximum per Level`
+    case "might-of-giants":
+      return `+${effect.bonus} to Giant Strength Item (max ${effect.maximum})`
   }
 }
 

@@ -164,6 +164,8 @@ export type MagicWeaponNat20 = {
   destroyVsTypesAtOrBelow?: { vsTypes: string[]; maxHp: number }
   /** Vorpal Sword: decapitates/kills creature if vulnerable (not Slashing-immune & no Legendary Resistance), else deals `amount` extra Slashing. */
   decapitateOrExtra?: number
+  /** Save-or-slay on nat 20 (Nine Lives Stealer DC 15 Con if <100 HP, Hammer of Thunderbolts Giant's Bane DC 17 Con vs Giant). */
+  saveOrSlay?: { ability: AbilityId; dc: number; maxHp?: number; vsTypes?: string[]; excludeTypes?: string[]; requiresItem?: string[] }
 }
 
 export type MagicWeaponHitSave = {
@@ -198,6 +200,7 @@ const CREATURE_TYPES = ["aberration", "beast", "celestial", "construct", "dragon
 function weaponExtraDamageOf(item: MagicItem): MagicWeaponExtraDamage[] {
   if (!isWeapon(item)) return []
   if (item.id === "flame-tongue") return [{ dice: "2d6", type: "fire", whenActive: "item:flame-tongue:ablaze" }]
+  if (item.id === "thunderous-greatclub") return [{ dice: "1d8", type: "thunder" }]
   if (item.id === "dwarven-thrower") {
     return [
       { dice: "1d8", type: "force", rangedOnly: true },
@@ -222,13 +225,28 @@ function weaponExtraDamageOf(item: MagicItem): MagicWeaponExtraDamage[] {
 }
 
 const WEAPON_PROFILES: Readonly<Record<string, Omit<MagicWeaponProfile, "id" | "name" | "attack" | "damage" | "extraDamage">>> = {
+  "dagger-of-venom": { hitSave: { ability: "con", dc: 15, onFail: "poison-2d10", whenActive: "item:dagger-of-venom:coated" } },
   "dwarven-thrower": { thrown: { normal: 20, long: 60, returns: true } },
+  "energy-bow": { retype: "force" },
   "giant-slayer": { hitSave: { ability: "str", dc: 15, vsTypes: ["giant"], onFail: "prone" } },
+  "hammer-of-thunderbolts": {
+    onNat20: {
+      type: "bludgeoning",
+      saveOrSlay: { ability: "con", dc: 17, vsTypes: ["giant"], requiresItem: ["belt-of-giant-strength", "gauntlets-of-ogre-power"] },
+    },
+  },
   "mace-of-disruption": { hitSave: { ability: "wis", dc: 15, vsTypes: ["fiend", "undead"], maxHpAfter: 25, onFail: "destroy", onSuccess: "frightened" } },
   "mace-of-smiting": {
     vsTypeBonus: { vsTypes: ["construct"], attackDelta: 2, damageDelta: 2 },
     onNat20: { amount: 7, type: "bludgeoning", vsTypes: ["construct"], vsTypeAmount: 14, destroyVsTypesAtOrBelow: { vsTypes: ["construct"], maxHp: 25 } },
   },
+  "nine-lives-stealer": {
+    onNat20: {
+      type: "necrotic",
+      saveOrSlay: { ability: "con", dc: 15, maxHp: 99, excludeTypes: ["construct", "undead"] },
+    },
+  },
+  "quarterstaff-of-the-acrobat": { thrown: { normal: 30, long: 120, returns: true } },
   "sun-blade": { retype: "radiant", finesse: true, altProficiencies: ["shortsword"] },
   "sword-of-life-stealing": { onNat20: { amount: 15, type: "necrotic", excludeTypes: ["construct", "undead"], tempHpFromDamage: true } },
   "sword-of-sharpness": { onNat20: { amount: 14, type: "slashing", exhaustion: 1 } },
@@ -248,7 +266,10 @@ export function magicWeaponOf(sheet: Sheet, weaponId: string): MagicWeaponProfil
   })
   if (!owned) return undefined
   const item = magicItemById.get(owned.id)!
-  const bonus = (to: BonusTarget) => bonusesRun(owned).reduce((sum, each) => sum + (each.to === to ? each.value : 0), 0)
+  const bonus = (to: BonusTarget) =>
+    item.id === "defender" && (to === "attack-rolls" || to === "damage-rolls")
+      ? 3
+      : bonusesRun(owned).reduce((sum, each) => sum + (each.to === to ? each.value : 0), 0)
   return {
     id: item.id,
     name: itemName(owned),
@@ -299,11 +320,13 @@ export function magicAmmoOf(sheet: Sheet, weaponId: string): MagicAmmoProfile | 
 const ENGINE_RUN_WEAPONS = new Set([
   "ammunition-1-2-or-3",
   "ammunition-of-slaying",
+  "berserker-axe",
   "dwarven-thrower",
   "giant-slayer",
   "holy-avenger",
   "mace-of-disruption",
   "mace-of-smiting",
+  "nine-lives-stealer",
   "sword-of-life-stealing",
   "sword-of-sharpness",
   "sword-of-wounding",

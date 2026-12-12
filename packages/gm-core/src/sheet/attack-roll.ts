@@ -11,7 +11,7 @@ import { deriveSheet } from "./derive"
 import { attacksPerAction as attacksPerActionOf, usedThisTurn } from "./feature-rules"
 import { floorInPlay } from "./floor-areas"
 import { riderBars } from "./hit-riders"
-import { itemAttackDefenseModes } from "./item-effects"
+import { itemAttackDefenseModes, itemAttackOffenseModes } from "./item-effects"
 import { multiattackAfter } from "./multiattack"
 import { shapeOf } from "./shape"
 import { areEnemies } from "./sides"
@@ -138,6 +138,7 @@ export function attackRequirement(ask: AttackAsk): { roll: RequiredAttack } | { 
     ...attackModesFromActions(character, target, ask.present, attack),
     ...attackModesFromSpells(character, target),
     ...itemAttackDefenseModes(target),
+    ...itemAttackOffenseModes(character, target, attack),
     // Lighting, Darkness, or an area that hides one from the other (./sight).
     ...obscuredModes(character, target, ask.present, ask.lighting),
     ...featModes(character, target),

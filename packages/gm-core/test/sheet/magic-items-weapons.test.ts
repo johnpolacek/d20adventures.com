@@ -3,13 +3,16 @@ import { readFileSync } from "node:fs"
 import { describe, it } from "node:test"
 import { magicItemById } from "@d20/srd/magic-items"
 import { attacksOf, strike } from "../../src/sheet/attack"
+import { sheetModes } from "../../src/sheet/check"
 import type { Featured } from "../../src/sheet/class-rules"
 import { withHealing } from "../../src/sheet/death"
 import { deriveSheet, sheetProblems } from "../../src/sheet/derive"
-import { itemInitiativeAdvantage, itemSaveModes } from "../../src/sheet/item-effects"
+import { itemAttackOffenseModes, itemInitiativeAdvantage, itemSaveModes } from "../../src/sheet/item-effects"
 import { activateItem } from "../../src/sheet/item-spend"
 import { itemLabel } from "../../src/sheet/items"
+import { longRest, shortRest } from "../../src/sheet/rest"
 import type { Sheet } from "../../src/sheet/sheet"
+import { combatStatsOf } from "../../src/sheet/stat-block"
 
 const hero = (path: string) =>
   JSON.parse(readFileSync(new URL(`../../../../content/settings/realm-of-myr/adventures/${path}`, import.meta.url), "utf8")) as { sheet: Sheet }
@@ -196,5 +199,149 @@ describe("SRD 5.2.1 Magic Weapons & Ammunition (Batch 3A)", () => {
     const paladin: Sheet = { ...fighter, class: "paladin", items: [{ id: "holy-avenger", base: "longsword", attuned: true }] }
     assert.ok(itemSaveModes(paladin, [], "magic").some((m) => m.mode === "advantage"))
     assert.equal(itemLabel(magicItemById.get("holy-avenger")!), "run")
+  })
+})
+
+describe("SRD 5.2.1 Magic Weapons (Batch 3B)", () => {
+  it("Dagger of Venom coats blade 1/dawn and deals 2d10 Poison + Poisoned on failed DC 15 Con save", () => {
+    const sheet: Sheet = { ...fighter, weapons: ["dagger"], items: [{ id: "dagger-of-venom", base: "dagger" }] }
+    const actor = pc("branka", sheet, 14)
+    const coated = activateItem({ characters: [actor], actorId: "branka", itemId: "dagger-of-venom", roll: falls() })
+    assert.equal(coated.problem, undefined)
+    // Second coat same day refused
+    assert.ok(activateItem({ characters: coated.characters, actorId: "branka", itemId: "dagger-of-venom", roll: falls() }).problem)
+    const ogre = { id: "ogre", name: "Ogre", type: "npc" as const, statBlock: "ogre", hitPoints: 59 }
+    // Hit: 1d4+4 (roll 2 -> 6); DC 15 Con save rolls 2 -> fails -> 2d10 Poison (5, 5 = 10) + Poisoned!
+    const hit = strike({ attacker: coated.characters[0], target: ogre, weapon: "dagger", dice: [15], roll: falls(2, 2, 5, 5) })
+    assert.equal(hit.target.hitPoints, 43)
+    assert.ok(hit.target.conditions?.some((c) => c.id === "poisoned"))
+    assert.equal(itemLabel(magicItemById.get("dagger-of-venom")!), "run")
+  })
+
+  it("Defender shifts up to +3 from weapon attack/damage to AC", () => {
+    const sheet: Sheet = { ...fighter, items: [{ id: "defender", base: "longsword", attuned: true }] }
+    const actor = pc("branka", sheet, 14)
+    // Full +3 attack/damage -> +8 to hit (3 Str + 2 Prof + 3 Defender), AC 17
+    assert.equal(attacksOf(actor).find((a) => a.id === "longsword")?.bonus, 8)
+    assert.equal(combatStatsOf(actor)?.armorClass, 17)
+    // Shift +2 to AC -> +6 to hit, AC 19!
+    const shifted = activateItem({ characters: [actor], actorId: "branka", itemId: "defender", mode: "2", roll: falls() })
+    assert.equal(attacksOf(shifted.characters[0]).find((a) => a.id === "longsword")?.bonus, 6)
+    assert.equal(combatStatsOf(shifted.characters[0])?.armorClass, 19)
+    assert.equal(itemLabel(magicItemById.get("defender")!), "run")
+  })
+
+  it("Oathbow swears enemy for Advantage, Cover ignore, +3d6 Piercing, and Disadvantage on other weapons", () => {
+    const sheet: Sheet = { ...fighter, abilityScores: { ...fighter.abilityScores, dex: 14 }, items: [{ id: "oathbow", base: "longbow", attuned: true }] }
+    const actor = pc("branka", sheet, 14)
+    const ogre = { id: "ogre", name: "Ogre", type: "npc" as const, statBlock: "ogre", hitPoints: 59 }
+    const sworn = activateItem({ characters: [actor, ogre], actorId: "branka", itemId: "oathbow", targetId: "ogre", roll: falls() })
+    const archer = sworn.characters[0]
+    assert.ok(itemAttackOffenseModes(archer, ogre, { id: "longbow" }).some((m) => m.mode === "advantage"))
+    assert.ok(itemAttackOffenseModes(archer, ogre, { id: "longsword" }).some((m) => m.mode === "disadvantage"))
+    // Ignores Three-Quarters Cover (+5 AC) and deals +3d6 Piercing (rolls 4 + 3+3+3 = 15)!
+    const hit = strike({ attacker: archer, target: ogre, weapon: "longbow", cover: "three-quarters", dice: [10], roll: falls(4, 3, 3, 3) })
+    assert.equal(hit.roll.armorClass, 11) // Ogre AC 11, cover ignored!
+    assert.equal(hit.taken, 15)
+    assert.equal(itemLabel(magicItemById.get("oathbow")!), "run")
+  })
+
+  it("Javelin of Lightning, Mace of Terror, Scimitar of Speed, Quarterstaff of the Acrobat, and Dancing Sword run via activateItem", () => {
+    // Javelin of Lightning: 1/dawn DC 13 Dex save for 4d6 Lightning (half on save)
+    const jav = pc("branka", { ...fighter, weapons: ["javelin"], items: [{ id: "javelin-of-lightning", base: "javelin" }] }, 14)
+    const ogre = { id: "ogre", name: "Ogre", type: "npc" as const, statBlock: "ogre", hitPoints: 59 }
+    const bolt = activateItem({ characters: [jav, ogre], actorId: "branka", itemId: "javelin-of-lightning", targetId: "ogre", roll: falls(3, 3, 3, 3), d20: falls(2) })
+    assert.equal(bolt.characters[1].hitPoints, 47) // 59 - 12 Lightning on failed save
+    assert.equal(itemLabel(magicItemById.get("javelin-of-lightning")!), "run")
+
+    // Mace of Terror: 1 charge -> DC 15 Wis save or Frightened
+    const terror = pc("branka", { ...fighter, items: [{ id: "mace-of-terror", base: "mace", attuned: true }] }, 14)
+    const scared = activateItem({ characters: [terror, ogre], actorId: "branka", itemId: "mace-of-terror", targetId: "ogre", roll: falls(), d20: falls(3) })
+    assert.ok(scared.characters[1].conditions?.some((c) => c.id === "frightened"))
+    assert.equal(scared.characters[0].sheet?.items?.[0].spent, 1)
+    assert.equal(itemLabel(magicItemById.get("mace-of-terror")!), "run")
+
+    // Scimitar of Speed: Bonus Action strike
+    const scim = pc("branka", { ...fighter, weapons: ["scimitar"], items: [{ id: "scimitar-of-speed", base: "scimitar", attuned: true }] }, 14)
+    const scimHit = activateItem({ characters: [scim, ogre], actorId: "branka", itemId: "scimitar-of-speed", targetId: "ogre", d20: falls(15), roll: falls(4) })
+    assert.equal(scimHit.characters[1].hitPoints, 50) // 59 - (4 + 3 Str + 2 magic = 9)
+    assert.equal(itemLabel(magicItemById.get("scimitar-of-speed")!), "run")
+
+    // Quarterstaff of the Acrobat: Advantage on Acrobatics + 1/Short Rest +5 AC reaction
+    const qSheet: Sheet = { ...fighter, weapons: ["quarterstaff"], items: [{ id: "quarterstaff-of-the-acrobat", base: "quarterstaff", attuned: true }] }
+    assert.ok(sheetModes({ type: "pc", sheet: qSheet }, { kind: "skill", skill: "acrobatics" }).some((m) => m.mode === "advantage"))
+    const qDef = activateItem({ characters: [pc("branka", qSheet, 14)], actorId: "branka", itemId: "quarterstaff-of-the-acrobat", roll: falls() })
+    assert.equal(combatStatsOf(qDef.characters[0])?.armorClass, 22) // 17 + 5
+    const qRest = shortRest(qDef.characters[0] as Parameters<typeof shortRest>[0], { roll: falls() })
+    assert.equal(qRest.character.sheet?.items?.[0].used, undefined)
+    assert.equal(itemLabel(magicItemById.get("quarterstaff-of-the-acrobat")!), "run")
+
+    // Dancing Sword: 4 hovering attacks then returns
+    const dance = pc("branka", { ...fighter, items: [{ id: "dancing-sword", base: "longsword", attuned: true }] }, 14)
+    const swing1 = activateItem({ characters: [dance, ogre], actorId: "branka", itemId: "dancing-sword", targetId: "ogre", d20: falls(15), roll: falls(4) })
+    assert.equal(swing1.characters[0].spellEffects?.find((e) => e.spell === "item:dancing-sword:hovering")?.amount, 3)
+    assert.equal(itemLabel(magicItemById.get("dancing-sword")!), "run")
+  })
+
+  it("Berserker Axe (+1 HP/level + curse), Nine Lives Stealer, Thunderous Greatclub, Trident of Fish Command, Energy Bow, Hammer of Thunderbolts", () => {
+    // Berserker Axe: +1 HP per level (14 -> 15 at level 1) + Disadvantage with other weapons
+    const axeSheet: Sheet = { ...fighter, weapons: ["battleaxe", "longsword"], items: [{ id: "berserker-axe", base: "battleaxe", attuned: true }] }
+    assert.equal(deriveSheet(axeSheet).hitPointMaximum, deriveSheet(fighter).hitPointMaximum + 1)
+    assert.ok(itemAttackOffenseModes({ sheet: axeSheet }, { id: "bandit" }, { id: "longsword" }).some((m) => m.mode === "disadvantage"))
+    assert.equal(itemLabel(magicItemById.get("berserker-axe")!), "run")
+
+    // Nine Lives Stealer: nat 20 vs <100 HP -> DC 15 Con save or slain!
+    const nlsSheet: Sheet = { ...fighter, items: [{ id: "nine-lives-stealer", base: "longsword", attuned: true }] }
+    const ogre = { id: "ogre", name: "Ogre", type: "npc" as const, statBlock: "ogre", hitPoints: 59 }
+    const slain = strike({ attacker: pc("branka", nlsSheet, 14), target: ogre, weapon: "longsword", dice: [20], roll: falls(4, 4, 1) })
+    assert.equal(slain.target.dead, true)
+    assert.equal(itemLabel(magicItemById.get("nine-lives-stealer")!), "run")
+
+    // Thunderous Greatclub: Str 20, +1d8 Thunder, Clap of Thunder (DC 15 Str -> Prone) & Earthquake (1/dawn DC 20 Dex -> Prone)
+    const clubSheet: Sheet = { ...fighter, weapons: ["greatclub"], items: [{ id: "thunderous-greatclub", base: "greatclub", attuned: true }] }
+    assert.equal(deriveSheet(clubSheet).abilityScores.str, 20)
+    const clubAtk = attacksOf({ type: "pc", sheet: clubSheet }).find((a) => a.id === "greatclub")!
+    assert.deepEqual(clubAtk.damage[1], { dice: "1d8", type: "thunder" })
+    const bandit = { id: "bandit", name: "Bandit", type: "npc" as const, statBlock: "bandit", hitPoints: 11 }
+    const clap = activateItem({ characters: [pc("branka", clubSheet, 14), bandit], actorId: "branka", itemId: "thunderous-greatclub", mode: "clap", targetId: "bandit", roll: falls(), d20: falls(2) })
+    assert.ok(clap.characters[1].conditions?.some((c) => c.id === "prone"))
+    assert.equal(itemLabel(magicItemById.get("thunderous-greatclub")!), "run")
+
+    // Trident of Fish Command: works on Beast with Swim Speed (Shark), refuses Humanoid
+    const trident = pc("branka", { ...fighter, weapons: ["trident"], items: [{ id: "trident-of-fish-command", base: "trident", attuned: true }] }, 14)
+    assert.ok(activateItem({ characters: [trident, bandit], actorId: "branka", itemId: "trident-of-fish-command", targetId: "bandit", roll: falls() }).problem)
+    const shark = { id: "shark", name: "Reef Shark", type: "npc" as const, statBlock: "reef-shark", hitPoints: 22 }
+    const dom = activateItem({ characters: [trident, shark], actorId: "branka", itemId: "trident-of-fish-command", targetId: "shark", roll: falls(), d20: falls(2) })
+    assert.equal(dom.problem, undefined)
+    assert.ok(dom.characters[1].conditions?.some((c) => c.id === "charmed"))
+    assert.equal(itemLabel(magicItemById.get("trident-of-fish-command")!), "run")
+
+    // Energy Bow: Force damage + Arrow of Restraint (DC 15 Str -> Restrained)
+    const ebowSheet: Sheet = { ...fighter, items: [{ id: "energy-bow", base: "longbow", attuned: true }] }
+    assert.equal(attacksOf({ type: "pc", sheet: ebowSheet }).find((a) => a.id === "longbow")?.damage[0].type, "force")
+    const restRes = activateItem({ characters: [pc("branka", ebowSheet, 14), bandit], actorId: "branka", itemId: "energy-bow", mode: "restraint", targetId: "bandit", roll: falls(), d20: falls(2) })
+    assert.ok(restRes.characters[1].conditions?.some((c) => c.id === "restrained"))
+    assert.equal(itemLabel(magicItemById.get("energy-bow")!), "run")
+
+    // Hammer of Thunderbolts: Might of Giants (+4 to Gauntlets of Ogre Power -> 23) + 1-charge thunderclap (Stunned) + nat 20 Giants' Bane
+    const thorSheet: Sheet = {
+      ...fighter,
+      items: [
+        { id: "gauntlets-of-ogre-power", attuned: true },
+        { id: "hammer-of-thunderbolts", base: "warhammer", attuned: true },
+      ],
+    }
+    assert.equal(deriveSheet(thorSheet).abilityScores.str, 23) // 19 + 4 Might of Giants!
+    const stun = activateItem({ characters: [pc("branka", thorSheet, 14), bandit], actorId: "branka", itemId: "hammer-of-thunderbolts", targetId: "bandit", roll: falls(), d20: falls(2) })
+    assert.ok(stun.characters[1].conditions?.some((c) => c.id === "stunned"))
+    assert.equal(stun.characters[0].sheet?.items?.[1].spent, 1)
+    assert.equal(itemLabel(magicItemById.get("hammer-of-thunderbolts")!), "run")
+
+    // Luck Blade: 1/dawn Luck reroll (stays partly run because Wish is narrative)
+    const luck = pc("branka", { ...fighter, items: [{ id: "luck-blade", base: "longsword", attuned: true }] }, 14)
+    const luckRes = activateItem({ characters: [luck], actorId: "branka", itemId: "luck-blade", roll: falls(), d20: falls(19) })
+    assert.equal(luckRes.problem, undefined)
+    assert.equal(longRest(luckRes.characters[0] as Parameters<typeof longRest>[0], { roll: falls() }).character.sheet?.items?.[0].used, undefined)
+    assert.equal(itemLabel(magicItemById.get("luck-blade")!), "partly run")
   })
 })

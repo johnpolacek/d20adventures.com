@@ -18,6 +18,7 @@ import { grantedSkills, type SpeciesEntry, speciesById } from "./house-species"
 import {
   itemCheckModes,
   itemGrantsArmorProficiency,
+  itemHitPointParts,
   itemImmunities,
   itemIsMithralArmor,
   itemResistances,
@@ -578,6 +579,7 @@ function hitPointMaximumOf(sheet: Sheet, parts: Parts, con: number): { total: nu
       if (value !== 0) hpParts.push({ from: feature.name, value })
     }
   }
+  hpParts.push(...itemHitPointParts(sheet))
   return { total: sumParts(hpParts), parts: hpParts }
 }
 
