@@ -7,6 +7,8 @@ import { blockOf } from "./blocks"
 import type { RollMode } from "./check"
 import { hasCondition } from "./conditions"
 import { afterHarm, type DeathRules } from "./death"
+import { type DifficultyMode, honourBossGrantFor, isFoeForDifficulty } from "./difficulty"
+import type { Side } from "./sides"
 import { executeLegendarySpecial, type LegendarySpecial, readLegendarySpecial, specialCanFire, type SpecialLegend } from "./legendary-specials"
 import { takeMove } from "./moves"
 import type { EncounterFloor } from "./placement"
@@ -198,18 +200,41 @@ export function readLegendaryActions(monster: Monster): LegendaryActions | { unr
   return { uses: count, ...(countInLair ? { inLair: countInLair } : {}), options, skipped }
 }
 
-type Holder = { type?: string; sheet?: unknown; statBlock?: string; featureUses?: Record<string, number> }
+type Holder = {
+  type?: string
+  side?: Side
+  yielded?: true
+  master?: { id: string; side: "party" | "foe" | "none" }
+  difficulty?: DifficultyMode
+  honourBoss?: true
+  sheet?: unknown
+  statBlock?: string
+  featureUses?: Record<string, number>
+}
 
 /**
- * An NPC's Legendary Actions, from its own stat block, with the uses left this round. A hero has none: a sheet carries
- * none, and no Beast a Druid can take the shape of is Legendary.
+ * An NPC's Legendary Actions, from its own stat block (or deterministic Honour Boss grants when marked `honourBoss`),
+ * with the uses left this round. A hero has none: a sheet carries none, and no Beast a Druid can take the shape of is Legendary.
  */
 export function legendaryActionsOf(character: Holder): (LegendaryActions & { left: number }) | undefined {
   if (character.type !== "npc" || character.sheet || !character.statBlock) return undefined
   const monster = blockOf(character)
   const read = monster ? readLegendaryActions(monster) : undefined
-  if (!read || "unread" in read) return undefined
-  return { ...read, left: Math.max(0, read.uses - (character.featureUses?.[LEGENDARY_ACTIONS] ?? 0)) }
+  if (read && !("unread" in read)) {
+    return { ...read, left: Math.max(0, read.uses - (character.featureUses?.[LEGENDARY_ACTIONS] ?? 0)) }
+  }
+  if (monster && character.honourBoss && isFoeForDifficulty(character)) {
+    const grant = honourBossGrantFor(monster)
+    if (grant.legendaryActionUses > 0 && grant.legendaryOptions.length > 0) {
+      return {
+        uses: grant.legendaryActionUses,
+        options: grant.legendaryOptions,
+        skipped: [],
+        left: Math.max(0, grant.legendaryActionUses - (character.featureUses?.[LEGENDARY_ACTIONS] ?? 0)),
+      }
+    }
+  }
+  return undefined
 }
 
 const LEGENDARY_ONCE_PREFIX = "Legendary Action: "

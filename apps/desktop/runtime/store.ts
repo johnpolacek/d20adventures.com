@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { DatabaseSync } from "node:sqlite"
 import type { AdventureRecord, Store, TurnRecord, WikiTurnCommit } from "@d20/gm-core"
 import type { HeroFigureRef } from "@d20/gm-core/host/figures"
+import type { DifficultyMode, HonourState } from "@d20/gm-core/sheet/difficulty"
 import { withoutCoatings } from "@d20/gm-core/sheet/poisons"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { slotFlags, slotOf, transitionTurnSlot } from "@d20/gm-core/sheet/turn-slot"
@@ -43,6 +44,9 @@ export type Save = {
   painted?: string[]
   // The adventures this playthrough finished before this one, oldest first. See story.ts.
   story?: Chapter[]
+  // Active difficulty mode (default "balanced") and Honour Mode failure state.
+  difficulty?: DifficultyMode
+  honour?: HonourState
 }
 
 // A save as the home screen lists it. The current save has no archive id.
@@ -65,9 +69,13 @@ export type SaveSummary = {
   playedAt?: number
   // Archived by the player: kept, but listed apart from the saves in play.
   hidden?: boolean
+  difficulty?: DifficultyMode
+  honour?: HonourState
 }
 export const summarize = (save: Save, archiveId?: number, playedAt?: number): SaveSummary => {
   const turn = save.turns.find((t) => t._id === save.adventure.currentTurnId)
+  const difficulty = save.difficulty ?? save.adventure.difficulty
+  const honour = save.honour ?? save.adventure.honour
   return {
     archiveId,
     adventureId: save.adventure._id,
@@ -84,6 +92,8 @@ export const summarize = (save: Save, archiveId?: number, playedAt?: number): Sa
     figures: save.figures,
     painted: save.painted,
     playedAt,
+    ...(difficulty ? { difficulty } : {}),
+    ...(honour ? { honour } : {}),
   }
 }
 
@@ -333,6 +343,7 @@ export class LocalStore implements Store, Roster {
   async patchAdventure({ adventureId, patch }: Parameters<Store["patchAdventure"]>[0]) {
     if (!this.state || this.state.adventure._id !== adventureId) throw new Error("Adventure not found.")
     Object.assign(this.state.adventure, patch)
+    if (patch.honour) this.state.honour = patch.honour
     this.save()
   }
   async createTurn(_args: Parameters<Store["createTurn"]>[0]): Promise<string> {

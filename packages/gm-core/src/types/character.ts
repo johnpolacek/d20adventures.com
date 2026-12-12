@@ -1,6 +1,7 @@
 import { sizeSchema } from "@d20/srd"
 import { z } from "zod"
 import { conditionEntrySchema } from "../sheet/condition-entry"
+import { difficultyModeSchema } from "../sheet/difficulty"
 import { sheetSchema } from "../sheet/sheet"
 import { SIDES } from "../sheet/sides"
 import { concentrationSchema, featureUsesSchema, inspirationSchema, positionSchema, spellEffectSchema, standingOrdersSchema, turnEffectSchema } from "../sheet/turn-effect"
@@ -173,6 +174,10 @@ export const npcSchema = baseCharacterSchema.extend({
   proactive: z.literal(true).optional(),
   // Explicit hard limits set by the encounter for this NPC, passed directly to prompts (../story/limits).
   limits: z.array(z.string()).optional(),
+  // Active adventure difficulty stamped by the engine on foes when non-balanced (../sheet/difficulty).
+  difficulty: difficultyModeSchema.optional(),
+  // Set by the engine in Honour Mode when this boss/major foe gains deterministic Legendary Actions & Resistance.
+  honourBoss: z.literal(true).optional(),
 })
 
 export type NPC = z.infer<typeof npcSchema>

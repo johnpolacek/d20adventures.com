@@ -7,6 +7,7 @@ import type { BonusAction, BonusActionRule } from "./class-rules"
 import type { ConditionSpan } from "./condition-entry"
 import { conditionName, hasCondition, withCondition, withoutCondition } from "./conditions"
 import { afterHarm, type DeathRules, enduredWords, type Fate, wardedWords, withDamage } from "./death"
+import { adjustSaveDcForDifficulty, type DifficultyMode } from "./difficulty"
 import { shovedTo } from "./floor-areas"
 import type { ConditionChange, Harm } from "./harm"
 import { hitPointsOf } from "./hit-points"
@@ -979,6 +980,7 @@ export function useBlockAction<T extends Acting>(args: {
   d20: () => number
   roll: (sides: number) => number
   rules?: DeathRules
+  difficulty?: DifficultyMode
 }): Cast<T> & { problem?: string; name: string } {
   let characters = [...args.characters]
   const actor = characters.find((character) => character.id === args.actorId)
@@ -1010,7 +1012,7 @@ export function useBlockAction<T extends Acting>(args: {
     })
   }
   const saveAbility = action.ability!
-  const saveDc = action.dc!
+  const saveDc = adjustSaveDcForDifficulty(action.dc!, actor, args.difficulty)
   const find = (id: string) => characters.find((character) => character.id === id)
   const put = (after: T) => {
     characters = characters.map((character) => (character.id === after.id ? after : character))
@@ -1171,6 +1173,7 @@ export function resolveBlockAction<T extends Acting>(args: {
   d20: () => number
   roll: (sides: number) => number
   rules?: DeathRules
+  difficulty?: DifficultyMode
 }): Cast<T> & { problem?: string; name: string } {
   return useBlockAction({ ...args, action: args.feature.id, targets: args.feature.targets, cover: args.feature.cover, floor: args.floor })
 }

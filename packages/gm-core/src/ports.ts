@@ -1,3 +1,4 @@
+import type { DifficultyMode, HonourState } from "./sheet/difficulty"
 import type { Focus } from "./sheet/focus"
 import type { z } from "zod"
 import type { ActiveHotspot, EncounterMode, SpotlightMode } from "./sheet/encounter-mode"
@@ -97,6 +98,9 @@ export type AdventureRecord = {
   crime?: CrimeRuntimeState
   // The paragraphs that show created heroes in the start encounter's intro, by hero id: see story/authored.ts.
   arrivals?: Record<string, string>
+  // Active difficulty mode (default "balanced") and permanent Honour Mode state: see sheet/difficulty.ts.
+  difficulty?: DifficultyMode
+  honour?: HonourState
 }
 
 export type NewTurn = {
@@ -164,6 +168,7 @@ export interface Store {
       hazards?: HazardRuntimeState
       crime?: CrimeRuntimeState
       worldState?: WorldState
+      honour?: HonourState
     }
   }): Promise<unknown>
   // A hero's rules sheet as a level left it, kept as the hero's own so the next adventure starts from it.

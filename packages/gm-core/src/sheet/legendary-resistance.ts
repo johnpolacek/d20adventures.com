@@ -1,7 +1,9 @@
 import type { ConditionId } from "@d20/srd"
 import { blockOf } from "./blocks"
 import { type Afflicted, immuneTo } from "./conditions"
+import { honourBossGrantFor, isFoeForDifficulty } from "./difficulty"
 import { hitPointsOf } from "./hit-points"
+import type { Side } from "./sides"
 
 /**
  * Legendary Resistance, from the SRD 5.2.1 stat blocks: "If the dragon fails a saving throw, it can choose to succeed
@@ -14,17 +16,32 @@ import { hitPointsOf } from "./hit-points"
 
 export const LEGENDARY_RESISTANCE = "Legendary Resistance"
 
-type Resister = Afflicted & { featureUses?: Record<string, number> }
+type Resister = Afflicted & {
+  side?: Side
+  yielded?: true
+  master?: { id: string; side: "party" | "foe" | "none" }
+  honourBoss?: true
+  featureUses?: Record<string, number>
+}
 
 /** A creature's Legendary Resistance: its uses a day, the more it has in its lair (told only), and how many are left. */
 export type LegendaryResistance = { uses: number; inLair?: number; left: number }
 
 export function legendaryResistanceOf(character: Resister): LegendaryResistance | undefined {
   if (character.type !== "npc" || character.sheet || !character.statBlock) return undefined
-  const trait = blockOf(character)?.traits?.find((entry) => entry.name === LEGENDARY_RESISTANCE)
+  const monster = blockOf(character)
+  const trait = monster?.traits?.find((entry) => entry.name === LEGENDARY_RESISTANCE)
   const uses = trait?.uses?.count
-  if (typeof uses !== "number") return undefined
-  return { uses, ...(trait?.uses?.countInLair ? { inLair: trait.uses.countInLair } : {}), left: Math.max(0, uses - (character.featureUses?.[LEGENDARY_RESISTANCE] ?? 0)) }
+  if (typeof uses === "number") {
+    return { uses, ...(trait?.uses?.countInLair ? { inLair: trait.uses.countInLair } : {}), left: Math.max(0, uses - (character.featureUses?.[LEGENDARY_RESISTANCE] ?? 0)) }
+  }
+  if (monster && character.honourBoss && isFoeForDifficulty(character)) {
+    const grant = honourBossGrantFor(monster)
+    if (grant.legendaryResistanceUses > 0) {
+      return { uses: grant.legendaryResistanceUses, left: Math.max(0, grant.legendaryResistanceUses - (character.featureUses?.[LEGENDARY_RESISTANCE] ?? 0)) }
+    }
+  }
+  return undefined
 }
 
 /**

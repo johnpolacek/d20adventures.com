@@ -116,6 +116,14 @@ export const adventurePatchValidator = v.object({
   crime: v.optional(crimeRuntimeStateValidator),
   worldState: v.optional(worldStateValidator),
   arrivals: v.optional(v.record(v.string(), v.string())),
+  honour: v.optional(
+    v.object({
+      failed: v.optional(v.boolean()),
+      failedAt: v.optional(v.number()),
+      failedEncounterId: v.optional(v.string()),
+      failedTurnOrder: v.optional(v.number()),
+    })
+  ),
 })
 
 export async function insertTurn(

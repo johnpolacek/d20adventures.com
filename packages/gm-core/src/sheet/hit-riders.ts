@@ -9,6 +9,7 @@ import type { ConditionEntry, ConditionSpan } from "./condition-entry"
 import { conditionName, withCondition, withoutCondition } from "./conditions"
 import { afterHarm, type DeathRules, killed, stable, withDamage } from "./death"
 import { deriveSheet } from "./derive"
+import { adjustSaveDcForDifficulty } from "./difficulty"
 import { hasFeature } from "./feature-rules"
 import type { ConditionChange } from "./harm"
 import { hitPointsOf } from "./hit-points"
@@ -718,7 +719,7 @@ export function blockRidersOnHit<T extends Target>(args: {
       const thrown = rollSave({
         target: target as unknown as Castee,
         ability: rider.save.ability,
-        dc: rider.save.dc,
+        dc: adjustSaveDcForDifficulty(rider.save.dc, args.attacker),
         d20: () => args.roll(20),
         roll: args.roll,
         characters: (present ?? []) as unknown as Castee[],
@@ -741,7 +742,7 @@ export function blockRidersOnHit<T extends Target>(args: {
       const thrown = rollSave({
         target: target as unknown as Castee,
         ability: rider.save.ability,
-        dc: rider.save.dc,
+        dc: adjustSaveDcForDifficulty(rider.save.dc, args.attacker),
         d20: () => args.roll(20),
         roll: args.roll,
         characters: (present ?? []) as unknown as Castee[],
@@ -758,7 +759,7 @@ export function blockRidersOnHit<T extends Target>(args: {
       } else {
         give(rider.stage1, "lasting")
         target = upsertTurnEffect(target, {
-          id: encodeStage2({ ability: rider.save.ability, dc: rider.save.dc, finalCondition: rider.stage2, stage1Condition: rider.stage1, flags: rider.flags }),
+          id: encodeStage2({ ability: rider.save.ability, dc: adjustSaveDcForDifficulty(rider.save.dc, args.attacker), finalCondition: rider.stage2, stage1Condition: rider.stage1, flags: rider.flags }),
           by,
           turns: 2,
         })
@@ -772,7 +773,7 @@ export function blockRidersOnHit<T extends Target>(args: {
       const thrown = rollSave({
         target: target as unknown as Castee,
         ability: rider.save.ability,
-        dc: rider.save.dc,
+        dc: adjustSaveDcForDifficulty(rider.save.dc, args.attacker),
         d20: () => args.roll(20),
         roll: args.roll,
         characters: (present ?? []) as unknown as Castee[],
@@ -803,7 +804,7 @@ export function blockRidersOnHit<T extends Target>(args: {
       const thrown = rollSave({
         target: target as unknown as Castee,
         ability: rider.save.ability,
-        dc: rider.save.dc,
+        dc: adjustSaveDcForDifficulty(rider.save.dc, args.attacker),
         d20: () => args.roll(20),
         roll: args.roll,
         characters: (present ?? []) as unknown as Castee[],
@@ -841,7 +842,7 @@ export function blockRidersOnHit<T extends Target>(args: {
       const thrown = rollSave({
         target: target as unknown as Castee,
         ability: rider.save.ability,
-        dc: rider.save.dc,
+        dc: adjustSaveDcForDifficulty(rider.save.dc, args.attacker),
         d20: () => args.roll(20),
         roll: args.roll,
         characters: (present ?? []) as unknown as Castee[],
@@ -861,7 +862,7 @@ export function blockRidersOnHit<T extends Target>(args: {
         target = upsertTurnEffect(target, {
           id: encodeRepeatSave({
             ability: rider.save.ability,
-            dc: rider.save.dc,
+            dc: adjustSaveDcForDifficulty(rider.save.dc, args.attacker),
             conditions: ["poisoned"],
             rounds: 10,
             damage: [{ dice: rider.dice, type: rider.type }],
@@ -881,7 +882,7 @@ export function blockRidersOnHit<T extends Target>(args: {
       const thrown = rollSave({
         target: target as unknown as Castee,
         ability: rider.save.ability,
-        dc: rider.save.dc,
+        dc: adjustSaveDcForDifficulty(rider.save.dc, args.attacker),
         d20: () => args.roll(20),
         roll: args.roll,
         characters: (present ?? []) as unknown as Castee[],
@@ -931,7 +932,7 @@ export function blockRidersOnHit<T extends Target>(args: {
       const thrown = rollSave({
         target: target as unknown as Castee,
         ability: rider.save.ability,
-        dc: rider.save.dc,
+        dc: adjustSaveDcForDifficulty(rider.save.dc, args.attacker),
         d20: () => args.roll(20),
         roll: args.roll,
         characters: (present ?? []) as unknown as Castee[],

@@ -15,6 +15,7 @@ import {
 } from "../services/advance-turn-prompt-service"
 import { afterFight } from "../sheet/ammunition"
 import { atRoundStart } from "../sheet/death"
+import { isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/difficulty"
 import { activeHotspots, modeOf, nextModeContinuing } from "../sheet/encounter-mode"
 import { focusOn } from "../sheet/focus"
 import { awardHazardLoot, type HazardCharacter, hazardsWords, passiveScan } from "../sheet/hazards"
@@ -303,6 +304,8 @@ export function createAdvanceTurn(ports: GmPorts) {
             sameSet,
             worldState: nextWorldState,
             skipNpcs: nextVariants?.skipNpcs,
+            difficulty: adventure.difficulty,
+            isFinalEncounter: isLocalWikiFinalEncounter(artifacts, nextEncounter.id),
           })
         : marked(turn.characters as TurnCharacter[])
             // One away for now (../utils/turn-actors `isAway`) stays: they come back as their spell ends.
@@ -321,7 +324,10 @@ export function createAdvanceTurn(ports: GmPorts) {
       const returning = allTurns.some((row) => row.encounterId === nextEncounter.id)
       // A rest the adventure marks on the encounter is taken as it opens, the first time the party comes to it, and
       // told before its intro: what each hero regained.
-      const rest = isTransition && !returning && nextEncounter.rest ? partyRest(standing, nextEncounter.rest, rollDie, { hitDiceToSpend: playersChooseHitDice(standing) }) : undefined
+      const rest =
+        isTransition && !returning && nextEncounter.rest
+          ? partyRest(standing, nextEncounter.rest, rollDie, { hitDiceToSpend: playersChooseHitDice(standing), difficulty: adventure.difficulty })
+          : undefined
       const rested: StoryBeat[] = (rest?.rested ?? []).map(({ id, facts }) => ({
         kind: "feature",
         by: { step: "intro", character: id },
@@ -338,7 +344,7 @@ export function createAdvanceTurn(ports: GmPorts) {
             characters: beforeRound,
             d20: rollD20,
             roll: rollDie,
-            rules: { playerDeath: artifacts.manifest.playerDeath },
+            rules: resolveDeathRules(artifacts.manifest.playerDeath, adventure.difficulty),
             floor,
             hazards: adventure.hazards,
             encounterId: turn.encounterId,
@@ -374,6 +380,12 @@ export function createAdvanceTurn(ports: GmPorts) {
       // The story ends at its last encounter, or when every hero is dead: no one is left to take a turn.
       const heroes = roundEnded.filter((character) => character.type === "pc")
       const isFinalEncounter = isLocalWikiFinalEncounter(artifacts, nextEncounter.id) || (heroes.length > 0 && heroes.every(isDead))
+      if (adventure.difficulty === "honour" && !adventure.honour?.failed && isPartyWiped(opening)) {
+        const failedHonour = recordHonourWipe(adventure.difficulty, adventure.honour, { encounterId: turn.encounterId, turnOrder: currentTurnOrder })
+        if (failedHonour) {
+          await ports.store.patchAdventure({ adventureId: adventure._id, patch: { honour: failedHonour, updatedAt: Date.now() } })
+        }
+      }
       // A milestone raises the level due to each hero (../sheet/milestone): an encounter's `level`, the first time the
       // party comes to it, and the adventure's end, to the level the adventure that follows is played at. An AI
       // companion takes it at once, and a player chooses theirs on the level-up screen.

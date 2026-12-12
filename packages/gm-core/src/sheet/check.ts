@@ -9,6 +9,7 @@ import { blockOf } from "./blocks"
 import type { ConditionEntry } from "./condition-entry"
 import { d20Penalty, exhaustionOf } from "./conditions"
 import { deriveSheet, type StatPart } from "./derive"
+import type { DifficultyMode } from "./difficulty"
 import { abilityModifiersWithItemEffects, itemCheckModes } from "./item-effects"
 import { itemBonus, itemBonusParts } from "./items"
 import { shapedModifiers, shapeOf } from "./shape"
@@ -42,6 +43,9 @@ export type Roller = {
   type?: string
   /** An NPC's side in the encounter, when it is marked (./sides). */
   side?: Side
+  yielded?: true
+  difficulty?: DifficultyMode
+  honourBoss?: true
   sheet?: Sheet
   statBlock?: string
   /** An NPC's own size, over its stat block's (../types/character). */

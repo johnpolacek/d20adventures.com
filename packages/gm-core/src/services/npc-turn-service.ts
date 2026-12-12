@@ -1,6 +1,7 @@
 import type { GmPorts } from "../ports"
 import { conditionWords, isHidden } from "../sheet/conditions"
 import { afterHarm } from "../sheet/death"
+import { type DifficultyMode, difficultyTacticalNote, isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/difficulty"
 import {
   aiCompanionShouldAct,
   enterCombat,
@@ -233,25 +234,29 @@ export function createNpcTurnService(ports: GmPorts) {
   const asked = new Map<string, number>()
   const isLocalWikiAdventure = ports.content.isWikiAdventure.bind(ports.content)
   const loadWikiAdventureRuntime = ports.content.loadWikiRuntime.bind(ports.content)
-  async function resolveDmContext(settingId: string, planId: string, encounterId: string, names: StoryNames): Promise<DmEncounterContext> {
+  async function resolveDmContext(settingId: string, planId: string, encounterId: string, names: StoryNames, difficulty?: DifficultyMode): Promise<DmEncounterContext> {
     if (isLocalWikiAdventure(settingId, planId)) {
       const { artifacts } = await loadWikiAdventureRuntime(settingId, planId)
       const encounter = artifacts.encounters[encounterId]
       const introSource = encounter?.sections.intro ?? encounter?.sections.body ?? ""
       // An NPC on the turn goes by its sheet's id, which may differ from the id the encounter lists it under.
       const readers = (encounter?.npcRefs ?? []).filter((ref) => ref.readsHeroes).flatMap((ref) => [ref.id, artifacts.characterSheets.npcs[ref.id]?.sheet.id ?? ref.id])
+      const resolvedDeath = resolveDeathRules(artifacts.manifest.playerDeath, difficulty)
+      const tacticalNote = difficultyTacticalNote(difficulty)
+      const baseInstructions = encounter ? gmNotesWithRules({ ...artifacts.manifest, playerDeath: resolvedDeath.playerDeath }, encounter.sections.gmNotes) : undefined
+      const instructions = [baseInstructions, tacticalNote].filter(Boolean).join("\n\n") || undefined
       return {
         encounterContext: encounter
           ? {
               intro: authoredText(introSource, names),
               introSource,
-              instructions: gmNotesWithRules(artifacts.manifest, encounter.sections.gmNotes),
+              ...(instructions ? { instructions } : {}),
               ...(readers.length ? { readers } : {}),
               ...(encounter.lighting ? { lighting: encounter.lighting } : {}),
             }
           : {},
         adventureOverview: artifacts.manifest.summary || undefined,
-        rules: artifacts.manifest,
+        rules: { ...artifacts.manifest, playerDeath: resolvedDeath.playerDeath },
         strangers: artifacts.manifest.strangers,
       }
     }
@@ -546,7 +551,7 @@ export function createNpcTurnService(ports: GmPorts) {
     if (!first) return
     const adventure = await ports.store.getAdventure({ adventureId: first.adventureId })
     if (!adventure) return
-    const context = await resolveDmContext(adventure.settingId, adventure.planId, first.encounterId, storyNames(first.characters))
+    const context = await resolveDmContext(adventure.settingId, adventure.planId, first.encounterId, storyNames(first.characters), adventure.difficulty)
     const allTurns = await ports.store.getTurns({ adventureId: first.adventureId })
     for (const npcId of npcIds) {
       const turn = await ports.store.getTurn({ turnId })
@@ -697,7 +702,8 @@ export function createNpcTurnService(ports: GmPorts) {
       adventure.settingId,
       adventure.planId,
       turn.encounterId,
-      storyNames(turn.characters)
+      storyNames(turn.characters),
+      adventure.difficulty
     )
 
     console.log(
@@ -1058,6 +1064,13 @@ export function createNpcTurnService(ports: GmPorts) {
         // The reaction the turn waited on is answered and done.
         patch: resume ? { ...patched, reaction: null } : patched,
       })
+      if (adventure.difficulty === "honour" && !adventure.honour?.failed && isPartyWiped(patched.characters)) {
+        const failedHonour = recordHonourWipe(adventure.difficulty, adventure.honour, { encounterId: turn.encounterId, turnOrder: turn.order })
+        if (failedHonour) {
+          adventure.honour = failedHonour
+          await ports.store.patchAdventure({ adventureId: adventure._id, patch: { honour: failedHonour, updatedAt: Date.now() } })
+        }
+      }
 
       if (startedCombat) {
         scoped = false

@@ -2,6 +2,8 @@ import { monsterById } from "@d20/srd/monsters"
 import type { Shape } from "../types/character"
 import { blockOf, DEFAULT_STAT_BLOCK, ownBlockOf } from "./blocks"
 import { deriveSheet } from "./derive"
+import { type DifficultyMode, effectiveHitPointMaximum } from "./difficulty"
+import type { Side } from "./sides"
 import { itemBonus } from "./items"
 import { hpMaxDeltaFromEffects, rustAcPenalty } from "./monster-effects"
 import { shapeOf } from "./shape"
@@ -18,7 +20,21 @@ export type CombatStats = { hitPointMaximum: number; armorClass: number /** Wher
  * block it names, or the Commoner's when it names none. A hero with no sheet has none yet. A spell that raises the
  * maximum (Aid) raises it while it lasts.
  */
-export function combatStatsOf(character: { type?: string; sheet?: Sheet; statBlock?: string; spellEffects?: readonly SpellEffect[]; turnEffects?: readonly { id: string }[]; shape?: Shape }): CombatStats | undefined {
+export function combatStatsOf(
+  character: {
+    type?: string
+    side?: Side
+    yielded?: true
+    master?: { id: string; side: "party" | "foe" | "none" }
+    difficulty?: DifficultyMode
+    sheet?: Sheet
+    statBlock?: string
+    spellEffects?: readonly SpellEffect[]
+    turnEffects?: readonly { id: string }[]
+    shape?: Shape
+  },
+  difficulty?: DifficultyMode
+): CombatStats | undefined {
   let acDelta = (character.turnEffects?.some((e) => e.id === "protected-ac") ? 5 : 0) + rustAcPenalty(character)
   for (const effect of character.turnEffects ?? []) {
     if (effect.id.startsWith("ac-mod:")) {
@@ -53,7 +69,7 @@ export function combatStatsOf(character: { type?: string; sheet?: Sheet; statBlo
   const monster = blockOf(character)
   if (!own || !monster) return undefined
   return {
-    hitPointMaximum: Math.max(0, own.hp.average + hitPointMaximumFromSpells(character) + hpMaxMod),
+    hitPointMaximum: Math.max(0, effectiveHitPointMaximum(character, own.hp.average, difficulty) + hitPointMaximumFromSpells(character) + hpMaxMod),
     armorClass: armorClassWithSpells(character, monster.ac) + acDelta,
     from: monster.name,
   }

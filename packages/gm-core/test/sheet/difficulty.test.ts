@@ -219,3 +219,291 @@ test("honour mode boss selection and deterministic Legendary Action & Resistance
   assert.match(lines[0], /Honour difficulty: \+30% HP, \+2 attacks, \+2 save DCs/)
   assert.match(lines[1], /Honour Boss: 1 Legendary Action\/round, 1 Legendary Resistance\/day/)
 })
+
+import { attackBonusParts, attacksOf, rollAttack } from "../../src/sheet/attack"
+import { deathSave, withDamage } from "../../src/sheet/death"
+import { examineOf } from "../../src/sheet/examine"
+import { hitPointsOf } from "../../src/sheet/hit-points"
+import { legendaryActionsAfter, legendaryActionsOf, withLegendaryActionsRegained } from "../../src/sheet/legendary-actions"
+import { legendaryResistanceOf } from "../../src/sheet/legendary-resistance"
+import { partyRest } from "../../src/sheet/rest"
+import { answeredSave, withSaveAnswered } from "../../src/sheet/save-rules"
+import type { Sheet } from "../../src/sheet/sheet"
+import { spellcastingOf } from "../../src/sheet/spells"
+import { useBlockAction } from "../../src/sheet/stat-block-actions"
+import { buildLocalWikiTurnCharacters } from "../../src/wiki-adventures/characters"
+import type { RuntimeArtifacts, RuntimeEncounter } from "../../src/wiki-adventures/types"
+
+const fighterSheet: Sheet = {
+  class: "fighter",
+  level: 3,
+  species: "human",
+  background: "soldier",
+  abilityScores: { str: 16, dex: 12, con: 14, int: 10, wis: 12, cha: 10 },
+  classSkills: ["athletics", "perception"],
+  weapons: ["longsword"],
+  armor: "chain-mail",
+}
+
+function makeEncounterFixture(npcIds: { id: string; statBlock: string; side?: "party" | "none" }[]) {
+  const npcs: RuntimeArtifacts["characterSheets"]["npcs"] = {}
+  for (const n of npcIds) {
+    npcs[n.id] = {
+      filePath: `${n.id}.json`,
+      sheet: {
+        id: n.id,
+        name: n.id,
+        type: "npc",
+        image: "",
+        archetype: "Beast",
+        race: "Beast",
+        appearance: "Fierce",
+        statBlock: n.statBlock,
+      },
+    }
+  }
+  const encounter: RuntimeEncounter = {
+    id: "forest-clearing",
+    title: "Forest Clearing",
+    filePath: "forest-clearing.md",
+    npcRefs: npcIds.map((n) => ({ id: n.id, ...(n.side ? { side: n.side } : {}) })),
+    transitions: [],
+    sections: { intro: "A clearing." },
+  }
+  const artifacts = {
+    manifest: {
+      id: "test-adv",
+      title: "Test Adventure",
+      startEncounterId: "forest-clearing",
+      premadeCharacterIds: ["hero-1"],
+      level: 3,
+      playerDeath: true,
+    },
+    encounters: { "forest-clearing": encounter },
+    graph: { encounterTransitions: [] },
+    characterSheets: {
+      premadeCharacters: {
+        "hero-1": {
+          filePath: "hero-1.json",
+          sheet: {
+            id: "hero-1",
+            name: "Branka",
+            type: "pc",
+            image: "",
+            archetype: "Fighter",
+            race: "Human",
+            appearance: "Armored",
+            attributes: { strength: 16, dexterity: 12, constitution: 14, intelligence: 10, wisdom: 12, charisma: 10 },
+            sheet: fighterSheet,
+          },
+        },
+      },
+      npcs,
+    },
+  } as unknown as RuntimeArtifacts
+  return { artifacts, encounter }
+}
+
+test("combat encounter scales cleanly across Story, Balanced, Tactician, and Honour", () => {
+  const owlbearBlock = monsterById.get("owlbear")!
+  const mageBlock = monsterById.get("mage")!
+  const { artifacts, encounter } = makeEncounterFixture([
+    { id: "owlbear-1", statBlock: "owlbear" },
+    { id: "mage-1", statBlock: "mage" },
+    { id: "ally-guard", statBlock: "guard", side: "party" },
+  ])
+  const build = (difficulty?: "story" | "balanced" | "tactician" | "honour") =>
+    buildLocalWikiTurnCharacters({
+      artifacts,
+      encounter,
+      players: [{ userId: "u1", characterId: "hero-1" }],
+      difficulty,
+      isFinalEncounter: true,
+    })
+
+  const storyChars = build("story")
+  const balancedChars = build("balanced")
+  const unsetChars = build(undefined)
+  const tacticianChars = build("tactician")
+  const honourChars = build("honour")
+
+  const find = (list: ReturnType<typeof build>, id: string) => list.find((c) => c.id === id)!
+  const baseHp = owlbearBlock.hp.average
+
+  // Unset === Balanced (zero behavior change)
+  assert.equal(find(unsetChars, "owlbear-1").hitPoints, baseHp)
+  assert.equal(find(balancedChars, "owlbear-1").hitPoints, baseHp)
+  assert.equal(find(storyChars, "owlbear-1").hitPoints, Math.round(baseHp * 0.75))
+  assert.equal(find(tacticianChars, "owlbear-1").hitPoints, Math.round(baseHp * 1.3))
+  assert.equal(find(honourChars, "owlbear-1").hitPoints, Math.round(baseHp * 1.3))
+
+  // Scaled max HP persists through hitPointsOf and withDamage without clamping back to SRD base
+  const tacOwlbear = find(tacticianChars, "owlbear-1")
+  const expectedTacMax = Math.round(baseHp * 1.3)
+  assert.deepEqual(hitPointsOf(tacOwlbear), { current: expectedTacMax, maximum: expectedTacMax })
+  const woundedTac = withDamage(tacOwlbear, 5).character
+  assert.equal(woundedTac.hitPoints, expectedTacMax - 5)
+
+  // Allied NPC is never scaled on any difficulty
+  const guardBaseHp = monsterById.get("guard")!.hp.average
+  assert.equal(find(storyChars, "ally-guard").hitPoints, guardBaseHp)
+  assert.equal(find(tacticianChars, "ally-guard").hitPoints, guardBaseHp)
+  assert.equal(find(honourChars, "ally-guard").hitPoints, guardBaseHp)
+
+  // Attack bonuses scale (-2 Story, 0 Balanced, +2 Tactician/Honour) with transparent breakdown parts
+  const baseAttack = attacksOf(find(balancedChars, "owlbear-1"))[0]
+  const storyAttack = attacksOf(find(storyChars, "owlbear-1"))[0]
+  const tacAttack = attacksOf(find(tacticianChars, "owlbear-1"))[0]
+  const honourAttack = attacksOf(find(honourChars, "owlbear-1"))[0]
+  assert.equal(storyAttack.bonus, baseAttack.bonus - 2)
+  assert.equal(tacAttack.bonus, baseAttack.bonus + 2)
+  assert.equal(honourAttack.bonus, baseAttack.bonus + 2)
+
+  assert.equal(attackBonusParts(find(balancedChars, "owlbear-1"), baseAttack), undefined)
+  assert.deepEqual(attackBonusParts(find(tacticianChars, "owlbear-1"), tacAttack), [
+    { from: owlbearBlock.name, value: baseAttack.bonus },
+    { from: "Tactician difficulty", value: 2 },
+  ])
+
+  // Attack roll resolves with the scaled bonus
+  const hero = find(tacticianChars, "hero-1")
+  const rolledTac = rollAttack({ attacker: tacOwlbear, target: hero, weapon: tacAttack.id, dice: [10], roll: () => 4 })
+  assert.equal(rolledTac.roll.bonus, baseAttack.bonus + 2)
+  assert.equal(rolledTac.roll.total, 10 + baseAttack.bonus + 2)
+
+  // Spellcasting save DC and attack bonus scale on foe casters
+  const baseCast = spellcastingOf(find(balancedChars, "mage-1"))!
+  const storyCast = spellcastingOf(find(storyChars, "mage-1"))!
+  const tacCast = spellcastingOf(find(tacticianChars, "mage-1"))!
+  assert.equal(storyCast.saveDc, baseCast.saveDc - 2)
+  assert.equal(storyCast.attackBonus, baseCast.attackBonus - 2)
+  assert.equal(tacCast.saveDc, baseCast.saveDc + 2)
+  assert.equal(tacCast.attackBonus, baseCast.attackBonus + 2)
+  assert.ok(mageBlock.cr >= 3)
+
+  // Examine card shows transparent difficulty notes on Tactician/Honour and omits on Balanced
+  const balExam = examineOf({ target: find(balancedChars, "owlbear-1"), viewer: find(balancedChars, "hero-1"), present: balancedChars })
+  assert.equal(balExam.difficultyNotes, undefined)
+  const honourExam = examineOf({ target: find(honourChars, "owlbear-1"), viewer: find(honourChars, "hero-1"), present: honourChars })
+  assert.ok(honourExam.difficultyNotes?.some((l) => l.includes("Honour difficulty")))
+  assert.ok(honourExam.difficultyNotes?.some((l) => l.includes("Honour Boss")))
+})
+
+test("Honour Mode grants deterministic Legendary Actions and Legendary Resistance to non-legendary bosses", () => {
+  const { artifacts, encounter } = makeEncounterFixture([{ id: "owlbear-1", statBlock: "owlbear" }])
+  const balancedChars = buildLocalWikiTurnCharacters({
+    artifacts,
+    encounter,
+    players: [{ userId: "u1", characterId: "hero-1" }],
+    difficulty: "balanced",
+    isFinalEncounter: true,
+  })
+  const honourChars = buildLocalWikiTurnCharacters({
+    artifacts,
+    encounter,
+    players: [{ userId: "u1", characterId: "hero-1" }],
+    difficulty: "honour",
+    isFinalEncounter: true,
+  })
+
+  const balOwlbear = balancedChars.find((c) => c.id === "owlbear-1")!
+  const honOwlbear = honourChars.find((c) => c.id === "owlbear-1")!
+  assert.equal(legendaryActionsOf(balOwlbear), undefined)
+  assert.equal(legendaryResistanceOf(balOwlbear), undefined)
+
+  const la = legendaryActionsOf(honOwlbear)
+  assert.ok(la)
+  assert.equal(la.uses, 1)
+  assert.equal(la.left, 1)
+  const lr = legendaryResistanceOf(honOwlbear)
+  assert.deepEqual(lr, { uses: 1, left: 1 })
+
+  // Boss executes a Legendary Action immediately after the hero's turn
+  const placed = honourChars.map((c) => ({
+    ...c,
+    position: c.id === "hero-1" ? { x: 0, y: 0 } : { x: 5, y: 0 },
+  }))
+  const after = legendaryActionsAfter({
+    characters: placed,
+    endedId: "hero-1",
+    d20: () => 15,
+    roll: () => 4,
+    ask: () => false,
+  })
+  assert.equal(after.taken.length, 1)
+  assert.equal(after.taken[0].by, "owlbear-1")
+  assert.equal(after.taken[0].name, "Honour Strike")
+  const spentOwlbear = after.characters.find((c) => c.id === "owlbear-1")!
+  assert.equal(legendaryActionsOf(spentOwlbear)?.left, 0)
+  // Regains uses at start of its own turn
+  assert.equal(legendaryActionsOf(withLegendaryActionsRegained(spentOwlbear))?.left, 1)
+
+  // Boss uses its Honour Legendary Resistance to succeed on a failed disabling save
+  const failedSave = { dice: [3], natural: 3, bonus: 1, total: 4, dc: 14, success: false, mode: "normal" as const }
+  const answer = answeredSave({
+    character: honOwlbear,
+    ability: "wis",
+    result: failedSave,
+    stakes: { conditions: ["paralyzed"] },
+    d20: () => 3,
+    roll: () => 1,
+    present: honourChars,
+  })
+  assert.equal(answer.legendary, true)
+  assert.equal(answer.result.success, true)
+  const updated = withSaveAnswered(honourChars, "owlbear-1", answer, answer.result, "Owlbear")
+  const resOwlbear = updated.characters.find((c) => c.id === "owlbear-1")!
+  assert.equal(legendaryResistanceOf(resOwlbear)?.left, 0)
+  assert.match(updated.facts[0], /Legendary Resistance, 0 of 1 left today/)
+})
+
+test("Story difficulty stabilizes on 3rd failed death save and restores extra HP on Short Rest", () => {
+  const hero = {
+    id: "hero-1",
+    name: "Branka",
+    type: "pc" as const,
+    sheet: fighterSheet,
+    hitPoints: 0,
+    healthPercent: 0,
+    deathSaves: { successes: 0, failures: 2 },
+  }
+  const storySave = deathSave(hero, 4, resolveDeathRules(true, "story"))
+  assert.equal(storySave.fate, "stable")
+  assert.equal(storySave.character.dead, undefined)
+  assert.equal(storySave.character.deathSaves?.stable, true)
+
+  const honourSave = deathSave(hero, 4, resolveDeathRules(false, "honour"))
+  assert.equal(honourSave.fate, "dies")
+  assert.equal(honourSave.character.dead, true)
+
+  // Short Rest in Story grants +25% max HP even with 0 Hit Dice spent
+  const hurtHero = {
+    id: "hero-1",
+    name: "Branka",
+    type: "pc" as const,
+    sheet: fighterSheet,
+    hitPoints: 10,
+  }
+  const maxHp = hitPointsOf(hurtHero)!.maximum
+  const storyRest = partyRest([hurtHero], "short", () => 5, { hitDiceToSpend: { "hero-1": 0 }, difficulty: "story" })
+  assert.equal(storyRest.characters[0].hitPoints, 10 + Math.round(maxHp * 0.25))
+  assert.ok(storyRest.rested[0].facts.some((f) => f.includes("Story difficulty")))
+
+  const balancedRest = partyRest([hurtHero], "short", () => 5, { hitDiceToSpend: { "hero-1": 0 }, difficulty: "balanced" })
+  assert.equal(balancedRest.characters[0].hitPoints, 10)
+})
+
+test("stat-block save actions scale DC by difficulty", () => {
+  const dragon = { id: "dragon-1", name: "Wyrmling", type: "npc" as const, statBlock: "red-dragon-wyrmling", difficulty: "tactician" as const }
+  const hero = { id: "hero-1", name: "Branka", type: "pc" as const, sheet: fighterSheet, hitPoints: 28, healthPercent: 100 }
+  const res = useBlockAction({
+    characters: [dragon, hero],
+    actorId: "dragon-1",
+    action: "fire-breath",
+    targets: ["hero-1"],
+    d20: () => 10,
+    roll: () => 3,
+  })
+  const baseBreathDc = monsterById.get("red-dragon-wyrmling")!.actions!.find((a) => a.name.startsWith("Fire Breath"))!.saves![0].dc
+  assert.equal(res.saves[0].dc, baseBreathDc + 2)
+})

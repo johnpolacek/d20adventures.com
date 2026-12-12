@@ -14,6 +14,7 @@ import { conditionsAtEncounterEnd, exhaustionOf, withoutCondition } from "./cond
 import { inCombat, type ModeCharacter } from "./encounter-mode"
 import { type DeathSaves, isStable, revived, withHealing } from "./death"
 import { casterOf, deriveSheet, sheetProblems } from "./derive"
+import { type DifficultyMode, shortRestDifficultyBonusHp } from "./difficulty"
 import { hasHeroicInspiration, withHeroicInspiration } from "./heroic-inspiration"
 import { hitPointsOf, withHitPoints } from "./hit-points"
 import { rollDamage } from "./attack"
@@ -383,7 +384,7 @@ function unrested(character: Rester): string | undefined {
  * Thalbern, a level 1 Ranger with Constitution 13 (+1) at 3 of 11, is 8 short, more than a d10's 5.5: a 9 and his +1
  * make 10, back to 11, "Thalbern spends 1 Hit Point Die and regains 8 hit points, now 11 of 11."
  */
-export function shortRest<T extends Rester>(character: T, options: { roll: (sides: number) => number; hitDice?: number }): RestResult<T> {
+export function shortRest<T extends Rester>(character: T, options: { roll: (sides: number) => number; hitDice?: number; difficulty?: DifficultyMode }): RestResult<T> {
   if (isStable(character)) {
     const woken = wakeStable(coatingsDried(character), 1, options.roll)
     return { character: woken.character, facts: woken.facts }
@@ -396,6 +397,17 @@ export function shortRest<T extends Rester>(character: T, options: { roll: (side
   const regen = applyItemRegeneration(rested, 1, options.roll)
   rested = regen.character
   facts.push(...regen.facts)
+
+  const beforeBonus = hitPointsOf(rested)
+  const bonusHp = beforeBonus && beforeBonus.current < beforeBonus.maximum ? shortRestDifficultyBonusHp(beforeBonus.maximum, options.difficulty) : 0
+  if (bonusHp > 0 && beforeBonus) {
+    rested = withHealing(rested, bonusHp)
+    const afterBonus = hitPointsOf(rested) ?? beforeBonus
+    const gained = afterBonus.current - beforeBonus.current
+    if (gained > 0) {
+      facts.push(`${name} recovers ${gained} extra hit ${gained === 1 ? "point" : "points"} from Story difficulty, now ${afterBonus.current} of ${afterBonus.maximum}.`)
+    }
+  }
 
   const healed = spendHitDice(rested, options.hitDice, options.roll)
   rested = healed.character
@@ -528,13 +540,16 @@ export function partyRest<T extends Rester & { id: string; master?: Master; fled
   characters: readonly T[],
   kind: RestKind,
   roll: (sides: number) => number,
-  options: { wildShapeSwaps?: Record<string, { out: string; into: string }>; hitDiceToSpend?: Readonly<Record<string, number>> } = {}
+  options: { wildShapeSwaps?: Record<string, { out: string; into: string }>; hitDiceToSpend?: Readonly<Record<string, number>>; difficulty?: DifficultyMode } = {}
 ): { characters: T[]; rested: { id: string; facts: string[] }[] } {
   const rested: { id: string; facts: string[] }[] = []
   const finishedLong = new Set<string>()
   let after = characters.map((character) => {
     if (character.type !== "pc") return character
-    const result = kind === "long" ? longRest(character, { roll, wildShapeSwap: options.wildShapeSwaps?.[character.id] }) : shortRest(character, { roll, hitDice: options.hitDiceToSpend?.[character.id] })
+    const result =
+      kind === "long"
+        ? longRest(character, { roll, wildShapeSwap: options.wildShapeSwaps?.[character.id] })
+        : shortRest(character, { roll, hitDice: options.hitDiceToSpend?.[character.id], difficulty: options.difficulty })
     if (kind === "long" && !unrested(character)) finishedLong.add(character.id)
     rested.push({ id: character.id, facts: result.facts })
     return result.character

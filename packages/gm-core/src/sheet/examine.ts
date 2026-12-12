@@ -11,6 +11,7 @@ import { blockOf } from "./blocks"
 import { type Check, checkBonus, combineModes, type RollMode } from "./check"
 import { withAdvantageBarred } from "./class-rules"
 import { checkModesFrom, conditionsOf, criticalWhenHit, exhaustionOf, saveFailedBy } from "./conditions"
+import { difficultyExamineLines } from "./difficulty"
 import { criticalFrom } from "./feature-rules"
 import { hitOdds, percentOf, saveOdds } from "./hit-odds"
 import type { Lighting } from "./sight"
@@ -81,6 +82,8 @@ export type Examine = {
   feet?: number
   /** The best the hero looking can do first, then their other way of attacking. None for an ally, or with no one looking. */
   odds: ExamineOdds[]
+  /** Transparent difficulty modifiers active on this creature, omitted when unmodified (Balanced). */
+  difficultyNotes?: string[]
 }
 
 const titled = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
@@ -279,6 +282,7 @@ export function examineOf(args: { target: InScene; viewer?: InScene; present: re
   const monster = !target.sheet && target.type === "npc" && (target.statBlock || target.shape) ? blockOf(target) : undefined
   const defenses = defensesAgainst(target, viewer)
   const fights = !!viewer && !!stats && viewer.id !== target.id && !isDead(viewer) && !isDown(viewer) && attackable(viewer, target)
+  const difficultyNotes = difficultyExamineLines(target, { monster })
   return {
     ...(stats ? { armorClass: stats.armorClass, armorFrom: stats.from } : {}),
     ...(monster ? { creature: `${target.size ?? monster.size[0]} ${titled(monster.type)}` } : {}),
@@ -288,5 +292,6 @@ export function examineOf(args: { target: InScene; viewer?: InScene; present: re
     marks: marksOf(target),
     ...(feet !== undefined ? { feet: Math.round(feet) } : {}),
     odds: fights && viewer ? oddsFor(viewer, target, { present: args.present, floor, lighting: args.lighting }) : [],
+    ...(difficultyNotes.length ? { difficultyNotes } : {}),
   }
 }

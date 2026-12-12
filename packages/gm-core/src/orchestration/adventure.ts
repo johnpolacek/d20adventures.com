@@ -23,6 +23,7 @@ import {
 import { coatWeapon, resolveWeaponPoison } from "../sheet/poisons"
 import { resolveCrimeResponse } from "../sheet/crime"
 import { deriveSheet } from "../sheet/derive"
+import { isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/difficulty"
 import type { EncounterHazards } from "../sheet/hazards-state"
 import { applyHaggleRoll, buyItem, haggleNatural, merchantRefusal, sellItem, type TradeAction, tradeActionSchema } from "../sheet/merchants"
 import { influenceRollMode } from "../story/world-state"
@@ -237,8 +238,8 @@ export function createAdventure(ports: GmPorts) {
       ...(originalPlayerInput ? [{ kind: "reply" as const, by: { step: "reply" as const, character: characterId }, character: characterId, text: originalPlayerInput }] : []),
       ...story,
     ]
-    // With `playerDeath: false` a blow the hero draws as they move leaves them Stable instead of dead.
-    const rules = { playerDeath: (await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId))?.playerDeath }
+    // With `playerDeath: false` (or Story difficulty) a blow the hero draws as they move leaves them Stable instead of dead.
+    const rules = resolveDeathRules((await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId))?.playerDeath, adventure.difficulty)
     const lighting = await encounterLighting(adventure.settingId, adventure.planId, turn.encounterId)
     const primary = primaryReadingOf(reading)
     const keys = locks ? beatKeys(turn.characters as TurnCharacter[], characterId, target, story, reading) : []
@@ -417,7 +418,7 @@ export function createAdventure(ports: GmPorts) {
       character: { ...character, rollRequired: cast },
       characterId,
       encounterInstructions: getEncounterInstructionsFromPlan(plan, turn.encounterId),
-      playerDeath: plan.playerDeath,
+      playerDeath: resolveDeathRules(plan.playerDeath, adventure.difficulty).playerDeath,
       premise: plan.premise,
       knowledge: adventure.knowledge,
       strangers: plan.strangers,
@@ -510,7 +511,7 @@ export function createAdventure(ports: GmPorts) {
         characterId,
         dice: second === undefined ? [result] : [result, second],
         encounterInstructions,
-        playerDeath: plan.playerDeath,
+        playerDeath: resolveDeathRules(plan.playerDeath, adventure.difficulty).playerDeath,
         premise: plan.premise,
         knowledge: adventure.knowledge,
         strangers: plan.strangers,
@@ -534,13 +535,18 @@ export function createAdventure(ports: GmPorts) {
           patchCharacters: diffCharacters(turn.characters as TurnCharacter[], rollResolution.characters),
           updatedAt: Date.now(),
         })
-        if (rollResolution.hazards || rollResolution.crime || rollResolution.worldState) {
+        const honourWipe =
+          adventure.difficulty === "honour" && !adventure.honour?.failed && isPartyWiped(rollResolution.characters)
+            ? recordHonourWipe(adventure.difficulty, adventure.honour, { encounterId: turn.encounterId, turnOrder: turn.order })
+            : undefined
+        if (rollResolution.hazards || rollResolution.crime || rollResolution.worldState || honourWipe) {
           await ports.store.patchAdventure({
             adventureId: turn.adventureId,
             patch: {
               ...(rollResolution.hazards ? { hazards: rollResolution.hazards } : {}),
               ...(rollResolution.crime ? { crime: rollResolution.crime } : {}),
               ...(rollResolution.worldState ? { worldState: rollResolution.worldState } : {}),
+              ...(honourWipe ? { honour: honourWipe } : {}),
               updatedAt: Date.now(),
             },
           })

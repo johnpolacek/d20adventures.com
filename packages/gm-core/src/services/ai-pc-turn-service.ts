@@ -4,6 +4,7 @@ import { itemWords } from "../sheet/items"
 import { noOneToWorkOnNote } from "../sheet/creature-gated-spells"
 import { enterCombat, hadCombatBeat, harmedOther, inCombat } from "../sheet/encounter-mode"
 import { isHidden } from "../sheet/conditions"
+import { type DifficultyMode, resolveDeathRules } from "../sheet/difficulty"
 import { rollInitiative, surprisedByAmbush } from "../sheet/initiative"
 import { boundWords } from "../sheet/masters"
 import { spellWords } from "../sheet/spells"
@@ -284,7 +285,7 @@ export function createAiPcTurnService(ports: GmPorts) {
     await ports.store.mergeTurn({ turnId, mode: started.mode, patchCharacters: started.characters.map((c) => ({ id: c.id, character: c })), updatedAt: Date.now() })
   }
 
-  async function processAiPcTurn(args: { turnId: string; characterId: string; adventure: { _id: string; settingId: string; planId: string; knowledge?: KnownFact[]; worldState?: WorldState } }): Promise<void> {
+  async function processAiPcTurn(args: { turnId: string; characterId: string; adventure: { _id: string; settingId: string; planId: string; knowledge?: KnownFact[]; worldState?: WorldState; difficulty?: DifficultyMode } }): Promise<void> {
     const { turnId, characterId, adventure } = args
 
     let turn = await ports.store.getTurn({ turnId })
@@ -347,7 +348,7 @@ export function createAiPcTurnService(ports: GmPorts) {
       // A Bonus Action, and an action with no roll, leave their mark now. With no roll, submitReply marked the character complete.
       // A strike or a spell at someone starts the fight, before the roll is thrown.
       if (!inCombat(turn) && readingStartsCombat(reading)) await startCombat(turnId, characterId)
-      const { fell } = await applyReading({ turnId, characterId, reading, rules: { playerDeath: plan?.playerDeath }, lighting })
+      const { fell } = await applyReading({ turnId, characterId, reading, rules: resolveDeathRules(plan?.playerDeath, adventure.difficulty), lighting })
       // With no roll the companion's turn is over, and a Legendary creature may act on it (../sheet/legendary-actions).
       // So is it for one a blow dropped as they moved: what they meant to roll is lost.
       if (!rollRequirement || fell) return afterHeroTurn(turnId, characterId)
@@ -386,7 +387,7 @@ export function createAiPcTurnService(ports: GmPorts) {
         character: character as TurnCharacter & { rollRequired: RequiredRoll },
         characterId,
         encounterInstructions,
-        playerDeath: plan.playerDeath,
+        playerDeath: resolveDeathRules(plan.playerDeath, adventure.difficulty).playerDeath,
         premise: plan.premise,
         knowledge: adventure.knowledge,
         strangers: plan.strangers,

@@ -27,6 +27,7 @@ import {
 import { criticalWhenHit, d20Penalty, exhaustionOf, hasCondition, resistsAllDamage, withCondition } from "./conditions"
 import { type DeathRules, type DeathSaves, type Fate, wardedWords, withDamage } from "./death"
 import { deriveSheet, type StatPart, trainedWith } from "./derive"
+import { type DifficultyMode, foeAttackModifier, foeAttackModifierPart } from "./difficulty"
 import { criticalFrom, type OncePerTurn, usedThisTurn } from "./feature-rules"
 import type { ConditionChange } from "./harm"
 import { type BlockRider, blockRidersOnHit, blockRiderWords, chargeOf, noLargerThan, type RiderHeld, readRiders, STAT_BLOCK_RIDER } from "./hit-riders"
@@ -159,10 +160,16 @@ export function weaponAttack(sheet: Sheet, weaponId: string, modsOverride?: Reco
   }
 }
 
-/** Named parts that sum to a hero's attack bonus, for roll-card tooltips. Returns undefined for NPC stat blocks. */
-export function attackBonusParts(character: Roller, attack: Attack): StatPart[] | undefined {
+/** Named parts that sum to a character's attack bonus, for roll-card tooltips. Returns undefined for unmodified NPC stat blocks. */
+export function attackBonusParts(character: Roller, attack: Attack, difficulty?: DifficultyMode): StatPart[] | undefined {
   const sheet = character.sheet
-  if (!sheet) return undefined
+  if (!sheet) {
+    const diffPart = foeAttackModifierPart(character, difficulty)
+    if (!diffPart) return undefined
+    const base = attack.bonus - diffPart.value
+    const source = blockOf(character)?.name ?? "Stat block"
+    return [{ from: source, value: base }, diffPart]
+  }
   const penalties: StatPart[] = []
   const exhaustion = exhaustionOf(character)
   if (exhaustion > 0) penalties.push({ from: "Exhaustion", value: -2 * exhaustion })
@@ -264,9 +271,11 @@ export const actionId = (name: string) =>
  * attack actions its SRD stat block prints, with the damage each deals on a hit. A hero with no sheet has none.
  * Exhaustion takes 2 off each attack's bonus for each level.
  */
-export function attacksOf(character: Roller): Attack[] {
+export function attacksOf(character: Roller, difficulty?: DifficultyMode): Attack[] {
   const penalty = d20Penalty(character)
-  return penalty ? baseAttacks(character).map((attack) => ({ ...attack, bonus: attack.bonus - penalty })) : baseAttacks(character)
+  const diffDelta = foeAttackModifier(character, difficulty)
+  const totalDelta = diffDelta - penalty
+  return totalDelta ? baseAttacks(character).map((attack) => ({ ...attack, bonus: attack.bonus + totalDelta })) : baseAttacks(character)
 }
 
 function baseAttacks(character: Roller): Attack[] {

@@ -1,6 +1,8 @@
+import { monsterById } from "@d20/srd/monsters"
 import { spellById } from "@d20/srd/spells"
 import { atInitiative } from "../sheet/class-rules"
 import { conditionsAtEncounterEnd } from "../sheet/conditions"
+import { type DifficultyMode, difficultyOf, isFoeForDifficulty, selectHonourBossIds } from "../sheet/difficulty"
 import { withHitPoints, withStartingHitPoints } from "../sheet/hit-points"
 import { rollInitiative } from "../sheet/initiative"
 import { raisedTo } from "../sheet/milestone"
@@ -32,6 +34,10 @@ export function buildLocalWikiTurnCharacters(args: {
   worldState?: Partial<WorldState>
   // Optional NPC ids suppressed by an active encounter variant.
   skipNpcs?: ReadonlySet<string>
+  // Active adventure difficulty (defaults to "balanced", zero behavior change when unset).
+  difficulty?: DifficultyMode
+  // Whether this encounter is the final encounter of the adventure (used by Honour Mode boss selection).
+  isFinalEncounter?: boolean
 }): TurnCharacter[] {
   const characters: TurnCharacter[] = []
 
@@ -98,6 +104,20 @@ export function buildLocalWikiTurnCharacters(args: {
     characters.push(atInitiative(raisedTo(standing, Math.max(args.artifacts.manifest.level ?? 1, carried?.levelDue ?? 1)), rollDie))
   }
 
+  const resolvedDifficulty = difficultyOf(args.difficulty)
+  const encounterNpcCandidates = args.encounter.npcRefs.flatMap((npcRef) => {
+    const sheet = args.artifacts.characterSheets.npcs[npcRef.id]?.sheet
+    if (!sheet) return []
+    if (isNpcDead(args.worldState, sheet.id) || args.skipNpcs?.has(sheet.id) || args.skipNpcs?.has(npcRef.id)) return []
+    const was = args.existingNpcs?.find((npc) => npc.id === sheet.id)
+    if (was && isDead(was)) return []
+    return [{ id: sheet.id, type: "npc" as const, ...(npcRef.side ? { side: npcRef.side } : {}), statBlock: sheet.statBlock, sheet: sheet.sheet, ...(was?.type === "npc" && was.honourBoss ? { honourBoss: true as const } : {}) }]
+  })
+  const honourBossIds = selectHonourBossIds(encounterNpcCandidates, (id) => monsterById.get(id), {
+    difficulty: resolvedDifficulty,
+    isFinalEncounter: args.isFinalEncounter,
+  })
+
   for (const npcRef of args.encounter.npcRefs) {
     const sheet = args.artifacts.characterSheets.npcs[npcRef.id]?.sheet
     if (!sheet) throw new Error(`Missing NPC sheet for ${npcRef.id}`)
@@ -108,8 +128,8 @@ export function buildLocalWikiTurnCharacters(args: {
     const was = args.existingNpcs?.find((npc) => npc.id === sheet.id)
     if (was && isDead(was)) continue
     // Its side, silent, waits, proactive flags, and limits belong to this encounter alone.
-    const { side: _, silent: _s, waits: _w, proactive: _p, limits: _l, ...unsided } = sheet
-    const npc = {
+    const { side: _, silent: _s, waits: _w, proactive: _p, limits: _l, difficulty: _d, honourBoss: _h, ...unsided } = sheet
+    const candidateNpc = {
       ...unsided,
       id: sheet.id,
       type: "npc" as const,
@@ -122,6 +142,12 @@ export function buildLocalWikiTurnCharacters(args: {
       initiative: typeof npcRef.initialInitiative === "number" ? npcRef.initialInitiative : rollInitiative({ type: "npc", statBlock: sheet.statBlock, sheet: sheet.sheet }, rollD20()),
       ...slotFlags({ phase: "pending" }),
       behavior: npcRef.behavior ?? sheet.behavior,
+    }
+    const isFoe = isFoeForDifficulty(candidateNpc)
+    const npc = {
+      ...candidateNpc,
+      ...(resolvedDifficulty !== "balanced" && isFoe ? { difficulty: resolvedDifficulty } : {}),
+      ...(honourBossIds.has(sheet.id) && isFoe ? { honourBoss: true as const } : {}),
     }
     // One who yielded is still no one's foe (../sheet/sides), and one a spell binds stays bound while it holds (`freed` below).
     const bound = { ...(was?.yielded ? { yielded: true as const } : {}), ...(was?.master ? { master: was.master } : {}) }

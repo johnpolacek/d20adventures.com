@@ -2,6 +2,7 @@ import { turnEffectsAtEncounterEnd } from "../sheet/actions"
 import { atInitiative } from "../sheet/class-rules"
 import { conditionsAtEncounterEnd } from "../sheet/conditions"
 import { atRoundStart, type DeathRules, revived } from "../sheet/death"
+import { type DifficultyMode, resolveDeathRules } from "../sheet/difficulty"
 import { modeOf, nextModeContinuing } from "../sheet/encounter-mode"
 import { inspirationAtEncounterEnd } from "../sheet/features"
 import { withHitPoints, withStartingHitPoints } from "../sheet/hit-points"
@@ -155,6 +156,7 @@ export function buildNextTurnFromProgression(args: {
   adventureId: string
   currentEncounterTitle: string
   llmResult: EncounterProgressionResult
+  difficulty?: DifficultyMode
 }): BuildNextTurnResult {
   if (args.llmResult.nextEncounterId === args.turn.encounterId) {
     const turn = buildContinuingEncounterTurn({
@@ -162,7 +164,7 @@ export function buildNextTurnFromProgression(args: {
       adventureId: args.adventureId,
       currentEncounterTitle: args.currentEncounterTitle,
       story: args.llmResult.story,
-      rules: { playerDeath: args.plan.playerDeath },
+      rules: resolveDeathRules(args.plan.playerDeath, args.difficulty),
     })
     return { status: "turn_built", turn, shouldProcessNpcTurns: true }
   }

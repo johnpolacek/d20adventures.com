@@ -4,6 +4,7 @@ import { type Content, createGmCore, type GmMeter, type Llm } from "@d20/gm-core
 import { type CityMap, withCityContext } from "@d20/gm-core/citymap"
 import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
 import { activeHotspots, canActInTurn, modeOf, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import { difficultyModeSchema, difficultyOf } from "@d20/gm-core/sheet/difficulty"
 import { pullIn } from "@d20/gm-core/sheet/focus"
 import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
 import { type MerchantDef, tradeActionSchema } from "@d20/gm-core/sheet/merchants"
@@ -17,7 +18,7 @@ import { withArrivals } from "@d20/gm-core/story/authored"
 import { namesMetBefore } from "@d20/gm-core/story/names"
 import { characterScript, introTurn } from "@d20/gm-core/story/turn"
 import { d20sFor } from "@d20/gm-core/utils/game-utils"
-import { buildLocalWikiTurnCharacters } from "@d20/gm-core/wiki-adventures/characters"
+import { buildLocalWikiTurnCharacters, isLocalWikiFinalEncounter } from "@d20/gm-core/wiki-adventures/characters"
 import { buildAdventurePlanViewFromArtifacts } from "@d20/gm-core/wiki-adventures/plan-view"
 import type { RuntimeArtifacts } from "@d20/gm-core/wiki-adventures/types"
 import { z } from "zod"
@@ -95,6 +96,8 @@ export const commandSchema = z.discriminatedUnion("kind", [
         .optional(),
       // Going on from the finished adventure in the save: its story, and the gear of heroes who go on, carry over.
       continues: z.boolean().optional(),
+      // Difficulty mode for this run (defaults to "balanced").
+      difficulty: difficultyModeSchema.optional(),
     })
     .superRefine(checkProviderModel),
   z.object({
@@ -296,6 +299,8 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
         initialWorldState = applyWorldEffects(initialWorldState, encounter.onEnter)
       }
       const startVariants = activeVariants(initialWorldState, encounter.variants)
+      const difficulty = difficultyOf(command.difficulty ?? (command.continues ? before?.difficulty ?? before?.adventure.difficulty : undefined))
+      const honour = command.continues && difficulty === "honour" ? (before?.honour ?? before?.adventure.honour) : undefined
       // Everyone starts where the encounter's floor stages them.
       const floor = await encounterFloor(encounter.id)
       const built = buildLocalWikiTurnCharacters({
@@ -305,6 +310,8 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
         sheetsByCharacterId: party.sheets,
         worldState: initialWorldState,
         skipNpcs: startVariants.skipNpcs,
+        difficulty,
+        isFinalEncounter: isLocalWikiFinalEncounter(artifacts, encounter.id),
       })
       const characters = floor ? placeCharacters(built, floor) : built
       const carriedPack = before && story ? carryGear(characters, before) : undefined
@@ -329,6 +336,8 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
         figures: party.figures,
         painted: party.painted,
         ...(story ? { story } : {}),
+        ...(difficulty !== "balanced" ? { difficulty } : {}),
+        ...(honour ? { honour } : {}),
         adventure: {
           _id: id,
           title: artifacts.manifest.title,
@@ -344,6 +353,8 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
           openThreads: [],
           resolvedThreadIds: [],
           adventureSummaryMarkdown: "",
+          ...(difficulty !== "balanced" ? { difficulty } : {}),
+          ...(honour ? { honour } : {}),
           ...(met.length ? { knowledge: met } : {}),
           ...(initialWorldState && !isWorldStateEmpty(initialWorldState) ? { worldState: initialWorldState } : {}),
           ...(initialPartyPack && !isPartyPackEmpty(initialPartyPack) ? { partyPack: initialPartyPack } : {}),

@@ -1,3 +1,4 @@
+import type { DifficultyMode, HonourState } from "../sheet/difficulty"
 import type { Focus } from "../sheet/focus"
 import type { ActiveHotspot, EncounterMode, SpotlightMode } from "../sheet/encounter-mode"
 import type { HazardRuntimeState } from "../sheet/hazards-state"
@@ -33,6 +34,8 @@ export interface Adventure {
   merchants?: Record<string, MerchantRuntimeState>
   hazards?: HazardRuntimeState
   crime?: CrimeRuntimeState
+  difficulty?: DifficultyMode
+  honour?: HonourState
 }
 
 // A character in play always carries its hit points and their health percent copy (see ../sheet/hit-points).

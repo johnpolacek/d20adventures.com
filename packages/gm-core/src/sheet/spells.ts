@@ -34,6 +34,7 @@ import { CONDITION_SPANS, type ConditionEntry, type ConditionSpan } from "./cond
 import { attackModesFrom, checkModesFrom, conditionName, d20Penalty, saveFailedBy, withCondition } from "./conditions"
 import { afterHarm, type DeathRules, type DeathSaves, enduredWords, type Fate, wardedWords, withDamage, withHealing } from "./death"
 import { deriveSheet, pickedFreeCasts, slotsAt } from "./derive"
+import { type DifficultyMode, foeAttackModifier, foeSaveDcModifier } from "./difficulty"
 import { floorInPlay } from "./floor-areas"
 import { closeInfernalWound, isHealingBlocked } from "./monster-effects"
 import type { ConditionChange, Harm } from "./harm"
@@ -117,12 +118,15 @@ function statBlockCasting(character: Roller) {
  * its stat block: the save DC and attack bonus it prints, or 8 and its Proficiency Bonus with the ability's modifier.
  * A class or a stat block with no Spellcasting, and a hero with no sheet, has none.
  */
-export function spellcastingOf(character: Roller): Spellcasting | undefined {
+export function spellcastingOf(character: Roller, difficulty?: DifficultyMode): Spellcasting | undefined {
   const block = statBlockCasting(character)
   if (block) {
     const modifier = block.monster.abilities[block.ability].mod
-    const saveDc = block.casting.saveDc ?? 8 + block.monster.pb + modifier
-    return { ability: block.ability, saveDc, attackBonus: block.casting.attackBonus ?? saveDc - 8, modifier, slots: [], cantrips: 0, prepared: 0 }
+    const baseSaveDc = block.casting.saveDc ?? 8 + block.monster.pb + modifier
+    const baseAttackBonus = block.casting.attackBonus ?? baseSaveDc - 8
+    const saveDc = Math.max(1, baseSaveDc + foeSaveDcModifier(character, difficulty))
+    const attackBonus = baseAttackBonus + foeAttackModifier(character, difficulty)
+    return { ability: block.ability, saveDc, attackBonus, modifier, slots: [], cantrips: 0, prepared: 0 }
   }
   const sheet = character.sheet
   const cls = sheet && classById.get(sheet.class)
@@ -175,8 +179,11 @@ export function spellcastingFor(character: Slotted, spellId: string, fromItem = 
     if (!monster) return own
     const modifier = monster.abilities[ability].mod
     const feature = monster.bonusActions?.find((entry) => entry.spellcasting?.spells?.some((s) => s.id === spellId))
-    const saveDc = feature?.spellcasting?.saveDc ?? 8 + monster.pb + modifier
-    return { ability, saveDc, attackBonus: feature?.spellcasting?.attackBonus ?? saveDc - 8, modifier, slots: [], cantrips: 0, prepared: 0 }
+    const baseSaveDc = feature?.spellcasting?.saveDc ?? 8 + monster.pb + modifier
+    const baseAttackBonus = feature?.spellcasting?.attackBonus ?? baseSaveDc - 8
+    const saveDc = Math.max(1, baseSaveDc + foeSaveDcModifier(character))
+    const attackBonus = baseAttackBonus + foeAttackModifier(character)
+    return { ability, saveDc, attackBonus, modifier, slots: [], cantrips: 0, prepared: 0 }
   }
   const derived = deriveSheet(character.sheet)
   const modifier = derived.abilityModifiers[ability]
