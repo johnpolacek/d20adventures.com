@@ -497,7 +497,7 @@ export const visionThemes: VisionTheme[] = [
     features: [
       {
         name: "Character Creator",
-        note: "Built on the rules. All 11 species (9 SRD + Half-Elf and Half-Orc), 14 backgrounds (4 SRD + 10 house), Standard Array / 27-point Point Buy / 4d6-drop-lowest rolled scores, in-play explanations on every choice, and mid-campaign hero rebuild outside combat.",
+        note: "Built on the rules. All 11 species (9 SRD + Half-Elf and Half-Orc), 14 backgrounds (4 SRD + 10 house), Standard Array / 27-point Point Buy / 4d6-drop-lowest rolled scores, curated Kokoro voice picker with preview, in-play explanations on every choice, and mid-campaign hero rebuild outside combat.",
         milestones: [
           yes("A rules-legal sheet, built by the engine on the server", 3),
           yes("A hero’s chosen hook writes their arrival in the opening scene"),
@@ -506,7 +506,7 @@ export const visionThemes: VisionTheme[] = [
           yes("More than the SRD’s 4 backgrounds", 3),
           no("Backstories the story reacts to all game long, like Baldur’s Gate 3’s tags", 8),
           yes("Every choice explains what it does in play as you pick it", 3),
-          no("Pick your hero’s voice at creation", 3),
+          yes("Pick your hero’s voice at creation", 3),
           no("Acting to your background earns Inspiration", 3),
           yes("Rebuild a hero’s class and scores mid-campaign", 3),
         ],
@@ -552,13 +552,13 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "A Voice for Every Character",
-        note: "Lines of the other gender to the narrator get a second voice. Characters have no voice of their own yet.",
+        note: "Curated Kokoro voice catalog with deterministic, collision-minimized per-character casting across turns and scenes, optional authored voice ids on character sheets and frontmatter, and hero voice selection at creation. Per-monster custom sound effects are not built yet.",
         milestones: [
           yes("Lines of the other gender read in a second voice"),
           yes("Beasts growl and cry out"),
-          no("Authors pick a voice for each character"),
+          yes("Authors pick a voice for each character"),
           no("Monsters have sounds of their own", 3),
-          no("Every speaking character keeps a voice of their own", 8),
+          yes("Every speaking character keeps a voice of their own", 8),
         ],
       },
       {
