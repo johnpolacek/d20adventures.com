@@ -108,3 +108,32 @@ await sheet(
   4,
 )
 await tile("after-front", 600, 800).webp({ quality: 91 }).toFile("thumb.webp")
+
+const jointViews = ["low", "back", "knuckles"]
+if (jointViews.every((n) => existsSync("proof/earlier-" + n + ".webp"))) {
+  await sheet(
+    "arm-revision",
+    jointViews.flatMap((n) => ["earlier-" + n, "after-shot-" + n]),
+    jointViews.flatMap(() => ["PREVIOUS POLISH", "REVISED"]),
+    810,
+    540,
+    2,
+  )
+}
+await sheet(
+  "hands",
+  ["knuckles", "thumb", "draw", "open"].map((n) => "after-shot-" + n),
+  ["FRONT", "SIDE", "CLOSED", "OPEN"],
+  762,
+  498,
+  2,
+)
+
+await sheet(
+  "shoot-lods",
+  [0, 1, 2].map((i) => "after-shot-detail" + i),
+  ["LOD 0", "LOD 1", "LOD 2"],
+  640,
+  470,
+  3,
+)

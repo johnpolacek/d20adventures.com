@@ -14,14 +14,15 @@ The existing Hi3D body, costume, stowed gear, Hyper3D skeleton and 20 retargeted
 - The eye surfaces sit about 5 mm deeper than the first trial. The upper lids cover more of each iris and have a separate strip of skin in the texture for blinks. A smaller painted catchlight and reduced specular strength keep the room lights from washing out the pupils. The three lid controls support blinks. Eye tracking, speech and other facial expressions remain out of scope.
 - Separate albedo, roughness, metal and tangent normal maps carry the grain of the hide and scarf. Hair follows the original sculpt. A trial with additional swept locks crossed the existing ridges in profile, so the delivered version bakes the fibre direction into the surface.
 - The shoulder weights are fitted against edge stretch in actual poses. Local surface corrections separate the cuff and other tight folds. Hips are corrected against posed sole geometry, including between samples. The two fast cycles and Strafe blend across the loop. The Shoot pass keeps the original 1.5 second cue. The upper body and hands ease back to their initial pose for repeat playback.
-- `src/shoot.mjs` contains this rig's wrist, elbow and finger keys. It fits both arms at every sample and shares twist with the sleeve bones. The right wrist's `d20PosedShot` glTF extra tells the renderer to preserve the authored finger tracks in Shoot and use the close-up prop. Other clips and unmarked figures use the standard poses. The shot still starts without a separate animation for taking an arrow from the quiver.
-- LOD2 is a second reduction of LOD1 with locked material boundaries and smaller texture maps. The original LOD2 supplies a light contact proxy during the build.
+- `src/shoot.mjs` contains this rig's wrist, elbow and finger keys. The right collarbone follows the elbow as it moves back. The solver fits both arms at every sample and shares twist with the sleeve bones. The right wrist's `d20PosedShot` glTF extra tells the renderer to preserve the authored finger tracks in Shoot and use the close-up prop. Other clips and unmarked figures use the standard poses. The shot still starts without a separate animation for taking an arrow from the quiver.
+- `src/webbing.py` replaces overlapping triangles and two loose fragments between the middle and ring fingers. The repaired skin and warmer hand colours apply throughout this variant. Only Shoot animates the three corrective shapes. `src/hands.py` defines the finger curves in wrist space for the closed and open poses. `src/correct.mjs` samples the final skin at 1.4 and 1.6 seconds and exports the corrections as sparse glTF morph targets.
+- LOD2 is a second reduction of LOD1 with locked material boundaries and smaller texture maps. Finger normals help preserve the knuckles during reduction. Each level gets its own fitted hand shapes. The original LOD2 supplies a light contact proxy during the build.
 
 ## Review notes
 
 The library comparison was checked at a held Idle pose using both buttons and B. The browser exercised Idle, Walk, Shoot and Swing at each level. The output has 200,186, 20,418 and 6,373 triangles. Rebuilding locally produced identical GLB hashes.
 
-The automatic mesh, clip, weight, equipment and leg gates pass. The arm report passes Shoot and flags the peak reach of Dodge on both sides, Fall and Combo. Those raised arms are intentional in the source motion. The stretch and crush warnings cleared. The gait measurements still show some slip, especially in Sneak. The largest model is about 7.81 MB compared with 4.04 MB for the current one.
+The automatic mesh, clip, weight, equipment and leg gates pass. The arm report passes Shoot and flags the peak reach of Dodge on both sides, Fall and Combo. Those raised arms are intentional in the source motion. The stretch and crush warnings cleared. The gait measurements still show some slip, especially in Sneak. The largest model is about 8.02 MB compared with 4.04 MB for the current one.
 
 ## Rebuild locally
 
@@ -37,15 +38,23 @@ bash src/run.sh proof
 node ../../../scripts/heavy-lock.mjs shoot-preview -- node src/view.mjs proof shoot reel
 ```
 
-The build replaces the local trial GLBs, trial metadata and `Thalbern-polished.blend`. Save hand edits separately. The Blender file contains LOD0, packed textures and 20 actions with Idle selected. The GLB export comes directly from the fitted mesh data to preserve the game's bone transforms. The scripts do not read changes back from Blender.
+The build replaces the local trial GLBs, trial metadata and `Thalbern-polished.blend`. Save hand edits separately. The Blender file contains LOD0, packed textures and 20 actions with Idle selected. To inspect Shoot, mute Idle, then enable Shoot in the NLA tracks for both the armature and the mesh shape keys. The GLB export comes directly from the fitted mesh data to preserve the game's bone transforms. The scripts do not read changes back from Blender.
 
-The local `work/` directory holds intermediate textures, mesh data and check logs. The original atlas, finish and face patch are extracted losslessly from the source GLB. The proof step captures the real library canvas, records control screenshots and makes comparison sheets in `proof/`. The sheets only crop, resize and label the originals. Check `proof/eyes.webp` at full size for the upper lid seam and pupil reflections. To compare against an earlier pass, save its `after-eyes-front.webp` and `after-eyes-left.webp` as `previous-eyes-front.webp` and `previous-eyes-left.webp` in that folder before rerunning proof. This adds `eye-revision.webp` to the output. For Shoot, review `shoot.webp` and the close-ups. Save the earlier `after-shot-140.webp` and `after-shot-high.webp` with a `previous-` prefix in place of `after-` for a matched `shoot-revision.webp` sheet. GLBs, Blender scenes and captures stay local following library practice. Run the steps above to recreate them on another checkout with the source GLBs.
+The local `work/` directory holds intermediate textures, mesh data and check logs. The original atlas, finish and face patch are extracted losslessly from the source GLB. The proof step captures the real library canvas, records control screenshots and makes comparison sheets in `proof/`. The sheets only crop, resize and label the originals. GLBs, Blender scenes and captures stay local following library practice.
+
+Review `eyes.webp` at full size for the upper lid seam and pupil reflections. For Shoot, review `shoot.webp`, `hands.webp` and `shoot-lods.webp`. For a comparison with an earlier pass, copy the following files inside `proof/` before running proof again.
+
+| Comparison sheet | Earlier captures | Copy each file as |
+| --- | --- | --- |
+| `eye-revision.webp` | `after-eyes-{front,left}.webp` | `previous-eyes-{front,left}.webp` |
+| `shoot-revision.webp` | `after-shot-{140,high}.webp` | `previous-shot-{140,high}.webp` |
+| `arm-revision.webp` | `after-shot-{low,back,knuckles}.webp` | `earlier-{low,back,knuckles}.webp` |
 
 ## Applying the method to another figure
 
 1. Start from an approved skinned asset with cleared rights. Save its hashes. Capture front, side and moving baselines in the library. Generate aligned reference plates with the same framing, landmarks and distinctive marks.
 2. Reuse the extraction, surface conditioning, pose sampling, four-weight solver, texture padding and comparison harness. Set the bind transform, vertex attributes, joint names, garment regions and training poses from the new body. This implementation expects a Hi3D/Hyper3D human with the specific topology and material layout in the input hashes.
-3. Fit the eye landmarks, aperture, projection, hair flow, lip and scar registration by hand. Check the extrema of a blink before simplifying. Adjust clearance and ground contact for that costume. Keep any intentional airborne phase.
+3. Fit the eye landmarks, aperture, projection, hair flow, lip and scar registration by hand. Check the extrema of a blink before simplifying. Replace the wrist landmarks and finger curves for the new hands. The webbing repair targets defects in this scan and should be omitted on a different mesh. Adjust clearance and ground contact for that costume. Keep any intentional airborne phase.
 4. Rebuild the distance levels with the seams locked. Run all gates and inspect pose captures at each level. Arm and leg tools print warnings even on exit code zero. Review those lines. Give the trial its own folder, an empty cast, a `body` pointing to the original and a `compareLabel`. Leave the game's figure mapping alone.
 
 ## Sources and licenses

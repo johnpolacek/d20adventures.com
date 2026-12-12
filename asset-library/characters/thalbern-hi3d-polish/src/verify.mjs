@@ -17,6 +17,20 @@ for (const [l, item] of meta.lods.entries()) {
   const shot = root.listAnimations().find((c) => c.getName() === "Shoot")
   assert.equal(bones.find((b) => b.getName() === "RightHand").getExtras().d20PosedShot, true)
   assert.equal(meta.motion.lands.Shoot, 1.5)
+  const mesh = root.listMeshes()[0]
+  assert.deepEqual(mesh.getWeights(), [0, 0, 0])
+  assert.deepEqual(mesh.getExtras().targetNames, ["Curl.L", "Curl.R", "Open.R"])
+  const keyed = root.listAnimations().flatMap((a) => a.listChannels().filter((c) => c.getTargetPath() === "weights"))
+  assert.equal(keyed.length, 1)
+  assert.ok(shot.listChannels().includes(keyed[0]))
+  assert.equal(keyed[0].getTargetNode().getMesh(), mesh)
+  const sampler = keyed[0].getSampler()
+  const values = sampler.getOutput().getArray()
+  assert.equal(values.length, 3 * sampler.getInput().getCount())
+  const shapeAt = (i) => Array.from(values.slice(3 * i, 3 * i + 3))
+  assert.deepEqual(shapeAt(42), [1, 1, 0])
+  assert.deepEqual(shapeAt(48), [1, 0, 1])
+  assert.deepEqual(shapeAt(0), shapeAt(values.length / 3 - 1))
   const fingers = new Set()
   for (const channel of shot.listChannels()) {
     if (channel.getTargetPath() !== "rotation") continue
@@ -42,6 +56,25 @@ for (const [l, item] of meta.lods.entries()) {
     for (const attr of p.listAttributes()) {
       assert.equal(attr.getCount(), size, item.file + " " + attr.getType())
       assert.ok(attr.getArray().every(Number.isFinite))
+    }
+    const body = p === mesh.listPrimitives()[0]
+    assert.equal(p.listTargets().length, 3)
+    for (const target of p.listTargets()) {
+      for (const field of ["POSITION", "NORMAL"]) {
+        const delta = target.getAttribute(field)
+        assert.equal(delta.getCount(), size)
+        const a = delta.getArray()
+        assert.ok(a.every(Number.isFinite))
+        assert.equal(
+          a.some((x) => x !== 0),
+          body,
+        )
+        if (field === "POSITION")
+          assert.ok(
+            a.every((x) => Math.abs(x) < 0.06),
+            item.file + " excess hand correction",
+          )
+      }
     }
     const m = p.getMaterial()
     if (face.delete(m.getName())) {

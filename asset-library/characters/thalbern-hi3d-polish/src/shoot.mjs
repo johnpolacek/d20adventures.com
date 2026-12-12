@@ -10,14 +10,14 @@ const right = [
  [6, -3,38,34, -23,38,17, -.09,-.18,1, 0,1,.22],
  [12, -3,46,38, -22,43,20, .01,.22,1, -.1,1,0],
  [18, -9,51,31, -31,42,10, .11,.27,1, -.08,1,0],
- [24, -16,59,16, -37,39,-10, .18,.22,1, 0,1,0],
- [30, -15,64,0, -33,40,-22, .17,.12,1, .1,1,0],
- [36, -12.6,64.8,-5.6, -30,39,-23, .12,.055,1, .35,1,0],
- [41, -12.1,64.9,-6.3, -30,39,-23,.105,.05,1,.36,1,0],
- [45, -12.1,64.9,-6.5, -30,39,-23,.105,.05,1,.36,1,0],
- [49, -14,65,-11, -26,47,-28,.18,.03,1,.24,1,0],
- [53, -15,65,-12, -26,48,-29,.22,.03,1,.29,1,0],
- [58, -18,61,-8, -27,49,-29,.26,-.03,1,.39,1,0],
+ [24, -14,59,15, -34,40,-17, .18,.22,1, 0,1,0],
+ [30, -14,63.8,-5, -31,33,-24, .17,.12,1, .1,1,0],
+ [36, -12.2,64.8,-10.1, -18,48,-36, .12,.055,1, .35,1,0],
+ [41, -12,64.9,-10.2, -16,56,-37,.105,.05,1,.36,1,0],
+ [45, -12,64.9,-10.3, -16,56,-37,.105,.05,1,.36,1,0],
+ [49, -13.4,65.5,-13.3, -18,55,-37,.18,.03,1,.24,1,0],
+ [53, -15,65.4,-13.5, -20,54,-36,.22,.03,1,.29,1,0],
+ [58, -18,61,-8, -26,48,-32,.26,-.03,1,.39,1,0],
  [64, -24,48,6, -35,42,-22,.34,-.27,1,.52,1,0],
 ]
 // prettier-ignore
@@ -82,6 +82,20 @@ export function shoot(clip) {
     read = posed(clip)
   const input = clip.listSamplers()[0].getInput()
   if (input.getCount() !== 65) throw Error("Unexpected Shoot source keys")
+  // The collarbone carries the shoulder back with the sleeve.
+  const collar = bones.RightShoulder
+  const values = tracks.get(collar)
+  for (let i = 18; i < 61; i++) {
+    const phase = MathUtils.smoothstep(i, 18, 36) * (1 - MathUtils.smoothstep(i, 48, 61))
+    const at = read(input.getScalar(i))
+    const shift = new V(-0.026, 0.021, 0.016).multiplyScalar(phase)
+    const v = point(at(bones.RightArm)).sub(point(at(collar)))
+    const swing = turn(v.clone().normalize(), v.add(shift).normalize())
+    const q = inv(rot(at(collar.getParentNode())))
+      .multiply(swing)
+      .multiply(rot(at(collar)))
+    values.setElement(i, q.toArray())
+  }
   const frames = Array.from({ length: 65 }, (_, i) => read(input.getScalar(i)))
   // Cache source matrices before editing any of the tracks.
   for (const at of frames) for (const b of tracks.keys()) at(b)

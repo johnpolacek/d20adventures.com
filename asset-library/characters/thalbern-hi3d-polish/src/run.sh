@@ -34,6 +34,7 @@ case "${1:-build}" in
     node src/view.mjs proof eyes
     node src/view.mjs proof animate
     node src/view.mjs proof shoot
+    node src/view.mjs proof shoot joints
     node src/view.mjs proof controls ui
     node src/sheets.mjs
     ;;

@@ -8,6 +8,7 @@ from scipy.spatial import cKDTree
 
 from fair import refine
 from orbits import edges, orbit
+from webbing import repair
 
 
 def unit(v):
@@ -124,7 +125,7 @@ def build(l):
             & (abs(u - 0.5) < 0.49)
         )
         face = np.all(mask[t], axis=1) & (v[t, 5].mean(axis=1) > -0.19)
-        t0, t1 = t[~face], t[face]
+        t0, t1 = repair(v, t[~face], l, unit), t[face]
         _, first, idx = np.unique(v[:, :3], axis=0, return_index=True, return_inverse=True)
         seam = first[edges(idx[t1]).flatten()]
         # Distance to the material boundary, excluding the new eye loops.

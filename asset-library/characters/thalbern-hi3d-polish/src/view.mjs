@@ -176,6 +176,17 @@ async function animate() {
         0.12,
         t,
       )
+      // Check the live renderer after changing clips. A stopped action
+      // must release the corrective shapes before the next pose.
+      const weights = await page.evaluate(() => {
+        let result
+        window.__assets.room.figure.traverse((obj) => {
+          if (obj.morphTargetDictionary?.["Curl.L"] !== undefined) result = Array.from(obj.morphTargetInfluences)
+        })
+        return result
+      })
+      assert.deepEqual(weights, clip === "Shoot" ? [1, 1, 0] : [0, 0, 0], clip + " hand shapes at LOD " + l)
+      if (clip === "Shoot") await shot("shot-detail" + l, [-0.082, 1.513, 0.135], 1.79, -42, 0.105, 1.4)
       if (clip === "Idle") await shot("detail" + l, 1.62, 0.76, 22, 0.01)
     }
   }
@@ -230,6 +241,20 @@ async function shoot() {
       "16",
       out + "shoot.mp4",
     ])
+    return
+  }
+  if (args.includes("joints")) {
+    for (const [name, center, d, angle, pitch] of [
+      ["back", [-0.1, 1.438, -0.104], 1.59, -174, 0.19],
+      ["low", [-0.078, 1.508, 0.133], 1.83, -53, -0.133],
+      ["front", [-0.072, 1.51, 0.22], 1.64, -17, 0.01],
+      ["knuckles", [-0.165, 1.55, 0.616], 0.645, -27, 0.078],
+      ["thumb", [-0.165, 1.55, 0.616], 0.645, -87, 0.125],
+      ["draw", [-0.11, 1.55, 0.04], 0.72, -59, 0],
+      ["over", [-0.1, 1.5, 0.03], 1.1, -85, 1.1],
+    ])
+      await shot("shot-" + name, center, d, angle, pitch, 1.4)
+    await shot("shot-open", [-0.11, 1.55, -0.04], 0.72, -59, 0, 1.6)
     return
   }
   const times = args.includes("quick")

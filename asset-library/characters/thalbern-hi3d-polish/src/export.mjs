@@ -3,6 +3,7 @@ import { KHRMaterialsSpecular } from "@gltf-transform/extensions"
 import { measureGaits } from "../../../pipeline/gait.ts"
 import fs from "node:fs"
 import { gltfIO } from "../../../pipeline/gltf.ts"
+import { correct } from "./correct.mjs"
 import { condition, floor, adjust, eyelids } from "./motion.mjs"
 const io = await gltfIO()
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"))
@@ -194,6 +195,8 @@ for (const l of [2, 1, 0]) {
       .setIndices(attr("SCALAR", count < 65536 ? new Uint16Array(idx) : idx))
     mesh.addPrimitive(p)
   }
+  if (l === 1) await io.write("work/reduce.glb", doc)
+  await correct(doc, l)
   const meta = figure.lods[l]
   await io.write("work/out.glb", doc)
   fs.renameSync("work/out.glb", meta.file)
