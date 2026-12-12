@@ -24,6 +24,7 @@
     "./sound/settings": "./src/sound/settings.ts",
     "./sound/use-narrator": "./src/sound/use-narrator.ts",
     "./sound/use-stage-sound": "./src/sound/use-stage-sound.ts",
+    "./sound/voices": "./src/sound/voices.ts",
     "./stage/level-up-view": "./src/stage/level-up-view.ts",
     "./stage/reaction-view": "./src/stage/reaction-view.ts",
     "./stage/roll-pace": "./src/stage/roll-pace.ts",
