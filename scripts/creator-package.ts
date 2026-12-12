@@ -32,7 +32,8 @@ const data =
       : join(process.env.XDG_DATA_HOME ?? join(homedir(), ".local/share"), "com.d20adventures.desktop"))
 
 const root = process.cwd()
-execFileSync(resolve(root, "node_modules/.bin/tsx"), [resolve(root, "scripts/adventure-packages.ts"), id], { cwd: root, stdio: "inherit" })
+// Node runs tsx itself: node_modules/.bin/tsx is a shell script, which Windows cannot start.
+execFileSync(process.execPath, ["--import", "tsx", resolve(root, "scripts/adventure-packages.ts"), id], { cwd: root, stdio: "inherit" })
 
 const from = join(root, "build/adventures", id)
 const to = join(data, "creator", as)

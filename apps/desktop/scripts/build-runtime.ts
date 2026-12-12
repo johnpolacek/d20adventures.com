@@ -51,7 +51,8 @@ const HOME = { adventure: "welcome-to-kordavos", encounter: "the-gates-of-kordav
 for (const dir of ["fixtures", "paintings", "art", "portraits"]) await rm(resolve(app, `public/stage/${dir}`), { recursive: true, force: true })
 // Each bundled adventure's stage, from its package (scripts/adventure-packages.ts): the window fetches it at
 // /adventures/<id>/stage (src/stage-data.ts), and the runtime reads it from resources (runtime/scenes-node.ts).
-execFileSync(resolve(root, "node_modules/.bin/tsx"), [resolve(root, "scripts/adventure-packages.ts"), ...ADVENTURES, "--stage-only"], { cwd: root, stdio: ["ignore", "ignore", "inherit"] })
+// Node runs tsx itself: node_modules/.bin/tsx is a shell script, which Windows cannot start.
+execFileSync(process.execPath, ["--import", "tsx", resolve(root, "scripts/adventure-packages.ts"), ...ADVENTURES, "--stage-only"], { cwd: root, stdio: ["ignore", "ignore", "inherit"] })
 await rm(resolve(app, "src-tauri/resources/adventures"), { recursive: true, force: true })
 for (const into of ["public/adventures", "src-tauri/resources/adventures"]) {
   for (const id of ADVENTURES) await cp(resolve(root, `build/adventures/${id}/stage`), resolve(app, `${into}/${id}/stage`), { recursive: true })
