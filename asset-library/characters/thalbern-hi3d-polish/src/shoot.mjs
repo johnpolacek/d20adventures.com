@@ -153,6 +153,19 @@ export function shoot(clip) {
       local.premultiply(share.invert())
 
       const rollTurn = new Q().setFromAxisAngle(axis, 0.75 * MathUtils.clamp(wrapped, -1.92, 1.92))
+      if (side === "Right") {
+        // Ease the opposing rolls at peak flexion. Counter each axial
+        // turn on the child so the elbow and wrist keep their paths
+        // and the hand keeps its orientation in world space.
+        const phase = MathUtils.smoothstep(i, 23, 36) * (1 - MathUtils.smoothstep(i, 47, 61))
+        const swing = new Q().setFromAxisAngle(new V(...fore.getTranslation()).normalize(), 0.36 * phase)
+        arm.multiply(swing)
+        lower.premultiply(swing.invert())
+        const correction = new Q().setFromAxisAngle(axis, -0.32 * phase)
+        lower.multiply(correction)
+        local.premultiply(correction.invert())
+        rollTurn.multiply(new Q().setFromAxisAngle(axis, 0.14 * phase))
+      }
       for (const [bone, q] of [
         [upper, arm],
         [fore, lower],

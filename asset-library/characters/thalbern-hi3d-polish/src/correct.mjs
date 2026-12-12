@@ -41,33 +41,42 @@ export async function correct(doc, l) {
   const buffer = root.listBuffers()[0]
   const color = Uint8Array.from(fs.readFileSync(name + "-color.u8"))
   await blendWebbing(part, color)
+  // Three uses a vec4 varying when animating vertex colour. Keep
+  // base alpha opaque and all four shape alpha deltas at zero.
+  const rgba = new Uint8Array(n * 4).fill(255)
+  for (let i = 0; i < n; i++) rgba.set(color.subarray(i * 3, i * 3 + 3), i * 4)
   part.setAttribute(
     "COLOR_0",
-    doc.createAccessor().setBuffer(buffer).setType("VEC3").setNormalized(true).setArray(color),
+    doc.createAccessor().setBuffer(buffer).setType("VEC4").setNormalized(true).setArray(rgba),
   )
+  const shapes = ["Curl.L", "Curl.R", "Open.R", "Elbow.R"]
+  const sparse = (type, data) => doc.createAccessor().setType(type).setArray(data).setSparse(true).setBuffer(buffer)
+  const readShape = (key, field) =>
+    new Float32Array(Uint8Array.from(fs.readFileSync(name + key + field + ".f32")).buffer)
+  // Explicit zeroes prevent the loader falling back to the base colours
+  // on the hand targets. They can share the same sparse accessor.
+  const noTint = sparse("VEC4", new Float32Array(n * 4))
   for (const p of mesh.listPrimitives())
-    for (let key = 0; key < 3; key++) {
-      const target = doc.createPrimitiveTarget(["Curl.L", "Curl.R", "Open.R"][key])
+    for (const [key, label] of shapes.entries()) {
+      const target = doc.createPrimitiveTarget(label)
       for (const field of ["POSITION", "NORMAL"]) {
-        const data =
-          p === part
-            ? new Float32Array(Uint8Array.from(fs.readFileSync(name + key + field + ".f32")).buffer)
-            : new Float32Array(p.getAttribute("POSITION").getCount() * 3)
-        target.setAttribute(
-          field,
-          doc.createAccessor().setType("VEC3").setArray(data).setSparse(true).setBuffer(buffer),
-        )
+        const data = p === part ? readShape(key, field) : new Float32Array(p.getAttribute("POSITION").getCount() * 3)
+        target.setAttribute(field, sparse("VEC3", data))
       }
+      if (p === part)
+        target.setAttribute("COLOR_0", label === "Elbow.R" ? sparse("VEC4", readShape(key, "COLOR_0")) : noTint)
       p.addTarget(target)
     }
-  mesh.setWeights([0, 0, 0])
+  mesh.setWeights(shapes.map(() => 0))
   const input = clip.listSamplers()[0].getInput()
   // Blend corrective shapes in step with the animated joints. The open
   // pose keeps the palm width and knuckle spacing through the recovery.
   const curve = Array.from({ length: input.getCount() }, (_, i) => {
     const amount = Math.max(0, Math.min(1, (i - 4) / 11, (48 - i) / 3))
     const curl = amount * amount * (3 - 2 * amount)
-    return [1, curl, 1 - curl]
+    // The sleeve stays compressed as the hand opens, then relaxes.
+    const bend = Math.max(0, Math.min(1, (i - 22) / 12, (60 - i) / 9))
+    return [1, curl, 1 - curl, bend * bend * (3 - 2 * bend)]
   })
   const output = doc.createAccessor().setBuffer(buffer).setType("SCALAR").setArray(Float32Array.from(curve.flat()))
   const sampler = doc.createAnimationSampler().setInput(input).setOutput(output)

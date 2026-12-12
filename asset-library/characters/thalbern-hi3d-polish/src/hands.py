@@ -1,4 +1,4 @@
-"""Art-directed shape keys for the close hand poses in Shoot."""
+"""Fit hand and sleeve shapes against the final skin in Shoot."""
 
 import json
 import sys
@@ -7,6 +7,8 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.sparse import coo_matrix, diags
 from scipy.spatial import cKDTree
+
+from sleeve import sleeve
 
 # Cross sections of the scanned hand in wrist space. Each row describes
 # the thumb, index, middle, ring and little finger in turn.
@@ -112,6 +114,7 @@ def shape(xyz, side, labels, pose):
 
 
 def correct(name):
+    lod = int(name[-1])
     with open(name + ".json") as file:
         B, closed, opened, inverse = np.array(json.load(file)).reshape(4, -1, 4, 4).transpose(0, 1, 3, 2)
     v = np.fromfile(name + ".f32", "f").reshape(-1, 14).astype(float)
@@ -124,6 +127,23 @@ def correct(name):
     adj = adj + adj.T
     adj = diags(1 / np.maximum(1, np.asarray(adj.sum(1)).ravel())) @ adj
     colors = np.ones_like(pts)
+
+    def write_target(key, mask, dst, fade, pos, skin):
+        # Rebuild normals at the sculpt, welding across texture seams.
+        a, b, c = dst[tri].transpose(1, 0, 2)
+        n = np.cross(b - a, c - a)
+        normals = np.zeros_like(dst)
+        for col in tri.T:
+            np.add.at(normals, col, n)
+        d = np.zeros_like(dst)
+        d[mask] = np.linalg.solve(skin[mask], (dst[mask] - pos[mask])[:, :, None])[:, :, 0]
+        dn = np.zeros_like(dst)
+        wanted = unit(np.linalg.solve(skin[mask], unit(normals[mask])[:, :, None])[:, :, 0])
+        dn[mask] = (wanted - v[first[mask], 3:6]) * fade
+        for field, data in [("POSITION", d), ("NORMAL", dn)]:
+            assert np.isfinite(data).all()
+            data[index].astype("f").tofile(name + str(key) + field + ".f32")
+
     for key, (side, h, A, pose) in enumerate(
         [(0, 9, closed, LEFT), (1, 28, closed, RIGHT), (1, 28, opened, OPEN)]
     ):
@@ -161,23 +181,14 @@ def correct(name):
         k = step(12, 58, xyz[mask, 1])[:, None]
         # A reduced finger may have only one ring around each joint.
         # A strong smoothing pass would flatten the whole fingertip.
-        passes, amount = (4, 0.33) if name.endswith("0") else (1, 0.12)
+        passes, amount = (4, 0.33) if lod == 0 else (1, 0.12)
         for _ in range(passes):
             dst[mask] += k * ((adj @ dst)[mask] - dst[mask]) * amount
-        # Rebuild normals at the sculpt, welding across texture seams.
-        a, b, c = dst[tri].transpose(1, 0, 2)
-        n = np.cross(b - a, c - a)
-        normals = np.zeros_like(dst)
-        for col in tri.T:
-            np.add.at(normals, col, n)
-        d = np.zeros_like(dst)
-        d[mask] = np.linalg.solve(skin[mask], (dst[mask] - pos[mask])[:, :, None])[:, :, 0]
-        dn = np.zeros_like(dst)
-        wanted = unit(np.linalg.solve(skin[mask], unit(normals[mask])[:, :, None])[:, :, 0])
-        dn[mask] = (wanted - v[first[mask], 3:6]) * fade
-        for field, data in [("POSITION", d), ("NORMAL", dn)]:
-            assert np.isfinite(data).all()
-            data[index].astype("f").tofile(name + str(key) + field + ".f32")
+        write_target(key, mask, dst, fade, pos, skin)
+        if key == 1:  # The right elbow and closed hand use the same pose.
+            area, cloth, fade, shade = sleeve(B, A, pts, pos, idx, v[first, 10:], adj, unit, step, lod)
+            write_target(3, area, cloth, fade, pos, skin)
+            shade[index].astype("f").tofile(name + "3COLOR_0.f32")
 
     np.rint(255 * colors[index]).astype("B").tofile(name + "-color.u8")
 

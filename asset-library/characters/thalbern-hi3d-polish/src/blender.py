@@ -25,12 +25,12 @@ for obj in scene.objects:
     obj.select_set(False)
 bpy.context.view_layer.objects.active = arm
 keys = bpy.data.shape_keys[0]
-names = ("Curl.L", "Curl.R", "Open.R")
+names = ("Curl.L", "Curl.R", "Open.R", "Elbow.R")
 assert set(names).issubset(keys.key_blocks.keys())
 anim = arm.animation_data
 
 # In the editor keep the shape-key stack evaluating even on Idle.
-# Otherwise a muted last strip can leave the previous pose on the hand.
+# Otherwise a muted last strip can leave the previous pose on the arm.
 idle = bpy.data.actions["Idle"]
 slot = idle.slots.new("KEY", keys.name)
 bag = idle.layers[0].strips[0].channelbag(slot, ensure=True)
@@ -55,7 +55,7 @@ def select_clip(name):
 
 select_clip("Shoot")
 # Imported NLA strips start at scene frame 1.
-for frame, expected in [(43, [1, 1, 0]), (49, [1, 0, 1])]:
+for frame, expected in [(43, [1, 1, 0, 1]), (49, [1, 0, 1, 1]), (65, [1, 0, 1, 0])]:
     scene.frame_set(frame)
     assert [round(keys.key_blocks[n].value, 4) for n in names] == expected
 select_clip("Idle")

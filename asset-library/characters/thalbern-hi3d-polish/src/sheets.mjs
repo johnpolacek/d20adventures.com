@@ -137,3 +137,23 @@ await sheet(
   470,
   3,
 )
+
+const sleeveViews = ["rear", "upper", "side"]
+if (sleeveViews.every((n) => existsSync("proof/previous-sleeve-" + n + ".webp"))) {
+  await sheet(
+    "sleeve-revision",
+    sleeveViews.flatMap((n) => ["previous-sleeve-" + n, "after-sleeve-" + n]),
+    sleeveViews.flatMap(() => ["PREVIOUS POLISH", "REVISED"]),
+    820,
+    650,
+    2,
+  )
+}
+await sheet(
+  "sleeve-lods",
+  [0, 1, 2].map((i) => "after-sleeve-lod" + i),
+  ["LOD 0", "LOD 1", "LOD 2"],
+  515,
+  414,
+  3,
+)

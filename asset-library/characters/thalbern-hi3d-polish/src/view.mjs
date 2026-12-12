@@ -185,8 +185,11 @@ async function animate() {
         })
         return result
       })
-      assert.deepEqual(weights, clip === "Shoot" ? [1, 1, 0] : [0, 0, 0], clip + " hand shapes at LOD " + l)
-      if (clip === "Shoot") await shot("shot-detail" + l, [-0.082, 1.513, 0.135], 1.79, -42, 0.105, 1.4)
+      assert.deepEqual(weights, clip === "Shoot" ? [1, 1, 0, 1] : [0, 0, 0, 0], clip + " corrective shapes at LOD " + l)
+      if (clip === "Shoot") {
+        await shot("sleeve-lod" + l, [-0.126, 1.52, -0.098], 0.823, -60, 0.328, 1.4)
+        await shot("shot-detail" + l, [-0.082, 1.513, 0.135], 1.79, -42, 0.105, 1.4)
+      }
       if (clip === "Idle") await shot("detail" + l, 1.62, 0.76, 22, 0.01)
     }
   }
@@ -220,27 +223,35 @@ async function shoot() {
   }
   if (args.includes("reel")) {
     mkdirSync("work/reel", { recursive: true })
+    if (args.includes("sleeve")) return sleeveComparison()
     for (let i = 0; i < 64; i++) await shot(String(i), [-0.056, 1.362, 0.127], 2.27, -55, 0.23, i / 30)
-    execFileSync("ffmpeg", [
-      "-loglevel",
-      "error",
-      "-y",
-      "-framerate",
-      "30",
-      "-i",
-      "work/reel/%d.png",
-      "-frames:v",
-      "64",
-      "-pix_fmt",
-      "yuv420p",
-      "-movflags",
-      "+faststart",
-      "-c:v",
-      "libx264",
-      "-crf",
-      "16",
-      out + "shoot.mp4",
+    encode("", 30, 64, "shoot.mp4")
+    return
+  }
+  if (args.includes("sweep")) {
+    for (const i of [20, 24, 26, 28, 30, 32, 34, 36, 42, 46, 48, 50, 52, 54, 56, 58]) {
+      const center = await page.evaluate((i) => {
+        const r = window.__assets.room
+        r.action.paused = true
+        r.action.time = i / 30
+        r.mixer.update(0)
+        const elbow = r.figure.getObjectByName("RightForeArm")
+        return elbow.localToWorld(r.controls.target.clone().set(0, 0, 0)).toArray()
+      }, i)
+      await shot("sleeve-" + i, center, 0.692, -97, 0.12, i / 30)
+    }
+    return
+  }
+  if (args.includes("sleeve")) {
+    for (const [name, center, d, angle, pitch] of [
+      ["rear", [-0.09, 1.494, -0.15], 0.883, 147, 0.063],
+      ["upper", [-0.126, 1.52, -0.098], 0.823, -60, 0.328],
+      ["side", [-0.138, 1.495, -0.135], 1.066, -89, 0.008],
+      ["outer", [-0.13, 1.439, -0.23], 0.73, -128, 0.11],
+      ["under", [-0.138, 1.48, -0.17], 0.744, -78, -0.245],
+      ["high", [-0.081, 1.5, -0.164], 0.575, -68, 0.866],
     ])
+      await shot("sleeve-" + name, center, d, angle, pitch, 1.4)
     return
   }
   if (args.includes("joints")) {
@@ -272,6 +283,85 @@ async function shoot() {
   ])
     await shot("shot-" + name, center, d, angle, pitch, 1.4)
 }
+// The B toggle is reserved for the in-game figure. Compare two local
+// polish builds in this capture browser without swapping files on disk.
+async function sleeveComparison() {
+  const previous = readFileSync(process.env.PREVIOUS_GLB)
+  const views = [
+    [[-0.145, 1.496, -0.152], 1.07, -68, 0.26],
+    [[-0.12, 1.45, -0.202], 0.979, 156, 0.129],
+  ]
+  const header = Buffer.from(`<svg width="1520" height="50" xmlns="http://www.w3.org/2000/svg">
+    <rect width="100%" height="100%" fill="#211d1a"/>
+    <g font-family="Helvetica, sans-serif" font-size="19" text-anchor="middle" fill="#f1dec4" letter-spacing="2">
+      <text x="380" y="32">PREVIOUS POLISH</text><text x="1140" y="32">REVISED</text>
+    </g></svg>`)
+  let frame
+  for (const pass of ["new", "old"]) {
+    if (pass === "old") {
+      let loaded = false
+      await page.route(
+        (url) => url.pathname.endsWith("/" + trial + "/lod0.glb"),
+        (route) => {
+          loaded = true
+          return route.fulfill({ body: previous, contentType: "model/gltf-binary" })
+        },
+      )
+      await page.reload({ waitUntil: "domcontentloaded" })
+      await ready(trial, 0)
+      await page.waitForTimeout(510)
+      assert.ok(loaded, "Previous GLB not loaded")
+      await panels()
+    }
+    assert.equal(await page.evaluate(() => window.__assets.room.action.getClip().name), "Shoot")
+    frame = 0
+    for (const view of views) {
+      for (let i = 23; i <= 58; i++, frame++) {
+        await shot(pass + frame, ...view, i / 30)
+        if (pass === "new") continue
+        const row = await Promise.all(
+          ["old", "new"].map(async (side, j) => ({
+            input: await sharp("work/reel/" + side + frame + ".png")
+              .resize(760, 640)
+              .png()
+              .toBuffer(),
+            left: j * 760,
+            top: 50,
+          })),
+        )
+        await sharp({ create: { width: 1520, height: 690, channels: 3, background: "#211d1a" } })
+          .composite([{ input: header, left: 0, top: 0 }, ...row])
+          .png({ compressionLevel: 1 })
+          .toFile("work/reel/pair" + frame + ".png")
+      }
+    }
+  }
+  encode("pair", 15, frame, "sleeve-revision.mp4")
+}
+
+function encode(prefix, fps, frames, file) {
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-y",
+    "-framerate",
+    String(fps),
+    "-i",
+    "work/reel/" + prefix + "%d.png",
+    "-frames:v",
+    String(frames),
+    "-pix_fmt",
+    "yuv420p",
+    "-movflags",
+    "+faststart",
+    "-c:v",
+    "libx264",
+    "-crf",
+    "16",
+    out + file,
+  ])
+}
+
 async function ui() {
   await page.goto(new URL("/ui?look=ledger", address).href, { waitUntil: "domcontentloaded", timeout: 120000 })
   for (const colorScheme of ["Dark", "Light"]) {
