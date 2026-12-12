@@ -3,9 +3,10 @@ import { classById } from "@d20/srd/classes"
 import { magicItemById } from "@d20/srd/magic-items"
 import type { Spell } from "@d20/srd/schema/spells"
 import { spellById } from "@d20/srd/spells"
-import { deriveSheet, featuresOf, onSpellList, preparedLists, slotsAt } from "./derive"
+import { deriveSheet, featuresOf, highestSlotLevel as classHighestSlotLevel, onSpellList, preparedLists } from "./derive"
 import { hasFeature } from "./feature-rules"
 import { withOneUsed } from "./item-use"
+import { classLevels, multiclassSpellSlots } from "./multiclass"
 import type { OwnedItem, Sheet } from "./sheet"
 
 export const SPELL_SCROLL_ID = "spell-scroll"
@@ -42,11 +43,9 @@ export function scrollSpellOf(
   return { spell, saveDc: row.saveDc, attackBonus: row.attackBonus, rarity: row.rarity }
 }
 
-/** Highest spell slot level the hero can currently cast from their class progression (0 if none). */
+/** Highest spell slot level the hero currently has across all Spellcasting and Pact Magic classes (0 if none). */
 export function highestSlotLevel(sheet: Sheet): number {
-  const cls = classById.get(sheet.class)
-  if (!cls) return 0
-  const slots = slotsAt(cls, sheet.level)
+  const slots = multiclassSpellSlots(sheet).combined
   for (let i = slots.length - 1; i >= 0; i--) {
     if ((slots[i] ?? 0) > 0) return i + 1
   }
@@ -77,30 +76,43 @@ export function canCastScroll(sheet: Sheet, owned: OwnedItem): ScrollCastCheck {
   const resolved = scrollSpellOf(owned)
   if (!resolved) return { ok: false, reason: "That item is not a valid Spell Scroll." }
   const { spell, saveDc, attackBonus } = resolved
-  const cls = classById.get(sheet.class)
   const useMagicDevice = hasFeature({ sheet }, THIEF_USE_MAGIC_DEVICE)
-  const lists = cls ? preparedLists(cls, featuresOf(sheet)) : []
-  const onList = lists.some((listId) => onSpellList(listId, spell.id, 0, 9))
+  const allFeatures = featuresOf(sheet)
+  const matchingClasses = classLevels(sheet).flatMap((entry) => {
+    const cls = classById.get(entry.id)
+    if (!cls) return []
+    const clsFeatures = allFeatures.filter((feature) => feature.class === entry.id)
+    const lists = preparedLists(cls, clsFeatures)
+    const onClassList = lists.some((listId) => onSpellList(listId, spell.id, 0, 9))
+    return onClassList ? [{ cls, level: entry.level, maxLevel: classHighestSlotLevel(cls, entry.level) }] : []
+  })
+  const onList = matchingClasses.length > 0
 
   if (!onList && !useMagicDevice) {
+    const held = classLevels(sheet)
+      .map((entry) => classById.get(entry.id)?.name ?? entry.id)
+      .join(" / ")
     return {
       ok: false,
-      reason: `${spell.name} is not on the ${cls?.name ?? sheet.class} spell list, so the Spell Scroll is unintelligible.`,
+      reason: `${spell.name} is not on the ${held} spell list, so the Spell Scroll is unintelligible.`,
     }
   }
 
-  const maxSlot = highestSlotLevel(sheet)
-  // Per SRD 5.2.1, cantrips and spells of a level the hero can normally cast succeed automatically.
+  // Per SRD 5.2.1, cantrips and spells of a level the matching class can normally prepare/cast succeed automatically.
   // Thief Use Magic Device also auto-succeeds on Cantrips and Level 1 scrolls; higher spells use Intelligence DC 10 + spellLevel.
   const umdAuto = useMagicDevice && !onList && spell.level <= 1
-  const autoSucceeds = spell.level === 0 || (onList && spell.level <= maxSlot) || umdAuto
+  const canNormallyCast = matchingClasses.some((match) => spell.level <= match.maxLevel)
+  const autoSucceeds = spell.level === 0 || canNormallyCast || umdAuto
 
   if (autoSucceeds) {
     return { ok: true, spell, autoSucceeds: true, saveDc, attackBonus }
   }
 
-  const ability: AbilityId = cls?.spellcasting?.ability ?? "int"
   const derived = deriveSheet(sheet)
+  const abilities = matchingClasses.flatMap((match) => (match.cls.spellcasting ? [match.cls.spellcasting.ability] : []))
+  const ability: AbilityId = abilities.length
+    ? abilities.reduce((best, next) => (derived.abilityModifiers[next] > derived.abilityModifiers[best] ? next : best), abilities[0])
+    : "int"
   return {
     ok: true,
     spell,

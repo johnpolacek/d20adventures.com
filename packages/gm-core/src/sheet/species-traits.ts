@@ -1,5 +1,6 @@
 import type { AbilityId, ConditionId } from "@d20/srd"
 import type { ModeSource } from "./conditions"
+import { deriveSheet } from "./derive"
 import { type SpeciesEntry, speciesById } from "./house-species"
 import type { Sheet } from "./sheet"
 
@@ -96,8 +97,9 @@ export function breathWeaponOf(character: Bearer):
   const source = choiceId ? species?.traits.find((entry) => entry.choice?.id === choiceId) : undefined
   const damageType = source?.choice?.options.find((opt) => opt.id === chosenId)?.damageType
   if (!damageType) return undefined
-  const pb = 2 + Math.floor((sheet.level - 1) / 4)
-  const conMod = Math.floor((sheet.abilityScores.con - 10) / 2)
+  const derived = deriveSheet(sheet)
+  const pb = derived.proficiencyBonus
+  const conMod = derived.abilityModifiers.con
   const tier = [...trait.breathWeapon.damage].filter((step) => step.level <= sheet.level).at(-1)
   return {
     name: trait.name,
@@ -117,7 +119,7 @@ export function adrenalineRushOf(character: Bearer): { name: string; key: string
   if (!sheet) return undefined
   const trait = speciesOf(character)?.traits.find((entry) => entry.name === "Adrenaline Rush" && (entry.level ?? 1) <= sheet.level)
   if (!trait) return undefined
-  const pb = 2 + Math.floor((sheet.level - 1) / 4)
+  const pb = deriveSheet(sheet).proficiencyBonus
   return {
     name: trait.name,
     key: speciesUseKey(trait.name),
@@ -143,7 +145,7 @@ export function giantAncestryOf(character: Bearer):
   const chosenId = sheet.speciesChoices?.["giant-ancestry"]
   const option = trait?.choice?.options.find((opt) => opt.id === chosenId)
   if (!trait || !option) return undefined
-  const pb = 2 + Math.floor((sheet.level - 1) / 4)
+  const pb = deriveSheet(sheet).proficiencyBonus
   return {
     id: option.id,
     name: option.name,

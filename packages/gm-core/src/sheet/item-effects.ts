@@ -9,6 +9,7 @@ import { skills } from "@d20/srd/skills"
 import { spellById } from "@d20/srd/spells"
 import type { Check } from "./check"
 import { isActive, itemOf } from "./items"
+import { classLevelOf } from "./multiclass"
 import type { OwnedItem, Sheet } from "./sheet"
 import type { SpellEffect } from "./turn-effect"
 
@@ -928,6 +929,20 @@ export function itemSaveModes(sheet: Sheet | undefined, against: readonly Condit
     const applies = effect.against === "spells" ? from === "spell" : effect.against === "magic" ? from !== "other" : against.includes(effect.against)
     return applies ? [{ mode: "advantage" as const, from: item }] : []
   })
+}
+
+/** Magic Resistance aura radius granted by active items (Holy Avenger: 10 ft, or 30 ft at Paladin level 17+). */
+export function itemMagicResistanceAura(sheet: Sheet | undefined): { radius: number; from: string } | undefined {
+  if (!sheet) return undefined
+  const auras = kinds(sheet, "magic-resistance-aura")
+  if (!auras.length) return undefined
+  const paladinLevel = classLevelOf(sheet, "paladin")
+  let best: { radius: number; from: string } | undefined
+  for (const { effect, from } of auras) {
+    const radius = effect.highLevelRadius && paladinLevel >= 17 ? effect.highLevelRadius : effect.radius
+    if (!best || radius > best.radius) best = { radius, from }
+  }
+  return best
 }
 
 /** Disadvantage on Strength and Constitution checks/saves inflicted by Staff of Withering (`item:staff-of-withering:withered`). */

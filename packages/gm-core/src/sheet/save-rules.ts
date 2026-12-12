@@ -8,6 +8,7 @@ import { immuneTo } from "./conditions"
 import { hasFeature, withFeatureUsed } from "./feature-rules"
 import { classLevelOf } from "./multiclass"
 import { HEROIC_INSPIRATION, withoutHeroicInspiration } from "./heroic-inspiration"
+import { itemMagicResistanceAura } from "./item-effects"
 import { registerSaveAnswers } from "./late-rules"
 import { legendaryResistanceWords, type SaveStakes, spendsLegendaryResistance, withLegendaryResistanceSpent } from "./legendary-resistance"
 import { withReaction } from "./reactions"
@@ -233,6 +234,20 @@ export function auraSaveBonus(character: AuraHolder, present: readonly AuraHolde
     from.push(classFeatureById.get(rule.feature)?.name ?? rule.feature)
   }
   return { amount, from }
+}
+
+/** Save Advantage from a Friendly ally's active item aura (Holy Avenger: 10 ft, or 30 ft at Paladin 17+) against spells/magic. */
+export function auraSaveModes(character: AuraHolder, present: readonly AuraHolder[], from: "spell" | "magic" | "other"): { mode: "advantage"; from: string }[] {
+  if (from === "other") return []
+  const modes: { mode: "advantage"; from: string }[] = []
+  for (const bearer of present) {
+    if (bearer.id === character.id || !bearer.sheet || isDown(bearer) || bearer.fled || isIncapacitated(bearer) || !sameSide(bearer, character)) continue
+    const aura = itemMagicResistanceAura(bearer.sheet)
+    if (!aura) continue
+    const apart = feetBetween(bearer, character)
+    if (apart !== undefined && apart <= aura.radius) modes.push({ mode: "advantage", from: aura.from })
+  }
+  return modes
 }
 
 // A Concentration save is rolled low in the load order (./spell-effects `settleConcentration`), so it reads the aura and

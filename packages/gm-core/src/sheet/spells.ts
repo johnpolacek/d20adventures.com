@@ -32,7 +32,7 @@ import {
   failedRollDieOf,
 } from "./class-rules"
 import { CONDITION_SPANS, type ConditionEntry, type ConditionSpan } from "./condition-entry"
-import { attackModesFrom, checkModesFrom, conditionName, d20Penalty, saveFailedBy, withCondition } from "./conditions"
+import { attackModesFrom, checkModesFrom, conditionName, criticalWhenHit, d20Penalty, saveFailedBy, withCondition } from "./conditions"
 import { afterHarm, type DeathRules, type DeathSaves, enduredWords, type Fate, wardedWords, withDamage, withHealing } from "./death"
 import { deriveSheet, highestSlotLevel, onSpellList, pickedFreeCasts, sheetCantripsOf, slotsAt } from "./derive"
 import { classLevelOf, classLevels, isMulticlass, multiclassSpellSlots } from "./multiclass"
@@ -47,7 +47,7 @@ import { type ItemCasting, type ItemCost, itemCastCost, itemCastingWords, itemSp
 import { itemBonus } from "./items"
 import { legendaryResistanceWords, type SaveStakes, withLegendaryResistanceSpent } from "./legendary-resistance"
 import { magicSaveModes, typesTaken } from "./monster-traits"
-import { answeredSave, auraSaveBonus, damageOnSave, type Rescued, rescueWords, withRescueSpent } from "./save-rules"
+import { answeredSave, auraSaveBonus, auraSaveModes, damageOnSave, type Rescued, rescueWords, withRescueSpent } from "./save-rules"
 import { shapeBarsCasting } from "./shape"
 import { inDimOrDark, type Lighting, obscuredModes, type SightContext, type SightCreature } from "./sight"
 import { type Cover, coverBonus, type Floor, greaterCover, isNear, type Point } from "./space"
@@ -1221,7 +1221,9 @@ export function castSpell<T extends Castee>(args: {
       const dice = ray === 0 ? [...(args.attackDice ?? [])] : []
       while (dice.length < (mode === "normal" ? 1 : 2)) dice.push(args.d20())
       const rawRoll = resolveAttack({ dice, bonus: casting.attackBonus - d20Penalty(caster), armorClass, mode, adds: rollAdds(caster, "attack-rolls", args.roll, undefined, { spell: true }) })
-      let roll = rawRoll.critical && itemBlocksCrits(target.sheet) ? { ...rawRoll, critical: false } : rawRoll
+      // Paralyzed/Unconscious within 5 feet turns any hitting attack roll (including spell attacks) into a Critical Hit; Adamantine Armor turns any Critical Hit back into a normal hit.
+      const promoted = rawRoll.hit && !rawRoll.critical && criticalWhenHit(target, isNear(caster, target, spell.attack)) ? { ...rawRoll, critical: true } : rawRoll
+      let roll = promoted.critical && itemBlocksCrits(target.sheet) ? { ...promoted, critical: false } : promoted
       // Player-applied Bardic Inspiration on the primary ray, or auto-rolled Bardic Inspiration / Peerless Skill on a miss.
       if (ray === 0 && args.inspiredRoll !== undefined) {
         const total = roll.total + args.inspiredRoll
@@ -1680,6 +1682,7 @@ export function rollSave(args: {
     ...speciesSaveModes(target, ability, args.against),
     ...(args.magical === false ? [] : magicSaveModes(target)),
     ...itemSaveModes(target.sheet, args.against, args.magical === false ? "other" : args.spell === false ? "magic" : "spell"),
+    ...auraSaveModes(target, args.characters, args.magical === false ? "other" : args.spell === false ? "magic" : "spell"),
     ...classCheckModes(target, check),
     ...classSaveModesAgainst(target, args.by),
     ...(args.also ?? []),

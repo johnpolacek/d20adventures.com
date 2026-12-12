@@ -9,6 +9,7 @@ import { spellById } from "@d20/srd/spells"
 import { hasFeature } from "./feature-rules"
 import { damageTypeProblem, effectWords, itemArmorClassParts, readItem, toldText } from "./item-effects"
 import { chargesOf, itemUseProblems, itemUseWords, usedParts } from "./item-use"
+import { classLevels } from "./multiclass"
 import type { OwnedItem, Sheet } from "./sheet"
 
 type BonusTarget = Bonus["to"]
@@ -425,8 +426,12 @@ export type Caster = { spellcaster: boolean }
 /** Why a hero cannot attune to an item, by what its data types: a class, or a spellcaster. None when they can. */
 export function prerequisiteProblem(sheet: Sheet, item: MagicItem, caster: Caster): string | undefined {
   const attunement = item.attunement
-  if (attunement?.classes && !attunement.classes.includes(sheet.class as ClassId))
-    return `${item.name} is attuned only by ${attunement.restriction ?? attunement.classes.join(", ")}, and ${classById.get(sheet.class)?.name ?? sheet.class} is not one`
+  if (attunement?.classes && !classLevels(sheet).some((entry) => attunement.classes!.includes(entry.id))) {
+    const held = classLevels(sheet)
+      .map((entry) => classById.get(entry.id)?.name ?? entry.id)
+      .join(" / ")
+    return `${item.name} is attuned only by ${attunement.restriction ?? attunement.classes.join(", ")}, and ${held} is not one`
+  }
   if (attunement?.spellcaster && !caster.spellcaster) return `${item.name} is attuned only by a Spellcaster, and the hero casts no spell by their traits or features`
   return undefined
 }
