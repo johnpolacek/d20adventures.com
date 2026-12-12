@@ -438,6 +438,8 @@ export function attackWithReactions<T extends InPlay>(args: {
   rules?: DeathRules
   cover?: Cover
   inspiration?: { die: number }
+  /** A Bardic Inspiration die already rolled and applied by the player right on this attack roll. */
+  inspiredRoll?: number
   /** What class features the attacker chose for this attack: a Cunning Strike's `cunning`. */
   choices?: Record<string, string>
   /** Feet the attacker moved straight toward the target immediately before this attack, for a stat block's charge. */
@@ -520,7 +522,7 @@ export function attackWithReactions<T extends InPlay>(args: {
       return { characters, blow: missed, target, reactions }
     }
   }
-  let rolled = rollAttack({ attacker, target, weapon: args.weapon, dice: args.dice, mode: args.mode, roll: args.roll, cover: args.cover, inspiration: args.inspiration, offHand: args.offHand, nick: args.nick, cleave: args.cleave })
+  let rolled = rollAttack({ attacker, target, weapon: args.weapon, dice: args.dice, mode: args.mode, roll: args.roll, cover: args.cover, inspiration: args.inspiration, inspiredRoll: args.inspiredRoll, offHand: args.offHand, nick: args.nick, cleave: args.cleave })
   const offer = (id: ReactionId, matters: boolean, to = targetId): ReactionOffer => ({
     id,
     to,

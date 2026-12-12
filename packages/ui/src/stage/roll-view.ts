@@ -54,6 +54,9 @@ export interface RollAsk {
   deathSaves?: DeathSavesView
   spell?: string
   concentration?: true
+  // Bonuses already rolled on the pending roll (e.g. Guidance +1d4 or pre-applied Bardic Inspiration).
+  adds?: AddView[]
+  inspired?: number
 }
 // A die a lasting spell added to a roll, or took from it: Bless's 3, Bane's −2.
 export interface AddView {
@@ -161,11 +164,23 @@ export function featureView(beat: FeatureBeat, characters: readonly Someone[]): 
  * A roll made on the card, before the engine answers it: the verdict as the dice read. An attack hits on a 20 and
  * misses on a 1. A Death Saving Throw's saves move on from those before it.
  */
-export function thrownView(ask: RollAsk, dice: number[]): RollView {
+export function thrownView(ask: RollAsk, dice: number[], extra?: { inspired?: number; adds?: AddView[] }): RollView {
   const natural = keptDie(ask.mode, dice)
-  const total = natural + (ask.modifier ?? 0)
+  const adds = [...(ask.adds ?? []), ...(extra?.adds ?? [])]
+  const inspired = extra?.inspired ?? ask.inspired
+  const addsSum = adds.reduce((sum, a) => sum + a.amount, 0)
+  const total = natural + (ask.modifier ?? 0) + addsSum + (inspired ?? 0)
   const success = ask.kind === "attack" ? natural === 20 || (natural !== 1 && total >= ask.dc) : total >= ask.dc
-  const view: RollView = { ...ask, natural, ...(dice.length > 1 ? { dice } : {}), total, success, ...(ask.kind === "attack" && natural === 20 ? { critical: true as const } : {}) }
+  const view: RollView = {
+    ...ask,
+    natural,
+    ...(dice.length > 1 ? { dice } : {}),
+    ...(adds.length ? { adds } : {}),
+    ...(inspired !== undefined ? { inspired } : {}),
+    total,
+    success,
+    ...(ask.kind === "attack" && natural === 20 ? { critical: true as const } : {}),
+  }
   if (ask.kind !== "death") return view
   const before = ask.deathSaves ?? { successes: 0, failures: 0 }
   if (natural === 20) return { ...view, deathSaves: undefined, fate: "revived" }
@@ -209,7 +224,8 @@ export function marginText(roll: RollView): string {
  * whatever the Armor Class and misses on a 1. Nothing when every face succeeds, or none can.
  */
 export function rollNeed(ask: RollAsk): { number: number; words: string } | null {
-  const need = ask.dc - (ask.modifier ?? 0)
+  const addsSum = (ask.adds ?? []).reduce((sum, a) => sum + a.amount, 0) + (ask.inspired ?? 0)
+  const need = ask.dc - (ask.modifier ?? 0) - addsSum
   const goal = ask.kind === "attack" ? "Hit" : "Succeed"
   const number = ask.kind === "attack" ? Math.min(20, Math.max(2, need)) : need
   if (number < 2 || number > 20) return null

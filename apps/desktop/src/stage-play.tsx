@@ -4,6 +4,7 @@ import { inCombat, isHumanPc, isOpenSpotlight, pendingHumanPcs, type ReplyTarget
 import type { InventoryAction } from "@d20/gm-core/sheet/inventory"
 import type { MerchantDef, TradeAction } from "@d20/gm-core/sheet/merchants"
 import { isPartyPackEmpty } from "@d20/gm-core/sheet/party-pack"
+import { availableRollAssists } from "@d20/gm-core/sheet/roll-assist"
 import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import type { LevelUpChoices } from "@d20/gm-core/sheet/level-up"
 import type { RespecChoices } from "@d20/gm-core/sheet/respec"
@@ -39,7 +40,7 @@ import { LevelUp } from "@d20/ui/stage/level-up"
 import { RespecHero } from "@d20/ui/heroes/respec-hero"
 import { Narration } from "@d20/ui/stage/narration"
 import type { UnworkableSpell } from "@d20/gm-core/sheet/creature-gated-spells"
-import { type CardCharacter, type CardMode, type CardRoll, type CardSuggestion, type CardTarget, PromptCard } from "@d20/ui/stage/prompt-card"
+import { type CardCharacter, type CardMode, type CardRoll, type CardRollExtra, type CardSuggestion, type CardTarget, PromptCard } from "@d20/ui/stage/prompt-card"
 import { StageHotspots, type StageLabelItem } from "@d20/ui/stage/stage-hotspots"
 import { ReactionCard, useExpired } from "@d20/ui/stage/reaction-card"
 import { HitDiceCard, useHitDiceOffer } from "@d20/ui/stage/hit-dice-card"
@@ -214,8 +215,10 @@ export function StagePlay(props: {
   // Ends a hero's turn with no reply. Without it the card has no Skip button.
   onSkip?: (turnId: string, characterId: string) => Promise<boolean>
   // `result` is the first d20, and `second` the other of a roll with Advantage or Disadvantage. `rerolled` is the d20
-  // set aside when the player spent their hero's Heroic Inspiration on the throw.
-  onRoll: (turnId: string, characterId: string, result: number, second?: number, rerolled?: number) => Promise<boolean>
+  // set aside when the player spent their hero's Heroic Inspiration on the throw. `extra` carries post-miss Bardic Inspiration or Keep choices.
+  onRoll: (turnId: string, characterId: string, result: number, second?: number, rerolled?: number, extra?: CardRollExtra) => Promise<boolean>
+  // Toggle or apply a teammate roll assist (Help, Guidance, Bardic Inspiration) right on a pending roll. Zero LLM calls.
+  onAssist?: (turnId: string, characterId: string, assistId: string, remove?: boolean) => Promise<boolean>
   // Replies offered on a hero's turn, which fill the reply box. Without it none are offered.
   onSuggest?: (turnId: string, characterId: string) => Promise<CardSuggestion[]>
   onContinue: (turnId: string) => void
@@ -1596,7 +1599,10 @@ export function StagePlay(props: {
   // An action waits for the next scene to be on screen.
   else if (scene && !stage && !stageError) mode = { kind: "thinking", note: loading }
   else if (ended) mode = null
-  else if (cardActor && rr)
+  else if (cardActor && rr) {
+    const canAssist = Boolean(actor && turn && isHumanPc(actor) && props.controls(actor) && props.onAssist)
+    const rollAssists = canAssist && turn && actor ? availableRollAssists({ characters: turn.characters, rollerId: actor.id, roll: rr, inCombat: inCombat(turn) }) : []
+    const appliedAssists = rr.assists?.map((a) => ({ id: a.id, kind: a.kind, byName: a.byName, ...(a.die !== undefined ? { die: a.die } : {}), ...(a.bonus !== undefined ? { bonus: a.bonus } : {}) }))
     mode = {
       kind: "roll",
       roll: {
@@ -1612,8 +1618,11 @@ export function StagePlay(props: {
         ...("deathSave" in rr ? { deathSaves: { successes: actor?.deathSaves?.successes ?? 0, failures: actor?.deathSaves?.failures ?? 0 } } : {}),
         // A player's own hero with Heroic Inspiration: a failed throw offers to spend it.
         ...(actor?.heroicInspiration && isHumanPc(actor) && props.controls(actor) ? { inspiration: true } : {}),
+        ...(rollAssists.length ? { assists: rollAssists } : {}),
+        ...(appliedAssists?.length ? { appliedAssists } : {}),
       },
     }
+  }
   else if (cardActor) mode = { kind: "hold", prompt: `What does ${cardActor.name.split(" ")[0]} do?`, suggestions: holdKey ? (offered?.key === holdKey ? offered.list : "loading") : undefined }
   // What Continue would run: an NPC's or AI hero's turn, or the end of the round, in the turn the game is on, which
   // may be a round ahead of the screen. Each is tried once on its own. Played on its own, the next one is written while
@@ -1689,14 +1698,32 @@ export function StagePlay(props: {
       setReplyTarget(null)
     }
   }
-  const makeRoll = async (dice: number[], rerolled?: number) => {
+  const makeRoll = async (dice: number[], rerolled?: number, extra?: CardRollExtra) => {
     if (!turn || !actor || !cardActor || mode?.kind !== "roll") return
+    const nextRoll: CardRoll = extra?.bardicAssist
+      ? {
+          ...mode.roll,
+          appliedAssists: [
+            ...(mode.roll.appliedAssists ?? []),
+            {
+              id: extra.bardicAssist.assistId,
+              kind: "bardic-inspiration",
+              byName: mode.roll.assists?.find((a) => a.id === extra.bardicAssist?.assistId)?.byName ?? actor.name,
+              bonus: extra.bardicAssist.rolled,
+            },
+          ],
+        }
+      : mode.roll
     dispatch({
       type: "START_ROLL",
-      roll: { turnId: turn._id, actor: cardActor, roll: mode.roll, dice, at: Date.now(), fromBeatCount: turn.story.length },
+      roll: { turnId: turn._id, actor: cardActor, roll: nextRoll, dice, at: Date.now(), fromBeatCount: turn.story.length },
     })
-    if (await props.onRoll(turn._id, actor.id, dice[0], dice[1], rerolled)) return
+    if (await props.onRoll(turn._id, actor.id, dice[0], dice[1], rerolled, extra)) return
     dispatch({ type: "ROLL_REJECTED" })
+  }
+  const applyAssist = async (assistId: string, remove?: boolean) => {
+    if (!turn || !actor || !props.onAssist) return
+    await props.onAssist(turn._id, actor.id, assistId, remove)
   }
   // From the roll on the card to the story after it.
   const leaveRoll = () => {
@@ -1995,7 +2022,8 @@ export function StagePlay(props: {
                 compact={compact}
                 onReply={reply}
                 onSkip={props.onSkip ? skip : undefined}
-                onRoll={(dice, rerolled) => void makeRoll(dice, rerolled)}
+                onRoll={(dice, rerolled, extra) => void makeRoll(dice, rerolled, extra)}
+                onAssist={props.onAssist ? applyAssist : undefined}
                 onPick={pickParty}
                 onContinue={held && !props.busy ? leaveRoll : undefined}
                 onTop={onTop}

@@ -10,6 +10,7 @@ import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
 import { type MerchantDef, tradeActionSchema } from "@d20/gm-core/sheet/merchants"
 import { crimeCommandSchema } from "@d20/gm-core/story/crime-state"
 import { levelUpChoicesSchema } from "@d20/gm-core/sheet/milestone"
+import { availableRollAssists, type RollAssistOption } from "@d20/gm-core/sheet/roll-assist"
 import { respecCharacter, respecChoicesSchema } from "@d20/gm-core/sheet/respec"
 import { placeCharacters } from "@d20/gm-core/sheet/placement"
 import { standingOrdersSchema } from "@d20/gm-core/sheet/turn-effect"
@@ -122,6 +123,7 @@ export const commandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("archive"), archiveId: z.number().int().positive().optional(), restore: z.boolean().optional() }),
   // `result` is the d20 the player rolled, and `second` the other one of a roll with Advantage or Disadvantage.
   // `rerolled` is the d20 set aside when the player spent their hero's Heroic Inspiration on the throw.
+  // `bardicAssist` spends Bardic Inspiration after seeing a missed throw (SRD 5.2.1), with the rolled die value.
   z.object({
     kind: z.literal("roll"),
     turnId: z.string(),
@@ -129,6 +131,16 @@ export const commandSchema = z.discriminatedUnion("kind", [
     result: z.number().int().min(1).max(20),
     second: z.number().int().min(1).max(20).optional(),
     rerolled: z.number().int().min(1).max(20).optional(),
+    bardicAssist: z.object({ assistId: z.string().min(1).max(120), rolled: z.number().int().min(1).max(12) }).optional(),
+    keepInspiration: z.boolean().optional(),
+  }),
+  // Deterministic teammate roll assist (Help, Guidance, Bardic Inspiration) toggled/applied right on a pending roll. Zero LLM calls.
+  z.object({
+    kind: z.literal("assist"),
+    turnId: z.string(),
+    characterId: z.string(),
+    assistId: z.string().min(1).max(120),
+    remove: z.boolean().optional(),
   }),
   // Ends a hero's turn with no reply. Nothing is written into the story and the GM is not asked.
   z.object({ kind: z.literal("skip"), turnId: z.string(), characterId: z.string() }),
@@ -155,6 +167,16 @@ export const commandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("deleteCheckpoint"), id: z.string().min(1).max(100) }),
 ])
 export type GameCommand = z.infer<typeof commandSchema>
+
+/** Available teammate roll assists (Help, Guidance, Bardic Inspiration) for a character's pending roll in `turn`. */
+export function pendingRollAssists(turn: Save["turns"][number] | undefined, characterId: string): RollAssistOption[] {
+  if (!turn) return []
+  const actor = turn.characters.find((c) => c.id === characterId)
+  if (!actor) return []
+  const slot = slotOf(actor)
+  if (slot.phase !== "awaiting_roll") return []
+  return availableRollAssists({ characters: turn.characters, rollerId: characterId, roll: slot.required, inCombat: modeOf(turn) === "combat" })
+}
 export const suggestCommandSchema = z.object({ kind: z.literal("suggest"), turnId: z.string(), characterId: z.string() })
 // Replies the player could send on their hero's turn. It reads the save and writes nothing, so it runs beside a game
 // action. The prompt carries what the players have read and the hero's own saved state, never another character's.
@@ -450,6 +472,11 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
       if (!res.ok) throw new Error(res.reason)
       return store.state
     }
+    if (command.kind === "assist") {
+      const res = await core.toggleRollAssist({ turnId: turn._id, characterId: command.characterId, assistId: command.assistId, remove: command.remove })
+      if (!res.ok) throw new Error(res.reason)
+      return store.state
+    }
     const spotlight = store.state?.adventure.spotlight
     if (command.kind === "continue") {
       const current = spotlightActor(turn, spotlight)
@@ -502,7 +529,15 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
         else store.state!.rolls[key] ??= thrown
         store.save()
         const [result, second] = store.state!.rolls[key]
-        await core.resolvePlayerRollResult({ turnId: turn._id, characterId: actor.id, result, second, ...(command.rerolled === undefined ? {} : { rerolled: command.rerolled }) })
+        await core.resolvePlayerRollResult({
+          turnId: turn._id,
+          characterId: actor.id,
+          result,
+          second,
+          ...(command.rerolled === undefined ? {} : { rerolled: command.rerolled }),
+          ...(command.bardicAssist === undefined ? {} : { bardicAssist: command.bardicAssist }),
+          ...(command.keepInspiration ? { keepInspiration: true } : {}),
+        })
         // Resolved: a second roll in the same turn (an Extra Attack) throws its own dice.
         delete store.state!.rolls[key]
         store.save()

@@ -2,7 +2,7 @@
 
 import { useQuery } from "convex/react"
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { answerReaction, applyInventoryAction, applyTradeAction, levelUpHero, processPlayerReply, resolvePlayerRollResult, setStandingOrders, spendHitPointDice } from "@/app/_actions/adventure"
+import { answerReaction, applyInventoryAction, applyTradeAction, levelUpHero, processPlayerReply, resolvePlayerRollResult, setStandingOrders, spendHitPointDice, toggleRollAssist } from "@/app/_actions/adventure"
 import { deferOrSkipTurn } from "@/app/_actions/defer-turn"
 import { continueSiteTurn, suggestSiteReplies } from "@/app/_actions/site-play"
 import { hostedSave } from "@/apps/desktop/src/hosted"
@@ -116,7 +116,20 @@ export function SitePlay({ adventureId, leaveHref }: { adventureId: string; leav
           return []
         }
       }}
-      onRoll={(turnId, characterId, result, second, rerolled) => act(() => resolvePlayerRollResult({ turnId: turn(turnId), characterId, result, second, rerolled }))}
+      onRoll={(turnId, characterId, result, second, rerolled, extra) =>
+        act(() =>
+          resolvePlayerRollResult({
+            turnId: turn(turnId),
+            characterId,
+            result,
+            second,
+            rerolled,
+            ...(extra?.bardicAssist ? { bardicAssist: extra.bardicAssist } : {}),
+            ...(extra?.keepInspiration ? { keepInspiration: true } : {}),
+          })
+        )
+      }
+      onAssist={(turnId, characterId, assistId, remove) => quiet(() => toggleRollAssist({ turnId: turn(turnId), characterId, assistId, ...(remove === undefined ? {} : { remove }) }))}
       autoContinue
       onContinue={(turnId) => void run("writing", () => continueSiteTurn(turn(turnId)), "The story did not go on. Press Continue to try again.")}
       onReact={(turnId, characterId, take) => act(() => answerReaction({ turnId: turn(turnId), characterId, take }))}

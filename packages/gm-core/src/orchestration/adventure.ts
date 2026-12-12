@@ -38,6 +38,7 @@ import { type Focus, focusWays, isFocusGathering, startFocus } from "../sheet/fo
 import { slotOf } from "../sheet/turn-slot"
 import { spendOfferedHitDice } from "../sheet/rest"
 import { spendOnThrow } from "../sheet/heroic-inspiration"
+import { type AppliedRollAssist, applyRollAssist, availableRollAssists, removeRollAssist } from "../sheet/roll-assist"
 import type { StoryBeat } from "../story/beats"
 import { type CrimeCommand, crimeCommandSchema } from "../story/crime-state"
 import { diffCharacters } from "../story/merge-turn"
@@ -454,10 +455,27 @@ export function createAdventure(ports: GmPorts) {
   // `result` is the d20 the player rolled, and `second` the other one of a roll with Advantage or Disadvantage.
   // `rerolled` is the d20 a player set aside to spend their hero's Heroic Inspiration (../sheet/heroic-inspiration
   // `spendOnThrow`): the dice hold the new one, and the new roll stands. It is refused when the hero holds none.
+  // `bardicAssist` applies Bardic Inspiration after seeing a missed throw (SRD 5.2.1), with the rolled die value.
   //
   // In parallel exploration (../ports `TurnLocks`) the roll holds its hero and what it is rolled against while the GM
   // tells it, so no other beat changes them meanwhile, and what it did is merged into the turn.
-  async function resolvePlayerRollResult({ turnId, characterId, result, second, rerolled }: { turnId: string; characterId: string; result: number; second?: number; rerolled?: number }) {
+  async function resolvePlayerRollResult({
+    turnId,
+    characterId,
+    result,
+    second,
+    rerolled,
+    bardicAssist,
+    keepInspiration,
+  }: {
+    turnId: string
+    characterId: string
+    result: number
+    second?: number
+    rerolled?: number
+    bardicAssist?: { assistId: string; rolled: number }
+    keepInspiration?: boolean
+  }) {
     const userId = await ports.identity()
     if (!userId) throw new Error("Unauthorized")
 
@@ -479,9 +497,62 @@ export function createAdventure(ports: GmPorts) {
       // Heroic Inspiration the player spent on this throw: expended before the roll is resolved, and told first.
       const inspired = rerolled === undefined ? undefined : spendOnThrow(found as TurnCharacter, rerolled)
       if (inspired && "problem" in inspired) throw new Error(inspired.problem)
-      const character = inspired ? inspired.character : found
-      const rolling = inspired ? (turn.characters as TurnCharacter[]).map((c) => (c.id === characterId ? character : c)) : (turn.characters as TurnCharacter[])
-      const inspiredBeat: StoryBeat[] = inspired ? [{ kind: "feature", by: { step: "roll", character: characterId }, character: characterId, name: inspired.name, text: inspired.text }] : []
+      let character: TurnCharacter = (inspired ? inspired.character : found) as TurnCharacter
+      let rolling: TurnCharacter[] = inspired
+        ? (turn.characters as TurnCharacter[]).map((c) => (c.id === characterId ? character : c))
+        : ([...(turn.characters as TurnCharacter[])] as TurnCharacter[])
+      // Bardic Inspiration spent after seeing a missed throw (SRD 5.2.1): validated and applied before resolution.
+      if (bardicAssist && character.rollRequired) {
+        const applied = applyRollAssist({
+          characters: rolling,
+          rollerId: characterId,
+          roll: character.rollRequired,
+          assistId: bardicAssist.assistId,
+          inCombat: inCombat(turn),
+          afterMiss: true,
+          rollDie: () => bardicAssist.rolled,
+        })
+        if ("problem" in applied) throw new Error(applied.problem)
+        rolling = applied.characters.map((c) => (c.id === characterId ? { ...c, rollRequired: applied.roll } : c))
+        character = rolling.find((c) => c.id === characterId) ?? character
+      }
+      const assistBeats: StoryBeat[] = ((character.rollRequired as (RequiredRoll & { assists?: readonly AppliedRollAssist[] }) | undefined)?.assists ?? []).map((assist) => {
+        if (assist.kind === "help") {
+          return {
+            kind: "feature",
+            by: { step: "roll", character: characterId },
+            character: assist.by,
+            target: characterId,
+            name: "Help",
+            text: `${assist.byName} helps ${character.name} on the ${character.rollRequired?.rollType ?? "roll"}.`,
+          }
+        }
+        if (assist.kind === "guidance") {
+          return {
+            kind: "feature",
+            by: { step: "roll", character: characterId },
+            character: assist.by,
+            target: characterId,
+            name: "Guidance",
+            text: `${assist.byName} casts Guidance on ${character.name}, adding +${assist.bonus ?? 1} (1d4).`,
+          }
+        }
+        return {
+          kind: "feature",
+          by: { step: "roll", character: characterId },
+          character: assist.source === "held" ? characterId : assist.by,
+          ...(assist.source === "held" ? {} : { target: characterId }),
+          name: "Bardic Inspiration",
+          text:
+            assist.source === "held"
+              ? `${character.name} expends Bardic Inspiration (1d${assist.die ?? 6}), adding +${assist.bonus ?? 1}.`
+              : `${assist.byName} grants ${character.name} Bardic Inspiration (1d${assist.die ?? 6}), adding +${assist.bonus ?? 1}.`,
+        }
+      })
+      const inspiredBeat: StoryBeat[] = [
+        ...assistBeats,
+        ...(inspired ? [{ kind: "feature" as const, by: { step: "roll" as const, character: characterId }, character: characterId, name: inspired.name, text: inspired.text }] : []),
+      ]
       const focusId = locks && turn.focus && (isFocusGathering(turn.focus, turn.characters as TurnCharacter[]) || turn.focus.pulled.includes(characterId)) ? turn.focus.id : undefined
 
       // 2. Fetch the adventure plan (wiki runtime for migrated adventures, legacy S3 JSON otherwise)
@@ -510,6 +581,7 @@ export function createAdventure(ports: GmPorts) {
         character: character as TurnCharacter & { rollRequired: RequiredRoll },
         characterId,
         dice: second === undefined ? [result] : [result, second],
+        ...(keepInspiration ? { keepInspiration: true } : {}),
         encounterInstructions,
         playerDeath: resolveDeathRules(plan.playerDeath, adventure.difficulty).playerDeath,
         premise: plan.premise,
@@ -896,11 +968,65 @@ export function createAdventure(ports: GmPorts) {
     return { ok: true, summary: res.fact, ...(res.transitionTo ? { transitionTo: res.transitionTo } : {}) }
   }
 
+  // Deterministic teammate roll assist (Help, Guidance, Bardic Inspiration) applied or toggled right on a pending roll. Zero LLM calls.
+  async function toggleRollAssist({
+    turnId,
+    characterId,
+    assistId,
+    remove,
+  }: {
+    turnId: string
+    characterId: string
+    assistId: string
+    remove?: boolean
+  }) {
+    const userId = await ports.identity()
+    if (!userId) throw new Error("Unauthorized")
+    const first = await assertAdventureAccessByTurn(userId, turnId)
+    assertPlayerCharacterControl(userId, first.turn, characterId)
+    return commit(turnId, async () => {
+      const latest = (await ports.store.getTurn({ turnId })) ?? first.turn
+      const characters = latest.characters as TurnCharacter[]
+      const actor = characters.find((c) => c.id === characterId)
+      if (!actor) return { ok: false as const, reason: "Character not found in this turn." }
+      const slot = slotOf(actor)
+      if (slot.phase !== "awaiting_roll") return { ok: false as const, reason: "There is no pending roll to assist." }
+      const required = slot.required
+      const existing = required.assists?.find((a) => a.id === assistId)
+      const shouldRemove = remove === true || (remove === undefined && existing?.kind === "help")
+      const fight = inCombat(latest)
+      let nextCharacters: TurnCharacter[]
+      let nextRoll: RequiredRoll
+      if (shouldRemove) {
+        const undone = removeRollAssist({ characters, roll: required, assistId })
+        if ("problem" in undone) return { ok: false as const, reason: undone.problem }
+        nextRoll = undone.roll
+        nextCharacters = undone.characters.map((c) => (c.id === characterId ? { ...c, rollRequired: nextRoll } : c))
+      } else {
+        const applied = applyRollAssist({ characters, rollerId: characterId, roll: required, assistId, inCombat: fight, rollDie })
+        if ("problem" in applied) return { ok: false as const, reason: applied.problem }
+        nextRoll = applied.roll
+        nextCharacters = applied.characters.map((c) => (c.id === characterId ? { ...c, rollRequired: nextRoll } : c))
+      }
+      await ports.store.mergeTurn({
+        turnId,
+        patchCharacters: diffCharacters(characters, nextCharacters),
+        updatedAt: Date.now(),
+      })
+      return {
+        ok: true as const,
+        rollRequired: nextRoll,
+        assists: availableRollAssists({ characters: nextCharacters, rollerId: characterId, roll: nextRoll, inCombat: fight }),
+      }
+    })
+  }
+
   return {
     processTurnReply,
     processPlayerReply,
     createAdventureWithFirstTurn,
     resolvePlayerRollResult,
+    toggleRollAssist,
     answerReaction,
     setStandingOrders,
     spendHitPointDice,

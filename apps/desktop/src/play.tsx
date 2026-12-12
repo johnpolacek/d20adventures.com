@@ -594,11 +594,28 @@ export function DesktopGame() {
         return Boolean(res && !res.error)
       }}
       onSuggest={hosting ? suggestHosted : async (turnId, characterId) => (await suggest(turnId, characterId)).suggestions ?? []}
-      onRoll={async (turnId, characterId, result, second, rerolled) => {
+      onRoll={async (turnId, characterId, result, second, rerolled, extra) => {
         if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "roll", characterId, result, second, rerolled } }))
-        const res = await invoke({ kind: "roll", turnId, characterId, result, second, rerolled })
+        const res = await invoke({
+          kind: "roll",
+          turnId,
+          characterId,
+          result,
+          second,
+          rerolled,
+          ...(extra?.bardicAssist ? { bardicAssist: extra.bardicAssist } : {}),
+          ...(extra?.keepInspiration ? { keepInspiration: true } : {}),
+        })
         return Boolean(res && !res.error)
       }}
+      onAssist={
+        hosting
+          ? undefined
+          : async (turnId, characterId, assistId, remove) => {
+              const res = await invoke({ kind: "assist", turnId, characterId, assistId, ...(remove === undefined ? {} : { remove }) }, "quiet")
+              return Boolean(res && !res.error)
+            }
+      }
       onReact={async (turnId, characterId, take) => {
         if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "react", characterId, take } }))
         const res = await invoke({ kind: "react", turnId, characterId, take })

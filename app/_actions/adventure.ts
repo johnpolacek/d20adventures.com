@@ -63,8 +63,22 @@ export async function createAdventureWithFirstTurn(
   return (await createServerCore().createAdventureWithFirstTurn(payload)) as { adventureId: Id<"adventures">; turnId: Id<"turns"> }
 }
 
+// Deterministic teammate roll assist (Help, Guidance, Bardic Inspiration) toggled/applied on a pending roll. Zero LLM calls.
+export async function toggleRollAssist(args: { turnId: Id<"turns">; characterId: string; assistId: string; remove?: boolean }) {
+  await refuseHostedTurn(args.turnId)
+  return createServerCore().toggleRollAssist(args)
+}
+
 // `rerolled` is the d20 set aside when the player spent their hero's Heroic Inspiration on the throw.
-export async function resolvePlayerRollResult(args: { turnId: Id<"turns">; characterId: string; result: number; second?: number; rerolled?: number }): Promise<Doc<"turns"> | null> {
+export async function resolvePlayerRollResult(args: {
+  turnId: Id<"turns">
+  characterId: string
+  result: number
+  second?: number
+  rerolled?: number
+  bardicAssist?: { assistId: string; rolled: number }
+  keepInspiration?: boolean
+}): Promise<Doc<"turns"> | null> {
   await refuseHostedTurn(args.turnId)
   return (await createServerCore().resolvePlayerRollResult(args)) as Doc<"turns"> | null
 }

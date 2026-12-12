@@ -57,6 +57,24 @@ const asked = {
     .describe("Named parts that sum to the roll's modifier, for tooltips on the dice card"),
   mode: z.enum(rollModes),
   reasons: z.array(z.string()).optional().describe("What gives the roll Advantage or Disadvantage, each in a few words"),
+  /** Teammate roll assists (Help, Guidance, Bardic Inspiration) applied right on this pending roll. */
+  assists: z
+    .array(
+      z.object({
+        id: z.string(),
+        kind: z.enum(["help", "guidance", "bardic-inspiration"]),
+        by: z.string(),
+        byName: z.string(),
+        die: z.number().int().min(4).max(12).optional(),
+        bonus: z.number().int().min(1).max(12).optional(),
+        source: z.enum(["held", "grant"]).optional(),
+        previousMode: z.enum(rollModes).optional(),
+        reason: z.string().optional(),
+        actionConsumed: z.literal(true).optional(),
+        bonusActionConsumed: z.literal(true).optional(),
+      })
+    )
+    .optional(),
   // What the turn still holds once this roll is resolved, which the engine asks for next (../sheet/attack-roll.ts
   // `followingRoll`): the rest of an Attack action with Extra Attack or Action Surge, the rest of an NPC's Multiattack,
   // a Hide taken with Cunning Action, and a class's follow-ups, each true under its key (../sheet/class-rules.ts

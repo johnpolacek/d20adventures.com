@@ -40,6 +40,7 @@ import { checkAdds, saveBonusFor, settleConcentration } from "../sheet/spell-eff
 import { areasForced } from "../sheet/spell-rounds"
 import { type CastCost, castAgain, castCost, castSpell, isEngineSpell, spellById, spellcastingFor, withCastPaid } from "../sheet/spells"
 import { activeSurfaces, spellElementOf, triggerSurfaceReaction } from "../sheet/surface-reactions"
+import { assistAddsOf, assistInspiredOf } from "../sheet/roll-assist"
 import { resolveScrollCheck } from "../sheet/scrolls"
 import { withSlot } from "../sheet/turn-slot"
 import type { StoryBeat } from "../story/beats"
@@ -185,6 +186,8 @@ export function createAdventureRollResultService(ports: GmPorts) {
     characterId: string
     // The d20s the roller threw. Any the roll still needs are rolled here: two with Advantage or Disadvantage.
     dice?: number[]
+    // True when a human player saw a missed throw on the roll card and chose Keep the Roll instead of spending held Bardic Inspiration.
+    keepInspiration?: boolean
     encounterInstructions: string
     // The adventure's `playerDeath` rule. False leaves a hero who would die Stable at 0 hit points instead.
     playerDeath?: boolean
@@ -330,11 +333,14 @@ export function createAdventureRollResultService(ports: GmPorts) {
           numbers = { natural: scrollCheck.natural, bonus: scrollCheck.modifier, total: scrollCheck.total, against: scrollCheck.dc, success: false }
         } else {
           const scrollFacts = scrollCheck && !("problem" in scrollCheck) ? [scrollCheck.fact] : []
+          const assistInspired = assistInspiredOf(required)
           const how = {
             characters: turnCharacters,
             casterId: args.characterId,
             targets: required.cast.targets,
             ...(spell.attack ? { attackDice: d20sFor(mode, args.dice) } : {}),
+            ...(spell.attack && assistInspired !== undefined ? { inspiredRoll: assistInspired } : {}),
+            ...(spell.attack && args.keepInspiration ? { keepInspiration: true } : {}),
             mode,
             d20: rollD20,
             roll: rollDie,
@@ -410,7 +416,8 @@ export function createAdventureRollResultService(ports: GmPorts) {
       // The one hit may answer with Parry or Shield before the blow lands. An NPC, and a hero on another hero's
       // turn, follow their standing order at once.
       const standing = turnCharacters
-      const die = failedRollDieOf(args.character, "attack")
+      const assistInspired = assistInspiredOf(required)
+      const die = assistInspired !== undefined || args.keepInspiration ? undefined : failedRollDieOf(args.character, "attack")
       const made = attackWithReactions({
         characters: turnCharacters,
         attackerId: args.characterId,
@@ -421,6 +428,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
         roll: rollDie,
         rules,
         inspiration: die,
+        ...(assistInspired !== undefined ? { inspiredRoll: assistInspired } : {}),
         cover: required.attack.cover,
         choices: required.attack.choices,
         charge: required.attack.charge,
@@ -446,6 +454,10 @@ export function createAdventureRollResultService(ports: GmPorts) {
       // The bonus is read from the sheet as the die lands, so the sheet is always the one source of it.
       // A condition may make the roller fail a saving throw outright, whatever the dice show.
       const failedBy = saveFailedBy(args.character, required.check)
+      const assistAdds = assistAddsOf(required)
+      const hasAssistGuidance = assistAdds.some((a) => a.from === "Guidance")
+      const rawAdds = checkAdds(args.character, required.check, rollDie)
+      const combinedAdds = [...(hasAssistGuidance ? rawAdds.filter((a) => a.from !== "Guidance") : rawAdds), ...assistAdds]
       const thrown = resolveCheck({
         dice: d20sFor(mode, args.dice),
         // Slow's −2 on a Dexterity save, and an aura of one near on any save (Aura of Protection).
@@ -453,15 +465,21 @@ export function createAdventureRollResultService(ports: GmPorts) {
         dc: required.difficulty,
         mode,
         fails: !!failedBy,
-        adds: checkAdds(args.character, required.check, rollDie),
+        adds: combinedAdds,
         // Reliable Talent: a low die on a trained skill counts as a 10.
         least: classD20Floor(args.character, required.check),
         // Indomitable Might: a Strength check or save totals at least the Strength score.
         leastTotal: classTotalFloor(args.character, required.check),
       })
-      // A Bardic Inspiration die is rolled on a failure it could turn into a success: a held one, or Peerless Skill's.
-      const die = failedRollDieOf(args.character, required.check.kind === "save" ? "save" : "check")
-      const lifted = !failedBy && !thrown.success && inspirationHelps(die, thrown.dc - thrown.total) ? inspiredCheck(thrown, die, rollDie) : thrown
+      // A player-applied Bardic Inspiration assist, or an automatic held/Peerless Skill die on a turnable failure.
+      const assistInspired = assistInspiredOf(required)
+      const die = assistInspired !== undefined || args.keepInspiration ? undefined : failedRollDieOf(args.character, required.check.kind === "save" ? "save" : "check")
+      const lifted =
+        assistInspired !== undefined
+          ? { ...thrown, total: thrown.total + assistInspired, success: !failedBy && thrown.total + assistInspired >= thrown.dc, inspired: assistInspired }
+          : !failedBy && !thrown.success && inspirationHelps(die, thrown.dc - thrown.total)
+            ? inspiredCheck(thrown, die, rollDie)
+            : thrown
       if (die && lifted.inspired !== undefined) spendDie = (character) => die.spend(character, lifted.success)
       // What the roller's class may still do for a failed check: a Fighter's Tactical Mind takes a d10, paid for with
       // Second Wind only when it then succeeds.

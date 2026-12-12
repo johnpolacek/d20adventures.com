@@ -869,6 +869,10 @@ export function castSpell<T extends Castee>(args: {
   weapon?: string
   /** Whether the caster and targets are currently in combat (for Charm/Dominate Advantage and Enthrall auto-success). */
   inCombat?: boolean
+  /** A Bardic Inspiration die already rolled and applied by the player right on this spell attack roll. */
+  inspiredRoll?: number
+  /** True when a human player explicitly declined to spend held Bardic Inspiration on a missed spell attack. */
+  keepInspiration?: boolean
 }): Cast<T> {
   const { spell } = args
   let characters = [...args.characters]
@@ -1190,8 +1194,12 @@ export function castSpell<T extends Castee>(args: {
       while (dice.length < (mode === "normal" ? 1 : 2)) dice.push(args.d20())
       const rawRoll = resolveAttack({ dice, bonus: casting.attackBonus - d20Penalty(caster), armorClass, mode, adds: rollAdds(caster, "attack-rolls", args.roll, undefined, { spell: true }) })
       let roll = rawRoll.critical && itemBlocksCrits(target.sheet) ? { ...rawRoll, critical: false } : rawRoll
-      // Bardic Inspiration (or Peerless Skill) on a missed spell attack roll that the die could still turn into a hit.
-      if (!roll.hit && roll.natural !== 1) {
+      // Player-applied Bardic Inspiration on the primary ray, or auto-rolled Bardic Inspiration / Peerless Skill on a miss.
+      if (ray === 0 && args.inspiredRoll !== undefined) {
+        const total = roll.total + args.inspiredRoll
+        const hit = roll.hit || (roll.natural !== 1 && total >= armorClass)
+        roll = { ...roll, total, hit, adds: [...(roll.adds ?? []), { from: "Bardic Inspiration", amount: args.inspiredRoll }] }
+      } else if (!roll.hit && roll.natural !== 1 && !(ray === 0 && args.keepInspiration)) {
         const liveCaster = find(caster.id) as T
         const bonusDie = failedRollDieOf(liveCaster, "attack")
         if (bonusDie && roll.total + bonusDie.die >= armorClass) {

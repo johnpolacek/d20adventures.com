@@ -31,6 +31,29 @@ export interface CardCharacter {
   // How a hero stands: their hit points and Armor Class, or down.
   standing?: Standing
 }
+export interface CardRollAssist {
+  id: string
+  kind: "help" | "guidance" | "bardic-inspiration"
+  by: string
+  byName: string
+  label: string
+  detail: string
+  die?: number
+  grantsMode?: "advantage" | "normal"
+  source?: "held" | "grant"
+  afterMiss?: true
+}
+export interface CardAppliedAssist {
+  id: string
+  kind: "help" | "guidance" | "bardic-inspiration"
+  byName: string
+  die?: number
+  bonus?: number
+}
+export interface CardRollExtra {
+  bardicAssist?: { assistId: string; rolled: number }
+  keepInspiration?: boolean
+}
 export interface CardRoll {
   // A check or a save, an attack, or a Death Saving Throw.
   kind: RollKind
@@ -53,6 +76,10 @@ export interface CardRoll {
   versus?: { name: string; skill: string; natural: number; modifier: number }
   // The hero holds Heroic Inspiration and this player chooses for them: a throw that fails offers to spend it.
   inspiration?: boolean
+  // Teammate roll assists currently available on this pending roll (Help, Guidance, Bardic Inspiration).
+  assists?: CardRollAssist[]
+  // Teammate roll assists already applied on this pending roll.
+  appliedAssists?: CardAppliedAssist[]
 }
 // A reply offered to the player: a few words for its chip, and the reply itself.
 export interface CardSuggestion {
@@ -305,6 +332,7 @@ function SingleRoll({
   result,
   pace,
   onRoll,
+  onAssist,
   onContinue,
 }: {
   roll: CardRoll
@@ -316,23 +344,32 @@ function SingleRoll({
   resolving?: boolean
   result?: RollView
   pace?: RollPace
-  onRoll: (dice: number[], rerolled?: number) => void
+  onRoll: (dice: number[], rerolled?: number, extra?: CardRollExtra) => void
+  onAssist?: (assistId: string, remove?: boolean) => void | Promise<unknown>
   onContinue?: () => void
 }) {
   const [mine, setMine] = useState<number[] | null>(null)
   const [verdict, setVerdict] = useState(false)
-  // With Heroic Inspiration in hand the roll is sent once the die lands. A failure first asks whether to spend it:
-  // "asking" while the choice is open, "spent" once the lowest d20 is thrown again, with the die set aside.
+  const [assisting, setAssisting] = useState<string | null>(null)
+  // Post-miss Bardic Inspiration die rolled by the player right on a failed throw (2024 SRD).
+  const [postBardic, setPostBardic] = useState<{ assistId: string; rolled: number } | null>(null)
+  // With Heroic Inspiration or Bardic Inspiration available, a failed throw asks before sending:
+  // "asking" while the choice is open, "spent" once Heroic Inspiration rerolls or Bardic Inspiration is added.
   const [choice, setChoice] = useState<"none" | "asking" | "spent">("none")
   const [throws, setThrows] = useState(0)
   const setAside = useRef<number | undefined>(undefined)
   const sent = useRef(false)
-  const send = (thrown: number[], rerolled?: number) => {
+  const send = (thrown: number[], rerolled?: number, extra?: CardRollExtra) => {
     if (sent.current) return
     sent.current = true
-    onRoll(thrown, rerolled)
+    onRoll(thrown, rerolled, extra)
   }
   const dice = made ?? mine
+  const appliedAssists = roll.appliedAssists ?? []
+  const appliedAdds = appliedAssists.flatMap((a) => (a.kind === "guidance" && a.bonus !== undefined ? [{ from: "Guidance", amount: a.bonus }] : []))
+  const appliedInspired = postBardic?.rolled ?? appliedAssists.find((a) => a.kind === "bardic-inspiration" && a.bonus !== undefined)?.bonus
+  const postMissBardic = appliedInspired === undefined ? (roll.assists ?? []).filter((a) => a.kind === "bardic-inspiration" && a.afterMiss) : []
+  const canRescueMiss = Boolean(roll.inspiration || postMissBardic.length > 0)
   // A Death Saving Throw shows no modifier unless it has one.
   const ask: RollAsk = {
     kind: roll.kind,
@@ -346,19 +383,26 @@ function SingleRoll({
     target: roll.target,
     deathSaves: roll.deathSaves,
     ...(roll.spell ? { spell: roll.spell } : {}),
+    ...(appliedAdds.length ? { adds: appliedAdds } : {}),
+    ...(appliedInspired !== undefined ? { inspired: appliedInspired } : {}),
   }
   // The verdict as the dice read until the engine's answer is in.
-  const shown: RollAsk | RollView = dice === null ? ask : result ? { ...result, portrait: actor.portrait, reasons: roll.reasons, ...(roll.modifierParts?.length ? { modifierParts: roll.modifierParts } : {}) } : thrownView(ask, dice)
+  const shown: RollAsk | RollView =
+    dice === null ? ask : result ? { ...result, portrait: actor.portrait, reasons: roll.reasons, ...(roll.modifierParts?.length ? { modifierParts: roll.modifierParts } : {}) } : thrownView(ask, dice)
   const title = roll.kind === "attack" ? (roll.spell ? "Spell Attack" : "Attack Roll") : roll.kind === "death" ? "Death Saving Throw" : "Dice Roll"
   const continuing = Boolean(dice !== null && verdict && !resolving && onContinue)
   const filling = useAutoRoll(continuing, () => onContinue?.(), 1000)
   const asking = choice === "asking" && mine !== null
+  const preview = mine !== null ? thrownView(ask, mine) : null
+  // Per SRD 5.2.1, a natural 1 on an attack roll always misses, so only Heroic Inspiration (reroll) can rescue it.
+  const naturalOneAttack = preview?.kind === "attack" && preview.natural === 1
+  const askableBardic = naturalOneAttack ? [] : postMissBardic
   const keep = () => {
     if (!mine || choice !== "asking") return
     setChoice("none")
-    send(mine)
+    send(mine, undefined, postMissBardic.length > 0 ? { keepInspiration: true } : undefined)
   }
-  const spend = () => {
+  const spendHeroic = () => {
     if (!mine || choice !== "asking") return
     const lowest = mine.indexOf(Math.min(...mine))
     setAside.current = mine[lowest]
@@ -367,8 +411,26 @@ function SingleRoll({
     setVerdict(false)
     setThrows((n) => n + 1)
   }
+  const spendBardicAfterMiss = (assist: CardRollAssist) => {
+    if (!mine || choice !== "asking") return
+    const rolled = 1 + Math.floor(Math.random() * (assist.die ?? 6))
+    const picked = { assistId: assist.id, rolled }
+    setPostBardic(picked)
+    setChoice("spent")
+    send(mine, undefined, { bardicAssist: picked })
+  }
+  const toggleAssist = async (assistId: string, remove?: boolean) => {
+    if (!onAssist || assisting || dice !== null) return
+    setAssisting(assistId)
+    try {
+      await onAssist(assistId, remove)
+    } finally {
+      setAssisting(null)
+    }
+  }
   // A player who has left the table keeps the roll, so the game never waits on them.
   const keeping = useAutoRoll(asking, keep, AUTO_KEEP_WAIT)
+  const hasPreRollAssists = dice === null && Boolean(onAssist && ((roll.assists?.length ?? 0) > 0 || appliedAssists.length > 0))
   return (
     <div>
       <div className={eyebrow}>{dice === null ? `${title} Needed` : title}</div>
@@ -379,35 +441,116 @@ function SingleRoll({
           compact={compact}
           roll={shown}
           pace={pace}
-          auto
+          auto={!hasPreRollAssists}
           onRoll={() => {
             const thrown = Array.from({ length: roll.mode ? 2 : 1 }, (_, i) => forced?.[i] ?? 1 + Math.floor(Math.random() * 20))
             setMine(thrown)
-            if (!roll.inspiration) send(thrown)
+            if (!canRescueMiss) send(thrown)
           }}
           onVerdict={() => {
             setVerdict(true)
-            if (!roll.inspiration || sent.current || !mine) return
-            // A throw again with Heroic Inspiration stands. A first throw that succeeds is sent as it is.
-            if (choice === "spent" || thrownView(ask, mine).success) send(mine, choice === "spent" ? setAside.current : undefined)
-            else setChoice("asking")
+            if (!canRescueMiss || sent.current || !mine) return
+            const now = thrownView(ask, mine)
+            const nat1Attack = now.kind === "attack" && now.natural === 1
+            const canAskNow = Boolean(roll.inspiration || (!nat1Attack && postMissBardic.length > 0))
+            // A throw again with Heroic Inspiration stands. A first throw that succeeds (or cannot be rescued) is sent as it is.
+            if (choice === "spent" || now.success || !canAskNow) {
+              send(mine, choice === "spent" ? setAside.current : undefined, !now.success && postMissBardic.length > 0 && choice !== "spent" ? { keepInspiration: true } : undefined)
+            } else {
+              setChoice("asking")
+            }
           }}
         />
       </div>
+      {hasPreRollAssists && (
+        <div
+          className={cn("mx-auto flex max-w-[440px] flex-wrap items-center justify-center gap-1.5", compact ? "mt-1.5" : "mt-2.5")}
+          role="group"
+          aria-label={`Teammate assists for ${actor.name}'s ${roll.skill}`}
+        >
+          {appliedAssists.map((assist) => {
+            const first = assist.byName.split(" ")[0]
+            const appliedLabel =
+              assist.kind === "help"
+                ? `Help · ${first} (${roll.mode === "advantage" ? "Adv" : "Cancels Disadv"})`
+                : assist.kind === "guidance"
+                  ? `Guidance · ${first} (+${assist.bonus ?? 1})`
+                  : `Bardic Inspiration · +${assist.bonus ?? 1}`
+            return assist.kind === "help" ? (
+              <Tip key={assist.id} label="Applied · Click to remove Help before rolling">
+                <Button
+                  variant="plain"
+                  type="button"
+                  disabled={assisting !== null}
+                  onClick={() => void toggleAssist(assist.id, true)}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full border border-accent/70 bg-accent/15 font-sans tracking-wide text-accent transition-[background-color,border-color,opacity] duration-150 hover:bg-accent/25 disabled:opacity-50",
+                    compact ? "px-2.5 py-0.5 text-4xs" : "px-3 py-1 text-3xs"
+                  )}
+                >
+                  <span>{appliedLabel}</span>
+                  <X className="h-3 w-3 shrink-0" aria-hidden="true" />
+                </Button>
+              </Tip>
+            ) : (
+              <span
+                key={assist.id}
+                className={cn(
+                  "inline-flex items-center rounded-full border border-accent/60 bg-accent/15 font-sans tracking-wide text-accent",
+                  compact ? "px-2.5 py-0.5 text-4xs" : "px-3 py-1 text-3xs"
+                )}
+              >
+                {appliedLabel}
+              </span>
+            )
+          })}
+          {(roll.assists ?? []).map((assist) => (
+            <Tip key={assist.id} label={assist.detail}>
+              <Button
+                variant="plain"
+                type="button"
+                disabled={assisting !== null}
+                onClick={() => void toggleAssist(assist.id)}
+                className={cn(
+                  "rounded-full border border-foreground/20 bg-black/45 font-sans tracking-wide text-foreground/90 transition-[color,background-color,border-color,scale,opacity] duration-150 ease-snap hover:border-accent hover:bg-accent/10 hover:text-accent active:scale-[0.97] disabled:opacity-50",
+                  compact ? "px-2.5 py-0.5 text-4xs" : "px-3 py-1 text-3xs"
+                )}
+              >
+                {assist.label}
+              </Button>
+            </Tip>
+          ))}
+        </div>
+      )}
       {dice !== null && (
-        <div className={cn("grid place-items-center", compact ? "mt-1.5 h-8" : "mt-3 h-11")}>
+        <div className={cn("grid place-items-center", compact ? "mt-1.5 min-h-8" : "mt-3 min-h-11")}>
           {verdict && (
             <Swap id={asking ? "inspiration" : resolving ? "resolving" : "continue"}>
               {asking ? (
-                <div className={cn("flex items-center gap-2", compact && "[&_button]:py-1")} role="group" aria-label={`Heroic Inspiration for ${actor.name}`}>
+                <div className={cn("flex flex-wrap items-center justify-center gap-2", compact && "[&_button]:py-1")} role="group" aria-label={`Rescue options for ${actor.name}`}>
                   <Pill className="relative shrink-0 overflow-hidden whitespace-nowrap" onClick={keep}>
                     <ButtonFill filling={keeping} />
                     <span className="relative">Keep the Roll</span>
                   </Pill>
-                  <Button variant="epic" size="xs" className={cn("shrink-0 gap-1.5", compact ? "px-4" : "px-5 py-1.5 text-sm")} onClick={spend}>
-                    Spend Heroic Inspiration
-                    <Chevron />
-                  </Button>
+                  {askableBardic.map((assist) => (
+                    <Tip key={assist.id} label={assist.detail}>
+                      <Button
+                        variant="epic"
+                        size="xs"
+                        className={cn("shrink-0 gap-1.5", compact ? "px-3.5" : "px-4 py-1.5 text-sm")}
+                        onClick={() => spendBardicAfterMiss(assist)}
+                      >
+                        {assist.label}
+                        <Chevron />
+                      </Button>
+                    </Tip>
+                  ))}
+                  {roll.inspiration && (
+                    <Button variant="epic" size="xs" className={cn("shrink-0 gap-1.5", compact ? "px-4" : "px-5 py-1.5 text-sm")} onClick={spendHeroic}>
+                      Spend Heroic Inspiration
+                      <Chevron />
+                    </Button>
+                  )}
                 </div>
               ) : resolving ? (
                 <div className={cn(eyebrow, "animate-pulse")}>The GM is resolving the roll…</div>
@@ -526,6 +669,7 @@ export function PromptCard({
   onReply,
   onSkip,
   onRoll,
+  onAssist,
   onPick,
   onContinue,
   onTop,
@@ -549,8 +693,10 @@ export function PromptCard({
   // Ends the hero's turn with no reply. Without it there is no Skip button.
   onSkip?: () => void
   // The d20s thrown: one, or two with Advantage or Disadvantage. `rerolled` is the d20 set aside when the player spent
-  // their hero's Heroic Inspiration on the throw, and the dice hold the new one.
-  onRoll: (dice: number[], rerolled?: number) => void
+  // their hero's Heroic Inspiration on the throw, and `extra` carries post-miss Bardic Inspiration or Keep choices.
+  onRoll: (dice: number[], rerolled?: number, extra?: CardRollExtra) => void
+  // Toggle or apply a teammate roll assist (Help, Guidance, Bardic Inspiration) right on the pending roll.
+  onAssist?: (assistId: string, remove?: boolean) => void | Promise<unknown>
   onPick: (id: string) => void
   // Leaves a roll once the GM has answered it. Without it the roll's card has no Continue button.
   onContinue?: () => void
@@ -841,6 +987,7 @@ export function PromptCard({
             result={mode.result}
             pace={rollPace}
             onRoll={onRoll}
+            onAssist={onAssist}
             onContinue={onContinue}
           />
         ))}

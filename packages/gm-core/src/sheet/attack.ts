@@ -643,6 +643,8 @@ export type StrikeArgs<T extends Target> = {
   present?: readonly (Standing & { hitPoints?: number; dead?: true; fled?: true })[]
   /** A Bardic Inspiration die the attacker holds. It is rolled on a miss it could turn into a hit, and never on a 1. */
   inspiration?: { die: number }
+  /** A Bardic Inspiration die already rolled and applied by the player right on this attack roll. */
+  inspiredRoll?: number
   /** Whose turn it is, for the features a hero uses once a turn. */
   turnOf?: string
   /** What class features the attacker chose for this attack: a Cunning Strike's `cunning`. */
@@ -721,10 +723,16 @@ export function rollAttack(args: Omit<StrikeArgs<Target>, "rules" | "present">):
     adds: [...rollAdds(args.attacker, "attack-rolls", args.roll), ...attackedAdds(args.attacker, args.target)],
     criticalFrom: criticalFrom(args.attacker),
   })
-  // A miss by no more than the die could add, and not on a 1, rolls a held Bardic Inspiration die.
+  // A player-applied Bardic Inspiration die (rolled on the card), or a miss by no more than the held die could add (never on a 1).
   const short = armorClass - rolled.total
-  const inspired = !rolled.hit && rolled.natural !== 1 && args.inspiration && short <= args.inspiration.die ? args.roll(args.inspiration.die) : undefined
-  const lifted = inspired === undefined ? rolled : { ...rolled, total: rolled.total + inspired, hit: rolled.total + inspired >= armorClass }
+  const inspired =
+    args.inspiredRoll !== undefined
+      ? args.inspiredRoll
+      : !rolled.hit && rolled.natural !== 1 && args.inspiration && short <= args.inspiration.die
+        ? args.roll(args.inspiration.die)
+        : undefined
+  const lifted =
+    inspired === undefined ? rolled : { ...rolled, total: rolled.total + inspired, hit: rolled.hit || (rolled.natural !== 1 && rolled.total + inspired >= armorClass) }
   // A hero's own feature or feat may still turn a miss (Peerless Aim), and last Heroic Inspiration's reroll.
   const rescue = attackRescued({ attacker: args.attacker, target: args.target, roll: lifted, extra: inspired ?? 0, d20: () => args.roll(20) })
   const settled = rescue?.roll ?? lifted
