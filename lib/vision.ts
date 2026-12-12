@@ -497,18 +497,18 @@ export const visionThemes: VisionTheme[] = [
     features: [
       {
         name: "Character Creator",
-        note: "Built on the rules. 7 of 11 species are offered, with the Standard Array only.",
+        note: "Built on the rules. All 11 species (9 SRD + Half-Elf and Half-Orc), 14 backgrounds (4 SRD + 10 house), Standard Array / 27-point Point Buy / 4d6-drop-lowest rolled scores, in-play explanations on every choice, and mid-campaign hero rebuild outside combat.",
         milestones: [
           yes("A rules-legal sheet, built by the engine on the server", 3),
           yes("A hero’s chosen hook writes their arrival in the opening scene"),
-          no("Point buy or rolled ability scores"),
-          no("Every species the rules know is offered", 3),
-          no("More than the SRD’s 4 backgrounds", 3),
+          yes("Point buy or rolled ability scores"),
+          yes("Every species the rules know is offered", 3),
+          yes("More than the SRD’s 4 backgrounds", 3),
           no("Backstories the story reacts to all game long, like Baldur’s Gate 3’s tags", 8),
-          no("Every choice explains what it does in play as you pick it", 3),
+          yes("Every choice explains what it does in play as you pick it", 3),
           no("Pick your hero’s voice at creation", 3),
           no("Acting to your background earns Inspiration", 3),
-          no("Rebuild a hero’s class and scores mid-campaign", 3),
+          yes("Rebuild a hero’s class and scores mid-campaign", 3),
         ],
       },
       {
