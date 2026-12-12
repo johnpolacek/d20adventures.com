@@ -508,6 +508,9 @@ const NAMED_ITEM_EFFECTS: Readonly<Record<string, ItemEffect[]>> = {
   "dragon-scale-mail": [{ kind: "dragon-breath-save-advantage" }],
   "shield-of-missile-attraction": [{ kind: "ranged-weapon-resistance" }],
   "staff-of-the-magi": [{ kind: "save-advantage", against: "spells" }],
+  "cloak-of-arachnida": [{ kind: "resistance", types: ["poison"] }, { kind: "speed", mode: "climb", feet: "walk" }, { kind: "spider-climb" }],
+  "ring-of-spell-turning": [{ kind: "save-advantage", against: "spells" }],
+  "scarab-of-protection": [{ kind: "save-advantage", against: "spells" }],
 }
 
 const BPS: readonly DamageTypeId[] = ["bludgeoning", "piercing", "slashing"]
@@ -736,14 +739,24 @@ export function itemAttackDefenseModes(target: {
   sheet?: Sheet
   conditions?: readonly { id: ConditionId }[]
   turnEffects?: readonly { id: string }[]
+  spellEffects?: readonly SpellEffect[]
 }): { mode: "disadvantage"; from: string }[] {
-  if (!target.sheet) return []
-  return kinds(target.sheet, "attack-disadvantage-against").flatMap(({ effect, from }) => {
-    if (effect.suppressedAtZeroSpeed && target.conditions?.some((c) => ZERO_SPEED_CONDITIONS.has(c.id))) return []
-    if (effect.suppressedOnDamage && target.turnEffects?.some((e) => e.id === "cloak-of-displacement:suppressed")) return []
-    return [{ mode: "disadvantage" as const, from }]
-  })
+  const out: { mode: "disadvantage"; from: string }[] = []
+  if (target.spellEffects?.some((e) => e.spell === "item:robe-of-scintillating-colors:active")) {
+    out.push({ mode: "disadvantage", from: "Robe of Scintillating Colors" })
+  }
+  if (!target.sheet) return out
+  for (const { effect, from } of kinds(target.sheet, "attack-disadvantage-against")) {
+    if (effect.suppressedAtZeroSpeed && target.conditions?.some((c) => ZERO_SPEED_CONDITIONS.has(c.id))) continue
+    if (effect.suppressedOnDamage && target.turnEffects?.some((e) => e.id === "cloak-of-displacement:suppressed")) continue
+    out.push({ mode: "disadvantage", from })
+  }
+  return out
 }
+
+/** Walking speed multiplier from active magic items (Boots of Speed: 2x). */
+export const itemActiveSpeedMultiplier = (character: { spellEffects?: readonly SpellEffect[] } | undefined): number =>
+  character?.spellEffects?.some((e) => e.spell === "item:boots-of-speed:active") ? 2 : 1
 
 /** Minimum Death Saving Throw die value granted by worn items (Periapt of Wound Closure: 10). */
 export const itemDeathSaveFloor = (sheet: Sheet | undefined): number | undefined => {

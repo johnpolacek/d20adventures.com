@@ -240,7 +240,9 @@ export function itemUseProblems(sheet: Sheet): string[] {
     for (const key of Object.keys(owned.used ?? {})) {
       const valid =
         (found.item.uses ?? []).some((use) => use.spell === key || use.label === key || (!use.spell && !use.label && key === owned.id)) ||
-        (owned.id === "rod-of-absorption" && (key === "absorbed" || key === "stored"))
+        (owned.id === "rod-of-absorption" && (key === "absorbed" || key === "stored")) ||
+        (owned.id === "robe-of-stars" && key === "stars") ||
+        (owned.id === "ring-of-x-ray-vision" && key === "xray")
       if (!valid) problems.push(`${name} has no use of "${key}" to spend`)
     }
   }
@@ -309,7 +311,7 @@ export function itemSpellsOf(sheet: Sheet | undefined): ItemCasting[] {
       ]
     }
     const found = itemOf(owned)
-    const allowUntypedSpells = found?.item.id === "staff-of-charming"
+    const allowUntypedSpells = found?.item.id === "staff-of-charming" || found?.item.id === "cloak-of-arachnida"
     if (!found || !isActive(sheet, owned) || (found.item.untyped?.includes("spells") && !allowUntypedSpells)) return []
     if (found.item.consumable) {
       return (found.item.spells ?? []).flatMap((entry: ItemSpell): ItemCasting[] => {
@@ -506,6 +508,24 @@ export const ACTIVATED_ITEM_SPECS: Readonly<Record<string, ItemActivationSpec>> 
     label: "run",
   },
   "rod-of-security": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "boots-of-speed": { action: "bonus-action", cost: "at-will", targeted: "self", label: "run" },
+  "winged-boots": { action: "action", cost: "charges", charges: 1, targeted: "self", label: "run" },
+  "wings-of-flying": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "broom-of-flying": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "carpet-of-flying": { action: "action", cost: "at-will", targeted: "self", modes: ["3x5", "4x6", "5x7", "6x9"], label: "run" },
+  "cloak-of-arachnida": { action: "action", cost: "use", useKey: "web", targeted: "point", label: "run" },
+  "cloak-of-invisibility": { action: "action", cost: "charges", charges: 1, targeted: "self", label: "run" },
+  "cloak-of-the-bat": { action: "action", cost: "at-will", targeted: "self", modes: ["fly", "polymorph"], label: "run" },
+  "gloves-of-missile-snaring": { action: "reaction", cost: "at-will", targeted: "self", label: "run" },
+  "ring-of-evasion": { action: "reaction", cost: "charges", charges: 1, targeted: "self", label: "run" },
+  "ring-of-invisibility": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "ring-of-spell-turning": { action: "reaction", cost: "at-will", targeted: "self", label: "run" },
+  "ring-of-the-ram": { action: "action", cost: "charges", charges: 1, targeted: "creature", label: "run" },
+  "ring-of-x-ray-vision": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "ring-of-shooting-stars": { action: "action", cost: "charges", charges: 1, targeted: "creature", modes: ["shooting-stars", "lightning-spheres"], label: "run" },
+  "robe-of-scintillating-colors": { action: "action", cost: "charges", charges: 1, targeted: "creature", label: "run" },
+  "robe-of-stars": { action: "action", cost: "at-will", targeted: "creature", modes: ["star", "astral"], label: "run" },
+  "scarab-of-protection": { action: "reaction", cost: "charges", charges: 1, targeted: "self", label: "run" },
 }
 
 export type ItemActivation = {

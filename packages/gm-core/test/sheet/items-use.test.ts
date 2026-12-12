@@ -130,7 +130,7 @@ test("a Circlet of Blasting casts Scorching Ray once a dawn at its own +5", () =
   assert.deepEqual(longRest(used, { roll: falls() }).character.sheet?.items, [{ id: "circlet-of-blasting" }])
 })
 
-test("of the 97 items with charges, uses or spells, 47 run in full", () => {
+test("of the 97 items with charges, uses or spells, 58 run in full", () => {
   const counted = magicItems.filter((item) => item.charges || item.uses || item.spells || item.variants?.some((variant) => variant.charges || variant.spells))
   assert.equal(counted.length, 97)
   assert.deepEqual(
@@ -138,8 +138,12 @@ test("of the 97 items with charges, uses or spells, 47 run in full", () => {
     [
       "armor-of-invulnerability",
       "boots-of-levitation",
+      "boots-of-speed",
       "cape-of-the-mountebank",
       "circlet-of-blasting",
+      "cloak-of-arachnida",
+      "cloak-of-invisibility",
+      "cloak-of-the-bat",
       "dagger-of-venom",
       "dragon-scale-mail",
       "eyes-of-charming",
@@ -151,11 +155,17 @@ test("of the 97 items with charges, uses or spells, 47 run in full", () => {
       "plate-armor-of-etherealness",
       "potion-of-animal-friendship",
       "quarterstaff-of-the-acrobat",
+      "ring-of-evasion",
       "ring-of-jumping",
+      "ring-of-shooting-stars",
+      "ring-of-the-ram",
+      "robe-of-scintillating-colors",
+      "robe-of-stars",
       "rod-of-alertness",
       "rod-of-lordly-might",
       "rod-of-resurrection",
       "rod-of-rulership",
+      "scarab-of-protection",
       "shield-of-the-cavalier",
       "staff-of-charming",
       "staff-of-fire",
@@ -182,6 +192,7 @@ test("of the 97 items with charges, uses or spells, 47 run in full", () => {
       "wand-of-secrets",
       "wand-of-web",
       "wand-of-wonder",
+      "winged-boots",
     ]
   )
   assert.equal(itemLabel(magicItems.find((item) => item.id === "potions-of-healing") ?? magicItems[0]), "run")

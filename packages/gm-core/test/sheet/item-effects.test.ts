@@ -90,10 +90,10 @@ test("a Cloak of Elvenkind gives Advantage on Stealth and Perception Disadvantag
   assert.equal(itemWords({ ...lyra, items: [{ id: "goggles-of-night" }] })[0], "Goggles of Night. The game adds Darkvision 60 ft, or 60 ft more.")
 })
 
-test("of the 258 magic items, 148 are run, 24 run in part and 86 told", () => {
+test("of the 258 magic items, 166 are run, 18 run in part and 74 told", () => {
   const counts: Record<string, number> = {}
   for (const item of magicItems) counts[itemLabel(item)] = (counts[itemLabel(item)] ?? 0) + 1
-  assert.deepEqual(counts, { told: 86, run: 148, "partly run": 24 })
+  assert.deepEqual(counts, { told: 74, run: 166, "partly run": 18 })
   const read = (item: (typeof magicItems)[number]) => readItem(item).effects.length > 0
   assert.deepEqual(
     magicItems.filter((item) => itemLabel(item) === "run" && read(item)).map((item) => item.id),
@@ -113,8 +113,10 @@ test("of the 258 magic items, 148 are run, 24 run in part and 86 told", () => {
       "bracers-of-archery",
       "bracers-of-defense",
       "brooch-of-shielding",
+      "cloak-of-arachnida",
       "cloak-of-displacement",
       "cloak-of-elvenkind",
+      "cloak-of-the-bat",
       "cloak-of-the-manta-ray",
       "dragon-scale-mail",
       "elven-chain",
@@ -137,11 +139,13 @@ test("of the 258 magic items, 148 are run, 24 run in part and 86 told", () => {
       "ring-of-mind-shielding",
       "ring-of-regeneration",
       "ring-of-resistance",
+      "ring-of-spell-turning",
       "ring-of-swimming",
       "ring-of-warmth",
       "robe-of-eyes",
       "robe-of-the-archmagi",
       "rod-of-alertness",
+      "scarab-of-protection",
       "sentinel-shield",
       "slippers-of-spider-climbing",
       "spellguard-shield",
@@ -174,11 +178,10 @@ test("of the 258 magic items, 148 are run, 24 run in part and 86 told", () => {
     reasons[`${label}: ${reason}`] = (reasons[`${label}: ${reason}`] ?? 0) + 1
   }
   assert.deepEqual(reasons, {
-    "partly run: typed bonuses run, the rest told": 5,
-    "partly run: standing effects read, sentences told": 3,
-    "partly run: used or cast in part (./item-use)": 16,
+    "partly run: typed bonuses run, the rest told": 3,
+    "partly run: used or cast in part (./item-use)": 15,
     "told: consumable": 7,
-    "told: activated, charged or cast": 67,
+    "told: activated, charged or cast": 55,
     "told: standing text the reader does not know": 12,
   })
   // An item read in full sends no text, and one read in part only the sentences it did not read.
