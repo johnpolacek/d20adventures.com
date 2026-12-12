@@ -37,8 +37,65 @@ export type HeroRecord = Required<Pick<PCTemplate, "race" | "archetype" | "attri
 export const CREATION_CLASSES = ["barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"] as const
 export type CreationClassId = (typeof CREATION_CLASSES)[number]
 
+/** The three SRD 5.2.1 ability score generation methods (p. 21). */
+export const ABILITY_SCORE_METHODS = ["standard-array", "point-buy", "rolled"] as const
+export type AbilityScoreMethod = (typeof ABILITY_SCORE_METHODS)[number]
+export const abilityScoreMethodSchema = z.enum(ABILITY_SCORE_METHODS)
+
 /** The Standard Array: "Use the following six scores for your abilities: 15, 14, 13, 12, 10, 8." (SRD 5.2.1, p. 21) */
 export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8] as const
+
+/** SRD 5.2.1 Point Cost rules (p. 21): 27 points across scores from 8 through 15. */
+export const POINT_BUY_MIN = 8
+export const POINT_BUY_MAX = 15
+export const POINT_BUY_BUDGET = 27
+export const POINT_BUY_COSTS: Readonly<Record<number, number>> = {
+  8: 0,
+  9: 1,
+  10: 2,
+  11: 3,
+  12: 4,
+  13: 5,
+  14: 7,
+  15: 9,
+}
+
+/** Point-buy cost of one base score (8–15), or undefined outside that range. */
+export function pointBuyCostOf(score: number): number | undefined {
+  return Number.isInteger(score) ? POINT_BUY_COSTS[score] : undefined
+}
+
+/** Total SRD 5.2.1 point-buy cost of six base ability scores, or undefined if any score is outside 8–15. */
+export function pointBuyCost(scores: AbilityScores): number | undefined {
+  let total = 0
+  for (const ability of abilityIds) {
+    const cost = pointBuyCostOf(scores[ability])
+    if (cost === undefined) return undefined
+    total += cost
+  }
+  return total
+}
+
+/**
+ * Roll six ability scores by SRD 5.2.1 Random Generation (p. 21): four d6, sum the highest three, six times.
+ * Returns the six totals sorted highest-to-lowest. Pass a deterministic `roll(sides)` function in tests.
+ */
+export function rollAbilityArray(roll: (sides: number) => number = (sides) => Math.floor(Math.random() * sides) + 1): number[] {
+  const totals: number[] = []
+  for (let i = 0; i < 6; i++) {
+    const dice = [roll(6), roll(6), roll(6), roll(6)].sort((a, b) => b - a)
+    totals.push(dice[0] + dice[1] + dice[2])
+  }
+  return totals.sort((a, b) => b - a)
+}
+
+/** Assign six scores onto the six abilities in a class's suggested priority order. */
+export function assignAbilityArray(values: readonly number[], classId: ClassId): AbilityScores {
+  const sorted = [...values].sort((a, b) => b - a)
+  const suggested = SUGGESTED_SCORES[classId]
+  const order = [...abilityIds].sort((a, b) => suggested[b] - suggested[a])
+  return Object.fromEntries(order.map((ability, index) => [ability, sorted[index] ?? 10])) as AbilityScores
+}
 
 /** The Standard Array by Class table (SRD 5.2.1, p. 21), for every class. The SRD data does not hold it. */
 export const SUGGESTED_SCORES: Record<ClassId, AbilityScores> = {
@@ -105,8 +162,14 @@ export type CreationOptions = {
   hitDie: number
   /** The class features of level 1. */
   features: Named[]
-  /** The Standard Array to place, the class's suggested placing, and the background's increase among its three abilities. */
-  abilityScores: { standardArray: number[]; suggested: AbilityScores; increase: { from: AbilityId[]; choices: number[][]; maximum: number } }
+  /** The ability score methods (Standard Array, Point Buy, Rolled), suggested placing, and the background's increase. */
+  abilityScores: {
+    methods: AbilityScoreMethod[]
+    standardArray: number[]
+    pointBuy: { budget: number; min: number; max: number; costs: Record<number, number> }
+    suggested: AbilityScores
+    increase: { from: AbilityId[]; choices: number[][]; maximum: number }
+  }
   /** The sizes a species lets the player choose between (a Human is Medium or Small). */
   size?: Size[]
   /** A species trait that has the player pick one option: a lineage, an ancestry. An option that brings cantrips names them. */
@@ -146,7 +209,11 @@ const featPicksSchema = z.strictObject({ spellList: classIdSchema, spellAbility:
 
 /** A player's choices for a level 1 hero, as a host receives them. `createSheet` checks what they mean. */
 export const creationChoicesSchema = z.strictObject({
-  /** The Standard Array placed on the six abilities, before the background's increase. */
+  /** How the six base ability scores were generated. Defaults to `"standard-array"` when omitted. */
+  scoreMethod: abilityScoreMethodSchema.optional(),
+  /** The six rolled 4d6-drop-lowest totals (3–18), required when `scoreMethod` is `"rolled"`. */
+  rolledScores: z.array(z.number().int().min(3).max(18)).length(6).optional(),
+  /** The six base ability scores placed on the abilities, before the background's increase. */
   abilityScores: abilityScoresSchema,
   /** The background's increase: `{ dex: 2, con: 1 }` or `{ dex: 1, con: 1, int: 1 }`. */
   abilityIncrease: z.strictObject({ str: raise, dex: raise, con: raise, int: raise, wis: raise, cha: raise }).partial(),
@@ -298,7 +365,9 @@ export function creationOptions(pick: CreationPick): CreationOptions {
     hitDie: cls.hitDie,
     features: features.map(named),
     abilityScores: {
+      methods: [...ABILITY_SCORE_METHODS],
       standardArray: [...STANDARD_ARRAY],
+      pointBuy: { budget: POINT_BUY_BUDGET, min: POINT_BUY_MIN, max: POINT_BUY_MAX, costs: { ...POINT_BUY_COSTS } },
       suggested: { ...SUGGESTED_SCORES[pick.class] },
       increase: { from: [...background.abilityScores], choices: INCREASE.choices.map((choice) => [...choice]), maximum: INCREASE.maximum },
     },
@@ -431,11 +500,38 @@ function languageOffer(features: readonly { id: string }[]): CreationOptions["la
   }
 }
 
-// Faults in the ability scores: the Standard Array placed once each, and the background's increase by its rule.
+// Faults in the ability scores: Standard Array, 27-point Point Buy, or 4d6-drop-lowest Rolled totals, plus the background's increase.
 function scoreProblems(choices: CreationChoices, background: Background): string[] {
   const problems: string[] = []
+  const method: AbilityScoreMethod = choices.scoreMethod ?? "standard-array"
   const placed = abilityIds.map((ability) => choices.abilityScores[ability]).sort((a, b) => b - a)
-  if (placed.join() !== STANDARD_ARRAY.join()) problems.push(`the ability scores are the Standard Array, ${STANDARD_ARRAY.join(", ")}, each placed once, and the choices place ${placed.join(", ")}`)
+  if (method === "standard-array") {
+    if (choices.rolledScores) problems.push("rolledScores is only used with the rolled ability score method")
+    if (placed.join() !== STANDARD_ARRAY.join()) problems.push(`the ability scores are the Standard Array, ${STANDARD_ARRAY.join(", ")}, each placed once, and the choices place ${placed.join(", ")}`)
+  } else if (method === "point-buy") {
+    if (choices.rolledScores) problems.push("rolledScores is only used with the rolled ability score method")
+    const outOfRange = abilityIds.filter((ability) => pointBuyCostOf(choices.abilityScores[ability]) === undefined)
+    if (outOfRange.length) {
+      problems.push(`point buy scores must be between ${POINT_BUY_MIN} and ${POINT_BUY_MAX} before the background increase (${outOfRange.map((a) => `${a} ${choices.abilityScores[a]}`).join(", ")})`)
+    } else {
+      const total = pointBuyCost(choices.abilityScores) as number
+      if (total > POINT_BUY_BUDGET) problems.push(`point buy spends ${total} points, above the ${POINT_BUY_BUDGET}-point budget`)
+    }
+  } else if (method === "rolled") {
+    const rolled = choices.rolledScores
+    if (!rolled || rolled.length !== 6) {
+      problems.push("rolled ability scores require six rolled totals between 3 and 18")
+    } else {
+      const invalid = rolled.filter((n) => !Number.isInteger(n) || n < 3 || n > 18)
+      if (invalid.length) {
+        problems.push(`each rolled ability score must be an integer between 3 and 18 (got ${invalid.join(", ")})`)
+      } else {
+        const expected = [...rolled].sort((a, b) => b - a)
+        if (placed.join() !== expected.join())
+          problems.push(`the ability scores must place the rolled totals, ${expected.join(", ")}, once each, and the choices place ${placed.join(", ")}`)
+      }
+    }
+  }
   const raises = Object.entries(choices.abilityIncrease) as [AbilityId, number][]
   for (const [ability] of raises) if (!background.abilityScores.includes(ability)) problems.push(`the ${background.name} background cannot raise ${ability}`)
   const amounts = raises.map(([, amount]) => amount).sort((a, b) => b - a)

@@ -19,6 +19,12 @@ export type HeroRulesKit = {
   options: (pick: CreationPick) => CreationOptions
   /** Choices that need no player. */
   auto: (pick: CreationPick) => CreationChoices
+  /** Roll six ability scores (4d6 drop lowest, sorted high to low). */
+  rollAbilityArray: () => number[]
+  /** Assign six scores onto abilities in the class's suggested priority order. */
+  assignAbilityArray: (values: readonly number[], classId: CreationPick["class"]) => AbilityScores
+  /** Total SRD point-buy cost of six base ability scores, or undefined if any score is out of range. */
+  pointBuyCost: (scores: AbilityScores) => number | undefined
   /** The hero those choices make, as the sheet shows it, or what stops it. */
   build: (pick: CreationPick, choices: CreationChoices) => { sheet: Sheet; gear: string[]; view: SheetView } | { problems: string[] }
   /** A class's spells of one level, for a feat that takes spells from a list. */
@@ -49,6 +55,9 @@ export function useHeroRules(): HeroRulesKit | null {
           menu: create.creationMenu(),
           options: create.creationOptions,
           auto: create.autoCreate,
+          rollAbilityArray: () => create.rollAbilityArray(),
+          assignAbilityArray: create.assignAbilityArray,
+          pointBuyCost: create.pointBuyCost,
           build: (pick, choices) => {
             const made = create.createSheet(pick, choices)
             return "problems" in made ? made : { ...made, view: view.sheetView(made.sheet) }

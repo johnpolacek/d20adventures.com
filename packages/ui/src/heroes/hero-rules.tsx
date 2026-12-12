@@ -4,10 +4,10 @@
 // starting gear. It opens filled in with choices that need no player, and the player changes what they care about.
 // The engine says what is asked and checks what is chosen. Both hosts use it.
 
-import type { CreationChoices, CreationOptions, CreationPick, EquipmentOffer } from "@d20/gm-core/sheet/create"
+import type { AbilityScoreMethod, CreationChoices, CreationOptions, CreationPick, EquipmentOffer } from "@d20/gm-core/sheet/create"
 import type { FeatOffer, Named, PicksOffer } from "@d20/gm-core/sheet/level-up"
 import type { FeaturePick } from "@d20/gm-core/sheet/sheet"
-import { Check, Minus, Plus, Star } from "../pen-icons"
+import { Check, Dices, Minus, Plus, Star } from "../pen-icons"
 import { useMemo } from "react"
 import { ABILITY_NAMES, type AbilityId, toggled, togglePick, unmet, withBookSpells } from "../stage/level-up-view"
 import { Presence, Swap } from "../presence"
@@ -447,22 +447,76 @@ export function HeroRules({ kit, pick, choices, onChange }: { kit: HeroRulesKit;
   const primary = useMemo(() => about.primary(pick.class), [about, pick.class])
   const set = (changed: Partial<CreationChoices>) => onChange({ ...choices, ...changed })
   const scores = options.abilityScores
-  const ladder = [...scores.standardArray].sort((a, b) => a - b)
+  const method: AbilityScoreMethod = choices.scoreMethod ?? "standard-array"
+  const pool = method === "rolled" && choices.rolledScores?.length === 6 ? choices.rolledScores : scores.standardArray
+  const ladder = [...new Set(pool)].sort((a, b) => a - b)
+  const spentPoints = method === "point-buy" ? (kit.pointBuyCost(choices.abilityScores) ?? 0) : 0
+  const pointsLeft = scores.pointBuy.budget - spentPoints
 
-  // A score taken from another ability changes places with it, so the array stays placed once each.
+  const switchMethod = (next: AbilityScoreMethod) => {
+    if (next === method) return
+    if (next === "standard-array") {
+      set({ scoreMethod: "standard-array", rolledScores: undefined, abilityScores: { ...scores.suggested } })
+      return
+    }
+    if (next === "point-buy") {
+      const currentCost = kit.pointBuyCost(choices.abilityScores)
+      const keep = currentCost !== undefined && currentCost <= scores.pointBuy.budget
+      set({ scoreMethod: "point-buy", rolledScores: undefined, abilityScores: keep ? { ...choices.abilityScores } : { ...scores.suggested } })
+      return
+    }
+    const rolled = kit.rollAbilityArray()
+    set({ scoreMethod: "rolled", rolledScores: rolled, abilityScores: kit.assignAbilityArray(rolled, pick.class) })
+  }
+
+  const rerollScores = () => {
+    const rolled = kit.rollAbilityArray()
+    set({ scoreMethod: "rolled", rolledScores: rolled, abilityScores: kit.assignAbilityArray(rolled, pick.class) })
+  }
+
+  // A score taken from another ability changes places with it, so the array (or rolled set) stays placed once each.
   const place = (ability: AbilityId, value: number | undefined) => {
     if (value === undefined) return
-    const other = ABILITIES.find((each) => choices.abilityScores[each] === value)
+    const other = ABILITIES.find((each) => each !== ability && choices.abilityScores[each] === value)
+    if (!other) return
     set({
       abilityScores: {
         ...choices.abilityScores,
-        ...(other ? { [other]: choices.abilityScores[ability] } : {}),
+        [other]: choices.abilityScores[ability],
         [ability]: value,
       },
     })
   }
-  // The next score up or down the array from the one an ability holds.
+  const adjustPointBuy = (ability: AbilityId, delta: 1 | -1) => {
+    const current = choices.abilityScores[ability]
+    const next = current + delta
+    if (next < scores.pointBuy.min || next > scores.pointBuy.max) return
+    const deltaCost = (scores.pointBuy.costs[next] ?? 0) - (scores.pointBuy.costs[current] ?? 0)
+    if (deltaCost > pointsLeft) return
+    set({ abilityScores: { ...choices.abilityScores, [ability]: next } })
+  }
+  // The next distinct score up or down the pool from the one an ability holds.
   const beside = (ability: AbilityId, by: 1 | -1) => ladder[ladder.indexOf(choices.abilityScores[ability]) + by]
+  const canStep = (ability: AbilityId, by: 1 | -1): boolean => {
+    if (method === "point-buy") {
+      const current = choices.abilityScores[ability]
+      const next = current + by
+      if (next < scores.pointBuy.min || next > scores.pointBuy.max) return false
+      const deltaCost = (scores.pointBuy.costs[next] ?? 0) - (scores.pointBuy.costs[current] ?? 0)
+      return deltaCost <= pointsLeft
+    }
+    return beside(ability, by) !== undefined
+  }
+  const stepAbility = (ability: AbilityId, by: 1 | -1) => {
+    if (method === "point-buy") adjustPointBuy(ability, by)
+    else place(ability, beside(ability, by))
+  }
+  const scoreNote =
+    method === "point-buy"
+      ? `Spend up to ${scores.pointBuy.budget} points across scores ${scores.pointBuy.min}–${scores.pointBuy.max} before background bonuses.`
+      : method === "rolled"
+        ? "Rolled 4d6 drop lowest six times. Raising one trades places with the ability that held that roll."
+        : "Each score is placed once. Raising one trades places with the ability that held it."
   // The background's increase: the most its rule gives in all, and the most to one ability.
   const increaseInAll = Math.max(...scores.increase.choices.map((choice) => choice.reduce((sum, amount) => sum + amount, 0)))
   const increased = Object.values(choices.abilityIncrease).reduce((sum: number, amount) => sum + (amount ?? 0), 0)
@@ -525,15 +579,58 @@ export function HeroRules({ kit, pick, choices, onChange }: { kit: HeroRulesKit;
     // Another class, species or background brings a new set of choices in the place of the old.
     <Swap id={`${pick.class}:${pick.species}:${pick.background}`} asChild>
       <div className="grid gap-4">
-        <Group index={nth++} title="Ability Scores" note="Each score is placed once. Raising one trades places with the ability that held it.">
+        <Group index={nth++} title="Ability Scores" note={scoreNote}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div role="radiogroup" aria-label="Ability score method" className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: "standard-array", label: "Standard Array" },
+                  { id: "point-buy", label: "Point Buy (27)" },
+                  { id: "rolled", label: "Roll 4d6" },
+                ] as const
+              ).map((entry) => (
+                <Option
+                  key={entry.id}
+                  size="xs"
+                  role="radio"
+                  aria-checked={method === entry.id}
+                  active={method === entry.id}
+                  onClick={() => switchMethod(entry.id)}
+                >
+                  {entry.label}
+                </Option>
+              ))}
+            </div>
+            {method === "point-buy" && (
+              <div className="flex items-center gap-2">
+                <Tally have={spentPoints} of={scores.pointBuy.budget} />
+                <span className="font-sans text-xs text-white/60 tabular-nums">{pointsLeft} pts left</span>
+              </div>
+            )}
+            {method === "rolled" && (
+              <div className="flex flex-wrap items-center gap-2">
+                {choices.rolledScores && (
+                  <span className="font-mono text-4xs uppercase tracking-label text-white/60 tabular-nums">
+                    Rolls: {[...choices.rolledScores].sort((a, b) => b - a).join(", ")}
+                  </span>
+                )}
+                <Button variant="outline" size="xs" type="button" className="gap-1.5" onClick={rerollScores}>
+                  <Dices aria-hidden="true" className="size-3.5 text-accent-300" />
+                  <span>Roll Again</span>
+                </Button>
+              </div>
+            )}
+          </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-6">
             {ABILITIES.map((ability) => {
               const name = ABILITY_NAMES[ability]
+              const base = choices.abilityScores[ability]
               const added = choices.abilityIncrease[ability] ?? 0
-              const total = choices.abilityScores[ability] + added
+              const total = base + added
               const key = primary.includes(ability)
-              const lower = beside(ability, -1)
-              const higher = beside(ability, 1)
+              const canLower = canStep(ability, -1)
+              const canRaise = canStep(ability, 1)
+              const raiseCost = method === "point-buy" && base < scores.pointBuy.max ? (scores.pointBuy.costs[base + 1] ?? 0) - (scores.pointBuy.costs[base] ?? 0) : undefined
               return (
                 <div
                   key={ability}
@@ -551,8 +648,8 @@ export function HeroRules({ kit, pick, choices, onChange }: { kit: HeroRulesKit;
                       type="button"
                       className="size-6 rounded-full border"
                       aria-label={`Lower ${name}`}
-                      disabled={lower === undefined}
-                      onClick={() => place(ability, lower)}
+                      disabled={!canLower}
+                      onClick={() => stepAbility(ability, -1)}
                     >
                       <Minus aria-hidden="true" className="size-3.5" />
                     </Button>
@@ -560,22 +657,29 @@ export function HeroRules({ kit, pick, choices, onChange }: { kit: HeroRulesKit;
                       <span className="sr-only">{name} </span>
                       {total}
                     </span>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      type="button"
-                      className="size-6 rounded-full border"
-                      aria-label={`Raise ${name}`}
-                      disabled={higher === undefined}
-                      onClick={() => place(ability, higher)}
-                    >
-                      <Plus aria-hidden="true" className="size-3.5" />
-                    </Button>
+                    <Tip label={raiseCost !== undefined ? `Costs ${raiseCost} ${raiseCost === 1 ? "point" : "points"}` : undefined}>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        type="button"
+                        className="size-6 rounded-full border"
+                        aria-label={`Raise ${name}`}
+                        disabled={!canRaise}
+                        onClick={() => stepAbility(ability, 1)}
+                      >
+                        <Plus aria-hidden="true" className="size-3.5" />
+                      </Button>
+                    </Tip>
                   </div>
                   <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-sans text-xs font-medium tabular-nums text-white/90">
                     <span className="sr-only">Modifier </span>
                     {signed(modifierOf(total))}
                   </span>
+                  {method === "point-buy" && (
+                    <span className="font-mono text-4xs text-white/45 tabular-nums">
+                      Base {base} · {scores.pointBuy.costs[base] ?? 0} pt
+                    </span>
+                  )}
                   {scores.increase.from.includes(ability) && (
                     <fieldset className="m-0 mt-1 flex min-w-0 gap-1 border-0 p-0">
                       <legend className="sr-only">{name} Bonus</legend>

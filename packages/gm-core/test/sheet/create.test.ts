@@ -2,7 +2,24 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { classIds } from "@d20/srd"
 import { speciesSchema } from "@d20/srd/schema/origins"
-import { autoCreate, CREATION_CLASSES, type CreationChoices, type CreationPick, createSheet, creationChoicesSchema, creationMenu, creationOptions, heroRecord, heroRules } from "../../src/sheet/create"
+import {
+  assignAbilityArray,
+  autoCreate,
+  CREATION_CLASSES,
+  type CreationChoices,
+  type CreationPick,
+  createSheet,
+  creationChoicesSchema,
+  creationMenu,
+  creationOptions,
+  heroRecord,
+  heroRules,
+  POINT_BUY_BUDGET,
+  POINT_BUY_COSTS,
+  pointBuyCost,
+  pointBuyCostOf,
+  rollAbilityArray,
+} from "../../src/sheet/create"
 import { enduredWords, withDamage } from "../../src/sheet/death"
 import { deriveSheet, sheetProblems } from "../../src/sheet/derive"
 import { HOUSE_SPECIES } from "../../src/sheet/house-species"
@@ -258,4 +275,103 @@ test("A new hero's ammunition and thrown weapons are counted from the SRD's quan
   assert.equal(ranger.sheet.stock?.carried?.arrows, 40)
   const barbarian = made({ class: "barbarian", species: "human", background: "soldier" } as unknown as CreationPick)
   assert.equal(barbarian.sheet.stock?.carried?.handaxe, 4)
+})
+
+test("SRD 5.2.1 point buy validates exact cost table, 8-15 range, and 27-point budget", () => {
+  assert.deepEqual(POINT_BUY_COSTS, { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 })
+  assert.equal(POINT_BUY_BUDGET, 27)
+  assert.equal(pointBuyCostOf(7), undefined)
+  assert.equal(pointBuyCostOf(16), undefined)
+  assert.equal(pointBuyCost({ str: 15, dex: 15, con: 15, int: 8, wis: 8, cha: 8 }), 27)
+  assert.equal(pointBuyCost({ str: 13, dex: 13, con: 13, int: 12, wis: 12, cha: 12 }), 27)
+  assert.equal(pointBuyCost({ str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 }), 27)
+
+  const options = creationOptions(pick)
+  assert.deepEqual(options.abilityScores.methods, ["standard-array", "point-buy", "rolled"])
+  assert.equal(options.abilityScores.pointBuy.budget, 27)
+  assert.equal(options.abilityScores.pointBuy.min, 8)
+  assert.equal(options.abilityScores.pointBuy.max, 15)
+
+  // Three 15s and three 8s = 27 points, plus Acolyte +2 Wis / +1 Cha -> Wis 17, Cha 9.
+  const pbChoices: CreationChoices = creationChoicesSchema.parse({
+    ...choices,
+    scoreMethod: "point-buy",
+    abilityScores: { str: 15, dex: 8, con: 15, int: 8, wis: 15, cha: 8 },
+    abilityIncrease: { wis: 2, cha: 1 },
+  })
+  const ok = createSheet(pick, pbChoices)
+  if ("problems" in ok) assert.fail(ok.problems.join("; "))
+  assert.deepEqual(ok.sheet.abilityScores, { str: 15, dex: 8, con: 15, int: 8, wis: 17, cha: 9 })
+
+  // Under budget (all 8s = 0 points) is legal.
+  const low = createSheet(pick, { ...pbChoices, abilityScores: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 } })
+  assert.equal("sheet" in low, true)
+
+  // 28 points spent -> rejected.
+  const over = createSheet(pick, { ...pbChoices, abilityScores: { str: 15, dex: 9, con: 15, int: 8, wis: 15, cha: 8 } })
+  assert.equal("problems" in over && over.problems.some((p) => p.includes("28 points") && p.includes("27-point")), true)
+
+  // Score above 15 or below 8 -> rejected even when cost would otherwise fit.
+  const tooHigh = createSheet(pick, { ...pbChoices, abilityScores: { str: 16, dex: 8, con: 8, int: 8, wis: 8, cha: 8 } })
+  assert.equal("problems" in tooHigh && tooHigh.problems.some((p) => p.includes("between 8 and 15")), true)
+  const tooLow = createSheet(pick, { ...pbChoices, abilityScores: { str: 7, dex: 12, con: 12, int: 12, wis: 12, cha: 12 } })
+  assert.equal("problems" in tooLow && tooLow.problems.some((p) => p.includes("between 8 and 15")), true)
+
+  // rolledScores rejected under point-buy.
+  const extraRolled = createSheet(pick, { ...pbChoices, rolledScores: [15, 15, 15, 8, 8, 8] })
+  assert.equal("problems" in extraRolled && extraRolled.problems.some((p) => p.includes("rolledScores")), true)
+})
+
+test("SRD 5.2.1 rolled ability scores (4d6 drop lowest) validate 1-to-1 assignment and range 3-18", () => {
+  // Deterministic 24 d6 rolls -> 6 groups of 4d6 drop lowest:
+  // [6,6,6,1]=18, [5,4,4,2]=13, [3,3,3,1]=9, [6,5,4,4]=15, [1,1,1,1]=3, [5,5,4,3]=14 -> sorted: [18,15,14,13,9,3]
+  const dice = [6, 6, 6, 1, 5, 4, 4, 2, 3, 3, 3, 1, 6, 5, 4, 4, 1, 1, 1, 1, 5, 5, 4, 3]
+  let idx = 0
+  const rolled = rollAbilityArray(() => dice[idx++])
+  assert.deepEqual(rolled, [18, 15, 14, 13, 9, 3])
+
+  // Assigned to Cleric priority order (wis 15, str 14, con 13, cha 12, int 10, dex 8).
+  const assigned = assignAbilityArray(rolled, "cleric")
+  assert.deepEqual(assigned, { wis: 18, str: 15, con: 14, cha: 13, int: 9, dex: 3 })
+
+  // Legal rolled hero: 18 + 2 = 20 Wis, 13 + 1 = 14 Cha.
+  const rolledChoices: CreationChoices = creationChoicesSchema.parse({
+    ...choices,
+    scoreMethod: "rolled",
+    rolledScores: rolled,
+    abilityScores: assigned,
+    abilityIncrease: { wis: 2, cha: 1 },
+  })
+  const ok = createSheet(pick, rolledChoices)
+  if ("problems" in ok) assert.fail(ok.problems.join("; "))
+  assert.deepEqual(ok.sheet.abilityScores, { str: 15, dex: 3, con: 14, int: 9, wis: 20, cha: 14 })
+
+  // Duplicate rolled values assign cleanly 1-to-1.
+  const dup = createSheet(pick, {
+    ...rolledChoices,
+    rolledScores: [16, 14, 14, 12, 11, 9],
+    abilityScores: { wis: 16, str: 14, con: 14, cha: 12, int: 11, dex: 9 },
+  })
+  assert.equal("sheet" in dup, true)
+
+  // Missing rolledScores rejected.
+  const missing = createSheet(pick, { ...choices, scoreMethod: "rolled" })
+  assert.equal("problems" in missing && missing.problems.some((p) => p.includes("six rolled totals")), true)
+
+  // Tampered assignment (doesn't match rolledScores 1-to-1) rejected.
+  const tampered = createSheet(pick, { ...rolledChoices, abilityScores: { ...assigned, dex: 18 } })
+  assert.equal("problems" in tampered && tampered.problems.some((p) => p.includes("place the rolled totals")), true)
+
+  // Out-of-range rolled score rejected by schema & engine.
+  assert.throws(() => creationChoicesSchema.parse({ ...rolledChoices, rolledScores: [19, 15, 14, 13, 9, 3] }))
+  const outOfRange = createSheet(pick, {
+    ...rolledChoices,
+    rolledScores: [19, 15, 14, 13, 9, 3],
+    abilityScores: { wis: 19, str: 15, con: 14, cha: 13, int: 9, dex: 3 },
+  })
+  assert.equal("problems" in outOfRange && outOfRange.problems.some((p) => p.includes("between 3 and 18")), true)
+
+  // rolledScores rejected on standard-array.
+  const strayRolled = createSheet(pick, { ...choices, rolledScores: [15, 14, 13, 12, 10, 8] })
+  assert.equal("problems" in strayRolled && strayRolled.problems.some((p) => p.includes("rolledScores")), true)
 })
