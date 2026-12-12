@@ -314,6 +314,32 @@ function pushedByClass<T extends Acting & { position?: Point }>(character: T, ev
 const PUSH_FEET = 10
 const PUSHED_SIZES: readonly string[] = ["Tiny", "Small", "Medium", "Large"]
 
+/**
+ * Whether a creature is restricted to doing only ONE of moving, taking an action, or taking a Bonus Action on its
+ * turn (Rogue Devious Strikes: Daze, or Paladin Abjure Foes while Frightened).
+ */
+export const isDazed = (character: { turnEffects?: readonly TurnEffect[]; conditions?: readonly ConditionEntry[] }): boolean =>
+  (character.turnEffects ?? []).some((effect) => !!turnEffectRule(effect.id)?.dazed) ||
+  (character.conditions ?? []).some((entry) => entry.id === "frightened" && entry.feature === "paladin-abjure-foes")
+
+/**
+ * If a dazed creature has already used a different one of move / action / Bonus Action this turn, returns the
+ * refusal reason; otherwise undefined.
+ */
+export function dazedBlocks(
+  character: { turnEffects?: readonly TurnEffect[]; conditions?: readonly ConditionEntry[]; actionUsed?: boolean; bonusActionUsed?: boolean; movementUsed?: number },
+  next: "move" | "action" | "bonus-action"
+): string | undefined {
+  if (!isDazed(character)) return undefined
+  const moved = (character.movementUsed ?? 0) > 0
+  const acted = !!character.actionUsed
+  const bonused = !!character.bonusActionUsed
+  if (next === "move" && (acted || bonused)) return "Dazed: can only do one of move, take an action, or take a Bonus Action this turn."
+  if (next === "action" && (moved || bonused)) return "Dazed: can only do one of move, take an action, or take a Bonus Action this turn."
+  if (next === "bonus-action" && (moved || acted)) return "Dazed: can only do one of move, take an action, or take a Bonus Action this turn."
+  return undefined
+}
+
 /** What a turn's effects do to a character's movement this turn: Slowed takes 10 feet from their Speed, and one who stood from Prone spent half of it. */
 export function movementEffects(
   character: { turnEffects?: readonly TurnEffect[] },

@@ -12,7 +12,7 @@ import type { ConditionEntry } from "./condition-entry"
 import type { ModeSource } from "./conditions"
 import type { DeathRules } from "./death"
 import type { ConditionChange, Harm } from "./harm"
-import { registerClassMovement, registerConcentrationKept, registerDowned, registerImmunities, registerSpeed } from "./late-rules"
+import { registerClassMovement, registerClassSunlight, registerConcentrationKept, registerDowned, registerImmunities, registerSpeed } from "./late-rules"
 import type { SaveStakes } from "./legendary-resistance"
 import { type AuraHolder, auraConditionImmunities } from "./save-rules"
 import type { Cover, Floor, Point } from "./space"
@@ -149,6 +149,10 @@ export type ClassRules = {
   climbSpeed?: (character: Roller) => boolean
   /** Whether a class feature grants Swim Speed or liquid-surface crossing (Monk Acrobatic Movement, Warlock Gift of the Depths). */
   swimSpeed?: (character: Roller) => boolean
+  /** Active bright sunlight aura emitted by a class feature (Paladin Holy Nimbus: 30 ft bright sunlight, 60 ft dim). */
+  sunlightAura?: (character: Roller) => { bright: number; dim: number } | undefined
+  /** Save modes against a specific source creature (Paladin Holy Nimbus Holy Ward: Advantage against Fiends/Undead). */
+  saveModesAgainst?: (character: Roller, source: Roller | undefined) => ModeSource[]
   /**
    * A hero's Death Saving Throw as a feature changes it (Defy Death): Advantage on it, and the least die that counts as
    * a 20. Read in ./death `atRoundStart` and `deathSave`.
@@ -718,6 +722,8 @@ export type TurnEffectRule = {
   dashes?: true
   /** Grants an extra half-Speed movement allowance this turn (Champion Remarkable Athlete post-crit move). */
   extraHalfSpeed?: true
+  /** Restricts the bearer to only ONE of moving, taking an action, or taking a Bonus Action on their turn (Rogue Daze, Paladin Abjure Foes). */
+  dazed?: true
 }
 
 /** A check of the hero's own that failed, and what may still save it. `after` is what saving it spends. */
@@ -841,6 +847,16 @@ registerClassMovement({
   climb: (character) => classClimbSpeed(character as Roller),
   swim: (character) => classSwimSpeed(character as Roller),
 })
+registerClassSunlight((present) =>
+  present.flatMap((character) => {
+    const roller = character as Roller & { position?: { x: number; y: number } }
+    if (!roller.sheet) return []
+    return classes().flatMap((rules) => {
+      const aura = rules.sunlightAura?.(roller)
+      return aura ? [{ ...(roller.position ? { at: roller.position } : {}), ...aura }] : []
+    })
+  })
+)
 /** The least the total of a hero's own check or save counts as by their class, or none. */
 export const classTotalFloor = (character: Roller, check: Check): number | undefined =>
   character.sheet ? classes().reduce<number | undefined>((most, rules) => Math.max(most ?? 0, rules.totalFloor?.(character, check) ?? 0) || undefined, undefined) : undefined
@@ -1046,6 +1062,9 @@ export const classSpeed = (character: Roller): number | undefined =>
   character.sheet ? classes().reduce<number | undefined>((most, rules) => Math.max(most ?? 0, rules.speed?.(character) ?? 0) || undefined, undefined) : undefined
 export const classClimbSpeed = (character: Roller): boolean => !!character.sheet && classes().some((rules) => rules.climbSpeed?.(character))
 export const classSwimSpeed = (character: Roller): boolean => !!character.sheet && classes().some((rules) => rules.swimSpeed?.(character))
+/** Save modes a hero's class features give against a specific source creature (Paladin Holy Nimbus Holy Ward). */
+export const classSaveModesAgainst = (character: Roller, source: Roller | undefined): ModeSource[] =>
+  character.sheet && source ? classes().flatMap((rules) => rules.saveModesAgainst?.(character, source) ?? []) : []
 /** Those a hero's class spares of the ones their own spell takes, with the feature's name, or none (Sculpt Spells). */
 export const classSpellSpares = (args: Parameters<NonNullable<ClassRules["spellSpares"]>>[0]): { ids: readonly string[]; name: string } | undefined =>
   args.caster.sheet ? classes().reduce<{ ids: readonly string[]; name: string } | undefined>((found, rules) => found ?? rules.spellSpares?.(args), undefined) : undefined

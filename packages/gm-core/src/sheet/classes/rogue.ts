@@ -3,10 +3,10 @@ import { classFeatureById } from "@d20/srd/class-features"
 import { classById } from "@d20/srd/classes"
 import { z } from "zod"
 import { isDown, isIncapacitated } from "../../utils/turn-actors"
-import { parseDice, type Target } from "../attack"
+import { parseDice, resolveAttack, type Target } from "../attack"
 import { type Check, type CheckResult, type Roller, resolveCheck } from "../check"
 import { carriesTool } from "../tools"
-import type { BonusActionRule, ClassRules, HitRider, HitRule, SaveRule } from "../class-rules"
+import { type AttackRescue, type BonusActionRule, type ClassRules, type HitRider, type HitRule, type SaveRule, withTurnEffect } from "../class-rules"
 import { hasCondition, saveFailedBy, withCondition } from "../conditions"
 import { deriveSheet } from "../derive"
 import { hasFeature, usedThisTurn, usesLeft, withFeatureUsed } from "../feature-rules"
@@ -29,26 +29,23 @@ import { combatStatsOf } from "../stat-block"
  * turn. Their Speed is then 0 for the rest of it.
  * Cunning Strike (level 5): an effect added to a Sneak Attack, paid for with its dice, each effect's cost from its
  * option's data. Trip: a target no bigger than Large saves with Dexterity or falls Prone. Withdraw: the Rogue moves
- * half their Speed straight back from the one struck, over the floor's solids, drawing no Opportunity Attacks. Poison
- * is not offered: it needs a Poisoner's Kit, and the sheet carries no tools.
+ * half their Speed straight back from the one struck, over the floor's solids, drawing no Opportunity Attacks. Poison:
+ * offered when carrying a Poisoner's Kit (Constitution save or Poisoned for 1 minute, repeat save at round end).
  * Uncanny Dodge (level 5): a Reaction to halve a hit's damage, for one who can see the attacker.
  * Evasion (level 7): a Dexterity save for half damage takes none on a success and half on a failure (../save-rules).
- * Reliable Talent (level 7): on a check with a skill the Rogue is trained in, a d20 of 9 or lower counts as a 10. The
- * engine holds no tool proficiencies, so it reads skills alone.
+ * Reliable Talent (level 7): on a check with a skill or tool the Rogue is trained in, a d20 of 9 or lower counts as a 10.
  * Supreme Sneak (Thief, level 9): the Stealth Attack effect, offered while the Rogue has the Hide action's Invisible.
  * The attack does not end it when the Rogue stands behind Three-Quarters Cover from the one struck as the attack is
  * made: the engine reads the cover of the attack, not of the turn's end.
  * Improved Cunning Strike (level 11): a second, different effect on the same Sneak Attack, while its dice pay for both.
- * Use Magic Device (Thief, level 13): four magic items attuned at once (../items `attunementLimitOf`), and a d6 rolled
- * as an item's charges are spent, which keeps them on a 6. Its Spell Scrolls are not built: the engine runs no Spell Scroll.
- * Devious Strikes (level 14): Obscure, a Dexterity save or Blinded until the end of the target's next turn, and Knock
- * Out, a Constitution save or Unconscious for a minute, kept on the condition by the feature's id: it ends when its
- * bearer takes any damage, or on the save they repeat as each round turns. Daze is not offered: the engine cannot hold
- * an NPC's turn to only one of a move, an action and a Bonus Action.
+ * Use Magic Device (Thief, level 13): four magic items attuned at once (../items `attunementLimitOf`), a d6 rolled
+ * as an item's charges are spent (keeping them on a 6), and Spell Scroll casting via Intelligence (../scrolls).
+ * Devious Strikes (level 14): Daze (2d6, Constitution save or restricted to one of move/action/Bonus Action on next
+ * turn via ../actions `isDazed`), Obscure (3d6, Dexterity save or Blinded until end of next turn), and Knock Out (6d6,
+ * Constitution save or Unconscious for a minute, ending on damage or end-of-turn save).
  * Elusive (level 18): no attack roll against the Rogue has Advantage while they are not Incapacitated.
- * Stroke of Luck (level 20): a failed D20 Test turned into a 20, once a Short or Long Rest, by a plain rule: on a
- * failed save against harm, and on a failed check or save of the read whose failure costs the Rogue something, where
- * the 20 makes it succeed. An attack roll is not turned.
+ * Stroke of Luck (level 20): a failed D20 Test (save, check, or attack roll) turned into a natural 20, once a Short or
+ * Long Rest, by a plain rule (`saves`, `checks`, and `attackRescues`).
  * Slippery Mind's saves, the Expertise of level 6 and the Ability Score Improvements are the sheet's. Thief's Reflexes
  * is told: a round keeps one turn for each character, so a second turn in the first round has no place.
  */
@@ -65,7 +62,7 @@ const STROKE_OF_LUCK = "rogue-stroke-of-luck"
 const USE_MAGIC_DEVICE = "thief-use-magic-device"
 
 /** The Cunning Strike effects the engine runs, each with the feature whose options list it, in the order offered. */
-const STRIKES = { trip: CUNNING_STRIKE, withdraw: CUNNING_STRIKE, poison: CUNNING_STRIKE, obscure: DEVIOUS_STRIKES, "knock-out": DEVIOUS_STRIKES, "stealth-attack": SUPREME_SNEAK } as const
+const STRIKES = { trip: CUNNING_STRIKE, withdraw: CUNNING_STRIKE, poison: CUNNING_STRIKE, daze: DEVIOUS_STRIKES, obscure: DEVIOUS_STRIKES, "knock-out": DEVIOUS_STRIKES, "stealth-attack": SUPREME_SNEAK } as const
 export type CunningStrike = keyof typeof STRIKES
 export const cunningStrikes = Object.keys(STRIKES) as CunningStrike[]
 
@@ -74,6 +71,7 @@ const STRIKE_WORDS: Record<CunningStrike, string> = {
   trip: "to knock the target down",
   withdraw: "to slip back out of reach right after the strike",
   poison: "to lace the strike with toxin using their Poisoner's Kit",
+  daze: "to daze the target so it can only move, act, or take a Bonus Action on its next turn",
   obscure: "to blind the target for a moment, with grit or blood in the eyes",
   "knock-out": "to knock the target out cold",
   "stealth-attack": "to strike from hiding and stay hidden",
@@ -184,6 +182,15 @@ function strikeEffect<T extends Target>(id: string, effect: CunningStrike, rogue
       conditions: given?.given ? [{ target: target.id ?? "", condition: "poisoned" as const }] : [],
     }
   }
+  if (effect === "daze") {
+    const thrown = strikeSave(rogue, target, "con", [], d20, roll)
+    const dazed = thrown.save.success || thrown.resisted ? thrown.target : withTurnEffect(thrown.target as typeof target & { id?: string }, "dazed", by)
+    return {
+      target: dazed,
+      rider: { id, effect: thrown.resisted ? "daze-resisted" : "daze", save: thrown.save, took: !thrown.save.success && !thrown.resisted },
+      conditions: [],
+    }
+  }
   const condition: ConditionId = effect === "obscure" ? "blinded" : "unconscious"
   const thrown = strikeSave(rogue, target, effect === "obscure" ? "dex" : "con", [condition], d20, roll)
   const given =
@@ -210,6 +217,8 @@ function strikeWords(attacker: string, target: string, rider: HitRider): string 
     return ` ${attacker}'s Cunning Strike tries to Poison ${target}: ${rider.took ? `${target} fails the Constitution save${save} and is Poisoned for up to a minute.` : `${target} shakes off the toxin${save}.`}`
   if (rider.effect === "poison-resisted")
     return ` ${attacker}'s Cunning Strike tries to Poison ${target}: ${target} fails the Constitution save${save} and chooses to succeed instead (Legendary Resistance).`
+  if (rider.effect === "daze")
+    return ` ${attacker}'s Cunning Strike tries to Daze ${target}: ${rider.took ? `${target} fails the Constitution save${save} and is Dazed on their next turn (only one of move, action, or Bonus Action).` : `${target} shakes off the daze${save}.`}`
   if (rider.effect === "obscure")
     return ` ${attacker}'s Cunning Strike tries to Obscure ${target}'s sight: ${rider.took ? `${target} fails the Dexterity save${save} and is Blinded until the end of their next turn.` : `${target} keeps their sight${save}.`}`
   if (rider.effect === "knock-out")
@@ -368,7 +377,10 @@ export const rogue: ClassRules = {
     cunningStrike(0),
     cunningStrike(1),
   ],
-  turnEffects: [{ id: "sneak-attack", span: 1 }],
+  turnEffects: [
+    { id: "sneak-attack", span: 1 },
+    { id: "dazed", span: 2, words: () => "Dazed", dazed: true },
+  ],
   // Withdraw: right after the attack, half the Speed straight back from the one struck, as far as the first solid
   // thing, with no Opportunity Attacks: the position is set, not walked, though it comes into areas on its way
   // (../spell-rounds `areasForced`).
@@ -421,6 +433,21 @@ export const rogue: ClassRules = {
     return undefined
   },
   advantageBarred: (target) => (hasFeature(target, ELUSIVE) && !isIncapacitated(target) ? (classFeatureById.get(ELUSIVE)?.name ?? "Elusive") : undefined),
+  // Stroke of Luck on a missed attack roll: turns the d20 roll into a natural 20 (Critical Hit), once per Short/Long Rest.
+  attackRescues: [
+    {
+      feature: STROKE_OF_LUCK,
+      name: classFeatureById.get(STROKE_OF_LUCK)?.name ?? "Stroke of Luck",
+      rescue: ({ attacker, roll, extra }) => {
+        if (!hasFeature(attacker, STROKE_OF_LUCK) || usesLeft(attacker, STROKE_OF_LUCK) < 1) return undefined
+        const natural = 20
+        const turned = resolveAttack({ dice: [natural], bonus: roll.bonus, armorClass: roll.armorClass, mode: "normal", adds: roll.adds, criticalFrom: roll.criticalFrom })
+        return { ...turned, total: turned.total + extra, hit: true, critical: true }
+      },
+      spend: (attacker) => withFeatureUsed(attacker, STROKE_OF_LUCK),
+      words: (name, first, now) => `${name}'s attack misses (${first.total} against Armor Class ${first.armorClass}), and Stroke of Luck turns the roll into a 20: a Critical Hit (${now.total})!`,
+    } satisfies AttackRescue,
+  ],
   saves: [luckySave],
   checks: [
     ({ character, check, result, staked }) => {

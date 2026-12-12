@@ -6,6 +6,7 @@ import type { ConditionEntry } from "./condition-entry"
 import type { ModeSource, SenseRequirement } from "./conditions"
 import { deriveSheet } from "./derive"
 import { darknessBlocked, floorAreas, fogBlocked, inFloorArea, lightlyObscuredByArea } from "./floor-areas"
+import { classSunlightAuras } from "./late-rules"
 import { shapeOf } from "./shape"
 import { between, type Point, type Standing, sizeOf, spaceOf } from "./space"
 import { heldRule, spellRule } from "./spell-rules"
@@ -144,6 +145,11 @@ function unplacedEffects(present: readonly SightCreature[]) {
       }
     }
   }
+  for (const aura of classSunlightAuras(present)) {
+    brightLevel = Math.max(brightLevel, 9)
+    sunlight = true
+    void aura
+  }
   return { fog, darkLevel, brightLevel, sunlight }
 }
 
@@ -181,6 +187,16 @@ export function lightAt(point: Point | undefined, present: readonly SightCreatur
         const d = between(character.position, point)
         if (light.bright > 0 && d <= light.bright + 1e-6) brightLevel = Math.max(brightLevel, level)
         else if (light.dim > 0 && d <= light.dim + 1e-6) dimLevel = Math.max(dimLevel, level)
+      }
+    }
+    for (const aura of classSunlightAuras(present)) {
+      if (!aura.at) continue
+      const d = between(aura.at, point)
+      if (d <= aura.bright + 1e-6) {
+        brightLevel = Math.max(brightLevel, 9)
+        sunlight = true
+      } else if (d <= aura.dim + 1e-6) {
+        dimLevel = Math.max(dimLevel, 9)
       }
     }
   } else if (present.length) {

@@ -48,17 +48,16 @@ import type { SpellEffect, TurnEffect } from "../turn-effect"
  * Which conditions is the data's, typed on each feature as while in the Aura of Protection.
  * Abjure Foes (level 9): a use of Channel Divinity as the action. Up to the Charisma modifier's number of creatures,
  * at least one, within 60 feet make a Wisdom save against the Paladin's spell save DC, or are Frightened for a minute,
- * until they take damage. That such a one can only move, act or take a Bonus Action on its turns is told.
+ * until they take damage, restricted to only one of moving, acting, or taking a Bonus Action per turn (../actions `isDazed` / `dazedBlocks`).
  * Radiant Strikes (level 11): 1d8 Radiant more on each hit with a Melee weapon or an Unarmed Strike.
  * Restoring Touch (level 14): Lay on Hands ends Blinded, Charmed, Deafened, Frightened, Paralyzed, Stunned and Poisoned
  * on the one touched, 5 points of the pool each, the worst first as far as the pool goes.
  * Smite of Protection (Oath of Devotion, level 15): a Divine Smite cast gives the Paladin and those of their side in
- * the aura Half Cover until the Paladin's next turn starts, against attack rolls (../attack-roll). Its +2 to a
- * Dexterity save is not added.
+ * the aura Half Cover until the Paladin's next turn starts, against attack rolls (../attack-roll) and Dexterity saves (../spells).
  * Holy Nimbus (Oath of Devotion, level 20): a Bonus Action, once a Long Rest or for a level 5 slot, kept as a long
  * effect for 10 minutes. Each enemy that starts its turn in the aura takes Radiant damage of the Charisma modifier and
- * the Proficiency Bonus. Its sunlight is told, and so is Holy Ward's Advantage on saves a Fiend or an Undead forces,
- * since a save does not know who forced it.
+ * the Proficiency Bonus, the aura emits 30-ft Bright sunlight (`sunlightAura`, read in ../sight), and Holy Ward gives
+ * the Paladin Advantage on saving throws forced by a Fiend or an Undead (`saveModesAgainst`).
  * The SRD 5.2.1 Paladin list holds no smite above level 2, so the smites stop at Shining Smite.
  */
 
@@ -545,6 +544,18 @@ export const paladin: ClassRules = {
     present.some((bearer) => bearer.turnEffects?.some((effect) => effect.id === PROTECTION && effect.by === bearer.id) && auraReaches(bearer as AuraHolder, AURA, target as AuraHolder))
       ? "half"
       : undefined,
+  // Holy Nimbus Sunlight: the Aura of Protection is filled with Bright Light that is sunlight (read in ../sight).
+  sunlightAura: (character) => {
+    if (!holyNimbusOn(character) || !hasFeature(character, HOLY_NIMBUS)) return undefined
+    const radius = auraReach(character as AuraHolder, AURA) ?? 0
+    return radius > 0 ? { bright: radius, dim: radius * 2 } : undefined
+  },
+  // Holy Nimbus Holy Ward: Advantage on any saving throw forced by a Fiend or an Undead.
+  saveModesAgainst: (character, source) => {
+    if (!holyNimbusOn(character) || !hasFeature(character, HOLY_NIMBUS) || !source) return []
+    const t = creatureTypeOf(source)
+    return t === "fiend" || t === "undead" ? [{ mode: "advantage", from: "Holy Nimbus (Holy Ward)" }] : []
+  },
   // Abjure Foes' Frightened ends when its bearer takes damage.
   endsOnDamage: (entry) => entry.feature === ABJURE_FOES,
   // Holy Nimbus: an enemy that starts its turn in the aura of one whose Nimbus is on takes Radiant damage of the

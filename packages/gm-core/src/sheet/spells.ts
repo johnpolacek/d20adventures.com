@@ -12,10 +12,12 @@ import {
   afterClassCast,
   classCastingBar,
   classCheckModes,
+  classCovers,
   classCreatedSlots,
   classHalvesAvoided,
   classKeptSlot,
   classMoreTargets,
+  classSaveModesAgainst,
   classSpellAttackModes,
   classSpellDamage,
   classSpellDamageMost,
@@ -45,7 +47,7 @@ import { magicSaveModes, typesTaken } from "./monster-traits"
 import { answeredSave, auraSaveBonus, damageOnSave, type Rescued, rescueWords, withRescueSpent } from "./save-rules"
 import { shapeBarsCasting } from "./shape"
 import { inDimOrDark, type Lighting, obscuredModes, type SightContext, type SightCreature } from "./sight"
-import { type Cover, coverBonus, type Floor, isNear, type Point } from "./space"
+import { type Cover, coverBonus, type Floor, greaterCover, isNear, type Point } from "./space"
 import { speciesSaveModes } from "./species-traits"
 import {
   applySpellDamageReduction,
@@ -789,10 +791,13 @@ export function castSpell<T extends Castee>(args: {
   const choice = rule?.choice ? (pickedChoice && rule.choice.values.includes(pickedChoice) ? pickedChoice : rule.choice.values[0]) : undefined
   const namedTargets = [...new Set(args.targets)].filter((id) => find(id))
   const targets = namedTargets.slice(0, args.measured && (areaOfSpell(spell) || rule?.stays?.wall) ? rule?.count : targetLimit(spell, slot, level, caster))
-  // A spell whose one taken gains no benefit from cover (Sacred Flame), and Wand of the War Mage ignoring Half Cover on spell attacks.
+  // A spell whose one taken gains no benefit from cover (Sacred Flame), Wand of the War Mage ignoring Half Cover on
+  // spell attacks, and class feature cover auras (Smite of Protection's Half Cover on Dexterity saves too).
   const covered = (id: string, spellAttack = false) => {
     if (rule?.ignoresCover) return 0
-    const cover = args.cover?.[id] ?? "none"
+    const target = find(id)
+    const auraCover = target ? classCovers(target as Parameters<typeof classCovers>[0], characters as Parameters<typeof classCovers>[1]) : []
+    const cover = auraCover.reduce(greaterCover, args.cover?.[id] ?? "none")
     if (spellAttack && cover === "half" && itemIgnoresHalfCoverSpells(caster.sheet)) return 0
     return coverBonus(cover)
   }
@@ -951,7 +956,7 @@ export function castSpell<T extends Castee>(args: {
     conditions,
     give,
     save: (target, ability, stakes) => {
-      const thrown = rollSave({ target, ability, dc: casting.saveDc, d20: args.d20, roll: args.roll, characters, stakes, ...(stakes.conditions ? { against: stakes.conditions } : {}) })
+      const thrown = rollSave({ target, ability, dc: casting.saveDc, d20: args.d20, roll: args.roll, characters, by: caster, stakes, ...(stakes.conditions ? { against: stakes.conditions } : {}) })
       saves.push(thrown)
       if (thrown.legendary) {
         const spent = withLegendaryResistanceSpent(find(target.id) ?? (target as T))
@@ -1245,6 +1250,7 @@ export function castSpell<T extends Castee>(args: {
         d20: args.d20,
         roll: args.roll,
         characters,
+        by: caster,
         cover: covered(id),
         also: rule?.saveModes?.(target, saveCtx) ?? [],
         against,
@@ -1523,6 +1529,8 @@ export function rollSave(args: {
   against?: readonly ConditionId[]
   /** What a failure would cost the one who saves, for Legendary Resistance. */
   stakes?: SaveStakes
+  /** The creature forcing the saving throw, where known (for Paladin Holy Nimbus Holy Ward vs Fiends/Undead). */
+  by?: Castee
   /** False for an effect that is not magic, a breath weapon's: Magic Resistance gives nothing against it. */
   magical?: false
   /** False for a magical effect that is not a spell, a Channel Divinity's. */
@@ -1539,6 +1547,7 @@ export function rollSave(args: {
     ...(args.magical === false ? [] : magicSaveModes(target)),
     ...itemSaveModes(target.sheet, args.against, args.magical === false ? "other" : args.spell === false ? "magic" : "spell"),
     ...classCheckModes(target, check),
+    ...classSaveModesAgainst(target, args.by),
     ...(args.also ?? []),
   ]
   const mode = combineModes(sources.map((source) => source.mode))

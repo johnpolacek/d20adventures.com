@@ -68,8 +68,8 @@ test("Cunning Strike's menu by level: Withdraw at 5, Stealth Attack while hidden
     ["trip", "withdraw"],
   ])
   assert.deepEqual(offered(rogueOf(14)), [
-    ["trip", "withdraw", "obscure", "knock-out"],
-    ["trip", "withdraw", "obscure", "knock-out"],
+    ["trip", "withdraw", "daze", "obscure", "knock-out"],
+    ["trip", "withdraw", "daze", "obscure", "knock-out"],
   ])
 })
 

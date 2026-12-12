@@ -1051,6 +1051,7 @@ export function useBlockAction<T extends Acting>(args: {
       d20: args.d20,
       roll: args.roll,
       characters,
+      by: actor,
       cover: saveAbility === "dex" ? coverBonus(args.cover?.[id] ?? "none") : 0,
       against: action.conditions.map((entry) => entry.condition),
       stakes,

@@ -67,6 +67,17 @@ export const featureClimbSpeed = (character: object): boolean => !!classMovement
 /** Whether a class feature grants Swim Speed / liquid-surface movement (Monk Acrobatic Movement, Warlock Gift of the Depths). */
 export const featureSwimSpeed = (character: object): boolean => !!classMovementReaders?.swim(character)
 
+type SunlightAura = { at?: { x: number; y: number }; bright: number; dim: number }
+let sunlightReader: ((present: readonly object[]) => SunlightAura[]) | undefined
+
+/** Set what reads active sunlight auras from class features (Paladin Holy Nimbus). */
+export function registerClassSunlight(reader: (present: readonly object[]) => SunlightAura[]): void {
+  sunlightReader = reader
+}
+
+/** Active sunlight auras emitted by class features among `present` (Paladin Holy Nimbus). */
+export const classSunlightAuras = (present: readonly object[]): SunlightAura[] => sunlightReader?.(present) ?? []
+
 let sizeDeltaReader: ((character: object) => number) | undefined
 
 /** Set what reads a character's size category shift from lasting spells (./spell-effects `sizeDeltaFromSpells`: Enlarge/Reduce). */
