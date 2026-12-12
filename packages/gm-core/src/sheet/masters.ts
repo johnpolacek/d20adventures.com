@@ -9,12 +9,29 @@ import { spellRule } from "./spell-rules"
  * the spell lasts. As the spell ends, one summoned is gone from the encounter, and one dominated is its own again.
  */
 
-/** The side a spell binds a creature to: its master's own. */
-export const masterOf = (master: { id: string; type?: string; side?: "party" | "none"; master?: Master }, spell: string, summoned?: true): Master => ({
+export type MasterMeta = {
+  summonerId?: string
+  companionKind?: Master["companionKind"]
+  persistsAcrossScenes?: boolean
+  expiresOnLongRest?: boolean
+  dismissed?: true
+}
+
+/** The side a spell binds a creature to: its master's own, with optional summon persistence metadata. */
+export const masterOf = (
+  master: { id: string; type?: string; side?: "party" | "none"; master?: Master },
+  spell: string,
+  summoned?: true,
+  meta?: MasterMeta
+): Master => ({
   id: master.id,
   spell,
   side: sideOf(master),
-  ...(summoned ? { summoned } : {}),
+  ...(summoned ? { summoned, summonerId: meta?.summonerId ?? master.id } : {}),
+  ...(meta?.companionKind !== undefined ? { companionKind: meta.companionKind } : {}),
+  ...(meta?.persistsAcrossScenes !== undefined ? { persistsAcrossScenes: meta.persistsAcrossScenes } : {}),
+  ...(meta?.expiresOnLongRest !== undefined ? { expiresOnLongRest: meta.expiresOnLongRest } : {}),
+  ...(meta?.dismissed ? { dismissed: true as const } : {}),
 })
 
 /**

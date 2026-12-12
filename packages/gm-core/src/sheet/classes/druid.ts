@@ -277,7 +277,10 @@ export function wildCompanion<T extends Featured & { type: string; initiative?: 
   const spentWords = payment.kind === "wild-shape" ? "a use of Wild Shape" : `a level ${payment.level} spell slot`
   const existing = characters.find((other) => other.master?.summoned && other.master.spell === "wild-companion" && other.master.id === druid.id && !other.fled)
   if (existing) {
-    characters = characters.map((other) => (other.id === existing.id ? ({ ...other, statBlock, name: `${druid.name}'s Wild Companion (${beast.name})` } as T) : other))
+    const updatedMaster = existing.master?.dismissed ? (({ dismissed: _, ...rest }) => rest)(existing.master) : existing.master
+    characters = characters.map((other) =>
+      other.id === existing.id ? ({ ...other, statBlock, name: `${druid.name}'s Wild Companion (${beast.name})`, ...(updatedMaster ? { master: updatedMaster } : {}) } as T) : other
+    )
     return {
       characters,
       targets: [existing.id],
@@ -291,7 +294,16 @@ export function wildCompanion<T extends Featured & { type: string; initiative?: 
     characters,
     casterId: druid.id,
     spell: "wild-companion",
-    summons: [{ statBlock, name: `${druid.name}'s Wild Companion (${beast.name})`, initiative: "own" }],
+    summons: [
+      {
+        statBlock,
+        name: `${druid.name}'s Wild Companion (${beast.name})`,
+        initiative: "own",
+        companionKind: "familiar",
+        persistsAcrossScenes: true,
+        expiresOnLongRest: true,
+      },
+    ],
     d20: args.d20,
     solids: args.floor?.solids,
   })

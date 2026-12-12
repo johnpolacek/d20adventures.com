@@ -88,7 +88,7 @@ export function floorFromMetres(plan: FloorPlanInMetres): EncounterFloor {
   }
 }
 
-type Placeable = { id: string; name: string; type?: string; position?: Point; master?: { id: string; summoned?: true } }
+type Placeable = { id: string; name: string; type?: string; position?: Point; master?: { id: string; summonerId?: string; side?: "party" | "foe" | "none"; summoned?: true; dismissed?: true } }
 
 // The staged cast member who stands for a character: by id, or by first name where an older staging names its cast so.
 const stagedFor = (cast: readonly Staged[], character: Placeable): Staged | undefined =>
@@ -128,9 +128,12 @@ export function placeCharacters<T extends Placeable>(characters: readonly T[], f
     const staged = stagedFor(floor.cast, npc)
     if (staged) placed.set(npc.id, staged.at)
   }
-  // A creature a spell called, which no staging names, stands beside the one who called it.
+  // A creature a spell called, which no staging names, stands beside the one who called it. A familiar temporarily
+  // dismissed to its pocket dimension has no spot on the floor until recalled.
   for (const called of characters) {
-    const by = called.master?.summoned ? placed.get(called.master.id) : undefined
+    if (called.master?.dismissed) continue
+    const summonerId = called.master?.summoned ? (called.master.summonerId ?? called.master.id) : undefined
+    const by = summonerId ? placed.get(summonerId) : undefined
     if (by && !placed.has(called.id)) placed.set(called.id, standingRoom(floor.solids, [...placed.values()], by, by))
   }
   // Whether this encounter stages someone more than a space from where the last one did.
@@ -142,9 +145,11 @@ export function placeCharacters<T extends Placeable>(characters: readonly T[], f
   const partyMoved = heroes.some((hero) => restaged(hero.id))
   return characters.map((character) => {
     const { position: _, ...rest } = character
+    if (character.master?.dismissed) return rest as T
     const staged = placed.get(character.id)
     const stood = before?.standing.get(character.id)
-    const at = staged && stood && !restaged(character.id) && !(character.type === "pc" && partyMoved) ? stood : staged
+    const isPartyBound = character.type === "pc" || Boolean(character.master?.summoned && character.master.side === "party")
+    const at = staged && stood && !restaged(character.id) && !(isPartyBound && partyMoved) ? stood : staged
     return (at ? { ...rest, position: { x: at.x, y: at.y } } : rest) as T
   })
 }

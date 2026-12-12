@@ -8,6 +8,7 @@ import { inspirationAtEncounterEnd } from "../sheet/features"
 import { withHitPoints, withStartingHitPoints } from "../sheet/hit-points"
 import { rollInitiative } from "../sheet/initiative"
 import { spellEffectsAtEncounterEnd } from "../sheet/spell-effects"
+import { carrySummonsAcrossScenes } from "../sheet/summoned"
 import { roundTurns } from "../sheet/spell-rounds"
 import { authoredStory } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
@@ -130,7 +131,13 @@ function buildTransitionEncounterTurn(args: { turn: Turn; plan: AdventurePlan; a
     })
   })
 
-  let allCharacters: TurnCharacter[] = [...pcs, ...npcs]
+  const carriedSummons = carrySummonsAcrossScenes({
+    existingNpcs: (args.turn.characters as TurnCharacter[]).filter((c) => c.type === "npc"),
+    existingPlayers: (args.turn.characters as TurnCharacter[]).filter((c) => c.type === "pc"),
+    nextCharacters: [...pcs, ...npcs],
+    d20: rollD20,
+  })
+  let allCharacters: TurnCharacter[] = carriedSummons
   allCharacters = allCharacters.map(atRoundStart)
   allCharacters.sort((a, b) => (b.initiative ?? 0) - (a.initiative ?? 0))
 

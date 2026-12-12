@@ -172,13 +172,26 @@ export type SpellRules = {
   ended?: <T extends Bearer>(bearer: T, casterId: string) => T
 }
 
+/** Category of a summoned or bound companion. */
+export type CompanionKind = "familiar" | "steed" | "summon" | "companion"
+
 /**
  * A creature a spell brings into the encounter (`summons`): its stat block's id (./blocks), its name, and its turn.
  * "after" shares its caster's Initiative and takes its turn right after theirs, and "own" rolls its own. `waits`: it
  * takes no turn this round (Finger of Death's Zombie rises at the start of its caster's next turn). `beside`: it stands
  * beside this one, where it came from (the one Finger of Death killed), else beside its caster.
  */
-export type Summon = { statBlock: string; name: string; initiative: "after" | "own"; waits?: true; beside?: string; spellEffects?: readonly SpellEffect[] }
+export type Summon = {
+  statBlock: string
+  name: string
+  initiative: "after" | "own"
+  waits?: true
+  beside?: string
+  spellEffects?: readonly SpellEffect[]
+  companionKind?: CompanionKind
+  persistsAcrossScenes?: boolean
+  expiresOnLongRest?: boolean
+}
 
 /**
  * What one in a shape a spell gave keeps of themselves (./shape): their Intelligence, Wisdom and Charisma, where the

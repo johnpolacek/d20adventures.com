@@ -31,6 +31,7 @@ import { expireCoatings } from "../sheet/poisons"
 import { partyRest, playersChooseHitDice, restName } from "../sheet/rest"
 import { sideOf } from "../sheet/sides"
 import { roundTurns } from "../sheet/spell-rounds"
+import { expireSummonsOnLongRest } from "../sheet/summoned"
 import { authoredStory } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
 import { cleanStory, cleanStoryMetered, withoutSaidAgain } from "../story/clean"
@@ -328,14 +329,24 @@ export function createAdvanceTurn(ports: GmPorts) {
         isTransition && !returning && nextEncounter.rest
           ? partyRest(standing, nextEncounter.rest, rollDie, { hitDiceToSpend: playersChooseHitDice(standing), difficulty: adventure.difficulty })
           : undefined
-      const rested: StoryBeat[] = (rest?.rested ?? []).map(({ id, facts }) => ({
+      const longRestedIds =
+        rest && nextEncounter.rest === "long"
+          ? new Set(standing.filter((c) => c.type === "pc" && !isDead(c) && c.hitPoints > 0).map((c) => c.id))
+          : undefined
+      const expiredOnRest = rest && longRestedIds?.size ? expireSummonsOnLongRest(rest.characters, longRestedIds) : undefined
+      const restedEntries = (rest?.rested ?? []).map((entry) => {
+        const extra = (expiredOnRest?.expired ?? []).filter((item) => item.summonerId === entry.id).map((item) => item.fact)
+        return extra.length ? { ...entry, facts: [...entry.facts, ...extra] } : entry
+      })
+      const rested: StoryBeat[] = restedEntries.map(({ id, facts }) => ({
         kind: "feature",
         by: { step: "intro", character: id },
         character: id,
         name: restName(nextEncounter.rest ?? "short"),
         text: facts.join(" "),
       }))
-      const beforeRound = rest?.characters ?? standing
+      const restedCharacters = expiredOnRest?.characters ?? rest?.characters ?? standing
+      const beforeRound = isTransition && rest ? restedCharacters.filter((character) => !character.fled) : restedCharacters
       // Within the encounter, as the round ends, lasting spells and ground hazards do what they do at a turn's end or start
       // (Acid Arrow's burn, Spirit Guardians, fire/acid surfaces, timed surface decay), told after the round's story.
       const turned = isTransition

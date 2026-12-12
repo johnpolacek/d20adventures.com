@@ -54,12 +54,27 @@ export type Effect = z.infer<typeof effectSchema>
 export const shapeSchema = z.object({ form: z.string(), hours: z.number().int().min(1), spell: z.string().optional(), by: z.string().optional() })
 export type Shape = z.infer<typeof shapeSchema>
 
+/** Kind of summoned or bound companion carried by a character (`master.companionKind`). */
+export const companionKindSchema = z.enum(["familiar", "steed", "summon", "companion"])
+export type CompanionKind = z.infer<typeof companionKindSchema>
+
 /**
  * Whom a creature acts for, by a spell: the one who called it (Summon Dragon, `summoned`) or dominates it (Dominate
  * Person), the spell, and the side that puts it on while the spell lasts (../sheet/sides). One summoned is gone when the
- * spell ends, and one dominated is its own again.
+ * spell ends, and one dominated is its own again. Persistent companions (`persistsAcrossScenes`) travel with their
+ * summoner across encounters until dismissed, killed, or expired by a Long Rest (`expiresOnLongRest`).
  */
-export const masterSchema = z.object({ id: z.string(), spell: z.string(), side: z.enum(["party", "foe", "none"]), summoned: z.literal(true).optional() })
+export const masterSchema = z.object({
+  id: z.string(),
+  spell: z.string(),
+  side: z.enum(["party", "foe", "none"]),
+  summoned: z.literal(true).optional(),
+  summonerId: z.string().optional(),
+  companionKind: companionKindSchema.optional(),
+  persistsAcrossScenes: z.boolean().optional(),
+  expiresOnLongRest: z.boolean().optional(),
+  dismissed: z.literal(true).optional(),
+})
 export type Master = z.infer<typeof masterSchema>
 
 export const baseCharacterSchema = z.object({

@@ -37,7 +37,7 @@ export const summonDragon: SpellRules = {
   spells: ["summon-dragon"],
   choice: { values: ["acid", "cold", "fire", "lightning", "poison"], field: "damageType", words: "the Resistance its spirit shares with the caster, and its breath's damage type" },
   held: { byCaster: true, resistances: (effect) => (effect.choice ? [effect.choice as DamageTypeId] : []) },
-  summons: (cast) => [{ statBlock: blockFor(cast), name: "Draconic Spirit", initiative: "after" }],
+  summons: (cast) => [{ statBlock: blockFor(cast), name: "Draconic Spirit", initiative: "after", companionKind: "summon", persistsAcrossScenes: true }],
   // When cast without Concentration (Draconic Sorcery Dragon Companion, 1-minute duration), the spirit vanishes once the
   // caster's 10-round summon-dragon effect expires (and the caster is not concentrating on summon-dragon).
   round: (round, was) => {
@@ -61,7 +61,15 @@ export const giantInsect: SpellRules = {
   spells: ["giant-insect"],
   choice: { values: ["spider", "centipede", "wasp"], field: "spellChoice", words: "the insect it calls" },
   held: { byCaster: true },
-  summons: (cast) => [{ statBlock: blockFor(cast), name: `Giant ${(cast.choice ?? "spider")[0].toUpperCase()}${(cast.choice ?? "spider").slice(1)}`, initiative: "after" }],
+  summons: (cast) => [
+    {
+      statBlock: blockFor(cast),
+      name: `Giant ${(cast.choice ?? "spider")[0].toUpperCase()}${(cast.choice ?? "spider").slice(1)}`,
+      initiative: "after",
+      companionKind: "summon",
+      persistsAcrossScenes: true,
+    },
+  ],
   idle: DODGES,
 }
 
@@ -73,7 +81,11 @@ export const giantInsect: SpellRules = {
 export const animateObjects: SpellRules = {
   spells: ["animate-objects"],
   held: { byCaster: true },
-  summons: (cast) => Array.from({ length: Math.max(1, cast.casting.modifier) }, (_, index): Summon => ({ statBlock: blockFor(cast), name: `Animated Object ${index + 1}`, initiative: "after" })),
+  summons: (cast) =>
+    Array.from(
+      { length: Math.max(1, cast.casting.modifier) },
+      (_, index): Summon => ({ statBlock: blockFor(cast), name: `Animated Object ${index + 1}`, initiative: "after", companionKind: "summon", persistsAcrossScenes: false })
+    ),
   idle: "it takes the Dodge action and moves only to avoid harm",
 }
 
@@ -88,7 +100,7 @@ export const findSteed: SpellRules = {
   summons: (cast) => {
     for (const steed of cast.everyone())
       if ((steed as Bound).master?.summoned && (steed as Bound).master?.spell === cast.spell.id && (steed as Bound).master?.id === cast.caster.id) cast.put({ ...steed, fled: true })
-    return [{ statBlock: blockFor(cast), name: "Otherworldly Steed", initiative: "after" }]
+    return [{ statBlock: blockFor(cast), name: "Otherworldly Steed", initiative: "after", companionKind: "steed", persistsAcrossScenes: true }]
   },
   // The steed is gone once its caster dies.
   round: (round, was) => {
@@ -131,8 +143,10 @@ export const findFamiliar: SpellRules = {
     const had = cast
       .everyone()
       .find((other) => (other as Bound).master?.summoned && (other as Bound).master?.spell === cast.spell.id && (other as Bound).master?.id === cast.caster.id && !(other as Bound).fled)
-    if (!had) return [{ statBlock, name: `${cast.caster.name}'s Familiar`, initiative: "own" }]
-    cast.put({ ...had, statBlock } as typeof had)
+    if (!had) return [{ statBlock, name: `${cast.caster.name}'s Familiar`, initiative: "own", companionKind: "familiar", persistsAcrossScenes: true }]
+    const hadMaster = (had as Bound).master
+    const recalledMaster = hadMaster?.dismissed ? (({ dismissed: _, ...rest }) => rest)(hadMaster) : hadMaster
+    cast.put({ ...had, statBlock, ...(recalledMaster ? { master: recalledMaster } : {}) } as typeof had)
     cast.facts.push(`${had.name} takes a new form.`)
     return []
   },
@@ -150,7 +164,7 @@ export const fingerOfDeath: SpellRules = {
     cast.targets.flatMap((id): Summon[] => {
       const fallen = cast.find(id)
       return fallen && isDead(fallen) && (fallen.sheet ? true : ownBlockOf(fallen)?.type === "humanoid")
-        ? [{ statBlock: "zombie", name: `Zombie of ${fallen.name}`, initiative: "own", waits: true, beside: id }]
+        ? [{ statBlock: "zombie", name: `Zombie of ${fallen.name}`, initiative: "own", waits: true, beside: id, companionKind: "summon", persistsAcrossScenes: true }]
         : []
     }),
 }
@@ -172,6 +186,9 @@ export const animateDead: SpellRules = {
       statBlock: kind,
       name: count === 1 ? `${cast.caster.name}'s ${label}` : `${cast.caster.name}'s ${label} ${index + 1}`,
       initiative: "own",
+      companionKind: "summon",
+      persistsAcrossScenes: true,
+      expiresOnLongRest: true,
     }))
   },
   idle: "it takes the Dodge action and moves only to avoid harm",

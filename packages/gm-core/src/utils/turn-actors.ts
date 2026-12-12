@@ -21,7 +21,17 @@ export type ActorLike = {
   // The roll asked for (../validations/roll-requirement-schema). Only a Death Saving Throw is read here.
   rollRequired?: unknown
   // Whom a spell binds the character to act for (../types/character `master`).
-  master?: { id: string }
+  master?: {
+    id: string
+    spell?: string
+    side?: "party" | "foe" | "none"
+    summoned?: true
+    summonerId?: string
+    companionKind?: "familiar" | "steed" | "summon" | "companion"
+    persistsAcrossScenes?: boolean
+    expiresOnLongRest?: boolean
+    dismissed?: true
+  }
 }
 
 // What the three tests below read. Dead, down and dying are three things.
@@ -34,6 +44,7 @@ type Standing = {
   spellEffects?: readonly { spell?: string; away?: true }[]
   conditions?: readonly { id: string }[]
   deathSaves?: { successes?: number; failures?: number; stable?: true }
+  master?: { id?: string; dismissed?: true }
 }
 
 // An AI-controlled companion: a PC the server plays automatically. Its userId
@@ -60,12 +71,17 @@ export function isDead(character: Standing): boolean {
   return character.dead === true
 }
 
+/** Temporarily dismissed into a pocket dimension (Find Familiar). Stays on the turn to be recalled, but is not on the floor and takes no turn. */
+export function isDismissed(character: Standing): boolean {
+  return character.master?.dismissed === true
+}
+
 /**
- * Not in the encounter: fled, gone for good, or away for now (`isAway`). Neither is a condition. Every rule of who is
- * here reads this. Only the end of a round reads `fled` alone, to let go of those who left for good.
+ * Not in the encounter: fled, gone for good, temporarily dismissed, or away for now (`isAway`). Neither is a condition.
+ * Every rule of who is here reads this. Only the end of a round reads `fled` alone, to let go of those who left for good.
  */
 export function hasFled(character: Standing): boolean {
-  return character.fled === true || isAway(character)
+  return character.fled === true || isAway(character) || isDismissed(character)
 }
 
 /** Away for now: a spell has taken them out of the encounter until it ends (Banishment, Maze), marked on its effect as `away`. They come back to the place they left. */

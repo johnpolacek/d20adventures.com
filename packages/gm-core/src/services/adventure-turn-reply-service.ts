@@ -13,6 +13,7 @@ import { resolvePuzzleAttempt } from "../sheet/puzzles"
 import { heard } from "../sheet/hiding"
 import { ordered } from "../sheet/reactions"
 import { hasLongRestBeat, partyRest, playersChooseHitDice, restName, restRefused } from "../sheet/rest"
+import { expireSummonsOnLongRest } from "../sheet/summoned"
 import type { Sheet } from "../sheet/sheet"
 import type { Lighting } from "../sheet/sight"
 import type { TurnEffect } from "../sheet/turn-effect"
@@ -307,8 +308,17 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     // On a Short Rest each player chooses their own hero's Hit Point Dice as it ends (../sheet/rest `hitDiceOffered`).
     const restAdventure = effectiveRest ? await ports.store.getAdventure({ adventureId: turn.adventureId }) : null
     const resting = effectiveRest ? partyRest(characters, effectiveRest, rollDie, { hitDiceToSpend: playersChooseHitDice(characters), difficulty: restAdventure?.difficulty }) : undefined
-    if (resting) characters = resting.characters
-    const restBeats: StoryBeat[] = (resting?.rested ?? []).map(({ id, facts }) => ({
+    const longRestedIds =
+      resting && effectiveRest === "long"
+        ? new Set(characters.filter((c) => c.type === "pc" && !c.dead && c.hitPoints > 0).map((c) => c.id))
+        : undefined
+    const expiredOnRest = resting && longRestedIds?.size ? expireSummonsOnLongRest(resting.characters, longRestedIds) : undefined
+    if (resting) characters = expiredOnRest?.characters ?? resting.characters
+    const restedEntries = (resting?.rested ?? []).map((entry) => {
+      const extra = (expiredOnRest?.expired ?? []).filter((item) => item.summonerId === entry.id).map((item) => item.fact)
+      return extra.length ? { ...entry, facts: [...entry.facts, ...extra] } : entry
+    })
+    const restBeats: StoryBeat[] = restedEntries.map(({ id, facts }) => ({
       kind: "feature",
       by: { step: "reply", character: args.characterId },
       character: id,
