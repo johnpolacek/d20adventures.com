@@ -531,7 +531,7 @@ export function castCost(
   if (!known) return { problem: `${name} is not a spell ${character.name ?? "this character"} can cast.` }
   // A class feature that bars casting while it lasts (Rage) bars every spell, a cantrip too.
   // So does a shape a spell gave that keeps no spellcasting (./shape: Polymorph).
-  const barred = classCastingBar(character, known.spell) ?? shapeBarsCasting(character) ?? spellBarsCasting(character) ?? spellRule(known.spell.id)?.barred?.(character, known.spell)
+  const barred = classCastingBar(character, known.spell) ?? shapeBarsCasting(character) ?? spellBarsCasting(character, known.spell) ?? spellRule(known.spell.id)?.barred?.(character, known.spell)
   if (barred) return { problem: barred }
   if (known.item && (known.itemOnly || fromItem)) {
     const paid = itemCastCost(known.item, known.spell, slot)
@@ -1187,6 +1187,17 @@ export function castSpell<T extends Castee>(args: {
       const passed = rule?.passes?.(target, saveCtx)
       if (passed) {
         facts.push(passed)
+        continue
+      }
+      // One who fails automatically without rolling (Blight on a Plant creature).
+      const autoFailed = rule?.fails?.(target)
+      if (autoFailed) {
+        if (rolled) {
+          const dealt = hurt(id, rolled, (taken) => taken)
+          facts.push(`${autoFailed} Takes ${dealt?.amount ?? 0} ${dealt?.type ?? ""} damage. ${standing(find(id) as T, dealt?.fate)}`.replace("  ", " "))
+        } else facts.push(autoFailed)
+        for (const link of spell.conditions ?? []) if (now(link) && link.trigger === "failed-save" && link.save === index) give(id, link.condition)
+        rule?.failedSave?.(context, target)
         continue
       }
       const against = (spell.conditions ?? []).filter((link) => link.trigger === "failed-save" && link.save === index).map((link) => link.condition)

@@ -171,8 +171,15 @@ export const spellResistances = (character: Bearer): DamageTypeId[] => {
   return [...new Set([...fromSpells, ...fromPotions])]
 }
 
-/** Damage types a character is immune to while a spell is on them (./spell-rules `damageImmunities`): Mind Blank's Psychic. */
-export const spellDamageImmunities = (character: Bearer): DamageTypeId[] => [...new Set(effectsOf(character).flatMap(({ spell }) => heldRule(spell.id)?.damageImmunities ?? []))]
+/** Damage types a character is immune to while a spell is on them (./spell-rules `damageImmunities`): Mind Blank's Psychic, Silence's Thunder. */
+export const spellDamageImmunities = (character: Bearer): DamageTypeId[] => [
+  ...new Set(
+    effectsOf(character).flatMap(({ effect, spell }) => {
+      const imm = heldRule(spell.id)?.damageImmunities
+      return typeof imm === "function" ? imm(effect) : (imm ?? [])
+    })
+  ),
+]
 
 /** What a character's spells take from each of their D20 Tests (./spell-rules `d20Less`): Raise Dead's −4, easing by 1 each Long Rest. */
 export const d20PenaltyFromSpells = (character: Bearer): number => effectsOf(character).reduce((sum, { effect, spell }) => sum + (heldRule(spell.id)?.d20Less?.(effect) ?? 0), 0)
@@ -188,10 +195,18 @@ export const stillBySpell = (character: Bearer): boolean =>
     return typeof sz === "function" ? sz(effect) : !!sz
   })
 
-/** Whether a spell on a character bars them from casting spells or taking the Magic action (Befuddlement). */
-export const spellBarsCasting = (character: Bearer): string | undefined => {
-  const found = effectsOf(character).find(({ spell }) => !!heldRule(spell.id)?.barsCasting)
-  return found ? `${character.name ?? "This character"} is affected by ${found.spell.name} and cannot cast spells or take the Magic action.` : undefined
+/** Whether a spell on a character bars them from casting this spell (Befuddlement, Silence on Verbal spells). */
+export const spellBarsCasting = (character: Bearer, spell?: Spell): string | undefined => {
+  const found = effectsOf(character).find(({ spell: held }) => !!heldRule(held.id)?.barsCasting)
+  if (found) return `${character.name ?? "This character"} is affected by ${found.spell.name} and cannot cast spells or take the Magic action.`
+  if (spell?.components?.verbal) {
+    const silenced = effectsOf(character).find(({ effect, spell: held }) => {
+      const rule = heldRule(held.id)?.barsVerbalCasting
+      return typeof rule === "function" ? rule(effect) : !!rule
+    })
+    if (silenced) return `${character.name ?? "This character"} is inside ${silenced.spell.name} and cannot cast a spell with a Verbal component.`
+  }
+  return undefined
 }
 
 /** Whether a spell on a character blocks Divination, scrying, thought-reading, and magical location detection (Mind Blank, Nondetection). */
@@ -457,8 +472,9 @@ export function markDamage(attackerId: string | undefined, target: Bearer, die?:
 /** Advantage and Disadvantage that lasting spells put on an attack roll: Faerie Fire and Guiding Bolt on the one attacked, Vicious Mockery on the attacker. */
 export function attackModesFromSpells(attacker: Bearer, target: Bearer): ModeSource[] {
   const found: ModeSource[] = []
-  for (const { spell } of effectsOf(target)) {
-    const side = heldRule(spell.id)?.attacked
+  for (const { effect, spell } of effectsOf(target)) {
+    const rawSide = heldRule(spell.id)?.attacked
+    const side = typeof rawSide === "function" ? rawSide(effect) : rawSide
     if (side) found.push({ mode: side, from: spell.name })
     // By who attacks: Protection from Evil and Good against a Fiend.
     const from = heldRule(spell.id)?.attackedFrom?.(attacker)
@@ -475,9 +491,11 @@ export function attackModesFromSpells(attacker: Bearer, target: Bearer): ModeSou
 
 /** Everyone after an attack roll, with the spells it used up: one that is for the next attack only is spent by it, and Sanctuary ends on its bearer when they attack. */
 export function afterAttackRoll<T extends Bearer>(characters: readonly T[], attackerId: string, targetId: string): T[] {
-  const once = (side: "attacked" | "attacks") => (effect: SpellEffect) =>
-    (!!heldRule(effect.spell)?.once && !!heldRule(effect.spell)?.[side]) ||
-    (side === "attacks" && effect.spell === "ray-of-enfeeblement" && effect.choice === "glancing")
+  const once = (side: "attacked" | "attacks") => (effect: SpellEffect) => {
+    const rule = heldRule(effect.spell)
+    const onAttack = side === "attacks" && (typeof rule?.endsOnAttack === "function" ? rule.endsOnAttack(effect) : !!rule?.endsOnAttack)
+    return (!!rule?.once && !!rule?.[side]) || onAttack
+  }
   return characters.map((character) => {
     if (character.id === targetId) return strip(character, once("attacked"))
     if (character.id === attackerId) return endOnOffense(strip(character, once("attacks"))).character

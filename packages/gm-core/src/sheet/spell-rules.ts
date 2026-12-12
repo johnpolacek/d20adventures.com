@@ -86,6 +86,8 @@ export type SpellRules = {
   savedAtCast?: (save: NonNullable<Spell["saves"]>[number], again: boolean, later: boolean) => boolean
   /** A creature that succeeds without rolling, in words for the game master: Sleep's "creatures that don't sleep", Enthrall while fighting. */
   passes?: (target: Roller, context?: { caster: Castee; everyone: readonly Castee[]; inCombat?: boolean }) => string | undefined
+  /** A creature that automatically fails the save without rolling (Blight on a Plant creature). */
+  fails?: (target: Roller) => string | undefined
   /** Advantage or Disadvantage the spell itself puts on a target's save: Shatter on a Construct, Charm/Dominate while fighting. */
   saveModes?: (target: Roller, context?: { caster: Castee; everyone: readonly Castee[]; inCombat?: boolean }) => ModeSource[]
   /** What a failed save does beyond the conditions and damage of the data: Heat Metal's drop. */
@@ -270,8 +272,8 @@ export type HeldRules = {
   byCaster?: true
   /** The number the effect holds, by the slot: Mirror Image's three duplicates. */
   amount?: (slot: number) => number
-  /** Advantage or Disadvantage on attack rolls against its bearer. */
-  attacked?: "advantage" | "disadvantage"
+  /** Advantage or Disadvantage on attack rolls against its bearer, or conditional on the held effect (Irresistible Dance). */
+  attacked?: "advantage" | "disadvantage" | ((effect: SpellEffect) => "advantage" | "disadvantage" | undefined)
   /** Advantage or Disadvantage on its bearer's own attack rolls: Foresight's Advantage. */
   attacks?: "advantage" | "disadvantage"
   /** Advantage or Disadvantage on its bearer's own attack rolls, depending on the held effect or target (Bestow Curse, Ray of Enfeeblement). */
@@ -282,6 +284,8 @@ export type HeldRules = {
   attackedFrom?: (attacker: Bearer) => "advantage" | "disadvantage" | undefined
   /** It is spent by the next attack roll it changes. */
   once?: true
+  /** Ends on the bearer's next attack roll when this returns true (Ray of Enfeeblement's glancing Disadvantage). */
+  endsOnAttack?: true | ((effect: SpellEffect) => boolean)
   /** What it takes from its bearer's Armor Class: Slow's 2. */
   armorClassLess?: number
   /** Saves its bearer makes with Advantage: Haste on Dexterity. "death" is a Death Saving Throw. */
@@ -302,6 +306,8 @@ export type HeldRules = {
   revealsInvisibleToCaster?: true
   /** Its bearer cannot cast spells or take the Magic action while held (Befuddlement). */
   barsCasting?: true
+  /** Its bearer cannot cast spells that include a Verbal component while held (Silence). */
+  barsVerbalCasting?: true | ((effect: SpellEffect) => boolean)
   /** Light shed by the spell's bearer (radius in feet): Shining Smite (5/5), Faerie Fire / Starry Wisp (0/10). */
   light?: { bright: number; dim: number }
   /** Turn count for an instantaneous spell whose text states a brief rider duration (Chill Touch, Ray of Frost, Shocking Grasp, Starry Wisp). */
@@ -322,8 +328,8 @@ export type HeldRules = {
   retaliate?: (effect: SpellEffect) => { dice: string; type: DamageTypeId; reach: number; meleeOnly?: true } | undefined
   /** Blocks Divination, scrying, thought-reading, and magical location detection (Mind Blank, Nondetection). */
   blocksDivination?: true
-  /** Damage types its bearer is immune to: Mind Blank's Psychic. Read in ./attack `defensesOf`. */
-  damageImmunities?: readonly DamageTypeId[]
+  /** Damage types its bearer is immune to: Mind Blank's Psychic, Silence's Thunder. Read in ./attack `defensesOf`. */
+  damageImmunities?: readonly DamageTypeId[] | ((effect: SpellEffect) => readonly DamageTypeId[])
   /**
    * The first time its bearer would drop to 0 hit points they drop to 1 instead, and an effect that would kill them
    * outright without damage is negated, and either way it ends: Death Ward (./death `withDamage`).

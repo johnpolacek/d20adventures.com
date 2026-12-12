@@ -86,7 +86,7 @@ export const polymorph: SpellRules = {
     if (held?.spell !== "polymorph" || (bearer.tempHitPoints ?? 0) > 0) return undefined
     const freed = spellEnded(bearer, (spell) => spell === "polymorph")
     const caster = held.by ? characters.find((c) => c.id === held.by) : undefined
-    const ended = caster && caster.concentration?.spell === "polymorph" ? endConcentration(characters.map((c) => (c.id === bearer.id ? freed : c)), caster.id).characters : undefined
+    const ended = caster?.id && caster.concentration?.spell === "polymorph" ? endConcentration(characters.map((c) => (c.id === bearer.id ? freed : c)), caster.id).characters : undefined
     const afterCaster = ended && caster ? ended.find((c) => c.id === caster.id) : undefined
     return {
       bearer: freed,

@@ -38,6 +38,8 @@ import { spiritGuardians } from "./spirit-guardians"
 import { spiritualWeapon } from "./spiritual-weapon"
 import { summons } from "./summons"
 import { divineWord, powerWordKill, powerWordStun } from "./thresholds"
+import { toldControlSpells } from "./told-control"
+import { toldDamageSpells } from "./told-damage"
 import { turnBurns } from "./turn-burns"
 import { arcaneSword, flameBlade, flamingSphere, produceFlame, sunbeam } from "./used-again"
 import { vampiricTouch } from "./vampiric-touch"
@@ -155,6 +157,8 @@ export const spellMechanics = (): readonly SpellRules[] => [
   ...conjures,
   ...mobilitySpells,
   ...combatUtilitySpells,
+  ...toldDamageSpells,
+  ...toldControlSpells,
 ]
 
 useSpellMechanics(spellMechanics)

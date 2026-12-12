@@ -92,16 +92,18 @@ export function autoPicks(offer: PicksOffer, level: number, known: readonly stri
   }
   // An option's free cast of a spell the engine runs in full comes first, then an option for a cantrip the hero knows,
   // then a free cast of a spell run only in part: a familiar called out of a fight is worth less than a stronger blast.
-  const frees = (id: string, label: "run" | "partly") =>
+  const frees = (id: string, label: "run" | "partly", combatOnly = false) =>
     (classFeatureById.get(offer.feature.id)?.options?.find((option) => option.id === id)?.freeCast ?? []).some((cast) => {
       const spell = spellById.get(cast.spell)
-      return !!spell && spellLabel(spell) === label
+      if (!spell || spellLabel(spell) !== label) return false
+      if (!combatOnly) return true
+      return !["minute", "hour"].includes(spell.castingTime.unit) && !!(spell.ac || spell.healing || spell.damage)
     })
   const rank = (id: string) => {
     const option = offer.options.find((each) => each.id === id)
-    if (frees(id, "run")) return 0
+    if (frees(id, "run", true)) return 0
     if (option?.cantrips) return 1
-    if (frees(id, "partly")) return 1.5
+    if (frees(id, "run") || frees(id, "partly")) return 1.5
     if (option?.feats) return 3
     const order = METAMAGIC_ORDER.indexOf(id)
     return 2 + (order < 0 ? 0 : order / 100)

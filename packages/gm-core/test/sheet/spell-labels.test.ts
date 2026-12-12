@@ -47,8 +47,8 @@ test("every spell is named as run, partly run or told, and the count by label", 
     for (const each of list) found[spellLabel(each)] += 1
     return found
   }
-  assert.deepEqual(count(spells), { run: 187, partly: 4, told: 148 })
-  assert.deepEqual(count(spells.filter((each) => each.level <= 3)), { run: 125, partly: 2, told: 56 })
+  assert.deepEqual(count(spells), { run: 203, partly: 4, told: 132 })
+  assert.deepEqual(count(spells.filter((each) => each.level <= 3)), { run: 128, partly: 2, told: 53 })
   // Each spell named is one of the SRD's, and named once.
   const named = namedSpellIds()
   assert.deepEqual(
@@ -75,10 +75,10 @@ test("a spell cast right after a hit is off the turn's menu, since it rides the 
 })
 
 test("a told spell spends its cost and holds Concentration, and the engine rolls nothing for it", () => {
-  // Storm of Vengeance is told: no save is made and no one is hurt, but Lyra concentrates on it.
-  const cast = castSpell({ characters: [lyra, bandit], casterId: "lyra", spell: spell("storm-of-vengeance"), targets: ["bandit"], d20: falls(1), roll: falls(10, 10) })
+  // Detect Magic is told: no save is made and no one is hurt, but Lyra concentrates on it.
+  const cast = castSpell({ characters: [lyra, bandit], casterId: "lyra", spell: spell("detect-magic"), targets: ["bandit"], d20: falls(1), roll: falls(10, 10) })
   assert.deepEqual([cast.saves.length, cast.harm.length, cast.facts, find(cast.characters, "bandit").hitPoints], [0, 0, [], 11])
-  assert.equal(find(cast.characters, "lyra").concentration?.spell, "storm-of-vengeance")
+  assert.equal(find(cast.characters, "lyra").concentration?.spell, "detect-magic")
   // Sanctuary is told: the one warded makes no save.
   assert.equal(castSpell({ characters: [milos, lyra], casterId: "milos", spell: spell("sanctuary"), targets: ["lyra"], d20: falls(1), roll: falls() }).saves.length, 0)
 })

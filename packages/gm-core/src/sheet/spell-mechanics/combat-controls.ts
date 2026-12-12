@@ -117,6 +117,7 @@ export const rayOfEnfeeblement: SpellRules = {
     checkModes: (effect, check) =>
       effect.choice !== "glancing" && isStrengthTest(check) ? [{ mode: "disadvantage", from: "Ray of Enfeeblement" }] : [],
     attacksAgainst: (effect) => (effect.choice === "glancing" ? "disadvantage" : "disadvantage"),
+    endsOnAttack: (effect) => effect.choice === "glancing",
     weaponDamage: (effect) => (effect.choice !== "glancing" ? { dice: "1d8", subtract: true } : undefined),
   },
 }

@@ -196,7 +196,7 @@ export const dispelEvilAndGood: SpellRules = {
       if (!DISPEL_TYPES.includes(kindOf(target))) {
         cast.facts.push(`${target.name} is not a Celestial, Elemental, Fey, Fiend, or Undead, so Dismissal does not take them.`)
       } else {
-        const thrown = cast.save(target, "cha", { banished: true })
+        const thrown = cast.save(target, "cha", { conditions: ["incapacitated"] })
         if (thrown.success) {
           cast.facts.push(`${target.name} SUCCEEDS on the Charisma saving throw against ${cast.caster.name}'s Dismissal (${thrown.total} against DC ${thrown.dc}) and stays.`)
         } else {
