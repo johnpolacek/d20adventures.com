@@ -1,11 +1,14 @@
 import { type DamageTypeId, damageTypeIds } from "@d20/srd"
-import { rollDamage } from "../attack"
+import { isDead, isDown } from "../../utils/turn-actors"
+import { damageTaken, defensesOf, rollDamage } from "../attack"
 import type { Roller } from "../check"
-import { withoutCondition } from "../conditions"
-import { withHealing } from "../death"
+import { conditionName, withoutCondition } from "../conditions"
+import { afterHarm, withDamage, withHealing } from "../death"
 import type { ConditionChange } from "../harm"
-import { spellEnded } from "../spell-effects"
-import type { SpellRules } from "../spell-rules"
+import { placedOf, type Point, between, within } from "../space"
+import { endConcentration, spellEnded } from "../spell-effects"
+import type { Bearer, SpellRules } from "../spell-rules"
+import type { Castee } from "../spells"
 import { creatureTypeOf } from "./enchantments"
 
 /**
@@ -41,10 +44,13 @@ export const protectionFromPoison: SpellRules = {
 }
 
 /**
- * Mind Blank: "Immunity to Psychic damage and the Charmed condition." What it hides from sensing, reading thoughts,
- * detecting and scrying is the game master's.
+ * Mind Blank: "Immunity to Psychic damage and the Charmed condition", plus immunity to emotion/alignment sensing,
+ * thought-reading, magical location detection, scrying, and mind-controlling Divination spells (`blocksDivination`).
  */
-export const mindBlank: SpellRules = { spells: ["mind-blank"], held: { immunities: ["charmed"], damageImmunities: ["psychic"] } }
+export const mindBlank: SpellRules = {
+  spells: ["mind-blank"],
+  held: { immunities: ["charmed"], damageImmunities: ["psychic"], blocksDivination: true },
+}
 
 /**
  * Heroes' Feast: each who partakes has "Resistance to Poison damage, and it has Immunity to the Frightened and Poisoned
@@ -88,46 +94,136 @@ export const foresight: SpellRules = {
 
 /**
  * Fire Shield: "The warm shield grants you Resistance to Cold damage, and the chill shield grants you Resistance to
- * Fire damage", as its caster chooses. Its flames on one who hits it in melee, and its light, are the game master's.
+ * Fire damage", sheds 10 ft Bright Light and 10 ft Dim Light, and whenever a creature within 5 feet hits you with a
+ * melee attack roll it takes 2d8 Fire (warm) or 2d8 Cold (chill) damage.
  */
 export const fireShield: SpellRules = {
   spells: ["fire-shield"],
   choice: { values: ["warm", "chill"], field: "spellChoice", words: "the warm shield, which resists Cold, or the chill shield, which resists Fire" },
-  held: { resistances: (effect) => (effect.choice === "chill" ? ["fire"] : ["cold"]) },
+  held: {
+    resistances: (effect) => (effect.choice === "chill" ? ["fire"] : ["cold"]),
+    light: { bright: 10, dim: 20 },
+    retaliate: (effect) => ({ dice: "2d8", type: effect.choice === "chill" ? "cold" : "fire", reach: 5, meleeOnly: true }),
+  },
+  damaged: ({ bearer, characters, by, roll, melee }) => {
+    if (!melee || !by || !roll || by === bearer.id) return undefined
+    const effect = bearer.spellEffects?.find((e) => e.spell === "fire-shield")
+    const attacker = characters.find((c) => c.id === by)
+    if (!effect || !attacker || isDead(attacker)) return undefined
+    const from = placedOf(bearer as Bearer & { position?: Point })
+    const to = placedOf(attacker as Bearer & { position?: Point })
+    if (from && to && !within(from, to, 5)) return undefined
+    const type: DamageTypeId = effect.choice === "chill" ? "cold" : "fire"
+    const rolled = rollDamage([{ dice: "2d8", type }], roll)
+    const taken = damageTaken(rolled, defensesOf(attacker as Roller))
+    const struck = withDamage(attacker as Parameters<typeof withDamage>[0], taken, { types: [type] })
+    const afterAttacker = afterHarm(struck.character) as typeof attacker
+    return {
+      bearer,
+      others: [afterAttacker],
+      facts: [`${bearer.name ?? "The caster"}'s Fire Shield erupts on ${attacker.name ?? "the attacker"} for ${taken} ${type} damage.`],
+    }
+  },
 }
 
 // "Aberrations, Celestials, Elementals, Fey, Fiends, or Undead", and Dispel Evil and Good's five without Aberrations.
 const OTHERWORLDLY = ["aberration", "celestial", "elemental", "fey", "fiend", "undead"]
+const DISPEL_TYPES = OTHERWORLDLY.slice(1)
 const kindOf = (attacker: Parameters<typeof creatureTypeOf>[0]) => creatureTypeOf(attacker as Roller)
 
 /**
- * Protection from Evil and Good: "Creatures of those types have Disadvantage on attack rolls against the target." That
- * it cannot be possessed, Charmed or Frightened by them, and its Advantage on a new save against such an effect, are
- * the game master's: the engine does not know what kind of creature gave a condition.
+ * Protection from Evil and Good: Aberrations, Celestials, Elementals, Fey, Fiends, and Undead have Disadvantage on
+ * attack rolls against the target; the target cannot be possessed, Charmed, or Frightened by them; and if already
+ * affected by such a creature, the target has Advantage on new saving throws against that effect.
  */
 export const protectionFromEvilAndGood: SpellRules = {
   spells: ["protection-from-evil-and-good"],
-  held: { attackedFrom: (attacker) => (OTHERWORLDLY.includes(kindOf(attacker)) ? "disadvantage" : undefined) },
+  held: {
+    attackedFrom: (attacker) => (OTHERWORLDLY.includes(kindOf(attacker)) ? "disadvantage" : undefined),
+    shutsOut: (condition, _spell, _effect, source) =>
+      !!source && (condition === "charmed" || condition === "frightened") && OTHERWORLDLY.includes(kindOf(source)),
+    saveAdvantageAgainstFrom: (against, character, present) => {
+      if (!present || !against.some((id) => id === "charmed" || id === "frightened")) return false
+      return (character.conditions ?? []).some((entry) => {
+        if ((entry.id !== "charmed" && entry.id !== "frightened") || !against.includes(entry.id) || !entry.source) return false
+        const giver = present.find((other) => other.id === entry.source)
+        return !!giver && OTHERWORLDLY.includes(kindOf(giver))
+      })
+    },
+  },
 }
 
 /**
- * Dispel Evil and Good: "Celestials, Elementals, Fey, Fiends, and Undead have Disadvantage on attack rolls against
- * you." Break Enchantment and Dismissal, which end it, are the game master's.
+ * Dispel Evil and Good: Celestials, Elementals, Fey, Fiends, and Undead have Disadvantage on attack rolls against you.
+ * As a Magic action (`castAgain`), end the spell early for:
+ * - Break Enchantment: end Charmed/Frightened imposed by those creature types on a touched target.
+ * - Dismissal: target one creature of those types within 5 feet; on a failed Charisma save, banish it to its home plane.
  */
 export const dispelEvilAndGood: SpellRules = {
   spells: ["dispel-evil-and-good"],
-  held: { attackedFrom: (attacker) => (OTHERWORLDLY.slice(1).includes(kindOf(attacker)) ? "disadvantage" : undefined) },
+  choice: {
+    values: ["break-enchantment", "dismissal"],
+    field: "spellChoice",
+    words: "whether to use Break Enchantment or Dismissal when ending Dispel Evil and Good",
+  },
+  held: { byCaster: true, attackedFrom: (attacker) => (DISPEL_TYPES.includes(kindOf(attacker)) ? "disadvantage" : undefined) },
+  again: { takes: "action" },
   savedAtCast: () => false,
+  usedAgain: (cast) => {
+    const mode = cast.choice === "dismissal" ? "dismissal" : "break-enchantment"
+    const targetId = cast.targets[0]
+    const target = targetId ? cast.find(targetId) : undefined
+    if (!target || target.dead) return
+    if (mode === "break-enchantment") {
+      let now = target
+      let endedAny = false
+      for (const cond of ["charmed", "frightened"] as const) {
+        const entry = now.conditions?.find((c) => c.id === cond)
+        const source = entry?.source ? cast.find(entry.source) : undefined
+        if (entry && (!source || DISPEL_TYPES.includes(kindOf(source)))) {
+          const freed = withoutCondition(now, cond)
+          if (freed.ended) {
+            now = freed.character
+            cast.conditions.push({ target: target.id, condition: cond, ends: true })
+            endedAny = true
+            cast.facts.push(`${cast.caster.name}'s Dispel Evil and Good (Break Enchantment) ends ${conditionName(cond)} on ${target.name}.`)
+          }
+        }
+      }
+      cast.put(now)
+      if (!endedAny) cast.facts.push(`${target.name} has no Charmed or Frightened condition from an otherworldly creature to break.`)
+    } else {
+      if (!DISPEL_TYPES.includes(kindOf(target))) {
+        cast.facts.push(`${target.name} is not a Celestial, Elemental, Fey, Fiend, or Undead, so Dismissal does not take them.`)
+      } else {
+        const thrown = cast.save(target, "cha", { banished: true })
+        if (thrown.success) {
+          cast.facts.push(`${target.name} SUCCEEDS on the Charisma saving throw against ${cast.caster.name}'s Dismissal (${thrown.total} against DC ${thrown.dc}) and stays.`)
+        } else {
+          cast.put({ ...(cast.find(target.id) ?? target), fled: true })
+          cast.facts.push(`${target.name} FAILS the Charisma saving throw against ${cast.caster.name}'s Dismissal (${thrown.total} against DC ${thrown.dc}) and is sent back to its home plane.`)
+        }
+      }
+    }
+    const ended = endConcentration(cast.everyone(), cast.caster.id)
+    for (const updated of ended.characters) cast.put(updated)
+  },
 }
 
 /**
- * Freedom of Movement: "spells and other magical effects can neither reduce the target's Speed nor cause the target to
- * have the Paralyzed or Restrained conditions." A condition a spell gives is shut out. Difficult Terrain, the Swim
- * Speed, a Speed lowered by magic and the escape from restraints are the game master's.
+ * Freedom of Movement: Difficult Terrain costs no extra movement, spells/magical effects cannot reduce Speed or impose
+ * Paralyzed or Restrained, grants a Swim Speed equal to Speed, and 5 ft of movement automatically escapes nonmagical
+ * restraints or grapples.
  */
 export const freedomOfMovement: SpellRules = {
   spells: ["freedom-of-movement"],
-  held: { shutsOut: (condition, spell) => !!spell && (condition === "paralyzed" || condition === "restrained") },
+  held: {
+    shutsOut: (condition, spell) => !!spell && (condition === "paralyzed" || condition === "restrained"),
+    swimSpeed: true,
+    ignoresDifficultTerrain: true,
+    noMagicalSpeedReduction: true,
+    freeNonmagicalEscape: true,
+  },
 }
 
 /**
@@ -137,12 +233,65 @@ export const freedomOfMovement: SpellRules = {
  */
 export const deathWard: SpellRules = { spells: ["death-ward"], held: { wardsDeath: true } }
 
-/** Warding Bond: "it has Resistance to all damage" while within 60 feet of its caster, which is not measured. */
+const bondSeparated = (a: Bearer & { position?: Point }, b: Bearer & { position?: Point }): boolean =>
+  !!a.position && !!b.position && between(a.position, b.position) > 60.5
+
+/**
+ * Warding Bond: +1 AC, +1 saving throws, Resistance to all damage while within 60 feet of its caster, and each time
+ * the warded target takes damage the caster takes the same amount. Ends if the caster drops to 0 HP, if they separate
+ * by more than 60 feet, or if cast again on either connected creature.
+ */
 export const wardingBond: SpellRules = {
   spells: ["warding-bond"],
   held: {
     unmeasured: true,
     resistances: () => damageTypeIds,
+  },
+  cast: (cast) => {
+    const targetId = cast.targets[0]
+    if (!targetId) return
+    for (const other of cast.everyone()) {
+      if (other.id === targetId) continue
+      const existing = other.spellEffects?.find((e) => e.spell === "warding-bond" && (e.by === cast.caster.id || e.by === targetId || other.id === cast.caster.id))
+      if (existing) {
+        cast.put(spellEnded(other, (id) => id === "warding-bond"))
+        cast.facts.push(`The previous Warding Bond on ${other.name} ends.`)
+      }
+    }
+  },
+  damaged: ({ bearer, lost, characters }) => {
+    const effect = bearer.spellEffects?.find((e) => e.spell === "warding-bond")
+    if (!effect || lost <= 0) return undefined
+    const caster = characters.find((c) => c.id === effect.by)
+    if (!caster || isDead(caster) || isDown(caster) || bondSeparated(bearer as Bearer & { position?: Point }, caster as Bearer & { position?: Point })) {
+      return {
+        bearer: spellEnded(bearer, (id) => id === "warding-bond"),
+        facts: [`Warding Bond on ${bearer.name ?? "the target"} ends.`],
+      }
+    }
+    const struck = withDamage(caster as Parameters<typeof withDamage>[0], lost)
+    const afterCaster = afterHarm(struck.character) as typeof caster
+    const casterDown = isDead(afterCaster) || isDown(afterCaster)
+    const nextBearer = casterDown ? spellEnded(bearer, (id) => id === "warding-bond") : bearer
+    return {
+      bearer: nextBearer,
+      others: [afterCaster],
+      facts: [
+        `${caster.name ?? "The caster"} shares ${lost} damage through Warding Bond.${casterDown ? ` ${caster.name ?? "The caster"} drops to 0 hit points, and Warding Bond ends.` : ""}`,
+      ],
+    }
+  },
+  round: (round, was) => {
+    const effect = was.spellEffects?.find((e) => e.spell === "warding-bond")
+    if (!effect) return
+    const now = round.find(was.id)
+    const caster = round.find(effect.by)
+    if (!now || !caster || isDead(caster) || isDown(caster) || bondSeparated(now, caster)) {
+      if (now) {
+        round.put(spellEnded(now, (id) => id === "warding-bond"))
+        round.tell(was.id, "Warding Bond", `Warding Bond on ${now.name} ends.`)
+      }
+    }
   },
 }
 

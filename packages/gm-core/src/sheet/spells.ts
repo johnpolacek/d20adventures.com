@@ -1105,8 +1105,24 @@ export function castSpell<T extends Castee>(args: {
           put({ ...struck, position: rider.to })
           facts.push(`${caster.name}'s ${rider.name} pushes ${struck.name} straight away from them.`)
         }
-        // What the hit does once its damage is dealt (Vampiric Touch's healing).
+        // What the hit does once its damage is dealt (Vampiric Touch's healing, Chromatic Orb's leap).
         rule?.hit?.(context, attack)
+        // Retaliatory melee ward on the target (Fire Shield: 2d8 Fire/Cold when hit by a melee attack within 5 feet).
+        if (spell.attack === "melee" && attack.taken > 0) {
+          const hitTarget = find(target.id)
+          const liveCaster = find(caster.id)
+          if (hitTarget && liveCaster && !liveCaster.dead) {
+            for (const eff of hitTarget.spellEffects ?? []) {
+              const ret = heldRule(eff.spell)?.retaliate?.(eff)
+              if (!ret) continue
+              const retRoll = rollDamage([{ dice: ret.dice, type: ret.type }], args.roll)
+              const retDealt = hurt(caster.id, retRoll, (taken) => taken)
+              if (retDealt) {
+                facts.push(`${hitTarget.name}'s ${spellById.get(eff.spell)?.name ?? eff.spell} erupts on ${liveCaster.name} for ${retDealt.amount} ${ret.type} damage. ${standing(find(caster.id) as T, retDealt.fate)}`.trim())
+              }
+            }
+          }
+        }
       } else if (parts.length && (rule?.halfOnMiss || potent)) {
         // Half on a miss by the spell's words (Acid Arrow's splash), and a Potent Cantrip's half.
         const rolled = damageOf(parts)
@@ -1469,7 +1485,7 @@ export function rollSave(args: {
   const sources = [
     ...checkModesFrom(target, check, args.characters),
     ...checkModesFromActions(target, check, args.characters),
-    ...saveModesFromSpells(target, ability, args.against),
+    ...saveModesFromSpells(target, ability, args.against, args.characters),
     ...speciesSaveModes(target, ability, args.against),
     ...(args.magical === false ? [] : magicSaveModes(target)),
     ...itemSaveModes(target.sheet, args.against, args.magical === false ? "other" : args.spell === false ? "magic" : "spell"),

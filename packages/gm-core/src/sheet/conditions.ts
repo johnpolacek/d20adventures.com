@@ -283,13 +283,13 @@ export const resistsAllDamage = (target: Afflicted): boolean => borne(target).so
  * while it lasts (Mindless Rage's Charmed and Frightened), its own or an aura's of one in `present`, everyone in the
  * scene where the caller knows them (Aura of Courage's Frightened).
  */
-export function immuneTo(character: Afflicted, id: ConditionId, spell?: string, present?: readonly Afflicted[]): boolean {
+export function immuneTo(character: Afflicted, id: ConditionId, spell?: string, present?: readonly Afflicted[], source?: Afflicted): boolean {
   const monster = character.type === "npc" ? blockOf(character) : undefined
   return (
     !!monster?.conditionImmunities?.includes(id) ||
     borne(character).some((entry) => CONDITION_RULES[entry.id].immuneTo?.includes(id)) ||
     spellImmunities(character).includes(id) ||
-    shutOutBySpell(character, id, spell) ||
+    shutOutBySpell(character, id, spell, source) ||
     (!!character.sheet && itemConditionImmunities(character.sheet).includes(id)) ||
     itemActiveConditionImmunities(character).includes(id) ||
     (!!spell && !!character.sheet && itemMagicConditionImmunities(character.sheet).includes(id)) ||
@@ -316,7 +316,8 @@ export function withCondition<T extends Afflicted>(
   give: { id: ConditionId; source?: string; span?: ConditionSpan; spell?: string; attack?: string; feature?: string },
   options: { acted?: boolean; present?: readonly Afflicted[] } = {}
 ): { character: T; given: boolean; level?: number } {
-  if (isDead(character) || immuneTo(character, give.id, give.spell, options.present)) return { character, given: false }
+  const giver = give.source && options.present ? options.present.find((other) => other.id === give.source) : undefined
+  if (isDead(character) || immuneTo(character, give.id, give.spell, options.present, giver)) return { character, given: false }
   const rules = CONDITION_RULES[give.id]
   const others = (character.conditions ?? []).filter((entry) => entry.id !== give.id)
   if (give.id === "exhaustion") {

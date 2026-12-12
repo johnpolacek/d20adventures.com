@@ -427,7 +427,7 @@ test("roll-requirement-service auto-fails sight checks in darkness, applies Dim 
   // 5. Helper sanity checks: spell labels & lightingWords.
   assert.deepEqual(
     ["darkvision", "daylight", "see-invisibility", "light", "darkness"].map((id) => spellLabel(spell(id))),
-    ["run", "partly", "partly", "partly", "partly"]
+    ["run", "run", "run", "run", "run"]
   )
   assert.equal(obscurementAround(lyra, [lyra], "dark"), "heavily")
   assert.equal(sightFailedBy(lyra, { kind: "skill", skill: "perception" }, "sight", [lyra], "dark"), "Darkness")

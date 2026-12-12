@@ -150,8 +150,16 @@ export type SpellRules = {
    * its caster or the caster's allies deal ends it: Charm Person's Charmed lasts "until you or your allies damage it".
    */
   endsOnDamage?: true | "from-caster-side"
-  /** What else damage to its bearer does: a save to end it. */
-  damaged?: <T extends Bearer>(args: { bearer: T; lost: number; d20: () => number; characters: readonly T[] }) => { bearer: T; facts: string[]; others?: T[] } | undefined
+  /** What else damage to its bearer does: a save to end it, Warding Bond's shared damage, or Fire Shield's retaliation. */
+  damaged?: <T extends Bearer>(args: {
+    bearer: T
+    lost: number
+    d20: () => number
+    characters: readonly T[]
+    by?: string
+    roll?: (sides: number) => number
+    melee?: boolean
+  }) => { bearer: T; facts: string[]; others?: T[] } | undefined
 
   // When its bearer casts a spell (./spells `castSpell`).
   /** The spell ends on one who casts a spell while it is on them: Invisibility. */
@@ -294,10 +302,16 @@ export type HeldRules = {
   wards?: (spell: Spell) => boolean
   /** Conditions its bearer cannot be given: Heroism's Frightened. */
   immunities?: readonly ConditionId[]
-  /** A condition its bearer cannot be given by the spell that would give it (`spell`, none where no spell does): Freedom of Movement's Restrained by a spell, Calm Emotions' Charmed/Frightened. */
-  shutsOut?: (condition: ConditionId, spell: string | undefined, effect?: SpellEffect) => boolean
+  /** A condition its bearer cannot be given by the spell or creature (`source`) that would give it: Freedom of Movement's Restrained by a spell, Calm Emotions' Charmed/Frightened, Protection from Evil and Good's Charmed/Frightened from otherworldly creatures. */
+  shutsOut?: (condition: ConditionId, spell: string | undefined, effect?: SpellEffect, source?: Bearer) => boolean
   /** Saves its bearer makes to avoid or end these conditions, with Advantage: Protection from Poison's Poisoned. */
   saveAdvantageAgainst?: readonly ConditionId[]
+  /** Advantage on saves to end existing conditions from matching sources (Protection from Evil and Good). */
+  saveAdvantageAgainstFrom?: (against: readonly ConditionId[], character: Bearer, present?: readonly Bearer[]) => boolean
+  /** Retaliation damage dealt to an attacker who hits the bearer (Fire Shield: 2d8 Fire/Cold within 5 ft on melee hit). */
+  retaliate?: (effect: SpellEffect) => { dice: string; type: DamageTypeId; reach: number; meleeOnly?: true } | undefined
+  /** Blocks Divination, scrying, thought-reading, and magical location detection (Mind Blank, Nondetection). */
+  blocksDivination?: true
   /** Damage types its bearer is immune to: Mind Blank's Psychic. Read in ./attack `defensesOf`. */
   damageImmunities?: readonly DamageTypeId[]
   /**
@@ -351,6 +365,14 @@ export type HeldRules = {
   wakeAction?: true
   /** Climb Speed equal to walking Speed while held: Spider Climb. */
   climbSpeed?: true
+  /** Swim Speed equal to walking Speed while held: Freedom of Movement. */
+  swimSpeed?: true
+  /** Movement is unaffected by Difficult Terrain: Freedom of Movement. */
+  ignoresDifficultTerrain?: true
+  /** Spells and magical effects cannot reduce Speed: Freedom of Movement. */
+  noMagicalSpeedReduction?: true
+  /** Can spend 5 feet of movement to automatically escape nonmagical restraints/grapples: Freedom of Movement. */
+  freeNonmagicalEscape?: true
   /** Extra movement budget once per turn when base Speed >= 10: Jump (+20 ft for 30 ft jump at 10 ft cost). */
   jumpBonus?: number
   /** Damage reduction against matching damage types while held: Resistance (-1d4 once per turn). */

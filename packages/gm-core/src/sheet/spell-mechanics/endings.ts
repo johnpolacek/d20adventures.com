@@ -2,8 +2,10 @@ import type { ConditionId } from "@d20/srd"
 import { spellById } from "@d20/srd/spells"
 import { conditionName, withoutCondition } from "../conditions"
 import type { ConditionChange } from "../harm"
+import { lycanthropeCurseOf, removeTurnEffects } from "../monster-effects"
 import { endConcentration, spellEnded } from "../spell-effects"
 import type { Ended, EndsArgs, SpellRules } from "../spell-rules"
+import type { TurnEffect } from "../turn-effect"
 
 /**
  * Spells that end what other spells or conditions do, by their SRD 5.2.1 text: Lesser Restoration, Remove Curse and
@@ -51,15 +53,25 @@ export const lesserRestoration: SpellRules = {
   },
 }
 
-/** Remove Curse ends Bestow Curse. */
+const CURSE_SPELLS = new Set(["bestow-curse", "hex", "geas"])
+
+/** Remove Curse ends Bestow Curse, Hex, Geas, and lycanthropy curses on the target. */
 export const removeCurse: SpellRules = {
   spells: ["remove-curse"],
   ends: (args) => {
     const held = spellsOn(args)
     if (!held.target) return { characters: held.characters(), conditions: [], facts: [] }
-    const curses = [...held.on.values()].filter((entry) => entry.spell === "bestow-curse")
+    const curses = [...held.on.values()].filter((entry) => CURSE_SPELLS.has(entry.spell))
     for (const entry of curses) held.end(entry.spell, entry.by)
-    return { characters: held.characters(), conditions: [], facts: [curses.length ? `Remove Curse ends the curse on ${held.target.name}.` : `No curse the game holds is on ${held.target.name}.`] }
+    let characters = held.characters()
+    const target = characters.find((c) => c.id === held.target?.id) as (typeof held.target & { turnEffects?: readonly TurnEffect[] }) | undefined
+    const lycan = target && lycanthropeCurseOf(target)
+    if (target && lycan) {
+      const cleaned = removeTurnEffects(target, (e) => e.id.startsWith("lycanthrope-curse:"))
+      characters = characters.map((c) => (c.id === target.id ? (cleaned as typeof c) : c))
+    }
+    const ended = curses.length > 0 || !!lycan
+    return { characters, conditions: [], facts: [ended ? `Remove Curse ends the curse on ${held.target.name}.` : `No curse the game holds is on ${held.target.name}.`] }
   },
 }
 

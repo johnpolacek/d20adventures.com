@@ -189,3 +189,37 @@ export function resolveWakeAction<T extends Castee & { position?: Point }>(args:
     facts: [`${actor.name} shakes ${target.name} awake, ending ${names} on them.`],
   }
 }
+
+/**
+ * Freedom of Movement: spend 5 feet of movement to automatically escape from nonmagical restraints or a Grappled
+ * condition (conditions with no `spell` source).
+ */
+export function resolveFreedomEscape<T extends Castee & { movementUsed?: number }>(args: {
+  characters: readonly T[]
+  actorId: string
+}): { characters: T[]; escaped: boolean; movementSpent: number; conditions: ConditionChange[]; facts: string[] } {
+  const actor = args.characters.find((c) => c.id === args.actorId)
+  if (!actor || isDead(actor) || isDown(actor) || isIncapacitated(actor)) {
+    return { characters: [...args.characters], escaped: false, movementSpent: 0, conditions: [], facts: [] }
+  }
+  const hasFreedom = (actor.spellEffects ?? []).some((effect) => !!heldRule(effect.spell)?.freeNonmagicalEscape)
+  if (!hasFreedom) return { characters: [...args.characters], escaped: false, movementSpent: 0, conditions: [], facts: [] }
+  const nonmagical = (actor.conditions ?? []).filter((entry) => !entry.spell && (entry.id === "grappled" || entry.id === "restrained"))
+  if (!nonmagical.length) return { characters: [...args.characters], escaped: false, movementSpent: 0, conditions: [], facts: [] }
+  const remaining = (actor.conditions ?? []).filter((entry) => !(!entry.spell && (entry.id === "grappled" || entry.id === "restrained")))
+  const { conditions: _, ...rest } = actor
+  const updated = {
+    ...rest,
+    ...(remaining.length ? { conditions: remaining } : {}),
+    movementUsed: (actor.movementUsed ?? 0) + 5,
+  } as T
+  const changes: ConditionChange[] = nonmagical.map((entry) => ({ target: actor.id, condition: entry.id, ends: true }))
+  const names = [...new Set(nonmagical.map((entry) => conditionName(entry.id)))].join(" and ")
+  return {
+    characters: args.characters.map((c) => (c.id === actor.id ? updated : c)),
+    escaped: true,
+    movementSpent: 5,
+    conditions: changes,
+    facts: [`${actor.name} spends 5 feet of movement under Freedom of Movement to slip free of ${names}.`],
+  }
+}

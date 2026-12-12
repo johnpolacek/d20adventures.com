@@ -5,7 +5,7 @@ import type { Roller } from "./check"
 import { type Afflicted, cannotMove, exhaustionOf } from "./conditions"
 import { deriveSheet } from "./derive"
 import { speciesById } from "./house-species"
-import { featureSpeed, spellClimbSpeed, spellFlySpeed, spellHover, spellJumpBonus, spellSizeDelta, spellSpeedBonus } from "./late-rules"
+import { featureSpeed, spellClimbSpeed, spellFlySpeed, spellHover, spellJumpBonus, spellSizeDelta, spellSpeedBonus, spellSwimSpeed } from "./late-rules"
 import { shapeOf } from "./shape"
 
 /**
@@ -201,7 +201,7 @@ export function canHover(character: Roller): boolean {
 export function swimsFree(character: Roller): boolean {
   const shape = shapeOf(character)
   const speeds: { swim?: number; fly?: number } | undefined = shape ? shape.speed : character.sheet ? deriveSheet(character.sheet).speeds : character.type === "npc" ? blockOf(character)?.speed : undefined
-  return !!speeds?.swim || !!(speeds as { fly?: number } | undefined)?.fly || !!featureSpeed(character) || !!spellFlySpeed(character)
+  return !!speeds?.swim || !!(speeds as { fly?: number } | undefined)?.fly || !!featureSpeed(character) || !!spellFlySpeed(character) || spellSwimSpeed(character)
 }
 
 /** What the Slow mastery takes from a creature's Speed until the start of the attacker's next turn. Hits from several weapons take no more. */

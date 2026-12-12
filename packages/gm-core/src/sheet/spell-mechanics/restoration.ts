@@ -4,11 +4,12 @@ import { conditionName, exhaustionOf, withoutCondition } from "../conditions"
 import { afterHarm, killed, revived, stable, withHealing } from "../death"
 import type { ConditionChange } from "../harm"
 import { hitPointsOf, withHitPoints } from "../hit-points"
+import { lycanthropeCurseOf, removeTurnEffects } from "../monster-effects"
 import { canReact, withReaction } from "../reactions"
 import { endConcentration, spellEnded, withSpellEffect } from "../spell-effects"
 import { type CastContext, type Ended, type EndsArgs, heldRule, type SpellRules } from "../spell-rules"
 import type { Castee } from "../spells"
-import type { SpellEffect } from "../turn-effect"
+import type { SpellEffect, TurnEffect } from "../turn-effect"
 import { creatureTypeOf } from "./enchantments"
 
 /**
@@ -117,19 +118,26 @@ export const powerWordHeal: SpellRules = {
   },
 }
 
-// A curse a spell the game holds laid on one (Bestow Curse), ended: where its caster concentrates on it, that ends,
-// and it leaves everyone it took.
+const CURSE_SPELLS = new Set(["bestow-curse", "hex", "geas"])
+
+// A curse a spell or monster laid on one (Bestow Curse, Hex, Geas, Lycanthropy), ended.
 function cursesEnded<T extends Ended>(characters: readonly T[], target: T): { characters: T[]; ended: boolean } {
-  const by = new Set<string | undefined>()
-  for (const effect of target.spellEffects ?? []) if (effect.spell === "bestow-curse") by.add(effect.by)
-  for (const entry of target.conditions ?? []) if (entry.spell === "bestow-curse") by.add(entry.source)
+  const found: { spell: string; by?: string }[] = []
+  for (const effect of target.spellEffects ?? []) if (CURSE_SPELLS.has(effect.spell)) found.push({ spell: effect.spell, by: effect.by })
+  for (const entry of target.conditions ?? []) if (entry.spell && CURSE_SPELLS.has(entry.spell)) found.push({ spell: entry.spell, by: entry.source })
   let now = [...characters]
-  for (const caster of by) {
-    const holder = now.find((character) => character.id === caster)
-    if (holder?.concentration?.spell === "bestow-curse") now = endConcentration(now, holder.id).characters
-    now = now.map((character) => (character.id === target.id ? spellEnded(character, (id) => id === "bestow-curse") : character))
+  for (const { spell, by } of found) {
+    const holder = by ? now.find((character) => character.id === by) : undefined
+    if (holder?.concentration?.spell === spell) now = endConcentration(now, holder.id).characters
+    now = now.map((character) => (character.id === target.id ? spellEnded(character, (id) => id === spell) : character))
   }
-  return { characters: now, ended: by.size > 0 }
+  const live = now.find((c) => c.id === target.id) as (T & { turnEffects?: readonly TurnEffect[] }) | undefined
+  const lycan = live && lycanthropeCurseOf(live)
+  if (live && lycan) {
+    const cleaned = removeTurnEffects(live, (e) => e.id.startsWith("lycanthrope-curse:"))
+    now = now.map((c) => (c.id === target.id ? (cleaned as unknown as T) : c))
+  }
+  return { characters: now, ended: found.length > 0 || !!lycan }
 }
 
 /**
@@ -155,7 +163,11 @@ export const greaterRestoration: SpellRules = {
       put(withoutCondition(target, condition).character)
       conditions.push({ target: target.id, condition, ends: true })
       facts.push(`Greater Restoration ends ${target.name}'s ${conditionName(condition)} condition.`)
-    } else if ((target.spellEffects ?? []).some((effect) => effect.spell === "bestow-curse") || target.conditions?.some((entry) => entry.spell === "bestow-curse")) {
+    } else if (
+      (target.spellEffects ?? []).some((effect) => CURSE_SPELLS.has(effect.spell)) ||
+      target.conditions?.some((entry) => !!entry.spell && CURSE_SPELLS.has(entry.spell)) ||
+      !!lycanthropeCurseOf(target as T & { turnEffects?: readonly TurnEffect[] })
+    ) {
       characters = cursesEnded(characters, target).characters
       facts.push(`Greater Restoration ends the curse on ${target.name}.`)
     } else if (lowered) {

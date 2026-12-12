@@ -5,6 +5,7 @@ import type { Afflicted } from "./conditions"
 import { floorAreas, floorInPlay, fogBlocked, roughGround, sightBlocked } from "./floor-areas"
 import type { HazardRuntimeState } from "./hazards-state"
 import { itemIgnoresDifficultTerrain } from "./item-effects"
+import { spellIgnoresDifficultTerrain } from "./late-rules"
 import { type JumpKind, resolveJump } from "./jump"
 import type { EncounterFloor, Place } from "./placement"
 import { type RoomSpot, roomSpot } from "./room"
@@ -203,7 +204,7 @@ export function takeMove(args: {
       : surfaces.filter((s) => s.source === "set" && s.kind === "fire" && !pointInSurface(s.shape, from)).map((s) => s.shape)
   const walkFloor = staticFires.length ? { ...floor, solids: [...floor.solids, ...staticFires.map(padFireSolid)] } : floor
   const rough =
-    itemIgnoresDifficultTerrain(args.mover.sheet) || heightAt(from) > 0
+    itemIgnoresDifficultTerrain(args.mover.sheet) || spellIgnoresDifficultTerrain(args.mover) || heightAt(from) > 0
       ? []
       : [...roughGround(floorAreas(everyone)), ...surfaceRoughGround(surfaces)]
   // Over a rail, a sill or a crate no taller than they stand, at climbing's cost.

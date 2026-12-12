@@ -22,6 +22,7 @@ const RUN = new Set([
   "eldritch-blast",
   "fire-bolt",
   "guidance",
+  "light",
   "poison-spray",
   "ray-of-frost",
   "resistance",
@@ -60,6 +61,7 @@ const RUN = new Set([
   "longstrider",
   "mage-armor",
   "magic-missile",
+  "protection-from-evil-and-good",
   "ray-of-sickness",
   "sanctuary",
   "searing-smite",
@@ -71,27 +73,38 @@ const RUN = new Set([
   "aid",
   "barkskin",
   "blur",
+  "calm-emotions",
+  "darkness",
   "darkvision",
   "dragons-breath",
   "enlarge-reduce",
   "hold-person",
   "invisibility",
   "lesser-restoration",
+  "magic-weapon",
   "mirror-image",
+  "pass-without-trace",
   "prayer-of-healing",
   "scorching-ray",
+  "see-invisibility",
   "shatter",
   "shining-smite",
   "spider-climb",
   "spiritual-weapon",
+  "warding-bond",
   "web",
   // Level 3.
+  "beacon-of-hope",
+  "blink",
   "counterspell",
+  "daylight",
+  "dispel-magic",
   "fireball",
   "fly",
   "hypnotic-pattern",
   "lightning-bolt",
   "mass-healing-word",
+  "remove-curse",
   "revivify",
   "vampiric-touch",
   // Levels 4 to 9: a save for half or healing, with nothing more.
@@ -120,7 +133,7 @@ const RUN = new Set([
   "produce-flame",
   "arcane-sword",
   "sunbeam",
-  // Defences a spell gives (./spell-mechanics/wards): resistances, immunities, Advantage, and Death Ward's 1 hit point.
+  // Defences a spell gives (./spell-mechanics/wards): resistances, immunities, Advantage, retaliation, shared damage, and Death Ward's 1 hit point.
   // Heroes' Feast's day ends with a Long Rest, and its hour of eating passes in the story.
   "stoneskin",
   "protection-from-poison",
@@ -128,6 +141,10 @@ const RUN = new Set([
   "foresight",
   "death-ward",
   "greater-invisibility",
+  "fire-shield",
+  "freedom-of-movement",
+  "dispel-evil-and-good",
+  "mind-blank",
   // Thresholds and restoration (./spell-mechanics/thresholds, restoration): Divine Word's banished leave the fight, which
   // the engine takes to be on the Material Plane. Regenerate's body parts are the story's.
   "power-word-kill",
@@ -137,6 +154,7 @@ const RUN = new Set([
   "heal",
   "mass-heal",
   "harm",
+  "greater-restoration",
   "spare-the-dying",
   "regenerate",
   // Areas that stay on the floor (./spell-mechanics/lasting-areas). Sleet Storm's doused flames are the story's.
@@ -160,16 +178,11 @@ const RUN = new Set([
  * end and its 7 days, Befuddlement's bar on spells and the Magic action and its save every 30 days, the Dominate spells'
  * Advantage while the target is fought and their longer Concentration from a higher slot, Charm
  * Monster's Advantage while it is fought, Flaming Sphere's move that rams no one, over barriers and across pits,
- * Shillelagh's end when the weapon is let go and its working on a stat block's weapon. Mind
- * Blank's shield against sensing and scrying, Fire Shield's flames on one who hits it and its light, Protection from
- * Evil and Good's bar on being possessed, Charmed or Frightened by those creatures, Dispel Evil and Good's Break
- * Enchantment and Dismissal, Freedom of Movement's terrain, Swim Speed, Speed kept from magic and escape, Greater
- * Restoration's cursed item and lowered ability scores, Disintegrate's objects and creations of force, and the raising of one who died before this round, whom the engine no longer holds, and True
- * Resurrection's new body and an Undead's living form, Resurrection's tax for one dead a year or more, and Warding
- * Bond's damage shared with its caster and its end. The areas that stay on the floor (./spell-mechanics/lasting-areas,
+ * Shillelagh's end when the weapon is let go and its working on a stat block's weapon. Disintegrate's objects and creations of force, and the raising of one who died before this round, whom the engine no longer holds, and True
+ * Resurrection's new body and an Undead's living form, Resurrection's tax for one dead a year or more. The areas that stay on the floor (./spell-mechanics/lasting-areas,
  * walls) leave: Stinking Cloud's bar on actions and
  * the strong wind that ends it, Cloudkill's, Fog Cloud's and Incendiary Cloud's wind too, and the direction Incendiary
- * Cloud drifts, which the engine takes as straight away, Darkness on an object and the light it dispels, Spike Growth's
+ * Cloud drifts, which the engine takes as straight away, Spike Growth's
  * camouflage, Insect Plague's Lightly Obscured, Guardian of Faith's body in the way,
  * Call Lightning's storm already raging, the rings, domes and panels of the walls and how high they stand, Blade
  * Barrier's Three-Quarters Cover, and Wall of Force at an angle or afloat, against Disintegrate and the Ethereal Plane.
@@ -184,25 +197,17 @@ const PARTLY = new Set([
   "moonbeam",
   "enthrall",
   "heat-metal",
-  "magic-weapon",
-  "pass-without-trace",
   "phantasmal-force",
   "ray-of-enfeeblement",
   "suggestion",
-  "warding-bond",
   "animate-dead",
   "bestow-curse",
-  "blink",
-  "calm-emotions",
   "fear",
   "haste",
   "slow",
   "spirit-guardians",
   "stinking-cloud",
   "wind-wall",
-  "beacon-of-hope",
-  "remove-curse",
-  "dispel-magic",
   "mass-suggestion",
   "sunburst",
   "enhance-ability",
@@ -215,22 +220,12 @@ const PARTLY = new Set([
   "charm-monster",
   "flaming-sphere",
   "shillelagh",
-  "mind-blank",
-  "fire-shield",
-  "protection-from-evil-and-good",
-  "dispel-evil-and-good",
-  "freedom-of-movement",
-  "greater-restoration",
   "disintegrate",
   "raise-dead",
   "resurrection",
   "true-resurrection",
   "cloudkill",
   "fog-cloud",
-  "darkness",
-  "daylight",
-  "light",
-  "see-invisibility",
   "spike-growth",
   "insect-plague",
   "incendiary-cloud",

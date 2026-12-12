@@ -130,11 +130,15 @@ export const hitPointMaximumFromSpells = (character: Bearer): number => hitPoint
  * Hope on Wisdom saves and Death Saving Throws ("death"), and what a spell gives the saves of one ability by its effect
  * (`checkModesFromSpells`).
  */
-export function saveModesFromSpells(character: Bearer, ability: AbilityId | "death", against: readonly ConditionId[] = []): ModeSource[] {
+export function saveModesFromSpells(character: Bearer, ability: AbilityId | "death", against: readonly ConditionId[] = [], present?: readonly Bearer[]): ModeSource[] {
   return [
     ...effectsOf(character).flatMap(({ spell }) => (heldRule(spell.id)?.saveAdvantage?.includes(ability) ? [{ mode: "advantage" as const, from: spell.name }] : [])),
     // A save made to avoid or end a condition the spell guards against: Protection from Poison's Poisoned.
     ...effectsOf(character).flatMap(({ spell }) => (heldRule(spell.id)?.saveAdvantageAgainst?.some((id) => against.includes(id)) ? [{ mode: "advantage" as const, from: spell.name }] : [])),
+    // Advantage on saves to end existing conditions from matching sources: Protection from Evil and Good.
+    ...effectsOf(character).flatMap(({ spell }) =>
+      heldRule(spell.id)?.saveAdvantageAgainstFrom?.(against, character, present) ? [{ mode: "advantage" as const, from: spell.name }] : []
+    ),
     ...(ability === "death" ? [] : checkModesFromSpells(character, { kind: "save", ability })),
   ]
 }
@@ -173,8 +177,14 @@ export const spellDamageImmunities = (character: Bearer): DamageTypeId[] => [...
 /** What a character's spells take from each of their D20 Tests (./spell-rules `d20Less`): Raise Dead's −4, easing by 1 each Long Rest. */
 export const d20PenaltyFromSpells = (character: Bearer): number => effectsOf(character).reduce((sum, { effect, spell }) => sum + (heldRule(spell.id)?.d20Less?.(effect) ?? 0), 0)
 
+/** Whether a spell on a character prevents magical Speed reductions (Freedom of Movement). */
+export const noMagicalSpeedReduction = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.noMagicalSpeedReduction)
+
 /** Whether a spell on a character makes their Speed 0 (./spell-rules `speedZero`): Power Word Stun on one it does not stun. */
-export const stillBySpell = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.speedZero)
+export const stillBySpell = (character: Bearer): boolean => !noMagicalSpeedReduction(character) && effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.speedZero)
+
+/** Whether a spell on a character blocks Divination, scrying, thought-reading, and magical location detection (Mind Blank, Nondetection). */
+export const divinationBlockedBySpell = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.blocksDivination)
 
 /** The spell on a character that wards them from death (./spell-rules `wardsDeath`): Death Ward. */
 export const deathWardOf = (character: Bearer): SpellEffect | undefined => character.spellEffects?.find((effect) => !!heldRule(effect.spell)?.wardsDeath)
@@ -306,8 +316,13 @@ export const sizeDeltaFromSpells = (character: Bearer): number =>
 registerSizeDelta((character) => sizeDeltaFromSpells(character as Bearer))
 
 /** Speed changes from lasting spells: Longstrider (+10), Fly (60 ft Fly Speed), Spider Climb (Climb Speed), Jump (+20 ft once per turn). */
-export const speedBonusFromSpells = (character: Bearer): number =>
-  effectsOf(character).reduce((sum, { spell }) => sum + (heldRule(spell.id)?.speedBonus ?? 0), 0)
+export const speedBonusFromSpells = (character: Bearer): number => {
+  const shielded = noMagicalSpeedReduction(character)
+  return effectsOf(character).reduce((sum, { spell }) => {
+    const bonus = heldRule(spell.id)?.speedBonus ?? 0
+    return sum + (shielded && bonus < 0 ? 0 : bonus)
+  }, 0)
+}
 export const flySpeedFromSpells = (character: Bearer): number | undefined => {
   const speeds = [
     ...effectsOf(character).flatMap(({ spell }) => (heldRule(spell.id)?.flySpeed ? [heldRule(spell.id)?.flySpeed as number] : [])),
@@ -319,6 +334,8 @@ export const hoverFromSpells = (character: Bearer): boolean => effectsOf(charact
 export const climbSpeedFromSpells = (character: Bearer): boolean =>
   effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.climbSpeed) ||
   (character.spellEffects ?? []).some((effect) => effect.spell === "potion-of-climbing")
+export const swimSpeedFromSpells = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.swimSpeed)
+export const ignoresDifficultTerrainBySpell = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.ignoresDifficultTerrain)
 export const jumpBonusFromSpells = (character: Bearer): number =>
   Math.max(0, ...effectsOf(character).map(({ spell }) => heldRule(spell.id)?.jumpBonus ?? 0))
 
@@ -327,6 +344,8 @@ registerSpellSpeeds({
   fly: (character) => flySpeedFromSpells(character as Bearer),
   hover: (character) => hoverFromSpells(character as Bearer),
   climb: (character) => climbSpeedFromSpells(character as Bearer),
+  swim: (character) => swimSpeedFromSpells(character as Bearer),
+  ignoresDifficultTerrain: (character) => ignoresDifficultTerrainBySpell(character as Bearer),
   jump: (character) => jumpBonusFromSpells(character as Bearer),
 })
 
@@ -434,9 +453,9 @@ export function afterAttackRoll<T extends Bearer>(characters: readonly T[], atta
 /** Conditions a character cannot be given while a spell is on them: Heroism shuts out Frightened. */
 export const spellImmunities = (character: Bearer): ConditionId[] => [...new Set((character.spellEffects ?? []).flatMap((effect) => heldRule(effect.spell)?.immunities ?? []))]
 
-/** Whether a spell on a character keeps a condition off them, given by this spell or none (./spell-rules `shutsOut`): Freedom of Movement's Restrained by a spell, Calm Emotions' Charmed/Frightened. */
-export const shutOutBySpell = (character: Bearer, condition: ConditionId, spell: string | undefined): boolean =>
-  (character.spellEffects ?? []).some((effect) => !!heldRule(effect.spell)?.shutsOut?.(condition, spell, effect))
+/** Whether a spell on a character keeps a condition off them, given by this spell or creature (`source`): Freedom of Movement, Calm Emotions, Protection from Evil and Good. */
+export const shutOutBySpell = (character: Bearer, condition: ConditionId, spell: string | undefined, source?: Bearer): boolean =>
+  (character.spellEffects ?? []).some((effect) => !!heldRule(effect.spell)?.shutsOut?.(condition, spell, effect, source))
 
 /**
  * A character's lasting spells as a round begins: each with a count of turns loses one, and one that runs out ends.
@@ -544,8 +563,12 @@ export function settleConcentration<T extends Bearer>(args: {
   /** Advantage or Disadvantage a caster's class gives the save (../class-rules `classConcentrationModes`). */
   modes?: (character: T) => readonly ModeSource[]
   d20: () => number
-  /** Who dealt the damage, where one did: a charm ends only on damage from its caster's side. Unknown, any ends it. */
+  /** Who dealt the damage, where one did: a charm ends only on damage from its caster's side, and Fire Shield retaliates. */
   by?: string
+  /** Damage die roller for retaliatory spells (Fire Shield). */
+  roll?: (sides: number) => number
+  /** Whether the blow was a melee attack (Fire Shield). */
+  melee?: boolean
 }): { characters: T[]; saves: ConcentrationSave[]; facts: string[] } {
   const stood = answerDowned({ before: args.before, after: args.after, d20: args.d20 })
   let characters = stood.characters
@@ -619,7 +642,7 @@ export function settleConcentration<T extends Bearer>(args: {
     const shaped = (now as { shape?: { spell?: string } }).shape?.spell
     for (const id of [...new Set([...spellsOn(now), ...(shaped ? [shaped] : [])])]) {
       const bearer = characters.find((character) => character.id === was.id)
-      const answered = bearer && spellRule(id)?.damaged?.({ bearer, lost, d20: args.d20, characters })
+      const answered = bearer && spellRule(id)?.damaged?.({ bearer, lost, d20: args.d20, characters, by: args.by, roll: args.roll, melee: args.melee })
       if (!answered) continue
       // Another its answer spent from (a Bard whose Countercharm rerolled the bearer's save) comes back too, as `others`.
       characters = characters.map((character) => (character.id === was.id ? answered.bearer : (answered.others?.find((other) => other.id === character.id) ?? character)))

@@ -57,7 +57,7 @@ test("Stoneskin, Fire Shield and Warding Bond give their bearer Resistance, and 
   assert.equal(withCondition(blank, { id: "charmed", source: "bandit" }).given, false)
   assert.deepEqual(
     ["stoneskin", "fire-shield", "warding-bond", "mind-blank"].map((id) => spellLabel(spell(id))),
-    ["run", "partly", "partly", "partly"]
+    ["run", "run", "run", "run"]
   )
 })
 

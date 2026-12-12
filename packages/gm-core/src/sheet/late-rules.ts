@@ -65,6 +65,8 @@ type SpellSpeedReaders = {
   fly: (character: object) => number | undefined
   hover: (character: object) => boolean
   climb: (character: object) => boolean
+  swim: (character: object) => boolean
+  ignoresDifficultTerrain: (character: object) => boolean
   jump: (character: object) => number
 }
 let spellSpeedReaders: SpellSpeedReaders | undefined
@@ -85,6 +87,12 @@ export const spellHover = (character: object): boolean => !!spellSpeedReaders?.h
 
 /** Whether a lasting spell grants a Climb Speed equal to walking Speed (Spider Climb). */
 export const spellClimbSpeed = (character: object): boolean => !!spellSpeedReaders?.climb(character)
+
+/** Whether a lasting spell grants a Swim Speed equal to walking Speed (Freedom of Movement). */
+export const spellSwimSpeed = (character: object): boolean => !!spellSpeedReaders?.swim(character)
+
+/** Whether a lasting spell lets the creature ignore Difficult Terrain (Freedom of Movement). */
+export const spellIgnoresDifficultTerrain = (character: object): boolean => !!spellSpeedReaders?.ignoresDifficultTerrain(character)
 
 /** Once-per-turn extra movement budget from a jump spell (Jump's +20 ft when Speed >= 10), or 0. */
 export const spellJumpBonus = (character: object): number => spellSpeedReaders?.jump(character) ?? 0
