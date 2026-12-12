@@ -134,8 +134,15 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
           })
           .optional(),
       }),
-      // `second` is the other d20 of a roll with Advantage or Disadvantage.
-      z.object({ kind: z.literal("roll"), characterId: id, result: z.number().int().min(1).max(20), second: z.number().int().min(1).max(20).optional() }),
+      // `second` is the other d20 of a roll with Advantage or Disadvantage, and `rerolled` the d20 set aside when the
+      // player spent their hero's Heroic Inspiration on the throw.
+      z.object({
+        kind: z.literal("roll"),
+        characterId: id,
+        result: z.number().int().min(1).max(20),
+        second: z.number().int().min(1).max(20).optional(),
+        rerolled: z.number().int().min(1).max(20).optional(),
+      }),
       z.object({ kind: z.literal("skip"), characterId: id }),
       z.object({ kind: z.literal("continue") }),
       // A player's answer to a reaction offered to their hero.

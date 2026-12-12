@@ -144,7 +144,7 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
       onReply={(turnId, characterId, text, target) => act({ turnId: turnId as Id<"turns">, kind: "reply", characterId, text, ...(target ? { target } : {}) })}
       onSkip={(turnId, characterId) => act({ turnId: turnId as Id<"turns">, kind: "skip", characterId })}
       onSuggest={suggest}
-      onRoll={(turnId, characterId, result, second) => act({ turnId: turnId as Id<"turns">, kind: "roll", characterId, result, second })}
+      onRoll={(turnId, characterId, result, second, rerolled) => act({ turnId: turnId as Id<"turns">, kind: "roll", characterId, result, second, rerolled })}
       onContinue={(turnId) => void act({ turnId: turnId as Id<"turns">, kind: "continue" })}
       onReact={(turnId, characterId, take) => act({ turnId: turnId as Id<"turns">, kind: "react", characterId, take })}
       // Kept on the website at once: it queues nothing for the host's GM, so it does not mark the table busy.

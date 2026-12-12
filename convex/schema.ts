@@ -237,6 +237,8 @@ export default defineSchema({
     result: v.optional(v.number()),
     // The other d20 of a roll with Advantage or Disadvantage.
     second: v.optional(v.number()),
+    // The d20 set aside when the player spent their hero's Heroic Inspiration on the throw.
+    rerolled: v.optional(v.number()),
     take: v.optional(v.boolean()),
     suggestions: v.optional(v.array(v.object({ label: v.string(), text: v.string() }))),
     heroConcept: v.optional(v.object({ name: v.string(), gender: v.optional(v.string()), background: v.string(), hook: v.optional(v.string()) })),

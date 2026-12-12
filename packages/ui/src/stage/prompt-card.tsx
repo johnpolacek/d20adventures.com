@@ -51,6 +51,8 @@ export interface CardRoll {
   reasons?: string[]
   // A contest: the opposing roll, made by the GM on the card first; the player has to meet or beat its total (dc).
   versus?: { name: string; skill: string; natural: number; modifier: number }
+  // The hero holds Heroic Inspiration and this player chooses for them: a throw that fails offers to spend it.
+  inspiration?: boolean
 }
 // A reply offered to the player: a few words for its chip, and the reply itself.
 export interface CardSuggestion {
@@ -279,6 +281,9 @@ function D20({
 
 const signed = (n: number) => (n < 0 ? `\u2212${-n}` : `+${n}`)
 
+// How long a failed throw waits on Keep the Roll or Spend Heroic Inspiration before Keep the Roll starts to fill.
+const AUTO_KEEP_WAIT = 8000
+
 function Total({ natural, modifier }: { natural: number | null; modifier: number }) {
   return (
     <div className="mt-2 font-serif text-xs text-accent-soft tabular-nums">
@@ -311,11 +316,22 @@ function SingleRoll({
   resolving?: boolean
   result?: RollView
   pace?: RollPace
-  onRoll: (dice: number[]) => void
+  onRoll: (dice: number[], rerolled?: number) => void
   onContinue?: () => void
 }) {
   const [mine, setMine] = useState<number[] | null>(null)
   const [verdict, setVerdict] = useState(false)
+  // With Heroic Inspiration in hand the roll is sent once the die lands. A failure first asks whether to spend it:
+  // "asking" while the choice is open, "spent" once the lowest d20 is thrown again, with the die set aside.
+  const [choice, setChoice] = useState<"none" | "asking" | "spent">("none")
+  const [throws, setThrows] = useState(0)
+  const setAside = useRef<number | undefined>(undefined)
+  const sent = useRef(false)
+  const send = (thrown: number[], rerolled?: number) => {
+    if (sent.current) return
+    sent.current = true
+    onRoll(thrown, rerolled)
+  }
   const dice = made ?? mine
   // A Death Saving Throw shows no modifier unless it has one.
   const ask: RollAsk = {
@@ -336,12 +352,30 @@ function SingleRoll({
   const title = roll.kind === "attack" ? (roll.spell ? "Spell Attack" : "Attack Roll") : roll.kind === "death" ? "Death Saving Throw" : "Dice Roll"
   const continuing = Boolean(dice !== null && verdict && !resolving && onContinue)
   const filling = useAutoRoll(continuing, () => onContinue?.(), 1000)
+  const asking = choice === "asking" && mine !== null
+  const keep = () => {
+    if (!mine || choice !== "asking") return
+    setChoice("none")
+    send(mine)
+  }
+  const spend = () => {
+    if (!mine || choice !== "asking") return
+    const lowest = mine.indexOf(Math.min(...mine))
+    setAside.current = mine[lowest]
+    setMine(mine.map((die, i) => (i === lowest ? 1 + Math.floor(Math.random() * 20) : die)))
+    setChoice("spent")
+    setVerdict(false)
+    setThrows((n) => n + 1)
+  }
+  // A player who has left the table keeps the roll, so the game never waits on them.
+  const keeping = useAutoRoll(asking, keep, AUTO_KEEP_WAIT)
   return (
     <div>
       <div className={eyebrow}>{dice === null ? `${title} Needed` : title}</div>
       {prompt && !compact && <p className="mx-auto mt-2 max-w-[440px] font-serif text-sm leading-[1.5] text-foreground">{prompt}</p>}
       <div className={cn("mx-auto max-w-[440px] text-left", compact ? "mt-1.5" : "mt-3")}>
         <RollResult
+          key={throws}
           compact={compact}
           roll={shown}
           pace={pace}
@@ -349,16 +383,33 @@ function SingleRoll({
           onRoll={() => {
             const thrown = Array.from({ length: roll.mode ? 2 : 1 }, (_, i) => forced?.[i] ?? 1 + Math.floor(Math.random() * 20))
             setMine(thrown)
-            onRoll(thrown)
+            if (!roll.inspiration) send(thrown)
           }}
-          onVerdict={() => setVerdict(true)}
+          onVerdict={() => {
+            setVerdict(true)
+            if (!roll.inspiration || sent.current || !mine) return
+            // A throw again with Heroic Inspiration stands. A first throw that succeeds is sent as it is.
+            if (choice === "spent" || thrownView(ask, mine).success) send(mine, choice === "spent" ? setAside.current : undefined)
+            else setChoice("asking")
+          }}
         />
       </div>
       {dice !== null && (
         <div className={cn("grid place-items-center", compact ? "mt-1.5 h-8" : "mt-3 h-11")}>
           {verdict && (
-            <Swap id={resolving ? "resolving" : "continue"}>
-              {resolving ? (
+            <Swap id={asking ? "inspiration" : resolving ? "resolving" : "continue"}>
+              {asking ? (
+                <div className={cn("flex items-center gap-2", compact && "[&_button]:py-1")} role="group" aria-label={`Heroic Inspiration for ${actor.name}`}>
+                  <Pill className="relative overflow-hidden" onClick={keep}>
+                    <ButtonFill filling={keeping} />
+                    <span className="relative">Keep the Roll</span>
+                  </Pill>
+                  <Button variant="epic" size="xs" className={cn("shrink-0 gap-1.5", compact ? "px-5" : "px-7 py-1.5 text-sm")} onClick={spend}>
+                    Spend Heroic Inspiration
+                    <Chevron />
+                  </Button>
+                </div>
+              ) : resolving ? (
                 <div className={cn(eyebrow, "animate-pulse")}>The GM is resolving the roll…</div>
               ) : (
                 onContinue && (
@@ -497,8 +548,9 @@ export function PromptCard({
   onReply: (text: string) => void
   // Ends the hero's turn with no reply. Without it there is no Skip button.
   onSkip?: () => void
-  // The d20s thrown: one, or two with Advantage or Disadvantage.
-  onRoll: (dice: number[]) => void
+  // The d20s thrown: one, or two with Advantage or Disadvantage. `rerolled` is the d20 set aside when the player spent
+  // their hero's Heroic Inspiration on the throw, and the dice hold the new one.
+  onRoll: (dice: number[], rerolled?: number) => void
   onPick: (id: string) => void
   // Leaves a roll once the GM has answered it. Without it the roll's card has no Continue button.
   onContinue?: () => void

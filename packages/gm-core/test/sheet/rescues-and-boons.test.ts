@@ -5,6 +5,7 @@ import { createAdventureRollResultService } from "../../src/services/adventure-r
 import { attacksOf, defensesAgainst } from "../../src/sheet/attack"
 import { rescuedCheck } from "../../src/sheet/class-rules"
 import { heroicWarrior } from "../../src/sheet/classes/fighter"
+import { engineSpendsInspiration, spendOnThrow } from "../../src/sheet/heroic-inspiration"
 import { autoCreate, type CreationPick, createSheet } from "../../src/sheet/create"
 import { thrownDeathSave } from "../../src/sheet/death"
 import { deriveSheet } from "../../src/sheet/derive"
@@ -137,10 +138,11 @@ test("an aura reaches a Death Saving Throw and a Concentration save, and Indomit
   assert.match(saved.facts.join(" "), /fails the saving throw \(7 against DC 10\) and calls on Indomitable: 28, a success/)
 })
 
-test("Heroic Inspiration: given by Heroic Warrior, spent once on a save, an attack and a check, and never twice", () => {
+test("Heroic Inspiration: given by Heroic Warrior, and spent by the engine for an AI companion once on a save, an attack and a check, and never twice", () => {
   // Heroic Warrior is the Champion's at 10: a Fighter of 9 gains nothing as the round turns, one of 10 gains it.
   assert.equal(heroicWarrior(hero("fighter", 9, "a")).heroicInspiration, undefined)
   assert.equal(heroicWarrior(hero("fighter", 10, "b")).heroicInspiration, true)
+  // The heroes here are AI companions, so the engine chooses for them by the plain rule.
   // A Wisdom save against harm, DC 15, by a level 1 Fighter with Wisdom 10 and no proficiency: a 4 fails, and the
   // reroll's 17 makes 17, a success. The new roll stands, and Heroic Inspiration is expended.
   const inspired = { ...hero("fighter", 1, "branka"), heroicInspiration: true as const }
@@ -220,4 +222,78 @@ test("Boon of Spell Recall: a slot of level 1 to 4 is kept on a d4 of its level"
   assert.deepEqual([kept.character.spellSlots, kept.facts], [undefined, ["Free Casting rolls a 3 on the d4: the level 3 slot is not expended."]])
   assert.deepEqual(withCastPaid(wizard, { kind: "slot", level: 3 }, () => 2).character.spellSlots, [0, 0, 1])
   assert.deepEqual(withCastPaid(wizard, { kind: "slot", level: 5 }, dice()).character.spellSlots, [0, 0, 0, 0, 1])
+})
+
+// A player's own hero: the same Fighter, played by a person.
+const own = (character: Hero): Hero => {
+  const { controlledBy: _, ...rest } = character as Hero & { controlledBy?: "ai" }
+  return rest as Hero
+}
+
+test("the engine never spends a player's own hero's Heroic Inspiration on a save, a check or an attack", () => {
+  const inspired = own({ ...hero("fighter", 1, "branka"), heroicInspiration: true as const })
+  assert.deepEqual([engineSpendsInspiration(inspired), engineSpendsInspiration(hero("fighter", 1, "b")), engineSpendsInspiration(npc("ogre", "ogre", 68))], [false, true, true])
+  // The same save as above: a 4 fails, and no second d20 is thrown (the test's dice give none).
+  const save = rollSave({ target: inspired, ability: "wis", dc: 15, d20: dice(4), roll: dice(), characters: [inspired], stakes: { conditions: ["frightened"] } })
+  assert.deepEqual([save.total, save.success, save.rescued], [4, false, undefined])
+  // The same check: a 3 and +2 against DC 12 fails, and nothing rescues it.
+  const check = rescuedCheck({
+    character: inspired,
+    check: { kind: "ability", ability: "str" },
+    result: { dice: [3], natural: 3, bonus: 2, total: 5, dc: 12, success: false, mode: "normal" },
+    roll: dice(),
+    staked: true,
+  })
+  assert.equal(check, undefined)
+  // The same attack: a 1 misses the Ogre, and stays a miss with Heroic Inspiration kept.
+  const ogre = npc("ogre", "ogre", 68)
+  const weapon = attacksOf(inspired)[0] ?? assert.fail()
+  const made = attackWithReactions({ characters: [inspired, ogre], attackerId: "branka", targetId: "ogre", weapon: weapon.id, dice: [1], roll: dice(), ask: () => false })
+  assert.deepEqual([made.blow.roll.natural, made.blow.roll.hit, (made.characters[0] as Hero).heroicInspiration], [1, false, true])
+})
+
+test("a player keeps a failed throw or spends Heroic Inspiration on it, and the new roll stands", async () => {
+  // A DC 15 Constitution save that poisons on a failure, by a level 1 Fighter: Constitution 13 (+1) and proficient
+  // (+2), so +3. The player throws a 4: 7, a failure.
+  const fighter = own({ ...hero("fighter", 1, "branka"), heroicInspiration: true as const })
+  const rollRequired = {
+    check: { kind: "save", ability: "con" },
+    rollType: "Constitution Saving Throw",
+    difficulty: 15,
+    modifier: 3,
+    mode: "normal",
+    stakes: [{ on: "failure", target: "branka", kind: "condition", condition: "poisoned" }],
+  }
+  const ports = { llm: { generateObject: async () => ({ object: { beats: [] } }) }, content: {}, sleep: async () => {} } as unknown as GmPorts
+  const resolve = (character: Hero, thrown: number[]) => {
+    const asked = { ...character, isComplete: false, hasReplied: true, rollRequired } as unknown as TurnCharacter & { rollRequired: never }
+    return createAdventureRollResultService(ports).resolvePlayerRollNarrativeAndCharacters({
+      turn: { _id: "turn", encounterId: "here", title: "Here", story: [], characters: [asked], adventureId: "adventure" },
+      character: asked,
+      characterId: "branka",
+      dice: thrown,
+      encounterInstructions: "",
+    })
+  }
+  const random = Math.random
+  // A second d20 the engine might throw would show 15 (Math.random 0.7), and turn the save.
+  Math.random = () => 0.7
+  try {
+    // Kept: the 4 stands, 7 against 15, and Heroic Inspiration stays in hand.
+    const kept = await resolve(fighter, [4])
+    const keptRoll = kept.story.find((beat) => beat.kind === "roll") as { natural?: number; total?: number; success?: boolean } | undefined
+    assert.deepEqual([keptRoll?.natural, keptRoll?.total, keptRoll?.success, (kept.characters[0] as Hero).heroicInspiration], [4, 7, false, true])
+    // Spent: the 4 is set aside and a 16 thrown again, 19, a success. Heroic Inspiration is expended.
+    const spent = spendOnThrow(fighter, 4)
+    if ("problem" in spent) assert.fail(spent.problem)
+    assert.deepEqual([spent.name, spent.text, spent.character.heroicInspiration], ["Heroic Inspiration", "Branka expends Heroic Inspiration and rolls the d20 again, setting aside the 4.", undefined])
+    const again = await resolve(spent.character, [16])
+    const newRoll = again.story.find((beat) => beat.kind === "roll") as { natural?: number; total?: number; success?: boolean } | undefined
+    assert.deepEqual([newRoll?.natural, newRoll?.total, newRoll?.success, (again.characters[0] as Hero).heroicInspiration], [16, 19, true, undefined])
+  } finally {
+    Math.random = random
+  }
+  // A hero without it is refused, as is a die that is not a d20's.
+  assert.ok("problem" in spendOnThrow(own(hero("fighter", 1, "branka")), 4))
+  assert.ok("problem" in spendOnThrow(fighter, 21))
 })

@@ -116,7 +116,7 @@ export function SitePlay({ adventureId, leaveHref }: { adventureId: string; leav
           return []
         }
       }}
-      onRoll={(turnId, characterId, result, second) => act(() => resolvePlayerRollResult({ turnId: turn(turnId), characterId, result, second }))}
+      onRoll={(turnId, characterId, result, second, rerolled) => act(() => resolvePlayerRollResult({ turnId: turn(turnId), characterId, result, second, rerolled }))}
       autoContinue
       onContinue={(turnId) => void run("writing", () => continueSiteTurn(turn(turnId)), "The story did not go on. Press Continue to try again.")}
       onReact={(turnId, characterId, take) => act(() => answerReaction({ turnId: turn(turnId), characterId, take }))}

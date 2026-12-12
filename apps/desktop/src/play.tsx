@@ -552,9 +552,9 @@ export function DesktopGame() {
         return Boolean(res && !res.error)
       }}
       onSuggest={hosting ? suggestHosted : async (turnId, characterId) => (await suggest(turnId, characterId)).suggestions ?? []}
-      onRoll={async (turnId, characterId, result, second) => {
-        if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "roll", characterId, result, second } }))
-        const res = await invoke({ kind: "roll", turnId, characterId, result, second })
+      onRoll={async (turnId, characterId, result, second, rerolled) => {
+        if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "roll", characterId, result, second, rerolled } }))
+        const res = await invoke({ kind: "roll", turnId, characterId, result, second, rerolled })
         return Boolean(res && !res.error)
       }}
       onReact={async (turnId, characterId, take) => {

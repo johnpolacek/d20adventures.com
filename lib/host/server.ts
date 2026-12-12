@@ -502,8 +502,9 @@ export type HostedReplyTarget = { id: string; kind: "npc" | "prop" | "exit" | "p
 
 export type HostedAction =
   | { turnId: string; kind: "reply"; characterId: string; text: string; target?: HostedReplyTarget }
-  // `second` is the other d20 of a roll with Advantage or Disadvantage.
-  | { turnId: string; kind: "roll"; characterId: string; result: number; second?: number }
+  // `second` is the other d20 of a roll with Advantage or Disadvantage, and `rerolled` the d20 set aside when the player
+  // spent their hero's Heroic Inspiration on the throw.
+  | { turnId: string; kind: "roll"; characterId: string; result: number; second?: number; rerolled?: number }
   | { turnId: string; kind: "skip"; characterId: string }
   | { turnId: string; kind: "continue" }
   // A player's answer to a reaction offered to their hero in the middle of an NPC's turn.
@@ -568,8 +569,15 @@ export async function queueAction(adventure: Doc<"adventures">, userId: string, 
     return convex.mutation(api.hosting.queueJob, { ...base, kind: "reply", characterId: action.characterId, text, ...(target ? { target } : {}) })
   }
   const d20 = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 20
-  if (!d20(action.result) || (action.second !== undefined && !d20(action.second))) throw new HostError(400, "A roll is a whole number from 1 to 20.")
-  return convex.mutation(api.hosting.queueJob, { ...base, kind: "roll", characterId: action.characterId, result: action.result, ...(action.second === undefined ? {} : { second: action.second }) })
+  if (!d20(action.result) || (action.second !== undefined && !d20(action.second)) || (action.rerolled !== undefined && !d20(action.rerolled))) throw new HostError(400, "A roll is a whole number from 1 to 20.")
+  return convex.mutation(api.hosting.queueJob, {
+    ...base,
+    kind: "roll",
+    characterId: action.characterId,
+    result: action.result,
+    ...(action.second === undefined ? {} : { second: action.second }),
+    ...(action.rerolled === undefined ? {} : { rerolled: action.rerolled }),
+  })
 }
 
 // Commits a gear change with what it was worked out from, so a pack, merchant or hero changed by another table member

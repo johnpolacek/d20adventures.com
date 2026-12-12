@@ -245,6 +245,8 @@ export const queueJob = mutation({
     ),
     result: v.optional(v.number()),
     second: v.optional(v.number()),
+    // The d20 set aside when the player spent their hero's Heroic Inspiration on the throw.
+    rerolled: v.optional(v.number()),
     take: v.optional(v.boolean()),
   },
   handler: async (ctx, { secret, ...job }) => {

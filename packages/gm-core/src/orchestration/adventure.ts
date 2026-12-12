@@ -36,6 +36,7 @@ import type { StandingOrders } from "../sheet/turn-effect"
 import { type Focus, focusWays, isFocusGathering, startFocus } from "../sheet/focus"
 import { slotOf } from "../sheet/turn-slot"
 import { spendOfferedHitDice } from "../sheet/rest"
+import { spendOnThrow } from "../sheet/heroic-inspiration"
 import type { StoryBeat } from "../story/beats"
 import { type CrimeCommand, crimeCommandSchema } from "../story/crime-state"
 import { diffCharacters } from "../story/merge-turn"
@@ -450,10 +451,12 @@ export function createAdventure(ports: GmPorts) {
   }
 
   // `result` is the d20 the player rolled, and `second` the other one of a roll with Advantage or Disadvantage.
+  // `rerolled` is the d20 a player set aside to spend their hero's Heroic Inspiration (../sheet/heroic-inspiration
+  // `spendOnThrow`): the dice hold the new one, and the new roll stands. It is refused when the hero holds none.
   //
   // In parallel exploration (../ports `TurnLocks`) the roll holds its hero and what it is rolled against while the GM
   // tells it, so no other beat changes them meanwhile, and what it did is merged into the turn.
-  async function resolvePlayerRollResult({ turnId, characterId, result, second }: { turnId: string; characterId: string; result: number; second?: number }) {
+  async function resolvePlayerRollResult({ turnId, characterId, result, second, rerolled }: { turnId: string; characterId: string; result: number; second?: number; rerolled?: number }) {
     const userId = await ports.identity()
     if (!userId) throw new Error("Unauthorized")
 
@@ -468,10 +471,16 @@ export function createAdventure(ports: GmPorts) {
     try {
       // The turn as it stands once the roll's keys are held.
       const turn = locks ? ((await ports.store.getTurn({ turnId })) ?? first.turn) : first.turn
-      const character = (turn.characters as TurnCharacter[]).find((c) => c.id === characterId) ?? asked
-      const slot = slotOf(character)
+      const found = (turn.characters as TurnCharacter[]).find((c) => c.id === characterId) ?? asked
+      const slot = slotOf(found)
       if (slot.phase === "complete") throw new Error("Roll already completed")
       if (slot.phase !== "awaiting_roll") throw new Error("No roll required for this character")
+      // Heroic Inspiration the player spent on this throw: expended before the roll is resolved, and told first.
+      const inspired = rerolled === undefined ? undefined : spendOnThrow(found as TurnCharacter, rerolled)
+      if (inspired && "problem" in inspired) throw new Error(inspired.problem)
+      const character = inspired ? inspired.character : found
+      const rolling = inspired ? (turn.characters as TurnCharacter[]).map((c) => (c.id === characterId ? character : c)) : (turn.characters as TurnCharacter[])
+      const inspiredBeat: StoryBeat[] = inspired ? [{ kind: "feature", by: { step: "roll", character: characterId }, character: characterId, name: inspired.name, text: inspired.text }] : []
       const focusId = locks && turn.focus && (isFocusGathering(turn.focus, turn.characters as TurnCharacter[]) || turn.focus.pulled.includes(characterId)) ? turn.focus.id : undefined
 
       // 2. Fetch the adventure plan (wiki runtime for migrated adventures, legacy S3 JSON otherwise)
@@ -490,7 +499,7 @@ export function createAdventure(ports: GmPorts) {
           encounterId: turn.encounterId,
           title: turn.title,
           story: turn.story,
-          characters: turn.characters as TurnCharacter[],
+          characters: rolling,
           adventureId: turn.adventureId,
           order: turn.order,
           isFinalEncounter: turn.isFinalEncounter,
@@ -513,7 +522,10 @@ export function createAdventure(ports: GmPorts) {
       })
 
       // 5. Merge the roll's beats and the characters it changed into the turn, never writing it whole.
-      const newBeats = rollResolution.story.slice(turn.story.length)
+      const told = rollResolution.story.slice(turn.story.length)
+      // The Heroic Inspiration spent goes just before the roll it changed.
+      const at = told.findIndex((beat) => beat.kind === "roll")
+      const newBeats = at < 0 ? [...inspiredBeat, ...told] : [...told.slice(0, at), ...inspiredBeat, ...told.slice(at)]
       const complete = await commit(turnId, async () => {
         if (locks) await liveFor(turnId, turn.adventureId, characterId, "awaiting_roll", inCombat(turn))
         await ports.store.mergeTurn({

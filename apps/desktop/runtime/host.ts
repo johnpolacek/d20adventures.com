@@ -39,6 +39,8 @@ export type HostJob = {
   result?: number
   // The other d20 of a roll with Advantage or Disadvantage.
   second?: number
+  // The d20 set aside when the player spent their hero's Heroic Inspiration on the throw.
+  rerolled?: number
   // A react job's answer: take the reaction or let it pass.
   take?: boolean
   // An arrival, paint, or figure job's hero, as the website sends it.
@@ -269,8 +271,8 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
   }
   if (slot.phase !== "awaiting_roll") throw new Error("There is no pending roll.")
   const d20 = (n: number | undefined) => Number.isInteger(n) && n! >= 1 && n! <= 20
-  if (!d20(job.result) || (job.second !== undefined && !d20(job.second))) throw new Error("A roll is a whole number from 1 to 20.")
-  await core.resolvePlayerRollResult({ turnId: turn._id, characterId: acting.id, result: job.result!, second: job.second })
+  if (!d20(job.result) || (job.second !== undefined && !d20(job.second)) || (job.rerolled !== undefined && !d20(job.rerolled))) throw new Error("A roll is a whole number from 1 to 20.")
+  await core.resolvePlayerRollResult({ turnId: turn._id, characterId: acting.id, result: job.result!, second: job.second, ...(job.rerolled === undefined ? {} : { rerolled: job.rerolled }) })
 }
 
 /** Writes a created hero's arrival in the adventure's opening scene, before the game starts. */

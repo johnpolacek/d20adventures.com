@@ -318,14 +318,14 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Rolls You Can See",
-        note: "A 3D die with sound in the desktop app. The web demo shows a flat die.",
+        note: "A 3D die with sound in the desktop app. The web demo shows a flat die. A failed throw by a hero with Heroic Inspiration offers to spend it on a new d20.",
         milestones: [
           yes("A 3D die that lands on the rolled face", 3),
           yes("A sound for the roll and the result"),
           yes("Advantage throws two dice and dims the one not kept"),
           yes("Bonuses and the number needed shown before the roll"),
           yes("NPC rolls shown too"),
-          no("The player chooses when to spend Heroic Inspiration"),
+          yes("The player chooses when to spend Heroic Inspiration"),
           no("Teammates add Guidance, Bardic Inspiration or Help right on the roll", 3),
           no("The same die and sound in the web demo", 3),
         ],

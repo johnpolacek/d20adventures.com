@@ -211,8 +211,9 @@ export function StagePlay(props: {
   onReply: (turnId: string, characterId: string, text: string, target?: ReplyTarget) => Promise<boolean>
   // Ends a hero's turn with no reply. Without it the card has no Skip button.
   onSkip?: (turnId: string, characterId: string) => Promise<boolean>
-  // `result` is the first d20, and `second` the other of a roll with Advantage or Disadvantage.
-  onRoll: (turnId: string, characterId: string, result: number, second?: number) => Promise<boolean>
+  // `result` is the first d20, and `second` the other of a roll with Advantage or Disadvantage. `rerolled` is the d20
+  // set aside when the player spent their hero's Heroic Inspiration on the throw.
+  onRoll: (turnId: string, characterId: string, result: number, second?: number, rerolled?: number) => Promise<boolean>
   // Replies offered on a hero's turn, which fill the reply box. Without it none are offered.
   onSuggest?: (turnId: string, characterId: string) => Promise<CardSuggestion[]>
   onContinue: (turnId: string) => void
@@ -1600,6 +1601,8 @@ export function StagePlay(props: {
         // A spell with a spell attack is thrown at its first target, against that target's Armor Class.
         ...("cast" in rr ? { target: nameOf(storyNames(turn?.characters ?? []), rr.cast.targets[0] ?? ""), spell: rr.rollType } : {}),
         ...("deathSave" in rr ? { deathSaves: { successes: actor?.deathSaves?.successes ?? 0, failures: actor?.deathSaves?.failures ?? 0 } } : {}),
+        // A player's own hero with Heroic Inspiration: a failed throw offers to spend it.
+        ...(actor?.heroicInspiration && isHumanPc(actor) && props.controls(actor) ? { inspiration: true } : {}),
       },
     }
   else if (cardActor) mode = { kind: "hold", prompt: `What does ${cardActor.name.split(" ")[0]} do?`, suggestions: holdKey ? (offered?.key === holdKey ? offered.list : "loading") : undefined }
@@ -1677,13 +1680,13 @@ export function StagePlay(props: {
       setReplyTarget(null)
     }
   }
-  const makeRoll = async (dice: number[]) => {
+  const makeRoll = async (dice: number[], rerolled?: number) => {
     if (!turn || !actor || !cardActor || mode?.kind !== "roll") return
     dispatch({
       type: "START_ROLL",
       roll: { turnId: turn._id, actor: cardActor, roll: mode.roll, dice, at: Date.now(), fromBeatCount: turn.story.length },
     })
-    if (await props.onRoll(turn._id, actor.id, dice[0], dice[1])) return
+    if (await props.onRoll(turn._id, actor.id, dice[0], dice[1], rerolled)) return
     dispatch({ type: "ROLL_REJECTED" })
   }
   // From the roll on the card to the story after it.
@@ -1983,7 +1986,7 @@ export function StagePlay(props: {
                 compact={compact}
                 onReply={reply}
                 onSkip={props.onSkip ? skip : undefined}
-                onRoll={(dice) => void makeRoll(dice)}
+                onRoll={(dice, rerolled) => void makeRoll(dice, rerolled)}
                 onPick={pickParty}
                 onContinue={held && !props.busy ? leaveRoll : undefined}
                 onTop={onTop}

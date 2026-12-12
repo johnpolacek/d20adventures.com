@@ -280,3 +280,12 @@ test("hostAct refuses a count of Hit Point Dice that is not a whole number from 
   assert.equal(act(1.5), false)
   assert.equal(act("2"), false)
 })
+
+test("hostAct carries the d20 set aside for Heroic Inspiration with a roll, and refuses one that is not a d20's", () => {
+  const roll = (rerolled: unknown) => hostCommandSchema.safeParse({ kind: "hostAct", adventureId: "adventure0001", turnId: "turn0001", action: { kind: "roll", characterId: "mira", result: 16, rerolled }, token: "t" })
+  const kept = roll(4)
+  assert.equal(kept.success && kept.data.kind === "hostAct" && kept.data.action.kind === "roll" ? kept.data.action.rerolled : undefined, 4)
+  assert.equal(roll(undefined).success, true)
+  assert.equal(roll(0).success, false)
+  assert.equal(roll(21).success, false)
+})

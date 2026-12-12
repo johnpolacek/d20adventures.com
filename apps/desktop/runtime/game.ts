@@ -116,7 +116,15 @@ export const commandSchema = z.discriminatedUnion("kind", [
   // restore, lists an archived one with the others again.
   z.object({ kind: z.literal("archive"), archiveId: z.number().int().positive().optional(), restore: z.boolean().optional() }),
   // `result` is the d20 the player rolled, and `second` the other one of a roll with Advantage or Disadvantage.
-  z.object({ kind: z.literal("roll"), turnId: z.string(), characterId: z.string(), result: z.number().int().min(1).max(20), second: z.number().int().min(1).max(20).optional() }),
+  // `rerolled` is the d20 set aside when the player spent their hero's Heroic Inspiration on the throw.
+  z.object({
+    kind: z.literal("roll"),
+    turnId: z.string(),
+    characterId: z.string(),
+    result: z.number().int().min(1).max(20),
+    second: z.number().int().min(1).max(20).optional(),
+    rerolled: z.number().int().min(1).max(20).optional(),
+  }),
   // Ends a hero's turn with no reply. Nothing is written into the story and the GM is not asked.
   z.object({ kind: z.literal("skip"), turnId: z.string(), characterId: z.string() }),
   z.object({ kind: z.literal("continue"), turnId: z.string() }),
@@ -437,11 +445,14 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
       } else {
         if (slot.phase !== "awaiting_roll") throw new Error("There is no pending roll.")
         const key = `${turn._id}:${actor.id}`
-        // The dice are kept before the GM is asked, so a retry resolves the same roll.
-        store.state!.rolls[key] ??= d20sFor(slot.required.mode, command.second === undefined ? [command.result] : [command.result, command.second])
+        // The dice are kept before the GM is asked, so a retry resolves the same roll. Dice thrown again with Heroic
+        // Inspiration take the place of those kept.
+        const thrown = d20sFor(slot.required.mode, command.second === undefined ? [command.result] : [command.result, command.second])
+        if (command.rerolled !== undefined) store.state!.rolls[key] = thrown
+        else store.state!.rolls[key] ??= thrown
         store.save()
         const [result, second] = store.state!.rolls[key]
-        await core.resolvePlayerRollResult({ turnId: turn._id, characterId: actor.id, result, second })
+        await core.resolvePlayerRollResult({ turnId: turn._id, characterId: actor.id, result, second, ...(command.rerolled === undefined ? {} : { rerolled: command.rerolled }) })
         // Resolved: a second roll in the same turn (an Extra Attack) throws its own dice.
         delete store.state!.rolls[key]
         store.save()
