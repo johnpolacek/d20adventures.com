@@ -130,26 +130,32 @@ test("a Circlet of Blasting casts Scorching Ray once a dawn at its own +5", () =
   assert.deepEqual(longRest(used, { roll: falls() }).character.sheet?.items, [{ id: "circlet-of-blasting" }])
 })
 
-test("of the 97 items with charges, uses or spells, 66 run in full", () => {
+test("of the 97 items with charges, uses or spells, 75 run in full", () => {
   const counted = magicItems.filter((item) => item.charges || item.uses || item.spells || item.variants?.some((variant) => variant.charges || variant.spells))
   assert.equal(counted.length, 97)
   assert.deepEqual(
     counted.filter((item) => itemLabel(item) === "run").map((item) => item.id),
     [
+      "amulet-of-the-planes",
       "armor-of-invulnerability",
       "boots-of-levitation",
       "boots-of-speed",
+      "candle-of-invocation",
       "cape-of-the-mountebank",
       "circlet-of-blasting",
       "cloak-of-arachnida",
       "cloak-of-invisibility",
       "cloak-of-the-bat",
+      "cubic-gate",
       "dagger-of-venom",
+      "dragon-orb",
       "dragon-scale-mail",
       "eyes-of-charming",
       "gem-of-brightness",
       "gem-of-seeing",
       "hammer-of-thunderbolts",
+      "hat-of-disguise",
+      "hat-of-many-spells",
       "helm-of-brilliance",
       "iron-bands",
       "javelin-of-lightning",
@@ -161,9 +167,11 @@ test("of the 97 items with charges, uses or spells, 66 run in full", () => {
       "plate-armor-of-etherealness",
       "potion-of-animal-friendship",
       "quarterstaff-of-the-acrobat",
+      "ring-of-elemental-command",
       "ring-of-evasion",
       "ring-of-jumping",
       "ring-of-shooting-stars",
+      "ring-of-telekinesis",
       "ring-of-the-ram",
       "ring-of-water-walking",
       "robe-of-scintillating-colors",
@@ -201,6 +209,7 @@ test("of the 97 items with charges, uses or spells, 66 run in full", () => {
       "wand-of-secrets",
       "wand-of-web",
       "wand-of-wonder",
+      "wind-fan",
       "winged-boots",
     ]
   )

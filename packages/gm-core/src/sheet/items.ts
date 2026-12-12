@@ -452,14 +452,21 @@ function baseProblem(item: MagicItem, baseId: string): string | undefined {
  * What is wrong with an item entry on its own: an item the SRD lacks, a version it does not come in, and a base that
  * does not fit it or is missing.
  */
+const OPTIONAL_TABLE_VARIANTS: Readonly<Record<string, readonly string[]>> = {
+  "ring-of-elemental-command": ["Air", "Earth", "Fire", "Water"],
+  "bag-of-tricks": ["Gray", "Rust", "Tan"],
+  "elemental-gem": ["Air", "Earth", "Fire", "Water", "Blue sapphire", "Emerald", "Red corundum", "Yellow diamond"],
+}
+
 export function entryProblems(owned: Pick<OwnedItem, "id" | "variant" | "base">): string[] {
   const item = magicItemById.get(owned.id)
   if (!item) return [`"${owned.id}" is not a magic item`]
   const problems: string[] = []
   const validScrollSpell = owned.id === "spell-scroll" && Boolean(owned.variant && spellById.has(owned.variant))
+  const validTableVariant = Boolean(owned.variant && OPTIONAL_TABLE_VARIANTS[owned.id]?.includes(owned.variant))
   if (item.variants && !validScrollSpell && !item.variants.some((variant) => variant.name === owned.variant))
     problems.push(`${item.name} comes as ${item.variants.map((variant) => variant.name).join(", ")}, and the sheet names ${owned.variant ? `"${owned.variant}"` : "none"}`)
-  if (!item.variants && owned.variant) problems.push(`${item.name} comes in one version only`)
+  if (!item.variants && owned.variant && !validTableVariant) problems.push(`${item.name} comes in one version only`)
   if (item.base && !owned.base) problems.push(`${item.name} needs the item it is, such as a Longsword or Plate Armor`)
   if (owned.base) {
     const wrong = baseProblem(item, owned.base)

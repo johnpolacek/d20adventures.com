@@ -246,7 +246,13 @@ export function itemUseProblems(sheet: Sheet): string[] {
         (owned.id === "dust-of-dryness" && key === "pinches") ||
         (owned.id === "helm-of-brilliance" && (key === "diamonds" || key === "rubies" || key === "fire-opals" || key === "opals")) ||
         (owned.id === "necklace-of-fireballs" && key === "beads") ||
-        (STAT_BOOK_ABILITY[owned.id] !== undefined && key === "studied")
+        (STAT_BOOK_ABILITY[owned.id] !== undefined && key === "studied") ||
+        (owned.id === "ioun-stone" && (key === "absorbed" || key === "stored")) ||
+        (owned.id === "ring-of-spell-storing" && key === "stored") ||
+        (owned.id === "necklace-of-prayer-beads" && PRAYER_BEAD_MODES.has(key)) ||
+        (owned.id === "wind-fan" && key === "uses") ||
+        (owned.id === "candle-of-invocation" && key === "minutes") ||
+        (owned.id === "dragon-orb" && key === "call-dragons")
       if (!valid) problems.push(`${name} has no use of "${key}" to spend`)
     }
   }
@@ -559,7 +565,62 @@ export const ACTIVATED_ITEM_SPECS: Readonly<Record<string, ItemActivationSpec>> 
   "tome-of-clear-thought": { action: "long", cost: "at-will", targeted: "self", label: "run" },
   "tome-of-leadership-and-influence": { action: "long", cost: "at-will", targeted: "self", label: "run" },
   "tome-of-understanding": { action: "long", cost: "at-will", targeted: "self", label: "run" },
+  "ioun-stone": { action: "reaction", cost: "at-will", targeted: "self", modes: ["absorb", "store", "cast"], label: "run" },
+  "ring-of-spell-storing": { action: "action", cost: "at-will", targeted: "self", modes: ["store", "cast"], label: "run" },
+  "ring-of-elemental-command": {
+    action: "action",
+    cost: "at-will",
+    targeted: "creature",
+    modes: [
+      "compel",
+      "chain-lightning",
+      "feather-fall",
+      "gust-of-wind",
+      "wind-wall",
+      "earthquake",
+      "stone-shape",
+      "stoneskin",
+      "wall-of-stone",
+      "burning-hands",
+      "fireball",
+      "fire-storm",
+      "wall-of-fire",
+      "create-or-destroy-water",
+      "ice-storm",
+      "tsunami",
+      "wall-of-ice",
+      "water-walk",
+    ],
+    label: "run",
+  },
+  "necklace-of-prayer-beads": {
+    action: "bonus-action",
+    cost: "at-will",
+    targeted: "creature",
+    modes: ["bless", "curing", "favor", "smiting", "summons", "wind-walking"],
+    label: "run",
+  },
+  "wind-fan": { action: "action", cost: "at-will", targeted: "creature", label: "run" },
+  "amulet-of-the-planes": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "cubic-gate": { action: "action", cost: "charges", charges: 1, targeted: "self", modes: ["gate", "plane-shift"], label: "run" },
+  "hat-of-disguise": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "hat-of-many-spells": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "candle-of-invocation": { action: "action", cost: "at-will", targeted: "self", modes: ["light", "gate"], label: "run" },
+  "dragon-orb": {
+    action: "action",
+    cost: "at-will",
+    targeted: "creature",
+    modes: ["control", "cure-wounds", "daylight", "death-ward", "detect-magic", "scrying", "call-dragons"],
+    label: "run",
+  },
+  "dimensional-shackles": { action: "action", cost: "at-will", targeted: "creature", modes: ["bind", "remove", "break"], label: "run" },
+  "eversmoking-bottle": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "lantern-of-revealing": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "sphere-of-annihilation": { action: "action", cost: "at-will", targeted: "creature", modes: ["control", "move", "rift"], label: "run" },
+  "talisman-of-the-sphere": { action: "action", cost: "at-will", targeted: "creature", modes: ["control", "move"], label: "run" },
 }
+
+export const PRAYER_BEAD_MODES = new Set<string>(["bless", "curing", "favor", "smiting", "summons", "wind-walking"])
 
 export const STAT_BOOK_ABILITY: Readonly<Record<string, AbilityId>> = {
   "manual-of-bodily-health": "con",
@@ -657,9 +718,6 @@ export function usedParts(item: MagicItem): { label: "run" | "partly run" | "tol
       fields: activated.fields ?? (Object.keys(item) as (keyof MagicItem)[]).filter((key) => !ENTRY_KEYS.has(key)),
       ...(activated.fields ? {} : { complete: true as const }),
     }
-  }
-  if (item.id === "ioun-stone") {
-    return { label: "partly run", fields: ["variants", "activation", "untyped"], complete: true }
   }
   const spells = item.spells ?? []
   const cast = spells.filter((entry) => castable(item, entry))

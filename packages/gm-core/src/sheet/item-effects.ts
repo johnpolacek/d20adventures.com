@@ -3,6 +3,7 @@ import { abilities } from "@d20/srd/abilities"
 import { conditions } from "@d20/srd/conditions"
 import { damageTypes } from "@d20/srd/damage-types"
 import { equipment } from "@d20/srd/equipment"
+import { monsterById } from "@d20/srd/monsters"
 import type { MagicItem } from "@d20/srd/schema/magic-items"
 import { skills } from "@d20/srd/skills"
 import { spellById } from "@d20/srd/spells"
@@ -534,6 +535,14 @@ export function effectsOf(owned: OwnedItem): GatedItemEffect[] {
   if (found.item.id === "helm-of-brilliance" && (owned.used?.rubies ?? 0) < 20) {
     extra.push({ kind: "resistance", types: ["fire"] })
   }
+  // Ring of Elemental Command: Elemental Focus properties by linked plane (Air, Earth, Fire, Water).
+  if (found.item.id === "ring-of-elemental-command") {
+    const plane = owned.variant?.toLowerCase()
+    if (plane === "air") extra.push({ kind: "language", language: "auran" }, { kind: "resistance", types: ["lightning"] })
+    else if (plane === "earth") extra.push({ kind: "language", language: "terran" }, { kind: "resistance", types: ["acid"] }, { kind: "ignore-difficult-terrain" })
+    else if (plane === "fire") extra.push({ kind: "language", language: "ignan" }, { kind: "immunity", types: ["fire"] })
+    else if (plane === "water") extra.push({ kind: "language", language: "aquan" }, { kind: "speed", mode: "swim", feet: 60 }, { kind: "water-breathing" })
+  }
   return [
     ...readItem(found.item).effects.flatMap((effect): GatedItemEffect[] => {
       if (effect.kind === "score" && effect.score === "variant") return found.variant?.strength ? [{ ...effect, score: found.variant.strength }] : []
@@ -805,15 +814,24 @@ export const itemConditionalSkillBonuses = (sheet: Sheet | undefined, skill: Ski
 export const itemHitPointParts = (sheet: Sheet): { from: string; value: number }[] =>
   kinds(sheet, "hp-per-level").map(({ effect, from }) => ({ from, value: effect.perLevel * sheet.level }))
 
-/** Attack roll Advantage/Disadvantage from magic weapons (Oathbow sworn enemy, Berserker Axe curse). */
+/** Attack roll Advantage/Disadvantage from magic weapons and items (Oathbow, Berserker Axe, Demon Armor, Ring of Elemental Command, Candle of Invocation). */
 export function itemAttackOffenseModes(
   attacker: { sheet?: Sheet; spellEffects?: readonly SpellEffect[] },
-  target: { id?: string; dead?: true },
+  target: { id?: string; statBlock?: string; dead?: true },
   attack: { id: string }
 ): { mode: "advantage" | "disadvantage"; from: string }[] {
   const sheet = attacker.sheet
   if (!sheet) return []
   const out: { mode: "advantage" | "disadvantage"; from: string }[] = []
+  // Candle of Invocation: Advantage on D20 Tests while within its 30-ft Dim Light.
+  if (attacker.spellEffects?.some((e) => e.spell === "item:candle-of-invocation:lit")) {
+    out.push({ mode: "advantage", from: "Candle of Invocation" })
+  }
+  // Ring of Elemental Command: Elemental Bane gives Advantage on attack rolls against Elementals.
+  const elemRing = (sheet.items ?? []).some((owned) => owned.id === "ring-of-elemental-command" && isActive(sheet, owned))
+  if (elemRing && target.statBlock && monsterById.get(target.statBlock)?.type.toLowerCase() === "elemental") {
+    out.push({ mode: "advantage", from: "Ring of Elemental Command" })
+  }
   // Berserker Axe: Disadvantage on attack rolls with weapons other than the Berserker Axe.
   const berserker = (sheet.items ?? []).find((owned) => owned.id === "berserker-axe" && owned.attuned)
   if (berserker && berserker.base && berserker.base !== attack.id) {
@@ -875,13 +893,17 @@ export function itemActiveConditionImmunities(character: { spellEffects?: readon
   return out
 }
 
-/** Active temporary Fly Speed from drunk potions / activated items (Gaseous Form 10 ft, Winged Boots, Wings of Flying, Broom of Flying). */
-export function itemActiveFlySpeed(character: { spellEffects?: readonly SpellEffect[] } | undefined): number | undefined {
+/** Active temporary Fly Speed from drunk potions / activated items (Gaseous Form 10 ft, Winged Boots, Wings of Flying, Broom of Flying, Ring of Elemental Command Air). */
+export function itemActiveFlySpeed(character: { sheet?: Sheet; spellEffects?: readonly SpellEffect[] } | undefined): number | undefined {
   const speeds: number[] = []
   for (const effect of character?.spellEffects ?? []) {
     if (effect.spell === "gaseous-form") speeds.push(10)
     else if (effect.spell === "potion-of-flying" && typeof effect.amount === "number") speeds.push(effect.amount)
     else if (effect.spell === "item:fly" && typeof effect.amount === "number") speeds.push(effect.amount)
+  }
+  const sheet = character?.sheet
+  if (sheet && (sheet.items ?? []).some((owned) => owned.id === "ring-of-elemental-command" && owned.variant?.toLowerCase() === "air" && isActive(sheet, owned))) {
+    speeds.push(30)
   }
   return speeds.length ? Math.max(...speeds) : undefined
 }

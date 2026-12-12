@@ -12,6 +12,7 @@ import type { Harm } from "./harm"
 import { hitPointsOf } from "./hit-points"
 import {
   ACTIVATED_ITEM_SPECS,
+  PRAYER_BEAD_MODES,
   STAT_BOOK_ABILITY,
   article,
   chargesData,
@@ -284,6 +285,9 @@ export function itemsRested(sheet: Sheet, kind: "short" | "long", roll?: (sides:
     const used = Object.entries(owned.used ?? {}).filter(([key]) => {
       if (kind === "long" && owned.id === "ring-of-x-ray-vision" && key === "xray") return false
       if (kind === "long" && owned.id === "robe-of-stars" && key === "stars") return false
+      if (kind === "long" && owned.id === "necklace-of-prayer-beads" && PRAYER_BEAD_MODES.has(key)) return false
+      if (kind === "long" && owned.id === "wind-fan" && key === "uses") return false
+      if (owned.id === "dragon-orb" && key === "call-dragons") return false
       const recharge = (found.item.uses ?? []).find((use) => use.spell === key || use.label === key || (!use.spell && !use.label && key === owned.id))?.recharge
       return !recharge || !(kind === "long" ? DAWN : SHORT).has(recharge)
     })
@@ -2108,6 +2112,547 @@ export function activateItem<T extends Featured = Featured>(args: ActivateItemAr
       characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
       facts: [`${actor.name} completes studying ${name} (48 hours over 6 days or fewer): ${bookAbility.toUpperCase()} increases permanently from ${before} to ${afterScore} (max 30), and the book loses its magic for a century.`],
     }
+  }
+
+  if (owned.id === "ioun-stone") {
+    const variant = owned.variant ?? ""
+    if (variant === "Absorption" || variant === "Greater Absorption") {
+      const maxSpellLevel = variant === "Greater Absorption" ? 8 : 4
+      const spellLevel = Math.max(1, args.charges ?? 1)
+      if (spellLevel > maxSpellLevel) return { characters, facts: [], problem: `${name} can only cancel spells of level ${maxSpellLevel} or lower.` }
+      const absorbed = owned.used?.absorbed ?? 0
+      const remaining = 20 - absorbed
+      if (remaining < spellLevel) return { characters, facts: [], problem: `${name} only has ${remaining} spell levels of absorption left (needs ${spellLevel}).` }
+      const nextAbsorbed = absorbed + spellLevel
+      const burnedOut = nextAbsorbed >= 20
+      const nextSheet = burnedOut
+        ? withEntry(sheet, index, undefined)
+        : withEntry(sheet, index, withField(owned, "used", { ...owned.used, absorbed: nextAbsorbed }))
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+        facts: [
+          `${actor.name} uses ${name} as a Reaction to cancel a level ${spellLevel} spell (${20 - nextAbsorbed} of 20 levels left).${burnedOut ? " The stone burns out, turns dull gray, and loses its magic!" : ""}`,
+        ],
+      }
+    }
+    if (variant === "Reserve") {
+      const mode = args.mode ?? "store"
+      const spellLevel = Math.max(1, Math.min(4, args.charges ?? 1))
+      const stored = owned.used?.stored ?? 0
+      if (mode === "cast") {
+        if (stored < spellLevel) return { characters, facts: [], problem: `${name} only has ${stored} stored spell levels (needs ${spellLevel}).` }
+        const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, stored: stored - spellLevel }))
+        return {
+          characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+          facts: [`${actor.name} casts a stored level ${spellLevel} spell from ${name} (${stored - spellLevel} of 4 levels left stored).`],
+        }
+      }
+      if (stored + spellLevel > 4) return { characters, facts: [], problem: `${name} can store at most 4 levels of spells (${stored} currently stored).` }
+      const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, stored: stored + spellLevel }))
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+        facts: [`${actor.name} stores a level ${spellLevel} spell in ${name} (${stored + spellLevel} of 4 levels stored).`],
+      }
+    }
+    return { characters, facts: [`${actor.name} tosses ${name} into orbit around their head.`] }
+  }
+
+  if (owned.id === "ring-of-spell-storing") {
+    const mode = args.mode ?? "store"
+    const spellLevel = Math.max(1, Math.min(5, args.charges ?? 1))
+    const stored = owned.used?.stored ?? 0
+    if (mode === "cast") {
+      if (stored < spellLevel) return { characters, facts: [], problem: `${name} only has ${stored} stored spell levels (needs ${spellLevel}).` }
+      const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, stored: stored - spellLevel }))
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+        facts: [`${actor.name} casts a stored level ${spellLevel} spell from ${name} (${stored - spellLevel} of 5 levels left stored).`],
+      }
+    }
+    if (stored + spellLevel > 5) return { characters, facts: [], problem: `${name} can hold at most 5 levels of spells (${stored} currently stored).` }
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, stored: stored + spellLevel }))
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+      facts: [`${actor.name} stores a level ${spellLevel} spell in ${name} (${stored + spellLevel} of 5 levels stored).`],
+    }
+  }
+
+  if (owned.id === "ring-of-elemental-command") {
+    const mode = args.mode ?? "compel"
+    if (mode === "compel") {
+      if (!target || target.dead || target.id === actor.id) return { characters, facts: [], problem: "Choose an Elemental within 60 feet for Elemental Compulsion." }
+      const mType = target.type === "npc" ? blockOf(target as Roller)?.type.toLowerCase() : undefined
+      if (mType && mType !== "elemental") return { characters, facts: [], problem: `${target.name} is not an Elemental.` }
+      const save = rollItemSave(target, "wis", 18, ["charmed"], args.roll, args.d20)
+      if (!save.success) {
+        const charmed = withCondition(target, { id: "charmed", span: "turn" }).character
+        return {
+          characters: characters.map((c) => (c.id === target.id ? charmed : c)),
+          facts: [`${actor.name} uses Elemental Compulsion (${name}) on ${target.name}; ${target.name} fails DC 18 Wisdom save (${save.total}) and is Charmed until start of next turn.`],
+        }
+      }
+      return {
+        characters,
+        facts: [`${actor.name} uses Elemental Compulsion (${name}) on ${target.name}; ${target.name} succeeds DC 18 Wisdom save (${save.total}).`],
+      }
+    }
+    const ringSpell = found.item.spells?.find((s) => s.id === mode)
+    if (!ringSpell) return { characters, facts: [], problem: `${name} has no spell "${mode}".` }
+    if (owned.variant && ringSpell.group && owned.variant.toLowerCase() !== ringSpell.group.toLowerCase()) {
+      return { characters, facts: [], problem: `${name} (${owned.variant}) cannot cast ${mode} (${ringSpell.group}).` }
+    }
+    const cost = ringSpell.charges ?? 0
+    const held = chargesOf(owned)
+    if (cost > 0 && (!held || held.left < cost)) return { characters, facts: [], problem: `${name} has ${held?.left ?? 0} charges left, fewer than ${cost}.` }
+    const paid = cost > 0 ? withChargesSpent(sheet, index, cost, args.roll) : { sheet, facts: [] }
+    const updated = new Map<string, T>([[actor.id, { ...actor, sheet: paid.sheet }]])
+    const harm: Harm[] = []
+    const facts = [...paid.facts, `${actor.name} casts ${mode} from ${name} (DC 18; ${cost} ${cost === 1 ? "charge" : "charges"}).`]
+    const dmgSpecs: Readonly<Record<string, { dice: string; type: DamageTypeId; ability: AbilityId }>> = {
+      "chain-lightning": { dice: "10d8", type: "lightning", ability: "dex" },
+      "burning-hands": { dice: "3d6", type: "fire", ability: "dex" },
+      fireball: { dice: "8d6", type: "fire", ability: "dex" },
+      "fire-storm": { dice: "7d10", type: "fire", ability: "dex" },
+      "wall-of-fire": { dice: "5d8", type: "fire", ability: "dex" },
+      "ice-storm": { dice: "2d8", type: "bludgeoning", ability: "dex" },
+      "wall-of-ice": { dice: "10d6", type: "cold", ability: "dex" },
+      tsunami: { dice: "6d10", type: "bludgeoning", ability: "con" },
+    }
+    const dmg = dmgSpecs[mode]
+    const targetIds = args.targetIds?.length ? args.targetIds : args.targetId ? [args.targetId] : []
+    if (dmg && targetIds.length) {
+      const rolled = rollDamage([{ dice: dmg.dice, type: dmg.type }], args.roll)
+      for (const id of targetIds) {
+        const t = updated.get(id) ?? characters.find((c) => c.id === id)
+        if (!t || t.dead) continue
+        const save = rollItemSave(t, dmg.ability, 18, [], args.roll, args.d20)
+        const raw = save.success ? Math.floor(rolled.total / 2) : rolled.total
+        const taken = damageTaken({ parts: [{ type: dmg.type, dice: rolled.parts[0]?.dice ?? [], bonus: 0, total: raw }], total: raw }, defensesOf(t))
+        updated.set(t.id, withDamage(t, taken, { types: [dmg.type] }).character)
+        harm.push({ target: t.id, kind: "damage", dice: rolled.parts[0]?.dice ?? [], bonus: 0, type: dmg.type, amount: taken })
+        facts.push(`${t.name} ${save.success ? "succeeds" : "fails"} DC 18 ${dmg.ability.toUpperCase()} save (${save.total}) and takes ${taken} ${dmg.type} damage.`)
+      }
+    }
+    return { characters: characters.map((c) => updated.get(c.id) ?? c), ...(harm.length ? { harm } : {}), facts }
+  }
+
+  if (owned.id === "necklace-of-prayer-beads") {
+    const mode = args.mode ?? "curing"
+    if (!PRAYER_BEAD_MODES.has(mode)) return { characters, facts: [], problem: `Unknown bead "${mode}" for ${name}.` }
+    if ((owned.used?.[mode] ?? 0) >= 1) return { characters, facts: [], problem: `The ${mode} bead of ${name} cannot be used again until the next dawn.` }
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, [mode]: 1 }))
+    const updated = new Map<string, T>([[actor.id, { ...actor, sheet: nextSheet }]])
+    const harm: Harm[] = []
+    const recipient = target && !target.dead ? (updated.get(target.id) ?? target) : updated.get(actor.id)!
+    if (mode === "curing") {
+      const derived = deriveSheet(sheet)
+      const mod = Math.max(derived.abilityModifiers.wis, derived.abilityModifiers.cha)
+      // Level 2 Cure Wounds in SRD 5.2.1 = 4d8 + spellcasting mod!
+      const rolled = rollDamage([{ dice: "4d8", type: "force" }], args.roll)
+      const healAmount = Math.max(1, rolled.total + mod)
+      const before = hitPointsOf(recipient)?.current ?? 0
+      const healed = withHealing(recipient, healAmount)
+      const gained = (hitPointsOf(healed)?.current ?? before) - before
+      updated.set(recipient.id, healed)
+      harm.push({ target: recipient.id, kind: "healing", dice: rolled.parts[0]?.dice ?? [], sides: 8, bonus: mod, amount: gained })
+      return {
+        characters: characters.map((c) => updated.get(c.id) ?? c),
+        harm,
+        facts: [`${actor.name} uses a Bead of Curing (${name}) as a Bonus Action on ${recipient.name}, casting level 2 Cure Wounds to restore ${gained} HP${standingWords(healed)}.`],
+      }
+    }
+    if (mode === "bless") {
+      const ids = args.targetIds?.length ? args.targetIds : [recipient.id]
+      for (const id of ids) {
+        const c = updated.get(id) ?? characters.find((x) => x.id === id)
+        if (!c || c.dead) continue
+        updated.set(c.id, withSpellEffect(c, { spell: "bless", by: actor.id, turns: 10 }))
+      }
+      return {
+        characters: characters.map((c) => updated.get(c.id) ?? c),
+        facts: [`${actor.name} uses a Bead of Blessing (${name}) as a Bonus Action to cast Bless (+1d4 to attacks & saves).`],
+      }
+    }
+    if (mode === "favor") {
+      let cured = recipient
+      for (const cond of ["charmed", "petrified"] as const) cured = withoutCondition(cured, cond).character
+      cured = withoutCondition(cured, "exhaustion").character
+      updated.set(recipient.id, cured)
+      return {
+        characters: characters.map((c) => updated.get(c.id) ?? c),
+        facts: [`${actor.name} uses a Bead of Favor (${name}) as a Bonus Action on ${recipient.name}, casting Greater Restoration.`],
+      }
+    }
+    return {
+      characters: characters.map((c) => updated.get(c.id) ?? c),
+      facts: [`${actor.name} uses a Bead of ${mode} (${name}) as a Bonus Action.`],
+    }
+  }
+
+  if (owned.id === "wind-fan") {
+    const usesBefore = owned.used?.uses ?? 0
+    if (usesBefore > 0) {
+      const tearRoll = args.roll(100)
+      if (tearRoll <= usesBefore * 20) {
+        const nextSheet = withEntry(sheet, index, undefined)
+        return {
+          characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+          facts: [`${actor.name} tries to use ${name} again before dawn (rolled ${tearRoll} <= ${usesBefore * 20}%) — it tears into useless, nonmagical tatters!`],
+        }
+      }
+    }
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, uses: usesBefore + 1 }))
+    const updated = new Map<string, T>([[actor.id, { ...actor, sheet: nextSheet }]])
+    const facts = [`${actor.name} waves ${name}, casting Gust of Wind (60-ft Line, DC 13 Strength save).`]
+    const targetIds = args.targetIds?.length ? args.targetIds : args.targetId ? [args.targetId] : []
+    for (const id of targetIds) {
+      const t = characters.find((c) => c.id === id)
+      if (!t || t.dead || t.id === actor.id) continue
+      const save = rollItemSave(t, "str", 13, [], args.roll, args.d20)
+      facts.push(`${t.name} ${save.success ? "succeeds" : "fails"} DC 13 Strength save (${save.total})${save.success ? "" : " and is pushed 15 feet away"}.`)
+    }
+    return { characters: characters.map((c) => updated.get(c.id) ?? c), facts }
+  }
+
+  if (owned.id === "amulet-of-the-planes") {
+    const check = { kind: "skill" as const, skill: "arcana" as const }
+    const die = (args.d20 ?? (() => args.roll(20)))()
+    const bonus = checkBonus(actor as Roller, check)
+    const res = resolveCheck({ dice: [die], bonus, dc: 15, mode: "normal" })
+    if (res.success) {
+      return {
+        characters,
+        facts: [`${actor.name} succeeds DC 15 Intelligence (Arcana) check (${res.total}) with ${name} and casts Plane Shift to the named location.`],
+      }
+    }
+    const d100 = args.roll(100)
+    const dest =
+      d100 <= 60
+        ? "a random location on the named plane"
+        : d100 <= 70
+          ? ["Plane of Air", "Plane of Earth", "Plane of Fire", "Plane of Water", "Feywild", "Shadowfell"][(args.roll(6) - 1) % 6]
+          : d100 <= 80
+            ? ["Arborea", "Arcadia", "Beastlands", "Bytopia", "Elysium", "Mechanus", "Mount Celestia", "Ysgard"][(args.roll(8) - 1) % 8]
+            : d100 <= 90
+              ? ["Abyss", "Acheron", "Carceri", "Gehenna", "Hades", "Limbo", "Nine Hells", "Pandemonium"][(args.roll(8) - 1) % 8]
+              : "the Astral Plane"
+    return {
+      characters,
+      facts: [`${actor.name} fails DC 15 Intelligence (Arcana) check (${res.total}) with ${name} (d100: ${d100}) — everyone within 15 feet travels to ${dest}!`],
+    }
+  }
+
+  if (owned.id === "cubic-gate") {
+    const mode = args.mode ?? "gate"
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: paid.sheet } : c)),
+      facts: [
+        ...paid.facts,
+        mode === "plane-shift"
+          ? `${actor.name} presses a side of ${name} twice to cast Plane Shift to the keyed plane.`
+          : `${actor.name} presses a side of ${name} to cast Gate, opening a portal to the keyed plane.`,
+      ],
+    }
+  }
+
+  if (owned.id === "hat-of-disguise") {
+    const disguised = actor.spellEffects?.some((e) => e.spell === "item:hat-of-disguise:disguised")
+    const nextActor: T = disguised
+      ? ({ ...actor, spellEffects: (actor.spellEffects ?? []).filter((e) => e.spell !== "item:hat-of-disguise:disguised") } as T)
+      : withSpellEffect(actor, { spell: "item:hat-of-disguise:disguised", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [`${actor.name} uses ${name} to ${disguised ? "drop their Disguise Self illusion" : "cast Disguise Self"}.`],
+    }
+  }
+
+  if (owned.id === "hat-of-many-spells") {
+    if ((owned.used?.["Unknown Spell"] ?? 0) >= 1) return { characters, facts: [], problem: `${name}'s Unknown Spell cannot be used again until a Short or Long Rest.` }
+    const spellLevel = Math.max(1, Math.min(9, args.charges ?? 1))
+    const dc = 10 + spellLevel
+    const check = { kind: "skill" as const, skill: "arcana" as const }
+    const die = (args.d20 ?? (() => args.roll(20)))()
+    const res = resolveCheck({ dice: [die], bonus: checkBonus(actor as Roller, check), dc, mode: "normal" })
+    if (res.success) {
+      const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, "Unknown Spell": 1 }))
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+        facts: [`${actor.name} succeeds DC ${dc} Intelligence (Arcana) check (${res.total}) with ${name} and pulls an unknown level ${spellLevel} Wizard spell from the hat!`],
+      }
+    }
+    const d100 = args.roll(100)
+    let nextActor: T = actor
+    let outcome: string
+    if (d100 <= 50) {
+      const randomSpells = [
+        "Enlarge/Reduce (enlarge)",
+        "Enlarge/Reduce (reduce)",
+        "Faerie Fire",
+        "Fireball",
+        "Gust of Wind",
+        "Invisibility (self)",
+        "Lightning Bolt",
+        "Phantasmal Force",
+        "Polymorph",
+        "Stinking Cloud",
+      ]
+      outcome = `casts ${randomSpells[(args.roll(10) - 1) % 10]} randomly`
+    } else if (d100 <= 55) {
+      nextActor = withCondition(actor, { id: "stunned", span: "turn" }).character
+      outcome = "is Stunned until end of next turn"
+    } else if (d100 <= 60) {
+      outcome = "releases a harmless swarm of butterflies in a 10-foot Cube for 1 minute"
+    } else if (d100 <= 65) {
+      outcome = `pulls ${["a vial of Acid", "a flask of Alchemist's Fire", "a Crowbar", "a lit Torch"][(args.roll(4) - 1) % 4]} from the hat`
+    } else if (d100 <= 70) {
+      nextActor = withCondition(actor, { id: "poisoned", span: "lasting" }).character
+      outcome = "suffers magic sickness and is Poisoned for 1 hour"
+    } else if (d100 <= 75) {
+      nextActor = withCondition(actor, { id: "petrified", span: "turn" }).character
+      outcome = "is Petrified until end of next turn"
+    } else if (d100 <= 80) {
+      outcome = `pulls ${["a Dagger", "a Rope with Grappling Hook", "a bag of Caltrops", "a 50 GP gem"][(args.roll(4) - 1) % 4]} from the hat`
+    } else if (d100 <= 85) {
+      outcome = `summons an uncontrolled ${["Camel", "Constrictor Snake", "Elephant", "Mule"][(args.roll(4) - 1) % 4]} for 1 hour`
+    } else if (d100 <= 90) {
+      outcome = "releases a Hostile Swarm of Bats that attacks them"
+    } else if (d100 <= 95) {
+      outcome = "opens a 10-foot two-way planar portal until end of next turn"
+    } else {
+      const r = args.roll(6)
+      outcome = `pulls a temporary ${r <= 3 ? "Common" : r <= 5 ? "Uncommon" : "Rare"} magic item (1 hour)`
+    }
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [`${actor.name} fails DC ${dc} Intelligence (Arcana) check (${res.total}) with ${name} (d100: ${d100}): ${outcome}.`],
+    }
+  }
+
+  if (owned.id === "candle-of-invocation") {
+    const mode = args.mode ?? "light"
+    const burned = owned.used?.minutes ?? 0
+    if (mode === "gate") {
+      if (burned > 0) return { characters, facts: [], problem: `${name} can only cast Gate when lit for the first time.` }
+      const d100 = args.roll(100)
+      const plane =
+        d100 <= 5 ? "Abyss" : d100 <= 10 ? "Acheron" : d100 <= 17 ? "Arborea" : d100 <= 25 ? "Arcadia" : d100 <= 33 ? "Beastlands"
+          : d100 <= 41 ? "Bytopia" : d100 <= 46 ? "Carceri" : d100 <= 54 ? "Elysium" : d100 <= 59 ? "Gehenna" : d100 <= 64 ? "Hades"
+            : d100 <= 69 ? "Limbo" : d100 <= 77 ? "Mechanus" : d100 <= 85 ? "Mount Celestia" : d100 <= 90 ? "Nine Hells" : d100 <= 95 ? "Pandemonium" : "Ysgard"
+      const nextSheet = withEntry(sheet, index, undefined)
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+        facts: [`${actor.name} lights ${name} for the first time to cast Gate to ${plane} (d100: ${d100}), destroying the candle.`],
+      }
+    }
+    const lit = actor.spellEffects?.some((e) => e.spell === "item:candle-of-invocation:lit")
+    if (lit) {
+      const minutesUsed = Math.max(1, args.charges ?? 1)
+      const nextBurned = burned + minutesUsed
+      const destroyed = nextBurned >= 240
+      const nextSheet = destroyed ? withEntry(sheet, index, undefined) : withEntry(sheet, index, withField(owned, "used", { ...owned.used, minutes: nextBurned }))
+      const nextActor: T = { ...actor, sheet: nextSheet, spellEffects: (actor.spellEffects ?? []).filter((e) => e.spell !== "item:candle-of-invocation:lit") } as T
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+        facts: [`${actor.name} snuffs out ${name} (${Math.max(0, 240 - nextBurned)} of 240 burn minutes left).${destroyed ? " The candle is spent and destroyed." : ""}`],
+      }
+    }
+    const nextActor: T = withSpellEffect(actor, { spell: "item:candle-of-invocation:lit", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [`${actor.name} lights ${name} (30-ft Dim Light: Advantage on D20 Tests, and Clerics/Druids cast prepared level 1 spells without slots).`],
+    }
+  }
+
+  if (owned.id === "dragon-orb") {
+    const mode = args.mode ?? "control"
+    const controlled = actor.spellEffects?.some((e) => e.spell === "item:dragon-orb:controlled")
+    if (mode === "control") {
+      const save = rollItemSave(actor, "cha", 15, ["charmed"], args.roll, args.d20)
+      if (save.success) {
+        const nextActor: T = withSpellEffect(actor, { spell: "item:dragon-orb:controlled", by: actor.id })
+        return {
+          characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+          facts: [`${actor.name} peers into ${name}, succeeds DC 15 Charisma save (${save.total}), and gains control of the orb.`],
+        }
+      }
+      const nextActor: T = withCondition(actor, { id: "charmed", span: "lasting" }).character
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+        facts: [`${actor.name} peers into ${name}, fails DC 15 Charisma save (${save.total}), and is Charmed by the orb (cannot voluntarily end Attunement; subject to DC 18 Suggestion).`],
+      }
+    }
+    if (!controlled) return { characters, facts: [], problem: `${actor.name} must control ${name} (DC 15 Charisma save) before using its powers.` }
+    if (mode === "call-dragons") {
+      if ((owned.used?.["call-dragons"] ?? 0) >= 1) return { characters, facts: [], problem: `${name}'s Call Dragons cannot be used again for 1 hour.` }
+      const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, "call-dragons": 1 }))
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+        facts: [`${actor.name} uses ${name} to send a 40-mile telepathic call compelling chromatic dragons toward the orb.`],
+      }
+    }
+    const costMap: Readonly<Record<string, number>> = { "cure-wounds": 4, daylight: 1, "death-ward": 2, "detect-magic": 0, scrying: 3 }
+    const cost = costMap[mode]
+    if (cost === undefined) return { characters, facts: [], problem: `Unknown mode "${mode}" for ${name}.` }
+    const held = chargesOf(owned)
+    if (cost > 0 && (!held || held.left < cost)) return { characters, facts: [], problem: `${name} has ${held?.left ?? 0} charges left, fewer than ${cost}.` }
+    const paid = cost > 0 ? withChargesSpent(sheet, index, cost, args.roll) : { sheet, facts: [] }
+    const updated = new Map<string, T>([[actor.id, { ...actor, sheet: paid.sheet }]])
+    const harm: Harm[] = []
+    if (mode === "cure-wounds") {
+      const recipient = target && !target.dead ? (updated.get(target.id) ?? target) : updated.get(actor.id)!
+      const rolled = rollDamage([{ dice: "18d8", type: "force" }], args.roll)
+      const before = hitPointsOf(recipient)?.current ?? 0
+      const healed = withHealing(recipient, rolled.total)
+      const gained = (hitPointsOf(healed)?.current ?? before) - before
+      updated.set(recipient.id, healed)
+      harm.push({ target: recipient.id, kind: "healing", dice: rolled.parts[0]?.dice ?? [], sides: 8, bonus: 0, amount: gained })
+      return {
+        characters: characters.map((c) => updated.get(c.id) ?? c),
+        harm,
+        facts: [...paid.facts, `${actor.name} casts level 9 Cure Wounds from ${name} on ${recipient.name}, restoring ${gained} HP${standingWords(healed)}.`],
+      }
+    }
+    if (mode === "death-ward") {
+      const recipient = target && !target.dead ? (updated.get(target.id) ?? target) : updated.get(actor.id)!
+      updated.set(recipient.id, withSpellEffect(recipient, { spell: "death-ward", by: actor.id }))
+      return {
+        characters: characters.map((c) => updated.get(c.id) ?? c),
+        facts: [...paid.facts, `${actor.name} casts Death Ward from ${name} on ${recipient.name}.`],
+      }
+    }
+    return {
+      characters: characters.map((c) => updated.get(c.id) ?? c),
+      facts: [...paid.facts, `${actor.name} casts ${mode} from ${name}${mode === "scrying" ? " (DC 18)" : ""}.`],
+    }
+  }
+
+  if (owned.id === "dimensional-shackles") {
+    const mode = args.mode ?? "bind"
+    if (mode === "remove") {
+      if (!target) return { characters, facts: [], problem: "Choose the bound creature to remove Dimensional Shackles from." }
+      const nextT: T = { ...target, spellEffects: (target.spellEffects ?? []).filter((e) => e.spell !== "item:dimensional-shackles:bound") } as T
+      return {
+        characters: characters.map((c) => (c.id === target.id ? nextT : c)),
+        facts: [`${actor.name} removes ${name} from ${target.name}.`],
+      }
+    }
+    if (mode === "break") {
+      const breaker = target ?? actor
+      const die = (args.d20 ?? (() => args.roll(20)))()
+      const res = resolveCheck({ dice: [die], bonus: checkBonus(breaker as Roller, { kind: "skill", skill: "athletics" }), dc: 30, mode: "normal" })
+      if (res.success) {
+        const nextSheet = withEntry(sheet, index, undefined)
+        const updated = new Map<string, T>([[actor.id, { ...actor, sheet: nextSheet }]])
+        const cur = updated.get(breaker.id) ?? breaker
+        updated.set(breaker.id, { ...cur, spellEffects: (cur.spellEffects ?? []).filter((e) => e.spell !== "item:dimensional-shackles:bound") } as T)
+        return {
+          characters: characters.map((c) => updated.get(c.id) ?? c),
+          facts: [`${breaker.name} succeeds DC 30 Strength (Athletics) check (${res.total}), breaking free and destroying ${name}!`],
+        }
+      }
+      return {
+        characters,
+        facts: [`${breaker.name} fails DC 30 Strength (Athletics) check (${res.total}) to break ${name} (cannot try again for 30 days).`],
+      }
+    }
+    if (!target || target.dead) return { characters, facts: [], problem: "Choose an Incapacitated creature to bind with Dimensional Shackles." }
+    const isIncap = target.conditions?.some((c) => c.id === "incapacitated" || c.id === "paralyzed" || c.id === "petrified" || c.id === "stunned" || c.id === "unconscious")
+    if (!isIncap) return { characters, facts: [], problem: `${target.name} must have the Incapacitated condition to be bound with ${name}.` }
+    const bound = withSpellEffect(target, { spell: "item:dimensional-shackles:bound", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === target.id ? bound : c)),
+      facts: [`${actor.name} locks ${name} onto ${target.name}, preventing teleportation and planar travel.`],
+    }
+  }
+
+  if (owned.id === "eversmoking-bottle") {
+    const open = actor.spellEffects?.some((e) => e.spell === "item:eversmoking-bottle:open")
+    const nextActor: T = open
+      ? ({ ...actor, spellEffects: (actor.spellEffects ?? []).filter((e) => e.spell !== "item:eversmoking-bottle:open") } as T)
+      : withSpellEffect(actor, { spell: "item:eversmoking-bottle:open", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [
+        open
+          ? `${actor.name} closes ${name}; the Heavily Obscured smoke cloud stops expanding and disperses in 10 minutes.`
+          : `${actor.name} opens ${name}; thick Heavily Obscured smoke billows out in a 60-foot Emanation (+10 ft/min up to 120 ft).`,
+      ],
+    }
+  }
+
+  if (owned.id === "lantern-of-revealing") {
+    const lit = actor.spellEffects?.some((e) => e.spell === "item:lantern-of-revealing:lit")
+    const nextActor: T = lit
+      ? ({ ...actor, spellEffects: (actor.spellEffects ?? []).filter((e) => e.spell !== "item:lantern-of-revealing:lit") } as T)
+      : withSpellEffect(actor, { spell: "item:lantern-of-revealing:lit", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [
+        lit
+          ? `${actor.name} lowers the hood of ${name} (Dim Light 5 ft).`
+          : `${actor.name} lights ${name} (Bright Light 30 ft revealing Invisible creatures and objects, Dim Light 30 ft beyond).`,
+      ],
+    }
+  }
+
+  if (owned.id === "sphere-of-annihilation" || owned.id === "talisman-of-the-sphere") {
+    const mode = args.mode ?? (target && target.id !== actor.id ? "move" : "control")
+    const hasTalisman =
+      owned.id === "talisman-of-the-sphere" ||
+      (sheet.items ?? []).some((item) => item.id === "talisman-of-the-sphere" && isActive(sheet, item))
+    if (mode === "rift") {
+      const d100 = args.roll(100)
+      const outcome =
+        d100 <= 50
+          ? "The Sphere of Annihilation is destroyed."
+          : d100 <= 85
+            ? "The sphere moves through the portal or extradimensional space."
+            : "A spatial rift sends the sphere and every creature and object within 180 feet to a random plane of existence!"
+      return { characters, facts: [`Sphere of Annihilation planar interaction (d100: ${d100}): ${outcome}`] }
+    }
+    if (mode === "control") {
+      const check = { kind: "skill" as const, skill: "arcana" as const }
+      const die = args.d20 ?? (() => args.roll(20))
+      const dice = hasTalisman ? [die(), die()] : [die()]
+      const res = resolveCheck({ dice, bonus: checkBonus(actor as Roller, check), dc: 25, mode: hasTalisman ? "advantage" : "normal" })
+      if (res.success) {
+        const nextActor: T = withSpellEffect(actor, { spell: "item:sphere-of-annihilation:controlled", by: actor.id, turns: 1 })
+        return {
+          characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+          facts: [`${actor.name} succeeds DC 25 Intelligence (Arcana) check (${res.total}${hasTalisman ? ", with Talisman Advantage" : ""}) and controls the Sphere of Annihilation until start of next turn.`],
+        }
+      }
+      return {
+        characters,
+        facts: [`${actor.name} fails DC 25 Intelligence (Arcana) check (${res.total}); the Sphere of Annihilation moves 10 feet toward ${actor.name}.`],
+      }
+    }
+    const intMod = deriveSheet(sheet).abilityModifiers.int
+    const moveFeet = hasTalisman ? Math.max(10, 10 + 10 * intMod) : Math.max(5, 5 * intMod)
+    const targetIds = args.targetIds?.length ? args.targetIds : args.targetId ? [args.targetId] : []
+    const rolled = rollDamage([{ dice: "8d10", type: "force" }], args.roll)
+    const updated = new Map<string, T>()
+    const harm: Harm[] = []
+    const facts = [`${actor.name} moves the Sphere of Annihilation up to ${moveFeet} feet${hasTalisman ? " (with Talisman of the Sphere)" : ""}.`]
+    for (const id of targetIds) {
+      const t = characters.find((c) => c.id === id)
+      if (!t || t.dead) continue
+      const save = rollItemSave(t, "dex", 19, [], args.roll, args.d20)
+      if (!save.success) {
+        const taken = damageTaken(rolled, defensesOf(t))
+        let nextT = withDamage(t, taken, { types: ["force"] }).character
+        const obliterated = (nextT.hitPoints ?? 0) <= 0
+        if (obliterated) nextT = { ...nextT, hitPoints: 0, healthPercent: 0, dead: true }
+        updated.set(t.id, nextT)
+        harm.push({ target: t.id, kind: "damage", dice: rolled.parts[0]?.dice ?? [], sides: 10, bonus: 0, type: "force", amount: taken })
+        facts.push(`${t.name} fails DC 19 Dex save (${save.total}) and takes ${taken} Force damage${obliterated ? " — obliterated with no physical remains!" : ""}.`)
+      } else {
+        facts.push(`${t.name} succeeds DC 19 Dex save (${save.total}) and evades the Sphere of Annihilation.`)
+      }
+    }
+    return { characters: characters.map((c) => updated.get(c.id) ?? c), ...(harm.length ? { harm } : {}), facts }
   }
 
   return { characters, facts: [], problem: `No activation handler for ${name}.` }
