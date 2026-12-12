@@ -279,9 +279,13 @@ export type ClassRules = {
   spellDamageRolled?: (args: { caster: Bearing; spell: Spell; rolled: DamageRoll; first: boolean; roll: (sides: number) => number }) => { rolled: DamageRoll; fact?: string } | undefined
   /**
    * The Speed a hero moves at over the floor while a feature lasts, where it is more than their own (Dragon Wings' Fly
-   * Speed: the floor is flat, so flying is moving). Read in ./space `speedOf`, through ./late-rules.
+   * Speed, also read by ./space `flySpeedOf`). Read in ./space `speedOf`, through ./late-rules.
    */
   speed?: (character: Roller) => number | undefined
+  /** Whether a class feature grants underwater breathing (Warlock Gift of the Depths). */
+  breathesWater?: (character: Roller) => boolean
+  /** Whether a class feature lets the hero cast `spell` without a Material component (Sorcerer Dragon Companion for Summon Dragon). */
+  noMaterial?: (character: Roller, spell: Spell) => boolean
 }
 
 /**
@@ -846,6 +850,7 @@ registerSpeed((character) => classSpeed(character as Roller))
 registerClassMovement({
   climb: (character) => classClimbSpeed(character as Roller),
   swim: (character) => classSwimSpeed(character as Roller),
+  breathesWater: (character) => classBreathesWater(character as Roller),
 })
 registerClassSunlight((present) =>
   present.flatMap((character) => {
@@ -1062,6 +1067,8 @@ export const classSpeed = (character: Roller): number | undefined =>
   character.sheet ? classes().reduce<number | undefined>((most, rules) => Math.max(most ?? 0, rules.speed?.(character) ?? 0) || undefined, undefined) : undefined
 export const classClimbSpeed = (character: Roller): boolean => !!character.sheet && classes().some((rules) => rules.climbSpeed?.(character))
 export const classSwimSpeed = (character: Roller): boolean => !!character.sheet && classes().some((rules) => rules.swimSpeed?.(character))
+export const classBreathesWater = (character: Roller): boolean => !!character.sheet && classes().some((rules) => rules.breathesWater?.(character))
+export const classSkipsMaterial = (character: Roller, spell: Spell): boolean => !!character.sheet && classes().some((rules) => rules.noMaterial?.(character, spell))
 /** Save modes a hero's class features give against a specific source creature (Paladin Holy Nimbus Holy Ward). */
 export const classSaveModesAgainst = (character: Roller, source: Roller | undefined): ModeSource[] =>
   character.sheet && source ? classes().flatMap((rules) => rules.saveModesAgainst?.(character, source) ?? []) : []

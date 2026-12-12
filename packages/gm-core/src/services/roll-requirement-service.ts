@@ -8,7 +8,7 @@ import { stockWords } from "../sheet/ammunition"
 import { attacksOf } from "../sheet/attack"
 import { attackAfter, attackRequirement, followRule, type InScene } from "../sheet/attack-roll"
 import { type Check, checkBonusParts, checkFromMenu, checkMenu, checkMenuIds, checkName, combineModes, DIFFICULTY_CLASSES, difficulties, rollModes, sheetModes, spellcastingAbilityOf } from "../sheet/check"
-import { type ChoiceRule, choiceRules, classBonusCast, classCastingBar, classCheckBonus, classCheckModes, type Featured, seesRules, shapedCast, withAdvantageBarred } from "../sheet/class-rules"
+import { type ChoiceRule, choiceRules, classBonusCast, classCastingBar, classCheckBonus, classCheckModes, classSkipsMaterial, type Featured, seesRules, shapedCast, withAdvantageBarred } from "../sheet/class-rules"
 import { type ConditionEntry, conditionSpans } from "../sheet/condition-entry"
 import { costlyMaterial, packSpends, payMaterial, valuableWords } from "../sheet/costly-materials"
 import { type Afflicted, CONDITION_RULES, cannotAttack, checkModesFrom, conditionWords, isCharmedBy, isHidden, lostSensesOf, type ModeSource, type SenseRequirement, senseFailedBy, senseRequirements, socialSkills } from "../sheet/conditions"
@@ -545,7 +545,7 @@ export function createRollRequirementService(ports: GmPorts) {
     const givers = [...new Set(knownSpells.flatMap((known) => (known.given ? [known.given.name] : [])))]
     // A hero pays a costly Material component from their pack (../sheet/costly-materials). A stat block needs none.
     const paysMaterials = !!character.sheet && character.type !== "npc"
-    const needing = paysMaterials ? knownSpells.filter((known) => !known.itemOnly && !spellRule(known.spell.id)?.weaponStrike && costlyMaterial(known.spell)) : []
+    const needing = paysMaterials ? knownSpells.filter((known) => !known.itemOnly && !spellRule(known.spell.id)?.weaponStrike && !classSkipsMaterial(character, known.spell) && costlyMaterial(known.spell)) : []
     const spellLines = knownSpells.map((known) => {
       const limit = targetLimit(known.spell, known.spell.level, casterLevel, character)
       const long = longCasting(known.spell)
@@ -1236,8 +1236,9 @@ Action: "${action}"
         // A spell that takes a minute or more to cast is not cast while a fight is on. The game master says whether one
         // is, since every encounter runs in rounds and Initiative, a talk as well as a fight. A Ritual is cast slowly
         // outside a fight only, as the read is told.
-        // Divine Intervention casts any L1-5 non-Reaction Cleric spell as a single Magic action (`asAction: true`).
-        const asActionFeature = paid?.cost.kind === "free" && !!known?.given?.asAction
+        // Divine Intervention casts any L1-5 non-Reaction Cleric spell as a single Magic action (`asAction: true`), and
+        // Pact of the Chain casts Find Familiar as a Magic action.
+        const asActionFeature = (paid?.cost.kind === "free" && !!known?.given?.asAction) || known?.from === "pact-of-the-chain"
         const long = !again && !asActionFeature && longCasting(spell)
         if (long && (options?.encounterMode === "combat" || pick.fight === true)) {
           also.ruling = { name: "Too Long For A Fight", text: `${spell.name} takes ${long} to cast, and cannot be cast while a fight is on. The spell is not cast.` }
@@ -1245,9 +1246,9 @@ Action: "${action}"
           return { roll: null, ...also }
         }
         // A costly Material component is paid from the hero's pack, save for a magic item's casting or a feature's that
-        // needs no material (Divine Intervention): the read names which valuables, and the engine weighs them.
+        // needs no material (Divine Intervention, Dragon Companion for Summon Dragon): the read names which valuables, and the engine weighs them.
         const material =
-          !again && paysMaterials && !spellRule(spell.id)?.weaponStrike && paid?.cost.kind !== "item" && !(paid?.cost.kind === "free" && pick.calls === true)
+          !again && paysMaterials && !spellRule(spell.id)?.weaponStrike && !classSkipsMaterial(character, spell) && paid?.cost.kind !== "item" && !(paid?.cost.kind === "free" && pick.calls === true)
             ? payMaterial(character, spell, pick.components ?? [])
             : undefined
         if (material && "problem" in material) {

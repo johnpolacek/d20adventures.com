@@ -17,8 +17,9 @@ import type { SpellEffect, TurnEffect } from "../turn-effect"
  * The Sorcerer's features in play, levels 1 to 20, with Draconic Sorcery. Draconic Resilience's hit points and Armor
  * Class, Elemental Affinity's Resistance, the Draconic Spells always prepared, the later Ability Score Improvements and
  * Metamagic options, and Dragon Companion's casting of Summon Dragon with no slot are the sheet's (../derive), and the
- * Sorcerer casts through the same path as any caster. Summon Dragon is told, and so is Dragon Companion's casting of it
- * with no Concentration. The Epic Boon is the feat's.
+ * Sorcerer casts through the same path as any caster. Summon Dragon runs in the engine (../spell-mechanics/summons), and
+ * Dragon Companion waives its Material component (`noMaterial`) and offers a non-Concentration 1-minute casting
+ * (`dragonCompanion`). The Epic Boon is the feat's.
  *
  * Innate Sorcery: a Bonus Action, two uses a Long Rest. For 1 minute, kept as the lasting effect "innate-sorcery" for 10
  * rounds as Sacred Weapon is, the save DC of the Sorcerer's own class spells rises by 1 and their spell attacks have
@@ -64,9 +65,11 @@ import type { SpellEffect, TurnEffect } from "../turn-effect"
  * - Elemental Affinity (level 6): the Charisma modifier is added to the cast's first damage roll that deals the type
  *   chosen on the sheet, as the part of that type.
  * - Dragon Wings (level 14): a Bonus Action, once a Long Rest, or for 3 Sorcery Points when the use is spent, puts on the
- *   lasting effect "dragon-wings" for 1 hour: it outlasts a fight and ends with a rest. The floor is flat and has no
- *   height, so a Fly Speed of 60 feet there is a move of 60 feet (./class-rules `speed`). Rough ground still costs
- *   double, and flying over a foe's reach is the story's. Dismissing the wings is told.
+ *   lasting effect "dragon-wings" for 1 hour: it outlasts a fight and ends with a rest. It grants a Fly Speed of 60 feet
+ *   (read by ../space `flySpeedOf` for 3D flight and `speedOf`). Dismissing the wings is told.
+ * - Dragon Companion (level 18): Summon Dragon is always prepared with one free cast a Long Rest (../derive), needs no
+ *   Material component (`noMaterial`), and can be modified at cast time (`dragonCompanion`) to require no Concentration
+ *   with a 1-minute (10-round) duration.
  */
 
 const INNATE = "sorcerer-innate-sorcery"
@@ -78,6 +81,7 @@ const APOTHEOSIS = "sorcerer-arcane-apotheosis"
 const QUICKENED = "quickened-spell"
 const AFFINITY = "draconic-sorcery-elemental-affinity"
 const WINGS = "draconic-sorcery-dragon-wings"
+const DRAGON_COMPANION = "draconic-sorcery-dragon-companion"
 
 // The marks of Metamagic kept on a character: Extended Spell's lasting one, and Empowered Spell's while its cast resolves.
 const EXTENDED = "extended-spell"
@@ -504,9 +508,25 @@ type Unleasher = Featured & { spellEffects?: readonly SpellEffect[] }
 const unleashed = (actor: Unleasher): Unleasher => withSpellEffect(actor, { spell: "innate-sorcery", by: actor.id, turns: INNATE_ROUNDS })
 const UNLEASHED_WORDS = "for 1 minute the save DC of their Sorcerer spells rises by 1, and they have Advantage on the attack rolls of Sorcerer spells."
 
+/** Dragon Companion (L18 Draconic Sorcery): modifies Summon Dragon to require no Concentration, lasting 1 minute (10 rounds). */
+const dragonCompanionNoConc: CastChoice = {
+  fits: (caster, { spell }) => spell.id === "summon-dragon" && hasFeature(caster, DRAGON_COMPANION),
+  shape: ({ spell, level }) => ({
+    spell: { ...spell, duration: { kind: "timed", amount: 1, unit: "minute", concentration: false } },
+    level,
+  }),
+  around: ({ input, resolve }) => {
+    const cast = resolve(input)
+    return {
+      ...cast,
+      facts: ["Dragon Companion modifies Summon Dragon to require no Concentration (1 minute duration).", ...cast.facts],
+    }
+  },
+}
+
 // Dragon Wings spread: its lasting effect, for 1 hour, which outlasts a fight and ends with a rest.
 const winged = (actor: Unleasher): Unleasher => withSpellEffect(actor, { spell: "dragon-wings", by: actor.id })
-const WINGED_WORDS = `For 1 hour they have a Fly Speed of ${WINGS_SPEED} feet, and move ${WINGS_SPEED} feet a turn over the ground.`
+const WINGED_WORDS = `For 1 hour they have a Fly Speed of ${WINGS_SPEED} feet.`
 
 export const sorcerer: ClassRules = {
   class: "sorcerer",
@@ -644,6 +664,16 @@ export const sorcerer: ClassRules = {
       field: () => z.boolean().optional().describe("True when the player's words pour more force into a spell's damage with Empowered Spell"),
       cast: empowered,
     },
+    {
+      key: "dragonCompanion",
+      rides: "cast",
+      offer: (character) => (hasFeature(character, DRAGON_COMPANION) ? true : undefined),
+      prompt: () =>
+        `   - DRAGON COMPANION: with "cast" of Summon Dragon, "dragonCompanion" is true to modify it so it requires no Concentration (duration becomes 1 minute). Leave it out to cast with Concentration for 1 hour.
+`,
+      field: () => z.boolean().optional().describe("True to cast Summon Dragon without Concentration (1 minute duration) via Dragon Companion"),
+      cast: dragonCompanionNoConc,
+    },
   ],
   // Quickened Spell: a spell of an action cast with the Bonus Action, for 2 Sorcery Points paid as it is cast.
   bonusCasts: [
@@ -713,8 +743,10 @@ export const sorcerer: ClassRules = {
           facts: [],
         }
       : undefined,
-  // Dragon Wings: a Fly Speed of 60 feet while they are out, which over the flat floor is a move of 60 feet.
+  // Dragon Wings: a Fly Speed of 60 feet while they are out (read by ../space `flySpeedOf` and `speedOf`).
   speed: (character) => (hasFeature(character, WINGS) && dragonWingsOut(character) ? WINGS_SPEED : undefined),
+  // Dragon Companion (L18): Summon Dragon requires no Material component.
+  noMaterial: (character, spell) => spell.id === "summon-dragon" && hasFeature(character, DRAGON_COMPANION),
   // Sorcerous Restoration, as a Short Rest ends with Sorcery Points spent.
   shortRest: (character) => {
     const sheet = character.sheet

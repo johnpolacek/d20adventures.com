@@ -38,6 +38,18 @@ export const summonDragon: SpellRules = {
   choice: { values: ["acid", "cold", "fire", "lightning", "poison"], field: "damageType", words: "the Resistance its spirit shares with the caster, and its breath's damage type" },
   held: { byCaster: true, resistances: (effect) => (effect.choice ? [effect.choice as DamageTypeId] : []) },
   summons: (cast) => [{ statBlock: blockFor(cast), name: "Draconic Spirit", initiative: "after" }],
+  // When cast without Concentration (Draconic Sorcery Dragon Companion, 1-minute duration), the spirit vanishes once the
+  // caster's 10-round summon-dragon effect expires (and the caster is not concentrating on summon-dragon).
+  round: (round, was) => {
+    const master = (was as Bound).master
+    if (!master?.summoned || master.spell !== "summon-dragon" || (was as Bound).fled) return
+    const caster = round.find(master.id)
+    if (!caster) return
+    const held = caster.concentration?.spell === "summon-dragon" || !!caster.spellEffects?.some((effect) => effect.spell === "summon-dragon" && effect.by === caster.id)
+    if (held) return
+    round.put({ ...was, fled: true } as typeof was)
+    round.tell(was.id, "Summon Dragon", `${was.name} disappears as Summon Dragon ends.`)
+  },
   idle: DODGES,
 }
 
@@ -93,22 +105,34 @@ export const findSteed: SpellRules = {
 // Beast that has a Challenge Rating of 0", each a Celestial, a Fey or a Fiend. Read from the data alone.
 const FAMILIAR_FORMS = monsters.filter((monster) => monster.type === "beast" && monster.cr === 0).flatMap((monster) => ["celestial", "fey", "fiend"].map((kind) => `${monster.id}-${kind}`))
 
+// Pact of the Chain (SRD 5.2.1 p. 74): special familiar forms available to a Warlock with the Pact of the Chain invocation.
+const CHAIN_FAMILIAR_FORMS = ["imp", "pseudodragon", "quasit", "skeleton", "sphinx-of-wonder", "sprite", "venomous-snake"] as const
+
+const hasWarlockInvocation = (cast: CastContext, option: string): boolean =>
+  !!cast.caster.sheet?.featurePicks?.["warlock-eldritch-invocations"]?.some((pick) => pick.option === option)
+
 /**
  * Find Familiar: "a spirit that takes an animal form you choose ... the familiar has the statistics of the chosen form,
  * though it is a Celestial, Fey, or Fiend (your choice) instead of a Beast. Your familiar acts independently of you, but
  * it obeys your commands. ... It rolls its own Initiative and acts on its own turn. A familiar can't attack". "If you
  * cast this spell while you have a familiar, you instead cause it to adopt a new eligible form." Its block leaves its
- * attacks out (../blocks). Its casting of an hour is never made in a fight.
+ * attacks out (../blocks), unless summoned via Warlock Pact of the Chain (which also unlocks the seven special forms and
+ * Investment of the Chain Master's 40-ft Fly/Swim speed and Warlock spell save DC).
  */
 export const findFamiliar: SpellRules = {
   spells: ["find-familiar"],
-  choice: { values: FAMILIAR_FORMS, field: "spellChoice", words: "the familiar's form and creature type, as form-type" },
+  choice: { values: [...FAMILIAR_FORMS, ...CHAIN_FAMILIAR_FORMS], field: "spellChoice", words: "the familiar's form and creature type, as form-type (or a Pact of the Chain special form)" },
   summons: (cast) => {
+    const chain = hasWarlockInvocation(cast, "pact-of-the-chain")
+    const invested = chain && hasWarlockInvocation(cast, "investment-of-the-chain-master")
+    const picked = cast.choice && (chain || FAMILIAR_FORMS.includes(cast.choice)) ? cast.choice : FAMILIAR_FORMS[0]
+    const tagged = `${picked}${invested ? "~invest" : chain ? "~chain" : ""}`
+    const statBlock = blockFor(cast, tagged)
     const had = cast
       .everyone()
       .find((other) => (other as Bound).master?.summoned && (other as Bound).master?.spell === cast.spell.id && (other as Bound).master?.id === cast.caster.id && !(other as Bound).fled)
-    if (!had) return [{ statBlock: blockFor(cast), name: `${cast.caster.name}'s Familiar`, initiative: "own" }]
-    cast.put({ ...had, statBlock: blockFor(cast) } as typeof had)
+    if (!had) return [{ statBlock, name: `${cast.caster.name}'s Familiar`, initiative: "own" }]
+    cast.put({ ...had, statBlock } as typeof had)
     cast.facts.push(`${had.name} takes a new form.`)
     return []
   },

@@ -7,7 +7,7 @@ import type { Attack } from "./attack"
 import type { Check } from "./check"
 import type { ModeSource } from "./conditions"
 import { itemDamageReductions, itemSaveModes, itemWardsSpell } from "./item-effects"
-import { answerDowned, answerSaveLate, auraOnSaveLate, keepsConcentration, registerSizeDelta, registerSpellSpeeds } from "./late-rules"
+import { answerDowned, answerSaveLate, auraOnSaveLate, featureBreathesWater, keepsConcentration, registerSizeDelta, registerSpellSpeeds } from "./late-rules"
 import { freedFrom } from "./masters"
 import { sameSide } from "./sides"
 import { speciesSaveModes } from "./species-traits"
@@ -395,6 +395,7 @@ export const breathesWaterBySpell = (character: Bearer): boolean =>
     const rule = heldRule(spell.id)?.breathesWater
     return typeof rule === "function" ? rule(effect) : !!rule
   })
+export const breathesWater = (character: Bearer): boolean => breathesWaterBySpell(character) || featureBreathesWater(character)
 export const cannotAttackBySpell = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.noAttacks)
 export const corpsePreservedBySpell = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.preservesCorpse)
 export const spellD20Floor = (character: Bearer, check: Check): number | undefined =>

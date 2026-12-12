@@ -200,21 +200,38 @@ function animatedObject(id: string, block: SummonedBlock): Monster | undefined {
 
 // Find Familiar: the chosen form's own block, "though it is a Celestial, Fey, or Fiend (your choice) instead of a
 // Beast", and "A familiar can't attack": its attacks are left out, and a Multiattack with them.
+// Pact of the Chain (~chain) allows special forms and keeps attacks. Investment of the Chain Master (~invest) further
+// grants a 40-ft Fly Speed (or 40-ft Swim Speed if already flying 40+ ft) and uses the Warlock's spell save DC.
 function familiar(id: string, block: SummonedBlock): Monster | undefined {
-  const choice = block.choice ?? ""
-  const form = choice.slice(0, choice.lastIndexOf("-"))
-  const kind = choice.slice(choice.lastIndexOf("-") + 1)
-  const monster = monsterById.get(form)
+  const [baseChoice = "", tag] = (block.choice ?? "").split("~")
+  const direct = monsterById.get(baseChoice)
+  const form = direct ? baseChoice : baseChoice.slice(0, baseChoice.lastIndexOf("-"))
+  const kind = direct ? direct.type : baseChoice.slice(baseChoice.lastIndexOf("-") + 1)
+  const monster = direct ?? monsterById.get(form)
   if (!monster) return undefined
-  const keep = (features: readonly MonsterFeature[] | undefined) => features?.filter((feature) => !feature.attack && feature.name !== "Multiattack")
+  const chain = tag === "chain" || tag === "invest"
+  const invested = tag === "invest"
+  const keep = (features: readonly MonsterFeature[] | undefined): MonsterFeature[] | undefined => {
+    const filtered = chain ? (features ? [...features] : undefined) : features?.filter((feature) => !feature.attack && feature.name !== "Multiattack")
+    if (!invested || !filtered) return filtered
+    return filtered.map((feature) =>
+      feature.saves?.length ? { ...feature, saves: feature.saves.map((save) => ({ ...save, dc: block.saveDc })) } : feature
+    )
+  }
   const actions = keep(monster.actions)
   const bonusActions = keep(monster.bonusActions)
+  const speed = invested
+    ? (monster.speed.fly ?? 0) < 40
+      ? { ...monster.speed, fly: 40 }
+      : { ...monster.speed, swim: Math.max(monster.speed.swim ?? 0, 40) }
+    : monster.speed
   const { actions: _, bonusActions: __, ...rest } = monster
   return {
     ...rest,
     id,
     name: monster.name,
     type: (kind || "fey") as CreatureType,
+    speed,
     ...(actions?.length ? { actions } : {}),
     ...(bonusActions?.length ? { bonusActions } : {}),
   }

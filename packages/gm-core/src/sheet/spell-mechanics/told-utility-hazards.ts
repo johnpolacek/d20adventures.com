@@ -1,5 +1,6 @@
 import { rollDamage } from "../attack"
 import { withHealing } from "../death"
+import { hasFeature } from "../feature-rules"
 import { damageOnSave } from "../save-rules"
 import { sameSide } from "../sides"
 import { between, type Point } from "../space"
@@ -383,6 +384,11 @@ export const contactOtherPlane: SpellRules = {
   cast: (cast) => {
     const caster = cast.find(cast.caster.id)
     if (!caster || caster.dead) return
+    // Warlock Contact Patron (L9, SRD 5.2.1 p. 72): automatically succeeds on Contact Other Plane's saving throw.
+    if (hasFeature(caster, "warlock-contact-patron")) {
+      cast.facts.push(`${caster.name} contacts their patron directly via Contact Patron and automatically succeeds on the Contact Other Plane saving throw, and may ask up to five questions.`)
+      return
+    }
     const thrown = cast.save(caster, "int", { conditions: ["incapacitated"], damage: 21 })
     // Override DC to fixed 15 per SRD 5.2.1 ("make a DC 15 Intelligence saving throw").
     const success = thrown.total >= 15

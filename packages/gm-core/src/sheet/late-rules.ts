@@ -53,10 +53,11 @@ export const featureSpeed = (character: object): number | undefined => speedGive
 type ClassMovementReaders = {
   climb: (character: object) => boolean
   swim: (character: object) => boolean
+  breathesWater?: (character: object) => boolean
 }
 let classMovementReaders: ClassMovementReaders | undefined
 
-/** Set what reads Climb/Swim/liquid-walking movement from class features (Acrobatic Movement, Gift of the Depths). */
+/** Set what reads Climb/Swim/liquid-walking/water-breathing from class features (Acrobatic Movement, Gift of the Depths). */
 export function registerClassMovement(readers: ClassMovementReaders): void {
   classMovementReaders = readers
 }
@@ -66,6 +67,9 @@ export const featureClimbSpeed = (character: object): boolean => !!classMovement
 
 /** Whether a class feature grants Swim Speed / liquid-surface movement (Monk Acrobatic Movement, Warlock Gift of the Depths). */
 export const featureSwimSpeed = (character: object): boolean => !!classMovementReaders?.swim(character)
+
+/** Whether a class feature lets the bearer breathe underwater (Warlock Gift of the Depths). */
+export const featureBreathesWater = (character: object): boolean => !!classMovementReaders?.breathesWater?.(character)
 
 type SunlightAura = { at?: { x: number; y: number }; bright: number; dim: number }
 let sunlightReader: ((present: readonly object[]) => SunlightAura[]) | undefined

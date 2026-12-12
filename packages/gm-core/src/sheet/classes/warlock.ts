@@ -3,7 +3,8 @@ import { classFeatureById } from "@d20/srd/class-features"
 import { equipmentById } from "@d20/srd/equipment"
 import { z } from "zod"
 import type { FollowKey, RequiredFeature } from "../../validations/roll-requirement-schema"
-import { type Attack, damageTaken, defensesOf, parseDice, rollDamage } from "../attack"
+import { isIncapacitated } from "../../utils/turn-actors"
+import { type Attack, attacksOf, damageTaken, defensesOf, landBlow, parseDice, rollAttack, rollDamage } from "../attack"
 import { attackable, nearestEnemy } from "../attack-roll"
 import { ownBlockOf } from "../blocks"
 import type { Roller } from "../check"
@@ -17,6 +18,7 @@ import { shovedTo } from "../floor-areas"
 import type { Harm } from "../harm"
 import { hitPointsOf } from "../hit-points"
 import { withLegendaryResistanceSpent } from "../legendary-resistance"
+import { canReact, withReaction } from "../reactions"
 import { hitDiceOf, magicalCunningOf, withMagicalCunning } from "../rest"
 import { withRescueSpent } from "../save-rules"
 import { areEnemies, sameSide } from "../sides"
@@ -37,7 +39,8 @@ import type { TurnEffect } from "../turn-effect"
  * (level 20) (../rest `withMagicalCunning`).
  *
  * Contact Patron (level 9): Contact Other Plane always prepared, with one cast a Long Rest that takes no slot, read
- * from the data (../derive, ../spells `spellsOf`). The spell itself is told, its save among it.
+ * from the data (../derive, ../spells `spellsOf`). The Warlock automatically succeeds on Contact Other Plane's saving
+ * throw (../spell-mechanics/told-utility-hazards).
  *
  * Mystic Arcanum (levels 11, 13, 15, 17): the spells picked are kept in `featurePicks` (../derive `SPELL_PICKS`), and
  * each is cast once a Long Rest with no slot, at its own level, counted under "warlock-mystic-arcanum:<spell>"
@@ -50,21 +53,27 @@ import type { TurnEffect } from "../turn-effect"
  * Eldritch Mind gives Advantage on the Constitution save to keep Concentration. The free casts (Armor of Shadows,
  * Fiendish Vigor, Mask of Many Faces, Misty Visions, Otherworldly Leap, Ascendant Step, Master of Myriad Forms, Gift of
  * the Depths, Whispers of the Grave, Visions of Distant Realms, Pact of the Chain's Find Familiar) are spells the hero
- * knows (../spells `spellsOf`), Fiendish Vigor's Temporary Hit Points at the die's highest. Pact of the Blade: the pact
- * weapon is the first Melee weapon on the sheet, since the sheet keeps no other word of which weapon is bonded. It is
- * attacked with proficiency and with Charisma in place of Strength or Dexterity where that is higher, and deals
- * Necrotic, Psychic or Radiant damage in place of its own where that harms the target more. Thirsting Blade (level 5)
- * gives a second attack with the pact weapon, and Devouring Blade (level 12) a third. Eldritch Smite (level 5) spends a
- * Pact Magic slot on a pact weapon hit, once a turn, for 1d8 Force damage and 1d8 more a slot level, and knocks a Huge
- * or smaller target Prone. Lifedrinker (level 9) adds 1d6 Necrotic, Psychic or Radiant damage to a pact weapon hit
- * once a turn, the type that harms the target most, and spends a Hit Point Die to heal the Warlock by its roll plus
- * the Constitution modifier, at least 1, when they are missing at least the die's average. Witch Sight's Truesight (30
- * ft), Devil's Sight (120 ft in Dim Light and magical/nonmagical Darkness), and One with Shadows (Invisibility on self
- * in Dim Light or Darkness) are run through ../sight and ../spells. Pact of the Tome's Book of Shadows is the sheet's
- * too: its three cantrips are known and its two Ritual spells always prepared, kept on the invocation's pick, and cast
- * by the same path as any spell (../derive). Left told: Gaze of Two Minds (senses), Gift of the Depths' swimming and
- * breathing, the book as a Spellcasting Focus, Gift of the Protectors (it needs the book's page of names), Pact of the
- * Chain's familiar and Investment of the Chain Master (no familiar joins the encounter).
+ * knows (../spells `spellsOf`), Fiendish Vigor's Temporary Hit Points at the die's highest. Gift of the Depths also
+ * grants a Swim Speed equal to Speed (`swimSpeed`) and underwater breathing (`breathesWater`). Pact of the Chain casts
+ * Find Familiar as a Magic action and unlocks all seven special forms (Imp, Pseudodragon, Quasit, Skeleton, Sphinx of
+ * Wonder, Sprite, Venomous Snake) with attacks intact (../spell-mechanics/summons, ../blocks). Investment of the Chain
+ * Master grants the familiar a 40-ft Fly/Swim speed and the Warlock's spell save DC (../blocks), retypes its BPS
+ * attacks to Necrotic or Radiant where harsher (`hits`), adds a Bonus Action to command it to attack (`bonusActions`),
+ * and lets the Warlock use their Reaction to grant it Resistance against damage (`reactions`). Gift of the Protectors
+ * drops up to Charisma modifier (min 1) party members to 1 HP instead of 0 once a Long Rest (`downed`). Pact of the
+ * Blade: the pact weapon is the first Melee weapon on the sheet, since the sheet keeps no other word of which weapon is
+ * bonded. It is attacked with proficiency and with Charisma in place of Strength or Dexterity where that is higher, and
+ * deals Necrotic, Psychic or Radiant damage in place of its own where that harms the target more. Thirsting Blade
+ * (level 5) gives a second attack with the pact weapon, and Devouring Blade (level 12) a third. Eldritch Smite (level
+ * 5) spends a Pact Magic slot on a pact weapon hit, once a turn, for 1d8 Force damage and 1d8 more a slot level, and
+ * knocks a Huge or smaller target Prone. Lifedrinker (level 9) adds 1d6 Necrotic, Psychic or Radiant damage to a pact
+ * weapon hit once a turn, the type that harms the target most, and spends a Hit Point Die to heal the Warlock by its
+ * roll plus the Constitution modifier, at least 1, when they are missing at least the die's average. Witch Sight's
+ * Truesight (30 ft), Devil's Sight (120 ft in Dim Light and magical/nonmagical Darkness), and One with Shadows
+ * (Invisibility on self in Dim Light or Darkness) are run through ../sight and ../spells. Pact of the Tome's Book of
+ * Shadows is the sheet's too: its three cantrips are known and its two Ritual spells always prepared, kept on the
+ * invocation's pick, and cast by the same path as any spell (../derive). Left told: Gaze of Two Minds (sensory link)
+ * and the Book of Shadows as a Spellcasting Focus.
  *
  * Fiend Patron (level 3): the Fiend Spells are always prepared (../derive). Dark One's Blessing gives Temporary Hit
  * Points equal to the Charisma modifier plus the Warlock level, at least 1, when the Warlock drops an enemy to 0 hit
@@ -83,7 +92,9 @@ import type { TurnEffect } from "../turn-effect"
 const INVOCATIONS = "warlock-eldritch-invocations"
 const CUNNING = "magical-cunning"
 const SMITE = "eldritch-smite"
+const GIFT_OF_DEPTHS = "gift-of-the-depths"
 const GIFT_OF_PROTECTORS = "gift-of-the-protectors"
+const INVESTMENT = "investment-of-the-chain-master"
 const BLESSING = "fiend-patron-dark-ones-blessing"
 const OWN_LUCK = "fiend-patron-dark-ones-own-luck"
 const HURL = "fiend-patron-hurl-through-hell"
@@ -292,6 +303,85 @@ const pactFollow = (key: FollowKey, option: string): FollowRule => ({
 
 export const warlock: ClassRules = {
   class: "warlock",
+  bonusActions: [
+    // Investment of the Chain Master (Quick Attack, SRD 5.2.1 p. 73): Bonus Action to command the familiar to take the Attack action.
+    {
+      id: "investment-quick-attack",
+      feature: INVOCATIONS,
+      name: "Investment of the Chain Master: Command Familiar",
+      note: "investment-quick-attack commands a Pact of the Chain familiar (with Investment of the Chain Master) to make an attack with the Warlock's Bonus Action.",
+      offer: (character) => hasInvocation(character, INVESTMENT),
+      use: ({ characters, actor, action, target, roll }) => {
+        const familiar = characters.find((other) => {
+          const bound = other as { master?: { id: string; spell?: string; summoned?: true }; fled?: true }
+          return !other.dead && !bound.fled && bound.master?.summoned && bound.master.spell === "find-familiar" && bound.master.id === actor.id
+        })
+        const attack = familiar ? attacksOf(familiar)[0] : undefined
+        if (!familiar || !attack) return { characters }
+        const enemies = characters.filter((other) => !other.dead && !(other as { fled?: true }).fled && areEnemies(other, familiar) && attackable(familiar, other))
+        const picked = (target ? enemies.find((other) => other.id === target) : undefined) ?? nearestEnemy(familiar, enemies)
+        const foe = picked ? characters.find((other) => other.id === picked.id) : undefined
+        if (!foe) return { characters }
+        const rolled = rollAttack({ attacker: familiar, target: foe, weapon: attack.id, dice: [roll(20)], mode: "normal", roll })
+        const struck = landBlow({ attacker: familiar, target: foe, roll, present: characters }, rolled)
+        const updated = characters.map((other) => (other.id === foe.id ? (struck.target as typeof other) : other))
+        const hitText = struck.roll.hit
+          ? `hits ${foe.name} (${struck.roll.total} against Armor Class ${struck.roll.armorClass}) for ${struck.taken} ${struck.damage?.parts[0]?.type ?? attack.damage[0]?.type ?? ""} damage`
+          : `misses ${foe.name} (${struck.roll.total} against Armor Class ${struck.roll.armorClass})`
+        return {
+          characters: updated,
+          use: {
+            feature: action.id,
+            name: "Investment of the Chain Master",
+            target: foe.id,
+            ...(struck.taken > 0
+              ? {
+                  harm: [
+                    {
+                      target: foe.id,
+                      kind: "damage" as const,
+                      dice: struck.damage?.parts.flatMap((part) => part.dice) ?? [],
+                      bonus: struck.damage?.parts.reduce((sum, part) => sum + part.bonus, 0) ?? 0,
+                      type: struck.damage?.parts[0]?.type ?? attack.damage[0]?.type,
+                      amount: struck.taken,
+                    },
+                  ],
+                }
+              : {}),
+            fact: `${actor.name} commands ${familiar.name} to attack (${attack.name}): ${familiar.name} ${hitText}.`,
+          },
+        }
+      },
+    },
+  ],
+  reactions: [
+    // Investment of the Chain Master (Resistance, SRD 5.2.1 p. 73): Reaction when the familiar takes damage to grant it Resistance.
+    {
+      id: "investment-resistance",
+      name: "Investment of the Chain Master",
+      has: (character) => hasInvocation(character, INVESTMENT),
+      onAnyDamage: ({ characters, target, taken, hit, ask }) => {
+        if (taken <= 0) return undefined
+        const bound = (target as { master?: { id: string; spell?: string; summoned?: true } }).master
+        if (!bound?.summoned || bound.spell !== "find-familiar") return undefined
+        const master = characters.find((other) => other.id === bound.id && !other.dead && !isIncapacitated(other) && canReact(other) && hasInvocation(other, INVESTMENT))
+        if (!master) return undefined
+        if (!ask(master.id, true, `${hit} Investment of the Chain Master grants ${target.name} Resistance to the ${taken} damage.`)) return undefined
+        const left = Math.floor(taken / 2)
+        const spent = withReaction(master)
+        return {
+          characters: characters.map((other) => (other.id === spent.id ? spent : other)),
+          taken: left,
+          reaction: {
+            by: master.id,
+            id: "investment-resistance",
+            name: "Investment of the Chain Master",
+            text: `${master.name} uses their Reaction (Investment of the Chain Master) to grant ${target.name} Resistance, reducing the damage to ${left}.`,
+          },
+        }
+      },
+    },
+  ],
   choices: [
     {
       key: CUNNING,
@@ -357,6 +447,19 @@ export const warlock: ClassRules = {
         const own = attack.damage[0]?.type
         if (!target || !own || attack.id !== pactWeaponOf(attacker)) return undefined
         const best = (["necrotic", "psychic", "radiant"] as const).reduce<DamageTypeId>((found, type) => (share(target, type) > share(target, found) ? type : found), own)
+        return best === own ? undefined : best
+      },
+    },
+    {
+      id: INVESTMENT,
+      // Investment of the Chain Master (SRD 5.2.1 p. 73): whenever the familiar deals Bludgeoning, Piercing, or Slashing
+      // damage, the Warlock can make it deal Necrotic or Radiant damage instead (picking whichever harms the target most).
+      retype: ({ attacker, attack, target }) => {
+        const own = attack.damage[0]?.type
+        const statBlock = (attacker as { statBlock?: string }).statBlock
+        if (!target || !own || !statBlock?.includes("~invest")) return undefined
+        if (own !== "bludgeoning" && own !== "piercing" && own !== "slashing") return undefined
+        const best = (["necrotic", "radiant"] as const).reduce<DamageTypeId>((found, type) => (share(target, type) > share(target, found) ? type : found), own)
         return best === own ? undefined : best
       },
     },
@@ -475,6 +578,9 @@ export const warlock: ClassRules = {
       ...(hits.find((hit) => hit.to)?.to ? { to: hits.find((hit) => hit.to)?.to } : {}),
     }
   },
+  // Gift of the Depths (L5+ Invocation): Swim Speed equal to Speed and underwater breathing.
+  swimSpeed: (character) => hasInvocation(character, GIFT_OF_DEPTHS),
+  breathesWater: (character) => hasInvocation(character, GIFT_OF_DEPTHS),
   concentrationModes: (character) => (hasInvocation(character, "eldritch-mind") ? [{ mode: "advantage", from: "Eldritch Mind" }] : []),
   felled: ({ character, felled, by }) => {
     if (!hasFeature(character, BLESSING) || !areEnemies(felled, character)) return undefined
