@@ -1,4 +1,6 @@
 import {
+  type ClaimableAiSeat,
+  claimableAiSeats,
   type GuestSeat,
   guestSeat,
   guestSeats,
@@ -20,7 +22,7 @@ import type { PCTemplate } from "@/types/character"
 
 type Seat = NonNullable<NonNullable<Doc<"adventures">["host"]>["seats"]>[number]
 
-export { guestSeat, guestSeats, hostWaits, hostWatches, openLeft, openSeats, seatingOf, sheetId, type GuestSeat, type SeatController }
+export { claimableAiSeats, guestSeat, guestSeats, hostWaits, hostWatches, openLeft, openSeats, seatingOf, sheetId, type ClaimableAiSeat, type GuestSeat, type SeatController }
 
 /** The message a Convex function threw, without the request id and stack around it. */
 export const thrownMessage = (error: unknown, fallback: string) => /Uncaught Error: (.+?)(\n|$)/.exec(String(error))?.[1] ?? fallback

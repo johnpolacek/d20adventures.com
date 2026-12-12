@@ -1,5 +1,6 @@
 import { auth } from "@clerk/nextjs/server"
 import { notFound, redirect } from "next/navigation"
+import { loadAdventureLobby } from "@/app/_actions/load-adventure"
 import { DevMissingAdventure } from "@/components/hosted/dev-missing-adventure"
 import { HostedPlay } from "@/components/hosted/hosted-play"
 import { SitePlay } from "@/components/site/site-play"
@@ -20,6 +21,12 @@ export default async function PlayPage(props: { params: Promise<{ adventureId: s
     return null
   })
   if (!adventure) {
+    if (denied) {
+      const dropIn = await loadAdventureLobby(adventureId as Id<"adventures">)
+      if (dropIn?.adventure) {
+        redirect(`/settings/${dropIn.adventure.settingId}/${dropIn.adventure.planId}/${dropIn.adventure._id}`)
+      }
+    }
     if (process.env.NODE_ENV === "development" && !denied) {
       return <DevMissingAdventure path={`/play/${adventureId}`} adventureId={adventureId} kind="play" />
     }

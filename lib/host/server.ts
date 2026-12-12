@@ -2,6 +2,7 @@ import type { Store } from "@d20/gm-core"
 import { assertGearControl } from "@d20/gm-core/access"
 import { type FigurePolicy, type FigureSheetPreview, type HeroFigureRef, isFigurePolicy, isHeroSilhouette, isPortraitPolicy, isPortraitRepaints, type PortraitPolicy, resolveHeroFigureMap } from "@d20/gm-core/host/figures"
 import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } from "@d20/gm-core/host/jobs"
+import { buildMidGameJoinCharacter } from "@d20/gm-core/host/mid-game-join"
 import { hostedStandingOrders } from "@d20/gm-core/host/orders"
 import { hostOnline, hostSeenOnline } from "@d20/gm-core/host/table"
 import { inCombat, type ModeCharacter, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
@@ -36,6 +37,7 @@ import type { Doc, Id } from "@/convex/_generated/dataModel"
 import { assertPlayerCharacterControl } from "@/lib/adventure-access"
 import { convex } from "@/lib/convex/server"
 import { serverSecret } from "@/lib/convex/server-secret"
+import { encounterFloor } from "@/lib/gm-server/content"
 import { serverStore } from "@/lib/gm-server/store"
 import { ensureGuestFigure, figurePolicyOf, portraitPolicyOf, portraitRepaintsOf } from "@/lib/host/figures"
 import { siteOrigin } from "@/lib/host/origin"
@@ -396,8 +398,14 @@ export async function hostedSummary(adventure: Doc<"adventures">, origin: string
     openInvite: seating?.mode === "flex" ? inviteUrl(origin, adventure) : `${inviteUrl(origin, adventure)}?as=any`,
     flex: seating?.mode === "flex",
     requests: (seating?.requests ?? [])
-      .filter((r) => r.status === "pending" && !adventure.players?.some((p) => p.characterId === r.characterId))
-      .map((r) => ({ userId: r.userId, characterId: r.characterId, player: r.player, name: r.name, race: r.race, archetype: r.archetype })),
+      .filter((r) => {
+        if (r.status !== "pending") return false
+        if (r.kind === "claim") {
+          return Boolean(adventure.players?.some((p) => p.characterId === r.characterId && p.controlledBy === "ai"))
+        }
+        return !adventure.players?.some((p) => p.characterId === r.characterId)
+      })
+      .map((r) => ({ userId: r.userId, characterId: r.characterId, player: r.player, name: r.name, race: r.race, archetype: r.archetype, kind: r.kind ?? ("open" as const) })),
     // How many open seats one guest may fill.
     bring: seating?.bring ?? 1,
     seats: hostWaits(adventure) || seating?.mode === "flex" ? [] : openSeats(adventure).map((s) => ({ id: s.id, name: s.name, invite: `${inviteUrl(origin, adventure)}?as=${s.id}` })),
@@ -1001,4 +1009,116 @@ export async function leaveHostedSeat(adventure: Doc<"adventures">, userId: stri
     })
   await maybeQueueAiContinue(adventure._id, adventure.host.userId)
   return outcome
+}
+
+/**
+ * Prepares a ready hero for insertion into an already-active hosted game's current turn:
+ * placed safely beside the party at the current encounter's entry point, joining initiative
+ * at the end of the round during active combat or immediately in exploration.
+ */
+export async function prepareMidGameTurnCharacter(
+  adventure: Pick<Doc<"adventures">, "_id" | "settingId" | "planId" | "currentTurnId">,
+  userId: string,
+  hero: NonNullable<ReturnType<typeof toPCTemplate>>
+): Promise<TurnCharacter | undefined> {
+  if (!adventure.currentTurnId) return undefined
+  const turn = await convex.query(api.adventure.getTurnById, { turnId: adventure.currentTurnId }).catch(() => null)
+  if (!turn) return undefined
+  const [floor, runtime] = await Promise.all([
+    encounterFloor(turn.encounterId).catch(() => undefined),
+    loadWikiAdventureRuntime(adventure.settingId, adventure.planId).catch(() => null),
+  ])
+  const encounterLevel = runtime?.artifacts.manifest.level ?? 1
+  return buildMidGameJoinCharacter({
+    sheet: hero,
+    userId,
+    encounterLevel,
+    turn: { mode: turn.mode, characters: turn.characters as unknown as TurnCharacter[] },
+    floor: floor ?? undefined,
+  })
+}
+
+/**
+ * Host answers a pending open-seat or mid-game AI-seat claim request (lobby or active game).
+ * When approving an open-seat hero on an active game, places the hero safely into the active turn.
+ */
+export async function answerHostedSeatRequest(
+  adventure: Doc<"adventures">,
+  hostUserId: string,
+  args: { userId: string; characterId?: string; approve: boolean; note?: string }
+) {
+  if (!adventure.host || adventure.host.userId !== hostUserId) {
+    throw new HostError(403, "You are not hosting this adventure.")
+  }
+  const pending = (adventure.host.requests ?? []).find(
+    (r) => r.userId === args.userId && r.status === "pending" && (!args.characterId || sheetId(r.characterId) === sheetId(args.characterId))
+  )
+  let turnCharacter: TurnCharacter | undefined
+  let turnCharacterId: string | undefined
+  if (args.approve && pending && adventure.currentTurnId) {
+    if (pending.kind === "claim") {
+      turnCharacterId = await resolveTurnCharacterId(pending.characterId)
+    } else {
+      const hero = toPCTemplate(await readJsonFromS3(pending.characterId).catch(() => null))
+      if (!hero) throw new HostError(404, "That hero's sheet could not be read.")
+      turnCharacter = await prepareMidGameTurnCharacter(adventure, args.userId, hero)
+    }
+  }
+  const seated = await convex
+    .mutation(api.hosting.answerSeat, {
+      secret: serverSecret(),
+      adventureId: adventure._id,
+      hostUserId,
+      userId: args.userId,
+      characterId: args.characterId,
+      approve: args.approve,
+      note: args.note,
+      ...(turnCharacter ? { turnCharacter } : {}),
+      ...(turnCharacterId ? { turnCharacterId } : {}),
+    })
+    .catch((e) => {
+      throw new HostError(409, thrownMessage(e, "The request could not be answered."))
+    })
+  if (seated && !seated.claimed) {
+    if (!adventure.currentTurnId && (await takesArrivals(adventure))) {
+      await queueArrival(adventure._id, seated.characterId, args.userId, seated.hook).catch((e) => console.warn("No arrival job:", e))
+    }
+    await queuePaint(adventure._id, seated.characterId, args.userId).catch((e) => console.warn("No paint job:", e))
+    await ensureGuestFigure(adventure._id, seated.characterId).catch((e) => console.warn("No 3D figure:", e))
+  }
+  return seated
+}
+
+/**
+ * Arriving guest claims an AI-held existing party seat mid-game (or reclaims their own vacated seat).
+ */
+export async function claimHostedAiSeat(
+  adventure: Doc<"adventures">,
+  args: { userId: string; player: string; characterId: string }
+) {
+  if (!adventure.host) throw new HostError(400, "This game is not hosted.")
+  const match = (adventure.players ?? []).find(
+    (p) => p.controlledBy === "ai" && (p.characterId === args.characterId || sheetId(p.characterId) === sheetId(args.characterId))
+  )
+  if (!match) throw new HostError(404, "That seat is not open to claim.")
+  const sheet = match.characterId.startsWith("characters/")
+    ? toPCTemplate(await readJsonFromS3Cached(match.characterId).catch(() => null))
+    : null
+  const turnCharacterId = sheet?.id ?? sheetId(match.characterId)
+  const name = sheet?.name ?? sheetId(match.characterId)
+  return convex
+    .mutation(api.hosting.claimAiSeat, {
+      secret: serverSecret(),
+      adventureId: adventure._id,
+      userId: args.userId,
+      player: args.player,
+      characterId: match.characterId,
+      name,
+      ...(sheet?.race ? { race: sheet.race } : {}),
+      ...(sheet?.archetype ? { archetype: sheet.archetype } : {}),
+      turnCharacterId,
+    })
+    .catch((e) => {
+      throw new HostError(409, thrownMessage(e, "That seat could not be claimed."))
+    })
 }

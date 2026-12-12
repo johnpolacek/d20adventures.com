@@ -287,11 +287,11 @@ export async function runArrivalJob(job: HostJob, store: Store, packs: Packs, ll
   return writeArrival(llm, job.sheet, { ...about, hooks, opening }, job.text)
 }
 
-/** Generates a starting name, gender, and background for a player building a hero in the lobby. */
+/** Generates a starting name, gender, and background for a player building a hero for a hosted table. */
 export async function runHeroIdeaJob(job: HostJob, store: Store, packs: Packs, llm: Llm): Promise<HeroConcept> {
-  const adventure = (await store.getAdventure({ adventureId: job.adventureId })) as (AdventureRecord & { currentTurnId?: string }) | null
+  const adventure = (await store.getAdventure({ adventureId: job.adventureId })) as (AdventureRecord & { currentTurnId?: string; status?: string }) | null
   if (!adventure) throw new Error("The hosted game is missing.")
-  if (adventure.currentTurnId) throw new Error("This game has already started.")
+  if (adventure.status === "completed") throw new Error("This adventure is complete.")
   let req: { race?: string; archetype?: string; gender?: string; hook?: string; people?: string } = {}
   try {
     req = JSON.parse(job.text ?? "{}") as { race?: string; archetype?: string; gender?: string; hook?: string; people?: string }
@@ -686,7 +686,7 @@ export async function hostLoop(opts: {
     }
     // A second job is asked for only while the turn runs heroes' beats side by side. Otherwise one runs at a time.
     if (inFlight.size > 0 && !(await parallelNow())) {
-      await settle()
+      if (inFlight.size > 0) await settle()
       continue
     }
     externalWake = false

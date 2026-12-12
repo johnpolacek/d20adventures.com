@@ -10,7 +10,7 @@ import { serverSecret } from "@/lib/convex/server-secret"
 import { heroMisfit } from "@/lib/heroes/creation"
 import { guestSeats, openLeft, seatHero, sheetId, thrownMessage } from "@/lib/host/seats"
 import { ensureGuestFigure } from "@/lib/host/figures"
-import { queueArrival, queuePaint, takesArrivals } from "@/lib/host/server"
+import { claimHostedAiSeat, prepareMidGameTurnCharacter, queueArrival, queuePaint, takesArrivals } from "@/lib/host/server"
 import { readJsonFromS3, updateJsonOnS3 } from "@/lib/s3-utils"
 import { toPCTemplate } from "@/lib/utils/character-mapping"
 import { loadAdventurePlanForRuntime } from "@/lib/wiki-adventures/plan-view"
@@ -90,11 +90,25 @@ export async function joinAdventure({ settingId, adventurePlanId, adventureId, c
       if (misfit) throw new Error(misfit)
     }
 
-    await convex.mutation(api.adventure.joinAdventure, {
-      adventureId: adventureId as Id<"adventures">,
-      userId,
-      characterId: userCharKey,
-    })
+    if (hosted && joining?.status === "active" && joining.currentTurnId) {
+      const hero = toPCTemplate(await readJsonFromS3(userCharKey).catch(() => null))
+      if (!hero) throw new Error("That hero's sheet could not be read.")
+      const turnCharacter = await prepareMidGameTurnCharacter(joining, userId, hero)
+      if (!turnCharacter) throw new Error("Could not place this hero into the active scene.")
+      await convex.mutation(api.hosting.joinActiveHeldSeat, {
+        secret: serverSecret(),
+        adventureId: adventureId as Id<"adventures">,
+        userId,
+        characterId: userCharKey,
+        turnCharacter,
+      })
+    } else {
+      await convex.mutation(api.adventure.joinAdventure, {
+        adventureId: adventureId as Id<"adventures">,
+        userId,
+        characterId: userCharKey,
+      })
+    }
   } catch (error) {
     if (chargedTokens > 0) {
       const refund = await incrementUserTokensAction({
@@ -110,6 +124,9 @@ export async function joinAdventure({ settingId, adventurePlanId, adventureId, c
   }
 
   console.log("🎲 Successfully joined adventure, redirecting...")
+  if (hosted && joining?.status === "active" && joining.currentTurnId) {
+    redirect(`/play/${adventureId}`)
+  }
   redirect(`/settings/${settingId}/${adventurePlanId}/${adventureId}`)
 }
 
@@ -139,12 +156,38 @@ export async function requestSeat({ adventureId, characterId, hook }: { adventur
     ...(why ? { hook: why } : {}),
   }
   try {
-    const { seated } = await convex.mutation(api.hosting.requestSeat, { secret: serverSecret(), adventureId: adventure._id, ...request })
-    if (seated && (await takesArrivals(adventure))) await queueArrival(adventure._id, key, user.id, why).catch((e) => console.warn("No arrival job:", e))
+    const needsPlacement = Boolean(adventure.currentTurnId && !adventure.host.approve && !adventure.host.removed?.includes(user.id))
+    const turnCharacter = needsPlacement ? await prepareMidGameTurnCharacter(adventure, user.id, hero) : undefined
+    const { seated } = await convex.mutation(api.hosting.requestSeat, {
+      secret: serverSecret(),
+      adventureId: adventure._id,
+      ...request,
+      ...(turnCharacter ? { turnCharacter } : {}),
+    })
+    if (seated && !adventure.currentTurnId && (await takesArrivals(adventure))) await queueArrival(adventure._id, key, user.id, why).catch((e) => console.warn("No arrival job:", e))
     if (seated) await queuePaint(adventure._id, key, user.id).catch((e) => console.warn("No paint job:", e))
     if (seated) await ensureGuestFigure(adventure._id, key).catch((e) => console.warn("No 3D figure:", e))
     return { seated }
   } catch (e) {
     return { error: thrownMessage(e, "That seat could not be taken.") }
+  }
+}
+
+// An arriving (or returning) guest claims an existing AI-held party seat on an active hosted game.
+// Returns `{ seated: true }` when control transferred immediately, `{ seated: false }` when waiting on host approval.
+export async function claimSeat({ adventureId, characterId }: { adventureId: string; characterId: string }): Promise<{ seated?: boolean; error?: string }> {
+  const user = await currentUser()
+  if (!user) return { error: "Sign in to claim a seat." }
+  const adventure = await convex.query(api.adventure.getAdventureById, { adventureId: adventureId as Id<"adventures"> }).catch(() => null)
+  if (!adventure?.host) return { error: "This game is not hosted." }
+  try {
+    const res = await claimHostedAiSeat(adventure, {
+      userId: user.id,
+      player: user.username ?? user.firstName ?? "A guest",
+      characterId,
+    })
+    return { seated: res.seated }
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "That seat could not be claimed." }
   }
 }

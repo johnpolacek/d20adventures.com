@@ -1,9 +1,16 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
+  buildMidGameJoinCharacter,
+  insertMidGameCharacter,
+  safeMidGameEntryPosition,
+} from "@d20/gm-core/host/mid-game-join"
+import {
   answerSeatRequest,
   applySeatControlToTurnCharacters,
   broughtBy,
+  claimableAiSeats,
+  claimAiSeatRequest,
   guestSeat,
   guestSeats,
   hostSeated,
@@ -21,6 +28,10 @@ import {
   sheetId,
   type SeatedAdventure,
 } from "@d20/gm-core/host/seating"
+import { canActInTurn, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import type { EncounterFloor } from "@d20/gm-core/sheet/placement"
+import type { TurnCharacter } from "@d20/gm-core/types/adventure"
+import type { PCTemplate } from "@d20/gm-core/types/character"
 
 const seats = [
   { id: "branka", name: "Branka" },
@@ -350,4 +361,181 @@ test("leaveSeatToAi vacates guest seat(s) to AI and preserves previousUserId, wh
   assert.equal(returned.characters[0].userId, "g1")
   assert.equal("controlledBy" in returned.characters[0], false)
   assert.equal(returned.characters[0].hitPoints, 14)
+})
+
+test("claimAiSeatRequest handles immediate claim, approval mode, returning player reclaim, and host answer", () => {
+  const openTable: SeatedAdventure = {
+    host: { userId: "host", open: 2, approve: false },
+    players: [
+      { userId: "host", characterId: "characters/host/thalbern.json" },
+      { userId: "host", characterId: "characters/g1/branka.json", controlledBy: "ai", previousUserId: "g1" },
+    ],
+  }
+
+  // Departed guest's AI-held seat still occupies one of the 2 open seats, so openLeft is 1 (not 2).
+  assert.equal(openLeft(openTable), 1)
+  assert.deepEqual(claimableAiSeats(openTable, "g1"), [{ characterId: "characters/g1/branka.json", heroId: "branka", reclaim: true }])
+  assert.deepEqual(claimableAiSeats(openTable, "g2"), [{ characterId: "characters/g1/branka.json", heroId: "branka", reclaim: false }])
+
+  // With approve: false, a new guest g2 claims the AI seat immediately.
+  const direct = claimAiSeatRequest(
+    openTable,
+    { userId: "g2", player: "Bob", characterId: "characters/g1/branka.json", name: "Branka" },
+    100
+  )
+  assert.equal(direct.ok, true)
+  assert.equal(direct.ok && direct.seated, true)
+  if (direct.ok && direct.seated) {
+    assert.deepEqual(direct.playerIds, ["host", "g2"])
+    assert.equal(direct.players[1].userId, "g2")
+    assert.equal(direct.players[1].controlledBy, undefined)
+  }
+
+  // With approve: true:
+  const approvedTable: SeatedAdventure = {
+    host: { userId: "host", open: 2, approve: true },
+    players: openTable.players,
+  }
+  // 1) Returning departed guest g1 reclaims their own seat immediately without waiting for approval.
+  const reclaim = claimAiSeatRequest(
+    approvedTable,
+    { userId: "g1", player: "Alice", characterId: "characters/g1/branka.json", name: "Branka" },
+    200
+  )
+  assert.equal(reclaim.ok, true)
+  assert.equal(reclaim.ok && reclaim.seated, true)
+
+  // 2) New guest g2 waits for host approval (pending claim request).
+  const pending = claimAiSeatRequest(
+    approvedTable,
+    { userId: "g2", player: "Bob", characterId: "characters/g1/branka.json", name: "Branka", race: "Dwarf", archetype: "Fighter" },
+    300
+  )
+  assert.equal(pending.ok, true)
+  assert.equal(pending.ok && pending.seated, false)
+  if (!pending.ok || pending.seated) return
+  assert.equal(pending.requests[0].kind, "claim")
+  assert.equal(pending.requests[0].status, "pending")
+
+  const withClaimReq: SeatedAdventure = {
+    ...approvedTable,
+    host: { ...approvedTable.host!, requests: pending.requests },
+  }
+
+  // Host rejects with a note.
+  const rejected = answerSeatRequest(withClaimReq, { hostUserId: "host", userId: "g2", approve: false, note: "Saving for Alice" })
+  assert.equal(rejected.ok, true)
+  if (rejected.ok && rejected.outcome === "rejected") {
+    assert.equal(rejected.requests[0].status, "rejected")
+    assert.equal(rejected.requests[0].note, "Saving for Alice")
+  }
+
+  // Host approves g2's claim request -> transfers AI seat to g2.
+  const approved = answerSeatRequest(withClaimReq, { hostUserId: "host", userId: "g2", approve: true })
+  assert.equal(approved.ok, true)
+  assert.equal(approved.ok && approved.outcome, "claimed")
+  if (approved.ok && approved.outcome === "claimed") {
+    assert.deepEqual(approved.playerIds, ["host", "g2"])
+    assert.equal(approved.players[1].userId, "g2")
+    assert.equal(approved.players[1].controlledBy, undefined)
+  }
+})
+
+test("buildMidGameJoinCharacter places newcomers safely beside the party, joins combat at end of round, and enters exploration immediately", () => {
+  const floor: EncounterFloor = {
+    solids: [{ kind: "circle", x: 10, y: 0, radius: 3 }],
+    doors: [],
+    places: [],
+    cast: [],
+    party: [
+      { id: "thalbern", at: { x: 0, y: 0 } },
+      { id: "branka", at: { x: 5, y: 0 } },
+    ],
+    spare: [{ x: 0, y: 5 }],
+  }
+  const newcomerSheet = {
+    id: "lyra",
+    name: "Lyra",
+    race: "Elf",
+    archetype: "Wizard",
+    appearance: "Silver cloak",
+    background: "Sage",
+    personality: "Curious",
+    motivation: "Knowledge",
+    image: "/stage/lyra.png",
+    attributes: { strength: 8, dexterity: 14, constitution: 12, intelligence: 16, wisdom: 12, charisma: 10 },
+    skills: ["Arcana"],
+    specialAbilities: [],
+    spells: [],
+    equipment: [],
+    sheet: {
+      class: "wizard",
+      level: 1,
+      species: "elf",
+      background: "sage",
+      abilityScores: { str: 8, dex: 14, con: 12, int: 16, wis: 12, cha: 10 },
+      classSkills: ["arcana", "history"],
+      cantrips: ["fire-bolt", "mage-hand", "light"],
+      spellbook: ["shield", "magic-missile", "detect-magic", "mage-armor", "sleep", "identify"],
+      spells: ["shield", "magic-missile", "detect-magic", "mage-armor"],
+    },
+  } as unknown as PCTemplate
+
+  const existingCombat: TurnCharacter[] = [
+    { id: "thalbern", name: "Thalbern", type: "pc", userId: "host", initiative: 18, hasReplied: false, isComplete: false, position: { x: 0, y: 0 } } as TurnCharacter,
+    { id: "goblin", name: "Goblin", type: "npc", initiative: 12, hasReplied: false, isComplete: false, position: { x: 20, y: 0 } } as TurnCharacter,
+    { id: "branka", name: "Branka", type: "pc", userId: "g1", initiative: 6, hasReplied: false, isComplete: false, position: { x: 5, y: 0 } } as TurnCharacter,
+  ]
+
+  // Mid-combat join: takes free spare spot (0, 5), gets initiative min(6) - 1 = 5 (end of current round).
+  const combatJoin = buildMidGameJoinCharacter({
+    sheet: newcomerSheet,
+    userId: "g2",
+    encounterLevel: 1,
+    turn: { mode: "combat", characters: existingCombat },
+    floor,
+    rollD20Fn: () => 19,
+  })
+  assert.equal(combatJoin.initiative, 5)
+  assert.deepEqual(combatJoin.position, { x: 0, y: 5 })
+  assert.equal(combatJoin.isComplete, false)
+  assert.equal(combatJoin.hasReplied, false)
+  assert.ok((combatJoin.hitPoints ?? 0) > 0)
+
+  const combatRoster = insertMidGameCharacter(existingCombat, combatJoin, true)
+  assert.deepEqual(
+    combatRoster.map((c) => c.id),
+    ["thalbern", "goblin", "branka", "lyra"]
+  )
+  // Current combatant Thalbern is NOT preempted.
+  assert.equal(spotlightActor({ mode: "combat", characters: combatRoster as never[] })?.id, "thalbern")
+
+  // Mid-exploration join: rolls normal initiative, immediately eligible to act in Open Spotlight.
+  const existingExploration: TurnCharacter[] = [
+    { id: "thalbern", name: "Thalbern", type: "pc", userId: "host", initiative: 10, hasReplied: false, isComplete: false, position: { x: 0, y: 0 } } as TurnCharacter,
+  ]
+  const explorationJoin = buildMidGameJoinCharacter({
+    sheet: newcomerSheet,
+    userId: "g2",
+    encounterLevel: 1,
+    turn: { mode: "exploration", characters: existingExploration },
+    floor,
+    rollD20Fn: () => 14,
+  })
+  assert.deepEqual(explorationJoin.position, { x: 5, y: 0 })
+  assert.equal(explorationJoin.isComplete, false)
+  const explorationRoster = insertMidGameCharacter(existingExploration, explorationJoin, false)
+  assert.equal(Boolean(canActInTurn({ mode: "exploration", characters: explorationRoster as never[] }, "lyra", "open")), true)
+
+  // When all floor spots are occupied, safeMidGameEntryPosition finds collision-free standing room beside the party.
+  const crowded = [
+    { type: "pc", position: { x: 0, y: 0 } },
+    { type: "pc", position: { x: 5, y: 0 } },
+    { type: "pc", position: { x: 0, y: 5 } },
+  ]
+  const fallbackPos = safeMidGameEntryPosition(crowded, floor)
+  assert.ok(fallbackPos)
+  for (const occ of crowded) {
+    assert.ok(Math.hypot(fallbackPos.x - occ.position.x, fallbackPos.y - occ.position.y) >= 3)
+  }
 })

@@ -10,6 +10,8 @@ export type SeatEntry = {
 
 export type SeatRequestStatus = "pending" | "rejected" | "removed"
 
+export type SeatRequestKind = "open" | "claim"
+
 export type SeatRequest = {
   userId: string
   player: string
@@ -18,6 +20,7 @@ export type SeatRequest = {
   race?: string
   archetype?: string
   hook?: string
+  kind?: SeatRequestKind
   status: SeatRequestStatus
   note?: string
   at: number
@@ -140,9 +143,9 @@ export function openLeft(adventure: SeatedAdventure): number {
   if (!seating || !seating.open) return 0
   const held = new Set(seating.seats.map((s) => s.id))
   const filled = (adventure.players ?? []).filter(
-    (p) => p.userId !== seating.hostUserId && (seating.mode === "flex" || !held.has(sheetId(p.characterId)))
+    (p) => (p.userId !== seating.hostUserId || Boolean(p.previousUserId)) && (seating.mode === "flex" || !held.has(sheetId(p.characterId)))
   ).length
-  return seating.open - filled
+  return Math.max(0, seating.open - filled)
 }
 
 /** The heroes a guest brought to open seats, seated or waiting for the host. In `flex` mode, held heroes count too. */
@@ -185,7 +188,8 @@ export type GuestSeat = {
   more: number
   bring: number
   pending: string[]
-  request: { name: string; status: SeatRequestStatus; note?: string } | undefined
+  request: { name: string; status: SeatRequestStatus; note?: string; kind?: SeatRequestKind } | undefined
+  claimable: ClaimableAiSeat[]
 }
 
 /**
@@ -219,7 +223,8 @@ export function guestSeat(adventure: SeatedAdventure, userId: string | null | un
     more,
     bring,
     pending,
-    request: request && { name: request.name, status: request.status, note: request.note },
+    request: request && { name: request.name, status: request.status, note: request.note, ...(request.kind ? { kind: request.kind } : {}) },
+    claimable: claimableAiSeats(adventure, userId),
   }
 }
 
@@ -297,10 +302,25 @@ export function requestOpenSeat(adventure: SeatedAdventure, request: SeatRequest
 export type AnswerSeatRequestResult =
   | { ok: true; outcome: "rejected"; requests: SeatRequest[] }
   | { ok: true; outcome: "already_seated"; requests: SeatRequest[] }
-  | { ok: true; outcome: "approved"; requests: SeatRequest[]; addedPlayer: { userId: string; characterId: string }; seated: { characterId: string; hook?: string } }
+  | {
+      ok: true
+      outcome: "approved"
+      requests: SeatRequest[]
+      addedPlayer: { userId: string; characterId: string }
+      seated: { characterId: string; hook?: string }
+    }
+  | {
+      ok: true
+      outcome: "claimed"
+      requests: SeatRequest[]
+      players: ReassignSeatPlayer[]
+      playerIds: string[]
+      characterId: string
+      heroId: string
+    }
   | SeatTransitionError
 
-/** Pure transition for a host approving or rejecting a guest's pending open-seat request. */
+/** Pure transition for a host approving or rejecting a guest's pending open-seat or AI-seat claim request. */
 export function answerSeatRequest(
   adventure: SeatedAdventure,
   args: { hostUserId: string; userId: string; characterId?: string; approve: boolean; note?: string }
@@ -316,6 +336,27 @@ export function answerSeatRequest(
   if (!args.approve) {
     const rejected: SeatRequest = { ...request, status: "rejected", note: args.note?.trim().slice(0, 300) || undefined }
     return { ok: true, outcome: "rejected", requests: [...others, rejected] }
+  }
+  if (request.kind === "claim") {
+    const players = (adventure.players ?? []).map(normalizeSeatedPlayer)
+    const idx = players.findIndex((p) => matchesSeat(p, request.characterId) && p.controlledBy === "ai")
+    if (idx < 0) return { ok: false, error: "That seat is no longer held by AI" }
+    const seat = players[idx]
+    const updatedPlayers = players.map((p, i): ReassignSeatPlayer =>
+      i === idx ? { userId: args.userId, characterId: seat.characterId } : p
+    )
+    const remainingRequests = others.filter(
+      (r) => !(r.kind === "claim" && r.status === "pending" && sheetId(r.characterId) === sheetId(seat.characterId))
+    )
+    return {
+      ok: true,
+      outcome: "claimed",
+      requests: remainingRequests,
+      players: updatedPlayers,
+      playerIds: activePlayerIds(seating.hostUserId, updatedPlayers),
+      characterId: seat.characterId,
+      heroId: sheetId(seat.characterId),
+    }
   }
   if (adventure.players?.some((p) => sheetId(p.characterId) === sheetId(request.characterId))) {
     return { ok: true, outcome: "already_seated", requests: others }
@@ -595,4 +636,115 @@ export function applySeatControlToTurnCharacters<
     return next
   })
   return { characters: updated, matchedIds }
+}
+
+export type ClaimableAiSeat = {
+  characterId: string
+  heroId: string
+  reclaim: boolean
+}
+
+/** Lists AI-held seats on a hosted table that an arriving guest can claim (or reclaim if previously theirs). */
+export function claimableAiSeats(adventure: SeatedAdventure, userId?: string | null): ClaimableAiSeat[] {
+  const seating = seatingOf(adventure.host)
+  if (!seating) return []
+  return (adventure.players ?? [])
+    .filter((p) => p.controlledBy === "ai")
+    .map((p) => ({
+      characterId: p.characterId,
+      heroId: sheetId(p.characterId),
+      reclaim: Boolean(userId && p.previousUserId === userId && !seating.removed.includes(userId)),
+    }))
+}
+
+export type ClaimAiSeatResult =
+  | { ok: true; seated: false; requests: SeatRequest[] }
+  | {
+      ok: true
+      seated: true
+      players: ReassignSeatPlayer[]
+      playerIds: string[]
+      requests: SeatRequest[]
+      characterId: string
+      heroId: string
+    }
+  | SeatTransitionError
+
+/**
+ * Pure transition for an arriving guest claiming an existing AI-held seat mid-game.
+ * - A departing guest reclaiming their own previous seat (`previousUserId === userId`, not removed)
+ *   reclaims immediately even when `approve: true`.
+ * - A new guest (or previously removed guest) waits for host approval when `approve: true` or removed;
+ *   otherwise takes control immediately.
+ */
+export function claimAiSeatRequest(
+  adventure: SeatedAdventure,
+  request: { userId: string; player: string; characterId: string; name: string; race?: string; archetype?: string },
+  now: number
+): ClaimAiSeatResult {
+  const seating = seatingOf(adventure.host)
+  if (!seating) return { ok: false, error: "This adventure is not hosted" }
+  if (request.userId === seating.hostUserId) {
+    return { ok: false, error: "Use seat reassignment to take a seat as the host" }
+  }
+
+  const players = (adventure.players ?? []).map(normalizeSeatedPlayer)
+  const idx = players.findIndex((p) => matchesSeat(p, request.characterId) && p.controlledBy === "ai")
+  if (idx < 0) return { ok: false, error: "That seat is not available to claim" }
+
+  const seat = players[idx]
+  const wasRemoved = seating.removed.includes(request.userId)
+  const isReclaim = seat.previousUserId === request.userId && !wasRemoved
+
+  const keptRequests = seating.requests.filter(
+    (r) => !(r.userId === request.userId && r.kind === "claim" && sheetId(r.characterId) === sheetId(seat.characterId))
+  )
+
+  if (!isReclaim && (seating.approve || wasRemoved)) {
+    const pending: SeatRequest = {
+      userId: request.userId,
+      player: request.player,
+      characterId: seat.characterId,
+      name: request.name,
+      ...(request.race ? { race: request.race } : {}),
+      ...(request.archetype ? { archetype: request.archetype } : {}),
+      kind: "claim",
+      status: "pending",
+      at: now,
+    }
+    return { ok: true, seated: false, requests: [...keptRequests, pending] }
+  }
+
+  const updatedPlayers = players.map((p, i): ReassignSeatPlayer =>
+    i === idx ? { userId: request.userId, characterId: seat.characterId } : p
+  )
+  const remainingRequests = keptRequests.filter(
+    (r) => !(r.kind === "claim" && r.status === "pending" && sheetId(r.characterId) === sheetId(seat.characterId))
+  )
+
+  return {
+    ok: true,
+    seated: true,
+    players: updatedPlayers,
+    playerIds: activePlayerIds(seating.hostUserId, updatedPlayers),
+    requests: remainingRequests,
+    characterId: seat.characterId,
+    heroId: sheetId(seat.characterId),
+  }
+}
+
+/**
+ * Inserts a newly joined hero into `turn.characters` without disturbing existing characters'
+ * turn slots, positions, or combat order. Idempotent if a character with the same `id` is already present.
+ */
+export function insertMidGameCharacter<C extends { id: string; initiative?: number }>(
+  characters: readonly C[],
+  incoming: C,
+  combat: boolean
+): C[] {
+  if (characters.some((c) => c.id === incoming.id)) return [...characters]
+  if (combat) {
+    return [...characters, incoming].sort((a, b) => (b.initiative ?? 0) - (a.initiative ?? 0))
+  }
+  return [...characters, incoming]
 }

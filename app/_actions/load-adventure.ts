@@ -19,11 +19,14 @@ export async function loadAdventureWithNpc(adventureId: Id<"adventures">) {
   return convex.mutation(api.adventure.getCurrentAdventureWithNpcProcessing, { adventureId, refreshKey: Date.now() })
 }
 
-// A game still waiting for players, for anyone holding its invite link, signed in or not. Nothing has been played
-// yet, so the lobby shows only the party.
+// A game open for invitees — waiting for players, or an active hosted game accepting drop-in guests —
+// for anyone holding its invite link, signed in or not. Never leaks active turn contents before joining.
 export async function loadAdventureLobby(adventureId: Id<"adventures">) {
   const adventure = await convex.query(api.adventure.getAdventureById, { adventureId }).catch(() => null)
-  if (!adventure || adventure.status !== "waitingForPlayers" || adventure.currentTurnId || (adventure.runType ?? "campaign") === "practice") return null
+  if (!adventure || (adventure.runType ?? "campaign") === "practice") return null
+  const waitingLobby = adventure.status === "waitingForPlayers" && !adventure.currentTurnId
+  const activeDropIn = Boolean(adventure.host) && adventure.status === "active"
+  if (!waitingLobby && !activeDropIn) return null
   return { adventure, currentTurn: null }
 }
 

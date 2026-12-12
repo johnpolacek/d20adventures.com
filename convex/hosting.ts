@@ -5,6 +5,9 @@ import { isFocusGathering } from "../packages/gm-core/src/sheet/focus"
 import {
   answerSeatRequest,
   applySeatControlToTurnCharacters,
+  claimAiSeatRequest,
+  insertMidGameCharacter,
+  joinHeldSeat,
   leaveSeatToAi,
   reassignSeatOnAdventure,
   removeGuestFromTable,
@@ -12,7 +15,7 @@ import {
   seatHostAtStart,
   sheetId,
 } from "../packages/gm-core/src/host/seating"
-import { canActInTurn, isOpenSpotlight, isParallelExploration, type ModeCharacter, spotlightActor } from "../packages/gm-core/src/sheet/encounter-mode"
+import { canActInTurn, inCombat, isOpenSpotlight, isParallelExploration, type ModeCharacter, spotlightActor } from "../packages/gm-core/src/sheet/encounter-mode"
 import type { Doc, Id } from "./_generated/dataModel"
 import { mutation, type MutationCtx, type QueryCtx, query } from "./_generated/server"
 import { assertAdventureActiveForAdvance, hasEnded } from "./lib/adventureTransitions"
@@ -111,10 +114,49 @@ const waiting = (adventure: Doc<"adventures"> | null) => {
   return { adventure, host: adventure.host }
 }
 
+const joinable = (adventure: Doc<"adventures"> | null) => {
+  if (!adventure?.host) throw new Error("This adventure is not hosted")
+  if ((adventure.runType ?? "campaign") === "practice") throw new Error("Practice runs are private and do not allow joining")
+  if (hasEnded(adventure)) throw new Error("This adventure is complete")
+  if (adventure.status !== "waitingForPlayers" && adventure.status !== "active") {
+    throw new Error("This game is not open for joining")
+  }
+  return { adventure, host: adventure.host }
+}
+
+async function cancelQueuedContinueIfHumanUp(
+  ctx: MutationCtx,
+  adventure: Doc<"adventures">,
+  turn: Doc<"turns">,
+  characters: Doc<"turns">["characters"],
+  now: number
+) {
+  const up = spotlightActor(
+    {
+      mode: turn.mode,
+      characters: characters as unknown as ModeCharacter[],
+      reaction: turn.reaction,
+      story: turn.story,
+    },
+    adventure.spotlight,
+    { scoped: true }
+  )
+  if (up?.type !== "pc" || up.controlledBy === "ai") return
+  const queued = await ctx.db
+    .query("gmJobs")
+    .withIndex("by_adventure_status", (q) => q.eq("adventureId", adventure._id).eq("status", "queued"))
+    .collect()
+  for (const job of queued) {
+    if (job.turnId === turn._id && job.kind === "continue") {
+      await ctx.db.patch(job._id, { status: "done", finishedAt: now })
+    }
+  }
+}
+
 /**
- * A guest takes an open seat with a hero of their own. They are seated at once, unless the host approves heroes: then
- * it waits as a request. A guest fills at most the host's `bring` open seats. Past that, a new request replaces their
- * latest waiting one. Returns whether they were seated.
+ * A guest takes an open seat with a hero of their own (before start or mid-game on an active hosted game).
+ * They are seated at once, unless the host approves heroes: then it waits as a request.
+ * When seated mid-game, `turnCharacter` is inserted safely into the active turn.
  */
 export const requestSeat = mutation({
   args: {
@@ -127,10 +169,11 @@ export const requestSeat = mutation({
     race: v.optional(v.string()),
     archetype: v.optional(v.string()),
     hook: v.optional(v.string()),
+    turnCharacter: v.optional(v.any()),
   },
-  handler: async (ctx, { secret, adventureId, ...request }) => {
+  handler: async (ctx, { secret, adventureId, turnCharacter, ...request }) => {
     requireServer(secret)
-    const { adventure, host } = waiting(await ctx.db.get(adventureId))
+    const { adventure, host } = joinable(await ctx.db.get(adventureId))
     const now = Date.now()
     const result = requestOpenSeat(adventure, request, now)
     if (!result.ok) throw new Error(result.error)
@@ -138,19 +181,31 @@ export const requestSeat = mutation({
       await ctx.db.patch(adventureId, { host: { ...host, requests: result.requests }, updatedAt: now })
       return { seated: false }
     }
+    if (adventure.currentTurnId && !turnCharacter) {
+      throw new Error("That hero could not be placed into the active scene")
+    }
     await ctx.db.patch(adventureId, {
       host: { ...host, requests: result.requests },
       players: [...(adventure.players ?? []), result.addedPlayer],
       playerIds: [...new Set([...adventure.playerIds, request.userId])],
       updatedAt: now,
     })
+    if (adventure.currentTurnId && turnCharacter) {
+      const turn = await ctx.db.get(adventure.currentTurnId)
+      if (turn) {
+        const fighting = inCombat({ mode: turn.mode, characters: turn.characters as unknown as ModeCharacter[] })
+        const updatedCharacters = insertMidGameCharacter(turn.characters, turnCharacter, fighting)
+        await ctx.db.patch(turn._id, { characters: updatedCharacters, updatedAt: now })
+        await cancelQueuedContinueIfHumanUp(ctx, adventure, turn, updatedCharacters, now)
+      }
+    }
     return { seated: true }
   },
 })
 
 /**
- * The host approves a guest's request, which seats their hero, or rejects it with a note the guest sees. characterId
- * names the hero where the guest asked with several. Returns the seated hero's key and hook.
+ * The host approves a guest's request (open seat or mid-game AI seat claim), or rejects it with a note the guest sees.
+ * Works both in the lobby and mid-game on an active hosted adventure.
  */
 export const answerSeat = mutation({
   args: {
@@ -161,27 +216,159 @@ export const answerSeat = mutation({
     characterId: v.optional(v.string()),
     approve: v.boolean(),
     note: v.optional(v.string()),
+    turnCharacter: v.optional(v.any()),
+    turnCharacterId: v.optional(v.string()),
   },
-  handler: async (ctx, { secret, adventureId, hostUserId, userId, characterId, approve, note }) => {
+  handler: async (ctx, { secret, adventureId, hostUserId, userId, characterId, approve, note, turnCharacter, turnCharacterId }) => {
     requireServer(secret)
-    const { adventure, host } = waiting(await ctx.db.get(adventureId))
+    const { adventure, host } = joinable(await ctx.db.get(adventureId))
+    const now = Date.now()
     const result = answerSeatRequest(adventure, { hostUserId, userId, characterId, approve, note })
     if (!result.ok) throw new Error(result.error)
     if (result.outcome === "rejected") {
-      await ctx.db.patch(adventureId, { host: { ...host, requests: result.requests }, updatedAt: Date.now() })
+      await ctx.db.patch(adventureId, { host: { ...host, requests: result.requests }, updatedAt: now })
       return null
     }
     if (result.outcome === "already_seated") {
       await ctx.db.patch(adventureId, { host: { ...host, requests: result.requests } })
       return null
     }
+    if (result.outcome === "claimed") {
+      await ctx.db.patch(adventureId, {
+        host: { ...host, requests: result.requests },
+        players: result.players,
+        playerIds: result.playerIds,
+        updatedAt: now,
+      })
+      if (adventure.currentTurnId) {
+        const turn = await ctx.db.get(adventure.currentTurnId)
+        if (turn) {
+          const applied = applySeatControlToTurnCharacters(turn.characters, [
+            {
+              characterId: result.characterId,
+              heroId: result.heroId,
+              turnCharacterId,
+              userId,
+              controlledBy: undefined,
+            },
+          ])
+          if (applied.matchedIds.length > 0) {
+            await ctx.db.patch(turn._id, { characters: applied.characters, updatedAt: now })
+            await cancelQueuedContinueIfHumanUp(ctx, adventure, turn, applied.characters, now)
+          }
+        }
+      }
+      return { characterId: result.characterId, claimed: true as const }
+    }
+    if (adventure.currentTurnId && !turnCharacter) {
+      throw new Error("That hero could not be placed into the active scene")
+    }
     await ctx.db.patch(adventureId, {
       host: { ...host, requests: result.requests },
       players: [...(adventure.players ?? []), result.addedPlayer],
       playerIds: [...new Set([...adventure.playerIds, userId])],
-      updatedAt: Date.now(),
+      updatedAt: now,
     })
-    return result.seated
+    if (adventure.currentTurnId && turnCharacter) {
+      const turn = await ctx.db.get(adventure.currentTurnId)
+      if (turn) {
+        const fighting = inCombat({ mode: turn.mode, characters: turn.characters as unknown as ModeCharacter[] })
+        const updatedCharacters = insertMidGameCharacter(turn.characters, turnCharacter, fighting)
+        await ctx.db.patch(turn._id, { characters: updatedCharacters, updatedAt: now })
+        await cancelQueuedContinueIfHumanUp(ctx, adventure, turn, updatedCharacters, now)
+      }
+    }
+    return { ...result.seated, claimed: false as const }
+  },
+})
+
+/**
+ * An arriving guest claims an AI-held party seat mid-game (or reclaims their own previously vacated seat).
+ * Respects host approval mode (`approve: true`) for new guests while letting a returning player reclaim directly.
+ */
+export const claimAiSeat = mutation({
+  args: {
+    secret: v.string(),
+    adventureId: v.id("adventures"),
+    userId: v.string(),
+    player: v.string(),
+    characterId: v.string(),
+    name: v.string(),
+    race: v.optional(v.string()),
+    archetype: v.optional(v.string()),
+    turnCharacterId: v.optional(v.string()),
+  },
+  handler: async (ctx, { secret, adventureId, turnCharacterId, ...request }) => {
+    requireServer(secret)
+    const { adventure, host } = joinable(await ctx.db.get(adventureId))
+    const now = Date.now()
+    const result = claimAiSeatRequest(adventure, request, now)
+    if (!result.ok) throw new Error(result.error)
+    if (!result.seated) {
+      await ctx.db.patch(adventureId, { host: { ...host, requests: result.requests }, updatedAt: now })
+      return { seated: false as const }
+    }
+    await ctx.db.patch(adventureId, {
+      host: { ...host, requests: result.requests },
+      players: result.players,
+      playerIds: result.playerIds,
+      updatedAt: now,
+    })
+    if (adventure.currentTurnId) {
+      const turn = await ctx.db.get(adventure.currentTurnId)
+      if (turn) {
+        const applied = applySeatControlToTurnCharacters(turn.characters, [
+          {
+            characterId: result.characterId,
+            heroId: result.heroId,
+            turnCharacterId,
+            userId: request.userId,
+            controlledBy: undefined,
+          },
+        ])
+        if (applied.matchedIds.length > 0) {
+          await ctx.db.patch(turn._id, { characters: applied.characters, updatedAt: now })
+          await cancelQueuedContinueIfHumanUp(ctx, adventure, turn, applied.characters, now)
+        }
+      }
+    }
+    return { seated: true as const, characterId: result.characterId, heroId: result.heroId }
+  },
+})
+
+/**
+ * An arriving guest takes an unseated held hero seat on an already-active hosted game,
+ * placing the hero safely into the current encounter turn.
+ */
+export const joinActiveHeldSeat = mutation({
+  args: {
+    secret: v.string(),
+    adventureId: v.id("adventures"),
+    userId: v.string(),
+    characterId: v.string(),
+    turnCharacter: v.any(),
+  },
+  handler: async (ctx, { secret, adventureId, userId, characterId, turnCharacter }) => {
+    requireServer(secret)
+    const { adventure } = joinable(await ctx.db.get(adventureId))
+    if (!adventure.currentTurnId) throw new Error("This game has not started yet")
+    const heldCheck = joinHeldSeat(adventure, { userId, characterId })
+    if (!heldCheck.ok) throw new Error(heldCheck.error)
+    const now = Date.now()
+    const updatedPlayers = [...(adventure.players ?? []), { userId, characterId }]
+    await ctx.db.patch(adventureId, {
+      players: updatedPlayers,
+      playerIds: adventure.playerIds.includes(userId) ? adventure.playerIds : [...adventure.playerIds, userId],
+      updatedAt: now,
+    })
+    const turn = await ctx.db.get(adventure.currentTurnId)
+    if (turn) {
+      const fighting = inCombat({ mode: turn.mode, characters: turn.characters as unknown as ModeCharacter[] })
+      const updatedCharacters = insertMidGameCharacter(turn.characters, turnCharacter, fighting)
+      await ctx.db.patch(turn._id, { characters: updatedCharacters, updatedAt: now })
+      await cancelQueuedContinueIfHumanUp(ctx, adventure, turn, updatedCharacters, now)
+    }
+    return true
   },
 })
 
@@ -832,12 +1019,12 @@ export const claimJob = mutation({
   },
 })
 
-/** Asks the host's GM to generate a starting name and background for a player creating a hero in the lobby. */
+/** Asks the host's GM to generate a starting name and background for a player creating a hero for a hosted table. */
 export const queueHeroIdea = mutation({
   args: { secret: v.string(), adventureId: v.id("adventures"), userId: v.string(), text: v.string() },
   handler: async (ctx, { secret, adventureId, userId, text }) => {
     requireServer(secret)
-    waiting(await ctx.db.get(adventureId))
+    joinable(await ctx.db.get(adventureId))
     return await ctx.db.insert("gmJobs", { adventureId, kind: "heroIdea", userId, text, status: "queued", createdAt: Date.now() })
   },
 })

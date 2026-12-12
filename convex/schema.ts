@@ -206,6 +206,8 @@ export default defineSchema({
               archetype: v.optional(v.string()),
               // Why the hero came, as the guest chose it when making them.
               hook: v.optional(v.string()),
+              // Optional: "claim" when requesting an existing AI-held seat mid-game; omitted/"open" for bringing own hero.
+              kind: v.optional(v.union(v.literal("open"), v.literal("claim"))),
               status: v.union(v.literal("pending"), v.literal("rejected"), v.literal("removed")),
               note: v.optional(v.string()),
               at: v.number(),

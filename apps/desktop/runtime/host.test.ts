@@ -8,6 +8,7 @@ import { storyText } from "@d20/gm-core/story/render"
 import { turnScript } from "@d20/gm-core/story/turn"
 import type { z } from "zod"
 import { game, type Packs } from "./game"
+import { buildMidGameJoinCharacter, insertMidGameCharacter } from "@d20/gm-core/host/mid-game-join"
 import { jobLane, selectNextJob } from "@d20/gm-core/host/jobs"
 import { isParallelExploration, type ModeCharacter } from "@d20/gm-core/sheet/encounter-mode"
 import { isFocusGathering } from "@d20/gm-core/sheet/focus"
@@ -1332,6 +1333,131 @@ test("after a seat returns to human and later passes back to AI on the same turn
     })
 
     assert.equal(queued.length, 2, "follow must queue again after seat cycled AI -> human -> AI on the same turn")
+  } finally {
+    cleanup()
+  }
+})
+
+test("mid-exploration drop-in hero joins parallel exploration cleanly without breaking existing turn locks or lanes", async () => {
+  const { store, turn, adventureId, cleanup } = await parallelGame()
+  try {
+    // Drop-in guest "c" joins mid-exploration with a ready hero placed safely beside the party.
+    const existingHero = turn.characters.find((c) => c.id === "thalbern")!
+    const newcomerSheet = {
+      ...(existingHero as unknown as Parameters<typeof buildMidGameJoinCharacter>[0]["sheet"]),
+      id: "lyra-dropin",
+      name: "Lyra",
+    }
+    const dropIn = buildMidGameJoinCharacter({
+      sheet: newcomerSheet,
+      userId: "c",
+      encounterLevel: 1,
+      turn: { mode: "exploration", characters: turn.characters },
+      rollD20Fn: () => 12,
+    })
+    turn.characters = insertMidGameCharacter(turn.characters, dropIn, false)
+    store.state!.adventure.playerIds = [...store.state!.adventure.playerIds, "c"]
+    store.save()
+
+    // Existing guest "a" (Branka -> Dmitri) and drop-in guest "c" (Lyra -> Sister Mira) run beats side by side!
+    const llm = parallelModel({})
+    const jobs = [
+      reply(turn._id, adventureId, "a", "a", "branka-stoneveil", "I ask Dmitri about the road.", { id: "dmitri", kind: "npc", label: "Dmitri" }),
+      reply(turn._id, adventureId, "c", "c", "lyra-dropin", "I ask Sister Mira about the spring.", { id: "mira", kind: "npc", label: "Sister Mira" }),
+    ]
+    const { finished } = await runParallel(store, jobs, llm)
+    assert.deepEqual(
+      finished.map((f) => [f.jobId, f.error]),
+      [
+        ["a", undefined],
+        ["c", undefined],
+      ]
+    )
+    assert.equal(store.current().characters.find((c) => c.id === "branka-stoneveil")!.isComplete, true)
+    assert.equal(store.current().characters.find((c) => c.id === "lyra-dropin")!.isComplete, true)
+    // Milos (still pending) was untouched.
+    assert.equal(store.current().characters.find((c) => c.id === "milos-radan")!.isComplete, false)
+  } finally {
+    cleanup()
+  }
+})
+
+test("mid-combat drop-in hero joins at the end of the current round and acts after higher-initiative combatants", async () => {
+  const { store, turn, pc, adventureId, cleanup } = await hosted()
+  try {
+    turn.mode = "combat"
+    // Guest `pc` is currently up at initiative 20; all others complete.
+    const newcomerSheet = {
+      ...(pc as unknown as Parameters<typeof buildMidGameJoinCharacter>[0]["sheet"]),
+      id: "lyra-combat-join",
+      name: "Lyra",
+    }
+    const dropIn = buildMidGameJoinCharacter({
+      sheet: newcomerSheet,
+      userId: "newcomer",
+      encounterLevel: 1,
+      turn: { mode: "combat", characters: turn.characters },
+      rollD20Fn: () => 20,
+    })
+    assert.ok(dropIn.initiative < pc.initiative, "mid-combat join must be placed at the end of the round")
+    turn.characters = insertMidGameCharacter(turn.characters, dropIn, true)
+    store.save()
+
+    // Newcomer cannot preempt `pc` while `pc` is still up.
+    const premature = await drain(
+      store,
+      [job({ adventureId, turnId: turn._id, kind: "skip", userId: "newcomer", characterId: "lyra-combat-join" }, "early")],
+      failLlm
+    )
+    assert.equal(premature.finished[0].error, "It is another character's turn.")
+
+    // Once `pc` finishes, newcomer acts at the end of the current round!
+    const both = await drain(
+      store,
+      [
+        job({ adventureId, turnId: turn._id, kind: "skip", userId: "guest", characterId: pc.id }, "pc-skip"),
+        job({ adventureId, turnId: turn._id, kind: "skip", userId: "newcomer", characterId: "lyra-combat-join" }, "lyra-skip"),
+      ],
+      failLlm
+    )
+    assert.deepEqual(
+      both.finished.map((f) => [f.jobId, f.error]),
+      [
+        ["pc-skip", undefined],
+        ["lyra-skip", undefined],
+      ]
+    )
+    assert.equal(store.current().characters.find((c) => c.id === "lyra-combat-join")!.isComplete, true)
+  } finally {
+    cleanup()
+  }
+})
+
+test("claiming an AI-held seat mid-game immediately grants control without losing HP or turn state", async () => {
+  const { store, turn, pc, adventureId, cleanup } = await hosted()
+  try {
+    turn.mode = "combat"
+    // Seat starts AI-held with injured HP and position.
+    Object.assign(pc, { userId: "host", controlledBy: "ai", hitPoints: 7, position: { x: 12, y: 8 }, isComplete: false, hasReplied: false })
+    store.save()
+
+    // Arriving guest claims the AI-held seat: control transfers, HP & position stay intact.
+    if (pc.type === "pc") {
+      pc.userId = "returning-guest"
+      delete pc.controlledBy
+    }
+    store.save()
+
+    const res = await drain(
+      store,
+      [job({ adventureId, turnId: turn._id, kind: "skip", userId: "returning-guest", characterId: pc.id }, "claimed-act")],
+      failLlm
+    )
+    assert.equal(res.finished[0].error, undefined)
+    const after = store.current().characters.find((c) => c.id === pc.id)!
+    assert.equal(after.isComplete, true)
+    assert.equal(after.hitPoints, 7)
+    assert.deepEqual(after.position, { x: 12, y: 8 })
   } finally {
     cleanup()
   }

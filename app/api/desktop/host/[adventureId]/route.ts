@@ -6,7 +6,7 @@ import { deviceFromRequest } from "@/lib/desktop/server"
 import { postTableChat, tableChat } from "@/lib/host/chat"
 import { ensureGuestFigure } from "@/lib/host/figures"
 import { thrownMessage } from "@/lib/host/seats"
-import { guestHero, HostError, hostErrorResponse, hostedAdventure, hostedSummary, passHostedSeatToAi, queueArrival, queuePaint, reassignHostedSeat, seatHost, siteOrigin, takesArrivals, withoutSeenAt } from "@/lib/host/server"
+import { answerHostedSeatRequest, guestHero, HostError, hostErrorResponse, hostedAdventure, hostedSummary, passHostedSeatToAi, reassignHostedSeat, seatHost, siteOrigin, withoutSeenAt } from "@/lib/host/server"
 import { startWikiAdventure } from "@/lib/wiki-adventures/start"
 
 // A hosted game's state for the host's app: the adventure, its current turn, recent GM work, and the table chat.
@@ -52,14 +52,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
     if (action === "answer") {
       if (typeof body.userId !== "string" || typeof body.approve !== "boolean") return NextResponse.json({ error: "Choose a request to answer." }, { status: 400 })
       const note = typeof body.note === "string" ? body.note : undefined
-      const seated = await convex
-        .mutation(api.hosting.answerSeat, { secret: serverSecret(), adventureId: adventure._id, hostUserId: device.userId, userId: body.userId, characterId, approve: body.approve, note })
-        .catch((e) => {
-          throw new HostError(409, thrownMessage(e, "The request could not be answered."))
-        })
-      if (seated && (await takesArrivals(adventure))) await queueArrival(adventure._id, seated.characterId, body.userId, seated.hook).catch((e) => console.warn("No arrival job:", e))
-      if (seated) await queuePaint(adventure._id, seated.characterId, body.userId).catch((e) => console.warn("No paint job:", e))
-      if (seated) await ensureGuestFigure(adventure._id, seated.characterId).catch((e) => console.warn("No 3D figure:", e))
+      await answerHostedSeatRequest(adventure, device.userId, { userId: body.userId, characterId, approve: body.approve, note })
       return NextResponse.json({ answered: true })
     }
     if (action === "delete") {
