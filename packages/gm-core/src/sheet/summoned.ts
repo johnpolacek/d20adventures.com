@@ -49,6 +49,7 @@ export function withSummoned<T extends Joined>(args: {
       appearance: `${block.name}, called by ${caster.name}'s ${name}.`,
       statBlock: summon.statBlock,
       master: masterOf(caster, args.spell, true),
+      ...(summon.spellEffects?.length ? { spellEffects: [...summon.spellEffects] } : {}),
       ...(position ? { position } : {}),
     }
     const initiative = summon.initiative === "after" ? (caster.initiative ?? 0) : rollInitiative({ type: "npc", statBlock: summon.statBlock }, args.d20())

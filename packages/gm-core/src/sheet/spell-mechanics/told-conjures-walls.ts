@@ -373,7 +373,7 @@ export const prismaticWall: SpellRules = {
   stays: {
     wall: { length: 90, thickness: 0.1, across: "before" },
     obscures: "fog",
-    light: { bright: 100, dim: 100 },
+    light: { bright: 100, dim: 200 },
     when: ["enter", "start"],
     oncePerTurn: true,
     touches: ({ round, area, creature, moment }) => {

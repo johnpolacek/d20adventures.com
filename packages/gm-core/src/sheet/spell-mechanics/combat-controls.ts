@@ -2,16 +2,18 @@ import type { AbilityId } from "@d20/srd"
 import { abilityById } from "@d20/srd/abilities"
 import { spellById } from "@d20/srd/spells"
 import { isDead, isDown } from "../../utils/turn-actors"
-import { type Check, checkAbility, type Roller } from "../check"
+import { type Check, checkAbility } from "../check"
 import { cannotMove } from "../conditions"
 import { shovedTo } from "../floor-areas"
 import { canReact, withReaction } from "../reactions"
-import { areEnemies } from "../sides"
 import { type Point, speedOf } from "../space"
 import { divinationBlockedBySpell, withSpellEffect } from "../spell-effects"
 import type { SpellRules } from "../spell-rules"
 import type { Castee } from "../spells"
+import { isFightingTarget } from "./enchantments"
 import { dispelMatching } from "./light"
+
+export { isFightingTarget }
 
 /**
  * Combat control, enchantment, and debuff mechanics by SRD 5.2.1:
@@ -19,19 +21,6 @@ import { dispelMatching } from "./light"
  */
 
 const ABILITIES = new Set<string>(["str", "dex", "con", "int", "wis", "cha"])
-
-/** Whether the caster or their allies are actively fighting `target` (explicit `inCombat`, or hostile with initiative rolled). */
-export function isFightingTarget(
-  target: Roller,
-  context?: { caster: Castee; everyone: readonly Castee[]; inCombat?: boolean }
-): boolean {
-  if (!context) return false
-  if (context.inCombat === false) return false
-  if (!areEnemies(context.caster, target)) return false
-  if (context.inCombat === true) return true
-  const hasInit = (c: object) => typeof (c as { initiative?: number }).initiative === "number"
-  return hasInit(context.caster) || hasInit(target)
-}
 
 /** Enthrall: any creature you or your companions are fighting automatically succeeds on the save. */
 export const enthrall: SpellRules = {

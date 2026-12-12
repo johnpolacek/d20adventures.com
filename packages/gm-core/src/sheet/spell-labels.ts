@@ -274,19 +274,37 @@ const RUN = new Set([
   "telekinesis",
   "antipathy-sympathy",
   "magic-circle",
+  // Light, sanctuary, hazard, summon, and revival spells (./spell-mechanics/told-utility-hazards).
+  "continual-flame",
+  "dancing-lights",
+  "tiny-hut",
+  "plant-growth",
+  "phantom-steed",
+  "sequester",
+  "symbol",
+  "imprisonment",
+  "meld-into-stone",
+  "control-water",
+  "geas",
+  "reincarnate",
 ])
 
 /**
  * Spells the engine runs in part. It rolls and applies what its rules hold, and the game master is given the spell's
  * text for the rest, which changes no one's hit points or conditions: Suggestion and Mass Suggestion's free-form
- * course of activity, Glyph of Warding's Spell Glyph storage and custom triggers, and True Polymorph's object
- * transformations and permanent duration after 1 hour.
+ * course of activity, Glyph of Warding's Spell Glyph storage and custom triggers, True Polymorph's object
+ * transformations and permanent duration after 1 hour, Contact Other Plane's five GM answers, Modify Memory's
+ * narrative memory rewrite, Dream's dream conversation, and Hallow's custom creature-type exclusions.
  */
 const PARTLY = new Set([
   "glyph-of-warding",
   "suggestion",
   "mass-suggestion",
   "true-polymorph",
+  "contact-other-plane",
+  "modify-memory",
+  "dream",
+  "hallow",
 ])
 
 // Held as told for a fault the engine has, though their data is typed: Divine Favor would add its die to hits on its

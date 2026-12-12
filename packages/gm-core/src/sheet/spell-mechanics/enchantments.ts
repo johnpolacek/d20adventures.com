@@ -1,7 +1,21 @@
 import { ownBlockOf } from "../blocks"
 import type { Roller } from "../check"
+import { areEnemies } from "../sides"
 import type { SpellRules } from "../spell-rules"
-import { isFightingTarget } from "./combat-controls"
+import type { Castee } from "../spells"
+
+/** Whether the caster or their allies are actively fighting `target` (explicit `inCombat`, or hostile with initiative rolled). */
+export function isFightingTarget(
+  target: Roller,
+  context?: { caster: Castee; everyone: readonly Castee[]; inCombat?: boolean }
+): boolean {
+  if (!context) return false
+  if (context.inCombat === false) return false
+  if (!areEnemies(context.caster, target)) return false
+  if (context.inCombat === true) return true
+  const hasInit = (c: object) => typeof (c as { initiative?: number }).initiative === "number"
+  return hasInit(context.caster) || hasInit(target)
+}
 
 // A hero is of a playable species, every one of them a Humanoid. An NPC is of its stat block's type.
 export function creatureTypeOf(character: Roller): string {
@@ -10,10 +24,10 @@ export function creatureTypeOf(character: Roller): string {
 }
 
 // "Choose a Humanoid", "One Humanoid", "Target a Beast": the one creature type a spell takes.
-export const only =
-  (type: "humanoid" | "beast"): SpellRules["takes"] =>
-  (target, spell) =>
+export function only(type: "humanoid" | "beast"): SpellRules["takes"] {
+  return (target, spell) =>
     creatureTypeOf(target) === type ? undefined : `${target.name} is not a ${type === "humanoid" ? "Humanoid" : "Beast"}, so ${spell.name} does not take them.`
+}
 
 /** Hold Person takes a Humanoid. */
 export const holdPerson: SpellRules = { spells: ["hold-person"], takes: only("humanoid") }

@@ -41,6 +41,7 @@ import { divineWord, powerWordKill, powerWordStun } from "./thresholds"
 import { toldConjuresWallsSpells } from "./told-conjures-walls"
 import { toldControlSpells } from "./told-control"
 import { toldDamageSpells } from "./told-damage"
+import { toldUtilityHazardsSpells } from "./told-utility-hazards"
 import { toldWardsBuffsSpells } from "./told-wards-buffs"
 import { turnBurns } from "./turn-burns"
 import { arcaneSword, flameBlade, flamingSphere, produceFlame, sunbeam } from "./used-again"
@@ -163,6 +164,7 @@ export const spellMechanics = (): readonly SpellRules[] => [
   ...toldControlSpells,
   ...toldWardsBuffsSpells,
   ...toldConjuresWallsSpells,
+  ...toldUtilityHazardsSpells,
 ]
 
 useSpellMechanics(spellMechanics)

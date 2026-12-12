@@ -47,8 +47,8 @@ test("every spell is named as run, partly run or told, and the count by label", 
     for (const each of list) found[spellLabel(each)] += 1
     return found
   }
-  assert.deepEqual(count(spells), { run: 237, partly: 4, told: 98 })
-  assert.deepEqual(count(spells.filter((each) => each.level <= 3)), { run: 135, partly: 2, told: 46 })
+  assert.deepEqual(count(spells), { run: 249, partly: 8, told: 82 })
+  assert.deepEqual(count(spells.filter((each) => each.level <= 3)), { run: 141, partly: 2, told: 40 })
   // Each spell named is one of the SRD's, and named once.
   const named = namedSpellIds()
   assert.deepEqual(
