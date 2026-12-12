@@ -1,24 +1,20 @@
 #!/bin/bash
-# Deploys the D20 Adventures site and backend to production in order:
-#   1. Stage art, trees, backgrounds & update images to S3 (skips unchanged files)
-#   2. Finished 3D figures, hero props & library.json to S3 (skips unchanged files)
-#   3. Convex schema & functions to production
-#   4. Website (origin/main) to Vercel production
+# Deploys the D20 Adventures backend and site to production in order:
+#   1. Convex schema & functions
+#   2. Website (origin/main) to Vercel
 #
-# Flags:
-#   --skip-assets  Skip pnpm assets:sync
-#   --skip-stage   Skip pnpm stage:sync
+# With --assets (pnpm deploy:game:all), first uploads art to S3, skipping unchanged files:
+#   - Stage art, trees, backgrounds & update images (pnpm stage:sync)
+#   - Finished 3D figures, hero props & library.json (pnpm assets:sync)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-skip_assets=0
-skip_stage=0
+assets=0
 for arg in "$@"; do
   case "$arg" in
-    --skip-assets) skip_assets=1 ;;
-    --skip-stage) skip_stage=1 ;;
+    --assets) assets=1 ;;
     -h|--help)
-      sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -42,14 +38,13 @@ if [ "$ahead" -gt 0 ]; then
   echo "Warning: local branch has $ahead unpushed commit(s); deploy:site deploys origin/main." >&2
 fi
 
-if [ "$skip_stage" -eq 0 ]; then
+if [ "$assets" -eq 1 ]; then
   echo "==> Syncing stage assets to S3..."
   pnpm stage:sync
-fi
-
-if [ "$skip_assets" -eq 0 ]; then
   echo "==> Syncing 3D asset library to S3..."
   pnpm assets:sync
+else
+  echo "==> Not uploading art. If any is new or changed, run pnpm deploy:game:all instead."
 fi
 
 echo "==> Deploying Convex to production..."
