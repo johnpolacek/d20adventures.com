@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { test } from "node:test"
 import type { Llm } from "@d20/gm-core"
 import { autoCreate } from "@d20/gm-core/sheet/create"
+import { autoRespec } from "@d20/gm-core/sheet/respec"
 import { placeCharacters, standingWords } from "@d20/gm-core/sheet/placement"
 import { metres } from "@d20/gm-core/sheet/space"
 import { storyText } from "@d20/gm-core/story/render"
@@ -554,5 +555,41 @@ test("all 11 offered species resolve stock figures and portraits cleanly", () =>
     assert.ok(STOCK_FIGURES[femaleId], `${race} female figure ${femaleId} exists`)
     assert.notEqual(maleId, femaleId)
     assert.ok(portraitFor(undefined, { id: `test-${race}`, name: race, race, gender: "Female", type: "pc" }))
+  }
+})
+
+test("mid-campaign respec command rebuilds a hero outside combat and refuses during combat", async () => {
+  const { store, cleanup } = setup()
+  try {
+    const run = game(store, packs, offline)
+    const fighter = addHero(store, "Bram Ironwood", "Human", "Fighter")
+    await run({ kind: "start", provider: "claude", adventure: "the-road-to-kordavos", party: [{ id: fighter.id, ai: false }], replace: true })
+    const turn = store.current()
+    const pc = turn.characters.find((c) => c.id === fighter.id)!
+    assert.ok(pc.sheet)
+    // Give the hero earned campaign gold and a pack item, and set exploration mode.
+    pc.sheet = { ...pc.sheet, copper: 7500, pack: [{ id: "rope", kind: "equipment" }] }
+    turn.mode = "exploration"
+    store.save()
+
+    const choices = autoRespec(pc.sheet, "wizard", "sage")
+    await run({ kind: "respec", turnId: turn._id, characterId: fighter.id, choices })
+
+    const updated = store.current().characters.find((c) => c.id === fighter.id)!
+    assert.equal(updated.name, "Bram Ironwood")
+    assert.equal(updated.archetype, "Wizard")
+    assert.equal(updated.sheet?.class, "wizard")
+    assert.equal(updated.sheet?.copper, 7500)
+    assert.ok(updated.sheet?.pack?.some((p) => p.id === "rope"))
+
+    // Refused during combat.
+    store.current().mode = "combat"
+    store.save()
+    await assert.rejects(
+      () => run({ kind: "respec", turnId: turn._id, characterId: fighter.id, choices: autoRespec(updated.sheet!, "fighter", "soldier") }),
+      /outside combat/
+    )
+  } finally {
+    cleanup()
   }
 })

@@ -9,6 +9,7 @@ import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
 import { type MerchantDef, tradeActionSchema } from "@d20/gm-core/sheet/merchants"
 import { crimeCommandSchema } from "@d20/gm-core/story/crime-state"
 import { levelUpChoicesSchema } from "@d20/gm-core/sheet/milestone"
+import { respecCharacter, respecChoicesSchema } from "@d20/gm-core/sheet/respec"
 import { placeCharacters } from "@d20/gm-core/sheet/placement"
 import { standingOrdersSchema } from "@d20/gm-core/sheet/turn-effect"
 import { slotFlags, slotOf } from "@d20/gm-core/sheet/turn-slot"
@@ -133,6 +134,8 @@ export const commandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("react"), turnId: z.string(), characterId: z.string(), take: z.boolean() }),
   z.object({ kind: z.literal("orders"), turnId: z.string(), characterId: z.string(), orders: standingOrdersSchema }),
   z.object({ kind: z.literal("level"), turnId: z.string(), characterId: z.string(), choices: levelUpChoicesSchema }),
+  // Mid-campaign hero rebuild (outside combat), preserving level, coin, pack, magic items, and story.
+  z.object({ kind: z.literal("respec"), turnId: z.string(), characterId: z.string(), choices: respecChoicesSchema }),
   // Hit Point Dice a player spends as a Short Rest ends: as many as they chose, or the engine's own count with none given.
   z.object({ kind: z.literal("hitDice"), turnId: z.string(), characterId: z.string(), count: z.number().int().min(0).max(20).optional() }),
   // Deterministic inventory mutation (equip/swap/attune/transfer), zero LLM calls.
@@ -368,6 +371,16 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
       // The level a finished adventure owes the hero, with the player's choices for it.
       const taken = await core.levelUpHero({ turnId: turn._id, characterId: command.characterId, choices: command.choices })
       if (taken.problems) throw new Error(`${taken.problems.join(". ")}.`)
+      return store.state
+    }
+    if (command.kind === "respec") {
+      if (modeOf(turn) === "combat") throw new Error("You can only rebuild a hero outside combat.")
+      const idx = turn.characters.findIndex((c) => c.id === command.characterId && c.type === "pc")
+      if (idx < 0) throw new Error("Hero not found in the current party.")
+      const rebuilt = respecCharacter(turn.characters[idx], command.choices)
+      if ("problems" in rebuilt) throw new Error(`${rebuilt.problems.join(". ")}.`)
+      turn.characters[idx] = rebuilt.character
+      store.save()
       return store.state
     }
     if (store.state!.adventure.status === "completed") throw new Error("This adventure is complete.")

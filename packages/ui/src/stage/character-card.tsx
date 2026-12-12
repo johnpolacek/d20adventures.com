@@ -66,6 +66,7 @@ export function CharacterCard({
   onInventory,
   onOpenPartyPack,
   onBrowseMerchant,
+  onRespec,
   className,
   style,
   onAnimationEnd,
@@ -81,6 +82,8 @@ export function CharacterCard({
   onOpenPartyPack?: () => void
   // Opens this NPC's merchant sheet in exploration mode.
   onBrowseMerchant?: (merchantId: string) => void
+  // Opens the mid-campaign Rebuild Hero dialog outside combat.
+  onRespec?: () => void
 }) {
   const canManage = Boolean(info.canManageGear && onInventory)
   const [failedPortrait, setFailedPortrait] = useState<string | null>(null)
@@ -121,6 +124,15 @@ export function CharacterCard({
         <h2 dir="auto" className="mt-1.5 mb-2.5 font-display text-xl font-normal leading-tight [overflow-wrap:anywhere]">{info.name}</h2>
         {info.standing && <StandingRow standing={info.standing} attitude={info.attitude} coinLabel={info.gear?.coinLabel} breakdown={info.breakdown} />}
         {!info.standing && info.attitude && info.attitude !== "indifferent" && <AttitudePill attitude={info.attitude} className="mb-2.5" />}
+        {onRespec && !info.inCombat && (
+          <div className="mb-3">
+            <Tip label="Rebuild this hero's class, scores, skills, and spells at their current level">
+              <Pill variant="outline" onClick={onRespec}>
+                Rebuild Hero
+              </Pill>
+            </Tip>
+          </div>
+        )}
         {info.merchant && onBrowseMerchant && !info.inCombat && (
           <div className="mb-3">
             <Tip label={`Browse Wares · ${info.merchant.name}`}>

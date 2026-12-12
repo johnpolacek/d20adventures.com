@@ -593,6 +593,14 @@ export function DesktopGame() {
               return res ? (res.error ?? undefined) : "The level could not be taken."
             }
       }
+      onRespec={
+        hosting
+          ? undefined
+          : async (turnId, characterId, choices) => {
+              const res = await invoke({ kind: "respec", turnId, characterId, choices }, "quiet")
+              return res ? (res.error ?? undefined) : "The hero could not be rebuilt."
+            }
+      }
       onInventory={async (turnId, characterId, action) => {
         if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "inventory", characterId, action } }))
         const res = await invoke({ kind: "inventory", turnId, characterId, action }, "quiet")

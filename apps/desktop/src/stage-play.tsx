@@ -6,6 +6,7 @@ import type { MerchantDef, TradeAction } from "@d20/gm-core/sheet/merchants"
 import { isPartyPackEmpty } from "@d20/gm-core/sheet/party-pack"
 import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import type { LevelUpChoices } from "@d20/gm-core/sheet/level-up"
+import type { RespecChoices } from "@d20/gm-core/sheet/respec"
 import { metres } from "@d20/gm-core/sheet/space"
 import type { FeatureBeat, ObjectKind, Ready, RollBeat, StoryBeat } from "@d20/gm-core/story/beats"
 import { nameOf, rollSentence, storyNames, storyParagraphs } from "@d20/gm-core/story/render"
@@ -35,6 +36,7 @@ import { EndingRating, FeedbackButton, FeedbackPanel, type FeedbackStart } from 
 import { IconButton, Pill, panel, StageHud, useCompact } from "@d20/ui/stage/hud"
 import { type ChatLine, Journal, type JournalTab, type JournalTurn } from "@d20/ui/stage/journal"
 import { LevelUp } from "@d20/ui/stage/level-up"
+import { RespecHero } from "@d20/ui/heroes/respec-hero"
 import { Narration } from "@d20/ui/stage/narration"
 import type { UnworkableSpell } from "@d20/gm-core/sheet/creature-gated-spells"
 import { type CardCharacter, type CardMode, type CardRoll, type CardSuggestion, type CardTarget, PromptCard } from "@d20/ui/stage/prompt-card"
@@ -228,6 +230,8 @@ export function StagePlay(props: {
   // A player's choices for the level a finished adventure owes their hero. Resolves to what stopped the level, or
   // nothing when it was taken. Without it no level is offered.
   onLevel?: (turnId: string, characterId: string, choices: LevelUpChoices) => Promise<string | undefined>
+  // Rebuilds a player-controlled hero outside combat while preserving level, coin, magic items, pack, and story.
+  onRespec?: (turnId: string, characterId: string, choices: RespecChoices) => Promise<string | undefined>
   // Deterministic inventory mutation (equip/swap/attune/transfer), zero LLM calls.
   onInventory?: (turnId: string, characterId: string, action: InventoryAction) => Promise<boolean>
   // Authored merchants present in the current encounter, and deterministic trade handler (zero LLM calls).
@@ -268,6 +272,7 @@ export function StagePlay(props: {
   const [draft, setDraft] = useState("")
   const [open, setOpen] = useState<Panel | null>(null)
   const [merchantId, setMerchantId] = useState<string | null>(null)
+  const [respecHeroId, setRespecHeroId] = useState<string | null>(null)
   const [playback, dispatch] = useReducer(playbackReducer, save?.adventure._id ?? null, initialPlaybackState)
   const reading = isReadingOf(playback)
   const paragraph = playback.paragraph
@@ -1532,6 +1537,10 @@ export function StagePlay(props: {
   // The levels owed to each hero this player plays, taken once a fight is over.
   const owed = props.onLevel && latest && !inFight(latest) ? latest.characters.filter((c) => c.type === "pc" && c.controlledBy !== "ai" && props.controls(c) && levelOwed(c)) : []
   const levelHero = owed.find((c) => c.id === levelling)
+  const respecHero =
+    props.onRespec && latest && !inFight(latest) && respecHeroId
+      ? latest.characters.find((c) => c.id === respecHeroId && c.type === "pc" && c.sheet && props.controls(c))
+      : undefined
   // Suggested replies are asked for once per hero's turn, as soon as it comes up with the game on screen, so they are
   // often there once the narration has been read. A request that fails twice offers none.
   const suggestRef = useRef(props.onSuggest)
@@ -2204,9 +2213,30 @@ export function StagePlay(props: {
                       }
                     : undefined
                 }
+                onRespec={
+                  latest && cardCharacter && cardCharacter.type === "pc" && cardCharacter.sheet && props.controls(cardCharacter) && props.onRespec && !inFight(latest)
+                    ? () => {
+                        setCardId(null)
+                        setRespecHeroId(cardCharacter.id)
+                      }
+                    : undefined
+                }
               />
             )}
           </Presence>
+          {on && respecHero?.sheet && latest && props.onRespec && (
+            <RespecHero
+              hero={respecHero.name}
+              portrait={portrait(respecHero)}
+              sheet={respecHero.sheet}
+              onClose={() => setRespecHeroId(null)}
+              onSave={async (choices) => {
+                const refused = await props.onRespec?.(latest._id, respecHero.id, choices)
+                if (!refused) setRespecHeroId(null)
+                return refused
+              }}
+            />
+          )}
           <Presence show={on && open === "feedback" && Boolean(props.onFeedback)} motion="right" asChild>
             {props.onFeedback && (
               <FeedbackPanel
