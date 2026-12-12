@@ -21,6 +21,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { TransformControls } from "three/addons/controls/TransformControls.js"
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
 import { gltfLoader } from "@d20/stage/figures/gltf"
+import { alternativeFor } from "../alternatives"
 import { figureClips, isRigged, MOVE_NAMES } from "../clips"
 import { served } from "@d20/stage/served"
 import { holdProps } from "../props"
@@ -928,8 +929,10 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
   const canPaint = env.paintings > 0
   // A played look that has been worked on can be built as it stood before, to switch between the two live.
   const earlier = EARLIER_LOOKS[env.key] ?? []
-  const [lookOn, setLookOn] = useState(earlier.find((e) => e.made === params.look)?.made ?? "current")
+  const alternative = alternativeFor(env.key)
+  const [lookOn, setLookOn] = useState(params.look ?? "current")
   const shownLook = earlier.find((e) => e.made === lookOn)
+  const selected = alternative?.id === lookOn ? lookOn : shownLook?.made
   const [view, setView] = useState(params.view === "stage" || params.view === "painted" ? params.view : "iso")
   const cut = view === "iso" && canCut
   const painting = view === "painted" && canPaint
@@ -945,9 +948,21 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
   useEffect(() => {
     const short = env.key.startsWith(`${config.setting}/`) ? env.key.slice(config.setting.length + 1) : env.key
     const shown = painting ? `painted${paintDay === "current" ? "" : `&paint=${paintDay}`}` : cut ? "iso" : "stage"
-    const look = shownLook && !painting ? `&look=${shownLook.made}` : ""
+    const look = selected && !painting ? `&look=${selected}` : ""
     history.replaceState(null, "", `${config.home}?env=${short}&view=${shown}&scene=${staging ?? "empty"}${look}`)
-  }, [env, cut, painting, paintDay, staging, shownLook, config.home])
+  }, [env, cut, painting, paintDay, staging, selected, config.home])
+  // Switch without putting the controls back over the shot.
+  const other = alternative?.id
+  useEffect(() => {
+    if (!other || painting) return
+    const compare = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "b" || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
+      if ((e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]")) return
+      setLookOn((old) => (old === other ? "current" : other))
+    }
+    window.addEventListener("keydown", compare)
+    return () => window.removeEventListener("keydown", compare)
+  }, [other, painting])
   return (
     <>
       <Scene
@@ -955,7 +970,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
         staging={staging}
         iso={cut}
         painted={painting ? paintDay : undefined}
-        lookOn={painting ? undefined : shownLook?.made}
+        lookOn={painting ? undefined : selected}
         files={config.files}
         figures={config.figures}
         onNav={onNav}
@@ -973,6 +988,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
                 className={pill(v.key === env.key)}
                 onClick={() => {
                   setKey(v.key)
+                  if (alternative) setLookOn("current")
                   setStaging(v.stagings[0] ?? null)
                 }}
               >
@@ -999,7 +1015,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
             )}
           </div>
         )}
-        {!painting && earlier.length > 0 && (
+        {!painting && (earlier.length > 0 || alternative) && (
           <div className="flex flex-wrap items-center gap-1">
             <span className="w-12 opacity-60">Look</span>
             {[...earlier].reverse().map((e) => (
@@ -1007,10 +1023,17 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
                 Before {day(e.made)}
               </button>
             ))}
-            <button type="button" className={pill(lookOn === "current")} onClick={() => setLookOn("current")}>
-              After
+            <button type="button" className={pill(!selected)} aria-pressed={!selected} onClick={() => setLookOn("current")}>
+              {alternative?.currentLabel ?? "After"}
             </button>
-            <span className="w-full text-4xs opacity-70">{(shownLook ?? earlier[0]).note}</span>
+            {alternative && (
+              <button type="button" className={pill(selected === other)} aria-pressed={selected === other} onClick={() => setLookOn(alternative.id)}>
+                {alternative.label}
+              </button>
+            )}
+            <span className="w-full text-4xs opacity-70">
+              {shownLook?.note ?? (alternative ? "Press B to switch between Claude and Codex at this camera angle." : earlier[0].note)}
+            </span>
           </div>
         )}
         {painting && days.length > 0 && (
@@ -1059,7 +1082,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
           ) : null
         })}
         <div className="font-mono text-4xs opacity-75">
-          {env.objects} parts · {env.shots} shots · {env.paintings} paintings
+          {alternative && selected === other ? "Dragonbone Inn at dusk" : `${env.objects} parts · ${env.shots} shots · ${env.paintings} paintings`}
           {env.room ? ` · ${env.room[0].toFixed(1)} × ${env.room[1].toFixed(1)} m` : ""}
         </div>
         <div className="up-lib-hint text-4xs opacity-55">
@@ -1211,7 +1234,7 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
   const left = useRef(0)
   const back = useRef(0)
   // The controls panels stay hidden when an asset opens so the 3D takes center stage; a button reveals them.
-  const [controlsOpen, setControlsOpen] = useState(false)
+  const [controlsOpen, setControlsOpen] = useState(() => !!params.look && params.look === alternativeFor(params.env ?? "")?.id)
   // Full-screen expansion on desktop hides the site header and library bar too (compact phones are always full-viewport).
   const [expanded, setExpanded] = useState(false)
   const view = (o: NonNullable<typeof open>) => {

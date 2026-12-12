@@ -8,9 +8,10 @@
 
 import type { Stage } from "@d20/stage"
 import { onFootprint } from "@d20/stage/spec/walk"
+import { alternativeFor } from "./alternatives"
 import { addFigure, castRings, crowdShade } from "./figures"
 import { iso, isoLamps, isoSet } from "./iso"
-import { LOOKS } from "./looks"
+import { LOOKS, type Look } from "./looks"
 import { earlierLook } from "./looks-earlier"
 import { applyLook, editLook, joinLook } from "./play"
 import { markBuiltProps, standProps } from "./hero-props"
@@ -30,7 +31,7 @@ export interface SceneOptions {
   // A painted set as the game plays it, from its painted points: "current", or a day to show the paintings as they
   // stood then (paintings.ts). Left out, the set is shown as built.
   painted?: string
-  // A played look as it stood until a day (looks-earlier.ts), in place of the current one.
+  // A dated look (looks-earlier.ts) or a separately built alternative (alternatives.ts).
   lookOn?: string
 }
 // A place to send the camera: one of the place's own views, or a member of the cast.
@@ -156,13 +157,15 @@ function roam(stage: Stage) {
 
 export async function openScene(container: HTMLElement, o: SceneOptions): Promise<Scene> {
   const [{ createStage }, { SETS, STAGINGS, FIGURES }] = await Promise.all([import("@d20/stage"), import("@d20/stage/sets")])
-  const set = structuredClone(await SETS[o.set]()) as SetLike
+  const option = !o.painted ? alternativeFor(o.set) : undefined
+  const [base, alternative] = await Promise.all([SETS[o.set](), option && o.lookOn === option.id ? option.load() : undefined])
+  const set = structuredClone(alternative ? { ...(base as SetLike), ...alternative.dressing } : base) as SetLike
   const staging = o.staging && STAGINGS[o.staging] ? (structuredClone(await STAGINGS[o.staging]()) as StagingLike) : null
   // The figure the game stands each cast member as, from the adventure's figures.json. The library's own guess goes by
   // a figure's cast ids, which miss a premade hero's numeric id.
   const shipped = o.staging ? ((await FIGURES[o.staging.split("/")[0]]?.()) ?? {}) : {}
   if (o.painted && set.painted) return openPainted(container, o, set, staging, createStage)
-  const look = earlierLook(o.set, o.lookOn) ?? LOOKS[o.set]
+  const look: Look = alternative?.look ?? earlierLook(o.set, o.lookOn) ?? LOOKS[o.set]
   const room = set.rooms?.[0]?.box
   const stops: (() => void)[] = []
   // A camera the visitor moves needs the set as built: paintings hold it to the points they were made from.

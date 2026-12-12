@@ -1,0 +1,1946 @@
+{
+  "look": {
+    "play": true,
+    "params": {
+      "paint": "0",
+      "isowhole": "1",
+      "isobox": "-7,-8.6,7,5",
+      "isolight": "1.067,0.349,0",
+      "isolamps": "-4.82,3.078,-0.85,2.19,2.6,ffe6ba;-5.427,1.628,-3.392,3.09,3.218,8dadff",
+      "isosky": "a2baff",
+      "isovignette": "0.22",
+      "isohaze": "1",
+      "figenv": "0.42",
+      "figrim": "ffcd87,0.32",
+      "bloom": "on"
+    },
+    "open": "room",
+    "shots": {
+      "room": {
+        "iso": "57.39967,3.92271,10.2323,58",
+        "isoat": "-4,-1.6,1.25"
+      },
+      "hearth": {
+        "iso": "59.93142,-3.90855,4.40114,52",
+        "isoat": "-6.4,-0.6,1.85"
+      },
+      "skull": {
+        "iso": "57.52881,-6.56273,2.62488,44",
+        "isoat": "-6.1,-0.5,2.45"
+      },
+      "bar": {
+        "iso": "16.69924,3.83582,5.23187,54",
+        "isoat": "-0.6,-4.4,1.3"
+      },
+      "table": {
+        "iso": "-137.1211,11.10506,3.89391,52",
+        "isoat": "5.6,3.6,1"
+      },
+      "door": {
+        "iso": "-158.55226,3.80356,6.02993,52",
+        "isoat": "0.6,5,1.3"
+      },
+      "stairs": {
+        "iso": "-37.56859,-3.48907,6.57267,56",
+        "isoat": "6.4,-1.6,2"
+      },
+      "backroom": {
+        "iso": "-50.29008,11.78407,3.91727,62",
+        "isoat": "6.2,-8.1,0.8"
+      },
+      "darkCorner": {
+        "iso": "48.12213,9.47456,3.94873,52",
+        "isoat": "-5.8,-4.2,0.9"
+      }
+    }
+  },
+  "dressing": {
+    "seed": 5150,
+    "atmosphere": {
+      "sun": {
+        "direction": [
+          -0.18,
+          0.18,
+          0.96
+        ],
+        "color": "#9aaaec",
+        "intensity": 0.29,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "distance": 200,
+        "shadow": {
+          "left": -14,
+          "right": 14,
+          "top": 14,
+          "bottom": -14,
+          "near": 120,
+          "far": 280,
+          "size": 2048
+        }
+      },
+      "hemisphere": {
+        "sky": "#acc8ff",
+        "ground": "#bb8174",
+        "intensity": 0.88
+      },
+      "sky": {
+        "horizon": "#c27a5c",
+        "mid": "#5a4a7a",
+        "zenith": "#1a2448",
+        "gain": 0.8,
+        "clouds": 0.4,
+        "stars": 0.2,
+        "moon": 0
+      },
+      "fog": {
+        "density": 0.021,
+        "color": "#42314e",
+        "start": 2.1
+      },
+      "glow": "#ff9a6a",
+      "fill": {
+        "color": "#ffdfcc",
+        "intensity": 1.16,
+        "distance": 8
+      },
+      "lights": [],
+      "environment": 0.42,
+      "exposure": 1,
+      "grade": "neutral",
+      "wind": 0.2
+    },
+    "rooms": [
+      {
+        "box": [
+          -7,
+          -0.5,
+          -5,
+          7,
+          3.6,
+          5
+        ],
+        "ambient": 0.48,
+        "fill": 1.39,
+        "exposure": 1.06,
+        "lights": [
+          {
+            "at": [
+              -5.689,
+              0.642,
+              -0.031
+            ],
+            "color": "#ff8d15",
+            "intensity": 2.731,
+            "distance": 5.56,
+            "decay": 1.36
+          },
+          {
+            "at": [
+              -5.634,
+              2.268,
+              0.882
+            ],
+            "color": "#ff9b12",
+            "intensity": 1.047,
+            "distance": 3.4,
+            "decay": 1.75
+          },
+          {
+            "at": [
+              -2.61,
+              2.36,
+              1.61
+            ],
+            "color": "#ffb66b",
+            "intensity": 8.74,
+            "distance": 5.9,
+            "decay": 1.75
+          },
+          {
+            "at": [
+              1.4,
+              2.428,
+              0.59
+            ],
+            "color": "#ffc16f",
+            "intensity": 8.717,
+            "distance": 6.493,
+            "decay": 1.75
+          },
+          {
+            "at": [
+              0.41,
+              2.108,
+              -3.322
+            ],
+            "color": "#ffb55c",
+            "intensity": 7.6,
+            "distance": 5.6,
+            "decay": 1.75
+          },
+          {
+            "at": [
+              5.493,
+              1.522,
+              3.651
+            ],
+            "color": "#ffbe69",
+            "intensity": 4.68,
+            "distance": 4.6,
+            "decay": 1.75
+          },
+          {
+            "at": [
+              -1.266,
+              1.91,
+              4.411
+            ],
+            "color": "#5e9fff",
+            "intensity": 6.61,
+            "distance": 5.17,
+            "decay": 1.75
+          },
+          {
+            "at": [
+              5.182,
+              2.016,
+              -1.095
+            ],
+            "color": "#ffb557",
+            "intensity": 7.6,
+            "distance": 5.8,
+            "decay": 1.75
+          }
+        ]
+      },
+      {
+        "box": [
+          2.8,
+          -0.5,
+          -8.6,
+          7,
+          3,
+          -5.3
+        ],
+        "ambient": 0.41,
+        "fill": 1.39,
+        "exposure": 1.02,
+        "lights": [
+          {
+            "at": [
+              4.997,
+              1.663,
+              -7.036
+            ],
+            "color": "#ffb458",
+            "intensity": 6.32,
+            "distance": 5.2,
+            "decay": 1.75
+          },
+          {
+            "at": [
+              6.4,
+              1.457,
+              -8.038
+            ],
+            "color": "#ff994a",
+            "intensity": 2,
+            "distance": 3,
+            "decay": 1.75
+          }
+        ]
+      }
+    ],
+    "materials": {
+      "ground": {
+        "type": "masonry",
+        "a": "#9a7658",
+        "b": "#b08d6c",
+        "c": "#8a7c70",
+        "mortar": "#5d4636",
+        "block": [
+          1.1,
+          0.8
+        ],
+        "stones": 0.36,
+        "joint": 0.03,
+        "relief": 0.045,
+        "variance": 0.55,
+        "grime": 0.35,
+        "ground": true,
+        "roads": false
+      },
+      "barrel": {
+        "type": "wood",
+        "a": "#6a4a30",
+        "b": "#7c5a3a",
+        "c": "#5f4a3a",
+        "plank": [
+          0.105,
+          1.4
+        ],
+        "relief": 0.05,
+        "variance": 0.45,
+        "seed": 4.4
+      },
+      "iron": {
+        "type": "metal",
+        "color": "#454051",
+        "roughness": 0.46,
+        "metalness": 0.72
+      },
+      "brass": {
+        "type": "metal",
+        "color": "#d49846",
+        "roughness": 0.399,
+        "metalness": 0.64
+      },
+      "pottery": {
+        "type": "plain",
+        "color": "#a45a36",
+        "roughness": 0.7
+      },
+      "crate": {
+        "type": "wood",
+        "a": "#8a6a48",
+        "b": "#9c7a52",
+        "c": "#7a6a58",
+        "plank": [
+          0.2,
+          1.2
+        ],
+        "relief": 0.045,
+        "variance": 0.4,
+        "seed": 2.6
+      },
+      "crateDark": {
+        "type": "wood",
+        "a": "#4a3526",
+        "b": "#5a4230",
+        "c": "#403830",
+        "plank": [
+          0,
+          40
+        ],
+        "relief": 0.03,
+        "seed": 8.8
+      },
+      "sack": {
+        "type": "burlap",
+        "color": "#c2b08c"
+      },
+      "sackB": {
+        "type": "burlap",
+        "color": "#a08a68"
+      },
+      "fire": {
+        "type": "fire",
+        "color": "#ff4702",
+        "intensity": 0.376
+      },
+      "coal": {
+        "type": "plain",
+        "color": "#000000",
+        "emissive": "#ff3d00",
+        "emissiveIntensity": 2.73
+      },
+      "void": {
+        "type": "plain",
+        "color": "#0d0a09",
+        "roughness": 1
+      },
+      "floor": {
+        "type": "painted",
+        "map": "/stage/textures/wood-hewn.jpg",
+        "size": [
+          0.54,
+          1.6
+        ],
+        "tint": "#ad805d",
+        "roughness": 0.58,
+        "plank": [
+          0.225,
+          2.96
+        ],
+        "wear": 1.08,
+        "relief": 0.063,
+        "grime": 0.67,
+        "variance": 0.32,
+        "nails": 0.51
+      },
+      "timber": {
+        "type": "painted",
+        "map": "/stage/textures/wood-hewn.jpg",
+        "size": [
+          0.54,
+          1.6
+        ],
+        "tint": "#684434",
+        "roughness": 0.74,
+        "plank": [
+          0,
+          4
+        ],
+        "wear": 1.08,
+        "relief": 0.063,
+        "grime": 0.67,
+        "variance": 0.32
+      },
+      "ceiling": {
+        "type": "painted",
+        "map": "/stage/textures/wood-hewn.jpg",
+        "size": [
+          0.54,
+          1.6
+        ],
+        "tint": "#79533e",
+        "roughness": 0.74,
+        "plank": [
+          0.235,
+          4
+        ],
+        "wear": 1.08,
+        "relief": 0.063,
+        "grime": 0.67,
+        "variance": 0.32
+      },
+      "oak": {
+        "type": "painted",
+        "map": "/stage/textures/wood-hewn.jpg",
+        "size": [
+          0.54,
+          1.6
+        ],
+        "tint": "#b97844",
+        "roughness": 0.515,
+        "plank": [
+          0.225,
+          3
+        ],
+        "wear": 1.08,
+        "relief": 0.063,
+        "grime": 0.67,
+        "variance": 0.32
+      },
+      "oakDark": {
+        "type": "painted",
+        "map": "/stage/textures/wood-hewn.jpg",
+        "size": [
+          0.54,
+          1.6
+        ],
+        "tint": "#9b603c",
+        "roughness": 0.74,
+        "plank": [
+          0,
+          4
+        ],
+        "wear": 1.08,
+        "relief": 0.063,
+        "grime": 0.67,
+        "variance": 0.32
+      },
+      "panel": {
+        "type": "painted",
+        "map": "/stage/textures/wood-hewn.jpg",
+        "size": [
+          0.54,
+          1.6
+        ],
+        "tint": "#775242",
+        "roughness": 0.74,
+        "plank": [
+          0.146,
+          4
+        ],
+        "wear": 1.08,
+        "relief": 0.063,
+        "grime": 0.67,
+        "variance": 0.32
+      },
+      "boards": {
+        "type": "painted",
+        "map": "/stage/textures/wood-hewn.jpg",
+        "size": [
+          0.54,
+          1.6
+        ],
+        "tint": "#a37959",
+        "roughness": 0.74,
+        "plank": [
+          0.224,
+          4
+        ],
+        "wear": 1.08,
+        "relief": 0.063,
+        "grime": 0.67,
+        "variance": 0.32
+      },
+      "door": {
+        "type": "painted",
+        "map": "/stage/textures/wood-hewn.jpg",
+        "size": [
+          0.54,
+          1.6
+        ],
+        "tint": "#b17a4e",
+        "roughness": 0.74,
+        "plank": [
+          0,
+          4
+        ],
+        "wear": 1.08,
+        "relief": 0.063,
+        "grime": 0.67,
+        "variance": 0.32
+      },
+      "plaster": {
+        "type": "image",
+        "map": "/stage/textures/plaster-lime.jpg",
+        "size": [
+          3.2,
+          2.9
+        ],
+        "tint": "#a48164",
+        "normal": "/stage/textures/plaster-lime-normal.jpg",
+        "relief": 0.77
+      },
+      "soot": {
+        "type": "plain",
+        "color": "#171310",
+        "roughness": 1
+      },
+      "roast": {
+        "type": "image",
+        "map": "/stage/textures/inn-crackle.webp",
+        "size": [
+          0.323,
+          0.417
+        ],
+        "tint": "#cd713f",
+        "roughness": 0.34,
+        "normal": "/stage/textures/bark-oak-normal.jpg",
+        "relief": 0.987
+      },
+      "bread": {
+        "type": "plain",
+        "color": "#b47a3e",
+        "roughness": 0.8
+      },
+      "cheese": {
+        "type": "plain",
+        "color": "#d8b456",
+        "roughness": 0.7
+      },
+      "pewter": {
+        "type": "metal",
+        "color": "#aba6a6",
+        "roughness": 0.342,
+        "metalness": 0.7
+      },
+      "bottleGreen": {
+        "type": "plain",
+        "color": "#2a4a2c",
+        "roughness": 0.2
+      },
+      "bottleBrown": {
+        "type": "plain",
+        "color": "#4c2c14",
+        "roughness": 0.2
+      },
+      "cloth": {
+        "type": "burlap",
+        "color": "#c8b898"
+      },
+      "rug": {
+        "type": "image",
+        "map": "/stage/textures/library-rug.jpg",
+        "tint": "#c8956b"
+      },
+      "lead": {
+        "type": "metal",
+        "color": "#2a2826",
+        "roughness": 0.6,
+        "metalness": 0.4
+      },
+      "glass": {
+        "type": "glass",
+        "color": "#203458",
+        "opacity": 0.3,
+        "roughness": 0.1
+      },
+      "glassOut": {
+        "type": "glass",
+        "color": "#ffa850",
+        "opacity": 0.3,
+        "emissive": "#ff8a30",
+        "emissiveIntensity": 0.35,
+        "roughness": 0.1
+      },
+      "honey": {
+        "type": "painted",
+        "map": "/stage/textures/wood-hewn.jpg",
+        "size": [
+          0.54,
+          1.6
+        ],
+        "tint": "#e4a35e",
+        "roughness": 0.74,
+        "plank": [
+          0,
+          4
+        ],
+        "wear": 1.08,
+        "relief": 0.063,
+        "grime": 0.67,
+        "variance": 0.32
+      },
+      "granite": {
+        "type": "image",
+        "map": "/stage/textures/inn-granite.webp",
+        "size": [
+          0.85,
+          0.71
+        ],
+        "normal": "/stage/textures/stone-field-normal.jpg",
+        "tint": "#fff1dd",
+        "relief": 1.47
+      },
+      "mortar": {
+        "type": "plain",
+        "color": "#272129",
+        "roughness": 0.85
+      },
+      "scorch": {
+        "type": "image",
+        "map": "/stage/textures/inn-granite.webp",
+        "size": [
+          0.77,
+          0.77
+        ],
+        "tint": "#160f0f"
+      },
+      "ivory": {
+        "type": "image",
+        "map": "/stage/textures/inn-ivory.webp",
+        "tint": "#e7e0d9",
+        "shade": true,
+        "normal": "/stage/textures/plaster-lime-normal.jpg",
+        "relief": 0.718,
+        "roughness": 0.65
+      },
+      "horn": {
+        "type": "image",
+        "map": "/stage/textures/bark-oak.jpg",
+        "tint": "#b3a3a9",
+        "shade": true,
+        "roughness": 0.6,
+        "normal": "/stage/textures/bark-oak-normal.jpg",
+        "relief": 0.51
+      },
+      "tapestry": {
+        "type": "image",
+        "map": "/stage/textures/inn-weavings.webp",
+        "double": true,
+        "tint": "#dfbd93"
+      },
+      "dusk": {
+        "type": "image",
+        "map": "/stage/textures/inn-quayside.webp",
+        "glow": 2.147,
+        "tint": "#191c27"
+      },
+      "wax": {
+        "type": "plain",
+        "color": "#ffb356",
+        "roughness": 0.85
+      },
+      "flame": {
+        "type": "plain",
+        "color": "#000000",
+        "emissive": "#ff9808",
+        "emissiveIntensity": 7.83
+      },
+      "amber": {
+        "type": "plain",
+        "color": "#000000",
+        "emissive": "#ff9921",
+        "emissiveIntensity": 3.25
+      },
+      "aureole": {
+        "type": "glow",
+        "color": "#ff8626",
+        "opacity": 0.214
+      },
+      "moss": {
+        "type": "plain",
+        "color": "#284230",
+        "roughness": 0.85
+      },
+      "leaf": {
+        "type": "plain",
+        "color": "#739242",
+        "roughness": 0.85
+      },
+      "berry": {
+        "type": "plain",
+        "color": "#c62219",
+        "roughness": 0.44
+      },
+      "bark": {
+        "type": "image",
+        "map": "/stage/textures/bark-oak.jpg",
+        "size": [
+          0.56,
+          0.542
+        ]
+      },
+      "char": {
+        "type": "image",
+        "map": "/stage/textures/bark-oak.jpg",
+        "size": [
+          0.162,
+          0.183
+        ],
+        "tint": "#452b26",
+        "normal": "/stage/textures/bark-oak-normal.jpg",
+        "relief": 1.27
+      },
+      "twine": {
+        "type": "plain",
+        "color": "#a67446",
+        "roughness": 0.85
+      },
+      "embers": {
+        "type": "image",
+        "map": "/stage/textures/inn-embers.webp",
+        "glow": 4.37,
+        "tint": "#20110a"
+      },
+      "spark": {
+        "type": "plain",
+        "color": "#000000",
+        "emissive": "#ffb631",
+        "emissiveIntensity": 3.1
+      },
+      "foam": {
+        "type": "plain",
+        "color": "#efd393",
+        "roughness": 0.85
+      },
+      "wineRed": {
+        "type": "plain",
+        "color": "#861e25",
+        "roughness": 0.44
+      },
+      "cobalt": {
+        "type": "plain",
+        "color": "#1a536b",
+        "roughness": 0.32
+      },
+      "stew": {
+        "type": "plain",
+        "color": "#9f481d",
+        "roughness": 0.29
+      },
+      "crust": {
+        "type": "plain",
+        "color": "#dc9d54",
+        "roughness": 0.85
+      },
+      "chart": {
+        "type": "image",
+        "map": "/stage/textures/relic-map.jpg"
+      },
+      "carving": {
+        "type": "image",
+        "map": "/stage/textures/wood-hewn.jpg",
+        "normal": "/stage/textures/wood-hewn-normal.jpg",
+        "size": [
+          0.55,
+          0.525
+        ],
+        "relief": 1.35,
+        "tint": "#ac7550"
+      },
+      "brocade": {
+        "type": "cloth",
+        "color": "#762529",
+        "amp": 0.001,
+        "freq": 0.15,
+        "canvas": true
+      },
+      "slates": {
+        "type": "image",
+        "map": "/stage/textures/inn-granite.webp",
+        "size": [
+          0.572,
+          0.512
+        ],
+        "normal": "/stage/textures/stone-field-normal.jpg",
+        "relief": 1.26,
+        "tint": "#bfb7b6"
+      }
+    },
+    "objects": [
+      {
+        "type": "box",
+        "at": [
+          0,
+          -0.12,
+          6
+        ],
+        "size": [
+          90,
+          0.1,
+          80
+        ],
+        "material": "ground"
+      },
+      {
+        "type": "box",
+        "at": [
+          0,
+          -0.1,
+          0
+        ],
+        "size": [
+          14.6,
+          0.1,
+          10.6
+        ],
+        "material": "floor"
+      },
+      {
+        "type": "box",
+        "at": [
+          4.9,
+          -0.1,
+          -6.95
+        ],
+        "size": [
+          4.8,
+          0.1,
+          3.6
+        ],
+        "material": "floor"
+      },
+      {
+        "type": "wall",
+        "at": [
+          0,
+          5.15
+        ],
+        "yaw": -180,
+        "length": 14.6,
+        "height": 3.5,
+        "thickness": 0.3,
+        "a": {
+          "finish": "plaster",
+          "wainscot": 1,
+          "studs": 1.4,
+          "rail": 2.45
+        },
+        "b": {
+          "finish": "plaster",
+          "studs": 1.2
+        },
+        "openings": [
+          {
+            "at": -0.6,
+            "width": 1.2,
+            "height": 2.2,
+            "kind": "door",
+            "leaf": 0
+          },
+          {
+            "at": 5,
+            "width": 1.1,
+            "height": 1.3,
+            "sill": 0.95,
+            "kind": "window",
+            "panes": [
+              2,
+              4
+            ]
+          },
+          {
+            "at": 2.4,
+            "width": 1.1,
+            "height": 1.3,
+            "sill": 0.95,
+            "kind": "window",
+            "panes": [
+              2,
+              4
+            ]
+          },
+          {
+            "at": -3.2,
+            "width": 1.1,
+            "height": 1.3,
+            "sill": 0.95,
+            "kind": "window",
+            "panes": [
+              2,
+              4
+            ]
+          },
+          {
+            "at": -5.6,
+            "width": 1.1,
+            "height": 1.3,
+            "sill": 0.95,
+            "kind": "window",
+            "panes": [
+              2,
+              4
+            ]
+          }
+        ]
+      },
+      {
+        "type": "wall",
+        "at": [
+          0,
+          -5.15
+        ],
+        "yaw": 0,
+        "length": 14.6,
+        "height": 3.5,
+        "thickness": 0.3,
+        "a": {
+          "finish": "plaster",
+          "wainscot": 1,
+          "studs": 1.4,
+          "rail": 2.45
+        },
+        "b": {
+          "finish": "boards"
+        },
+        "openings": [
+          {
+            "at": -3.95,
+            "width": 0.95,
+            "height": 2.05,
+            "kind": "doorway"
+          },
+          {
+            "at": 4.1,
+            "width": 1,
+            "height": 2.05,
+            "kind": "doorway"
+          }
+        ]
+      },
+      {
+        "type": "wall",
+        "at": [
+          7.15,
+          0
+        ],
+        "yaw": -90,
+        "length": 10,
+        "height": 3.5,
+        "thickness": 0.3,
+        "a": {
+          "finish": "plaster",
+          "wainscot": 1,
+          "studs": 1.4,
+          "rail": 2.45
+        },
+        "openings": [
+          {
+            "at": 3.5,
+            "width": 0.9,
+            "height": 1.2,
+            "sill": 1,
+            "kind": "window",
+            "panes": [
+              2,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "type": "wall",
+        "at": [
+          -7.15,
+          0
+        ],
+        "yaw": 90,
+        "length": 10,
+        "height": 3.5,
+        "thickness": 0.3,
+        "a": {
+          "finish": "plaster",
+          "wainscot": 1,
+          "studs": 1.4,
+          "rail": 2.45
+        },
+        "openings": [
+          {
+            "at": -3.6,
+            "width": 0.9,
+            "height": 1.2,
+            "sill": 1,
+            "kind": "window",
+            "panes": [
+              2,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "type": "wall",
+        "at": [
+          4.9,
+          -8.75
+        ],
+        "yaw": 0,
+        "length": 4.8,
+        "height": 2.9,
+        "thickness": 0.3,
+        "a": {
+          "finish": "boards"
+        },
+        "openings": []
+      },
+      {
+        "type": "wall",
+        "at": [
+          7.15,
+          -6.95
+        ],
+        "yaw": -90,
+        "length": 3.3,
+        "height": 2.9,
+        "thickness": 0.3,
+        "a": {
+          "finish": "boards"
+        },
+        "openings": []
+      },
+      {
+        "type": "wall",
+        "at": [
+          2.65,
+          -6.95
+        ],
+        "yaw": 90,
+        "length": 3.3,
+        "height": 2.9,
+        "thickness": 0.3,
+        "a": {
+          "finish": "boards"
+        },
+        "openings": []
+      },
+      {
+        "type": "box",
+        "at": [
+          -3.95,
+          0,
+          -5.9
+        ],
+        "size": [
+          1.4,
+          2.4,
+          1.2
+        ],
+        "material": "void"
+      },
+      {
+        "type": "box",
+        "at": [
+          -0.73,
+          3.5,
+          0
+        ],
+        "size": [
+          13.15,
+          0.12,
+          10.6
+        ],
+        "material": "ceiling"
+      },
+      {
+        "type": "box",
+        "at": [
+          6.57,
+          3.5,
+          2.05
+        ],
+        "size": [
+          1.45,
+          0.12,
+          6.5
+        ],
+        "material": "ceiling"
+      },
+      {
+        "type": "box",
+        "at": [
+          7.15,
+          3.5,
+          -3.25
+        ],
+        "size": [
+          0.3,
+          0.12,
+          4.1
+        ],
+        "material": "ceiling"
+      },
+      {
+        "type": "box",
+        "at": [
+          6.43,
+          3.5,
+          -5.15
+        ],
+        "size": [
+          1.15,
+          0.12,
+          0.3
+        ],
+        "material": "ceiling"
+      },
+      {
+        "type": "box",
+        "at": [
+          5.85,
+          3.5,
+          -3.1
+        ],
+        "size": [
+          0.1,
+          1.6,
+          3.9
+        ],
+        "material": "void"
+      },
+      {
+        "type": "box",
+        "at": [
+          7.02,
+          3.5,
+          -3.1
+        ],
+        "size": [
+          0.1,
+          1.6,
+          3.9
+        ],
+        "material": "void"
+      },
+      {
+        "type": "box",
+        "at": [
+          6.43,
+          3.5,
+          -1.17
+        ],
+        "size": [
+          1.2,
+          1.6,
+          0.1
+        ],
+        "material": "void"
+      },
+      {
+        "type": "box",
+        "at": [
+          6.43,
+          3.5,
+          -5.03
+        ],
+        "size": [
+          1.2,
+          1.6,
+          0.1
+        ],
+        "material": "void"
+      },
+      {
+        "type": "box",
+        "at": [
+          6.43,
+          5.1,
+          -3.1
+        ],
+        "size": [
+          1.3,
+          0.1,
+          4
+        ],
+        "material": "void"
+      },
+      {
+        "type": "box",
+        "at": [
+          -4.3,
+          3.2,
+          0
+        ],
+        "size": [
+          0.28,
+          0.3,
+          10
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "box",
+        "at": [
+          -2.6,
+          3.2,
+          0
+        ],
+        "size": [
+          0.28,
+          0.3,
+          10
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "box",
+        "at": [
+          -0.9,
+          3.2,
+          0
+        ],
+        "size": [
+          0.28,
+          0.3,
+          10
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "box",
+        "at": [
+          0.8,
+          3.2,
+          0
+        ],
+        "size": [
+          0.28,
+          0.3,
+          10
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "box",
+        "at": [
+          2.5,
+          3.2,
+          0
+        ],
+        "size": [
+          0.28,
+          0.3,
+          10
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "box",
+        "at": [
+          4.2,
+          3.2,
+          0
+        ],
+        "size": [
+          0.28,
+          0.3,
+          10
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "box",
+        "at": [
+          5.85,
+          3.2,
+          1.9
+        ],
+        "size": [
+          0.28,
+          0.3,
+          6.2
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "box",
+        "at": [
+          -0.05,
+          3.36,
+          -3.2
+        ],
+        "size": [
+          11.8,
+          0.14,
+          0.12
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "box",
+        "at": [
+          -0.05,
+          3.36,
+          -1.4
+        ],
+        "size": [
+          11.8,
+          0.14,
+          0.12
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "box",
+        "at": [
+          -0.05,
+          3.36,
+          0.4
+        ],
+        "size": [
+          11.8,
+          0.14,
+          0.12
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "box",
+        "at": [
+          -0.05,
+          3.36,
+          2.2
+        ],
+        "size": [
+          11.8,
+          0.14,
+          0.12
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "box",
+        "at": [
+          -0.05,
+          3.36,
+          4
+        ],
+        "size": [
+          11.8,
+          0.14,
+          0.12
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "box",
+        "at": [
+          4.9,
+          2.9,
+          -6.95
+        ],
+        "size": [
+          4.8,
+          0.12,
+          3.6
+        ],
+        "material": "ceiling"
+      },
+      {
+        "type": "box",
+        "at": [
+          3.6,
+          2.6799999999999997,
+          -6.95
+        ],
+        "size": [
+          0.22,
+          0.22,
+          3.3
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "box",
+        "at": [
+          4.9,
+          2.6799999999999997,
+          -6.95
+        ],
+        "size": [
+          0.22,
+          0.22,
+          3.3
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "box",
+        "at": [
+          6.2,
+          2.6799999999999997,
+          -6.95
+        ],
+        "size": [
+          0.22,
+          0.22,
+          3.3
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "greatHearth",
+        "id": "hearth",
+        "at": [
+          -6.1,
+          -0.5
+        ],
+        "yaw": 90
+      },
+      {
+        "type": "northernDrake",
+        "id": "dragonbone",
+        "at": [
+          -6.138,
+          2.606,
+          -0.511
+        ],
+        "yaw": 98
+      },
+      {
+        "type": "oakTap",
+        "id": "bar",
+        "at": [
+          -0.4,
+          -3
+        ]
+      },
+      {
+        "type": "stairs",
+        "at": [
+          6.45,
+          1.4
+        ],
+        "width": 1,
+        "rise": 3.5,
+        "run": 4.8,
+        "rail": "left",
+        "materials": {
+          "tread": "oak",
+          "riser": "timber"
+        }
+      },
+      {
+        "type": "barrel",
+        "at": [
+          6.5,
+          -2.3
+        ],
+        "r": 0.32,
+        "h": 0.9
+      },
+      {
+        "type": "barrel",
+        "at": [
+          6.45,
+          -1.55
+        ],
+        "r": 0.3,
+        "h": 0.85
+      },
+      {
+        "type": "crate",
+        "at": [
+          6.45,
+          -0.75
+        ],
+        "yaw": 6,
+        "size": 0.6
+      },
+      {
+        "type": "sack",
+        "at": [
+          6.4,
+          0
+        ],
+        "size": 0.55
+      },
+      {
+        "type": "table",
+        "at": [
+          -2.6,
+          0.4
+        ],
+        "length": 2.4,
+        "width": 0.85,
+        "setting": 0,
+        "candle": false,
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        }
+      },
+      {
+        "type": "stool",
+        "at": [
+          -3.4,
+          1.15
+        ],
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        }
+      },
+      {
+        "type": "stool",
+        "at": [
+          -2.2,
+          1.12
+        ],
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        }
+      },
+      {
+        "type": "stool",
+        "at": [
+          -3.2,
+          -0.4
+        ],
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        }
+      },
+      {
+        "type": "table",
+        "at": [
+          0.8,
+          1.8
+        ],
+        "kind": "round",
+        "radius": 0.55,
+        "setting": 0,
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        },
+        "candle": false
+      },
+      {
+        "type": "stool",
+        "at": [
+          0.05,
+          1.45
+        ],
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        }
+      },
+      {
+        "type": "stool",
+        "at": [
+          0.55,
+          0.95
+        ],
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        }
+      },
+      {
+        "type": "table",
+        "at": [
+          -2.6,
+          3.4
+        ],
+        "kind": "round",
+        "radius": 0.5,
+        "setting": 0,
+        "candle": false,
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        }
+      },
+      {
+        "type": "stool",
+        "at": [
+          -2.6,
+          4.2
+        ],
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        }
+      },
+      {
+        "type": "stool",
+        "at": [
+          -3.35,
+          3.9
+        ],
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        }
+      },
+      {
+        "type": "table",
+        "id": "corner",
+        "at": [
+          5.4,
+          3.3
+        ],
+        "length": 1.6,
+        "width": 0.8,
+        "setting": 0,
+        "candle": false,
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        }
+      },
+      {
+        "type": "bench",
+        "at": [
+          5.4,
+          4.6
+        ],
+        "yaw": 180,
+        "length": 1.7,
+        "back": 1.35,
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        }
+      },
+      {
+        "type": "bench",
+        "at": [
+          6.55,
+          3.1
+        ],
+        "yaw": -90,
+        "length": 1.5,
+        "back": 1.35,
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        }
+      },
+      {
+        "type": "table",
+        "at": [
+          -5.4,
+          -4
+        ],
+        "length": 1.1,
+        "width": 0.7,
+        "setting": 0,
+        "candle": false,
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        }
+      },
+      {
+        "type": "barrel",
+        "at": [
+          -1.2,
+          -1.6
+        ],
+        "r": 0.32,
+        "h": 1
+      },
+      {
+        "type": "cylinder",
+        "at": [
+          -1.2,
+          1,
+          -1.6
+        ],
+        "radius": 0.42,
+        "height": 0.05,
+        "material": "oak"
+      },
+      {
+        "type": "barrel",
+        "at": [
+          3.4,
+          -1.4
+        ],
+        "r": 0.32,
+        "h": 1
+      },
+      {
+        "type": "cylinder",
+        "at": [
+          3.4,
+          1,
+          -1.4
+        ],
+        "radius": 0.42,
+        "height": 0.05,
+        "material": "oak"
+      },
+      {
+        "type": "table",
+        "id": "backroom",
+        "at": [
+          5,
+          -7
+        ],
+        "length": 1.8,
+        "width": 0.9,
+        "setting": 0,
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        },
+        "candle": false
+      },
+      {
+        "type": "chair",
+        "at": [
+          4.3,
+          -6.3
+        ],
+        "yaw": 170,
+        "materials": {
+          "seat": "oakDark"
+        }
+      },
+      {
+        "type": "chair",
+        "at": [
+          5.6,
+          -6.25
+        ],
+        "yaw": 196,
+        "materials": {
+          "seat": "oak"
+        }
+      },
+      {
+        "type": "chair",
+        "at": [
+          4.5,
+          -7.75
+        ],
+        "yaw": 8,
+        "materials": {
+          "seat": "timber"
+        }
+      },
+      {
+        "type": "stool",
+        "at": [
+          5.7,
+          -7.7
+        ],
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        }
+      },
+      {
+        "type": "chair",
+        "at": [
+          6.25,
+          -7
+        ],
+        "yaw": -100,
+        "materials": {
+          "seat": "oakDark"
+        }
+      },
+      {
+        "type": "crate",
+        "at": [
+          3.3,
+          -8.1
+        ],
+        "yaw": 10,
+        "size": 0.7
+      },
+      {
+        "type": "crate",
+        "at": [
+          3.35,
+          0.7,
+          -8.1
+        ],
+        "yaw": -6,
+        "size": 0.5
+      },
+      {
+        "type": "barrel",
+        "at": [
+          6.6,
+          -8.15
+        ],
+        "r": 0.3,
+        "h": 0.85
+      },
+      {
+        "type": "sack",
+        "at": [
+          3.2,
+          -7.2
+        ],
+        "size": 0.6
+      },
+      {
+        "type": "harvestHall",
+        "id": "joinery"
+      },
+      {
+        "type": "box",
+        "at": [
+          -6,
+          3.2,
+          2.95
+        ],
+        "size": [
+          0.28,
+          0.3,
+          4.1
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "box",
+        "at": [
+          -6,
+          3.2,
+          -3.6
+        ],
+        "size": [
+          0.28,
+          0.3,
+          2.8
+        ],
+        "material": "timber"
+      },
+      {
+        "type": "houseSupper",
+        "id": "supper"
+      }
+    ],
+    "crowd": {
+      "library": "realm-of-myr",
+      "groups": [
+        {
+          "type": "points",
+          "people": [
+            {
+              "kind": "merchant",
+              "at": [
+                -2.2,
+                -2.4
+              ],
+              "yaw": 180
+            },
+            {
+              "kind": "traveler",
+              "at": [
+                -1.45,
+                -2.38
+              ],
+              "yaw": 165
+            },
+            {
+              "kind": "soldier",
+              "at": [
+                1.4,
+                -2.42
+              ],
+              "yaw": 200
+            },
+            {
+              "kind": "woman",
+              "at": [
+                -1.7,
+                -1.2
+              ],
+              "yaw": 128
+            },
+            {
+              "kind": "traveler",
+              "at": [
+                -0.7,
+                -1.15
+              ],
+              "yaw": -132
+            },
+            {
+              "kind": "merchant",
+              "at": [
+                -4.3,
+                1.6
+              ],
+              "yaw": -40
+            },
+            {
+              "kind": "woman",
+              "at": [
+                -3.95,
+                2.45
+              ],
+              "yaw": -96
+            },
+            {
+              "kind": "traveler",
+              "at": [
+                2.2,
+                0.6
+              ],
+              "yaw": 60
+            },
+            {
+              "kind": "pilgrim",
+              "at": [
+                -4.9,
+                -2.3
+              ],
+              "yaw": 150
+            }
+          ]
+        }
+      ]
+    },
+    "life": {
+      "embers": {
+        "count": 61,
+        "span": 1.024,
+        "height": 1.203,
+        "center": [
+          -6.21,
+          0.158,
+          -0.5
+        ],
+        "color": "#ff931c"
+      }
+    }
+  }
+}

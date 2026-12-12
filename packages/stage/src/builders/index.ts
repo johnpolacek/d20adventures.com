@@ -8,6 +8,10 @@ import { aisle, dais, lectern, ringGallery, rotunda, theatreChair } from "./hall
 import { bollard, cage, crane, galleon, skiff, warehouse } from "./harbour"
 import { group, row, scatter } from "./layouts"
 import { archHead, armchair, bookcase, candleStand, column, cupola, desk, gallery, globe, panel, vault } from "./library"
+import { northernDrake } from "./longhouse/drake"
+import { harvestHall } from "./longhouse/hall"
+import { greatHearth } from "./longhouse/hearth"
+import { houseSupper, oakTap } from "./longhouse/taproom"
 import { barrelProp, basketProp, bunting, crateProp, farTown, goodsPile, gourds, house, kiosk, lanternProp, potProp, prizeWheel, sackProp, sail, sheaf, spearRack, stall, standard } from "./market"
 import { anchor, serpent, shipWheel } from "./nautical"
 import { beamPrim, boxPrim, conePrim, cylinderPrim, extrudePrim, groundDisc, heightfieldPrim, lathePrim, openingPrim, spherePrim, sweepPrim, torusPrim } from "./primitives"
@@ -108,6 +112,11 @@ export const BUILDERS: Record<string, BuilderDef> = {
   flame,
   dragonSkull,
   innHearth,
+  northernDrake,
+  greatHearth,
+  oakTap,
+  houseSupper,
+  harvestHall,
   // old town streets
   tenement,
   laundry,

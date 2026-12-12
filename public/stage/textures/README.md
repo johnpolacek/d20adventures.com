@@ -18,3 +18,16 @@ Most textures here were painted by `scripts/stage-textures.ts`. These came from 
 | `wood-hewn.jpg` | `rough_wood`, 2K diffuse | Saved at 1536. The Dragonbone Inn's charred, checked mantel beam (`innHearth`). |
 | `wood-hewn-normal.jpg` | `rough_wood`, 2K normal (OpenGL) | Saved at 1536, the `normal` of the same `image` material. |
 | `veneer-oak.jpg` | `mocha_oak_veneer`, 2K diffuse | Saved at 1536 and turned a quarter so the grain runs up the slats. The Dragonbone Inn's oiled settles. |
+
+## Dragonbone Inn at dusk
+
+Original artwork generated for D20 Adventures with OpenAI image generation. These six WebP files use the project's licence. They contain no third-party stock artwork.
+
+| File | Surface |
+|---|---|
+| `inn-crackle.webp` | Browned, blistered rind on the spit |
+| `inn-embers.webp` | Emissive lining behind the live flames and logs |
+| `inn-granite.webp` | Quarried stone for the arch, jambs and chimney |
+| `inn-ivory.webp` | Pitted bone, colour variation and hairline fractures |
+| `inn-quayside.webp` | The town at dusk, sampled across six leaded windows |
+| `inn-weavings.webp` | Woven stag, oak and eagle panels on draped banners |
