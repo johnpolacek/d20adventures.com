@@ -3,7 +3,7 @@
 // The rules of making a hero, for the creator's screen. They load on first use, in their own chunk, so a page that
 // never opens the creator does not carry the rules data.
 
-import type { CreationChoices, CreationOptions, CreationPick } from "@d20/gm-core/sheet/create"
+import type { CreationChoices, CreationOptions, CreationPick, Described } from "@d20/gm-core/sheet/create"
 import type { Named } from "@d20/gm-core/sheet/level-up"
 import type { AbilityScores } from "@d20/gm-core/sheet/sheet"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
@@ -13,8 +13,8 @@ import { useEffect, useState } from "react"
 type AbilityId = keyof AbilityScores
 
 export type HeroRulesKit = {
-  /** The classes, species and backgrounds a hero can be made from. */
-  menu: { classes: Named[]; species: Named[]; backgrounds: Named[] }
+  /** The classes, species and backgrounds a hero can be made from, each with an in-play mechanical summary. */
+  menu: { classes: Described[]; species: Described[]; backgrounds: Described[] }
   /** What a class, species and background ask the player to choose. */
   options: (pick: CreationPick) => CreationOptions
   /** Choices that need no player. */
@@ -31,6 +31,11 @@ export type HeroRulesKit = {
   listSpells: (classId: string, level: number) => Named[]
   /** A line of the rules on a choice, to show beside it. Each answers undefined for what it does not know. */
   about: {
+    class: (id: string) => string | undefined
+    species: (id: string) => string | undefined
+    background: (id: string) => string | undefined
+    equipment: (id: string) => string | undefined
+    language: (id: string) => string | undefined
     skill: (id: string) => { ability: AbilityId; text: string } | undefined
     feat: (id: string) => string | undefined
     spell: (id: string) => string | undefined
@@ -64,6 +69,11 @@ export function useHeroRules(): HeroRulesKit | null {
           },
           listSpells: (classId, level) => levels.listSpells(classId, level, level).map(levels.spellNamed),
           about: {
+            class: about.aboutClass,
+            species: about.aboutSpecies,
+            background: about.aboutBackground,
+            equipment: about.aboutEquipment,
+            language: about.aboutLanguage,
             skill: about.aboutSkill,
             feat: about.aboutFeat,
             spell: about.aboutSpell,

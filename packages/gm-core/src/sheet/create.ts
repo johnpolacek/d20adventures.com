@@ -13,8 +13,24 @@ import { alwaysPrepared, deriveSheet, expertiseSlots, featuresOf, needsFeatureCh
 import { allBackgrounds, type BackgroundEntry, backgroundById } from "./house-backgrounds"
 import { allSpecies, grantedSkills, picksSkills, type SpeciesEntry, speciesById } from "./house-species"
 import { type ChoiceOffer, choiceOffers, type FeatOffer, featOffer, listSpells, masteriesAllowed, type Named, named, type PicksOffer, picksOffer, skillNamed, spellNamed } from "./level-up"
+import {
+  aboutBackground,
+  aboutClass,
+  aboutEquipment,
+  aboutFeat,
+  aboutFeature,
+  aboutLanguage,
+  aboutOption,
+  aboutScoreMethod,
+  aboutSize,
+  aboutSkill,
+  aboutSpecies,
+  aboutSpell,
+  aboutTrait,
+  aboutWeapon,
+} from "./about"
 import { useOf } from "./ammunition"
-import { costToCopper } from "./coins"
+import { costToCopper, formatCopper } from "./coins"
 import { autoPicks, spellOrder } from "./milestone"
 import { type AbilityScores, type Advancement, abilityScoresSchema, featurePickSchema, type PackEntry, type Sheet } from "./sheet"
 import { isToolId, toolsOfKind } from "./tools"
@@ -134,9 +150,14 @@ const THIEVES_CANT = "rogue-thieves-cant"
 export const creationPickSchema = z.strictObject({ class: z.enum(CREATION_CLASSES), species: idSchema, background: idSchema })
 export type CreationPick = z.infer<typeof creationPickSchema>
 
+/** An offered choice with a concise in-play mechanical explanation. */
+export type Described = Named & { summary: string }
+
 /** One lettered option of starting equipment that gives gear, as the sheet keeps it and by name. */
 export type EquipmentOffer = {
   option: string
+  /** Concise in-play summary of this pack's armor, weapons, tools, and starting coin. */
+  summary: string
   /** The armor it gives, which the hero wears. */
   armor?: Named
   shield?: true
@@ -147,23 +168,24 @@ export type EquipmentOffer = {
   /** The same items with their counts and notes apart, as `createSheet` merges them. */
   items: GearItem[]
   /** A line that has the player choose one item of a group or kind (a Holy Symbol, a Musical Instrument), by the group's id. */
-  picks?: { id: string; name: string; from: Named[] }[]
+  picks?: { id: string; name: string; from: Described[] }[]
   /** Starting coin in canonical integer copper from this option's SRD `money` field. */
   copper?: number
 }
 
 /** What a class, species and background ask of a level 1 hero, and from what. A key is present only when the trio asks for it. */
 export type CreationOptions = {
-  class: Named
-  species: Named
-  background: Named
+  class: Described
+  species: Described
+  background: Described
   /** The Hit Point Die: a level 1 hero has its whole size plus the Constitution modifier. */
   hitDie: number
   /** The class features of level 1. */
-  features: Named[]
+  features: Described[]
   /** The ability score methods (Standard Array, Point Buy, Rolled), suggested placing, and the background's increase. */
   abilityScores: {
     methods: AbilityScoreMethod[]
+    methodSummaries: Record<AbilityScoreMethod, string>
     standardArray: number[]
     pointBuy: { budget: number; min: number; max: number; costs: Record<number, number> }
     suggested: AbilityScores
@@ -171,47 +193,48 @@ export type CreationOptions = {
   }
   /** The sizes a species lets the player choose between (a Human is Medium or Small). */
   size?: Size[]
+  /** In-play summary for each offered size when the species lets the player choose. */
+  sizeSummaries?: Partial<Record<Size, string>>
   /** A species trait that has the player pick one option: a lineage, an ancestry. Carries its key mechanical effects. */
   speciesChoices?: {
-    trait: Named
+    trait: Described
     choice: string
-    options: (Named & {
-      cantrips?: Named[]
+    options: (Described & {
+      cantrips?: Described[]
       damageType?: string
       resistances?: string[]
       speed?: number
       senses?: { type: string; range: number }[]
-      summary?: string
     })[]
   }[]
   /** The ability the species' spells are cast with, where its traits let the player pick it. */
-  speciesSpellAbility?: { traits: Named[]; from: AbilityId[] }
+  speciesSpellAbility?: { traits: Described[]; from: AbilityId[]; summary: string }
   /** The class's skills: how many, from its list less the background's two, which are named beside it. */
-  skills: { count: number; from: Named[]; background: Named[] }
+  skills: { count: number; from: Described[]; background: Described[] }
   /** Skills a species trait gives (a Human's Skillful, an Elf's Keen Senses), from its list or any skill. */
-  speciesSkills?: { trait: Named; count: number; from: Named[] }[]
+  speciesSkills?: { trait: Described; count: number; from: Described[] }[]
   /** An Origin feat a species trait gives (a Human's Versatile), with what each asks, and the one the SRD recommends. */
-  speciesFeat?: { trait: Named; feats: FeatOffer[]; recommended?: string }
+  speciesFeat?: { trait: Described; feats: FeatOffer[]; recommended?: string }
   /** The background's Origin feat, with what it asks. Its spell list, where the background names one, is the only one offered. */
   backgroundFeat: FeatOffer
   /** Expertise a class feature gives, from the skills the hero could be proficient in. Only those they are proficient in count. */
-  expertise?: { feature: Named; count: number; from: Named[] }[]
+  expertise?: { feature: Described; count: number; from: Described[] }[]
   /** A choice a class feature keeps (Fighting Style, Divine Order), with the option the SRD recommends. */
-  featureChoices?: { feature: Named; options: ChoiceOffer[]; recommended?: string }[]
+  featureChoices?: { feature: Described; options: ChoiceOffer[]; recommended?: string }[]
   /** A class feature that takes several options from its list (a Warlock's Eldritch Invocations): how many, and from what. */
   featurePicks?: PicksOffer[]
   /** The class's cantrips. An option that adds cantrips (Thaumaturge) says so on the option, and they are sent with these. */
-  cantrips?: { count: number; from: Named[] }
+  cantrips?: { count: number; from: Described[] }
   /** Spells to prepare, from the class's level 1 spells less those always prepared. A Wizard prepares from the spellbook. */
-  spells?: { count: number; from: (Named & { level: number })[] }
+  spells?: { count: number; from: (Described & { level: number })[] }
   /** A Wizard's spellbook: how many level 1 spells, from the class's list. */
-  spellbook?: { count: number; from: (Named & { level: number; school: string })[] }
+  spellbook?: { count: number; from: (Described & { level: number; school: string })[] }
   /** Kinds of weapons to master, from those the class is trained with. */
-  weaponMasteries?: { count: number; from: Named[] }
+  weaponMasteries?: { count: number; from: Described[] }
   /** The class's and the background's starting equipment options that give gear. An option of coin alone is left out. */
   equipment: { class: EquipmentOffer[]; background: EquipmentOffer[] }
   /** Languages beside those `known`: `count` in all, of which `standard` from the Standard Languages table, the rest from either. */
-  languages: { count: number; standard: number; known: Named[]; standardFrom: Named[]; rareFrom?: Named[] }
+  languages: { count: number; standard: number; known: Described[]; standardFrom: Described[]; rareFrom?: Described[] }
 }
 
 const raise = z.number().int().min(1).max(2)
@@ -261,12 +284,15 @@ export const creationChoicesSchema = z.strictObject({
 export type CreationChoices = z.infer<typeof creationChoicesSchema>
 type FeatPicks = z.infer<typeof featPicksSchema>
 
-/** The classes, species and backgrounds a hero can be made from, by SRD id and name. */
-export function creationMenu(): { classes: Named[]; species: Named[]; backgrounds: Named[] } {
+/** The classes, species and backgrounds a hero can be made from, each with a concise in-play mechanical summary. */
+export function creationMenu(): { classes: Described[]; species: Described[]; backgrounds: Described[] } {
   return {
-    classes: CREATION_CLASSES.map((id) => named(classById.get(id) as Named)),
-    species: allSpecies.map(named),
-    backgrounds: allBackgrounds.map(named),
+    classes: CREATION_CLASSES.map((id) => {
+      const entry = named(classById.get(id) as Named)
+      return { ...entry, summary: aboutClass(entry.id) ?? entry.name }
+    }),
+    species: allSpecies.map((entry) => ({ ...named(entry), summary: aboutSpecies(entry.id) ?? entry.name })),
+    backgrounds: allBackgrounds.map((entry) => ({ ...named(entry), summary: aboutBackground(entry.id) ?? entry.name })),
   }
 }
 
@@ -320,19 +346,41 @@ function mergedGear(items: readonly GearItem[]): string[] {
 }
 
 // The items a "choose one" line may be: a group's members, a tool kind's tools, a tool's variants, or the item itself.
-function pickFrom(ids: readonly string[]): Named[] {
+function pickFrom(ids: readonly string[]): Described[] {
+  const describe = (entry: Named): Described => ({ ...entry, summary: aboutEquipment(entry.id) ?? `${entry.name} for adventuring use.` })
   return ids.flatMap((id) => {
-    if (id === "artisans-tools") return toolsOfKind(id).map(named)
+    if (id === "artisans-tools") return toolsOfKind(id).map((t) => describe(named(t)))
     const entry = equipmentById.get(id) as { members?: string[]; variants?: string[]; id: string; name: string } | undefined
     if (!entry) return []
     const members = entry.members ?? entry.variants
-    return members ? members.flatMap((member) => (equipmentById.get(member) ? [named(equipmentById.get(member) as Named)] : [])) : [named(entry)]
+    return members
+      ? members.flatMap((member) => (equipmentById.get(member) ? [describe(named(equipmentById.get(member) as Named))] : []))
+      : [describe(named(entry))]
   })
+}
+
+function summarizeEquipmentOffer(offer: EquipmentOffer): string {
+  const parts: string[] = []
+  if (offer.armor) {
+    const armorEntry = equipmentById.get(offer.armor.id)
+    if (armorEntry?.kind === "armor") {
+      const dex = armorEntry.addsDexModifier ? (armorEntry.dexModifierCap !== undefined ? `+Dex (max ${armorEntry.dexModifierCap})` : "+Dex") : ""
+      parts.push(`${offer.armor.name} (AC ${armorEntry.baseAc ?? 10}${dex})`)
+    }
+  }
+  if (offer.shield) parts.push("Shield (+2 AC)")
+  for (const weapon of offer.weapons) {
+    const w = equipmentById.get(weapon.id)
+    parts.push(w?.kind === "weapon" && w.damage ? `${weapon.name} (${w.damage.dice} ${w.damage.type})` : weapon.name)
+  }
+  for (const line of offer.picks ?? []) parts.push(`Choose 1 ${line.name}`)
+  if (offer.copper && offer.copper > 0) parts.push(`${formatCopper(offer.copper)} starting coin`)
+  return parts.length ? `${parts.join(" · ")}.` : `${offer.gear.join(", ")}.`
 }
 
 function equipmentOffer(option: EquipmentOption): EquipmentOffer {
   const moneyCp = costToCopper(option.money)
-  const offer: EquipmentOffer = { option: option.option, weapons: [], gear: [], items: [], ...(moneyCp > 0 ? { copper: moneyCp } : {}) }
+  const offer: EquipmentOffer = { option: option.option, summary: "", weapons: [], gear: [], items: [], ...(moneyCp > 0 ? { copper: moneyCp } : {}) }
   for (const line of option.items ?? []) {
     if (line.chooseFrom) {
       const id = line.chooseFrom[0]
@@ -350,6 +398,7 @@ function equipmentOffer(option: EquipmentOption): EquipmentOffer {
     else if (entry?.kind === "weapon") offer.weapons.push(named(entry))
     else if (entry && "alsoQuarterstaff" in entry && entry.alsoQuarterstaff) offer.weapons.push(named(equipmentById.get("quarterstaff") as Named))
   }
+  offer.summary = summarizeEquipmentOffer(offer)
   return offer
 }
 
@@ -358,9 +407,32 @@ const gearOffers = (options: readonly EquipmentOption[]) => options.filter((opti
 // The languages a hero knows without choosing: Common, and a Rogue's Thieves' Cant.
 const knownLanguages = (features: readonly { id: string }[]) => ["common", ...(features.some((feature) => feature.id === THIEVES_CANT) ? ["thieves-cant"] : [])]
 
+const describedSkill = (id: SkillId): Described => ({ ...skillNamed(id), summary: aboutSkill(id)?.text ?? skillNamed(id).name })
+const describedSpell = (id: string): Described => ({ ...spellNamed(id), summary: aboutSpell(id) ?? spellNamed(id).name })
+const describedFeature = (entry: { id: string; name: string }): Described => ({ ...named(entry), summary: aboutFeature(entry.id) ?? entry.name })
+const describedTrait = (speciesId: string, name: string, idOverride?: string): Described => ({
+  ...(idOverride ? { id: idOverride, name } : traitNamed(name)),
+  summary: aboutTrait(speciesId, name) ?? name,
+})
+
+function describeFeatOffer(offer: FeatOffer): FeatOffer {
+  return {
+    ...offer,
+    summary: aboutFeat(offer.id) ?? offer.name,
+    ...(offer.skillPicks
+      ? {
+          skillPicks: {
+            ...offer.skillPicks,
+            from: offer.skillPicks.from.map((skill) => describedSkill(skill.id as SkillId)),
+          },
+        }
+      : {}),
+  }
+}
+
 /**
- * What a class, species and background ask the player to choose at level 1, and from what, by SRD id and name. Throws
- * for a class a hero cannot be made in, or a species or background the SRD data lacks.
+ * What a class, species and background ask the player to choose at level 1, and from what, by SRD id, name, and
+ * concise in-play mechanical summary. Throws for a class a hero cannot be made in, or a species or background the rules lack.
  */
 export function creationOptions(pick: CreationPick): CreationOptions {
   const { parts, problems } = partsOf(pick)
@@ -371,13 +443,18 @@ export function creationOptions(pick: CreationPick): CreationOptions {
   const row = cls.levels[0]
   const backgroundSkills = new Set<SkillId>(background.skills)
   const options: CreationOptions = {
-    class: named(cls),
-    species: named(species),
-    background: named(background),
+    class: { ...named(cls), summary: aboutClass(cls.id) ?? cls.name },
+    species: { ...named(species), summary: aboutSpecies(species.id) ?? species.name },
+    background: { ...named(background), summary: aboutBackground(background.id) ?? background.name },
     hitDie: cls.hitDie,
-    features: features.map(named),
+    features: features.map(describedFeature),
     abilityScores: {
       methods: [...ABILITY_SCORE_METHODS],
+      methodSummaries: {
+        "standard-array": aboutScoreMethod("standard-array"),
+        "point-buy": aboutScoreMethod("point-buy"),
+        rolled: aboutScoreMethod("rolled"),
+      },
       standardArray: [...STANDARD_ARRAY],
       pointBuy: { budget: POINT_BUY_BUDGET, min: POINT_BUY_MIN, max: POINT_BUY_MAX, costs: { ...POINT_BUY_COSTS } },
       suggested: { ...SUGGESTED_SCORES[pick.class] },
@@ -385,56 +462,64 @@ export function creationOptions(pick: CreationPick): CreationOptions {
     },
     skills: {
       count: cls.skills.count,
-      from: (cls.skills.from ?? skillIds).filter((skill) => !backgroundSkills.has(skill) && !grantedSkills(species).includes(skill)).map(skillNamed),
-      background: background.skills.map(skillNamed),
+      from: (cls.skills.from ?? skillIds).filter((skill) => !backgroundSkills.has(skill) && !grantedSkills(species).includes(skill)).map(describedSkill),
+      background: background.skills.map(describedSkill),
     },
-    backgroundFeat: backgroundFeatOffer(background, [...skillIds]),
+    backgroundFeat: describeFeatOffer(backgroundFeatOffer(background, [...skillIds])),
     equipment: { class: gearOffers(cls.startingEquipment), background: gearOffers(background.equipment) },
     languages: languageOffer(features),
   }
 
-  if (species.sizes.length > 1) options.size = species.sizes.map((entry) => entry.size)
+  if (species.sizes.length > 1) {
+    options.size = species.sizes.map((entry) => entry.size)
+    options.sizeSummaries = Object.fromEntries(options.size.map((sz) => [sz, aboutSize(sz)])) as Partial<Record<Size, string>>
+  }
   const choosing = species.traits.filter((trait) => trait.choice)
   if (choosing.length)
     options.speciesChoices = choosing.map((trait) => ({
-      trait: { id: trait.choice?.id as string, name: trait.name },
+      trait: describedTrait(species.id, trait.name, trait.choice?.id as string),
       choice: trait.choice?.id as string,
       options: (trait.choice?.options ?? []).map((option) => {
-        const cantrips = (option.spells ?? []).filter((spell) => spell.cantrip && spell.level <= 1).map((spell) => spellNamed(spell.spell))
+        const cantrips = (option.spells ?? []).filter((spell) => spell.cantrip && spell.level <= 1).map((spell) => describedSpell(spell.spell))
         const resistances = option.resistances?.damageTypes ? [...option.resistances.damageTypes] : undefined
         const senses = option.senses?.length ? option.senses.map((s) => ({ type: s.type, range: s.range })) : undefined
         const summary =
           option.text?.trim() ||
-          (option.damageType ? `Breath Weapon and Damage Resistance deal and resist ${option.damageType} damage.` : undefined)
+          (option.damageType ? `Breath Weapon and Damage Resistance deal and resist ${option.damageType} damage.` : `${option.name} lineage option.`)
         return {
           ...named(option),
+          summary,
           ...(cantrips.length ? { cantrips } : {}),
           ...(option.damageType ? { damageType: option.damageType } : {}),
           ...(resistances?.length ? { resistances } : {}),
           ...(option.speed ? { speed: option.speed } : {}),
           ...(senses ? { senses } : {}),
-          ...(summary ? { summary } : {}),
         }
       }),
     }))
   const casting = species.traits.filter((trait) => trait.spellcastingAbility)
-  if (casting.length) options.speciesSpellAbility = { traits: casting.map((trait) => traitNamed(trait.name)), from: [...new Set(casting.flatMap((trait) => trait.spellcastingAbility ?? []))] }
+  if (casting.length)
+    options.speciesSpellAbility = {
+      traits: casting.map((trait) => describedTrait(species.id, trait.name)),
+      from: [...new Set(casting.flatMap((trait) => trait.spellcastingAbility ?? []))],
+      summary: `Sets the Spell Save DC and spell attack bonus for your ${species.name} spells.`,
+    }
   const skilled = species.traits.filter(picksSkills)
   const granted = new Set<SkillId>(grantedSkills(species))
   if (skilled.length)
     options.speciesSkills = skilled.map((trait) => ({
-      trait: traitNamed(trait.name),
+      trait: describedTrait(species.id, trait.name),
       count: trait.skillChoice?.count ?? 0,
-      from: (trait.skillChoice?.from === "any" ? skillIds : (trait.skillChoice?.from ?? [])).map(skillNamed),
+      from: (trait.skillChoice?.from === "any" ? skillIds : (trait.skillChoice?.from ?? [])).map(describedSkill),
     }))
   const featTrait = species.traits.find((trait) => trait.feat)
   if (featTrait?.feat) {
     const grant = featTrait.feat
     const offered = feats.filter((feat) => feat.category === grant.category && (feat.id !== background.feat.id || feat.repeatable))
     options.speciesFeat = {
-      trait: traitNamed(featTrait.name),
+      trait: describedTrait(species.id, featTrait.name),
       feats: offered.map((feat) => {
-        const offer = featOffer(feat, skillIds)
+        const offer = describeFeatOffer(featOffer(feat, skillIds))
         // Magic Initiate twice takes a different list each time: the background's is not offered again.
         if (offer.spellPicks && feat.id === background.feat.id && background.feat.spellList)
           offer.spellPicks = { ...offer.spellPicks, spellLists: offer.spellPicks.spellLists.filter((list) => list !== background.feat.spellList) }
@@ -457,41 +542,73 @@ export function creationOptions(pick: CreationPick): CreationOptions {
     ])
     const from = any ? skillIds : skillIds.filter((skill) => reachable.has(skill))
     options.expertise = [...new Set(slots.map((slot) => slot.feature))].map((feature) => ({
-      feature: named(feature),
+      feature: describedFeature(feature),
       count: slots.filter((slot) => slot.feature === feature).length,
-      from: from.filter((skill) => !feature.expertise?.from || feature.expertise.from.includes(skill)).map(skillNamed),
+      from: from.filter((skill) => !feature.expertise?.from || feature.expertise.from.includes(skill)).map(describedSkill),
     }))
   }
 
   const kept = features.filter(needsFeatureChoice)
   if (kept.length)
     options.featureChoices = kept.map((feature) => ({
-      feature: named(feature),
+      feature: describedFeature(feature),
       options: choiceOffers(
         feature,
         [background.feat.id].filter((id): id is string => !!id),
         []
-      ),
+      ).map((opt) => ({
+        ...opt,
+        summary: aboutOption(feature.id, opt.id) ?? opt.name,
+        ...(opt.cantrips ? { cantrips: { ...opt.cantrips, from: opt.cantrips.from.map((spell) => describedSpell(spell.id)) } } : {}),
+      })),
       ...(feature.feat?.recommended ? { recommended: feature.feat.recommended } : {}),
     }))
 
   const picking = features.filter(takesPicks)
-  if (picking.length) options.featurePicks = picking.map((feature) => picksOffer(feature, sheet, [], false))
+  if (picking.length)
+    options.featurePicks = picking.map((feature) => {
+      const offer = picksOffer(feature, sheet, [], false)
+      return {
+        ...offer,
+        feature: describedFeature(feature),
+        options: offer.options.map((opt) => ({
+          ...opt,
+          summary: aboutOption(feature.id, opt.id) ?? opt.name,
+          ...(opt.cantrips ? { cantrips: opt.cantrips.map((spell) => describedSpell(spell.id)) } : {}),
+          ...(opt.feats ? { feats: opt.feats.map((feat) => ({ ...feat, summary: aboutFeat(feat.id) ?? feat.name })) } : {}),
+          ...(opt.book
+            ? {
+                book: {
+                  ...opt.book,
+                  from: opt.book.from.map((spell) => ({ ...spell, summary: aboutSpell(spell.id) ?? spell.name })),
+                },
+              }
+            : {}),
+        })),
+      }
+    })
 
   if (cls.spellcasting) {
-    if (row.cantrips) options.cantrips = { count: row.cantrips, from: listSpells(cls.id, 0, 0).map(spellNamed) }
+    if (row.cantrips) options.cantrips = { count: row.cantrips, from: listSpells(cls.id, 0, 0).map(describedSpell) }
     const always = alwaysPrepared(sheet)
     const level1 = listSpells(cls.id, 1, 1)
     if (row.preparedSpells)
       options.spells = {
         count: row.preparedSpells,
-        from: level1.filter((id) => !always.includes(id)).map((id) => ({ ...spellNamed(id), level: 1 })),
+        from: level1.filter((id) => !always.includes(id)).map((id) => ({ ...describedSpell(id), level: 1 })),
       }
-    if (cls.spellcasting.ritualFromSpellbook) options.spellbook = { count: 6, from: level1.map((id) => ({ ...spellNamed(id), level: 1, school: spellById.get(id)?.school ?? "" })) }
+    if (cls.spellcasting.ritualFromSpellbook)
+      options.spellbook = { count: 6, from: level1.map((id) => ({ ...describedSpell(id), level: 1, school: spellById.get(id)?.school ?? "" })) }
   }
 
   const masteries = masteriesAllowed(sheet)
-  if (masteries > 0) options.weaponMasteries = { count: masteries, from: equipment.filter((entry) => entry.kind === "weapon" && trainedWith(cls.weapons, entry)).map(named) }
+  if (masteries > 0)
+    options.weaponMasteries = {
+      count: masteries,
+      from: equipment
+        .filter((entry) => entry.kind === "weapon" && trainedWith(cls.weapons, entry))
+        .map((entry) => ({ ...named(entry), summary: aboutWeapon(entry.id) ?? aboutEquipment(entry.id) ?? entry.name })),
+    }
   return options
 }
 
@@ -516,12 +633,13 @@ function languageOffer(features: readonly { id: string }[]): CreationOptions["la
   const known = knownLanguages(features)
   const extra = known.length - 1
   const left = languages.filter((language) => !known.includes(language.id))
+  const describe = (entry: Named): Described => ({ ...entry, summary: aboutLanguage(entry.id) ?? entry.name })
   return {
     count: 2 + extra,
     standard: 2,
-    known: known.map((id) => named(languageById.get(id) as Named)),
-    standardFrom: left.filter((language) => language.rarity === "standard").map(named),
-    ...(extra ? { rareFrom: left.filter((language) => language.rarity !== "standard").map(named) } : {}),
+    known: known.map((id) => describe(named(languageById.get(id) as Named))),
+    standardFrom: left.filter((language) => language.rarity === "standard").map((language) => describe(named(language))),
+    ...(extra ? { rareFrom: left.filter((language) => language.rarity !== "standard").map((language) => describe(named(language))) } : {}),
   }
 }
 

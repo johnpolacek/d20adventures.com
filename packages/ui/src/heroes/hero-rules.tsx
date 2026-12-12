@@ -141,9 +141,11 @@ function Picks({
   const options = (
     <>
       {fixed?.map((option) => (
-        <Option key={`fixed-${option.id}`} active disabled className="opacity-70">
-          {face(option)}
-        </Option>
+        <Tip key={`fixed-${option.id}`} label={note?.(option.id)}>
+          <Option active disabled className="opacity-70">
+            {face(option)}
+          </Option>
+        </Tip>
       ))}
       {from.map((option) => {
         const on = picked.includes(option.id)
@@ -404,17 +406,19 @@ function Gear({
   offers,
   option,
   picks,
+  about,
   onChange,
 }: {
   label: string
   offers: EquipmentOffer[]
   option: string
   picks: Record<string, string>
+  about: About
   onChange: (option: string, picks: Record<string, string>) => void
 }) {
   const chosen = offers.find((offer) => offer.option === option)
   return (
-    <Ask title={label} note={offers.length > 1 ? "Choose one pack." : undefined}>
+    <Ask title={label} note={offers.length > 1 ? "Choose one pack." : chosen?.summary}>
       {offers.length === 1 ? (
         <p className="m-0 rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 font-sans text-sm text-white/85">
           {[...offers[0].gear, ...(offers[0].picks ?? []).map((pick) => pick.name)].join(", ")}
@@ -425,17 +429,30 @@ function Gear({
           from={offers.map((offer) => ({
             id: offer.option,
             name: [...offer.gear, ...(offer.picks ?? []).map((pick) => pick.name)].join(", "),
+            detail: offer.summary,
             mark: offer.option.toUpperCase(),
           }))}
           picked={option}
           onPick={(id) => onChange(id, {})}
         />
       )}
-      {chosen?.picks?.map((pick) => (
-        <Sub key={pick.id} label={pick.name} className="enter-rise">
-          <Picks label={pick.name} from={pick.from} picked={picks[pick.id] ? [picks[pick.id]] : []} most={1} onPick={([id]) => onChange(option, { ...picks, [pick.id]: id })} />
-        </Sub>
-      ))}
+      {chosen?.picks?.map((pick) => {
+        const pickedId = picks[pick.id]
+        const pickedSummary = pickedId ? (pick.from.find((item) => item.id === pickedId)?.summary ?? about.equipment(pickedId)) : undefined
+        return (
+          <Sub key={pick.id} label={pick.name} className="enter-rise">
+            <Picks
+              label={pick.name}
+              from={pick.from}
+              picked={pickedId ? [pickedId] : []}
+              most={1}
+              note={(id) => pick.from.find((item) => item.id === id)?.summary ?? about.equipment(id)}
+              onPick={([id]) => onChange(option, { ...picks, [pick.id]: id })}
+            />
+            {pickedSummary && <p className="mt-1.5 font-sans text-xs leading-snug text-white/60">{pickedSummary}</p>}
+          </Sub>
+        )
+      })}
     </Ask>
   )
 }
@@ -589,16 +606,17 @@ export function HeroRules({ kit, pick, choices, onChange }: { kit: HeroRulesKit;
                   { id: "rolled", label: "Roll 4d6" },
                 ] as const
               ).map((entry) => (
-                <Option
-                  key={entry.id}
-                  size="xs"
-                  role="radio"
-                  aria-checked={method === entry.id}
-                  active={method === entry.id}
-                  onClick={() => switchMethod(entry.id)}
-                >
-                  {entry.label}
-                </Option>
+                <Tip key={entry.id} label={scores.methodSummaries[entry.id]}>
+                  <Option
+                    size="xs"
+                    role="radio"
+                    aria-checked={method === entry.id}
+                    active={method === entry.id}
+                    onClick={() => switchMethod(entry.id)}
+                  >
+                    {entry.label}
+                  </Option>
+                </Tip>
               ))}
             </div>
             {method === "point-buy" && (
@@ -762,15 +780,15 @@ export function HeroRules({ kit, pick, choices, onChange }: { kit: HeroRulesKit;
           ))}
         </Group>
 
-        {(options.size || options.speciesChoices || options.speciesSpellAbility || options.speciesFeat || backgroundFeatAsks) && (
-          <Group index={nth++} title={`${options.species.name} & ${options.background.name}`} note="What your species and background give you.">
+        <Group index={nth++} title={`${options.species.name} & ${options.background.name}`} note={`${options.species.summary} ${options.background.summary}`}>
             {options.size && (
-              <Ask title="Size" from={speciesTrait}>
+              <Ask title="Size" from={speciesTrait} note={choices.size ? options.sizeSummaries?.[choices.size] : undefined}>
                 <Picks
                   label="Size"
                   from={options.size.map((size) => ({ id: size, name: size }))}
                   picked={choices.size ? [choices.size] : []}
                   most={1}
+                  note={(id) => options.sizeSummaries?.[id as keyof typeof options.sizeSummaries]}
                   onPick={([id]) => set({ size: id as CreationChoices["size"] })}
                 />
               </Ask>
@@ -861,8 +879,8 @@ export function HeroRules({ kit, pick, choices, onChange }: { kit: HeroRulesKit;
                 </Presence>
               </Ask>
             )}
-            {backgroundFeatAsks && (
-              <Ask title={options.backgroundFeat.name} from={`${options.background.name} Feat`} note={about.feat(options.backgroundFeat.id)}>
+            <Ask title={options.backgroundFeat.name} from={`${options.background.name} Feat`} note={options.backgroundFeat.summary ?? about.feat(options.backgroundFeat.id)}>
+              {backgroundFeatAsks ? (
                 <FeatChoices
                   feat={options.backgroundFeat}
                   picks={choices.backgroundFeatPicks ?? {}}
@@ -870,10 +888,9 @@ export function HeroRules({ kit, pick, choices, onChange }: { kit: HeroRulesKit;
                   taken={heldBeside(choices.backgroundFeatPicks?.skills ?? [])}
                   onChange={(picks) => set({ backgroundFeatPicks: picks })}
                 />
-              </Ask>
-            )}
+              ) : null}
+            </Ask>
           </Group>
-        )}
 
         {(options.featureChoices || options.featurePicks || options.weaponMasteries) && (
           <Group index={nth++} title={`${options.class.name} Features`} note={`What a level 1 ${options.class.name} chooses.`}>
@@ -978,6 +995,7 @@ export function HeroRules({ kit, pick, choices, onChange }: { kit: HeroRulesKit;
             offers={options.equipment.class}
             option={choices.equipment.class}
             picks={choices.equipment.classPicks ?? {}}
+            about={about}
             onChange={(option, picks) =>
               set({
                 equipment: {
@@ -993,6 +1011,7 @@ export function HeroRules({ kit, pick, choices, onChange }: { kit: HeroRulesKit;
             offers={options.equipment.background}
             option={choices.equipment.background}
             picks={choices.equipment.backgroundPicks ?? {}}
+            about={about}
             onChange={(option, picks) =>
               set({
                 equipment: {
@@ -1004,7 +1023,15 @@ export function HeroRules({ kit, pick, choices, onChange }: { kit: HeroRulesKit;
             }
           />
           <Ask title="Languages" note={`You speak ${named(options.languages.known)}. Choose ${spelled(options.languages.count)} more.`} have={choices.languages.length} of={options.languages.count}>
-            <Picks label="Languages" fixed={options.languages.known} from={languages} picked={choices.languages} most={options.languages.count} onPick={(ids) => set({ languages: ids })} />
+            <Picks
+              label="Languages"
+              fixed={options.languages.known}
+              from={languages}
+              picked={choices.languages}
+              most={options.languages.count}
+              note={(id) => languages.find((lang) => lang.id === id)?.summary ?? options.languages.known.find((lang) => lang.id === id)?.summary ?? about.language(id)}
+              onPick={(ids) => set({ languages: ids })}
+            />
           </Ask>
         </Group>
       </div>

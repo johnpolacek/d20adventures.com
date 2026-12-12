@@ -16,6 +16,7 @@ import { Label } from "@d20/ui/label"
 import { Presence, Swap } from "@d20/ui/presence"
 import { siteLabel } from "@d20/ui/site"
 import { Textarea } from "@d20/ui/textarea"
+import { Tip } from "@d20/ui/tooltip"
 import { cn } from "@/lib/utils"
 import type { Arrival, Hero, HeroDraft } from "../runtime/heroes"
 import { HERO_SILHOUETTE } from "@d20/gm-core/host/figures"
@@ -743,17 +744,21 @@ function Labeled({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function Choice({ label, values, value, onPick }: { label: string; values: { id: string; name: string }[]; value: string; onPick: (id: string) => void }) {
+function Choice({ label, values, value, onPick }: { label: string; values: { id: string; name: string; summary?: string }[]; value: string; onPick: (id: string) => void }) {
+  const chosen = values.find((v) => v.id === value)
   return (
     <div>
       <div className={cn(siteLabel, "mb-2")}>{label}</div>
       <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
         {values.map((v) => (
-          <Option key={v.id} role="radio" aria-checked={v.id === value} active={v.id === value} onClick={() => onPick(v.id)}>
-            {v.name}
-          </Option>
+          <Tip key={v.id} label={v.summary}>
+            <Option role="radio" aria-checked={v.id === value} active={v.id === value} onClick={() => onPick(v.id)}>
+              {v.name}
+            </Option>
+          </Tip>
         ))}
       </div>
+      {chosen?.summary && <p className="mt-2 max-w-[68ch] font-sans text-xs leading-snug text-white/65">{chosen.summary}</p>}
     </div>
   )
 }

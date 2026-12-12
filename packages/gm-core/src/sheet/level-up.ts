@@ -51,9 +51,10 @@ export type Named = { id: string; name: string }
  * or Skilled's skills, sent as `featPicks.skills`. The engine holds no tool proficiencies, so Skilled gives skills.
  */
 export type FeatOffer = Named & {
+  summary?: string
   abilityScoreIncrease?: { from: AbilityId[]; choices: { count: number; amount: number }[]; maximum: number }
   spellPicks?: { spellLists: string[]; spellAbility: AbilityId[]; cantrips: number; spellLevel: number }
-  skillPicks?: { count: number; from: Named[] }
+  skillPicks?: { count: number; from: (Named & { summary?: string })[] }
 }
 
 /**
@@ -61,7 +62,7 @@ export type FeatOffer = Named & {
  * Circle of the Land's land names the spells it keeps prepared up to the level (`prepares`): one already prepared
  * leaves the list and is replaced.
  */
-export type ChoiceOffer = Named & { cantrips?: { count: number; from: Named[] }; prepares?: Named[] }
+export type ChoiceOffer = Named & { summary?: string; cantrips?: { count: number; from: (Named & { summary?: string })[] }; prepares?: Named[] }
 
 /**
  * An option of a feature that takes several (an Eldritch Invocation, a Metamagic option), with its prerequisite as
@@ -71,13 +72,14 @@ export type ChoiceOffer = Named & { cantrips?: { count: number; from: Named[] };
  * `book`: how many cantrips and level 1 spells it holds, and those it may, less those the hero already has.
  */
 export type PickOffer = Named & {
+  summary?: string
   /** A spell's level, for a feature whose picks are spells (Mystic Arcanum). */
   level?: number
   prerequisite?: { text: string; level?: number; option?: string }
   repeatable?: true
-  cantrips?: Named[]
-  feats?: Named[]
-  book?: { cantrips: number; rituals: number; from: (Named & { level: number })[] }
+  cantrips?: (Named & { summary?: string })[]
+  feats?: (Named & { summary?: string })[]
+  book?: { cantrips: number; rituals: number; from: (Named & { level: number; summary?: string })[] }
 }
 
 /**
@@ -85,7 +87,7 @@ export type PickOffer = Named & {
  * far, and whether one of those may be replaced at this level (Eldritch Invocations, Metamagic). A feature whose picks
  * are spells says the spell levels each pick may be, one entry a pick (`slots`): Mystic Arcanum's [[6], [7]] at 13.
  */
-export type PicksOffer = { feature: Named; count: number; picked: FeaturePick[]; replace: boolean; options: PickOffer[]; slots?: number[][] }
+export type PicksOffer = { feature: Named & { summary?: string }; count: number; picked: FeaturePick[]; replace: boolean; options: PickOffer[]; slots?: number[][] }
 
 /** What the next level asks of a hero, and from what. A key is present only when the level asks for it. */
 export type LevelUpOptions = {
