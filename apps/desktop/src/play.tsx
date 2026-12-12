@@ -33,6 +33,7 @@ import {
   setFalKey,
   setOpenAiConfig,
   suggest,
+  testHttpProvider,
   toggleFullscreen,
 } from "./bridge"
 import { partyOf } from "./carry"
@@ -85,11 +86,6 @@ export function DesktopGame() {
       if (pickedModels.claude) localStorage.setItem("gm-claude-model", pickedModels.claude)
     } catch {}
   }, [pickedModels])
-  const pickedModel = pickedModels[provider]
-  const pickGm = (p: string, model?: string) => {
-    setProvider(p)
-    if (model) setPickedModels((cur) => ({ ...cur, [p]: model }))
-  }
   // What each installed CLI runs as the GM. Each is asked once and answers in its own time, so a slow one holds up
   // no other. The last answers are kept, so the picker has them at once the next time the app opens.
   const [models, setModels] = useState<Record<string, GmModel>>(() => {
@@ -100,6 +96,13 @@ export function DesktopGame() {
     }
   })
   useEffect(() => localStorage.setItem("gm-models", JSON.stringify(models)), [models])
+  const rawPickedModel = pickedModels[provider]
+  const providerOptions = models[provider]?.options
+  const pickedModel = providerOptions?.length && rawPickedModel && !providerOptions.some((o) => o.value === rawPickedModel) ? undefined : rawPickedModel
+  const pickGm = (p: string, model?: string) => {
+    setProvider(p)
+    if (model) setPickedModels((cur) => ({ ...cur, [p]: model }))
+  }
   const askedModels = useRef(new Set<string>())
   useEffect(() => {
     for (const p of providers) {
@@ -367,11 +370,32 @@ export function DesktopGame() {
   const saveOpenAi = async (baseUrl: string, apiKey?: string, model?: string) => {
     const info = await setOpenAiConfig(baseUrl, apiKey, model)
     setOpenaiConfig(info)
+    setModels((cur) => {
+      const next = { ...cur }
+      delete next.openai
+      return next
+    })
+    setPickedModels((cur) => {
+      const next = { ...cur }
+      if (info.model) next.openai = info.model
+      else delete next.openai
+      return next
+    })
     await refreshProviders()
   }
   const removeOpenAi = async () => {
     const info = await clearOpenAiConfig()
     setOpenaiConfig(info)
+    setModels((cur) => {
+      const next = { ...cur }
+      delete next.openai
+      return next
+    })
+    setPickedModels((cur) => {
+      const next = { ...cur }
+      delete next.openai
+      return next
+    })
     await refreshProviders()
   }
   const inLobby = Boolean(hosting && hosted && !hosted.turn && screen === null)
@@ -543,6 +567,7 @@ export function DesktopGame() {
       // A hosted lobby has no turn yet, so it shows the hosted adventure's opening, not the one picked for a local game.
       fallbackEncounter={(hosting ? adventures.find((a) => a.id === hosted?.adventure.planId) : chosen)?.start}
       controls={hosting ? (c) => (c as { userId?: string }).userId === hosted?.userId && (c as { controlledBy?: string }).controlledBy !== "ai" : () => true}
+      observing={Boolean(hosting && hosted?.summary.watching)}
       status={
         hosting
           ? work?.queuedBehind
@@ -829,6 +854,7 @@ export function DesktopGame() {
                         openaiConfig={openaiConfig}
                         onSaveOpenAiConfig={saveOpenAi}
                         onClearOpenAiConfig={removeOpenAi}
+                        onTestProvider={testHttpProvider}
                         onRefreshProviders={() => void refreshProviders()}
                         onSaveFalKey={saveFalKey}
                         onClearFalKey={removeFalKey}
@@ -858,7 +884,7 @@ export function DesktopGame() {
                     {screen === "new" && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 text-center">
                         {!providers.length && (
-                          <p>Install Claude Code, Codex, Grok, or Antigravity — or start LM Studio / Ollama or add an OpenAI-compatible endpoint under Hosting.</p>
+                          <p>Install Claude Code, Codex, Grok, Antigravity, or OpenCode — or start LM Studio / Ollama or add an OpenAI-compatible endpoint under Hosting.</p>
                         )}
                         {adventures.length > 0 && (
                           <NewGame

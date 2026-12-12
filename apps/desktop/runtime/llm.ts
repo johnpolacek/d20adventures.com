@@ -2,7 +2,7 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs"
 import type { Llm } from "@d20/gm-core"
 import { z } from "zod"
 import { createSession } from "./sessions.mjs"
-import { isHttpProvider } from "./openai-compatible.mjs"
+import { cleanThought, extractJsonCandidates, isHttpProvider } from "./openai-compatible.mjs"
 import { desktopPatchSchema } from "./characters"
 
 export const SYSTEM = "You are the Game Master for D20 Adventures. Use only supplied fictional context. Do not use tools or host operations. Follow the requested output format exactly."
@@ -77,6 +77,8 @@ function recordSpend(usage?: Tokens) {
   const fresh = usage ? (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.output_tokens ?? 0) : 0
   appendFileSync(live.file, `${fresh}\n`)
 }
+export type AskOptions = { jsonSchema?: Record<string, unknown> }
+
 export function localLlm(
   provider: string,
   cwd: string,
@@ -84,14 +86,28 @@ export function localLlm(
   strict = true,
   model?: string,
   prewarm = true,
-  options: { effort?: string; onCall?: CallMeter; onSchema?: SchemaMeter; onReply?: ReplyMeter; dataDir?: string } = {}
+  options: {
+    effort?: string
+    onCall?: CallMeter
+    onSchema?: SchemaMeter
+    onReply?: ReplyMeter
+    dataDir?: string
+    env?: Record<string, string | undefined>
+    fetch?: typeof fetch
+    timeoutMs?: number
+  } = {}
 ) {
   type Session = ReturnType<typeof createSession>
   const open = new Set<Session>()
   let kept: Session | undefined
   let closed = false
   const start = () => {
-    const session = createSession(provider, cwd, SYSTEM, model, options.effort, { dataDir: options.dataDir })
+    const session = createSession(provider, cwd, SYSTEM, model, options.effort, {
+      dataDir: options.dataDir,
+      ...(options.env ? { env: options.env } : {}),
+      ...(options.fetch ? { fetch: options.fetch } : {}),
+      ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
+    })
     open.add(session)
     return session
   }
@@ -117,8 +133,8 @@ export function localLlm(
   // default so concurrent prompts do not thrash VRAM or stall decoding.
   const concurrency = perProcess.includes(provider) || provider === "openai" ? MAX_CLI_PROCESSES : 1
   const limit = limiter(concurrency)
-  const ask = (prompt: string) => limit(() => askOnce(prompt))
-  const askOnce = async (prompt: string) => {
+  const ask = (prompt: string, askOpts?: AskOptions) => limit(() => askOnce(prompt, askOpts))
+  const askOnce = async (prompt: string, askOpts?: AskOptions) => {
     let result
     // A session that failed stays failed, so it is replaced and the request tried once more.
     for (let attempt = 0; !result; attempt++) {
@@ -127,7 +143,7 @@ export function localLlm(
       const session = take()
       try {
         const started = Date.now()
-        const answer = await session.ask(prompt)
+        const answer = await (session as { ask: (p: string, o?: AskOptions) => Promise<{ text: string; failed?: boolean; usage?: Tokens }> }).ask(prompt, askOpts)
         const usage = (answer as { usage?: Tokens }).usage
         const ms = Date.now() - started
         const ran = session as { model?: string; effort?: string }
@@ -140,6 +156,8 @@ export function localLlm(
       } catch (error) {
         done(session)
         if (closed) throw new Error("closed")
+        // Fatal HTTP config/auth/offline/no-model errors are already user-facing and non-retryable.
+        if (error instanceof Error && (error as { fatal?: boolean }).fatal) throw error
         // The session's own reason goes with it: a failed lockdown or a timeout is not a usage limit.
         const reason = error instanceof Error && error.message !== "failed" ? ` (${error.message})` : ""
         if (attempt > 0) {
@@ -183,7 +201,7 @@ function trace(file: string, prompt: string, ms: number, usage?: Tokens, model?:
 export type ReplyMeter = (text: string, attempt: number) => void
 
 export function schemaLlm(
-  ask: (prompt: string) => Promise<string>,
+  ask: (prompt: string, options?: AskOptions) => Promise<string>,
   validatePatch?: (patch: { characterUpdates?: unknown }) => void,
   strict = true,
   onSchema?: SchemaMeter,
@@ -191,7 +209,8 @@ export function schemaLlm(
 ): Llm {
   return {
     async generateText({ prompt, system }) {
-      return { text: await ask(`${system ?? ""}\n${prompt}\nReturn only the requested prose.`) }
+      const raw = await ask(`${system ?? ""}\n${prompt}\nReturn only the requested prose.`)
+      return { text: cleanThought(raw) }
     },
     async generateObject({ schema, prompt, system }) {
       // Require the strict world-state contract before core validation.
@@ -202,15 +221,26 @@ export function schemaLlm(
       const jsonSchema = z.toJSONSchema(effective, { unrepresentable: "any" })
       let correction = ""
       for (let attempt = 0; attempt < 2; attempt++) {
-        const text = await ask(`${system ?? ""}\n${prompt}\nReturn only a JSON value matching this schema:\n${JSON.stringify(jsonSchema)}${correction}`)
+        const text = await ask(`${system ?? ""}\n${prompt}\nReturn only a JSON value matching this schema:\n${JSON.stringify(jsonSchema)}${correction}`, {
+          jsonSchema: jsonSchema as Record<string, unknown>,
+        })
         onReply?.(text, attempt)
         try {
-          const value = JSON.parse(text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, ""))
-          const parsed = effective.parse(value)
-          if (advancement) validatePatch?.(desktopPatchSchema.parse((parsed as { adventurePatch?: unknown }).adventurePatch ?? {}))
-          const object = schema.parse(parsed)
-          onSchema?.(attempt === 0)
-          return { object }
+          const candidates = extractJsonCandidates(text)
+          if (!candidates.length) throw new SyntaxError("Response did not contain valid JSON.")
+          let lastValidationError: unknown
+          for (const value of candidates) {
+            try {
+              const parsed = effective.parse(value)
+              if (advancement) validatePatch?.(desktopPatchSchema.parse((parsed as { adventurePatch?: unknown }).adventurePatch ?? {}))
+              const object = schema.parse(parsed)
+              onSchema?.(attempt === 0)
+              return { object }
+            } catch (candidateError) {
+              lastValidationError ??= candidateError
+            }
+          }
+          throw lastValidationError
         } catch (error) {
           if (attempt === 0) onSchema?.(false)
           if (attempt === 1) throw new Error("The GM returned an invalid response twice. Your saved progress is intact. Retry the action.")

@@ -38,6 +38,15 @@ function preview() {
       return game(args.command)
     }
     if (cmd === "model_command") return process.env.D20_PREVIEW_GM ? game({ kind: "model", provider: args?.provider }) : { model: {} }
+    if (cmd === "test_provider_command")
+      return game({
+        kind: "testProvider",
+        provider: args?.provider ?? "openai",
+        baseUrl: args?.baseUrl ?? undefined,
+        apiKey: args?.apiKey ?? undefined,
+        model: args?.model ?? undefined,
+      })
+    if (cmd === "openai_config_info") return { configured: false, baseUrl: null, model: null, hasApiKey: false }
     if (cmd === "account_info") return { required: Boolean(process.env.D20_REQUIRE_ACCOUNT), linked: false }
     if (cmd === "account_command") return { account: { linked: false } }
     if (cmd === "host_running") return { adventureId: null, event: null }

@@ -281,7 +281,17 @@ fn set_openai_config(
     model: Option<String>,
 ) -> Result<Value, String> {
     let url = base_url.trim().trim_end_matches('/');
-    if !(url.starts_with("http://") || url.starts_with("https://")) || url.len() > 512 || url.contains(['\n', '\r']) {
+    let host_ok = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))
+        .is_some_and(|rest| {
+            let host = rest.split('/').next().unwrap_or_default();
+            !host.is_empty() && !host.starts_with(':') && !host.starts_with('.')
+        });
+    if !host_ok
+        || url.len() > 512
+        || url.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
         return Err("Enter a valid http:// or https:// base URL (for example https://api.openai.com/v1).".into());
     }
     let key = api_key
@@ -382,6 +392,27 @@ async fn model_command(app: tauri::AppHandle, provider: String) -> Result<Value,
     run_runtime(
         &app,
         &serde_json::json!({ "kind": "model", "provider": provider }),
+    )
+    .await
+}
+// Connection test for LM Studio, Ollama, or a custom OpenAI-compatible endpoint. Skips the game lock.
+#[tauri::command]
+async fn test_provider_command(
+    app: tauri::AppHandle,
+    provider: String,
+    base_url: Option<String>,
+    api_key: Option<String>,
+    model: Option<String>,
+) -> Result<Value, String> {
+    run_runtime(
+        &app,
+        &serde_json::json!({
+            "kind": "testProvider",
+            "provider": provider,
+            "baseUrl": base_url,
+            "apiKey": api_key,
+            "model": model,
+        }),
     )
     .await
 }
@@ -535,11 +566,11 @@ async fn host_running(worker: tauri::State<'_, HostWorker>) -> Result<Value, Str
     let event = worker.1.lock().unwrap().clone();
     Ok(serde_json::json!({ "adventureId": id, "event": event }))
 }
-// Playing needs a linked account (owner, 2026-10-08). Development builds skip that unless D20_REQUIRE_ACCOUNT is set,
-// so local playtests and checks keep working without the website.
+// Solo local play needs no account; hosting multiplayer games, feedback, and store downloads check for a linked
+// account on demand. Set D20_REQUIRE_ACCOUNT to enforce the startup account gate.
 #[tauri::command]
 fn account_info(app: tauri::AppHandle) -> Value {
-    let required = !cfg!(debug_assertions) || std::env::var_os("D20_REQUIRE_ACCOUNT").is_some();
+    let required = std::env::var_os("D20_REQUIRE_ACCOUNT").is_some();
     let linked = read_token(&app).is_some();
     let site = site_url();
     serde_json::json!({
@@ -858,6 +889,7 @@ fn main() {
             files_command,
             files_host,
             model_command,
+            test_provider_command,
             account_command,
             host_command,
             host_start,

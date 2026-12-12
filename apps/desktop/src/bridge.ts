@@ -65,6 +65,24 @@ export const openaiConfigInfo = () => invoke<OpenAiConfigInfo>("openai_config_in
 export const setOpenAiConfig = (baseUrl: string, apiKey?: string, model?: string) =>
   invoke<OpenAiConfigInfo>("set_openai_config", { baseUrl, apiKey: apiKey?.trim() || null, model: model?.trim() || null })
 export const clearOpenAiConfig = () => invoke<OpenAiConfigInfo>("clear_openai_config")
+export type HttpProviderTestResult = {
+  ok: boolean
+  code?: string
+  provider?: string
+  baseUrl?: string
+  model?: string
+  models?: string[]
+  modelCount?: number
+  warning?: string
+  error?: string
+}
+export const testHttpProvider = (input: { provider: "lmstudio" | "ollama" | "openai"; baseUrl?: string; apiKey?: string; model?: string }) =>
+  invoke<HttpProviderTestResult>("test_provider_command", {
+    provider: input.provider,
+    baseUrl: input.baseUrl?.trim() || null,
+    apiKey: input.apiKey?.trim() || null,
+    model: input.model?.trim() || null,
+  })
 // Hosting a website game. Rust adds the token, and runs the host worker that does the GM's jobs.
 type HostRequest = HostCommand extends infer C ? (C extends { token?: string } ? Omit<C, "token" | "falKeyConfigured"> : never) : never
 export const host = (command: HostRequest) => invoke<HostResponse>("host_command", { command })

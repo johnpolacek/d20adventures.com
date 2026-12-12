@@ -1,13 +1,18 @@
 import assert from "node:assert/strict"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
 import {
   asModelList,
+  chatUrlOf,
   cleanThought,
   configFileName,
+  extractJsonCandidates,
+  extractJsonValue,
   fetchModelCatalog,
+  isNonChatModel,
   loadConfigFits,
   loops,
   normalizeOpenAiUsage,
@@ -16,8 +21,47 @@ import {
   probeHttpProviders,
   readOpenAiConfig,
   recommendedSampling,
+  rootUrlOf,
+  stripTrailingCommas,
+  testHttpEndpoint,
+  validateBaseUrl,
 } from "./openai-compatible.mjs"
 import { createSession } from "./sessions.mjs"
+
+function startMockServer(handler) {
+  return new Promise((resolve, reject) => {
+    const server = createServer((req, res) => {
+      let body = ""
+      req.on("data", (chunk) => {
+        body += chunk
+      })
+      req.on("end", () => {
+        Promise.resolve(handler(req, res, body)).catch((err) => {
+          if (!res.headersSent) {
+            res.statusCode = 500
+            res.end(String(err))
+          }
+        })
+      })
+    })
+    server.on("error", reject)
+    server.listen(0, "127.0.0.1", () => {
+      const addr = server.address()
+      resolve({
+        baseUrl: `http://127.0.0.1:${addr.port}/v1`,
+        rootUrl: `http://127.0.0.1:${addr.port}`,
+        close: () => new Promise((done) => server.close(done)),
+      })
+    })
+  })
+}
+
+async function closedLocalUrl() {
+  const srv = await startMockServer((_req, res) => res.end("ok"))
+  const url = srv.baseUrl
+  await srv.close()
+  return url
+}
 
 test("asModelList parses LM Studio native, OpenAI /v1/models, and Ollama /api/tags", () => {
   const lm = asModelList({
@@ -43,21 +87,64 @@ test("asModelList parses LM Studio native, OpenAI /v1/models, and Ollama /api/ta
   )
 })
 
-test("pickSingleChatModel skips embeddings/encoders and prefers loaded chat models", () => {
+test("pickSingleChatModel skips embeddings, encoders, audio/image models, and prefers loaded chat models", () => {
   const models = [
     { id: "nomic-embed-text", type: "embeddings", loaded: true },
     { id: "modern-bert-classifier", architecture: "modern-bert", loaded: true },
+    { id: "whisper-1", loaded: true },
+    { id: "dall-e-3", loaded: true },
+    { id: "tts-1-hd", loaded: true },
+    { id: "omni-moderation-latest", loaded: true },
     { id: "qwen3-32b", type: "llm", loaded: false },
     { id: "gemma-4-12b", type: "llm", loaded: true },
   ]
+  assert.equal(isNonChatModel({ id: "whisper-1" }), true)
+  assert.equal(isNonChatModel({ id: "gpt-4.1-mini" }), false)
   assert.equal(pickSingleChatModel(models), "gemma-4-12b")
   assert.equal(pickSingleChatModel(models, "qwen3-32b"), "qwen3-32b")
 })
 
-test("cleanThought strips inline reasoning channels without corrupting JSON answers", () => {
+test("validateBaseUrl, rootUrlOf, and chatUrlOf normalize valid URLs and reject malformed ones", () => {
+  assert.equal(validateBaseUrl("https://api.openai.com/v1/"), "https://api.openai.com/v1")
+  assert.equal(rootUrlOf("https://api.openai.com/v1/chat/completions"), "https://api.openai.com")
+  assert.equal(chatUrlOf("https://api.openai.com/v1/chat/completions"), "https://api.openai.com/v1/chat/completions")
+  assert.equal(chatUrlOf("http://127.0.0.1:11434/v1/"), "http://127.0.0.1:11434/v1/chat/completions")
+
+  for (const bad of ["", "not-a-url", "ftp://example.com/v1", "http://", "https://api.openai.com/v1\nX: y", "https://api example.com/v1"]) {
+    assert.throws(() => validateBaseUrl(bad), (err) => err?.code === "bad_url" && err?.fatal === true)
+  }
+})
+
+test("cleanThought strips inline reasoning channels, case variants, and orphan closing tags", () => {
   assert.equal(cleanThought('<think>weighing options</think>\n{"ok":true}'), '{"ok":true}')
+  assert.equal(cleanThought('<THINK>checking dc</THINK>\n{"ok":true}'), '{"ok":true}')
+  assert.equal(cleanThought('<reasoning>step 1</reasoning>Ready.'), "Ready.")
   assert.equal(cleanThought('<|channel>thought\nchecking rules\n<channel|>The door opens.'), "The door opens.")
   assert.equal(cleanThought("<|channel|>analysis<|message|>thinking<|end|>Ready."), "Ready.")
+  // Chat templates often prefill `<think>`, leaving only `</think>` in the model completion.
+  assert.equal(cleanThought('Let me check the DC first.\n</think>\n{"requiresRoll":true}'), '{"requiresRoll":true}')
+  // Unclosed thought with no answer yields empty string.
+  assert.equal(cleanThought("<think>still thinking without finishing"), "")
+})
+
+test("extractJsonValue and extractJsonCandidates recover JSON from think tags, fences, prose, and trailing commas", () => {
+  assert.deepEqual(extractJsonValue('<think>drafting</think>\n```json\n{"narration":"The gate opens.","dc":12,}\n```'), {
+    narration: "The gate opens.",
+    dc: 12,
+  })
+  assert.deepEqual(
+    extractJsonValue('Here is the result:\n```json\n{"say":"Wait, \\"hold {on}\\", she said.","items":["key",]}\n```\nHope this helps!'),
+    {
+      say: 'Wait, "hold {on}", she said.',
+      items: ["key"],
+    }
+  )
+  assert.deepEqual(extractJsonValue('Sure! {"ok":true,"n":2} Let me know if you need more.'), { ok: true, n: 2 })
+  const multi = extractJsonCandidates('Example:\n```json\n{"wrong":1}\n```\nFinal answer:\n```json\n{"right":2}\n```')
+  assert.deepEqual(multi[0], { right: 2 })
+  assert.deepEqual(multi[1], { wrong: 1 })
+  assert.equal(stripTrailingCommas('{"a":"keep, }", "b":[1, 2, ],}'), '{"a":"keep, }", "b":[1, 2 ]}')
+  assert.throws(() => extractJsonValue("<think>only thoughts"), SyntaxError)
 })
 
 test("loops detects stuck repeating tails and leaves normal prose untouched", () => {
@@ -183,5 +270,166 @@ test("probeHttpProviders detects running LM Studio / Ollama and configured OpenA
     assert.equal(catalog[0]?.id, "gemma-4-12b")
   } finally {
     rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("testHttpEndpoint reports clear diagnostics for bad URL, offline server, missing/invalid key, and empty model list", async () => {
+  // 1. Bad URL
+  const bad = await testHttpEndpoint({ provider: "openai", baseUrl: "not-a-url" })
+  assert.equal(bad.ok, false)
+  assert.equal(bad.code, "bad_url")
+  assert.match(bad.error, /http:\/\/ or https:\/\//i)
+
+  // 2. Offline server (closed local port)
+  const deadUrl = await closedLocalUrl()
+  const offlineOllama = await testHttpEndpoint({ provider: "ollama", env: { D20_OLLAMA_URL: deadUrl }, timeoutMs: 500 })
+  assert.equal(offlineOllama.ok, false)
+  assert.equal(offlineOllama.code, "offline")
+  assert.match(offlineOllama.error, /Ollama is not running/i)
+
+  const offlineOpenAi = await testHttpEndpoint({ provider: "openai", baseUrl: deadUrl, timeoutMs: 500 })
+  assert.equal(offlineOpenAi.ok, false)
+  assert.equal(offlineOpenAi.code, "offline")
+  assert.match(offlineOpenAi.error, /Could not reach/i)
+
+  // 3. Auth failure: missing key vs invalid key
+  const authServer = await startMockServer((req, res) => {
+    if (req.headers.authorization !== "Bearer sk-good") {
+      res.writeHead(401, { "content-type": "application/json" })
+      res.end(JSON.stringify({ error: { message: "Incorrect API key provided" } }))
+      return
+    }
+    res.writeHead(200, { "content-type": "application/json" })
+    res.end(JSON.stringify({ data: [{ id: "gpt-4.1-mini" }, { id: "text-embedding-3-small" }] }))
+  })
+  try {
+    const missingKey = await testHttpEndpoint({ provider: "openai", baseUrl: authServer.baseUrl })
+    assert.equal(missingKey.ok, false)
+    assert.equal(missingKey.code, "auth_error")
+    assert.match(missingKey.error, /Authentication required/i)
+
+    const badKey = await testHttpEndpoint({ provider: "openai", baseUrl: authServer.baseUrl, apiKey: "sk-wrong" })
+    assert.equal(badKey.ok, false)
+    assert.equal(badKey.code, "auth_error")
+    assert.match(badKey.error, /API key rejected.*Incorrect API key/i)
+
+    // Saved config in dataDir (no raw key passed directly)
+    const dir = mkdtempSync(join(tmpdir(), "d20-test-ep-"))
+    try {
+      writeFileSync(join(dir, "openai-provider.json"), JSON.stringify({ baseUrl: authServer.baseUrl, apiKey: "sk-good" }))
+      const ok = await testHttpEndpoint({ provider: "openai", dataDir: dir, env: {} })
+      assert.equal(ok.ok, true)
+      assert.equal(ok.model, "gpt-4.1-mini")
+      assert.equal(ok.modelCount, 1)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  } finally {
+    await authServer.close()
+  }
+
+  // 4. Online server with only embedding models (no chat models loaded)
+  const emptyServer = await startMockServer((req, res) => {
+    res.writeHead(200, { "content-type": "application/json" })
+    if (req.url === "/api/tags") {
+      res.end(JSON.stringify({ models: [{ name: "nomic-embed-text:latest" }] }))
+      return
+    }
+    res.end(JSON.stringify({ data: [{ id: "nomic-embed-text:latest" }] }))
+  })
+  try {
+    const noChat = await testHttpEndpoint({ provider: "ollama", env: { D20_OLLAMA_URL: emptyServer.baseUrl } })
+    assert.equal(noChat.ok, false)
+    assert.equal(noChat.code, "no_models")
+    assert.match(noChat.error, /only embedding\/non-chat models/i)
+  } finally {
+    await emptyServer.close()
+  }
+
+  // 5. Proxy that returns 404 on /models but user configured an explicit model id
+  const noModelsEndpoint = await startMockServer((_req, res) => {
+    res.writeHead(404, { "content-type": "application/json" })
+    res.end(JSON.stringify({ error: "Not found" }))
+  })
+  try {
+    const okWithWarning = await testHttpEndpoint({ provider: "openai", baseUrl: noModelsEndpoint.baseUrl, apiKey: "sk-1", model: "my-custom-gm" })
+    assert.equal(okWithWarning.ok, true)
+    assert.equal(okWithWarning.model, "my-custom-gm")
+    assert.match(okWithWarning.warning ?? "", /did not expose \/models/i)
+  } finally {
+    await noModelsEndpoint.close()
+  }
+})
+
+test("OpenAiCompatibleSession over real mock HTTP downgrades response_format, handles SSE without trailing newline, and fails fast on 401", async () => {
+  const seen = []
+  let authFailCount = 0
+  const server = await startMockServer((req, res, rawBody) => {
+    const body = rawBody ? JSON.parse(rawBody) : null
+    if (req.url === "/v1/models") {
+      res.writeHead(200, { "content-type": "application/json" })
+      res.end(JSON.stringify({ data: [{ id: "local-gm-14b" }] }))
+      return
+    }
+    if (req.url !== "/v1/chat/completions") {
+      res.writeHead(404)
+      res.end()
+      return
+    }
+    if (req.headers.authorization === "Bearer sk-invalid") {
+      authFailCount++
+      res.writeHead(401, { "content-type": "application/json" })
+      res.end(JSON.stringify({ error: { message: "Invalid token" } }))
+      return
+    }
+    seen.push(body)
+    if (body?.response_format?.type === "json_schema") {
+      res.writeHead(400, { "content-type": "application/json" })
+      res.end(JSON.stringify({ error: { message: "response_format json_schema is not supported by this model" } }))
+      return
+    }
+    if (body?.response_format?.type === "json_object") {
+      res.writeHead(400, { "content-type": "application/json" })
+      res.end(JSON.stringify({ error: { message: "response_format json_object is unsupported" } }))
+      return
+    }
+    if (body?.stream_options) {
+      res.writeHead(400, { "content-type": "application/json" })
+      res.end(JSON.stringify({ error: { message: "Unknown field: stream_options" } }))
+      return
+    }
+    res.writeHead(200, { "content-type": "text/event-stream" })
+    // Deliberately omit trailing newline on the final SSE data frame.
+    res.end('data: {"model":"local-gm-14b","choices":[{"delta":{"reasoning":"checking rules","content":"<think>hmm</think>{\\"ok\\":true}"}}]}')
+  })
+
+  try {
+    const session = new OpenAiCompatibleSession("ollama", process.cwd(), "Be the GM.", undefined, undefined, {
+      env: { D20_OLLAMA_URL: server.rootUrl },
+    })
+    const first = await session.ask("Reply in JSON.", { jsonSchema: { type: "object", properties: { ok: { type: "boolean" } } } })
+    assert.equal(first.text, '{"ok":true}')
+    assert.equal(session.model, "local-gm-14b")
+    assert.equal(seen.length, 4) // json_schema -> json_object -> drop stream_options -> ok
+    assert.equal(seen[0].response_format?.type, "json_schema")
+    assert.equal(seen[1].response_format?.type, "json_object")
+    assert.equal("response_format" in seen[2], false)
+    assert.equal("stream_options" in seen[3], false)
+
+    // Subsequent call remembers downgraded capabilities and succeeds in 1 request.
+    const second = await session.ask("Second turn.", { jsonSchema: { type: "object" } })
+    assert.equal(second.text, '{"ok":true}')
+    assert.equal(seen.length, 5)
+    session.close()
+
+    // 401 must fail fast in 1 HTTP attempt (no retry storm).
+    const badAuthSession = new OpenAiCompatibleSession("openai", process.cwd(), "", "local-gm-14b", undefined, {
+      endpoint: { provider: "openai", baseUrl: server.baseUrl, apiKey: "sk-invalid", isLmStudio: false },
+    })
+    await assert.rejects(() => badAuthSession.ask("Hello"), /API key rejected.*Invalid token/i)
+    assert.equal(authFailCount, 1)
+    badAuthSession.close()
+  } finally {
+    await server.close()
   }
 })

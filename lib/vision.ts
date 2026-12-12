@@ -721,14 +721,14 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Bring Your Own AI",
-        note: "The desktop app runs Claude, Codex, Grok, Antigravity or OpenCode as the game master, with model selection and D20 Bench playthrough coverage across providers.",
+        note: "The desktop app runs Claude, Codex, Grok, Antigravity, OpenCode, any OpenAI-compatible API endpoint, or local Ollama and LM Studio models as the game master, with model selection and solo play needing no account.",
         milestones: [
           yes("Several AI CLIs supported", 3),
           yes("Pick the game master’s AI when starting a game"),
           yes("Pick a model on every provider"),
           yes("A full playthrough checked on every provider", 3),
-          no("Any API key or OpenAI-compatible endpoint, not only CLIs", 3),
-          no("A local model, with no account needed", 8),
+          yes("Any API key or OpenAI-compatible endpoint, not only CLIs", 3),
+          yes("A local model, with no account needed", 8),
         ],
       },
     ],

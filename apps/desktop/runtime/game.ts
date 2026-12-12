@@ -382,7 +382,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
       store.replace({
         version: 1,
         provider: command.provider,
-        ...((command.provider === "claude" || command.provider === "antigravity" || command.provider === "opencode") && command.model ? { model: command.model } : {}),
+        ...(["claude", "antigravity", "opencode", "lmstudio", "ollama", "openai"].includes(command.provider) && command.model ? { model: command.model } : {}),
         rolls: {},
         figures: party.figures,
         painted: party.painted,

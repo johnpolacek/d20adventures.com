@@ -17,7 +17,7 @@ import type { HostedSummary } from "../../../lib/host/server"
 import type { AdventureInfo } from "../runtime/game"
 import type { Hero } from "../runtime/heroes"
 import type { SaveSummary } from "../runtime/store"
-import type { OpenAiConfigInfo } from "./bridge"
+import type { HttpProviderTestResult, OpenAiConfigInfo } from "./bridge"
 import { PROD_SITE_URL, siteHostLabel } from "./site"
 import { type FigureArt, STOCK_FIGURES } from "./figures"
 import { fittingModel, gpuMemory, LOCAL_GM_TIERS } from "./gpu-memory"
@@ -623,7 +623,7 @@ function NoHeroes(props: { busy: boolean; canCreate: boolean; onCreate: () => vo
       <Button variant="epic" disabled={props.busy || !props.canCreate} onClick={props.onCreate}>
         Create New Character
       </Button>
-      {!props.canCreate && <p className="text-sm text-white/60">Install and sign in to Claude Code, Codex, Grok, or Antigravity.</p>}
+      {!props.canCreate && <p className="text-sm text-white/60">Install Claude Code, Codex, Grok, Antigravity, or OpenCode — or start LM Studio / Ollama or add an OpenAI-compatible endpoint under Hosting.</p>}
     </section>
   )
 }
@@ -649,7 +649,7 @@ export function CharactersPage(props: {
           <Button variant="epic" disabled={props.busy || !props.canCreate} onClick={props.onCreate}>
             Create New Character
           </Button>
-          {!props.canCreate && <p className="text-sm text-white/70">Install and sign in to Claude Code, Codex, Grok, or Antigravity.</p>}
+          {!props.canCreate && <p className="text-sm text-white/70">Install Claude Code, Codex, Grok, Antigravity, or OpenCode — or start LM Studio / Ollama or add an OpenAI-compatible endpoint under Hosting.</p>}
         </div>
       )}
       {rows.length > 0 && (
@@ -724,12 +724,30 @@ export function CharactersPage(props: {
 }
 
 // Explore opens the setting's page on the website.
+function validateEndpointDraftUrl(raw: string): string | null {
+  const clean = raw.trim()
+  if (!clean) return "Enter an http:// or https:// base URL (for example https://api.openai.com/v1)."
+  if (clean.length > 512 || /[\s\u0000-\u001f]/.test(clean)) {
+    return "Invalid endpoint URL. Remove spaces or line breaks and use http:// or https://."
+  }
+  try {
+    const parsed = new URL(clean)
+    if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || !parsed.hostname) {
+      return "Invalid endpoint URL. Enter a full http:// or https:// URL (for example https://api.openai.com/v1)."
+    }
+    return null
+  } catch {
+    return "Invalid endpoint URL. Enter a full http:// or https:// URL (for example https://api.openai.com/v1)."
+  }
+}
+
 export function HostingPage(props: {
   providers?: string[]
   capabilities?: HostFigureCapabilities | null
   openaiConfig?: OpenAiConfigInfo | null
   onSaveOpenAiConfig?: (baseUrl: string, apiKey?: string, model?: string) => Promise<void>
   onClearOpenAiConfig?: () => Promise<void>
+  onTestProvider?: (input: { provider: "lmstudio" | "ollama" | "openai"; baseUrl?: string; apiKey?: string; model?: string }) => Promise<HttpProviderTestResult>
   onRefreshProviders?: () => void
   onSaveFalKey?: (key: string) => Promise<void>
   onClearFalKey?: () => Promise<void>
@@ -750,6 +768,8 @@ export function HostingPage(props: {
   const [modelDraft, setModelDraft] = useState("")
   const [savingOpenAi, setSavingOpenAi] = useState(false)
   const [openAiError, setOpenAiError] = useState<string | null>(null)
+  const [testingProvider, setTestingProvider] = useState<"lmstudio" | "ollama" | "openai" | null>(null)
+  const [testResults, setTestResults] = useState<Partial<Record<"lmstudio" | "ollama" | "openai", HttpProviderTestResult>>>({})
   const [gpu] = useState(() => gpuMemory())
   const recommendedTier = fittingModel(LOCAL_GM_TIERS, gpu)
   const [copiedPrompt, setCopiedPrompt] = useState(false)
@@ -758,11 +778,49 @@ export function HostingPage(props: {
   const hasLmStudio = Boolean(props.providers?.includes("lmstudio"))
   const hasOllama = Boolean(props.providers?.includes("ollama"))
   const openai = props.openaiConfig
+  const testEndpoint = async (provider: "lmstudio" | "ollama" | "openai", draft?: { baseUrl?: string; apiKey?: string; model?: string }) => {
+    if (!props.onTestProvider) return
+    if (provider === "openai" && draft?.baseUrl !== undefined) {
+      const bad = validateEndpointDraftUrl(draft.baseUrl)
+      if (bad) {
+        setOpenAiError(bad)
+        setTestResults((cur) => ({ ...cur, openai: undefined }))
+        return
+      }
+      setOpenAiError(null)
+    }
+    setTestingProvider(provider)
+    try {
+      const res = await props.onTestProvider({
+        provider,
+        ...(draft?.baseUrl ? { baseUrl: draft.baseUrl.trim() } : {}),
+        ...(draft?.apiKey ? { apiKey: draft.apiKey.trim() } : {}),
+        ...(draft?.model ? { model: draft.model.trim() } : {}),
+      })
+      setTestResults((cur) => ({ ...cur, [provider]: res }))
+      if (res.ok && ((provider === "lmstudio" && !hasLmStudio) || (provider === "ollama" && !hasOllama))) {
+        props.onRefreshProviders?.()
+      }
+    } catch (e) {
+      setTestResults((cur) => ({
+        ...cur,
+        [provider]: { ok: false, error: e instanceof Error ? e.message : String(e) },
+      }))
+    } finally {
+      setTestingProvider(null)
+    }
+  }
   const saveEndpoint = async () => {
     const trimmed = baseUrlDraft.trim()
-    if (!trimmed || !props.onSaveOpenAiConfig) return
+    const bad = validateEndpointDraftUrl(trimmed)
+    if (bad) {
+      setOpenAiError(bad)
+      return
+    }
+    if (!props.onSaveOpenAiConfig) return
     setSavingOpenAi(true)
     setOpenAiError(null)
+    setTestResults((cur) => ({ ...cur, openai: undefined }))
     try {
       await props.onSaveOpenAiConfig(trimmed, apiKeyDraft.trim() || undefined, modelDraft.trim() || undefined)
       setBaseUrlDraft("")
@@ -778,6 +836,7 @@ export function HostingPage(props: {
     if (!props.onClearOpenAiConfig) return
     setSavingOpenAi(true)
     setOpenAiError(null)
+    setTestResults((cur) => ({ ...cur, openai: undefined }))
     try {
       await props.onClearOpenAiConfig()
     } catch (e) {
@@ -829,6 +888,22 @@ export function HostingPage(props: {
       {ok ? yes : no}
     </span>
   )
+  const renderTestStatus = (result: HttpProviderTestResult | undefined) => {
+    if (!result) return null
+    if (result.ok) {
+      const countText = typeof result.modelCount === "number" ? ` · ${result.modelCount} chat ${result.modelCount === 1 ? "model" : "models"}` : ""
+      return (
+        <div className="space-y-0.5 font-sans text-xs">
+          <p className="text-[#d9ebb9]">
+            Connected{result.model ? ` · ${result.model}` : ""}
+            {countText}
+          </p>
+          {result.warning && <p className="text-accent-200">{result.warning}</p>}
+        </div>
+      )
+    }
+    return <p className="font-sans text-xs text-red-300">{result.error ?? "Connection test failed."}</p>
+  }
   return (
     <PageShell title="Hosting">
       {props.site && (
@@ -893,19 +968,39 @@ export function HostingPage(props: {
               {badge(Boolean(recommendedTier), recommendedTier?.label ?? "Fit", "Low VRAM")}
             </div>
           )}
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
-            <div className="min-w-0">
-              <div className="font-display text-base text-white">LM Studio (local, no account)</div>
-              <div className="font-sans text-xs text-white/60">Auto-detected at http://127.0.0.1:1234/v1 when its local server is running.</div>
+          <div className="space-y-2 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-display text-base text-white">LM Studio (local, no account)</div>
+                <div className="font-sans text-xs text-white/60">Auto-detected at http://127.0.0.1:1234/v1 when its local server is running.</div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {props.onTestProvider && (
+                  <Button variant="outline" size="xs" type="button" disabled={testingProvider !== null} onClick={() => void testEndpoint("lmstudio")}>
+                    {testingProvider === "lmstudio" ? "Testing…" : "Test"}
+                  </Button>
+                )}
+                {badge(hasLmStudio, "Running", "Not running")}
+              </div>
             </div>
-            {badge(hasLmStudio, "Running", "Not running")}
+            {renderTestStatus(testResults.lmstudio)}
           </div>
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
-            <div className="min-w-0">
-              <div className="font-display text-base text-white">Ollama (local, no account)</div>
-              <div className="font-sans text-xs text-white/60">Auto-detected at http://127.0.0.1:11434/v1 when Ollama is running with a chat model.</div>
+          <div className="space-y-2 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-display text-base text-white">Ollama (local, no account)</div>
+                <div className="font-sans text-xs text-white/60">Auto-detected at http://127.0.0.1:11434/v1 when Ollama is running with a chat model.</div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {props.onTestProvider && (
+                  <Button variant="outline" size="xs" type="button" disabled={testingProvider !== null} onClick={() => void testEndpoint("ollama")}>
+                    {testingProvider === "ollama" ? "Testing…" : "Test"}
+                  </Button>
+                )}
+                {badge(hasOllama, "Running", "Not running")}
+              </div>
             </div>
-            {badge(hasOllama, "Running", "Not running")}
+            {renderTestStatus(testResults.ollama)}
           </div>
           <div className="space-y-2.5 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
             <div className="flex items-center justify-between gap-3">
@@ -920,27 +1015,37 @@ export function HostingPage(props: {
               {badge(Boolean(openai?.configured), "Saved", "Not set")}
             </div>
             {openai?.configured ? (
-              <div className="flex items-center justify-end">
-                <Button variant="outline" size="xs" type="button" disabled={savingOpenAi} onClick={() => void clearEndpoint()}>
+              <div className="flex items-center justify-end gap-2">
+                {props.onTestProvider && (
+                  <Button variant="outline" size="xs" type="button" disabled={savingOpenAi || testingProvider !== null} onClick={() => void testEndpoint("openai")}>
+                    {testingProvider === "openai" ? "Testing…" : "Test connection"}
+                  </Button>
+                )}
+                <Button variant="outline" size="xs" type="button" disabled={savingOpenAi || testingProvider !== null} onClick={() => void clearEndpoint()}>
                   Remove endpoint
                 </Button>
               </div>
             ) : (
               props.onSaveOpenAiConfig && (
                 <form
-                  className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"
+                  noValidate
+                  className="grid gap-2 sm:grid-cols-[1fr_1fr_auto_auto]"
                   onSubmit={(e) => {
                     e.preventDefault()
                     void saveEndpoint()
                   }}
                 >
                   <Input
-                    type="url"
+                    type="text"
+                    inputMode="url"
                     value={baseUrlDraft}
-                    onChange={(e) => setBaseUrlDraft(e.target.value)}
+                    onChange={(e) => {
+                      setBaseUrlDraft(e.target.value)
+                      setOpenAiError(null)
+                    }}
                     placeholder="https://api.openai.com/v1"
                     aria-label="OpenAI-compatible base URL"
-                    className="h-8 text-xs sm:col-span-3"
+                    className="h-8 text-xs sm:col-span-4"
                   />
                   <Input
                     type="password"
@@ -958,13 +1063,25 @@ export function HostingPage(props: {
                     aria-label="OpenAI-compatible model id"
                     className="h-8 text-xs"
                   />
-                  <Button variant="primary" size="xs" type="submit" disabled={savingOpenAi || !baseUrlDraft.trim()}>
+                  {props.onTestProvider && (
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      type="button"
+                      disabled={savingOpenAi || testingProvider !== null || !baseUrlDraft.trim()}
+                      onClick={() => void testEndpoint("openai", { baseUrl: baseUrlDraft, apiKey: apiKeyDraft, model: modelDraft })}
+                    >
+                      {testingProvider === "openai" ? "Testing…" : "Test connection"}
+                    </Button>
+                  )}
+                  <Button variant="primary" size="xs" type="submit" disabled={savingOpenAi || testingProvider !== null || !baseUrlDraft.trim()}>
                     Save endpoint
                   </Button>
                 </form>
               )
             )}
             {openAiError && <p className="font-sans text-xs text-red-300">{openAiError}</p>}
+            {renderTestStatus(testResults.openai)}
           </div>
         </div>
       </section>

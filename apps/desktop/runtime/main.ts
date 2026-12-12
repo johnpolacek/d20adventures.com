@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { createInterface } from "node:readline"
 import { locate } from "./cli.mjs"
-import { probeHttpProviders } from "./openai-compatible.mjs"
+import { probeHttpProviders, testHttpEndpoint } from "./openai-compatible.mjs"
 import { describeModel } from "./sessions.mjs"
 import { accountCommand, accountCommandSchema } from "./account"
 import { applyCharacterUpdates } from "./characters"
@@ -102,6 +102,19 @@ async function main() {
       // no prompt. Empty when missing, will not say, or takes too long.
       if (input?.kind === "model") {
         process.stdout.write(`${JSON.stringify({ model: await describeModel(String(input.provider), scratch, 10000, { dataDir: dirname(savePath) }).catch(() => ({})) })}\n`)
+        return
+      }
+      // Connection test for local (LM Studio / Ollama) or custom OpenAI-compatible endpoints.
+      // Runs outside the game lock and never writes to the save.
+      if (input?.kind === "testProvider") {
+        const result = await testHttpEndpoint({
+          provider: typeof input.provider === "string" ? input.provider : "openai",
+          baseUrl: typeof input.baseUrl === "string" ? input.baseUrl : undefined,
+          apiKey: typeof input.apiKey === "string" ? input.apiKey : undefined,
+          model: typeof input.model === "string" ? input.model : undefined,
+          dataDir: dirname(savePath),
+        })
+        process.stdout.write(`${JSON.stringify(result)}\n`)
         return
       }
       // Creator playtester commands run against isolated scratch saves under <dataDir>/playtests/ and local

@@ -123,7 +123,7 @@ export function NewGame(props: {
   const lockedInfo = info ? undefined : props.locked.find((a) => a.id === props.adventure)
   const [min, max] = info?.players ?? [1, 1]
   const canInvite = Boolean(props.onHost)
-  const defaultOpen = Boolean(canInvite && info?.options && !props.carried?.length)
+  const defaultOpen = Boolean(canInvite && props.linked === true && info?.options && !props.carried?.length)
   const seatsFor = (n: number) => Array.from({ length: Math.max(0, n) }, (_, i): Seat => ({ id: `open-${Date.now()}-${i}`, who: "invite", open: true }))
   const [party, setParty] = useState<Seat[]>(() => {
     const start = openingParty(info, props.heroes, props.carried)
@@ -767,8 +767,11 @@ function GameMaster(props: { providers: string[]; models: Record<string, GmModel
   const current = choices.find((c) => c.provider === props.provider && (!c.model || c.model === (props.pickedModel ?? providerDefault))) ?? choices.find((c) => c.provider === props.provider)
   const line = (c: Choice) => (
     <>
-      {c.name}
-      {c.effort && <span className="text-sm text-white/60">{c.effort} effort</span>}
+      <span className="truncate">{c.name}</span>
+      {c.effort && <span className="shrink-0 text-sm text-white/60">{c.effort} effort</span>}
+      {(c.provider === "lmstudio" || c.provider === "ollama" || c.provider === "openai") && c.model && (
+        <span className="ml-auto shrink-0 font-mono text-3xs uppercase tracking-label text-white/50">{CLI[c.provider]}</span>
+      )}
     </>
   )
   return (
@@ -781,7 +784,7 @@ function GameMaster(props: { providers: string[]; models: Record<string, GmModel
           <DialogTrigger aria-label="Game Master" className={buttonClassName("outline", "sm", "h-auto gap-2 py-2 text-base shadow-none")}>
             {current?.name ?? "Choose"}
           </DialogTrigger>
-          <DialogContent className="sm:max-w-md">
+          <DialogContent className="max-h-[84vh] overflow-y-auto sm:max-w-md">
             <DialogHeader>
               <DialogTitle>Game Master</DialogTitle>
               <DialogDescription>The AI that runs this adventure: it tells the story and plays everyone else.</DialogDescription>

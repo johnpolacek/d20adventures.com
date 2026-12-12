@@ -31,11 +31,13 @@ export const DEFAULT_SAMPLING = { temperature: 0.7, topP: 0.95 }
 
 const REASONING_EFFORT = { off: "none", on: "medium", low: "low", medium: "medium", high: "high" }
 const FAMILY_TAGS = [
-  { open: "<|channel>thought", close: "<channel|>" },
-  { open: "<|channel|>analysis<|message|>", close: "<|end|>" },
-  { open: "<think>", close: "</think>" },
-  { open: "<thought>", close: "</thought>" },
+  { open: "<|channel>thought", close: "<channel|>", caseInsensitive: false },
+  { open: "<|channel|>analysis<|message|>", close: "<|end|>", caseInsensitive: false },
+  { open: "<think>", close: "</think>", caseInsensitive: true },
+  { open: "<thought>", close: "</thought>", caseInsensitive: true },
+  { open: "<reasoning>", close: "</reasoning>", caseInsensitive: true },
 ]
+const ORPHAN_CLOSE_TAGS = ["</think>", "</thought>", "</reasoning>"]
 
 function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -45,8 +47,57 @@ function stripTrailingSlash(url) {
   return String(url ?? "").trim().replace(/\/+$/, "")
 }
 
+function stripChatCompletionsSuffix(url) {
+  return stripTrailingSlash(url).replace(/\/chat\/completions$/i, "")
+}
+
+export function providerLabel(provider) {
+  if (provider === "lmstudio") return "LM Studio"
+  if (provider === "ollama") return "Ollama"
+  if (provider === "openai") return "OpenAI-compatible endpoint"
+  return String(provider ?? "HTTP provider")
+}
+
+function makeEndpointError(message, code, { fatal = true, status } = {}) {
+  const err = new Error(message)
+  err.code = code
+  err.fatal = fatal
+  if (status !== undefined) err.status = status
+  return err
+}
+
+/**
+ * Validates and normalizes an OpenAI-compatible HTTP base URL.
+ * Throws a fatal EndpointError (`code: "bad_url"`) on empty, malformed, or non-HTTP(S) URLs.
+ */
+export function validateBaseUrl(raw) {
+  const clean = stripTrailingSlash(raw)
+  if (!clean || clean.length > 512 || /[\s\u0000-\u001f]/.test(clean)) {
+    throw makeEndpointError("Invalid endpoint URL. Enter a full http:// or https:// URL (for example https://api.openai.com/v1 or http://127.0.0.1:11434/v1).", "bad_url")
+  }
+  let parsed
+  try {
+    parsed = new URL(clean)
+  } catch {
+    throw makeEndpointError("Invalid endpoint URL. Enter a full http:// or https:// URL (for example https://api.openai.com/v1 or http://127.0.0.1:11434/v1).", "bad_url")
+  }
+  if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || !parsed.hostname) {
+    throw makeEndpointError("Invalid endpoint URL. Enter a full http:// or https:// URL (for example https://api.openai.com/v1 or http://127.0.0.1:11434/v1).", "bad_url")
+  }
+  return clean
+}
+
+function normalizeLocalUrl(raw, fallback) {
+  const clean = stripTrailingSlash(raw || fallback)
+  try {
+    const parsed = new URL(clean)
+    if (parsed.pathname === "/" || parsed.pathname === "") return `${clean}/v1`
+  } catch {}
+  return clean
+}
+
 export function rootUrlOf(baseUrl) {
-  return stripTrailingSlash(baseUrl).replace(/\/v1$/i, "")
+  return stripChatCompletionsSuffix(baseUrl).replace(/\/v1$/i, "")
 }
 
 export function chatUrlOf(baseUrl) {
@@ -99,11 +150,11 @@ export function readOpenAiConfig(dataDir, env = process.env) {
  */
 export function resolveHttpEndpoint(provider, { dataDir, env = process.env } = {}) {
   if (provider === "lmstudio") {
-    const baseUrl = stripTrailingSlash(env.D20_LMSTUDIO_URL || DEFAULT_LMSTUDIO_URL)
+    const baseUrl = normalizeLocalUrl(env.D20_LMSTUDIO_URL, DEFAULT_LMSTUDIO_URL)
     return { provider, baseUrl, apiKey: env.D20_LMSTUDIO_API_KEY?.trim() || undefined, model: env.D20_LMSTUDIO_MODEL?.trim() || undefined, isLmStudio: true }
   }
   if (provider === "ollama") {
-    const baseUrl = stripTrailingSlash(env.D20_OLLAMA_URL || DEFAULT_OLLAMA_URL)
+    const baseUrl = normalizeLocalUrl(env.D20_OLLAMA_URL, DEFAULT_OLLAMA_URL)
     return { provider, baseUrl, apiKey: env.D20_OLLAMA_API_KEY?.trim() || undefined, model: env.D20_OLLAMA_MODEL?.trim() || undefined, isLmStudio: false }
   }
   if (provider === "openai") {
@@ -130,6 +181,12 @@ export function isEmbeddingModel(model) {
 
 export function isEncoderModel(model) {
   return /bert|encoder/i.test(model.architecture ?? "") || model.type === "decision"
+}
+
+export function isNonChatModel(model) {
+  if (isEmbeddingModel(model) || isEncoderModel(model)) return true
+  const id = String(model.id ?? "")
+  return /(?:^|[-_/:])(whisper|tts|dall-e|gpt-image|moderation|rerank|transcribe|realtime|sora|babbage|davinci|curie|ada)(?:$|[-_/:0-9])/i.test(id)
 }
 
 export function isLoadedModel(model) {
@@ -203,7 +260,7 @@ export function modelGrade(id, targetB = 20) {
 }
 
 export function pickSingleChatModel(models, requested) {
-  const chat = models.filter((m) => !isEmbeddingModel(m) && !isEncoderModel(m))
+  const chat = models.filter((m) => !isNonChatModel(m))
   const loaded = chat.filter(isLoadedModel)
   const pool = loaded.length > 0 ? loaded : chat
   if (requested) {
@@ -227,55 +284,510 @@ export function loadConfigFits(got, want = {}) {
   return true
 }
 
-/**
- * Fetches available models from LM Studio (`/api/v1/models`, `/api/v0/models`), OpenAI (`/v1/models`),
- * or Ollama (`/v1/models`, `/api/tags`).
- */
-export async function fetchModelCatalog(baseUrl, { timeoutMs = 4000, headers = {}, fetch: fetchImpl = fetch, provider } = {}) {
-  const root = rootUrlOf(baseUrl)
+function extractServerErrorMessage(raw) {
+  const trimmed = String(raw ?? "").trim()
+  if (!trimmed) return ""
+  try {
+    const parsed = JSON.parse(trimmed)
+    if (isRecord(parsed)) {
+      if (isRecord(parsed.error) && typeof parsed.error.message === "string" && parsed.error.message.trim()) return parsed.error.message.trim()
+      if (typeof parsed.error === "string" && parsed.error.trim()) return parsed.error.trim()
+      if (typeof parsed.message === "string" && parsed.message.trim()) return parsed.message.trim()
+      if (typeof parsed.detail === "string" && parsed.detail.trim()) return parsed.detail.trim()
+    }
+  } catch {}
+  return trimmed.replace(/\s+/g, " ").slice(0, 240)
+}
+
+export function formatHttpError(provider, baseUrl, status, bodyText, { hasApiKey = false, modelId } = {}) {
+  const detail = extractServerErrorMessage(bodyText)
+  const suffix = detail ? ` (${detail})` : ""
+  if (status === 401 || status === 403) {
+    if (!hasApiKey) {
+      return makeEndpointError(
+        `Authentication required at ${baseUrl} (HTTP ${status})${suffix}. Add a valid API key in Hosting → Local & Custom AI.`,
+        "auth_error",
+        { fatal: true, status }
+      )
+    }
+    return makeEndpointError(
+      `API key rejected by ${baseUrl} (HTTP ${status})${suffix}. Check your API key in Hosting → Local & Custom AI.`,
+      "auth_error",
+      { fatal: true, status }
+    )
+  }
+  if (status === 404 && modelId && /model|not found/i.test(detail || "model")) {
+    return makeEndpointError(
+      `Model "${modelId}" was not found at ${baseUrl} (HTTP 404)${suffix}. Check the model id or load it in ${providerLabel(provider)}.`,
+      "model_not_found",
+      { fatal: true, status }
+    )
+  }
+  if (status === 400 && modelId && /model.*(not found|does not exist|invalid)|no such model/i.test(detail)) {
+    return makeEndpointError(
+      `Model "${modelId}" is not available at ${baseUrl}${suffix}. Pick another model or load it in ${providerLabel(provider)}.`,
+      "model_not_found",
+      { fatal: true, status }
+    )
+  }
+  const retryable = shouldRetryStatus(status)
+  return makeEndpointError(
+    `${providerLabel(provider)} returned HTTP ${status}${suffix || "."}`,
+    retryable ? "transient_http" : "http_error",
+    { fatal: !retryable, status }
+  )
+}
+
+function formatOfflineError(provider, baseUrl, err) {
+  const isTimeout = err?.name === "TimeoutError" || err?.name === "AbortError" || /timeout|aborted/i.test(String(err?.message ?? ""))
+  if (provider === "lmstudio") {
+    return makeEndpointError(
+      isTimeout
+        ? `LM Studio at ${baseUrl} timed out. Make sure its Local Server is running and responsive.`
+        : `LM Studio is not running at ${baseUrl}. Start LM Studio's Local Server and retry.`,
+      "offline",
+      { fatal: true }
+    )
+  }
+  if (provider === "ollama") {
+    return makeEndpointError(
+      isTimeout
+        ? `Ollama at ${baseUrl} timed out. Make sure Ollama is running and responsive.`
+        : `Ollama is not running at ${baseUrl}. Start Ollama and retry.`,
+      "offline",
+      { fatal: true }
+    )
+  }
+  return makeEndpointError(
+    isTimeout
+      ? `Timed out connecting to ${baseUrl}. Check that the server is reachable and try again.`
+      : `Could not reach ${baseUrl}. Make sure the server is running and the URL is right.`,
+    "offline",
+    { fatal: true }
+  )
+}
+
+function formatNoModelsError(provider, baseUrl, totalModels) {
+  if (provider === "lmstudio") {
+    return makeEndpointError(
+      totalModels > 0
+        ? `Connected to LM Studio at ${baseUrl}, but only embedding/non-chat models were found. Load a chat model in LM Studio and retry.`
+        : `Connected to LM Studio at ${baseUrl}, but no chat models are loaded. Load a chat model in LM Studio and retry.`,
+      "no_models",
+      { fatal: true }
+    )
+  }
+  if (provider === "ollama") {
+    return makeEndpointError(
+      totalModels > 0
+        ? `Connected to Ollama at ${baseUrl}, but only embedding/non-chat models are installed. Pull a chat model (for example "ollama pull qwen3:14b") and retry.`
+        : `Connected to Ollama at ${baseUrl}, but no chat models are installed. Pull a chat model (for example "ollama pull qwen3:14b") and retry.`,
+      "no_models",
+      { fatal: true }
+    )
+  }
+  return makeEndpointError(
+    totalModels > 0
+      ? `Connected to ${baseUrl}, but no chat models were listed (only embeddings/non-chat models). Enter a default model id and retry.`
+      : `Connected to ${baseUrl}, but no chat models were returned. Load a model or enter a default model id and retry.`,
+    "no_models",
+    { fatal: true }
+  )
+}
+
+function catalogUrlsOf(baseUrl, provider) {
+  const cleanBase = stripChatCompletionsSuffix(baseUrl)
+  const root = rootUrlOf(cleanBase)
   const urls =
     provider === "lmstudio"
       ? [`${root}/api/v1/models`, `${root}/api/v0/models`, `${root}/v1/models`]
       : provider === "ollama"
         ? [`${root}/v1/models`, `${root}/api/tags`]
-        : [`${stripTrailingSlash(baseUrl)}/models`, `${root}/v1/models`]
-  const seen = new Set()
+        : [`${cleanBase}/models`, `${root}/v1/models`]
+  return [...new Set(urls)]
+}
+
+/**
+ * Fetches available models plus structured diagnostic status (auth failure, offline, HTTP error, or empty catalog).
+ */
+export async function inspectModelCatalog(baseUrl, { timeoutMs = 4000, headers = {}, fetch: fetchImpl = fetch, provider = "openai", hasApiKey = false } = {}) {
+  let cleanBase
+  try {
+    cleanBase = validateBaseUrl(baseUrl)
+  } catch (err) {
+    return { ok: false, code: "bad_url", models: [], chatModels: [], error: err }
+  }
+  const urls = catalogUrlsOf(cleanBase, provider)
   let fallback = []
+  let anyOk = false
+  let authFailure = null
+  let lastHttpFailure = null
+  let lastNetworkFailure = null
+
   for (const url of urls) {
-    if (seen.has(url)) continue
-    seen.add(url)
     try {
       const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(timeoutMs) })
-      if (!res.ok) continue
-      const list = asModelList(await res.json())
+      if (res.status === 401 || res.status === 403) {
+        const errText = await res.text().catch(() => "")
+        authFailure = formatHttpError(provider, cleanBase, res.status, errText, { hasApiKey })
+        continue
+      }
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "")
+        lastHttpFailure ??= { status: res.status, bodyText: errText }
+        continue
+      }
+      anyOk = true
+      const json = await res.json().catch(() => null)
+      const list = asModelList(json)
       if (list.length === 0) continue
-      if (list.some(isLoadedModel) || list.some((m) => m.state !== undefined || m.loaded !== undefined)) return list
+      if (list.some(isLoadedModel) || list.some((m) => m.state !== undefined || m.loaded !== undefined)) {
+        const chatModels = list.filter((m) => !isNonChatModel(m))
+        return { ok: true, code: chatModels.length ? "ok" : "no_models", baseUrl: cleanBase, models: list, chatModels }
+      }
       if (fallback.length === 0) fallback = list
-    } catch {
+    } catch (err) {
+      lastNetworkFailure = err
       continue
     }
   }
-  return fallback
+
+  if (fallback.length > 0) {
+    const chatModels = fallback.filter((m) => !isNonChatModel(m))
+    return { ok: true, code: chatModels.length ? "ok" : "no_models", baseUrl: cleanBase, models: fallback, chatModels }
+  }
+  if (anyOk) {
+    return { ok: true, code: "no_models", baseUrl: cleanBase, models: [], chatModels: [] }
+  }
+  if (authFailure) {
+    return { ok: false, code: "auth_error", baseUrl: cleanBase, models: [], chatModels: [], error: authFailure }
+  }
+  if (lastHttpFailure) {
+    const err = formatHttpError(provider, cleanBase, lastHttpFailure.status, lastHttpFailure.bodyText, { hasApiKey })
+    return { ok: false, code: "http_error", status: lastHttpFailure.status, baseUrl: cleanBase, models: [], chatModels: [], error: err }
+  }
+  return {
+    ok: false,
+    code: "offline",
+    baseUrl: cleanBase,
+    models: [],
+    chatModels: [],
+    error: formatOfflineError(provider, cleanBase, lastNetworkFailure),
+  }
+}
+
+/**
+ * Fetches available models from LM Studio (`/api/v1/models`, `/api/v0/models`), OpenAI (`/v1/models`),
+ * or Ollama (`/v1/models`, `/api/tags`).
+ */
+export async function fetchModelCatalog(baseUrl, { timeoutMs = 4000, headers = {}, fetch: fetchImpl = fetch, provider } = {}) {
+  const inspected = await inspectModelCatalog(baseUrl, { timeoutMs, headers, fetch: fetchImpl, provider })
+  return inspected.models
+}
+
+/**
+ * Tests connectivity, authentication, and chat model availability for `lmstudio`, `ollama`, or `openai`.
+ * Never throws; returns a structured result suitable for UI display and CLI checks.
+ * @param {{ provider?: string; baseUrl?: string; apiKey?: string; model?: string; dataDir?: string; env?: Record<string, string | undefined>; fetch?: typeof fetch; timeoutMs?: number }} [opts]
+ */
+export async function testHttpEndpoint({ provider = "openai", baseUrl = undefined, apiKey = undefined, model = undefined, dataDir = undefined, env = process.env, fetch: fetchImpl = fetch, timeoutMs = 5000 } = {}) {
+  if (!isHttpProvider(provider)) {
+    return { ok: false, code: "bad_provider", provider, error: `Unsupported HTTP provider "${provider}".` }
+  }
+  let resolved
+  if (baseUrl !== undefined && String(baseUrl).trim() !== "") {
+    resolved = {
+      provider,
+      baseUrl: stripTrailingSlash(baseUrl),
+      apiKey: typeof apiKey === "string" && apiKey.trim() ? apiKey.trim() : undefined,
+      model: typeof model === "string" && model.trim() ? model.trim() : undefined,
+      isLmStudio: provider === "lmstudio",
+    }
+  } else {
+    resolved = resolveHttpEndpoint(provider, { dataDir, env })
+    if (!resolved) {
+      return {
+        ok: false,
+        code: "not_configured",
+        provider,
+        error: "No OpenAI-compatible endpoint is saved yet. Enter a base URL first.",
+      }
+    }
+    if (typeof apiKey === "string" && apiKey.trim()) resolved = { ...resolved, apiKey: apiKey.trim() }
+    if (typeof model === "string" && model.trim()) resolved = { ...resolved, model: model.trim() }
+  }
+
+  let validUrl
+  try {
+    validUrl = validateBaseUrl(resolved.baseUrl)
+  } catch (err) {
+    return { ok: false, code: "bad_url", provider, baseUrl: resolved.baseUrl, error: err.message }
+  }
+
+  const headers = { "content-type": "application/json" }
+  if (resolved.apiKey) headers.authorization = `Bearer ${resolved.apiKey}`
+
+  const inspected = await inspectModelCatalog(validUrl, {
+    timeoutMs,
+    headers,
+    fetch: fetchImpl,
+    provider,
+    hasApiKey: Boolean(resolved.apiKey),
+  })
+
+  if (!inspected.ok) {
+    // Some custom OpenAI-compatible proxies do not expose GET /models (404/405/501) but still work when a model id is given.
+    if (inspected.code === "http_error" && [404, 405, 501].includes(inspected.status) && resolved.model) {
+      return {
+        ok: true,
+        code: "ok",
+        provider,
+        baseUrl: validUrl,
+        model: resolved.model,
+        models: [resolved.model],
+        modelCount: 1,
+        warning: `Server did not expose /models (HTTP ${inspected.status}); using configured model "${resolved.model}".`,
+      }
+    }
+    return {
+      ok: false,
+      code: inspected.code,
+      provider,
+      baseUrl: validUrl,
+      error: inspected.error?.message ?? `Could not connect to ${validUrl}.`,
+    }
+  }
+
+  const chat = inspected.chatModels
+  if (chat.length === 0) {
+    if (resolved.model && provider === "openai") {
+      return {
+        ok: true,
+        code: "ok",
+        provider,
+        baseUrl: validUrl,
+        model: resolved.model,
+        models: [resolved.model],
+        modelCount: 1,
+        warning: `Connected to ${validUrl}, though /models listed no chat models; using "${resolved.model}".`,
+      }
+    }
+    return {
+      ok: false,
+      code: "no_models",
+      provider,
+      baseUrl: validUrl,
+      error: formatNoModelsError(provider, validUrl, inspected.models.length).message,
+    }
+  }
+
+  const picked = pickSingleChatModel(chat, resolved.model)
+  const listedIds = chat.map((m) => m.id)
+  if (resolved.model && !chat.some((m) => m.id === resolved.model || modelIDsMatch(m.id, resolved.model))) {
+    if (provider === "lmstudio" || provider === "ollama") {
+      return {
+        ok: false,
+        code: "model_not_found",
+        provider,
+        baseUrl: validUrl,
+        models: listedIds.slice(0, 20),
+        modelCount: chat.length,
+        error: `Model "${resolved.model}" was not found at ${validUrl}. Available: ${listedIds.slice(0, 5).join(", ")}.`,
+      }
+    }
+    return {
+      ok: true,
+      code: "ok",
+      provider,
+      baseUrl: validUrl,
+      model: resolved.model,
+      models: [resolved.model, ...listedIds.slice(0, 19)],
+      modelCount: chat.length,
+      warning: `Connected (${chat.length} models listed), though "${resolved.model}" was not in /models.`,
+    }
+  }
+
+  return {
+    ok: true,
+    code: "ok",
+    provider,
+    baseUrl: validUrl,
+    model: picked,
+    models: listedIds.slice(0, 20),
+    modelCount: chat.length,
+  }
 }
 
 /**
  * Strips inline reasoning/thought tags from a model's response so downstream JSON/prose parsing sees only the answer.
+ * Also handles orphan closing tags (e.g. `...</think>` when a chat template injected `<think>` into the prompt prefix).
  */
 export function cleanThought(text) {
-  let out = String(text ?? "")
-  for (const { open, close } of FAMILY_TAGS) {
+  let out = String(text ?? "").replace(/^\uFEFF/, "")
+  for (const { open, close, caseInsensitive } of FAMILY_TAGS) {
     while (true) {
-      const start = out.indexOf(open)
+      const hay = caseInsensitive ? out.toLowerCase() : out
+      const openNeedle = caseInsensitive ? open.toLowerCase() : open
+      const closeNeedle = caseInsensitive ? close.toLowerCase() : close
+      const start = hay.indexOf(openNeedle)
       if (start < 0) break
-      const end = out.indexOf(close, start + open.length)
+      const end = hay.indexOf(closeNeedle, start + openNeedle.length)
       if (end < 0) {
         out = out.slice(0, start)
         break
       }
-      out = out.slice(0, start) + out.slice(end + close.length)
+      out = out.slice(0, start) + out.slice(end + closeNeedle.length)
+    }
+  }
+  // If a chat template injected `<think>` before generation, only the closing tag appears in the completion.
+  for (const close of ORPHAN_CLOSE_TAGS) {
+    const lower = out.toLowerCase()
+    const idx = lower.lastIndexOf(close)
+    if (idx >= 0) {
+      out = out.slice(idx + close.length)
     }
   }
   return out.trim()
+}
+
+/**
+ * Removes trailing commas before `}` or `]` outside of JSON string literals.
+ */
+export function stripTrailingCommas(text) {
+  let out = ""
+  let inString = false
+  let escaped = false
+  const s = String(text ?? "")
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i]
+    if (inString) {
+      out += ch
+      if (escaped) {
+        escaped = false
+      } else if (ch === "\\") {
+        escaped = true
+      } else if (ch === '"') {
+        inString = false
+      }
+      continue
+    }
+    if (ch === '"') {
+      inString = true
+      out += ch
+      continue
+    }
+    if (ch === ",") {
+      let j = i + 1
+      while (j < s.length && /\s/.test(s[j])) j++
+      if (s[j] === "}" || s[j] === "]") continue
+    }
+    out += ch
+  }
+  return out
+}
+
+function tryParseJson(text) {
+  const trimmed = String(text ?? "").trim()
+  if (!trimmed) return { ok: false }
+  try {
+    return { ok: true, value: JSON.parse(trimmed) }
+  } catch {
+    try {
+      return { ok: true, value: JSON.parse(stripTrailingCommas(trimmed)) }
+    } catch {
+      return { ok: false }
+    }
+  }
+}
+
+function scanBalancedJsonSpans(text) {
+  const spans = []
+  const s = String(text ?? "")
+  for (let i = 0; i < s.length; i++) {
+    const open = s[i]
+    if (open !== "{" && open !== "[") continue
+    const stack = [open === "{" ? "}" : "]"]
+    let inString = false
+    let escaped = false
+    let foundEnd = -1
+    for (let j = i + 1; j < s.length; j++) {
+      const ch = s[j]
+      if (inString) {
+        if (escaped) escaped = false
+        else if (ch === "\\") escaped = true
+        else if (ch === '"') inString = false
+        continue
+      }
+      if (ch === '"') {
+        inString = true
+      } else if (ch === "{") {
+        stack.push("}")
+      } else if (ch === "[") {
+        stack.push("]")
+      } else if (ch === "}" || ch === "]") {
+        if (stack[stack.length - 1] !== ch) break
+        stack.pop()
+        if (stack.length === 0) {
+          foundEnd = j
+          break
+        }
+      }
+    }
+    if (foundEnd > i) {
+      spans.push(s.slice(i, foundEnd + 1))
+      i = foundEnd
+    }
+  }
+  return spans
+}
+
+/**
+ * Extracts parsed JSON candidates from a model reply, handling `<think>` / reasoning blocks,
+ * markdown fences (with or without preamble/postamble), bare embedded JSON objects/arrays,
+ * and trailing commas from local models without strict `json_schema` enforcement.
+ */
+export function extractJsonCandidates(rawText) {
+  const cleaned = cleanThought(rawText)
+  if (!cleaned) return []
+  const candidates = []
+  const seen = new Set()
+  const addCandidate = (fragment) => {
+    const key = fragment.trim()
+    if (!key || seen.has(key)) return
+    seen.add(key)
+    const parsed = tryParseJson(key)
+    if (parsed.ok) candidates.push(parsed.value)
+  }
+
+  // 1. Direct JSON fast path.
+  addCandidate(cleaned)
+
+  // 2. Markdown code fences (preferring the last block when a model includes an earlier example).
+  const fenced = []
+  const fenceRe = /```(?:json|jsonc)?\s*\r?\n?([\s\S]*?)```/gi
+  let match
+  while ((match = fenceRe.exec(cleaned)) !== null) {
+    if (match[1]?.trim()) fenced.push(match[1].trim())
+  }
+  for (let i = fenced.length - 1; i >= 0; i--) {
+    addCandidate(fenced[i])
+  }
+
+  // 3. Balanced top-level JSON objects/arrays embedded in prose.
+  const spans = scanBalancedJsonSpans(cleaned)
+  for (let i = spans.length - 1; i >= 0; i--) {
+    addCandidate(spans[i])
+  }
+  return candidates
+}
+
+/**
+ * Parses the best JSON value from a model reply or throws a SyntaxError if none can be extracted.
+ */
+export function extractJsonValue(rawText) {
+  const candidates = extractJsonCandidates(rawText)
+  if (candidates.length > 0) return candidates[0]
+  throw new SyntaxError("Response did not contain valid JSON.")
 }
 
 /**
@@ -316,10 +828,24 @@ function isContextOverflow(text) {
   return /context.*(length|limit|window|overflow)|maximum context|too many tokens|prompt is too long|exceeds.*context/i.test(String(text ?? ""))
 }
 
+function isModelMissingError(text) {
+  return /model.*(not found|does not exist|invalid)|no such model/i.test(String(text ?? ""))
+}
+
 function thinkOffMode(modelId) {
   const id = String(modelId ?? "")
   if (/qwen3|qwq/i.test(id) && !/instruct|thinking/i.test(id)) return "no_think"
   return undefined
+}
+
+function extractMessageText(content) {
+  if (typeof content === "string") return content
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => (isRecord(part) && typeof part.text === "string" ? part.text : ""))
+      .join("")
+  }
+  return ""
 }
 
 async function readStreamResponse(res, { signal } = {}) {
@@ -331,6 +857,43 @@ async function readStreamResponse(res, { signal } = {}) {
   let thought = ""
   let usage
   let model
+
+  const consumeLine = (rawLine) => {
+    const line = rawLine.trim()
+    if (!line.startsWith("data:")) return
+    const payload = line.slice(5).trim()
+    if (!payload || payload === "[DONE]") return
+    let ev
+    try {
+      ev = JSON.parse(payload)
+    } catch {
+      return
+    }
+    if (typeof ev.model === "string" && ev.model) model = ev.model
+    if (isRecord(ev.usage)) usage = ev.usage
+    const choice = Array.isArray(ev.choices) && isRecord(ev.choices[0]) ? ev.choices[0] : null
+    if (!choice) return
+    if (isRecord(choice.message)) {
+      const msgText = extractMessageText(choice.message.content)
+      if (msgText) content = msgText
+      const msgThought = typeof choice.message.reasoning_content === "string" ? choice.message.reasoning_content : typeof choice.message.reasoning === "string" ? choice.message.reasoning : ""
+      if (msgThought) thought = msgThought
+    }
+    const delta = isRecord(choice.delta) ? choice.delta : null
+    if (delta) {
+      const piece = extractMessageText(delta.content)
+      if (piece) {
+        content += piece
+        if (loops(content)) throw makeEndpointError("model stuck in a repetition loop", "repetition_loop", { fatal: true })
+      }
+      const rPiece = typeof delta.reasoning_content === "string" ? delta.reasoning_content : typeof delta.reasoning === "string" ? delta.reasoning : ""
+      if (rPiece) {
+        thought += rPiece
+        if (loops(thought)) throw makeEndpointError("model stuck in a repetition loop", "repetition_loop", { fatal: true })
+      }
+    }
+  }
+
   try {
     while (true) {
       if (signal?.aborted) throw new Error("aborted")
@@ -339,37 +902,11 @@ async function readStreamResponse(res, { signal } = {}) {
       buffer += decoder.decode(value, { stream: true })
       const lines = buffer.split(/\r?\n/)
       buffer = lines.pop() ?? ""
-      for (const rawLine of lines) {
-        const line = rawLine.trim()
-        if (!line.startsWith("data:")) continue
-        const payload = line.slice(5).trim()
-        if (!payload || payload === "[DONE]") continue
-        let ev
-        try {
-          ev = JSON.parse(payload)
-        } catch {
-          continue
-        }
-        if (typeof ev.model === "string" && ev.model) model = ev.model
-        if (isRecord(ev.usage)) usage = ev.usage
-        const choice = Array.isArray(ev.choices) && isRecord(ev.choices[0]) ? ev.choices[0] : null
-        if (!choice) continue
-        if (isRecord(choice.message)) {
-          if (typeof choice.message.content === "string") content = choice.message.content
-          if (typeof choice.message.reasoning_content === "string") thought = choice.message.reasoning_content
-        }
-        const delta = isRecord(choice.delta) ? choice.delta : null
-        if (delta) {
-          if (typeof delta.content === "string" && delta.content) {
-            content += delta.content
-            if (loops(content)) throw new Error("model stuck in a repetition loop")
-          }
-          if (typeof delta.reasoning_content === "string" && delta.reasoning_content) {
-            thought += delta.reasoning_content
-            if (loops(thought)) throw new Error("model stuck in a repetition loop")
-          }
-        }
-      }
+      for (const rawLine of lines) consumeLine(rawLine)
+    }
+    buffer += decoder.decode()
+    if (buffer.trim()) {
+      for (const rawLine of buffer.split(/\r?\n/)) consumeLine(rawLine)
     }
   } finally {
     try {
@@ -387,12 +924,18 @@ async function readStreamResponse(res, { signal } = {}) {
 export async function probeHttpProviders({ dataDir = undefined, env = process.env, fetch: fetchImpl = fetch, timeoutMs = 600 } = {}) {
   const found = []
   const [lmModels, ollamaModels] = await Promise.all([
-    fetchModelCatalog(env.D20_LMSTUDIO_URL || DEFAULT_LMSTUDIO_URL, { timeoutMs, fetch: fetchImpl, provider: "lmstudio" }).catch(() => []),
-    fetchModelCatalog(env.D20_OLLAMA_URL || DEFAULT_OLLAMA_URL, { timeoutMs, fetch: fetchImpl, provider: "ollama" }).catch(() => []),
+    fetchModelCatalog(normalizeLocalUrl(env.D20_LMSTUDIO_URL, DEFAULT_LMSTUDIO_URL), { timeoutMs, fetch: fetchImpl, provider: "lmstudio" }).catch(() => []),
+    fetchModelCatalog(normalizeLocalUrl(env.D20_OLLAMA_URL, DEFAULT_OLLAMA_URL), { timeoutMs, fetch: fetchImpl, provider: "ollama" }).catch(() => []),
   ])
-  if (lmModels.some((m) => !isEmbeddingModel(m) && !isEncoderModel(m))) found.push("lmstudio")
-  if (ollamaModels.some((m) => !isEmbeddingModel(m) && !isEncoderModel(m))) found.push("ollama")
-  if (readOpenAiConfig(dataDir, env)) found.push("openai")
+  if (lmModels.some((m) => !isNonChatModel(m))) found.push("lmstudio")
+  if (ollamaModels.some((m) => !isNonChatModel(m))) found.push("ollama")
+  const openai = readOpenAiConfig(dataDir, env)
+  if (openai) {
+    try {
+      validateBaseUrl(openai.baseUrl)
+      found.push("openai")
+    } catch {}
+  }
   return found
 }
 
@@ -420,6 +963,9 @@ export class OpenAiCompatibleSession {
     this.aborts = new Set()
     this.catalog = null
     this.model = model
+    this.jsonMode = "json_schema"
+    this.includeStreamOptions = true
+    this.streamSupported = true
     this.endpoint = options.endpoint ?? resolveHttpEndpoint(provider, { dataDir: this.dataDir, env: this.env })
   }
 
@@ -430,17 +976,23 @@ export class OpenAiCompatibleSession {
   }
 
   async resolveModel() {
-    if (!this.endpoint) throw new Error(`${this.provider} is not configured.`)
+    if (!this.endpoint) throw makeEndpointError(`${providerLabel(this.provider)} is not configured.`, "not_configured", { fatal: true })
+    const validBaseUrl = validateBaseUrl(this.endpoint.baseUrl)
     if (this.asked) return this.asked
     if (this.endpoint.model) return this.endpoint.model
-    this.catalog ??= await fetchModelCatalog(this.endpoint.baseUrl, {
-      timeoutMs: 4000,
-      headers: this.headers(),
-      fetch: this.fetchImpl,
-      provider: this.provider,
-    })
+    if (!this.catalog) {
+      const inspected = await inspectModelCatalog(validBaseUrl, {
+        timeoutMs: 4000,
+        headers: this.headers(),
+        fetch: this.fetchImpl,
+        provider: this.provider,
+        hasApiKey: Boolean(this.endpoint.apiKey),
+      })
+      if (!inspected.ok) throw inspected.error
+      this.catalog = inspected.models
+    }
     const picked = pickSingleChatModel(this.catalog)
-    if (!picked) throw new Error(`No chat model is loaded at ${this.endpoint.baseUrl}.`)
+    if (!picked) throw formatNoModelsError(this.provider, validBaseUrl, this.catalog.length)
     return picked
   }
 
@@ -479,9 +1031,10 @@ export class OpenAiCompatibleSession {
     }
   }
 
-  async ask(prompt) {
+  async ask(prompt, options = {}) {
     if (this.closed) throw new Error("closed")
-    if (!this.endpoint) throw new Error(`${this.provider} is not configured.`)
+    if (!this.endpoint) throw makeEndpointError(`${providerLabel(this.provider)} is not configured.`, "not_configured", { fatal: true })
+    const validBaseUrl = validateBaseUrl(this.endpoint.baseUrl)
     this.requests++
     const modelId = await this.resolveModel()
     this.model = modelId
@@ -510,16 +1063,30 @@ export class OpenAiCompatibleSession {
       body.enable_thinking = false
     }
 
-    const url = chatUrlOf(this.endpoint.baseUrl)
-    let stream = true
+    const url = chatUrlOf(validBaseUrl)
+    const hasSchema = Boolean(options?.jsonSchema && isRecord(options.jsonSchema))
     let lastError = null
+    let transientRetries = 0
+    let adaptations = 0
 
-    for (let attempt = 0; attempt < 4; attempt++) {
+    while (transientRetries <= 3 && adaptations <= 6) {
       if (this.closed) throw new Error("closed")
-      if (attempt > 0) await new Promise((r) => setTimeout(r, 350 * attempt))
       const ac = new AbortController()
       this.aborts.add(ac)
-      const payload = stream ? { ...body, stream: true, stream_options: { include_usage: true } } : { ...body, stream: false }
+      const requestBody = { ...body }
+      if (hasSchema) {
+        if (this.jsonMode === "json_schema") {
+          requestBody.response_format = {
+            type: "json_schema",
+            json_schema: { name: "d20_response", schema: options.jsonSchema },
+          }
+        } else if (this.jsonMode === "json_object") {
+          requestBody.response_format = { type: "json_object" }
+        }
+      }
+      const payload = this.streamSupported
+        ? { ...requestBody, stream: true, ...(this.includeStreamOptions ? { stream_options: { include_usage: true } } : {}) }
+        : { ...requestBody, stream: false }
       try {
         const res = await this.fetchImpl(url, {
           method: "POST",
@@ -529,62 +1096,119 @@ export class OpenAiCompatibleSession {
         })
         if (!res.ok) {
           const errText = await res.text().catch(() => "")
-          lastError = new Error(`${this.provider} ${res.status}: ${errText.slice(0, 300) || res.statusText}`)
-          if (stream && (res.status === 400 || res.status === 415) && /stream/i.test(errText)) {
-            stream = false
+          lastError = formatHttpError(this.provider, validBaseUrl, res.status, errText, {
+            hasApiKey: Boolean(this.endpoint.apiKey),
+            modelId,
+          })
+          if (res.status === 401 || res.status === 403) throw lastError
+          if (this.streamSupported && this.includeStreamOptions && (res.status === 400 || res.status === 422) && /stream_options/i.test(errText)) {
+            this.includeStreamOptions = false
+            adaptations++
             continue
           }
-          if (res.status === 400 && /reasoning|enable_thinking/i.test(errText) && ("reasoning_effort" in body || "enable_thinking" in body)) {
+          if (this.streamSupported && (res.status === 400 || res.status === 415 || res.status === 422) && /stream/i.test(errText)) {
+            this.streamSupported = false
+            adaptations++
+            continue
+          }
+          if ((res.status === 400 || res.status === 422) && /reasoning|enable_thinking/i.test(errText) && ("reasoning_effort" in body || "enable_thinking" in body)) {
             delete body.reasoning_effort
             delete body.enable_thinking
+            adaptations++
             continue
           }
-          if (isContextOverflow(errText) && attempt < 3) {
+          if ((res.status === 400 || res.status === 422) && /temperature|top_p/i.test(errText) && ("temperature" in body || "top_p" in body)) {
+            delete body.temperature
+            delete body.top_p
+            adaptations++
+            continue
+          }
+          if (
+            hasSchema &&
+            (res.status === 400 || res.status === 422) &&
+            this.jsonMode !== "none" &&
+            !isContextOverflow(errText) &&
+            !isModelMissingError(errText) &&
+            (/response_format|json_schema|json_object|schema|grammar|structured|additionalProperties|strict|unsupported/i.test(errText) || res.status === 422)
+          ) {
+            this.jsonMode = this.jsonMode === "json_schema" ? "json_object" : "none"
+            adaptations++
+            continue
+          }
+          if (isContextOverflow(errText) && adaptations < 5 && body.max_tokens !== 512) {
             body.max_tokens = 512
             delete body.reasoning_effort
+            adaptations++
             continue
           }
-          if (shouldRetryStatus(res.status) && attempt < 3) continue
+          if (shouldRetryStatus(res.status) && transientRetries < 3) {
+            transientRetries++
+            await new Promise((r) => setTimeout(r, 350 * transientRetries))
+            continue
+          }
           throw lastError
         }
         const contentType = res.headers.get("content-type") ?? ""
-        if (stream && contentType.includes("text/event-stream")) {
+        if (this.streamSupported && contentType.includes("text/event-stream")) {
           const got = await readStreamResponse(res, { signal: ac.signal })
           if (got.model) this.model = got.model
           return { text: got.text, failed: !got.text.trim(), providerTurns: 1, usage: got.usage }
         }
         const json = await res.json()
-        const rawText = json?.choices?.[0]?.message?.content ?? ""
+        const rawText = extractMessageText(json?.choices?.[0]?.message?.content)
         const text = cleanThought(rawText)
         if (typeof json?.model === "string" && json.model) this.model = json.model
         return { text, failed: !text.trim(), providerTurns: 1, usage: normalizeOpenAiUsage(json?.usage) }
       } catch (err) {
         if (this.closed) throw new Error("closed")
-        lastError = err instanceof Error ? err : new Error(String(err))
-        if (/repetition loop/i.test(lastError.message)) throw lastError
-        if (stream && /empty stream|stream/i.test(lastError.message) && attempt < 2) {
-          stream = false
+        const error = err instanceof Error ? err : new Error(String(err))
+        if (error.fatal || /repetition loop/i.test(error.message)) throw error
+        if (this.streamSupported && /empty stream|stream/i.test(error.message) && adaptations < 5) {
+          this.streamSupported = false
+          adaptations++
           continue
         }
-        if (attempt >= 3) throw lastError
+        // Connection refused / DNS failure means the server is offline — fail fast with a clear message.
+        const causeCode = error.cause?.code ?? error.code ?? ""
+        if (["ECONNREFUSED", "ENOTFOUND", "EHOSTUNREACH", "ENETUNREACH"].includes(String(causeCode))) {
+          throw formatOfflineError(this.provider, validBaseUrl, error)
+        }
+        lastError = error
+        if (transientRetries >= 3) {
+          if (error.name === "TypeError" || error.name === "TimeoutError" || error.name === "AbortError") {
+            throw formatOfflineError(this.provider, validBaseUrl, error)
+          }
+          throw lastError
+        }
+        transientRetries++
+        await new Promise((r) => setTimeout(r, 350 * transientRetries))
       } finally {
         this.aborts.delete(ac)
       }
     }
-    throw lastError ?? new Error(`${this.provider} request failed`)
+    throw lastError ?? makeEndpointError(`${providerLabel(this.provider)} request failed.`, "http_error", { fatal: false })
   }
 
   async describe() {
     if (!this.endpoint) return {}
-    const list = await fetchModelCatalog(this.endpoint.baseUrl, {
+    let validBaseUrl
+    try {
+      validBaseUrl = validateBaseUrl(this.endpoint.baseUrl)
+    } catch {
+      return { name: this.endpoint.model ?? providerLabel(this.provider) }
+    }
+    const list = await fetchModelCatalog(validBaseUrl, {
       timeoutMs: 3000,
       headers: this.headers(),
       fetch: this.fetchImpl,
       provider: this.provider,
     })
-    const chat = list.filter((m) => !isEmbeddingModel(m) && !isEncoderModel(m))
+    const chat = list.filter((m) => !isNonChatModel(m))
     const picked = pickSingleChatModel(chat, this.asked ?? this.endpoint.model)
-    const options = chat.map((m) => ({ value: m.id, name: m.id }))
+    const sorted = picked
+      ? [chat.find((m) => m.id === picked), ...chat.filter((m) => m.id !== picked)].filter(Boolean)
+      : chat
+    const options = sorted.slice(0, 60).map((m) => ({ value: m.id, name: m.id }))
     if (picked && !options.some((o) => o.value === picked)) {
       options.unshift({ value: picked, name: picked })
     }

@@ -14,7 +14,7 @@ import { DEFAULT_LOCAL_SITE_URL, PROD_SITE_URL, siteHostLabel } from "./site"
 type Waiting = Extract<LinkState, { status: "waiting" }>
 
 // The computer's link to a website account: the app shows a code, the player approves it on the website.
-// Playing needs a linked account (owner, 2026-10-08). Development builds skip that unless D20_REQUIRE_ACCOUNT is set.
+// Solo local play needs no account; hosting multiplayer games, feedback, and store downloads check `linked` on demand.
 // Once linked, each status check downloads the story packs of owned adventures, and onPacks reloads the game's list.
 export function useAccount(opts: { onPacks: () => void; onSiteChange?: (info: AccountInfo) => void }) {
   // From Rust before any network call: whether play needs an account, whether a token is stored, and which site we talk to.
