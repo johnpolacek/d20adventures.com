@@ -3,12 +3,13 @@ import { expandedCharacterOptions } from "@d20/gm-core/character/hero-make"
 import { type Content, createGmCore, type GmMeter, type Llm } from "@d20/gm-core"
 import { type CityMap, withCityContext } from "@d20/gm-core/citymap"
 import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
-import { activeHotspots, canActInTurn, modeOf, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import { activeHotspots, canActInTurn, isHumanOwnedSummon, isOpenSpotlight, modeOf, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { difficultyModeSchema, difficultyOf } from "@d20/gm-core/sheet/difficulty"
 import { pullIn } from "@d20/gm-core/sheet/focus"
 import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
 import { type MerchantDef, tradeActionSchema } from "@d20/gm-core/sheet/merchants"
 import { crimeCommandSchema } from "@d20/gm-core/story/crime-state"
+import { summonCommandSchema } from "@d20/gm-core/sheet/summoned"
 import { levelUpChoicesSchema } from "@d20/gm-core/sheet/milestone"
 import { availableRollAssists, type RollAssistOption } from "@d20/gm-core/sheet/roll-assist"
 import { respecCharacter, respecChoicesSchema } from "@d20/gm-core/sheet/respec"
@@ -159,6 +160,8 @@ export const commandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("trade"), turnId: z.string(), characterId: z.string(), action: tradeActionSchema }),
   // Deterministic fine payment or watchhouse bail, zero LLM calls.
   z.object({ kind: z.literal("crime"), turnId: z.string(), action: crimeCommandSchema }),
+  // Deterministic player command for their own familiar, steed, summon, or animal companion. Zero LLM calls.
+  z.object({ kind: z.literal("summonCommand"), turnId: z.string(), summonId: z.string().min(1).max(120), command: summonCommandSchema }),
   // Manual save slots, checkpoints, and turn rewind (locked in active Honour Mode).
   z.object({ kind: z.literal("saveCheckpoint"), label: z.string().trim().max(120).optional() }),
   z.object({ kind: z.literal("listCheckpoints") }),
@@ -279,8 +282,9 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
       const before = progress()
       await core.processNpcTurnsAfterCurrent(store.current()._id)
       const actor = spotlightActor(store.current(), spotlight)
-      // A turn that stopped to offer a hero a reaction is not a failure: the round waits on the answer.
+      // A turn that stopped to offer a hero a reaction or to wait for a player to command their summon is not a failure.
       if (store.current().reaction) return
+      if (actor && !isOpenSpotlight(store.current(), spotlight) && isHumanOwnedSummon(actor, store.current().characters)) return
       if (actor && progress() === before && (actor.type === "npc" || actor.controlledBy === "ai"))
         throw inferenceFailure ?? new Error("The GM could not finish this character's turn. Continue to retry.")
     }
@@ -477,10 +481,17 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
       if (!res.ok) throw new Error(res.reason)
       return store.state
     }
+    if (command.kind === "summonCommand") {
+      const res = await core.commandSummon({ turnId: turn._id, summonId: command.summonId, command: command.command })
+      if (!res.ok) throw new Error(res.reason)
+      return store.state
+    }
     const spotlight = store.state?.adventure.spotlight
     if (command.kind === "continue") {
       const current = spotlightActor(turn, spotlight)
       if (current?.type === "pc" && current.controlledBy !== "ai") throw new Error("A player character still needs to act.")
+      if (current && !isOpenSpotlight(turn, spotlight) && isHumanOwnedSummon(current, turn.characters))
+        throw new Error("Your familiar or summon is waiting for your command.")
       // The turns that need no player, or the end of the round, never both: the stage keeps a round on screen until
       // its last turns have been read, then shows the next.
       // A turn that told nothing leaves nothing to read, so the call plays on: to the next one's turn, or to the round's
@@ -497,6 +508,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
             await core.advanceTurn({ turnId: turn._id, settingId: "realm-of-myr", adventurePlanId: store.state!.adventure.planId })
             break
           }
+          if (!isOpenSpotlight(now, spotlight) && isHumanOwnedSummon(next, now.characters)) break
           if (next.type !== "npc" && next.controlledBy !== "ai") break
           await autonomous()
         }

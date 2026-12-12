@@ -7,7 +7,7 @@ import { createLegendaryActionService } from "../services/legendary-action-servi
 import { createNarrativeGenerationService } from "../services/narrative-generation-service"
 import { characterKey, createNpcTurnService } from "../services/npc-turn-service"
 import { primaryReadingOf, readingStartsCombat } from "../services/roll-requirement-service"
-import { enterCombat, hadCombatBeat, harmedOther, inCombat, isOpenSpotlight, isParallelExploration, type ReplyTarget, reopenNpcs, type SpotlightMode } from "../sheet/encounter-mode"
+import { canCommandSummon, enterCombat, hadCombatBeat, harmedOther, inCombat, isOpenSpotlight, isParallelExploration, type ReplyTarget, reopenNpcs, type SpotlightMode } from "../sheet/encounter-mode"
 import { rollInitiative, surprisedByAmbush } from "../sheet/initiative"
 import {
   attuneItem,
@@ -37,6 +37,7 @@ import type { StandingOrders } from "../sheet/turn-effect"
 import { type Focus, focusWays, isFocusGathering, startFocus } from "../sheet/focus"
 import { slotOf } from "../sheet/turn-slot"
 import { spendOfferedHitDice } from "../sheet/rest"
+import { resolveSummonCommand, type SummonCommand, summonCommandSchema } from "../sheet/summoned"
 import { spendOnThrow } from "../sheet/heroic-inspiration"
 import { type AppliedRollAssist, applyRollAssist, availableRollAssists, removeRollAssist } from "../sheet/roll-assist"
 import type { StoryBeat } from "../story/beats"
@@ -452,6 +453,7 @@ export function createAdventure(ports: GmPorts) {
     }
   }
 
+  // `result` is the d20 the player rolled, and `second` the other one of a roll with Advantage or Disadvantage.
   // `result` is the d20 the player rolled, and `second` the other one of a roll with Advantage or Disadvantage.
   // `rerolled` is the d20 a player set aside to spend their hero's Heroic Inspiration (../sheet/heroic-inspiration
   // `spendOnThrow`): the dice hold the new one, and the new roll stands. It is refused when the hero holds none.
@@ -1021,6 +1023,70 @@ export function createAdventure(ports: GmPorts) {
     })
   }
 
+  /** Deterministic zero-LLM command for a human player's familiar, steed, summon, or animal companion. */
+  async function commandSummon({
+    turnId,
+    summonId,
+    command,
+  }: {
+    turnId: string
+    summonId: string
+    command: SummonCommand
+  }): Promise<{ ok: true; summary: string; facts: string[] } | { ok: false; reason: string }> {
+    const userId = await ports.identity()
+    if (!userId) throw new Error("Unauthorized")
+    const parsed = summonCommandSchema.parse(command)
+    const { adventure, turn } = await assertAdventureAccessByTurn(userId, turnId)
+    const summon = canCommandSummon(turn, summonId, adventure.spotlight, { kind: parsed.kind })
+    if (!summon) return { ok: false, reason: "This companion cannot take that command right now." }
+    const summonerId = summon.master?.summonerId ?? summon.master?.id
+    if (!summonerId) return { ok: false, reason: "This companion has no summoner to obey." }
+    assertPlayerCharacterControl(userId, turn, summonerId)
+    const floor = await ports.content.floor?.(turn.encounterId)
+    const plan = await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId).catch(() => null)
+    const rules = resolveDeathRules(plan?.playerDeath, adventure.difficulty)
+    const lighting = await encounterLighting(adventure.settingId, adventure.planId, turn.encounterId)
+
+    const outcome = await commit(turnId, async () => {
+      const latest = (await ports.store.getTurn({ turnId })) ?? turn
+      const chars = latest.characters as TurnCharacter[]
+      const resolved = resolveSummonCommand({
+        characters: chars,
+        summonId,
+        command: parsed,
+        floor,
+        d20: rollD20,
+        roll: rollDie,
+        rules,
+        lighting,
+        inCombat: inCombat(latest),
+      })
+      if (!resolved.ok) return resolved
+      await ports.store.mergeTurn({
+        turnId,
+        appendStory: resolved.beats,
+        patchCharacters: diffCharacters(chars, resolved.characters),
+        updatedAt: Date.now(),
+      })
+      if (!inCombat(latest) && (hadCombatBeat(resolved.beats) || harmedOther(chars, resolved.characters, summonId))) {
+        await startCombatIfNeeded(turnId, summonId)
+      }
+      const honourWipe =
+        adventure.difficulty === "honour" && !adventure.honour?.failed && isPartyWiped(resolved.characters)
+          ? recordHonourWipe(adventure.difficulty, adventure.honour, { encounterId: latest.encounterId, turnOrder: latest.order })
+          : undefined
+      if (honourWipe) {
+        await ports.store.patchAdventure({ adventureId: turn.adventureId, patch: { honour: honourWipe, updatedAt: Date.now() } })
+      }
+      return resolved
+    })
+
+    if (!outcome.ok) return { ok: false, reason: outcome.problem }
+    ports.narration.afterTurn(turnId)
+    if (ports.npcTurnsPerCall === undefined) await processNpcTurnsAfterCurrent(turnId)
+    return { ok: true, summary: outcome.summary, facts: outcome.facts }
+  }
+
   return {
     processTurnReply,
     processPlayerReply,
@@ -1034,5 +1100,6 @@ export function createAdventure(ports: GmPorts) {
     applyInventoryAction,
     applyTradeAction,
     applyCrimeAction,
+    commandSummon,
   }
 }

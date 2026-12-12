@@ -689,6 +689,14 @@ export function DesktopGame() {
         const res = await invoke({ kind: "trade", turnId, characterId, action }, "quiet")
         return Boolean(res && !res.error)
       }}
+      onSummonCommand={
+        hosting
+          ? undefined
+          : async (turnId, summonId, command) => {
+              const res = await invoke({ kind: "summonCommand", turnId, summonId, command }, "quiet")
+              return Boolean(res && !res.error)
+            }
+      }
       autoContinue={!hosting}
       onContinue={(turnId) => {
         if (hosting) void act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "continue" } }))

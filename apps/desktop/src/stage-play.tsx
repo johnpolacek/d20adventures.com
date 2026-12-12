@@ -1,6 +1,6 @@
 import { Heading } from "@d20/ui/typography/heading"
 import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
-import { inCombat, isHumanPc, isOpenSpotlight, pendingHumanPcs, type ReplyTarget, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import { canCommandSummon, inCombat, isHumanOwnedSummon, isHumanPc, isOpenSpotlight, pendingHumanPcs, type ReplyTarget, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import type { InventoryAction } from "@d20/gm-core/sheet/inventory"
 import type { MerchantDef, TradeAction } from "@d20/gm-core/sheet/merchants"
 import { isPartyPackEmpty } from "@d20/gm-core/sheet/party-pack"
@@ -8,6 +8,7 @@ import { availableRollAssists } from "@d20/gm-core/sheet/roll-assist"
 import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import type { LevelUpChoices } from "@d20/gm-core/sheet/level-up"
 import type { RespecChoices } from "@d20/gm-core/sheet/respec"
+import type { SummonCommand } from "@d20/gm-core/sheet/summoned"
 import { metres } from "@d20/gm-core/sheet/space"
 import type { FeatureBeat, ObjectKind, Ready, RollBeat, StoryBeat } from "@d20/gm-core/story/beats"
 import { nameOf, rollSentence, storyNames, storyParagraphs } from "@d20/gm-core/story/render"
@@ -44,6 +45,7 @@ import { type CardCharacter, type CardMode, type CardRoll, type CardRollExtra, t
 import { StageHotspots, type StageLabelItem } from "@d20/ui/stage/stage-hotspots"
 import { ReactionCard, useExpired } from "@d20/ui/stage/reaction-card"
 import { HitDiceCard, useHitDiceOffer } from "@d20/ui/stage/hit-dice-card"
+import { SummonCommandBar, useSummonCommandOptions } from "@d20/ui/stage/summon-command-bar"
 import { heroReactions, type StandingOrders } from "@d20/ui/stage/reaction-view"
 import { prefersReducedMotion } from "@d20/ui/motion"
 import { rollPace } from "@d20/ui/stage/roll-pace"
@@ -240,6 +242,8 @@ export function StagePlay(props: {
   // Authored merchants present in the current encounter, and deterministic trade handler (zero LLM calls).
   merchants?: readonly MerchantDef[]
   onTrade?: (turnId: string, characterId: string, action: TradeAction) => Promise<boolean>
+  // Deterministic player command for their own familiar, steed, summon, or animal companion (zero LLM calls).
+  onSummonCommand?: (turnId: string, summonId: string, command: SummonCommand) => Promise<boolean>
   // NPC turns, AI heroes' turns and the end of a round run on their own. An NPC's or AI hero's turn is written while
   // the story before it is read, and the end of a round once the round has been read. One that fails leaves the
   // Continue button, to retry. Without it Continue always waits for a click.
@@ -276,6 +280,7 @@ export function StagePlay(props: {
   const [open, setOpen] = useState<Panel | null>(null)
   const [merchantId, setMerchantId] = useState<string | null>(null)
   const [respecHeroId, setRespecHeroId] = useState<string | null>(null)
+  const [pickedSummonId, setPickedSummonId] = useState<string | null>(null)
   const [playback, dispatch] = useReducer(playbackReducer, save?.adventure._id ?? null, initialPlaybackState)
   const reading = isReadingOf(playback)
   const paragraph = playback.paragraph
@@ -1638,13 +1643,24 @@ export function StagePlay(props: {
   const offerHolds = Boolean(reaction && (reaction.answer !== undefined || !offerExpired))
   const next = latest ? spotlightActor(latest, spotlight, scoped) : undefined
   const nextAi = next?.type === "pc" && next.controlledBy === "ai"
+  const nextSummonOwned = Boolean(
+    latest &&
+      next &&
+      !isOpenSpotlight(latest, spotlight) &&
+      isHumanOwnedSummon(next, latest.characters) &&
+      (() => {
+        const ownerId = next.master?.summonerId ?? next.master?.id
+        const owner = ownerId ? latest.characters.find((c) => c.id === ownerId) : undefined
+        return Boolean(owner && props.controls(owner))
+      })()
+  )
   const unseen = reading || !taken
   // Levels are offered between rounds: once the latest narration has been read and nothing waits on a roll, before
   // the next action card comes up or the game moves on.
   const levelStep = Boolean(owed.length > 0 && !ended && !past && !busy && !held && !reading && taken && turn === latest && levelLater !== latest?._id)
   const ahead = Boolean(autoContinue && !props.writing && (!mode || (held && !props.busy)) && (next || latest === turn))
   const continueKey =
-    !past && !finished && !busy && !offerHolds && (ahead || (!unseen && !mode)) && !props.overlay && !levelStep && !levelHero && latest && !(next?.type === "pc" && !nextAi)
+    !past && !finished && !busy && !offerHolds && (ahead || (!unseen && !mode)) && !props.overlay && !levelStep && !levelHero && latest && !(next?.type === "pc" && !nextAi) && !nextSummonOwned
       ? `${latest._id}:${next?.id ?? "round"}${reaction ? `:${reaction.expiresAt}` : ""}`
       : null
   useEffect(() => {
@@ -1671,6 +1687,27 @@ export function StagePlay(props: {
   // Hit Point Dice a Short Rest left to a hero this player plays, offered once the story before it has been read. Not
   // Now or Done sets it aside for the round. The card stays after a spend, to show what it gave.
   const myLatestHeroes = useMemo(() => (latest?.characters ?? []).filter((c) => isHumanPc(c) && props.controls(c)).map((c) => c.id), [latest?.characters, props.controls])
+  // Player-owned familiars, steeds, summons, and companions in the live turn.
+  const mySummons = useMemo(() => {
+    if (!latest || !props.onSummonCommand) return []
+    return latest.characters.filter((c) => {
+      if (!isHumanOwnedSummon(c, latest.characters) || isDead(c) || c.fled) return false
+      const ownerId = c.master?.summonerId ?? c.master?.id
+      const owner = ownerId ? latest.characters.find((hero) => hero.id === ownerId) : undefined
+      if (!owner || !props.controls(owner)) return false
+      return Boolean(canCommandSummon(latest, c.id, spotlight) || canCommandSummon(latest, c.id, spotlight, { kind: "recall" }))
+    })
+  }, [latest, props.controls, props.onSummonCommand, spotlight])
+  const activeCombatSummon = nextSummonOwned && next && mySummons.some((s) => s.id === next.id) ? next : undefined
+  const activeSummonId = activeCombatSummon?.id ?? (pickedSummonId && mySummons.some((s) => s.id === pickedSummonId) ? pickedSummonId : undefined)
+  const summonOffer = useSummonCommandOptions(latest, activeSummonId)
+  const summonBarShown = Boolean(summonOffer && latest && turn === latest && !past && !ended && !busy && !held && !reading && !offerShown && props.onSummonCommand)
+  const sendSummonCommand = async (command: SummonCommand) => {
+    if (!latest || !activeSummonId || !props.onSummonCommand) return false
+    const ok = await props.onSummonCommand(latest._id, activeSummonId, command)
+    if (ok && !activeCombatSummon) setPickedSummonId(null)
+    return ok
+  }
   const hitDice = useHitDiceOffer(props.onHitDice && latest ? latest : undefined, myLatestHeroes)
   const hitDiceKey = hitDice && latest ? `${latest._id}:${hitDice.heroId}` : null
   const [hitDiceSeen, setHitDiceSeen] = useState<{ spent: string[]; dismissed: string[] }>({ spent: [], dismissed: [] })
@@ -2005,12 +2042,26 @@ export function StagePlay(props: {
               />
             </Presence>
           </div>
-          <div className={`pointer-events-none absolute z-20 ${nook}`}>
+          <div className={`pointer-events-none absolute z-20 flex items-center gap-1.5 ${nook}`}>
             <Presence show={on && !reading && !held && !past} motion="rise" asChild>
               <Pill className="pointer-events-auto" onClick={replay}>
                 Read turn
               </Pill>
             </Presence>
+            {on && !past && !ended && !busy && !reading && !held && !activeCombatSummon && mySummons.length > 0 && (
+              <>
+                {mySummons.map((s) => (
+                  <Pill
+                    key={s.id}
+                    active={pickedSummonId === s.id}
+                    className="pointer-events-auto border-accent/40 text-accent"
+                    onClick={() => setPickedSummonId((cur) => (cur === s.id ? null : s.id))}
+                  >
+                    {s.master?.dismissed ? `Recall ${s.name}` : `Command ${s.name}`}
+                  </Pill>
+                ))}
+              </>
+            )}
           </div>
           <Presence show={on && !opening && !levelStep && !levelHero && Boolean(mode && ((!reading && taken) || busy || held))} motion="rise" asChild>
             {mode && (
@@ -2141,7 +2192,28 @@ export function StagePlay(props: {
               />
             )}
           </Presence>
-          <Presence show={on && Boolean(!past && !ended && !busy && !reading && !mode && turn && !offerWaits && !(autoContinue && continueKey && continued !== continueKey))} motion="rise" asChild>
+          <Presence show={on && summonBarShown} motion="rise" asChild>
+            {summonOffer && (
+              <SummonCommandBar
+                key={summonOffer.options.summonId}
+                offer={summonOffer}
+                compact={compact}
+                busy={busy}
+                className={`absolute left-1/2 z-raised -translate-x-1/2 ${
+                  activeCombatSummon
+                    ? compact
+                      ? "bottom-[50px] w-[min(430px,calc(100%-24px))]"
+                      : "bottom-[118px] w-[min(520px,calc(100%-40px))]"
+                    : compact
+                      ? "top-16 w-[min(430px,calc(100%-24px))]"
+                      : "top-28 w-[min(520px,calc(100%-40px))]"
+                }`}
+                onCommand={sendSummonCommand}
+                onClose={activeCombatSummon ? undefined : () => setPickedSummonId(null)}
+              />
+            )}
+          </Presence>
+          <Presence show={on && Boolean(!past && !ended && !busy && !reading && !mode && turn && !offerWaits && !summonBarShown && !(autoContinue && continueKey && continued !== continueKey))} motion="rise" asChild>
             {turn && (
               <div className={`${panel} absolute bottom-28 left-1/2 z-raised -translate-x-1/2 p-6 text-center`}>
                 <p className={`${passed ? "mb-1" : "mb-3"} font-serif text-xl`}>{actor ? `${actor.name}’s Turn` : "The Round Is Complete"}</p>
