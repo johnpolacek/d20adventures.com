@@ -400,11 +400,11 @@ function SingleRoll({
             <Swap id={asking ? "inspiration" : resolving ? "resolving" : "continue"}>
               {asking ? (
                 <div className={cn("flex items-center gap-2", compact && "[&_button]:py-1")} role="group" aria-label={`Heroic Inspiration for ${actor.name}`}>
-                  <Pill className="relative overflow-hidden" onClick={keep}>
+                  <Pill className="relative shrink-0 overflow-hidden whitespace-nowrap" onClick={keep}>
                     <ButtonFill filling={keeping} />
                     <span className="relative">Keep the Roll</span>
                   </Pill>
-                  <Button variant="epic" size="xs" className={cn("shrink-0 gap-1.5", compact ? "px-5" : "px-7 py-1.5 text-sm")} onClick={spend}>
+                  <Button variant="epic" size="xs" className={cn("shrink-0 gap-1.5", compact ? "px-4" : "px-5 py-1.5 text-sm")} onClick={spend}>
                     Spend Heroic Inspiration
                     <Chevron />
                   </Button>
