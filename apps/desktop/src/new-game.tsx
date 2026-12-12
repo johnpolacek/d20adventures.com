@@ -1,5 +1,7 @@
 import { type AnimationEventHandler, type CSSProperties, useEffect, useState } from "react"
 import { DEFAULT_PORTRAIT_REPAINTS, type FigurePolicy, type HostFigureCapabilities, isFigurePolicy, isPortraitPolicy, isPortraitRepaints, type PortraitPolicy, policySupportedBy, portraitSupportedBy } from "@d20/gm-core/host/figures"
+import { DEFAULT_DIFFICULTY, DIFFICULTY_MODES, DIFFICULTY_PROFILES, type DifficultyMode, difficultyOf } from "@d20/gm-core/sheet/difficulty"
+import { Lock } from "@d20/ui/pen-icons"
 import { ModuleCover, playersLine } from "@d20/ui/adventure/module-cover"
 import { Button, buttonClassName, Option, Steady } from "@d20/ui/button"
 import { Presence, Swap } from "@d20/ui/presence"
@@ -72,7 +74,8 @@ export function NewGame(props: {
   created: string | null
   // The party of the adventure just finished, when the player continues the story from its ending.
   carried?: PartyChoice[]
-  onStart: (party: PartyChoice[]) => void
+  initialDifficulty?: DifficultyMode
+  onStart: (party: PartyChoice[], difficulty: DifficultyMode) => void
   onCreate?: () => void
   onEdit?: (hero: Hero) => void
   // Painting a hero's art, when an image-capable CLI is installed.
@@ -209,7 +212,8 @@ export function NewGame(props: {
     { enter: "pop" }
   )
   // Play pressed while the opening scene loads: the party chosen, started the moment the stage is ready.
-  const [queued, setQueued] = useState<PartyChoice[] | null>(null)
+  const [difficulty, setDifficulty] = useState<DifficultyMode>(() => difficultyOf(props.initialDifficulty ?? DEFAULT_DIFFICULTY))
+  const [queued, setQueued] = useState<{ party: PartyChoice[]; difficulty: DifficultyMode } | null>(null)
   const { onStart, waiting } = props
   // The narrator's voice loads while the party is chosen, as the opening scene does, so it reads the first words.
   useEffect(() => {
@@ -218,7 +222,7 @@ export function NewGame(props: {
   useEffect(() => {
     if (!queued || waiting) return
     setQueued(null)
-    onStart(queued)
+    onStart(queued.party, queued.difficulty)
   }, [queued, waiting, onStart])
   if (lockedInfo) return <LockedAdventure info={lockedInfo} linked={props.linked} onLink={props.onLink} onCancel={props.onCancel} busy={props.busy} />
   if (!info) return null
@@ -548,6 +552,7 @@ export function NewGame(props: {
       </div>
       <div className="flex flex-wrap items-center gap-4 border-t border-white/10 px-7 py-5">
         <GameMaster providers={props.providers} models={props.models} provider={props.provider} pickedModel={props.pickedModel} onProvider={props.onProvider} />
+        {!hosting && <DifficultyPicker difficulty={difficulty} onDifficulty={setDifficulty} />}
         <Presence show={open > 0} motion="fade">
           <CharacterArtButton
             portrait={portraitPolicy}
@@ -579,8 +584,8 @@ export function NewGame(props: {
             onClick={() => {
               tourAgain()
               const chosen = party.map((c) => ({ id: c.id, ai: c.who === "ai" }))
-              if (props.waiting) setQueued(chosen)
-              else props.onStart(chosen)
+              if (props.waiting) setQueued({ party: chosen, difficulty })
+              else props.onStart(chosen, difficulty)
             }}
           >
             Play with Tour
@@ -622,8 +627,8 @@ export function NewGame(props: {
               aria-busy={props.waiting || props.busy}
               onClick={() => {
                 const chosen = party.map((c) => ({ id: c.id, ai: c.who === "ai" }))
-                if (props.waiting) setQueued(chosen)
-                else props.onStart(chosen)
+                if (props.waiting) setQueued({ party: chosen, difficulty })
+                else props.onStart(chosen, difficulty)
               }}
             >
               {props.waiting && <span aria-hidden className="stage-sheen pointer-events-none absolute inset-0" />}
@@ -671,6 +676,76 @@ function StageLoading(props: { progress: number | null; className?: string; onAn
           )}
         </span>
       </div>
+    </div>
+  )
+}
+
+// Difficulty mode selector for local adventures: Story, Balanced, Tactician, and Honour.
+function DifficultyPicker(props: { difficulty: DifficultyMode; onDifficulty: (mode: DifficultyMode) => void }) {
+  const [open, setOpen] = useState(false)
+  const current = DIFFICULTY_PROFILES[props.difficulty]
+  return (
+    <div className="flex items-center gap-3">
+      <span className={siteLabel}>Difficulty</span>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger
+          aria-label="Difficulty"
+          className={buttonClassName(
+            "outline",
+            "sm",
+            cn("h-auto gap-2 py-2 text-base shadow-none", props.difficulty === "honour" && "border-accent-400/50 text-accent-300")
+          )}
+        >
+          {props.difficulty === "honour" && <Lock aria-hidden="true" className="h-3.5 w-3.5" />}
+          {current.label}
+        </DialogTrigger>
+        <DialogContent className="max-h-[84vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Difficulty Mode</DialogTitle>
+            <DialogDescription>Choose how forgiving or ruthless the rules are for this adventure.</DialogDescription>
+          </DialogHeader>
+          <fieldset className="grid gap-2" aria-label="Difficulty Mode">
+            {DIFFICULTY_MODES.map((mode) => {
+              const p = DIFFICULTY_PROFILES[mode]
+              const active = mode === props.difficulty
+              return (
+                <Option
+                  key={mode}
+                  active={active}
+                  aria-pressed={active}
+                  className={cn(
+                    "flex flex-col items-start gap-1.5 px-3.5 py-3 text-left",
+                    mode === "honour" && active && "border-accent-400/60"
+                  )}
+                  onClick={() => {
+                    props.onDifficulty(mode)
+                    setOpen(false)
+                  }}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className={cn("font-display text-base", mode === "honour" && "text-accent-300")}>
+                      {p.label}
+                    </span>
+                    {mode === "balanced" && <span className="font-mono text-3xs uppercase tracking-label text-white/55">Default</span>}
+                    {mode === "honour" && (
+                      <span className="inline-flex items-center gap-1 font-mono text-3xs uppercase tracking-label text-accent-300">
+                        <Lock aria-hidden="true" className="h-3 w-3" />
+                        Single Save
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-white/80">{p.summary}</p>
+                  <ul className="space-y-0.5 text-3xs text-white/60">
+                    {p.details.map((detail) => (
+                      <li key={detail}>• {detail}</li>
+                    ))}
+                  </ul>
+                </Option>
+              )
+            })}
+          </fieldset>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

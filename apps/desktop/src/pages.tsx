@@ -1,7 +1,8 @@
 import { buildHostSetupPrompt, type HostFigureCapabilities } from "@d20/gm-core/host/figures"
+import { difficultyDisplayLabel } from "@d20/gm-core/sheet/difficulty"
 import { Heading } from "@d20/ui/typography/heading"
 import { srdAttribution } from "@d20/srd/attribution"
-import { Trash2, X } from "@d20/ui/pen-icons"
+import { Lock, Trash2, X } from "@d20/ui/pen-icons"
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react"
 import { ModuleCover } from "@d20/ui/adventure/module-cover"
 import { textShadow, textShadowSpread } from "@d20/ui/typography/styles"
@@ -204,6 +205,7 @@ function SavedCard(props: {
   encounterId?: string
   completed: boolean
   kicker?: string
+  badge?: { label: string; tone: "honour" | "dishonoured" | "tactician" | "story" }
   status: string
   heroes: CardHero[]
   action: string
@@ -237,7 +239,23 @@ function SavedCard(props: {
         <div className="absolute top-8 left-8 flex items-stretch gap-6">
           <img src={cover} alt="" className="aspect-[3/4] w-28 shrink-0 rounded-md object-cover shadow-raised ring-1 ring-white/20" />
           <div className="flex flex-col items-start">
-            <Heading variant="h1" as="h3" className="[text-shadow:0_2px_12px_#000]">{props.title}</Heading>
+            <div className="flex items-center gap-2.5">
+              <Heading variant="h1" as="h3" className="[text-shadow:0_2px_12px_#000]">{props.title}</Heading>
+              {props.badge && (
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-3xs uppercase tracking-label backdrop-blur-xs",
+                    props.badge.tone === "honour" && "border-accent-400/60 bg-accent-500/20 text-accent-300",
+                    props.badge.tone === "dishonoured" && "border-amber-500/45 bg-amber-950/60 text-amber-200",
+                    props.badge.tone === "tactician" && "border-primary-400/50 bg-primary-950/60 text-primary-200",
+                    props.badge.tone === "story" && "border-white/25 bg-black/50 text-white/80"
+                  )}
+                >
+                  {props.badge.tone === "honour" && <Lock aria-hidden="true" className="h-3 w-3" />}
+                  {props.badge.label}
+                </span>
+              )}
+            </div>
             {props.kicker && <div className={cn(siteLabel, "mt-1")}>{props.kicker}</div>}
             <div className="font-display text-xl text-accent-300 [text-shadow:0_2px_8px_#000]">{props.status}</div>
             <span className={buttonClassName("epic", undefined, "mt-auto text-sm")} style={buttonStyle("epic")}>
@@ -339,6 +357,13 @@ export function AdventuresPage(props: {
           {savedRows.map(({ key: rowKey, item: s, motion }) => {
             const current = s.archiveId === undefined
             const key = String(s.archiveId ?? "current")
+            const badge =
+              s.difficulty && s.difficulty !== "balanced"
+                ? {
+                    label: difficultyDisplayLabel(s.difficulty, s.honour),
+                    tone: (s.difficulty === "honour" ? (s.honour?.failed ? "dishonoured" : "honour") : s.difficulty) as "honour" | "dishonoured" | "tactician" | "story",
+                  }
+                : undefined
             return (
               <SavedCard
                 key={rowKey}
@@ -348,6 +373,7 @@ export function AdventuresPage(props: {
                 encounterId={s.encounterId}
                 completed={s.status === "completed"}
                 kicker={[current ? "" : played(s.playedAt), s.status === "completed" ? "" : `Round ${s.round}`].filter(Boolean).join(" · ")}
+                badge={badge}
                 status={s.status === "completed" ? "Complete" : s.turnTitle}
                 heroes={heroesOf(s)}
                 action={s.status === "completed" ? "Read the Ending" : current ? "Continue" : "Resume"}

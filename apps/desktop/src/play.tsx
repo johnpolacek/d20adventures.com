@@ -1,5 +1,6 @@
 import { playableHero } from "@d20/gm-core/character/hero-draft"
 import type { FigurePolicy, HostFigureCapabilities, PortraitPolicy } from "@d20/gm-core/host/figures"
+import type { DifficultyMode } from "@d20/gm-core/sheet/difficulty"
 import type { JournalData } from "@d20/gm-core/story/journal-book"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Presence, Swap } from "@d20/ui/presence"
@@ -10,7 +11,7 @@ import type { AdventureInfo, CatalogInfo, GameCommand } from "../runtime/game"
 import type { Hero, HeroCommand, PartyChoice } from "../runtime/heroes"
 import type { HostedState } from "../runtime/host-commands"
 import type { LocalFigureOption } from "../runtime/local-figures"
-import type { Save, SaveSummary } from "../runtime/store"
+import type { CheckpointSummary, Save, SaveSummary } from "../runtime/store"
 import { AccountBadge, AccountNotice, FeedbackLink, LinkGate, useAccount } from "./account"
 import { AppHeader } from "./app-header"
 import { autopilot, mark } from "./autopilot"
@@ -57,6 +58,7 @@ import {
   type UserRoute,
 } from "./play-machine"
 import { useRealm } from "./realm"
+import { SaveLoadMenu } from "./save-load-menu"
 import { StagePlay } from "./stage-play"
 
 export function DesktopGame() {
@@ -116,6 +118,7 @@ export function DesktopGame() {
   const [catalog, setCatalog] = useState<CatalogInfo[]>([])
   const [heroes, setHeroes] = useState<Hero[]>([])
   const [saves, setSaves] = useState<SaveSummary[]>([])
+  const [checkpoints, setCheckpoints] = useState<CheckpointSummary[]>([])
   const realm = useRealm()
   const [options, setOptions] = useState<{ races: string[]; archetypes: string[] }>({ races: [], archetypes: [] })
   // The hero creator, over the new game screen. A hero it saves joins the party there. It stays mounted, closed, while
@@ -176,6 +179,7 @@ export function DesktopGame() {
           if (res.catalog) setCatalog(res.catalog)
           if (res.heroes) setHeroes(res.heroes.filter(playableHero))
           if (res.saves) setSaves(res.saves)
+          if (res.checkpoints) setCheckpoints(res.checkpoints)
           if (res.art && Object.keys(res.art).length) keepArt(res.art)
           if (res.options) setOptions(res.options)
           if (res.providers) {
@@ -241,8 +245,19 @@ export function DesktopGame() {
     void invoke({ kind: "art", ids: ids.slice(0, 24) }, "quiet")
   }, [working, loaded, heroes, save?.painted, saves, invoke])
   // A new game moves the saved adventure to the archive, where home lists it. Party setup stays open if the start fails.
-  const start = async (chosenParty: PartyChoice[]) => {
-    const next = (await invoke({ kind: "start", provider: provider as "claude", model: pickedModel, adventure, party: chosenParty, replace: Boolean(save), continues: Boolean(carried) }))?.state
+  const start = async (chosenParty: PartyChoice[], difficulty: DifficultyMode = "balanced") => {
+    const next = (
+      await invoke({
+        kind: "start",
+        provider: provider as "claude",
+        model: pickedModel,
+        adventure,
+        party: chosenParty,
+        replace: Boolean(save),
+        continues: Boolean(carried),
+        difficulty,
+      })
+    )?.state
     if (!next || next.adventure._id === save?.adventure._id) return
     setCreated(null)
     setCarried(null)
@@ -528,7 +543,34 @@ export function DesktopGame() {
       actions={<Pill onClick={goHome}>Home</Pill>}
       chat={hosting ? hosted?.chat : undefined}
       onChat={hosting && hosted?.chat ? say : undefined}
-      trailingActions={<FullscreenButton />}
+      trailingActions={
+        <div className="flex items-center gap-1.5">
+          {!hosting && save && (
+            <SaveLoadMenu
+              save={save}
+              checkpoints={checkpoints}
+              busy={working}
+              onSaveCheckpoint={async (label) => {
+                const res = await invoke({ kind: "saveCheckpoint", ...(label ? { label } : {}) }, "quiet")
+                return Boolean(res && !res.error)
+              }}
+              onLoadCheckpoint={async (id) => {
+                const res = await invoke({ kind: "loadCheckpoint", id })
+                return Boolean(res && !res.error)
+              }}
+              onRewindToTurn={async (turnId) => {
+                const res = await invoke({ kind: "rewindToTurn", turnId })
+                return Boolean(res && !res.error)
+              }}
+              onDeleteCheckpoint={async (id) => {
+                const res = await invoke({ kind: "deleteCheckpoint", id }, "quiet")
+                return Boolean(res && !res.error)
+              }}
+            />
+          )}
+          <FullscreenButton />
+        </div>
+      }
       feedbackGate={acct.state && acct.state.linked !== true ? <FeedbackLink account={acct} /> : undefined}
       onFeedback={hosting ? (draft) => sendFeedback({ ...draft, context: { ...draft.context, hosted: "host" } }) : sendFeedback}
       endActions={
@@ -789,7 +831,8 @@ export function DesktopGame() {
                             stageProgress={stageState.progress}
                             created={created}
                             carried={carried ?? undefined}
-                            onStart={(chosenParty) => void start(chosenParty)}
+                            initialDifficulty={carried ? (save?.difficulty ?? save?.adventure.difficulty) : undefined}
+                            onStart={(chosenParty, difficulty) => void start(chosenParty, difficulty)}
                             onCreate={() => openCreator()}
                             onEdit={openCreator}
                             art={art}
