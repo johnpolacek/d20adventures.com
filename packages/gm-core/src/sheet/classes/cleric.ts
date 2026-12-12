@@ -32,10 +32,10 @@ import { classSpells, spellcastingOf } from "../spells"
  *   deals damage, Temporary Hit Points of twice the Wisdom modifier go by a plain rule to the most hurt of the Cleric
  *   and their side within 60 feet who has fewer.
  *
- * Divine Intervention (level 10): once a Long Rest, any Cleric spell of level 1 to 5 that takes no Reaction, cast as the
- * action with no slot. Each is offered beside the Cleric's own spells (../spells `spellsOf`). One they have prepared is
- * cast so only when no slot of its level or higher is left. A spell that takes a minute or more is still not cast in a
- * fight, and its Material components are the story's, as every spell's are.
+ * Divine Intervention (level 10): once a Long Rest, any Cleric spell of level 1 to 5 that takes no Reaction, cast as a
+ * Magic action (`asAction: true`, even for minute/hour spells) with no slot and no Material components. Each is offered
+ * beside the Cleric's own spells (../spells `spellsOf`). One they have prepared is cast so only when called or when no
+ * slot of its level or higher is left.
  * Greater Divine Intervention (level 20): Wish, the same way. Its 2d4 are rolled as it is cast, and kept under the
  * feature's id in `featureUses`: Divine Intervention stays spent through that many Long Rests. Wish itself is told.
  *
@@ -232,7 +232,9 @@ export const cleric: ClassRules = {
   },
   // Divine Intervention, while its use is left: the spells it may cast, counted under its own id.
   spellsGiven: (character) =>
-    hasFeature(character, INTERVENTION) && usesLeft(character, INTERVENTION) > 0 ? [{ feature: INTERVENTION, name: "Divine Intervention", spells: interventionSpells(character) }] : [],
+    hasFeature(character, INTERVENTION) && usesLeft(character, INTERVENTION) > 0
+      ? [{ feature: INTERVENTION, name: "Divine Intervention", spells: interventionSpells(character), asAction: true }]
+      : [],
   // Greater Divine Intervention's Long Rests still owed: each rest takes one off, and Divine Intervention stays spent while any is left.
   longRest: ({ before, after }) => {
     const owed = before.featureUses?.[GREATER_INTERVENTION] ?? 0

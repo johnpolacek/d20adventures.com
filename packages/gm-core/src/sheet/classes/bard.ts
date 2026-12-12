@@ -26,14 +26,13 @@ import { slotsLeft, withCastSpent } from "../spells"
  * two (`initiative`).
  * Words of Creation (level 20): Power Word Heal and Power Word Kill take a second creature within 10 feet of the first
  * (`moreTargets`). Always having them prepared is read from the data.
- * Cutting Words (College of Lore, level 3): a Reaction that takes a Bardic Inspiration die off an attack roll that hits
- * or a check that succeeds, by a creature of the other side within 60 feet the Bard can see.
- * Peerless Skill (College of Lore, level 14): when the Bard fails an ability check or attack roll, a use of Bardic
+ * Cutting Words (College of Lore, level 3): a Reaction that takes a Bardic Inspiration die off an attack roll that hits,
+ * a damage roll dealt to an ally, or a check that succeeds, by a creature of the other side within 60 feet the Bard can see.
+ * Peerless Skill (College of Lore, level 14): when the Bard fails an ability check or attack roll (weapon or spell), a use of Bardic
  * Inspiration rolls the die and adds it, and the use is spent only if the roll then succeeds (`failedRollDie`). The
  * engine rolls it on a failure the die could turn, while a use is left, and buys none with a spell slot.
  * Jack of All Trades, Expertise, Magical Secrets, Magical Discoveries, Bonus Proficiencies and the Ability Score
  * Improvements are read from the data by ../derive. The Epic Boon in play is not the class's.
- * Told only: Cutting Words against a damage roll, since a reaction to damage is asked of the one hit.
  */
 
 const INSPIRATION = "bard-bardic-inspiration"
@@ -209,6 +208,27 @@ export const bard: ClassRules = {
               id: "cutting-words",
               name: "Cutting Words",
               text: `${reactor.name} uses Cutting Words and takes ${cut} off the roll: ${total} against Armor Class ${after.roll.armorClass}.`,
+            },
+          }
+        }
+        return undefined
+      },
+      // A damage roll by an enemy within 60 feet: the Bardic Inspiration die rolled comes off the damage dealt.
+      onAnyDamage: ({ characters, attacker, target, taken, hit, roll, ask }) => {
+        if (taken <= 0) return undefined
+        for (const { bard, die, reactor } of cuttingWordsFrom(characters, attacker)) {
+          if (!ask(bard, true, `${hit} Cutting Words would reduce the ${taken} damage to ${target.name} by a d${die}.`)) continue
+          const cut = roll(die)
+          const left = Math.max(0, taken - cut)
+          const spent = withReaction(withInspirationSpent(reactor))
+          return {
+            characters: characters.map((character) => (character.id === spent.id ? spent : character)),
+            taken: left,
+            reaction: {
+              by: bard,
+              id: "cutting-words",
+              name: "Cutting Words",
+              text: `${reactor.name} uses Cutting Words and reduces the damage by ${cut} (${taken} to ${left}).`,
             },
           }
         }

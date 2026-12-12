@@ -26,6 +26,7 @@ import {
   classSpellSpares,
   classSpellsGiven,
   classTotalFloor,
+  failedRollDieOf,
 } from "./class-rules"
 import { CONDITION_SPANS, type ConditionEntry, type ConditionSpan } from "./condition-entry"
 import { attackModesFrom, checkModesFrom, conditionName, d20Penalty, saveFailedBy, withCondition } from "./conditions"
@@ -279,7 +280,7 @@ export type KnownSpell = {
    * A feature casts it with no slot, counted under `feature` (Divine Intervention, ./class-rules `spellsGiven`): the
    * only way for one not prepared, and for one prepared, the way when no slot is left.
    */
-  given?: { feature: string; name: string }
+  given?: { feature: string; name: string; asAction?: true }
 }
 
 export type Slotted = Roller & { spellSlots?: readonly number[]; featureUses?: Record<string, number> }
@@ -362,7 +363,7 @@ export function spellsOf(character: Slotted): KnownSpell[] {
     for (const id of given.spells) {
       const spell = spellById.get(id)
       const held = found.findIndex((known) => known.spell.id === id)
-      const by = { feature: given.feature, name: given.name }
+      const by = { feature: given.feature, name: given.name, ...(given.asAction ? { asAction: true as const } : {}) }
       if (!spell) continue
       if (held < 0) found.push({ spell, cantrip: false, prepared: false, ritual: false, free: 0, given: by })
       else if (given.first && found[held].prepared && !found[held].cantrip && !found[held].useKey) found[held] = { ...found[held], free: 1, useKey: given.feature }
@@ -1085,7 +1086,22 @@ export function castSpell<T extends Castee>(args: {
       const dice = ray === 0 ? [...(args.attackDice ?? [])] : []
       while (dice.length < (mode === "normal" ? 1 : 2)) dice.push(args.d20())
       const rawRoll = resolveAttack({ dice, bonus: casting.attackBonus - d20Penalty(caster), armorClass, mode, adds: rollAdds(caster, "attack-rolls", args.roll, undefined, { spell: true }) })
-      const roll = rawRoll.critical && itemBlocksCrits(target.sheet) ? { ...rawRoll, critical: false } : rawRoll
+      let roll = rawRoll.critical && itemBlocksCrits(target.sheet) ? { ...rawRoll, critical: false } : rawRoll
+      // Bardic Inspiration (or Peerless Skill) on a missed spell attack roll that the die could still turn into a hit.
+      if (!roll.hit && roll.natural !== 1) {
+        const liveCaster = find(caster.id) as T
+        const bonusDie = failedRollDieOf(liveCaster, "attack")
+        if (bonusDie && roll.total + bonusDie.die >= armorClass) {
+          const rolledDie = args.roll(bonusDie.die)
+          const total = roll.total + rolledDie
+          const hit = total >= armorClass
+          roll = { ...roll, total, hit, adds: [...(roll.adds ?? []), { from: "Bardic Inspiration", amount: rolledDie }] }
+          put(bonusDie.spend(liveCaster, hit))
+          facts.push(
+            `${caster.name} adds ${rolledDie} from Bardic Inspiration to the spell attack (${total} against Armor Class ${armorClass}): ${hit ? "turning the miss into a hit" : "still a miss"}.`
+          )
+        }
+      }
       let attack: SpellAttack = { target: target.id, roll, taken: 0 }
       const what = `${caster.name}'s ${spell.name}${rays > 1 ? ` (ray ${ray + 1} of ${rays})` : ""}`
       // A spell on the target may take the hit in their place (Mirror Image's duplicates).

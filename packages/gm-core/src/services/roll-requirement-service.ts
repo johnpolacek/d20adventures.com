@@ -1236,7 +1236,9 @@ Action: "${action}"
         // A spell that takes a minute or more to cast is not cast while a fight is on. The game master says whether one
         // is, since every encounter runs in rounds and Initiative, a talk as well as a fight. A Ritual is cast slowly
         // outside a fight only, as the read is told.
-        const long = !again && longCasting(spell)
+        // Divine Intervention casts any L1-5 non-Reaction Cleric spell as a single Magic action (`asAction: true`).
+        const asActionFeature = paid?.cost.kind === "free" && !!known?.given?.asAction
+        const long = !again && !asActionFeature && longCasting(spell)
         if (long && (options?.encounterMode === "combat" || pick.fight === true)) {
           also.ruling = { name: "Too Long For A Fight", text: `${spell.name} takes ${long} to cast, and cannot be cast while a fight is on. The spell is not cast.` }
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, cast: spell.id, refused: "too long to cast in a fight" })

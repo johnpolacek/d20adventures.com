@@ -23,7 +23,7 @@ import { handOver } from "./loot"
 import { decodeReady, prepareReady, type ReadyAction, readyWords } from "./ready"
 import { areEnemies, sameSide } from "./sides"
 import { isDead, isDown, isIncapacitated } from "../utils/turn-actors"
-import { type Floor, placedOf, type Point, sizeOf, within } from "./space"
+import { BASE_REACH, between, type Floor, placedOf, type Point, sizeOf, speedOf, walkOver, within } from "./space"
 import { spellEnded } from "./spell-effects"
 import { heldRule } from "./spell-rules"
 import { afterAttackRoll } from "./spell-effects"
@@ -234,11 +234,13 @@ export function afterRoll<T extends Acting & { conditions?: readonly ConditionEn
     const mastery = dealt > 0 ? (classMastery(roller, roll.attack.weapon, roll.attack.choices) ?? masteryOf(roller, roll.attack.weapon)) : undefined
     // What a class's features take from an attack roll against an enemy (a Rage is extended).
     const aimed = characters.find((character) => character.id === roll.attack.target)
-    return characters.map((character) => {
+    const activeFloor = floor ? floorInPlay(floor, characters) : undefined
+    let forceFollowTo: Point | undefined
+    const updated = characters.map((character) => {
       if (character.id === rollerId) {
         // The attack as it was made, for a class feature that keeps the attacker hidden or moves them after it.
         // Its floor is the one in play, the walls spells raised among its solid things (./floor-areas `floorInPlay`).
-        const made = { attack: roll.attack, dealt, ...(floor ? { floor: floorInPlay(floor, characters) } : {}) }
+        const made = { attack: roll.attack, dealt, ...(activeFloor ? { floor: activeFloor } : {}) }
         const hidden = classStaysHidden(character, made) ? character : unhidden(character)
         const seen = drop(hidden, (effect) => effect.id === "sapped")
         return aimed && areEnemies(aimed, character) ? afterClassAttackRoll(seen, aimed, made) : seen
@@ -249,7 +251,9 @@ export function afterRoll<T extends Acting & { conditions?: readonly ConditionEn
         (effect) => (effect.id === "vexed" && effect.by === rollerId) || (effect.id === "distracted" && effect.by !== rollerId && helpedBy(effect.by, roller)) || forNextAttack(rollerId)(effect)
       )
       // A class's push the hit left on them (Forceful Blow): straight away from the one who gave it, and then it ends.
+      const follows = (dropped.turnEffects ?? []).some((effect) => effect.by === rollerId && !!turnEffectRule(effect.id)?.followsHalfSpeed)
       const spent = pushedByClass(dropped, characters, floor)
+      if (follows && spent.position) forceFollowTo = spent.position
       if (mastery === "vex") return give(spent, { id: "vexed", by: rollerId, turns: 2 })
       if (mastery === "slow") return give(spent, { id: "slowed", by: rollerId, turns: 2 })
       if (mastery === "sap") return give(spent, { id: "sapped", by: rollerId, turns: 2 })
@@ -257,6 +261,24 @@ export function afterRoll<T extends Acting & { conditions?: readonly ConditionEn
         return { ...spent, position: shovedTo(floor, characters, spent.position, roller.position, PUSH_FEET) }
       return spent
     })
+    // Forceful Blow (Barbarian level 9): after pushing the target 15 ft, move up to half Speed straight toward them without OA.
+    if (forceFollowTo) {
+      const mover = updated.find((c) => c.id === rollerId)
+      const halfSpeed = mover ? Math.floor((speedOf(mover) ?? 0) / 2) : 0
+      if (mover?.position && halfSpeed > 0 && !cannotMove(mover)) {
+        const gap = between(mover.position, forceFollowTo)
+        const want = Math.max(0, Math.min(halfSpeed, gap - BASE_REACH))
+        if (want > 0 && gap > 0) {
+          const dest: Point = {
+            x: mover.position.x + ((forceFollowTo.x - mover.position.x) * want) / gap,
+            y: mover.position.y + ((forceFollowTo.y - mover.position.y) * want) / gap,
+          }
+          const landed = walkOver(activeFloor?.solids ?? [], mover.position, dest, want).at
+          return updated.map((c) => (c.id === rollerId ? { ...c, position: landed } : c))
+        }
+      }
+    }
+    return updated
   }
   // Casting a spell gives a hidden caster away, as an attack does. A spell attack spends what was for the next attack only.
   if ("cast" in roll && spellById.get(roll.cast.spell)?.attack && roll.cast.targets[0]) {

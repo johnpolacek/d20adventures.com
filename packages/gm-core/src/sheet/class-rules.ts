@@ -278,7 +278,7 @@ export type ClassRules = {
  * Spells a feature casts with no slot, counted under `feature`. With `first`, one the hero has prepared is cast so before
  * any slot is spent, unless a higher slot is named (Natural Recovery), in place of only once no slot is left.
  */
-export type SpellsGiven = { feature: string; name: string; spells: readonly string[]; first?: true }
+export type SpellsGiven = { feature: string; name: string; spells: readonly string[]; first?: true; asAction?: true }
 
 /** One who may hold or roll a die on their own failed d20 roll: a held Bardic Inspiration die, and the uses and slots of their own features. */
 export type DieHolder = Roller & { inspiration?: Inspiration; featureUses?: Record<string, number>; spellSlots?: readonly number[] }
@@ -555,6 +555,20 @@ export type ReactionRule = {
     roll: (sides: number) => number
   }) => { taken: number; reaction: Reacted; answer?: DamageAnswer } | undefined
   /**
+   * Another creature (a Lore Bard within 60 ft) answers once an enemy's damage roll is known, cutting `taken` with
+   * their own Reaction and returning updated `characters` (Cutting Words against damage).
+   */
+  onAnyDamage?: (args: {
+    characters: Featured[]
+    target: Featured
+    attacker: Featured
+    taken: number
+    hit: string
+    ask: (to: string, matters: boolean, text: string) => boolean
+    types: readonly DamageTypeId[]
+    roll: (sides: number) => number
+  }) => { characters: Featured[]; taken: number; reaction: Reacted } | undefined
+  /**
    * An answer once a blow has landed and dealt its damage: the one hit strikes back at the attacker with one attack, by
    * the attack's id (Retaliation). Asked of the one hit while they can react, up and with the attacker within 5 feet.
    * Read in ./reactions `attackWithReactions`.
@@ -688,6 +702,8 @@ export type TurnEffectRule = {
    * settled, and it ends (Forceful Blow). Read in ./actions `afterRoll`, which knows the floor's walls.
    */
   pushes?: number
+  /** After `pushes` shoves the bearer, the giver moves up to half their Speed straight toward the bearer without provoking Opportunity Attacks (Forceful Blow). */
+  followsHalfSpeed?: true
   /** Its bearer makes no Opportunity Attacks while they bear it (./reactions `opportunityAttacks`). */
   barsOpportunityAttacks?: true
 }

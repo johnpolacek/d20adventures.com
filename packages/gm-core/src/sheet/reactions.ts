@@ -645,6 +645,7 @@ export function attackWithReactions<T extends InPlay>(args: {
   // What the reaction that cut the damage does once the blow has landed (Deflect Attacks' redirect).
   let answer: DamageAnswer | undefined
   let deflectAfterCharacters: T[] | undefined
+  let bystanderDamageCharacters: T[] | undefined
   const reduce = (taken: number, types: readonly DamageTypeId[]) => {
     const deflected = tryDeflectMissile({
       characters: characters as unknown as MonsterReactor[],
@@ -677,6 +678,22 @@ export function attackWithReactions<T extends InPlay>(args: {
       answer = answered.answer
       return { id: rule.id, taken: answered.taken }
     }
+    for (const rule of reactionRules()) {
+      const answered = rule.onAnyDamage?.({
+        characters: characters as unknown as Featured[],
+        target: struckBy as unknown as Featured,
+        attacker: attacker as unknown as Featured,
+        taken,
+        hit,
+        ask: (to, matters, text) => args.ask(offer(rule.id, matters, to), text),
+        types,
+        roll: args.roll,
+      })
+      if (!answered) continue
+      reactions.push(answered.reaction)
+      bystanderDamageCharacters = answered.characters as unknown as T[]
+      return { id: rule.id, taken: answered.taken }
+    }
     return undefined
   }
   const { target: struck, ...blow } = landBlow(
@@ -685,6 +702,8 @@ export function attackWithReactions<T extends InPlay>(args: {
   )
   if (deflectAfterCharacters) {
     characters = deflectAfterCharacters.map((c) => (c.id === struck.id ? { ...struck, turnEffects: c.turnEffects } : c))
+  } else if (bystanderDamageCharacters) {
+    characters = bystanderDamageCharacters.map((c) => (c.id === struck.id ? struck : c))
   } else {
     put(blow.reduced ? withReaction(struck) : struck)
   }

@@ -51,8 +51,9 @@ import { slotOf, type TurnSlotFlags, withSlot } from "../turn-slot"
  * feet straight away, and Hamstring Blow takes 15 feet off its Speed until the hero's next turn. Improved Brutal Strike
  * adds Staggering Blow (Disadvantage on its saves and no Opportunity Attacks) and Sundering Blow (+5 to another's next
  * attack roll against it) at 13, and two different effects at 17. A roll with Disadvantage cannot be chosen
- * (../attack-roll). The move toward the target Forceful Blow allows is told. Staggering Blow's Disadvantage holds on
- * every save until the hero's next turn, where the text gives it to the next save whenever it comes.
+ * (../attack-roll). Forceful Blow also moves the Barbarian up to half their Speed straight toward the pushed target
+ * without provoking Opportunity Attacks (`followsHalfSpeed`, settled in ../actions `afterRoll`). Staggering Blow's
+ * Disadvantage holds on saves until the hero's next turn.
  * Retaliation (Path of the Berserker, level 10): a Reaction, when a creature within 5 feet hurts the hero with an
  * attack, to make one melee attack back (../reactions). Damage from a spell or another effect is not answered.
  * Relentless Rage (level 11): dropped to 0 hit points while raging and not killed outright, a Constitution save
@@ -457,7 +458,7 @@ export const barbarian: ClassRules = {
     },
     { id: "frenzy", span: 1 },
     { id: "brutal-strike", span: 1 },
-    { id: "forceful-blow", span: 1, pushes: FORCEFUL_FEET },
+    { id: "forceful-blow", span: 1, pushes: FORCEFUL_FEET, followsHalfSpeed: true },
     { id: "hamstrung", span: 2, words: () => "Hamstrung", slowsBy: HAMSTRING_FEET },
     {
       id: "staggered",
