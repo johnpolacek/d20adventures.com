@@ -62,6 +62,7 @@ export const spellSizeDelta = (character: object): number => sizeDeltaReader?.(c
 
 type SpellSpeedReaders = {
   bonus: (character: object) => number
+  multiplier: (character: object) => number
   fly: (character: object) => number | undefined
   hover: (character: object) => boolean
   climb: (character: object) => boolean
@@ -76,8 +77,11 @@ export function registerSpellSpeeds(readers: SpellSpeedReaders): void {
   spellSpeedReaders = readers
 }
 
-/** Walking Speed bonus from lasting spells (Longstrider's +10), or 0. */
+/** Walking Speed bonus from lasting spells (Longstrider's +10, Ray of Frost's -10), or 0. */
 export const spellSpeedBonus = (character: object): number => spellSpeedReaders?.bonus(character) ?? 0
+
+/** Walking Speed multiplier from lasting spells (Haste's 2, Slow's 0.5), or 1. */
+export const spellSpeedMultiplier = (character: object): number => spellSpeedReaders?.multiplier(character) ?? 1
 
 /** Fly Speed granted by lasting spells (Fly's 60), or undefined. */
 export const spellFlySpeed = (character: object): number | undefined => spellSpeedReaders?.fly(character)

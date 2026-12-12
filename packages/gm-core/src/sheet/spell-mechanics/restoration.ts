@@ -66,6 +66,10 @@ export const heal: SpellRules = {
         conditions.push({ target: character.id, condition: id, ends: true })
         facts.push(`Heal ends ${character.name}'s ${conditionName(id)} condition.`)
       }
+      if (now.spellEffects?.some((e) => e.spell === "befuddlement")) {
+        now = spellEnded(now, (id) => id === "befuddlement")
+        facts.push(`Heal ends Befuddlement on ${character.name}.`)
+      }
       return now
     })
     return { characters, conditions, facts }
@@ -170,6 +174,9 @@ export const greaterRestoration: SpellRules = {
     ) {
       characters = cursesEnded(characters, target).characters
       facts.push(`Greater Restoration ends the curse on ${target.name}.`)
+    } else if (target.spellEffects?.some((e) => e.spell === "befuddlement")) {
+      put(spellEnded(target, (id) => id === "befuddlement"))
+      facts.push(`Greater Restoration ends Befuddlement on ${target.name}.`)
     } else if (lowered) {
       put(spellEnded(target, (id) => id === lowered.spell))
       facts.push(`Greater Restoration restores ${target.name}'s hit point maximum.`)
@@ -252,8 +259,27 @@ const isDust = (target: Castee) => !!target.spellEffects?.some((effect) => effec
  * to 0 by it dies. Where player death is off, a hero is left Stable instead, and is not dust. Objects and creations of
  * magical force are the game master's.
  */
+const FORCE_CREATIONS = new Set(["wall-of-force", "forcecage", "resilient-sphere"])
+
 export const disintegrate: SpellRules = {
   spells: ["disintegrate"],
+  cast: (cast) => {
+    // Disintegrate automatically destroys a creation of magical force (Wall of Force, Forcecage, Resilient Sphere) when aimed at it.
+    if (cast.targets.length === 0) {
+      for (const holder of cast.everyone()) {
+        const force = holder.spellEffects?.find((e) => FORCE_CREATIONS.has(e.spell))
+        if (!force) continue
+        if (holder.concentration?.spell === force.spell) {
+          const ended = endConcentration(cast.everyone(), holder.id)
+          for (const updated of ended.characters) cast.put(updated)
+        } else {
+          cast.put(spellEnded(holder, (id) => id === force.spell))
+        }
+        cast.facts.push(`${cast.caster.name}'s Disintegrate automatically destroys ${holder.name}'s creation of magical force (${force.spell}).`)
+        break
+      }
+    }
+  },
   failedSave: (cast, target) => {
     const now = cast.find(target.id)
     if (!now || (hitPointsOf(target)?.current ?? 0) === 0 || (hitPointsOf(now)?.current ?? 1) > 0) return

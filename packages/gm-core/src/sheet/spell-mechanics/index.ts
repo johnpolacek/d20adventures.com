@@ -6,6 +6,7 @@ import { blindnessDeafness } from "./blindness-deafness"
 import { boons } from "./boons"
 import { sacredFlame, sorcerousBurst } from "./cantrips"
 import { chromaticOrb, enhanceAbility, hex, huntersMark, protectionFromEnergy } from "./choices"
+import { combatControls } from "./combat-controls"
 import { combatUtilitySpells } from "./combat-utility"
 import { commands } from "./commands"
 import { conjures } from "./conjures"
@@ -23,7 +24,6 @@ import { heatMetal } from "./heat-metal"
 import { areaDrifts, areaTurnEnds, areaTurnStarts, lastingAreas } from "./lasting-areas"
 import { lightSpells } from "./light"
 import { phantasmalKiller, vitriolicSphere } from "./later-harm"
-import { marks } from "./marks"
 import { mobilitySpells } from "./mobility"
 import { phantasmalForce } from "./phantasmal-force"
 import { prayerOfHealing } from "./prayer-of-healing"
@@ -84,7 +84,7 @@ export const spellMechanics = (): readonly SpellRules[] => [
   haste,
   slow,
   ...boons,
-  marks,
+  ...combatControls,
   shield,
   heroism,
   invisibility,

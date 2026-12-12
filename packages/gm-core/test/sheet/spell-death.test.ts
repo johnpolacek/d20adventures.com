@@ -169,6 +169,6 @@ test("Disintegrate leaves dust that only True Resurrection raises, and Raise Dea
   assert.deepEqual(
     // Finger of Death runs in full now that its Zombie rises (./spell-summons.test.ts).
     ["raise-dead", "resurrection", "true-resurrection", "disintegrate", "finger-of-death"].map((id) => spellLabel(spell(id))),
-    ["partly", "partly", "partly", "partly", "run"]
+    ["partly", "partly", "partly", "run", "run"]
   )
 })

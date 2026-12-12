@@ -5,7 +5,7 @@ import type { Roller } from "./check"
 import { type Afflicted, cannotMove, exhaustionOf } from "./conditions"
 import { deriveSheet } from "./derive"
 import { speciesById } from "./house-species"
-import { featureSpeed, spellClimbSpeed, spellFlySpeed, spellHover, spellJumpBonus, spellSizeDelta, spellSpeedBonus, spellSwimSpeed } from "./late-rules"
+import { featureSpeed, spellClimbSpeed, spellFlySpeed, spellHover, spellJumpBonus, spellSizeDelta, spellSpeedBonus, spellSpeedMultiplier, spellSwimSpeed } from "./late-rules"
 import { shapeOf } from "./shape"
 
 /**
@@ -148,14 +148,16 @@ export function speedOf(character: Roller): number | undefined {
   // A hero in a Beast's shape moves at the stat block's walking Speed, or its Fly Speed where that is more: the floor is
   // flat, so flying is moving, as with Dragon Wings (./shape). A Swim Speed is read for the water on the floor (`swimsFree`).
   const bonus = spellSpeedBonus(character)
+  const mult = spellSpeedMultiplier(character)
+  const scaled = (base: number) => Math.max(0, Math.floor((base + bonus) * mult))
   const fly = spellFlySpeed(character) ?? 0
   const shape = shapeOf(character)
-  if (shape) return Math.max(0, shape.speed.walk + bonus, shape.speed.fly ?? 0, fly)
+  if (shape) return Math.max(0, scaled(shape.speed.walk), shape.speed.fly ?? 0, fly)
   // A feature may give a Speed beyond their own while it lasts (Dragon Wings' Fly Speed), by ./late-rules.
-  if (character.sheet) return Math.max(0, deriveSheet(character.sheet).speed + bonus, featureSpeed(character) ?? 0, fly)
+  if (character.sheet) return Math.max(0, scaled(deriveSheet(character.sheet).speed), featureSpeed(character) ?? 0, fly)
   if (character.type !== "npc") return undefined
   const walk = blockOf(character)?.speed.walk
-  return walk === undefined ? (fly || undefined) : Math.max(0, walk + bonus, fly)
+  return walk === undefined ? (fly || undefined) : Math.max(0, scaled(walk), fly)
 }
 
 /**

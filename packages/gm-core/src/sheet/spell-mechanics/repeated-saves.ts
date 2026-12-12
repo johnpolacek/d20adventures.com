@@ -2,6 +2,7 @@ import type { DamageTypeId } from "@d20/srd"
 import { spellById } from "@d20/srd/spells"
 import { isDown } from "../../utils/turn-actors"
 import { parseDice } from "../attack"
+import { canSee, type SightCreature } from "../sight"
 import { spellEnded } from "../spell-effects"
 import { type SpellRules, spellRule } from "../spell-rules"
 
@@ -17,6 +18,7 @@ export const repeatedSaves: SpellRules = {
     const held = new Map<string, string | undefined>()
     const slots = new Map<string, number>()
     for (const effect of was.spellEffects ?? []) {
+      if (effect.spell === "ray-of-enfeeblement" && effect.choice === "glancing") continue
       held.set(effect.spell, effect.by)
       if (effect.amount !== undefined) slots.set(effect.spell, effect.amount)
     }
@@ -54,5 +56,29 @@ export const repeatedSaves: SpellRules = {
   },
 }
 
-/** Fear's repeated save is made only "If the creature ends its turn in a space where it doesn't have line of sight to you": the engine does not read sight, so it is the game master's to tell. */
-export const fear: SpellRules = { spells: ["fear"], repeatsSave: false }
+/**
+ * Fear: on a failed initial save, target drops whatever it is holding and is Frightened. At the end of each of its
+ * turns, if it does not have line of sight to the caster (`!canSee`), it repeats the Wisdom save to end Fear.
+ */
+export const fear: SpellRules = {
+  spells: ["fear"],
+  repeatsSave: false,
+  failedSave: (cast, target) => {
+    cast.facts.push(`${target.name} drops whatever they are holding in terror.`)
+  },
+  round: (round, was) => {
+    const entry = was.conditions?.find((held) => held.spell === "fear" && held.id === "frightened")
+    const spell = spellById.get("fear")
+    const target = round.find(was.id)
+    const caster = spell && entry ? round.holds(spell, entry.source) : undefined
+    if (!spell || !entry || !target || target.dead || isDown(target) || !caster) return
+    if (canSee(target as SightCreature, caster as SightCreature, round.everyone() as readonly SightCreature[])) return
+    const thrown = round.save(target, "wis", caster, spell, ["frightened"])
+    round.tell(target.id, spell.name, `${round.verdict(target, thrown, spell, caster)}${thrown.success ? `, and ${spell.name} ends on them` : ""}.`)
+    if (thrown.success) {
+      const now = round.find(was.id)
+      if (now) round.put(spellEnded(now, (id) => id === "fear"))
+      round.conditions.push({ target: was.id, condition: "frightened", ends: true })
+    }
+  },
+}

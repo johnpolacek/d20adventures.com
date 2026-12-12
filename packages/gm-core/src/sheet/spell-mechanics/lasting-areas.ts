@@ -123,12 +123,47 @@ export const sleetStorm: SpellRules = {
  * when it enters the spell's area or ends its turn there. A creature makes this save only once per turn." Its caster
  * moves it up to 60 feet with a Magic action on a later turn, onto the one named, who saves as it comes.
  */
+/**
+ * Moonbeam: a 5-foot-radius Cylinder of Dim Light. "On a failed save, a creature takes 2d10 Radiant damage, and if the
+ * creature is shape-shifted, it reverts to its true form and can't shape-shift until it leaves the Cylinder."
+ */
+function revertShape<T extends { shape?: { spell?: string; form?: string }; name?: string; id?: string }>(character: T): { character: T; reverted: boolean } {
+  if (!character.shape) return { character, reverted: false }
+  const { shape: _, ...rest } = character
+  return { character: rest as T, reverted: true }
+}
+
 export const moonbeam: SpellRules = {
   spells: ["moonbeam"],
   held: { byCaster: true },
   again: { takes: "action", reach: 60 },
   savedAtCast: () => true,
-  stays: { when: ["enter", "end"], oncePerTurn: true, touches: (touch) => void laterSave(touch) },
+  failedSave: (cast, target) => {
+    const now = cast.find(target.id) as (typeof target & { shape?: { spell?: string; form?: string } }) | undefined
+    if (!now?.shape) return
+    const { character, reverted } = revertShape(now)
+    if (reverted) {
+      cast.put(character)
+      cast.facts.push(`${now.name} reverts to their true form in ${cast.caster.name}'s Moonbeam.`)
+    }
+  },
+  stays: {
+    light: { bright: 0, dim: 5 },
+    when: ["enter", "end"],
+    oncePerTurn: true,
+    touches: (touch) => {
+      if (laterSave(touch) === false) {
+        const now = touch.round.find(touch.creature.id) as (typeof touch.creature & { shape?: { spell?: string; form?: string } }) | undefined
+        if (now?.shape) {
+          const { character, reverted } = revertShape(now)
+          if (reverted) {
+            touch.round.put(character)
+            touch.round.tell(touch.creature.id, touch.area.spell.name, `${now.name} reverts to their true form in the Moonbeam.`)
+          }
+        }
+      }
+    },
+  },
 }
 
 /**

@@ -59,6 +59,7 @@ import {
   sanctuaryWardOf,
   saveBonusFromSpells,
   saveModesFromSpells,
+  spellBarsCasting,
   spellEnded,
   wardedFrom,
   weaponDamageFromSpells,
@@ -530,7 +531,7 @@ export function castCost(
   if (!known) return { problem: `${name} is not a spell ${character.name ?? "this character"} can cast.` }
   // A class feature that bars casting while it lasts (Rage) bars every spell, a cantrip too.
   // So does a shape a spell gave that keeps no spellcasting (./shape: Polymorph).
-  const barred = classCastingBar(character, known.spell) ?? shapeBarsCasting(character) ?? spellRule(known.spell.id)?.barred?.(character, known.spell)
+  const barred = classCastingBar(character, known.spell) ?? shapeBarsCasting(character) ?? spellBarsCasting(character) ?? spellRule(known.spell.id)?.barred?.(character, known.spell)
   if (barred) return { problem: barred }
   if (known.item && (known.itemOnly || fromItem)) {
     const paid = itemCastCost(known.item, known.spell, slot)
@@ -763,6 +764,8 @@ export function castSpell<T extends Castee>(args: {
   to?: Point
   /** For a weapon-attack cantrip (True Strike): the proficient weapon id used in the casting. */
   weapon?: string
+  /** Whether the caster and targets are currently in combat (for Charm/Dominate Advantage and Enthrall auto-success). */
+  inCombat?: boolean
 }): Cast<T> {
   const { spell } = args
   let characters = [...args.characters]
@@ -1166,7 +1169,7 @@ export function castSpell<T extends Castee>(args: {
     const linked = [...(spell.damage ?? []), ...(spell.conditions ?? [])].filter((entry) => entry.trigger === "failed-save" && entry.save === index)
     const later = !!save.timing || (linked.length > 0 && linked.every((entry) => entry.timing))
     const made = rule?.savedAtCast ? rule.savedAtCast(save, !!args.again, later) : !args.again && save.when === "initial" && !later
-    if (!made) continue
+    if (!made || !taking.length) continue
     rolledSaves = true
     const guarded = (spell.damage ?? []).filter((entry) => now(entry) && entry.trigger === "failed-save" && entry.save === index)
     const rolled = guarded.length ? plus(damageOf(guarded.map(partOf))) : undefined
@@ -1179,8 +1182,9 @@ export function castSpell<T extends Castee>(args: {
         rule?.passedSave?.(context, target)
         continue
       }
-      // One who succeeds with no roll, by the spell's words (Sleep's creatures that don't sleep).
-      const passed = rule?.passes?.(target)
+      // One who succeeds with no roll, by the spell's words (Sleep's creatures that don't sleep, Enthrall while fighting).
+      const saveCtx = { caster, everyone: characters, ...(args.inCombat !== undefined ? { inCombat: args.inCombat } : {}) }
+      const passed = rule?.passes?.(target, saveCtx)
       if (passed) {
         facts.push(passed)
         continue
@@ -1197,7 +1201,7 @@ export function castSpell<T extends Castee>(args: {
         roll: args.roll,
         characters,
         cover: covered(id),
-        also: rule?.saveModes?.(target) ?? [],
+        also: rule?.saveModes?.(target, saveCtx) ?? [],
         against,
         stakes,
       })

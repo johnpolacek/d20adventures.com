@@ -19,7 +19,7 @@ type Positioned = { position?: Point }
 
 const overlaps = (a: Point | undefined, radiusA: number, b: Point | undefined, radiusB: number): boolean => !a || !b || between(a, b) <= radiusA + radiusB + 1e-6
 
-function dispelMatching(
+export function dispelMatching(
   cast: CastContext,
   radius: number,
   maxLevel: number,

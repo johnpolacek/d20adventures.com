@@ -300,6 +300,7 @@ export function seesInvisible(viewer: SightCreature, target: SightCreature, pres
   if (hasConditionId(viewer, "blinded")) return false
   if (!seesThrough(viewer, target, present, lighting)) return false
   if ((target.spellEffects ?? []).some((effect) => !!heldRule(effect.spell)?.revealsInvisible)) return true
+  if (viewer.id && (target.spellEffects ?? []).some((effect) => effect.by === viewer.id && !!heldRule(effect.spell)?.revealsInvisibleToCaster)) return true
   return senses.seeInvisibility || senseReaches(viewer, target, senses.truesight)
 }
 

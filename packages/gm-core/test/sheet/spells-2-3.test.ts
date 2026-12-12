@@ -50,7 +50,7 @@ const find = (characters: Character[], id: string) => characters.find((character
 test("which spells of levels 2 and 3 the engine runs, and that a Reaction spell is not cast on a turn", () => {
   assert.deepEqual(
     ["fireball", "blur", "hold-person", "calm-emotions", "slow", "flaming-sphere"].map((id) => isEngineSpell(spell(id))),
-    [true, true, true, false, false, false]
+    [true, true, true, true, true, false]
   )
   assert.deepEqual(
     ["shield", "counterspell", "feather-fall", "fireball", "healing-word"].map((id) => castableOnTurn(spell(id))),
@@ -230,7 +230,7 @@ test("Spirit Guardians strikes each foe within 15 feet of its caster as the roun
     d20: falls(),
     roll: falls(),
   })
-  assert.deepEqual(find(cast.characters, "milos").spellEffects, [{ spell: "spirit-guardians", by: "milos", amount: 3 }])
+  assert.deepEqual(find(cast.characters, "milos").spellEffects, [{ spell: "spirit-guardians", by: "milos", amount: 3, choice: "radiant" }])
   // The Bandit, 10 feet off, rolls a 5 for his Wisdom save and takes 3d8 of 2, 3 and 4: 9. Thalbern is Milos's own
   // side, and the Owlbear is out of the aura.
   const round = spellsAtRoundEnd({ characters: cast.characters, d20: falls(5), roll: falls(2, 3, 4) })

@@ -1,6 +1,7 @@
 import { ownBlockOf } from "../blocks"
 import type { Roller } from "../check"
 import type { SpellRules } from "../spell-rules"
+import { isFightingTarget } from "./combat-controls"
 
 // A hero is of a playable species, every one of them a Humanoid. An NPC is of its stat block's type.
 export function creatureTypeOf(character: Roller): string {
@@ -21,7 +22,12 @@ export const holdPerson: SpellRules = { spells: ["hold-person"], takes: only("hu
  * Charm Person takes a Humanoid and Animal Friendship a Beast. Their Charmed holds "until you or your allies damage it":
  * a blow from the bearer's own side leaves it.
  */
-export const charmPerson: SpellRules = { spells: ["charm-person"], takes: only("humanoid"), endsOnDamage: "from-caster-side" }
+export const charmPerson: SpellRules = {
+  spells: ["charm-person"],
+  takes: only("humanoid"),
+  saveModes: (target, ctx) => (isFightingTarget(target, ctx) ? [{ mode: "advantage", from: "Fighting Caster" }] : []),
+  endsOnDamage: "from-caster-side",
+}
 export const animalFriendship: SpellRules = { spells: ["animal-friendship"], takes: only("beast"), endsOnDamage: "from-caster-side" }
 
 /**

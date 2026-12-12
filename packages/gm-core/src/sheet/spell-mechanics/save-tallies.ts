@@ -33,8 +33,14 @@ function tallied(round: RoundContext, was: RoundBearer, effect: SpellEffect, cas
  */
 export const fleshToStone: SpellRules = {
   spells: ["flesh-to-stone"],
-  held: {},
+  held: { speedZero: (effect) => effect.choice === "slowed" },
   passes: (target) => (creatureTypeOf(target) === "construct" ? `${target.name} is a Construct, and succeeds on the save against Flesh to Stone.` : undefined),
+  passedSave: (cast, target) => {
+    const now = cast.find(target.id)
+    if (!now || now.dead) return
+    cast.put(withSpellEffect(now, { spell: "flesh-to-stone", by: cast.caster.id, turns: 1 + (now.isComplete ? 1 : 0), choice: "slowed" }))
+    cast.facts.push(`${now.name}'s Speed is 0 until the start of ${cast.caster.name}'s next turn.`)
+  },
   round: (round, was) => {
     const effect = was.spellEffects?.find((entry) => entry.spell === "flesh-to-stone")
     const spell = spellById.get("flesh-to-stone")
@@ -68,6 +74,7 @@ export const contagion: SpellRules = {
   held: {
     checkModes: (effect, check) =>
       check.kind === "save" && effect.choice === check.ability ? [{ mode: "disadvantage", from: `Contagion (${abilityById.get(effect.choice as AbilityId)?.name})` }] : [],
+    rested: (effect) => effect,
   },
   round: (round, was) => {
     const effect = was.spellEffects?.find((entry) => entry.spell === "contagion")

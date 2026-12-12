@@ -3,6 +3,7 @@ import { withSaveAnswered } from "../save-rules"
 import { spellEnded } from "../spell-effects"
 import type { SpellRules } from "../spell-rules"
 import { type Castee, rollSave, spellcastingFor } from "../spells"
+import { isFightingTarget } from "./combat-controls"
 import { only } from "./enchantments"
 
 // A die of any size thrown with the d20 the damage hook is handed: a throw above the largest whole number of the die's
@@ -76,14 +77,16 @@ export const hideousLaughter: SpellRules = { spells: ["hideous-laughter"], damag
  * the spell on itself on a success." Dominate Beast takes a Beast and Dominate Person a Humanoid. What the dominated
  * creature does on its turns is the game master's to tell.
  */
+const fightingAdvantage: SpellRules["saveModes"] = (target, ctx) => (isFightingTarget(target, ctx) ? [{ mode: "advantage", from: "Fighting Caster" }] : [])
+
 export const dominations: SpellRules[] = [
-  { spells: ["dominate-beast"], takes: only("beast"), damaged: savedOnDamage("dominate-beast") },
-  { spells: ["dominate-person"], takes: only("humanoid"), damaged: savedOnDamage("dominate-person") },
-  { spells: ["dominate-monster"], damaged: savedOnDamage("dominate-monster") },
+  { spells: ["dominate-beast"], takes: only("beast"), saveModes: fightingAdvantage, damaged: savedOnDamage("dominate-beast") },
+  { spells: ["dominate-person"], takes: only("humanoid"), saveModes: fightingAdvantage, damaged: savedOnDamage("dominate-person") },
+  { spells: ["dominate-monster"], saveModes: fightingAdvantage, damaged: savedOnDamage("dominate-monster") },
 ]
 
 /**
- * Charm Monster takes any creature, and its Charmed holds "until the spell ends or until you or your allies damage it",
- * as Charm Person's does: a blow from the bearer's own side leaves it.
+ * Charm Monster takes any creature, has Advantage if fought, and its Charmed holds "until the spell ends or until you
+ * or your allies damage it", as Charm Person's does.
  */
-export const charmMonster: SpellRules = { spells: ["charm-monster"], endsOnDamage: "from-caster-side" }
+export const charmMonster: SpellRules = { spells: ["charm-monster"], saveModes: fightingAdvantage, endsOnDamage: "from-caster-side" }

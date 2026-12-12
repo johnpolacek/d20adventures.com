@@ -180,8 +180,19 @@ export const d20PenaltyFromSpells = (character: Bearer): number => effectsOf(cha
 /** Whether a spell on a character prevents magical Speed reductions (Freedom of Movement). */
 export const noMagicalSpeedReduction = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.noMagicalSpeedReduction)
 
-/** Whether a spell on a character makes their Speed 0 (./spell-rules `speedZero`): Power Word Stun on one it does not stun. */
-export const stillBySpell = (character: Bearer): boolean => !noMagicalSpeedReduction(character) && effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.speedZero)
+/** Whether a spell on a character makes their Speed 0 (./spell-rules `speedZero`): Power Word Stun, Flesh to Stone on a passed save. */
+export const stillBySpell = (character: Bearer): boolean =>
+  !noMagicalSpeedReduction(character) &&
+  effectsOf(character).some(({ effect, spell }) => {
+    const sz = heldRule(spell.id)?.speedZero
+    return typeof sz === "function" ? sz(effect) : !!sz
+  })
+
+/** Whether a spell on a character bars them from casting spells or taking the Magic action (Befuddlement). */
+export const spellBarsCasting = (character: Bearer): string | undefined => {
+  const found = effectsOf(character).find(({ spell }) => !!heldRule(spell.id)?.barsCasting)
+  return found ? `${character.name ?? "This character"} is affected by ${found.spell.name} and cannot cast spells or take the Magic action.` : undefined
+}
 
 /** Whether a spell on a character blocks Divination, scrying, thought-reading, and magical location detection (Mind Blank, Nondetection). */
 export const divinationBlockedBySpell = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.blocksDivination)
@@ -323,6 +334,15 @@ export const speedBonusFromSpells = (character: Bearer): number => {
     return sum + (shielded && bonus < 0 ? 0 : bonus)
   }, 0)
 }
+export const speedMultiplierFromSpells = (character: Bearer): number => {
+  const shielded = noMagicalSpeedReduction(character)
+  return effectsOf(character).reduce((mult, { spell }) => {
+    const factor = heldRule(spell.id)?.speedMultiplier
+    if (factor === undefined) return mult
+    if (shielded && factor < 1) return mult
+    return mult * factor
+  }, 1)
+}
 export const flySpeedFromSpells = (character: Bearer): number | undefined => {
   const speeds = [
     ...effectsOf(character).flatMap(({ spell }) => (heldRule(spell.id)?.flySpeed ? [heldRule(spell.id)?.flySpeed as number] : [])),
@@ -341,6 +361,7 @@ export const jumpBonusFromSpells = (character: Bearer): number =>
 
 registerSpellSpeeds({
   bonus: (character) => speedBonusFromSpells(character as Bearer),
+  multiplier: (character) => speedMultiplierFromSpells(character as Bearer),
   fly: (character) => flySpeedFromSpells(character as Bearer),
   hover: (character) => hoverFromSpells(character as Bearer),
   climb: (character) => climbSpeedFromSpells(character as Bearer),
@@ -416,8 +437,11 @@ export const checkAdds = (character: Bearer, check: Check, roll: (sides: number)
 export function markDamage(attackerId: string | undefined, target: Bearer, die?: (spellId: string) => number | undefined): { name: string; damage: { dice: string; type: DamageTypeId } }[] {
   if (!attackerId) return []
   return effectsOf(target).flatMap(({ effect, spell }) => {
+    if (effect.by !== attackerId) return []
+    const extra = heldRule(spell.id)?.extraDamageFromCaster?.(effect)
+    if (extra) return [{ name: spell.name, damage: extra }]
     const mark = markOf(spell)
-    if (!mark?.dice || effect.by !== attackerId) return []
+    if (!mark?.dice) return []
     const sides = die?.(spell.id)
     return [{ name: spell.name, damage: { dice: sides ? mark.dice.replace(/d\d+$/, `d${sides}`) : mark.dice, type: mark.types[0] } }]
   })
@@ -433,16 +457,20 @@ export function attackModesFromSpells(attacker: Bearer, target: Bearer): ModeSou
     const from = heldRule(spell.id)?.attackedFrom?.(attacker)
     if (from) found.push({ mode: from, from: spell.name })
   }
-  for (const { spell } of effectsOf(attacker)) {
+  for (const { effect, spell } of effectsOf(attacker)) {
     const side = heldRule(spell.id)?.attacks
     if (side) found.push({ mode: side, from: spell.name })
+    const against = heldRule(spell.id)?.attacksAgainst?.(effect, target)
+    if (against) found.push({ mode: against, from: spell.name })
   }
   return found
 }
 
 /** Everyone after an attack roll, with the spells it used up: one that is for the next attack only is spent by it, and Sanctuary ends on its bearer when they attack. */
 export function afterAttackRoll<T extends Bearer>(characters: readonly T[], attackerId: string, targetId: string): T[] {
-  const once = (side: "attacked" | "attacks") => (effect: SpellEffect) => !!heldRule(effect.spell)?.once && !!heldRule(effect.spell)?.[side]
+  const once = (side: "attacked" | "attacks") => (effect: SpellEffect) =>
+    (!!heldRule(effect.spell)?.once && !!heldRule(effect.spell)?.[side]) ||
+    (side === "attacks" && effect.spell === "ray-of-enfeeblement" && effect.choice === "glancing")
   return characters.map((character) => {
     if (character.id === targetId) return strip(character, once("attacked"))
     if (character.id === attackerId) return endOnOffense(strip(character, once("attacks"))).character

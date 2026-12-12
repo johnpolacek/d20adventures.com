@@ -59,7 +59,7 @@ test("A dominated creature acts for its master's side until the spell ends", () 
   // A hero dominated is played for their master, and the server takes their turn.
   const hero = find(cast("dominate-person", [lyra, branka], ["branka"]).characters, "branka")
   assert.deepEqual([playsForMaster(hero), hasPendingAutonomousAction({ ...hero, isComplete: false })], [true, true])
-  for (const id of ["dominate-beast", "dominate-person", "dominate-monster"]) assert.equal(spellLabel(spell(id)), "partly")
+  for (const id of ["dominate-beast", "dominate-person", "dominate-monster"]) assert.equal(spellLabel(spell(id)), "run")
 })
 
 test("Command's word rules its target's next turn", () => {
@@ -86,7 +86,7 @@ test("Command's word rules its target's next turn", () => {
   )
   // One who saves follows no command: a 20 passes DC 13.
   assert.equal(ruledReading(find(cast("command", [lyra, bandit], ["bandit"], "halt", 20).characters, "bandit"), [lyra, bandit], floor), undefined)
-  assert.equal(spellLabel(spell("command")), "partly")
+  assert.equal(spellLabel(spell("command")), "run")
 })
 
 test("Fear's Frightened flee on each of their turns, with the Dash action", () => {
@@ -94,5 +94,5 @@ test("Fear's Frightened flee on each of their turns, with the Dash action", () =
   const afraid = find(cast("fear", [lyra, bandit], ["bandit"]).characters, "bandit")
   const flight = ruledReading(afraid, [lyra, afraid], floor)
   assert.deepEqual([flight?.ruling.name, flight?.action, flight?.move?.at], ["Fear", { action: "dash" }, { x: 90, y: 0 }])
-  assert.equal(spellLabel(spell("fear")), "partly")
+  assert.equal(spellLabel(spell("fear")), "run")
 })

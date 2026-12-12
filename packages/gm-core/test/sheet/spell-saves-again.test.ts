@@ -93,7 +93,7 @@ test("Flesh to Stone counts three of a kind: three failures turn the target to s
   let freed = cast.characters
   for (const die of [15, 15, 15]) freed = round(freed, falls(die))
   assert.deepEqual([find(freed, "bandit").spellEffects, find(freed, "bandit").conditions], [undefined, undefined])
-  assert.equal(spellLabel(spell("flesh-to-stone")), "partly")
+  assert.equal(spellLabel(spell("flesh-to-stone")), "run")
 })
 
 test("Contagion's chosen ability has Disadvantage on saves, and three successes end it", () => {
@@ -144,6 +144,6 @@ test("Hideous Laughter and the Dominate spells are saved against again when thei
   assert.equal(find(settleConcentration({ before: dominated.characters, after: bitten, bonus: () => 0, d20: falls(12) }).characters, "wolf").conditions, undefined)
   assert.deepEqual(
     ["hideous-laughter", "dominate-beast", "charm-monster", "befuddlement"].map((id) => spellLabel(spell(id))),
-    ["run", "partly", "partly", "partly"]
+    ["run", "run", "run", "run"]
   )
 })

@@ -37,9 +37,12 @@ const RUN = new Set([
   "bane",
   "bless",
   "burning-hands",
+  "charm-person",
   "chromatic-orb",
   "color-spray",
+  "command",
   "cure-wounds",
+  "dissonant-whispers",
   "divine-favor",
   "divine-smite",
   "ensnaring-strike",
@@ -78,13 +81,18 @@ const RUN = new Set([
   "darkvision",
   "dragons-breath",
   "enlarge-reduce",
+  "enthrall",
+  "heat-metal",
   "hold-person",
   "invisibility",
   "lesser-restoration",
   "magic-weapon",
+  "mind-spike",
   "mirror-image",
+  "moonbeam",
   "pass-without-trace",
   "prayer-of-healing",
+  "ray-of-enfeeblement",
   "scorching-ray",
   "see-invisibility",
   "shatter",
@@ -95,25 +103,39 @@ const RUN = new Set([
   "web",
   // Level 3.
   "beacon-of-hope",
+  "bestow-curse",
   "blink",
   "counterspell",
   "daylight",
   "dispel-magic",
+  "fear",
   "fireball",
   "fly",
+  "haste",
   "hypnotic-pattern",
   "lightning-bolt",
   "mass-healing-word",
   "remove-curse",
   "revivify",
+  "slow",
+  "spirit-guardians",
   "vampiric-touch",
   // Levels 4 to 9: a save for half or healing, with nothing more.
+  "befuddlement",
   "black-tentacles",
+  "charm-monster",
+  "contagion",
+  "disintegrate",
+  "dominate-beast",
+  "dominate-monster",
+  "dominate-person",
+  "flesh-to-stone",
   "hold-monster",
   "cone-of-cold",
   "flame-strike",
   "mass-cure-wounds",
   "circle-of-death",
+  "sunburst",
   // Counted and shaped (./spell-mechanics/shapes): Chain Lightning's four targets within 30 feet of the first, Meteor
   // Swarm's four Spheres a mile off.
   "chain-lightning",
@@ -169,16 +191,9 @@ const RUN = new Set([
 
 /**
  * Spells the engine runs in part. It rolls and applies what its rules hold, and the game master is given the spell's
- * text for the rest, which changes no one's hit points or conditions. What each leaves to the text: Charm Person's Advantage while it is fought, Command's Drop, which holds nothing, its Grovel given a turn early as the save fails, and Approach ending the turn where it stops short, Fear's dropped grip and its save once out of its caster's sight,
- * Dissonant Whispers' flight,
- * Mind Spike's tracking, Moonbeam's undoing of a changed
- * shape, Sunburst's end of Darkness, Mass Suggestion's
- * course of activity and its end when that is done, Enhance Ability's different ability for each target, Flesh to
- * Stone's Speed of 0 on a success and its lasting stone after the whole minute, Contagion's save when its Poisoned would
- * end and its 7 days, Befuddlement's bar on spells and the Magic action and its save every 30 days, the Dominate spells'
- * Advantage while the target is fought and their longer Concentration from a higher slot, Charm
- * Monster's Advantage while it is fought, Flaming Sphere's move that rams no one, over barriers and across pits,
- * Shillelagh's end when the weapon is let go and its working on a stat block's weapon. Disintegrate's objects and creations of force, and the raising of one who died before this round, whom the engine no longer holds, and True
+ * text for the rest, which changes no one's hit points or conditions. What each leaves to the text: Mass Suggestion's
+ * course of activity and its end when that is done, Enhance Ability's different ability for each target, Flaming Sphere's move that rams no one, over barriers and across pits,
+ * Shillelagh's end when the weapon is let go and its working on a stat block's weapon, the raising of one who died before this round, whom the engine no longer holds, and True
  * Resurrection's new body and an Undead's living form, Resurrection's tax for one dead a year or more. The areas that stay on the floor (./spell-mechanics/lasting-areas,
  * walls) leave: Stinking Cloud's bar on actions and
  * the strong wind that ends it, Cloudkill's, Fog Cloud's and Incendiary Cloud's wind too, and the direction Incendiary
@@ -188,39 +203,17 @@ const RUN = new Set([
  * Barrier's Three-Quarters Cover, and Wall of Force at an angle or afloat, against Disintegrate and the Ethereal Plane.
  */
 const PARTLY = new Set([
-  "charm-person",
-  "command",
-  "dissonant-whispers",
   "glyph-of-warding",
   "gust-of-wind",
-  "mind-spike",
-  "moonbeam",
-  "enthrall",
-  "heat-metal",
   "phantasmal-force",
-  "ray-of-enfeeblement",
   "suggestion",
   "animate-dead",
-  "bestow-curse",
-  "fear",
-  "haste",
-  "slow",
-  "spirit-guardians",
   "stinking-cloud",
   "wind-wall",
   "mass-suggestion",
-  "sunburst",
   "enhance-ability",
-  "flesh-to-stone",
-  "contagion",
-  "befuddlement",
-  "dominate-beast",
-  "dominate-person",
-  "dominate-monster",
-  "charm-monster",
   "flaming-sphere",
   "shillelagh",
-  "disintegrate",
   "raise-dead",
   "resurrection",
   "true-resurrection",

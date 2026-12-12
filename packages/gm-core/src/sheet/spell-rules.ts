@@ -84,10 +84,10 @@ export type SpellRules = {
    * not `later`, and never when the spell is used again.
    */
   savedAtCast?: (save: NonNullable<Spell["saves"]>[number], again: boolean, later: boolean) => boolean
-  /** A creature that succeeds without rolling, in words for the game master: Sleep's "creatures that don't sleep". */
-  passes?: (target: Roller) => string | undefined
-  /** Advantage or Disadvantage the spell itself puts on a target's save: Shatter on a Construct. */
-  saveModes?: (target: Roller) => ModeSource[]
+  /** A creature that succeeds without rolling, in words for the game master: Sleep's "creatures that don't sleep", Enthrall while fighting. */
+  passes?: (target: Roller, context?: { caster: Castee; everyone: readonly Castee[]; inCombat?: boolean }) => string | undefined
+  /** Advantage or Disadvantage the spell itself puts on a target's save: Shatter on a Construct, Charm/Dominate while fighting. */
+  saveModes?: (target: Roller, context?: { caster: Castee; everyone: readonly Castee[]; inCombat?: boolean }) => ModeSource[]
   /** What a failed save does beyond the conditions and damage of the data: Heat Metal's drop. */
   failedSave?: (cast: CastContext, target: Castee) => void
   /** What a passed save does beyond half damage. */
@@ -274,6 +274,10 @@ export type HeldRules = {
   attacked?: "advantage" | "disadvantage"
   /** Advantage or Disadvantage on its bearer's own attack rolls: Foresight's Advantage. */
   attacks?: "advantage" | "disadvantage"
+  /** Advantage or Disadvantage on its bearer's own attack rolls, depending on the held effect or target (Bestow Curse, Ray of Enfeeblement). */
+  attacksAgainst?: (effect: SpellEffect, target: Bearer) => "advantage" | "disadvantage" | undefined
+  /** Extra damage the caster deals when hitting a creature bearing this effect (Bestow Curse's +1d8 Necrotic). */
+  extraDamageFromCaster?: (effect: SpellEffect) => { dice: string; type: DamageTypeId } | undefined
   /** Advantage or Disadvantage on attack rolls against its bearer by this attacker: Protection from Evil and Good's Disadvantage on a Fiend's. */
   attackedFrom?: (attacker: Bearer) => "advantage" | "disadvantage" | undefined
   /** It is spent by the next attack roll it changes. */
@@ -292,6 +296,10 @@ export type HeldRules = {
   noHealing?: true
   /** Its bearer cannot benefit from the Invisible condition: Faerie Fire, Starry Wisp, Shining Smite. */
   revealsInvisible?: true
+  /** Its bearer cannot benefit from the Invisible condition against the spell's caster (Mind Spike). */
+  revealsInvisibleToCaster?: true
+  /** Its bearer cannot cast spells or take the Magic action while held (Befuddlement). */
+  barsCasting?: true
   /** Light shed by the spell's bearer (radius in feet): Shining Smite (5/5), Faerie Fire / Starry Wisp (0/10). */
   light?: { bright: number; dim: number }
   /** Turn count for an instantaneous spell whose text states a brief rider duration (Chill Touch, Ray of Frost, Shocking Grasp, Starry Wisp). */
@@ -323,8 +331,10 @@ export type HeldRules = {
   d20Less?: (effect: SpellEffect) => number
   /** Its `amount` is taken from its bearer's Hit Point maximum: Harm's. */
   maximumLess?: true
-  /** Its bearer's Speed is 0: Power Word Stun on one it does not stun. */
-  speedZero?: true
+  /** Its bearer's Speed is 0: Power Word Stun on one it does not stun, Flesh to Stone on a successful save. */
+  speedZero?: true | ((effect: SpellEffect) => boolean)
+  /** Multiplier applied to walking Speed while held: Haste (2), Slow (0.5). */
+  speedMultiplier?: number
   /**
    * What a rest leaves of it, in place of its spell's duration: Harm's lowered maximum stays, and Raise Dead's penalty
    * eases by 1 on a Long Rest (./rest). None where it ends.
