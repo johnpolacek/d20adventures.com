@@ -118,11 +118,11 @@ export default async function AdventurePage(props: { params: Promise<{ settingId
     party = partyResults.filter((pc): pc is PC => !!pc)
   }
 
-  // A hosted game's seats for guests: the held heroes still open, the seat this guest's link names, how many seats
-  // take a guest's own hero, and this guest's request for one.
+  // A hosted game's seats for guests: the held heroes still open, AI-held seats claimable mid-game,
+  // the seat this guest's link names, how many seats take a guest's own hero, and this guest's request for one.
   const raw = adventureData?.adventure as Doc<"adventures"> | undefined
   let invite: LobbyInvite | undefined
-  if (raw?.host?.seats?.length || raw?.host?.open) {
+  if (raw?.host && (raw.host.seats?.length || raw.host.open || raw.status === "active" || raw.players?.some((p) => p.controlledBy === "ai"))) {
     const heroes = await Promise.all(openSeats(raw).map((seat) => seatHero(seat, adventurePlan.premadePlayerCharacters)))
     const { as } = await props.searchParams
     invite = { seats: heroes.filter((pc): pc is PCTemplate => !!pc), as: typeof as === "string" ? as : undefined, ...guestSeat(raw, (await auth()).userId) }

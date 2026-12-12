@@ -1,10 +1,11 @@
 "use client"
 
 import { Heading } from "@d20/ui/typography/heading"
+import { Button } from "@d20/ui/button"
 import { hostSeenOnline } from "@d20/gm-core/host/table"
 import { useQuery } from "convex/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { queueHostedAction, sendHostedChat } from "@/app/_actions/hosted"
+import { leaveHostedSeatAction, queueHostedAction, sendHostedChat } from "@/app/_actions/hosted"
 import { hostedArt, hostedSave, hostedWork, myHeroIds, useHostedSuggest } from "@/apps/desktop/src/hosted"
 import { useScenes } from "@/apps/desktop/src/stage-data"
 import { StagePlay } from "@/apps/desktop/src/stage-play"
@@ -57,6 +58,8 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
   // A chat line just sent shows at once, until the table comes again with it.
   const [sentChat, setSentChat] = useState<ChatLine[] | null>(null)
   const [mutation, setMutation] = useState<HostedMutation>({ kind: "idle" })
+  const [confirmLeaveSeat, setConfirmLeaveSeat] = useState(false)
+  const [leavingSeat, setLeavingSeat] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const shownFailure = useRef<string | null>(null)
   const now = useNow(ONLINE_CHECK_MS)
@@ -124,6 +127,26 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
   const suggest = useHostedSuggest(state, (turnId, characterId) => queueHostedAction({ turnId, kind: "suggest", characterId }))
   const onError = useCallback((message: string) => setError(message), [])
   const save = state ? hostedSave(state) : null
+  const canLeaveSeat = Boolean(
+    state &&
+      save &&
+      state.userId !== state.adventure.ownerId &&
+      state.adventure.status !== "completed" &&
+      mine.size > 0
+  )
+  const handleLeaveSeat = async () => {
+    if (!state || leavingSeat) return
+    setLeavingSeat(true)
+    setError(null)
+    try {
+      await leaveHostedSeatAction({ adventureId })
+      window.location.assign(`/settings/${state.adventure.settingId}/${state.adventure.planId}/${adventureId}`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not hand your seat to AI.")
+      setConfirmLeaveSeat(false)
+      setLeavingSeat(false)
+    }
+  }
   const journal = useJournal(adventureId, state ? { turnId: state.turn?._id, worldState: state.adventure.worldState } : null)
   if (!scenes) return null
   return (
@@ -135,11 +158,16 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
       clockOffset={clockOffset}
       controls={(c) => (c as { userId?: string }).userId === state?.userId && (c as { controlledBy?: string }).controlledBy !== "ai"}
       status={state ? (work?.queuedBehind ? `Waiting for ${work.queuedBehind.targetLabel}…` : state.hostOnline ? "Hosted · GM online" : "Hosted · GM offline") : ""}
-      overlay={!save}
+      overlay={!save || confirmLeaveSeat}
       actions={
-        <a href="/">
-          <Pill>Leave</Pill>
-        </a>
+        <div className="flex items-center gap-1.5">
+          <a href="/">
+            <Pill>Leave</Pill>
+          </a>
+          {canLeaveSeat && (
+            <Pill onClick={() => setConfirmLeaveSeat(true)}>Leave Seat (Hand to AI)</Pill>
+          )}
+        </div>
       }
       onReply={(turnId, characterId, text, target) => act({ turnId: turnId as Id<"turns">, kind: "reply", characterId, text, ...(target ? { target } : {}) })}
       onSkip={(turnId, characterId) => act({ turnId: turnId as Id<"turns">, kind: "skip", characterId })}
@@ -172,6 +200,27 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
       onFeedback={(draft) => sendFeedback({ ...draft, context: { ...draft.context, hosted: "guest", host: state?.adventure.ownerId ?? "" } })}
       onError={onError}
     >
+      <Presence show={confirmLeaveSeat} motion="fade" asChild>
+        {confirmLeaveSeat && (
+          <div className="absolute inset-0 z-panel grid place-items-center bg-background/75 p-4">
+            <section className={cn(panel, "enter-pop w-[min(460px,92vw)] p-6 text-left")}>
+              <div className={eyebrow}>Drop Out</div>
+              <Heading variant="h2" className="mt-1.5 text-2xl">Leave Seat &amp; Hand to AI?</Heading>
+              <p className="mt-2.5 font-sans text-sm text-white/75">
+                Your hero stays in the party and is played by the AI so combat and exploration never stall. You can reclaim your seat anytime from the invite link.
+              </p>
+              <div className="mt-5 flex items-center justify-end gap-2.5">
+                <Button variant="outline" size="sm" disabled={leavingSeat} onClick={() => setConfirmLeaveSeat(false)}>
+                  Stay in Seat
+                </Button>
+                <Button variant="primary" size="sm" loading={leavingSeat} loadingLabel="Handing off…" onClick={() => void handleLeaveSeat()}>
+                  Hand to AI
+                </Button>
+              </div>
+            </section>
+          </div>
+        )}
+      </Presence>
       <Presence show={Boolean(state && !save)} motion="fade" asChild>
         {state && !save && (
           <div className="absolute inset-0 z-panel grid place-items-center bg-background/70">

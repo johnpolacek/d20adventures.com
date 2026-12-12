@@ -7,7 +7,7 @@ import { ArrowLeft, ChevronDown, Sparkles } from "@d20/ui/pen-icons"
 import { useParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import slugify from "slugify"
-import { joinAdventure, requestSeat } from "@/app/_actions/join-adventure"
+import { claimSeat, joinAdventure, requestSeat } from "@/app/_actions/join-adventure"
 import { Button } from "@d20/ui/button"
 import Image from "@d20/ui/native-image"
 import { Presence, Swap } from "@d20/ui/presence"
@@ -36,14 +36,16 @@ import { StartAdventureButton } from "./start-adventure-button"
 // guest's hero, whether the host removed this guest, how many held seats are kept for a host who plays the hero
 // their guests leave, how many more of their own heroes this guest may bring, their heroes waiting on the host, and
 // their latest request with the host's answer.
-type SeatRequest = { name: string; status: "pending" | "rejected" | "removed"; note?: string }
-type OpenSeats = { open: number; flex?: boolean; approve: boolean; removed: boolean; keep?: number; more?: number; bring?: number; pending?: string[]; request?: SeatRequest }
+type SeatRequest = { name: string; status: "pending" | "rejected" | "removed"; note?: string; kind?: "open" | "claim" }
+type ClaimableSeat = { characterId: string; heroId: string; reclaim: boolean }
+type OpenSeats = { open: number; flex?: boolean; approve: boolean; removed: boolean; keep?: number; more?: number; bring?: number; pending?: string[]; request?: SeatRequest; claimable?: ClaimableSeat[] }
 export type LobbyInvite = OpenSeats & { seats: PCTemplate[]; as?: string }
 
 type LobbyMutation =
   | { kind: "idle" }
   | { kind: "joining"; characterId: string }
   | { kind: "asking"; characterId: string }
+  | { kind: "claiming"; characterId: string }
   | { kind: "adding_ai"; characterId: string }
   | { kind: "removing_ai"; characterId: string }
 
@@ -211,6 +213,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
     bring: invite?.bring,
     pending: invite?.pending,
     request: invite?.request,
+    claimable: invite?.claimable,
   })
   const [changingHero, setChangingHero] = useState(false)
   // Whether the host's app is open, kept current by the poll below.
@@ -330,26 +333,53 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
     setMutation({ kind: "asking", characterId })
     setJoinError(null)
     const { seated, error }: { seated?: boolean; error?: string } = await requestSeat({ adventureId: adventure.id, characterId }).catch(() => ({ error: "That seat could not be taken." }))
-    // Seated at once: load again as a player, on the same link.
-    if (seated) return window.location.replace(window.location.pathname + window.location.search)
+    // Seated at once: enter play directly if the game is already in progress, else reload as a seated player.
+    if (seated) {
+      return window.location.replace(
+        adventure.status === "active" ? `/play/${adventure.id}` : window.location.pathname + window.location.search
+      )
+    }
     if (error) setJoinError(error)
     else {
       mutationSeqRef.current++
-      setSeat((s) => ({ ...s, bring: Math.max(0, (s.bring ?? 1) - 1), pending: [...(s.pending ?? []), name], request: { name, status: "pending" } }))
+      setSeat((s) => ({ ...s, bring: Math.max(0, (s.bring ?? 1) - 1), pending: [...(s.pending ?? []), name], request: { name, status: "pending", kind: "open" } }))
+      setChangingHero(false)
+    }
+    setMutation({ kind: "idle" })
+  }
+
+  // Claims (or reclaims) an existing AI-held party seat mid-game.
+  const handleClaimSeat = async (characterId: string, name: string) => {
+    if (mutation.kind !== "idle") return
+    mutationSeqRef.current++
+    setMutation({ kind: "claiming", characterId })
+    setJoinError(null)
+    const { seated, error } = await claimSeat({ adventureId: adventure.id, characterId }).catch(() => ({ seated: false, error: "That seat could not be claimed." }))
+    if (seated) {
+      return window.location.replace(`/play/${adventure.id}`)
+    }
+    if (error) setJoinError(error)
+    else {
+      mutationSeqRef.current++
+      setSeat((s) => ({ ...s, pending: [...(s.pending ?? []), name], request: { name, status: "pending", kind: "claim" } }))
       setChangingHero(false)
     }
     setMutation({ kind: "idle" })
   }
 
   // Seated by the host's approval while this page was open. It loaded for a guest, without the turn stream, so it
-  // loads again as a player.
+  // loads again as a player (or enters active play directly when approved mid-game).
   const mine = (pc: PC) => pc.userId === user?.id && pc.controlledBy !== "ai"
   const seatedSinceLoad = Boolean(user?.id && adventure.party?.some(mine) && !initialAdventure.party?.some(mine))
   // Removed by the host while this page was open: it loads again as a guest.
   const removedSinceLoad = Boolean(user?.id && seat.request?.status === "removed" && initialAdventure.party?.some(mine) && !adventure.party?.some(mine))
   useEffect(() => {
-    if (invite && (seatedSinceLoad || removedSinceLoad)) window.location.replace(window.location.pathname)
-  }, [invite, seatedSinceLoad, removedSinceLoad])
+    if (invite && seatedSinceLoad) {
+      window.location.replace(adventure.status === "active" ? `/play/${adventure.id}` : window.location.pathname)
+    } else if (invite && removedSinceLoad) {
+      window.location.replace(window.location.pathname)
+    }
+  }, [invite, seatedSinceLoad, removedSinceLoad, adventure.status, adventure.id])
 
   // Add a handler for clicking a character slot to open the modal
   const handlePartySlotClick = (character: PC | PCTemplate) => {
@@ -449,7 +479,20 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
   const canStartAdventure = currentPartySize >= minParty
   const partyIsFull = currentPartySize >= maxParty
   const hasEmptySlots = (party?.length || 0) < maxParty
-  // The seats the host set, or the adventure's most, and who sits in them, the guest's own heroes first.
+  const inProgress = Boolean(hosted && adventure.status === "active")
+  const claimableSeats = inProgress && !userCharacter && !hostOfGame
+    ? (seat.claimable ?? [])
+        .map((entry) => {
+          const pc = party?.find(
+            (p) =>
+              p.controlledBy === "ai" &&
+              (p.id === entry.heroId || entry.characterId.endsWith(`/${p.id}.json`))
+          )
+          return pc ? { ...entry, pc } : null
+        })
+        .filter((x): x is ClaimableSeat & { pc: PC } => Boolean(x))
+        .sort((a, b) => Number(b.reclaim) - Number(a.reclaim))
+    : []
   const seats = invite ? (party?.length ?? 0) + (seat.flex ? 0 : unseated.length) + seat.open : maxParty
   const seated = [...(party ?? [])].sort((a, b) => Number(mine(b)) - Number(mine(a)))
   const ownChoices = !invite || bringOwn ? ownHeroes.filter((c) => !availableCharacters.some((a) => a.name === c.name)) : []
@@ -458,18 +501,18 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
     ? { kind: "signed_out" }
     : hostOfGame || (userCharacter && !another && !bringMore)
       ? { kind: "seated_only" }
-      : invite && availableCharacters.length === 0 && seat.open < 1 && !seat.removed
+      : invite && availableCharacters.length === 0 && claimableSeats.length === 0 && seat.open < 1 && !seat.removed
         ? { kind: "table_full" }
-        : waitingOnHost && seat.open > 0
+        : waitingOnHost && (seat.open > 0 || claimableSeats.length > 0)
           ? { kind: "waiting_approval", pendingNames: seat.pending ?? [] }
           : { kind: "choosing" }
   const joining = guestView.kind === "table_full" || guestView.kind === "waiting_approval" || guestView.kind === "choosing"
   const canCreateHero = !invite || bringOwn
-  const hasHeroChoices = ownChoices.length + availableCharacters.length > 0
+  const hasHeroChoices = ownChoices.length + availableCharacters.length + claimableSeats.length > 0
   const showHeroRoster = hasHeroChoices || canCreateHero
   // A short roster sits in the middle under the host's status rather than at the left of an empty row, and a lone
   // hero takes one wide card.
-  const heroChoiceCount = ownChoices.length + availableCharacters.length
+  const heroChoiceCount = ownChoices.length + availableCharacters.length + claimableSeats.length
   const rosterCards = heroChoiceCount + (canCreateHero ? 1 : 0)
   const loneHero = heroChoiceCount === 1 && rosterCards === 1
   const rosterWidth = rosterCards <= 2 ? "mx-auto max-w-2xl" : rosterCards === 3 ? "mx-auto max-w-4xl" : ""
@@ -513,7 +556,15 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
               aria-hidden="true"
               className={cn("size-2 shrink-0 rounded-full", online ? "bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,0.2)]" : "bg-white/35")}
             />
-            <span>{online ? "Host online. The game can start any time." : "Host offline. You can join now, and play starts once the host is back."}</span>
+            <span>
+              {inProgress
+                ? online
+                  ? "Adventure in progress · Host online — claim a seat or bring a hero to jump right in."
+                  : "Adventure in progress · Host offline — claim a seat or ask to join now, and play resumes once the host returns."
+                : online
+                  ? "Host online. The game can start any time."
+                  : "Host offline. You can join now, and play starts once the host is back."}
+            </span>
           </div>
         </div>
       )}
@@ -591,15 +642,50 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
                     ) : (
                       <section className={cn("w-full", rosterWidth)}>
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                          <div className={siteLabel}>{userCharacter ? "Add Another Hero" : "Choose Your Hero"}</div>
+                          <div className={siteLabel}>
+                            {inProgress ? "Join the Adventure in Progress" : userCharacter ? "Add Another Hero" : "Choose Your Hero"}
+                          </div>
                           {hasHeroChoices && (
                             <span className="font-sans text-xs text-white/45">
-                              {loneHero ? "Click the portrait to read their full sheet" : "Click any portrait to read their full sheet"}
+                              {inProgress
+                                ? "Take over an AI seat or bring a hero beside the party"
+                                : loneHero
+                                  ? "Click the portrait to read their full sheet"
+                                  : "Click any portrait to read their full sheet"}
                             </span>
                           )}
                         </div>
                         <ul className={cn("grid gap-4", rosterGrid)}>
                           <HeroRows>
+                            {claimableSeats.map((entry) => {
+                              const first = entry.pc.name.trim().split(/\s+/)[0] ?? ""
+                              const busy = mutation.kind === "claiming" && mutation.characterId === entry.characterId
+                              const label = entry.reclaim
+                                ? first && first.length <= 10
+                                  ? `Reclaim ${first}`
+                                  : "Reclaim Seat"
+                                : seat.approve && !entry.reclaim
+                                  ? "Ask to Take Seat"
+                                  : first && first.length <= 10
+                                    ? `Play ${first}`
+                                    : "Take Over Seat"
+                              return (
+                                <HeroCard
+                                  key={`claim:${entry.characterId}`}
+                                  character={entry.pc}
+                                  badge={entry.reclaim ? "Your Seat · AI" : "AI Seat"}
+                                  wide={loneHero}
+                                  onOpen={() => handlePartySlotClick(entry.pc)}
+                                  action={{
+                                    label,
+                                    busy,
+                                    busyLabel: entry.reclaim ? "Reclaiming…" : seat.approve ? "Asking…" : "Joining…",
+                                    disabled: mutationBusy,
+                                    onClick: () => handleClaimSeat(entry.characterId, entry.pc.name),
+                                  }}
+                                />
+                              )
+                            })}
                             {ownChoices.map((char) => {
                               const charJoinId = `characters/${user?.id}/${slugify(char.name, { lower: true, strict: true })}.json`
                               return (
