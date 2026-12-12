@@ -8,6 +8,7 @@ import { classDeathSave, withDamageEndings } from "./class-rules"
 import type { ConditionEntry } from "./condition-entry"
 import { conditionsAtRoundStart, d20Penalty, withCondition, withoutCondition } from "./conditions"
 import { hitPointsOf, withHitPoints } from "./hit-points"
+import { itemAttackDefenseModes, itemDeathSaveFloor } from "./item-effects"
 import { isHealingBlocked, lycanthropeCurseOf, removeTurnEffects } from "./monster-effects"
 import { isRegenerationStopped, regenerationOf, regenerationStopped, stopsRegeneration } from "./monster-traits"
 import { type AnsweredSave, answeredSave, auraOnSave } from "./save-rules"
@@ -118,6 +119,14 @@ export function withDamage<T extends Mortal>(character: T, amount: number, optio
     const { types: _, ...rest } = options
     return withDamage({ ...character, turnEffects: [...(character.turnEffects ?? []), regenerationStopped(character)] }, dealt, rest)
   }
+  // Cloak of Displacement: if you take damage, the illusion ceases to function until the start of your next turn.
+  if (itemAttackDefenseModes(character).length > 0 && !character.turnEffects?.some((e) => e.id === "cloak-of-displacement:suppressed")) {
+    return withDamage(
+      { ...character, turnEffects: [...(character.turnEffects ?? []), { id: "cloak-of-displacement:suppressed", by: character.id ?? "", turns: 1 }] },
+      dealt,
+      options
+    )
+  }
   // Temporary Hit Points are lost first, and what is left over comes off the hit points.
   const shield = Math.min(character.tempHitPoints ?? 0, dealt)
   if (shield > 0) {
@@ -195,19 +204,23 @@ export type DeathSaveResult<T> = { character: T; natural: number; success: boole
 export function deathSave<T extends Mortal>(character: T, die: number, rules?: DeathRules, total?: number): DeathSaveResult<T> {
   if (!isDying(character)) throw new Error(`${character.name ?? "The character"} is not dying, so makes no Death Saving Throw.`)
   if (!Number.isInteger(die) || die < 1 || die > 20) throw new Error(`${die} is not a d20 roll.`)
+  // Periapt of Wound Closure: change a Death Saving Throw roll of 9 or lower to a 10.
+  const floor = itemDeathSaveFloor(character.sheet)
+  const effectiveDie = floor !== undefined && die < floor ? floor : die
+  const effectiveTotal = floor !== undefined && die < floor && total !== undefined ? Math.max(total, floor) : total
   // `total` is the throw's where more than the die and Exhaustion count: an aura's bonus, a rescue's addition.
-  const success = (total ?? die - d20Penalty(character)) >= DEATH_SAVE.difficulty
+  const success = (effectiveTotal ?? effectiveDie - d20Penalty(character)) >= DEATH_SAVE.difficulty
   const before = character.deathSaves ?? { successes: 0, failures: 0 }
   // A 20 wakes the hero and changes no save.
-  if (die >= classDeathSave(character).twentyFrom)
-    return { character: revived(character, 1), natural: die, success, fate: "revived", saves: { successes: before.successes, failures: before.failures } }
-  const saves = success ? { successes: Math.min(3, before.successes + 1), failures: before.failures } : { successes: before.successes, failures: Math.min(3, before.failures + (die === 1 ? 2 : 1)) }
-  if (saves.successes >= 3) return { character: stable({ ...character, deathSaves: saves }), natural: die, success, fate: "stable", saves }
+  if (effectiveDie >= classDeathSave(character).twentyFrom)
+    return { character: revived(character, 1), natural: effectiveDie, success, fate: "revived", saves: { successes: before.successes, failures: before.failures } }
+  const saves = success ? { successes: Math.min(3, before.successes + 1), failures: before.failures } : { successes: before.successes, failures: Math.min(3, before.failures + (effectiveDie === 1 ? 2 : 1)) }
+  if (saves.successes >= 3) return { character: stable({ ...character, deathSaves: saves }), natural: effectiveDie, success, fate: "stable", saves }
   if (saves.failures >= 3) {
     const done = killed({ ...character, deathSaves: saves }, rules)
-    return { character: done, natural: die, success, fate: isDead(done) ? "dies" : "stable", saves }
+    return { character: done, natural: effectiveDie, success, fate: isDead(done) ? "dies" : "stable", saves }
   }
-  return { character: dying(character, saves), natural: die, success, saves }
+  return { character: dying(character, saves), natural: effectiveDie, success, saves }
 }
 
 /**

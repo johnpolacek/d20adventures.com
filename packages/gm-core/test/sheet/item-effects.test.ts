@@ -90,35 +90,53 @@ test("a Cloak of Elvenkind gives Advantage on Stealth and Perception Disadvantag
   assert.equal(itemWords({ ...lyra, items: [{ id: "goggles-of-night" }] })[0], "Goggles of Night. The game adds Darkvision 60 ft, or 60 ft more.")
 })
 
-test("of the 258 magic items, 60 are run, 72 run in part and 126 told", () => {
+test("of the 258 magic items, 81 are run, 60 run in part and 117 told", () => {
   const counts: Record<string, number> = {}
   for (const item of magicItems) counts[itemLabel(item)] = (counts[itemLabel(item)] ?? 0) + 1
-  assert.deepEqual(counts, { told: 126, run: 60, "partly run": 72 })
+  assert.deepEqual(counts, { told: 117, run: 81, "partly run": 60 })
   const read = (item: (typeof magicItems)[number]) => readItem(item).effects.length > 0
   assert.deepEqual(
     magicItems.filter((item) => itemLabel(item) === "run" && read(item)).map((item) => item.id),
     [
       "adamantine-armor",
       "amulet-of-health",
+      "amulet-of-proof-against-detection-and-location",
       "armor-of-resistance",
+      "belt-of-dwarvenkind",
       "belt-of-giant-strength",
+      "boots-of-elvenkind",
+      "boots-of-striding-and-springing",
+      "boots-of-the-winterlands",
       "bracers-of-archery",
       "bracers-of-defense",
       "brooch-of-shielding",
+      "cloak-of-displacement",
       "cloak-of-elvenkind",
+      "cloak-of-the-manta-ray",
       "elven-chain",
+      "eyes-of-minute-seeing",
+      "eyes-of-the-eagle",
       "gauntlets-of-ogre-power",
+      "gloves-of-swimming-and-climbing",
       "goggles-of-night",
       "headband-of-intellect",
       "mantle-of-spell-resistance",
       "mithral-armor",
+      "necklace-of-adaptation",
+      "periapt-of-health",
       "periapt-of-proof-against-poison",
+      "periapt-of-wound-closure",
       "ring-of-feather-falling",
       "ring-of-free-action",
+      "ring-of-mind-shielding",
+      "ring-of-regeneration",
       "ring-of-resistance",
       "ring-of-swimming",
+      "ring-of-warmth",
+      "robe-of-eyes",
       "robe-of-the-archmagi",
       "sentinel-shield",
+      "slippers-of-spider-climbing",
       "spellguard-shield",
       "wand-of-the-war-mage-1-2-or-3",
     ]
@@ -144,12 +162,12 @@ test("of the 258 magic items, 60 are run, 72 run in part and 126 told", () => {
     reasons[`${label}: ${reason}`] = (reasons[`${label}: ${reason}`] ?? 0) + 1
   }
   assert.deepEqual(reasons, {
-    "partly run: typed bonuses run, the rest told": 27,
-    "partly run: standing effects read, sentences told": 19,
-    "partly run: used or cast in part (./item-use)": 26,
+    "partly run: typed bonuses run, the rest told": 26,
+    "partly run: standing effects read, sentences told": 9,
+    "partly run: used or cast in part (./item-use)": 25,
     "told: consumable": 9,
-    "told: activated, charged or cast": 92,
-    "told: standing text the reader does not know": 25,
+    "told: activated, charged or cast": 90,
+    "told: standing text the reader does not know": 18,
   })
   // An item read in full sends no text, and one read in part only the sentences it did not read.
   assert.deepEqual(readItem(magicItems.find((item) => item.id === "gauntlets-of-ogre-power")!).told, [])

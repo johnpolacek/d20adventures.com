@@ -5,6 +5,7 @@ import type { Roller } from "./check"
 import { type Afflicted, exhaustionOf, withCondition, withoutCondition } from "./conditions"
 import { afterHarm, type DeathRules, withDamage } from "./death"
 import { deriveSheet } from "./derive"
+import { itemBreathesUnderwater } from "./item-effects"
 import { isActive } from "./items"
 import { shapeOf } from "./shape"
 import { type Floor, inWater, type Point } from "./space"
@@ -156,6 +157,7 @@ export function breathHoldRounds(character: Roller): number {
 /** Whether a creature can breathe underwater (Water Breathing spell, Amphibious/Water Breathing trait, or magic item). */
 export function canBreatheUnderwater(character: Pick<HazardBearer, "sheet" | "type" | "statBlock" | "spellEffects">): boolean {
   if (character.spellEffects?.some((effect) => effect.spell === "water-breathing")) return true
+  if (itemBreathesUnderwater(character.sheet)) return true
   if (character.sheet?.items?.some((entry) => (entry.id === "cap-of-water-breathing" || entry.id === "cloak-of-the-manta-ray") && isActive(character.sheet!, entry))) {
     return true
   }

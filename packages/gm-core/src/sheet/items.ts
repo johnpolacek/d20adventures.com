@@ -97,7 +97,7 @@ export function isWorn(sheet: Sheet, owned: OwnedItem): boolean {
 export const isActive = (sheet: Sheet, owned: OwnedItem): boolean => !!itemOf(owned) && (!needsAttunement(owned) || !!owned.attuned) && isWorn(sheet, owned)
 
 /** The bonus targets the engine adds an item's bonus to. Attack and damage rolls count only for a magic weapon. */
-const RUN_TARGETS = new Set<string>(["armor-class", "saving-throws", "ability-checks", "initiative", "spell-attack-rolls", "spell-save-dc"])
+const RUN_TARGETS = new Set<string>(["armor-class", "saving-throws", "ability-checks", "initiative", "spell-attack-rolls", "spell-save-dc", "proficiency-bonus"])
 const runs = (item: MagicItem, to: BonusTarget): boolean =>
   RUN_TARGETS.has(to) || (to.endsWith("-checks") && skillById.has(to.slice(0, -7))) || ((to === "attack-rolls" || to === "damage-rolls") && isWeapon(item))
 
@@ -190,7 +190,7 @@ const OTHER_EFFECTS = ["conditionalBonuses", "charges", "saves", "checks", "dama
  * Items whose typed fields are only bonuses/extra damage, and whose text gives them more: the Gloves of Thievery being
  * unseen and Holy Avenger's ally spell-resistance emanation.
  */
-const MORE_IN_TEXT = new Set(["gloves-of-thievery", "holy-avenger"])
+const MORE_IN_TEXT = new Set(["holy-avenger"])
 
 /**
  * How much of an item the engine runs. "run": every effect is run by the engine (Weapon +1, Ring of Protection,
@@ -202,6 +202,7 @@ export function itemLabel(item: MagicItem): "run" | "partly run" | "told" {
   // (./item-use), and the rest of the item by what follows, without the fields they account for.
   const used = usedParts(item)
   if (used) {
+    if (used.complete) return used.label
     const rest = Object.fromEntries(Object.entries(item).filter(([key]) => !used.fields.includes(key as keyof MagicItem))) as MagicItem
     const more = ["bonuses", "variants", ...OTHER_EFFECTS].some((field) => rest[field as keyof MagicItem] !== undefined) || MORE_IN_TEXT.has(item.id) || readItem(item).effects.length > 0
     const labels = [used.label, ...(more ? [itemLabel(rest)] : [])]
@@ -235,6 +236,7 @@ const TARGET_WORDS: Partial<Record<string, string>> = {
   initiative: "Initiative",
   "spell-attack-rolls": "Spell Attack Rolls",
   "spell-save-dc": "Spell Save DC",
+  "proficiency-bonus": "Proficiency Bonus",
 }
 const targetWords = (to: string) => TARGET_WORDS[to] ?? `${skillById.get(to.replace(/-checks$/, ""))?.name ?? to} Checks`
 

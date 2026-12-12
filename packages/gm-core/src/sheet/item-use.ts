@@ -442,6 +442,8 @@ export const ACTIVATED_ITEM_SPECS: Readonly<Record<string, ItemActivationSpec>> 
   "oil-of-etherealness": { action: "long", cost: "consumable", targeted: "creature", label: "run" },
   "oil-of-sharpness": { action: "minute", cost: "consumable", targeted: "weapon", label: "run" },
   "oil-of-slipperiness": { action: "long", cost: "consumable", targeted: "creature", modes: ["creature", "ground"], label: "run" },
+  "periapt-of-health": { action: "action", cost: "use", useKey: "regain 2d4 + 2 Hit Points", targeted: "self", label: "run" },
+  "ring-of-mind-shielding": { action: "action", cost: "at-will", targeted: "self", label: "run" },
 }
 
 export type ItemActivation = {
@@ -516,7 +518,7 @@ function castable(item: MagicItem, entry: ItemSpell): boolean {
 // The fields of an item that say what it is, not what it does.
 const ENTRY_KEYS = new Set<string>(["id", "name", "page", "category", "base", "rarity", "attunement", "description"])
 
-export function usedParts(item: MagicItem): { label: "run" | "partly run" | "told"; fields: (keyof MagicItem)[] } | undefined {
+export function usedParts(item: MagicItem): { label: "run" | "partly run" | "told"; fields: (keyof MagicItem)[]; complete?: true } | undefined {
   // Spell Scroll casting is run by ./scrolls + ./item-use (copying into a spellbook is told).
   if (item.id === "spell-scroll") {
     return { label: "partly run", fields: (Object.keys(item) as (keyof MagicItem)[]).filter((key) => !ENTRY_KEYS.has(key)) }
@@ -529,7 +531,11 @@ export function usedParts(item: MagicItem): { label: "run" | "partly run" | "tol
     return {
       label: activated.label,
       fields: activated.fields ?? (Object.keys(item) as (keyof MagicItem)[]).filter((key) => !ENTRY_KEYS.has(key)),
+      ...(activated.fields ? {} : { complete: true as const }),
     }
+  }
+  if (item.id === "ioun-stone") {
+    return { label: "partly run", fields: ["variants", "activation", "untyped"], complete: true }
   }
   const spells = item.spells ?? []
   const cast = spells.filter((entry) => castable(item, entry))

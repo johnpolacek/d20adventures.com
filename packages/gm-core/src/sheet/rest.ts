@@ -16,6 +16,8 @@ import { type DeathSaves, isStable, revived, withHealing } from "./death"
 import { casterOf, deriveSheet, sheetProblems } from "./derive"
 import { hasHeroicInspiration, withHeroicInspiration } from "./heroic-inspiration"
 import { hitPointsOf, withHitPoints } from "./hit-points"
+import { rollDamage } from "./attack"
+import { itemDoublesHitDiceHealing, itemRegenPer10Min, itemRegenPerHour } from "./item-effects"
 import { itemsRested } from "./item-spend"
 import { monsterEffectsOnLongRest } from "./monster-rounds"
 import { attuneOnShortRest } from "./items"
@@ -92,6 +94,7 @@ export function spendHitDice<T extends Rester>(character: T, count: number | und
   const con = deriveSheet(character.sheet).abilityModifiers.con
   const wanted = count === undefined ? dice.left : Math.max(0, Math.min(dice.left, Number.isFinite(count) ? Math.floor(count) : 0))
   const maxHitDice = character.spellEffects?.some((effect) => effect.spell === "potion-of-vitality")
+  const doubleHealing = itemDoublesHitDiceHealing(character.sheet)
   const rolls: number[] = []
   let rested = character
   for (let now = before; rolls.length < wanted && now.current < now.maximum; ) {
@@ -99,7 +102,8 @@ export function spendHitDice<T extends Rester>(character: T, count: number | und
     const die = maxHitDice ? dice.die : roll(dice.die)
     if (!Number.isInteger(die) || die < 1 || die > dice.die) throw new Error(`${die} is not a d${dice.die} roll.`)
     rolls.push(die)
-    rested = withHealing(rested, Math.max(1, die + con))
+    const gained = Math.max(1, die + con) * (doubleHealing ? 2 : 1)
+    rested = withHealing(rested, gained)
     now = hitPointsOf(rested) ?? now
   }
   const spent = rolls.length
@@ -289,13 +293,36 @@ export function wakeStable<T extends Rester>(
   }
 }
 
+// Regeneration from worn magic items over `hours` of downtime while at 1+ HP (Ring of Regeneration: 1d6/10 min; Ioun Stone of Regeneration: 15/hour).
+function applyItemRegeneration<T extends Rester>(character: T, hours: number, roll: (sides: number) => number): { character: T; facts: string[] } {
+  const before = hitPointsOf(character)
+  if (!character.sheet || !before || before.current < 1 || before.current >= before.maximum || hours <= 0) return { character, facts: [] }
+  const per10 = itemRegenPer10Min(character.sheet)
+  const perHour = itemRegenPerHour(character.sheet)
+  if (!per10.length && !perHour) return { character, facts: [] }
+  let total = Math.floor(hours) * perHour
+  const intervals = Math.floor(hours * 6)
+  for (const dice of per10) {
+    for (let i = 0; i < intervals && before.current + total < before.maximum; i++) {
+      total += rollDamage([{ dice, type: "force" }], roll).total
+    }
+  }
+  if (total <= 0) return { character, facts: [] }
+  const healed = withHealing(character, total)
+  const after = hitPointsOf(healed) ?? before
+  const gained = after.current - before.current
+  if (gained <= 0) return { character, facts: [] }
+  return { character: healed, facts: [`${character.name ?? "The character"} regenerates ${gained} hit points, now ${after.current} of ${after.maximum}.`] }
+}
+
 /**
  * Pass downtime hours outside a rest (travel, waiting): wakes any Stable hero after 1d4 hours and dries blade coatings.
  */
 export function passHours<T extends Rester>(character: T, hours: number, roll: (sides: number) => number): RestResult<T> {
   const after = coatingsDried(character)
   const woken = wakeStable(after, hours, roll)
-  return { character: woken.character, facts: woken.facts }
+  const regen = applyItemRegeneration(woken.character, hours, roll)
+  return { character: regen.character, facts: [...woken.facts, ...regen.facts] }
 }
 
 /** SRD 5.2.1 (p. 370): You can't benefit from more than one Long Rest in a 24-hour period. */
@@ -366,6 +393,9 @@ export function shortRest<T extends Rester>(character: T, options: { roll: (side
   const name = character.name ?? "The character"
   const facts: string[] = []
   let rested = timePasses(character, 1, false)
+  const regen = applyItemRegeneration(rested, 1, options.roll)
+  rested = regen.character
+  facts.push(...regen.facts)
 
   const healed = spendHitDice(rested, options.hitDice, options.roll)
   rested = healed.character

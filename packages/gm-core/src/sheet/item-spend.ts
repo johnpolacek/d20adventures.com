@@ -427,5 +427,31 @@ export function activateItem<T extends Featured = Featured>(args: ActivateItemAr
     }
   }
 
+  if (owned.id === "periapt-of-health") {
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const rolled = rollDamage([{ dice: "2d4 + 2", type: "force" }], args.roll)
+    const [part] = rolled.parts
+    const before = hitPointsOf(actor)?.current ?? 0
+    const healed = withHealing({ ...actor, sheet: paid.sheet }, rolled.total)
+    const gained = (hitPointsOf(healed)?.current ?? before) - before
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? healed : c)),
+      harm: [{ target: actor.id, kind: "healing", dice: part?.dice ?? [], sides: part?.sides, bonus: part?.bonus ?? 0, amount: gained }],
+      facts: [...paid.facts, `${actor.name} uses ${name} and regains ${gained} hit points${standingWords(healed)}.`],
+    }
+  }
+
+  if (owned.id === "ring-of-mind-shielding") {
+    const hidden = actor.spellEffects?.some((e) => e.spell === "item:ring-of-mind-shielding:invisible")
+    const nextActor: T = hidden
+      ? ({ ...actor, spellEffects: (actor.spellEffects ?? []).filter((e) => e.spell !== "item:ring-of-mind-shielding:invisible") } as T)
+      : withSpellEffect(actor, { spell: "item:ring-of-mind-shielding:invisible", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [`${actor.name} uses ${name}, making the ring ${hidden ? "perceptible again" : "imperceptible"}.`],
+    }
+  }
+
   return { characters, facts: [], problem: `No activation handler for ${name}.` }
 }

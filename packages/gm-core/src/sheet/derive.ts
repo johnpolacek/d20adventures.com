@@ -1254,7 +1254,7 @@ export function deriveSheet(sheet: Sheet): DerivedSheet {
   const { parts, problems } = lookup(sheet)
   if (!parts) throw new Error(`The sheet cannot be derived: ${problems.join(", ")}`)
   const row = parts.class.levels[sheet.level - 1]
-  const proficiencyBonus = row.proficiencyBonus
+  const proficiencyBonus = row.proficiencyBonus + sumParts(itemBonusParts(sheet, "proficiency-bonus"))
 
   // The scores with the hero's own features, and then their magic items, which every modifier follows: Gauntlets of
   // Ogre Power's Strength 19.

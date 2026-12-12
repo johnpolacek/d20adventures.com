@@ -5,6 +5,7 @@ import { damageTypes } from "@d20/srd/damage-types"
 import { equipment } from "@d20/srd/equipment"
 import type { MagicItem } from "@d20/srd/schema/magic-items"
 import { skills } from "@d20/srd/skills"
+import { spellById } from "@d20/srd/spells"
 import type { Check } from "./check"
 import { isActive, itemOf } from "./items"
 import type { OwnedItem, Sheet } from "./sheet"
@@ -88,9 +89,52 @@ export type ItemEffect =
   | { kind: "no-fall-damage" }
   /** Reduce incoming damage of `type` by `dice` (Ring of Warmth). */
   | { kind: "damage-reduction"; type: DamageTypeId; dice: string }
+  /** Steps make no sound (Boots of Elvenkind). */
+  | { kind: "silent-steps" }
+  /** Once per turn jump up to `feet` spending `cost` ft of movement (Boots of Striding and Springing). */
+  | { kind: "jump-boost"; feet: number; cost: number }
+  /** Immune to extreme cold temperatures of 0°F or lower (Boots of the Winterlands, Ring of Warmth). */
+  | { kind: "cold-weather-immune" }
+  /** Ignore Difficult Terrain of a specific kind, e.g. ice or snow (Boots of the Winterlands). */
+  | { kind: "ignore-difficult-terrain-kind"; terrain: "ice-or-snow" }
+  /** Can breathe underwater (Cloak of the Manta Ray). */
+  | { kind: "water-breathing" }
+  /** Can breathe normally in any environment (Necklace of Adaptation). */
+  | { kind: "breathe-anywhere" }
+  /** Move across vertical surfaces and ceilings hands-free (Slippers of Spider Climbing). */
+  | { kind: "spider-climb" }
+  /** Make out distant details in clear visibility (Eyes of the Eagle). */
+  | { kind: "eagle-vision" }
+  /** Conditional bonus to a skill's checks (Gloves of Swimming and Climbing: +5 Athletics to climb or swim). */
+  | { kind: "conditional-skill-bonus"; skill: SkillId; value: number; when: string }
+  /** Attack rolls against the wearer have Disadvantage; suppressed on damage or Speed 0 (Cloak of Displacement). */
+  | { kind: "attack-disadvantage-against"; suppressedOnDamage?: true; suppressedAtZeroSpeed?: true }
+  /** Change Death Saving Throw rolls below `floor` to `floor` (Periapt of Wound Closure). */
+  | { kind: "death-save-floor"; floor: number }
+  /** Double Hit Points restored when rolling a Hit Point Die (Periapt of Wound Closure). */
+  | { kind: "double-hit-dice-healing" }
+  /** Regain `dice` HP every 10 minutes while at 1+ HP (Ring of Regeneration). */
+  | { kind: "regen-per-10min"; dice: string }
+  /** Regain flat `amount` HP at the end of each hour while at 1+ HP (Ioun Stone of Regeneration). */
+  | { kind: "regen-per-hour"; amount: number }
+  /** Cannot be targeted by Divination spells or perceived via scrying sensors (Amulet of Proof against Detection and Location). */
+  | { kind: "divination-immunity" }
+  /** Immune to magic that reads thoughts, detects lies, or reveals alignment/type (Ring of Mind Shielding). */
+  | { kind: "mind-shielding" }
+  /** Grants knowledge of a language (Belt of Dwarvenkind: Dwarvish). */
+  | { kind: "language"; language: string }
+  /** Advantage on a skill under a specific social/situational condition (Belt of Dwarvenkind: Persuasion with dwarves). */
+  | { kind: "conditional-advantage"; skill: SkillId; when: string }
+  /** Light/Daylight spell triggers Blinded condition with Con save (Robe of Eyes drawback). */
+  | { kind: "light-blindness"; lightDc: number; daylightDc: number }
+  /** Wearer does not need to eat or drink (Ioun Stone of Sustenance). */
+  | { kind: "no-food-or-drink" }
+
+/** Optional species restriction on an effect read from text (e.g. Belt of Dwarvenkind's non-dwarf benefits). */
+export type GatedItemEffect = ItemEffect & { speciesGate?: "not-dwarf" }
 
 /** What the reader made of an item's text: the effects it read, and the sentences it did not, which are told. */
-export type ItemReading = { effects: ItemEffect[]; told: string[] }
+export type ItemReading = { effects: GatedItemEffect[]; told: string[] }
 
 const byName = <T extends { id: string; name: string }>(list: readonly T[]) => new Map(list.map((entry) => [entry.name.toLowerCase(), entry.id]))
 const DAMAGE_TYPES = byName(damageTypes)
@@ -193,6 +237,21 @@ function readClause(clause: string, item: MagicItem): ItemEffect[] | undefined {
   if (text === "Difficult Terrain doesn’t cost you extra movement") return [{ kind: "ignore-difficult-terrain" }]
   if (text === "magic can neither reduce any of your Speeds nor cause you to have the Paralyzed or Restrained condition")
     return [{ kind: "magic-condition-immunity", conditions: ["paralyzed", "restrained"] }]
+  if (text === "your steps make no sound, regardless of the surface you are moving across") return [{ kind: "silent-steps" }]
+  if (text === "you can breathe underwater") return [{ kind: "water-breathing" }]
+  if (text === "you can breathe normally in any environment") return [{ kind: "breathe-anywhere" }]
+  if (text === "you have Resistance to Cold damage and can tolerate temperatures of 0 degrees Fahrenheit or lower without any additional protection")
+    return [{ kind: "resistance", types: ["cold"] }, { kind: "cold-weather-immune" }]
+  if (text === "you ignore Difficult Terrain created by ice or snow") return [{ kind: "ignore-difficult-terrain-kind", terrain: "ice-or-snow" }]
+  if (text === "you and everything you wear and carry are unharmed by temperatures of 0 degrees Fahrenheit or lower") return [{ kind: "cold-weather-immune" }]
+  if (text === "you have Advantage on Wisdom (Perception) checks that rely on sight") return [{ kind: "check-advantage", skill: "perception" }]
+  if (text === "you have Advantage on Charisma (Persuasion) checks made to interact with dwarves and duergar")
+    return [{ kind: "conditional-advantage", skill: "persuasion", when: "interacting with dwarves and duergar" }]
+  if (text === "you know Dwarvish") return [{ kind: "language", language: "dwarvish" }]
+  if (text === "you can’t be targeted by Divination spells or perceived through magical scrying sensors unless you allow it") return [{ kind: "divination-immunity" }]
+  if (text === "you gain a +5 bonus to Strength (Athletics) checks made to climb or swim")
+    return [{ kind: "conditional-skill-bonus", skill: "athletics", value: 5, when: "climb-or-swim" }]
+  if (text === "you can move up, down, and across vertical surfaces and along ceilings, while leaving your hands free") return [{ kind: "spider-climb" }]
   if ((found = /^you have Advantage on (.+)$/.exec(text))) return advantageOn(found[1])
   return undefined
 }
@@ -208,6 +267,18 @@ const NO_RULE = new Set([
   "Mithral is a light, flexible metal.",
   "Armor made of this substance can be worn under normal clothes.",
   "This elegant garment is made from exquisite cloth and adorned with runes.",
+  "These furred boots are snug and feel warm.",
+  "These crystal lenses fit over the eyes.",
+  "This robe is adorned with eyelike patterns.",
+  "These gloves are imperceptible while worn.",
+  "In addition, while attuned to the belt, you have a 50 percent chance each day at dawn of growing a full beard if you can grow one, or a thicker beard if you already have one.",
+  "However, the slippers don’t allow you to move this way on a slippery surface, such as one covered by ice or oil.",
+  "If you lose a body part, the ring causes the missing part to regrow and return to full functionality after 1d6 + 1 days if you have at least 1 Hit Point the whole time.",
+  "Creatures can telepathically communicate with you only if you allow it.",
+  "If you die while wearing the ring, your soul enters it, unless it already houses a soul.",
+  "You can remain in the ring or depart for the afterlife.",
+  "As long as your soul is in the ring, you can telepathically communicate with any creature wearing it.",
+  "A wearer can’t prevent this telepathic communication.",
 ])
 // The sentence that opens a list of properties: "This rod has the following properties."
 const PROPERTIES = /^This \w+ has the following properties\.$/
@@ -263,8 +334,40 @@ function readSentence(sentence: string, item: MagicItem, last: ItemEffect[] | un
     return { effects: [{ kind: "ignore-difficult-terrain" }], whole: true }
   if (sentence === "In addition, magic can neither reduce any of your Speeds nor cause you to have the Paralyzed or Restrained condition.")
     return { effects: [{ kind: "magic-condition-immunity", conditions: ["paralyzed", "restrained"] }], whole: true }
+  if (sentence === "While you wear these light shoes, you can move up, down, and across vertical surfaces and along ceilings, while leaving your hands free.")
+    return { effects: [{ kind: "spider-climb" }], whole: true }
   if (sentence === "In addition, you ignore Half Cover when making a spell attack roll.")
     return { effects: [{ kind: "ignore-half-cover-spells" }], whole: true }
+  if (sentence === "Once on each of your turns, you can jump up to 30 feet by spending only 10 feet of movement.")
+    return { effects: [{ kind: "jump-boost", feet: 30, cost: 10 }], whole: true }
+  if (sentence === "In conditions of clear visibility, you can make out details of even extremely distant creatures and objects as small as 2 feet across.")
+    return { effects: [{ kind: "eagle-vision" }], whole: true }
+  if (
+    sentence ===
+    "While wearing them, your vision improves significantly out to a range of 1 foot, granting you Darkvision within that range and Advantage on Intelligence (Investigation) checks made to examine something within that range."
+  )
+    return { effects: [{ kind: "sense", type: "darkvision", range: 1 }, { kind: "check-advantage", skill: "investigation" }], whole: true }
+  if (
+    sentence ===
+    "While you wear this cloak, it magically projects an illusion that makes you appear to be standing in a place near your actual location, causing any creature to have Disadvantage on attack rolls against you."
+  )
+    return { effects: [{ kind: "attack-disadvantage-against", suppressedOnDamage: true, suppressedAtZeroSpeed: true }], whole: true }
+  if (sentence === "If you take damage, the property ceases to function until the start of your next turn." || sentence === "This property is suppressed while your Speed is 0.")
+    return said(last?.some((effect) => effect.kind === "attack-disadvantage-against"))
+  if (sentence === "Whenever you make a Death Saving Throw, you can change a roll of 9 or lower to a 10, turning a failed save into a successful one.")
+    return { effects: [{ kind: "death-save-floor", floor: 10 }], whole: true }
+  if (sentence === "Whenever you roll a Hit Point Die to regain Hit Points, double the number of Hit Points it restores.")
+    return { effects: [{ kind: "double-hit-dice-healing" }], whole: true }
+  if (sentence === "While wearing this ring, you regain 1d6 Hit Points every 10 minutes if you have at least 1 Hit Point.")
+    return { effects: [{ kind: "regen-per-10min", dice: "1d6" }], whole: true }
+  if (sentence === "While wearing this ring, you are immune to magic that allows other creatures to read your thoughts, determine whether you are lying, know your alignment, or know your creature type.")
+    return { effects: [{ kind: "mind-shielding" }], whole: true }
+  if (sentence === "The robe gives you Advantage on Wisdom (Perception) checks that rely on sight.")
+    return { effects: [{ kind: "check-advantage", skill: "perception" }], whole: true }
+  if (sentence === "A Light spell cast on the robe or a Daylight spell cast within 5 feet of the robe gives you the Blinded condition for 1 minute.")
+    return { effects: [{ kind: "light-blindness", lightDc: 11, daylightDc: 15 }], whole: true }
+  if (sentence === "At the end of each of your turns, you make a Constitution saving throw (DC 11 for Light or DC 15 for Daylight), ending the condition on yourself on a success.")
+    return said(last?.some((effect) => effect.kind === "light-blindness"))
   if (CHOSEN.test(sentence)) return said(last?.some((effect) => effect.kind === "chosen-resistance"))
   const floor = FLOOR.exec(sentence)
   if (floor) {
@@ -313,13 +416,18 @@ export function readItem(item: MagicItem): ItemReading {
       .trim()
       .match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? []
   ).map((sentence) => sentence.trim())
-  let effects: ItemEffect[] = []
+  let effects: GatedItemEffect[] = []
   const told: string[] = []
   let last: ItemEffect[] | undefined
   let closed = !!item.consumable
+  let speciesGate: "not-dwarf" | undefined
   for (const sentence of sentences) {
+    if (!closed && sentence.startsWith("If you aren’t a dwarf or duergar, you gain the following additional benefits while wearing the belt:")) {
+      speciesGate = "not-dwarf"
+      continue
+    }
     const read = closed ? unread : readSentence(sentence, item, last)
-    effects.push(...read.effects)
+    effects.push(...read.effects.map((effect) => (speciesGate ? { ...effect, speciesGate } : effect)))
     if (read.lengthens) effects = effects.map((effect) => (effect.kind === "sense" && effect.type === "darkvision" ? { ...effect, lengthens: read.lengthens } : effect))
     // A sentence that says no more than the one before it (a score's floor, the GM's choice) keeps what that one gave.
     last = !read.whole ? undefined : read.effects.length ? read.effects : last
@@ -336,14 +444,29 @@ export function readItem(item: MagicItem): ItemReading {
   return reading
 }
 
+const IOUN_STONE_EFFECTS: Readonly<Record<string, ItemEffect[]>> = {
+  Agility: [{ kind: "raise", ability: "dex", by: 2, maximum: 20 }],
+  Awareness: [{ kind: "initiative-advantage" }, { kind: "check-advantage", skill: "perception" }],
+  Fortitude: [{ kind: "raise", ability: "con", by: 2, maximum: 20 }],
+  Insight: [{ kind: "raise", ability: "wis", by: 2, maximum: 20 }],
+  Intellect: [{ kind: "raise", ability: "int", by: 2, maximum: 20 }],
+  Leadership: [{ kind: "raise", ability: "cha", by: 2, maximum: 20 }],
+  Regeneration: [{ kind: "regen-per-hour", amount: 15 }],
+  Strength: [{ kind: "raise", ability: "str", by: 2, maximum: 20 }],
+  Sustenance: [{ kind: "no-food-or-drink" }],
+}
+
 /**
  * What an owned item gives by its text, whether or not it works now: a variant's typed score in place of "variant", and
  * a chosen Resistance as the type the entry keeps. A chosen Resistance with no type kept gives nothing.
  */
-export function effectsOf(owned: OwnedItem): ItemEffect[] {
+export function effectsOf(owned: OwnedItem): GatedItemEffect[] {
   const found = itemOf(owned)
   if (!found) return []
-  return readItem(found.item).effects.flatMap((effect): ItemEffect[] => {
+  if (found.item.id === "ioun-stone" && owned.variant && IOUN_STONE_EFFECTS[owned.variant]) {
+    return IOUN_STONE_EFFECTS[owned.variant]
+  }
+  return readItem(found.item).effects.flatMap((effect): GatedItemEffect[] => {
     if (effect.kind === "score" && effect.score === "variant") return found.variant?.strength ? [{ ...effect, score: found.variant.strength }] : []
     if (effect.kind === "chosen-resistance") return owned.damageType && effect.options.includes(owned.damageType) ? [{ kind: "resistance", types: [owned.damageType] }] : []
     return [effect]
@@ -352,7 +475,13 @@ export function effectsOf(owned: OwnedItem): ItemEffect[] {
 
 /** The effects of the hero's working items, each with the item's name. */
 export function standingEffects(sheet: Sheet): { effect: ItemEffect; from: string }[] {
-  return (sheet.items ?? []).filter((owned) => isActive(sheet, owned)).flatMap((owned) => effectsOf(owned).map((effect) => ({ effect, from: itemOf(owned)?.item.name ?? owned.id })))
+  return (sheet.items ?? [])
+    .filter((owned) => isActive(sheet, owned))
+    .flatMap((owned) =>
+      effectsOf(owned)
+        .filter((effect) => !(effect.speciesGate === "not-dwarf" && sheet.species === "dwarf"))
+        .map((effect) => ({ effect, from: itemOf(owned)?.item.name ?? owned.id }))
+    )
 }
 
 const kinds = <K extends ItemEffect["kind"]>(sheet: Sheet, kind: K) =>
@@ -470,9 +599,14 @@ export const itemUnarmoredAcBase = (sheet: Sheet): { from: string; base: number 
 export const itemSpellDefenseModes = (sheet: Sheet | undefined): { mode: "disadvantage"; from: string }[] =>
   sheet ? kinds(sheet, "spell-attack-disadvantage").map(({ from }) => ({ mode: "disadvantage" as const, from })) : []
 
-/** Whether a worn item grants immunity to damage from a named spell (Brooch of Shielding's Magic Missile). */
-export const itemWardsSpell = (sheet: Sheet | undefined, spellId: string): boolean =>
-  !!sheet && kinds(sheet, "spell-immunity").some(({ effect }) => effect.spell === spellId)
+/** Whether a worn item grants immunity to a spell (Brooch of Shielding vs Magic Missile, Amulet of Proof against Detection and Location vs Divination, Ring of Mind Shielding vs thought/lie spells). */
+export const itemWardsSpell = (sheet: Sheet | undefined, spellId: string): boolean => {
+  if (!sheet) return false
+  if (kinds(sheet, "spell-immunity").some(({ effect }) => effect.spell === spellId)) return true
+  if (kinds(sheet, "divination-immunity").length > 0 && spellById.get(spellId)?.school === "divination") return true
+  if (kinds(sheet, "mind-shielding").length > 0 && (spellId === "detect-thoughts" || spellId === "zone-of-truth")) return true
+  return false
+}
 
 /** Whether a held item lets the wearer ignore Half Cover on spell attack rolls (Wand of the War Mage). */
 export const itemIgnoresHalfCoverSpells = (sheet: Sheet | undefined): boolean => !!sheet && kinds(sheet, "ignore-half-cover-spells").length > 0
@@ -494,6 +628,52 @@ export const itemBlocksFallDamage = (sheet: Sheet | undefined): boolean => !!she
 /** Incoming damage reductions granted by worn items (Ring of Warmth: -2d8 Cold). */
 export const itemDamageReductions = (sheet: Sheet | undefined): { from: string; type: DamageTypeId; dice: string }[] =>
   sheet ? kinds(sheet, "damage-reduction").map(({ effect, from }) => ({ from, type: effect.type, dice: effect.dice })) : []
+
+const ZERO_SPEED_CONDITIONS = new Set<ConditionId>(["grappled", "paralyzed", "petrified", "restrained", "stunned", "unconscious"])
+
+/** Disadvantage on attack rolls against a wearer of Cloak of Displacement (suppressed when Speed is 0 or after taking damage until start of next turn). */
+export function itemAttackDefenseModes(target: {
+  sheet?: Sheet
+  conditions?: readonly { id: ConditionId }[]
+  turnEffects?: readonly { id: string }[]
+}): { mode: "disadvantage"; from: string }[] {
+  if (!target.sheet) return []
+  return kinds(target.sheet, "attack-disadvantage-against").flatMap(({ effect, from }) => {
+    if (effect.suppressedAtZeroSpeed && target.conditions?.some((c) => ZERO_SPEED_CONDITIONS.has(c.id))) return []
+    if (effect.suppressedOnDamage && target.turnEffects?.some((e) => e.id === "cloak-of-displacement:suppressed")) return []
+    return [{ mode: "disadvantage" as const, from }]
+  })
+}
+
+/** Minimum Death Saving Throw die value granted by worn items (Periapt of Wound Closure: 10). */
+export const itemDeathSaveFloor = (sheet: Sheet | undefined): number | undefined => {
+  if (!sheet) return undefined
+  const floors = kinds(sheet, "death-save-floor").map(({ effect }) => effect.floor)
+  return floors.length ? Math.max(...floors) : undefined
+}
+
+/** Whether a worn item doubles Hit Points restored by Hit Point Dice (Periapt of Wound Closure). */
+export const itemDoublesHitDiceHealing = (sheet: Sheet | undefined): boolean => !!sheet && kinds(sheet, "double-hit-dice-healing").length > 0
+
+/** Regeneration dice per 10 minutes while at 1+ HP (Ring of Regeneration: 1d6). */
+export const itemRegenPer10Min = (sheet: Sheet | undefined): string[] => (sheet ? kinds(sheet, "regen-per-10min").map(({ effect }) => effect.dice) : [])
+
+/** Flat regeneration HP per hour while at 1+ HP (Ioun Stone of Regeneration: 15). */
+export const itemRegenPerHour = (sheet: Sheet | undefined): number => (sheet ? kinds(sheet, "regen-per-hour").reduce((sum, { effect }) => sum + effect.amount, 0) : 0)
+
+/** Whether a worn item lets the wearer breathe underwater or in any environment (Cloak of the Manta Ray, Necklace of Adaptation). */
+export const itemBreathesUnderwater = (sheet: Sheet | undefined): boolean =>
+  !!sheet && (kinds(sheet, "water-breathing").length > 0 || kinds(sheet, "breathe-anywhere").length > 0)
+
+/** Whether a worn item protects from extreme cold temperatures (Boots of the Winterlands, Ring of Warmth). */
+export const itemColdWeatherImmune = (sheet: Sheet | undefined): boolean => !!sheet && kinds(sheet, "cold-weather-immune").length > 0
+
+/** Languages granted by worn items (Belt of Dwarvenkind: Dwarvish). */
+export const itemLanguages = (sheet: Sheet | undefined): string[] => (sheet ? kinds(sheet, "language").map(({ effect }) => effect.language) : [])
+
+/** Conditional bonus to a skill granted by worn items (Gloves of Swimming and Climbing: +5 Athletics to climb or swim). */
+export const itemConditionalSkillBonuses = (sheet: Sheet | undefined, skill: SkillId): { from: string; value: number; when: string }[] =>
+  sheet ? kinds(sheet, "conditional-skill-bonus").filter(({ effect }) => effect.skill === skill).map(({ effect, from }) => ({ from, value: effect.value, when: effect.when })) : []
 
 /** Active temporary ability modifier overrides from drunk potions / activated items (e.g. Potion of Giant Strength). */
 export function abilityModifiersWithItemEffects(
@@ -627,6 +807,46 @@ function effectWord(effect: ItemEffect): string {
       return "No Falling Damage"
     case "damage-reduction":
       return `Reduce ${titled(effect.type)} Damage by ${effect.dice}`
+    case "silent-steps":
+      return "Silent Steps"
+    case "jump-boost":
+      return `Jump up to ${effect.feet} ft for ${effect.cost} ft of Movement`
+    case "cold-weather-immune":
+      return "Unharmed by Extreme Cold"
+    case "ignore-difficult-terrain-kind":
+      return "Ignore Ice and Snow Difficult Terrain"
+    case "water-breathing":
+      return "Breathe Underwater"
+    case "breathe-anywhere":
+      return "Breathe in Any Environment"
+    case "spider-climb":
+      return "Move Across Vertical Surfaces and Ceilings"
+    case "eagle-vision":
+      return "Keen Distant Sight"
+    case "conditional-skill-bonus":
+      return `+${effect.value} to ${nameOf(skills, effect.skill)} (${effect.when})`
+    case "attack-disadvantage-against":
+      return "Disadvantage on Attacks Against You"
+    case "death-save-floor":
+      return `Death Saves Below ${effect.floor} Count as ${effect.floor}`
+    case "double-hit-dice-healing":
+      return "Double Hit Point Die Healing"
+    case "regen-per-10min":
+      return `Regain ${effect.dice} HP per 10 Minutes`
+    case "regen-per-hour":
+      return `Regain ${effect.amount} HP per Hour`
+    case "divination-immunity":
+      return "Untargetable by Divination Spells"
+    case "mind-shielding":
+      return "Immune to Thought-Reading and Lie Detection"
+    case "language":
+      return `Know ${titled(effect.language)}`
+    case "conditional-advantage":
+      return `Advantage on ${nameOf(skills, effect.skill)} (${effect.when})`
+    case "light-blindness":
+      return `Light/Daylight Blindness (DC ${effect.lightDc}/${effect.daylightDc} Con)`
+    case "no-food-or-drink":
+      return "No Need to Eat or Drink"
   }
 }
 
