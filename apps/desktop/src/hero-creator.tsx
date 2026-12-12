@@ -2,8 +2,8 @@ import { Heading } from "@d20/ui/typography/heading"
 import type { HeroConcept } from "@d20/gm-core/character/hero-draft"
 import { peopleOf, peoplesFor } from "@d20/gm-core/character/peoples"
 import type { CreationChoices, CreationPick } from "@d20/gm-core/sheet/create"
-import { ArrowLeft, Check, Dices } from "@d20/ui/pen-icons"
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
+import { ArrowLeft, Check, Dices, Play, X } from "@d20/ui/pen-icons"
+import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { useSheetView } from "@d20/ui/adventure/use-sheet-view"
 import { Group, HeroRules } from "@d20/ui/heroes/hero-rules"
 import { HeroDetails, HeroScores } from "@d20/ui/heroes/hero-sheet"
@@ -15,6 +15,8 @@ import { Input } from "@d20/ui/input"
 import { Label } from "@d20/ui/label"
 import { Presence, Swap } from "@d20/ui/presence"
 import { siteLabel } from "@d20/ui/site"
+import { type Speaking, narratorAvailable, narratorReady, narratorVoice, onNarratorChange, speak, warmNarrator } from "@d20/ui/sound/narrator"
+import { CASTABLE_VOICES, type KokoroVoiceId, isKokoroVoice, parseVoiceGender, voiceById, voiceForCharacter, voicePreviewLine } from "@d20/ui/sound/voices"
 import { Textarea } from "@d20/ui/textarea"
 import { Tip } from "@d20/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -25,8 +27,8 @@ import { defaultFigure, type FigureArt, figuresFor } from "./figures"
 // The races and classes an adventure allows, by name.
 type Options = { races: string[]; archetypes: string[] }
 /** What the player says of a new hero beside their rules. */
-// `people` is the id of the people of Myr they come from, or empty for none.
-export type HeroIdea = { name: string; gender: string; idea: string; hook: string; people: string }
+// `people` is the id of the people of Myr they come from, or empty for none. `voice` is a Kokoro voice id or empty for automatic.
+export type HeroIdea = { name: string; gender: string; voice: string; idea: string; hook: string; people: string }
 /** A new hero's rules as the player chose them. The host builds the sheet from these and checks it. */
 export type HeroMaking = { pick: CreationPick; choices: CreationChoices }
 type Edited = HeroDraft & { id?: string; figure: string; painted?: boolean }
@@ -109,7 +111,7 @@ export function HeroCreator(props: {
   back?: boolean
 }) {
   const kit = useHeroRules()
-  const [idea, setIdea] = useState<HeroIdea>({ name: "", gender: "", idea: "", hook: "", people: "" })
+  const [idea, setIdea] = useState<HeroIdea>({ name: "", gender: "", voice: "", idea: "", hook: "", people: "" })
   const [pick, setPick] = useState<CreationPick | null>(null)
   const [pickedBackground, setPickedBackground] = useState(false)
   const [choices, setChoices] = useState<CreationChoices | null>(null)
@@ -223,7 +225,8 @@ export function HeroCreator(props: {
     if (!pick || !choices) return
     const draft = await props.onDraft(idea, { pick, choices })
     if (!draft) return
-    setHero({ ...draft, figure: defaultFigure(draft.race, draft.gender) })
+    const voice = draft.voice || idea.voice || undefined
+    setHero({ ...draft, ...(voice ? { voice } : {}), figure: defaultFigure(draft.race, draft.gender) })
     go("review")
   }
   const arrival = props.adventure && hero?.arrivals?.[props.adventure.id]
@@ -337,6 +340,14 @@ export function HeroCreator(props: {
               {kind(hero)} {hero.archetype}
             </div>
           )}
+          <VoiceChoice
+            value={hero.voice ?? ""}
+            gender={hero.gender ?? ""}
+            heroName={hero.name}
+            archetype={hero.archetype}
+            disabled={props.busy}
+            onChange={(next) => setHero({ ...hero, voice: next || undefined })}
+          />
         </div>
       </div>
       <Group title="Story" note={props.editing ? "Who they are. Change anything." : "The GM wrote this from your choices. Change anything."}>
@@ -451,6 +462,14 @@ export function HeroCreator(props: {
                         <Choice label="Class" values={menu.classes} value={pick.class} onPick={(id) => repick({ class: id as CreationPick["class"] })} />
                         <Choice label="Background" values={menu.backgrounds} value={pick.background} onPick={(id) => repick({ background: id })} />
                         <GenderChoice value={idea.gender} disabled={generating} onChange={(value) => set("gender", value)} />
+                        <VoiceChoice
+                          value={idea.voice}
+                          gender={idea.gender}
+                          heroName={idea.name}
+                          archetype={menu.classes.find((c) => c.id === pick.class)?.name}
+                          disabled={generating}
+                          onChange={(value) => set("voice", value)}
+                        />
                       </>
                     )}
                   </Swap>
@@ -629,6 +648,14 @@ export function HeroCreator(props: {
                     <Choice label="Class" values={menu.classes} value={pick.class} onPick={(id) => repick({ class: id as CreationPick["class"] })} />
                     <Choice label="Background" values={menu.backgrounds} value={pick.background} onPick={(id) => repick({ background: id })} />
                     <GenderChoice value={idea.gender} disabled={generating} onChange={(value) => set("gender", value)} />
+                    <VoiceChoice
+                      value={idea.voice}
+                      gender={idea.gender}
+                      heroName={idea.name}
+                      archetype={menu.classes.find((c) => c.id === pick.class)?.name}
+                      disabled={generating}
+                      onChange={(value) => set("voice", value)}
+                    />
                   </>
                 )}
               </Swap>
@@ -806,6 +833,165 @@ function GenderChoice({ value, disabled, onChange }: { value: string; disabled?:
           onChange={(e) => onChange(e.target.value)}
         />
       </div>
+    </div>
+  )
+}
+
+function VoiceChoice({
+  value,
+  gender,
+  heroName,
+  archetype,
+  disabled,
+  onChange,
+}: {
+  value: string
+  gender: string
+  heroName?: string
+  archetype?: string
+  disabled?: boolean
+  onChange: (value: string) => void
+}) {
+  const canPreview = useSyncExternalStore(onNarratorChange, narratorAvailable, () => false)
+  const ready = useSyncExternalStore(onNarratorChange, narratorReady, () => false)
+  const activeNarrator = useSyncExternalStore(onNarratorChange, narratorVoice, () => null)
+  const [showAll, setShowAll] = useState(false)
+  const [preview, setPreview] = useState<"idle" | "loading" | "playing">("idle")
+  const speakingRef = useRef<Speaking | null>(null)
+  const pendingVoiceRef = useRef<KokoroVoiceId | null>(null)
+
+  const parsedGender = parseVoiceGender({ gender })
+  const chosen = isKokoroVoice(value) ? voiceById(value) : undefined
+  const autoVoiceId = useMemo(
+    () =>
+      voiceForCharacter({
+        characterId: heroName?.trim() || "new-hero",
+        name: heroName,
+        gender,
+        archetype,
+        narratorVoice: activeNarrator ?? undefined,
+      }),
+    [heroName, gender, archetype, activeNarrator]
+  )
+  const autoVoice = voiceById(autoVoiceId)
+  const previewVoiceId: KokoroVoiceId = chosen?.id ?? autoVoiceId
+
+  const visibleVoices = useMemo(() => {
+    if (showAll || !parsedGender) return CASTABLE_VOICES
+    return CASTABLE_VOICES.filter((v) => v.gender === parsedGender || v.id === value)
+  }, [showAll, parsedGender, value])
+
+  const stopPreview = () => {
+    pendingVoiceRef.current = null
+    speakingRef.current?.stop()
+    speakingRef.current = null
+    setPreview("idle")
+  }
+
+  const startPreview = (target: KokoroVoiceId) => {
+    speakingRef.current?.stop()
+    speakingRef.current = null
+    const line = voicePreviewLine(heroName)
+    const active = speak(line, target)
+    if (!active) {
+      setPreview("idle")
+      return
+    }
+    speakingRef.current = active
+    setPreview("playing")
+    void active.done.then(() => {
+      if (speakingRef.current === active) {
+        speakingRef.current = null
+        setPreview("idle")
+      }
+    })
+  }
+
+  useEffect(() => {
+    if (ready && preview === "loading" && pendingVoiceRef.current) {
+      const target = pendingVoiceRef.current
+      pendingVoiceRef.current = null
+      startPreview(target)
+    }
+  }, [ready, preview])
+
+  useEffect(() => () => stopPreview(), [])
+
+  const togglePreview = () => {
+    if (preview !== "idle") {
+      stopPreview()
+      return
+    }
+    if (!canPreview) return
+    if (!ready) {
+      pendingVoiceRef.current = previewVoiceId
+      setPreview("loading")
+      warmNarrator()
+      return
+    }
+    startPreview(previewVoiceId)
+  }
+
+  const pickVoice = (next: string) => {
+    if (preview !== "idle") stopPreview()
+    onChange(next)
+  }
+
+  return (
+    <div>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <span className={siteLabel}>Voice</span>
+          {parsedGender && (
+            <Button
+              variant="plain"
+              type="button"
+              disabled={disabled}
+              onClick={() => setShowAll((all) => !all)}
+              className="font-sans text-xs text-white/55 underline decoration-white/25 underline-offset-2 transition-colors hover:text-white/85"
+            >
+              {showAll ? `Show ${parsedGender} voices` : "All voices"}
+            </Button>
+          )}
+        </div>
+        {canPreview && (
+          <Button
+            variant="outline"
+            size="xs"
+            type="button"
+            disabled={disabled}
+            loading={preview === "loading"}
+            loadingLabel="Loading…"
+            onClick={togglePreview}
+            className="gap-1.5"
+          >
+            {preview === "playing" ? <X aria-hidden="true" className="size-3 text-accent-300" /> : <Play aria-hidden="true" className="size-3 text-accent-300" />}
+            <span>{preview === "playing" ? "Stop" : "Preview"}</span>
+          </Button>
+        )}
+      </div>
+      <div role="radiogroup" aria-label="Voice" className="flex flex-wrap gap-2">
+        <Tip label="Assigns a distinct Kokoro voice for your hero automatically">
+          <Option role="radio" aria-checked={!value} active={!value} disabled={disabled} onClick={() => pickVoice("")}>
+            Automatic
+          </Option>
+        </Tip>
+        {visibleVoices.map((v) => (
+          <Tip key={v.id} label={`${v.label} — ${v.tone}`}>
+            <Option role="radio" aria-checked={value === v.id} active={value === v.id} disabled={disabled} onClick={() => pickVoice(v.id)}>
+              <span>{v.name}</span>
+              <span className="ml-1.5 text-4xs opacity-60">{v.accent === "british" ? "UK" : "US"}</span>
+            </Option>
+          </Tip>
+        ))}
+      </div>
+      <p className="mt-2 max-w-[68ch] font-sans text-xs leading-snug text-white/65">
+        {chosen
+          ? `${chosen.label} — ${chosen.tone}.`
+          : autoVoice
+            ? `Automatic — picks a distinct voice for your hero (e.g. ${autoVoice.label}, ${autoVoice.tone.toLowerCase()}).`
+            : "Automatic — picks a distinct voice for your hero."}
+      </p>
     </div>
   )
 }

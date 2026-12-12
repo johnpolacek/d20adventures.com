@@ -306,8 +306,18 @@ export function DesktopGame() {
   // A hero made from a party screen is made for that adventure. One made from the Characters page is not.
   const generateHero = async (input: { race: string; archetype: string; gender?: string; hook?: string; people?: string }) =>
     (await invoke({ kind: "heroConcept", provider: provider as "claude", model: pickedModel, ...input, ...(route.kind === "setup" ? { adventure } : {}) }))?.concept
-  const draftHero = async ({ hook, ...idea }: HeroIdea, making: HeroMaking) =>
-    (await invoke({ kind: "heroDraft", provider: provider as "claude", model: pickedModel, ...idea, making, ...(route.kind === "setup" ? { adventure, ...(hook.trim() ? { hook } : {}) } : {}) }))?.draft
+  const draftHero = async ({ hook, voice, ...idea }: HeroIdea, making: HeroMaking) =>
+    (
+      await invoke({
+        kind: "heroDraft",
+        provider: provider as "claude",
+        model: pickedModel,
+        ...idea,
+        ...(voice ? { voice } : {}),
+        making,
+        ...(route.kind === "setup" ? { adventure, ...(hook.trim() ? { hook } : {}) } : {}),
+      })
+    )?.draft
   const saveHero = async (hero: Omit<Hero, "id"> & { id?: string }, making?: HeroMaking) => {
     const before = new Set(heroes.map((h) => h.id))
     const res = await invoke({ kind: "saveHero", hero, ...(making ? { making } : {}) })
