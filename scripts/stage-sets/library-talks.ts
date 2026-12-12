@@ -12,7 +12,8 @@ const ART = "/stage/fixtures/welcome-to-kordavos"
 const festival = JSON.parse(readFileSync(`${STAGINGS}/the-harvest-festival.json`, "utf8"))
 const art = (name: string) => ({ front: `${ART}/${name}-front.webp`, back: `${ART}/${name}-back.webp`, portrait: `${ART}/${name}-portrait.jpg` })
 const member = (id: string, name: string, role: string, height: number, file: string, at: V2, facing: V2) => ({ id, name, role, height, art: art(file), at, facing })
-const TABLE: V2 = [-3.3, 5.6]
+// The reading table runs lengthwise at x -1.8; the talks sit at its north half, the walk side and the wall side.
+const TABLE: V2 = [-1.8, 5.2]
 const WATCH: [string, V2][] = [
   ["branka-stoneveil", [0.2, 2.6]],
   ["cassia-verane", [1.1, 2.2]],
@@ -26,10 +27,10 @@ const staging = {
   set: "realm-of-myr/old-grand-library",
   cast: [
     ...WATCH.map(([id, at]) => ({ ...festival.cast.find((c: Obj) => c.id === id), at, facing: TABLE })),
-    member("bishop-nicolai", "Bishop Nicolai", "Bishop of the Church of Valkara", 1.82, "bishop-nicolai", [-1.7, 5.6], TABLE),
-    member("seraphina-valtor", "Seraphina Valtor", "Head of the Valtor clan", 1.7, "seraphina", [-3.6, 6.55], TABLE),
-    member("astrid-blackthorn", "Lady Astrid Blackthorn", "Head of House Blackthorn", 1.78, "astrid-blackthorn", [-3.0, 4.65], TABLE),
-    member("sister-danica", "Sister Danica", "Wayfinder of the Church", 1.68, "sister-danica", [-1.0, 6.6], TABLE),
+    member("bishop-nicolai", "Bishop Nicolai", "Bishop of the Church of Valkara", 1.82, "bishop-nicolai", [-0.85, 5.6], [-1.8, 5.6]),
+    member("seraphina-valtor", "Seraphina Valtor", "Head of the Valtor clan", 1.7, "seraphina", [-2.65, 4.5], [-0.85, 4.5]),
+    member("astrid-blackthorn", "Lady Astrid Blackthorn", "Head of House Blackthorn", 1.78, "astrid-blackthorn", [-0.85, 4.5], [-2.65, 4.5]),
+    member("sister-danica", "Sister Danica", "Wayfinder of the Church", 1.68, "sister-danica", [-1.0, 6.6], [-1.8, 5.6]),
   ],
   shots: {
     talks: { subjects: ["bishop-nicolai", "seraphina-valtor", "astrid-blackthorn"], offset: [2.6, 1.8, -1.4], target: [-0.6, 1.2, 0.2], relative: "world", fov: 50, label: "The talks" },

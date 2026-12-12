@@ -92,6 +92,7 @@ A set already given a look in an earlier encounter needs only its new figures. A
 ### 8. The Old Grand Library
 
 - [ ] Played look for `old-grand-library`
+  - Paused 2026-12-12. The reading tables are in and the first pass of materials and light is built, but that pass has not been captured or judged. Next: capture `hall`, `stacks` and `archives`, then judge them against the painted targets. The targets, round 0 frames and critical features are in John's `~/Desktop/old-grand-library-look/`.
 - [ ] Figure: Sister Danica `sister-danica`
 - [ ] Figure: The Archivist `eldrin-varokich`
 - [ ] Figure: An old scholar `reader-scholar`

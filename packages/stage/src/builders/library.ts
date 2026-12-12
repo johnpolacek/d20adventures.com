@@ -1,6 +1,7 @@
 import * as THREE from "three"
 import { z } from "zod"
 import { arcPts, beam, Frame, G, M4, TAU, unitBox, type Vec2 } from "../kit/geometry"
+import type { Rand } from "../kit/rng"
 import { defineBuilder, matName, num, size } from "./types"
 
 // A library's hall and furniture (the Old Grand Library): painted panels, bookcases full of books, a barrel vault, a
@@ -362,6 +363,8 @@ export const gallery = defineBuilder(
       spacing: size(1).default(0.16),
       brackets: size(10).default(1.5),
       curve: num(0, 6).default(0),
+      // The material of the soffit under the deck, when it is not the trim's: a plastered ceiling under a gilt rail.
+      soffit: matName.optional(),
       gaps: z
         .array(z.tuple([num(-100, 100), size(20)]))
         .max(8)
@@ -391,7 +394,8 @@ export const gallery = defineBuilder(
     F.shape(M.deck, outline(0, 0), 0.08, M4(0, y, 0, 0, 1, 1, 1, -Math.PI / 2))
     F.shape(M.case, outline(0.02, 0), 0.32, M4(0, y - 0.08, 0, 0, 1, 1, 1, -Math.PI / 2))
     F.shape(M.case, outline(0.08, 0), 0.08, M4(0, y - 0.02, 0, 0, 1, 1, 1, -Math.PI / 2))
-    F.shape(M.trim, outline(0.035, 0), 0.025, M4(0, y - 0.22, 0, 0, 1, 1, 1, -Math.PI / 2))
+    // The soffit under the deck, the whole floor's outline: the trim's unless `soffit` names a ceiling of its own.
+    F.shape(p.soffit ? ctx.mat(p.soffit) : M.trim, outline(0.035, 0), 0.025, M4(0, y - 0.22, 0, 0, 1, 1, 1, -Math.PI / 2))
     // The balustrade: a bottom rail, turned balusters, a handrail, newels every few metres, broken by gaps (stairs).
     const inGap = (x: number) => p.gaps.some(([gx, gw]) => Math.abs(x - gx) < gw / 2)
     const run = (x0: number, x1: number, fn: (x: number, x2: number) => void) => {
@@ -530,12 +534,13 @@ export const column = defineBuilder(
 // ── Furniture ───────────────────────────────────────────────────────────────
 
 // A reading desk facing +z: a carved cabinet base and a sloped top with an open book, or a `writing` desk with a flat top,
-// drawers, stacked books, papers, an inkwell and a candle. Readers stand or sit on the +z side.
+// drawers, stacked books, papers, an inkwell and a candle. Readers stand or sit on the +z side. A `refectory` table is
+// long and open for readers on both sides: a thick top with chamfered edges on turned legs (see `refectory`).
 export const desk = defineBuilder(
   z
     .object({
-      kind: z.enum(["lectern", "writing", "double"]).default("writing"),
-      length: size(4).default(1.4),
+      kind: z.enum(["lectern", "writing", "double", "refectory"]).default("writing"),
+      length: size(6).default(1.4),
       width: size(2).default(0.7),
       height: size(1.6).default(0.78),
       books: z.number().int().min(0).max(12).default(3),
@@ -546,6 +551,11 @@ export const desk = defineBuilder(
     const { b, M, rand } = ctx
     const F = new Frame(b, new THREE.Matrix4())
     const { length: l, width: w } = p
+    if (p.kind === "refectory") {
+      refectory(F, M, rand, l, w, p.height, p.books, p.candle)
+      ctx.footprint(0, 0, l / 2, w / 2, 0, p.height)
+      return
+    }
     const h = p.kind === "writing" ? p.height : Math.max(p.height, 0.95)
     const top = p.kind === "writing" ? h : h - 0.12
     // A panelled cabinet base on a plinth, with carved doors.
@@ -600,6 +610,7 @@ export const desk = defineBuilder(
   },
   {
     wood: "oakDark",
+    top: "oak",
     trim: "gilt",
     paper: "paper",
     leather: "leatherRed",
@@ -629,6 +640,98 @@ function candleStick(F: Frame, M: Record<string, THREE.Material>, x: number, y: 
   F.cyl(M.brass, x, y + 0.1, zz, 0.025, 0.02, 0.012, 10)
   F.cyl(M.wax, x, y + 0.11, zz, 0.014, 0.013, 0.09, 8)
   F.sphere(M.flame, x, y + 0.218, zz, 0.008, 0.02, 0.008, 6)
+}
+// The turned part of a refectory table's leg, `H` tall: a collar, a vase, a neck between rings, a collar under the block.
+const LEG: Vec2[] = [
+  [0, 0],
+  [0.038, 0],
+  [0.042, 0.03],
+  [0.03, 0.06],
+  [0.034, 0.12],
+  [0.05, 0.34],
+  [0.046, 0.5],
+  [0.028, 0.62],
+  [0.026, 0.67],
+  [0.04, 0.73],
+  [0.04, 0.78],
+  [0.028, 0.82],
+  [0.032, 0.94],
+  [0.04, 0.97],
+  [0.04, 1],
+  [0, 1],
+]
+// A long refectory reading table, its length along x and readers on both long sides: a thick top with every edge
+// chamfered (role `top`) over a stepped lip, a frieze rail, turned legs in pairs between square blocks, and stretchers
+// round the feet (role `wood`). On top, sparse: open books and loose papers at some places, a stack of `books`, an
+// inkwell and quill, and candlesticks down the middle.
+function refectory(F: Frame, M: Record<string, THREE.Material>, rand: Rand, l: number, w: number, h: number, books: number, candle: boolean) {
+  const t = 0.075
+  const c = 0.018
+  F.shape(M.top, [
+    [-l / 2 + c, -w / 2 + c],
+    [l / 2 - c, -w / 2 + c],
+    [l / 2 - c, w / 2 - c],
+    [-l / 2 + c, w / 2 - c],
+  ], t - 2 * c, M4(0, h - t + c, 0, 0, 1, 1, 1, -Math.PI / 2), c)
+  F.box(M.wood, 0, h - t - 0.012, 0, l - 0.07, 0.024, w - 0.07)
+  // The frieze rail under the top, set in from its edge.
+  const inset = 0.1
+  const ry = h - t - 0.024 - 0.055
+  const lx = l / 2 - inset
+  const lz = w / 2 - inset
+  for (const s of [-1, 1]) {
+    F.box(M.wood, 0, ry, s * lz, 2 * lx, 0.11, 0.03)
+    F.box(M.wood, s * lx, ry, 0, 0.03, 0.11, 2 * lz)
+  }
+  // Legs in pairs along the length: a square block behind the rail, the turned shaft, a square foot block.
+  const pairs = Math.max(2, Math.round(l / 1.8) + 1)
+  const block = 0.15
+  const foot = 0.12
+  const yb = h - t - 0.024 - block
+  const H = yb - foot
+  const leg = G(`lib-leg-${H.toFixed(3)}`, () => new THREE.LatheGeometry(LEG.map(([r, y]) => new THREE.Vector2(r, y * H)), 8))
+  for (let i = 0; i < pairs; i++) {
+    const x = -lx + 0.02 + (i * (2 * lx - 0.04)) / (pairs - 1)
+    for (const s of [-1, 1]) {
+      const zz = s * (lz - 0.02)
+      F.box(M.wood, x, yb + block / 2, zz, 0.085, block, 0.085)
+      F.geo(M.wood, leg, M4(x, foot, zz), { uv: "keep" })
+      F.box(M.wood, x, foot / 2, zz, 0.095, foot, 0.095)
+    }
+    // A stretcher across each pair at the feet.
+    F.box(M.wood, x, 0.08, 0, 0.05, 0.06, 2 * (lz - 0.02) - 0.08)
+  }
+  // And one down each long side.
+  for (const s of [-1, 1]) F.box(M.wood, 0, 0.08, s * (lz - 0.02), 2 * lx - 0.12, 0.06, 0.05)
+  // On the top: a place every 0.8 m along each side, most of them bare.
+  const places = Math.max(2, Math.floor(l / 0.8))
+  let ink = false
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < places; i++) {
+      const x = -l / 2 + ((i + 0.5) * l) / places + rand(-0.08, 0.08)
+      const zz = s * (w / 2 - 0.24)
+      const k = rand()
+      if (k < 0.32) openBook(F, M, x, h, zz, 0.4, 0, s < 0)
+      else if (k < 0.5) for (let j = 0; j < 2; j++) F.box(M.paper, x + rand(-0.12, 0.12), h + 0.003 + j * 0.002, zz + rand(-0.05, 0.05), 0.21, 0.002, 0.29, rand(-0.5, 0.5))
+      else if (k < 0.6 && !ink) {
+        ink = true
+        F.cyl(M.ink, x, h, zz, 0.035, 0.03, 0.06, 10)
+        beam(F.b, M.paper, [x, h + 0.05, zz], [x + 0.08, h + 0.27, zz - s * 0.1], 0.008, 4, 0.002)
+      }
+    }
+  }
+  // A stack of books near one end, a little askew.
+  let y = h
+  const bx = (rand() < 0.5 ? -1 : 1) * (l / 2 - 0.32)
+  for (let i = 0; i < books; i++) {
+    const bt = rand(0.04, 0.07)
+    F.box(M[`book${i % 4}`], bx + rand(-0.02, 0.02), y + bt / 2, rand(-0.04, 0.04), rand(0.2, 0.26), bt, rand(0.26, 0.32), rand(-0.25, 0.25))
+    y += bt
+  }
+  if (candle) {
+    const n = Math.max(1, Math.round(l / 2))
+    for (let i = 0; i < n; i++) candleStick(F, M, -l / 2 + ((i + 0.5) * l) / n + rand(-0.1, 0.1), h, rand(-0.05, 0.05))
+  }
 }
 
 // A leather wingback armchair facing +z: a deep cushioned seat, a tall buttoned back, wings, rolled arms and turned legs.

@@ -20,7 +20,7 @@ hotspots:
     label: "Main Reading Table"
     prompt: "Spread Joran's sketches and notes across the library reading table"
     note: "A broad candlelit oak table where Sister Danica invites visitors to examine texts and Joran's sketches."
-    at: [-2.0, 5.6]
+    at: [-0.85, 5.6]
     radius: 1.8
     height: 1.4
   - id: "stacks"
@@ -28,7 +28,7 @@ hotspots:
     label: "Rare Text Stacks"
     prompt: "Browse the towering shelves of Old Valkaran histories and clan genealogies"
     note: "Ceiling-high shelves of parchment scrolls and histories of the March of Davos."
-    at: [-5.6, -3.0]
+    at: [-1.5, -2.2]
     radius: 2.0
     height: 2.6
   - id: "archiveDoor"
@@ -60,7 +60,7 @@ hotspots:
     label: "Celestial Globe"
     prompt: "Look over the brass celestial globe near the library entrance"
     note: "An old Wayfinder navigational globe marking Kordavos, the Mordava, and Faelendar."
-    at: [2.0, 7.8]
+    at: [1.3, 8.6]
     radius: 1.3
     height: 1.8
   - id: "entrance"

@@ -185,7 +185,7 @@ function stacks(): Obj[] {
     // The crossing's alcove: a tall case on the wall with a reading desk before it.
     o.push({ type: "bookcase", at: [x, 0], yaw, length: 3.2, height: 3.9, depth: 0.45, bay: 1.06, books: BOOKS, fill: 0.8 })
     // The gallery with its own bookcases between the windows.
-    o.push({ type: "gallery", at: [x, LEVEL, (N + S) / 2], yaw, length: S - N - 2.5, level: 0, depth: 1.25, brackets: 1.4 })
+    o.push({ type: "gallery", at: [x, LEVEL, (N + S) / 2], yaw, length: S - N - 2.5, level: 0, depth: 1.25, brackets: 1.4, soffit: "soffit" })
     const cuts = [N + 0.1, ...WINDOWS.flatMap((zz) => [zz - WIN.w / 2 - 0.3, zz + WIN.w / 2 + 0.3]), S - 0.1]
     for (let i = 0; i < cuts.length - 1; i += 2) {
       const z0 = cuts[i]
@@ -196,7 +196,7 @@ function stacks(): Obj[] {
   // The far end: a gallery bowed out into a balcony over the red door, between columns, bookcases either side, and a
   // second red door up on the balcony.
   o.push(
-    { type: "gallery", at: [0, LEVEL, N], length: 2 * W - 0.1, level: 0, depth: 1.25, curve: 1.2 },
+    { type: "gallery", at: [0, LEVEL, N], length: 2 * W - 0.1, level: 0, depth: 1.25, curve: 1.2, soffit: "soffit" },
     { type: "column", at: [-1.55, N + 0.55], height: LEVEL - 0.3, radius: 0.24, flutes: 16 },
     { type: "column", at: [1.55, N + 0.55], height: LEVEL - 0.3, radius: 0.24, flutes: 16 },
     { type: "panel", at: [0, LEVEL + 0.08, N + 0.005], size: [1.4, 2.5], arch: true, material: "doorRed" },
@@ -212,25 +212,72 @@ function stacks(): Obj[] {
     o.push({ type: "bookcase", at: [s * 4.2, LEVEL + 0.08, N], length: 4.6, height: 2.9, depth: 0.4, bay: 1.0, plinth: 0.3, books: BOOKS })
     // The entrance wall: bookcases either side of the doors.
     o.push({ type: "bookcase", at: [s * 4.0, S], yaw: 180, length: 5.0, height: 3.9, depth: 0.45, bay: 1.05, books: BOOKS })
-    o.push({ type: "gallery", at: [s * 4.15, LEVEL, S], yaw: 180, length: 5.5, level: 0, depth: 1.25, brackets: 1.4 })
+    o.push({ type: "gallery", at: [s * 4.15, LEVEL, S], yaw: 180, length: 5.5, level: 0, depth: 1.25, brackets: 1.4, soffit: "soffit" })
     o.push({ type: "bookcase", at: [s * 4.0, LEVEL + 0.08, S], yaw: 180, length: 5.0, height: 2.9, depth: 0.4, bay: 1.05, plinth: 0.3, books: BOOKS })
   }
   return o
 }
 
 // ── Furniture ──
-const DANICA_TABLE: V2 = [-3.3, 5.6]
+// Two rows of long oak refectory tables run lengthwise down the hall, as in a college library, one each side of a centre
+// walk from the entrance to the red door. Both rows break at the crossing, so the dome and its alcoves stay open from
+// side to side, and the south pair stops short of the entrance, where the party comes in. Sister Danica's reading table
+// is the west table of the south pair. High-backed chairs face the tables from both long sides, a few pulled out, and
+// benches run along the north pair's outer sides. The walk side keeps its chairs tucked in and away from each row's
+// ends, so whoever stands in the walk, the crossing or the entrance has a clear line to every mark.
+const ROW = { x: 1.8, width: 1.0 }
+const SOUTH_ROW = { z: 5.55, length: 3.5 }
+const NORTH_ROW = { z: -6.4, length: 5.0 }
+// A chair's distance from the hall's centre line on a table's walk side and its outer side.
+const SEAT = { aisle: r2(ROW.x - ROW.width / 2 - 0.1), outer: r2(ROW.x + ROW.width / 2 + 0.22) }
+// The chairs, [side of the hall (-1 west, 1 east), walk or outer side, z, pulled out by, turned by].
+const CHAIRS: [number, "aisle" | "outer", number, number, number][] = [
+  // The reading table: its readers sit on the walk side, so chairs only on its outer side, one pulled out.
+  [-1, "outer", 5.6, 0, 0],
+  [-1, "outer", 6.6, 0.3, 10],
+  // Its twin.
+  [1, "aisle", 5.0, 0, 0],
+  [1, "aisle", 6.2, 0.1, -8],
+  [1, "outer", 4.5, 0, 0],
+  [1, "outer", 5.5, 0.3, -12],
+  [1, "outer", 6.5, 0, 0],
+  // The north pair, benches on their outer sides.
+  [-1, "aisle", -5.2, 0, 0],
+  [-1, "aisle", -7.6, 0.1, 10],
+  [-1, "outer", -4.6, 0.3, -8],
+  [1, "aisle", -7.0, 0, 0],
+  [1, "aisle", -8.0, 0, 0],
+  [1, "outer", -4.6, 0, 0],
+]
 function furnishings(): Obj[] {
   const dark = { wood: "oakDark" }
+  const table = (s: number, row: { z: number; length: number }, books: number, extra: Obj = {}) => ({
+    type: "desk",
+    ...extra,
+    at: [s * ROW.x, row.z],
+    yaw: 90,
+    kind: "refectory",
+    length: row.length,
+    width: ROW.width,
+    books,
+    materials: dark,
+  })
+  // A chair faces its table: yaw 90 faces +x, -90 faces -x. Pulled out, it stands farther from the table.
+  const chair = ([s, side, zz, pull, turn]: (typeof CHAIRS)[number]) => {
+    const x = s * SEAT[side]
+    const away = x < s * ROW.x ? -1 : 1
+    return { type: "chair", at: [r2(x + away * pull), zz], yaw: (away < 0 ? 90 : -90) + turn, back: 1.12, materials: { seat: "oakDark" } }
+  }
   return [
     // The great rug under the dome, a smaller one before the archives' door.
     { type: "panel", at: [0, 0.006, -1.3], size: [7.4, 4.2], pitch: -90, material: "rug", depth: 0.012, edge: "rugEdge" },
     { type: "panel", at: [0, 0.006, -10.6], size: [2.6, 1.5], pitch: -90, material: "rug", depth: 0.012, edge: "rugEdge" },
-    // Sister Danica's reading table near the entrance, with chairs.
-    { type: "desk", id: "reading-table", at: DANICA_TABLE, kind: "writing", length: 2.2, width: 1.0, books: 6, materials: dark },
-    { type: "chair", at: [-3.9, 6.35], yaw: 180, materials: { seat: "oakDark" } },
-    { type: "chair", at: [-2.75, 6.38], yaw: 172, materials: { seat: "oakDark" } },
-    { type: "chair", at: [-3.85, 4.82], yaw: 4, materials: { seat: "oakDark" } },
+    table(-1, SOUTH_ROW, 5, { id: "reading-table" }),
+    table(1, SOUTH_ROW, 3),
+    table(-1, NORTH_ROW, 6),
+    table(1, NORTH_ROW, 2),
+    ...[-1, 1].map((s) => ({ type: "bench", at: [s * SEAT.outer, r2(NORTH_ROW.z - 0.7)], yaw: 90, length: 3.0, depth: 0.34, materials: { seat: "oakDark" } })),
+    ...CHAIRS.map(chair),
     // Lecterns down the hall's sides, as in the painting.
     { type: "desk", at: [4.9, -4.8], yaw: -90, kind: "lectern", length: 1.3, width: 0.7, materials: dark },
     { type: "desk", at: [4.9, -8.0], yaw: -90, kind: "lectern", length: 1.3, width: 0.7, candle: false, materials: dark },
@@ -242,8 +289,8 @@ function furnishings(): Obj[] {
     { type: "armchair", at: [4.5, -1.2], yaw: -40 },
     { type: "armchair", at: [-5.6, 7.7], yaw: 120 },
     { type: "armchair", at: [5.6, 7.6], yaw: -120 },
-    // A globe and tall candle stands round the crossing.
-    { type: "globe", at: [2.6, 7.4], radius: 0.28 },
+    // A globe inside the entrance, past the end of the east row, and tall candle stands round the crossing.
+    { type: "globe", at: [2.3, 8.6], radius: 0.28 },
     ...[
       [-4.3, -3.2],
       [4.3, -3.2],
@@ -317,16 +364,21 @@ function archives(): Obj[] {
 
 // ── Materials ──
 function materials(): Obj {
-  const book = (tint: string, map = "book-spine") => image(map, { tint, roughness: 0.7 })
+  const book = (tint: string, map = "book-spine", roughness = 0.62) => image(map, { tint, roughness })
   return {
     ...pick(["ground", "iron", "brass", "dark", "void"]),
-    // Cobblestone floors worn by centuries of seekers: big worn flags, grey-brown, darker in the joints.
-    floor: { type: "masonry", a: "#5e554c", b: "#6e6458", c: "#4e463e", mortar: "#2a2420", block: [0.9, 0.6], joint: 0.02, relief: 0.05, variance: 0.5, grime: 1.4, ground: true },
-    stone: { type: "masonry", a: "#4e4a46", b: "#5a5450", c: "#46423e", mortar: "#2a2624", block: [0.6, 0.32], joint: 0.015, relief: 0.02, variance: 0.4, grime: 1.6 },
+    // Cobblestone floors worn by centuries of seekers: big worn flags, grey-brown, darker in the joints, a faint polish
+    // where feet have passed.
+    floor: { type: "masonry", a: "#6a6056", b: "#7a6e62", c: "#5a5149", mortar: "#2a2420", block: [0.9, 0.6], joint: 0.02, relief: 0.06, variance: 0.5, grime: 1.1, roughness: 0.78, ground: true },
+    // Cut limestone ashlar, grey-brown, each block bevelled into a dark mortar joint, with soot run down from the
+    // candles. Light enough that the archives' walls read as masonry by candle.
+    stone: { type: "masonry", a: "#5c5650", b: "#6a635b", c: "#504b46", mortar: "#2a2624", block: [0.6, 0.32], joint: 0.022, relief: 0.05, variance: 0.5, grime: 1.25 },
     stoneVault: { type: "masonry", a: "#5a544e", b: "#645e56", c: "#4e4842", mortar: "#2e2a26", block: [0.5, 0.28], joint: 0.015, relief: 0.015, variance: 0.4, grime: 1.8 },
     stoneTrim: { type: "rock", a: "#5a5450", b: "#6e6862", moss: "#3e3a36", mossLight: "#4e4842", lichen: "#7e766e", mossAmount: 0.2, lichenAmount: 0.05, relief: 0.4, scale: 0.8 },
     stoneDark: { type: "plain", color: "#2a2624", roughness: 1 },
     plaster: { type: "plain", color: "#3a3430", roughness: 1 },
+    // The galleries' ceilings: old lime plaster, grey-buff, under the gilt rail.
+    soffit: image("plaster-lime", { size: [1.6, 1.6], tint: "#a89c8c", roughness: 0.95, normal: "/stage/textures/plaster-lime-normal.jpg", relief: 0.8 }),
     // Dark carved wood with gilt: the painting's bookcases and galleries.
     oak: painted("door-oak", "#8a6a54", [0.2, 2.4], { size: [0.6, 1.8], grime: 1.0, relief: 0.1 }),
     oakDark: painted("door-oak", "#5c4436", [0, 40], { size: [0.6, 1.8], grime: 1.2, relief: 0.1 }),
@@ -338,13 +390,13 @@ function materials(): Obj {
     lead: { type: "metal", color: "#2a2826", roughness: 0.6, metalness: 0.4 },
     // Books bound in leather and cloth of many colours, painted spines tinted.
     bookRed: book("#b04a3a"),
-    bookGreen: book("#5a7a4c"),
-    bookBlue: book("#4a5e86"),
-    bookBrown: book("#9a6a44"),
-    bookTan: book("#e8d0aa"),
-    bookBlack: book("#4e4440"),
-    bookOx: book("#8a2e2a"),
-    bookCloth: book("#c8bca0", "book-spine-cloth"),
+    bookGreen: book("#4e7244"),
+    bookBlue: book("#3e5488"),
+    bookBrown: book("#8a5a36"),
+    bookTan: book("#f0dcb8"),
+    bookBlack: book("#3a3230"),
+    bookOx: book("#7a2622"),
+    bookCloth: book("#c8bca0", "book-spine-cloth", 0.9),
     paper: { type: "plain", color: "#e2d6b8", roughness: 0.95 },
     leather: { type: "plain", color: "#1e3a44", roughness: 0.5 },
     leatherRed: { type: "plain", color: "#5a2420", roughness: 0.6 },
@@ -377,12 +429,12 @@ function materials(): Obj {
 // ── The set ──
 const MARKS = {
   entrance: { at: [0, 8.6], label: "the entrance" },
-  readingTable: { at: [-2.0, 5.6], label: "the reading table" },
+  readingTable: { at: [-0.85, 5.6], label: "the reading table" },
   dome: { at: [0, 1.5], label: "under the dome" },
-  stacks: { at: [-5.6, -3.0], label: "the stacks" },
-  lecterns: { at: [3.9, -6.4], label: "the lecterns" },
-  alcove: { at: [-3.9, -0.2], label: "the reading alcove" },
-  globe: { at: [2.0, 7.8], label: "the globe" },
+  stacks: { at: [-1.5, -2.2], label: "the stacks" },
+  lecterns: { at: [0.85, -6.4], label: "the lecterns" },
+  alcove: { at: [-1.7, 0.6], label: "the reading alcove" },
+  globe: { at: [1.3, 8.6], label: "the globe" },
   archiveDoor: { at: [0, -10.9], label: "the red door to the private archives" },
   archives: { at: [-1.2, -14.0], label: "the private archives" },
   cabinet: { at: [1.9, -15.6], label: "the locked glass cabinet" },
@@ -394,7 +446,7 @@ const SHOTS = {
   stacks: { position: [-2.6, 1.6, 2.8], target: [-6.8, 3.4, -6.4], fov: 58, label: "The stacks" },
   gallery: { position: [4.8, 1.7, 6.6], target: [-5.4, 5.6, -4.0], fov: 56, label: "The galleries" },
   lecterns: { position: [1.8, 1.6, -2.2], target: [5.4, 1.1, -8.4], fov: 54, label: "The lecterns" },
-  table: { position: [-1.2, 1.7, 2.6], target: [-3.6, 0.9, 6.0], fov: 54, label: "The reading table" },
+  table: { position: [0.4, 1.7, 2.4], target: [-1.8, 0.8, 5.8], fov: 54, label: "The reading table" },
   door: { position: [0, 1.65, -5.0], target: [0, 2.6, -12.2], fov: 56, label: "The red door" },
   archives: { position: [-2.5, 1.65, -12.9], target: [1.6, 1.1, -17.2], fov: 64, label: "The private archives" },
   cabinet: { position: [-0.6, 1.5, -14.0], target: [3.0, 1.2, -15.8], fov: 52, label: "The glass cabinet" },
@@ -420,6 +472,7 @@ function library() {
     locationId: "old-grand-library",
     title: "The Old Grand Library",
     seed: 8080,
+    ambience: ["hearth"],
     atmosphere: {
       sun: {
         direction: SUN,
@@ -440,11 +493,13 @@ function library() {
       wind: 0,
     },
     // Inside: daylight from the windows and the oculus, warm pools from the candle stands, the lecterns and the
-    // chandeliers, and dusk between the stacks. In the archives, the candles and the glass.
+    // chandeliers, and dusk between the stacks. In the archives, the candles and the glass: the stand and the desk candle
+    // warm on the back wall and the desk, the relics' cold glow on the wall about the cabinet, and a dim grey wash from
+    // high up so the masonry and the vault read in the corners.
     rooms: [
       {
         box: HALL_BOX,
-        ambient: 0.32,
+        ambient: 0.36,
         fill: 1.5,
         exposure: 1.3,
         lights: [
@@ -460,14 +515,14 @@ function library() {
       },
       {
         box: ARCH_BOX,
-        ambient: 0.12,
-        fill: 1.1,
-        exposure: 1.15,
+        ambient: 0.3,
+        fill: 1.3,
+        exposure: 1.35,
         lights: [
-          { at: [-2.3, 1.9, -17.4], color: "#ffb870", intensity: 6, distance: 5 },
-          { at: [-0.6, 1.2, -15.4], color: "#ffbc78", intensity: 5, distance: 4 },
-          { at: [2.4, 1.4, -15.6], color: "#8ab4ff", intensity: 1.2, distance: 2.5 },
-          { at: [0, 2.6, -13.2], color: "#b8c4e8", intensity: 2, distance: 5 },
+          { at: [-2.3, 1.9, -17.4], color: "#ffb870", intensity: 8, distance: 6 },
+          { at: [-0.6, 1.2, -15.4], color: "#ffbc78", intensity: 6, distance: 5 },
+          { at: [2.35, 1.5, -15.6], color: "#8ab4ff", intensity: 4.5, distance: 4.5 },
+          { at: [0.2, 3.8, -14.6], color: "#c8c4bc", intensity: 4, distance: 7 },
         ],
       },
     ],
@@ -500,10 +555,10 @@ const art = (name: string) => ({ front: `${ART}/${name}-front.webp`, back: `${AR
 const member = (id: string, name: string, role: string, height: number, file: string, at: V2, facing: string | V2 | number) => ({ id, name, role, height, art: art(file), at, facing })
 // The heroes just inside the entrance, looking up the hall; Danica comes to them from beside the reading table.
 const PARTY: [string, V2][] = [
-  ["branka-stoneveil", [-1.3, 7.7]],
-  ["cassia-verane", [-0.45, 7.95]],
-  ["yeva-softstep", [0.45, 7.95]],
-  ["milos-radan", [1.3, 7.7]],
+  ["branka-stoneveil", [-0.95, 7.75]],
+  ["cassia-verane", [-0.32, 7.95]],
+  ["yeva-softstep", [0.32, 7.95]],
+  ["milos-radan", [0.95, 7.75]],
 ]
 const party = (spots: [string, V2][], facing: V2) => spots.map(([id, at]) => ({ ...festival.cast.find((c: Obj) => c.id === id), at, facing }))
 const seated = (id: string, name: string, at: V2, facing: V2) => member(`reader-${id}`, name, "Reader", 1.32, `reader-${id}`, at, facing)
@@ -518,8 +573,8 @@ staging(
     ...party(PARTY, [0, 5.9]),
     member("sister-danica", "Sister Danica", "Cleric of Thyra", 1.7, "sister-danica", [-0.3, 5.9], [0, 7.9]),
     member("eldrin-varokich", "The Archivist", "Archivist", 1.72, "eldrin-varokich", [1.6, -16.6], [-0.4, -13.2]),
-    seated("scholar", "An old scholar", [-4.75, -0.4], [-5.35, -0.4]),
-    seated("acolyte", "A young acolyte", [-2.75, 4.8], [-2.75, 5.6]),
+    seated("scholar", "An old scholar", [0.85, -5.9], [1.8, -5.9]),
+    seated("acolyte", "A young acolyte", [-0.85, 4.6], [-1.8, 4.6]),
   ],
   {
     danica: shotOn("sister-danica", 2.2, 20, 1.62, 1.56, "Sister Danica"),

@@ -6,7 +6,9 @@
   "locationId": "old-grand-library",
   "title": "The Old Grand Library",
   "seed": 8080,
-  "ambience": ["hearth"],
+  "ambience": [
+    "hearth"
+  ],
   "atmosphere": {
     "sun": {
       "direction": [
@@ -71,7 +73,7 @@
         18,
         10
       ],
-      "ambient": 0.32,
+      "ambient": 0.36,
       "fill": 1.5,
       "exposure": 1.3,
       "lights": [
@@ -166,9 +168,9 @@
         4.6,
         -12.2
       ],
-      "ambient": 0.12,
-      "fill": 1.1,
-      "exposure": 1.15,
+      "ambient": 0.3,
+      "fill": 1.3,
+      "exposure": 1.35,
       "lights": [
         {
           "at": [
@@ -177,8 +179,8 @@
             -17.4
           ],
           "color": "#ffb870",
-          "intensity": 6,
-          "distance": 5
+          "intensity": 8,
+          "distance": 6
         },
         {
           "at": [
@@ -187,28 +189,28 @@
             -15.4
           ],
           "color": "#ffbc78",
-          "intensity": 5,
-          "distance": 4
+          "intensity": 6,
+          "distance": 5
         },
         {
           "at": [
-            2.4,
-            1.4,
+            2.35,
+            1.5,
             -15.6
           ],
           "color": "#8ab4ff",
-          "intensity": 1.2,
-          "distance": 2.5
+          "intensity": 4.5,
+          "distance": 4.5
         },
         {
           "at": [
-            0,
-            2.6,
-            -13.2
+            0.2,
+            3.8,
+            -14.6
           ],
-          "color": "#b8c4e8",
-          "intensity": 2,
-          "distance": 5
+          "color": "#c8c4bc",
+          "intensity": 4,
+          "distance": 7
         }
       ]
     }
@@ -278,34 +280,35 @@
     },
     "floor": {
       "type": "masonry",
-      "a": "#5e554c",
-      "b": "#6e6458",
-      "c": "#4e463e",
+      "a": "#6a6056",
+      "b": "#7a6e62",
+      "c": "#5a5149",
       "mortar": "#2a2420",
       "block": [
         0.9,
         0.6
       ],
       "joint": 0.02,
-      "relief": 0.05,
+      "relief": 0.06,
       "variance": 0.5,
-      "grime": 1.4,
+      "grime": 1.1,
+      "roughness": 0.78,
       "ground": true
     },
     "stone": {
       "type": "masonry",
-      "a": "#4e4a46",
-      "b": "#5a5450",
-      "c": "#46423e",
+      "a": "#5c5650",
+      "b": "#6a635b",
+      "c": "#504b46",
       "mortar": "#2a2624",
       "block": [
         0.6,
         0.32
       ],
-      "joint": 0.015,
-      "relief": 0.02,
-      "variance": 0.4,
-      "grime": 1.6
+      "joint": 0.022,
+      "relief": 0.05,
+      "variance": 0.5,
+      "grime": 1.25
     },
     "stoneVault": {
       "type": "masonry",
@@ -343,6 +346,18 @@
       "type": "plain",
       "color": "#3a3430",
       "roughness": 1
+    },
+    "soffit": {
+      "type": "image",
+      "map": "/stage/textures/plaster-lime.jpg",
+      "size": [
+        1.6,
+        1.6
+      ],
+      "tint": "#a89c8c",
+      "roughness": 0.95,
+      "normal": "/stage/textures/plaster-lime-normal.jpg",
+      "relief": 0.8
     },
     "oak": {
       "type": "painted",
@@ -450,49 +465,49 @@
       "type": "image",
       "map": "/stage/textures/book-spine.jpg",
       "tint": "#b04a3a",
-      "roughness": 0.7
+      "roughness": 0.62
     },
     "bookGreen": {
       "type": "image",
       "map": "/stage/textures/book-spine.jpg",
-      "tint": "#5a7a4c",
-      "roughness": 0.7
+      "tint": "#4e7244",
+      "roughness": 0.62
     },
     "bookBlue": {
       "type": "image",
       "map": "/stage/textures/book-spine.jpg",
-      "tint": "#4a5e86",
-      "roughness": 0.7
+      "tint": "#3e5488",
+      "roughness": 0.62
     },
     "bookBrown": {
       "type": "image",
       "map": "/stage/textures/book-spine.jpg",
-      "tint": "#9a6a44",
-      "roughness": 0.7
+      "tint": "#8a5a36",
+      "roughness": 0.62
     },
     "bookTan": {
       "type": "image",
       "map": "/stage/textures/book-spine.jpg",
-      "tint": "#e8d0aa",
-      "roughness": 0.7
+      "tint": "#f0dcb8",
+      "roughness": 0.62
     },
     "bookBlack": {
       "type": "image",
       "map": "/stage/textures/book-spine.jpg",
-      "tint": "#4e4440",
-      "roughness": 0.7
+      "tint": "#3a3230",
+      "roughness": 0.62
     },
     "bookOx": {
       "type": "image",
       "map": "/stage/textures/book-spine.jpg",
-      "tint": "#8a2e2a",
-      "roughness": 0.7
+      "tint": "#7a2622",
+      "roughness": 0.62
     },
     "bookCloth": {
       "type": "image",
       "map": "/stage/textures/book-spine-cloth.jpg",
       "tint": "#c8bca0",
-      "roughness": 0.7
+      "roughness": 0.9
     },
     "paper": {
       "type": "plain",
@@ -2124,7 +2139,8 @@
       "length": 19.5,
       "level": 0,
       "depth": 1.25,
-      "brackets": 1.4
+      "brackets": 1.4,
+      "soffit": "soffit"
     },
     {
       "type": "bookcase",
@@ -2302,7 +2318,8 @@
       "length": 19.5,
       "level": 0,
       "depth": 1.25,
-      "brackets": 1.4
+      "brackets": 1.4,
+      "soffit": "soffit"
     },
     {
       "type": "bookcase",
@@ -2410,7 +2427,8 @@
       "length": 13.9,
       "level": 0,
       "depth": 1.25,
-      "curve": 1.2
+      "curve": 1.2,
+      "soffit": "soffit"
     },
     {
       "type": "column",
@@ -2609,7 +2627,8 @@
       "length": 5.5,
       "level": 0,
       "depth": 1.25,
-      "brackets": 1.4
+      "brackets": 1.4,
+      "soffit": "soffit"
     },
     {
       "type": "bookcase",
@@ -2712,7 +2731,8 @@
       "length": 5.5,
       "level": 0,
       "depth": 1.25,
-      "brackets": 1.4
+      "brackets": 1.4,
+      "soffit": "soffit"
     },
     {
       "type": "bookcase",
@@ -2774,11 +2794,42 @@
       "type": "desk",
       "id": "reading-table",
       "at": [
-        -3.3,
-        5.6
+        -1.8,
+        5.55
       ],
-      "kind": "writing",
-      "length": 2.2,
+      "yaw": 90,
+      "kind": "refectory",
+      "length": 3.5,
+      "width": 1,
+      "books": 5,
+      "materials": {
+        "wood": "oakDark"
+      }
+    },
+    {
+      "type": "desk",
+      "at": [
+        1.8,
+        5.55
+      ],
+      "yaw": 90,
+      "kind": "refectory",
+      "length": 3.5,
+      "width": 1,
+      "books": 3,
+      "materials": {
+        "wood": "oakDark"
+      }
+    },
+    {
+      "type": "desk",
+      "at": [
+        -1.8,
+        -6.4
+      ],
+      "yaw": 90,
+      "kind": "refectory",
+      "length": 5,
       "width": 1,
       "books": 6,
       "materials": {
@@ -2786,12 +2837,42 @@
       }
     },
     {
-      "type": "chair",
+      "type": "desk",
       "at": [
-        -3.9,
-        6.35
+        1.8,
+        -6.4
       ],
-      "yaw": 180,
+      "yaw": 90,
+      "kind": "refectory",
+      "length": 5,
+      "width": 1,
+      "books": 2,
+      "materials": {
+        "wood": "oakDark"
+      }
+    },
+    {
+      "type": "bench",
+      "at": [
+        -2.52,
+        -7.1
+      ],
+      "yaw": 90,
+      "length": 3,
+      "depth": 0.34,
+      "materials": {
+        "seat": "oakDark"
+      }
+    },
+    {
+      "type": "bench",
+      "at": [
+        2.52,
+        -7.1
+      ],
+      "yaw": 90,
+      "length": 3,
+      "depth": 0.34,
       "materials": {
         "seat": "oakDark"
       }
@@ -2799,10 +2880,11 @@
     {
       "type": "chair",
       "at": [
-        -2.75,
-        6.38
+        -2.52,
+        5.6
       ],
-      "yaw": 172,
+      "yaw": 90,
+      "back": 1.12,
       "materials": {
         "seat": "oakDark"
       }
@@ -2810,10 +2892,143 @@
     {
       "type": "chair",
       "at": [
-        -3.85,
-        4.82
+        -2.82,
+        6.6
       ],
-      "yaw": 4,
+      "yaw": 100,
+      "back": 1.12,
+      "materials": {
+        "seat": "oakDark"
+      }
+    },
+    {
+      "type": "chair",
+      "at": [
+        1.2,
+        5
+      ],
+      "yaw": 90,
+      "back": 1.12,
+      "materials": {
+        "seat": "oakDark"
+      }
+    },
+    {
+      "type": "chair",
+      "at": [
+        1.1,
+        6.2
+      ],
+      "yaw": 82,
+      "back": 1.12,
+      "materials": {
+        "seat": "oakDark"
+      }
+    },
+    {
+      "type": "chair",
+      "at": [
+        2.52,
+        4.5
+      ],
+      "yaw": -90,
+      "back": 1.12,
+      "materials": {
+        "seat": "oakDark"
+      }
+    },
+    {
+      "type": "chair",
+      "at": [
+        2.82,
+        5.5
+      ],
+      "yaw": -102,
+      "back": 1.12,
+      "materials": {
+        "seat": "oakDark"
+      }
+    },
+    {
+      "type": "chair",
+      "at": [
+        2.52,
+        6.5
+      ],
+      "yaw": -90,
+      "back": 1.12,
+      "materials": {
+        "seat": "oakDark"
+      }
+    },
+    {
+      "type": "chair",
+      "at": [
+        -1.2,
+        -5.2
+      ],
+      "yaw": -90,
+      "back": 1.12,
+      "materials": {
+        "seat": "oakDark"
+      }
+    },
+    {
+      "type": "chair",
+      "at": [
+        -1.1,
+        -7.6
+      ],
+      "yaw": -80,
+      "back": 1.12,
+      "materials": {
+        "seat": "oakDark"
+      }
+    },
+    {
+      "type": "chair",
+      "at": [
+        -2.82,
+        -4.6
+      ],
+      "yaw": 82,
+      "back": 1.12,
+      "materials": {
+        "seat": "oakDark"
+      }
+    },
+    {
+      "type": "chair",
+      "at": [
+        1.2,
+        -7
+      ],
+      "yaw": 90,
+      "back": 1.12,
+      "materials": {
+        "seat": "oakDark"
+      }
+    },
+    {
+      "type": "chair",
+      "at": [
+        1.2,
+        -8
+      ],
+      "yaw": 90,
+      "back": 1.12,
+      "materials": {
+        "seat": "oakDark"
+      }
+    },
+    {
+      "type": "chair",
+      "at": [
+        2.52,
+        -4.6
+      ],
+      "yaw": -90,
+      "back": 1.12,
       "materials": {
         "seat": "oakDark"
       }
@@ -2926,8 +3141,8 @@
     {
       "type": "globe",
       "at": [
-        2.6,
-        7.4
+        2.3,
+        8.6
       ],
       "radius": 0.28
     },
@@ -3782,7 +3997,7 @@
     },
     "readingTable": {
       "at": [
-        -2,
+        -0.85,
         5.6
       ],
       "label": "the reading table"
@@ -3796,29 +4011,29 @@
     },
     "stacks": {
       "at": [
-        -5.6,
-        -3
+        -1.5,
+        -2.2
       ],
       "label": "the stacks"
     },
     "lecterns": {
       "at": [
-        3.9,
+        0.85,
         -6.4
       ],
       "label": "the lecterns"
     },
     "alcove": {
       "at": [
-        -3.9,
-        -0.2
+        -1.7,
+        0.6
       ],
       "label": "the reading alcove"
     },
     "globe": {
       "at": [
-        2,
-        7.8
+        1.3,
+        8.6
       ],
       "label": "the globe"
     },
@@ -3924,14 +4139,14 @@
     },
     "table": {
       "position": [
-        -1.2,
+        0.4,
         1.7,
-        2.6
+        2.4
       ],
       "target": [
-        -3.6,
-        0.9,
-        6
+        -1.8,
+        0.8,
+        5.8
       ],
       "fov": 54,
       "label": "The reading table"

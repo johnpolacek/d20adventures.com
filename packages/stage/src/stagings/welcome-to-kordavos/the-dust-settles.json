@@ -19,8 +19,8 @@
         2.6
       ],
       "facing": [
-        -3.3,
-        5.6
+        -1.8,
+        5.2
       ]
     },
     {
@@ -38,8 +38,8 @@
         2.2
       ],
       "facing": [
-        -3.3,
-        5.6
+        -1.8,
+        5.2
       ]
     },
     {
@@ -57,8 +57,8 @@
         3.4
       ],
       "facing": [
-        -3.3,
-        5.6
+        -1.8,
+        5.2
       ]
     },
     {
@@ -76,8 +76,8 @@
         3
       ],
       "facing": [
-        -3.3,
-        5.6
+        -1.8,
+        5.2
       ]
     },
     {
@@ -91,11 +91,11 @@
         "portrait": "/stage/fixtures/welcome-to-kordavos/bishop-nicolai-portrait.jpg"
       },
       "at": [
-        -1.7,
+        -0.85,
         5.6
       ],
       "facing": [
-        -3.3,
+        -1.8,
         5.6
       ]
     },
@@ -110,12 +110,12 @@
         "portrait": "/stage/fixtures/welcome-to-kordavos/seraphina-portrait.jpg"
       },
       "at": [
-        -3.6,
-        6.55
+        -2.65,
+        4.5
       ],
       "facing": [
-        -3.3,
-        5.6
+        -0.85,
+        4.5
       ]
     },
     {
@@ -129,12 +129,12 @@
         "portrait": "/stage/fixtures/welcome-to-kordavos/astrid-blackthorn-portrait.jpg"
       },
       "at": [
-        -3,
-        4.65
+        -0.85,
+        4.5
       ],
       "facing": [
-        -3.3,
-        5.6
+        -2.65,
+        4.5
       ]
     },
     {
@@ -152,7 +152,7 @@
         6.6
       ],
       "facing": [
-        -3.3,
+        -1.8,
         5.6
       ]
     }
