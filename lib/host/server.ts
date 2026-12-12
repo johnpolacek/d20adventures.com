@@ -5,6 +5,8 @@ import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } f
 import { hostedStandingOrders } from "@d20/gm-core/host/orders"
 import { hostOnline, hostSeenOnline } from "@d20/gm-core/host/table"
 import { inCombat } from "@d20/gm-core/sheet/encounter-mode"
+import { spendOfferedHitDice } from "@d20/gm-core/sheet/rest"
+import { rollDie } from "@d20/gm-core/utils/game-utils"
 import {
   attuneItem,
   equipArmor,
@@ -516,6 +518,8 @@ export type HostedAction =
   | { turnId: string; kind: "crime"; action: CrimeCommand }
   // A player's standing orders for their own hero's reactions, kept at once with zero LLM calls.
   | { turnId: string; kind: "orders"; characterId: string; orders: unknown }
+  // Hit Point Dice a player spends for their own hero as a Short Rest ends, rolled at once with zero LLM calls.
+  | { turnId: string; kind: "hitDice"; characterId: string; count?: number }
 
 /** Queues a player's action for the host's GM, or applies deterministic gear/trade commands atomically in Convex. */
 export async function queueAction(adventure: Doc<"adventures">, userId: string, action: HostedAction) {
@@ -531,6 +535,9 @@ export async function queueAction(adventure: Doc<"adventures">, userId: string, 
   }
   if (action.kind === "orders") {
     return applyHostedOrders(adventure, userId, action)
+  }
+  if (action.kind === "hitDice") {
+    return applyHostedHitDice(adventure, userId, action)
   }
   const turn = await convex.query(api.adventure.getTurnById, { turnId: action.turnId as Id<"turns"> }).catch(() => null)
   if (!turn || turn.adventureId !== adventure._id) throw new HostError(404, "Turn not found.")
@@ -606,6 +613,34 @@ export async function applyHostedOrders(
     expected: { characters: [{ id: kept.was.id, character: kept.was }] },
   })
   return { ok: true, standingOrders: kept.standingOrders }
+}
+
+/**
+ * Spends the Hit Point Dice a Short Rest offered a player's own hero on a hosted table, directly against Convex, and
+ * tells it in the turn's story. Zero LLM calls.
+ */
+export async function applyHostedHitDice(
+  adventure: Doc<"adventures">,
+  userId: string,
+  input: { turnId: string; characterId: string; count?: number }
+): Promise<{ ok: true; spent: number; regained: number; left: number }> {
+  const turn = await convex.query(api.adventure.getTurnById, { turnId: input.turnId as Id<"turns"> }).catch(() => null)
+  if (!turn || turn.adventureId !== adventure._id) throw new HostError(404, "Turn not found.")
+  if (input.count !== undefined && (!Number.isInteger(input.count) || input.count < 0 || input.count > 20)) throw new HostError(400, "Choose a whole number of Hit Point Dice.")
+  const was = assertPlayerCharacterControl(userId, turn, input.characterId)
+  const spent = spendOfferedHitDice({ mode: turn.mode, story: turn.story, characters: turn.characters as unknown as TurnCharacter[] }, input.characterId, input.count, rollDie)
+  if ("problem" in spent) throw new HostError(409, spent.problem)
+  if (spent.beat) {
+    // Refused when the hero changed since it was read, so a beat the host's GM commits meanwhile is never overwritten.
+    await commitGear({
+      adventureId: adventure._id,
+      turnId: turn._id,
+      patchCharacters: [{ id: was.id, character: spent.character }],
+      appendStory: [spent.beat],
+      expected: { characters: [{ id: was.id, character: was }] },
+    })
+  }
+  return { ok: true, spent: spent.spent, regained: spent.regained, left: spent.left }
 }
 
 /**

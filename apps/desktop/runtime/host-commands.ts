@@ -150,6 +150,8 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("crime"), action: crimeCommandSchema }),
       // A player's standing orders for their own hero's reactions, kept on the website at once.
       z.object({ kind: z.literal("orders"), characterId: id, orders: standingOrdersSchema }),
+      // Hit Point Dice a player spends for their own hero as a Short Rest ends, rolled on the website at once.
+      z.object({ kind: z.literal("hitDice"), characterId: id, count: z.number().int().min(0).max(20).optional() }),
     ]),
     token,
   }),

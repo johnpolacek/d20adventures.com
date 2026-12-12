@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useState } from "react"
 import { cn } from "@d20/ui/utils"
 import { eyebrow, panel, Pill } from "@d20/ui/stage/hud"
 import { type InitiativeEntry, InitiativeReveal } from "@d20/ui/stage/initiative-reveal"
+import { HitDiceCard, type HitDiceOffer } from "@d20/ui/stage/hit-dice-card"
 import { LevelGained } from "@d20/ui/stage/level-gained"
 import { RollResult } from "@d20/ui/stage/roll-result"
 import type { RollView } from "@d20/ui/stage/roll-view"
@@ -129,6 +130,44 @@ export function LevelMoment({ compact = false, className }: { compact?: boolean;
   )
 }
 
+/** The Hit Point Dice a Short Rest offers: the stepper, a roll that heals with dice thrown here, and Done. */
+export function HitDiceMoment({ compact = false, className }: { compact?: boolean; className?: string }) {
+  const start: HitDiceOffer = { heroId: "thalbern", die: 10, left: 5, current: 25, maximum: 39, con: 1, offered: true }
+  const [offer, setOffer] = useState(start)
+  const [run, setRun] = useState(1)
+  const [shown, setShown] = useState(true)
+  const spend = async (count: number) => {
+    await new Promise((r) => setTimeout(r, 500))
+    setOffer((now) => {
+      let current = now.current
+      for (let i = 0; i < count && current < now.maximum; i++) current = Math.min(now.maximum, current + Math.max(1, 1 + Math.floor(Math.random() * now.die) + now.con))
+      const left = now.left - count
+      return { ...now, current, left, offered: left > 0 && current < now.maximum }
+    })
+    return true
+  }
+  return (
+    <Moment
+      title="Hit Point Dice"
+      note="As a Short Rest ends, a player's own hero is offered their Hit Point Dice. The stepper starts at what makes up the loss at the die's average."
+      onAgain={() => {
+        setOffer(start)
+        setRun((n) => n + 1)
+        setShown(true)
+      }}
+      className={className}
+    >
+      <div className="grid h-full place-items-center p-4">
+        {shown ? (
+          <HitDiceCard key={run} hero="Thalbern" portrait={RANGER_ART} offer={offer} compact={compact} className="w-[min(520px,100%)]" onSpend={spend} onDismiss={() => setShown(false)} />
+        ) : (
+          <div className="font-serif text-xs text-muted-foreground italic">The game goes on.</div>
+        )}
+      </div>
+    </Moment>
+  )
+}
+
 /** All three, side by side where there is room. */
 export function MomentsDemo() {
   return (
@@ -136,6 +175,7 @@ export function MomentsDemo() {
       <InitiativeMoment className="h-[400px]" />
       <CriticalMoment className="h-[430px]" />
       <LevelMoment className="h-[430px]" />
+      <HitDiceMoment className="h-[300px]" />
     </div>
   )
 }

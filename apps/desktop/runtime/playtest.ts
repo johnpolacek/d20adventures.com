@@ -23,6 +23,7 @@ import {
   type PlaytestReport,
 } from "@d20/gm-core/playtest"
 import { isHumanPc, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import { hitDiceOffered } from "@d20/gm-core/sheet/rest"
 import { hasText, type StoryBeat } from "@d20/gm-core/story/beats"
 import { namesMetBefore } from "@d20/gm-core/story/names"
 import { nameOf, scriptLine, type StoryNames } from "@d20/gm-core/story/render"
@@ -287,6 +288,7 @@ async function runHeadlessLoop(opts: {
   const storyLen = () => store.state?.turns.reduce((n, t) => n + t.story.length, 0) ?? 0
   let ended = "step limit"
   let targetEncounterTurns = 0
+  const hitDiceTaken = new Set<string>()
 
   for (let step = 0; step < maxSteps; step++) {
     const state = store.state
@@ -307,7 +309,12 @@ async function runHeadlessLoop(opts: {
 
     const actor = spotlightActor(turn, state.adventure.spotlight)
     let command: GameCommand
-    if (actor && actor.id === heroId && isHumanPc(actor) && actor.rollRequired && actor.rollResult === undefined) {
+    // The scripted hero takes the Hit Point Dice a Short Rest offers them once, with no count, so the engine spends as
+    // many as it would and they do not end the rest hurt with dice in hand.
+    if (!hitDiceTaken.has(turn._id) && hitDiceOffered(turn as Parameters<typeof hitDiceOffered>[0], heroId)) {
+      hitDiceTaken.add(turn._id)
+      command = { kind: "hitDice", turnId: turn._id, characterId: heroId }
+    } else if (actor && actor.id === heroId && isHumanPc(actor) && actor.rollRequired && actor.rollResult === undefined) {
       const rr = actor.rollRequired
       const two = rr.mode === "advantage" || rr.mode === "disadvantage"
       command = {

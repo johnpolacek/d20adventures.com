@@ -40,6 +40,7 @@ import type { UnworkableSpell } from "@d20/gm-core/sheet/creature-gated-spells"
 import { type CardCharacter, type CardMode, type CardRoll, type CardSuggestion, type CardTarget, PromptCard } from "@d20/ui/stage/prompt-card"
 import { StageHotspots, type StageLabelItem } from "@d20/ui/stage/stage-hotspots"
 import { ReactionCard, useExpired } from "@d20/ui/stage/reaction-card"
+import { HitDiceCard, useHitDiceOffer } from "@d20/ui/stage/hit-dice-card"
 import { heroReactions, type StandingOrders } from "@d20/ui/stage/reaction-view"
 import { prefersReducedMotion } from "@d20/ui/motion"
 import { rollPace } from "@d20/ui/stage/roll-pace"
@@ -220,6 +221,9 @@ export function StagePlay(props: {
   onReact?: (turnId: string, characterId: string, take: boolean) => Promise<boolean>
   // A hero's standing orders for their reactions, the whole set. Without it the hero's card shows none.
   onOrders?: (turnId: string, characterId: string, orders: StandingOrders) => Promise<boolean>
+  // Hit Point Dice a player spends for their own hero as a Short Rest ends: `count` of them, or with none the engine's
+  // own choice. Without it no dice are offered on the stage.
+  onHitDice?: (turnId: string, characterId: string, count?: number) => Promise<boolean>
   // A player's choices for the level a finished adventure owes their hero. Resolves to what stopped the level, or
   // nothing when it was taken. Without it no level is offered.
   onLevel?: (turnId: string, characterId: string, choices: LevelUpChoices) => Promise<string | undefined>
@@ -1643,6 +1647,22 @@ export function StagePlay(props: {
   const react = (take: boolean) => {
     if (latest && reaction) void props.onReact?.(latest._id, reaction.offer.to, take)
   }
+  // Hit Point Dice a Short Rest left to a hero this player plays, offered once the story before it has been read. Not
+  // Now or Done sets it aside for the round. The card stays after a spend, to show what it gave.
+  const myLatestHeroes = useMemo(() => (latest?.characters ?? []).filter((c) => isHumanPc(c) && props.controls(c)).map((c) => c.id), [latest?.characters, props.controls])
+  const hitDice = useHitDiceOffer(props.onHitDice && latest ? latest : undefined, myLatestHeroes)
+  const hitDiceKey = hitDice && latest ? `${latest._id}:${hitDice.heroId}` : null
+  const [hitDiceSeen, setHitDiceSeen] = useState<{ spent: string[]; dismissed: string[] }>({ spent: [], dismissed: [] })
+  const hitDiceHero = hitDice && latest?.characters.find((c) => c.id === hitDice.heroId)
+  const hitDiceShown = Boolean(
+    hitDice && hitDiceKey && hitDiceHero && !hitDiceSeen.dismissed.includes(hitDiceKey) && (hitDice.offered || hitDiceSeen.spent.includes(hitDiceKey)) && !busy && turn === latest && !reading && !offerShown
+  )
+  const spendHitDice = async (count?: number) => {
+    if (!latest || !hitDice || !hitDiceKey || !props.onHitDice) return false
+    const ok = await props.onHitDice(latest._id, hitDice.heroId, count)
+    if (ok) setHitDiceSeen((seen) => (seen.spent.includes(hitDiceKey) ? seen : { ...seen, spent: [...seen.spent, hitDiceKey] }))
+    return ok
+  }
   canClickToActRef.current = Boolean(mode?.kind === "hold" && cardActor && !busy && !reading && !past && !ended)
   const reply = async (value: string) => {
     if (!turn || !actor) return
@@ -1693,6 +1713,8 @@ export function StagePlay(props: {
     setDraft,
     reply,
     roll: makeRoll,
+    // A scripted hero takes the Hit Point Dice a Short Rest offers them, as many as the engine would spend.
+    hitDice: hitDice?.offered && hitDiceKey ? { key: hitDiceKey, spend: () => spendHitDice().then(() => {}) } : undefined,
   })
   // Played on its own, the card moves on once the verdict has had a moment and the GM has answered.
   useEffect(() => {
@@ -2043,6 +2065,20 @@ export function StagePlay(props: {
                 className={`absolute left-1/2 z-raised -translate-x-1/2 ${compact ? "top-16" : "top-28"}`}
                 onSeen={() => tips.tip && tips.seen(tips.tip)}
                 onNone={tips.none}
+              />
+            )}
+          </Presence>
+          <Presence show={on && hitDiceShown && !tips.tip} motion="rise" asChild>
+            {hitDice && hitDiceKey && hitDiceHero && (
+              <HitDiceCard
+                key={hitDiceKey}
+                hero={hitDiceHero.name}
+                portrait={portrait(hitDiceHero)}
+                offer={hitDice}
+                compact={compact}
+                className={`absolute left-1/2 z-raised -translate-x-1/2 ${compact ? "top-16 w-[min(430px,calc(100%-24px))]" : "top-28 w-[min(520px,calc(100%-40px))]"}`}
+                onSpend={(count) => spendHitDice(count)}
+                onDismiss={() => setHitDiceSeen((seen) => ({ ...seen, dismissed: [...seen.dismissed, hitDiceKey] }))}
               />
             )}
           </Presence>

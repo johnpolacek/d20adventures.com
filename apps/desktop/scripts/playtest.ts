@@ -16,6 +16,7 @@ import {
 } from "@d20/gm-core/playtest"
 import { isHumanPc, isOpenSpotlight, isParallelExploration, pendingHumanPcs, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { isFocusGathering } from "@d20/gm-core/sheet/focus"
+import { hitDiceOffered } from "@d20/gm-core/sheet/rest"
 import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import { applyCharacterUpdates } from "../runtime/characters"
 import { adventureList, type GameCommand, game, type Packs, transitionsOf } from "../runtime/game"
@@ -310,6 +311,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     const ai = new Set(plan.ai ?? [])
     const scripted = (id?: string) => !!id && party.includes(id) && !ai.has(id)
     const chain = chainOf(plan)
+    const hitDiceTaken = new Set<string>()
     let stage = plan
     let at = 0
     await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), adventure: plan.adventure, party: party.map((id) => ({ id, ai: ai.has(id) })) })
@@ -353,6 +355,14 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
       const waiting = isOpenSpotlight(turn, state.adventure.spotlight) && first && isHumanPc(first) && !first.rollRequired ? pendingHumanPcs(turn).filter((c) => scripted(c.id)) : []
       const spoke = (id: string) => said[`${turn.encounterId}:${id}`] ?? 0
       const actor = waiting.length > 1 ? waiting.reduce((a, b) => (spoke(b.id) < spoke(a.id) ? b : a)) : first
+      // A scripted hero takes the Hit Point Dice a Short Rest offers them once, with no count, so the engine spends as
+      // many as it would and they do not end the rest hurt with dice in hand.
+      const rester = party.find((id) => scripted(id) && !hitDiceTaken.has(`${turn._id}:${id}`) && hitDiceOffered(turn as Parameters<typeof hitDiceOffered>[0], id))
+      if (rester) {
+        hitDiceTaken.add(`${turn._id}:${rester}`)
+        await step({ kind: "hitDice", turnId: turn._id, characterId: rester })
+        continue
+      }
       // Parallel exploration: every scripted hero ready to act or roll sends at once, as players at a hosted table do.
       if (parallel && isParallelExploration(turn, state.adventure.spotlight) && !turn.reaction) {
         const ready = turn.characters.filter((c) => scripted(c.id) && isHumanPc(c) && (slotOf(c).phase === "awaiting_roll" || slotOf(c).phase === "pending"))

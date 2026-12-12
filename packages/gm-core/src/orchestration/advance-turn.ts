@@ -27,7 +27,7 @@ import { placeCharacters, standingWords } from "../sheet/placement"
 import { lightingWords } from "../sheet/sight"
 import { crimeNote } from "../story/crime-state"
 import { expireCoatings } from "../sheet/poisons"
-import { partyRest, restName } from "../sheet/rest"
+import { partyRest, playersChooseHitDice, restName } from "../sheet/rest"
 import { sideOf } from "../sheet/sides"
 import { roundTurns } from "../sheet/spell-rounds"
 import { authoredStory } from "../story/authored"
@@ -321,7 +321,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       const returning = allTurns.some((row) => row.encounterId === nextEncounter.id)
       // A rest the adventure marks on the encounter is taken as it opens, the first time the party comes to it, and
       // told before its intro: what each hero regained.
-      const rest = isTransition && !returning && nextEncounter.rest ? partyRest(standing, nextEncounter.rest, rollDie) : undefined
+      const rest = isTransition && !returning && nextEncounter.rest ? partyRest(standing, nextEncounter.rest, rollDie, { hitDiceToSpend: playersChooseHitDice(standing) }) : undefined
       const rested: StoryBeat[] = (rest?.rested ?? []).map(({ id, facts }) => ({
         kind: "feature",
         by: { step: "intro", character: id },

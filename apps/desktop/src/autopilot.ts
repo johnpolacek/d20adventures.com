@@ -117,6 +117,9 @@ type Seat = {
   setDraft: (text: string) => void
   reply: (text: string) => Promise<void>
   roll: (dice: number[]) => Promise<void>
+  // Hit Point Dice a Short Rest offers the hero, by the turn and hero they are offered for. Spent once, with no count,
+  // so the engine chooses how many and a scripted hero never ends the rest hurt with dice in hand.
+  hitDice?: { key: string; spend: () => Promise<void> }
 }
 
 // Plays the hero's turns on the stage. Called by StagePlay every render, with what is on screen.
@@ -225,6 +228,14 @@ export function useAutopilot(seat: Seat) {
       }
     })()
   }, [free, key, kind])
+  const hitDiceSpent = useRef(new Set<string>())
+  const hitDiceKey = seat.hitDice?.key
+  useEffect(() => {
+    if (!autopilot || !hitDiceKey || hitDiceSpent.current.has(hitDiceKey)) return
+    hitDiceSpent.current.add(hitDiceKey)
+    log("hit dice", hitDiceKey)
+    void s.current.hitDice?.spend().catch((err) => log("hit dice failed", hitDiceKey, err instanceof Error ? err.message : String(err)))
+  }, [hitDiceKey])
   // A paragraph that never finishes reading, as when the narrator's sound is held while the window is hidden, is moved
   // on, and the time it held is cut from the video.
   useEffect(() => {

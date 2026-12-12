@@ -157,6 +157,16 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
           return false
         }
       }}
+      // Rolled on the website at once, with no job for the host's GM.
+      onHitDice={async (turnId, characterId, count) => {
+        try {
+          await queueHostedAction({ turnId: turnId as Id<"turns">, kind: "hitDice", characterId, ...(count === undefined ? {} : { count }) })
+          return true
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "The Hit Point Dice were not rolled.")
+          return false
+        }
+      }}
       chat={sentChat ?? state?.chat}
       onChat={say}
       onFeedback={(draft) => sendFeedback({ ...draft, context: { ...draft.context, hosted: "guest", host: state?.adventure.ownerId ?? "" } })}

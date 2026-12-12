@@ -35,13 +35,14 @@ import { standingOrdersSchema } from "../sheet/reactions"
 import type { StandingOrders } from "../sheet/turn-effect"
 import { type Focus, focusWays, isFocusGathering, startFocus } from "../sheet/focus"
 import { slotOf } from "../sheet/turn-slot"
+import { spendOfferedHitDice } from "../sheet/rest"
 import type { StoryBeat } from "../story/beats"
 import { type CrimeCommand, crimeCommandSchema } from "../story/crime-state"
 import { diffCharacters } from "../story/merge-turn"
 import { storyProse } from "../story/turn"
 import type { Lighting } from "../sheet/sight"
 import type { TurnCharacter } from "../types/adventure"
-import { rollD20 } from "../utils/game-utils"
+import { rollD20, rollDie } from "../utils/game-utils"
 import type { RequiredCast, RequiredFeature, RequiredRoll, RollRequirement } from "../validations/roll-requirement-schema"
 
 export function createAdventure(ports: GmPorts) {
@@ -584,6 +585,23 @@ export function createAdventure(ports: GmPorts) {
     return { standingOrders }
   }
 
+  // A player spends the Hit Point Dice a Short Rest offered their hero (../sheet/rest `hitDiceOffered`): as many as
+  // they chose, or as many as the engine would with no count, which a scripted player's host asks for. No model is asked.
+  async function spendHitPointDice({ turnId, characterId, count }: { turnId: string; characterId: string; count?: number }) {
+    const userId = await ports.identity()
+    if (!userId) throw new Error("Unauthorized")
+    const { turn } = await assertAdventureAccessByTurn(userId, turnId)
+    assertPlayerCharacterControl(userId, turn, characterId)
+    // Read again inside the commit, so a beat another hero commits meanwhile is kept.
+    return commit(turnId, async () => {
+      const latest = (await ports.store.getTurn({ turnId })) ?? turn
+      const spent = spendOfferedHitDice({ mode: latest.mode, story: latest.story, characters: latest.characters as TurnCharacter[] }, characterId, count, rollDie)
+      if ("problem" in spent) return { ok: false as const, reason: spent.problem }
+      if (spent.beat) await ports.store.mergeTurn({ turnId, patchCharacters: [{ id: characterId, character: spent.character }], appendStory: [spent.beat], updatedAt: Date.now() })
+      return { ok: true as const, spent: spent.spent, rolls: spent.rolls, regained: spent.regained, left: spent.left }
+    })
+  }
+
   // A player takes a level their hero is owed, with their own choices for it. The engine checks them: what stops the
   // level comes back as `problems`, and nothing is written. The levelled sheet is kept as the hero's own, for the
   // adventures to come.
@@ -867,6 +885,7 @@ export function createAdventure(ports: GmPorts) {
     resolvePlayerRollResult,
     answerReaction,
     setStandingOrders,
+    spendHitPointDice,
     levelUpHero,
     applyInventoryAction,
     applyTradeAction,

@@ -2,7 +2,7 @@
 
 import { useQuery } from "convex/react"
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { answerReaction, applyInventoryAction, applyTradeAction, levelUpHero, processPlayerReply, resolvePlayerRollResult, setStandingOrders } from "@/app/_actions/adventure"
+import { answerReaction, applyInventoryAction, applyTradeAction, levelUpHero, processPlayerReply, resolvePlayerRollResult, setStandingOrders, spendHitPointDice } from "@/app/_actions/adventure"
 import { deferOrSkipTurn } from "@/app/_actions/defer-turn"
 import { continueSiteTurn, suggestSiteReplies } from "@/app/_actions/site-play"
 import { hostedSave } from "@/apps/desktop/src/hosted"
@@ -121,6 +121,7 @@ export function SitePlay({ adventureId, leaveHref }: { adventureId: string; leav
       onContinue={(turnId) => void run("writing", () => continueSiteTurn(turn(turnId)), "The story did not go on. Press Continue to try again.")}
       onReact={(turnId, characterId, take) => act(() => answerReaction({ turnId: turn(turnId), characterId, take }))}
       onOrders={(turnId, characterId, orders) => quiet(async () => (await setStandingOrders({ turnId: turn(turnId), characterId, orders: orders as Record<string, string> }), { ok: true }))}
+      onHitDice={(turnId, characterId, count) => quiet(() => spendHitPointDice({ turnId: turn(turnId), characterId, count }))}
       onLevel={async (turnId, characterId, choices) => {
         try {
           const taken = await levelUpHero({ turnId: turn(turnId), characterId, choices })

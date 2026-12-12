@@ -40,6 +40,13 @@ export async function levelUpHero(args: { turnId: Id<"turns">; characterId: stri
   return createServerCore().levelUpHero({ ...args, choices: levelUpChoicesSchema.parse(args.choices) })
 }
 
+// Hit Point Dice a player spends for their hero as a Short Rest ends. Zero LLM calls.
+export async function spendHitPointDice(args: { turnId: Id<"turns">; characterId: string; count?: number }) {
+  await refuseHostedTurn(args.turnId)
+  const count = args.count === undefined ? undefined : Math.max(0, Math.min(20, Math.floor(Number(args.count)) || 0))
+  return createServerCore().spendHitPointDice({ turnId: args.turnId, characterId: args.characterId, count })
+}
+
 // Deterministic equip/swap/attune/transfer action. Zero LLM calls, works on both local-hosted and website tables.
 export async function applyInventoryAction(args: { turnId: Id<"turns">; characterId: string; action: unknown }) {
   return createServerCore().applyInventoryAction({ ...args, action: inventoryActionSchema.parse(args.action) })

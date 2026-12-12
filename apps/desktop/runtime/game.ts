@@ -124,6 +124,8 @@ export const commandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("react"), turnId: z.string(), characterId: z.string(), take: z.boolean() }),
   z.object({ kind: z.literal("orders"), turnId: z.string(), characterId: z.string(), orders: standingOrdersSchema }),
   z.object({ kind: z.literal("level"), turnId: z.string(), characterId: z.string(), choices: levelUpChoicesSchema }),
+  // Hit Point Dice a player spends as a Short Rest ends: as many as they chose, or the engine's own count with none given.
+  z.object({ kind: z.literal("hitDice"), turnId: z.string(), characterId: z.string(), count: z.number().int().min(0).max(20).optional() }),
   // Deterministic inventory mutation (equip/swap/attune/transfer), zero LLM calls.
   z.object({ kind: z.literal("inventory"), turnId: z.string(), characterId: z.string(), action: inventoryActionSchema }),
   // Deterministic merchant trade (buy/sell/haggle), zero LLM calls.
@@ -368,6 +370,11 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
     }
     if (command.kind === "orders") {
       await core.setStandingOrders({ turnId: turn._id, characterId: command.characterId, orders: command.orders })
+      return store.state
+    }
+    if (command.kind === "hitDice") {
+      const res = await core.spendHitPointDice({ turnId: turn._id, characterId: command.characterId, count: command.count })
+      if (!res.ok) throw new Error(res.reason)
       return store.state
     }
     if (command.kind === "inventory") {

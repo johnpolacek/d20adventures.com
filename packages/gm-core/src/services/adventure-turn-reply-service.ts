@@ -12,7 +12,7 @@ import { resolvePropAttempt } from "../sheet/props"
 import { resolvePuzzleAttempt } from "../sheet/puzzles"
 import { heard } from "../sheet/hiding"
 import { ordered } from "../sheet/reactions"
-import { hasLongRestBeat, partyRest, restName, restRefused } from "../sheet/rest"
+import { hasLongRestBeat, partyRest, playersChooseHitDice, restName, restRefused } from "../sheet/rest"
 import type { Sheet } from "../sheet/sheet"
 import type { Lighting } from "../sheet/sight"
 import type { TurnEffect } from "../sheet/turn-effect"
@@ -304,7 +304,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       : undefined
     const effectiveRest = restGuard ? undefined : rest
     const effectiveRuling = ruling ?? restGuard
-    const resting = effectiveRest ? partyRest(characters, effectiveRest, rollDie) : undefined
+    // On a Short Rest each player chooses their own hero's Hit Point Dice as it ends (../sheet/rest `hitDiceOffered`).
+    const resting = effectiveRest ? partyRest(characters, effectiveRest, rollDie, { hitDiceToSpend: playersChooseHitDice(characters) }) : undefined
     if (resting) characters = resting.characters
     const restBeats: StoryBeat[] = (resting?.rested ?? []).map(({ id, facts }) => ({
       kind: "feature",

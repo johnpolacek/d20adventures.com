@@ -5,7 +5,22 @@ import { arcaneRecoveryOf } from "../../src/sheet/classes/wizard"
 import type { ConditionEntry } from "../../src/sheet/condition-entry"
 import { exhaustionOf } from "../../src/sheet/conditions"
 import { isStable, stable } from "../../src/sheet/death"
-import { featureRecharge, hasLongRestBeat, hitDiceLeft, hitDiceOf, longRest, passHours, restRefused, shortRest, wakeStable } from "../../src/sheet/rest"
+import {
+  featureRecharge,
+  hasLongRestBeat,
+  hitDiceLeft,
+  hitDiceOf,
+  hitDiceOffered,
+  longRest,
+  partyRest,
+  passHours,
+  playersChooseHitDice,
+  restRefused,
+  shortRest,
+  spendHitDice,
+  spendOfferedHitDice,
+  wakeStable,
+} from "../../src/sheet/rest"
 import type { Sheet } from "../../src/sheet/sheet"
 import { slotsLeft } from "../../src/sheet/spells"
 import type { Concentration, Inspiration, SpellEffect } from "../../src/sheet/turn-effect"
@@ -20,6 +35,7 @@ type Character = {
   id: string
   name: string
   type: string
+  controlledBy?: "ai"
   sheet?: Sheet
   statBlock?: string
   hitPoints?: number
@@ -218,4 +234,70 @@ test("a Stable hero wakes with 1 hit point after 1d4 hours (during downtime, Sho
   // passHours / wakeStable handles arbitrary travel/downtime hours.
   assert.equal(wakeStable(stableHero, 2, falls(2)).woke, true)
   assert.equal(passHours(stableHero, 3, falls(4)).character.hitPoints, 0)
+})
+
+test("a player who chooses 0 Hit Point Dice spends none, and is told the dice still in hand", () => {
+  const rested = shortRest({ ...thalbern, hitPoints: 25 }, { roll: falls(), hitDice: 0 })
+  assert.deepEqual([rested.character.hitPoints, rested.character.hitDiceUsed, hitDiceLeft(rested.character)], [25, undefined, 5])
+  assert.ok(rested.facts.includes("Thalbern is at 25 of 39 hit points with 5 Hit Point Dice to spend as the rest ends."))
+})
+
+test("a player spends as many Hit Point Dice as they chose, held to those left, and stops at full hit points", () => {
+  // Partial: 2 of 5 at 10 of 39. A 6 and +1 make 7, 17. A 3 and +1 make 4, 21. Three are left.
+  const two = spendHitDice({ ...thalbern, hitPoints: 10 }, 2, falls(6, 3))
+  assert.deepEqual([two.spent, two.rolls, two.regained, two.left, two.character.hitPoints, two.character.hitDiceUsed], [2, [6, 3], 11, 3, 21, 2])
+  assert.deepEqual(two.facts, ["Thalbern spends 2 Hit Point Dice and regains 11 hit points, now 21 of 39."])
+  // Overspent: 5 asked with 2 left, at 5 of 39. A 4 and +1 make 5, 10. A 2 and +1 make 3, 13. None are left.
+  const over = spendHitDice({ ...thalbern, hitPoints: 5, hitDiceUsed: 3 }, 5, falls(4, 2))
+  assert.deepEqual([over.spent, over.regained, over.left, over.character.hitPoints, over.character.hitDiceUsed], [2, 8, 0, 13, 5])
+  // At full: 3 asked at 35 of 39. An 8 and +1 is 9, held to 39, and the other two are kept.
+  const full = spendHitDice({ ...thalbern, hitPoints: 35 }, 3, falls(8))
+  assert.deepEqual([full.spent, full.regained, full.left, full.character.hitPoints], [1, 4, 4, 39])
+  // 0 spends none, and the character comes back as it was.
+  const none = spendHitDice({ ...thalbern, hitPoints: 25 }, 0, falls())
+  assert.deepEqual([none.spent, none.facts, none.character.hitPoints], [0, [], 25])
+})
+
+test("a party's Short Rest leaves the player's hero their dice, and the engine spends an AI companion's", () => {
+  // Branka, a level 5 Fighter with Constitution 16 (+3), at 30 of 54 is 24 short. A 7 and +3 make 10, 40. A 5 and +3
+  // make 8, 48, still 6 short of a d10's 5.5. A 4 and +3 make 7, held to 54. Thalbern spends none.
+  const party: Character[] = [
+    { ...thalbern, hitPoints: 25 },
+    { ...branka, hitPoints: 30, controlledBy: "ai" },
+  ]
+  assert.deepEqual(playersChooseHitDice(party), { thalbern: 0 })
+  const rested = partyRest(party, "short", falls(7, 5, 4), { hitDiceToSpend: playersChooseHitDice(party) })
+  const [hero, companion] = rested.characters
+  assert.deepEqual([hero.hitPoints, hero.hitDiceUsed, companion.hitPoints, companion.hitDiceUsed], [25, undefined, 54, 3])
+  assert.ok(rested.rested[1].facts.includes("Branka spends 3 Hit Point Dice and regains 24 hit points, now 54 of 54."))
+})
+
+test("Hit Point Dice are offered after a Short Rest beat, and refused in a fight, to an AI companion, or with no rest", () => {
+  const rest = { kind: "feature", name: "Short Rest", character: "thalbern" }
+  const hurt = { ...thalbern, hitPoints: 25 }
+  const turn = { mode: "exploration" as const, story: [rest], characters: [hurt] }
+  assert.deepEqual(hitDiceOffered(turn, "thalbern"), { die: 10, left: 5, missing: 14 })
+  assert.equal(hitDiceOffered({ ...turn, mode: "combat" }, "thalbern"), undefined)
+  assert.equal(hitDiceOffered({ ...turn, characters: [{ ...hurt, controlledBy: "ai" as const }] }, "thalbern"), undefined)
+  assert.equal(hitDiceOffered({ ...turn, story: [] }, "thalbern"), undefined)
+  assert.equal(hitDiceOffered({ ...turn, characters: [thalbern] }, "thalbern"), undefined)
+
+  // A spend while offered: 1 die, a 6 and +1 make 7, 32 of 39. It is told in a feature beat of its own.
+  const spent = spendOfferedHitDice(turn, "thalbern", 1, falls(6))
+  if ("problem" in spent) assert.fail(spent.problem)
+  assert.deepEqual([spent.character.hitPoints, spent.left], [32, 4])
+  assert.deepEqual(spent.beat, {
+    kind: "feature",
+    by: { step: "reply", character: "thalbern" },
+    character: "thalbern",
+    name: "Hit Point Dice",
+    text: "Thalbern spends 1 Hit Point Die and regains 7 hit points, now 32 of 39. 4 Hit Point Dice left.",
+  })
+  // With no count the engine chooses: 14 short, a 9 and +1 make 10, 35, 4 short, and it stops.
+  const chosen = spendOfferedHitDice(turn, "thalbern", undefined, falls(9))
+  if ("problem" in chosen) assert.fail(chosen.problem)
+  assert.deepEqual([chosen.spent, chosen.character.hitPoints], [1, 35])
+  for (const refused of [{ ...turn, mode: "combat" as const }, { ...turn, story: [] }, { ...turn, characters: [{ ...hurt, controlledBy: "ai" as const }] }]) {
+    assert.ok("problem" in spendOfferedHitDice(refused, "thalbern", 1, falls(6)))
+  }
 })

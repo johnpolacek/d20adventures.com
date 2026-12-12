@@ -255,3 +255,28 @@ test("standing orders are refused for a hero that is not the player's own", () =
   refused(null, "mira", 401)
   assert.throws(() => hostedStandingOrders("host-user", table, "mira", { shield: "sometimes" }))
 })
+
+// Hit Point Dice in a hosted game: the host's app sends its own hero's spend through hostAct, rolled on the website at
+// once (lib/host/server.ts `applyHostedHitDice`), with no job for the GM.
+test("hostAct carries the host's Hit Point Dice to the website, and queues no job", async () => {
+  const command = hostCommandSchema.parse({ kind: "hostAct", adventureId: "adventure0001", turnId: "turn0001", action: { kind: "hitDice", characterId: "mira", count: 2 }, token: "t" })
+  const { sent, fetchImpl } = site((s) => (s.method === "POST" ? Response.json({}) : Response.json({ turn: null })))
+  const res = (await hostCommand(command, "https://site.test", () => [], fetchImpl)) as { jobId?: string; error?: string }
+  assert.equal(res.error, undefined)
+  assert.equal(res.jobId, undefined)
+  assert.ok(sent[0].url.endsWith("/api/desktop/host/adventure0001/jobs"))
+  assert.deepEqual(sent[0].body, { op: "queue", turnId: "turn0001", kind: "hitDice", characterId: "mira", count: 2 })
+  // With no count the engine chooses, as for a scripted hero.
+  const engine = hostCommandSchema.parse({ kind: "hostAct", adventureId: "adventure0001", turnId: "turn0001", action: { kind: "hitDice", characterId: "mira" }, token: "t" })
+  assert.equal(engine.kind === "hostAct" && "count" in engine.action, false)
+})
+
+test("hostAct refuses a count of Hit Point Dice that is not a whole number from 0 to 20", () => {
+  const act = (count: unknown) => hostCommandSchema.safeParse({ kind: "hostAct", adventureId: "adventure0001", turnId: "turn0001", action: { kind: "hitDice", characterId: "mira", count }, token: "t" }).success
+  assert.equal(act(0), true)
+  assert.equal(act(20), true)
+  assert.equal(act(-1), false)
+  assert.equal(act(21), false)
+  assert.equal(act(1.5), false)
+  assert.equal(act("2"), false)
+})

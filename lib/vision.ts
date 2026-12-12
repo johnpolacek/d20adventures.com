@@ -364,12 +364,12 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Short and Long Rests",
-        note: "Both rests, on both hosts — refused in combat, Long Rests rate-limited, and Stable heroes wake after 1d4 hours.",
+        note: "Both rests, on both hosts. A player chooses how many Hit Point Dice their hero spends as a Short Rest ends, and the engine chooses for AI companions. Rests are refused in combat, Long Rests are rate-limited, and Stable heroes wake after 1d4 hours.",
         milestones: [
           yes("A Short Rest spends Hit Point Dice and restores features", 3),
           yes("A Long Rest restores everything and lowers Exhaustion", 3),
           yes("The engine refuses a rest in the middle of a fight"),
-          no("The player picks which Hit Point Dice to spend"),
+          yes("The player picks which Hit Point Dice to spend"),
           yes("A limit on how often a Long Rest can be taken"),
           yes("A Stable hero wakes after 1d4 hours"),
         ],

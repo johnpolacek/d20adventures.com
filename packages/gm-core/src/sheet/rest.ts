@@ -11,6 +11,7 @@ import { afterClassLongRest, shortRestRules } from "./class-rules"
 import { swapWildShapeForm, wildShapeSwapOptions } from "./classes/wild-shape"
 import type { ConditionEntry } from "./condition-entry"
 import { conditionsAtEncounterEnd, exhaustionOf, withoutCondition } from "./conditions"
+import { inCombat, type ModeCharacter } from "./encounter-mode"
 import { type DeathSaves, isStable, revived, withHealing } from "./death"
 import { casterOf, deriveSheet, sheetProblems } from "./derive"
 import { hasHeroicInspiration, withHeroicInspiration } from "./heroic-inspiration"
@@ -63,6 +64,102 @@ export function hitDiceOf(character: Pick<Rester, "sheet" | "hitDiceUsed">): { d
 
 /** How many Hit Point Dice a hero has left to spend. */
 export const hitDiceLeft = (character: Pick<Rester, "sheet" | "hitDiceUsed">): number => hitDiceOf(character)?.left ?? 0
+
+/** The name the story gives the Hit Point Dice a hero spends as a Short Rest ends. */
+export const HIT_POINT_DICE = "Hit Point Dice"
+
+const diceWord = (count: number): string => `${count} Hit Point ${count === 1 ? "Die" : "Dice"}`
+
+/** Hit Point Dice as they were spent: the character after, how many, what each showed, and the hit points regained. */
+export type HitDiceSpent<T> = { character: T; spent: number; rolls: number[]; regained: number; left: number; facts: string[] }
+
+/**
+ * A hero spends Hit Point Dice, as the SRD lets them when a Short Rest ends: each is rolled with the Constitution
+ * modifier added, at least 1 hit point a die. `count` is how many the player chose, held to those the hero has left:
+ * 0 spends none, and more than are left spends them all. With no count the engine chooses, as it does for an AI
+ * companion: one at a time while the hero is short of their maximum by the die's average or more. Either way the dice
+ * are rolled one at a time and stop once the hero is at their maximum, so none is spent for nothing. One pool of dice,
+ * all the class's die: a hero of two classes will name the die as well as the count.
+ *
+ * Thalbern, a level 5 Ranger at 25 of 39, chooses 1: a 6 and his +2 make 8, "Thalbern spends 1 Hit Point Die and
+ * regains 8 hit points, now 33 of 39."
+ */
+export function spendHitDice<T extends Rester>(character: T, count: number | undefined, roll: (sides: number) => number): HitDiceSpent<T> {
+  const dice = hitDiceOf(character)
+  const before = hitPointsOf(character)
+  if (!dice || !before || !character.sheet) return { character, spent: 0, rolls: [], regained: 0, left: dice?.left ?? 0, facts: [] }
+  const name = character.name ?? "The character"
+  const con = deriveSheet(character.sheet).abilityModifiers.con
+  const wanted = count === undefined ? dice.left : Math.max(0, Math.min(dice.left, Number.isFinite(count) ? Math.floor(count) : 0))
+  const rolls: number[] = []
+  let rested = character
+  for (let now = before; rolls.length < wanted && now.current < now.maximum; ) {
+    if (count === undefined && now.maximum - now.current < (dice.die + 1) / 2) break
+    const die = roll(dice.die)
+    if (!Number.isInteger(die) || die < 1 || die > dice.die) throw new Error(`${die} is not a d${dice.die} roll.`)
+    rolls.push(die)
+    rested = withHealing(rested, Math.max(1, die + con))
+    now = hitPointsOf(rested) ?? now
+  }
+  const spent = rolls.length
+  if (!spent) return { character, spent: 0, rolls, regained: 0, left: dice.left, facts: [] }
+  rested = { ...rested, hitDiceUsed: (rested.hitDiceUsed ?? 0) + spent }
+  const after = hitPointsOf(rested) ?? before
+  const regained = after.current - before.current
+  return {
+    character: rested,
+    spent,
+    rolls,
+    regained,
+    left: dice.left - spent,
+    facts: [`${name} spends ${diceWord(spent)} and regains ${regained} hit points, now ${after.current} of ${after.maximum}.`],
+  }
+}
+
+type RestTurn<T> = {
+  mode?: "exploration" | "combat"
+  story?: readonly { kind: string; name?: string; character?: string }[]
+  characters: readonly T[]
+}
+type RestHero = Rester & ModeCharacter
+
+/**
+ * The Hit Point Dice a player may still spend for their hero: a Short Rest ended for the hero this round, they are
+ * hurt, on their feet, hold dice, and no fight is on. The offer stands for the round, through as many spends as the
+ * player makes, and ends with it. An AI companion is never offered: the engine spent theirs as the rest ended.
+ *
+ * Thalbern at 25 of 39 with 5 d10s after a Short Rest: `{ die: 10, left: 5, missing: 14 }`.
+ */
+export function hitDiceOffered<T extends RestHero>(turn: RestTurn<T>, heroId: string): { die: number; left: number; missing: number } | undefined {
+  const hero = turn.characters.find((character) => character.id === heroId)
+  if (!hero || hero.type !== "pc" || hero.controlledBy === "ai" || unrested(hero)) return undefined
+  if (!(turn.story ?? []).some((beat) => beat.kind === "feature" && beat.character === heroId && beat.name === restName("short"))) return undefined
+  if (inCombat({ mode: turn.mode, characters: turn.characters })) return undefined
+  const dice = hitDiceOf(hero)
+  const points = hitPointsOf(hero)
+  if (!dice || !points || dice.left < 1 || points.current >= points.maximum) return undefined
+  return { die: dice.die, left: dice.left, missing: points.maximum - points.current }
+}
+
+/**
+ * A player spends Hit Point Dice the Short Rest offered their hero (`hitDiceOffered`): the turn's characters after,
+ * and the beat that tells it. With no count the engine chooses how many, as a scripted player's host asks. A problem
+ * comes back in words when nothing is offered.
+ */
+export function spendOfferedHitDice<T extends RestHero>(
+  turn: RestTurn<T>,
+  heroId: string,
+  count: number | undefined,
+  roll: (sides: number) => number
+): { problem: string } | (HitDiceSpent<T> & { beat?: { kind: "feature"; by: { step: "reply"; character: string }; character: string; name: string; text: string } }) {
+  const hero = turn.characters.find((character) => character.id === heroId)
+  if (!hero) return { problem: "That hero is not here." }
+  if (!hitDiceOffered(turn, heroId)) return { problem: `${hero.name ?? "This hero"} has no Hit Point Dice to spend right now. They are spent as a Short Rest ends.` }
+  const spent = spendHitDice(hero, count, roll)
+  if (!spent.spent) return spent
+  const text = `${spent.facts.join(" ")} ${spent.left ? `${diceWord(spent.left)} left.` : "None are left."}`
+  return { ...spent, beat: { kind: "feature", by: { step: "reply", character: heroId }, character: heroId, name: HIT_POINT_DICE, text } }
+}
 
 /**
  * How a class feature's uses come back at a class level, by its data: `recharge`, or the step of `rechargeByLevel`
@@ -241,8 +338,10 @@ function unrested(character: Rester): string | undefined {
 
 /**
  * A Short Rest by the SRD: an hour of downtime. The hero spends Hit Point Dice, each rolled with the Constitution
- * modifier added, at least 1 hit point a die. The engine spends them one at a time while the hero is short of their
- * maximum by the die's average or more and dice remain. Each class feature regains its uses as its data says: all of
+ * modifier added, at least 1 hit point a die (`spendHitDice`). With `hitDice` it is as many as the player chose, 0 for
+ * none yet: a hero still hurt with dice in hand is told how many they may spend as the rest ends. With none given the
+ * engine spends them one at a time while the hero is short of their maximum by the die's average or more and dice
+ * remain, as it does for an AI companion. Each class feature regains its uses as its data says: all of
  * them when it recharges on a Short Rest (Action Surge, Bardic Inspiration from level 5), one when a Long Rest feature
  * regains one on a Short Rest (Second Wind, Channel Divinity). A Warlock regains every Pact Magic slot. A Wizard's
  * Arcane Recovery takes back slots once a Long Rest. An NPC's uses that are not a class feature's, a day's casts, stay spent. A hero
@@ -252,7 +351,7 @@ function unrested(character: Rester): string | undefined {
  * Thalbern, a level 1 Ranger with Constitution 13 (+1) at 3 of 11, is 8 short, more than a d10's 5.5: a 9 and his +1
  * make 10, back to 11, "Thalbern spends 1 Hit Point Die and regains 8 hit points, now 11 of 11."
  */
-export function shortRest<T extends Rester>(character: T, options: { roll: (sides: number) => number }): RestResult<T> {
+export function shortRest<T extends Rester>(character: T, options: { roll: (sides: number) => number; hitDice?: number }): RestResult<T> {
   if (isStable(character)) {
     const woken = wakeStable(coatingsDried(character), 1, options.roll)
     return { character: woken.character, facts: woken.facts }
@@ -263,22 +362,13 @@ export function shortRest<T extends Rester>(character: T, options: { roll: (side
   const facts: string[] = []
   let rested = timePasses(character, 1, false)
 
-  const dice = hitDiceOf(rested)
-  const before = hitPointsOf(rested)
-  if (dice && before && rested.sheet) {
-    const con = deriveSheet(rested.sheet).abilityModifiers.con
-    let spent = 0
-    for (let now = before; spent < dice.left && now.maximum - now.current >= (dice.die + 1) / 2; spent++) {
-      const die = options.roll(dice.die)
-      if (!Number.isInteger(die) || die < 1 || die > dice.die) throw new Error(`${die} is not a d${dice.die} roll.`)
-      rested = withHealing(rested, Math.max(1, die + con))
-      now = hitPointsOf(rested) ?? now
-    }
-    if (spent > 0) {
-      rested = { ...rested, hitDiceUsed: (rested.hitDiceUsed ?? 0) + spent }
-      const after = hitPointsOf(rested) ?? before
-      facts.push(`${name} spends ${spent} Hit Point ${spent === 1 ? "Die" : "Dice"} and regains ${after.current - before.current} hit points, now ${after.current} of ${after.maximum}.`)
-    }
+  const healed = spendHitDice(rested, options.hitDice, options.roll)
+  rested = healed.character
+  facts.push(...healed.facts)
+  // The player chose how many: what they may still spend as the rest ends is told, so no one forgets the dice in hand.
+  const still = hitPointsOf(rested)
+  if (options.hitDice !== undefined && healed.left > 0 && still && still.current < still.maximum) {
+    facts.push(`${name} is at ${still.current} of ${still.maximum} hit points with ${diceWord(healed.left)} to spend as the rest ends.`)
   }
 
   const level = rested.sheet?.level ?? 1
@@ -396,18 +486,20 @@ export type RestKind = (typeof restKinds)[number]
  * A party's rest: every hero takes it, and no one else. Everyone comes back as the rest left them, with what each
  * regained in words, by the hero's id. The dead and those at 0 hit points gain nothing, and are told so.
  * On a Long Rest, any Druid's Wild Companion familiar disappears, and optional `wildShapeSwaps` swap one known form.
+ * On a Short Rest `hitDiceToSpend` holds, by hero id, how many Hit Point Dice each player chose: 0 leaves them for the
+ * player to spend as the rest ends (`hitDiceOffered`). A hero left out of it has the engine choose, as an AI companion does.
  */
 export function partyRest<T extends Rester & { id: string; master?: Master; fled?: true }>(
   characters: readonly T[],
   kind: RestKind,
   roll: (sides: number) => number,
-  options: { wildShapeSwaps?: Record<string, { out: string; into: string }> } = {}
+  options: { wildShapeSwaps?: Record<string, { out: string; into: string }>; hitDiceToSpend?: Readonly<Record<string, number>> } = {}
 ): { characters: T[]; rested: { id: string; facts: string[] }[] } {
   const rested: { id: string; facts: string[] }[] = []
   const finishedLong = new Set<string>()
   let after = characters.map((character) => {
     if (character.type !== "pc") return character
-    const result = kind === "long" ? longRest(character, { roll, wildShapeSwap: options.wildShapeSwaps?.[character.id] }) : shortRest(character, { roll })
+    const result = kind === "long" ? longRest(character, { roll, wildShapeSwap: options.wildShapeSwaps?.[character.id] }) : shortRest(character, { roll, hitDice: options.hitDiceToSpend?.[character.id] })
     if (kind === "long" && !unrested(character)) finishedLong.add(character.id)
     rested.push({ id: character.id, facts: result.facts })
     return result.character
@@ -426,6 +518,13 @@ export function partyRest<T extends Rester & { id: string; master?: Master; fled
 }
 
 export { swapWildShapeForm, wildShapeSwapOptions }
+
+/**
+ * The heroes whose players choose their own Hit Point Dice on a Short Rest, each at 0 for `partyRest`: every hero a
+ * player controls. An AI companion is left out, so the engine chooses theirs.
+ */
+export const playersChooseHitDice = (characters: readonly { id: string; type: string; controlledBy?: string }[]): Record<string, number> =>
+  Object.fromEntries(characters.filter((character) => character.type === "pc" && character.controlledBy !== "ai").map((character) => [character.id, 0]))
 
 /** A rest's name for the story: "Short Rest". */
 export const restName = (kind: RestKind): string => (kind === "long" ? "Long Rest" : "Short Rest")
