@@ -18,13 +18,17 @@ export type SpellLabel = "run" | "partly" | "told"
 const RUN = new Set([
   // Cantrips.
   "acid-splash",
+  "chill-touch",
   "eldritch-blast",
   "fire-bolt",
   "guidance",
   "poison-spray",
+  "ray-of-frost",
   "resistance",
   "sacred-flame",
+  "shocking-grasp",
   "sorcerous-burst",
+  "starry-wisp",
   "true-strike",
   "vicious-mockery",
   // Level 1.
@@ -32,16 +36,19 @@ const RUN = new Set([
   "bane",
   "bless",
   "burning-hands",
+  "chromatic-orb",
   "color-spray",
   "cure-wounds",
   "divine-favor",
   "divine-smite",
   "expeditious-retreat",
+  "faerie-fire",
   "false-life",
   "guiding-bolt",
   "healing-word",
   "hellish-rebuke",
   "heroism",
+  "ice-knife",
   "inflict-wounds",
   "longstrider",
   "mage-armor",
@@ -64,6 +71,7 @@ const RUN = new Set([
   "mirror-image",
   "scorching-ray",
   "shatter",
+  "shining-smite",
   "spiritual-weapon",
   // Level 3.
   "counterspell",
@@ -128,13 +136,11 @@ const RUN = new Set([
 
 /**
  * Spells the engine runs in part. It rolls and applies what its rules hold, and the game master is given the spell's
- * text for the rest, which changes no one's hit points or conditions. What each leaves to the text: Chill Touch's bar
- * on healing, Shocking Grasp's bar on Opportunity Attacks, Ray of Frost's lost Speed, Starry Wisp's and Faerie Fire's
- * light against the Invisible, Charm Person's Advantage while it is fought, Chromatic Orb's leap, Command's Drop, which holds nothing, its Grovel given a turn early as the save fails, and Approach ending the turn where it stops short, Fear's dropped grip and its save once out of its caster's sight,
+ * text for the rest, which changes no one's hit points or conditions. What each leaves to the text: Charm Person's Advantage while it is fought, Command's Drop, which holds nothing, its Grovel given a turn early as the save fails, and Approach ending the turn where it stops short, Fear's dropped grip and its save once out of its caster's sight,
  * Dissonant Whispers' flight, Ensnaring Strike's escape check, whose DC the game master is told, Entangle's escape check and its sparing its caster, Hex's move, Hunter's
- * Mark's tracking and its move, Ice Knife's burst on those beside its target,
+ * Mark's tracking and its move,
  * Sleep's shake awake, Mind Spike's tracking, Moonbeam's undoing of a changed
- * shape, Shining Smite's light and its bar on the Invisible, Sunburst's end of Darkness, Mass Suggestion's
+ * shape, Sunburst's end of Darkness, Mass Suggestion's
  * course of activity and its end when that is done, Enhance Ability's different ability for each target, Flesh to
  * Stone's Speed of 0 on a success and its lasting stone after the whole minute, Contagion's save when its Poisoned would
  * end and its 7 days, Befuddlement's bar on spells and the Magic action and its save every 30 days, the Dominate spells'
@@ -155,18 +161,12 @@ const RUN = new Set([
  * Barrier's Three-Quarters Cover, and Wall of Force at an angle or afloat, against Disintegrate and the Ethereal Plane.
  */
 const PARTLY = new Set([
-  "chill-touch",
-  "ray-of-frost",
-  "shocking-grasp",
-  "starry-wisp",
   "charm-person",
-  "chromatic-orb",
   "command",
   "dissonant-whispers",
   "ensnaring-strike",
   "enlarge-reduce",
   "entangle",
-  "faerie-fire",
   "feather-fall",
   "fly",
   "glyph-of-warding",
@@ -174,12 +174,10 @@ const PARTLY = new Set([
   "gust-of-wind",
   "hex",
   "hunters-mark",
-  "ice-knife",
   "jump",
   "sleep",
   "mind-spike",
   "moonbeam",
-  "shining-smite",
   "spider-climb",
   "enthrall",
   "heat-metal",

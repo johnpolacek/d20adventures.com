@@ -4,7 +4,7 @@ import type { Attack, DamageRoll } from "./attack"
 import type { Check, Roller } from "./check"
 import type { ConditionEntry, ConditionSpan } from "./condition-entry"
 import type { ModeSource } from "./conditions"
-import type { DeathRules } from "./death"
+import type { DeathRules, Fate } from "./death"
 import type { ConditionChange, Harm } from "./harm"
 import type { SaveStakes } from "./legendary-resistance"
 import type { Sheet } from "./sheet"
@@ -269,6 +269,16 @@ export type HeldRules = {
   saveBonus?: Partial<Record<AbilityId, number>>
   /** Its bearer takes no Reactions: Slow. */
   noReactions?: true
+  /** Its bearer cannot make Opportunity Attacks: Shocking Grasp. */
+  noOpportunityAttacks?: true
+  /** Its bearer cannot regain Hit Points while held: Chill Touch. */
+  noHealing?: true
+  /** Its bearer cannot benefit from the Invisible condition: Faerie Fire, Starry Wisp, Shining Smite. */
+  revealsInvisible?: true
+  /** Light shed by the spell's bearer (radius in feet): Shining Smite (5/5), Faerie Fire / Starry Wisp (0/10). */
+  light?: { bright: number; dim: number }
+  /** Turn count for an instantaneous spell whose text states a brief rider duration (Chill Touch, Ray of Frost, Shocking Grasp, Starry Wisp). */
+  turns?: number
   /** Every die of healing its bearer is given counts its most: Beacon of Hope. */
   healsMost?: true
   /** A spell it keeps off its bearer: Shield's against Magic Missile. */
@@ -380,14 +390,19 @@ export type CastContext = {
   harm: Harm[]
   facts: string[]
   /** The spell attacks made so far, in order. */
-  attacks: readonly SpellAttack[]
+  attacks: SpellAttack[]
+  d20: () => number
   roll: (sides: number) => number
+  /** Deal a damage roll to one target through its defences and 0-HP rules. */
+  hurt: (id: string, rolled: DamageRoll, amountOf?: (taken: number) => number, critical?: boolean) => { amount: number; fate?: Fate; type: string } | undefined
   /** How a character stands after harm or healing, in words for the game master. */
-  standing: (character: Castee) => string
+  standing: (character: Castee, fate?: Fate) => string
   /** The adventure's rule on death, for a spell that kills (Power Word Kill). */
   rules?: DeathRules
   /** Everyone the spell took, by id, in the order named, once those it settled are gone. */
   targets: readonly string[]
+  /** Every valid character id named by the caller before targetLimit slicing (for secondary targets like Ice Knife's burst or Chromatic Orb's leap). */
+  namedTargets: readonly string[]
   /** Everyone as the cast has left them so far. */
   everyone: () => readonly Castee[]
   /** Where its area is put on the floor, for one that stays there (`stays`): its point, and a wall's other end. */

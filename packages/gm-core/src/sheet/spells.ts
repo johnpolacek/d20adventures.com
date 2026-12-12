@@ -32,7 +32,7 @@ import { attackModesFrom, checkModesFrom, conditionName, d20Penalty, saveFailedB
 import { afterHarm, type DeathRules, type DeathSaves, enduredWords, type Fate, wardedWords, withDamage, withHealing } from "./death"
 import { deriveSheet, pickedFreeCasts, slotsAt } from "./derive"
 import { floorInPlay } from "./floor-areas"
-import { closeInfernalWound } from "./monster-effects"
+import { closeInfernalWound, isHealingBlocked } from "./monster-effects"
 import type { ConditionChange, Harm } from "./harm"
 import { hitPointsOf } from "./hit-points"
 import { itemBlocksCrits, itemIgnoresHalfCoverSpells, itemSaveModes, itemSpellDefenseModes } from "./item-effects"
@@ -48,6 +48,7 @@ import { type Cover, coverBonus, type Floor, isNear, type Point } from "./space"
 import { speciesSaveModes } from "./species-traits"
 import {
   applySpellDamageReduction,
+  cannotHealBySpell,
   deflectedHit,
   endOnOffense,
   healsMost,
@@ -780,7 +781,8 @@ export function castSpell<T extends Castee>(args: {
   // What the caster chose, of the values the spell offers, or the held effect's choice when used again, or the first.
   const pickedChoice = args.choice ?? (args.again ? heldEffect?.choice : undefined)
   const choice = rule?.choice ? (pickedChoice && rule.choice.values.includes(pickedChoice) ? pickedChoice : rule.choice.values[0]) : undefined
-  const targets = [...new Set(args.targets)].filter((id) => find(id)).slice(0, args.measured && (areaOfSpell(spell) || rule?.stays?.wall) ? rule?.count : targetLimit(spell, slot, level, caster))
+  const namedTargets = [...new Set(args.targets)].filter((id) => find(id))
+  const targets = namedTargets.slice(0, args.measured && (areaOfSpell(spell) || rule?.stays?.wall) ? rule?.count : targetLimit(spell, slot, level, caster))
   // A spell whose one taken gains no benefit from cover (Sacred Flame), and Wand of the War Mage ignoring Half Cover on spell attacks.
   const covered = (id: string, spellAttack = false) => {
     if (rule?.ignoresCover) return 0
@@ -924,10 +926,13 @@ export function castSpell<T extends Castee>(args: {
     harm,
     facts,
     attacks,
+    d20: args.d20,
     roll: args.roll,
-    standing: (character) => standing(character, undefined),
+    hurt: (id, rolled, amountOf = (taken) => taken, critical = false) => hurt(id, rolled, amountOf, critical),
+    standing: (character, fate) => standing(character, fate),
     ...(args.rules ? { rules: args.rules } : {}),
     targets: [],
+    namedTargets,
     everyone: () => characters,
     conditions,
     give,
@@ -1219,6 +1224,10 @@ export function castSpell<T extends Castee>(args: {
       // Healing in the spell's own words, in place of the data's (Revivify's return to life).
       if (rule?.heals?.(context, target)) continue
       if (target.dead) continue
+      if (isHealingBlocked(target) || cannotHealBySpell(target)) {
+        facts.push(`${target.name} cannot regain hit points.`)
+        continue
+      }
       const dice = raised(healing.dice, healing.perSlot, above)
       const most = healsMost(target) || classed.most
       const rolled = dice ? rollDamage([{ dice, type: "force" }], most ? (sides) => sides : args.roll) : undefined
@@ -1279,7 +1288,7 @@ export function castSpell<T extends Castee>(args: {
             : rule?.held?.away
               ? []
               : [caster.id]
-    const turns = span ? CONDITION_SPANS[span] : undefined
+    const turns = rule?.held?.turns ?? (span ? CONDITION_SPANS[span] : undefined)
     for (const id of taken) {
       const target = find(id)
       if (!target || target.dead) continue

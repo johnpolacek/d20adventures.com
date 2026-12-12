@@ -50,7 +50,7 @@ import { readiedOf, type ReadyTrigger, withoutReady } from "./ready"
 import { withRescueSpent } from "./save-rules"
 import { areEnemies } from "./sides"
 import { attackReach, between, type Cover, type Floor, feetBetween, moveToward, opportunityAttackers, type Point, placedOf, pushed, type Standing, sizeOf, speedOf, stopShortFor, type Watcher, within } from "./space"
-import { cannotReactBySpell, endConcentration, sanctuaryWardOf, settleConcentration, withSpellEffect } from "./spell-effects"
+import { cannotOpportunityAttackBySpell, cannotReactBySpell, endConcentration, sanctuaryWardOf, settleConcentration, withSpellEffect } from "./spell-effects"
 import { areasWalked, type RoundFact } from "./spell-rounds"
 import { type CastCost, castCost, castSpell, rollSave, spellsOf, withCastSpent } from "./spells"
 import { combatStatsOf } from "./stat-block"
@@ -126,8 +126,12 @@ export function opportunityAttacks<T extends Reactor>(args: {
         weapon: weapon.id,
         reach: meleeReachOf(other),
         hostile: areEnemies(other, mover),
-        // A class's turn effect may bar them (Open Hand Technique's Addle).
-        canReact: canReact(other) && !cannotAttack(other, mover) && !(other.turnEffects ?? []).some((effect) => turnEffectRule(effect.id)?.barsOpportunityAttacks),
+        // A class's turn effect (Open Hand Technique's Addle) or a spell (Shocking Grasp) may bar Opportunity Attacks.
+        canReact:
+          canReact(other) &&
+          !cannotAttack(other, mover) &&
+          !cannotOpportunityAttackBySpell(other) &&
+          !(other.turnEffects ?? []).some((effect) => turnEffectRule(effect.id)?.barsOpportunityAttacks),
         // Sight: Blinded, Invisible, Darkness, fog, Darkvision, Devil's Sight, Blindsight, Truesight, See Invisibility (./sight).
         seesMover: canSee(other, mover, args.everyone, args.lighting),
       },

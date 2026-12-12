@@ -8,7 +8,7 @@ import { deriveSheet } from "./derive"
 import { darknessBlocked, floorAreas, fogBlocked, inFloorArea } from "./floor-areas"
 import { shapeOf } from "./shape"
 import { between, type Point, type Standing, sizeOf, spaceOf } from "./space"
-import { spellRule } from "./spell-rules"
+import { heldRule, spellRule } from "./spell-rules"
 import type { SpellEffect } from "./turn-effect"
 
 /**
@@ -172,6 +172,17 @@ export function lightAt(point: Point | undefined, present: readonly SightCreatur
         darkLevel = Math.max(darkLevel, area.slot)
       }
     }
+    for (const character of present) {
+      if (!character.position) continue
+      for (const effect of character.spellEffects ?? []) {
+        const light = heldRule(effect.spell)?.light
+        if (!light) continue
+        const level = effect.amount ?? spellById.get(effect.spell)?.level ?? 0
+        const d = between(character.position, point)
+        if (light.bright > 0 && d <= light.bright + 1e-6) brightLevel = Math.max(brightLevel, level)
+        else if (light.dim > 0 && d <= light.dim + 1e-6) dimLevel = Math.max(dimLevel, level)
+      }
+    }
   } else if (present.length) {
     const unplaced = unplacedEffects(present)
     darkLevel = unplaced.darkLevel
@@ -286,6 +297,7 @@ export function seesInvisible(viewer: SightCreature, target: SightCreature, pres
   if (senseReaches(viewer, target, senses.blindsight)) return true
   if (hasConditionId(viewer, "blinded")) return false
   if (!seesThrough(viewer, target, present, lighting)) return false
+  if ((target.spellEffects ?? []).some((effect) => !!heldRule(effect.spell)?.revealsInvisible)) return true
   return senses.seeInvisibility || senseReaches(viewer, target, senses.truesight)
 }
 

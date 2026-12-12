@@ -219,6 +219,15 @@ export const saveBonusFor = (character: Bearer, check: Check): number => (check.
 /** Whether a character's spells keep them from taking Reactions: Slow. */
 export const cannotReactBySpell = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.noReactions)
 
+/** Whether a character's spells bar Opportunity Attacks: Shocking Grasp. */
+export const cannotOpportunityAttackBySpell = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.noOpportunityAttacks)
+
+/** Whether a character's spells bar regaining Hit Points: Chill Touch. */
+export const cannotHealBySpell = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.noHealing)
+
+/** Whether a character's spells cancel the benefits of the Invisible condition: Faerie Fire, Starry Wisp, Shining Smite. */
+export const invisibleRevealedBySpell = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.revealsInvisible)
+
 /** Whether a character's spells make every healing die count its most: Beacon of Hope. */
 export const healsMost = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.healsMost)
 

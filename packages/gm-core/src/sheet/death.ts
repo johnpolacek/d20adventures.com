@@ -13,7 +13,7 @@ import { isRegenerationStopped, regenerationOf, regenerationStopped, stopsRegene
 import { type AnsweredSave, answeredSave, auraOnSave } from "./save-rules"
 import type { Sheet } from "./sheet"
 import { enduringTraitLeft, enduringTraitOf } from "./species-traits"
-import { saveModesFromSpells, spellEffectsAtRoundStart, withDeathWardSpent } from "./spell-effects"
+import { cannotHealBySpell, saveModesFromSpells, spellEffectsAtRoundStart, withDeathWardSpent } from "./spell-effects"
 import { heldRule } from "./spell-rules"
 import type { SpellEffect, TurnEffect } from "./turn-effect"
 import { applySlotEvent, slotOf, type TurnSlotFlags, withSlot } from "./turn-slot"
@@ -160,7 +160,7 @@ export function withHealing<T extends Mortal>(character: T, amount: number): T {
   if (!hitPoints) throw new Error(`${character.name ?? "A character"} has no sheet or stat block, so no hit points`)
   const healing = Math.max(0, Math.round(amount))
   if (isDead(character) || healing === 0) return character
-  if (isHealingBlocked(character)) return character
+  if (isHealingBlocked(character) || cannotHealBySpell(character)) return character
   if (hitPoints.current > 0) return at(character, hitPoints.current + healing)
   // A dying hero's turn this round was their Death Saving Throw, asked for as it began. Healed before it, they are not
   // dying and owe no save, and take their turn as anyone does: Milos's Healing Word brought Lyra up in the warehouse,

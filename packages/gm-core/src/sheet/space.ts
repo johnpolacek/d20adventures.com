@@ -150,12 +150,12 @@ export function speedOf(character: Roller): number | undefined {
   const bonus = spellSpeedBonus(character)
   const fly = spellFlySpeed(character) ?? 0
   const shape = shapeOf(character)
-  if (shape) return Math.max(shape.speed.walk + bonus, shape.speed.fly ?? 0, fly)
+  if (shape) return Math.max(0, shape.speed.walk + bonus, shape.speed.fly ?? 0, fly)
   // A feature may give a Speed beyond their own while it lasts (Dragon Wings' Fly Speed), by ./late-rules.
-  if (character.sheet) return Math.max(deriveSheet(character.sheet).speed + bonus, featureSpeed(character) ?? 0, fly)
+  if (character.sheet) return Math.max(0, deriveSheet(character.sheet).speed + bonus, featureSpeed(character) ?? 0, fly)
   if (character.type !== "npc") return undefined
   const walk = blockOf(character)?.speed.walk
-  return walk === undefined ? (fly || undefined) : Math.max(walk + bonus, fly)
+  return walk === undefined ? (fly || undefined) : Math.max(0, walk + bonus, fly)
 }
 
 /**
