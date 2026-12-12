@@ -1,4 +1,5 @@
-import type { NarratorClip, NarratorEngine, NarratorVoice } from "./narrator"
+import type { NarratorClip, NarratorEngine } from "./narrator"
+import type { KokoroVoiceId } from "./voices"
 
 // The narrator for a guest in a hosted game: the host's app says each sentence in the host's voice and sends it to the
 // website, and the guest plays the same clip. Nothing is made or downloaded on the guest's machine. A clip is found by
@@ -79,7 +80,7 @@ export function hostedNarrator(
   let relayed = false
   return {
     load: async () => {},
-    say: async (text: string, voice: NarratorVoice, signal?: AbortSignal) => {
+    say: async (text: string, voice: KokoroVoiceId, signal?: AbortSignal) => {
       const key = await clipKey(voice, text)
       const until = now() + WAIT_MS
       for (;;) {

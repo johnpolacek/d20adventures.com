@@ -1,7 +1,8 @@
 import { storyParagraphs } from "@d20/gm-core/story/render"
-import { narrationClips, narratorAvailable, spokenGender } from "@d20/ui/sound/narrator"
+import { type NarratorVoice, narrationClips, narratorAvailable } from "@d20/ui/sound/narrator"
 import { clipKey, wavOf } from "@d20/ui/sound/narrator-hosted"
 import { useNarratorVoice } from "@d20/ui/sound/use-narrator"
+import { assignCastVoices, voiceForCharacter } from "@d20/ui/sound/voices"
 import { useEffect } from "react"
 import type { Save } from "../runtime/store"
 import { host } from "./bridge"
@@ -24,13 +25,17 @@ function base64(bytes: Uint8Array) {
 }
 
 // The paragraphs the play view reads aloud: not a roll, a class feature or a player's own words.
-function readAloud(turn: Turn) {
+function readAloud(turn: Turn, narratorVoice: NarratorVoice) {
+  const castVoices = assignCastVoices(turn.characters, narratorVoice)
   return storyParagraphs(turn.story).flatMap((p) => {
     const kind = p.beats[0]?.kind
     if (kind === "reply" || kind === "roll" || kind === "feature") return []
     const line = p.beats.find((b) => b.kind === "line")
-    const who = line?.kind === "line" ? turn.characters.find((c) => c.id === line.speaker) : undefined
-    return [{ text: p.text, speaker: who ? spokenGender(who) : undefined }]
+    const speaker =
+      line?.kind === "line"
+        ? (castVoices.get(line.speaker) ?? voiceForCharacter({ characterId: line.speaker, narratorVoice, castVoices }))
+        : undefined
+    return [{ text: p.text, speaker }]
   })
 }
 
@@ -45,7 +50,7 @@ export function useHostedVoice(adventureId: string | null, turn: Turn | null | u
   useEffect(() => {
     const signal = queue.enter(adventureId && turnId && voice && on ? `${adventureId}|${turnId}|${voice}` : null)
     if (!signal || !adventureId || !turn || !voice) return
-    for (const paragraph of readAloud(turn)) {
+    for (const paragraph of readAloud(turn, voice)) {
       for (const piece of narrationClips(paragraph.text, voice, paragraph.speaker)) {
         queue.add(signal, async (signal) => {
           const key = await clipKey(piece.voice, piece.text)

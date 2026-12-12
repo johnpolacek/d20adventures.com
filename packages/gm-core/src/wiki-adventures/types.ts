@@ -29,6 +29,7 @@ export const validationFindingCodes = [
   "character.sheet.invalid",
   "character.rules.missing",
   "character.rules.invalid",
+  "character.voice.invalid",
   "asset.url.invalid",
   "asset.url.unapproved",
   "link.target.missing",

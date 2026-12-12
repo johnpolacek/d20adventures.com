@@ -29,10 +29,11 @@ import { LevelGained } from "@d20/ui/stage/level-gained"
 import { MerchantSheet } from "@d20/ui/stage/merchant-sheet"
 import { PartyPackPanel } from "@d20/ui/stage/party-pack"
 import { CityMapInset, CityMapPanel } from "@d20/ui/stage/city-map"
-import { NARRATOR_VOICES, narratorAvailable, sentenceOf, setNarratorNames, setNarratorVoice, spokenGender, voiceIsHosts } from "@d20/ui/sound/narrator"
+import { NARRATOR_VOICES, type SpeakerVoice, narratorAvailable, sentenceOf, setNarratorNames, setNarratorVoice, voiceIsHosts } from "@d20/ui/sound/narrator"
 import { setSoundOn, soundOn } from "@d20/ui/sound/settings"
 import { withCharacters } from "@d20/ui/sound/pronunciations"
 import { useNarrator, useNarratorVoice } from "@d20/ui/sound/use-narrator"
+import { assignCastVoices, voiceForCharacter } from "@d20/ui/sound/voices"
 import { useStageSound } from "@d20/ui/sound/use-stage-sound"
 import { EndingRating, FeedbackButton, FeedbackPanel, type FeedbackStart } from "@d20/ui/stage/feedback"
 import { IconButton, Pill, panel, StageHud, useCompact } from "@d20/ui/stage/hud"
@@ -596,11 +597,30 @@ export function StagePlay(props: {
   }, [plan, characterNames])
   const nextParagraph = nextReadable(relevant, paragraph + 1, text.length)
   const nextWords = nextParagraph < 0 || paragraphs[nextParagraph]?.roll || paragraphs[nextParagraph]?.feature ? undefined : text[nextParagraph]
-  // Whoever is quoted in a paragraph, whose words a narrator of the other gender hands to a voice of theirs.
-  const speakerOf = (at: number) => {
+  // Each speaking character keeps their own Kokoro voice (authored, player-chosen, or deterministically assigned).
+  const castVoices = useMemo(
+    () => (narratorVoice ? assignCastVoices(turn?.characters ?? [], narratorVoice) : undefined),
+    [turn?.characters, narratorVoice]
+  )
+  const speakerOf = (at: number): SpeakerVoice => {
+    if (!narratorVoice) return undefined
     const line = paragraphs[at]?.beats.find((b) => b.kind === "line")
-    const c = line?.kind === "line" ? (turn?.characters.find((c) => c.id === line.speaker) ?? before?.characters.find((c) => c.id === line.speaker)) : undefined
-    return c ? spokenGender(c) : undefined
+    if (line?.kind !== "line") return undefined
+    const assigned = castVoices?.get(line.speaker)
+    if (assigned) return assigned
+    const fallback = before?.characters.find((c) => c.id === line.speaker)
+    return voiceForCharacter({
+      characterId: line.speaker,
+      name: fallback?.name,
+      gender: fallback?.gender,
+      archetype: fallback?.archetype,
+      appearance: fallback?.appearance,
+      personality: fallback?.personality,
+      background: fallback?.background,
+      explicitVoice: fallback?.voice,
+      narratorVoice,
+      castVoices,
+    })
   }
   const voiced = useNarrator({
     key: `${turn?._id}:${paragraph}`,

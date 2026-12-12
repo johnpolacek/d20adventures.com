@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { createSpeaking, type NarratorClip, type SpeakRuntime, upsample2x } from "./narrator"
+import { createSpeaking, narrationClips, type NarratorClip, type SpeakRuntime, upsample2x, voiceFor } from "./narrator"
+import { assignCastVoices, type KokoroVoiceId } from "./voices"
 
 function createMockRuntime(
   synthesize: SpeakRuntime["synthesize"],
@@ -233,4 +234,72 @@ test("createSpeaking upsamples 24 kHz clips to 48 kHz when the AudioContext runs
   await new Promise((r) => setTimeout(r, 15))
   assert.deepEqual(created, { length: 4800, rate: 48000 })
   sp.stop()
+})
+
+test("multi-speaker dialogue routes each character's quoted lines to their own consistent voice while narration stays in the narrator voice", async () => {
+  const narratorVoice: KokoroVoiceId = "bf_emma"
+  const cast = [
+    { id: "garlan", name: "Captain Garlan", gender: "male", archetype: "Fighter" },
+    { id: "elara", name: "Elara", gender: "female", archetype: "Wizard", voice: "bf_isabella" },
+    { id: "mira", name: "Mira", gender: "female", archetype: "Rogue" },
+  ]
+  const castVoices = assignCastVoices(cast, narratorVoice)
+  const garlanVoice = castVoices.get("garlan")!
+  const elaraVoice = castVoices.get("elara")!
+  const miraVoice = castVoices.get("mira")!
+
+  assert.equal(elaraVoice, "bf_isabella")
+  assert.notEqual(garlanVoice, narratorVoice)
+  assert.notEqual(miraVoice, narratorVoice)
+  assert.notEqual(elaraVoice, miraVoice)
+  assert.notEqual(garlanVoice, elaraVoice)
+
+  // Verify createSpeaking routes unquoted narration to narratorVoice and quoted speech to each speaker's voice.
+  const calls: Array<{ text: string; voice: KokoroVoiceId }> = []
+  const mock = createMockRuntime((text, voice) => {
+    calls.push({ text, voice })
+    return Promise.resolve({ audio: new Float32Array(1200), rate: 24000 })
+  })
+
+  const sp1 = createSpeaking('Garlan raises his lantern toward the gate. "Hold fast and keep your blades ready."', narratorVoice, mock.runtime, undefined, garlanVoice)
+  assert.ok(sp1)
+  sp1.stop()
+
+  const sp2 = createSpeaking('Elara traces a glowing rune in the air. "The seal has already been broken."', narratorVoice, mock.runtime, undefined, elaraVoice)
+  assert.ok(sp2)
+  sp2.stop()
+
+  const sp3 = createSpeaking('"I found fresh bootprints by the cellar door."', narratorVoice, mock.runtime, undefined, miraVoice)
+  assert.ok(sp3)
+  sp3.stop()
+
+  // Garlan speaks again in a later turn: must reuse the exact same voice.
+  const sp4 = createSpeaking('Garlan nods grimly. "Then we move now."', narratorVoice, mock.runtime, undefined, garlanVoice)
+  assert.ok(sp4)
+  sp4.stop()
+
+  assert.deepEqual(calls, [
+    { text: "Garlan raises his lantern toward the gate.", voice: "bf_emma" },
+    { text: "Hold fast and keep your blades ready.", voice: garlanVoice },
+    { text: "Elara traces a glowing rune in the air.", voice: "bf_emma" },
+    { text: "The seal has already been broken.", voice: "bf_isabella" },
+    { text: "I found fresh bootprints by the cellar door.", voice: miraVoice },
+    { text: "Garlan nods grimly.", voice: "bf_emma" },
+    { text: "Then we move now.", voice: garlanVoice },
+  ])
+
+  // narrationClips splits the same way for hosted multiplayer parity.
+  const clips = narrationClips('Elara whispers softly. "Follow my light."', narratorVoice, elaraVoice)
+  assert.deepEqual(
+    clips.map((c) => ({ text: c.text, voice: c.voice })),
+    [
+      { text: "Elara whispers softly.", voice: "bf_emma" },
+      { text: "Follow my light.", voice: "bf_isabella" },
+    ]
+  )
+
+  // Legacy gender-only voiceFor still falls back to narrator counterpart.
+  assert.equal(voiceFor("bf_emma", "male"), "bm_george")
+  assert.equal(voiceFor("bf_emma", "female"), "bf_emma")
+  assert.equal(voiceFor("bf_emma", "am_fenrir"), "am_fenrir")
 })

@@ -4,6 +4,7 @@ import { type Arrival, arrivalSchema, draftHeroConcept, type HeroConcept, playab
 import { allowsHero, buildHero, expandedCharacterOptions, heroMakingSchema, makeHero, withStoryOf } from "@d20/gm-core/character/hero-make"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { type PCTemplate, pcTemplateSchema } from "@d20/gm-core/types/character"
+import { isKokoroVoice } from "@d20/ui/sound/voices"
 import { z } from "zod"
 import { STOCK_FIGURES } from "../src/figures"
 import type { Pack, Packs } from "./game"
@@ -17,6 +18,7 @@ export type { Arrival }
 export const heroSchema = pcTemplateSchema.extend({
   id: z.string().regex(/^hero-[a-z0-9-]{4,40}$/),
   figure: z.string().refine((id) => id in STOCK_FIGURES, "Unknown figure."),
+  voice: z.string().refine((id): boolean => isKokoroVoice(id), "Unknown voice.").optional(),
   painted: z.boolean().optional(),
   arrivals: z.record(z.string().max(100), arrivalSchema).optional(),
 })
@@ -66,6 +68,7 @@ export const heroCommandSchema = z.discriminatedUnion("kind", [
       model: gmModelSchema,
       name: text(80).min(1),
       gender: text(40).optional(),
+      voice: z.string().refine((id): boolean => isKokoroVoice(id), "Unknown voice.").optional(),
       idea: text(1200).optional(),
       people: text(40).optional(),
       adventure: text(100).optional(),

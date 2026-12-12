@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
-import { type NarratorVoice, type Speaking, type Spoken, narratorReady, narratorVoice, onNarratorChange, prepareNarration, speak, warmNarrator } from "./narrator"
+import { type NarratorVoice, type SpeakerVoice, type Speaking, narratorReady, narratorVoice, onNarratorChange, prepareNarration, speak, warmNarrator } from "./narrator"
 
 export function useNarratorVoice(): NarratorVoice | null {
   return useSyncExternalStore(onNarratorChange, narratorVoice, () => null)
@@ -15,10 +15,10 @@ export type Heard = Narrated & { progress: () => number }
 // Reads the paragraph on screen aloud, and readies the next one. "waiting" until its first words are heard, as a
 // sentence can take a moment to make, then "speaking" with the sentence being heard, by its place in sentences(text),
 // and "done" once they all have. "off" when nothing is read: the narrator is off, there is no sound, or the voice is
-// still loading, in which case reading starts with the first paragraph after it has. `speaker` and `nextSpeaker` are the
-// genders of whoever is quoted in each, whose words are said in a voice for them. `paused` holds the words where they
-// are, and they go on from there once it is let go.
-export function useNarrator({ key, text, next, on, speaker, nextSpeaker, paused = false }: { key: string; text: string | undefined; next?: string; on: boolean; speaker?: Spoken; nextSpeaker?: Spoken; paused?: boolean }): Heard {
+// still loading, in which case reading starts with the first paragraph after it has. `speaker` and `nextSpeaker` are
+// the resolved voice ids (or legacy gender cues) of whoever is quoted in each, whose words are said in their voice.
+// `paused` holds the words where they are, and they go on from there once it is let go.
+export function useNarrator({ key, text, next, on, speaker, nextSpeaker, paused = false }: { key: string; text: string | undefined; next?: string; on: boolean; speaker?: SpeakerVoice; nextSpeaker?: SpeakerVoice; paused?: boolean }): Heard {
   const voice = useNarratorVoice()
   const ready = useSyncExternalStore(onNarratorChange, narratorReady, () => false)
   const [heard, setHeard] = useState<{ key: string } & Narrated>({ key: "", status: "off", sentence: -1 })

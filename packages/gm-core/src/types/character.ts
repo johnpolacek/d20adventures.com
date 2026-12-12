@@ -84,6 +84,8 @@ export const baseCharacterSchema = z.object({
   archetype: z.string(),
   race: z.string(),
   gender: z.string().optional(),
+  // Optional Kokoro TTS voice id (e.g. "bf_isabella", "am_fenrir") authored on an NPC/premade or chosen for a hero.
+  voice: z.string().optional(),
   // The people of Myr a hero comes from, by id (../character/peoples): "valkaran". Flavor only.
   people: z.string().optional(),
   appearance: z.string(),
@@ -214,6 +216,7 @@ export type Character = z.infer<typeof characterSchema>
 export const baseCharacterGenerationSchema = baseCharacterSchema.omit({
   id: true,
   image: true,
+  voice: true,
   sheet: true,
   hitPoints: true,
   deathSaves: true,

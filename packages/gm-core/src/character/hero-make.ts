@@ -47,7 +47,7 @@ export const allowsHero = (options: { races: string[]; archetypes: string[] } | 
 }
 
 /** A hero as made: their rules, the words read off them, and the story written to fit. */
-export type MadeHero = HeroStory & HeroBuild["record"] & { name: string; gender?: string; people?: string; sheet: Sheet }
+export type MadeHero = HeroStory & HeroBuild["record"] & { name: string; gender?: string; voice?: string; people?: string; sheet: Sheet }
 
 /**
  * Builds a hero from the player's choices and has the game master write their story, and their arrival where the
@@ -55,7 +55,7 @@ export type MadeHero = HeroStory & HeroBuild["record"] & { name: string; gender?
  */
 export async function makeHero(
   llm: Llm,
-  who: { name: string; gender?: string; idea?: string; people?: string },
+  who: { name: string; gender?: string; voice?: string; idea?: string; people?: string },
   making: HeroMaking,
   adventure?: HeroAdventure,
   hook?: string
@@ -70,7 +70,18 @@ export async function makeHero(
     adventure,
     hook
   )
-  return { hero: { ...story, ...record, name: who.name, ...(who.gender ? { gender: who.gender } : {}), ...(who.people ? { people: who.people } : {}), sheet }, ...(arrival ? { arrival } : {}) }
+  return {
+    hero: {
+      ...story,
+      ...record,
+      name: who.name,
+      ...(who.gender ? { gender: who.gender } : {}),
+      ...(who.voice ? { voice: who.voice } : {}),
+      ...(who.people ? { people: who.people } : {}),
+      sheet,
+    },
+    ...(arrival ? { arrival } : {}),
+  }
 }
 
 const STORY = ["name", "gender", "appearance", "personality", "background", "motivation", "behavior"] as const
@@ -78,7 +89,12 @@ const STORY = ["name", "gender", "appearance", "personality", "background", "mot
  * A stored hero with the story of an edit. Their rules, and the race, class, scores, skills and gear read off them,
  * stay as stored: levels change those, never an edit.
  */
-export function withStoryOf<T extends object>(stored: T, edited: Partial<Record<(typeof STORY)[number], string>>): T {
+export function withStoryOf<T extends object>(stored: T, edited: Partial<Record<(typeof STORY)[number], string>> & { voice?: string }): T {
   const story = Object.fromEntries(STORY.flatMap((key) => (typeof edited[key] === "string" ? [[key, edited[key]]] : [])))
-  return { ...stored, ...story }
+  const next = { ...stored, ...story } as T & { voice?: string }
+  if ("voice" in edited) {
+    if (edited.voice) next.voice = edited.voice
+    else delete next.voice
+  }
+  return next
 }
