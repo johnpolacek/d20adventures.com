@@ -4,6 +4,7 @@ import { isDead } from "../utils/turn-actors"
 import { actionId, type DamagePart, damageTaken, defensesOf, rollDamage } from "./attack"
 import { conditionName, hasCondition, withCondition, withoutCondition } from "./conditions"
 import { afterHarm, type DeathRules, killed, withDamage, withHealing } from "./death"
+import { adjustSaveDcForDifficulty, type DifficultyMode } from "./difficulty"
 import { shovedTo } from "./floor-areas"
 import type { ConditionChange, Harm } from "./harm"
 import { hitPointsOf, withHitPoints } from "./hit-points"
@@ -1024,6 +1025,7 @@ export function executeSpecialBlockAction<T extends Acting>(args: {
   d20: () => number
   roll: (sides: number) => number
   rules?: DeathRules
+  difficulty?: DifficultyMode
 }): Cast<T> & { problem?: string; name: string } {
   let characters = [...args.characters]
   const actor = characters.find((c) => c.id === args.actorId)
@@ -1045,6 +1047,7 @@ export function executeSpecialBlockAction<T extends Acting>(args: {
       return { characters, targets: [], saves, harm, conditions, facts, problem: `${actor.name} has already used all 3 Roars until a Long Rest.`, name: action.name }
     }
     const stage = action.special.stages[used]!
+    const stageDc = adjustSaveDcForDifficulty(stage.dc, actor, args.difficulty)
     const targets = [...new Set(args.targets)].filter((id) => {
       if (id === actor.id) return false
       const t = find(id)
@@ -1056,7 +1059,7 @@ export function executeSpecialBlockAction<T extends Acting>(args: {
       const thrown = rollSave({
         target,
         ability: stage.ability,
-        dc: stage.dc,
+        dc: stageDc,
         d20: args.d20,
         roll: args.roll,
         characters,
@@ -1080,9 +1083,9 @@ export function executeSpecialBlockAction<T extends Acting>(args: {
         const struck = withDamage(shielded.target, shielded.amount, { rules: args.rules, types: typesTaken(rolled, defenses) })
         put(afterHarm(struck.character))
         harm.push({ target: id, kind: "damage", dice: rolled.parts[0]?.dice ?? [], sides: rolled.parts[0]?.sides, bonus: 0, type: rolled.parts[0]?.type, amount: shielded.amount })
-        facts.push(`${target.name} ${thrown.success ? "SUCCEEDS on" : "FAILS"} the ${stage.ability.toUpperCase()} save against ${actor.name}'s Roar #${used + 1} (${thrown.total} vs DC ${stage.dc}) and takes ${shielded.amount} ${rolled.parts[0]?.type ?? ""} damage.`)
+        facts.push(`${target.name} ${thrown.success ? "SUCCEEDS on" : "FAILS"} the ${stage.ability.toUpperCase()} save against ${actor.name}'s Roar #${used + 1} (${thrown.total} vs DC ${stageDc}) and takes ${shielded.amount} ${rolled.parts[0]?.type ?? ""} damage.`)
       } else {
-        facts.push(`${target.name} ${thrown.success ? "SUCCEEDS on" : "FAILS"} the ${stage.ability.toUpperCase()} save against ${actor.name}'s Roar #${used + 1} (${thrown.total} vs DC ${stage.dc}).`)
+        facts.push(`${target.name} ${thrown.success ? "SUCCEEDS on" : "FAILS"} the ${stage.ability.toUpperCase()} save against ${actor.name}'s Roar #${used + 1} (${thrown.total} vs DC ${stageDc}).`)
       }
       if (!thrown.success && !find(id).dead) {
         const given = withCondition(find(id), { id: stage.condition, source: actor.id, span: "damage" in stage ? "turn" : "minute" }, { acted: !!find(id).isComplete, present: characters })
@@ -1090,7 +1093,7 @@ export function executeSpecialBlockAction<T extends Acting>(args: {
           let next = afterHarm(given.character)
           if ("repeats" in stage && stage.repeats) {
             next = upsertTurnEffect(next, {
-              id: encodeRepeatSave({ ability: stage.ability, dc: stage.dc, conditions: [stage.condition], rounds: 10, damage: [], flags: "" }),
+              id: encodeRepeatSave({ ability: stage.ability, dc: stageDc, conditions: [stage.condition], rounds: 10, damage: [], flags: "" }),
               by: actor.id,
               turns: 2,
             })

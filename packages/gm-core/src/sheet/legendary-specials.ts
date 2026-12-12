@@ -4,6 +4,7 @@ import { isDead } from "../utils/turn-actors"
 import { damageTaken, defensesOf } from "./attack"
 import { hasCondition, withCondition } from "./conditions"
 import { afterHarm, type DeathRules, withDamage, withHealing } from "./death"
+import { adjustSaveDcForDifficulty } from "./difficulty"
 import { takeMove } from "./moves"
 import type { EncounterFloor } from "./placement"
 import { sameSide } from "./sides"
@@ -254,13 +255,14 @@ export function executeLegendarySpecial<T extends SpecialLegend>(args: {
       const dmgDef = ref.damage?.[0]
       if (saveDef && typeof saveDef.dc === "number" && dmgDef?.dice && dmgDef.type) {
         const live = find(target.id)
-        const save = rollSave({ target: live, ability: saveDef.ability, dc: saveDef.dc, d20: args.d20, roll: args.roll, characters })
+        const dc = adjustSaveDcForDifficulty(saveDef.dc, legend)
+        const save = rollSave({ target: live, ability: saveDef.ability, dc, d20: args.d20, roll: args.roll, characters })
         const raw = parseDiceTotal(dmgDef.dice, args.roll)
         const rolled = save.success ? (saveDef.halfOnSuccess ? Math.floor(raw / 2) : 0) : raw
         const taken = rolled > 0 ? damageTaken({ parts: [{ type: dmgDef.type as DamageTypeId, dice: [rolled], bonus: 0, total: rolled }], total: rolled }, defensesOf(live)) : 0
         if (taken > 0) put(afterHarm(withDamage(live, taken, { rules: args.rules, types: [dmgDef.type as DamageTypeId] }).character))
         facts.push(
-          `${legend.name} uses ${ref.name}: ${live.name} ${save.success ? "succeeds on" : "fails"} the DC ${saveDef.dc} ${saveDef.ability.toUpperCase()} save (${save.total}) and takes ${taken} ${dmgDef.type} damage.`
+          `${legend.name} uses ${ref.name}: ${live.name} ${save.success ? "succeeds on" : "fails"} the DC ${dc} ${saveDef.ability.toUpperCase()} save (${save.total}) and takes ${taken} ${dmgDef.type} damage.`
         )
       }
     }
@@ -373,18 +375,19 @@ export function executeLegendarySpecial<T extends SpecialLegend>(args: {
   const targets = special.area ? inRange : inRange.slice(0, 1)
   const rawDamage = special.damage ? parseDiceTotal(special.damage.dice, args.roll) : 0
 
+  const specialDc = adjustSaveDcForDifficulty(special.dc, legend)
   for (const enemy of targets) {
     const live = find(enemy.id)
     const save = rollSave({
       target: live,
       ability: special.ability,
-      dc: special.dc,
+      dc: specialDc,
       d20: args.d20,
       roll: args.roll,
       characters,
     })
     if (save.success) {
-      facts.push(`${live.name} succeeds on the DC ${special.dc} ${special.ability.toUpperCase()} save (${save.total}).`)
+      facts.push(`${live.name} succeeds on the DC ${specialDc} ${special.ability.toUpperCase()} save (${save.total}).`)
       continue
     }
     let after = live
@@ -440,7 +443,7 @@ export function executeLegendarySpecial<T extends SpecialLegend>(args: {
     }
     put(after)
     const dmgWords = special.damage ? ` takes ${taken} ${special.damage.type} damage` : ""
-    facts.push(`${live.name} fails the DC ${special.dc} ${special.ability.toUpperCase()} save (${save.total})${dmgWords}${riderNote}.`)
+    facts.push(`${live.name} fails the DC ${specialDc} ${special.ability.toUpperCase()} save (${save.total})${dmgWords}${riderNote}.`)
   }
 
   let moved: number | undefined

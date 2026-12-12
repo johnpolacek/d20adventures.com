@@ -2,9 +2,12 @@ import { type AbilityId, type ConditionId, conditionIdSchema, type DamageTypeId,
 import type { StoryBeat, StoryBy } from "../story/beats"
 import type { WorldStateEffects } from "../story/world-state"
 import { isDead, isDown, isIncapacitated, hasFled } from "../utils/turn-actors"
+import { damageTaken, defensesOf, rollDamage } from "./attack"
 import type { Check, CheckResult, Roller } from "./check"
 import { checkName } from "./check"
 import { formatCopper } from "./coins"
+import { afterHarm, withDamage } from "./death"
+import { adjustHazardDcForDifficulty, type DifficultyMode } from "./difficulty"
 import type { ConditionChange } from "./harm"
 import { applyStakes } from "./harm"
 import {
@@ -24,6 +27,8 @@ import {
   trapStatusOf,
 } from "./hazards-state"
 import { type Hider, passivePerception } from "./hiding"
+import { typesTaken } from "./monster-traits"
+import { damageOnSave } from "./save-rules"
 import type { OwnedItem, PackEntry, Sheet } from "./sheet"
 import type { Lighting } from "./sight"
 import { type Castee, rollSave } from "./spells"
@@ -280,8 +285,10 @@ export function evaluateHazardAction(args: {
   hazardId: string
   action: HazardActionKind
   skillHint?: DetectSkill
+  difficulty?: DifficultyMode
 }): HazardEvaluation | undefined {
   const { encounterId, encounter, character, hazardId, action } = args
+  const dcFor = (dc: number) => adjustHazardDcForDifficulty(dc, args.difficulty)
   if (!encounter) return undefined
   const state = normalizeHazardState(args.state)
   const actorName = character.name ?? "They"
@@ -318,7 +325,7 @@ export function evaluateHazardAction(args: {
           return {
             kind: "roll",
             check: saveCheck,
-            dc: trap.effect.dc,
+            dc: dcFor(trap.effect.dc),
             rollType: `${checkName(saveCheck)} (${trap.label})`,
             stakes: stakeFromTrap(trap, character.id),
             hazard: { kind: "trap-spring", id: trap.id, action: "spring" },
@@ -341,7 +348,7 @@ export function evaluateHazardAction(args: {
       return {
         kind: "roll",
         check,
-        dc: lock.dc,
+        dc: dcFor(lock.dc),
         rollType: `${checkName(check)} — ${lock.label}`,
         hazard: { kind: "lock", id: lock.id, action: "pick" },
       }
@@ -360,7 +367,7 @@ export function evaluateHazardAction(args: {
       return {
         kind: "roll",
         check,
-        dc: lock.forceDc,
+        dc: dcFor(lock.forceDc),
         rollType: `Athletics — Force ${lock.label}`,
         hazard: { kind: "lock", id: lock.id, action: "force" },
       }
@@ -379,7 +386,7 @@ export function evaluateHazardAction(args: {
       return {
         kind: "roll",
         check,
-        dc: trap.detectDc,
+        dc: dcFor(trap.detectDc),
         rollType: checkName(check),
         hazard: { kind: "trap", id: trap.id, action: "detect" },
       }
@@ -413,7 +420,7 @@ export function evaluateHazardAction(args: {
         return {
           kind: "roll",
           check,
-          dc: trap.disarmDc,
+          dc: dcFor(trap.disarmDc),
           rollType: `${checkName(check)} — Disarm ${trap.label}`,
           hazard: { kind: "trap", id: trap.id, action: "disarm" },
         }
@@ -422,7 +429,7 @@ export function evaluateHazardAction(args: {
       return {
         kind: "roll",
         check,
-        dc: trap.disarmDc,
+        dc: dcFor(trap.disarmDc),
         rollType: `Sleight of Hand — Disarm ${trap.label}`,
         hazard: { kind: "trap", id: trap.id, action: "disarm" },
       }
@@ -439,7 +446,7 @@ export function evaluateHazardAction(args: {
     return {
       kind: "roll",
       check,
-      dc: secret.detectDc,
+      dc: dcFor(secret.detectDc),
       rollType: checkName(check),
       hazard: { kind: "secret", id: secret.id, action: "detect" },
     }
@@ -460,6 +467,7 @@ export function springTrap<T extends HazardCharacter>(args: {
   state?: Partial<HazardRuntimeState>
   d20: () => number
   roll: (sides: number) => number
+  difficulty?: DifficultyMode
 }): {
   characters: T[]
   state: HazardRuntimeState
@@ -474,14 +482,18 @@ export function springTrap<T extends HazardCharacter>(args: {
   let characters = [...args.allCharacters]
   const facts: string[] = [`${args.trap.label} springs!`]
   const conditions: ConditionChange[] = []
+  const trapDc = adjustHazardDcForDifficulty(args.trap.effect.dc, args.difficulty)
+  const saveAbility = args.trap.effect.save as AbilityId
+  const parsedDmgType = args.trap.effect.damage ? damageTypeIdSchema.safeParse(args.trap.effect.damage.type.toLowerCase()) : undefined
+  const dmgType: DamageTypeId = parsedDmgType?.success ? (parsedDmgType.data as DamageTypeId) : "bludgeoning"
 
   for (const target of args.targets) {
     if (isDead(target) || hasFled(target)) continue
     const live = characters.find((c) => c.id === target.id) ?? target
     const thrown = rollSave({
       target: live as unknown as Castee,
-      ability: args.trap.effect.save as AbilityId,
-      dc: args.trap.effect.dc,
+      ability: saveAbility,
+      dc: trapDc,
       d20: args.d20,
       roll: args.roll,
       characters: characters as unknown as Castee[],
@@ -492,44 +504,39 @@ export function springTrap<T extends HazardCharacter>(args: {
       ...(!(args.trap.detectMagic || args.trap.disarmSpell) ? { magical: false as const } : {}),
     })
     const success = thrown.success || Boolean(thrown.legendary)
-    const stakes = stakeFromTrap(args.trap, live.id)
-    if (!success && stakes.length) {
+    const half = Boolean(args.trap.effect.damage?.halfOnSuccess)
+    const damageSpec = args.trap.effect.damage
+    const rolled = damageSpec && (!success || half) ? rollDamage([{ dice: damageSpec.dice, type: dmgType }], args.roll) : undefined
+    const defenses = rolled ? defensesOf(live) : undefined
+    const settled = rolled && defenses ? damageOnSave(live, { ability: saveAbility, success, half }, damageTaken(rolled, defenses)) : undefined
+    const dmgTaken = settled?.amount ?? 0
+    if (dmgTaken > 0 && rolled && defenses) {
+      const struck = withDamage(live as unknown as Parameters<typeof withDamage>[0], dmgTaken, { types: typesTaken(rolled, defenses) })
+      characters = characters.map((c) => (c.id === live.id ? (afterHarm(struck.character) as T) : c))
+    }
+    const conditionStakes = !success ? stakeFromTrap(args.trap, live.id).filter((s) => s.kind !== "damage") : []
+    let condFacts: string[] = []
+    if (conditionStakes.length) {
       const applied = applyStakes({
         characters: characters as unknown as Parameters<typeof applyStakes>[0]["characters"],
-        stakes,
+        stakes: conditionStakes,
         outcome: "failure",
         roll: args.roll,
       })
       characters = applied.characters as unknown as T[]
       conditions.push(...applied.conditions)
-      facts.push(
-        `${live.name} fails the ${checkName({ kind: "save", ability: args.trap.effect.save })} (${thrown.total} vs DC ${args.trap.effect.dc}). ${applied.facts.join(" ")}`
-      )
-    } else if (success && args.trap.effect.damage?.halfOnSuccess) {
-      const halfStakes: Stake[] = [
-        {
-          on: "success",
-          target: live.id,
-          kind: "damage",
-          dice: args.trap.effect.damage.dice,
-          ...(damageTypeIdSchema.safeParse(args.trap.effect.damage.type.toLowerCase()).success
-            ? { type: args.trap.effect.damage.type.toLowerCase() as DamageTypeId }
-            : {}),
-        },
-      ]
-      // Roll damage and halve on successful save.
-      const applied = applyStakes({
-        characters: characters as unknown as Parameters<typeof applyStakes>[0]["characters"],
-        stakes: halfStakes,
-        outcome: "success",
-        roll: (sides) => Math.max(1, Math.floor(args.roll(sides) / 2)),
-      })
-      characters = applied.characters as unknown as T[]
-      facts.push(
-        `${live.name} succeeds on the ${checkName({ kind: "save", ability: args.trap.effect.save })} (${thrown.total} vs DC ${args.trap.effect.dc}) and takes half damage. ${applied.facts.join(" ")}`
-      )
+      condFacts = applied.facts
+    }
+    const dmgWords = dmgTaken > 0 ? `${live.name} takes ${dmgTaken} ${dmgType} damage${settled?.evaded ? ` (halved by ${settled.evaded})` : ""}.` : ""
+    const tail = [dmgWords, ...condFacts].filter(Boolean).join(" ")
+    if (!success) {
+      facts.push(`${live.name} fails the ${checkName({ kind: "save", ability: saveAbility })} (${thrown.total} vs DC ${trapDc}).${tail ? ` ${tail}` : ""}`)
+    } else if (half && dmgTaken > 0) {
+      facts.push(`${live.name} succeeds on the ${checkName({ kind: "save", ability: saveAbility })} (${thrown.total} vs DC ${trapDc}) and takes half damage. ${tail}`)
     } else {
-      facts.push(`${live.name} succeeds on the ${checkName({ kind: "save", ability: args.trap.effect.save })} (${thrown.total} vs DC ${args.trap.effect.dc}) and avoids the harm.`)
+      facts.push(
+        `${live.name} succeeds on the ${checkName({ kind: "save", ability: saveAbility })} (${thrown.total} vs DC ${trapDc}) and avoids the harm${settled?.evaded ? ` (${settled.evaded})` : ""}.`
+      )
     }
   }
 

@@ -999,16 +999,18 @@ export function useBlockAction<T extends Acting>(args: {
       action.special.kind === "rust-antennae" ||
       action.special.kind === "heart-sight")
   ) {
+    const adjustedSpecial = action.dc !== undefined ? { ...action, dc: adjustSaveDcForDifficulty(action.dc, actor, args.difficulty) } : action
     return executeSpecialBlockAction({
       characters,
       actorId: args.actorId,
-      action: action as SpecialBlockAction,
+      action: adjustedSpecial as SpecialBlockAction,
       targets: args.targets,
       cover: args.cover,
       floor: args.floor,
       d20: args.d20,
       roll: args.roll,
       rules: args.rules,
+      difficulty: args.difficulty,
     })
   }
   const saveAbility = action.ability!
@@ -1095,7 +1097,7 @@ export function useBlockAction<T extends Acting>(args: {
         }
         facts.push(`${now.name} is pushed ${action.successPush} feet away from ${actor.name}.`)
       }
-      applySpecialSaveOutcome({ actor, target: find(id) as T, action, thrown, put, facts, conditions, present: characters })
+      applySpecialSaveOutcome({ actor, target: find(id) as T, action: { ...action, dc: saveDc }, thrown, put, facts, conditions, present: characters })
       continue
     }
     // Kraken Fling releases the grapple on the thrown creature.
@@ -1153,7 +1155,7 @@ export function useBlockAction<T extends Acting>(args: {
       conditions.push({ target: id, condition: entry.condition })
       facts.push(`${now.name} is now ${conditionName(entry.condition)}.`)
     }
-    applySpecialSaveOutcome({ actor, target: find(id) as T, action, thrown, put, facts, conditions, present: characters })
+    applySpecialSaveOutcome({ actor, target: find(id) as T, action: { ...action, dc: saveDc }, thrown, put, facts, conditions, present: characters })
   }
   if (!targets.length) facts.push(`${actor.name}'s ${action.name} catches no one.`)
   // The use is spent: a Recharge until it rolls back, a use a day until a rest.
