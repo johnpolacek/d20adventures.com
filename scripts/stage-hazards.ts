@@ -130,7 +130,7 @@ type HazardInput =
     }
 
     // ── Fire hazards: hearths, braziers, campfires, ground embers ──
-    if (type === "hearth") {
+    if (type === "hearth" || type === "innHearth") {
       const fireMode = typeof obj.fire === "string" ? obj.fire : "blaze"
       if (fireMode !== "none") {
         const opening = Array.isArray(obj.opening) ? obj.opening.map(Number) : [1.8, 1.3]
