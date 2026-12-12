@@ -28,6 +28,8 @@ const raiseSchema = z.number().int().min(1).max(2)
 export const advancementSchema = z.strictObject({
   /** The character level the choice was made at. */
   level: z.number().int().min(1).max(20),
+  /** For a multiclass hero, the class whose level granted this choice (omitted on single-class sheets). */
+  class: classIdSchema.optional(),
   feat: idSchema.optional(),
   abilities: z.strictObject({ str: raiseSchema, dex: raiseSchema, con: raiseSchema, int: raiseSchema, wis: raiseSchema, cha: raiseSchema }).partial().optional(),
   skills: z.array(skillIdSchema).optional(),
@@ -125,6 +127,16 @@ export const partyPackSchema = z.strictObject({
 })
 export type SheetPartyPack = z.infer<typeof partyPackSchema>
 
+/** One class held by a multiclass hero, with its class level and optional subclass and class-attributed spells. */
+export const classLevelEntrySchema = z.strictObject({
+  id: classIdSchema,
+  level: z.number().int().min(1).max(20),
+  subclass: idSchema.optional(),
+  cantrips: z.array(idSchema).optional(),
+  spells: z.array(idSchema).optional(),
+})
+export type ClassLevelEntry = z.infer<typeof classLevelEntrySchema>
+
 /**
  * What a player chooses for a character. Everything else on a character sheet (hit points, Armor Class, saves, skill
  * bonuses) is worked out from this and the SRD data by `deriveSheet`, so no bonus is ever stored.
@@ -134,6 +146,11 @@ export const sheetSchema = z.strictObject({
   level: z.number().int().min(1).max(20),
   /** The SRD subclass id, from the level the class grants one (3 for every class): "life-domain". */
   subclass: idSchema.optional(),
+  /**
+   * Optional multiclass breakdown: the hero's classes in the order first taken (index 0 is the starting class at level 1).
+   * Absent on single-class sheets. When present, `classes[0].id` matches `class` and the levels sum to `level`.
+   */
+  classes: z.array(classLevelEntrySchema).min(1).optional(),
   /** A species id from the SRD data: "elf". */
   species: idSchema,
   /** A background id from the SRD data: "soldier". It brings its two skills, its tool and its Origin feat. */
