@@ -90,8 +90,8 @@ function draconicSpirit(id: string, block: SummonedBlock): Monster | undefined {
       ]),
       {
         name: "Breath Weapon",
-        text: `Dexterity Saving Throw: DC ${block.saveDc}, each creature in a 30-foot Cone. Failure: 7 (2d6) ${type} damage. Success: Half damage.`,
-        saves: [{ ability: "dex", dc: block.saveDc, targets: "each creature in a 30-foot Cone", failure: `7 (2d6) ${type} damage.`, success: "Half damage.", halfOnSuccess: true }],
+        text: `Dexterity Saving Throw: DC ${block.saveDc}, each creature in a 30-foot Cone. Failure: 7 (2d6) ${type[0].toUpperCase()}${type.slice(1)} damage. Success: Half damage.`,
+        saves: [{ ability: "dex", dc: block.saveDc, targets: "each creature in a 30-foot Cone", failure: `7 (2d6) ${type[0].toUpperCase()}${type.slice(1)} damage.`, success: "Half damage.", halfOnSuccess: true }],
         damage: [{ dice: "2d6", average: 7, type, on: "failure", save: 0 }],
         area: { shape: "cone", size: 30 },
       },

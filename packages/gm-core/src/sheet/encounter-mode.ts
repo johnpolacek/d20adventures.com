@@ -13,9 +13,20 @@ import { type ReactionPhase, reactionPhaseOf } from "./reaction-state"
 import { type Sided, sideOf } from "./sides"
 import { applySlotEvent, slotOf, type TurnSlotFlags } from "./turn-slot"
 // Schema-free (types only from the roll schema), so Convex (ES2021) pulls no SRD or sheet schemas through it.
-import { findCurrentActor as findCurrent, hasFled, isAiControlledPc as isAiPc, isDead, isDeathSave, isDown, isHumanPc, takesTurn } from "../utils/turn-actors"
+import {
+  findCurrentActor as findCurrent,
+  hasFled,
+  isAiControlledPc as isAiPc,
+  isDead,
+  isDeathSave,
+  isDismissed,
+  isDown,
+  isHumanOwnedSummon,
+  isHumanPc,
+  takesTurn,
+} from "../utils/turn-actors"
 
-export { isHumanPc }
+export { isHumanOwnedSummon, isHumanPc }
 
 export type EncounterMode = "exploration" | "combat"
 export type SpotlightMode = "open" | "order"
@@ -71,6 +82,17 @@ export type ModeCharacter = Sided &
     waits?: true
     proactive?: true
     silent?: true
+    master?: {
+      id: string
+      spell?: string
+      side: "party" | "foe" | "none"
+      summoned?: true
+      summonerId?: string
+      companionKind?: "familiar" | "steed" | "summon" | "companion"
+      persistsAcrossScenes?: boolean
+      expiresOnLongRest?: boolean
+      dismissed?: true
+    }
   }
 
 export type ModeTurn<C extends ModeCharacter = ModeCharacter> = {
@@ -145,7 +167,7 @@ export function pendingHumanPcs<C extends ModeCharacter>(turn: ModeTurn<C>): C[]
  */
 export function owedAnswer<C extends ModeCharacter>(turn: ModeTurn<C> & { story?: readonly BeatLike[] }, opts?: { scoped?: boolean; spotlight?: SpotlightMode }): C | undefined {
   if (!turn.characters.some((c) => isHumanPc(c) && slotOf(c).phase === "complete")) return undefined
-  const others = turn.characters.filter((c) => !isHumanPc(c))
+  const others = turn.characters.filter((c) => !isHumanPc(c) && !isHumanOwnedSummon(c, turn.characters))
   if (!opts?.scoped || !isParallelExploration(turn, opts.spotlight)) return findCurrent(others)
   const heroesOut = turn.characters.some((c) => isHumanPc(c) && slotOf(c).phase !== "complete" && takesTurn(c))
   if (!heroesOut) return findCurrent(others)
@@ -230,10 +252,45 @@ export function spotlightActor<C extends ModeCharacter>(turn: PhaseTurn<C>, spot
   return phaseActor(turn, turnPhase(turn, spotlight, opts))
 }
 
-/** True when the turn is waiting on a human player to reply or roll (so autonomous NPC/AI turns must wait). */
+/** True when the turn is waiting on a human player to reply, roll, or command their familiar/summon (so autonomous NPC/AI turns must wait). */
 export function waitingOnHuman(turn: PhaseTurn, spotlight: SpotlightMode = "open"): boolean {
   const actor = spotlightActor(turn, spotlight)
-  return Boolean(actor && isHumanPc(actor))
+  if (!actor) return false
+  if (isHumanPc(actor)) return true
+  return !isOpenSpotlight(turn, spotlight) && isHumanOwnedSummon(actor, turn.characters)
+}
+
+/**
+ * Returns the human-owned familiar, steed, summon, or companion if its owner can issue a structured command right now:
+ * - For `recall`: the familiar is temporarily dismissed (`master.dismissed`) and either outside combat or it is its
+ *   summoner's turn.
+ * - In combat / fixed order: the summon is the active `spotlightActor` with a pending slot.
+ * - In Open Spotlight exploration: the summon is alive, active, and pending (or `dismiss` anytime while active).
+ */
+export function canCommandSummon<C extends ModeCharacter>(
+  turn: PhaseTurn<C>,
+  summonId: string,
+  spotlight: SpotlightMode = "open",
+  opts?: { kind?: string }
+): C | undefined {
+  const summon = turn.characters.find((c) => c.id === summonId)
+  if (!summon || !isHumanOwnedSummon(summon, turn.characters)) return undefined
+  if (isDead(summon) || summon.fled) return undefined
+  const summonerId = summon.master?.summonerId ?? summon.master?.id
+  if (opts?.kind === "recall") {
+    if (!isDismissed(summon)) return undefined
+    if (inCombat(turn)) return summonerId && canActInTurn(turn, summonerId, spotlight) ? summon : undefined
+    return summon
+  }
+  if (isDismissed(summon) || !takesTurn(summon)) return undefined
+  if (!isOpenSpotlight(turn, spotlight)) {
+    const phase = turnPhase(turn, spotlight)
+    if (phase.kind === "awaiting_reaction") return undefined
+    const actor = phaseActor(turn, phase)
+    return actor?.id === summon.id && slotOf(summon).phase === "pending" ? summon : undefined
+  }
+  if (opts?.kind === "dismiss") return summon
+  return slotOf(summon).phase === "pending" ? summon : undefined
 }
 
 /**
@@ -261,7 +318,11 @@ export function canActInTurn<C extends ModeCharacter>(turn: PhaseTurn<C>, charac
  * one. The other heroes keep their own beats: no one is closed out because someone else spoke first.
  */
 export function reopenNpcs<C extends ModeCharacter>(characters: readonly C[]): C[] {
-  return characters.map((c) => (c.type === "npc" && slotOf(c).phase === "complete" && !isDead(c) && !hasFled(c) && takesTurn(c) ? applySlotEvent(c, { type: "reset" }) : c))
+  return characters.map((c) =>
+    c.type === "npc" && !isHumanOwnedSummon(c, characters) && slotOf(c).phase === "complete" && !isDead(c) && !hasFled(c) && takesTurn(c)
+      ? applySlotEvent(c, { type: "reset" })
+      : c
+  )
 }
 
 /**
@@ -380,13 +441,16 @@ export function npcShouldAct<C extends ModeCharacter>(args: {
     return !(npc.waits && !addressed)
   }
 
+  // Exploration mode: human-owned familiars/summons never hijack scene NPC dialogue; they act via player command.
+  if (isHumanOwnedSummon(npc, turn.characters)) return false
+
   // Exploration mode: reactive by default.
   if (npc.waits) return addressed
   if (npc.proactive) return true
   if (addressed) return true
 
   // If another NPC was explicitly addressed, is proactive, or already spoke/acted on this turn, stay quiet.
-  const activeNpcs = turn.characters.filter((c) => c.type === "npc" && !isDead(c) && !hasFled(c) && !isDown(c))
+  const activeNpcs = turn.characters.filter((c) => c.type === "npc" && !isHumanOwnedSummon(c, turn.characters) && !isDead(c) && !hasFled(c) && !isDown(c))
   if (activeNpcs.some((other) => other.id !== npc.id && (other.proactive || wasAddressed(other.id, storySince)))) return false
   if (turn.story.some((b) => b.by.step === "npc" && b.by.character !== npc.id)) return false
 

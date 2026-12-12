@@ -39,7 +39,7 @@ import type { AdventurePlan } from "../types/adventure-plan"
 import { rollD20 } from "../utils/game-utils"
 import { areEnemies } from "../sheet/sides"
 import { between } from "../sheet/space"
-import { hasFled, isAiControlledPc, isDead, isDown, isDying, playsForMaster, takesTurn } from "../utils/turn-actors"
+import { hasFled, isAiControlledPc, isDead, isDown, isDying, isHumanOwnedSummon, playsForMaster, takesTurn } from "../utils/turn-actors"
 import { gmNotesWithRules, type SafetyRules } from "../wiki-adventures/player-safety"
 import { createAiPcTurnService } from "./ai-pc-turn-service"
 import { createExitCheck } from "./exit-check-service"
@@ -205,7 +205,7 @@ export function selectScopedNpcsForBeat(args: {
 }): string[] {
   const { characters, story, beat } = args
   const flag = (npc: TurnCharacter, key: "waits" | "silent" | "proactive") => !!(npc as TurnCharacter & Partial<Record<typeof key, true>>)[key]
-  const active = characters.filter((c) => c.type === "npc" && !isDead(c) && !hasFled(c) && !isDown(c) && takesTurn(c))
+  const active = characters.filter((c) => c.type === "npc" && !isHumanOwnedSummon(c, characters) && !isDead(c) && !hasFled(c) && !isDown(c) && takesTurn(c))
   const spokeThisRound = (id: string) => story.some((b) => b.by.step === "npc" && b.by.character === id)
   const addressed = active.filter((npc) => npc.id === args.clicked || wasAddressed(npc.id, beat))
   const proactive = active.filter((npc) => flag(npc, "proactive") && !spokeThisRound(npc.id) && !addressed.includes(npc))
@@ -676,11 +676,11 @@ export function createNpcTurnService(ports: GmPorts) {
     // taken. Here only AI companions play while a hero is still out, and once all are done, a `proactive` NPC that has
     // not acted this round, before the round ends.
     let scoped = !!ports.locks && isParallelExploration(turn, adventure.spotlight)
-    // Stop before NPCs whenever a human hero currently owns the turn — in Open Spotlight, or in combat when a hero's
-    // initiating attack is awaiting its roll ahead of faster foes (`turnPhase`).
+    // Stop before NPCs whenever a human hero or their summoned companion currently owns the turn — in Open Spotlight,
+    // or in combat when a hero's initiating attack is awaiting its roll ahead of faster foes (`turnPhase`).
     const up = phaseActor(turn, turnPhase(turn, adventure.spotlight, { scoped }))
-    if (up && isHumanPc(up)) {
-      console.log("[LLM DM] Turn waits on a human hero before NPCs act:", up.name)
+    if (up && (isHumanPc(up) || (!isOpenSpotlight(turn, adventure.spotlight) && isHumanOwnedSummon(up, turn.characters as TurnCharacter[])))) {
+      console.log("[LLM DM] Turn waits on a human hero or their summon before NPCs act:", up.name)
       return
     }
 
@@ -832,6 +832,24 @@ export function createNpcTurnService(ports: GmPorts) {
         if (now && isOpenSpotlight(now, adventure.spotlight) && isHumanPc(char) && slotOf(char).phase === "pending") continue
         console.log("[LLM] Stopping at player character:", char.name)
         break // Process NPCs in order, then stop
+      }
+      const latestTurn = now ?? turn
+      const latestChars = latestTurn.characters as TurnCharacter[]
+      if (isHumanOwnedSummon(char, latestChars)) {
+        if (!isOpenSpotlight(latestTurn, adventure.spotlight)) {
+          console.log("[LLM] Stopping at human-owned summon for player command:", char.name)
+          break
+        }
+        // In Open Spotlight exploration, an uncommanded familiar/summon stays quietly beside its owner rather than
+        // being auto-played by the NPC LLM or blocking the round.
+        await ports.store.updateTurn({
+          turnId,
+          patch: {
+            characters: latestChars.map((c) => (c.id === char.id && slotOf(c).phase !== "complete" ? applySlotEvent(c, { type: "complete" }) : c)),
+            updatedAt: Date.now(),
+          },
+        })
+        continue
       }
 
       // Read from the turn as it now stands: another beat's answer may have offered a reaction since the loop began.

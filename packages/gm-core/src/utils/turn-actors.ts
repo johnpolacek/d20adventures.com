@@ -66,6 +66,18 @@ export function isHumanPc(character: ActorLike): boolean {
   return character.type === "pc" && !isAiControlledPc(character) && !playsForMaster(character)
 }
 
+/**
+ * True when `character` is a summoned familiar, steed, summon, or companion whose summoner is a living human-played PC
+ * present in `characters`. Such creatures accept structured commands from their owner rather than always being
+ * auto-played by the NPC loop.
+ */
+export function isHumanOwnedSummon<T extends ActorLike & { id?: string }>(character: ActorLike, characters: readonly T[]): boolean {
+  if (character.type !== "npc" || !character.master?.summoned) return false
+  const summonerId = character.master.summonerId ?? character.master.id
+  const summoner = characters.find((c) => c.id === summonerId)
+  return Boolean(summoner && isHumanPc(summoner) && !isDead(summoner) && !hasFled(summoner))
+}
+
 /** Dead. It is not a condition: nothing ends it. */
 export function isDead(character: Standing): boolean {
   return character.dead === true
@@ -133,12 +145,14 @@ export function findCurrentActor<T extends ActorLike>(characters: readonly T[]):
 }
 
 // True when the server should act for this character without human input.
-// NPCs are pending until they reply; AI PCs are pending until their slot is
-// complete — an AI PC that crashed mid-roll has hasReplied=true but still
-// needs its roll resolved, so it must remain resumable.
-export function hasPendingAutonomousAction(character: ActorLike): boolean {
+// NPCs are pending until they reply (except human-owned summons when `characters` is passed); AI PCs are pending until
+// their slot is complete — an AI PC that crashed mid-roll has hasReplied=true but still needs its roll resolved.
+export function hasPendingAutonomousAction(character: ActorLike, characters?: readonly (ActorLike & { id?: string })[]): boolean {
   const slot = slotOf(character)
   if (slot.phase === "complete") return false
-  if (character.type === "npc") return slot.phase === "pending" && !character.hasReplied
+  if (character.type === "npc") {
+    if (characters && isHumanOwnedSummon(character, characters)) return false
+    return slot.phase === "pending" && !character.hasReplied
+  }
   return isAiControlledPc(character) || playsForMaster(character)
 }
