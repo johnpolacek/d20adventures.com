@@ -49,7 +49,10 @@ It is just before dawn, and the light is coming up over the river, not going. Su
 
 **Speak with Dead.** If Silas or Reinhard lies dead aboard from the fight and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers: Silas names *"Warehouse 14 on Kordavos quay"* and *"House Blackthorn"*; Reinhard confirms *"Silas carried the Lady's orders — no loose ends."*
 
+**Off the Main Trail (Optional).** From the riverboat's stern, a hero looking upriver along the quiet fork spots the sagging timbers of a half-sunken smugglers' boathouse tucked into the reeds (`the-reed-cove-cache`) — an optional side detour before setting out for Kordavos.
+
 ## Transitions
 
 - To [[encounter:return-to-the-city]] when If they decide to go back, return, city or Kordavos, or any of them sets out for Kordavos
 - To [[encounter:the-end]] when If they decide to do anything other than go back, return, city or Kordavos.
+- To [[encounter:the-reed-cove-cache]] when the heroes deliberately detour upstream into the reeds to inspect the abandoned smugglers' boathouse.

@@ -1,0 +1,13 @@
+{
+  "the-reed-cove-cache": {
+    "set": "realm-of-myr/mordava-river-pier-empty",
+    "staging": "the-reed-cove-cache",
+    "location": "The Reed Cove Boathouse",
+    "where": "A half-submerged smugglers' boathouse tucked into the reeds upstream of the Forest Pier, mist curling over the flooded pilings while a tarred iron strongbox rests on a dry rafter shelf.",
+    "party": [
+      "lyra",
+      "poppen",
+      "thalbern"
+    ]
+  }
+}

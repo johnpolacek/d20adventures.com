@@ -1,0 +1,17 @@
+{
+  "encounterId": "the-reed-cove-cache",
+  "set": "realm-of-myr/mordava-river-pier-empty",
+  "location": "The Reed Cove Boathouse",
+  "where": "A half-submerged smugglers' boathouse tucked into the reeds upstream of the Forest Pier.",
+  "cast": [
+    { "id": "lyra", "name": "Lyra Silvanus", "x": -0.9, "z": 5.6 },
+    { "id": "poppen", "name": "Poppen Quickfoot", "x": -3.2, "z": 4.6 },
+    { "id": "thalbern", "name": "Thalbern", "x": -1.8, "z": 3.2 }
+  ],
+  "party": [
+    { "id": "lyra", "x": -0.9, "z": 5.6 },
+    { "id": "poppen", "x": -3.2, "z": 4.6 },
+    { "id": "thalbern", "x": -1.8, "z": 3.2 }
+  ],
+  "spare": []
+}

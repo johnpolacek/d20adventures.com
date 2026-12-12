@@ -45,7 +45,10 @@ Kordavos is three miles through the forest by the bank trail, and the Harvest Fe
 
 **Speak with Dead.** If Silas or Reinhard fell on the pier or bank before the boat cast off and a hero casts *Speak with Dead* on the corpse, it gives up to five terse, hollow answers: Silas names *"Warehouse 14 on Kordavos quay"* and *"House Blackthorn"*; Reinhard confirms *"Silas carried the Lady's orders — no witnesses aboard."*
 
+**Off the Main Trail (Optional).** A hero scanning the misty fork upstream from the pier spots the sagging roof of an old smugglers' boathouse half-hidden in the reeds (`the-reed-cove-cache`) where a faint sheen of lantern oil still drifts on the water — an optional detour before heading for Kordavos.
+
 ## Transitions
 
 - To [[encounter:return-to-the-city]] when the heroes set out for the city or Kordavos, or follow the boat downstream.
 - To [[encounter:the-end]] when the heroes go anywhere else, go into hiding or part ways.
+- To [[encounter:the-reed-cove-cache]] when the heroes deliberately detour upstream into the misty reeds to search the abandoned smugglers' boathouse.

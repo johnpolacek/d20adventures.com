@@ -1,0 +1,14 @@
+{
+  "id": "stirge",
+  "type": "npc",
+  "name": "Stirge",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+  "archetype": "Monster",
+  "race": "Stirge",
+  "appearance": "A leathery-winged, rust-red bloodsucker with four spindly pincer legs and a needle-sharp proboscis.",
+  "personality": "Feral, ravenous, twitchy.",
+  "motivation": "Feed on warm blood from anything entering its dark roost.",
+  "behavior": "Swoops silently from low stone overhangs to latch onto exposed prey; darts back into the dark once gorged or swatted hard.",
+  "attributes": {},
+  "statBlock": "stirge"
+}

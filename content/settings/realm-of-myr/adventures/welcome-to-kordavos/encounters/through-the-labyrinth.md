@@ -81,6 +81,8 @@ If players spend time investigating the runes (**DC 15 Investigation**), they re
 
 Once, unprompted, Eamon says that the oldest line of stones runs north, toward the Valtor chapel in the old quarter. He does not guess why.
 
+**Northern Spur to the Valtor Ossuary (Optional).** If the party chooses to follow that oldest northern line of crystal runes off the main trail before unlocking the seamless wall, the narrow spur opens into a forgotten subterranean bone-crypt beneath the Valtor Chapel (`the-valtor-ossuary`). Astrid warns it is a detour, but follows if the party insists.
+
 **Finding the Way:**
 Eamon can track the "core center of power" with his magic, but he needs the party's protection as the tunnel walls themselves begin to shift slightly, an illusory defense mechanism.
 
@@ -91,3 +93,4 @@ Eamon can track the "core center of power" with his magic, but he needs the part
 ## Transitions
 
 - To [[encounter:the-sealed-door]] when the party realizes the seamless wall is actually a hidden gateway.
+- To [[encounter:the-valtor-ossuary]] when the party deliberately follows the oldest northern line of crystal runes off the labyrinth toward the forgotten crypt beneath the Valtor Chapel.

@@ -36,7 +36,10 @@ If it notices or finds him, or he attacks it, calls out, or fails a check, the O
 
 **Speak with Animals.** Under *Speak with Animals*, the Owlbear hoots and grunts in simple, territorial thoughts: *"My trail. Loud two-legs dragged heavy cold stone past the water and woke the woods. Leave meat or leave my trees."* Tossing rations or promising to pass quietly on a Persuasion check (DC 12) calms it and lets Thalbern walk past without fighting.
 
+**Off the Main Trail (Optional).** While crouched off the deer trail among the ferns, a keen eye (or any hero looking off the path) spots a mossy Valkaran stag-rune stone jutting from oak roots a bowshot to the east — the mouth of an old sunken barrow (`the-sunken-barrow`). Thalbern may ignore it and press straight to the Standing Stones, or detour briefly to investigate once clear of the Owlbear.
+
 ## Transitions
 
 - To [[encounter:meeting-at-the-stones]] when the Owlbear moves on without finding Thalbern, he slips past it with a successful Stealth check, he calms it with a successful Animal Handling check, or he defeats it or drives it off.
 - To [[encounter:timely-rescue]] when Thalbern falls to 0 hit points: Wollandora appears and drives off the Owlbear.
+- To [[encounter:the-sunken-barrow]] when Thalbern deliberately leaves the deer trail to explore the mossy Valkaran barrow hollow tucked under the oak roots off the path.
