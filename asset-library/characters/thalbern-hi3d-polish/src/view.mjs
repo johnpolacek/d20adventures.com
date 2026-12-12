@@ -10,7 +10,7 @@ const hd = args.includes("proof")
 const browser = await chromium.launch({ channel: "chromium", args: ["--enable-unsafe-swiftshader"] })
 const page = await browser.newPage({
   viewport: { width: 1420, height: 1140 },
-  deviceScaleFactor: hd && !args.includes("controls") ? 1.35 : 1,
+  deviceScaleFactor: args.includes("eyes") ? 1.8 : hd && !args.includes("controls") ? 1.35 : 1,
 })
 const out = hd ? "proof/" : "work/"
 const address =
@@ -35,7 +35,10 @@ async function shot(label, y, d, angle, pitch = 0, t = 0.6) {
       r.mixer.update(0)
       r.figure.updateMatrixWorld(true)
       const a = (angle * Math.PI) / 180
-      T.set(0, y, 0.05)
+      if (y === "eyes") {
+        const head = r.figure.getObjectByName("Head")
+        head.localToWorld(T.set(0.0025, 0.098, 0.102))
+      } else T.set(0, y, 0.05)
       P.set(T.x + d * Math.sin(a), T.y + pitch, T.z + d * Math.cos(a))
       for (let i = 0; i < 4; i++) r.controls.update()
       return [r.action.getClip().name, r.action.time, r.figure.position.y]
@@ -51,9 +54,12 @@ async function shot(label, y, d, angle, pitch = 0, t = 0.6) {
       f.readAsDataURL(blob)
     })
   })
-  await sharp(Buffer.from(data, "base64"))
-    .webp({ quality: 97 })
-    .toFile(out + (current === base ? "before-" : "after-") + label + ".webp")
+  const canvas = sharp(Buffer.from(data, "base64"))
+  if (y === "eyes") {
+    const { width, height } = await canvas.metadata()
+    canvas.extract({ left: Math.floor(width / 2) - 636, top: Math.floor(height / 2) - 221, width: 1272, height: 442 })
+  }
+  await canvas.webp({ quality: 97 }).toFile(out + (current === base ? "before-" : "after-") + label + ".webp")
   console.log(current, label, ...loc)
 }
 async function series() {
@@ -177,7 +183,17 @@ try {
   await page.waitForTimeout(510)
   if (args.includes("controls")) await checkSwitch()
   if (args.includes("animate")) await animate()
-  if (!args.includes("controls") && !args.includes("animate")) await series()
+  if (args.includes("eyes")) {
+    for (const [name, angle, pitch, time] of [
+      ["front", 1, 0, 0.6],
+      ["left", -54, 0.022, 0.6],
+      ["right", 47, 0.035, 0.6],
+      ["blink", -14, -0.019, 1.7],
+      ["lower", -32, 0, 1.63],
+      ["side", -80, 0, 0.6],
+    ])
+      await shot("eyes-" + name, "eyes", 0.613, angle, pitch, time)
+  } else if (!args.includes("controls") && !args.includes("animate")) await series()
   if (args.includes("ui")) {
     console.log("library errors", errors)
     await ui()

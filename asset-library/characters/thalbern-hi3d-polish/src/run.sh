@@ -31,6 +31,7 @@ case "${1:-build}" in
   proof)
     node src/view.mjs proof base
     node src/view.mjs proof
+    node src/view.mjs proof eyes
     node src/view.mjs proof animate
     node src/view.mjs proof controls ui
     node src/sheets.mjs

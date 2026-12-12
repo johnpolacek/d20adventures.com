@@ -82,8 +82,61 @@ for (const l of [0, 1]) {
   await sharp(n, meta)
     .webp({ quality: 86 })
     .toFile("work/bump" + l + ".webp")
-  await sharp("work/face" + l + ".webp")
-    .extract(l ? { left: 128, top: 210, width: 384, height: 152 } : { left: 227, top: 374, width: 681, height: 262 })
-    .webp({ quality: 97 })
+  // Map the reference into one common iris atlas. Attenuate the
+  // rectangular studio catchlights in pupil space. The wet surface gets
+  // its own specular response when lit by the library.
+  const bounds = { left: 227, top: 374, width: 681, height: 262 }
+  const rgba = await sharp("work/face0.webp").extract(bounds).removeAlpha().raw().toBuffer()
+  for (const cx of [164, 501]) {
+    for (let y = 132; y < 154; y++)
+      for (let x = cx - 17; x <= cx + 17; x++) {
+        const k = 3 * (y * bounds.width + x)
+        const glint = Math.exp(-((x - cx + 4) ** 2 + (y - 142) ** 2) / 8)
+        const mask = clamp((rgba[k + 1] - 60) / 77, 1)
+        for (let c = 0; c < 3; c++) {
+          const tint = rgba[k + c]
+          rgba[k + c] = Math.round(tint + (Math.min(198, 34 + tint * (0.115 + 0.55 * glint)) - tint) * mask)
+        }
+      }
+  }
+  // Paint the unused top band with unbroken skin. Match the portrait
+  // exactly along the outermost loop, where it rejoins the brow.
+  // Carry the brow shadow onto the unfolding lid without stretching
+  // individual eyebrow hairs down the skin.
+  const shadow = await sharp(head.data, { raw: head.info }).blur(5).raw().toBuffer({ resolveWithObject: true })
+  const lids = array(l, "lid", Float32Array)
+  for (const [start, count] of JSON.parse(fs.readFileSync("work/rings" + l + ".json"))) {
+    const outer = start + 4 * (2 * count + 1)
+    const u0 = lids[11 * outer + 6],
+      u1 = lids[11 * (outer + count - 1) + 6]
+    for (let x = 0; x < bounds.width; x++) {
+      const s = 0.2 + (0.6 * (x + 0.5)) / bounds.width
+      const q = (s - u0) / (u1 - u0)
+      if (q < -0.1 || q > 1.1) continue
+      const i = clamp(q * (count - 1), count - 1.001)
+      const j = 11 * (outer + Math.floor(i))
+      const h = lids[j + 1] + (lids[j + 12] - lids[j + 1]) * (i % 1) - 1681
+      const edge = 0.37967 - h * 0.003935
+      for (let y = 0; y < 50; y++) {
+        const f = clamp((y + 0.5 - 6) / 9, 4)
+        const a = Math.floor(f),
+          b = Math.min(4, a + 1)
+        const sample = (values) => values[a] + (values[b] - values[a]) * (f - a)
+        const v = sample([0.449, 0.446, 0.437, 0.422, 0.41]) - 0.002 * (2 * q - 1)
+        const mix = sample([0, 0, 0.04, 0.33, 0.78])
+        const seam = clamp((f - 3.79) / 0.21, 1)
+        for (let c = 0; c < 3; c++) {
+          const skin = pixel(head, s, v, c)
+          const shaded = skin + mix * (pixel(shadow, s, edge, c) - pixel(shadow, s, v, c))
+          rgba[(y * bounds.width + x) * 3 + c] = Math.round(
+            clamp((1 - seam) * shaded + seam * pixel(head, s, edge, c), 255),
+          )
+        }
+      }
+    }
+  }
+  await sharp(rgba, { raw: { width: bounds.width, height: bounds.height, channels: 3 } })
+    .resize(l ? 384 : 681)
+    .webp({ quality: 97, smartSubsample: true })
     .toFile("work/iris" + l + ".webp")
 }

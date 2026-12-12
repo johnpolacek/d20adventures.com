@@ -24,7 +24,7 @@ def gaussian(x, y):
 
 
 def seat(q, h):
-    return 101.1 - 4.5 * q - 3 * q * q + 0.17 * h
+    return 97.6 - 4.7 * q - 2.55 * q * q + 0.095 * h
 
 
 def sculpt(p, t):
@@ -33,7 +33,7 @@ def sculpt(p, t):
     q = (x - 31) / 15
     h = y - 1681
     mask = ramp(1.55, 1.02, abs(q)) * ramp(14, 5.6, abs(h - 1.7 * q)) * ramp(62, 80, z)
-    # Lift the depressed eye beds. Take a little weight off the brow and
+    # Blend the recessed socket into the orbital rim. Ease the brow and
     # narrow the bridge without losing its characteristic hooked profile.
     dz = -4.8 * gaussian((x - 21) / 33, (y - 1696) / 11)
     dz -= 4.6 * gaussian(x / 13, (y - 1645) / 24)

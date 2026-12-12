@@ -1,4 +1,5 @@
 // Preserve the original bind space, animation clips and quantized UVs.
+import { KHRMaterialsSpecular } from "@gltf-transform/extensions"
 import { measureGaits } from "../../../pipeline/gait.ts"
 import fs from "node:fs"
 import { gltfIO } from "../../../pipeline/gltf.ts"
@@ -122,6 +123,7 @@ for (const l of [2, 1, 0]) {
   function attr(type, array, norm = false) {
     return doc.createAccessor().setBuffer(buf).setType(type).setArray(array).setNormalized(norm)
   }
+  const specular = doc.createExtension(KHRMaterialsSpecular)
   for (const key of read("work/layers" + l + ".json")) {
     const name = key.slice(0, -1)
     const d = data(key),
@@ -129,9 +131,12 @@ for (const l of [2, 1, 0]) {
       count = d.length / 11
     const p = doc.createPrimitive()
     const m = doc.createMaterial(name).setMetallicFactor(0).setDoubleSided(true)
+    // Keep the room light as a small moving sheen. The colour plate
+    // already carries the pupil glint and the shadow of the brow.
+    m.setExtension("KHR_materials_specular", specular.createSpecular().setSpecularFactor(name === "eye" ? 0.16 : 0.34))
     if (name === "eye")
-      m.setBaseColorTexture(tex("iris")).setRoughnessFactor(0.41).setBaseColorFactor([0.57, 0.55, 0.53, 1])
-    else m.setBaseColorTexture(tex("iris")).setRoughnessFactor(0.61).setBaseColorFactor([0.95, 0.91, 0.91, 1])
+      m.setBaseColorTexture(tex("iris")).setRoughnessFactor(0.55).setBaseColorFactor([0.56, 0.54, 0.52, 1])
+    else m.setBaseColorTexture(tex("iris")).setRoughnessFactor(0.68).setBaseColorFactor([0.95, 0.91, 0.91, 1])
 
     p.setMaterial(m)
     if (name === "lid") {
@@ -140,13 +145,23 @@ for (const l of [2, 1, 0]) {
       const rings = read("work/rings" + l + ".json")
       for (const [start, n] of rings)
         for (let row = 0; row < 5; row++) {
-          const shade = [0.16, 0.28, 0.55, 0.73, 0.79][row]
+          const shade = [0.048, 0.077, 0.2, 0.46, 1][row]
           for (let j = 0; j <= n * 2; j++) {
             const k = start + row * (2 * n + 1) + j
-            const c = j < n || j === 2 * n ? shade : 0.86
+            const c = j < n || j === 2 * n ? shade : [0.45, 0.6, 0.74, 0.83, 0.92][row]
             colour.set([c, c, c], 3 * k)
           }
         }
+      p.setAttribute("COLOR_0", attr("VEC3", colour))
+    }
+    if (name === "eye") {
+      const colour = new Float32Array(count * 3)
+      for (let i = 0; i < count; i++) {
+        const offset = Math.abs(Math.abs(d[11 * i + 6] - 0.493) - 0.148) / 0.059
+        const t = (Math.floor(i / (l ? 15 : 25)) % (l ? 5 : 8)) / (l ? 4 : 7)
+        const shade = (1 - 0.56 * Math.exp(-5 * t)) * (1 - 0.28 * offset ** 2)
+        colour.set([shade, shade, shade], i * 3)
+      }
       p.setAttribute("COLOR_0", attr("VEC3", colour))
     }
     const v = new Int16Array(3 * count),

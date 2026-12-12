@@ -1,5 +1,6 @@
 // Only crop, scale, and label canvas captures. Keep each original alongside.
 import sharp from "sharp"
+import { existsSync } from "node:fs"
 const tile = (name, width, height) =>
   sharp("proof/" + name + ".webp").resize(width, height, { fit: "cover", position: "centre" })
 async function sheet(file, names, labels, width, height, columns) {
@@ -61,6 +62,24 @@ await sheet(
   677,
   3,
 )
+await sheet(
+  "eyes",
+  ["after-eyes-front", "after-eyes-left", "after-eyes-lower", "after-eyes-blink"],
+  ["FRONT", "THREE-QUARTER", "LOWERING", "CLOSED"],
+  850,
+  322,
+  2,
+)
+if (["front", "left"].every((angle) => existsSync("proof/previous-eyes-" + angle + ".webp"))) {
+  await sheet(
+    "eye-revision",
+    ["previous-eyes-front", "after-eyes-front", "previous-eyes-left", "after-eyes-left"],
+    ["FIRST POLISH", "REVISED", "FIRST POLISH", "REVISED"],
+    850,
+    334,
+    2,
+  )
+}
 const clips = ["Idle", "Walk", "Shoot", "Swing"]
 await sheet(
   "movement",
