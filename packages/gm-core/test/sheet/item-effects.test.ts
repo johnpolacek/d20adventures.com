@@ -90,10 +90,10 @@ test("a Cloak of Elvenkind gives Advantage on Stealth and Perception Disadvantag
   assert.equal(itemWords({ ...lyra, items: [{ id: "goggles-of-night" }] })[0], "Goggles of Night. The game adds Darkvision 60 ft, or 60 ft more.")
 })
 
-test("of the 258 magic items, 81 are run, 60 run in part and 117 told", () => {
+test("of the 258 magic items, 96 are run, 51 run in part and 111 told", () => {
   const counts: Record<string, number> = {}
   for (const item of magicItems) counts[itemLabel(item)] = (counts[itemLabel(item)] ?? 0) + 1
-  assert.deepEqual(counts, { told: 117, run: 81, "partly run": 60 })
+  assert.deepEqual(counts, { told: 111, run: 96, "partly run": 51 })
   const read = (item: (typeof magicItems)[number]) => readItem(item).effects.length > 0
   assert.deepEqual(
     magicItems.filter((item) => itemLabel(item) === "run" && read(item)).map((item) => item.id),
@@ -116,10 +116,12 @@ test("of the 258 magic items, 81 are run, 60 run in part and 117 told", () => {
       "elven-chain",
       "eyes-of-minute-seeing",
       "eyes-of-the-eagle",
+      "frost-brand",
       "gauntlets-of-ogre-power",
       "gloves-of-swimming-and-climbing",
       "goggles-of-night",
       "headband-of-intellect",
+      "holy-avenger",
       "mantle-of-spell-resistance",
       "mithral-armor",
       "necklace-of-adaptation",
@@ -139,6 +141,7 @@ test("of the 258 magic items, 81 are run, 60 run in part and 117 told", () => {
       "slippers-of-spider-climbing",
       "spellguard-shield",
       "wand-of-the-war-mage-1-2-or-3",
+      "weapon-of-warning",
     ]
   )
   // Why the rest are not run in full, by the first reason that holds.
@@ -162,12 +165,12 @@ test("of the 258 magic items, 81 are run, 60 run in part and 117 told", () => {
     reasons[`${label}: ${reason}`] = (reasons[`${label}: ${reason}`] ?? 0) + 1
   }
   assert.deepEqual(reasons, {
-    "partly run: typed bonuses run, the rest told": 26,
-    "partly run: standing effects read, sentences told": 9,
-    "partly run: used or cast in part (./item-use)": 25,
-    "told: consumable": 9,
-    "told: activated, charged or cast": 90,
-    "told: standing text the reader does not know": 18,
+    "partly run: typed bonuses run, the rest told": 20,
+    "partly run: standing effects read, sentences told": 8,
+    "partly run: used or cast in part (./item-use)": 23,
+    "told: consumable": 7,
+    "told: activated, charged or cast": 89,
+    "told: standing text the reader does not know": 15,
   })
   // An item read in full sends no text, and one read in part only the sentences it did not read.
   assert.deepEqual(readItem(magicItems.find((item) => item.id === "gauntlets-of-ogre-power")!).told, [])

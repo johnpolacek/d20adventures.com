@@ -444,6 +444,9 @@ export const ACTIVATED_ITEM_SPECS: Readonly<Record<string, ItemActivationSpec>> 
   "oil-of-slipperiness": { action: "long", cost: "consumable", targeted: "creature", modes: ["creature", "ground"], label: "run" },
   "periapt-of-health": { action: "action", cost: "use", useKey: "regain 2d4 + 2 Hit Points", targeted: "self", label: "run" },
   "ring-of-mind-shielding": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "flame-tongue": { action: "bonus-action", cost: "at-will", targeted: "self", label: "run" },
+  "sun-blade": { action: "bonus-action", cost: "at-will", targeted: "self", label: "run" },
+  "frost-brand": { action: "action", cost: "at-will", targeted: "self", label: "run" },
 }
 
 export type ItemActivation = {

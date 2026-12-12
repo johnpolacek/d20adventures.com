@@ -31,7 +31,7 @@ import { criticalFrom, type OncePerTurn, usedThisTurn } from "./feature-rules"
 import type { ConditionChange } from "./harm"
 import { type BlockRider, blockRidersOnHit, blockRiderWords, chargeOf, noLargerThan, type RiderHeld, readRiders, STAT_BLOCK_RIDER } from "./hit-riders"
 import { abilityModifiersWithItemEffects, itemActiveImmunities, itemActiveResistances, itemBlocksCrits, itemTrainsWith, itemWeaponDamage } from "./item-effects"
-import { magicWeaponOf } from "./items"
+import { magicAmmoOf, magicWeaponOf } from "./items"
 import { rustWeaponPenalty, weakeningDamageDieSides } from "./monster-effects"
 import { typesTaken } from "./monster-traits"
 import { applyPoisonOnHit, type PoisonHitResult } from "./poisons"
@@ -103,11 +103,17 @@ export function weaponAttack(sheet: Sheet, weaponId: string, modsOverride?: Reco
   }
   const weapon = equipmentById.get(weaponId)
   if (weapon?.kind !== "weapon") throw new Error(`"${weaponId}" is not a weapon`)
+  const magic = magicWeaponOf(sheet, weaponId)
   const properties: readonly string[] = weapon.properties ?? []
+  const isFinesse = properties.includes("finesse") || !!magic?.finesse
   const natural: AbilityId = weapon.attackType === "ranged" ? "dex" : "str"
-  const ability: AbilityId = properties.includes("finesse") ? (mods.dex > mods.str ? "dex" : "str") : natural
-  // Bracers of Archery train their wearer with the Longbow and Shortbow (./item-effects).
-  const trained = trainedWith(derived.weaponProficiencies, weapon) || itemTrainsWith(sheet, weapon.id)
+  const ability: AbilityId = isFinesse ? (mods.dex > mods.str ? "dex" : "str") : natural
+  // Bracers of Archery train their wearer with the Longbow and Shortbow (./item-effects); Sun Blade trains Shortsword wielders.
+  const altTrained = (magic?.altProficiencies ?? []).some((altId) => {
+    const alt = equipmentById.get(altId)
+    return alt?.kind === "weapon" && trainedWith(derived.weaponProficiencies, alt)
+  })
+  const trained = trainedWith(derived.weaponProficiencies, weapon) || altTrained || itemTrainsWith(sheet, weapon.id)
   // Fighting Style feats. Archery: +2 to attack rolls with Ranged weapons. Great Weapon Fighting: a 1 or 2 on a damage
   // die of a Melee weapon held in two hands counts as 3. The engine holds no hands, so it takes a Two-Handed weapon,
   // whose damage it rolls, and leaves a Versatile one, whose one-handed damage it rolls.
@@ -182,20 +188,34 @@ export function attackBonusParts(character: Roller, attack: Attack): StatPart[] 
  * bonus to a weapon's damage is added to the same part: Bracers of Archery's 2 with a Longbow. A plain weapon's attack
  * is otherwise as it was.
  */
-export function withMagicWeapon(sheet: Sheet, attack: Attack): Attack {
+export function withMagicWeapon(sheet: Sheet, attack: Attack, activeEffects?: readonly SpellEffect[]): Attack {
   const magic = magicWeaponOf(sheet, attack.id)
-  const added = (magic?.damage ?? 0) + itemWeaponDamage(sheet, attack.id)
-  const unconditional = (magic?.extraDamage ?? []).filter((entry) => !entry.vsTypes)
-  if (!magic && !added) return attack
+  const ammo = magicAmmoOf(sheet, attack.id)
+  const added = (magic?.damage ?? 0) + (ammo?.damage ?? 0) + itemWeaponDamage(sheet, attack.id)
+  const unconditional = (magic?.extraDamage ?? []).filter(
+    (entry) => !entry.vsTypes && !entry.rangedOnly && (!entry.whenActive || !!activeEffects?.some((e) => e.spell === entry.whenActive))
+  )
+  if (!magic && !ammo && !added) return attack
   const [part, ...rest] = attack.damage
   const own = part?.dice ? parseDice(part.dice) : undefined
-  const raised = !part ? [] : own ? [{ ...part, dice: signed(`${own.count}d${own.sides}`, own.bonus + added) }] : [{ ...part, amount: Math.max(0, (part.amount ?? 0) + added) }]
-  const baseType = part?.type ?? "bludgeoning"
+  const baseType = magic?.retype ?? part?.type ?? "bludgeoning"
+  const raised = !part
+    ? []
+    : own
+      ? [{ ...part, dice: signed(`${own.count}d${own.sides}`, own.bonus + added), type: baseType }]
+      : [{ ...part, amount: Math.max(0, (part.amount ?? 0) + added), type: baseType }]
   const extras: DamagePart[] = unconditional.map((entry) => ({
     dice: entry.dice,
     type: entry.type === "weapon" ? baseType : entry.type,
   }))
-  return { ...attack, name: magic?.name ?? attack.name, bonus: attack.bonus + (magic?.attack ?? 0), damage: [...raised, ...rest, ...extras] }
+  return {
+    ...attack,
+    name: magic?.name ?? attack.name,
+    kind: magic?.thrown ? "melee-or-ranged" : attack.kind,
+    ...(magic?.thrown ? { range: { normal: magic.thrown.normal, long: magic.thrown.long } } : {}),
+    bonus: attack.bonus + (magic?.attack ?? 0) + (ammo?.attack ?? 0),
+    damage: [...raised, ...rest, ...extras],
+  }
 }
 
 /** The mastery property a hero can use with a weapon: the weapon's own, when its kind is one their Weapon Mastery feature names. "vex", or none. */
@@ -232,7 +252,7 @@ function baseAttacks(character: Roller): Attack[] {
     // A class feature may change the attack: Martial Arts' die and Dexterity (./classes). A magic weapon's bonus is
     // added after it, so no feature's own working leaves it out.
     // A spell on them may change it too (Shillelagh), before a magic weapon's bonus.
-    return [...(sheet.weapons ?? []), UNARMED_STRIKE].map((weapon) => withMagicWeapon(sheet, attackWithSpells(character, classAttack(character, weaponAttack(sheet, weapon, mods)))))
+    return [...(sheet.weapons ?? []), UNARMED_STRIKE].map((weapon) => withMagicWeapon(sheet, attackWithSpells(character, classAttack(character, weaponAttack(sheet, weapon, mods))), character.spellEffects))
   }
   if (character.type !== "npc") return []
   const monster = blockOf(character)
@@ -537,6 +557,10 @@ export type Strike = {
   poison?: PoisonHitResult
   /** Updated attacker sheet when a weapon poison coating hit was consumed or expired. */
   attackerSheet?: Sheet
+  /** Temporary Hit Points gained by the attacker from this hit (Sword of Life Stealing). */
+  attackerTempHp?: number
+  /** Extra magic weapon effect note (e.g. Vorpal Sword decapitation, Mace of Disruption destruction). */
+  magicEffect?: string
 }
 
 /** Whom an attack is made at: one who stands somewhere, with hit points to lose. */
@@ -625,9 +649,12 @@ export function rollAttack(args: Omit<StrikeArgs<Target>, "rules" | "present">):
   if (!stats) throw new Error(`${args.target.name ?? "The target"} has no sheet or stat block to attack.`)
   // Lasting spells add their dice to the roll (Bless), or take them away (Bane).
   const armorClass = stats.armorClass + coverBonus(args.cover ?? "none")
+  const magicWeapon = args.attacker.sheet ? magicWeaponOf(args.attacker.sheet, attack.id) : undefined
+  const targetType = args.target.type === "npc" ? blockOf(args.target)?.type.toLowerCase() : undefined
+  const vsTypeAttack = magicWeapon?.vsTypeBonus && targetType && magicWeapon.vsTypeBonus.vsTypes.includes(targetType) ? magicWeapon.vsTypeBonus.attackDelta : 0
   const rolled = resolveAttack({
     dice: args.dice,
-    bonus: attack.bonus + rustWeaponPenalty(args.attacker),
+    bonus: attack.bonus + vsTypeAttack + rustWeaponPenalty(args.attacker),
     armorClass,
     mode: args.mode,
     adds: [...rollAdds(args.attacker, "attack-rolls", args.roll), ...attackedAdds(args.attacker, args.target)],
@@ -773,19 +800,57 @@ export function landBlow<T extends Target>(
     ...spellWeaponMods.filter(({ damage: d }) => d.subtract),
     ...(weakSides > 0 ? [{ name: "Weakening Breath", damage: { dice: `1d${weakSides}`, subtract: true as const } }] : []),
   ]
-  // Conditional magic weapon extra damage against matching creature types (Dragon Slayer, Giant Slayer, Holy Avenger, etc.).
+  // Conditional magic weapon extra damage against matching creature types, ranged throws, and nat-20 riders.
   const magicWeapon = args.attacker.sheet ? magicWeaponOf(args.attacker.sheet, attack.id) : undefined
+  const magicAmmo = args.attacker.sheet ? magicAmmoOf(args.attacker.sheet, attack.id) : undefined
   const targetMonsterType = args.target.type === "npc" ? blockOf(args.target)?.type.toLowerCase() : undefined
+  const targetMonsterBlock = args.target.type === "npc" ? blockOf(args.target) : undefined
+  const isRangedThrow = attack.kind === "ranged" || (attack.kind === "melee-or-ranged" && !isNear(args.attacker, args.target, "melee"))
   const baseType = attack.damage[0]?.type ?? "bludgeoning"
-  const slayerExtra =
-    magicWeapon && targetMonsterType
-      ? magicWeapon.extraDamage
-          .filter((entry) => entry.vsTypes?.includes(targetMonsterType))
-          .map((entry) => ({
-            name: magicWeapon.name,
-            damage: { dice: entry.dice, type: entry.type === "weapon" ? baseType : entry.type },
-          }))
-      : []
+  const slayerExtra: Extra[] = []
+  if (magicWeapon) {
+    for (const entry of magicWeapon.extraDamage) {
+      if (entry.whenActive && !args.attacker.spellEffects?.some((e) => e.spell === entry.whenActive)) continue
+      if (entry.rangedOnly && !isRangedThrow) continue
+      if (entry.vsTypes && (!targetMonsterType || !entry.vsTypes.includes(targetMonsterType))) continue
+      if (!entry.vsTypes && !entry.rangedOnly) continue // already added unconditionally in withMagicWeapon
+      slayerExtra.push({
+        name: magicWeapon.name,
+        damage: { dice: entry.dice, type: entry.type === "weapon" ? baseType : entry.type },
+      })
+    }
+    if (magicWeapon.vsTypeBonus && targetMonsterType && magicWeapon.vsTypeBonus.vsTypes.includes(targetMonsterType)) {
+      slayerExtra.push({ name: magicWeapon.name, damage: { amount: magicWeapon.vsTypeBonus.damageDelta, type: baseType } })
+    }
+  }
+  let nat20TempHpAmount = 0
+  let nat20Exhaustion = 0
+  let nat20Decapitate = false
+  let nat20DestroyThreshold: { vsTypes: string[]; maxHp: number } | undefined
+  if (magicWeapon?.onNat20 && roll.natural === 20) {
+    const n20 = magicWeapon.onNat20
+    const excluded = !!(n20.excludeTypes && targetMonsterType && n20.excludeTypes.includes(targetMonsterType))
+    if (!excluded) {
+      if (n20.decapitateOrExtra) {
+        const targetDef = defensesAgainst(args.target, args.attacker)
+        const immuneSlashing = !!targetDef.immunities?.includes("slashing")
+        const hasLegendaryResistance = !!targetMonsterBlock?.traits?.some((t) => /legendary resistance/i.test(t.name))
+        if (!immuneSlashing && !hasLegendaryResistance) {
+          nat20Decapitate = true
+        } else {
+          slayerExtra.push({ name: magicWeapon.name, damage: { amount: n20.decapitateOrExtra, type: n20.type } })
+        }
+      } else {
+        const amt = n20.vsTypes && targetMonsterType && n20.vsTypes.includes(targetMonsterType) && n20.vsTypeAmount ? n20.vsTypeAmount : (n20.amount ?? 0)
+        if (amt > 0) {
+          slayerExtra.push({ name: magicWeapon.name, damage: { amount: amt, type: n20.type } })
+          if (n20.tempHpFromDamage) nat20TempHpAmount = amt
+        }
+        if (n20.exhaustion) nat20Exhaustion = n20.exhaustion
+        if (n20.destroyVsTypesAtOrBelow) nat20DestroyThreshold = n20.destroyVsTypesAtOrBelow
+      }
+    }
+  }
   // The mark's die may be another by the attacker's feature (Foe Slayer's d10).
   const extra = [...features, ...markDamage(args.attacker.id, args.target, (spellId) => classMarkDie(args.attacker, spellId)), ...enchanted, ...slayerExtra]
   const savage = weapon && !!args.attacker.sheet && deriveSheet(args.attacker.sheet).feats.includes("savage-attacker") && !usedThisTurn(args.attacker, "savage-attacker", args.turnOf)
@@ -814,7 +879,12 @@ export function landBlow<T extends Target>(
     }
   }
   const damage: DamageRoll = { parts: rawParts, total: rawTotal }
-  const defenses = defensesAgainst(args.target, args.attacker)
+  const rawDefenses = defensesAgainst(args.target, args.attacker)
+  // Vorpal Sword ignores Resistance to Slashing damage.
+  const defenses =
+    magicWeapon?.ignoresResistance && rawDefenses.resistances?.includes(magicWeapon.ignoresResistance)
+      ? { ...rawDefenses, resistances: rawDefenses.resistances.filter((r) => r !== magicWeapon.ignoresResistance) }
+      : rawDefenses
   const full = damageTaken(damage, defenses)
   const damageTypes = [...new Set(damage.parts.map((part) => part.type))]
   const reduced = full > 0 ? args.reduce?.(full, damageTypes) : undefined
@@ -904,7 +974,97 @@ export function landBlow<T extends Target>(
       conditions.push(...coatedHit.result.conditions)
     }
   }
-  const totalTaken = taken + (poison?.damageTaken ?? 0)
+  let attackerTempHp: number | undefined
+  let magicEffect: string | undefined
+  if (nat20TempHpAmount > 0) {
+    const necroticDef = defenses.immunities?.includes("necrotic") ? 0 : defenses.resistances?.includes("necrotic") ? Math.floor(nat20TempHpAmount / 2) : nat20TempHpAmount
+    if (necroticDef > 0) attackerTempHp = necroticDef
+  }
+  if (nat20Exhaustion > 0 && !struck.character.dead) {
+    const gave = withCondition(struck.character, { id: "exhaustion", level: nat20Exhaustion })
+    if (gave.given) {
+      struck = { ...struck, character: gave.character }
+      conditions.push({ target: struck.character.id ?? "", condition: "exhaustion" })
+    }
+  }
+  if (nat20Decapitate && !struck.character.dead) {
+    struck = withDamage(struck.character, (struck.character.hitPoints ?? 0) + stats.hitPointMaximum, { rules: args.rules })
+    magicEffect = `${magicWeapon?.name ?? "Vorpal Sword"} severs the target's head!`
+  }
+  if (nat20DestroyThreshold && targetMonsterType && nat20DestroyThreshold.vsTypes.includes(targetMonsterType) && !struck.character.dead && (struck.character.hitPoints ?? 0) <= nat20DestroyThreshold.maxHp) {
+    struck = withDamage(struck.character, (struck.character.hitPoints ?? 0) + stats.hitPointMaximum, { rules: args.rules })
+    magicEffect = `${magicWeapon?.name ?? "Mace of Smiting"} destroys the Construct!`
+  }
+  // Magic weapon on-hit saving throws (Giant Slayer, Sword of Wounding, Mace of Disruption, Dagger of Venom).
+  if (magicWeapon?.hitSave && !struck.character.dead && !isDown(struck.character)) {
+    const hs = magicWeapon.hitSave
+    const activeOk = !hs.whenActive || !!args.attacker.spellEffects?.some((e) => e.spell === hs.whenActive)
+    const typeOk = !hs.vsTypes || (!!targetMonsterType && hs.vsTypes.includes(targetMonsterType))
+    const hpOk = hs.maxHpAfter === undefined || (struck.character.hitPoints ?? 0) <= hs.maxHpAfter
+    if (activeOk && typeOk && hpOk) {
+      const saveCheckDef = { kind: "save" as const, ability: hs.ability }
+      const against = hs.onFail === "prone" ? (["prone"] as const) : hs.onFail === "poison-2d10" ? (["poisoned"] as const) : ([] as const)
+      const modes = saveModesFor(struck.character, saveCheckDef, [...against])
+      const mode = combineModes(modes.map((m) => m.mode))
+      const dice = mode === "normal" ? [args.roll(20)] : [args.roll(20), args.roll(20)]
+      const bonus = checkBonus(struck.character, saveCheckDef) + saveBonusFor(struck.character, saveCheckDef)
+      const saveRes = resolveCheck({ dice, bonus, dc: hs.dc, mode, adds: rollAdds(struck.character, "saving-throws", args.roll) })
+      if (!saveRes.success) {
+        if (hs.onFail === "prone") {
+          const gave = withCondition(struck.character, { id: "prone" })
+          if (gave.given) {
+            struck = { ...struck, character: gave.character }
+            conditions.push({ target: struck.character.id ?? "", condition: "prone" })
+          }
+        } else if (hs.onFail === "block-healing") {
+          const prev = struck.character.spellEffects ?? []
+          struck = {
+            ...struck,
+            character: {
+              ...struck.character,
+              spellEffects: [...prev.filter((e) => e.spell !== "item:sword-of-wounding"), { spell: "item:sword-of-wounding", by: args.attacker.id ?? "" }],
+            },
+          }
+          magicEffect = "Target cannot regain Hit Points until it succeeds on a DC 15 Constitution save at the end of its turn."
+        } else if (hs.onFail === "destroy") {
+          struck = withDamage(struck.character, (struck.character.hitPoints ?? 0) + stats.hitPointMaximum, { rules: args.rules })
+          magicEffect = `${magicWeapon.name} destroys the ${targetMonsterType ?? "creature"}!`
+        } else if (hs.onFail === "poison-2d10") {
+          const pRoll = rollDamage([{ dice: "2d10", type: "poison" }], args.roll)
+          const pTaken = damageTaken(pRoll, defenses)
+          struck = withDamage(struck.character, pTaken, { rules: args.rules, types: ["poison"] })
+          const gave = withCondition(struck.character, { id: "poisoned", span: "lasting" })
+          if (gave.given) {
+            struck = { ...struck, character: gave.character }
+            conditions.push({ target: struck.character.id ?? "", condition: "poisoned" })
+          }
+        }
+      } else if (hs.onSuccess === "frightened") {
+        const gave = withCondition(struck.character, { id: "frightened", source: args.attacker.id, turns: 2 })
+        if (gave.given) {
+          struck = { ...struck, character: gave.character }
+          conditions.push({ target: struck.character.id ?? "", condition: "frightened" })
+        }
+      }
+      riders.push({ id: magicWeapon.id, effect: hs.onFail, save: saveCheck(saveRes), took: !saveRes.success })
+    }
+  }
+  // Ammunition of Slaying: DC 17 Con save for 6d10 Force (half on success) vs matching creature type.
+  let slayingExtraTaken = 0
+  if (magicAmmo?.slaying && taken > 0 && targetMonsterType === magicAmmo.slaying.creatureType && !struck.character.dead) {
+    const saveCheckDef = { kind: "save" as const, ability: "con" as const }
+    const modes = saveModesFor(struck.character, saveCheckDef, [])
+    const mode = combineModes(modes.map((m) => m.mode))
+    const dice = mode === "normal" ? [args.roll(20)] : [args.roll(20), args.roll(20)]
+    const bonus = checkBonus(struck.character, saveCheckDef) + saveBonusFor(struck.character, saveCheckDef)
+    const saveRes = resolveCheck({ dice, bonus, dc: magicAmmo.slaying.dc, mode, adds: rollAdds(struck.character, "saving-throws", args.roll) })
+    const sRoll = rollDamage([{ dice: magicAmmo.slaying.dice, type: magicAmmo.slaying.type }], args.roll)
+    const rawS = saveRes.success ? Math.floor(sRoll.total / 2) : sRoll.total
+    slayingExtraTaken = damageTaken({ parts: [{ type: magicAmmo.slaying.type, dice: sRoll.parts[0]?.dice ?? [], bonus: 0, total: rawS }], total: rawS }, defenses)
+    struck = withDamage(struck.character, slayingExtraTaken, { rules: args.rules, types: [magicAmmo.slaying.type] })
+    riders.push({ id: "ammunition-of-slaying", effect: "slaying", save: saveCheck(saveRes), took: !saveRes.success })
+  }
+  const totalTaken = taken + (poison?.damageTaken ?? 0) + slayingExtraTaken
   return {
     attack,
     ...(names.length ? { features: names } : {}),
@@ -924,6 +1084,8 @@ export function landBlow<T extends Target>(
     ...(block.spent.length ? { rescues: block.spent } : {}),
     ...(poison ? { poison } : {}),
     ...(attackerSheet ? { attackerSheet } : {}),
+    ...(attackerTempHp ? { attackerTempHp } : {}),
+    ...(magicEffect ? { magicEffect } : {}),
     target: struck.character,
   }
 }

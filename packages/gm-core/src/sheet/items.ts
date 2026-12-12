@@ -1,4 +1,4 @@
-import type { ClassId, DamageTypeId } from "@d20/srd"
+import type { AbilityId, ClassId, DamageTypeId } from "@d20/srd"
 import { classById } from "@d20/srd/classes"
 import { equipmentById } from "@d20/srd/equipment"
 import { magicItemRules } from "@d20/srd/magic-item-rules"
@@ -142,12 +142,69 @@ export type MagicWeaponExtraDamage = {
   type: DamageTypeId | "weapon"
   /** If set, applies only against targets whose SRD monster type (lowercased) is in this list (e.g. ["dragon"]). */
   vsTypes?: string[]
+  /** Applies only on ranged attacks (Dwarven Thrower). */
+  rangedOnly?: true
+  /** Applies only while this spellEffect id is active on the attacker (Flame Tongue ablaze). */
+  whenActive?: string
+}
+
+export type MagicWeaponNat20 = {
+  amount?: number
+  type: DamageTypeId
+  /** Higher flat amount against listed creature types (Mace of Smiting: 14 vs Construct, 7 otherwise). */
+  vsTypes?: string[]
+  vsTypeAmount?: number
+  /** Excluded creature types (Sword of Life Stealing: Construct, Undead). */
+  excludeTypes?: string[]
+  /** Attacker gains Temporary HP equal to this damage taken (Sword of Life Stealing). */
+  tempHpFromDamage?: true
+  /** Inflicts this many Exhaustion levels (Sword of Sharpness: 1). */
+  exhaustion?: number
+  /** Destroys matching creature types if at or below `maxHp` HP after damage (Mace of Smiting: Construct <= 25). */
+  destroyVsTypesAtOrBelow?: { vsTypes: string[]; maxHp: number }
+  /** Vorpal Sword: decapitates/kills creature if vulnerable (not Slashing-immune & no Legendary Resistance), else deals `amount` extra Slashing. */
+  decapitateOrExtra?: number
+}
+
+export type MagicWeaponHitSave = {
+  ability: AbilityId
+  dc: number
+  vsTypes?: string[]
+  maxHpAfter?: number
+  onFail: "prone" | "block-healing" | "destroy" | "poison-2d10"
+  onSuccess?: "frightened"
+  whenActive?: string
+}
+
+export type MagicWeaponProfile = {
+  id: string
+  name: string
+  attack: number
+  damage: number
+  extraDamage: MagicWeaponExtraDamage[]
+  retype?: DamageTypeId
+  finesse?: true
+  /** Additional weapon proficiency ids that qualify the wielder (Sun Blade: Shortsword). */
+  altProficiencies?: string[]
+  thrown?: { normal: number; long: number; returns?: true }
+  ignoresResistance?: DamageTypeId
+  vsTypeBonus?: { vsTypes: string[]; attackDelta: number; damageDelta: number }
+  onNat20?: MagicWeaponNat20
+  hitSave?: MagicWeaponHitSave
 }
 
 const CREATURE_TYPES = ["aberration", "beast", "celestial", "construct", "dragon", "elemental", "fey", "fiend", "giant", "humanoid", "monstrosity", "ooze", "plant", "undead"] as const
 
 function weaponExtraDamageOf(item: MagicItem): MagicWeaponExtraDamage[] {
-  if (!isWeapon(item) || !item.damage?.length) return []
+  if (!isWeapon(item)) return []
+  if (item.id === "flame-tongue") return [{ dice: "2d6", type: "fire", whenActive: "item:flame-tongue:ablaze" }]
+  if (item.id === "dwarven-thrower") {
+    return [
+      { dice: "1d8", type: "force", rangedOnly: true },
+      { dice: "1d8", type: "force", rangedOnly: true, vsTypes: ["giant"] },
+    ]
+  }
+  if (!item.damage?.length) return []
   const out: MagicWeaponExtraDamage[] = []
   for (const entry of item.damage) {
     if (entry.role !== "extra" || !entry.dice || entry.charges) continue
@@ -164,15 +221,27 @@ function weaponExtraDamageOf(item: MagicItem): MagicWeaponExtraDamage[] {
   return out
 }
 
+const WEAPON_PROFILES: Readonly<Record<string, Omit<MagicWeaponProfile, "id" | "name" | "attack" | "damage" | "extraDamage">>> = {
+  "dwarven-thrower": { thrown: { normal: 20, long: 60, returns: true } },
+  "giant-slayer": { hitSave: { ability: "str", dc: 15, vsTypes: ["giant"], onFail: "prone" } },
+  "mace-of-disruption": { hitSave: { ability: "wis", dc: 15, vsTypes: ["fiend", "undead"], maxHpAfter: 25, onFail: "destroy", onSuccess: "frightened" } },
+  "mace-of-smiting": {
+    vsTypeBonus: { vsTypes: ["construct"], attackDelta: 2, damageDelta: 2 },
+    onNat20: { amount: 7, type: "bludgeoning", vsTypes: ["construct"], vsTypeAmount: 14, destroyVsTypesAtOrBelow: { vsTypes: ["construct"], maxHp: 25 } },
+  },
+  "sun-blade": { retype: "radiant", finesse: true, altProficiencies: ["shortsword"] },
+  "sword-of-life-stealing": { onNat20: { amount: 15, type: "necrotic", excludeTypes: ["construct", "undead"], tempHpFromDamage: true } },
+  "sword-of-sharpness": { onNat20: { amount: 14, type: "slashing", exhaustion: 1 } },
+  "sword-of-wounding": { hitSave: { ability: "con", dc: 15, onFail: "block-healing" } },
+  "vorpal-sword": { ignoresResistance: "slashing", onNat20: { amount: 30, type: "slashing", decapitateOrExtra: 30 } },
+}
+
 /**
  * The working magic weapon a hero wields as one of their weapons, by its equipment id, with its name, its bonuses to
- * attack and damage rolls, and any engine-run extra hit damage (Vicious Weapon, Frost Brand, Dragon Slayer, etc.).
+ * attack and damage rolls, and any engine-run extra hit damage, nat-20 riders, or hit saves.
  * None for a plain weapon.
  */
-export function magicWeaponOf(
-  sheet: Sheet,
-  weaponId: string
-): { name: string; attack: number; damage: number; extraDamage: MagicWeaponExtraDamage[] } | undefined {
+export function magicWeaponOf(sheet: Sheet, weaponId: string): MagicWeaponProfile | undefined {
   const owned = (sheet.items ?? []).find((entry) => {
     const item = magicItemById.get(entry.id)
     return entry.base === weaponId && !!item && isWeapon(item) && isActive(sheet, entry)
@@ -180,17 +249,74 @@ export function magicWeaponOf(
   if (!owned) return undefined
   const item = magicItemById.get(owned.id)!
   const bonus = (to: BonusTarget) => bonusesRun(owned).reduce((sum, each) => sum + (each.to === to ? each.value : 0), 0)
-  return { name: itemName(owned), attack: bonus("attack-rolls"), damage: bonus("damage-rolls"), extraDamage: weaponExtraDamageOf(item) }
+  return {
+    id: item.id,
+    name: itemName(owned),
+    attack: bonus("attack-rolls"),
+    damage: bonus("damage-rolls"),
+    extraDamage: weaponExtraDamageOf(item),
+    ...WEAPON_PROFILES[item.id],
+  }
 }
+
+export type MagicAmmoProfile = {
+  id: string
+  name: string
+  attack: number
+  damage: number
+  slaying?: { creatureType: string; dc: number; dice: string; type: DamageTypeId }
+}
+
+/**
+ * Active magic ammunition matching a ranged weapon's ammunition type (`arrows`, `bolts`, etc.):
+ * Ammunition +1/+2/+3 or Ammunition of Slaying.
+ */
+export function magicAmmoOf(sheet: Sheet, weaponId: string): MagicAmmoProfile | undefined {
+  const weapon = equipmentById.get(weaponId)
+  if (weapon?.kind !== "weapon" || !weapon.ammunition) return undefined
+  const ammoId = weapon.ammunition
+  for (const owned of sheet.items ?? []) {
+    if (owned.base !== ammoId || !isActive(sheet, owned)) continue
+    if (owned.id === "ammunition-1-2-or-3") {
+      const found = itemOf(owned)
+      const val = found?.variant?.bonuses?.find((b) => b.to === "attack-rolls")?.value ?? 1
+      return { id: owned.id, name: itemName(owned), attack: val, damage: val }
+    }
+    if (owned.id === "ammunition-of-slaying" && owned.creatureType) {
+      return {
+        id: owned.id,
+        name: itemName(owned),
+        attack: 0,
+        damage: 0,
+        slaying: { creatureType: owned.creatureType.toLowerCase(), dc: 17, dice: "6d10", type: "force" },
+      }
+    }
+  }
+  return undefined
+}
+
+/** Magic weapons and ammunition whose full mechanics are run by `magicWeaponOf` / `magicAmmoOf` + `strike`. */
+const ENGINE_RUN_WEAPONS = new Set([
+  "ammunition-1-2-or-3",
+  "ammunition-of-slaying",
+  "dwarven-thrower",
+  "giant-slayer",
+  "holy-avenger",
+  "mace-of-disruption",
+  "mace-of-smiting",
+  "sword-of-life-stealing",
+  "sword-of-sharpness",
+  "sword-of-wounding",
+  "vorpal-sword",
+])
 
 /** Whether every effect of an item is a bonus the engine adds: the fields beyond them hold effects it does not run. */
 const OTHER_EFFECTS = ["conditionalBonuses", "charges", "saves", "checks", "damage", "spells", "spellEffects", "uses", "statBlocks", "tables", "activation", "untyped", "cursed", "consumable"] as const
 
 /**
- * Items whose typed fields are only bonuses/extra damage, and whose text gives them more: the Gloves of Thievery being
- * unseen and Holy Avenger's ally spell-resistance emanation.
+ * Items whose typed fields are only bonuses/extra damage, and whose text gives them more.
  */
-const MORE_IN_TEXT = new Set(["holy-avenger"])
+const MORE_IN_TEXT = new Set<string>([])
 
 /**
  * How much of an item the engine runs. "run": every effect is run by the engine (Weapon +1, Ring of Protection,
@@ -198,6 +324,7 @@ const MORE_IN_TEXT = new Set(["holy-avenger"])
  * master is told the rest. "told": the game master is told it all by its text, and it changes no number (Bag of Holding).
  */
 export function itemLabel(item: MagicItem): "run" | "partly run" | "told" {
+  if (ENGINE_RUN_WEAPONS.has(item.id)) return "run"
   // A potion drunk, and an item's spells cast with its charges and uses, are labelled by what the engine runs of them
   // (./item-use), and the rest of the item by what follows, without the fields they account for.
   const used = usedParts(item)

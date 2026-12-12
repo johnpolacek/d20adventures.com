@@ -453,5 +453,38 @@ export function activateItem<T extends Featured = Featured>(args: ActivateItemAr
     }
   }
 
+  if (owned.id === "flame-tongue") {
+    const lit = actor.spellEffects?.some((e) => e.spell === "item:flame-tongue:ablaze")
+    const nextActor: T = lit
+      ? ({ ...actor, spellEffects: (actor.spellEffects ?? []).filter((e) => e.spell !== "item:flame-tongue:ablaze") } as T)
+      : withSpellEffect(actor, { spell: "item:flame-tongue:ablaze", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [`${actor.name} speaks the command word for ${name}, ${lit ? "extinguishing its flames" : "engulfing the weapon in flames (+2d6 Fire damage, 40 ft Bright Light)"}.`],
+    }
+  }
+
+  if (owned.id === "sun-blade") {
+    const off = actor.spellEffects?.some((e) => e.spell === "item:sun-blade:off")
+    const nextActor: T = off
+      ? ({ ...actor, spellEffects: (actor.spellEffects ?? []).filter((e) => e.spell !== "item:sun-blade:off") } as T)
+      : withSpellEffect(actor, { spell: "item:sun-blade:off", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [`${actor.name} ${off ? "ignites" : "dismisses"} the radiant blade of ${name}.`],
+    }
+  }
+
+  if (owned.id === "frost-brand") {
+    if (actor.spellEffects?.some((e) => e.spell === "item:frost-brand:extinguished")) {
+      return { characters, facts: [], problem: `${name} cannot extinguish flames again for 1 hour.` }
+    }
+    const nextActor: T = withSpellEffect(actor, { spell: "item:frost-brand:extinguished", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [`${actor.name} draws ${name} and extinguishes all nonmagical flames within 30 feet.`],
+    }
+  }
+
   return { characters, facts: [], problem: `No activation handler for ${name}.` }
 }

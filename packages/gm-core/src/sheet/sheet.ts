@@ -68,6 +68,8 @@ export const ownedItemSchema = z.strictObject({
   attuned: z.literal(true).optional(),
   /** The damage type the GM chose for an item that resists one: a Ring of Resistance's `"fire"` (./item-effects). */
   damageType: damageTypeIdSchema.optional(),
+  /** The creature type the GM chose for an item that targets one: Ammunition of Slaying's `"dragon"` (./items). */
+  creatureType: z.string().min(1).optional(),
   /** How many of a consumable item the entry holds, where more than one. */
   count: z.number().int().min(2).optional(),
   /** The charges expended, where any are. */

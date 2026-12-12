@@ -129,6 +129,10 @@ export type ItemEffect =
   | { kind: "light-blindness"; lightDc: number; daylightDc: number }
   /** Wearer does not need to eat or drink (Ioun Stone of Sustenance). */
   | { kind: "no-food-or-drink" }
+  /** Awakens wearer and nearby allies from natural sleep when combat begins (Weapon of Warning). */
+  | { kind: "wake-on-combat" }
+  /** Aura of Magic Resistance around wielder (Holy Avenger: 10 ft, or 30 ft at Paladin level 17+). */
+  | { kind: "magic-resistance-aura"; radius: number; highLevelRadius?: number }
 
 /** Optional species restriction on an effect read from text (e.g. Belt of Dwarvenkind's non-dwarf benefits). */
 export type GatedItemEffect = ItemEffect & { speciesGate?: "not-dwarf" }
@@ -279,6 +283,9 @@ const NO_RULE = new Set([
   "You can remain in the ring or depart for the afterlife.",
   "As long as your soul is in the ring, you can telepathically communicate with any creature wearing it.",
   "A wearer can’t prevent this telepathic communication.",
+  "In freezing temperatures, the weapon sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.",
+  "This benefit doesn’t wake a subject from magically induced sleep.",
+  "As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.",
 ])
 // The sentence that opens a list of properties: "This rod has the following properties."
 const PROPERTIES = /^This \w+ has the following properties\.$/
@@ -368,6 +375,16 @@ function readSentence(sentence: string, item: MagicItem, last: ItemEffect[] | un
     return { effects: [{ kind: "light-blindness", lightDc: 11, daylightDc: 15 }], whole: true }
   if (sentence === "At the end of each of your turns, you make a Constitution saving throw (DC 11 for Light or DC 15 for Daylight), ending the condition on yourself on a success.")
     return said(last?.some((effect) => effect.kind === "light-blindness"))
+  if (sentence === "The weapon magically awakens each subject who is sleeping naturally when combat begins.")
+    return { effects: [{ kind: "wake-on-combat" }], whole: true }
+  if (sentence === "Each subject has Advantage on its Initiative rolls.")
+    return { effects: [{ kind: "initiative-advantage" }], whole: true }
+  if (sentence === "While you hold the drawn weapon, it creates a 10-foot Emanation originating from you.")
+    return { effects: [{ kind: "magic-resistance-aura", radius: 10, highLevelRadius: 30 }], whole: true }
+  if (sentence === "You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects.")
+    return { effects: [{ kind: "save-advantage", against: "magic" }], whole: true }
+  if (sentence === "If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.")
+    return said(last?.some((effect) => effect.kind === "save-advantage" || effect.kind === "magic-resistance-aura"))
   if (CHOSEN.test(sentence)) return said(last?.some((effect) => effect.kind === "chosen-resistance"))
   const floor = FLOOR.exec(sentence)
   if (floor) {
@@ -847,6 +864,10 @@ function effectWord(effect: ItemEffect): string {
       return `Light/Daylight Blindness (DC ${effect.lightDc}/${effect.daylightDc} Con)`
     case "no-food-or-drink":
       return "No Need to Eat or Drink"
+    case "wake-on-combat":
+      return "Awakens Sleeping Allies at Combat Start"
+    case "magic-resistance-aura":
+      return `${effect.radius}-ft Magic Resistance Aura`
   }
 }
 
