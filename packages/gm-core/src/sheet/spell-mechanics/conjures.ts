@@ -21,6 +21,10 @@ import { laterSave } from "./lasting-areas"
 export const conjureAnimals: SpellRules = {
   spells: ["conjure-animals"],
   held: { byCaster: true },
+  again: { takes: "bonus-action", reach: 30 },
+  usedAgain: (cast) => {
+    cast.facts.push(`${cast.caster.name} moves the spectral pack of Conjure Animals up to 30 feet.`)
+  },
   stays: {
     beside: true,
     area: () => ({ shape: "sphere", size: 15 }),
@@ -43,6 +47,14 @@ export const conjureAnimals: SpellRules = {
 export const conjureWoodlandBeings: SpellRules = {
   spells: ["conjure-woodland-beings"],
   held: { byCaster: true },
+  again: { takes: "bonus-action" },
+  usedAgain: (cast) => {
+    const caster = cast.find(cast.caster.id)
+    if (!caster) return
+    const prev = caster.turnEffects ?? []
+    cast.put({ ...caster, turnEffects: [...prev.filter((e) => e.id !== "disengaged"), { id: "disengaged", by: caster.id, turns: 1 }] })
+    cast.facts.push(`${caster.name} takes the Disengage action as a Bonus Action via Conjure Woodland Beings.`)
+  },
   round: (round, was) => {
     const effect = was.spellEffects?.find((entry) => entry.spell === "conjure-woodland-beings" && entry.by === was.id)
     const spell = spellById.get("conjure-woodland-beings")

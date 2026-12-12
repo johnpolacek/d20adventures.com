@@ -1,6 +1,7 @@
 import { spellById } from "@d20/srd/spells"
 import { shovedTo } from "../floor-areas"
-import type { Point } from "../space"
+import { sameSide } from "../sides"
+import { placedOf, type Point, within } from "../space"
 import type { SpellRules } from "../spell-rules"
 import type { Castee } from "../spells"
 
@@ -38,9 +39,24 @@ const MISTY_FEET = Number(/teleport up to (\d+) feet/.exec(spellById.get("misty-
 export const mistyStep: SpellRules = { spells: ["misty-step"], teleports: { feet: MISTY_FEET, sees: true } }
 
 /**
- * Dimension Door: "You teleport to a location within range. You arrive at exactly the spot desired. It can be a place
- * you can see, one you can visualize, or one you can describe". Its 500 feet is its range. The engine puts its caster
- * on a clear spot only, so it never arrives where a creature or a solid thing stands. The one willing creature it
- * can take along is the game master's to tell.
+ * Dimension Door: teleports the caster up to 500 feet (ignoring line of sight) and optionally brings one willing
+ * creature within 5 feet along to a spot beside the destination (`cast.at` or caster's new position).
  */
-export const dimensionDoor: SpellRules = { spells: ["dimension-door"], teleports: {} }
+export const dimensionDoor: SpellRules = {
+  spells: ["dimension-door"],
+  teleports: {},
+  cast: (cast) => {
+    const caster = cast.find(cast.caster.id) as (Castee & { position?: Point }) | undefined
+    const allyId = cast.targets.find((id) => id !== cast.caster.id)
+    const ally = allyId ? (cast.find(allyId) as (Castee & { position?: Point }) | undefined) : undefined
+    if (!caster || !ally || ally.dead || !sameSide(caster, ally)) return
+    const dest = cast.at ?? caster.position
+    if (dest && ally.position && caster.position) {
+      const fromCaster = placedOf(cast.caster as Castee & { position?: Point })
+      const fromAlly = placedOf(ally)
+      if (fromCaster && fromAlly && !within(fromCaster, fromAlly, 5)) return
+      cast.put({ ...ally, position: { x: dest.x + 5, y: dest.y } } as Castee)
+    }
+    cast.facts.push(`${cast.caster.name} brings ${ally.name} along through Dimension Door.`)
+  },
+}

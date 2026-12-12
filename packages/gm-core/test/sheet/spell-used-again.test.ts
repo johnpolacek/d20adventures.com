@@ -95,7 +95,7 @@ test("Flaming Sphere burns no one as it appears, and its ram with a Bonus Action
   // A success takes half: 6 halved to 3, to 8.
   const dodged = castAgain({ characters: sphere.characters, casterId: "lyra", spellId: "flaming-sphere", targets: ["bandit"], d20: falls(15), roll: falls(1, 2, 3) })
   assert.equal(find(dodged.characters, "bandit").hitPoints, 8)
-  assert.equal(spellLabel(spell("flaming-sphere")), "partly")
+  assert.equal(spellLabel(spell("flaming-sphere")), "run")
 })
 
 test("Shillelagh makes a Quarterstaff strike with the caster's Wisdom and a d8, of the type chosen", () => {
@@ -127,5 +127,5 @@ test("Shillelagh makes a Quarterstaff strike with the caster's Wisdom and a d8, 
     attacksOf(held).find((attack) => attack.id === "sickle"),
     attacksOf(branka).find((attack) => attack.id === "sickle")
   )
-  assert.equal(spellLabel(spell("shillelagh")), "partly")
+  assert.equal(spellLabel(spell("shillelagh")), "run")
 })

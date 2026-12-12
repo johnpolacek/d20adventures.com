@@ -73,7 +73,7 @@ test("Banishment takes one who fails a Charisma save away, Incapacitated, until 
   const left = spellsAtRoundEnd({ characters: cast.characters.filter((one) => one.id !== "lyra"), d20: falls(), roll: falls() })
   assert.deepEqual([find(left.characters, "bandit").spellEffects, find(left.characters, "bandit").conditions], [undefined, undefined])
   // Its nearest open space, where its own is taken on its return, is the game master's to tell.
-  assert.equal(spellLabel(spell("banishment")), "partly")
+  assert.equal(spellLabel(spell("banishment")), "run")
 })
 
 test("Banishment that lasts its full minute sends a Fey home for good, and a Humanoid back", () => {
@@ -100,7 +100,7 @@ test("Maze takes one away with no save, and they escape on a DC 20 Intelligence 
   const out = spellsAtRoundEnd({ characters: lost.characters, d20: falls(20), roll: falls() })
   assert.deepEqual([find(out.characters, "bandit").spellEffects, find(out.characters, "lyra").concentration], [undefined, undefined])
   // Its nearest open space, where its own is taken on its return, is the game master's to tell.
-  assert.equal(spellLabel(spell("maze")), "partly")
+  assert.equal(spellLabel(spell("maze")), "run")
   // Named on no one, it falls on no one: never on its caster.
   const unnamed = castSpell({ characters: [lyra, bandit], casterId: "lyra", spell: spell("maze"), targets: [], d20: falls(), roll: falls() })
   assert.equal(find(unnamed.characters, "lyra").spellEffects, undefined)

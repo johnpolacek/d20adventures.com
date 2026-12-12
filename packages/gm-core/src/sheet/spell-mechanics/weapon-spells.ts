@@ -24,12 +24,12 @@ export const shillelagh: SpellRules = {
   held: {
     weaponAttack: (effect, attack, bearer) => {
       const [part, ...rest] = attack.damage
-      if (!SHILLELAGH_WEAPONS.includes(attack.id) || !bearer.sheet || !part?.dice) return attack
+      if (!SHILLELAGH_WEAPONS.includes(attack.id) || !part?.dice) return attack
       const casting = spellcastingFor(bearer as Castee, "shillelagh")
       if (!casting) return attack
-      const strength = deriveSheet(bearer.sheet).abilityModifiers.str
+      const strength = bearer.sheet ? deriveSheet(bearer.sheet).abilityModifiers.str : 0
       const better = Math.max(0, casting.modifier - strength)
-      const level = bearer.sheet.level
+      const level = bearer.sheet?.level ?? 1
       const die = level >= 17 ? "2d6" : level >= 11 ? "1d12" : level >= 5 ? "1d10" : "1d8"
       const bonus = parseDice(part.dice).bonus + better
       const dice = bonus === 0 ? die : `${die} ${bonus < 0 ? "-" : "+"} ${Math.abs(bonus)}`

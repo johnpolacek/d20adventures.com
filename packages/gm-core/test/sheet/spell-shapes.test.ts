@@ -51,7 +51,7 @@ test("Polymorph makes a creature that fails its save the Beast chosen, its Hit P
   assert.deepEqual([ended.shape, ended.tempHitPoints], [undefined, undefined])
   // A Giant Ape is Challenge Rating 7, beyond the Bandit's 1/8: no shape is taken.
   assert.equal(find(cast("polymorph", [lyra, bandit], ["bandit"], "giant-ape").characters, "bandit").shape, undefined)
-  assert.equal(spellLabel(spell("polymorph")), "partly")
+  assert.equal(spellLabel(spell("polymorph")), "run")
 })
 
 test("A hero in a spell's shape takes its scores as the spell says, and casts only by Shapechange", () => {
@@ -68,5 +68,5 @@ test("A hero in a spell's shape takes its scores as the spell says, and casts on
   assert.match((castCost(shifted("polymorph", "wolf"), "ray-of-frost") as { problem: string }).problem, /cannot cast spells in the shape of a Wolf/)
   const bear = shifted("shapechange", "brown-bear")
   assert.deepEqual([bear.shape?.form, bear.tempHitPoints, "cost" in castCost(bear, "ray-of-frost")], ["brown-bear", 22, true])
-  for (const id of ["true-polymorph", "animal-shapes", "shapechange"]) assert.equal(spellLabel(spell(id)), "partly")
+  assert.deepEqual(["true-polymorph", "animal-shapes", "shapechange"].map((id) => spellLabel(spell(id))), ["partly", "run", "run"])
 })

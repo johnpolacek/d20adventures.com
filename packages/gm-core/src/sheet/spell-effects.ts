@@ -243,6 +243,13 @@ export const saveBonusFor = (character: Bearer, check: Check): number => (check.
 /** Whether a character's spells keep them from taking Reactions: Slow. */
 export const cannotReactBySpell = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.noReactions)
 
+/** Whether a character's spells bar them from taking an action or Bonus Action this turn (Stinking Cloud). */
+export const cannotActBySpell = (character: Bearer): boolean =>
+  effectsOf(character).some(({ effect, spell }) => {
+    const rule = heldRule(spell.id)?.noActions
+    return typeof rule === "function" ? rule(effect) : !!rule
+  })
+
 /** Whether a character's spells bar Opportunity Attacks: Shocking Grasp. */
 export const cannotOpportunityAttackBySpell = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.noOpportunityAttacks)
 

@@ -290,6 +290,8 @@ export type HeldRules = {
   saveBonus?: Partial<Record<AbilityId, number>>
   /** Its bearer takes no Reactions: Slow. */
   noReactions?: true
+  /** Its bearer cannot take an action or Bonus Action on their turn (Stinking Cloud). */
+  noActions?: true | ((effect: SpellEffect) => boolean)
   /** Its bearer cannot make Opportunity Attacks: Shocking Grasp. */
   noOpportunityAttacks?: true
   /** Its bearer cannot regain Hit Points while held: Chill Touch. */

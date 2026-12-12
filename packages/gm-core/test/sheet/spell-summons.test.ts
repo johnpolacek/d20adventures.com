@@ -77,7 +77,7 @@ test("Summon Dragon calls a Draconic Spirit by the slot, on its caster's side, r
   const ended = endConcentration(done.characters, "lyra").characters
   assert.equal(ended.find((character) => character.id === spirit.id)?.fled, true)
   assert.deepEqual(spellResistances(ended.find((character) => character.id === "lyra") as Character), [])
-  assert.equal(spellLabel(spell("summon-dragon")), "partly")
+  assert.equal(spellLabel(spell("summon-dragon")), "run")
 })
 
 test("Giant Insect, Animate Objects, Find Steed and Find Familiar each call by their own stat block", () => {
@@ -117,7 +117,7 @@ test("Giant Insect, Animate Objects, Find Steed and Find Familiar each call by t
   // Initiative: a d20 of 10 and the Owl's +1 is 11.
   const familiar = called(castSpell({ characters: [lyra], casterId: "lyra", spell: spell("find-familiar"), targets: [], choice: "owl-fey", d20: () => 10, roll: ones }).characters)[0]
   assert.deepEqual([familiar.name, attacksOf(familiar), familiar.initiative, sideOf(familiar)], ["Lyra's Familiar", [], 11, "party"])
-  for (const id of ["giant-insect", "animate-objects", "find-steed", "find-familiar"]) assert.equal(spellLabel(spell(id)), "partly")
+  for (const id of ["giant-insect", "animate-objects", "find-steed", "find-familiar"]) assert.equal(spellLabel(spell(id)), "run")
 })
 
 test("Finger of Death raises a Humanoid it kills as a Zombie that follows its caster, from the next round", () => {
@@ -171,5 +171,5 @@ test("Conjure Animals' pack and Conjure Woodland Beings' spirits harm the caster
     [6, 11]
   )
   assert.deepEqual(called(cast("conjure-animals", [lyra], { level: 3 }).characters), [])
-  for (const id of ["conjure-animals", "conjure-woodland-beings"]) assert.equal(spellLabel(spell(id)), "partly")
+  for (const id of ["conjure-animals", "conjure-woodland-beings"]) assert.equal(spellLabel(spell(id)), "run")
 })

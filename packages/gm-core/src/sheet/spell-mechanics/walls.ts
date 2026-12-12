@@ -1,5 +1,6 @@
 import { floorAreas, wallSide } from "../floor-areas"
 import { type Point, sizeOf, spaceOf } from "../space"
+import { endConcentration, spellEnded } from "../spell-effects"
 import type { AreaTouch, SpellRules } from "../spell-rules"
 import type { Castee } from "../spells"
 import { laterSave } from "./lasting-areas"
@@ -112,5 +113,30 @@ export const wallOfThorns: SpellRules = {
   },
 }
 
+const WIND_DISPERSED = new Set(["fog-cloud", "stinking-cloud", "cloudkill", "incendiary-cloud"])
+
+/**
+ * Wind Wall: a 50-foot-long, 1-foot-thick wall of strong wind. Creatures in its space make a Strength save for 4d8
+ * Bludgeoning (half on success), and the strong wind disperses gas/fog areas.
+ */
+export const windWall: SpellRules = {
+  spells: ["wind-wall"],
+  held: { byCaster: true },
+  stays: { wall: { length: 50, thickness: 1, across: "through" } },
+  cast: (cast) => {
+    for (const area of floorAreas(cast.everyone())) {
+      if (!WIND_DISPERSED.has(area.spell.id)) continue
+      const holder = cast.find(area.by)
+      if (!holder) continue
+      if (holder.concentration?.spell === area.spell.id) {
+        for (const updated of endConcentration(cast.everyone(), holder.id).characters) cast.put(updated)
+      } else {
+        cast.put(spellEnded(holder, (id) => id === area.spell.id))
+      }
+      cast.facts.push(`${cast.caster.name}'s Wind Wall disperses ${area.spell.name}.`)
+    }
+  },
+}
+
 /** The walls, each spell's own. */
-export const walls: readonly SpellRules[] = [wallOfFire, wallOfForce, bladeBarrier, wallOfThorns]
+export const walls: readonly SpellRules[] = [wallOfFire, wallOfForce, bladeBarrier, wallOfThorns, windWall]

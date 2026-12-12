@@ -5,7 +5,7 @@ import { floorAreas, inFloorArea, touchedThisTurn } from "../floor-areas"
 import { damageOnSave } from "../save-rules"
 import { areEnemies } from "../sides"
 import { between, sizeOf } from "../space"
-import { endConcentration } from "../spell-effects"
+import { endConcentration, withSpellEffect } from "../spell-effects"
 import type { AreaTouch, SpellRules } from "../spell-rules"
 
 /**
@@ -82,14 +82,18 @@ export const web: SpellRules = {
  */
 export const stinkingCloud: SpellRules = {
   spells: ["stinking-cloud"],
-  held: { byCaster: true },
+  held: { byCaster: true, noActions: (effect) => effect.choice === "nauseated" },
   stays: {
     obscures: "fog",
     when: ["start"],
     touches: (touch) => {
       const target = touch.round.find(touch.creature.id)
       if (!target || isDown(target)) return
-      if (laterSave(touch, { span: "turn" }) === false) touch.round.tell(target.id, touch.area.spell.name, `${target.name} can take no action or Bonus Action this turn.`)
+      if (laterSave(touch, { span: "turn" }) === false) {
+        const now = touch.round.find(target.id) ?? target
+        touch.round.put(withSpellEffect(now, { spell: "stinking-cloud", by: touch.area.by, turns: 1, choice: "nauseated" }))
+        touch.round.tell(target.id, touch.area.spell.name, `${target.name} can take no action or Bonus Action this turn.`)
+      }
     },
   },
 }
@@ -174,7 +178,7 @@ export const moonbeam: SpellRules = {
  */
 export const flamingSphereArea: SpellRules = {
   spells: ["flaming-sphere"],
-  stays: { beside: true, area: () => ({ shape: "sphere", size: 7.5 }), when: ["end"], touches: (touch) => void laterSave(touch) },
+  stays: { beside: true, area: () => ({ shape: "sphere", size: 7.5 }), light: { bright: 20, dim: 40 }, when: ["end"], touches: (touch) => void laterSave(touch) },
 }
 
 /**
@@ -205,7 +209,7 @@ export const incendiaryCloud: SpellRules = {
 export const insectPlague: SpellRules = {
   spells: ["insect-plague"],
   held: { byCaster: true },
-  stays: { rough: 2, when: ["enter", "end"], oncePerTurn: true, touches: (touch) => void laterSave(touch) },
+  stays: { obscures: "lightly", rough: 2, when: ["enter", "end"], oncePerTurn: true, touches: (touch) => void laterSave(touch) },
 }
 
 /** Fog Cloud: a Sphere of fog, Heavily Obscured, of 20 feet radius and 20 feet more for each slot level above 1. */

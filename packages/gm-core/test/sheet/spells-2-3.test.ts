@@ -50,7 +50,7 @@ const find = (characters: Character[], id: string) => characters.find((character
 test("which spells of levels 2 and 3 the engine runs, and that a Reaction spell is not cast on a turn", () => {
   assert.deepEqual(
     ["fireball", "blur", "hold-person", "calm-emotions", "slow", "flaming-sphere"].map((id) => isEngineSpell(spell(id))),
-    [true, true, true, true, true, false]
+    [true, true, true, true, true, true]
   )
   assert.deepEqual(
     ["shield", "counterspell", "feather-fall", "fireball", "healing-word"].map((id) => castableOnTurn(spell(id))),

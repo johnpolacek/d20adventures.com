@@ -87,7 +87,7 @@ test("Misty Step teleports up to 30 feet to a space its caster can see, and Dime
   assert.ok(short > 15 && short < 20)
   // Dimension Door needs no sight: 500 feet takes her through the wall to the space 5 feet short of him, at 45.
   assert.deepEqual(takeTeleport({ floor: open, mover: walled(20), others: [far], ask: { to: "bandit" }, feet: 500 })?.at, { x: 45, y: 0 })
-  assert.deepEqual([spellLabel(spell("misty-step")), spellLabel(spell("dimension-door"))], ["run", "partly"])
+  assert.deepEqual([spellLabel(spell("misty-step")), spellLabel(spell("dimension-door"))], ["run", "run"])
 })
 
 test("a teleport draws no Opportunity Attack and touches only an area it lands in", () => {

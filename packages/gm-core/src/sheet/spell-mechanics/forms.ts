@@ -3,7 +3,7 @@ import type { Monster } from "@d20/srd/schema/monsters"
 import type { Shape } from "../../types/character"
 import { ownBlockOf } from "../blocks"
 import { sameSide } from "../sides"
-import { spellEnded } from "../spell-effects"
+import { endConcentration, spellEnded } from "../spell-effects"
 import { type CastContext, type SpellRules, spellRule } from "../spell-rules"
 import type { Castee } from "../spells"
 
@@ -32,7 +32,7 @@ const crWords = (cr: number) => (cr === 0.125 ? "1/8" : cr === 0.25 ? "1/4" : cr
  * The target in the form chosen, for `hours`, with the form's Hit Points as Temporary Hit Points where they hold fewer,
  * told in a fact. Not taken, and told, where the form is beyond the target's Challenge Rating.
  */
-function reshape(cast: CastContext, target: Castee, hours: number, limit?: number): boolean {
+function reshape(cast: CastContext, target: Castee, hours: number, limit?: number, grantTempHp = true): boolean {
   const form = monsterById.get(cast.choice ?? "")
   if (!form) return false
   const most = limit ?? crOf(target)
@@ -45,9 +45,10 @@ function reshape(cast: CastContext, target: Castee, hours: number, limit?: numbe
   const now = cast.find(target.id) as Shaped | undefined
   if (!now) return false
   const shape: Shape = { form: form.id, hours, spell: cast.spell.id, by: cast.caster.id }
-  cast.put({ ...now, shape, tempHitPoints: Math.max(now.tempHitPoints ?? 0, form.hp.average) } as Castee)
+  const temp = grantTempHp ? Math.max(now.tempHitPoints ?? 0, form.hp.average) : (now.tempHitPoints ?? 0)
+  cast.put({ ...now, shape, ...(temp > 0 ? { tempHitPoints: temp } : {}) } as Castee)
   cast.facts.push(
-    `${target.name} shape-shifts into a ${form.name}, with its game statistics, and gains ${form.hp.average} Temporary Hit Points. They keep their own Hit Points beneath the form${spellBars(cast) ? " and cannot cast spells" : ""}.`
+    `${target.name} shape-shifts into a ${form.name}, with its game statistics${grantTempHp ? `, and gains ${form.hp.average} Temporary Hit Points` : ""}. They keep their own Hit Points beneath the form${spellBars(cast) ? " and cannot cast spells" : ""}.`
   )
   return true
 }
@@ -80,11 +81,16 @@ export const polymorph: SpellRules = {
   failedSave: (cast, target) => {
     reshape(cast, target, 1)
   },
-  damaged: ({ bearer }) => {
+  damaged: ({ bearer, characters }) => {
     const held = (bearer as { shape?: Shape }).shape
     if (held?.spell !== "polymorph" || (bearer.tempHitPoints ?? 0) > 0) return undefined
+    const freed = spellEnded(bearer, (spell) => spell === "polymorph")
+    const caster = held.by ? characters.find((c) => c.id === held.by) : undefined
+    const ended = caster && caster.concentration?.spell === "polymorph" ? endConcentration(characters.map((c) => (c.id === bearer.id ? freed : c)), caster.id).characters : undefined
+    const afterCaster = ended && caster ? ended.find((c) => c.id === caster.id) : undefined
     return {
-      bearer: spellEnded(bearer, (spell) => spell === "polymorph"),
+      bearer: freed,
+      ...(afterCaster && afterCaster.id !== bearer.id ? { others: [afterCaster] } : {}),
       facts: [`${bearer.name ?? "They"} has no Temporary Hit Points left, and Polymorph ends on them: they return to their own shape.`],
     }
   },
@@ -123,12 +129,20 @@ export const animalShapes: SpellRules = {
   spells: ["animal-shapes"],
   choice: { values: ANIMAL_SHAPES, field: "spellChoice", words: "the Beast form each target takes" },
   shape: { keepsMind: true },
+  held: { byCaster: true },
+  again: { takes: "action" },
   cast: (cast) => {
     for (const id of cast.targets) {
       const target = cast.find(id)
       if (!target) continue
       if (sameSide(target, cast.caster)) reshape(cast, target, 24, 4)
       else cast.facts.push(`${target.name} is not willing, and ${cast.spell.name} does not take them.`)
+    }
+  },
+  usedAgain: (cast) => {
+    for (const other of cast.everyone()) {
+      const held = (other as Shaped).shape
+      if (held?.spell === "animal-shapes" && held.by === cast.caster.id) reshape(cast, other, 24, 4, false)
     }
   },
 }
@@ -148,8 +162,13 @@ export const shapechange: SpellRules = {
   spells: ["shapechange"],
   choice: { values: SHAPECHANGE, field: "spellChoice", words: "the creature whose shape the caster takes, no higher in Challenge Rating than their level" },
   shape: { keepsMind: true, casts: true },
+  held: { byCaster: true },
+  again: { takes: "action" },
   cast: (cast) => {
     reshape(cast, cast.caster, 1)
+  },
+  usedAgain: (cast) => {
+    reshape(cast, cast.caster, 1, undefined, false)
   },
 }
 

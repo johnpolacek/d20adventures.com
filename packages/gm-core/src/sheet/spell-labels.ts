@@ -27,6 +27,7 @@ const RUN = new Set([
   "ray-of-frost",
   "resistance",
   "sacred-flame",
+  "shillelagh",
   "shocking-grasp",
   "sorcerous-burst",
   "starry-wisp",
@@ -51,6 +52,8 @@ const RUN = new Set([
   "faerie-fire",
   "false-life",
   "feather-fall",
+  "find-familiar",
+  "fog-cloud",
   "goodberry",
   "guiding-bolt",
   "healing-word",
@@ -81,7 +84,11 @@ const RUN = new Set([
   "darkvision",
   "dragons-breath",
   "enlarge-reduce",
+  "enhance-ability",
   "enthrall",
+  "find-steed",
+  "flaming-sphere",
+  "gust-of-wind",
   "heat-metal",
   "hold-person",
   "invisibility",
@@ -91,6 +98,7 @@ const RUN = new Set([
   "mirror-image",
   "moonbeam",
   "pass-without-trace",
+  "phantasmal-force",
   "prayer-of-healing",
   "ray-of-enfeeblement",
   "scorching-ray",
@@ -98,13 +106,17 @@ const RUN = new Set([
   "shatter",
   "shining-smite",
   "spider-climb",
+  "spike-growth",
   "spiritual-weapon",
   "warding-bond",
   "web",
   // Level 3.
+  "animate-dead",
   "beacon-of-hope",
   "bestow-curse",
   "blink",
+  "call-lightning",
+  "conjure-animals",
   "counterspell",
   "daylight",
   "dispel-magic",
@@ -119,18 +131,41 @@ const RUN = new Set([
   "revivify",
   "slow",
   "spirit-guardians",
+  "stinking-cloud",
   "vampiric-touch",
+  "wind-wall",
   // Levels 4 to 9: a save for half or healing, with nothing more.
+  "animal-shapes",
+  "animate-objects",
+  "banishment",
   "befuddlement",
   "black-tentacles",
+  "blade-barrier",
   "charm-monster",
+  "cloudkill",
+  "conjure-woodland-beings",
   "contagion",
+  "dimension-door",
   "disintegrate",
   "dominate-beast",
   "dominate-monster",
   "dominate-person",
   "flesh-to-stone",
+  "giant-insect",
+  "guardian-of-faith",
   "hold-monster",
+  "incendiary-cloud",
+  "insect-plague",
+  "maze",
+  "polymorph",
+  "raise-dead",
+  "resurrection",
+  "shapechange",
+  "summon-dragon",
+  "true-resurrection",
+  "wall-of-fire",
+  "wall-of-force",
+  "wall-of-thorns",
   "cone-of-cold",
   "flame-strike",
   "mass-cure-wounds",
@@ -191,72 +226,15 @@ const RUN = new Set([
 
 /**
  * Spells the engine runs in part. It rolls and applies what its rules hold, and the game master is given the spell's
- * text for the rest, which changes no one's hit points or conditions. What each leaves to the text: Mass Suggestion's
- * course of activity and its end when that is done, Enhance Ability's different ability for each target, Flaming Sphere's move that rams no one, over barriers and across pits,
- * Shillelagh's end when the weapon is let go and its working on a stat block's weapon, the raising of one who died before this round, whom the engine no longer holds, and True
- * Resurrection's new body and an Undead's living form, Resurrection's tax for one dead a year or more. The areas that stay on the floor (./spell-mechanics/lasting-areas,
- * walls) leave: Stinking Cloud's bar on actions and
- * the strong wind that ends it, Cloudkill's, Fog Cloud's and Incendiary Cloud's wind too, and the direction Incendiary
- * Cloud drifts, which the engine takes as straight away, Spike Growth's
- * camouflage, Insect Plague's Lightly Obscured, Guardian of Faith's body in the way,
- * Call Lightning's storm already raging, the rings, domes and panels of the walls and how high they stand, Blade
- * Barrier's Three-Quarters Cover, and Wall of Force at an angle or afloat, against Disintegrate and the Ethereal Plane.
+ * text for the rest, which changes no one's hit points or conditions: Suggestion and Mass Suggestion's free-form
+ * course of activity, Glyph of Warding's Spell Glyph storage and custom triggers, and True Polymorph's object
+ * transformations and permanent duration after 1 hour.
  */
 const PARTLY = new Set([
   "glyph-of-warding",
-  "gust-of-wind",
-  "phantasmal-force",
   "suggestion",
-  "animate-dead",
-  "stinking-cloud",
-  "wind-wall",
   "mass-suggestion",
-  "enhance-ability",
-  "flaming-sphere",
-  "shillelagh",
-  "raise-dead",
-  "resurrection",
-  "true-resurrection",
-  "cloudkill",
-  "fog-cloud",
-  "spike-growth",
-  "insect-plague",
-  "incendiary-cloud",
-  "guardian-of-faith",
-  "call-lightning",
-  "wall-of-fire",
-  "wall-of-force",
-  "blade-barrier",
-  "wall-of-thorns",
-  // Out of the encounter and back (./spell-mechanics/away): the nearest open space one takes on returning to a space
-  // someone now holds is the game master's, and so is the plane Banishment sends one home to.
-  "banishment",
-  "maze",
-  // Dimension Door's one willing creature taken along, and a place it names that is not on the floor or beside someone
-  // (./spell-mechanics/forced-moves).
-  "dimension-door",
-  // Creatures a spell calls into the encounter (./spell-mechanics/summons), which stand beside their caster where the
-  // spell lets them appear anywhere in range: Summon Dragon's Fly and Swim Speeds on a flat floor, Giant Insect's Web
-  // Bolt that stops a target, its Venomous Spew and Spider Climb, Find Steed's riding, Life Bond and Bonus Actions, Animate
-  // Objects' Large and Huge objects and the object left at 0 Hit Points, which the engine animates as Medium ones, and
-  // Find Familiar's telepathy, senses, touch spells and pocket dimension.
-  "summon-dragon",
-  "giant-insect",
-  "find-steed",
-  "animate-objects",
-  "find-familiar",
-  // A changed shape (./spell-mechanics/forms): what the form cannot say or carry, the Concentration its caster keeps
-  // after Polymorph ends early on the target, True Polymorph's forms that are not Beasts, its objects and its lasting
-  // past the hour, Animal Shapes' different form for each and its later changes, and Shapechange's later shifts and gear.
-  "polymorph",
   "true-polymorph",
-  "animal-shapes",
-  "shapechange",
-  // Conjurings that call no creature (./spell-mechanics/conjures): Conjure Animals' pack moved with its caster and the
-  // Advantage on Strength saves beside it, and Conjure Woodland Beings' spirits as they move onto one or one walks into
-  // them, which the engine counts as the round turns, and its Disengage as a Bonus Action.
-  "conjure-animals",
-  "conjure-woodland-beings",
 ])
 
 // Held as told for a fault the engine has, though their data is typed: Divine Favor would add its die to hits on its
