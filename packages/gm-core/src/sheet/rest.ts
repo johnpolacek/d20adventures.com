@@ -1,4 +1,4 @@
-import { classFeatureById } from "@d20/srd/class-features"
+import { classFeatureById } from "./house-subclasses"
 import { classById } from "@d20/srd/classes"
 import { monsterById } from "@d20/srd/monsters"
 import type { Recharge } from "@d20/srd/schema/common"

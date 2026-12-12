@@ -2,11 +2,11 @@ import { type AbilityId, abilityIds, type ClassId, type SkillId, skillIds } from
 import { classById, classes as allClasses } from "@d20/srd/classes"
 import { equipment } from "@d20/srd/equipment"
 import { feats } from "@d20/srd/feats"
-import type { Class, ClassFeature } from "@d20/srd/schema/classes"
+import type { Class } from "@d20/srd/schema/classes"
 import type { Feat } from "@d20/srd/schema/origins"
 import { skillById } from "@d20/srd/skills"
 import { spellById } from "@d20/srd/spells"
-import { subclassById } from "@d20/srd/subclasses"
+import { type ClassFeatureEntry, subclassesForClass } from "./house-subclasses"
 import {
   alwaysPrepared,
   BOOK_OF_SHADOWS,
@@ -294,17 +294,18 @@ function buildClassOffers(sheet: Sheet): ClassOffer[] {
   })
 }
 
-// The sheet one level on in `targetClass` with nothing yet chosen, and the class's one SRD subclass from the level it
-// is granted, so the subclass's features of that level can be read.
+// The sheet one level on in `targetClass` with nothing yet chosen, and the chosen subclass (or the class's default
+// SRD subclass when previewing with none specified) from the level it is granted, so its features can be read.
 function nextSheet(sheet: Sheet, targetClass: ClassId = sheet.class, subclass?: string): Sheet {
   const charLevel = totalLevel(sheet) + 1
   const entries = classLevels(sheet)
   const targetIndex = entries.findIndex((entry) => entry.id === targetClass)
   const cls = classById.get(targetClass)
+  const defaultSubclass = cls ? subclassesForClass(cls.id)[0]?.id : undefined
 
   // Single-class hero advancing in their only class: keep `classes` undefined for 100% backwards compatibility.
   if (entries.length === 1 && targetIndex === 0 && !sheet.classes) {
-    const granted = cls && charLevel >= subclassLevelOf(cls) ? (subclass ?? sheet.subclass ?? (cls.subclasses.length === 1 ? cls.subclasses[0] : undefined)) : undefined
+    const granted = cls && charLevel >= subclassLevelOf(cls) ? (subclass ?? sheet.subclass ?? defaultSubclass) : undefined
     return { ...sheet, level: charLevel, ...(granted ? { subclass: granted } : {}) }
   }
 
@@ -313,7 +314,7 @@ function nextSheet(sheet: Sheet, targetClass: ClassId = sheet.class, subclass?: 
   if (targetIndex >= 0) {
     const entry = nextClasses[targetIndex]
     const nextClassLevel = entry.level + 1
-    const granted = cls && nextClassLevel >= subclassLevelOf(cls) ? (subclass ?? entry.subclass ?? (cls.subclasses.length === 1 ? cls.subclasses[0] : undefined)) : undefined
+    const granted = cls && nextClassLevel >= subclassLevelOf(cls) ? (subclass ?? entry.subclass ?? defaultSubclass) : undefined
     nextClasses[targetIndex] = { ...entry, level: nextClassLevel, ...(granted ? { subclass: granted } : {}) }
     if (targetIndex === 0 && granted) nextPrimarySubclass = granted
   } else {
@@ -346,11 +347,12 @@ function nextSheet(sheet: Sheet, targetClass: ClassId = sheet.class, subclass?: 
 }
 
 /**
- * What the next level asks a hero to choose, and from what, by SRD id and name. Throws for a sheet whose class,
+ * What the next level asks a hero to choose, and from what, by id and name. Throws for a sheet whose class,
  * species or background is unknown, as `deriveSheet` does, and for a hero already at level 20.
- * Pass `targetClass` to inspect options for taking a level in another existing class or branching into a new class.
+ * Pass `targetClass` to inspect options for taking a level in another existing class or branching into a new class,
+ * and `subclass` to preview a specific subclass's options at the subclass level.
  */
-export function levelUpOptions(sheet: Sheet, targetClass?: ClassId): LevelUpOptions {
+export function levelUpOptions(sheet: Sheet, targetClass?: ClassId, subclass?: string): LevelUpOptions {
   const clsId = targetClass ?? sheet.class
   const cls = classById.get(clsId)
   if (!cls) throw new Error(`"${clsId}" is not a class`)
@@ -358,7 +360,7 @@ export function levelUpOptions(sheet: Sheet, targetClass?: ClassId): LevelUpOpti
 
   const prevClassLevel = classLevelOf(sheet, clsId)
   const isNewClass = prevClassLevel === 0
-  const next = nextSheet(sheet, clsId)
+  const next = nextSheet(sheet, clsId, subclass)
   const level = next.level
   const nextClassLevel = prevClassLevel + 1
   const before = new Set(featuresOf(sheet).map((feature) => feature.id))
@@ -377,7 +379,7 @@ export function levelUpOptions(sheet: Sheet, targetClass?: ClassId): LevelUpOpti
     features: gained.map(named),
   }
 
-  if (nextClassLevel === subclassLevelOf(cls)) options.subclass = cls.subclasses.flatMap((id) => (subclassById.get(id) ? [named(subclassById.get(id) as Named)] : []))
+  if (nextClassLevel === subclassLevelOf(cls)) options.subclass = subclassesForClass(cls.id).map(named)
 
   // Feats: an Ability Score Improvement or an Epic Boon gained at this class level offers every feat the hero qualifies for,
   // the feature's own feat or its recommended one first, then the rest of its category.
@@ -517,7 +519,7 @@ export function levelUpOptions(sheet: Sheet, targetClass?: ClassId): LevelUpOpti
  * kept from before, whether one may be replaced, and each option with its prerequisite, the cantrips of its class's list
  * that meet one that names a cantrip, and the feats one that gives a feat may give.
  */
-export function picksOffer(feature: ClassFeature, sheet: Sheet, picked: readonly FeaturePick[], replace: boolean): PicksOffer {
+export function picksOffer(feature: ClassFeatureEntry, sheet: Sheet, picked: readonly FeaturePick[], replace: boolean): PicksOffer {
   const cls = classById.get(feature.class) ?? classById.get(sheet.class)
   const featureLevel = classLevelOf(sheet, feature.class) || sheet.level
   const slots = spellPickSlots(feature, featureLevel)
@@ -571,7 +573,7 @@ export function picksOffer(feature: ClassFeature, sheet: Sheet, picked: readonly
  * with the cantrips any of them brings and the spells a land keeps prepared on `sheet`, and the feats of the category
  * it grants that the hero does not hold.
  */
-export function choiceOffers(feature: ClassFeature, held: readonly string[], cantrips: readonly string[], sheet?: Sheet): ChoiceOffer[] {
+export function choiceOffers(feature: ClassFeatureEntry, held: readonly string[], cantrips: readonly string[], sheet?: Sheet): ChoiceOffer[] {
   const own = keptOptions(feature).map((entry): ChoiceOffer => {
     const option = feature.options?.find((each) => each.id === entry.id)
     const extra = option && optionCantrips(option)
@@ -612,7 +614,7 @@ export function levelUp(sheet: Sheet, choices: LevelUpChoices): { sheet: Sheet }
   const prereqProblems = multiclassPrerequisiteProblems(sheet, targetClass)
   if (prereqProblems.length) return { problems: prereqProblems }
 
-  const options = levelUpOptions(sheet, targetClass)
+  const options = levelUpOptions(sheet, targetClass, choices.subclass)
   const level = options.level
   const problems: string[] = []
   if (choices.subclass && !options.subclass) problems.push(`level ${level} grants no subclass`)
@@ -652,8 +654,12 @@ export function levelUp(sheet: Sheet, choices: LevelUpChoices): { sheet: Sheet }
   }
   const abilityScores = { ...sheet.abilityScores }
   for (const [ability, amount] of Object.entries(choices.abilities ?? {}) as [AbilityId, number][]) abilityScores[ability] += amount
-  // A choice made now (a Circle of the Land's land) may keep more spells prepared.
-  const always = alwaysPrepared({ ...next, featureChoices: { ...sheet.featureChoices, ...choices.featureChoices } })
+  // A choice or pick made now (a Circle of the Land's land, Spell Mastery, Signature Spells) may keep more spells prepared.
+  const always = alwaysPrepared({
+    ...next,
+    featureChoices: { ...sheet.featureChoices, ...choices.featureChoices },
+    featurePicks: { ...sheet.featurePicks, ...choices.featurePicks },
+  })
   const add = <T>(have: readonly T[] | undefined, more: readonly T[] | undefined): T[] | undefined => {
     const all = [...(have ?? []), ...(more ?? [])]
     return all.length ? all : undefined

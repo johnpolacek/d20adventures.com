@@ -1,5 +1,5 @@
 import type { AbilityId, ConditionId } from "@d20/srd"
-import { classFeatureById } from "@d20/srd/class-features"
+import { classFeatureById } from "./house-subclasses"
 import { isDown, isIncapacitated } from "../utils/turn-actors"
 import { parseDice } from "./attack"
 import type { CheckResult, Roller } from "./check"

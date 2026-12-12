@@ -1,20 +1,19 @@
 import { type AbilityId, abilityIds, type DamageTypeId, type SkillId, skillIds } from "@d20/srd"
 import { abilityById } from "@d20/srd/abilities"
-import { classFeatureById } from "@d20/srd/class-features"
 import { classById, classes } from "@d20/srd/classes"
 import { damageTypeById, damageTypes } from "@d20/srd/damage-types"
 import { equipmentById } from "@d20/srd/equipment"
 import { featById } from "@d20/srd/feats"
 import { languageById } from "@d20/srd/languages"
 import { monsters } from "@d20/srd/monsters"
-import type { Class, ClassFeature, FeatureOption, Subclass } from "@d20/srd/schema/classes"
+import type { Class, FeatureOption } from "@d20/srd/schema/classes"
 import type { Armor } from "@d20/srd/schema/equipment"
 import type { Feat } from "@d20/srd/schema/origins"
 import { skillById } from "@d20/srd/skills"
 import { spellById } from "@d20/srd/spells"
-import { subclassById } from "@d20/srd/subclasses"
 import { type BackgroundEntry, backgroundById } from "./house-backgrounds"
 import { grantedSkills, type SpeciesEntry, speciesById } from "./house-species"
+import { type ClassFeatureEntry, classFeatureById, type SubclassEntry, subclassById, subclassesForClass } from "./house-subclasses"
 import {
   itemCheckModes,
   itemGrantsArmorProficiency,
@@ -104,24 +103,25 @@ export type DerivedSheet = {
   breakdown: DerivedBreakdown
 }
 
-type ClassPart = { entry: ClassLevelEntry; class: Class; subclass?: Subclass; features: ClassFeature[]; primary: boolean }
+type ClassPart = { entry: ClassLevelEntry; class: Class; subclass?: SubclassEntry; features: ClassFeatureEntry[]; primary: boolean }
 type Parts = {
   class: Class
-  subclass?: Subclass
+  subclass?: SubclassEntry
   classes: ClassPart[]
   totalLevel: number
   species: SpeciesEntry
   background: BackgroundEntry
   armor?: Armor
-  features: ClassFeature[]
+  features: ClassFeatureEntry[]
   feats: Feat[]
 }
 
 const modifier = (score: number) => Math.floor((score - 10) / 2)
 
-/** The class level at which a class chooses its subclass: 3 for every class in the SRD. */
+/** The class level at which a class chooses its subclass: 3 for every class in the SRD and house subclasses. */
 export function subclassLevelOf(cls: Class): number {
-  return Math.min(...cls.subclasses.map((id) => subclassById.get(id)?.level ?? 20))
+  const subs = subclassesForClass(cls.id)
+  return subs.length ? Math.min(...subs.map((entry) => entry.level)) : Math.min(...cls.subclasses.map((id) => subclassById.get(id)?.level ?? 20))
 }
 
 /**
@@ -150,7 +150,7 @@ export function onSpellList(classId: string, id: string, from: number, to: numbe
  * Improvement, Epic Boon). Its feat is kept in `advancements`, one for each level it is gained at. A feature that grants a
  * feat of one category, once (Fighting Style), keeps it in `featureChoices`.
  */
-export const grantsFeatByLevel = (feature: ClassFeature) => feature.feat?.orAnother === true
+export const grantsFeatByLevel = (feature: ClassFeatureEntry) => feature.feat?.orAnother === true
 
 /** Circle of the Land Spells, whose land the Druid chooses: its always-prepared spells and Nature's Ward follow it. */
 export const LAND_CHOICE = "circle-of-the-land-circle-of-the-land-spells"
@@ -196,10 +196,10 @@ const KEPT_OPTIONS = new Set([
 ])
 
 /** Whether the sheet must name a choice for a feature in `featureChoices`. */
-export const needsFeatureChoice = (feature: ClassFeature) => KEPT_OPTIONS.has(feature.id) || (!!feature.feat && !grantsFeatByLevel(feature))
+export const needsFeatureChoice = (feature: ClassFeatureEntry) => KEPT_OPTIONS.has(feature.id) || (!!feature.feat && !grantsFeatByLevel(feature))
 
 /** The options of a feature's kept choice, by id and name: its own, or those its text names (a Circle of the Land's lands). */
-export const keptOptions = (feature: ClassFeature): { id: string; name: string }[] => feature.options ?? UNTYPED_OPTIONS[feature.id] ?? []
+export const keptOptions = (feature: ClassFeatureEntry): { id: string; name: string }[] => feature.options ?? UNTYPED_OPTIONS[feature.id] ?? []
 
 /** The option a sheet keeps for a feature: its own choice, or for a feature that follows another, that one's. */
 export const keptChoiceOf = (sheet: Sheet, id: string): string | undefined => sheet.featureChoices?.[FOLLOWS[id] ?? id]
@@ -212,7 +212,7 @@ export const WILD_SHAPE = "druid-wild-shape"
  * table's Invocations column, and Metamagic two at each level it is gained ("two Metamagic options ... two more at
  * Sorcerer level 10 and two more at Sorcerer level 17"), which the SRD data does not type as a count.
  */
-const PICKED: Record<string, (cls: Class, level: number, feature: ClassFeature) => number> = {
+const PICKED: Record<string, (cls: Class, level: number, feature: ClassFeatureEntry) => number> = {
   "warlock-eldritch-invocations": (cls, level) => cls.levels[level - 1]?.invocations ?? 0,
   "sorcerer-metamagic": (_, level, feature) => 2 * feature.levels.filter((at) => at <= level).length,
   // Wild Shape's known forms, by the Beast Shapes table: four at level 2, six at 4, eight at 8.
@@ -244,7 +244,7 @@ const SPELL_PICKS: Record<
   {
     lists: readonly string[]
     prepared: boolean
-    slots: (feature: ClassFeature, level: number) => number[][]
+    slots: (feature: ClassFeatureEntry, level: number) => number[][]
     book?: true
     action?: true
     cast?: true
@@ -266,7 +266,7 @@ const SPELL_PICKS: Record<
 for (const id of Object.keys(SPELL_PICKS)) PICKED[id] = (_, level, feature) => SPELL_PICKS[id].slots(feature, level).length
 
 /** The spell levels each pick of a feature whose picks are spells may be at a class level, one entry a pick. None for another feature. */
-export const spellPickSlots = (feature: ClassFeature, level: number): number[][] | undefined => SPELL_PICKS[feature.id]?.slots(feature, level)
+export const spellPickSlots = (feature: ClassFeatureEntry, level: number): number[][] | undefined => SPELL_PICKS[feature.id]?.slots(feature, level)
 
 /**
  * Whether spells of these levels fill a feature's slots, each in one that takes its level. Each goes to the narrowest
@@ -314,19 +314,19 @@ const MAGICAL_SECRETS = "bard-magical-secrets"
 const SECRET_LISTS = ["bard", "cleric", "druid", "wizard"]
 
 /** The spell lists a class's prepared spells come from: its own, or with Magical Secrets the Bard's four. */
-export const preparedLists = (cls: Class, features: readonly ClassFeature[]): string[] => (features.some((feature) => feature.id === MAGICAL_SECRETS) ? SECRET_LISTS : [cls.id])
+export const preparedLists = (cls: Class, features: readonly ClassFeatureEntry[]): string[] => (features.some((feature) => feature.id === MAGICAL_SECRETS) ? SECRET_LISTS : [cls.id])
 
 /** Whether a feature takes several options from its list, kept in `featurePicks`. */
-export const takesPicks = (feature: ClassFeature) => feature.id in PICKED
+export const takesPicks = (feature: ClassFeatureEntry) => feature.id in PICKED
 
 /** How many options a feature takes at a level. */
-export const picksAt = (cls: Class, level: number, feature: ClassFeature): number => PICKED[feature.id]?.(cls, level, feature) ?? 0
+export const picksAt = (cls: Class, level: number, feature: ClassFeatureEntry): number => PICKED[feature.id]?.(cls, level, feature) ?? 0
 
 /** The row of Wild Shape's Beast Shapes table a Druid level has reached: how many forms, the highest Challenge Rating, and whether one may fly. */
-const beastShapesAt = (feature: ClassFeature, level: number) => feature.forms?.filter((row) => row.level <= level).at(-1)
+const beastShapesAt = (feature: ClassFeatureEntry, level: number) => feature.forms?.filter((row) => row.level <= level).at(-1)
 
 // "The Rat, Riding Horse, Spider, and Wolf are recommended." Read from Wild Shape's text, which the data does not type.
-const recommendedForms = (feature: ClassFeature): string[] =>
+const recommendedForms = (feature: ClassFeatureEntry): string[] =>
   (/The (.+?) are recommended\./.exec(feature.description)?.[1] ?? "").split(/,? and |, /).map((name) => name.toLowerCase().replace(/ /g, "-"))
 
 /**
@@ -334,7 +334,7 @@ const recommendedForms = (feature: ClassFeature): string[] =>
  * Challenge Rating the Beast Shapes table allows, with no Fly Speed before the table allows one. The recommended forms
  * come first, then the strongest. A level 2 Druid may know a Wolf (1/4) and not an Ape (1/2) or a Giant Bat, which flies.
  */
-export function pickOptions(feature: ClassFeature, level: number, sheet?: Sheet): { id: string; name: string; level?: number }[] {
+export function pickOptions(feature: ClassFeatureEntry, level: number, sheet?: Sheet): { id: string; name: string; level?: number }[] {
   if (feature.options) return feature.options.map((option) => ({ id: option.id, name: option.name }))
   // A feature whose picks are spells: those of its lists at the levels its slots take, highest first. One whose picks
   // come from the spellbook takes those of the sheet's book, where a sheet is given, and one that asks for it only
@@ -427,8 +427,8 @@ function lookup(sheet: Sheet): { parts?: Parts; problems: string[] } {
   if (new Set(sheet.weapons).size !== (sheet.weapons ?? []).length) problems.push("a weapon is listed twice")
 
   const classParts: ClassPart[] = []
-  const features: ClassFeature[] = []
-  const take = (id: string, into: ClassFeature[]) => {
+  const features: ClassFeatureEntry[] = []
+  const take = (id: string, into: ClassFeatureEntry[]) => {
     const feature = classFeatureById.get(id)
     if (feature && !into.includes(feature)) into.push(feature)
     if (feature && !features.includes(feature)) features.push(feature)
@@ -437,7 +437,7 @@ function lookup(sheet: Sheet): { parts?: Parts; problems: string[] } {
   for (const [index, entry] of entries.entries()) {
     const cls = classById.get(entry.id)
     if (!cls) continue
-    let subclass: Subclass | undefined
+    let subclass: SubclassEntry | undefined
     if (entry.subclass) {
       subclass = subclassById.get(entry.subclass)
       if (!subclass || subclass.class !== entry.id) {
@@ -445,7 +445,7 @@ function lookup(sheet: Sheet): { parts?: Parts; problems: string[] } {
         subclass = undefined
       }
     }
-    const ownFeatures: ClassFeature[] = []
+    const ownFeatures: ClassFeatureEntry[] = []
     // The class table's features up to the class level, then the subclass's of each level after the class's, each once.
     for (const row of cls.levels) {
       if (row.level > entry.level) break
@@ -506,7 +506,7 @@ function lookup(sheet: Sheet): { parts?: Parts; problems: string[] } {
 }
 
 /** The levels, up to the sheet's, at which a feature grants a feat kept in `advancements`. */
-function featLevels(sheet: Sheet, features: readonly ClassFeature[]): number[] {
+function featLevels(sheet: Sheet, features: readonly ClassFeatureEntry[]): number[] {
   return features.filter(grantsFeatByLevel).flatMap((feature) => feature.levels.filter((level) => level <= classLevelOf(sheet, feature.class)))
 }
 
@@ -588,7 +588,7 @@ function armorTrainingOf(sheet: Sheet, parts: Parts): ArmorTraining[] {
   for (const part of parts.classes.slice(1)) {
     for (const kind of part.class.multiclass.armor ?? []) training.add(kind)
   }
-  for (const option of chosenOptions(sheet, parts).features) for (const kind of option.armorTraining ?? []) training.add(kind)
+  for (const source of standingOf(sheet, parts)) for (const kind of source.armorTraining ?? []) training.add(kind)
   return (["light", "medium", "heavy", "shields"] as const).filter((kind) => training.has(kind))
 }
 
@@ -596,7 +596,7 @@ function weaponProficienciesOf(sheet: Sheet, parts: Parts): Class["weapons"] {
   const raw: Class["weapons"] = [
     ...parts.class.weapons,
     ...parts.classes.slice(1).flatMap((part) => part.class.multiclass.weapons ?? []),
-    ...chosenOptions(sheet, parts).features.flatMap((option) => option.weaponProficiencies ?? []),
+    ...standingOf(sheet, parts).flatMap((source) => source.weaponProficiencies ?? []),
   ]
   const seen = new Set<string>()
   const out: Class["weapons"] = []
@@ -822,7 +822,7 @@ export function pickedFreeCasts(sheet: Sheet): { spell: string; option: string; 
 }
 
 /** The class and subclass features a sheet has at its level, in table order. */
-export function featuresOf(sheet: Sheet): ClassFeature[] {
+export function featuresOf(sheet: Sheet): ClassFeatureEntry[] {
   return lookup(sheet).parts?.features ?? []
 }
 
@@ -848,7 +848,7 @@ function alwaysKnownOf(sheet: Sheet, parts: Parts): string[] {
  * How many spells Evocation Savant adds to a spellbook by a level: two as it is gained, and one each time a new level of
  * spell slots comes after. Zero without it.
  */
-export function evocationSavantSpells(cls: Class, features: readonly ClassFeature[], level: number): number {
+export function evocationSavantSpells(cls: Class, features: readonly ClassFeatureEntry[], level: number): number {
   const savant = features.find((feature) => feature.id === EVOCATION_SAVANT)
   if (!savant) return 0
   let count = 2
@@ -1083,7 +1083,7 @@ function proficientSkills(sheet: Sheet, parts: Parts): Set<SkillId> {
 }
 
 /** The Expertise a sheet's features give: one entry for each skill, with the skills it must come from where a feature limits them. */
-export function expertiseSlots(features: readonly ClassFeature[], levelOrSheet: number | Sheet): { feature: ClassFeature; from?: readonly SkillId[] }[] {
+export function expertiseSlots(features: readonly ClassFeatureEntry[], levelOrSheet: number | Sheet): { feature: ClassFeatureEntry; from?: readonly SkillId[] }[] {
   return features.flatMap((feature) => {
     const level = typeof levelOrSheet === "number" ? levelOrSheet : classLevelOf(levelOrSheet, feature.class)
     return feature.expertise ? Array.from({ length: feature.expertise.count * feature.levels.filter((at) => at <= level).length }, () => ({ feature, from: feature.expertise?.from })) : []
@@ -1091,7 +1091,7 @@ export function expertiseSlots(features: readonly ClassFeature[], levelOrSheet: 
 }
 
 /** Whether a sheet qualifies for a feat at a level, with its scores as they stood then. The fault in words, or nothing. */
-export function featPrerequisiteProblem(feat: Feat, level: number, scores: Record<AbilityId, number>, features: readonly ClassFeature[], spellcasting: boolean): string | undefined {
+export function featPrerequisiteProblem(feat: Feat, level: number, scores: Record<AbilityId, number>, features: readonly ClassFeatureEntry[], spellcasting: boolean): string | undefined {
   const need = feat.prerequisite
   if (!need) return undefined
   if (need.level && level < need.level) return `${feat.name} needs level ${need.level}, and it was taken at level ${level}`
@@ -1647,13 +1647,12 @@ export function deriveSheet(sheet: Sheet): DerivedSheet {
   // A kept option's bonus to a skill's checks: a Magician's Wisdom modifier, at least 1, on Arcana and Nature checks,
   // and a Thaumaturge's on Arcana and Religion checks.
   const chosen = chosenOptions(sheet, parts)
-  const kept = chosen.features
   const optionBonusParts = (skill: SkillId): StatPart[] =>
-    kept.flatMap((option) => {
-      const bonus = option.rollBonus
+    standing.flatMap((source) => {
+      const bonus = source.rollBonus
       if (!bonus || !(bonus.to as readonly string[]).includes(`${skill}-checks`)) return []
       const value = Math.max(bonus.minimum ?? Number.NEGATIVE_INFINITY, abilityModifiers[bonus.plusModifierOf])
-      return value !== 0 ? [{ from: option.name, value }] : []
+      return value !== 0 ? [{ from: source.name, value }] : []
     })
   const checkItemParts = itemBonusParts(sheet, "ability-checks")
   const skillParts = {} as Record<SkillId, StatPart[]>
@@ -1682,10 +1681,17 @@ export function deriveSheet(sheet: Sheet): DerivedSheet {
   const armorClass = sumParts(armorClassParts)
   const hp = hitPointMaximumOf(sheet, parts, abilityModifiers.con)
   const initiativeFeat = parts.feats.find((feat) => feat.benefits?.some((benefit) => benefit.initiativeBonus === "proficiency-bonus"))
+  const initiativeFeatureParts: StatPart[] = standing.flatMap((source) => {
+    const bonus = source.rollBonus
+    if (!bonus || !(bonus.to as readonly string[]).includes("initiative")) return []
+    const value = Math.max(bonus.minimum ?? Number.NEGATIVE_INFINITY, abilityModifiers[bonus.plusModifierOf])
+    return value !== 0 ? [{ from: source.name, value }] : []
+  })
   // Initiative is a Dexterity check, so an item's bonus to ability checks counts as well as one to Initiative.
   const initiativeParts: StatPart[] = [
     { from: "Dexterity", value: abilityModifiers.dex },
     ...(initiativeFeat ? [{ from: initiativeFeat.name, value: proficiencyBonus }] : []),
+    ...initiativeFeatureParts,
     ...itemBonusParts(sheet, "initiative"),
     ...checkItemParts,
   ]

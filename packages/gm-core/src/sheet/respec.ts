@@ -142,7 +142,7 @@ export function respecSheet(currentSheet: Sheet, choices: RespecChoices): { shee
  * Generates a complete, rules-legal `RespecChoices` for rebuilding `currentSheet` into `newClass` (and optional
  * `newBackground`) at `currentSheet.level`, using `autoCreate` for level 1 and `autoChoices` for levels 2..N.
  */
-export function autoRespec(currentSheet: Sheet, newClass: CreationClassId = currentSheet.class as CreationClassId, newBackground?: string): RespecChoices {
+export function autoRespec(currentSheet: Sheet, newClass: CreationClassId = currentSheet.class as CreationClassId, newBackground?: string, newSubclass?: string): RespecChoices {
   const pick: CreationPick = {
     class: newClass,
     species: currentSheet.species,
@@ -155,7 +155,7 @@ export function autoRespec(currentSheet: Sheet, newClass: CreationClassId = curr
   let sheet = made.sheet
   const levels: LevelUpChoices[] = []
   for (let lvl = 2; lvl <= currentSheet.level; lvl++) {
-    const nextChoices = autoChoices(sheet)
+    const nextChoices = autoChoices(sheet, undefined, newSubclass)
     const raised = levelUp(sheet, nextChoices)
     if ("problems" in raised) throw new Error(`autoRespec failed at level ${lvl}: ${raised.problems.join("; ")}`)
     levels.push(nextChoices)

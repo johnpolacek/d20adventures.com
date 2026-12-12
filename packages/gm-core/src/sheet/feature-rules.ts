@@ -1,7 +1,6 @@
-import { classFeatureById } from "@d20/srd/class-features"
 import { classById } from "@d20/srd/classes"
-import type { ClassFeature } from "@d20/srd/schema/classes"
 import { deriveSheet } from "./derive"
+import { type ClassFeatureEntry, classFeatureById } from "./house-subclasses"
 import { classLevelOf } from "./multiclass"
 import type { Sheet } from "./sheet"
 import type { TurnEffect } from "./turn-effect"
@@ -60,7 +59,7 @@ export const withFeatureUsed = <T extends Holder>(character: T, id: string): T =
 export function attacksPerAction(character: { sheet?: Sheet }): number {
   if (!character.sheet) return 1
   const features = deriveSheet(character.sheet).classFeatures.map((id) => classFeatureById.get(id))
-  return Math.max(1, ...features.map((feature) => (feature as (ClassFeature & { attacks?: number }) | undefined)?.attacks ?? 1))
+  return Math.max(1, ...features.map((feature) => (feature as (ClassFeatureEntry & { attacks?: number }) | undefined)?.attacks ?? 1))
 }
 
 /**

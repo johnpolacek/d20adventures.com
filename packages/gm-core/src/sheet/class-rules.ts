@@ -7,7 +7,8 @@ import type { FollowKey, RequiredFeature, RequiredRoll } from "../validations/ro
 import type { Attack, AttackResult, DamagePart, DamageRoll, RolledAttack, Target } from "./attack"
 import type { InScene } from "./attack-roll"
 import { type Check, type CheckResult, checkBonus, type Roller } from "./check"
-import { classes } from "./classes"
+import { classes as baseClasses } from "./classes"
+import { houseSubclassRules } from "./subclasses"
 import type { ConditionEntry } from "./condition-entry"
 import type { ModeSource } from "./conditions"
 import type { DeathRules } from "./death"
@@ -793,6 +794,8 @@ export type Rested = Roller & { name?: string; featureUses?: Record<string, numb
 // The lists a class file may give.
 type Lists = { [K in keyof ClassRules]-?: NonNullable<ClassRules[K]> extends readonly (infer R)[] ? R[] : never }
 type ListKey = { [K in keyof Lists]: Lists[K] extends never ? never : K }[keyof Lists]
+
+const classes = (): readonly ClassRules[] => [...baseClasses(), ...houseSubclassRules()]
 
 // Every class's rules of one kind, in the order of the classes and then of each class file.
 const every = <K extends ListKey>(key: K): Lists[K] => classes().flatMap((rules) => (rules[key] ?? []) as Lists[K][number][]) as Lists[K]

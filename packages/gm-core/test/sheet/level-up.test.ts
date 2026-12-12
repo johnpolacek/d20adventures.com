@@ -187,7 +187,11 @@ test("Lyra levels from 1 to 3: Scholar at 2, and the Evoker with Evocation Savan
   const two = ok(levelUp(lyra, { expertise: ["arcana"], spellbook: ["sleep", "thunderwave"], spells: ["sleep"] }))
   // Level 3: the Evoker, two more spells for the book and two Evocation spells of level 2 or lower for free, and six prepared.
   const three = levelUpOptions(two)
-  assert.deepEqual(three.subclass, [{ id: "evoker", name: "Evoker" }])
+  assert.deepEqual(three.subclass, [
+    { id: "evoker", name: "Evoker" },
+    { id: "abjurer", name: "Abjurer" },
+    { id: "diviner", name: "Diviner" },
+  ])
   assert.deepEqual(
     three.features.map((feature) => feature.id),
     ["wizard-wizard-subclass", "evoker-evocation-savant", "evoker-potent-cantrip"]

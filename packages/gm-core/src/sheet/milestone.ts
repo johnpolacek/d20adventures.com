@@ -1,8 +1,8 @@
 import { type AbilityId, abilityIds, type ClassId, classIdSchema, idSchema, type SkillId, skillIdSchema } from "@d20/srd"
-import { classFeatureById } from "@d20/srd/class-features"
 import { classById } from "@d20/srd/classes"
 import { z } from "zod"
 import { deriveSheet } from "./derive"
+import { classFeatureById } from "./house-subclasses"
 import { hitPointsOf, withHitPoints } from "./hit-points"
 import { type Levelling, levelOwed, withLevelDue } from "./level-owed"
 import { type LevelUpChoices, levelUp, levelUpOptions, type PicksOffer } from "./level-up"
@@ -74,13 +74,22 @@ const METAMAGIC_ORDER = [
  * by `METAMAGIC_ORDER`). An option that gives a feat gives the first the hero lacks. `known` is the hero's cantrips,
  * `held` their feats, and `level` the class level.
  */
-export function autoPicks(offer: PicksOffer, level: number, known: readonly string[], held: readonly string[], spells: readonly string[] = []): FeaturePick[] {
+export function autoPicks(
+  offer: PicksOffer,
+  level: number,
+  known: readonly string[],
+  held: readonly string[],
+  spells: readonly string[] = [],
+  always: readonly string[] = []
+): FeaturePick[] {
   const picks = [...offer.picked]
   // A feature whose picks are spells fills each slot left with the first spell by `spellOrder` of a level it takes,
-  // that the hero has not already got (`spells`, their cantrips and prepared spells).
+  // preferring those not already prepared (`spells`) and never picking one already always prepared (`always`).
   if (offer.slots) {
     const levelOf = (id: string) => offer.options.find((option) => option.id === id)?.level ?? -1
-    const ranked = offer.options.filter((option) => !spells.includes(option.id)).sort((a, b) => spellOrder({ id: a.id, level: a.level }, { id: b.id, level: b.level }))
+    const ranked = offer.options
+      .filter((option) => !always.includes(option.id))
+      .sort((a, b) => Number(spells.includes(a.id)) - Number(spells.includes(b.id)) || spellOrder({ id: a.id, level: a.level }, { id: b.id, level: b.level }))
     const free = [...offer.slots].sort((a, b) => a.length - b.length)
     for (const pick of picks) {
       const index = free.findIndex((slot) => slot.includes(levelOf(pick.option)))
@@ -153,12 +162,12 @@ function filledBook(book: NonNullable<PicksOffer["options"][number]["book"]>, sp
  * class's subclass, an Ability Score Improvement into the class's main ability, the class's recommended Epic Boon at
  * level 19 with its point in the same, the first of each other choice, and the highest spells the engine resolves.
  */
-export function autoChoices(sheet: Sheet, targetClass?: ClassId): LevelUpChoices {
+export function autoChoices(sheet: Sheet, targetClass?: ClassId, subclass?: string): LevelUpChoices {
   const clsId = targetClass ?? sheet.class
-  const options = levelUpOptions(sheet, clsId)
+  const options = levelUpOptions(sheet, clsId, subclass)
   const choices: LevelUpChoices = {}
   if (clsId !== sheet.class) choices.class = clsId
-  if (options.subclass?.length) choices.subclass = options.subclass[0].id
+  if (options.subclass?.length) choices.subclass = subclass ?? options.subclass[0].id
 
   // The feat the feature names or recommends, which the offer puts first: Ability Score Improvement, or an Epic Boon.
   const increase = options.feat?.feats.find((feat) => feat.abilityScoreIncrease)
@@ -207,7 +216,7 @@ export function autoChoices(sheet: Sheet, targetClass?: ClassId): LevelUpChoices
     const known = [...(sheet.cantrips ?? []), ...(choices.cantrips ?? [])]
     const derived = deriveSheet(sheet)
     const spells = [...derived.cantrips, ...derived.preparedSpells, ...(choices.cantrips ?? [])]
-    choices.featurePicks = Object.fromEntries(options.featurePicks.map((offer) => [offer.feature.id, autoPicks(offer, options.classLevel, known, derived.feats, spells)]))
+    choices.featurePicks = Object.fromEntries(options.featurePicks.map((offer) => [offer.feature.id, autoPicks(offer, options.classLevel, known, derived.feats, spells, derived.alwaysPrepared)]))
   }
   if (options.spellbook) {
     const from = [...options.spellbook.from].sort(spellOrder)
@@ -225,9 +234,9 @@ export function autoChoices(sheet: Sheet, targetClass?: ClassId): LevelUpChoices
     const prepares = (options.featureChoices ?? [])
       .flatMap((entry) => entry.options.find((option) => option.id === choices.featureChoices?.[entry.feature.id])?.prepares ?? [])
       .map((spell) => spell.id)
-    const replaced = (sheet.spells ?? []).filter((id) => prepares.includes(id)).length
-    // A spell a feature's picks take now (Magical Discoveries, a Book of Shadows') is always prepared, so it is not picked again.
+    // A spell a feature's picks take now (Magical Discoveries, Spell Mastery, Signature Spells, a Book of Shadows') is always prepared, so it leaves the prepared list and is not picked again.
     const picked = Object.values(choices.featurePicks ?? {}).flatMap((picks) => picks.flatMap((pick) => [pick.option, ...(pick.spells ?? [])]))
+    const replaced = (sheet.spells ?? []).filter((id) => prepares.includes(id) || picked.includes(id)).length
     const heldPrepared = new Set(deriveSheet(sheet).preparedSpells)
     const from = options.spells.from
       .filter((entry) => (!book || book.has(entry.id)) && !prepares.includes(entry.id) && !picked.includes(entry.id))

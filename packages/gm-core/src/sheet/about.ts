@@ -1,6 +1,5 @@
 import type { AbilityId, Size } from "@d20/srd"
 import { abilityById } from "@d20/srd/abilities"
-import { classFeatureById } from "@d20/srd/class-features"
 import { classById } from "@d20/srd/classes"
 import { equipmentById } from "@d20/srd/equipment"
 import { featById } from "@d20/srd/feats"
@@ -10,6 +9,7 @@ import { spellById } from "@d20/srd/spells"
 import { weaponMasteryById } from "@d20/srd/weapon-masteries"
 import { backgroundById } from "./house-backgrounds"
 import { speciesById } from "./house-species"
+import { classFeatureById, subclassById } from "./house-subclasses"
 
 /**
  * What every character-creation choice does in play, in concise player-facing words: classes, species, backgrounds,
@@ -188,6 +188,13 @@ export function aboutWeapon(id: string): string | undefined {
   const weapon = equipmentById.get(id)
   const mastery = weapon && "mastery" in weapon && weapon.mastery ? weaponMasteryById.get(weapon.mastery) : undefined
   return mastery && `${mastery.name}. ${brief(mastery.description) ?? ""}`.trim()
+}
+
+/** What a subclass is. */
+export function aboutSubclass(id: string): string | undefined {
+  const sub = subclassById.get(id)
+  if (!sub) return undefined
+  return `${sub.tagline}. ${brief(sub.description) ?? ""}`.trim()
 }
 
 /** What a class feature is. */

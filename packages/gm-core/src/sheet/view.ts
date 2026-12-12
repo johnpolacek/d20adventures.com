@@ -1,13 +1,11 @@
 import { type AbilityId, abilityIds, type ClassId, type SkillId, skillIds } from "@d20/srd"
 import { abilityById } from "@d20/srd/abilities"
 import { backgroundById } from "./house-backgrounds"
-import { classFeatureById } from "@d20/srd/class-features"
 import { classById } from "@d20/srd/classes"
 import { featById } from "@d20/srd/feats"
-import type { ClassFeature } from "@d20/srd/schema/classes"
 import { skillById } from "@d20/srd/skills"
 import { spellById } from "@d20/srd/spells"
-import { subclassById } from "@d20/srd/subclasses"
+import { type ClassFeatureEntry, classFeatureById, subclassById } from "./house-subclasses"
 import type { Shape } from "../types/character"
 import { type DerivedBreakdown, deriveSheet, grantsFeatByLevel, keptChoiceOf, keptOptions, pickOptions, type StatPart } from "./derive"
 import { featureUseCount } from "./feature-rules"
@@ -173,7 +171,7 @@ export function sheetView(
 
   const subclass = sheet.subclass ? subclassById.get(sheet.subclass) : undefined
   // What an Ability Score Improvement gave at each level: the scores it raised, or the feat taken in its place.
-  const advanced = (feature: ClassFeature) => {
+  const advanced = (feature: ClassFeatureEntry) => {
     const clsLevel = classLevelOf(sheet, feature.class)
     return (sheet.advancements ?? [])
       .filter((entry) => {
@@ -191,7 +189,7 @@ export function sheetView(
       .join("; ")
   }
   // The options picked for a feature that takes several, by name, with the cantrip or feat each works with.
-  const picked = (feature: ClassFeature) => {
+  const picked = (feature: ClassFeatureEntry) => {
     const clsLevel = classLevelOf(sheet, feature.class)
     return (sheet.featurePicks?.[feature.id] ?? [])
       .map((pick) => {
