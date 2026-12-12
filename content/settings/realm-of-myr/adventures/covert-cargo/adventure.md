@@ -19,6 +19,13 @@ worldFlags:
     journal:
       "true": "The river boat carried the sealed crate on downstream toward Kordavos."
       "false": "The sealed crate never left the hidden pier on the Mordava."
+  cargo.path:
+    type: "enum"
+    values: ["kordavos-road", "woods-hiding"]
+    carryToNext: true
+    journal:
+      kordavos-road: "From the hidden pier, you marched straight down the Marquis Road toward Kordavos."
+      woods-hiding: "From the hidden pier, you melted into the Valkarr woods to keep out of Blackthorn sight."
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/0897705a-12e6-42d8-9d96-d38faa1063ca.png?t=1749244724241"
 ---
 

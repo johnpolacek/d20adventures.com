@@ -11,6 +11,9 @@ adventureId: "covert-cargo"
 location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 lighting: "sunlight"
+onEnter:
+  setFlags:
+    cargo.path: "kordavos-road"
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/encounters/return-to-the-city/280cc3ba-f72d-4e91-b839-8cec3778791b.png?t=1749677694632"
 ---
 

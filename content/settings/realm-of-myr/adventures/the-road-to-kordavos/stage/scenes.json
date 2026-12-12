@@ -1,0 +1,19 @@
+{
+  "the-river-approach": {
+    "set": "realm-of-myr/kordavos-riverfront",
+    "staging": "the-river-approach",
+    "location": "The River Pier",
+    "where": "The timber river pier where the Mordava meets Kordavos's eastern docks, ships at their moorings and the castle on its hill above the city. The party steps off a quiet river barge unlogged by the City Watch.",
+    "party": [
+      "hero-1",
+      "hero-2",
+      "hero-3"
+    ],
+    "spare": [
+      [
+        -2.2,
+        10.2
+      ]
+    ]
+  }
+}

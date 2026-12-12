@@ -11,6 +11,9 @@ adventureId: "the-road-to-kordavos"
 location: "south-gate"
 landmark: "kordavos/south-gate"
 lighting: "sunlight"
+onEnter:
+  setFlags:
+    road.approach: "south-gate"
 ---
 
 ## Intro

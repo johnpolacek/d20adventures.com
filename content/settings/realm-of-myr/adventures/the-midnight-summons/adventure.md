@@ -12,6 +12,13 @@ nextAdventure: "covert-cargo"
 playerDeath: false
 rescue:
   encounter: "timely-rescue"
+worldFlags:
+  summons.pledgedToWollandora:
+    type: "boolean"
+    carryToNext: true
+    journal:
+      "true": "You pledged your word to Wollandora at the Standing Stones to track the stolen Valkaran relics."
+      "false": "You refused Wollandora at the Standing Stones, choosing to investigate the river pier on your own terms."
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/meeting-at-the-stones.png"
 ---
 

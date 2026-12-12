@@ -11,6 +11,9 @@ adventureId: "the-midnight-summons"
 landmark: "valkarr-woods/thalberns-home"
 lighting: "bright"
 rest: long
+onEnter:
+  setFlags:
+    summons.pledgedToWollandora: true
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/preparing-for-the-city.png"
 ---
 

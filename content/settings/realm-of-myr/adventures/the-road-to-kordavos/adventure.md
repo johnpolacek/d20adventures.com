@@ -23,6 +23,13 @@ worldFlags:
     journal:
       "true": "The river boat carried the sealed crate on downstream toward Kordavos."
       "false": "The sealed crate never left the hidden pier on the Mordava."
+  road.approach:
+    type: "enum"
+    values: ["south-gate", "river-bank"]
+    carryToNext: true
+    journal:
+      south-gate: "You walked the Marquis Road openly up to the South Gate of Kordavos."
+      river-bank: "You slipped off the Marquis Road along the Mordava bank to reach Kordavos unseen."
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/the-road-to-kordavos/7ec618f4-bcb7-42ea-a94b-cbb27fa42547.png?t=1749866195046"
 ---
 
