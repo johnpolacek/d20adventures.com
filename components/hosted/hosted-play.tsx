@@ -2,6 +2,7 @@
 
 import { Heading } from "@d20/ui/typography/heading"
 import { Button } from "@d20/ui/button"
+import { hostWatches, type SeatedAdventure } from "@d20/gm-core/host/seating"
 import { hostSeenOnline } from "@d20/gm-core/host/table"
 import { useQuery } from "convex/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -131,6 +132,11 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
   const suggest = useHostedSuggest(state, (turnId, characterId) => queueHostedAction({ turnId, kind: "suggest", characterId }))
   const onError = useCallback((message: string) => setError(message), [])
   const save = state ? hostedSave(state) : null
+  const observing = Boolean(
+    state &&
+      state.userId === (state.adventure.host as { userId?: string } | undefined)?.userId &&
+      hostWatches(state.adventure as SeatedAdventure)
+  )
   const canLeaveSeat = Boolean(
     state &&
       save &&
@@ -163,6 +169,7 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
       art={state ? hostedArt(state) : {}}
       clockOffset={clockOffset}
       controls={(c) => (c as { userId?: string }).userId === state?.userId && (c as { controlledBy?: string }).controlledBy !== "ai"}
+      observing={observing}
       status={state ? (work?.queuedBehind ? `Waiting for ${work.queuedBehind.targetLabel}…` : state.hostOnline ? "Hosted · GM online" : "Hosted · GM offline") : ""}
       overlay={!save || confirmLeaveSeat}
       actions={

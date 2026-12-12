@@ -19,10 +19,11 @@ import { againstLabel, type FeatureView, isCritical, marginText, modeName, type 
 import { ROLL_CRITICAL, ROLL_FAILURE, ROLL_SUCCESS } from "./roll-tones"
 
 // The story in order: its paragraphs, each dice roll where it was called for, and each class feature used.
-export type JournalEntry = string | { roll: RollView } | { feature: FeatureView }
+// An observing host's private paragraphs carry `privateLabel` ("Private · X & Y").
+export type JournalEntry = string | { text: string; privateLabel?: string } | { roll: RollView } | { feature: FeatureView }
 
 // Where a scene's first line of narration sits, for its drop cap.
-const firstLine = (paragraphs: JournalEntry[]) => paragraphs.findIndex((p) => typeof p === "string")
+const firstLine = (paragraphs: JournalEntry[]) => paragraphs.findIndex((p) => typeof p === "string" || "text" in p)
 
 export interface JournalTurn {
   number: number
@@ -210,6 +211,17 @@ function Story({ turns }: { turns: JournalTurn[] }) {
                     <p key={i} className={cn("mb-2.5 font-serif text-xs leading-[1.65] text-soft-foreground", n === 0 && i === firstLine(t.paragraphs) && dropCapSmall)}>
                       {p}
                     </p>
+                  ) : "text" in p ? (
+                    <div key={i} className="mb-2.5">
+                      {p.privateLabel && (
+                        <div className="mb-1 inline-flex max-w-full items-center truncate rounded-hud border border-accent/30 bg-accent/10 px-1.5 py-0.5 font-sans text-4xs font-medium tracking-label text-accent/85 uppercase">
+                          {p.privateLabel}
+                        </div>
+                      )}
+                      <p className={cn("font-serif text-xs leading-[1.65] text-soft-foreground", n === 0 && i === firstLine(t.paragraphs) && dropCapSmall)}>
+                        {p.text}
+                      </p>
+                    </div>
                   ) : "roll" in p ? (
                     <RollLine key={i} roll={p.roll} />
                   ) : (

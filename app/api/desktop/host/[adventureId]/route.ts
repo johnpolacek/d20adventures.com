@@ -1,3 +1,4 @@
+import { filterTableForViewer } from "@d20/gm-core/host/private-view"
 import { NextResponse } from "next/server"
 import { api } from "@/convex/_generated/api"
 import { convex } from "@/lib/convex/server"
@@ -15,13 +16,22 @@ export async function GET(request: Request, { params }: { params: Promise<{ adve
   if (error) return error
   try {
     const adventure = await hostedAdventure((await params).adventureId, device.userId)
-    const [turn, jobs, chat] = await Promise.all([
+    const [rawTurn, rawJobs, chat] = await Promise.all([
       adventure.currentTurnId ? convex.query(api.adventure.getTurnById, { turnId: adventure.currentTurnId }) : null,
       convex.query(api.hosting.recentJobs, { secret: serverSecret(), adventureId: adventure._id }),
       tableChat(adventure._id),
     ])
+    const summary = await hostedSummary(adventure, siteOrigin(request), rawTurn)
+    const filtered = filterTableForViewer({ adventure: withoutSeenAt(adventure), turn: rawTurn, jobs: rawJobs }, device.userId)
     // seenAt moves every 30s, so a poll reads the same while nothing happens.
-    return NextResponse.json({ adventure: withoutSeenAt(adventure), turn, jobs, chat, summary: await hostedSummary(adventure, siteOrigin(request), turn), userId: device.userId })
+    return NextResponse.json({
+      adventure: filtered.adventure,
+      turn: filtered.turn,
+      jobs: filtered.jobs ?? [],
+      chat,
+      summary,
+      userId: device.userId,
+    })
   } catch (e) {
     return hostErrorResponse(e)
   }

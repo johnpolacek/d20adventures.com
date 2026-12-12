@@ -1,5 +1,6 @@
 import { v } from "convex/values"
 import { userCanAccessAdventure } from "../packages/gm-core/src/can-access"
+import { filterTableForViewer, filterTurnForViewer, viewerScope } from "../packages/gm-core/src/host/private-view"
 import { TABLE_CHAT_LINES, tableChatLine } from "../packages/gm-core/src/host/table"
 import { type QueryCtx, query } from "./_generated/server"
 import { recentJobsOf } from "./hosting"
@@ -51,7 +52,9 @@ export const turn = query({
   handler: async (ctx, { watch }) => {
     const found = await ticketed(ctx, watch)
     if (found.status !== "ok") return found
-    const turn = found.adventure.currentTurnId ? await ctx.db.get(found.adventure.currentTurnId) : null
+    const rawTurn = found.adventure.currentTurnId ? await ctx.db.get(found.adventure.currentTurnId) : null
+    const viewer = viewerScope(found.adventure, rawTurn, found.userId)
+    const turn = filterTurnForViewer(rawTurn, viewer)
     return { status: "ok" as const, turn }
   },
 })
@@ -65,8 +68,9 @@ export const siteTable = query({
     if (found.status !== "ok") return found
     const { adventure, userId } = found
     if (adventure.host) return { status: "denied" as const }
-    const turn = adventure.currentTurnId ? await ctx.db.get(adventure.currentTurnId) : null
-    return { status: "ok" as const, adventure, turn, userId }
+    const rawTurn = adventure.currentTurnId ? await ctx.db.get(adventure.currentTurnId) : null
+    const filtered = filterTableForViewer({ adventure, turn: rawTurn }, userId)
+    return { status: "ok" as const, adventure: filtered.adventure, turn: filtered.turn, userId }
   },
 })
 
@@ -81,7 +85,7 @@ export const hostedTable = query({
     if (found.status !== "ok") return found
     const { adventure, userId } = found
     if (!adventure.host) return { status: "denied" as const }
-    const [turn, jobs, messages] = await Promise.all([
+    const [rawTurn, rawJobs, messages] = await Promise.all([
       adventure.currentTurnId ? ctx.db.get(adventure.currentTurnId) : null,
       recentJobsOf(ctx, adventure._id),
       ctx.db
@@ -90,11 +94,12 @@ export const hostedTable = query({
         .order("desc")
         .take(TABLE_CHAT_LINES),
     ])
+    const filtered = filterTableForViewer({ adventure, turn: rawTurn, jobs: rawJobs }, userId)
     return {
       status: "ok" as const,
-      adventure,
-      turn,
-      jobs,
+      adventure: filtered.adventure,
+      turn: filtered.turn,
+      jobs: filtered.jobs ?? [],
       chat: messages.reverse().map(tableChatLine),
       userId,
     }

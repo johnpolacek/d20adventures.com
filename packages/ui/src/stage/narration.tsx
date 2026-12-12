@@ -62,6 +62,7 @@ function RoundStep({ label, onClick, children }: { label: string; onClick?: () =
 
 export function Narration({
   heading,
+  badge,
   text,
   roll,
   rollPace,
@@ -88,6 +89,8 @@ export function Narration({
   onAnimationEnd,
 }: MotionProps & {
   heading: string
+  // Optional subtle tag in the heading row, e.g. "Private · Thalbern & Garlan" for an observing host.
+  badge?: string
   text: string | undefined
   // The paragraph's dice roll, when it is one.
   roll?: RollView
@@ -125,6 +128,7 @@ export function Narration({
   const [shownFeature, setShownFeature] = useState(feature)
   // The heading changes with its paragraph, so a new encounter's title never sits over the last one's closing words.
   const [shownHeading, setShownHeading] = useState(heading)
+  const [shownBadge, setShownBadge] = useState(badge)
   const [visible, setVisible] = useState(false)
   useEffect(() => {
     if (text === undefined) return
@@ -135,13 +139,14 @@ export function Narration({
       setShownPace(rollPace)
       setShownFeature(feature)
       setShownHeading(heading)
+      setShownBadge(badge)
     }, SWAP_MS)
     const show = setTimeout(() => setVisible(true), SHOW_MS)
     return () => {
       clearTimeout(swap)
       clearTimeout(show)
     }
-  }, [text, roll, rollPace, feature, heading])
+  }, [text, roll, rollPace, feature, heading, badge])
 
   const timed = step && (autoMs !== undefined || progress !== undefined)
   // The time runs only while the words are up, so a paragraph still fading in has not started.
@@ -226,6 +231,11 @@ export function Narration({
       <div ref={inner} className={compact ? "px-3 pt-2 pb-2" : "px-5 pt-4 pb-3"}>
         <div className={cn(eyebrow, "flex items-center gap-3 before:h-px before:w-6 before:bg-accent", compact ? "mb-1" : "mb-2")}>
           <span className="min-w-0 truncate">{shownHeading}</span>
+          {shownBadge && (
+            <span className="max-w-[48%] shrink-0 truncate rounded-hud border border-accent/35 bg-accent/10 px-1.5 py-0.5 font-sans text-4xs font-medium tracking-wide text-accent/90 uppercase">
+              {shownBadge}
+            </span>
+          )}
           <span className="ml-auto flex shrink-0 items-center gap-2">
             {held && <span className="text-muted-foreground">Paused</span>}
             {onNow && (

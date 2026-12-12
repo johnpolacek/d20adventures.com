@@ -1,5 +1,6 @@
 "use server"
 import { auth } from "@clerk/nextjs/server"
+import { filterAdventureForViewer, filterTurnForViewer, viewerScope } from "@d20/gm-core/host/private-view"
 import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
 import { AdventureAccessError, assertAdventureAccess } from "@/lib/adventure-access"
@@ -16,7 +17,14 @@ export async function loadAdventureWithNpc(adventureId: Id<"adventures">) {
     throw error
   }
 
-  return convex.mutation(api.adventure.getCurrentAdventureWithNpcProcessing, { adventureId, refreshKey: Date.now() })
+  const loaded = await convex.mutation(api.adventure.getCurrentAdventureWithNpcProcessing, { adventureId, refreshKey: Date.now() })
+  if (!loaded?.adventure) return loaded
+  const viewer = viewerScope(loaded.adventure, loaded.currentTurn, userId)
+  return {
+    ...loaded,
+    adventure: filterAdventureForViewer(loaded.adventure, viewer),
+    currentTurn: filterTurnForViewer(loaded.currentTurn, viewer),
+  }
 }
 
 // A game open for invitees — waiting for players, or an active hosted game accepting drop-in guests —
@@ -35,15 +43,17 @@ export async function loadAdventureWithTurnByOrder(adventureId: Id<"adventures">
   if (!userId) return null
 
   const adventure = await assertAdventureAccess(userId, adventureId)
-  const turn = await convex.query(api.adventure.getTurnByOrder, { adventureId, order: turnOrder })
-  return { adventure, currentTurn: turn }
+  const rawTurn = await convex.query(api.adventure.getTurnByOrder, { adventureId, order: turnOrder })
+  const viewer = viewerScope(adventure, rawTurn, userId)
+  return { adventure: filterAdventureForViewer(adventure, viewer), currentTurn: filterTurnForViewer(rawTurn, viewer) }
 }
 
 export async function getAdventureTurns(adventureId: Id<"adventures">) {
   const { userId } = await auth()
   if (!userId) throw new Error("Unauthorized")
-  await assertAdventureAccess(userId, adventureId)
-  return convex.query(api.adventure.getTurnsByAdventure, { adventureId })
+  const adventure = await assertAdventureAccess(userId, adventureId)
+  const turns = await convex.query(api.adventure.getTurnsByAdventure, { adventureId })
+  return turns.map((turn) => filterTurnForViewer(turn, viewerScope(adventure, turn, userId)))
 }
 
 export async function getTurnNavigationInfo(adventureId: Id<"adventures">) {

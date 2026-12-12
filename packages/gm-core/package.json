@@ -10,7 +10,7 @@
   },
   "scripts": {
     "check": "tsc -p tsconfig.json",
-    "test": "tsx --test test/sheet/*.test.ts test/story/*.test.ts test/playtest/*.test.ts"
+    "test": "tsx --test test/host/*.test.ts test/sheet/*.test.ts test/story/*.test.ts test/playtest/*.test.ts"
   },
   "dependencies": {
     "@d20/srd": "workspace:*",

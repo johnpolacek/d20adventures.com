@@ -1,4 +1,6 @@
 import { Heading } from "@d20/ui/typography/heading"
+import { beatPrivateTo, privateAudienceLabel } from "@d20/gm-core/host/private-view"
+import { hostWatches, type SeatedAdventure } from "@d20/gm-core/host/seating"
 import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
 import { canCommandSummon, inCombat, isHumanOwnedSummon, isHumanPc, isOpenSpotlight, pendingHumanPcs, type ReplyTarget, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import type { MoveDestination } from "@d20/gm-core/sheet/floor-move"
@@ -207,6 +209,8 @@ export function StagePlay(props: {
   fallbackEncounter?: string
   // Whether this player acts for a hero on their turn. AI companions always act through Continue.
   controls: (character: Character) => boolean
+  // True when an observing host (`hostWatches`) watches the table with no human hero seat of their own.
+  observing?: boolean
   // A line under the name of the place, for what a player at a shared table needs to know: whether the GM is online.
   status?: string
   // Something over the stage, such as the home screen, which hides the play interface.
@@ -507,6 +511,11 @@ export function StagePlay(props: {
   // A hosted game's GM answers each hero's beat as it is taken in parallel exploration, so no NPC is owed between them.
   const scoped = { scoped: save?.provider === "host" }
   const [pickedHeroId, setPickedHeroId] = useState<string | null>(null)
+  // An observing host can click a hero portrait to follow that hero's camera across concurrent scenes.
+  const [followedHeroId, setFollowedHeroId] = useState<string | null>(null)
+  useEffect(() => {
+    setFollowedHeroId(null)
+  }, [adventureId, props.observing])
   // In Open Spotlight the player's own heroes come first: one of theirs mid-roll, then the one they picked or their
   // first still to act. Another player's hero mid-roll never takes their box.
   const actorOf = useCallback(
@@ -609,6 +618,30 @@ export function StagePlay(props: {
   }, [plan, characterNames])
   const nextParagraph = nextReadable(relevant, paragraph + 1, text.length)
   const nextWords = nextParagraph < 0 || paragraphs[nextParagraph]?.roll || paragraphs[nextParagraph]?.feature ? undefined : text[nextParagraph]
+  // For an observing host, label private paragraphs ("Private · X & Y") so they know who saw them.
+  const turnNames = useMemo(() => storyNames(turn?.characters ?? []), [turn?.characters])
+  const paragraphBadge = useMemo(
+    () => (props.observing && paragraphs[paragraph] ? privateAudienceLabel(paragraphs[paragraph].beats, turnNames) : undefined),
+    [props.observing, paragraphs, paragraph, turnNames]
+  )
+  // On a hosted guest screen, if the host is seated (not observing) and not part of this private beat, the host never
+  // received or voiced it; skip requesting a host audio clip so narration never stalls waiting for a 404.
+  const hostAdv = save?.provider === "host" ? (save.adventure as unknown as SeatedAdventure) : undefined
+  const hostUserId = hostAdv?.host?.userId
+  const hostOwns = useMemo(() => {
+    if (!hostUserId || !turn) return new Set<string>()
+    return new Set(turn.characters.filter((c) => isHumanPc(c) && (c as { userId?: string }).userId === hostUserId).map((c) => c.id))
+  }, [hostUserId, turn?.characters])
+  const unvoicedPrivate = useMemo(() => {
+    if (save?.provider !== "host" || props.observing || !hostAdv || hostWatches(hostAdv)) return false
+    const p = paragraphs[paragraph]
+    if (!p) return false
+    const ids: string[] = []
+    for (const b of p.beats) {
+      for (const id of beatPrivateTo(b) ?? []) if (!ids.includes(id)) ids.push(id)
+    }
+    return ids.length > 0 && !ids.some((id) => hostOwns.has(id))
+  }, [save?.provider, props.observing, hostAdv, paragraphs, paragraph, hostOwns])
   // Each speaking character keeps their own Kokoro voice (authored, player-chosen, or deterministically assigned).
   const castVoices = useMemo(
     () => (narratorVoice ? assignCastVoices(turn?.characters ?? [], narratorVoice) : undefined),
@@ -636,7 +669,7 @@ export function StagePlay(props: {
   }
   const voiced = useNarrator({
     key: `${turn?._id}:${paragraph}`,
-    text: rolled || used ? undefined : text[paragraph],
+    text: rolled || used || unvoicedPrivate ? undefined : text[paragraph],
     next: nextWords,
     speaker: speakerOf(paragraph),
     nextSpeaker: nextParagraph < 0 ? undefined : speakerOf(nextParagraph),
@@ -1135,8 +1168,23 @@ export function StagePlay(props: {
       if (choreographerRef.current === c) choreographerRef.current = null
     }
   }, [stage])
-  // In a per-hero view the camera stays on this player's hero while another hero acts (./per-hero-view).
-  const cameraActor = perHero && actor && !myHeroes.has(actor.id) ? (turn?.characters.find((c) => myHeroes.has(c.id)) ?? actor) : actor
+  // An observing host can lock the camera to a followed hero; otherwise, in a per-hero view the camera stays on this
+  // player's hero while another hero acts (./per-hero-view).
+  const followedHero = props.observing && followedHeroId ? turn?.characters.find((c) => c.id === followedHeroId && c.type === "pc") : undefined
+  const followedCastId = followedHero ? castOf(followedHero.id) : undefined
+  const followedSet = useMemo(() => (followedHero ? new Set([followedHero.id]) : null), [followedHero?.id])
+  const followOverride = Boolean(
+    followedHero &&
+      followedCastId &&
+      reading &&
+      paragraphs[paragraph] &&
+      !isRelevantParagraph(paragraphs[paragraph].beats, followedSet!, false)
+  )
+  const cameraActor = followedHero
+    ? followedHero
+    : perHero && actor && !myHeroes.has(actor.id)
+      ? (turn?.characters.find((c) => myHeroes.has(c.id)) ?? actor)
+      : actor
   // A focus moment frames one shot on every player's screen: its NPC, its hotspot, or the hero who reached the way out.
   const focusShot = useMemo(() => {
     const focus = live?.focus
@@ -1169,9 +1217,9 @@ export function StagePlay(props: {
       heroes: heroCastIds,
       text,
       paragraphs,
-      beatsView: beats[paragraph]?.view ?? null,
-      lead,
-      plan: plans[paragraph] ?? null,
+      beatsView: followOverride && followedCastId ? { subject: followedCastId } : (beats[paragraph]?.view ?? null),
+      lead: followOverride ? undefined : lead,
+      plan: followOverride ? null : (plans[paragraph] ?? null),
       spots,
       cues,
       arriving,
@@ -1187,6 +1235,8 @@ export function StagePlay(props: {
     })
   }, [
     cameraActor,
+    followOverride,
+    followedCastId,
     focusShot,
     stage,
     stageRef,
@@ -1354,6 +1404,22 @@ export function StagePlay(props: {
       focus(id, true)
     },
     [turn, spotlight, props.controls, actor?.id, focus]
+  )
+  // Observing hosts click any hero portrait to follow their camera (click again to return to automatic camera).
+  const pickObserverHero = useCallback(
+    (id: string) => {
+      if (!props.observing) return focus(id)
+      const target = turnRef.current?.characters.find((c) => c.id === id)
+      if (!target || target.type !== "pc") return focus(id)
+      if (followedHeroId === id) {
+        setFollowedHeroId(null)
+        return
+      }
+      setFollowedHeroId(id)
+      const sid = stage && castIdFor(stage.cast, target)
+      choreographerRef.current?.focusCharacter(id, sid)
+    },
+    [props.observing, followedHeroId, stage, focus]
   )
   // Interactive check shared by pointer clicks and revealed hotspot label buttons.
   const canClickToActRef = useRef(false)
@@ -1844,11 +1910,19 @@ export function StagePlay(props: {
   useEffect(() => {
     if (activePanel !== open) setOpen(activePanel)
   }, [activePanel, open])
-  const journal: JournalTurn[] = (save?.turns ?? []).map((t) => ({
-    number: t.order,
-    title: t.title,
-    paragraphs: story(t, true).map((p) => (p.roll ? { roll: rollView(p.roll, t.characters) } : p.feature ? { feature: featureView(p.feature, t.characters) } : p.text)),
-  }))
+  const journal: JournalTurn[] = (save?.turns ?? []).map((t) => {
+    const names = storyNames(t.characters)
+    return {
+      number: t.order,
+      title: t.title,
+      paragraphs: story(t, true).map((p) => {
+        if (p.roll) return { roll: rollView(p.roll, t.characters) }
+        if (p.feature) return { feature: featureView(p.feature, t.characters) }
+        const privateLabel = props.observing ? privateAudienceLabel(p.beats, names) : undefined
+        return privateLabel ? { text: p.text, privateLabel } : p.text
+      }),
+    }
+  })
   // The play interface is up. Each part of it comes and goes on its own, so hiding it lets every part leave.
   const on = !hidden && !props.overlay
   // The initiative reveal, once for each fight this window sees begin: the game's live turn becomes a fight it was
@@ -2035,19 +2109,27 @@ export function StagePlay(props: {
               onDone={() => setRevealFor(null)}
             />
           )}
-          <Presence show={on && combatMode && !revealing} motion="drop" asChild>
+          <Presence show={on && (combatMode || Boolean(props.observing && toldCharacters.some((c) => c.type === "pc"))) && !revealing} motion="drop" asChild>
             <TurnOrder
-              order={toldCharacters.map((c) => {
+              order={(combatMode ? toldCharacters : toldCharacters.filter((c) => c.type === "pc")).map((c) => {
                 const standing = standingOf(c, toldSheets[c.id])
                 const conditions = conditionLabel(c)
                 return { id: c.id, name: c.name, portrait: portrait(c), npc: c.type === "npc", ...(standing ? { standing } : {}), ...(conditions ? { conditions } : {}) }
               })}
-              activeId={ended ? null : (spotlit?.id ?? null)}
+              activeId={followedHero?.id ?? (ended ? null : (spotlit?.id ?? null))}
               turnId={ended ? null : (actor?.id ?? null)}
-              label={ended ? undefined : spotlit?.name}
-              passed={ended || spotlit !== actor ? undefined : passed || undefined}
+              label={
+                followedHero
+                  ? `Following ${followedHero.name}`
+                  : !combatMode && props.observing
+                    ? (ended ? undefined : "Observing · Click a hero to follow")
+                    : ended
+                      ? undefined
+                      : spotlit?.name
+              }
+              passed={!combatMode || ended || spotlit !== actor ? undefined : passed || undefined}
               compact={compact}
-              onPick={focus}
+              onPick={props.observing ? pickObserverHero : focus}
               onExamine={examine}
             />
           </Presence>
@@ -2057,6 +2139,7 @@ export function StagePlay(props: {
             <Presence show={on && reading && !opening && !sceneWaits} motion="rise" asChild>
               <Narration
                 heading={combatMode ? `Round ${shown?.order} · ${shown?.title}` : (shown?.title ?? "")}
+                badge={paragraphBadge}
                 text={text[paragraph]}
                 roll={roll}
                 rollPace={pace}
