@@ -1,9 +1,10 @@
-import type { AbilityId, ConditionId, DamageTypeId, SkillId } from "@d20/srd"
+import type { AbilityId, ClassId, ConditionId, DamageTypeId, SkillId } from "@d20/srd"
 import { classFeatureById } from "@d20/srd/class-features"
 import { classById } from "@d20/srd/classes"
 import type { monsterById } from "@d20/srd/monsters"
 import type { Spell } from "@d20/srd/schema/spells"
 import { spellById } from "@d20/srd/spells"
+import { subclassById } from "@d20/srd/subclasses"
 import { attackModesFromActions, checkModesFromActions } from "./actions"
 import { type AttackResult, type DamagePart, type DamageRoll, damageTaken, defensesAgainst, defensesOf, parseDice, resolveAttack, rollDamage } from "./attack"
 import { blockOf } from "./blocks"
@@ -33,7 +34,8 @@ import {
 import { CONDITION_SPANS, type ConditionEntry, type ConditionSpan } from "./condition-entry"
 import { attackModesFrom, checkModesFrom, conditionName, d20Penalty, saveFailedBy, withCondition } from "./conditions"
 import { afterHarm, type DeathRules, type DeathSaves, enduredWords, type Fate, wardedWords, withDamage, withHealing } from "./death"
-import { deriveSheet, pickedFreeCasts, slotsAt } from "./derive"
+import { deriveSheet, highestSlotLevel, onSpellList, pickedFreeCasts, sheetCantripsOf, slotsAt } from "./derive"
+import { classLevelOf, classLevels, isMulticlass, multiclassSpellSlots } from "./multiclass"
 import { type DifficultyMode, foeAttackModifier, foeSaveDcModifier } from "./difficulty"
 import { floorInPlay } from "./floor-areas"
 import { closeInfernalWound, isHealingBlocked } from "./monster-effects"
@@ -102,6 +104,12 @@ export type Spellcasting = {
   /** How many cantrips and prepared spells the class gives at this level. */
   cantrips: number
   prepared: number
+  /** For a multiclass hero with Warlock Pact Magic: Pact slots kept separate (restored on Short or Long Rest) and usable for any prepared spell. */
+  pactSlots?: { count: number; level: number }
+  /** For a multiclass hero with both Spellcasting and Pact Magic: Long-Rest Spellcasting slots alone. */
+  spellcastingSlots?: number[]
+  /** For a multiclass hero with multiple spellcasting classes: per-class spellcasting ability, DC, attack bonus, and prepared counts. */
+  byClass?: Partial<Record<ClassId, { ability: AbilityId; saveDc: number; attackBonus: number; modifier: number; cantrips: number; prepared: number }>>
 }
 
 // An NPC's stat block, and its Spellcasting action (or Bonus Action spellcasting) if it has one.
@@ -129,20 +137,69 @@ export function spellcastingOf(character: Roller, difficulty?: DifficultyMode): 
     return { ability: block.ability, saveDc, attackBonus, modifier, slots: [], cantrips: 0, prepared: 0 }
   }
   const sheet = character.sheet
-  const cls = sheet && classById.get(sheet.class)
-  if (!sheet || !cls?.spellcasting) return undefined
+  if (!sheet) return undefined
+  if (!isMulticlass(sheet)) {
+    const cls = classById.get(sheet.class)
+    if (!cls?.spellcasting) return undefined
+    const derived = deriveSheet(sheet)
+    const row = cls.levels[sheet.level - 1]
+    const modifier = derived.abilityModifiers[cls.spellcasting.ability]
+    return {
+      ability: cls.spellcasting.ability,
+      // A feature may raise it while it lasts (Innate Sorcery), and a worn item raises both (the Robe of the Archmagi's 2).
+      saveDc: 8 + derived.proficiencyBonus + modifier + classSpellSaveDc(character) + itemBonus(sheet, "spell-save-dc"),
+      attackBonus: derived.proficiencyBonus + modifier + itemBonus(sheet, "spell-attack-rolls"),
+      modifier,
+      slots: slotsAt(cls, sheet.level),
+      cantrips: row?.cantrips ?? 0,
+      prepared: row?.preparedSpells ?? 0,
+    }
+  }
+
+  const entries = classLevels(sheet)
+  const castingEntries = entries.flatMap((entry) => {
+    const cls = classById.get(entry.id)
+    return cls?.spellcasting ? [{ entry, cls, casting: cls.spellcasting }] : []
+  })
+  if (!castingEntries.length) return undefined
+
   const derived = deriveSheet(sheet)
-  const row = cls.levels[sheet.level - 1]
-  const modifier = derived.abilityModifiers[cls.spellcasting.ability]
+  const dcItem = itemBonus(sheet, "spell-save-dc")
+  const atkItem = itemBonus(sheet, "spell-attack-rolls")
+  const classDc = classSpellSaveDc(character)
+  const byClass: NonNullable<Spellcasting["byClass"]> = {}
+  let totalCantrips = 0
+  let totalPrepared = 0
+  for (const { entry, cls, casting } of castingEntries) {
+    const row = cls.levels[entry.level - 1]
+    const mod = derived.abilityModifiers[casting.ability]
+    const cantrips = row?.cantrips ?? 0
+    const prepared = row?.preparedSpells ?? 0
+    totalCantrips += cantrips
+    totalPrepared += prepared
+    byClass[entry.id] = {
+      ability: casting.ability,
+      saveDc: 8 + derived.proficiencyBonus + mod + classDc + dcItem,
+      attackBonus: derived.proficiencyBonus + mod + atkItem,
+      modifier: mod,
+      cantrips,
+      prepared,
+    }
+  }
+  const primary = byClass[castingEntries[0].entry.id]!
+  const slotInfo = multiclassSpellSlots(sheet)
+  const hasLongRestSlots = slotInfo.spellcasting.some((count) => count > 0)
   return {
-    ability: cls.spellcasting.ability,
-    // A feature may raise it while it lasts (Innate Sorcery), and a worn item raises both (the Robe of the Archmagi's 2).
-    saveDc: 8 + derived.proficiencyBonus + modifier + classSpellSaveDc(character) + itemBonus(sheet, "spell-save-dc"),
-    attackBonus: derived.proficiencyBonus + modifier + itemBonus(sheet, "spell-attack-rolls"),
-    modifier,
-    slots: slotsAt(cls, sheet.level),
-    cantrips: row?.cantrips ?? 0,
-    prepared: row?.preparedSpells ?? 0,
+    ability: primary.ability,
+    saveDc: primary.saveDc,
+    attackBonus: primary.attackBonus,
+    modifier: primary.modifier,
+    slots: slotInfo.combined,
+    cantrips: totalCantrips,
+    prepared: totalPrepared,
+    ...(slotInfo.pact ? { pactSlots: slotInfo.pact } : {}),
+    ...(slotInfo.pact && hasLongRestSlots ? { spellcastingSlots: slotInfo.spellcasting } : {}),
+    ...(castingEntries.length > 1 ? { byClass } : {}),
   }
 }
 
@@ -308,15 +365,47 @@ export function spellsOf(character: Slotted): KnownSpell[] {
   const sheet = character.sheet
   if (!sheet) return []
   const derived = deriveSheet(sheet)
-  const cls = classById.get(sheet.class)
-  const row = cls?.levels[sheet.level - 1] as Record<string, unknown> | undefined
+  const entries = classLevels(sheet)
+  const castingEntries = entries.flatMap((entry) => {
+    const c = classById.get(entry.id)
+    return c?.spellcasting ? [{ entry, cls: c, casting: c.spellcasting }] : []
+  })
   // Casts a feature gives with no slot, by spell: as many as the feature's own count, less those used.
   const free = new Map<string, { left: number; key: string }>()
   for (const id of derived.classFeatures) {
     const feature = classFeatureById.get(id)
     const count = feature?.uses?.count as { column?: string } | number | undefined
-    const uses = typeof count === "number" ? count : count?.column ? Number(row?.[count.column] ?? 0) : 0
+    const fRow = feature ? (classById.get(feature.class)?.levels[classLevelOf(sheet, feature.class) - 1] as Record<string, unknown> | undefined) : undefined
+    const uses = typeof count === "number" ? count : count?.column ? Number(fRow?.[count.column] ?? 0) : 0
     for (const cast of feature?.freeCast ?? []) free.set(cast.spell, { left: Math.max(0, uses - (character.featureUses?.[id] ?? 0)), key: id })
+  }
+  // For a multiclass hero with >1 spellcasting class, determine which class's spellcasting ability governs each spell.
+  const classAbilityFor = (id: string, isCantrip: boolean): { ability?: AbilityId } => {
+    if (castingEntries.length <= 1) return {}
+    // 1. Explicit per-class attribution on sheet.classes
+    for (const { entry, casting } of castingEntries) {
+      const list = isCantrip ? entry.cantrips : entry.spells
+      if (list?.includes(id)) return { ability: casting.ability }
+    }
+    // 2. Always-prepared from a class feature or subclass
+    for (const featureId of derived.classFeatures) {
+      const feature = classFeatureById.get(featureId)
+      if (feature?.alwaysPrepared?.includes(id)) {
+        const ab = classById.get(feature.class)?.spellcasting?.ability
+        if (ab) return { ability: ab }
+      }
+    }
+    for (const { entry, casting } of castingEntries) {
+      const sub = entry.subclass ? subclassById.get(entry.subclass) : undefined
+      if (sub?.alwaysPrepared?.some((group) => group.level <= entry.level && group.spells.includes(id))) return { ability: casting.ability }
+    }
+    // 3. Match by class spell list up to each class's individual max spell level
+    for (const { entry, cls, casting } of castingEntries) {
+      if (isCantrip ? onSpellList(cls.id, id, 0, 0) : onSpellList(cls.id, id, 1, highestSlotLevel(cls, entry.level))) {
+        return { ability: casting.ability }
+      }
+    }
+    return {}
   }
   const found: KnownSpell[] = []
   const add = (id: string, how: Pick<KnownSpell, "cantrip" | "prepared" | "ability">) => {
@@ -325,10 +414,12 @@ export function spellsOf(character: Slotted): KnownSpell[] {
     if (spell && !found.some((known) => known.spell.id === id)) found.push({ spell, ...how, ritual: spell.ritual, free: given?.left ?? 0, ...(given ? { useKey: given.key } : {}) })
   }
   // A cantrip the species gives, and the class does not, is cast with the ability its trait had the player pick.
-  const speciesAbility = (id: string) => (sheet.speciesSpellAbility && derived.speciesCantrips.includes(id) && !(sheet.cantrips ?? []).includes(id) ? { ability: sheet.speciesSpellAbility } : {})
-  for (const id of derived.cantrips) add(id, { cantrip: true, prepared: true, ...speciesAbility(id) })
-  for (const id of derived.preparedSpells) add(id, { cantrip: false, prepared: true })
-  if (cls?.spellcasting?.ritualFromSpellbook) for (const id of derived.spellbook) if (spellById.get(id)?.ritual) add(id, { cantrip: false, prepared: false })
+  const ownCantrips = sheetCantripsOf(sheet)
+  const speciesAbility = (id: string) => (sheet.speciesSpellAbility && derived.speciesCantrips.includes(id) && !ownCantrips.includes(id) ? { ability: sheet.speciesSpellAbility } : {})
+  for (const id of derived.cantrips) add(id, { cantrip: true, prepared: true, ...classAbilityFor(id, true), ...speciesAbility(id) })
+  for (const id of derived.preparedSpells) add(id, { cantrip: false, prepared: true, ...classAbilityFor(id, false) })
+  const bookCaster = castingEntries.find(({ casting }) => casting.ritualFromSpellbook)
+  if (bookCaster) for (const id of derived.spellbook) if (spellById.get(id)?.ritual) add(id, { cantrip: false, prepared: false, ...(castingEntries.length > 1 ? { ability: bookCaster.casting.ability } : {}) })
   // Magic Initiate, from an Origin feat or one taken at a level: "You can cast it once without a spell slot, and you
   // regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any
   // spell slots you have." A spell the class already gives keeps the class's ability and gains the free cast.

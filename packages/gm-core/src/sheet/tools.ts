@@ -1,5 +1,6 @@
 import type { AbilityId, SkillId } from "@d20/srd"
 import { backgroundById } from "./house-backgrounds"
+import { classLevels, totalLevel } from "./multiclass"
 import { classById } from "@d20/srd/classes"
 import { equipment, equipmentById } from "@d20/srd/equipment"
 import type { Equipment } from "@d20/srd/schema/equipment"
@@ -52,15 +53,21 @@ export function toolProficienciesOf(sheet: Sheet): string[] {
   if (bg?.toolProficiency && "tool" in bg.toolProficiency && isToolId(bg.toolProficiency.tool)) {
     found.add(bg.toolProficiency.tool)
   }
-  const cls = classById.get(sheet.class)
-  for (const grant of cls?.tools ?? []) {
-    if ("tool" in grant && isToolId(grant.tool)) found.add(grant.tool)
+  const entries = classLevels(sheet)
+  for (const [index, entry] of entries.entries()) {
+    const cls = classById.get(entry.id)
+    // Starting class gives all fixed class tools; added classes give only their SRD multiclass fixed tools (e.g. Rogue's Thieves' Tools).
+    const grants = index === 0 ? cls?.tools : cls?.multiclass.tools
+    for (const grant of grants ?? []) {
+      if ("tool" in grant && isToolId(grant.tool)) found.add(grant.tool)
+    }
   }
   for (const id of sheet.toolProficiencies ?? []) {
     if (isToolId(id)) found.add(id)
   }
+  const maxLevel = totalLevel(sheet)
   for (const adv of sheet.advancements ?? []) {
-    if (adv.level > sheet.level) continue
+    if (adv.level > maxLevel) continue
     for (const id of adv.tools ?? []) {
       if (isToolId(id)) found.add(id)
     }

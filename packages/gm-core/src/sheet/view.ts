@@ -1,4 +1,4 @@
-import { type AbilityId, abilityIds, type SkillId, skillIds } from "@d20/srd"
+import { type AbilityId, abilityIds, type ClassId, type SkillId, skillIds } from "@d20/srd"
 import { abilityById } from "@d20/srd/abilities"
 import { backgroundById } from "./house-backgrounds"
 import { classFeatureById } from "@d20/srd/class-features"
@@ -15,6 +15,7 @@ import type { HitPoints } from "./hit-points"
 import { speciesById } from "./house-species"
 import { gearViewOf, type SheetGearView } from "./inventory"
 import { type ItemView, itemBonusParts, itemViews } from "./items"
+import { classLevelOf, classLevels, formatClassName, isMulticlass, totalLevel } from "./multiclass"
 import { checkBonus, checkBonusParts } from "./check"
 import { reactionsOf } from "./reactions"
 import { shapeOf } from "./shape"
@@ -41,6 +42,8 @@ export type SheetSpellcasting = {
   saveDc: number
   attackBonus: number
   slots: { level: number; total: number; left: number }[]
+  /** Separate Warlock Pact Magic slots (Short or Long Rest), present for multiclass Warlocks. */
+  pactSlots?: { level: number; total: number; left: number }
   cantrips: string[]
   prepared: string[]
   rituals: string[]
@@ -72,6 +75,8 @@ export type SheetView = {
   className: string
   /** Left out before the level the class chooses one. */
   subclassName?: string
+  /** Per-class breakdown for multiclass heroes (omitted for single-class heroes). */
+  classes?: { id: ClassId; name: string; level: number; subclassName?: string }[]
   level: number
   speciesName: string
   backgroundName: string
@@ -79,6 +84,8 @@ export type SheetView = {
   hitPoints: HitPoints
   /** The sides of the class's Hit Point Die. A hero has one for each level. */
   hitDie: number
+  /** Multiclass Hit Point Dice pool grouped by die size (omitted for single-class heroes). */
+  hitDice?: { die: number; count: number }[]
   armorClass: number
   armorClassFrom: string
   initiative: number
@@ -141,59 +148,80 @@ export function sheetView(
   const species = speciesById.get(sheet.species)
   const background = backgroundById.get(sheet.background)
   if (!cls || !species || !background) throw new Error("The sheet names a class, species or background the SRD data lacks")
-  const row = cls.levels[sheet.level - 1] as unknown as Record<string, unknown>
+  const multiclass = isMulticlass(sheet)
+  const charLevel = totalLevel(sheet)
 
-  const countOf = (count: Count): number | undefined => {
+  const countOf = (count: Count, row: Record<string, unknown>, levelForFeature: number): number | undefined => {
     if (typeof count === "number") return count
     if (count === "proficiency-bonus") return derived.proficiencyBonus
     if ("ability" in count) return Math.max(count.minimum, derived.abilityModifiers[count.ability])
     if ("column" in count) return typeof row[count.column] === "number" ? (row[count.column] as number) : undefined
-    return count.byLevel.filter((step) => step.level <= sheet.level).at(-1)?.count
+    return count.byLevel.filter((step) => step.level <= levelForFeature).at(-1)?.count
   }
   // `used` is how many of them the hero has spent, by the feature's id.
-  const usesOf = (uses: { count: Count; recharge: string; rechargeByLevel?: { level: number; recharge: string }[] } | undefined, used = 0) => {
+  const usesOf = (
+    uses: { count: Count; recharge: string; rechargeByLevel?: { level: number; recharge: string }[] } | undefined,
+    used = 0,
+    row: Record<string, unknown> = cls.levels[classLevelOf(sheet, cls.id) - 1] as unknown as Record<string, unknown>,
+    levelForFeature = charLevel
+  ) => {
     if (!uses) return undefined
-    const count = countOf(uses.count)
-    const recharge = uses.rechargeByLevel?.filter((step) => step.level <= sheet.level).at(-1)?.recharge ?? uses.recharge
+    const count = countOf(uses.count, row, levelForFeature)
+    const recharge = uses.rechargeByLevel?.filter((step) => step.level <= levelForFeature).at(-1)?.recharge ?? uses.recharge
     return count === undefined ? undefined : { count, left: Math.max(0, count - used), recharge: RECHARGE[recharge] ?? titled(recharge) }
   }
 
   const subclass = sheet.subclass ? subclassById.get(sheet.subclass) : undefined
   // What an Ability Score Improvement gave at each level: the scores it raised, or the feat taken in its place.
-  const advanced = (feature: ClassFeature) =>
-    (sheet.advancements ?? [])
-      .filter((entry) => entry.feat && feature.levels.includes(entry.level) && entry.level <= sheet.level)
+  const advanced = (feature: ClassFeature) => {
+    const clsLevel = classLevelOf(sheet, feature.class)
+    return (sheet.advancements ?? [])
+      .filter((entry) => {
+        if (!entry.feat) return false
+        if (multiclass) {
+          if (entry.class) return entry.class === feature.class && entry.level <= charLevel
+          return feature.levels.includes(entry.level) && entry.level <= clsLevel
+        }
+        return feature.levels.includes(entry.level) && entry.level <= clsLevel
+      })
       .map((entry) => {
         const raises = Object.entries(entry.abilities ?? {}).map(([ability, amount]) => `${abilityById.get(ability)?.name ?? ability} +${amount}`)
         return entry.feat === "ability-score-improvement" && raises.length ? raises.join(", ") : [featById.get(entry.feat ?? "")?.name ?? entry.feat, ...raises].join(", ")
       })
       .join("; ")
+  }
   // The options picked for a feature that takes several, by name, with the cantrip or feat each works with.
-  const picked = (feature: ClassFeature) =>
-    (sheet.featurePicks?.[feature.id] ?? [])
+  const picked = (feature: ClassFeature) => {
+    const clsLevel = classLevelOf(sheet, feature.class)
+    return (sheet.featurePicks?.[feature.id] ?? [])
       .map((pick) => {
-        const name = pickOptions(feature, sheet.level).find((option) => option.id === pick.option)?.name ?? pick.option
+        const name = pickOptions(feature, clsLevel).find((option) => option.id === pick.option)?.name ?? pick.option
         const with_ = pick.cantrip ? spellById.get(pick.cantrip)?.name : pick.feat ? featById.get(pick.feat)?.name : undefined
         return with_ ? `${name} (${with_})` : name
       })
       .join(", ")
+  }
   const features: SheetFeature[] = []
   for (const id of derived.classFeatures) {
     const feature = classFeatureById.get(id)
     if (!feature) continue
+    const featureCls = classById.get(feature.class) ?? cls
+    const featureLevel = classLevelOf(sheet, feature.class)
+    const featureRow = (featureCls.levels[featureLevel - 1] ?? {}) as unknown as Record<string, unknown>
     // A later feature that strengthens an earlier one's option (Improved Blessed Strikes) shows the option it keeps.
     const chosen = keptChoiceOf(sheet, id)
     const optionName = (taken: string) => keptOptions(feature).find((option) => option.id === taken)?.name ?? featById.get(taken)?.name
     const choice = grantsFeatByLevel(feature) ? advanced(feature) : sheet.featurePicks?.[id] ? picked(feature) : chosen ? optionName(chosen) : undefined
-    const from = feature.subclass && subclass ? subclass.name : cls.name
+    const featureSub = feature.subclass ? subclassById.get(feature.subclass) : undefined
+    const from = featureSub ? featureSub.name : featureCls.name
     const pool = feature.pool && featureUseCount(sheet, id)
     const uses = pool
       ? { count: pool, left: Math.max(0, pool - (featureUses?.[id] ?? 0)), recharge: RECHARGE[feature.pool?.recharge ?? ""] ?? titled(feature.pool?.recharge ?? ""), points: true as const }
-      : usesOf(feature.uses as Parameters<typeof usesOf>[0], featureUses?.[id])
+      : usesOf(feature.uses as Parameters<typeof usesOf>[0], featureUses?.[id], featureRow, featureLevel)
     features.push({ name: choice ? `${feature.name}: ${choice}` : feature.name, from, uses })
   }
   for (const trait of species.traits) {
-    if ((trait.level ?? 1) > sheet.level) continue
+    if ((trait.level ?? 1) > charLevel) continue
     const taken = trait.choice ? sheet.speciesChoices?.[trait.choice.id] : undefined
     const choice = trait.choice?.options.find((option) => option.id === taken)?.name
     features.push({ name: choice ? `${trait.name}: ${choice}` : trait.name, from: species.name, uses: usesOf(trait.uses as Parameters<typeof usesOf>[0], featureUses?.[speciesUseKey(trait.name)]) })
@@ -213,6 +241,15 @@ export function sheetView(
     saveDc: casting.saveDc,
     attackBonus: casting.attackBonus,
     slots: casting.slots.flatMap((total, index) => (total > 0 ? [{ level: index + 1, total, left: left[index] ?? total }] : [])),
+    ...(casting.pactSlots
+      ? {
+          pactSlots: {
+            level: casting.pactSlots.level,
+            total: casting.pactSlots.count,
+            left: Math.min(casting.pactSlots.count, left[casting.pactSlots.level - 1] ?? casting.pactSlots.count),
+          },
+        }
+      : {}),
     cantrips: names((entry) => entry.cantrip),
     prepared: names((entry) => !entry.cantrip && entry.prepared),
     rituals: names((entry) => !entry.prepared && !entry.given),
@@ -250,14 +287,29 @@ export function sheetView(
     ...(spellAttackParts ? { spellAttackBonus: spellAttackParts } : {}),
   }
 
+  const viewClasses = multiclass
+    ? classLevels(sheet).map((entry) => {
+        const entryCls = classById.get(entry.id)
+        const entrySub = entry.subclass ? subclassById.get(entry.subclass) : undefined
+        return {
+          id: entry.id,
+          name: entryCls?.name ?? entry.id,
+          level: entry.level,
+          ...(entrySub ? { subclassName: entrySub.name } : {}),
+        }
+      })
+    : undefined
+
   return {
-    className: cls.name,
+    className: formatClassName(sheet),
     ...(subclass ? { subclassName: subclass.name } : {}),
-    level: sheet.level,
+    ...(viewClasses ? { classes: viewClasses } : {}),
+    level: charLevel,
     speciesName: species.name,
     backgroundName: background.name,
     proficiencyBonus: derived.proficiencyBonus,
     hitDie: derived.hitDie,
+    ...(multiclass ? { hitDice: derived.hitDice } : {}),
     // With the spells that last on the hero: Aid's higher maximum, Shield of Faith's 2, or Mage Armor's 13 and Dexterity.
     hitPoints: { current: Math.min(stats.hitPointMaximum, Math.max(0, hitPoints ?? stats.hitPointMaximum)), maximum: stats.hitPointMaximum },
     armorClass: stats.armorClass,

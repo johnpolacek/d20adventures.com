@@ -2,6 +2,7 @@ import { classFeatureById } from "@d20/srd/class-features"
 import { classById } from "@d20/srd/classes"
 import type { ClassFeature } from "@d20/srd/schema/classes"
 import { deriveSheet } from "./derive"
+import { classLevelOf } from "./multiclass"
 import type { Sheet } from "./sheet"
 import type { TurnEffect } from "./turn-effect"
 
@@ -34,15 +35,16 @@ export function featureUseCount(sheet: Sheet, id: string): number {
   const feature = classFeatureById.get(id)
   const derived = deriveSheet(sheet)
   if (!feature || !derived.classFeatures.includes(id)) return 0
-  // A pool counts points, not uses: Lay on Hands holds five times the Paladin level, which is the hero's level.
-  if (feature.pool) return feature.pool.perLevel * sheet.level
+  const classLevel = classLevelOf(sheet, feature.class)
+  // A pool counts points, not uses: Lay on Hands holds five times the Paladin level.
+  if (feature.pool) return feature.pool.perLevel * classLevel
   if (!feature.uses) return 0
   const count = feature.uses.count as Count
   if (typeof count === "number") return count
   if (count === "proficiency-bonus") return derived.proficiencyBonus
   if ("ability" in count) return Math.max(count.minimum ?? 0, derived.abilityModifiers[count.ability])
-  if ("column" in count) return Number((classById.get(sheet.class)?.levels[sheet.level - 1] as Record<string, unknown> | undefined)?.[count.column] ?? 0)
-  return count.byLevel.filter((step) => step.level <= sheet.level).at(-1)?.count ?? 0
+  if ("column" in count) return Number((classById.get(feature.class)?.levels[classLevel - 1] as Record<string, unknown> | undefined)?.[count.column] ?? 0)
+  return count.byLevel.filter((step) => step.level <= classLevel).at(-1)?.count ?? 0
 }
 
 /** How many uses of a feature a hero has left. */

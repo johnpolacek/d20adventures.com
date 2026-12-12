@@ -22,6 +22,7 @@ import { itemDoublesHitDiceHealing, itemRegenPer10Min, itemRegenPerHour } from "
 import { itemsRested } from "./item-spend"
 import { monsterEffectsOnLongRest } from "./monster-rounds"
 import { attuneOnShortRest } from "./items"
+import { classLevelOf, hitDicePool, multiclassSpellSlots, totalLevel } from "./multiclass"
 import type { Sheet } from "./sheet"
 import { coatingsAfterHours } from "./poisons"
 import { longRestInspiration } from "./species-traits"
@@ -59,10 +60,16 @@ export type RestResult<T> = { character: T; facts: string[] }
  * A hero's Hit Point Dice: as many as their level, each the class's die, less those spent. A level 3 Fighter who has
  * spent one has 2 of 3 d10s. A character with no sheet has none.
  */
-export function hitDiceOf(character: Pick<Rester, "sheet" | "hitDiceUsed">): { die: number; total: number; left: number } | undefined {
+export function hitDiceOf(character: Pick<Rester, "sheet" | "hitDiceUsed">): { die: number; total: number; left: number; pool?: { die: number; count: number }[] } | undefined {
   if (!character.sheet) return undefined
-  const total = character.sheet.level
-  return { die: deriveSheet(character.sheet).hitDie, total, left: Math.max(0, total - (character.hitDiceUsed ?? 0)) }
+  const total = totalLevel(character.sheet)
+  const pool = hitDicePool(character.sheet)
+  return {
+    die: deriveSheet(character.sheet).hitDie,
+    total,
+    left: Math.max(0, total - (character.hitDiceUsed ?? 0)),
+    ...(pool.length > 1 ? { pool } : {}),
+  }
 }
 
 /** How many Hit Point Dice a hero has left to spend. */
@@ -418,22 +425,44 @@ export function shortRest<T extends Rester>(character: T, options: { roll: (side
     facts.push(`${name} is at ${still.current} of ${still.maximum} hit points with ${diceWord(healed.left)} to spend as the rest ends.`)
   }
 
-  const level = rested.sheet?.level ?? 1
   const uses: Record<string, number> = {}
   for (const [key, used] of Object.entries(rested.featureUses ?? {})) {
     const feature = classFeatureById.get(key)
-    const recharge = featureRecharge(key, level)
+    const featureLevel = feature && rested.sheet ? classLevelOf(rested.sheet, feature.class) : (rested.sheet?.level ?? 1)
+    const recharge = featureRecharge(key, featureLevel)
     const regain = recharge && SHORT.includes(recharge) ? used : (feature?.uses?.shortRestRegain ?? 0)
     if (used - regain > 0) uses[key] = used - regain
     if (feature && regain > 0 && used > 0) facts.push(`${name} regains ${regain === used && regain > 1 ? "all expended uses" : regain === 1 ? "one use" : `${regain} uses`} of ${feature.name}.`)
   }
 
   let spellSlots = rested.spellSlots
-  // A class whose slots come back on a Short Rest (a Warlock's Pact Magic) regains them all.
-  const casting = rested.sheet && classById.get(rested.sheet.class)?.spellcasting
-  if (casting && SHORT.includes(casting.slotsRestore) && spellSlots?.some((used) => used > 0)) {
-    spellSlots = undefined
-    facts.push(`${name} regains all expended ${classFeatureById.get(casting.feature)?.name ?? "spell"} spell slots.`)
+  // A class whose slots come back on a Short Rest (a Warlock's Pact Magic) regains them all; on a multiclass hero with
+  // Long-Rest Spellcasting slots too, only the Pact Magic slots at their slot level come back on a Short Rest.
+  if (rested.sheet && spellSlots?.some((used) => used > 0)) {
+    const slotInfo = multiclassSpellSlots(rested.sheet)
+    if (slotInfo.pact) {
+      const hasLongRestSlots = slotInfo.spellcasting.some((count) => count > 0)
+      if (!hasLongRestSlots) {
+        spellSlots = undefined
+        facts.push(`${name} regains all expended ${classFeatureById.get("warlock-pact-magic")?.name ?? "Pact Magic"} spell slots.`)
+      } else {
+        const index = slotInfo.pact.level - 1
+        const spentAtLevel = spellSlots[index] ?? 0
+        const restored = Math.min(slotInfo.pact.count, spentAtLevel)
+        if (restored > 0) {
+          const updated = [...spellSlots]
+          updated[index] = spentAtLevel - restored
+          spellSlots = updated.some((used) => used > 0) ? updated : undefined
+          facts.push(`${name} regains ${restored === slotInfo.pact.count ? "all expended" : restored} Pact Magic spell ${restored === 1 ? "slot" : "slots"}.`)
+        }
+      }
+    } else {
+      const casting = classById.get(rested.sheet.class)?.spellcasting
+      if (casting && SHORT.includes(casting.slotsRestore)) {
+        spellSlots = undefined
+        facts.push(`${name} regains all expended ${classFeatureById.get(casting.feature)?.name ?? "spell"} spell slots.`)
+      }
+    }
   }
 
   const { featureUses: _, spellSlots: __, ...rest } = rested

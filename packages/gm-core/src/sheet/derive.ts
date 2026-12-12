@@ -29,7 +29,8 @@ import {
   walkWithItemsParts,
 } from "./item-effects"
 import { type Caster, itemBonusParts, itemProblems } from "./items"
-import type { Advancement, Sheet } from "./sheet"
+import { classLevelOf, classLevels, hitDicePool, multiclassStructureProblems, proficiencyBonusForLevel, totalLevel } from "./multiclass"
+import type { Advancement, ClassLevelEntry, Sheet } from "./sheet"
 import { isToolId, toolProficienciesOf } from "./tools"
 
 type ArmorTraining = "light" | "medium" | "heavy" | "shields"
@@ -60,6 +61,8 @@ export type DerivedSheet = {
   abilityScores: Record<AbilityId, number>
   abilityModifiers: Record<AbilityId, number>
   hitDie: number
+  /** Hit Point Dice pool grouped by die size (e.g. Fighter 3 / Wizard 2 -> [{ die: 10, count: 3 }, { die: 6, count: 2 }]). */
+  hitDice: { die: number; count: number }[]
   hitPointMaximum: number
   armorClass: number
   /** What the Armor Class comes from, for the sheet to show: the armor's name, a feature's name, or "No armor". */
@@ -101,7 +104,18 @@ export type DerivedSheet = {
   breakdown: DerivedBreakdown
 }
 
-type Parts = { class: Class; subclass?: Subclass; species: SpeciesEntry; background: BackgroundEntry; armor?: Armor; features: ClassFeature[]; feats: Feat[] }
+type ClassPart = { entry: ClassLevelEntry; class: Class; subclass?: Subclass; features: ClassFeature[]; primary: boolean }
+type Parts = {
+  class: Class
+  subclass?: Subclass
+  classes: ClassPart[]
+  totalLevel: number
+  species: SpeciesEntry
+  background: BackgroundEntry
+  armor?: Armor
+  features: ClassFeature[]
+  feats: Feat[]
+}
 
 const modifier = (score: number) => Math.floor((score - 10) / 2)
 
@@ -382,9 +396,23 @@ const EVOCATION_SAVANT = "evoker-evocation-savant"
 /** A Bard's Jack of All Trades, which the SRD data names and does not type. */
 const JACK_OF_ALL_TRADES = "bard-jack-of-all-trades"
 
+/** All cantrips stored on the sheet, whether at top-level or per-class on `sheet.classes`. */
+export function sheetCantripsOf(sheet: Sheet): string[] {
+  const fromClasses = (sheet.classes ?? []).flatMap((entry) => entry.cantrips ?? [])
+  if (!fromClasses.length) return [...(sheet.cantrips ?? [])]
+  return [...new Set([...(sheet.cantrips ?? []), ...fromClasses])]
+}
+
+/** All prepared spells stored on the sheet, whether at top-level or per-class on `sheet.classes`. */
+export function sheetSpellsOf(sheet: Sheet): string[] {
+  const fromClasses = (sheet.classes ?? []).flatMap((entry) => entry.spells ?? [])
+  if (!fromClasses.length) return [...(sheet.spells ?? [])]
+  return [...new Set([...(sheet.spells ?? []), ...fromClasses])]
+}
+
 function lookup(sheet: Sheet): { parts?: Parts; problems: string[] } {
-  const problems: string[] = []
-  const cls = classById.get(sheet.class)
+  const problems: string[] = [...multiclassStructureProblems(sheet)]
+  const entries = classLevels(sheet)
   const species = speciesById.get(sheet.species)
   const background = backgroundById.get(sheet.background)
   if (!species) problems.push(`"${sheet.species}" is not a species`)
@@ -397,27 +425,39 @@ function lookup(sheet: Sheet): { parts?: Parts; problems: string[] } {
   }
   for (const weapon of sheet.weapons ?? []) if (equipmentById.get(weapon)?.kind !== "weapon") problems.push(`"${weapon}" is not a weapon`)
   if (new Set(sheet.weapons).size !== (sheet.weapons ?? []).length) problems.push("a weapon is listed twice")
-  let subclass: Subclass | undefined
-  if (sheet.subclass) {
-    subclass = subclassById.get(sheet.subclass)
-    if (!subclass || subclass.class !== sheet.class) {
-      problems.push(`"${sheet.subclass}" is not a ${cls?.name ?? sheet.class} subclass`)
-      subclass = undefined
-    }
-  }
-  if (!cls || !species || !background) return { problems }
 
-  // The class table's features up to the level, then the subclass's of each level after the class's, each once.
+  const classParts: ClassPart[] = []
   const features: ClassFeature[] = []
-  const take = (id: string) => {
+  const take = (id: string, into: ClassFeature[]) => {
     const feature = classFeatureById.get(id)
+    if (feature && !into.includes(feature)) into.push(feature)
     if (feature && !features.includes(feature)) features.push(feature)
   }
-  for (const row of cls.levels) {
-    if (row.level > sheet.level) break
-    for (const id of row.features ?? []) take(id)
-    for (const group of subclass?.features ?? []) if (group.level === row.level) for (const id of group.features) take(id)
+
+  for (const [index, entry] of entries.entries()) {
+    const cls = classById.get(entry.id)
+    if (!cls) continue
+    let subclass: Subclass | undefined
+    if (entry.subclass) {
+      subclass = subclassById.get(entry.subclass)
+      if (!subclass || subclass.class !== entry.id) {
+        problems.push(`"${entry.subclass}" is not a ${cls.name} subclass`)
+        subclass = undefined
+      }
+    }
+    const ownFeatures: ClassFeature[] = []
+    // The class table's features up to the class level, then the subclass's of each level after the class's, each once.
+    for (const row of cls.levels) {
+      if (row.level > entry.level) break
+      for (const id of row.features ?? []) take(id, ownFeatures)
+      for (const group of subclass?.features ?? []) if (group.level === row.level) for (const id of group.features) take(id, ownFeatures)
+    }
+    classParts.push({ entry, class: cls, subclass, features: ownFeatures, primary: index === 0 })
   }
+
+  const primary = classParts[0]
+  if (!primary || !species || !background) return { problems }
+  const total = totalLevel(sheet)
 
   const featIds = [background.feat.id, ...(sheet.feats ?? [])].filter((id): id is string => typeof id === "string")
   for (const feature of features) {
@@ -425,10 +465,30 @@ function lookup(sheet: Sheet): { parts?: Parts; problems: string[] } {
     // Ranger's Fighting Style takes a feat or its own option, Druidic Warrior, which is no feat.
     if (feature.feat && chosen && !feature.options?.some((option) => option.id === chosen)) featIds.push(chosen)
   }
-  // The feat each Ability Score Improvement gave, at the levels it was gained.
-  for (const level of featLevels(sheet, features)) {
-    const taken = sheet.advancements?.find((entry) => entry.level === level && entry.feat)?.feat
-    if (taken) featIds.push(taken)
+  // The feat each Ability Score Improvement / Epic Boon gave, at the levels it was gained.
+  if (classParts.length === 1) {
+    for (const level of featLevels(sheet, features)) {
+      const taken = sheet.advancements?.find((entry) => entry.level === level && entry.feat)?.feat
+      if (taken) featIds.push(taken)
+    }
+  } else {
+    const origin = [background.feat.id, ...(sheet.feats ?? [])].filter((id): id is string => typeof id === "string")
+    const originUsed = new Map<string, number>()
+    for (const entry of sheet.advancements ?? []) {
+      if (!entry.feat) continue
+      const feat = featById.get(entry.feat)
+      const isOriginPick =
+        entry.level === 1 &&
+        !entry.class &&
+        !entry.abilities &&
+        !!feat?.benefits?.some((benefit) => benefit.cantrips && benefit.spellLists) &&
+        (originUsed.get(entry.feat) ?? 0) < origin.filter((id) => id === entry.feat).length
+      if (isOriginPick) {
+        originUsed.set(entry.feat, (originUsed.get(entry.feat) ?? 0) + 1)
+        continue
+      }
+      featIds.push(entry.feat)
+    }
   }
   // The feat a picked option gives: Lessons of the First Ones' Origin feat.
   for (const feature of features)
@@ -439,18 +499,21 @@ function lookup(sheet: Sheet): { parts?: Parts; problems: string[] } {
     if (feat) feats.push(feat)
     else problems.push(`"${id}" is not a feat`)
   }
-  return { parts: { class: cls, subclass, species, background, armor, features, feats }, problems }
+  return {
+    parts: { class: primary.class, subclass: primary.subclass, classes: classParts, totalLevel: total, species, background, armor, features, feats },
+    problems,
+  }
 }
 
 /** The levels, up to the sheet's, at which a feature grants a feat kept in `advancements`. */
 function featLevels(sheet: Sheet, features: readonly ClassFeature[]): number[] {
-  return features.filter(grantsFeatByLevel).flatMap((feature) => feature.levels.filter((level) => level <= sheet.level))
+  return features.filter(grantsFeatByLevel).flatMap((feature) => feature.levels.filter((level) => level <= classLevelOf(sheet, feature.class)))
 }
 
 /** The cantrips a sheet's species gives at its level: its traits' own (Otherworldly Presence) and its chosen options' (a lineage's). */
 function speciesCantripsOf(sheet: Sheet, parts: Parts): string[] {
   const given = [...parts.species.traits, ...chosenOptions(sheet, parts).species].flatMap((source) => source.spells ?? [])
-  return [...new Set(given.filter((spell) => spell.cantrip && spell.level <= sheet.level).map((spell) => spell.spell))]
+  return [...new Set(given.filter((spell) => spell.cantrip && spell.level <= parts.totalLevel).map((spell) => spell.spell))]
 }
 
 /**
@@ -502,7 +565,8 @@ function speedBonusPartsOf(sheet: Sheet, parts: Parts): StatPart[] {
   return standingOf(sheet, parts).flatMap((source) => {
     const bonus = source.speedBonus
     if (!bonus || !holdsOnSheet(bonus, sheet, parts)) return []
-    const feet = source.speedBonusByLevel?.filter((step) => step.level <= sheet.level).at(-1)?.feet ?? bonus.feet
+    const clsLevel = "class" in source ? classLevelOf(sheet, source.class) : parts.totalLevel
+    const feet = source.speedBonusByLevel?.filter((step) => step.level <= clsLevel).at(-1)?.feet ?? bonus.feet
     return feet !== 0 ? [{ from: source.name, value: feet }] : []
   })
 }
@@ -520,8 +584,30 @@ function featureSpeedsOf(parts: Parts, speed: number, items: { swim?: number; cl
 
 function armorTrainingOf(sheet: Sheet, parts: Parts): ArmorTraining[] {
   const training = new Set<ArmorTraining>(parts.class.armor ?? [])
+  // Added classes grant only their SRD 5.2.1 multiclass armor training, not full starting proficiencies.
+  for (const part of parts.classes.slice(1)) {
+    for (const kind of part.class.multiclass.armor ?? []) training.add(kind)
+  }
   for (const option of chosenOptions(sheet, parts).features) for (const kind of option.armorTraining ?? []) training.add(kind)
   return (["light", "medium", "heavy", "shields"] as const).filter((kind) => training.has(kind))
+}
+
+function weaponProficienciesOf(sheet: Sheet, parts: Parts): Class["weapons"] {
+  const raw: Class["weapons"] = [
+    ...parts.class.weapons,
+    ...parts.classes.slice(1).flatMap((part) => part.class.multiclass.weapons ?? []),
+    ...chosenOptions(sheet, parts).features.flatMap((option) => option.weaponProficiencies ?? []),
+  ]
+  const seen = new Set<string>()
+  const out: Class["weapons"] = []
+  for (const entry of raw) {
+    const key = `${entry.category}:${(entry.withProperty ?? []).join(",")}`
+    if (!seen.has(key)) {
+      seen.add(key)
+      out.push(entry)
+    }
+  }
+  return out
 }
 
 function armorClassOf(sheet: Sheet, parts: Parts, mods: Record<AbilityId, number>): { armorClass: number; from: string; parts: StatPart[] } {
@@ -536,10 +622,11 @@ function armorClassOf(sheet: Sheet, parts: Parts, mods: Record<AbilityId, number
   }
   const baseParts: StatPart[] = [{ from: "No armor", value: 10 }, ...(mods.dex !== 0 ? [{ from: "Dexterity", value: mods.dex }] : []), ...shieldParts]
   let best = { armorClass: sumParts(baseParts), from: "No armor", parts: baseParts }
+  // SRD 5.2.1 p. 25: Multiple AC calculation features (Unarmored Defense, Draconic Resilience) never stack — pick the best single formula.
   for (const feature of parts.features) {
     const formula = feature.armorClass
     if (!formula) continue
-    if (sheet.shield && !formula.shield) continue
+    if (sheet.shield && formula.shield === false) continue
     const acParts: StatPart[] = [
       { from: feature.name, value: formula.base },
       ...formula.abilities.filter((ability) => mods[ability] !== 0).map((ability) => ({ from: abilityLabel(ability), value: mods[ability] })),
@@ -557,25 +644,53 @@ function armorClassOf(sheet: Sheet, parts: Parts, mods: Record<AbilityId, number
 }
 
 function hitPointMaximumOf(sheet: Sheet, parts: Parts, con: number): { total: number; parts: StatPart[] } {
-  const level1 = parts.class.hitDie + con
-  const later = parts.class.hitDie / 2 + 1 + con
-  const perLaterLevel = Math.max(1, later)
-  const fromLevels = Math.max(1, level1) + perLaterLevel * (sheet.level - 1)
-  const hpParts: StatPart[] =
-    level1 >= 1 && (sheet.level === 1 || later >= 1)
-      ? [{ from: `${parts.class.name} d${parts.class.hitDie}`, value: parts.class.hitDie + (parts.class.hitDie / 2 + 1) * (sheet.level - 1) }, ...(con !== 0 ? [{ from: "Constitution", value: con * sheet.level }] : [])]
-      : [{ from: `${parts.class.name} (Levels 1–${sheet.level})`, value: fromLevels }]
+  const hpParts: StatPart[] = []
+  if (parts.classes.length === 1) {
+    const level1 = parts.class.hitDie + con
+    const later = parts.class.hitDie / 2 + 1 + con
+    const perLaterLevel = Math.max(1, later)
+    const fromLevels = Math.max(1, level1) + perLaterLevel * (parts.totalLevel - 1)
+    if (level1 >= 1 && (parts.totalLevel === 1 || later >= 1)) {
+      hpParts.push(
+        { from: `${parts.class.name} d${parts.class.hitDie}`, value: parts.class.hitDie + (parts.class.hitDie / 2 + 1) * (parts.totalLevel - 1) },
+        ...(con !== 0 ? [{ from: "Constitution", value: con * parts.totalLevel }] : [])
+      )
+    } else {
+      hpParts.push({ from: `${parts.class.name} (Levels 1–${parts.totalLevel})`, value: fromLevels })
+    }
+  } else {
+    // SRD 5.2.1 p. 25: Max Hit Die only at character level 1 (primary class); every subsequent level of any class uses fixed average.
+    const primary = parts.classes[0]
+    const unclamped =
+      primary.class.hitDie + con >= 1 &&
+      parts.classes.every((part, index) => (index === 0 && part.entry.level === 1) || part.class.hitDie / 2 + 1 + con >= 1)
+    if (unclamped) {
+      for (const [index, part] of parts.classes.entries()) {
+        const avg = part.class.hitDie / 2 + 1
+        const base = index === 0 ? part.class.hitDie + avg * (part.entry.level - 1) : avg * part.entry.level
+        hpParts.push({ from: `${part.class.name} d${part.class.hitDie} (Level ${part.entry.level})`, value: base })
+      }
+      if (con !== 0) hpParts.push({ from: "Constitution", value: con * parts.totalLevel })
+    } else {
+      for (const [index, part] of parts.classes.entries()) {
+        const perLater = Math.max(1, part.class.hitDie / 2 + 1 + con)
+        const value = index === 0 ? Math.max(1, part.class.hitDie + con) + perLater * (part.entry.level - 1) : perLater * part.entry.level
+        hpParts.push({ from: `${part.class.name} (Level ${part.entry.level})`, value })
+      }
+    }
+  }
   for (const trait of parts.species.traits) {
     if (trait.hitPointMaximum) {
-      const value = trait.hitPointMaximum.increase + trait.hitPointMaximum.perLevel * (sheet.level - 1)
+      const value = trait.hitPointMaximum.increase + trait.hitPointMaximum.perLevel * (parts.totalLevel - 1)
       if (value !== 0) hpParts.push({ from: trait.name, value })
     }
   }
-  // A feature's rise counts from the level it is gained: Draconic Resilience's 3 at Sorcerer level 3, and 1 more at each
-  // Sorcerer level after. A hero has one class, so their class level is their level.
+  // A feature's rise counts from the class level it is gained: Draconic Resilience's 3 at Sorcerer level 3, and 1 more
+  // at each Sorcerer level after.
   for (const feature of parts.features) {
     if (feature.hitPointMaximum) {
-      const value = feature.hitPointMaximum.increase + feature.hitPointMaximum.perLevel * (sheet.level - feature.level)
+      const classLevel = classLevelOf(sheet, feature.class)
+      const value = feature.hitPointMaximum.increase + feature.hitPointMaximum.perLevel * Math.max(0, classLevel - feature.level)
       if (value !== 0) hpParts.push({ from: feature.name, value })
     }
   }
@@ -590,7 +705,7 @@ function sensesOf(sheet: Sheet, parts: Parts): Sense[] {
   }
   const standing = (senses: readonly (Sense & { appliesWhen?: string; unless?: string })[] | undefined) => take(senses?.filter((sense) => holdsOnSheet(sense, sheet, parts)))
   // A sense a trait gives for a time after it is used (a Dwarf's Stonecunning) is not standing.
-  for (const trait of parts.species.traits) if ((trait.level ?? 1) <= sheet.level && !trait.durationMinutes) standing(trait.senses)
+  for (const trait of parts.species.traits) if ((trait.level ?? 1) <= parts.totalLevel && !trait.durationMinutes) standing(trait.senses)
   for (const option of chosenOptions(sheet, parts).species) standing(option.senses)
   // A class feature's, an option's (Witch Sight) and a feat's (Boon of Truesight).
   for (const source of standingOf(sheet, parts)) standing(source.senses)
@@ -612,7 +727,7 @@ function resistancesOf(sheet: Sheet, parts: Parts): DamageTypeId[] {
     for (const type of resistances.damageTypes ?? []) found.add(type)
   }
   for (const trait of parts.species.traits) {
-    if ((trait.level ?? 1) > sheet.level) continue
+    if ((trait.level ?? 1) > parts.totalLevel) continue
     take(trait.resistances)
     // "Damage Resistance" of a Dragonborn: the type is the one its ancestry names.
     if (trait.name === "Damage Resistance" && trait.damageTypeFromChoice) {
@@ -652,17 +767,20 @@ function extraCantripsOf(sheet: Sheet, parts: Parts): { count: number; spellList
   })
 }
 
-/** How many cantrips a sheet knows by its class table and its chosen options, and the lists the options' come from. */
+/** How many cantrips a sheet knows by its class table(s) and its chosen options. */
 export function cantripsAllowed(sheet: Sheet): number {
   const { parts } = lookup(sheet)
   if (!parts) return 0
-  return (parts.class.levels[sheet.level - 1]?.cantrips ?? 0) + extraCantripsOf(sheet, parts).reduce((sum, extra) => sum + extra.count, 0)
+  const fromClasses = parts.classes.reduce((sum, part) => sum + (part.class.levels[part.entry.level - 1]?.cantrips ?? 0), 0)
+  return fromClasses + extraCantripsOf(sheet, parts).reduce((sum, extra) => sum + extra.count, 0)
 }
 
-/** The spells a subclass keeps always prepared up to a level: Circle of the Land's, those of the land the sheet keeps. */
-function subclassPrepared(sheet: Sheet, subclass: Subclass | undefined): string[] {
+/** The spells each subclass keeps always prepared up to its class level: Circle of the Land's, those of the land the sheet keeps. */
+function subclassPrepared(sheet: Sheet, parts: Parts): string[] {
   const land = sheet.featureChoices?.[LAND_CHOICE]
-  return (subclass?.alwaysPrepared ?? []).filter((entry) => entry.level <= sheet.level && (!entry.land || entry.land === land)).flatMap((entry) => entry.spells)
+  return parts.classes.flatMap((part) =>
+    (part.subclass?.alwaysPrepared ?? []).filter((entry) => entry.level <= part.entry.level && (!entry.land || entry.land === land)).flatMap((entry) => entry.spells)
+  )
 }
 
 /** Whether a spell id is a cantrip. A land's set holds one (Arid's Fire Bolt): it is known, not prepared. */
@@ -715,14 +833,14 @@ const pickedPrepared = (sheet: Sheet, parts: Parts): string[] =>
 /** As `alwaysPrepared`, from parts already looked up. A cantrip among them is known, so it is in `alwaysKnownOf`. */
 function alwaysPreparedOf(sheet: Sheet, parts: Parts): string[] {
   return [
-    ...new Set([...parts.features.flatMap((feature) => feature.alwaysPrepared ?? []), ...subclassPrepared(sheet, parts.subclass), ...pickedPrepared(sheet, parts), ...bookOf(sheet, parts)]),
+    ...new Set([...parts.features.flatMap((feature) => feature.alwaysPrepared ?? []), ...subclassPrepared(sheet, parts), ...pickedPrepared(sheet, parts), ...bookOf(sheet, parts)]),
   ].filter((id) => !isCantrip(id))
 }
 
 /** The cantrips a feature or the subclass gives with its always-prepared spells: a land's, a cantrip of Magical Discoveries, and a Book of Shadows'. They are not listed on the sheet. */
 function alwaysKnownOf(sheet: Sheet, parts: Parts): string[] {
   return [
-    ...new Set([...parts.features.flatMap((feature) => feature.alwaysPrepared ?? []), ...subclassPrepared(sheet, parts.subclass), ...pickedPrepared(sheet, parts), ...bookOf(sheet, parts)]),
+    ...new Set([...parts.features.flatMap((feature) => feature.alwaysPrepared ?? []), ...subclassPrepared(sheet, parts), ...pickedPrepared(sheet, parts), ...bookOf(sheet, parts)]),
   ].filter(isCantrip)
 }
 
@@ -739,55 +857,212 @@ export function evocationSavantSpells(cls: Class, features: readonly ClassFeatur
 }
 
 /**
+ * Exact bipartite matching: whether `spells` can be assigned one-to-one into class/extra buckets without exceeding
+ * any bucket's `capacity`, where each spell can only enter a bucket whose `allows(id)` returns true.
+ */
+function canAssignSpells(spells: readonly string[], buckets: readonly { capacity: number; allows: (id: string) => boolean }[]): boolean {
+  const slots: number[] = []
+  for (let b = 0; b < buckets.length; b++) {
+    for (let k = 0; k < buckets[b].capacity; k++) slots.push(b)
+  }
+  if (spells.length > slots.length) return false
+  const owner = new Array<number>(slots.length).fill(-1)
+  const augment = (spellIndex: number, visited: boolean[]): boolean => {
+    const id = spells[spellIndex]
+    for (let s = 0; s < slots.length; s++) {
+      if (visited[s] || !buckets[slots[s]].allows(id)) continue
+      visited[s] = true
+      if (owner[s] === -1 || augment(owner[s], visited)) {
+        owner[s] = spellIndex
+        return true
+      }
+    }
+    return false
+  }
+  for (let i = 0; i < spells.length; i++) {
+    if (!augment(i, new Array<boolean>(slots.length).fill(false))) return false
+  }
+  return true
+}
+
+/**
  * Faults in a sheet's spells. A class with the Spellcasting feature knows as many cantrips as its table gives, and any
  * a chosen option adds from that option's list, and prepares as many spells as its table gives, each from its own list
  * and of a level it has slots for. A spell a feature or the subclass keeps always prepared is not listed and does not
  * count. A Wizard prepares from the spellbook, which holds six level 1 spells and two more for each level after the
  * first, and an Evoker's Evocation Savant spells beside them. A class with no Spellcasting has none of the three.
+ *
+ * For a multiclass hero (SRD 5.2.1 p. 25), cantrips, prepared spells, and the highest preparable spell level are
+ * determined for each spellcasting class individually at that class's own level.
  */
 function spellProblems(sheet: Sheet, parts: Parts): string[] {
   const problems: string[] = []
-  const cls = parts.class
-  const cantrips = sheet.cantrips ?? []
-  const prepared = sheet.spells ?? []
+  if (parts.classes.length === 1) {
+    const cls = parts.class
+    const cantrips = sheet.cantrips ?? []
+    const prepared = sheet.spells ?? []
+    const book = sheet.spellbook ?? []
+    const extras = extraCantripsOf(sheet, parts)
+    const extraCount = extras.reduce((sum, extra) => sum + extra.count, 0)
+    if (!cls.spellcasting) return cantrips.length || prepared.length || book.length ? [`${cls.name} has no Spellcasting at level ${sheet.level}, and the sheet lists spells`] : []
+    const row = cls.levels[sheet.level - 1]
+    const highest = highestSlotLevel(cls, sheet.level)
+    const onList = (id: string, from: number, to: number) => onSpellList(cls.id, id, from, to)
+    const cantripsAllowed = (row?.cantrips ?? 0) + extraCount
+    if (cantrips.length !== cantripsAllowed) problems.push(`${cls.name} knows ${cantripsAllowed} cantrips at level ${sheet.level}, and the sheet has ${cantrips.length}`)
+    for (const id of cantrips) if (!onList(id, 0, 0) && !extras.some((extra) => onSpellList(extra.spellList, id, 0, 0))) problems.push(`"${id}" is not a ${cls.name} cantrip`)
+    const preparedAllowed = row?.preparedSpells ?? 0
+    if (prepared.length !== preparedAllowed) problems.push(`${cls.name} prepares ${preparedAllowed} spells at level ${sheet.level}, and the sheet has ${prepared.length}`)
+    // Magical Secrets lets a Bard prepare from three more lists.
+    const lists = preparedLists(cls, parts.features)
+    for (const id of prepared)
+      if (!lists.some((list) => onSpellList(list, id, 1, highest)))
+        problems.push(`"${id}" is not a ${lists.map((list) => classById.get(list)?.name ?? list).join(" or ")} spell of a level the sheet has slots for`)
+    // A spell a Book of Shadows holds that the hero already has is the book's fault, named in ./pickProblems.
+    const shadows = bookOf(sheet, parts)
+    const always = alwaysPreparedOf(sheet, parts).filter((id) => !shadows.includes(id))
+    for (const id of prepared) if (always.includes(id)) problems.push(`"${id}" is always prepared, so it is not listed among the prepared spells`)
+    for (const id of cantrips) if (alwaysKnownOf(sheet, parts).includes(id) && !shadows.includes(id)) problems.push(`"${id}" is always known, so it is not listed among the cantrips`)
+    for (const [name, ids] of [
+      ["cantrip", cantrips],
+      ["prepared spell", prepared],
+      ["spellbook spell", book],
+    ] as const)
+      if (new Set(ids).size !== ids.length) problems.push(`a ${name} is listed twice`)
+    if (cls.spellcasting.ritualFromSpellbook) {
+      const savant = evocationSavantSpells(cls, parts.features, sheet.level)
+      const pages = 4 + 2 * sheet.level + savant
+      if (book.length !== pages) problems.push(`a ${cls.name}'s spellbook holds ${pages} spells at level ${sheet.level}, and the sheet has ${book.length}`)
+      for (const id of book) if (!onList(id, 1, highest)) problems.push(`"${id}" is not a ${cls.name} spell of a level the sheet has slots for`)
+      for (const id of prepared) if (!book.includes(id)) problems.push(`"${id}" is prepared and is not in the spellbook`)
+      // The book is one list, so the Savant's free spells are checked as Evocation spells enough to cover them.
+      const evocations = book.filter((id) => spellById.get(id)?.school === "evocation").length
+      if (evocations < savant) problems.push(`Evocation Savant adds ${savant} Evocation spells to the spellbook by level ${sheet.level}, and the book has ${evocations}`)
+    } else if (book.length) problems.push(`${cls.name} keeps no spellbook`)
+    return problems
+  }
+
+  // Multiclass spell validation: each spellcasting class prepares and learns cantrips at its own class level.
+  const castingParts = parts.classes.filter((part) => !!part.class.spellcasting)
   const book = sheet.spellbook ?? []
   const extras = extraCantripsOf(sheet, parts)
   const extraCount = extras.reduce((sum, extra) => sum + extra.count, 0)
-  if (!cls.spellcasting) return cantrips.length || prepared.length || book.length ? [`${cls.name} has no Spellcasting at level ${sheet.level}, and the sheet lists spells`] : []
-  const row = cls.levels[sheet.level - 1]
-  const highest = highestSlotLevel(cls, sheet.level)
-  const onList = (id: string, from: number, to: number) => onSpellList(cls.id, id, from, to)
-  const cantripsAllowed = (row?.cantrips ?? 0) + extraCount
-  if (cantrips.length !== cantripsAllowed) problems.push(`${cls.name} knows ${cantripsAllowed} cantrips at level ${sheet.level}, and the sheet has ${cantrips.length}`)
-  for (const id of cantrips) if (!onList(id, 0, 0) && !extras.some((extra) => onSpellList(extra.spellList, id, 0, 0))) problems.push(`"${id}" is not a ${cls.name} cantrip`)
-  const preparedAllowed = row?.preparedSpells ?? 0
-  if (prepared.length !== preparedAllowed) problems.push(`${cls.name} prepares ${preparedAllowed} spells at level ${sheet.level}, and the sheet has ${prepared.length}`)
-  // Magical Secrets lets a Bard prepare from three more lists.
-  const lists = preparedLists(cls, parts.features)
-  for (const id of prepared)
-    if (!lists.some((list) => onSpellList(list, id, 1, highest)))
-      problems.push(`"${id}" is not a ${lists.map((list) => classById.get(list)?.name ?? list).join(" or ")} spell of a level the sheet has slots for`)
-  // A spell a Book of Shadows holds that the hero already has is the book's fault, named in ./pickProblems.
+  const flatCantrips = sheet.cantrips ?? []
+  const flatPrepared = sheet.spells ?? []
+  const perClassCantrips = castingParts.some((part) => part.entry.cantrips !== undefined)
+  const perClassPrepared = castingParts.some((part) => part.entry.spells !== undefined)
+
+  if (!castingParts.length) {
+    const anyListed = flatCantrips.length || flatPrepared.length || book.length || parts.classes.some((part) => part.entry.cantrips?.length || part.entry.spells?.length)
+    return anyListed ? ["no class on the sheet has Spellcasting, and the sheet lists spells"] : []
+  }
+
   const shadows = bookOf(sheet, parts)
   const always = alwaysPreparedOf(sheet, parts).filter((id) => !shadows.includes(id))
-  for (const id of prepared) if (always.includes(id)) problems.push(`"${id}" is always prepared, so it is not listed among the prepared spells`)
-  for (const id of cantrips) if (alwaysKnownOf(sheet, parts).includes(id) && !shadows.includes(id)) problems.push(`"${id}" is always known, so it is not listed among the cantrips`)
-  for (const [name, ids] of [
-    ["cantrip", cantrips],
-    ["prepared spell", prepared],
-    ["spellbook spell", book],
-  ] as const)
-    if (new Set(ids).size !== ids.length) problems.push(`a ${name} is listed twice`)
-  if (cls.spellcasting.ritualFromSpellbook) {
-    const savant = evocationSavantSpells(cls, parts.features, sheet.level)
-    const pages = 4 + 2 * sheet.level + savant
-    if (book.length !== pages) problems.push(`a ${cls.name}'s spellbook holds ${pages} spells at level ${sheet.level}, and the sheet has ${book.length}`)
-    for (const id of book) if (!onList(id, 1, highest)) problems.push(`"${id}" is not a ${cls.name} spell of a level the sheet has slots for`)
-    for (const id of prepared) if (!book.includes(id)) problems.push(`"${id}" is prepared and is not in the spellbook`)
-    // The book is one list, so the Savant's free spells are checked as Evocation spells enough to cover them.
+  const alwaysKnown = alwaysKnownOf(sheet, parts).filter((id) => !shadows.includes(id))
+
+  // Validate Wizard spellbook at Wizard class level.
+  const bookPart = castingParts.find((part) => part.class.spellcasting?.ritualFromSpellbook)
+  if (bookPart) {
+    const wizardLevel = bookPart.entry.level
+    const highest = highestSlotLevel(bookPart.class, wizardLevel)
+    const savant = evocationSavantSpells(bookPart.class, bookPart.features, wizardLevel)
+    const pages = 4 + 2 * wizardLevel + savant
+    if (new Set(book).size !== book.length) problems.push("a spellbook spell is listed twice")
+    if (book.length !== pages) problems.push(`a ${bookPart.class.name}'s spellbook holds ${pages} spells at level ${wizardLevel}, and the sheet has ${book.length}`)
+    for (const id of book) if (!onSpellList(bookPart.class.id, id, 1, highest)) problems.push(`"${id}" is not a ${bookPart.class.name} spell of a level the sheet has slots for`)
     const evocations = book.filter((id) => spellById.get(id)?.school === "evocation").length
-    if (evocations < savant) problems.push(`Evocation Savant adds ${savant} Evocation spells to the spellbook by level ${sheet.level}, and the book has ${evocations}`)
-  } else if (book.length) problems.push(`${cls.name} keeps no spellbook`)
+    if (evocations < savant) problems.push(`Evocation Savant adds ${savant} Evocation spells to the spellbook by level ${wizardLevel}, and the book has ${evocations}`)
+  } else if (book.length) {
+    problems.push("no class on the sheet keeps a spellbook")
+  }
+
+  // Cantrips validation (per-class if entries specify cantrips, otherwise flat with exact bucket matching).
+  if (perClassCantrips) {
+    const extraByClass = new Map<string, { count: number; spellList: string }[]>()
+    for (const part of castingParts) {
+      const partExtras = part.features
+        .flatMap((feature) => (feature.options ?? []).filter((option) => option.id === keptChoiceOf(sheet, feature.id)))
+        .flatMap((option) => {
+          const extra = optionCantrips(option)
+          return extra ? [extra] : []
+        })
+      extraByClass.set(part.class.id, partExtras)
+      const list = part.entry.cantrips ?? []
+      const allowed = (part.class.levels[part.entry.level - 1]?.cantrips ?? 0) + partExtras.reduce((sum, extra) => sum + extra.count, 0)
+      if (list.length !== allowed) problems.push(`${part.class.name} knows ${allowed} cantrips at level ${part.entry.level}, and the sheet has ${list.length}`)
+      if (new Set(list).size !== list.length) problems.push(`a ${part.class.name} cantrip is listed twice`)
+      for (const id of list) {
+        if (!onSpellList(part.class.id, id, 0, 0) && !partExtras.some((extra) => onSpellList(extra.spellList, id, 0, 0))) {
+          problems.push(`"${id}" is not a ${part.class.name} cantrip`)
+        }
+        if (alwaysKnown.includes(id)) problems.push(`"${id}" is always known, so it is not listed among the cantrips`)
+      }
+    }
+  } else {
+    const cantripsTotal = castingParts.reduce((sum, part) => sum + (part.class.levels[part.entry.level - 1]?.cantrips ?? 0), 0) + extraCount
+    if (flatCantrips.length !== cantripsTotal) problems.push(`the sheet's classes know ${cantripsTotal} cantrips in all, and the sheet has ${flatCantrips.length}`)
+    if (new Set(flatCantrips).size !== flatCantrips.length) problems.push("a cantrip is listed twice")
+    const cantripBuckets = [
+      ...castingParts.map((part) => ({
+        capacity: part.class.levels[part.entry.level - 1]?.cantrips ?? 0,
+        allows: (id: string) => onSpellList(part.class.id, id, 0, 0),
+      })),
+      ...extras.map((extra) => ({ capacity: extra.count, allows: (id: string) => onSpellList(extra.spellList, id, 0, 0) })),
+    ]
+    for (const id of flatCantrips) {
+      if (!cantripBuckets.some((bucket) => bucket.allows(id))) problems.push(`"${id}" is not a cantrip of any class on the sheet`)
+      if (alwaysKnown.includes(id)) problems.push(`"${id}" is always known, so it is not listed among the cantrips`)
+    }
+    if (flatCantrips.length === cantripsTotal && !canAssignSpells(flatCantrips, cantripBuckets)) {
+      problems.push("the sheet's cantrips do not fit each class's cantrip count and spell list")
+    }
+  }
+
+  // Prepared spells validation (per-class if entries specify spells, otherwise flat with exact bucket matching).
+  if (perClassPrepared) {
+    for (const part of castingParts) {
+      const list = part.entry.spells ?? []
+      const allowed = part.class.levels[part.entry.level - 1]?.preparedSpells ?? 0
+      const highest = highestSlotLevel(part.class, part.entry.level)
+      const lists = preparedLists(part.class, part.features)
+      if (list.length !== allowed) problems.push(`${part.class.name} prepares ${allowed} spells at level ${part.entry.level}, and the sheet has ${list.length}`)
+      if (new Set(list).size !== list.length) problems.push(`a ${part.class.name} prepared spell is listed twice`)
+      for (const id of list) {
+        if (!lists.some((spellList) => onSpellList(spellList, id, 1, highest))) {
+          problems.push(`"${id}" is not a ${part.class.name} spell of a level ${part.class.name} ${part.entry.level} can prepare`)
+        }
+        if (always.includes(id)) problems.push(`"${id}" is always prepared, so it is not listed among the prepared spells`)
+        if (part.class.spellcasting?.ritualFromSpellbook && !book.includes(id)) problems.push(`"${id}" is prepared and is not in the spellbook`)
+      }
+    }
+  } else {
+    const preparedTotal = castingParts.reduce((sum, part) => sum + (part.class.levels[part.entry.level - 1]?.preparedSpells ?? 0), 0)
+    if (flatPrepared.length !== preparedTotal) problems.push(`the sheet's classes prepare ${preparedTotal} spells in all, and the sheet has ${flatPrepared.length}`)
+    if (new Set(flatPrepared).size !== flatPrepared.length) problems.push("a prepared spell is listed twice")
+    const preparedBuckets = castingParts.map((part) => {
+      const highest = highestSlotLevel(part.class, part.entry.level)
+      const lists = preparedLists(part.class, part.features)
+      const needsBook = !!part.class.spellcasting?.ritualFromSpellbook
+      return {
+        capacity: part.class.levels[part.entry.level - 1]?.preparedSpells ?? 0,
+        allows: (id: string) => lists.some((spellList) => onSpellList(spellList, id, 1, highest)) && (!needsBook || book.includes(id)),
+      }
+    })
+    for (const id of flatPrepared) {
+      const onAnyList = castingParts.some((part) => preparedLists(part.class, part.features).some((spellList) => onSpellList(spellList, id, 1, highestSlotLevel(part.class, part.entry.level))))
+      if (!onAnyList) {
+        problems.push(`"${id}" is not a spell any class on the sheet can prepare at its class level`)
+      } else if (castingParts.length === 1 && bookPart && !book.includes(id)) {
+        problems.push(`"${id}" is prepared and is not in the spellbook`)
+      }
+      if (always.includes(id)) problems.push(`"${id}" is always prepared, so it is not listed among the prepared spells`)
+    }
+    if (flatPrepared.length === preparedTotal && !canAssignSpells(flatPrepared, preparedBuckets)) {
+      problems.push("the sheet's prepared spells do not fit each class's prepared count, spell list, and max spell level")
+    }
+  }
+
   return problems
 }
 
@@ -808,10 +1083,11 @@ function proficientSkills(sheet: Sheet, parts: Parts): Set<SkillId> {
 }
 
 /** The Expertise a sheet's features give: one entry for each skill, with the skills it must come from where a feature limits them. */
-export function expertiseSlots(features: readonly ClassFeature[], level: number): { feature: ClassFeature; from?: readonly SkillId[] }[] {
-  return features.flatMap((feature) =>
-    feature.expertise ? Array.from({ length: feature.expertise.count * feature.levels.filter((at) => at <= level).length }, () => ({ feature, from: feature.expertise?.from })) : []
-  )
+export function expertiseSlots(features: readonly ClassFeature[], levelOrSheet: number | Sheet): { feature: ClassFeature; from?: readonly SkillId[] }[] {
+  return features.flatMap((feature) => {
+    const level = typeof levelOrSheet === "number" ? levelOrSheet : classLevelOf(levelOrSheet, feature.class)
+    return feature.expertise ? Array.from({ length: feature.expertise.count * feature.levels.filter((at) => at <= level).length }, () => ({ feature, from: feature.expertise?.from })) : []
+  })
 }
 
 /** Whether a sheet qualifies for a feat at a level, with its scores as they stood then. The fault in words, or nothing. */
@@ -872,18 +1148,66 @@ function featPickProblems(feat: Feat, entry: Advancement, lists?: readonly strin
 function advancementProblems(sheet: Sheet, parts: Parts): string[] {
   const problems: string[] = []
   const entries = [...(sheet.advancements ?? [])].sort((a, b) => a.level - b.level)
-  const grants = parts.features.filter(grantsFeatByLevel).flatMap((feature) => feature.levels.filter((level) => level <= sheet.level).map((level) => ({ level, feature })))
-  const skillGrants = parts.features.flatMap((feature) => (feature.skillProficiencies ? feature.levels.filter((level) => level <= sheet.level).map((level) => ({ level, feature })) : []))
-  for (const entry of entries) if (entry.level > sheet.level) problems.push(`a choice of level ${entry.level} is on a level ${sheet.level} sheet`)
+  const multiclass = parts.classes.length > 1
+  const grants = parts.classes.flatMap((part) =>
+    part.features.filter(grantsFeatByLevel).flatMap((feature) => feature.levels.filter((level) => level <= part.entry.level).map((level) => ({ level, feature, classId: part.class.id })))
+  )
+  const skillGrants = parts.classes.flatMap((part) =>
+    part.features.flatMap((feature) => (feature.skillProficiencies ? feature.levels.filter((level) => level <= part.entry.level).map((level) => ({ level, feature, classId: part.class.id })) : []))
+  )
+  // Added classes' SRD 5.2.1 multiclass skill/tool grants (Bard: 1 skill + 1 instrument, Ranger: 1 skill, Rogue: 1 skill).
+  const multiclassSkillGrants = parts.classes
+    .slice(1)
+    .flatMap((part) => (part.class.multiclass.skills ? [{ class: part.class, skills: part.class.multiclass.skills }] : []))
+  const multiclassToolChoices = parts.classes
+    .slice(1)
+    .flatMap((part) =>
+      (part.class.multiclass.tools ?? []).flatMap((grant) => ("choose" in grant ? [{ class: part.class, choose: grant.choose, from: grant.from }] : []))
+    )
 
-  for (const { level, feature } of grants) {
-    const named = entries.filter((entry) => entry.level === level && entry.feat).length
-    if (named !== 1) problems.push(`${feature.name} gives one feat at level ${level}, and the sheet names ${named}`)
+  for (const entry of entries) if (entry.level > parts.totalLevel) problems.push(`a choice of level ${entry.level} is on a level ${parts.totalLevel} sheet`)
+
+  const origin = [parts.background.feat.id, ...(sheet.feats ?? [])].filter((id): id is string => !!id)
+  const isOriginPickEntry = (entry: Advancement, used: Map<string, number>) => {
+    if (!entry.feat) return false
+    const feat = featById.get(entry.feat)
+    return (
+      !grants.some((grant) => !multiclass && grant.level === entry.level) &&
+      entry.level === 1 &&
+      !entry.class &&
+      !entry.abilities &&
+      !!feat?.benefits?.some((benefit) => benefit.cantrips && benefit.spellLists) &&
+      (used.get(entry.feat) ?? 0) < origin.filter((id) => id === entry.feat).length
+    )
   }
+
+  if (!multiclass) {
+    for (const { level, feature } of grants) {
+      const named = entries.filter((entry) => entry.level === level && entry.feat).length
+      if (named !== 1) problems.push(`${feature.name} gives one feat at level ${level}, and the sheet names ${named}`)
+    }
+  } else {
+    const used = new Map<string, number>()
+    const featEntries = entries.filter((entry) => {
+      if (!entry.feat) return false
+      if (isOriginPickEntry(entry, used)) {
+        used.set(entry.feat, (used.get(entry.feat) ?? 0) + 1)
+        return false
+      }
+      return true
+    })
+    if (featEntries.length !== grants.length) {
+      problems.push(`the sheet's classes grant ${grants.length} ${grants.length === 1 ? "feat" : "feats"}, and the sheet names ${featEntries.length}`)
+    }
+  }
+
   const proficient = new Set<SkillId>([...parts.background.skills, ...grantedSkills(parts.species), ...sheet.classSkills, ...(sheet.otherSkills ?? [])])
-  for (const { level, feature } of skillGrants) {
+  const usedSkillEntries = new Set<Advancement>()
+  for (const { level, feature, classId } of skillGrants) {
     const wanted = feature.skillProficiencies?.count ?? 0
-    const skills = entries.find((entry) => entry.level === level && entry.skills)?.skills ?? []
+    const matched = entries.find((entry) => !usedSkillEntries.has(entry) && entry.skills && (!multiclass ? entry.level === level : !entry.class || entry.class === classId))
+    if (matched) usedSkillEntries.add(matched)
+    const skills = matched?.skills ?? []
     if (skills.length !== wanted) problems.push(`${feature.name} gives ${wanted} skill proficiencies at level ${level}, and the sheet has ${skills.length}`)
     for (const skill of skills) {
       if (feature.skillProficiencies?.from && !feature.skillProficiencies.from.includes(skill)) problems.push(`${skill} is not one of ${feature.name}'s skills`)
@@ -891,11 +1215,28 @@ function advancementProblems(sheet: Sheet, parts: Parts): string[] {
       proficient.add(skill)
     }
   }
+  for (const grant of multiclassSkillGrants) {
+    const matched = entries.find((entry) => !usedSkillEntries.has(entry) && !entry.feat && entry.skills && (!entry.class || entry.class === grant.class.id))
+    if (!matched?.skills) continue
+    usedSkillEntries.add(matched)
+    if (matched.skills.length !== grant.skills.count) {
+      problems.push(`multiclassing into ${grant.class.name} gives ${grant.skills.count} skill proficiency, and the sheet has ${matched.skills.length}`)
+    }
+    for (const skill of matched.skills) {
+      if (grant.skills.from && !grant.skills.from.includes(skill)) problems.push(`${skill} is not one of ${grant.class.name}'s skills`)
+      if (proficient.has(skill)) problems.push(`${skill} is already a proficiency, so ${grant.class.name} cannot give it`)
+      proficient.add(skill)
+    }
+  }
   // A feat that gives skill or tool proficiencies (Skilled), taken at a level: its picks are kept on its entry.
   const knownTools = new Set<string>(toolProficienciesOf({ ...sheet, advancements: undefined }))
+  const usedToolEntries = new Set<Advancement>()
+  const isFeatGrantEntry = (entry: Advancement) => (multiclass ? !!entry.feat && !(entry.level === 1 && !entry.class && !entry.abilities) : grants.some((grant) => grant.level === entry.level))
   for (const entry of entries) {
     const choice = entry.feat ? featById.get(entry.feat)?.proficiencyChoice : undefined
-    if (!choice || !grants.some((grant) => grant.level === entry.level)) continue
+    if (!choice || !isFeatGrantEntry(entry)) continue
+    usedSkillEntries.add(entry)
+    usedToolEntries.add(entry)
     const skills = entry.skills ?? []
     const tools = entry.tools ?? []
     if (skills.length + tools.length !== choice.count)
@@ -910,20 +1251,31 @@ function advancementProblems(sheet: Sheet, parts: Parts): string[] {
       else knownTools.add(tool)
     }
   }
+  for (const grant of multiclassToolChoices) {
+    const matched = entries.find((entry) => !usedToolEntries.has(entry) && !entry.feat && entry.tools && (!entry.class || entry.class === grant.class.id))
+    if (!matched?.tools) continue
+    usedToolEntries.add(matched)
+    if (matched.tools.length !== grant.choose) {
+      problems.push(`multiclassing into ${grant.class.name} gives ${grant.choose} tool proficiency, and the sheet has ${matched.tools.length}`)
+    }
+    for (const tool of matched.tools) {
+      if (!isToolId(tool)) problems.push(`"${tool}" is not an SRD tool proficiency`)
+      else knownTools.add(tool)
+    }
+  }
   for (const entry of entries) {
-    const byFeat = !!entry.feat && !!featById.get(entry.feat)?.proficiencyChoice && grants.some((grant) => grant.level === entry.level)
-    if (entry.skills && !byFeat && !skillGrants.some((grant) => grant.level === entry.level)) problems.push(`no feature of level ${entry.level} gives skill proficiencies`)
-    if (entry.tools && !byFeat) problems.push(`no feature of level ${entry.level} gives tool proficiencies`)
+    const byFeat = !!entry.feat && !!featById.get(entry.feat)?.proficiencyChoice && isFeatGrantEntry(entry)
+    if (entry.skills && !byFeat && !usedSkillEntries.has(entry)) problems.push(`no feature of level ${entry.level} gives skill proficiencies`)
+    if (entry.tools && !byFeat && !usedToolEntries.has(entry)) problems.push(`no feature of level ${entry.level} gives tool proficiencies`)
   }
 
   // The scores before any raise, then each raise in level order.
   const scores = { ...sheet.abilityScores }
   for (const entry of entries) for (const [ability, amount] of Object.entries(entry.abilities ?? {}) as [AbilityId, number][]) scores[ability] -= amount
-  // The origin feats a hero holds, which an entry may carry the picks of: the background's, the sheet's, a feature's.
-  const origin = [parts.background.feat.id, ...(sheet.feats ?? [])].filter((id): id is string => !!id)
   const carried = new Map<string, number>()
   const listsTaken = new Map<string, string[]>()
-  const spellcasting = !!parts.class.spellcasting
+  const spellcasting = parts.classes.some((part) => !!part.class.spellcasting)
+  const originUsed = new Map<string, number>()
   for (const entry of entries) {
     if (!entry.feat) {
       if (entry.abilities) problems.push(`the ability raises of level ${entry.level} name no feat`)
@@ -935,9 +1287,10 @@ function advancementProblems(sheet: Sheet, parts: Parts): string[] {
       problems.push(`"${entry.feat}" is not a feat`)
       continue
     }
-    const grant = grants.find((each) => each.level === entry.level)
+    const isGrant = multiclass ? !isOriginPickEntry(entry, originUsed) : !!grants.find((each) => each.level === entry.level)
+    if (multiclass && !isGrant) originUsed.set(entry.feat, (originUsed.get(entry.feat) ?? 0) + 1)
     let lists: readonly string[] | undefined
-    if (grant) {
+    if (isGrant) {
       const before = featPrerequisiteProblem(feat, entry.level, scores, parts.features, spellcasting)
       if (before) problems.push(before)
       const raise = raiseProblem(feat, entry.abilities ?? {})
@@ -1023,11 +1376,11 @@ function bookProblems(sheet: Sheet, parts: Parts, spells: readonly string[]): st
     problems.push(`the Book of Shadows holds ${BOOK_OF_SHADOWS.cantrips} cantrips and ${BOOK_OF_SHADOWS.rituals} level 1 Ritual spells, and the pick has ${cantrips} and ${rituals}`)
   const feats = (sheet.advancements ?? []).flatMap((entry) => [...(entry.cantrips ?? []), ...(entry.spell ? [entry.spell] : [])])
   const held = new Set([
-    ...(sheet.cantrips ?? []),
-    ...(sheet.spells ?? []),
+    ...sheetCantripsOf(sheet),
+    ...sheetSpellsOf(sheet),
     ...speciesCantripsOf(sheet, parts),
     ...parts.features.flatMap((feature) => feature.alwaysPrepared ?? []),
-    ...subclassPrepared(sheet, parts.subclass),
+    ...subclassPrepared(sheet, parts),
     ...pickedPrepared(sheet, parts),
     ...feats,
   ])
@@ -1051,30 +1404,33 @@ function pickProblems(sheet: Sheet, parts: Parts): string[] {
     else if (!picks.length) problems.push(`${feature.name} lists no picks`)
   }
   for (const feature of parts.features.filter(takesPicks)) {
+    const featureCls = classById.get(feature.class) ?? parts.class
+    const featureLevel = classLevelOf(sheet, feature.class)
     const picks = sheet.featurePicks?.[feature.id] ?? []
-    const wanted = picksAt(parts.class, sheet.level, feature)
-    if (picks.length !== wanted) problems.push(`${feature.name} takes ${wanted} options at level ${sheet.level}, and the sheet has ${picks.length}`)
+    const wanted = picksAt(featureCls, featureLevel, feature)
+    if (picks.length !== wanted) problems.push(`${feature.name} takes ${wanted} options at level ${featureLevel}, and the sheet has ${picks.length}`)
     const taken = new Set(picks.map((pick) => pick.option))
     // Picks of spells (Mystic Arcanum) are each a spell of the feature's lists, taken once, that fill its slots.
-    const slots = spellPickSlots(feature, sheet.level)
+    const slots = spellPickSlots(feature, featureLevel)
     if (slots) {
-      const from = pickOptions(feature, sheet.level, sheet)
+      const from = pickOptions(feature, featureLevel, sheet)
       const levels = picks.flatMap((pick) => from.find((option) => option.id === pick.option)?.level ?? [])
-      for (const pick of picks) if (!from.some((option) => option.id === pick.option)) problems.push(`"${pick.option}" is not a spell ${feature.name} may take at level ${sheet.level}`)
+      for (const pick of picks) if (!from.some((option) => option.id === pick.option)) problems.push(`"${pick.option}" is not a spell ${feature.name} may take at level ${featureLevel}`)
       if (taken.size < picks.length) problems.push(`${feature.name} takes a spell twice`)
       if (levels.length === picks.length && picks.length === slots.length && !fillsSpellSlots(slots, levels))
-        problems.push(`${feature.name} takes spells of levels ${slots.map((slot) => (slot.length > 1 ? `0 to ${Math.max(...slot)}` : slot[0])).join(", ")} at level ${sheet.level}`)
+        problems.push(`${feature.name} takes spells of levels ${slots.map((slot) => (slot.length > 1 ? `0 to ${Math.max(...slot)}` : slot[0])).join(", ")} at level ${featureLevel}`)
       for (const pick of picks) if (pick.cantrip || pick.feat || pick.spells) problems.push(`${feature.name} takes a spell, and the pick names a cantrip, feat or spells beside it`)
       continue
     }
     // Picks of options from elsewhere (Wild Shape's Beast forms) are each one of those, taken once.
     if (!feature.options) {
-      const from = pickOptions(feature, sheet.level)
-      for (const pick of picks) if (!from.some((option) => option.id === pick.option)) problems.push(`"${pick.option}" is not a form ${feature.name} may know at level ${sheet.level}`)
+      const from = pickOptions(feature, featureLevel)
+      for (const pick of picks) if (!from.some((option) => option.id === pick.option)) problems.push(`"${pick.option}" is not a form ${feature.name} may know at level ${featureLevel}`)
       if (taken.size < picks.length) problems.push(`${feature.name} knows a form twice`)
       continue
     }
     const seen = new Map<string, string[]>()
+    const knownCantrips = sheetCantripsOf(sheet)
     for (const pick of picks) {
       const option = feature.options?.find((entry) => entry.id === pick.option)
       if (!option) {
@@ -1082,14 +1438,14 @@ function pickProblems(sheet: Sheet, parts: Parts): string[] {
         continue
       }
       const need = option.prerequisite
-      if (need?.level && sheet.level < need.level) problems.push(`${option.name} needs level ${need.level}, and the sheet is level ${sheet.level}`)
+      if (need?.level && featureLevel < need.level) problems.push(`${option.name} needs level ${need.level}, and the sheet is level ${featureLevel}`)
       if (need?.invocation && !taken.has(need.invocation))
         problems.push(`${option.name} needs ${feature.options?.find((entry) => entry.id === need.invocation)?.name ?? need.invocation}, and the sheet has not picked it`)
       const cantrip = cantripNeed(option)
       if (cantrip && !pick.cantrip) problems.push(`${option.name} works with one of the hero's cantrips, and the pick names none`)
       if (!cantrip && pick.cantrip) problems.push(`${option.name} takes no cantrip`)
       if (cantrip && pick.cantrip) {
-        if (!(sheet.cantrips ?? []).includes(pick.cantrip)) problems.push(`${option.name} works with ${spellById.get(pick.cantrip)?.name ?? pick.cantrip}, which the hero does not know`)
+        if (!knownCantrips.includes(pick.cantrip)) problems.push(`${option.name} works with ${spellById.get(pick.cantrip)?.name ?? pick.cantrip}, which the hero does not know`)
         else if (!cantripFits(cantrip, pick.cantrip)) problems.push(`${spellById.get(pick.cantrip)?.name ?? pick.cantrip} does not meet ${option.name}'s prerequisite: ${need?.text}`)
       }
       const grant = option.feat
@@ -1124,9 +1480,11 @@ export function sheetProblems(sheet: Sheet): string[] {
   if (!parts) return problems
   const { class: cls, background } = parts
 
-  const subclassLevel = subclassLevelOf(cls)
-  if (sheet.level >= subclassLevel && !sheet.subclass) problems.push(`${cls.name} chooses a subclass at level ${subclassLevel}, and the sheet has none`)
-  if (sheet.subclass && sheet.level < subclassLevel) problems.push(`${cls.name} chooses a subclass at level ${subclassLevel}, and the sheet is level ${sheet.level}`)
+  for (const part of parts.classes) {
+    const subclassLevel = subclassLevelOf(part.class)
+    if (part.entry.level >= subclassLevel && !part.entry.subclass) problems.push(`${part.class.name} chooses a subclass at level ${subclassLevel}, and the sheet has none`)
+    if (part.entry.subclass && part.entry.level < subclassLevel) problems.push(`${part.class.name} chooses a subclass at level ${subclassLevel}, and the sheet is level ${part.entry.level}`)
+  }
 
   const wanted = cls.skills.count
   if (sheet.classSkills.length !== wanted) problems.push(`${cls.name} chooses ${wanted} skills, and the sheet has ${sheet.classSkills.length}`)
@@ -1142,7 +1500,7 @@ export function sheetProblems(sheet: Sheet): string[] {
   const expertise = sheet.expertise ?? []
   for (const skill of expertise) if (!proficient.has(skill)) problems.push(`Expertise in ${skill} needs proficiency in it`)
   if (new Set(expertise).size !== expertise.length) problems.push("a skill with Expertise is listed twice")
-  const slots = expertiseSlots(parts.features, sheet.level)
+  const slots = expertiseSlots(parts.features, sheet)
   if (expertise.length !== slots.length) problems.push(`the sheet has Expertise in ${expertise.length} skills, and its class features allow ${slots.length}`)
   const spare = [...expertise]
   for (const slot of slots.filter((each) => each.from)) {
@@ -1151,15 +1509,19 @@ export function sheetProblems(sheet: Sheet): string[] {
     else spare.splice(index, 1)
   }
 
-  // Weapon Mastery: as many kinds of weapons as the class's table or feature gives, each one the class is trained in.
-  const masteriesAllowed = cls.levels[sheet.level - 1]?.weaponMastery ?? parts.features.reduce((most, feature) => Math.max(most, feature.weaponMasteries ?? 0), 0)
+  // Weapon Mastery: as many kinds of weapons as the class(es)'s tables or features give, each one the hero is trained in.
+  const weaponTraining = weaponProficienciesOf(sheet, parts)
+  const masteriesAllowed = parts.classes.reduce(
+    (total, part) => total + (part.class.levels[part.entry.level - 1]?.weaponMastery ?? part.features.reduce((most, feature) => Math.max(most, feature.weaponMasteries ?? 0), 0)),
+    0
+  )
   const masteries = sheet.weaponMasteries ?? []
   if (masteries.length > masteriesAllowed) problems.push(`the sheet has mastery of ${masteries.length} kinds of weapons, and ${cls.name} allows ${masteriesAllowed} at level ${sheet.level}`)
   if (new Set(masteries).size !== masteries.length) problems.push("a weapon mastery is listed twice")
   for (const id of masteries) {
     const weapon = equipmentById.get(id)
     if (weapon?.kind !== "weapon") problems.push(`"${id}" is not a weapon to master`)
-    else if (!trainedWith(cls.weapons, weapon)) problems.push(`${cls.name} is not trained with the ${weapon.name}, so cannot master it`)
+    else if (!trainedWith(weaponTraining, weapon)) problems.push(`${cls.name} is not trained with the ${weapon.name}, so cannot master it`)
   }
 
   const toolPicks = sheet.toolProficiencies ?? []
@@ -1220,8 +1582,8 @@ export function casterOf(sheet: Sheet, known?: Parts): Caster {
   const parts = known ?? lookup(sheet).parts
   if (!parts) return { spellcaster: false }
   const spellcaster =
-    !!parts.class.spellcasting ||
-    (sheet.cantrips?.length ?? 0) > 0 ||
+    parts.classes.some((part) => !!part.class.spellcasting) ||
+    sheetCantripsOf(sheet).length > 0 ||
     speciesCantripsOf(sheet, parts).length > 0 ||
     (sheet.advancements ?? []).some((entry) => !!entry.cantrips?.length || !!entry.spell)
   return { spellcaster }
@@ -1255,8 +1617,8 @@ function raisedScoreParts(sheet: Sheet, parts: Parts): Record<AbilityId, { score
 export function deriveSheet(sheet: Sheet): DerivedSheet {
   const { parts, problems } = lookup(sheet)
   if (!parts) throw new Error(`The sheet cannot be derived: ${problems.join(", ")}`)
-  const row = parts.class.levels[sheet.level - 1]
-  const proficiencyBonus = row.proficiencyBonus + sumParts(itemBonusParts(sheet, "proficiency-bonus"))
+  // SRD 5.2.1 p. 25: Proficiency Bonus is based on total character level, not any single class level.
+  const proficiencyBonus = proficiencyBonusForLevel(parts.totalLevel) + sumParts(itemBonusParts(sheet, "proficiency-bonus"))
 
   // The scores with the hero's own features, and then their magic items, which every modifier follows: Gauntlets of
   // Ogre Power's Strength 19.
@@ -1352,6 +1714,7 @@ export function deriveSheet(sheet: Sheet): DerivedSheet {
     abilityScores,
     abilityModifiers,
     hitDie: parts.class.hitDie,
+    hitDice: hitDicePool(sheet),
     hitPointMaximum: hp.total,
     armorClass,
     armorClassFrom: from,
@@ -1365,14 +1728,14 @@ export function deriveSheet(sheet: Sheet): DerivedSheet {
     resistances: resistancesOf(sheet, parts),
     immunities: [...new Set(itemImmunities(sheet))].sort(),
     armorTraining: armorTrainingOf(sheet, parts),
-    weaponProficiencies: [...parts.class.weapons, ...options.flatMap((option) => option.weaponProficiencies ?? [])],
+    weaponProficiencies: weaponProficienciesOf(sheet, parts),
     toolProficiencies: toolProficienciesOf(sheet),
     stealthDisadvantage: parts.armor?.stealthDisadvantage === true && !itemIsMithralArmor(sheet),
     feats: parts.feats.map((feat) => feat.id),
     classFeatures: parts.features.map((feature) => feature.id),
-    cantrips: [...new Set([...(sheet.cantrips ?? []), ...speciesCantripsOf(sheet, parts), ...alwaysKnownOf(sheet, parts)])],
+    cantrips: [...new Set([...sheetCantripsOf(sheet), ...speciesCantripsOf(sheet, parts), ...alwaysKnownOf(sheet, parts)])],
     speciesCantrips: speciesCantripsOf(sheet, parts),
-    preparedSpells: [...new Set([...(sheet.spells ?? []), ...alwaysPreparedOf(sheet, parts)])],
+    preparedSpells: [...new Set([...sheetSpellsOf(sheet), ...alwaysPreparedOf(sheet, parts)])],
     alwaysPrepared: alwaysPreparedOf(sheet, parts),
     spellbook: [...(sheet.spellbook ?? [])],
     breakdown: {
