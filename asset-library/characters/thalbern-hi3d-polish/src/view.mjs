@@ -1,0 +1,189 @@
+// Matched camera captures from the library's own render loop.
+import { chromium } from "@playwright/test"
+import sharp from "sharp"
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+const args = process.argv.slice(2),
+  trial = "thalbern-hi3d-polish",
+  base = "thalbern-hi3d"
+const hd = args.includes("proof")
+const browser = await chromium.launch({ channel: "chromium", args: ["--enable-unsafe-swiftshader"] })
+const page = await browser.newPage({
+  viewport: { width: 1420, height: 1140 },
+  deviceScaleFactor: hd && !args.includes("controls") ? 1.35 : 1,
+})
+const out = hd ? "proof/" : "work/"
+const address =
+  (process.env.BASE || "http://localhost:3000") + "/settings/realm-of-myr/assets?id=thalbern&lod=0&clip=Idle&at=0.6"
+const ready = (id, l) =>
+  page.waitForFunction(([id, l]) => window.__assets?.ready === id + "/lod" + l + ".glb", [id, l], { timeout: 90000 })
+const button = (name) => page.getByRole("button", { name, exact: true })
+const errors = []
+page.on("pageerror", (e) => errors.push(e.message))
+page.on("console", (m) => {
+  if (m.type() === "error") errors.push([page.url(), m.text().slice(0, 330)])
+})
+let current = args.includes("base") ? base : trial
+async function shot(label, y, d, angle, pitch = 0, t = 0.6) {
+  const loc = await page.evaluate(
+    ({ y, d, angle, pitch, t }) => {
+      const r = window.__assets.room,
+        T = r.controls.target,
+        P = r.camera.position
+      r.action.paused = true
+      r.action.time = t
+      r.mixer.update(0)
+      r.figure.updateMatrixWorld(true)
+      const a = (angle * Math.PI) / 180
+      T.set(0, y, 0.05)
+      P.set(T.x + d * Math.sin(a), T.y + pitch, T.z + d * Math.cos(a))
+      for (let i = 0; i < 4; i++) r.controls.update()
+      return [r.action.getClip().name, r.action.time, r.figure.position.y]
+    },
+    { y, d, angle, pitch, t },
+  )
+  await page.waitForTimeout(210)
+  const data = await page.evaluate(async () => {
+    const blob = await window.__assets.capture()
+    return new Promise((resolve) => {
+      const f = new FileReader()
+      f.onload = () => resolve(f.result.split(",")[1])
+      f.readAsDataURL(blob)
+    })
+  })
+  await sharp(Buffer.from(data, "base64"))
+    .webp({ quality: 97 })
+    .toFile(out + (current === base ? "before-" : "after-") + label + ".webp")
+  console.log(current, label, ...loc)
+}
+async function series() {
+  for (const [name, a] of [
+    ["face", 0],
+    ["portrait", 34],
+    ["side", 90],
+    ["left", -57],
+    ["rear", 155],
+  ])
+    await shot(name, 1.632, 0.658, a, 0.008)
+  if (current === trial) {
+    await shot("close", 1.647, 0.372, 1, 0.001)
+    await shot("blink", 1.647, 0.399, 7, 0.01, 1.7)
+    await shot("lower", 1.647, 0.411, 15, 0.01, 1.63)
+  }
+  await shot("bust", 1.5, 1.23, 20, 0.06)
+  await shot("front", 0.908, 3.95, 2, 0.145)
+  await shot("gear", 1.21, 1.32, -12, 0.12)
+  await shot("back", 0.91, 3.95, 165, 0.145)
+  await shot("profile", 0.91, 3.95, 90, 0.145)
+}
+const meta = JSON.parse(readFileSync("figure.json"))
+async function panels() {
+  const visible = await button("Show controls").count()
+  if (visible) await button("Show controls").click()
+  await button("Polished").waitFor({ state: "visible" })
+}
+async function checkSwitch() {
+  await panels()
+  const snapshot = () =>
+    page.evaluate(() => {
+      const r = window.__assets.room
+      return [
+        r.action.getClip().name,
+        r.action.time,
+        r.action.paused,
+        ...[...r.camera.position.toArray(), ...r.controls.target.toArray()].map((x) => +x.toFixed(6)),
+      ]
+    })
+  assert.ok((await snapshot())[4] > 1.45)
+  await button("Face").click()
+  await page.waitForTimeout(300)
+  const initial = await snapshot()
+  assert.equal(initial[0], "Idle")
+  assert.equal(initial[2], true)
+  assert.ok(initial[4] > 1.45)
+  await page.screenshot({ path: out + "compare.jpg", quality: 93 })
+  for (const mode of ["In game", "Polished", "b", "b"]) {
+    const next = current === trial ? base : trial
+    if (mode === "b") await page.keyboard.press("b")
+    else await button(mode).click()
+    await ready(next, 0)
+    await page.waitForTimeout(260)
+    assert.deepEqual(await snapshot(), initial)
+    assert.equal(new URL(page.url()).searchParams.get("v"), next === base ? null : trial)
+    current = next
+  }
+  console.log("Switch via buttons and keyboard OK", initial)
+  await page.getByRole("radio", { name: "Dark", exact: true }).first().click()
+  await page.waitForTimeout(510)
+  await page.screenshot({ path: out + "dark-compare.jpg", quality: 90 })
+  await button("Full figure").click()
+  await page.waitForTimeout(380)
+  assert.ok((await snapshot())[4] < 1.4)
+  await page.screenshot({ path: out + "full-controls.jpg", quality: 90 })
+  await button("Hide controls").click()
+}
+async function animate() {
+  await panels()
+  for (const [l, lod] of meta.lods.entries()) {
+    if (l) await button(lod.triangles.toLocaleString("en-US")).click()
+    await ready(trial, l)
+    const names = await page.evaluate(() => window.__assets.room.clips.map((c) => c.name))
+    assert.deepEqual(names.sort(), meta.clips.slice().sort())
+    for (const [clip, t] of Object.entries({
+      Idle: 0.6,
+      Walk: 0.43,
+      Shoot: 1.41,
+      Swing: 0.4,
+      ...(l === 0 ? { Combo: 0.7, Dodge: 0.3, Fall: 1.33, Sprint: 0.7 } : {}),
+    })) {
+      await button(clip).click()
+      await page.waitForFunction((c) => window.__assets.room.action.getClip().name === c, clip)
+      await page.keyboard.press("k")
+      await page.waitForFunction(() => {
+        const r = window.__assets.room
+        return !r.action.paused && r.action.time > 0.035
+      })
+      await page.waitForTimeout(300)
+      await page.keyboard.press("k")
+      await page.waitForFunction(() => window.__assets.room.action.paused)
+      await shot(
+        clip + l,
+        clip === "Fall" ? 0.48 : 0.91,
+        clip === "Swing" || clip === "Combo" || clip === "Shoot" ? 4.69 : 4.02,
+        clip === "Shoot" ? 32 : clip === "Swing" ? -28 : 15,
+        0.12,
+        t,
+      )
+      if (clip === "Idle") await shot("detail" + l, 1.62, 0.76, 22, 0.01)
+    }
+  }
+  console.log("All 20 clips present at each LOD. Idle, Walk, Shoot and Swing playback verified for each.")
+}
+async function ui() {
+  await page.goto(new URL("/ui?look=ledger", address).href, { waitUntil: "domcontentloaded", timeout: 120000 })
+  for (const colorScheme of ["Dark", "Light"]) {
+    await page.getByRole("radio", { name: colorScheme, exact: true }).first().click()
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: "work/" + colorScheme + ".jpg", quality: 80 })
+  }
+}
+
+try {
+  await page.goto(
+    address + (args.includes("controls") ? "&compare=1&view=face" : "") + (current === trial ? "&v=" + trial : ""),
+    { waitUntil: "domcontentloaded", timeout: 120000 },
+  )
+  await ready(current, 0)
+  await page.waitForTimeout(510)
+  if (args.includes("controls")) await checkSwitch()
+  if (args.includes("animate")) await animate()
+  if (!args.includes("controls") && !args.includes("animate")) await series()
+  if (args.includes("ui")) {
+    console.log("library errors", errors)
+    await ui()
+  }
+  assert.equal(errors.length, 0)
+} finally {
+  console.log("errors", errors)
+  await browser.close()
+}

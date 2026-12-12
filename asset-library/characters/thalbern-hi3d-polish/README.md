@@ -1,0 +1,50 @@
+# Thalbern, portrait and material trial
+
+[Open the matched comparison](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hi3d-polish&lod=0&clip=Idle&at=0.6&compare=1&view=face). The link opens at 0.6 seconds in Idle. Select **In game** or **Polished**, or press **B**. The camera, clip, held time and detail level stay put. **K** toggles playback. **Face** and **Full figure** reframe the view. **H** hides the panels.
+
+The game still uses `thalbern-hi3d`. This version has an empty cast and a `body` link to that model. Only this trial opts in to the comparison controls. The two generated plates and their prompts are in `art/`. The original cards are unchanged.
+
+## What changed
+
+The existing Hi3D body, costume, stowed gear, Hyper3D skeleton and 20 retargeted clips are the starting point. The three levels share the same 59 bones and are authored at 1.82 m. The original figure and its service cost remain credited in the metadata. This pass used local processing and no further paid model, rig or cloud render.
+
+- A local sculpt relieves the brow, eye beds and nose. A cylindrical portrait unwrap blends the new plate with the existing skin at the temples and jaw. Thalbern's asymmetric scars and dark beard come from the card.
+- Curved eye patches, lid loops, lash pigmentation and three head-relative controls support a blink. They do not support independent eye tracking, speech or a full expression rig.
+- Separate albedo, roughness, metal and tangent normal maps carry the grain of the hide and scarf. Hair follows the original sculpt. A trial with additional swept locks crossed the existing ridges in profile, so the delivered version bakes the fibre direction into the surface.
+- The shoulder weights are fitted against edge stretch in actual poses. Local surface corrections separate the cuff and other tight folds. Hips are corrected against posed sole geometry, including between samples. The two fast cycles and Strafe blend across the loop. The original high arm reaches are preserved.
+- LOD2 is a second reduction of LOD1 with locked material boundaries and smaller texture maps. The original LOD2 supplies a light contact proxy during the build.
+
+## Review notes
+
+The library comparison was checked at a held Idle pose using both buttons and B. The browser exercised Idle, Walk, Shoot and Swing at each level. The output has 200,186, 20,418 and 6,374 triangles. Rebuilding locally produced identical GLB hashes.
+
+The automatic mesh, clip, weight, equipment and leg gates pass. The arm report flags the peak reach of Shoot, Dodge on both sides, Fall and Combo. Those raised arms are intentional in the source motion. The stretch and crush warnings cleared. The gait measurements still show some slip, especially in Sneak. The largest model is about 7.8 MB compared with 4.04 MB for the current one.
+
+## Rebuild locally
+
+Start in this directory with the repository's pnpm dependencies installed. The three original GLBs, `character.json` and `figure.json` must be present in `../thalbern-hi3d/`. The input checksums in `art/original.sha256` guard against accidentally applying these landmarks to a different head. Use Node 24, uv, Python 3.12 and local Blender 5.3. The scripts use the repository's memory lock.
+
+```sh
+bash src/run.sh setup
+bash src/run.sh build
+bash src/run.sh check
+# With the local web app running on port 3000, or BASE set to its URL
+bash src/run.sh proof
+```
+
+The build replaces the local trial GLBs, trial metadata and `Thalbern-polished.blend`. Save hand edits separately. The Blender file contains LOD0, packed textures and 20 actions with Idle selected. The GLB export comes directly from the fitted mesh data to preserve the game's bone transforms. The scripts do not read changes back from Blender.
+
+The local `work/` directory holds intermediate textures, mesh data and check logs. The original atlas, finish and face patch are extracted losslessly from the source GLB. The proof step captures the real library canvas, records control screenshots and makes comparison sheets in `proof/`. The sheets only crop, resize and label the originals. GLBs, Blender scenes and captures stay local following library practice. Run the steps above to recreate them on another checkout with the source GLBs.
+
+## Applying the method to another figure
+
+1. Start from an approved skinned asset with cleared rights. Save its hashes. Capture front, side and moving baselines in the library. Generate aligned reference plates with the same framing, landmarks and distinctive marks.
+2. Reuse the extraction, surface conditioning, pose sampling, four-weight solver, texture padding and comparison harness. Set the bind transform, vertex attributes, joint names, garment regions and training poses from the new body. This implementation expects a Hi3D/Hyper3D human with the specific topology and material layout in the input hashes.
+3. Fit the eye landmarks, aperture, projection, hair flow, lip and scar registration by hand. Check the extrema of a blink before simplifying. Adjust clearance and ground contact for that costume. Keep any intentional airborne phase.
+4. Rebuild the distance levels with the seams locked. Run all gates and inspect pose captures at each level. Arm and leg tools print warnings even on exit code zero. Review those lines. Give the trial its own folder, an empty cast, a `body` pointing to the original and a `compareLabel`. Leave the game's figure mapping alone.
+
+## Sources and licenses
+
+- The project supplies the original cards, atlas and Hi3D v3.0 on fal model with Hyper3D rig. The derivative retains the source asset's terms. This pass makes no new claim to redistribution rights. The generated reference plates were made for this trial with OpenAI image generation. See [prompts](art/prompts.md).
+- The original brief lists the embedded clips from [Quaternius Universal Animation Library](https://quaternius.itch.io/universal-animation-library), its [second collection](https://quaternius.itch.io/universal-animation-library-2) and [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app). The asset library records these animations as CC0. No external character mesh or rig was added.
+- Build tools use the repository lockfile for glTF Transform and meshoptimizer (MIT), sharp and Playwright (Apache-2.0). [Python versions](src/requirements.txt) pin NumPy and SciPy (BSD) and mapbox-earcut (ISC). Blender is GPL software used locally to make the editable scene. These build tools are separate from the runtime asset.

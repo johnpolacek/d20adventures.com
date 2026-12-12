@@ -14,6 +14,7 @@
 import { type Armed, arm } from "@d20/stage/figures/fight"
 import { carry, fingered, wield } from "@d20/stage/figures/hold"
 import { DEFAULT_IDLE_PACE, isIdleClip } from "@d20/stage/figures/idle"
+import { Button } from "@d20/ui/button"
 import { ArrowLeft, Expand, Layers, Shrink, X } from "@d20/ui/pen-icons"
 import { type CSSProperties, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import * as THREE from "three"
@@ -127,8 +128,20 @@ function discard(root: THREE.Object3D) {
   })
 }
 
+function frameFigure(r: Room | null, height: number, close: boolean) {
+  if (!r?.figure) return
+  const head = close && r.figure.getObjectByName("Head")
+  const target = r.controls.target
+  if (head) {
+    head.getWorldPosition(target)
+    target.add(new THREE.Vector3(0, 0.091, 0.06))
+  } else target.set(0, height / 2, 0)
+  r.camera.position.copy(target).add(head ? new THREE.Vector3(0, 0.004, 0.68) : new THREE.Vector3(0, 0.14, height * 2.2))
+  r.controls.update()
+}
+
 // `address` is the character it is a figure of, and the figure itself when it is not the one that stands for them now.
-function FigureRoom({ figure, address, params }: { figure: Figure; address: { id: string; v?: string }; params: Params }) {
+function FigureRoom({ figure, address, params, comparing }: { comparing: boolean; figure: Figure; address: { id: string; v?: string }; params: Params }) {
   const config = useContext(Config)
   const host = useRef<HTMLDivElement>(null)
   const room = useRef<Room | null>(null)
@@ -368,6 +381,11 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
           r.action.time = at
           r.action.paused = holding.current !== null
           r.armed?.show(next.name)
+        }
+        if (!r.framed && comparing && params.view === "face") {
+          r.mixer.update(0)
+          frameFigure(r, figure.height, true)
+          r.framed = true
         }
         if (!r.framed) {
           const span = Math.max(tall, (box.max.x - box.min.x) * 0.75, (box.max.z - box.min.z) * 0.75)
@@ -636,16 +654,17 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
   // The address keeps what is shown, so a view can be opened again.
   useEffect(() => {
     const q = new URLSearchParams({ id: address.id, ...(address.v ? { v: address.v } : {}), lod: String(lod), clip })
+    if (comparing && params.compare === "1") q.set("compare", "1")
     if (turning) q.set("turn", "1")
     if (held !== null) q.set("at", String(held))
     history.replaceState(null, "", `${config.home}?${q}`)
-  }, [address.id, address.v, lod, clip, turning, held, config.home])
+  }, [address.id, address.v, lod, clip, turning, held, config.home, comparing, params.compare])
 
   const level = figure.lods[lod]
   return (
     <>
       <div ref={host} className="up-lib-dark absolute inset-0" />
-      <div className={`absolute top-3 left-3 ${PANEL}`}>
+      <div className={`absolute top-3 left-3 ${PANEL}${comparing ? " min-[900px]:w-[min(338px,26vw)]" : ""}`}>
         <div className="flex items-center gap-1">
           <span className="w-10 opacity-60">Detail</span>
           {figure.lods.map((l, i) => (
@@ -654,6 +673,17 @@ function FigureRoom({ figure, address, params }: { figure: Figure; address: { id
             </button>
           ))}
         </div>
+        {comparing && (
+          <div className="flex items-center gap-1">
+            <span className="w-10 opacity-60">View</span>
+            <Button variant="plain" className={pill(false)} onClick={() => frameFigure(room.current, figure.height, true)}>
+              Face
+            </Button>
+            <Button variant="plain" className={pill(false)} onClick={() => frameFigure(room.current, figure.height, false)}>
+              Full figure
+            </Button>
+          </div>
+        )}
         <div className="flex items-center gap-1">
           <span className="w-10 opacity-60">Clip</span>
           {clips.map((c) => (
@@ -830,13 +860,31 @@ function CharacterView({ character, params }: { character: Character; params: Pa
   const [first] = useState(() => all.find((f) => f.id === params.v) ?? (params.id !== character.id ? all.find((f) => f.id === params.id) : undefined) ?? character.figure)
   const [figure, setFigure] = useState(first)
   const [as, setAs] = useState(figure && params.as !== "card" ? "figure" : "card")
+  const current = character.figure
+  const trial = current && all.find((f) => f.trial === current.id && f.compareLabel)
+  const comparing = !!trial && as === "figure" && (figure?.id === trial.id || figure?.id === current?.id)
+  useEffect(() => {
+    if (!comparing || !trial || !current) return
+    const swap = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "b" || e.repeat || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]")) return
+      setFigure((f) => (f?.id === trial.id ? current : trial))
+    }
+    window.addEventListener("keydown", swap)
+    return () => window.removeEventListener("keydown", swap)
+  }, [comparing, current, trial])
   useEffect(() => {
     if (as === "card") history.replaceState(null, "", `${config.home}?id=${character.id}&as=card`)
   }, [as, character, config.home])
   return (
     <>
       {as === "figure" && figure ? (
-        <FigureRoom key={figure.id} figure={figure} address={{ id: character.id, v: figure.id === character.figure?.id ? undefined : figure.id }} params={figure === first ? params : {}} />
+        <FigureRoom
+          key={comparing ? current?.id : figure.id}
+          comparing={comparing}
+          figure={figure}
+          address={{ id: character.id, v: figure.id === character.figure?.id ? undefined : figure.id }}
+          params={figure === first || comparing ? params : {}}
+        />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center gap-10 p-10">
           {[character.front, character.back].map(
@@ -864,6 +912,16 @@ function CharacterView({ character, params }: { character: Character; params: Pa
           {character.height ? `${character.height} m · ` : ""}
           {scenes(character.scenes).toLowerCase()} · {figure ? "3D figure" : "card only"}
         </div>
+        {comparing && current && trial && (
+          <div className="flex items-center gap-1" role="group" aria-label="Compare versions">
+            <span className="mr-1 opacity-70">Compare · B</span>
+            {[current, trial].map((f) => (
+              <Button key={f.id} variant="plain" aria-pressed={figure?.id === f.id} className={pill(figure?.id === f.id)} onClick={() => setFigure(f)}>
+                {f.compareLabel ?? "In game"}
+              </Button>
+            ))}
+          </div>
+        )}
         {[
           { title: "Current Version", of: all.filter((f) => f === character.figure) },
           { title: "Earlier Versions", of: all.filter((f) => f !== character.figure && !f.trial) },
@@ -1234,7 +1292,7 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
   const left = useRef(0)
   const back = useRef(0)
   // The controls panels stay hidden when an asset opens so the 3D takes center stage; a button reveals them.
-  const [controlsOpen, setControlsOpen] = useState(() => !!params.look && params.look === alternativeFor(params.env ?? "")?.id)
+  const [controlsOpen, setControlsOpen] = useState(() => params.compare === "1" || (!!params.look && params.look === alternativeFor(params.env ?? "")?.id))
   // Full-screen expansion on desktop hides the site header and library bar too (compact phones are always full-viewport).
   const [expanded, setExpanded] = useState(false)
   const view = (o: NonNullable<typeof open>) => {

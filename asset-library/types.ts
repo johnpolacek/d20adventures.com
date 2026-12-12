@@ -11,6 +11,8 @@ export interface Figure {
   front: string
   // A picture of the figure itself, when one has been taken. `front` is the pose sheet it was made from.
   thumb?: string
+  // A matching trial can share the current version’s camera, detail level and animation clock.
+  compareLabel?: string
   // `made` is the day its model was generated, and `built` the day it was last put together from that model.
   source: { generator: string; triangles: number; cost: number; made: string; built?: string }
   // Who publishes it and on what terms, as an SPDX id. Left out, it is ours (scripts/adventure-packages.ts, HOUSE).
