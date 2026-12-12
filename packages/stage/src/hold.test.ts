@@ -80,3 +80,29 @@ test("a bow kept ready rests hung after a shot, with no show() between the shot 
 
   armed.dispose()
 })
+
+test("Shoot uses authored fingers only on opted-in rigs and returns to a normal grip at rest", () => {
+  for (const posed of [false, true]) {
+    const { root, leftHand, rightHand } = makeMixamoRig()
+    if (posed) rightHand.userData.d20PosedShot = true
+    const fingers = [leftHand, rightHand].map((hand) => {
+      const first = hand.children.find((b) => b.name.endsWith("Middle1"))!
+      const second = new THREE.Bone()
+      second.name = first.name.replace("1", "2")
+      second.position.z = 0.035
+      first.add(second)
+      return first
+    })
+    const armed = wield(root)
+    armed.show("Shoot")
+    const key = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, 0.3, 0.5))
+    for (const time of [1.4, 1.53, 1.75]) {
+      for (const finger of fingers) finger.quaternion.copy(key)
+      armed.after("Shoot", time, 1)
+      for (const finger of fingers) assert.equal(finger.quaternion.angleTo(key) < 1e-5, posed)
+    }
+    armed.rest("Shoot")
+    for (const finger of fingers) assert.ok(finger.quaternion.angleTo(key) > 1e-5)
+    armed.dispose()
+  }
+})

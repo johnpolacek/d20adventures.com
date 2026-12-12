@@ -14,6 +14,24 @@ for (const [l, item] of meta.lods.entries()) {
   const root = (await io.read(item.file)).getRoot()
   const bones = root.listSkins()[0].listJoints()
   assert.equal(bones.length, 59)
+  const shot = root.listAnimations().find((c) => c.getName() === "Shoot")
+  assert.equal(bones.find((b) => b.getName() === "RightHand").getExtras().d20PosedShot, true)
+  assert.equal(meta.motion.lands.Shoot, 1.5)
+  const fingers = new Set()
+  for (const channel of shot.listChannels()) {
+    if (channel.getTargetPath() !== "rotation") continue
+    const name = channel.getTargetNode().getName()
+    const keys = channel.getSampler().getOutput()
+    if (/Hand(Thumb|Index|Middle|Ring|Pinky)[123]$/.test(name)) fingers.add(name)
+    const rotation = (i) => keys.getElement(i, [])
+    const cosine = (a, b) => Math.abs(a.reduce((sum, v, k) => sum + v * b[k], 0))
+    assert.ok(cosine(rotation(0), rotation(keys.getCount() - 1)) > 0.99999, item.file + " Shoot loop " + name)
+    if (name.endsWith("ForeArmRoll")) {
+      for (let i = 1; i < keys.getCount(); i++)
+        assert.ok(cosine(rotation(i - 1), rotation(i)) > 0.98, item.file + " Shoot sleeve flip " + i)
+    }
+  }
+  assert.equal(fingers.size, 30)
   const names = root.listAnimations().map((a) => a.getName())
   assert.deepEqual(names.sort(), meta.clips.slice().sort())
   // A lost specular extension restores a bright reflection over the pupil.

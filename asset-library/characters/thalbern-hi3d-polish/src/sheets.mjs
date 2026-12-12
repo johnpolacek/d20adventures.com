@@ -80,6 +80,24 @@ if (["front", "left"].every((angle) => existsSync("proof/previous-eyes-" + angle
     2,
   )
 }
+await sheet(
+  "shoot",
+  ["shot-54", "shot-100", "shot-140", "shot-153", "shot-160", "shot-195"].map((n) => "after-" + n),
+  ["0.54 s", "1.00 s", "1.40 s", "1.53 s", "1.60 s", "1.95 s"],
+  690,
+  515,
+  3,
+)
+if (["140", "high"].every((name) => existsSync("proof/previous-shot-" + name + ".webp"))) {
+  await sheet(
+    "shoot-revision",
+    ["previous-shot-140", "after-shot-140", "previous-shot-high", "after-shot-high"],
+    ["PREVIOUS", "REVISED", "PREVIOUS", "REVISED"],
+    862,
+    604,
+    2,
+  )
+}
 const clips = ["Idle", "Walk", "Shoot", "Swing"]
 await sheet(
   "movement",

@@ -2,6 +2,8 @@
 
 [Open the matched comparison](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hi3d-polish&lod=0&clip=Idle&at=0.6&compare=1&view=face). The link opens at 0.6 seconds in Idle. Select **In game** or **Polished**, or press **B**. The camera, clip, held time and detail level stay put. **K** toggles playback. **Face** and **Full figure** reframe the view. **H** hides the panels.
 
+[Compare Shoot at 1.4 seconds](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hi3d-polish&lod=0&clip=Shoot&at=1.4&compare=1). Use the arrow keys to step through the shot. The prop is added by the viewer, so review hand contact there.
+
 The game still uses `thalbern-hi3d`. This version has an empty cast and a `body` link to that model. Only this trial opts in to the comparison controls. The two generated plates and their prompts are in `art/`. The original cards are unchanged.
 
 ## What changed
@@ -11,14 +13,15 @@ The existing Hi3D body, costume, stowed gear, Hyper3D skeleton and 20 retargeted
 - A local sculpt relieves the brow, eye beds and nose. A cylindrical portrait unwrap blends the new plate with the existing skin at the temples and jaw. Thalbern's asymmetric scars and dark beard come from the card.
 - The eye surfaces sit about 5 mm deeper than the first trial. The upper lids cover more of each iris and have a separate strip of skin in the texture for blinks. A smaller painted catchlight and reduced specular strength keep the room lights from washing out the pupils. The three lid controls support blinks. Eye tracking, speech and other facial expressions remain out of scope.
 - Separate albedo, roughness, metal and tangent normal maps carry the grain of the hide and scarf. Hair follows the original sculpt. A trial with additional swept locks crossed the existing ridges in profile, so the delivered version bakes the fibre direction into the surface.
-- The shoulder weights are fitted against edge stretch in actual poses. Local surface corrections separate the cuff and other tight folds. Hips are corrected against posed sole geometry, including between samples. The two fast cycles and Strafe blend across the loop. The original high arm reaches are preserved.
+- The shoulder weights are fitted against edge stretch in actual poses. Local surface corrections separate the cuff and other tight folds. Hips are corrected against posed sole geometry, including between samples. The two fast cycles and Strafe blend across the loop. The Shoot pass keeps the original 1.5 second cue. The upper body and hands ease back to their initial pose for repeat playback.
+- `src/shoot.mjs` contains this rig's wrist, elbow and finger keys. It fits both arms at every sample and shares twist with the sleeve bones. The right wrist's `d20PosedShot` glTF extra tells the renderer to preserve the authored finger tracks in Shoot and use the close-up prop. Other clips and unmarked figures use the standard poses. The shot still starts without a separate animation for taking an arrow from the quiver.
 - LOD2 is a second reduction of LOD1 with locked material boundaries and smaller texture maps. The original LOD2 supplies a light contact proxy during the build.
 
 ## Review notes
 
 The library comparison was checked at a held Idle pose using both buttons and B. The browser exercised Idle, Walk, Shoot and Swing at each level. The output has 200,186, 20,418 and 6,373 triangles. Rebuilding locally produced identical GLB hashes.
 
-The automatic mesh, clip, weight, equipment and leg gates pass. The arm report flags the peak reach of Shoot, Dodge on both sides, Fall and Combo. Those raised arms are intentional in the source motion. The stretch and crush warnings cleared. The gait measurements still show some slip, especially in Sneak. The largest model is about 7.81 MB compared with 4.04 MB for the current one.
+The automatic mesh, clip, weight, equipment and leg gates pass. The arm report passes Shoot and flags the peak reach of Dodge on both sides, Fall and Combo. Those raised arms are intentional in the source motion. The stretch and crush warnings cleared. The gait measurements still show some slip, especially in Sneak. The largest model is about 7.81 MB compared with 4.04 MB for the current one.
 
 ## Rebuild locally
 
@@ -30,11 +33,13 @@ bash src/run.sh build
 bash src/run.sh check
 # With the local web app running on port 3000, or BASE set to its URL
 bash src/run.sh proof
+# Optional 30 fps MP4 with the local FFmpeg executable and libx264
+node ../../../scripts/heavy-lock.mjs shoot-preview -- node src/view.mjs proof shoot reel
 ```
 
 The build replaces the local trial GLBs, trial metadata and `Thalbern-polished.blend`. Save hand edits separately. The Blender file contains LOD0, packed textures and 20 actions with Idle selected. The GLB export comes directly from the fitted mesh data to preserve the game's bone transforms. The scripts do not read changes back from Blender.
 
-The local `work/` directory holds intermediate textures, mesh data and check logs. The original atlas, finish and face patch are extracted losslessly from the source GLB. The proof step captures the real library canvas, records control screenshots and makes comparison sheets in `proof/`. The sheets only crop, resize and label the originals. Check `proof/eyes.webp` at full size for the upper lid seam and pupil reflections. To compare against an earlier pass, save its `after-eyes-front.webp` and `after-eyes-left.webp` as `previous-eyes-front.webp` and `previous-eyes-left.webp` in that folder before rerunning proof. This adds `eye-revision.webp` to the output. GLBs, Blender scenes and captures stay local following library practice. Run the steps above to recreate them on another checkout with the source GLBs.
+The local `work/` directory holds intermediate textures, mesh data and check logs. The original atlas, finish and face patch are extracted losslessly from the source GLB. The proof step captures the real library canvas, records control screenshots and makes comparison sheets in `proof/`. The sheets only crop, resize and label the originals. Check `proof/eyes.webp` at full size for the upper lid seam and pupil reflections. To compare against an earlier pass, save its `after-eyes-front.webp` and `after-eyes-left.webp` as `previous-eyes-front.webp` and `previous-eyes-left.webp` in that folder before rerunning proof. This adds `eye-revision.webp` to the output. For Shoot, review `shoot.webp` and the close-ups. Save the earlier `after-shot-140.webp` and `after-shot-high.webp` with a `previous-` prefix in place of `after-` for a matched `shoot-revision.webp` sheet. GLBs, Blender scenes and captures stay local following library practice. Run the steps above to recreate them on another checkout with the source GLBs.
 
 ## Applying the method to another figure
 

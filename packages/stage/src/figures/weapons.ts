@@ -184,10 +184,30 @@ export function dagger() {
   return { group: g, update: () => {} }
 }
 
+// A swept, barred silhouette for portrait shots. Keep the outer edge
+// dark where it crosses the face, with a few pale breaks in the barbs.
+function barredFeather() {
+  const geo = new THREE.PlaneGeometry(1, 1, 2, 32)
+  const pos = geo.getAttribute("position")
+  const colors = []
+  const umber = new THREE.Color("#49362a"), buff = new THREE.Color("#b69a73")
+  for (let i = 0; i < pos.count; i++) {
+    const t = pos.getY(i) + 0.5, r = pos.getX(i) + 0.5
+    const fringe = i % 15 === 2 ? 0.77 : 1
+    const width = Math.pow(Math.sin(Math.PI * t), 0.45) * (1.25 - 0.72 * t)
+    pos.setXYZ(i, 0.002 + r * width * 0.011 * fringe, 0.031 + t * 0.092 - r * width * 0.014, 0.001 * r * r)
+    const band = Math.sin(t * 21 + 1.8 * r) > 0 ? 0.68 : 0.08
+    colors.push(...umber.clone().lerp(buff, band + 0.16 * Math.sin(i * 2.5)).toArray())
+  }
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3))
+  geo.computeVertexNormals()
+  return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, side: THREE.DoubleSide }))
+}
+
 // A longbow standing along +y from its grip, bowed toward +z, its string on -z: limbs of shaped wood that thin to
 // horn tips turned a little forward, and a wrapped grip. `draw` pulls the string's middle to a point in the bow's own
 // space, with an arrow on it that lies past the grip, or lets it go straight, the arrow gone.
-export function bow(length = 1.44, thick = 0.02) {
+export function bow(length = 1.44, thick = 0.02, portrait = false) {
   const g = new RestingGroup()
   g.name = "weapon:bow"
   g.rest()
@@ -242,6 +262,11 @@ export function bow(length = 1.44, thick = 0.02) {
   const head = new THREE.Mesh(new THREE.ConeGeometry(0.0085, 0.04, 6), steel())
   head.position.y = 0.76
   const vanes = [0, 1, 2].map((k) => {
+    if (portrait) {
+      const vane = barredFeather()
+      vane.rotation.y = -(k * 2 * Math.PI) / 3
+      return vane
+    }
     const vane = new THREE.Mesh(new THREE.PlaneGeometry(0.022, 0.1), feather())
     vane.position.set(Math.cos((k * 2 * Math.PI) / 3) * 0.013, 0.075, Math.sin((k * 2 * Math.PI) / 3) * 0.013)
     vane.rotation.y = -(k * 2 * Math.PI) / 3
@@ -263,13 +288,17 @@ export function bow(length = 1.44, thick = 0.02) {
   return {
     group: g,
     update: (to: THREE.Vector3 | null, share: number) => {
-      const mid = to ? rest.clone().lerp(to, share) : rest
+      const mid = to ? rest.clone().lerp(to, portrait ? Math.max(0, 2 * share - 1) : share) : rest
       lay(mid)
       // An arrow on the string once it is drawn clear of where it rests, lying past the grip on the side of the hand.
-      arrow.visible = !!to && share > 0 && mid.distanceTo(rest) > 0.04
+      const start = portrait && to ? to : mid
+      arrow.visible = !!to && share > 0 && start.distanceTo(rest) > 0.04
       if (!arrow.visible) return
-      arrow.position.copy(mid)
-      arrow.quaternion.setFromUnitVectors(up, new THREE.Vector3(thick * 0.9, 0.012, 0).sub(mid).normalize())
+      arrow.position.copy(start)
+      const line = (portrait ? new THREE.Vector3(-0.022, 0.055, 0) : new THREE.Vector3(thick * 0.9, 0.012, 0)).sub(start).normalize()
+      arrow.quaternion.setFromUnitVectors(up, line)
+      // Let the silhouette leave the portrait over two frames.
+      if (portrait) arrow.position.addScaledVector(line, 1.4 * (1 - share))
     },
   }
 }

@@ -173,6 +173,9 @@ export function wield(root: THREE.Object3D): Armed {
   root.updateWorldMatrix(true, true)
   const bones = skeleton(root)
   const hands = { L: hand(bones, "L"), R: hand(bones, "R") }
+  // An opted-in GLB supplies both hands' finger animation and uses the
+  // close-up prop. The default grip still applies to the ready stance.
+  const posedShot = hands.R?.wrist.userData.d20PosedShot === true
   const weapons = new Map<string, Weapon>()
   const strings = new Map<Weapon, { update: (to: THREE.Vector3 | null, share: number) => void; seated: THREE.Quaternion }>()
   const grips = new Map<string, Map<string, [number, number, number]>>()
@@ -181,7 +184,7 @@ export function wield(root: THREE.Object3D): Armed {
   for (const need of Object.values(HOLDS)) {
     const h = hands[need.hand]
     if (!h || weapons.has(need.what)) continue
-    const made = need.what === "sword" ? armingSword() : need.what === "bow" ? longbow() : need.what === "dagger" ? daggerOf() : slingOf()
+    const made = need.what === "sword" ? armingSword() : need.what === "bow" ? longbow(undefined, undefined, posedShot) : need.what === "dagger" ? daggerOf() : slingOf()
     const g = made.group
     // Across the palm under the knuckles, where closed fingers have it. Its length runs out of the hand on the thumb's
     // side. A sword's flat faces out of the palm. A bow is bowed out toward the fingers, its string toward the wrist.
@@ -223,7 +226,7 @@ export function wield(root: THREE.Object3D): Armed {
     const [left, right] = bow.hand === "L" ? ["Left", "Right"] : ["Right", "Left"]
     const drawn = t < loosed
     // Loosed, the drawing hand eases to a half curl, as a hand at rest is: a quarter closed, it splayed.
-    close(drawHand, drawn ? HOOK : GRIP, drawn ? 1 : 0.5)
+    if (!posedShot || !Number.isFinite(t)) close(drawHand, drawn ? HOOK : GRIP, drawn ? 1 : 0.5)
     root.updateWorldMatrix(true, true)
     // The string lies in the hook of the first two fingers at their middle joints, the arrow's nock between them, and
     // not at the knuckles: there it ran into the back of the hand.
@@ -233,7 +236,12 @@ export function wield(root: THREE.Object3D): Armed {
     // The bow hangs in the hand until the hand is raised, then stands upright along the arrow's line: from the hand
     // that draws to the hand that holds, or the way the figure faces while the two are together.
     const line = grip.clone().sub(pull).setY(0)
-    const ahead = line.length() > 0.2 ? line.normalize() : new THREE.Vector3(0, 0, 1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize()
+    const forward = () => new THREE.Vector3(0, 0, 1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize()
+    // The close-up clip has a keyed return. Scrubbing straight into it
+    // must give the same silhouette as playing through from the start.
+    const ahead = posedShot
+      ? forward().lerp(line.clone().normalize(), THREE.MathUtils.smoothstep(line.length(), 0.32, 0.62)).normalize()
+      : line.length() > 0.2 ? line.normalize() : forward()
     const up = new THREE.Vector3(0, 1, 0)
     const upright = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(up, ahead), up, ahead))
     const raised = THREE.MathUtils.smoothstep((grip.y - hips.y) / Math.max(0.05, chest.y - hips.y), 0.15, 0.75)
@@ -242,7 +250,7 @@ export function wield(root: THREE.Object3D): Armed {
     // they held air. Eased back to lie as the fingers first closed round it, it swung across the face.
     const parent = bow.group.parent
     if (!parent) return
-    if (t < loosed || !aimed) {
+    if (posedShot || t < loosed || !aimed) {
       const hung = parent.getWorldQuaternion(new THREE.Quaternion()).multiply(string.seated)
       bow.group.quaternion.copy(parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(hung.slerp(upright, raised)))
       if (t < loosed && raised > 0.9) aimed = bow.group.quaternion.clone()
@@ -250,8 +258,9 @@ export function wield(root: THREE.Object3D): Armed {
     bow.group.updateWorldMatrix(false, true)
     // The string goes back with the drawing hand once the hand is behind it, and flies straight when the clip looses.
     const to = bow.group.worldToLocal(pull.clone())
-    const behind = drawn && raised > 0.9 && to.z < -0.17
-    string.update(behind ? to : null, 1)
+    const exit = posedShot ? THREE.MathUtils.clamp((t - loosed) / 0.065, 0, 1) : 0
+    const behind = (drawn || (posedShot && exit < 1)) && raised > 0.9 && to.z < -0.17
+    string.update(behind ? to : null, 1 - exit)
   }
 
   // The pouch swung on its cords as the fist moves: it falls, keeps going the way it was going less what the air takes,
@@ -304,7 +313,7 @@ export function wield(root: THREE.Object3D): Armed {
       const weapon = need ? weapons.get(need.what) : null
       const h = need ? hands[need.hand] : null
       if (!weapon || !h || weapon !== shown) return
-      grip(h, grips.get(weapon.what) ?? new Map())
+      if (!posedShot || clip !== "Shoot") grip(h, grips.get(weapon.what) ?? new Map())
       if (weapon.what === "bow") shoot(weapon, t, LOOSED[clip] ?? Number.POSITIVE_INFINITY)
       if (weapon.what === "sling") whirl(weapon, t < (SLUNG[clip] ?? Number.POSITIVE_INFINITY))
       // Thrown, it is gone from the hand.

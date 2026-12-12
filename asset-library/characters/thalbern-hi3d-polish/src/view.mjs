@@ -2,7 +2,8 @@
 import { chromium } from "@playwright/test"
 import sharp from "sharp"
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { readFileSync, mkdirSync } from "node:fs"
+import { execFileSync } from "node:child_process"
 const args = process.argv.slice(2),
   trial = "thalbern-hi3d-polish",
   base = "thalbern-hi3d"
@@ -10,11 +11,17 @@ const hd = args.includes("proof")
 const browser = await chromium.launch({ channel: "chromium", args: ["--enable-unsafe-swiftshader"] })
 const page = await browser.newPage({
   viewport: { width: 1420, height: 1140 },
-  deviceScaleFactor: args.includes("eyes") ? 1.8 : hd && !args.includes("controls") ? 1.35 : 1,
+  deviceScaleFactor: args.includes("eyes")
+    ? 1.8
+    : hd && !args.includes("controls") && !args.includes("reel")
+      ? 1.35
+      : 1,
 })
 const out = hd ? "proof/" : "work/"
 const address =
-  (process.env.BASE || "http://localhost:3000") + "/settings/realm-of-myr/assets?id=thalbern&lod=0&clip=Idle&at=0.6"
+  (process.env.BASE || "http://localhost:3000") +
+  "/settings/realm-of-myr/assets?id=thalbern&lod=0" +
+  (args.includes("shoot") ? "&clip=Shoot&at=1.4&compare=1" : "&clip=Idle&at=0.6")
 const ready = (id, l) =>
   page.waitForFunction(([id, l]) => window.__assets?.ready === id + "/lod" + l + ".glb", [id, l], { timeout: 90000 })
 const button = (name) => page.getByRole("button", { name, exact: true })
@@ -33,19 +40,21 @@ async function shot(label, y, d, angle, pitch = 0, t = 0.6) {
       r.action.paused = true
       r.action.time = t
       r.mixer.update(0)
+      r.armed?.after(r.action.getClip().name, t, r.action.getEffectiveWeight())
       r.figure.updateMatrixWorld(true)
       const a = (angle * Math.PI) / 180
       if (y === "eyes") {
         const head = r.figure.getObjectByName("Head")
         head.localToWorld(T.set(0.0025, 0.098, 0.102))
-      } else T.set(0, y, 0.05)
+      } else if (Array.isArray(y)) T.fromArray(y)
+      else T.set(0, y, 0.05)
       P.set(T.x + d * Math.sin(a), T.y + pitch, T.z + d * Math.cos(a))
       for (let i = 0; i < 4; i++) r.controls.update()
       return [r.action.getClip().name, r.action.time, r.figure.position.y]
     },
     { y, d, angle, pitch, t },
   )
-  await page.waitForTimeout(210)
+  if (!args.includes("reel")) await page.waitForTimeout(210)
   const data = await page.evaluate(async () => {
     const blob = await window.__assets.capture()
     return new Promise((resolve) => {
@@ -55,6 +64,13 @@ async function shot(label, y, d, angle, pitch = 0, t = 0.6) {
     })
   })
   const canvas = sharp(Buffer.from(data, "base64"))
+  if (args.includes("reel")) {
+    await canvas
+      .resize(950, 800, { fit: "cover" })
+      .png({ compressionLevel: 1 })
+      .toFile("work/reel/" + label + ".png")
+    return
+  }
   if (y === "eyes") {
     const { width, height } = await canvas.metadata()
     canvas.extract({ left: Math.floor(width / 2) - 636, top: Math.floor(height / 2) - 221, width: 1272, height: 442 })
@@ -165,6 +181,72 @@ async function animate() {
   }
   console.log("All 20 clips present at each LOD. Idle, Walk, Shoot and Swing playback verified for each.")
 }
+async function shoot() {
+  await panels()
+  const checkPose = async () => {
+    const state = await page.evaluate(() => {
+      const r = window.__assets.room
+      return [
+        r.action.getClip().name,
+        r.action.time,
+        r.action.paused,
+        ...r.camera.position.toArray(),
+        ...r.controls.target.toArray(),
+      ].map((v) => (typeof v === "number" ? +v.toFixed(6) : v))
+    })
+    assert.deepEqual(state.slice(0, 3), ["Shoot", 1.4, true])
+    return state
+  }
+  const initial = await checkPose()
+  if (hd && !args.includes("reel") && current === trial) {
+    for (const id of [base, trial]) {
+      await page.keyboard.press("b")
+      await ready(id, 0)
+      await page.waitForTimeout(350)
+      assert.deepEqual(await checkPose(), initial)
+    }
+    console.log("Shoot comparison matched on both figures")
+  }
+  if (args.includes("reel")) {
+    mkdirSync("work/reel", { recursive: true })
+    for (let i = 0; i < 64; i++) await shot(String(i), [-0.056, 1.362, 0.127], 2.27, -55, 0.23, i / 30)
+    execFileSync("ffmpeg", [
+      "-loglevel",
+      "error",
+      "-y",
+      "-framerate",
+      "30",
+      "-i",
+      "work/reel/%d.png",
+      "-frames:v",
+      "64",
+      "-pix_fmt",
+      "yuv420p",
+      "-movflags",
+      "+faststart",
+      "-c:v",
+      "libx264",
+      "-crf",
+      "16",
+      out + "shoot.mp4",
+    ])
+    return
+  }
+  const times = args.includes("quick")
+    ? [1.4, 1.6]
+    : [0, 0.14, 0.27, 0.4, 0.54, 0.8, 1, 1.2, 1.4, 1.5, 1.53, 1.6, 1.75, 1.85, 1.95, 2.05, 2.13]
+  for (const t of times) {
+    await shot("shot-" + Math.round(t * 100), [-0.06, 1.41, 0.12], 2.02, -63, 0.17, t)
+  }
+  for (const [name, center, d, angle, pitch] of [
+    ["high", [-0.095, 1.57, 0.21], 1.45, -32, 0.69],
+    ["profile", [-0.075, 1.505, 0.188], 1.61, -93, 0.04],
+    ["reverse", [0, 1.49, 0.16], 1.94, 57, 0.12],
+    ["face", [-0.1, 1.58, 0.025], 0.87, -48, 0.03],
+    ["hand", [-0.14, 1.525, 0.647], 0.65, -84, 0.139],
+  ])
+    await shot("shot-" + name, center, d, angle, pitch, 1.4)
+}
 async function ui() {
   await page.goto(new URL("/ui?look=ledger", address).href, { waitUntil: "domcontentloaded", timeout: 120000 })
   for (const colorScheme of ["Dark", "Light"]) {
@@ -183,7 +265,8 @@ try {
   await page.waitForTimeout(510)
   if (args.includes("controls")) await checkSwitch()
   if (args.includes("animate")) await animate()
-  if (args.includes("eyes")) {
+  if (args.includes("shoot")) await shoot()
+  else if (args.includes("eyes")) {
     for (const [name, angle, pitch, time] of [
       ["front", 1, 0, 0.6],
       ["left", -54, 0.022, 0.6],

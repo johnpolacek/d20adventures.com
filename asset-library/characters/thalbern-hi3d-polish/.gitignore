@@ -1,6 +1,7 @@
 work/
 proof/*.webp
 proof/*.jpg
+proof/*.mp4
 *.blend*
 *.glb
 __pycache__/

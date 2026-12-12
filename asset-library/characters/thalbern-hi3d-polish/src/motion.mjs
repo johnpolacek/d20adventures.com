@@ -1,3 +1,4 @@
+import { shoot } from "./shoot.mjs"
 import { posed, mul } from "../../../pipeline/pose.ts"
 import { qmix, qinv, qmul } from "../../../pipeline/quat.ts"
 const at = (a, i) => a.getElement(i, [])
@@ -9,6 +10,7 @@ export function condition(clip) {
   )
   const global = (b, i) =>
     b ? qmul(global(b.getParentNode(), i), rotations.has(b) ? at(rotations.get(b), i) : b.getRotation()) : [0, 0, 0, 1]
+  if (name === "Shoot") shoot(clip)
   const head = [...rotations.keys()].find((b) => b.getName() === "Head")
   const out = rotations.get(head)
   if (["Idle", "Walk"].includes(name)) {
@@ -128,7 +130,7 @@ export function eyelids(doc) {
   })
   for (const clip of root.listAnimations()) {
     const name = clip.getName()
-    const t0 = { Idle: 1.68, "Sword Idle": 1.1, Hit: 0.09, Fall: 0.74, Shoot: 1.78, Cast: 1.18 }[name]
+    const t0 = { Idle: 1.68, "Sword Idle": 1.1, Hit: 0.09, Fall: 0.74, Shoot: 1.91, Cast: 1.18 }[name]
     if (t0 == null) continue
     const input = clip.listSamplers()[0].getInput()
     for (const [j, node] of parts.entries()) {
@@ -136,7 +138,8 @@ export function eyelids(doc) {
       for (let i = 0; i < input.getCount(); i++) {
         const t = input.getScalar(i) - t0
         const u = Math.max(0, Math.min(1, 1 + (t < 0 ? t / 0.087 : name === "Fall" ? 0 : (0.043 - t) / 0.157)))
-        const f = u * u * (3 - 2 * u)
+        const focus = name === "Shoot" ? 0.17 * Math.max(0, Math.min(1, (t + 1.31) / 0.52, (-t - 0.25) / 0.21)) : 0
+        const f = Math.max(focus, u * u * (3 - 2 * u))
         a.set(
           [
             [0, -0.022 * f, 0.007 * Math.sin(Math.PI * f)],
