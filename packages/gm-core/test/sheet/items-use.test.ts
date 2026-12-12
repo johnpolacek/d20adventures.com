@@ -130,7 +130,7 @@ test("a Circlet of Blasting casts Scorching Ray once a dawn at its own +5", () =
   assert.deepEqual(longRest(used, { roll: falls() }).character.sheet?.items, [{ id: "circlet-of-blasting" }])
 })
 
-test("of the 97 items with charges, uses or spells, 75 run in full", () => {
+test("of the 97 items with charges, uses or spells, 83 run in full", () => {
   const counted = magicItems.filter((item) => item.charges || item.uses || item.spells || item.variants?.some((variant) => variant.charges || variant.spells))
   assert.equal(counted.length, 97)
   assert.deepEqual(
@@ -138,10 +138,14 @@ test("of the 97 items with charges, uses or spells, 75 run in full", () => {
     [
       "amulet-of-the-planes",
       "armor-of-invulnerability",
+      "bag-of-tricks",
       "boots-of-levitation",
       "boots-of-speed",
+      "bowl-of-commanding-water-elementals",
+      "brazier-of-commanding-fire-elementals",
       "candle-of-invocation",
       "cape-of-the-mountebank",
+      "censer-of-controlling-air-elementals",
       "circlet-of-blasting",
       "cloak-of-arachnida",
       "cloak-of-invisibility",
@@ -151,6 +155,7 @@ test("of the 97 items with charges, uses or spells, 75 run in full", () => {
       "dragon-orb",
       "dragon-scale-mail",
       "eyes-of-charming",
+      "figurine-of-wondrous-power",
       "gem-of-brightness",
       "gem-of-seeing",
       "hammer-of-thunderbolts",
@@ -164,6 +169,7 @@ test("of the 97 items with charges, uses or spells, 75 run in full", () => {
       "pearl-of-power",
       "periapt-of-health",
       "pipes-of-haunting",
+      "pipes-of-the-sewers",
       "plate-armor-of-etherealness",
       "potion-of-animal-friendship",
       "quarterstaff-of-the-acrobat",
@@ -181,6 +187,7 @@ test("of the 97 items with charges, uses or spells, 75 run in full", () => {
       "rod-of-resurrection",
       "rod-of-rulership",
       "scarab-of-protection",
+      "sending-stones",
       "shield-of-the-cavalier",
       "staff-of-charming",
       "staff-of-fire",
@@ -193,6 +200,7 @@ test("of the 97 items with charges, uses or spells, 75 run in full", () => {
       "staff-of-the-woodlands",
       "staff-of-thunder-and-lightning",
       "staff-of-withering",
+      "stone-of-controlling-earth-elementals",
       "talisman-of-pure-good",
       "talisman-of-ultimate-evil",
       "thunderous-greatclub",

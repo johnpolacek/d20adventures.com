@@ -287,6 +287,7 @@ export function itemsRested(sheet: Sheet, kind: "short" | "long", roll?: (sides:
       if (kind === "long" && owned.id === "robe-of-stars" && key === "stars") return false
       if (kind === "long" && owned.id === "necklace-of-prayer-beads" && PRAYER_BEAD_MODES.has(key)) return false
       if (kind === "long" && owned.id === "wind-fan" && key === "uses") return false
+      if (kind === "long" && owned.id === "ring-of-djinni-summoning" && key === "djinni") return false
       if (owned.id === "dragon-orb" && key === "call-dragons") return false
       const recharge = (found.item.uses ?? []).find((use) => use.spell === key || use.label === key || (!use.spell && !use.label && key === owned.id))?.recharge
       return !recharge || !(kind === "long" ? DAWN : SHORT).has(recharge)
@@ -2653,6 +2654,462 @@ export function activateItem<T extends Featured = Featured>(args: ActivateItemAr
       }
     }
     return { characters: characters.map((c) => updated.get(c.id) ?? c), ...(harm.length ? { harm } : {}), facts }
+  }
+
+  const ELEMENTAL_SUMMONERS: Readonly<Record<string, string>> = {
+    "bowl-of-commanding-water-elementals": "Water Elemental",
+    "brazier-of-commanding-fire-elementals": "Fire Elemental",
+    "censer-of-controlling-air-elementals": "Air Elemental",
+    "stone-of-controlling-earth-elementals": "Earth Elemental",
+  }
+  if (ELEMENTAL_SUMMONERS[owned.id]) {
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const elemName = ELEMENTAL_SUMMONERS[owned.id]
+    const nextActor: T = withSpellEffect({ ...actor, sheet: paid.sheet }, { spell: `item:${owned.id}:summoned`, by: actor.id, turns: 600 })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [...paid.facts, `${actor.name} uses ${name} to summon a ${elemName} (obeys commands for 1 hour, acts right after ${actor.name} on Initiative).`],
+    }
+  }
+
+  if (owned.id === "elemental-gem") {
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const v = (args.mode ?? owned.variant ?? "fire").toLowerCase()
+    const elemName =
+      v.includes("air") || v.includes("sapphire")
+        ? "Air Elemental"
+        : v.includes("water") || v.includes("emerald")
+          ? "Water Elemental"
+          : v.includes("earth") || v.includes("diamond")
+            ? "Earth Elemental"
+            : "Fire Elemental"
+    const nextActor: T = withSpellEffect({ ...actor, sheet: paid.sheet }, { spell: "item:elemental-gem:summoned", by: actor.id, turns: 600 })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [...paid.facts, `${actor.name} breaks the ${name}, summoning a ${elemName} for 1 hour (gem becomes nonmagical).`],
+    }
+  }
+
+  if (owned.id === "ring-of-djinni-summoning") {
+    if ((owned.used?.djinni ?? 0) >= 1) return { characters, facts: [], problem: `${name} cannot summon the Djinni again for 24 hours.` }
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, djinni: 1 }))
+    const nextActor: T = withSpellEffect({ ...actor, sheet: nextSheet }, { spell: "item:ring-of-djinni-summoning:summoned", by: actor.id, turns: 600 })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [`${actor.name} activates ${name} and summons a Friendly Djinni within 120 feet (Concentration, up to 1 hour).`],
+    }
+  }
+
+  if (owned.id === "bag-of-tricks") {
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const color = (args.mode ?? owned.variant ?? "gray").toLowerCase()
+    const tables: Readonly<Record<string, readonly string[]>> = {
+      gray: ["Weasel", "Giant Rat", "Badger", "Boar", "Panther", "Giant Badger", "Dire Wolf", "Giant Elk"],
+      rust: ["Rat", "Owl", "Mastiff", "Goat", "Giant Goat", "Giant Boar", "Lion", "Brown Bear"],
+      tan: ["Jackal", "Ape", "Baboon", "Axe Beak", "Black Bear", "Giant Weasel", "Giant Hyena", "Tiger"],
+    }
+    const list = tables[color] ?? tables.gray
+    const rolled = args.roll(8)
+    const creature = list[(rolled - 1) % list.length]
+    const nextActor: T = withSpellEffect({ ...actor, sheet: paid.sheet }, { spell: "item:bag-of-tricks:summoned", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [...paid.facts, `${actor.name} pulls a fuzzy object from the ${color} ${name} (1d8: ${rolled}), summoning a Friendly ${creature} until next dawn!`],
+    }
+  }
+
+  if (owned.id === "horn-of-valhalla") {
+    if ((owned.used?.blown ?? 0) >= 1) return { characters, facts: [], problem: `${name} cannot be used again until 7 days have passed.` }
+    const variant = owned.variant ?? "Silver"
+    const derived = deriveSheet(sheet)
+    const specs: Readonly<Record<string, { count: number; met: boolean; req: string }>> = {
+      Silver: { count: 2, met: true, req: "none" },
+      Brass: { count: 3, met: derived.weaponProficiencies.some((w) => w.category === "simple"), req: "Simple weapons proficiency" },
+      Bronze: { count: 4, met: derived.armorTraining.includes("medium"), req: "Medium armor training" },
+      Iron: { count: 5, met: derived.weaponProficiencies.some((w) => w.category === "martial"), req: "Martial weapons proficiency" },
+    }
+    const spec = specs[variant] ?? specs.Silver
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, blown: 1 }))
+    const nextActor: T = withSpellEffect({ ...actor, sheet: nextSheet }, { spell: "item:horn-of-valhalla:summoned", by: actor.id, turns: 600 })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [
+        `${actor.name} blows ${name} (${variant}), summoning ${spec.count} Berserker spirits from Ysgard (Charmed & Frightened Immune, 1 hour). ${spec.met ? "They are Friendly and obey commands." : `${actor.name} lacks ${spec.req} — the spirits are Hostile and attack ${actor.name}!`}`,
+      ],
+    }
+  }
+
+  if (owned.id === "pipes-of-the-sewers") {
+    const mode = args.mode ?? (target && target.id !== actor.id ? "sway" : "call")
+    if (mode === "sway") {
+      if (!target || target.dead || target.id === actor.id) return { characters, facts: [], problem: "Choose a Swarm of Rats within 30 feet to sway with Pipes of the Sewers." }
+      const save = rollItemSave(target, "wis", 15, [], args.roll, args.d20)
+      if (!save.success) {
+        const swayed = withSpellEffect(target, { spell: "item:pipes-of-the-sewers:friendly", by: actor.id })
+        return {
+          characters: characters.map((c) => (c.id === target.id ? swayed : c)),
+          facts: [`${target.name} fails DC 15 Wisdom save (${save.total}) against ${name} and becomes Friendly while ${actor.name} keeps playing.`],
+        }
+      }
+      return {
+        characters,
+        facts: [`${target.name} succeeds DC 15 Wisdom save (${save.total}) against ${name} and is immune for 24 hours.`],
+      }
+    }
+    const count = Math.max(1, Math.min(3, args.charges ?? 1))
+    const held = chargesOf(owned)
+    if (!held || held.left < count) return { characters, facts: [], problem: `${name} has ${held?.left ?? 0} charges left, fewer than ${count}.` }
+    const paid = withChargesSpent(sheet, index, count, args.roll)
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: paid.sheet } : c)),
+      facts: [...paid.facts, `${actor.name} plays ${name} and expends ${count} ${count === 1 ? "charge" : "charges"}, calling forth ${count} Swarm${count === 1 ? "" : "s"} of Rats.`],
+    }
+  }
+
+  if (owned.id === "figurine-of-wondrous-power") {
+    const variant = owned.variant ?? "Silver Raven"
+    const mode = args.mode ?? "summon"
+    if (variant === "Goat of Terror" && mode === "terror") {
+      const targetIds = args.targetIds?.length ? args.targetIds : args.targetId ? [args.targetId] : []
+      const updated = new Map<string, T>()
+      const facts = [`${name} (${variant}) radiates a 30-foot Emanation of terror.`]
+      for (const id of targetIds) {
+        const t = characters.find((c) => c.id === id)
+        if (!t || t.dead || t.id === actor.id) continue
+        const save = rollItemSave(t, "wis", 15, ["frightened"], args.roll, args.d20)
+        if (!save.success) {
+          updated.set(t.id, withCondition(t, { id: "frightened", span: "minute" }).character)
+          facts.push(`${t.name} fails DC 15 Wisdom save (${save.total}) and is Frightened for 1 minute.`)
+        } else {
+          facts.push(`${t.name} succeeds DC 15 Wisdom save (${save.total}) and is immune for 24 hours.`)
+        }
+      }
+      return { characters: characters.map((c) => updated.get(c.id) ?? c), facts }
+    }
+    if (variant === "Goat of Traveling") {
+      const hours = Math.max(1, args.charges ?? 1)
+      const held = chargesOf(owned)
+      if (!held || held.left < hours) return { characters, facts: [], problem: `${name} (${variant}) has ${held?.left ?? 0} of 24 hours left.` }
+      const paid = withChargesSpent(sheet, index, hours, args.roll)
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: paid.sheet } : c)),
+        facts: [...paid.facts, `${actor.name} activates ${name} (${variant}) as a Riding Horse for ${hours} hour(s) (${held.left - hours} of 24 charges left).`],
+      }
+    }
+    if ((owned.used?.cooldown ?? 0) >= 1) return { characters, facts: [], problem: `${name} (${variant}) is on cooldown and cannot be used yet.` }
+    const table: Readonly<Record<string, { form: string; hours: number; days: number; note?: string }>> = {
+      "Bronze Griffon": { form: "Griffon", hours: 6, days: 5 },
+      "Ebony Fly": { form: "Giant Fly", hours: 12, days: 2 },
+      "Golden Lions": { form: "Lion", hours: 1, days: 7 },
+      "Goat of Terror": { form: "Giant Goat (horns: +1 Lance & +2 Longsword, 30-ft DC 15 Wis Frightened aura)", hours: 3, days: 15 },
+      "Goat of Travail": { form: "Giant Goat", hours: 3, days: 30 },
+      "Marble Elephant": { form: "Elephant", hours: 24, days: 7 },
+      "Obsidian Steed": { form: "Nightmare", hours: 24, days: 5 },
+      "Onyx Dog": { form: "Mastiff (Int 8, Common, Blindsight 60 ft)", hours: 6, days: 7 },
+      "Serpentine Owl": { form: "Giant Owl (telepathy any range on same plane)", hours: 8, days: 2 },
+      "Silver Raven": { form: "Raven (casts Animal Messenger on it)", hours: 12, days: 2 },
+    }
+    const info = table[variant] ?? table["Silver Raven"]
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, cooldown: 1 }))
+    const hades = variant === "Obsidian Steed" && args.roll(100) <= 10
+    const nextActor: T = withSpellEffect({ ...actor, sheet: nextSheet }, { spell: "item:figurine-of-wondrous-power:summoned", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [
+        `${actor.name} throws ${name} (${variant}): becomes a ${info.form} for up to ${info.hours} hours (cooldown: ${info.days} days).${hades ? " The Nightmare ignores orders — mounting it transports rider and steed to Hades!" : ""}`,
+      ],
+    }
+  }
+
+  if (owned.id === "feather-token") {
+    const variant = owned.variant ?? "Whip"
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const nextActor: T = { ...actor, sheet: paid.sheet }
+    if (variant === "Whip") {
+      if (target && !target.dead && target.id !== actor.id) {
+        const d20Val = (args.d20 ?? (() => args.roll(20)))()
+        const total = d20Val + 9
+        const targetAc = target.sheet ? deriveSheet(target.sheet).armorClass : (blockOf(target as Roller)?.ac ?? 10)
+        const hit = d20Val === 20 || (d20Val !== 1 && total >= targetAc)
+        if (!hit) {
+          return {
+            characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+            facts: [...paid.facts, `${actor.name} throws ${name} (Whip): floating whip attacks ${target.name} (${total} vs AC ${targetAc}) and misses.`],
+          }
+        }
+        const rolled = rollDamage([{ dice: "1d6 + 5", type: "force" }], args.roll, d20Val === 20)
+        const taken = damageTaken(rolled, defensesOf(target))
+        const nextT = withDamage(target, taken, { types: ["force"] }).character
+        return {
+          characters: characters.map((c) => (c.id === actor.id ? nextActor : c.id === target.id ? nextT : c)),
+          harm: [{ target: target.id, kind: "damage", dice: rolled.parts[0]?.dice ?? [], sides: 6, bonus: 5, type: "force", amount: taken }],
+          facts: [...paid.facts, `${actor.name} throws ${name} (Whip): floating whip hits ${target.name} (${total} vs AC ${targetAc}) for ${taken} Force damage (lasts 1 hour).`],
+        }
+      }
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+        facts: [...paid.facts, `${actor.name} throws ${name} (Whip), conjuring a floating whip (+9 melee spell attack, 1d6 + 5 Force, 1 hour).`],
+      }
+    }
+    const descriptions: Readonly<Record<string, string>> = {
+      Anchor: "immobilizes a boat or ship for 24 hours",
+      Bird: "summons a non-attacking multicolored Roc mount (carries 500 lb at 16 mph)",
+      Fan: "summons a floating fan increasing a ship's speed by 5 mph for 8 hours",
+      "Swan Boat": "summons a 50-ft self-propelled Swan Boat (6 mph) for 24 hours",
+      Tree: "causes a 60-ft nonmagical oak tree to spring up outdoors",
+    }
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [...paid.facts, `${actor.name} uses ${name} (${variant}): ${descriptions[variant] ?? "triggers its magic"}.`],
+    }
+  }
+
+  if (owned.id === "horseshoes-of-speed" || owned.id === "horseshoes-of-a-zephyr") {
+    const mount = target && !target.dead ? target : actor
+    const key = owned.id === "horseshoes-of-speed" ? "item:horseshoes-of-speed:affixed" : "item:horseshoes-of-a-zephyr:affixed"
+    const affixed = mount.spellEffects?.some((e) => e.spell === key)
+    const nextMount: T = affixed
+      ? ({ ...mount, spellEffects: (mount.spellEffects ?? []).filter((e) => e.spell !== key) } as T)
+      : withSpellEffect(mount, { spell: key, by: actor.id, ...(owned.id === "horseshoes-of-speed" ? { amount: 30 } : {}) })
+    return {
+      characters: characters.map((c) => (c.id === mount.id ? nextMount : c)),
+      facts: [
+        affixed
+          ? `${actor.name} removes ${name} from ${mount.name}.`
+          : owned.id === "horseshoes-of-speed"
+            ? `${actor.name} affixes ${name} to ${mount.name}, increasing its Speed by 30 feet.`
+            : `${actor.name} affixes ${name} to ${mount.name}: floats 4 inches above ground, crosses water/lava, leaves no tracks, ignores Difficult Terrain, travels 12h/day without Exhaustion.`,
+      ],
+    }
+  }
+
+  if (owned.id === "iron-flask") {
+    const occupied = (owned.used?.occupied ?? 0) >= 1
+    const mode = args.mode ?? (occupied ? "release" : "trap")
+    if (mode === "release") {
+      if (!occupied) return { characters, facts: [], problem: `${name} is empty.` }
+      const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, occupied: 0 }))
+      const updated = new Map<string, T>([[actor.id, { ...actor, sheet: nextSheet }]])
+      if (target) {
+        updated.set(target.id, { ...target, spellEffects: (target.spellEffects ?? []).filter((e) => e.spell !== "item:iron-flask:trapped") } as T)
+      }
+      return {
+        characters: characters.map((c) => updated.get(c.id) ?? c),
+        facts: [`${actor.name} unstoppers ${name} and releases the trapped creature${target ? ` (${target.name})` : ""}, which obeys commands for 1 hour.`],
+      }
+    }
+    if (occupied) return { characters, facts: [], problem: `${name} already holds a creature (max 1).` }
+    if (!target || target.dead || target.id === actor.id) return { characters, facts: [], problem: "Choose an extraplanar creature within 60 feet to trap in Iron Flask." }
+    const save = rollItemSave(target, "wis", 17, [], args.roll, args.d20)
+    if (!save.success) {
+      const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, occupied: 1 }))
+      const trapped = withSpellEffect(target, { spell: "item:iron-flask:trapped", by: actor.id, away: true })
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c.id === target.id ? trapped : c)),
+        facts: [`${actor.name} opens ${name} at ${target.name}; ${target.name} fails DC 17 Wisdom save (${save.total}) and is trapped inside the flask!`],
+      }
+    }
+    return {
+      characters,
+      facts: [`${actor.name} opens ${name} at ${target.name}; ${target.name} succeeds DC 17 Wisdom save (${save.total}) and resists the flask.`],
+    }
+  }
+
+  if (owned.id === "mirror-of-life-trapping") {
+    const mode = args.mode ?? (target && target.id !== actor.id ? "trap" : "activate")
+    if (mode === "activate") {
+      const on = actor.spellEffects?.some((e) => e.spell === "item:mirror-of-life-trapping:active")
+      const nextActor: T = on
+        ? ({ ...actor, spellEffects: (actor.spellEffects ?? []).filter((e) => e.spell !== "item:mirror-of-life-trapping:active") } as T)
+        : withSpellEffect(actor, { spell: "item:mirror-of-life-trapping:active", by: actor.id })
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+        facts: [`${actor.name} ${on ? "deactivates" : "activates"} ${name}.`],
+      }
+    }
+    if (mode === "release" || mode === "shatter") {
+      const nextSheet =
+        mode === "shatter"
+          ? withEntry(sheet, index, undefined)
+          : withEntry(sheet, index, withField(owned, "used", { ...owned.used, cells: Math.max(0, (owned.used?.cells ?? 0) - 1) }))
+      return {
+        characters: characters.map((c) => {
+          const base = c.id === actor.id ? ({ ...c, sheet: nextSheet } as T) : c
+          if (mode === "shatter" || (target && c.id === target.id)) {
+            return { ...base, spellEffects: (base.spellEffects ?? []).filter((e) => e.spell !== "item:mirror-of-life-trapping:trapped") } as T
+          }
+          return base
+        }),
+        facts: [
+          mode === "shatter"
+            ? `${name} shatters and is destroyed, freeing every trapped creature!`
+            : `${actor.name} speaks the release command word on ${name}, freeing ${target?.name ?? "a prisoner"}.`,
+        ],
+      }
+    }
+    if (!target || target.dead || target.id === actor.id) return { characters, facts: [], problem: "Choose a creature within 30 feet looking into Mirror of Life Trapping." }
+    const isConstruct = target.type === "npc" && blockOf(target as Roller)?.type.toLowerCase() === "construct"
+    if (isConstruct) {
+      return { characters, facts: [`${target.name} (Construct) succeeds automatically against ${name}.`] }
+    }
+    const save = rollItemSave(target, "cha", 15, [], args.roll, args.d20)
+    if (!save.success) {
+      const cells = Math.min(12, (owned.used?.cells ?? 0) + 1)
+      const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, cells }))
+      const trapped = withSpellEffect(target, { spell: "item:mirror-of-life-trapping:trapped", by: actor.id, away: true })
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c.id === target.id ? trapped : c)),
+        facts: [`${target.name} fails DC 15 Charisma save (${save.total}) and is trapped in one of ${name}'s 12 extradimensional cells (${cells}/12 occupied)!`],
+      }
+    }
+    return {
+      characters,
+      facts: [`${target.name} succeeds DC 15 Charisma save (${save.total}) and avoids being trapped in ${name}.`],
+    }
+  }
+
+  if (owned.id === "bag-of-devouring") {
+    const mode = args.mode ?? "reach"
+    const subject = target ?? actor
+    if (mode === "devour") {
+      if (!subject.spellEffects?.some((e) => e.spell === "item:bag-of-devouring:inside")) {
+        return { characters, facts: [], problem: `${subject.name} is not inside ${name}.` }
+      }
+      const dead: T = { ...subject, hitPoints: 0, healthPercent: 0, dead: true }
+      return {
+        characters: characters.map((c) => (c.id === subject.id ? dead : c)),
+        facts: [`${subject.name} starts their turn inside ${name} and is devoured, body destroyed!`],
+      }
+    }
+    if (mode === "escape" || mode === "pull") {
+      const dc = mode === "pull" ? 20 : 15
+      const checker = mode === "pull" ? actor : subject
+      const die = (args.d20 ?? (() => args.roll(20)))()
+      const res = resolveCheck({ dice: [die], bonus: checkBonus(checker as Roller, { kind: "skill", skill: "athletics" }), dc, mode: "normal" })
+      if (res.success) {
+        const freed: T = { ...subject, spellEffects: (subject.spellEffects ?? []).filter((e) => e.spell !== "item:bag-of-devouring:inside") } as T
+        return {
+          characters: characters.map((c) => (c.id === subject.id ? freed : c)),
+          facts: [`${checker.name} succeeds DC ${dc} Strength (Athletics) check (${res.total}) and frees ${subject.name} from ${name}!`],
+        }
+      }
+      return {
+        characters,
+        facts: [`${checker.name} fails DC ${dc} Strength (Athletics) check (${res.total}); ${subject.name} remains trapped inside ${name}.`],
+      }
+    }
+    const chance = args.roll(100)
+    if (chance <= 50) {
+      const pulled = withSpellEffect(subject, { spell: "item:bag-of-devouring:inside", by: actor.id })
+      return {
+        characters: characters.map((c) => (c.id === subject.id ? pulled : c)),
+        facts: [`${subject.name} reaches into ${name} (rolled ${chance} <= 50%) and is pulled inside!`],
+      }
+    }
+    return { characters, facts: [`${subject.name} reaches into ${name} (rolled ${chance} > 50%) and avoids being pulled in.`] }
+  }
+
+  if (owned.id === "efreeti-bottle") {
+    const opens = owned.used?.opens ?? 0
+    if (opens >= 3) {
+      const nextSheet = withEntry(sheet, index, undefined)
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+        facts: [`${actor.name} opens ${name} a fourth time — the Efreeti escapes and disappears, and the bottle loses its magic!`],
+      }
+    }
+    const d10 = opens === 0 ? args.roll(10) : 5 // Subsequent opens repeat 2-9 obedient service
+    if (d10 === 1) {
+      const nextSheet = withEntry(sheet, index, undefined)
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+        facts: [`${actor.name} opens ${name} (1d10: 1): a Hostile Efreeti emerges and attacks for 5 rounds, then disappears as the bottle loses its magic!`],
+      }
+    }
+    if (d10 === 10) {
+      const nextSheet = withEntry(sheet, index, undefined)
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+        facts: [`${actor.name} opens ${name} (1d10: 10): an Efreeti appears and can cast Wish once for ${actor.name}, then disappears as the bottle loses its magic!`],
+      }
+    }
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, opens: opens + 1 }))
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+      facts: [`${actor.name} opens ${name} (1d10: ${d10}): an Efreeti emerges and obeys ${actor.name} for 1 hour (open ${opens + 1} of 3).`],
+    }
+  }
+
+  if (owned.id === "bag-of-beans") {
+    const mode = args.mode ?? "plant"
+    if (mode === "dump") {
+      const nextSheet = withEntry(sheet, index, undefined)
+      const rolled = rollDamage([{ dice: "5d4", type: "force" }], args.roll)
+      const ids = new Set<string>([actor.id, ...(args.targetIds ?? []), ...(args.targetId ? [args.targetId] : [])])
+      const updated = new Map<string, T>([[actor.id, { ...actor, sheet: nextSheet }]])
+      const harm: Harm[] = []
+      const facts = [`${actor.name} dumps out ${name}, triggering a 10-foot-radius Force explosion (DC 15 Dex save, half on success) and destroying the beans!`]
+      for (const id of ids) {
+        const t = updated.get(id) ?? characters.find((c) => c.id === id)
+        if (!t || t.dead) continue
+        const save = rollItemSave(t, "dex", 15, [], args.roll, args.d20)
+        const raw = save.success ? Math.floor(rolled.total / 2) : rolled.total
+        const taken = damageTaken({ parts: [{ type: "force", dice: rolled.parts[0]?.dice ?? [], bonus: 0, total: raw }], total: raw }, defensesOf(t))
+        updated.set(t.id, withDamage(t, taken, { types: ["force"] }).character)
+        harm.push({ target: t.id, kind: "damage", dice: rolled.parts[0]?.dice ?? [], sides: 4, bonus: 0, type: "force", amount: taken })
+        facts.push(`${t.name} ${save.success ? "succeeds" : "fails"} DC 15 Dex save (${save.total}) and takes ${taken} Force damage.`)
+      }
+      return { characters: characters.map((c) => updated.get(c.id) ?? c), harm, facts }
+    }
+    const spentBeans = owned.used?.beans ?? 0
+    if (spentBeans >= 12) return { characters, facts: [], problem: `${name} has no beans remaining.` }
+    const nextBeans = spentBeans + 1
+    const nextSheet =
+      nextBeans >= 12
+        ? withEntry(sheet, index, undefined)
+        : withEntry(sheet, index, withField(owned, "used", { ...owned.used, beans: nextBeans }))
+    const d100 = args.roll(100)
+    const outcome =
+      d100 === 1
+        ? "5d4 toadstools sprout (odd: DC 15 Con or 5d6 Poison + Poisoned 1h; even: 5d6 Temp HP 1h)"
+        : d100 <= 10
+          ? "a geyser erupts 30 ft high for 1d4 minutes"
+          : d100 <= 20
+            ? "a Treant sprouts"
+            : d100 <= 30
+              ? "an animate stone statue in your likeness rises for 24 hours"
+              : d100 <= 40
+                ? "a green-flame campfire springs forth for 24 hours"
+                : d100 <= 50
+                  ? "three Shrieker Fungi sprout"
+                  : d100 <= 60
+                    ? "1d4 + 4 bright-pink toads crawl forth (transforming when touched)"
+                    : d100 <= 70
+                      ? "a hungry Bulette burrows up and attacks"
+                      : d100 <= 80
+                        ? "a magic fruit tree grows (1d10 + 20 fruit, 1d8 act as random potions)"
+                        : d100 <= 90
+                          ? "a nest of 1d4 + 3 rainbow eggs springs up (DC 20 Con: +1 lowest ability score or 10d6 Force)"
+                          : d100 <= 95
+                            ? "a 60-ft-square pyramid with a Mummy/Undead burial chamber bursts upward"
+                            : "a giant beanstalk sprouts into the clouds"
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+      facts: [`${actor.name} plants and waters a bean from ${name} (d100: ${d100}, ${12 - nextBeans} beans left): ${outcome}.`],
+    }
+  }
+
+  if (owned.id === "sending-stones") {
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: paid.sheet } : c)),
+      facts: [...paid.facts, `${actor.name} touches one of the ${name} to cast Sending to the bearer of its paired stone (once per dawn).`],
+    }
   }
 
   return { characters, facts: [], problem: `No activation handler for ${name}.` }

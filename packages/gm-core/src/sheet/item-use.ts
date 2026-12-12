@@ -252,7 +252,14 @@ export function itemUseProblems(sheet: Sheet): string[] {
         (owned.id === "necklace-of-prayer-beads" && PRAYER_BEAD_MODES.has(key)) ||
         (owned.id === "wind-fan" && key === "uses") ||
         (owned.id === "candle-of-invocation" && key === "minutes") ||
-        (owned.id === "dragon-orb" && key === "call-dragons")
+        (owned.id === "dragon-orb" && key === "call-dragons") ||
+        (owned.id === "ring-of-djinni-summoning" && key === "djinni") ||
+        (owned.id === "horn-of-valhalla" && key === "blown") ||
+        (owned.id === "figurine-of-wondrous-power" && key === "cooldown") ||
+        (owned.id === "iron-flask" && key === "occupied") ||
+        (owned.id === "mirror-of-life-trapping" && key === "cells") ||
+        (owned.id === "efreeti-bottle" && key === "opens") ||
+        (owned.id === "bag-of-beans" && key === "beans")
       if (!valid) problems.push(`${name} has no use of "${key}" to spend`)
     }
   }
@@ -618,6 +625,25 @@ export const ACTIVATED_ITEM_SPECS: Readonly<Record<string, ItemActivationSpec>> 
   "lantern-of-revealing": { action: "action", cost: "at-will", targeted: "self", label: "run" },
   "sphere-of-annihilation": { action: "action", cost: "at-will", targeted: "creature", modes: ["control", "move", "rift"], label: "run" },
   "talisman-of-the-sphere": { action: "action", cost: "at-will", targeted: "creature", modes: ["control", "move"], label: "run" },
+  "bowl-of-commanding-water-elementals": { action: "action", cost: "use", useKey: "bowl-of-commanding-water-elementals", targeted: "self", label: "run" },
+  "brazier-of-commanding-fire-elementals": { action: "action", cost: "use", useKey: "brazier-of-commanding-fire-elementals", targeted: "self", label: "run" },
+  "censer-of-controlling-air-elementals": { action: "action", cost: "use", useKey: "censer-of-controlling-air-elementals", targeted: "self", label: "run" },
+  "stone-of-controlling-earth-elementals": { action: "action", cost: "use", useKey: "stone-of-controlling-earth-elementals", targeted: "self", label: "run" },
+  "elemental-gem": { action: "action", cost: "consumable", targeted: "self", modes: ["air", "water", "fire", "earth"], label: "run" },
+  "ring-of-djinni-summoning": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "bag-of-tricks": { action: "action", cost: "use", useKey: "bag-of-tricks", targeted: "self", modes: ["gray", "rust", "tan"], label: "run" },
+  "horn-of-valhalla": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "pipes-of-the-sewers": { action: "action", cost: "charges", charges: 1, targeted: "creature", modes: ["call", "sway"], label: "run" },
+  "figurine-of-wondrous-power": { action: "action", cost: "at-will", targeted: "creature", modes: ["summon", "terror"], label: "run" },
+  "feather-token": { action: "action", cost: "consumable", targeted: "creature", label: "run" },
+  "horseshoes-of-speed": { action: "action", cost: "at-will", targeted: "creature", label: "run" },
+  "horseshoes-of-a-zephyr": { action: "action", cost: "at-will", targeted: "creature", label: "run" },
+  "iron-flask": { action: "action", cost: "at-will", targeted: "creature", modes: ["trap", "release"], label: "run" },
+  "mirror-of-life-trapping": { action: "action", cost: "at-will", targeted: "creature", modes: ["activate", "trap", "release", "shatter"], label: "run" },
+  "bag-of-devouring": { action: "action", cost: "at-will", targeted: "creature", modes: ["reach", "escape", "pull", "devour"], label: "run" },
+  "efreeti-bottle": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "bag-of-beans": { action: "action", cost: "at-will", targeted: "creature", modes: ["plant", "dump"], label: "run" },
+  "sending-stones": { action: "action", cost: "use", useKey: "sending", targeted: "self", label: "run" },
 }
 
 export const PRAYER_BEAD_MODES = new Set<string>(["bless", "curing", "favor", "smiting", "summons", "wind-walking"])
