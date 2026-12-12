@@ -461,12 +461,12 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Multiclassing",
-        note: "The rules data is typed. A hero still has one class.",
+        note: "Heroes can hold multiple classes with SRD 5.2.1 ability score prerequisites, multiclass HP, Hit Dice pools, proficiencies, class-level features, non-stacking Extra Attack and Unarmored Defense, combined Spellcasting slots plus separate Pact Magic, and a class picker on the level-up screen.",
         milestones: [
           yes("Multiclass rules typed in the SRD data"),
-          no("Hit points, proficiencies and spell slots worked out for a multiclass hero", 3),
-          no("Take a new class at level up, with its requirements checked", 3),
-          no("A hero sheet with more than one class", 8),
+          yes("Hit points, proficiencies and spell slots worked out for a multiclass hero", 3),
+          yes("Take a new class at level up, with its requirements checked", 3),
+          yes("A hero sheet with more than one class", 8),
         ],
       },
       {
