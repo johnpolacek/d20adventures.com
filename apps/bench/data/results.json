@@ -396,6 +396,140 @@
       }
     },
     {
+      "id": "gpt-sol",
+      "stamps": [
+        {
+          "provider": "codex",
+          "askedModel": "gpt-6.2-sol",
+          "resolvedModel": "gpt-6.2-sol",
+          "effort": "medium",
+          "cliVersion": "codex-cli 0.173.0",
+          "gitSha": "58098c10ac5d537a1e52a00acd22a4d52e2e0760",
+          "gitDirty": true,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "commits": [
+            "58098c10ac5d537a1e52a00acd22a4d52e2e0760",
+            "08d2fc8bf59345f7f34a27534d9424b45aa3037e",
+            "83e7ca276d1317c06ce8b64ba356189cafaa3d33",
+            "0a8650cc55997795f42bbf3a8757c8f1a037f23f",
+            "1b297b1c5bf92cc4b164c1370a64f9c25011aa0f",
+            "ffea82c1774e7e2924295ba2b9c462442c2f63b0"
+          ],
+          "suite": "bench-v1",
+          "at": "2026-12-03T22:20:26.491Z"
+        },
+        {
+          "provider": "codex",
+          "askedModel": "gpt-6.2-sol",
+          "resolvedModel": "gpt-6.2-sol",
+          "effort": "medium",
+          "cliVersion": "codex-cli 0.173.0",
+          "gitSha": "08d2fc8bf59345f7f34a27534d9424b45aa3037e",
+          "gitDirty": false,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-12T03:18:12.413Z"
+        }
+      ],
+      "plans": {
+        "total": 5,
+        "everyTime": 2,
+        "flaky": 2,
+        "alwaysWrong": 1,
+        "passedRuns": 9,
+        "totalRuns": 15
+      },
+      "probes": {
+        "total": 48,
+        "everyTime": 47,
+        "flaky": 0,
+        "alwaysWrong": 1,
+        "passedRuns": 141,
+        "totalRuns": 144
+      },
+      "probeGroups": {
+        "Combat": {
+          "total": 7,
+          "everyTime": 7,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 21,
+          "totalRuns": 21
+        },
+        "Tactical Space": {
+          "total": 5,
+          "everyTime": 5,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 15,
+          "totalRuns": 15
+        },
+        "Spellcasting": {
+          "total": 12,
+          "everyTime": 12,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 36,
+          "totalRuns": 36
+        },
+        "5E Rules & Features": {
+          "total": 11,
+          "everyTime": 10,
+          "flaky": 0,
+          "alwaysWrong": 1,
+          "passedRuns": 30,
+          "totalRuns": 33
+        },
+        "Saying No": {
+          "total": 11,
+          "everyTime": 11,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 33,
+          "totalRuns": 33
+        },
+        "NPC Attitudes": {
+          "total": 2,
+          "everyTime": 2,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 6,
+          "totalRuns": 6
+        }
+      },
+      "faults": {
+        "deadContinues": 52,
+        "repeats": 3,
+        "errors": 0,
+        "pcLineHijacks": 0,
+        "deadNpcViolations": 0,
+        "stageDrops": 3
+      },
+      "schema": {
+        "firstTry": 1280,
+        "total": 1280
+      },
+      "calls": 1280,
+      "tasks": 700,
+      "tokens": {
+        "input": 16977982,
+        "output": 105030,
+        "cacheRead": 11954432,
+        "cacheWrite": 0
+      },
+      "taskMedianMs": 7978,
+      "taskP95Ms": 17536,
+      "price": {
+        "inputPerMTok": 2,
+        "outputPerMTok": 10,
+        "cacheReadPerMTok": 0.1,
+        "readAt": "2026-12-02",
+        "source": "https://openai.com/api/pricing/"
+      }
+    },
+    {
       "id": "gpt-luna",
       "stamps": [
         {
