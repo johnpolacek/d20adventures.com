@@ -20,7 +20,8 @@ import { speedOf } from "../space"
  * Tactical Mind (level 2): when a Fighter fails an ability check, they may spend a use of Second Wind to roll 1d10 and
  * add it. The use is spent only when the check then succeeds.
  * Action Surge (level 2): one more action this turn. The read offers it beside an attack.
- * Remarkable Athlete (Champion, level 3): Advantage on Initiative and on Strength (Athletics) checks.
+ * Remarkable Athlete (Champion, level 3): Advantage on Initiative and on Strength (Athletics) checks, plus an extra
+ * half-Speed move without provoking Opportunity Attacks immediately after scoring a Critical Hit.
  * Indomitable (level 9): a failed saving throw rerolled with a bonus of the Fighter level, once a Long Rest, twice
  * from 13 and three times from 17. The new roll stands.
  * Tactical Master (level 9): with an attack made with a weapon whose mastery the Fighter can use, the read may put Push,
@@ -219,8 +220,16 @@ export const fighter: ClassRules = {
       words: () => "Studied",
       against: (effect, attacker) => (attacker.id === effect.by ? [{ mode: "advantage", from: "Studied Attacks" }] : []),
     },
+    {
+      id: "remarkable-crit",
+      span: 1,
+      words: () => "Remarkable Athlete",
+      disengages: true,
+      extraHalfSpeed: true,
+    },
   ],
   attackSettled: studied,
+  onCriticalHit: (attacker) => (hasFeature(attacker, "champion-remarkable-athlete") ? withTurnEffect(attacker, "remarkable-crit", attacker.id) : attacker),
   roundStart: (character) => heroicRally(heroicWarrior(character)),
   // Defy Death. Its 18 is read from the text: the data does not type it.
   deathSave: (character) => (hasFeature(character, SURVIVOR) ? { modes: [{ mode: "advantage", from: "Defy Death" }], twentyFrom: 18 } : undefined),

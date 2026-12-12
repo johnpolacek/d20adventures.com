@@ -21,7 +21,7 @@ import {
 } from "./attack"
 import { blockOf } from "./blocks"
 import { checkBonus, type CheckResult, combineModes, type RollMode, rollModes } from "./check"
-import { attackRescueRule, classAttackModes, classConcentrationModes, type DamageAnswer, type Featured, hitRules, type Landed, type Reacted, reactionRules, settledByClasses, turnEffectRule } from "./class-rules"
+import { attackRescueRule, classAttackModes, classConcentrationModes, criticalHitByClasses, type DamageAnswer, type Featured, hitRules, type Landed, type Reacted, reactionRules, settledByClasses, turnEffectRule } from "./class-rules"
 import { attackModesFrom, cannotAttack, hasCondition } from "./conditions"
 import { afterHarm, type DeathRules } from "./death"
 import { withFeatureUsed, withUsedThisTurn } from "./feature-rules"
@@ -137,7 +137,8 @@ export function opportunityAttacks<T extends Reactor>(args: {
       },
     ]
   })
-  const move = { from: args.from, to: args.to, size: sizeOf(mover), disengaged: args.disengaged, forced: args.forced, teleport: args.teleport }
+  const effectDisengaged = (mover.turnEffects ?? []).some((effect) => !!turnEffectRule(effect.id)?.disengages)
+  const move = { from: args.from, to: args.to, size: sizeOf(mover), disengaged: args.disengaged || effectDisengaged, forced: args.forced, teleport: args.teleport }
   return opportunityAttackers(move, watchers).map((watcher) => ({ attacker: watcher.other, weapon: watcher.weapon }))
 }
 
@@ -716,8 +717,13 @@ export function attackWithReactions<T extends InPlay>(args: {
     characters = answered.characters as unknown as T[]
     if (answered.reaction) reactions.push(answered.reaction)
   }
-  // What the attacker's class leaves on the one attacked once the roll hit or missed (Studied Attacks).
+  // What the attacker's class leaves on the one attacked once the roll hit or missed (Studied Attacks),
+  // and on the attacker after a Critical Hit (Champion Remarkable Athlete).
   put(settledByClasses(attacker, characters.find((character) => character.id === targetId) as T, blow.roll.hit))
+  if (blow.roll.hit && blow.roll.critical) {
+    const critAttacker = characters.find((character) => character.id === args.attackerId)
+    if (critAttacker) put(criticalHitByClasses(critAttacker))
+  }
   // The once-a-turn features the blow used are marked on the attacker.
   const usedMarks = [...new Set([...(blow.used ?? []), ...(args.nick ? ["nick"] : []), ...(args.cleave ? ["cleave"] : [])])]
   for (const id of usedMarks) put(withUsedThisTurn(characters.find((character) => character.id === args.attackerId) as T, id, turnOf))

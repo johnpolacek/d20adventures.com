@@ -28,6 +28,7 @@ import {
   type Solid,
   type Standing,
   sizeOf,
+  speedOf,
   solidAt,
   spaceOf,
   spanThrough,
@@ -147,7 +148,8 @@ export const moveBudget = (mover: Mover, others: readonly Other[] = [], dash = f
   const effects = movementEffects(mover, [...others, mover] as Parameters<typeof movementEffects>[1])
   const full = movementBudgetOf(mover, { ...effects, dash: dash || effects.dashed, halved: effects.halved || isDraggingHeavy(mover, others) })
   if (full <= 0) return 0
-  return Math.max(0, full - Math.max(0, mover.movementUsed ?? 0))
+  const bonus = effects.extraHalfSpeed ? Math.floor((speedOf(mover) ?? 0) / 2) : 0
+  return Math.max(0, full + bonus - Math.max(0, mover.movementUsed ?? 0))
 }
 
 /**

@@ -50,6 +50,23 @@ export function registerSpeed(reader: (character: object) => number | undefined)
 /** The Speed the registered reader gives a character for now (Dragon Wings), or none. */
 export const featureSpeed = (character: object): number | undefined => speedGiven?.(character)
 
+type ClassMovementReaders = {
+  climb: (character: object) => boolean
+  swim: (character: object) => boolean
+}
+let classMovementReaders: ClassMovementReaders | undefined
+
+/** Set what reads Climb/Swim/liquid-walking movement from class features (Acrobatic Movement, Gift of the Depths). */
+export function registerClassMovement(readers: ClassMovementReaders): void {
+  classMovementReaders = readers
+}
+
+/** Whether a class feature grants vertical-surface / Climb Speed movement (Monk Acrobatic Movement). */
+export const featureClimbSpeed = (character: object): boolean => !!classMovementReaders?.climb(character)
+
+/** Whether a class feature grants Swim Speed / liquid-surface movement (Monk Acrobatic Movement, Warlock Gift of the Depths). */
+export const featureSwimSpeed = (character: object): boolean => !!classMovementReaders?.swim(character)
+
 let sizeDeltaReader: ((character: object) => number) | undefined
 
 /** Set what reads a character's size category shift from lasting spells (./spell-effects `sizeDeltaFromSpells`: Enlarge/Reduce). */

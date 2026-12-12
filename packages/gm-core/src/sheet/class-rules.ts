@@ -12,7 +12,7 @@ import type { ConditionEntry } from "./condition-entry"
 import type { ModeSource } from "./conditions"
 import type { DeathRules } from "./death"
 import type { ConditionChange, Harm } from "./harm"
-import { registerConcentrationKept, registerDowned, registerImmunities, registerSpeed } from "./late-rules"
+import { registerClassMovement, registerConcentrationKept, registerDowned, registerImmunities, registerSpeed } from "./late-rules"
 import type { SaveStakes } from "./legendary-resistance"
 import { type AuraHolder, auraConditionImmunities } from "./save-rules"
 import type { Cover, Floor, Point } from "./space"
@@ -143,6 +143,12 @@ export type ClassRules = {
    * Attacks). Read in ./reactions `attackWithReactions`, which every attack roll with a weapon passes.
    */
   attackSettled?: <T extends Bearing>(args: { attacker: Bearing & { id: string }; target: T; hit: boolean }) => T
+  /** What the attacker's class leaves on the attacker when they score a Critical Hit (Champion Remarkable Athlete). */
+  onCriticalHit?: <T extends Bearing & { id: string }>(attacker: T) => T
+  /** Whether a class feature grants vertical-surface / Climb Speed movement (Monk Acrobatic Movement). */
+  climbSpeed?: (character: Roller) => boolean
+  /** Whether a class feature grants Swim Speed or liquid-surface crossing (Monk Acrobatic Movement, Warlock Gift of the Depths). */
+  swimSpeed?: (character: Roller) => boolean
   /**
    * A hero's Death Saving Throw as a feature changes it (Defy Death): Advantage on it, and the least die that counts as
    * a 20. Read in ./death `atRoundStart` and `deathSave`.
@@ -706,6 +712,12 @@ export type TurnEffectRule = {
   followsHalfSpeed?: true
   /** Its bearer makes no Opportunity Attacks while they bear it (./reactions `opportunityAttacks`). */
   barsOpportunityAttacks?: true
+  /** Its bearer provokes no Opportunity Attacks while moving this turn (Champion Remarkable Athlete post-crit move). */
+  disengages?: true
+  /** Grants Dash (doubled Speed) on this turn (Monk Open Hand Fleet Step). */
+  dashes?: true
+  /** Grants an extra half-Speed movement allowance this turn (Champion Remarkable Athlete post-crit move). */
+  extraHalfSpeed?: true
 }
 
 /** A check of the hero's own that failed, and what may still save it. `after` is what saving it spends. */
@@ -807,6 +819,9 @@ export const classMastery = (character: Roller, weaponId: string, choices: Reado
 /** The one an attack roll was made against, as the attacker's class features leave them once it hit or missed. */
 export const settledByClasses = <T extends Bearing>(attacker: Bearing & { id: string }, target: T, hit: boolean): T =>
   attacker.sheet ? classes().reduce((now, rules) => rules.attackSettled?.({ attacker, target: now, hit }) ?? now, target) : target
+/** The attacker after class features answer a Critical Hit they just scored (Champion Remarkable Athlete). */
+export const criticalHitByClasses = <T extends Bearing & { id: string }>(attacker: T): T =>
+  attacker.sheet ? classes().reduce((now, rules) => rules.onCriticalHit?.(now) ?? now, attacker) : attacker
 /** Advantage a hero's class gives their Death Saving Throw, and the least die that counts as a 20 (20 where none lowers it). */
 export function classDeathSave(character: Roller): { modes: ModeSource[]; twentyFrom: number } {
   const found = character.sheet ? classes().flatMap((rules) => rules.deathSave?.(character) ?? []) : []
@@ -822,6 +837,10 @@ registerDowned((args) => afterDowned(args as unknown as Parameters<typeof afterD
 registerConcentrationKept((character, spellId) => classKeepsConcentration(character as Roller, spellId))
 // And ./space `speedOf` the Speed a feature gives (Dragon Wings).
 registerSpeed((character) => classSpeed(character as Roller))
+registerClassMovement({
+  climb: (character) => classClimbSpeed(character as Roller),
+  swim: (character) => classSwimSpeed(character as Roller),
+})
 /** The least the total of a hero's own check or save counts as by their class, or none. */
 export const classTotalFloor = (character: Roller, check: Check): number | undefined =>
   character.sheet ? classes().reduce<number | undefined>((most, rules) => Math.max(most ?? 0, rules.totalFloor?.(character, check) ?? 0) || undefined, undefined) : undefined
@@ -1025,6 +1044,8 @@ export function classSpellDamageRolled(args: Parameters<NonNullable<ClassRules["
 /** The most Speed a hero's class features give them over the floor for now, or none. */
 export const classSpeed = (character: Roller): number | undefined =>
   character.sheet ? classes().reduce<number | undefined>((most, rules) => Math.max(most ?? 0, rules.speed?.(character) ?? 0) || undefined, undefined) : undefined
+export const classClimbSpeed = (character: Roller): boolean => !!character.sheet && classes().some((rules) => rules.climbSpeed?.(character))
+export const classSwimSpeed = (character: Roller): boolean => !!character.sheet && classes().some((rules) => rules.swimSpeed?.(character))
 /** Those a hero's class spares of the ones their own spell takes, with the feature's name, or none (Sculpt Spells). */
 export const classSpellSpares = (args: Parameters<NonNullable<ClassRules["spellSpares"]>>[0]): { ids: readonly string[]; name: string } | undefined =>
   args.caster.sheet ? classes().reduce<{ ids: readonly string[]; name: string } | undefined>((found, rules) => found ?? rules.spellSpares?.(args), undefined) : undefined

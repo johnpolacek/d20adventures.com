@@ -32,9 +32,8 @@ import type { SpellEffect, TurnEffect } from "../turn-effect"
  *
  * Martial Arts (level 1), while the Monk wears no armor and holds no Shield: an Unarmed Strike or a Monk weapon (a
  * Simple Melee weapon, or a Martial Melee weapon with the Light property) rolls the Martial Arts die in place of its
- * own when that is better, and uses Dexterity in place of Strength when that is higher. The engine holds no hands, so
- * the weapon attacked with is taken to be the one wielded. A Bonus Unarmed Strike follows the turn's attack. The
- * engine has no Grapple or Shove, so their save DC is not read.
+ * own when that is better, and uses Dexterity in place of Strength when that is higher (including for Unarmed Strike
+ * Grapple and Shove DCs in ../hit-riders `strengthAndProficiency`). A Bonus Unarmed Strike follows the turn's attack.
  * Monk's Focus (level 2): Focus Points are the feature's uses, back on a Short or Long Rest (../rest). Flurry of Blows
  * spends one on two Unarmed Strikes after the turn's attack. Patient Defense is a Disengage, or with a point a Disengage
  * and a Dodge. Step of the Wind is a Dash, or with a point a Dash and a Disengage, and doubles jump distance for the turn (../jump).
@@ -55,7 +54,8 @@ import type { SpellEffect, TurnEffect } from "../turn-effect"
  * more.
  * Evasion (level 7): a Dexterity save for half damage takes none on a success and half on a failure, while the Monk is
  * not Incapacitated (../save-rules).
- * Acrobatic Movement (level 9) is told: the floor holds no liquid and no wall a creature can move along.
+ * Acrobatic Movement (level 9): while unarmored with no Shield, grants vertical-surface climbing (`climbSpeed`) and
+ * liquid-surface crossing (`swimSpeed` / `swimsFree`) on the hero's turn.
  * Heightened Focus (level 10): Flurry of Blows makes three Unarmed Strikes, and Patient Defense with a Focus Point gives
  * Temporary Hit Points of two rolls of the Martial Arts die. Step of the Wind's willing creature carried along is told:
  * a move takes the one who moves.
@@ -74,8 +74,8 @@ import type { SpellEffect, TurnEffect } from "../turn-effect"
  * Attacks), Topple (a Dexterity save or Prone) or Push (a Strength save or pushed 15 feet straight away, as far as the
  * first solid thing on the floor, and the full 15 feet).
  * Wholeness of Body (level 6): a Bonus Action to regain the Martial Arts die plus the Wisdom modifier, at least 1.
- * Fleet Step (level 11) is told: the read takes one Bonus Action a turn and settles the move by it, so a Step of the
- * Wind beside another has no place to go.
+ * Fleet Step (level 11): taking any Bonus Action other than Step of the Wind immediately grants Step of the Wind
+ * (Dash via the `"dashed"` turn effect) on that turn as well.
  * Quivering Palm (level 17): an Unarmed Strike that hits may spend 4 Focus Points to set the vibrations, kept on the
  * Monk with who bears them, and a new one ends the old. Ending them is the turn's action: a Constitution save against
  * the Focus DC, 10d12 Force damage and half on a success. Their days are counted in rounds, 14,400 a day, and they end
@@ -85,9 +85,22 @@ import type { SpellEffect, TurnEffect } from "../turn-effect"
 
 const FOCUS = "monk-monks-focus"
 const HEIGHTENED = "monk-heightened-focus"
+const ACROBATIC = "monk-acrobatic-movement"
+const FLEET_STEP = "warrior-of-the-open-hand-fleet-step"
 const WHOLENESS = "warrior-of-the-open-hand-wholeness-of-body"
 const PALM = "warrior-of-the-open-hand-quivering-palm"
 const SUPERIOR = "monk-superior-defense"
+
+// Fleet Step (Open Hand, level 11): taking any Bonus Action other than Step of the Wind immediately grants Step of the Wind (Dash).
+const withFleetStep = <T extends Featured>(characters: readonly T[], actor: T): { characters: T[]; suffix: string } => {
+  if (!hasFeature(actor, FLEET_STEP)) return { characters: [...characters], suffix: "" }
+  return {
+    characters: characters.map((character) =>
+      character.id === actor.id ? (withTurnEffect(character as Featured & { turnEffects?: readonly TurnEffect[] }, "fleet-step", actor.id) as T) : character
+    ),
+    suffix: " Fleet Step also grants Step of the Wind (Dash).",
+  }
+}
 
 /** A Monk's Martial Arts die at their level, by the class table's column: "1d6", and "1d8" from level 5. */
 export const martialArtsDie = (sheet: Sheet): string | undefined => (classById.get(sheet.class)?.levels[sheet.level - 1] as Record<string, unknown> | undefined)?.martialArts as string | undefined
@@ -182,14 +195,17 @@ const flurry = (technique?: Technique): BonusActionRule =>
     spends: true,
     follow: technique ? `flurry-${technique}` : "flurry",
     ...(technique ? { offer: (character: Roller) => hasFeature(character, "warrior-of-the-open-hand-open-hand-technique") } : {}),
-    use: ({ characters, actor, action }) => ({
-      characters: spendFocus(characters, actor),
-      use: {
-        feature: action.id,
-        name: "Flurry of Blows",
-        fact: `${actor.name} spends a Focus Point on Flurry of Blows: ${hasFeature(actor, HEIGHTENED) ? "three" : "two"} Unarmed Strikes after the attack.`,
-      },
-    }),
+    use: ({ characters, actor, action }) => {
+      const fleet = withFleetStep(spendFocus(characters, actor), actor)
+      return {
+        characters: fleet.characters,
+        use: {
+          feature: action.id,
+          name: "Flurry of Blows",
+          fact: `${actor.name} spends a Focus Point on Flurry of Blows: ${hasFeature(actor, HEIGHTENED) ? "three" : "two"} Unarmed Strikes after the attack.${fleet.suffix}`,
+        },
+      }
+    },
   })
 
 /**
@@ -466,7 +482,10 @@ export const monk: ClassRules = {
       offer: unarmored,
       follow: "martial-arts",
       note: "martial-arts-strike is one Unarmed Strike after the turn's attack, and goes only with an attack.",
-      use: ({ characters, actor, action }) => ({ characters, use: { feature: action.id, name: "Martial Arts", fact: `${actor.name} makes an Unarmed Strike as a Bonus Action after the attack.` } }),
+      use: ({ characters, actor, action }) => {
+        const fleet = withFleetStep(characters, actor)
+        return { characters: fleet.characters, use: { feature: action.id, name: "Martial Arts", fact: `${actor.name} makes an Unarmed Strike as a Bonus Action after the attack.${fleet.suffix}` } }
+      },
     },
     flurry(),
     flurry("addle"),
@@ -476,7 +495,10 @@ export const monk: ClassRules = {
       id: "patient-defense",
       name: "Patient Defense: Disengage",
       disengages: () => true,
-      use: ({ characters, actor, action }) => ({ characters, use: { feature: action.id, name: "Patient Defense", fact: `${actor.name} takes the Disengage action as a Bonus Action.` } }),
+      use: ({ characters, actor, action }) => {
+        const fleet = withFleetStep(characters, actor)
+        return { characters: fleet.characters, use: { feature: action.id, name: "Patient Defense", fact: `${actor.name} takes the Disengage action as a Bonus Action.${fleet.suffix}` } }
+      },
     }),
     focus({
       id: "patient-defense-focus",
@@ -491,14 +513,15 @@ export const monk: ClassRules = {
         const lift = first && second ? first.rolled + second.rolled : 0
         const held = (actor as Featured & { tempHitPoints?: number }).tempHitPoints ?? 0
         const guarded = lift > held ? dodged.map((character) => (character.id === actor.id ? { ...character, tempHitPoints: lift } : character)) : dodged
+        const fleet = withFleetStep(guarded, actor as (typeof guarded)[number])
         return {
-          characters: guarded,
+          characters: fleet.characters,
           use: {
             feature: action.id,
             name: "Patient Defense",
             fact: `${actor.name} spends a Focus Point on Patient Defense: the Disengage and the Dodge actions as a Bonus Action${
               lift ? `, and Heightened Focus gives ${lift} Temporary Hit Points${lift > held ? "" : `, no more than the ${held} they have`}` : ""
-            }.`,
+            }.${fleet.suffix}`,
           },
         }
       },
@@ -545,14 +568,18 @@ export const monk: ClassRules = {
         const amount = Math.max(1, thrown.rolled + wis)
         const healed = withHealing(withFeatureUsed(actor, WHOLENESS), amount)
         const now = hitPointsOf(healed)
+        const fleet = withFleetStep(
+          characters.map((character) => (character.id === actor.id ? healed : character)),
+          healed
+        )
         return {
-          characters: characters.map((character) => (character.id === actor.id ? healed : character)),
+          characters: fleet.characters,
           use: {
             feature: action.id,
             name: action.name,
             target: actor.id,
             harm: [{ target: actor.id, kind: "healing", dice: [thrown.rolled], sides: thrown.sides, bonus: wis, amount }],
-            fact: `${actor.name} uses Wholeness of Body and regains ${amount} hit points${now ? `, now ${now.current} of ${now.maximum}` : ""}.`,
+            fact: `${actor.name} uses Wholeness of Body and regains ${amount} hit points${now ? `, now ${now.current} of ${now.maximum}` : ""}.${fleet.suffix}`,
           },
         }
       },
@@ -750,6 +777,7 @@ export const monk: ClassRules = {
     // Addle lasts to the start of the target's next turn. The engine counts it to the round's end.
     { id: "addled", span: 1, words: () => "Addled", barsOpportunityAttacks: true },
     { id: "open-hand-pushed", span: 1, pushes: PUSH_FEET },
+    { id: "fleet-step", span: 1, words: () => "Fleet Step", dashes: true },
     { id: "step-of-the-wind", span: 1 },
   ],
   // Uncanny Metabolism, the first time Initiative is rolled with a Focus Point spent. Perfect Focus when it is not used.
@@ -779,4 +807,6 @@ export const monk: ClassRules = {
   resistances: (character) => (superiorDefenseOn(character as Guarded) && !isIncapacitated(character as Guarded) ? damageTypeIds.filter((type) => type !== "force") : []),
   saves: [disciplinedSurvivor],
   evasion: (character) => hasFeature(character, "monk-evasion"),
+  climbSpeed: (character) => hasFeature(character, ACROBATIC) && unarmored(character),
+  swimSpeed: (character) => hasFeature(character, ACROBATIC) && unarmored(character),
 }

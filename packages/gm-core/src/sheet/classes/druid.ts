@@ -52,8 +52,8 @@ import { formAtRoundStart, formBarsCasting, inWildShape, WILD_RESURGENCE, WILD_S
  * Wild Resurgence (level 5), its second part: once a Long Rest a use of Wild Shape gives a level 1 spell slot. The
  * engine takes it as a round of a fight begins, for a Druid in their own shape with no spell slot left and a use of
  * Wild Shape to spare: a Druid with slots left keeps the use for a form.
- * Wild Companion (level 2) is told only: Find Familiar's familiar is a creature the engine does not yet add to an
- * encounter (S13), so the spell is the game master's to tell, and so is a use spent on it.
+ * Wild Companion (level 2): a Magic action spending a use of Wild Shape or a spell slot to cast Find Familiar without
+ * Material components, summoning or shifting a Fey CR 0 Beast familiar that disappears on a Long Rest.
  *
  * Elemental Fury (level 7), the option kept on the sheet, and Improved Elemental Fury (level 15), which follows it:
  * - Potent Spellcasting: the Wisdom modifier added to the damage of a Druid cantrip, one of the Druid list's: on a spell
