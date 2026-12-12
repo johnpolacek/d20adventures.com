@@ -25,17 +25,18 @@ Goal: build one shared playtester core that powers both (1) an **in-app Creator 
 
 ### Layer 1 — Shared Playtester Core (`packages/gm-core/src/playtest/`)
 
-- **`personas.ts`**: Built-in playtester persona catalog (`faithful`, `munchkin`, `staller`, `sneak`), each defining:
-  - `id`, `name`, `tagline`, `goal`, `styleRules`, `defaultRolls` (dice strategy: e.g., `munchkin` forces low rolls `[2, 3, 1, 4, 5, 2]` to stress `FAILED_ROLL_RULE` and anti-sycophancy; `sneak` pairs high Stealth with low Perception), and `probeFocus` (which judge faults it hunts).
+- **`personas.ts`**: Built-in playtester persona catalog (`faithful`, `munchkin`, `staller`, `sneak`, `tactician`), each defining:
+  - `id`, `name`, `tagline`, `goal`, `styleRules`, `defaultRolls` (dice strategy: e.g., `munchkin` forces low rolls `[2, 3, 1, 4, 5, 2]` to stress `FAILED_ROLL_RULE` and anti-sycophancy; `sneak` pairs high Stealth with low Perception; `tactician` probes 5E mechanics & interactive environments — locks, traps, pickpocketing, destructible props, reactive surfaces, thrown objects, cover/lighting, and non-combat exits), and `probeFocus` (which judge faults it hunts).
   - `buildPlaytesterPrompt()` + `playtesterTurnSchema` (`{ action, line, intent, targetId, privateAction }`) and `decidePlaytesterTurn()` using `Llm["generateObject"]`.
 - **`report.ts`**: Unified deterministic + judge diagnostic report (`PlaytestReport`):
   - Pure deterministic detectors over `TurnRecord[]` + `RuntimeArtifacts` + `WorldState` + `StoryCleanStats`:
-    - `deadNpcViolations`, `repeats`, `pcLineHijacks`, `stageDrops`, `deadContinues`, `stalledEncounters` (encounters exceeding `roundBudget` or repeating without progress), `unvisitedEncounters`, `errors`, `flagsSet`, `ended`.
+    - `deadNpcViolations`, `repeats`, `pcLineHijacks`, `stageDrops`, `deadContinues`, `stalledEncounters` (encounters exceeding `roundBudget` or repeating without progress), `unappliedDamage`, `silentTurns`, `repeatedRefusals`, `unvisitedEncounters`, `errors`, `flagsSet`, `ended`.
   - Merges optional `scene-judge` findings per encounter (`EncounterReport`).
   - `triageFindings()`: deterministic + optional LLM root-cause classifier producing prioritized `TriagedFinding[]` with bucket (`engine-schema` | `adventure-content` | `gm-prompt` | `stage-camera`), severity (`blocker` | `major` | `minor`), encounter id, turn order, evidence quote, and concrete next action.
-- **`patch.ts`**: Safe encounter-authoring patch contract (`EncounterPatch`, `encounterPatchSchema`):
+- **`patch.ts` & `lib/wiki-adventures/encounter-markdown-patch.ts`**: Safe encounter-authoring patch contract (`EncounterPatch`, `encounterPatchSchema`):
   - Scoped strictly to one encounter's authored fields: `gmNotes` (replace or append note), `intro`, `roundBudget`, and per-NPC `npcUpdates` (`behavior`, `addLimits`, `removeLimits`, `silent`, `waits`, `proactive`).
   - `applyEncounterPatch(artifacts, patch)` returns a cloned `RuntimeArtifacts` + human-readable line diff summary (`PatchPreview`) without mutating inputs.
+  - `applyEncounterPatchToMarkdown()` / `writeValidatedEncounterPatch()` cleanly edits encounter `.md` frontmatter and sections via YAML AST without clobbering unrelated fields, validates through `lib/wiki-adventures` publish compilation, and fails closed / reverts on any compiler error or validation finding.
   - `buildEncounterFixPrompt()` + `proposeEncounterFix()` asks the model to draft a minimal `EncounterPatch` given an `EncounterReport` and the encounter's current authored data.
 
 ### Layer 2 — Persona CLI & Live Stage Drivers (`apps/desktop/scripts/`)
@@ -49,17 +50,14 @@ Goal: build one shared playtester core that powers both (1) an **in-app Creator 
 
 ### Layer 3 — Dev Autonomous Climb Loop (`apps/desktop/scripts/climb-loop.ts`)
 
-CLI: `pnpm --dir apps/desktop climb:loop --adventure <id> [--persona munchkin] [--rounds 3] [--budget 150000] [--max-calls 80] [--dry-run] [--worktree]`
+CLI: `pnpm --dir apps/desktop climb:loop --adventure <id> [--personas tactician,munchkin] [--rounds 3] [--budget 150000] [--max-calls 80] [--dry-run] [--worktree] [--apply-content] [--promote-probes] [--gate-holdout]`
 
 State machine (tested cleanly in `climb-loop.test.ts`):
-1. **Preflight & Isolation**: Validates repo state, optionally creates an isolated git worktree (`git worktree add`), initializes a per-run session ledger in `usage-gate.ts`, and checks token/call budget before each phase.
-2. **Discover**: Runs adaptive persona playtest(s) + deterministic diagnostics + `scene-judge` (optional / budget-gated) to produce a `PlaytestReport`.
-3. **Crystallize**: Converts confirmed failures into frozen regression specs (`crystallizeFailure()`):
-   - Single-turn ruling faults → candidate `check-probes.json` entry
-   - Multi-round scene/state faults → candidate `scene-probes.json` entry (referencing the saved `adventure.sqlite` turn right before the failing scene)
-   - Writes candidates into the run's artifact directory (and optionally into a `--write-probes` target file after `eval:check` validation).
-4. **Triage & Propose**: Ranks findings via `triageFindings()` (*Engine/Schema → Adventure Content → GM Prompt*). For `adventure-content` findings, proposes an `EncounterPatch` (and markdown diff if source files exist); for `engine-schema` or `gm-prompt` findings, emits a structured patch brief + regression probe so fixes never bypass human or test review.
-5. **Gate**: Runs zero-call checks (`@d20/gm-core` tests, `eval:check`) + touched-probe multi-run gate (`--runs 3`, `alwaysFail==0,everyTime>=baseline`) + blind holdout check (`--suite holdout --blind`) before accepting any iteration.
+1. **Preflight & Isolation**: Validates repo state, optionally creates a bootstrapped light git worktree (`sh scripts/wt.sh create --light`), refuses `--apply-content` on `main`/`master`, initializes a per-run session ledger in `usage-gate.ts`, and checks token/call budget before each phase.
+2. **Discover**: Runs multi-persona adaptive playtests (`--personas <csv>`, aggregated into `AdventureClimbScorecard`) + deterministic diagnostics + `scene-judge` (optional / budget-gated) to produce `PlaytestReport`s.
+3. **Crystallize & Promote**: Converts confirmed failures into frozen regression specs (`crystallizeFailures()`, deduplicated per encounter, skipping `runtime-error`/`judge-error`/empty `step-limit`), writes candidates to the artifact directory, and with `--promote-probes` validates via `eval:check` (fail-closed revert) before persisting to `scene-probes.json` / `check-probes.json`.
+4. **Triage, Patch & Seeded Keep/Revert**: Ranks findings via `triageFindings()` (*Engine/Schema → Adventure Content → GM Prompt*). With `--apply-content`, applies `adventure-content` patches to source `.md` files (compile-validated), runs a cheap targeted single-encounter retest seeded from the saved `adventure.sqlite` turn right before that encounter, and keeps the patch only if the encounter score strictly improves with zero new blockers/off-rails/compiler errors (otherwise reverts immediately and logs why). For `engine-schema` or `gm-prompt` findings, emits a structured patch brief + regression probe.
+5. **Gate**: Runs zero-call checks (`@d20/gm-core` tests, `eval:check`) and optionally `--gate-holdout` (`check:probe --suite holdout --blind --yes`) without ever inspecting holdout files.
 6. **Stop Rules**: Stops cleanly when (a) zero blockers/off-rails remain, (b) budget/call cap is reached, (c) `--rounds` limit is reached, or (d) 2 consecutive rounds fail to improve the scorecard. Writes `climb-report.md` and `climb-state.json`.
 
 ### Layer 4 — In-App Creator Playtester (`apps/desktop/runtime/playtest.ts` + `apps/desktop/src/playtest-page.tsx`)
@@ -74,7 +72,7 @@ State machine (tested cleanly in `climb-loop.test.ts`):
   - **`playtestRetestEncounter`**: Seeds a scratch `LocalStore` from the saved `adventure.sqlite` right before the patched encounter (same mechanics as `scene-probe.ts`), replays only that encounter (default 3–4 rounds) with the same persona against the freshly patched creator pack, and returns a before/after encounter comparison.
 - **Desktop UI (`apps/desktop/src/playtest-page.tsx`)**:
   - Accessible from `AppHeader` as **Playtest** (`Page = "adventures" | "characters" | "hosting" | "playtest"`), using the desktop app's **Stage & Game UI** dark surface, `@d20/ui` primitives (`Button`, `Chip`, `SectionDivider`, `cardVariants`, `Presence`, `Heading`), and `@d20/ui/pen-icons` only (matching `DESIGN.md`).
-  - Left/top controls: Adventure picker (marking local `creator/` packs), Persona cards (Faithful / Munchkin / Staller / Sneak), Max turns & judge toggle, Run Playtest button (with clear usage notice + steady loading state).
+  - Left/top controls: Adventure picker (marking local `creator/` packs), Persona cards (Faithful / Munchkin / Staller / Sneak / Tactician), Max turns & judge toggle, Run Playtest button (with clear usage notice + steady loading state).
   - Results view: Run summary metrics (`ended`, `rounds`, `deadNpcViolations`, `pcLineHijacks`, `stageDrops`, `repeats`, `offRails`), encounter-by-encounter accordion with transcript + triaged findings, and for each finding: **Suggest Fix** → inline diff preview → **Apply & Re-test Encounter** → before/after verdict badge.
 
 ---
@@ -92,3 +90,15 @@ State machine (tested cleanly in `climb-loop.test.ts`):
    - `node packages/ui/scripts/check-imports.mjs`
    - `pnpm typecheck` (includes `icons:check` and `vercel:guard`)
    - `pnpm --dir apps/desktop prepare:runtime` (verifies `runtime.cjs` bundles cleanly)
+
+---
+
+## Shipped Status & Next Up (2026-12-12)
+
+- **Shipped:** Full closed-loop climb harness (`tactician`, deterministic fault detectors, YAML-AST source-markdown patcher + compiler validation, seeded keep/revert retests, `--promote-probes`, `--gate-holdout`, `--worktree` light-worktree bootstrap) — all unit-tested with mocked LLMs.
+- **Completed live climbs (3 of 4 Myr adventures):**
+  - `covert-cargo` (`tactician`) — fixed ward/trap & lantern/transition gaps in `the-shipment.md` and `the-transaction.md`; froze `covert-cargo-shipment-wards-check` and `covert-cargo-transaction-lantern-probe` (both 2/2 clean).
+  - `welcome-to-kordavos` (`tactician,munchkin`) — fixed solo Open Spotlight `scenePace` AI-companion inflation (`packages/gm-core/src/wiki-adventures/runtime-context.ts`), voluntary move skirting around static fire fixtures (`packages/gm-core/src/sheet/moves.ts`), and gate/front-of-line content gaps; froze `kordavos-gates-brazier-and-pace` and `kordavos-front-of-line-sigil-and-pace` (both 2/2 clean).
+  - `the-midnight-summons` (`tactician,munchkin`) — auto-improved `timely-rescue.md` (72 → 100 on seeded retest), fixed `pc-agency` bargaining rules in `meeting-at-the-stones.md`, fixed `runHeadlessLoop` final-step completion off-by-one (`apps/desktop/runtime/playtest.ts`); froze `summons-timely-rescue-demands` and `summons-stones-conditional-agency` (both 2/2 clean).
+- **Next up (when resuming climbs):**
+  - Run a closed-loop climb on **`the-road-to-kordavos`** (`tactician,munchkin`, 3 encounters) to bring Myr adventure coverage to **4/4**.

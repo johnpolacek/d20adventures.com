@@ -154,3 +154,63 @@ test("creator playtester runs headless, suggests/applies creator-only encounter 
     rmSync(data, { recursive: true, force: true })
   }
 })
+
+test("playtestRun reports completed when the final step transitions into the final encounter", async () => {
+  const data = mkdtempSync(join(tmpdir(), "d20-runtime-playtest-complete-"))
+  const adventureId = "the-midnight-summons"
+  // Clone the pack starting at meeting-at-the-stones (1 NPC + transition to final encounter preparing-for-the-city).
+  // With maxTurns=1 (maxSteps=3): step 0 reply, step 1 NPC turn, step 2 round-end transition on the exact last step.
+  const basePack = structuredClone(packs[adventureId])
+  basePack.artifacts.manifest.startEncounterId = "meeting-at-the-stones"
+  const customPacks: Packs = { ...packs, [adventureId]: basePack }
+
+  const makeLlm = ({ role }: { role: "gm" | "player" | "editor" | "judge" }): { llm: Llm; close: () => void } => {
+    if (role !== "gm") return { llm: mockLlmFor(role, "meeting-at-the-stones"), close: () => {} }
+    return {
+      llm: {
+        generateText: async () => ({ text: "Thalbern nods and sets out at dawn." }),
+        generateObject: async ({ schema }) => ({
+          object: firstFit(
+            schema,
+            { check: "none" },
+            {
+              nextEncounterId: "preparing-for-the-city",
+              beats: [{ kind: "narration", text: "Thalbern agrees to investigate the pier." }],
+              adventurePatch: {},
+            },
+            {
+              actionSummary: "Wollandora nods gravely and points down the river.",
+              beats: [{ kind: "narration", text: "Wollandora nods gravely." }],
+            },
+            { met: false, reason: "Not yet." },
+            { beats: [{ kind: "narration", text: "Wollandora nods gravely." }] },
+            { narrative: "Wollandora nods gravely." }
+          ),
+        }),
+      },
+      close: () => {},
+    }
+  }
+
+  try {
+    const ran = await playtestCommand(
+      {
+        kind: "playtestRun",
+        adventureId,
+        personaId: "faithful",
+        maxTurns: 1,
+        diceMode: "persona",
+        judge: false,
+      },
+      { data, bundled: customPacks, makeLlm }
+    )
+    assert.ok(ran.report)
+    assert.equal(ran.report.ended, "completed")
+    assert.equal(
+      ran.report.findings.some((f) => f.kind === "step-limit"),
+      false
+    )
+  } finally {
+    rmSync(data, { recursive: true, force: true })
+  }
+})
