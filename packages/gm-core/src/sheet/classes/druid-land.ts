@@ -6,6 +6,8 @@ import { isDead, isIncapacitated } from "../../utils/turn-actors"
 import type { BonusActionRule, Covered, Featured, Rested, RoundTurn, SpellsGiven } from "../class-rules"
 import { LAND_CHOICE } from "../derive"
 import { hasFeature } from "../feature-rules"
+import { classLevelOf, multiclassSpellSlots } from "../multiclass"
+import { PACT_LONG_REST_SPENT, pactSlotsSpent } from "../spells"
 import { sameSide } from "../sides"
 import { type Point, placedOf, within } from "../space"
 import type { Cast } from "../spells"
@@ -66,7 +68,7 @@ export function wardType(character: Rested): DamageTypeId | undefined {
 /** The land's spells of level 1 or higher the Druid has prepared by Circle of the Land Spells at their level. */
 function landSpells(character: Rested): string[] {
   const land = landOf(character)
-  const level = character.sheet?.level ?? 0
+  const level = character.sheet ? classLevelOf(character.sheet, "druid") : 0
   return (subclassById.get("circle-of-the-land")?.alwaysPrepared ?? [])
     .filter((entry) => entry.land === land && entry.level <= level)
     .flatMap((entry) => entry.spells)
@@ -83,14 +85,25 @@ export const naturalRecoveryCasts = (character: Rested): SpellsGiven[] =>
 export function naturalRecoveryRest<T extends Rested>(character: T): { character: T; facts: string[] } {
   const sheet = character.sheet
   if (!sheet || !hasFeature(character, NATURAL_RECOVERY) || (character.featureUses?.[NATURAL_SLOTS] ?? 0) > 0) return { character, facts: [] }
-  const recovered = recoverableSlots(character.spellSlots, Math.ceil(sheet.level / 2))
+  const druidLevel = classLevelOf(sheet, "druid")
+  if (druidLevel < 1) return { character, facts: [] }
+  const pact = multiclassSpellSlots(sheet).pact
+  const spent = (character.spellSlots ?? []).map((used, index) => (pact && index + 1 === pact.level ? Math.max(0, used - pactSlotsSpent(character)) : used))
+  const recovered = recoverableSlots(spent, Math.ceil(druidLevel / 2))
   if (!recovered.length) return { character, facts: [] }
   const spellSlots = (character.spellSlots ?? []).map((used, index) => used - (recovered[index] ?? 0))
+  const pactRecovered = pact ? (recovered[pact.level - 1] ?? 0) : 0
+  const featureUses: Record<string, number> = { ...character.featureUses, [NATURAL_SLOTS]: 1 }
+  if (pactRecovered > 0 && featureUses[PACT_LONG_REST_SPENT]) {
+    const nextLr = featureUses[PACT_LONG_REST_SPENT] - pactRecovered
+    if (nextLr > 0) featureUses[PACT_LONG_REST_SPENT] = nextLr
+    else delete featureUses[PACT_LONG_REST_SPENT]
+  }
   const { spellSlots: _, ...rest } = character
   const words = recovered.flatMap((count, index) => (count ? [`${count} level ${index + 1}`] : [])).join(" and ")
   const count = recovered.reduce((sum, taken) => sum + taken, 0)
   return {
-    character: { ...rest, featureUses: { ...character.featureUses, [NATURAL_SLOTS]: 1 }, ...(spellSlots.some((used) => used > 0) ? { spellSlots } : {}) } as unknown as T,
+    character: { ...rest, featureUses, ...(spellSlots.some((used) => used > 0) ? { spellSlots } : {}) } as unknown as T,
     facts: [`${character.name ?? "The Druid"} uses Natural Recovery and recovers ${words} spell ${count === 1 ? "slot" : "slots"}.`],
   }
 }

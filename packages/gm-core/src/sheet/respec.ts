@@ -10,6 +10,7 @@ import {
   heroRecord,
 } from "./create"
 import { deriveSheet, sheetProblems } from "./derive"
+import { attunementLimitOf } from "./items"
 import { type LevelUpChoices, levelUp } from "./level-up"
 import { autoChoices, levelUpChoicesSchema } from "./milestone"
 import type { OwnedItem, PackEntry, Sheet } from "./sheet"
@@ -56,20 +57,26 @@ function preservedPack(current: Sheet, rebuilt: Sheet): PackEntry[] | undefined 
   return pack.length ? pack : undefined
 }
 
-// Keep every owned magic item. If a class change broke an item's attunement requirement (e.g. Spellcaster -> Barbarian),
-// un-attune only the incompatible item(s) so the hero keeps their loot and the sheet remains rules-legal.
+// Keep every owned magic item. If a class change broke an item's attunement requirement (e.g. Spellcaster -> Barbarian)
+// or lowered the hero's attunement limit (e.g. Thief 13+ Use Magic Device 4 -> 3), un-attune only the incompatible or
+// excess item(s) so the hero keeps their loot and the sheet remains rules-legal.
 function preservedItems(current: Sheet, rebuiltBase: Sheet): OwnedItem[] | undefined {
   if (!current.items?.length) return undefined
   const items: OwnedItem[] = current.items.map((item) => structuredClone(item))
   const check = sheetProblems({ ...rebuiltBase, items })
   if (!check.length) return items
-  // Try un-attuning individual attuned items that cause attunement problems after a class change.
+  // 1. Un-attune individual attuned items that cause attunement problems after a class change.
+  const limit = attunementLimitOf(rebuiltBase)
+  let attunedCount = 0
   const adjusted = items.map((item) => {
     if (!item.attuned) return item
     const singleProblems = sheetProblems({ ...rebuiltBase, items: [item] })
-    if (!singleProblems.length) return item
-    const { attuned: _drop, ...unattuned } = item
-    return unattuned
+    if (singleProblems.length || attunedCount >= limit) {
+      const { attuned: _drop, ...unattuned } = item
+      return unattuned
+    }
+    attunedCount += 1
+    return item
   })
   return adjusted
 }

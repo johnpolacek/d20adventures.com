@@ -6,6 +6,7 @@ import type { CheckResult, Roller } from "./check"
 import { auraRules, classEvasion, type SaveRule, saveRules } from "./class-rules"
 import { immuneTo } from "./conditions"
 import { hasFeature, withFeatureUsed } from "./feature-rules"
+import { classLevelOf } from "./multiclass"
 import { HEROIC_INSPIRATION, withoutHeroicInspiration } from "./heroic-inspiration"
 import { registerSaveAnswers } from "./late-rules"
 import { legendaryResistanceWords, type SaveStakes, spendsLegendaryResistance, withLegendaryResistanceSpent } from "./legendary-resistance"
@@ -180,7 +181,7 @@ export function auraReach(bearer: Roller, feature: string): number | undefined {
   const entry = classFeatureById.get(feature)
   const size = entry?.area?.size
   if (size === undefined) return undefined
-  const level = bearer.sheet?.level ?? 0
+  const level = bearer.sheet && entry ? classLevelOf(bearer.sheet, entry.class) : 0
   return (entry?.areaSizeByLevel ?? []).filter((step) => step.level <= level).at(-1)?.size ?? size
 }
 

@@ -7,6 +7,7 @@ import type { Roller } from "../check"
 import type { BonusActionRule, Featured } from "../class-rules"
 import { deriveSheet, pickOptions, sheetProblems } from "../derive"
 import { hasFeature, usedThisTurn, usesLeft, withFeatureUsed, withUsedThisTurn } from "../feature-rules"
+import { classLevelOf } from "../multiclass"
 import { shapeOf } from "../shape"
 import type { Sheet } from "../sheet"
 import { slotsLeft, withCastSpent } from "../spells"
@@ -88,7 +89,7 @@ export function withoutShape<T extends { shape?: Shape }>(character: T): T {
 // A Druid taking a form: a use spent, the shape kept with its hours, and the Druid level in Temporary Hit Points
 // where they hold fewer.
 function shifted<T extends Shifter>(actor: T, form: string): T {
-  const level = actor.sheet?.level ?? 1
+  const level = actor.sheet ? classLevelOf(actor.sheet, "druid") : 1
   const spent = withWildShapeSpent(actor)
   return { ...spent, shape: { form, hours: formHours(level) }, tempHitPoints: Math.max(actor.tempHitPoints ?? 0, level) }
 }
@@ -118,13 +119,13 @@ export const wildShapeActions: BonusActionRule[] = [
       offer: (character) => knownForms(character).includes(beast.id) && character.shape?.form !== beast.id,
       buys: (character) => wildShapeUse(character as Druid)?.slot,
       // An attack read beside it is made in the form.
-      becomes: (character) => ({ ...character, shape: { form: beast.id, hours: formHours(character.sheet?.level ?? 1) } }),
+      becomes: (character) => ({ ...character, shape: { form: beast.id, hours: formHours(character.sheet ? classLevelOf(character.sheet, "druid") : 1) } }),
       use: ({ characters, actor, action }) => {
         const was = actor as Shifter
         const paid = wildShapeUse(was)
         if (!paid || !knownForms(was).includes(beast.id)) return { characters }
         const now = shifted(was, beast.id)
-        const level = was.sheet?.level ?? 1
+        const level = was.sheet ? classLevelOf(was.sheet, "druid") : 1
         const hours = formHours(level)
         const from = was.shape ? monsterById.get(was.shape.form)?.name : undefined
         return {
@@ -169,7 +170,8 @@ export function wildShapeSwapOptions(sheet: Sheet): { known: string[]; eligible:
   const feature = classFeatureById.get(WILD_SHAPE)
   if (!feature || !deriveSheet(sheet).classFeatures.includes(WILD_SHAPE)) return { known: [], eligible: [] }
   const known = (sheet.featurePicks?.[WILD_SHAPE] ?? []).map((pick) => pick.option)
-  const eligible = pickOptions(feature, sheet.level, sheet)
+  const druidLevel = classLevelOf(sheet, "druid")
+  const eligible = pickOptions(feature, druidLevel, sheet)
     .map((option) => option.id)
     .filter((id) => !known.includes(id))
   return { known, eligible }
@@ -186,8 +188,9 @@ export function swapWildShapeForm(sheet: Sheet, out: string, into: string): { sh
   const label = (id: string) => monsterById.get(id)?.name ?? id
   if (!picks.some((pick) => pick.option === out)) return { problem: `${label(out)} is not one of the Druid's known Wild Shape forms.` }
   if (picks.some((pick) => pick.option === into)) return { problem: `${label(into)} is already a known Wild Shape form.` }
-  const allowed = pickOptions(feature, sheet.level, sheet).map((option) => option.id)
-  if (!allowed.includes(into)) return { problem: `${label(into)} is not an eligible Wild Shape form at level ${sheet.level}.` }
+  const druidLevel = classLevelOf(sheet, "druid")
+  const allowed = pickOptions(feature, druidLevel, sheet).map((option) => option.id)
+  if (!allowed.includes(into)) return { problem: `${label(into)} is not an eligible Wild Shape form at level ${druidLevel}.` }
   const swapped: Sheet = {
     ...sheet,
     featurePicks: {

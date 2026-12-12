@@ -8,6 +8,7 @@ import type { Roller } from "../check"
 import type { BonusActionRule, CastChoice, CastInput, ChoiceCast, ClassRules, Featured, Lasting, Rested } from "../class-rules"
 import { deriveSheet } from "../derive"
 import { featureUseCount, hasFeature, usedThisTurn, usesLeft, withFeatureUsed, withUsedThisTurn } from "../feature-rules"
+import { classLevelOf } from "../multiclass"
 import { areEnemies, sameSide } from "../sides"
 import { withSpellEffect } from "../spell-effects"
 import { type Cast, type Castee, conditionSpanOf, slotsLeft, spellLabel, spellsOf, withCastSpent } from "../spells"
@@ -175,8 +176,9 @@ const savedAtCast = (spell: Spell): boolean =>
   !(spell.range.area && spell.duration.kind !== "instantaneous") &&
   ![...(spell.damage ?? []), ...(spell.conditions ?? [])].some((entry) => "timing" in entry && entry.timing)
 
-// A Sorcerer spell: one their class casts, not one a feat gave them.
-const ownSpell = (character: Rested, spell: Spell): boolean => spellsOf(character).some((known) => known.spell.id === spell.id && !known.ability)
+// A Sorcerer spell: one granted by the Sorcerer class, not another class or a feat.
+const ownSpell = (character: Rested, spell: Spell): boolean =>
+  spellsOf(character).some((known) => known.spell.id === spell.id && (known.sourceClass === "sorcerer" || (!known.sourceClass && !known.ability)))
 
 // A spell's duration in minutes, where it is timed: none for one that is instantaneous, until dispelled or special.
 const minutesOf = (spell: Spell): number => {
@@ -483,11 +485,11 @@ const createSlot = (level: number): BonusActionRule => ({
   note: "font-of-magic-slot-N turns Sorcery Points into a spell slot of level N, which lasts until a Long Rest, when the player's words call for it. The count beside each is the Sorcery Points left.",
   offer: (character) => {
     const row = slotCreation().find((entry) => entry.slotLevel === level)
-    return !!row && !!character.sheet && character.sheet.level >= row.minLevel && usesLeft(character as Rested, FONT) >= row.cost
+    return !!row && !!character.sheet && classLevelOf(character.sheet, "sorcerer") >= row.minLevel && usesLeft(character as Rested, FONT) >= row.cost
   },
   use: ({ characters, actor, action }) => {
     const row = slotCreation().find((entry) => entry.slotLevel === level)
-    if (!row || !actor.sheet || actor.sheet.level < row.minLevel || usesLeft(actor, FONT) < row.cost) return { characters }
+    if (!row || !actor.sheet || classLevelOf(actor.sheet, "sorcerer") < row.minLevel || usesLeft(actor, FONT) < row.cost) return { characters }
     const spent = withPointsSpent(actor, row.cost)
     const made = { ...spent, featureUses: { ...spent.featureUses, [createdSlotKey(level)]: (spent.featureUses?.[createdSlotKey(level)] ?? 0) + 1 } }
     return {
@@ -752,7 +754,7 @@ export const sorcerer: ClassRules = {
     const sheet = character.sheet
     const spent = character.featureUses?.[FONT] ?? 0
     if (!sheet || !hasFeature(character, RESTORATION) || usesLeft(character, RESTORATION) < 1 || spent < 1) return { character, facts: [] }
-    const back = Math.min(spent, Math.floor(sheet.level / 2))
+    const back = Math.min(spent, Math.floor(classLevelOf(sheet, "sorcerer") / 2))
     const restored = withFeatureUsed(withPointsSpent(character, -back), RESTORATION)
     return {
       character: restored,

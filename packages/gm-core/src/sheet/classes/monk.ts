@@ -14,6 +14,7 @@ import { withCondition, withoutCondition } from "../conditions"
 import { afterHarm, withDamage, withHealing } from "../death"
 import { deriveSheet } from "../derive"
 import { hasFeature, usedThisTurn, usesLeft, withFeatureUsed } from "../feature-rules"
+import { classLevelOf } from "../multiclass"
 import type { Harm } from "../harm"
 import { hitPointsOf } from "../hit-points"
 import { withLegendaryResistanceSpent } from "../legendary-resistance"
@@ -102,8 +103,11 @@ const withFleetStep = <T extends Featured>(characters: readonly T[], actor: T): 
   }
 }
 
-/** A Monk's Martial Arts die at their level, by the class table's column: "1d6", and "1d8" from level 5. */
-export const martialArtsDie = (sheet: Sheet): string | undefined => (classById.get(sheet.class)?.levels[sheet.level - 1] as Record<string, unknown> | undefined)?.martialArts as string | undefined
+/** A Monk's Martial Arts die at their Monk class level, by the class table's column: "1d6", and "1d8" from level 5. */
+export const martialArtsDie = (sheet: Sheet): string | undefined => {
+  const level = classLevelOf(sheet, "monk")
+  return level > 0 ? ((classById.get("monk")?.levels[level - 1] as Record<string, unknown> | undefined)?.martialArts as string | undefined) : undefined
+}
 
 /** The Difficulty Class of a save against a Monk's Focus feature: 8, the Wisdom modifier and the Proficiency Bonus. */
 export function focusSaveDc(sheet: Sheet): number {
@@ -658,7 +662,7 @@ export const monk: ClassRules = {
         // Deflect Energy: any damage type, not just Bludgeoning, Piercing or Slashing.
         if (!hasFeature(target, "monk-deflect-energy") && !types.some((type) => DEFLECTED.includes(type))) return undefined
         const { sides } = parseDice(classFeatureById.get("monk-deflect-attacks")?.dice ?? "1d10")
-        const added = deriveSheet(sheet).abilityModifiers.dex + sheet.level
+        const added = deriveSheet(sheet).abilityModifiers.dex + classLevelOf(sheet, "monk")
         if (!ask(true, `${hit} It deals ${taken} damage. Deflect Attacks would cut it by 1d${sides} + ${added}.`)) return undefined
         const rolled = roll(sides)
         if (!Number.isInteger(rolled) || rolled < 1 || rolled > sides) throw new Error(`${rolled} is not a d${sides} roll.`)
@@ -758,7 +762,7 @@ export const monk: ClassRules = {
   attackRolled: (attacker, target, made) => {
     const monk = attacker as typeof attacker & { featureUses?: Record<string, number>; spellEffects?: readonly SpellEffect[] }
     if (!made || made.dealt < 1 || !target.id || !monk.sheet || !palmSets(monk, made.attack.weapon, made.attack.choices)) return attacker
-    const effect: SpellEffect = { spell: PALM, by: monk.id ?? "", choice: target.id, turns: DAY_ROUNDS * monk.sheet.level }
+    const effect: SpellEffect = { spell: PALM, by: monk.id ?? "", choice: target.id, turns: DAY_ROUNDS * classLevelOf(monk.sheet, "monk") }
     const kept = withoutVibrations(withFocusSpent(monk, PALM_COST))
     return { ...kept, spellEffects: [...(kept.spellEffects ?? []), effect] }
   },
@@ -789,7 +793,7 @@ export const monk: ClassRules = {
       const thrown = martialRoll(sheet, roll)
       const { [FOCUS]: _, ...uses } = character.featureUses
       const restored = { ...character, featureUses: { ...uses, "monk-uncanny-metabolism": 1 } }
-      return withHealing(restored as typeof restored & { type: string }, (thrown?.rolled ?? 0) + sheet.level)
+      return withHealing(restored as typeof restored & { type: string }, (thrown?.rolled ?? 0) + classLevelOf(sheet, "monk"))
     }
     // "you regain expended Focus Points until you have 4 if you have 3 or fewer"
     const left = usesLeft(character, FOCUS)

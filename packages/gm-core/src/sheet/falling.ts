@@ -5,6 +5,7 @@ import { type Afflicted, withCondition } from "./conditions"
 import { afterHarm, type DeathRules, withDamage } from "./death"
 import { extinguish, isBurning } from "./environmental-hazards"
 import { hasFeature } from "./feature-rules"
+import { classLevelOf } from "./multiclass"
 import type { ConditionChange, Harm } from "./harm"
 import { itemBlocksFallDamage } from "./item-effects"
 import { type Ask, canReact, featherFallReactions, type ReactionTaken, withReaction } from "./reactions"
@@ -60,7 +61,7 @@ export const fallingDiceCount = (feet: number): number => Math.min(MAX_FALL_DICE
 /** Maximum falling damage Monk's Slow Fall (level 4+) reduces as a Reaction: 5 × Monk level. */
 export function slowFallReduction(character: Pick<Faller, "sheet">): number {
   if (!character.sheet || !hasFeature(character, "monk-slow-fall")) return 0
-  return 5 * character.sheet.level
+  return 5 * classLevelOf(character.sheet, "monk")
 }
 
 const ATHLETICS: Check = { kind: "skill", skill: "athletics" }

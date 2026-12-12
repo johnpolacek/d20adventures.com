@@ -13,7 +13,8 @@ import { CONDITION_SPANS } from "../condition-entry"
 import { withCondition } from "../conditions"
 import { revived, withDamage, withHealing } from "../death"
 import { deriveSheet, trainedWith } from "../derive"
-import { featureUseCount, hasFeature, usedThisTurn, usesLeft, withFeatureUsed, withUsedThisTurn } from "../feature-rules"
+import { attacksPerAction, featureUseCount, hasFeature, usedThisTurn, usesLeft, withFeatureUsed, withUsedThisTurn } from "../feature-rules"
+import { classLevelOf } from "../multiclass"
 import { shovedTo } from "../floor-areas"
 import type { Harm } from "../harm"
 import { hitPointsOf } from "../hit-points"
@@ -232,7 +233,8 @@ export function hurled<T extends Castee>(warlock: Roller & { id: string }, targe
   const fiend = !!kind && (feature?.damage?.notCreatureTypes ?? ["fiend"]).includes(kind)
   const dice = feature?.damage?.dice ?? "8d10"
   const rolled = fiend ? undefined : rollDamage([{ dice, type: "psychic" }], roll)
-  const dc = spellcastingOf(warlock)?.saveDc ?? 10
+  const cast = spellcastingOf(warlock)
+  const dc = cast?.byClass?.warlock?.saveDc ?? cast?.saveDc ?? 10
   const stakes = { conditions: ["incapacitated" as const], ...(rolled ? { damage: rolled.total } : {}) }
   const save = rollSave({ target, ability: "cha", dc, d20, roll, characters: [target], stakes, against: ["incapacitated"], spell: false })
   if (save.legendary) return { target: withLegendaryResistanceSpent(target), save, taken: 0, given: false, legendary: true }
@@ -287,11 +289,13 @@ const hurlCast: CastChoice = {
 }
 
 // The pact weapon's next attack of the Attack action, at the one just attacked where it still can be, else the nearest
-// enemy in reach: Thirsting Blade's second attack, and Devouring Blade's third.
-const pactFollow = (key: FollowKey, option: string): FollowRule => ({
+// enemy in reach: Thirsting Blade's second attack, and Devouring Blade's third. Per SRD 5.2.1 p. 25, Extra Attack and
+// Thirsting Blade do not stack: Thirsting Blade only adds a 2nd attack when Extra Attack < 2, and Devouring Blade only
+// adds a 3rd attack when Extra Attack < 3.
+const pactFollow = (key: FollowKey, option: string, targetAttacks: number): FollowRule => ({
   key,
   attack: true,
-  offer: (character) => hasInvocation(character, option) && !!pactWeaponOf(character),
+  offer: (character) => hasInvocation(character, option) && !!pactWeaponOf(character) && attacksPerAction(character) < targetAttacks,
   next: ({ character, made, attack, struck, present, ask, rest }) => {
     if (!attack || !("attack" in made) || attack.id !== pactWeaponOf(character)) return undefined
     const reached = (other: (typeof present)[number]) => attackable(character, other) && ask(attack, other, {}) !== undefined
@@ -552,8 +556,8 @@ export const warlock: ClassRules = {
   follows: [
     // Thirsting Blade: "you can attack twice with the weapon instead of once when you take the Attack action". Devouring
     // Blade: "The Extra Attack of your Thirsting Blade invocation confers two extra attacks rather than one."
-    pactFollow("thirsting-blade", "thirsting-blade"),
-    pactFollow("devouring-blade", "devouring-blade"),
+    pactFollow("thirsting-blade", "thirsting-blade", 2),
+    pactFollow("devouring-blade", "devouring-blade", 3),
   ],
   // A Hurl Through Hell made with no use left is paid for with a Pact Magic slot once the roll is settled.
   attackRolled: (attacker) => withHurlPaid(attacker),
@@ -561,7 +565,7 @@ export const warlock: ClassRules = {
   saves: [ownLuckSave],
   spellRange: (caster, spell) =>
     spell.level === 0 && spell.range.kind === "feet" && (spell.range.distance ?? 0) >= 10 && hasInvocation(caster, "eldritch-spear", spell.id)
-      ? (spell.range.distance ?? 0) + SPEAR_FEET * (caster.sheet?.level ?? 1)
+      ? (spell.range.distance ?? 0) + SPEAR_FEET * (caster.sheet ? classLevelOf(caster.sheet, "warlock") : 1)
       : undefined,
   spellHit: ({ caster, spell, target, floor }) => {
     const hits = []
@@ -586,7 +590,7 @@ export const warlock: ClassRules = {
     if (!hasFeature(character, BLESSING) || !areEnemies(felled, character)) return undefined
     const near = feetBetween(character, felled)
     if (by !== character.id && (near === undefined || near > BLESSING_FEET)) return undefined
-    const amount = Math.max(1, charisma(character) + (character.sheet?.level ?? 1))
+    const amount = Math.max(1, charisma(character) + (character.sheet ? classLevelOf(character.sheet, "warlock") : 1))
     // Temporary Hit Points do not stack: the higher stand.
     if (amount <= (character.tempHitPoints ?? 0)) return undefined
     return {

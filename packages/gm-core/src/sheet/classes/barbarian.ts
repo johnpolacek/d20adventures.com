@@ -11,6 +11,7 @@ import { CONDITION_SPANS } from "../condition-entry"
 import { conditionName, hasCondition, withCondition, withoutCondition } from "../conditions"
 import { deriveSheet } from "../derive"
 import { hasFeature, usedThisTurn, usesLeft, withFeatureUsed } from "../feature-rules"
+import { classLevelOf } from "../multiclass"
 import { withHitPoints } from "../hit-points"
 import { opportunityWeapon } from "../reactions"
 import { dieByD20, rescueWords, withRescueSpent, withSaveAnswered } from "../save-rules"
@@ -93,8 +94,11 @@ const heavyArmored = (character: { sheet?: Sheet }): boolean => {
   return armor?.kind === "armor" && armor.category === "heavy"
 }
 
-/** The Rage Damage bonus at a Barbarian's level, from the class table's column. */
-export const rageDamageOf = (sheet: Sheet): number => classById.get(sheet.class)?.levels[sheet.level - 1]?.rageDamage ?? 0
+/** The Rage Damage bonus at a Barbarian's class level, from the class table's column. */
+export const rageDamageOf = (sheet: Sheet): number => {
+  const level = classLevelOf(sheet, "barbarian")
+  return level > 0 ? (classById.get("barbarian")?.levels[level - 1]?.rageDamage ?? 0) : 0
+}
 
 // The Rage a hero bears, while it still holds: through the turn it was entered or extended, and to the end of the
 // hero's next turn. With Persistent Rage it holds with no extending.
@@ -156,14 +160,15 @@ export function brutalEffects(character: Roller): string[] {
 export function brutalChoices(character: Roller): string[] {
   const effects = brutalEffects(character)
   // "You can use two different Brutal Strike effects" from level 17, by the later text of Improved Brutal Strike.
-  const two = !!character.sheet && character.sheet.level >= 17 && hasFeature(character, "barbarian-improved-brutal-strike")
+  const two = !!character.sheet && classLevelOf(character.sheet, "barbarian") >= 17 && hasFeature(character, "barbarian-improved-brutal-strike")
   return [...effects, ...(two ? effects.flatMap((first, at) => effects.slice(at + 1).map((second) => `${first}+${second}`)) : [])]
 }
 
 /** Brutal Strike's extra dice at a hero's level, by the feature's data: 1d10, and 2d10 from level 17. */
 export function brutalDice(sheet: Sheet): string {
   const feature = classFeatureById.get(BRUTAL)
-  return feature?.diceByLevel?.filter((step) => step.level <= sheet.level).at(-1)?.dice ?? feature?.dice ?? "1d10"
+  const level = classLevelOf(sheet, "barbarian")
+  return feature?.diceByLevel?.filter((step) => step.level <= level).at(-1)?.dice ?? feature?.dice ?? "1d10"
 }
 
 /** The DC of a hero's Intimidating Presence: 8 + their Strength modifier + their Proficiency Bonus. */
@@ -248,8 +253,8 @@ function relentless<T extends Felling>(was: T, now: T, everyone: readonly T[], d
   const rescued = save.rescued ? `${rescueWords(name, save.rescued, save)} ` : ""
   const rolled = `${rescued}${name} makes a DC ${dc} Constitution saving throw for Relentless Rage: ${save.total}`
   if (!save.success) return { character: { ...lying, featureUses }, name: "Relentless Rage", text: `${rolled}, a failure, and stays down.` }
-  // Twice the Barbarian level, which is the hero's level.
-  const standing = now.sheet.level * 2
+  // Twice the Barbarian class level (SRD 5.2.1).
+  const standing = classLevelOf(now.sheet, "barbarian") * 2
   type Turned = T & TurnSlotFlags & { deathSaves?: unknown }
   const { deathSaves: _, ...rest } = lying as Turned
   const turn = was as Turned

@@ -7,6 +7,7 @@ import { type Bearing, type ClassRules, type SaveRule, withTurnEffect } from "..
 import { withHealing } from "../death"
 import { deriveSheet } from "../derive"
 import { hasFeature, usesLeft, withFeatureUsed } from "../feature-rules"
+import { classLevelOf } from "../multiclass"
 import { withHeroicInspiration } from "../heroic-inspiration"
 import { hitPointsOf } from "../hit-points"
 import { failureCosts } from "../save-rules"
@@ -70,7 +71,7 @@ export function indomitable(args: Parameters<SaveRule>[0]): ReturnType<SaveRule>
   const { character, result, stakes } = args
   if (!character.sheet || usesLeft(character, INDOMITABLE) < 1) return undefined
   if (!failureCosts(character, stakes)) return undefined
-  const level = character.sheet.level
+  const level = classLevelOf(character.sheet, "fighter")
   const kept = (result.adds ?? []).reduce((sum, add) => sum + add.amount, 0)
   if (20 + result.bonus + kept + level < result.dc) return undefined
   const dice = Array.from({ length: result.mode === "normal" ? 1 : 2 }, () => args.d20())
@@ -126,7 +127,7 @@ export function heroicRally<T extends Roller & { id: string; hitPoints?: number;
   if (!now || now.current < 1 || now.current > now.maximum / 2) return { character }
   const healing = classFeatureById.get(SURVIVOR)?.healing
   const sheet = deriveSheet(character.sheet)
-  const amount = (healing?.amount ?? 0) + (healing?.rollAdds ?? []).reduce((sum, add) => sum + (add === "class-level" ? (character.sheet?.level ?? 0) : sheet.abilityModifiers[add]), 0)
+  const amount = (healing?.amount ?? 0) + (healing?.rollAdds ?? []).reduce((sum, add) => sum + (add === "class-level" ? classLevelOf(character.sheet!, "fighter") : sheet.abilityModifiers[add]), 0)
   const healed = withHealing(character as T & { type: string }, amount)
   const after = hitPointsOf(healed)
   return {
@@ -151,7 +152,7 @@ export const fighter: ClassRules = {
       disengages: (character, feet) => hasFeature(character, "fighter-tactical-shift") && feet <= Math.floor((speedOf(character) ?? 0) / 2),
       use: ({ characters, actor, action, roll }) => {
         const feature = classFeatureById.get(action.id)
-        const level = actor.sheet?.level ?? 1
+        const level = actor.sheet ? classLevelOf(actor.sheet, "fighter") : 1
         const rolled = rollDamage([{ dice: feature?.healing?.dice ?? "1d10", type: "force" }], roll)
         const [part] = rolled.parts
         const amount = rolled.total + level

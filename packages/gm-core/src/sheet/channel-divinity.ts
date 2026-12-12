@@ -7,6 +7,7 @@ import { conditionName, withCondition } from "./conditions"
 import { afterHarm, enduredWords, type Fate, wardedWords, withDamage, withHealing } from "./death"
 import { deriveSheet } from "./derive"
 import { hasFeature, usesLeft, withFeatureUsed } from "./feature-rules"
+import { classLevelOf } from "./multiclass"
 import type { ConditionChange, Harm } from "./harm"
 import { hitPointsOf } from "./hit-points"
 import { legendaryResistanceWords, type SaveStakes, withLegendaryResistanceSpent } from "./legendary-resistance"
@@ -113,8 +114,10 @@ export function channelDivinity<T extends Channeled>(args: {
   if (usesLeft(cleric, DIVINITY_FEATURE) < 1) return none(`${cleric.name} has no use of Channel Divinity left.`)
   if (args.effect === "preserve-life" && !hasFeature(cleric, "life-domain-preserve-life")) return none(`${cleric.name} cannot use Preserve Life.`)
   const derived = deriveSheet(cleric.sheet)
+  const clericLevel = classLevelOf(cleric.sheet, "cleric")
   const wisdom = derived.abilityModifiers.wis
-  const dc = spellcastingOf(cleric)?.saveDc ?? 8 + derived.proficiencyBonus + wisdom
+  const casting = spellcastingOf(cleric)
+  const dc = casting?.byClass?.cleric?.saveDc ?? casting?.saveDc ?? 8 + derived.proficiencyBonus + wisdom
   const find = (id: string) => characters.find((character) => character.id === id)
   const put = (after: T) => {
     characters = characters.map((character) => (character.id === after.id ? after : character))
@@ -160,7 +163,7 @@ export function channelDivinity<T extends Channeled>(args: {
     targets = [target.id]
     // Supreme Healing (Life Domain, level 17): dice rolled to restore hit points count their highest.
     const supreme = args.heal && hasFeature(cleric, "life-domain-supreme-healing")
-    const rolled = rollDamage([{ dice: sparkDice(cleric.sheet.level), type: "radiant" }], supreme ? (sides) => sides : args.roll)
+    const rolled = rollDamage([{ dice: sparkDice(clericLevel), type: "radiant" }], supreme ? (sides) => sides : args.roll)
     const [part] = rolled.parts
     const amount = Math.max(0, rolled.total + wisdom)
     if (args.heal) {
@@ -173,7 +176,7 @@ export function channelDivinity<T extends Channeled>(args: {
       const full = damageTaken({ parts: [{ type: args.damageType ?? "radiant", dice: [], bonus: amount, total: amount }], total: amount }, defensesOf(target))
       const saved = save(target, "con", { damage: full - Math.floor(full / 2) })
       const dealt = saved.success ? Math.floor(amount / 2) : amount
-      const done = hurt(target, dealt, type, part.dice, part.sides ?? parseDice(sparkDice(cleric.sheet.level)).sides, wisdom)
+      const done = hurt(target, dealt, type, part.dice, part.sides ?? parseDice(sparkDice(clericLevel)).sides, wisdom)
       facts.push(
         `${target.name} ${saved.success ? "SUCCEEDS on" : "FAILS"} the Constitution saving throw against ${cleric.name}'s Divine Spark (${saved.total} against DC ${dc}) and takes ${done.taken} ${type} damage. ${standing(find(target.id) as T, target.name, done.fate)}`
       )
@@ -210,7 +213,7 @@ export function channelDivinity<T extends Channeled>(args: {
     }
   } else {
     // Preserve Life: five times the Cleric level, to the Bloodied within 30 feet, none above half its maximum.
-    let pool = 5 * cleric.sheet.level
+    let pool = 5 * clericLevel
     const bloodied = (other: T | undefined): other is T => {
       const hitPoints = other && !isDead(other) && near(other) ? hitPointsOf(other) : undefined
       return !!hitPoints && hitPoints.current * 2 <= hitPoints.maximum

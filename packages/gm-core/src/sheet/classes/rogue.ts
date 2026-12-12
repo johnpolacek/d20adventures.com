@@ -10,6 +10,7 @@ import { type AttackRescue, type BonusActionRule, type ClassRules, type HitRider
 import { hasCondition, saveFailedBy, withCondition } from "../conditions"
 import { deriveSheet } from "../derive"
 import { hasFeature, usedThisTurn, usesLeft, withFeatureUsed } from "../feature-rules"
+import { classLevelOf } from "../multiclass"
 import { shovedTo } from "../floor-areas"
 import { withLegendaryResistanceSpent } from "../legendary-resistance"
 import { canReact } from "../reactions"
@@ -92,10 +93,11 @@ export const cunningStrikesOf = (character: Roller): CunningStrike[] =>
       (effect !== "poison" || carriesTool(character, "poisoners-kit"))
   )
 
-/** How many Sneak Attack dice a Rogue rolls at their level: 7 at level 14. */
+/** How many Sneak Attack dice a Rogue rolls at their Rogue class level: 7 at level 14. */
 export function sneakDice(character: Roller): number {
   const sheet = character.sheet
-  const dice = sheet ? classById.get(sheet.class)?.levels[sheet.level - 1]?.sneakAttack : undefined
+  const level = sheet ? classLevelOf(sheet, "rogue") : 0
+  const dice = level > 0 ? classById.get("rogue")?.levels[level - 1]?.sneakAttack : undefined
   return dice ? parseDice(dice).count : 0
 }
 
@@ -368,7 +370,8 @@ export const rogue: ClassRules = {
         if (!sneaking || !fits || !hasFeature(attacker, "rogue-sneak-attack") || usedThisTurn(attacker, "sneak-attack", turnOf)) return undefined
         const count = sneakDice(attacker)
         if (!count) return undefined
-        const sides = parseDice(classById.get(attacker.sheet.class)?.levels[attacker.sheet.level - 1]?.sneakAttack ?? "1d6").sides
+        const rogueLevel = classLevelOf(attacker.sheet, "rogue")
+        const sides = parseDice(classById.get("rogue")?.levels[rogueLevel - 1]?.sneakAttack ?? "1d6").sides
         // Each Cunning Strike forgoes its dice before the roll: Trip on 3d6 rolls 2d6, Knock Out on 7d6 rolls 1d6.
         const dice = count - cunningPicked(attacker, choices, count).reduce((sum, effect) => sum + strikeCost(effect), 0)
         return { name: "Sneak Attack", damage: dice > 0 ? { dice: `${dice}d${sides}`, type: weapon.damage.type } : { amount: 0, type: weapon.damage.type }, once: "sneak-attack" }

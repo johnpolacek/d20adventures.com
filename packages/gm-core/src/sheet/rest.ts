@@ -27,7 +27,7 @@ import type { Sheet } from "./sheet"
 import { coatingsAfterHours } from "./poisons"
 import { longRestInspiration } from "./species-traits"
 import { keptByRest, spellEffectsRested } from "./spell-effects"
-import { spellcastingOf } from "./spells"
+import { PACT_LONG_REST_SPENT, pactSlotsSpent, spellcastingOf } from "./spells"
 import type { Concentration, Inspiration, SpellEffect, TurnEffect } from "./turn-effect"
 
 /**
@@ -197,15 +197,17 @@ const MAGICAL_CUNNING = "warlock-magical-cunning"
 export function magicalCunningOf(character: Rester): number[] {
   const sheet = character.sheet
   const features = sheet ? deriveSheet(sheet).classFeatures : []
-  if (!features.includes(MAGICAL_CUNNING) || (character.featureUses?.[MAGICAL_CUNNING] ?? 0) > 0) return []
-  const total = spellcastingOf(character)?.slots ?? []
-  let budget = features.includes("warlock-eldritch-master") ? Number.POSITIVE_INFINITY : Math.ceil(total.reduce((sum, count) => sum + count, 0) / 2)
-  const back = total.map((_, index) => {
-    const taken = Math.min(budget, character.spellSlots?.[index] ?? 0)
-    budget -= taken
-    return taken
-  })
-  return back.some((count) => count > 0) ? back : []
+  if (!sheet || !features.includes(MAGICAL_CUNNING) || (character.featureUses?.[MAGICAL_CUNNING] ?? 0) > 0) return []
+  const pact = multiclassSpellSlots(sheet).pact
+  if (!pact) return []
+  const spent = pactSlotsSpent(character)
+  if (spent < 1) return []
+  const budget = features.includes("warlock-eldritch-master") ? pact.count : Math.ceil(pact.count / 2)
+  const taken = Math.min(budget, spent)
+  if (taken < 1) return []
+  const back = Array.from({ length: pact.level }, () => 0)
+  back[pact.level - 1] = taken
+  return back
 }
 
 /**
@@ -448,10 +450,13 @@ export function shortRest<T extends Rester>(character: T, options: { roll: (side
       } else {
         const index = slotInfo.pact.level - 1
         const spentAtLevel = spellSlots[index] ?? 0
-        const restored = Math.min(slotInfo.pact.count, spentAtLevel)
+        const restored = pactSlotsSpent(rested)
+        const remaining = spentAtLevel - restored
+        if (remaining > 0) uses[PACT_LONG_REST_SPENT] = remaining
+        else delete uses[PACT_LONG_REST_SPENT]
         if (restored > 0) {
           const updated = [...spellSlots]
-          updated[index] = spentAtLevel - restored
+          updated[index] = remaining
           spellSlots = updated.some((used) => used > 0) ? updated : undefined
           facts.push(`${name} regains ${restored === slotInfo.pact.count ? "all expended" : restored} Pact Magic spell ${restored === 1 ? "slot" : "slots"}.`)
         }

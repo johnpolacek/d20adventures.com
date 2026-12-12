@@ -6,9 +6,10 @@ import type { CastChoice, ClassRules, Lasting } from "../class-rules"
 import { withDamage } from "../death"
 import { deriveSheet, SIGNATURE_SPELLS } from "../derive"
 import { hasFeature } from "../feature-rules"
+import { classLevelOf, multiclassSpellSlots } from "../multiclass"
 import type { Sheet } from "../sheet"
 import { sameSide } from "../sides"
-import { spellLabel } from "../spells"
+import { PACT_LONG_REST_SPENT, pactSlotsSpent, spellLabel } from "../spells"
 import type { TurnEffect } from "../turn-effect"
 
 /**
@@ -52,10 +53,14 @@ const OVERCHANNEL = "evoker-overchannel"
  * levels it can, and of equal totals the higher slots. A level 4 Wizard with one level 2 and two level 1 slots spent
  * may recover 2 levels: the level 2 slot, [0, 1].
  */
-export function arcaneRecoveryOf(character: { sheet?: Sheet; spellSlots?: readonly number[] }): number[] {
+export function arcaneRecoveryOf(character: { sheet?: Sheet; spellSlots?: readonly number[]; featureUses?: Record<string, number> }): number[] {
   const sheet = character.sheet
   if (!sheet || !deriveSheet(sheet).classFeatures.includes(ARCANE_RECOVERY)) return []
-  return recoverableSlots(character.spellSlots, Math.ceil(sheet.level / 2))
+  const wizardLevel = classLevelOf(sheet, "wizard")
+  if (wizardLevel < 1) return []
+  const pact = multiclassSpellSlots(sheet).pact
+  const spent = (character.spellSlots ?? []).map((used, index) => (pact && index + 1 === pact.level ? Math.max(0, used - pactSlotsSpent(character)) : used))
+  return recoverableSlots(spent, Math.ceil(wizardLevel / 2))
 }
 
 /**
@@ -177,10 +182,18 @@ export const wizard: ClassRules = {
     const recovered = (rested.featureUses?.[ARCANE_RECOVERY] ?? 0) > 0 ? [] : arcaneRecoveryOf(rested)
     if (!recovered.length) return { character: rested, facts }
     const spellSlots = (rested.spellSlots ?? []).map((used, index) => used - (recovered[index] ?? 0))
+    const pact = rested.sheet ? multiclassSpellSlots(rested.sheet).pact : undefined
+    const pactRecovered = pact ? (recovered[pact.level - 1] ?? 0) : 0
+    const featureUses: Record<string, number> = { ...rested.featureUses, [ARCANE_RECOVERY]: 1 }
+    if (pactRecovered > 0 && featureUses[PACT_LONG_REST_SPENT]) {
+      const nextLr = featureUses[PACT_LONG_REST_SPENT] - pactRecovered
+      if (nextLr > 0) featureUses[PACT_LONG_REST_SPENT] = nextLr
+      else delete featureUses[PACT_LONG_REST_SPENT]
+    }
     const { spellSlots: __, ...rest } = rested
     const words = recovered.flatMap((count, index) => (count ? [`${count} level ${index + 1}`] : [])).join(" and ")
     return {
-      character: { ...rest, featureUses: { ...rested.featureUses, [ARCANE_RECOVERY]: 1 }, ...(spellSlots.some((used) => used > 0) ? { spellSlots } : {}) } as unknown as typeof character,
+      character: { ...rest, featureUses, ...(spellSlots.some((used) => used > 0) ? { spellSlots } : {}) } as unknown as typeof character,
       facts: [...facts, `${character.name ?? "The character"} uses Arcane Recovery and recovers ${words} spell ${recovered.reduce((sum, count) => sum + count, 0) === 1 ? "slot" : "slots"}.`],
     }
   },

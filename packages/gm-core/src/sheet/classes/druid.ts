@@ -13,6 +13,7 @@ import { type ClassRules, classCastingBar, type Featured, type Rested } from "..
 import { afterHarm, enduredWords, type Fate, withDamage, withHealing } from "../death"
 import { deriveSheet, keptChoiceOf } from "../derive"
 import { hasFeature, usedThisTurn, usesLeft, withFeatureUsed } from "../feature-rules"
+import { classLevelOf } from "../multiclass"
 import type { Harm } from "../harm"
 import { hitPointsOf } from "../hit-points"
 import { sameSide } from "../sides"
@@ -120,7 +121,8 @@ export function landsAid<T extends Aided>(args: {
   if (!druid?.sheet || !hasFeature(druid, LANDS_AID)) return none(`${druid?.name ?? "This character"} cannot use Land's Aid.`)
   const paid = wildShapeUse(druid)
   if (!paid) return none(`${druid.name} has no use of Wild Shape left for Land's Aid.`)
-  const dc = spellcastingOf(druid)?.saveDc ?? 0
+  const casting = spellcastingOf(druid)
+  const dc = casting?.byClass?.druid?.saveDc ?? casting?.saveDc ?? 0
   const find = (id: string) => characters.find((character) => character.id === id)
   const put = (after: T) => {
     characters = characters.map((character) => (character.id === after.id ? after : character))
@@ -152,7 +154,7 @@ export function landsAid<T extends Aided>(args: {
         ? undefined
         : characters.filter((other) => here(other) && sameSide(other, druid) && at && placedOf(other) && inSphere(other) && missing(other) > 0).sort((a, b) => missing(b) - missing(a))[0]
 
-  const dice = aidDice(druid.sheet.level)
+  const dice = aidDice(classLevelOf(druid.sheet, "druid"))
   const saves: SaveRoll[] = []
   const harm: Harm[] = []
   const facts: string[] = []

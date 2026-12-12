@@ -12,6 +12,7 @@ import type { ClassRules, Featured } from "../class-rules"
 import { withHealing } from "../death"
 import { deriveSheet, keptChoiceOf } from "../derive"
 import { hasFeature, usedThisTurn, usesLeft } from "../feature-rules"
+import { classLevelOf } from "../multiclass"
 import type { Harm } from "../harm"
 import { hitPointsOf } from "../hit-points"
 import { sameSide } from "../sides"
@@ -164,7 +165,7 @@ export const cleric: ClassRules = {
         if (!attacker.sheet || !weapon || !attacker.id || turnOf !== attacker.id || blessedStrike(attacker) !== DIVINE_STRIKE) return undefined
         if (usedThisTurn(attacker, DIVINE_STRIKE, turnOf)) return undefined
         const type: DamageTypeId = target && share(target, "necrotic") > share(target, "radiant") ? "necrotic" : "radiant"
-        return { name: "Divine Strike", damage: { dice: divineStrikeDice(attacker.sheet.level), type }, once: DIVINE_STRIKE }
+        return { name: "Divine Strike", damage: { dice: divineStrikeDice(classLevelOf(attacker.sheet, "cleric")), type }, once: DIVINE_STRIKE }
       },
     },
   ],

@@ -1,4 +1,4 @@
-import type { AbilityId, ConditionId, DamageTypeId } from "@d20/srd"
+import type { AbilityId, ClassId, ConditionId, DamageTypeId } from "@d20/srd"
 import type { Spell } from "@d20/srd/schema/spells"
 import type { z } from "zod"
 import type { TurnReading } from "../services/roll-requirement-service"
@@ -1078,8 +1078,9 @@ export const classSaveModesAgainst = (character: Roller, source: Roller | undefi
 /** Those a hero's class spares of the ones their own spell takes, with the feature's name, or none (Sculpt Spells). */
 export const classSpellSpares = (args: Parameters<NonNullable<ClassRules["spellSpares"]>>[0]): { ids: readonly string[]; name: string } | undefined =>
   args.caster.sheet ? classes().reduce<{ ids: readonly string[]; name: string } | undefined>((found, rules) => found ?? rules.spellSpares?.(args), undefined) : undefined
-/** What a hero's class features add to the save DC of their own class spells for now. */
-export const classSpellSaveDc = (character: Lasting): number => (character.sheet ? classes().reduce((sum, rules) => sum + (rules.spellSaveDc?.(character) ?? 0), 0) : 0)
+/** What a hero's class features add to the save DC of their own class spells for now, optionally scoped to one class. */
+export const classSpellSaveDc = (character: Lasting, forClass?: ClassId): number =>
+  character.sheet ? classes().reduce((sum, rules) => sum + (!forClass || rules.class === forClass ? (rules.spellSaveDc?.(character) ?? 0) : 0), 0) : 0
 /** Advantage and Disadvantage a hero's class features give their attack roll with one of their own spells. */
 export const classSpellAttackModes = (character: Lasting, spell: Spell): ModeSource[] => (character.sheet ? classes().flatMap((rules) => rules.spellAttackModes?.(character, spell) ?? []) : [])
 /** The spell slots a hero's class features have made beyond the class table's, by spell level. */

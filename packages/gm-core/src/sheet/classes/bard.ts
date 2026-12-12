@@ -5,6 +5,7 @@ import { combineModes, resolveCheck } from "../check"
 import type { ClassRules, DieHolder, Featured, SaveRule } from "../class-rules"
 import { hasCondition, immuneTo } from "../conditions"
 import { hasFeature, usesLeft, withFeatureUsed } from "../feature-rules"
+import type { ClassLevelEntry } from "../sheet"
 import { withoutInspiration } from "../features"
 import { hitPointsOf } from "../hit-points"
 import { canReact, withReaction } from "../reactions"
@@ -62,10 +63,13 @@ export function withInspirationSpent<T extends Inspirer>(character: T): T {
   return use.slot ? withCastSpent(character as T & { type?: string }, { kind: "slot", level: use.slot }) : withFeatureUsed(character, "bard-bardic-inspiration")
 }
 
-// The Bardic Inspiration die at a Bard's level, from the class table's Bardic Die: a d6 to level 4, a d8 from 5, a d10
-// from 10 and a d12 from 15.
-export const dieOf = (sheet: { class: string; level: number } | undefined): number | undefined =>
-  sheet ? (classById.get(sheet.class)?.levels[sheet.level - 1] as { bardicDie?: number } | undefined)?.bardicDie : undefined
+// The Bardic Inspiration die at a Bard's class level, from the class table's Bardic Die: a d6 to level 4, a d8 from 5,
+// a d10 from 10 and a d12 from 15. Supports both single-class and multiclass sheets.
+export const dieOf = (sheet: { class: string; level: number; classes?: readonly ClassLevelEntry[] } | undefined): number | undefined => {
+  if (!sheet) return undefined
+  const level = sheet.classes?.length ? (sheet.classes.find((entry) => entry.id === "bard")?.level ?? 0) : sheet.class === "bard" ? sheet.level : 0
+  return level > 0 ? (classById.get("bard")?.levels[level - 1] as { bardicDie?: number } | undefined)?.bardicDie : undefined
+}
 
 /** A Bard who may answer with Cutting Words, and the Bardic Inspiration die they would roll. */
 export type CuttingWords = { bard: string; die: number }
@@ -171,7 +175,7 @@ export const bard: ClassRules = {
       // It goes to another creature on the bard's side who is not dead. One who holds a die takes the new one in its place.
       use: ({ characters, actor, action, target: given }) => {
         const target = characters.find((character) => character.id === given && character.id !== actor.id && sameSide(character, actor) && !character.dead)
-        const die = dieOf({ class: actor.sheet?.class ?? "bard", level: actor.sheet?.level ?? 1 })
+        const die = dieOf(actor.sheet ?? { class: "bard", level: 1 })
         if (!target || !die) return { characters }
         const bought = action.slot ? ` with a level ${action.slot} spell slot` : ""
         const changed = [withInspirationSpent(actor), { ...target, inspiration: { die, by: actor.id } }]
