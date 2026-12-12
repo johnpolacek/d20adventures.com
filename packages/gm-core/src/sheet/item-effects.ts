@@ -8,6 +8,7 @@ import { skills } from "@d20/srd/skills"
 import type { Check } from "./check"
 import { isActive, itemOf } from "./items"
 import type { OwnedItem, Sheet } from "./sheet"
+import type { SpellEffect } from "./turn-effect"
 
 /**
  * The standing effects of a magic item that its typed data has no field for, read from its text sentence by sentence
@@ -493,6 +494,55 @@ export const itemBlocksFallDamage = (sheet: Sheet | undefined): boolean => !!she
 /** Incoming damage reductions granted by worn items (Ring of Warmth: -2d8 Cold). */
 export const itemDamageReductions = (sheet: Sheet | undefined): { from: string; type: DamageTypeId; dice: string }[] =>
   sheet ? kinds(sheet, "damage-reduction").map(({ effect, from }) => ({ from, type: effect.type, dice: effect.dice })) : []
+
+/** Active temporary ability modifier overrides from drunk potions / activated items (e.g. Potion of Giant Strength). */
+export function abilityModifiersWithItemEffects(
+  character: { spellEffects?: readonly SpellEffect[] } | undefined,
+  base: Record<AbilityId, number>
+): Record<AbilityId, number> {
+  const giant = character?.spellEffects?.find((effect) => effect.spell === "potion-of-giant-strength" && typeof effect.amount === "number")
+  if (!giant?.amount) return base
+  const mod = Math.floor((giant.amount - 10) / 2)
+  return mod > base.str ? { ...base, str: mod } : base
+}
+
+/** Active temporary damage resistances from drunk potions / activated items (e.g. Potion of Gaseous Form). */
+export function itemActiveResistances(character: { spellEffects?: readonly SpellEffect[] } | undefined): DamageTypeId[] {
+  const out: DamageTypeId[] = []
+  for (const effect of character?.spellEffects ?? []) {
+    if (effect.spell === "gaseous-form") out.push("bludgeoning", "piercing", "slashing")
+  }
+  return out
+}
+
+/** Active temporary damage immunities from activated magic items (e.g. Armor of Invulnerability). */
+export function itemActiveImmunities(character: { spellEffects?: readonly SpellEffect[] } | undefined): DamageTypeId[] {
+  const out: DamageTypeId[] = []
+  for (const effect of character?.spellEffects ?? []) {
+    if (effect.spell === "item:armor-of-invulnerability") out.push("bludgeoning", "piercing", "slashing")
+  }
+  return out
+}
+
+/** Active temporary condition immunities from drunk potions / activated items (e.g. Gaseous Form's Prone immunity). */
+export function itemActiveConditionImmunities(character: { spellEffects?: readonly SpellEffect[] } | undefined): ConditionId[] {
+  const out: ConditionId[] = []
+  for (const effect of character?.spellEffects ?? []) {
+    if (effect.spell === "gaseous-form") out.push("prone")
+  }
+  return out
+}
+
+/** Active temporary Fly Speed from drunk potions / activated items (Gaseous Form 10 ft, Winged Boots, Wings of Flying, Broom of Flying). */
+export function itemActiveFlySpeed(character: { spellEffects?: readonly SpellEffect[] } | undefined): number | undefined {
+  const speeds: number[] = []
+  for (const effect of character?.spellEffects ?? []) {
+    if (effect.spell === "gaseous-form") speeds.push(10)
+    else if (effect.spell === "potion-of-flying" && typeof effect.amount === "number") speeds.push(effect.amount)
+    else if (effect.spell === "item:fly" && typeof effect.amount === "number") speeds.push(effect.amount)
+  }
+  return speeds.length ? Math.max(...speeds) : undefined
+}
 
 /** Advantage the hero's items give an ability check with a skill, each with the item: a Cloak of Elvenkind's on Stealth. */
 export function itemCheckModes(sheet: Sheet | undefined, check: Check): { mode: "advantage"; from: string }[] {

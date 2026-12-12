@@ -91,11 +91,12 @@ export function spendHitDice<T extends Rester>(character: T, count: number | und
   const name = character.name ?? "The character"
   const con = deriveSheet(character.sheet).abilityModifiers.con
   const wanted = count === undefined ? dice.left : Math.max(0, Math.min(dice.left, Number.isFinite(count) ? Math.floor(count) : 0))
+  const maxHitDice = character.spellEffects?.some((effect) => effect.spell === "potion-of-vitality")
   const rolls: number[] = []
   let rested = character
   for (let now = before; rolls.length < wanted && now.current < now.maximum; ) {
     if (count === undefined && now.maximum - now.current < (dice.die + 1) / 2) break
-    const die = roll(dice.die)
+    const die = maxHitDice ? dice.die : roll(dice.die)
     if (!Number.isInteger(die) || die < 1 || die > dice.die) throw new Error(`${die} is not a d${dice.die} roll.`)
     rolls.push(die)
     rested = withHealing(rested, Math.max(1, die + con))
@@ -218,10 +219,14 @@ export function withMagicalCunning<T extends Rester>(character: T, options: { in
 }
 
 const HOURS = { round: 1 / 600, minute: 1 / 60, hour: 1, day: 24 } as const
+const ITEM_EFFECT_HOURS: Readonly<Record<string, number>> = {
+  "potion-of-vitality": 24,
+}
 
 // Whether a spell is over after `hours` of rest: one counted in turns, or one whose stated duration runs out within the rest.
 const overWithin = (spellId: string, hours: number, turns?: number): boolean => {
   if (turns !== undefined) return true
+  if (ITEM_EFFECT_HOURS[spellId] !== undefined) return ITEM_EFFECT_HOURS[spellId] <= hours
   const duration = spellById.get(spellId)?.duration
   if (!duration || duration.kind === "instantaneous") return true
   return duration.kind === "timed" && (duration.amount ?? 1) * HOURS[duration.unit as keyof typeof HOURS] <= hours

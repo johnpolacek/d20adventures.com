@@ -30,7 +30,7 @@ import { deriveSheet, type StatPart, trainedWith } from "./derive"
 import { criticalFrom, type OncePerTurn, usedThisTurn } from "./feature-rules"
 import type { ConditionChange } from "./harm"
 import { type BlockRider, blockRidersOnHit, blockRiderWords, chargeOf, noLargerThan, type RiderHeld, readRiders, STAT_BLOCK_RIDER } from "./hit-riders"
-import { itemBlocksCrits, itemTrainsWith, itemWeaponDamage } from "./item-effects"
+import { abilityModifiersWithItemEffects, itemActiveImmunities, itemActiveResistances, itemBlocksCrits, itemTrainsWith, itemWeaponDamage } from "./item-effects"
 import { magicWeaponOf } from "./items"
 import { rustWeaponPenalty, weakeningDamageDieSides } from "./monster-effects"
 import { typesTaken } from "./monster-traits"
@@ -88,9 +88,9 @@ const signed = (dice: string, bonus: number) => (bonus === 0 ? dice : `${dice} $
  * Finesse weapon uses the higher of the two. The Proficiency Bonus is added when the class is trained in the weapon,
  * and the same ability modifier is added to the damage. An Unarmed Strike deals 1 + Strength Bludgeoning damage.
  */
-export function weaponAttack(sheet: Sheet, weaponId: string): Attack {
+export function weaponAttack(sheet: Sheet, weaponId: string, modsOverride?: Record<AbilityId, number>): Attack {
   const derived = deriveSheet(sheet)
-  const mods = derived.abilityModifiers
+  const mods = modsOverride ?? derived.abilityModifiers
   if (weaponId === UNARMED_STRIKE) {
     return {
       id: UNARMED_STRIKE,
@@ -145,7 +145,7 @@ export function attackBonusParts(character: Roller, attack: Attack): StatPart[] 
     return [{ from: shape.name, value: base }, ...penalties]
   }
   const derived = deriveSheet(sheet)
-  const mods = derived.abilityModifiers
+  const mods = abilityModifiersWithItemEffects(character, derived.abilityModifiers)
   const label = (id: AbilityId) => abilityById.get(id)?.name ?? id.toUpperCase()
   const magic = magicWeaponOf(sheet, attack.id)
   if (attack.id === UNARMED_STRIKE) {
@@ -228,10 +228,11 @@ function baseAttacks(character: Roller): Attack[] {
   if (shape) return blockAttacks(shape)
   if (character.sheet) {
     const sheet = character.sheet
+    const mods = abilityModifiersWithItemEffects(character, deriveSheet(sheet).abilityModifiers)
     // A class feature may change the attack: Martial Arts' die and Dexterity (./classes). A magic weapon's bonus is
     // added after it, so no feature's own working leaves it out.
     // A spell on them may change it too (Shillelagh), before a magic weapon's bonus.
-    return [...(sheet.weapons ?? []), UNARMED_STRIKE].map((weapon) => withMagicWeapon(sheet, attackWithSpells(character, classAttack(character, weaponAttack(sheet, weapon)))))
+    return [...(sheet.weapons ?? []), UNARMED_STRIKE].map((weapon) => withMagicWeapon(sheet, attackWithSpells(character, classAttack(character, weaponAttack(sheet, weapon, mods)))))
   }
   if (character.type !== "npc") return []
   const monster = blockOf(character)
@@ -449,17 +450,25 @@ export function defensesAgainst(target: Bearing, dealer: Bearing | undefined): D
 function ownDefenses(character: Bearing): Defenses {
   // A hero in a Beast's shape has the stat block's defenses, and those a class feature gives while it lasts (./shape).
   // Anyone has those a spell on them gives (Protection from Energy).
-  const spelled = spellResistances(character)
+  const spelled = [...spellResistances(character), ...itemActiveResistances(character)]
+  const activeImm = itemActiveImmunities(character)
   const shape = shapeOf(character)
-  if (shape) return { immunities: shape.immunities, resistances: [...new Set([...(shape.resistances ?? []), ...classResistances(character), ...spelled])], vulnerabilities: shape.vulnerabilities }
+  if (shape)
+    return {
+      immunities: [...new Set([...(shape.immunities ?? []), ...activeImm])],
+      resistances: [...new Set([...(shape.resistances ?? []), ...classResistances(character), ...spelled])],
+      vulnerabilities: shape.vulnerabilities,
+    }
   if (character.sheet) {
     const derived = deriveSheet(character.sheet)
-    return { ...(derived.immunities.length ? { immunities: derived.immunities } : {}), resistances: [...new Set([...derived.resistances, ...classResistances(character), ...spelled])] }
+    const immunities = [...new Set([...derived.immunities, ...activeImm])]
+    return { ...(immunities.length ? { immunities } : {}), resistances: [...new Set([...derived.resistances, ...classResistances(character), ...spelled])] }
   }
   const monster = character.type === "npc" ? blockOf(character) : undefined
   if (!monster) return {}
   const resistances = spelled.length ? [...new Set([...(monster.resistances ?? []), ...spelled])] : monster.resistances
-  return { immunities: monster.immunities, resistances, vulnerabilities: monster.vulnerabilities }
+  const immunities = activeImm.length ? [...new Set([...(monster.immunities ?? []), ...activeImm])] : monster.immunities
+  return { immunities, resistances, vulnerabilities: monster.vulnerabilities }
 }
 
 /**
@@ -596,7 +605,7 @@ export function attackAbilityModifier(attacker: Roller, attack: Attack): number 
   const sheet = attacker.sheet
   if (!sheet) return 0
   const derived = deriveSheet(sheet)
-  const mods = derived.abilityModifiers
+  const mods = abilityModifiersWithItemEffects(attacker, derived.abilityModifiers)
   const weapon = equipmentById.get(attack.id)
   if (weapon?.kind !== "weapon") return mods.str
   const properties: readonly string[] = weapon.properties ?? []

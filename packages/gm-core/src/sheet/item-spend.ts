@@ -1,16 +1,31 @@
+import { equipmentById } from "@d20/srd/equipment"
 import { magicItemById } from "@d20/srd/magic-items"
 import { damageTaken, defensesOf, parseDice, rollDamage } from "./attack"
+import { checkBonus, type Roller } from "./check"
 import { type BonusAction, type BonusActionRule, classKeepsCharges, type Featured, type FeatureUse } from "./class-rules"
 import { withCondition, withoutCondition } from "./conditions"
 import { withDamage, withHealing } from "./death"
 import { deriveSheet } from "./derive"
 import type { Harm } from "./harm"
 import { hitPointsOf } from "./hit-points"
-import { article, chargesData, chargesOf, type ItemCost, isDrunk, menuId, potionActionsOf, potionEffect, withEntry, withField, withOneUsed } from "./item-use"
-import { itemName, itemOf, textLine } from "./items"
+import {
+  ACTIVATED_ITEM_SPECS,
+  article,
+  chargesData,
+  chargesOf,
+  type ItemCost,
+  isDrunk,
+  menuId,
+  potionActionsOf,
+  potionEffect,
+  withEntry,
+  withField,
+  withOneUsed,
+} from "./item-use"
+import { isActive, itemName, itemOf, textLine } from "./items"
 import type { Sheet } from "./sheet"
 import { placedOf, within } from "./space"
-import { withSpellEffect } from "./spell-effects"
+import { saveModesFor, withSpellEffect } from "./spell-effects"
 
 /**
  * Spending a magic item, by the SRD 5.2.1: a potion drunk or given as a Bonus Action, an item's charges and uses spent,
@@ -69,6 +84,22 @@ export function drinkPotion(args: { characters: Featured[]; actor: Featured; act
     const gained = (hitPointsOf(after)?.current ?? before) - before
     harm = [{ target: drinker.id, kind: "healing", dice: part?.dice ?? [], sides: part?.sides, bonus: part?.bonus ?? 0, amount: gained }]
     fact = `${who} and regains ${gained} hit points${standingWords(after)}.`
+  } else if (effect.kind === "poison") {
+    const rolled = rollDamage([{ dice: effect.dice, type: effect.type }], args.roll)
+    const [part] = rolled.parts
+    const amount = damageTaken(rolled, defensesOf(after))
+    after = withDamage(after, amount, { types: [effect.type] }).character
+    harm = [{ target: drinker.id, kind: "damage", dice: part?.dice ?? [], sides: part?.sides, bonus: part?.bonus ?? 0, type: effect.type, amount }]
+    // SRD 5.2.1 Potion of Poison: DC 13 Constitution saving throw or have the Poisoned condition for 1 hour.
+    const modes = saveModesFor(after, { kind: "save", ability: "con" }, ["poisoned"]).map((source) => source.mode)
+    const mode = modes.includes("advantage") === modes.includes("disadvantage") ? "normal" : modes.includes("advantage") ? "advantage" : "disadvantage"
+    const dice = mode === "normal" ? [args.roll(20)] : [args.roll(20), args.roll(20)]
+    const natural = mode === "normal" ? dice[0] : (mode === "advantage" ? Math.max : Math.min)(...dice)
+    const bonus = checkBonus(after as Roller, { kind: "save", ability: "con" })
+    const total = natural + bonus
+    const saved = total >= effect.dc
+    if (!saved) after = withCondition(after, { id: "poisoned", span: "lasting" }).character
+    fact = `${who} and takes ${amount} ${effect.type} damage${standingWords(after)}. Constitution save ${total} vs DC ${effect.dc}: ${saved ? "succeeds" : "fails and becomes Poisoned for 1 hour"}.`
   } else if (effect.kind === "damage") {
     const rolled = rollDamage([{ dice: effect.dice, type: effect.type }], args.roll)
     const [part] = rolled.parts
@@ -86,14 +117,19 @@ export function drinkPotion(args: { characters: Featured[]; actor: Featured; act
       }
     }
     if (effect.clearsExhaustion) {
-      const res = withoutCondition(after, "exhaustion")
-      if (res.ended) {
+      let clearedAny = false
+      for (let res = withoutCondition(after, "exhaustion"); res.ended; res = withoutCondition(after, "exhaustion")) {
         after = res.character
-        cleared.push("exhaustion")
+        clearedAny = true
       }
+      if (clearedAny) cleared.push("exhaustion")
+    }
+    if (effect.maxHitDice) {
+      after = withSpellEffect(after, { spell: "potion-of-vitality", by: after.id })
     }
     const curedText = cleared.length ? ` and ends ${cleared.join(", ")}` : " (no listed conditions were active)"
-    fact = effect.full ? `${who}${curedText}.` : `${who}${curedText}. Its text: "${textLine(found.item)}"`
+    const vitalityNote = effect.maxHitDice ? " For the next 24 hours, any Hit Point Die spent regains its maximum." : ""
+    fact = effect.full ? `${who}${curedText}.${vitalityNote}` : `${who}${curedText}. Its text: "${textLine(found.item)}"`
   } else if (effect.kind === "heroism") {
     after = { ...after, tempHitPoints: Math.max(after.tempHitPoints ?? 0, effect.tempHp) }
     after = withSpellEffect(after, { spell: "bless", by: after.id })
@@ -127,6 +163,37 @@ export function drinkPotion(args: { characters: Featured[]; actor: Featured; act
       effect.mode === "enlarge"
         ? `${who} and grows one size larger (Enlarge effect for 10 minutes, no Concentration).`
         : `${who} and shrinks one size smaller (Reduce effect for 1d4 hours, no Concentration).`
+  } else if (effect.kind === "giant-strength") {
+    const baseStr = after.sheet ? deriveSheet(after.sheet).abilityScores.str : 10
+    if (effect.strength > baseStr) {
+      after = withSpellEffect(after, { spell: "potion-of-giant-strength", by: after.id, amount: effect.strength })
+      fact = `${who}, raising Strength to ${effect.strength} for 1 hour.`
+    } else {
+      fact = `${who}, but their Strength is already ${baseStr}, so the potion has no effect.`
+    }
+  } else if (effect.kind === "water-breathing") {
+    after = withSpellEffect(after, { spell: "water-breathing", by: after.id })
+    fact = `${who} and can breathe underwater for 24 hours.`
+  } else if (effect.kind === "gaseous-form") {
+    after = withSpellEffect(after, { spell: "gaseous-form", by: after.id })
+    fact = `${who} and transforms into a misty cloud (Gaseous Form for 1 hour, no Concentration).`
+  } else if (effect.kind === "mind-reading") {
+    after = withSpellEffect(after, { spell: "detect-thoughts", by: after.id, amount: effect.saveDc })
+    fact = `${who} and gains the effect of Detect Thoughts (save DC ${effect.saveDc}) for 10 minutes (no Concentration).`
+  } else if (effect.kind === "clairvoyance") {
+    after = withSpellEffect(after, { spell: "clairvoyance", by: after.id })
+    fact = `${who} and gains the effect of Clairvoyance (no Concentration).`
+  } else if (effect.kind === "love") {
+    if (!self) {
+      after = withCondition(after, { id: "charmed", source: actor.id, spell: "philter-of-love", span: "lasting" }).character
+      fact = `${who} and becomes Charmed by ${actor.name} for 1 hour.`
+    } else {
+      after = withSpellEffect(after, { spell: "philter-of-love", by: after.id })
+      fact = `${who}; the next creature they see within 10 minutes charms them for 1 hour.`
+    }
+  } else if (effect.kind === "animal-friendship") {
+    after = withSpellEffect(after, { spell: "potion-of-animal-friendship", by: after.id, amount: effect.saveDc })
+    fact = `${who} and can cast Animal Friendship at level ${effect.level} (save DC ${effect.saveDc}).`
   } else fact = `${who}. The game does not run it, so it changes no number. Its text: "${textLine(found.item)}"`
   const changed = self ? [after] : [after, giver]
   return {
@@ -214,12 +281,151 @@ export function itemsRested(sheet: Sheet, kind: "short" | "long", roll?: (sides:
   return { sheet: after, facts }
 }
 
-/** The sheet with a casting from an item paid for: its charges spent, with the last charge's roll where `roll` is given, its use, or a consumed Spell Scroll. */
+/** The sheet with a casting from an item paid for: its charges spent, with the last charge's roll where `roll` is given, its use, or a consumed Spell Scroll or potion. */
 export function withItemCastSpent(sheet: Sheet, cost: ItemCost, roll?: (sides: number) => number): { sheet: Sheet; facts: string[] } {
   const owned = sheet.items?.[cost.index]
   if (!owned) return { sheet, facts: [] }
   if (cost.scroll) return { sheet: withOneUsed(sheet, cost.index), facts: [`The ${itemName(owned)} disintegrates as the spell is cast.`] }
+  if (cost.consumable) return { sheet: withOneUsed(sheet, cost.index), facts: [`The ${itemName(owned)} is consumed as the spell is cast.`] }
   if (cost.use) return { sheet: withEntry(sheet, cost.index, withField(owned, "used", { ...owned.used, [cost.use]: (owned.used?.[cost.use] ?? 0) + 1 })), facts: [] }
   if (cost.charges < 1) return { sheet, facts: [] }
   return withChargesSpent(sheet, cost.index, cost.charges, roll)
+}
+
+export type ActivateItemArgs<T extends Featured = Featured> = {
+  characters: readonly T[]
+  actorId: string
+  /** Index into `actor.sheet.items`, or match first active entry by `itemId`. */
+  itemIndex?: number
+  itemId?: string
+  targetId?: string
+  /** Equipment id of a weapon or ammunition (e.g. Oil of Sharpness). */
+  weaponId?: string
+  /** Mode for multi-mode items (e.g. "creature" | "ground" for Oil of Slipperiness). */
+  mode?: string
+  /** Charges to expend for variable-charge items. */
+  charges?: number
+  /** Point on the map for area effects (e.g. Oil of Slipperiness poured on ground). */
+  at?: { x: number; y: number }
+  roll: (sides: number) => number
+  d20?: () => number
+}
+
+export type ActivateItemResult<T extends Featured = Featured> = {
+  characters: T[]
+  facts: string[]
+  harm?: Harm[]
+  problem?: string
+}
+
+/**
+ * Activate a non-spell magic item (oils, activated boots/cloaks/rings/weapons/armor/wands/wondrous items).
+ * Validates ownership, Attunement/worn state, and spends consumables, charges (including last-charge crumble),
+ * or daily uses cleanly per SRD 5.2.1.
+ */
+export function activateItem<T extends Featured = Featured>(args: ActivateItemArgs<T>): ActivateItemResult<T> {
+  const characters = [...args.characters]
+  const actor = characters.find((c) => c.id === args.actorId)
+  const sheet = actor?.sheet
+  if (!actor || !sheet) return { characters, facts: [], problem: "The actor has no sheet." }
+  const items = sheet.items ?? []
+  const index = args.itemIndex ?? items.findIndex((owned) => owned.id === args.itemId && isActive(sheet, owned))
+  const owned = items[index]
+  const found = owned ? itemOf(owned) : undefined
+  const spec = owned ? ACTIVATED_ITEM_SPECS[owned.id] : undefined
+  if (!owned || !found || !spec) return { characters, facts: [], problem: "The hero has no such activatable item." }
+  if (!isActive(sheet, owned)) return { characters, facts: [], problem: `${itemName(owned)} is not active (must be worn/wielded and attuned if required).` }
+
+  const name = itemName(owned)
+  const spendCost = (currentSheet: Sheet): { sheet: Sheet; facts: string[] } | { problem: string } => {
+    if (spec.cost === "consumable") return { sheet: withOneUsed(currentSheet, index), facts: [] }
+    if (spec.cost === "charges") {
+      const need = args.charges ?? spec.charges ?? 1
+      const held = chargesOf(owned)
+      if (!held || held.left < need) return { problem: `${name} has ${held?.left ?? 0} charges left, fewer than ${need}.` }
+      return withChargesSpent(currentSheet, index, need, args.roll)
+    }
+    if (spec.cost === "use") {
+      const key = spec.useKey ?? found.item.uses?.[0]?.label ?? owned.id
+      const useDef = found.item.uses?.find((u) => u.label === key || u.spell === key)
+      const max = typeof useDef?.count === "number" ? useDef.count : 1
+      const usedNow = owned.used?.[key] ?? 0
+      if (usedNow >= max) return { problem: `${name} cannot be used again until it recharges.` }
+      return { sheet: withEntry(currentSheet, index, withField(owned, "used", { ...owned.used, [key]: usedNow + 1 })), facts: [] }
+    }
+    return { sheet: currentSheet, facts: [] }
+  }
+
+  const target = characters.find((c) => c.id === (args.targetId ?? actor.id))
+
+  if (owned.id === "oil-of-etherealness") {
+    if (!target || target.dead) return { characters, facts: [], problem: "No living target to apply Oil of Etherealness to." }
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const nextActor: T = { ...actor, sheet: paid.sheet }
+    const recipient = target.id === actor.id ? nextActor : target
+    const updatedTarget = withSpellEffect(recipient, { spell: "etherealness", by: recipient.id, away: true })
+    const changed = target.id === actor.id ? [updatedTarget] : [nextActor, updatedTarget]
+    return {
+      characters: characters.map((c) => changed.find((x) => x.id === c.id) ?? c),
+      facts: [...paid.facts, `${actor.name} applies ${name} to ${target.name}; ${target.name} gains the effect of Etherealness for 1 hour.`],
+    }
+  }
+
+  if (owned.id === "oil-of-sharpness") {
+    const weaponId = args.weaponId ?? sheet.weapons?.[0]
+    const eq = weaponId ? equipmentById.get(weaponId) : undefined
+    if (!eq) return { characters, facts: [], problem: "Choose a Melee weapon or ammunition to coat with Oil of Sharpness." }
+    const validWeapon =
+      eq.kind === "weapon" && eq.attackType === "melee" && (eq.damage.type === "slashing" || eq.damage.type === "piercing") && (sheet.weapons ?? []).includes(eq.id)
+    const validAmmo = eq.kind === "ammunition"
+    if (!validWeapon && !validAmmo) {
+      return { characters, facts: [], problem: "Oil of Sharpness coats only a nonmagical Melee weapon dealing Slashing or Piercing damage, or 20 pieces of ammunition." }
+    }
+    if (validWeapon && items.some((entry) => entry.base === eq.id && entry.id !== "oil-of-sharpness")) {
+      return { characters, facts: [], problem: `${eq.name} is already magical, so Oil of Sharpness has no effect.` }
+    }
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const upgraded = validWeapon
+      ? ({ id: "weapon-1-2-or-3", variant: "+3", base: eq.id } as const)
+      : ({ id: "ammunition-1-2-or-3", variant: "+3", base: eq.id, count: 20 } as const)
+    const nextSheet: Sheet = { ...paid.sheet, items: [...(paid.sheet.items ?? []), upgraded] }
+    const nextActor: T = { ...actor, sheet: nextSheet }
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [
+        ...paid.facts,
+        validWeapon
+          ? `${actor.name} coats their ${eq.name} with ${name}, turning it into a ${eq.name} +3.`
+          : `${actor.name} coats 20 ${eq.name} with ${name}, turning them into +3 Ammunition.`,
+      ],
+    }
+  }
+
+  if (owned.id === "oil-of-slipperiness") {
+    const mode = args.mode ?? "creature"
+    if (mode === "ground") {
+      const paid = spendCost(sheet)
+      if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+      const nextActor: T = withSpellEffect({ ...actor, sheet: paid.sheet }, { spell: "grease", by: actor.id, ...(args.at ? { at: args.at } : {}) })
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+        facts: [...paid.facts, `${actor.name} pours ${name} on the ground, duplicating Grease in a 10-foot square for 8 hours.`],
+      }
+    }
+    if (!target || target.dead) return { characters, facts: [], problem: "No living target to apply Oil of Slipperiness to." }
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const nextActor: T = { ...actor, sheet: paid.sheet }
+    const recipient = target.id === actor.id ? nextActor : target
+    const updatedTarget = withSpellEffect(recipient, { spell: "freedom-of-movement", by: recipient.id })
+    const changed = target.id === actor.id ? [updatedTarget] : [nextActor, updatedTarget]
+    return {
+      characters: characters.map((c) => changed.find((x) => x.id === c.id) ?? c),
+      facts: [...paid.facts, `${actor.name} applies ${name} to ${target.name}; ${target.name} gains the effect of Freedom of Movement for 8 hours.`],
+    }
+  }
+
+  return { characters, facts: [], problem: `No activation handler for ${name}.` }
 }

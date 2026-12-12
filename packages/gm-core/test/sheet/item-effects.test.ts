@@ -90,10 +90,10 @@ test("a Cloak of Elvenkind gives Advantage on Stealth and Perception Disadvantag
   assert.equal(itemWords({ ...lyra, items: [{ id: "goggles-of-night" }] })[0], "Goggles of Night. The game adds Darkvision 60 ft, or 60 ft more.")
 })
 
-test("of the 258 magic items, 48 are run, 74 run in part and 136 told", () => {
+test("of the 258 magic items, 60 are run, 72 run in part and 126 told", () => {
   const counts: Record<string, number> = {}
   for (const item of magicItems) counts[itemLabel(item)] = (counts[itemLabel(item)] ?? 0) + 1
-  assert.deepEqual(counts, { told: 136, run: 48, "partly run": 74 })
+  assert.deepEqual(counts, { told: 126, run: 60, "partly run": 72 })
   const read = (item: (typeof magicItems)[number]) => readItem(item).effects.length > 0
   assert.deepEqual(
     magicItems.filter((item) => itemLabel(item) === "run" && read(item)).map((item) => item.id),
@@ -146,8 +146,8 @@ test("of the 258 magic items, 48 are run, 74 run in part and 136 told", () => {
   assert.deepEqual(reasons, {
     "partly run: typed bonuses run, the rest told": 27,
     "partly run: standing effects read, sentences told": 19,
-    "partly run: used or cast in part (./item-use)": 28,
-    "told: consumable": 19,
+    "partly run: used or cast in part (./item-use)": 26,
+    "told: consumable": 9,
     "told: activated, charged or cast": 92,
     "told: standing text the reader does not know": 25,
   })

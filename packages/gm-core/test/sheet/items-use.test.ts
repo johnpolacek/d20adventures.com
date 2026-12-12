@@ -130,12 +130,12 @@ test("a Circlet of Blasting casts Scorching Ray once a dawn at its own +5", () =
   assert.deepEqual(longRest(used, { roll: falls() }).character.sheet?.items, [{ id: "circlet-of-blasting" }])
 })
 
-test("of the 97 items with charges, uses or spells, 6 run in full", () => {
+test("of the 97 items with charges, uses or spells, 7 run in full", () => {
   const counted = magicItems.filter((item) => item.charges || item.uses || item.spells || item.variants?.some((variant) => variant.charges || variant.spells))
   assert.equal(counted.length, 97)
   assert.deepEqual(
     counted.filter((item) => itemLabel(item) === "run").map((item) => item.id),
-    ["circlet-of-blasting", "staff-of-healing", "wand-of-binding", "wand-of-fireballs", "wand-of-lightning-bolts", "wand-of-magic-missiles"]
+    ["circlet-of-blasting", "potion-of-animal-friendship", "staff-of-healing", "wand-of-binding", "wand-of-fireballs", "wand-of-lightning-bolts", "wand-of-magic-missiles"]
   )
   assert.equal(itemLabel(magicItems.find((item) => item.id === "potions-of-healing") ?? magicItems[0]), "run")
 })

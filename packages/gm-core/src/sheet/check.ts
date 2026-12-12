@@ -9,7 +9,7 @@ import { blockOf } from "./blocks"
 import type { ConditionEntry } from "./condition-entry"
 import { d20Penalty, exhaustionOf } from "./conditions"
 import { deriveSheet, type StatPart } from "./derive"
-import { itemCheckModes } from "./item-effects"
+import { abilityModifiersWithItemEffects, itemCheckModes } from "./item-effects"
 import { itemBonus, itemBonusParts } from "./items"
 import { shapedModifiers, shapeOf } from "./shape"
 import type { Sheet } from "./sheet"
@@ -147,14 +147,16 @@ export function checkBonusParts(character: Roller, check: Check, extras?: { tota
   } else {
     const ability = checkAbility(check)
     const name = abilityById.get(ability)?.name ?? ability.toUpperCase()
+    const mods = abilityModifiersWithItemEffects(character, derived.abilityModifiers)
+    const strDelta = mods[ability] - derived.abilityModifiers[ability]
     base =
       check.kind === "skill"
-        ? [...derived.breakdown.skills[check.skill]]
+        ? [...derived.breakdown.skills[check.skill], ...(strDelta ? [{ from: "Potion of Giant Strength", value: strDelta }] : [])]
         : check.kind === "save"
-          ? [...derived.breakdown.saves[check.ability]]
+          ? [...derived.breakdown.saves[check.ability], ...(strDelta ? [{ from: "Potion of Giant Strength", value: strDelta }] : [])]
           : check.kind === "tool"
-            ? toolBaseParts(character.sheet, derived, check, derived.abilityModifiers, ability)
-            : [{ from: name, value: derived.abilityModifiers[ability] }, ...itemBonusParts(character.sheet, "ability-checks")]
+            ? toolBaseParts(character.sheet, derived, check, mods, ability)
+            : [{ from: name, value: mods[ability] }, ...itemBonusParts(character.sheet, "ability-checks")]
   }
   const parts = [...base, ...penalties]
   const sum = parts.reduce((total, part) => total + part.value, 0)
@@ -168,7 +170,7 @@ function baseBonus(character: Roller, check: Check, instead?: AbilityId): number
     // In a Beast's shape its Strength, Dexterity and Constitution take the place of the hero's, who keeps their
     // proficiencies, and a skill or save the stat block prints higher is used instead (./shape).
     const shape = shapeOf(character)
-    const mods = shapedModifiers(derived.abilityModifiers, shape, character.shape)
+    const mods = abilityModifiersWithItemEffects(character, shapedModifiers(derived.abilityModifiers, shape, character.shape))
     // A skill made with another ability, where a class feature allows it (`instead`, ./class-rules `classCheckBonus`):
     // the skill's training stays, and that ability's modifier takes the place of its own.
     const own =

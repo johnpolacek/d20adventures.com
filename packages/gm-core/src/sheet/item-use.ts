@@ -76,7 +76,8 @@ export const menuId = (owned: OwnedItem) =>
 export type PotionEffect =
   | { kind: "healing"; dice: string }
   | { kind: "damage"; dice: string; type: DamageTypeId }
-  | { kind: "cure"; conditions: ConditionId[]; clearsExhaustion?: true; full: boolean }
+  | { kind: "poison"; dice: string; type: DamageTypeId; dc: number }
+  | { kind: "cure"; conditions: ConditionId[]; clearsExhaustion?: true; maxHitDice?: true; full: boolean }
   | { kind: "heroism"; tempHp: number }
   | { kind: "invisibility" }
   | { kind: "invulnerability" }
@@ -85,6 +86,13 @@ export type PotionEffect =
   | { kind: "climbing" }
   | { kind: "flying" }
   | { kind: "size"; mode: "enlarge" | "reduce" }
+  | { kind: "giant-strength"; strength: number }
+  | { kind: "water-breathing" }
+  | { kind: "gaseous-form" }
+  | { kind: "mind-reading"; saveDc: number }
+  | { kind: "clairvoyance" }
+  | { kind: "love" }
+  | { kind: "animal-friendship"; level: number; saveDc: number }
   | { kind: "told" }
 
 /** What a potion does when drunk, by its typed data and engine rules. */
@@ -93,13 +101,18 @@ export function potionEffect(owned: OwnedItem): PotionEffect {
   if (!found) return { kind: "told" }
   const healing = found.variant?.healing
   if (healing && !found.item.untyped?.includes("healing")) return { kind: "healing", dice: healing }
+  if (found.item.id === "potion-of-poison") {
+    const hurt = found.item.damage?.find((entry) => entry.role === "to-user" && entry.dice && entry.type !== "weapon")
+    const dc = found.item.saves?.[0]?.dc ?? 13
+    if (hurt?.dice && hurt.type !== "weapon") return { kind: "poison", dice: hurt.dice, type: hurt.type, dc }
+  }
   const hurt = (found.variant?.damage ?? found.item.damage)?.find((entry) => entry.role === "to-user" && entry.dice && entry.type !== "weapon" && !entry.appliesWhen)
   if (hurt?.dice && hurt.type !== "weapon") return { kind: "damage", dice: hurt.dice, type: hurt.type }
   switch (found.item.id) {
     case "elixir-of-health":
       return { kind: "cure", conditions: ["blinded", "deafened", "paralyzed", "poisoned"], full: true }
     case "potion-of-vitality":
-      return { kind: "cure", conditions: ["poisoned"], clearsExhaustion: true, full: false }
+      return { kind: "cure", conditions: ["poisoned"], clearsExhaustion: true, maxHitDice: true, full: true }
     case "potion-of-heroism":
       return { kind: "heroism", tempHp: 10 }
     case "potion-of-invisibility":
@@ -118,6 +131,20 @@ export function potionEffect(owned: OwnedItem): PotionEffect {
       return { kind: "size", mode: "enlarge" }
     case "potion-of-diminution":
       return { kind: "size", mode: "reduce" }
+    case "potion-of-giant-strength":
+      return found.variant?.strength ? { kind: "giant-strength", strength: found.variant.strength } : { kind: "told" }
+    case "potion-of-water-breathing":
+      return { kind: "water-breathing" }
+    case "potion-of-gaseous-form":
+      return { kind: "gaseous-form" }
+    case "potion-of-mind-reading":
+      return { kind: "mind-reading", saveDc: 13 }
+    case "potion-of-clairvoyance":
+      return { kind: "clairvoyance" }
+    case "philter-of-love":
+      return { kind: "love" }
+    case "potion-of-animal-friendship":
+      return { kind: "animal-friendship", level: 3, saveDc: 13 }
     default:
       return { kind: "told" }
   }
@@ -132,10 +159,12 @@ export const isDrunk = (item: MagicItem | undefined): boolean => item?.category 
 /** How much of a potion the engine runs, by its typed data and engine rules: the label ./items gives it. */
 export function potionLabel(item: MagicItem): "run" | "partly run" | "told" | undefined {
   if (item.category !== "potion") return undefined
+  if (ACTIVATED_ITEM_SPECS[item.id]) return ACTIVATED_ITEM_SPECS[item.id].label
   const variants = item.variants?.length ? item.variants.map((variant) => variant.name) : [undefined]
   const effects = variants.map((variant) => potionEffect({ id: item.id, ...(variant ? { variant } : {}) }))
   const isFull = (effect: PotionEffect) =>
     effect.kind === "healing" ||
+    effect.kind === "poison" ||
     effect.kind === "heroism" ||
     effect.kind === "invisibility" ||
     effect.kind === "invulnerability" ||
@@ -144,6 +173,13 @@ export function potionLabel(item: MagicItem): "run" | "partly run" | "told" | un
     effect.kind === "climbing" ||
     effect.kind === "flying" ||
     effect.kind === "size" ||
+    effect.kind === "giant-strength" ||
+    effect.kind === "water-breathing" ||
+    effect.kind === "gaseous-form" ||
+    effect.kind === "mind-reading" ||
+    effect.kind === "clairvoyance" ||
+    effect.kind === "love" ||
+    effect.kind === "animal-friendship" ||
     (effect.kind === "cure" && effect.full)
   if (effects.every(isFull)) return "run"
   return effects.some((effect) => effect.kind !== "told") ? "partly run" : "told"
@@ -221,7 +257,7 @@ export type ItemCasting = {
   index: number
   item: string
   spell: string
-  cost: "charges" | "upcast" | "per-level" | "use" | "at-will" | "scroll"
+  cost: "charges" | "upcast" | "per-level" | "use" | "at-will" | "scroll" | "consumable"
   /** The charges a cast at `level` takes. */
   charges: number
   maxCharges?: number
@@ -268,8 +304,27 @@ export function itemSpellsOf(sheet: Sheet | undefined): ItemCasting[] {
       ]
     }
     const found = itemOf(owned)
-    // A consumable's spell comes with using it up (a Potion of Animal Friendship's), so it is not cast from the entry.
-    if (!found || !isActive(sheet, owned) || found.item.consumable || found.item.untyped?.includes("spells")) return []
+    if (!found || !isActive(sheet, owned) || found.item.untyped?.includes("spells")) return []
+    if (found.item.consumable) {
+      return (found.item.spells ?? []).flatMap((entry: ItemSpell): ItemCasting[] => {
+        const spell = spellById.get(entry.id)
+        if (!spell || entry.group || entry.appliesWhen) return []
+        return [
+          {
+            index,
+            item: itemName(owned),
+            spell: spell.id,
+            cost: "consumable",
+            charges: 0,
+            level: entry.level ?? spell.level,
+            left: countOf(owned),
+            ...(entry.saveDc ? { saveDc: entry.saveDc } : {}),
+            ...(entry.attackBonus !== undefined ? { attackBonus: entry.attackBonus } : {}),
+            ...(entry.selfOnly ? { selfOnly: true as const } : {}),
+          },
+        ]
+      })
+    }
     const held = chargesOf(owned)
     const name = itemName(owned)
     return (found.variant?.spells ?? found.item.spells ?? []).flatMap((entry: ItemSpell): ItemCasting[] => {
@@ -300,8 +355,8 @@ export function itemSpellsOf(sheet: Sheet | undefined): ItemCasting[] {
   })
 }
 
-/** What casting a spell from an item spends: so many of its charges, one of its uses, or consuming a Spell Scroll. */
-export type ItemCost = { kind: "item"; index: number; charges: number; use?: string; scroll?: true; level: number }
+/** What casting a spell from an item spends: so many of its charges, one of its uses, or consuming a Spell Scroll or potion. */
+export type ItemCost = { kind: "item"; index: number; charges: number; use?: string; scroll?: true; consumable?: true; level: number }
 
 /**
  * What a casting from an item costs at the level asked for (`level`), or why it cannot be made. A level above what the
@@ -312,6 +367,10 @@ export function itemCastCost(casting: ItemCasting, spell: Spell, level?: number)
   if (casting.cost === "scroll") {
     if ((casting.left ?? 0) < 1) return { problem: `No ${casting.item} remains.` }
     return { kind: "item", index: casting.index, charges: 0, scroll: true, level: spell.level }
+  }
+  if (casting.cost === "consumable") {
+    if ((casting.left ?? 0) < 1) return { problem: `No ${casting.item} remains.` }
+    return { kind: "item", index: casting.index, charges: 0, consumable: true, level: casting.level }
   }
   const at = (wanted: number, least: number, most: number) => Math.min(most, Math.max(least, wanted))
   let charges = casting.charges
@@ -340,6 +399,10 @@ export function itemCastingWords(casting: ItemCasting): string {
     const count = (casting.left ?? 1) > 1 ? `, ${casting.left} scrolls left` : ""
     return `from ${casting.item}, no slot, consumed${check}${count}`
   }
+  if (casting.cost === "consumable") {
+    const count = (casting.left ?? 1) > 1 ? `, ${casting.left} left` : ""
+    return `from ${casting.item}, level ${casting.level}, consumed${count}`
+  }
   const left = casting.left === undefined ? "" : `, ${casting.left} ${casting.cost === "use" ? (casting.left === 1 ? "use" : "uses") : casting.left === 1 ? "charge" : "charges"} left`
   const how =
     casting.cost === "at-will"
@@ -358,6 +421,73 @@ export function itemCastingWords(casting: ItemCasting): string {
 export function chargeWords(owned: OwnedItem): string | undefined {
   const held = chargesOf(owned)
   return held ? `${held.left} of ${held.max} ${held.max === 1 ? "charge" : "charges"} left` : undefined
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Non-spell activated items (oils, activated boots/cloaks/rings/weapons/armor/wands/wondrous items)
+
+export type ItemActivationSpec = {
+  action: "action" | "bonus-action" | "reaction" | "minute" | "long"
+  cost: "consumable" | "charges" | "use" | "at-will"
+  charges?: number
+  useKey?: string
+  targeted?: "self" | "creature" | "weapon" | "point"
+  modes?: string[]
+  label: "run" | "partly run"
+  /** Typed fields on MagicItem that this activation handler accounts for (defaults to all non-entry fields when label === "run"). */
+  fields?: (keyof MagicItem)[]
+}
+
+export const ACTIVATED_ITEM_SPECS: Readonly<Record<string, ItemActivationSpec>> = {
+  "oil-of-etherealness": { action: "long", cost: "consumable", targeted: "creature", label: "run" },
+  "oil-of-sharpness": { action: "minute", cost: "consumable", targeted: "weapon", label: "run" },
+  "oil-of-slipperiness": { action: "long", cost: "consumable", targeted: "creature", modes: ["creature", "ground"], label: "run" },
+}
+
+export type ItemActivation = {
+  id: string
+  index: number
+  item: string
+  action: ItemActivationSpec["action"]
+  cost: ItemActivationSpec["cost"]
+  charges?: number
+  useKey?: string
+  left?: number
+  targeted?: ItemActivationSpec["targeted"]
+  modes?: string[]
+}
+
+/** Active non-spell item activations the hero can trigger right now (oils, activated gear, etc.). */
+export function itemActivationsOf(character: { sheet?: Sheet }): ItemActivation[] {
+  const sheet = character.sheet
+  if (!sheet) return []
+  return (sheet.items ?? []).flatMap((owned, index): ItemActivation[] => {
+    const spec = ACTIVATED_ITEM_SPECS[owned.id]
+    const found = spec ? itemOf(owned) : undefined
+    if (!spec || !found || !isActive(sheet, owned)) return []
+    let left: number | undefined
+    if (spec.cost === "consumable") left = countOf(owned)
+    else if (spec.cost === "charges") left = chargesOf(owned)?.left ?? 0
+    else if (spec.cost === "use") {
+      const key = spec.useKey ?? found.item.uses?.[0]?.label ?? owned.id
+      const max = typeof found.item.uses?.find((u) => u.label === key || u.spell === key)?.count === "number" ? (found.item.uses?.find((u) => u.label === key || u.spell === key)?.count as number) : 1
+      left = Math.max(0, max - (owned.used?.[key] ?? 0))
+    }
+    return [
+      {
+        id: owned.id,
+        index,
+        item: itemName(owned),
+        action: spec.action,
+        cost: spec.cost,
+        ...(spec.charges ? { charges: spec.charges } : {}),
+        ...(spec.useKey ? { useKey: spec.useKey } : {}),
+        ...(left !== undefined ? { left } : {}),
+        ...(spec.targeted ? { targeted: spec.targeted } : {}),
+        ...(spec.modes ? { modes: spec.modes } : {}),
+      },
+    ]
+  })
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -394,6 +524,13 @@ export function usedParts(item: MagicItem): { label: "run" | "partly run" | "tol
   // A potion is labelled whole by what drinking it does: what it does beyond that is told with it.
   const potion = potionLabel(item)
   if (potion && item.consumable) return { label: potion, fields: (Object.keys(item) as (keyof MagicItem)[]).filter((key) => !ENTRY_KEYS.has(key)) }
+  const activated = ACTIVATED_ITEM_SPECS[item.id]
+  if (activated) {
+    return {
+      label: activated.label,
+      fields: activated.fields ?? (Object.keys(item) as (keyof MagicItem)[]).filter((key) => !ENTRY_KEYS.has(key)),
+    }
+  }
   const spells = item.spells ?? []
   const cast = spells.filter((entry) => castable(item, entry))
   if (!cast.length) return undefined
