@@ -8,6 +8,7 @@ type: "encounter"
 title: "Beset by Street Urchins"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "lower-districts"
 landmark: "kordavos/lower-districts"
 lighting: "dim"
 roundBudget: 2

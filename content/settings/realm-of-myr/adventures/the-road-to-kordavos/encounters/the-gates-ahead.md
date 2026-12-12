@@ -8,6 +8,7 @@ level: 2
 title: "The Gates Ahead"
 settingId: "realm-of-myr"
 adventureId: "the-road-to-kordavos"
+location: "south-gate"
 landmark: "kordavos/south-gate"
 lighting: "sunlight"
 ---

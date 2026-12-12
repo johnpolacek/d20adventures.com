@@ -8,6 +8,7 @@ type: "encounter"
 title: "The Front of the Line"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "south-gate"
 landmark: "kordavos/south-gate"
 roundBudget: 2
 mode: "exploration"

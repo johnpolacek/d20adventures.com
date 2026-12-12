@@ -8,6 +8,7 @@ type: "encounter"
 title: "Into the Catacombs"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "powder-chamber"
 landmark: "kordavos/powder-chamber"
 lighting: "dim"
 npcs:

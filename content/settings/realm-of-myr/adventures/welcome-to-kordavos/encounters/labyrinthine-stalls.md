@@ -8,6 +8,7 @@ type: "encounter"
 title: "Labyrinthine Stalls"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "black-market"
 landmark: "kordavos/black-market"
 roundBudget: 3
 mode: "exploration"

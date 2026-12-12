@@ -7,6 +7,7 @@ type: "encounter"
 title: "The New Dawn"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "grand-square"
 landmark: "kordavos/grand-square"
 lighting: "sunlight"
 onEnter:

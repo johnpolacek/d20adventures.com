@@ -8,6 +8,7 @@ type: "encounter"
 title: "An Invitation"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "the-quay"
 landmark: "kordavos/the-quay"
 roundBudget: 1
 mode: "exploration"

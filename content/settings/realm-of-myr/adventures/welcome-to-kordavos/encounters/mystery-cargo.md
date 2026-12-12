@@ -8,6 +8,7 @@ type: "encounter"
 title: "Mystery Cargo"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "warehouse-14"
 landmark: "kordavos/warehouse-14"
 lighting: "dim"
 roundBudget: 4

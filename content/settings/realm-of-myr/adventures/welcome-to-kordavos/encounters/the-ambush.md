@@ -8,6 +8,7 @@ type: "encounter"
 title: "The Ambush"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "ambush-lane"
 landmark: "kordavos/ambush-lane"
 lighting: "dim"
 roundBudget: 3

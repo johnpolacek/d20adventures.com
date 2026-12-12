@@ -7,6 +7,7 @@ type: "encounter"
 title: "The Dust Settles"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "old-grand-library"
 landmark: "kordavos/old-grand-library"
 lighting: "bright"
 onEnter:

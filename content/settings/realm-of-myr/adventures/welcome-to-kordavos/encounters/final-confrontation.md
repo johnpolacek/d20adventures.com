@@ -8,6 +8,7 @@ type: "encounter"
 title: "Final Confrontation"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "the-forgotten-temple"
 landmark: "kordavos/forgotten-temple"
 lighting: "dim"
 factionEffects: ["house-blackthorn", "house-valtor"]

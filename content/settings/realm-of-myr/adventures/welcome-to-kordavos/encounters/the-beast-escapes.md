@@ -8,6 +8,7 @@ type: "encounter"
 title: "The Beast Escapes"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "star-of-faelendar"
 landmark: "kordavos/star-of-faelendar"
 lighting: "sunlight"
 roundBudget: 3

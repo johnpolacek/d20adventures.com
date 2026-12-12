@@ -8,6 +8,7 @@ type: "encounter"
 title: "The Gates of Kordavos"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "south-gate"
 landmark: "kordavos/south-gate"
 roundBudget: 1
 mode: "exploration"

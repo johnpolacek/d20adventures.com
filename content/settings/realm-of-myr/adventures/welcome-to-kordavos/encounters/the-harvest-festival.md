@@ -8,6 +8,7 @@ type: "encounter"
 title: "The Harvest Festival"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "harvest-square"
 landmark: "kordavos/harvest-square"
 roundBudget: 2
 mode: "exploration"

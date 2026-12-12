@@ -8,6 +8,7 @@ type: "encounter"
 title: "The Silver Serpent Tavern"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "silver-serpent"
 landmark: "kordavos/silver-serpent"
 roundBudget: 3
 mode: "exploration"

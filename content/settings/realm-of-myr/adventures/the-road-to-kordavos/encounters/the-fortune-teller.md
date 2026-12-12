@@ -8,6 +8,7 @@ type: "encounter"
 title: "The Fortune Teller"
 settingId: "realm-of-myr"
 adventureId: "the-road-to-kordavos"
+location: "great-tree-crossing"
 landmark: "kordavos/marquis-road"
 lighting: "sunlight"
 roundBudget: 2

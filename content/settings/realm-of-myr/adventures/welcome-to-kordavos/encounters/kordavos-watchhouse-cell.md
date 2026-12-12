@@ -8,6 +8,7 @@ type: "encounter"
 title: "Kordavos Watchhouse Cell"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "kordavos-watchhouse"
 landmark: "kordavos/lower-districts"
 roundBudget: 3
 mode: "exploration"

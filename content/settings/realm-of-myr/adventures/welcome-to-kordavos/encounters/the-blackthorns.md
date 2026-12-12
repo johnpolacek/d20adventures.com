@@ -8,6 +8,7 @@ type: "encounter"
 title: "The Blackthorns"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 3
 mode: "exploration"

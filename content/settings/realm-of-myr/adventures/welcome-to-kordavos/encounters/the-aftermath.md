@@ -9,6 +9,7 @@ level: 3
 title: "The Aftermath"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "the-quay"
 landmark: "kordavos/the-quay"
 roundBudget: 2
 mode: "exploration"

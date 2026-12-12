@@ -8,6 +8,7 @@ type: "encounter"
 title: "Well Met"
 settingId: "realm-of-myr"
 adventureId: "the-road-to-kordavos"
+location: "marquis-road"
 landmark: "kordavos/marquis-road"
 lighting: "sunlight"
 roundBudget: 3

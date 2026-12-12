@@ -8,6 +8,7 @@ type: "encounter"
 title: "Arrival at the Docks"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "the-quay"
 landmark: "kordavos/the-quay"
 roundBudget: 2
 mode: "exploration"

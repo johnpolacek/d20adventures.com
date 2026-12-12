@@ -8,6 +8,7 @@ type: "encounter"
 title: "The Entrance to the Black Market"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "black-market"
 landmark: "kordavos/black-market"
 roundBudget: 3
 mode: "exploration"

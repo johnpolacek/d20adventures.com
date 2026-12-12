@@ -8,6 +8,7 @@ type: "encounter"
 title: "Through the Halls"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 2
 mode: "exploration"

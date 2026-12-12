@@ -8,6 +8,7 @@ type: "encounter"
 title: "The Hideout"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "silverhand-hideout"
 landmark: "kordavos/silverhand-hideout"
 lighting: "dark"
 roundBudget: 2

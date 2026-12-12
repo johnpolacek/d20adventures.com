@@ -8,6 +8,7 @@ type: "encounter"
 title: "Battle on the Boat"
 settingId: "realm-of-myr"
 adventureId: "covert-cargo"
+location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 lighting: "dim"
 roundBudget: 4

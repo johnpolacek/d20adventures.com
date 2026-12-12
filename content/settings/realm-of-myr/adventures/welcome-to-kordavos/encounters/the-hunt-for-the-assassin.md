@@ -9,6 +9,7 @@ level: 5
 title: "The Hunt for the Assassin"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "drain-grate"
 landmark: "kordavos/drain-grate"
 mode: "exploration"
 lighting: "dim"

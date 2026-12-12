@@ -8,6 +8,7 @@ type: "encounter"
 title: "Finding the Black Market"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "lower-districts"
 landmark: "kordavos/lower-districts"
 roundBudget: 3
 mode: "exploration"

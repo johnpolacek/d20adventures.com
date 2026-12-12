@@ -8,6 +8,7 @@ type: "encounter"
 title: "Big Empty"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "the-big-empty"
 landmark: "kordavos/big-empty"
 lighting: "dark"
 npcs:

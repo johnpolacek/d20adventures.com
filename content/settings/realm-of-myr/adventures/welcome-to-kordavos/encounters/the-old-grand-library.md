@@ -8,6 +8,7 @@ type: "encounter"
 title: "The Old Grand Library"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "old-grand-library"
 landmark: "kordavos/old-grand-library"
 roundBudget: 3
 mode: "exploration"

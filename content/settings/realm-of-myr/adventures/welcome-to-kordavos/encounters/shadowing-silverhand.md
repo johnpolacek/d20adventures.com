@@ -8,6 +8,7 @@ type: "encounter"
 title: "Shadowing Silverhand"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "lower-districts"
 landmark: "kordavos/lower-districts"
 lighting: "dark"
 roundBudget: 3

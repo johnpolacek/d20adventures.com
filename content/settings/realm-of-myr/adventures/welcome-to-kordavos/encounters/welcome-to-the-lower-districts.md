@@ -8,6 +8,7 @@ type: "encounter"
 title: "Welcome to the Lower Districts"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "lower-districts"
 landmark: "kordavos/lower-districts"
 roundBudget: 2
 mode: "exploration"

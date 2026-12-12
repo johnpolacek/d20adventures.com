@@ -8,7 +8,7 @@ type: "encounter"
 level: 2
 title: "Timely Rescue"
 settingId: "realm-of-myr"
-location: "valkarr-forest"
+location: "tree-line"
 adventureId: "the-midnight-summons"
 landmark: "valkarr-woods/tree-line"
 lighting: "dim"

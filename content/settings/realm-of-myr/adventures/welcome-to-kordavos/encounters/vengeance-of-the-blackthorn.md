@@ -7,6 +7,7 @@ type: "encounter"
 title: "Vengeance of the Blackthorn"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "grand-square"
 landmark: "kordavos/grand-square"
 lighting: "sunlight"
 onEnter:

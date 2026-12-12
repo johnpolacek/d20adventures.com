@@ -8,6 +8,7 @@ type: "encounter"
 title: "Death to the Murderer!"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
 lighting: "bright"
 roundBudget: 2

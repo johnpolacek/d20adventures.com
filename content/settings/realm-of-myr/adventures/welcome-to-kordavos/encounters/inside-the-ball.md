@@ -8,6 +8,7 @@ type: "encounter"
 title: "Inside the Ball"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 1
 mode: "exploration"

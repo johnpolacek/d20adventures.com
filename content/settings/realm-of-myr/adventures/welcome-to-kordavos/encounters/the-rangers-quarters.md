@@ -8,6 +8,7 @@ type: "encounter"
 title: "The Ranger’s Quarters"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 3
 mode: "exploration"

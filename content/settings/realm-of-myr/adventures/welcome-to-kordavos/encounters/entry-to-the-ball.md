@@ -9,6 +9,7 @@ level: 4
 title: "Entry to the Ball"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 2
 rest: long

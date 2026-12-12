@@ -8,6 +8,7 @@ type: "encounter"
 title: "Clan Conflict"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "harvest-square"
 landmark: "kordavos/harvest-square"
 roundBudget: 3
 mode: "exploration"

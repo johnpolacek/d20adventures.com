@@ -8,6 +8,7 @@ type: "encounter"
 title: "The Lady and The Bishop"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 3
 mode: "exploration"

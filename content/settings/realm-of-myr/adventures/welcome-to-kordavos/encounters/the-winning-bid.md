@@ -8,6 +8,7 @@ type: "encounter"
 title: "The Winning Bid"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "auction-hall"
 landmark: "kordavos/auction-hall"
 roundBudget: 2
 mode: "exploration"

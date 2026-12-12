@@ -8,6 +8,7 @@ type: "encounter"
 title: "The Dragonbone Inn"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "dragonbone-inn"
 landmark: "kordavos/dragonbone-inn"
 roundBudget: 1
 mode: "exploration"

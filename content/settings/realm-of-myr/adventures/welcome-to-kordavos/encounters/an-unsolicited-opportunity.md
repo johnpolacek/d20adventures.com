@@ -8,6 +8,7 @@ type: "encounter"
 title: "An Unsolicited Opportunity"
 settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
+location: "dragonbone-inn"
 landmark: "kordavos/dragonbone-inn"
 roundBudget: 3
 mode: "exploration"
