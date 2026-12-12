@@ -1032,7 +1032,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
               </button>
             )}
             <span className="w-full text-4xs opacity-70">
-              {shownLook?.note ?? (alternative ? "Press B to switch between Claude and Codex at this camera angle." : earlier[0].note)}
+              {shownLook?.note ?? (alternative ? `Press B to switch between ${alternative.currentLabel} and ${alternative.label} at this camera angle.` : earlier[0].note)}
             </span>
           </div>
         )}

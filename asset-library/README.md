@@ -94,7 +94,7 @@ The owner, 2026-11-23: "it would be nice to be able to have the old and new vers
 The owner, 2026-11-23: "i wanted to see the iso view of the before and after".
 
 - A played look that has been worked on keeps its earlier self in `looks-earlier.ts`, under the last day it was played. The place's panel then has a Look row: Before, with the day, and After. Either builds the place live, in Isometric or Stage, and the camera stays where it was across the switch, so the two are compared at one view. `&look=<day>` opens the earlier one.
-- The Dragonbone Inn also offers a separate 3D build. Open [the comparison](/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=codex) or use Controls → Look. Press B for Claude (current) or Codex (dusk), even with the controls hidden. Morning keeps its own encounter and cameras. The alternate room loads only in the library.
+- The Dragonbone Inn also offers a separate 3D build. Open [the comparison](/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=codex) or use Controls → Look. Press B for Fable 5.2 (current) or Astra 6.3 (dusk), even with the controls hidden. Morning keeps its own encounter and cameras. The alternate room loads only in the library.
 - For dated entries, only the look switches. What changed in a set, a staging or the engine shows on both sides: on 2026-11-23, the cottage's door and the soft contact shadows.
 - Before a round of work on a played look, copy its entry in `looks.ts` into `looks-earlier.ts`.
 
