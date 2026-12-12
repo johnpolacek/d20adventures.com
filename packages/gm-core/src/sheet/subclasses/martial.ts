@@ -156,11 +156,10 @@ function forceConditionSave<T extends Target>(args: {
   const save = resisted ? { ...saveCheck(thrown), success: false } : saveCheck(thrown)
   const took = !resisted && !thrown.success
   if (took) {
-    const entry = {
+    after = withCondition(after, {
       id: condition,
-      ...(args.span === "next-turn" ? { by: attacker.id, turns: 2 } : {}),
-    }
-    after = withCondition(after, entry).character
+      ...(args.span === "next-turn" ? { source: attacker.id, span: "turn" as const } : {}),
+    }).character
   }
   return {
     target: after,
@@ -716,7 +715,7 @@ export const monkSubclasses: ClassRules = {
         const dice = martialArtsDie(attacker.sheet) ?? "1d6"
         const bonus = hasFeature(attacker, PRIMAL_CONVERGENCE) ? Math.max(1, modOf(attacker, "wis")) : 0
         const type = bestDamageType(target, ELEMENTAL_TYPES)
-        return { name: "Elemental Attunement", damage: { dice, ...(bonus ? { bonus } : {}), type }, once: "elemental-attunement" }
+        return { name: "Elemental Attunement", damage: { dice: bonus ? `${dice} + ${bonus}` : dice, type }, once: "elemental-attunement" }
       },
     },
   ],
