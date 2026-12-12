@@ -1,6 +1,6 @@
 import { type AbilityId, abilityIds, type SkillId, skillIds } from "@d20/srd"
 import { abilityById } from "@d20/srd/abilities"
-import { backgroundById } from "@d20/srd/backgrounds"
+import { backgroundById } from "./house-backgrounds"
 import { classFeatureById } from "@d20/srd/class-features"
 import { classById } from "@d20/srd/classes"
 import { featById } from "@d20/srd/feats"

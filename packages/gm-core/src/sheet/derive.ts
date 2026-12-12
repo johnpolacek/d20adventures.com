@@ -1,6 +1,5 @@
 import { type AbilityId, abilityIds, type DamageTypeId, type SkillId, skillIds } from "@d20/srd"
 import { abilityById } from "@d20/srd/abilities"
-import { backgroundById } from "@d20/srd/backgrounds"
 import { classFeatureById } from "@d20/srd/class-features"
 import { classById, classes } from "@d20/srd/classes"
 import { damageTypeById, damageTypes } from "@d20/srd/damage-types"
@@ -10,10 +9,11 @@ import { languageById } from "@d20/srd/languages"
 import { monsters } from "@d20/srd/monsters"
 import type { Class, ClassFeature, FeatureOption, Subclass } from "@d20/srd/schema/classes"
 import type { Armor } from "@d20/srd/schema/equipment"
-import type { Background, Feat } from "@d20/srd/schema/origins"
+import type { Feat } from "@d20/srd/schema/origins"
 import { skillById } from "@d20/srd/skills"
 import { spellById } from "@d20/srd/spells"
 import { subclassById } from "@d20/srd/subclasses"
+import { type BackgroundEntry, backgroundById } from "./house-backgrounds"
 import { grantedSkills, type SpeciesEntry, speciesById } from "./house-species"
 import {
   itemCheckModes,
@@ -101,7 +101,7 @@ export type DerivedSheet = {
   breakdown: DerivedBreakdown
 }
 
-type Parts = { class: Class; subclass?: Subclass; species: SpeciesEntry; background: Background; armor?: Armor; features: ClassFeature[]; feats: Feat[] }
+type Parts = { class: Class; subclass?: Subclass; species: SpeciesEntry; background: BackgroundEntry; armor?: Armor; features: ClassFeature[]; feats: Feat[] }
 
 const modifier = (score: number) => Math.floor((score - 10) / 2)
 

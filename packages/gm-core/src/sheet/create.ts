@@ -1,17 +1,16 @@
 import { type AbilityId, abilityIdSchema, abilityIds, type ClassId, classIdSchema, type EquipmentOption, idSchema, type Size, type SkillId, sizeSchema, skillIdSchema, skillIds } from "@d20/srd"
 import { abilityById } from "@d20/srd/abilities"
-import { backgroundById, backgrounds } from "@d20/srd/backgrounds"
 import { classById } from "@d20/srd/classes"
 import { equipment, equipmentById } from "@d20/srd/equipment"
 import { featById, feats } from "@d20/srd/feats"
 import { languageById, languages } from "@d20/srd/languages"
-import type { Background } from "@d20/srd/schema/origins"
 import { skillById } from "@d20/srd/skills"
 import { spellById } from "@d20/srd/spells"
 import { z } from "zod"
 import type { HeroRules } from "../character/hero-draft"
 import type { PCTemplate } from "../types/character"
 import { alwaysPrepared, deriveSheet, expertiseSlots, featuresOf, needsFeatureChoice, sheetProblems, takesPicks, trainedWith } from "./derive"
+import { allBackgrounds, type BackgroundEntry, backgroundById } from "./house-backgrounds"
 import { allSpecies, grantedSkills, picksSkills, type SpeciesEntry, speciesById } from "./house-species"
 import { type ChoiceOffer, choiceOffers, type FeatOffer, featOffer, listSpells, masteriesAllowed, type Named, named, type PicksOffer, picksOffer, skillNamed, spellNamed } from "./level-up"
 import { useOf } from "./ammunition"
@@ -267,11 +266,11 @@ export function creationMenu(): { classes: Named[]; species: Named[]; background
   return {
     classes: CREATION_CLASSES.map((id) => named(classById.get(id) as Named)),
     species: allSpecies.map(named),
-    backgrounds: backgrounds.map(named),
+    backgrounds: allBackgrounds.map(named),
   }
 }
 
-type Parts = { cls: NonNullable<ReturnType<typeof classById.get>>; species: SpeciesEntry; background: Background }
+type Parts = { cls: NonNullable<ReturnType<typeof classById.get>>; species: SpeciesEntry; background: BackgroundEntry }
 
 function partsOf(pick: CreationPick): { parts?: Parts; problems: string[] } {
   const problems: string[] = []
@@ -320,9 +319,10 @@ function mergedGear(items: readonly GearItem[]): string[] {
   return merged.map(gearLine)
 }
 
-// The items a "choose one" line may be: a group's members, a tool's variants, or the item itself.
+// The items a "choose one" line may be: a group's members, a tool kind's tools, a tool's variants, or the item itself.
 function pickFrom(ids: readonly string[]): Named[] {
   return ids.flatMap((id) => {
+    if (id === "artisans-tools") return toolsOfKind(id).map(named)
     const entry = equipmentById.get(id) as { members?: string[]; variants?: string[]; id: string; name: string } | undefined
     if (!entry) return []
     const members = entry.members ?? entry.variants
@@ -336,7 +336,8 @@ function equipmentOffer(option: EquipmentOption): EquipmentOffer {
   for (const line of option.items ?? []) {
     if (line.chooseFrom) {
       const id = line.chooseFrom[0]
-      offer.picks = [...(offer.picks ?? []), { id, name: equipmentById.get(id)?.name ?? id, from: pickFrom(line.chooseFrom) }]
+      const groupName = id === "artisans-tools" ? "Artisan’s Tools" : (equipmentById.get(id)?.name ?? id)
+      offer.picks = [...(offer.picks ?? []), { id, name: groupName, from: pickFrom(line.chooseFrom) }]
       continue
     }
     const id = line.item as string
@@ -503,7 +504,7 @@ const traitNamed = (name: string): Named => ({
 })
 
 // The background's Origin feat as an offer, with its spell list fixed where the background names one.
-function backgroundFeatOffer(background: Background, unskilled: readonly SkillId[]): FeatOffer {
+function backgroundFeatOffer(background: BackgroundEntry, unskilled: readonly SkillId[]): FeatOffer {
   const feat = featById.get(background.feat.id ?? "")
   if (!feat) throw new Error(`${background.name} names no Origin feat`)
   const offer = featOffer(feat, unskilled)
@@ -525,7 +526,7 @@ function languageOffer(features: readonly { id: string }[]): CreationOptions["la
 }
 
 // Faults in the ability scores: Standard Array, 27-point Point Buy, or 4d6-drop-lowest Rolled totals, plus the background's increase.
-function scoreProblems(choices: CreationChoices, background: Background): string[] {
+function scoreProblems(choices: CreationChoices, background: BackgroundEntry): string[] {
   const problems: string[] = []
   const method: AbilityScoreMethod = choices.scoreMethod ?? "standard-array"
   const placed = abilityIds.map((ability) => choices.abilityScores[ability]).sort((a, b) => b - a)
@@ -794,7 +795,7 @@ const SPECIES_LANGUAGE: Record<string, string> = { dragonborn: "draconic", dwarf
 export function autoCreate(pick: CreationPick): CreationChoices {
   const options = creationOptions(pick)
   const cls = classById.get(pick.class) as NonNullable<ReturnType<typeof classById.get>>
-  const background = backgroundById.get(pick.background) as Background
+  const background = backgroundById.get(pick.background) as BackgroundEntry
   const suggested = options.abilityScores.suggested
   const primary = "all" in cls.primaryAbility ? cls.primaryAbility.all : cls.primaryAbility.any
   const order = [...options.abilityScores.increase.from].sort((a, b) => Number(primary.includes(b)) - Number(primary.includes(a)) || suggested[b] - suggested[a])

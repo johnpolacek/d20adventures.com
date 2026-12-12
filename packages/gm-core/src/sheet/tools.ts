@@ -1,5 +1,5 @@
 import type { AbilityId, SkillId } from "@d20/srd"
-import { backgroundById } from "@d20/srd/backgrounds"
+import { backgroundById } from "./house-backgrounds"
 import { classById } from "@d20/srd/classes"
 import { equipment, equipmentById } from "@d20/srd/equipment"
 import type { Equipment } from "@d20/srd/schema/equipment"

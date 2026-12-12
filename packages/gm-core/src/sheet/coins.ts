@@ -1,4 +1,4 @@
-import { backgroundById } from "@d20/srd/backgrounds"
+import { backgroundById } from "./house-backgrounds"
 import { classById } from "@d20/srd/classes"
 import { coins } from "@d20/srd/coins"
 import type { Cost } from "@d20/srd/schema/common"

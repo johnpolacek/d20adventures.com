@@ -153,7 +153,8 @@ test("Choose For Me makes a legal hero of every class with every species and bac
   // The creator offers all twelve classes of the SRD.
   // The SRD's nine, then the game's own Half-Elf and Half-Orc.
   assert.equal(menu.species.length, 11)
-  assert.equal(menu.backgrounds.length, 4)
+  // The SRD's four, then the game's ten house backgrounds.
+  assert.equal(menu.backgrounds.length, 14)
   const faults: string[] = []
   for (const cls of classIds)
     for (const species of menu.species)

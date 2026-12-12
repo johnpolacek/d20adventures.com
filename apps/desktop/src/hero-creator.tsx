@@ -45,19 +45,19 @@ const pickAnother = <T,>(items: readonly T[], current?: T): T => {
   return pickOne(others.length ? others : items)
 }
 
-// SRD 5.2.1 rules still need one of the four mechanical backgrounds behind the scenes; choose one that fits the class.
+// Default mechanical background suggested for each class; the player can pick any of the 14 backgrounds on Step 1.
 const CLASS_BACKGROUND: Record<CreationPick["class"], string> = {
   barbarian: "soldier",
-  bard: "criminal",
+  bard: "entertainer",
   cleric: "acolyte",
-  druid: "acolyte",
+  druid: "hermit",
   fighter: "soldier",
-  monk: "acolyte",
-  paladin: "acolyte",
-  ranger: "soldier",
+  monk: "hermit",
+  paladin: "noble",
+  ranger: "guide",
   rogue: "criminal",
-  sorcerer: "sage",
-  warlock: "criminal",
+  sorcerer: "wayfarer",
+  warlock: "sage",
   wizard: "sage",
 }
 
@@ -110,6 +110,7 @@ export function HeroCreator(props: {
   const kit = useHeroRules()
   const [idea, setIdea] = useState<HeroIdea>({ name: "", gender: "", idea: "", hook: "", people: "" })
   const [pick, setPick] = useState<CreationPick | null>(null)
+  const [pickedBackground, setPickedBackground] = useState(false)
   const [choices, setChoices] = useState<CreationChoices | null>(null)
   const [generating, setGenerating] = useState(false)
   const [step, setStep] = useState<(typeof STEPS)[number]>(props.editing ? "review" : "pick")
@@ -163,10 +164,12 @@ export function HeroCreator(props: {
   const repick = (changed: Partial<CreationPick>) => {
     if (!pick || !menu) return
     const nextClass = (changed.class ?? pick.class) as CreationPick["class"]
+    if (changed.background !== undefined) setPickedBackground(true)
     setPick({
       ...pick,
       ...changed,
-      background: changed.class ? backgroundForClass(nextClass, menu.backgrounds) : pick.background,
+      background:
+        changed.background ?? (changed.class && !pickedBackground ? backgroundForClass(nextClass, menu.backgrounds) : pick.background),
     })
     if (changed.species && changed.species !== pick.species) set("people", peopleFor(changed.species))
     setChoices(null)
@@ -175,10 +178,12 @@ export function HeroCreator(props: {
     if (!menu || !menu.species.length || !menu.classes.length || !menu.backgrounds.length) return
     const nextClass = pickAnother(menu.classes, menu.classes.find((c) => c.id === pick?.class)).id as CreationPick["class"]
     const species = pickAnother(menu.species, menu.species.find((s) => s.id === pick?.species)).id
+    const background = pickAnother(menu.backgrounds, menu.backgrounds.find((b) => b.id === pick?.background)).id
+    setPickedBackground(false)
     setPick({
       species,
       class: nextClass,
-      background: backgroundForClass(nextClass, menu.backgrounds),
+      background,
     })
     setIdea((current) => ({ ...current, gender: pickOne(RANDOM_GENDERS), people: peopleFor(species) }))
     setChoices(null)
@@ -443,6 +448,7 @@ export function HeroCreator(props: {
                         </div>
                         <PeopleChoice peoples={peoples} value={idea.people} disabled={generating} onPick={(id) => set("people", id)} />
                         <Choice label="Class" values={menu.classes} value={pick.class} onPick={(id) => repick({ class: id as CreationPick["class"] })} />
+                        <Choice label="Background" values={menu.backgrounds} value={pick.background} onPick={(id) => repick({ background: id })} />
                         <GenderChoice value={idea.gender} disabled={generating} onChange={(value) => set("gender", value)} />
                       </>
                     )}
@@ -466,7 +472,7 @@ export function HeroCreator(props: {
                       onChange={(e) => set("name", e.target.value)}
                     />
                   </div>
-                  <Labeled label="Background">
+                  <Labeled label="Backstory">
                     <Textarea
                       className="min-h-28 resize-y leading-relaxed"
                       rows={4}
@@ -620,6 +626,7 @@ export function HeroCreator(props: {
                     <Choice label="Species" values={menu.species} value={pick.species} onPick={(id) => repick({ species: id })} />
                     <PeopleChoice peoples={peoples} value={idea.people} disabled={generating} onPick={(id) => set("people", id)} />
                     <Choice label="Class" values={menu.classes} value={pick.class} onPick={(id) => repick({ class: id as CreationPick["class"] })} />
+                    <Choice label="Background" values={menu.backgrounds} value={pick.background} onPick={(id) => repick({ background: id })} />
                     <GenderChoice value={idea.gender} disabled={generating} onChange={(value) => set("gender", value)} />
                   </>
                 )}
@@ -633,7 +640,7 @@ export function HeroCreator(props: {
                 </div>
                 <Input id="hero-name-dialog" value={idea.name} maxLength={80} disabled={generating} onChange={(e) => set("name", e.target.value)} />
               </div>
-              <Labeled label="Background">
+              <Labeled label="Backstory">
                 <Textarea
                   className="min-h-28 resize-y leading-relaxed"
                   rows={4}
