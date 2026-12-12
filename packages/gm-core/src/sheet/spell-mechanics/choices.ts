@@ -7,7 +7,7 @@ import { d20Penalty } from "../conditions"
 import { itemBlocksCrits } from "../item-effects"
 import { areEnemies } from "../sides"
 import { between, type Point } from "../space"
-import { deflectedHit, rollAdds } from "../spell-effects"
+import { deflectedHit, rollAdds, spellEnded, withSpellEffect } from "../spell-effects"
 import type { SpellRules } from "../spell-rules"
 import type { Castee } from "../spells"
 import { combatStatsOf } from "../stat-block"
@@ -126,11 +126,55 @@ export const enhanceAbility: SpellRules = {
   },
 }
 
-/** Hex: "choose one ability when you cast the spell. The target has Disadvantage on ability checks made with the chosen ability." */
+/**
+ * Hex: "choose one ability when you cast the spell. The target has Disadvantage on ability checks made with the chosen
+ * ability. If the target drops to 0 Hit Points before this spell ends, you can take a Bonus Action on a later turn to
+ * curse a new creature."
+ */
 export const hex: SpellRules = {
   spells: ["hex"],
   choice: { values: ["str", "dex", "con", "int", "wis", "cha"], field: "spellChoice", words: "the ability whose checks have Disadvantage" },
+  again: { takes: "bonus-action", whenTargetDown: true },
   held: {
     checkModes: (effect, check) => (effect.choice && checkedWith(check) === effect.choice ? [{ mode: "disadvantage", from: `Hex (${abilityById.get(effect.choice as AbilityId)?.name})` }] : []),
+  },
+  usedAgain: (cast) => {
+    const targetId = cast.targets[0]
+    const target = targetId ? cast.find(targetId) : undefined
+    if (!target || target.dead) return
+    const prevChoice = cast.everyone().flatMap((c) => c.spellEffects ?? []).find((e) => e.spell === "hex" && e.by === cast.caster.id)?.choice
+    for (const other of cast.everyone()) {
+      if (other.spellEffects?.some((e) => e.spell === "hex" && e.by === cast.caster.id)) {
+        cast.put(spellEnded(other, (id) => id === "hex"))
+      }
+    }
+    const chosen = cast.choice ?? prevChoice ?? "str"
+    cast.put(withSpellEffect(cast.find(target.id) ?? target, { spell: "hex", by: cast.caster.id, choice: chosen }))
+    cast.facts.push(`${cast.caster.name} moves Hex to ${target.name} (${abilityById.get(chosen as AbilityId)?.name ?? chosen} checks at Disadvantage).`)
+  },
+}
+
+/**
+ * Hunter's Mark: "+1d6 Force damage on hits against the quarry, Advantage on Wisdom (Perception or Survival) checks
+ * to find it, and a Bonus Action to move the mark to a new creature once the quarry drops to 0 Hit Points."
+ */
+export const huntersMark: SpellRules = {
+  spells: ["hunters-mark"],
+  again: { takes: "bonus-action", whenTargetDown: true },
+  held: {
+    casterCheckModes: (check) =>
+      check.kind === "skill" && (check.skill === "perception" || check.skill === "survival") ? [{ mode: "advantage", from: "Hunter's Mark" }] : [],
+  },
+  usedAgain: (cast) => {
+    const targetId = cast.targets[0]
+    const target = targetId ? cast.find(targetId) : undefined
+    if (!target || target.dead) return
+    for (const other of cast.everyone()) {
+      if (other.spellEffects?.some((e) => e.spell === "hunters-mark" && e.by === cast.caster.id)) {
+        cast.put(spellEnded(other, (id) => id === "hunters-mark"))
+      }
+    }
+    cast.put(withSpellEffect(cast.find(target.id) ?? target, { spell: "hunters-mark", by: cast.caster.id }))
+    cast.facts.push(`${cast.caster.name} moves Hunter's Mark to ${target.name}.`)
   },
 }

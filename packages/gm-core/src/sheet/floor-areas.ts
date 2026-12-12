@@ -127,7 +127,12 @@ export const darknessBlocked = (areas: readonly FloorArea[], from: Point, to: Po
  * Whether a line of sight between two points is blocked by any Heavily Obscured area (./spell-rules `obscures`):
  * Fog Cloud, Darkness, a wall of fire. It is blocked when either point is in such an area or the line passes through one.
  */
-export const sightBlocked = (areas: readonly FloorArea[], from: Point, to: Point): boolean => areas.some((area) => !!area.rules.obscures && lineTouchesArea(area, from, to))
+export const sightBlocked = (areas: readonly FloorArea[], from: Point, to: Point): boolean =>
+  areas.some((area) => !!area.rules.obscures && area.rules.obscures !== "lightly" && lineTouchesArea(area, from, to))
+
+/** Whether a line of sight passes through a Lightly Obscured spell area (Web, Insect Plague). */
+export const lightlyObscuredByArea = (areas: readonly FloorArea[], from: Point, to: Point): boolean =>
+  areas.some((area) => area.rules.obscures === "lightly" && lineTouchesArea(area, from, to))
 
 // The mark an area leaves on one it touched this turn, for "the first time on a turn" and "only once per turn". It ends
 // as the next round begins, as every turn effect does (./actions `turnEffectsAtRoundStart`).

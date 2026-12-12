@@ -62,8 +62,9 @@ export function laterSave(touch: AreaTouch, options: { save?: number; span?: "tu
  */
 export const web: SpellRules = {
   spells: ["web"],
-  held: { byCaster: true },
+  held: { byCaster: true, escape: { condition: "restrained", skill: "athletics" } },
   stays: {
+    obscures: "lightly",
     rough: 2,
     when: ["enter", "start"],
     touches: (touch) => {
@@ -198,10 +199,11 @@ export const grease: SpellRules = {
   },
 }
 
-/** Entangle: a 20-foot square of ground, read as a 20-foot Cube, Difficult Terrain while the spell lasts. */
+/** Entangle: a 20-foot square of ground, read as a 20-foot Cube, Difficult Terrain while the spell lasts; spares its caster. */
 export const entangle: SpellRules = {
   spells: ["entangle"],
-  held: { byCaster: true },
+  settles: (cast, target) => target.id === cast.caster.id,
+  held: { byCaster: true, escape: { condition: "restrained", skill: "athletics" } },
   stays: { area: () => ({ shape: "cube", size: 20 }), rough: 2 },
 }
 
@@ -212,7 +214,7 @@ export const entangle: SpellRules = {
  */
 export const blackTentacles: SpellRules = {
   spells: ["black-tentacles"],
-  held: { byCaster: true },
+  held: { byCaster: true, escape: { condition: "restrained", skill: "athletics" } },
   stays: { area: () => ({ shape: "cube", size: 20 }), rough: 2, when: ["enter", "end"], oncePerTurn: true, touches: (touch) => void laterSave(touch) },
 }
 

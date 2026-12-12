@@ -5,7 +5,7 @@ import type { Roller } from "./check"
 import { type Afflicted, cannotMove, exhaustionOf } from "./conditions"
 import { deriveSheet } from "./derive"
 import { speciesById } from "./house-species"
-import { featureSpeed, spellClimbSpeed, spellFlySpeed, spellJumpBonus, spellSizeDelta, spellSpeedBonus } from "./late-rules"
+import { featureSpeed, spellClimbSpeed, spellFlySpeed, spellHover, spellJumpBonus, spellSizeDelta, spellSpeedBonus } from "./late-rules"
 import { shapeOf } from "./shape"
 
 /**
@@ -191,6 +191,7 @@ export function flySpeedOf(character: Roller): number {
 
 /** Whether a flying creature can Hover (stays aloft even if Prone, Incapacitated, or Speed 0). */
 export function canHover(character: Roller): boolean {
+  if (spellHover(character)) return true
   const shape = shapeOf(character)
   if (shape) return Boolean(shape.speed.hover)
   if (character.type === "npc") return Boolean(blockOf(character)?.speed.hover)

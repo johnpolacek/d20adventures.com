@@ -24,6 +24,7 @@ export const sleep: SpellRules = {
   spells: ["sleep"],
   passes: (target) => (sleepless(target) ? `${target.name} does not sleep, so Sleep does not take them.` : undefined),
   endsOnDamage: true,
+  held: { placed: true, wakeAction: true },
   round: (round, was) => {
     const entry = was.conditions?.find((held) => held.spell === "sleep" && held.id === "incapacitated" && held.turns === 1)
     const target = round.find(was.id)

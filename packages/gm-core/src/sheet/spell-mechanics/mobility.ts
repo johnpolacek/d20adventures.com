@@ -21,7 +21,7 @@ export const longstrider: SpellRules = {
  */
 export const fly: SpellRules = {
   spells: ["fly"],
-  held: { flySpeed: 60 },
+  held: { flySpeed: 60, hover: true },
 }
 
 /**

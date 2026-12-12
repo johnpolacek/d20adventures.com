@@ -41,15 +41,22 @@ const RUN = new Set([
   "cure-wounds",
   "divine-favor",
   "divine-smite",
+  "ensnaring-strike",
+  "entangle",
   "expeditious-retreat",
   "faerie-fire",
   "false-life",
+  "feather-fall",
+  "goodberry",
   "guiding-bolt",
   "healing-word",
   "hellish-rebuke",
   "heroism",
+  "hex",
+  "hunters-mark",
   "ice-knife",
   "inflict-wounds",
+  "jump",
   "longstrider",
   "mage-armor",
   "magic-missile",
@@ -58,6 +65,7 @@ const RUN = new Set([
   "searing-smite",
   "shield",
   "shield-of-faith",
+  "sleep",
   // Level 2.
   "acid-arrow",
   "aid",
@@ -65,22 +73,29 @@ const RUN = new Set([
   "blur",
   "darkvision",
   "dragons-breath",
+  "enlarge-reduce",
   "hold-person",
   "invisibility",
   "lesser-restoration",
   "mirror-image",
+  "prayer-of-healing",
   "scorching-ray",
   "shatter",
   "shining-smite",
+  "spider-climb",
   "spiritual-weapon",
+  "web",
   // Level 3.
   "counterspell",
   "fireball",
+  "fly",
+  "hypnotic-pattern",
   "lightning-bolt",
   "mass-healing-word",
   "revivify",
   "vampiric-touch",
   // Levels 4 to 9: a save for half or healing, with nothing more.
+  "black-tentacles",
   "hold-monster",
   "cone-of-cold",
   "flame-strike",
@@ -137,9 +152,8 @@ const RUN = new Set([
 /**
  * Spells the engine runs in part. It rolls and applies what its rules hold, and the game master is given the spell's
  * text for the rest, which changes no one's hit points or conditions. What each leaves to the text: Charm Person's Advantage while it is fought, Command's Drop, which holds nothing, its Grovel given a turn early as the save fails, and Approach ending the turn where it stops short, Fear's dropped grip and its save once out of its caster's sight,
- * Dissonant Whispers' flight, Ensnaring Strike's escape check, whose DC the game master is told, Entangle's escape check and its sparing its caster, Hex's move, Hunter's
- * Mark's tracking and its move,
- * Sleep's shake awake, Mind Spike's tracking, Moonbeam's undoing of a changed
+ * Dissonant Whispers' flight,
+ * Mind Spike's tracking, Moonbeam's undoing of a changed
  * shape, Sunburst's end of Darkness, Mass Suggestion's
  * course of activity and its end when that is done, Enhance Ability's different ability for each target, Flesh to
  * Stone's Speed of 0 on a success and its lasting stone after the whole minute, Contagion's save when its Poisoned would
@@ -153,10 +167,10 @@ const RUN = new Set([
  * Restoration's cursed item and lowered ability scores, Disintegrate's objects and creations of force, and the raising of one who died before this round, whom the engine no longer holds, and True
  * Resurrection's new body and an Undead's living form, Resurrection's tax for one dead a year or more, and Warding
  * Bond's damage shared with its caster and its end. The areas that stay on the floor (./spell-mechanics/lasting-areas,
- * walls) leave: Web's anchoring, breaking free and burning, and its Lightly Obscured, Stinking Cloud's bar on actions and
+ * walls) leave: Stinking Cloud's bar on actions and
  * the strong wind that ends it, Cloudkill's, Fog Cloud's and Incendiary Cloud's wind too, and the direction Incendiary
  * Cloud drifts, which the engine takes as straight away, Darkness on an object and the light it dispels, Spike Growth's
- * camouflage, Insect Plague's Lightly Obscured, Black Tentacles' escape check, Guardian of Faith's body in the way,
+ * camouflage, Insect Plague's Lightly Obscured, Guardian of Faith's body in the way,
  * Call Lightning's storm already raging, the rings, domes and panels of the walls and how high they stand, Blade
  * Barrier's Three-Quarters Cover, and Wall of Force at an angle or afloat, against Disintegrate and the Ethereal Plane.
  */
@@ -164,38 +178,24 @@ const PARTLY = new Set([
   "charm-person",
   "command",
   "dissonant-whispers",
-  "ensnaring-strike",
-  "enlarge-reduce",
-  "entangle",
-  "feather-fall",
-  "fly",
   "glyph-of-warding",
-  "goodberry",
   "gust-of-wind",
-  "hex",
-  "hunters-mark",
-  "jump",
-  "sleep",
   "mind-spike",
   "moonbeam",
-  "spider-climb",
   "enthrall",
   "heat-metal",
   "magic-weapon",
   "pass-without-trace",
   "phantasmal-force",
-  "prayer-of-healing",
   "ray-of-enfeeblement",
   "suggestion",
   "warding-bond",
-  "web",
   "animate-dead",
   "bestow-curse",
   "blink",
   "calm-emotions",
   "fear",
   "haste",
-  "hypnotic-pattern",
   "slow",
   "spirit-guardians",
   "stinking-cloud",
@@ -234,7 +234,6 @@ const PARTLY = new Set([
   "spike-growth",
   "insect-plague",
   "incendiary-cloud",
-  "black-tentacles",
   "guardian-of-faith",
   "call-lightning",
   "wall-of-fire",

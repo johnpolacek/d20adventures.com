@@ -5,7 +5,7 @@ import type { Check, Roller } from "./check"
 import type { ConditionEntry } from "./condition-entry"
 import type { ModeSource, SenseRequirement } from "./conditions"
 import { deriveSheet } from "./derive"
-import { darknessBlocked, floorAreas, fogBlocked, inFloorArea } from "./floor-areas"
+import { darknessBlocked, floorAreas, fogBlocked, inFloorArea, lightlyObscuredByArea } from "./floor-areas"
 import { shapeOf } from "./shape"
 import { between, type Point, type Standing, sizeOf, spaceOf } from "./space"
 import { heldRule, spellRule } from "./spell-rules"
@@ -242,7 +242,8 @@ export function obscurementBetween(
   }
 
   const spot = lightAt(targetPoint, present, lighting)
-  if (spot === "sunlight" || spot === "bright") return "clear"
+  const lightArea = viewer.position && targetPoint ? lightlyObscuredByArea(areas, viewer.position, targetPoint) : false
+  if (spot === "sunlight" || spot === "bright") return lightArea ? "lightly" : "clear"
   if (spot === "dim") {
     if (senseReaches(viewer, target, senses.truesight) || senseReaches(viewer, target, senses.devilsSight) || senseReaches(viewer, target, senses.darkvision)) return "clear"
     return "lightly"
@@ -277,6 +278,7 @@ export function obscurementAround(viewer: SightCreature, present: readonly Sight
   if (spot === "dim") {
     return senses.truesight > 0 || senses.devilsSight > 0 || senses.darkvision > 0 ? "clear" : "lightly"
   }
+  if (viewer.position && areas.some((area) => area.rules.obscures === "lightly" && inFloorArea(area, viewer.position as Point))) return "lightly"
   return "clear"
 }
 

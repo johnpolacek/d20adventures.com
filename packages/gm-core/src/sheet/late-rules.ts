@@ -63,6 +63,7 @@ export const spellSizeDelta = (character: object): number => sizeDeltaReader?.(c
 type SpellSpeedReaders = {
   bonus: (character: object) => number
   fly: (character: object) => number | undefined
+  hover: (character: object) => boolean
   climb: (character: object) => boolean
   jump: (character: object) => number
 }
@@ -78,6 +79,9 @@ export const spellSpeedBonus = (character: object): number => spellSpeedReaders?
 
 /** Fly Speed granted by lasting spells (Fly's 60), or undefined. */
 export const spellFlySpeed = (character: object): number | undefined => spellSpeedReaders?.fly(character)
+
+/** Whether a lasting spell grants Hover while flying (SRD 5.2.1 Fly). */
+export const spellHover = (character: object): boolean => !!spellSpeedReaders?.hover(character)
 
 /** Whether a lasting spell grants a Climb Speed equal to walking Speed (Spider Climb). */
 export const spellClimbSpeed = (character: object): boolean => !!spellSpeedReaders?.climb(character)

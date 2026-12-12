@@ -29,5 +29,10 @@ export const animalFriendship: SpellRules = { spells: ["animal-friendship"], tak
  * (Hypnotic Pattern). The Charmed of Suggestion and Mass Suggestion lasts "until you or your allies deal damage to the
  * target": only damage from the caster's side ends it.
  */
-export const endOnDamage: SpellRules = { spells: ["hypnotic-pattern"], endsOnDamage: true }
+export const endOnDamage: SpellRules = {
+  spells: ["hypnotic-pattern"],
+  passes: (target) => (target.conditions?.some((entry) => entry.id === "blinded") ? `${target.name} cannot see the pattern, so Hypnotic Pattern does not take them.` : undefined),
+  endsOnDamage: true,
+  held: { speedZero: true, wakeAction: true },
+}
 export const suggestion: SpellRules = { spells: ["suggestion", "mass-suggestion"], endsOnDamage: "from-caster-side" }

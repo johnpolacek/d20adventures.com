@@ -143,7 +143,10 @@ export function saveModesFromSpells(character: Bearer, ability: AbilityId | "dea
  * Advantage and Disadvantage a character's spells give one of their checks or saves by what was chosen as each was cast
  * (./spell-rules `checkModes`): Enhance Ability's Advantage on checks with its ability, Hex's Disadvantage.
  */
-export const checkModesFromSpells = (character: Bearer, check: Check): ModeSource[] => effectsOf(character).flatMap(({ effect, spell }) => heldRule(spell.id)?.checkModes?.(effect, check) ?? [])
+export const checkModesFromSpells = (character: Bearer, check: Check): ModeSource[] => [
+  ...effectsOf(character).flatMap(({ effect, spell }) => heldRule(spell.id)?.checkModes?.(effect, check) ?? []),
+  ...(character.concentration?.spell ? (heldRule(character.concentration.spell)?.casterCheckModes?.(check) ?? []) : []),
+]
 
 /** Whether a character's spells give their Initiative, a Dexterity check, Advantage and nothing Disadvantage: Enhance Ability on Dexterity. */
 export function initiativeAdvantageBySpell(character: Bearer): boolean {
@@ -312,6 +315,7 @@ export const flySpeedFromSpells = (character: Bearer): number | undefined => {
   ]
   return speeds.length ? Math.max(...speeds) : undefined
 }
+export const hoverFromSpells = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.hover)
 export const climbSpeedFromSpells = (character: Bearer): boolean =>
   effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.climbSpeed) ||
   (character.spellEffects ?? []).some((effect) => effect.spell === "potion-of-climbing")
@@ -321,6 +325,7 @@ export const jumpBonusFromSpells = (character: Bearer): number =>
 registerSpellSpeeds({
   bonus: (character) => speedBonusFromSpells(character as Bearer),
   fly: (character) => flySpeedFromSpells(character as Bearer),
+  hover: (character) => hoverFromSpells(character as Bearer),
   climb: (character) => climbSpeedFromSpells(character as Bearer),
   jump: (character) => jumpBonusFromSpells(character as Bearer),
 })

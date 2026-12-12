@@ -1,4 +1,4 @@
-import type { AbilityId, ConditionId, DamageTypeId, Size } from "@d20/srd"
+import type { AbilityId, ConditionId, DamageTypeId, Size, SkillId } from "@d20/srd"
 import type { Spell } from "@d20/srd/schema/spells"
 import type { Attack, DamageRoll } from "./attack"
 import type { Check, Roller } from "./check"
@@ -197,7 +197,16 @@ export type SpellChoice = { values: readonly string[]; field: "damageType" | "sp
  * say (Produce Flame's 60). `parts`: the parts of its data it deals when used again, in place of those its text times
  * for later turns (Flaming Sphere's ram).
  */
-export type SpellAgain = { takes: "action" | "bonus-action"; unplaced?: true; onlyLater?: true; byBearer?: true; reach?: number; parts?: (part: SpellPart) => boolean }
+export type SpellAgain = {
+  takes: "action" | "bonus-action"
+  unplaced?: true
+  onlyLater?: true
+  byBearer?: true
+  /** Can be used again as a Bonus Action to move the mark once the previous target drops to 0 HP (Hex, Hunter's Mark). */
+  whenTargetDown?: true
+  reach?: number
+  parts?: (part: SpellPart) => boolean
+}
 
 /** When an area on the floor touches a creature: as it enters it on a move, as its turn starts or ends there, for each stretch it walks in it, or as the area moves into its space. */
 export type AreaMoment = "enter" | "start" | "end" | "move" | "moved"
@@ -216,8 +225,8 @@ export type StaysRules = {
   overhead?: true
   /** A straight wall, across the line from its caster to the one named (./floor-areas). */
   wall?: WallRules
-  /** It is Heavily Obscured: "fog" (fog, cloud, smoke, foliage, opaque wall — only Blindsight pierces) or "magical-darkness" (magical Darkness — Blindsight, Truesight, Devil's Sight pierce; Darkvision does not). `true` counts as "fog". */
-  obscures?: true | "fog" | "magical-darkness"
+  /** It is Obscured: "fog" (Heavily Obscured; only Blindsight pierces), "magical-darkness" (Heavily Obscured; Blindsight, Truesight, Devil's Sight pierce), "lightly" (Lightly Obscured, e.g. Web, Insect Plague). `true` counts as "fog". */
+  obscures?: true | "fog" | "magical-darkness" | "lightly"
   /** Magical light the area sheds: bright radius, total radius including dim light, whether the bright radius is sunlight (Daylight), and whether it follows its caster/object holder (Light). */
   light?: { bright: number; dim: number; sunlight?: true; follows?: true }
   /** The feet of movement each foot through it costs: 2 for Difficult Terrain. */
@@ -320,6 +329,8 @@ export type HeldRules = {
    * Advantage on checks with the chosen ability, Hex's Disadvantage. Read where every check, save and Initiative is rolled.
    */
   checkModes?: (effect: SpellEffect, check: Check) => ModeSource[]
+  /** Advantage or Disadvantage on the caster's own ability checks while concentrating on this spell (Hunter's Mark Perception/Survival). */
+  casterCheckModes?: (check: Check) => ModeSource[]
   /** What a hit by an attack roll on its bearer may strike in their place: Mirror Image's duplicates. */
   deflects?: <T extends Bearer>(bearer: T, attacker: Bearer, roll: (sides: number) => number) => Deflected<T> | undefined
   /** What it makes of one of its bearer's own weapon attacks: Shillelagh's Club or Quarterstaff. Read in ./attack `attacksOf`. */
@@ -332,6 +343,12 @@ export type HeldRules = {
   speedBonus?: number
   /** Fly Speed granted while held: Fly (60). */
   flySpeed?: number
+  /** Can hover while flying (SRD 5.2.1 Fly spell). */
+  hover?: true
+  /** Action-based ability/skill check to escape a spell's condition against the caster's spell save DC (Ensnaring Strike, Entangle, Web, Black Tentacles). */
+  escape?: { condition: ConditionId; skill: SkillId; allyCanHelp?: true; endsSpell?: true }
+  /** Another creature within 5 feet can take an action to shake the bearer awake / out of the spell (Sleep, Hypnotic Pattern). */
+  wakeAction?: true
   /** Climb Speed equal to walking Speed while held: Spider Climb. */
   climbSpeed?: true
   /** Extra movement budget once per turn when base Speed >= 10: Jump (+20 ft for 30 ft jump at 10 ft cost). */

@@ -5,7 +5,7 @@ import { banishment, maze } from "./away"
 import { blindnessDeafness } from "./blindness-deafness"
 import { boons } from "./boons"
 import { sacredFlame, sorcerousBurst } from "./cantrips"
-import { chromaticOrb, enhanceAbility, hex, protectionFromEnergy } from "./choices"
+import { chromaticOrb, enhanceAbility, hex, huntersMark, protectionFromEnergy } from "./choices"
 import { combatUtilitySpells } from "./combat-utility"
 import { commands } from "./commands"
 import { conjures } from "./conjures"
@@ -26,6 +26,7 @@ import { phantasmalKiller, vitriolicSphere } from "./later-harm"
 import { marks } from "./marks"
 import { mobilitySpells } from "./mobility"
 import { phantasmalForce } from "./phantasmal-force"
+import { prayerOfHealing } from "./prayer-of-healing"
 import { fear, repeatedSaves } from "./repeated-saves"
 import { disintegrate, greaterRestoration, harm, heal, massHeal, powerWordHeal, raiseDead, regenerateSpell, resurrection, revivifyDust, spareTheDying, trueResurrection } from "./restoration"
 import { revivify } from "./revivify"
@@ -94,6 +95,8 @@ export const spellMechanics = (): readonly SpellRules[] => [
   protectionFromEnergy,
   enhanceAbility,
   hex,
+  huntersMark,
+  prayerOfHealing,
   phantasmalKiller,
   vitriolicSphere,
   fleshToStone,

@@ -22,7 +22,10 @@ import {
 import { handOver } from "./loot"
 import { decodeReady, prepareReady, type ReadyAction, readyWords } from "./ready"
 import { areEnemies, sameSide } from "./sides"
-import { type Floor, type Point, sizeOf } from "./space"
+import { isDead, isDown, isIncapacitated } from "../utils/turn-actors"
+import { type Floor, placedOf, type Point, sizeOf, within } from "./space"
+import { spellEnded } from "./spell-effects"
+import { heldRule } from "./spell-rules"
 import { afterAttackRoll } from "./spell-effects"
 import type { SpellEffect, TurnEffect } from "./turn-effect"
 
@@ -48,6 +51,7 @@ export type TakenAction =
   | { action: "disengage" }
   | { action: "ready"; ready: ReadyAction }
   | { action: "escape"; target: string }
+  | { action: "wake"; target: string }
   | { action: "extinguish" }
   | { action: "give"; target: string; item: number }
 
@@ -104,6 +108,20 @@ export function takeAction<T extends Acting>(characters: readonly T[], actorId: 
     const out = extinguish(actor as unknown as Parameters<typeof extinguish>[0], "action")
     if (!out.extinguished) return { characters: [...characters] }
     return { characters: put(out.character as unknown as T), ...(out.fact ? { fact: out.fact } : {}) }
+  }
+  if (taken.action === "wake") {
+    const target = characters.find((character) => character.id === taken.target)
+    if (!target || target.id === actor.id || isDead(actor) || isDown(actor) || isIncapacitated(actor) || isDead(target)) return { characters: [...characters] }
+    const from = placedOf(actor as Parameters<typeof placedOf>[0])
+    const to = placedOf(target as Parameters<typeof placedOf>[0])
+    if (from && to && !within(from, to, 5)) return { characters: [...characters], fact: `${actor.name} is too far from ${target.name} to shake them awake.` }
+    const wakeable = new Set<string>([
+      ...(target.conditions ?? []).flatMap((entry) => (entry.spell && heldRule(entry.spell)?.wakeAction ? [entry.spell] : [])),
+      ...(target.spellEffects ?? []).flatMap((effect) => (heldRule(effect.spell)?.wakeAction ? [effect.spell] : [])),
+    ])
+    if (!wakeable.size) return { characters: [...characters] }
+    const names = [...wakeable].map((id) => spellById.get(id)?.name ?? id).join(" and ")
+    return { characters: put(spellEnded(target, (id) => wakeable.has(id))), fact: `${actor.name} shakes ${target.name} awake, ending ${names} on them.` }
   }
   if (taken.action === "escape") {
     const freed = characters.find((character) => character.id === taken.target)

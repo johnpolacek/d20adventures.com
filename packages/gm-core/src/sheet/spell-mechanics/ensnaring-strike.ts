@@ -12,6 +12,7 @@ import type { SpellRules } from "../spell-rules"
  */
 export const ensnaringStrike: SpellRules = {
   spells: ["ensnaring-strike"],
+  held: { placed: true, escape: { condition: "restrained", skill: "athletics", allyCanHelp: true, endsSpell: true } },
   round: (round, was) => {
     for (const effect of was.spellEffects ?? []) {
       const spell = effect.spell === "ensnaring-strike" ? spellById.get(effect.spell) : undefined

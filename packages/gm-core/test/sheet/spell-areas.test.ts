@@ -76,7 +76,7 @@ test("Web stands where it is put, catches those who start a turn or walk into it
   // b's Speed of 30 toward the west: 20 feet to the webs' edge at 40, and the 10 left buy 5 feet in them. He stands at 35.
   const step = takeMove({ floor: open, mover: find(webbed.characters, "b"), others: webbed.characters.filter((one) => one.id !== "b"), ask: { to: "west" } })
   assert.deepEqual([step?.at, step?.feet], [{ x: 35, y: 0 }, 30])
-  assert.equal(spellLabel(spell("web")), "partly")
+  assert.equal(spellLabel(spell("web")), "run")
 })
 
 test("Moonbeam burns once a turn, as one walks in and as a turn ends, and moves up to 60 feet onto the one named", () => {

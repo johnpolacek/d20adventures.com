@@ -219,7 +219,7 @@ export const castableOnTurn = (spell: Spell): boolean => spell.castingTime.unit 
  */
 export function targetLimit(spell: Spell, slot = spell.level, casterLevel = 1, caster?: Roller): number {
   const above = Math.max(0, slot - spell.level)
-  const area = spell.range.area
+  const area = areaOfSpell(spell, slot)
   const rule = spellRule(spell.id)
   const count = rule?.count
   // A spell that makes several areas (Meteor Swarm's four) takes as many as each holds, for each.
@@ -1360,12 +1360,12 @@ export function castSpell<T extends Castee>(args: {
  */
 export function againOf(
   character: { id?: string; spellEffects?: readonly SpellEffect[]; concentration?: Concentration },
-  characters?: readonly { id?: string; concentration?: Concentration }[]
+  characters?: readonly { id?: string; hitPoints?: number; dead?: true; spellEffects?: readonly SpellEffect[]; concentration?: Concentration }[]
 ): HeldAgain[] {
-  return (character.spellEffects ?? []).flatMap((effect) => {
+  const fromEffects = (character.spellEffects ?? []).flatMap((effect) => {
     const spell = spellById.get(effect.spell)
     const again = spellRule(effect.spell)?.again
-    if (!spell || !again) return []
+    if (!spell || !again || again.whenTargetDown) return []
     const owns = effect.by === character.id
     if (!owns && !again.byBearer) return []
     if (spell.duration.concentration) {
@@ -1378,6 +1378,17 @@ export function againOf(
     }
     return heldAgain(spell, effect.amount ?? spell.level) ?? []
   })
+  // Spells that move to a new target as a Bonus Action after the previous target drops to 0 HP (Hex, Hunter's Mark).
+  const concSpell = character.concentration?.spell ? spellById.get(character.concentration.spell) : undefined
+  const concAgain = concSpell && spellRule(concSpell.id)?.again
+  if (concSpell && concAgain?.whenTargetDown && character.id && !fromEffects.some((entry) => entry.spell.id === concSpell.id)) {
+    const stillUp = characters?.some((other) => !other.dead && (other.hitPoints ?? 1) > 0 && other.spellEffects?.some((effect) => effect.spell === concSpell.id && effect.by === character.id))
+    if (!stillUp) {
+      const movable = heldAgain(concSpell, concSpell.level)
+      if (movable) fromEffects.push(movable)
+    }
+  }
+  return fromEffects
 }
 
 /** A spell its caster may use again, at the slot it was cast at (`againOf`). */
