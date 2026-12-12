@@ -1,6 +1,6 @@
 import * as THREE from "three"
 import { z } from "zod"
-import { beam, DEG, M4, shape, V } from "../kit/geometry"
+import { beam, DEG, M4, shape, taperedSweep, V } from "../kit/geometry"
 import { opening as openingPart } from "./parts"
 import { defineBuilder, matName, num, segments, size, vec2, vec3 } from "./types"
 
@@ -198,3 +198,36 @@ export const groundDisc = defineBuilder(z.object({ radius: size(3000).default(25
   ctx.b.add(g, ctx.M.ground, new THREE.Matrix4().makeRotationX(-Math.PI / 2))
   g.dispose()
 })
+
+// A curved, variably-tapered tube using parallel-transport framing (no 180° Frenet flips at inflections):
+// horns, branches, roots, vines, tails, or curved blades that narrow to a point.
+export const sweepPrim = defineBuilder(
+  z
+    .object({
+      stations: z
+        .array(
+          z
+            .object({
+              at: vec3,
+              r: num(0, 50).optional(),
+              rx: num(0, 50).optional(),
+              rz: num(0, 50).optional(),
+            })
+            .strict()
+        )
+        .min(2)
+        .max(128),
+      radialSegments: segments(3, 48).default(10),
+      curveSteps: z.number().int().min(0).max(256).default(0),
+      caps: z.boolean().default(true),
+      material: matName,
+    })
+    .strict(),
+  (ctx, p) => {
+    taperedSweep(ctx.b, ctx.mat(p.material), p.stations, {
+      radialSegments: p.radialSegments,
+      curveSteps: p.curveSteps,
+      caps: p.caps,
+    })
+  }
+)

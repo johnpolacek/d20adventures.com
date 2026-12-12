@@ -10,7 +10,7 @@ import { group, row, scatter } from "./layouts"
 import { archHead, armchair, bookcase, candleStand, column, cupola, desk, gallery, globe, panel, vault } from "./library"
 import { barrelProp, basketProp, bunting, crateProp, farTown, goodsPile, gourds, house, kiosk, lanternProp, potProp, prizeWheel, sackProp, sail, sheaf, spearRack, stall, standard } from "./market"
 import { anchor, serpent, shipWheel } from "./nautical"
-import { beamPrim, boxPrim, conePrim, cylinderPrim, extrudePrim, groundDisc, heightfieldPrim, lathePrim, openingPrim, spherePrim, torusPrim } from "./primitives"
+import { beamPrim, boxPrim, conePrim, cylinderPrim, extrudePrim, groundDisc, heightfieldPrim, lathePrim, openingPrim, spherePrim, sweepPrim, torusPrim } from "./primitives"
 import { chainLine, hangingRope, pier, riverboat, ship, strongbox } from "./river"
 import { fortuneTable, plankCrate, poleLantern, shrine, wagon } from "./road"
 import { hangingSign, laundry, tenement, wallLantern } from "./streets"
@@ -33,6 +33,7 @@ export const BUILDERS: Record<string, BuilderDef> = {
   torus: torusPrim,
   lathe: lathePrim,
   beam: beamPrim,
+  sweep: sweepPrim,
   extrude: extrudePrim,
   heightfield: heightfieldPrim,
   mist: mistBank,

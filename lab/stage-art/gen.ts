@@ -382,3 +382,160 @@ export async function edgeDrift(src: string, painted: string, overlay?: string) 
   }
   return { within2: near(2), within8: near(8) }
 }
+
+export interface InteriorDiffOptions {
+  /** Top of the normalized height band in [0, 1] (default 0; e.g. 0..0.19 covers a standing figure's head). */
+  from?: number
+  /** Bottom of the normalized height band in [0, 1] (default 1). */
+  to?: number
+  /** Resampling lattice size (default 192). */
+  grid?: number
+  /** Per-channel distance from border median RGB to treat opaque pixels as foreground (default 18). */
+  bgTolerance?: number
+}
+
+export interface InteriorDiffResult {
+  meanAbsDiff: number | null
+  cellsCompared: number
+  totalBandCells: number
+  from: number
+  to: number
+  grid: number
+}
+
+async function sampleInteriorLattice(src: string | Buffer, grid: number, bgTolerance: number) {
+  const { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  const { width, height } = info
+  const totalPx = width * height
+
+  let transparentPx = 0
+  for (let i = 0; i < totalPx; i++) if (data[i * 4 + 3] < 250) transparentPx++
+  const useAlpha = transparentPx > totalPx * 0.02
+
+  let bgR = 0
+  let bgG = 0
+  let bgB = 0
+  if (!useAlpha) {
+    const borderR: number[] = []
+    const borderG: number[] = []
+    const borderB: number[] = []
+    const pushBorder = (x: number, y: number) => {
+      const o = (y * width + x) * 4
+      borderR.push(data[o])
+      borderG.push(data[o + 1])
+      borderB.push(data[o + 2])
+    }
+    for (let x = 0; x < width; x++) {
+      pushBorder(x, 0)
+      if (height > 1) pushBorder(x, height - 1)
+    }
+    for (let y = 1; y < height - 1; y++) {
+      pushBorder(0, y)
+      if (width > 1) pushBorder(width - 1, y)
+    }
+    borderR.sort((a, b) => a - b)
+    borderG.sort((a, b) => a - b)
+    borderB.sort((a, b) => a - b)
+    const mid = borderR.length >> 1
+    bgR = borderR[mid] ?? 0
+    bgG = borderG[mid] ?? 0
+    bgB = borderB[mid] ?? 0
+  }
+
+  const mask = new Uint8Array(totalPx)
+  let minX = width
+  let minY = height
+  let maxX = -1
+  let maxY = -1
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const idx = y * width + x
+      const o = idx * 4
+      const fg = useAlpha
+        ? data[o + 3] >= 128
+        : Math.max(Math.abs(data[o] - bgR), Math.abs(data[o + 1] - bgG), Math.abs(data[o + 2] - bgB)) > bgTolerance
+      if (fg) {
+        mask[idx] = 1
+        if (x < minX) minX = x
+        if (x > maxX) maxX = x
+        if (y < minY) minY = y
+        if (y > maxY) maxY = y
+      }
+    }
+  }
+
+  // Full-frame screenshots with uniform/no cutout fall back to comparing the whole frame.
+  const hasFg = maxX >= minX && maxY >= minY
+  const x0 = hasFg ? minX : 0
+  const y0 = hasFg ? minY : 0
+  const x1 = hasFg ? maxX + 1 : width
+  const y1 = hasFg ? maxY + 1 : height
+  const boxW = Math.max(1, x1 - x0)
+  const boxH = Math.max(1, y1 - y0)
+
+  const luma = new Float32Array(grid * grid)
+  const solid = new Uint8Array(grid * grid)
+
+  for (let gy = 0; gy < grid; gy++) {
+    const ys = y0 + Math.floor((gy * boxH) / grid)
+    const ye = Math.min(height, Math.max(ys + 1, y0 + Math.floor(((gy + 1) * boxH) / grid)))
+    for (let gx = 0; gx < grid; gx++) {
+      const xs = x0 + Math.floor((gx * boxW) / grid)
+      const xe = Math.min(width, Math.max(xs + 1, x0 + Math.floor(((gx + 1) * boxW) / grid)))
+      let sum = 0
+      let count = 0
+      let fgCount = 0
+      for (let y = ys; y < ye; y++) {
+        for (let x = xs; x < xe; x++) {
+          const idx = y * width + x
+          const o = idx * 4
+          sum += (0.2126 * data[o] + 0.7152 * data[o + 1] + 0.0722 * data[o + 2]) / 255
+          count++
+          if (!hasFg || mask[idx]) fgCount++
+        }
+      }
+      const cell = gy * grid + gx
+      luma[cell] = count ? sum / count : 0
+      solid[cell] = count > 0 && fgCount > count / 2 ? 1 : 0
+    }
+  }
+  return { luma, solid }
+}
+
+// Appearance difference INSIDE the foreground silhouette, banded by height, between two renders or a
+// render and its reference. Silhouette/edge metrics miss interior regressions (such as a smeared face);
+// this aligns foreground bounding boxes on a common lattice and compares area-averaged luminance only
+// on cells that are foreground in both images.
+// Adapted from img2threejs (forge/stage4_review/interior_difference.py, Apache-2.0).
+export async function interiorDiff(baseline: string | Buffer, render: string | Buffer, opts: InteriorDiffOptions = {}): Promise<InteriorDiffResult> {
+  const grid = Math.max(8, Math.round(opts.grid ?? 192))
+  const from = Math.max(0, Math.min(1, opts.from ?? 0))
+  const to = Math.max(from, Math.min(1, opts.to ?? 1))
+  const bgTolerance = opts.bgTolerance ?? 18
+
+  const [a, b] = await Promise.all([sampleInteriorLattice(baseline, grid, bgTolerance), sampleInteriorLattice(render, grid, bgTolerance)])
+
+  const firstRow = Math.min(grid - 1, Math.floor(from * grid))
+  const lastRow = Math.min(grid, Math.max(firstRow + 1, Math.ceil(to * grid)))
+  let sumDiff = 0
+  let cellsCompared = 0
+  for (let gy = firstRow; gy < lastRow; gy++) {
+    const row = gy * grid
+    for (let gx = 0; gx < grid; gx++) {
+      const idx = row + gx
+      if (a.solid[idx] && b.solid[idx]) {
+        sumDiff += Math.abs(a.luma[idx] - b.luma[idx])
+        cellsCompared++
+      }
+    }
+  }
+
+  return {
+    meanAbsDiff: cellsCompared > 0 ? sumDiff / cellsCompared : null,
+    cellsCompared,
+    totalBandCells: (lastRow - firstRow) * grid,
+    from,
+    to,
+    grid,
+  }
+}

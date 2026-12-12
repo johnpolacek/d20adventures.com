@@ -686,6 +686,160 @@ export function shape(b: Sink, mat: THREE.Material, pts: Vec2[], depth: number, 
   geo.dispose()
   return out
 }
+
+export interface SweepStation {
+  at: Vec3
+  /** Circular cross-section radius (used when rx/rz are omitted). */
+  r?: number
+  /** Cross-section half-width along the transported normal axis. */
+  rx?: number
+  /** Cross-section half-width along the transported binormal axis. */
+  rz?: number
+}
+
+export interface TaperedSweepOptions {
+  /** Radial divisions around each ring (default 10). */
+  radialSegments?: number
+  /** When > 0, resamples stations smoothly along a CatmullRom spline with this many segments. */
+  curveSteps?: number
+  /** Cap open ends whose radius is > 0 (default true). */
+  caps?: boolean
+}
+
+/**
+ * Build a curved, variably-tapered tube along a 3D spine using parallel-transport (Bishop) frames.
+ * Unlike Three.js Frenet frames (`ExtrudeGeometry` / `TubeGeometry`), parallel transport never
+ * flips 180° at inflection points on S-curves, making it safe for horns, branches, tails, roots,
+ * vines, and tapered blades.
+ */
+export function taperedSweepGeometry(stations: SweepStation[], opts: TaperedSweepOptions = {}): THREE.BufferGeometry {
+  if (stations.length < 2) throw new Error("taperedSweepGeometry requires at least 2 stations")
+  const radial = Math.max(3, Math.round(opts.radialSegments ?? 10))
+  const caps = opts.caps ?? true
+
+  type Sample = { pos: THREE.Vector3; rx: number; rz: number }
+  const raw: Sample[] = stations.map((s) => {
+    const r = s.r ?? 0.05
+    return { pos: V(...s.at), rx: Math.max(0, s.rx ?? r), rz: Math.max(0, s.rz ?? r) }
+  })
+
+  let samples: Sample[] = raw
+  const steps = Math.max(0, Math.round(opts.curveSteps ?? 0))
+  if (steps > 0 && raw.length >= 2) {
+    const curve = new THREE.CatmullRomCurve3(
+      raw.map((s) => s.pos),
+      false,
+      "centripetal"
+    )
+    samples = []
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps
+      const f = u * (raw.length - 1)
+      const i0 = Math.min(raw.length - 2, Math.floor(f))
+      const a = f - i0
+      samples.push({
+        pos: curve.getPoint(u),
+        rx: raw[i0].rx + (raw[i0 + 1].rx - raw[i0].rx) * a,
+        rz: raw[i0].rz + (raw[i0 + 1].rz - raw[i0].rz) * a,
+      })
+    }
+  }
+
+  const n = samples.length
+  const tangents: THREE.Vector3[] = []
+  for (let i = 0; i < n; i++) {
+    const prev = samples[Math.max(0, i - 1)].pos
+    const next = samples[Math.min(n - 1, i + 1)].pos
+    const t = next.clone().sub(prev)
+    if (t.lengthSq() < 1e-12) {
+      t.copy(tangents[i - 1] ?? V(0, 1, 0))
+    } else {
+      t.normalize()
+    }
+    tangents.push(t)
+  }
+
+  // Initial normal perpendicular to T[0], chosen deterministically from the least-aligned world axis.
+  const t0 = tangents[0]
+  const ref = Math.abs(t0.x) <= Math.abs(t0.y) && Math.abs(t0.x) <= Math.abs(t0.z) ? V(1, 0, 0) : Math.abs(t0.y) <= Math.abs(t0.z) ? V(0, 1, 0) : V(0, 0, 1)
+  const normals: THREE.Vector3[] = [ref.clone().addScaledVector(t0, -ref.dot(t0)).normalize()]
+  const binormals: THREE.Vector3[] = [t0.clone().cross(normals[0]).normalize()]
+
+  const q = new THREE.Quaternion()
+  for (let i = 1; i < n; i++) {
+    q.setFromUnitVectors(tangents[i - 1], tangents[i])
+    const ni = normals[i - 1].clone().applyQuaternion(q)
+    ni.addScaledVector(tangents[i], -ni.dot(tangents[i]))
+    if (ni.lengthSq() < 1e-12) ni.copy(normals[i - 1])
+    else ni.normalize()
+    normals.push(ni)
+    binormals.push(tangents[i].clone().cross(ni).normalize())
+  }
+
+  const positions: number[] = []
+  const uvs: number[] = []
+  const indices: number[] = []
+  const ringStride = radial + 1
+  let arcLen = 0
+
+  for (let i = 0; i < n; i++) {
+    if (i > 0) arcLen += samples[i].pos.distanceTo(samples[i - 1].pos)
+    const { pos, rx, rz } = samples[i]
+    const ni = normals[i]
+    const bi = binormals[i]
+    for (let j = 0; j <= radial; j++) {
+      const theta = (j / radial) * TAU
+      const ct = Math.cos(theta)
+      const st = Math.sin(theta)
+      positions.push(pos.x + ni.x * rx * ct + bi.x * rz * st, pos.y + ni.y * rx * ct + bi.y * rz * st, pos.z + ni.z * rx * ct + bi.z * rz * st)
+      uvs.push(j / radial, arcLen)
+    }
+  }
+
+  for (let i = 0; i < n - 1; i++) {
+    const row0 = i * ringStride
+    const row1 = (i + 1) * ringStride
+    for (let j = 0; j < radial; j++) {
+      const a = row0 + j
+      const b = row0 + j + 1
+      const c = row1 + j
+      const d = row1 + j + 1
+      indices.push(a, b, c, b, d, c)
+    }
+  }
+
+  if (caps) {
+    const first = samples[0]
+    if (first.rx > 1e-6 || first.rz > 1e-6) {
+      const centerIdx = positions.length / 3
+      positions.push(first.pos.x, first.pos.y, first.pos.z)
+      uvs.push(0.5, 0)
+      for (let j = 0; j < radial; j++) indices.push(centerIdx, j + 1, j)
+    }
+    const last = samples[n - 1]
+    if (last.rx > 1e-6 || last.rz > 1e-6) {
+      const centerIdx = positions.length / 3
+      const base = (n - 1) * ringStride
+      positions.push(last.pos.x, last.pos.y, last.pos.z)
+      uvs.push(0.5, arcLen)
+      for (let j = 0; j < radial; j++) indices.push(centerIdx, base + j, base + j + 1)
+    }
+  }
+
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3))
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  return geo
+}
+
+export function taperedSweep(b: Sink, mat: THREE.Material, stations: SweepStation[], opts: TaperedSweepOptions = {}, matrix: THREE.Matrix4 | null = null) {
+  const geo = taperedSweepGeometry(stations, opts)
+  const out = b.add(geo, mat, matrix, { uv: "keep" })
+  geo.dispose()
+  return out
+}
 // Points on a round arch in the XY plane.
 export function arcPts(cx: number, cy: number, r: number, a0: number, a1: number, n: number): Vec2[] {
   const out: Vec2[] = []

@@ -13,7 +13,7 @@
 
 import { copyFile, mkdir } from "node:fs/promises"
 import sharp from "sharp"
-import { DESKTOP, dirs, edgeDrift, gptEdit, jpeg, paintImage, PUB, RAW } from "./gen"
+import { DESKTOP, dirs, edgeDrift, gptEdit, interiorDiff, jpeg, paintImage, PUB, RAW } from "./gen"
 
 const ART = "public/stage/art/welcome-to-kordavos/the-gates-of-kordavos.webp"
 
@@ -94,6 +94,21 @@ async function main() {
       const d = await edgeDrift(`${RAW}/captures/${argv[1]}.png`, `${PUB}/${name}.png`, `${RAW}/${name}-edges.jpg`)
       console.log(`${name}: within 2 px ${d.within2}%, within 8 px ${d.within8}%`)
     }
+    return
+  }
+  // interior <baseline.png> <render.png> [--from=0] [--to=1] [--grid=192]: height-banded luminance diff inside the silhouette.
+  if (argv[0] === "interior" && argv[1] && argv[2]) {
+    const numFlag = (prefix: string) => {
+      const hit = argv.find((a) => a.startsWith(prefix))
+      return hit ? Number(hit.slice(prefix.length)) : undefined
+    }
+    const r = await interiorDiff(argv[1], argv[2], {
+      from: numFlag("--from="),
+      to: numFlag("--to="),
+      grid: numFlag("--grid="),
+    })
+    const score = r.meanAbsDiff === null ? "n/a" : r.meanAbsDiff.toFixed(4)
+    console.log(`interior [${r.from}..${r.to}]: meanAbsDiff=${score} (${r.cellsCompared}/${r.totalBandCells} shared cells, grid=${r.grid})`)
     return
   }
   if (argv[0] === "pano" && argv[1] && (argv[2] ?? "painterly") in STYLES) return pano(argv[1], (argv[2] ?? "painterly") as keyof typeof STYLES)

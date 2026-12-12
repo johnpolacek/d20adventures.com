@@ -68,6 +68,8 @@
     "assets:legs": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx asset-library/pipeline/legcheck.ts",
     "assets:weights": "tsx asset-library/pipeline/weightcheck.ts",
     "assets:weapons": "tsx asset-library/pipeline/weaponcheck.ts",
+    "assets:mesh": "tsx asset-library/pipeline/meshcheck.ts",
+    "assets:clips": "tsx asset-library/pipeline/clipcheck.ts",
     "assets:parts": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx asset-library/pipeline/parts.ts",
     "assets:sync": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx asset-library/pipeline/sync.ts",
     "assets:archive": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx asset-library/pipeline/archive.ts",
