@@ -40,6 +40,7 @@ import { summons } from "./summons"
 import { divineWord, powerWordKill, powerWordStun } from "./thresholds"
 import { toldControlSpells } from "./told-control"
 import { toldDamageSpells } from "./told-damage"
+import { toldWardsBuffsSpells } from "./told-wards-buffs"
 import { turnBurns } from "./turn-burns"
 import { arcaneSword, flameBlade, flamingSphere, produceFlame, sunbeam } from "./used-again"
 import { vampiricTouch } from "./vampiric-touch"
@@ -159,6 +160,7 @@ export const spellMechanics = (): readonly SpellRules[] => [
   ...combatUtilitySpells,
   ...toldDamageSpells,
   ...toldControlSpells,
+  ...toldWardsBuffsSpells,
 ]
 
 useSpellMechanics(spellMechanics)

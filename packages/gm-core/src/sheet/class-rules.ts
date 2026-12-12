@@ -16,6 +16,7 @@ import { registerConcentrationKept, registerDowned, registerImmunities, register
 import type { SaveStakes } from "./legendary-resistance"
 import { type AuraHolder, auraConditionImmunities } from "./save-rules"
 import type { Cover, Floor, Point } from "./space"
+import { spellD20Floor } from "./spell-effects"
 import type { Cast, Castee, castSpell } from "./spells"
 import type { Concentration, Inspiration, SpellEffect, TurnEffect } from "./turn-effect"
 
@@ -776,9 +777,13 @@ export const auraRules = (): AuraRule[] => every("auras")
 export const classCovers = (target: Covered, present: readonly Covered[]): Cover[] => classes().flatMap((rules) => rules.cover?.(target, present) ?? [])
 /** Whether a hero's class gives them Evasion. */
 export const classEvasion = (character: Roller): boolean => !!character.sheet && classes().some((rules) => rules.evasion?.(character))
-/** The least the d20 of a hero's own check counts as by their class, or none. */
-export const classD20Floor = (character: Roller, check: Check): number | undefined =>
-  character.sheet ? classes().reduce<number | undefined>((most, rules) => Math.max(most ?? 0, rules.d20Floor?.(character, check) ?? 0) || undefined, undefined) : undefined
+/** The least the d20 of a hero's own check counts as by their class or lasting spells (Reliable Talent, Glibness), or none. */
+export const classD20Floor = (character: Roller, check: Check): number | undefined => {
+  const fromClass = character.sheet ? classes().reduce<number | undefined>((most, rules) => Math.max(most ?? 0, rules.d20Floor?.(character, check) ?? 0) || undefined, undefined) : undefined
+  const fromSpell = spellD20Floor(character, check)
+  const best = Math.max(fromClass ?? 0, fromSpell ?? 0)
+  return best > 0 ? best : undefined
+}
 export const followRules = (): FollowRule[] => every("follows")
 /** The mastery property a hero's class has their attack use in place of the weapon's own, or none. */
 export const classMastery = (character: Roller, weaponId: string, choices: Readonly<Record<string, string>> | undefined): string | undefined =>

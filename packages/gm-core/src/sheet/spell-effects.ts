@@ -112,12 +112,18 @@ export function armorClassWithSpells(character: Bearer, armorClass: number, unar
   return total
 }
 
+/** Whether a spell on a character prevents their Hit Point maximum from being reduced (Aura of Life). */
+export const noMaximumReductionBySpell = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.noMaximumReduction)
+
 /** Each spell's change to a character's Hit Point maximum: Aid's +5, Harm's lowered maximum. */
-export const hitPointMaximumSpellParts = (character: Bearer): { from: string; value: number }[] =>
-  effectsOf(character).flatMap(({ effect, spell }) => {
+export const hitPointMaximumSpellParts = (character: Bearer): { from: string; value: number }[] => {
+  const shielded = noMaximumReductionBySpell(character)
+  return effectsOf(character).flatMap(({ effect, spell }) => {
     const delta = spell.hitPointMaximum ? (effect.amount ?? spell.hitPointMaximum.amount ?? 0) : heldRule(spell.id)?.maximumLess ? -(effect.amount ?? 0) : 0
+    if (shielded && delta < 0) return []
     return delta !== 0 ? [{ from: spell.name, value: delta }] : []
   })
+}
 
 /**
  * What a character's spells add to their Hit Point maximum: Aid's 5, and 5 more for each slot level above 2, held as
@@ -376,7 +382,42 @@ export const hoverFromSpells = (character: Bearer): boolean => effectsOf(charact
 export const climbSpeedFromSpells = (character: Bearer): boolean =>
   effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.climbSpeed) ||
   (character.spellEffects ?? []).some((effect) => effect.spell === "potion-of-climbing")
-export const swimSpeedFromSpells = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.swimSpeed)
+export const swimSpeedFromSpells = (character: Bearer): boolean =>
+  effectsOf(character).some(({ effect, spell }) => {
+    const rule = heldRule(spell.id)?.swimSpeed
+    return typeof rule === "function" ? rule(effect) : !!rule
+  })
+export const breathesWaterBySpell = (character: Bearer): boolean =>
+  effectsOf(character).some(({ effect, spell }) => {
+    const rule = heldRule(spell.id)?.breathesWater
+    return typeof rule === "function" ? rule(effect) : !!rule
+  })
+export const cannotAttackBySpell = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.noAttacks)
+export const corpsePreservedBySpell = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.preservesCorpse)
+export const spellD20Floor = (character: Bearer, check: Check): number | undefined =>
+  effectsOf(character).reduce<number | undefined>((most, { effect, spell }) => Math.max(most ?? 0, heldRule(spell.id)?.d20Floor?.(effect, check) ?? 0) || undefined, undefined)
+
+/** Whether an active aura on anyone in the scene suppresses `caster` from casting spells (Antimagic Field). */
+export const spellSuppressedBy = (caster: Bearer, characters: readonly Bearer[]): string | undefined => {
+  for (const holder of characters) {
+    for (const { effect, spell } of effectsOf(holder)) {
+      const reason = heldRule(spell.id)?.suppressesCasting?.(effect, holder, caster)
+      if (reason) return reason
+    }
+  }
+  return undefined
+}
+
+/** Whether an active barrier on anyone in the scene blocks `spell` from affecting `target` (Globe of Invulnerability, Antimagic Field). */
+export const spellBlockedBy = (spell: Spell, slot: number, caster: Bearer, target: Bearer, characters: readonly Bearer[]): string | undefined => {
+  for (const holder of characters) {
+    for (const { effect, spell: ward } of effectsOf(holder)) {
+      const reason = heldRule(ward.id)?.blocksSpell?.(effect, holder, spell, slot, caster, target)
+      if (reason) return reason
+    }
+  }
+  return undefined
+}
 export const ignoresDifficultTerrainBySpell = (character: Bearer): boolean => effectsOf(character).some(({ spell }) => !!heldRule(spell.id)?.ignoresDifficultTerrain)
 export const jumpBonusFromSpells = (character: Bearer): number =>
   Math.max(0, ...effectsOf(character).map(({ spell }) => heldRule(spell.id)?.jumpBonus ?? 0))
@@ -435,13 +476,20 @@ export function sanctuaryWardOf(target: Bearer): { spell: Spell; ability: Abilit
   return undefined
 }
 
-/** Strip spells that end when their bearer makes an attack roll, casts a spell, or deals damage (Sanctuary). */
+/** Strip spells (or Mislead's Invisible condition) that end when their bearer makes an attack roll, casts a spell, or deals damage. */
 export function endOnOffense<T extends Bearer>(character: T): { character: T; ended: string[] } {
   const ended = effectsOf(character)
     .filter(({ spell }) => !!heldRule(spell.id)?.endsOnAttackOrDamage)
     .map(({ spell }) => spell.name)
-  if (!ended.length) return { character, ended }
-  return { character: strip(character, (effect) => !!heldRule(effect.spell)?.endsOnAttackOrDamage), ended }
+  let next = ended.length ? strip(character, (effect) => !!heldRule(effect.spell)?.endsOnAttackOrDamage) : character
+  const dropInv = (next.conditions ?? []).filter((entry) => entry.id === "invisible" && entry.spell && !!heldRule(entry.spell)?.endsInvisibleOnOffense)
+  if (dropInv.length) {
+    const conditions = (next.conditions ?? []).filter((entry) => !(entry.id === "invisible" && entry.spell && !!heldRule(entry.spell)?.endsInvisibleOnOffense))
+    const { conditions: _, ...rest } = next
+    next = (conditions.length ? { ...rest, conditions } : rest) as T
+    for (const entry of dropInv) ended.push(`${spellById.get(entry.spell ?? "")?.name ?? entry.spell}'s invisibility`)
+  }
+  return { character: next, ended }
 }
 
 /** One of a character's weapon attacks as their spells make it (./spell-rules `weaponAttack`): Shillelagh's Club. */

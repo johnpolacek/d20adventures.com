@@ -238,6 +238,25 @@ const RUN = new Set([
   "misty-step",
   // A creature a spell calls (./spell-mechanics/summons): Finger of Death's Zombie.
   "finger-of-death",
+  // Buffs, auras, wards, mobility, and senses (./spell-mechanics/told-wards-buffs).
+  "aura-of-life",
+  "holy-aura",
+  "globe-of-invulnerability",
+  "antilife-shell",
+  "antimagic-field",
+  "true-seeing",
+  "glibness",
+  "nondetection",
+  "water-breathing",
+  "water-walk",
+  "gaseous-form",
+  "wind-walk",
+  "alter-self",
+  "mislead",
+  "etherealness",
+  "time-stop",
+  "gentle-repose",
+  "forbiddance",
 ])
 
 /**

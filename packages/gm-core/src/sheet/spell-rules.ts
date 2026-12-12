@@ -383,8 +383,24 @@ export type HeldRules = {
   wakeAction?: true
   /** Climb Speed equal to walking Speed while held: Spider Climb. */
   climbSpeed?: true
-  /** Swim Speed equal to walking Speed while held: Freedom of Movement. */
-  swimSpeed?: true
+  /** Swim Speed (or liquid-surface walking) equal to walking Speed while held: Freedom of Movement, Water Walk, Alter Self. */
+  swimSpeed?: true | ((effect: SpellEffect) => boolean)
+  /** Allows the bearer to breathe underwater: Water Breathing, Alter Self (Aquatic Adaptation). */
+  breathesWater?: true | ((effect: SpellEffect) => boolean)
+  /** Prevents the bearer's Hit Point maximum from being reduced: Aura of Life. */
+  noMaximumReduction?: true
+  /** Minimum natural d20 roll for matching ability checks: Glibness (15 on Charisma checks). */
+  d20Floor?: (effect: SpellEffect, check: Check) => number | undefined
+  /** Bars the bearer from making attacks: Gaseous Form, Wind Walk. */
+  noAttacks?: true
+  /** Ends the Invisible condition granted by this spell when the bearer attacks, deals damage, or casts a spell, while keeping the rest of the spell active: Mislead. */
+  endsInvisibleOnOffense?: true
+  /** Protects a corpse from decay and prevents it from becoming Undead: Gentle Repose. */
+  preservesCorpse?: true
+  /** Suppresses spellcasting by `caster` when `holder` carries this aura: Antimagic Field. */
+  suppressesCasting?: (effect: SpellEffect, holder: Bearer, caster: Bearer) => string | undefined
+  /** Blocks `spell` (cast at `slot` by `caster`) from affecting `target` when `holder` carries this barrier: Globe of Invulnerability, Antimagic Field. */
+  blocksSpell?: (effect: SpellEffect, holder: Bearer, spell: Spell, slot: number, caster: Bearer, target: Bearer) => string | undefined
   /** Movement is unaffected by Difficult Terrain: Freedom of Movement. */
   ignoresDifficultTerrain?: true
   /** Spells and magical effects cannot reduce Speed: Freedom of Movement. */

@@ -60,7 +60,9 @@ import {
   saveBonusFromSpells,
   saveModesFromSpells,
   spellBarsCasting,
+  spellBlockedBy,
   spellEnded,
+  spellSuppressedBy,
   wardedFrom,
   weaponDamageFromSpells,
   withConcentration,
@@ -811,6 +813,13 @@ export function castSpell<T extends Castee>(args: {
     return { characters, targets, ...(attacks[0] ? { attack: attacks[0] } : {}), ...(attacks.length > 1 ? { rays: attacks } : {}), saves, harm, conditions, facts }
   }
 
+  // An active Antimagic Field suppresses spellcasting inside its aura.
+  const suppressed = spellSuppressedBy(caster, characters)
+  if (suppressed) {
+    facts.push(suppressed)
+    return done()
+  }
+
   // Casting a spell ends a spell on its caster that ends so (./spell-rules `endsOnCasting`): Invisibility, "The spell
   // ends early immediately after the target ... casts a spell." It also ends Sanctuary (`endsOnAttackOrDamage`).
   for (const id of args.again ? [] : [...new Set((caster.conditions ?? []).flatMap((entry) => entry.spell ?? []))].filter((id) => spellRule(id)?.endsOnCasting)) {
@@ -984,9 +993,17 @@ export function castSpell<T extends Castee>(args: {
     facts.push(`${caster.name} fails a DC ${ward.dc} Wisdom save (${saved.total}) against ${target.name}'s ${ward.spell.name} and cannot target ${target.name} with ${spell.name}.`)
     return false
   }
+  // Active spell-blocking wards/auras (Globe of Invulnerability, Antimagic Field).
+  const pastWards = (id: string) => {
+    const target = find(id)
+    const blocked = target && spellBlockedBy(spell, slot, caster, target, characters)
+    if (!blocked) return true
+    facts.push(blocked)
+    return false
+  }
   // A spell that does nothing to anyone as it is cast takes no one until it is used again (`again.onlyLater`: Flame Blade).
   // The rest of the spell passes by one it settles by how they stand (./spell-rules `settles`: Power Word Kill).
-  const taking = rule?.again?.onlyLater && !args.again ? [] : targets.filter(takes).filter(pastSanctuary).filter((id) => args.again || !rule?.settles?.(context, find(id) as T))
+  const taking = rule?.again?.onlyLater && !args.again ? [] : targets.filter(takes).filter(pastWards).filter(pastSanctuary).filter((id) => args.again || !rule?.settles?.(context, find(id) as T))
   context.targets = taking
 
   // Weapon-attack cantrips (True Strike): one weapon attack using spellcasting ability, Radiant or normal damage, cantrip dice scaling.
