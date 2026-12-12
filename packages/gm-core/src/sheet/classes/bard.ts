@@ -6,6 +6,7 @@ import type { ClassRules, DieHolder, Featured, SaveRule } from "../class-rules"
 import { hasCondition, immuneTo } from "../conditions"
 import { hasFeature, usesLeft, withFeatureUsed } from "../feature-rules"
 import { withoutInspiration } from "../features"
+import { hitPointsOf } from "../hit-points"
 import { canReact, withReaction } from "../reactions"
 import { areEnemies, sameSide } from "../sides"
 import { distance, placedOf, type Standing } from "../space"
@@ -214,10 +215,13 @@ export const bard: ClassRules = {
         return undefined
       },
       // A damage roll by an enemy within 60 feet: the Bardic Inspiration die rolled comes off the damage dealt.
+      // Matters under "when-it-matters" when the hit deals at least a quarter of the target's HP maximum or would drop them.
       onAnyDamage: ({ characters, attacker, target, taken, hit, roll, ask }) => {
         if (taken <= 0) return undefined
+        const hitPoints = hitPointsOf(target)
+        const matters = hitPoints ? taken * 4 >= hitPoints.maximum || taken >= hitPoints.current + (target.tempHitPoints ?? 0) : true
         for (const { bard, die, reactor } of cuttingWordsFrom(characters, attacker)) {
-          if (!ask(bard, true, `${hit} Cutting Words would reduce the ${taken} damage to ${target.name} by a d${die}.`)) continue
+          if (!ask(bard, matters, `${hit} Cutting Words would reduce the ${taken} damage to ${target.name} by a d${die}.`)) continue
           const cut = roll(die)
           const left = Math.max(0, taken - cut)
           const spent = withReaction(withInspirationSpent(reactor))

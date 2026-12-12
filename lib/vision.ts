@@ -336,7 +336,7 @@ export const visionThemes: VisionTheme[] = [
         milestones: [
           yes("All 12 classes at hero creation", 3),
           yes("Rules and tests for every class up to level 20", 8),
-          no("Every class feature runs in the engine, all 8 weapon masteries included", 8),
+          yes("Every class feature runs in the engine, all 8 weapon masteries included", 8),
           no("3 subclasses for every class, beyond the SRD’s one", 8),
           no("Played above level 5 in an adventure", 8),
         ],
