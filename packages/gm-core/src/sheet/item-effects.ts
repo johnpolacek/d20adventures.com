@@ -507,6 +507,7 @@ const NAMED_ITEM_EFFECTS: Readonly<Record<string, ItemEffect[]>> = {
   ],
   "dragon-scale-mail": [{ kind: "dragon-breath-save-advantage" }],
   "shield-of-missile-attraction": [{ kind: "ranged-weapon-resistance" }],
+  "staff-of-the-magi": [{ kind: "save-advantage", against: "spells" }],
 }
 
 const BPS: readonly DamageTypeId[] = ["bludgeoning", "piercing", "slashing"]
@@ -879,6 +880,15 @@ export function itemSaveModes(sheet: Sheet | undefined, against: readonly Condit
     const applies = effect.against === "spells" ? from === "spell" : effect.against === "magic" ? from !== "other" : against.includes(effect.against)
     return applies ? [{ mode: "advantage" as const, from: item }] : []
   })
+}
+
+/** Disadvantage on Strength and Constitution checks/saves inflicted by Staff of Withering (`item:staff-of-withering:withered`). */
+export function itemWitheredModes(
+  character: { spellEffects?: readonly SpellEffect[] } | undefined,
+  ability: AbilityId
+): { mode: "disadvantage"; from: string }[] {
+  if (!character?.spellEffects?.some((e) => e.spell === "item:staff-of-withering:withered")) return []
+  return ability === "str" || ability === "con" ? [{ mode: "disadvantage", from: "Staff of Withering" }] : []
 }
 
 const titled = (id: string) => id.replace(/(^|-)([a-z])/g, (_, dash: string, letter: string) => (dash ? " " : "") + letter.toUpperCase())

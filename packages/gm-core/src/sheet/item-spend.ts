@@ -236,6 +236,16 @@ export function withChargesSpent(sheet: Sheet, index: number, charges: number, r
   const outcome = last.outcomes.find((entry) => entry.on === die)
   const name = itemName(owned)
   if (!outcome) return { sheet: spent, facts: [`The last charge of the ${name} is spent. Its d${sides} rolls ${die}, and it holds.`] }
+  // Staff of Power (20 -> regains 1d8 + 2 charges) and Staff of the Magi (20 -> regains 1d12 + 1 charges) recharge on a 20!
+  const regainsMatch = /regains (\d+d\d+(?: \+ \d+)?) charges/i.exec(outcome.effect)
+  if (regainsMatch) {
+    const back = Math.min(held.max, rollDamage([{ dice: regainsMatch[1], type: "force" }], roll).total)
+    const recharged = withEntry(sheet, index, withField(owned, "spent", Math.max(0, held.max - back)))
+    return {
+      sheet: recharged,
+      facts: [`The last charge of the ${name} is spent. Its d${sides} rolls ${die}: ${outcome.effect} (${back} of ${held.max} charges restored).`],
+    }
+  }
   return { sheet: withEntry(sheet, index, undefined), facts: [`The last charge of the ${name} is spent. Its d${sides} rolls ${die}: ${outcome.effect}`] }
 }
 
@@ -271,7 +281,7 @@ export function itemsRested(sheet: Sheet, kind: "short" | "long", roll?: (sides:
       if (back > 0) facts.push(`The ${name} regains ${back} expended ${back === 1 ? "charge" : "charges"}, now ${held.left + back} of ${held.max}.`)
     }
     const used = Object.entries(owned.used ?? {}).filter(([key]) => {
-      const recharge = (found.item.uses ?? []).find((use) => use.spell === key || use.label === key)?.recharge
+      const recharge = (found.item.uses ?? []).find((use) => use.spell === key || use.label === key || (!use.spell && !use.label && key === owned.id))?.recharge
       return !recharge || !(kind === "long" ? DAWN : SHORT).has(recharge)
     })
     if (used.length < Object.keys(owned.used ?? {}).length) {
@@ -820,6 +830,439 @@ export function activateItem<T extends Featured = Featured>(args: ActivateItemAr
     return {
       characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
       facts: [...paid.facts, `${actor.name} raises ${name}'s Protective Field as a Reaction (5-ft immobile Emanation blocking the triggering attack/AoE, Concentration up to 1 minute).`],
+    }
+  }
+
+  if (owned.id === "wand-of-paralysis") {
+    if (!target || target.dead || target.id === actor.id) return { characters, facts: [], problem: "Choose a living target within 60 feet for Wand of Paralysis." }
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const save = rollItemSave(target, "con", 15, ["paralyzed"], args.roll, args.d20)
+    const afterTarget = save.success ? target : withCondition(target, { id: "paralyzed", span: "minute" }).character
+    const nextActor: T = { ...actor, sheet: paid.sheet }
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c.id === target.id ? afterTarget : c)),
+      facts: [
+        ...paid.facts,
+        `${actor.name} fires a blue ray from ${name} at ${target.name}: ${save.success ? `succeeds DC 15 Con save (${save.total})` : `fails DC 15 Con save (${save.total}) and is Paralyzed for 1 minute`}.`,
+      ],
+    }
+  }
+
+  if (owned.id === "wand-of-enemy-detection") {
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const nextActor: T = withSpellEffect({ ...actor, sheet: paid.sheet }, { spell: "item:wand-of-enemy-detection:active", by: actor.id, turns: 10 })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [...paid.facts, `${actor.name} activates ${name}, sensing the direction of the nearest Hostile creature within 60 feet for 1 minute.`],
+    }
+  }
+
+  if (owned.id === "wand-of-secrets") {
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const nextActor: T = { ...actor, sheet: paid.sheet }
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [...paid.facts, `${actor.name} activates ${name}, pulsing toward the nearest secret door or trap within 60 feet.`],
+    }
+  }
+
+  if (owned.id === "wand-of-magic-detection") {
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const nextActor: T = withSpellEffect({ ...actor, sheet: paid.sheet }, { spell: "detect-magic", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [...paid.facts, `${actor.name} expends 1 charge from ${name} to cast Detect Magic.`],
+    }
+  }
+
+  if (owned.id === "wand-of-fear") {
+    const mode = args.mode ?? "command"
+    const costCharges = mode === "fear" ? 3 : 1
+    const targetIds = args.targetIds?.length ? args.targetIds : args.targetId ? [args.targetId] : []
+    const targets = targetIds.map((id) => characters.find((c) => c.id === id)).filter((c): c is T => !!c && !c.dead && c.id !== actor.id)
+    if (!targets.length) return { characters, facts: [], problem: `Choose at least one target for ${name} (${mode}).` }
+    const held = chargesOf(owned)
+    if (!held || held.left < costCharges) return { characters, facts: [], problem: `${name} has ${held?.left ?? 0} charges left, fewer than ${costCharges}.` }
+    const paid = withChargesSpent(sheet, index, costCharges, args.roll)
+    const updated = new Map<string, T>([[actor.id, { ...actor, sheet: paid.sheet }]])
+    const facts = [...paid.facts]
+    for (const t of targets) {
+      const save = rollItemSave(t, "wis", 15, mode === "fear" ? ["frightened"] : [], args.roll, args.d20)
+      if (!save.success) {
+        if (mode === "fear") updated.set(t.id, withCondition(t, { id: "frightened", source: actor.id, span: "minute" }).character)
+        else updated.set(t.id, withCondition(t, { id: "prone" }).character)
+        facts.push(`${t.name} fails DC 15 Wisdom save (${save.total}) against ${name} (${mode === "fear" ? "Frightened for 1 minute" : "Command: flee/grovel"}).`)
+      } else {
+        facts.push(`${t.name} succeeds DC 15 Wisdom save (${save.total}) against ${name} (${mode}).`)
+      }
+    }
+    return { characters: characters.map((c) => updated.get(c.id) ?? c), facts }
+  }
+
+  if (owned.id === "wand-of-wonder") {
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const d100 = args.roll(100)
+    const row = found.item.tables?.[0]?.rows.find((r) => r.roll && d100 >= r.roll.min && d100 <= r.roll.max)
+    const effectText = row?.cells[0] ?? `Roll ${d100}`
+    let nextActor: T = { ...actor, sheet: paid.sheet }
+    const updated = new Map<string, T>([[actor.id, nextActor]])
+    const harm: Harm[] = []
+    if (d100 >= 69 && d100 <= 72) {
+      nextActor = withSpellEffect(nextActor, { spell: "enlarge-reduce", by: actor.id, choice: "reduce", turns: 10 })
+      updated.set(actor.id, nextActor)
+    } else if (d100 >= 83 && d100 <= 87) {
+      nextActor = withCondition(nextActor, { id: "invisible", spell: "invisibility", span: "lasting" }).character
+      updated.set(actor.id, nextActor)
+    } else if (d100 >= 50 && d100 <= 53 && target && !target.dead) {
+      // Fireball (8d6 Fire, DC 15 Dex half)
+      const fb = rollDamage([{ dice: "8d6", type: "fire" }], args.roll)
+      const save = rollItemSave(target, "dex", 15, [], args.roll, args.d20)
+      const raw = save.success ? Math.floor(fb.total / 2) : fb.total
+      const taken = damageTaken({ parts: [{ type: "fire", dice: fb.parts[0]?.dice ?? [], bonus: 0, total: raw }], total: raw }, defensesOf(target))
+      updated.set(target.id, withDamage(target, taken, { types: ["fire"] }).character)
+      harm.push({ target: target.id, kind: "damage", dice: fb.parts[0]?.dice ?? [], sides: 6, bonus: 0, type: "fire", amount: taken })
+    } else if (d100 >= 54 && d100 <= 58 && target && !target.dead) {
+      // Lightning Bolt (8d6 Lightning, DC 15 Dex half)
+      const lb = rollDamage([{ dice: "8d6", type: "lightning" }], args.roll)
+      const save = rollItemSave(target, "dex", 15, [], args.roll, args.d20)
+      const raw = save.success ? Math.floor(lb.total / 2) : lb.total
+      const taken = damageTaken({ parts: [{ type: "lightning", dice: lb.parts[0]?.dice ?? [], bonus: 0, total: raw }], total: raw }, defensesOf(target))
+      updated.set(target.id, withDamage(target, taken, { types: ["lightning"] }).character)
+      harm.push({ target: target.id, kind: "damage", dice: lb.parts[0]?.dice ?? [], sides: 6, bonus: 0, type: "lightning", amount: taken })
+    }
+    return {
+      characters: characters.map((c) => updated.get(c.id) ?? c),
+      ...(harm.length ? { harm } : {}),
+      facts: [...paid.facts, `${actor.name} activates ${name} (d100 = ${d100}): ${effectText}`],
+    }
+  }
+
+  if (owned.id === "staff-of-striking") {
+    if (!target || target.dead || target.id === actor.id) return { characters, facts: [], problem: "Choose a living target hit by Staff of Striking." }
+    const count = Math.max(1, Math.min(3, args.charges ?? 1))
+    const held = chargesOf(owned)
+    if (!held || held.left < count) return { characters, facts: [], problem: `${name} has ${held?.left ?? 0} charges left, fewer than ${count}.` }
+    const paid = withChargesSpent(sheet, index, count, args.roll)
+    const rolled = rollDamage([{ dice: `${count}d6`, type: "force" }], args.roll)
+    const [part] = rolled.parts
+    const taken = damageTaken(rolled, defensesOf(target))
+    const afterTarget = withDamage(target, taken, { types: ["force"] }).character
+    const nextActor: T = { ...actor, sheet: paid.sheet }
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c.id === target.id ? afterTarget : c)),
+      harm: [{ target: target.id, kind: "damage", dice: part?.dice ?? [], sides: 6, bonus: 0, type: "force", amount: taken }],
+      facts: [...paid.facts, `${actor.name} expends ${count} ${count === 1 ? "charge" : "charges"} from ${name}, dealing an extra ${taken} Force damage to ${target.name}.`],
+    }
+  }
+
+  if (owned.id === "staff-of-withering") {
+    if (!target || target.dead || target.id === actor.id) return { characters, facts: [], problem: "Choose a living target hit by Staff of Withering." }
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const rolled = rollDamage([{ dice: "2d10", type: "necrotic" }], args.roll)
+    const [part] = rolled.parts
+    const taken = damageTaken(rolled, defensesOf(target))
+    let afterTarget = withDamage(target, taken, { types: ["necrotic"] }).character
+    const save = rollItemSave(afterTarget, "con", 15, [], args.roll, args.d20)
+    if (!save.success && !afterTarget.dead) {
+      afterTarget = withSpellEffect(afterTarget, { spell: "item:staff-of-withering:withered", by: actor.id })
+    }
+    const nextActor: T = { ...actor, sheet: paid.sheet }
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c.id === target.id ? afterTarget : c)),
+      harm: [{ target: target.id, kind: "damage", dice: part?.dice ?? [], sides: 10, bonus: 0, type: "necrotic", amount: taken }],
+      facts: [
+        ...paid.facts,
+        `${actor.name} expends 1 charge from ${name}: ${target.name} takes ${taken} Necrotic damage and ${save.success ? `succeeds DC 15 Con save (${save.total})` : `fails DC 15 Con save (${save.total}), suffering Disadvantage on Strength and Constitution checks and saves for 1 hour`}.`,
+      ],
+    }
+  }
+
+  if (owned.id === "staff-of-thunder-and-lightning") {
+    const mode = args.mode ?? "lightning"
+    const keyMap: Record<string, string> = {
+      lightning: "Lightning",
+      thunder: "Thunder",
+      "thunder-and-lightning": "Thunder and Lightning",
+      "lightning-strike": "Lightning Strike",
+      thunderclap: "Thunderclap",
+    }
+    const key = keyMap[mode]
+    if (!key) return { characters, facts: [], problem: `Unknown Staff of Thunder and Lightning mode "${mode}".` }
+    if ((owned.used?.[key] ?? 0) >= 1) return { characters, facts: [], problem: `${name}'s ${key} cannot be used again until the next dawn.` }
+    const targetIds = args.targetIds?.length ? args.targetIds : args.targetId ? [args.targetId] : []
+    const targets = targetIds.map((id) => characters.find((c) => c.id === id)).filter((c): c is T => !!c && !c.dead && c.id !== actor.id)
+    if (!targets.length) return { characters, facts: [], problem: `Choose at least one target for ${name} (${key}).` }
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, [key]: 1 }))
+    const updated = new Map<string, T>([[actor.id, { ...actor, sheet: nextSheet }]])
+    const harm: Harm[] = []
+    const facts: string[] = []
+    if (mode === "lightning" || mode === "thunder-and-lightning") {
+      const t = targets[0]
+      const rolled = rollDamage([{ dice: "2d6", type: "lightning" }], args.roll)
+      const taken = damageTaken(rolled, defensesOf(t))
+      updated.set(t.id, withDamage(t, taken, { types: ["lightning"] }).character)
+      harm.push({ target: t.id, kind: "damage", dice: rolled.parts[0]?.dice ?? [], sides: 6, bonus: 0, type: "lightning", amount: taken })
+      facts.push(`${t.name} takes an extra ${taken} Lightning damage from ${name}.`)
+    }
+    if (mode === "thunder" || mode === "thunder-and-lightning") {
+      const t = updated.get(targets[0].id) ?? targets[0]
+      const save = rollItemSave(t, "con", 17, ["stunned"], args.roll, args.d20)
+      if (!save.success && !t.dead) {
+        updated.set(t.id, withCondition(t, { id: "stunned", span: "turn" }).character)
+        facts.push(`${t.name} fails DC 17 Con save (${save.total}) and is Stunned until the end of ${actor.name}'s next turn.`)
+      } else {
+        facts.push(`${t.name} succeeds DC 17 Con save (${save.total}) against ${name}'s Thunder.`)
+      }
+    }
+    if (mode === "lightning-strike") {
+      const rolled = rollDamage([{ dice: "9d6", type: "lightning" }], args.roll)
+      for (const t of targets) {
+        const save = rollItemSave(t, "dex", 17, [], args.roll, args.d20)
+        const raw = save.success ? Math.floor(rolled.total / 2) : rolled.total
+        const taken = damageTaken({ parts: [{ type: "lightning", dice: rolled.parts[0]?.dice ?? [], bonus: 0, total: raw }], total: raw }, defensesOf(t))
+        updated.set(t.id, withDamage(t, taken, { types: ["lightning"] }).character)
+        harm.push({ target: t.id, kind: "damage", dice: rolled.parts[0]?.dice ?? [], sides: 6, bonus: 0, type: "lightning", amount: taken })
+        facts.push(`${t.name} ${save.success ? "succeeds" : "fails"} DC 17 Dex save (${save.total}) against Lightning Strike and takes ${taken} Lightning damage.`)
+      }
+    }
+    if (mode === "thunderclap") {
+      const rolled = rollDamage([{ dice: "2d6", type: "thunder" }], args.roll)
+      for (const t of targets) {
+        const save = rollItemSave(t, "con", 17, ["deafened"], args.roll, args.d20)
+        const raw = save.success ? Math.floor(rolled.total / 2) : rolled.total
+        const taken = damageTaken({ parts: [{ type: "thunder", dice: rolled.parts[0]?.dice ?? [], bonus: 0, total: raw }], total: raw }, defensesOf(t))
+        let afterT = withDamage(t, taken, { types: ["thunder"] }).character
+        if (!save.success && !afterT.dead) afterT = withCondition(afterT, { id: "deafened", span: "minute" }).character
+        updated.set(t.id, afterT)
+        harm.push({ target: t.id, kind: "damage", dice: rolled.parts[0]?.dice ?? [], sides: 6, bonus: 0, type: "thunder", amount: taken })
+        facts.push(`${t.name} ${save.success ? "succeeds" : "fails"} DC 17 Con save (${save.total}) against Thunderclap and takes ${taken} Thunder damage${save.success ? "" : " and is Deafened"}.`)
+      }
+    }
+    return { characters: characters.map((c) => updated.get(c.id) ?? c), ...(harm.length ? { harm } : {}), facts }
+  }
+
+  if (owned.id === "staff-of-charming") {
+    const mode = args.mode ?? "resist"
+    if (mode === "reflect") {
+      const held = chargesOf(owned)
+      if (!held || held.left < 1) return { characters, facts: [], problem: `${name} has no charges left.` }
+      const paid = withChargesSpent(sheet, index, 1, args.roll)
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: paid.sheet } : c)),
+        facts: [...paid.facts, `${actor.name} expends 1 charge from ${name} as a Reaction to reflect the Enchantment spell back on its caster.`],
+      }
+    }
+    const key = "Resist Enchantment"
+    if ((owned.used?.[key] ?? 0) >= 1) return { characters, facts: [], problem: `${name}'s Resist Enchantment cannot be used again until the next dawn.` }
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, [key]: 1 }))
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+      facts: [`${actor.name} uses ${name}'s Resist Enchantment to turn their failed saving throw against the Enchantment spell into a success.`],
+    }
+  }
+
+  if (owned.id === "staff-of-power" || owned.id === "staff-of-the-magi") {
+    const mode = args.mode ?? (owned.id === "staff-of-the-magi" ? "absorb" : "retributive")
+    const held = chargesOf(owned)!
+    const runRetributive = (chargesInStaff: number, currentSheet: Sheet): ActivateItemResult<T> => {
+      const brokenSheet = withEntry(currentSheet, index, undefined)
+      const escapeRoll = args.roll(100)
+      const escaped = escapeRoll <= 50
+      let nextActor: T = { ...actor, sheet: brokenSheet }
+      const harm: Harm[] = []
+      const facts: string[] = [`${actor.name} breaks ${name} in a Retributive Strike (${chargesInStaff} charges)!`]
+      if (escaped) {
+        nextActor = withSpellEffect(nextActor, { spell: "item:retributive-strike:escaped", by: actor.id, away: true })
+        facts.push(`${actor.name} escapes to a random plane of existence (d100 = ${escapeRoll}).`)
+      } else {
+        const selfRaw = 16 * chargesInStaff
+        const selfTaken = damageTaken({ parts: [{ type: "force", dice: [], bonus: selfRaw, total: selfRaw }], total: selfRaw }, defensesOf(nextActor))
+        nextActor = withDamage(nextActor, selfTaken, { types: ["force"] }).character
+        harm.push({ target: actor.id, kind: "damage", dice: [], bonus: selfRaw, type: "force", amount: selfTaken })
+        facts.push(`${actor.name} fails to escape (d100 = ${escapeRoll}) and takes ${selfTaken} Force damage.`)
+      }
+      const updated = new Map<string, T>([[actor.id, nextActor]])
+      const mult = owned.id === "staff-of-the-magi" ? 6 : 4
+      const targetIds = args.targetIds?.length ? args.targetIds : args.targetId ? [args.targetId] : []
+      for (const id of targetIds) {
+        const t = characters.find((c) => c.id === id)
+        if (!t || t.dead || t.id === actor.id) continue
+        const save = rollItemSave(t, "dex", 17, [], args.roll, args.d20)
+        const raw = save.success ? Math.floor((mult * chargesInStaff) / 2) : mult * chargesInStaff
+        const taken = damageTaken({ parts: [{ type: "force", dice: [], bonus: raw, total: raw }], total: raw }, defensesOf(t))
+        updated.set(t.id, withDamage(t, taken, { types: ["force"] }).character)
+        harm.push({ target: t.id, kind: "damage", dice: [], bonus: raw, type: "force", amount: taken })
+        facts.push(`${t.name} ${save.success ? "succeeds" : "fails"} DC 17 Dex save (${save.total}) and takes ${taken} Force damage.`)
+      }
+      return { characters: characters.map((c) => updated.get(c.id) ?? c), harm, facts }
+    }
+    if (mode === "absorb" && owned.id === "staff-of-the-magi") {
+      const spellLevel = Math.max(1, args.charges ?? 1)
+      const afterLeft = held.left + spellLevel
+      if (afterLeft > held.max) return runRetributive(held.max, sheet)
+      const nextSheet = withEntry(sheet, index, withField(owned, "spent", Math.max(0, (owned.spent ?? 0) - spellLevel)))
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+        facts: [`${actor.name} uses ${name} as a Reaction to absorb a level ${spellLevel} spell, restoring ${spellLevel} charges (now ${afterLeft} of ${held.max}).`],
+      }
+    }
+    return runRetributive(held.left, sheet)
+  }
+
+  if (owned.id === "staff-of-swarming-insects") {
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const nextActor: T = withSpellEffect({ ...actor, sheet: paid.sheet }, { spell: "item:staff-of-swarming-insects:cloud", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [...paid.facts, `${actor.name} expends 1 charge from ${name}, creating a 30-foot Heavily Obscured Insect Cloud for 10 minutes.`],
+    }
+  }
+
+  if (owned.id === "staff-of-the-woodlands") {
+    const planted = actor.spellEffects?.some((e) => e.spell === "item:staff-of-the-woodlands:tree")
+    const nextActor: T = planted
+      ? ({ ...actor, spellEffects: (actor.spellEffects ?? []).filter((e) => e.spell !== "item:staff-of-the-woodlands:tree") } as T)
+      : withSpellEffect(actor, { spell: "item:staff-of-the-woodlands:tree", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [`${actor.name} ${planted ? "returns the Tree Form back into" : "plants"} ${name}${planted ? "." : ", transforming it into a 60-foot-tall tree."}`],
+    }
+  }
+
+  if (owned.id === "staff-of-the-python") {
+    const snake = actor.spellEffects?.some((e) => e.spell === "item:staff-of-the-python:snake")
+    const nextActor: T = snake
+      ? ({ ...actor, spellEffects: (actor.spellEffects ?? []).filter((e) => e.spell !== "item:staff-of-the-python:snake") } as T)
+      : withSpellEffect(actor, { spell: "item:staff-of-the-python:snake", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [`${actor.name} ${snake ? "commands the Giant Constrictor Snake to revert into" : "throws"} ${name}${snake ? " (regaining all HP)." : ", transforming it into a controlled Giant Constrictor Snake."}`],
+    }
+  }
+
+  if (owned.id === "rod-of-alertness") {
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const prevTurns = (actor as { turnEffects?: readonly { id: string; by: string; turns: number }[] }).turnEffects ?? []
+    const nextActor: T = withSpellEffect(
+      { ...actor, sheet: paid.sheet, turnEffects: [...prevTurns, { id: "ac-mod:+1", by: actor.id, turns: 100 }] } as T,
+      { spell: "item:rod-of-alertness:aura", by: actor.id }
+    )
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [...paid.facts, `${actor.name} plants ${name}'s Protective Aura (60-ft Bright Light: +1 AC, +1 saves, senses Invisible creatures for 10 minutes).`],
+    }
+  }
+
+  if (owned.id === "rod-of-rulership") {
+    const targetIds = args.targetIds?.length ? args.targetIds : args.targetId ? [args.targetId] : []
+    const targets = targetIds.map((id) => characters.find((c) => c.id === id)).filter((c): c is T => !!c && !c.dead && c.id !== actor.id)
+    if (!targets.length) return { characters, facts: [], problem: "Choose at least one creature within 120 feet for Rod of Rulership." }
+    const key = "rod-of-rulership"
+    if ((owned.used?.[key] ?? 0) >= 1) return { characters, facts: [], problem: `${name} cannot be used again until the next dawn.` }
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, [key]: 1 }))
+    const updated = new Map<string, T>([[actor.id, { ...actor, sheet: nextSheet }]])
+    const facts: string[] = []
+    for (const t of targets) {
+      const save = rollItemSave(t, "wis", 15, ["charmed"], args.roll, args.d20)
+      if (!save.success) {
+        updated.set(t.id, withCondition(t, { id: "charmed", source: actor.id, span: "lasting" }).character)
+        facts.push(`${t.name} fails DC 15 Wisdom save (${save.total}) against ${name} and is Charmed for 8 hours.`)
+      } else {
+        facts.push(`${t.name} succeeds DC 15 Wisdom save (${save.total}) against ${name}.`)
+      }
+    }
+    return { characters: characters.map((c) => updated.get(c.id) ?? c), facts }
+  }
+
+  if (owned.id === "rod-of-absorption") {
+    const mode = args.mode ?? "absorb"
+    const level = Math.max(1, args.charges ?? 1)
+    const absorbedTotal = owned.used?.absorbed ?? 0
+    const stored = owned.used?.stored ?? 0
+    if (mode === "absorb") {
+      if (absorbedTotal + level > 50) return { characters, facts: [], problem: `${name} cannot absorb a level ${level} spell (${50 - absorbedTotal} of 50 lifetime levels left).` }
+      const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, absorbed: absorbedTotal + level, stored: stored + level }))
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+        facts: [`${actor.name} uses ${name} as a Reaction to absorb a level ${level} spell (${stored + level} levels stored, ${absorbedTotal + level}/50 lifetime).`],
+      }
+    }
+    if (level > 5) return { characters, facts: [], problem: `${name} can convert stored energy only into spell slots of level 5 or lower.` }
+    if (stored < level) return { characters, facts: [], problem: `${name} has only ${stored} stored spell levels, fewer than ${level}.` }
+    const nextUsed: Record<string, number> = { ...owned.used, stored: stored - level }
+    if (nextUsed.stored === 0) delete nextUsed.stored
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", nextUsed))
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+      facts: [`${actor.name} converts ${level} stored energy levels from ${name} into a level ${level} spell slot (${stored - level} stored left).`],
+    }
+  }
+
+  if (owned.id === "rod-of-lordly-might") {
+    const mode = args.mode ?? "drain-life"
+    if (mode.startsWith("button-")) {
+      const nextActor: T = withSpellEffect(actor, { spell: "item:rod-of-lordly-might:form", by: actor.id, choice: mode })
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+        facts: [`${actor.name} presses ${mode} on ${name}, shifting its form.`],
+      }
+    }
+    const keyMap: Record<string, string> = { "drain-life": "Drain Life", paralyze: "Paralyze", terrify: "Terrify" }
+    const key = keyMap[mode]
+    if (!key) return { characters, facts: [], problem: `Unknown Rod of Lordly Might mode "${mode}".` }
+    if ((owned.used?.[key] ?? 0) >= 1) return { characters, facts: [], problem: `${name}'s ${key} cannot be used again until the next dawn.` }
+    const targetIds = args.targetIds?.length ? args.targetIds : args.targetId ? [args.targetId] : []
+    const targets = targetIds.map((id) => characters.find((c) => c.id === id)).filter((c): c is T => !!c && !c.dead && c.id !== actor.id)
+    if (!targets.length) return { characters, facts: [], problem: `Choose at least one target for ${name}'s ${key}.` }
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, [key]: 1 }))
+    const updated = new Map<string, T>([[actor.id, { ...actor, sheet: nextSheet }]])
+    const harm: Harm[] = []
+    const facts: string[] = []
+    if (mode === "drain-life") {
+      const t = targets[0]
+      const save = rollItemSave(t, "con", 17, [], args.roll, args.d20)
+      if (!save.success) {
+        const rolled = rollDamage([{ dice: "4d6", type: "necrotic" }], args.roll)
+        const taken = damageTaken(rolled, defensesOf(t))
+        updated.set(t.id, withDamage(t, taken, { types: ["necrotic"] }).character)
+        const healed = Math.floor(taken / 2)
+        updated.set(actor.id, withHealing({ ...actor, sheet: nextSheet }, healed))
+        harm.push({ target: t.id, kind: "damage", dice: rolled.parts[0]?.dice ?? [], sides: 6, bonus: 0, type: "necrotic", amount: taken })
+        facts.push(`${t.name} fails DC 17 Con save (${save.total}) against Drain Life, taking ${taken} Necrotic damage while ${actor.name} regains ${healed} HP.`)
+      } else {
+        facts.push(`${t.name} succeeds DC 17 Con save (${save.total}) against Drain Life.`)
+      }
+    } else if (mode === "paralyze") {
+      const t = targets[0]
+      const save = rollItemSave(t, "con", 17, ["paralyzed"], args.roll, args.d20)
+      if (!save.success) updated.set(t.id, withCondition(t, { id: "paralyzed", span: "minute" }).character)
+      facts.push(`${t.name} ${save.success ? "succeeds" : "fails"} DC 17 Con save (${save.total}) against Paralyze${save.success ? "" : " and is Paralyzed for 1 minute"}.`)
+    } else if (mode === "terrify") {
+      for (const t of targets) {
+        const save = rollItemSave(t, "wis", 17, ["frightened"], args.roll, args.d20)
+        if (!save.success) updated.set(t.id, withCondition(t, { id: "frightened", source: actor.id, span: "minute" }).character)
+        facts.push(`${t.name} ${save.success ? "succeeds" : "fails"} DC 17 Wis save (${save.total}) against Terrify${save.success ? "" : " and is Frightened for 1 minute"}.`)
+      }
+    }
+    return { characters: characters.map((c) => updated.get(c.id) ?? c), ...(harm.length ? { harm } : {}), facts }
+  }
+
+  if (owned.id === "rod-of-security") {
+    const active = actor.spellEffects?.some((e) => e.spell === "item:rod-of-security:demiplane")
+    const nextActor: T = active
+      ? ({ ...actor, spellEffects: (actor.spellEffects ?? []).filter((e) => e.spell !== "item:rod-of-security:demiplane") } as T)
+      : withSpellEffect(actor, { spell: "item:rod-of-security:demiplane", by: actor.id, away: true })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [`${actor.name} activates ${name}, ${active ? "returning everyone from the demiplane" : "transporting up to 200 willing creatures to a safe demiplane (10-day cooldown)"}.`],
     }
   }
 

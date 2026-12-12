@@ -254,6 +254,17 @@ const WEAPON_PROFILES: Readonly<Record<string, Omit<MagicWeaponProfile, "id" | "
   "vorpal-sword": { ignoresResistance: "slashing", onNat20: { amount: 30, type: "slashing", decapitateOrExtra: 30 } },
 }
 
+/** Staffs & Rods that can be wielded as a magic Quarterstaff or Mace (no `base` field in SRD JSON). */
+const WEAPON_STAFFS_AND_RODS: Readonly<Record<string, { base: string; bonus: number }>> = {
+  "staff-of-power": { base: "quarterstaff", bonus: 2 },
+  "staff-of-striking": { base: "quarterstaff", bonus: 3 },
+  "staff-of-the-magi": { base: "quarterstaff", bonus: 2 },
+  "staff-of-the-woodlands": { base: "quarterstaff", bonus: 2 },
+  "staff-of-thunder-and-lightning": { base: "quarterstaff", bonus: 2 },
+  "staff-of-withering": { base: "quarterstaff", bonus: 0 },
+  "rod-of-lordly-might": { base: "mace", bonus: 3 },
+}
+
 /**
  * The working magic weapon a hero wields as one of their weapons, by its equipment id, with its name, its bonuses to
  * attack and damage rolls, and any engine-run extra hit damage, nat-20 riders, or hit saves.
@@ -262,14 +273,19 @@ const WEAPON_PROFILES: Readonly<Record<string, Omit<MagicWeaponProfile, "id" | "
 export function magicWeaponOf(sheet: Sheet, weaponId: string): MagicWeaponProfile | undefined {
   const owned = (sheet.items ?? []).find((entry) => {
     const item = magicItemById.get(entry.id)
-    return entry.base === weaponId && !!item && isWeapon(item) && isActive(sheet, entry)
+    if (!item || !isActive(sheet, entry)) return false
+    if (entry.base === weaponId && isWeapon(item)) return true
+    const staffOrRod = WEAPON_STAFFS_AND_RODS[entry.id]
+    return !!staffOrRod && staffOrRod.base === weaponId
   })
   if (!owned) return undefined
   const item = magicItemById.get(owned.id)!
-  const bonus = (to: BonusTarget) =>
-    item.id === "defender" && (to === "attack-rolls" || to === "damage-rolls")
-      ? 3
-      : bonusesRun(owned).reduce((sum, each) => sum + (each.to === to ? each.value : 0), 0)
+  const staffOrRod = WEAPON_STAFFS_AND_RODS[item.id]
+  const bonus = (to: BonusTarget) => {
+    if (item.id === "defender" && (to === "attack-rolls" || to === "damage-rolls")) return 3
+    if (staffOrRod && (to === "attack-rolls" || to === "damage-rolls")) return staffOrRod.bonus
+    return bonusesRun(owned).reduce((sum, each) => sum + (each.to === to ? each.value : 0), 0)
+  }
   return {
     id: item.id,
     name: itemName(owned),
@@ -330,6 +346,8 @@ const ENGINE_RUN_WEAPONS = new Set([
   "mace-of-smiting",
   "nine-lives-stealer",
   "shield-of-missile-attraction",
+  "staff-of-fire",
+  "staff-of-frost",
   "sword-of-life-stealing",
   "sword-of-sharpness",
   "sword-of-wounding",

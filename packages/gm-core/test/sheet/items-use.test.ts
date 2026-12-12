@@ -130,7 +130,7 @@ test("a Circlet of Blasting casts Scorching Ray once a dawn at its own +5", () =
   assert.deepEqual(longRest(used, { roll: falls() }).character.sheet?.items, [{ id: "circlet-of-blasting" }])
 })
 
-test("of the 97 items with charges, uses or spells, 27 run in full", () => {
+test("of the 97 items with charges, uses or spells, 47 run in full", () => {
   const counted = magicItems.filter((item) => item.charges || item.uses || item.spells || item.variants?.some((variant) => variant.charges || variant.spells))
   assert.equal(counted.length, 97)
   assert.deepEqual(
@@ -152,17 +152,36 @@ test("of the 97 items with charges, uses or spells, 27 run in full", () => {
       "potion-of-animal-friendship",
       "quarterstaff-of-the-acrobat",
       "ring-of-jumping",
+      "rod-of-alertness",
+      "rod-of-lordly-might",
       "rod-of-resurrection",
+      "rod-of-rulership",
       "shield-of-the-cavalier",
+      "staff-of-charming",
+      "staff-of-fire",
+      "staff-of-frost",
       "staff-of-healing",
+      "staff-of-power",
+      "staff-of-striking",
+      "staff-of-swarming-insects",
+      "staff-of-the-magi",
+      "staff-of-the-woodlands",
+      "staff-of-thunder-and-lightning",
+      "staff-of-withering",
       "thunderous-greatclub",
       "trident-of-fish-command",
       "wand-of-binding",
+      "wand-of-enemy-detection",
+      "wand-of-fear",
       "wand-of-fireballs",
       "wand-of-lightning-bolts",
+      "wand-of-magic-detection",
       "wand-of-magic-missiles",
+      "wand-of-paralysis",
       "wand-of-polymorph",
+      "wand-of-secrets",
       "wand-of-web",
+      "wand-of-wonder",
     ]
   )
   assert.equal(itemLabel(magicItems.find((item) => item.id === "potions-of-healing") ?? magicItems[0]), "run")

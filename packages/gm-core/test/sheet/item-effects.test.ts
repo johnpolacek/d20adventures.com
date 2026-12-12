@@ -90,10 +90,10 @@ test("a Cloak of Elvenkind gives Advantage on Stealth and Perception Disadvantag
   assert.equal(itemWords({ ...lyra, items: [{ id: "goggles-of-night" }] })[0], "Goggles of Night. The game adds Darkvision 60 ft, or 60 ft more.")
 })
 
-test("of the 258 magic items, 126 are run, 32 run in part and 100 told", () => {
+test("of the 258 magic items, 148 are run, 24 run in part and 86 told", () => {
   const counts: Record<string, number> = {}
   for (const item of magicItems) counts[itemLabel(item)] = (counts[itemLabel(item)] ?? 0) + 1
-  assert.deepEqual(counts, { told: 100, run: 126, "partly run": 32 })
+  assert.deepEqual(counts, { told: 86, run: 148, "partly run": 24 })
   const read = (item: (typeof magicItems)[number]) => readItem(item).effects.length > 0
   assert.deepEqual(
     magicItems.filter((item) => itemLabel(item) === "run" && read(item)).map((item) => item.id),
@@ -141,9 +141,13 @@ test("of the 258 magic items, 126 are run, 32 run in part and 100 told", () => {
       "ring-of-warmth",
       "robe-of-eyes",
       "robe-of-the-archmagi",
+      "rod-of-alertness",
       "sentinel-shield",
       "slippers-of-spider-climbing",
       "spellguard-shield",
+      "staff-of-fire",
+      "staff-of-frost",
+      "staff-of-the-magi",
       "thunderous-greatclub",
       "wand-of-the-war-mage-1-2-or-3",
       "weapon-of-warning",
@@ -170,11 +174,11 @@ test("of the 258 magic items, 126 are run, 32 run in part and 100 told", () => {
     reasons[`${label}: ${reason}`] = (reasons[`${label}: ${reason}`] ?? 0) + 1
   }
   assert.deepEqual(reasons, {
-    "partly run: typed bonuses run, the rest told": 8,
-    "partly run: standing effects read, sentences told": 6,
-    "partly run: used or cast in part (./item-use)": 18,
+    "partly run: typed bonuses run, the rest told": 5,
+    "partly run: standing effects read, sentences told": 3,
+    "partly run: used or cast in part (./item-use)": 16,
     "told: consumable": 7,
-    "told: activated, charged or cast": 81,
+    "told: activated, charged or cast": 67,
     "told: standing text the reader does not know": 12,
   })
   // An item read in full sends no text, and one read in part only the sentences it did not read.

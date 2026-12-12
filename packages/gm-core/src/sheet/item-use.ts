@@ -237,7 +237,12 @@ export function itemUseProblems(sheet: Sheet): string[] {
     const held = chargesOf(owned)
     if (owned.spent && (!held || owned.spent > held.max))
       problems.push(held ? `${name} has ${held.max} charges, and the sheet spends ${owned.spent}` : `${name} has no charges the sheet keeps, and the sheet spends ${owned.spent}`)
-    for (const key of Object.keys(owned.used ?? {})) if (!(found.item.uses ?? []).some((use) => use.spell === key || use.label === key)) problems.push(`${name} has no use of "${key}" to spend`)
+    for (const key of Object.keys(owned.used ?? {})) {
+      const valid =
+        (found.item.uses ?? []).some((use) => use.spell === key || use.label === key || (!use.spell && !use.label && key === owned.id)) ||
+        (owned.id === "rod-of-absorption" && (key === "absorbed" || key === "stored"))
+      if (!valid) problems.push(`${name} has no use of "${key}" to spend`)
+    }
   }
   return problems
 }
@@ -304,7 +309,8 @@ export function itemSpellsOf(sheet: Sheet | undefined): ItemCasting[] {
       ]
     }
     const found = itemOf(owned)
-    if (!found || !isActive(sheet, owned) || found.item.untyped?.includes("spells")) return []
+    const allowUntypedSpells = found?.item.id === "staff-of-charming"
+    if (!found || !isActive(sheet, owned) || (found.item.untyped?.includes("spells") && !allowUntypedSpells)) return []
     if (found.item.consumable) {
       return (found.item.spells ?? []).flatMap((entry: ItemSpell): ItemCasting[] => {
         const spell = spellById.get(entry.id)
@@ -468,6 +474,38 @@ export const ACTIVATED_ITEM_SPECS: Readonly<Record<string, ItemActivationSpec>> 
   "glamoured-studded-leather": { action: "bonus-action", cost: "at-will", targeted: "self", label: "run" },
   "plate-armor-of-etherealness": { action: "action", cost: "use", useKey: "etherealness", targeted: "self", label: "run" },
   "shield-of-the-cavalier": { action: "reaction", cost: "use", useKey: "Protective Field", targeted: "self", label: "run" },
+  "wand-of-paralysis": { action: "action", cost: "charges", charges: 1, targeted: "creature", label: "run" },
+  "wand-of-enemy-detection": { action: "action", cost: "charges", charges: 1, targeted: "self", label: "run" },
+  "wand-of-secrets": { action: "action", cost: "charges", charges: 1, targeted: "self", label: "run" },
+  "wand-of-fear": { action: "action", cost: "charges", charges: 1, targeted: "creature", modes: ["command", "fear"], label: "run" },
+  "wand-of-magic-detection": { action: "action", cost: "charges", charges: 1, targeted: "self", label: "run" },
+  "wand-of-wonder": { action: "action", cost: "charges", charges: 1, targeted: "creature", label: "run" },
+  "staff-of-striking": { action: "action", cost: "charges", charges: 1, targeted: "creature", label: "run" },
+  "staff-of-withering": { action: "action", cost: "charges", charges: 1, targeted: "creature", label: "run" },
+  "staff-of-thunder-and-lightning": {
+    action: "action",
+    cost: "at-will",
+    targeted: "creature",
+    modes: ["lightning", "thunder", "thunder-and-lightning", "lightning-strike", "thunderclap"],
+    label: "run",
+  },
+  "staff-of-charming": { action: "reaction", cost: "at-will", targeted: "self", modes: ["resist", "reflect"], label: "run" },
+  "staff-of-power": { action: "action", cost: "at-will", targeted: "creature", modes: ["retributive"], label: "run" },
+  "staff-of-the-magi": { action: "action", cost: "at-will", targeted: "creature", modes: ["absorb", "retributive"], label: "run" },
+  "staff-of-swarming-insects": { action: "action", cost: "charges", charges: 1, targeted: "self", label: "run" },
+  "staff-of-the-woodlands": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "staff-of-the-python": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "rod-of-alertness": { action: "action", cost: "use", useKey: "Protective Aura", targeted: "self", label: "run" },
+  "rod-of-rulership": { action: "action", cost: "use", useKey: "rod-of-rulership", targeted: "creature", label: "run" },
+  "rod-of-absorption": { action: "reaction", cost: "at-will", targeted: "self", modes: ["absorb", "slot"], label: "run" },
+  "rod-of-lordly-might": {
+    action: "action",
+    cost: "at-will",
+    targeted: "creature",
+    modes: ["drain-life", "paralyze", "terrify", "button-1", "button-2", "button-3", "button-4", "button-5", "button-6"],
+    label: "run",
+  },
+  "rod-of-security": { action: "action", cost: "at-will", targeted: "self", label: "run" },
 }
 
 export type ItemActivation = {
