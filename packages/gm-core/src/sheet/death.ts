@@ -9,12 +9,13 @@ import type { ConditionEntry } from "./condition-entry"
 import { conditionsAtRoundStart, d20Penalty, withCondition, withoutCondition } from "./conditions"
 import { hitPointsOf, withHitPoints } from "./hit-points"
 import { itemAttackDefenseModes, itemDeathSaveFloor } from "./item-effects"
+import { itemBonus } from "./items"
 import { isHealingBlocked, lycanthropeCurseOf, removeTurnEffects } from "./monster-effects"
 import { isRegenerationStopped, regenerationOf, regenerationStopped, stopsRegeneration } from "./monster-traits"
 import { type AnsweredSave, answeredSave, auraOnSave } from "./save-rules"
 import type { Sheet } from "./sheet"
 import { enduringTraitLeft, enduringTraitOf } from "./species-traits"
-import { cannotHealBySpell, saveModesFromSpells, spellEffectsAtRoundStart, withDeathWardSpent } from "./spell-effects"
+import { cannotHealBySpell, rollAdds, saveModesFromSpells, spellEffectsAtRoundStart, withDeathWardSpent } from "./spell-effects"
 import { heldRule } from "./spell-rules"
 import type { SpellEffect, TurnEffect } from "./turn-effect"
 import { applySlotEvent, slotOf, type TurnSlotFlags, withSlot } from "./turn-slot"
@@ -208,12 +209,12 @@ export function deathSave<T extends Mortal>(character: T, die: number, rules?: D
   const floor = itemDeathSaveFloor(character.sheet)
   const effectiveDie = floor !== undefined && die < floor ? floor : die
   const effectiveTotal = floor !== undefined && die < floor && total !== undefined ? Math.max(total, floor) : total
-  // `total` is the throw's where more than the die and Exhaustion count: an aura's bonus, a rescue's addition.
-  const success = (effectiveTotal ?? effectiveDie - d20Penalty(character)) >= DEATH_SAVE.difficulty
   const before = character.deathSaves ?? { successes: 0, failures: 0 }
-  // A 20 wakes the hero and changes no save.
+  // SRD 5.2.1 p. 29: A natural 20 (or Defy Death's 18+) always succeeds and wakes the hero at 1 HP.
   if (effectiveDie >= classDeathSave(character).twentyFrom)
-    return { character: revived(character, 1), natural: effectiveDie, success, fate: "revived", saves: { successes: before.successes, failures: before.failures } }
+    return { character: revived(character, 1), natural: effectiveDie, success: true, fate: "revived", saves: { successes: before.successes, failures: before.failures } }
+  // SRD 5.2.1 p. 29: A natural 1 is always two failures regardless of bonuses (unless Periapt raised effectiveDie to 10).
+  const success = effectiveDie === 1 ? false : (effectiveTotal ?? effectiveDie - d20Penalty(character)) >= DEATH_SAVE.difficulty
   const saves = success ? { successes: Math.min(3, before.successes + 1), failures: before.failures } : { successes: before.successes, failures: Math.min(3, before.failures + (effectiveDie === 1 ? 2 : 1)) }
   if (saves.successes >= 3) return { character: stable({ ...character, deathSaves: saves }), natural: effectiveDie, success, fate: "stable", saves }
   if (saves.failures >= 3) {
@@ -241,8 +242,12 @@ export function thrownDeathSave<T extends Mortal & { id: string }>(args: {
   roll: (sides: number) => number
 }): { saved: DeathSaveResult<T>; result: CheckResult; answer: AnsweredSave } {
   const { character } = args
-  const bonus = auraOnSave(character, { kind: "save" }, args.present) - d20Penalty(character)
-  const result = resolveCheck({ dice: args.dice, bonus, dc: DEATH_SAVE.difficulty, mode: args.mode })
+  const bonus = auraOnSave(character, { kind: "save" }, args.present) + (character.sheet ? itemBonus(character.sheet, "saving-throws") : 0) - d20Penalty(character)
+  const adds = rollAdds(character, "saving-throws", args.roll)
+  const rawResult = resolveCheck({ dice: args.dice, bonus, dc: DEATH_SAVE.difficulty, mode: args.mode, adds })
+  const floor = itemDeathSaveFloor(character.sheet)
+  // A natural 1 fails regardless of bonuses (unless Periapt of Wound Closure lifts it to 10), so rescues like Heroic Inspiration can fire.
+  const result = rawResult.natural === 1 && floor === undefined ? { ...rawResult, success: false } : rawResult
   const answer = answeredSave({
     character: character as Parameters<typeof answeredSave>[0]["character"],
     ability: "con",
@@ -306,7 +311,7 @@ export function atRoundStart<T extends Mortal & TurnSlotFlags<RollRequirement>>(
   if (isDying(character))
     return withSlot(character, {
       phase: "awaiting_roll",
-      required: { ...DEATH_SAVE, modifier: 0 - d20Penalty(character), ...(helped.length ? { mode: "advantage" as const, reasons: helped.map((source) => source.from) } : {}) },
+      required: { ...DEATH_SAVE, modifier: (character.sheet ? itemBonus(character.sheet, "saving-throws") : 0) - d20Penalty(character), ...(helped.length ? { mode: "advantage" as const, reasons: helped.map((source) => source.from) } : {}) },
     })
   // A creature down at 0 by its Regeneration (a Troll) has had its turn's start settled as the round turned (./spell-rounds
   // `roundTurns`): one still here at 0 takes no turn.

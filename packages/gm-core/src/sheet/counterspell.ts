@@ -4,7 +4,7 @@ import { type Ask, canReact, type ReactionOffer, type ReactionTaken, shieldAgain
 import { canSee, type Lighting } from "./sight"
 import { areEnemies, type Sided, sameSide } from "./sides"
 import { placedOf, type Standing, within } from "./space"
-import { type CastCost, type Castee, castCost, rollSave, type SaveRoll, spellcastingOf, withCastSpent } from "./spells"
+import { type CastCost, type Castee, castCost, rollSave, type SaveRoll, spellcastingFor, spellcastingOf, withCastSpent } from "./spells"
 
 /**
  * Counterspell by the SRD 5.2.1 text, a Reaction "which you take when you see a creature within 60 feet of yourself
@@ -54,8 +54,8 @@ export function canCounter(counterer: Counterer, caster: Castee & Standing, spel
   return !!counterSpellcasting(counterer) && !!counterspellCost(counterer)
 }
 
-// A counterer's spell save DC: a hero's from their class, an NPC's from its Spellcasting, which Protective Magic shares.
-const counterSpellcasting = (counterer: Counterer) => spellcastingOf(counterer)
+// A counterer's spell save DC: for a multiclass caster, the class that grants Counterspell; otherwise their own spellcasting.
+const counterSpellcasting = (counterer: Counterer) => spellcastingFor(counterer, "counterspell") ?? spellcastingOf(counterer)
 
 /**
  * Whether a counter matters, for a standing order of "when it matters". A cantrip never does: it is not worth a level 3

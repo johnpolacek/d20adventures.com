@@ -683,24 +683,33 @@ export function settleConcentration<T extends Bearer>(args: {
     const now = characters.find((character) => character.id === was.id)
     if (!was.id || !now?.concentration) continue
     const spell = spellById.get(now.concentration.spell)?.name ?? now.concentration.spell
-    const lost = (was.hitPoints ?? 0) - (now.hitPoints ?? 0)
+    const hpLost = Math.max(0, (was.hitPoints ?? 0) - (now.hitPoints ?? 0))
+    const thpLost = Math.max(0, (was.tempHitPoints ?? 0) - (now.tempHitPoints ?? 0))
+    const lost = hpLost + thpLost
     // One away for now keeps it: no rule ends Concentration for being elsewhere (Maze).
     let breaks = isDead(now) || isDown(now) || isIncapacitated(now) || now.fled === true
     // A class feature may keep damage from breaking it, and then no save is made (Relentless Hunter's Hunter's Mark).
     if (!breaks && lost > 0 && !keepsConcentration(now, now.concentration.spell)) {
-      // A class (Eldritch Mind) or turn effect (Black Dragon's Cloud of Insects) may give Advantage or Disadvantage.
+      // A class (Eldritch Mind), spell (Foresight), or turn effect (Black Dragon's Cloud of Insects) may give Advantage or Disadvantage.
       const turnDisadv = (now as { turnEffects?: readonly { id: string }[] }).turnEffects?.some((e) => e.id === "conc-disadvantage")
         ? (["disadvantage"] as const)
         : []
-      const modes = [...(args.modes?.(now) ?? []).map((source) => source.mode), ...turnDisadv]
+      const modes = [
+        ...(args.modes?.(now) ?? []).map((source) => source.mode),
+        ...saveModesFromSpells(now, "con").map((source) => source.mode),
+        ...turnDisadv,
+      ]
       const mode = modes.includes("advantage") === modes.includes("disadvantage") ? "normal" : modes.includes("advantage") ? "advantage" : "disadvantage"
       const dice = mode === "normal" ? [args.d20()] : [args.d20(), args.d20()]
       const natural = mode === "normal" ? dice[0] : (mode === "advantage" ? Math.max : Math.min)(...dice)
-      // An aura of one near adds to it (Aura of Protection), and a failure may still be rescued (Indomitable), as every
-      // save is (../save-rules `answeredSave`, through ./late-rules): losing the spell is what it costs.
-      const bonus = args.bonus(now) + auraOnSaveLate(now, characters)
+      // An aura of one near (Aura of Protection) and active spells (Bless, Bane, Warding Bond) apply to Concentration saves,
+      // and a failure may still be rescued (Indomitable, Heroic Inspiration), as every save is.
+      const bonus = args.bonus(now) + saveBonusFromSpells(now, "con") + auraOnSaveLate(now, characters)
+      const adds = args.roll ? rollAdds(now, "saving-throws", args.roll) : []
+      const added = adds.reduce((sum, add) => sum + add.amount, 0)
       const dc = Math.max(10, Math.floor(lost / 2))
-      const thrown = { dice, natural, bonus, total: natural + bonus, dc, success: natural + bonus >= dc, mode } as const
+      const total = natural + bonus + added
+      const thrown = { dice, natural, bonus, total, dc, success: total >= dc, mode, ...(adds.length ? { adds } : {}) } as const
       const answered = answerSaveLate({ characters, saverId: was.id, name: now.name ?? "The caster", result: { ...thrown, dice }, stakes: { concentration: now.concentration.spell }, d20: args.d20 })
       characters = answered.characters
       facts.push(...answered.facts)
@@ -731,7 +740,7 @@ export function settleConcentration<T extends Bearer>(args: {
   const spellsOn = (character: T) => [...new Set([...(character.spellEffects ?? []).map((effect) => effect.spell), ...(character.conditions ?? []).flatMap((entry) => entry.spell ?? [])])]
   for (const was of args.before) {
     const now = characters.find((character) => character.id === was.id)
-    if (!now || (was.hitPoints ?? 0) <= (now.hitPoints ?? 0)) continue
+    if (!now || ((was.hitPoints ?? 0) <= (now.hitPoints ?? 0) && (was.tempHitPoints ?? 0) <= (now.tempHitPoints ?? 0))) continue
     const endsOnDamage = endsOnDamageOf(now)
     const ended = spellsOn(now).filter(endsOnDamage)
     if (!ended.length) continue
