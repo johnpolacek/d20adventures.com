@@ -1,3 +1,4 @@
+import { expandedCharacterOptions } from "../character/hero-make"
 import { authoredText } from "../story/authored"
 import type { AdventureEncounter, AdventurePlan, AdventureSection } from "../types/adventure-plan"
 import type { Character, PCTemplate } from "../types/character"
@@ -73,7 +74,7 @@ export function buildAdventurePlanViewFromArtifacts(artifacts: RuntimeArtifacts)
     sections: [section],
     premadePlayerCharacters,
     npcs,
-    availableCharacterOptions: manifest.availableCharacterOptions,
+    availableCharacterOptions: expandedCharacterOptions(manifest.availableCharacterOptions),
     nextAdventure: manifest.nextAdventureId,
     playerDeath: manifest.playerDeath,
     premise: manifest.premise,

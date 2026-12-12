@@ -1,6 +1,7 @@
 import { z } from "zod"
 import type { Llm } from "../ports"
 import { createSheet, creationChoicesSchema, creationPickSchema, heroRecord, heroRules } from "../sheet/create"
+import { allSpecies } from "../sheet/house-species"
 import type { Sheet } from "../sheet/sheet"
 import { type Arrival, draftHeroStory, type HeroAdventure, type HeroStory } from "./hero-draft"
 
@@ -21,9 +22,29 @@ export function buildHero(making: HeroMaking): HeroBuild | { problems: string[] 
   return { sheet: made.sheet, gear: made.gear, record: heroRecord(made.sheet, made.gear) }
 }
 
+/** The classic 7 Realm of Myr species offered before all 11 rules species were enabled. */
+const CLASSIC_SPECIES = ["Human", "Elf", "Dwarf", "Half-Elf", "Halfling", "Gnome", "Half-Orc"] as const
+
+/**
+ * Expands an adventure's classic 7-species character options to include all 11 species known to the rules
+ * (Dragonborn, Dwarf, Elf, Gnome, Goliath, Halfling, Human, Orc, Tiefling, Half-Elf, Half-Orc).
+ * Adventures with no custom options (premade-only) stay undefined, and adventures with a deliberately narrow
+ * custom species list (omitting classic species) keep their exact restriction.
+ */
+export function expandedCharacterOptions(options: { races: string[]; archetypes: string[] } | undefined): { races: string[]; archetypes: string[] } | undefined {
+  if (!options) return undefined
+  if (!CLASSIC_SPECIES.every((race) => options.races.includes(race))) return options
+  return {
+    races: [...new Set([...options.races, ...allSpecies.map((entry) => entry.name)])],
+    archetypes: [...options.archetypes],
+  }
+}
+
 /** Whether an adventure's lists allow a hero of that race and class. With no lists, the adventure takes no made hero. */
-export const allowsHero = (options: { races: string[]; archetypes: string[] } | undefined, hero: { race: string; archetype: string }) =>
-  Boolean(options?.races.includes(hero.race) && options.archetypes.includes(hero.archetype))
+export const allowsHero = (options: { races: string[]; archetypes: string[] } | undefined, hero: { race: string; archetype: string }) => {
+  const effective = expandedCharacterOptions(options)
+  return Boolean(effective?.races.includes(hero.race) && effective.archetypes.includes(hero.archetype))
+}
 
 /** A hero as made: their rules, the words read off them, and the story written to fit. */
 export type MadeHero = HeroStory & HeroBuild["record"] & { name: string; gender?: string; people?: string; sheet: Sheet }

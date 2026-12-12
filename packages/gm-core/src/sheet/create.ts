@@ -172,8 +172,19 @@ export type CreationOptions = {
   }
   /** The sizes a species lets the player choose between (a Human is Medium or Small). */
   size?: Size[]
-  /** A species trait that has the player pick one option: a lineage, an ancestry. An option that brings cantrips names them. */
-  speciesChoices?: { trait: Named; choice: string; options: (Named & { cantrips?: Named[] })[] }[]
+  /** A species trait that has the player pick one option: a lineage, an ancestry. Carries its key mechanical effects. */
+  speciesChoices?: {
+    trait: Named
+    choice: string
+    options: (Named & {
+      cantrips?: Named[]
+      damageType?: string
+      resistances?: string[]
+      speed?: number
+      senses?: { type: string; range: number }[]
+      summary?: string
+    })[]
+  }[]
   /** The ability the species' spells are cast with, where its traits let the player pick it. */
   speciesSpellAbility?: { traits: Named[]; from: AbilityId[] }
   /** The class's skills: how many, from its list less the background's two, which are named beside it. */
@@ -389,7 +400,20 @@ export function creationOptions(pick: CreationPick): CreationOptions {
       choice: trait.choice?.id as string,
       options: (trait.choice?.options ?? []).map((option) => {
         const cantrips = (option.spells ?? []).filter((spell) => spell.cantrip && spell.level <= 1).map((spell) => spellNamed(spell.spell))
-        return { ...named(option), ...(cantrips.length ? { cantrips } : {}) }
+        const resistances = option.resistances?.damageTypes ? [...option.resistances.damageTypes] : undefined
+        const senses = option.senses?.length ? option.senses.map((s) => ({ type: s.type, range: s.range })) : undefined
+        const summary =
+          option.text?.trim() ||
+          (option.damageType ? `Breath Weapon and Damage Resistance deal and resist ${option.damageType} damage.` : undefined)
+        return {
+          ...named(option),
+          ...(cantrips.length ? { cantrips } : {}),
+          ...(option.damageType ? { damageType: option.damageType } : {}),
+          ...(resistances?.length ? { resistances } : {}),
+          ...(option.speed ? { speed: option.speed } : {}),
+          ...(senses ? { senses } : {}),
+          ...(summary ? { summary } : {}),
+        }
       }),
     }))
   const casting = species.traits.filter((trait) => trait.spellcastingAbility)

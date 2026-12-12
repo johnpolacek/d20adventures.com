@@ -373,6 +373,10 @@ const RACE_ALIAS: Record<string, string> = {
   asterian: "human",
   valkaran: "human",
   gnome: "halfling",
+  dragonborn: "half-orc",
+  goliath: "half-orc",
+  orc: "half-orc",
+  tiefling: "half-elf",
 }
 
 const FEMININE = /\b(female|woman|girl|she|her)\b/i

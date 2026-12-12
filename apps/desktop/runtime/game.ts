@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { expandedCharacterOptions } from "@d20/gm-core/character/hero-make"
 import { type Content, createGmCore, type GmMeter, type Llm } from "@d20/gm-core"
 import { type CityMap, withCityContext } from "@d20/gm-core/citymap"
 import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
@@ -56,7 +57,7 @@ export const adventureList = (packs: Packs) =>
       // Encounters, which the Adventures page counts as scenes.
       scenes: Object.keys(p.artifacts.encounters).length,
       players: [m.minPlayers ?? 1, m.maxPlayers ?? Math.max(1, premades.length)] as [number, number],
-      options: m.availableCharacterOptions ?? null,
+      options: expandedCharacterOptions(m.availableCharacterOptions) ?? null,
       // Why a hero made for it may have come, offered in the hero creator.
       hooks: m.heroHooks ?? [],
       hookPrompt: m.heroHookPrompt,

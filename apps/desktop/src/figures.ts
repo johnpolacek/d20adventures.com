@@ -26,10 +26,19 @@ export const STOCK_FIGURES: Record<string, Figure> = Object.fromEntries(
     })
   )
 )
-// Myr's own peoples that look human on a standee.
-const LOOKS_LIKE: Record<string, string> = { Asterian: "Human" }
+// Peoples and species without dedicated standee art yet fall back to the closest stock build.
+const LOOKS_LIKE: Record<string, string> = {
+  Asterian: "Human",
+  Dragonborn: "Half-Orc",
+  Goliath: "Half-Orc",
+  Orc: "Half-Orc",
+  Tiefling: "Half-Elf",
+}
 
-export const figuresFor = (race: string) => Object.values(STOCK_FIGURES).filter((f) => f.race === (LOOKS_LIKE[race] ?? race))
+export const figuresFor = (race: string) => {
+  const matched = Object.values(STOCK_FIGURES).filter((f) => f.race === (LOOKS_LIKE[race] ?? race))
+  return matched.length ? matched : Object.values(STOCK_FIGURES).filter((f) => f.race === "Human")
+}
 export function defaultFigure(race: string, gender?: string) {
   const [a, b] = figuresFor(race).length ? figuresFor(race) : figuresFor("Human")
   return (/\b(female|woman|girl|she)\b/i.test(gender ?? "") ? b : a).id

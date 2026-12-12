@@ -12,7 +12,7 @@ import { createStubLibrary } from "@d20/stage/materials/library"
 import { buildSetGeometry, parseSet } from "@d20/stage/spec/build"
 import { stagingSpecSchema } from "@d20/stage/spec/staging"
 import { onFootprint, standingRoom } from "@d20/stage/spec/walk"
-import { STOCK_FIGURES } from "../src/figures"
+import { defaultFigure, figuresFor, STOCK_FIGURES } from "../src/figures"
 import { castIdFor, partyScene, portraitFor, SCENES } from "./scenes-node"
 import { encounterFloor } from "./floor"
 import { commandSchema, game, type Packs, transitionsOf } from "./game"
@@ -97,11 +97,27 @@ test("a hero is made from the player's rules choices: the engine builds the shee
     await heroCommand({ kind: "saveHero", hero: forged, making }, store, packs, offline)
     const [saved] = store.heroes()
     assert.deepEqual([saved.sheet?.level, saved.attributes.wisdom, saved.figure], [1, 17, "dwarf-b"])
-    // A new hero with no rules choices is refused, and so is one no adventure's lists allow.
+    // A new hero with no rules choices is refused, and all 11 rules species (including Tiefling) are allowed.
     await assert.rejects(() => heroCommand({ kind: "saveHero", hero: { ...draft, figure: "dwarf-b" } }, store, packs, offline), /needs their rules choices/)
     const tiefling = { class: "wizard", species: "tiefling", background: "sage" } as const
+    const tieflingDraft = await heroCommand({ kind: "heroDraft", provider: "claude", name: "Ash", making: { pick: tiefling, choices: autoCreate(tiefling) } }, store, packs, writer)
+    assert.equal(tieflingDraft.draft?.race, "Tiefling")
+    // An adventure with a narrow custom race list still refuses unlisted species.
+    const narrowPacks: Packs = {
+      ...packs,
+      "the-road-to-kordavos": {
+        ...packs["the-road-to-kordavos"],
+        artifacts: {
+          ...packs["the-road-to-kordavos"].artifacts,
+          manifest: {
+            ...packs["the-road-to-kordavos"].artifacts.manifest,
+            availableCharacterOptions: { races: ["Human"], archetypes: ["Fighter"] },
+          },
+        },
+      },
+    }
     await assert.rejects(
-      () => heroCommand({ kind: "heroDraft", provider: "claude", name: "Ash", making: { pick: tiefling, choices: autoCreate(tiefling) } }, store, packs, writer),
+      () => heroCommand({ kind: "heroDraft", provider: "claude", name: "Ash", adventure: "the-road-to-kordavos", making: { pick: tiefling, choices: autoCreate(tiefling) } }, store, narrowPacks, writer),
       /listed races and classes/
     )
     assert.equal(store.heroes().length, 1)
@@ -203,11 +219,11 @@ test("a new game checks the party against the adventure's player range, premades
   const { store, cleanup } = setup()
   try {
     const run = game(store, packs, offline)
-    const tiefling = addHero(store, "Tibble Fernwhistle", "Tiefling", "Bard")
+    const kenku = addHero(store, "Tibble Fernwhistle", "Kenku", "Bard")
     const fighter = addHero(store, "Rosa Vell", "Human", "Fighter")
     const start = (adventure: string, party: { id: string; ai: boolean }[]) => run({ kind: "start", provider: "claude", adventure, party, replace: true })
     await assert.rejects(() => start("the-road-to-kordavos", []), /Too small|>=1|too_small/i)
-    await assert.rejects(() => start("the-road-to-kordavos", [{ id: tiefling.id, ai: false }]), /cannot join The Road to Kordavos/)
+    await assert.rejects(() => start("the-road-to-kordavos", [{ id: kenku.id, ai: false }]), /cannot join The Road to Kordavos/)
     await assert.rejects(
       () =>
         start("covert-cargo", [
@@ -525,4 +541,18 @@ test("model-name schema keeps strict validation for non-OpenCode CLIs and allows
   assert.equal(commandSchema.safeParse({ kind: "start", provider: "opencode", model: "openrouter/../secret" }).success, false)
   assert.equal(heroCommandSchema.safeParse({ kind: "heroConcept", provider: "claude", model: "openrouter/x", race: "Human", archetype: "Fighter" }).success, false)
   assert.equal(heroCommandSchema.safeParse({ kind: "heroConcept", provider: "opencode", model: "openrouter/deepseek/deepseek-v4.1-flash", race: "Human", archetype: "Fighter" }).success, true)
+})
+
+test("all 11 offered species resolve stock figures and portraits cleanly", () => {
+  const all11 = ["Dragonborn", "Dwarf", "Elf", "Gnome", "Goliath", "Halfling", "Human", "Orc", "Tiefling", "Half-Elf", "Half-Orc"]
+  for (const race of all11) {
+    const figs = figuresFor(race)
+    assert.equal(figs.length, 2, `${race} should resolve two stock figures`)
+    const maleId = defaultFigure(race, "Male")
+    const femaleId = defaultFigure(race, "Female")
+    assert.ok(STOCK_FIGURES[maleId], `${race} male figure ${maleId} exists`)
+    assert.ok(STOCK_FIGURES[femaleId], `${race} female figure ${femaleId} exists`)
+    assert.notEqual(maleId, femaleId)
+    assert.ok(portraitFor(undefined, { id: `test-${race}`, name: race, race, gender: "Female", type: "pc" }))
+  }
 })

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import type { Llm } from "@d20/gm-core"
 import { type Arrival, arrivalSchema, draftHeroConcept, type HeroConcept, playableHero, withArrival, writeArrival } from "@d20/gm-core/character/hero-draft"
-import { allowsHero, buildHero, heroMakingSchema, makeHero, withStoryOf } from "@d20/gm-core/character/hero-make"
+import { allowsHero, buildHero, expandedCharacterOptions, heroMakingSchema, makeHero, withStoryOf } from "@d20/gm-core/character/hero-make"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { type PCTemplate, pcTemplateSchema } from "@d20/gm-core/types/character"
 import { z } from "zod"
@@ -91,9 +91,12 @@ export interface Roster {
   deleteHero(id: string): void
 }
 
-// The races and classes a hero can be made with: every bundled adventure's options, in the order the adventures list them.
+// The races and classes a hero can be made with: every bundled adventure's expanded options, in order.
 export function creationOptions(packs: Packs) {
-  const options = Object.values(packs).flatMap((p) => (p.artifacts.manifest.availableCharacterOptions ? [p.artifacts.manifest.availableCharacterOptions] : []))
+  const options = Object.values(packs).flatMap((p) => {
+    const expanded = expandedCharacterOptions(p.artifacts.manifest.availableCharacterOptions)
+    return expanded ? [expanded] : []
+  })
   return { races: [...new Set(options.flatMap((o) => o.races))], archetypes: [...new Set(options.flatMap((o) => o.archetypes))] }
 }
 
@@ -224,7 +227,7 @@ export function partyFor(pack: Pack, choices: PartyChoice[], roster: Hero[], kep
     const hero = roster.find((h) => h.id === choice.id)
     if (!hero) throw new Error("That hero is not in your roster.")
     if (!playableHero(hero)) throw new Error(`${hero.name} has no rules sheet.`)
-    const options = m.availableCharacterOptions
+    const options = expandedCharacterOptions(m.availableCharacterOptions)
     if (!options) throw new Error(`${m.title} is played with its own heroes.`)
     if (!options.races.includes(hero.race) || !options.archetypes.includes(hero.archetype))
       throw new Error(`${hero.name} cannot join ${m.title}. It allows ${options.races.join(", ")} heroes who are ${options.archetypes.join(", ")}.`)

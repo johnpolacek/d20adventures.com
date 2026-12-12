@@ -61,3 +61,124 @@ export const longRestInspiration = (character: Bearer): string | undefined =>
 
 /** Whether a hero moves through the space of any creature a size larger, and may not stop there: a Halfling's Nimbleness (SRD 5.2.1). */
 export const movesThroughLarger = (character: Bearer): boolean => !!speciesOf(character)?.traits.some((trait) => trait.name === "Halfling Nimbleness" && (trait.level ?? 1) <= (character.sheet?.level ?? 1))
+
+/** Whether a hero rerolls a natural 1 on a d20 test: a Halfling's Luck (SRD 5.2.1). */
+export const rerollsNaturalOne = (character: Bearer): boolean => !!speciesOf(character)?.traits.some((trait) => trait.rerollD20On === 1 && (trait.level ?? 1) <= (character.sheet?.level ?? 1))
+
+/** Whether a hero has Advantage on ability checks to end the Grappled condition: a Goliath's Powerful Build (SRD 5.2.1). */
+export const grappledEscapeAdvantage = (character: Bearer): boolean =>
+  !!speciesOf(character)?.traits.some((trait) => trait.grappledEscapeAdvantage && (trait.level ?? 1) <= (character.sheet?.level ?? 1))
+
+/** Carrying capacity size-step bonus from species traits (1 for a Goliath's Powerful Build, doubling capacity). */
+export const carryingCapacitySizeBonus = (character: Bearer): number =>
+  (speciesOf(character)?.traits ?? []).reduce((sum, trait) => ((trait.level ?? 1) <= (character.sheet?.level ?? 1) ? sum + (trait.carryingCapacitySizeBonus ?? 0) : sum), 0)
+
+/** A Dragonborn's Breath Weapon profile at their current level, with chosen damage type, dice, save DC, and uses. */
+export function breathWeaponOf(character: Bearer):
+  | {
+      name: string
+      key: string
+      damageType: string
+      dice: string
+      saveAbility: AbilityId
+      saveDc: number
+      uses: number
+      shapes: readonly { shape: string; feet: number; width?: number }[]
+    }
+  | undefined {
+  const sheet = character.sheet
+  if (!sheet) return undefined
+  const species = speciesOf(character)
+  const trait = species?.traits.find((entry) => entry.breathWeapon && (entry.level ?? 1) <= sheet.level)
+  if (!trait?.breathWeapon) return undefined
+  const choiceId = trait.damageTypeFromChoice
+  const chosenId = choiceId ? sheet.speciesChoices?.[choiceId] : undefined
+  const source = choiceId ? species?.traits.find((entry) => entry.choice?.id === choiceId) : undefined
+  const damageType = source?.choice?.options.find((opt) => opt.id === chosenId)?.damageType
+  if (!damageType) return undefined
+  const pb = 2 + Math.floor((sheet.level - 1) / 4)
+  const conMod = Math.floor((sheet.abilityScores.con - 10) / 2)
+  const tier = [...trait.breathWeapon.damage].filter((step) => step.level <= sheet.level).at(-1)
+  return {
+    name: trait.name,
+    key: speciesUseKey(trait.name),
+    damageType,
+    dice: tier?.dice ?? "1d10",
+    saveAbility: trait.breathWeapon.save.ability,
+    saveDc: 8 + pb + conMod,
+    uses: trait.uses?.count === "proficiency-bonus" ? pb : typeof trait.uses?.count === "number" ? trait.uses.count : 1,
+    shapes: trait.breathWeapon.shapeOptions,
+  }
+}
+
+/** An Orc's Adrenaline Rush (Bonus Action Dash + Temp HP equal to Proficiency Bonus), or undefined. */
+export function adrenalineRushOf(character: Bearer): { name: string; key: string; tempHp: number; uses: number; recharge: string } | undefined {
+  const sheet = character.sheet
+  if (!sheet) return undefined
+  const trait = speciesOf(character)?.traits.find((entry) => entry.name === "Adrenaline Rush" && (entry.level ?? 1) <= sheet.level)
+  if (!trait) return undefined
+  const pb = 2 + Math.floor((sheet.level - 1) / 4)
+  return {
+    name: trait.name,
+    key: speciesUseKey(trait.name),
+    tempHp: trait.temporaryHitPoints === "proficiency-bonus" ? pb : 0,
+    uses: trait.uses?.count === "proficiency-bonus" ? pb : typeof trait.uses?.count === "number" ? trait.uses.count : 1,
+    recharge: trait.uses?.recharge ?? "short-or-long-rest",
+  }
+}
+
+/** A Goliath's chosen Giant Ancestry boon, with uses per Long Rest, or undefined. */
+export function giantAncestryOf(character: Bearer):
+  | {
+      id: string
+      name: string
+      key: string
+      text: string
+      uses: number
+    }
+  | undefined {
+  const sheet = character.sheet
+  if (!sheet) return undefined
+  const trait = speciesOf(character)?.traits.find((entry) => entry.choice?.id === "giant-ancestry" && (entry.level ?? 1) <= sheet.level)
+  const chosenId = sheet.speciesChoices?.["giant-ancestry"]
+  const option = trait?.choice?.options.find((opt) => opt.id === chosenId)
+  if (!trait || !option) return undefined
+  const pb = 2 + Math.floor((sheet.level - 1) / 4)
+  return {
+    id: option.id,
+    name: option.name,
+    key: speciesUseKey(trait.name),
+    text: option.text ?? "",
+    uses: trait.uses?.count === "proficiency-bonus" ? pb : typeof trait.uses?.count === "number" ? trait.uses.count : 1,
+  }
+}
+
+/** Temporary flight granted by a species trait at the hero's level (Dragonborn's Draconic Flight at level 5). */
+export function speciesFlightOf(character: Bearer): { name: string; key: string; durationMinutes: number; uses: number } | undefined {
+  const sheet = character.sheet
+  if (!sheet) return undefined
+  const trait = speciesOf(character)?.traits.find((entry) => entry.flySpeed && (entry.level ?? 1) <= sheet.level)
+  if (!trait) return undefined
+  return {
+    name: trait.name,
+    key: speciesUseKey(trait.name),
+    durationMinutes: trait.durationMinutes ?? 10,
+    uses: typeof trait.uses?.count === "number" ? trait.uses.count : 1,
+  }
+}
+
+/** Size-change transformation granted by a species trait at the hero's level (Goliath's Large Form at level 5). */
+export function largeFormOf(character: Bearer): { name: string; key: string; size: string; speedBonus: number; durationMinutes: number; uses: number } | undefined {
+  const sheet = character.sheet
+  if (!sheet) return undefined
+  const trait = speciesOf(character)?.traits.find((entry) => entry.sizeChange && (entry.level ?? 1) <= sheet.level)
+  if (!trait?.sizeChange) return undefined
+  return {
+    name: trait.name,
+    key: speciesUseKey(trait.name),
+    size: trait.sizeChange,
+    speedBonus: trait.speedBonus?.feet ?? 0,
+    durationMinutes: trait.durationMinutes ?? 10,
+    uses: typeof trait.uses?.count === "number" ? trait.uses.count : 1,
+  }
+}

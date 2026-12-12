@@ -46,11 +46,14 @@ test("continuing the story keeps the heroes who can go on, on the seats they had
     { id: "hero-a", race: "Elf", archetype: "Wizard" },
     { id: "hero-b", race: "Dwarf", archetype: "Cleric" },
     { id: "hero-c", race: "Dragonborn", archetype: "Fighter" },
+    { id: "hero-d", race: "Kenku", archetype: "Fighter" },
   ]
   assert.deepEqual(openingParty(info("welcome-to-kordavos"), roster, [you("hero-a")]), [you("hero-a"), ai("branka-stoneveil"), ai("milos-radan")])
   assert.deepEqual(openingParty(info("welcome-to-kordavos"), roster, [ai("hero-b"), you("hero-a")]), [ai("hero-b"), you("hero-a"), ai("branka-stoneveil")])
+  // All 11 rules species (including Dragonborn) can carry on into Welcome to Kordavos.
+  assert.deepEqual(openingParty(info("welcome-to-kordavos"), roster, [you("hero-c")]), [you("hero-c"), ai("branka-stoneveil"), ai("milos-radan")])
   // A hero the adventure does not accept, or one no longer in the roster, stays behind.
-  assert.deepEqual(openingParty(info("welcome-to-kordavos"), roster, [you("hero-c"), ai("hero-gone")]), openingParty(info("welcome-to-kordavos"), roster))
+  assert.deepEqual(openingParty(info("welcome-to-kordavos"), roster, [you("hero-d"), ai("hero-gone")]), openingParty(info("welcome-to-kordavos"), roster))
   // The three from the pier can go straight on too, and a party the AI ran gives its first hero to the player.
   assert.deepEqual(openingParty(info("welcome-to-kordavos"), [], [ai(THALBERN), ai(LYRA), ai(POPPEN)]), [you(THALBERN), ai(LYRA), ai(POPPEN)])
   // Never more than the adventure seats.

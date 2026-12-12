@@ -775,27 +775,53 @@ export function HeroRules({ kit, pick, choices, onChange }: { kit: HeroRulesKit;
                 />
               </Ask>
             )}
-            {options.speciesChoices?.map((entry) => (
-              <Ask key={entry.choice} title={entry.trait.name} from={speciesTrait} note={about.trait(pick.species, entry.trait.name)}>
-                <Picks
-                  label={entry.trait.name}
-                  from={entry.options.map((option) => ({
-                    id: option.id,
-                    name: option.cantrips?.length ? `${option.name} · ${option.cantrips.map((spell) => spell.name).join(", ")}` : option.name,
-                  }))}
-                  picked={choices.speciesChoices?.[entry.choice] ? [choices.speciesChoices[entry.choice]] : []}
-                  most={1}
-                  onPick={([id]) =>
-                    set({
-                      speciesChoices: {
-                        ...choices.speciesChoices,
-                        [entry.choice]: id,
-                      },
-                    })
-                  }
-                />
-              </Ask>
-            ))}
+            {options.speciesChoices?.map((entry) => {
+              const picked = choices.speciesChoices?.[entry.choice]
+              const onPick = (id: string) =>
+                set({
+                  speciesChoices: {
+                    ...choices.speciesChoices,
+                    [entry.choice]: id,
+                  },
+                })
+              const labelOf = (option: (typeof entry.options)[number]) => {
+                const extras = [
+                  option.damageType ? sentence(option.damageType) : undefined,
+                  option.resistances?.length ? `${option.resistances.map(sentence).join("/")} resist` : undefined,
+                  option.cantrips?.length ? option.cantrips.map((spell) => spell.name).join(", ") : undefined,
+                ].filter(Boolean)
+                return extras.length ? `${option.name} · ${extras.join(" · ")}` : option.name
+              }
+              return (
+                <Ask key={entry.choice} title={entry.trait.name} from={speciesTrait} note={about.trait(pick.species, entry.trait.name)}>
+                  {entry.options.length <= 6 && entry.options.some((opt) => opt.summary) ? (
+                    <Cards
+                      label={entry.trait.name}
+                      from={entry.options.map((option) => ({
+                        id: option.id,
+                        name: labelOf(option),
+                        detail: option.summary,
+                      }))}
+                      picked={picked}
+                      onPick={onPick}
+                    />
+                  ) : (
+                    <Picks
+                      label={entry.trait.name}
+                      from={entry.options.map((option) => ({
+                        id: option.id,
+                        name: option.name,
+                      }))}
+                      picked={picked ? [picked] : []}
+                      most={1}
+                      tag={(id) => entry.options.find((opt) => opt.id === id)?.damageType}
+                      note={(id) => entry.options.find((opt) => opt.id === id)?.summary}
+                      onPick={([id]) => onPick(id)}
+                    />
+                  )}
+                </Ask>
+              )
+            })}
             {options.speciesSpellAbility && (
               <Ask title="Spellcasting Ability" from={speciesTrait} note={`The ability your ${options.species.name} spells are cast with.`}>
                 <Picks
