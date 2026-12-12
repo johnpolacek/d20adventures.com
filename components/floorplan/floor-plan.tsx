@@ -4,7 +4,9 @@
 // hazards, named places, and a token for every character with a position, which slides when the engine moves them.
 // With `onPick` a token is a button that picks a character to examine. With `moveMode` the active hero's reachable
 // movement zone is shaded, hovering previews the shortest legal path with exact feet, terrain badges, and Opportunity
-// Attack warnings, and clicking locks the destination to confirm and dispatch into the active turn.
+// Attack warnings, and clicking locks the destination to confirm and dispatch into the active turn. With `aimMode`
+// the player can aim area or point spells with true-scale footprints, range clamping, wall line-of-effect checks, and
+// friendly-fire warnings.
 
 import {
   buildMoveDestination,
@@ -16,11 +18,22 @@ import {
   type ReachableArea,
   reachableArea,
 } from "@d20/gm-core/sheet/floor-move"
+import {
+  type AimableSpell,
+  aimableSpellsOf,
+  buildSpellAimDestination,
+  type SpellAimCreature,
+  type SpellAimDestination,
+  type SpellAimPreview,
+  spellAimPreview,
+} from "@d20/gm-core/sheet/floor-spell-aim"
 import type { HazardRuntimeState } from "@d20/gm-core/sheet/hazards-state"
 import { moveBudget } from "@d20/gm-core/sheet/moves"
 import { sizeOf, spaceOf } from "@d20/gm-core/sheet/space"
+import type { Aimed } from "@d20/gm-core/sheet/spell-space"
+import type { Spell } from "@d20/srd/schema/spells"
 import { Button } from "@d20/ui/button"
-import { AlertTriangle, Check, Compass, MapPin, X } from "@d20/ui/pen-icons"
+import { AlertTriangle, Check, Compass, MapPin, Wand2, X } from "@d20/ui/pen-icons"
 import { memo, useEffect, useId, useMemo, useRef, useState } from "react"
 import { pictureAt } from "@/lib/images"
 import { cn } from "@/lib/utils"
@@ -65,6 +78,9 @@ const COLORS = {
   pathSafe: "#fcd34d",
   pathDanger: "#e39a7c",
   pathClamped: "#d9a441",
+  spellFill: "#7067b7",
+  spellEdge: "#b3aaf0",
+  spellRange: "#9b92d8",
   place: "#d9c9a3",
   outline: "#141009",
   label: "#f0e6cf",
@@ -87,6 +103,23 @@ export function remainingSpeedOf(active: FloorToken | undefined, characters: rea
     return moveBudget(active as FloorMover, others as FloorCreature[])
   }
   return Math.max(0, 30 - Math.max(0, active.movementUsed ?? 0))
+}
+
+/** Resolve the list of aimable spells for the active token (explicit override or derived from sheet/statBlock). */
+export function resolveAimableSpells(active: FloorToken | undefined, override?: readonly Spell[]): AimableSpell[] {
+  if (override?.length) {
+    return override.map((spell) => {
+      const dummy: SpellAimCreature = { id: active?.id ?? "caster", type: active?.type ?? "pc", position: { x: 0, y: 0 }, sheet: active?.sheet, statBlock: active?.statBlock }
+      const sample = spellAimPreview({ solids: [], doors: [] }, dummy, spell, { x: 10, y: 0 }, [])
+      return {
+        spell,
+        areaLabel: sample.areaLabel,
+        rangeLabel: sample.maxRange !== undefined ? `${sample.maxRange} ft` : spell.range.kind === "self" ? "Self" : "Sight",
+      }
+    })
+  }
+  if (!active) return []
+  return aimableSpellsOf(active as SpellAimCreature)
 }
 
 const WaterLayer = memo(function WaterLayer({ water }: { water?: readonly (readonly FloorPoint[])[] }) {
@@ -303,6 +336,171 @@ function MovePreviewLayer({
   )
 }
 
+// True-scale spell footprint, max-range circle, line-of-effect ray, wall-block X, and inline readout tag.
+function SpellAimLayer({
+  preview,
+  locked,
+  unit,
+  view,
+}: {
+  preview: SpellAimPreview
+  locked: boolean
+  unit: number
+  view: ViewBox
+}) {
+  const isDanger = preview.blocked || preview.friendlyFire
+  const fill = isDanger ? COLORS.pathDanger : COLORS.spellFill
+  const fillOpacity = preview.blocked ? 0.14 : locked ? 0.3 : 0.23
+  const stroke = isDanger ? COLORS.pathDanger : preview.foes.length > 0 ? COLORS.pathSafe : COLORS.spellEdge
+  const dashed = preview.blocked ? "6 4" : locked ? undefined : "6 4"
+
+  const anchor = preview.selfOrigin ? preview.toward : preview.origin
+  const allyCount = preview.allies.length + (preview.includesCaster && preview.friendlyFire ? 1 : 0)
+  const tagText = preview.blocked
+    ? "Blocked by wall"
+    : preview.friendlyFire
+      ? `${preview.foes.length} ${preview.foes.length === 1 ? "foe" : "foes"} · ${allyCount} ${allyCount === 1 ? "ally" : "allies"}!`
+      : preview.foes.length > 0
+        ? `${preview.foes.length} ${preview.foes.length === 1 ? "foe" : "foes"}`
+        : preview.clampedToRange && preview.maxRange !== undefined
+          ? `${preview.maxRange} ft max`
+          : `${Math.round(preview.distance)} ft`
+
+  const padX = Math.max(38 * unit, 8)
+  const padY = Math.max(16 * unit, 4)
+  const tagX = Math.max(view.x + padX, Math.min(view.x + view.w - padX, anchor.x))
+  const preferAbove = anchor.y - 16 * unit > view.y + padY
+  const tagY = preferAbove ? anchor.y - 14 * unit : Math.min(view.y + view.h - padY, anchor.y + 20 * unit)
+
+  return (
+    <g style={{ pointerEvents: "none" }}>
+      {/* Max range circle centered on caster for ranged/point spells */}
+      {!preview.selfOrigin && preview.maxRange !== undefined && preview.maxRange > 0 && (
+        <circle
+          cx={preview.casterAt.x}
+          cy={preview.casterAt.y}
+          r={preview.maxRange}
+          fill="none"
+          stroke={COLORS.spellRange}
+          strokeOpacity={0.45}
+          strokeWidth={1.5}
+          strokeDasharray="6 6"
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
+
+      {/* Line-of-effect ray from caster to origin */}
+      {!preview.selfOrigin && between(preview.casterAt, preview.origin) > 0.25 && (
+        <>
+          <line
+            x1={preview.casterAt.x}
+            y1={preview.casterAt.y}
+            x2={preview.blocked && preview.blockedAt ? preview.blockedAt.x : preview.origin.x}
+            y2={preview.blocked && preview.blockedAt ? preview.blockedAt.y : preview.origin.y}
+            stroke={preview.blocked ? COLORS.pathDanger : COLORS.spellRange}
+            strokeOpacity={preview.blocked ? 0.8 : 0.55}
+            strokeWidth={1.75}
+            strokeDasharray="4 4"
+            vectorEffect="non-scaling-stroke"
+          />
+          {preview.clampedToRange && between(preview.origin, preview.aimPoint) > 0.5 && (
+            <line
+              x1={preview.origin.x}
+              y1={preview.origin.y}
+              x2={preview.aimPoint.x}
+              y2={preview.aimPoint.y}
+              stroke={COLORS.label}
+              strokeOpacity={0.3}
+              strokeWidth={1.25}
+              strokeDasharray="2 5"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+        </>
+      )}
+
+      {/* True-scale spell footprint */}
+      {preview.footprint.kind === "circle" && (
+        <circle
+          cx={preview.footprint.center.x}
+          cy={preview.footprint.center.y}
+          r={preview.footprint.radius}
+          fill={fill}
+          fillOpacity={fillOpacity}
+          stroke={stroke}
+          strokeWidth={locked ? 2.5 : 2}
+          strokeDasharray={dashed}
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
+      {preview.footprint.kind === "rect" && (
+        <rect
+          x={preview.footprint.center.x - preview.footprint.halfWidth}
+          y={preview.footprint.center.y - preview.footprint.halfDepth}
+          width={preview.footprint.halfWidth * 2}
+          height={preview.footprint.halfDepth * 2}
+          fill={fill}
+          fillOpacity={fillOpacity}
+          stroke={stroke}
+          strokeWidth={locked ? 2.5 : 2}
+          strokeDasharray={dashed}
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
+      {preview.footprint.kind === "polygon" && (
+        <polygon
+          points={preview.footprint.points.map((p) => `${p.x},${p.y}`).join(" ")}
+          fill={fill}
+          fillOpacity={fillOpacity}
+          stroke={stroke}
+          strokeWidth={locked ? 2.5 : 2}
+          strokeLinejoin="round"
+          strokeDasharray={dashed}
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
+      {preview.footprint.kind === "point" && (
+        <g transform={`translate(${preview.footprint.at.x} ${preview.footprint.at.y})`}>
+          {locked && <circle r={11 * unit} fill="none" stroke={stroke} strokeOpacity={0.55} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
+          <circle r={6.5 * unit} fill={fill} fillOpacity={0.3} stroke={stroke} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+          <line x1={-9 * unit} y1={0} x2={9 * unit} y2={0} stroke={stroke} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+          <line x1={0} y1={-9 * unit} x2={0} y2={9 * unit} stroke={stroke} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+        </g>
+      )}
+
+      {/* Origin pin for ranged area spells */}
+      {!preview.selfOrigin && preview.footprint.kind !== "point" && (
+        <circle cx={preview.origin.x} cy={preview.origin.y} r={2.8 * unit} fill={stroke} stroke={COLORS.outline} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+      )}
+
+      {/* Wall-block impact X marker */}
+      {preview.blocked && preview.blockedAt && (
+        <g transform={`translate(${preview.blockedAt.x} ${preview.blockedAt.y})`}>
+          <line x1={-6 * unit} y1={-6 * unit} x2={6 * unit} y2={6 * unit} stroke={COLORS.pathDanger} strokeWidth={2.5} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          <line x1={6 * unit} y1={-6 * unit} x2={-6 * unit} y2={6 * unit} stroke={COLORS.pathDanger} strokeWidth={2.5} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        </g>
+      )}
+
+      {/* Inline status tag */}
+      <text
+        x={tagX}
+        y={tagY}
+        textAnchor="middle"
+        fontSize={11 * unit}
+        fontWeight={700}
+        fontFamily={MONO_FONT}
+        fill={stroke}
+        stroke={COLORS.outline}
+        strokeWidth={3.5 * unit}
+        strokeLinejoin="round"
+        paintOrder="stroke"
+      >
+        {tagText}
+      </text>
+    </g>
+  )
+}
+
 // A place's name as the plan shows it: its leading article dropped, and cut short where it runs long.
 const placeName = (label: string) => {
   const name = titleCase(label.replace(/^the\s+/i, ""))
@@ -379,6 +577,7 @@ function Token({
   active,
   picked,
   threatening,
+  spellCatch,
   feet,
   unit,
   clipId,
@@ -390,6 +589,7 @@ function Token({
   active: boolean
   picked: boolean
   threatening?: boolean
+  spellCatch?: "foe" | "ally"
   feet?: number
   unit: number
   clipId: string
@@ -418,6 +618,14 @@ function Token({
           },
         }
       : {}
+  const ringStroke =
+    spellCatch === "ally" || threatening
+      ? COLORS.pathDanger
+      : spellCatch === "foe"
+        ? COLORS.pathSafe
+        : active
+          ? COLORS.active
+          : colors.ring
   return (
     <g
       className={cn("enter-fade", onPick && !nonInteractive && "cursor-pointer outline-none [&:focus-visible>circle:last-of-type]:stroke-white")}
@@ -432,7 +640,11 @@ function Token({
       <title>{token.name}</title>
       {/* The one examined wears a fine second ring, outside the turn's. */}
       {picked && <circle r={r + 7 * unit} fill="none" stroke={COLORS.label} strokeWidth={1} strokeDasharray={`${2 * unit} ${2 * unit}`} vectorEffect="non-scaling-stroke" />}
-      {threatening && <circle r={r + 5 * unit} fill="none" stroke={COLORS.pathDanger} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />}
+      {spellCatch === "foe" && <circle r={r + 6 * unit} fill={COLORS.pathSafe} fillOpacity={0.18} stroke={COLORS.pathSafe} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />}
+      {spellCatch === "ally" && (
+        <circle r={r + 6 * unit} fill={COLORS.pathDanger} fillOpacity={0.22} stroke={COLORS.pathDanger} strokeWidth={2.5} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
+      )}
+      {threatening && !spellCatch && <circle r={r + 5 * unit} fill="none" stroke={COLORS.pathDanger} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />}
       {active && <circle r={r + 4 * unit} fill="none" stroke={COLORS.active} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />}
       <circle r={r} fill={colors.fill} />
       {image ? (
@@ -447,7 +659,7 @@ function Token({
           {initials(token.name)}
         </text>
       )}
-      <circle r={r} fill="none" stroke={threatening ? COLORS.pathDanger : active ? COLORS.active : colors.ring} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+      <circle r={r} fill="none" stroke={ringStroke} strokeWidth={2} vectorEffect="non-scaling-stroke" />
       {feet !== undefined && (
         <text
           y={r + 11 * unit}
@@ -501,6 +713,12 @@ export function FloorPlan({
   hazards,
   onMove,
   onStageMove,
+  aimMode = false,
+  aimSpell,
+  aimableSpells,
+  onAimSpellChange,
+  onCastSpell,
+  onStageSpell,
 }: {
   floor: FloorView
   characters: readonly FloorToken[]
@@ -527,6 +745,18 @@ export function FloorPlan({
   onMove?: (destination: MoveDestination) => void
   /** Optional: stages a confirmed move into the active turn's prompt so the player can pair it with an action. */
   onStageMove?: (destination: MoveDestination) => void
+  /** When true, aims an area or point spell on the floor plan with true-scale footprint and friendly-fire warnings. */
+  aimMode?: boolean
+  /** Explicitly selected spell to aim; falls back to the first spell in `aimableSpells` / hero's known aimable spells. */
+  aimSpell?: Spell | Aimed | null
+  /** Optional explicit spell list for the Aim Spell picker; derived from the active hero's sheet when omitted. */
+  aimableSpells?: readonly Spell[]
+  /** Controlled callback when the player picks a different spell from the Aim Spell bar. */
+  onAimSpellChange?: (spell: Spell) => void
+  /** Dispatches a confirmed aimed spell cast into the active turn. */
+  onCastSpell?: (destination: SpellAimDestination) => void
+  /** Optional: stages a confirmed aimed spell into the active turn's prompt. */
+  onStageSpell?: (destination: SpellAimDestination) => void
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "")
   const svgRef = useRef<SVGSVGElement>(null)
@@ -553,28 +783,43 @@ export function FloorPlan({
 
   const engineFloor = useMemo(() => floorFromView(floor), [floor])
   const effectiveSpeed = useMemo(() => remainingSpeedOf(activeToken, characters, remainingSpeed), [activeToken, characters, remainingSpeed])
-  const moveActive = Boolean(moveMode && activeToken && !isDown(activeToken) && effectiveSpeed > 0)
+  const availableSpells = useMemo(() => resolveAimableSpells(activeToken, aimableSpells), [activeToken, aimableSpells])
+  const [selectedSpellId, setSelectedSpellId] = useState<string | null>(null)
+
+  const activeSpell: Spell | Aimed | null = useMemo(() => {
+    if (aimSpell) return aimSpell
+    if (!availableSpells.length) return null
+    return availableSpells.find((entry) => entry.spell.id === selectedSpellId)?.spell ?? availableSpells[0].spell
+  }, [aimSpell, availableSpells, selectedSpellId])
+
+  const aimActive = Boolean(aimMode && activeToken && !isDown(activeToken) && activeSpell)
+  const moveActive = Boolean(!aimActive && moveMode && activeToken && !isDown(activeToken) && effectiveSpeed > 0)
+  const canvasInteractive = moveActive || aimActive
 
   const [hoverPoint, setHoverPoint] = useState<FloorPoint | null>(null)
   const [pendingPoint, setPendingPoint] = useState<FloorPoint | null>(null)
+  const [pendingAimPoint, setPendingAimPoint] = useState<FloorPoint | null>(null)
 
   const activePosKey = activeToken ? `${activeToken.id}:${activeToken.position.x},${activeToken.position.y}` : ""
+  const activeSpellKey = activeSpell ? ("id" in activeSpell ? activeSpell.id : activeSpell.name) : ""
   useEffect(() => {
     setHoverPoint(null)
     setPendingPoint(null)
-  }, [moveActive, activePosKey, floor.encounterId])
+    setPendingAimPoint(null)
+  }, [moveActive, aimActive, activePosKey, activeSpellKey, floor.encounterId])
 
-  // Escape cancels a pending click confirmation first, before a parent fullscreen overlay closes.
+  // Escape cancels a pending move or spell-aim confirmation first, before a parent fullscreen overlay closes.
   useEffect(() => {
-    if (!pendingPoint) return
+    if (!pendingPoint && !pendingAimPoint) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return
       event.preventDefault()
       setPendingPoint(null)
+      setPendingAimPoint(null)
     }
     window.addEventListener("keydown", onKey, true)
     return () => window.removeEventListener("keydown", onKey, true)
-  }, [pendingPoint])
+  }, [pendingPoint, pendingAimPoint])
 
   const moveOpts = useMemo(
     () => ({ fight, disengaged, ...(hazards ? { hazards } : {}), encounterId: floor.encounterId }),
@@ -597,27 +842,59 @@ export function FloorPlan({
     return buildMoveDestination(preview, floor.places)
   }, [pendingPoint, preview, floor.places])
 
+  const aimTargetPoint = pendingAimPoint ?? hoverPoint
+  const spellPreview = useMemo(() => {
+    if (!aimActive || !activeToken || !activeSpell || !aimTargetPoint) return null
+    return spellAimPreview(engineFloor, activeToken as SpellAimCreature, activeSpell, aimTargetPoint, tokens as SpellAimCreature[])
+  }, [aimActive, engineFloor, activeToken, activeSpell, aimTargetPoint, tokens])
+
+  const pendingSpellDestination = useMemo(() => {
+    if (!pendingAimPoint || !spellPreview || spellPreview.blocked) return null
+    return buildSpellAimDestination(spellPreview, floor.places)
+  }, [pendingAimPoint, spellPreview, floor.places])
+
   const threatIds = useMemo(() => new Set(preview?.opportunityAttackers.map((t) => t.id) ?? []), [preview])
+  const spellCatches = useMemo(() => {
+    const map = new Map<string, "foe" | "ally">()
+    if (!spellPreview || spellPreview.blocked) return map
+    for (const foe of spellPreview.foes) map.set(foe.id, "foe")
+    for (const ally of spellPreview.allies) map.set(ally.id, "ally")
+    if (spellPreview.includesCaster && spellPreview.friendlyFire && activeToken) {
+      map.set(activeToken.id, "ally")
+    }
+    return map
+  }, [spellPreview, activeToken])
 
   const handlePointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (!moveActive || !svgRef.current) return
+    if (!canvasInteractive || !svgRef.current) return
     const pt = clientToFloorPoint(svgRef.current, view, event.clientX, event.clientY)
     if (pt) setHoverPoint(pt)
   }
 
   const handlePointerLeave = () => {
-    if (moveActive) setHoverPoint(null)
+    if (canvasInteractive) setHoverPoint(null)
   }
 
   const handleSvgClick = (event: React.MouseEvent<SVGSVGElement>) => {
-    if (!moveActive || !activeToken || !svgRef.current) return
+    if (!canvasInteractive || !activeToken || !svgRef.current) return
     const pt = clientToFloorPoint(svgRef.current, view, event.clientX, event.clientY)
     if (!pt) return
-    const check = movementPreview(engineFloor, activeToken as FloorMover, pt, effectiveSpeed, tokens as FloorCreature[], moveOpts)
-    if (check.cost > 0.25 && (!check.blocked || check.clamped)) {
-      setPendingPoint(check.endpoint)
-    } else {
-      setPendingPoint(null)
+    if (aimActive && activeSpell) {
+      const check = spellAimPreview(engineFloor, activeToken as SpellAimCreature, activeSpell, pt, tokens as SpellAimCreature[])
+      if (!check.blocked) {
+        setPendingAimPoint(check.selfOrigin ? check.toward : check.origin)
+      } else {
+        setPendingAimPoint(null)
+      }
+      return
+    }
+    if (moveActive) {
+      const check = movementPreview(engineFloor, activeToken as FloorMover, pt, effectiveSpeed, tokens as FloorCreature[], moveOpts)
+      if (check.cost > 0.25 && (!check.blocked || check.clamped)) {
+        setPendingPoint(check.endpoint)
+      } else {
+        setPendingPoint(null)
+      }
     }
   }
 
@@ -630,7 +907,24 @@ export function FloorPlan({
     else onMove?.(chosen)
   }
 
+  const confirmSpell = (mode: "dispatch" | "stage") => {
+    if (!pendingSpellDestination) return
+    const chosen = pendingSpellDestination
+    setPendingAimPoint(null)
+    setHoverPoint(null)
+    if (mode === "stage" && onStageSpell) onStageSpell(chosen)
+    else onCastSpell?.(chosen)
+  }
+
+  const pickSpell = (spell: Spell) => {
+    setSelectedSpellId(spell.id)
+    setPendingAimPoint(null)
+    onAimSpellChange?.(spell)
+  }
+
   const speedLabel = Math.round(effectiveSpeed)
+  const activeSpellName = activeSpell?.name ?? "Spell"
+  const activeSpellInfo = availableSpells.find((entry) => activeSpell && "id" in activeSpell && entry.spell.id === activeSpell.id)
 
   return (
     <div className={cn("flex flex-col", fit ? "h-full w-full min-h-0" : "w-full", className)}>
@@ -639,9 +933,15 @@ export function FloorPlan({
           ref={svgRef}
           viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
           preserveAspectRatio="xMidYMid meet"
-          className={cn("block h-full w-full select-none", moveActive && "cursor-crosshair")}
+          className={cn("block h-full w-full select-none", canvasInteractive && "cursor-crosshair")}
           role="img"
-          aria-label={moveActive ? `${floor.location || floor.title} — Move mode (${speedLabel} ft remaining)` : floor.location || floor.title}
+          aria-label={
+            aimActive
+              ? `${floor.location || floor.title} — Aim ${activeSpellName}`
+              : moveActive
+                ? `${floor.location || floor.title} — Move mode (${speedLabel} ft remaining)`
+                : floor.location || floor.title
+          }
           onPointerMove={handlePointerMove}
           onPointerLeave={handlePointerLeave}
           onClick={handleSvgClick}
@@ -657,6 +957,7 @@ export function FloorPlan({
             <SolidsLayer solids={floor.solids} />
             <PlacesLayer places={floor.places} unit={unit} view={view} taken={tokens.map((token) => token.position)} />
             {preview && activeToken && <MovePreviewLayer preview={preview} moverSize={sizeOf(activeToken as FloorMover)} locked={Boolean(pendingPoint)} unit={unit} view={view} />}
+            {spellPreview && <SpellAimLayer preview={spellPreview} locked={Boolean(pendingAimPoint)} unit={unit} view={view} />}
             {/* A stable order: moving a node in the DOM would cut its slide short. */}
             {tokens.map((token) => (
               <Token
@@ -666,8 +967,9 @@ export function FloorPlan({
                 active={token.id === active}
                 picked={token.id === pickedId}
                 threatening={threatIds.has(token.id)}
+                spellCatch={spellCatches.get(token.id)}
                 onPick={onPick}
-                nonInteractive={moveActive}
+                nonInteractive={canvasInteractive}
                 feet={activeToken && token.id !== active ? Math.round(between(activeToken.position, token.position)) : undefined}
                 unit={unit}
                 clipId={`${uid}-${token.id.replace(/[^a-zA-Z0-9_-]/g, "")}`}
@@ -679,8 +981,147 @@ export function FloorPlan({
         </svg>
       </div>
 
+      {/* Interactive Aim Spell HUD bar */}
+      {aimMode && (
+        <div className="flex flex-col border-t border-white/15 bg-black/90 font-sans text-xs text-zinc-200" role="status" aria-live="polite">
+          {!aimSpell && availableSpells.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-white/10 px-3 py-1.5">
+              {availableSpells.map((entry) => {
+                const selected = activeSpell && "id" in activeSpell && activeSpell.id === entry.spell.id
+                return (
+                  <Button
+                    key={entry.spell.id}
+                    variant="plain"
+                    type="button"
+                    aria-pressed={Boolean(selected)}
+                    onClick={() => pickSpell(entry.spell)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-4xs font-medium transition-colors",
+                      selected
+                        ? "border-primary-400 bg-primary-600/35 text-white"
+                        : "border-white/15 bg-white/5 text-zinc-300 hover:border-primary-400/60 hover:text-white"
+                    )}
+                  >
+                    <span>{entry.spell.name}</span>
+                    <span className="font-mono opacity-75">{entry.areaLabel}</span>
+                  </Button>
+                )
+              })}
+            </div>
+          )}
+          <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 px-3 py-2">
+            {!aimActive ? (
+              <span className="text-zinc-400">No area or point spells available to aim.</span>
+            ) : pendingSpellDestination && spellPreview ? (
+              <>
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-primary-200">
+                    <Wand2 className="h-3.5 w-3.5 shrink-0" />
+                    {spellPreview.spellName}
+                  </span>
+                  <span className="font-mono text-4xs text-zinc-400">
+                    {spellPreview.areaLabel}
+                    {spellPreview.maxRange !== undefined ? ` · ${Math.round(spellPreview.distance)} / ${spellPreview.maxRange} ft` : ""}
+                  </span>
+                  {spellPreview.foes.length > 0 && (
+                    <span className="rounded-sm border border-accent-400/40 bg-accent-500/15 px-1.5 py-0.5 text-4xs font-medium text-accent-200">
+                      {spellPreview.foes.length} {spellPreview.foes.length === 1 ? "foe" : "foes"}: {spellPreview.foes.map((f) => f.name).join(", ")}
+                    </span>
+                  )}
+                  {spellPreview.friendlyFire && (
+                    <span className="inline-flex items-center gap-1 rounded-sm border border-[#e39a7c]/50 bg-[#e39a7c]/15 px-1.5 py-0.5 text-4xs font-medium text-[#e39a7c]">
+                      <AlertTriangle className="h-3 w-3 shrink-0" />
+                      Friendly fire:{" "}
+                      {[...spellPreview.allies.map((a) => a.name), ...(spellPreview.includesCaster ? [activeToken?.name ?? "Caster"] : [])].join(", ")}
+                    </span>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {onCastSpell && (
+                    <Button size="sm" variant="primary" type="button" onClick={() => confirmSpell("dispatch")} className="h-7 rounded-sm px-2.5 text-xs">
+                      <Check className="mr-1 h-3.5 w-3.5" />
+                      {spellPreview.friendlyFire ? "Cast (Friendly Fire)" : `Cast ${spellPreview.spellName}`}
+                    </Button>
+                  )}
+                  {onStageSpell && (
+                    <Button size="sm" variant="outline" type="button" onClick={() => confirmSpell("stage")} className="h-7 rounded-sm px-2.5 text-xs">
+                      Add to Turn
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="plain"
+                    type="button"
+                    onClick={() => setPendingAimPoint(null)}
+                    className="inline-flex h-7 items-center rounded-sm border border-white/15 px-2 text-xs text-zinc-300 transition-colors hover:border-white/30 hover:text-white"
+                    aria-label="Cancel spell aim"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </>
+            ) : spellPreview ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={cn("inline-flex items-center gap-1 font-mono text-xs font-semibold", spellPreview.blocked || spellPreview.friendlyFire ? "text-[#e39a7c]" : "text-primary-200")}>
+                  <Wand2 className="h-3.5 w-3.5 shrink-0" />
+                  {spellPreview.spellName}
+                </span>
+                <span className="font-mono text-4xs text-zinc-400">
+                  {spellPreview.areaLabel}
+                  {spellPreview.maxRange !== undefined ? ` · ${Math.round(spellPreview.distance)} / ${spellPreview.maxRange} ft` : ""}
+                </span>
+                {spellPreview.blocked ? (
+                  <span className="inline-flex items-center gap-1 rounded-sm border border-[#e39a7c]/50 bg-[#e39a7c]/15 px-1.5 py-0.5 text-4xs font-medium text-[#e39a7c]">
+                    <AlertTriangle className="h-3 w-3 shrink-0" />
+                    {spellPreview.blockedReason ?? "Blocked by wall"}
+                  </span>
+                ) : (
+                  <>
+                    {spellPreview.clampedToRange && (
+                      <span className="rounded-sm border border-amber-400/35 bg-amber-500/10 px-1.5 py-0.5 text-4xs text-amber-200">
+                        Clamped to max range
+                      </span>
+                    )}
+                    <span
+                      className={cn(
+                        "rounded-sm border px-1.5 py-0.5 text-4xs font-medium",
+                        spellPreview.foes.length > 0
+                          ? "border-accent-400/40 bg-accent-500/15 text-accent-200"
+                          : "border-white/15 bg-white/5 text-zinc-400"
+                      )}
+                    >
+                      {spellPreview.foes.length} {spellPreview.foes.length === 1 ? "foe" : "foes"}
+                    </span>
+                    {spellPreview.friendlyFire && (
+                      <span className="inline-flex items-center gap-1 rounded-sm border border-[#e39a7c]/50 bg-[#e39a7c]/15 px-1.5 py-0.5 text-4xs font-medium text-[#e39a7c]">
+                        <AlertTriangle className="h-3 w-3 shrink-0" />
+                        Friendly fire:{" "}
+                        {[...spellPreview.allies.map((a) => a.name), ...(spellPreview.includesCaster ? [activeToken?.name ?? "Caster"] : [])].join(", ")}
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 text-zinc-300">
+                <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-primary-200">
+                  <Wand2 className="h-3.5 w-3.5 shrink-0" />
+                  {activeSpellName}
+                </span>
+                {activeSpellInfo && (
+                  <span className="font-mono text-4xs text-zinc-400">
+                    {activeSpellInfo.areaLabel} · {activeSpellInfo.rangeLabel}
+                  </span>
+                )}
+                <span>Hover to aim · click to confirm point</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Interactive Move HUD bar: hover preview telemetry & click-to-confirm controls */}
-      {moveMode && (
+      {!aimMode && moveMode && (
         <div
           className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 border-t border-white/15 bg-black/90 px-3 py-2 font-sans text-xs text-zinc-200"
           role="status"

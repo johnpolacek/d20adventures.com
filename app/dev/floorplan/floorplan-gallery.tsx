@@ -1,7 +1,10 @@
 "use client"
 
 import type { MoveDestination } from "@d20/gm-core/sheet/floor-move"
+import type { SpellAimDestination } from "@d20/gm-core/sheet/floor-spell-aim"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
+import { spellById } from "@d20/srd/spells"
+import type { Spell } from "@d20/srd/schema/spells"
 import { useExamine } from "@d20/ui/adventure/use-examine"
 import { useSheetViews } from "@d20/ui/adventure/use-sheet-view"
 import { Button } from "@d20/ui/button"
@@ -16,10 +19,14 @@ import type { FloorToken, FloorView } from "@/components/floorplan/view"
 export type GalleryCharacter = FloorToken & { sheet?: Sheet; statBlock?: string }
 export type GalleryState = { id: string; title: string; floor: FloorView; characters: GalleryCharacter[]; moved?: GalleryCharacter[]; activeId?: string }
 
+const SAMPLE_AIM_SPELLS: Spell[] = ["fireball", "burning-hands", "web", "lightning-bolt", "moonbeam"]
+  .map((id) => spellById.get(id))
+  .filter((spell): spell is Spell => Boolean(spell))
+
 function GalleryCard({ state }: { state: GalleryState }) {
   const [moved, setMoved] = useState(Boolean(state.moved))
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({})
-  const [lastMove, setLastMove] = useState<MoveDestination | null>(null)
+  const [lastAction, setLastAction] = useState<{ text: string; targetId: string } | null>(null)
   const baseCharacters = moved && state.moved ? state.moved : state.characters
   const characters = baseCharacters.map((character) => (positions[character.id] ? { ...character, position: positions[character.id] } : character))
   // The token picked is examined, with the odds of the hero whose turn it is.
@@ -47,7 +54,10 @@ function GalleryCard({ state }: { state: GalleryState }) {
   const handleMove = (destination: MoveDestination) => {
     if (!activeMoverId) return
     setPositions((prev) => ({ ...prev, [activeMoverId]: destination.at }))
-    setLastMove(destination)
+    setLastAction({ text: destination.text, targetId: destination.target.id })
+  }
+  const handleCastSpell = (destination: SpellAimDestination) => {
+    setLastAction({ text: destination.text, targetId: destination.target.id })
   }
   return (
     <div className="flex flex-col gap-2">
@@ -59,15 +69,17 @@ function GalleryCard({ state }: { state: GalleryState }) {
         pickedId={pickedId}
         onPick={pick}
         onMove={handleMove}
+        aimableSpells={SAMPLE_AIM_SPELLS}
+        onCastSpell={handleCastSpell}
         aside={
           <Presence show={Boolean(info)} motion="right" asChild>
             {info && <ExamineCard info={info} onClose={() => setPickedId(undefined)} className="top-4 right-4 max-h-[calc(100%-2rem)]" />}
           </Presence>
         }
       />
-      {lastMove && (
+      {lastAction && (
         <div className="rounded-sm border border-white/15 bg-black/70 px-2.5 py-1.5 font-mono text-4xs text-zinc-300">
-          {lastMove.text} ({lastMove.target.id})
+          {lastAction.text} ({lastAction.targetId})
         </div>
       )}
       {state.moved && (
@@ -78,7 +90,7 @@ function GalleryCard({ state }: { state: GalleryState }) {
           onClick={() => {
             setMoved((value) => !value)
             setPositions({})
-            setLastMove(null)
+            setLastAction(null)
           }}
         >
           {moved ? "Move Back" : "Move"}

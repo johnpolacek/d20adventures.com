@@ -20,6 +20,7 @@ import { itemCastingWords, menuId } from "../sheet/item-use"
 import { itemBonusParts, itemName, itemWords } from "../sheet/items"
 import { ROOM_SPOTS } from "../sheet/room"
 import { decodeMoveTarget } from "../sheet/floor-move"
+import { decodeSpellAimTarget } from "../sheet/floor-spell-aim"
 import { type MoveAsk, type Moved, mayHide, moveBudget, takeMove, takeTeleport, withMove } from "../sheet/moves"
 import type { EncounterFloor } from "../sheet/placement"
 import { prepareReady, READY_TRIGGERS, type ReadyAction, type ReadyTrigger } from "../sheet/ready"
@@ -875,9 +876,14 @@ ${
   options?.target
     ? (() => {
         const picked = options.target.kind === "place" ? decodeMoveTarget(options.target.id) : undefined
-        return picked
-          ? `\nPlayer picked a move destination on the tactical floor map: (${picked.x}, ${picked.y}) (${options.target.label}). The engine resolves this exact movement automatically.`
-          : `\nPlayer clicked on stage: ${options.target.kind} "${options.target.id}" (${options.target.label}).`
+        const aimed = options.target.kind === "place" ? decodeSpellAimTarget(options.target.id) : undefined
+        if (picked) {
+          return `\nPlayer picked a move destination on the tactical floor map: (${picked.x}, ${picked.y}) (${options.target.label}). The engine resolves this exact movement automatically.`
+        }
+        if (aimed) {
+          return `\nPlayer aimed ${aimed.spellId} on the tactical floor map at (${aimed.at.x}, ${aimed.at.y}) (${options.target.label}). Set "check" to "cast" and "spell" to "${aimed.spellId}"; the engine resolves the exact aimed area automatically.`
+        }
+        return `\nPlayer clicked on stage: ${options.target.kind} "${options.target.id}" (${options.target.label}).`
       })()
     : ""
 }
@@ -1112,11 +1118,13 @@ Action: "${action}"
       if (outOfFight) also.fight = false
       // The move, made before the action: to the place or the one named, or away from one. With Dash the whole turn is
       // movement. An attack in melee may close with its target instead, which is settled where the attack is.
-      // When the player picked an exact destination on the tactical floor map, resolve that move directly.
+      // When the player picked an exact destination or aimed a spell on the tactical floor map, decode it directly.
       const pickedPoint = options?.target?.kind === "place" ? decodeMoveTarget(options.target.id) : undefined
+      const aimedSpell = options?.target?.kind === "place" ? decodeSpellAimTarget(options.target.id) : undefined
       // When the player clicked a stage hotspot or NPC out of combat and the model left moveTo blank, walk there.
       const clickedMove =
         !pickedPoint &&
+        !aimedSpell &&
         outOfFight &&
         options?.target &&
         !pick.moveTo?.trim() &&
@@ -1156,7 +1164,15 @@ Action: "${action}"
       const moveFor = (close?: { target: string; reach: number }) =>
         mover && floor
           ? leaping && leap
-            ? takeTeleport({ floor, mover, others, ask, feet: leap.feet ?? rangeFeet(leaping.range) ?? 0, sees: !!leap.sees, lighting })
+            ? takeTeleport({
+                floor,
+                mover,
+                others,
+                ask: aimedSpell && aimedSpell.spellId === leaping.id ? { at: aimedSpell.at } : ask,
+                feet: leap.feet ?? rangeFeet(leaping.range) ?? 0,
+                sees: !!leap.sees,
+                lighting,
+              })
             : takeMove({ floor, mover, others, ask, dash, close, ...(extra ? { extra } : {}), ...(hide ? { hide } : {}), lighting })
           : undefined
       const moved = (move: Moved | undefined) => {
@@ -1313,8 +1329,9 @@ Action: "${action}"
         const told = spellLabel(spell) === "told"
         // One that does nothing to anyone as it is cast needs no one named either (Flame Blade, Flaming Sphere).
         const idle = !again && !!spellRule(spell.id)?.again?.onlyLater
+        const spellAimAt = aimedSpell && aimedSpell.spellId === spell.id ? aimedSpell.at : undefined
         const falls = !told && !idle && !!(spell.attack || spell.saves || spell.damage || spell.healing || spell.conditions || spellRule(spell.id)?.held?.away)
-        if (falls && !chosen.length) {
+        if (falls && !chosen.length && !spellAimAt) {
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, cast: spell.id, refused: "no one here to cast it on" })
           return { roll: null, ...also }
         }
@@ -1328,8 +1345,8 @@ Action: "${action}"
         // Used again, a spell that reaches farther than its range says is measured by that reach (Produce Flame's 60 feet).
         const reaching = again?.reach ? { ...shaped.spell, range: { kind: "feet" as const, distance: again.reach } } : shaped.spell
         const spaced =
-          mover && floor && !unplaced && !spellRule(spell.id)?.weaponStrike && !(told && !chosen.length)
-            ? castInSpace({ spell: reaching, caster: { ...stood, id: mover.id }, everyone, named: chosen, floor, again: !!again })
+          mover && floor && !unplaced && !spellRule(spell.id)?.weaponStrike && !(told && !chosen.length && !spellAimAt)
+            ? castInSpace({ spell: reaching, caster: { ...stood, id: mover.id }, everyone, named: chosen, floor, again: !!again, ...(spellAimAt ? { aimAt: spellAimAt } : {}) })
             : undefined
         if (spaced?.problem) {
           also.ruling = spaced.problem

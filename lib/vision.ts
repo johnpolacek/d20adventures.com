@@ -352,14 +352,14 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Spellcasting",
-        note: "Slots, concentration, rituals, Counterspell and costly/consumed material components. You can’t aim a spell’s area on the map yet.",
+        note: "Slots, concentration, rituals, Counterspell, costly/consumed material components, and tactical map aiming for spell areas and points.",
         milestones: [
           yes("Spell slots, casting at higher levels and cantrips", 3),
           yes("Concentration, with saves when hurt", 3),
           yes("Rituals"),
           yes("Counterspell as a reaction"),
           yes("Costly and consumed material components spent", 3),
-          no("Aim a spell’s area or point on the map", 8),
+          yes("Aim a spell’s area or point on the map", 8),
         ],
       },
       {

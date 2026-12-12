@@ -4,6 +4,7 @@ import { hostWatches, type SeatedAdventure } from "@d20/gm-core/host/seating"
 import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
 import { canCommandSummon, inCombat, isHumanOwnedSummon, isHumanPc, isOpenSpotlight, pendingHumanPcs, type ReplyTarget, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import type { MoveDestination } from "@d20/gm-core/sheet/floor-move"
+import type { SpellAimDestination } from "@d20/gm-core/sheet/floor-spell-aim"
 import type { InventoryAction } from "@d20/gm-core/sheet/inventory"
 import type { MerchantDef, TradeAction } from "@d20/gm-core/sheet/merchants"
 import { isPartyPackEmpty } from "@d20/gm-core/sheet/party-pack"
@@ -274,6 +275,8 @@ export function StagePlay(props: {
     fight: boolean
     onMove: (destination: MoveDestination) => void
     onStageMove: (destination: MoveDestination) => void
+    onCastSpell: (destination: SpellAimDestination) => void
+    onStageSpell: (destination: SpellAimDestination) => void
     onClose: () => void
   }) => ReactNode
   // Buttons on the closing panel beside Journal.
@@ -2387,6 +2390,21 @@ export function StagePlay(props: {
               })
             },
             onStageMove: (destination) => {
+              setReplyTarget(destination.target)
+              setDraft((prev) => (prev.trim() ? prev : destination.text))
+              setOpen(null)
+            },
+            onCastSpell: (destination) => {
+              if (!turn || !actor) return
+              setOpen(null)
+              void props.onReply(turn._id, actor.id, destination.text, destination.target).then((ok) => {
+                if (ok) {
+                  setDraft("")
+                  setReplyTarget(null)
+                }
+              })
+            },
+            onStageSpell: (destination) => {
               setReplyTarget(destination.target)
               setDraft((prev) => (prev.trim() ? prev : destination.text))
               setOpen(null)

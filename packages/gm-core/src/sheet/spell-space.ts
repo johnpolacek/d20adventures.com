@@ -2,7 +2,7 @@ import type { Spell } from "@d20/srd/schema/spells"
 import { classMoreTargets, classSpellRange } from "./class-rules"
 import { floorInPlay } from "./floor-areas"
 import { areEnemies } from "./sides"
-import { BASE_REACH, between, type Cover, caughtIn, coverBetween, distance, type Floor, moveToward, type Placed, type Point, placedOf, type Standing, spaceOf, stopShortFor, within } from "./space"
+import { BASE_REACH, between, type Cover, caughtIn, coverBetween, distance, type Floor, moveToward, type Placed, type Point, placedOf, solidAt, type Standing, spaceOf, stopShortFor, TOLERANCE, within } from "./space"
 import { areaOfSpell, spellRule } from "./spell-rules"
 
 type Here = Standing & { id: string }
@@ -44,7 +44,7 @@ export const rangeFeet = (range: Spell["range"]): number | undefined =>
 const rangeWords = (range: Spell["range"], feet: number): string =>
   range.kind === "miles" && range.distance !== undefined ? `${range.distance} mile${range.distance === 1 ? "" : "s"}` : `${feet} feet`
 
-export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone: readonly Here[]; named: readonly string[]; floor: Floor; again?: boolean }): CastInSpace {
+export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone: readonly Here[]; named: readonly string[]; floor: Floor; again?: boolean; aimAt?: Point }): CastInSpace {
   const { spell, caster } = args
   // A wall that stands on the floor in play is among its solid things (./floor-areas: Wall of Force).
   const floor = floorInPlay(args.floor, args.everyone)
@@ -84,18 +84,23 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
   // `wall`), as long as it is, and takes everyone whose space it cuts.
   const wall = stays?.wall
   if (wall && "level" in spell) {
-    const aim = named.find((other) => other.id !== caster.id) ?? [...others].filter((other) => areEnemies(other, caster)).sort((a, b) => between(from.at, a.at) - between(from.at, b.at))[0]
-    if (!aim) return none("No One In The Way", `${who} has no one to put ${spell.name} before.`)
+    const aimPoint = args.aimAt
+    const aim = aimPoint ? undefined : named.find((other) => other.id !== caster.id) ?? [...others].filter((other) => areEnemies(other, caster)).sort((a, b) => between(from.at, a.at) - between(from.at, b.at))[0]
+    const targetAt = aimPoint ?? aim?.at
+    if (!targetAt) return none("No One In The Way", `${who} has no one to put ${spell.name} before.`)
     const reach = rule?.range?.(caster) ?? rangeFeet(range)
-    if (reach !== undefined && !within(from, aim, reach))
-      return none("Out Of Range", `${who} is ${Math.round(distance(from, aim))} feet from ${aim.name}, out of ${spell.name}'s range of ${rangeWords(range, reach)}.${notCast}`)
-    const gap = between(from.at, aim.at)
+    const farFromCaster = aimPoint ? between(from.at, aimPoint) : aim ? distance(from, aim) : 0
+    if (reach !== undefined && (aimPoint ? farFromCaster > reach + TOLERANCE : aim && !within(from, aim, reach)))
+      return none("Out Of Range", `${who} is ${Math.round(farFromCaster)} feet from ${aim ? aim.name : "the aimed point"}, out of ${spell.name}'s range of ${rangeWords(range, reach)}.${notCast}`)
+    if (aimPoint && (solidAt(floor.solids, aimPoint) || coverBetween(floor.solids, from, { at: aimPoint, size: "Tiny" }) === "total"))
+      return none("Total Cover", `${who} has no clear line to the aimed point: something solid stands between them.${notCast}`)
+    const gap = between(from.at, targetAt)
     if (gap === 0) return none("No One In The Way", `${who} has no one to put ${spell.name} before.`)
-    // Just before them is clear of their space by half a foot.
-    const centre = wall.across === "through" ? aim.at : moveToward(aim.at, from.at, Math.min(spaceOf(aim.size) / 2 + wall.thickness / 2 + 0.5, gap / 2)).at
+    // Just before them is clear of their space by half a foot; an aimed floor point places the wall right there.
+    const centre = aimPoint ? aimPoint : wall.across === "through" ? targetAt : moveToward(targetAt, from.at, Math.min(spaceOf(aim?.size) / 2 + wall.thickness / 2 + 0.5, gap / 2)).at
     const half = wall.length / 2
     // Across the line, its ends in the order that puts the side away from its caster where ../floor-areas `wallSide` is above 0.
-    const across = { x: (aim.at.y - from.at.y) / gap, y: -(aim.at.x - from.at.x) / gap }
+    const across = { x: (targetAt.y - from.at.y) / gap, y: -(targetAt.x - from.at.x) / gap }
     const at = { x: centre.x - across.x * half, y: centre.y - across.y * half }
     const to = { x: centre.x + across.x * half, y: centre.y + across.y * half }
     const cut = placed.filter((other) => {
@@ -106,12 +111,14 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
   }
 
   if (area) {
-    // The caster's own area: around them, or from them toward the one named. With no one named it points at the nearest enemy (./sides).
+    // The caster's own area: around them, or from them toward an aimed point or the one named. With neither it points at the nearest enemy (./sides).
     if (range.kind === "self") {
-      const aim = named.find((other) => other.id !== caster.id) ?? [...others].filter((other) => areEnemies(other, caster)).sort((a, b) => between(from.at, a.at) - between(from.at, b.at))[0]
+      const aimAt = args.aimAt
+      const aim = aimAt ? undefined : named.find((other) => other.id !== caster.id) ?? [...others].filter((other) => areEnemies(other, caster)).sort((a, b) => between(from.at, a.at) - between(from.at, b.at))[0]
       const directed = area.shape === "cone" || area.shape === "cube" || area.shape === "line"
-      if (directed && !aim) return none("No One In The Way", `${who} has no one to aim ${spell.name} at.`)
-      const caught = caughtIn(area, from.at, aim?.at ?? from.at, others, spaceOf(from.size))
+      const toward = aimAt ?? aim?.at
+      if (directed && !toward) return none("No One In The Way", `${who} has no one to aim ${spell.name} at.`)
+      const caught = caughtIn(area, from.at, toward ?? from.at, others, spaceOf(from.size))
       // An aura of the caster's own that takes "you and each creature you choose" (Pass without Trace) takes the caster and those named in it.
       if (area.selective && area.shape === "emanation") {
         const chosen = caught.filter((other) => args.named.includes(other.id))
@@ -119,8 +126,27 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
       }
       return { targets: reached(from, caught, "point").map((target) => target.id), cover, measured: true }
     }
-    // An area at a range, centred on the one named, or one on each of the first named where the spell makes several
-    // (./spell-rules `areas`). A centre out of range or past total cover makes no area. One caught by two is taken once.
+    // An area at a range, centred on an explicitly aimed point on the floor, or on the one named (or each of the first
+    // named where the spell makes several, ./spell-rules `areas`). A centre out of range or past total cover makes no
+    // area. One caught by two is taken once.
+    const reach = again ?? rule?.range?.(caster) ?? rangeFeet(range)
+    if (args.aimAt) {
+      const centre = args.aimAt
+      const dist = between(from.at, centre)
+      if (reach !== undefined && dist > reach + TOLERANCE)
+        return none("Out Of Range", `${who} is ${Math.round(dist)} feet from the aimed point, out of ${spell.name}'s range of ${rangeWords(range, reach)}.${notCast}`)
+      if (solidAt(floor.solids, centre) || (dist > 0.1 && coverBetween(floor.solids, from, { at: centre, size: "Tiny" }) === "total"))
+        return none("Total Cover", `${who} has no clear line to the aimed point: something solid stands between them.${notCast}`)
+      const inside = placed.filter((other) =>
+        area.shape === "cube"
+          ? Math.abs(other.at.x - centre.x) <= area.size / 2 + 1e-9 && Math.abs(other.at.y - centre.y) <= area.size / 2 + 1e-9
+          : between(centre, other.at) <= area.size + 1e-9
+      )
+      const chosen = area.selective && args.named.length ? inside.filter((other) => args.named.includes(other.id)) : inside
+      const hit = reached({ at: centre, size: "Tiny" }, chosen, "point").map((target) => target.id)
+      const put = stays ? { at: stays.overhead && !held ? from.at : centre } : {}
+      return { targets: hit, cover, measured: true, ...put }
+    }
     // One that harms and saves no one (Fog Cloud, Darkness, Silence) may be put where the caster stands when no one is
     // named: Lyra "casts Fog Cloud to fill the cabin" was refused for naming no one. One that harms or saves still needs
     // someone to aim at, so a Fireball is never dropped on its own caster.
@@ -128,7 +154,6 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
     const centred = named.length ? named : harmless ? placed.filter((other) => other.id === caster.id) : []
     const [aim] = centred
     if (!aim) return none("No One In The Way", `${who} has no one to aim ${spell.name} at.`)
-    const reach = again ?? rule?.range?.(caster) ?? rangeFeet(range)
     const centres = centred.slice(0, rule?.areas ?? 1)
     const inRange = centres.filter((centre) => reach === undefined || within(from, centre, reach))
     if (!inRange.length)
@@ -172,8 +197,15 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
   }
   const clear = reached(from, near)
   if (near.length && !clear.length) return none("Total Cover", `${who} has no clear line to ${near[0].name}: something solid stands between them.${notCast}`)
-  // One put in a space beside the one named, on its caster's side (Flaming Sphere), or with no one named, a step from
-  // its caster toward the nearest enemy.
+  // One put in a space beside the one named, on its caster's side (Flaming Sphere), or at an explicitly aimed floor point.
+  if (stays?.beside && args.aimAt) {
+    const dist = between(from.at, args.aimAt)
+    if (dist > limit + TOLERANCE)
+      return none("Out Of Range", `${who} is ${Math.round(dist)} feet from the aimed point, out of ${spell.name}'s range of ${rangeWords(range, limit)}.${notCast}`)
+    if (solidAt(floor.solids, args.aimAt) || (dist > 0.1 && coverBetween(floor.solids, from, { at: args.aimAt, size: "Tiny" }) === "total"))
+      return none("Total Cover", `${who} has no clear line to the aimed point: something solid stands between them.${notCast}`)
+    return { targets: clear.map((target) => target.id), cover, measured: false, at: args.aimAt }
+  }
   const beside = stays?.beside ? besideOf(from, clear[0] ?? [...others].filter((other) => areEnemies(other, caster)).sort((a, b) => between(from.at, a.at) - between(from.at, b.at))[0]) : undefined
   return { targets: clear.map((target) => target.id), cover, measured: false, ...(beside ? { at: beside } : {}) }
 }

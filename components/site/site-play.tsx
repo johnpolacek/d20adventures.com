@@ -155,7 +155,7 @@ export function SitePlay({ adventureId, leaveHref }: { adventureId: string; leav
       onError={onError}
       renderFloorPlan={
         liveFloor
-          ? ({ characters, activeId, canMove, fight, onMove, onStageMove, onClose }) => (
+          ? ({ characters, activeId, canMove, fight, onMove, onStageMove, onCastSpell, onStageSpell, onClose }) => (
               <FloorPlanOverlay
                 floor={liveFloor}
                 characters={characters as readonly FloorToken[]}
@@ -165,6 +165,8 @@ export function SitePlay({ adventureId, leaveHref }: { adventureId: string; leav
                 defaultMoveMode={canMove}
                 onMove={canMove ? onMove : undefined}
                 onStageMove={canMove ? onStageMove : undefined}
+                onCastSpell={canMove ? onCastSpell : undefined}
+                onStageSpell={canMove ? onStageSpell : undefined}
                 onClose={onClose}
               />
             )
