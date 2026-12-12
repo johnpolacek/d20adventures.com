@@ -754,10 +754,13 @@ export function createNpcTurnService(ports: GmPorts) {
 
     let processedNpcCount = 0
     while (queue.length > 0) {
-      const char = queue.shift()!
+      const queuedChar = queue.shift()!
       // A way out of the encounter met by what has been done this round ends the round here: those still to act do not,
       // and the round's end takes the way out (./exit-check-service). Asked again only once the story has grown.
       const now = await ports.store.getTurn({ turnId })
+      // Refresh from the latest persisted turn so mid-turn seat handoffs (AI <-> human) take effect immediately.
+      const char = (now ? (now.characters as TurnCharacter[]).find((c) => c.id === queuedChar.id) : undefined) ?? queuedChar
+      if (slotOf(char).phase === "complete") continue
       if (now) scoped = !!ports.locks && isParallelExploration(now, adventure.spotlight)
       if (now && asked.get(turnId) !== now.story.length) {
         asked.set(turnId, now.story.length)

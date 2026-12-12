@@ -1125,3 +1125,214 @@ test("a way out met mid-round is asked holding no commit: the beats running fini
     cleanup()
   }
 })
+
+test("switching a guest's pending seat to AI while idle wakes hostLoop to run the AI turn immediately, and reclaiming stops AI", async () => {
+  const { store, turn, pc, adventureId, cleanup } = await hosted()
+  try {
+    // Combat mode so initiative order is strict: guest `pc` is up first (initiative 20), host hero already complete.
+    turn.mode = "combat"
+    store.save()
+
+    const jobs: HostJob[] = []
+    const queued: { turnId: string; kind: string }[] = []
+    const finished: { jobId: string; error?: string }[] = []
+    let wakeWorker: (() => void) | null = null
+    let waitCount = 0
+    let stop = false
+
+    const model: Llm = {
+      generateText: async () => ({ text: `${pc.name} braces behind their shield.` }),
+      generateObject: async ({ schema }) => ({
+        object: firstFit(
+          schema,
+          { met: false },
+          { check: "none" },
+          { beats: [{ kind: "action", who: pc.id, text: `${pc.name} holds the line at the gate.` }] },
+          { nextEncounterId: "the-front-of-the-line", beats: [{ kind: "narration", text: "The round turns." }], adventurePatch: { summaryDelta: "Held the line." } }
+        ),
+      }),
+    }
+
+    const post: HostPost = async (_path, body) => {
+      const b = body as { op: string; jobId?: string; error?: string; turnId?: string; kind?: HostJob["kind"] }
+      if (b.op === "claim") return { job: jobs.shift() ?? null }
+      if (b.op === "queue") {
+        queued.push({ turnId: b.turnId!, kind: b.kind! })
+        jobs.push({ _id: `auto-${queued.length}`, adventureId, turnId: b.turnId!, kind: b.kind!, userId: "host" })
+        return { jobId: `auto-${queued.length}` }
+      }
+      if (b.op === "finish") {
+        finished.push({ jobId: b.jobId!, error: b.error })
+        if (b.jobId === "auto-1") stop = true
+      }
+      return { ok: true }
+    }
+
+    const loopPromise = hostLoop({
+      adventureId,
+      post,
+      store,
+      packs,
+      llm: model,
+      emit: () => {},
+      wakes: (listener) => {
+        wakeWorker = listener
+        return () => {
+          wakeWorker = null
+        }
+      },
+      stopped: () => stop,
+      wait: async () => {
+        waitCount++
+        if (waitCount === 1) {
+          // While parked idle waiting on the guest, hand the guest's seat to AI and wake the worker (as hostQueue does).
+          const hero = store.current().characters.find((c) => c.type === "pc" && c.id === pc.id)!
+          Object.assign(hero, { userId: "host", controlledBy: "ai" })
+          store.save()
+          wakeWorker?.()
+        } else {
+          stop = true
+        }
+      },
+    })
+
+    await loopPromise
+    assert.deepEqual(queued, [{ turnId: turn._id, kind: "continue" }])
+    assert.equal(finished.length, 1)
+    assert.equal(finished[0].error, undefined)
+    // AI acted for the handed-off seat and advanced the turn.
+    assert.notEqual(store.current()._id, turn._id)
+  } finally {
+    cleanup()
+  }
+})
+
+test("when a human reclaims an AI seat mid-turn during a continue job, the GM stops before playing AI for that hero", async () => {
+  const { store, turn, pc, adventureId, cleanup } = await hosted()
+  try {
+    turn.mode = "combat"
+    const pcs = turn.characters.filter((c) => c.type === "pc")
+    const hostHero = pcs.find((c) => c.id !== pc.id)!
+    const firstAi = pcs.find((c) => c.id !== pc.id && c.id !== hostHero.id)!
+    // Initiative order: hostHero (25, complete human) -> firstAi (20, AI pending) -> pc (15, AI pending).
+    Object.assign(hostHero, { userId: "host", controlledBy: undefined, initiative: 25, isComplete: true, hasReplied: true })
+    Object.assign(firstAi, { userId: "host", controlledBy: "ai", initiative: 20, isComplete: false, hasReplied: false })
+    Object.assign(pc, { userId: "host", controlledBy: "ai", initiative: 15, isComplete: false, hasReplied: false })
+    store.save()
+
+    let firstAiRan = false
+    let pcAiPrompted = false
+    const model: Llm = {
+      generateText: async () => ({ text: `${firstAi.name} holds position.` }),
+      generateObject: async ({ schema, prompt }) => {
+        if (prompt.includes("You are the PLAYER (not the GM)") && prompt.includes(`Name: ${pc.name}`)) {
+          pcAiPrompted = true
+        }
+        if (!firstAiRan && prompt.includes(`Name: ${firstAi.name}`)) {
+          firstAiRan = true
+          // While firstAi's turn is resolving, the returning guest reclaims `pc`!
+          const livePc = store.current().characters.find((c) => c.type === "pc" && c.id === pc.id)!
+          if (livePc.type === "pc") {
+            livePc.userId = "guest"
+            delete livePc.controlledBy
+          }
+          store.save()
+        }
+        return {
+          object: firstFit(
+            schema,
+            { met: false },
+            { check: "none" },
+            { beats: [{ kind: "action", who: firstAi.id, text: `${firstAi.name} raises a hand to signal the party.` }] }
+          ),
+        }
+      },
+    }
+
+    const { finished, queued } = await drain(store, [job({ adventureId, turnId: turn._id, kind: "continue", userId: "host" }, "cont-1")], model)
+    assert.equal(finished[0].error, undefined)
+    assert.equal(firstAiRan, true, "first AI companion should complete its turn")
+    assert.equal(pcAiPrompted, false, "reclaimed seat must not run an AI turn")
+    assert.deepEqual(queued, [], "no follow-up continue should be queued while reclaimed human hero is up")
+    const afterPc = store.current().characters.find((c) => c.type === "pc" && c.id === pc.id)!
+    assert.equal(afterPc.type === "pc" ? afterPc.userId : undefined, "guest")
+    assert.equal(afterPc.type === "pc" ? afterPc.controlledBy : undefined, undefined)
+    assert.equal(afterPc.isComplete, false)
+    assert.equal(selfRunning(store.current().characters, { mode: "combat" }), null)
+  } finally {
+    cleanup()
+  }
+})
+
+test("after a seat returns to human and later passes back to AI on the same turn, follow triggers again cleanly", async () => {
+  const { store, turn, pc, adventureId, cleanup } = await hosted()
+  try {
+    turn.mode = "combat"
+    // Initially `pc` is AI (failed continue once, latching followedKey).
+    pc.userId = "host"
+    pc.controlledBy = "ai"
+    store.save()
+
+    const queued: { turnId: string; kind: string }[] = []
+    let wakeWorker: (() => void) | null = null
+    let releaseWait: (() => void) | null = null
+    let step = 0
+    let stop = false
+
+    const post: HostPost = async (_path, body) => {
+      const b = body as { op: string; turnId?: string; kind?: HostJob["kind"] }
+      if (b.op === "claim") return { job: null }
+      if (b.op === "queue") {
+        queued.push({ turnId: b.turnId!, kind: b.kind! })
+        if (queued.length === 2) stop = true
+        return { jobId: `auto-${queued.length}` }
+      }
+      return { ok: true }
+    }
+
+    await hostLoop({
+      adventureId,
+      post,
+      store,
+      packs,
+      llm: failLlm,
+      emit: () => {},
+      wakes: (listener) => {
+        wakeWorker = listener
+        return () => {
+          wakeWorker = null
+        }
+      },
+      stopped: () => stop,
+      wait: async () => {
+        step++
+        if (step === 1) {
+          // 1) Human reclaims seat -> external wake runs follow(), sees human up, clears followedKey.
+          const live = store.current().characters.find((c) => c.type === "pc" && c.id === pc.id)!
+          if (live.type === "pc") {
+            live.userId = "guest"
+            delete live.controlledBy
+          }
+          store.save()
+          wakeWorker?.()
+        } else if (step === 2) {
+          // 2) Seat passes back to AI on the same turn -> external wake runs follow(), queues continue again!
+          const live = store.current().characters.find((c) => c.type === "pc" && c.id === pc.id)!
+          if (live.type === "pc") {
+            live.userId = "host"
+            live.controlledBy = "ai"
+          }
+          store.save()
+          wakeWorker?.()
+        } else {
+          stop = true
+        }
+        void releaseWait
+      },
+    })
+
+    assert.equal(queued.length, 2, "follow must queue again after seat cycled AI -> human -> AI on the same turn")
+  } finally {
+    cleanup()
+  }
+})

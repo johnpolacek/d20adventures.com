@@ -4,12 +4,15 @@ import { DEFAULT_PORTRAIT_REPAINTS } from "../packages/gm-core/src/host/figures"
 import { isFocusGathering } from "../packages/gm-core/src/sheet/focus"
 import {
   answerSeatRequest,
+  applySeatControlToTurnCharacters,
+  leaveSeatToAi,
+  reassignSeatOnAdventure,
   removeGuestFromTable,
   requestOpenSeat,
   seatHostAtStart,
   sheetId,
 } from "../packages/gm-core/src/host/seating"
-import { canActInTurn, isOpenSpotlight, isParallelExploration, type ModeCharacter } from "../packages/gm-core/src/sheet/encounter-mode"
+import { canActInTurn, isOpenSpotlight, isParallelExploration, type ModeCharacter, spotlightActor } from "../packages/gm-core/src/sheet/encounter-mode"
 import type { Doc, Id } from "./_generated/dataModel"
 import { mutation, type MutationCtx, type QueryCtx, query } from "./_generated/server"
 import { assertAdventureActiveForAdvance, hasEnded } from "./lib/adventureTransitions"
@@ -210,6 +213,179 @@ export const seatHost = mutation({
     if (!result.ok) throw new Error(result.error)
     if (!result.changed) return
     await ctx.db.patch(adventureId, { players: result.players, updatedAt: Date.now() })
+  },
+})
+
+const seatTargetValidator = v.union(
+  v.object({ kind: v.literal("host") }),
+  v.object({ kind: v.literal("ai") }),
+  v.object({ kind: v.literal("guest"), userId: v.string() })
+)
+
+const HUMAN_JOB_KINDS = new Set(["reply", "roll", "skip", "suggest", "react"])
+
+/**
+ * Host-authorized mid-game (or lobby) seat transfer between Host, Guest user, and AI companion.
+ * Atomically updates `adventure.players`, `adventure.playerIds`, and the active turn's character control
+ * without altering the hero's sheet, HP, position, initiative, or turn-slot state.
+ */
+export const reassignSeat = mutation({
+  args: {
+    secret: v.string(),
+    adventureId: v.id("adventures"),
+    hostUserId: v.string(),
+    characterId: v.string(),
+    turnCharacterId: v.optional(v.string()),
+    target: seatTargetValidator,
+  },
+  handler: async (ctx, { secret, adventureId, hostUserId, characterId, turnCharacterId, target }) => {
+    requireServer(secret)
+    const adventure = await ctx.db.get(adventureId)
+    if (!adventure?.host) throw new Error("This adventure is not hosted")
+    if (hasEnded(adventure)) throw new Error("This adventure is complete")
+    const result = reassignSeatOnAdventure(adventure, { hostUserId, characterId, target })
+    if (!result.ok) throw new Error(result.error)
+    const now = Date.now()
+    const hostPatch =
+      result.removed.length !== (adventure.host.removed?.length ?? 0)
+        ? { host: { ...adventure.host, removed: result.removed } }
+        : {}
+    await ctx.db.patch(adventureId, {
+      ...hostPatch,
+      players: result.players,
+      playerIds: result.playerIds,
+      updatedAt: now,
+    })
+
+    let matchedTurnIds: string[] = []
+    if (adventure.currentTurnId) {
+      const turn = await ctx.db.get(adventure.currentTurnId)
+      if (turn) {
+        const applied = applySeatControlToTurnCharacters(turn.characters, [
+          {
+            characterId: result.characterId,
+            heroId: result.heroId,
+            turnCharacterId,
+            userId: result.next.userId,
+            controlledBy: result.next.controlledBy,
+          },
+        ])
+        matchedTurnIds = applied.matchedIds
+        if (matchedTurnIds.length > 0) {
+          await ctx.db.patch(turn._id, { characters: applied.characters, updatedAt: now })
+        }
+        const queued = await ctx.db
+          .query("gmJobs")
+          .withIndex("by_adventure_status", (q) => q.eq("adventureId", adventureId).eq("status", "queued"))
+          .collect()
+        const affectedIds = new Set([result.heroId, result.characterId, ...matchedTurnIds, ...(turnCharacterId ? [turnCharacterId] : [])])
+        for (const job of queued) {
+          if (job.turnId !== turn._id) continue
+          if (
+            HUMAN_JOB_KINDS.has(job.kind) &&
+            job.characterId &&
+            affectedIds.has(job.characterId) &&
+            (result.next.controlledBy === "ai" || job.userId !== result.next.userId)
+          ) {
+            await ctx.db.patch(job._id, { status: "failed", error: "Control of this hero changed.", finishedAt: now })
+          }
+        }
+        // If a human took control of a seat that is now up, clear any queued auto-continue so it doesn't error.
+        if (result.next.controlledBy !== "ai") {
+          const up = spotlightActor(
+            {
+              mode: turn.mode,
+              characters: applied.characters as ModeCharacter[],
+              reaction: turn.reaction,
+              story: turn.story,
+            },
+            adventure.spotlight,
+            { scoped: true }
+          )
+          if (up?.type === "pc" && up.controlledBy !== "ai") {
+            for (const job of queued) {
+              if (job.turnId === turn._id && job.kind === "continue") {
+                await ctx.db.patch(job._id, { status: "done", finishedAt: now })
+              }
+            }
+          }
+        }
+      }
+    }
+
+    return {
+      changed: result.changed,
+      heroId: result.heroId,
+      characterId: result.characterId,
+      turnCharacterId: matchedTurnIds[0],
+      userId: result.next.userId,
+      controlledBy: result.next.controlledBy,
+    }
+  },
+})
+
+/**
+ * Voluntarily vacates a guest's seat(s) and hands hero control to the AI so combat and exploration never stall.
+ * Records `previousUserId` on each vacated seat so the departing guest can reclaim it on return.
+ */
+export const leaveSeat = mutation({
+  args: {
+    secret: v.string(),
+    adventureId: v.id("adventures"),
+    userId: v.string(),
+    characterId: v.optional(v.string()),
+    turnCharacterIds: v.optional(v.record(v.string(), v.string())),
+  },
+  handler: async (ctx, { secret, adventureId, userId, characterId, turnCharacterIds }) => {
+    requireServer(secret)
+    const adventure = await ctx.db.get(adventureId)
+    if (!adventure?.host) throw new Error("This adventure is not hosted")
+    if (hasEnded(adventure)) throw new Error("This adventure is complete")
+    const result = leaveSeatToAi(adventure, { userId, characterId })
+    if (!result.ok) throw new Error(result.error)
+    const now = Date.now()
+    await ctx.db.patch(adventureId, {
+      players: result.players,
+      playerIds: result.playerIds,
+      updatedAt: now,
+    })
+
+    if (adventure.currentTurnId) {
+      const turn = await ctx.db.get(adventure.currentTurnId)
+      if (turn) {
+        const applied = applySeatControlToTurnCharacters(
+          turn.characters,
+          result.vacated.map((v) => ({
+            characterId: v.characterId,
+            heroId: v.heroId,
+            turnCharacterId: turnCharacterIds?.[v.characterId],
+            userId: adventure.host!.userId,
+            controlledBy: "ai" as const,
+          }))
+        )
+        if (applied.matchedIds.length > 0) {
+          await ctx.db.patch(turn._id, { characters: applied.characters, updatedAt: now })
+        }
+        const queued = await ctx.db
+          .query("gmJobs")
+          .withIndex("by_adventure_status", (q) => q.eq("adventureId", adventureId).eq("status", "queued"))
+          .collect()
+        const affectedIds = new Set([
+          ...result.vacated.flatMap((v) => [v.heroId, v.characterId, ...(turnCharacterIds?.[v.characterId] ? [turnCharacterIds[v.characterId]] : [])]),
+          ...applied.matchedIds,
+        ])
+        for (const job of queued) {
+          if (job.turnId === turn._id && HUMAN_JOB_KINDS.has(job.kind) && job.characterId && affectedIds.has(job.characterId)) {
+            await ctx.db.patch(job._id, { status: "failed", error: "This hero was handed to the AI.", finishedAt: now })
+          }
+        }
+      }
+    }
+
+    return {
+      vacatedHeroIds: result.vacated.map((v) => v.heroId),
+      vacatedCharacterIds: result.vacated.map((v) => v.characterId),
+    }
   },
 })
 

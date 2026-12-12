@@ -528,7 +528,12 @@ export async function hostLoop(opts: {
       if (phase === "offered" || phase === "answered") return false
       const who = turn && selfRunning(turn.characters, { mode: turn.mode, spotlight: adventure.spotlight, scoped: true, reaction: turn.reaction, story: turn.story })
       const key = turn && who && `${turn._id}:${who}${turn.reaction ? `:${turn.reaction.expiresAt}` : ""}`
-      if (!turn || !key || followedKey === key) return false
+      // Clear latched follow key whenever a human owns the turn again, so a later handoff back to AI triggers immediately.
+      if (!key) {
+        followedKey = null
+        return false
+      }
+      if (!turn || followedKey === key) return false
       if (recordOnly) {
         followedKey = key
         return false
@@ -551,12 +556,14 @@ export async function hostLoop(opts: {
   const gameplayInFlight = () => [...inFlight.values()].filter((j) => j.kind !== "suggest").length
   const wakers = new Set<() => void>()
   let externalWake = false
+  let wokeIdle = false
   const wake = () => {
     for (const resolve of wakers) resolve()
     wakers.clear()
   }
   const wakeExternal = () => {
     externalWake = true
+    wokeIdle = true
     wake()
   }
   // Waits for a job in flight to finish, or the loop to be woken.
@@ -705,9 +712,11 @@ export async function hostLoop(opts: {
       }
       const enteringIdle = worker.phase !== "idle"
       const retryDue = worker.phase === "idle" && worker.retryFollowAt !== null && Date.now() >= worker.retryFollowAt
-      // Going idle, in case the game was left on such a turn: the app reopened, or a job stopped partway. And once a
-      // reaction offer the round waits on runs out (or a previous follow check failed transiently).
-      if ((enteringIdle || retryDue) && (await follow())) continue
+      const externalFollow = wokeIdle
+      wokeIdle = false
+      // Going idle, in case the game was left on such a turn: the app reopened, or a job stopped partway. Also when an
+      // external wake arrives (e.g. a seat switched to AI mid-turn) or once a reaction offer expires / follow retries.
+      if ((enteringIdle || retryDue || externalFollow) && (await follow())) continue
       if (enteringIdle) {
         worker = transition({ phase: "idle", retryFollowAt })
         opts.emit({ type: "idle" })

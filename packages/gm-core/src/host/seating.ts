@@ -29,7 +29,13 @@ export type SeatedPlayer = {
   userId: string
   characterId: string
   controlledBy?: "ai" | "human" | string
+  previousUserId?: string
 }
+
+export type SeatController =
+  | { kind: "host" }
+  | { kind: "ai" }
+  | { kind: "guest"; userId: string }
 
 export type HostedConfig = {
   userId: string
@@ -385,4 +391,208 @@ export function seatHostAtStart<P extends SeatedPlayer>(
     ? [...players, { userId: args.userId, characterId: args.characterId, controlledBy: "ai" }]
     : [{ userId: args.userId, characterId: args.characterId }, ...players]
   return { ok: true, changed: true, players: nextPlayers }
+}
+
+/** Recomputes `playerIds` from the host owner and all human-controlled seats. */
+export function activePlayerIds(hostUserId: string, players: readonly SeatedPlayer[]): string[] {
+  const ids = new Set<string>([hostUserId])
+  for (const player of players) {
+    if (player.controlledBy !== "ai" && player.userId) ids.add(player.userId)
+  }
+  return [...ids]
+}
+
+const matchesSeat = (player: SeatedPlayer, characterId: string): boolean =>
+  player.characterId === characterId || sheetId(player.characterId) === sheetId(characterId)
+
+export type ReassignSeatPlayer = {
+  userId: string
+  characterId: string
+  controlledBy?: "ai"
+  previousUserId?: string
+}
+
+export type ReassignSeatResult =
+  | {
+      ok: true
+      changed: boolean
+      players: ReassignSeatPlayer[]
+      playerIds: string[]
+      removed: string[]
+      heroId: string
+      characterId: string
+      previous: { userId: string; controlledBy?: "ai" }
+      next: { userId: string; controlledBy?: "ai" }
+    }
+  | SeatTransitionError
+
+function normalizeSeatedPlayer(player: SeatedPlayer): ReassignSeatPlayer {
+  return {
+    userId: player.userId,
+    characterId: player.characterId,
+    ...(player.controlledBy === "ai" ? { controlledBy: "ai" as const } : {}),
+    ...(player.previousUserId ? { previousUserId: player.previousUserId } : {}),
+  }
+}
+
+/**
+ * Pure transition for transferring a hero seat between Host, Guest user, and AI companion.
+ * Keeps `characterId` intact so the hero's sheet, art, and figure remain bound to the seat.
+ * When a guest's seat passes to AI, `previousUserId` is kept so they can reclaim it on return.
+ */
+export function reassignSeatOnAdventure(
+  adventure: SeatedAdventure,
+  args: { hostUserId: string; characterId: string; target: SeatController }
+): ReassignSeatResult {
+  const seating = seatingOf(adventure.host)
+  if (!seating) return { ok: false, error: "This adventure is not hosted" }
+  if (seating.hostUserId !== args.hostUserId) return { ok: false, error: "You are not hosting this adventure" }
+
+  const players = (adventure.players ?? []).map(normalizeSeatedPlayer)
+  const index = players.findIndex((p) => matchesSeat(p, args.characterId))
+  if (index < 0) return { ok: false, error: "That hero is not at this table" }
+
+  const current = players[index]
+  const previous = { userId: current.userId, controlledBy: current.controlledBy }
+  const hostUserId = seating.hostUserId
+
+  let next: ReassignSeatPlayer
+  let removed = seating.removed
+
+  if (args.target.kind === "ai") {
+    const previousUserId =
+      current.controlledBy !== "ai" && current.userId !== hostUserId
+        ? current.userId
+        : current.previousUserId
+    next = {
+      userId: hostUserId,
+      characterId: current.characterId,
+      controlledBy: "ai",
+      ...(previousUserId ? { previousUserId } : {}),
+    }
+  } else if (args.target.kind === "host" || args.target.userId === hostUserId) {
+    next = {
+      userId: hostUserId,
+      characterId: current.characterId,
+    }
+  } else {
+    const guestUserId = args.target.userId.trim()
+    if (!guestUserId) return { ok: false, error: "Choose a player for this seat" }
+    next = {
+      userId: guestUserId,
+      characterId: current.characterId,
+    }
+    if (removed.includes(guestUserId)) {
+      removed = removed.filter((id) => id !== guestUserId)
+    }
+  }
+
+  const changed =
+    current.userId !== next.userId ||
+    current.controlledBy !== next.controlledBy ||
+    current.previousUserId !== next.previousUserId
+
+  const updatedPlayers = players.map((p, i) => (i === index ? next : p))
+  return {
+    ok: true,
+    changed,
+    players: updatedPlayers,
+    playerIds: activePlayerIds(hostUserId, updatedPlayers),
+    removed,
+    heroId: sheetId(current.characterId),
+    characterId: current.characterId,
+    previous,
+    next: { userId: next.userId, controlledBy: next.controlledBy },
+  }
+}
+
+export type LeaveSeatResult =
+  | {
+      ok: true
+      players: ReassignSeatPlayer[]
+      playerIds: string[]
+      vacated: { characterId: string; heroId: string }[]
+    }
+  | SeatTransitionError
+
+/**
+ * Pure transition for a guest voluntarily vacating one seat (or all of their seats) and handing control to AI.
+ * Keeps `previousUserId` on each vacated seat so the departing guest can reclaim it if they return.
+ */
+export function leaveSeatToAi(
+  adventure: SeatedAdventure,
+  args: { userId: string; characterId?: string }
+): LeaveSeatResult {
+  const seating = seatingOf(adventure.host)
+  if (!seating) return { ok: false, error: "This adventure is not hosted" }
+  if (args.userId === seating.hostUserId) {
+    return { ok: false, error: "Use seat reassignment to hand a host seat to AI" }
+  }
+
+  const players = (adventure.players ?? []).map(normalizeSeatedPlayer)
+  const owned = players.filter((p) => p.userId === args.userId && p.controlledBy !== "ai")
+  if (!owned.length) return { ok: false, error: "You do not control a seat at this table" }
+
+  const targets = args.characterId ? owned.filter((p) => matchesSeat(p, args.characterId!)) : owned
+  if (!targets.length) return { ok: false, error: "You do not control that hero" }
+
+  const targetKeys = new Set(targets.map((t) => t.characterId))
+  const updatedPlayers = players.map((p): ReassignSeatPlayer =>
+    targetKeys.has(p.characterId)
+      ? {
+          userId: seating.hostUserId,
+          characterId: p.characterId,
+          controlledBy: "ai",
+          previousUserId: args.userId,
+        }
+      : p
+  )
+
+  return {
+    ok: true,
+    players: updatedPlayers,
+    playerIds: activePlayerIds(seating.hostUserId, updatedPlayers),
+    vacated: targets.map((t) => ({ characterId: t.characterId, heroId: sheetId(t.characterId) })),
+  }
+}
+
+export type TurnCharacterControlPatch = {
+  characterId: string
+  heroId: string
+  turnCharacterId?: string
+  previousUserId?: string
+  userId: string
+  controlledBy?: "ai"
+}
+
+/**
+ * Updates `userId` and `controlledBy` on matching PC entries in a turn without altering
+ * sheet, HP, position, initiative, conditions, or turn-slot state.
+ */
+export function applySeatControlToTurnCharacters<
+  C extends { id: string; type: string; userId?: string; controlledBy?: "ai" }
+>(
+  characters: readonly C[],
+  patches: readonly TurnCharacterControlPatch[]
+): { characters: C[]; matchedIds: string[] } {
+  const matchedIds: string[] = []
+  const updated = characters.map((char) => {
+    if (char.type !== "pc") return char
+    const match = patches.find(
+      (patch) =>
+        (patch.turnCharacterId && char.id === patch.turnCharacterId) ||
+        char.id === patch.heroId ||
+        char.id === patch.characterId
+    )
+    if (!match) return char
+    matchedIds.push(char.id)
+    const next = { ...char, userId: match.userId }
+    if (match.controlledBy === "ai") {
+      next.controlledBy = "ai"
+    } else {
+      delete next.controlledBy
+    }
+    return next
+  })
+  return { characters: updated, matchedIds }
 }

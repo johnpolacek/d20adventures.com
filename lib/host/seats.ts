@@ -6,6 +6,7 @@ import {
   hostWatches,
   openLeft,
   openSeats,
+  type SeatController,
   seatingOf,
   sheetId,
 } from "@d20/gm-core/host/seating"
@@ -19,7 +20,7 @@ import type { PCTemplate } from "@/types/character"
 
 type Seat = NonNullable<NonNullable<Doc<"adventures">["host"]>["seats"]>[number]
 
-export { guestSeat, guestSeats, hostWaits, hostWatches, openLeft, openSeats, seatingOf, sheetId, type GuestSeat }
+export { guestSeat, guestSeats, hostWaits, hostWatches, openLeft, openSeats, seatingOf, sheetId, type GuestSeat, type SeatController }
 
 /** The message a Convex function threw, without the request id and stack around it. */
 export const thrownMessage = (error: unknown, fallback: string) => /Uncaught Error: (.+?)(\n|$)/.exec(String(error))?.[1] ?? fallback

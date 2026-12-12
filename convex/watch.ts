@@ -152,6 +152,7 @@ export const hostQueue = query({
           .take(20)
       )
     )
-    return { status: "ok" as const, jobs: [...running, ...queued].map((job) => job._id) }
+    const seats = (found.adventure.players ?? []).map((p) => `${p.characterId}:${p.userId}:${p.controlledBy ?? "human"}`).join("|")
+    return { status: "ok" as const, jobs: [...running, ...queued].map((job) => job._id), seats }
   },
 })

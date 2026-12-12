@@ -48,6 +48,8 @@ export default defineSchema({
           characterId: v.string(),
           // "ai" marks an AI-controlled companion; userId is the adventure owner's.
           controlledBy: v.optional(v.literal("ai")),
+          // Optional: the guest who last held this seat before it passed to AI, so they can reclaim it on return.
+          previousUserId: v.optional(v.string()),
         })
       )
     ),
@@ -444,7 +446,19 @@ export default defineSchema({
         // A Beast's or another's form the character holds: a Druid's Wild Shape, or a spell's, with the spell and its caster.
         shape: v.optional(v.object({ form: v.string(), hours: v.number(), spell: v.optional(v.string()), by: v.optional(v.string()) })),
         // Whom a spell binds the character to, and the side they then fight on: a summoned creature, a dominated one.
-        master: v.optional(v.object({ id: v.string(), spell: v.string(), side: v.union(v.literal("party"), v.literal("foe"), v.literal("none")), summoned: v.optional(v.literal(true)) })),
+        master: v.optional(
+          v.object({
+            id: v.string(),
+            spell: v.string(),
+            side: v.union(v.literal("party"), v.literal("foe"), v.literal("none")),
+            summoned: v.optional(v.literal(true)),
+            summonerId: v.optional(v.string()),
+            companionKind: v.optional(v.union(v.literal("familiar"), v.literal("steed"), v.literal("summon"), v.literal("companion"))),
+            persistsAcrossScenes: v.optional(v.boolean()),
+            expiresOnLongRest: v.optional(v.boolean()),
+            dismissed: v.optional(v.literal(true)),
+          })
+        ),
         position: v.optional(v.object({ x: v.number(), y: v.number(), z: v.optional(v.number()) })),
         standingOrders: v.optional(v.record(v.string(), v.string())),
         inspiration: v.optional(v.object({ die: v.number(), by: v.string() })),

@@ -289,3 +289,79 @@ test("hostAct carries the d20 set aside for Heroic Inspiration with a roll, and 
   assert.equal(roll(0).success, false)
   assert.equal(roll(21).success, false)
 })
+
+test("hostReassignSeat and hostPassSeatToAi validate targets, post seat updates, and auto-queue continue when AI is now up", async () => {
+  // Schema checks
+  assert.equal(
+    hostCommandSchema.safeParse({ kind: "hostReassignSeat", adventureId: "adv1", characterId: "characters/g1/branka.json", target: { kind: "ai" }, token: "t" }).success,
+    true
+  )
+  assert.equal(
+    hostCommandSchema.safeParse({ kind: "hostReassignSeat", adventureId: "adv1", characterId: "characters/g1/branka.json", target: { kind: "host" }, token: "t" }).success,
+    true
+  )
+  assert.equal(
+    hostCommandSchema.safeParse({ kind: "hostReassignSeat", adventureId: "adv1", characterId: "characters/g1/branka.json", target: { kind: "guest", userId: "g2" }, token: "t" }).success,
+    true
+  )
+  assert.equal(
+    hostCommandSchema.safeParse({ kind: "hostReassignSeat", adventureId: "adv1", characterId: "characters/g1/branka.json", target: { kind: "guest", userId: "" }, token: "t" }).success,
+    false
+  )
+
+  const stateWithAiUp = {
+    adventure: { _id: "adv1", spotlight: "open" },
+    turn: {
+      _id: "t1",
+      mode: "combat",
+      characters: [
+        { id: "thalbern", name: "Thalbern", type: "pc", userId: "host1", initiative: 10, isComplete: true, hasReplied: true },
+        { id: "branka", name: "Branka", type: "pc", userId: "host1", controlledBy: "ai", initiative: 20, isComplete: false, hasReplied: false },
+      ],
+      story: [],
+    },
+    jobs: [],
+    summary: {},
+    userId: "host1",
+  }
+
+  // Passing seat to AI when AI is now up queues a continue job automatically.
+  const passCall = site((s) => {
+    if (s.method === "POST" && s.url.endsWith("/adv1")) return Response.json({ reassigned: true })
+    if (s.method === "POST" && s.url.endsWith("/adv1/jobs")) return Response.json({ jobId: "cont-1" })
+    return Response.json(stateWithAiUp)
+  })
+  const passRes = await hostCommand(
+    { kind: "hostPassSeatToAi", adventureId: "adv1", characterId: "characters/g1/branka.json", token: "t" },
+    "https://site.test",
+    () => [],
+    passCall.fetchImpl
+  )
+  assert.equal(passRes.error, undefined)
+  assert.deepEqual(passCall.sent[0].body, { action: "passSeatToAi", characterId: "characters/g1/branka.json" })
+  assert.deepEqual(passCall.sent[2].body, { op: "queue", turnId: "t1", kind: "continue" })
+
+  // Reassigning a seat to a human guest does NOT queue a continue job.
+  const humanCall = site((s) => {
+    if (s.method === "POST") return Response.json({ reassigned: true })
+    return Response.json({
+      ...stateWithAiUp,
+      turn: {
+        ...stateWithAiUp.turn,
+        characters: [
+          stateWithAiUp.turn.characters[0],
+          { id: "branka", name: "Branka", type: "pc", userId: "g2", initiative: 20, isComplete: false, hasReplied: false },
+        ],
+      },
+    })
+  })
+  const humanRes = await hostCommand(
+    { kind: "hostReassignSeat", adventureId: "adv1", characterId: "characters/g1/branka.json", target: { kind: "guest", userId: "g2" }, token: "t" },
+    "https://site.test",
+    () => [],
+    humanCall.fetchImpl
+  )
+  assert.equal(humanRes.error, undefined)
+  assert.deepEqual(humanCall.sent[0].body, { action: "reassignSeat", characterId: "characters/g1/branka.json", target: { kind: "guest", userId: "g2" } })
+  assert.equal(humanCall.sent.some((s) => s.url.endsWith("/jobs")), false)
+})

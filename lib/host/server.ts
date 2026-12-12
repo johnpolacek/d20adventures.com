@@ -4,7 +4,8 @@ import { type FigurePolicy, type FigureSheetPreview, type HeroFigureRef, isFigur
 import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } from "@d20/gm-core/host/jobs"
 import { hostedStandingOrders } from "@d20/gm-core/host/orders"
 import { hostOnline, hostSeenOnline } from "@d20/gm-core/host/table"
-import { inCombat } from "@d20/gm-core/sheet/encounter-mode"
+import { inCombat, type ModeCharacter, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import { isDown, isDying } from "@d20/gm-core/utils/turn-actors"
 import { spendOfferedHitDice } from "@d20/gm-core/sheet/rest"
 import { rollDie } from "@d20/gm-core/utils/game-utils"
 import {
@@ -38,7 +39,7 @@ import { serverSecret } from "@/lib/convex/server-secret"
 import { serverStore } from "@/lib/gm-server/store"
 import { ensureGuestFigure, figurePolicyOf, portraitPolicyOf, portraitRepaintsOf } from "@/lib/host/figures"
 import { siteOrigin } from "@/lib/host/origin"
-import { hostWaits, hostWatches, openLeft, openSeats, seatingOf, sheetId } from "@/lib/host/seats"
+import { hostWaits, hostWatches, openLeft, openSeats, type SeatController, seatingOf, sheetId, thrownMessage } from "@/lib/host/seats"
 import { readJsonFromS3, readJsonFromS3Cached, updateJsonOnS3, uploadFileToS3 } from "@/lib/s3-utils"
 import { toPCTemplate } from "@/lib/utils/character-mapping"
 import { isLocalWikiAdventure, loadWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
@@ -419,6 +420,7 @@ export type GuestSeat = {
   archetype?: string
   gender?: string
   ai?: boolean
+  previousUserId?: string
   figure?: HeroFigureRef
   sheetPreview?: FigureSheetPreview
 }
@@ -445,6 +447,7 @@ function hostSeatsOf(
       ...(entry.sheet?.archetype ? { archetype: entry.sheet.archetype } : {}),
       ...(entry.sheet?.gender ? { gender: entry.sheet.gender } : {}),
       ...(p.controlledBy === "ai" ? { ai: true } : {}),
+      ...(p.previousUserId ? { previousUserId: p.previousUserId } : {}),
       ...(hostFigures[heroId] ? { figure: hostFigures[heroId] } : {}),
       ...(hostSheets[heroId] ? { sheetPreview: hostSheets[heroId] } : {}),
     })
@@ -896,4 +899,106 @@ async function applyHostedCrime(adventure: Doc<"adventures">, userId: string, in
   })
   await serverStore.keepHero({ adventureId: adventure._id, characterId: actor.id, sheet: res.sheet })
   return { ok: true, summary: res.fact, ...(res.transitionTo ? { transitionTo: res.transitionTo } : {}) }
+}
+
+async function resolveTurnCharacterId(characterId: string): Promise<string> {
+  if (characterId.startsWith("characters/")) {
+    const sheet = (await readJsonFromS3Cached(characterId).catch(() => null)) as { id?: string } | null
+    if (sheet?.id) return sheet.id
+  }
+  return sheetId(characterId)
+}
+
+async function maybeQueueAiContinue(adventureId: Id<"adventures">, hostUserId: string) {
+  const fresh = await convex.query(api.adventure.getAdventureById, { adventureId }).catch(() => null)
+  if (!fresh?.currentTurnId || fresh.status === "completed") return
+  const turn = await convex.query(api.adventure.getTurnById, { turnId: fresh.currentTurnId }).catch(() => null)
+  if (!turn) return
+  const chars = turn.characters as unknown as TurnCharacter[]
+  const hasLivingHuman = chars.some((c) => c.type === "pc" && c.controlledBy !== "ai" && (!isDown(c) || isDying(c)))
+  if (!hasLivingHuman) return
+  const actor = spotlightActor(
+    { mode: turn.mode, characters: chars as unknown as ModeCharacter[], reaction: turn.reaction, story: turn.story },
+    fresh.spotlight,
+    { scoped: true }
+  )
+  if (actor?.type === "pc" && actor.controlledBy !== "ai") return
+  await convex
+    .mutation(api.hosting.queueJob, {
+      secret: serverSecret(),
+      adventureId,
+      turnId: turn._id,
+      kind: "continue",
+      userId: hostUserId,
+    })
+    .catch(() => {})
+}
+
+/**
+ * Transfers a hero seat between Host, Guest user, and AI companion on a hosted game.
+ * Immediately wakes the AI turn loop when a seat switches to AI and it is now up.
+ */
+export async function reassignHostedSeat(
+  adventure: Doc<"adventures">,
+  hostUserId: string,
+  args: { characterId: string; target: SeatController }
+) {
+  if (!adventure.host || adventure.host.userId !== hostUserId) throw new HostError(403, "You are not hosting this adventure.")
+  const match = (adventure.players ?? []).find(
+    (p) => p.characterId === args.characterId || sheetId(p.characterId) === sheetId(args.characterId)
+  )
+  if (!match) throw new HostError(404, "That hero is not at this table.")
+  const turnCharacterId = await resolveTurnCharacterId(match.characterId)
+  const outcome = await convex
+    .mutation(api.hosting.reassignSeat, {
+      secret: serverSecret(),
+      adventureId: adventure._id,
+      hostUserId,
+      characterId: match.characterId,
+      turnCharacterId,
+      target: args.target,
+    })
+    .catch((e) => {
+      throw new HostError(409, thrownMessage(e, "That seat could not be reassigned."))
+    })
+  if (outcome.controlledBy === "ai") {
+    await maybeQueueAiContinue(adventure._id, hostUserId)
+  }
+  return outcome
+}
+
+/** Hands a seat (e.g. a disconnected guest's hero) to the AI companion immediately. */
+export async function passHostedSeatToAi(adventure: Doc<"adventures">, hostUserId: string, characterId: string) {
+  return reassignHostedSeat(adventure, hostUserId, { characterId, target: { kind: "ai" } })
+}
+
+/**
+ * Voluntarily vacates a guest's seat(s) and passes hero control to the AI so combat/exploration never stalls.
+ * Immediately queues an AI continue when the turn now awaits the AI.
+ */
+export async function leaveHostedSeat(adventure: Doc<"adventures">, userId: string, characterId?: string) {
+  if (!adventure.host) throw new HostError(400, "This game is not hosted.")
+  const owned = (adventure.players ?? []).filter(
+    (p) =>
+      p.userId === userId &&
+      p.controlledBy !== "ai" &&
+      (!characterId || p.characterId === characterId || sheetId(p.characterId) === sheetId(characterId))
+  )
+  if (!owned.length) throw new HostError(403, "You do not control that seat at this table.")
+  const turnCharacterIds = Object.fromEntries(
+    await Promise.all(owned.map(async (p) => [p.characterId, await resolveTurnCharacterId(p.characterId)] as const))
+  )
+  const outcome = await convex
+    .mutation(api.hosting.leaveSeat, {
+      secret: serverSecret(),
+      adventureId: adventure._id,
+      userId,
+      ...(characterId ? { characterId } : {}),
+      turnCharacterIds,
+    })
+    .catch((e) => {
+      throw new HostError(409, thrownMessage(e, "Could not hand this seat to AI."))
+    })
+  await maybeQueueAiContinue(adventure._id, adventure.host.userId)
+  return outcome
 }

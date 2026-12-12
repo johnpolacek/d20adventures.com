@@ -6,7 +6,7 @@ import type { HostPost } from "./host"
 // wakes it at once and it asks the website for work only as a heartbeat. The website issues the ticket and names the
 // Convex deployment. Until the queue is followed, and whenever it drops, the worker asks every few seconds as before.
 
-type Queue = { status: "ok"; jobs: string[] } | { status: "denied" | "expired" }
+type Queue = { status: "ok"; jobs: string[]; seats?: string } | { status: "denied" | "expired" }
 const hostQueue = makeFunctionReference<"query", { watch: string }, Queue>("watch:hostQueue")
 
 // A ticket that could not be had is asked for again this long after.
@@ -50,7 +50,7 @@ export function followQueue(opts: { adventureId: string; post: HostPost; onChang
             return
           }
           following = true
-          const key = queue.jobs.join(",")
+          const key = `${queue.jobs.join(",")}|${queue.seats ?? ""}`
           if (key !== last) {
             last = key
             opts.onChange()

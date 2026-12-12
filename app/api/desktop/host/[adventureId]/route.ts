@@ -6,7 +6,7 @@ import { deviceFromRequest } from "@/lib/desktop/server"
 import { postTableChat, tableChat } from "@/lib/host/chat"
 import { ensureGuestFigure } from "@/lib/host/figures"
 import { thrownMessage } from "@/lib/host/seats"
-import { guestHero, HostError, hostErrorResponse, hostedAdventure, hostedSummary, queueArrival, queuePaint, seatHost, siteOrigin, takesArrivals, withoutSeenAt } from "@/lib/host/server"
+import { guestHero, HostError, hostErrorResponse, hostedAdventure, hostedSummary, passHostedSeatToAi, queueArrival, queuePaint, reassignHostedSeat, seatHost, siteOrigin, takesArrivals, withoutSeenAt } from "@/lib/host/server"
 import { startWikiAdventure } from "@/lib/wiki-adventures/start"
 
 // A hosted game's state for the host's app: the adventure, its current turn, recent GM work, and the table chat.
@@ -34,7 +34,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
   if (error) return error
   try {
     const adventure = await hostedAdventure((await params).adventureId, device.userId)
-    const { action, ...body } = (await request.json()) as { action?: string; userId?: unknown; characterId?: unknown; approve?: unknown; note?: unknown; text?: unknown; ais?: unknown }
+    const { action, ...body } = (await request.json()) as { action?: string; userId?: unknown; characterId?: unknown; approve?: unknown; note?: unknown; text?: unknown; ais?: unknown; target?: unknown }
     // A guest who brings several heroes is asked about by hero.
     const characterId = typeof body.characterId === "string" ? body.characterId : undefined
     if (action === "sheet") {
@@ -65,6 +65,26 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
     if (action === "delete") {
       await convex.mutation(api.adventure.deleteAdventureCascade, { adventureId: adventure._id })
       return NextResponse.json({ deleted: true })
+    }
+    if (action === "reassignSeat") {
+      if (!characterId) return NextResponse.json({ error: "Choose a hero to reassign." }, { status: 400 })
+      const rawTarget = body.target as { kind?: unknown; userId?: unknown } | undefined
+      const target =
+        rawTarget?.kind === "host"
+          ? ({ kind: "host" } as const)
+          : rawTarget?.kind === "ai"
+            ? ({ kind: "ai" } as const)
+            : rawTarget?.kind === "guest" && typeof rawTarget.userId === "string" && rawTarget.userId.trim()
+              ? ({ kind: "guest", userId: rawTarget.userId.trim() } as const)
+              : null
+      if (!target) return NextResponse.json({ error: "Choose who plays this seat." }, { status: 400 })
+      const outcome = await reassignHostedSeat(adventure, device.userId, { characterId, target })
+      return NextResponse.json({ reassigned: true, ...outcome })
+    }
+    if (action === "passSeatToAi") {
+      if (!characterId) return NextResponse.json({ error: "Choose a hero to hand to AI." }, { status: 400 })
+      const outcome = await passHostedSeatToAi(adventure, device.userId, characterId)
+      return NextResponse.json({ reassigned: true, ...outcome })
     }
     if (action === "chat") {
       const text = typeof body.text === "string" ? body.text.trim() : ""

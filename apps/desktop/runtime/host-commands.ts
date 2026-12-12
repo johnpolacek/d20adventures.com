@@ -51,6 +51,25 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
   }),
   // The host removes a seated guest before the game starts, with an optional note for them.
   z.object({ kind: z.literal("hostRemove"), adventureId: id, userId: id, note: z.string().trim().max(300).optional(), token }),
+  // The host transfers a hero seat between Host, Guest user, and AI companion (lobby or mid-game).
+  z.object({
+    kind: z.literal("hostReassignSeat"),
+    adventureId: id,
+    characterId: z.string().min(1).max(200),
+    target: z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("host") }),
+      z.object({ kind: z.literal("ai") }),
+      z.object({ kind: z.literal("guest"), userId: id }),
+    ]),
+    token,
+  }),
+  // The host hands a hero seat (e.g. a disconnected guest's hero) directly to the AI companion.
+  z.object({
+    kind: z.literal("hostPassSeatToAi"),
+    adventureId: id,
+    characterId: z.string().min(1).max(200),
+    token,
+  }),
   // A guest's hero sheet, for one asking to join or one at the table. characterId names one of several.
   z.object({ kind: z.literal("hostSheet"), adventureId: id, userId: id, characterId: z.string().max(200).optional(), token }),
   // The host's answer to a guest asking for an open seat with a hero. A rejection may carry a note for the guest.
@@ -280,6 +299,31 @@ export async function hostCommand(
       case "hostRemove":
         await call(`/api/desktop/host/${command.adventureId}`, { action: "remove", userId: command.userId, note: command.note })
         return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
+      case "hostReassignSeat": {
+        await call(`/api/desktop/host/${command.adventureId}`, { action: "reassignSeat", characterId: command.characterId, target: command.target })
+        const state = (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState
+        if (
+          command.target.kind === "ai" &&
+          state.turn &&
+          selfRunning(state.turn.characters, { mode: state.turn.mode, spotlight: state.adventure.spotlight, scoped: true, reaction: state.turn.reaction, story: state.turn.story })
+        ) {
+          await call(`/api/desktop/host/${command.adventureId}/jobs`, { op: "queue", turnId: state.turn._id, kind: "continue" }).catch(() => {})
+          return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
+        }
+        return { state }
+      }
+      case "hostPassSeatToAi": {
+        await call(`/api/desktop/host/${command.adventureId}`, { action: "passSeatToAi", characterId: command.characterId })
+        const state = (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState
+        if (
+          state.turn &&
+          selfRunning(state.turn.characters, { mode: state.turn.mode, spotlight: state.adventure.spotlight, scoped: true, reaction: state.turn.reaction, story: state.turn.story })
+        ) {
+          await call(`/api/desktop/host/${command.adventureId}/jobs`, { op: "queue", turnId: state.turn._id, kind: "continue" }).catch(() => {})
+          return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
+        }
+        return { state }
+      }
       case "hostAnswer":
         await call(`/api/desktop/host/${command.adventureId}`, { action: "answer", userId: command.userId, characterId: command.characterId, approve: command.approve, note: command.note })
         return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }

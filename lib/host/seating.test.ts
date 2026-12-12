@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
   answerSeatRequest,
+  applySeatControlToTurnCharacters,
   broughtBy,
   guestSeat,
   guestSeats,
@@ -9,8 +10,10 @@ import {
   hostWaits,
   hostWatches,
   joinHeldSeat,
+  leaveSeatToAi,
   openLeft,
   openSeats,
+  reassignSeatOnAdventure,
   removeGuestFromTable,
   requestOpenSeat,
   seatHostAtStart,
@@ -218,4 +221,133 @@ test("requestOpenSeat, answerSeatRequest, and removeGuestFromTable enforce appro
     assert.equal(rejected.requests[0].status, "rejected")
     assert.equal(rejected.requests[0].note, "Too stealthy")
   }
+})
+
+test("reassignSeatOnAdventure transfers control between Host, Guest, and AI while tracking previousUserId and playerIds", () => {
+  const adv: SeatedAdventure = {
+    host: { userId: "host", seats, open: 1, removed: ["g2"] },
+    players: [
+      { userId: "host", characterId: "characters/host/thalbern.json" },
+      { userId: "g1", characterId: "characters/g1/branka.json" },
+    ],
+  }
+
+  // Unauthorized caller refused.
+  const denied = reassignSeatOnAdventure(adv, { hostUserId: "g1", characterId: "characters/g1/branka.json", target: { kind: "ai" } })
+  assert.deepEqual(denied, { ok: false, error: "You are not hosting this adventure" })
+
+  // Guest -> AI: host owns AI seat, previousUserId preserves g1, g1 drops out of active playerIds.
+  const toAi = reassignSeatOnAdventure(adv, { hostUserId: "host", characterId: "characters/g1/branka.json", target: { kind: "ai" } })
+  assert.equal(toAi.ok, true)
+  if (!toAi.ok) return
+  assert.equal(toAi.changed, true)
+  assert.deepEqual(toAi.next, { userId: "host", controlledBy: "ai" })
+  assert.deepEqual(toAi.playerIds, ["host"])
+  assert.equal(toAi.players[1].previousUserId, "g1")
+  assert.equal(toAi.players[1].characterId, "characters/g1/branka.json")
+
+  // AI -> previously removed Guest g2: restores g2 access and removes g2 from removed list.
+  const toG2 = reassignSeatOnAdventure(
+    { ...adv, players: toAi.players },
+    { hostUserId: "host", characterId: "branka", target: { kind: "guest", userId: "g2" } }
+  )
+  assert.equal(toG2.ok, true)
+  if (!toG2.ok) return
+  assert.deepEqual(toG2.next, { userId: "g2", controlledBy: undefined })
+  assert.deepEqual(toG2.playerIds, ["host", "g2"])
+  assert.deepEqual(toG2.removed, [])
+  assert.equal(toG2.players[1].previousUserId, undefined)
+
+  // Guest -> Host: host takes control, g2 drops from playerIds.
+  const toHost = reassignSeatOnAdventure(
+    { ...adv, players: toG2.players },
+    { hostUserId: "host", characterId: "characters/g1/branka.json", target: { kind: "host" } }
+  )
+  assert.equal(toHost.ok, true)
+  if (!toHost.ok) return
+  assert.deepEqual(toHost.next, { userId: "host", controlledBy: undefined })
+  assert.deepEqual(toHost.playerIds, ["host"])
+})
+
+test("leaveSeatToAi vacates guest seat(s) to AI and preserves previousUserId, while applySeatControlToTurnCharacters keeps hero state intact", () => {
+  const adv: SeatedAdventure = {
+    host: { userId: "host", seats },
+    players: [
+      { userId: "host", characterId: "characters/host/thalbern.json" },
+      { userId: "g1", characterId: "characters/g1/branka.json" },
+      { userId: "g1", characterId: "characters/g1/milos.json" },
+    ],
+  }
+
+  // Host cannot call leaveSeatToAi.
+  assert.equal(leaveSeatToAi(adv, { userId: "host" }).ok, false)
+
+  // Leaving one of two seats keeps g1 in playerIds for the remaining seat.
+  const leaveOne = leaveSeatToAi(adv, { userId: "g1", characterId: "characters/g1/branka.json" })
+  assert.equal(leaveOne.ok, true)
+  if (!leaveOne.ok) return
+  assert.deepEqual(leaveOne.vacated, [{ characterId: "characters/g1/branka.json", heroId: "branka" }])
+  assert.deepEqual(leaveOne.playerIds, ["host", "g1"])
+  assert.equal(leaveOne.players[1].controlledBy, "ai")
+  assert.equal(leaveOne.players[1].previousUserId, "g1")
+
+  // Leaving remaining seat removes g1 from playerIds.
+  const leaveRest = leaveSeatToAi({ ...adv, players: leaveOne.players }, { userId: "g1" })
+  assert.equal(leaveRest.ok, true)
+  if (!leaveRest.ok) return
+  assert.deepEqual(leaveRest.playerIds, ["host"])
+
+  // Applying control changes to turn characters preserves HP, position, initiative, and slot state.
+  const turnChars = [
+    {
+      id: "hero-custom-1",
+      type: "pc",
+      userId: "g1",
+      hitPoints: 14,
+      position: { x: 10, y: 15 },
+      initiative: 17,
+      hasReplied: true,
+      isComplete: false,
+      sheet: { level: 2 },
+    },
+    {
+      id: "bandit",
+      type: "npc",
+      hitPoints: 11,
+      initiative: 12,
+      hasReplied: false,
+      isComplete: false,
+    },
+  ]
+  const applied = applySeatControlToTurnCharacters(turnChars, [
+    {
+      characterId: "characters/g1/branka.json",
+      heroId: "branka",
+      turnCharacterId: "hero-custom-1",
+      userId: "host",
+      controlledBy: "ai",
+    },
+  ])
+  assert.deepEqual(applied.matchedIds, ["hero-custom-1"])
+  assert.equal(applied.characters[0].userId, "host")
+  assert.equal(applied.characters[0].controlledBy, "ai")
+  assert.equal(applied.characters[0].hitPoints, 14)
+  assert.deepEqual(applied.characters[0].position, { x: 10, y: 15 })
+  assert.equal(applied.characters[0].initiative, 17)
+  assert.equal(applied.characters[0].hasReplied, true)
+  assert.deepEqual(applied.characters[0].sheet, { level: 2 })
+
+  // Returning to human clears controlledBy without touching state.
+  const returned = applySeatControlToTurnCharacters(applied.characters, [
+    {
+      characterId: "characters/g1/branka.json",
+      heroId: "branka",
+      turnCharacterId: "hero-custom-1",
+      userId: "g1",
+      controlledBy: undefined,
+    },
+  ])
+  assert.equal(returned.characters[0].userId, "g1")
+  assert.equal("controlledBy" in returned.characters[0], false)
+  assert.equal(returned.characters[0].hitPoints, 14)
 })
