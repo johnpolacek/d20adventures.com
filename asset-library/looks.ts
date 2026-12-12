@@ -113,6 +113,25 @@ const SQUARE_DRESS: Pick<Look, "materials" | "atmosphere" | "edit" | "join"> = {
   ],
 }
 
+// The Dragonbone Inn's common room, which the night and the next morning share: the whole room, roof and all, and where
+// it is seen from. Its surfaces are the sets' own, alike in both. What the hour lights it with, its lamps, its sky and
+// its exposure, is each entry's.
+const DRAGONBONE_ROOM: { params: Record<string, string>; shots: Look["shots"] } = {
+  params: { paint: "0", isowhole: "1", bloom: "on" },
+  shots: {
+    // From inside the front door, low, looking up the hall to the hearth and the dragon's skull over it.
+    arrival: { iso: "53.9,-10.8,8.3,62", isoat: "-6.19,-0.5,2.5" },
+    // The common room from the stairs' corner, as its painting has it.
+    wide: { iso: "57.4,3.9,3,66", isoat: "2.08,2.287,1.745" },
+    // The hearth and the skull, from the room.
+    hearth: { iso: "59.9,-3.9,3,60", isoat: "-5.19,0.1,1.755" },
+    // The corner table under the windows, where the party talks.
+    table: { iso: "-137.4,11.6,3,72", isoat: "4.789,3.162,1.145" },
+    // From high in the corner, to see who stands where.
+    play: { iso: "51.8,18.5,8.19,62", isoat: "-0.5,-0.4,0.6" },
+  },
+}
+
 export const LOOKS: Record<string, Look> = {
   "realm-of-myr/kordavos-south-gate": {
     play: true,
@@ -582,11 +601,9 @@ export const LOOKS: Record<string, Look> = {
     // The whole room, roof and all, lit from within: no light from all round and no key from above, so the corners
     // stay black. A cool night comes in at the street windows and the door, where the hearth and lamps are amber.
     params: {
-      paint: "0",
-      isowhole: "1",
+      ...DRAGONBONE_ROOM.params,
       isolight: "1.6",
       isohaze: "0.06",
-      bloom: "on",
       // Three lamps beyond the room's own: a candle low on the dark corner's table, which lights the faces there and
       // leaves the walls and beams above them black, a warm one on the wall left of the hearth, so the shield there
       // shows, and the cool of the street windows over the corner table, held back from the glass so it throws no
@@ -604,17 +621,59 @@ export const LOOKS: Record<string, Look> = {
       sky: { horizon: "#1c2c50", mid: "#141e3c", zenith: "#080e22", gain: 0.6, clouds: 0.3, stars: 0.15, moon: 0 },
     },
     open: "arrival",
+    shots: DRAGONBONE_ROOM.shots,
+  },
+  // The same room the next morning (DRAGONBONE_ROOM), quiet: the hearth banked to coals, the candles out, and the low
+  // sun in at the street windows as its only key. No lamps and no shafts: the set's window beams were hard-edged cones,
+  // and the owner turns down pools and beams of light as spotlights. The fill is the sky's, cool and soft, so the
+  // corners go deep and stay readable, and the wood keeps its warmth where the sun falls.
+  "realm-of-myr/dragonbone-inn-morning": {
+    play: true,
+    params: {
+      ...DRAGONBONE_ROOM.params,
+      isolight: "1.95,0.42",
+      isosky: "c4d4ea",
+      // A dim neutral-warm fill before the hearth, so the banked firebox, its pot and grate and the chimney stones keep
+      // their form without the coals washing them red.
+      isolamps: "-4.5,1.4,-0.5,3,3.2,e0cdb6",
+      // A soft cool edge from the windows, so a dark coat stands off the wainscot.
+      figrim: "d8e4f4,0.2",
+    },
+    materials: {
+      // The night's lime plaster, which the dark let go brown, is pale by day, a shade under the sunlit floor, and its
+      // stains sit flatter.
+      plaster: { tint: "#8a7e70", relief: 0.5 },
+      // The boards warm where the sun finds them, not the grey of a floor seen by candle.
+      floor: { tint: "#ab937c" },
+      // The ceiling boards warm brown and matt, so the sky does not lie on them as a grey sheen. The light meets them
+      // edge-on from below, so each seam's worn arris (a flat lift, pale on dark wood) and its groove relief lit as a
+      // pale and a grey stripe per board: both all but off, the boards closer in tone, so the dark joint and the grain
+      // are what show.
+      ceiling: { tint: "#7a5a40", roughness: 1, wear: 0.1, relief: 0.02, variance: 0.12 },
+      // The door and the long table's board taken out of their raw orange into the room's wood.
+      door: { tint: "#7a7470" },
+      // The set's own painted boards on the tables, stools, bar, settle backs and wainscot, which keep their planks by
+      // day, brought down from orange and red. Their seams' worn arrises lit as pale lines on the dark wood, so wear is
+      // all but off and relief low: a plank reads by its dark joint. The oak's streaky painting is laid larger, a few
+      // streaks to a board, not a candy stripe.
+      oakBoard: { tint: "#9a8c84", variance: 0.08, wear: 0.15, relief: 0.04, size: [1.4, 2.8] },
+      oak: { tint: "#a08a7a", variance: 0.08, wear: 0.15, relief: 0.04, size: [1.4, 2.8] },
+      oakDark: { tint: "#82705f", variance: 0.08, wear: 0.15, relief: 0.04, size: [1.4, 2.8] },
+      panel: { tint: "#706660", relief: 0.03, wear: 0.1, variance: 0.12 },
+      // The settles' worn boards lifted, so their slats read.
+      settleWorn: { tint: "#b47c4c" },
+      // Panes of old glass that glow pale with the morning, with their leading and some tone, not holes on a white sky.
+      glass: { color: "#5c676c", opacity: 0.86, roughness: 0.5, emissive: "#9aa6ac", emissiveIntensity: 0.05 },
+      glassOut: { color: "#586368", opacity: 0.84, roughness: 0.5, emissive: "#96a2a8", emissiveIntensity: 0.05 },
+    },
+    // The light the room carries on its camera is the sky's, not a lamp's.
+    atmosphere: { fill: { color: "#dde6f2", intensity: 1.4 } },
+    open: "morning",
     shots: {
-      // From inside the front door, low, looking up the hall to the hearth and the dragon's skull over it.
-      arrival: { iso: "53.9,-10.8,8.3,62", isoat: "-6.19,-0.5,2.5" },
-      // The common room from the stairs' corner, as its painting has it.
-      wide: { iso: "57.4,3.9,3,66", isoat: "2.08,2.287,1.745" },
-      // The hearth and the skull, from the room.
-      hearth: { iso: "59.9,-3.9,3,60", isoat: "-5.19,0.1,1.755" },
-      // The corner table under the windows, where the party talks.
-      table: { iso: "-137.4,11.6,3,72", isoat: "4.789,3.162,1.145" },
-      // From high in the corner, to see who stands where.
-      play: { iso: "51.8,18.5,8.19,62", isoat: "-0.5,-0.4,0.6" },
+      ...DRAGONBONE_ROOM.shots,
+      // The set's own opening view, from the hearth's corner toward the front door: the party's table, the bar and
+      // the door Elara comes in by.
+      morning: { iso: "-138.6,4.1,9.09,56", isoat: "1,4.2,1.1" },
     },
   },
 }

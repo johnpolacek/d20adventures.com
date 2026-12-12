@@ -84,10 +84,10 @@ A set already given a look in an earlier encounter needs only its new figures. A
 
 ### 7. Morning at the Dragonbone
 
-- [ ] Played look for `dragonbone-inn-morning`
+- [x] Played look for `dragonbone-inn-morning`
 - [ ] Figure: Elara Antonov `elara`
 - Figures from earlier: Bram, An old farmer
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/morning-at-the-dragonbone&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/morning-at-the-dragonbone&look=play`
 
 ### 8. The Old Grand Library
 

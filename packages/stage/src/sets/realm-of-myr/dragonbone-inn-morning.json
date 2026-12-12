@@ -78,12 +78,12 @@
         {
           "at": [
             -6,
-            0.5,
+            0.3,
             -0.5
           ],
           "color": "#ff7030",
-          "intensity": 5,
-          "distance": 3.5
+          "intensity": 1.2,
+          "distance": 1.4
         },
         {
           "at": [
@@ -392,11 +392,15 @@
       "shade": true
     },
     "innEmber": {
-      "type": "plain",
-      "color": "#000000",
+      "type": "image",
+      "map": "/stage/textures/door-oak.jpg",
+      "size": [
+        0.6,
+        0.6
+      ],
+      "tint": "#3a302a",
       "roughness": 1,
-      "emissive": "#ff6a14",
-      "emissiveIntensity": 0.9
+      "glow": 0.2
     },
     "innAsh": {
       "type": "image",
@@ -423,17 +427,19 @@
       "shade": true
     },
     "innSoot": {
-      "type": "image",
-      "map": "/stage/textures/stone-field.jpg",
-      "size": [
-        0.6,
-        0.6
+      "type": "masonry",
+      "a": "#403429",
+      "b": "#4c4034",
+      "c": "#34302c",
+      "mortar": "#141009",
+      "block": [
+        0.42,
+        0.24
       ],
-      "tint": "#1c1612",
-      "roughness": 1,
-      "normal": "/stage/textures/stone-field-normal.jpg",
-      "relief": 1.5,
-      "shade": true
+      "joint": 0.04,
+      "relief": 0.2,
+      "grime": 1,
+      "roughness": 1
     },
     "innIron": {
       "type": "plain",
@@ -461,7 +467,7 @@
     "floor": {
       "type": "painted",
       "map": "/stage/textures/floor-worn.jpg",
-      "tint": "#cdb8a2",
+      "tint": "#8c7e76",
       "plank": [
         0.26,
         3.2
@@ -470,15 +476,17 @@
         0.6,
         1.8
       ],
-      "relief": 0.05,
-      "grime": 1,
-      "nails": 0.5,
-      "variance": 0.3
+      "relief": 0.03,
+      "grime": 1.3,
+      "nails": 0,
+      "variance": 0.7,
+      "wear": 1.8,
+      "roughness": 0.7
     },
     "timber": {
       "type": "painted",
       "map": "/stage/textures/timber-hold.jpg",
-      "tint": "#a08672",
+      "tint": "#574540",
       "plank": [
         0,
         40
@@ -488,13 +496,13 @@
         2.2
       ],
       "relief": 0.1,
-      "grime": 1.2,
+      "grime": 1.6,
       "variance": 0.25
     },
     "ceiling": {
       "type": "painted",
       "map": "/stage/textures/timber-hold.jpg",
-      "tint": "#6e5c50",
+      "tint": "#3e3028",
       "plank": [
         0.2,
         40
@@ -584,16 +592,16 @@
       "grime": 0.6
     },
     "plaster": {
-      "type": "rock",
-      "a": "#76685a",
-      "b": "#928270",
-      "moss": "#56483c",
-      "mossLight": "#6a5c4e",
-      "lichen": "#a29280",
-      "mossAmount": 0.3,
-      "lichenAmount": 0.2,
-      "relief": 0.2,
-      "scale": 1.4
+      "type": "image",
+      "map": "/stage/textures/plaster-lime.jpg",
+      "size": [
+        3,
+        3
+      ],
+      "tint": "#6c6256",
+      "roughness": 0.95,
+      "normal": "/stage/textures/plaster-lime-normal.jpg",
+      "relief": 0.8
     },
     "soot": {
       "type": "plain",
@@ -658,14 +666,13 @@
     },
     "settleGap": {
       "type": "plain",
-      "color": "#140c08",
+      "color": "#080504",
       "roughness": 1
     },
     "lead": {
-      "type": "metal",
-      "color": "#2a2826",
-      "roughness": 0.6,
-      "metalness": 0.4
+      "type": "plain",
+      "color": "#0e0d0c",
+      "roughness": 0.85
     },
     "candle": {
       "type": "plain",
@@ -706,10 +713,76 @@
       "opacity": 0.2,
       "roughness": 0.1
     },
-    "shaft": {
-      "type": "glow",
-      "color": "#ffe2b4",
-      "opacity": 0.07
+    "oakBoard": {
+      "type": "painted",
+      "map": "/stage/textures/door-oak.jpg",
+      "tint": "#d0b498",
+      "plank": [
+        0.2,
+        2.4
+      ],
+      "size": [
+        0.6,
+        1.8
+      ],
+      "relief": 0.1,
+      "grime": 0.9
+    },
+    "settle": {
+      "type": "image",
+      "map": "/stage/textures/veneer-oak.jpg",
+      "size": [
+        0.8,
+        0.8
+      ],
+      "tint": "#4a3424",
+      "roughness": 0.42
+    },
+    "settleWorn": {
+      "type": "image",
+      "map": "/stage/textures/wood-hewn.jpg",
+      "size": [
+        0.9,
+        1.4
+      ],
+      "tint": "#9a6236",
+      "roughness": 0.8,
+      "normal": "/stage/textures/wood-hewn-normal.jpg",
+      "relief": 0.9
+    },
+    "jugDark": {
+      "type": "image",
+      "map": "/stage/textures/plaster-lime.jpg",
+      "size": [
+        0.3,
+        0.3
+      ],
+      "tint": "#22150e",
+      "roughness": 0.9,
+      "normal": "/stage/textures/plaster-lime-normal.jpg",
+      "relief": 0.5
+    },
+    "innCauldron": {
+      "type": "image",
+      "map": "/stage/textures/plaster-lime.jpg",
+      "size": [
+        2.5,
+        2.5
+      ],
+      "tint": "#57504a",
+      "roughness": 0.6,
+      "metalness": 0.4
+    },
+    "wheelWood": {
+      "type": "metal",
+      "color": "#1c1612",
+      "roughness": 0.85,
+      "metalness": 0.85
+    },
+    "candleWax": {
+      "type": "plain",
+      "color": "#e2c898",
+      "roughness": 0.6
     }
   },
   "objects": [
@@ -1120,7 +1193,7 @@
       ],
       "size": [
         0.28,
-        0.3,
+        0.24,
         10
       ],
       "material": "timber"
@@ -1134,7 +1207,7 @@
       ],
       "size": [
         0.28,
-        0.3,
+        0.24,
         10
       ],
       "material": "timber"
@@ -1148,7 +1221,7 @@
       ],
       "size": [
         0.28,
-        0.3,
+        0.24,
         10
       ],
       "material": "timber"
@@ -1162,7 +1235,7 @@
       ],
       "size": [
         0.28,
-        0.3,
+        0.24,
         10
       ],
       "material": "timber"
@@ -1176,7 +1249,7 @@
       ],
       "size": [
         0.28,
-        0.3,
+        0.24,
         10
       ],
       "material": "timber"
@@ -1190,7 +1263,7 @@
       ],
       "size": [
         0.28,
-        0.3,
+        0.24,
         10
       ],
       "material": "timber"
@@ -1204,7 +1277,7 @@
       ],
       "size": [
         0.28,
-        0.3,
+        0.24,
         10
       ],
       "material": "timber"
@@ -1218,7 +1291,7 @@
       ],
       "size": [
         0.28,
-        0.3,
+        0.24,
         6.2
       ],
       "material": "timber"
@@ -1232,7 +1305,7 @@
       ],
       "size": [
         11.8,
-        0.14,
+        0.08,
         0.12
       ],
       "material": "timber"
@@ -1246,7 +1319,7 @@
       ],
       "size": [
         11.8,
-        0.14,
+        0.08,
         0.12
       ],
       "material": "timber"
@@ -1260,7 +1333,7 @@
       ],
       "size": [
         11.8,
-        0.14,
+        0.08,
         0.12
       ],
       "material": "timber"
@@ -1274,7 +1347,7 @@
       ],
       "size": [
         11.8,
-        0.14,
+        0.08,
         0.12
       ],
       "material": "timber"
@@ -1288,7 +1361,7 @@
       ],
       "size": [
         11.8,
-        0.14,
+        0.08,
         0.12
       ],
       "material": "timber"
@@ -1427,7 +1500,10 @@
       "depth": 0.9,
       "height": 3.5,
       "fire": "embers",
-      "wood": "right"
+      "wood": "right",
+      "materials": {
+        "pot": "innCauldron"
+      }
     },
     {
       "type": "dragonSkull",
@@ -1532,8 +1608,9 @@
       "setting": 8,
       "candle": true,
       "materials": {
-        "top": "oak",
-        "seat": "oakDark"
+        "pottery": "jugDark",
+        "seat": "oakDark",
+        "top": "oakBoard"
       }
     },
     {
@@ -1670,8 +1747,9 @@
       "back": 1.35,
       "materials": {
         "gap": "settleGap",
-        "top": "oak",
-        "seat": "oakDark"
+        "nail": "innIron",
+        "seat": "settleWorn",
+        "top": "oak"
       }
     },
     {
@@ -1686,8 +1764,9 @@
       "back": 1.35,
       "materials": {
         "gap": "settleGap",
-        "top": "oak",
-        "seat": "oakDark"
+        "nail": "innIron",
+        "seat": "settleWorn",
+        "top": "oak"
       }
     },
     {
@@ -1755,7 +1834,13 @@
       ],
       "radius": 0.55,
       "candles": 8,
-      "drop": 0.75
+      "drop": 0.75,
+      "materials": {
+        "candle": "candleWax",
+        "flame": "candleFlame",
+        "iron": "innIron",
+        "timber": "wheelWood"
+      }
     },
     {
       "type": "chandelier",
@@ -1767,7 +1852,13 @@
       ],
       "radius": 0.5,
       "candles": 7,
-      "drop": 0.75
+      "drop": 0.75,
+      "materials": {
+        "candle": "candleWax",
+        "flame": "candleFlame",
+        "iron": "innIron",
+        "timber": "wheelWood"
+      }
     },
     {
       "type": "table",
@@ -2560,74 +2651,6 @@
       ],
       "segments": 14,
       "material": "pewter"
-    },
-    {
-      "type": "beam",
-      "from": [
-        -5,
-        1.6,
-        5.05
-      ],
-      "to": [
-        -6.28,
-        0,
-        2.62
-      ],
-      "radius": 0.5,
-      "radiusTo": 0.62,
-      "segments": 12,
-      "material": "shaft"
-    },
-    {
-      "type": "beam",
-      "from": [
-        -2.4,
-        1.6,
-        5.05
-      ],
-      "to": [
-        -3.68,
-        0,
-        2.62
-      ],
-      "radius": 0.5,
-      "radiusTo": 0.62,
-      "segments": 12,
-      "material": "shaft"
-    },
-    {
-      "type": "beam",
-      "from": [
-        3.2,
-        1.6,
-        5.05
-      ],
-      "to": [
-        1.92,
-        0,
-        2.62
-      ],
-      "radius": 0.5,
-      "radiusTo": 0.62,
-      "segments": 12,
-      "material": "shaft"
-    },
-    {
-      "type": "beam",
-      "from": [
-        5.6,
-        1.6,
-        5.05
-      ],
-      "to": [
-        4.32,
-        0,
-        2.62
-      ],
-      "radius": 0.5,
-      "radiusTo": 0.62,
-      "segments": 12,
-      "material": "shaft"
     }
   ],
   "crowd": {
@@ -2862,17 +2885,5 @@
       "label": "The dark corner"
     }
   },
-  "life": {
-    "dust": {
-      "count": 260,
-      "box": [
-        -6.5,
-        0.2,
-        -1.5,
-        6.5,
-        3.2,
-        5
-      ]
-    }
-  }
+  "life": {}
 }
