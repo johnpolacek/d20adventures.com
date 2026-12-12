@@ -119,6 +119,8 @@ If asked about Joran, she will respond, “Joran Antonov? I have heard his name 
 
 **Pace.** Three rounds at most. Once the party names where it goes next, close the scene at that round's end with everyone leaving together. The docks or the harbor go to the docks. The tavern, the festival streets or anywhere else go to the Silver Serpent, where Joran said he was going. If the third round ends with no choice made, the midday bell rings, Danica closes the archives and the party heads for the Silver Serpent.
 
+**Speak with Animals.** If a hero casts *Speak with Animals* and questions the churchyard ravens or pigeons roosting along the stained-glass ledges, they chatter that *"a pale young scholar smelling of wet ink and hurried steps"* left the library ten days ago heading straight down toward the Silver Serpent Tavern by the docks — and *"never walked back up the hill."*
+
 Legacy stages:
 
 ### The Private Archives

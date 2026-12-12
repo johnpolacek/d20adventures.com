@@ -102,6 +102,10 @@ Before the caravan moves on, Dmitri presses a Potion of Healing on the party, a 
 
 **Secret.** A hero who searches behind the mossy stones of the wayside shrine (Perception or Investigation DC 14) discovers a hidden traveler's hollow containing 5 gp in old silver marks and a scratched charcoal note: *"Watch the river forks before dawn — Blackthorn pays in lead."*
 
+**Speak with Animals.** If a hero casts *Speak with Animals* and talks to Dmitri's harness horses or the finches hopping along the shrine wall, the horses snort that a tarpaulin-draped dray smelling of river mud and iron chains rumbled past them toward Kordavos's western docks before sunup, while the finches chirp excitedly that *"a worried traveler in a grey cloak"* hid bright coins and a scratched slate beneath the loose mossy flagstone behind the spring.
+
+**Speak with Dead.** Beside the wayside spring stands a weathered stone cairn marking an old frontier courier's grave. If a hero casts *Speak with Dead* over the mossy bones beneath the shrine marker, the faint voice gives up to five terse warnings: *"House Blackthorn buys old stones and leaves no witnesses"*, *"Watch the river forks before sunrise"*, *"Ask at the Dragonbone Inn for honest ears"*, and *"Hold your coin tight in the Lower Districts."*
+
 ## Transitions
 
 - To [[encounter:the-fortune-teller]] when the heroes walk on toward Kordavos, or when the third round ends. The caravan rolls on ahead, and the heroes go on up the road.

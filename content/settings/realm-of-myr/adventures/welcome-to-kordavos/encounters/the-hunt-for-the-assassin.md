@@ -84,6 +84,8 @@ Eamon steps forward, his fingers weaving through the air. The sound of his voice
 
 The warded seal fades, leaving the grate unprotected. Eamon glances at the party, his expression tense. "It’s done. But be warned: the Cowl likely felt the seal break. They know we're coming."
 
+**Speak with Animals.** If a hero casts *Speak with Animals* and questions the garden owls or Blackthorn hounds whining by the yew hedge, they report that *"the bitter green poison scent plunged straight down the iron grate"* and add that *"four more hooded scents hurried below before the bell, hauling heavy casks that smell of black powder and pitch"* — warning the party of the explosives waiting in the Powder Chamber.
+
 ## Transitions
 
 - To [[encounter:into-the-catacombs]] when the party descends the stairs into the darkness.

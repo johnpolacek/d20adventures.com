@@ -82,6 +82,8 @@ Regardless of who the adventurers talk to, everyone in the establishment will be
 
 **Leaving.** Once the party has the Silverhand lead or has given up on the room, close the scene at that round's end. If they have no lead by the end of the third round, a dockworker tells them to ask Loric at the docks.
 
+**Speak with Animals.** If a hero casts *Speak with Animals* and questions the wharf rats scuttling under the tavern floorboards, they squeak for a crust of bread that *"the man with the cold silver hand"* met a nervous ink-smelling youth at the back booth, and that *"the whistling foreman on the quay"* watched men haul a chained stone box into Shed Fourteen.
+
 Legacy stages:
 
 ### The Bartender

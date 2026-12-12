@@ -50,6 +50,10 @@ As Eamon speaks, the temperature drops further. The air grows thick with a super
 
 Detect Magic, a divine sense or a DC 15 Religion check shows a cold, old death under the dust before anything rises. It changes nothing. Then three Ancient Undead rise from the dust and attack. If the seal was broken badly at the sealed door, they have surprise. Astrid and Eamon each take a turn every round of the fight and roll their attacks. Astrid fights with her sword. Eamon casts Fire Bolt or Burning Hands. Once the undead fall, the way to the archway is clear. The archway holds no trap or ward.
 
+**Speak with Animals.** If a hero casts *Speak with Animals* and listens to the cave bats clinging to the shadowed vault overhead, they squeak in frantic bursts that *"cold bone-walkers sleep under the grey dust waiting to rise"* — warning the party in time to negate Surprise even if the ley-line seal rang out.
+
+**Speak with Dead.** After the undead are put down, if a hero casts *Speak with Dead* on the intact skull of an Ancient Undead warden, it rasps up to five ancient fragments: *"We kept the Key of Ilmarin for the First Clans"*, *"The iron door was sealed when Verodyn fell"*, and *"A living voice bearing the Key slipped past us into the star-hall ahead."* It does not know Joran's name.
+
 ## Transitions
 
 - To [[encounter:forgotten-temple]] when the players investigate the archway or follow the scuff marks.

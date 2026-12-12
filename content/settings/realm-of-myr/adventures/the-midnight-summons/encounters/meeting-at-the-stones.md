@@ -58,6 +58,10 @@ If she found Thalbern hurt on the trail, she has already checked his wounds and 
 
 **Secret.** If Thalbern searches the mossy base of the central standing stone or the river slope (Investigation or Perception DC 14), he discovers fresh boot-drag furrows leading down to the water and a snapped silver leaf-clasp of Faelendarian make caught in the roots — proof that the relic thieves passed directly beneath the stones before Wollandora arrived. Shown the clasp, Wollandora goes quiet and confirms its crest belongs to an elven envoy house of Faelendar.
 
+**Speak with Animals.** If Thalbern casts *Speak with Animals* and questions the owls or red squirrels watching from the boughs over the stones, they chatter that *"two quiet long-ears"* slid a heavy humming box down the mud slope to the moored riverboat before moonrise and snagged a bright silver leaf on the roots — guiding him straight to the snapped clasp and confirming Wollandora's fear of betrayal from within Faelendar.
+
+**Speak with Dead.** Half-buried under moss at the edge of the stone circle lies the weathered cairn of an ancient Valkaran oath-watcher. If Thalbern casts *Speak with Dead* on the dry skull beneath the stones, it whispers up to five terse, hollow answers: *"Six clans swore upon the stone of Verodyn"*, *"The forest folk vowed to keep it until the North wakes"*, *"A silver leaf broke the seal tonight"*, and *"Watch the quiet fork three miles above the city before dawn."*
+
 ## Transitions
 
 - To [[encounter:preparing-for-the-city]] when Thalbern accepts the mission

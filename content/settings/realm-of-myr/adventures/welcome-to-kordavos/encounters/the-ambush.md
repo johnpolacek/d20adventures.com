@@ -58,6 +58,10 @@ Bram lets the party rummage through a trunk of "forgotten" costumes in the inn's
 
 **Pace.** The voice speaks, the party walks to the inn and Bram shows them the trunk. Once they have taken their costumes, the night passes and they set out for the ball, by the end of the third round at the latest.
 
+**Speak with Animals.** If a hero casts *Speak with Animals* and questions the startled rooftop crows after the shadows melt away, the birds caw that *"the hooded archers smelled of sulfur and damp catacomb stone, and scattered upward toward the high hill"* — confirming the threat's connection to old tunnels without giving a trail to follow tonight.
+
+**Speak with Dead.** If a hero somehow downs one of the rooftop archers before they vanish and casts *Speak with Dead*, the corpse rasps only what its rank knew: *"Orders from the Cowl: frighten the outsiders off before the Blackthorn ball"* and *"The tunnel wards hold beneath the high quarter."* It names no leader.
+
 ## Transitions
 
 - To [[encounter:entry-to-the-ball]] when the adventurers have rested at the inn and found their costumes and masks, and head to the Blackthorn Mansion on the final night of the festival, by the end of the third round at the latest.

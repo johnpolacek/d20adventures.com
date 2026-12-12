@@ -32,6 +32,8 @@ The Owlbear attacks. A hard Animal Handling check, DC 20, lets Thalbern move pas
 
 **Speak with Animals.** Under *Speak with Animals*, the Owlbear roars in simple, agitated bursts: *"Too many two-legs tonight! Lanterns and heavy stone down by the water! Drop food and back off!"* Offering rations or backing away slowly while speaking to it lowers the pacify check to Persuasion or Animal Handling DC 12, letting Thalbern pass without further bloodshed.
 
+**Speak with Dead.** If Thalbern slays the Owlbear and casts *Speak with Dead* on its remains, its hoarse spirit echoes only the disturbance that drove it onto the trail: *"Loud two-legs by the black water... lanterns, iron chains, and a humming stone dragged down the river bend."*
+
 ## Transitions
 
 - To [[encounter:meeting-at-the-stones]] when Thalbern defeats the Owlbear, manages to evade it, successfully uses Animal Handling to pacify and move past it, or successfully rolls any other way to move past it.

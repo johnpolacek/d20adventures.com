@@ -116,6 +116,10 @@ Kazimir wishes to avoid any direct confrontation with the Covenant. His instinct
 
 **Ending the meeting.** Once the party has asked its questions, and by the end of the fourth round at the latest, Silverhand ends it once: "We're done. Varchk, see them out." Varchk walks them to the door, and the night air takes them back toward the inn.
 
+**Speak with Animals.** If a hero casts *Speak with Animals* and listens to the wharf rats hiding beneath the contraband crates, they squeak that *"two armed blades crouch behind the stacks waiting for a nod"*, and that *"the quiet lockpick named Lev smelled of old parchment and tallow before he ran off with the dark iron key."*
+
+**Speak with Dead.** If any of Silverhand's thugs fell outside in *The Hideout* and a hero casts *Speak with Dead* on the corpse, it gives up to five hollow answers from what it knew in life: *"Kazimir Raskov wears the silver hand"*, *"the new hand called Lev vanished with the iron key off the quay"*, *"the Cowl has eyes in every lane"*, and *"the boss is packing to leave Kordavos."* It never knew Lev's true name.
+
 ## Transitions
 
 - To [[encounter:the-ambush]] when Silverhand ends the meeting and the party leaves the hideout, by the end of the fourth round at the latest.

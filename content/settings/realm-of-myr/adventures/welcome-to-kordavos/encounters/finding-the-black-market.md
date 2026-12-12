@@ -66,6 +66,8 @@ Alternatively, they may decide to approach one of the locals—a suspicious merc
 
 Move on once the party has found the symbols or a local's directions, at the latest at the end of the third round, when a hero spots the snake-and-moon mark on their own.
 
+**Speak with Animals.** If a hero casts *Speak with Animals* and offers a scrap of rations to the alley cats or gutter rats watching the lane, they eagerly lead the party straight to the chalked snake-and-crescent-moon marks under the archway and whisper the word they hear spoken at the planked door all night: *"The moon keeps no ledger."*
+
 ## Transitions
 
 - To [[encounter:the-entrance-to-the-black-market]] when the party follows the symbols or a local's directions to the hidden doorway, or the third round has ended.

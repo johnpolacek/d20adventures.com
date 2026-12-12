@@ -59,6 +59,10 @@ A reading costs a silver piece. She reads each hero who sits down on their own, 
 
 A hero who does not want a reading may simply listen, or talk with the others while she reads.
 
+**Speak with Animals.** If a hero casts *Speak with Animals* and questions the ravens in the Great Tree's boughs or Borina's drowsy pack mule, they report that *"three marks a head buys the south gate, and the scarred watch sergeant remembers every name"*, and add that *"two silent travelers in undyed grey hoods"* hurried past the crossing before noon without stopping for a reading, studying every caravan bound for the Festival.
+
+**Speak with Dead.** Half-buried among the gnarled roots behind the Great Tree lies an unmarked mossy skull of an old road-courier. If a hero casts *Speak with Dead* on the remains, it whispers up to five spare answers: *"Carried Drakovan ledgers before they took the Blackthorn name"*, *"The old families hid their oaths beneath Kordavos"*, *"Never trust sealed crates off the Mordava"*, and *"The dwarf woman's cards never lie, though she knows not what they mean."*
+
 ## Transitions
 
 - To [[encounter:the-gates-ahead]] when After the players have their fortune read or if they decide not to have their fortune read.

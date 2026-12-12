@@ -52,6 +52,8 @@ Poppen and Thalbern hide in different places and do not know of each other. Popp
 
 Aelar and his guard are here only to trade the crate. A quarrel inside Silas's crew is none of theirs: they step back with hands near their weapons, wait to be paid, and strike only if struck. Once Silas hands over the payment they leave the boat, go up the bank trail into the woods and do not come back. They take no side in anything that happens after.
 
+**Speak with Animals.** If a hero casts *Speak with Animals* during the commotion, the darting bank rats and startled marsh birds chatter that *"the spear-elf is searching the brush by the gangway"*, warn whether *"another quiet two-legs"* is still crouching in the opposite thicket (without naming them), and hiss that *"the lean shadow-man keeps the black tube tight in his coat."*
+
 ## Transitions
 
 - To [[encounter:the-transaction]] when If whoever caused the disturbance successfully hides, then the transaction will proceed as Silas will be eager to have the matter concluded, even if he has to skip Lyra's verification.

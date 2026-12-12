@@ -156,6 +156,8 @@ The heroes take lodging for the night here. They can talk over the festival and 
 - **Doors (`frontDoor`, `backroomDoor`, `kitchen`, `stairs`):** The front door opens onto the evening street; the backroom doorway east of the bar leads to a dim private table Bram lets out for quiet talk; the kitchen doorway is staff-only; the stairs lead up to the guest rooms.
 - **Watchers by the bar (`bar`):** If a hero notices or approaches the scarred dockworker and spectacled scholar leaning near the bar early, they raise a mug and wait for a quiet moment to step over (`an-unsolicited-opportunity`).
 
+**Speak with Animals.** If a hero casts *Speak with Animals* and speaks with the inn's hearth cat or kitchen mice, they purr that *"the scarred dockhand and the ink-smelling scholar by the bar"* have been waiting all evening for capable newcomers to offer a quiet job, while *"the hooded folk in the dark corner smell of river tar and silver — better left alone."*
+
 ## Transitions
 
 - To [[encounter:an-unsolicited-opportunity]] when the first round ends. The dockworker and the scholar come over to the heroes' table.

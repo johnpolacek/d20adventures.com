@@ -41,6 +41,10 @@ Lyra knows the crate holds something powerfully enchanted, that the two men mean
 
 Kordavos is three miles through the forest by the bank trail, and the Harvest Festival crowds will hide them. Continue this encounter until the heroes decide what to do next.
 
+**Speak with Animals.** If a hero casts *Speak with Animals* and questions the river otters, marsh frogs, or bank owls watching the water, they report that the tug floated straight down the quiet fork toward Kordavos's western docks — where a pale elven ship lies moored — while the two quiet elves slipped away north along the bank trail without leaving an ambush behind.
+
+**Speak with Dead.** If Silas or Reinhard fell on the pier or bank before the boat cast off and a hero casts *Speak with Dead* on the corpse, it gives up to five terse, hollow answers: Silas names *"Warehouse 14 on Kordavos quay"* and *"House Blackthorn"*; Reinhard confirms *"Silas carried the Lady's orders — no witnesses aboard."*
+
 ## Transitions
 
 - To [[encounter:return-to-the-city]] when the heroes set out for the city or Kordavos, or follow the boat downstream.
