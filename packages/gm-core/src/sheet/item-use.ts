@@ -242,7 +242,11 @@ export function itemUseProblems(sheet: Sheet): string[] {
         (found.item.uses ?? []).some((use) => use.spell === key || use.label === key || (!use.spell && !use.label && key === owned.id)) ||
         (owned.id === "rod-of-absorption" && (key === "absorbed" || key === "stored")) ||
         (owned.id === "robe-of-stars" && key === "stars") ||
-        (owned.id === "ring-of-x-ray-vision" && key === "xray")
+        (owned.id === "ring-of-x-ray-vision" && key === "xray") ||
+        (owned.id === "dust-of-dryness" && key === "pinches") ||
+        (owned.id === "helm-of-brilliance" && (key === "diamonds" || key === "rubies" || key === "fire-opals" || key === "opals")) ||
+        (owned.id === "necklace-of-fireballs" && key === "beads") ||
+        (STAT_BOOK_ABILITY[owned.id] !== undefined && key === "studied")
       if (!valid) problems.push(`${name} has no use of "${key}" to spend`)
     }
   }
@@ -526,6 +530,44 @@ export const ACTIVATED_ITEM_SPECS: Readonly<Record<string, ItemActivationSpec>> 
   "robe-of-scintillating-colors": { action: "action", cost: "charges", charges: 1, targeted: "creature", label: "run" },
   "robe-of-stars": { action: "action", cost: "at-will", targeted: "creature", modes: ["star", "astral"], label: "run" },
   "scarab-of-protection": { action: "reaction", cost: "charges", charges: 1, targeted: "self", label: "run" },
+  "bead-of-force": { action: "action", cost: "consumable", targeted: "creature", label: "run" },
+  "bead-of-nourishment": { action: "action", cost: "consumable", targeted: "self", label: "run" },
+  "decanter-of-endless-water": { action: "action", cost: "at-will", targeted: "creature", modes: ["splash", "fountain", "geyser"], label: "run" },
+  "dust-of-disappearance": { action: "action", cost: "consumable", targeted: "self", label: "run" },
+  "dust-of-dryness": { action: "action", cost: "at-will", targeted: "creature", modes: ["water", "pellet", "elemental"], label: "run" },
+  "dust-of-sneezing-and-choking": { action: "action", cost: "consumable", targeted: "self", label: "run" },
+  "gem-of-brightness": { action: "action", cost: "at-will", targeted: "creature", modes: ["light", "beam", "cone"], label: "run" },
+  "gem-of-seeing": { action: "action", cost: "charges", charges: 1, targeted: "self", label: "run" },
+  "helm-of-brilliance": {
+    action: "action",
+    cost: "at-will",
+    targeted: "creature",
+    modes: ["flames", "diamond-light", "daylight", "fireball", "prismatic-spray", "wall-of-fire", "explode"],
+    label: "run",
+  },
+  "horn-of-blasting": { action: "action", cost: "at-will", targeted: "creature", modes: ["blast", "crystal"], label: "run" },
+  "iron-bands": { action: "action", cost: "at-will", targeted: "creature", modes: ["throw", "release", "break"], label: "run" },
+  "necklace-of-fireballs": { action: "action", cost: "at-will", targeted: "creature", label: "run" },
+  "pearl-of-power": { action: "action", cost: "use", useKey: "pearl-of-power", targeted: "self", label: "run" },
+  "pipes-of-haunting": { action: "action", cost: "charges", charges: 1, targeted: "creature", label: "run" },
+  "rope-of-entanglement": { action: "action", cost: "at-will", targeted: "creature", modes: ["entangle", "release", "escape"], label: "run" },
+  "talisman-of-pure-good": { action: "action", cost: "at-will", targeted: "creature", modes: ["rebuke", "touch"], label: "run" },
+  "talisman-of-ultimate-evil": { action: "action", cost: "at-will", targeted: "creature", modes: ["end", "touch"], label: "run" },
+  "manual-of-bodily-health": { action: "long", cost: "at-will", targeted: "self", label: "run" },
+  "manual-of-gainful-exercise": { action: "long", cost: "at-will", targeted: "self", label: "run" },
+  "manual-of-quickness-of-action": { action: "long", cost: "at-will", targeted: "self", label: "run" },
+  "tome-of-clear-thought": { action: "long", cost: "at-will", targeted: "self", label: "run" },
+  "tome-of-leadership-and-influence": { action: "long", cost: "at-will", targeted: "self", label: "run" },
+  "tome-of-understanding": { action: "long", cost: "at-will", targeted: "self", label: "run" },
+}
+
+export const STAT_BOOK_ABILITY: Readonly<Record<string, AbilityId>> = {
+  "manual-of-bodily-health": "con",
+  "manual-of-gainful-exercise": "str",
+  "manual-of-quickness-of-action": "dex",
+  "tome-of-clear-thought": "int",
+  "tome-of-leadership-and-influence": "cha",
+  "tome-of-understanding": "wis",
 }
 
 export type ItemActivation = {

@@ -878,6 +878,9 @@ export function landBlow<T extends Target>(
       slayerExtra.push({ name: magicWeapon.name, damage: { dice: "3d6", type: "piercing" } })
     }
   }
+  if (args.attacker.spellEffects?.some((e) => e.spell === "item:helm-of-brilliance:flames") && attack.id !== "unarmed-strike") {
+    slayerExtra.push({ name: "Helm of Brilliance", damage: { dice: "1d6", type: "fire" } })
+  }
   let nat20TempHpAmount = 0
   let nat20Exhaustion = 0
   let nat20Decapitate = false

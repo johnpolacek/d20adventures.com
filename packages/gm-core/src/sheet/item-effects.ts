@@ -530,6 +530,10 @@ export function effectsOf(owned: OwnedItem): GatedItemEffect[] {
   if (found.item.id === "armor-of-vulnerability" && owned.damageType && BPS.includes(owned.damageType)) {
     extra.push({ kind: "vulnerability", types: BPS.filter((t) => t !== owned.damageType) })
   }
+  // Helm of Brilliance: Ruby Resistance gives Fire Resistance while at least one ruby remains.
+  if (found.item.id === "helm-of-brilliance" && (owned.used?.rubies ?? 0) < 20) {
+    extra.push({ kind: "resistance", types: ["fire"] })
+  }
   return [
     ...readItem(found.item).effects.flatMap((effect): GatedItemEffect[] => {
       if (effect.kind === "score" && effect.score === "variant") return found.variant?.strength ? [{ ...effect, score: found.variant.strength }] : []
@@ -642,6 +646,15 @@ export const itemConditionImmunities = (sheet: Sheet): ConditionId[] => kinds(sh
 
 /** The senses the hero's items give, each with how far it lengthens one the hero already has. */
 export const itemSenses = (sheet: Sheet) => kinds(sheet, "sense").map(({ effect }) => effect)
+
+/** Temporary senses granted by activated magic items (Gem of Seeing: Truesight 120 ft). */
+export function itemActiveSenses(character: { spellEffects?: readonly SpellEffect[] } | undefined): { type: "truesight" | "darkvision" | "blindsight" | "tremorsense"; range: number }[] {
+  const out: { type: "truesight" | "darkvision" | "blindsight" | "tremorsense"; range: number }[] = []
+  if (character?.spellEffects?.some((e) => e.spell === "item:gem-of-seeing:truesight")) {
+    out.push({ type: "truesight", range: 120 })
+  }
+  return out
+}
 
 /**
  * The hero's walking Speed with their items: raised to the most any item gives unless it is higher, and with no slowing

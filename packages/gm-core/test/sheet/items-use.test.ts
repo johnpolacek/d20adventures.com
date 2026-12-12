@@ -130,7 +130,7 @@ test("a Circlet of Blasting casts Scorching Ray once a dawn at its own +5", () =
   assert.deepEqual(longRest(used, { roll: falls() }).character.sheet?.items, [{ id: "circlet-of-blasting" }])
 })
 
-test("of the 97 items with charges, uses or spells, 58 run in full", () => {
+test("of the 97 items with charges, uses or spells, 66 run in full", () => {
   const counted = magicItems.filter((item) => item.charges || item.uses || item.spells || item.variants?.some((variant) => variant.charges || variant.spells))
   assert.equal(counted.length, 97)
   assert.deepEqual(
@@ -147,11 +147,17 @@ test("of the 97 items with charges, uses or spells, 58 run in full", () => {
       "dagger-of-venom",
       "dragon-scale-mail",
       "eyes-of-charming",
+      "gem-of-brightness",
+      "gem-of-seeing",
       "hammer-of-thunderbolts",
+      "helm-of-brilliance",
+      "iron-bands",
       "javelin-of-lightning",
       "mace-of-terror",
       "nine-lives-stealer",
+      "pearl-of-power",
       "periapt-of-health",
+      "pipes-of-haunting",
       "plate-armor-of-etherealness",
       "potion-of-animal-friendship",
       "quarterstaff-of-the-acrobat",
@@ -159,6 +165,7 @@ test("of the 97 items with charges, uses or spells, 58 run in full", () => {
       "ring-of-jumping",
       "ring-of-shooting-stars",
       "ring-of-the-ram",
+      "ring-of-water-walking",
       "robe-of-scintillating-colors",
       "robe-of-stars",
       "rod-of-alertness",
@@ -178,6 +185,8 @@ test("of the 97 items with charges, uses or spells, 58 run in full", () => {
       "staff-of-the-woodlands",
       "staff-of-thunder-and-lightning",
       "staff-of-withering",
+      "talisman-of-pure-good",
+      "talisman-of-ultimate-evil",
       "thunderous-greatclub",
       "trident-of-fish-command",
       "wand-of-binding",
