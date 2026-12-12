@@ -155,7 +155,7 @@ test("the sheet and the game master are told the items", () => {
   assert.match(words[2], /^Bag of Holding\. The game does not run it, so it changes no number\. Its text: "This bag has an interior space/)
 })
 
-test("of the 258 magic items, 26 with typed bonuses run in full", () => {
+test("of the 258 magic items, 31 with typed bonuses run in full", () => {
   assert.equal(magicItems.length, 258)
   assert.deepEqual(
     magicItems.filter((item) => itemLabel(item) === "run" && (item.bonuses || item.variants?.some((variant) => variant.bonuses))).map((item) => item.id),
@@ -166,11 +166,15 @@ test("of the 258 magic items, 26 with typed bonuses run in full", () => {
       "cloak-of-protection",
       "dagger-of-venom",
       "defender",
+      "demon-armor",
+      "dragon-scale-mail",
       "dragon-slayer",
+      "dwarven-plate",
       "dwarven-thrower",
       "elven-chain",
       "energy-bow",
       "giant-slayer",
+      "glamoured-studded-leather",
       "gloves-of-thievery",
       "hammer-of-thunderbolts",
       "holy-avenger",
@@ -181,6 +185,7 @@ test("of the 258 magic items, 26 with typed bonuses run in full", () => {
       "robe-of-the-archmagi",
       "scimitar-of-speed",
       "shield-1-2-or-3",
+      "shield-of-the-cavalier",
       "stone-of-good-luck-luckstone",
       "sun-blade",
       "vorpal-sword",

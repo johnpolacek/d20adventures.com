@@ -726,5 +726,102 @@ export function activateItem<T extends Featured = Featured>(args: ActivateItemAr
     }
   }
 
+  if (owned.id === "animated-shield") {
+    const active = actor.spellEffects?.some((e) => e.spell === "item:animated-shield:active")
+    const prevTurns = ((actor as { turnEffects?: readonly { id: string; by: string; turns: number }[] }).turnEffects ?? []).filter((e) => e.id !== "ac-mod:+2")
+    if (active) {
+      const nextActor: T = {
+        ...actor,
+        spellEffects: (actor.spellEffects ?? []).filter((e) => e.spell !== "item:animated-shield:active"),
+        ...(prevTurns.length ? { turnEffects: prevTurns } : {}),
+      } as T
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+        facts: [`${actor.name} ends ${name}'s animation, catching the Shield.`],
+      }
+    }
+    const nextActor: T = withSpellEffect(
+      { ...actor, ...(!sheet.shield ? { turnEffects: [...prevTurns, { id: "ac-mod:+2", by: actor.id, turns: 10 }] } : {}) } as T,
+      { spell: "item:animated-shield:active", by: actor.id, turns: 10 }
+    )
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [`${actor.name} animates ${name}; it hovers in their space for 1 minute, granting Shield protection hands-free.`],
+    }
+  }
+
+  if (owned.id === "armor-of-invulnerability") {
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const nextActor: T = withSpellEffect({ ...actor, sheet: paid.sheet }, { spell: "item:armor-of-invulnerability", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [...paid.facts, `${actor.name} activates ${name}'s Metal Shell, gaining Immunity to Bludgeoning, Piercing, and Slashing damage for 10 minutes.`],
+    }
+  }
+
+  if (owned.id === "arrow-catching-shield") {
+    return {
+      characters,
+      facts: [`${actor.name} raises ${name} as a Reaction to become the target of the ranged attack aimed within 5 feet.`],
+    }
+  }
+
+  if (owned.id === "dragon-scale-mail") {
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const nextActor: T = { ...actor, sheet: paid.sheet }
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [...paid.facts, `${actor.name} focuses their senses through ${name}, discerning the distance and direction to the closest dragon of that type within 30 miles.`],
+    }
+  }
+
+  if (owned.id === "dwarven-plate") {
+    return {
+      characters,
+      facts: [`${actor.name} braces in ${name} as a Reaction, reducing forced movement along the ground by up to 10 feet.`],
+    }
+  }
+
+  if (owned.id === "glamoured-studded-leather") {
+    const disguised = actor.spellEffects?.some((e) => e.spell === "item:glamoured-studded-leather:disguised")
+    const nextActor: T = disguised
+      ? ({ ...actor, spellEffects: (actor.spellEffects ?? []).filter((e) => e.spell !== "item:glamoured-studded-leather:disguised") } as T)
+      : withSpellEffect(actor, { spell: "item:glamoured-studded-leather:disguised", by: actor.id, ...(args.mode ? { choice: args.mode } : {}) })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [`${actor.name} reshapes the illusory appearance of ${name}${args.mode ? ` to look like ${args.mode}` : ""}.`],
+    }
+  }
+
+  if (owned.id === "plate-armor-of-etherealness") {
+    const active = actor.spellEffects?.some((e) => e.spell === "etherealness" && e.away)
+    if (active) {
+      const nextActor: T = { ...actor, spellEffects: (actor.spellEffects ?? []).filter((e) => e.spell !== "etherealness") } as T
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+        facts: [`${actor.name} repeats the command word on ${name}, ending Etherealness and returning to the Material Plane.`],
+      }
+    }
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const nextActor: T = withSpellEffect({ ...actor, sheet: paid.sheet }, { spell: "etherealness", by: actor.id, away: true })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [...paid.facts, `${actor.name} activates ${name} and steps into the Border Ethereal (Etherealness).`],
+    }
+  }
+
+  if (owned.id === "shield-of-the-cavalier") {
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const nextActor: T = withSpellEffect({ ...actor, sheet: paid.sheet }, { spell: "item:shield-of-the-cavalier:field", by: actor.id, turns: 10 })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [...paid.facts, `${actor.name} raises ${name}'s Protective Field as a Reaction (5-ft immobile Emanation blocking the triggering attack/AoE, Concentration up to 1 minute).`],
+    }
+  }
+
   return { characters, facts: [], problem: `No activation handler for ${name}.` }
 }

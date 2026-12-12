@@ -460,6 +460,14 @@ export const ACTIVATED_ITEM_SPECS: Readonly<Record<string, ItemActivationSpec>> 
   "energy-bow": { action: "action", cost: "at-will", targeted: "creature", modes: ["restraint", "transport"], label: "run" },
   "hammer-of-thunderbolts": { action: "action", cost: "charges", charges: 1, targeted: "creature", label: "run" },
   "luck-blade": { action: "reaction", cost: "use", useKey: "Luck", targeted: "self", label: "partly run" },
+  "animated-shield": { action: "bonus-action", cost: "at-will", targeted: "self", label: "run" },
+  "armor-of-invulnerability": { action: "action", cost: "use", useKey: "Metal Shell", targeted: "self", label: "run" },
+  "arrow-catching-shield": { action: "reaction", cost: "at-will", targeted: "creature", label: "run" },
+  "dragon-scale-mail": { action: "action", cost: "use", useKey: "focus your senses", targeted: "self", label: "run" },
+  "dwarven-plate": { action: "reaction", cost: "at-will", targeted: "self", label: "run" },
+  "glamoured-studded-leather": { action: "bonus-action", cost: "at-will", targeted: "self", label: "run" },
+  "plate-armor-of-etherealness": { action: "action", cost: "use", useKey: "etherealness", targeted: "self", label: "run" },
+  "shield-of-the-cavalier": { action: "reaction", cost: "use", useKey: "Protective Field", targeted: "self", label: "run" },
 }
 
 export type ItemActivation = {

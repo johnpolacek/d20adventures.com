@@ -137,6 +137,16 @@ export type ItemEffect =
   | { kind: "hp-per-level"; perLevel: number }
   /** Increases Strength granted by Belt of Giant Strength or Gauntlets of Ogre Power by `bonus`, up to `maximum` (Hammer of Thunderbolts). */
   | { kind: "might-of-giants"; bonus: number; maximum: number }
+  /** Vulnerability to listed damage types (Armor of Vulnerability curse). */
+  | { kind: "vulnerability"; types: DamageTypeId[] }
+  /** Extra AC against ranged attacks (Arrow-Catching Shield: +2). */
+  | { kind: "ranged-armor-class"; value: number }
+  /** Resistance to damage from attacks made with Ranged weapons (Shield of Missile Attraction). */
+  | { kind: "ranged-weapon-resistance" }
+  /** Unarmed Strike upgrade: die, damage type, and attack/damage bonus (Demon Armor: 1d8 Slashing, +1/+1). */
+  | { kind: "unarmed-upgrade"; dice: string; type: DamageTypeId; bonus: number }
+  /** Advantage on saving throws against Dragon breath weapons (Dragon Scale Mail). */
+  | { kind: "dragon-breath-save-advantage" }
 
 /** Optional species restriction on an effect read from text (e.g. Belt of Dwarvenkind's non-dwarf benefits). */
 export type GatedItemEffect = ItemEffect & { speciesGate?: "not-dwarf" }
@@ -490,7 +500,16 @@ const IOUN_STONE_EFFECTS: Readonly<Record<string, ItemEffect[]>> = {
 const NAMED_ITEM_EFFECTS: Readonly<Record<string, ItemEffect[]>> = {
   "quarterstaff-of-the-acrobat": [{ kind: "check-advantage", skill: "acrobatics" }],
   "hammer-of-thunderbolts": [{ kind: "might-of-giants", bonus: 4, maximum: 30 }],
+  "arrow-catching-shield": [{ kind: "ranged-armor-class", value: 2 }],
+  "demon-armor": [
+    { kind: "language", language: "abyssal" },
+    { kind: "unarmed-upgrade", dice: "1d8", type: "slashing", bonus: 1 },
+  ],
+  "dragon-scale-mail": [{ kind: "dragon-breath-save-advantage" }],
+  "shield-of-missile-attraction": [{ kind: "ranged-weapon-resistance" }],
 }
+
+const BPS: readonly DamageTypeId[] = ["bludgeoning", "piercing", "slashing"]
 
 /**
  * What an owned item gives by its text, whether or not it works now: a variant's typed score in place of "variant", and
@@ -502,7 +521,11 @@ export function effectsOf(owned: OwnedItem): GatedItemEffect[] {
   if (found.item.id === "ioun-stone" && owned.variant && IOUN_STONE_EFFECTS[owned.variant]) {
     return IOUN_STONE_EFFECTS[owned.variant]
   }
-  const extra = NAMED_ITEM_EFFECTS[found.item.id] ?? []
+  const extra = [...(NAMED_ITEM_EFFECTS[found.item.id] ?? [])]
+  // Armor of Vulnerability: Resistance to one of Bludgeoning/Piercing/Slashing, Vulnerability to the other two.
+  if (found.item.id === "armor-of-vulnerability" && owned.damageType && BPS.includes(owned.damageType)) {
+    extra.push({ kind: "vulnerability", types: BPS.filter((t) => t !== owned.damageType) })
+  }
   return [
     ...readItem(found.item).effects.flatMap((effect): GatedItemEffect[] => {
       if (effect.kind === "score" && effect.score === "variant") return found.variant?.strength ? [{ ...effect, score: found.variant.strength }] : []
@@ -593,6 +616,22 @@ export const itemResistances = (sheet: Sheet): DamageTypeId[] => kinds(sheet, "r
 
 /** The damage types the hero's items give Immunity to. */
 export const itemImmunities = (sheet: Sheet): DamageTypeId[] => kinds(sheet, "immunity").flatMap(({ effect }) => effect.types)
+
+/** The damage types the hero's cursed items give Vulnerability to (Armor of Vulnerability). */
+export const itemVulnerabilities = (sheet: Sheet | undefined): DamageTypeId[] => (sheet ? kinds(sheet, "vulnerability").flatMap(({ effect }) => effect.types) : [])
+
+/** Extra Armor Class against ranged attacks (Arrow-Catching Shield: +2). */
+export const itemRangedArmorClass = (sheet: Sheet | undefined): number => (sheet ? kinds(sheet, "ranged-armor-class").reduce((sum, { effect }) => sum + effect.value, 0) : 0)
+
+/** Whether a held item grants Resistance to damage from attacks made with Ranged weapons (Shield of Missile Attraction). */
+export const itemResistsRangedWeapons = (sheet: Sheet | undefined): boolean => !!sheet && kinds(sheet, "ranged-weapon-resistance").length > 0
+
+/** Unarmed Strike upgrade from worn items (Demon Armor: 1d8 Slashing, +1 attack & damage). */
+export const itemUnarmedUpgrade = (sheet: Sheet | undefined): { dice: string; type: DamageTypeId; bonus: number } | undefined =>
+  sheet ? kinds(sheet, "unarmed-upgrade")[0]?.effect : undefined
+
+/** Whether a worn item grants Advantage on saves vs Dragon breath weapons (Dragon Scale Mail). */
+export const itemDragonBreathSaveAdvantage = (sheet: Sheet | undefined): boolean => !!sheet && kinds(sheet, "dragon-breath-save-advantage").length > 0
 
 /** The conditions the hero's items give Immunity to: a Periapt of Proof against Poison's Poisoned. */
 export const itemConditionImmunities = (sheet: Sheet): ConditionId[] => kinds(sheet, "condition-immunity").flatMap(({ effect }) => effect.conditions)
@@ -762,6 +801,11 @@ export function itemAttackOffenseModes(
     } else if (oathbow.base !== attack.id) {
       out.push({ mode: "disadvantage", from: "Oathbow" })
     }
+  }
+  // Demon Armor: Disadvantage on attack rolls against demons.
+  const demonArmor = (sheet.items ?? []).some((owned) => owned.id === "demon-armor" && isActive(sheet, owned))
+  if (demonArmor && target.id && /demon|balor|glabrezu|hezrou|marilith|nalfeshnee|quasit|vrock|dretch/i.test(target.id)) {
+    out.push({ mode: "disadvantage", from: "Demon Armor" })
   }
   return out
 }
@@ -946,6 +990,16 @@ function effectWord(effect: ItemEffect): string {
       return `+${effect.perLevel} Hit Point Maximum per Level`
     case "might-of-giants":
       return `+${effect.bonus} to Giant Strength Item (max ${effect.maximum})`
+    case "vulnerability":
+      return `Vulnerability to ${listed(effect.types.map(titled))} Damage`
+    case "ranged-armor-class":
+      return `+${effect.value} AC vs Ranged Attacks`
+    case "ranged-weapon-resistance":
+      return "Resistance to Ranged Weapon Damage"
+    case "unarmed-upgrade":
+      return `Unarmed Strikes ${effect.dice} ${titled(effect.type)}, +${effect.bonus} to Hit and Damage`
+    case "dragon-breath-save-advantage":
+      return "Advantage on Saves vs Dragon Breath Weapons"
   }
 }
 

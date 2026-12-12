@@ -30,7 +30,18 @@ import { deriveSheet, type StatPart, trainedWith } from "./derive"
 import { criticalFrom, type OncePerTurn, usedThisTurn } from "./feature-rules"
 import type { ConditionChange } from "./harm"
 import { type BlockRider, blockRidersOnHit, blockRiderWords, chargeOf, noLargerThan, type RiderHeld, readRiders, STAT_BLOCK_RIDER } from "./hit-riders"
-import { abilityModifiersWithItemEffects, itemActiveImmunities, itemActiveResistances, itemBlocksCrits, itemTrainsWith, itemWeaponDamage } from "./item-effects"
+import {
+  abilityModifiersWithItemEffects,
+  itemActiveImmunities,
+  itemActiveResistances,
+  itemBlocksCrits,
+  itemRangedArmorClass,
+  itemResistsRangedWeapons,
+  itemTrainsWith,
+  itemUnarmedUpgrade,
+  itemVulnerabilities,
+  itemWeaponDamage,
+} from "./item-effects"
 import { magicAmmoOf, magicWeaponOf } from "./items"
 import { rustWeaponPenalty, weakeningDamageDieSides } from "./monster-effects"
 import type { SpellEffect } from "./turn-effect"
@@ -93,6 +104,17 @@ export function weaponAttack(sheet: Sheet, weaponId: string, modsOverride?: Reco
   const derived = deriveSheet(sheet)
   const mods = modsOverride ?? derived.abilityModifiers
   if (weaponId === UNARMED_STRIKE) {
+    const upgrade = itemUnarmedUpgrade(sheet)
+    if (upgrade) {
+      return {
+        id: UNARMED_STRIKE,
+        name: "Unarmed Strike",
+        kind: "melee",
+        bonus: mods.str + derived.proficiencyBonus + upgrade.bonus,
+        damage: [{ dice: signed(upgrade.dice, mods.str + upgrade.bonus), type: upgrade.type }],
+        reach: BASE_REACH,
+      }
+    }
     return {
       id: UNARMED_STRIKE,
       name: "Unarmed Strike",
@@ -254,10 +276,22 @@ function baseAttacks(character: Roller): Attack[] {
   if (character.sheet) {
     const sheet = character.sheet
     const mods = abilityModifiersWithItemEffects(character, deriveSheet(sheet).abilityModifiers)
-    // A class feature may change the attack: Martial Arts' die and Dexterity (./classes). A magic weapon's bonus is
-    // added after it, so no feature's own working leaves it out.
-    // A spell on them may change it too (Shillelagh), before a magic weapon's bonus.
-    return [...(sheet.weapons ?? []), UNARMED_STRIKE].map((weapon) => withMagicWeapon(sheet, attackWithSpells(character, classAttack(character, weaponAttack(sheet, weapon, mods))), character.spellEffects))
+    const derived = deriveSheet(sheet)
+    const attacks = [...(sheet.weapons ?? []), UNARMED_STRIKE].map((weapon) =>
+      withMagicWeapon(sheet, attackWithSpells(character, classAttack(character, weaponAttack(sheet, weapon, mods))), character.spellEffects)
+    )
+    // Shield of the Cavalier: Forceful Bash attack (Prof + Str to hit, 2d6 + 2 + Str Force, push 10 ft & optional Prone).
+    if (sheet.shield && (sheet.items ?? []).some((owned) => owned.id === "shield-of-the-cavalier" && owned.attuned)) {
+      attacks.push({
+        id: "shield-of-the-cavalier-bash",
+        name: "Forceful Bash (Shield of the Cavalier)",
+        kind: "melee",
+        bonus: mods.str + derived.proficiencyBonus,
+        damage: [{ dice: signed("2d6", 2 + mods.str), type: "force" }],
+        reach: BASE_REACH,
+      })
+    }
+    return attacks
   }
   if (character.type !== "npc") return []
   const monster = blockOf(character)
@@ -487,7 +521,12 @@ function ownDefenses(character: Bearing): Defenses {
   if (character.sheet) {
     const derived = deriveSheet(character.sheet)
     const immunities = [...new Set([...derived.immunities, ...activeImm])]
-    return { ...(immunities.length ? { immunities } : {}), resistances: [...new Set([...derived.resistances, ...classResistances(character), ...spelled])] }
+    const vulnerabilities = itemVulnerabilities(character.sheet)
+    return {
+      ...(immunities.length ? { immunities } : {}),
+      resistances: [...new Set([...derived.resistances, ...classResistances(character), ...spelled])],
+      ...(vulnerabilities.length ? { vulnerabilities } : {}),
+    }
   }
   const monster = character.type === "npc" ? blockOf(character) : undefined
   if (!monster) return {}
@@ -660,7 +699,9 @@ export function rollAttack(args: Omit<StrikeArgs<Target>, "rules" | "present">):
     !!args.target.id &&
     args.attacker.spellEffects?.some((e) => e.spell === "item:oathbow:sworn" && e.choice === args.target.id)
   const effectiveCover = swornEnemy && (args.cover === "half" || args.cover === "three-quarters") ? "none" : (args.cover ?? "none")
-  const armorClass = stats.armorClass + coverBonus(effectiveCover)
+  const isRangedAttack = attack.kind === "ranged" || (attack.kind === "melee-or-ranged" && !isNear(args.attacker, args.target, "melee"))
+  const rangedAcBonus = isRangedAttack ? itemRangedArmorClass(args.target.sheet) : 0
+  const armorClass = stats.armorClass + coverBonus(effectiveCover) + rangedAcBonus
   const targetType = args.target.type === "npc" ? blockOf(args.target)?.type.toLowerCase() : undefined
   const vsTypeAttack = magicWeapon?.vsTypeBonus && targetType && magicWeapon.vsTypeBonus.vsTypes.includes(targetType) ? magicWeapon.vsTypeBonus.attackDelta : 0
   const rolled = resolveAttack({
@@ -894,11 +935,18 @@ export function landBlow<T extends Target>(
   }
   const damage: DamageRoll = { parts: rawParts, total: rawTotal }
   const rawDefenses = defensesAgainst(args.target, args.attacker)
-  // Vorpal Sword ignores Resistance to Slashing damage.
-  const defenses =
-    magicWeapon?.ignoresResistance && rawDefenses.resistances?.includes(magicWeapon.ignoresResistance)
-      ? { ...rawDefenses, resistances: rawDefenses.resistances.filter((r) => r !== magicWeapon.ignoresResistance) }
+  // Vorpal Sword ignores Resistance to Slashing damage; Shield of Missile Attraction grants Resistance to Ranged weapon damage.
+  const attackerEq = equipmentById.get(attack.id)
+  const isRangedWeaponAttack =
+    (attackerEq?.kind === "weapon" && attackerEq.attackType === "ranged") || (attack.kind === "ranged" && !args.attacker.sheet)
+  const withShieldResist =
+    isRangedWeaponAttack && itemResistsRangedWeapons(args.target.sheet)
+      ? { ...rawDefenses, resistances: [...new Set([...(rawDefenses.resistances ?? []), ...damage.parts.map((p) => p.type)])] }
       : rawDefenses
+  const defenses =
+    magicWeapon?.ignoresResistance && withShieldResist.resistances?.includes(magicWeapon.ignoresResistance)
+      ? { ...withShieldResist, resistances: withShieldResist.resistances.filter((r) => r !== magicWeapon.ignoresResistance) }
+      : withShieldResist
   const full = damageTaken(damage, defenses)
   const damageTypes = [...new Set(damage.parts.map((part) => part.type))]
   const reduced = full > 0 ? args.reduce?.(full, damageTypes) : undefined

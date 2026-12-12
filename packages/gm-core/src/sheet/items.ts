@@ -316,17 +316,20 @@ export function magicAmmoOf(sheet: Sheet, weaponId: string): MagicAmmoProfile | 
   return undefined
 }
 
-/** Magic weapons and ammunition whose full mechanics are run by `magicWeaponOf` / `magicAmmoOf` + `strike`. */
+/** Magic weapons, ammunition, armor, and shields whose full mechanics are run by `magicWeaponOf` / `magicAmmoOf` / `item-effects` + `strike`. */
 const ENGINE_RUN_WEAPONS = new Set([
   "ammunition-1-2-or-3",
   "ammunition-of-slaying",
+  "armor-of-vulnerability",
   "berserker-axe",
+  "demon-armor",
   "dwarven-thrower",
   "giant-slayer",
   "holy-avenger",
   "mace-of-disruption",
   "mace-of-smiting",
   "nine-lives-stealer",
+  "shield-of-missile-attraction",
   "sword-of-life-stealing",
   "sword-of-sharpness",
   "sword-of-wounding",
