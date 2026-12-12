@@ -18,16 +18,16 @@ export const look: Look = {
     isobox: "-12,-15,12,22",
     isowhole: "1",
     isohaze: "1",
+    isofill: "0.68",
     isovignette: "0.36",
     paint: "0",
     bloom: "off",
-    figenv: "0.44",
-    figrim: "b1f6ff,0.34",
+    figenv: "0.2",
+    figrim: "a4c3ef,0.46",
   },
   rim: { owlbear: 0.32 },
 }
 export async function dress(stage: Stage) {
-  stage.pipeline.focus.amount = 0.16
   const group = new THREE.Group()
   group.name = "Moonveil"
   const far = new Surface(),

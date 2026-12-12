@@ -22,15 +22,15 @@
       "intensity": 0.85
     },
     "sky": {
-      "horizon": "#5f7ca4",
-      "mid": "#22324e",
+      "horizon": "#152742",
+      "mid": "#0a1424",
       "zenith": "#08101e",
-      "gain": 0.42,
+      "gain": 0.3,
       "clouds": 0.15,
       "stars": 0.7
     },
     "fog": {
-      "color": "#24505b",
+      "color": "#101d33",
       "start": 5.5, "density": 0.013
     },
     "environment": 0.33,
@@ -38,7 +38,7 @@
     "wind": 0.4,
     "glow": "#6f86a8",
     "fill": {
-      "color": "#ffdbb5",
+      "color": "#a5bde5",
       "intensity": 6.5,
       "distance": 12
     },

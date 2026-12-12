@@ -86,12 +86,12 @@ const fragment = /* glsl */ `
       // follow the normal map, then merge as the trail winds into the distance.
       vec2 ruts = p.xz*vec2(.62,1.8)+soil.rg*.47;
       vec2 film=sNoiseDual(ruts).rg;
-      float wet=(1.-verge)*smoothstep(.35,.65,soil.r*.37+.63*film.x);
+      float wet=(1.-verge)*smoothstep(.43,.69,soil.r*.37+.63*film.x);
       float spec=pow(max(0.,dot(N,normalize(L+eye))),29.);
       float sky=smoothstep(.42,.78,film.y+bump.x*.8-bump.y*.38);
       float pool=bell(q-vec2(-1.,20.3),.35)+bell(q-vec2(-.12,27.6),.48);
-      color+=vec3(.19,.31,.42)*wet*(spec+.12+.39*sky)*(.14+spots*.88+pool*1.5)*(.06+sky);
-      color+=vec3(.014,.016,.021)*(1.-verge)*(.33+.7*soil.r);
+      color+=vec3(.13,.21,.36)*wet*(spec+.07+.32*sky)*(.09+spots*.76+pool*1.25)*(.06+sky);
+      color+=vec3(.011,.017,.021)*(1.-verge)*(.33+.7*soil.r);
       for(int i=0;i<3;i++){
         vec3 a=actors[i];vec2 diff=(p.xz-a.xy)/a.z;
         color*=1.-.69*bell(diff,4.5)-.3*bell(diff,1.27);
@@ -149,9 +149,13 @@ const fragment = /* glsl */ `
       float edge=pow(1.-abs(dot(eye,N)),1.6);
       color=vColor.rgb*(.22+.43*ribs+.85*edge);
     #else
+      // Let the darks keep their detail. Cool the moonlit surfaces and roll
+      // off their brightest reflections before adding the warm root lights.
+      color*=vec3(.78,.8,.96)/(1.+color*1.35);
+      color+=vec3(.001,.002,.004);
       for(int i=0;i<8;i++){
         vec3 d=p-embers[i];
-        color+=vec3(.42,.124,.014)*exp(-dot(d,d)*7.7)*(.3+min(1.,color.g*25.));
+        color+=vec3(.32,.095,.012)*exp(-dot(d,d)*8.6)*(.3+min(1.,color.g*25.));
       }
     #endif
     float above=smoothstep(6.,23.,cameraPosition.y);
@@ -167,13 +171,15 @@ const fragment = /* glsl */ `
     float vapour=sNoiseDual(middle.xz*.042+middle.y*.028+clock*.002).r;
     float low=exp(-abs(middle.y-.92-vapour*.46)*.55);
     float gap=exp(-.034*middle.x*middle.x);
-    vec3 haze=mix(vec3(.005,.024,.039),vec3(.017,.305,.34),(.2+gap*.8)*low*(.17+vapour*1.55));
-    haze+=vec3(.004,.032,.04)*vapour;
+    // Only the low mist on the trail catches moonlight. Above it the
+    // distant crowns recede into the same midnight blue as the horizon.
+    vec3 haze=mix(vec3(.004,.012,.028),vec3(.026,.126,.218),(.15+gap*.85)*low*(.32+vapour*1.12));
+    haze+=vec3(.004,.010,.023)*vapour;
     color=mix(color,haze,fog);
     float shafts=beam(vec2(-2.,19.),-eye,dist,.34)+.48*beam(vec2(-3.24,19.18),-eye,dist,.13)+.24*beam(vec2(-1.12,19.37),-eye,dist,.105)
        +.72*beam(vec2(1.4,26.),-eye,dist,.95)+beam(vec2(-4.2,-1.4),-eye,dist,.89)
        +beam(vec2(8.,-8.5),-eye,dist,1.14)+.56*beam(vec2(5.85,-8.),-eye,dist,.25);
-    color+=vec3(.028,.091,.119)*shafts*(.41+.72*vapour)*(1.-above);
+    color+=vec3(.023,.055,.086)*shafts*(.41+.72*vapour)*(1.-above);
     gl_FragColor=vec4(color,1.);
   }
 `
