@@ -248,7 +248,7 @@ export const visionThemes: VisionTheme[] = [
           yes("Open Spotlight lets any player claim the next beat outside combat", 3),
           yes("Browser guests see the same 3D stage, voices and dice as the host", 8),
           yes("Each player’s private scenes show only on their own screen", 3),
-          no("Listen in and vote on another player’s conversation", 3),
+          yes("Listen in and vote on another player’s conversation", 3),
           no("A hosted party goes on into the next adventure", 3),
           yes("Players act at the same time outside combat", 8),
         ],

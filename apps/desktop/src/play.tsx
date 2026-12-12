@@ -689,6 +689,30 @@ export function DesktopGame() {
         const res = await invoke({ kind: "hitDice", turnId, characterId, ...(count === undefined ? {} : { count }) }, "quiet")
         return Boolean(res && !res.error)
       }}
+      viewerUserId={hosting ? hosted?.userId : undefined}
+      votes={hosting ? hosted?.votes : undefined}
+      publicSuggestions={hosting ? hosted?.publicSuggestions : undefined}
+      hostedJobs={hosting ? hosted?.jobs : undefined}
+      onVote={
+        hosting
+          ? async (turnId, vote) => {
+              const res = await host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "vote", ...vote } })
+              if (res.state) setHosted(res.state)
+              if (res.error) setError(res.error)
+              return !res.error
+            }
+          : undefined
+      }
+      onClearVote={
+        hosting
+          ? async (turnId, speakerId) => {
+              const res = await host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "clearVote", speakerId } })
+              if (res.state) setHosted(res.state)
+              if (res.error) setError(res.error)
+              return !res.error
+            }
+          : undefined
+      }
       // A hosted game's heroes level on the website, where their players' accounts keep them.
       onLevel={
         hosting

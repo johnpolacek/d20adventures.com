@@ -92,6 +92,22 @@ export interface CardTarget {
   kind: "npc" | "prop" | "exit" | "place"
   label: string
 }
+// A teammate's live vote or short nudge on the speaking hero's conversation.
+export interface CardVote {
+  voterHeroId: string
+  voterName: string
+  voterPortrait?: string
+  stance?: "back-up" | "caution" | "press" | "step-in"
+  stanceLabel?: string
+  nudge?: string
+  suggestionIndex?: number
+  suggestionLabel?: string
+}
+// Whether another party hero's portrait offers a subtle Listen In (ear) button for an active non-private exchange.
+export interface CardListenable {
+  label?: string
+  listening?: boolean
+}
 // `suggestions` are chips over the reply box that fill it in, blank while they are being written. `suggestion` is
 // the demo's one scripted reply, behind its Suggest button.
 // A roll's `made` is its d20s once it is made (two with Advantage or Disadvantage), and `resolving` says the GM is still
@@ -180,27 +196,75 @@ const choice =
   "rounded-full border border-foreground/20 px-4 py-1.5 font-serif text-sm text-foreground/85 italic transition-[color,background-color,border-color,scale] duration-150 ease-snap hover:border-accent hover:bg-accent/10 hover:text-accent"
 
 // The hero whose turn it is, a gold ring breaking the card's top edge, with the rest of the party in smaller rings
-// beside it to switch to.
-function HeroRing({ party, actor, compact, onPick }: { party: CardCharacter[]; actor: CardCharacter; compact: boolean; onPick: (id: string) => void }) {
-  const ring = (c: CardCharacter, big: boolean) => (
-    <Button
-      variant="plain"
-      key={c.id}
-      type="button"
-      onClick={() => onPick(c.id)}
-      aria-label={c.standing ? `${c.name}, ${standingWords(c.standing)}` : c.name}
-      aria-current={big || undefined}
-      className={cn(
-        "m-0 shrink-0 overflow-hidden rounded-full bg-background transition-[opacity,scale] duration-150 ease-snap active:scale-95",
-        big ? "shadow-[0_0_0_2px_#000,0_0_0_3px_var(--color-accent),0_0_36px_color-mix(in_srgb,var(--color-accent)_27%,transparent)]" : "opacity-60 shadow-[0_0_0_2px_#000,0_0_0_3px_color-mix(in_srgb,var(--color-accent)_40%,transparent)] hover:opacity-90",
-        big ? (compact ? "h-11 w-11" : "h-[88px] w-[88px]") : compact ? "h-7 w-7" : "h-11 w-11"
-      )}
-    >
-      {c.portrait && (
-        <img src={c.portrait} alt="" className="block h-full w-full object-cover object-top [filter:sepia(.2)_saturate(.88)]" />
-      )}
-    </Button>
-  )
+// beside it to switch to. In hosted Open Spotlight, other human heroes in active non-private exchanges carry a subtle
+// Listen In (ear) toggle on their portrait ring.
+function HeroRing({
+  party,
+  actor,
+  compact,
+  onPick,
+  listenable,
+  onListen,
+}: {
+  party: CardCharacter[]
+  actor: CardCharacter
+  compact: boolean
+  onPick: (id: string) => void
+  listenable?: Record<string, CardListenable>
+  onListen?: (id: string) => void
+}) {
+  const ring = (c: CardCharacter, big: boolean) => {
+    const canListen = !big && Boolean(onListen && listenable?.[c.id])
+    const listenInfo = canListen ? listenable?.[c.id] : undefined
+    const first = c.name.split(" ")[0]
+    const btn = (
+      <Button
+        variant="plain"
+        key={c.id}
+        type="button"
+        onClick={() => onPick(c.id)}
+        aria-label={c.standing ? `${c.name}, ${standingWords(c.standing)}` : c.name}
+        aria-current={big || undefined}
+        className={cn(
+          "m-0 shrink-0 overflow-hidden rounded-full bg-background transition-[opacity,scale] duration-150 ease-snap active:scale-95",
+          big ? "shadow-[0_0_0_2px_#000,0_0_0_3px_var(--color-accent),0_0_36px_color-mix(in_srgb,var(--color-accent)_27%,transparent)]" : "opacity-60 shadow-[0_0_0_2px_#000,0_0_0_3px_color-mix(in_srgb,var(--color-accent)_40%,transparent)] hover:opacity-90",
+          big ? (compact ? "h-11 w-11" : "h-[88px] w-[88px]") : compact ? "h-7 w-7" : "h-11 w-11"
+        )}
+      >
+        {c.portrait && (
+          <img src={c.portrait} alt="" className="block h-full w-full object-cover object-top [filter:sepia(.2)_saturate(.88)]" />
+        )}
+      </Button>
+    )
+    if (!canListen) return btn
+    return (
+      <div key={c.id} className="relative shrink-0">
+        {btn}
+        <Tip label={listenInfo?.listening ? `Listening to ${first}` : `Listen in on ${first}${listenInfo?.label ? ` · ${listenInfo.label}` : ""}`}>
+          <Button
+            variant="plain"
+            type="button"
+            aria-label={`Listen in on ${c.name}`}
+            aria-pressed={Boolean(listenInfo?.listening)}
+            onClick={(e) => {
+              e.stopPropagation()
+              onListen?.(c.id)
+            }}
+            className={cn(
+              "absolute -right-1 -bottom-1 grid place-items-center rounded-full border bg-panel/95 text-accent shadow-[0_2px_8px_#000c] transition-[transform,border-color,background-color] duration-150 ease-snap hover:scale-110 hover:border-accent hover:bg-accent/20 active:scale-95",
+              listenInfo?.listening ? "border-accent bg-accent/25" : "border-accent/55",
+              compact ? "h-4 w-4" : "h-5 w-5"
+            )}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={compact ? "h-2.5 w-2.5" : "h-3 w-3"}>
+              <path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0" />
+              <path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4" />
+            </svg>
+          </Button>
+        </Tip>
+      </div>
+    )
+  }
   const at = party.findIndex((c) => c.id === actor.id)
   const before = at < 0 ? [] : party.slice(0, at)
   const after = at < 0 ? party : party.slice(at + 1)
@@ -671,6 +735,9 @@ export function PromptCard({
   onRoll,
   onAssist,
   onPick,
+  listenable,
+  onListen,
+  votes,
   onContinue,
   onTop,
   draft: draftProp,
@@ -698,6 +765,11 @@ export function PromptCard({
   // Toggle or apply a teammate roll assist (Help, Guidance, Bardic Inspiration) right on the pending roll.
   onAssist?: (assistId: string, remove?: boolean) => void | Promise<unknown>
   onPick: (id: string) => void
+  // Other human heroes currently in an active non-private exchange that this player can Listen In on.
+  listenable?: Record<string, CardListenable>
+  onListen?: (id: string) => void
+  // Live teammate votes/nudges on this speaking hero's conversation.
+  votes?: readonly CardVote[]
   // Leaves a roll once the GM has answered it. Without it the roll's card has no Continue button.
   onContinue?: () => void
   // The card's top edge, in px from the bottom of the screen, and its box (so the stage can frame shots around it).
@@ -808,7 +880,7 @@ export function PromptCard({
     >
       {mode.kind === "hold" && actor && (
         <>
-          <HeroRing party={party} actor={actor} compact={compact} onPick={onPick} />
+          <HeroRing party={party} actor={actor} compact={compact} onPick={onPick} listenable={listenable} onListen={onListen} />
           {/* A short question reads well in the capitals of the display face. A longer ask from the GM stays in the serif. */}
           <p
             className={cn(
@@ -834,28 +906,80 @@ export function PromptCard({
                       &nbsp;
                     </span>
                   ))
-                : mode.suggestions.map((s, i) => (
-                    <Tip key={s.text} label={s.text}>
+                : mode.suggestions.map((s, i) => {
+                    const chipVotes = (votes ?? []).filter((v) => v.suggestionIndex === i)
+                    return (
+                      <Tip key={s.text} label={chipVotes.length ? `${s.text} (${chipVotes.map((v) => v.voterName.split(" ")[0]).join(", ")})` : s.text}>
+                        <Button
+                          variant="plain"
+                          type="button"
+                          className={cn(
+                            choice,
+                            "inline-flex max-w-full items-center gap-1.5 truncate active:scale-[0.97]",
+                            compact && "px-3 py-0.5 text-2xs",
+                            draft === s.text && "border-accent bg-accent/10 text-accent",
+                            chipVotes.length > 0 && "border-accent/55",
+                            rising && "enter-rise"
+                          )}
+                          style={rising ? staggered(i) : undefined}
+                          onClick={() => {
+                            setDraft(s.text)
+                            box.current?.focus()
+                          }}
+                        >
+                          <span className="truncate">{s.label}</span>
+                          {chipVotes.length > 0 && (
+                            <span className="shrink-0 rounded-full border border-accent/45 bg-accent/15 px-1.5 py-0.5 font-sans text-4xs leading-none font-semibold text-accent not-italic">
+                              {chipVotes.length}
+                            </span>
+                          )}
+                        </Button>
+                      </Tip>
+                    )
+                  })}
+            </div>
+          )}
+          {votes && votes.length > 0 && (
+            <div className={cn("flex flex-wrap items-center justify-center gap-1.5", compact ? "mb-1" : "mb-2")} aria-label="Teammate conversation votes">
+              {votes.map((v) => {
+                const first = v.voterName.split(" ")[0]
+                const summary = [v.stanceLabel, v.suggestionLabel ? `“${v.suggestionLabel}”` : undefined].filter(Boolean).join(" · ")
+                const content = (
+                  <>
+                    {v.voterPortrait && (
+                      <img src={v.voterPortrait} alt="" className="h-4 w-4 shrink-0 rounded-full object-cover object-top [filter:sepia(.2)_saturate(.88)]" />
+                    )}
+                    <span className="shrink-0 font-sans text-4xs font-medium tracking-wide text-accent uppercase">{first}</span>
+                    {summary && <span className="truncate font-sans text-4xs text-foreground/80">{summary}</span>}
+                    {v.nudge && <span className="truncate font-serif text-2xs text-foreground italic">“{v.nudge}”</span>}
+                  </>
+                )
+                if (v.nudge) {
+                  return (
+                    <Tip key={v.voterHeroId} label="Click to drop this nudge into your reply">
                       <Button
                         variant="plain"
                         type="button"
-                        className={cn(
-                          choice,
-                          "max-w-full truncate active:scale-[0.97]",
-                          compact && "px-3 py-0.5 text-2xs",
-                          draft === s.text && "border-accent bg-accent/10 text-accent",
-                          rising && "enter-rise"
-                        )}
-                        style={rising ? staggered(i) : undefined}
                         onClick={() => {
-                          setDraft(s.text)
+                          setDraft(v.nudge!)
                           box.current?.focus()
                         }}
+                        className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 py-0.5 pr-2.5 pl-1 text-left transition-[border-color,background-color,scale] duration-150 ease-snap hover:border-accent hover:bg-accent/20 active:scale-[0.98]"
                       >
-                        {s.label}
+                        {content}
                       </Button>
                     </Tip>
-                  ))}
+                  )
+                }
+                return (
+                  <span
+                    key={v.voterHeroId}
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-foreground/20 bg-black/45 py-0.5 pr-2.5 pl-1"
+                  >
+                    {content}
+                  </span>
+                )
+              })}
             </div>
           )}
           {target && (

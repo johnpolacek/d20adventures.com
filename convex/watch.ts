@@ -1,9 +1,10 @@
 import { v } from "convex/values"
 import { userCanAccessAdventure } from "../packages/gm-core/src/can-access"
+import { filterVotesForViewer, publicSuggestionsForViewer } from "../packages/gm-core/src/host/conversation-votes"
 import { filterTableForViewer, filterTurnForViewer, viewerScope } from "../packages/gm-core/src/host/private-view"
 import { TABLE_CHAT_LINES, tableChatLine } from "../packages/gm-core/src/host/table"
 import { type QueryCtx, query } from "./_generated/server"
-import { recentJobsOf } from "./hosting"
+import { recentJobsOf, recentVotesOf } from "./hosting"
 import { serverMutation } from "./serverSecret"
 
 // A player's browser watches its game live: the current turn of a game the site's GM runs (`turn`, or `siteTable` for its stage), or the whole table
@@ -94,12 +95,15 @@ export const hostedTable = query({
         .order("desc")
         .take(TABLE_CHAT_LINES),
     ])
+    const rawVotes = rawTurn ? await recentVotesOf(ctx, adventure._id, rawTurn._id) : []
     const filtered = filterTableForViewer({ adventure, turn: rawTurn, jobs: rawJobs }, userId)
     return {
       status: "ok" as const,
       adventure: filtered.adventure,
       turn: filtered.turn,
       jobs: filtered.jobs ?? [],
+      votes: filterVotesForViewer(rawVotes, filtered.viewer, rawTurn),
+      publicSuggestions: publicSuggestionsForViewer(adventure, rawTurn, rawJobs, filtered.viewer),
       chat: messages.reverse().map(tableChatLine),
       userId,
     }

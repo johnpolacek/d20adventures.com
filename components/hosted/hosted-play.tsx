@@ -208,6 +208,28 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
           return false
         }
       }}
+      viewerUserId={state?.userId}
+      votes={table?.votes}
+      publicSuggestions={table?.publicSuggestions}
+      hostedJobs={state?.jobs}
+      onVote={async (turnId, vote) => {
+        try {
+          await queueHostedAction({ turnId: turnId as Id<"turns">, kind: "vote", ...vote })
+          return true
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "The vote was not saved.")
+          return false
+        }
+      }}
+      onClearVote={async (turnId, speakerId) => {
+        try {
+          await queueHostedAction({ turnId: turnId as Id<"turns">, kind: "clearVote", speakerId })
+          return true
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "The vote was not cleared.")
+          return false
+        }
+      }}
       chat={sentChat ?? state?.chat}
       onChat={say}
       onFeedback={(draft) => sendFeedback({ ...draft, context: { ...draft.context, hosted: "guest", host: state?.adventure.ownerId ?? "" } })}

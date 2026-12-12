@@ -365,3 +365,58 @@ test("hostReassignSeat and hostPassSeatToAi validate targets, post seat updates,
   assert.deepEqual(humanCall.sent[0].body, { action: "reassignSeat", characterId: "characters/g1/branka.json", target: { kind: "guest", userId: "g2" } })
   assert.equal(humanCall.sent.some((s) => s.url.endsWith("/jobs")), false)
 })
+
+test("hostAct carries conversation votes and clears to the website without queuing a GM job", async () => {
+  const voteCmd = hostCommandSchema.parse({
+    kind: "hostAct",
+    adventureId: "adventure0001",
+    turnId: "turn0001",
+    action: { kind: "vote", speakerId: "tam", stance: "press", nudge: "Ask about the iron seal", suggestionIndex: 0, suggestionLabel: "Press Silas" },
+    token: "t",
+  })
+  const { sent, fetchImpl } = site((s) => (s.method === "POST" ? Response.json({}) : Response.json({ turn: null })))
+  const res = (await hostCommand(voteCmd, "https://site.test", () => [], fetchImpl)) as { jobId?: string; error?: string }
+  assert.equal(res.error, undefined)
+  assert.equal(res.jobId, undefined)
+  assert.deepEqual(sent[0].body, {
+    op: "queue",
+    turnId: "turn0001",
+    kind: "vote",
+    speakerId: "tam",
+    stance: "press",
+    nudge: "Ask about the iron seal",
+    suggestionIndex: 0,
+    suggestionLabel: "Press Silas",
+  })
+
+  const clearCmd = hostCommandSchema.parse({
+    kind: "hostAct",
+    adventureId: "adventure0001",
+    turnId: "turn0001",
+    action: { kind: "clearVote", speakerId: "tam" },
+    token: "t",
+  })
+  assert.equal(clearCmd.kind === "hostAct" && clearCmd.action.kind, "clearVote")
+
+  // Invalid stance or overly long nudge rejected at schema boundary
+  assert.equal(
+    hostCommandSchema.safeParse({
+      kind: "hostAct",
+      adventureId: "adventure0001",
+      turnId: "turn0001",
+      action: { kind: "vote", speakerId: "tam", stance: "invalid" },
+      token: "t",
+    }).success,
+    false
+  )
+  assert.equal(
+    hostCommandSchema.safeParse({
+      kind: "hostAct",
+      adventureId: "adventure0001",
+      turnId: "turn0001",
+      action: { kind: "vote", speakerId: "tam", nudge: "x".repeat(81) },
+      token: "t",
+    }).success,
+    false
+  )
+})

@@ -1,4 +1,5 @@
 import { v } from "convex/values"
+import { type ConversationVote, validateVote } from "../packages/gm-core/src/host/conversation-votes"
 import { beatOnItsWay, jobLane, type LaneTarget, recordUploadedArt, selectNextJob, staleJobs } from "../packages/gm-core/src/host/jobs"
 import { DEFAULT_PORTRAIT_REPAINTS } from "../packages/gm-core/src/host/figures"
 import { isFocusGathering } from "../packages/gm-core/src/sheet/focus"
@@ -642,6 +643,12 @@ export const queueJob = mutation({
       if (modeTurn && isOpenSpotlight(modeTurn, adventure.spotlight) && !canActInTurn(modeTurn, job.characterId, adventure.spotlight)) {
         throw new Error("This beat has already been claimed — edit or send when ready.")
       }
+      // Clear any listener votes waiting on this speaker once they commit their beat.
+      const staleVotes = await ctx.db
+        .query("conversationVotes")
+        .withIndex("by_turn_speaker", (q) => q.eq("turnId", job.turnId).eq("speakerId", job.characterId!))
+        .collect()
+      for (const vote of staleVotes) await ctx.db.delete(vote._id)
     }
     if (job.kind === "suggest") {
       const done = await ctx.db
@@ -1106,5 +1113,108 @@ export const recentJobs = query({
   handler: async (ctx, { secret, adventureId }) => {
     requireServer(secret)
     return recentJobsOf(ctx, adventureId)
+  },
+})
+
+const voteStanceValidator = v.union(v.literal("back-up"), v.literal("caution"), v.literal("press"), v.literal("step-in"))
+
+/** Active listener votes on conversations in the current turn. */
+export async function recentVotesOf(
+  ctx: QueryCtx,
+  adventureId: Id<"adventures">,
+  turnId: Id<"turns">
+): Promise<ConversationVote[]> {
+  const rows = await ctx.db
+    .query("conversationVotes")
+    .withIndex("by_adventure_turn", (q) => q.eq("adventureId", adventureId).eq("turnId", turnId))
+    .take(60)
+  return rows.map((row) => ({
+    speakerId: row.speakerId,
+    voterUserId: row.voterUserId,
+    voterHeroId: row.voterHeroId,
+    ...(row.stance ? { stance: row.stance } : {}),
+    ...(row.nudge ? { nudge: row.nudge } : {}),
+    ...(row.suggestionIndex !== undefined ? { suggestionIndex: row.suggestionIndex } : {}),
+    ...(row.suggestionLabel ? { suggestionLabel: row.suggestionLabel } : {}),
+    updatedAt: row.updatedAt,
+  }))
+}
+
+export const recentVotes = query({
+  args: { secret: v.string(), adventureId: v.id("adventures"), turnId: v.id("turns") },
+  handler: async (ctx, { secret, adventureId, turnId }) => {
+    requireServer(secret)
+    return recentVotesOf(ctx, adventureId, turnId)
+  },
+})
+
+/** Casts or updates a seated player's vote/nudge on another player's non-private conversation. */
+export const castConversationVote = mutation({
+  args: {
+    secret: v.string(),
+    adventureId: v.id("adventures"),
+    turnId: v.id("turns"),
+    userId: v.string(),
+    speakerId: v.string(),
+    stance: v.optional(voteStanceValidator),
+    nudge: v.optional(v.string()),
+    suggestionIndex: v.optional(v.number()),
+    suggestionLabel: v.optional(v.string()),
+  },
+  handler: async (ctx, { secret, adventureId, turnId, userId, speakerId, stance, nudge, suggestionIndex, suggestionLabel }) => {
+    requireServer(secret)
+    const adventure = await ctx.db.get(adventureId)
+    if (!adventure?.host) throw new Error("This adventure is not hosted")
+    if (adventure.currentTurnId !== turnId) throw new Error("This turn has already advanced")
+    assertAdventureActiveForAdvance(adventure)
+    const turn = await ctx.db.get(turnId)
+    if (!turn || turn.adventureId !== adventureId) throw new Error("Turn not found")
+    const checked = validateVote(adventure, turn, userId, { speakerId, stance, nudge, suggestionIndex, suggestionLabel })
+    if (!checked.ok) throw new Error(checked.error)
+    const now = Date.now()
+    const existing = await ctx.db
+      .query("conversationVotes")
+      .withIndex("by_turn_speaker_voter", (q) => q.eq("turnId", turnId).eq("speakerId", checked.vote.speakerId).eq("voterUserId", userId))
+      .first()
+    const record = {
+      adventureId,
+      turnId,
+      speakerId: checked.vote.speakerId,
+      voterUserId: userId,
+      voterHeroId: checked.vote.voterHeroId,
+      stance: checked.vote.stance,
+      nudge: checked.vote.nudge,
+      suggestionIndex: checked.vote.suggestionIndex,
+      suggestionLabel: checked.vote.suggestionLabel,
+      updatedAt: now,
+    }
+    if (existing) {
+      await ctx.db.replace(existing._id, record)
+    } else {
+      await ctx.db.insert("conversationVotes", record)
+    }
+    return { ...checked.vote, updatedAt: now }
+  },
+})
+
+/** Withdraws a listener's vote on a speaker's conversation. */
+export const clearConversationVote = mutation({
+  args: {
+    secret: v.string(),
+    adventureId: v.id("adventures"),
+    turnId: v.id("turns"),
+    userId: v.string(),
+    speakerId: v.string(),
+  },
+  handler: async (ctx, { secret, adventureId, turnId, userId, speakerId }) => {
+    requireServer(secret)
+    const adventure = await ctx.db.get(adventureId)
+    if (!adventure?.host) throw new Error("This adventure is not hosted")
+    const existing = await ctx.db
+      .query("conversationVotes")
+      .withIndex("by_turn_speaker_voter", (q) => q.eq("turnId", turnId).eq("speakerId", speakerId).eq("voterUserId", userId))
+      .first()
+    if (existing) await ctx.db.delete(existing._id)
+    return { cleared: Boolean(existing) }
   },
 })

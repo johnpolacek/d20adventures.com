@@ -362,6 +362,11 @@ export const submitReply = serverMutation({
       story,
       characters: updatedCharacters,
     })
+    const speakerVotes = await ctx.db
+      .query("conversationVotes")
+      .withIndex("by_turn_speaker", (q) => q.eq("turnId", args.turnId).eq("speakerId", args.characterId))
+      .collect()
+    for (const vote of speakerVotes) await ctx.db.delete(vote._id)
     return await ctx.db.get(args.turnId)
   },
 })
@@ -595,6 +600,13 @@ export const commitWikiTurnAdvance = serverMutation({
       updatedAt: now,
     })
 
+    // Clear any listener votes from the completed turn as the new turn opens.
+    const priorVotes = await ctx.db
+      .query("conversationVotes")
+      .withIndex("by_adventure_turn", (q) => q.eq("adventureId", args.adventureId).eq("turnId", args.expectedCurrentTurnId))
+      .collect()
+    for (const vote of priorVotes) await ctx.db.delete(vote._id)
+
     return { turnId, adventureId: args.adventureId }
   },
 })
@@ -700,6 +712,14 @@ export const deleteAdventureCascade = serverMutation({
       .collect()
     for (const job of jobs) {
       await ctx.db.delete(job._id)
+    }
+
+    const votes = await ctx.db
+      .query("conversationVotes")
+      .withIndex("by_adventure_turn", (q) => q.eq("adventureId", args.adventureId))
+      .collect()
+    for (const vote of votes) {
+      await ctx.db.delete(vote._id)
     }
 
     await ctx.db.delete(args.adventureId)

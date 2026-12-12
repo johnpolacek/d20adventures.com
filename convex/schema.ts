@@ -686,6 +686,24 @@ export default defineSchema({
     seenAt: v.number(),
   }).index("by_adventure", ["adventureId"]),
 
+  // Live listener votes and short nudges on another player's non-private conversation in hosted Open Spotlight.
+  // Cleared automatically when that speaker submits their beat or the turn advances.
+  conversationVotes: defineTable({
+    adventureId: v.id("adventures"),
+    turnId: v.id("turns"),
+    speakerId: v.string(),
+    voterUserId: v.string(),
+    voterHeroId: v.string(),
+    stance: v.optional(v.union(v.literal("back-up"), v.literal("caution"), v.literal("press"), v.literal("step-in"))),
+    nudge: v.optional(v.string()),
+    suggestionIndex: v.optional(v.number()),
+    suggestionLabel: v.optional(v.string()),
+    updatedAt: v.number(),
+  })
+    .index("by_adventure_turn", ["adventureId", "turnId"])
+    .index("by_turn_speaker", ["turnId", "speakerId"])
+    .index("by_turn_speaker_voter", ["turnId", "speakerId", "voterUserId"]),
+
   // Shared authoring chat for the S3-backed Adventure Plan editor.
   adventure_plan_chat_messages: defineTable({
     settingId: v.string(),

@@ -1,4 +1,5 @@
 import type { AdventureRecord, TurnRecord } from "@d20/gm-core"
+import { type ConversationVote, MAX_VOTE_NUDGE_LENGTH, MAX_VOTE_SUGGESTION_LABEL_LENGTH, type PublicSuggestionChip, VOTE_STANCES } from "@d20/gm-core/host/conversation-votes"
 import { FIGURE_POLICIES, PORTRAIT_POLICIES, type FigureJobRequest, HERO_FIGURE_FILE_RULES, type HeroFigureFile, type HostFigureCapabilities, resolveStock3DId, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
 import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
 import { tradeActionSchema } from "@d20/gm-core/sheet/merchants"
@@ -178,6 +179,16 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("orders"), characterId: id, orders: standingOrdersSchema }),
       // Hit Point Dice a player spends for their own hero as a Short Rest ends, rolled on the website at once.
       z.object({ kind: z.literal("hitDice"), characterId: id, count: z.number().int().min(0).max(20).optional() }),
+      // A seated listener's vote/nudge on another player's non-private conversation, saved on the website at once.
+      z.object({
+        kind: z.literal("vote"),
+        speakerId: id,
+        stance: z.enum(VOTE_STANCES).optional(),
+        nudge: z.string().trim().max(MAX_VOTE_NUDGE_LENGTH).optional(),
+        suggestionIndex: z.number().int().min(0).max(9).optional(),
+        suggestionLabel: z.string().trim().max(MAX_VOTE_SUGGESTION_LABEL_LENGTH).optional(),
+      }),
+      z.object({ kind: z.literal("clearVote"), speakerId: id }),
     ]),
     token,
   }),
@@ -207,6 +218,8 @@ export type HostedState = {
   adventure: AdventureRecord & { status?: string; currentTurnId?: string }
   turn: TurnRecord | null
   jobs: HostedJob[]
+  votes?: ConversationVote[]
+  publicSuggestions?: Record<string, PublicSuggestionChip[]>
   chat?: { from: string; text: string; at: number }[]
   summary: HostedSummary
   userId: string

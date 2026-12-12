@@ -1,3 +1,4 @@
+import { filterVotesForViewer, publicSuggestionsForViewer } from "@d20/gm-core/host/conversation-votes"
 import { filterTableForViewer } from "@d20/gm-core/host/private-view"
 import { NextResponse } from "next/server"
 import { api } from "@/convex/_generated/api"
@@ -21,6 +22,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ adve
       convex.query(api.hosting.recentJobs, { secret: serverSecret(), adventureId: adventure._id }),
       tableChat(adventure._id),
     ])
+    const rawVotes = rawTurn
+      ? await convex.query(api.hosting.recentVotes, { secret: serverSecret(), adventureId: adventure._id, turnId: rawTurn._id })
+      : []
     const summary = await hostedSummary(adventure, siteOrigin(request), rawTurn)
     const filtered = filterTableForViewer({ adventure: withoutSeenAt(adventure), turn: rawTurn, jobs: rawJobs }, device.userId)
     // seenAt moves every 30s, so a poll reads the same while nothing happens.
@@ -28,6 +32,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ adve
       adventure: filtered.adventure,
       turn: filtered.turn,
       jobs: filtered.jobs ?? [],
+      votes: filterVotesForViewer(rawVotes, filtered.viewer, rawTurn),
+      publicSuggestions: publicSuggestionsForViewer(adventure, rawTurn, rawJobs, filtered.viewer),
       chat,
       summary,
       userId: device.userId,

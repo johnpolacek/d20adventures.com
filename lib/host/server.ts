@@ -1,5 +1,6 @@
 import type { Store } from "@d20/gm-core"
 import { assertGearControl } from "@d20/gm-core/access"
+import { isVoteStance, MAX_VOTE_NUDGE_LENGTH, MAX_VOTE_SUGGESTION_LABEL_LENGTH, type VoteStance } from "@d20/gm-core/host/conversation-votes"
 import { type FigurePolicy, type FigureSheetPreview, type HeroFigureRef, isFigurePolicy, isHeroSilhouette, isPortraitPolicy, isPortraitRepaints, type PortraitPolicy, resolveHeroFigureMap } from "@d20/gm-core/host/figures"
 import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } from "@d20/gm-core/host/jobs"
 import { buildMidGameJoinCharacter } from "@d20/gm-core/host/mid-game-join"
@@ -532,6 +533,9 @@ export type HostedAction =
   | { turnId: string; kind: "orders"; characterId: string; orders: unknown }
   // Hit Point Dice a player spends for their own hero as a Short Rest ends, rolled at once with zero LLM calls.
   | { turnId: string; kind: "hitDice"; characterId: string; count?: number }
+  // A seated listener's vote/nudge on another player's non-private conversation (zero LLM calls).
+  | { turnId: string; kind: "vote"; speakerId: string; stance?: VoteStance; nudge?: string; suggestionIndex?: number; suggestionLabel?: string }
+  | { turnId: string; kind: "clearVote"; speakerId: string }
 
 /** Queues a player's action for the host's GM, or applies deterministic gear/trade commands atomically in Convex. */
 export async function queueAction(adventure: Doc<"adventures">, userId: string, action: HostedAction) {
@@ -550,6 +554,52 @@ export async function queueAction(adventure: Doc<"adventures">, userId: string, 
   }
   if (action.kind === "hitDice") {
     return applyHostedHitDice(adventure, userId, action)
+  }
+  if (action.kind === "vote") {
+    const speakerId = typeof action.speakerId === "string" ? action.speakerId.trim() : ""
+    if (!speakerId) throw new HostError(400, "Choose a hero's conversation to vote on.")
+    const stance = action.stance !== undefined ? (isVoteStance(action.stance) ? action.stance : undefined) : undefined
+    if (action.stance !== undefined && !stance) throw new HostError(400, "Choose a valid conversation stance.")
+    const nudge = typeof action.nudge === "string" ? action.nudge.replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim() : undefined
+    if (nudge && nudge.length > MAX_VOTE_NUDGE_LENGTH) throw new HostError(400, `Keep nudges to ${MAX_VOTE_NUDGE_LENGTH} characters or fewer.`)
+    const suggestionIndex = action.suggestionIndex
+    if (suggestionIndex !== undefined && (!Number.isInteger(suggestionIndex) || suggestionIndex < 0 || suggestionIndex > 9)) {
+      throw new HostError(400, "Choose a valid suggested action chip.")
+    }
+    const suggestionLabel =
+      typeof action.suggestionLabel === "string"
+        ? action.suggestionLabel.replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, MAX_VOTE_SUGGESTION_LABEL_LENGTH) || undefined
+        : undefined
+    return convex
+      .mutation(api.hosting.castConversationVote, {
+        secret: serverSecret(),
+        adventureId: adventure._id,
+        turnId: action.turnId as Id<"turns">,
+        userId,
+        speakerId,
+        ...(stance ? { stance } : {}),
+        ...(nudge ? { nudge } : {}),
+        ...(suggestionIndex !== undefined ? { suggestionIndex } : {}),
+        ...(suggestionLabel ? { suggestionLabel } : {}),
+      })
+      .catch((e) => {
+        throw new HostError(400, thrownMessage(e, "That vote could not be saved."))
+      })
+  }
+  if (action.kind === "clearVote") {
+    const speakerId = typeof action.speakerId === "string" ? action.speakerId.trim() : ""
+    if (!speakerId) throw new HostError(400, "Choose a hero's conversation.")
+    return convex
+      .mutation(api.hosting.clearConversationVote, {
+        secret: serverSecret(),
+        adventureId: adventure._id,
+        turnId: action.turnId as Id<"turns">,
+        userId,
+        speakerId,
+      })
+      .catch((e) => {
+        throw new HostError(400, thrownMessage(e, "That vote could not be cleared."))
+      })
   }
   const turn = await convex.query(api.adventure.getTurnById, { turnId: action.turnId as Id<"turns"> }).catch(() => null)
   if (!turn || turn.adventureId !== adventure._id) throw new HostError(404, "Turn not found.")

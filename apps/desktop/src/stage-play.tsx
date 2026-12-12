@@ -1,5 +1,6 @@
 import { Heading } from "@d20/ui/typography/heading"
-import { beatPrivateTo, privateAudienceLabel } from "@d20/gm-core/host/private-view"
+import { activeConversationTarget, type ConversationVote, isHeroConversationPrivate, type PublicSuggestionChip, VOTE_STANCE_LABELS, type VoteStance } from "@d20/gm-core/host/conversation-votes"
+import { beatPrivateTo, type HostedJobLike, privateAudienceLabel } from "@d20/gm-core/host/private-view"
 import { hostWatches, type SeatedAdventure } from "@d20/gm-core/host/seating"
 import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
 import { canCommandSummon, inCombat, isHumanOwnedSummon, isHumanPc, isOpenSpotlight, pendingHumanPcs, type ReplyTarget, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
@@ -46,7 +47,7 @@ import { LevelUp } from "@d20/ui/stage/level-up"
 import { RespecHero } from "@d20/ui/heroes/respec-hero"
 import { Narration } from "@d20/ui/stage/narration"
 import type { UnworkableSpell } from "@d20/gm-core/sheet/creature-gated-spells"
-import { type CardCharacter, type CardMode, type CardRoll, type CardRollExtra, type CardSuggestion, type CardTarget, PromptCard } from "@d20/ui/stage/prompt-card"
+import { type CardCharacter, type CardListenable, type CardMode, type CardRoll, type CardRollExtra, type CardSuggestion, type CardTarget, type CardVote, PromptCard } from "@d20/ui/stage/prompt-card"
 import { StageHotspots, type StageLabelItem } from "@d20/ui/stage/stage-hotspots"
 import { ReactionCard, useExpired } from "@d20/ui/stage/reaction-card"
 import { HitDiceCard, useHitDiceOffer } from "@d20/ui/stage/hit-dice-card"
@@ -96,7 +97,8 @@ import {
   type View,
 } from "./stage-choreographer"
 import { useSceneFiles } from "./files"
-import { isRelevantParagraph, perHeroView } from "./per-hero-view"
+import { ListenBanner, ListenStrip, ListenVoteCard } from "./listen-controls"
+import { isRelevantParagraph, listenableHeroes, perHeroView, resolveCameraActor } from "./per-hero-view"
 import { forAdventure, type JournalSeen, journalSeen, journalUnread, livePanel, type Panel, type PerAdventure, readJournal, replyKey } from "./stage-play-state"
 import { resolveStageShortcut, STAGE_SHORTCUTS } from "./stage-shortcuts"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
@@ -266,6 +268,13 @@ export function StagePlay(props: {
   // The table chat of a game with other players, and how a line is sent. Resolves to whether it was taken.
   chat?: ChatLine[]
   onChat?: (text: string) => Promise<boolean>
+  // Hosted multiplayer: live listener votes, non-private speaker suggestions, recent jobs, and vote handlers.
+  viewerUserId?: string
+  votes?: readonly ConversationVote[]
+  publicSuggestions?: Record<string, readonly PublicSuggestionChip[]>
+  hostedJobs?: readonly HostedJobLike[]
+  onVote?: (turnId: string, vote: { speakerId: string; stance?: VoteStance; nudge?: string; suggestionIndex?: number; suggestionLabel?: string }) => Promise<boolean>
+  onClearVote?: (turnId: string, speakerId: string) => Promise<boolean>
   // Optional tactical top-down floor plan overlay for viewing positions and picking move destinations.
   renderFloorPlan?: (args: {
     encounterId: string
@@ -519,6 +528,11 @@ export function StagePlay(props: {
   useEffect(() => {
     setFollowedHeroId(null)
   }, [adventureId, props.observing])
+  // A seated player in hosted Open Spotlight can Listen In on another human hero's non-private conversation.
+  const [listeningTo, setListeningTo] = useState<string | null>(null)
+  useEffect(() => {
+    setListeningTo(null)
+  }, [adventureId, turn?._id, props.observing])
   // In Open Spotlight the player's own heroes come first: one of theirs mid-roll, then the one they picked or their
   // first still to act. Another player's hero mid-roll never takes their box.
   const actorOf = useCallback(
@@ -547,14 +561,39 @@ export function StagePlay(props: {
       )
   )
   const combatMode = shown ? inCombat(shown) : false
+  // Other human heroes currently in an active non-private exchange that this seated player can Listen In on.
+  const listenables = useMemo(
+    () => (turn && perHero && !combatMode && !props.observing ? listenableHeroes(turn, myHeroes, isOpenSpotlight(turn, spotlight), props.hostedJobs) : []),
+    [turn, perHero, combatMode, props.observing, myHeroes, spotlight, props.hostedJobs]
+  )
+  // Auto-exit Listen In if combat begins, the conversation turns private, or the speaker leaves the scene.
+  const activeListeningTo = useMemo(() => {
+    if (!listeningTo || !turn || !perHero || combatMode || props.observing) return null
+    if (myHeroes.has(listeningTo)) return null
+    const targetHero = turn.characters.find((c) => c.id === listeningTo && isHumanPc(c) && !isDead(c) && !hasFled(c))
+    if (!targetHero || isHeroConversationPrivate(turn, targetHero.id)) return null
+    return targetHero.id
+  }, [listeningTo, turn, perHero, combatMode, props.observing, myHeroes])
+  useEffect(() => {
+    if (listeningTo && !activeListeningTo) setListeningTo(null)
+  }, [listeningTo, activeListeningTo])
+  const listeningHero = activeListeningTo ? turn?.characters.find((c) => c.id === activeListeningTo) : undefined
+  const listeningTarget = useMemo(
+    () => (activeListeningTo && turn ? (listenables.find((h) => h.heroId === activeListeningTo)?.target ?? activeConversationTarget(turn, activeListeningTo, props.hostedJobs)) : null),
+    [activeListeningTo, turn, listenables, props.hostedJobs]
+  )
   // Who the turn passed over to reach the actor, because they cannot act, and why.
   const passed = turn && combatMode ? passedWords(passedOver(turn.characters, actor)) : ""
   // Read again only when the story itself changes, not on every save, such as positions after a walk.
   const told = turn ? JSON.stringify([turn._id, turn.story]) : ""
   const paragraphs = useMemo(() => story(turn), [told])
   const text = useMemo(() => paragraphs.map((p) => p.text), [paragraphs])
-  // Which paragraphs this player reads: in a per-hero view, another hero's beat elsewhere moves the stage unread.
-  const relevant = useMemo(() => (perHero && turn ? paragraphs.map((p) => isRelevantParagraph(p.beats, myHeroes, inCombat(turn))) : undefined), [perHero, paragraphs, myHeroes, turn?.mode])
+  // Which paragraphs this player reads: in a per-hero view, another hero's beat elsewhere moves the stage unread
+  // unless this player opted to Listen In on that hero's non-private conversation (`activeListeningTo`).
+  const relevant = useMemo(
+    () => (perHero && turn ? paragraphs.map((p) => isRelevantParagraph(p.beats, myHeroes, inCombat(turn), activeListeningTo)) : undefined),
+    [perHero, paragraphs, myHeroes, turn?.mode, activeListeningTo]
+  )
   // The rounds that can be read again, in order: each earlier one with a story, then the round in play.
   const rounds = useMemo(() => {
     if (!save || !live) return []
@@ -1183,11 +1222,15 @@ export function StagePlay(props: {
       paragraphs[paragraph] &&
       !isRelevantParagraph(paragraphs[paragraph].beats, followedSet!, false)
   )
-  const cameraActor = followedHero
-    ? followedHero
-    : perHero && actor && !myHeroes.has(actor.id)
-      ? (turn?.characters.find((c) => myHeroes.has(c.id)) ?? actor)
-      : actor
+  const cameraActor = resolveCameraActor({
+    actor,
+    turn,
+    mine: myHeroes,
+    perHero,
+    listeningTo: activeListeningTo,
+    observing: props.observing,
+    followedHeroId,
+  })
   // A focus moment frames one shot on every player's screen: its NPC, its hotspot, or the hero who reached the way out.
   const focusShot = useMemo(() => {
     const focus = live?.focus
@@ -1424,6 +1467,56 @@ export function StagePlay(props: {
     },
     [props.observing, followedHeroId, stage, focus]
   )
+  const startListen = useCallback(
+    (heroId: string) => {
+      if (!perHero || combatMode || props.observing) return
+      if (activeListeningTo === heroId) {
+        setListeningTo(null)
+        return
+      }
+      setListeningTo(heroId)
+      const sid = castOf(heroId)
+      choreographerRef.current?.focusCharacter(heroId, sid)
+    },
+    [perHero, combatMode, props.observing, activeListeningTo, castOf]
+  )
+  const returnFromListen = useCallback(() => {
+    setListeningTo(null)
+    const own = turnRef.current?.characters.find((c) => isHumanPc(c) && props.controls(c))
+    if (own) choreographerRef.current?.focusCharacter(own.id, castOf(own.id))
+  }, [props.controls, castOf])
+  const stepInFromListen = useCallback(() => {
+    const npcTarget = listeningTarget
+    setListeningTo(null)
+    if (npcTarget) {
+      setReplyTarget(npcTarget)
+      choreographerRef.current?.focusCharacter(npcTarget.id, castOf(npcTarget.id))
+    }
+  }, [listeningTarget, castOf])
+  const listenableMap = useMemo<Record<string, CardListenable> | undefined>(() => {
+    if (!listenables.length) return undefined
+    return Object.fromEntries(listenables.map((h) => [h.heroId, { label: h.target?.label, listening: activeListeningTo === h.heroId }]))
+  }, [listenables, activeListeningTo])
+  const myHeroDisplay = useMemo(
+    () => (turn?.characters ?? []).find((c) => isHumanPc(c) && props.controls(c)),
+    [turn?.characters, props.controls]
+  )
+  const canStepIn = Boolean(
+    turn &&
+      !past &&
+      !ended &&
+      pendingHumanPcs(turn).some((c) => props.controls(c))
+  )
+  const listeningVotes = useMemo(
+    () => (activeListeningTo ? (props.votes ?? []).filter((v) => v.speakerId === activeListeningTo) : []),
+    [activeListeningTo, props.votes]
+  )
+  const myListeningVote = useMemo(
+    () => (props.viewerUserId ? listeningVotes.find((v) => v.voterUserId === props.viewerUserId) : undefined),
+    [listeningVotes, props.viewerUserId]
+  )
+  const listeningSuggestions = activeListeningTo ? (props.publicSuggestions?.[activeListeningTo] ?? []) : []
+
   // Interactive check shared by pointer clicks and revealed hotspot label buttons.
   const canClickToActRef = useRef(false)
   const applyStageClick = useCallback(
@@ -1642,6 +1735,23 @@ export function StagePlay(props: {
   // Heroes the AI plays take their turns like NPCs, through Continue.
   const aiActor = actor?.type === "pc" && actor.controlledBy === "ai"
   const cardActor = aiActor || !actor || past || !props.controls(actor) ? null : (party.find((c) => c.id === actor.id) ?? null)
+  const speakerVotes = useMemo<CardVote[] | undefined>(() => {
+    if (!cardActor || !props.votes?.length || !turn) return undefined
+    const matching = props.votes.filter((v) => v.speakerId === cardActor.id)
+    if (!matching.length) return undefined
+    return matching.map((v) => {
+      const voter = turn.characters.find((c) => c.id === v.voterHeroId)
+      return {
+        voterHeroId: v.voterHeroId,
+        voterName: voter?.name ?? v.voterHeroId,
+        voterPortrait: voter ? portrait(voter) : undefined,
+        ...(v.stance ? { stance: v.stance, stanceLabel: VOTE_STANCE_LABELS[v.stance] } : {}),
+        ...(v.nudge ? { nudge: v.nudge } : {}),
+        ...(v.suggestionIndex !== undefined ? { suggestionIndex: v.suggestionIndex } : {}),
+        ...(v.suggestionLabel ? { suggestionLabel: v.suggestionLabel } : {}),
+      }
+    })
+  }, [cardActor, props.votes, turn])
   const rr = actor?.rollRequired
   // The levels owed to each hero this player plays, taken once a fight is over.
   const owed = props.onLevel && latest && !inFight(latest) ? latest.characters.filter((c) => c.type === "pc" && c.controlledBy !== "ai" && props.controls(c) && levelOwed(c)) : []
@@ -2187,7 +2297,50 @@ export function StagePlay(props: {
               </>
             )}
           </div>
-          <Presence show={on && !opening && !levelStep && !levelHero && Boolean(mode && ((!reading && taken) || busy || held))} motion="rise" asChild>
+          <Presence show={on && Boolean(listeningHero) && !opening} motion="drop" asChild>
+            {listeningHero && (
+              <ListenBanner
+                speakerName={listeningHero.name}
+                speakerPortrait={portrait(listeningHero)}
+                target={listeningTarget}
+                myHeroName={myHeroDisplay?.name ?? "My Hero"}
+                canStepIn={canStepIn}
+                compact={compact}
+                onReturn={returnFromListen}
+                onStepIn={stepInFromListen}
+              />
+            )}
+          </Presence>
+          <Presence show={on && !listeningHero && !combatMode && !props.observing && !opening && listenables.length > 0 && (!mode || mode.kind !== "hold")} motion="drop" asChild>
+            <ListenStrip
+              heroes={listenables.map((h) => {
+                const c = turn?.characters.find((x) => x.id === h.heroId)
+                return { heroId: h.heroId, name: h.name, portrait: c ? portrait(c) : undefined, target: h.target }
+              })}
+              compact={compact}
+              onListen={startListen}
+            />
+          </Presence>
+          <Presence show={on && !opening && !levelStep && !levelHero && Boolean(listeningHero && turn && props.onVote && props.onClearVote && !held && !past && !ended)} motion="rise" asChild>
+            {listeningHero && turn && props.onVote && props.onClearVote && (
+              <ListenVoteCard
+                speakerName={listeningHero.name}
+                target={listeningTarget}
+                votes={listeningVotes}
+                myVote={myListeningVote}
+                suggestions={listeningSuggestions}
+                voterLookup={(heroId) => {
+                  const voter = turn.characters.find((c) => c.id === heroId)
+                  return { name: voter?.name ?? heroId, portrait: voter ? portrait(voter) : undefined }
+                }}
+                compact={compact}
+                busy={busy}
+                onVote={(input) => props.onVote!(turn._id, { speakerId: listeningHero.id, ...input })}
+                onClearVote={() => props.onClearVote!(turn._id, listeningHero.id)}
+              />
+            )}
+          </Presence>
+          <Presence show={on && !opening && !levelStep && !levelHero && (!listeningHero || Boolean(held)) && Boolean(mode && ((!reading && taken) || busy || held))} motion="rise" asChild>
             {mode && (
               <PromptCard
                 key={`${turn?._id}:${(held?.actor ?? actor)?.id}:${mode.kind}:${tries}`}
@@ -2200,6 +2353,9 @@ export function StagePlay(props: {
                 onRoll={(dice, rerolled, extra) => void makeRoll(dice, rerolled, extra)}
                 onAssist={props.onAssist ? applyAssist : undefined}
                 onPick={pickParty}
+                listenable={listenableMap}
+                onListen={listenables.length ? startListen : undefined}
+                votes={speakerVotes}
                 onContinue={held && !props.busy ? leaveRoll : undefined}
                 onTop={onTop}
                 draft={draft}
