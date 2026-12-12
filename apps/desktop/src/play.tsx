@@ -43,6 +43,7 @@ import { HeroCreator, type HeroIdea, type HeroMaking } from "./hero-creator"
 import { Home } from "./home"
 import { hostedArt, hostedFigures, hostedPending, hostedSave, hostedWork, myHeroIds, useHostedSuggest } from "./hosted"
 import { HostedLobby } from "./hosted-lobby"
+import { HostedSeatsDrawer } from "./hosted-seats-drawer"
 import { useHostedVoice } from "./hosted-voice"
 import { type Locked, NewGame } from "./new-game"
 import { PROD_SITE_URL, siteHostLabel } from "./site"
@@ -545,6 +546,16 @@ export function DesktopGame() {
       onChat={hosting && hosted?.chat ? say : undefined}
       trailingActions={
         <div className="flex items-center gap-1.5">
+          {hosting && hosted && hostedView && (
+            <HostedSeatsDrawer
+              summary={hosted.summary}
+              busy={sending}
+              onReassignSeat={(characterId, target) => void act(() => host({ kind: "hostReassignSeat", adventureId: hosting, characterId, target }))}
+              onPassSeatToAi={(characterId) => void act(() => host({ kind: "hostPassSeatToAi", adventureId: hosting, characterId }))}
+              onAnswer={(userId, approve, note, characterId) => void act(() => host({ kind: "hostAnswer", adventureId: hosting, userId, characterId, approve, note }))}
+              onSheet={(userId, characterId) => host({ kind: "hostSheet", adventureId: hosting, userId, characterId }).then((r) => r.sheet ?? null)}
+            />
+          )}
           {!hosting && save && (
             <SaveLoadMenu
               save={save}

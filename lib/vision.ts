@@ -277,12 +277,12 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Drop-In, Drop-Out",
-        note: "A player can reconnect, but no one can join a game once it starts.",
+        note: "Hosts can reassign any seat between Host, Guest, and AI mid-game, departing players pass their hero to the AI without stalling the round, and newcomers can join a game in progress by claiming an AI-held seat or bringing a ready hero.",
         milestones: [
           yes("A disconnected player rejoins their own seat"),
-          no("Change who plays a seat mid-game", 3),
-          no("Join a game in progress", 3),
-          no("A departing player’s hero passes to the AI", 3),
+          yes("Change who plays a seat mid-game", 3),
+          yes("Join a game in progress", 3),
+          yes("A departing player’s hero passes to the AI", 3),
         ],
       },
     ],
@@ -318,7 +318,7 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Rolls You Can See",
-        note: "A 3D die with sound in the desktop app. The web demo shows a flat die. A failed throw by a hero with Heroic Inspiration offers to spend it on a new d20.",
+        note: "A 3D die with sound in the desktop app. The web demo shows a flat die. A failed throw by a hero with Heroic Inspiration offers to spend it on a new d20, and teammates can add Help, Guidance, or Bardic Inspiration right on the roll.",
         milestones: [
           yes("A 3D die that lands on the rolled face", 3),
           yes("A sound for the roll and the result"),
@@ -326,7 +326,7 @@ export const visionThemes: VisionTheme[] = [
           yes("Bonuses and the number needed shown before the roll"),
           yes("NPC rolls shown too"),
           yes("The player chooses when to spend Heroic Inspiration"),
-          no("Teammates add Guidance, Bardic Inspiration or Help right on the roll", 3),
+          yes("Teammates add Guidance, Bardic Inspiration or Help right on the roll", 3),
           no("The same die and sound in the web demo", 3),
         ],
       },
@@ -471,11 +471,11 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Summons and Familiars",
-        note: "Summon spells place SRD creatures into initiative, run by the engine. No player control or lasting pets yet.",
+        note: "Summon spells place SRD stat-block creatures into initiative, human players command their own familiar, steed, summon, or companion through a compact stage bar (stat-block actions with SRD familiar no-attack enforcement, Help, Move, Dash, Disengage, Dodge, pocket-dimension Dismiss/Recall, and Auto), and persistent familiars and companions travel with the party across scenes keeping HP, conditions, form, placement, and Long Rest expiry.",
         milestones: [
           yes("Summon spells place creatures with stat blocks into initiative", 3),
-          no("Command your own familiar, summon or animal companion’s turn", 3),
-          no("Familiars and companions travel with the party across scenes", 3),
+          yes("Command your own familiar, summon or animal companion’s turn", 3),
+          yes("Familiars and companions travel with the party across scenes", 3),
         ],
       },
       {
