@@ -1,0 +1,23 @@
+{
+  "id": "thalbern-new",
+  "name": "Thalbern, Oak and Iron",
+  "role": "Ranger of Myr",
+  "height": 1.82,
+  "cast": [],
+  "card": {
+    "front": "/asset-library/characters/thalbern-new/front.webp",
+    "back": "/asset-library/characters/thalbern-new/back.webp"
+  },
+  "who": "Scarred human ranger. Dark waves, greying chin, hazel eyes, a worn stag brooch over chased iron, quilted sleeves and doubled belts.",
+  "stow": "Both blades sheathed, quiver and bow on the back, bare hands.",
+  "borrowed": {
+    "Idle": "ual1:Idle_Loop",
+    "Walk": "ual1:Walk_Loop",
+    "Shoot": "m2m/bow-pull+m2m/bow-release",
+    "Swing": "ual1:Sword_Attack",
+    "Run": "ual1:Jog_Fwd_Loop",
+    "Hit": "ual1:Hit_Chest",
+    "Dodge": "m2m/dodge-left",
+    "Fall": "ual1:Death01"
+  }
+}

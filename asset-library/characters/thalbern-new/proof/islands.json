@@ -1,0 +1,284 @@
+[
+  {
+    "part": "01 \u2022 Visage",
+    "triangles": 46512,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "02 \u2022 Wetline",
+    "triangles": 1536,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "08 \u2022 Upper lid",
+    "triangles": 1536,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "02 \u2022 Glints",
+    "triangles": 140,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "02 \u2022 Lids",
+    "triangles": 1536,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "04 \u2022 Lashes",
+    "triangles": 324,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "03 \u2022 Pinna",
+    "triangles": 3520,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "04 \u2022 Salt and pepper",
+    "triangles": 11430,
+    "within": 0,
+    "between": 316
+  },
+  {
+    "part": "05 \u2022 Waves",
+    "triangles": 18620,
+    "within": 0,
+    "between": 27397
+  },
+  {
+    "part": "04 \u2022 Loose strands",
+    "triangles": 11172,
+    "within": 0,
+    "between": 519
+  },
+  {
+    "part": "05 \u2022 Undercoat",
+    "triangles": 8944,
+    "within": 0,
+    "between": 15669
+  },
+  {
+    "part": "06 \u2022 Nape",
+    "triangles": 1100,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "21 \u2022 Buckskin",
+    "triangles": 8976,
+    "within": 0,
+    "between": 1975
+  },
+  {
+    "part": "22 \u2022 Turned boots",
+    "triangles": 8720,
+    "within": 0,
+    "between": 2093
+  },
+  {
+    "part": "23 \u2022 Cuffs",
+    "triangles": 3456,
+    "within": 0,
+    "between": 1152
+  },
+  {
+    "part": "10 \u2022 Hammered iron",
+    "triangles": 6336,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "13 \u2022 Bindings",
+    "triangles": 2064,
+    "within": 0,
+    "between": 16
+  },
+  {
+    "part": "13 \u2022 Bindings.001",
+    "triangles": 7272,
+    "within": 0,
+    "between": 148
+  },
+  {
+    "part": "13 \u2022 Rivets",
+    "triangles": 1320,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "06 \u2022 Neck",
+    "triangles": 2208,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "07 \u2022 Woad cowl",
+    "triangles": 7296,
+    "within": 0,
+    "between": 1266
+  },
+  {
+    "part": "12 \u2022 Harness",
+    "triangles": 3200,
+    "within": 0,
+    "between": 257
+  },
+  {
+    "part": "14 \u2022 The stag",
+    "triangles": 1776,
+    "within": 0,
+    "between": 312
+  },
+  {
+    "part": "13 \u2022 Bindings.002",
+    "triangles": 1944,
+    "within": 0,
+    "between": 46
+  },
+  {
+    "part": "15 \u2022 Belts",
+    "triangles": 2242,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "16 \u2022 Skirt",
+    "triangles": 2160,
+    "within": 0,
+    "between": 425
+  },
+  {
+    "part": "16 \u2022 Skirt.001",
+    "triangles": 3300,
+    "within": 0,
+    "between": 661
+  },
+  {
+    "part": "17 \u2022 Lining",
+    "triangles": 1664,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "40 \u2022 Quiver",
+    "triangles": 3792,
+    "within": 0,
+    "between": 103
+  },
+  {
+    "part": "40 \u2022 Quiver.001",
+    "triangles": 560,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "41 \u2022 Fletching",
+    "triangles": 1216,
+    "within": 0,
+    "between": 411
+  },
+  {
+    "part": "42 \u2022 Yew",
+    "triangles": 1104,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "42 \u2022 Yew.001",
+    "triangles": 180,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "43 \u2022 Scabbards",
+    "triangles": 832,
+    "within": 0,
+    "between": 56
+  },
+  {
+    "part": "43 \u2022 Scabbards.001",
+    "triangles": 816,
+    "within": 0,
+    "between": 24
+  },
+  {
+    "part": "43 \u2022 Scabbards.002",
+    "triangles": 504,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "44 \u2022 Pouch",
+    "triangles": 1464,
+    "within": 0,
+    "between": 403
+  },
+  {
+    "part": "44 \u2022 Pouch.001",
+    "triangles": 100,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "30 \u2022 Gambeson",
+    "triangles": 6536,
+    "within": 0,
+    "between": 206
+  },
+  {
+    "part": "32 \u2022 Laces",
+    "triangles": 4776,
+    "within": 0,
+    "between": 1212
+  },
+  {
+    "part": "31 \u2022 Lames",
+    "triangles": 7584,
+    "within": 0,
+    "between": 1606
+  },
+  {
+    "part": "33 \u2022 Studs",
+    "triangles": 2120,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "34 \u2022 Bracers",
+    "triangles": 1320,
+    "within": 0,
+    "between": 0
+  },
+  {
+    "part": "35 \u2022 Vambrace",
+    "triangles": 2208,
+    "within": 0,
+    "between": 567
+  },
+  {
+    "part": "36 \u2022 Palm",
+    "triangles": 1452,
+    "within": 0,
+    "between": 156
+  },
+  {
+    "part": "37 \u2022 Fingers",
+    "triangles": 3740,
+    "within": 0,
+    "between": 64
+  },
+  {
+    "part": "38 \u2022 Nails",
+    "triangles": 800,
+    "within": 0,
+    "between": 0
+  }
+]

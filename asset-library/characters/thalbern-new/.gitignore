@@ -1,0 +1,7 @@
+work/
+__pycache__/
+.ruff_cache/
+*.blend*
+*.glb
+proof/*.jpg
+proof/*.webp

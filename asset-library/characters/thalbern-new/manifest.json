@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "id": "thalbern-new",
+  "kind": "character",
+  "status": "review-only",
+  "provenance": {
+    "pipeline": "Local authored meshes and armature",
+    "source": "asset-library/characters/thalbern-new/src",
+    "referenceImage": "asset-library/characters/thalbern-new/art/card.png"
+  },
+  "files": {
+    "sourceModel": "asset-library/characters/thalbern-new/Thalbern.blend",
+    "mainModel": "asset-library/characters/thalbern-new/lod0.glb",
+    "runtimeModel": "asset-library/characters/thalbern-new/lod0.glb",
+    "catalogPng": "asset-library/characters/thalbern-new/art/card.png"
+  },
+  "budget": {
+    "runtimeTriangles": 215000,
+    "runtimeBytes": 24500000,
+    "materials": 16,
+    "textures": 6,
+    "skinnedMeshes": 16,
+    "bones": 68
+  },
+  "rig": {
+    "skeletonId": "myr-ranger-1",
+    "rootBone": "Root",
+    "actorHeightMeters": 1.82,
+    "upAxis": "Y",
+    "forwardAxis": "+Z",
+    "maxSkinInfluences": 4,
+    "sockets": [
+      {
+        "role": "root",
+        "name": "Root"
+      },
+      {
+        "role": "hips",
+        "name": "Hips"
+      },
+      {
+        "role": "head",
+        "name": "Head"
+      },
+      {
+        "role": "left-hand",
+        "name": "LeftHand"
+      },
+      {
+        "role": "right-hand",
+        "name": "RightHand"
+      },
+      {
+        "role": "back",
+        "name": "Spine2"
+      },
+      {
+        "role": "left-foot",
+        "name": "LeftFoot"
+      },
+      {
+        "role": "right-foot",
+        "name": "RightFoot"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "Idle",
+      "role": "idle",
+      "file": "asset-library/characters/thalbern-new/lod0.glb",
+      "loop": true,
+      "rootMotion": "in-place",
+      "durationSeconds": 2.5,
+      "contactEvents": [],
+      "source": "ual1:Idle_Loop"
+    },
+    {
+      "id": "Walk",
+      "role": "walk",
+      "file": "asset-library/characters/thalbern-new/lod0.glb",
+      "loop": true,
+      "rootMotion": "in-place",
+      "durationSeconds": 1.3333,
+      "contactEvents": [],
+      "source": "ual1:Walk_Loop"
+    },
+    {
+      "id": "Run",
+      "role": "run",
+      "file": "asset-library/characters/thalbern-new/lod0.glb",
+      "loop": true,
+      "rootMotion": "in-place",
+      "durationSeconds": 0.9333,
+      "contactEvents": [],
+      "source": "ual1:Jog_Fwd_Loop"
+    },
+    {
+      "id": "Swing",
+      "role": "primary-attack",
+      "file": "asset-library/characters/thalbern-new/lod0.glb",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 1.5333,
+      "contactEvents": [],
+      "source": "ual1:Sword_Attack"
+    },
+    {
+      "id": "Hit",
+      "role": "hit",
+      "file": "asset-library/characters/thalbern-new/lod0.glb",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 0.3667,
+      "contactEvents": [],
+      "source": "ual1:Hit_Chest"
+    },
+    {
+      "id": "Dodge",
+      "role": "dodge",
+      "file": "asset-library/characters/thalbern-new/lod0.glb",
+      "loop": false,
+      "rootMotion": "authored",
+      "durationSeconds": 1,
+      "contactEvents": [],
+      "source": "m2m/dodge-left"
+    },
+    {
+      "id": "Fall",
+      "role": "death",
+      "file": "asset-library/characters/thalbern-new/lod0.glb",
+      "loop": false,
+      "rootMotion": "authored",
+      "durationSeconds": 2.4333,
+      "contactEvents": [],
+      "source": "ual1:Death01"
+    },
+    {
+      "id": "Shoot",
+      "role": "ranged-attack",
+      "loop": false,
+      "rootMotion": "in-place",
+      "contactEvents": [],
+      "durationSeconds": 2.2667,
+      "file": "asset-library/characters/thalbern-new/lod0.glb",
+      "source": "m2m/bow-pull+m2m/bow-release"
+    }
+  ],
+  "equipment": {
+    "separateFromMainModel": true,
+    "slots": [
+      {
+        "id": "headgear",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "vestment",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "gloves",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "leggings",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "boots",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "main-hand",
+        "supported": false,
+        "asset": null,
+        "socket": null,
+        "stowedSocket": "back"
+      },
+      {
+        "id": "offhand",
+        "supported": false,
+        "asset": null,
+        "socket": null,
+        "stowedSocket": "back"
+      },
+      {
+        "id": "back-ranged",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      }
+    ],
+    "note": "Fixed costume. Hand props use existing game code outside this file."
+  },
+  "collision": {
+    "navigation": {
+      "enabled": false
+    },
+    "hurtboxes": [
+      {
+        "id": "body",
+        "enabled": false
+      }
+    ],
+    "note": "No gameplay colliders in this library."
+  },
+  "catalog": {
+    "cardImage": "asset-library/characters/thalbern-new/art/card.png",
+    "inspectorRoute": "/settings/realm-of-myr/assets?id=thalbern-new&lod=0&clip=Idle",
+    "cardCanvasCount": 0,
+    "inspectorCanvasCount": 1,
+    "controls": [
+      "action-select",
+      "restart",
+      "play-pause",
+      "drag-rotate",
+      "equipment-toggle"
+    ],
+    "note": "Restart by scrubbing Moment to zero. Equipped hand props change with the selected clip. There is no separate equipment switch."
+  },
+  "verification": {
+    "focusedTests": false,
+    "build": false,
+    "lint": false,
+    "fullTestsRun": false,
+    "fullTestsPassedOrBaselineDocumented": false,
+    "browserDesktop": true,
+    "browserNarrow": true,
+    "consoleClean": true,
+    "scroll": true,
+    "dragRotation": true,
+    "allActions": true,
+    "equipmentOffArtifactFree": false,
+    "note": "Review only. Tested the asset build and focused checks. The whole-mesh check failed. The website build, full suite and site lint gates were not run."
+  }
+}

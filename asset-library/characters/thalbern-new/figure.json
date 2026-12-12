@@ -1,0 +1,72 @@
+{
+  "id": "thalbern-new",
+  "name": "Thalbern, Oak and Iron",
+  "role": "Ranger of Myr",
+  "cast": [],
+  "height": 1.82,
+  "party": false,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Blender 5.3, rigged by Codex",
+    "triangles": 211408,
+    "made": "2026-12-12",
+    "built": "2026-12-12",
+    "cost": 0
+  },
+  "rig": {
+    "weights": "authored",
+    "bones": 67
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Shoot",
+    "Swing",
+    "Run",
+    "Hit",
+    "Dodge",
+    "Fall"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.95
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.79
+      }
+    },
+    "moves": {
+      "melee": "Swing",
+      "ranged": "Shoot",
+      "dodge": "Dodge"
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 211408,
+      "megabytes": 17.79,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 45026,
+      "megabytes": 3.45,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 9994,
+      "megabytes": 0.64,
+      "texture": 768
+    }
+  ]
+}

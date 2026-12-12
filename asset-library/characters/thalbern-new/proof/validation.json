@@ -1,0 +1,68 @@
+[
+  {
+    "file": "lod0.glb",
+    "triangles": 211408,
+    "vertices": 136837,
+    "bones": 67,
+    "materials": 9,
+    "textures": 6,
+    "lidVertices": 1384,
+    "range": [
+      -1.34004938738525e-7,
+      1.8200001587393453
+    ],
+    "maxInfluences": 3,
+    "worstWeightError": 2.220446049250313e-16,
+    "clips": 8,
+    "checks": {
+      "skinnedMeshes": "pass",
+      "clipMotion": "pass",
+      "loopSeams": "pass",
+      "jointScale": "pass"
+    }
+  },
+  {
+    "file": "lod1.glb",
+    "triangles": 45026,
+    "vertices": 29076,
+    "bones": 67,
+    "materials": 9,
+    "textures": 6,
+    "lidVertices": 419,
+    "range": [
+      -1.771056996613396e-7,
+      1.8200000394460372
+    ],
+    "maxInfluences": 3,
+    "worstWeightError": 1.1102230246251565e-16,
+    "clips": 8,
+    "checks": {
+      "skinnedMeshes": "pass",
+      "clipMotion": "pass",
+      "loopSeams": "pass",
+      "jointScale": "pass"
+    }
+  },
+  {
+    "file": "lod2.glb",
+    "triangles": 9994,
+    "vertices": 7774,
+    "bones": 67,
+    "materials": 7,
+    "textures": 6,
+    "lidVertices": 140,
+    "range": [
+      -1.641561727661056e-7,
+      1.8200000534920031
+    ],
+    "maxInfluences": 3,
+    "worstWeightError": 1.1102230246251565e-16,
+    "clips": 8,
+    "checks": {
+      "skinnedMeshes": "pass",
+      "clipMotion": "pass",
+      "loopSeams": "pass",
+      "jointScale": "pass"
+    }
+  }
+]
