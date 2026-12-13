@@ -5,7 +5,7 @@ import { served } from "@d20/stage/served"
 import { createRand } from "@d20/stage/kit/rng"
 import type { Vec3 } from "@d20/stage/kit/geometry"
 import type { Look } from "../looks"
-import { Surface, type Tint } from "./moonveil/mesh"
+import { Surface, type Tint } from "./valkarr-forest-trail/mesh"
 
 export const look: Look = {
   play: true,
@@ -18,7 +18,7 @@ export const look: Look = {
     relief: "/stage/textures/stone-field-normal.jpg",
     oak: "/stage/textures/wood-hewn.jpg",
     grain: "/stage/textures/wood-hewn-normal.jpg",
-    foliage: "/stage/moonveil/woodland.png",
+    foliage: "/stage/valkarr-forest-trail/woodland.png",
   },
   params: {
     isobox: "-14,-14,14,22",

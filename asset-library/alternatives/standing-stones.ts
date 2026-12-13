@@ -4,13 +4,13 @@ import { createRand } from "@d20/stage/kit/rng"
 import { served } from "@d20/stage/served"
 import type { Look } from "../looks"
 import type { LookSet } from "../play"
-import { Surface } from "./moonveil/mesh"
+import { Surface } from "./valkarr-forest-trail/mesh"
 
 export const look: Look = {
   play: true,
   buildId: "astra-6.3",
   standingStones: {
-    foliage: "/stage/moonveil/woodland.png",
+    foliage: "/stage/valkarr-forest-trail/woodland.png",
     granite: "/stage/standing-stones/mossy_rock_baseColor.jpg",
     grain: "/stage/standing-stones/mossy_rock_displacement.jpg",
   },

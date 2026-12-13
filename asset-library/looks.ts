@@ -390,11 +390,11 @@ export const LOOKS: Record<string, Look> = {
     buildId: "astra-6.3",
     // These paths also go into each encounter's download list in the desktop package.
     valkarr: {
-      soil: "/stage/moonveil/mud_forest_baseColor.jpg",
-      soilNormal: "/stage/moonveil/mud_forest_normal.jpg",
-      duff: "/stage/moonveil/forest_leaves_02_baseColor.jpg",
-      foliage: "/stage/moonveil/woodland.png",
-      distance: "/stage/moonveil/distance.png",
+      soil: "/stage/valkarr-forest-trail/mud_forest_baseColor.jpg",
+      soilNormal: "/stage/valkarr-forest-trail/mud_forest_normal.jpg",
+      duff: "/stage/valkarr-forest-trail/forest_leaves_02_baseColor.jpg",
+      foliage: "/stage/valkarr-forest-trail/woodland.png",
+      distance: "/stage/valkarr-forest-trail/distance.png",
       granite: "/stage/standing-stones/mossy_rock_baseColor.jpg",
       grain: "/stage/standing-stones/mossy_rock_displacement.jpg",
     },

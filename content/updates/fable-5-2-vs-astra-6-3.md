@@ -83,7 +83,7 @@ What has to hold:
 Follow the repository's stage dream loop process. Be your own harshest art director.
 ```
 
-In [Codex](https://github.com/openai/codex) (`gpt-6.3-astra`, `xhigh` effort), Astra ran five dream-loop rounds on its own, spinning up fresh judge, blind-pair, and preservation subagents each round (16 subagent runs in total, about 44.7M tokens). It painted its own target frame, generated custom transparent foliage and distant-grove cutout atlases, grew fluted trunks and twisting buttress roots around the original tree anchors, and added wet trail reflections, drifting spores, and small clusters of glowing amber mushrooms ([forest builder on Github](https://github.com/johnpolacek/d20adventures.com/tree/main/asset-library/alternatives/moonveil)).
+In [Codex](https://github.com/openai/codex) (`gpt-6.3-astra`, `xhigh` effort), Astra ran five dream-loop rounds on its own, spinning up fresh judge, blind-pair, and preservation subagents each round (16 subagent runs in total, about 44.7M tokens). It painted its own target frame, generated custom transparent foliage and distant-grove cutout atlases, grew fluted trunks and twisting buttress roots around the original tree anchors, and added wet trail reflections, drifting spores, and small clusters of glowing amber mushrooms ([forest builder on Github](https://github.com/johnpolacek/d20adventures.com/tree/main/asset-library/alternatives/valkarr-forest-trail)).
 
 Its blind judge score went from 3 to 6.5 out of 10, and every blind comparison preferred the newer pass. Even with up to 2.26 million triangles and 36 draw calls, it ran at 47.8 to 60.2 FPS on my M3 Mac.
 

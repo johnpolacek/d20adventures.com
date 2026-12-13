@@ -254,7 +254,7 @@ const folderFromModel = (model: string) => model.replace(/\/lod[012]\.glb$/, "")
 // Floor plans, sight checks and the renderer must see the same objects. Keep the base spec for
 // Fable and its earlier looks. Astra replaces the wood, retaining the set's marks and cameras.
 export async function playedSet(setSpec: unknown, look: Look) {
-  const layout = look.valkarr ? (await import("./alternatives/moonveil/layout.json")).default : undefined
+  const layout = look.valkarr ? (await import("./alternatives/valkarr-forest-trail/layout.json")).default : undefined
   const set = structuredClone(layout ? { ...(setSpec as object), ...layout } : setSpec) as LookSet
   applyLook(set, look, lookParams(look))
   await joinLook(set, look)
@@ -329,7 +329,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
         look.trees ? standTrees(stage, solid, set, look.trees) : null,
         props.length ? standProps(stage, props, { env }) : null,
       ])
-      const removeForest = look.valkarr ? await (await import("./alternatives/moonveil")).dress(stage, look.valkarr) : null
+      const removeForest = look.valkarr ? await (await import("./alternatives/valkarr-forest-trail")).dress(stage, look.valkarr) : null
       const removeStones = look.standingStones
         ? await (await import("./alternatives/standing-stones")).dress(stage, set, look.standingStones)
         : null
