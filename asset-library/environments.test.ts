@@ -6,7 +6,7 @@ import { discoverAdventureStage } from "../lib/wiki-adventures/stage-discovery"
 import { asPlayed } from "../scripts/stage-played"
 import { alternativeFor } from "./alternatives"
 import { earlierLook } from "./looks-earlier"
-import { builtPlay, playedLook } from "./play"
+import { builtPlay, playedLook, playedSet } from "./play"
 
 const woods = "realm-of-myr/valkarr-forest-trail"
 
@@ -52,4 +52,27 @@ test("the Dragonbone dusk comparison leaves both played inn variants alone", asy
     assert.ok((await other.load()).dressing)
     assert.equal(playedLook(set)?.valkarr, undefined)
   }
+})
+
+test("Astra at the Stones keeps the encounter layout and stays local to the comparison", async () => {
+  const id = "realm-of-myr/old-standing-stones"
+  const choice = alternativeFor(id)
+  assert.ok(choice)
+  const { look } = await choice.load()
+  assert.equal(look.buildId, choice.id)
+  assert.ok(look.standingStones)
+  for (const path of Object.values(look.standingStones)) assert.ok(path.startsWith("/stage/") && existsSync(`public${path}`), path)
+  assert.ok(look.trees && existsSync(`public${look.trees.files}/trees.json`))
+  const base = await SETS[id]()
+  const saved = structuredClone(base)
+  const alternate = await playedSet(base, look)
+  const current = (await asPlayed(base)) as typeof alternate
+  assert.deepEqual(alternate.objects, current.objects)
+  for (const key of ["marks", "camera", "shots", "seed"] as const) {
+    assert.deepEqual(Reflect.get(alternate, key), Reflect.get(current, key))
+  }
+  assert.equal((await builtPlay(base, {}, look, { tier: "balanced" })).flags.dof, true)
+  assert.equal(playedLook(id)?.standingStones, undefined)
+  assert.equal(alternativeFor(woods)?.id, "fable")
+  assert.deepEqual(base, saved)
 })

@@ -312,7 +312,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
   const flags: Partial<Flags> = {
     figures: true,
     // The desktop game runs Balanced. Keep the trail's distance blur there, leaving Mobile alone.
-    ...(look.valkarr && opts?.tier === "balanced" ? { dof: true } : {}),
+    ...((look.valkarr || look.standingStones) && opts?.tier === "balanced" ? { dof: true } : {}),
     ...(q.paint === "0" ? { brush: 0 } : {}),
     ...(!lowTier && q.bloom ? { bloom: q.bloom === "on" } : {}),
   }
@@ -330,9 +330,13 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
         props.length ? standProps(stage, props, { env }) : null,
       ])
       const removeForest = look.valkarr ? await (await import("./alternatives/moonveil")).dress(stage, look.valkarr) : null
+      const removeStones = look.standingStones
+        ? await (await import("./alternatives/standing-stones")).dress(stage, set, look.standingStones)
+        : null
       if (look.buildId) stage.scene.userData.buildId = look.buildId
       return () => {
         if (look.buildId) delete stage.scene.userData.buildId
+        removeStones?.()
         removeForest?.()
         lit.dispose()
         wood?.stop()
