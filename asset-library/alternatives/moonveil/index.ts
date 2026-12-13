@@ -29,7 +29,7 @@ export const look: Look = {
 }
 export async function dress(stage: Stage) {
   const group = new THREE.Group()
-  group.name = "Moonveil"
+  group.name = "Valkarr Forest Trail (Astra 6.3)"
   const far = new Surface(),
     earth = new Surface(),
     wood = new Surface(),
@@ -48,9 +48,9 @@ export async function dress(stage: Stage) {
     [-4.86, -13.8],
   ].map(([x, z]) => new THREE.Vector3(x, height(x, z) + 0.26, z))
   const loading = palette(stage, embers)
-  // Retain the Stage's exact footprint, sight and footstep data. Only replace the visible surfaces.
+  // Keep Stage's drifting mist and its near-camera fade over the replacement surfaces.
   const solid = (stage as unknown as { footprints: Footprint[] }).footprints
-  for (const mesh of stage.world.children) if (mesh.name.startsWith("static:")) mesh.visible = false
+  for (const mesh of stage.world.children) if (mesh.name.startsWith("static:")) mesh.visible = mesh.name === "static:mist"
   floor(earth, rock, leaf, litter)
   grove(wood, leaf, solid)
   distance(far)

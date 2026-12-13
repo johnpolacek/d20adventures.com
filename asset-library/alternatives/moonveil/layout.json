@@ -267,9 +267,61 @@
           }
         }
       ]
+    },
+    {
+      "type": "mist",
+      "id": "treeline-mist",
+      "at": [4, -0.35, -22],
+      "width": 32,
+      "height": 3.8,
+      "layers": 3,
+      "spacing": 4
+    },
+    {
+      "type": "mist",
+      "id": "north-mist",
+      "at": [-2, -1.7, -32],
+      "width": 51,
+      "height": 7,
+      "layers": 3,
+      "spacing": 8
+    },
+    {
+      "type": "mist",
+      "id": "west-mist",
+      "at": [-14, -1.1, 4],
+      "yaw": 90,
+      "width": 52,
+      "height": 4.8,
+      "layers": 2,
+      "spacing": 6
+    },
+    {
+      "type": "mist",
+      "id": "east-mist",
+      "at": [15, -1.1, 6],
+      "yaw": 90,
+      "width": 52,
+      "height": 4.8,
+      "layers": 2,
+      "spacing": 6
+    },
+    {
+      "type": "mist",
+      "id": "south-mist",
+      "at": [0, -0.85, 26.5],
+      "width": 36,
+      "height": 4,
+      "layers": 3,
+      "spacing": 5.5
     }
   ],
   "materials": {
+    "mist": {
+      "type": "mist",
+      "color": "#435e82",
+      "opacity": 0.36
+    },
     "ground": {
       "type": "meadow",
       "grass": "#2c3f30",
