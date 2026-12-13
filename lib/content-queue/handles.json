@@ -22,5 +22,6 @@
   { "name": "ArcDirector", "as": "ArcDirector by @DanielSigur", "source": "github.com/danielsig profile twitter_username", "checked": "2026-12-06" },
   { "name": "meshoptimizer", "as": "meshoptimizer by @zeuxcg", "source": "github.com/zeux profile twitter_username", "checked": "2026-12-06" },
   { "name": "glTF-Transform", "as": "glTF-Transform by @donrmccurdy", "source": "gltf-transform.dev", "checked": "2026-12-06" },
-  { "name": "cmux", "as": "@cmux", "source": "cmux.com footer x.com/cmux", "checked": "2026-12-06" }
+  { "name": "cmux", "as": "@cmux", "source": "cmux.com footer x.com/cmux", "checked": "2026-12-06" },
+  { "name": "Anshu Chimala", "as": "@anshuc", "source": "x.com/anshuc/status/2097001438736166960 (app/assets/page.tsx)", "checked": "2026-12-12" }
 ]

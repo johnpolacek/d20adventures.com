@@ -9,7 +9,7 @@ header: /images/updates/fable-5-2-vs-astra-6-3.webp
 
 I’ve been building 3D scenes for [D20Adventures.com](https://d20adventures.com) with Claude Fable 5.2, and then paying $2.30 per character render with rigging for [Hi3D](https://hi3d.ai) and [Hyper3D](https://hyper3d.ai). GPT-6.3 Astra just came out, so I put it to the test to see if it could replace my pipeline.
 
-I tested it on three real assets from the game: an indoor tavern, a midnight forest, and our main character, Thalbern. You can open [the Dragonbone Inn](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=codex), [the Valkarr Forest Trail](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence&look=moonveil), or [Thalbern](https://d20adventures.com/settings/realm-of-myr/assets?id=thalbern&compare=1&view=face&lod=0&clip=Idle&at=0.6) right now and press **B** to flip between versions from the exact same camera angle.
+I tested it on three real assets from the game: an indoor tavern, a midnight forest, and our main character, Thalbern. You can open [the Dragonbone Inn](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=codex), [the Valkarr Forest Trail](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence), or [Thalbern](https://d20adventures.com/settings/realm-of-myr/assets?id=thalbern&compare=1&view=face&lod=0&clip=Idle&at=0.6) right now and press **B** to flip between versions from the exact same camera angle.
 
 For every test I kept the same rule. Don’t tell the model how to build it, and don’t let it peek at the existing version. Give it only the early blockout or character cards, the hard limits (layout, cameras, frame rate), and let it generate its own textures, render screenshots, and critique its own work.
 
@@ -101,7 +101,7 @@ Astra removed the override that had dialed back the Stage camera’s depth of fi
 
 <img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/valkarr-astra.webp" alt="Final Astra 6.3 pass on the Valkarr Forest Trail with darker midnight lighting and distance blur restored" width="1400" height="933" />
 
-[Explore the Valkarr Forest Trail comparison](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence&look=moonveil) and press **B** to switch between Fable 5.2 and Astra 6.3.
+[Explore the Valkarr Forest Trail comparison](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence) and press **B** to switch between Astra 6.3 and Fable 5.2.
 
 ### Thalbern From Scratch
 
@@ -169,8 +169,10 @@ That whole Thalbern session burned 136.4M tokens across nine prompts, and even t
 
 ### What’s Still Open
 
-On 3D environments, Astra 6.3 is a clear jump over Fable 5.2. Giving it creative freedom and letting it render and critique its own frames worked way better than locking it down to our old target paintings.
+On 3D environments, Astra 6.3 is a clear jump over Fable 5.2. Giving it creative freedom and letting it render and critique its own frames worked way better than locking it down to our old target paintings. Astra’s Valkarr Forest Trail is already live as the opening scene for The Midnight Summons, with Fable 5.2 kept behind **B** for comparison.
 
-On characters, we aren’t dropping Hi3D yet. Starting from scratch in Blender proved it’s possible, not that it beats a $2.30 mesh yet. The hybrid workflow (Hi3D + Hyper3D for the base, Astra 6.3 + local Blender for the close-up polish) is the real win for faces and materials, even if animation fixes like the bow shot still hit a ceiling. I’ll be testing how well that repeats on the rest of the main cast next.
+On characters, we aren’t dropping Hi3D yet. Starting from scratch in Blender proved it’s possible, not that it beats a $2.30 mesh yet. The hybrid workflow (Hi3D + Hyper3D for the base, Astra 6.3 + local Blender for the close-up polish) is the real win for faces and materials, even if animation fixes like the bow shot still hit a ceiling.
 
-Compare [the Dragonbone Inn](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=codex), [the Valkarr Forest Trail](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence&look=moonveil), and [Thalbern](https://d20adventures.com/settings/realm-of-myr/assets?id=thalbern&compare=1&view=face&lod=0&clip=Idle&at=0.6) live in the browser, play the demo at [D20Adventures.com](https://d20adventures.com), or dig into the builders and scripts [on Github](https://github.com/johnpolacek/d20adventures.com).
+I also rolled what we learned straight back into the [asset pipeline](/assets). Environments now start from a place name with `pnpm stage:brief`, review shots in motion with the cast, and ship as live Asset Library comparisons before swapping into play ([stage-dream-loop](https://github.com/johnpolacek/d20adventures.com/blob/main/.agents/skills/stage-dream-loop/SKILL.md)). Figures now have `pnpm assets:review` to put eyes, hands, and elbows side by side across detail levels, plus arm-twist checks in `pnpm assets:arms` so those problems get caught before a build ships.
+
+Compare [the Dragonbone Inn](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=codex), [the Valkarr Forest Trail](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence), and [Thalbern](https://d20adventures.com/settings/realm-of-myr/assets?id=thalbern&compare=1&view=face&lod=0&clip=Idle&at=0.6) live in the browser, play the demo at [D20Adventures.com](https://d20adventures.com), or dig into the builders and scripts [on Github](https://github.com/johnpolacek/d20adventures.com).
