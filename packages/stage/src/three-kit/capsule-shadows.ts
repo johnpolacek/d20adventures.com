@@ -118,7 +118,12 @@ const DIR_SHADOW_BLOCK =
  */
 export function buildCapsuleLightsChunk(source: string = THREE.ShaderChunk.lights_fragment_begin): string | null {
   if (!source.includes(POINT_ANCHOR) || !source.includes(DIR_ANCHOR)) return null
-  const out = source.replace(
+  // The local lights in an interior cover only a fraction of the frame.
+  // Skip the BRDF outside their reach, and the PCF reads on unlit backs.
+  const local = source
+    .replace("( directLight.visible && receiveShadow ) ? getShadow( spotShadowMap", "( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? getShadow( spotShadowMap")
+    .replaceAll("RE_Direct( directLight,", "#if NUM_SPOT_LIGHTS > 0 && defined( STANDARD )\n if ( directLight.visible )\n #endif\n RE_Direct( directLight,")
+  const out = local.replace(
     POINT_ANCHOR,
     `${POINT_ANCHOR}\n\t\tif ( directLight.visible && uCapsuleCount > 0 && dot( geometryNormal, directLight.direction ) > 0.0 && max( directLight.color.r, max( directLight.color.g, directLight.color.b ) ) > 0.01 ) directLight.color *= capsuleShadow( geometryPosition, directLight.direction, distance( pointLight.position, geometryPosition ) );`
   )

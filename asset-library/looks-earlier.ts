@@ -352,10 +352,44 @@ const NOTES_DEC_09: Record<string, string> = {
   [GATES]: "The great doors rolled to a wagon's width behind the raised portcullis, and the festival square straight inside them",
 }
 
-// The Dragonbone Inn as an unplayed stub, before its first played look.
+// Both dated views used the same eight point lights in the common room.
 const INN = "realm-of-myr/dragonbone-inn"
+const innLamps: Look["roomLights"] = [
+  [
+    { at: [-5.5, 0.35, -0.5], color: "#ff8a40", intensity: 14, distance: 7.5 },
+    { at: [-2.6, 1.7, 0.4], color: "#ffd6b0", intensity: 18, distance: 4.6 },
+    { at: [0.8, 1.7, 1.8], color: "#ffd6b0", intensity: 13, distance: 4.6 },
+    { at: [1.6, 1.85, -2.9], color: "#ffcc9a", intensity: 10, distance: 4.8 },
+    { at: [5.6, 1.5, 3.5], color: "#ffcc9a", intensity: 8, distance: 4.2 },
+    { at: [6.82, 1.9, 4.2], color: "#ffa860", intensity: 2.5, distance: 1.3 },
+    { at: [-1.4, 2, 3.8], color: "#7f9cd8", intensity: 4, distance: 5.2 },
+    { at: [3.7, 1.9, 0.4], color: "#ffcc9a", intensity: 11, distance: 4.8 },
+  ],
+]
+const BEFORE_DEC_12: Record<string, Look> = {
+  [INN]: {
+    buildId: "inn-5m",
+    play: true,
+    roomLights: innLamps,
+    params: {
+      paint: "0", isowhole: "1", bloom: "on", isolight: "1.6", isohaze: "0.06",
+      isolamps: "-5.7,1,-4.1,4,2.4;-5.4,1.9,2.8,4.5,3.4,ffa060;5.7,1.8,3.4,3.5,3.4,7f9cd8",
+      figenv: "0.55", figrim: "9fb4e0,0.35",
+    },
+    atmosphere: {
+      sun: { direction: [0.2, 0.86, 0.47], color: "#9fb4e0", intensity: 0.4 },
+      sky: { horizon: "#1c2c50", mid: "#141e3c", zenith: "#080e22", gain: 0.6, clouds: 0.3, stars: 0.15, moon: 0 },
+    },
+    open: "arrival",
+    shots: LOOKS[INN].shots,
+  },
+}
+const NOTES_DEC_12: Record<string, string> = {
+  [INN]: "Firelight on the stones, a pool under the chandelier and the inn reflected in the cast",
+}
 const BEFORE_DEC_10: Record<string, Look> = {
   [INN]: {
+    roomLights: innLamps,
     params: { paint: "0", isolight: "1.4,0.3,1.8" },
     shots: { wide: { iso: "45,35,40,17" }, play: { iso: "45,35,40,6", isoat: "5.2,2.6" } },
   },
@@ -367,6 +401,7 @@ const NOTES_DEC_10: Record<string, string> = {
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [
+  ["2026-12-12", BEFORE_DEC_12, NOTES_DEC_12],
   ["2026-12-10", BEFORE_DEC_10, NOTES_DEC_10],
   ["2026-12-09", BEFORE_DEC_09, NOTES_DEC_09],
   ["2026-12-08", BEFORE_DEC_08, NOTES_DEC_08],

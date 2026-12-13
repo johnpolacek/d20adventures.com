@@ -94,3 +94,30 @@ test("RoomLightingController reverses smoothly mid-transition without brightness
   assert.equal(kind(), "outdoors")
   assert.equal(s3.lightScale, 1)
 })
+
+test("spots swap targets only at darkness, reverse with their lamps and settle on a cut", () => {
+  const spot = { ...roomA.lights[0], target: [0, 1, 0] as [number, number, number], angle: 54, penumbra: 0.9, castShadow: true, shadowIntensity: 1, shadowSize: 512 as const }
+  const outside = { ...mockAtmosphere, spots: [spot] }
+  const a = { ...roomA, spots: [{ ...spot, at: roomA.lights[0].at }] }
+  const b = { ...roomB, spots: [{ ...spot, at: roomB.lights[0].at }] }
+  const ctrl = new RoomLightingController(outside)
+  const fading = ctrl.step(a, 1 / 12, true)!
+  assert.equal(fading.spots, outside.spots)
+  assert.equal(fading.lightScale, 0.5)
+  const dark = ctrl.step(a, 1 / 12, true)!
+  assert.equal(dark.spots, a.spots)
+  assert.equal(dark.lightScale, 0)
+  ctrl.step(a, 1, true)
+  const dim = ctrl.step(b, 1 / 12, true)!
+  assert.equal(dim.spots, a.spots)
+  const reversed = ctrl.step(a, 0, true)!
+  assert.equal(reversed.lightScale, dim.lightScale)
+  assert.equal(reversed.room, a)
+  assert.equal(reversed.spots, dim.spots)
+  const cut = ctrl.step(b, 0, false)!
+  assert.equal(cut.spots, b.spots)
+  assert.equal(cut.lightScale, 1)
+  assert.equal(ctrl.step(b, 0, false), null)
+  assert.equal(ctrl.step(roomA, 0, false)?.spots, undefined)
+  assert.equal(ctrl.step(null, 0, false)?.spots, outside.spots)
+})

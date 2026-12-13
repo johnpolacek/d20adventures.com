@@ -8,12 +8,8 @@ export type RoomLightingState<R = RoomSpec> =
   | { kind: "indoors"; room: R }
   | { kind: "transition"; from: R | null; to: R | null; progress: number }
 
-export interface RoomLightingSample {
-  hemisphereIntensity: number
-  environmentIntensity: number
-  fillIntensity: number | null
-  exposure: number
-  lights: AtmosphereSpec["lights"]
+export interface RoomLightingSample<R = RoomSpec> extends LightEndpoint {
+  room: R | null
   lightScale: number
 }
 
@@ -25,9 +21,12 @@ interface LightEndpoint {
   fillIntensity: number | null
   exposure: number
   lights: AtmosphereSpec["lights"]
+  spots: AtmosphereSpec["spots"]
 }
 
-function endpointFor(atmosphere: AtmosphereSpec, room: Pick<RoomSpec, "ambient" | "fill" | "exposure" | "lights"> | null): LightEndpoint {
+type LitRoom = Pick<RoomSpec, "ambient" | "fill" | "exposure" | "lights" | "spots">
+
+function endpointFor(atmosphere: AtmosphereSpec, room: LitRoom | null): LightEndpoint {
   if (!room) {
     return {
       hemisphereIntensity: atmosphere.hemisphere.intensity,
@@ -35,6 +34,7 @@ function endpointFor(atmosphere: AtmosphereSpec, room: Pick<RoomSpec, "ambient" 
       fillIntensity: atmosphere.fill ? atmosphere.fill.intensity : null,
       exposure: atmosphere.exposure,
       lights: atmosphere.lights,
+      spots: atmosphere.spots,
     }
   }
   return {
@@ -43,6 +43,7 @@ function endpointFor(atmosphere: AtmosphereSpec, room: Pick<RoomSpec, "ambient" 
     fillIntensity: atmosphere.fill ? (room.fill ?? atmosphere.fill.intensity * room.ambient) : null,
     exposure: room.exposure ?? atmosphere.exposure,
     lights: room.lights,
+    spots: room.spots,
   }
 }
 
@@ -53,7 +54,7 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t
  * Smoothly interpolates hemisphere/environment/fill/exposure and dims outgoing lamps out before bringing
  * incoming lamps up, preventing 1-frame lighting snaps when walking directly from room A into room B.
  */
-export class RoomLightingController<R extends Pick<RoomSpec, "ambient" | "fill" | "exposure" | "lights"> = RoomSpec> {
+export class RoomLightingController<R extends LitRoom = RoomSpec> {
   private _state: RoomLightingState<R> = { kind: "outdoors" }
 
   constructor(private readonly atmosphere: AtmosphereSpec) {}
@@ -66,7 +67,7 @@ export class RoomLightingController<R extends Pick<RoomSpec, "ambient" | "fill" 
    * Advances lighting toward `inside` (`null` for outdoors).
    * Returns a `RoomLightingSample` to apply whenever lighting changed this frame, or `null` when settled.
    */
-  step(inside: R | null, dt: number, motion: boolean): RoomLightingSample | null {
+  step(inside: R | null, dt: number, motion: boolean): RoomLightingSample<R> | null {
     const st = this._state
 
     // Already settled at target -> no work needed.
@@ -111,12 +112,14 @@ export class RoomLightingController<R extends Pick<RoomSpec, "ambient" | "fill" 
     const a = endpointFor(this.atmosphere, from)
     const b = endpointFor(this.atmosphere, to)
 
-    const sample: RoomLightingSample = {
+    const sample: RoomLightingSample<R> = {
+      room: next < 0.5 ? from : to,
       hemisphereIntensity: lerp(a.hemisphereIntensity, b.hemisphereIntensity, next),
       environmentIntensity: lerp(a.environmentIntensity, b.environmentIntensity, next),
       fillIntensity: a.fillIntensity !== null && b.fillIntensity !== null ? lerp(a.fillIntensity, b.fillIntensity, next) : null,
       exposure: lerp(a.exposure, b.exposure, next),
       lights: next < 0.5 ? a.lights : b.lights,
+      spots: next < 0.5 ? a.spots : b.spots,
       lightScale: next < 0.5 ? 1 - 2 * next : 2 * next - 1,
     }
 

@@ -87,3 +87,68 @@ Five rounds short of the bar, so the loop stopped and shipped its best, as the s
 - `scripts/stage-sets/dragonbone-inn.ts` was already out of step with the set's JSON. The JSON was edited by hand, so do not run the generator over it without merging first.
 - `dragonbone-inn-morning` uses the new hearth and skull too. Its look is still to be made.
 - Nine new files under `public/stage/textures` need `pnpm stage:sync` before a push: `plaster-lime`, `wood-dark-planks`, `stone-field` and `wood-hewn`, each with its `-normal`, and `veneer-oak`.
+
+## Firelight, 2026-12-13
+
+[Round 5m](http://localhost:3000/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=2026-12-12) and [Firelight](http://localhost:3000/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=current) are playable in the Asset Library. The dated look restores the old lights. The two links loaded `inn-5m` and `inn-firelight` respectively, with the same opening camera, 14 cast members and no shader errors. Both links use today's renderer. The original screenshots below predate the renderer changes.
+
+The old JSON had eight common room points and the look added three. The evening room now uses six small fills, three spots and one probe. The hearth grazes the stone through a soft procedural map. The chandelier lights the centre table and the lantern lights the wall. Their shadow maps are capped at 1024, 1024 and 512. No added beams. The camera fill, sun and hemisphere are off. One cubemap with 64 by 64 faces supplies the room's indirect light and the reflections on figures and props. Bright pixels take less contact shading. The morning set is untouched.
+
+### What the judges saw
+
+The first attempt left the firebox and far table dark. In the second, Eamon scored 26 on the stairs. Moving the light brought him to 91. In the third, only the hearth won blind. The bar shelves were too dark and the light on the table spread too far. Moving the fill from the camera to the bar and narrowing the pool won all three in the fourth. A separate motion check found a farmer at the edge of the visitors' shot at 44 on High. Attempt 5 raised and moved the chandelier light. The farmer reached 54 but two of three blind readers preferred 5m's room, citing the dark ceiling and disk of shadow under the table. All three preferred the new hearth and table. The preservation judge found no other changes.
+
+The final fix restored the previous aim and power. It softened the shadow to account for the spread of candles on the wheel and raised the look's exposure gain from 1.6 to 1.69. The farmer now measures 48 on High.
+
+| Attempt against 5m | Room | Hearth | Table | Other details preserved |
+|---|---|---|---|---|
+| 3 | Worse | Better | Worse | Yes |
+| 4 | Better | Better | Better | Yes |
+| 5 | Worse, 1 of 3 | Better, 3 of 3 | Better, 3 of 3 | Yes |
+| 5, mended | Tie, 3 of 6 | Better, 6 of 6 | Better, 5 of 6 | Yes |
+
+The final six readers chose Firelight in 14 of 18 comparisons against the paintings. The initial shuffle put Firelight second in eight of nine pairs and all three readers picked B each time. Three fresh readers saw the same pairs in reverse order. Each build appeared first three times per shot. In room, hearth, table order, Firelight was ABB, BBB, BBB, BAA, AAA and AAA. The choices were BBB, BBB, BBB, BAA, BAB and BAA.
+
+- **Room tied.** The new light reveals the left wall, stonework and bar shelves. The readers who favored 5m preferred its ceiling beams and light on the foreground mugs.
+- **Hearth won.** The fire draws the eye instead of a bright spot on the slab. The skull and chimney stones stand out in amber light.
+- **Table won.** The lamp warms the benches and reflects in the window. One reader preferred the old lantern frame, jug and table supports.
+- A separate preservation check passed all six pairs. Framing, furniture, costumes, poses and props held with the cast present and absent.
+
+Separate judges scored each view against its painting with three matched 900 by 600 crop pairs per shot. Attempt 4 scored 5.25, 4.65 and 5.85. Attempt 5 scored 5.8, 5.2 and 6.1. The final version gains on the hearth and table but falls 0.2 short of the historical room score. It still falls short of the painting target.
+
+| Shot | 5m total | Shape | Materials | Light | Detail | Close up | Firelight total |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Room | 6.0 | 1.5 | 1.0 | 1.0 | 1.3 | 1.0 | 5.8 |
+| Hearth | 4.5 | 1.1 | 1.1 | 1.0 | 1.2 | 1.0 | 5.4 |
+| Table | 5.9 | 1.6 | 1.1 | 1.2 | 1.4 | 1.1 | 6.4 |
+
+One of eleven features passed outright, down from three in 5m. A mixed feature counts as a miss.
+
+- **Room.** The hearth stands out against the plaster. The ceiling loses beam faces to black. The chandelier loses its ironwork and casts little light above the candles. Plank seams are deep and the grain stretches.
+- **Hearth.** The skull still reads as rods and cones. Flames form a pale row above solid peach coals. The firebox lacks masonry. Plaster and studs read well but the wainscot has horizontal panels in place of vertical boards.
+- **Table.** The settles show slats and fasteners but the tabletop edges go black. The lamp throws a pool yet glare hides its base. Blue panes lack variation. The floor darkens toward the corners, but the grain streaks and the table needs a contact shadow.
+
+### Measurements
+
+These are the original 5m and final Firelight captures, in that order, on Ultra at 1350 by 900 and device scale 2. The camera used the position, orientation and field of view of each first painting. Motion and depth of field were off. The empty pass hid models, standees, crowds and capsule shadows. Each FPS sample counts frames over three seconds after settling. Calls and triangles were identical in the two builds. These are steady frame counts, excluding initial probe capture.
+
+| Shot | Cast | Calls each | Triangles each | 5m FPS | Firelight FPS |
+|---|---|---:|---:|---:|---:|
+| Room | Empty | 78 | 253,824 | 21.24 | 38.86 |
+| Hearth | Empty | 65 | 209,144 | 19.51 | 35.06 |
+| Table | Empty | 46 | 115,612 | 21.89 | 40.87 |
+| Room | With cast | 106 | 333,846 | 18.84 | 35.47 |
+| Hearth | With cast | 87 | 289,142 | 19.55 | 35.26 |
+| Table | With cast | 70 | 195,610 | 14.63 | 33.49 |
+
+An earlier room capture varied with load, so we also timed 5m and attempt 4 in alternating order, twice per shot without saving frames. Both shared the new GTAO shader. Every shot was faster in both runs with the new rig. A room, backroom, room round trip held at 102 programs without depth of field and three static bakes. Only cast shadows kept updating. The probe and all three spot intensities went to zero in the backroom, then came back with the common room reflections.
+
+Local evidence lives in `~/Desktop/dragonbone-inn-dream/lighting/`. Open `index.html` for the full frames or `mend-comparison.jpg` for the contact sheet. The originals are `target-{room,hearth,table}.png`, `inn-before-{empty,cast}-{room,hearth,table}.png` and `inn-mend-{empty,cast}-{room,hearth,table}.png`. The nine crop pairs are in `mend-score/`. The blind pairs are in `mend-pairs/` and `blind2/` through `blind6/` with the matching keys beside them. See `before.log`, `mend.log` and `paired-*.log` for the timing samples, `cameras.jpg` and `verify.log` for the gameplay run, and `speakers.jpg` for the speaker and glide review before the last shadow and exposure adjustment.
+
+### Gameplay checks
+
+The unmodified play route for `welcome-to-kordavos/the-dragonbone-inn` rendered `inn-firelight`. At 1440 by 900, device scale 2, Ultra with depth of field, `scripts/stage-verify.ts` passed 48 checks across 12 shots. All 103 programs ran. The slowest was table at 22.4 FPS. The peak was 107 calls and 0.33 million triangles in room. The lowest cast light was 73 on the hooded patron in the dark corner, up from the recorded minimum of 55 in 5m. The cutoff is 45.
+
+Both evening encounters also passed the Balanced and High light checks, 144 with motion and 144 without. The lowest reading in each run was 48 in `an-unsolicited-opportunity`. The two logs are `inn-fixed-motion.log` and `inn-fixed-plain.log`.
+
+Plans regenerated with no changes. The plan, stage, director, Stage package and adventure package checks passed, as did 118 Stage tests and 22 Asset Library tests. Root `pnpm typecheck` passed icons and the Vercel guard, then reported 32 TypeScript errors under `asset-library/characters/thalbern-rodin-polish/work/repro`. That scratch directory links to the pipeline under a different path. The root TypeScript check passed with just that directory excluded.

@@ -15,6 +15,22 @@ const lamps = z
   .array(z.object({ at: vec3, color, intensity: num(0, 500), distance: num(0.5, 200), decay: num(0, 3).default(2) }).strict())
   .max(8)
   .default([])
+// Angles are half-cones in degrees. Only soft falloff is allowed, even with a cookie.
+const spot = z.object({
+  at: vec3,
+  target: vec3,
+  color,
+  intensity: num(0, 500),
+  distance: num(0.5, 200),
+  angle: num(1, 85),
+  penumbra: num(0.7, 1).default(0.9),
+  decay: num(0, 3).default(2),
+  castShadow: z.boolean().default(true),
+  shadowIntensity: num(0, 1).default(1),
+  shadowSize: z.union([z.literal(512), z.literal(1024)]).default(512),
+  map: z.literal("soft").optional(),
+}).strict().refine((s) => s.at.some((v, i) => v !== s.target[i]), "Aim the spot away from its source")
+const spots = z.array(spot).max(3).optional()
 const name = matName
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/, "ids are lowercase slugs")
 const unit = num(0, 1)
@@ -406,6 +422,7 @@ export const setSpecSchema = z
           .optional(),
         // Lamps and lit windows: warm point lights that pool on decks and walls and glint in water. No shadows.
         lights: lamps,
+        spots,
         environment: num(0, 3).default(0.32),
         exposure: num(0.1, 4).default(1.05),
         // The paint pass's colour grade: warm umber shadows and parchment highlights, or neutral for moonlight.
@@ -425,6 +442,8 @@ export const setSpecSchema = z
             fill: num(0, 50).optional(),
             exposure: num(0.1, 4).optional(),
             lights: lamps,
+            spots,
+            probe: z.object({ intensity: num(0, 4).default(0.5), reflections: z.boolean().default(true) }).strict().optional(),
             // The beds heard while the camera is in the room, in place of the set's.
             ambience: z.array(z.enum(AMBIENCE_BEDS)).max(3).optional(),
           })

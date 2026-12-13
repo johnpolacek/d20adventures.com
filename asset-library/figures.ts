@@ -10,19 +10,6 @@ import * as THREE from "three"
 import { figureClips, isRigged } from "./clips"
 import { holdProps } from "./props"
 
-// The room a figure reflects: one for each renderer, made the first time a figure asks.
-const figureRooms = new WeakMap<THREE.WebGLRenderer, THREE.Texture>()
-async function figureRoom(stage: Stage) {
-  const had = figureRooms.get(stage.renderer)
-  if (had) return had
-  const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js")
-  const pmrem = new THREE.PMREMGenerator(stage.renderer)
-  const made = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-  pmrem.dispose()
-  figureRooms.set(stage.renderer, made)
-  return made
-}
-
 // A figure rigged by rig.py carries the shared skeleton and no clips: it plays the written ones (clips.ts), `clip` or Idle.
 // `env` is how brightly it reflects its room: 0 leaves it to the stage's own sky. `tint` is multiplied into its colour.
 export async function addFigure(
@@ -62,7 +49,8 @@ export async function addFigure(
   const rooms = (stage as unknown as { set: { rooms?: { box: number[] }[] } }).set.rooms ?? []
   const indoors = rooms.some(({ box: b }) => s.cast.x > b[0] && s.cast.x < b[3] && s.cast.z > b[2] && s.cast.z < b[5])
   const shine = o.env ?? (indoors ? 0.3 : 0.55)
-  const room = shine > 0 ? await figureRoom(stage) : null
+  const room = shine > 0 ? await stage.models.lit() : null
+  const unbind: (() => void)[] = []
   root.traverse((m) => {
     if (!(m instanceof THREE.Mesh)) return
     m.castShadow = m.receiveShadow = true
@@ -72,8 +60,7 @@ export async function addFigure(
       // The look's colour for this figure, as the game multiplies it (`tint` in models.ts).
       if (o.tint && mat instanceof THREE.MeshStandardMaterial) mat.color.multiply(new THREE.Color(o.tint))
       if (!room || !(mat instanceof THREE.MeshStandardMaterial)) continue
-      mat.envMap = room
-      mat.envMapIntensity = shine
+      unbind.push(stage.models.reflect(mat, room, shine))
       mat.metalness = Math.min(mat.metalness, 0.8)
       mat.roughness = Math.max(mat.roughness, 0.4)
       // A generated skin shines like wax and its relief is cut too deep: both catch a low light as streaks on a face.
@@ -165,6 +152,7 @@ export async function addFigure(
         : null,
     stop: () => {
       alive = false
+      for (const off of unbind) off()
       armed?.dispose()
     },
   }

@@ -205,7 +205,9 @@ export class Models {
   onChange: (() => void) | null = null
 
   private room: Promise<THREE.Texture | null> | null = null
-  private roomTex: THREE.Texture | null = null
+  private studio: THREE.WebGLRenderTarget | null = null
+  private reflection: THREE.Texture | null = null
+  private readonly reflective = new Set<Mat>()
   private disposed = false
   // The weapon each cast member keeps ready, for a figure that loads after it was asked.
   private readied = new Map<string, "bow" | "blade">()
@@ -281,21 +283,35 @@ export class Models {
       for (const mat of mats) disposeMaterial(mat, seen)
     })
   }
-  // The plain lit room a figure reflects, made once for the stage.
-  private lit() {
+  // Library figures and game models share the same fallback outside probed rooms.
+  reflectRoom(texture: THREE.Texture | null) {
+    if (this.reflection === texture) return
+    this.reflection = texture
+    for (const mat of this.reflective) mat.envMap = texture ?? this.studio?.texture ?? null
+  }
+
+  reflect(mat: Mat, fallback: THREE.Texture, intensity: number) {
+    this.reflective.add(mat)
+    mat.envMap = this.reflection ?? fallback
+    mat.envMapIntensity = intensity
+    mat.addEventListener("dispose", () => this.reflective.delete(mat))
+    return () => this.reflective.delete(mat)
+  }
+
+  lit() {
     this.room ??= import("three/addons/environments/RoomEnvironment.js").then(({ RoomEnvironment }) => {
       if (this.disposed) return null
       const pmrem = new THREE.PMREMGenerator(this.renderer as THREE.WebGLRenderer)
       const room = new RoomEnvironment()
-      const made = pmrem.fromScene(room, 0.04).texture
+      const made = pmrem.fromScene(room, 0.04)
       room.dispose()
       pmrem.dispose()
       if (this.disposed) {
         made.dispose()
         return null
       }
-      this.roomTex = made
-      return made
+      this.studio = made
+      return made.texture
     })
     return this.room
   }
@@ -400,8 +416,7 @@ export class Models {
         // A generated figure is real metal and leather, which shows by what it reflects. The stage's sky is kept dim
         // for its cards, so it reflects a lit room of its own, and its metal is kept a little short of a mirror.
         if (room && spec.env) {
-          made.envMap = room
-          made.envMapIntensity = spec.env
+          this.reflect(made, room, spec.env)
           made.metalness = Math.min(made.metalness, 0.8)
           made.roughness = Math.max(made.roughness, 0.4)
           // A generated skin shines like wax and its relief is cut too deep: both catch a low light as streaks.
@@ -796,8 +811,9 @@ export class Models {
   }
   dispose() {
     this.disposed = true
-    this.roomTex?.dispose()
-    this.roomTex = null
+    this.reflective.clear()
+    this.studio?.dispose()
+    this.studio = null
     const seen = new Set<THREE.Texture>()
     for (const m of this.items.values()) {
       m.mixer.stopAllAction()

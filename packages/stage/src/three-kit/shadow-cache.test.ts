@@ -165,3 +165,45 @@ test("ShadowCache re-bakes automatically when sun shadow mapSize or position cha
   cache.dispose()
   assert.equal(fake.renderer.shadowMap.render, origRender)
 })
+
+test("a spot reuses static depth through fades and moving cast, rebaking only for projection, aim or resolution", () => {
+  const fake = makeFakeRenderer()
+  const scene = new THREE.Scene()
+  const eye = new THREE.PerspectiveCamera()
+  const spot = new THREE.SpotLight(0xffbb77, 10, 6)
+  spot.castShadow = true
+  const root = new THREE.Group()
+  scene.add(spot, spot.target, root)
+  fake.setMovingRef(root)
+  const cache = createShadowCache(fake.renderer)
+  cache.attach(spot)
+  cache.addMovingRoot(root)
+  const render = () => fake.renderer.shadowMap.render([spot], scene, eye)
+  render()
+  assert.equal(fake.calls[0].movingVisible, false)
+  assert.equal(fake.calls[1].cameraMask, (1 << SHADOW_MOVING_LAYER) >>> 0)
+  spot.shadow.updateMatrices(spot)
+  spot.intensity *= 0.5
+  root.position.x++
+  render()
+  assert.deepEqual(cache.stats(), { staticBakes: 1, livePasses: 2, blits: 2 })
+  cache.setLiveFrozen(true)
+  render()
+  assert.equal(cache.stats().livePasses, 2)
+  for (const change of [
+    () => { spot.angle *= 0.9 },
+    () => { spot.distance++ },
+    () => { spot.target.position.x++ },
+    () => { spot.shadow.mapSize.setScalar(1024) },
+  ]) {
+    const before = cache.stats()
+    change()
+    render()
+    spot.shadow.updateMatrices(spot)
+    render()
+    assert.equal(cache.stats().staticBakes, before.staticBakes + 1)
+    assert.equal(cache.stats().blits, before.blits + 1)
+  }
+  cache.dispose()
+  assert.equal(spot.shadow.map, null)
+})

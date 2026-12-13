@@ -37,7 +37,9 @@ import { createCapsuleShadows, createShadowCache, createSteadyShadows, nextPoseT
 import { clearView, type ViewCost } from "./spec/view"
 import { doorways, onFootprint, reachOver, routeOver, standingRoom } from "./spec/walk"
 import { Floor } from "./surface"
-import { RoomLightingController } from "./room-lighting"
+import { RoomLightingController, type RoomLightingSample } from "./room-lighting"
+import { RoomSpots } from "./room-spots"
+import { RoomProbes } from "./room-probes"
 import { SimTimers } from "./sim-timers"
 import { StageLifecycleController } from "./stage-lifecycle"
 import { driftIn, fitView, minFov, type Spot, type TripodPoint, tripodView, type View } from "./tripod"
@@ -247,6 +249,8 @@ export class Stage {
   private doors: ReturnType<typeof doorways> = []
   private hemisphere: THREE.HemisphereLight
   private fill: THREE.PointLight | null = null
+  private readonly spots: RoomSpots
+  private readonly roomProbes?: RoomProbes
   private lamps: THREE.PointLight[] = []
   // Room-to-room and outdoors-to-room lighting crossfade state machine.
   private readonly roomLighting: RoomLightingController
@@ -262,7 +266,7 @@ export class Stage {
   private disposables: Disposable[] = []
   private backdropReady: Promise<void> = Promise.resolve()
   private sky: THREE.Mesh
-  private envTexture: THREE.Texture
+  private readonly skyEnvironment: THREE.WebGLRenderTarget
   private listeners: { [K in keyof Events]?: Set<(e: Events[K]) => void> } = {}
   private cues = new Set<string>()
   private cueWaiters = new Map<string, (() => void)[]>()
@@ -395,7 +399,8 @@ export class Stage {
       .multiplyScalar(A.sun.distance)
       .add(target)
     sun.target.position.copy(target)
-    sun.castShadow = true
+    sun.visible = A.sun.intensity > 0
+    sun.castShadow = sun.visible
     sun.shadow.mapSize.set(4096, 4096)
     const { size: shadowCap, ...shadowBox } = A.sun.shadow
     this.shadowCap = shadowCap ?? 4096
@@ -408,6 +413,7 @@ export class Stage {
     this.shadowCache = createShadowCache(renderer, this.flags.shadowCache === false ? "off" : "dynamic")
     this.shadowCache.attach(sun)
     this.hemisphere = new THREE.HemisphereLight(A.hemisphere.sky, A.hemisphere.ground, A.hemisphere.intensity)
+    this.hemisphere.visible = A.hemisphere.intensity > 0
     this.scene.add(this.hemisphere)
     // One set of lamps serves outside and every room, so the light count, and with it the shaders, never changes.
     const count = Math.max(A.lights.length, ...set.rooms.map((r) => r.lights.length))
@@ -417,6 +423,9 @@ export class Stage {
       this.scene.add(lamp)
     }
     this.light(A.lights, 1)
+    this.spots = new RoomSpots(this.scene, [A, ...set.rooms])
+    this.spots.apply(A.spots, 1, TIERS[this.tier].shadow)
+    if (!set.painted && set.rooms.some((room) => room.probe)) this.roomProbes = new RoomProbes(this.scene)
     if (A.fill) {
       this.fill = new THREE.PointLight(A.fill.color, A.fill.intensity, A.fill.distance, 1.4)
       this.fill.position.set(0, 0.6, 0.5)
@@ -438,10 +447,10 @@ export class Stage {
     const envScene = new THREE.Scene()
     const envSky = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), skyMat)
     envScene.add(envSky)
-    this.envTexture = pmrem.fromScene(envScene, 0.04).texture
+    this.skyEnvironment = pmrem.fromScene(envScene, 0.04)
     envSky.geometry.dispose()
     pmrem.dispose()
-    this.scene.environment = this.envTexture
+    this.scene.environment = this.skyEnvironment.texture
     this.scene.environmentIntensity = A.environment
 
     // The set itself: every builder into one batch, merged by material.
@@ -683,6 +692,10 @@ export class Stage {
       if (typeof off === "function") this.undress = off
     }
     this.finalizeDressing()
+    if (this.roomProbes) {
+      await this.bakeRooms(this.roomProbes, signal)
+      if (signal.aborted) return
+    }
     // The shaders compile before the first frame asks for them, where the browser can do it off the page's thread:
     // compiled by that frame instead, they held the window still for over half a second in the desktop app.
     // Abortable wrapper around renderer.compile() so disposing the stage mid-compile never hits Three's uncaught
@@ -731,8 +744,9 @@ export class Stage {
     this.scene.traverse((obj) => {
       if (!(obj instanceof THREE.DirectionalLight || obj instanceof THREE.SpotLight) || !obj.castShadow) return
       this.shadowCache.attach(obj)
-      if (obj.shadow.mapSize.x !== shadowSize || obj.shadow.mapSize.y !== shadowSize) {
-        obj.shadow.mapSize.setScalar(shadowSize)
+      const size = this.spots.sizeFor(obj, shadowSize)
+      if (obj.shadow.mapSize.x !== size || obj.shadow.mapSize.y !== size) {
+        obj.shadow.mapSize.setScalar(size)
         obj.shadow.map?.dispose()
         obj.shadow.map = null
         this.shadowCache.invalidate(obj)
@@ -2011,9 +2025,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
   // Inside a room the sky's light fades and the room's lamps take over: the outgoing lamps dim out, then the incoming
   // ones come up, over about a third of a second as the camera passes the wall (including directly between two rooms).
-  private lightRoom(dt: number) {
+  private lightRoom(dt: number, fallback?: SetSpec["rooms"][number], gain = 1) {
     const { x, y, z } = this.camera.position
-    const inside = this.set.rooms.find(({ box: b }) => x > b[0] && y > b[1] && z > b[2] && x < b[3] && y < b[4] && z < b[5]) ?? null
+    const inside = this.set.rooms.find(({ box: b }) => x > b[0] && y > b[1] && z > b[2] && x < b[3] && y < b[4] && z < b[5]) ?? fallback ?? null
     // A room with beds of its own is heard from the moment the camera is in it.
     if (inside !== this.heard) {
       this.heard = inside
@@ -2021,11 +2035,47 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     }
     const sample = this.roomLighting.step(inside, dt, this.motion)
     if (!sample) return
+    this.applyLighting(sample)
+    this.renderer.toneMappingExposure = sample.exposure * gain
+    if (this.roomProbes) {
+      const env = this.roomProbes.apply(sample.room, sample.lightScale)
+      this.scene.environment = env ?? this.skyEnvironment.texture
+      this.models.reflectRoom(env)
+    }
+  }
+
+  // Bake at full strength after dressing. No camera fill or people in the
+  // reflection, and no GPU readback on a doorway crossing.
+  private async bakeRooms(probes: RoomProbes, signal: AbortSignal) {
+    const lights = new RoomLightingController(this.set.atmosphere)
+    const hide = [this.crowd.group, this.standees.group, this.models.group, this.effects.group]
+    const visible = hide.map((root) => root.visible)
+    for (const root of hide) root.visible = false
+    this.shadowCache.setLiveFrozen(true)
+    try {
+      for (const room of this.set.rooms) {
+        if (!room.probe || signal.aborted) continue
+        this.applyLighting(lights.step(room, 0, false)!)
+        if (this.fill) this.fill.intensity = 0
+        await probes.bake(this.renderer, this.scene, room, signal)
+      }
+    } catch (err) {
+      if (!signal.aborted) console.warn("[stage] room capture failed, keeping default reflections", err)
+    } finally {
+      hide.forEach((root, i) => { root.visible = visible[i] })
+      this.shadowCache.setLiveFrozen(false)
+      this.lastLiveShadowKey = ""
+      const outside = lights.step(null, 0, false)
+      if (outside && !signal.aborted) this.applyLighting(outside)
+    }
+  }
+
+  private applyLighting(sample: RoomLightingSample) {
     this.hemisphere.intensity = sample.hemisphereIntensity
     this.scene.environmentIntensity = sample.environmentIntensity
     if (this.fill && sample.fillIntensity !== null) this.fill.intensity = sample.fillIntensity
-    this.renderer.toneMappingExposure = sample.exposure
     this.light(sample.lights, sample.lightScale)
+    this.spots.apply(sample.spots, sample.lightScale, TIERS[this.tier].shadow)
   }
   private liveShadowKey(): string {
     let key = `${this.models.group.visible ? 1 : 0}|${this.standees.group.visible ? 1 : 0}|${this.effects.group.children.length}|`
@@ -2507,10 +2557,12 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.mirror?.dispose()
     this.sky.geometry.dispose()
     ;(this.sky.material as THREE.Material).dispose()
-    this.envTexture.dispose()
+    this.skyEnvironment.dispose()
     this.undress?.()
     this.undress = null
     this.shadowCache.dispose()
+    this.spots.dispose()
+    this.roomProbes?.dispose()
     this.steadyShadows.dispose()
     this.sun.shadow.map?.dispose()
     this.renderer.dispose()

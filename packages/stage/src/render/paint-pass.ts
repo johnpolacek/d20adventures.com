@@ -98,7 +98,13 @@ void main(){
   c = mix(orig, paint, st);
  }
  // Contact shading from the GTAO map (distance fade already baked into tAO by ScaledGTAO, eased off on crisp characters).
- if (aoStrength > .001) { float ao = texture2D(tAO, vUv).r; c *= mix(1.0, ao, aoStrength * (1.0 - .6 * m)); if (aoDebug > .5) c = vec3(ao); }
+ if (aoStrength > .001) {
+  float ao = texture2D(tAO, vUv).r;
+  // Use the original display colour so a brush stroke cannot dim a hot coal.
+  float lit = smoothstep(.24, .72, dot(orig, vec3(.2126, .7152, .0722)));
+  c *= mix(1.0, ao, aoStrength * (1.0 - .6 * m) * (1.0 - lit));
+  if (aoDebug > .5) c = vec3(ao);
+ }
  vec2 fc = vUv * res;
  if (st > .001) {
   vec3 g = texture2D(tTensor, vUv).xyz;

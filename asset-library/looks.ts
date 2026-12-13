@@ -606,27 +606,23 @@ export const LOOKS: Record<string, Look> = {
     },
   },
   "realm-of-myr/dragonbone-inn": {
+    buildId: "inn-firelight",
     play: true,
-    // The whole room, roof and all, lit from within: no light from all round and no key from above, so the corners
-    // stay black. A cool night comes in at the street windows and the door, where the hearth and lamps are amber.
+    // The common room carries its own lights. Its captured reflections are
+    // much dimmer than the figure studio, especially on dark leather.
     params: {
       ...DRAGONBONE_ROOM.params,
-      isolight: "1.6",
+      isolight: "1.69",
       isohaze: "0.06",
-      // Three lamps beyond the room's own: a candle low on the dark corner's table, which lights the faces there and
-      // leaves the walls and beams above them black, a warm one on the wall left of the hearth, so the shield there
-      // shows, and the cool of the street windows over the corner table, held back from the glass so it throws no
-      // glare in the panes.
-      isolamps: "-5.7,1,-4.1,4,2.4;-5.4,1.9,2.8,4.5,3.4,ffa060;5.7,1.8,3.4,3.5,3.4,7f9cd8",
-      // The figures take some of their lit room, so a face reads where the room is let go dark without a pale robe
-      // burning white, and a cool edge from the windows keeps a dark coat off the dark wainscot.
-      figenv: "0.55",
+      isofill: "0",
+      figenv: "2",
       figrim: "9fb4e0,0.35",
     },
-    // Night over the street: deep blue panes and no sun in them. The moon stands high and faint, so it leaves no
-    // window patch on the floor.
+    // Keep the deep blue panes. The room probe supplies the bounce.
+    materials: { fire: { intensity: 1.7 }, innEmber: { emissiveIntensity: 1.15 } },
     atmosphere: {
-      sun: { direction: [0.2, 0.86, 0.47], color: "#9fb4e0", intensity: 0.4 },
+      sun: { direction: [0.2, 0.86, 0.47], color: "#9fb4e0", intensity: 0 },
+      hemisphere: { intensity: 0 },
       sky: { horizon: "#1c2c50", mid: "#141e3c", zenith: "#080e22", gain: 0.6, clouds: 0.3, stars: 0.15, moon: 0 },
     },
     open: "arrival",

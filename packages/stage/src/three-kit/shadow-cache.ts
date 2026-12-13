@@ -72,11 +72,15 @@ function poseKeyOf(light: CachedLight): string {
   const p = light.position
   const t = light.target.position
   const cam = light.shadow.camera
-  const ortho =
+  // A spot's camera.far is derived during rendering. Key the projection by
+  // its inputs so a changed cone rebakes once, and never for an intensity fade.
+  const projection =
     cam instanceof THREE.OrthographicCamera
       ? `${cam.left.toFixed(3)},${cam.right.toFixed(3)},${cam.top.toFixed(3)},${cam.bottom.toFixed(3)},${cam.near.toFixed(3)},${cam.far.toFixed(3)}`
-      : `${cam.near.toFixed(3)},${cam.far.toFixed(3)}`
-  return `${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)}|${t.x.toFixed(3)},${t.y.toFixed(3)},${t.z.toFixed(3)}|${ortho}`
+      : light instanceof THREE.SpotLight
+        ? `${cam.near},${light.distance || cam.far},${light.angle},${light.shadow.focus},${light.shadow.aspect}`
+        : `${cam.near},${cam.far}`
+  return `${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)}|${t.x.toFixed(3)},${t.y.toFixed(3)},${t.z.toFixed(3)}|${projection}`
 }
 
 function disposeTarget(rt: THREE.RenderTarget | null): void {

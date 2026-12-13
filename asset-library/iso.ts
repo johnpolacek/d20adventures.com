@@ -73,11 +73,11 @@ export function iso(stage: Stage, o: IsoOptions) {
     fill: THREE.PointLight | null
     sun: THREE.DirectionalLight
     pipeline: { paint: { final: { material: THREE.ShaderMaterial } } }
-    lightRoom: (dt: number) => void
+    lightRoom: (dt: number, fallback?: Stage["set"]["rooms"][number], gain?: number) => void
     collide: () => void
   }
   const open = o.box && o.box.length >= 4 ? o.box : null
-  const room = open ? null : s.set.rooms[o.room ?? 0]
+  const room = open ? null : stage.set.rooms[o.room ?? 0]
   if (!open && !room) throw new Error("The set has no room to cut open: give the ground to keep, &isobox=x0,z0,x1,z1")
   const [x0, y0, z0, x1, y1, z1] = open ? [open[0], 0, open[1], open[2], open[4] ?? Number.NaN, open[3]] : (room as { box: number[] }).box
   const az = THREE.MathUtils.degToRad(o.azimuth)
@@ -165,7 +165,12 @@ export function iso(stage: Stage, o: IsoOptions) {
   }
 
   const inside = new THREE.Vector3((x0 + x1) / 2, open ? 2 : (y0 + y1) / 2, (z0 + z1) / 2)
-  if (room) {
+  if (room && o.keepCamera && stage.set.rooms.some((r) => r.probe)) {
+    // Let the game camera cross between rooms. Only an overhead view
+    // outside all the rooms borrows the selected room's lights.
+    const light = s.lightRoom.bind(stage)
+    s.lightRoom = (dt) => light(dt, room, o.gain)
+  } else if (room) {
     // The room's lamps come up when the camera is inside it. This camera never is, so the stage is told it stands in the middle.
     const light = s.lightRoom.bind(stage)
     const held = new THREE.Vector3()

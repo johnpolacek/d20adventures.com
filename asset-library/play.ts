@@ -64,6 +64,13 @@ export function lookParams(look: Look): Record<string, string> {
 // What a look changes in its set before it is built: parts left out that roof people over, trees cleared from where
 // the place is seen from, its materials and its atmosphere.
 export function applyLook(set: LookSet, look: Look | undefined, q: Record<string, string>) {
+  // An unlit camera needs no shader slot, even where a room supplies its own fill.
+  if (q.isofill === "0" && set.atmosphere) delete set.atmosphere.fill
+  // A dated point-light rig replaces the entire room rig, including later spots and bounce.
+  look?.roomLights?.forEach((lights, i) => {
+    const room = set.rooms?.[i]
+    if (room) Object.assign(room, { lights: structuredClone(lights), spots: undefined, probe: undefined })
+  })
   if (q.isohide) set.objects = set.objects.filter((p) => !q.isohide.split(",").includes(p.type))
   // Trees left out where they would stand between the people and where the place is seen from, as an awning is: a
   // wood seen from above is all canopy. Circles of x,z,r, which a tree set by hand is dropped from and a scattered
@@ -260,10 +267,6 @@ export async function playedSet(setSpec: unknown, look: Look) {
   const set = structuredClone(layout ? { ...(setSpec as object), ...layout } : setSpec) as LookSet
   if (look.grandHall) (await import("./alternatives/grand-library")).buildHall(set)
   applyLook(set, look, lookParams(look))
-  look.roomLights?.forEach((lights, i) => {
-    const room = set.rooms?.[i]
-    if (room) Object.assign(room, { lights: structuredClone(lights) })
-  })
   if (look.libraryFittings) {
     if (set.life?.dust) Object.assign(set.life.dust, { count: 145, color: "#c09962" })
     for (const part of set.objects) {
