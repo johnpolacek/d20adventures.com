@@ -11,3 +11,10 @@ overrides:
   "@clerk/themes>@clerk/shared": ^4.48.1
   "@sendgrid/client>axios": ^1.21.1
   "convex>@clerk/clerk-react": "-"
+
+# Prebuilt platform binaries ship via optionalDependencies; none of these need postinstall scripts.
+allowBuilds:
+  esbuild: false
+  onnxruntime-node: false
+  protobufjs: false
+  sharp: false
