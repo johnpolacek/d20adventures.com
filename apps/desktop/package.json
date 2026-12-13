@@ -55,7 +55,7 @@
     "@tauri-apps/cli": "^2.12.6",
     "@types/pngjs": "^6.0.5",
     "esbuild": "^0.28.2",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "typescript": "5.9.3",
     "vite": "^7.0.0"
   }
