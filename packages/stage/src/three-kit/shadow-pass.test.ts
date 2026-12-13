@@ -221,9 +221,9 @@ void test("the report of an empty window is zero everywhere", (): void => {
 
 void test("three still renders shadows through an instance field of its shadow map, called once per render", (): void => {
   const shadowMap: string = threeSource("renderers", "webgl", "WebGLShadowMap.js")
-  assert.deepEqual(missingLines(shadowMap, ["\tthis.render = function ( lights, scene, camera ) {", "shadow.updateMatrices( light );"]), [])
+  assert.deepEqual(missingLines(shadowMap, ["\tthis.render = function ( lights, scene, camera ) {", "shadow.updateMatrices( light, camera );"]), [])
   assert.deepEqual(
-    missingLines(threeFunction(shadowMap, "function renderObject( object, camera, shadowCamera, light, type ) {"), [
+    missingLines(threeFunction(shadowMap, "function renderObject( object, camera, shadowCamera, light, layers, type ) {"), [
       "renderer.renderBufferDirect( shadowCamera, null, geometry, depthMaterial, object, group );",
       "renderer.renderBufferDirect( shadowCamera, null, geometry, depthMaterial, object, null );",
     ]),

@@ -339,8 +339,8 @@ const MIRRORED_CONDITIONS: readonly string[] = [
   "materialProperties.lightsStateVersion !== lights.state.version",
   "object.isBatchedMesh && materialProperties.batching === false",
   "! object.isBatchedMesh && materialProperties.batching === true",
-  "materialProperties.batchingColor === true && object.colorTexture === null",
-  "materialProperties.batchingColor === false && object.colorTexture !== null",
+  "object.isBatchedMesh && materialProperties.batchingColor === true && object._colorsTexture === null",
+  "object.isBatchedMesh && materialProperties.batchingColor === false && object._colorsTexture !== null",
   "object.isInstancedMesh && materialProperties.instancing === false",
   "! object.isInstancedMesh && materialProperties.instancing === true",
   "object.isSkinnedMesh && materialProperties.skinning === false",
@@ -363,9 +363,11 @@ const UNMIRRORED_CONDITIONS: readonly string[] = [
   "materialProperties.numClippingPlanes !== clipping.numPlanes",
   "materialProperties.morphNormals !== morphNormals",
   "materialProperties.morphColors !== morphColors",
+  "materialProperties.numLightProbeGrids !== countLightProbeGrids( currentRenderState.state.lightProbeGridArray )",
 ]
 
-const PROGRAM_CHANGE_BRANCHES_IN_THREE: number = 25
+const PROGRAM_CHANGE_BRANCHES_IN_THREE: number = 24
+const PROGRAM_VARIANT_BRANCHES_IN_THREE: number = 1
 
 void test("three still decides a program change by the conditions this module mirrors", (): void => {
   const setProgram: string = threeFunction(threeSource("renderers", "WebGLRenderer.js"), "function setProgram(")
@@ -375,7 +377,13 @@ void test("three still decides a program change by the conditions this module mi
     PROGRAM_CHANGE_BRANCHES_IN_THREE,
     "setProgram gained or lost a program-change branch: mirror it in programChangeReasons or list it as unmirrored"
   )
-  assert.equal(MIRRORED_CONDITIONS.length + UNMIRRORED_CONDITIONS.length, PROGRAM_CHANGE_BRANCHES_IN_THREE)
+  assert.equal(
+    setProgram.split("needsProgramVariant = true").length - 1,
+    PROGRAM_VARIANT_BRANCHES_IN_THREE,
+    "setProgram gained or lost a program-variant branch: mirror it in programChangeReasons or list it as unmirrored"
+  )
+  // The variant branch pairs outputColorSpace || toneMapping on one line, so total conditions is branches + 1.
+  assert.equal(MIRRORED_CONDITIONS.length + UNMIRRORED_CONDITIONS.length, PROGRAM_CHANGE_BRANCHES_IN_THREE + PROGRAM_VARIANT_BRANCHES_IN_THREE + 1)
 })
 
 void test("three still draws both passes through the renderer instance and sets the fields the watch reads", (): void => {

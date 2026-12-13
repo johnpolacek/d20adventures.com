@@ -15,10 +15,10 @@
     "test": "tsx --test src/*.test.ts src/three-kit/*.test.ts"
   },
   "dependencies": {
-    "three": "0.183.2",
+    "three": "0.187.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/three": "0.183.1"
+    "@types/three": "0.187.0"
   }
 }
