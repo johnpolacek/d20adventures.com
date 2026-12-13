@@ -132,8 +132,8 @@ const attribute = (tag: string, name: string) => tag.match(new RegExp(`\\s${name
 /** A picture standing alone becomes a numbered figure, captioned with its alt text. A linked one keeps its link. */
 function figures(html: string): string {
   let count = 0
-  // Alone in its paragraph, linked or not, or a block of its own with a tag or nothing after it.
-  return html.replace(/<p>(?:<a href="([^"]+)">)?(<img\b[^>]*>)(?:<\/a>)?<\/p>|(?<=^|\n)(<img\b[^>]*>)(?=\s*(?:<(?!\/p>)|$))/g, (_, href: string | undefined, inParagraph: string | undefined, alone: string | undefined) => {
+  // Alone in its paragraph, linked or not, or a block of its own (including consecutive raw <img> blocks).
+  return html.replace(/<p>(?:<a href="([^"]+)">)?(<img\b[^>]*>)(?:<\/a>)?<\/p>|(?<=^|\n|\/>)(<img\b[^>]*>)(?=\s*(?:<(?!\/p>)|$))/g, (_, href: string | undefined, inParagraph: string | undefined, alone: string | undefined) => {
     const tag = (inParagraph ?? alone) as string
     count += 1
     const alt = attribute(tag, "alt") ?? ""
