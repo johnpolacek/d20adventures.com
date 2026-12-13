@@ -3,6 +3,7 @@
   "name": "Thalbern (Portrait and material polish)",
   "role": "Ranger of the Valkarr Woods",
   "variantOf": "thalbern-hi3d",
+  "customBuild": "README.md#rebuild-locally",
   "cast": ["thalbern"],
   "party": true,
   "height": 1.82,

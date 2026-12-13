@@ -62,7 +62,9 @@ import { MeshoptSimplifier } from "meshoptimizer"
 import sharp from "sharp"
 import { dataUri, fal, fetchBuffer } from "../../lab/stage-art/gen"
 import { cloak } from "./cloak"
+import { checkDetail, inspectDetail } from "./detail"
 import { facing } from "./facing"
+import { type BuildNotes, checkBuilder, versionFields } from "./figure-build"
 import { measureGaits } from "./gait"
 import { gltfIO, packMeshopt, readUnpacked } from "./gltf"
 import { bakeJiggle, type JiggleOptions } from "./jiggle"
@@ -1904,7 +1906,7 @@ async function merge(rigged: string, clips: [string, string][], to: string, borr
   return made
 }
 
-interface Brief {
+interface Brief extends BuildNotes {
   name: string
   role: string
   cast: string[]
@@ -2535,6 +2537,7 @@ async function thin(most?: number) {
   await MeshoptSimplifier.ready
   const megabytes = async (file: string) => Math.round(((await stat(`${dir}/${file}`)).size / 1048576) * 100) / 100
   const full = await readUnpacked(io, `${dir}/lod0.glb`)
+  const source = inspectDetail(full)
   const face = await card(full)
   // A figure with no face painted on still has the generator's textures as PNG, 13 MB of an owlbear's 18: they are
   // packed as a painted figure's are, at their own size.
@@ -2561,6 +2564,7 @@ async function thin(most?: number) {
     say("most", `lod0 thinned to ${triangles(lod0)} triangles${cut[0] ? `, the face's ${cut[0]} among them untouched` : ""}`)
   }
   await packMeshopt(lod0)
+  checkDetail(inspectDetail(lod0), source, [])
   await io.write(`${dir}/lod0.glb`, lod0)
   const rows = [{ file: "lod0.glb", triangles: triangles(lod0), megabytes: await megabytes("lod0.glb"), texture: widest(lod0) }]
   for (const [file, count, texture, close] of LODS) {
@@ -2584,6 +2588,7 @@ async function thin(most?: number) {
       plain(doc)
     }
     await packMeshopt(doc)
+    checkDetail(inspectDetail(doc), source, [])
     await io.write(`${dir}/${file}`, doc)
     rows.push({ file, triangles: triangles(doc), megabytes: await megabytes(file), texture: widest(doc) })
   }
@@ -3015,16 +3020,19 @@ async function idolModel(image: string): Promise<RodinAnswer & IdolAnswer> {
 
 async function main() {
   if (!id) throw new Error("Name a character: pnpm assets:pilot <id>")
+  const rawBrief = await kept<Brief>(`${dir}/character.json`)
+  if (rawBrief) checkBuilder(id, rawBrief)
   // `--lods` makes the lighter copies again from the lod0.glb there is, and nothing else.
   if (args.includes("--lods")) {
     const was = await kept<{ lods?: unknown; source?: { built?: string } }>(`${dir}/figure.json`)
     if (!was || !existsSync(`${dir}/lod0.glb`)) throw new Error(`No figure in ${dir}: pnpm assets:fetch ${id} first`)
-    const lods = await thin((await kept<Brief>(`${dir}/character.json`))?.most)
+    const lods = await thin(rawBrief?.most)
     say("lods", lods.map((l) => `${l.file} ${l.triangles} triangles, ${l.megabytes} MB`).join(", "))
     await writeFile(`${dir}/figure.json`, `${JSON.stringify({ ...was, lods }, null, 2)}\n`)
+    say("review", `pnpm assets:review ${id}`)
     return
   }
-  const rawBrief = JSON.parse(await readFile(`${dir}/character.json`, "utf8")) as Brief
+  if (!rawBrief) throw new Error(`No ${dir}/character.json`)
   const baseBrief = rawBrief.variantOf ? await kept<Record<string, unknown>>(`asset-library/characters/${rawBrief.variantOf}/character.json`) : null
   if (rawBrief.variantOf && !baseBrief) throw new Error(`No base brief at asset-library/characters/${rawBrief.variantOf}/character.json`)
   const brief = baseBrief ? inheritBrief(rawBrief as Brief & Record<string, unknown>, baseBrief) : rawBrief
@@ -3035,7 +3043,8 @@ async function main() {
     ? await kept<{ source?: { made?: string } }>(`${dir}/figure.json`)
     : null
   const today = new Date().toISOString().slice(0, 10)
-  const motion = (await kept<{ motion?: unknown }>(`${dir}/figure.json`))?.motion
+  const saved = await kept<BuildNotes & { motion?: unknown }>(`${dir}/figure.json`)
+  const motion = saved?.motion
   const made = brief.maker === "rodin" || brief.maker === "hi3d" || brief.maker === "lowpoly" || brief.maker === "idol" ? await rodinHyper(brief) : await tripoMeshy(brief)
   if (!made) return
   say("merge", `${dir}/lod0.glb with ${made.clips.join(", ")}`)
@@ -3063,6 +3072,7 @@ async function main() {
   const base = (motion as object | undefined) ?? (first && Object.keys(first).length ? first : undefined)
   const moves = Object.keys(gaits).length ? { ...(base ?? {}), gaits } : base
   const figure = {
+    ...versionFields(brief, saved),
     name: brief.name,
     role: brief.role,
     cast: brief.cast,
@@ -3084,7 +3094,8 @@ async function main() {
       : sharp(brief.variantOf && existsSync(`${dir}/face.png`) ? `${dir}/face.png` : sheet)
   await preview.resize({ height: 640 }).webp({ quality: 85 }).toFile(`${dir}/front.webp`)
   await writeFile(`${dir}/figure.json`, `${JSON.stringify({ id, ...figure }, null, 2)}\n`)
-  say("shelf", `on the shelf: /settings/realm-of-myr/assets?id=${id}`)
+  say("shelf", `on the shelf: /settings/realm-of-myr/assets?id=${id}&v=${id}`)
+  say("review", `pnpm assets:review ${id}`)
 }
 
 main().catch((err) => {

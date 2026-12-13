@@ -25,6 +25,7 @@ import { dirname } from "node:path"
 import sharp from "sharp"
 import { paintPrompt, standeeFromPng } from "../../apps/desktop/runtime/paint"
 import { dataUri, fal, fetchBuffer, jpeg, paintImage, painter } from "../../lab/stage-art/gen"
+import { type BuildNotes, checkBuilder, versionFields } from "./figure-build"
 
 const ROOT = "asset-library/characters"
 const DESKTOP = `${homedir()}/Desktop/d20-asset-library`
@@ -32,7 +33,7 @@ const BLENDER = process.env.BLENDER || "/Applications/Blender.app/Contents/MacOS
 const MODEL = { name: "Tripo H3.1 on fal", endpoint: "tripo3d/h3.1/image-to-3d", cost: 0.6 }
 const CLIPS = ["Idle", "Walk", "Hit"]
 
-interface Brief {
+interface Brief extends BuildNotes {
   id: string
   name: string
   role: string
@@ -127,7 +128,7 @@ const hands = (b: Brief) => {
     const thick = b.holds.thick ?? 5
     return `Their own ${own} hand, on the ${seen} of the picture, holds a short, thick, straight rod upright, as one holds a heavy walking staff: a relaxed, natural grip with the four fingers wrapped round the rod side by side and the thumb wrapped round it the other way. The rod is VERY THICK: ${thick} centimetres across, as thick as a drinks can or a stair rail post, plainly thicker than their own wrist and about two thirds as wide as the back of their hand. The hand is opened wide round it: the fingers reach only about two thirds of the way round, and a clear gap of blue shows between the fingertips and the tip of the thumb. The rod stands vertical and sticks out about a hand's width above the hand and a hand's width below it, and no more. It is a plain smooth cylinder in flat, pure, saturated blue (#0000ff) with no shading, no highlights and no texture: it is a marker to be cut out later, so it must be exactly that blue and nothing else in the picture may be blue. Their ${other} hand is open and relaxed with fingers apart, palm toward the thigh. Nothing else in either hand.`
   }
-  if (!b.holds?.fist) return "hands open with fingers apart, palms toward the thighs. Nothing in the hands."
+  if (!b.holds?.fist) return "hands open and empty, wrists relaxed, palms toward the thighs. Show each thumb clear of the palm and a narrow gap between each finger, with natural knuckles and tapered fingertips."
   const [own, seen, other] = b.holds.hand === "R" ? ["right", "left", "left"] : ["left", "right", "right"]
   return `Their own ${own} hand, on the ${seen} of the picture in the front view, is closed in a firm fist with the knuckles forward, the fingers curled tight and the thumb wrapped over them, as if gripping a thick pole that is not there. Their ${other} hand is open with fingers apart, palm toward the thigh. Nothing in either hand.`
 }
@@ -143,7 +144,7 @@ ${views(b)}
 
 Pose${b.sheet === "front" ? "" : ", in both views"}: standing straight, feet a little apart, both arms held out from the body at about ${b.arms} degrees with a clear gap of background between each arm and the body, ${hands(b)} ${b.stow} ${b.expression ?? "Neutral face, mouth closed"}, looking straight ahead.
 
-Keep this person's face, hair, build and proportions, and every piece of the outfit: its shapes, colours, emblems and layers. Render it as real materials: worn metal, woven cloth, mail, oiled leather, real skin and hair.${b.sheet === "front" ? " The face is in sharp focus and finely detailed: clear eyes, a natural closed mouth, real skin." : ""}
+Keep this person's face, hair, build and proportions, and every piece of the outfit. Preserve asymmetrical marks on the correct side. In sharp focus, show the eyes seated under the brow, lids wrapping the eyes and overlapping the iris naturally. Preserve the expression and eye size from the brief. Keep sleeve folds distinct from the torso, cuffs clear of the fingers and a continuous contour through each elbow. Show the difference between worn metal, woven cloth, mail, oiled leather, skin and hair through surface detail.
 
 Lighting: completely flat, even, shadowless diffuse albedo light from all sides${b.sheet === "front" ? "" : ", the same in both views"}, with no directional key light, no specular highlights, no rim light and no cast shadows. Background: flat, plain mid-grey, edge to edge. No text, no labels, no props, no floor line.`
 
@@ -153,7 +154,7 @@ const facePrompt = `The attached image is a small, soft crop of one person's hea
 
 Keep everything where it is: the same framing and crop, the head the same size and in the same place, the same face, expression, eyes, brows, nose, mouth, ears, hair and whatever is worn in the hair, the same grey background. Change no proportion and move no feature.
 
-Delight the lighting completely: remove all directional key lighting, specular glare on the nose, forehead or lips, white eye catchlights, and dark cast shadows under the brows, nose, cheekbones or chin so the 3D engine can relight it cleanly.
+Remove directional lighting, glare on the nose, forehead or lips, painted eye catchlights and cast shadows so the 3D engine can relight the face. Preserve the upper lid edge over the iris, the original gaze, warm off-white sclera and the exact placement of distinctive marks. Keep the reading of depth in the eyelid folds.
 
 Add only true surface albedo detail: skin texture and pores, freckles, scars, eyelashes, natural iris colour without painted specular reflections, lip tone, single hairs. Natural matte skin, not retouched, not shiny. Mouth closed. No text.`
 
@@ -248,9 +249,10 @@ async function shelve(dir: string, b: Brief) {
     lods: { file: string; megabytes: number; triangles: number; texture: number }[]
   }
   await sharp(`${dir}/apose-front.png`).resize({ height: 640 }).webp({ quality: 85 }).toFile(`${dir}/front.webp`)
-  const before = existsSync(`${dir}/figure.json`) ? (JSON.parse(await readFile(`${dir}/figure.json`, "utf8")) as { source?: { made?: string }; motion?: unknown }) : null
+  const before = existsSync(`${dir}/figure.json`) ? (JSON.parse(await readFile(`${dir}/figure.json`, "utf8")) as BuildNotes & { source?: { made?: string }; motion?: unknown }) : null
   const figure = {
     id: b.id,
+    ...versionFields(b, before),
     name: b.name,
     role: b.role,
     cast: b.cast,
@@ -270,6 +272,7 @@ async function shelve(dir: string, b: Brief) {
 }
 
 async function build(b: Brief) {
+  checkBuilder(b.id, b)
   const dir = `${ROOT}/${b.id}`
   const say = (step: string, what: string) => console.log(`${b.id}  ${step.padEnd(7)} ${what}`)
   if (b.variantOf) {
@@ -366,7 +369,8 @@ async function build(b: Brief) {
     }
   }
   await shelve(dir, b)
-  say("shelf", `on the shelf: /settings/realm-of-myr/assets?id=${b.cast[0]}`)
+  say("shelf", `on the shelf: /settings/realm-of-myr/assets?id=${b.id}&v=${b.id}`)
+  say("review", `pnpm assets:review ${b.id}`)
 }
 
 async function briefs() {

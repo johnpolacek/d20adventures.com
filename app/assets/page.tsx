@@ -524,6 +524,7 @@ export default function PipelinePage() {
               cost="Free (Subscription)"
               stamps={[
                 ["Pictures", "pnpm assets:views <id> --moves=Shoot@1.4,Swing@0.4"],
+                ["Close-ups", "pnpm assets:review <id> --against=<previous-id>"],
                 ["Judge", "A fresh agent, shown the card, the sheet and the pictures"],
                 ["Scorecards", "asset-library/scorecards"],
               ]}
@@ -531,6 +532,11 @@ export default function PipelinePage() {
               <p>
                 The finished figure is photographed from the same camera points every time, at Retina scale, with two of its moves frozen mid-swing. Code measures the limbs through every
                 clip. Then a fresh agent, told nothing about what changed, scores the pictures against the card.
+              </p>
+              <p>
+                Thalbern looked fine from the front until we got close. His eyes caught too much light, and a turn of the camera showed his sleeve twisting at the elbow. We now put
+                the eyes, hands and elbows side by side at each level of detail in the Asset Library’s light. For a returning character, we compare the same pose with the previous model
+                before deciding what to keep.
               </p>
               <p>
                 The judge’s number is good to a point either way. What we want from it is the list of faults by name and place. The last word is a person looking at the face up close, which has
@@ -558,7 +564,7 @@ export default function PipelinePage() {
                       <td>
                         <code>pnpm assets:arms</code>
                       </td>
-                      <td>Elbow bend, arm raise, skin stretch</td>
+                      <td>Elbow bend and twist, arm raise, skin stretch</td>
                       <td>Elbow 10° to 152°, raise to 105°, skin stretched no more than double</td>
                     </tr>
                     <tr>

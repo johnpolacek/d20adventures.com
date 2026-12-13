@@ -1,5 +1,7 @@
 # Thalbern, the figure: scorecard
 
+The scores below cover earlier builds. The [polished Hi3D version](../characters/thalbern-hi3d-polish/README.md#review-notes) has separate measurements and known issues. Compare it with the original using `pnpm assets:review thalbern-hi3d-polish --against=thalbern-hi3d`. For a blind review show one version's individual frames without filenames or comparison labels.
+
 Date: 2026-11-19 · Target: his card and the sheet his model was made from · Benchmark: a character in a shipping fantasy CRPG seen from the same distance · Judged by: one blind judge a round, a fresh agent shown the target and one set of pictures, told nothing of what changed
 Evidence: `~/Desktop/thalbern-before-after/`. `target/` is the card and the sheet, `before/` and `after-<round>/` the same fifteen pictures each time (`pnpm assets:views`), and `judge/` inside each the copies a judge is shown.
 

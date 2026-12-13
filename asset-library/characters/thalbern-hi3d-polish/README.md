@@ -23,7 +23,17 @@ The existing Hi3D body, costume, stowed gear, Hyper3D skeleton and 20 retargeted
 
 The library comparison was checked at a held Idle pose using both buttons and B. The browser exercised Idle, Walk, Shoot and Swing at each level. The output has 199,984, 20,232 and 6,373 triangles. Rebuilding locally produced identical GLB hashes.
 
-The automatic mesh, clip, weight, equipment and leg gates pass. The arm report passes Shoot and flags the peak reach of Dodge on both sides, Fall and Combo. Those raised arms are intentional in the source motion. The stretch and crush warnings cleared. The gait measurements still show some slip, especially in Sneak. The largest model is about 8.15 MB compared with 4.04 MB for the current one.
+The automatic mesh, clip, weight, equipment and leg gates pass. The arm report flags the peak reach of Dodge on both sides, Fall and Combo. Those raised arms are intentional in the source motion. The gait measurements still show some slip, especially in Sneak. The largest model is about 8.15 MB compared with 4.04 MB for the previous version.
+
+The shared arm check now applies the animated corrective shapes. The earlier bone-only check missed these Shoot warnings. Keep them visible when revisiting the mesh.
+
+| Level | Frames to inspect in the library |
+| --- | --- |
+| LOD0 | Left hand stretch 2.7× at 0.87 s, right hand stretch 2.3× at 0.93 s |
+| LOD1 | Right shoulder compression 3.2× at 0.50 s, right elbow section 0.38 of rest at 1.50 s |
+| LOD2 | Left shoulder stretch 2.3× at 1.40 s, right elbow section 0.37 of rest at 1.13 s |
+
+The outer sleeve still measures 44, 43 and 39 mm at 1.4 s. That local depth and the narrowest section through the entire clip measure different things. Run `pnpm assets:arms thalbern-hi3d-polish Shoot --lod=1` and `pnpm assets:review thalbern-hi3d-polish --move=Shoot@1.50` from the repo root to inspect the middle level.
 
 ## Rebuild locally
 
@@ -57,6 +67,8 @@ Review `eyes.webp` at full size for the upper lid seam and pupil reflections. Fo
 | `sleeve-revision.webp` | `after-sleeve-{rear,upper,side}.webp` | `previous-sleeve-{rear,upper,side}.webp` |
 
 ## Applying the method to another figure
+
+Start with the [shared close-up review](../../README.md#close-up-review-and-polish). The steps below describe the custom work that may follow it.
 
 1. Start from an approved skinned asset with cleared rights. Save its hashes. Capture front, side and moving baselines in the library. Generate aligned reference plates with the same framing, landmarks and distinctive marks.
 2. Reuse the extraction, surface conditioning, pose sampling, four-weight solver, texture padding and comparison harness. Set the bind transform, vertex attributes, joint names, garment regions and training poses from the new body. This implementation expects a Hi3D/Hyper3D human with the specific topology and material layout in the input hashes.

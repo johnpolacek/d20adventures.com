@@ -6,6 +6,7 @@
 //   pnpm assets:arms thalbern-rodin-meshy "Q Shoot"   the clips named, by comma
 //   pnpm assets:arms thalbern-rodin Swing --trace       where each upper arm points, every tenth of a second
 //   pnpm assets:arms thalbern-rodin Swing --where       where the worst-stretched skin of each shoulder lies
+//   pnpm assets:arms thalbern-hi3d-polish Shoot --lod=2    inspect a lighter export
 //   pnpm assets:arms thalbern-rodin --parts=before.glb   each point's part read from another rigging of the same mesh,
 //                                                       so the same edges are measured before and after a change
 //
@@ -27,7 +28,7 @@ import { readFile } from "node:fs/promises"
 import { type Accessor, type Node } from "@gltf-transform/core"
 import { gltfIO } from "./gltf"
 import { pinch, pinchLines } from "./pinch"
-import { angle, local, type Mat, mul, skinPoint } from "./pose"
+import { angle, elbowTwist, local, type Mat, mul, positionsAt, skinPoint } from "./pose"
 import { reader } from "./retarget"
 
 const LIMITS = { elbow: [10, 152], raise: 105, stretch: 2, crush: 3 }
@@ -42,7 +43,10 @@ async function main() {
   if (!id) throw new Error("Name a character: pnpm assets:arms <id> [clip,clip]")
   const dir = `asset-library/characters/${id}`
   const io = await gltfIO()
-  const doc = await io.read(`${dir}/${(JSON.parse(await readFile(`${dir}/figure.json`, "utf8")) as { lods: { file: string }[] }).lods[0].file}`)
+  const lod = Number(process.argv.find((a) => a.startsWith("--lod="))?.slice(6) ?? 0)
+  const { lods } = JSON.parse(await readFile(`${dir}/figure.json`, "utf8")) as { lods: { file: string }[] }
+  if (!lods[lod]) throw new Error(`No LOD ${lod} for ${id}`)
+  const doc = await io.read(`${dir}/${lods[lod].file}`)
   const skin = doc.getRoot().listSkins()[0]
   const joints = skin.listJoints()
   const bind = skin.getInverseBindMatrices()
@@ -53,7 +57,7 @@ async function main() {
     .flatMap((m) => m.listPrimitives())
     .find((p) => p.getAttribute("JOINTS_0"))
   const [pos, J, W, index] = [prim?.getAttribute("POSITION"), prim?.getAttribute("JOINTS_0"), prim?.getAttribute("WEIGHTS_0"), prim?.getIndices()]
-  if (!pos || !J || !W || !bind) throw new Error(`No skinned mesh in ${dir}`)
+  if (!prim || !pos || !J || !W || !bind) throw new Error(`No skinned mesh in ${dir}`)
 
   // Which part of which arm a point belongs to: the bone that pulls on it most, in this rigging or the one named.
   const count = pos.getCount()
@@ -90,7 +94,7 @@ async function main() {
   // The edges of each part, each once, and of each shoulder: an upper arm's point joined to one of the trunk's.
   const edges = new Map<string, [number, number, number][]>()
   const seen = new Set<number>()
-  const rest = (i: number) => pos.getElement(i, [0, 0, 0])
+  const rest = positionsAt(doc, prim, null)(0)
   const restWorld = (i: number) => skinPoint(rest(i), pulls[i][0], pulls[i][1], restSkinned)
   const corners = index ? index.getCount() : count
   for (let t = 0; t < corners; t += 3) {
@@ -117,11 +121,13 @@ async function main() {
     .getRoot()
     .listAnimations()
     .filter((a) => !only || only.split(",").includes(a.getName()))
+  if (only) for (const name of only.split(",")) if (!clips.some((a) => a.getName() === name)) throw new Error(`${id} LOD ${lod} has no clip named ${name}`)
   const bad: string[] = []
   console.log(`${id}: ${count} points, ${used.length} on the arms, ${[...edges.entries()].map(([name, list]) => `${name} ${list.length}`).join(", ")}`)
   console.log("clip".padEnd(14), "side ", "elbow°    ", "raise°", " upper arm     ", "forearm        ", "hand           ", "shoulder        stretch x, crush x, and when")
   for (const clip of clips) {
     const read = reader(clip)
+    const positions = positionsAt(doc, prim, clip)
     const long = Math.max(...clip.listSamplers().map((s) => s.getInput()?.getMax([0])[0] ?? 0))
     const worst: Record<string, { value: number; at: number }> = {}
     const lies: Record<string, string> = {}
@@ -143,16 +149,10 @@ async function main() {
       const skinned = joints.map((joint, i) => mul(world(joint), binds[i]))
       const at = (name: string) => world(joints[bone(name)]).slice(12, 15)
       const posed = new Map<number, number[]>()
+      const point = positions(time)
       for (const i of used) {
         const [j, w] = pulls[i]
-        const p = rest(i)
-        const out = [0, 0, 0]
-        for (let k = 0; k < 4; k++) {
-          if (!w[k]) continue
-          const m = skinned[j[k]]
-          for (let r = 0; r < 3; r++) out[r] += w[k] * (m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r])
-        }
-        posed.set(i, out)
+        posed.set(i, skinPoint(point(i), j, w, skinned))
       }
       for (const [name, list] of edges) {
         const ratios = list
@@ -185,8 +185,15 @@ async function main() {
         const [shoulder, elbow, wrist] = [at(`${side}Arm`), at(`${side}ForeArm`), at(`${side}Hand`)]
         const upper = [0, 1, 2].map((k) => elbow[k] - shoulder[k])
         const fore = [0, 1, 2].map((k) => wrist[k] - elbow[k])
-        note(`${side} elbow most`, angle(upper, fore), time)
-        note(`${side} elbow least`, angle(upper, fore), time, true)
+        const bend = angle(upper, fore)
+        note(`${side} elbow most`, bend, time)
+        note(`${side} elbow least`, bend, time, true)
+        // Surface risk during a substantial bend. Report a frame for visual review.
+        // A costume-specific tolerance belongs in the figure's own check.
+        if (bend >= 60) {
+          const twist = elbowTwist(upper, fore, skinned[bone(`${side}Arm`)], skinned[bone(`${side}ForeArm`)])
+          if (twist !== null) note(`${side} twist`, twist, time)
+        }
         note(`${side} raise`, angle(upper, down), time)
         // Where the upper arm points as the chest has it: how far out to its own side, down and forward.
         if (trace && f % 3 === 0) {
@@ -223,6 +230,10 @@ async function main() {
       )
     }
     for (const line of Object.values(lies)) console.log(`    ${line}`)
+    for (const side of ["Left", "Right"]) {
+      const peak = worst[`${side} twist`]
+      if (peak) console.log(`    ${side} elbow twist at bends ≥60° peaks at ${peak.value.toFixed(1)}° in ${clip.getName()} at ${peak.at.toFixed(3)} s`)
+    }
     const thin = pinchLines(clip.getName(), pinch(doc, [clip], ["elbow", "wrist"]))
     console.log(thin.lines.join("\n"))
     bad.push(...thin.bad)

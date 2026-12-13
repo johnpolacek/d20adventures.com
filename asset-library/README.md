@@ -1,5 +1,7 @@
 # Asset library
 
+Making a figure? Start with [the current build](#the-way-a-shipped-figure-is-made-now). For a returning character, [review the existing model](#close-up-review-and-polish) before buying another. Keep each candidate under a new ID.
+
 The workspace for the game's 3D assets: every character's files, the pipeline that makes them, the clips they play and the isometric looks of the places they stand in. The page that shows it all is `/settings/<setting>/assets`, the same link in the workspace and on the site.
 
 Written 2026-11-14, brought up to date 2026-11-15, the second time after The Midnight Summons got its looks and its two figures, and on 2026-11-16 when The Midnight Summons began to play in them. The game's own sets, stagings and paintings are untouched by anything here: a look the game plays in changes a copy of its set as it is built (Played in the game, below).
@@ -140,13 +142,13 @@ Thalbern's was the first, 2026-11-19, and the rest are made the same way. The st
 | 2. Sheet, joints, close face | `pnpm assets <id>` | free | `sheet.png` and `joints.jpg` |
 | 3. Model and rig | `pnpm assets:pilot <id>`, then `--pay` | $2.10 and $0.20 | what it says: which way the model faces, how far an elbow went |
 | 4. Tune | edit the brief, `pnpm assets:pilot <id>` or `--redo=face` | free | the page, `/settings/realm-of-myr/assets?id=<id>` |
-| 5. Pictures | `pnpm assets:views <id> --out=<folder> --moves=<clip>@<seconds>` | free | `sheet.jpg`, beside the same pictures of the figure it replaces |
+| 5. Pictures | `pnpm assets:review <id>` for a human rig, `pnpm assets:views` for custom framing | free | the [close-up review](#close-up-review-and-polish), each level beside the others |
 | 6. Judge | a fresh agent, shown the target and one set of pictures | free | `scorecards/` |
 | 7. Ship | the cast id in the adventure's `figures.json`, `motion` in the figure's `figure.json`, then `pnpm assets:sync <id>` | free | the scene, `/dev/stage?staging=<adventure>/<encounter>&look=play` |
 
 - The brief. Copy one that plays the same part: `thalbern-hi3d` for someone who fights with a sword or a bow, `wollandora-hi3d` for someone who casts and carries a staff, `owlbear-hi3d` for a beast. `cast` is the id the stagings know them by, an NPC's `npcs-<number>`. Nothing is held on the sheet: a sword and a bow are put in the hands by the game for the clips named Swing and Shoot (`hold.ts`), and a staff by `holds`. The same goes for anything a clip would take up: a fighter with Swing or Block leaves the shield and the drawn blade off the sheet, scabbard empty, since a part fused to the body can never come off it. A cloak or a coat is said to hang clear of the arms, or the model joins sleeve to side.
 - The sheet. The picture decides the model. Look for: arms away from the body, both hands empty and open, the face lit and seen, the back view the same person in the same clothes. A sheet that fails is painted again for nothing: `pnpm assets <id> --redo=sheet,joints,face`. A model made from it is not.
-  - The model's eyes and lids are the sheet's, and no paint or smoothing after mends them. A sheet's face is neutral unless the brief gives an `expression`. Poppen's card squints and grins, his neutral sheet came back heavy lidded, and Hi3D folded each upper lid over the eye. `poppen-hi3d-bright` asks for a young, round face, big round eyes with thin lids, and a closed-mouth smile, and its eyes are open in the game (the owner, 2026-11-24). Ask for the eyes about a third bigger than a person's: asked only to be big, they came back hardly changed.
+  - Set the expression and eyelid shape on the sheet. A neutral pose made Poppen sleepy, so `poppen-hi3d-bright` asks for round eyes and a closed smile. Use the character's proportions. Enlarging every eye can leave too much white or a bulging profile. A texture can sharpen a pupil, but changing the silhouette needs a new sheet or a local sculpt.
 - The model. Hi3D v3.0 on fal from the front and the back, 200,000 triangles. It is rigged by Hyper3D to a human skeleton with fingers, and the clips are copied onto it from the free libraries. Every answer is kept in the folder, so nothing is paid for twice: a build after the first is free and takes half a minute.
 - An extra or a crowd figure, someone never seen close: add `"low": { "faces": 10000 }` to its brief, and Hyper3D Low Poly lays the model again at 10,000 triangles before the rig, for $0.20 more (`thalbern-hi3d-low`). Up close it loses the hair, the ears and small gear, so no one the camera frames close gets it.
 - A trial, 2026-11-23: `"maker": "lowpoly"` makes the model straight from the sheet's views with Hyper3D Low Poly's pictures to 3D (`hyper3d/lowpoly/image-to-3d`, $0.20), with no Hi3D before it. The Forest Drake is the first (`plans/four-legged-beasts.md`).
@@ -273,6 +275,30 @@ pnpm assets:thumbs            # every figure, or name some
 
 Takes each figure's picture from the library's own page, as `thumb.webp`, for its card. It wants the dev server and Chrome with remote debugging, as captures do. Take it again after a rig is made again. Without one, a card shows the grey pose sheet.
 
+### Close-up review and polish
+
+For a recurring character, preserve the approved silhouette and motion while testing one change at a time. Thalbern's strongest result came from refining the existing game figure. Keep the source files, hashes, rights, editable project, prompts and build steps in the candidate folder. See [one card per character](#one-card-a-character) for trials and releases.
+
+Run the free checks on the actual exports. With the web app running locally on port 3000, the last two commands also open a temporary headless Chromium browser through Playwright. Set `STAGE_BASE` for another local port.
+
+```sh
+pnpm assets:review <id> --check-only
+pnpm assets:arms <id> <clip> --lod=1
+pnpm assets:review <id> --against=<previous-id> --move=<clip>@<seconds>
+pnpm assets:review thalbern-hi3d-polish --against=thalbern-hi3d --move=Shoot@1.4
+```
+
+Omit `--against` for a single figure. Without `--move` the tool takes the first available of Shoot, Cast, Swing and Walk and uses the figure's timing when available. Use the same named clips in both versions. For beasts and rigs with other bone names use `assets:views` below. The tool reads each listed GLB, checks clip coverage, texture coordinates, eye materials and animated shape targets, then verifies that the library served those exact bytes. The pilot checks the same features during reduction.
+
+Find individual frames, each figure's `sheet.jpg`, the paired `compare.jpg` at full detail and the hashes, cameras and sample times in `review.json` under `lab/stage-art/raw/figure-reviews/<id>/`. Use `--out=<fresh-folder>` to retain each round. Inspect the full-size frames. A successful run only confirms the files and poses loaded.
+
+1. **Face.** Compare the card, front, profile and oblique views. Check where the lids cover the iris, the pupil direction and the reflection as the head turns. For protruding eyes fit the socket, lid contact and blink together. For glare check the albedo for a painted reflection, then adjust roughness and specular strength locally. Keep each scar on its original side and check for seams at the temples and jaw.
+2. **Hands and sleeves.** Check finger separation, webbing, wrist continuity, cuff clearance and sleeve volume from both sides and behind. Step through the transition in the library with its runtime props. A good wrist position can hide a twisted elbow. `assets:arms` reports the peak twist at bends of at least 60 degrees and its time. Inspect that frame with `--move` and repeat at each LOD. Twist is a diagnostic. Set any limit against the approved pose and costume. Arm stretch and joint pinch include animated shape corrections on the first skinned primitive. Inspect separate layers visually.
+3. **Repair.** Check the unposed mesh first. Repair overlapping faces before fitting weights. Spread rotation across available roll bones and preserve the hand transform. Fit any remaining corrective shapes to the posed surface at each level. Check the frames before, during and after the correction, including loop boundaries. Keep cloth, skin, hair and metal distinct under moving light. Pad texture borders and protect seams when reducing.
+4. **Decide.** Run the weight, mesh, clip, arm, leg and equipment checks. Read warnings even on exit code zero. Record faults by clip, time, angle and level. Press **B** in the library for a held comparison. Check the actual game camera in `/dev/stage?staging=<adventure>/<encounter>&look=play` and confirm the intended GLB loads before promotion.
+
+The [polished Thalbern build](characters/thalbern-hi3d-polish/README.md) shows the fitted plates, weight solver, corrective shapes and repeatable source checks. His eye depth, material values, hand curves, sleeve mask, topology fixes and animation keys belong to his mesh. Refit them for the next actor. Set `customBuild` in a custom exporter's `character.json` to its local guide, for example `"README.md#rebuild"`. This keeps standard builds, including `--lods`, from overwriting it. For ordinary builds put `previous` and `compareLabel` in the brief. The builders also preserve them from an older `figure.json`.
+
 ### 6. Review
 
 In the library, alone in a lit room:
@@ -294,7 +320,7 @@ node asset-library/pipeline/strip.mjs lab/stage-art/raw/captures rig-Walk 8 ~/De
 In a scene, in place of a cast member's card. `@thalbern` is a figure from the library, and `@thalbern/lod2` its lightest copy:
 
 ```
-http://localhost:3057/dev/stage-lab?staging=welcome-to-kordavos/the-gates-of-kordavos&tier=high&look=play
+http://localhost:3000/dev/stage?staging=welcome-to-kordavos/the-gates-of-kordavos&tier=high&look=play
 ```
 
 Look for: hands or arms through the body, torn mesh at the armpits and elbows, feet on the floor, the face at each detail level, and the figure facing the way its cast member does.
@@ -564,6 +590,12 @@ Owner, 2026-11-15: for The Midnight Summons, Wollandora and the owlbear are made
 - At the Gates the scene's own party is Branka, Lyra, Poppen and Milos, and the Gates' look (`looks.ts`) adds Thalbern beside them. Until 2026-12-08 every Welcome to Kordavos staging stood Cassia and Yeva, who are not among its premade heroes, and the look stood Lyra and Poppen in their places.
 
 ## Rebuilding Thalbern
+
+The game now uses [Polished](characters/thalbern-hi3d-polish/README.md#rebuild-locally). Use its local build script and keep `thalbern-hi3d` intact as the source. The independent [Oak and Iron study](characters/thalbern-new/README.md#rebuild) has its own build.
+
+### Historical Tripo build
+
+These commands refer only to the first figure, `thalbern`. Its 2026-11-16 approval covered that run only.
 
 On the Mac, from the repository. The free steps first, and stop before the model:
 

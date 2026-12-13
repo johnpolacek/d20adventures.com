@@ -14,7 +14,7 @@
 // own middle, at every frame of the figure's own clips.
 
 import type { Animation, Document, Node } from "@gltf-transform/core"
-import { type Mat, mul, posed, skinPoint } from "./pose"
+import { type Mat, mul, posed, positionsAt, skinPoint } from "./pose"
 
 // Set 2026-11-27 from close renders of Thalbern (Rodin) in headless Blender. His right wrist in Combo at 0.30 is wrung
 // to a thin neck at the cuff. His elbows at 0.45 to 0.59 and his knee at 0.76 are deep bends that look as they should.
@@ -91,7 +91,7 @@ export function pinch(doc: Document, clips: Animation[], names: string[]): Recor
     .flatMap((m) => m.listPrimitives())
     .find((p) => p.getAttribute("JOINTS_0"))
   const [pos, J, W] = [prim?.getAttribute("POSITION"), prim?.getAttribute("JOINTS_0"), prim?.getAttribute("WEIGHTS_0")]
-  if (!skin || !bind || !pos || !J || !W) throw new Error("No skinned mesh")
+  if (!prim || !skin || !bind || !pos || !J || !W) throw new Error("No skinned mesh")
   const plain = joints.map((j) => j.getName().replace(/^.*:/, ""))
   const find = (side: string, options: string[]) => options.map((o) => plain.indexOf(`${side}${o}`)).find((i) => i >= 0) ?? -1
   const binds = joints.map((_, i) => bind.getElement(i, new Array(16).fill(0)))
@@ -101,9 +101,10 @@ export function pinch(doc: Document, clips: Animation[], names: string[]): Recor
   const restSkin = joints.map((j, i) => mul(rest(j), binds[i]))
   const pulls: [number[], number[]][] = []
   const P: number[][] = []
+  const base = positionsAt(doc, prim, null)(0)
   for (let i = 0; i < count; i++) {
     pulls.push([J.getElement(i, [0, 0, 0, 0]), W.getElement(i, [0, 0, 0, 0])])
-    P.push(skinPoint(pos.getElement(i, [0, 0, 0]), pulls[i][0], pulls[i][1], restSkin))
+    P.push(skinPoint(base(i), pulls[i][0], pulls[i][1], restSkin))
   }
 
   // The flesh of each joint, its ring, and its distance at rest.
@@ -160,14 +161,16 @@ export function pinch(doc: Document, clips: Animation[], names: string[]): Recor
 
   for (const clip of clips) {
     const world = posed(clip)
+    const positions = positionsAt(doc, prim, clip)
     const long = Math.max(...clip.listSamplers().map((s) => s.getInput()?.getMax([0])[0] ?? 0))
     for (let f = 0; f <= Math.ceil(long * FRAMES); f++) {
       const time = Math.min(long, f / FRAMES)
       const now = world(time)
+      const point = positions(time)
       const skinned = joints.map((j, i) => mul(now(j), binds[i]))
       for (const r of regions) {
         const line = r.chain.map((i) => at(now, i))
-        const spreads = spread(r, (i) => skinPoint(pos.getElement(i, [0, 0, 0]), pulls[i][0], pulls[i][1], skinned), line)
+        const spreads = spread(r, (i) => skinPoint(point(i), pulls[i][0], pulls[i][1], skinned), line)
         const [name, side] = r.name.split(":")
         const rec = out[name][side] as Ring
         spreads.forEach((v, k) => {

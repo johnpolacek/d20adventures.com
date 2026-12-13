@@ -1,6 +1,7 @@
 // A skinned figure posed at a moment of a clip, for the checks that measure it (armcheck.ts, legcheck.ts).
 
-import type { Animation, Node } from "@gltf-transform/core"
+import type { Animation, Document, Node, Primitive } from "@gltf-transform/core"
+import { Matrix4, Vector3 } from "three"
 import { reader } from "./retarget"
 
 export type Mat = number[]
@@ -31,6 +32,67 @@ export const local = (t: number[], [x, y, z, w]: number[], s: number[]): Mat => 
 ]
 export const angle = (a: number[], b: number[]) =>
   (Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (Math.hypot(...a) * Math.hypot(...b) || 1)))) * 180) / Math.PI
+
+// A wrist can land in the right place while the sleeve winds up. Compare
+// the bend axis pulled back into bind space by each segment's skin matrix.
+// A straight arm has no stable bend plane.
+export function elbowTwist(upper: number[], fore: number[], upperSkin: Mat, foreSkin: Mat) {
+  const axis = new Vector3().fromArray(upper).normalize().cross(new Vector3().fromArray(fore).normalize())
+  if (axis.lengthSq() < 1e-6) return null
+  const rest = (skin: Mat) => axis.clone().transformDirection(new Matrix4().fromArray(skin).invert())
+  return (rest(upperSkin).angleTo(rest(foreSkin)) * 180) / Math.PI
+}
+
+// glTF adds corrective shape deltas before applying the bones. Sample the
+// weights once per frame, then use the same surface for edge and pinch tests.
+export function positionsAt(doc: Document, prim: Primitive, clip: Animation | null) {
+  const base = prim.getAttribute("POSITION")
+  if (!base) throw new Error("Missing vertex positions")
+  const original = (i: number) => base.getElement(i, [0, 0, 0])
+  const deltas = prim.listTargets().map((t) => t.getAttribute("POSITION"))
+  if (!deltas.some(Boolean)) return () => original
+
+  const node = doc.getRoot().listNodes().find((n) => n.getMesh()?.listPrimitives().includes(prim))
+  const defaults = node?.getWeights().length ? node.getWeights() : node?.getMesh()?.getWeights() ?? []
+  const sampler = clip?.listChannels().find((c) => c.getTargetPath() === "weights" && c.getTargetNode() === node)?.getSampler()
+  const times = Array.from(sampler?.getInput()?.getArray() ?? [])
+  const output = sampler?.getOutput()
+  const mode = sampler?.getInterpolation()
+  const cubic = mode === "CUBICSPLINE"
+  if (sampler && (!times.length || output?.getCount() !== times.length * deltas.length * (cubic ? 3 : 1))) {
+    throw new Error(`Invalid shape weights in ${clip?.getName()}`)
+  }
+  return (time: number) => {
+    const next = times.findIndex((t) => t > time)
+    const a = next < 0 ? times.length - 1 : Math.max(0, next - 1)
+    const active = deltas.flatMap((delta, k) => {
+      if (!delta) return []
+      let weight = defaults[k] ?? 0
+      if (output) {
+        const value = (key: number, tangent = 0) => output.getScalar((cubic ? key * 3 + 1 + tangent : key) * deltas.length + k)
+        weight = value(a)
+        if (next > 0 && mode !== "STEP") {
+          const dt = times[next] - times[a]
+          const t = (time - times[a]) / dt
+          if (cubic) {
+            const s = t * t * (3 - 2 * t)
+            weight += s * (value(next) - weight) + dt * t * (1 - t) * ((1 - t) * value(a, 1) - t * value(next, -1))
+          } else weight += t * (value(next) - weight)
+        }
+      }
+      return weight ? [{ delta, weight }] : []
+    })
+    if (!active.length) return original
+    return (i: number) => {
+      const point = original(i)
+      for (const { delta, weight } of active) {
+        const d = delta.getElement(i, [0, 0, 0])
+        for (let k = 0; k < 3; k++) point[k] += weight * d[k]
+      }
+      return point
+    }
+  }
+}
 
 // Every node's place in the world at a time of a clip, its parents' above it. With no clip, the figure at rest.
 export function posed(clip: Animation | null) {

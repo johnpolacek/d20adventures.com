@@ -63,6 +63,7 @@
     "assets": "node scripts/heavy-lock.mjs assets --skip=list -- node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx asset-library/pipeline/build.ts",
     "assets:thumbs": "node scripts/heavy-lock.mjs assets:thumbs -- tsx asset-library/pipeline/thumbs.ts",
     "assets:views": "node scripts/heavy-lock.mjs assets:views -- tsx asset-library/pipeline/views.ts",
+    "assets:review": "node scripts/heavy-lock.mjs assets:review -- tsx asset-library/pipeline/review.ts",
     "assets:pilot": "node scripts/heavy-lock.mjs assets:pilot -- node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx asset-library/pipeline/pilot.ts",
     "assets:arms": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx asset-library/pipeline/armcheck.ts",
     "assets:legs": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx asset-library/pipeline/legcheck.ts",
